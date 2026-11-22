@@ -319,12 +319,25 @@ void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
 }
 
 void hkSolver::applyAngularImpulse(hkReal impulse, hkVector8* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum) {
-    a->m_angularVel.x += impulse * a->unk30.x * jac->m_v[0];
-    a->m_angularVel.y += impulse * a->unk30.y * jac->m_v[1];
-    a->m_angularVel.z += impulse * a->unk30.z * jac->m_v[2];
-    b->m_angularVel.x += impulse * b->unk30.x * jac->m_v[4];
-    b->m_angularVel.y += impulse * b->unk30.y * jac->m_v[5];
-    b->m_angularVel.z += impulse * b->unk30.z * jac->m_v[6];
+    const hkVector4* angular = (const hkVector4*)jac->m_v;
+    hkVector4 da;
+    da.setMul4(impulse, a->unk30);
+    da.x *= angular[0].x;
+    da.y *= angular[0].y;
+    da.z *= angular[0].z;
+    da.w *= angular[0].w;
+    hkVector4 db;
+    db.setMul4(impulse, b->unk30);
+    db.x *= angular[1].x;
+    db.y *= angular[1].y;
+    db.z *= angular[1].z;
+    db.w *= angular[1].w;
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
     *sum += impulse;
 }
 

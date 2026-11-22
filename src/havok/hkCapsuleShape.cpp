@@ -99,7 +99,6 @@ int hkCapsuleShape::getType() const {
 // Not yet decompiled in this unit:
 //   0x802CEE90    72  getCollisionSpheres
 //   0x802CEED8  1120  getAabb
-//   0x802CF338   668  closestInfLineSegInfLineSeg
 //   0x802CF5D4   352  closestPointLineSeg
 //   0x802CF734  2384  castRay
 
@@ -287,6 +286,41 @@ void fn_802CEC68(Seg* s, Vec4* dir, Out* out) {
 
 // fn_802CF5D4: body from https://github.com/jj-link/brawl src/havok/fn_802CF5D4.cpp (namespaced; labels as in our symbols).
 #include <types.h>
+// Closest points of the two infinite lines a + t * dA and b + u * dB (t = 0 when they are parallel), and the
+// squared distance between them.
+// TODO: clean up: draft (86%); the target keeps the dot products in volatile registers and reloads the inputs after
+// storing t.
+void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
+                                                 const hkVector4& dB, hkReal& distSquared, hkReal& t, hkReal& u,
+                                                 hkVector4& pointA, hkVector4& pointB) {
+    hkReal dAdA = dA.dot3(dA);
+    hkReal dBdB = dB.dot3(dB);
+    hkReal dAdB = dA.dot3(dB);
+    hkReal det = dAdA * dBdB - dAdB * dAdB;
+    hkReal tolerance = 9.536743e-7f * ((hkReal)fabs(dAdA * dBdB) + dAdB * dAdB);
+    hkVector4 ab;
+    ab.setSub4(b, a);
+    hkReal dAab = dA.dot3(ab);
+    hkReal dBab = dB.dot3(ab);
+    if ((hkReal)fabs(det) > tolerance) {
+        t = (dAab * dBdB - dBab * dAdB) / det;
+    } else {
+        t = 0.0f;
+    }
+    u = (t * dAdB - dBab) / dBdB;
+    hkVector4 pa;
+    pa = a;
+    hkVector4 pb;
+    pb = b;
+    pb.setAddMul4(pb, dB, u);
+    pa.setAddMul4(pa, dA, t);
+    pointA = pa;
+    pointB = pb;
+    hkVector4 d;
+    d.setSub4(pa, pb);
+    distSquared = d.lengthSquared3();
+}
+
 namespace jj_fn_802CF5D4 {
 #pragma fp_contract on
 extern "C" float lbl_805A4068;

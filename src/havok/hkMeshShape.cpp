@@ -65,13 +65,15 @@ u32 hkMeshShape::getCollisionFilterInfo(u32 key) const {
     const hkMeshShapeSubpart& part = m_subparts[subpartIndex];
     const u32* material;
     if (part.m_materialIndexBase != NULL) {
+        const u8* materialBase = (const u8*)part.m_materialBase;
+        int materialStriding = part.m_materialStriding;
         int materialIndex;
         if (part.m_materialIndexStridingType == hkMeshShapeSubpart::MATERIAL_INDICES_INT8) {
             materialIndex = ((const u8*)part.m_materialIndexBase)[triangleIndex * part.m_materialIndexStriding];
         } else {
             materialIndex = *(const u16*)((const u8*)part.m_materialIndexBase + triangleIndex * part.m_materialIndexStriding);
         }
-        material = (const u32*)((const u8*)part.m_materialBase + materialIndex * part.m_materialStriding);
+        material = (const u32*)(materialBase + materialIndex * materialStriding);
     } else {
         material = NULL;
     }
