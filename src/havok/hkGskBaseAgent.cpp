@@ -234,16 +234,14 @@ void hkGskBaseAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bod
                                       void* collector) {
     HK_TIMER_BEGIN("Gsk");
     hkTransform aTb;
-    const hkTransform& tB = *(const hkTransform*)bodyB.m_motion;
-    const hkTransform& tA = *(const hkTransform*)bodyA.m_motion;
-    aTb.setMulInverseMul(tA, tB);
+    aTb.setMulInverseMul(bodyA.getTransform(), bodyB.getTransform());
     hkCdPoint event;
     hkGskClosestPointInput in;
     hkContactPoint contact;
     in.m_shapeA = bodyA.m_shape;
     in.m_shapeB = bodyB.m_shape;
-    in.m_transformA = (const hkTransform*)bodyA.m_motion;
     in.m_aTb = &aTb;
+    in.m_transformA = &bodyA.getTransform();
     in.m_tolerance = input.getTolerance();
     if (fn_8031AD90(in, &m_cache, contact.m_normal, contact.m_position) == 0) {
         event.m_cdBodyA = &bodyA;

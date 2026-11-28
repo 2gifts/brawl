@@ -59,21 +59,21 @@ int hkMeshShape::getType() const {
 }
 
 // A key holds the subpart index in its top m_numBitsForSubpartIndex bits and the triangle index below them.
+// TODO: clean up: 98.7%; the triangle index and the subpart pointer swap registers (r6/r7).
 u32 hkMeshShape::getCollisionFilterInfo(u32 key) const {
     int subpartIndex = key >> (32 - m_numBitsForSubpartIndex);
     int triangleIndex = key & (0xffffffff >> m_numBitsForSubpartIndex);
     const hkMeshShapeSubpart& part = m_subparts[subpartIndex];
     const u32* material;
-    if (part.m_materialIndexBase != NULL) {
-        const u8* materialBase = (const u8*)part.m_materialBase;
-        int materialStriding = part.m_materialStriding;
+    const u8* indexBase = (const u8*)part.m_materialIndexBase;
+    if (indexBase != NULL) {
         int materialIndex;
         if (part.m_materialIndexStridingType == hkMeshShapeSubpart::MATERIAL_INDICES_INT8) {
-            materialIndex = ((const u8*)part.m_materialIndexBase)[triangleIndex * part.m_materialIndexStriding];
+            materialIndex = indexBase[triangleIndex * part.m_materialIndexStriding];
         } else {
-            materialIndex = *(const u16*)((const u8*)part.m_materialIndexBase + triangleIndex * part.m_materialIndexStriding);
+            materialIndex = *(const u16*)(indexBase + triangleIndex * part.m_materialIndexStriding);
         }
-        material = (const u32*)(materialBase + materialIndex * materialStriding);
+        material = (const u32*)((const u8*)part.m_materialBase + part.m_materialStriding * materialIndex);
     } else {
         material = NULL;
     }
