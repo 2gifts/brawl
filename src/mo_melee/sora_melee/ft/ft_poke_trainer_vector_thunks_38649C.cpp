@@ -11,4 +11,18 @@
 #endif
 #ifdef FT_POKETRAINER_ICE_DODGE_38649C_X1
 #endif
+#ifdef FT_POKETRAINER_ICE_DODGE_38649C_X0
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_38649C_X1
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_38649C_X2
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_38649C_X3
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_38649C_X4
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_38649C_X5
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_38649C_X6
+#endif
 #include "../src/mo_melee/sora_melee/ft/ft_poke_trainer.cpp"
