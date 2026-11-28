@@ -1,5 +1,5 @@
 // Havok translation unit hkGskCache.o (main.dol 0x8031C8CC-0x8031FEFC).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x8031C8CC  1176  initTriangle
 //   0x8031CD64   496  init
 //   0x8031CF54   436  findBestProjection
@@ -481,3 +481,371 @@ extern "C" void initTriangle__10hkGskCacheFPC13hkConvexShapePC13hkConvexShapeRC1
 }
 }
 
+#include <havok/hkTransform.h>
+#include <havok/hkVector4.h>
+// fn_8031D108 (map name case0To1): the first simplex point, searched against the current direction (or a fixed axis
+// when the direction is shorter than the tolerance). A point within the tolerance of the origin ends the search with
+// its distance.
+namespace hkGskCache_case0To1 {
+#pragma fp_contract on
+struct Vec4 {
+    float x, y, z, w;
+} __attribute__((aligned(16)));
+struct Matrix {
+    Vec4 row[4];
+} __attribute__((aligned(16)));
+struct Obj {
+    char pad[0x30];
+    Vec4 m_direction; // 0x30
+    char pad40[0x10];
+    float m_tolerance; // 0x50
+    char pad54[0x68 - 0x54];
+    Vec4* m_points; // 0x68
+};
+struct Out {
+    Vec4 m_normal;     // 0x00
+    Vec4 m_point;      // 0x10
+    float m_distance;  // 0x20
+    float m_weight;    // 0x24
+};
+// The reciprocal square root with the estimate held as a double (frsqrte and frsp in separate registers).
+static inline float sqrtInverse(float x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(float*)&bits;
+    }
+    double e = __frsqrte(x);
+    float r = (float)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+extern "C" void fn_8031D730(Obj* self, const Vec4* in, Matrix* out);
+extern "C" void fn_8031D8FC(Obj* self, const Matrix* src);
+
+// TODO: clean up: the return value is a 4-byte struct whose first byte is set (lis r3, 0x100); the raw layout
+// structs above stand in for the penetration util's class.
+extern "C" int fn_8031D108(Obj* self, Out* out) {
+    Vec4 dir;
+    Matrix support;
+    float lenSq = self->m_direction.x * self->m_direction.x + self->m_direction.y * self->m_direction.y +
+                  self->m_direction.z * self->m_direction.z;
+    dir.x = -self->m_direction.x;
+    dir.y = -self->m_direction.y;
+    dir.z = -self->m_direction.z;
+    dir.w = -self->m_direction.w;
+    if (lenSq <= self->m_tolerance) {
+        dir = *(const Vec4*)&lbl_804864F0.m_col1;
+    }
+    fn_8031D730(self, &dir, &support);
+    fn_8031D8FC(self, &support);
+    Vec4* p = self->m_points;
+    float distSq = p->x * p->x + p->y * p->y + p->z * p->z;
+    if (distSq <= self->m_tolerance) {
+        out->m_distance = 1.0f / sqrtInverse(distSq);
+        out->m_normal = dir;
+        out->m_point = support.row[1];
+        out->m_weight = 0.5f;
+        return 0x01000000;
+    }
+    return 0;
+}
+} // namespace hkGskCache_case0To1
+
+#include <havok/hkConvexShape.h>
+
+// fn_8031D730 (map name getPointForSimplex): the support point of the Minkowski difference A - B in direction dir
+// (A's space): A's supporting vertex, B's for the opposite direction rotated into B's space, and their difference.
+namespace hkGskCache_getPointForSimplex {
+#pragma fp_contract on
+struct Obj {
+    hkTransform m_aTb;                // 0x00
+    char pad40[0x54 - 0x40];
+    const hkConvexShape* m_shapeA;    // 0x54
+    const hkConvexShape* m_shapeB;    // 0x58
+};
+// The support point (A - B) and the two shape vertices.
+struct SupportPoint {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_vertexA; // 0x10
+    hkVector4 m_vertexB; // 0x20
+};
+
+// TODO: clean up: raw layout struct for the penetration util's class.
+extern "C" void fn_8031D730(Obj* self, const hkVector4& dir, SupportPoint& out) {
+    self->m_shapeA->getSupportingVertex(dir, out.m_vertexA);
+    hkVector4 negDir;
+    negDir.setNeg4(dir);
+    hkVector4 dirInB;
+    const hkRotation& r = self->m_aTb.m_rotation;
+    hkReal ny = negDir.y;
+    hkReal nx = negDir.x;
+    hkReal nz = negDir.z;
+    dirInB.x = nx * r.m_col0.x + ny * r.m_col0.y + nz * r.m_col0.z;
+    dirInB.y = nx * r.m_col1.x + ny * r.m_col1.y + nz * r.m_col1.z;
+    dirInB.z = nx * r.m_col2.x + ny * r.m_col2.y + nz * r.m_col2.z;
+    dirInB.w = 0.0f;
+    self->m_shapeB->getSupportingVertex(dirInB, out.m_vertexB);
+    hkVector4 vertexBInA;
+    {
+        const hkVector4& v = out.m_vertexB;
+        const hkTransform& t = self->m_aTb;
+        hkReal vy = v.y;
+        hkReal vz = v.z;
+        hkReal vx = v.x;
+        vertexBInA.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
+        vertexBInA.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
+        vertexBInA.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
+        vertexBInA.w = 0.0f;
+    }
+    out.m_point.setSub4(out.m_vertexA, vertexBInA);
+}
+} // namespace hkGskCache_getPointForSimplex
+
+// fn_8031CF54 (map name findBestProjection): the support points in direction dir and in the opposite direction;
+// keeps the one that projects farther from the reference point along its direction, and that distance.
+namespace hkGskCache_findBestProjection {
+#pragma fp_contract on
+// The support point of getPointForSimplex plus a word after it (copied with the point).
+struct SupportPoint {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_vertexA; // 0x10
+    hkVector4 m_vertexB; // 0x20
+    int unk30;           // 0x30
+};
+extern "C" void fn_8031D730(void* self, const hkVector4& dir, SupportPoint& out);
+
+// TODO: clean up: raw layout structs for the penetration util's class.
+extern "C" void fn_8031CF54(void* self, const hkVector4& dir, const hkVector4& reference, SupportPoint& out,
+                            float& distance) {
+    hkVector4 negDir;
+    negDir.setNeg4(dir);
+    SupportPoint pointA;
+    fn_8031D730(self, dir, pointA);
+    fn_8031D730(self, negDir, out);
+    hkVector4 dA;
+    dA.setSub4(pointA.m_point, reference);
+    float projA = dA.dot3(dir);
+    hkVector4 dB;
+    dB.setSub4(out.m_point, reference);
+    float projB = dB.dot3(negDir);
+    if (projA >= projB) {
+        out = pointA;
+        distance = projA;
+    } else {
+        distance = projB;
+    }
+}
+} // namespace hkGskCache_findBestProjection
+
+// fn_8031D41C (map name case2To3): with two simplex points, searches along the two directions perpendicular to their
+// edge (one perpendicular built from the edge's two largest components, the second their cross product) and adds the
+// support point that projects farther.
+namespace hkGskCache_case2To3 {
+#pragma fp_contract on
+struct SupportPoint {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_vertexA; // 0x10
+    hkVector4 m_vertexB; // 0x20
+    int unk30;           // 0x30
+};
+struct Obj {
+    char pad[0x68];
+    hkVector4* m_points; // 0x68
+};
+// The reciprocal square root with the estimate held as a double (frsqrte and frsp in separate registers).
+static inline float sqrtInverseD(float x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(float*)&bits;
+    }
+    double e = __frsqrte(x);
+    float r = (float)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+extern "C" void fn_8031CF54(void* self, const hkVector4& dir, const hkVector4& reference, SupportPoint& out,
+                            float& distance);
+extern "C" void fn_8031D8FC(Obj* self, const SupportPoint& point);
+
+// TODO: clean up: draft (99.4%): the second index and the edge address swap r5/r6, and the cross product swaps two
+// FPRs; raw layout structs for the penetration util's class.
+extern "C" void fn_8031D41C(Obj* self) {
+    hkVector4 edge;
+    edge.setSub4(self->m_points[0], self->m_points[1]);
+    int b = 2;
+    int a = 1;
+    int minIndex = 0;
+    hkReal minValue = (hkReal)fabs(edge.x);
+    hkReal ay = (hkReal)fabs(edge.y);
+    hkReal az = (hkReal)fabs(edge.z);
+    if (ay < minValue) {
+        minValue = ay;
+        a = 0;
+        minIndex = 1;
+    }
+    if (az < minValue) {
+        b = minIndex;
+        minIndex = 2;
+    }
+    hkVector4 perp;
+    perp(minIndex) = 0.0f;
+    perp(3) = 0.0f;
+    perp(a) = edge(b);
+    perp(b) = -edge(a);
+    hkVector4 cross;
+    cross.setCross(edge, perp);
+    {
+        hkReal lenSq = perp.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (lenSq != inv) {
+            inv = sqrtInverseD(lenSq);
+        }
+        perp.mul4(inv);
+    }
+    {
+        hkReal lenSq = cross.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (lenSq != inv) {
+            inv = hkVector4_sqrtInverse(lenSq);
+        }
+        cross.mul4(inv);
+    }
+    SupportPoint pointA;
+    float distA;
+    fn_8031CF54(self, perp, *self->m_points, pointA, distA);
+    SupportPoint pointB;
+    float distB;
+    fn_8031CF54(self, cross, *self->m_points, pointB, distB);
+    if (distA > distB) {
+        fn_8031D8FC(self, pointA);
+    } else {
+        fn_8031D8FC(self, pointB);
+    }
+}
+} // namespace hkGskCache_case2To3
+
+// fn_8031DBD8 (map name convertResultToFeature): walks from the polytope face nearest to the origin until the
+// origin's projection lies inside the face (at most ten steps), then exports the face's three vertices as the
+// simplex, the closest point on A (barycentric) and the negated face plane.
+namespace hkGskCache_convertResultToFeature {
+#pragma fp_contract on
+struct Vertex {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_vertexA; // 0x10
+    hkVector4 m_vertexB; // 0x20
+};
+struct Edge {
+    Vertex* m_vertex; // 0x00
+    u8 unk4[0xC];
+};
+struct Face {
+    hkVector4 m_normal; // 0x00
+    hkReal m_distance;  // 0x10
+    Edge m_edges[3];    // 0x14
+};
+struct Obj {
+    char pad[0x60];
+    hkVector4* m_verticesA; // 0x60
+    hkVector4* m_verticesB; // 0x64
+    hkVector4* m_points;    // 0x68
+    int* m_numPoints;       // 0x6C
+};
+struct Out {
+    hkVector4 m_normal;   // 0x00
+    hkVector4 m_pointA;   // 0x10
+    hkReal m_distance;    // 0x20
+};
+extern "C" void fn_803249DC(const hkVector4* p, const hkVector4* a, const hkVector4* b, const hkVector4* c,
+                            hkVector4* out);
+extern "C" Face* fn_80320C44(void* polytope, Face* face);
+
+// TODO: clean up: draft (92%): the target drops the first store of pointA (scheduling of the interpolation);
+// raw layout structs for the penetration util and its polytope.
+extern "C" void fn_8031DBD8(Obj* self, void* polytope, Face* face, Out* out) {
+    hkVector4 bary;
+    for (int i = 0; i < 10; i++) {
+        self->m_points[0] = face->m_edges[0].m_vertex->m_point;
+        self->m_points[1] = face->m_edges[1].m_vertex->m_point;
+        self->m_points[2] = face->m_edges[2].m_vertex->m_point;
+        fn_803249DC(&hkVector4Zero, &self->m_points[0], &self->m_points[1], &self->m_points[2], &bary);
+        if (!(bary.x < 0.0f || bary.y < 0.0f || bary.z < 0.0f)) {
+            break;
+        }
+        face = fn_80320C44(polytope, face);
+    }
+    const Vertex* v = face->m_edges[0].m_vertex;
+    self->m_verticesA[0] = v->m_vertexA;
+    self->m_verticesB[0] = v->m_vertexB;
+    v = face->m_edges[1].m_vertex;
+    self->m_verticesA[1] = v->m_vertexA;
+    self->m_verticesB[1] = v->m_vertexB;
+    v = face->m_edges[2].m_vertex;
+    self->m_verticesA[2] = v->m_vertexA;
+    self->m_verticesB[2] = v->m_vertexB;
+    *self->m_numPoints = 3;
+    hkVector4 pointA;
+    pointA.setMul4(bary.x, self->m_verticesA[0]);
+    pointA.addMul4(bary.y, self->m_verticesA[1]);
+    pointA.addMul4(bary.z, self->m_verticesA[2]);
+    out->m_pointA = pointA;
+    out->m_distance = -face->m_distance;
+    out->m_normal.setNeg4(face->m_normal);
+}
+} // namespace hkGskCache_convertResultToFeature
+
+#include <havok/hkMonitorStream.h>
+
+// fn_8031EB28 (map name hkCalculatePenetrationDepth): runs the expanding polytope search of hkConvexPenetrationUtil
+// on the simplex of a penetrating GSK; when that search fails (result 3) the heuristic sampling gives a single
+// point instead.
+namespace hkGskCache_hkCalculatePenetrationDepth {
+#pragma fp_contract on
+// The penetration util (stack object, 0x70 bytes). HYPOTHESIS: the names; the arrays are the simplex the GSK
+// handed over (A's vertices, B's vertices, their differences) and its point count.
+struct hkConvexPenetrationUtil {
+    hkTransform m_aTb;                // 0x00
+    hkVector4 m_epsilon;              // 0x40
+    hkReal m_epsilonSq;               // 0x50
+    const hkConvexShape* m_shapeA;    // 0x54
+    const hkConvexShape* m_shapeB;    // 0x58
+    int unk5C;                        // 0x5C
+    hkVector4* m_verticesA;           // 0x60
+    hkVector4* m_verticesB;           // 0x64
+    hkVector4* m_points;              // 0x68
+    int* m_numPoints;                 // 0x6C
+
+    hkConvexPenetrationUtil(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkTransform& aTb,
+                            hkReal epsilon, hkVector4* verticesA, hkVector4* verticesB, hkVector4* points,
+                            int* numPoints)
+        : m_aTb(aTb), m_shapeA(shapeA), m_shapeB(shapeB) {
+        m_epsilon.x = epsilon;
+        m_epsilon.y = epsilon;
+        m_epsilon.z = epsilon;
+        m_epsilon.w = epsilon;
+        m_epsilonSq = epsilon * epsilon;
+        m_verticesA = verticesA;
+        m_verticesB = verticesB;
+        unk5C = 0;
+        m_points = points;
+        m_numPoints = numPoints;
+    }
+};
+extern "C" int fn_8031E6FC(hkConvexPenetrationUtil* util, void* out);
+extern "C" void fn_8031F65C(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkTransform& aTb,
+                            hkVector4* verticesA, hkVector4* verticesB, void* out);
+
+// TODO: clean up: raw function names (fn_) and the util class layout; the timer brackets use the RELOAD spelling.
+extern "C" int fn_8031EB28(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkTransform& aTb,
+                           hkVector4* verticesA, hkVector4* verticesB, hkVector4* points, hkReal epsilon,
+                           int* numPoints, void* out) {
+    HK_MONITOR_TIMER_COMMAND_RELOAD("TtPenetration");
+    hkSimdReal eps = epsilon;
+    hkConvexPenetrationUtil util(shapeA, shapeB, aTb, eps, verticesA, verticesB, points, numPoints);
+    int result = fn_8031E6FC(&util, out);
+    if (result == 3) {
+        fn_8031F65C(shapeA, shapeB, aTb, verticesA, verticesB, out);
+        *numPoints = 1;
+        result = 1;
+    }
+    HK_MONITOR_TIMER_COMMAND_RELOAD("Et");
+    return result;
+}
+} // namespace hkGskCache_hkCalculatePenetrationDepth

@@ -113,6 +113,63 @@ extern "C" void fn_803151F4(const hkMotionState& msA, const hkMotionState& msB, 
     linearVelocityOut = linearVelocity.dot3(normal);
 }
 
+#include <havok/hkThreadMemory.h>
+
+#include <havok/hkAgent1nTrack.h>
+#include <havok/hkCdBody.h>
+#include <havok/hkStepInfo.h>
+#include <havok/hkCollisionInput.h>
+#include <havok/hkSphereRepShape.h>
+
+// Input of the continuous GSK point collision (hk4dGskCollidePInput, the name from the map's
+// hk4dGskCollPInputInitialize). HYPOTHESIS: the member names; 0x20..0x3F, 0x44..0x4F and the vectors at 0x60/0x70
+// are filled by the caller (hk4dGskCollideCalcToi, not decompiled yet).
+struct hk4dGskCollidePInput {
+    const hkMotionState* m_motionA;   // 0x00
+    const hkMotionState* m_motionB;   // 0x04
+    hkVector4* m_vertices;            // 0x08 collision spheres of A (thread memory stack)
+    int m_numVertices;                // 0x0C
+    int m_numVerticesAllocated;       // 0x10
+    hkReal m_radiusSum;               // 0x14
+    hkReal m_maxAngularMotion;        // 0x18
+    hkReal m_invMaxAngularMotion;     // 0x1C
+    u8 unk20[0x40 - 0x20];
+    const hkStepInfo* m_stepInfo;     // 0x40
+    u8 unk44[0x50 - 0x44];
+    hkVector4 m_linearTimInfo;        // 0x50
+    hkVector4 m_deltaAngleA;          // 0x60
+    hkVector4 m_deltaAngleB;          // 0x70
+};
+
+// Fills the input of the continuous GSK point collision from the agent3 process input: the motions, the summed
+// convex radii, the linear time of impact info, A's collision spheres (on the thread memory stack) and the
+// worst case angular motion (and its inverse).
+extern "C" void fn_80315378(const hkAgent3ProcessInput& in, hk4dGskCollidePInput& out) {
+    const hkCdBody& bodyA = *in.m_bodyA;
+    const hkCdBody& bodyB = *in.m_bodyB;
+    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
+    const hkMotionState* msA = bodyA.getMotionState();
+    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
+    const hkMotionState* msB = bodyB.getMotionState();
+    out.m_motionA = msA;
+    out.m_motionB = msB;
+    hkReal radiusB = shapeB->m_radius;
+    hkReal radiusA = shapeA->m_radius;
+    out.m_radiusSum = radiusA + radiusB;
+    out.m_linearTimInfo = in.m_linearTimInfo;
+    out.m_stepInfo = &in.m_input->m_stepInfo;
+    hkCollisionSpheresInfo info;
+    shapeA->getCollisionSpheresInfo(&info);
+    out.m_numVerticesAllocated = info.m_numSpheres;
+    out.m_numVertices = info.m_numSpheres;
+    out.m_vertices = (hkVector4*)hkThreadMemory::s_instance->allocateStack(info.m_numSpheres * sizeof(hkVector4));
+    shapeA->getCollisionSpheres(out.m_vertices);
+    hkReal angA = msA->m_objectRadius * out.m_deltaAngleA(3) * out.m_deltaAngleA(3);
+    hkReal angB = msB->m_objectRadius * out.m_deltaAngleB(3) * out.m_deltaAngleB(3);
+    out.m_maxAngularMotion = angA + angB;
+    out.m_invMaxAngularMotion = 1.0f / (1.1920929e-07f + out.m_maxAngularMotion);
+}
+
 #include <types.h>
 #include <havok/hkMemory.h>
 #include <havok/hkThreadMemory.h>

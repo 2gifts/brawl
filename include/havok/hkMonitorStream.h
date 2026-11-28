@@ -72,6 +72,20 @@ inline void hkMonitorStream::TimerCommand::setTime() {
             mStream.unk4 = (char*)(h + 1);                                                   \
         }                                                                                    \
     }
+// MATCH-ONLY: the same command with the limit word read through its own getInstance() call. In functions with copy
+// propagation off it swaps the registers of the stream base and its end pointer (hkCalculatePenetrationDepth needs it;
+// as the only spelling it costs hkConvexTranslateShape::castRay its match).
+#define HK_MONITOR_TIMER_COMMAND_RELOAD(NAME)                                                \
+    {                                                                                        \
+        char* limit = hkMonitorStream::getInstance().unkC;                                   \
+        hkMonitorStream& mStream = hkMonitorStream::getInstance();                           \
+        if (hkBool(mStream.unk4 < limit)) {                                                  \
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)mStream.unk4; \
+            h->m_name = NAME;                                                                \
+            h->m_time = hkMonitorStream_getTicks();                                          \
+            mStream.unk4 = (char*)(h + 1);                                                   \
+        }                                                                                    \
+    }
 #define HK_TIMER_BEGIN(NAME) HK_MONITOR_TIMER_COMMAND("Tt" NAME)
 #define HK_TIMER_END() HK_MONITOR_TIMER_COMMAND("Et")
 
