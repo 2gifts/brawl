@@ -38,4 +38,3 @@ CC008000:WGPIPE
 
 // Unverified: offsets past the end of sora_melee .data
 27,5,A6068:g_soGeneralTermCache
-27,5,A8B0C:g_soGeneralTermManager
