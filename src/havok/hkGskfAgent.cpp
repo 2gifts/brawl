@@ -1,5 +1,5 @@
 // Havok translation unit hkGskfAgent.o (main.dol 0x802B2870-0x802B3694).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x802B2870    68  __ct
 //   0x802B28B4   220  createGskfAgent
 //   0x802B2990    84  cleanup
@@ -70,4 +70,39 @@ void hkGskfAgent::createZombie(u16 key) {
             return;
         }
     }
+}
+
+#include <havok/hkCollisionInput.h>
+#include <havok/hkMonitorStream.h>
+#include <havok/hkMotionState.h>
+#include <havok/hkSweptTransformUtil.h>
+
+// The collision without the separating-normal shortcut (not decompiled yet).
+extern "C" void fn_802B2AA4(hkGskfAgent* agent, const hkCdBody& bodyA, const hkCdBody& bodyB,
+                            hkProcessCollisionInput& input, void* output);
+
+// TODO: clean up: draft; the target schedules the time of impact info lanes w first with fewer saved FPRs.
+// Time of impact shortcut: while the separating normal is from another step, the distance it keeps is reduced by the
+// worst case motion of the pair; the full collision runs only once that distance is within the tolerance.
+void hkGskfAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input,
+                                   void* output) {
+    HK_TIMER_BEGIN_LIST("GskAgent", "Tim");
+    hkVector4& separatingNormal = *(hkVector4*)&unk20;
+    if (unk18 != input.m_stepInfo.m_startTime) {
+        hkVector4 timInfo;
+        hkSweptTransformUtil::calcTimInfo(*(const hkMotionState*)bodyA.m_motion, *(const hkMotionState*)bodyB.m_motion,
+                                          input.m_stepInfo.m_deltaTime, timInfo);
+        if (separatingNormal.w > input.getTolerance()) {
+            separatingNormal.w -= timInfo.x * separatingNormal.x + timInfo.y * separatingNormal.y +
+                                  timInfo.z * separatingNormal.z + timInfo.w;
+            if (separatingNormal.w > input.getTolerance()) {
+                goto END;
+            }
+        }
+    }
+    HK_TIMER_SPLIT_LIST("Gsk");
+    unk18 = input.m_stepInfo.m_endTime;
+    fn_802B2AA4(this, bodyA, bodyB, input, output);
+END:
+    HK_TIMER_END_LIST();
 }

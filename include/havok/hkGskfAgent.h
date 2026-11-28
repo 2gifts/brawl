@@ -38,6 +38,8 @@ struct hkGskfAgent : hkGskBaseAgent {
     static hkGskBaseAgent* createGskfAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                            hkContactMgr* contactMgr);
 
+    virtual void processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input,
+                                  void* output);
     virtual void cleanup();
     virtual void removePoint(u16 key);
     virtual void commitPotential(u16 key);

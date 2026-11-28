@@ -1,5 +1,5 @@
 // Havok translation unit hkGskBaseAgent.o (main.dol 0x802B1938-0x802B2870).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x802B1938     4  processCollision
 //   0x802B193C   304  __ct
 //   0x802B1A6C    32  invalidateTim
@@ -136,6 +136,92 @@ extern "C" hkResult fn_8031AD90(const hkGskClosestPointInput& input, void* cache
 #include <havok/hkCdBodyPairCollector.h>
 #include <havok/hkConvexShape.h>
 #include <havok/hkGsk.h>
+
+// Result of hkGskBaseAgent_getClosestPoint (one stack object in staticGetClosestPoints: the normal is written at
+// 0x40 through the same base register). HYPOTHESIS: the names.
+struct hkGskClosestPointOutput {
+    hkGskClosestDistance m_closest; // 0x00
+    hkVector4 m_pointInB;           // 0x30
+    hkVector4 m_normal;             // 0x40
+};
+
+// The closest points of the two convex shapes from the cache's simplex: the closest feature of the GSK, turned into
+// a closest distance between the surfaces (minus both convex radii). Within the tolerance it returns the point on
+// A's surface (in A's space), the point on B's surface in B's space and the normal in world space.
+// BYTES: an inline function with external linkage: its "StGsk" split is the weak .sdata literal named after it.
+// HYPOTHESIS: the function name.
+inline hkBool hkGskBaseAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
+                                             const hkTransform& aTb, hkGskCache& cache, hkGskClosestPointOutput& out) {
+    HK_MONITOR_TIMER_COMMAND("StGsk");
+    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
+    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
+    hkGsk gsk;
+    gsk.m_dimA = cache.m_dimA;
+    gsk.m_dimB = cache.m_dimB;
+    gsk.unk8 = cache.unkA;
+    gsk.unkC = cache.unkB;
+    gsk.unk14 = 0;
+    shapeA->convertVertexIdsToVertices(&cache.m_vertices[0], gsk.m_dimA, gsk.verticesA());
+    shapeB->convertVertexIdsToVertices(&cache.m_vertices[gsk.m_dimA], gsk.m_dimB, gsk.verticesB());
+    hkVector4 separation;
+    if (jj_fn_802B1B3C::fn_803198C8(&gsk, (jj_fn_802B1B3C::Vec4*)shapeA, (jj_fn_802B1B3C::Vec4*)shapeB,
+                                    (jj_fn_802B1B3C::Matrix*)&aTb, (jj_fn_802B1B3C::Vec4*)&separation) == 0) {
+        gsk.convertFeatureToClosestDistance(separation, out.m_closest);
+        out.m_normal.setRotatedDir(bodyA.getTransform().getRotation(), out.m_closest.m_normal);
+        hkReal radiusA = shapeA->m_radius;
+        hkReal radiusB = shapeB->m_radius;
+        hkSimdReal dist = out.m_closest.m_distance - radiusA - radiusB;
+        out.m_closest.m_distance = dist;
+        if (dist < input.getTolerance()) {
+            out.m_closest.m_position.addMul4(-shapeA->m_radius, out.m_closest.m_normal);
+            hkVector4 pointB;
+            pointB.setAddMul4(out.m_closest.m_position, out.m_closest.m_normal, -dist);
+            out.m_pointInB._setTransformedInversePos(aTb, pointB);
+            return true;
+        }
+    }
+    return false;
+}
+
+// TODO: clean up: draft (98%); the two timer brackets and the contact point colour their registers differently,
+// and the position transform is spelled out (the vy/vx/vz load order) instead of _setTransformedPos.
+void hkGskBaseAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
+                                            void* collector) {
+    HK_TIMER_BEGIN("Gsk");
+    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
+    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
+    hkTransform aTb;
+    aTb.setMulInverseMul(bodyA.getTransform(), bodyB.getTransform());
+    hkGskCache cache;
+    if (shapeB->getType() == HK_SHAPE_TRIANGLE) {
+        cache.initTriangle(shapeA, shapeB, aTb);
+    } else {
+        cache.init(shapeA, shapeB, aTb);
+    }
+    hkGskClosestPointOutput out;
+    if (hkGskBaseAgent_getClosestPoint(bodyA, bodyB, input, aTb, cache, out)) {
+        hkCdPoint event;
+        event.m_cdBodyA = &bodyA;
+        event.m_cdBodyB = &bodyB;
+        {
+            const hkTransform& t = bodyB.getTransform();
+            const hkRotation& r = t.m_rotation;
+            const hkVector4& v = out.m_pointInB;
+            hkVector4& o = event.m_contact.m_position;
+            hkReal vy = v.y;
+            hkReal vx = v.x;
+            hkReal vz = v.z;
+            o.x = t.m_translation.x + (vx * r.m_col0.x + vy * r.m_col1.x + vz * r.m_col2.x);
+            o.y = t.m_translation.y + (vx * r.m_col0.y + vy * r.m_col1.y + vz * r.m_col2.y);
+            o.z = t.m_translation.z + (vx * r.m_col0.z + vy * r.m_col1.z + vz * r.m_col2.z);
+            o.w = 0.0f;
+        }
+        event.m_contact.m_normal = out.m_normal;
+        event.m_contact.m_normal.w = out.m_closest.m_distance;
+        ((hkCdPointCollector*)collector)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
+}
 
 // Penetration test of two convex shapes: the GSK closest feature, then the distance between the surfaces
 // (minus both convex radii). A failed feature search counts as a penetration.
