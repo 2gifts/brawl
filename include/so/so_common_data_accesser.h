@@ -8,7 +8,12 @@
 
 // TODO: Define these classes and decide which headers they should belong to
 
-struct soMotionData { };
+struct soMotionData {
+#ifdef SO_MOTION_MODULE_IMPL_UNIT
+    u32 unk0;
+    char* m_name;
+#endif
+};
 struct ftMotionData : public soMotionData { };
 struct wnMotionData : public soMotionData { };
 
@@ -38,10 +43,12 @@ struct ftVisibilityData : public soVisibilityData { };
 struct wnVisibilityData : public soVisibilityData { };
 
 struct soStatusData {
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_STATUS_DATA_FIELDS)
     u32 unk0[3];
     s32 m_situationKind : 4; // HYPOTHESIS: status situation kind read by Fighter::notifyEventChangeStatus
-    u32 unkC_rest : 28;
+    u32 unkC_4 : 4;
+    u32 m_cancelKind : 3; // HYPOTHESIS: nonzero lets ftCancelModuleImpl re-enable transition group 10 on status change
+    u32 unkC_rest : 21;
 #endif
 };
 struct ftStatusData : public soStatusData { };
