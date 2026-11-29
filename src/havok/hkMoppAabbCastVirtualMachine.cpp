@@ -241,3 +241,90 @@ extern "C" void fn_80320288(Pool* pool, Array* out, int count) {
     }
 }
 } // namespace jj_fn_80320288
+
+#include <havok/hkVector4.h>
+
+// Polytope of the expanding polytope penetration search (hkGskCache's calculatePenetrationDepth keeps one on its
+// stack). HYPOTHESIS: the names.
+namespace hkPolytopeExpansion {
+#pragma fp_contract on
+struct Face;
+struct Vertex {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_vertexA; // 0x10
+    hkVector4 m_vertexB; // 0x20
+    int unk30;           // 0x30
+};
+struct Edge {
+    Vertex* m_vertex;   // 0x00
+    Edge* m_next;       // 0x04 next edge of the same face
+    Edge* m_neighbour;  // 0x08 the same edge in the adjacent face
+    Face* m_face;       // 0x0C
+};
+struct Face {
+    hkVector4 m_normal; // 0x00
+    hkReal m_distance;  // 0x10
+    Edge m_edges[3];    // 0x14
+    int unk44;          // 0x44
+};
+struct Polytope {
+    u8 unk0[0x8];
+    int m_numVertices;      // 0x08
+    int unkC;               // 0x0C
+    int m_numFaces;         // 0x10
+    u8 unk14[0x20 - 0x14];
+    Vertex m_vertices[55];  // 0x20
+    u8 unkDE0[0xF70 - 0xDE0];
+    Face m_faces[100];      // 0xF70
+};
+extern "C" void fn_80320AB8(Face* face);
+
+// Per edge of the four faces: the byte offsets of its start vertex, of the adjacent face and of the matching edge
+// within that face. HYPOTHESIS: the original spells them with sizeof; the values are the image's.
+static const int s_tetrahedronEdges[12][3] = {
+    {0x00, 0xA0, 0x20}, {0x80, 0xF0, 0x00}, {0x40, 0x50, 0x00}, {0x00, 0x00, 0x20},
+    {0x40, 0xF0, 0x20}, {0xC0, 0xA0, 0x00}, {0x00, 0x50, 0x20}, {0xC0, 0xF0, 0x10},
+    {0x80, 0x00, 0x00}, {0x40, 0x00, 0x10}, {0x80, 0xA0, 0x10}, {0xC0, 0x50, 0x10},
+};
+
+// fn_80320840 (map name addTetrahedron): links the four triangles of the start tetrahedron (vertices 0-3), computes
+// their planes and flips the winding when vertex 0 lies on the outside of the last face.
+// TODO: clean up: draft (53%): the target unrolls the edge loop four times with a remainder loop and adds the face
+// and edge offsets separately; fn_ names and the raw offset table.
+extern "C" void fn_80320840(Polytope* polytope) {
+    int numFaces = 4;
+    polytope->m_numFaces = numFaces;
+    const int* table = &s_tetrahedronEdges[0][0];
+    Face* end = polytope->m_faces + numFaces;
+    for (Face* face = polytope->m_faces; face != end; face++) {
+        face->unk44 = 0;
+        face->m_edges[0].m_next = &face->m_edges[1];
+        face->m_edges[1].m_next = &face->m_edges[2];
+        face->m_edges[2].m_next = &face->m_edges[0];
+        for (Edge* e = face->m_edges; e < face->m_edges + 3; e++) {
+            e->m_face = face;
+            e->m_vertex = (Vertex*)((u8*)polytope->m_vertices + table[0]);
+            e->m_neighbour = (Edge*)((u8*)((Face*)((u8*)polytope->m_faces + table[1]))->m_edges + table[2]);
+            table += 3;
+        }
+    }
+    fn_80320AB8(&polytope->m_faces[3]);
+    hkVector4 d;
+    d.setSub4(polytope->m_vertices[0].m_point, polytope->m_vertices[1].m_point);
+    if (d.dot3(polytope->m_faces[3].m_normal) > 0.0f) {
+        Vertex* v1 = &polytope->m_vertices[1];
+        Vertex* v0 = &polytope->m_vertices[0];
+        polytope->m_faces[2].m_edges[0].m_vertex = v1;
+        polytope->m_faces[1].m_edges[0].m_vertex = v1;
+        polytope->m_faces[0].m_edges[0].m_vertex = v1;
+        polytope->m_faces[3].m_edges[0].m_vertex = v0;
+        polytope->m_faces[1].m_edges[1].m_vertex = v0;
+        polytope->m_faces[0].m_edges[2].m_vertex = v0;
+    }
+    Face* face = polytope->m_faces;
+    for (int i = 3; i >= 0; i--) {
+        fn_80320AB8(face);
+        face++;
+    }
+}
+} // namespace hkPolytopeExpansion

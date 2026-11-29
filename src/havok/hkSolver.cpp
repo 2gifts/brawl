@@ -113,7 +113,7 @@
 
 void hkSolver::hkSolveUpload() {}
 
-void hkSolverInfo::hkDebugPrintfAccumulators() {}
+void hkDebugPrintfAccumulators(int step, const hkSolverInfo& info, hkVelocityAccumulator* accumulators) {}
 
 u8* hkVelocityAccumulatorOffset::getAccumulator(u8* base) const {
     return base + m_offset;
@@ -363,6 +363,60 @@ extern "C" int fn_802997F4(int arg0, int arg1) {
 // Unnamed static flag (lbl_805A0EF8); initialised through hkBool(bool) so the TU gets a __sinit.
 // HYPOTHESIS: a debug/config switch of the unit; nothing in the written code reads it yet.
 static hkBool s_hkSolver_unk(false);
+
+// Per-step state handed to the jacobian stepper: the step index and a factor that is 1 on the first micro step
+// and 0 after it. HYPOTHESIS: the names.
+struct hkSolverStepTemp {
+    int m_step;           // 0x00
+    hkReal m_firstFactor; // 0x04
+};
+extern "C" void fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, void* schemas,
+                            hkVelocityAccumulator* accumulators, void* elemTemp, void* elemTempEnd);
+extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int lastStep, hkVector4* damping,
+                            hkVelocityAccumulator* accumulators);
+extern "C" bool fn_8029F0C8(int product);
+
+// Runs the solver: the velocity field once, then for each step its micro steps over the jacobians and the
+// integration of the accumulators. Fails (0) when the product check (processFlyingColors) fails on first use.
+// TODO: clean up: the callees keep their fn_ names; the velocity field is copied as two doubles.
+extern "C" bool hkSolveConstraints(const hkSolverInfo& info, void* schemas, hkVelocityAccumulator* accumulators,
+                                     void* elemTemp, void* elemTempEnd) {
+    if (!(bool)s_hkSolver_unk) {
+        s_hkSolver_unk = fn_8029F0C8(0);
+        if (!(bool)s_hkSolver_unk) {
+            return false;
+        }
+    }
+    hkVector4 damping;
+    hkVector4 velField;
+    ((double*)&velField)[0] = ((const double*)&info.m_unk10)[0];
+    ((double*)&velField)[1] = ((const double*)&info.m_unk10)[1];
+    ((hkSolver*)&info)->applyVelField(&velField, (u8*)accumulators);
+    hkSimdReal d = info.m_unk138 * *(const hkReal*)((const u8*)&info + 0x40);
+    damping.x = d;
+    damping.y = d;
+    damping.z = d;
+    damping.w = d;
+    int n;
+    for (int i = 0; i < info.m_unk12C; i++) {
+        hkSolverStepTemp temp;
+        temp.m_step = i;
+        temp.m_firstFactor = 1.0f;
+        n = info.m_unk130;
+        do {
+            hkDebugPrintfAccumulators(i, info, accumulators);
+            fn_80298EAC(info, temp, schemas, accumulators, elemTemp, elemTempEnd);
+            temp.m_firstFactor = 0.0f;
+        } while (--n > 0);
+        int last = 0;
+        if (i == info.m_unk12C - 1) {
+            last = 1;
+            hkDebugPrintfAccumulators(99, info, accumulators);
+        }
+        fn_8029E99C(info, &velField, last, &damping, accumulators);
+    }
+    return true;
+}
 
 // Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
 // instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).

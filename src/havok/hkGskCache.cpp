@@ -521,9 +521,9 @@ static inline float sqrtInverse(float x) {
 extern "C" void fn_8031D730(Obj* self, const Vec4* in, Matrix* out);
 extern "C" void fn_8031D8FC(Obj* self, const Matrix* src);
 
-// TODO: clean up: the return value is a 4-byte struct whose first byte is set (lis r3, 0x100); the raw layout
-// structs above stand in for the penetration util's class.
-extern "C" int fn_8031D108(Obj* self, Out* out) {
+// BYTES: returns hkBool (the one-byte struct comes back in the high byte of r3: lis r3, 0x100).
+// TODO: clean up: the raw layout structs above stand in for the penetration util's class.
+extern "C" hkBool fn_8031D108(Obj* self, Out* out) {
     Vec4 dir;
     Matrix support;
     float lenSq = self->m_direction.x * self->m_direction.x + self->m_direction.y * self->m_direction.y +
@@ -544,9 +544,9 @@ extern "C" int fn_8031D108(Obj* self, Out* out) {
         out->m_normal = dir;
         out->m_point = support.row[1];
         out->m_weight = 0.5f;
-        return 0x01000000;
+        return true;
     }
-    return 0;
+    return false;
 }
 } // namespace hkGskCache_case0To1
 
@@ -849,3 +849,129 @@ extern "C" int fn_8031EB28(const hkConvexShape* shapeA, const hkConvexShape* sha
     return result;
 }
 } // namespace hkGskCache_hkCalculatePenetrationDepth
+
+// fn_8031E6FC (map name calculatePenetrationDepth): the expanding polytope search. Builds a tetrahedron from the
+// simplex, then repeatedly adds the support point in the direction of the face nearest to the origin until the
+// polytope cannot grow (result from tryToExpandPolytope) or is full (55 vertices, result 2), and exports the result.
+// A degenerate start (result 3) is retried once with the simplex reduced to one point and then up to twenty times
+// with B's position jittered by a random vector.
+namespace hkGskCache_calculatePenetrationDepth {
+#pragma fp_contract on
+struct Vertex {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_vertexA; // 0x10
+    hkVector4 m_vertexB; // 0x20
+    int unk30;           // 0x30
+};
+struct Edge {
+    Vertex* m_vertex; // 0x00
+    u8 unk4[0xC];
+};
+struct Face {
+    hkVector4 m_normal; // 0x00
+    hkReal m_distance;  // 0x10
+    Edge m_edges[3];    // 0x14
+};
+// The polytope on the stack (0x2F30 bytes). HYPOTHESIS: the names; 0x00-0x07, 0x14-0x1F and the block between the
+// vertices and the faces are not read here.
+struct Polytope {
+    u8 unk0[0x8];
+    int m_numVertices;      // 0x08
+    int unkC;               // 0x0C
+    int m_numFaces;         // 0x10
+    u8 unk14[0x20 - 0x14];
+    Vertex m_vertices[55];  // 0x20
+    u8 unkDE0[0xF70 - 0xDE0];
+    Face m_faces[100];      // 0xF70
+};
+struct Util {
+    hkTransform m_aTb;      // 0x00
+    u8 unk40[0x5C - 0x40];
+    int m_numRetries;       // 0x5C
+    hkVector4* m_verticesA; // 0x60
+    hkVector4* m_verticesB; // 0x64
+    hkVector4* m_points;    // 0x68
+    int* m_numPoints;       // 0x6C
+};
+extern "C" int fn_8031DEE0(Util* util, void* out, int* result);
+extern "C" void fn_80320840(Polytope* polytope);
+extern "C" void fn_8031D730(Util* util, const hkVector4& dir, Vertex& out);
+extern "C" int fn_8031D9AC(Util* util, Polytope* polytope, Face* face, Vertex* vertex, int* result);
+extern "C" void fn_8031DBD8(Util* util, Polytope* polytope, Face* face, void* out);
+extern "C" void fn_8031EA8C(int seed, hkVector4* out, float lo, float hi);
+
+// TODO: clean up: draft (98.7%): the nearest-face search swaps its two FPRs and the new vertex's index is
+// scheduled differently; raw layout structs for the util and its polytope; callees keep their fn_ names.
+extern "C" int fn_8031E6FC(Util* util, void* out) {
+    for (;;) {
+        int result = 0;
+        if (fn_8031DEE0(util, out, &result) == 1) {
+            if (result != 3) {
+                return result;
+            }
+        } else {
+            Polytope polytope;
+            {
+                const hkVector4* verticesA = util->m_verticesA;
+                const hkVector4* verticesB = util->m_verticesB;
+                const hkVector4* points = util->m_points;
+                Vertex* v = polytope.m_vertices;
+                polytope.m_numVertices = 4;
+                for (int k = 0; k < 4; k++) {
+                    v->m_vertexA = *verticesA;
+                    v->m_vertexB = *verticesB;
+                    v->m_point = *points;
+                    v->unk30 = 0;
+                    verticesA++;
+                    verticesB++;
+                    points++;
+                    v++;
+                }
+            }
+            fn_80320840(&polytope);
+            polytope.unkC = 0;
+            Face* best;
+            do {
+                Face* face = &polytope.m_faces[0];
+                best = face;
+                hkSimdReal minDistance = face->m_distance;
+                for (int k = polytope.m_numFaces - 2; k >= 0; k--) {
+                    face++;
+                    hkReal distance = face->m_distance;
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        best = face;
+                    }
+                }
+                Vertex* vertex = &polytope.m_vertices[polytope.m_numVertices++];
+                vertex->unk30 = 0;
+                fn_8031D730(util, best->m_normal, *vertex);
+                if (fn_8031D9AC(util, &polytope, best, vertex, &result) == 1) {
+                    goto DONE;
+                }
+            } while (hkBool(polytope.m_numVertices < 55));
+            result = 2;
+        DONE:
+            if (result != 3) {
+                fn_8031DBD8(util, &polytope, best, out);
+                return result;
+            }
+        }
+        if (result == 3) {
+            if (++util->m_numRetries == 1) {
+                *util->m_numPoints = 1;
+                continue;
+            }
+            if (util->m_numRetries < 20) {
+                *util->m_numPoints = 0;
+                hkVector4 jitter;
+                fn_8031EA8C(util->m_numRetries, &jitter, -0.0001f, 0.0001f);
+                jitter.add4(util->m_aTb.m_translation);
+                util->m_aTb.m_translation = jitter;
+            } else {
+                return result;
+            }
+        }
+    }
+}
+} // namespace hkGskCache_calculatePenetrationDepth

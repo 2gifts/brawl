@@ -24,7 +24,11 @@ struct hkSolverInfo {
     int m_unk130;              // 0x130 [0x2B0]
     hkReal m_unk134;           // 0x134 [0x2B4]
     hkReal m_unk138;           // 0x138 [0x2B8]
-
-    // empty in the original (hkSolver.o)
-    void hkDebugPrintfAccumulators();
 };
+
+struct hkVelocityAccumulator;
+// Debug printer of the accumulators, empty in the original (hkSolver.o); hkSolveConstraints calls it with the step
+// (99 after the last one), the solver info and the accumulators.
+// BYTES: never inlined (the calls stay although the body is empty and defined first).
+void hkDebugPrintfAccumulators(int step, const hkSolverInfo& info, hkVelocityAccumulator* accumulators)
+    __attribute__((never_inline));

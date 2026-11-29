@@ -1,5 +1,5 @@
 // Havok translation unit hkGsk.o (main.dol 0x803183A0-0x8031C8CC).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x803183A0   716  findClosestTriangleBackup
 //   0x8031866C  1352  checkTriangleBoundaries
 //   0x80318BB4    28  isNegative
@@ -294,3 +294,80 @@ extern "C" void setAddMul4__9hkVector4FRC9hkVector4RC9hkVector4f(float* dest, co
 }
 }
 
+// fn_8031A7CC (map name process_point_edge): the simplex is an edge v[0]-v[1] and the new point lies past one of
+// its ends or beside it. Beside it the search direction becomes the edge's normal towards the point (sign picks
+// the side convention); past an end the edge drops that vertex and the direction is the point minus the kept one.
+// HYPOTHESIS: the parameter names; 8 is the sign value the callers pass (the vector comparison mask bit).
+// BYTES: point is not const (the target reloads it after every store to direction).
+// TODO: clean up: fn_ name and the int sign flags.
+extern "C" void fn_8031A7CC(hkVector4& point, hkVector4* vertices, int* dimension, hkVector4& direction,
+                            int sign) {
+    hkVector4 edge;
+    edge.setSub4(vertices[1], vertices[0]);
+    hkVector4 d1;
+    d1.setSub4(vertices[1], point);
+    hkVector4 d0;
+    d0.setSub4(vertices[0], point);
+    hkReal dot1 = d1.dot3(edge);
+    hkReal dot0 = d0.dot3(edge);
+    int side1 = (dot1 < 0.0f) ? 8 : 0;
+    int side0 = (dot0 < 0.0f) ? 8 : 0;
+    if (side1 != side0) {
+        hkVector4 normal;
+        normal.setCross(d1, d0);
+        if (sign == 8) {
+            direction.setCross(edge, normal);
+        } else {
+            direction.setCross(normal, edge);
+        }
+    } else {
+        if (side1 != 0) {
+            vertices[0] = vertices[1];
+            vertices[4] = vertices[5];
+        }
+        (*dimension)--;
+        if (sign == 8) {
+            direction.setSub4(point, vertices[0]);
+        } else {
+            direction.setSub4(vertices[0], point);
+        }
+    }
+}
+
+// fn_803183A0 (map name findClosestTriangleBackup): for each face of the tetrahedron v[0..3] through v[i] whose two
+// neighbour distances are both non-negative, marks (-1) the neighbour on the far side of the point; returns the first
+// face whose distance stays positive, or -1.
+// TODO: clean up: draft (76%): the target walks the index table with a pointer and an index side by side and keeps
+// more induction variables; fn_ name and the raw distance array.
+extern "C" int fn_803183A0(const hkVector4& point, const hkVector4* vertices, hkReal* distances) {
+    static const s8 indices[5] = {2, 0, 1, 2, 0};
+    for (int i = 0; i < 3; i++) {
+        int a = indices[i];
+        int b = indices[i + 2];
+        if (distances[b] >= 0.0f && distances[a] >= 0.0f) {
+            hkVector4 d;
+            d.setSub4(point, vertices[i]);
+            hkVector4 eB;
+            eB.setSub4(vertices[b], vertices[i]);
+            hkVector4 eA;
+            eA.setSub4(vertices[a], vertices[i]);
+            hkVector4 e3;
+            e3.setSub4(vertices[3], vertices[i]);
+            if (d.dot3(eB) * e3.dot3(eA) < d.dot3(eA) * e3.dot3(eB)) {
+                distances[a] = -1.0f;
+            } else {
+                distances[b] = -1.0f;
+            }
+        }
+    }
+    if (distances[0] > 0.0f) {
+        return 0;
+    }
+    if (distances[1] > 0.0f) {
+        return 1;
+    }
+    if (distances[2] > 0.0f) {
+        return 2;
+    }
+    return -1;
+}
