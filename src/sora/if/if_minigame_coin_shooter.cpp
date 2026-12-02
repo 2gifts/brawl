@@ -289,7 +289,11 @@ static inline bool takesRequest(IfCoinShooter* shooter, int delta) {
     if (isHudLoaded(shooter)) {
         return true;
     }
-    fn_80101810("[IfCoinShooter] Error: リクエストは無視されました setCoinCount(%d)\n", delta);
+    // "[IfCoinShooter] Error: the request was ignored setCoinCount(%d)\n" (Shift-JIS, as in the target's data)
+    fn_80101810("[IfCoinShooter] Error:"
+                "\x83\x8A\x83\x4E\x83\x47\x83\x58\x83\x67\x82\xCD\x96\xB3\x8E\x8B\x82\xB3\x82\xEA\x82\xDC\x82\xB5\x82\xBD"
+                " setCoinCount(%d)\n",
+                delta);
     return false;
 }
 
@@ -506,7 +510,7 @@ static inline bool checkHudLoaded(IfCoinShooterLabel::Type type, int value, u32 
         return true;
     }
     // "[IfCoinShooter] Error: the request was ignored IfCoinShooterLabel::create(%d,%d,%d)\n"
-    fn_80101810("[IfCoinShooter] Error: "
+    fn_80101810("[IfCoinShooter] Error:"
                 "\x83\x8A\x83\x4E\x83\x47\x83\x58\x83\x67\x82\xCD\x96\xB3\x8E\x8B\x82\xB3\x82\xEA\x82\xDC\x82\xB5\x82\xBD"
                 " IfCoinShooterLabel::create(%d,%d,%d)\n",
                 type, value, sealId);
@@ -864,7 +868,10 @@ void IfCoinShooter::setCoinCount(int delta, bool animate) {
     if (lbl_805A0310->isLoadFinish()) {
         ready = true;
     } else {
-        fn_80101810("[IfCoinShooter] Error: setCoinCount(%d)\n", delta);
+        fn_80101810("[IfCoinShooter] Error:"
+                    "\x83\x8A\x83\x4E\x83\x47\x83\x58\x83\x67\x82\xCD\x96\xB3\x8E\x8B\x82\xB3\x82\xEA\x82\xDC\x82\xB5\x82\xBD"
+                    " setCoinCount(%d)\n",
+                    delta);
         ready = false;
     }
     if (!ready) {
@@ -905,13 +912,16 @@ void IfCoinShooter::showFigure(IfFigureLoader::EntryRef* entry) {
     if (lbl_805A0310->isLoadFinish()) {
         ready = true;
     } else {
-        fn_80101810("[IfCoinShooter] Error: showFigure(%s)\n", entry->m_entry->m_data->name);
+        fn_80101810("[IfCoinShooter] Error:"
+                    "\x83\x8A\x83\x4E\x83\x47\x83\x58\x83\x67\x82\xCD\x96\xB3\x8E\x8B\x82\xB3\x82\xEA\x82\xDC\x82\xB5\x82\xBD"
+                    " showFigure(%s)\n",
+                    entry->m_entry->m_data->name);
         ready = false;
     }
     if (ready) {
         IfRewardListTask* task = m_rewardTask.get();
         fn_800FA7B8(task, entry->m_entry->m_figId, 1, reinterpret_cast<char*>(task) + 0x3A4, 0x400,
-                    reinterpret_cast<char*>(task) + 0x13A4, "\x83\x74\x83\x42\x83\x4C\x83\x85\x83\x41");
+                    reinterpret_cast<char*>(task) + 0x13A4, "\x83\x74\x83\x42\x83\x4D\x83\x85\x83\x41");
         IfFigureLoader::Entry* taken = entry->m_entry;
         entry->m_entry = NULL;
         if (m_figEntry.m_entry) {
