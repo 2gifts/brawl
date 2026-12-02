@@ -8,4 +8,7 @@ public:
     virtual void* getCacheAnimChr(int);
     virtual bool setCacheAnimChr(int, void*, int);
     virtual bool isContainAnimChr(int);
+#ifdef SO_MOTION_CACHE_NULL_DTOR
+    virtual ~soMotionAnimObjCacheModuleNull() { }
+#endif
 };

@@ -730,6 +730,9 @@ mo_melee/sora_melee/so/so_vtable_dt_Null_soTurnEventObserver.cpp:
 mo_melee/sora_melee/so/so_vtable_dt_Null_soLogEventObserver.cpp:
 	.text       start:0x00082544 end:0x00082584
 
+mo_melee/sora_melee/so/so_null_weak_82584.cpp:
+	.text       start:0x00082584 end:0x00082994
+
 mo_melee/sora_melee/so/so_vtable_dt_ArrayNull_PCc.cpp:
 	.text       start:0x00082994 end:0x000829D4
 
@@ -1225,8 +1228,14 @@ mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_soCollisionHitEventObs
 mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_soCollisionAttackEventObserver.cpp:
 	.text       start:0x0008513C end:0x00085170
 
+mo_melee/sora_melee/so/so_null_weak_85170.cpp:
+	.text       start:0x00085170 end:0x00085300
+
 mo_melee/sora_melee/so/so_array_null_Vec3f_rest.cpp:
 	.text       start:0x00085300 end:0x00085340
+
+mo_melee/sora_melee/so/so_null_weak_85340.cpp:
+	.text       start:0x00085340 end:0x00085520
 
 mo_melee/sora_melee/so/so_array_null_soOtherAnim_rest.cpp:
 	.text       start:0x00085520 end:0x00085560
@@ -1236,6 +1245,9 @@ mo_melee/sora_melee/so/so_array_null_soPartialAnim_rest.cpp:
 
 mo_melee/sora_melee/so/so_array_null_soCameraSubject_rest.cpp:
 	.text       start:0x00085760 end:0x000857A0
+
+mo_melee/sora_melee/so/so_null_weak_857A0.cpp:
+	.text       start:0x000857A0 end:0x000859C0
 
 mo_melee/sora_melee/so/so_array_null_soControllerImpl_rest.cpp:
 	.text       start:0x000859C0 end:0x00085A00
@@ -1254,6 +1266,9 @@ mo_melee/sora_melee/so/so_array_null_soEffectContinual_rest.cpp:
 
 mo_melee/sora_melee/so/so_array_null_soDamage_rest.cpp:
 	.text       start:0x00085D58 end:0x00085D98
+
+mo_melee/sora_melee/so/so_null_weak_85D98.cpp:
+	.text       start:0x00085D98 end:0x00085EA8
 
 mo_melee/sora_melee/so/so_array_null_PCc_at.cpp:
 	.text       start:0x00085EA8 end:0x00085EC0
@@ -1299,6 +1314,9 @@ mo_melee/sora_melee/so/so_array_null_P19soStatusUniqProcess_rest.cpp:
 
 mo_melee/sora_melee/so/so_array_null_soPhysicsIKHandle_rest.cpp:
 	.text       start:0x00086448 end:0x00086488
+
+mo_melee/sora_melee/so/so_null_weak_86488.cpp:
+	.text       start:0x00086488 end:0x000866C8
 
 mo_melee/sora_melee/so/so_array_null_soAreaWind_rest.cpp:
 	.text       start:0x000866C8 end:0x00086708
@@ -1369,6 +1387,9 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_17soEffectContinual_86CA4.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_14efScreenHandle_86CD8.cpp:
 	.text       start:0x00086CD8 end:0x00086D0C
 
+mo_melee/sora_melee/so/so_null_weak_86D0C.cpp:
+	.text       start:0x00086D0C end:0x00086DF4
+
 mo_melee/sora_melee/so/so_instance_manager_thunks_Null_soCollisionAttackEventObserver.cpp:
 	.text       start:0x00086DF4 end:0x00086E0C
 
@@ -1437,6 +1458,9 @@ mo_melee/sora_melee/so/so_instance_manager_thunks_Null_soTurnEventObserver.cpp:
 
 mo_melee/sora_melee/so/so_instance_manager_thunks_Null_soLogEventObserver.cpp:
 	.text       start:0x00087004 end:0x0008701C
+
+mo_melee/sora_melee/so/so_null_weak_8701C.cpp:
+	.text       start:0x0008701C end:0x00087084
 
 mo_melee/sora_melee/so/kinetic/so_kinetic_module_impl_87084.cpp:
 	.text       start:0x00087084 end:0x0008754C
