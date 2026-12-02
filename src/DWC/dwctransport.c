@@ -147,3 +147,72 @@ extern void DWCi_SetError(int lastError, int errorCode);
 extern void DWCi_Np_CPUCopyFast(void* destination, const void* source, u32 size);
 extern int gt2GetIncomingBufferFreeSpace(void* connection);
 
+
+void fn_8034EB80(void* connection, u8* message, int size);
+
+void fn_8034E5D4(void* connection, u8* message, int size, int reliable)
+{
+    DWCTransportConnectionView* conn;
+    u8 aid;
+
+    if (lbl_805A0FB0[0] == 0) {
+        return;
+    }
+    if (message == 0 || size == 0) {
+        DWC_Printf(8, "Recv NULL message %x, size = %d\n", message, size);
+        return;
+    }
+    aid = DWCi_GetConnectionAID(connection);
+    conn = &lbl_805A0FB0[0]->connections[aid];
+    conn->lastRecvTick = OSGetTime();
+    if (reliable) {
+        fn_8034EB80(connection, message, size);
+        return;
+    }
+    aid = DWCi_GetConnectionAID(connection);
+    conn = &lbl_805A0FB0[0]->connections[aid];
+    if (conn->recvBuffer != 0 && conn->recvBufferSize >= size) {
+        DWCi_Np_CPUCopyFast(conn->recvBuffer, message, size);
+    } else {
+        DWC_Printf(0x10000, "Recv data size is too large (%d > %d)\n", size, conn->recvBufferSize);
+        return;
+    }
+    if (lbl_805A0FB0[0]->recvCallback != 0) {
+        ((void (*)(u8, u8*, int))lbl_805A0FB0[0]->recvCallback)(aid, conn->recvBuffer, size);
+    }
+    if (lbl_805A0FB0[0]->recvTimeoutCallback != 0 && conn->recvTickEnabled) {
+        conn->recvTick = OSGetTime();
+    }
+}
+
+void fn_8034EEC4(u8 aid, const u8* buffer, int size)
+{
+    int offset = aid * sizeof(DWCTransportConnectionView);
+    DWCTransportConnectionView* conn = (DWCTransportConnectionView*)((u8*)lbl_805A0FB0[0]->connections + offset);
+    int requestSize;
+    int state;
+
+    if ((int)conn->recvState == 2) {
+        if (conn->recvingSize + size > conn->recvBufferSize) {
+            DWC_Printf(2, "Recv buffer over flow.\n");
+            DWCi_SetError(6, -97620);
+            return;
+        }
+        DWCi_Np_CPUCopyFast(conn->recvBuffer + conn->recvingSize, buffer, size);
+    }
+    conn->recvingSize += size;
+    state = ((DWCTransportConnectionView*)((u8*)lbl_805A0FB0[0]->connections + offset))->recvState;
+    DWC_Printf(0x10000, "aid = %d size = %d/%d state = %d incoming buffer = %d\n", aid, conn->recvingSize, conn->requestRecvSize, state, gt2GetIncomingBufferFreeSpace(DWCi_GetGT2Connection(aid)));
+    requestSize = conn->requestRecvSize;
+    if (conn->recvingSize == requestSize) {
+        conn->recvState = 1;
+        conn->recvingSize = 0;
+        conn->requestRecvSize = 0;
+        if (lbl_805A0FB0[0]->recvCallback != 0) {
+            ((void (*)(u8, u8*, int))lbl_805A0FB0[0]->recvCallback)(aid, conn->recvBuffer, requestSize);
+        }
+    }
+    if (lbl_805A0FB0[0]->recvTimeoutCallback != 0 && conn->recvTickEnabled) {
+        conn->recvTick = OSGetTime();
+    }
+}
