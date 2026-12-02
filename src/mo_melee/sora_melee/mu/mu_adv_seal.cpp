@@ -1,3 +1,4 @@
+#define MU_ADV_SEAL_IMPL
 #include <ec/ec_mgr.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_model.h>
@@ -20,10 +21,19 @@ extern "C" gfModelAnimation* fn_80060858(ecMgr* mgr, u32 handle);
 
 namespace {
 
+extern "C" void fn_27_2CEF48(muAdvSealWinMount* mount, int cur, int unk, bool flag);
+
 inline void setScnObjHidden(nw4r::g3d::ScnMdlSimple* obj, u32 hidden) {
     obj->SetScnObjOption(1, hidden);
     obj->SetScnObjOption(6, hidden);
     obj->SetScnObjOption(7, hidden);
+}
+
+inline void setMuObjHidden(MuObject* muObj, u32 hidden) {
+    nw4r::g3d::ScnMdlSimple* obj = muObj->m_scnMdl;
+    if (obj != NULL) {
+        setScnObjHidden(obj, hidden);
+    }
 }
 
 } // namespace
@@ -410,6 +420,89 @@ int muAdvSealWinNotice::input(u32 held, u32 trigger) {
         }
     }
     return 0;
+}
+
+namespace {
+
+static muAdvSealTask* s_sealTask;
+
+} // namespace
+
+void muAdvSealTask::set_info_anm(int idx) {
+    ecMgr* ec = g_ecMgr;
+    int state;
+    if (idx >= 0) {
+        ec->setMdlFrame(s_sealTask->m_effect1AF9C, static_cast<float>(idx), 2);
+        nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, s_sealTask->m_effect1AF9C);
+        if (obj != NULL) {
+            setScnObjHidden(obj, 0);
+        }
+        state = (idx <= 2) ? 1 : 2;
+    } else {
+        nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, s_sealTask->m_effect1AF9C);
+        if (obj != NULL) {
+            setScnObjHidden(obj, 1);
+        }
+        state = 2;
+    }
+    switch (state) {
+    case 1:
+    case 3:
+        if (s_sealTask->m_infoAnmState != state) {
+            ec->setMdlAnmIdx(s_sealTask->m_effect1AF94, state, 1);
+        }
+        break;
+    default:
+        if (s_sealTask->m_infoAnmState == 1 || s_sealTask->m_infoAnmState == 3) {
+            ec->setMdlAnmIdx(s_sealTask->m_effect1AF94, state, 1);
+        }
+        break;
+    }
+    s_sealTask->m_infoAnmState = state;
+}
+
+void muAdvSealTask::end_result() {
+    ecMgr* ec = g_ecMgr;
+    switch (m_resultState) {
+    case 3: {
+        nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, m_winMount.m_effect16940);
+        if (obj != NULL) {
+            setScnObjHidden(obj, 0);
+        }
+        break;
+    }
+    default:
+        switch (m_resultState) {
+        case 2:
+            m_infoAnmState = 4;
+            ec->setMdlAnmIdx(s_sealTask->m_effect1AF94, 4, 1);
+            ec->setMdlAnmIdx(m_effect1AFA4, 1, 1);
+            m_winList.list_sort_kind(m_savedSortKind, m_savedSortOrder);
+            break;
+        case 1:
+            ec->setMdlAnmIdx(m_effect1AFDC, 1, 1);
+            break;
+        }
+        m_winList.unk3CC4 = 0;
+        m_winList.m_flags |= 0xC;
+        if (unk6A6 != 0 && !m_winMount.m_isFinish) {
+            fn_27_2CEF48(&m_winMount, m_winMount.m_curIdx, 0, true);
+        }
+        break;
+    }
+    m_resultState = 0;
+    m_resultTimer = 20;
+}
+
+void muAdvSealWinNoticeSeal::start(int line0, int line1, int line2, int select, u32 cancelMask) {
+    muAdvSealWinNotice::start(line0, line1, line2, select, cancelMask);
+    muAdvSealTask* task = s_sealTask;
+    if (task->unk6A6 != 0) {
+        setMuObjHidden(*task->m_modelPtr1, 1);
+        for (int i = 0; i < 8; i++) {
+            setMuObjHidden(task->m_modelPtr0[i], 1);
+        }
+    }
 }
 
 #include <nw4r/g3d/g3d_obj.h>
