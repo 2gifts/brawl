@@ -7,6 +7,114 @@
 struct wnDummyFighterData;
 struct wnArticleBuildInfo;
 
+#ifdef WN_DUMMY_FIGHTER_FULL_BUILDER
+#include <so/situation/so_situation_event_presenter.h>
+// The shared null instances of the modules the dummy fighter does without (each null selection is an empty member).
+extern char lbl_27_bss_304[]; // model
+extern char lbl_27_bss_458[]; // link
+struct wnDummyFighterNoModelConfig { };
+struct wnDummyFighterNoLinkConfig { };
+struct wnDummyFighterNoMotionConfig { };
+struct wnDummyFighterNoVisibilityConfig { };
+struct wnDummyFighterNoAnimCmdConfig { };
+// HYPOTHESIS: without animation commands the threads leave a single empty member behind the slow module.
+struct wnDummyFighterNoAnimCmdSubConfig { };
+template <>
+class wnAnimCmdModuleSubBuilder<wnDummyFighterNoAnimCmdSubConfig> {
+public:
+    wnAnimCmdModuleSubBuilder(soModuleAccesser*, const wnModuleAccesserBuildData&) { }
+};
+template <>
+class soAnimCmdModuleBuilder<wnDummyFighterNoAnimCmdConfig> {
+public:
+    soAnimCmdModuleBuilder(s16) { }
+    soAnimCmdModule* getModule() { return (soAnimCmdModule*)lbl_27_bss_4D0; }
+};
+extern char lbl_27_bss_46C[]; // visibility
+template <>
+class soVisibilityModuleBuilder<wnDummyFighterNoVisibilityConfig> {
+public:
+    soVisibilityModuleBuilder(soModuleAccesser*, soVisibilityData*) { }
+    soVisibilityModule* getModule() { return (soVisibilityModule*)lbl_27_bss_46C; }
+};
+template <>
+class soModelModuleBuilder<wnDummyFighterNoModelConfig> {
+public:
+    soModelModuleBuilder(soModuleAccesser*, float, void*, soEventObserverRegistrationDesc*) { }
+    static soModelModule* getModule(soModelModuleBuilder*) { return (soModelModule*)lbl_27_bss_304; }
+};
+template <>
+class soLinkModuleBuilder<wnDummyFighterNoLinkConfig> {
+public:
+    soLinkModuleBuilder(soModuleAccesser*) { }
+    soLinkModule* getModule() { return (soLinkModule*)lbl_27_bss_458; }
+};
+template <>
+class soMotionModuleBuilder<wnDummyFighterNoMotionConfig> {
+public:
+    soMotionModuleBuilder(soModuleAccesser*, void*) { }
+    soMotionModule* getModule() { return (soMotionModule*)lbl_27_bss_31C; }
+};
+// HYPOTHESIS: an effect module with one continual unit and one word list but no screen handles (the null singletons are
+// handed in); the disabled time selection occupies the slot between the two arrays.
+template <typename T>
+class soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 0, -1, T> > :
+    public soArraySelectHolder<1, soArrayVector<soEffectContinual, 1>, soArrayNull<soEffectContinual> > {
+    u8 unk38[4];
+    soArrayVector<u32, 1> m_u32s; // +0x3C
+    T m_effectModule;             // +0x4C
+public:
+    soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
+                          soEventObserverRegistrationDesc* regDesc) :
+        soArraySelectHolder<1, soArrayVector<soEffectContinual, 1>, soArrayNull<soEffectContinual> >(1, 0),
+        m_u32s(1, 0, 0),
+        m_effectModule(acc, this->get(), nodeData, &m_u32s, soSingletonHolder<soArrayNull<soEffectTime> >::getInstance(), emitData,
+                       regDesc, commonData, -1, screenData, soSingletonHolder<soArrayNull<efScreenHandle> >::getInstance()) { }
+    T* getModule() { return &m_effectModule; }
+};
+// HYPOTHESIS: the dummy fighter owns only the posture, ground, situation, team, work, kinetic, effect and slow
+// modules (every other module slot of its accesser points at the shared null instances).
+class wnDummyFighterModuleAccesserBuildConfig : public wnCommonBuildConfig {
+public:
+    typedef soInsideEventManageModuleBuildConfig<4, 7, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+                                                 wnInsideEventManageModuleTypes>
+        InsideEventManageModuleBuildConfig;
+    typedef soResourceModuleBuildConfigNull ResourceModuleBuildConfig;
+    typedef wnDummyFighterNoModelConfig ModelModuleBuildConfig;
+    typedef wnDummyFighterNoMotionConfig MotionModuleBuildConfig;
+    typedef soPostureModuleBuildConfig<0, soPostureModuleSimple> PostureModuleBuildConfig;
+    typedef soCollisionAttackModuleBuildConfigNull CollisionAttackModuleBuildConfig;
+    typedef soCollisionHitModuleBuildConfigNull CollisionHitModuleBuildConfig;
+    typedef soDamageModuleBuildConfigNull DamageModuleBuildConfig;
+    typedef soStopModuleBuildConfigNull StopModuleBuildConfig;
+    typedef soSoundModuleBuildConfigNull SoundModuleBuildConfig;
+    typedef wnDummyFighterNoLinkConfig LinkModuleBuildConfig;
+    typedef wnDummyFighterNoVisibilityConfig VisibilityModuleBuildConfig;
+    typedef wnDummyFighterNoAnimCmdConfig AnimCmdModuleBuildConfig;
+    typedef soStatusModuleBuildConfigNull StatusModuleBuildConfig;
+    typedef wnEffectModuleBuildConfig<1, 1, 0, 0, -1, soEffectModuleImpl> EffectModuleBuildConfig;
+    typedef soSlowModuleBuildConfig<soSlowModuleImpl> SlowModuleBuildConfig;
+    typedef soShakeModuleBuildConfigNull ShakeModuleBuildConfig;
+    typedef wnKineticModuleBuildConfigSized<wnKineticModuleImpl, soKineticMediatorNull, 2> KineticModuleBuildConfig;
+    typedef soReflectModuleBuildConfigNull ReflectModuleBuildConfig;
+    typedef soGlowModuleBuildConfigNull GlowModuleBuildConfig;
+    typedef wnDummyFighterNoAnimCmdSubConfig AnimCmdModuleSubBuildConfig;
+};
+
+// HYPOTHESIS: the two blocks of kinetic settings (situation 0 and the other one) are four pairs of floats each.
+class wnDummyFighter : public wnWeaponBuilder<wnDummyFighterModuleAccesserBuildConfig>, public soSituationEventObserver {
+public:
+    float m_settingsGround[4][2]; // 0x9A8
+    float m_settingsAir[4][2];    // 0x9C8
+    s32 m_unk9E8;                 // 0x9E8
+    wnDummyFighter(s32 articleId, const wnArticleBuildInfo& info, const wnDummyFighterData* data);
+    virtual ~wnDummyFighter() { }
+    virtual void deactivate(bool unk);
+    virtual void processFixPosition();
+    virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
+};
+static_assert(sizeof(wnDummyFighter) == 0x9EC, "dummy fighter article extent");
+#else
 // Extent known from the class info createArray allocation (0x9EC); the internal layout and the builder
 // chain stay blob-provided until the constructor is reconstructed.
 class wnDummyFighter : public Weapon {
@@ -17,3 +125,4 @@ public:
     virtual ~wnDummyFighter();
 };
 static_assert(sizeof(wnDummyFighter) == 0x9EC, "dummy fighter article extent");
+#endif

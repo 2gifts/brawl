@@ -19314,10 +19314,10 @@ __ct__74soGroundModuleBuilder<49soGroundModuleBuildConfig<1,18soGroundModuleImpl
 fn_27_1E3968 = .text:0x001E3968; // type:function size:0xB4
 fn_27_1E3A1C = .text:0x001E3A1C; // type:function size:0x25C
 fn_27_1E3C78 = .text:0x001E3C78; // type:function size:0x3EC
-fn_27_1E4064 = .text:0x001E4064; // type:function size:0x74
+deactivate__14wnDummyFighterFb = .text:0x001E4064; // type:function size:0x74
 fn_27_1E40D8 = .text:0x001E40D8; // type:function size:0x17C
-fn_27_1E4254 = .text:0x001E4254; // type:function size:0xEC
-fn_27_1E4340 = .text:0x001E4340; // type:function size:0xAC
+processFixPosition__14wnDummyFighterFv = .text:0x001E4254; // type:function size:0xEC
+deactivateDescendantForce__58wnWeaponBuilder<39wnDummyFighterModuleAccesserBuildConfig>Fv = .text:0x001E4340; // type:function size:0xAC
 __dt__49soEventUnitWithWorkArea<20soModelEventObserver,1>Fv = .text:0x001E43EC; // type:function size:0xBC scope:weak
 __dt__59soEventUnitWithWorkArea<30soCollisionAttackEventObserver,1>Fv = .text:0x001E44A8; // type:function size:0xBC scope:weak
 __dt__53soEventUnitWithWorkArea<24soSituationEventObserver,1>Fv = .text:0x001E4564; // type:function size:0xBC scope:weak

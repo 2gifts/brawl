@@ -11584,6 +11584,9 @@ mo_melee/sora_melee/wn/wn_simple.cpp:
 	.data       start:0x00046058 end:0x00046760
 	.bss        start:0x00005170 end:0x00005230
 
+mo_melee/sora_melee/wn/wn_dummy_fighter_weak_1E2560.cpp:
+	.text       start:0x001E2560 end:0x001E43EC
+
 mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_1_1E43EC.cpp:
 	.text       start:0x001E43EC end:0x001E44A8
 

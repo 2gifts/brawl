@@ -3048,6 +3048,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/wn/wn_lasso_status_uniq_process_motion_pull.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_lasso_status_uniq_process_failure.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/wn/wn_simple.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/wn/wn_dummy_fighter_weak_1E2560.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/wn/wn_dummy_fighter.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_class_info.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/st/stage.cpp"),
