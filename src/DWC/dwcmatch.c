@@ -1357,9 +1357,9 @@ static inline u32 DWCi_Swap32(u32 x) {
 }
 
 int DWCi_QR2Startup(u32 profileID) {
-    int result;
     DWCMatchControl* control;
     int retry;
+    int result;
     if (lbl_805A0FA8[0]->qr2Obj != 0) {
         DWC_Printf(0x40, "QR2 is already set up.\n");
         return 0;
@@ -1424,18 +1424,21 @@ int fn_80348EFC(u32 aidBitmap) {
     int connectedCount = 0;
     int result;
     {
-        int i;
-        DWCMatchControl* control = lbl_805A0FA8[0];
-        u8* aidCursor = (u8*)control + 1;
-        u8* pidCursor = (u8*)control + 4;
+        u32 pid;
+        u8* aidCursor;
+        u8* pidCursor;
         u32* pConn = connectedPids;
         u32* pClosed = closedPids;
+        DWCMatchControl* control = lbl_805A0FA8[0];
+        int i;
+        aidCursor = (u8*)control + 1;
+        pidCursor = (u8*)control + 4;
         for (i = 1; i <= control->unkD; i++) {
             if (aidBitmap & (1 << ((DWCMatchControl*)aidCursor)->aidList[0])) {
                 connectedCount++;
                 *pConn++ = ((DWCMatchControl*)pidCursor)->profiles[0];
             } else {
-                u32 pid = ((DWCMatchControl*)pidCursor)->profiles[0];
+                pid = ((DWCMatchControl*)pidCursor)->profiles[0];
                 closedCount++;
                 *pClosed++ = DWCi_Swap32(pid);
             }
@@ -1688,10 +1691,10 @@ u32 SBServerGetPublicInetAddress(void* server);
 u16 SBServerGetPublicQueryPort(void* server);
 
 int fn_80346B10(u32 pid, int force) {
-    u32 data[16];
-    u16 port = 0;
-    u32 ip = 0;
     u8 cmd;
+    u32 ip = 0;
+    u16 port = 0;
+    u32 data[16];
     DWCMatchControl* c0;
     if (force != 0 || ((c0 = lbl_805A0FA8[0])->unk30 == 0 && c0->unk2E == 0)) {
         s64 t;
@@ -1706,8 +1709,8 @@ int fn_80346B10(u32 pid, int force) {
         }
         return 0;
     } else if (c0->unk16 == 0) {
-        void* server = ServerBrowserGetServer(c0->unkF8, 0);
         DWCMatchControl* c;
+        void* server = ServerBrowserGetServer(c0->unkF8, 0);
         c = lbl_805A0FA8[0];
         c->profiles[0] = SBServerGetIntValueA(server, "dwc_pid", 0);
         c = lbl_805A0FA8[0];
@@ -2767,7 +2770,10 @@ u8 fn_8034649C(int pid, u32 ip, u16 port, u32 arg3, int arg4, int arg5) {
                     lbl_805A0FA8[0]->unk478 = OSGetTime();
                     return 2;
                 }
-                DWC_Printf(0x200040, "please wait: qr2IP:%u qr2Port:%u qr2IPM:%u qr2PortM: %u\n", ip, port, lbl_805A0FA8[0]->unk30, lbl_805A0FA8[0]->unk2E);
+                {
+                    DWCMatchControl* c2 = lbl_805A0FA8[0];
+                    DWC_Printf(0x200040, "please wait: qr2IP:%u qr2Port:%u qr2IPM:%u qr2PortM: %u\n", ip, port, c2->unk30, c2->unk2E);
+                }
                 ret = 4;
             } else {
                 if (c->unk21C != 0) {
@@ -3323,7 +3329,7 @@ void fn_8033CF1C(u8 numEntry, const char* addFilter, int matchedCb, int matchedP
             return;
         }
         DWCi_Np_CPUCopyFast(lbl_805A0F90, addFilter, allocSize);
-        ((char*)lbl_805A0F90)[allocSize - 1] = 0;
+        *((char*)lbl_805A0F90 + allocSize - 1) = 0;
     }
     fn_8034296C(0, numEntry, matchedCb, matchedParam);
     lbl_805A0FA8[0]->unk488 = a4;
