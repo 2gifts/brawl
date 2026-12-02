@@ -11,7 +11,7 @@ unsigned char* fn_803CD478(void) {
 
 // Neighbouring RFL_System code in the original; the state lives in .sbss of this unit.
 RFLiManager* sRFLiManager;
-RFLErrcode sRFLLastErrCode;
+RFLErrcode sRFLLastErrCode = RFLErrcode_NotAvailable;
 u8 sRFLiFileBrokenType;
 s32 sRFLLastReason;
 
@@ -119,4 +119,125 @@ BOOL RFLiCriticalError(void) {
     }
 
     return *broken & 1 << RFLiFileBrokenType_ResBroken || *broken & 1 << RFLiFileBrokenType_Corrupt;
+}
+
+static inline RFLErrcode RFLWaitAsync_(void) {
+    volatile RFLErrcode err; // HYPOTHESIS: volatile reproduces the stack slot reloads
+    do {
+        err = RFLGetAsyncStatus();
+    } while (err == RFLErrcode_Busy);
+    return err;
+}
+
+#define RFL_SYSTEM_HEAP_SIZE 0x24800
+#define RFL_WORK_SIZE 0x4B000
+#define RFL_DELUXE_WORK_SIZE 0x64000
+#define RFLGetLastReason_() RFLAvailable() ? RFLiGetLastReason_() : sRFLLastReason;
+
+void bootloadDB2Res_(void);
+
+RFLErrcode RFLInitResAsync(void* workBuffer, void* resBuffer, u32 resSize, BOOL deluxeTex) {
+    u32 workSize;
+    u32 heapSize;
+    void* heapBuffer;
+    RFLErrcode error;
+
+    if (resBuffer == NULL) {
+        return RFLErrcode_Fatal;
+    }
+
+    if (RFLiGetManager() == NULL) {
+
+        workSize = deluxeTex ? RFL_DELUXE_WORK_SIZE : RFL_WORK_SIZE;
+        memset(workBuffer, 0, workSize);
+
+        sRFLiManager = (RFLiManager*)workBuffer;
+        sRFLLastErrCode = RFLErrcode_NotAvailable;
+        sRFLLastReason = NAND_RESULT_OK;
+        sRFLiFileBrokenType = RFLiFileBrokenType_DBNotFound;
+        sRFLiManager->workBuffer = (u8*)workBuffer + sizeof(RFLiManager);
+
+        heapSize = deluxeTex ? RFL_DELUXE_WORK_SIZE - sizeof(RFLiManager) : RFL_WORK_SIZE - sizeof(RFLiManager);
+
+        RFLiGetManager()->rootHeap = MEMCreateExpHeapEx(RFLiGetManager()->workBuffer, heapSize, MEM_HEAP_OPT_CLEAR_ALLOC);
+
+        heapBuffer = MEMAllocFromExpHeapEx(RFLiGetManager()->rootHeap, RFL_SYSTEM_HEAP_SIZE, 32);
+        RFLiGetManager()->systemHeap = MEMCreateExpHeapEx(heapBuffer, RFL_SYSTEM_HEAP_SIZE, MEM_HEAP_OPT_CLEAR_ALLOC);
+
+        heapSize = MEMGetAllocatableSizeForExpHeap(RFLiGetManager()->rootHeap);
+        heapBuffer = MEMAllocFromExpHeapEx(RFLiGetManager()->rootHeap, heapSize, 8);
+        RFLiGetManager()->tmpHeap = MEMCreateExpHeapEx(heapBuffer, heapSize, MEM_HEAP_OPT_CLEAR_ALLOC);
+
+        RFLiGetManager()->lastErrCode = RFLErrcode_Success;
+        RFLiGetManager()->beforeCloseErr = RFLErrcode_Success;
+        RFLiGetManager()->lastReason = NAND_RESULT_OK;
+        RFLiGetManager()->beforeCloseReason = NAND_RESULT_OK;
+        RFLiGetManager()->deluxeTex = deluxeTex;
+        RFLiGetManager()->brokenType = RFLiFileBrokenType_DBNotFound;
+
+        RFLiSetWorking(FALSE);
+        RFLiInitDatabase(RFLiGetManager()->systemHeap);
+        RFLiInitLoader();
+        RFLiInitCtrlBuf(RFLiGetManager()->systemHeap);
+        RFLiInitHiddenDatabase();
+        RFLiInitAccessInfo(RFLiGetManager()->systemHeap);
+
+        if (resBuffer != NULL) {
+            RFLiLoader* loader = RFLAvailable() ? &RFLiGetManager()->loader : NULL;
+            loader->cached = TRUE;
+            loader->cacheSize = resSize;
+            loader->cache = resBuffer;
+        }
+
+        error = RFLiBootLoadDatabaseAsync(bootloadDB2Res_);
+        if (error != RFLErrcode_Busy && error != RFLErrcode_Success) {
+            RFLExit();
+        }
+    } else {
+        error = RFLErrcode_Success;
+    }
+
+    return error;
+}
+
+RFLErrcode RFLInitRes(void* workBuffer, void* resBuffer, u32 resSize, BOOL deluxeTex) {
+    RFLInitResAsync(workBuffer, resBuffer, resSize, deluxeTex);
+    return RFLWaitAsync_();
+}
+
+void RFLExit(void) {
+    if (RFLiGetManager() == NULL) {
+        return;
+    }
+
+    RFLWaitAsync_();
+
+    sRFLLastErrCode = RFLGetAsyncStatus();
+    sRFLLastReason = RFLGetLastReason_();
+    sRFLiFileBrokenType = RFLiGetManager()->brokenType;
+
+    if (RFLIsResourceCached()) {
+        RFLFreeCachedResource();
+    }
+
+    RFLiExitAccessInfo();
+
+    MEMDestroyExpHeap(RFLiGetManager()->tmpHeap);
+    MEMDestroyExpHeap(RFLiGetManager()->systemHeap);
+    MEMDestroyExpHeap(RFLiGetManager()->rootHeap);
+
+    sRFLiManager = NULL;
+}
+
+void bootloadDB2Res_(void) {
+    RFLiLoadResourceHeaderAsync();
+
+    switch (RFLWaitAsync_()) {
+    case RFLErrcode_Loadfail:
+    case RFLErrcode_Success:
+    case RFLErrcode_Busy:
+        break;
+    default:
+        RFLExit();
+    }
 }
