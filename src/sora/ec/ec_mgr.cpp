@@ -509,6 +509,23 @@ void ecMgr::pauseEffectGroup(u32 group, u32 mask) {
     }
 }
 
+void ecMgr::setVisibleGroup(u32 self, bool isVisible, u32 group, u32 mask) {
+    ecMgr* mgr = (ecMgr*)self;
+    if (mgr->unk6C) {
+        u32 index = mgr->unk70;
+        ecEffectWork* work = &mgr->unk60[index];
+        if (group & 0xFF000000) {
+            mask |= 0xFF000000;
+        }
+        group &= mask;
+        for (; index <= mgr->unk74; ++index, ++work) {
+            if (work->unk7C && group == (work->unk78 & mask)) {
+                work->set_visible(isVisible);
+            }
+        }
+    }
+}
+
 void ecMgr::playEffectGroup(u32 group, u32 mask) {
     if (unk6C) {
         u32 index = unk70;

@@ -250,3 +250,9 @@ extern "C" void fn_80016938(Screen* screen) {
 }
 }
 
+
+extern "C" void fn_8005E6C0();
+
+void gfApplication::exit() {
+    fn_8005E6C0();
+}
