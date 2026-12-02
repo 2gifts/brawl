@@ -1045,6 +1045,20 @@ extern "C" void addObserver__30soCollisionShieldEventObserverFsSc(Self* self, s3
 }
 }
 
+void soEffectModuleImpl::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    switch (collisionLog->m_kind) {
+    case 0:
+        if ((u8)collisionLog->_40 == 1) {
+            // HYPOTHESIS: a plain hit kind of 1 spawns effect 0x20 at the hit position.
+            Vec3f pos;
+            Vec3f rot(0.0f, 0.0f, 0.0f);
+            pos = collisionLog->m_pos;
+            req(static_cast<EfID>(0x20), &pos, &rot, 1.0f, 0, -1);
+        }
+        break;
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_9FA0C {
 extern "C" void fn_27_9AB18(void*);
@@ -1107,4 +1121,3 @@ extern "C" void fn_27_9FA3C(void* self) {
     fn_27_9E900(reinterpret_cast<u8*>(self) - 0x38);
 }
 }
-
