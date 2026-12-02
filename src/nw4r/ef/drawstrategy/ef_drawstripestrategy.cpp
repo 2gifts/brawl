@@ -322,6 +322,90 @@ void DrawStripeStrategy::DrawStripe(AheadContextStripe* pContext, int param,
 
 #pragma dont_inline reset
 
+static inline bool NormalizeBySqMag(math::VEC3* pVec, f32 sqMag) {
+    if (sqMag < std::numeric_limits<f32>::epsilon()) {
+        return false;
+    }
+    f32 mag = math::FSqrt(sqMag);
+    *pVec *= 1.0f / mag;
+    return true;
+}
+
+void DrawStripeStrategy::CalcVertexTube(VertexTube* pVertex,
+                                        AheadContextStripe* pContext,
+                                        int param, Particle* pParticle,
+                                        CalcAheadFuncStripe pCalcAhead,
+                                        f32 pivotX, f32 pivotY, f32 t) {
+    f32 sx, sy;
+    f32 sqMag;
+    math::VEC3 axisY;
+    math::VEC3 rot;
+    math::VEC3 center;
+    math::VEC3 axisZ;
+    math::VEC3 axisX;
+
+    pCalcAhead(&axisY, pContext, pParticle);
+    math::VEC3* pAxisY = &axisY;
+
+    if (!(param & 2)) {
+        math::VEC3Cross(&axisX, pAxisY, &pParticle->mPrevAxis);
+    } else {
+        math::VEC3Cross(&axisX, pAxisY, &pContext->mScreenAxisZ);
+    }
+
+    // HYPOTHESIS: DrawStrategyImpl::Normalize split in two; the register
+    // allocation only matches with a function-scope sqMag.
+    sqMag = math::VEC3Dot(&axisX, &axisX);
+    if (!NormalizeBySqMag(&axisX, sqMag)) {
+        axisX = pContext->mEmitterAxisX;
+    }
+
+    math::VEC3Cross(&axisZ, &axisX, pAxisY);
+    sqMag = math::VEC3Dot(&axisZ, &axisZ);
+    NormalizeBySqMag(&axisZ, sqMag);
+
+    pParticle->mPrevAxis = axisZ;
+
+    const math::VEC3& rPos = pParticle->mParameter.mPosition;
+    f32 b23 = rPos.z, b22 = axisZ.z, b21 = axisY.z, b20 = axisX.z;
+    f32 b13 = rPos.y, b12 = axisZ.y, b11 = axisY.y, b10 = axisX.y;
+    f32 b03 = rPos.x, b02 = axisZ.x, b01 = axisY.x, b00 = axisX.x;
+    math::MTX34 base(b00, b01, b02, b03,
+                     b10, b11, b12, b13,
+                     b20, b21, b22, b23);
+
+    pParticle->Draw_GetRotate(&rot);
+
+    sx = pParticle->Draw_GetSizeX();
+    sy = pParticle->Draw_GetSizeY();
+
+    f32 s, c;
+    math::SinCosRad(&s, &c, rot.y);
+
+    math::MTX34 local(c * sx, 0.0f, -s * sy,
+                      pivotX - pivotX * (c * sx) + pivotY * (s * sy),
+                      0.0f, 1.0f, 0.0f, 0.0f,
+                      s * sx, 0.0f, c * sy,
+                      pivotY - pivotX * (s * sx) - pivotY * (c * sy));
+
+    math::MTX34 mtx;
+    math::MTX34Mult(&mtx, &base, &local);
+
+    f32 cx, cy, cz;
+    cz = mtx._23;
+    cy = mtx._13;
+    cx = mtx._03;
+    center.y = cy;
+    center.x = cx;
+    center.z = cz;
+    pVertex->mCenter = center;
+
+    math::VEC3TransformNormal(&pVertex->mX, &mtx, &lbl_804A4408[0]);
+    math::VEC3TransformNormal(&pVertex->mZ, &mtx, &lbl_804A4420);
+
+    pVertex->mTexCoord = t;
+}
+
 void DrawStripeStrategy::DrawStripeTube_ConnectNone(AheadContextStripe* pContext, int param) {
     ParticleManager* pManager = pContext->mCommon.mParticleManager;
 

@@ -225,19 +225,24 @@ inline void SetMdlViewMtxSR(register math::MTX34* pViewPos,
  ******************************************************************************/
 namespace {
 
-// HYPOTHESIS: normalize that falls back to +Y when the input has a NaN
+// HYPOTHESIS: replaces the vector with a default axis when it has a NaN
 // component or is zero (the target tests isnan on each component first).
-inline void VEC3NormalizeGuarded(math::VEC3* pVec) {
-    const math::VEC3 def(0.0f, 1.0f, 0.0f);
+inline void VEC3Guard(math::VEC3* pVec, f32 defX, f32 defY, f32 defZ) {
+    const math::VEC3 def(defX, defY, defZ);
     bool nanFlag = false;
     if (isnan(pVec->x) || isnan(pVec->y) || isnan(pVec->z)) {
         nanFlag = true;
     }
     const math::VEC3* pSrc = nanFlag ? &def : pVec;
     *pVec = *pSrc;
-    const bool isZero = pSrc->x == 0.0f && pSrc->y == 0.0f && pSrc->z == 0.0f;
+    const bool isZero = pVec->x == 0.0f && pVec->y == 0.0f && pVec->z == 0.0f;
     const math::VEC3* pFin = isZero ? &def : pVec;
     *pVec = *pFin;
+}
+
+inline void VEC3NormalizeGuarded(math::VEC3* pVec, f32 defX = 0.0f,
+                                 f32 defY = 1.0f, f32 defZ = 0.0f) {
+    VEC3Guard(pVec, defX, defY, defZ);
     math::VEC3Normalize(pVec, pVec);
 }
 
@@ -281,10 +286,13 @@ void Calc_BILLBOARD_PERSP_STD(math::MTX34* pViewPos,
     math::VEC3 vy(pViewPos->_01, pViewPos->_11, pViewPos->_21);
     math::VEC3 vz(-pViewPos->_03, -pViewPos->_13, -pViewPos->_23);
 
-    VEC3NormalizeGuarded(&vz);
+    // HYPOTHESIS: vy is only guarded, not normalized.
+    VEC3Guard(&vz, 0.0f, 0.0f, 1.0f);
+    VEC3Guard(&vy, 0.0f, 1.0f, 0.0f);
+    math::VEC3Normalize(&vz, &vz);
     math::VEC3Cross(&vx, &vy, &vz);
 
-    VEC3NormalizeGuarded(&vx);
+    VEC3NormalizeGuarded(&vx, 1.0f, 0.0f, 0.0f);
     math::VEC3Cross(&vy, &vz, &vx);
 
     if (uniformScale) {
@@ -373,10 +381,12 @@ void Calc_BILLBOARD_PERSP_ROT(math::MTX34* pViewPos,
         vy.z = pModelMtxArray[id]._21;
     }
 
-    VEC3NormalizeGuarded(&vz);
+    VEC3Guard(&vz, 0.0f, 0.0f, 1.0f);
+    VEC3Guard(&vy, 0.0f, 1.0f, 0.0f);
+    math::VEC3Normalize(&vz, &vz);
     math::VEC3Cross(&vx, &vy, &vz);
 
-    VEC3NormalizeGuarded(&vx);
+    VEC3NormalizeGuarded(&vx, 1.0f, 0.0f, 0.0f);
     math::VEC3Cross(&vy, &vz, &vx);
 
     if (uniformScale) {
@@ -406,7 +416,8 @@ void Calc_BILLBOARD_Y(math::MTX34* pViewPos, const math::MTX34* pModelMtxArray,
 
     vy *= invSY;
 
-    VEC3NormalizeGuarded(&vx);
+    // HYPOTHESIS: falls back to +X here.
+    VEC3NormalizeGuarded(&vx, 1.0f, 0.0f, 0.0f);
     math::VEC3Cross(&vz, &vx, &vy);
 
     if (uniformScale) {
@@ -434,9 +445,12 @@ void Calc_BILLBOARD_PERSP_Y(math::MTX34* pViewPos,
     f32 invSY = math::FInv(sy);
 
     vy *= invSY;
+
+    VEC3Guard(&vz, 0.0f, 0.0f, 1.0f);
+    VEC3Guard(&vy, 0.0f, 1.0f, 0.0f);
     math::VEC3Cross(&vx, &vy, &vz);
 
-    VEC3NormalizeGuarded(&vx);
+    VEC3NormalizeGuarded(&vx, 1.0f, 0.0f, 0.0f);
     math::VEC3Cross(&vz, &vx, &vy);
 
     if (uniformScale) {
@@ -974,78 +988,239 @@ void CalcView_LC_DMA_ModelMtx(math::MTX34* pViewPosArray,
 } // namespace g3d
 } // namespace nw4r
 
-// TODO: clean up, give variables real names
+namespace nw4r {
+namespace math {
+// HYPOTHESIS: declared here because math_types.h does not declare it yet.
+MTX34* MTX33ToMTX34(MTX34* pOut, const MTX33* pIn);
+} // namespace math
+} // namespace nw4r
+
 namespace jj_801A482C {
 
 using nw4r::math::MTX33;
 using nw4r::math::MTX34;
 
-extern "C" void fn_801A3A44(MTX34*, MTX33*, MTX34*, unsigned int*, unsigned int, const MTX34*, unsigned int*, MTX34*);
-extern "C" void fn_801EC284(const MTX34*, const MTX34*, MTX34*, unsigned int);
-extern "C" void fn_801EC1B8(const MTX34*, const MTX34*, MTX34*);
-extern "C" void fn_801A4760(const MTX34*, const MTX34*, MTX33*);
-extern "C" void fn_80162B0C(MTX34*, const MTX33*);
-extern "C" void fn_801EC514(const MTX34*, MTX34*);
-extern "C" void fn_80162798(MTX33*, const MTX34*);
-extern "C" void fn_801627CC(MTX33*, const MTX34*);
-extern "C" void fn_801D7748(void*, unsigned int);
-extern const float lbl_805A3340;
 
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_801A482C(MTX34* arg0, MTX33* arg1, MTX34* arg2, unsigned int* arg3, unsigned int count, const MTX34* arg5, const MTX34* arg6, const unsigned int* arg7, MTX34* arg8) {
-    if (arg6 == 0) {
-        unsigned int flags = *arg7;
-        fn_801A3A44(arg0, arg1, arg2, arg3, count, arg5, &flags, arg8);
+
+// HYPOTHESIS: MTX33Mult from the map; computes the upper 3x3 of a*b into a MTX33.
+extern "C" void fn_801A4760(const MTX34* a, const MTX34* b, MTX33* ab);
+
+// HYPOTHESIS: CalcViewEx from the map. Like CalcView, but normals are
+// computed against a separate view matrix and there is no billboard pass.
+extern "C" void fn_801A482C(MTX34* pViewPosArray, MTX33* pViewNrmArray,
+                            const MTX34* pModelMtxArray,
+                            const u32* pModelMtxAttribArray, u32 numMtx,
+                            const MTX34* pViewMtx, const MTX34* pViewMtxEx,
+                            const nw4r::g3d::ResMdl* pMdl,
+                            MTX34* pViewTexMtxArray) {
+    using namespace nw4r;
+    using namespace nw4r::g3d;
+
+    if (pViewMtxEx == NULL) {
+        CalcView(pViewPosArray, pViewNrmArray, pModelMtxArray,
+                 pModelMtxAttribArray, numMtx, pViewMtx, *pMdl,
+                 pViewTexMtxArray);
         return;
     }
-    if (count != 0) {
-        unsigned int size33;
-        MTX33* p33;
-        MTX34* p34;
-        MTX34* p34b;
-        unsigned int size34 = (count * 0x30 + 0x1f) & ~0x1f;
-        size33 = (count * 0x24 + 0x1f) & ~0x1f;
-        if (count > 1) {
-            fn_801EC284(arg5, arg2, arg0, count);
-        } else {
-            fn_801EC1B8(arg5, arg2, arg0);
-        }
-        if (arg1 != 0) {
-            p33 = arg1;
-            p34 = arg8;
-            p34b = arg8;
-            for (unsigned int i = 0; i < count; ++i) {
-                if (*arg3 & 0x20000000) {
-                    fn_801A4760(arg6, arg2, p33);
-                    if (arg8 != 0) {
-                        fn_80162B0C(p34, p33);
-                        p34->_03 = p34->_13 = p34->_23 = lbl_805A3340;
-                    }
-                } else {
-                    MTX34 temp;
-                    fn_801EC1B8(arg6, arg2, &temp);
-                    if (arg8 != 0) {
-                        fn_801EC514(&temp, p34);
-                        fn_80162798(p33, p34b);
-                    } else {
-                        fn_801627CC(p33, &temp);
-                    }
+
+    if (numMtx <= 0) {
+        return;
+    }
+
+    math::MTX34* pVArray;
+    math::MTX33* pNArray;
+    math::MTX34* pCurTArray;
+
+    u32 sizeVArray = align32(numMtx * sizeof(math::MTX34));
+    u32 sizeNArray = align32(numMtx * sizeof(math::MTX33));
+    u32 sizeTArray = align32(numMtx * sizeof(math::MTX34));
+
+    pVArray = pViewPosArray;
+
+    if (numMtx > 1) {
+        math::MTX34MultArray(pVArray, pViewMtx, pModelMtxArray, numMtx);
+    } else {
+        math::MTX34Mult(pVArray, pViewMtx, pModelMtxArray);
+    }
+
+    pNArray = pViewNrmArray;
+    pCurTArray = pViewTexMtxArray;
+
+    if (pNArray != NULL) {
+        for (u32 i = 0; i < numMtx; i++) {
+            math::MTX33& rNMtx = pNArray[i];
+            u32 attr = pModelMtxAttribArray[i];
+
+            if (detail::WorldMtxAttr::IsAllScaleUniform(attr)) {
+                fn_801A4760(pViewMtxEx, &pModelMtxArray[i], &rNMtx);
+
+                if (pCurTArray != NULL) {
+                    math::MTX33ToMTX34(&pCurTArray[i], &rNMtx);
+                    pCurTArray[i]._03 = pCurTArray[i]._13 = pCurTArray[i]._23 =
+                        0.0f;
                 }
-                ++p33;
-                ++arg3;
-                ++arg2;
-                ++p34;
-                ++p34b;
-            }
-        }
-        fn_801D7748(arg0, size34);
-        if (arg1 != 0) {
-            fn_801D7748(arg1, size33);
-            if (arg8 != 0) {
-                fn_801D7748(arg8, size34);
+            } else {
+                math::MTX34 vMtx;
+                math::MTX34Mult(&vMtx, pViewMtxEx, &pModelMtxArray[i]);
+
+                if (pCurTArray != NULL) {
+                    math::MTX34InvTranspose(&pCurTArray[i], &vMtx);
+                    math::MTX34ToMTX33(&rNMtx, &pCurTArray[i]);
+                } else {
+                    math::MTX34InvTranspose(&rNMtx, &vMtx);
+                }
             }
         }
     }
+
+    DC::FlushRangeNoSync(pVArray, sizeVArray);
+
+    if (pNArray != NULL) {
+        DC::FlushRangeNoSync(pViewNrmArray, sizeNArray);
+
+        if (pCurTArray != NULL) {
+            DC::FlushRangeNoSync(pViewTexMtxArray, sizeTArray);
+        }
+    }
 }
+} // namespace jj_801A482C
+
+namespace jj_801A49E8 {
+
+using namespace nw4r;
+using namespace nw4r::g3d;
+
+// HYPOTHESIS: CalcViewEx_LC from the map. Like CalcView_LC, but normals are
+// computed against a separate view matrix and there is no billboard pass.
+extern "C" void fn_801A49E8(math::MTX34* pViewPosArray,
+                            math::MTX33* pViewNrmArray,
+                            const math::MTX34* pModelMtxArray,
+                            const u32* pModelMtxAttribArray, u32 numMtx,
+                            const math::MTX34* pViewMtx,
+                            const math::MTX34* pViewMtxEx,
+                            const ResMdl* pMdl,
+                            math::MTX34* pViewTexMtxArray) {
+    if (pViewMtxEx == NULL) {
+        CalcView_LC(pViewPosArray, pViewNrmArray, pModelMtxArray,
+                    pModelMtxAttribArray, numMtx, pViewMtx, *pMdl,
+                    pViewTexMtxArray);
+        return;
+    }
+
+    if (numMtx <= 0) {
+        return;
+    }
+
+    detail::MtxCacheMap* pMtxCache =
+        static_cast<detail::MtxCacheMap*>(ut::LC::GetBase());
+
+    math::MTX34* pCurVArray =
+        reinterpret_cast<math::MTX34*>(pMtxCache->currViewArray);
+    math::MTX33* pCurNArray =
+        reinterpret_cast<math::MTX33*>(pMtxCache->currNrmArray);
+    math::MTX34* pCurTArray =
+        reinterpret_cast<math::MTX34*>(pMtxCache->currTexArray);
+
+    math::MTX34* pPrevVArray =
+        reinterpret_cast<math::MTX34*>(pMtxCache->prevViewArray);
+    math::MTX33* pPrevNArray =
+        reinterpret_cast<math::MTX33*>(pMtxCache->prevNrmArray);
+    math::MTX34* pPrevTArray =
+        reinterpret_cast<math::MTX34*>(pMtxCache->prevTexArray);
+
+    u32 sizeVArray = align32(numMtx * sizeof(math::MTX34));
+    DC::InvalidateRange(pViewPosArray, sizeVArray);
+
+    u32 queueLen = 1;
+    u32 sizeNArray, sizeTArray;
+
+    if (pViewNrmArray != NULL) {
+        queueLen++;
+
+        sizeNArray = align32(numMtx * sizeof(math::MTX33));
+        DC::InvalidateRange(pViewNrmArray, sizeNArray);
+
+        if (pViewTexMtxArray != NULL) {
+            queueLen++;
+
+            sizeTArray = align32(numMtx * sizeof(math::MTX34));
+            DC::InvalidateRange(pViewTexMtxArray, sizeTArray);
+        }
+    }
+
+    detail::workmem::GetBillboardMtxTemporary();
+
+    ut::LC::QueueWait(0);
+
+    u32 baseMtx;
+    for (baseMtx = 0; baseMtx < numMtx; baseMtx += 40) {
+        u32 remain = numMtx - baseMtx;
+
+        u32 numBlocks, numBlocksNrm;
+        if (remain > 40) {
+            remain = 40;
+            numBlocks = 60;
+            numBlocksNrm = 45;
+        } else {
+            numBlocks = align32(remain * sizeof(math::MTX34)) / 32;
+            numBlocksNrm = align32(remain * sizeof(math::MTX33)) / 32;
+        }
+
+        ut::LC::QueueWait(queueLen);
+
+        if (remain > 1) {
+            math::MTX34MultArray(pCurVArray, pViewMtx, &pModelMtxArray[baseMtx],
+                                 remain);
+        } else {
+            math::MTX34Mult(pCurVArray, pViewMtx, &pModelMtxArray[baseMtx]);
+        }
+
+        ut::LC::StoreBlocks(&pViewPosArray[baseMtx], pCurVArray, numBlocks);
+
+        if (pViewNrmArray != NULL) {
+            for (u32 i = 0; i < remain; i++) {
+                math::MTX33& rNMtx = pCurNArray[i];
+                u32 attr = pModelMtxAttribArray[baseMtx + i];
+
+                if (detail::WorldMtxAttr::IsAllScaleUniform(attr)) {
+                    jj_801A482C::fn_801A4760(pViewMtxEx, &pModelMtxArray[baseMtx + i],
+                                &rNMtx);
+
+                    if (pViewTexMtxArray != NULL) {
+                        math::MTX33ToMTX34(&pCurTArray[i], &rNMtx);
+
+                        pCurTArray[i]._03 = pCurTArray[i]._13 =
+                            pCurTArray[i]._23 = 0.0f;
+                    }
+                } else {
+                    math::MTX34 vMtx;
+                    math::MTX34Mult(&vMtx, pViewMtxEx,
+                                    &pModelMtxArray[baseMtx + i]);
+
+                    if (pViewTexMtxArray != NULL) {
+                        math::MTX34InvTranspose(&pCurTArray[i], &vMtx);
+                        math::MTX34ToMTX33(&rNMtx, &pCurTArray[i]);
+                    } else {
+                        math::MTX34InvTranspose(&rNMtx, &vMtx);
+                    }
+                }
+            }
+        }
+
+        if (pViewNrmArray != NULL) {
+            ut::LC::StoreBlocks(&pViewNrmArray[baseMtx], pCurNArray,
+                                numBlocksNrm);
+
+            if (pViewTexMtxArray != NULL) {
+                ut::LC::StoreBlocks(&pViewTexMtxArray[baseMtx], pCurTArray,
+                                    numBlocks);
+            }
+        }
+
+        std::swap(pCurVArray, pPrevVArray);
+        std::swap(pCurNArray, pPrevNArray);
+        std::swap(pCurTArray, pPrevTArray);
+    }
 }
 
+} // namespace jj_801A49E8
