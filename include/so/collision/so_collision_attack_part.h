@@ -239,7 +239,12 @@ struct soCollisionAttackData {
             Attribute : 5;     // up to 0x1f
             SoundLevel : 2; // up to 0x3
             SoundAttribute : 5;   // up to 0x1f
+#ifdef GR_YAKUMONO_UNIT
+            u32 m_isSetOffOn : 1;
+            u32 m_noSetOffThru : 1;
+#else
             SetOffKind : 2; // up to 0x3
+#endif
             bool : 1;
             bool : 1;
             bool : 1;

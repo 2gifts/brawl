@@ -6127,6 +6127,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soCollisionAttackEventObserver_1.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soModelEventObserver_1.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soCollisionHitEventObserver_1.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/gr/gr_yakumono.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soStatusEventObserver_20.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soAnimCmdEventObserver_30.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soGimmickEventObserver_9.cpp"),

@@ -12326,6 +12326,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_58soInstanceUnitFullProperty_P27so
 mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soCollisionHitEventObserver_1.cpp:
 	.text       start:0x00264C50 end:0x00264C68
 
+mo_melee/sora_melee/gr/gr_yakumono.cpp:
+	.text       start:0x00264C68 end:0x002689A8
+
 mo_melee/sora_melee/so/so_array_vector_destructor_soAreaContactLog_8.cpp:
 	.text       start:0x002689A8 end:0x002689E8
 

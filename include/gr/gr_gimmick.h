@@ -130,7 +130,9 @@ public:
         soCollisionAttackData::SoundLevel m_soundLevel;
         soCollisionAttackData::SoundAttribute m_soundAttribute;
         bool m_noScale;
-#ifdef MATCHING
+#ifdef GR_YAKUMONO_UNIT
+        u8 m_shapeType;
+#elif defined(MATCHING)
         soCollision::ShapeType m_shapeType : 8;
 #else
         u8 : 6;

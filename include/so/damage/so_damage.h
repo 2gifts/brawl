@@ -61,6 +61,9 @@ public:
     int m_attackerTeamOwnerId;
     bool m_isFlinchFlag; // +0x9c, HYPOTHESIS name: onDamage returns early when 0
     char _157[3];
+#ifdef GR_YAKUMONO_UNIT
+    ~soDamage() { }
+#endif
 #endif
 };
 static_assert(sizeof(soDamage) == 160, "Class is wrong size!"); // size 160
