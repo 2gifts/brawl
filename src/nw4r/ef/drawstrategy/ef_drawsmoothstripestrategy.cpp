@@ -246,79 +246,153 @@ void DrawSmoothStripeStrategy::CalcAhead_ParticleBoth_Origin(
     }
 }
 
+static inline bool NormalizeBySqMag(math::VEC3* pVec, f32 sqMag) {
+    if (sqMag < std::numeric_limits<f32>::epsilon()) {
+        return false;
+    }
+    f32 mag = math::FSqrt(sqMag);
+    *pVec *= 1.0f / mag;
+    return true;
+}
+
 void DrawSmoothStripeStrategy::CalcVertex(
     Vertex* pVertex, AheadContextStripe* pContext, int param,
     Particle* pParticle, CalcAheadFuncStripe pCalcAhead,
-    const math::VEC3& rPos, const math::VEC3& rVertex0,
-    const math::VEC3& rVertex1, f32 pivot, f32 texCoord) {
-
-    math::MTX34 mtx;
+    const math::VEC3& rPos, const math::VEC3& rAxisA, const math::VEC3& rAxisB,
+    f32 pivot, f32 t) {
     math::VEC3 axisY;
     math::VEC3 axisZ;
     math::VEC3 axisX;
     math::VEC3 rot;
+    f32 work;
 
     pCalcAhead(&axisY, pContext, pParticle);
-
     math::VEC3* pAxisY = &axisY;
+
     if (!(param & 2)) {
         math::VEC3Cross(&axisX, pAxisY, &pParticle->mPrevAxis);
     } else {
         math::VEC3Cross(&axisX, pAxisY, &pContext->mScreenAxisZ);
     }
 
-    bool valid;
-    f32 lenSq = math::VEC3Dot(&axisX, &axisX);
-    if (lenSq < std::numeric_limits<f32>::epsilon()) {
-        valid = false;
-    } else {
-        axisX /= math::FSqrt(lenSq);
-        valid = true;
-    }
-
-    if (!valid) {
+    work = math::VEC3Dot(&axisX, &axisX);
+    if (!NormalizeBySqMag(&axisX, work)) {
         axisX = pContext->mEmitterAxisX;
     }
 
     math::VEC3Cross(&axisZ, &axisX, pAxisY);
-    lenSq = math::VEC3Dot(&axisZ, &axisZ);
-    if (!(lenSq < std::numeric_limits<f32>::epsilon())) {
-        axisZ /= math::FSqrt(lenSq);
-    }
+    work = math::VEC3Dot(&axisZ, &axisZ);
+    NormalizeBySqMag(&axisZ, work);
 
     pParticle->mPrevAxis = axisZ;
 
-    f32 m23 = rPos.z, m22 = axisZ.z, m21 = axisY.z, m20 = axisX.z;
-    f32 m13 = rPos.y, m12 = axisZ.y, m11 = axisY.y, m10 = axisX.y;
-    f32 m03 = rPos.x, m02 = axisZ.x, m01 = axisY.x, m00 = axisX.x;
-    math::MTX34 axisMtx;
-    axisMtx._01 = m01;
-    axisMtx._00 = m00;
-    axisMtx._02 = m02;
-    axisMtx._03 = m03;
-    axisMtx._10 = m10;
-    axisMtx._11 = m11;
-    axisMtx._12 = m12;
-    axisMtx._13 = m13;
-    axisMtx._20 = m20;
-    axisMtx._21 = m21;
-    axisMtx._22 = m22;
-    axisMtx._23 = m23;
+    math::MTX34 mtx;
+    f32 b23 = rPos.z, b22 = axisZ.z, b21 = axisY.z, b20 = axisX.z;
+    f32 b13 = rPos.y, b12 = axisZ.y, b11 = axisY.y, b10 = axisX.y;
+    f32 b03 = rPos.x, b02 = axisZ.x, b01 = axisY.x, b00 = axisX.x;
+    math::MTX34 base(b00, b01, b02, b03,
+                     b10, b11, b12, b13,
+                     b20, b21, b22, b23);
 
     pParticle->Draw_GetRotate(&rot);
 
-    f32 size = pParticle->Draw_GetSizeX();
-    f32 c = size * math::CosRad(rot.y);
-    f32 s = size * math::SinRad(rot.y);
+    // HYPOTHESIS: one f32 temporary is reused for the squared lengths and the
+    // scaled cosine, and the size is computed in two steps in its own block
+    // instead of through Draw_GetSizeX; the register allocation only matches
+    // this way.
+    {
+        f32 size = pParticle->mParameter.mSize.x * pParticle->mParameter.mScale.x;
+        f32 sx = size * pParticle->mParticleManager->mModifier.mScale.x;
 
-    math::MTX34 rotMtx(c, 0.0f, -s, pivot - c * pivot,
-                         0.0f, 1.0f, 0.0f, 0.0f,
-                         s, 0.0f, c, -s * pivot);
+        work = sx * math::CosRad(rot.y);
+        f32 s = sx * math::SinRad(rot.y);
 
-    math::MTX34Mult(&mtx, &axisMtx, &rotMtx);
-    math::VEC3Transform(&pVertex->mVertex0, &mtx, &rVertex0);
-    math::VEC3Transform(&pVertex->mVertex1, &mtx, &rVertex1);
-    pVertex->mTexCoord = texCoord;
+        math::MTX34 local(work, 0.0f, -s, pivot - work * pivot,
+                          0.0f, 1.0f, 0.0f, 0.0f,
+                          s, 0.0f, work, -s * pivot);
+
+        math::MTX34Mult(&mtx, &base, &local);
+    }
+
+    math::VEC3Transform(&pVertex->mVertex0, &mtx, &rAxisA);
+    math::VEC3Transform(&pVertex->mVertex1, &mtx, &rAxisB);
+
+    pVertex->mTexCoord = t;
+}
+
+void DrawSmoothStripeStrategy::CalcVertexTube(VertexTube* pVertex,
+                                        AheadContextStripe* pContext,
+                                        int param, Particle* pParticle,
+                                        CalcAheadFuncStripe pCalcAhead,
+                                        f32 pivotX, f32 pivotY, f32 t) {
+    f32 sx, sy;
+    f32 sqMag;
+    math::VEC3 axisY;
+    math::VEC3 rot;
+    math::VEC3 center;
+    math::VEC3 axisZ;
+    math::VEC3 axisX;
+
+    pCalcAhead(&axisY, pContext, pParticle);
+    math::VEC3* pAxisY = &axisY;
+
+    if (!(param & 2)) {
+        math::VEC3Cross(&axisX, pAxisY, &pParticle->mPrevAxis);
+    } else {
+        math::VEC3Cross(&axisX, pAxisY, &pContext->mScreenAxisZ);
+    }
+
+    // HYPOTHESIS: DrawStrategyImpl::Normalize split in two; the register
+    // allocation only matches with a function-scope sqMag.
+    sqMag = math::VEC3Dot(&axisX, &axisX);
+    if (!NormalizeBySqMag(&axisX, sqMag)) {
+        axisX = pContext->mEmitterAxisX;
+    }
+
+    math::VEC3Cross(&axisZ, &axisX, pAxisY);
+    sqMag = math::VEC3Dot(&axisZ, &axisZ);
+    NormalizeBySqMag(&axisZ, sqMag);
+
+    pParticle->mPrevAxis = axisZ;
+
+    const math::VEC3& rPos = pParticle->mParameter.mPosition;
+    f32 b23 = rPos.z, b22 = axisZ.z, b21 = axisY.z, b20 = axisX.z;
+    f32 b13 = rPos.y, b12 = axisZ.y, b11 = axisY.y, b10 = axisX.y;
+    f32 b03 = rPos.x, b02 = axisZ.x, b01 = axisY.x, b00 = axisX.x;
+    math::MTX34 base(b00, b01, b02, b03,
+                     b10, b11, b12, b13,
+                     b20, b21, b22, b23);
+
+    pParticle->Draw_GetRotate(&rot);
+
+    sx = pParticle->Draw_GetSizeX();
+    sy = pParticle->Draw_GetSizeY();
+
+    f32 s, c;
+    math::SinCosRad(&s, &c, rot.y);
+
+    math::MTX34 local(c * sx, 0.0f, -s * sy,
+                      pivotX - pivotX * (c * sx) + pivotY * (s * sy),
+                      0.0f, 1.0f, 0.0f, 0.0f,
+                      s * sx, 0.0f, c * sy,
+                      pivotY - pivotX * (s * sx) - pivotY * (c * sy));
+
+    math::MTX34 mtx;
+    math::MTX34Mult(&mtx, &base, &local);
+
+    f32 cx, cy, cz;
+    cz = mtx._23;
+    cy = mtx._13;
+    cx = mtx._03;
+    center.y = cy;
+    center.x = cx;
+    center.z = cz;
+    pVertex->mCenter = center;
+
+    math::VEC3TransformNormal(&pVertex->mX, &mtx, &lbl_804A4408[0]);
+    math::VEC3TransformNormal(&pVertex->mZ, &mtx, &lbl_804A4420);
+
+    pVertex->mTexCoord = t;
 }
 
 // HYPOTHESIS: one inline body shared by DrawSection_BSpline and DrawSectionEnd_BSpline.
