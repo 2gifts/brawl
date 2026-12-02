@@ -922,6 +922,63 @@ inline void createGimmickCatapult(stAdventure2* stage, grGimmickCatapultData* da
     stage->stCommonGimmick::createGimmickCatapult(data, stage->m_fileData);
 }
 
+// HYPOTHESIS: layouts of the trigger callbacks defined in st_trigger_actor.cpp; only what the inline constructors store.
+class stActTriggerQuake : public stTriggerCB, public stActTriggerFrameCBZero {
+public:
+    grGimmickQuakeData* unkC;
+
+    stActTriggerQuake(grGimmickQuakeData* data) : unkC(data) { }
+    virtual ~stActTriggerQuake();
+    virtual void userProc();
+};
+
+struct stActTriggerStepJumpBase {
+    u32 unk8;
+
+    stActTriggerStepJumpBase(u32 value) : unk8(value) { }
+};
+
+class stActTriggerStepJump : public stTriggerCB, public stActTriggerStepJumpBase {
+public:
+    stAdventure2* unkC;
+    grAdventureSimpleStepJump* unk10;
+    bool unk14;
+    float unk18;
+    u32 unk1C;
+
+    stActTriggerStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) : stActTriggerStepJumpBase(0x18), unkC(stage), unk10(data), unk14(false), unk18(0.0f) { }
+    virtual ~stActTriggerStepJump();
+    virtual void userProc();
+};
+
+class stActTriggerEffect : public stTriggerCB, public stActTriggerFrameCBZero {
+public:
+    grGimmickEffectData* unkC;
+    bool unk10;
+    float unk14;
+    u32 unk18;
+
+    stActTriggerEffect(grGimmickEffectData* data) : unkC(data), unk10(false), unk14(0.0f), unk18(0) { }
+    virtual ~stActTriggerEffect();
+    virtual void userProc();
+    virtual void updateEnd();
+};
+
+inline void createGimmickEffect(stAdventure2* stage, grGimmickEffectData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x1A), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerEffect(data));
+}
+
+inline void createGimmickQuake(stAdventure2* stage, grGimmickQuakeData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x19), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerQuake(data));
+}
+
+inline void createGimmickStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x18), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerStepJump(stage, data));
+}
+
 // Explicit instantiations for createGimmickFunc
 template void stAdventure2::createGimmickFunc<grAdventureChangeCameraPathData, &::createGimmickChangeCameraPath>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickAdventureLadderData, &::createGimmickLadder>(u32, stDataMultiContainer*);
@@ -930,3 +987,6 @@ template void stAdventure2::createGimmickFunc<grAdventureTruckReactorData, &crea
 template void stAdventure2::createGimmickFunc<grAdventureItemReactorData, &createGimmickItemReactor>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickFrameTriggerData2, &createGimmickFrameTrigger2>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickCatapultData, &::createGimmickCatapult>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickQuakeData, &createGimmickQuake>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureSimpleStepJump, &createGimmickStepJump>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickEffectData, &createGimmickEffect>(u32, stDataMultiContainer*);
