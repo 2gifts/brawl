@@ -92,7 +92,7 @@ int PFDIR_opendir(PF_STR* p_path, PF2_DIR** pp_dir);
 void PFCLUSTER_UpdateLastAccessCluster(PF_FILE* p_file, u32 sector);
 int PFDIR_closedir(PF2_DIR* dir);
 s32 PFVOL_CheckForWrite(PF2_VOLUME* p_vol);
-s32 PFDIR_p_mkdir(PF2_VOLUME* p_vol, PF_STR* p_path, u32 unk2, u32 unk3);
+s32 PFDIR_p_mkdir(PF2_VOLUME* p_vol, PF_STR* p_path, u32 unk2, PF2_DTA* dta);
 s32 PFCACHE_FlushFATCache(PF2_VOLUME* p_vol);
 s32 PFCACHE_FlushDataCacheSpecific(PF2_VOLUME* p_vol, void* signature);
 int PFDIR_mkdir(PF_STR* p_path);
