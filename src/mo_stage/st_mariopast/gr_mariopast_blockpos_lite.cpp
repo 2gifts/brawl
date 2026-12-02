@@ -290,7 +290,7 @@ void grMarioPastBlockPosLite::initYaku() {
                 Config;
             yakumono = new (Heaps::StageInstance) Config(&info);
         }
-        yakumono->setCollisionHitSelfCatagory(9);
+        yakumono->setCollisionHitSelfCatagory(soCollision::Category_Floor);
         setYakumono(yakumono);
         int rows = m_rowNum[m_group];
         int offsetRow = 0;

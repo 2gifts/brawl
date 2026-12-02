@@ -13,6 +13,12 @@
 
 #include <types.h>
 
+// HYPOTHESIS: two words of a handle (an id and a value) that the scene keeps three of; only sc_melee.cpp sees the fields.
+struct scMeleeHandle {
+    u32 m_id;
+    int m_val;
+};
+
 class scMelee : public gfScene {
 public:
     void* m_loaderPlayers[MAX_PLAYERS];
@@ -47,7 +53,13 @@ public:
     // HYPOTHESIS: the stage event work that the melee setups make (sora_melee 0x27CBE0 / 0x27F0A8); it gets the rebirth,
     // info and rule operators.
     void* m_stageEvent;                 // 0xB0
+#ifdef SC_MELEE_FULL
+    int m_unkB4;
+    scMeleeHandle m_handles[3];         // 0xB8
+    u8 m_unkD0;
+#else
     char _180[29];
+#endif
     u8 m_unkD1;                         // 0xD1 HYPOTHESIS: cleared by the staff roll scene
     char _210[2];
     int m_endNum;
@@ -60,15 +72,43 @@ public:
     bool unkD8_b2 : 1;
     bool unkD8_b1 : 1;
     bool unkD8_b0 : 1;
+#ifdef SC_MELEE_FULL
+    char _d9[3];
+    int m_unkDC;
+    int m_padFlags;                     // 0xE0
+#else
     char _217[11];
+#endif
     GameRule m_gameRule;
+#ifdef SC_MELEE_FULL
+    int m_unkE8;
+    s8 m_unkEC;
+    char _ed[3];
+    int m_randSeed;                     // 0xF0
+    char _f4[6];
+    u8 m_unkFA;
+    u8 m_unkFB;
+    u8 m_unkFC;
+#else
     char _232[21];
+#endif
     // HYPOTHESIS: the name entry whose button settings are used (GameGlobal::getButtonConfig); scButton's constructor
     // clears it and muButtonTask reads it.
     u8 m_buttonConfigNo; // 0xFD
     char _254[2];
 
     scMelee(const char* name);
+    static scMelee* create();
+    void clearInstance();
+    void startPatch();
+    void setupSuddenDeath();
+    void stopGameFirst(bool pause);
+    void stopGame(bool unk);
+    void quitRemove(bool unk);
+    void createManagers();
+    void setCurrentBootParam(void* param);
+    void fixSubcolor();
+    void startEvent();
     virtual void start();
     virtual s32 process();
     virtual s32 exit();

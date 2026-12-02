@@ -12,8 +12,6 @@
 // muMenuController::init(pad) and muMenuController::main()
 extern "C" void fn_800B96E8(muMenuController* controller, int pad);
 extern "C" void fn_800B9984(muMenuController* controller);
-// muMenuMain: closes the menu with a code (in the module of the scene)
-extern "C" void fn_1_135E0(muMenuMain* scene, int code);
 
 // The priority of the draw of a model of the scene (the same for the opaque and the transparent parts).
 static inline int getDrawPriority(MuObject* object) {
@@ -254,7 +252,7 @@ int muProcMenu::getSceneStartCode() {
 void muProcMenu::exitScene(int code, bool force) {
     reinterpret_cast<muMenuController*>(this)->setAButtonPushedControllerData();
     if (force) {
-        fn_1_135E0(getMenuMain(), code);
+        getMenuMain()->exitScene(code);
     } else {
         for (int i = 0; i < m_itemCount; i++) {
             if (i == m_cursor) {

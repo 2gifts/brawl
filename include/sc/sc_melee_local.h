@@ -13,12 +13,6 @@
 #include <st/operator/st_operator_network.h>
 #include <types.h>
 
-// scMelee helpers of the scene module that have no names yet.
-// TODO: clean up - name them as scMelee members.
-extern "C" void fn_1_139E0(scMelee* scene);
-extern "C" void fn_1_1A4DC(scMelee* scene);
-extern "C" void fn_1_194A4(scMelee* scene, int unk);
-extern "C" void fn_1_19968(scMelee* scene, int unk);
 // sora_melee: a member of stLoaderPlayer and the maker of the stage event work of the edit stage.
 // TODO: clean up - name them.
 extern "C" void fn_27_23BB10(stLoaderPlayer* loader);

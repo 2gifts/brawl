@@ -18,7 +18,11 @@ public:
     virtual void unk38(); // setRefer
     virtual float getPosZ();
     virtual void unk40(); // setPushSpeedX
+#ifdef SO_JOSTLE_MODULE_SET_PRIORITY_ARG
+    virtual void unk44(int priority); // setPriority
+#else
     virtual void unk44(); // setPriority
+#endif
     virtual void unk48(); // setJostleData
     virtual void unk4C(); // setForceGap
 };

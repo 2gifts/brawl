@@ -26,6 +26,40 @@ public:
     virtual void stopRumble(int unk1, int unk2);
 };
 
+#ifdef FT_INPUT_UNIT
+// The unit that owns ftInput's own functions (so_template_weak_123D78): the controllers are real Input objects.
+class Input;
+class ftInput {
+public:
+    bool unk0_80 : 1;
+    bool unk0_40 : 1;
+    bool unk0_20 : 1;
+    bool unk0_10 : 1;
+    bool unk0_08 : 1;
+    bool unk0_04 : 1;
+    bool unk0_02 : 1;
+    bool unk0_01 : 1;
+    char _0x1[3];
+    ftEntry* m_entry;
+    u8 unk8;
+    char _0x9[3];
+    Input* m_input;
+    Input* m_inputSub;
+    char _0x14[12];
+
+    ~ftInput();
+    Input* getInput();
+    Input* getInputSub();
+    int getType();
+    void setCpuType(int cpuType);
+    int getCpuType();
+    void setCpuRank(s8 rank);
+    int getCpuRank();
+    void process();
+    void syncManager();
+};
+static_assert(sizeof(ftInput) == 0x20, "Class is wrong size!");
+#else
 class ftInput {
 public:
     bool unk0_80 : 1; // read by ftManager::getFighterOperationStatus
@@ -48,3 +82,4 @@ public:
     void setCpuType(int cpuType);
 };
 static_assert(sizeof(ftInput) == 0x20, "Class is wrong size!");
+#endif

@@ -13,12 +13,19 @@ class stTriggerCB;
 struct stEarthBeltData;
 
 class stTrigger : public utListNode {
+#ifdef ST_TRIGGER_IMPL
+public:
+#endif
 
     Gimmick::AreaKind m_gimmickAreaKind;
     int m_id;
     union {
         struct {
+#ifdef ST_TRIGGER_IMPL
+            u8 m_keepKind;
+#else
             stTriggerData::KeepKind m_keepKind : 8;
+#endif
             char _spacer[7];
         };
         struct {
@@ -38,10 +45,24 @@ class stTrigger : public utListNode {
         };
     };
     bool m_isValid;
+#ifdef ST_TRIGGER_IMPL
+    // HYPOTHESIS: 0x2D is set by eraseObsTrigger (removal pending), 0x2E by eraseActTrigger (callbacks pending
+    // deletion), 0x2F pins m_isValid against the area/keep updates.
+    bool m_isErase;
+    bool m_isEraseCB;
+    bool m_isLockValid;
+#else
     char _spacer3[3];
+#endif
 
 public:
     friend class stActTriggerFrameExcelCB;
+#ifdef ST_TRIGGER_IMPL
+    stTrigger(Gimmick::AreaKind kind)
+        : m_gimmickAreaKind(kind), m_id(-1), m_keepKind(stTriggerData::Keep_None), unk14(0), m_obsTriggerCB(nullptr),
+          m_yakumono(nullptr), unk20(nullptr), unk24(nullptr), unk28(nullptr), m_isValid(false), m_isErase(false),
+          m_isEraseCB(false), m_isLockValid(false) { }
+#endif
     virtual ~stTrigger();
 
     void process();
@@ -59,7 +80,7 @@ public:
     stObsTriggerSquareWaterCB* setWaterTrigger(grGimmickWaterData* gimmickAreaData);
     stObsTriggerSquareWindCB* setWindTrigger(grGimmickWindData* gimmickAreaData);
 
-    void setAreaSleep(bool);
+    bool setAreaSleep(bool);
     void setKeyAreaTrigger(stGimmickAreaData* areaData, Vec2f pos);
     void setTruckAreaTrigger(stSimpleAreaData* areaData);
     void setObserveFlag(bool flag);
@@ -85,7 +106,7 @@ public:
         }
     }
 
-#ifdef ST_ADVENTURE2_IMPL
+#if defined(ST_ADVENTURE2_IMPL) || defined(ST_TRIGGER_IMPL)
     virtual void updateBegin() { }
     virtual void updateFixPosition() { }
     virtual void updateEnd() { }
@@ -118,16 +139,59 @@ public:
 };
 static_assert(sizeof(stActTriggerFrameExcelCB) == 0x1C, "Class is the wrong size!");
 
+struct stTriggerEnemyCreator;
+struct stTriggerItemCreator;
+struct stTriggerGimmickInfo;
+struct stTriggerEnemyCreateDesc;
+
 class stTriggerMng : public gfTask {
+#ifdef ST_TRIGGER_IMPL
+    utList m_triggerList;
+    // HYPOTHESIS: pointer arrays of 0x80 enemy creators and 0x40 item creators, registered by the stage.
+    stTriggerEnemyCreator** m_enemyCreateList;
+    u32 m_enemyCreateNum;
+    stTriggerItemCreator** m_itemCreateList;
+    u32 m_itemCreateNum;
+    int unk5C;
+    bool m_isActive;
+    char _spacer61[3];
+#else
     utList m_triggerList;
     char _spacer[24];
+#endif
 
 public:
     stTriggerMng(const char* taskName);
     virtual void processBegin();
-    virtual void processFix();
+    virtual void processFixPosition();
     virtual void processGameProc();
     virtual ~stTriggerMng();
+
+    void createActTriggerPointerList();
+    void addEnemyCreatePointerList(stTriggerEnemyCreator* creator);
+    void addItemCreatePointerList(stTriggerItemCreator* creator);
+    stTrigger* getAdvTriggerFromID(int triggerId, u8 keepKind);
+    stTrigger* getAdvTriggerFromID(stTriggerData* triggerData);
+    void eraseObsTrigger(stObsTriggerCB* obsTrigger);
+    void eraseActTrigger(stTriggerCB* actTrigger);
+    void checkGimmickInfofromAreaID(u32 areaId, stTriggerGimmickInfo* info);
+    void changeGimmickKindfromAreaID(u32 areaId, int kind);
+    void crearTrigger();
+    void setAllAreaSleep(bool sleep);
+    void saveKeepTriggerFlag(bool saveStage);
+    void setKeepTriggerFlag();
+    static void enemyMessageCallback(u32 createId, int message);
+    static void notifyEnemyEventOnHit(u32 createId, u32 senderTaskId, u32 taskId, int senderCategory);
+    void notifyEnemyEventCreateForLeftWnBossPackn(int taskId);
+    void notifyEnemyEventCreateForRightWnBossPackn(int taskId);
+    u32 getEnemyCreateNum(int kindId);
+    bool isEnemyCreateBlank(int kindId, u32 index);
+    int enemyCreateMessage(int kindId, void* desc, int index);
+    stTriggerEnemyCreator* getEnemyGenerator(stTriggerData* key);
+    void unValidItemCreate(int genId);
+    bool advEventGetItem(u32 genId, void* result);
+    u16 getEnemyKindIdForEmGenerator(u32 index);
+    int getEntryEnemyCountForEmGen(u32 index, int p);
 
     stTrigger* createTrigger(Gimmick::AreaKind gimmickKind, int triggerId);
     stTrigger* createTrigger(Gimmick::AreaKind gimmickKind, stTriggerData* triggerData);

@@ -283,10 +283,6 @@ struct FnNode {
     u8 kind;
 };
 
-extern "C" {
-FnNode* fn_27_232304(const void* self, int id, u32 kind);
-}
-
 struct stTriggerDataHead {
     u16 id;
     u8 pad2;
@@ -301,7 +297,7 @@ struct TriggerList {
 
 extern "C" bool fn_27_234B2C(void* self, stTriggerDataHead* data) {
     if (g_stTriggerMng != 0) {
-        FnNode* node = fn_27_232304(g_stTriggerMng, data->id, data->kind);
+        FnNode* node = reinterpret_cast<FnNode*>(g_stTriggerMng->getAdvTriggerFromID(data->id, data->kind));
         if (node == 0) {
             node = (FnNode*)g_stTriggerMng->createTrigger((Gimmick::AreaKind)0, (stTriggerData*)data);
         }

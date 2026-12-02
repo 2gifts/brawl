@@ -57,9 +57,16 @@ struct stTriggerData {
     };
 
     unsigned short m_triggerId;
+#ifdef ST_TRIGGER_IMPL
+    // st_trigger.o reads this as byte fields (the struct is copied as halfwords).
+    u8 _padding : 7;
+    u8 m_isValid : 1;
+    u8 m_keepKind;
+#else
     int _padding : 7;
     bool m_isValid : 1;
     KeepKind m_keepKind : 8;
+#endif
 
     inline stTriggerData() {}
     inline stTriggerData(KeepKind keepKind) : m_keepKind(keepKind) {}

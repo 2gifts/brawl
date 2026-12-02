@@ -19,5 +19,8 @@ public:
     soControllerClatter();
     ~soControllerClatter();
 #endif
+#ifdef SO_NULL_ELEMENT_DTOR_INLINE // MATCH-ONLY: the Null array units emit the inline destructor
+    ~soControllerClatter() { }
+#endif
 };
 static_assert(sizeof(soControllerClatter) == 20, "Class is wrong size!");

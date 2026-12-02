@@ -7,5 +7,8 @@
 struct soTransitionTermPack {
     u32 unk0;
     acCmdArgList unk4;
+#ifdef SO_NULL_ELEMENT_DTOR_INLINE // MATCH-ONLY: the Null array units emit the inline destructor
+    ~soTransitionTermPack() { }
+#endif
 };
 static_assert(sizeof(soTransitionTermPack) == 20, "Class is wrong size!");

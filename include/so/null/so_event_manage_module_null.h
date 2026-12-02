@@ -4,6 +4,9 @@
 
 class soEventManageModuleNull : public soEventManageModule {
 public:
+#ifdef SO_NULL_WEAK_DTORS
+    virtual ~soEventManageModuleNull() { }
+#endif
     virtual s16 addUnit(soEventUnit*);
     virtual void eraseUnit(u32);
     virtual bool isNullUnit(u32);

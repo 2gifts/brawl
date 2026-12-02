@@ -151,7 +151,7 @@ void emPatapata::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* a
         }
         tread->m_pos.m_z = jumpSpeedMul;
         if (g_stTriggerMng != NULL) {
-            fn_27_23313C(m_createId, sender->m_taskId, m_taskId, sender->m_taskCategory);
+            stTriggerMng::notifyEnemyEventOnHit(m_createId, sender->m_taskId, m_taskId, sender->m_taskCategory);
         }
         float damage = 0.0f;
         if (moduleAccesser.getWorkManageModule().isFlag(WorkFlag_TreadDefeats)) {

@@ -27,6 +27,9 @@
 
 class soKineticModuleNull : public soNullable {
 public:
+#ifdef SO_NULL_WEAK_DTORS
+    virtual ~soKineticModuleNull() { }
+#endif
     virtual void activate();
     virtual void deactivate();
     virtual void updateEnergy(soModuleAccesser* moduleAccesser, soKineticEnergy::AttributeFlag);

@@ -114,8 +114,6 @@ void fn_27_60CDC(soModuleAccesser* moduleAccesser, float power, float reaction, 
 // Map name soDamageModuleImpl::notifyEventAnimCmd.
 bool fn_27_5F8A4(soDamageModuleImpl* module, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 // stTriggerMng notifications of an enemy (by create id).
-void fn_27_2330C4(u32 createId, int kind);
-void fn_27_23313C(u32 createId, u32 attackerTaskId, u32 taskId, u8 attackerCategory);
 }
 
 // The kinetic energies of the enemy that a hit drives (HYPOTHESIS: roles from the code that sets them).
@@ -786,7 +784,7 @@ bool emDamageModuleImpl::addDamageFigure(float threshold, float hpRate) {
         figurized = true;
         work.onFlag(WorkFlag_Defeated);
         if (g_stTriggerMng != NULL) {
-            fn_27_2330C4(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
+            stTriggerMng::enemyMessageCallback(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
         }
     }
     return figurized;
@@ -812,7 +810,7 @@ bool emDamageModuleImpl::addDamageHp(float* damage, int noNotify) {
     if (defeated == true) {
         work.onFlag(WorkFlag_Defeated);
         if (noNotify == 0 && g_stTriggerMng != NULL) {
-            fn_27_2330C4(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
+            stTriggerMng::enemyMessageCallback(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
         }
     }
     return defeated;
@@ -878,7 +876,7 @@ bool emDamageModuleImpl::onDamage(u32 damageIndex) {
         if (isCaptured == true || selfHit == true) {
             if (selfHit == true || getDamageCaptureModule(m_moduleAccesser)->unk38() == 0) {
                 if (g_stTriggerMng != NULL) {
-                    fn_27_2330C4(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
+                    stTriggerMng::enemyMessageCallback(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
                 }
                 enemy.cutCapture();
                 setupDamageStatusNormal(&damage, isCaptured);
@@ -911,7 +909,7 @@ bool emDamageModuleImpl::onDamage(u32 damageIndex) {
         if (isCaptured == true) {
             if (getDamageCaptureModule(m_moduleAccesser)->unk38() == 0) {
                 if (work.isFlag(WorkFlag_Defeated) == true && g_stTriggerMng != NULL) {
-                    fn_27_2330C4(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
+                    stTriggerMng::enemyMessageCallback(dynamic_cast<Enemy&>(*m_moduleAccesser->m_stageObject).getCreateId(), 1);
                 }
                 enemy.cutCapture();
             } else {
@@ -1048,7 +1046,7 @@ void emDamageModuleImpl::notifyEventCollisionHit2nd(soCollisionAttackModule* att
     u32 enemyTaskId = enemy.m_taskId;
     soDamageModuleImpl::notifyEventCollisionHit2nd(attackModule, collisionLog, groupIndex, posX, collisionLr, moduleAccesser, unk);
     if (unk == false && g_stTriggerMng != NULL && collisionLog->m_taskId != enemyTaskId) {
-        fn_27_23313C(enemy.getCreateId(), collisionLog->m_taskId, enemyTaskId, collisionLog->m_taskCategory);
+        stTriggerMng::notifyEnemyEventOnHit(enemy.getCreateId(), collisionLog->m_taskId, enemyTaskId, static_cast<u8>(collisionLog->m_taskCategory));
     }
     if (moduleAccesser->getWorkManageModule().isFlag(WorkFlag_Defeated) != true) {
         soDamage* damage = &m_damageArray->at(groupIndex);

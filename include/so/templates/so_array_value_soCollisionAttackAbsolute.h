@@ -32,5 +32,13 @@ public:
     u8 unk5f;
     u32 unk60;
     u8 unk64;
+#ifdef SO_COLLISION_ATTACK_ABSOLUTE_CTOR
+    soCollisionAttackAbsolute() {
+        unk24 = 0.0f;
+        unk28 = 0.0f;
+        unk2c = 0.0f;
+        unk38 &= ~0x1f;
+    }
+#endif
 };
 static_assert(sizeof(soCollisionAttackAbsolute) == 104, "Class is wrong size!");

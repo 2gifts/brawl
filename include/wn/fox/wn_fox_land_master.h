@@ -25,7 +25,14 @@ struct wnFoxLandMasterParam {
     s32 unk50;   // work int 0x10000006 level at or below which effect 0 starts
     u8 unk54[0x4];
     float unk58; // upper bound of work float 0x11000001
-    u8 unk5C[0x34];
+    u8 unk5C[0x10];
+    float unk6C; // gravity added in the air while the vertical speed is at most unk74 (status 0x23, HYPOTHESIS)
+    u8 unk70[4];
+    float unk74;
+    float unk78;
+    u8 unk7C[8];
+    float unk84; // gravity of the Landmaster kinetic mode 0x23
+    u8 unk88[8];
     float unk90; // work float 0x11000001 increase per frame outside status 6
     float unk94; // vertical speed threshold of the faster decrease in status 6
     float unk98; // faster decrease of work float 0x11000001
@@ -92,8 +99,24 @@ public:
     virtual ~wnFoxLandMasterGroundModuleImpl();
     // The ground-module unit owns the constructor and this method (it moves the collision's vertices with the node).
     void updateVtxFromNode(u32 mode);
+#ifdef WN_FOX_LAND_MASTER_GROUND_UNIT
+    // HYPOTHESIS: the table that makes the collision vertices follow model nodes (two entry lists, one per facing).
+    struct VtxNode {
+        u32 m_vtxIndex;
+        u32 m_nodeId;
+    };
+    struct VtxNodeData {
+        const VtxNode* m_entries[2];
+        u32 m_num;
+    };
+    virtual void update(u32 index);
+    virtual float getRotateYForGrCollisionMatrix();
+    void setGrColIndexData(const VtxNodeData* data);
+    const VtxNodeData* m_vtxNodeData;
+#else
     // HYPOTHESIS: one word past soGroundModuleImpl. The ground-module unit owns the constructor.
     u32 m_unk58;
+#endif
 };
 
 // HYPOTHESIS: the static data block. Offsets follow the constructor's loads (resource group, parameter block,
@@ -149,15 +172,31 @@ typedef soKineticTransactorInfo<wnFoxLandMasterKineticTransactor, wnFoxLandMaste
     wnFoxLandMasterKineticTransactorInfo;
 
 class wnFoxLandMasterKineticTransactor {
+#ifdef WN_FOX_LAND_MASTER_GROUND_UNIT
+    u8 unk0;
+#endif
 public:
+#ifdef WN_FOX_LAND_MASTER_GROUND_UNIT
+    // HYPOTHESIS: as the Pit Ikarus transactor, the per-mode helpers run on an empty one-byte object.
+    void changeKineticSub(wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc);
+    void changeKineticSub(wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc) const;
+    void changeKineticSub(const wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc);
+    void changeKineticSub(const wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc) const;
+#endif
     static void changeKinetic(int kineticType, wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc);
     static void addSpeed(void* speed, wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc);
     static void addSpeedOutside(int type, void* speed, wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc);
+#ifdef WN_FOX_LAND_MASTER_TRANSACTOR_OUTLINE
+    // The kinetic-transactor unit owns one update per energy type; the pool loops of the other units call them.
+    static void updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* acc);
+    static void updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc);
+#else
     template <typename E>
     static void updateEnergy(E* energy, soModuleAccesser* acc) {
         if (energy->isEnable() == true && !energy->isSuspend())
             energy->updateEnergy(acc);
     }
+#endif
 };
 
 typedef soKindInfoGeneric<2, 33> wnFoxLandMasterShellKindInfo;

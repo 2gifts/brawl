@@ -146,6 +146,11 @@ public:
     // m_unk0[2] = frames between specials, m_unk0[3] = going for the safe point). HYPOTHESIS: the meaning of the
     // steps, of m_unk0[0..3] and of the character kinds tested.
     void act_a_goro(Vec2f* stick, ipPadButton* button);
+    // Waiting (the names from the map): a random frame count (m_unkD4[0]) before the action ends; the d_ variant adds a rank-like
+    // bonus by the action id. HYPOTHESIS: the meaning of the counts.
+    void act_m_wait_init();
+    void act_m_wait(Vec2f* stick, ipPadButton* button);
+    void act_d_wait_init();
 };
 static_assert(sizeof(aiAct) == 0x114, "Class is wrong size!");
 

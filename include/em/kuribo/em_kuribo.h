@@ -11,12 +11,6 @@
 #include <so/link/so_link_event_presenter.h>
 #include <types.h>
 
-extern "C" {
-// stTriggerMng (sora_melee st_trigger), address name. HYPOTHESIS: notifies the trigger manager that the enemy with this
-// create id (own task id) was trodden on by the task sender (its task id and category).
-void fn_27_23313C(u32 createId, u32 senderTaskId, u32 taskId, int senderCategory);
-}
-
 // Link event 6: a fighter that jumps on a stage object asks it to take the tread (ftStatusUniqProcessTread::initStatus,
 // status Tread_Jump, sends it to the parent it links to). The Goomba family consumes the event without taking the
 // fighter: m_handled stays false (no model constraint), the fighter keeps its tread jump count, and the enemy sets the
