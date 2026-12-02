@@ -6060,6 +6060,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/kinetic/so_kinetic_module_impl_87084.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soDisposeInstanceEventObserver_8.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soLogEventObserver_1.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/so/so_log_event_C5EB0.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soLinkEventObserver_1.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soLinkEventObserver_2.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soModelEventObserver_3.cpp"),

@@ -2032,6 +2032,10 @@ mo_melee/sora_melee/so/so_array_vector_thunks_49soInstanceUnitFullProperty_P18so
 mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soLogEventObserver_1.cpp:
 	.text       start:0x000C5E98 end:0x000C5EB0
 
+mo_melee/sora_melee/so/so_log_event_C5EB0.cpp:
+	.text       start:0x000C5EB0 end:0x000C6EF4
+	.ctors      start:0x00000048 end:0x0000004C
+
 mo_melee/sora_melee/so/so_array_vector_destructor_u32_8.cpp:
 	.text       start:0x000C6EF4 end:0x000C6F34
 
