@@ -2064,6 +2064,9 @@ mo_melee/sora_melee/so/so_common_data_accesser.cpp:
 	.ctors      start:0x0000004C end:0x00000050
 	.bss        start:0x00002CD0 end:0x00002E58
 
+mo_melee/sora_melee/so/so_array_contractible_table_C7438.cpp:
+	.text       start:0x000C7438 end:0x000C7AFC
+
 mo_melee/sora_melee/so/so_array_list_members_soInstanceUnitFullProperty_ptr_soKineticEnergy_10_part1.cpp:
 	.text       start:0x000C7AFC end:0x000C8650
 

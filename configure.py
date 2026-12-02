@@ -5742,6 +5742,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/shadow/so_shadow_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_photo_call_back.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_common_data_accesser.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/so/so_array_contractible_table_C7438.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_class_info.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/fighter.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_team.cpp"),

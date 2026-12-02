@@ -472,6 +472,13 @@ public:
     soArrayList(s32 flag);
 #endif
 
+#ifdef SO_ARRAY_LIST_CTOR_FLAG_DEFINE
+    // MATCH-ONLY: sora_melee's out-of-line list constructor taking an ignored argument.
+    soArrayList(s32 flag) : m_freeIndex(End), m_topIndex(End), m_lastIndex(End) {
+        clear();
+    }
+#endif
+
     virtual bool isNull() const;
 
     virtual T& at(s32 i);
