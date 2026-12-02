@@ -45,11 +45,11 @@ scCharacterRoll* scCharacterRoll::create() {
 // TODO: the copy of the melee mode at the start still differs (the original keeps the copy address in one register).
 void scCharacterRoll::start() {
     GXSetMisc(1, 8);
-    fn_1_139E0(this);
+    clearInstance();
     lbl_1_bss_90 = *reinterpret_cast<scMeleeModeCopy*>(g_GameGlobal->m_modeMelee);
     g_GameGlobal->initGameFrame();
     g_gfApplication->setPause(0, 0);
-    fn_1_1A4DC(this);
+    createManagers();
     m_unkD1 = 0;
     m_loaderPlayers[0] = g_stLoaderManager->m_loaderPlayers[0];
     m_loaderPlayers[1] = g_stLoaderManager->m_loaderPlayers[1];
@@ -126,8 +126,8 @@ void scCharacterRoll::start() {
 }
 
 s32 scCharacterRoll::exit() {
-    fn_1_194A4(this, 0);
-    fn_1_19968(this, 1);
+    stopGame(0);
+    quitRemove(1);
     GXSetMisc(1, 0);
     return 0;
 }
