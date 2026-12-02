@@ -821,10 +821,12 @@ static inline bool isSameSheetLevel(itGenArchive* cur, const itGenSheetKind& she
 
 static inline itGenArchive* findGenArchive(const soArrayFixed<itGenArchive*>& list, const itGenSheetKind& sheet) {
     itGenArchive* cur;
+    bool stageMatches;
+    bool found;
     for (int i = 0; i < list.size(); i++) {
         cur = list.at(i);
-        bool stageMatches = false;
-        bool found = false;
+        found = false;
+        stageMatches = false;
         if (cur != NULL && isSameSheetStage(cur, sheet)) {
             stageMatches = true;
         }
@@ -855,6 +857,8 @@ bool itManager::isCompItemKindArchiveFromGenArchive(itGenSheetKind sheet) {
     if (archive->isFailed()) {
         return true;
     }
+    u32 off;
+    const u32* kinds;
     for (u32 level = 0; level < 5; level++) {
         u32 numParams = archive->getGenParamNum(level);
         for (u32 p = 0; p < numParams; p++) {
@@ -865,8 +869,8 @@ bool itManager::isCompItemKindArchiveFromGenArchive(itGenSheetKind sheet) {
             if ((u32)param->m_id == (u32)Item_Gen_Basic && itManagerField<u8>(this, 0x14A0) == 0) {
                 continue;
             }
-            u32 off = 0;
             u32 e = 0;
+            off = 0;
             for (; e < param->m_numEntries; off += 0x10, e++) {
                 itGenParam::Entry* entry = (itGenParam::Entry*)((u8*)param->m_entries + off);
                 int kind = entry->m_kind;
@@ -884,8 +888,9 @@ bool itManager::isCompItemKindArchiveFromGenArchive(itGenSheetKind sheet) {
                             return false;
                         }
                     } else {
-                        for (u32 j = 0; j < 4; j++) {
-                            if (!isCompItemKindArchive((itKind)lbl_27_data_737A0[j], 5000, true)) {
+                        kinds = lbl_27_data_737A0;
+                        for (u32 j = 0; j < 4; j++, kinds++) {
+                            if (!isCompItemKindArchive((itKind)*kinds, 5000, true)) {
                                 return false;
                             }
                         }
@@ -1324,19 +1329,21 @@ itArchive* itManager::getItemKindArchive(int kind, int variation) {
     if (kind > -1 && kind < NUM_IT_KINDS) {
         valid = true;
     }
+    int var;
     if (!valid) {
-        variation = 0;
+        var = 0;
     } else if (variation == 5000) {
-        variation = 5000;
+        var = 5000;
     } else {
-        variation = variation & ~(lbl_27_rodata_47C8[kind] >> 31);
+        var = variation & ~(lbl_27_rodata_47C8[kind] >> 31);
     }
-    if (archiveIdOf(this, kind) >= 0) {
-        kind = -3;
+    int k = kind;
+    if (archiveIdOf(this, k) >= 0) {
+        k = -3;
     }
     for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
         itArchive* archive = itArchiveAt(i);
-        if (archive != NULL && kind == archive->m_itKind && variation == (int)archive->m_itVariation) {
+        if (archive != NULL && k == archive->m_itKind && var == (int)archive->m_itVariation) {
             return archive;
         }
     }
@@ -1764,6 +1771,7 @@ bool itManager::preloadItemKindArchiveFromGenArchive(itGenSheetKind sheet, int a
     if (archive->m_17 != 0) {
         return true;
     }
+    u32 off;
     for (u32 level = 0; level < 5; level++) {
         u32 numParams = archive->getGenParamNum(level);
         for (u32 p = 0; p < numParams; p++) {
@@ -1775,7 +1783,7 @@ bool itManager::preloadItemKindArchiveFromGenArchive(itGenSheetKind sheet, int a
                 continue;
             }
             u32 e = 0;
-            u32 off = 0;
+            off = 0;
             for (; e < param->m_numEntries; off += 0x10, e++) {
                 itGenParam::Entry* entry = (itGenParam::Entry*)((u8*)param->m_entries + off);
                 int kind = entry->m_kind;
@@ -1803,9 +1811,9 @@ bool itManager::preloadItemKindArchiveFromGenArchive(itGenSheetKind sheet, int a
                 if (getItemGroup(kind) != 2) {
                     if (getItemGroup(kind) != 3) {
                         if (kind == 0x46) {
-                            u32 variation = entry->m_variation;
+                            int variation = entry->m_variation;
                             if (variation != 5000) {
-                                preloadItemKindArchive((itKind)0x46, variation, (itArchive::Type)archiveType, true);
+                                preloadItemKindArchive((itKind)kind, variation, (itArchive::Type)archiveType, true);
                             }
                         } else {
                             preloadItemKindArchive((itKind)kind, 5000, (itArchive::Type)archiveType, true);
