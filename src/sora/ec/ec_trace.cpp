@@ -1,5 +1,6 @@
 #include <types.h>
 #include <mt/mt_vector.h>
+#include <mt/mt_matrix.h>
 
 struct ecMgr {
     void endEffect(u32 arg0);
@@ -8,6 +9,13 @@ struct ecMgr {
 extern ecMgr* g_ecMgr;
 extern f32 lbl_805A1998;
 extern "C" void fn_80065C98(struct ecTrace* p1);
+extern const f32 lbl_805A1990;
+extern const f32 lbl_805A1994;
+// HYPOTHESIS: DOL helpers (map: unnamed). fn_800613B8 builds a node's world matrix from a model, a node index and an
+// extra scale/rotation/translation; fn_8003ECA0 sets a matrix to a rotation by Euler angles.
+extern "C" void fn_800613B8(Matrix* out, u32 model, u16 node, const Vec3f* scale, const Vec3f* rot,
+                            const Vec3f* trans);
+extern "C" void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
 
 // HYPOTHESIS: an element of the trace's 0x18-byte per-point array (unk0). fn_80065C98 allocates it with new[] and an
 // empty constructor; it has no destructor, so delete[] frees the block behind the array header without a destroy call.
@@ -19,11 +27,15 @@ struct ecTracePoint {
 struct ecTrace {
     ecTracePoint* unk0;
     Vec3f* unk4; // HYPOTHESIS: the 0xC-byte elements of the second per-point array (empty constructor, no destructor)
-    s16 unk8;
-    u8 unkA[0x4];
+    u16 unk8;
+    u16 unkA;
+    u16 unkC; // HYPOTHESIS: index of the newest point
     u8 unkE;
     u8 unkF;
-    u8 unk10[0x1C];
+    u32 unk10;
+    f32 unk14;
+    f32 unk18;
+    u8 unk1C[0x10];
     u32 unk2C;
     s32 unk30;
     s32 unk34;
@@ -31,9 +43,11 @@ struct ecTrace {
     s32 unk3C;
     s32 unk40;
     u32 unk44;
-    s16 unk48;
-    s16 unk4A;
-    u8 unk4C[0x24];
+    u16 unk48;
+    u16 unk4A;
+    Vec3f unk4C;
+    Vec3f unk58;
+    Vec3f unk64;
     s8 unk70;
     u8 unk71[0x7];
     f32 unk78;
@@ -45,6 +59,56 @@ struct ecTrace {
     ~ecTrace();
     void end(u32 p1, u32 p2);
     void pause(bool paused);
+    bool update_just();
+    inline void endInline(u32 p1, u32 p2) {
+        f32 ratio;
+
+        if (unkF == 0) {
+            if (p2 == 0) {
+                unkF = 1;
+                if (p1 == 0) {
+                    ratio = lbl_805A1998;
+                } else {
+                    ratio = lbl_805A1998 / (f32) p1;
+                }
+                unk78 = ratio;
+                return;
+            }
+            unk7C = p2;
+            unk80 = p1;
+            return;
+        }
+        if (unkF == 1) {
+            if (p1 == 0) {
+                ratio = lbl_805A1998;
+            } else {
+                ratio = lbl_805A1998 / (f32) p1;
+            }
+            unk78 = ratio;
+        }
+    }
+    void update_odd(f32 p1);
+    // HYPOTHESIS: the shared point update of update_just and update_odd.
+    inline void setPoint(s32 idx) {
+        Vec3f* p4;
+        ecTracePoint* pt = &unk0[idx];
+        Vec3f scale(lbl_805A1994, lbl_805A1994, lbl_805A1994);
+        Vec3f rot(lbl_805A1990, lbl_805A1990, lbl_805A1990);
+        Vec3f trans(lbl_805A1990, lbl_805A1990, lbl_805A1990);
+        Matrix mtx(true);
+        fn_800613B8(&mtx, unk44, unk48, &scale, &rot, &trans);
+        PSMTXMultVec(mtx.m, (const Vec*) &unk4C, (Vec*) pt);
+        p4 = unk4;
+        if (p4 != NULL) {
+            Vec3f angles;
+            mtx.getRotate(&angles);
+            Matrix rmtx(true);
+            fn_8003ECA0(&rmtx, angles.m_x, angles.m_y, angles.m_z);
+            rmtx.mulPos(&unk64, &p4[idx]);
+        }
+        fn_800613B8(&mtx, unk44, unk4A, &scale, &rot, &trans);
+        PSMTXMultVec(mtx.m, (const Vec*) &unk58, (Vec*) ((u8*) pt + 0xC));
+    }
 };
 
 void ecTrace::pause(bool paused) {
@@ -55,32 +119,9 @@ void ecTrace::pause(bool paused) {
     }
 }
 
+// HYPOTHESIS: end is an inline member in the original's header; update_just has it inlined.
 void ecTrace::end(u32 p1, u32 p2) {
-    f32 ratio;
-
-    if (unkF == 0) {
-        if (p2 == 0) {
-            unkF = 1;
-            if (p1 == 0) {
-                ratio = lbl_805A1998;
-            } else {
-                ratio = lbl_805A1998 / (f32) p1;
-            }
-            unk78 = ratio;
-            return;
-        }
-        unk7C = p2;
-        unk80 = p1;
-        return;
-    }
-    if (unkF == 1) {
-        if (p1 == 0) {
-            ratio = lbl_805A1998;
-        } else {
-            ratio = lbl_805A1998 / (f32) p1;
-        }
-        unk78 = ratio;
-    }
+    endInline(p1, p2);
 }
 
 ecTrace::~ecTrace() {
@@ -130,6 +171,49 @@ ecTrace::ecTrace(u32 p1, u32 p2, u32 p3, u32 p4, u32 p5, u32 p6, u32 p7) {
     unk40 = *(u32*) p2;
     unk48 = (s16) p4;
     unk4A = (s16) p5;
+}
+
+bool ecTrace::update_just() {
+    s32 last = unk8 - 1;
+    if (!(unkE & 0x10)) {
+        if (unkA < last) {
+            unkA++;
+        }
+        if (unk0 != NULL) {
+            unkC++;
+            if (unkC >= unk8) {
+                unkC = 0;
+            }
+            setPoint(unkC);
+        }
+        unk18 = lbl_805A1990;
+        unkE &= ~4;
+    }
+    unk10++;
+    if (unkF == 0) {
+        if (unk7C != 0 && --unk7C == 0) {
+            endInline(unk80, 0);
+        }
+    } else if (unkF == 1) {
+        if ((unk14 += unk78) <= lbl_805A1990) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void ecTrace::update_odd(f32 p1) {
+    if (!(unkE & 0x10)) {
+        if (unk0 != NULL) {
+            s32 idx = unkC + 1;
+            if (idx >= unk8) {
+                idx = 0;
+            }
+            setPoint(idx);
+        }
+        unk18 += p1;
+        unkE |= 4;
+    }
 }
 
 // TODO: clean up, give variables real names

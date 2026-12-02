@@ -28,10 +28,9 @@ static inline void vecSet(Vec3f* v, float x, float y, float z) {
 static f32 Unit01[2] = { 0.0f, 1.0f };
 
 extern "C" {
-void fn_8003DEE0(Vec3f* out, const Vec3f* in);
-void fn_8003E6DC(const Matrix* mtx, Vec3f* scale);
 void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
 }
+void getScalingFactor(Matrix* mtx, Vec3f* scale);
 
 #pragma scheduling 603
 void Matrix::setIdentity() {
@@ -192,28 +191,6 @@ extern "C" void fn_8003E5B4(Matrix* mtx) {
     mtx->m[0][2] = mtx->m[0][2] * s2;
     mtx->m[1][2] = mtx->m[1][2] * s2;
     mtx->m[2][2] = mtx->m[2][2] * s2;
-}
-
-// extract per-axis scale
-extern "C" void fn_8003E6DC(const Matrix* mtx, Vec3f* scale) {
-    float sx = mtx->m[2][0] * mtx->m[2][0] + (mtx->m[0][0] * mtx->m[0][0] + mtx->m[1][0] * mtx->m[1][0]);
-    float sy = mtx->m[2][1] * mtx->m[2][1] + (mtx->m[0][1] * mtx->m[0][1] + mtx->m[1][1] * mtx->m[1][1]);
-    float sz = mtx->m[2][2] * mtx->m[2][2] + (mtx->m[0][2] * mtx->m[0][2] + mtx->m[1][2] * mtx->m[1][2]);
-    if (sx < 0.0f) {
-        OSReport("Warning Scale x = %f", sx);
-        sx = 0.0f;
-    }
-    if (sy < 0.0f) {
-        OSReport("Warning Scale y = %f", sy);
-        sy = 0.0f;
-    }
-    if (sz < 0.0f) {
-        OSReport("Warning Scale z = %f", sz);
-        sz = 0.0f;
-    }
-    scale->m_x = mtSqrtf(sx);
-    scale->m_y = mtSqrtf(sy);
-    scale->m_z = mtSqrtf(sz);
 }
 
 // scale the rows of the matrix by a vector
@@ -380,7 +357,7 @@ void Matrix::setSRT(const Vec3f& scale, const Vec3f& rot, const Vec3f& trans) {
 // decompose into scale, rotation, translation
 extern "C" void fn_8003F2AC(const Matrix* mtx, Vec3f* scale, Vec3f* rot, Vec3f* trans) {
     vecSet(trans, mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
-    fn_8003E6DC(mtx, scale);
+    getScalingFactor(const_cast<Matrix*>(mtx), scale);
     Matrix tmp((Matrix*)mtx);
     fn_8003E5B4(&tmp);
     float len = mtSqrtf(tmp.m[0][0] * tmp.m[0][0] + tmp.m[1][0] * tmp.m[1][0]);
@@ -503,7 +480,7 @@ void mtQuatRotAxis(Quatf* out, const Vec3f* axis, float angle) {
     float s = sin(0.5f * angle);
     float c = cos(0.5f * angle);
     Vec3f n;
-    fn_8003DEE0(&n, axis);
+    n.normalize(axis);
     out->x = n.m_x * s;
     out->y = n.m_y * s;
     out->z = n.m_z * s;
