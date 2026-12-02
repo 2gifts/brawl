@@ -5727,6 +5727,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_kinetic_energy_rot_normal.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_kinetic_energy_3f.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_kinetic_energy_stop.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/so/so_template_weak_8B574.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_external_value_accesser.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_kinetic_energy_ground_movement.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_kinetic_energy_wind_normal.cpp"),

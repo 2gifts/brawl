@@ -200,4 +200,8 @@ public:
     static int getValueInt(soModuleAccesser* moduleAccesser, u32, u32 = 0);
 
     static int getValueVariation();
+#ifdef SO_VALUE_ACCESSER_8B574
+    static bool isControllerValue(soModuleAccesser* moduleAccesser, u32, u32 = 0);
+    static bool isEnableSpeedOperation(soModuleAccesser* moduleAccesser);
+#endif
 };
