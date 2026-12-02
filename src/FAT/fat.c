@@ -2025,11 +2025,11 @@ s32 VFiPFDIR_p_fsfirst(PF_VOLUME* p_vol, PF_STR* p_path, s8 attr, PF_DTA* p_dta)
         fn_803BF90C(p_dta->pattern, NULL, &filename);
         p_dta->status |= 1;
     } else {
-        fn_803BF90C(p_dta->pattern, p_dta->unk444, &filename);
+        fn_803BF90C(p_dta->pattern, (u8*)p_dta->w_pattern, &filename);
         p_dta->status |= 2;
     }
 
-    return fn_803B161C(p_dta);
+    return VFiPFDIR_p_fsnext(p_dta);
 }
 
 void VFiPFDIR_FinalizeAllDirs(PF_VOLUME* p_vol) {
@@ -2071,7 +2071,7 @@ s32 VFiPFDIR_fsnext(PF_DTA* p_dta) {
         p_vol->last_error = err;
         return err;
     }
-    err = fn_803B161C(p_dta);
+    err = VFiPFDIR_p_fsnext(p_dta);
     if (err != 0) {
         lbl_8053B248.last_error = err;
         p_vol->last_error = err;
@@ -13591,4 +13591,369 @@ u32 VFiPFPATH_parseShortName(s8* pDest, struct PF_STR* p_pattern) {
     }
 
     return is_create_long;
+}
+
+// HYPOTHESIS: per-handle device work buffer (0xA0 bytes allocated in VFSysInit):
+// VF_HANDLE_DEVICE at 0x0, followed by NAND/DVD file info at 0x10.
+typedef struct VFDeviceWork {
+    VF_HANDLE_DEVICE device;
+    u8 file_info[0x90];
+} VFDeviceWork;
+
+static inline void VFSysCopyPathSlash(u8* dst, const s8* src, s8 from_ch, s8 to_ch) {
+    s32 i;
+
+    VFipf_memset(dst, 0, 255);
+    i = 0;
+    while (i < 255 && *src != 0) {
+        if (*src == from_ch) {
+            *dst = to_ch;
+        } else {
+            *dst = *src;
+        }
+        src++;
+        dst++;
+        i++;
+    }
+}
+
+s32 VFSysMountDrv(s32 i_handle_idx, const s8* i_prf_file_name_p, void* i_memory_p) {
+    VF_HANDLE_TYPE* handle_p;
+
+    handle_p = vfsys_get_handle(i_handle_idx);
+    if (handle_p == NULL || handle_p->device_p == NULL) {
+        return 0xB003;
+    }
+    if (handle_p->drive.pf_disk_p == NULL) {
+        return 0xB003;
+    }
+    if (handle_p->drive.pf_drv.cache != NULL) {
+        return 0xB005;
+    }
+    if (handle_p != NULL && handle_p->drive.pf_disk_p != NULL) {
+        dCommon_setLastDeviceErrorToDisk(handle_p->drive.pf_disk_p, 0);
+    }
+
+    handle_p->drive.pf_cache_set.pages = handle_p->drive.cache.pf_cache_page_p;
+    handle_p->drive.pf_cache_set.buffers = handle_p->drive.cache.pf_cache_buf_p;
+    handle_p->drive.pf_cache_set.num_fat_pages = handle_p->drive.cache.cache_pages;
+    handle_p->drive.pf_cache_set.num_data_pages = handle_p->drive.cache.cache_pages;
+    handle_p->drive.pf_cache_set.num_fat_buf_size = 1;
+
+    if (VFipdm_open_partition(handle_p->drive.pf_disk_p, 0, &handle_p->drive.pf_part_p) == 0) {
+        handle_p->drive.pf_drv.p_part = handle_p->drive.pf_part_p;
+        handle_p->drive.pf_drv.cache = &handle_p->drive.pf_cache_set;
+
+        switch (handle_p->device_p->type) {
+        case 1:
+            handle_p->drive.file_p = i_memory_p;
+            break;
+        case 0:
+            handle_p->drive.file_p = ((VFDeviceWork**)lbl_80563218)[i_handle_idx]->file_info;
+            VFSysCopyPathSlash(handle_p->drive.pf_filename, i_prf_file_name_p, '\\', '/');
+            break;
+        case 2:
+            handle_p->drive.file_p = ((VFDeviceWork**)lbl_80563218)[i_handle_idx]->file_info;
+            VFSysCopyPathSlash(handle_p->drive.pf_filename, i_prf_file_name_p, '/', '\\');
+            break;
+        case 3:
+            break;
+        default:
+            VFSysCopyPathSlash(handle_p->drive.pf_filename, i_prf_file_name_p, '/', '\\');
+            break;
+        }
+
+        dCommon_setLastDeviceErrorToDisk(handle_p->drive.pf_disk_p, 0);
+        dCommon_setFileSizeToDisk(handle_p->drive.pf_disk_p, 0x19000);
+        return 0;
+    }
+    return VFipf2_errnum();
+}
+
+static inline u32 VFSysGetSyncMode(s32 i_handle_idx) {
+    VF_HANDLE_TYPE* handle_p = vfsys_get_handle(i_handle_idx);
+    if (handle_p == NULL || handle_p->drive.pf_disk_p == NULL || handle_p->device_p == NULL) {
+        return 0;
+    }
+    return handle_p->device_p->sync_mode;
+}
+
+static inline s32 vfsys_set_sync_mode_inl(s32 i_handle_idx, u32 i_mode) {
+    VF_HANDLE_TYPE* handle_p;
+    VF_HANDLE_DEVICE* device_p;
+
+    handle_p = vfsys_get_handle(i_handle_idx);
+    if (handle_p == NULL || handle_p->drive.pf_disk_p == NULL || (device_p = handle_p->device_p) == NULL) {
+        return 0xB003;
+    }
+    if (i_mode <= 1) {
+        device_p->sync_mode = i_mode;
+        return 0;
+    }
+    return -1;
+}
+
+s32 VFSysFormatDrive(s32 i_handle_idx) {
+    VF_HANDLE_TYPE* handle_p;
+    u32 sync_mode;
+
+    handle_p = vfsys_get_handle(i_handle_idx);
+    if (handle_p == NULL || handle_p->device_p == NULL) {
+        return 0xB003;
+    }
+    if (handle_p->drive.pf_disk_p == NULL) {
+        return 0xB003;
+    }
+    if (handle_p != NULL && handle_p->drive.pf_disk_p != NULL) {
+        dCommon_setLastDeviceErrorToDisk(handle_p->drive.pf_disk_p, 0);
+    }
+
+    sync_mode = VFSysGetSyncMode(i_handle_idx);
+    vfsys_set_sync_mode_inl(i_handle_idx, 1);
+
+    if (((s32 (*)(s8, const u8*))VFipf2_format)(handle_p->drive.pf_drv.drive, NULL) == 0) {
+        vfsys_set_sync_mode_inl(i_handle_idx, 0);
+        if (dCommon_FlushFromHandleIdx(i_handle_idx, 1) == 0) {
+            vfsys_set_sync_mode_inl(i_handle_idx, sync_mode);
+            return 0;
+        }
+        vfsys_set_sync_mode_inl(i_handle_idx, sync_mode);
+        return 5;
+    }
+
+    vfsys_set_sync_mode_inl(i_handle_idx, 0);
+    dCommon_FlushFromHandleIdx(i_handle_idx, 1);
+    vfsys_set_sync_mode_inl(i_handle_idx, sync_mode);
+    return VFipf2_errnum();
+}
+
+extern s8 lbl_805A49D8;
+extern s8 lbl_805A49D9;
+extern s8 lbl_8059FE68[2];
+extern s8 lbl_8059FE6C[3];
+
+static inline u32 vfipfpath_check_ext_sfn_sig_inl(PF_STR* p_str) {
+    s32 result = 0;
+    s8 signature[2];
+    signature[0] = lbl_8059FE88;
+    signature[1] = lbl_8059FE89;
+    if (p_str == NULL) {
+        return 10;
+    }
+    if (VFiPFSTR_StrNCmp(p_str, signature, 1, 0, 2) == 0) {
+        result = 1;
+    }
+    return result;
+}
+
+static inline u16 VFiPFPATH_GetNextCharOfFileName(PF_FILE_NAME_ITER* p_name) {
+    u16 wc;
+    u16 tmp_wc;
+
+    if (p_name->is_long_name != 0) {
+        if (p_name->index > 522) {
+            return 0;
+        }
+        wc = *(const u16*)(p_name->buf + p_name->index);
+        p_name->index += 2;
+        wc = (wc >= 0x61 && wc <= 0x7A) ? wc - 0x20 : wc;
+        if (VFiPFPATH_UNI_ConvertFWchar(wc, &tmp_wc) == 1) {
+            wc = tmp_wc;
+        }
+    } else {
+        s32 c;
+        if (p_name->index >= 12) {
+            return 0;
+        }
+        c = p_name->buf[p_name->index++];
+        if (lbl_8053B248.codeset.is_oem_mb_char(c, 1) != 0) {
+            u8 c2 = p_name->buf[p_name->index++];
+            c = (u16)(((u8)c << 8) + c2);
+        }
+        wc = ((u16)c >= 0x61 && (u16)c <= 0x7A) ? (u16)c - 0x20 : (u16)c;
+    }
+    return wc;
+}
+
+u32 VFiPFPATH_MatchFileNameWithPattern(const s8* file_name, PF_STR* p_pattern, u32 is_long_name) {
+    PF_FILE_NAME_ITER name_iter;
+    PF_STR pat;
+    s8 signature[2];
+    u32 is_match = 1;
+    u16 c_name;
+    u16 c_pat;
+
+    signature[0] = lbl_805A49D8;
+    signature[1] = lbl_805A49D9;
+    name_iter.buf = file_name;
+    name_iter.dot_inserted = 0;
+    name_iter.is_long_name = is_long_name;
+    name_iter.index = 0;
+    pat = *p_pattern;
+
+    if (VFiPFSTR_GetCodeMode(p_pattern) == 1) {
+        if (is_long_name == 0 && (lbl_8053B248.setting & 2) == 2 &&
+            vfipfpath_check_ext_sfn_sig_inl(&pat) == 1 &&
+            VFipf_strncmp((u8*)file_name, (u8*)signature, 2) == 0) {
+            name_iter.index += 2;
+            pat.p_head += 2;
+        }
+    } else {
+        if ((lbl_8053B248.setting & 2) == 2 && is_long_name == 0 &&
+            VFiPFSTR_StrNCmp(p_pattern, lbl_8059FE68, 1, 0, 1) != 0 &&
+            VFiPFSTR_StrNCmp(p_pattern, lbl_8059FE6C, 1, 0, 2) != 0 &&
+            VFiPFPATH_CheckExtShortName(p_pattern, 1, 0) == 0) {
+            is_match = 0;
+        }
+    }
+
+    if (is_match == 1) {
+        c_name = VFiPFPATH_GetNextCharOfFileName(&name_iter);
+        c_pat = VFiPFPATH_GetNextCharOfPattern(&pat, is_long_name);
+        is_match = VFiPFPATH_DoMatchFileNameWithPattern(c_name, &name_iter, c_pat, &pat, is_long_name);
+    }
+
+    return is_match;
+}
+
+u32 VFiPFPATH_DoMatchFileNameWithPattern(u16 c_name, PF_FILE_NAME_ITER* p_name, u16 c_pat, PF_STR* p_pattern, u32 is_long_name) {
+    PF_FILE_NAME_ITER tmp_name;
+    PF_STR tmp_pat;
+
+    while (c_pat != 0) {
+        switch (c_pat) {
+        case '?':
+            if (c_name == 0) {
+                return 0;
+            }
+            break;
+        case '*':
+            c_pat = VFiPFPATH_GetNextCharOfPattern(p_pattern, is_long_name);
+            while (c_pat == '*' || c_pat == '?') {
+                c_pat = VFiPFPATH_GetNextCharOfPattern(p_pattern, is_long_name);
+            }
+            if (c_pat == 0) {
+                return 1;
+            }
+            while (c_name != 0) {
+                if (c_name == c_pat) {
+                    tmp_name = *p_name;
+                    tmp_pat = *p_pattern;
+                    c_name = VFiPFPATH_GetNextCharOfFileName(&tmp_name);
+                    c_pat = VFiPFPATH_GetNextCharOfPattern(&tmp_pat, is_long_name);
+                    if (VFiPFPATH_DoMatchFileNameWithPattern(c_name, &tmp_name, c_pat, &tmp_pat, is_long_name) != 0) {
+                        return 1;
+                    }
+                }
+                c_name = VFiPFPATH_GetNextCharOfFileName(p_name);
+            }
+            return 0;
+        default:
+            if (c_name != c_pat) {
+                return 0;
+            }
+            break;
+        }
+        c_name = VFiPFPATH_GetNextCharOfFileName(p_name);
+        c_pat = VFiPFPATH_GetNextCharOfPattern(p_pattern, is_long_name);
+    }
+    return c_name == 0;
+}
+
+static inline void VFiPFDIR_GetOpenedDir(PF_DIR_ENT* p_ent, PF_DIR_ENT** pp_ent) {
+    PF_VOLUME* p_vol = p_ent->p_vol;
+    u32 i;
+
+    *pp_ent = NULL;
+    for (i = 0; i < 3; i++) {
+        if ((p_vol->sdds[i].stat & 1) != 0 && (p_vol->sdds[i].stat & 2) != 0 &&
+            p_ent->p_vol == p_vol->sdds[i].dir_entry.p_vol &&
+            p_ent->entry_sector == p_vol->sdds[i].dir_entry.entry_sector &&
+            p_ent->entry_offset == p_vol->sdds[i].dir_entry.entry_offset) {
+            *pp_ent = &p_vol->sdds[i].dir_entry;
+        }
+    }
+}
+
+s32 VFiPFDIR_p_fsnext(PF_DTA* p_dta) {
+    PF_DIR_ENT ent;
+    PF_FFD ffd;
+    PF_FAT_HINT hint;
+    PF_STR pattern_str;
+    PF_DIR_ENT* p_ent_out;
+    u32 lpos;
+    u32 ppos;
+    s32 err;
+
+    lpos = 0;
+    ppos = 0;
+    if ((p_dta->status & 1) == 1) {
+        err = VFiPFSTR_InitStr(&pattern_str, (s8*)p_dta->pattern, 1);
+    } else {
+        err = VFiPFSTR_InitStr(&pattern_str, (s8*)p_dta->w_pattern, 2);
+    }
+    if (err != 0) {
+        return err;
+    }
+    VFiPFSTR_SetLocalStr(&pattern_str, (s8*)p_dta->pattern);
+
+    while (ppos < 999999) {
+        if (p_dta->index >= 999999) {
+            return 10;
+        }
+        ent.start_cluster = p_dta->start_cluster;
+        VFiPFFAT_InitFFD(&ffd, &hint, p_dta->p_vol, &ent.start_cluster);
+        err = VFiPFENT_findEntryPos(&ffd, &ent, p_dta->index, &pattern_str, p_dta->attr, 0, &lpos, &ppos);
+        if (err != 0) {
+            return err;
+        }
+        p_dta->index = ppos + 1;
+        if (ppos != 999999) {
+            break;
+        }
+        return 3;
+    }
+
+    VFipf_strcpy(p_dta->file_name, ent.short_name);
+    if ((p_dta->status & 2) == 2) {
+        VFiPFPATH_transformInUnicode(p_dta->w_file_name, p_dta->file_name);
+    }
+    if (ent.long_name[0] != 0) {
+        if ((lbl_8053B248.setting & 2) == 2) {
+            lbl_8053B248.setting = (lbl_8053B248.setting & ~3) | 1;
+            VFiPFPATH_transformFromUnicodeToNormal(p_dta->long_name, ent.long_name);
+            lbl_8053B248.setting = (lbl_8053B248.setting & ~3) | 2;
+        } else {
+            VFiPFPATH_transformFromUnicodeToNormal(p_dta->long_name, ent.long_name);
+        }
+        if ((p_dta->status & 2) == 2) {
+            VFipf_w_strcpy(p_dta->w_long_name, ent.long_name);
+        }
+    } else {
+        p_dta->long_name[0] = 0;
+        if ((p_dta->status & 2) == 2) {
+            p_dta->w_long_name[0] = 0;
+        }
+    }
+
+    p_ent_out = NULL;
+    if ((ent.attr & 0x10) != 0 && p_dta->p_vol->num_opened_directories != 0) {
+        VFiPFDIR_GetOpenedDir(&ent, &p_ent_out);
+    } else if ((ent.attr & 0x10) == 0 && (ent.attr & 0x08) == 0 && p_dta->p_vol->num_opened_files != 0) {
+        VFiPFFILE_GetOpenedFile(&ent, &p_ent_out);
+    }
+    if (p_ent_out == NULL) {
+        p_ent_out = &ent;
+    }
+    p_dta->file_size = p_ent_out->file_size;
+    p_dta->time = p_ent_out->modify_time;
+    p_dta->date = p_ent_out->modify_date;
+    p_dta->attr_out = p_ent_out->attr;
+    if (p_dta->attr_out == 0) {
+        p_dta->attr_out = 0x40;
+    }
+    p_dta->num_entry_LFNs = p_ent_out->num_entry_LFNs;
+    p_dta->ordinal = p_ent_out->ordinal;
+    p_dta->check_sum = p_ent_out->check_sum;
+    return 0;
 }

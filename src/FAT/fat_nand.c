@@ -24,7 +24,7 @@ s32 nanddrv_pread(PDM_DISK* p_disk, u8* p_buf, u32 block, u32 num_blocks, u32* p
     if (p_disk == NULL || p_buf == NULL || num_blocks == 0 || p_num_success == NULL) {
         return -20;
     }
-    return fn_803CACCC(num_blocks, p_buf, block, 0x200, p_num_success, p_disk);
+    return nanddrv_physical_read(num_blocks, p_buf, block, 0x200, p_num_success, p_disk);
 }
 
 s32 nanddrv_BuildUpFSInfoSector(u8* buf) {
@@ -129,6 +129,62 @@ s32 VFi_NandCreateDir(const char* path, u8 perm, u8 attr) {
     return result;
 }
 
+s32 VFi_NandPrivateCreate(const char* path, u8 perm, u8 attr) {
+    s32 count = lbl_805A1228;
+    s32 result = 0;
+
+    while (count-- > 0) {
+        result = NANDPrivateCreate(path, perm, attr);
+        if (result != -3 && result != -2) {
+            return result;
+        }
+        OSSleepTicks(OS_MSEC_TO_TICKS((s64)lbl_805A122C));
+    }
+    return result;
+}
+
+s32 VFi_NandPrivateOpen(const char* path, NANDFileInfo* info, u8 accType) {
+    s32 count = lbl_805A1228;
+    s32 result = 0;
+
+    while (count-- > 0) {
+        result = NANDPrivateOpen(path, info, accType);
+        if (result != -3 && result != -2) {
+            return result;
+        }
+        OSSleepTicks(OS_MSEC_TO_TICKS((s64)lbl_805A122C));
+    }
+    return result;
+}
+
+s32 VFi_NandPrivateCreateDir(const char* path, u8 perm, u8 attr) {
+    s32 count = lbl_805A1228;
+    s32 result = 0;
+
+    while (count-- > 0) {
+        result = NANDPrivateCreateDir(path, perm, attr);
+        if (result != -3 && result != -2) {
+            return result;
+        }
+        OSSleepTicks(OS_MSEC_TO_TICKS((s64)lbl_805A122C));
+    }
+    return result;
+}
+
+s32 VFi_NandRead(NANDFileInfo* info, void* buf, u32 length) {
+    s32 count = lbl_805A1228;
+    s32 result = 0;
+
+    while (count-- > 0) {
+        result = NANDRead(info, buf, length);
+        if (result != -3 && result != -2) {
+            return result;
+        }
+        OSSleepTicks(OS_MSEC_TO_TICKS((s64)lbl_805A122C));
+    }
+    return result;
+}
+
 // TODO: clean up, give variables real names
 s32 VFi_NandPrivateDelete(const char* path) {
     s32 count = lbl_805A1228;
@@ -194,6 +250,17 @@ void VFi_NandSetNANDFuncEx(u32 i_handleIdx) {
     }
 }
 
+s32 nanddrv_BuildUpBootSector(PDM_DISK* p_disk, u8* buf, enum FatType* type) {
+    u32 total_sectors;
+    u32 root_ent_num;
+
+    total_sectors = lbl_8053A6E0.disk[(u8)(u32)p_disk].disk_info.total_sectors;
+    root_ent_num = dCommon_getRootEntNumFromDisk(p_disk);
+    dCommon_MakeBootSector(buf, type, total_sectors, 1, 0x200, 0xEB, 0x90, 0x3F, dCommon_getResvSecNumFromDisk(p_disk), root_ent_num, 0xF0);
+    dCommon_setFatTypeToDisk(p_disk, *type);
+    return 0;
+}
+
 s32 VFi_nanddrv_init_drv_tbl(PDM_DISK_TBL* p_disk_tbl, u32 ui_ext) {
     p_disk_tbl->ui_ext = ui_ext;
     p_disk_tbl->p_func = &lbl_8041AC68;
@@ -219,4 +286,309 @@ s32 nanddrv_mount(struct PDM_DISK* p_disk) {
     }
     err = _MountPrfFile(p_disk, (s8*)drive_p->pf_filename);
     return err == 0 ? 0 : err;
+}
+
+static inline s32 VFi_NandSeek(NANDFileInfo* info, s32 offset, s32 whence) {
+    s32 count = lbl_805A1228;
+    s32 result = 0;
+
+    while (count-- > 0) {
+        result = NANDSeek(info, offset, whence);
+        if (result != -3 && result != -2) {
+            return result;
+        }
+        OSSleepTicks(OS_MSEC_TO_TICKS((s64)lbl_805A122C));
+    }
+    return result;
+}
+
+static inline s32 VFi_NandWrite(NANDFileInfo* info, const void* buf, u32 length) {
+    s32 count = lbl_805A1228;
+    s32 result = 0;
+
+    while (count-- > 0) {
+        result = NANDWrite(info, buf, length);
+        if (result != -3 && result != -2) {
+            return result;
+        }
+        OSSleepTicks(OS_MSEC_TO_TICKS((s64)lbl_805A122C));
+    }
+    return result;
+}
+
+s32 VFi_NandOpenSp(const char* path, void* info, u8 accType, u32 i_handleIdx) {
+    NANDFileInfo* file_info = (NANDFileInfo*)info;
+    if (i_handleIdx < 26) {
+        if (lbl_80563798[i_handleIdx].open != NULL) {
+            return lbl_80563798[i_handleIdx].open(path, file_info, accType);
+        }
+        return VFi_NandOpen(path, file_info, accType);
+    }
+    if (i_handleIdx == (u32)-10) {
+        return VFi_NandOpen(path, file_info, accType);
+    }
+    return VFi_NandPrivateOpen(path, file_info, accType);
+}
+
+s32 A32_NANDRead(NANDFileInfo* i_fileInfo_p, void* i_buf, u32 i_size) {
+    u8 tmp_buf[32] __attribute__((aligned(64)));
+    void* ptr2;
+    void* ptr3;
+    u32 size1;
+    u32 size2;
+    u32 size3;
+    s32 res;
+
+    if ((i_size & 0x1F) != 0) {
+        return 0;
+    }
+
+    dCommon_DevideBuff32(i_buf, i_size, &size1, &ptr2, &size2, &ptr3, &size3);
+    if (size1 == 0) {
+        res = VFi_NandRead(i_fileInfo_p, i_buf, i_size);
+        if (res < 0) {
+            return res;
+        }
+    } else {
+        res = VFi_NandRead(i_fileInfo_p, tmp_buf, 32);
+        if (res < 0) {
+            return res;
+        }
+        VFipf_memcpy(i_buf, tmp_buf, size1);
+        res = VFi_NandSeek(i_fileInfo_p, -(s32)size3, 1);
+        if (res < 0) {
+            return res;
+        }
+        if (size2 != 0) {
+            res = VFi_NandRead(i_fileInfo_p, ptr2, size2);
+            if (res < 0) {
+                return res;
+            }
+        }
+        if (size3 != 0) {
+            res = VFi_NandRead(i_fileInfo_p, tmp_buf, 32);
+            if (res < 0) {
+                return res;
+            }
+            VFipf_memcpy(ptr3, tmp_buf, size3);
+        }
+    }
+    return i_size;
+}
+
+s32 A32_NANDWrite(NANDFileInfo* i_fileInfo_p, void* i_buf, u32 i_size, PDM_DISK* p_disk) {
+    u8 tmp_buf[32] __attribute__((aligned(64)));
+    void* ptr2;
+    void* ptr3;
+    u32 size1;
+    u32 size2;
+    u32 size3;
+    s32 res;
+
+    VFSysGetHandleP(dCommon_getHandleIdxFromDisk(p_disk));
+    if ((i_size & 0x1F) != 0) {
+        return 0;
+    }
+
+    dCommon_DevideBuff32(i_buf, i_size, &size1, &ptr2, &size2, &ptr3, &size3);
+    if (size1 == 0) {
+        res = VFi_NandWrite(i_fileInfo_p, i_buf, i_size);
+        if (res < 0) {
+            return res;
+        }
+    } else {
+        VFipf_memcpy(tmp_buf, i_buf, size1);
+        res = VFi_NandWrite(i_fileInfo_p, tmp_buf, size1);
+        if (res < 0) {
+            return res;
+        }
+        res = VFi_NandWrite(i_fileInfo_p, ptr2, size2 + size3);
+        if (res < 0) {
+            return res;
+        }
+    }
+    return i_size;
+}
+
+s32 VFi_NandFlushNANDFromHandleIdx(s32 i_handleIdx, int i_setLastDeviceError) {
+    VF_HANDLE_DRIVE* drive_p;
+    VF_HANDLE_TYPE* handle_p;
+    s8* filename;
+    NANDFileInfo* file_p;
+    s32 err;
+
+    drive_p = VFSysGetDriveP(i_handleIdx);
+    handle_p = VFSysGetHandleP(i_handleIdx);
+    if (handle_p != NULL && handle_p->device_p != NULL && handle_p->device_p->sync_mode == 1) {
+        return 0;
+    }
+    if (drive_p != NULL) {
+        file_p = (NANDFileInfo*)drive_p->file_p;
+        filename = (s8*)drive_p->pf_filename;
+        err = VFi_NandClose(file_p);
+        if (err < 0) {
+            if (i_setLastDeviceError != 0) {
+                dCommon_setLastDeviceErrorToDisk2(i_handleIdx, err);
+            }
+            return err;
+        }
+        err = VFi_NandOpenSp((const char*)filename, file_p, 3, i_handleIdx);
+        if (err < 0) {
+            if (i_setLastDeviceError != 0) {
+                dCommon_setLastDeviceErrorToDisk2(i_handleIdx, err);
+            }
+            return err;
+        }
+    }
+    return 0;
+}
+
+static inline u16 _UnmountPrfFile(PDM_DISK* p_disk) {
+    NANDFileInfo* file_p;
+    VF_HANDLE_DRIVE* drive_p;
+    s32 err;
+
+    drive_p = VFSysPDMDisk2DriveP(p_disk);
+    if (drive_p != NULL) {
+        file_p = (NANDFileInfo*)drive_p->file_p;
+        err = VFi_NandClose(file_p);
+        if (err == 0) {
+            return 0;
+        }
+        dCommon_setLastDeviceErrorToDisk(p_disk, err);
+    }
+    return 0xFFFF;
+}
+
+s32 nanddrv_unmount(PDM_DISK* p_disk) {
+    u16 err;
+    if (p_disk == NULL) {
+        return -20;
+    }
+    err = _UnmountPrfFile(p_disk);
+    if (err == 0) {
+        return 0;
+    }
+    return err;
+}
+
+s32 nanddrv_physical_read(u32 num_blocks, u8* buf, u32 block, u32 bps, u32* p_num_success, PDM_DISK* p_disk) {
+    u32 file_size;
+    u32 size;
+    u32 offset;
+    s32 res;
+    s32 err;
+    VF_HANDLE_DRIVE* drive_p;
+    NANDFileInfo* file_p;
+
+    file_size = dCommon_getFileSizeFromDisk(p_disk);
+    drive_p = VFSysPDMDisk2DriveP(p_disk);
+    if (drive_p == NULL) {
+        return -20;
+    }
+    file_p = (NANDFileInfo*)drive_p->file_p;
+    if (dCommon_ReadDummyBPB(num_blocks, buf, block, p_num_success, p_disk, &err, nanddrv_BuildUpBootSector, nanddrv_BuildUpFSInfoSector) == 0) {
+        return err;
+    }
+    size = num_blocks * bps;
+    offset = dCommon_GetPhysicalOffset(block, bps, dCommon_getResvSecNumFromDisk(p_disk));
+    res = VFi_NandSeek(file_p, offset, 0);
+    if (res == offset) {
+        if (offset + size > file_size) {
+            return -22;
+        }
+        res = A32_NANDRead(file_p, buf, size);
+        if (res == size) {
+            *p_num_success = num_blocks;
+            return 0;
+        }
+    }
+    dCommon_setLastDeviceErrorToDisk(p_disk, res);
+    return res;
+}
+
+s32 nanddrv_physical_write(u32 num_blocks, const u8* buf, u32 block, u32 bps, u32* p_num_success, PDM_DISK* p_disk) {
+    u32 file_size;
+    u32 size;
+    u32 offset;
+    s32 res;
+    s32 err;
+    VF_HANDLE_DRIVE* drive_p;
+    NANDFileInfo* file_p;
+
+    file_size = dCommon_getFileSizeFromDisk(p_disk);
+    drive_p = VFSysPDMDisk2DriveP(p_disk);
+    err = 0;
+    if (drive_p == NULL) {
+        return -20;
+    }
+    file_p = (NANDFileInfo*)drive_p->file_p;
+    if (dCommon_WriteDummyBPB(num_blocks, block, p_num_success, p_disk, &err) == 0) {
+        return err;
+    }
+    size = num_blocks * bps;
+    offset = dCommon_GetPhysicalOffset(block, bps, dCommon_getResvSecNumFromDisk(p_disk));
+    res = VFi_NandSeek(file_p, offset, 0);
+    if (res == offset) {
+        if (offset + size > file_size) {
+            return -22;
+        }
+        res = A32_NANDWrite(file_p, (void*)buf, size, p_disk);
+        if (res == size) {
+            *p_num_success = num_blocks;
+            return 0;
+        }
+    }
+    dCommon_setLastDeviceErrorToDisk(p_disk, res);
+    return res;
+}
+
+s32 _MountPrfFile(PDM_DISK* p_disk, s8* i_fullpath_p) {
+    struct PR_BINHEADER header __attribute__((aligned(64)));
+    VF_HANDLE_DRIVE* drive_p;
+    NANDFileInfo* file_p;
+    s32 handle_idx;
+    s32 err;
+    enum FatType fat_type;
+
+    drive_p = VFSysPDMDisk2DriveP(p_disk);
+    handle_idx = dCommon_getHandleIdxFromDisk(p_disk);
+    if (drive_p == NULL) {
+        return -20;
+    }
+    file_p = (NANDFileInfo*)drive_p->file_p;
+    err = VFi_NandOpenSp((const char*)i_fullpath_p, file_p, 1, handle_idx);
+    if (err == 0) {
+        VFipf_memset(&header, 0, sizeof(header));
+        err = A32_NANDRead(file_p, &header, sizeof(header));
+        if (err < 0) {
+            VFi_NandClose(file_p);
+            dCommon_setLastDeviceErrorToDisk(p_disk, err);
+            return err;
+        }
+        dCommon_PrintSignature(&header);
+        if (!dCommon_IsPrfFile(&header)) {
+            VFi_NandClose(file_p);
+            return -1;
+        }
+        dCommon_setFileSizeToDisk(p_disk,
+            ((u32)header.fileSize[0] << 24) |
+            ((u32)header.fileSize[1] << 16) |
+            ((u32)header.fileSize[2] << 8) |
+            (u32)header.fileSize[3]);
+        fat_type = dCommon_GetNiceFatType(NULL, (dCommon_getFileSizeFromDisk(p_disk) - 0x1F) >> 9, 1, 0x200);
+        dCommon_setFatTypeToDisk(p_disk, fat_type);
+        dCommon_setResvSecNumToDisk(p_disk, dCommon_GetReservedSecFromFatType(fat_type));
+        dCommon_setRootEntNumToDisk(p_disk, dCommon_GetRootEntNumFromFatType(fat_type));
+        VFi_NandClose(file_p);
+    } else {
+        dCommon_setLastDeviceErrorToDisk(p_disk, err);
+        return err;
+    }
+    err = VFi_NandOpenSp((const char*)i_fullpath_p, file_p, 3, handle_idx);
+    if (err == 0) {
+        return 0;
+    }
+    dCommon_setLastDeviceErrorToDisk(p_disk, err);
+    return err;
 }
