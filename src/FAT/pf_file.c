@@ -1353,9 +1353,9 @@ int PFFILE_p_fopen(PF2_VOLUME* p_vol, PF_STR* p_path_str, s32 mode, PF2_FILE** p
 }
 
 // TODO: clean up, give variables real names
-extern int fn_803E9814(void);
+extern int PFVOL_InitModule(void);
 
 int fn_803E3610(void) {
-    return fn_803E9814();
+    return PFVOL_InitModule();
 }
 

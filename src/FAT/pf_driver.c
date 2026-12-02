@@ -10,15 +10,13 @@ unsigned char lbl_805643F0[0xd0] __attribute__((aligned(8))) = { 0 };
 
 // Function bodies below are derived from https://github.com/jj-link/brawl.
 
-extern void fn_803D8E00(void *self, int mode);
+extern void fn_803D8E00(void* self, int mode);
 
 // TODO: clean up, give variables real names
 void fn_803D80B0(int *arg0) {
     *arg0 &= ~4;
     fn_803D8E00(arg0, 0);
 }
-
-extern void fn_803D8E00(void* self, int mode);
 
 // TODO: clean up, give variables real names
 void fn_803D80C4(u32* self) {
@@ -89,9 +87,12 @@ typedef struct PF2_PDM_DISK PF2_PDM_DISK;
 typedef struct PF2_PDM_DRIVER {
     s32 (*init)(PF2_PDM_DISK* p_disk);
     u32 unk4;
-    u32 unk8;
+    s32 (*mount)(PF2_PDM_DISK* p_disk);
     s32 (*finalize)(PF2_PDM_DISK* p_disk);
     s32 (*format)(PF2_PDM_DISK* p_disk, const u8* param);
+    s32 (*physical_read)(PF2_PDM_DISK* p_disk, u8* buf, u32 block, u32 num_block, u32* p_num_success);
+    s32 (*physical_write)(PF2_PDM_DISK* p_disk, const u8* buf, u32 block, u32 num_block, u32* p_num_success);
+    s32 (*get_media_information)(PF2_PDM_DISK* p_disk, PDM_DISK_INFO* p_info);
 } PF2_PDM_DRIVER;
 
 typedef struct PF2_PDM_PARTITION {
@@ -188,7 +189,6 @@ s32 pdm_part_is_boot_sector(const u8* buf) {
     return is_boot;
 }
 
-s32 pdm_disk_mount(PF2_PDM_DISK* p_disk);
 s32 pdm_part_get_start_sector(PF2_PDM_PARTITION* p_part);
 s32 pdm_disk_physical_read(PF2_PDM_DISK* p_disk, u8* buf, u32 psector, u32 num_sector, u16 bps, u32* p_num_success);
 
@@ -237,6 +237,39 @@ s32 pdm_disk_init(PF2_PDM_DISK* p_disk) {
         }
     }
     p_disk->init_count++;
+    return 0;
+}
+
+s32 pdm_disk_mount(PF2_PDM_DISK* p_disk) {
+    s32 driver_err;
+
+    if (p_disk->mount_count == 0) {
+        if (fn_803EC3D4(p_disk->semaphore) != 0) {
+            return 0x14;
+        }
+        driver_err = p_disk->p_driver->mount(p_disk);
+        if (driver_err != 0) {
+            if (fn_803EC418(p_disk->semaphore) != 0) {
+                return 0x14;
+            }
+            pdm_part_set_driver_error_code(p_disk->p_cur_part, driver_err);
+            return 0x15;
+        }
+        driver_err = p_disk->p_driver->get_media_information(p_disk, &p_disk->media_attribute);
+        if (fn_803EC418(p_disk->semaphore) != 0) {
+            return 0x14;
+        }
+        if (driver_err != 0) {
+            pdm_part_set_driver_error_code(p_disk->p_cur_part, driver_err);
+            return 0x15;
+        }
+        if (p_disk->media_attribute.media_attr & 1) {
+            p_disk->status |= 2;
+        } else {
+            p_disk->status &= ~2;
+        }
+    }
+    p_disk->mount_count++;
     return 0;
 }
 
@@ -332,6 +365,81 @@ s32 pdm_part_unmount(PF2_PDM_PARTITION* p_part, u32 mode) {
 
 u32 pdm_part_chg_ltop(PF2_PDM_PARTITION* p_part, u32 lsector, u16 lbps);
 
+s32 pdm_disk_physical_read(PF2_PDM_DISK* p_disk, u8* buf, u32 psector, u32 num_sector, u16 bps, u32* p_num_success) {
+    s32 err;
+    s32 drv_err;
+    u32 block;
+    u32 num_block;
+    u32 sector;
+
+    err = fn_803D781C(p_disk, psector, num_sector, bps, &block, &num_block);
+    if (err != 0) {
+        return err;
+    }
+    if (fn_803EC3D4(p_disk->semaphore) != 0) {
+        return 0x14;
+    }
+    drv_err = p_disk->p_driver->physical_read(p_disk, buf, block, num_block, p_num_success);
+    if (fn_803EC418(p_disk->semaphore) != 0) {
+        return 0x14;
+    }
+    fn_803D78CC(p_disk, block, *p_num_success, bps, &sector, p_num_success);
+    if (drv_err != 0) {
+        pdm_part_set_driver_error_code(p_disk->p_cur_part, drv_err);
+        return 0x15;
+    }
+    return 0;
+}
+
+s32 pdm_disk_physical_write(PF2_PDM_DISK* p_disk, const u8* buf, u32 psector, u32 num_sector, u16 bps, u32* p_num_success) {
+    s32 err;
+    s32 drv_err;
+    u32 block;
+    u32 num_block;
+    u32 sector;
+
+    err = fn_803D781C(p_disk, psector, num_sector, bps, &block, &num_block);
+    if (err != 0) {
+        return err;
+    }
+    if (fn_803EC3D4(p_disk->semaphore) != 0) {
+        return 0x14;
+    }
+    drv_err = p_disk->p_driver->physical_write(p_disk, buf, block, num_block, p_num_success);
+    if (fn_803EC418(p_disk->semaphore) != 0) {
+        return 0x14;
+    }
+    fn_803D78CC(p_disk, block, *p_num_success, bps, &sector, p_num_success);
+    if (drv_err != 0) {
+        pdm_part_set_driver_error_code(p_disk->p_cur_part, drv_err);
+        return 0x15;
+    }
+    return 0;
+}
+
+u32 pdm_part_chg_ltop(PF2_PDM_PARTITION* p_part, u32 lsector, u16 lbps) {
+    u16 bps;
+    u32 phys;
+    u32 lba_ratio;
+    u32 bps_ratio;
+
+    pdm_disk_get_media_bps(p_part->p_disk, &bps);
+    if (lbps == bps) {
+        phys = p_part->start_sector;
+        return lsector + phys;
+    }
+    lba_ratio = (bps >> 9) & 0x7F;
+    phys = p_part->start_sector;
+    if (lba_ratio == 2) phys <<= 1;
+    else if (lba_ratio == 4) phys <<= 2;
+    else if (lba_ratio == 8) phys <<= 3;
+    bps_ratio = (lbps >> 9) & 0x7F;
+    if (bps_ratio == 2) phys >>= 1;
+    else if (bps_ratio == 4) phys >>= 2;
+    else if (bps_ratio == 8) phys >>= 3;
+    return lsector + phys;
+}
+
 s32 pdm_part_logical_read(PF2_PDM_PARTITION* p_part, u8* buf, u32 lsector, u32 num_sector, u16 bps, u32* p_num_success) {
     s32 err;
     u32 end_sector;
@@ -379,7 +487,7 @@ typedef struct Obj {
 } Obj;
 
 extern s32 fn_803D7B04(void *, void *);
-extern s32 fn_803D7ECC(void *, s32, u32, u32, u32, s32);
+s32 pdm_disk_physical_write(PF2_PDM_DISK* p_disk, const u8* buf, u32 psector, u32 num_sector, u16 bps, u32* p_num_success);
 extern u32 fn_803D87AC(Obj *, u32, u32);
 
 // TODO: clean up, give variables real names
@@ -398,7 +506,7 @@ s32 fn_803D8C48(Obj *self, s32 a1, u32 offset, u32 length, u32 a4, s32 a5)
     end = offset + length;
     if (self->size < end)
         length -= end - self->size;
-    result = fn_803D7ECC(self->context, a1, fn_803D87AC(self, offset, a4), length, a4, a5);
+    result = ((s32 (*)(void*, s32, u32, u32, u32, s32))pdm_disk_physical_write)(self->context, a1, fn_803D87AC(self, offset, a4), length, a4, a5);
     if (result != 0)
         return result;
     return 0;
