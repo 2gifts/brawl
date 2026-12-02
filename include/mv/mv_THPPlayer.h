@@ -113,3 +113,4 @@ BOOL THPPlayerClose();
 BOOL THPPlayerPause();
 BOOL THPPlayerPlay();
 void StreamReInit();
+u32 THPPlayerCalcNeedMemory();
