@@ -383,6 +383,9 @@ mo_melee/sora_melee/so/so_instance_manager_free_id_soTeamEventObserver_255.cpp:
 mo_melee/sora_melee/so/so_event_unit_impl_soTeamEventObserver_51024.cpp:
 	.text       start:0x00051024 end:0x000510C4
 
+mo_melee/sora_melee/so/so_template_weak_510C4.cpp:
+	.text       start:0x000510C4 end:0x000541FC
+
 mo_melee/sora_melee/so/so_instance_unit_full_property_soTeamEventObserver.cpp:
 	.text       start:0x000541FC end:0x00054224
 
@@ -635,6 +638,9 @@ mo_melee/sora_melee/so/transition/so_transition_term_copy_ctor.cpp:
 
 mo_melee/sora_melee/so/so_transition_term_copy.cpp:
 	.text       start:0x00077588 end:0x000775AC
+
+mo_melee/sora_melee/so/so_template_weak_775AC.cpp:
+	.text       start:0x000775AC end:0x0007AB10
 
 mo_melee/sora_melee/so/so_array_vector_destructor_soArticle_24.cpp:
 	.text       start:0x0007AB10 end:0x0007AB50
@@ -1527,6 +1533,9 @@ mo_melee/sora_melee/so/event/so_event_manage_module_impl.cpp:
 
 mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_soEventManager.cpp:
 	.text       start:0x0008F9F0 end:0x0008FA24
+
+mo_melee/sora_melee/so/so_template_weak_8FA24.cpp:
+	.text       start:0x0008FA24 end:0x0009271C
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnit_ptr_soEventManager_500.cpp:
 	.text       start:0x0009271C end:0x000927E4

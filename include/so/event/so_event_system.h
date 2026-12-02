@@ -35,6 +35,8 @@ public:
     soInstanceManagerSimpleEntity<soEventManager*, soArrayVector<soInstanceUnit<soEventManager*>, 500 > > m_instanceManager;
 
     soEventManager* getManager(s32 manageID);
+    s16 addManager(soEventManager& manager);
+    void eraseManager(s16 id);
     static soEventSystem* getInstance();
     soInstanceManager<soEventManager*>& getInstanceManager() { return m_instanceManager; }
 
