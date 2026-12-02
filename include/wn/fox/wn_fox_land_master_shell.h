@@ -42,7 +42,12 @@ WN_WEAPON_BUILDER_COMMON_ENERGIES(wnFoxLandMasterShellModuleAccesserBuildConfig)
 // HYPOTHESIS: one parameter, as the Blaster's accesser (the extent is 0x2C).
 class wnFoxLandMasterShellParamAccesser : public wnExtendParamAccesser<3999, 1, 23999, 0, 0, 0> {
 public:
+#ifdef WN_FOX_LAND_MASTER_SHELL_UNIT
+    // The shell unit owns the out-of-line destructor.
+    virtual ~wnFoxLandMasterShellParamAccesser();
+#else
     virtual ~wnFoxLandMasterShellParamAccesser() { }
+#endif
 };
 
 class wnFoxLandMasterShell : public wnWeaponBuilder<wnFoxLandMasterShellModuleAccesserBuildConfig> {
