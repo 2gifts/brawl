@@ -473,3 +473,51 @@ int fn_803ECFB8(void* arg0) {
 }
 #undef lbl_805A127C
 #undef lbl_80598098
+
+// HYPOTHESIS: little-endian 16-bit load; the original macro checks the alignment of one address but
+// reads the aligned halfword at another, and has no outer parentheses (the root entry count relies on it).
+#define LD_LE16_AT(p, q) ((u32)(p) & 1) ? (u16)((p)[0] | ((p)[1] << 8)) : (u16)(((*(u16*)(q) >> 8) & 0xFF) | ((*(u16*)(q) << 8) & 0xFF00))
+#define LD_LE32(p) SWAP32(*(u32*)(p))
+
+// fa_nanddrv_VerifyBPB (the map name)
+s32 fn_803EC8F0(u8* buf, u32* p_data_sectors) {
+    u8 sector_shift;
+    u8 cluster_shift;
+    u16 bps;
+    u16 spc;
+    u16 root_sectors;
+    u32 fat_size;
+    u32 data_start;
+    u32 total;
+    u32 data_sectors;
+    u32 clusters;
+    s32 type;
+
+    sector_shift = 0;
+    for (bps = 0x200; (bps >>= 1) != 0; sector_shift++) {
+    }
+    cluster_shift = 0;
+    for (spc = 1; (spc >>= 1) != 0; cluster_shift++) {
+    }
+    root_sectors = ((LD_LE16_AT(buf + 0x11, buf + 0x12) << 5) + 0x1FF) >> sector_shift;
+    fat_size = (u16)(LD_LE16_AT(buf + 0x16, buf + 0x16));
+    if (fat_size == 0) {
+        fat_size = LD_LE32(buf + 0x24);
+    }
+    data_start = root_sectors + (fat_size << 1) + 1;
+    total = LD_LE16_AT(buf + 0x13, buf + 0x14);
+    if (total == 0) {
+        total = LD_LE32(buf + 0x20);
+    }
+    data_sectors = total - data_start;
+    *p_data_sectors = data_sectors;
+    clusters = data_sectors >> cluster_shift;
+    if (clusters < 0xFF5) {
+        return 0;
+    }
+    type = 2;
+    if (clusters < 0xFFF5) {
+        type = 1;
+    }
+    return type;
+}

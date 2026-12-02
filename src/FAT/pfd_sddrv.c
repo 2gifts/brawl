@@ -207,3 +207,107 @@ int fn_803EE3E0(int a)
 }
 #undef lbl_80599680
 
+
+extern char lbl_80493464[];
+extern char lbl_804934A8[];
+extern int ISD_UnregisterDeviceIntrHandler(int);
+extern int ISD_UnmountCard(int);
+
+// pfd_sddrv_finalize (the map name)
+int fn_803EE67C(int arg0) {
+    int r;
+    if (arg0 == 0) {
+        return 1;
+    }
+    if (*(volatile u32*)&lbl_80599680.flags & 2) {
+        *(volatile u32*)&lbl_80599680.flags &= ~2;
+    }
+    if (*(volatile u32*)&lbl_80599680.flags & 1) {
+        r = ISD_UnregisterDeviceIntrHandler(lbl_80599680.unk8);
+        if (r != 0) {
+            OSReport(lbl_80493464, r);
+        }
+        r = ISD_UnmountCard(lbl_80599680.unk8);
+        if (r != 0) {
+            OSReport(lbl_804934A8, r);
+        }
+        lbl_80599680.unk8 = 0;
+    }
+    *(volatile u32*)&lbl_80599680.flags &= ~1;
+    *(volatile u32*)&lbl_80599680.unk10 = 0;
+    *(u32* volatile*)&lbl_80599680.unkC = 0;
+    *(volatile s8*)&lbl_80599680.mediaChar = 0;
+    return 0;
+}
+
+extern char lbl_804931FC[];
+extern int ISD_RegisterDeviceIntrHandler(int, void*, void*);
+// pdm_disk_notify_media_eject (the map name); src/FAT/pf_driver.c defines it by this stand-in name.
+extern void fn_803D80B0(u32* self);
+int fn_803EE098(int status);
+
+// HYPOTHESIS: the driver state is accessed as volatile (every use reloads it).
+#define SDV (*(volatile SdDrvState*)&lbl_80599680)
+
+// pfd_st_inter_callback (the map name)
+int fn_803EDF84(int status) {
+    u8 mediaChar;
+    void (*cb)(s8);
+    if ((status & 1) != 1) {
+        return 0;
+    }
+    if (SDV.unk8 != 0) {
+        *(u32*)lbl_805A12C0 = 2;
+        if (ISD_RegisterDeviceIntrHandler(SDV.unk8, fn_803EE098, lbl_805A12C0) != 0) {
+            OSReport(lbl_804931C0);
+        }
+    }
+    if (SDV.unkC != 0) {
+        if (SDV.mediaChar == 0) {
+            if ((u8)pfd_get_media_drv_char(SDV.unkC, &mediaChar, 1) == 1) {
+                SDV.mediaChar = mediaChar;
+            }
+        }
+        fn_803D80C4(SDV.unkC);
+        if (SDV.mediaChar != 0) {
+            cb = (void (*)(s8))lbl_805A12A0;
+            if (cb != 0) {
+                cb(SDV.mediaChar);
+            }
+        }
+    }
+    SDV.unk10 = 1;
+    SDV.unk14 = 1;
+    return 0;
+}
+
+// pfd_st_removal_callback (the map name)
+int fn_803EE098(int status) {
+    u8 mediaChar;
+    void (*cb)(s8);
+    if ((status & 2) != 2) {
+        return 0;
+    }
+    SDV.unk10 = 0;
+    if (SDV.unk8 != 0) {
+        *(u32*)lbl_805A12C0 = 1;
+        if (ISD_RegisterDeviceIntrHandler(SDV.unk8, fn_803EDF84, lbl_805A12C0) != 0) {
+            OSReport(lbl_804931FC);
+        }
+    }
+    if (SDV.unkC != 0) {
+        if (SDV.mediaChar == 0) {
+            if ((u8)pfd_get_media_drv_char(SDV.unkC, &mediaChar, 1) == 1) {
+                SDV.mediaChar = mediaChar;
+            }
+        }
+        fn_803D80B0(SDV.unkC);
+        if (SDV.mediaChar != 0) {
+            cb = (void (*)(s8))lbl_805A12A4;
+            if (cb != 0) {
+                cb(SDV.mediaChar);
+            }
+        }
+    }
+    return 0;
+}
