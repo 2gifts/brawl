@@ -47,6 +47,8 @@ struct stAdventure2StageParam {
     u8 m_enemyCreatorScale[15];    // 0x9E
     u8 _AD[0x33];
     u8 m_versusDropItemGroup[15];  // 0xE0
+    u8 _EF[1];
+    u32 m_timeLimitSeconds;        // 0xF0 HYPOTHESIS: seconds, scaled by 60 into gmAdvData::unk61C
 };
 
 // HYPOTHESIS: gimmick data records passed to stActTriggerCreteGimmick callbacks.
@@ -192,6 +194,7 @@ public:
     virtual stVersusDropItemParamCommon getVersusDropItemParamCommon();
 
     void changeStep();
+    void initAdventureStageParam(gfArchive* archive);
     void requestStepJump(u32 jumpData);
     void createPokeTrainerRebirthList(stDataMultiContainer* container);
     void getScrollLockPoketrainerPos(Vec3f* outPos, int index);
