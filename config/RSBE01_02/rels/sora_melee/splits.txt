@@ -6603,6 +6603,9 @@ mo_melee/sora_melee/so/so_array_list_members_wnPikminPikmin_10_part3.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_P14wnPikminPikmin_197B68.cpp:
 	.text       start:0x00197B68 end:0x00197B9C
 
+mo_melee/sora_melee/so/so_array_null_unresolve_197B9C.cpp:
+	.text       start:0x00197B9C end:0x00197DDC
+
 mo_melee/sora_melee/so/so_vtable_ct_ArrayNull_P19soStatusUniqProcess.cpp:
 	.text       start:0x00197DDC end:0x00197DEC
 

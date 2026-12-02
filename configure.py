@@ -6838,6 +6838,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayFixed_8soDamage_86A34.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayFixed_P10wnemSimple_D3684.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayFixed_P14wnPikminPikmin_197B68.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/so/so_array_null_unresolve_197B9C.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayFixed_P19soStatusUniqProcess_86BA0.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayFixed_P20soAnimCmdControlUnit_7354C.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayFixed_P22soGimmickEventObserver_AB0C4.cpp"),
