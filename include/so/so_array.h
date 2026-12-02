@@ -266,6 +266,9 @@ public:
 #else
     soArrayNull(s32 size, const T& element, s32) { }
 #endif
+#ifdef SO_ARRAY_NULL_TWO_ARG_CTOR
+    soArrayNull(s32 size, const T& element) { }
+#endif
 };
 
 // Out-of-class definitions so individual members can be instantiated (and linked) on their own.
