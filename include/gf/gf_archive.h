@@ -41,6 +41,24 @@ public:
 };
 // TODO size assertion
 
+class gfArchive;
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+// HYPOTHESIS: small state word at 0x74 that its constructor and destructor mark.
+class gfArchiveStateWord {
+public:
+    gfArchiveStateWord() : m_value(0x10000000) { }
+    ~gfArchiveStateWord() { if (this) { m_value = 0x20000000; } }
+    u32 m_value;
+};
+// HYPOTHESIS: the vtable pointer at 0x78 belongs to an embedded notifier object that points back at the archive.
+class gfArchiveNotify {
+public:
+    gfArchiveNotify(gfArchive* archive) : m_archive(archive) { }
+    virtual void notify(int unk1, gfFileIORequest* unk2);
+    gfArchive* m_archive;
+};
+#endif
+
 class gfArchive {
 public:
     // 0
@@ -57,13 +75,23 @@ public:
     bool m_hasEntryArrays : 1;
     // HYPOTHESIS: bit 0x08 of byte 9, the archive holds effect resources.
     bool m_hasEffects : 1;
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+    bool m_flag6 : 1;
+    bool m_flag7 : 1;
+#endif
     s16 m_refCount; // 0xA
     union {
         u8 unkC[0x8];
         struct {
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+            u16 m_padC;
+            u16 m_nodeCount;
+            u32 m_unk10;
+#else
             u8 _padC[0x2];
             // HYPOTHESIS: copy of the file header node count.
             u16 m_nodeCount;
+#endif
         };
     };
     // 20
@@ -72,7 +100,11 @@ public:
     union {
         char _spacer1[0x10];
         struct {
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+            u32 m_unk18;
+#else
             u8 _pad18[0x4];
+#endif
             // HYPOTHESIS: first entry array allocated for the archive.
             gfArchiveEntryArray* m_entryArray;
             // HYPOTHESIS: file image passed to setFileImageInternalSub.
@@ -86,16 +118,26 @@ public:
     // 104
     gfArchiveEntryArray* m_entries;
     // 108
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+    gfFileIOHandle m_requestHandle;
+#else
     gfFileIOHandle* m_requestHandle;
+#endif
     // 112
     int m_returnStatus;
     // 116
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+    gfArchiveStateWord m_unk74;
+#else
     char _spacer2[4];
+#endif
 
     // 120
     gfArchive();
     gfArchive(HeapType heap, int* unk1);
+#ifndef GF_ARCHIVE_NOTIFIER_LAYOUT
     virtual void notify(int unk1, gfFileIORequest* unk2);
+#endif
     void* getData(ARCNodeType nodeType, int fileIndex, u16 archiveId);
     void* getData(int groupID, ARCNodeType nodeType, int fileIndex, u16 archiveId);
     void* getData(ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId);
@@ -115,7 +157,11 @@ public:
     ~gfArchive();
 
     // 124
+#ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
+    gfArchiveNotify m_notify;
+#else
     char _spacer3[4];
+#endif
 };
 static_assert(sizeof(gfArchive) == 0x80, "Class is wrong size!");
 

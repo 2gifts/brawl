@@ -744,3 +744,33 @@ extern "C" void* fn_27_1222C8(ftSlotManager* self, u32 index) {
 }
 }
 
+
+// HYPOTHESIS: the Kirby copy resources of a slot are synchronised with every other loaded slot; the Kirby slot
+// takes those of every non-Kirby character, and a non-Kirby slot hands its own to every Kirby slot.
+static inline bool isKirbyCopyExcluded(gmCharacterKind kind) {
+    bool excluded = false;
+    if (kind >= 0x2E && kind <= 0x31) {
+        excluded = true;
+    }
+    return excluded;
+}
+
+void ftSlotManager::syncKirbyResource(int slotIndex) {
+    if (m_slots[slotIndex].m_characterKind == Character_Kirby) {
+        for (int i = 0; i < (int)m_slotCount; i++) {
+            if ((u8)m_slots[i]._0x15d[0] == 0) {
+                if (m_slots[i].m_characterKind != Character_Kirby && !isKirbyCopyExcluded(m_slots[i].m_characterKind)) {
+                    m_slots[slotIndex].addKirbyResource(&m_slots[i]);
+                }
+            }
+        }
+    } else {
+        for (int i = 0; i < (int)m_slotCount; i++) {
+            if ((u8)m_slots[i]._0x15d[0] == 0) {
+                if (m_slots[i].m_characterKind == Character_Kirby && !isKirbyCopyExcluded(m_slots[slotIndex].m_characterKind)) {
+                    m_slots[i].addKirbyResource(&m_slots[slotIndex]);
+                }
+            }
+        }
+    }
+}

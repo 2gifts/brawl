@@ -39,5 +39,6 @@ public:
     void pushItem(int itemId);
     void remove(int resId, u32 flags, int unk);
     void removeAll();
+    void addKirbyResource(ftSlot* other);
 };
 static_assert(sizeof(ftSlot) == 0x4d4, "Class is wrong size!");

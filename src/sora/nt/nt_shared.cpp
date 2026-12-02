@@ -1,3 +1,6 @@
+#define NT_SHARED_SYNC_LAYOUT
+#include <nt/network.h>
+#include <nt/nt_net_report.h>
 #include <nt/nt_report.h>
 #include <gf/gf_heap_manager.h>
 #include <string.h>
@@ -2216,3 +2219,57 @@ extern "C" int ntStartSync__8NtSharedFP15NetworkUserData(State* self) {
 }
 }
 
+
+extern "C" NtShared* lbl_805A0390;
+
+void NtShared::ntSetCloseWait(u16 unused, u8 closeWait) {
+    f32 maxValue = 0.0f;
+    SyncPeer* peer;
+    u8 i;
+    m_state = 1;
+    m_unk1E0 = 2;
+    m_closeWait = closeWait;
+    peer = lbl_805A0390->m_peers;
+    for (i = 0; i < 4; i++, peer++) {
+        if (peer->m_active != 0) {
+            if (maxValue < (f32)peer->m_value) {
+                maxValue = (f32)peer->m_value;
+            }
+        }
+    }
+    m_closeWaitFrames = (s32)(4.0f * maxValue / 16666.666f);
+    if (m_closeWaitFrames < 0x3c) {
+        m_closeWaitFrames = 0x3c;
+    }
+}
+
+// HYPOTHESIS: the report strings are named data of the original unit.
+extern "C" char lbl_8045E40C[];
+extern "C" char lbl_8045E430[];
+extern "C" char lbl_8059E72C[5];
+extern "C" char lbl_8059E734[5];
+
+void NtShared::ntProductMakeControlSignal(u16 seq, SyncPacket* packet, SyncInfo* info) {
+    if (m_state != 0 && m_unk1E0 == 0) {
+        m_unk1E0 = 1;
+        m_unk1E4 = seq;
+        packet->m_type = 1;
+        packet->m_low6 = m_state;
+        packet->m_byte1 = m_closeWait;
+        netReport(lbl_8045E40C, (m_state == 1) ? lbl_8059E72C : lbl_8059E734, seq, m_closeWait);
+    } else if ((m_ringCapacity + (m_ringWrite - m_ringRead)) % m_ringCapacity > 0) {
+        s32 offset = m_ringRead * m_ringStride;
+        u8* data = m_ringData;
+        packet->m_type = 2;
+        packet->m_byte1 = *(u16*)(data + offset) >> 8;
+        packet->m_byte2 = *(u16*)(data + offset);
+        info->m_value = *(u16*)(data + offset);
+        info->m_tick1 = info->m_tick2 = OSGetTick();
+        m_ringRead = (m_ringRead + 1) % m_ringCapacity;
+        netReport(lbl_8045E430, *(u16*)(data + offset), seq);
+    } else {
+        packet->m_type = 0;
+        packet->m_low6 = m_peers[lbl_8059E742].m_value;
+    }
+    info->m_type = packet->m_type;
+}
