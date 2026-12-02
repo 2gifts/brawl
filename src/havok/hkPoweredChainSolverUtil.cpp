@@ -334,14 +334,14 @@ extern f32 lbl_805A3E04;
 extern void fn_80291DE8(void *dst, const void *src);
 extern void fn_8029211C(void *a, void *b, void *c, void *d);
 extern void fn_802921B0(void *a, const void *b);
-extern void fn_80284614(void *dst, const void *src);
+extern "C" void hkMatrix6SetTranspose(void *dst, const void *src);
 extern void fn_80290AC0(void *p);
-extern void fn_80284240(void *out, const void *a, const void *b);
+extern "C" void hkMatrix6SetMul(void *out, const void *a, const void *b);
 extern void fn_8029193C(void *dst, const void *src);
-extern void fn_80283EB4(void *dst, const void *src);
-extern void fn_80284670(void *dst, const void *src);
+extern "C" void hkMatrix6Sub(void *dst, const void *src);
+extern "C" void hkMatrix6SetInvert(void *dst, const void *src);
 extern hkMath *fn_80291270(void *base, s32 i, s32 j);
-extern f32 max2f__6hkMathFff(f32 a, f32 b);
+extern "C" f32 max2f__6hkMathFff(f32 a, f32 b);
 
 extern "C" void fn_80291C70(u8 *arg0, u8 *base, void *arg2, void *arg3, void **arg4)
 {
@@ -355,11 +355,11 @@ extern "C" void fn_80291C70(u8 *arg0, u8 *base, void *arg2, void *arg3, void **a
     flag = *arg0;
     fn_8029211C(arg2, &flag, &t260, &t1A0);
     fn_802921B0(arg2, arg3);
-    fn_80284614(base, arg3);
+    hkMatrix6SetTranspose(base, arg3);
     fn_80290AC0(&tE0);
-    fn_80284240(&tE0, base, *arg4);
+    hkMatrix6SetMul(&tE0, base, *arg4);
     fn_8029193C(base + 0xC0, &t260);
-    fn_80283EB4(base + 0xC0, &tE0);
+    hkMatrix6Sub(base + 0xC0, &tE0);
 
     i = 0;
     do {
@@ -375,8 +375,8 @@ extern "C" void fn_80291C70(u8 *arg0, u8 *base, void *arg2, void *arg3, void **a
 
     fn_80290AC0(&t20);
     fn_8029193C(&t20, base + 0xC0);
-    fn_80284670(base + 0xC0, &t20);
-    fn_80284240(base + 0x180, base + 0xC0, &t1A0);
+    hkMatrix6SetInvert(base + 0xC0, &t20);
+    hkMatrix6SetMul(base + 0x180, base + 0xC0, &t1A0);
     fn_8029193C(arg3, base + 0x300);
     *arg4 = base + 0x180;
 }
@@ -436,3 +436,48 @@ extern "C" void fn_8029193C(float *dst, const float *src) {
 }
 }
 
+
+// hkPoweredChain_BuildConstraintMatrixAndLuDecomposition (map name): fills the diagonal and next off-diagonal 6x6
+// blocks of every constraint's matrix entry (0x3C0 bytes each; the last constraint has no off-diagonal block),
+// then runs the LU decomposition forward over the chain.
+// TODO: clean up, give variables real names
+namespace hkPoweredChainBuildMatrixAndLu {
+struct Block {
+    float m[48];
+} __attribute__((aligned(16)));
+struct Flag {
+    unsigned char m_value;
+};
+
+extern "C" void fn_80290AC4(float* p);
+extern "C" void fn_802915BC(void* self, unsigned char value);
+extern "C" void fn_80291C70(u8* arg0, u8* base, void* arg2, void* arg3, void** arg4);
+extern "C" void fn_80290BE4(int row, void* a, void* c, void* d, void* e, void* f, void* out);
+extern "C" void fn_80291284(int row, void* c, void* d, void* e, void* f, void* out);
+
+extern "C" void fn_8029098C(int n, void* a, u8* lu, void* c, void* d, void* e, void* f, u8* entries) {
+    Block tmp;
+    ((void (*)(void*))fn_80290AC0)(&tmp);
+    fn_80290AC4(tmp.m);
+    void* tmpPtr = &tmp;
+    u8* entry;
+    int i;
+    for (i = 0, entry = entries; i < n; i++) {
+        fn_80290BE4(i, a, c, d, e, f, entry + 0x240);
+        if (i < n - 1) {
+            fn_80291284(i, c, d, e, f, entry + 0x300);
+        } else {
+            fn_80290AC4((float*)(entry + 0x300));
+        }
+        entry += 0x3c0;
+    }
+    for (i = 0; i < n; i++) {
+        Flag flag;
+        fn_802915BC(&flag, (n - 1 - i) != 0);
+        Flag copy = flag;
+        fn_80291C70(&copy.m_value, entries, lu, &tmp, &tmpPtr);
+        lu += 0x4c;
+        entries += 0x3c0;
+    }
+}
+}
