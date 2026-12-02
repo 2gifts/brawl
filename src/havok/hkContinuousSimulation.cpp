@@ -58,6 +58,7 @@
 #include <havok/hkWorldCallbackUtil.h>
 #include <havok/hkMonitorStream.h>
 #include <havok/hkCollisionInput.h>
+#include <havok/hkConstraintInstance.h>
 
 hkContinuousSimulation::hkContinuousSimulation(hkWorld* world) : hkSimulation(world) {
     m_unk0C = 1;
@@ -152,11 +153,9 @@ void hkContinuousSimulation::warpTime(hkReal dt) {
 // Removes every TOI event whose key (0x18) matches the agent key (0x10 of the agent). Walks backwards and
 // replaces a removed event with the last one. HYPOTHESIS: agent key is the word at 0x10.
 void hkContinuousSimulation::removeCollisionInformationForAgent(const void* agent) {
-    for (int i = m_toiEvents.m_size - 1; i >= 0; i--) {
-        hkToiEvent* events = m_toiEvents.begin();
-        if (events[i].unk18 == ((const u32*)agent)[4]) {
-            m_toiEvents.m_size--;
-            events[i] = events[m_toiEvents.m_size];
+    for (int i = m_toiEvents.getSize() - 1; i >= 0; i--) {
+        if ((u32)((const hkAgentNnEntry*)agent)->m_contactMgr == m_toiEvents[i].unk18) {
+            m_toiEvents.removeAt(i);
         }
     }
 }
@@ -415,9 +414,10 @@ void hkContinuousSimulation::removeToiEventsOfEntity(hkEntity* entity) {
         if ((hkEntity*)m_toiEvents[i].unk04[0] == entity || (hkEntity*)m_toiEvents[i].unk04[1] == entity) {
             // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original (the event is reloaded).
             hkToiEvent* event __attribute__((aligned(16))) = &m_toiEvents[i];
-            ((hkContactMgr*)event->unk18)
-                ->removeToi(((hkEntity*)event->unk04[0])->m_collidable, ((hkEntity*)event->unk04[1])->m_collidable,
-                            *(hkContactPointMaterial*)&event->unk10);
+            hkContactMgr* mgr = (hkContactMgr*)event->unk18;
+            hkLinkedCollidable& colB = ((hkEntity*)event->unk04[1])->m_collidable;
+            hkLinkedCollidable& colA = ((hkEntity*)event->unk04[0])->m_collidable;
+            mgr->removeToi(colA, colB, *(hkContactPointMaterial*)&event->unk10);
             m_toiEvents.removeAt(i);
             i--;
         }
@@ -433,17 +433,19 @@ void hkContinuousSimulation::removeToiEventsOfEntities(hkEntity** entities, int 
     if (m_toiEvents.getSize() != 0) {
         hkPointerMapBase<hkUlong> entitySet;
         entitySet.reserve(numEntities);
-        for (int i = 0; i < numEntities; i++) {
-            entitySet.insert((hkUlong)entities[i], 0);
+        for (int e = 0; e < numEntities; e++) {
+            entitySet.insert((hkUlong)entities[e], 0);
         }
         for (int i = 0; i < m_toiEvents.getSize(); i++) {
             hkToiEvent* event __attribute__((aligned(16))) = &m_toiEvents[i];
             int keyA = entitySet.findKey((hkUlong)event->unk04[0]);
             int keyB = entitySet.findKey((hkUlong)event->unk04[1]);
-            bool remove = entitySet.isValid(keyA) || entitySet.isValid(keyB);
+            bool remove = (bool)hkBool(keyA <= entitySet.m_hashMod) || (bool)hkBool(keyB <= entitySet.m_hashMod);
             if (remove) {
+                hkEntity* entityB = (hkEntity*)event->unk04[1];
+                hkEntity* entityA = (hkEntity*)event->unk04[0];
                 ((hkContactMgr*)event->unk18)
-                    ->removeToi(((hkEntity*)event->unk04[0])->m_collidable, ((hkEntity*)event->unk04[1])->m_collidable,
+                    ->removeToi(entityA->m_collidable, entityB->m_collidable,
                                 *(hkContactPointMaterial*)&event->unk10);
                 m_toiEvents.removeAt(i);
                 i--;
@@ -460,11 +462,13 @@ struct Entry { Item* item; int x; float y; };
 struct Array { Entry* entries; int count; };
 // Moves the entries from *out on whose two bodies are both marked 8 (activated) in the state table to the front
 // (at *out, which is advanced). HYPOTHESIS: the types (the shapes of fn_80329E20's).
-extern "C" void fn_80329F48(Array* self, int* out, u8** entityState) {
-    for (int i = *out; i < self->count; i++) {
-        Entry* e = &self->entries[i];
-        BodyPair* pair = e->item->pair;
-        if ((*entityState)[pair->a->m_storageIndex] == 8 && (*entityState)[pair->b->m_storageIndex] == 8) {
+extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>& entityState) {
+    int i;
+    Entry* e;
+    for (i = *out; i < self->count; i++) {
+        e = &self->entries[i];
+        if (entityState[e->item->pair->a->m_storageIndex] == 8 &&
+            entityState[e->item->pair->b->m_storageIndex] == 8) {
             int index = (*out)++;
             Entry* dst = &self->entries[index];
             Entry tmp = *dst;
@@ -475,10 +479,15 @@ extern "C" void fn_80329F48(Array* self, int* out, u8** entityState) {
 }
 } // namespace fn_80329F48_types
 
+template <typename T>
+static inline T* hkAddByteOffset(T* base, long offset) {
+    return (T*)((char*)base + offset);
+}
+
 // The part of the local solver's state read here: the base of its velocity accumulators. HYPOTHESIS: the type.
 struct hkLsSolverState {
-    u8 unk00[0xC];        // 0x00
-    char* m_accumulators; // 0x0C
+    u8 unk00[0xC];                       // 0x00
+    hkVelocityAccumulator* m_accumulators; // 0x0C
 };
 
 // hkLs_setAccumulatorVelocities: copies each entity's velocities into its solver accumulator; the angular velocity
@@ -488,7 +497,7 @@ extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities
         hkEntity* entity = entities[i];
         // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original.
         hkVelocityAccumulator* acc __attribute__((aligned(16))) =
-            (hkVelocityAccumulator*)(state->m_accumulators + entity->m_solverData);
+            hkAddByteOffset(state->m_accumulators, (long)entity->m_solverData);
         acc->m_linearVel = entity->m_motion.m_linearVelocity;
         if (acc->m_matrixIsIdentity) {
             acc->m_angularVel = entity->m_motion.m_angularVelocity;
@@ -533,11 +542,11 @@ extern "C" void fn_8032A0EC(hkSimulationIsland* island, u8** entityState, hkArra
 // the given one, skipping partners already activated (state 8); a movable partner not yet touched (state 0) is first
 // moved to that time and marked 1. The input's step is changed for this and restored at the end.
 // HYPOTHESIS: the parameter types and the meaning of the states.
-extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollisionInput& input, u8** entityState,
+extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollisionInput& input, hkArray<u8>& entityState,
                             hkReal time) {
     hkStepInfo savedStepInfo = input.m_stepInfo;
     input.m_stepInfo.m_endTime = time;
-    input.m_stepInfo.m_deltaTime = time - input.m_stepInfo.m_startTime;
+    input.m_stepInfo.m_deltaTime = input.m_stepInfo.m_endTime - input.m_stepInfo.m_startTime;
     if (input.m_stepInfo.m_deltaTime > 0.0f) {
         input.m_stepInfo.m_invDeltaTime = 1.0f / input.m_stepInfo.m_deltaTime;
     } else {
@@ -547,10 +556,10 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
         hkLinkedCollidable::CollisionEntry& entry = entity->m_collidable.m_collisionEntries[i];
         if (hkBool(maxQuality <= (u8)entry.m_agentEntry->m_collisionQualityIndex)) {
             hkEntity* partner = (hkEntity*)((char*)entry.m_partner + entry.m_partner->m_ownerOffset);
-            bool process = partner->isFixed() || (*entityState)[partner->m_storageIndex] != 8;
+            bool process = partner->isFixed() || entityState[partner->m_storageIndex] != 8;
             if (process) {
                 if (!(bool)partner->isFixed()) {
-                    u8& state = (*entityState)[partner->m_storageIndex];
+                    u8& state = entityState[partner->m_storageIndex];
                     if (state == 0) {
                         state = 1;
                         hkMotionState& ms = partner->m_motion.m_motionState;
@@ -564,7 +573,9 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
                 input.m_createPredictiveAgents = input.m_dispatcher->m_collisionQualityInfo[agent->m_collisionQualityIndex].unk10;
                 hkAgentNnMachine_ProcessAgent(agent, input, (hkProcessCollisionOutput&)output);
                 if (!(bool)output.isEmpty()) {
-                    agent->m_contactMgr->processContact(*agent->m_collidable[0], *agent->m_collidable[1], input,
+                    hkLinkedCollidable& colB = *agent->m_collidable[1];
+                    hkLinkedCollidable& colA = *agent->m_collidable[0];
+                    agent->m_contactMgr->processContact(colA, colB, input,
                                                         (hkProcessCollisionOutput&)output);
                 }
             }
@@ -603,3 +614,150 @@ void hkContinuousSimulation::reintegrateAndRecollideEntities(hkEntity** entities
     world->unlockAndAttemptToExecutePendingOperations();
     world->m_collisionInput->m_stepInfo = savedStepInfo;
 }
+
+// Collides one continuous step: clears any leftover TOI events from a failed step, sets step/solver info, then runs
+// broad phase and continuous narrow phase over every active island.
+void hkContinuousSimulation::collideInternal(const hkStepInfo& stepInfo) {
+    HK_TIMER_BEGIN("Collide");
+    if (m_unk24 != 0) {
+        for (int i = m_toiEvents.getSize() - 1; i >= 0; i--) {
+            hkToiEvent& event = m_toiEvents[i];
+            ((hkContactMgr*)event.unk18)
+                ->removeToi(((hkEntity*)event.unk04[0])->m_collidable, ((hkEntity*)event.unk04[1])->m_collidable,
+                            *(hkContactPointMaterial*)&event.unk10);
+        }
+        m_toiEvents.m_size = 0;
+    }
+    m_world->m_dynamicsStepInfo.m_stepInfo = stepInfo;
+    m_world->m_collisionInput->m_stepInfo = stepInfo;
+    hkSolverInfo& solverInfo = m_world->m_dynamicsStepInfo.m_solverInfo;
+    solverInfo.m_unk124 = stepInfo.m_deltaTime * solverInfo.m_unk138;
+    solverInfo.m_unk128 = stepInfo.m_invDeltaTime * (hkReal)solverInfo.m_unk12C;
+    m_world->m_lockCount++;
+    for (int i = 0; i < m_world->m_unk28.m_size; i++) {
+        hkArray<hkEntity*>& entities = ((hkSimulationIsland**)m_world->m_unk28.m_data)[i]->m_entities;
+        fn_80326EEC(this, entities.begin(), entities.getSize(), m_world);
+        if (hkMemory::getInstance().unk4 == 1) {
+            m_world->unlockAndAttemptToExecutePendingOperations();
+            HK_TIMER_END();
+            return;
+        }
+    }
+    m_world->unlockAndAttemptToExecutePendingOperations();
+
+    m_world->m_lockCount++;
+    for (int i = 0; i < m_world->m_unk28.m_size; i++) {
+        hkSimulationIsland* island = ((hkSimulationIsland**)m_world->m_unk28.m_data)[i];
+        collideIslandNarrowPhaseContinuous(island, *m_world->m_collisionInput);
+        if (hkMemory::getInstance().unk4 == 1) {
+            m_world->unlockAndAttemptToExecutePendingOperations();
+            HK_TIMER_END();
+            return;
+        }
+        if (m_world->m_islandPostCollideListeners.m_size != 0) {
+            HK_TIMER_BEGIN("IslandPostCollideCb");
+            hkWorldCallbackUtil::fireIslandPostCollideCallback(m_world, island, (void*)&stepInfo);
+            HK_TIMER_END();
+        }
+    }
+    m_world->unlockAndAttemptToExecutePendingOperations();
+    HK_TIMER_END();
+}
+
+static inline hkBool checkConstraintPriority(int minPriority, const hkConstraintInstance* constraint) {
+    return minPriority <= (u8)constraint->m_priority;
+}
+
+namespace fn_8032961C_types {
+struct Inner {
+    u8 pad[8];
+    hkReal f8;
+};
+struct Ctx {
+    Inner* inner;
+    int a4;
+    int a8;
+    char* m_accumulators;
+    int a10;
+    int a14;
+    int a18;
+    int a1C;
+};
+struct ConstraintInternalView {
+    hkConstraintInstance* m_constraint;
+    hkEntity* m_entities[2];
+};
+struct Entry {
+    hkConstraintInstance* m_constraint;
+    int b;
+    hkReal c;
+};
+extern "C" int fn_802A04EC(int, int, char*, int, int, void*);
+extern "C" int fn_803295B0(void*, void*, int, int, float);
+// hkLs_toiCheckValidityOfConstraints: temporarily replaces accumulators of entitiesToSave with their swept
+// velocities, checks inactive constraints of sufficient priority, activates violated ones and their partners,
+// then restores saved accumulator velocities. HYPOTHESIS: parameter and helper struct types.
+extern "C" void fn_8032961C(Ctx* res, int collisionInput, hkArray<Entry>& constraints, int& numActive,
+                            int minPriority, hkArray<u8>& entityState, hkArray<hkEntity*>& entitiesToSave,
+                            hkArray<hkEntity*>& entitiesOut) {
+    struct SavedVel {
+        hkVector4 lin;
+        hkVector4 ang;
+    };
+    SavedVel* saved = (SavedVel*)hkThreadMemory::s_instance->allocateStack(entitiesToSave.getSize() * sizeof(SavedVel));
+    {
+        SavedVel* dst = saved;
+        for (int i = 0; i < entitiesToSave.getSize(); i++) {
+            hkEntity* e = entitiesToSave[i];
+            hkVelocityAccumulator* acc = hkAddByteOffset((hkVelocityAccumulator*)res->m_accumulators, (long)e->m_solverData);
+            dst->lin = acc->m_linearVel;
+            dst->ang = acc->m_angularVel;
+            dst++;
+            hkSweptTransform& st = e->m_motion.m_motionState.m_sweptTransform;
+            acc->m_linearVel.setSub4(st.m_centerOfMass1, st.m_centerOfMass0);
+            acc->m_linearVel.mul4(st.m_centerOfMass1.w);
+            acc->m_angularVel.setMul4(st.m_centerOfMass1.w, e->m_motion.m_motionState.m_deltaAngle);
+        }
+    }
+    for (int i = numActive; i < constraints.getSize(); i++) {
+        Entry& e = constraints[i];
+        if (checkConstraintPriority(minPriority, e.m_constraint)) {
+            ConstraintInternalView* ci = (ConstraintInternalView*)e.m_constraint->m_internal;
+            hkEntity** entities = ci->m_entities;
+            hkEntity* other = entities[entityState[entities[0]->m_storageIndex] == 8];
+            if (entityState[other->m_storageIndex] == 4) {
+                int idx = numActive++;
+                Entry tmp = constraints[idx];
+                constraints[idx] = e;
+                e = tmp;
+            } else {
+                float outBuf[256];
+                int count = fn_802A04EC(res->a4, e.b, res->m_accumulators, res->a1C, 256, outBuf);
+                hkBool ok;
+                ok.m_bool = (int)(fn_803295B0(&e, outBuf, count, collisionInput, res->inner->f8) == -1);
+                if (ok) {
+                    continue;
+                }
+                entityState[other->m_storageIndex] = 4;
+                entitiesOut.pushBack(other);
+                Entry& cur = constraints[i];
+                int idx = numActive++;
+                Entry tmp = constraints[idx];
+                constraints[idx] = cur;
+                cur = tmp;
+            }
+        }
+    }
+    {
+        SavedVel* src = saved;
+        for (int i = 0; i < entitiesToSave.getSize(); i++) {
+            hkEntity* e = entitiesToSave[i];
+            hkVelocityAccumulator* acc = hkAddByteOffset((hkVelocityAccumulator*)res->m_accumulators, (long)e->m_solverData);
+            acc->m_linearVel = src->lin;
+            acc->m_angularVel = src->ang;
+            src++;
+        }
+    }
+    hkThreadMemory::s_instance->deallocateStack(saved);
+}
+} // namespace fn_8032961C_types
