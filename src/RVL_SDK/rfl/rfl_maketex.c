@@ -165,3 +165,57 @@ void fn_803D3D3C(void *arg0, Settings *settings, DrawItem *items, int size)
     fn_801F5484(viewport[0], viewport[1], viewport[2], viewport[3], viewport[4], viewport[5]);
 }
 
+#include <RVLFaceLib/RFL_MiddleDatabase.h>
+#include <RVLFaceLib/RFLi_Model.h>
+#include <RVLFaceLib/RFLi_NANDLoader.h>
+#include <RVLFaceLib/RFLi_System.h>
+#include <RVLFaceLib/RFLi_Texture.h>
+extern void* memcpy(void*, const void*, unsigned long);
+
+void RFLiInitTexRes(GXTexObj* texObj, RFLiPartsShpTex part, u16 file, void* buffer) {
+    u32 texSize;
+    RFLiTexture* tex;
+
+    tex = (RFLiTexture*)RFLiAlloc32(RFLiGetShpTexSize(part, file));
+    RFLiLoadShpTexture(part, file, tex);
+
+    switch (part) {
+    case RFLiPartsShpTex_Face:
+        texSize = tex->height * tex->width * 2;
+        break;
+    case RFLiPartsShpTex_Cap:
+    case RFLiPartsShpTex_Noseline:
+        texSize = tex->height * tex->width / 2;
+        break;
+    case RFLiPartsShpTex_Glass:
+        texSize = tex->height * tex->width;
+        break;
+    }
+
+    memcpy(buffer, RFLiGetTexImage(tex), texSize);
+    GXInitTexObj(texObj, buffer, tex->width, tex->height, tex->format, tex->wrapS, tex->wrapT, 0);
+    GXInitTexObjLOD(texObj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
+    RFLiFree(tex);
+}
+
+// HYPOTHESIS: parameter names; the first argument is the texture-copy format.
+void RFLiSetupCopyTex(GXTexFmt fmt, u16 width, u16 height, void* buffer, const GXColor* clearColor) {
+    GXColor fogColor = {0, 0, 0, 0};
+    GXColor clear;
+
+    GXSetFog(GX_FOG_NONE, fogColor, 1.0f, 1.0f, 0.0f, 0.0f);
+    GXSetColorUpdate(1);
+    GXSetAlphaUpdate(1);
+    GXSetDstAlpha(0, 0);
+    GXSetZMode(1, GX_LEQUAL, 1);
+    GXSetPixelFmt(GX_PF_RGBA6_Z24, GX_ZC_LINEAR);
+    GXSetCopyFilter(0, NULL, 0, NULL);
+    GXSetCopyClamp(3);
+    GXSetTexCopySrc(0, 0, width, height);
+    GXSetTexCopyDst(width, height, fmt, 0);
+    clear = *clearColor;
+    GXSetCopyClear(clear, 0xFFFFFF);
+    DCInvalidateRange(buffer, height * (width * 2));
+    GXCopyTex(buffer, 1);
+    GXPixModeSync();
+}
