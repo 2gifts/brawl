@@ -682,8 +682,9 @@ static void fn_801D9E10(ESTitleId tid) {
 // starts a title through the es module. argValue and argv go into the nandboot info so the next title can
 // read them back, check turns on the region/company sanity checks.
 static void fn_801D9F2C(ESTitleId tid, u32 argValue, char **argv, BOOL check) {
-    u32 tmdSize = 0;
+    ESTitleId ios;
     ESTmdView *tmd = NULL;
+    u32 tmdSize = 0;
     s32 err;
 
     err = ESP_InitLib();
@@ -707,10 +708,13 @@ static void fn_801D9F2C(ESTitleId tid, u32 argValue, char **argv, BOOL check) {
     }
 
     {
-        u32 contents = 0;
-        u32 views = 0;
+        u32 contents;
+        u32 views;
         BOOL installed;
-        ESTitleId ios = tmd->head.sysVersion;
+
+        views = 0;
+        contents = 0;
+        ios = tmd->head.sysVersion;
 
         if (ESP_GetTicketViews(ios, NULL, &views) != 0 || views != 1) {
             installed = FALSE;
