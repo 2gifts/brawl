@@ -177,6 +177,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_20soAnimCmdAddressPack_20.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_20soAnimCmdAddressPack_1F0F8.cpp:
 	.text       start:0x0001F0F8 end:0x0001F100
 
+mo_melee/sora_melee/so/so_template_weak_1F100.cpp:
+	.text       start:0x0001F100 end:0x0001F2D0
+
 mo_melee/sora_melee/so/anim/so_anim_chr.cpp:
 	.text       start:0x0001F2D0 end:0x0001F980
 	.rodata     start:0x00000360 end:0x00000370
@@ -262,6 +265,9 @@ mo_melee/sora_melee/so/collision/so_collision_hit_part.cpp:
 
 mo_melee/sora_melee/so/so_vtable_dt_vec_8clTarget_6_41988.cpp:
 	.text       start:0x00041988 end:0x000419F0
+
+mo_melee/sora_melee/so/so_template_weak_419F0.cpp:
+	.text       start:0x000419F0 end:0x00041AE0
 
 mo_melee/sora_melee/so/collision/so_collision_hit_group.cpp:
 	.text       start:0x00041AE0 end:0x00042AA4
@@ -2928,8 +2934,14 @@ mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionAbsorberEventObserver_
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionReflectorEventObserver_1_D8058.cpp:
 	.text       start:0x000D8058 end:0x000D8228
 
+mo_melee/sora_melee/so/so_template_weak_D8228.cpp:
+	.text       start:0x000D8228 end:0x000D8810
+
 mo_melee/sora_melee/so/so_instance_unit_full_property_soAnimCmdControlUnit_part2.cpp:
 	.text       start:0x000D8810 end:0x000D8834
+
+mo_melee/sora_melee/so/so_template_weak_D8834.cpp:
+	.text       start:0x000D8834 end:0x000D8E0C
 
 mo_melee/sora_melee/so/so_instance_unit_full_property_soKineticEnergy_part2.cpp:
 	.text       start:0x000D8E0C end:0x000D8E28
@@ -5028,6 +5040,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_21soCollisionAttackPart_5.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_21soCollisionAttackPart_10789C.cpp:
 	.text       start:0x0010789C end:0x001078A4
 
+mo_melee/sora_melee/so/so_template_weak_1078A4.cpp:
+	.text       start:0x001078A4 end:0x00107934
+
 mo_melee/sora_melee/so/so_array_vector_thunks_22soArticleEventObserver_10.cpp:
 	.text       start:0x00107934 end:0x0010795C
 
@@ -7076,6 +7091,9 @@ mo_melee/sora_melee/so/so_array_vector_destructor_soCollisionShieldPart_9.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soCollisionShieldPart_9_part1.cpp:
 	.text       start:0x0019E890 end:0x0019E930
+
+mo_melee/sora_melee/so/so_template_weak_19E930.cpp:
+	.text       start:0x0019E930 end:0x0019EAA4
 
 mo_melee/sora_melee/so/so_vtable_ct_vec_22soArticleEventObserver_1_19EAA4.cpp:
 	.text       start:0x0019EAA4 end:0x0019EB34
@@ -12337,6 +12355,9 @@ mo_melee/sora_melee/so/so_array_vector_destructor_soInstanceUnit_soEventUnit_4.c
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnit_ptr_soEventUnit_4.cpp:
 	.text       start:0x002649C8 end:0x00264A90
+
+mo_melee/sora_melee/so/so_template_weak_264B28.cpp:
+	.text       start:0x00264B28 end:0x00264C00
 
 mo_melee/sora_melee/so/so_array_vector_thunks_30soInstanceUnit_P11soEventUnit_4.cpp:
 	.text       start:0x00264C00 end:0x00264C28
