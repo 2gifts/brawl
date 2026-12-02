@@ -36,6 +36,7 @@
 #include <sora_adv_stage/gr_adventure_rebirth_pos.h>
 #include <sora_adv_stage/st_adventure2.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
+#include <sora_adv_stage/st_adventure_info_emcorps.h>
 #include <sora_adv_stage/st_adventure_info_mediation.h>
 #include <st/st_enemy_id_manager.h>
 #include <st/st_positions.h>
@@ -990,3 +991,104 @@ template void stAdventure2::createGimmickFunc<grGimmickCatapultData, &::createGi
 template void stAdventure2::createGimmickFunc<grGimmickQuakeData, &createGimmickQuake>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grAdventureSimpleStepJump, &createGimmickStepJump>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickEffectData, &createGimmickEffect>(u32, stDataMultiContainer*);
+
+void stAdventure2::getFighterStartPos(Vec3f* startPos, int fighterIndex) {
+    Stage::getFighterStartPos(startPos, fighterIndex);
+    grAdventureFighterPos* fighterPos = dynamic_cast<grAdventureFighterPos*>(getGround(1));
+    if (fighterPos != NULL) {
+        if (!fighterPos->getLocaterNodePosition(startPos, m_startPosNodeName)) {
+            return;
+        }
+    }
+}
+
+// HYPOTHESIS: a four-character resource id read from a string literal (the literal stays in .data).
+static inline u32 resMagic(const char* name) { return *reinterpret_cast<const u32*>(name); }
+
+// HYPOTHESIS: an unnamed Stage member in sora_melee stage.o that applies the adventure stage parameters.
+extern "C" void fn_27_22405C(Stage* stage, void* param);
+
+void stAdventure2::initAdventureStageParam(gfArchive* archive) {
+    void* data = archive->getData(Data_Type_Misc, 10, 0xFFFE);
+    if (data != NULL) {
+        if (m_advStageParamContainer != NULL) {
+            return;
+        }
+        m_advStageParamContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
+        if (m_advStageParamContainer->m_filedata->m_MAGIC == resMagic("ADPM")) {
+            m_advStageParam = reinterpret_cast<stAdventure2StageParam*>(m_advStageParamContainer->getData(0));
+        }
+    }
+    if (m_advData->m_flags.m_unk0 == 0 && m_advData->m_flags.m_unk1 == 0) {
+        m_advData->unk61C = 0;
+        if (m_advStageParam != NULL && m_advData != NULL) {
+            m_advData->unk61C = m_advStageParam->m_timeLimitSeconds * 60;
+        }
+    }
+    initSoundParameters();
+    fn_27_22405C(this, m_advStageParam);
+}
+
+// HYPOTHESIS: unnamed functions: stTriggerMng's item-get notification (sora_melee) and adKeepManager's item record.
+extern "C" void fn_27_2333DC(stTriggerMng* triggerMng, int genParamId, stTriggerData* triggerData);
+struct stAdventure2KeepItemEntry {
+    int m_kind;
+    int m_variation;
+    u8 m_count;
+    bool m_keep;
+};
+extern "C" void fn_8015A434(void* keepManager, stAdventure2KeepItemEntry* entry);
+
+void stAdventure2::stAdventureEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId) {
+    // HYPOTHESIS: the trigger record is filled in by the grounds; only its keep kind byte is read here.
+    struct {
+        u16 m_triggerId;
+        u8 m_flags;
+        u8 m_keepKind;
+    } triggerData;
+    triggerData.m_keepKind = stTriggerData::Keep_None;
+    u32 groundNum = getGroundNum();
+    for (u32 i = 0; i < groundNum; i++) {
+        getGround(i)->adventureEventGetItem(genParamId, reinterpret_cast<stTriggerData*>(&triggerData));
+    }
+    fn_27_2333DC(g_stTriggerMng, genParamId, reinterpret_cast<stTriggerData*>(&triggerData));
+    if (kind == 0x17 || kind == 0x33 || kind == 0xB || kind == 0x46) {
+        stAdventure2KeepItemEntry entry;
+        entry.m_kind = kind;
+        entry.m_variation = itVariation;
+        if (triggerData.m_keepKind == stTriggerData::Keep_Global || kind == 0xB) {
+            entry.m_keep = true;
+        } else {
+            entry.m_keep = false;
+        }
+        fn_8015A434(adKeepManager::getInstance(), &entry);
+    }
+}
+
+
+// HYPOTHESIS: stTriggerMng keeps a table of observers at 0x4C with its count at 0x50; fn_27_233474 (sora_melee,
+// unnamed) returns how many enemies observer [index] pops at the given level.
+struct stTriggerMngObserverView {
+    u8 _0[0x4C];
+    void** m_observers;
+    u32 m_observerNum;
+};
+extern "C" int fn_27_233474(stTriggerMng* triggerMng, u32 index, u8 level);
+
+void stAdventure2::notifyTimmingGameStart() {
+    stAdventureInfoEmCorps* corps = stAdventureInfoMediation::getInstance()->getEmCorps();
+    corps->init();
+    u32 observerNum = reinterpret_cast<stTriggerMngObserverView*>(m_triggerMng)->m_observerNum;
+    u32 popCount = 0;
+    for (u32 i = 0; i < observerNum; i++) {
+        popCount += fn_27_233474(m_triggerMng, i, GmGetAdventureGameLevel());
+    }
+    if (m_advData != NULL && m_advData->m_mode == 1) {
+        corps->setEmPopCount(static_cast<u8>(popCount));
+    }
+    if (static_cast<u8>(popCount) == 0 && m_advData != NULL) {
+        if (m_advData->m_mode != 1 && m_advData->m_mode != 2 && m_advData->m_mode != 3) {
+            g_ftManager->unk6c_80 = false;
+        }
+    }
+}
