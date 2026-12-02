@@ -5,10 +5,14 @@
 
 // HYPOTHESIS: code conversion function table; only the two entries used here are typed
 typedef struct PF_CODE_FUNCS {
-    u8 _pad[0x48];
+    u8 _pad[0x38];
+    u32 unk38;
+    u8 _pad3C[0xC];
     s32 (*oem2unicode)(const s8* src, u16* dst);
     s32 (*unicode2oem)(const u16* src, s8* dst);
-    u8 _pad50[0x10];
+    s32 (*oem_char_width)(const s8* src);
+    s32 (*is_oem_mb_char)(s8 c, u32 position);
+    u8 _pad58[8];
     u32 flags;
     PF_CRITICAL critical;
 } PF_CODE_FUNCS;
@@ -24,10 +28,10 @@ s32 VFipf_w_strncmp(const u16* s1, const u16* s2, u32 length);
 void PF_enterCritical(void* unk);
 void PF_exitCritical(void* unk);
 int PFSTR_StrNCmp(PF_STR* p_str, const s8* s, u32 a, u32 b, u32 c);
-int fn_803E72B4(int a, int b, int c);
+u32 fn_803E72B4(const s8* file_name, PF_STR* p_pattern, u32 is_long_name);
 
 int PFPATH_cmpNameUni(int a, int b) {
-    return fn_803E72B4(a, b, 1) == 0;
+    return fn_803E72B4((const s8*)a, (PF_STR*)b, 1) == 0;
 }
 
 int PFPATH_SplitPath(PF2_STR* path, PF2_STR* dir_path, PF2_STR* filename) {
@@ -48,7 +52,7 @@ void PFPATH_InitTokenOfPath(PF_STR* p_str, s8* path, u32 code_mode) {
     p_str->code_mode = code_mode;
 }
 
-int PFPATH_CheckExtShortNameSignature(PF_STR* p_str) {
+u32 PFPATH_CheckExtShortNameSignature(PF_STR* p_str) {
     int result = 0;
     s8 signature[2];
     signature[0] = lbl_8059FF08;
@@ -551,3 +555,598 @@ s32 PFPATH_CheckExtShortName(PF_STR* p_str, u32 target, u32 wildcard) {
     return result;
 }
 
+
+s32 VFipf_toupper(s32 c);
+u16 VFiPF_GET_LE_U16(const u8* src);
+
+static inline u32 PFPATH_UNI_ConvertFWchar(u16 src, u16* dst) {
+    if (0xFF41 <= src && src <= 0xFF5A) {
+        *dst = src - 0x20;
+        return 1;
+    } else {
+        return 0;
+    }
+}
+
+static inline u32 PFPATH_OEM_ConvertFWchar(const s8* src, u16* dst) {
+    lbl_805644C0.oem2unicode(src, dst);
+    if (PFPATH_UNI_ConvertFWchar(*dst, dst) == 1) {
+        lbl_805644C0.unicode2oem(dst, (s8*)dst);
+        *dst = (u16)(*dst);
+        return 1;
+    }
+    return 0;
+}
+
+s32 PFPATH_cmpNameImpl(const s8* sName, const s8* sPattern, u32* p_is_end) {
+    s32 pw;
+    s32 nw;
+    s32 ret;
+    u16 p;
+    u16 n;
+    u16 tp;
+    u16 tn;
+
+    while (*sPattern != '\0') {
+        pw = lbl_805644C0.oem_char_width(sPattern);
+        nw = lbl_805644C0.oem_char_width(sName);
+
+        p = (pw == 1) ? (VFipf_toupper(*sPattern)) : ((u16)VFiPF_GET_LE_U16((const u8*)sPattern));
+        n = (nw == 1) ? (VFipf_toupper(*sName)) : ((u16)VFiPF_GET_LE_U16((const u8*)sName));
+
+        if (pw == 2 && PFPATH_OEM_ConvertFWchar(sPattern, &tp) == 1) {
+            p = tp;
+        }
+
+        if (nw == 2 && PFPATH_OEM_ConvertFWchar(sName, &tn) == 1) {
+            n = tn;
+        }
+
+        sPattern += pw;
+
+        switch (p) {
+            case '?': {
+                if (n == 0) {
+                    return 1;
+                }
+                break;
+            }
+            case '*': {
+                do {
+                    pw = lbl_805644C0.oem_char_width(sPattern);
+                    p = (pw == 1) ? (VFipf_toupper(*sPattern)) : ((u16)VFiPF_GET_LE_U16((const u8*)sPattern));
+
+                    sPattern += pw;
+
+                    if (p == '?') {
+                        if (n == 0) {
+                            return 1;
+                        }
+                        sName += nw;
+                        nw = lbl_805644C0.oem_char_width(sName);
+                        n = (nw == 1) ? (VFipf_toupper(*sName)) : ((u16)VFiPF_GET_LE_U16((const u8*)sName));
+                    }
+                } while (p == '?' || p == '*');
+
+                if (p == 0) {
+                    return 0;
+                }
+
+                while (n != 0) {
+                    sName += nw;
+                    if (n == p) {
+                        ret = PFPATH_cmpNameImpl(sName, sPattern, p_is_end);
+                        if (ret == 0) {
+                            return 0;
+                        }
+                        if (*p_is_end != 0) {
+                            return ret;
+                        }
+                    }
+
+                    nw = lbl_805644C0.oem_char_width(sName);
+                    n = (nw == 1) ? (VFipf_toupper(*sName)) : ((u16)VFiPF_GET_LE_U16((const u8*)sName));
+                }
+
+                if (*sName == '\0' || *sPattern == '\0') {
+                    *p_is_end = 1;
+                }
+            }
+
+            default: {
+                if (n != p) {
+                    return 1;
+                }
+                break;
+            }
+        }
+
+        sName += nw;
+    }
+
+    return *sName != '\0';
+}
+
+extern const u8 lbl_8041B080[];
+u16 fn_803E612C(struct PF_STR* p_pattern, u32 is_long_name) {
+    u16 twc;
+    u16 wc;
+    u16 tmp_wc;
+    s8 pattern[3];
+
+    if (p_pattern->code_mode == 1) {
+        pattern[0] = *p_pattern->p_head++;
+        pattern[1] = 0;
+
+        if (pattern[0] == 0 || p_pattern->p_tail < p_pattern->p_head) {
+            return 0;
+        }
+
+        if (lbl_805644C0.is_oem_mb_char(pattern[0], 1) != 0) {
+            pattern[1] = *p_pattern->p_head++;
+            twc = ((u8)pattern[0] << 8) + (u8)pattern[1];
+        } else {
+            if ((lbl_805644C0.unk38 & 0x10000) || (u8)pattern[0] >= 0x80 || ((u8)pattern[0] >= 0x20 && (lbl_8041B080[(u8)pattern[0] - 0x20] & 2))) {
+                twc = pattern[0];
+            } else {
+                twc = '_';
+            }
+        }
+
+        if (is_long_name != 0) {
+            lbl_805644C0.oem2unicode(pattern, &twc);
+        }
+    } else {
+        pattern[0] = *(u16*)p_pattern->p_head;
+        pattern[1] = (s8)((*(u16*)p_pattern->p_head) >> 8);
+        p_pattern->p_head += 2;
+        pattern[2] = 0;
+
+        if ((pattern[0] == 0 && pattern[1] == 0) || p_pattern->p_tail < p_pattern->p_head) {
+            return 0;
+        }
+
+        twc = ((u8)pattern[1] << 8) + (u8)pattern[0];
+
+        if (is_long_name == 0) {
+            lbl_805644C0.unicode2oem(&twc, (s8*)&wc);
+            if (lbl_805644C0.is_oem_mb_char(wc >> 8, 1) != 0) {
+                twc = wc;
+            } else {
+                if ((lbl_805644C0.unk38 & 0x10000) || (u8)pattern[0] >= 0x80 || ((u8)pattern[0] >= 0x20 && (lbl_8041B080[(u8)pattern[0] - 0x20] & 2))) {
+                twc = pattern[0];
+            } else {
+                twc = '_';
+            }
+            }
+        }
+    }
+
+    twc = (twc >= 0x61 && twc <= 0x7A) ? twc - 0x20 : twc;
+
+    if (is_long_name != 0) {
+        if (PFPATH_UNI_ConvertFWchar(twc, &tmp_wc) == 1) {
+            twc = tmp_wc;
+        }
+    } else {
+        if (PFPATH_OEM_ConvertFWchar((const s8*)&twc, &tmp_wc) == 1) {
+            twc = tmp_wc;
+        }
+    }
+
+    return twc;
+}
+
+s32 fn_803E6EA0(struct PF_STR* p_str, u32 wildcard) {
+    u32 extsfn_len;
+    u32 code_mode;
+
+    p_str->p_head = p_str->p_tail;
+    extsfn_len = 0;
+
+    if (PFSTR_StrNCmp(p_str, &lbl_8059FEE4, 1, 0, 1) == 0) {
+        p_str->p_tail = 0;
+        p_str->p_head = 0;
+        return 0;
+    }
+
+    if (PFSTR_StrNCmp(p_str, &lbl_8059FEF4, 1, 0, 1) == 0 || PFSTR_StrNCmp(p_str, &lbl_8059FEF8, 1, 0, 1) == 0) {
+        PFSTR_MoveStrPos(p_str, 1);
+    }
+
+    if (PFSTR_StrNCmp(p_str, &lbl_8059FEF4, 1, 0, 1) == 0 || PFSTR_StrNCmp(p_str, &lbl_8059FEF8, 1, 0, 1) == 0) {
+        return 2;
+    }
+
+    code_mode = VFiPFSTR_GetCodeMode(p_str);
+    p_str->p_tail = p_str->p_head;
+
+    if ((lbl_805644C0.flags & 2) == 2) {
+        extsfn_len = PFPATH_CheckExtShortName(p_str, 2, wildcard);
+        if (extsfn_len != 0) {
+            if (code_mode == 1) {
+                p_str->p_tail += extsfn_len;
+            } else {
+                p_str->p_tail += extsfn_len * 2;
+            }
+        }
+    }
+
+    if (extsfn_len == 0) {
+        while (PFSTR_StrNCmp(p_str, &lbl_8059FEE4, 2, 0, 1) != 0) {
+            if (code_mode == 1 && lbl_805644C0.is_oem_mb_char(*p_str->p_tail, 1) != 0) {
+                p_str->p_tail++;
+                if (lbl_805644C0.is_oem_mb_char(*p_str->p_tail, 2) == 0 || *p_str->p_tail == '\0') {
+                    return 2;
+                }
+            } else {
+                if (PFSTR_StrNCmp(p_str, &lbl_8059FEF4, 2, 0, 1) == 0 || PFSTR_StrNCmp(p_str, &lbl_8059FEF8, 2, 0, 1) == 0) {
+                    break;
+                }
+
+                if ((lbl_805644C0.unk38 & 0x10000) == 0) {
+                    if (code_mode == 1 && (u8)*p_str->p_tail < 0x80 && ((u8)*p_str->p_tail < 0x20 || (lbl_8041B080[(u8)*p_str->p_tail - 0x20] & 1) == 0)) {
+                        goto check_wildcard;
+                    } else if (code_mode == 2) {
+                        u16 bVar1 = (u64)(((u8)p_str->p_tail[0] << 8) + (u8)p_str->p_tail[1]);
+                        u32 bVar3 = 1;
+
+                        if (bVar1 < 0x80) {
+                            s32 bVar2 = 0;
+
+                            if ((u8)bVar1 >= 0x20 && ((u8)bVar1 & 0xFF00) == 0) {
+                                if ((lbl_8041B080[(u8)((u8)bVar1 - 0x20)] & 1) != 0) {
+                                    bVar2 = 1;
+                                }
+                            }
+                            if (bVar2 == 0) {
+                                bVar3 = 0;
+                            }
+                        }
+
+                        if (bVar3 == 0) {
+                        check_wildcard:
+                            if (wildcard == 0 || (PFSTR_StrNCmp(p_str, &lbl_8059FEFC, 2, 0, 1) != 0 && PFSTR_StrNCmp(p_str, &lbl_8059FF00, 2, 0, 1) != 0)) {
+                                return 2;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (code_mode == 1) {
+                p_str->p_tail += 1;
+            } else {
+                p_str->p_tail += 2;
+            }
+        }
+    }
+    return 0;
+}
+
+extern s8 lbl_8059FEE8;
+extern s8 lbl_8059FEEC;
+u32 fn_803E6480(u16 c_name, PF_FILE_NAME_ITER* p_name, u16 c_pat, PF_STR* p_pattern, u32 is_long_name);
+static inline u16 PFPATH_GetNextCharOfFileName(PF_FILE_NAME_ITER* p_name) {
+    u16 wc;
+    u16 tmp_wc;
+
+    if (p_name->is_long_name != 0) {
+        if (p_name->index > 522) {
+            return 0;
+        }
+        wc = *(const u16*)(p_name->buf + p_name->index);
+        p_name->index += 2;
+        wc = (wc >= 0x61 && wc <= 0x7A) ? wc - 0x20 : wc;
+        if (PFPATH_UNI_ConvertFWchar(wc, &tmp_wc) == 1) {
+            wc = tmp_wc;
+        }
+    } else {
+        s32 c;
+        if (p_name->index >= 12) {
+            return 0;
+        }
+        c = p_name->buf[p_name->index++];
+        if (lbl_805644C0.is_oem_mb_char(c, 1) != 0) {
+            u8 c2 = p_name->buf[p_name->index++];
+            c = (u16)(((u8)c << 8) + c2);
+        }
+        wc = ((u16)c >= 0x61 && (u16)c <= 0x7A) ? (u16)c - 0x20 : (u16)c;
+    }
+    return wc;
+}
+
+u32 fn_803E72B4(const s8* file_name, PF_STR* p_pattern, u32 is_long_name) {
+    PF_FILE_NAME_ITER name_iter;
+    PF_STR pat;
+    u32 is_match = 1;
+    u16 c_name;
+    u16 c_pat;
+
+    name_iter.buf = file_name;
+    name_iter.dot_inserted = 0;
+    name_iter.is_long_name = is_long_name;
+    name_iter.index = 0;
+    pat = *p_pattern;
+
+    if (VFiPFSTR_GetCodeMode(p_pattern) == 1) {
+        if (is_long_name == 0 && (lbl_805644C0.flags & 2) == 2 &&
+            PFPATH_CheckExtShortNameSignature(&pat) == 1 &&
+            (is_match = PFPATH_CheckExtShortNameSignature(&pat)) == 1) {
+            name_iter.index += 2;
+            pat.p_head += 2;
+        }
+    } else {
+        if ((lbl_805644C0.flags & 2) == 2 && is_long_name == 0 &&
+            PFSTR_StrNCmp(p_pattern, &lbl_8059FEE8, 1, 0, 1) != 0 &&
+            PFSTR_StrNCmp(p_pattern, &lbl_8059FEEC, 1, 0, 2) != 0 &&
+            PFPATH_CheckExtShortName(p_pattern, 1, 0) == 0) {
+            is_match = 0;
+        }
+    }
+
+    if (is_match == 1) {
+        c_name = PFPATH_GetNextCharOfFileName(&name_iter);
+        c_pat = fn_803E612C(&pat, is_long_name);
+        is_match = fn_803E6480(c_name, &name_iter, c_pat, &pat, is_long_name);
+    }
+
+    return is_match;
+}
+
+u32 fn_803E6480(u16 c_name, PF_FILE_NAME_ITER* p_name, u16 c_pat, PF_STR* p_pattern, u32 is_long_name) {
+    PF_FILE_NAME_ITER tmp_name;
+    PF_STR tmp_pat;
+
+    while (c_pat != 0) {
+        switch (c_pat) {
+        case '?':
+            if (c_name == 0) {
+                return 0;
+            }
+            break;
+        case '*':
+            c_pat = fn_803E612C(p_pattern, is_long_name);
+            while (c_pat == '*' || c_pat == '?') {
+                c_pat = fn_803E612C(p_pattern, is_long_name);
+            }
+            if (c_pat == 0) {
+                return 1;
+            }
+            while (c_name != 0) {
+                if (c_name == c_pat) {
+                    tmp_name = *p_name;
+                    tmp_pat = *p_pattern;
+                    c_name = PFPATH_GetNextCharOfFileName(&tmp_name);
+                    c_pat = fn_803E612C(&tmp_pat, is_long_name);
+                    if (fn_803E6480(c_name, &tmp_name, c_pat, &tmp_pat, is_long_name) != 0) {
+                        return 1;
+                    }
+                }
+                c_name = PFPATH_GetNextCharOfFileName(p_name);
+            }
+            return 0;
+        default:
+            if (c_name != c_pat) {
+                return 0;
+            }
+            break;
+        }
+        c_name = PFPATH_GetNextCharOfFileName(p_name);
+        c_pat = fn_803E612C(p_pattern, is_long_name);
+    }
+    return c_name == 0;
+}
+
+int fn_803E7E14(s8* pDest, struct PF_STR* p_pattern) {
+    s32 width;
+    const s8* p_cur_src;
+    u32 is_create_long;
+    u32 is_create_tail;
+    u16* p_name_cnt;
+    u16 num_base;
+    u16 num_ext;
+    u16 last_width;
+    u16 prev_last_width;
+    u16 src_dot;
+    u16 prev_src_dot;
+    u16 src_pos;
+    u16 dst_pos;
+    u16 ext_pos;
+    u16 move_cnt;
+    s16 i;
+    u16 wchar;
+    u16 t_wchar;
+
+    is_create_long = 0;
+    is_create_tail = 0;
+    p_cur_src = VFiPFSTR_GetStrPos(p_pattern, 3);
+
+    if ((lbl_805644C0.flags & 2) == 0) {
+        while (*p_cur_src == ' ' || *p_cur_src == '.') {
+            is_create_tail = 1;
+            p_cur_src++;
+        }
+
+        src_dot = 0;
+        prev_src_dot = 0;
+        src_pos = 0;
+        while (p_cur_src[src_pos] != '\0') {
+            if (p_cur_src[src_pos] == '.') {
+                if (src_dot != 0) {
+                    prev_src_dot = src_dot;
+                }
+                src_dot = src_pos;
+            }
+            src_pos++;
+        }
+
+        if (src_dot != 0 && p_cur_src[src_dot + 1] == '\0') {
+            if (prev_src_dot != 0) {
+                src_dot = prev_src_dot;
+            }
+            is_create_tail = 1;
+        }
+
+        dst_pos = 0;
+        src_pos = 0;
+        num_base = 0;
+        num_ext = 0;
+        p_name_cnt = &num_base;
+        last_width = 1;
+        prev_last_width = 1;
+
+        while (num_ext < 3 && p_cur_src[src_pos] != '\0') {
+            if (num_base != 8 && (src_dot == 0 || src_pos != src_dot) || p_name_cnt == &num_ext) {
+                if ((p_cur_src[src_pos] != ' ') && (p_cur_src[src_pos] != '.')) {
+                    width = lbl_805644C0.oem_char_width(p_cur_src + src_pos);
+
+                    if (width != 1) {
+                        if (src_pos < src_dot || src_dot == 0) {
+                            if ((num_base + width) > 8) {
+                                is_create_tail = 1;
+                                goto jump;
+                            }
+                        }
+
+                        if (src_dot != 0 && src_pos > src_dot) {
+                            if ((num_ext + width) > 3) {
+                                is_create_tail = 1;
+                                break;
+                            }
+                        }
+
+                        if (p_name_cnt == &num_base) {
+                            prev_last_width = last_width;
+                            last_width = width;
+                        }
+
+                        while (width != 0) {
+                            wchar = ((((u8)p_cur_src[src_pos]) << 8)) + ((u8)p_cur_src[src_pos + 1]);
+                            if (PFPATH_OEM_ConvertFWchar(p_cur_src + src_pos, &t_wchar)) {
+                                wchar = t_wchar;
+                                is_create_long = 1;
+                            }
+
+                            pDest[dst_pos] = (s8)(wchar >> 8);
+                            pDest[dst_pos + 1] = (s8)wchar;
+                            dst_pos += 2;
+                            width -= 2;
+                            src_pos += 2;
+                            *p_name_cnt += 2;
+                        }
+                        src_pos -= (u8)1;
+                    } else {
+                        if (p_name_cnt == &num_base) {
+                            prev_last_width = last_width;
+                            last_width = 1;
+                        }
+
+                        if ((lbl_805644C0.unk38 & 0x10000) || (u8)p_cur_src[src_pos] >= 0x80 || ((u8)p_cur_src[src_pos] >= 0x20 && (lbl_8041B080[(u8)p_cur_src[src_pos] - 0x20] & 2))) {
+                            pDest[dst_pos] = VFipf_toupper(p_cur_src[src_pos]);
+                            dst_pos++;
+                            (*p_name_cnt)++;
+
+                            if (p_cur_src[src_pos] >= 'a' && p_cur_src[src_pos] <= 'z') {
+                                is_create_long = 1;
+                            }
+                        } else {
+                            is_create_tail = 1;
+
+                            pDest[dst_pos] = '_';
+                            dst_pos++;
+                            (*p_name_cnt)++;
+                        }
+                    }
+                } else {
+                    is_create_tail = 1;
+                }
+            } else {
+                p_name_cnt = &num_ext;
+                if (p_cur_src[src_pos] != '\0') {
+                    if (p_cur_src[src_pos] != '.') {
+                        is_create_tail = 1;
+                    }
+                }
+                if ((src_dot)) {
+                    pDest[dst_pos++] = '.';
+                    src_pos = src_dot;
+                } else {
+                    break;
+                }
+            }
+        jump:
+            src_pos++;
+        }
+
+        if ((num_ext == 3) && (p_cur_src[src_pos] != '\0')) {
+            is_create_tail = 1;
+        }
+        pDest[dst_pos] = '\0';
+
+        if (is_create_tail != 0) {
+            dst_pos = num_base;
+            if (num_base == 8) {
+                if (last_width != 1) {
+                    dst_pos = 8 - last_width;
+                } else {
+                    dst_pos = 8 - ((prev_last_width == 1) ? 2 : (prev_last_width + 1));
+                }
+            } else if (num_base == 7) {
+                dst_pos = dst_pos - prev_last_width;
+            }
+
+            ext_pos = dst_pos + 2;
+            if (ext_pos < num_base) {
+                move_cnt = num_base - ext_pos;
+                for (i = -1; i < ((num_ext + 1)); i++) {
+                    pDest[num_base + i] = pDest[(num_base + move_cnt) + i];
+                }
+            } else if (ext_pos > num_base) {
+                move_cnt = ext_pos - num_base;
+                for (i = num_ext + 1; i >= 0; i--) {
+                    pDest[(num_base + move_cnt) + i] = pDest[num_base + i];
+                }
+            }
+
+            if (num_base != 0) {
+                if ((lbl_805644C0.flags & 2) != 2) {
+                    pDest[dst_pos++] = '~';
+                    pDest[dst_pos++] = '1';
+                } else {
+                    pDest[(dst_pos++)] = '_';
+                    pDest[(dst_pos++)] = '_';
+                }
+            }
+            is_create_long = 1;
+        }
+
+        if ((u32)VFiPFSTR_GetCodeMode(p_pattern) == 2) {
+            is_create_long = 1;
+        }
+    } else {
+        while ((*p_cur_src) != '\0' && !is_create_tail) {
+            if (*p_cur_src != '.' && *p_cur_src != ' ') {
+                is_create_tail = 1;
+            }
+            p_cur_src++;
+        }
+
+        if (is_create_tail != 0) {
+            pDest[0] = 1;
+            pDest[1] = 2;
+            pDest[2] = '0';
+            pDest[3] = '0';
+            pDest[4] = '0';
+            pDest[5] = '0';
+            pDest[6] = '0';
+            pDest[7] = '0';
+            pDest[8] = '\0';
+        } else {
+            pDest[0] = '\0';
+        }
+        is_create_long = 1;
+    }
+
+    return is_create_long;
+}
