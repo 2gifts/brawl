@@ -1,45 +1,67 @@
 #include <string.h>
 #include <types.h>
 
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
-unsigned char lbl_805A0FE0[0x4] __attribute__((aligned(4))) = { 0 };
+// HYPOTHESIS: layout of the encrypted-session state, from the offsets the original code uses.
+typedef struct DWCiEncSession {
+    int state;
+    int flag;
+    int handle;
+    int valid;
+    char name[0x20];
+    char key[0x14];
+    int a;
+    int b;
+    unsigned int c;
+    int d;
+    char* buf;
+    char* hashPos;
+    char* dataEnd;
+    char* resp;
+    int respLen;
+    char* result;
+    int resultLen;
+    int (*callback)(char*, int);
+} DWCiEncSession;
+
+DWCiEncSession lbl_8048DC08 = { 2 };
+
+extern void DWC_Printf(int, const char*, ...);
+extern void fn_8035DAA4(const char* input, char* output, int inlen, int encodingType);
+extern void MATH_CalcSHA1(void* digest, const void* data, u32 dataLength);
+extern int strncmp(const char*, const char*, unsigned long);
+extern int DWCi_EncSessionEncrypt(char* dst, void* hdr, int hdrLen, void* data, u32 size);
+extern int DWC_GetGHTTPDataEx(const char* url, int bufferlen, int buffer_clear, void* progress, void* completed, void* param);
+extern int DWC_ProcessGHTTP(void);
+extern int DWC_InitGHTTP(const char*);
+extern void DWC_ShutdownGHTTP(void);
+extern void DWC_CancelGHTTPRequest(int);
+extern void* DWC_Alloc(int, unsigned long);
+extern void DWC_Free(int a, void* b, int c);
+extern void DWCi_GsFree(void* p);
+extern char* itoa(int, char*, int);
+extern int sprintf(char*, const char*, ...);
+extern unsigned long strtoul(const char*, char**, int);
+extern char* strncpy(char*, const char*, unsigned long);
+
+#define ZERO_HASH "0000000000000000000000000000000000000000"
+static u32 B64LEN(u32 n) {
+    return ((n / 3) + ((n % 3) != 0)) * 4;
+}
+
+int DWCi_EncSessionValidateResponse(char* resp, int len);
+
+void DWCi_EncSessionProgressCallback(void);
+void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param);
+
+// HYPOTHESIS: unused sbss/state placeholders from the original layout.
+const char* lbl_805A0FE0 = 0;
 unsigned char lbl_805A0FE4[0x4] __attribute__((aligned(4))) = { 0 };
 
-// TODO: clean up, give variables real names
-void fn_80354760(void) {}
-
-// TODO: clean up, give variables real names
-extern char lbl_8048DC08[];
-
-int fn_80355454(int *arg0) {
-    char *p = lbl_8048DC08;
-    *arg0 = *(int *)(p + 0x6C);
-    return *(int *)(p + 0x68);
-}
-
-extern char lbl_8048DC08[];
-extern void DWC_CancelGHTTPRequest(int);
-
-// TODO: clean up, give variables real names
-void fn_80355388(void) {
-    int val = *(int *)(lbl_8048DC08 + 8);
-    if (val >= 0) {
-        DWC_CancelGHTTPRequest(val);
-    }
-    *(int *)lbl_8048DC08 = 0;
-}
-
-// TODO: clean up, give variables real names
-/* jj_8035423C */
-
-extern char lbl_8048DC08[];
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-s32 fn_8035423C(void* arg0, void* arg1, s32 arg2, s32 arg3, u32 arg4, s32 arg5, s32 arg6) {
+s32 DWCi_EncValidateKey(void* arg0, void* arg1, s32 arg2, s32 arg3, u32 arg4, s32 arg5) {
     s32 i;
     s32 count;
 
-    *(u32*)(lbl_8048DC08 + 0xC) = 0;
+    lbl_8048DC08.valid = 0;
     if (strlen((char*)arg0) >= 0x20) {
         return 0;
     }
@@ -61,40 +83,218 @@ s32 fn_8035423C(void* arg0, void* arg1, s32 arg2, s32 arg3, u32 arg4, s32 arg5, 
     if (count != 1) {
         return 0;
     }
-    memcpy(lbl_8048DC08 + 0x10, arg0, 0x20);
-    memcpy(lbl_8048DC08 + 0x30, arg1, 0x14);
-    *(s32*)(lbl_8048DC08 + 0x44) = arg2;
-    *(s32*)(lbl_8048DC08 + 0x48) = arg3;
-    *(u32*)(lbl_8048DC08 + 0x4C) = arg4;
-    *(s32*)(lbl_8048DC08 + 0x50) = arg5;
-    *(u32*)(lbl_8048DC08 + 0xC) = 1;
+    memcpy(lbl_8048DC08.name, arg0, 0x20);
+    memcpy(lbl_8048DC08.key, arg1, 0x14);
+    lbl_8048DC08.a = arg2;
+    lbl_8048DC08.b = arg3;
+    lbl_8048DC08.c = arg4;
+    lbl_8048DC08.d = arg5;
+    lbl_8048DC08.valid = 1;
     return 1;
 }
 
-// TODO: clean up, give variables real names
-/* jj_803553C8 */
-extern void DWC_Free(int a, int b, int c);
-extern void DWCi_GsFree(void *p);
-extern void DWC_ShutdownGHTTP(void);
-extern char lbl_8048DC08[];
+int DWCi_EncSessionValidateResponse(char* resp, int len) {
+    char* buf;
+    int i;
+    char out[0x29];
+    u8 digest[0x14];
+    char hex[] = "0123456789abcdef";
 
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+    if (len <= 0x28) {
+        DWC_Printf(8, "response too short\n");
+        return 0;
+    }
+    buf = DWC_Alloc(8, B64LEN(len - strlen(ZERO_HASH)) + 0x29);
+    if (buf == 0) {
+        DWC_Printf(8, "no enough memory\n");
+        return 0;
+    }
+    memcpy(buf, lbl_8048DC08.key, 0x14);
+    fn_8035DAA4(resp, buf + 0x14, len - strlen(ZERO_HASH), 2);
+    memcpy(buf + 0x14 + B64LEN(len - strlen(ZERO_HASH)), lbl_8048DC08.key, 0x14);
+    MATH_CalcSHA1(digest, buf, B64LEN(len - strlen(ZERO_HASH)) + 0x28);
+    DWC_Free(8, buf, 0);
+    for (i = 0; i < 0x14; i++) {
+        out[i * 2] = hex[digest[i] >> 4];
+        out[i * 2 + 1] = hex[digest[i] & 0xf];
+    }
+    out[0x28] = 0;
+    if (strncmp(&resp[len - 0x28], out, 0x28) != 0) {
+        DWC_Printf(8, "invalid HMAC\n");
+        return 0;
+    }
+    lbl_8048DC08.result = resp;
+    lbl_8048DC08.resultLen = len - 0x28;
+    return 1;
+}
+
+void DWCi_EncSessionProgressCallback(void) {}
+
+void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param) {
+    lbl_8048DC08.handle = -1;
+    if (lbl_8048DC08.state != 1) {
+        if (result == 0) {
+            switch (lbl_8048DC08.state) {
+            case 5:
+                if (len == 0x20) {
+                    int i;
+                    char data[0x20];
+                    char keyCopy[0x14];
+                    char hex[] = "0123456789abcdef";
+                    u8* digest;
+
+                    digest = (u8*)lbl_8048DC08.hashPos + 0x14;
+                    memcpy(keyCopy, lbl_8048DC08.key, 0x14);
+                    memcpy(data, buf, 0x20);
+                    MATH_CalcSHA1(digest, keyCopy, 0x34);
+                    for (i = 0; i < 0x14; i++) {
+                        lbl_8048DC08.hashPos[i * 2] = hex[digest[i] >> 4];
+                        lbl_8048DC08.hashPos[i * 2 + 1] = hex[digest[i] & 0xf];
+                    }
+                    *(lbl_8048DC08.hashPos - strlen("&hash=")) = '&';
+                    lbl_8048DC08.state = 6;
+                } else {
+                    DWC_Printf(8, "invalid response length : %d
+", len);
+                    lbl_8048DC08.state = 1;
+                }
+                DWCi_GsFree(buf);
+                break;
+            case 6:
+                break;
+            case 7:
+                if (strncmp(buf, "error:", strlen("error:")) == 0) {
+                    DWC_Printf(8, "invalid response : (%s)
+", buf);
+                    DWCi_GsFree(buf);
+                    lbl_8048DC08.state = 1;
+                    break;
+                }
+                if (lbl_8048DC08.resp) {
+                    DWCi_GsFree(lbl_8048DC08.resp);
+                    lbl_8048DC08.resp = 0;
+                }
+                if (!DWCi_EncSessionValidateResponse(buf, len)) {
+                    DWCi_GsFree(buf);
+                    lbl_8048DC08.state = 1;
+                    break;
+                }
+                if (lbl_8048DC08.callback != 0 && lbl_8048DC08.callback(buf, len) == 0) {
+                    DWCi_GsFree(buf);
+                    lbl_8048DC08.state = 1;
+                } else {
+                    lbl_8048DC08.resp = buf;
+                    lbl_8048DC08.respLen = len;
+                    lbl_8048DC08.state = 8;
+                }
+                break;
+            }
+        } else {
+            lbl_8048DC08.state = 1;
+        }
+    }
+}
+
+void DWCi_EncSessionCancel(void) {
+    int val = lbl_8048DC08.handle;
+    if (val >= 0) {
+        DWC_CancelGHTTPRequest(val);
+    }
+    lbl_8048DC08.state = 0;
+}
+
 void DWCi_EncSessionShutdown(void) {
     int a;
     int c;
-    a = *(int *)(lbl_8048DC08 + 0x54);
+    a = (int)lbl_8048DC08.buf;
     if (a) {
-        DWC_Free(8, a, 0);
-        *(int *)(lbl_8048DC08 + 0x54) = 0;
+        DWC_Free(8, (void*)a, 0);
+        lbl_8048DC08.buf = 0;
     }
-    c = *(int *)(lbl_8048DC08 + 0x60);
+    c = (int)lbl_8048DC08.resp;
     if (c) {
-        DWCi_GsFree((void *)c);
-        *(int *)(lbl_8048DC08 + 0x64) = 0;
-        *(int *)(lbl_8048DC08 + 0x60) = 0;
+        DWCi_GsFree((void*)c);
+        lbl_8048DC08.respLen = 0;
+        lbl_8048DC08.resp = 0;
     }
     DWC_ShutdownGHTTP();
-    *(int *)(lbl_8048DC08 + 0) = 2;
-    *(int *)(lbl_8048DC08 + 0x4) = 0;
+    lbl_8048DC08.state = 2;
+    lbl_8048DC08.flag = 0;
+}
+
+char* DWCi_EncSessionGetResponse(int* len) {
+    *len = lbl_8048DC08.resultLen;
+    return lbl_8048DC08.result;
+}
+
+static const char* sUrl;
+
+void DWCi_EncSessionInitialize(int mode, const char* name) {
+    char tmp[9] = { 0 };
+    char gameName[0x15];
+    unsigned long v0, v1, v2, v3;
+
+    lbl_8048DC08.handle = -1;
+    lbl_8048DC08.buf = 0;
+    lbl_8048DC08.hashPos = 0;
+    lbl_8048DC08.dataEnd = 0;
+    lbl_8048DC08.resp = 0;
+    lbl_8048DC08.respLen = 0;
+    switch (mode) {
+    case 0:
+        lbl_805A0FE0 = "http://gamestats2.gs.nintendowifi.net/";
+        break;
+    case 1:
+        lbl_805A0FE0 = "http://sdkdev.gamespy.com/games/";
+        break;
+    case 2:
+        lbl_805A0FE0 = "http://ishikawa.servebeer.com/games/";
+        break;
+    }
+    strncpy(gameName, name, 0x14);
+    gameName[0x14] = 0;
+    v0 = strtoul(strncpy(tmp, name + 0x14, 8), 0, 16);
+    v1 = strtoul(strncpy(tmp, name + 0x1c, 8), 0, 16);
+    v2 = strtoul(strncpy(tmp, name + 0x24, 8), 0, 16);
+    v3 = strtoul(strncpy(tmp, name + 0x2c, 8), 0, 16);
+    DWCi_EncValidateKey((void*)(name + 0x34), gameName, v0, v1, v2, v3);
+    DWC_InitGHTTP(0);
+    lbl_8048DC08.state = 3;
+    lbl_8048DC08.flag = 1;
+}
+
+int DWCi_EncSessionProcess(void) {
+    switch (lbl_8048DC08.state) {
+    case 0:
+    case 8:
+        break;
+    case 4:
+        lbl_8048DC08.handle = DWC_GetGHTTPDataEx(lbl_8048DC08.buf, 0, 0, DWCi_EncSessionProgressCallback, DWCi_EncSessionCompleteCallback, 0);
+        if (lbl_8048DC08.handle >= 0) {
+            lbl_8048DC08.state = 5;
+        } else {
+            lbl_8048DC08.state = 1;
+        }
+        break;
+    case 5:
+        if (DWC_ProcessGHTTP() == 0) {
+            lbl_8048DC08.state = 1;
+        }
+        break;
+    case 6:
+        lbl_8048DC08.handle = DWC_GetGHTTPDataEx(lbl_8048DC08.buf, 0, 0, DWCi_EncSessionProgressCallback, DWCi_EncSessionCompleteCallback, 0);
+        if (lbl_8048DC08.handle >= 0) {
+            lbl_8048DC08.state = 7;
+        } else {
+            lbl_8048DC08.state = 1;
+        }
+        break;
+    case 7:
+        if (DWC_ProcessGHTTP() == 0) {
+            lbl_8048DC08.state = 1;
+        }
+        break;
+    }
+    return lbl_8048DC08.state;
 }
 

@@ -125,7 +125,7 @@ int fn_8038DC08(SAKERequest request) {
     if (request->mSoapRequest == NULL) {
         return 2;
     }
-    fn_80364034(request->mSoapRequest, lbl_8059FBF0, request->mInfo->mFuncName);
+    gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FBF0, request->mInfo->mFuncName);
     fn_80365548(request->mSoapRequest, lbl_8059FBF0, lbl_8059FBF4, request->mSake->mGameId);
     fn_803646CC(request->mSoapRequest, lbl_8059FBF0, lbl_80490F90, request->mSake->mSecretKey);
     fn_803646CC(request->mSoapRequest, lbl_8059FBF0, lbl_80490F9C, request->mSake->mLoginTicket);
@@ -138,8 +138,8 @@ int fn_8038DC08(SAKERequest request) {
         }
         return result;
     }
-    fn_80364340(request->mSoapRequest, lbl_8059FBF0, request->mInfo->mFuncName);
-    fn_80362E4C(request->mSoapRequest);
+    gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FBF0, request->mInfo->mFuncName);
+    gsXmlCloseWriter(request->mSoapRequest);
     return 0;
 }
 
@@ -161,7 +161,7 @@ int fn_8038DD48(SAKERequest request, SAKEIRequestInfo* info) {
 
 // TODO: clean up, give variables real names
 int fn_8038E268(SAKERequest request) {
-    int found = fn_80367A60(request->mSoapResponse, lbl_80491088, request->mOutput);
+    int found = gsXmlReadChildAsInt(request->mSoapResponse, lbl_80491088, request->mOutput);
     int result = 0;
 
     if (found == 0) {
@@ -290,52 +290,52 @@ extern char lbl_8059FC14[6];  // "value"
 int sakeiFillSoapRequestFieldValues(SAKERequest request, SAKEField* fields, int numFields) {
     int i;
 
-    fn_80364034(request->mSoapRequest, lbl_8059FC00, lbl_8059FC04);
+    gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, lbl_8059FC04);
     for (i = 0; i < numFields; fields++, i++) {
-        fn_80364034(request->mSoapRequest, lbl_8059FC00, "RecordField");
+        gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "RecordField");
         fn_803646CC(request->mSoapRequest, lbl_8059FC00, lbl_8059FC0C, fields->mName);
-        fn_80364034(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14);
+        gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14);
         if (fields->mType == 0) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "byteValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "byteValue");
             fn_80365548(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mByte);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "byteValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "byteValue");
         } else if (fields->mType == 1) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "shortValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "shortValue");
             fn_80365548(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mShort);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "shortValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "shortValue");
         } else if (fields->mType == 2) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "intValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "intValue");
             fn_80365548(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mInt);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "intValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "intValue");
         } else if (fields->mType == 3) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "floatValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "floatValue");
             fn_80365C7C(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mFloat);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "floatValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "floatValue");
         } else if (fields->mType == 4) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "asciiStringValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "asciiStringValue");
             fn_803646CC(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mAsciiString);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "asciiStringValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "asciiStringValue");
         } else if (fields->mType == 5) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "unicodeStringValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "unicodeStringValue");
             fn_80364DAC(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mUnicodeString);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "unicodeStringValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "unicodeStringValue");
         } else if (fields->mType == 6) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "booleanValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "booleanValue");
             fn_80365548(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mBoolean != 0);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "booleanValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "booleanValue");
         } else if (fields->mType == 7) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "dateAndTimeValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "dateAndTimeValue");
             fn_80366B18(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mDateAndTime);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "dateAndTimeValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "dateAndTimeValue");
         } else if (fields->mType == 8) {
-            fn_80364034(request->mSoapRequest, lbl_8059FC00, "binaryDataValue");
+            gsXmlWriteOpenTag(request->mSoapRequest, lbl_8059FC00, "binaryDataValue");
             fn_803663AC(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14, fields->mValue.mBinaryData.mValue, fields->mValue.mBinaryData.mLength);
-            fn_80364340(request->mSoapRequest, lbl_8059FC00, "binaryDataValue");
+            gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "binaryDataValue");
         }
-        fn_80364340(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14);
-        fn_80364340(request->mSoapRequest, lbl_8059FC00, "RecordField");
+        gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, lbl_8059FC14);
+        gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, "RecordField");
     }
-    return fn_80364340(request->mSoapRequest, lbl_8059FC00, lbl_8059FC04);
+    return gsXmlWriteCloseTag(request->mSoapRequest, lbl_8059FC00, lbl_8059FC04);
 }
 
 // TODO: clean up, give variables real names

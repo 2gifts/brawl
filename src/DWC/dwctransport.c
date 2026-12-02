@@ -15,7 +15,10 @@ typedef struct DWCTransportConnectionView
     u8 lastRecvState;
     u8 pads[3];
     u16 lastRecvType;
-    u8 unk24[0x1C];
+    u8 unk24[4];
+    s64 recvTick;
+    int recvTickEnabled;
+    u8 unk34[0xC];
     s64 lastRecvTick;
 } DWCTransportConnectionView;
 
@@ -113,4 +116,34 @@ void DWCi_ShutdownTransport(void) {
     lbl_805A0FB0 = 0;
 }
 #undef lbl_805A0FB0
+
+
+extern int DWCi_IsError(void);
+extern int DWC_IsValidAID(u8 aid);
+extern void* DWCi_GetGT2Connection(u8 aid);
+extern int gt2Send(void* connection, const void* message, int len, int reliable);
+
+int DWC_SendUnreliable(u8 aid, const void* buffer, int size)
+{
+    if (DWCi_IsError()) {
+        return 0;
+    }
+    if (!DWC_IsValidAID(aid)) {
+        DWC_Printf(8, "aid %d is now unavailable.\n", aid);
+        return 0;
+    }
+    if (size > lbl_805A0FB0[0]->sendSplitMax) {
+        DWC_Printf(0x8000, "+++ SendUnreliable size is too large ( %d > %d )\n", size, lbl_805A0FB0[0]->sendSplitMax);
+        return 0;
+    }
+    gt2Send(DWCi_GetGT2Connection(aid), buffer, size, 0);
+    if (lbl_805A0FB0[0]->sendCallback != 0) {
+        ((void (*)(int, u8))lbl_805A0FB0[0]->sendCallback)(size, aid);
+    }
+    return 1;
+}
+
+extern void DWCi_SetError(int lastError, int errorCode);
+extern void DWCi_Np_CPUCopyFast(void* destination, const void* source, u32 size);
+extern int gt2GetIncomingBufferFreeSpace(void* connection);
 
