@@ -608,6 +608,9 @@ mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter.cpp:
 	.rodata     start:0x00000968 end:0x000009B8
 	.data       start:0x000081A0 end:0x00008238
 
+mo_melee/sora_melee/so/so_anim_cmd_module_impl_711E4.cpp:
+	.text       start:0x000711E4 end:0x000714A4
+
 mo_melee/sora_melee/so/so_instance_unit_full_property_soAnimCmdControlUnit_part1.cpp:
 	.text       start:0x000714A4 end:0x000714B0
 
@@ -1486,6 +1489,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_PP15soKineticEnergy_24.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_PP15soKineticEnergy_894BC.cpp:
 	.text       start:0x000894BC end:0x000894C4
 
+mo_melee/sora_melee/so/so_kinetic_module_894C4.cpp:
+	.text       start:0x000894C4 end:0x000895B4
+
 mo_melee/sora_melee/so/so_kinetic_utility.cpp:
 	.text       start:0x000895B4 end:0x0008A098
 	.rodata     start:0x00000B90 end:0x00000BA8
@@ -1545,6 +1551,9 @@ mo_melee/sora_melee/so/so_general_work_simple.cpp:
 	.rodata     start:0x00000C20 end:0x00000C24
 	.data       start:0x00013C50 end:0x00013CF0
 	.bss        start:0x00001B70 end:0x00001BA0
+
+mo_melee/sora_melee/so/so_utility_8E8A4.cpp:
+	.text       start:0x0008E8A4 end:0x0008EBF0
 
 mo_melee/sora_melee/so/event/so_event_manage_module_impl.cpp:
 	.text       start:0x0008EBF0 end:0x0008F064
@@ -11915,6 +11924,9 @@ mo_melee/sora_melee/ai/ai_param.cpp:
 	.text       start:0x0021CD58 end:0x00220150
 	.rodata     start:0x00003290 end:0x00003320
 
+mo_melee/sora_melee/ai/ai_act_wait_220150.cpp:
+	.text       start:0x00220150 end:0x00221A24
+
 mo_melee/sora_melee/st/stage.cpp:
 	.text       start:0x00221A24 end:0x002257BC
 	.rodata     start:0x000033D0 end:0x000034C0
@@ -13166,8 +13178,14 @@ mo_melee/sora_melee/so/so_sinit_pair_2BC544.cpp:
 mo_melee/sora_melee/so/so_instance_manager_thunks_UniqImpl_soKineticEnergy_11.cpp:
 	.text       start:0x002BC574 end:0x002BC58C
 
+mo_melee/sora_melee/it/it_kinetic_resource_2BC58C.cpp:
+	.text       start:0x002BC58C end:0x002BC714
+
 mo_melee/sora_melee/it/it_item_resource_module_ref_dtor_2BC714.cpp:
 	.text       start:0x002BC714 end:0x002BC770
+
+mo_melee/sora_melee/it/it_resource_module_impl_2BC770.cpp:
+	.text       start:0x002BC770 end:0x002BCDD0
 
 mo_melee/sora_melee/it/it_resource_id_accesser_impl_2BCDD0.cpp:
 	.text       start:0x002BCDD0 end:0x002BCE1C
