@@ -13630,6 +13630,9 @@ mo_melee/sora_melee/wn/wn_pikachu_thunder_jolt2.cpp:
 	.text       start:0x003269C4 end:0x00328704
 	.ctors      start:0x000003D0 end:0x000003D4
 
+mo_melee/sora_melee/so/so_template_weak_328704.cpp:
+	.text       start:0x00328704 end:0x00328A0C
+
 mo_melee/sora_melee/ft/ft_luigi_transactor.cpp:
 	.text       start:0x00328A0C end:0x00328BA8
 	.data       start:0x00087998 end:0x00087A20
@@ -13960,6 +13963,9 @@ mo_melee/sora_melee/wn/wn_diddy_gun.cpp:
 	.text       start:0x00364EBC end:0x0036677C
 	.ctors      start:0x00000480 end:0x00000484
 
+mo_melee/sora_melee/so/so_template_weak_36677C.cpp:
+	.text       start:0x0036677C end:0x003684DC
+
 mo_melee/sora_melee/wn/wn_diddy_peanuts_status_uniq_process.cpp:
 	.text       start:0x003684DC end:0x00368968
 	.ctors      start:0x00000484 end:0x00000488
@@ -14006,6 +14012,9 @@ mo_melee/sora_melee/ft/ft_poke_zenigame_status_uniq_process_special_n.cpp:
 mo_melee/sora_melee/wn/wn_poke_zenigame_water.cpp:
 	.text       start:0x00373290 end:0x00376808
 	.ctors      start:0x00000498 end:0x0000049C
+
+mo_melee/sora_melee/so/so_template_weak_376808.cpp:
+	.text       start:0x00376808 end:0x00377C48
 
 mo_melee/sora_melee/ft/ft_poke_trainer.cpp:
 	.text       start:0x00377C48 end:0x00384E6C
@@ -14397,6 +14406,9 @@ mo_melee/sora_melee/ft/ft_snake_transactor.cpp:
 
 mo_melee/sora_melee/ft/ft_sonic_transactor.cpp:
 	.text       start:0x003BB610 end:0x003BBC90
+
+mo_melee/sora_melee/so/so_template_weak_3BBC90.cpp:
+	.text       start:0x003BBC90 end:0x003BE670
 
 mo_melee/sora_melee/ft/ft_purin_transactor.cpp:
 	.text       start:0x003BE670 end:0x003BE8B4

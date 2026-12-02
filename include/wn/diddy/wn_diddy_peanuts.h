@@ -1,0 +1,43 @@
+#pragma once
+
+#include <wn/wn_module_accesser_builder.h>
+
+// Only the observed prefix of the article data is described here.
+struct wnDiddyPeanutsData {
+    s32 m_resGroupNo;
+    u8 unk4[0x30];
+    // HYPOTHESIS: the payload type is unresolved; activation reads its fourth integer (the work value of 0x10000005).
+    const s32* unk34;
+};
+static_assert(sizeof(wnDiddyPeanutsData) == 0x38, "Peanuts observed data prefix");
+
+class wnDiddyPeanutsModuleAccesserBuildConfig : public wnCommonBuildConfig {
+public:
+    typedef soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 1, 1, 0, 0, 0,
+                                                  wnInsideEventManageModuleTypes> InsideEventManageModuleBuildConfig;
+    typedef soModelModuleBuildConfig<5, 0, soModelModuleImpl> ModelModuleBuildConfig;
+    typedef soMotionModuleBuildConfig<2, soMotionModuleImpl, 0, 0,
+                                      soTransitionModuleBuildConfig<soTypeList<soIntToType<4>, soTypeListNullType> >,
+                                      soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > MotionModuleBuildConfig;
+    typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 1, 0, soCollisionAttackModuleImpl, 1, false, true>
+        CollisionAttackModuleBuildConfig;
+    typedef soCollisionHitModuleBuildConfigNull CollisionHitModuleBuildConfig;
+    typedef soDamageModuleBuildConfigNull DamageModuleBuildConfig;
+    typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
+    typedef wnStatusModuleBuildConfig<2, soGeneralWorkBuildConfig<1, 1, 1>, 2, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
+        StatusModuleBuildConfig;
+    typedef wnAnimCmdModuleSubBuildConfigDefault<1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0> AnimCmdModuleSubBuildConfig;
+};
+static_assert(sizeof(wnWeaponBuilder<wnDiddyPeanutsModuleAccesserBuildConfig>) == 0x1FB0, "Peanuts builder extent");
+
+class wnDiddyPeanuts : public wnWeaponBuilder<wnDiddyPeanutsModuleAccesserBuildConfig> {
+    const s32* m_payload; // +0x1FB0
+public:
+    wnDiddyPeanuts(s32 articleId, const wnArticleBuildInfo& info, const wnDiddyPeanutsData* data);
+    virtual ~wnDiddyPeanuts();
+    // activate (founderTaskId, resourceId, team, lr, pos, speed) is not reconstructed yet
+    virtual void onDeactivate();
+    virtual bool notifyEventCollisionAttackCheck(u32 flags);
+    const wnDiddyPeanutsData* getData();
+};
+static_assert(sizeof(wnDiddyPeanuts) == 0x1FB4, "Peanuts object extent");
