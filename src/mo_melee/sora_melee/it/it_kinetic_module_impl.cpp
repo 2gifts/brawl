@@ -343,6 +343,37 @@ s32 soInstanceManagerFullPropertyUniqImpl<soKineticEnergy*, 11>::getIndex(s32 id
     return id;
 }
 
+// HYPOTHESIS: the int argument is really the item's soModuleAccesser pointer (BaseItem keeps it at +0x60).
+bool itKineticModuleImpl::isTouchDown(int accesser) {
+    if (reinterpret_cast<soModuleAccesser*>(accesser)->getSituationModule().getKind() == 0 || (m_unk308 & 1)) {
+        return true;
+    }
+    return false;
+}
+
+void soInstanceManagerFullPropertyUniqImpl<soKineticEnergy*, 11>::set(soKineticEnergy* const& elm, s32 id) {
+    soKineticEnergy*& ref = at(id);
+    ref = elm;
+}
+
+void soInstanceManagerFullPropertyUniqImpl<soKineticEnergy*, 11>::getAttributeArray(soAttributeFlag mask, soArray<soKineticEnergy**>& arr) {
+    s32 idx = m_arrayList.getTopIndex();
+    while (idx >= 0) {
+        if (idx >= 0)
+            static_cast<void>(m_arrayList.capacity());
+        soAttributeFlag attr = static_cast<const soInstanceUnitFullProperty<soKineticEnergy*>&>(m_arrayList.getUnits()[idx].m_element).getAttribute();
+        if (attr.m_mask & mask.m_mask) {
+            if (idx >= 0)
+                static_cast<void>(m_arrayList.capacity());
+            soKineticEnergy** pe = &m_arrayList.getUnits()[idx].m_element.m_element;
+            arr.push(pe);
+        }
+        if (idx >= 0)
+            static_cast<void>(m_arrayList.capacity());
+        idx = m_arrayList.getUnits()[idx].m_next;
+    }
+}
+
 // TODO: clean up: these calls only stand in for the module's use of its energy members (the constructor and the
 // energy users are not decompiled yet); they make the unit put out the energies' inline functions.
 #pragma dont_inline on
