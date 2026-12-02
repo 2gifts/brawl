@@ -51,7 +51,11 @@ public:
     }
 
     inline bool isFull() {
+        #ifdef ST_ENEMY_ID_FULL_SIGNED
+        return (s32)getNumEnemies() >= (s32)m_maxNumEnemmies;
+#else
         return getNumEnemies() >= m_maxNumEnemmies;
+#endif
     }
 
     static void create();
