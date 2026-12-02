@@ -52,15 +52,16 @@ static inline T& at(void* p, int offset) {
 // Moves the entity's broad-phase box to where its shape is now and hands the pairs that appeared and disappeared
 // to the dispatcher (pairs in both lists cancel out). Queued while the world is locked.
 void hkWorldOperationUtil::updateEntityBP(hkWorld* world, hkEntity* entity) {
-    if (world->m_lockCount != 0) {
+    if (world->areCriticalOperationsLocked()) {
         hkWorldOperation::SingleObjectOperation op;
         op.m_type = hkWorldOperation::ENTITY_UPDATE_BROAD_PHASE;
         op.m_object = entity;
         world->queueOperation(&op);
         return;
     }
+    const hkShape* shape = entity->m_collidable.m_shape;
     world->lockCriticalOperations();
-    if (entity->m_collidable.m_shape != NULL) {
+    if (shape != NULL) {
         hkLocalArray<hkBroadPhaseHandlePair> newPairs(world->m_unk2E4);
         hkLocalArray<hkBroadPhaseHandlePair> delPairs(world->m_unk2E4);
 
@@ -375,7 +376,7 @@ void hkWorldOperationUtil::removeAttachedAgentsConnectingTheEntityAndAFixedPartn
 void hkWorldOperationUtil::cleanupDirtyIslands(hkWorld* world) {
     hkArray<hkSimulationIsland*>& dirtyIslands = (hkArray<hkSimulationIsland*>&)world->m_unk40;
     while (dirtyIslands.getSize()) {
-        hkSimulationIsland* island = dirtyIslands[dirtyIslands.getSize() - 1];
+        hkSimulationIsland* island = ((hkSimulationIsland**)dirtyIslands.m_data + dirtyIslands.m_size)[-1];
         dirtyIslands.popBack();
         if (island) {
             island->m_dirtyListIndex = 0xFFFF;
