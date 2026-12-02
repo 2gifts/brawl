@@ -3036,7 +3036,7 @@ EnableAllNodeFlags__9ScnMdlModFPSc = .text:0x80047BAC; // type:function size:0x6
 fn_80047C0C = .text:0x80047C0C; // type:function size:0x20
 fn_80047C2C = .text:0x80047C2C; // type:function size:0x39C
 fn_80047FC8 = .text:0x80047FC8; // type:function size:0x4
-fn_80047FCC = .text:0x80047FCC; // type:function size:0x90
+NewScnMdlMod__9ScnMdlModFPUcP12MEMAllocatorQ34nw4r3g3d6ResMdlPQ34nw4r4math5MTX34PUlPQ34nw4r4math5MTX34PQ34nw4r4math5MTX33PQ34nw4r4math5MTX34iiPQ34nw4r3g3d21DrawResMdlReplacementPUli = .text:0x80047FCC; // type:function size:0x90
 fn_8004805C = .text:0x8004805C; // type:function size:0x80
 fn_800480DC = .text:0x800480DC; // type:function size:0x30
 fn_8004810C = .text:0x8004810C; // type:function size:0xC
@@ -6919,7 +6919,7 @@ DrawStripe__Q34nw4r2ef18DrawStripeStrategyFPQ44nw4r2ef18DrawStripeStrategy18Ahea
 GetNumDrawParticle__Q34nw4r2ef16DrawStrategyImplFPQ34nw4r2ef15ParticleManager = .text:0x8017B78C; // type:function size:0x8
 GetStripeTexmapType__Q34nw4r2ef18DrawStripeStrategyCFRCQ34nw4r2ef18EmitterDrawSetting = .text:0x8017B794; // type:function size:0xC
 DrawParticle__Q34nw4r2ef18DrawStripeStrategyFPQ44nw4r2ef18DrawStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef18DrawStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3ff = .text:0x8017B7A0; // type:function size:0x494
-fn_8017BC34 = .text:0x8017BC34; // type:function size:0x4
+GXEnd = .text:0x8017BC34; // type:function size:0x4
 CalcVertexTube__Q34nw4r2ef18DrawStripeStrategyFPQ44nw4r2ef18DrawStripeStrategy10VertexTubePQ44nw4r2ef18DrawStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef18DrawStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vfff = .text:0x8017BC38; // type:function size:0x4B8
 DrawTubeSegment__Q34nw4r2ef18DrawStripeStrategyFRCQ44nw4r2ef18DrawStripeStrategy10VertexTubeRCQ44nw4r2ef18DrawStripeStrategy10VertexTubeiiPCQ44nw4r2ef18DrawStripeStrategy13Trigonometric = .text:0x8017C0F0; // type:function size:0x39C
 DrawStripeTube_ConnectNone__Q34nw4r2ef18DrawStripeStrategyFPQ44nw4r2ef18DrawStripeStrategy18AheadContextStripei = .text:0x8017C48C; // type:function size:0x2BC
