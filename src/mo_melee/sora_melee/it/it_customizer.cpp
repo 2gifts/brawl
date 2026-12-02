@@ -1,4 +1,5 @@
 // The unit also instantiates the soArrayList<itFigureArchive*, 64> size/capacity members (weak copies).
+#define SO_JOSTLE_MODULE_SET_PRIORITY_ARG // the Resetti hook passes the priority
 #define SO_ARRAY_LIST_EXTERNAL_INDEX_MEMBERS
 #define SO_ARRAY_LIST_EXTERNAL_isFull
 #define SO_ARRAY_LIST_EXTERNAL_shiftFreeArrayIndex
@@ -50,7 +51,7 @@ public:
     virtual itParam::KineticFlag getKineticFlags(BaseItem* item);
     // HYPOTHESIS: name and argument types (a new slot of this class, 0x297658): picks the two names the messages fill in
     // (kinds, full-width and UTF-16 strings).
-    virtual void getMessageNames(int* kind1, const char** str1, const wchar_t** wstr1, int* kind2, const char** str2,
+    virtual void getFighterKind(int* kind1, const char** str1, const wchar_t** wstr1, int* kind2, const char** str2,
                                  const wchar_t** wstr2);
 };
 
@@ -492,6 +493,8 @@ public:
 
 itResetsanCustomizer::~itResetsanCustomizer() { }
 
+void itResetsanCustomizer::onReset(BaseItem* item) { item->m_moduleAccesser->getJostleModule().unk44(9); }
+
 itParam::KineticFlag itResetsanCustomizer::getKineticFlags(BaseItem* item) { return static_cast<itParam::KineticFlag>(0x18); }
 
 itBananaCustomizer::~itBananaCustomizer() { }
@@ -635,6 +638,14 @@ bool itLinkBombCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollis
 itDevilCustomizer::~itDevilCustomizer() { }
 
 itDoseisanCustomizer::~itDoseisanCustomizer() { }
+
+void itDoseisanCustomizer::onNotifyEventCollisionAttackCheck(BaseItem* item, int hitTaskId) {
+    // HYPOTHESIS: three hit sound effects, one picked at random, then the shared one.
+    const SndID seIds[3] = {static_cast<SndID>(0x2080), static_cast<SndID>(0x2081), static_cast<SndID>(0x2082)};
+    int index = randi(3);
+    item->m_moduleAccesser->getSoundModule().playSE(seIds[index], 0, 0, 0);
+    item->m_moduleAccesser->getSoundModule().playSE(static_cast<SndID>(0x1FA6), 0, 0, 0);
+}
 
 bool itDoseisanCustomizer::isUseSpeedDamage(BaseItem* item) { return false; }
 
@@ -1617,6 +1628,65 @@ bool itSmashBallCustomizer::onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd
     return false;
 }
 
+// The hit frame goes into the int work 0x1000000B; the kind of damage (and its level, height and angle) picks the flinch
+// motion the bag is thrown into.
+bool itSandbagCustomizer::onDamage(BaseItem* item, int damageStatusKind, soDamageLog* damageLog) {
+    soModuleAccesser* accesser = item->m_moduleAccesser;
+    accesser->getWorkManageModule().setInt(static_cast<int>(damageLog->m_frame), 0x1000000B);
+    int motion = -1;
+    switch (damageStatusKind) {
+    case 8:
+        if (damageLog->m_height == 0) {
+            motion = static_cast<int>(damageLog->m_level) + 0x17;
+        } else if (damageLog->m_height == 2) {
+            motion = static_cast<int>(damageLog->m_level) + 0x11;
+        } else {
+            motion = static_cast<int>(damageLog->m_level) + 0x14;
+        }
+        break;
+    case 4:
+        if (damageLog->m_angle > soValueAccesser::getConstantFloat(accesser, 0x7DF, 0) &&
+            damageLog->m_angle < soValueAccesser::getConstantFloat(accesser, 0x7E0, 0)) {
+            motion = 0x10;
+        } else {
+            motion = damageLog->m_height + 0xC;
+        }
+        break;
+    case 5:
+        motion = 0x10;
+        break;
+    case 7:
+        motion = static_cast<int>(damageLog->m_level) + 8;
+        break;
+    case 9:
+        motion = 0x1B;
+        break;
+    case 10:
+        motion = 0x1B;
+        break;
+    case 1:
+        motion = 0x1D;
+        break;
+    case 2:
+        motion = 0x21;
+        break;
+    case 3:
+        motion = 0x1D;
+        break;
+    case 6:
+        motion = 0x23;
+        break;
+    case 14:
+        motion = 0x23;
+        break;
+    }
+    if (motion >= 0) {
+        item->changeMotion(motion, false);
+        return accesser->getStatusModule().changeStatusRequest(5, accesser);
+    }
+    return true;
+}
+
 // The damage's knockback speed goes into the float work 0x11000000 and the attack power grows with the damage taken.
 bool itSonansCustomizer::onDamage(BaseItem* item, int damageStatusKind, soDamageLog* damageLog) {
     soWorkManageModule* work = &itWork(item);
@@ -2264,7 +2334,7 @@ bool itResetsanCustomizer::onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd,
                             const wchar_t* wstr1 = NULL;
                             const wchar_t* wstr2 = NULL;
                             soWorkManageModule* work = &itWork(item);
-                            getMessageNames(&kind1, &str1, &wstr1, &kind2, &str2, &wstr2);
+                            getFighterKind(&kind1, &str1, &wstr1, &kind2, &str2, &wstr2);
                             work->setInt(kind1, 0x10000002);
                             task->m_nameKind1 = kind1;
                             task->m_nameStr1 = str1;
