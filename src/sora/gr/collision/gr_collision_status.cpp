@@ -2,6 +2,7 @@
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_manager.h>
 #include <gr/collision/gr_collision_status.h>
+#include <gr/collision/gr_collision_test_types.h>
 #include <mt/mt_coll2d.h>
 #include <nw4r/ut/ut_LinkList.h>
 #include <types.h>
@@ -201,18 +202,42 @@ static inline u32 grCollStatusMakeNoLineId() {
     return id.m_word;
 }
 
+// HYPOTHESIS: the check of grCollisionLineWork::isValid with the result flag declared first.
+static inline bool grCollStatusIsValidWork(const grCollisionLineWork& work) {
+    bool hasLineJoint;
+    bool valid;
+    valid = false;
+    hasLineJoint = false;
+    if (work.m_collisionLine != NULL && work.m_collisionJoint != NULL) {
+        hasLineJoint = true;
+    }
+    if (hasLineJoint && work.m_collision != NULL) {
+        valid = true;
+    }
+    return valid;
+}
+
+// HYPOTHESIS: the material type is read as a plain byte here.
+struct grCollStatusLineMaterialView {
+    char _0[0x11];
+    u8 m_materialType;
+};
+
 u32 grCollStatus::getTouchLineId(TouchId touchId) {
     grCollisionLineWork* work = &m_collLineWorkArray[touchId];
-    if (work->isValid()) {
+    if (grCollStatusIsValidWork(*work)) {
         return grCollStatusMakeLineId(work->m_collision, work->m_collisionLine);
     }
-    return grCollStatusMakeNoLineId();
+    grCollStatusLineId none;
+    none.m_word = 0xFFFF;
+    none.m_ids.m_collisionIndex = 0;
+    none.m_ids.m_lineIndex = 0;
+    return none.m_word;
 }
 
 int grCollStatus::getTouchLineMaterialType(TouchId touchId) {
-    grCollisionLineWork* work = &m_collLineWorkArray[touchId];
-    if (work->isValid() && isTouch(touchId) == true) {
-        return work->m_collisionLine->m_materialType;
+    if (grCollStatusIsValidWork(m_collLineWorkArray[touchId]) && isTouch(touchId) == true) {
+        return ((grCollStatusLineMaterialView*)m_collLineWorkArray[touchId].m_collisionLine)->m_materialType;
     }
     return 0;
 }
@@ -845,3 +870,105 @@ extern "C" void create__12grCollStatusFiQ212grCollStatus7Settingi(Heaps::HeapTyp
 }
 }
 
+
+// getLineSpeed in the map: the movement of the touched line under the matching shape corner.
+// HYPOTHESIS: the same check as grCollisionLineWork::isValid with the result flag declared first.
+extern "C" bool fn_80135FA0(grCollStatus* status, grCollStatus::TouchId touchId, Vec2f* out) {
+    if (touchId == 0xFF) {
+        return false;
+    }
+    if (grCollStatusIsValidWork(status->m_collLineWorkArray[touchId]) && status->isTouch(touchId) == true) {
+        Vec2f pos;
+        grCollShape* shape = status->m_currentCollShape;
+        switch (touchId) {
+        case grCollStatus::Touch_Down:
+            pos = shape->getDownPos();
+            break;
+        case grCollStatus::Touch_Up:
+            pos = shape->getTopPos();
+            break;
+        case grCollStatus::Touch_Right:
+            pos = shape->getRightPos();
+            break;
+        case grCollStatus::Touch_Left:
+            pos = shape->getLeftPos();
+            break;
+        default:
+            return false;
+        }
+        Vec2f tmp;
+        grCollision::calcLineVector(&status->m_collLineWorkArray[touchId], pos, &tmp, out);
+        return true;
+    }
+    return false;
+}
+
+extern "C" void fn_801371D8(grCollStatus* status, const grCollisionLineWork* work);
+
+static inline bool grCollStatusIsSameLine(const grCollisionLineWork& work, const grCollisionLineWork& other) {
+    bool same = false;
+    if (work.m_collisionLine == other.m_collisionLine) {
+        same = true;
+    }
+    return same;
+}
+
+// HYPOTHESIS: the three pointers of a work line are all set (one flag).
+static inline bool grCollStatusHasAllWork(const grCollisionLineWork& work) {
+    bool set = false;
+    if (work.m_collisionLine != NULL && work.m_collisionJoint != NULL && work.m_collision != NULL) {
+        set = true;
+    }
+    return set;
+}
+
+// HYPOTHESIS: grCollisionLineWork::isValid with the result flag declared first.
+static inline bool grCollStatusIsValidWorkB(const grCollisionLineWork& work) {
+    bool valid = false;
+    bool hasLineJoint = false;
+    if (work.m_collisionLine != NULL && work.m_collisionJoint != NULL) {
+        hasLineJoint = true;
+    }
+    if (hasLineJoint && work.m_collision != NULL) {
+        valid = true;
+    }
+    return valid;
+}
+
+// HYPOTHESIS: a line of an active joint of an enabled collision.
+static inline bool grCollStatusIsMovingWork(const grCollisionLineWork& work) {
+    if (grCollStatusIsValidWorkB(work) && work.m_collisionJoint->m_0x54_4 && work.m_collision->m_isEnabled) {
+        return true;
+    }
+    return false;
+}
+
+// reconstructIgnoreLine in the map: drops the remembered work lines that left the box.
+extern "C" void fn_801373E8(grCollStatus* status, const clAABBox2D* box) {
+    u32 i = 0;
+    while (true) {
+        if (i >= ((u8*)status)[0x7D]) {
+            break;
+        }
+        grCollisionLineWork work = status->m_collLineWorkArray[10 + i];
+        if (!grCollStatusIsMovingWork(work)) {
+            if (grCollStatusHasAllWork(work)) {
+                fn_801371D8(status, &work);
+                continue;
+            }
+            i++;
+            continue;
+        }
+        if (grCollStatusIsSameLine(work, status->m_collLineWorkArray[9])) {
+            i++;
+            continue;
+        }
+        grCollSegmentEx segment;
+        work.m_collision->getSegment(&segment, work.m_collisionLine, 0);
+        if (!box->checkIntersect(segment.m_segment)) {
+            fn_801371D8(status, &work);
+            continue;
+        }
+        i++;
+    }
+}

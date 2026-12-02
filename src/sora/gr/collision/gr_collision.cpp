@@ -7,6 +7,7 @@
 #include <gr/collision/gr_collision_test_types.h>
 #include <gr/ground.h>
 #include <mt/mt_ps_minmax.h>
+#include <nw4r/math/math_arithmetic.h>
 
 // HYPOTHESIS: each vertex owns a 16-byte pair, current position first and previous position second
 struct grCollVtxPair {
@@ -715,7 +716,7 @@ void grCollision::calcLineVector(const u32& lineId, const Vec2f& pos, Vec2f* out
     Vec2f tmp;
     u32 lineIdCopy = lineId;
     if (getLineWork(&lineIdCopy, &work)) {
-        calcLineVector1(&work, pos, &tmp, out);
+        calcLineVector(&work, pos, &tmp, out);
         return;
     }
     out->m_x = 0.0f;
@@ -726,37 +727,61 @@ Ground* grCollision::getReferenceGround(grCollisionLineWork* work) {
     return work->m_collisionJoint->m_ground;
 }
 
-void grCollision::calcLineVector1(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec) {
+// HYPOTHESIS: the segment reads inlined here index the vertices unsigned (lhz).
+struct grCollLineIndices {
+    u16 m_point0Index;
+    u16 m_point1Index;
+};
+
+static inline void grCollisionGetSegmentU(grCollision* coll, grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
+    grCollVtxPair* pairs = (grCollVtxPair*)coll->m_vtxPositions;
+    Vec2f p0;
+    p0 = pairs[((grCollLineIndices*)line)->m_point0Index].pos;
+    Vec2f p1;
+    p1 = pairs[((grCollLineIndices*)line)->m_point1Index].pos;
+    outSegment->m_segment.m_p0Pos = p0;
+    outSegment->m_segment.m_p1Pos = p1;
+    outSegment->m_unk10 = unk;
+}
+
+static inline void grCollisionGetPreSegmentU(grCollision* coll, grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
+    grCollVtxPair* pairs = (grCollVtxPair*)coll->m_vtxPositions;
+    Vec2f p0;
+    p0 = pairs[((grCollLineIndices*)line)->m_point0Index].prev;
+    Vec2f p1;
+    p1 = pairs[((grCollLineIndices*)line)->m_point1Index].prev;
+    outSegment->m_segment.m_p0Pos = p0;
+    outSegment->m_segment.m_p1Pos = p1;
+    outSegment->m_unk10 = unk;
+}
+
+void grCollision::calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec) {
     if (work->m_collisionJoint->m_0x54_4) {
-        grCollSegmentEx cur;
         grCollSegmentEx prev;
-        work->m_collision->getSegment(&cur, work->m_collisionLine, 0);
-        work->m_collision->getPreSegment1(&prev, work->m_collisionLine, 0);
-        Vec2f edge = prev.m_segment.m_p1Pos - prev.m_segment.m_p0Pos;
+        grCollSegmentEx cur;
+        grCollisionGetPreSegmentU(work->m_collision, &prev, work->m_collisionLine, 0);
+        grCollisionGetSegmentU(work->m_collision, &cur, work->m_collisionLine, 0);
         Vec2f toPos = pos - prev.m_segment.m_p0Pos;
+        Vec2f edge = prev.m_segment.m_p1Pos - prev.m_segment.m_p0Pos;
         float lengthSq = edge.m_x * edge.m_x + edge.m_y * edge.m_y;
         if (lengthSq > 0.0001f) {
             // how far along the line the point is, limited to the line itself
             float t = (edge.m_y * toPos.m_y + edge.m_x * toPos.m_x) / lengthSq;
-            if (t < 0.0f) {
-                t = 0.0f;
-            }
-            if (t > 1.0f) {
-                t = 1.0f;
-            }
+            // HYPOTHESIS: clamped with two float selects
+            float lo = 0.0f;
+            float hi = 1.0f;
+            t = nw4r::math::FSelect(t - lo, t, lo);
+            t = nw4r::math::FSelect(t - hi, hi, t);
             // the movement of the line at that point since the previous frame
-            Vec2f move1 = cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos;
-            Vec2f move0 = cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos;
-            *outVec = move0 * (1.0f - t) + move1 * t;
+            *outVec = (cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) * (1.0f - t) + (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos) * t;
         } else {
-            Vec2f sum = (cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) + (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos);
-            *outVec = sum * 0.5f;
+            *outVec = ((cur.m_segment.m_p0Pos - prev.m_segment.m_p0Pos) + (cur.m_segment.m_p1Pos - prev.m_segment.m_p1Pos)) * 0.5f;
         }
         *outPos = pos + *outVec;
     } else {
         *outPos = pos;
-        outVec->m_x = 0.0f;
         outVec->m_y = 0.0f;
+        outVec->m_x = 0.0f;
     }
 }
 
