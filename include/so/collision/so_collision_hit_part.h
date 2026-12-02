@@ -37,7 +37,13 @@ struct soCollisionHitData {
         Vec3f m_endOffsetPos;
         float m_size;
         soCollision::ShapeType m_shapeType : 8;
+#ifdef GR_YAKUMONO_UNIT
+        u8 m_noTargetFlag;
+        u8 m_attribute;
+        char _0x1f;
+#else
         char _0x1d[3];
+#endif
         Height m_height;
         unsigned int m_nodeIndex;
     };

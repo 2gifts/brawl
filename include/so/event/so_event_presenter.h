@@ -84,7 +84,12 @@ public:
     void addObserverSub(s32 manageId, T* obsvr, s8 p3); // BYTES: a call into sora_melee in the fighter RELs
 #else
     void addObserverSub(s32 manageId, T* obsvr, s8 p3) {
-#if defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
+#if defined(GR_YAKUMONO_UNIT)
+        bool check4 = false;
+        bool check3 = false;
+        bool check2 = false;
+        bool check1 = false;
+#elif defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
         s32 removeID;
         bool check3, check4, check1, check2;
         check4 = false;
