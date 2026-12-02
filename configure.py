@@ -3759,6 +3759,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionCatchEventObserver_part1.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionCatchEventObserver_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionAttackEventObserver_part1.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/so/so_instance_manager_full_property_84618.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionAttackEventObserver_part2.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionSearchEventObserver_part1.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionSearchEventObserver_part2.cpp"),

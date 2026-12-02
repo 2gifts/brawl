@@ -1165,6 +1165,9 @@ mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionHitEventObserver_pa
 mo_melee/sora_melee/so/so_instance_unit_lifecycle_soCollisionAttackEventObserver_part1.cpp:
 	.text       start:0x000845D8 end:0x00084618
 
+mo_melee/sora_melee/so/so_instance_manager_full_property_84618.cpp:
+	.text       start:0x00084618 end:0x00084CC4
+
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_PC13acAnimCmdConv_84CC4.cpp:
 	.text       start:0x00084CC4 end:0x00084CF8
 
