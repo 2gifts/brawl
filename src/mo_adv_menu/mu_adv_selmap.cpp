@@ -27,8 +27,6 @@ extern "C" void fn_8003DBA8(Vec2f* vec);
 // GameGlobal::getNameCount() and GameGlobal::getName(number, buffer): the names that were saved
 // gfSceneRoot::layerUpdateFrame(layer), gfSceneRoot::removeInfoCamResAnm() and gfSceneRoot::setInfoCamResAnm(animation)
 // The scene module: the loader of the pack (load(heap, path, archive, size) and isLoaded())
-extern "C" void fn_1_3D44(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size);
-extern "C" bool fn_1_3E50(scResourceLoader* loader);
 // nw4r::g3d::ScnGroup::Construct(allocator, size, capacity)
 extern "C" nw4r::g3d::G3dObj* fn_801AB6CC(MEMAllocator* allocator, u32* size, int capacity);
 // nw4r::g3d::ScnMdlExpand::Construct(allocator, size, capacity, base model) and PushBack(object, node name)
@@ -86,7 +84,7 @@ muAdvSelmapTask::muAdvSelmapTask()
     m_startButton = -1;
     m_archive = new (Heaps::MenuResource) gfArchive();
     m_loader = new (Heaps::MenuResource) scResourceLoader();
-    fn_1_3D44(m_loader, Heaps::MenuResource, "menu2/sc_adv_selmap.pac", m_archive, 0);
+    m_loader->loadResourceFullWork(Heaps::MenuResource, "menu2/sc_adv_selmap.pac", m_archive, 0);
     muMenu::loadMenuSound();
 }
 
@@ -293,7 +291,7 @@ void muAdvSelmapTask::processDefault() {
     }
     fn_800B9984(&m_controllers[0]);
     fn_800B9984(&m_controllers[1]);
-    if (fn_1_3E50(m_loader) && muMenu::isLoadFinishMenuSound()) {
+    if (m_loader->isLoaded() && muMenu::isLoadFinishMenuSound()) {
         mainProc();
     }
     if (m_result != 2 && m_result != 3 && m_result != 4 && m_result != 5 && m_result != 6) {
@@ -1028,7 +1026,7 @@ struct muAdvSelmapMenuBits {
 
 // Waits for the pack and the menu sound, then binds the camera and creates the models, the texts and the scene.
 int muAdvSelmapTask::stepLoadMain(muAdvSelmapTask* task) {
-    if (!fn_1_3E50(task->m_loader)) {
+    if (!task->m_loader->isLoaded()) {
         return task->m_step;
     }
     if (!muMenu::isLoadFinishMenuSound()) {

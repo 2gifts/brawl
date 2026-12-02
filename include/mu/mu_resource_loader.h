@@ -2,11 +2,11 @@
 
 #include <StaticAssert.h>
 #include <gf/gf_file_io_handle.h>
+#include <sr/sr_common.h>
 #include <types.h>
 
 class scResourceLoader;
-// The scene module: scResourceLoader::freeResource()
-extern "C" void fn_1_406C(scResourceLoader* loader);
+class gfArchive;
 
 // A resource loader of the scene module that reads a pack of files (it starts with a file handle).
 class scResourceLoader {
@@ -34,5 +34,8 @@ public:
         m_unk14 = 0xFF;
         m_flagC = 0;
     }
-    ~scResourceLoader() { fn_1_406C(this); }
+    ~scResourceLoader() { freeResource(); }
+    void* loadResourceFullWork(Heaps::HeapType heap, const char* path, gfArchive* archive, int size);
+    bool isLoaded();
+    void freeResource();
 };

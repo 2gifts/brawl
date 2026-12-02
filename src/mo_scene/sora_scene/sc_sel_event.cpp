@@ -17,7 +17,6 @@
 // Starts the read of a pack of the scene module into the archive (scResourceLoader of the scene module).
 extern "C" void fn_1_3C68(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size);
 // Tells whether the pack is read.
-extern "C" bool fn_1_3E50(scResourceLoader* loader);
 // Makes the scene root of a pack of the main module.
 extern "C" MenuRoot* fn_800AFBFC(const char* name, int heap, gfArchive* archive, int index);
 
@@ -62,7 +61,7 @@ void scSelEvent::start() {
 }
 
 s32 scSelEvent::process() {
-    if (m_work->m_task == NULL && fn_1_3E50(m_loader)) {
+    if (m_work->m_task == NULL && m_loader->isLoaded()) {
         m_work->m_root = fn_800AFBFC("EventTask", 0x100, m_archive, 10);
         CameraController::getInstance()->changeInput(CameraController::MenuFixed);
         m_work->m_task = muEventTask::create(m_work->m_root->scene, &m_setting, m_archive);
