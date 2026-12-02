@@ -550,3 +550,4 @@ s32 PFPATH_CheckExtShortName(PF_STR* p_str, u32 target, u32 wildcard) {
     }
     return result;
 }
+
