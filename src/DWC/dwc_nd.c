@@ -5,7 +5,9 @@
 typedef struct NdContext {
     void (*callback)(int, int, int);
     void (*cleanupCallback)(void);
-    char pad[0x51b8];
+    char pad8[0x40];
+    int unk48;
+    char pad4C[0x5174];
     char thread[1];
 } NdContext;
 typedef struct { char data[0x18]; } OSMutex;
@@ -327,14 +329,14 @@ int DWCi_NdSetAttr(const char* attr0, const char* attr1, const char* attr2) {
 }
 
 // TODO: clean up, give variables real names
-extern void fn_80352260(int, void *, void *);
-extern void fn_80335390(void);
-extern void fn_80335450(void);
+// HYPOTHESIS: the map names the target at this address DWCi_Auth_AbortAuthentication; the call passes three arguments.
+extern void DWCi_Auth_AbortAuthentication(int, void *, void *);
+void* DWC_Alloc(int, unsigned long);
 
 // TODO: clean up, give variables real names
 void fn_8035874C(int arg0, int arg1) {
     lbl_805A1030[0] = (void*)arg1;
-    fn_80352260(arg0, fn_80335390, fn_80335450);
+    DWCi_Auth_AbortAuthentication(arg0, (void*)DWC_Alloc, (void*)DWC_Free);
 }
 
 // TODO: clean up, give variables real names
@@ -389,10 +391,10 @@ typedef struct { char pad[12]; Entry *entries; int count; } Context;
 extern char lbl_8048E650[];
 extern void *memset(void *, int, unsigned long);
 extern int fn_803968E4(void *, const char *, char **);
-extern int fn_803960EC(void *, char **, int *);
-extern void fn_8034F028(void *, const void *, unsigned int);
+extern int NHTTPGetBodyBuffer(void *, char **, int *);
+extern void DWCi_Np_CPUCopyFast(void *, const void *, unsigned int);
 extern unsigned int fn_803568D0(void *, const char *, int);
-extern int fn_80392AB8(const char *, int);
+extern int NHTTPi_strToInt(const char *, int);
 // TODO: clean up, give variables real names
 int fn_80358490(void *arg0, Context *ctx) {
  char *body;
@@ -405,7 +407,7 @@ int fn_80358490(void *arg0, Context *ctx) {
  Entry *entry;
  memset(ctx->entries, 0, ctx->count * 0xb0);
  if (fn_803968E4(arg0, lbl_8048E650, &value) > 0 && value[0] == '0' && value[1] == 0) return 1;
- size = fn_803960EC(arg0, &body, &ignored);
+ size = NHTTPGetBodyBuffer(arg0, &body, &ignored);
  if (size > 0) {
   pos = 0;
   for (i = 0; i < ctx->count; i++) {
@@ -421,7 +423,7 @@ int fn_80358490(void *arg0, Context *ctx) {
      if (body[pos] == '\n') {
       if (field == 5) {
        if (pos - 1 - start > 8) goto done;
-       n = fn_80392AB8(body + start, pos - 1 - start);
+       n = NHTTPi_strToInt(body + start, pos - 1 - start);
        if (n < 0) goto done;
        entry->number = n;
       }
@@ -435,25 +437,25 @@ int fn_80358490(void *arg0, Context *ctx) {
       switch (field) {
        case 0:
         if ((unsigned int)(pos-start) > 0x20) goto done;
-        fn_8034F028(entry->a, body+start, pos-start); break;
+        DWCi_Np_CPUCopyFast(entry->a, body+start, pos-start); break;
        case 1:
         n = pos-start;
         if ((unsigned int)((n & ~3) - (n >> 2)) > 0x66) goto done;
         len = fn_803568D0(buffer, body+start, n);
-        fn_8034F028(entry->b, buffer, len > 0x66 ? 0x66 : len);
+        DWCi_Np_CPUCopyFast(entry->b, buffer, len > 0x66 ? 0x66 : len);
         entry->end = 0; break;
        case 2:
         if ((unsigned int)(pos-start) > 10) goto done;
-        fn_8034F028(entry->c, body+start, pos-start); break;
+        DWCi_Np_CPUCopyFast(entry->c, body+start, pos-start); break;
        case 3:
         if ((unsigned int)(pos-start) > 10) goto done;
-        fn_8034F028(entry->d, body+start, pos-start); break;
+        DWCi_Np_CPUCopyFast(entry->d, body+start, pos-start); break;
        case 4:
         if ((unsigned int)(pos-start) > 10) goto done;
-        fn_8034F028(entry->e, body+start, pos-start); break;
+        DWCi_Np_CPUCopyFast(entry->e, body+start, pos-start); break;
        case 5:
         if (pos-start > 8) goto done;
-        n = fn_80392AB8(body+start, pos-start);
+        n = NHTTPi_strToInt(body+start, pos-start);
         if (n < 0) goto done;
         entry->number = n; break;
       }
@@ -517,4 +519,169 @@ int DWCi_NdCancelAsync(void) {
     *(int*)lbl_805A0FFC = 0;
     OSUnlockMutex((OSMutex*)lbl_80534580);
     return 0;
+}
+
+int NHTTPGetConnectionStatus(int);
+int fn_80395E04(int);
+void fn_803962D4(void*);
+
+int DWC_NdCleanupAsync(void);
+
+int fn_80355EFC(void) {
+    int state;
+    int doCleanup = 0;
+    int error;
+    OSLockMutex(&lbl_805344B0);
+    error = lbl_805A0FF0[0];
+    state = lbl_805A0FEC;
+    if (error == 0 && state == 4) {
+        doCleanup = 1;
+    } else {
+        if ((unsigned int)(lbl_805A0FEC - 3) <= 1) {
+            lbl_805A0FEC = 1;
+        }
+    }
+    if (error == 4) {
+        lbl_805A0FEC = 0;
+        lbl_805A0FF0[0] = 0;
+    }
+    OSUnlockMutex(&lbl_805344B0);
+    if (doCleanup) {
+        DWC_NdCleanupAsync();
+        lbl_805A0FEC = 0;
+        lbl_805A0FF0[0] = 0;
+    }
+    return state;
+}
+
+// Same layouts as DWCDate and DWCTime in dwc_nastime.h.
+typedef struct { int mday; int month; int year; int wday; int yday; } NdDate;
+typedef struct { int sec; int min; int hour; int msec; int usec; } NdTime;
+// HYPOTHESIS: fn_8034F5C4 converts seconds to a broken-down time with this layout.
+typedef struct { int sec; int min; int hour; int mday; int mon; int year; int wday; int yday; } NdTm;
+unsigned long long fn_8034F57C(void);
+int DWCi_Auth_GetServerTimeOffsetInSeconds(long long*);
+NdTm* fn_8034F5C4(unsigned long long*);
+
+int DWC_GetDateTime(NdDate* date, NdTime* time) {
+    long long offset;
+    unsigned long long t;
+    int ok;
+    NdTm* tm;
+    t = fn_8034F57C();
+    ok = DWCi_Auth_GetServerTimeOffsetInSeconds(&offset);
+    if (ok) {
+        t += offset;
+    }
+    tm = fn_8034F5C4(&t);
+    date->year = tm->year + 1900;
+    date->month = tm->mon;
+    date->mday = tm->mday;
+    date->yday = tm->yday;
+    date->wday = tm->wday;
+    time->hour = tm->hour;
+    time->min = tm->min;
+    time->sec = tm->sec;
+    time->msec = 0;
+    time->usec = 0;
+    return ok;
+}
+
+void fn_80357170(void (*)(void));
+
+int DWC_NdCleanupAsync(void) {
+    if (lbl_805A0FEC == 0) {
+        DWCi_NdSetError(2, 0);
+        return 0;
+    }
+    OSLockMutex(&lbl_805344B0);
+    if (lbl_805A0FEC == 0) {
+        DWCi_NdSetError(2, 0);
+        OSUnlockMutex(&lbl_805344B0);
+        return 0;
+    }
+    lbl_805A0FEC = 2;
+    OSUnlockMutex(&lbl_805344B0);
+    lbl_805A0FE8->cleanupCallback = NdCleanupCallback;
+    if (lbl_805A0FE8->unk48 == 0) {
+        void (*cleanup)(void);
+        OSJoinThread(lbl_805A0FE8->thread, 0);
+        cleanup = lbl_805A0FE8->cleanupCallback;
+        DWC_Free(10, lbl_805A0FE8, 0);
+        lbl_805A0FE8 = 0;
+        if (cleanup != 0) {
+            cleanup();
+        }
+    } else {
+        fn_80357170(DWCi_NdCleanupCallback);
+    }
+    return 1;
+}
+
+unsigned long strlen(const char*);
+
+
+
+// HYPOTHESIS: the SVL token result is 0x174 bytes with the token string at 0x45.
+typedef struct SvlResult {
+    int unk0;
+    char head[0x41];
+    char token[0x174 - 0x45];
+} SvlResult;
+int DWCi_Auth_IsFinished(void);
+int DWCi_Auth_IsSucceeded(void);
+int DWCi_Auth_GetErrorCode(void);
+void DWCi_Auth_ProcessAuthentication(void);
+SvlResult* fn_80352BE0(void);
+void DWCi_SetError(int, int);
+
+// HYPOTHESIS: the original keeps this message as its own data object rather than a pooled literal.
+char lbl_8048E660[] = "[svl] Unknown Error Code:%d
+";
+
+int fn_80358764(void) {
+    SvlResult* result;
+    int error;
+    if (DWCi_Auth_IsFinished()) {
+        if (DWCi_Auth_IsSucceeded()) {
+            result = (SvlResult*)lbl_805A1030[0];
+            if (result != 0) {
+                *result = *fn_80352BE0();
+            }
+            if (strlen(result->token) == 0) {
+                DWCi_SetError(16, -24101);
+                return 4;
+            }
+            return 3;
+        }
+        error = DWCi_Auth_GetErrorCode();
+        switch (error) {
+        case -20100:
+        case -20101:
+        case -20102:
+        case -20103:
+        case -20104:
+        case -20105:
+        case -20106:
+        case -20107:
+        case -20108:
+        case -20109:
+        case -20110:
+            error -= 4000;
+            break;
+        default:
+            if (error <= -20111 && error >= -20999) {
+                error -= 4000;
+            } else if (error <= -23000 && error >= -23999) {
+                error -= 2000;
+            } else {
+                DWC_Printf(0x1000000, lbl_8048E660, error);
+            }
+            break;
+        }
+        DWCi_SetError(16, error);
+        return 4;
+    }
+    DWCi_Auth_ProcessAuthentication();
+    return 2;
 }
