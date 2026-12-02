@@ -343,9 +343,9 @@ void fn_40_50DC(void* self, u8 id);
 void fn_40_51F4(void* self, u8 id);
 void fn_40_7CAC(void* self);
 void setParamPattern__9ftManagerFi(void* self, s32 val);
-void* fn_27_232338(void* self, void* key);
+void* getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(void* self, void* key);
 void setObserveFlag__9stTriggerFb(void* self, u8 val);
-void fn_27_2323A0(void* self, StageMgr* p);
+void eraseActTrigger__12stTriggerMngFP11stTriggerCB(void* self, StageMgr* p);
 void setFrameTrigger__9stTriggerFf(void* self, f32 f);
 void fn_27_234660(void* self, void* p);
 void playSE__9sndSystemF5SndIDiiii(void* snd, s32 id, s32 a, s32 b, s32 c, s32 d);
@@ -369,11 +369,11 @@ void fn_40_E914(StageMgr* self) {
     if (self->unk10->b6 != 0) {
         setParamPattern__9ftManagerFi(g_ftManager, 0);
     }
-    r30 = fn_27_232338(g_stTriggerMng, (char*)self->unk10 + 8);
+    r30 = getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(g_stTriggerMng, (char*)self->unk10 + 8);
     if (r30 != 0) {
         setObserveFlag__9stTriggerFb(r30, 1);
     }
-    fn_27_2323A0(g_stTriggerMng, self);
+    eraseActTrigger__12stTriggerMngFP11stTriggerCB(g_stTriggerMng, self);
     if (self->unk10->b7 == 0) {
         setFrameTrigger__9stTriggerFf(self->unk18, self->unk10->f0);
     } else if (self->unk10->b7 == 1) {
@@ -503,7 +503,7 @@ void cancelFill__8efScreenFP14efScreenHandlef(efScreen*, Handle, float);
 void fn_40_533C(void*);
 void fn_40_7CF8(void*);
 void setParamPattern__9ftManagerFi(void*, int);
-void* fn_27_232338(void*, void*);
+void* getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(void*, void*);
 void setObserveFlag__9stTriggerFb(void*, int);
 }
 
@@ -630,7 +630,7 @@ extern "C" void fn_40_ED98(Self* s) {
     if (s->pending) {
         fn_40_533C(s->owner);
         setParamPattern__9ftManagerFi(g_ftManager, 1);
-        void* p = fn_27_232338(g_stTriggerMng, s->data->key);
+        void* p = getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(g_stTriggerMng, s->data->key);
         if (p) {
             setObserveFlag__9stTriggerFb(p, 1);
         }
@@ -807,7 +807,7 @@ extern "C" {
 extern void* g_stTriggerMng;
 void setTriggerFlag__12stTriggerMngFP13stTriggerData(void*, void*);
 void fn_40_533C(void*);
-void fn_27_2323A0(void*, void*);
+void eraseActTrigger__12stTriggerMngFP11stTriggerCB(void*, void*);
 }
 
 extern "C" void fn_40_F448(char* self) {
@@ -817,7 +817,7 @@ extern "C" void fn_40_F448(char* self) {
     setTriggerFlag__12stTriggerMngFP13stTriggerData(g_stTriggerMng,
                                                    *(char**)(self + 0x18) + 8);
     fn_40_533C(*(void**)(self + 0x0c));
-    fn_27_2323A0(g_stTriggerMng, self);
+    eraseActTrigger__12stTriggerMngFP11stTriggerCB(g_stTriggerMng, self);
     *(unsigned char*)(self + 0x1c) = 4;
 }
 }
@@ -907,7 +907,7 @@ extern void* g_ftManager;
 extern char* g_Stage;
 void setTriggerFlag__12stTriggerMngFP13stTriggerData(void*, void*);
 void fn_40_50DC(void*, int);
-void fn_27_2323A0(void*, void*);
+void eraseActTrigger__12stTriggerMngFP11stTriggerCB(void*, void*);
 void setFighterOperationStatusAll__9ftManagerFi(void*, int);
 }
 
@@ -916,7 +916,7 @@ extern "C" void fn_40_F628(char* self) {
     
     setTriggerFlag__12stTriggerMngFP13stTriggerData(g_stTriggerMng, (char*)*(char**)(self + 0x18) + 0x10);
     fn_40_50DC(*(void**)(self + 0x0c), 0xff);
-    fn_27_2323A0(g_stTriggerMng, self);
+    eraseActTrigger__12stTriggerMngFP11stTriggerCB(g_stTriggerMng, self);
     
     *(unsigned char*)(g_Stage + 0xe9) = 1;
     *(unsigned char*)(g_Stage + 0x19e) = 1;
@@ -933,7 +933,7 @@ extern "C" {
 struct TriggerMng;
 extern TriggerMng* g_stTriggerMng;
 extern unsigned char lbl_40_data_2070[];
-void fn_27_2322E4(TriggerMng*, void*);
+void addItemCreatePointerList__12stTriggerMngFP19stTriggerItemCreator(TriggerMng*, void*);
 
 void* fn_40_F6E8(void* self, void* item) {
     unsigned int* p = (unsigned int*)self;
@@ -944,7 +944,7 @@ void* fn_40_F6E8(void* self, void* item) {
     p[4] = (unsigned int)item;
     unsigned char x = ((unsigned char*)item)[0x14];
     p[5] = (unsigned int)(x != 0);
-    fn_27_2322E4(g_stTriggerMng, self);
+    addItemCreatePointerList__12stTriggerMngFP19stTriggerItemCreator(g_stTriggerMng, self);
     return self;
 }
 }

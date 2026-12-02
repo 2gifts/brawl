@@ -30,9 +30,6 @@ grCollisionLine* fn_80111B60(grCollision* collision, u16 index);
 
 // sora_melee: grCollision::createHeap(Stage*, grCollData*, Ground*, int, int)
 grCollision* fn_27_2753FC(Stage* stage, grCollData* data, Ground* ground, int unk1, int heap);
-// stTriggerMng::crearTrigger / eraseObsTrigger
-void fn_27_232C18(stTriggerMng* mng);
-void fn_27_232374(stTriggerMng* mng, void* trigger);
 // stAreaManager: the singleton, its constructor, initMng and eraseAll
 extern stAreaManager* lbl_27_bss_5780;
 }
@@ -294,7 +291,7 @@ void stEdit::deleteStageBlocks() {
             deleteBlock(block);
         }
         m_blockCount = 0;
-        fn_27_232C18(m_triggerMng);
+        m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
     for (i = 0; i < m_seCount; i++) {
@@ -316,7 +313,7 @@ static inline void deleteEditBlocks(stEdit* st) {
             st->deleteBlock(block);
         }
         st->m_blockCount = 0;
-        fn_27_232C18(st->m_triggerMng);
+        st->m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
     for (i = 0; i < st->m_seCount; i++) {
@@ -1272,7 +1269,7 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
             deleteBlock(&m_blocks[i]);
         }
         m_blockCount = 0;
-        fn_27_232C18(m_triggerMng);
+        m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
     for (int i = 0; i < m_seCount; i++) {
@@ -1401,7 +1398,7 @@ void stEdit::deleteBlock(stEditBlock* block) {
         block->m_ground = NULL;
     }
     if (block->m_trigger != NULL) {
-        fn_27_232374(m_triggerMng, block->m_trigger);
+        m_triggerMng->eraseObsTrigger(reinterpret_cast<stObsTriggerCB*>(block->m_trigger));
         block->m_trigger = NULL;
     }
     if (block->m_data != NULL) {
@@ -2087,7 +2084,6 @@ namespace jj_22FD24 {
 extern "C" {
 void free__13gfHeapManagerFPv(void*);
 void deleteBlock__6stEditFP11stEditBlock(void*, void*);
-void fn_27_232C18(void*);
 void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 void* __ct__13stAreaManagerFv(void*);
 void eraseAll__13stAreaManagerFv(void*);
@@ -2147,7 +2143,7 @@ extern "C" void fn_27_22FD24(Object* self) {
         for (i = 0; i < count; ++i, ++entry)
             deleteBlock__6stEditFP11stEditBlock(self, entry);
         self->count = 0;
-        fn_27_232C18(self->a0);
+        static_cast<stTriggerMng*>(self->a0)->crearTrigger();
         if (!lbl_27_bss_5780) {
             void* p = __nw__FUlQ25Heaps8HeapType(0x54, 2);
             if (p)

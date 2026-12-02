@@ -30,9 +30,6 @@ grCollisionLine* fn_80111B60(grCollision* collision, u16 index);
 
 // sora_melee: grCollision::createHeap(Stage*, grCollData*, Ground*, int, int)
 grCollision* fn_27_2753FC(Stage* stage, grCollData* data, Ground* ground, int unk1, int heap);
-// stTriggerMng::crearTrigger / eraseObsTrigger
-void fn_27_232C18(stTriggerMng* mng);
-void fn_27_232374(stTriggerMng* mng, void* trigger);
 // stAreaManager: the singleton, its constructor, initMng and eraseAll
 extern stAreaManager* lbl_27_bss_5780;
 }
@@ -292,7 +289,7 @@ stEdit::~stEdit() {
             deleteBlock(block);
         }
         m_blockCount = 0;
-        fn_27_232C18(m_triggerMng);
+        m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
     snd3DGenerator* snd = m_snd;
@@ -1248,7 +1245,7 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
             deleteBlock(&m_blocks[i]);
         }
         m_blockCount = 0;
-        fn_27_232C18(m_triggerMng);
+        m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
     for (int i = 0; i < m_seCount; i++) {
@@ -1377,7 +1374,7 @@ void stEdit::deleteBlock(stEditBlock* block) {
         block->m_ground = NULL;
     }
     if (block->m_trigger != NULL) {
-        fn_27_232374(m_triggerMng, block->m_trigger);
+        m_triggerMng->eraseObsTrigger(reinterpret_cast<stObsTriggerCB*>(block->m_trigger));
         block->m_trigger = NULL;
     }
     if (block->m_data != NULL) {

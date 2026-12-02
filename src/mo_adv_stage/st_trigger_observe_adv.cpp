@@ -11,8 +11,6 @@
 // stTriggerMng::unValidItemCreate, stTriggerMng::checkGimmickInfofromAreaID).
 // TODO: clean up - declare them as members once their sora_melee units are decompiled.
 extern "C" bool fn_27_2340A0(stTrigger* trigger);
-extern "C" void fn_27_233354(stTriggerMng* triggerMng, int genId);
-extern "C" void fn_27_2323EC(stTriggerMng* triggerMng, int areaId, void* info);
 
 // The gimmick information stTriggerMng::checkGimmickInfofromAreaID fills (0x14 bytes, the kind is the u16 at 0x2).
 // HYPOTHESIS: the names.
@@ -68,7 +66,7 @@ void stAreaEventReciverKeyTrigger::reciveEvent(gfArea* area, gfArea* other) {
     if (reinterpret_cast<gfAreaGroupView*>(other)->m_kind == 3) {
         BaseItem* item = itManager::getInstance()->getItemFromAreaId(other->m_id);
         if (item != NULL && reinterpret_cast<BaseItemKeyView*>(item)->m_kind == 0x47) {
-            fn_27_233354(g_stTriggerMng, reinterpret_cast<BaseItemKeyView*>(item)->m_genId);
+            g_stTriggerMng->unValidItemCreate(reinterpret_cast<BaseItemKeyView*>(item)->m_genId);
             item->remove();
             m_owner->setAreaSleep(true);
             *m_flag = true;
@@ -93,7 +91,7 @@ void stAreaEventReciverTruckTrigger::reciveEvent(gfArea* area, gfArea* other) {
     if (reinterpret_cast<gfAreaGroupView*>(other)->m_kind == 2) {
         stGimmickInfo info;
         memset(&info, 0, sizeof(info));
-        fn_27_2323EC(g_stTriggerMng, other->m_id, &info);
+        g_stTriggerMng->checkGimmickInfofromAreaID(other->m_id, reinterpret_cast<stTriggerGimmickInfo*>(&info));
         if (info.m_kind == 0x3B) {
             *m_flag = true;
         }

@@ -189,7 +189,7 @@ extern const float lbl_40_rodata_688;
 extern int g_stTriggerMng;
 
 void applyEndFrame__19grGimmickMotionPathFv(void* self);
-void* fn_27_232338(int a, void* b);
+void* getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(int a, void* b);
 void setObserveFlag__9stTriggerFb(void* self, unsigned char val);
 void stopGimmickSE__9grGimmickFUl(void* self, unsigned long v);
 void stopGimmickEffect__9grGimmickFUl(void* self, unsigned long v);
@@ -205,7 +205,7 @@ void fn_40_32F14(void* self) {
     o = *(Base**)(s + 0xCC);
     o->slot92();
     *(int*)(s + 0x164) = 0;
-    void* ret = fn_27_232338(g_stTriggerMng, *(char**)(s + 0x150) + 0x1E4);
+    void* ret = getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(g_stTriggerMng, *(char**)(s + 0x150) + 0x1E4);
     setObserveFlag__9stTriggerFb(ret, 0);
     stopGimmickSE__9grGimmickFUl(self, 1);
     stopGimmickEffect__9grGimmickFUl(self, 1);

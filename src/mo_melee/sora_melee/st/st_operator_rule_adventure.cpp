@@ -258,12 +258,12 @@ extern "C" {
 extern void* g_GameGlobal;
 extern f32 lbl_27_rodata_40C8;
 void initEndProduction__23stOperatorRuleAdventureFi(u8*, s32);
-void* fn_27_232304(const void*, int, u32);
+void* getAdvTriggerFromID__12stTriggerMngFiUc(const void*, int, u32);
 }
 
 inline bool checkTrigger(u8* obj) {
     if (g_stTriggerMng != NULL) {
-        u8* node = (u8*)fn_27_232304(g_stTriggerMng, 0x3e8, 0);
+        u8* node = (u8*)getAdvTriggerFromID__12stTriggerMngFiUc(g_stTriggerMng, 0x3e8, 0);
         if (node != NULL && node[0x2c] != 0) {
             obj[0x605] = 1;
             return true;

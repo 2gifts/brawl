@@ -253,6 +253,9 @@ public:
     void setFighterPos(int player, Vec3f* pos);
     // HYPOTHESIS: the camera offset argument contains two floats.
     void setCameraAdvCameraOffset(Vec2f* offset);
+    void notifyEnemyEventOnHit(int createId, u32 taskId, u32 damage, gfTask::Category category);
+    void notifyEnemyEventCreateForLeftWnBossPackn(u32 createId);
+    void notifyEnemyEventCreateForRightWnBossPackn(u32 createId);
 };
 
 #endif

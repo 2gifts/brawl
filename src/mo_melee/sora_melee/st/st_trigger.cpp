@@ -1,4 +1,10 @@
+#define ST_TRIGGER_IMPL
+#include <sora_adv_stage/st_adventure2.h>
 #include <st/st_trigger.h>
+#include <ad/ad_keep_manager.h>
+#include <gm/gm_global.h>
+#include <st/stage.h>
+#include <string.h>
 #include <types.h>
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
@@ -11,6 +17,570 @@ extern "C" {
     void* __dynamic_cast(void* ptr, long vtblOffset, const void* target, const void* source, int isRef);
 
 } // extern "C"
+
+// HYPOTHESIS: layouts of the stage's enemy/item creators, only the fields stTriggerMng reads.
+struct stTriggerEnemyInfo {
+    char _pad0[0x1C];
+    u16 m_emKindId;
+    char _pad1E[0x65 - 0x1E];
+    u8 unk65;
+    char _pad66[2];
+    u8 unk68;
+    char _pad69[0x74 - 0x69];
+    u8 unk74;
+    char _pad75[0x7C - 0x75];
+    u16 m_kindId;
+    char _pad7E;
+    u8 unk7F;
+};
+
+struct stTriggerEnemyCreator {
+    char _pad0[0x90];
+    stTriggerEnemyInfo* m_info;
+};
+
+struct stTriggerItemInfo {
+    char _pad0[8];
+    u32 m_genId;
+};
+
+struct stTriggerItemCreator {
+    char _pad0[0xC];
+    int m_state;
+    stTriggerItemInfo* m_info;
+};
+
+void stTriggerMng::addEnemyCreatePointerList(stTriggerEnemyCreator* creator) {
+    m_enemyCreateList[m_enemyCreateNum] = creator;
+    m_enemyCreateNum++;
+}
+
+void stTriggerMng::addItemCreatePointerList(stTriggerItemCreator* creator) {
+    m_itemCreateList[m_itemCreateNum] = creator;
+    m_itemCreateNum++;
+}
+
+stTrigger* stTriggerMng::getAdvTriggerFromID(int triggerId, u8 keepKind) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->m_id == triggerId && trigger->m_keepKind == keepKind) {
+            return trigger;
+        }
+    }
+    return NULL;
+}
+
+stTrigger* stTriggerMng::getAdvTriggerFromID(stTriggerData* triggerData) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->m_id == triggerData->m_triggerId && trigger->m_keepKind == triggerData->m_keepKind) {
+            return trigger;
+        }
+    }
+    return NULL;
+}
+
+void stTriggerMng::eraseObsTrigger(stObsTriggerCB* obsTrigger) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->m_obsTriggerCB == obsTrigger) {
+            trigger->m_isErase = true;
+        }
+    }
+}
+
+void stTriggerMng::eraseActTrigger(stTriggerCB* actTrigger) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->unk20 == actTrigger) {
+            trigger->m_isEraseCB = true;
+        }
+        if (trigger->unk24 == actTrigger) {
+            trigger->m_isEraseCB = true;
+        }
+        if (trigger->unk28 == actTrigger) {
+            trigger->m_isEraseCB = true;
+        }
+    }
+}
+
+u16 stTriggerMng::getEnemyKindIdForEmGenerator(u32 index) {
+    return m_enemyCreateList[index]->m_info->m_emKindId;
+}
+
+extern "C" {
+// Names come from the module map only by address.
+u32 fn_27_263AD0(Yakumono* yakumono, int index);
+void fn_27_263A48(Yakumono* yakumono, bool sleep);
+int fn_40_13340(stTriggerEnemyCreator* creator, u32 createId, int message);
+bool fn_40_13840(stTriggerEnemyCreator* creator);
+int fn_40_138F0(stTriggerEnemyCreator* creator, int kindId, void* desc);
+bool fn_40_F8E0(stTriggerItemCreator* creator, u32 genId, void* result);
+}
+
+void stTriggerMng::createActTriggerPointerList() {
+    if (m_enemyCreateList == NULL) {
+        m_enemyCreateList = new (Heaps::StageInstance) stTriggerEnemyCreator*[0x80];
+        memset(m_enemyCreateList, 0, 0x200);
+    }
+    if (m_itemCreateList == NULL) {
+        m_itemCreateList = new (Heaps::StageInstance) stTriggerItemCreator*[0x40];
+        memset(m_itemCreateList, 0, 0x100);
+    }
+}
+
+stTrigger* stTriggerMng::createTrigger(Gimmick::AreaKind gimmickKind, int triggerId) {
+    stTrigger* trigger = NULL;
+    if (triggerId != -1) {
+        trigger = getAdvTriggerFromID(triggerId, 0);
+    }
+    if (trigger == NULL) {
+        trigger = new (Heaps::StageInstance) stTrigger(gimmickKind);
+        trigger->m_id = triggerId;
+        trigger->m_keepKind = 0;
+        utListNode* tail;
+        for (tail = m_triggerList.getHead(); tail != NULL; tail = tail->m_next) {
+        }
+        m_triggerList.addTail(trigger);
+    }
+    if (triggerId == 0 && !trigger->m_isLockValid) {
+        trigger->m_isValid = true;
+    }
+    return trigger;
+}
+
+static inline bool getObsAreaID(stObsTriggerCB* cb, int* areaId) {
+    if (cb != NULL) {
+        if (cb->getAreaID(areaId)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+stTrigger* stTriggerMng::createTrigger(Gimmick::AreaKind gimmickKind, stTriggerData* triggerData) {
+    stTrigger* trigger = NULL;
+    int triggerId = triggerData->m_triggerId;
+    if (triggerId != -1) {
+        trigger = getAdvTriggerFromID(triggerId, triggerData->m_keepKind);
+    }
+    if (trigger == NULL) {
+        trigger = new (Heaps::StageInstance) stTrigger(gimmickKind);
+        trigger->m_id = triggerId;
+        trigger->m_keepKind = triggerData->m_keepKind;
+        utListNode* tail;
+        for (tail = m_triggerList.getHead(); tail != NULL; tail = tail->m_next) {
+        }
+        m_triggerList.addTail(trigger);
+    }
+    if (triggerId == 0 && !trigger->m_isLockValid) {
+        trigger->m_isValid = true;
+    }
+    return trigger;
+}
+
+void stTriggerMng::setValidfromAreaID(u32 areaId) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        int triggerAreaId = 0;
+        if (getObsAreaID(trigger->m_obsTriggerCB, &triggerAreaId) && triggerAreaId == areaId) {
+            if (!trigger->m_isLockValid) {
+                trigger->m_isValid = true;
+            }
+            break;
+        }
+    }
+}
+
+// HYPOTHESIS: layout of the gimmick information checkGimmickInfofromAreaID fills, and the per-kind table row copied into it.
+struct stTriggerGimmickInfo {
+    u8 unk0;
+    char _pad1;
+    u16 m_kind;
+    u32 unk4;
+    u32 unk8;
+    u32 unkC;
+    u16 unk10;
+    char _pad12[2];
+};
+
+struct stTriggerGimmickKindEntry {
+    u32 unk0;
+    u32 unk4;
+    u16 unk8;
+    char _padA[2];
+};
+extern stTriggerGimmickKindEntry lbl_27_data_4B8E0[];
+extern "C" u32 fn_27_263AE8(Yakumono* yakumono);
+
+static inline void setGimmickKindParam(stTriggerGimmickInfo* info) {
+    stTriggerGimmickKindEntry* entry = &lbl_27_data_4B8E0[info->m_kind];
+    info->unkC = entry->unk4;
+    info->unk10 = entry->unk8;
+    info->unk0 = lbl_27_data_4B8E0[info->m_kind].unk0;
+}
+
+void stTriggerMng::checkGimmickInfofromAreaID(u32 areaId, stTriggerGimmickInfo* info) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        int triggerAreaId = 0;
+        if (getObsAreaID(trigger->m_obsTriggerCB, &triggerAreaId) && triggerAreaId == areaId) {
+            info->m_kind = trigger->m_gimmickAreaKind;
+            info->unk4 = m_taskId;
+            info->unk8 = 0;
+            setGimmickKindParam(info);
+            break;
+        } else if (trigger->m_yakumono != NULL) {
+            if (areaId == fn_27_263AD0(trigger->m_yakumono, 0)) {
+                info->m_kind = trigger->m_gimmickAreaKind;
+                info->unk4 = trigger->m_yakumono->m_taskId;
+                info->unk8 = fn_27_263AE8(trigger->m_yakumono);
+                setGimmickKindParam(info);
+                break;
+            }
+        }
+    }
+}
+
+bool stTriggerMng::getTriggerFlag(stTriggerData* triggerData, bool defaultFlag) {
+    if (triggerData->m_triggerId != 0) {
+        return getAdvTriggerFromID(triggerData->m_triggerId, triggerData->m_keepKind)->m_isValid;
+    }
+    return defaultFlag;
+}
+
+void stTriggerMng::changeGimmickKindfromAreaID(u32 areaId, int kind) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->m_yakumono != NULL && areaId == fn_27_263AD0(trigger->m_yakumono, 0)) {
+            trigger->m_gimmickAreaKind = static_cast<Gimmick::AreaKind>(kind);
+            break;
+        }
+    }
+}
+
+void stTriggerMng::enemyMessageCallback(u32 createId, int message) {
+    stTriggerMng* manager = g_stTriggerMng;
+    if (manager != NULL) {
+        for (u32 i = 0; i < manager->m_enemyCreateNum; i++) {
+            fn_40_13340(manager->m_enemyCreateList[i], createId, message);
+        }
+    }
+}
+
+void stTriggerMng::notifyEnemyEventOnHit(u32 createId, u32 senderTaskId, u32 taskId, int senderCategory) {
+    Stage* stage = g_Stage;
+    if (stage != NULL && stage->m_stageKind == Stages::Adventure) {
+        static_cast<stAdventure2*>(stage)->notifyEnemyEventOnHit(createId, senderTaskId, taskId,
+                                                                 static_cast<gfTask::Category>(senderCategory));
+    }
+}
+
+void stTriggerMng::notifyEnemyEventCreateForLeftWnBossPackn(int taskId) {
+    Stage* stage = g_Stage;
+    if (stage != NULL && stage->m_stageKind == Stages::Adventure) {
+        static_cast<stAdventure2*>(stage)->notifyEnemyEventCreateForLeftWnBossPackn(taskId);
+    }
+}
+
+void stTriggerMng::notifyEnemyEventCreateForRightWnBossPackn(int taskId) {
+    Stage* stage = g_Stage;
+    if (stage != NULL && stage->m_stageKind == Stages::Adventure) {
+        static_cast<stAdventure2*>(stage)->notifyEnemyEventCreateForRightWnBossPackn(taskId);
+    }
+}
+
+u32 stTriggerMng::getEnemyCreateNum(int kindId) {
+    u32 count = 0;
+    for (u32 i = 0; i < m_enemyCreateNum; i++) {
+        if (static_cast<u32>(kindId) == m_enemyCreateList[i]->m_info->m_kindId) {
+            count++;
+        }
+    }
+    return count;
+}
+
+bool stTriggerMng::isEnemyCreateBlank(int kindId, u32 index) {
+    for (u32 i = 0; i < m_enemyCreateNum; i++) {
+        if (static_cast<u32>(kindId) == m_enemyCreateList[i]->m_info->m_kindId) {
+            if (index == 0) {
+                return fn_40_13840(m_enemyCreateList[i]);
+            }
+            index--;
+        }
+    }
+    return false;
+}
+
+int stTriggerMng::enemyCreateMessage(int kindId, void* desc, int index) {
+    for (u32 i = 0; i < m_enemyCreateNum; i++) {
+        if (static_cast<u32>(kindId) == m_enemyCreateList[i]->m_info->m_kindId) {
+            if (index == 0) {
+                return fn_40_138F0(m_enemyCreateList[i], kindId, desc);
+            }
+            index--;
+        }
+    }
+    return 0;
+}
+
+void stTriggerMng::unValidItemCreate(int genId) {
+    for (u32 i = 0; i < m_itemCreateNum; i++) {
+        if (static_cast<u32>(genId) == m_itemCreateList[i]->m_info->m_genId) {
+            m_itemCreateList[i]->m_state = 3;
+            u8 result;
+            fn_40_F8E0(m_itemCreateList[i], genId, &result);
+        }
+    }
+}
+
+bool stTriggerMng::advEventGetItem(u32 genId, void* result) {
+    for (u32 i = 0; i < m_itemCreateNum; i++) {
+        if (fn_40_F8E0(m_itemCreateList[i], genId, result)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int stTriggerMng::getEntryEnemyCountForEmGen(u32 index, int count) {
+    int result = 1;
+    stTriggerEnemyInfo* info = m_enemyCreateList[index]->m_info;
+    if (count >= info->unk65 - 1) {
+        if (info->unk68 != 0) {
+            result = info->unk74 + 1;
+        }
+        return result;
+    }
+    return 0;
+}
+
+stTriggerMng::stTriggerMng(const char* taskName) : gfTask(taskName, Category_Ground, 1, 0xD, true) {
+    m_enemyCreateList = NULL;
+    m_enemyCreateNum = 0;
+    m_itemCreateList = NULL;
+    m_itemCreateNum = 0;
+    unk5C = 0;
+    m_isActive = true;
+    g_stTriggerMng = this;
+    m_triggerList.resetTailFirst();
+}
+
+void stTriggerMng::crearTrigger() {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;) {
+        stTrigger* next = static_cast<stTrigger*>(trigger->m_next);
+        delete trigger;
+        trigger = next;
+    }
+    m_triggerList.resetTailFirst();
+    m_isActive = true;
+    m_enemyCreateNum = 0;
+    m_itemCreateNum = 0;
+    if (m_enemyCreateList != NULL) {
+        memset(m_enemyCreateList, 0, 0x200);
+    }
+    if (m_itemCreateList != NULL) {
+        memset(m_itemCreateList, 0, 0x100);
+    }
+}
+
+stTriggerMng::~stTriggerMng() {
+    crearTrigger();
+    g_stTriggerMng = NULL;
+    if (m_enemyCreateList != NULL) {
+        delete[] m_enemyCreateList;
+    }
+    m_enemyCreateList = NULL;
+    if (m_itemCreateList != NULL) {
+        delete[] m_itemCreateList;
+    }
+    m_itemCreateList = NULL;
+}
+
+void stTriggerMng::setAllAreaSleep(bool sleep) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->m_obsTriggerCB != NULL) {
+            trigger->m_obsTriggerCB->setAreaSleep(sleep);
+        } else if (trigger->m_yakumono != NULL) {
+            fn_27_263A48(trigger->m_yakumono, sleep);
+        }
+    }
+}
+
+void stTriggerMng::saveKeepTriggerFlag(bool saveStage) {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->m_isValid == 1) {
+            if (trigger->m_keepKind == 1 && saveStage) {
+                adKeepManager::getInstance()->setStageFlag(trigger->m_id, true);
+            } else if (trigger->m_keepKind == 2) {
+                adKeepManager::getInstance()->setGlobalFlag(trigger->m_id, true);
+            }
+        }
+    }
+}
+
+void stTriggerMng::setKeepTriggerFlag() {
+    for (stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead()); trigger != NULL;
+         trigger = static_cast<stTrigger*>(trigger->m_next)) {
+        if (trigger->m_keepKind == 1) {
+            if (adKeepManager::getInstance()->getStageFlag(trigger->m_id)) {
+                if (!trigger->m_isLockValid) {
+                    trigger->m_isValid = true;
+                }
+                trigger->unk14 = 2;
+            }
+        } else if (trigger->m_keepKind == 2) {
+            if (adKeepManager::getInstance()->getGlobalFlag(trigger->m_id)) {
+                if (!trigger->m_isLockValid) {
+                    trigger->m_isValid = true;
+                }
+                trigger->unk14 = 2;
+            }
+        }
+    }
+}
+
+void stTriggerMng::processBegin() {
+    stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead());
+    if (m_isActive) {
+        for (; trigger != NULL; trigger = static_cast<stTrigger*>(trigger->m_next)) {
+            if (g_GameGlobal->isJustGameFrame()) {
+                if (trigger->m_obsTriggerCB != NULL) {
+                    if (!trigger->m_isLockValid) {
+                        trigger->m_obsTriggerCB->resetTrigger();
+                    }
+                }
+                gfCallBack* callback = trigger->m_obsTriggerCB;
+                if (callback != NULL) {
+                    callback->userProc();
+                    for (callback = callback->m_next; callback != NULL; callback = callback->m_next) {
+                        callback->userProc();
+                    }
+                }
+                for (stTriggerCB* cb = trigger->unk24; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                    cb->updateBegin();
+                }
+                for (stTriggerCB* cb = trigger->unk20; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                    cb->updateBegin();
+                }
+                for (stTriggerCB* cb = trigger->unk28; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                    cb->updateBegin();
+                }
+            }
+        }
+    }
+}
+
+void stTriggerMng::processFixPosition() {
+    stTriggerCB* cb;
+    stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead());
+    if (m_isActive) {
+        for (; trigger != NULL; trigger = static_cast<stTrigger*>(trigger->m_next)) {
+            for (cb = trigger->unk24; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                cb->updateFixPosition();
+            }
+            for (cb = trigger->unk20; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                cb->updateFixPosition();
+            }
+            for (cb = trigger->unk28; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                cb->updateFixPosition();
+            }
+        }
+    }
+}
+
+void stTriggerMng::processGameProc() {
+    {
+        stTriggerCB* cb;
+        stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead());
+        if (m_isActive) {
+            for (; trigger != NULL; trigger = static_cast<stTrigger*>(trigger->m_next)) {
+                for (cb = trigger->unk24; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                    cb->updateEnd();
+                }
+                for (cb = trigger->unk20; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                    cb->updateEnd();
+                }
+                for (cb = trigger->unk28; cb != NULL; cb = dynamic_cast<stTriggerCB*>(cb->m_next)) {
+                    cb->updateEnd();
+                }
+            }
+        }
+    }
+    {
+        stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead());
+        if (m_isActive) {
+            for (; trigger != NULL; trigger = static_cast<stTrigger*>(trigger->m_next)) {
+                trigger->process();
+            }
+        }
+    }
+    {
+        stTrigger* trigger = static_cast<stTrigger*>(m_triggerList.getHead());
+        stTrigger* next;
+        while (trigger != NULL) {
+            next = static_cast<stTrigger*>(trigger->m_next);
+            if (trigger->m_isErase) {
+                m_triggerList.remove(trigger);
+            }
+            if (trigger->m_isEraseCB) {
+                trigger->m_isEraseCB = false;
+                if (trigger->unk20 != NULL) {
+                    delete trigger->unk20;
+                }
+                if (trigger->unk24 != NULL) {
+                    delete trigger->unk24;
+                }
+                if (trigger->unk28 != NULL) {
+                    delete trigger->unk28;
+                }
+                trigger->unk20 = NULL;
+                trigger->unk24 = NULL;
+                trigger->unk28 = NULL;
+            }
+            trigger = next;
+        }
+    }
+}
+
+extern "C" stObsTriggerSquareHitPointEffectCB* fn_27_23697C(void* self, bool* flag, grGimmickHitPointEffectData* data);
+
+stObsTriggerSquareWaterCB* stTrigger::setWaterTrigger(grGimmickWaterData* data) {
+    stObsTriggerSquareWaterCB* cb = new (Heaps::StageInstance) stObsTriggerSquareWaterCB(&m_isValid, data);
+    if (m_obsTriggerCB != nullptr) {
+        delete m_obsTriggerCB;
+    }
+    m_obsTriggerCB = cb;
+    return cb;
+}
+
+stObsTriggerSquareHitPointEffectCB* stTrigger::setHitPointEffectTrigger(grGimmickHitPointEffectData* data) {
+    void* memory = operator new(0x40, Heaps::StageInstance);
+    stObsTriggerSquareHitPointEffectCB* cb = static_cast<stObsTriggerSquareHitPointEffectCB*>(memory);
+    if (cb != nullptr) {
+        cb = fn_27_23697C(cb, &m_isValid, data);
+    }
+    if (m_obsTriggerCB != nullptr) {
+        delete m_obsTriggerCB;
+    }
+    m_obsTriggerCB = cb;
+    return cb;
+}
+
+bool stTrigger::setAreaSleep(bool sleep) {
+    if (m_obsTriggerCB != NULL) {
+        m_obsTriggerCB->setAreaSleep(sleep);
+        return true;
+    }
+    if (m_yakumono != NULL) {
+        fn_27_263A48(m_yakumono, sleep);
+        return true;
+    }
+    return false;
+}
+
 
 stTrigger::~stTrigger() {
     if (m_obsTriggerCB != nullptr) {

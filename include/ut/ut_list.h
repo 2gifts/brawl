@@ -42,6 +42,13 @@ public:
     utListNode* getHead() const { return m_head; }
     u32 getLength() const { return m_length; }
 
+    // HYPOTHESIS: the st_trigger code inlines a variant that clears the tail first.
+    inline void resetTailFirst() {
+        m_tail = nullptr;
+        m_head = nullptr;
+        m_length = 0;
+    }
+
     inline void clear() {
         m_head = nullptr;
         m_tail = nullptr;
