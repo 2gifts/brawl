@@ -12257,6 +12257,9 @@ mo_melee/sora_melee/gr/gr_calc_world_callback.cpp:
 	.rodata     start:0x000042B8 end:0x000042C0
 	.data       start:0x00054C18 end:0x00054C60
 
+mo_melee/sora_melee/yk/yakumono.cpp:
+	.text       start:0x00262728 end:0x00263D70
+
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_1_263D70.cpp:
 	.text       start:0x00263D70 end:0x00263E2C
 

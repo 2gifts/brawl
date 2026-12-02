@@ -453,7 +453,7 @@ void grPalutenaAshiba::setHit() {
                      soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 1, 1, soCollisionHitModuleImpl, 0x3FF, true> >
         Config;
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
-    yakumono->setCollisionHitSelfCatagory(9);
+    yakumono->setCollisionHitSelfCatagory(soCollision::Category_Floor);
     setYakumono(yakumono);
 }
 

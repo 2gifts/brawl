@@ -154,7 +154,7 @@ void grDxYorsterBlockPos::updateYakumono(float deltaFrame) {
                          soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 9, 9, soCollisionHitModuleImpl, 0x3FF, true> >
             Config;
         Config* yakumono = new (Heaps::StageInstance) Config(&info);
-        yakumono->setCollisionHitSelfCatagory(9);
+        yakumono->setCollisionHitSelfCatagory(soCollision::Category_Floor);
         setYakumono(yakumono);
     }
     m_yakumonoMade = 1;

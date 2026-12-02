@@ -134,7 +134,7 @@ void grPlanktonAshibaLeft::updateYakumono(float deltaFrame) {
         setYakumono(yakumono);
         yakumono->setReactionFrame(0);
         yakumono->setCollisionHitOpponentCategory(0x108, 0);
-        yakumono->setCollisionHitSelfCatagory(9);
+        yakumono->setCollisionHitSelfCatagory(soCollision::Category_Floor);
         m_hasYakumono = 1;
     }
 }
