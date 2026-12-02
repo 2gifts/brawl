@@ -57,7 +57,6 @@ extern "C" bool fn_80192A44(const nw4r::g3d::ResTex* tex, void** data, u16* widt
                             float* maxLod, u8* mipmap);
 extern "C" bool fn_80192B00(const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, int* format, float* minLod,
                             float* maxLod, u8* mipmap);
-extern "C" void fn_27_AF08C(soDisposeInstanceManager* mgr, const soDisposeInstanceTerm* term); // HYPOTHESIS: addTerm
 nw4r::g3d::ScnMdl* ScnMdl_Construct(MEMAllocator* allocator, u32* size, nw4r::g3d::ResMdl mdl, u32 bufferOption, int nView,
                                     void (*callback)());
 nw4r::g3d::ResTexObj CopiedMatAccess_GetResTexObj(nw4r::g3d::ScnMdl::CopiedMatAccess* acc, bool);
@@ -240,7 +239,7 @@ void soModelModuleImpl::destructInstance() {
             term.unk9 = m_moduleAccesser->getStageObject().soGetSubKind();
             term.unk0 = reinterpret_cast<u32>(m_scnMdl);
             term.unk4 = m_moduleAccesser->getStageObject().getTaskId();
-            fn_27_AF08C(g_soDisposeInstanceManager, &term);
+            g_soDisposeInstanceManager->req(term);
         } else {
             m_scnMdl->Destroy();
         }
@@ -266,7 +265,7 @@ void soModelModuleImpl::destructInstance() {
             term.unk9 = m_moduleAccesser->getStageObject().soGetSubKind();
             term.unk0 = reinterpret_cast<u32>(getScnMdl(true));
             term.unk4 = m_moduleAccesser->getStageObject().getTaskId();
-            fn_27_AF08C(g_soDisposeInstanceManager, &term);
+            g_soDisposeInstanceManager->req(term);
         } else {
             // The original destroys m_scnMdl here, which was just cleared.
             m_scnMdl->Destroy();

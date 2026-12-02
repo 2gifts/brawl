@@ -1521,6 +1521,10 @@ mo_melee/sora_melee/so/so_external_value_accesser.cpp:
 	.rodata     start:0x00000C08 end:0x00000C10
 	.data       start:0x00013A30 end:0x00013A70
 
+mo_melee/sora_melee/so/so_article_8CF80.cpp:
+	.text       start:0x0008CF80 end:0x0008D8B4
+	.ctors      start:0x00000024 end:0x00000028
+
 mo_melee/sora_melee/so/so_general_work.cpp:
 	.text       start:0x0008D8B4 end:0x0008E230
 	.ctors      start:0x00000028 end:0x0000002C
@@ -1736,6 +1740,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_18soSlopeStatusParam_1.cpp:
 
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_18soSlopeStatusParam_AECC8.cpp:
 	.text       start:0x000AECC8 end:0x000AECD0
+
+mo_melee/sora_melee/so/so_weak_AECD0.cpp:
+	.text       start:0x000AECD0 end:0x000AF660
 
 mo_melee/sora_melee/so/so_array_vector_destructor_soDisposeInstanceTerm_255.cpp:
 	.text       start:0x000AF660 end:0x000AF6A0

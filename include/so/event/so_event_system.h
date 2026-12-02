@@ -47,10 +47,19 @@ template <typename T>
 class soEventUnitWrapper : public soEventUnit {
 public:
     virtual s16 getEventId() { return m_eventID; }
+#ifdef SO_EVENT_UNIT_WRAPPER_LOCAL_ID
+    // MATCH-ONLY: the dispose instance manager's unit keeps the manager ID in a register across the lookup.
+    virtual ~soEventUnitWrapper() {
+        s16 managerId = m_managerID;
+        if (managerId != -1)
+            soEventSystem::getInstance()->getManager(managerId)->eraseUnit(m_eventID);
+    }
+#else
     virtual ~soEventUnitWrapper() {
         if (isValid())
             soEventSystem::getInstance()->getManager(m_managerID)->eraseUnit(m_eventID);
     }
+#endif
     virtual s16 addObserverSub(T*, s8) = 0;
     virtual soInstanceManagerFullProperty<T*>* getObserverListSub() = 0;
 
