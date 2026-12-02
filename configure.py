@@ -6596,6 +6596,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_vector_thunks_f_14.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_vector_thunks_P8BaseItem_10.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_vector_thunks_P8BaseItem_1.cpp"),
+            Object(NonMatching, "mo_melee/sora_melee/it/it_customizer_dtors_2B0EA8.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_vector_thunks_P19soStatusUniqProcess_299.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_vector_thunks_PC13acAnimCmdConv_299.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_vector_thunks_l_4.cpp"),

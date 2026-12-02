@@ -13148,6 +13148,9 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_ItemInfo_2AF4E8.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_P9itArchive_2AF51C.cpp:
 	.text       start:0x002AF51C end:0x002AF550
 
+mo_melee/sora_melee/it/it_customizer_dtors_2B0EA8.cpp:
+	.text       start:0x002B0EA8 end:0x002B1E48
+
 mo_melee/sora_melee/so/so_array_vector_thunks_P8BaseItem_1.cpp:
 	.text       start:0x002B1E48 end:0x002B1E70
 
