@@ -1,4 +1,6 @@
 #include <types.h>
+// Local calls such as DWCi_NdGetProgress are called out of line in the original.
+#pragma auto_inline off
 // HYPOTHESIS: layout of the Nd context from the offsets the code shows.
 typedef struct NdContext {
     void (*callback)(int, int, int);
@@ -480,3 +482,39 @@ int DWC_NdSetAttr(const char *arg0, const char *arg1, const char *arg2) {
     return DWCi_NdSetAttr(arg0, arg1, arg2);
 }
 
+
+int NHTTPGetProgress(int, int);
+int fn_8039602C(int);
+
+int DWCi_NdGetProgress(int a, int b) {
+    if (lbl_805A0FF8 == 0) {
+        return 0;
+    }
+    return NHTTPGetProgress(a, b) == 0;
+}
+
+// HYPOTHESIS: lbl_805A0FFC is the cancel-requested flag.
+int DWCi_NdCancelAsync(void) {
+    int flag;
+    int conn;
+
+    if (lbl_805A0FF8 == 0) {
+        return 0;
+    }
+    OSLockMutex((OSMutex*)lbl_80534580);
+    flag = *(int*)lbl_805A0FFC == 0;
+    if (flag) {
+        *(int*)lbl_805A0FFC = 1;
+    }
+    OSUnlockMutex((OSMutex*)lbl_80534580);
+    if (!flag) {
+        OSLockMutex(&lbl_805344D8.mutex);
+        conn = lbl_805A1004;
+        OSUnlockMutex(&lbl_805344D8.mutex);
+        return fn_8039602C(conn) == 0;
+    }
+    OSLockMutex((OSMutex*)lbl_80534580);
+    *(int*)lbl_805A0FFC = 0;
+    OSUnlockMutex((OSMutex*)lbl_80534580);
+    return 0;
+}

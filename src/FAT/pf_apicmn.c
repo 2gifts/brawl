@@ -66,7 +66,7 @@ int fn_803EB5FC(void) {
 
 // TODO: clean up, give variables real names
 int fn_803EB620(PF2_FILE* file) {
-    return PFAPI_convertReturnValue(fn_803E5774(file));
+    return PFAPI_convertReturnValue(PFFILE_fclose(file));
 }
 
 // TODO: clean up, give variables real names
@@ -79,7 +79,7 @@ u32 fn_803EB6E0(void* buf, u32 size, u32 count, PF2_FILE* file) {
 
 // TODO: clean up, give variables real names
 int fn_803EB708(PF2_FILE* file, s32 offset, s32 origin) {
-    return PFAPI_convertReturnValue(fn_803E5D00(file, offset, origin));
+    return PFAPI_convertReturnValue(PFFILE_fseek(file, offset, origin));
 }
 
 // TODO: clean up, give variables real names

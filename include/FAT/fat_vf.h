@@ -76,8 +76,7 @@ FAT_VF_CHECK_LAYOUT(offsetof(PDM_DISK_SET, partition) == 0x6EC);
 FAT_VF_CHECK_LAYOUT(sizeof(VF_DRIVE_INFO) == 0x14);
 FAT_VF_CHECK_LAYOUT(sizeof(VF_HANDLE_TYPE) == 0x140);
 
-// HYPOTHESIS: the search state of the directory-find calls (PrFile2's PF_DTA);
-// only the fields this unit touches are known.
+// HYPOTHESIS: the search state of the directory-find calls (PrFile2's PF_DTA).
 typedef struct PF_DTA {
     u32 unk0;
     u32 unk4;
@@ -85,12 +84,24 @@ typedef struct PF_DTA {
     u32 start_cluster;        // 0xC
     u32 index;                // 0x10
     u32 status;               // 0x14
-    u8 unk18[3];
+    u8 num_entry_LFNs;        // 0x18
+    u8 ordinal;               // 0x19
+    u8 check_sum;             // 0x1A
     s8 attr;                  // 0x1B
-    u8 pattern[0x428];        // 0x1C
-    u8 unk444[4];
+    u8 pattern[0x208];        // 0x1C
+    u16 time;                 // 0x224
+    u16 date;                 // 0x226
+    u32 file_size;            // 0x228
+    u8 attr_out;              // 0x22C
+    s8 file_name[13];         // 0x22D
+    s8 long_name[0x20A];      // 0x23A
+    u16 w_pattern[0x104];     // 0x444
+    u16 w_file_name[13];      // 0x64C
+    u16 w_long_name[261];     // 0x666
 } PF_DTA;
 FAT_VF_CHECK_LAYOUT(offsetof(PF_DTA, pattern) == 0x1C);
+FAT_VF_CHECK_LAYOUT(offsetof(PF_DTA, w_pattern) == 0x444);
+FAT_VF_CHECK_LAYOUT(offsetof(PF_DTA, w_long_name) == 0x666);
 
 // One entry of the per-FAT-type value table (lbl_804169B0); the third word is
 // what VFiPFFAT_GetValueOfEOC2 returns.
@@ -161,7 +172,7 @@ s32 VFipdm_disk_do_get_permission(struct PDM_DISK* p_disk, struct PDM_DISK* lp_d
 s32 VFipdm_disk_open_disk(struct PDM_INIT_DISK* p_init_disk_tbl, struct PDM_DISK** pp_disk); // VFipdm_disk_open_disk
 s32 VFipdm_disk_close_disk(struct PDM_DISK* p_disk);                                  // VFipdm_disk_close_disk
 s32 fn_803B11A4(struct PF_VOLUME* p_vol, struct PF_STR* p_path);
-s32 fn_803B161C(PF_DTA* p_dta);
+s32 VFiPFDIR_p_fsnext(PF_DTA* p_dta);
 s32 VFiPFDIR_p_fsfirst(struct PF_VOLUME* p_vol, struct PF_STR* p_path, s8 attr, PF_DTA* p_dta);
 s32 VFiPFDIR_fsnext(PF_DTA* p_dta);
 s32 fn_803B0920(struct PF_VOLUME* p_vol, struct PF_STR* p_path, u32 unk2, u32 unk3);
@@ -219,7 +230,6 @@ s32 VFi_NandOpen(const char* path, struct NANDFileInfo* info, u8 accType);
 s32 VFi_NandPrivateOpen(const char* path, struct NANDFileInfo* info, u8 accType);
 s32 VFi_NandCreateDir(const char* path, u8 perm, u8 attr);
 s32 VFi_NandPrivateCreateDir(const char* path, u8 perm, u8 attr);
-s32 fn_803CACCC(u32 num_blocks, u8* buf, u32 block, u32 bps, u32* p_num_success, struct PDM_DISK* p_disk);  // nanddrv_physical_read
 s32 nanddrv_pwrite(struct PDM_DISK* p_disk, const u8* p_buf, u32 block, u32 num_blocks, u32* p_num_success);
 s32 nanddrv_finalize(struct PDM_DISK* p_disk);
 s32 nanddrv_get_disk_info(struct PDM_DISK* p_disk, struct PDM_DISK_INFO* p_disk_info);

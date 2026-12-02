@@ -123,10 +123,10 @@ u32 PFFILE_Cursor_AdvanceToRead(PF2_FILE* p_file, u32 n, u32 sector);
 PF2_VOLUME* PFPATH_GetVolumeFromPath(PF_STR* p_path);
 void PF_enterCritical(void* unk);
 void PF_exitCritical(void* unk);
-int fn_803E5774(PF2_FILE* file);                           // PFFILE_fclose
+int PFFILE_fclose(PF2_FILE* file);
 int fn_803E5A50(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_read);   // PFFILE_fread
 int fn_803E5B8C(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_written);  // PFFILE_fwrite
-int fn_803E5D00(PF2_FILE* file, s32 offset, s32 origin);    // PFFILE_fseek
+int PFFILE_fseek(PF2_FILE* file, s32 offset, s32 origin);
 int fn_803E5F58(PF2_STR* path, PF2_STR* dir_path, PF2_STR* filename, u32 wildcard);  // PFPATH_DoSplitPath
 int fn_803EA188(void);                                       // PFVOL_errnum
 int fn_803EA198(s8 drv_char);                                // PFVOL_format
