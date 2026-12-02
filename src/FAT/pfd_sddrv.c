@@ -65,6 +65,16 @@ int pfd_sddrv_is_media_insert(void) {
     return 0;
 }
 
+int pfd_sddrv_unmount(int arg0) {
+    if (arg0 == 0) {
+        return 1;
+    }
+    if (*(volatile u32*)&lbl_80599680.flags & 2) {
+        *(volatile u32*)&lbl_80599680.flags &= ~2;
+    }
+    return 0;
+}
+
 // TODO: clean up, give variables real names
 extern char lbl_8041F3B8[];
 
@@ -93,7 +103,7 @@ int fn_803EE5A4(int arg0) {
 /* jj_803EE760 */
 #define lbl_80599680 ((int*)&lbl_80599680)
 extern char lbl_804931C0[];
-extern int fn_803CB314(int, int *);
+extern int ISD_GetDeviceStatus(int, int *);
 extern int fn_803EED98(void *, void *);
 extern void OSReport(const char *, ...);
 
@@ -108,7 +118,7 @@ int fn_803EE760(int a, int *b)
     if (!(lbl_80599680[0] & 2)) return 15;
     if (lbl_80599680[5] != 0) return 15;
     if (lbl_80599680[4] == 0) return 6;
-    e = fn_803CB314(lbl_80599680[2], &sp8);
+    e = ISD_GetDeviceStatus(lbl_80599680[2], &sp8);
     if (e != 0) {
         OSReport(s + 0x130, e);
         return 0x15;
@@ -143,7 +153,7 @@ int fn_803EE760(int a, int *b)
 /* jj_803EE3E0 */
 #define lbl_80599680 ((int*)&lbl_80599680)
 extern char lbl_804931C0[];
-extern int fn_803CB83C(int);
+extern int ISD_ResetDevice(int);
 extern int fn_803CC360(int, int, void *, int);
 extern void VFipf_memset(void *, int, unsigned int);
 extern void OSReport(const char *, ...);
@@ -169,7 +179,7 @@ int fn_803EE3E0(int a)
     count = 0;
     for (;;) {
         if (lbl_80599680[4] == 0) return 6;
-        r = fn_803CB83C(lbl_80599680[2]);
+        r = ISD_ResetDevice(lbl_80599680[2]);
         if (r == 0) break;
         OSReport(s + 0x1D4, r);
         count++;

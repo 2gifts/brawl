@@ -26,6 +26,15 @@ struct PF_VOLUME {
     u32 total_sectors;
     union {
         u8 _padC[0x1628 - 0xC];
+        // HYPOTHESIS: the BPB fields the page allocator reads (same layout as PF_BPB).
+        struct {
+            u8 _pad_c0[0x14 - 0xC];
+            u16 fs_info_sector;
+            u8 _pad_c1[0x1C - 0x16];
+            s32 fat_type;
+            u8 _pad_c2[0x30 - 0x20];
+            u32 first_data_sector;
+        };
         struct {
             u8 _pad_a[0x14];
             u8 log2_bytes_per_sector;
@@ -519,3 +528,418 @@ void fn_803DA9AC(Obj *obj) {
     }
 }
 
+
+s32 PFCACHE_FlushFATCache(struct PF_VOLUME* p_vol) {
+    s32 err = PFCACHE_DoFlushCache(p_vol, p_vol->p_current_fat);
+    if (err != 0) {
+        return err;
+    }
+    return 0;
+}
+
+s32 PFCACHE_FlushDataCacheSpecific(struct PF_VOLUME* p_vol, void* signature) {
+    s32 err;
+    struct PF_CACHE_PAGE* p_head;
+    struct PF_CACHE_PAGE* p_page;
+
+    err = 0;
+    if ((p_vol->cache_mode & 7) != 0) {
+        p_head = p_vol->p_current_data;
+        if (p_head->signature == NULL || p_head->signature == signature) {
+            err = PFCACHE_FlushPageIfNeeded(p_vol, p_head);
+            if (err != 0) {
+                return err;
+            }
+        }
+        for (p_page = p_head->p_next; p_page != p_head; p_page = p_page->p_next) {
+            if (p_page->signature == NULL || p_page->signature == signature) {
+                err = PFCACHE_FlushPageIfNeeded(p_vol, p_page);
+                if (err != 0) {
+                    return err;
+                }
+            }
+        }
+    }
+    return err;
+}
+
+s32 PFCACHE_DoAllocatePage(struct PF_VOLUME* p_vol, struct PF_CACHE_PAGE** pp_head, u32 sector, struct PF_CACHE_PAGE** pp_page, u32* p_is_hit) {
+    s32 err;
+    struct PF_CACHE_PAGE* p_page;
+    struct PF_CACHE_PAGE* p_head;
+
+    *pp_page = PFCACHE_SearchForPage(p_vol, *pp_head, sector);
+    if (*pp_page) {
+        *p_is_hit = 1;
+    } else {
+        *p_is_hit = 0;
+        if (!PFCACHE_SearchForFreePage(*pp_head, pp_page)) {
+            if (*pp_page == NULL) {
+                *pp_page = NULL;
+                return 30;
+            }
+            err = PFCACHE_FlushPageIfNeeded(p_vol, *pp_page);
+            if (err) {
+                *pp_page = NULL;
+                return err;
+            }
+            (*pp_page)->p_mod_sbuf = NULL;
+            (*pp_page)->p_mod_ebuf = NULL;
+        }
+        if (sector != 0xFFFFFFFF) {
+            if ((*pp_page)->stat & 4) {
+                (*pp_page)->sector = sector - sector % (*pp_page)->size;
+                (*pp_page)->p_buf = (*pp_page)->buffer + ((sector % (*pp_page)->size) << p_vol->log2_bytes_per_sector);
+            } else {
+                if (p_vol->fat_type == 2 &&
+                    (sector < p_vol->first_data_sector || sector >= p_vol->total_sectors) &&
+                    sector == p_vol->fs_info_sector) {
+                    (*pp_page)->size = 1;
+                }
+                (*pp_page)->sector = sector - sector % (*pp_page)->size;
+                (*pp_page)->p_buf = (*pp_page)->buffer + ((sector % (*pp_page)->size) << p_vol->log2_bytes_per_sector);
+            }
+        } else {
+            (*pp_page)->sector = sector;
+            (*pp_page)->p_buf = (*pp_page)->buffer;
+        }
+        (*pp_page)->stat |= 1;
+    }
+    p_page = *pp_page;
+    p_head = *pp_head;
+    if (p_page != p_head) {
+        if (p_page == p_head->p_prev) {
+            *pp_head = p_page;
+        } else {
+            p_page->p_prev->p_next = p_page->p_next;
+            p_page->p_next->p_prev = p_page->p_prev;
+            p_head = *pp_head;
+            p_page->p_next = p_head;
+            p_page->p_prev = (*pp_head)->p_prev;
+            p_head->p_prev = p_page;
+            p_page->p_prev->p_next = p_page;
+            *pp_head = p_page;
+        }
+    }
+    return 0;
+}
+
+s32 PFDRV_lread(struct PF_VOLUME* p_vol, u8* buf, u32 sector, u32 num_sectors, u32* p_num_success);
+
+static inline void pfcache_free_page(struct PF_CACHE_PAGE** pp_head, struct PF_CACHE_PAGE* p_page) {
+    struct PF_CACHE_PAGE* p_head;
+
+    p_page->stat &= 0xFFFC;
+    p_page->p_mod_sbuf = 0;
+    p_page->p_mod_ebuf = 0;
+    p_page->sector = 0xFFFFFFFF;
+    p_page->signature = 0;
+    p_head = *pp_head;
+    if (p_page == p_head) {
+        *pp_head = p_page->p_next;
+    } else if (p_page != p_head->p_prev) {
+        p_page->p_prev->p_next = p_page->p_next;
+        p_page->p_next->p_prev = p_page->p_prev;
+        p_head = *pp_head;
+        p_page->p_next = p_head;
+        p_page->p_prev = (*pp_head)->p_prev;
+        p_head->p_prev = p_page;
+        p_page->p_prev->p_next = p_page;
+    }
+}
+
+s32 PFCACHE_DoReadPage(struct PF_VOLUME* p_vol, struct PF_CACHE_PAGE** pp_head, u32 sector, struct PF_CACHE_PAGE** pp_page, u32 set_sig) {
+    u32 num_success;
+    u32 is_hit;
+    s32 err;
+    struct PF_CACHE_PAGE* p_page;
+
+    err = PFCACHE_DoAllocatePage(p_vol, pp_head, sector, pp_page, &is_hit);
+    if (err != 0) {
+        return err;
+    }
+    if (is_hit == 0) {
+        p_page = *pp_page;
+        err = PFDRV_lread(p_vol, p_page->buffer, p_page->sector, p_page->size, &num_success);
+        if (err != 0) {
+            pfcache_free_page(pp_head, *pp_page);
+            return err;
+        }
+        p_page = *pp_page;
+        if (num_success != p_page->size && p_vol->total_sectors != p_page->sector + num_success) {
+            pfcache_free_page(pp_head, p_page);
+            return 0x11;
+        }
+        p_page->stat = p_page->stat & ~2;
+        (*pp_page)->p_mod_sbuf = 0;
+        (*pp_page)->p_mod_ebuf = 0;
+        if (set_sig != 0) {
+            (*pp_page)->signature = p_vol->signature;
+        } else {
+            (*pp_page)->signature = 0;
+        }
+    }
+    return 0;
+}
+
+s32 PFCACHE_DoReadPageAndFlushIfNeeded(struct PF_VOLUME* p_vol, struct PF_CACHE_PAGE** pp_head, u32 sector, struct PF_CACHE_PAGE** pp_page, u32 set_sig) {
+    u32 num_success;
+    u32 is_hit;
+    s32 err;
+    struct PF_CACHE_PAGE* p_page;
+
+    err = PFCACHE_DoAllocatePage(p_vol, pp_head, sector, pp_page, &is_hit);
+    if (err != 0) {
+        return err;
+    }
+    if (is_hit == 0) {
+        p_page = *pp_page;
+        err = PFDRV_lread(p_vol, p_page->buffer, p_page->sector, p_page->size, &num_success);
+        if (err != 0) {
+            pfcache_free_page(pp_head, *pp_page);
+            return err;
+        }
+        p_page = *pp_page;
+        if (num_success != p_page->size && p_vol->total_sectors != p_page->sector + num_success) {
+            pfcache_free_page(pp_head, p_page);
+            return 0x11;
+        }
+        p_page->stat = p_page->stat & ~2;
+        (*pp_page)->p_mod_sbuf = 0;
+        (*pp_page)->p_mod_ebuf = 0;
+        if (set_sig != 0) {
+            (*pp_page)->signature = p_vol->signature;
+        } else {
+            (*pp_page)->signature = 0;
+        }
+    } else if (set_sig != 0 && ((*pp_page)->stat & 2) && (p_vol->cache_mode & 2) && (*pp_page)->signature != p_vol->signature) {
+        err = PFCACHE_FlushPageIfNeeded(p_vol, *pp_page);
+        if (err != 0) {
+            *pp_page = 0;
+            return err;
+        }
+    }
+    return 0;
+}
+
+static inline struct PF_CACHE_PAGE* PFCACHE_SearchForUsedPage(struct PF_VOLUME* p_vol, struct PF_CACHE_PAGE** pp_head, struct PF_CACHE_PAGE* p_page) {
+    struct PF_CACHE_PAGE* lp_page;
+
+    if (!p_page) {
+        lp_page = *pp_head;
+
+    } else {
+        lp_page = p_page->p_next;
+        if (lp_page == *pp_head) {
+            return 0;
+        }
+    }
+
+    while ((lp_page->stat & 1) != 0) {
+        if (lp_page->sector != -1) {
+            lp_page->p_buf = lp_page->buffer;
+            return lp_page;
+        }
+        lp_page = lp_page->p_next;
+    }
+    return 0;
+}
+
+s32 PFCACHE_DoReadNumSector(struct PF_VOLUME* p_vol, struct PF_CACHE_PAGE** pp_head, u8* p_buf, u32 sector, u32 num_sector, u32* p_num_success) {
+    struct PF_CACHE_PAGE* p_page;
+    s32 err;
+    u32 num_rest_sector;
+    u32 num_success_sector;
+
+    *p_num_success = 0;
+
+    err = PFDRV_lread(p_vol, p_buf, sector, num_sector, p_num_success);
+    switch (err) { case 0: break; default: return err; }
+
+    p_page = 0;
+    num_success_sector = *p_num_success;
+    num_rest_sector = *p_num_success;
+
+    do {
+        p_page = PFCACHE_SearchForUsedPage(p_vol, pp_head, p_page);
+
+        if (p_page != 0 && p_page->sector != 0xFFFFFFFF) {
+            if (p_page->sector <= sector && p_page->sector + p_page->size >= sector + num_success_sector) {
+                VFipf_memcpy(p_buf, &p_page->buffer[(sector - p_page->sector) << p_vol->log2_bytes_per_sector], num_success_sector << p_vol->log2_bytes_per_sector);
+                num_rest_sector -= num_success_sector;
+            } else if (p_page->sector >= sector && p_page->sector + p_page->size <= sector + num_success_sector) {
+                VFipf_memcpy(&p_buf[(p_page->sector - sector) << p_vol->log2_bytes_per_sector], p_page->buffer, p_page->size << p_vol->log2_bytes_per_sector);
+                num_rest_sector -= p_page->size;
+            } else if (p_page->sector > sector && p_page->sector < sector + num_success_sector && p_page->sector + p_page->size >= sector + num_success_sector) {
+                VFipf_memcpy(&p_buf[(p_page->sector - sector) << p_vol->log2_bytes_per_sector], p_page->buffer, (p_page->size - ((p_page->sector + p_page->size) - (sector + num_success_sector))) << p_vol->log2_bytes_per_sector);
+                num_rest_sector -= p_page->size - ((p_page->sector + p_page->size) - (sector + num_success_sector));
+            } else if (p_page->sector < sector && p_page->sector + p_page->size > sector && p_page->sector + p_page->size <= sector + num_success_sector) {
+                VFipf_memcpy(p_buf, &p_page->buffer[(sector - p_page->sector) << p_vol->log2_bytes_per_sector], (p_page->size - (sector - p_page->sector)) << p_vol->log2_bytes_per_sector);
+                num_rest_sector -= p_page->size - (sector - p_page->sector);
+            }
+        }
+    } while (p_page && num_rest_sector);
+
+    if (*p_num_success != num_sector && sector + *p_num_success != p_vol->total_sectors) {
+        return 17;
+    } else {
+        return 0;
+    }
+}
+
+s32 PFCACHE_InitPageList(struct PF_VOLUME* p_vol, struct PF_CACHE_PAGE** pp_head, struct PF_CACHE_PAGE* pages, u8 (*buffers)[512], u16 num, u32 size, u32 is_fat) {
+    u32 i;
+    u32 bps_per_buf;
+
+    *pp_head = pages;
+    bps_per_buf = (p_vol->bytes_per_sector >> 9) * size;
+
+    if (num / bps_per_buf == 0) {
+        return 30;
+    }
+
+    if (num / bps_per_buf == 1) {
+        pages->p_prev = pages;
+        pages->p_next = pages;
+        pages->buffer = *buffers;
+        pages->p_buf = *buffers;
+        pages->p_mod_sbuf = 0;
+        pages->p_mod_ebuf = 0;
+        pages->size = size;
+        pages->sector = -1;
+        pages->option = 0;
+        pages->signature = 0;
+        pages->stat &= 0xFFFCu;
+        if (is_fat) {
+            pages->stat |= 4u;
+        } else {
+            pages->stat &= ~4u;
+        }
+        return 0;
+    } else {
+        pages->p_prev = &pages[num - num % bps_per_buf - bps_per_buf];
+        pages->p_next = &pages[bps_per_buf];
+        pages->buffer = *buffers;
+        pages->p_buf = *buffers;
+        pages->p_mod_sbuf = 0;
+        pages->p_mod_ebuf = 0;
+        pages->size = size;
+        pages->sector = -1;
+        pages->option = 0;
+        pages->signature = 0;
+        pages->stat &= 0xFFFCu;
+        if (is_fat) {
+            pages->stat |= 4u;
+        } else {
+            pages->stat &= ~4u;
+        }
+
+        for (i = bps_per_buf; i < num - num % bps_per_buf - bps_per_buf; i += bps_per_buf) {
+            pages[i].p_prev = &pages[i - bps_per_buf];
+            pages[i].p_next = &pages[i + bps_per_buf];
+            pages[i].buffer = &(*buffers)[512 * i];
+            pages[i].p_buf = &(*buffers)[512 * i];
+            pages[i].p_mod_sbuf = 0;
+            pages[i].p_mod_ebuf = 0;
+            pages[i].size = size;
+            pages[i].sector = -1;
+            pages[i].option = 0;
+            pages[i].signature = 0;
+            pages[i].stat &= 0xFFFCu;
+            if (is_fat) {
+                pages[i].stat |= 4u;
+            } else {
+                pages[i].stat &= ~4u;
+            }
+        }
+
+        pages[num - num % bps_per_buf - bps_per_buf].p_prev = &pages[num - num % bps_per_buf - bps_per_buf - bps_per_buf];
+        pages[num - num % bps_per_buf - bps_per_buf].p_next = pages;
+        pages[num - num % bps_per_buf - bps_per_buf].buffer = &(*buffers)[512 * (num - num % bps_per_buf - bps_per_buf)];
+        pages[num - num % bps_per_buf - bps_per_buf].p_buf = &(*buffers)[512 * (num - num % bps_per_buf - bps_per_buf)];
+        pages[num - num % bps_per_buf - bps_per_buf].p_mod_sbuf = 0;
+        pages[num - num % bps_per_buf - bps_per_buf].p_mod_ebuf = 0;
+        pages[num - num % bps_per_buf - bps_per_buf].size = size;
+        pages[num - num % bps_per_buf - bps_per_buf].sector = -1;
+        pages[num - num % bps_per_buf - bps_per_buf].option = 0;
+        pages[num - num % bps_per_buf - bps_per_buf].signature = 0;
+        pages[(num - (num % bps_per_buf)) - bps_per_buf].stat &= 0xFFFCu;
+        if (is_fat) {
+            pages[(num - (num % bps_per_buf)) - bps_per_buf].stat |= 4;
+        } else {
+            pages[(num - (num % bps_per_buf)) - bps_per_buf].stat &= (~0x4);
+        }
+        return 0;
+    }
+}
+
+s32 PFCACHE_DoWriteNumSectorAndFreeIfNeeded(struct PF_VOLUME* p_vol, struct PF_CACHE_PAGE** pp_head, const u8* p_buf, u32 sector, u32 num_sector, u32* p_num_success) {
+    struct PF_CACHE_PAGE* p_page;
+    s32 err;
+    u32 num_rest_sector;
+    u8* p_sbuf;
+    u8* p_ebuf;
+
+    p_page = 0;
+    num_rest_sector = num_sector;
+    *p_num_success = 0;
+
+    do {
+        p_page = PFCACHE_SearchForUsedPage(p_vol, pp_head, p_page);
+
+        if (p_page != 0 && p_page->sector != 0xFFFFFFFF) {
+            if (p_page->sector <= sector && p_page->sector + p_page->size >= sector + num_sector) {
+                VFipf_memcpy(&p_page->buffer[(sector - p_page->sector) << p_vol->log2_bytes_per_sector], (void*)p_buf, num_sector << p_vol->log2_bytes_per_sector);
+                *p_num_success += num_rest_sector;
+                num_rest_sector = 0;
+                p_page->stat |= 2;
+                p_sbuf = &p_page->buffer[(sector - p_page->sector) << p_vol->log2_bytes_per_sector];
+                p_ebuf = p_sbuf + ((num_sector - 1) << p_vol->log2_bytes_per_sector);
+                if (!p_page->p_mod_sbuf) {
+                    p_page->p_mod_sbuf = p_sbuf;
+                    p_page->p_mod_ebuf = p_ebuf;
+                } else if (p_sbuf < p_page->p_mod_sbuf) {
+                    p_page->p_mod_sbuf = p_sbuf;
+                } else if (p_page->p_mod_ebuf < p_ebuf) {
+                    p_page->p_mod_ebuf = p_ebuf;
+                }
+            } else if (p_page->sector >= sector && p_page->sector + p_page->size <= sector + num_sector) {
+                VFipf_memcpy(p_page->buffer, (void*)&p_buf[(p_page->sector - sector) << p_vol->log2_bytes_per_sector], p_page->size << p_vol->log2_bytes_per_sector);
+                num_rest_sector -= p_page->size;
+                *p_num_success += p_page->size;
+                p_page->stat |= 2;
+                p_page->p_mod_sbuf = p_page->buffer;
+                p_page->p_mod_ebuf = &p_page->buffer[(p_page->size - 1) << p_vol->log2_bytes_per_sector];
+            } else if (p_page->sector > sector && p_page->sector < sector + num_sector && p_page->sector + p_page->size >= sector + num_sector) {
+                VFipf_memcpy(p_page->buffer, (void*)&p_buf[(p_page->sector - sector) << p_vol->log2_bytes_per_sector], (p_page->size - ((p_page->sector + p_page->size) - (sector + num_sector))) << p_vol->log2_bytes_per_sector);
+                num_rest_sector -= p_page->size - ((p_page->sector + p_page->size) - (sector + num_sector));
+                *p_num_success += p_page->size - ((p_page->sector + p_page->size) - (sector + num_sector));
+                p_page->stat |= 2;
+                p_ebuf = &p_page->buffer[(p_page->size - ((p_page->sector + p_page->size) - (sector + num_sector)) - 1) << p_vol->log2_bytes_per_sector];
+                p_page->p_mod_sbuf = p_page->buffer;
+                if (!p_page->p_mod_ebuf || p_page->p_mod_ebuf < p_ebuf) {
+                    p_page->p_mod_ebuf = p_ebuf;
+                }
+            } else if (p_page->sector < sector && p_page->sector + p_page->size > sector && p_page->sector + p_page->size <= sector + num_sector) {
+                VFipf_memcpy(&p_page->buffer[(sector - p_page->sector) << p_vol->log2_bytes_per_sector], (void*)p_buf, (p_page->size - (sector - p_page->sector)) << p_vol->log2_bytes_per_sector);
+                num_rest_sector -= p_page->size - (sector - p_page->sector);
+                *p_num_success += p_page->size - (sector - p_page->sector);
+                p_page->stat |= 2;
+                p_sbuf = &p_page->buffer[(p_page->size - (sector - p_page->sector) - 1) << p_vol->log2_bytes_per_sector];
+                if (!p_page->p_mod_sbuf || p_sbuf < p_page->p_mod_sbuf) {
+                    p_page->p_mod_sbuf = p_sbuf;
+                }
+                p_page->p_mod_ebuf = &p_page->buffer[(p_page->size - 1) << p_vol->log2_bytes_per_sector];
+            }
+        }
+    } while (p_page && num_rest_sector);
+
+    if (num_rest_sector != 0) {
+        err = PFDRV_lwrite(p_vol, p_buf, sector, num_sector, p_num_success);
+        if (err) {
+            return err;
+        }
+    }
+
+    return 0;
+}

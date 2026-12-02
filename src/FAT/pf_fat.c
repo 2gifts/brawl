@@ -220,6 +220,249 @@ s32 PFFAT16_ReadFATEntry(PF2_VOLUME* p_vol, u32 cluster, u32* p_value) {
     return 0;
 }
 
+s32 PFFAT12_WriteFATEntryWithBuf(PF2_VOLUME* p_vol, u16 cluster, u16 value, PF_CACHE_PAGE* p_page) {
+    int offset;
+    u32 sector;
+    u16 pos;
+    u32 next;
+    u16 i;
+    s32 err;
+    s32 first_err;
+
+    offset = (u16)(cluster + (cluster >> 1));
+    sector = (u16)(p_vol->bpb.active_FAT_sector + (offset >> p_vol->bpb.log2_bytes_per_sector));
+    pos = offset & (p_vol->bpb.bytes_per_sector - 1);
+    err = 0;
+    first_err = 0;
+
+    if (p_page->sector != sector) {
+        for (i = 0; i < p_vol->bpb.num_active_FATs; i++) {
+            s32 werr = PFSEC_WriteFAT(p_vol, p_page->p_buf, p_page->sector + i * p_vol->bpb.sectors_per_FAT, 0, p_vol->bpb.bytes_per_sector);
+            if (werr != 0 && first_err == 0) {
+                first_err = werr;
+            }
+        }
+        err = PFSEC_ReadFAT(p_vol, p_page->p_buf, sector, 0, p_vol->bpb.bytes_per_sector);
+        if (err != 0) {
+            return err;
+        }
+        p_page->sector = sector;
+    }
+    if (cluster & 1) {
+        p_page->p_buf[pos] = (p_page->p_buf[pos] & 0x0F) | ((value << 4) & 0xF0);
+        if (pos == p_vol->bpb.bytes_per_sector - 1u) {
+            for (i = 0; i < p_vol->bpb.num_active_FATs; i++) {
+                s32 werr = PFSEC_WriteFAT(p_vol, p_page->p_buf, p_page->sector + i * p_vol->bpb.sectors_per_FAT, 0, p_vol->bpb.bytes_per_sector);
+                if (werr != 0 && first_err == 0) {
+                    first_err = werr;
+                }
+            }
+            next = sector + 1;
+            err = PFSEC_ReadFAT(p_vol, p_page->p_buf, next, 0, p_vol->bpb.bytes_per_sector);
+            if (err != 0) {
+                return err;
+            }
+            p_page->sector = next;
+            p_page->p_buf[0] = value >> 4;
+        } else {
+            p_page->p_buf[pos + 1] = value >> 4;
+        }
+    } else {
+        p_page->p_buf[pos] = value;
+        if (pos == p_vol->bpb.bytes_per_sector - 1u) {
+            for (i = 0; i < p_vol->bpb.num_active_FATs; i++) {
+                s32 werr = PFSEC_WriteFAT(p_vol, p_page->p_buf, p_page->sector + i * p_vol->bpb.sectors_per_FAT, 0, p_vol->bpb.bytes_per_sector);
+                if (werr != 0 && first_err == 0) {
+                    first_err = werr;
+                }
+            }
+            next = sector + 1;
+            err = PFSEC_ReadFAT(p_vol, p_page->p_buf, next, 0, p_vol->bpb.bytes_per_sector);
+            if (err != 0) {
+                return err;
+            }
+            p_page->sector = next;
+            p_page->p_buf[0] = (p_page->p_buf[0] & 0xF0) | (value >> 8);
+        } else {
+            p_page->p_buf[pos + 1] = (p_page->p_buf[pos + 1] & 0xF0) | (value >> 8);
+        }
+    }
+    if (err != 0) {
+        first_err = err;
+    }
+    return first_err;
+}
+
+
+static inline void pffat_flush_page(PF2_VOLUME* p_vol, PF_CACHE_PAGE* p_page) {
+    u16 i;
+
+    if (p_page->option == 1) {
+        for (i = 0; i < p_vol->bpb.num_active_FATs; i++) {
+            PFSEC_WriteFAT(p_vol, p_page->p_buf, p_page->sector + i * p_vol->bpb.sectors_per_FAT, 0, p_vol->bpb.bytes_per_sector);
+        }
+    }
+}
+
+s32 PFFAT12_ReadFATEntryWithBuf(PF2_VOLUME* p_vol, u16 cluster, u32* p_value, PF_CACHE_PAGE* p_page) {
+    u32 offset;
+    u32 sector;
+    u32 fat_index;
+    s32 err;
+    s32 result;
+
+    offset = (u16)(cluster + (cluster >> 1));
+    sector = (u16)(p_vol->bpb.active_FAT_sector + (offset >> p_vol->bpb.log2_bytes_per_sector));
+    if ((p_vol->bpb.ext_flags & 0x80) == 0) {
+        fat_index = 1;
+    } else {
+        fat_index = p_vol->bpb.ext_flags & 7;
+    }
+
+    err = 0;
+    do {
+        if (err == 0x1000 && p_vol->p_callback != NULL) {
+            result = p_vol->p_callback(p_vol->p_callback_arg);
+            if (result == 0) {
+                err = 0;
+                continue;
+            }
+            if (result == 1 && p_vol->bpb.num_active_FATs >= 2 && fat_index < p_vol->bpb.num_active_FATs) {
+                fat_index++;
+                sector += p_vol->bpb.sectors_per_FAT;
+                err = 0;
+                continue;
+            }
+        } else {
+            if (p_page->sector != sector) {
+                pffat_flush_page(p_vol, p_page);
+                err = PFSEC_ReadFAT(p_vol, p_page->p_buf, sector, 0, p_vol->bpb.bytes_per_sector);
+                if (err != 0) {
+                    continue;
+                }
+                p_page->sector = sector;
+            }
+            offset &= p_vol->bpb.bytes_per_sector - 1;
+            if (offset == p_vol->bpb.bytes_per_sector - 1) {
+                *p_value = p_page->p_buf[offset];
+                pffat_flush_page(p_vol, p_page);
+                err = PFSEC_ReadFAT(p_vol, p_page->p_buf, sector + 1, 0, p_vol->bpb.bytes_per_sector);
+                if (err != 0) {
+                    continue;
+                }
+                p_page->sector = sector + 1;
+                *p_value += p_page->p_buf[0] << 8;
+            } else {
+                *p_value = (p_page->p_buf[offset + 1] << 8) + p_page->p_buf[offset];
+            }
+        }
+        break;
+    } while (1);
+    if (err != 0) {
+        *p_value = -1;
+        return err;
+    }
+    if ((cluster & 1) != 0) {
+        *p_value >>= 4;
+    } else {
+        *p_value &= 0xFFF;
+    }
+    return 0;
+}
+
+
+s32 PFFAT16_ReadFATEntryWithBuf(PF2_VOLUME* p_vol, u32 cluster, u32* p_value, PF_CACHE_PAGE* p_page) {
+    u32 offset;
+    u32 sector;
+    s32 err;
+    u32 fat_index;
+    u16 i;
+    u16 buf;
+    int action;
+
+    offset = cluster * 2;
+    sector = (u16)(p_vol->bpb.active_FAT_sector + (offset >> p_vol->bpb.log2_bytes_per_sector));
+    fat_index = 1;
+    if (p_vol->bpb.ext_flags & 0x80) {
+        fat_index = p_vol->bpb.ext_flags & 7;
+    }
+    if (p_page->sector != sector) {
+        if (p_page->option == 1) {
+            for (i = 0; i < p_vol->bpb.num_active_FATs; i++) {
+                PFSEC_WriteFAT(p_vol, p_page->p_buf, p_page->sector + i * p_vol->bpb.sectors_per_FAT, 0, p_vol->bpb.bytes_per_sector);
+            }
+        }
+        do {
+            err = PFSEC_ReadFAT(p_vol, p_page->p_buf, sector, 0, p_vol->bpb.bytes_per_sector);
+            if (err == 0x1000 && p_vol->p_callback != NULL) {
+                action = p_vol->p_callback(p_vol->p_callback_arg);
+                if (action == 0) {
+                    continue;
+                }
+                if (action == 1 && p_vol->bpb.num_active_FATs >= 2 && fat_index < p_vol->bpb.num_active_FATs) {
+                    fat_index++;
+                    sector += p_vol->bpb.sectors_per_FAT;
+                    continue;
+                }
+            }
+            if (err != 0) {
+                return err;
+            }
+            p_page->sector = sector;
+        } while (err != 0);
+    }
+    offset &= p_vol->bpb.bytes_per_sector - 1;
+    buf = *(u16*)(p_page->p_buf + offset);
+    *p_value = ((buf >> 8) & 0xFF) | ((buf << 8) & 0xFF00);
+    return 0;
+}
+
+s32 PFFAT32_ReadFATEntryWithBuf(PF2_VOLUME* p_vol, u32 cluster, u32* p_value, PF_CACHE_PAGE* p_page) {
+    u32 offset;
+    u32 sector;
+    s32 err;
+    u32 fat_index;
+    u16 i;
+    u32 buf;
+    int action;
+
+    offset = cluster * 4;
+    sector = (u16)(p_vol->bpb.active_FAT_sector + (offset >> p_vol->bpb.log2_bytes_per_sector));
+    fat_index = 1;
+    if (p_vol->bpb.ext_flags & 0x80) {
+        fat_index = p_vol->bpb.ext_flags & 7;
+    }
+    if (p_page->sector != sector) {
+        if (p_page->option == 1) {
+            for (i = 0; i < p_vol->bpb.num_active_FATs; i++) {
+                PFSEC_WriteFAT(p_vol, p_page->p_buf, p_page->sector + i * p_vol->bpb.sectors_per_FAT, 0, p_vol->bpb.bytes_per_sector);
+            }
+        }
+        do {
+            err = PFSEC_ReadFAT(p_vol, p_page->p_buf, sector, 0, p_vol->bpb.bytes_per_sector);
+            if (err == 0x1000 && p_vol->p_callback != NULL) {
+                action = p_vol->p_callback(p_vol->p_callback_arg);
+                if (action == 0) {
+                    continue;
+                }
+                if (action == 1 && p_vol->bpb.num_active_FATs >= 2 && fat_index < p_vol->bpb.num_active_FATs) {
+                    fat_index++;
+                    sector += p_vol->bpb.sectors_per_FAT;
+                    continue;
+                }
+            }
+            if (err != 0) {
+                return err;
+            }
+            p_page->sector = sector;
+        } while (err != 0);
+    }
+    offset &= p_vol->bpb.bytes_per_sector - 1;
+    buf = *(u32*)(p_page->p_buf + offset);
+    *p_value = (((buf & 0xFF000000) >> 24) | ((buf & 0xFF0000) >> 8) | ((buf & 0xFF00) << 8) | ((buf & 0xFF) << 24)) & 0x0FFFFFFF;
+    return 0;
+}
+
 s32 PFFAT32_ReadFATEntry(PF2_VOLUME* p_vol, u32 cluster, u32* p_value) {
     u32 offset = cluster * 4;
     u32 sector = (u16)(p_vol->bpb.active_FAT_sector + (offset >> p_vol->bpb.log2_bytes_per_sector));
@@ -399,6 +642,47 @@ s32 PFFAT_ResetCluster(PF_VOLUME* p_vol, u32 cluster) {
     return 0;
 }
 
+s32 PFFAT_RefreshFSINFO(PF2_VOLUME* p_vol) {
+    PF_CACHE_PAGE* p_page;
+    u32 is_hit;
+    u32 success_size;
+    s32 err;
+    u8* buf;
+    u8* p_dst;
+
+    err = 0;
+    if (p_vol->fsi_flag & 4) {
+        s32 alloc_err = PFCACHE_AllocateDataPage((PF_VOLUME*)p_vol, -1, &p_page, &is_hit);
+        if (alloc_err != 0) {
+            return alloc_err;
+        }
+        err = PFSEC_ReadData((PF_VOLUME*)p_vol, p_page->p_buf, p_vol->bpb.fs_info_sector, 0, p_vol->bpb.bytes_per_sector, &success_size, 0);
+        if (err == 0 && success_size != p_vol->bpb.bytes_per_sector) {
+            err = 0x11;
+        }
+        if (err == 0) {
+            buf = p_page->p_buf;
+            p_dst = buf + 0x1E8;
+            if ((u32)p_dst & 3) {
+                *p_dst = p_vol->num_free_clusters;
+                p_page->p_buf[0x1E9] = p_vol->num_free_clusters >> 8;
+                p_page->p_buf[0x1EA] = p_vol->num_free_clusters >> 16;
+                p_page->p_buf[0x1EB] = p_vol->num_free_clusters >> 24;
+            } else {
+                u32 n = p_vol->num_free_clusters;
+                *(u32*)(buf + 0x1E8) = ((n & 0xFF000000) >> 24) | ((n & 0xFF0000) >> 8) | ((n & 0xFF00) << 8) | ((n & 0xFF) << 24);
+            }
+            err = PFSEC_WriteData((PF_VOLUME*)p_vol, p_page->p_buf, p_vol->bpb.fs_info_sector, 0, p_vol->bpb.bytes_per_sector, &success_size, 0);
+            if (err == 0 && success_size != p_vol->bpb.bytes_per_sector) {
+                err = 0x11;
+            }
+        }
+        PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+    }
+    return err;
+}
+
+
 // TODO: clean up, give variables real names
 /* jj_803E2468 */
 struct Ctx {
@@ -499,7 +783,7 @@ typedef struct Record { int key; u32 value; int owner; } Record;
 typedef struct Context { int owner; char pad4[4]; int *state; char padc[0x10]; int flag; char pad20[0x10]; Record *record; Info *info; } Context;
 s32 PFFAT_GetClusterInChain(struct PF_FFD* p_ffd, u32 chain_index, u32 mode, u32 num_cluster, u32* locate_start, u32* locate_end);
 // TODO: clean up, give variables real names
-int fn_803E119C(Context *ctx, int key, int arg2, u32 *out) {
+int PFFAT_GetClusterAllocated(Context *ctx, int key, int arg2, u32 *out) {
     u32 value, other;
     Info *info = ctx->info;
     u32 count = info->count;
