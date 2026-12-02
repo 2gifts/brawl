@@ -1,11 +1,40 @@
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_adventure.h>
+#include <cm/cm_quake.h>
+#include <math.h>
 #include <types.h>
 
 float lbl_80454DD8[8] = { 0.05f, 0.05f, 0.2f, 0.3f, 0.5f, 1.0f, 0.0f, 0.0f };
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 unsigned char lbl_805A0290[0x8] __attribute__((aligned(4))) = { 0 };
+
+// HYPOTHESIS: cmQuake's instance getter (the map's name is unknown); the cm_quake unit defines it under this name.
+extern "C" cmQuake* fn_8009D2DC();
+
+// HYPOTHESIS: an inline getter for the current quake amplitude (its two components scaled by the strength).
+static inline Vec2f getQuakeAmplitude(cmQuake* quake) {
+    return Vec2f(quake->unk0 * quake->unk8, quake->unk4 * quake->unk8);
+}
+
+// Defined ahead of the other functions so a zero follows the 0.4 constant in this unit's pool, as the original's
+// trailing pool padding does.
+void cmAdventureController::setQuakeAtOffset() {
+    float dist = _DC;
+    Vec2f amp = getQuakeAmplitude(fn_8009D2DC());
+    gfCamera* camera = &m_cameraManager->m_cameras[0];
+    float aspect = camera->m_aspect;
+    float ampX = amp.m_x;
+    float ampY = amp.m_y;
+    float fov = camera->unkD0;
+    float height = dist * (float)tan(0.5f * fov);
+    float halfW = 0.5f * camera->m_viewportWidth;
+    float halfH = 0.5f * camera->m_viewportHeight;
+    float scale = 0.4f;
+    Vec3f offset(scale * (ampX * (aspect * (height / halfW))),
+                 scale * (ampY * (height / halfH)), 0.0f);
+    camera->m_0x9C = offset;
+}
 
 void cmAdventureController::setTargetWeightTable(float* table) {
     float f0, f1, f2, f3, f4, f5;
