@@ -199,6 +199,7 @@ public:
     virtual void controlNewDataExit();
     virtual void setPadIcon();
     virtual void setNewDataCursor();
+    virtual void controlPopUp();
     // HYPOTHESIS: nonzero when the no-free-block notice was shown.
     virtual int showNoFreeBlock();
 
