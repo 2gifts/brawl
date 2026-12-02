@@ -5665,7 +5665,7 @@ mo_melee/sora_melee/ft/ft_stop_module_impl.cpp:
 	.text       start:0x00154088 end:0x00154194
 
 mo_melee/sora_melee/ft/ft_area_gimmick_term.cpp:
-	.text       start:0x00154194 end:0x00154534
+	.text       start:0x00154194 end:0x00156788
 	.ctors      start:0x00000090 end:0x00000094
 
 mo_melee/sora_melee/ft/ft_sound_id_exchanger_impl.cpp:
