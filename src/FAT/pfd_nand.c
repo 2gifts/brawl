@@ -4,7 +4,8 @@
 // HYPOTHESIS: entry of the NAND file table (23 entries of 0xF0 bytes) relating a disk to its NAND file.
 typedef struct FaNandDskFile {
     void* disk;
-    char path[0x54];
+    char path[0x50];
+    u32 size;
     NANDFileInfo info;
     u32 flags;
     u8 _pad[0xF0 - 0xE8];
@@ -472,4 +473,3 @@ int fn_803ECFB8(void* arg0) {
 }
 #undef lbl_805A127C
 #undef lbl_80598098
-
