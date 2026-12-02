@@ -58,18 +58,18 @@ int fn_803622B0(int request, int result, char* buffer, int bufferLen, void* para
 void fn_80362384(void* taskData);       // gsiSoapTaskExecute
 GSXmlStreamWriter fn_80362578(const char** namespaces, int count);                              // gsXmlCreateStreamWriter
 GSXmlStreamReader fn_80362C98(void);    // gsXmlCreateStreamReader
-int fn_80362E4C(GSXmlStreamWriter stream);   // gsXmlCloseWriter
+int gsXmlCloseWriter(GSXmlStreamWriter stream);   // gsXmlCloseWriter
 void fn_80362F4C(void* elem);           // gsiXmlUtilElementFree
 void fn_80362F50(void* elem);           // gsiXmlUtilAttributeFree
 int fn_80362F64(GSIXmlStreamReader* reader, char* buffer, int len, int* pos, int parentIndex);  // gsiXmlUtilParseElement
-int fn_80364034(GSXmlStreamWriter stream, const char* ns, const char* tag);                    // gsXmlWriteOpenTag
-int fn_80364340(GSXmlStreamWriter stream, const char* ns, const char* tag);                    // gsXmlWriteCloseTag
+int gsXmlWriteOpenTag(GSXmlStreamWriter stream, const char* ns, const char* tag);                    // gsXmlWriteOpenTag
+int gsXmlWriteCloseTag(GSXmlStreamWriter stream, const char* ns, const char* tag);                    // gsXmlWriteCloseTag
 int fn_803646CC(GSXmlStreamWriter stream, const char* ns, const char* tag, const char* value); // gsXmlWriteStringElement
 int fn_80365548(GSXmlStreamWriter stream, const char* ns, const char* tag, int value);         // gsXmlWriteIntElement
-int fn_803678E0(GSXmlStreamReader stream, const char* matchtag, const char** valueOut, int* lenOut);  // gsXmlReadChildAsString
+int gsXmlReadChildAsString(GSXmlStreamReader stream, const char* matchtag, const char** valueOut, int* lenOut);
 int fn_803679BC(GSXmlStreamReader stream, const char* matchtag, char* valueOut, int maxLen);  // gsXmlReadChildAsStringNT
-int fn_80367A60(GSXmlStreamReader stream, const char* matchtag, int* valueOut);  // gsXmlReadChildAsInt
-int fn_80367B44(const char* matchtag, void* elem);  // gsiXmlUtilTagMatches
+int gsXmlReadChildAsInt(GSXmlStreamReader stream, const char* matchtag, int* valueOut);
+int gsiXmlUtilTagMatches(const char* matchtag, void* elem);
 int gsiSoapTaskThink(void* taskData);
 void gsiSoapTaskCancel(void* taskData);
 void gsiSoapTaskCallback(void* taskData, int result);
