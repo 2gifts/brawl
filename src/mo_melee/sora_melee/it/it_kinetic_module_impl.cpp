@@ -271,6 +271,22 @@ Vec3f itKineticModuleImpl::getSumRotation(soKineticEnergy::AttributeFlag attr) {
     return sum;
 }
 
+bool itKineticModuleImpl::isTouchDown(int moduleAccesser) {
+    // HYPOTHESIS: the int argument is the item's module accesser.
+    soModuleAccesser* acc = reinterpret_cast<soModuleAccesser*>(moduleAccesser);
+    if (acc->getSituationModule().getKind() == Situation_Ground || (m_unk308 & 1)) {
+        return true;
+    }
+    return false;
+}
+
+void itKineticModuleImpl::setAIRotEnergy(Vec3f* rot, Vec3f brake, soModuleAccesser* moduleAccesser) {
+    m_aiRotEnergy.resetEnergy(-1, Vec2f(0.0f, 0.0f), *rot, moduleAccesser);
+    m_aiRotEnergy.m_stableSpeed = Vec3f(0.0f, 0.0f, 0.0f);
+    m_aiRotEnergy.m_brake = brake;
+    m_aiRotEnergy.enable();
+}
+
 s32 soInstanceManagerFullPropertyUniqImpl<soKineticEnergy*, 11>::add(soKineticEnergy*& elm, s32 id, soAttributeFlag attr, s16 prio) {
     s32 prevPos = size() - 1;
     if (prio >= 0) {
@@ -341,6 +357,29 @@ soInstanceUnitFullProperty<soKineticEnergy*>& soInstanceManagerFullPropertyUniqI
 
 s32 soInstanceManagerFullPropertyUniqImpl<soKineticEnergy*, 11>::getIndex(s32 id) const {
     return id;
+}
+
+void soInstanceManagerFullPropertyUniqImpl<soKineticEnergy*, 11>::set(soKineticEnergy* const& elm, s32 id) {
+    soKineticEnergy*& dst = at(id);
+    dst = elm;
+}
+
+void soInstanceManagerFullPropertyUniqImpl<soKineticEnergy*, 11>::getAttributeArray(soAttributeFlag mask, soArray<soKineticEnergy**>& arr) {
+    s32 idx = m_arrayList.getTopIndex();
+    while (idx >= 0) {
+        if (idx >= 0)
+            static_cast<void>(m_arrayList.capacity());
+        soArrayListUnit<soInstanceUnitFullProperty<soKineticEnergy*>, s8>* unit = &m_arrayList.getUnits()[idx];
+        soAttributeFlag attr = unit->m_element.getAttribute();
+        if (attr.m_mask & mask.m_mask) {
+            if (idx >= 0)
+                static_cast<void>(m_arrayList.capacity());
+            arr.push(&unit->m_element.m_element);
+        }
+        if (idx >= 0)
+            static_cast<void>(m_arrayList.capacity());
+        idx = unit->m_next;
+    }
 }
 
 // TODO: clean up: these calls only stand in for the module's use of its energy members (the constructor and the

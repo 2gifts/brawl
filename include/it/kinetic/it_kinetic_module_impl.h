@@ -87,6 +87,8 @@ class itKineticModuleImpl : public soKineticModuleImpl, public soStatusEventObse
     void initializeNormal(soModuleAccesser* moduleAccesser);
     void initializeHave(soModuleAccesser* moduleAccesser);
     void initializeRolling(soModuleAccesser* moduleAccesser);
+    // HYPOTHESIS: parameter types follow the uses in the code (the map gives none); brake is passed by value.
+    void setAIRotEnergy(Vec3f* rot, Vec3f brake, soModuleAccesser* moduleAccesser);
 #else
     char _0x38[4];
     itParam::KineticFlag m_kineticFlag;
