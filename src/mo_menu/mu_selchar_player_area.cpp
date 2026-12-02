@@ -1328,7 +1328,6 @@ public:
     virtual void v11(s32, s32);
 };
 
-extern GG* g_GameGlobal;
 extern u8 lbl_10_rodata_574[];
 extern f32 lbl_10_rodata_578;
 
@@ -1398,9 +1397,9 @@ extern "C" void initDispSelect__19muSelCharPlayerAreaFv(muSelCharPlayerArea* arg
     dispMarkKind__19muSelCharPlayerAreaF11MuSelchkind(arg0, arg0->unk1B8);
     temp_r30_3 = arg0->unk1B4;
     dispMarkColor__19muSelCharPlayerAreaFibi(arg0, temp_r30_3, isTeamBattle__19muSelCharPlayerAreaFv(arg0), arg0->unk1C0);
-    dispNameEntryButtonVisible__19muSelCharPlayerAreaFii(arg0, arg0->unk1B4, g_GameGlobal->unk10->unk4);
+    dispNameEntryButtonVisible__19muSelCharPlayerAreaFii(arg0, arg0->unk1B4, ::g_GameGlobal->m_selCharData->m_selCharType);
     dispNameEntryButtonColor__19muSelCharPlayerAreaFbi(arg0, isTeamBattle__19muSelCharPlayerAreaFv(arg0), arg0->unk1C0);
-    fn_10_16CDC(arg0, arg0->unk1B4, g_GameGlobal->unk10->unk4);
+    fn_10_16CDC(arg0, arg0->unk1B4, ::g_GameGlobal->m_selCharData->m_selCharType);
     temp_r30_4 = arg0->unk1B4;
     dispPlayerKindButtonColor__19muSelCharPlayerAreaFibi(arg0, temp_r30_4, isTeamBattle__19muSelCharPlayerAreaFv(arg0), arg0->unk1C0);
     temp_r30_5 = arg0->unk1B4;
@@ -1621,7 +1620,6 @@ namespace jj_141A0 {
 extern "C" {
 void createObjResFile__19muSelCharPlayerAreaFPCviPQ34nw4r3g3d7ResFilei(void* a, const void* b, int c, void* d, void* e);
 void* getMEMAllocator__13gfHeapManagerFQ25Heaps8HeapType(int);
-void* Construct__Q34nw4r3g3d6ScnMdlFPviiPv(void*, int, int, void*);
 extern const char lbl_10_rodata_5C0[];
 extern const char lbl_10_rodata_630[];
 extern char lbl_10_data_7C8[];
@@ -1683,8 +1681,8 @@ extern "C" void fn_10_141A0(SelSelf* self, void* a, void* b, void* c) {
     createObjResFile__19muSelCharPlayerAreaFPCviPQ34nw4r3g3d7ResFilei(self, base + 0x190, 1, a, b);
 
     void* heap = getMEMAllocator__13gfHeapManagerFQ25Heaps8HeapType(0x2a);
-    self->m_404 = Construct__Q34nw4r3g3d6ScnMdlFPviiPv(heap, 0, 0xf, *(void**)(self->m_b0 + 0x10));
-    self->m_408 = Construct__Q34nw4r3g3d6ScnMdlFPviiPv(heap, 0, 0xa, *(void**)(self->m_ec + 0x10));
+    self->m_404 = nw4r::g3d::ScnMdlExpand::Construct((MEMAllocator*)heap, 0, 0xf, *(nw4r::g3d::ScnMdl**)(self->m_b0 + 0x10));
+    self->m_408 = nw4r::g3d::ScnMdlExpand::Construct((MEMAllocator*)heap, 0, 0xa, *(nw4r::g3d::ScnMdl**)(self->m_ec + 0x10));
 }
 }
 
@@ -1942,3 +1940,76 @@ extern "C" void dispWifiDispState__19muSelCharPlayerAreaFi(char* self, int arg1)
 }
 }
 
+
+int muSelCharPlayerArea::cpLevelListMain(const gfPadStatus* pad, const gfPadStatus* repeatPad) {
+    int closed = 0;
+    gfPadStatus status;
+    jj_18AC0::copyPad(status, *pad);
+    status.m_buttonsCurrentFrame2 = repeatPad->m_buttonsHeld;
+    status.m_buttonsPressedThisFrame = repeatPad->m_buttonsPressedThisFrame;
+    status.m_buttonsPressedThisFrame2 = repeatPad->m_buttonsReleasedThisFrame;
+    int level;
+    switch (m_chrList.main(&status, &level)) {
+    case 0:
+    case 1:
+        break;
+    case 2: {
+        int selectedLevel = level;
+        dispCpLevel(selectedLevel);
+        m_cpLevel = selectedLevel;
+        closed = 1;
+        break;
+    }
+    }
+    if (closed) {
+        closeCpLevelList();
+    }
+    return closed;
+}
+
+int muSelCharPlayerArea::handiListMain(const gfPadStatus* pad, const gfPadStatus* repeatPad) {
+    int closed = 0;
+    gfPadStatus status;
+    jj_18AC0::copyPad(status, *pad);
+    status.m_buttonsCurrentFrame2 = repeatPad->m_buttonsHeld;
+    status.m_buttonsPressedThisFrame = repeatPad->m_buttonsPressedThisFrame;
+    status.m_buttonsPressedThisFrame2 = repeatPad->m_buttonsReleasedThisFrame;
+    int handi;
+    switch (m_chrList.main(&status, &handi)) {
+    case 0:
+    case 1:
+        break;
+    case 2: {
+        int type = g_GameGlobal->m_selCharData->m_selCharType;
+        int group;
+        if (isSelCharTypeIn(type, 0, 4)) { group = 0; goto groupSelected; }
+        if (isSelCharTypeIn(type, 4, 12)) { group = 1; goto groupSelected; }
+        {
+            bool inGroup = isSelCharTypeIn(type, 12, 16);
+            group = 3;
+            if (!inGroup) goto groupSelected;
+            group = 2;
+        }
+        groupSelected:
+        int mode;
+        if (group == 1) mode = 0;
+        else if (m_selCharTask->m_unk5D0) mode = 2;
+        else mode = m_selCharTask->m_handiMode == 2;
+        if (mode == 1) {
+            int selectedHandi = handi;
+            dispHandi(selectedHandi);
+            m_handi = selectedHandi;
+        } else {
+            int selectedHandi = handi;
+            m_handi = selectedHandi;
+            dispHandi(selectedHandi);
+        }
+        closed = 1;
+        break;
+    }
+    }
+    if (closed) {
+        closeHandiList();
+    }
+    return closed;
+}
