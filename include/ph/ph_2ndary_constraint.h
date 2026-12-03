@@ -38,7 +38,13 @@ struct ph2ndaryLine {
     u32 m_id;                       // 0x1A0, line id matched by setAwake
     u8 unk1A4[0x1C4 - 0x1A4];       // 0x1A4
     u8 m_winding;                   // 0x1C4, cleared by ph2ndaryController::resetWinding
-    u8 unk1C5[0x1F8 - 0x1C5];       // 0x1C5
+    u8 unk1C5[0x1C8 - 0x1C5];       // 0x1C5
+    nw4r::math::VEC3 unk1C8;        // 0x1C8, cleared by set2ndLineInertia (HYPOTHESIS: vector)
+    f32 unk1D4;                     // 0x1D4, set by set2ndLineInertiaValue (HYPOTHESIS: float)
+    nw4r::math::VEC3 unk1D8;        // 0x1D8, cleared by set2ndLineInertia (HYPOTHESIS: vector)
+    f32 unk1E4;                     // 0x1E4, set by set2ndLineInertiaValue (HYPOTHESIS: float)
+    f32 unk1E8;                     // 0x1E8, set by set2ndLineInertiaValue (HYPOTHESIS: float)
+    u8 unk1EC[0x1F8 - 0x1EC];       // 0x1EC
     phOwnedBlock* m_block;          // 0x1F8 HYPOTHESIS: owned object, deleted when its first word is 0
     hkArray<u32> m_array;           // 0x1FC freed with class 0x15 (HYPOTHESIS: 4-byte element type)
 };

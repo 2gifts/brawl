@@ -76,7 +76,8 @@ public:
     u8 unk5B;                         // 0x5B
     u8 m_winding;                     // 0x5C, cleared by resetWinding
     u8 unk5D;                         // 0x5D
-    u8 unk5E[0x65 - 0x5E];            // 0x5E
+    u8 unk5E[0x64 - 0x5E];            // 0x5E
+    u8 unk64;                         // 0x64, set by set2ndLineInertia
     u8 m_waver;                       // 0x65, set by soPhysicsModuleImpl::set2ndBothWaver
     u8 unk66[0x68 - 0x66];            // 0x66
     Mtx m_vectorMtx1;                 // 0x68, set by set2Vector

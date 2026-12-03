@@ -11,6 +11,7 @@
 #include <types.h>
 
 extern "C" void fn_8008F3E0(ph2ndary2Controller* controller, int status);
+extern "C" void fn_80091F28(ph2ndaryController* controller);
 extern "C" void fn_80095990(ph2ndaryController* controller, const int* winding);
 extern "C" void fn_800969E0(phIkController* controller, Matrix* worldMtx);
 extern "C" void fn_80097C94(phIkController* controller, int idx, const f32* pos);
@@ -714,6 +715,113 @@ void soPhysicsModuleImpl::setUpMtxIK() {
             Matrix* worldMtx = m_moduleAccesser->getModelModule().getWorldMtxArray();
             m_moduleAccesser->getModelModule().getScnMdl();
             fn_800969E0(unk30, worldMtx);
+        }
+    }
+}
+
+
+static inline void set2VectorValue(ph2ndaryController* controller, Vec3f first, Vec3f second) {
+    controller->set2Vector(&first, &second);
+}
+
+static inline void set2VectorValue2(ph2ndary2Controller* controller, Vec3f first, Vec3f second) {
+    set2VectorValue(controller->m_controller[0], first, second);
+}
+
+void soPhysicsModuleImpl::set2ndEndPos(const Vec3f* pos1, const Vec3f* pos2) {
+    if (m_2ndaryController != NULL) {
+        set2VectorValue(m_2ndaryController, *pos1, *pos2);
+    } else {
+        ph2ndary2Controller* controller = m_2ndary2Controller;
+        if (controller != NULL) {
+            set2VectorValue2(controller, *pos1, *pos2);
+            controller->m_controller[0]->unk57 = 9;
+            controller->m_controller[0]->unk41 = 9;
+            controller->m_controller[0]->m_active = 1;
+        }
+    }
+}
+
+
+
+static inline void clear2ndLineInertia(ph2ndaryController* controller) {
+    for (int i = 0; i < controller->m_lines.getSize(); i++) {
+        nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
+        controller->m_lines[i]->unk1D8 = zero;
+    }
+    for (int i = 0; i < controller->m_lines.getSize(); i++) {
+        nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
+        controller->m_lines[i]->unk1C8 = zero;
+    }
+}
+
+static inline void set2ndLineInertiaInline2(ph2ndary2Controller* controller2, bool on) {
+    ph2ndaryController* controller = controller2->m_controller[0];
+    controller->unk64 = on;
+    if (on) {
+        clear2ndLineInertia(controller);
+    }
+}
+
+void soPhysicsModuleImpl::set2ndLineInertia(bool on) {
+    if (m_2ndaryController != NULL) {
+        ph2ndaryController* controller = m_2ndaryController;
+        controller->unk64 = on;
+        if (on) {
+            clear2ndLineInertia(controller);
+        }
+    } else if (m_2ndary2Controller != NULL) {
+        set2ndLineInertiaInline2(m_2ndary2Controller, on);
+    }
+}
+
+void soPhysicsModuleImpl::set2ndStatus(int status) {
+    ph2ndaryController* controller = m_2ndaryController;
+    if (controller != NULL) {
+        if (controller->m_active == 2 && (u8)status == 2) {
+            clear2ndLineInertia(controller);
+            fn_80091F28(controller);
+            if (controller->m_winding) {
+                controller->resetWinding();
+                controller->m_winding = 0;
+                controller->unk5D = 0;
+            }
+        }
+        controller->unk41 = status;
+    }
+}
+
+static inline void set2ndLineInertia1(ph2ndaryController* controller, float value) {
+    for (int i = 0; i < controller->m_lines.getSize(); i++) {
+        controller->m_lines[i]->unk1D4 = value;
+    }
+}
+
+static inline void set2ndLineInertia2(ph2ndaryController* controller, float value) {
+    for (int i = 0; i < controller->m_lines.getSize(); i++) {
+        controller->m_lines[i]->unk1E4 = value;
+    }
+}
+
+static inline void set2ndLineInertia3(ph2ndaryController* controller, float value) {
+    for (int i = 0; i < controller->m_lines.getSize(); i++) {
+        controller->m_lines[i]->unk1E8 = value;
+    }
+}
+
+static inline void set2ndLineInertia1Both(ph2ndary2Controller* controller2, float value) {    set2ndLineInertia1(controller2->m_controller[0], value);    set2ndLineInertia1(controller2->m_controller[1], value);}
+static inline void set2ndLineInertia2Both(ph2ndary2Controller* controller2, float value) {    set2ndLineInertia2(controller2->m_controller[0], value);    set2ndLineInertia2(controller2->m_controller[1], value);}static inline void set2ndLineInertia3Both(ph2ndary2Controller* controller2, float value) {    set2ndLineInertia3(controller2->m_controller[0], value);    set2ndLineInertia3(controller2->m_controller[1], value);}
+void soPhysicsModuleImpl::set2ndLineInertiaValue(float a, float b, float c) {
+    if (m_2ndaryController != NULL) {
+        set2ndLineInertia1(m_2ndaryController, a);
+        set2ndLineInertia2(m_2ndaryController, b);
+        set2ndLineInertia3(m_2ndaryController, c);
+    } else {
+        ph2ndary2Controller* controller2 = m_2ndary2Controller;
+        if (controller2 != NULL) {
+            set2ndLineInertia1Both(controller2, a);
+            set2ndLineInertia2Both(m_2ndary2Controller, b);
+            set2ndLineInertia3Both(m_2ndary2Controller, c);
         }
     }
 }
