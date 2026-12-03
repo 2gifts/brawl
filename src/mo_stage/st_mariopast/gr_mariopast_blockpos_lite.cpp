@@ -940,3 +940,12 @@ extern "C" u32 fn_48_7CB8(const FnTable48 *self, u32 index)
 }
 }
 
+
+// HYPOTHESIS: two unreferenced file-scope pairs set by the unit static initializer.
+struct grMarioPastIdPair {
+    int m_id;
+    int m_kind;
+    grMarioPastIdPair(int id, int kind) : m_id(id), m_kind(kind) {}
+};
+grMarioPastIdPair g_grMarioPastIdPairA(0xff, 0);
+grMarioPastIdPair g_grMarioPastIdPairB(0xff, 1);
