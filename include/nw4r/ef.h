@@ -65,7 +65,9 @@ public:
     Vec3f mRotate;             // 0x90
     Vec3f mScale;              // 0x9C
     Vec3f mTranslate;          // 0xA8
-    char _B4[0x138 - 0xB4];
+    char _B4[0xE4 - 0xB4];
+    u32 unkE4;                 // 0xE4, HYPOTHESIS: emission tick
+    char _E8[0x138 - 0xE8];
 
     Emitter();
     ~Emitter();
@@ -75,9 +77,9 @@ static_assert(sizeof(Emitter) == 0x138, "nw4r::ef::Emitter size");
 
 class ParticleManager : public LinkedObject {
 public:
-    char _0C[0x40 - 0x0C];
-    u16 mNumParticle; // 0x40
-    char _42[0xBC - 0x42];
+    char _0C[0x38 - 0x0C];
+    ut::List mParticleList; // 0x38, numObjects is the particle count
+    char _44[0xBC - 0x44];
 
     ParticleManager();
     ~ParticleManager();
@@ -86,7 +88,13 @@ static_assert(sizeof(ParticleManager) == 0xBC, "nw4r::ef::ParticleManager size")
 
 class Particle : public LinkedObject {
 public:
-    char _0C[0xE4 - 0x0C];
+    char _0C[0x30 - 0x0C];
+    f32 unk30;       // 0x30, HYPOTHESIS
+    char _34[0xAC - 0x34];
+    Vec3f mTranslate; // 0xAC
+    char _B8[0xDC - 0xB8];
+    u16 unkDC;       // 0xDC, HYPOTHESIS: life status
+    char _DE[0xE4 - 0xDE];
 
     Particle();
     ~Particle();
