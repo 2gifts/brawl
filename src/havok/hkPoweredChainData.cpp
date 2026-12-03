@@ -708,3 +708,13 @@ extern "C" void fn_802DB728(const hkVector4* a, const hkVector4* b, hkVector4* o
     }
 }
 
+
+#include <havok/hkVelocityAccumulatorOffset.h>
+// TODO: clean up: the weak hkArray<hkVelocityAccumulatorOffset> members, named by their addresses.
+extern "C" void fn_802DBAE4(hkArray<hkVelocityAccumulatorOffset>* array, const hkVelocityAccumulatorOffset* value) {
+    array->pushBackUnchecked(*value);
+}
+
+extern "C" void fn_802DBB4C(hkArray<hkVelocityAccumulatorOffset>* array, const hkVelocityAccumulatorOffset* value) {
+    array->pushBack(*value);
+}

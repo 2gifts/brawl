@@ -127,3 +127,14 @@ extern "C" void fn_27_46BB4(Self* self, void* arg1, Class_3FE0* arg2, float x, f
 }
 }
 
+
+void soCollisionShieldGroup::renderDebug(nw4r::math::_MTX34* view, soCollision* collision, soArray<soCollisionShieldPart>* parts) {
+    if (unk0 != -1) {
+        soCollisionShieldPart* part;
+        int i = 0;
+        for (; i < m_partSize; i++) {
+            part = &parts->at(m_partStart + i);
+            part->debugDisplay((int)view, (soCollisionShieldPartUnit*)collision->getCollision(i, unk0));
+        }
+    }
+}
