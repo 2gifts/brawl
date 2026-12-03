@@ -1,3 +1,5 @@
+#include <ft/builder/ft_builder_animcmd.h>
+#include <so/article/so_article_mediator_null.h>
 #include <wn/snake/wn_snake_rgb6_bullet.h>
 #include <so/effect/so_effect_module_impl.h>
 #include <so/kinetic/so_kinetic_energy_3f.h>
@@ -78,11 +80,19 @@ extern "C" void fn_27_3B6648(void* self) {
 }
 
 // TODO: clean up, give variables real names
+// The thunk calls the builder function out of line; without this the call is inlined into it.
+#pragma auto_inline off
 namespace jj_3B6670 {
 extern "C" void fn_27_3B658C(void*);
 
 extern "C" void fn_27_3B6670(void* self) {
     fn_27_3B658C(reinterpret_cast<u8*>(self) - 0x88);
 }
+
+// HYPOTHESIS: the builder's deactivateDescendantForce ignores the builder and calls deactivate() on the shared null article mediator.
+extern "C" void fn_27_3B658C(void*) {
+    soSingletonHolder<soArticleMediatorNull>::getInstance()->deactivate();
 }
+}
+#pragma auto_inline on
 

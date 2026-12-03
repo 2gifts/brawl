@@ -1,4 +1,6 @@
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#include <ft/builder/ft_builder_animcmd.h>
+#include <so/article/so_article_mediator_null.h>
 #include <wn/sheik/wn_sheik_needle_have.h>
 #include <wn/wn_class_info_impl.h>
 #include <wn/wn_activate_desc.h>
@@ -71,3 +73,8 @@ extern "C" void* fn_27_343CC8(void* self) {
 }
 }
 
+
+// HYPOTHESIS: the builder's deactivateDescendantForce ignores the builder and calls deactivate() on the shared null article mediator.
+extern "C" void fn_27_3458FC(void*) {
+    soSingletonHolder<soArticleMediatorNull>::getInstance()->deactivate();
+}

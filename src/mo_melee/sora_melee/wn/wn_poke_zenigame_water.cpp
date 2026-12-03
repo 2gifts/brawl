@@ -1,3 +1,5 @@
+#include <ft/builder/ft_builder_animcmd.h>
+#include <so/article/so_article_mediator_null.h>
 #include <wn/poke/wn_poke_zenigame_water.h>
 #include <wn/wn_class_info_impl.h>
 #include <so/so_module_accesser.h>
@@ -130,3 +132,8 @@ extern "C" void* __dt__32wnPokeZenigameWaterParamAccesserFv(void* p, int n) {
 }
 }
 
+
+// HYPOTHESIS: the builder's deactivateDescendantForce ignores the builder and calls deactivate() on the shared null article mediator.
+extern "C" void fn_27_376590(void*) {
+    soSingletonHolder<soArticleMediatorNull>::getInstance()->deactivate();
+}
