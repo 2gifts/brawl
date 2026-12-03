@@ -1203,3 +1203,148 @@ step:
             break;
     }
 }
+
+// HYPOTHESIS: the loaded script's header: the u32 at 0x8 is the offset, from the script, of its float variables.
+struct aiScriptVars {
+    u32 unk0;
+    u32 unk4;
+    u32 m_varsOffset; // 0x8
+};
+
+// The value of a script operand. HYPOTHESIS: below 0x1000 it is a variable of this action (m_unk0[id + arg]), 0x1000..
+// 0x1FFF are the CPU's state (arg 1 asks for the vertical part of a position or speed, id 0x1004.. only), and 0x2000..
+// are the script's own variables.
+float aiAct::get_script_value(u16 id, int arg) {
+    aiScriptVars* vars = (aiScriptVars*)m_unk64;
+    if (id < 0x1000) {
+        return m_unk0[id + arg];
+    }
+    if (id < 0x2000) {
+        switch (id) {
+        case 0x1009:
+            return 0.0f;
+        case 0x100A:
+            return 1.0f;
+        case 0x100E:
+            return randf();
+        }
+        if (arg == 1) {
+            switch (id) {
+            case 0x1004:
+                return m_stat->m_pos.m_y;
+            case 0x1005:
+                return aiMgr::get_aiStat(&m_input->m_target)->m_pos.m_y;
+            case 0x1008:
+                return m_stat->m_speed.m_y;
+            case 0x1014:
+                return m_stat->m_sightPos.m_y;
+            case 0x1016:
+                return aiMgr::get_aiStat(&m_input->m_target)->m_speed.m_y;
+            case 0x1018:
+                return m_stat->m_sightSpeed.m_y;
+            case 0x101A:
+                return m_stat->m_center.m_y;
+            case 0x101C:
+                return aiMgr::get_aiStat(&m_input->m_target)->m_center.m_y;
+            }
+        } else {
+            aiStat* tgt = aiMgr::get_aiStat(&m_input->m_target);
+            switch (id) {
+            case 0x1000:
+                return m_input->m_par.m_workF14[0];
+            case 0x1001:
+                return m_input->m_par.m_workF14[1];
+            case 0x1002:
+                return m_stat->m_lr;
+            case 0x1025:
+                return tgt->m_lr;
+            case 0x1003:
+                return m_stat->get_lr_tgt(&m_input->m_target);
+            case 0x1004:
+                return m_stat->m_pos.m_x;
+            case 0x1005:
+                return tgt->m_pos.m_x;
+            case 0x1027:
+                return m_stat->m_unkA4;
+            case 0x1028:
+                return tgt->m_unkA4;
+            case 0x1006:
+                {
+                    aiStat* self = m_stat;
+                    return self->get_range_floor(self->get_lr_tgt(&m_input->m_target), &self->m_pos);
+                }
+            case 0x1007:
+                return (float)m_stepFrame;
+            case 0x1008:
+                return m_stat->m_speed.m_x;
+            case 0x100B:
+                return m_stat->m_pos.m_y;
+            case 0x100C:
+                return tgt->m_pos.m_y;
+            case 0x100D:
+                return m_stat->m_speed.m_y;
+            case 0x100F:
+                return (m_stat->m_situation == 0xE) ? 0 : m_stat->m_unkA8;
+            case 0x1026:
+                return (tgt->m_situation == 0xE) ? 0 : tgt->m_unkA8;
+            case 0x1010:
+                return m_stat->get_range_floor(m_stat->m_lr, &m_stat->m_pos);
+            case 0x1029:
+                return m_stat->get_range_floor(-m_stat->m_lr, &m_stat->m_pos);
+            case 0x102E:
+                return m_stat->m_floor->m_edgeR.m_x - m_stat->m_floor->m_edgeL.m_x;
+            case 0x1011:
+                return m_input->m_par.m_rank;
+            case 0x1012:
+                return m_unk92;
+            case 0x1013:
+                return m_unk93;
+            case 0x1014:
+                return m_stat->m_sightPos.m_x;
+            case 0x1015:
+                return m_stat->m_sightPos.m_y;
+            case 0x1016:
+                return tgt->m_speed.m_x;
+            case 0x1017:
+                return tgt->m_speed.m_y;
+            case 0x1018:
+                return m_stat->m_sightSpeed.m_x;
+            case 0x1019:
+                return m_stat->m_sightSpeed.m_y;
+            case 0x101A:
+                return m_stat->m_center.m_x;
+            case 0x101B:
+                return m_stat->m_center.m_y;
+            case 0x101C:
+                return tgt->m_center.m_x;
+            case 0x101D:
+                return tgt->m_center.m_y;
+            case 0x101E:
+                return m_stat->m_unkC4;
+            case 0x101F:
+                return tgt->m_unkC4;
+            case 0x1020:
+                return m_input->m_par.m_rankRate;
+            case 0x1021:
+                return aiParam::get_jump_high((aiJumpPar*)&m_input->m_par, m_stat);
+            case 0x1022:
+                return aiParam::get_jump_length((aiJumpPar*)&m_input->m_par, m_stat);
+            case 0x1023:
+                return aiParam::get_air_high(&m_input->m_chrIdx);
+            case 0x1024:
+                return aiParam::get_air_length(&m_input->m_chrIdx);
+            case 0x102A:
+                return g_aiMgr->m_areaBottom;
+            case 0x102B:
+                return g_aiMgr->m_areaTop;
+            case 0x102C:
+                return g_aiMgr->m_areaLeft;
+            case 0x102D:
+                return g_aiMgr->m_areaRight;
+            }
+        }
+    } else {
+        return ((float*)((u8*)vars + vars->m_varsOffset))[id - 0x2000];
+    }
+    return 0.0f;
+}

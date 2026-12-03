@@ -93,6 +93,8 @@ public:
     aiAct(aiInput* input, aiStat* stat);
     ~aiAct();
     void act_change(int id, void* target, int unk1, int unk2);
+    // HYPOTHESIS: the parameter types; the value of the script operand `id` (see the definition).
+    float get_script_value(u16 id, int arg);
     void script_reload(void* script);
     void set_id(u16 id);
     // HYPOTHESIS: the id of an action of the requested kind (the act_* handlers pass a kind and three zeros); the
