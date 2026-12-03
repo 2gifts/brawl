@@ -17,13 +17,13 @@ static SndID s_seIds[5] = {(SndID)0x1FE5, (SndID)0x1FE6, (SndID)0x1FE7, (SndID)0
 
 stOperatorReadyGo::stOperatorReadyGo(bool flag) :
     stOperator("OperatorGo"), unk48(0.0f), unk54_b7(0), unk54_b6(flag), unk54_b5(0), unk54_b4(0), unk74(0) {
-    unk58 = 0;
-    unk5C = 0;
-    unk60 = 0;
-    unk64 = 0;
-    unk68 = 0;
-    unk6C = 0;
-    unk70 = 0;
+    m_loaders[0] = NULL;
+    m_loaders[1] = NULL;
+    m_loaders[2] = NULL;
+    m_loaders[3] = NULL;
+    m_loaders[4] = NULL;
+    m_loaders[5] = NULL;
+    m_loaders[6] = NULL;
     m_state = 0;
     unk4C = flag ? 182.0f : 62.0f;
     unk50 = unk4C;

@@ -1,3 +1,4 @@
+#define SO_GENERAL_TERM_DECIDE_MODULE_INLINE_DTOR
 #include <types.h>
 #include <ft/ft_poke_trainer_general_term_decide_module_impl.h>
 #include <so/so_module_accesser.h>
@@ -120,14 +121,5 @@ extern "C" int fn_27_387034(void* self, int id, int arg, soModuleAccesser* acces
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_387518 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_27_387518(void* ptr, int size) {
-    if (ptr != 0 && size > 0)
-        __dl__FPv(ptr);
-    return ptr;
-}
-}
-
+// HYPOTHESIS: the unit's one shared instance (the null general term decide module of the Pokemon Trainer's fighters).
+static ftPokeTrainerGeneralTermDecideModuleImpl s_ftPokeTrainerGeneralTermDecideModuleNull;

@@ -1,13 +1,34 @@
 #include <gf/gf_camera.h>
 #include <types.h>
 #include <cm/cm_controller_anm.h>
+#include <gf/gf_heap_manager.h>
 #include <nw4r/g3d/g3d_anmscn.h>
+#include <sr/sr_common.h>
 
 struct cmAnimationControllerAnm {
     char unk0[0xC];
     nw4r::g3d::G3dObj* unkC;
     nw4r::g3d::G3dObj* unk10;
 };
+
+bool cmAnimationController::setScnAnmRes(nw4r::g3d::ResAnmScn scn, u32 frame) {
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::StageInstance);
+    bool result = false;
+    if (scn.IsValid()) {
+        if (scn.Bind()) {
+            u32 anmSize;
+            m_anmScnRes = nw4r::g3d::AnmScnRes::Construct(allocator, &anmSize, scn, false);
+            u32 rootSize;
+            m_scnRoot = nw4r::g3d::ScnRoot::Construct(allocator, &rootSize, 2, 2, 0x80, 0x80);
+            m_scnRoot->SetAnmScn(m_anmScnRes);
+            m_anmScnRes->SetFrame((float)(s32)frame);
+            m_unk1C = frame;
+            m_unk20 = 0;
+            result = true;
+        }
+    }
+    return result;
+}
 
 void cmAnimationController::releaseScnAnmRes() {
     cmAnimationControllerAnm* self = (cmAnimationControllerAnm*) this;

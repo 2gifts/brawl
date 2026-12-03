@@ -17,7 +17,12 @@ class soModuleAccesser;
 class soSwitchDecideModule : public soNullable {
 public:
     virtual int decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc) = 0;
+#ifdef SO_SWITCH_DECIDE_MODULE_INLINE_DTOR
+    // Opt-in: the sora_melee units whose own destructors expand this one.
+    virtual ~soSwitchDecideModule() { }
+#else
     virtual ~soSwitchDecideModule() __attribute__((never_inline));
+#endif
 };
 
 class soSwitchDecideModuleImpl : public soSwitchDecideModule { };
