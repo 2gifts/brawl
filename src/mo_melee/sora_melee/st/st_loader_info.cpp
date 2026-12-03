@@ -5,10 +5,9 @@
 #include <st/loader/st_loader_sand_bag.h>
 #include <types.h>
 
-// HYPOTHESIS: IfMngr::loadResourceBody, freeResource, createModel, startMelee and destroyModel (main.dol, map); their
+// HYPOTHESIS: IfMngr::freeResource, createModel, startMelee and destroyModel (main.dol, map); their
 // names belong to the IfMngr unit, so they stay stand-ins here.
 extern "C" {
-void fn_800DB944(IfMngr* mngr, int type, bool isOnline, int unk, u32 sub);
 void fn_800DBD3C(IfMngr* mngr);
 void fn_800DBF08(IfMngr* mngr, gmGlobalModeMelee* melee);
 void fn_800DC57C(IfMngr* mngr, gmGlobalModeMelee* melee);
@@ -38,7 +37,7 @@ void stLoaderInfo::processBegin() {
                 m_resourceType = m_reqResourceType;
                 m_isOnline = m_reqIsOnline;
                 m_resourceSub = m_reqResourceSub;
-                fn_800DB944(g_IfMngr, m_resourceType, m_isOnline, 1, m_resourceSub);
+                g_IfMngr->loadResourceBody(m_resourceType, m_isOnline, 1, m_resourceSub);
                 m_state = 2;
                 break;
             case 2:
