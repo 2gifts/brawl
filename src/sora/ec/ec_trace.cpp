@@ -1,5 +1,7 @@
 #include <types.h>
 #include <mt/mt_vector.h>
+#include <mt/mt_matrix.h>
+#include <nw4r/g3d/g3d_scnmdlsmpl.h>
 
 struct ecMgr {
     void endEffect(u32 arg0);
@@ -7,6 +9,10 @@ struct ecMgr {
 
 extern ecMgr* g_ecMgr;
 extern f32 lbl_805A1998;
+extern f32 lbl_805A1990;
+extern f32 lbl_805A1994;
+extern "C" void fn_800613B8(Matrix*, nw4r::g3d::ScnMdlSimple*, unsigned short, const Vec3f*, const Vec3f*, const Vec3f*);
+void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
 extern "C" void fn_80065C98(struct ecTrace* p1);
 
 // HYPOTHESIS: an element of the trace's 0x18-byte per-point array (unk0). fn_80065C98 allocates it with new[] and an
@@ -19,21 +25,27 @@ struct ecTracePoint {
 struct ecTrace {
     ecTracePoint* unk0;
     Vec3f* unk4; // HYPOTHESIS: the 0xC-byte elements of the second per-point array (empty constructor, no destructor)
-    s16 unk8;
-    u8 unkA[0x4];
+    u16 unk8;
+    u16 unkA;
+    u16 unkC;
     u8 unkE;
     u8 unkF;
-    u8 unk10[0x1C];
+    u32 unk10;
+    f32 unk14;
+    f32 unk18;
+    u8 unk1C[0x10];
     u32 unk2C;
     s32 unk30;
     s32 unk34;
     s32 unk38;
     s32 unk3C;
     s32 unk40;
-    u32 unk44;
+    nw4r::g3d::ScnMdlSimple* unk44;
     s16 unk48;
     s16 unk4A;
-    u8 unk4C[0x24];
+    Vec3f unk4C;
+    Vec3f unk58;
+    Vec3f unk64;
     s8 unk70;
     u8 unk71[0x7];
     f32 unk78;
@@ -45,7 +57,49 @@ struct ecTrace {
     ~ecTrace();
     void end(u32 p1, u32 p2);
     void pause(bool paused);
+    void update_odd(f32 dt);
 };
+
+void ecTrace::update_odd(f32 dt) {
+    if (!(unkE & 0x10)) {
+        if (unk0 != NULL) {
+            ecTracePoint* pt;
+            Vec3f* arr;
+            s32 next = unkC + 1;
+            if (next >= unk8) {
+                next = 0;
+            }
+            pt = (ecTracePoint*) ((u8*) unk0 + next * 0x18);
+            Matrix rm(true);
+            Matrix mtx(true);
+            Vec3f ang;
+            Vec3f pos;
+            Vec3f rot;
+            Vec3f scale;
+            scale.m_x = lbl_805A1994;
+            scale.m_y = lbl_805A1994;
+            scale.m_z = lbl_805A1994;
+            rot.m_x = lbl_805A1990;
+            rot.m_y = lbl_805A1990;
+            rot.m_z = lbl_805A1990;
+            pos.m_x = lbl_805A1990;
+            pos.m_y = lbl_805A1990;
+            pos.m_z = lbl_805A1990;
+            fn_800613B8(&mtx, unk44, unk48, &scale, &rot, &pos);
+            PSMTXMultVec(mtx.m, (Vec*) &unk4C, (Vec*) pt);
+            arr = unk4;
+            if (arr != NULL) {
+                mtx.getRotate(&ang);
+                fn_8003ECA0(&rm, ang.m_x, ang.m_y, ang.m_z);
+                rm.mulPos(&unk64, (Vec3f*) ((u8*) arr + next * 0xC));
+            }
+            fn_800613B8(&mtx, unk44, unk4A, &scale, &rot, &pos);
+            PSMTXMultVec(mtx.m, (Vec*) &unk58, (Vec*) ((u8*) pt + 0xC));
+        }
+        unkE |= 4;
+        unk18 += dt;
+    }
+}
 
 void ecTrace::pause(bool paused) {
     if (paused) {
@@ -108,7 +162,7 @@ ecTrace::ecTrace(u32 p1, u32 p2, u32 p3, u32 p4, u32 p5, u32 p6) {
     if (p6 != 0) {
         unkE |= 2;
     }
-    unk44 = p2;
+    unk44 = (nw4r::g3d::ScnMdlSimple*) p2;
     unk48 = (s16) p3;
     unk4A = (s16) p4;
 }
@@ -126,7 +180,7 @@ ecTrace::ecTrace(u32 p1, u32 p2, u32 p3, u32 p4, u32 p5, u32 p6, u32 p7) {
     if (p7 != 0) {
         unkE |= 2;
     }
-    unk44 = p3;
+    unk44 = (nw4r::g3d::ScnMdlSimple*) p3;
     unk40 = *(u32*) p2;
     unk48 = (s16) p4;
     unk4A = (s16) p5;
