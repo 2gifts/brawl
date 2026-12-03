@@ -407,3 +407,59 @@ gfFileIOHandle* __dt__14muFileIOHandleFv(gfFileIOHandle* self, int n) {
 }
 }
 
+
+// TODO: clean up, give variables real names
+#include <gm/gm_common.h>
+namespace jj_6EA0 {
+extern "C" long randi__Fl(long);
+
+// HYPOTHESIS: the object that holds the list of the figures (the entries are 0x60 bytes), how many there are and a flag
+// that tells whether the list is used.
+struct FigListHolder {
+    u8* m_list;         // 0x00
+    u32 m_count;        // 0x04
+    u8 m_pad[0x1454];
+    u8 m_used;          // 0x145C
+};
+
+extern "C" int makeFigList__14tyFigDisp1TaskFv(void* self, FigListHolder* obj, u16* out, int mode) {
+    int off;
+    u16* o;
+    int j;
+    u32 i;
+    u16* p;
+    int n = 0;
+    if (mode <= 0) {
+        i = 0;
+        off = 0;
+        o = out;
+        while (i < (obj->m_used != 0 ? obj->m_count : 0)) {
+            if ((u16)gmCheckCountFigure((u16)*(u32*)(obj->m_list + off))) {
+                *o = i;
+                o++;
+                n++;
+            }
+            off += 0x60;
+            i++;
+        }
+    } else {
+        u32 k;
+        p = out;
+        for (k = 0; k < (u32)mode; k++) {
+            u32 c = obj->m_used != 0 ? obj->m_count : 0;
+            n++;
+            *p = k % c;
+            p++;
+        }
+    }
+    p = out;
+    for (j = 0; j < n; j++) {
+        int r = randi__Fl(n);
+        u16 t = *p;
+        *p = out[r];
+        p++;
+        out[r] = t;
+    }
+    return n;
+}
+}

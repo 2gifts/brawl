@@ -1966,3 +1966,91 @@ extern "C" s32 mainStepExitConfirmMain__14tyFigDisp2TaskFv(char* self) {
 }
 }
 
+
+// TODO: clean up, give variables real names
+namespace jj_8148 {
+extern "C" {
+extern char lbl_2_data_E60[];
+void RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(void*);
+void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
+void free__13gfHeapManagerFPv(void*);
+void __dt__6gfTaskFv(void*, int);
+void __dl__FPv(void*);
+
+void* __dt__18tyFigDisp1RootTaskFv(char* self, int flag) {
+    if (self) {
+        *(char**)(self + 0x3C) = lbl_2_data_E60;
+        if (*(int*)(self + 0x40) != 0) {
+            int off;
+            int i = 0;
+            int z = 0;
+            off = 0;
+            for (; i < 2; i++, off += 8) {
+                char* e = *(char**)(self + 0x40) + off;
+                if (*(int*)(e + 4) != 0) {
+                    RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(*(void**)e);
+                    Destroy__Q34nw4r3g3d6G3dObjFv(*(void**)(e + 4));
+                    *(int*)(e + 4) = z;
+                }
+                char* w = *(char**)(self + 0x40);
+                void* obj = *(void**)(w + off);
+                if (obj != 0) {
+                    Destroy__Q34nw4r3g3d6G3dObjFv(obj);
+                    *(int*)(w + off) = z;
+                }
+            }
+            free__13gfHeapManagerFPv(*(void**)(self + 0x40));
+            *(int*)(self + 0x40) = 0;
+        }
+        __dt__6gfTaskFv(self, 0);
+        if (flag > 0) {
+            __dl__FPv(self);
+        }
+    }
+    return self;
+}
+}
+}
+
+// TODO: clean up, give variables real names
+#include <nw4r/g3d/g3d_scnroot.h>
+namespace jj_804C {
+extern "C" {
+extern char lbl_2_data_E50[];
+extern u32 lbl_2_rodata_200[];
+void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
+void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
+}
+
+extern "C" char* create__18tyFigDisp1RootTaskFv() {
+    char* self = (char*)__nw__FUlQ25Heaps8HeapType(0x44, 2);
+    if (self != 0) {
+        int i;
+        char* dst;
+        int off;
+        u32* p;
+        int z = 0;
+        __ct__6gfTaskFPCcQ26gfTask8Categoryiib(self, lbl_2_data_E50, 8, 0xF, 8, true);
+        *(char**)(self + 0x3C) = jj_8148::lbl_2_data_E60;
+        *(int*)(self + 0x40) = z;
+        *(u8*)(self + 0x2C) &= ~2;
+        int* work = (int*)gfHeapManager::alloc((Heaps::HeapType)0x2A, 0x10);
+        *(int**)(self + 0x40) = work;
+        p = lbl_2_rodata_200;
+        work[0] = z;
+        work[1] = z;
+        work = *(int**)(self + 0x40);
+        work[2] = z;
+        work[3] = z;
+        i = 0;
+        off = 0;
+        for (; i < 2; i++, off += 8, p += 2) {
+            MEMAllocator* a = gfHeapManager::getMEMAllocator((Heaps::HeapType)0x2A);
+            dst = *(char**)(self + 0x40) + off;
+            *(nw4r::g3d::ScnRoot**)dst = nw4r::g3d::ScnRoot::Construct(a, 0, p[0], p[1], 0x80, 0x80);
+            *(int*)(dst + 4) = z;
+        }
+    }
+    return self;
+}
+}
