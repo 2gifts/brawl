@@ -395,6 +395,87 @@ Effect* MemoryManager::AllocEffect() {
     return mEffectOM->Alloc();
 }
 
+template <> inline void MemoryManagerTmp<Effect>::GarbageCollection() {
+    void* pPtr = ut::List_GetFirst(&mLeasedList);
+    if (pPtr != NULL) {
+        void* pNext = ut::List_GetNext(&mLeasedList, pPtr);
+        while (pPtr != NULL) {
+            Effect* pObj = static_cast<Effect*>(pPtr);
+            if (pObj->mLifeStatus == 3 && pObj->mRefCount == 0) {
+                ut::List_Remove(&pObj->mManagerES->mActivityList[pObj->mGroupID].mClosing, pObj);
+                ut::List_Remove(&mLeasedList, pObj);
+                ut::List_Append(&mFreeList, pObj);
+            }
+            pPtr = pNext;
+            pNext = ut::List_GetNext(&mLeasedList, pPtr);
+        }
+    }
+}
+
+template <> inline void MemoryManagerTmp<Emitter>::GarbageCollection() {
+    void* pPtr = ut::List_GetFirst(&mLeasedList);
+    if (pPtr != NULL) {
+        void* pNext = ut::List_GetNext(&mLeasedList, pPtr);
+        while (pPtr != NULL) {
+            Emitter* pObj = static_cast<Emitter*>(pPtr);
+            if (pObj->mLifeStatus == 3 && pObj->mRefCount == 0) {
+                ut::List_Remove(&pObj->mManagerEF->mEmitterClosingList, pObj);
+                ut::List_Remove(&mLeasedList, pObj);
+                ut::List_Append(&mFreeList, pObj);
+            }
+            pPtr = pNext;
+            pNext = ut::List_GetNext(&mLeasedList, pPtr);
+        }
+    }
+}
+
+template <> inline void MemoryManagerTmp<ParticleManager>::GarbageCollection() {
+    void* pPtr = ut::List_GetFirst(&mLeasedList);
+    if (pPtr != NULL) {
+        void* pNext = ut::List_GetNext(&mLeasedList, pPtr);
+        while (pPtr != NULL) {
+            ParticleManager* pObj = static_cast<ParticleManager*>(pPtr);
+            if (pObj->mLifeStatus == 3 && pObj->mRefCount == 0) {
+                ut::List_Remove(&pObj->mManagerEM->mPMClosingList, pObj);
+                ut::List_Remove(&mLeasedList, pObj);
+                ut::List_Append(&mFreeList, pObj);
+            }
+            pPtr = pNext;
+            pNext = ut::List_GetNext(&mLeasedList, pPtr);
+        }
+    }
+}
+
+void MemoryManager::GarbageCollection() {
+    void* pPtr = ut::List_GetFirst(&mParticleManagerOM->mLeasedList);
+    while (pPtr != NULL) {
+        void* pNext = ut::List_GetNext(&mParticleManagerOM->mLeasedList, pPtr);
+        ParticleManager* pMgr = static_cast<ParticleManager*>(pPtr);
+        Particle* pPtcl;
+        Particle* pNextPtcl;
+        for (pPtcl = static_cast<Particle*>(pMgr->mParticleClosingList.headObject); pPtcl != NULL;
+             pPtcl = pNextPtcl) {
+            pNextPtcl = static_cast<Particle*>(
+                reinterpret_cast<ut::Link*>(reinterpret_cast<u8*>(pPtcl) + pMgr->mParticleClosingList.offset)
+                    ->nextObject);
+            ut::List_Remove(&pPtcl->mParticleManager->mParticleClosingList, pPtcl);
+            ut::List_Remove(&mParticleOM->mLeasedList, pPtcl);
+            ut::List_Append(&mParticleOM->mFreeList, pPtcl);
+        }
+        pPtr = pNext;
+    }
+
+    if (mParticleManagerOM != NULL) {
+        mParticleManagerOM->GarbageCollection();
+    }
+    if (mEmitterOM != NULL) {
+        mEmitterOM->GarbageCollection();
+    }
+    if (mEffectOM != NULL) {
+        mEffectOM->GarbageCollection();
+    }
+}
+
 MemoryManager::~MemoryManager() { }
 
 // TODO: clean up, give variables real names

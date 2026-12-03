@@ -1,8 +1,18 @@
 #include <gr/gr_gimmick_motion_path.h>
+#include <gf/gf_model.h>
 #include <mt/mt_prng.h>
 #include <sora_adv_stage/gr_adventure_move_ground.h>
+#include <sora_adv_stage/gr_adventure_common.h>
 #include <st/st_trigger.h>
 #include <types.h>
+
+// HYPOTHESIS: the start indices into the two visible-production arrays, as in grAdventureMotionGround.
+// MATCH-ONLY: the zero-initialized ones live in .data in the original, which pools all four.
+#pragma section ".data" ".data"
+__declspec(section ".data") static u32 sSEProductionIndex0 = 0;
+__declspec(section ".data") static u32 sSEProductionIndex1 = 0;
+static u32 sEffectProductionIndex0 = 4;
+static u32 sEffectProductionIndex1 = 4;
 
 grAdventureMoveGround* grAdventureMoveGround::create(int mdlIndex, const char* taskName) {
     grAdventureMoveGround* ground = new (Heaps::StageInstance) grAdventureMoveGround(taskName);
@@ -138,3 +148,31 @@ namespace jj_272CEC {
 extern "C" void fn_27_272CEC(void) {}
 }
 
+
+extern "C" grVisibleProduction* fn_27_2714A4(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, u32* animIndex);
+
+void grAdventureMoveGround::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
+    grGimmick::startup(data, unk1, layerType);
+    unk150 = static_cast<grAdventureMoveGroundData*>(m_gimmickData);
+    unk150->m_motionPathData.m_motionRatio = unk150->m_motionRatios[advGetDifficultyLevel()];
+    if (m_modelAnims != NULL) {
+        m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
+    }
+    makeCalcuCallback(1, Heaps::StageInstance);
+    setCalcuCallbackRoot(3);
+    createMoveGroundMotionPath(data);
+    createIsValidTrigger(&unk150->m_isValidTrigger);
+    createSoundEffectVisibleProductionForExcel((u32)unk150->m_seProduction0, (u32)&sSEProductionIndex0, (u32)&m_visibleProductions[0]);
+    createSoundEffectVisibleProductionForExcel((u32)unk150->m_seProduction1, (u32)&sSEProductionIndex1, (u32)&m_visibleProductions[10]);
+    createEffectVisibleProductionForExcel(unk150->m_effectProduction0, &sEffectProductionIndex0, &m_visibleProductions[0]);
+    createEffectVisibleProductionForExcel(unk150->m_effectProduction1, &sEffectProductionIndex1, &m_visibleProductions[10]);
+    if (unk150->m_productionFlags & 1) {
+        u32 animIndex = unk150->m_matAnimIndex;
+        m_visibleProductions[9] = fn_27_2714A4(m_sceneModels[0], m_modelAnims[0], &animIndex);
+        u32 animIndex2 = unk150->m_matAnimIndex;
+        m_visibleProductions[19] = fn_27_2714A4(m_sceneModels[0], m_modelAnims[0], &animIndex2);
+    }
+    if (unk150->m_productionFlags & 2) {
+        createFadeVisibleProduction(unk150->m_matAnimIndex);
+    }
+}
