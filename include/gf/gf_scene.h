@@ -48,7 +48,15 @@ public:
     int unk1;
     int processStep;
     s32 unk28C;
-    char _spacer4[140];
+    // HYPOTHESIS: pending module-load requests (name, scene name, flag, state).
+    struct LoadModuleEntry {
+        const char* m_name;      // 0x00
+        const char* m_sceneName; // 0x04
+        bool m_flag;             // 0x08
+        u8 m_state;              // 0x09
+    };
+    LoadModuleEntry m_loadModules[11];
+    char _spacer4[8];
     s32 unk31C;
 
     void changeNextScene();
