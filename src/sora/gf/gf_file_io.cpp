@@ -2550,3 +2550,104 @@ done:
 }
 }
 
+
+extern "C" s32 DVDConvertPathToEntrynum(const char*);
+extern "C" BOOL DVDFastOpen(s32, DVDFileInfo*);
+extern "C" int lbl_8059C530;
+extern "C" char* lbl_804211C0[];
+extern "C" char lbl_8059C56C[4];
+
+// HYPOTHESIS: the size of a DVD file, padded to 0x20 bytes, taken from the language variant of the path when there is one.
+static inline int getDVDFileSize(const char* filepath) {
+    char localized[0x80];
+    char path[0x80];
+    DVDFileInfo info;
+    int size;
+    gfFileIO::checkFSType(filepath);
+    u32 len = strlen(filepath);
+    const char* p = filepath;
+    for (u32 i = 0; i < len; i++) {
+        if (*p == ':') {
+            strncpy(path, p + 1, 0x80);
+            goto copied;
+        }
+        p++;
+    }
+    strncpy(path, filepath, 0x80);
+copied:
+    u32 total = strlen(path);
+    int length = total;
+    const char* end = path + total;
+    for (u32 i = total; i != 0; i--) {
+        if (*end == '.') {
+            strncpy(localized, path, length);
+            localized[length] = 0;
+            strcat(localized, lbl_804211C0[lbl_8059C530]);
+            strcat(localized, path + length);
+            goto localizedDone;
+        }
+        end--;
+        length--;
+    }
+    strncpy(localized, path, 0x80);
+    strcat(localized, lbl_8059C56C);
+localizedDone:
+    size = -1;
+    s32 entry = DVDConvertPathToEntrynum(localized);
+    if (entry < 0) {
+        entry = DVDConvertPathToEntrynum(path);
+    }
+    if (entry >= 0) {
+        DVDFastOpen(entry, &info);
+        size = (info.size + 31) & ~31;
+    }
+    return size;
+}
+
+// HYPOTHESIS: the size of a file; only DVD files are sized, a path on any other source gives no size.
+int gfFileIO::getFileSize(const char* path) {
+    char name[0x80];
+    int size;
+    FS_TYPE type = checkFSType(path);
+    int alt = *(int*)lbl_8059FFD8;
+    u32 len = strlen(path);
+    const char* p = path;
+    for (u32 i = 0; i < len; i++) {
+        if (*p == ':') {
+            strncpy(name, p + 1, 0x80);
+            goto copied;
+        }
+        p++;
+    }
+    strncpy(name, path, 0x80);
+copied:
+    switch (type) {
+    case 0:
+        size = -1;
+        break;
+    case 1:
+        size = getDVDFileSize(name);
+        break;
+    }
+    if (type == alt) {
+        if (type == 1) {
+            alt = 0;
+        } else if (type == 0) {
+            alt = 1;
+        }
+    }
+    if (size < 0) {
+        switch (alt) {
+        case 0:
+            size = -1;
+            break;
+        case 1:
+            size = getDVDFileSize(name);
+            break;
+        case 6:
+            size = 1;
+            break;
+        }
+    }
+    return size;
+}
