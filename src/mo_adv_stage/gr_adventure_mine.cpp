@@ -1,4 +1,6 @@
 #include <mt/mt_matrix.h>
+#include <revolution/GX/GXTypes.h>
+#include <snd/snd_system.h>
 #include <sora_adv_stage/gr_adventure_mine.h>
 
 extern "C" const char lbl_40_data_6380[];
@@ -40,34 +42,42 @@ void grAdventureMine::callBreak() {
     startGimmickEffect(0);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2EC24 {
-struct Color {
-    unsigned char r, g, b, a;
-};
+// MATCH-ONLY: the zero lookup statics of the material functions are in .data.
+#pragma explicit_zero_data on
 
-extern "C" {
-extern unsigned char lbl_40_data_BE30[];
-extern Color lbl_40_rodata_560;
-extern Color lbl_40_rodata_564;
-
-void setMaterialTevColor__9grGimmickFPUlPCcPUlPUl(void*, void*, void*, Color*, void*);
-void setMaterialColor__9grGimmickFPUlPCcPUlPUl(void*, void*, void*, Color*, void*);
-
-void fn_40_2EC24(void* obj) {
-    unsigned char* self = (unsigned char*)obj;
-    unsigned char* data = lbl_40_data_BE30;
-
-    if (self[0x16c] == 1) {
-        Color a = lbl_40_rodata_560;
-        Color b = lbl_40_rodata_564;
-
-        setMaterialTevColor__9grGimmickFPUlPCcPUlPUl(obj, data + 0x28, data + 0x10, &a, data + 0x2c);
-        setMaterialColor__9grGimmickFPUlPCcPUlPUl(obj, data + 0x30, data + 0x1c, &b, data + 0x34);
-
-        self[0x16c] = 0;
+void grAdventureMine::callWarning() {
+    if (!m_isWarning) {
+        GXColor tevColor = {0xFF, 0x38, 0x7C, 0xFF};
+        GXColor color = {0xFF, 0x29, 0x5E, 0xFF};
+        {
+            static u32 s_tevId = 1;
+            static u32 s_tevModel = 0;
+            setMaterialTevColor(&s_tevId, "MineBody01", reinterpret_cast<u32*>(&tevColor), &s_tevModel);
+        }
+        {
+            static u32 s_colorId = 0;
+            static u32 s_colorModel = 0;
+            setMaterialColor(&s_colorId, "MineGliw01", reinterpret_cast<u32*>(&color), &s_colorModel);
+        }
+        g_sndSystem->playSE(static_cast<SndID>(0x2278), -1, 0, 0, -1);
+        m_isWarning = true;
     }
 }
-}
-}
 
+void grAdventureMine::callCancelWarning() {
+    if (m_isWarning == 1) {
+        GXColor tevColor = {0xAC, 0xFF, 0x3B, 0xFF};
+        GXColor color = {0x7E, 0xFF, 0x28, 0xFF};
+        {
+            static u32 s_tevId = 1;
+            static u32 s_tevModel = 0;
+            setMaterialTevColor(&s_tevId, "MineBody01", reinterpret_cast<u32*>(&tevColor), &s_tevModel);
+        }
+        {
+            static u32 s_colorId = 0;
+            static u32 s_colorModel = 0;
+            setMaterialColor(&s_colorId, "MineGliw01", reinterpret_cast<u32*>(&color), &s_colorModel);
+        }
+        m_isWarning = false;
+    }
+}

@@ -1,3 +1,5 @@
+#include <gf/gf_archive.h>
+#include <mu/mu_menu_main.h>
 #include <types.h>
 
 // TODO: clean up, give variables real names
@@ -99,3 +101,7 @@ extern "C" void exitScene__10muMenuMainFv(char* self, int idx) {
 }
 }
 
+
+void* muMenuMain::getBuffer(int index) {
+    return m_archiveAC0->getData(0, Data_Type_Misc, index, 0xFFFE);
+}
