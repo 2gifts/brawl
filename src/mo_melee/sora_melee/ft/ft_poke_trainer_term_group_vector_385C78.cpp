@@ -7,4 +7,6 @@
 #endif
 #ifdef FT_POKETRAINER_ICE_DODGE_385C78_X1
 #endif
+#ifdef FT_POKETRAINER_ICE_DODGE_385C78_X2
+#endif
 #include "../src/mo_melee/sora_melee/ft/ft_poke_trainer.cpp"
