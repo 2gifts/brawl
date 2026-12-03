@@ -1046,3 +1046,12 @@ extern "C" s32 fn_33_34C0(void) {
 }
 }
 
+
+// HYPOTHESIS: two statics of one 8-byte type that a constructor fills (0xFF, 0 and 0xFF, 1).
+struct muAdvGameOverStatic {
+    s32 m_first;
+    s32 m_second;
+    muAdvGameOverStatic(s32 first, s32 second) : m_first(first), m_second(second) { }
+};
+static muAdvGameOverStatic sStaticA(0xFF, 0);
+static muAdvGameOverStatic sStaticB(0xFF, 1);
