@@ -200,6 +200,115 @@ extern "C" void fn_1_38AB0(SceneSeq* self) {
 }
 
 // TODO: clean up, give variables real names
+namespace jj_38E98 {
+struct FlagsA {
+    u8 f8 : 6; u8 f8low : 2;
+    u8 f9top : 3; u8 f9mid : 3; u8 f9x : 1; u8 f9last : 1;
+};
+struct PlayerFlag { u8 a:2; u8 b:1; u8 c:5; };
+struct Mode {
+    u8 pad[8];
+    FlagsA flags;
+    u8 pad0a[9];
+    u8 f13;
+    u8 pad14[2];
+    u8 f16;
+    u8 pad17[3];
+    u16 f1a;
+    u8 pad1c[4];
+    int f20;
+    u8 pad24[0x0C];
+    int f30;
+    int f34;
+    int f38;
+    int f3c;
+    u8 pad40[0x0C];
+    float f4c;
+};
+struct ItemFlags { u64 lo; int a, b; };
+struct Loader { u8 pad[0x5D]; u8 f5d; };
+struct LoaderMgr { Loader* o[7]; };
+#define LDR(off) (*(Loader**)((u8*)g_stLoaderManager + (off)))
+extern "C" {
+extern int g_muWifiInterfaceTask;
+extern LoaderMgr* g_stLoaderManager;
+void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
+void getAIDName__19muWifiInterfaceTaskFUlPw(int,u8,u16*);
+int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
+int getFighterColorFileNo__6muMenuFii(int,int);
+void fn_8010F960(u16,void*,void*,int);
+u8 fn_1_383C0();
+ItemFlags* fn_80056184();
+void fn_800D88E0(int, const void*, s8);
+}
+extern "C" void fn_1_38E98() {
+    Mode* mode = (Mode*)g_GameGlobal->m_modeMelee;
+    u8* sel = (u8*)g_GameGlobal->m_selCharData;
+    u8* cursor;
+    u8* p23;
+    u16* p22;
+    PlayerFlag* p21;
+    g_GameGlobal->getGlobalRecordMenuDatap();
+    gmInitGlobalModeMelee__FP17gmGlobalModeMelee(mode);
+    mode->flags.f8 = 0x11;
+    mode->f1a = 0x37;
+    mode->flags.f9top = 0;
+    mode->f20 = 0;
+    mode->f13 = 0;
+    mode->f4c = 1.0f;
+    mode->f34 = 0;
+    mode->f30 = 0;
+    mode->f38 = 0;
+    mode->f3c = 0;
+    mode->f16 = 0;
+    cursor = (u8*)mode;
+    p22 = (u16*)((u8*)mode + 0xa4);
+    p21 = (PlayerFlag*)((u8*)mode + 0xb4);
+    int off;
+    int i = 0;
+    off = 0;
+    for (; i < 7; i++, sel += 0x5c, cursor += 0x5c, p22 = (u16*)((u8*)p22 + 0x5c), p21 = (PlayerFlag*)((u8*)p21 + 0x5c), off += 4) {
+        if (i == 0) {
+            cursor[0x98] = sel[0xb8];
+            cursor[0x99] = sel[0xb9];
+            cursor[0xa3] = sel[0xc3];
+            int color = sel[0xbd];
+            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(cursor[0x98]);
+            int file;
+            if (kind == 0x28) file = 0;
+            else file = getFighterColorFileNo__6muMenuFii(kind, color);
+            cursor[0x9d] = file;
+            cursor[0x9e] = sel[0xbd];
+            cursor[0xb0] = sel[0xd0];
+            cursor[0x9f] = sel[0xbf];
+            ((s8*)cursor)[0x9c] = -1;
+            if (*(u16*)(cursor + 0xa4) == 0) {
+                int task = g_muWifiInterfaceTask;
+                u8 aid = fn_1_383C0();
+                if (aid == 0xff) aid = 4;
+                getAIDName__19muWifiInterfaceTaskFUlPw(task, aid, p22);
+            }
+            if (*(u16*)(cursor + 0xa4) == 0) p21->b = 0;
+            else p21->b = 1;
+            if (LDR(off)) LDR(off)->f5d |= 4;
+            if (LDR(off)) LDR(off)->f5d &= ~8;
+        } else {
+            cursor[0x99] = 3;
+            if (LDR(off)) LDR(off)->f5d &= ~4;
+            if (LDR(off)) LDR(off)->f5d |= 8;
+        }
+    }
+    ItemFlags* src = fn_80056184();
+    ItemFlags items;
+    items.a = src->a;
+    items.b = src->b;
+    items.lo = src->lo;
+    fn_800D88E0(g_muWifiInterfaceTask, &items, 2);
+    fn_8010F960(mode->f1a, (u8*)mode + 0x1c, (u8*)mode + 0x5c, 0);
+}
+}
+
+// TODO: clean up, give variables real names
 namespace jj_390F8 {
 
 struct FlagsA {

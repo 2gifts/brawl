@@ -7,7 +7,10 @@
 class sqReplay : public gfSequence {
 public:
     s32 unk8;
-    u8 unkC[0x8];
+    s32 unkC;
+    u8 unk10;
+    u8 unk11;
+    u8 unk12[0x2];
 
     static sqReplay* create();
     sqReplay(const char* name) : gfSequence(name), unk8(0) { }
