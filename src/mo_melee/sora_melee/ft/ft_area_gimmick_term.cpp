@@ -323,3 +323,7 @@ void ftAreaGimmickTermSpring::term(soModuleAccesser* accesser, ftAreaGimmickTerm
     setTermWork(accesser, param);
     accesser->getStatusModule().changeStatusRequest(0xC3, accesser);
 }
+
+bool ftAreaGimmickTermHeal::isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+    return accesser->getWorkManageModule().getInt(0x10000026) <= 0;
+}
