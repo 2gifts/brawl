@@ -344,3 +344,7 @@ void soCollision::addCheckList() {
         }
     }
 }
+
+int soCollision::getKind() {
+    return m_kind;
+}
