@@ -1,5 +1,7 @@
 #define SO_LINK_MODULE_IMPL_FULL
 #include <so/link/so_link_connection_server.h>
+#include <so/link/so_link_module_impl.h>
+#include <so/stageobject.h>
 #include <types.h>
 
 soLinkModuleImpl* soLinkNode::getLinkModule() {
@@ -33,92 +35,69 @@ void soLinkConnectionServer::exit(utListNode* node) {
 
 soLinkConnectionServer lbl_27_bss_110;
 
-#include <ut/ut_list.h>
-// TODO: clean up, give variables real names
-namespace jj_6F418 {
-typedef unsigned int u32;
+// HYPOTHESIS: the notification record that fn_27_6AA44 (the link event dispatcher) takes: a kind and a flag.
+struct soLinkEventData {
+    u32 m_kind;
+    u8 m_flag;
+};
+extern "C" void fn_27_6AA44(soLinkModuleImpl* module, soLinkModuleImpl* other, soLinkEventData* event, u32 id);
 
-struct Node {
-    Node* next;
-    Node* prev;
-    void* data;
+// HYPOTHESIS: the entries of the server list are the m_serverNode of the modules, followed by the module itself.
+struct soLinkServerEntry : utListNode {
+    soLinkModuleImpl* m_module;
 };
 
-struct utListNode {
-    utListNode* next;
-    utListNode* prev;
-};
-
-struct utList {
-    Node* getNode(unsigned long);
-    void addTail(utListNode*);
-};
-
-struct Info {
-    char pad[0x28];
-    u32 id;
-};
-
-struct Event {
-    u32 type;
-    unsigned char flag;
-};
-
-struct Object {
-    char pad[0x20];
-    utList list;
-};
-
-struct Link {
-    char pad[8];
-    utListNode node;
-    u32 source;
-    u32 unknown14;
-    Object* owner;
-    utListNode node2;
-    u32 target;
-    u32 unknown28;
-    void* found;
-    u32 flags;
-};
-
-extern "C" Info* getOwner__16soLinkModuleImplFv(void*);
-extern "C" void fn_27_6AA44(void*, void*, Event*, u32);
-
-extern "C" bool link__22soLinkConnectionServerFP16soLinkModuleImpliP16soLinkConnection(utList* list, Object* obj, u32 id, Link* link) {
-    Node* n = list->getNode(0);
-    void* found;
-
-    while (n) {
-        if (id == getOwner__16soLinkModuleImplFv(n->data)->id) {
-            found = n->data;
+bool soLinkConnectionServer::link(soLinkModuleImpl* child, int taskId, soLinkConnection* connection) {
+    soLinkModuleImpl* parent;
+    utListNode* node = getNode(0);
+    while (node != NULL) {
+        if (static_cast<u32>(taskId) == static_cast<soLinkServerEntry*>(node)->m_module->getOwner()->getTaskId()) {
+            parent = static_cast<soLinkServerEntry*>(node)->m_module;
             goto done;
         }
-        n = n->next;
+        node = node->m_next;
     }
-    found = 0;
-
+    parent = NULL;
 done:
-    if (found) {
-        link->source = getOwner__16soLinkModuleImplFv(obj)->id;
-        link->owner = obj;
-        link->target = id;
-        link->found = found;
-        link->flags |= 1;
-        obj->list.addTail(&link->node2);
-        ((utList*)((char*)found + 0x14))->addTail(&link->node);
-
-        u32 flags = (link->flags >> 1) & 0x7f;
-        Event e;
-        e.type = 0x3b;
-        e.flag = 0;
-        fn_27_6AA44(found, obj, &e, flags);
+    if (parent != NULL) {
+        connection->m_node.m_taskId = child->getOwner()->getTaskId();
+        connection->m_node.m_linkModule = child;
+        connection->m_parent.m_taskId = taskId;
+        connection->m_parent.m_linkModule = parent;
+        connection->m_isLinked = true;
+        child->m_parents.addTail(&connection->m_parent);
+        parent->m_nodes.addTail(&connection->m_node);
+        u32 id = connection->m_id;
+        soLinkEventData linked;
+        linked.m_kind = 0x3B;
+        linked.m_flag = false;
+        fn_27_6AA44(parent, child, &linked, id);
         return true;
     }
     return false;
 }
+
+void soLinkConnectionServer::disconnect(soLinkConnection* connection) {
+    soLinkModuleImpl* child = connection->m_node.m_linkModule;
+    soLinkModuleImpl* parent = connection->m_parent.m_linkModule;
+    child->onUnlink(connection->m_id);
+    child->m_parents.remove(&connection->m_parent);
+    parent->m_nodes.remove(&connection->m_node);
+    connection->m_isLinked = false;
+    u32 id = connection->m_id;
+    connection->reset();
+    soLinkEventData unlinked;
+    unlinked.m_kind = 0x3D;
+    unlinked.m_flag = false;
+    fn_27_6AA44(child, parent, &unlinked, id);
+    id = connection->m_id;
+    soLinkEventData unlinkedParent;
+    unlinkedParent.m_kind = 0x3C;
+    unlinkedParent.m_flag = false;
+    fn_27_6AA44(parent, child, &unlinkedParent, id);
 }
 
+#include <ut/ut_list.h>
 // TODO: clean up, give variables real names
 namespace jj_6F5F8 {
 

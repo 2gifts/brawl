@@ -2,6 +2,7 @@
 #include <gf/gf_application.h>
 #include <gf/gf_scene.h>
 #include <gf/gf_task.h>
+#include <gm/gm_global.h>
 #include <mu/mu_figure_get.h>
 #include <snd/snd_system.h>
 #include <sr/sr_common.h>
@@ -24,6 +25,27 @@ public:
 
 scFigureGetDemo* scFigureGetDemo::create() {
     return new (Heaps::System) scFigureGetDemo("scFigureGetDemo");
+}
+
+void scFigureGetDemo::start() {
+    gmAdvData::PadInfo none;
+    gmAdvData::PadInfo info;
+    gmAdvData* advData = g_GameGlobal->m_advData;
+    if (advData != nullptr) {
+        info = advData->m_padInfo[0];
+    } else {
+        none.m_flag.m_isSet = false;
+        none.m_padNo = -1;
+        info = none;
+    }
+    gmAdvData::PadInfo pad = info;
+    muFigureGetTaskParam param;
+    param.m_unk00 = pad.m_padNo;
+    param.m_figId = m_0xC;
+    param.m_provider = reinterpret_cast<muFigureGetProvider*>(&m_list);
+    m_task = muFigureGetTask::create(&param);
+    g_gfApplication->unkD0.endKeepScreen();
+    g_sndSystem->playBGM(0x270E, 0, true);
 }
 
 void scFigureGetDemo::setModule() {
