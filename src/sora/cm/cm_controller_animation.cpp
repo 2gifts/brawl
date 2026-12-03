@@ -1,3 +1,4 @@
+#include <nw4r/g3d/g3d_scnroot.h>
 #include <gf/gf_camera.h>
 #include <types.h>
 #include <cm/cm_controller_anm.h>

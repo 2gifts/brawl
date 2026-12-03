@@ -3,7 +3,11 @@
 #include <StaticAssert.h>
 #include <gf/gf_camera_controller.h>
 #include <nw4r/g3d/g3d_anmscn.h>
-#include <nw4r/g3d/g3d_scnroot.h>
+namespace nw4r {
+namespace g3d {
+class ScnRoot;
+}
+}
 #include <types.h>
 
 class cmAnimationController : public gfCameraController {
