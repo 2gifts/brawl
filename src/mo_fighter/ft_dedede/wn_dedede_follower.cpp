@@ -498,6 +498,50 @@ void wnDededeFollower::had(int ownerTaskId, int nodeId, int teamNo) {
 
 void wnDededeFollower::onDeactivate() { }
 
+bool wnDededeFollower::notifyEventCollisionAttackCheck(u32 flags) {
+    bool result = false;
+    bool checkHitStop = true;
+    if (m_moduleAccesser->getWorkManageModule().getInt(0x20000004) == 2) {
+        if (flags & 2) {
+            deactivate(false);
+            result = true;
+        } else if (flags & 1) {
+            result = false;
+        } else if (flags & 0x10) {
+            result = false;
+        } else if (flags & 4) {
+            if (unkA4Bit7 == 1) {
+                result = hop();
+                checkHitStop = false;
+            } else {
+                deactivate(false);
+                result = true;
+            }
+        } else if (flags & 8) {
+            if (m_moduleAccesser->getReflectModule().isReflect() == true) {
+                m_moduleAccesser->getPostureModule().reverseLr();
+                m_moduleAccesser->getPostureModule().updateRotYLr();
+                int team = m_moduleAccesser->getReflectModule().getTeam();
+                m_moduleAccesser->getTeamModule().setTeam(team, true);
+                m_moduleAccesser->getTeamModule().setHitTeam(team);
+                m_moduleAccesser->getTeamModule().setTeamOwnerId(m_moduleAccesser->getReflectModule().getTaskId());
+                result = reflect();
+                checkHitStop = false;
+            }
+        }
+    } else {
+        result = false;
+    }
+
+    if (checkHitStop) {
+        if (m_moduleAccesser->getWorkManageModule().getFloat(0x11000001) > 0.0f) {
+            float hitStop = m_moduleAccesser->getWorkManageModule().getFloat(0x11000001);
+            setHitStop(hitStop, 0, 1.0f);
+        }
+    }
+    return result;
+}
+
 void wnDededeFollower::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, soCollisionLog* log) {
     Weapon::notifyEventCollisionHit(power, attackData, index, unk, moduleAccesser, log);
 }
