@@ -1,3 +1,4 @@
+#include <so/kinetic/so_kinetic_module_impl.h>
 #include <types.h>
 #include <ft/ft_area_gimmick_term.h>
 #include <ft/ft_util.h>
@@ -326,4 +327,30 @@ void ftAreaGimmickTermSpring::term(soModuleAccesser* accesser, ftAreaGimmickTerm
 
 bool ftAreaGimmickTermHeal::isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
     return accesser->getWorkManageModule().getInt(0x10000026) <= 0;
+}
+
+bool ftAreaGimmickTermSpring::isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* param, ftAreaGimmickTermParam2* param2) {
+    int status = accesser->getStatusModule().getStatusKind();
+    if (g_ftCommonDataAccesser.getFtStatusData(static_cast<ftKind>(accesser->m_stageObject->soGetSubKind()), status)->unk4_3) {
+        return false;
+    }
+    if (status != 0xC3 && accesser->getWorkManageModule().getInt(0x10000012) <= 0) {
+        if (accesser->getSituationModule().getKind() == 2) {
+            bool result = false;
+            if (param2->m_e < -1) {
+                float speedY = accesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1)).m_y;
+                if (speedY < 0.0f) {
+                    result = true;
+                }
+            }
+            if (result) {
+                return true;
+            }
+        } else if (accesser->getSituationModule().getKind() == 0) {
+            if (param2->m_e < -1) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
