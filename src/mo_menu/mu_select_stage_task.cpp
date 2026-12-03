@@ -926,3 +926,66 @@ extern "C" void* fn_11_7590(void* arg) {
 }
 }
 
+
+namespace jj_rule {
+// HYPOTHESIS: one row of the rule table in rodata (3 bytes per row).
+struct RuleRow { u8 mode; u8 kind; u8 flag : 1; u8 unused : 7; };
+struct Rule { char pad0[3]; u8 m_flag3; u8 m_mode; char pad5[0x33 - 5]; u8 m_flag33; };
+struct Global { char pad[0x10]; Rule* rule; };
+extern "C" {
+extern Global* g_GameGlobal;
+extern const RuleRow lbl_11_rodata_150[6];
+int getRuleDispKind__17muSelectStageTaskFv(void* self) {
+    Rule* rule = g_GameGlobal->rule;
+    int result = 0;
+    if (rule->m_mode == 1) {
+        if (rule->m_flag3 == 0) {
+            result = 5;
+            goto done;
+        }
+        result = 4;
+        goto done;
+    }
+    const RuleRow* row = lbl_11_rodata_150;
+    int i;
+    for (i = 0; i < 6; i++, row++) {
+        if (row->mode == rule->m_mode) {
+            break;
+        }
+    }
+    if (i < 6) {
+        result = row->kind;
+        if (row->flag == 1 && rule->m_flag33 == 1) {
+            result = 2;
+        }
+    }
+done:
+    return result;
+}
+}
+}
+
+#include <mt/mt_prng.h>
+namespace jj_selrand {
+// HYPOTHESIS: one candidate of the random stage list.
+struct StageRef { int kind; int index; int stage; };
+struct Obj { char pad[0x264]; long long* m_mask; void* m_custom; };
+extern "C" {
+extern mtRand lbl_805A0420;
+int makeRandomStageListBody__17muSelectStageTaskFv(Obj*, StageRef*, long long, int, int);
+StageRef selectRandom__17muSelectStageTaskFv(Obj* self, int arg) {
+    StageRef list[1117];
+    long long* mask = self->m_mask;
+    int count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, arg);
+    if (count <= 0) {
+        *mask = 0;
+        memset(self->m_custom, 0, 0x80);
+        count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, arg);
+        if (count <= 0) {
+            count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 0, arg);
+        }
+    }
+    return list[(int)(count * lbl_805A0420.randf())];
+}
+}
+}
