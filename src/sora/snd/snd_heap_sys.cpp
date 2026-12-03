@@ -1,3 +1,4 @@
+#include <gf/gf_heap_manager.h>
 #include <snd/snd_system.h>
 #include <types.h>
 
@@ -39,4 +40,27 @@ int sndHeapSys::findFreeLevel() {
         }
     }
     return result;
+}
+
+sndHeapSys::~sndHeapSys() {
+    m_heapArr[0].Destroy();
+    gfHeapManager::free(m_heapAddresses[0]);
+    m_heapArr[1].Destroy();
+    gfHeapManager::free(m_heapAddresses[1]);
+    m_heapArr[2].Destroy();
+    gfHeapManager::free(m_heapAddresses[2]);
+    if (m_heapAddresses[11] != NULL) {
+        m_heapArr[11].Destroy();
+        gfHeapManager::free(m_heapAddresses[11]);
+    }
+    m_heapArr[7].Destroy();
+    gfHeapManager::free(m_heapAddresses[7]);
+    for (u32 i = 0; i < 4; i++) {
+        m_heapArr[3 + i].Destroy();
+        gfHeapManager::free(m_heapAddresses[3 + i]);
+    }
+    for (u32 i = 8; i <= 10; i++) {
+        m_heapArr[i].Destroy();
+        gfHeapManager::free(m_heapAddresses[i]);
+    }
 }
