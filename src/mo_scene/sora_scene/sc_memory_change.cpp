@@ -1,4 +1,14 @@
+#include <gf/gf_archive.h>
+#include <gf/gf_file_io.h>
+#include <gf/gf_heap_manager.h>
 #include <gf/gf_scene.h>
+#include <gm/gm_global.h>
+#include <gm/gm_global_mode_melee.h>
+#include <mu/mu_resource_loader.h>
+#include <sc/sc_melee_local.h>
+#include <st/loader/st_loader_player.h>
+#include <revolution/CX/CXCompression.h>
+#include <revolution/os.h>
 #include <sr/sr_common.h>
 #include <st/loader/st_loader_manager.h>
 #include <types.h>
@@ -6,6 +16,21 @@
 // A word of the sora_scene data the memory change scene starts with.
 // TODO: clean up - name it (its owner unit is not decompiled).
 extern void* lbl_1_data_128;
+
+// A static pair of the module that its initializer function fills in (the same shape as the one of scCharacterRoll).
+// HYPOTHESIS: the names; the pairs are not read in this unit.
+struct scMemoryChangeEntry {
+    int m_id;
+    int m_shown;
+    scMemoryChangeEntry(int id, int shown) : m_id(id), m_shown(shown) { }
+};
+static scMemoryChangeEntry s_entryHidden(0xFF, 0);
+static scMemoryChangeEntry s_entryShown(0xFF, 1);
+
+// HYPOTHESIS: the loader and the archive of the menu pack that the scene module keeps (bss words 0x18, 0x1C).
+extern scResourceLoader* lbl_1_bss_18;
+extern gfArchive* lbl_1_bss_1C;
+extern char lbl_1_data_288[];
 
 // The scene that switches the memory layout between modes (module sora_scene).
 // HYPOTHESIS: the member names; the constructor, process and the loader parts are not written yet.
@@ -38,4 +63,172 @@ void scMemoryChange::start() {
 
 s32 scMemoryChange::exit() {
     return 0;
+}
+
+// The scene module's scResourceLoader, kept under the names the other scene sources call.
+extern "C" void fn_1_406C(scResourceLoader* loader) {
+    if (loader->m_unk10 != 0) {
+        gfHeapManager::free((void*)loader->m_unk10);
+    }
+    loader->m_unk04 = 0;
+    loader->m_unk08 = 0;
+    loader->m_unk0C = 0;
+    loader->m_unk10 = 0;
+    loader->m_flagA = 0;
+    loader->m_unk18 = 0;
+    loader->m_unk14 = 0xFF;
+    loader->m_flagC = 0;
+}
+
+extern "C" bool fn_1_3E50(scResourceLoader* loader) {
+    if (!loader->m_flagC) {
+        return false;
+    }
+    if (loader->m_flagA == 1) {
+        return true;
+    }
+    if (!loader->m_handle.isReady()) {
+        return false;
+    }
+    loader->m_unk0C = CXGetUncompressedSize((void*)loader->m_unk04);
+    CXUncompressLZ((void*)loader->m_unk04, (void*)loader->m_unk10);
+    DCFlushRange((void*)loader->m_unk10, loader->m_unk0C);
+    if (loader->m_unk18 != 0) {
+        ((gfArchive*)loader->m_unk18)->setFileImage((void*)loader->m_unk10, loader->m_unk0C, (Heaps::HeapType)loader->m_unk14);
+    }
+    loader->m_flagA = 1;
+    return true;
+}
+
+// HYPOTHESIS: the original hands back the buffer word (the callers ignore it).
+extern "C" u32 fn_1_3C68(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size) {
+    if (!loader->m_flagC) {
+        loader->m_unk08 = gfHeapManager::getMaxFreeSize((Heaps::HeapType)heap) - 0x800 - size;
+        loader->m_unk10 = (u32)gfHeapManager::alloc((Heaps::HeapType)heap, loader->m_unk08);
+        int fileSize = gfFileIO::getFileSize(path);
+        loader->m_unk04 = loader->m_unk10 + loader->m_unk08 - fileSize;
+        if (loader->m_flagB) {
+            loader->m_handle.readRequestCached(path, (void*)loader->m_unk04, 0, 0);
+        } else {
+            loader->m_handle.readRequest(path, (void*)loader->m_unk04, 0, 0);
+        }
+        loader->m_unk14 = heap;
+        loader->m_flagA = 0;
+        loader->m_flagC = 1;
+        loader->m_unk18 = (u32)archive;
+    }
+    return loader->m_unk10;
+}
+
+// HYPOTHESIS: the buffer for a compressed pack is 2.5 times the file size when no size is given.
+extern "C" u32 fn_1_3D44(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size) {
+    if (!loader->m_flagC) {
+        int fileSize = gfFileIO::getFileSize(path);
+        if (size == 0) {
+            size = ((u32)(2.5f * (float)(u32)fileSize) & ~0x1F) + 0x800;
+        }
+        loader->m_unk08 = size;
+        loader->m_unk10 = (u32)gfHeapManager::alloc((Heaps::HeapType)heap, size);
+        loader->m_unk04 = loader->m_unk10 + loader->m_unk08 - fileSize;
+        if (loader->m_flagB) {
+            loader->m_handle.readRequestCached(path, (void*)loader->m_unk04, 0, 0);
+        } else {
+            loader->m_handle.readRequest(path, (void*)loader->m_unk04, 0, 0);
+        }
+        loader->m_unk14 = heap;
+        loader->m_flagA = 0;
+        loader->m_flagC = 1;
+        loader->m_unk18 = (u32)archive;
+    }
+    return loader->m_unk10;
+}
+
+static inline void resolveResource(scResourceLoader* loader, gfArchive* archive, gfArchive* main, int index) {
+    if (!loader->m_flagC || !loader->m_flagA) {
+        return;
+    }
+    int nodeSize;
+    void* data = main->getData(Data_Type_Misc, index, &nodeSize, 0xFFFE);
+    archive->setFileImage(data, nodeSize, (Heaps::HeapType)loader->m_unk14);
+}
+
+extern "C" void fn_1_3F04(scResourceLoader* loader, gfArchive* archive, gfArchive* main, int index) {
+    if (!loader->m_flagC || !loader->m_flagA) {
+        return;
+    }
+    int nodeSize;
+    void* data = main->getData(Data_Type_Misc, index, &nodeSize, 0xFFFE);
+    archive->setFileImage(data, nodeSize, (Heaps::HeapType)loader->m_unk14);
+}
+
+extern "C" void fn_1_3F84(scResourceLoader* loader, gfArchive* archive, int index) {
+    if (!loader->m_flagC || !loader->m_flagA) {
+        return;
+    }
+    gfArchive* tmp = new (Heaps::HeapType(loader->m_unk14)) gfArchive();
+    tmp->setFileImage((void*)loader->m_unk10, loader->m_unk0C, (Heaps::HeapType)loader->m_unk14);
+    resolveResource(loader, archive, tmp, index);
+    delete tmp;
+}
+
+// Tells whether the kept loader has read the menu main pack.
+extern "C" bool fn_1_3BAC() {
+    scResourceLoader* loader = lbl_1_bss_18;
+    if (!loader->m_flagC) {
+        return false;
+    }
+    if (loader->m_flagA == 1) {
+        return true;
+    }
+    if (!loader->m_handle.isReady()) {
+        return false;
+    }
+    loader->m_unk0C = CXGetUncompressedSize((void*)loader->m_unk04);
+    CXUncompressLZ((void*)loader->m_unk04, (void*)loader->m_unk10);
+    DCFlushRange((void*)loader->m_unk10, loader->m_unk0C);
+    if (loader->m_unk18 != 0) {
+        ((gfArchive*)loader->m_unk18)->setFileImage((void*)loader->m_unk10, loader->m_unk0C, (Heaps::HeapType)loader->m_unk14);
+    }
+    loader->m_flagA = 1;
+    return true;
+}
+
+// HYPOTHESIS: the player loader byte 0x5D has a pause bit at 0x04 (bit 26) that the scene sets for every loader.
+struct scLoaderPauseFlags {
+    u8 m_unk0[0x5D];
+    u8 m_unk5D_b7 : 1;
+    u8 m_unk5D_b6 : 1;
+    u8 m_pause : 1;
+    u8 m_unk5D_rest : 5;
+};
+
+extern "C" void fn_1_40E0(int pause) {
+    for (int i = 0; i < 7; i++) {
+        if (g_stLoaderManager->m_loaderPlayers[i] != NULL) {
+            static_cast<scLoaderPauseFlags*>(static_cast<void*>(g_stLoaderManager->m_loaderPlayers[i]))->m_pause = pause;
+        }
+    }
+}
+
+// sora_melee: a helper of stLoaderPlayer without a name yet.
+// TODO: clean up - name it.
+extern "C" bool fn_27_23EB6C(stLoaderPlayer* loader);
+
+extern "C" bool fn_1_385C(bool wait) {
+    for (int i = 0; i < 7; i++) {
+        if (g_stLoaderManager->m_loaderPlayers[i] != NULL) {
+            if (!g_stLoaderManager->m_loaderPlayers[i]->isEmpty()) {
+                if (!wait) {
+                    if (!g_stLoaderManager->m_loaderPlayers[i]->isLoad()) {
+                        return false;
+                    }
+                } else {
+                    if (!fn_27_23EB6C(g_stLoaderManager->m_loaderPlayers[i])) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    return true;
 }
