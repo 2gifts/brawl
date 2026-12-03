@@ -111,13 +111,17 @@ public:
     soArrayVector<s32, 8> m_changeRequestQueue;            // +0x4c
     soArray<s32>** m_statusHistory;                        // +0x78 (HYPOTHESIS)
     bool m_unk7c;                                          // +0x7c
-    bool m_unk7d;                                          // +0x7d
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    u8 m_unk7d; // +0x7d MATCH-ONLY: the constructor stores its last int argument as a byte
+#else
+    bool m_unk7d; // +0x7d
+#endif
     bool m_isChanged;                                      // +0x7e
     bool m_isCollisionAttackOccer;                         // +0x7f
     soStatusCollisionLogCopy m_collisionLog;               // +0x80
     void succeedStatusWork(const soStatusData* statusData);
 
-#ifdef FT_MODULE_BUILDER
+#if defined(FT_MODULE_BUILDER) || defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR)
     // constructor lives in sora_melee; parameter types are HYPOTHESES from the builder (soStatusModuleBuilder)
     soStatusModuleImpl(soModuleAccesser* moduleAccesser, soArrayContractibleTable<const soStatusData>* statusTable,
                        soArray<soStatusUniqProcess*>* uniqProcs, soGeneralWorkAbstract* generalWork,
