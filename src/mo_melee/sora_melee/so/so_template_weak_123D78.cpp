@@ -22,6 +22,10 @@ ftInput::~ftInput() {
     }
 }
 
+void ftInput::setType(s8 type) {
+    g_aiMgr->set_ai_player(m_entry->m_playerNo, type, 0, -1);
+}
+
 void ftInput::setCpuType(int cpuType) {
     g_aiMgr->setCpuType(m_entry->m_playerNo, cpuType);
 }
