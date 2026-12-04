@@ -18,8 +18,14 @@ struct hkMeshShapeSubpart {
     void* m_vertexBase;                 // 0x00
     int m_vertexStriding;               // 0x04
     int m_numVertices;                  // 0x08
+    enum IndexStridingType {
+        INDICES_INVALID = 0,
+        INDICES_INT16 = 1,
+        INDICES_INT32 = 2,
+    };
+
     void* m_indexBase;                  // 0x0C
-    u8 m_stridingType;                  // 0x10 (IndexStridingType: 1 = int16, 2 = int32)
+    hkEnum<IndexStridingType, s8> m_stridingType; // 0x10
     hkEnum<MaterialIndexStridingType, s8> m_materialIndexStridingType; // 0x11
     int m_indexStriding;                // 0x14
     int m_numTriangles;                 // 0x18
@@ -48,6 +54,7 @@ struct hkMeshShape : hkShapeCollection {
     static const void* getVtablehkMeshShape();
 
     virtual int getType() const; // 0x10
+    virtual void getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const; // 0x14
     // The filter info of the triangle's material (the first word of the material), 0 without materials.
     virtual u32 getCollisionFilterInfo(u32 key) const; // 0x44
     // Primary-vtable entries of the container overrides follow (the container sub-vtable at 0x28 reaches them

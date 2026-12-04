@@ -311,6 +311,69 @@ void hkSkipSolverResults(int numSolverResults, hkConstraintQueryOut& out) {
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
 }
 
+// Byte offsets of the rotation columns, x y z repeated, so [i + 1] and [i + 2] are the two axes after axis i.
+// HYPOTHESIS: the layout (only entries 1..4 are read here); not named in the map.
+extern "C" const u8 lbl_8040F958[12];
+
+// The rotation column at a byte offset taken from lbl_8040F958.
+static inline const hkVector4& hkRotation_columnAt(const hkRotation& r, int offset) {
+    return *(const hkVector4*)((const char*)&r + offset);
+}
+
+// Two angular rows: the free axis of A must stay perpendicular to the two other axes of B.
+void hk2dAngConstraintAtom::buildJacobianFrom2dAngAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
+                                                       const hkRotation& baseB, hkConstraintQueryOut& out) const {
+    int axis1 = lbl_8040F958[m_freeRotationAxis + 1];
+    int axis2 = lbl_8040F958[m_freeRotationAxis + 2];
+    hk1dAngularBilateralInfo info;
+    const hkVector4* axisA = &baseA.m_col0 + m_freeRotationAxis;
+    info.m_zeroErrorAxisAinW = *axisA;
+    info.m_constrainedDofBinW = hkRotation_columnAt(baseB, axis1);
+    info.m_perpZeroErrorAxisAinW = hkRotation_columnAt(baseB, axis2);
+    hk1dAngularBilateralConstraintBuildJacobian(info, in, out);
+    // TODO: clean up: the second pair through a column pointer; reusing the helper keeps the two addresses
+    // across the call (the target recomputes them from baseB and the offsets).
+    const char* cols = (const char*)&baseB.m_col0;
+    info.m_constrainedDofBinW = *(const hkVector4*)(cols + axis2);
+    info.m_perpZeroErrorAxisAinW.setNeg4(*(const hkVector4*)(cols + axis1));
+    hk1dAngularBilateralConstraintBuildJacobian(info, in, out);
+}
+
+// Angular limit around one axis: the angle between the next axis of A and the axis after it of B, measured in
+// the plane of the limit axis; the previous step's angle (from the solver results) picks the branch.
+// HYPOTHESIS: the solver results layout (the angle at +4, stored negated).
+// TODO: clean up: draft (87%); same layout and stack frame, the loads and products are scheduled differently.
+int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
+                                                            const hkRotation& baseB, hk1dAngularLimitInfo& info,
+                                                            hkConstraintQueryOut& out) const {
+    if (m_isEnabled) {
+        int zeroErrorAxisAOffset = lbl_8040F958[m_limitAxis + 1];
+        int zeroErrorAxisBOffset = lbl_8040F958[m_limitAxis + 2];
+        const hkVector4& constrainedDofA = (&baseA.m_col0)[m_limitAxis];
+        hkVector4 zeroErrorAxisA = hkRotation_columnAt(baseA, zeroErrorAxisAOffset);
+        hkVector4 zeroErrorAxisB = hkRotation_columnAt(baseB, zeroErrorAxisBOffset);
+        hkVector4 constrainedDofB = (&baseB.m_col0)[m_limitAxis];
+        hkVector4 perpZeroErrorAxisB;
+        perpZeroErrorAxisB.setCross(zeroErrorAxisB, constrainedDofB);
+        info.m_tau = m_angularLimitsTauFactor * in.unk38;
+        info.m_constrainedDofW = constrainedDofA;
+        info.m_min = m_minAngle;
+        info.m_max = m_maxAngle;
+        hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
+        hkReal sinAngle = perpZeroErrorAxisB.dot3(zeroErrorAxisA);
+        info.m_computedAngle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
+        hkReal previousAngle = -1.0f * ((const hkReal*)(void*)in.unk44)[1];
+        while (previousAngle - info.m_computedAngle > 3.1415927f) {
+            info.m_computedAngle += 6.2831855f;
+        }
+        while (info.m_computedAngle - previousAngle > 3.1415927f) {
+            info.m_computedAngle -= 6.2831855f;
+        }
+        return 0;
+    }
+    return 1;
+}
+
 // Without friction the atom's solver results are skipped.
 void hkAngFrictionConstraintAtom::buildJacobianFromAngFrictionAtom(const hkConstraintQueryIn& in,
                                                                    const hkRotation& baseA, const hkRotation& baseB,
@@ -801,7 +864,7 @@ void fn_8028A91C(u32, void *, void *, void *, int);
 extern "C" int numSolverResults__27hkLinFrictionConstraintAtomCFv(u32);
 void fn_8028AA10(u32, void *, void *, void *, int);
 extern "C" int numSolverResults__24hkLinMotorConstraintAtomCFv(u32);
-void fn_8028ABE0(u32, void *, void *, void *, int);
+extern "C" void buildJacobianFrom2dAngAtom__21hk2dAngConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hkConstraintQueryOut(u32, void *, void *, void *, int);
 extern "C" int numSolverResults__21hk2dAngConstraintAtomCFv(u32);
 void fn_8028AD28(u32, void *, void *, void *, int);
 extern "C" int numSolverResults__19hkAngConstraintAtomCFv(u32);
@@ -822,7 +885,7 @@ int fn_8028D5C8(u32);
 void fn_8028D5D0(u32, void *, void *, void *, int);
 int fn_8028D898(u32);
 
-extern int fn_8028AE3C(u32, void *, void *, void *, void *, int);
+extern "C" int buildJacobianFromAngLimitAtom__24hkAngLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut(u32, void *, void *, void *, void *, int);
 extern "C" int numSolverResults__24hkAngLimitConstraintAtomCFv(u32);
 extern "C" int buildJacobianFromConeLimitAtom__25hkConeLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut(u32, void *, void *, void *, void *, int);
 extern "C" int numSolverResults__25hkConeLimitConstraintAtomCFv(u32);
@@ -893,9 +956,9 @@ again:
         HANDLE(9, buildJacobianFromLinLimitAtom__24hkLinLimitConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, numSolverResults__24hkLinLimitConstraintAtomCFv, 12);
         HANDLE(10, fn_8028A91C, numSolverResults__27hkLinFrictionConstraintAtomCFv, 8);
         HANDLE(11, fn_8028AA10, numSolverResults__24hkLinMotorConstraintAtomCFv, 16);
-        HANDLE(12, fn_8028ABE0, numSolverResults__21hk2dAngConstraintAtomCFv, 4);
+        HANDLE(12, buildJacobianFrom2dAngAtom__21hk2dAngConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hkConstraintQueryOut, numSolverResults__21hk2dAngConstraintAtomCFv, 4);
         HANDLE(13, fn_8028AD28, numSolverResults__19hkAngConstraintAtomCFv, 4);
-        HANDLE_RESULT(14, fn_8028AE3C, numSolverResults__24hkAngLimitConstraintAtomCFv, 16);
+        HANDLE_RESULT(14, buildJacobianFromAngLimitAtom__24hkAngLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut, numSolverResults__24hkAngLimitConstraintAtomCFv, 16);
         HANDLE_RESULT(16, buildJacobianFromConeLimitAtom__25hkConeLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut, numSolverResults__25hkConeLimitConstraintAtomCFv, 20);
         HANDLE_RESULT(15, bulidJacobianFromTwistLimitAtom__26hkTwistLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut, numSolverResults__26hkTwistLimitConstraintAtomCFv, 20);
         HANDLE(17, buildJacobianFromAngFrictionAtom__27hkAngFrictionConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hkConstraintQueryOut, numSolverResults__27hkAngFrictionConstraintAtomCFv, 12);

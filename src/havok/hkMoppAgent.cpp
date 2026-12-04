@@ -21,6 +21,10 @@
 #include <havok/hkMoppBvTreeShape.h>
 #include <havok/hkSymmetricAgentProcessCollision.h>
 #include <havok/hkCollisionDispatcher.h>
+#include <havok/hkMoppAabbCastVirtualMachine.h>
+#include <havok/hkMonitorStream.h>
+#include <havok/hkAabb.h>
+#include <havok/hkTransform.h>
 
 hkMoppAgent::hkMoppAgent(hkContactMgr* contactMgr) : hkBvTreeAgent(contactMgr) {}
 
@@ -64,6 +68,43 @@ hkCollisionAgent* hkMoppAgent::createBvBvAgent(const hkCdBody& bodyA, const hkCd
         return new hkMoppAgent(contactMgr);
     }
     return new hkSymmetricAgentLinearCast_11hkMoppAgent(contactMgr);
+}
+
+// The cast body's box in the MOPP body's space, swept along the path: one AABB cast through the tree.
+// TODO: clean up: 99.56%; the timer brackets colour the stream base / end / limit as r10/r9/r8 instead of r9/r8/r10
+// (the unsolved static-query timer rotation, see PARKED.md).
+void hkMoppAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB, hkLinearCastCollisionInput& input,
+                                   void* target, void* startTarget) {
+    HK_TIMER_BEGIN("Mopp");
+    hkTransform bTa;
+    hkMoppAabbCast::AabbCastInput ai;
+    bTa.setMulInverseMul(bodyB.getTransform(), bodyA.getTransform());
+    hkAabb aabb;
+    bodyA.m_shape->getAabb(bTa, input.unk8, aabb);
+    hkVector4 path;
+    path.setRotatedInverseDir(bodyB.getTransform().m_rotation, input.m_path);
+    ai.m_castBody = &bodyA;
+    ai.m_moppBody = &bodyB;
+    hkSimdReal half = 0.5f;
+    // BYTES: setInterpolate4 spelled out with the complement as an hkSimdReal (a helper function or the
+    // hkVector4 inline score 79%).
+    {
+        hkVector4& f = ai.m_from;
+        const hkVector4& a = aabb.m_min;
+        const hkVector4& b = aabb.m_max;
+        hkSimdReal s = 1.0f - half;
+        f.x = s * a.x + half * b.x; f.y = s * a.y + half * b.y; f.z = s * a.z + half * b.z; f.w = s * a.w + half * b.w;
+    }
+    ai.m_to.setAdd4(ai.m_from, path);
+    ai.m_halfExtents.setSub4(aabb.m_max, aabb.m_min);
+    ai.m_halfExtents.mul4(half);
+    hkVector4 tol4;
+    tol4.setAll(input.unk8);
+    ai.m_halfExtents.add4(tol4);
+    ai.m_collisionInput = &input;
+    hkMoppAabbCast::AabbCastVirtualMachine machine;
+    hkMoppAabbCast::fn_80322590(&machine, ai, target, startTarget);
+    HK_TIMER_END();
 }
 
 void hkSymmetricAgentLinearCast_11hkMoppAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {

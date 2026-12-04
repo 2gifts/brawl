@@ -578,18 +578,10 @@ extern "C" void fn_80320E7C(Polytope* polytopeA, Polytope* polytopeB, hkVector4&
 
 #include <havok/hkMoppBvTreeShape.h>
 #include <havok/hkCdBody.h>
+#include <havok/hkMoppAabbCastVirtualMachine.h>
 extern "C" bool fn_8029F0C8(int product);
 namespace hkMoppAabbCast {
 #pragma fp_contract on
-// The cast of fn_80322590 (map name aabbCast). HYPOTHESIS: the names; 0x30 is not read here.
-struct AabbCastInput {
-    hkVector4 m_from;             // 0x00
-    hkVector4 m_to;               // 0x10
-    hkVector4 m_halfExtents;      // 0x20
-    u8 unk30[4];                  // 0x30
-    const hkCdBody* m_castBody;   // 0x34
-    const hkCdBody* m_moppBody;   // 0x38
-};
 // The tree query handed to fn_8032117C (map name queryRayOnTree). HYPOTHESIS: the names.
 struct AabbCastQuery {
     hkVector4 m_offset;      // 0x00
@@ -599,17 +591,6 @@ struct AabbCastQuery {
     hkReal m_scale;          // 0x28
     int unk2C;               // 0x2C
     int unk30;               // 0x30
-};
-struct AabbCastVirtualMachine {
-    u8 unk0[0x10];
-    const hkMoppCode* m_code;       // 0x10
-    hkReal m_ItoFScale;             // 0x14
-    int m_castObjectType;           // 0x18
-    hkReal m_earlyOutHitFraction;   // 0x1C
-    hkReal m_hitFraction;           // 0x20
-    void* m_castCollector;          // 0x24
-    void* m_startCollector;         // 0x28
-    const AabbCastInput* m_input;   // 0x2C
 };
 extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* query, const u8* code,
                             const hkVector4* ray);

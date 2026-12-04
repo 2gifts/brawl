@@ -1029,6 +1029,15 @@ struct hkWorldMemoryEntry {
     int m_unk3C;       // 0x3C (scaled by 128)
 };
 
+// The "TtPendingOps" name is the last string of the unit pool in the target (after the constructor's version-check
+// strings and the getClosestPoints/getPenetrations list names); until those are written its offset differs.
+void hkWorld::internal_executePendingOperations() {
+    HK_TIMER_BEGIN("PendingOps");
+    m_pendingOperationsCount = 0;
+    m_operationQueue->executeAllPending();
+    HK_TIMER_END();
+}
+
 int hkWorld::getMemUsageForIntegration() {
     int result = 0;
     for (int i = m_unk28.m_size - 1; i >= 0; i--) {

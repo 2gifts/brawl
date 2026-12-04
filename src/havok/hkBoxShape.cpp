@@ -53,6 +53,41 @@ void hkBoxShape::getFirstVertex(hkVector4& out) const {
     out = m_halfExtents;
 }
 
+// HYPOTHESIS: Havok's hkAabbUtil::calcAabb (no out-of-line copy in the image).
+static inline void hkBoxShape_calcAabb(const hkTransform& xf, const hkVector4& halfExtents, hkReal extraRadius, hkAabb& out) {
+    hkVector4 he0;
+    he0.setAll(halfExtents.x);
+    hkVector4 he1;
+    he1.setAll(halfExtents.y);
+    hkVector4 he2;
+    he2.setAll(halfExtents.z);
+    hkVector4 ax0;
+    ax0.setMul4(he0, xf.m_rotation.m_col0);
+    hkVector4 ax1;
+    ax1.setMul4(he1, xf.m_rotation.m_col1);
+    hkVector4 ax2;
+    ax2.setMul4(he2, xf.m_rotation.m_col2);
+    ax0.setAbs4(ax0);
+    ax1.setAbs4(ax1);
+    ax2.setAbs4(ax2);
+    hkVector4 tol;
+    tol.setAll(extraRadius);
+    ax2.add4(tol);
+    hkVector4 max;
+    max.setAdd4(ax0, ax1);
+    max.add4(ax2);
+    hkVector4 min;
+    min.setNeg4(max);
+    out.m_max.setAdd4(max, xf.m_translation);
+    out.m_min.setAdd4(min, xf.m_translation);
+}
+
+// TODO: clean up: draft (~60%): the target stores the stack temporaries in another order and copies out.m_min into
+// the min temporary first; FP scheduling differs.
+void hkBoxShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
+    hkBoxShape_calcAabb(xf, m_halfExtents, m_radius + tolerance, out);
+}
+
 void hkBoxShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const {
     out->m_numSpheres = 8;
     out->m_flag = 1;
@@ -120,7 +155,6 @@ hkVector4* hkBoxShape::getCollisionSpheres(hkVector4* out) const {
 }
 
 // Not yet decompiled in this unit:
-//   0x802CD9DC   748  getAabb
 //   0x802CE094  1184  castRay
 
 static hkStaticTypeInfo hkBoxShapeTypeInfo("hkBoxShape", hkBoxShape::finishLoadedObjecthkBoxShape, hkBoxShape::cleanupLoadedObjecthkBoxShape,

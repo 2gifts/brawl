@@ -26,4 +26,8 @@ struct hkAabb {
         int maxs = other.m_max.compareLessEqual4(m_max);
         return ((mins & maxs) & 0xE) == 0xE;
     }
+
+    // Grows the box by the scaled vertex v transformed into world space (map: addToAabb/[hkAabb], defined in
+    // hkMeshShape.cpp). HYPOTHESIS: the parameter types.
+    void addToAabb(const struct hkTransform& localToWorld, const hkReal* v, const hkVector4& scaling);
 };

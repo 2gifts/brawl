@@ -162,6 +162,8 @@ struct hk2dAngConstraintAtom : hkConstraintAtom {
     u8 m_freeRotationAxis; // 0x02
 
     int numSolverResults() const;
+    void buildJacobianFrom2dAngAtom(const struct hkConstraintQueryIn& in, const struct hkRotation& baseA,
+                                    const struct hkRotation& baseB, struct hkConstraintQueryOut& out) const;
 };
 
 // Size 0x04.
@@ -181,6 +183,9 @@ struct hkAngLimitConstraintAtom : hkConstraintAtom {
     hkReal m_angularLimitsTauFactor; // 0x0C
 
     int numSolverResults() const;
+    int buildJacobianFromAngLimitAtom(const struct hkConstraintQueryIn& in, const struct hkRotation& baseA,
+                                      const struct hkRotation& baseB, struct hk1dAngularLimitInfo& info,
+                                      struct hkConstraintQueryOut& out) const;
 };
 
 // Size 0x14.
