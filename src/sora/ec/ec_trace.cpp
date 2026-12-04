@@ -2,6 +2,8 @@
 #include <mt/mt_vector.h>
 #include <mt/mt_matrix.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
+#include <nw4r/ut/ut_Color.h>
+#include <revolution/GX/GXVert.h>
 
 struct ecMgr {
     void endEffect(u32 arg0);
@@ -22,6 +24,12 @@ struct ecTracePoint {
     ecTracePoint() {}
 };
 
+// HYPOTHESIS: one trace segment, a pair of points.
+struct tag_TraceBuf {
+    Vec3f a;
+    Vec3f b;
+};
+
 struct ecTrace {
     ecTracePoint* unk0;
     Vec3f* unk4; // HYPOTHESIS: the 0xC-byte elements of the second per-point array (empty constructor, no destructor)
@@ -35,10 +43,10 @@ struct ecTrace {
     f32 unk18;
     u8 unk1C[0x10];
     u32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
+    union { s32 unk30; GXColor unk30Color; }; // HYPOTHESIS: trace colors
+    union { s32 unk34; GXColor unk34Color; };
+    union { s32 unk38; GXColor unk38Color; };
+    union { s32 unk3C; GXColor unk3CColor; };
     s32 unk40;
     nw4r::g3d::ScnMdlSimple* unk44;
     s16 unk48;
@@ -58,6 +66,9 @@ struct ecTrace {
     void end(u32 p1, u32 p2);
     void pause(bool paused);
     void update_odd(f32 dt);
+    bool update_just();
+    void set_vtx(const Vec3f* pos1, const Vec3f* pos2, f32 frame, f32 len, f32 texV0, f32 texV1);
+    void make_vtx(tag_TraceBuf* a, tag_TraceBuf* b, f32* angle, s32 div, f32 frame, f32 len);
 };
 
 void ecTrace::update_odd(f32 dt) {
@@ -186,6 +197,82 @@ ecTrace::ecTrace(u32 p1, u32 p2, u32 p3, u32 p4, u32 p5, u32 p6, u32 p7) {
     unk4A = (s16) p5;
 }
 
+bool ecTrace::update_just() {
+    s32 last = unk8 - 1;
+    if (!(unkE & 0x10)) {
+        if (unkA < last) {
+            unkA++;
+        }
+        if (unk0 != NULL) {
+            unkC++;
+            if (unkC >= unk8) {
+                unkC = 0;
+            }
+            u16 next = unkC;
+            ecTracePoint* pt = (ecTracePoint*) ((u8*) unk0 + next * 0x18);
+            Vec3f* arr;
+            Matrix rm(true);
+            Matrix mtx(true);
+            Vec3f ang;
+            Vec3f pos;
+            Vec3f rot;
+            Vec3f scale;
+            scale.m_x = lbl_805A1994;
+            scale.m_y = lbl_805A1994;
+            scale.m_z = lbl_805A1994;
+            rot.m_x = lbl_805A1990;
+            rot.m_y = lbl_805A1990;
+            rot.m_z = lbl_805A1990;
+            pos.m_x = lbl_805A1990;
+            pos.m_y = lbl_805A1990;
+            pos.m_z = lbl_805A1990;
+            fn_800613B8(&mtx, unk44, unk48, &scale, &rot, &pos);
+            PSMTXMultVec(mtx.m, (Vec*) &unk4C, (Vec*) pt);
+            arr = unk4;
+            if (arr != NULL) {
+                mtx.getRotate(&ang);
+                fn_8003ECA0(&rm, ang.m_x, ang.m_y, ang.m_z);
+                rm.mulPos(&unk64, (Vec3f*) ((u8*) arr + next * 0xC));
+            }
+            fn_800613B8(&mtx, unk44, unk4A, &scale, &rot, &pos);
+            PSMTXMultVec(mtx.m, (Vec*) &unk58, (Vec*) ((u8*) pt + 0xC));
+        }
+        unk18 = lbl_805A1990;
+        unkE &= ~4;
+    }
+    unk10++;
+    if (unkF == 0) {
+        if (unk7C != 0) {
+            if (--unk7C == 0) {
+                u32 frames = unk80;
+                f32 ratio;
+                if (unkF == 0) {
+                    unkF = 1;
+                    if (frames == 0) {
+                        ratio = lbl_805A1998;
+                    } else {
+                        ratio = lbl_805A1998 / (f32) frames;
+                    }
+                    unk78 = ratio;
+                } else if (unkF == 1) {
+                    if (frames == 0) {
+                        ratio = lbl_805A1998;
+                    } else {
+                        ratio = lbl_805A1998 / (f32) frames;
+                    }
+                    unk78 = ratio;
+                }
+            }
+        }
+    } else if (unkF == 1) {
+        unk14 += unk78;
+        if (unk14 <= 0.0f) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // TODO: clean up, give variables real names
 extern "C" void fn_80065BF8(void) {}
 
@@ -193,16 +280,9 @@ extern "C" void fn_80065E60(void) {}
 
 // TODO: clean up, give variables real names
 namespace jj_80067B24 {
-struct Vec3 {
-    f32 x;
-    f32 y;
-    f32 z;
-};
+typedef ::Vec3f Vec3;
 
-struct Seg {
-    Vec3 a;
-    Vec3 b;
-};
+typedef ::tag_TraceBuf Seg;
 
 extern "C" void fn_800685A4(Seg* out, Seg* a, Seg* b, f32* tol);
 
@@ -269,15 +349,109 @@ extern "C" void fn_80067B24(Vec3* arg0, Seg* arg1, Seg* arg2, f32* arg3, s32 arg
             Seg* src = &buf[idx];
             Vec3* dst = &arg0[idx];
             for (u32 i = idx; (s32)i >= 0; i--) {
-                dst->x = src->a.x;
-                dst->y = src->a.y;
-                dst->z = src->a.z;
+                dst->m_x = src->a.m_x;
+                dst->m_y = src->a.m_y;
+                dst->m_z = src->a.m_z;
                 dst--;
                 src--;
             }
         }
     }
 }
+}
+
+void ecTrace::make_vtx(tag_TraceBuf* a, tag_TraceBuf* b, f32* angle, s32 div, f32 frame, f32 len) {
+    tag_TraceBuf buf[15];
+    f32 span = 1.0f;
+    s32 i;
+    tag_TraceBuf* p;
+
+    if (frame < 0.0f) {
+        span = 1.0f + frame;
+        frame = 0.0f;
+    } else if (frame > len - 1.0f) {
+        if (frame > len) {
+            frame = len;
+        }
+        span = len - frame;
+    }
+    set_vtx(&a->a, &a->b, frame, len, 0.0f, 1.0f);
+    if (div != 0) {
+        switch (div) {
+        case 1:
+            jj_80067B24::fn_800685A4(&buf[0], a, b, angle);
+            set_vtx(&buf[0].a, &buf[0].b, frame + 0.5f * span, len, 0.0f, 1.0f);
+            break;
+        case 3:
+            jj_80067B24::fn_800685A4(&buf[1], a, b, angle);
+            jj_80067B24::fn_800685A4(&buf[0], a, &buf[1], 0);
+            jj_80067B24::fn_800685A4(&buf[2], &buf[1], b, 0);
+            p = buf;
+            for (i = 0; i < 3; i++, p++) {
+                set_vtx(&p->a, &p->b, frame + span * (f32) (i + 1) / 4.0f, len, 0.0f, 1.0f);
+            }
+            break;
+        case 7:
+            jj_80067B24::fn_800685A4(&buf[3], a, b, angle);
+            jj_80067B24::fn_800685A4(&buf[1], a, &buf[3], 0);
+            jj_80067B24::fn_800685A4(&buf[0], a, &buf[1], 0);
+            jj_80067B24::fn_800685A4(&buf[2], &buf[1], &buf[3], 0);
+            jj_80067B24::fn_800685A4(&buf[5], &buf[3], b, 0);
+            jj_80067B24::fn_800685A4(&buf[4], &buf[3], &buf[5], 0);
+            jj_80067B24::fn_800685A4(&buf[6], &buf[5], b, 0);
+            p = buf;
+            for (i = 0; i < 7; i++, p++) {
+                set_vtx(&p->a, &p->b, frame + span * (f32) (i + 1) / 8.0f, len, 0.0f, 1.0f);
+            }
+            break;
+        case 15:
+            jj_80067B24::fn_800685A4(&buf[7], a, b, angle);
+            jj_80067B24::fn_800685A4(&buf[3], a, &buf[7], 0);
+            jj_80067B24::fn_800685A4(&buf[11], &buf[7], b, 0);
+            jj_80067B24::fn_800685A4(&buf[1], a, &buf[3], 0);
+            jj_80067B24::fn_800685A4(&buf[0], a, &buf[1], 0);
+            jj_80067B24::fn_800685A4(&buf[2], &buf[1], &buf[3], 0);
+            jj_80067B24::fn_800685A4(&buf[5], &buf[3], &buf[7], 0);
+            jj_80067B24::fn_800685A4(&buf[4], &buf[3], &buf[5], 0);
+            jj_80067B24::fn_800685A4(&buf[6], &buf[5], &buf[7], 0);
+            jj_80067B24::fn_800685A4(&buf[13], &buf[11], b, 0);
+            jj_80067B24::fn_800685A4(&buf[14], &buf[13], b, 0);
+            jj_80067B24::fn_800685A4(&buf[12], &buf[11], &buf[13], 0);
+            jj_80067B24::fn_800685A4(&buf[9], &buf[7], &buf[11], 0);
+            jj_80067B24::fn_800685A4(&buf[8], &buf[7], &buf[9], 0);
+            jj_80067B24::fn_800685A4(&buf[10], &buf[9], &buf[11], 0);
+            p = buf;
+            for (i = 0; i < 15; i++, p++) {
+                set_vtx(&p->a, &p->b, frame + span * (f32) (i + 1) / 16.0f, len, 0.0f, 1.0f);
+            }
+            break;
+        }
+    }
+}
+
+void ecTrace::set_vtx(const Vec3f* pos1, const Vec3f* pos2, f32 frame, f32 len, f32 texV0, f32 texV1) {
+    f32 rate = 1.0f - frame / len;
+    nw4r::ut::Color color;
+    f32 z1 = pos1->m_z;
+    f32 z2 = pos2->m_z;
+    if (unkE & 8) {
+        z1 *= 0.07f;
+        z2 *= 0.07f;
+    }
+    GXPosition3f32(pos1->m_x, pos1->m_y, z1);
+    color.r = (unk30Color.r * rate + unk34Color.r * (1.0f - rate)) * unk14;
+    color.g = (unk30Color.g * rate + unk34Color.g * (1.0f - rate)) * unk14;
+    color.b = (unk30Color.b * rate + unk34Color.b * (1.0f - rate)) * unk14;
+    color.a = (unk30Color.a * rate + unk34Color.a * (1.0f - rate)) * unk14;
+    GXColor1u32(color);
+    GXTexCoord2f32(rate, texV1);
+    GXPosition3f32(pos2->m_x, pos2->m_y, z2);
+    color.r = (unk38Color.r * rate + unk3CColor.r * (1.0f - rate)) * unk14;
+    color.g = (unk38Color.g * rate + unk3CColor.g * (1.0f - rate)) * unk14;
+    color.b = (unk38Color.b * rate + unk3CColor.b * (1.0f - rate)) * unk14;
+    color.a = (unk38Color.a * rate + unk3CColor.a * (1.0f - rate)) * unk14;
+    GXColor1u32(color);
+    GXTexCoord2f32(rate, texV0);
 }
 
 // TODO: clean up, give variables real names
