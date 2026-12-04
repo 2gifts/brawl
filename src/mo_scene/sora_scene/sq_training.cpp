@@ -1,5 +1,7 @@
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
+#include <mu/menu.h>
+#include <sq/sq_lib.h>
 #include <sq/sq_training.h>
 #include <sr/sr_common.h>
 #include <types.h>
@@ -200,5 +202,133 @@ extern "C" void fn_1_35FBC(char* self) {
         }
     }
 }
+
+extern "C" {
+void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
+void fn_80055760(u16, u8);
+u32* gmGetItemSwitchData_NormalStage__Fi(u16);
+int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
+s8 getFighterColorFileNo__6muMenuFii(int, int);
+void fn_8010F960(u16, void*, void*, int);
 }
 
+// The bytes 8..0x13 of the melee data that the training mode clears.
+struct MeleeRuleFlags {
+    u8 pad0[8];
+    u8 mode : 6, low : 2;                  // 0x08
+    u8 rule : 3, count : 3, flagsE : 1, restB : 1; // 0x09
+    u8 flagsA : 1, restC : 7;              // 0x0A
+    u8 restD : 5, flagsB : 1, restE : 2;   // 0x0B
+    u8 flagsC : 1, restF : 7;              // 0x0C
+    u8 restG : 2, flagsD : 1, restH : 5;   // 0x0D
+};
+
+// Sets the melee data up for the training mode: the stage (0 takes the one that was chosen), the item switches
+// without the items the mode takes away, the two fighters of the player and the two computer fighters.
+// TODO(match): about 92% (permuter run for 8 minutes found nothing safe). The original keeps the melee data in r29, the
+// select data in r28, the record in r30 and a hoisted zero in r31; ours puts them in r30, r29, r31 and r23.
+extern "C" void fn_1_363F4(char* self, int stage) {
+    u8* fighter;
+    u8* obj = (u8*)g_GameGlobal->m_modeMelee;
+    u8* sel = (u8*)g_GameGlobal->m_selCharData;
+    u8* stg = (u8*)g_GameGlobal->m_selStageData;
+    u8* rec;
+    rec = (u8*)g_GameGlobal->getGlobalRecordMenuDatap();
+    MeleeRuleFlags* flags;
+    flags = (MeleeRuleFlags*)obj;
+    gmInitGlobalModeMelee__FP17gmGlobalModeMelee(obj);
+    flags->mode = 13;
+    flags->rule = 0;
+    obj[0x13] = 1;
+    flags->flagsE = 0;
+    *(s32*)(obj + 0x20) = 0;
+    flags->flagsA = 0;
+    obj[0x1c] = 0;
+    flags->flagsC = 0;
+    flags->flagsB = 0;
+    flags->flagsD = 0;
+    u16 chosen;
+    obj[0x18] = 0xf;
+    if (stage == 0) {
+        chosen = *(u16*)(stg + 0x22);
+    } else {
+        *(s16*)(obj + 0x1a) = stage;
+        chosen = stage;
+    }
+    *(s16*)(obj + 0x1a) = chosen;
+    fn_80055760(chosen, stg[0x24]);
+    u32* items = gmGetItemSwitchData_NormalStage__Fi(*(u16*)(obj + 0x1a));
+    items[2] &= ~0x800;
+    items[2] &= ~0x200000;
+    items[2] &= ~0x2;
+    items[2] &= ~0x20000;
+    items[0] &= ~0xE0000;
+    *(u64*)(obj + 0x30) = *(u64*)items;
+    *(u32*)(obj + 0x38) = items[2];
+    *(u32*)(obj + 0x3c) = items[3];
+    *(u64*)(obj + 0x30) &= *(u64*)(rec + 8);
+    obj[0x16] = 0;
+    u8* src = sel;
+    u8* dst = obj;
+    for (int i = 0; i < 2; i++) {
+        if (src[0xb9] != 3) {
+            dst[0x99] = src[0xb9];
+            int fighter = src[0xb8];
+            dst[0x98] = fighter;
+            dst[0xa3] = i;
+            u8 costume = src[0xbd];
+            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(fighter);
+            s8 file;
+            if (kind == 0x28) {
+                file = 0;
+            } else {
+                file = getFighterColorFileNo__6muMenuFii(kind, costume);
+            }
+            dst[0x9d] = file;
+            dst[0x9e] = src[0xbd];
+            dst[0xb6] = 1;
+            if (dst[0x99] == 1) {
+                dst[0x9f] = 0;
+            }
+        } else {
+            dst[0x99] = 3;
+        }
+        src += 0x5c;
+        dst += 0x5c;
+    }
+    obj[0x151] = 1;
+    obj[0x150] = obj[0xf4];
+    obj[0x15b] = obj[0xff];
+    obj[0x155] = obj[0xf9];
+    obj[0x156] = obj[0xfa];
+    obj[0x168] = sel[0x188];
+    obj[0x157] = 0;
+    obj[0x152] = 2;
+    obj[0x16e] = 1;
+    obj[0x16f] = obj[0x113];
+    obj[0x15b] = 1;
+    obj[0x1ad] = 1;
+    obj[0x1ac] = obj[0xf4];
+    obj[0x1b7] = obj[0xff];
+    obj[0x1b1] = obj[0xf9];
+    obj[0x1b2] = obj[0xfa];
+    obj[0x1c4] = sel[0x1e4];
+    obj[0x1b3] = 0;
+    obj[0x1ae] = 3;
+    obj[0x1ca] = 1;
+    obj[0x1cb] = obj[0x113];
+    obj[0x1b7] = 1;
+    fighter = obj + 0xb8;
+    for (int i = 2; i < 4; i++) {
+        fighter[0x9e] = sqGetPatchInfoColor((gmCharacterKind)fighter[0x98], fighter[0x9e], i);
+        int color = fighter[0x9e];
+        int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(fighter[0x98]);
+        fighter[0x9d] = kind == 0x28 ? 0 : getFighterColorFileNo__6muMenuFii(kind, color);
+        fighter += 0x5c;
+    }
+    obj[0x151] = 3;
+    obj[0x1ad] = 3;
+    flags->count = 2;
+    fn_8010F960(*(u16*)(obj + 0x1a), obj + 0x1c, obj + 0x5c, 0);
+}
+}

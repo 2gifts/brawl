@@ -17,6 +17,10 @@ public:
     static bool isLoadFinishMenuSound();
 };
 
+struct ChallengerIndexTable {
+    s32 index[14];
+};
+
 // The "challenger approaches" scene shown before a challenger battle.
 class scChallenger : public gfScene {
     char m_paths[15][0x30];
@@ -24,6 +28,7 @@ class scChallenger : public gfScene {
     muChallengerApproachTask* m_task;
     s32 m_step;
     s32 m_index;
+    static ChallengerIndexTable sIndexTable;
 
 public:
     static scChallenger* create();
@@ -67,12 +72,13 @@ s32 scChallenger::process() {
     switch (m_step) {
     case 0: {
         CameraController::getInstance()->changeInput(CameraController::Kind(9));
-        const s32 table[14] = { 2, 3, 0, 5, 1, 7, 12, 8, 6, 4, 13, 9, 10, 11 };
+        // BYTES: the original copies the table from a non-const .data object defined after setModule() (a plain local array puts the image in .rodata)
+        ChallengerIndexTable table = sIndexTable;
         s32 index = gfSceneManager::getInstance()->m_memoryLayout;
         if (index < 0) {
             index = 0;
         }
-        m_index = table[index];
+        m_index = table.index[index];
         m_archive = new (Heaps::MenuInstance) gfArchive;
         m_task = muChallengerApproachTask::create();
         m_task->initialize(m_index);
@@ -130,3 +136,5 @@ s32 scChallenger::exit() {
 void scChallenger::setModule() {
     setLoadModule("sora_menu_challenger.rel", false);
 }
+
+ChallengerIndexTable scChallenger::sIndexTable = { { 2, 3, 0, 5, 1, 7, 12, 8, 6, 4, 13, 9, 10, 11 } };

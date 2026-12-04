@@ -1,4 +1,83 @@
+#include <gf/gf_heap_manager.h>
+#include <revolution/GX.h>
 #include <types.h>
+
+// HYPOTHESIS: the table of the effect resources that fn_8001ABE4 allocates and fn_8001AC98 frees.
+static void* s_effectTable;
+
+// Sets up the GX state for drawing plain colored primitives: vertex position and color, no texture, no lighting, alpha blending.
+void gfDrawSetVtxPosColorPrimEnvironment() {
+    GXColor color;
+    GXSetCurrentMtx(0);
+    GXSetClipMode(GX_CLIP_ENABLE);
+    color.r = 0xFF;
+    color.g = 0xFF;
+    color.b = 0xFF;
+    color.a = 0xFF;
+    GXSetNumTexGens(0);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+    GXSetTevOp(GX_TEVSTAGE0, static_cast<GXTevMode>(4)); // BYTES: GX_PASSCLR is 4 in the SDK, but this header lists it before GX_BLEND
+    GXSetNumTevStages(1);
+    GXSetTevDirect(GX_TEVSTAGE0);
+    GXSetNumIndStages(0);
+    GXSetNumChans(1);
+    GXSetChanCtrl(GX_COLOR0A0, FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    GXSetChanCtrl(GX_COLOR1A1, FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    GXSetChanMatColor(GX_COLOR0A0, color);
+    GXSetChanAmbColor(GX_COLOR0A0, color);
+    GXSetZMode(TRUE, GX_ALWAYS, FALSE);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+    GXSetZMode(FALSE, GX_ALWAYS, FALSE);
+    GXSetZCompLoc(FALSE);
+    GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
+    GXClearVtxDesc();
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    color.b = 0;
+    color.g = 0;
+    color.r = 0;
+    GXSetFog(GX_FOG_NONE, color, 0.0f, 10000.0f, 1.0f, 10000.0f);
+    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
+    GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
+}
+
+// The same with a texture (coordinate set 0 with the identity matrix) that is modulated with the vertex color.
+void gfDrawSetVtxPosColorTexPrimEnvironment() {
+    GXColor color;
+    GXSetCurrentMtx(0);
+    GXSetClipMode(GX_CLIP_ENABLE);
+    color.r = 0xFF;
+    color.g = 0xFF;
+    color.b = 0xFF;
+    color.a = 0xFF;
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX_IDENT, FALSE, GX_DUALMTX_IDENT);
+    GXSetNumTexGens(1);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+    GXSetNumTevStages(1);
+    GXSetTevDirect(GX_TEVSTAGE0);
+    GXSetNumIndStages(0);
+    GXSetNumChans(1);
+    GXSetChanCtrl(GX_COLOR0A0, FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    GXSetChanCtrl(GX_COLOR1A1, FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    GXSetChanMatColor(GX_COLOR0A0, color);
+    GXSetChanAmbColor(GX_COLOR0A0, color);
+    GXSetZMode(TRUE, GX_ALWAYS, FALSE);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+    GXClearVtxDesc();
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    color.b = 0;
+    color.g = 0;
+    color.r = 0;
+    GXSetFog(GX_FOG_NONE, color, 0.0f, 10000.0f, 1.0f, 10000.0f);
+}
 
 // TODO: clean up, give variables real names
 namespace jj_8001AA88 {
@@ -12,7 +91,6 @@ extern "C" void GetTexObjParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP9_GXTexFmtPfPfPUc(
 extern "C" void GXInitTexObjCI(void *, u32, u16, u16, u32, u32, u32, u8, u32);
 extern "C" void GXInitTexObj(void *, u32, u16, u16, u32, u32, u32, u8);
 extern "C" void GXInitTexObjLOD(void *, s32, s32, s32, s32, s32, float, float, float);
-extern "C" float lbl_805A1460;
 
 struct Resource {
     u8 pad00[0x10];
@@ -88,12 +166,12 @@ extern "C" void fn_8001AA88(void *arg0, const Resource **source) {
     if (locals.special) {
         GXInitTexObjLOD(
             arg0, 3, 1, 0, 0, 0,
-            locals.x, locals.y, lbl_805A1460
+            locals.x, locals.y, 0.0f
         );
     } else {
         GXInitTexObjLOD(
             arg0, 1, 1, 0, 0, 0,
-            locals.x, locals.y, lbl_805A1460
+            locals.x, locals.y, 0.0f
         );
     }
 }
@@ -103,8 +181,6 @@ extern "C" void fn_8001AA88(void *arg0, const Resource **source) {
 namespace jj_8001ABE4 {
 extern "C" void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(int, unsigned long);
 extern "C" void gfMemFill__FPvUcUl(void*, unsigned char, unsigned long);
-
-extern "C" void* lbl_8059FFC8;
 
 struct Header {
     u16 count;
@@ -145,26 +221,15 @@ extern "C" void* fn_8001ABE4(u16 count) {
         h->init(count, entries);
     }
 
-    lbl_8059FFC8 = h;
+    s_effectTable = h;
     return h;
 }
 }
 
-namespace jj_8001AC98 {
-class gfHeapManager {
-public:
-    void free(void* p);
-};
-
-extern "C" {
-extern "C" gfHeapManager* lbl_8059FFC8;
-
 // TODO: clean up, give variables real names
-void fn_8001AC98(int unused, void* arg1) {
-    lbl_8059FFC8->free(arg1);
-    lbl_8059FFC8 = 0;
-}
-}
+extern "C" void fn_8001AC98(int unused, void* arg1) {
+    gfHeapManager::free(s_effectTable);
+    s_effectTable = 0;
 }
 
 namespace jj_8001ACC4 {

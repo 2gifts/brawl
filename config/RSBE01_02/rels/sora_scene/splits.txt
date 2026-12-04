@@ -35,6 +35,7 @@ mo_scene/sora_scene/sc_intro.cpp:
 
 mo_scene/sora_scene/sc_ending.cpp:
 	.text       start:0x000052AC end:0x000061A4
+	.data       start:0x000007E8 end:0x00001400
 
 mo_scene/sora_scene/sc_staffroll.cpp:
 	.text       start:0x000061A4 end:0x0000624C
@@ -42,12 +43,15 @@ mo_scene/sora_scene/sc_staffroll.cpp:
 
 mo_scene/sora_scene/sc_gameover.cpp:
 	.text       start:0x0000624C end:0x000065B8
+	.data       start:0x00001448 end:0x000014E0
 
 mo_scene/sora_scene/sc_ty_fig_list.cpp:
 	.text       start:0x000065B8 end:0x000067D8
+	.data       start:0x000014E0 end:0x000015D8
 
 mo_scene/sora_scene/sc_ty_fig_disp.cpp:
 	.text       start:0x000067D8 end:0x00006B08
+	.data       start:0x000015D8 end:0x000016B8
 
 mo_scene/sora_scene/sc_ty_fig_disp2.cpp:
 	.text       start:0x00006B08 end:0x00007070
@@ -72,6 +76,9 @@ mo_scene/sora_scene/sc_snap_shot.cpp:
 mo_scene/sora_scene/sc_button.cpp:
 	.text       start:0x00007AA8 end:0x00007FD4
 	.ctors      start:0x00000008 end:0x0000000C
+	.rodata     start:0x00000020 end:0x00000028
+	.data       start:0x00001B30 end:0x00001C48
+	.bss        start:0x00000038 end:0x00000048
 
 mo_scene/sora_scene/sc_edit_select.cpp:
 	.text       start:0x00007FD4 end:0x00008340
@@ -156,18 +163,23 @@ mo_scene/sora_scene/sc_prize_info.cpp:
 
 mo_scene/sora_scene/sc_challenger.cpp:
 	.text       start:0x0000E530 end:0x0000E9D8
+	.data       start:0x00004688 end:0x000049D8
 
 mo_scene/sora_scene/sc_title.cpp:
 	.text       start:0x0000E9D8 end:0x0000F5B8
+	.rodata     start:0x00000710 end:0x00000718
+	.data       start:0x000049D8 end:0x00004B08
 
 mo_scene/sora_scene/sc_strap.cpp:
 	.text       start:0x0000F5B8 end:0x00010008
 
 mo_scene/sora_scene/sc_how_to_play.cpp:
 	.text       start:0x00010008 end:0x000102BC
+	.data       start:0x00004C60 end:0x00004CF0
 
 mo_scene/sora_scene/sc_fig_get_demo.cpp:
 	.text       start:0x000102BC end:0x00010720
+	.data       start:0x00004CF0 end:0x00004DF0
 
 mo_scene/sora_scene/mu_menu_main.cpp:
 	.text       start:0x00010720 end:0x00013884
@@ -207,6 +219,8 @@ mo_scene/sora_scene/sc_adv_diff.cpp:
 
 mo_scene/sora_scene/sc_adv_name.cpp:
 	.text       start:0x0001C668 end:0x0001CC48
+	.rodata     start:0x000008D0 end:0x000008F0
+	.data       start:0x00005F50 end:0x00006048
 
 mo_scene/sora_scene/sc_adv_map.cpp:
 	.text       start:0x0001CC48 end:0x0001E588
@@ -220,6 +234,8 @@ mo_scene/sora_scene/sc_adv_result.cpp:
 
 mo_scene/sora_scene/sc_adv_ending.cpp:
 	.text       start:0x0002006C end:0x000207B4
+	.rodata     start:0x000009D0 end:0x000009E0
+	.data       start:0x000064E8 end:0x00006600
 
 mo_scene/sora_scene/sc_adv_gameover.cpp:
 	.text       start:0x000207B4 end:0x00020B2C

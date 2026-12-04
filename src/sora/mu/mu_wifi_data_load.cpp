@@ -9,7 +9,6 @@
 #include <string.h>
 #include <types.h>
 
-extern const char lbl_80459C28[13];
 muWifiDataLoadTask* muWifiDataLoadTask::create(nw4r::g3d::ResFile* resFile, nw4r::g3d::ScnGroup* group, void* msgData, int arg) {
     muWifiDataLoadTask* task = new (Heaps::MenuInstance) muWifiDataLoadTask;
     task->m_resFile = resFile;
@@ -31,7 +30,7 @@ muWifiDataLoadTask* muWifiDataLoadTask::create(nw4r::g3d::ResFile* resFile, nw4r
 }
 
 muWifiDataLoadTask::muWifiDataLoadTask()
-    : gfTask(lbl_80459C28, Category_Menu, 15, 8, true), m_resFile(NULL), m_scnGroup(NULL), m_result(0), m_msgData(NULL),
+    : gfTask("WifiDataLoad", Category_Menu, 15, 8, true), m_resFile(NULL), m_scnGroup(NULL), m_result(0), m_msgData(NULL),
       m_step(0), m_prevStep(6), m_priority(1), m_unk5C(0), m_recorder(NULL), m_unk64(0), m_unk68(0), m_unk6C(false) {
     unk2C_b1 = false;
 }
@@ -44,6 +43,45 @@ void muWifiDataLoadTask::exit() {
 }
 
 muWifiDataLoadTask::~muWifiDataLoadTask() {}
+
+// The step table of processDefault (main.dol 0x80408550): the init and the main function of every step.
+// HYPOTHESIS: the names of the steps follow the texts that they open (0x44 asks to remake the data, 0x45 remakes it).
+static void mainStepLoadInit(muWifiDataLoadTask* task);
+static void mainStepAskRemakeInit(muWifiDataLoadTask* task);
+static int mainStepAskRemakeMain(muWifiDataLoadTask* task);
+
+typedef void (*StepInit)(muWifiDataLoadTask*);
+typedef int (*StepMain)(muWifiDataLoadTask*);
+struct StepEntry {
+    StepInit init;
+    StepMain main;
+};
+
+static const StepEntry s_steps[] = {
+    {mainStepLoadInit, muWifiDataLoadTask::mainStepLoadMain},
+    {mainStepAskRemakeInit, mainStepAskRemakeMain},
+    {muWifiDataLoadTask::mainStepRemakeInit, muWifiDataLoadTask::mainStepRemakeMain},
+    {muWifiDataLoadTask::mainStepRemakeErrorInit, muWifiDataLoadTask::mainStepRemakeErrorMain},
+    {muWifiDataLoadTask::mainStepDoneInit, muWifiDataLoadTask::mainStepDoneMain},
+    {NULL, NULL},
+};
+
+// BYTES: the table is indexed through an unsigned view of the step; the bytes keep the step load apart from the compare.
+void muWifiDataLoadTask::processDefault() {
+    if (m_prevStep != m_step) {
+        if (s_steps[(u32&)m_step].init != NULL) {
+            s_steps[(u32&)m_step].init(this);
+        }
+        m_prevStep = m_step;
+    }
+    if (s_steps[(u32&)m_step].main != NULL) {
+        m_step = s_steps[(u32&)m_step].main(this);
+    }
+}
+
+static void mainStepLoadInit(muWifiDataLoadTask* task) {
+    task->m_recorder->loadWifi(Heaps::MenuResource);
+}
 
 int muWifiDataLoadTask::mainStepLoadMain(muWifiDataLoadTask* task) {
     gfSysRecorder2* recorder = task->m_recorder;
@@ -62,6 +100,48 @@ int muWifiDataLoadTask::mainStepLoadMain(muWifiDataLoadTask* task) {
     }
     return task->m_step;
 }
+
+static void mainStepAskRemakeInit(muWifiDataLoadTask* task) {
+    if (task->m_unk5C == NULL) {
+        task->m_unk5C = fn_800BEEB8(1, task->m_msgData, 0x44, task->m_resFile, task->m_scnGroup, task->m_priority, 0, 0x2A, 0x2B, 0, 0, 0xF0);
+    }
+}
+
+static int mainStepAskRemakeMain(muWifiDataLoadTask* task) {
+    int next;
+    int state;
+    muNoticeWndTask* wnd = task->m_unk5C;
+    if (wnd == NULL) {
+        state = 0;
+    } else if (wnd->m_step != 3) {
+        state = 1;
+    } else {
+        state = 3;
+        if (wnd->m_selected != 0) {
+            state = 2;
+        }
+    }
+    switch (state) {
+    case 1:
+        next = task->m_step;
+        break;
+    case 2:
+        next = 2;
+        break;
+    case 3:
+        next = 4;
+        task->m_result = 1;
+        break;
+    }
+    if (next != task->m_step) {
+        if (task->m_unk5C != NULL) {
+            task->m_unk5C->exit();
+            task->m_unk5C = NULL;
+        }
+    }
+    return next;
+}
+
 
 void muWifiDataLoadTask::mainStepRemakeInit(muWifiDataLoadTask* task) {
     task->m_recorder->requestRenew(Heaps::MenuResource, 2);
@@ -182,128 +262,5 @@ int muWifiDataLoadTask::mainStepDoneMain(muWifiDataLoadTask* task) {
         return 5;
     }
     return task->m_step;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800DACB0 {
-extern "C" {
-void loadWifi__14gfSysRecorder2FQ25Heaps8HeapType(void* a, int b);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800DACB0(void* p)
-{
-    loadWifi__14gfSysRecorder2FQ25Heaps8HeapType(*(void**)((char*)p + 0x60), 0x2b);
-}
-}
-}
-
-namespace jj_800DAD80 {
-extern "C" {
-int fn_800BEEB8(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12);
-}
-
-struct Fn5CObj {
-    u8 pad0[0x40];
-    int m40;
-    int m44;
-    int m48;
-    int m4C;
-    int m50;
-    int m54;
-    int m58;
-    int m5C;
-};
-
-// TODO: clean up, give variables real names
-extern "C" void fn_800DAD80(Fn5CObj* self) {
-    if (self->m5C == 0) {
-        self->m5C = fn_800BEEB8(1, self->m4C, 0x44, self->m40, self->m44, self->m58, 0, 0x2A, 0x2B, 0, 0, 0xF0);
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800DAC20 {
-struct Menu {
-    unsigned char padding[0x50];
-    union {
-        int state;
-        unsigned int stateIndex;
-    };
-    int previousState;
-};
-
-typedef void (*EnterFn)(Menu*);
-typedef int (*UpdateFn)(Menu*);
-struct StateEntry {
-    EnterFn enter;
-    UpdateFn update;
-};
-
-extern "C" {
-extern const StateEntry lbl_80408550[];
-
-// TODO: clean up, give variables real names
-void fn_800DAC20(Menu* self) {
-    if (self->previousState != self->state) {
-        if (lbl_80408550[self->stateIndex].enter)
-            lbl_80408550[self->stateIndex].enter(self);
-        self->previousState = self->state;
-    }
-    if (lbl_80408550[self->stateIndex].update)
-        self->state = lbl_80408550[self->stateIndex].update(self);
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800DADF8 {
-struct Task : gfTask {
-    char pad[0xc0];
-    unsigned char flag;
-    char pad2[3];
-    int mode;
-};
-struct State {
-    char pad[0x48];
-    int field48;
-    char pad2[4];
-    int result;
-    char pad3[8];
-    Task* task;
-};
-// TODO: clean up, give variables real names
-extern "C" int fn_800DADF8(State* self) {
-    int result;
-    int status;
-    Task* task = self->task;
-    if (task == 0) {
-        status = 0;
-    } else if (task->mode != 3) {
-        status = 1;
-    } else {
-        status = 3;
-        if (task->flag != 0) status = 2;
-    }
-    switch (status) {
-    case 1:
-        result = self->result;
-        break;
-    case 2:
-        result = 2;
-        break;
-    case 3:
-        result = 4;
-        self->field48 = 1;
-        break;
-    }
-    if (result != self->result) {
-        if (self->task != 0) {
-            self->task->exit();
-            self->task = 0;
-        }
-    }
-    return result;
-}
 }
 

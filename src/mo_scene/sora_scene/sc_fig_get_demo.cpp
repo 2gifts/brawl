@@ -2,6 +2,7 @@
 #include <gf/gf_application.h>
 #include <gf/gf_scene.h>
 #include <gf/gf_task.h>
+#include <gm/gm_global.h>
 #include <mu/mu_figure_get.h>
 #include <snd/snd_system.h>
 #include <sr/sr_common.h>
@@ -28,6 +29,29 @@ scFigureGetDemo* scFigureGetDemo::create() {
 
 void scFigureGetDemo::setModule() {
     setLoadModule("sora_menu_fig_get_demo.rel", false);
+}
+
+typedef gmAdvData::PadInfo UnkParam;
+
+void scFigureGetDemo::start() {
+    UnkParam stack18;
+    UnkParam stack10;
+    UnkParam stack8;
+    muFigureGetTaskParam param;
+    if (g_GameGlobal->m_advData) {
+        stack10 = g_GameGlobal->m_advData->m_padInfo[0];
+    } else {
+        stack18.m_flag.m_isSet = false;
+        stack18.m_padNo = -1;
+        stack10 = stack18;
+    }
+    stack8 = stack10;
+    param.m_unk00 = stack8.m_padNo;
+    param.m_figId = m_0xC;
+    param.m_provider = reinterpret_cast<muFigureGetProvider*>(&m_list);
+    m_task = muFigureGetTask::create(&param);
+    g_gfApplication->unkD0.endKeepScreen();
+    g_sndSystem->playBGM(0x270E, 0, true);
 }
 
 s32 scFigureGetDemo::process() {

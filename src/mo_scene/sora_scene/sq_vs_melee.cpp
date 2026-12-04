@@ -1,11 +1,28 @@
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
+#include <gm/gm_result_info.h>
 #include <sq/sq_vs_melee.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
 
-static gfScene* s_selStage;
+// HYPOTHESIS: the first byte of the melee data (the mode of the melee) as the select screen left it; setNext gives it back
+// when the select screen is left with its first exit.
+static int s_savedMeleeMode = -1;
+static gfScene* s_selStage; // the stage select scene, found by start
+
+// HYPOTHESIS: what the stage select scene shows of the fighter that picks the stage (0x35C of the scene).
+struct SelStageFighter {
+    int m_player;
+    int m_controller;
+};
+
+extern "C" void fn_80053704(int, int);
+extern "C" int fn_8005541C();
+extern "C" void fn_80056E68();
+extern "C" void fn_1_3D2D8();
+extern "C" void fn_1_21940(void*, int stage);
+extern "C" u32 fn_1_21AF0();
 
 sqVsMelee* sqVsMelee::create() {
     return new (Heaps::GlobalMode) sqVsMelee("sqVsMelee");
@@ -25,6 +42,153 @@ void sqVsMelee::start() {
         unk8 = 0xf;
         unkC = 0xf;
         break;
+    }
+}
+
+
+// The sequence of a plain Brawl (VS) match: the select screens, the melee, the results and the prize check.
+// TODO(match): the only difference is in state 6, where the original keeps the first player in r5 and the global data in r6
+// (ours: r6 and r5).
+void sqVsMelee::setNext() {
+    int repeat = 1;
+    while (repeat) {
+        repeat = 0;
+        switch (unk8) {
+        default:
+        case 0:
+            unk8 = 3;
+            repeat = 1;
+            break;
+        case 1:
+            unk14->setNextScene("scMemoryChange", unk10[1]);
+            unk8 = 2;
+            break;
+        case 2:
+            repeat = 1;
+            unk8 = unkC;
+            break;
+        case 3:
+            g_GameGlobal->m_selCharData->m_selCharType = 0;
+            *((u8*)g_GameGlobal->m_selCharData + 8) = 2;
+            unk8 = 1;
+            repeat = 1;
+            unkC = 4;
+            unk10[1] = 13;
+            break;
+        case 4:
+            fn_1_3D2D8();
+            unk14->setNextScene("scSelectCharacter", 0);
+            unk8 = 5;
+            break;
+        case 5:
+            if (unk14->unk1 != 1) {
+                unk8 = 16;
+            } else {
+                unk8 = 6;
+            }
+            repeat = 1;
+            break;
+        case 6: {
+            unk14->setNextScene("scSelStage", 0);
+            s_savedMeleeMode = g_GameGlobal->m_modeMelee->unk0;
+            int stage = fn_8005541C();
+            int firstPlayer = g_GameGlobal->m_modeMelee->unk0;
+            int controller;
+            if (firstPlayer == -1) {
+                controller = 0xF0;
+            } else {
+                controller = (u8)(g_GameGlobal->m_selCharData->m_playersInitData[firstPlayer].m_controllerNo) - 1;
+            }
+            g_GameGlobal->m_selCharData->m_selCharType = 0;
+            *(int*)((u8*)s_selStage + 0x444) = stage;
+            SelStageFighter* fighter = (SelStageFighter*)((u8*)s_selStage + 0x35c);
+            fighter->m_player = firstPlayer;
+            fighter->m_controller = controller;
+            unk8 = 7;
+            break;
+        }
+        case 7:
+            switch (unk14->unk1) {
+            case 0:
+                unk8 = 4;
+                g_GameGlobal->m_modeMelee->unk0 = s_savedMeleeMode;
+                g_GameGlobal->m_selCharData->m_selCharType = 0;
+                *((u8*)g_GameGlobal->m_selCharData + 8) = 2;
+                break;
+            case 1:
+            case 3: {
+                int stage = 0;
+                if (unk14->unk1 == 3) {
+                    stage = 0x35;
+                }
+                fn_1_21940(this, stage);
+                unk8 = 8;
+                break;
+            }
+            }
+            repeat = 1;
+            break;
+        case 8:
+            unk8 = 1;
+            repeat = 1;
+            unkC = 9;
+            unk10[1] = 0;
+            break;
+        case 9:
+            unk14->setNextScene("scMelee", 0);
+            unk8 = 10;
+            break;
+        case 10:
+            unk8 = 11;
+            repeat = 1;
+            break;
+        case 11: {
+            gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+            gmResultInfo* result = g_GameGlobal->m_resultInfo;
+            melee->m_meleeInitData.m_gameMode = 32;
+            melee->m_meleeInitData.m_stageKind = 40;
+            melee->m_meleeInitData.m_timeLimitFrames = 0;
+            melee->m_meleeInitData.m_itemFrequency = 0;
+            if (melee->m_meleeInitData.m_gameRule == 1) {
+                result->m_stockCount = g_GameGlobal->m_setRule->m_stockCount;
+            }
+            fn_80053704(0, 0);
+            unk8 = 1;
+            repeat = 1;
+            unkC = 12;
+            unk10[1] = 3;
+            break;
+        }
+        case 12:
+            unk14->setNextScene("scVsResult", 0);
+            unk8 = 13;
+            break;
+        case 13:
+            unk8 = 14;
+            repeat = 1;
+            break;
+        case 14: {
+            u32 winner = fn_1_21AF0();
+            if (winner == 1) {
+                fn_80056E68();
+            }
+            unk14->setNextSequence("sqPrizeCheck", winner != 1);
+            break;
+        }
+        case 15:
+            unk8 = 3;
+            repeat = 1;
+            break;
+        case 16:
+            unk14->setNextSequence("sqMenuMain", 1);
+            *(u8*)((u8*)s_selStage + 0x448) = 1;
+            *(int*)((u8*)s_selStage + 0x444) = 0;
+            SelStageFighter* fighter = (SelStageFighter*)((u8*)s_selStage + 0x35c);
+            fighter->m_player = -1;
+            fighter->m_controller = 0xF0;
+            unk8 = 17;
+            break;
+        }
     }
 }
 
@@ -126,5 +290,51 @@ extern "C" void fn_1_21940(void*, int stage) {
     }
     fn_8010F960(mode->stage, (u8*)mode + 0x1c, (u8*)mode + 0x5c, 0);
 }
-}
 
+// The human player that ranked best in the match that just ended (all the others of the table are computer fighters or
+// absent): the lowest rank wins, then the lowest second rank breaks the tie. Copies the init data of that player to the
+// spare record of the global data and stores its controller number - 1 in the rule data (offset 0x24).
+// Returns 0 when no human player took part.
+// TODO(match): about 91%. The original keeps the melee data and the result in r4/r5 and the loop pointers in r6/r7 (ours the
+// other way round).
+extern "C" u32 fn_1_21AF0() {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    gmResultInfo* result = g_GameGlobal->m_resultInfo;
+    int humans = 0;
+    int bestRank = -1;
+    int bestRankB = -1;
+    int winner = -1;
+    for (int i = 0; i < 4; i++) {
+        if (melee->m_playersInitData[i].m_state == 0) {
+            humans |= 1 << i;
+            if (bestRank == -1 || bestRank > result->m_playersResultInfo[i].m_rank) {
+                bestRank = result->m_playersResultInfo[i].m_rank;
+            }
+            if (bestRankB == -1 || bestRankB > result->m_playersResultInfo[i].m_rank) {
+                bestRankB = result->m_playersResultInfo[i].m_unkF;
+            }
+        }
+    }
+    if (humans == 0) {
+        return 0;
+    }
+    int tied = 0;
+    for (int i = 0; i < 4; i++) {
+        if (melee->m_playersInitData[i].m_state == 0 && bestRank == result->m_playersResultInfo[i].m_rank) {
+            winner = i;
+            tied++;
+        }
+    }
+    if (tied >= 2) {
+        for (int i = 0; i < 4; i++) {
+            if (melee->m_playersInitData[i].m_state == 0 && bestRankB == result->m_playersResultInfo[i].m_unkF) {
+                winner = i;
+                break;
+            }
+        }
+    }
+    *g_GameGlobal->unkC = melee->m_playersInitData[winner];
+    *(s32*)((char*)g_GameGlobal->m_setRule + 0x24) = (s32)((u8)melee->m_playersInitData[winner].m_controllerNo - 1);
+    return 1;
+}
+}

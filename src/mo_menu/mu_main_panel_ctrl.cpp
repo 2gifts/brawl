@@ -204,6 +204,7 @@ static inline int getBgAnim(int from, int to) {
 }
 
 // Screens 1 ... 31 are the screens of the menu where the panel is in, the others (0, 32 ...) are the ones without it.
+// TODO(match): 99.36%; the original compares with beq and a separate jump over the bg = 9 block (we emit one bne).
 void muMainPanelCtrlTask::changeProcess1(int screen, int msgNo) {
     int idx = screen - 1;
     if (screen >= 1 && screen < 32) {
@@ -211,7 +212,8 @@ void muMainPanelCtrlTask::changeProcess1(int screen, int msgNo) {
             u8 bg;
             if (m_screen != 0) {
                 bg = sScreens[idx].m_bg;
-                if (sScreens[m_screen - 1].m_bg == bg) {
+                u8 prev = sScreens[m_screen - 1].m_bg;
+                if (prev == bg) {
                     bg = 9;
                 }
             } else {

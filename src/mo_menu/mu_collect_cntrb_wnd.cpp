@@ -77,12 +77,7 @@ void muCollectCntrbWndTask::fn_B4EC() {
 }
 
 void muCollectCntrbWndTask::fn_B6E0() {
-    MuObject* obj = m_obj40;
-    int anim = 2;
-    if (m_flag261 != 0) {
-        anim = 4;
-    }
-    obj->changeAnimN(anim, 1, true, false);
+    m_obj40->changeAnimN(m_flag261 != 0 ? 4 : 2, 1, true, false);
 }
 
 void muCollectCntrbWndTask::fn_B910() {

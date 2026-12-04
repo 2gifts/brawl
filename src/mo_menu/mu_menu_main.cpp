@@ -1,4 +1,16 @@
 #include <types.h>
+#include <gf/gf_archive.h>
+#include <mu/mu_menu_main.h>
+
+// The file of the menu archive with the given index, in the archive's first group.
+// HYPOTHESIS: the field at 0xAC0 (not declared in the shared include/mu/mu_menu_main.h, so it is read by offset) is the
+// menu archive, a gfArchive*; the node type 1 is the one the menus read their files from.
+void* muMenuMain::getBuffer(int index) {
+    gfArchive* archive = *reinterpret_cast<gfArchive**>(reinterpret_cast<u8*>(this) + 0xAC0);
+    // TODO(match): 50%. The original computes the u16 argument (0xFFFE) before loading the two constant arguments;
+    // we emit it last (clrlwi after the two li).
+    return archive->getData(0, static_cast<ARCNodeType>(1), index, 0xFFFE);
+}
 
 // TODO: clean up, give variables real names
 namespace jj_12F48 {

@@ -66,9 +66,11 @@ muProcSpecial::muProcSpecial(MuObject** objs, nw4r::g3d::G3dObj** mdls, void* ms
     m_msg->setFontColor(Msg_Help, 0xE0, 0xE0, 0xE0, 0xFF);
 }
 
+// TODO(match): 96.77%; only the scheduling of the first instructions differs (the original compares `from` after the
+// stores to the first two fields, we hoist the compare).
 void muProcSpecial::init(nw4r::g3d::ScnGroup* group, int from) {
-    m_group = group;
     m_cursor = 0;
+    m_group = group;
     m_settings[0] = 0;
     m_settings[1] = 0;
     m_settings[2] = 0;

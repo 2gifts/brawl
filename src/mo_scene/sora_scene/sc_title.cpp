@@ -147,7 +147,7 @@ s32 scTitle::process() {
             createTask();
             m_archive = new (Heaps::MenuResource) gfArchive();
             m_loader = new (Heaps::MenuResource) scResourceLoader();
-            fn_1_3C68(m_loader, Heaps::MenuResource, "/menu2/sc_title.pac", m_archive, 0);
+            fn_1_3C68(m_loader, Heaps::MenuResource, "menu2/sc_title.pac", m_archive, 0);
             m_step = Step_LoadWait;
             break;
         case Step_LoadWait:

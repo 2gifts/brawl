@@ -74,14 +74,19 @@ gfArea* gfAreaManager::testPosInclude(u8 group, const Vec3f& pos) {
 }
 
 gfArea* gfAreaManager::testIDInclude(u8 group, u32 id) {
+    gfArea* area;
     if (!m_root.m_areaList.IsEmpty()) {
         for (nw4r::ut::LinkList<gfArea, 0>::Iterator it = m_root.m_areaList.GetBeginIter(); it != m_root.m_areaList.GetEndIter(); ++it) {
             if (it->m_isDrawFill && group == it->m_group && id == it->m_id) {
-                return &*it;
+                area = &*it;
+                // MATCH-ONLY: the original leaves the loop with the area in the shared return register; two plain returns do not match.
+                goto done;
             }
         }
     }
-    return NULL;
+    area = NULL;
+done:
+    return area;
 }
 
 gfArea* gfAreaManager::testPosIncludeSub(QuadTree* node, u8 group, Vec2f* pos) {
@@ -572,6 +577,55 @@ inline void process(Tree* c) {
         c = (Tree*)((char*)c + 4);
     }
 }
+// TODO: clean up, give variables real names. QuadTree::update (the map has no name for it): the update of the areas of one
+// QuadTree and of its children; fn_80012660 below has the same walk inlined for the root.
+extern "C" void fn_800129FC(Tree* root) {
+    Rect r;
+    Rect tmp;
+    Bounds b;
+    Class_804207E4* n = root->head;
+    Tree* t;
+    Bounds* bp = &b;
+    Class_804207E4* end = (Class_804207E4*)&root->head;
+    while (n != end) {
+        n->update__6gfAreaFv();
+        if (n->dirty) {
+            t = root;
+            b = n->bounds;
+            bounds(&r, root->rect);
+        loop_parent:
+            if (t->parent != 0 && checkInclude__10clAABBox2DCFRC10clAABBox2D(&r, bp) == 0) {
+                t = t->parent;
+                bounds(&tmp, t->rect);
+                r = tmp;
+                goto loop_parent;
+            }
+        loop_child:
+            if (!t->leaf) {
+                u32 idx = checkChildNode__Q213gfAreaManager8QuadTreeFRC10clAABBox2D(t, &b);
+                if (idx != 0xFF) {
+                    Tree* c = t->children[idx];
+                    if (c != 0) {
+                        t = c;
+                        goto loop_child;
+                    }
+                }
+            }
+            if (t != root) {
+                ((ListAccess*)&root->size)->Erase((nw4r::ut::LinkListNode*)n);
+                ((ListAccess*)&t->size)->Insert(nw4r::ut::detail::LinkListImpl::Iterator((nw4r::ut::LinkListNode*)&t->head), (nw4r::ut::LinkListNode*)n);
+            }
+            n->dirty = 0;
+        }
+        n = n->next;
+    }
+    for (u32 i = 0; i < 4; i++) {
+        Tree* c = root->children[0];
+        if (c != 0) process(c);
+        root = (Tree*)((char*)root + 4);
+    }
+}
+
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void fn_80012660(char* arg) {
     Bounds* bp;

@@ -129,6 +129,70 @@ void scNetFriendList::start() {
     m_files[7].readRequest("/menu/wifi/mu_friend_icon_tbl.dat", Heaps::MenuResource, 0, 0);
 }
 
+// Takes the model file that a handle has read and prepares it for use (null when the read failed).
+inline void scNetFriendList::loadResFile(scNetFileHandle* handle, nw4r::g3d::ResFile* out) {
+    nw4r::g3d::ResFile resFile(static_cast<void*>(NULL));
+    void* buffer;
+    if (handle->getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = handle->getBuffer();
+        handle->release();
+    }
+    if (buffer != NULL) {
+        resFile = nw4r::g3d::ResFile(buffer);
+        nw4r::g3d::ResFile::Init(&resFile);
+    }
+    *out = resFile;
+}
+
+// Takes the buffer that a handle has read (null when the read failed).
+static inline void* takeBuffer(gfFileIOHandle* handle) {
+    void* buffer;
+    if (handle->getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = handle->getBuffer();
+        handle->release();
+    }
+    return buffer;
+}
+
+// Hands the files that were read to the friend list menu and makes it.
+muWifiFriendListTask* scNetFriendList::createTask() {
+    static const u8 mode[8] = {0, 1, 2, 3, 4, 0, 0, 0};
+    scNetFriendListParam param;
+    nw4r::g3d::ResFile res;
+    m_root->attachScnAnm(&m_files[8]);
+    m_files[8].release();
+    loadResFile(&m_files[0], &res);
+    m_unk360 = reinterpret_cast<int>(res.ptr());
+    loadResFile(&m_files[1], &res);
+    m_unk364 = reinterpret_cast<int>(res.ptr());
+    loadResFile(&m_files[2], &res);
+    m_unk368 = reinterpret_cast<int>(res.ptr());
+    loadResFile(&m_files[3], &res);
+    m_unk36C = reinterpret_cast<int>(res.ptr());
+    m_unk370 = reinterpret_cast<int>(takeBuffer(&m_files[4]));
+    m_unk374 = reinterpret_cast<int>(takeBuffer(&m_files[5]));
+    m_unk378 = reinterpret_cast<int>(takeBuffer(&m_files[6]));
+    int size = m_files[7].getSize();
+    m_unk37C = reinterpret_cast<int>(takeBuffer(&m_files[7]));
+    param.m_mode = mode[gfSceneManager::getInstance()->m_memoryLayout];
+    param.m_res0 = &m_unk360;
+    param.m_res1 = &m_unk364;
+    param.m_res2 = &m_unk368;
+    param.m_res3 = &m_unk36C;
+    param.m_msg = reinterpret_cast<void*>(m_unk370);
+    param.m_msgCommon = reinterpret_cast<void*>(m_unk378);
+    param.m_msg2 = reinterpret_cast<void*>(m_unk374);
+    param.m_rflRes = reinterpret_cast<void*>(m_unk37C);
+    param.m_rflSize = size;
+    param.m_scene = m_root->scene;
+    param.m_pad = gmGetMenuDecisionPad();
+    return muWifiFriendListTask::create(&param);
+}
+
 s32 scNetFriendList::process() {
     if (m_task == NULL) {
         if (!isAllReady()) {
@@ -194,68 +258,4 @@ s32 scNetFriendList::exit() {
         m_files[i].cancelRequest();
     }
     return 0;
-}
-
-// Takes the model file that a handle has read and prepares it for use (null when the read failed).
-inline void scNetFriendList::loadResFile(scNetFileHandle* handle, nw4r::g3d::ResFile* out) {
-    nw4r::g3d::ResFile resFile(static_cast<void*>(NULL));
-    void* buffer;
-    if (handle->getReturnStatus() == 0x15) {
-        buffer = NULL;
-    } else {
-        buffer = handle->getBuffer();
-        handle->release();
-    }
-    if (buffer != NULL) {
-        resFile = nw4r::g3d::ResFile(buffer);
-        nw4r::g3d::ResFile::Init(&resFile);
-    }
-    *out = resFile;
-}
-
-// Takes the buffer that a handle has read (null when the read failed).
-static inline void* takeBuffer(gfFileIOHandle* handle) {
-    void* buffer;
-    if (handle->getReturnStatus() == 0x15) {
-        buffer = NULL;
-    } else {
-        buffer = handle->getBuffer();
-        handle->release();
-    }
-    return buffer;
-}
-
-// Hands the files that were read to the friend list menu and makes it.
-muWifiFriendListTask* scNetFriendList::createTask() {
-    static const u8 mode[8] = {0, 1, 2, 3, 4, 0, 0, 0};
-    scNetFriendListParam param;
-    nw4r::g3d::ResFile res;
-    m_root->attachScnAnm(&m_files[8]);
-    m_files[8].release();
-    loadResFile(&m_files[0], &res);
-    m_unk360 = reinterpret_cast<int>(res.ptr());
-    loadResFile(&m_files[1], &res);
-    m_unk364 = reinterpret_cast<int>(res.ptr());
-    loadResFile(&m_files[2], &res);
-    m_unk368 = reinterpret_cast<int>(res.ptr());
-    loadResFile(&m_files[3], &res);
-    m_unk36C = reinterpret_cast<int>(res.ptr());
-    m_unk370 = reinterpret_cast<int>(takeBuffer(&m_files[4]));
-    m_unk374 = reinterpret_cast<int>(takeBuffer(&m_files[5]));
-    m_unk378 = reinterpret_cast<int>(takeBuffer(&m_files[6]));
-    int size = m_files[7].getSize();
-    m_unk37C = reinterpret_cast<int>(takeBuffer(&m_files[7]));
-    param.m_mode = mode[gfSceneManager::getInstance()->m_memoryLayout];
-    param.m_res0 = &m_unk360;
-    param.m_res1 = &m_unk364;
-    param.m_res2 = &m_unk368;
-    param.m_res3 = &m_unk36C;
-    param.m_msg = reinterpret_cast<void*>(m_unk370);
-    param.m_msgCommon = reinterpret_cast<void*>(m_unk378);
-    param.m_msg2 = reinterpret_cast<void*>(m_unk374);
-    param.m_rflRes = reinterpret_cast<void*>(m_unk37C);
-    param.m_rflSize = size;
-    param.m_scene = m_root->scene;
-    param.m_pad = gmGetMenuDecisionPad();
-    return muWifiFriendListTask::create(&param);
 }
