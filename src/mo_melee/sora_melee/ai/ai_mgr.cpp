@@ -838,12 +838,15 @@ void aiMgr::notifyEventDead(int entryId, int deadCount, Fighter::Dead::Reason de
     }
 }
 
-static inline tag_AI_ATK_DATA_HED* aiFindAtkDataHed(aiMgr* mgr, aiInput** inputs, int ftKind) {
-    if (inputs != NULL) {
-        for (int i = 0; i < 14; i++) {
-            aiInput* input = inputs[i];
-            if (input != NULL && (input->m_flags & 0x8000) != 0 && ftKind == input->m_ftKind) {
-                return (tag_AI_ATK_DATA_HED*)inputs[i]->m_par.m_atkData;
+// The attack data of the first enabled CPU that plays ftKind. BYTES: each test reads m_aiInput[i] again (through the
+// manager), as the original does; a local copy of the pointer allocates the loop registers differently.
+static inline tag_AI_ATK_DATA_HED* aiFindAtkDataHed(aiMgr* mgr, int ftKind) {
+    if (mgr->m_aiInput != NULL) {
+        for (int i = 0; i < aiMgr::NumChrs; i++) {
+            if (mgr->m_aiInput[i] != NULL && (mgr->m_aiInput[i]->m_flags & 0x8000) != 0 &&
+                ftKind == mgr->m_aiInput[i]->m_ftKind)
+            {
+                return (tag_AI_ATK_DATA_HED*)mgr->m_aiInput[i]->m_par.m_atkData;
             }
         }
     }
@@ -851,7 +854,7 @@ static inline tag_AI_ATK_DATA_HED* aiFindAtkDataHed(aiMgr* mgr, aiInput** inputs
 }
 
 void* aiMgr::searchAtkData(int ftKind, u32 id) {
-    tag_AI_ATK_DATA_HED* hed = aiFindAtkDataHed(this, m_aiInput, ftKind);
+    tag_AI_ATK_DATA_HED* hed = aiFindAtkDataHed(this, ftKind);
     if (hed != NULL) {
         return hed->searchAtkData(id);
     }
@@ -1096,10 +1099,7 @@ bool aiMgr::chkUnderFloor(float slope, Vec2f* pos) {
                 } else if (pos->m_y > block->m_edgeL.m_y) {
                     return true;
                 }
-            } else {
-                if (block->m_edgeR.m_x >= pos->m_x) {
-                    return true;
-                }
+            } else if (block->m_edgeR.m_x < pos->m_x) {
                 if (slope > 0.01f) {
                     if (pos->m_y - block->m_edgeR.m_y > (pos->m_x - block->m_edgeR.m_x) / slope) {
                         return true;
@@ -1107,6 +1107,8 @@ bool aiMgr::chkUnderFloor(float slope, Vec2f* pos) {
                 } else if (pos->m_y > block->m_edgeR.m_y) {
                     return true;
                 }
+            } else {
+                return true;
             }
         }
     }

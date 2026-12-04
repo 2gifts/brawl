@@ -1086,6 +1086,108 @@ extern "C" void sendEventNodes__16soLinkModuleImplFlRC15soLinkEventArgsUl(void* 
 }
 }
 
+namespace jj_6B22C {
+// HYPOTHESIS: the parent-side observer takes the event args by reference.
+struct ParentObserver {
+    virtual void slot0();
+    virtual void notify(soLinkEventArgs&, void*, void*, int);
+};
+struct ParentObserverList {
+    virtual void slot0(); virtual void slot1();
+    virtual ParentObserver** get(int);
+    virtual void slot3();
+    virtual int size();
+};
+}
+
+void soLinkModuleImpl::sendEventParents(s32 eventID, soLinkEventArgs& args) {
+    using namespace jj_6B22C;
+    void* presenterOwner;
+    int id;
+    void* ownerValue;
+    Node** entry;
+    int count;
+    int i;
+    Work work;
+    Node* node = (Node*)m_parents.getNode(0);
+    if (node == 0) return;
+    count = 0;
+    if (eventID == -1) {
+        Node** out = work.selected;
+        while (node != 0) {
+            ++count;
+            *out++ = node;
+            if (count >= 64) break;
+            node = node->next;
+        }
+    } else {
+        Node** out = work.selected;
+        while (node != 0) {
+            UnitData* data = (UnitData*)node->data;
+            if (eventID == (int)data->id) {
+                ++count;
+                *out++ = node;
+                if (count >= 64) break;
+            }
+            node = node->next;
+        }
+    }
+    entry = work.selected;
+    for (i = 0; i < count; ++entry, ++i) {
+        Node* current = *entry;
+        u32 flags = ((UnitData*)current->data)->flags;
+        if ((flags & 1) == 0) continue;
+        id = (flags >> 1) & 0x7f;
+        Presenter* presenter = getLinkModule__10soLinkNodeFv(current);
+        short managerID = presenter->moduleAccessor->moduleRoot->callback->object.slot7();
+        work.params.vtable = lbl_27_data_7BA0;
+        work.params.managerID = managerID;
+        work.params.eventID = 7;
+        work.params.cache = 0;
+        if (managerID > 0 && managerID > -1) {
+            if (soEventSystem::getInstance()->getInstanceManager().isContain(managerID)) {
+                soEventManager* manager = soEventSystem::getInstance()->getManager(work.params.managerID);
+                if (manager->getObserverCapacity(work.params.eventID) == 0) {
+                    work.params.cache = 0;
+                } else {
+                    soEventManager* manager2;
+                    short id = work.params.eventID;
+                    manager2 = soEventSystem::getInstance()->getManager(work.params.managerID);
+                    ObserverList* result;
+                    if (manager2->getObserverCapacity(id) == 0)
+                        result = 0;
+                    else
+                        result = getUnit(manager2, id);
+                    work.params.cache = result;
+                }
+            }
+        }
+        work.params.vtable = lbl_27_data_7B68;
+        void* owner = m_moduleAccesser;
+        ownerValue = *(void**)((char*)owner + 8);
+        presenterOwner = presenter->moduleAccessor;
+        ObserverList* list;
+        if (work.params.managerID <= -1) {
+            list = (ObserverList*)lbl_27_bss_B40;
+        } else if (!(work.params.cache || updateCache(&work.params))) {
+            list = (ObserverList*)lbl_27_bss_B40;
+        } else {
+            soEventManager* manager = soEventSystem::getInstance()->getManager(work.params.managerID);
+            if (manager->getObserverCapacity(work.params.eventID) == 0) {
+                work.params.cache = 0;
+                list = (ObserverList*)lbl_27_bss_B40;
+            } else {
+                list = work.params.cache;
+            }
+        }
+        ParentObserverList* plist = (ParentObserverList*)list;
+        for (int j = 0; j < plist->size(); ++j) {
+            ParentObserver* observer = *plist->get(j);
+            observer->notify(args, presenterOwner, ownerValue, id);
+        }
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_6B66C {
 class Object_vptr_0 {

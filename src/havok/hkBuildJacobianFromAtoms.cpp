@@ -82,6 +82,12 @@
 #include <havok/hkSetLocalTransformsConstraintAtom.h>
 #include <havok/hkTransform.h>
 #include <havok/hkMath.h>
+#include <havok/hkMotorBuildJacobian.h>
+#include <havok/hkSimpleContactConstraintAtom.h>
+
+// The contact atom's builder (hkSimpleContactConstraintData.o).
+void hkSimpleContactConstraintDataBuildJacobian(hkSimpleContactConstraintAtom* atom, const hkConstraintQueryIn& in,
+                                                hkConstraintQueryOut& out);
 
 // Motor schema (type 5, 0x1C bytes). HYPOTHESIS: member names.
 struct hkJacobianMotorSchemaData {
@@ -584,7 +590,6 @@ namespace jj_8028AD28 {
 typedef struct Vec4 { float x, y, z, w; } Vec4;
 typedef struct Triangle { Vec4 b, a, c; } __attribute__((aligned(16))) Triangle;
 extern const unsigned char lbl_8040F958[12];
-extern void fn_8028D8C0(Triangle *, void *, void *);
 
 extern "C" void fn_8028AD28(unsigned char *ctx, void *arg2, const void *arg3,
                  const void *arg4, void *arg5, int i)
@@ -599,7 +604,8 @@ extern "C" void fn_8028AD28(unsigned char *ctx, void *arg2, const void *arg3,
         t.a.x = a->x; t.a.y = a->y; t.a.z = a->z; t.a.w = a->w;
         t.b.x = b->x; t.b.y = b->y; t.b.z = b->z; t.b.w = b->w;
         t.c.x = c->x; t.c.y = c->y; t.c.z = c->z; t.c.w = c->w;
-        fn_8028D8C0(&t, arg2, arg5);
+        ::hk1dAngularBilateralConstraintBuildJacobian(*(const hk1dAngularBilateralInfo*)&t, *(const hkConstraintQueryIn*)arg2,
+                                                      *(hkConstraintQueryOut*)arg5);
     }
 }
 }
@@ -629,7 +635,6 @@ typedef struct Context {
 } Context;
 
 extern void fn_80295148(void *);
-extern void fn_80293CBC(Node *, Blob *, Context *);
 extern void fn_80288BC8(Node *, u16, Blob *, Context *);
 
 static inline void copy_blob(Blob *dst, const Blob *src)
@@ -682,7 +687,8 @@ extern "C" void fn_8028D474(Node * __restrict self, const Blob *src,
     id = self->id;
 
     if (is_kind(p)) {
-        fn_80293CBC(p, &local, ctx);
+        ::hkSimpleContactConstraintDataBuildJacobian((hkSimpleContactConstraintAtom*)p, *(const hkConstraintQueryIn*)&local,
+                                                     *(hkConstraintQueryOut*)ctx);
     } else {
         fn_80288BC8(p, id, &local, ctx);
     }
@@ -722,6 +728,38 @@ extern "C" int fn_8028981C(const hkEnum<hkConstraintAtom::AtomType, u16>* e) {
     return e->m_storage;
 }
 
+// HYPOTHESIS: the vector's storage as a 16-byte quad copied by value as two doubles.
+union hkTransformCopyQuad {
+    double d[2];
+    hkReal v[4];
+} __attribute__((aligned(16)));
+
+static inline void hkTransformCopy_setQuad(hkVector4& d, const hkTransformCopyQuad& q) {
+    d.x = q.v[0];
+    d.y = q.v[1];
+    d.z = q.v[2];
+    d.w = q.v[3];
+}
+
+static inline void hkTransformCopy_getQuad(hkTransformCopyQuad& q, const hkVector4& s) {
+    q.d[0] = ((const double*)&s)[0];
+    q.d[1] = ((const double*)&s)[1];
+}
+
+// The hkTransform copy constructor (weak in the image; the atom-list builder calls it out of line), under its
+// mangled name: each vector goes through a by-value quad copied as two doubles.
+extern "C" void __ct__11hkTransformFRC11hkTransform(hkTransform* self, const hkTransform& t) {
+    hkTransformCopyQuad q0, q1, q2, q3;
+    hkTransformCopy_getQuad(q0, t.m_rotation.m_col0);
+    hkTransformCopy_getQuad(q1, t.m_rotation.m_col1);
+    hkTransformCopy_getQuad(q2, t.m_rotation.m_col2);
+    hkTransformCopy_getQuad(q3, t.m_translation);
+    hkTransformCopy_setQuad(self->m_rotation.m_col0, q0);
+    hkTransformCopy_setQuad(self->m_rotation.m_col1, q1);
+    hkTransformCopy_setQuad(self->m_rotation.m_col2, q2);
+    hkTransformCopy_setQuad(self->m_translation, q3);
+}
+
 // TODO: clean up, give variables real names
 namespace jj_80288BC8 {
 #pragma use_lmw_stmw on
@@ -731,48 +769,65 @@ typedef unsigned int u32;
 extern void fn_8028965C(void *, void *);
 extern u32 fn_8028D8AC(u32, int);
 extern int fn_8028980C(void *);
-extern void __ct__11hkTransformFRC11hkTransform(void *, int);
 extern int fn_80289814(void *);
-extern void _hkBeginConstraints__FRC19hkConstraintQueryInR20hkConstraintQueryOutPvi(void *, int, int, int);
+extern "C" void _hkBeginConstraints__FRC19hkConstraintQueryInR20hkConstraintQueryOutPvi(void *, int, int, int);
 extern u32 fn_8028981C(u32);
 extern int fn_8028D8A4(int, int);
 extern void fn_8028D8B4(void *, int);
-extern void hkEndConstraints__Fv(void);
+extern "C" void hkEndConstraints__Fv(void);
 extern void fn_802883C8(void *, void *, int);
-extern void hkSkipSolverResults__FiR20hkConstraintQueryOut(int, int);
+extern "C" void hkSkipSolverResults__FiR20hkConstraintQueryOut(int, int);
 
-#define DECLARE_HANDLER(handler, length) \
-    extern void handler(u32, void *, void *, void *, int); \
-    extern int length(u32)
 
-DECLARE_HANDLER(callBridgeFromAtom__22hkBridgeConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransformR20hkConstraintQueryOut, numSolverResults__22hkBridgeConstraintAtomCFv);
-DECLARE_HANDLER(setLocalTransformsFromAtom__34hkSetLocalTransformsConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransform, numSolverResults__34hkSetLocalTransformsConstraintAtomCFv);
-DECLARE_HANDLER(setLocalTranslationsFromAtom__36hkSetLocalTranslationsConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransform, numSolverResults__36hkSetLocalTranslationsConstraintAtomCFv);
-DECLARE_HANDLER(setLocalRotationsFromAtom__33hkSetLocalRotationsConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransform, numSolverResults__33hkSetLocalRotationsConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028A048, fn_8028A52C);
-DECLARE_HANDLER(buildJacobianFromStiffSpringAtom__27hkStiffSpringConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, fn_8028A6F0);
-DECLARE_HANDLER(buildJacobianFromLinAtom__19hkLinConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, fn_8028A7A0);
-DECLARE_HANDLER(buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomFPvPC9hkVector4PC9hkVector4Pv, numSolverResults__23hkLinSoftConstraintAtomCFv);
-DECLARE_HANDLER(buildJacobianFromLinLimitAtom__24hkLinLimitConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, numSolverResults__24hkLinLimitConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028A91C, numSolverResults__27hkLinFrictionConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028AA10, numSolverResults__24hkLinMotorConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028ABE0, numSolverResults__21hk2dAngConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028AD28, numSolverResults__19hkAngConstraintAtomCFv);
-DECLARE_HANDLER(buildJacobianFromAngFrictionAtom__27hkAngFrictionConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hkConstraintQueryOut, numSolverResults__27hkAngFrictionConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028B674, numSolverResults__24hkAngMotorConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028BCD0, numSolverResults__28hkRagdollMotorConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028C680, numSolverResults__22hkPulleyConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028CFAC, numSolverResults__35hkSoftContactModifierConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028D18C, numSolverResults__35hkMassChangerModifierConstraintAtomCFv);
-DECLARE_HANDLER(fn_8028D474, fn_8028D5C8);
-DECLARE_HANDLER(fn_8028D5D0, fn_8028D898);
+extern "C" void callBridgeFromAtom__22hkBridgeConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransformR20hkConstraintQueryOut(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__22hkBridgeConstraintAtomCFv(u32);
+extern "C" void setLocalTransformsFromAtom__34hkSetLocalTransformsConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransform(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__34hkSetLocalTransformsConstraintAtomCFv(u32);
+extern "C" void setLocalTranslationsFromAtom__36hkSetLocalTranslationsConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransform(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__36hkSetLocalTranslationsConstraintAtomCFv(u32);
+extern "C" void setLocalRotationsFromAtom__33hkSetLocalRotationsConstraintAtomCFRC19hkConstraintQueryInR11hkTransformR11hkTransform(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__33hkSetLocalRotationsConstraintAtomCFv(u32);
+void fn_8028A048(u32, void *, void *, void *, int);
+int fn_8028A52C(u32);
+extern "C" void buildJacobianFromStiffSpringAtom__27hkStiffSpringConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut(u32, void *, void *, void *, int);
+int fn_8028A6F0(u32);
+extern "C" void buildJacobianFromLinAtom__19hkLinConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut(u32, void *, void *, void *, int);
+int fn_8028A7A0(u32);
+extern "C" void buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomFPvPC9hkVector4PC9hkVector4Pv(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__23hkLinSoftConstraintAtomCFv(u32);
+extern "C" void buildJacobianFromLinLimitAtom__24hkLinLimitConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__24hkLinLimitConstraintAtomCFv(u32);
+void fn_8028A91C(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__27hkLinFrictionConstraintAtomCFv(u32);
+void fn_8028AA10(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__24hkLinMotorConstraintAtomCFv(u32);
+void fn_8028ABE0(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__21hk2dAngConstraintAtomCFv(u32);
+void fn_8028AD28(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__19hkAngConstraintAtomCFv(u32);
+extern "C" void buildJacobianFromAngFrictionAtom__27hkAngFrictionConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hkConstraintQueryOut(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__27hkAngFrictionConstraintAtomCFv(u32);
+void fn_8028B674(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__24hkAngMotorConstraintAtomCFv(u32);
+void fn_8028BCD0(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__28hkRagdollMotorConstraintAtomCFv(u32);
+void fn_8028C680(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__22hkPulleyConstraintAtomCFv(u32);
+void fn_8028CFAC(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__35hkSoftContactModifierConstraintAtomCFv(u32);
+void fn_8028D18C(u32, void *, void *, void *, int);
+extern "C" int numSolverResults__35hkMassChangerModifierConstraintAtomCFv(u32);
+void fn_8028D474(u32, void *, void *, void *, int);
+int fn_8028D5C8(u32);
+void fn_8028D5D0(u32, void *, void *, void *, int);
+int fn_8028D898(u32);
 
 extern int fn_8028AE3C(u32, void *, void *, void *, void *, int);
-extern int numSolverResults__24hkAngLimitConstraintAtomCFv(u32);
-extern int buildJacobianFromConeLimitAtom__25hkConeLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut(u32, void *, void *, void *, void *, int);
-extern int numSolverResults__25hkConeLimitConstraintAtomCFv(u32);
-extern int bulidJacobianFromTwistLimitAtom__26hkTwistLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut(u32, void *, void *, void *, void *, int);
-extern int numSolverResults__26hkTwistLimitConstraintAtomCFv(u32);
+extern "C" int numSolverResults__24hkAngLimitConstraintAtomCFv(u32);
+extern "C" int buildJacobianFromConeLimitAtom__25hkConeLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut(u32, void *, void *, void *, void *, int);
+extern "C" int numSolverResults__25hkConeLimitConstraintAtomCFv(u32);
+extern "C" int bulidJacobianFromTwistLimitAtom__26hkTwistLimitConstraintAtomCFRC19hkConstraintQueryInRC10hkRotationRC10hkRotationR20hk1dAngularLimitInfoR20hkConstraintQueryOut(u32, void *, void *, void *, void *, int);
+extern "C" int numSolverResults__26hkTwistLimitConstraintAtomCFv(u32);
 
 #define ADVANCE(length, amount) \
     { \
@@ -797,6 +852,9 @@ extern int numSolverResults__26hkTwistLimitConstraintAtomCFv(u32);
         if (result) goto pass; else goto fail; \
         break
 
+// The hkTransform copy constructor defined above stays a call here, as in the target.
+#pragma push
+#pragma dont_inline on
 extern "C" void fn_80288BC8(u32 p, int size, void *input, int context)
 {
     struct {
@@ -814,8 +872,8 @@ extern "C" void fn_80288BC8(u32 p, int size, void *input, int context)
 
     fn_8028965C(st.copy, input);
     end = fn_8028D8AC(p, size);
-    __ct__11hkTransformFRC11hkTransform(st.mat1, fn_8028980C(&st.e0));
-    __ct__11hkTransformFRC11hkTransform(st.mat2, fn_8028980C(st.e4));
+    __ct__11hkTransformFRC11hkTransform((hkTransform*)st.mat1, *(const hkTransform*)fn_8028980C(&st.e0));
+    __ct__11hkTransformFRC11hkTransform((hkTransform*)st.mat2, *(const hkTransform*)fn_8028980C(st.e4));
     _hkBeginConstraints__FRC19hkConstraintQueryInR20hkConstraintQueryOutPvi(st.copy, context, fn_80289814(st.f4), 8);
 
     while (p < end) {
@@ -858,6 +916,7 @@ pass:
     }
     hkEndConstraints__Fv();
 }
+#pragma pop
 }
 
 // TODO: clean up, give variables real names
@@ -913,3 +972,51 @@ extern "C" void fn_8028965C(struct CopyStruct* dst, const struct CopyStruct* src
 }
 }
 
+
+// hk1dLinearVelocityMotorBeginJacobian (hkMotorBuildJacobian.o). HYPOTHESIS: the parameters.
+extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
+                            hkJacobianElement* jac, hkConstraintMotorInput* motorInput);
+
+// Pointer plus a byte offset (Havok's hkAddByteOffset, inlined here).
+template <typename T>
+static inline T* hkAddByteOffsetT(void* base, int offset) {
+    return (T*)((char*)base + offset);
+}
+
+// buildJacobianFromLinMotorAtom (map name): drives the pivots' distance along a column of body B's base towards
+// the target position. The motor's previous target and an initialized flag live in the solver results at the
+// atom's offsets. Without a motor (or disabled) the solver result is skipped.
+extern "C" void fn_8028AA10(const hkLinMotorConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    u8& initialized = *hkAddByteOffsetT<u8>(in.unk44, atom->m_initializedOffset);
+    hkReal& previousTarget = *hkAddByteOffsetT<hkReal>(in.unk44, atom->m_previousTargetPositionOffset);
+    if (atom->m_isEnabled) {
+        hkConstraintMotor* motor = atom->m_motor;
+        if (motor != NULL) {
+            if (!initialized) {
+                previousTarget = atom->m_targetPosition;
+            }
+            hkConstraintMotorInput input;
+            hkMotorBuildJacobian output;
+            input.m_lastResults.m_impulseApplied = 0.0f;
+            input.m_lastResults.m_internalSolverData = 0.0f;
+            fn_80295374(baseB.getColumn(atom->m_motorAxis), baseA.m_translation, in, out.m_jacobians, &input);
+            input.m_stepInfo = &in;
+            hkVector4 diff;
+            diff.setSub4(baseA.m_translation, baseB.m_translation);
+            input.m_lastResults = *(hkSolverResults*)(void*)in.unk44;
+            const hkVector4& axis = baseB.getColumn(atom->m_motorAxis);
+            input.m_deltaTarget = atom->m_targetPosition - previousTarget;
+            hkSimdReal position = diff.dot3(axis);
+            input.m_positionError = previousTarget - position;
+            ((hkMotorBuildJacobian*)motor)->hkCalcMotorData((const u8*)&input, (float*)&output);
+            output.hk1dLinearVelocityMotorCommitJacobian((const hkVector4*)&in, (hkMotorJacobianCursor*)&out);
+            if (previousTarget != atom->m_targetPosition || !initialized) {
+                previousTarget = atom->m_targetPosition;
+                initialized = true;
+            }
+            return;
+        }
+    }
+    hkSkipSolverResults(1, out);
+}

@@ -99,6 +99,10 @@ hk3AxisSweep::hkBpAxis::hkBpAxis() {
     m_capacityAndFlags = DONT_DEALLOCATE_FLAG;
 }
 
+// The node array's destructor, out of line here in the original. HYPOTHESIS: the missing constructor's cleanup
+// emits it; the explicit instantiation stands in until that constructor is written.
+template hkArray<hk3AxisSweep::hkBpNode>::~hkArray();
+
 // The axes and the node array are destroyed as members after the body.
 hk3AxisSweep::~hk3AxisSweep() {
     for (int i = 0; i < m_numMarkers; i++) {
@@ -386,10 +390,14 @@ extern "C" void fn_8031041C(void* a, int lo, int hi, unsigned char* cmp);
 extern "C" void fn_8030CEB0(void* a, int n, unsigned char* cmp);
 extern "C" void fn_803103E0(void* a, int n, unsigned char* cmp);
 // TODO: cleanup (shape from jj-link/brawl fn_8030CE84)
+// Not inlined: calcAabbCacheInternal (fn_8030FBA0) calls it.
+#pragma push
+#pragma auto_inline off
 extern "C" void fn_8030CE84(void* a, int n) {
     unsigned char c = 0;
     fn_8030CEB0(a, n, &c);
 }
+#pragma pop
 #pragma push
 #pragma dont_inline on
 // TODO: cleanup (shape from jj-link/brawl fn_8030CEB0)
@@ -621,8 +629,9 @@ extern "C" void fn_8030AC0C(hk3AxisSweep::hkBpAxis* axis, hk3AxisSweep::hkBpNode
         if (node >= 0) {
             u16 value = src->m_value;
             dst->m_value = value;
+            u16* slot = (u16*)((char*)&nodes[node] + offsets[value & 1]);
             dst->m_nodeId = node;
-            *(u16*)((char*)&nodes[node] + offsets[value & 1]) = newSize;
+            *slot = newSize;
             dst++;
             newSize++;
         }
@@ -630,8 +639,60 @@ extern "C" void fn_8030AC0C(hk3AxisSweep::hkBpAxis* axis, hk3AxisSweep::hkBpNode
     axis->setSize(newSize);
 }
 
-// calcAabbCache over the nodes (fn_8030FBA0, not written yet). HYPOTHESIS: the parameter types.
-extern "C" void fn_8030FBA0(hk3AxisSweep* sweep, hkArray<const hk3AxisSweep::hkBpNode*>& nodes, void* aabbCacheOut);
+// Kept out of line (calcAabbCache, fn_8030FA54, calls it).
+#pragma push
+#pragma auto_inline off
+
+// The cache axes wrap the endpoint storage that follows them in the cache block.
+// HYPOTHESIS: a stand-in for the axis constructor over a buffer; the placement delete makes the new-expressions
+// keep their cleanup records on the stack, as the target does.
+struct hk3AxisSweepCacheAxis : hkArray<hk3AxisSweep::hkBpEndPoint> {
+    static void* operator new(unsigned long, void* where) { return where; }
+    static void operator delete(void*, void*) {}
+    hk3AxisSweepCacheAxis(hk3AxisSweep::hkBpEndPoint* buffer, int capacity)
+        : hkArray<hk3AxisSweep::hkBpEndPoint>(buffer, 0, capacity) {}
+};
+
+// calcAabbCacheInternal: three sorted axes of the endpoints of the given nodes, behind min and max sentinels.
+// HYPOTHESIS: the parameter types.
+extern "C" void fn_8030FBA0(hk3AxisSweep* sweep, const hkArray<const hk3AxisSweep::hkBpNode*>& nodes, void* aabbCacheOut) {
+    typedef hk3AxisSweep::hkBpEndPoint EP;
+    hkArray<EP>* axes = (hkArray<EP>*)aabbCacheOut;
+    EP* buffer = (EP*)(axes + 3);
+    const int capacity = nodes.getSize() * 2 + 2;
+    new (&axes[0]) hk3AxisSweepCacheAxis(buffer, capacity);
+    new (&axes[1]) hk3AxisSweepCacheAxis(buffer + capacity, capacity);
+    new (&axes[2]) hk3AxisSweepCacheAxis(buffer + capacity * 2, capacity);
+    int i = nodes.getSize();
+    EP minEnd;
+    minEnd.m_value = 0;
+    minEnd.m_nodeId = 0;
+    const hk3AxisSweep::hkBpNode* const* n = nodes.begin();
+    i--;
+    axes[0].pushBackUnchecked(minEnd);
+    axes[1].pushBackUnchecked(minEnd);
+    axes[2].pushBackUnchecked(minEnd);
+    for (; i >= 0; i--) {
+        axes[0].pushBackUnchecked(sweep->m_axes[0][(*n)->m_index[4]]);
+        axes[0].pushBackUnchecked(sweep->m_axes[0][(*n)->m_index[5]]);
+        axes[1].pushBackUnchecked(sweep->m_axes[1][(*n)->m_index[0]]);
+        axes[1].pushBackUnchecked(sweep->m_axes[1][(*n)->m_index[2]]);
+        axes[2].pushBackUnchecked(sweep->m_axes[2][(*n)->m_index[1]]);
+        axes[2].pushBackUnchecked(sweep->m_axes[2][(*n)->m_index[3]]);
+        n++;
+    }
+    for (int j = 0; j < 3; j++) {
+        fn_8030CE84(axes[j].begin() + 1, axes[j].getSize() - 1);
+    }
+    EP maxEnd;
+    maxEnd.m_value = 0xFFFC;
+    maxEnd.m_nodeId = 0;
+    axes[0].pushBackUnchecked(maxEnd);
+    axes[1].pushBackUnchecked(maxEnd);
+    axes[2].pushBackUnchecked(maxEnd);
+}
+
+#pragma pop
 
 // calcAabbCache: the cache of the broad-phase nodes of the given collidables.
 extern "C" void fn_8030FA54(hk3AxisSweep* sweep, const hkArray<hkCollidable*>& collidables, void* aabbCacheOut) {

@@ -19,30 +19,31 @@ void updateSectionHeaders(hkPackfileSectionHeader* headers, int numHeaders) {
 struct PackfileObjectsListener : hkObjectInspector::Listener {
     hkArray<hkVariant>* m_loadedObjects;               // 0x04
     hkPointerMapBase<hkUlong>* m_classOfObject;        // 0x08
-    hkPointerMapBase<hkUlong> m_visited;               // 0x0C
+    hkPointerMap<void*, int> m_visited;                // 0x0C
 
     virtual hkResult objectCallback(void* object, const hkClass& klass, hkArray<hkObjectInspector::Pointer>& pointers);
 };
 
 hkResult PackfileObjectsListener::objectCallback(void* object, const hkClass& klass,
                                                  hkArray<hkObjectInspector::Pointer>& pointers) {
-    hkVariant v;
-    v.m_object = object;
+    hkVariant& v = m_loadedObjects->expandOne();
     v.m_class = &klass;
-    m_loadedObjects->pushBack(v);
-    m_visited.insert((hkUlong)object, 2);
+    v.m_object = object;
+    m_visited.insert(object, 2);
     int i = 0;
     while (i < pointers.getSize()) {
-        bool seen = false;
-        void* target = *pointers[i].m_address;
+        hkObjectInspector::Pointer& ptr = pointers[i];
+        // A pointer to an object not visited yet is kept (and visited); one already visited is dropped.
+        hkBool keep = false;
+        void* target = *ptr.m_address;
         if (target != 0) {
-            if (hkPointerMapHasKey(m_visited, (hkUlong)target)) {
-                seen = true;
+            if (!hkPointerMapHasKey(m_visited.m_impl, (hkUlong)target)) {
+                keep = true;
             }
         }
-        if (seen) {
-            pointers[i].m_class = (const hkClass*)m_classOfObject->getWithDefault((hkUlong)target, (hkUlong)pointers[i].m_class);
-            m_visited.insert((hkUlong)target, 1);
+        if (keep) {
+            ptr.m_class = (const hkClass*)m_classOfObject->getWithDefault((hkUlong)target, (hkUlong)ptr.m_class);
+            m_visited.insert(target, 1);
             i++;
         } else {
             pointers.removeAtAndCopy(i);
@@ -385,20 +386,25 @@ hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int s
             }
             fix += 2;
         }
-        hkArray<hkPackfileData::Export> exports;
-        h->getExports(buffer, exports);
-        for (int i = 0; i < exports.getSize(); i++) {
-            m_data->addExport(exports[i].m_name, exports[i].m_object);
+        {
+            hkArray<hkPackfileData::Export> exports;
+            h->getExports(buffer, exports);
+            for (int i = 0; i < exports.getSize(); i++) {
+                m_data->addExport(exports[i].m_name, exports[i].m_object);
+            }
         }
-        hkArray<hkPackfileData::Import> imports;
-        h->getImports(buffer, imports);
-        for (int i = 0; i < imports.getSize(); i++) {
-            m_data->addImport(imports[i].m_name, imports[i].m_object);
+        {
+            hkArray<hkPackfileData::Import> imports;
+            h->getImports(buffer, imports);
+            for (int i = 0; i < imports.getSize(); i++) {
+                m_data->addImport(imports[i].m_name, imports[i].m_object);
+            }
         }
         m_sections[sectionIndex] = buffer;
-        if (sectionIndex == m_header->m_contentsClassNameSectionIndex && m_header->m_contentsClassNameSectionOffset >= 0 &&
-            m_header->m_fileVersion < 3) {
-            const hkClass* k = (const hkClass*)getSectionDataByIndex(sectionIndex, m_header->m_contentsClassNameSectionOffset);
+        int classSection = m_header->m_contentsClassNameSectionIndex;
+        int classOffset = m_header->m_contentsClassNameSectionOffset;
+        if (sectionIndex == classSection && classOffset >= 0 && m_header->m_fileVersion < 3) {
+            const hkClass* k = (const hkClass*)getSectionDataByIndex(classSection, classOffset);
             m_header->m_contentsClassNameSectionOffset = (int)k->getName() - (int)buffer;
         }
         return HK_SUCCESS;
@@ -413,8 +419,9 @@ hkResult hkBinaryPackfileReader::fixupGlobalReferences() {
             hkPackfileSectionHeader* h = &m_sectionHeaders[i];
             int* fix = (int*)(data + h->m_globalFixupsOffset);
             for (int k = 0; k < (h->m_virtualFixupsOffset - h->m_globalFixupsOffset) / 4; k += 3) {
-                if (fix[0] != -1) {
-                    *(void**)(data + fix[0]) = getSectionDataByIndex(fix[1], fix[2]);
+                int offset = fix[0];
+                if (offset != -1) {
+                    *(void**)(data + offset) = getSectionDataByIndex(fix[1], fix[2]);
                 }
                 fix += 3;
             }
@@ -431,9 +438,10 @@ hkResult hkBinaryPackfileReader::finishLoadedObjects(hkFinishLoadedObjectRegistr
                 hkPackfileSectionHeader* h = &m_sectionHeaders[i];
                 int* fix = (int*)(data + h->m_virtualFixupsOffset);
                 for (int k = 0; k < (h->m_exportsOffset - h->m_virtualFixupsOffset) / 4; k += 3) {
-                    if (fix[0] != -1) {
+                    int offset = fix[0];
+                    if (offset != -1) {
                         const char* name = (const char*)getSectionDataByIndex(fix[1], fix[2]);
-                        void* object = data + fix[0];
+                        void* object = data + offset;
                         const hkTypeInfo* info = registry->finishLoadedObject(object, name);
                         if (info != 0) {
                             m_data->m_trackedObjects.insert(object, info);

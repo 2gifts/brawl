@@ -387,6 +387,7 @@ int hkBoxBoxCollisionDetection::checkIntersection(const hkVector4& tolerance) {
     m_sepDist[1] = sepB;
 
     // edge axes
+    // The const element access: the original calls that weak copy (fn_80297488), not the non-const one.
     hkRotation bRa;
     bRa.setTranspose(m_aTb.getRotation());
     hkVector4 sq0(bRa.getColumn(0));
@@ -400,9 +401,9 @@ int hkBoxBoxCollisionDetection::checkIntersection(const hkVector4& tolerance) {
         hkVector4 sep;
         setvdProj(bRa, 1, 2, sep);
         hkVector4 radius;
-        radius.set(aRbAbs(2, 0) * m_radiusA(1) + aRbAbs(1, 0) * m_radiusA(2) + aRbAbs(0, 2) * m_radiusB(1) + aRbAbs(0, 1) * m_radiusB(2),
-                   aRbAbs(2, 1) * m_radiusA(1) + aRbAbs(1, 1) * m_radiusA(2) + aRbAbs(0, 2) * m_radiusB(0) + aRbAbs(0, 0) * m_radiusB(2),
-                   aRbAbs(2, 2) * m_radiusA(1) + aRbAbs(1, 2) * m_radiusA(2) + aRbAbs(0, 1) * m_radiusB(0) + aRbAbs(0, 0) * m_radiusB(1),
+        radius.set(aRbAbs(2, 0) * ((const hkVector4&)m_radiusA)(1) + aRbAbs(1, 0) * ((const hkVector4&)m_radiusA)(2) + aRbAbs(0, 2) * ((const hkVector4&)m_radiusB)(1) + aRbAbs(0, 1) * ((const hkVector4&)m_radiusB)(2),
+                   aRbAbs(2, 1) * ((const hkVector4&)m_radiusA)(1) + aRbAbs(1, 1) * ((const hkVector4&)m_radiusA)(2) + aRbAbs(0, 2) * ((const hkVector4&)m_radiusB)(0) + aRbAbs(0, 0) * ((const hkVector4&)m_radiusB)(2),
+                   aRbAbs(2, 2) * ((const hkVector4&)m_radiusA)(1) + aRbAbs(1, 2) * ((const hkVector4&)m_radiusA)(2) + aRbAbs(0, 1) * ((const hkVector4&)m_radiusB)(0) + aRbAbs(0, 0) * ((const hkVector4&)m_radiusB)(1),
                    0.0f);
         hkVector4 invLen;
         invLen.setAdd4(sq2, sq1);
@@ -421,9 +422,9 @@ int hkBoxBoxCollisionDetection::checkIntersection(const hkVector4& tolerance) {
         hkVector4 sep;
         setvdProj(bRa, 2, 0, sep);
         hkVector4 radius;
-        radius.set(aRbAbs(2, 0) * m_radiusA(0) + aRbAbs(0, 0) * m_radiusA(2) + aRbAbs(1, 2) * m_radiusB(1) + aRbAbs(1, 1) * m_radiusB(2),
-                   aRbAbs(2, 1) * m_radiusA(0) + aRbAbs(0, 1) * m_radiusA(2) + aRbAbs(1, 2) * m_radiusB(0) + aRbAbs(1, 0) * m_radiusB(2),
-                   aRbAbs(2, 2) * m_radiusA(0) + aRbAbs(0, 2) * m_radiusA(2) + aRbAbs(1, 1) * m_radiusB(0) + aRbAbs(1, 0) * m_radiusB(1),
+        radius.set(aRbAbs(2, 0) * ((const hkVector4&)m_radiusA)(0) + aRbAbs(0, 0) * ((const hkVector4&)m_radiusA)(2) + aRbAbs(1, 2) * ((const hkVector4&)m_radiusB)(1) + aRbAbs(1, 1) * ((const hkVector4&)m_radiusB)(2),
+                   aRbAbs(2, 1) * ((const hkVector4&)m_radiusA)(0) + aRbAbs(0, 1) * ((const hkVector4&)m_radiusA)(2) + aRbAbs(1, 2) * ((const hkVector4&)m_radiusB)(0) + aRbAbs(1, 0) * ((const hkVector4&)m_radiusB)(2),
+                   aRbAbs(2, 2) * ((const hkVector4&)m_radiusA)(0) + aRbAbs(0, 2) * ((const hkVector4&)m_radiusA)(2) + aRbAbs(1, 1) * ((const hkVector4&)m_radiusB)(0) + aRbAbs(1, 0) * ((const hkVector4&)m_radiusB)(1),
                    0.0f);
         hkVector4 invLen;
         invLen.setAdd4(sq2, sq0);
@@ -442,9 +443,9 @@ int hkBoxBoxCollisionDetection::checkIntersection(const hkVector4& tolerance) {
         hkVector4 sep;
         setvdProj(bRa, 0, 1, sep);
         hkVector4 radius;
-        radius.set(aRbAbs(1, 0) * m_radiusA(0) + aRbAbs(0, 0) * m_radiusA(1) + aRbAbs(2, 2) * m_radiusB(1) + aRbAbs(2, 1) * m_radiusB(2),
-                   aRbAbs(1, 1) * m_radiusA(0) + aRbAbs(0, 1) * m_radiusA(1) + aRbAbs(2, 0) * m_radiusB(2) + aRbAbs(2, 2) * m_radiusB(0),
-                   aRbAbs(1, 2) * m_radiusA(0) + aRbAbs(0, 2) * m_radiusA(1) + aRbAbs(2, 1) * m_radiusB(0) + aRbAbs(2, 0) * m_radiusB(1),
+        radius.set(aRbAbs(1, 0) * ((const hkVector4&)m_radiusA)(0) + aRbAbs(0, 0) * ((const hkVector4&)m_radiusA)(1) + aRbAbs(2, 2) * ((const hkVector4&)m_radiusB)(1) + aRbAbs(2, 1) * ((const hkVector4&)m_radiusB)(2),
+                   aRbAbs(1, 1) * ((const hkVector4&)m_radiusA)(0) + aRbAbs(0, 1) * ((const hkVector4&)m_radiusA)(1) + aRbAbs(2, 0) * ((const hkVector4&)m_radiusB)(2) + aRbAbs(2, 2) * ((const hkVector4&)m_radiusB)(0),
+                   aRbAbs(1, 2) * ((const hkVector4&)m_radiusA)(0) + aRbAbs(0, 2) * ((const hkVector4&)m_radiusA)(1) + aRbAbs(2, 1) * ((const hkVector4&)m_radiusB)(0) + aRbAbs(2, 0) * ((const hkVector4&)m_radiusB)(1),
                    0.0f);
         hkVector4 invLen;
         invLen.setAdd4(sq1, sq0);
@@ -478,7 +479,8 @@ void hkBoxBoxCollisionDetection::calcManifold(hkBoxBoxManifold& manifold) {
         for (int i = manifold.m_numPoints - 1; i > 0; i--) {
             minDist = hkMath::min2(minDist, firstPoint[i].m_contact.getDistance());
         }
-        minDist -= 0.05f * m_tolerance4(0);
+        // The const element access: the original calls that weak copy (fn_80297488), not the non-const one.
+        minDist -= 0.05f * ((const hkVector4&)m_tolerance4)(0);
         hkVector4 tolerance;
         tolerance.setAll3(minDist);
         separated = checkIntersection(tolerance);

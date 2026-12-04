@@ -283,7 +283,17 @@ bool ftEntry::isProcessTechnique() {
 
 // HYPOTHESIS: the change target (position at +0x78, facing at +0x84, pose at +0x14).
 void ftEntry::prepareChange(float lr, Vec3f* pos, int changePose) {
-    *reinterpret_cast<Vec3f*>(reinterpret_cast<u8*>(this) + 0x78) = *pos;
+    // MATCH-ONLY: the position components are read into locals first (all loads precede the stores).
+    float z;
+    float y;
+    float x;
+    x = pos->m_x;
+    y = pos->m_y;
+    z = pos->m_z;
+    Vec3f* changePos = reinterpret_cast<Vec3f*>(reinterpret_cast<u8*>(this) + 0x78);
+    changePos->m_x = x;
+    changePos->m_y = y;
+    changePos->m_z = z;
     *reinterpret_cast<float*>(reinterpret_cast<u8*>(this) + 0x84) = lr;
     unkC = 7;
     *reinterpret_cast<int*>(reinterpret_cast<u8*>(this) + 0x14) = changePose;
@@ -663,13 +673,12 @@ extern "C" void fn_27_115358(void) {}
 
 // TODO: clean up, give variables real names
 namespace jj_11535C {
-extern void *g_GameGlobal;
 
 extern "C" {
 unsigned char getRank__7ftEntryFv(char *p)
 {
     int idx = *(int *)(p + 0x58);
-    char *g = (char *)g_GameGlobal;
+    char *g = (char *)::g_GameGlobal;
     char *a = *(char **)(g + 0x8);
     char *b = *(char **)(g + 0x18);
     unsigned char sub = *(unsigned char *)(a + idx * 0x5c + 0x9b);
@@ -902,3 +911,32 @@ extern "C" int enumEntryId__14ftEntryManagerFi(Object* self, unsigned int* outpu
 }
 }
 
+
+// TODO: clean up, give variables real names
+namespace jj_119214 {
+// HYPOTHESIS: the entry ids of the entries that include the given fighter; the optional 12-byte infos advance with
+// each found entry.
+extern "C" int enumIncludeEntryId__14ftEntryManagerFi(Object* self, s32 a, unsigned int* output, char* infos, u32 c) {
+    char* info;
+    int count = 0;
+    int size = self->array.size();
+    info = infos;
+
+    for (int i = 0; i < size; i++) {
+        u32 found;
+        if (infos != NULL) {
+            found = jj_116DD4::fn_27_116DD4(reinterpret_cast<const jj_116DD4::Obj*>(*self->array.at(i)), a,
+                                             reinterpret_cast<s32>(info), c);
+        } else {
+            found = jj_116DD4::fn_27_116DD4(reinterpret_cast<const jj_116DD4::Obj*>(*self->array.at(i)), a, 0, c);
+        }
+        if (found == 1) {
+            *output++ = (*self->array.at(i))->value;
+            info += 0xC;
+            count++;
+        }
+    }
+
+    return count;
+}
+}

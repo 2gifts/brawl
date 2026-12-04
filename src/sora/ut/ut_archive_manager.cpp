@@ -40,7 +40,6 @@ u32 fn_80014ED4(gfArchive* archive, const char* path, Heaps::HeapType heap, int 
 u32 fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 u32 fn_8001583C(gfArchive* archive);
 u32 fn_8001588C(gfArchive* archive);
-s32 fn_80015DAC(gfArchive* archive);
 }
 
 utArchiveManager::utArchiveManager(u32 taskCount) : m_database(nullptr), m_taskCount(taskCount) {
@@ -262,7 +261,7 @@ void utArchiveManager::process() {
         LoadTask* next = static_cast<LoadTask*>(task->m_next);
         if (task->m_archive->unk9 == true) {
             s32 result = 2;
-            if (fn_80015DAC(task->m_archive) == 0) {
+            if (task->m_archive->getReturnStatus() == 0) {
                 result = 1;
             }
             task->m_observer->notifyComp(task->m_resourceId, result);
@@ -314,7 +313,7 @@ s32 utArchiveManager::getLoadResult(u32 resourceId, s32* status) {
     if (resourceId != 0xFFFF) {
         utArchiveManager::LoadTask* task = getListTask(&m_loadedList, resourceId);
         if (task != nullptr) {
-            s32 result = fn_80015DAC(task->m_archive);
+            s32 result = task->m_archive->getReturnStatus();
             if (status != nullptr) {
                 *status = result;
             }

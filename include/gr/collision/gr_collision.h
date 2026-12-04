@@ -100,6 +100,7 @@ public:
     static bool getLineWork(u32* lineId, grCollisionLineWork* out);
     static void calcLineVector(const u32& lineId, const Vec2f& pos, Vec2f* out);
     static void calcLineVector1(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec);
+    static void calcLineVector(grCollisionLineWork* work, const Vec2f& pos, Vec2f* outPos, Vec2f* outVec);
     static Ground* getReferenceGround(grCollisionLineWork* work);
 
     grCollisionJoint* getJoint(u32 nodeIndex);
