@@ -23,6 +23,20 @@ struct hkConstraintInfo {
     int m_sizeOfSchemas;      // 0x08
     int m_numSolverResults;   // 0x0C
 
+    // HYPOTHESIS: the Havok helper names (clear, addHeader, add); the chain datas' getConstraintInfo keep the
+    // operands of each add separate instead of folding the products.
+    void clear() {
+        m_maxSizeOfJacobians = 0;
+        m_sizeOfJacobians = 0;
+        m_numSolverResults = 0;
+        m_sizeOfSchemas = 0;
+    }
+    void addHeader() { m_sizeOfSchemas += 0x18; }
+    void add(int schemaSize, int jacobianSize) {
+        m_sizeOfSchemas += schemaSize;
+        m_sizeOfJacobians += jacobianSize;
+    }
+
     // Adds another summary: the largest Jacobian block also covers the other's total size.
     void add(const hkConstraintInfo& delta) {
         m_maxSizeOfJacobians =

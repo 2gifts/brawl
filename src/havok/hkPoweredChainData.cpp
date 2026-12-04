@@ -45,19 +45,15 @@ int hkPoweredChainData::getType() const {
 void hkPoweredChainData::getConstraintInfo(hkConstraintInfo* info) const {
     ((hkConstraintInfoWithAtoms*)info)->unk10 = (void*)&m_bridgeAtom;
     ((hkConstraintInfoWithAtoms*)info)->unk14 = (u32)((u8*)&m_unk18 - (u8*)&m_bridgeAtom);
-    info->m_maxSizeOfJacobians = 0;
-    info->m_sizeOfJacobians = 0;
-    info->m_numSolverResults = 0;
-    info->m_sizeOfSchemas = 0x18;
-    s32 n = m_chainLength;
-    s32 n1 = n + 1;
-    s32 sizeA = n1 * 0x20 + n * 0x20;
-    s32 sizeB = (n1 << 2) + n * 0x4C;
+    info->clear();
+    info->addHeader();
+    int n = m_chainLength;
+    int nb = n + 1;
+    // TODO: clean up (73%: the target keeps n * 0x20 + nb * 0x20 and n * 0xF0 + n * 0x3C0 unfolded).
+    info->add(nb * 4, nb * 0x20);
+    info->add(n * 0x4C, n * 0x20);
     info->m_numSolverResults = n * 6;
-    info->m_sizeOfSchemas = sizeB + 0x30;
-    s32 sizeC = n * 0xF0;
-    s32 sizeD = n * 0x3C0;
-    info->m_sizeOfJacobians = sizeA + (sizeC + sizeD);
+    info->add(0x18, n * 0xF0 + n * 0x3C0);
 }
 
 void hkPoweredChainData::getRuntimeInfo(void* unusedA, hkConstraintRuntimeInfo* out) const {

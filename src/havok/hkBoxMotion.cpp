@@ -63,7 +63,8 @@ void hkBoxMotion::setInertiaInvLocal(const hkMatrix3& in) {
 
 // Inertia in world space: local diagonal inertia rotated by the body basis.
 void hkBoxMotion::getInertiaWorld(hkMatrix3& out) const {
-    getInertiaLocal(out);
+    // TODO: clean up (83.7: the target keeps this in r3 and moves out to r0; ours keeps out and copies this).
+    hkBoxMotion::getInertiaLocal(out);
     out.changeBasis(m_motionState.m_transform.m_rotation);
 }
 

@@ -12,5 +12,6 @@ struct hkLinSoftConstraintAtom : hkConstraintAtom {
 
     int numSolverResults() const; // in hkBuildJacobianFromAtoms.cpp
 
-    void buildJacobianFromLinSoftAtom(void* a, const hkVector4* b, const hkVector4* table, void* d);
+    void buildJacobianFromLinSoftAtom(const struct hkConstraintQueryIn& in, const struct hkTransform& baseA,
+                                      const struct hkTransform& baseB, struct hkConstraintQueryOut& out) const;
 };

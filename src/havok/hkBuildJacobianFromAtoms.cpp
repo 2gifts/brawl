@@ -273,25 +273,27 @@ int hkSetLocalRotationsConstraintAtom::numSolverResults() const {
     return 0;
 }
 
-// Helper in another TU (not yet named): takes the scratch block, the caller's context and a pass-through pointer.
-extern "C" void fn_8028E8E8(void* scratch, void* ctx, void* pass);
+// Helper in another TU (not yet named): HYPOTHESIS hk1dLinearBilateralUserTauBuildJacobian(info, in, out).
+extern "C" void fn_8028E8E8(const void* info, const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
 
+// HYPOTHESIS: hk1dLinearBilateralUserTauInfo (pivots, constrained axis, tau, damping).
 struct hkLinSoftAtomScratch {
-    hkVector4 m_a; // 0x00
-    hkVector4 m_b; // 0x10
-    hkVector4 m_c; // 0x20
-    float m_d;     // 0x30
-    float m_e;     // 0x34
+    hkVector4 m_pivotA;          // 0x00
+    hkVector4 m_pivotB;          // 0x10
+    hkVector4 m_constrainedDofW; // 0x20
+    float m_tau;                 // 0x30
+    float m_damping;             // 0x34
 };
 
-void hkLinSoftConstraintAtom::buildJacobianFromLinSoftAtom(void* a, const hkVector4* b, const hkVector4* table, void* d) {
-    hkLinSoftAtomScratch s;
-    s.m_a = b[3];
-    s.m_b = table[3];
-    s.m_c = table[m_axisIndex];
-    s.m_d = m_tau;
-    s.m_e = m_damping;
-    fn_8028E8E8(&s, a, d);
+void hkLinSoftConstraintAtom::buildJacobianFromLinSoftAtom(const hkConstraintQueryIn& in, const hkTransform& baseA,
+                                                           const hkTransform& baseB, hkConstraintQueryOut& out) const {
+    hkLinSoftAtomScratch info;
+    info.m_pivotA = baseA.m_translation;
+    info.m_pivotB = baseB.m_translation;
+    info.m_constrainedDofW = baseB.getColumn(m_axisIndex);
+    info.m_tau = m_tau;
+    info.m_damping = m_damping;
+    fn_8028E8E8(&info, in, out);
 }
 
 // Schema that makes the solver step over solver results nobody writes (8 bytes).
@@ -856,7 +858,7 @@ extern "C" void buildJacobianFromStiffSpringAtom__27hkStiffSpringConstraintAtomC
 int fn_8028A6F0(u32);
 extern "C" void buildJacobianFromLinAtom__19hkLinConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut(u32, void *, void *, void *, int);
 int fn_8028A7A0(u32);
-extern "C" void buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomFPvPC9hkVector4PC9hkVector4Pv(u32, void *, void *, void *, int);
+extern "C" void buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut(u32, void *, void *, void *, int);
 extern "C" int numSolverResults__23hkLinSoftConstraintAtomCFv(u32);
 extern "C" void buildJacobianFromLinLimitAtom__24hkLinLimitConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut(u32, void *, void *, void *, int);
 extern "C" int numSolverResults__24hkLinLimitConstraintAtomCFv(u32);
@@ -952,7 +954,7 @@ again:
         HANDLE(5, fn_8028A048, fn_8028A52C, 2);
         HANDLE(6, buildJacobianFromStiffSpringAtom__27hkStiffSpringConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, fn_8028A6F0, 8);
         HANDLE(7, buildJacobianFromLinAtom__19hkLinConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, fn_8028A7A0, 4);
-        HANDLE(8, buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomFPvPC9hkVector4PC9hkVector4Pv, numSolverResults__23hkLinSoftConstraintAtomCFv, 12);
+        HANDLE(8, buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, numSolverResults__23hkLinSoftConstraintAtomCFv, 12);
         HANDLE(9, buildJacobianFromLinLimitAtom__24hkLinLimitConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut, numSolverResults__24hkLinLimitConstraintAtomCFv, 12);
         HANDLE(10, fn_8028A91C, numSolverResults__27hkLinFrictionConstraintAtomCFv, 8);
         HANDLE(11, fn_8028AA10, numSolverResults__24hkLinMotorConstraintAtomCFv, 16);

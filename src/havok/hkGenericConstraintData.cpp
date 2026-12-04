@@ -113,12 +113,14 @@ void hkVector4::setRotatedDir(const hkRotation& r, const hkVector4& v) {
 #pragma auto_inline off // MATCH-ONLY: kept out of line for fn_802DCCC8, which calls it
 float hkGenericConstraintDataParameters::calcDeltaAngleAroundAxis(int axis, const u8* base) {
     static const int s_axisTable[] = {1, 2, 0, 1, 2};
-    const u8* e1 = base + s_axisTable[axis + 1] * 0x10;
-    const u8* e2 = base + s_axisTable[axis + 2] * 0x10;
-    float a = *(float*)(e2 + 0x84) * *(float*)(e1 + 0x54) + *(float*)(e2 + 0x80) * *(float*)(e1 + 0x50) +
-              *(float*)(e2 + 0x88) * *(float*)(e1 + 0x58);
-    float b = *(float*)(e1 + 0x84) * *(float*)(e1 + 0x54) + *(float*)(e1 + 0x80) * *(float*)(e1 + 0x50) +
-              *(float*)(e1 + 0x88) * *(float*)(e1 + 0x58);
+    // TODO: clean up (80%: the target computes the axis + 1 index first; the basis types at 0x50/0x80 are guesses).
+    int i1 = s_axisTable[axis + 1];
+    int i2 = s_axisTable[axis + 2];
+    const hkVector4& a1 = ((const hkVector4*)(base + 0x50))[i1];
+    const hkVector4& b1 = ((const hkVector4*)(base + 0x80))[i1];
+    const hkVector4& b2 = ((const hkVector4*)(base + 0x80))[i2];
+    float a = b2.dot3(a1);
+    float b = b1.dot3(a1);
     return hkMathTypes::hkMath_atan2fApproximation(a, b);
 }
 #pragma pop

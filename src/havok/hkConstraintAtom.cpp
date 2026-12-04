@@ -121,24 +121,24 @@ void hkMovingSurfaceModifierConstraintAtom::collisionResponseEndCallback(const h
 // Returns a flag mask: 2 for soft-contact and viscous-surface atoms, 0 otherwise. Mass-changer and
 // moving-surface atoms advance the accumulator offsets.
 u32 hkModifierConstraintAtom::addModifierDataToConstraintInfo(hkConstraintInfo* info) {
-    if (m_type == 0x19) { // VISCOUS_SURFACE
-        return 2;
-    }
-    if (m_type > 0x19) {
-        if (m_type < 0x1B) { // MOVING_SURFACE
-            info->m_sizeOfSchemas += 0x20;
-            info->m_sizeOfJacobians += 0x20;
-        }
-        return 0;
-    }
-    if (m_type == 0x17) { // SOFT_CONTACT
-        return 2;
-    }
-    if (m_type > 0x17) { // MASS_CHANGER
+    u32 flags = 0;
+    switch ((int)m_type) {
+    case 0x17: // SOFT_CONTACT
+        flags |= 2;
+        break;
+    case 0x19: // VISCOUS_SURFACE
+        flags |= 2;
+        break;
+    case 0x18: // MASS_CHANGER
         info->m_sizeOfSchemas += 0x20;
         info->m_sizeOfJacobians += 0x40;
+        break;
+    case 0x1A: // MOVING_SURFACE
+        info->m_sizeOfSchemas += 0x20;
+        info->m_sizeOfJacobians += 0x20;
+        break;
     }
-    return 0;
+    return flags;
 }
 
 #pragma dont_inline reset

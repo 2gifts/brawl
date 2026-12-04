@@ -56,7 +56,8 @@ void hkBallSocketChainData::getConstraintInfo(hkConstraintInfo* info) const {
     s32 n = m_chain.m_size;
     info->m_numSolverResults = 3 * n;
     info->m_sizeOfSchemas = 4 * (n + 1) + 0x28;
-    info->m_sizeOfJacobians = 16 * (n + 1) + 0x90 * n;
+    // TODO: clean up (80%: the target adds the 0x90 * n product twice instead of folding it into 0x120 * n).
+    info->m_sizeOfJacobians = 16 * (n + 1) + 0x90 * n + 0x90 * n;
 }
 
 void hkBallSocketChainData::getRuntimeInfo(const hkBool* hasChain, hkConstraintRuntimeInfo* out) const {

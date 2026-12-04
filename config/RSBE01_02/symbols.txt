@@ -11467,7 +11467,7 @@ buildJacobianFromStiffSpringAtom__27hkStiffSpringConstraintAtomCFRC19hkConstrain
 fn_8028A6F0 = .text:0x8028A6F0; // type:function size:0x8
 buildJacobianFromLinAtom__19hkLinConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut = .text:0x8028A6F8; // type:function size:0xA8
 fn_8028A7A0 = .text:0x8028A7A0; // type:function size:0x8
-buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomFPvPC9hkVector4PC9hkVector4Pv = .text:0x8028A7A8; // type:function size:0xB8
+buildJacobianFromLinSoftAtom__23hkLinSoftConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut = .text:0x8028A7A8; // type:function size:0xB8
 numSolverResults__23hkLinSoftConstraintAtomCFv = .text:0x8028A860; // type:function size:0x8
 buildJacobianFromLinLimitAtom__24hkLinLimitConstraintAtomCFRC19hkConstraintQueryInRC11hkTransformRC11hkTransformR20hkConstraintQueryOut = .text:0x8028A868; // type:function size:0xAC
 numSolverResults__24hkLinLimitConstraintAtomCFv = .text:0x8028A914; // type:function size:0x8

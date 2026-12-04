@@ -147,10 +147,13 @@ hkBool hkEntity::isActive() const {
 }
 
 void hkEntity::activate() {
+    s8 state = (s8)(u8)getActivationState();
     bool wantActivate = false;
     bool notFixed = false;
-    if ((s8)(u8)getActivationState() == 0) {
-        notFixed = !(bool)(getMotion()->m_type == hkMotion::MOTION_FIXED);
+    if (state == 0) {
+        if (!(bool)(getMotion()->m_type == hkMotion::MOTION_FIXED)) {
+            notFixed = true;
+        }
     }
     if (notFixed && m_world != 0) {
         wantActivate = true;
