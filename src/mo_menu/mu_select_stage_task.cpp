@@ -989,3 +989,362 @@ StageRef selectRandom__17muSelectStageTaskFv(Obj* self, int arg) {
 }
 }
 }
+
+// TODO: clean up, give variables real names
+namespace jj_randlist {
+// HYPOTHESIS: one candidate of the random stage list.
+struct StageRef { int page; int index; int stage; };
+struct Thumbs { u8* entries; u8 count; };
+// HYPOTHESIS: the stage switches of the save data (bit n: stage n, see muProcStageSwitch).
+struct RecordMenu { char pad[0x20]; s64 stageMask; };
+struct Self {
+    char pad0[0x22C];
+    Thumbs thumbs[3];
+    char pad244[0x268 - 0x244];
+    u32* custom;
+};
+extern "C" {
+extern void* g_GameGlobal;
+extern void* lbl_11_bss_8;
+RecordMenu* getGlobalRecordMenuDatap__10GameGlobalFv(void*);
+int MuStageTblAcces_GetStageKind__14MuStageTblPageFv(int, int);
+int getNumFile__21muSelectStageFileTaskFi(void*, int);
+}
+inline s64 stageBit(int stage) {
+    if (stage >= 31) {
+        return (s64)1 << (stage + 9);
+    }
+    return (s64)1 << stage;
+}
+inline int isStageOn(int stage) {
+    RecordMenu* rec = getGlobalRecordMenuDatap__10GameGlobalFv(g_GameGlobal);
+    if (rec->stageMask & stageBit(stage)) return true;
+    return false;
+}
+inline u32 numThumb(Self* self, long page) {
+    if (page == 0 || page == 1) {
+        return self->thumbs[page].count;
+    }
+    return 0;
+}
+inline u8 getThumb(Self* self, int page, int i) {
+    if (i < 0 || (u32)i >= numThumb(self, page)) {
+        return 0xFF;
+    }
+    return self->thumbs[page].entries[i];
+}
+extern "C" int makeRandomStageListBody__17muSelectStageTaskFv(Self* self, StageRef* list, s64 mask, int checkRecord, int useCustom) {
+    int page;
+    int count = 0;
+    for (page = 0; page < 3; page++) {
+        if (page != 2) {
+            for (int i = 0; (u32)i < numThumb(self, page); i++) {
+                int stage;
+                u8 idx = getThumb(self, page, i);
+                if (idx == 0xFF) {
+                    stage = 0x29;
+                } else {
+                    stage = MuStageTblAcces_GetStageKind__14MuStageTblPageFv(page, idx);
+                }
+                if (checkRecord && !isStageOn(stage)) {
+                    continue;
+                }
+                if ((mask & ((s64)1 << stage)) == 0) {
+                    list->page = page;
+                    count++;
+                    list->index = i;
+                    list->stage = stage;
+                    list++;
+                }
+            }
+        } else if (lbl_11_bss_8 != NULL && useCustom) {
+            if (checkRecord && !isStageOn(0x29)) {
+                continue;
+            }
+            int n = getNumFile__21muSelectStageFileTaskFi(lbl_11_bss_8, 0);
+            if (n > 1000) {
+                n = 1000;
+            }
+            for (int i = 0; i < n; i++) {
+                if (!(self->custom[i / 32] & (1 << (i % 32)))) {
+                    list->page = page;
+                    count++;
+                    list->index = i;
+                    list->stage = 0x29;
+                    list++;
+                }
+            }
+        }
+    }
+    return count;
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_noscreen {
+
+// HYPOTHESIS: one stage that can be chosen (the page, the index in the page, the stage kind). HYPOTHESIS: the three
+// words can also be read as an array (the copy that the function keeps stays in memory).
+struct StageRef {
+    union {
+        struct {
+            int page;
+            int index;
+            int stage;
+        };
+        int v[3];
+    };
+};
+
+// HYPOTHESIS: the fields of the custom stage task that the selection without a screen uses.
+struct FileTask {
+    char pad0[0x48];
+    u8 m_flag : 1;
+    u8 m_rest : 7;
+    char pad49[0x388 - 0x49];
+    int m_unk388;
+    int m_unk38C;
+    int m_unk390;
+    int m_unk394;
+    u8 m_unk398;
+};
+struct Self {
+    char pad0[0x40];
+    int m_mode;
+    char pad44[0x224 - 0x44];
+    int m_step;
+    char pad228[0x254 - 0x228];
+    int m_selKind;
+    int m_selStage;
+    char pad25C[0x264 - 0x25C];
+    s64* m_mask;
+    u32* m_custom;
+    s64* m_mask2;
+    char pad270[0x274 - 0x270];
+    int m_decision;
+    char pad278[0x6154 - 0x278];
+    StageRef m_last;
+    int m_state;
+    char pad6164[0x6168 - 0x6164];
+    u8 m_unk6168;
+};
+extern "C" {
+extern FileTask* lbl_11_bss_8;
+extern void* g_muWifiInterfaceTask;
+extern char lbl_11_data_36C[];
+int getFileListRevesion__21muSelectStageFileTaskFi(FileTask*, int);
+StageRef selectRandom__17muSelectStageTaskFv(Self*, int);
+StageRef selectSequential__17muSelectStageTaskFv(Self*);
+int exchangeMuStageKindToSrStageKind__6muMenuFiii(int);
+void fn_800CA73C(void*, int);
+void OSReport(const char*, ...);
+}
+// HYPOTHESIS: starts loading a custom stage file (when no load is running).
+inline void requestLoad(FileTask* task, int index) {
+    if (task->m_unk390 == 0) {
+        task->m_unk390 = 1;
+        task->m_unk388 = 0;
+        task->m_unk38C = index;
+    }
+}
+inline bool isOnline(int mode) {
+    return mode == 1 || mode == 4 || mode == 6;
+}
+extern "C" void processDefaultWithoutScreen__17muSelectStageTaskFv(Self* self) {
+    StageRef ref;
+    switch (self->m_state) {
+    case 0: {
+        bool custom = false;
+        if (lbl_11_bss_8 != NULL && lbl_11_bss_8->m_flag == 1) {
+            custom = true;
+            if (getFileListRevesion__21muSelectStageFileTaskFi(lbl_11_bss_8, 0) <= 0) {
+                return;
+            }
+        }
+        if ((u32)(self->m_mode - 3) <= 1) {
+            int useCustom;
+            if (self->m_unk6168 || isOnline(self->m_mode) || !custom) {
+                useCustom = false;
+            } else {
+                useCustom = true;
+            }
+            ref = selectRandom__17muSelectStageTaskFv(self, useCustom);
+        } else {
+            ref = selectSequential__17muSelectStageTaskFv(self);
+        }
+        if (ref.page != 2) {
+            self->m_selKind = 1;
+            self->m_selStage = exchangeMuStageKindToSrStageKind__6muMenuFiii(ref.stage);
+        } else {
+            self->m_selKind = 3;
+            self->m_selStage = ref.index;
+        }
+        if (ref.page == 2) {
+            lbl_11_bss_8->m_unk398 = 1;
+            requestLoad(lbl_11_bss_8, ref.index);
+            self->m_state = 1;
+            self->m_custom[self->m_selStage / 32] |= 1 << (self->m_selStage % 32);
+        } else {
+            self->m_state = 3;
+            if ((u32)(self->m_mode - 3) <= 1) {
+                *self->m_mask |= (s64)1 << ref.stage;
+            } else {
+                *self->m_mask2 |= (s64)1 << ref.stage;
+            }
+        }
+        self->m_last = ref;
+        break;
+    }
+    case 1:
+        if (lbl_11_bss_8->m_unk390 != 0) {
+            return;
+        }
+        self->m_custom[self->m_selStage / 32] |= 1 << (self->m_selStage % 32);
+        if (lbl_11_bss_8->m_unk394 != 0) {
+            OSReport(lbl_11_data_36C);
+            self->m_unk6168 = true;
+            self->m_state = 0;
+            return;
+        }
+        self->m_state = 3;
+        break;
+    }
+    if (self->m_state == 3 && self->m_decision != 1) {
+        if (isOnline(self->m_mode)) {
+            fn_800CA73C(g_muWifiInterfaceTask, self->m_selStage);
+        }
+        self->m_decision = 1;
+        self->m_step = 11;
+    }
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_selseq {
+// HYPOTHESIS: one stage that can be chosen (the page, the index in the page, the stage kind).
+struct StageRef { int page; int index; int stage; };
+struct Self {
+    char pad0[0x264];
+    s64* m_mask;
+    void* m_custom;
+    s64* m_seqMask;
+    u8* m_seqStarted;
+};
+extern "C" {
+extern mtRand lbl_805A0420;
+int makeRandomStageListBody__17muSelectStageTaskFv(Self*, StageRef*, s64, int, int);
+StageRef selectSequential__17muSelectStageTaskFv(Self* self) {
+    StageRef list[1117];
+    s64* mask = self->m_seqMask;
+    int count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, 0);
+    if (count <= 0) {
+        *mask = 0;
+        memset(self->m_custom, 0, 0x80);
+        count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, 0);
+        if (count <= 0) {
+            count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 0, 0);
+        }
+    }
+    int index;
+    if (*self->m_seqStarted == 0) {
+        index = count * lbl_805A0420.randf();
+        for (int i = 0; i < index; i++) {
+            *self->m_seqMask |= (s64)1 << list[i].stage;
+        }
+        *self->m_seqStarted = true;
+    } else {
+        index = 0;
+    }
+    return list[index];
+}
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_updedit {
+struct EditEntry {
+    u8 flags : 1;
+    u8 rest : 7;
+    u8 pad[3];
+    int index;
+    int file;
+};
+struct Self {
+    char pad0[0x40];
+    int m_mode;
+    char pad44[0x54 - 0x44];
+    MuObject* objs[112];
+    char pad214[0x228 - 0x214];
+    int m_page;
+    struct { u8* entries; u8 count; } thumbs[3];
+    char pad244[0x244 - 0x244];
+    int m_pointed;
+    int pad248;
+    int m_unk24C;
+    char pad250[0x28C - 0x250];
+    EditEntry m_editList[2000];
+    int m_editTotal;
+    char pad6050[0x605C - 0x6050];
+    int m_revision0;
+    int m_revision1;
+    char pad6064[0x6088 - 0x6064];
+    float m_editScroll;
+    int m_unk608C;
+};
+extern "C" {
+extern void* lbl_11_bss_8;
+extern const float lbl_11_rodata_0;
+extern const u8 lbl_11_rodata_128[];
+int getFileListRevesion__21muSelectStageFileTaskFi(void*, int);
+int loadFileData__21muSelectStageFileTaskFv(void*, bool, int);
+void makeEditList__17muSelectStageTaskFv(Self*);
+void dispEditList__17muSelectStageTaskFv(Self*, float);
+}
+inline u32 numThumb(Self* self, int page) {
+    if ((u32)page <= 1) {
+        return self->thumbs[page].count;
+    }
+    return 0;
+}
+extern "C" void updateEditList__17muSelectStageTaskFv(Self* self) {
+    int page;
+    MuObject* obj;
+    int rev1 = getFileListRevesion__21muSelectStageFileTaskFi(lbl_11_bss_8, 1);
+    int rev0 = getFileListRevesion__21muSelectStageFileTaskFi(lbl_11_bss_8, 0);
+    if (rev1 != self->m_revision1 || rev0 != self->m_revision0) {
+        makeEditList__17muSelectStageTaskFv(self);
+        self->m_unk608C = 0;
+        self->m_editScroll = lbl_11_rodata_0;
+        dispEditList__17muSelectStageTaskFv(self, lbl_11_rodata_0);
+        EditEntry* entry = self->m_editList;
+        for (int i = 0; i < 6; i++, entry++) {
+            if (entry->file == -1) {
+                entry->file = loadFileData__21muSelectStageFileTaskFv(lbl_11_bss_8, entry->flags == 1, entry->index);
+            }
+        }
+        self->m_revision1 = rev1;
+        self->m_revision0 = rev0;
+        obj = self->objs[104];
+        page = self->m_page;
+        obj->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(lbl_11_rodata_0);
+        for (;;) {
+            page++;
+            if (page >= 3) {
+                page = 0;
+            }
+            if ((u32)page <= 1) {
+                if (numThumb(self, page) != 0) {
+                    break;
+                }
+            } else if (self->m_mode == 0 && self->m_editTotal > 0) {
+                break;
+            }
+        }
+        obj->setFrameTex(lbl_11_rodata_128[page]);
+        self->m_unk24C = -1;
+        if (self->m_page == 2) {
+            self->m_pointed = 1;
+        }
+    }
+}
+}
