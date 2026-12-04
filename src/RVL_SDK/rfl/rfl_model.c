@@ -1,199 +1,455 @@
-#include <types.h>
+#define GX_TEV_SCALE_0 GX_CS_SCALE_1
+#define GX_TEV_SCALE_1 GX_CS_SCALE_2
+#define GX_TEV_SCALE_2 GX_CS_SCALE_4
+#define GX_TEV_SCALE_3 GX_CS_DIVIDE_2
+#include <RVLFaceLib/RVLFaceLibInternal.h>
+#include <revolution/OS.h>
+#include <string.h>
 
-extern u32 lbl_8041ADD0[];
-extern u32 lbl_8041AD60[];
-extern u8 lbl_8041AD18[];
-extern void fn_803D09F8(void* model, void* setting);
-extern void fn_803D0F04(void* model, void* setting);
+#define NON_MATCHING
 
-u32 RFLGetFavoriteColor(int index) {
-    return lbl_8041ADD0[index];
+#define NUM_VTX_POS(size) ((size) / VTX_POS_SIZE)
+#define SIZE_VTX_POS(count) ((count)*VTX_POS_SIZE)
+
+#define NUM_VTX_NRM(size) ((size) / VTX_NRM_SIZE)
+#define SIZE_VTX_NRM(count) ((count)*VTX_NRM_SIZE)
+
+#define NUM_VTX_TXC(size) ((size) / VTX_TXC_SIZE)
+#define SIZE_VTX_TXC(count) ((count)*VTX_TXC_SIZE)
+
+const RFLDrawCoreSetting cDefaultDrawCoreSetting2Tev = {
+    1,          GX_TEXCOORD0, GX_TEXMAP0, 2,    GX_TEV_SWAP0,
+    GX_KCOLOR0, GX_TEVPREV,   GX_PNMTX0,  FALSE};
+
+const RFLDrawCoreSetting cDefaultDrawCoreSetting1Tev = {
+    1,          GX_TEXCOORD0, GX_TEXMAP0, 1,    GX_TEV_SWAP0,
+    GX_KCOLOR0, GX_TEVPREV,   GX_PNMTX0,  FALSE};
+
+static const GXColor cFacelineColor[] = {
+    // clang-format off
+    {240, 216, 196, 255}, 
+    {255, 188, 128, 255}, 
+    {216, 136, 80,  255},  
+    {255, 176, 144, 255}, 
+    {152, 80,  48,  255},   
+    {82,  46,  28,  255},
+    // clang-format on
+};
+
+static const GXColor cHairColor[] = {
+    // clang-format off
+    {30,  26,  24,  255},    
+    {56,  32,  21,  255},    
+    {85,  38,  23,  255},    
+    {112, 64,  36,  255},   
+    {114, 114, 120, 255}, 
+    {73,  54,  26,  255},    
+    {122, 89,  40,  255},   
+    {193, 159, 100, 255},
+    // clang-format on
+};
+
+static const GXColor cBeardColor[] = {
+    // clang-format off
+    {30,  26,  24,  255},    
+    {56,  32,  21,  255},    
+    {85,  38,  23,  255},    
+    {112, 64,  36,  255},   
+    {114, 114, 120, 255}, 
+    {73,  54,  26,  255},    
+    {122, 89,  40,  255},   
+    {193, 159, 100, 255},
+    // clang-format on
+};
+
+static const GXColor cGlassColor[] = {
+    // clang-format off
+    {16,  16, 16, 255},  
+    {96,  56, 16, 255},  
+    {152, 24, 16, 255}, 
+    {32,  48, 96, 255},  
+    {144, 88, 0,  255},  
+    {96,  88, 80, 255},
+    // clang-format on
+};
+
+static const GXColor cFavoriteColor[RFLFavoriteColor_Max] = {
+    // clang-format off
+    {184, 64,  48,  255}, //!< RFLFavoriteColor_Red
+    {240, 120, 40,  255}, //!< RFLFavoriteColor_Orange
+    {248, 216, 32,  255}, //!< RFLFavoriteColor_Yellow
+    {128, 200, 40,  255}, //!< RFLFavoriteColor_YellowGreen
+    {0,   116, 40,  255}, //!< RFLFavoriteColor_Green
+    {32,  72,  152, 255}, //!< RFLFavoriteColor_Blue
+    {64,  160, 216, 255}, //!< RFLFavoriteColor_SkyBlue
+    {232, 96,  120, 255}, //!< RFLFavoriteColor_Pink
+    {112, 44,  168, 255}, //!< RFLFavoriteColor_Purple
+    {72,  56,  24,  255}, //!< RFLFavoriteColor_Brown
+    {224, 224, 224, 255}, //!< RFLFavoriteColor_White
+    {24,  24,  20,  255}, //!< RFLFavoriteColor_Black
+    // clang-format on
+};
+
+static const GXColor cWhite = {255, 255, 255, 255};
+
+static u32 RFLiGetExpressionNum(u32 exprFlags) {
+    int i;
+    u32 num = 0;
+
+    for (i = 0; i < RFLExp_Max; i++) {
+        if (exprFlags & (1 << i)) {
+            num++;
+        }
+    }
+
+    return num;
 }
 
-u32 fn_803D0624(const u16* data) {
-    return lbl_8041AD60[(*data >> 10) & 7];
+u32 RFLGetModelBufferSize(RFLResolution res, u32 exprFlags) {
+    const u32 exprNum = RFLiGetExpressionNum(exprFlags);
+    const s32 texSize = RFLiGetMaskBufSize(res);
+
+    return ROUND_UP(exprNum * sizeof(GXTexObj), 32) +
+           ROUND_UP(sizeof(RFLiCharModelRes), 32) +
+           ROUND_UP(texSize * exprNum, 32);
 }
 
-void RFLDrawOpa(void* model) {
-    fn_803D09F8(model, lbl_8041AD18);
+RFLErrcode RFLInitCharModel(RFLCharModel* model, RFLDataSource src,
+                            RFLMiddleDB* db, u16 id, void* work,
+                            RFLResolution res, u32 exprFlags) {
+    RFLiCharInfo info;
+
+    RFLErrcode err = RFLiPickupCharInfo(&info, src, db, id);
+    if (err == RFLErrcode_Success) {
+        RFLiInitCharModel(model, &info, work, res, exprFlags);
+    }
+
+    return err;
 }
 
-void RFLDrawXlu(void* model) {
-    fn_803D0F04(model, lbl_8041AD18);
+void RFLiInitCharModel(RFLCharModel* model, RFLiCharInfo* info, void* work,
+                       RFLResolution res, u32 exprFlags) {
+    RFLiCharModel* model_;
+    u32 maskSize;
+    u8* maskImages[RFLExp_Max];
+    u32 maskRes;
+    GXTexObj* exprTexObj;
+    u8* image;
+    BOOL setExpr;
+    f32 maxLod;
+    u8 mipmap;
+    int i;
+
+    model_ = (RFLiCharModel*)model;
+
+    model_->resolution = res;
+    maskSize = RFLiGetMaskBufSize(res);
+    maskRes = RFLiGetMaxMaskRsl(res);
+    model_->res = work;
+
+    // Expression texobjs
+    exprTexObj =
+        (GXTexObj*)ROUND_UP_PTR((u8*)work + sizeof(RFLiCharModelRes), 32);
+    for (i = 0; i < RFLExp_Max; i++) {
+        if (exprFlags & (1 << i)) {
+            model_->maskTexObj[i] = exprTexObj;
+            exprTexObj++;
+        } else {
+            model_->maskTexObj[i] = NULL;
+        }
+    }
+
+    // Expression images
+    image = (u8*)ROUND_UP_PTR(exprTexObj, 32);
+    for (i = 0; i < RFLExp_Max; i++) {
+        if (exprFlags & (1 << i)) {
+            maskImages[i] = image;
+            image = (u8*)image + maskSize;
+        } else {
+            maskImages[i] = NULL;
+        }
+    }
+
+    RFLiInitCharModelRes(model_->res, info);
+
+    setExpr = FALSE;
+    mipmap = FALSE;
+    maxLod = 0.0f;
+
+    switch (res) {
+    case RFLResolution_64M:
+        maxLod = 1.0f;
+        mipmap = TRUE;
+        break;
+    case RFLResolution_128M:
+        maxLod = 2.0f;
+        mipmap = TRUE;
+        break;
+    case RFLResolution_256M:
+        maxLod = 3.0f;
+        mipmap = TRUE;
+        break;
+    }
+
+    for (i = 0; i < RFLExp_Max; i++) {
+        if (model_->maskTexObj[i] != NULL) {
+            GXInitTexObj(model_->maskTexObj[i], maskImages[i], maskRes, maskRes,
+                         GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, mipmap);
+
+            if (mipmap) {
+                GXInitTexObjLOD(model_->maskTexObj[i], GX_LIN_MIP_LIN,
+                                GX_LINEAR, 0.0f, maxLod, 0.0f, 0, 0,
+                                GX_ANISO_1);
+            } else {
+                GXInitTexObjLOD(model_->maskTexObj[i], GX_LINEAR, GX_LINEAR,
+                                0.0f, 0.0f, 0.0f, 0, 0, GX_ANISO_1);
+            }
+
+            if (!setExpr) {
+                model_->expression = (RFLExpression)i;
+                setExpr = TRUE;
+            }
+        }
+    }
+
+    RFLiMakeTexture(info, maskImages, res);
 }
 
-extern void PSMTXCopy(const f32 src[3][4], f32 dst[3][4]);
-extern void PSMTXInvXpose(const f32 src[3][4], f32 dst[3][4]);
-
-void RFLSetMtx(f32 dst[3][4], f32 src[3][4]) {
-    f32(*inv)[4] = (f32(*)[4])((u8*)dst + 0x30);
-    PSMTXCopy(src, dst);
-    PSMTXInvXpose(src, inv);
+void RFLSetMtx(RFLCharModel* model, const Mtx mvMtx) {
+    RFLiCharModel* model_ = (RFLiCharModel*)model;
+    PSMTXCopy(mvMtx, model_->posMtx);
+    PSMTXInvXpose(mvMtx, model_->nrmMtx);
 }
 
-// TODO: clean up, give variables real names
-/* jj_803D01E4 */
-extern s32 RFLiPickupCharInfo(void* p);
-extern void RFLiInitCharModel(void* a0, void* p, void* a4, void* a5, void* a6);
-
-s32 RFLInitCharModel(void* a0, void* a1, void* a2, void* a3, void* a4, void* a5, void* a6) {
-    char buf[72];
-    s32 ret = RFLiPickupCharInfo(buf);
-    if (ret == 0) {
-        RFLiInitCharModel(a0, buf, a4, a5, a6);
-    }
-    return ret;
+GXColor RFLGetFavoriteColor(RFLFavoriteColor color) {
+    return cFavoriteColor[color];
 }
 
-/* jj_803D0108 */
-#pragma optimization_level 1
-int RFLiGetMaskBufSize(int arg0);
-
-int RFLGetModelBufferSize(int arg0, unsigned int arg1) {
-    int count;
-    unsigned int one;
-    int sh;
-    int tmp;
-    int base;
-    int y;
-
-    one = 1;
-    count = 0;
-    if (arg1 & (one << count)) {
-        count = 1;
-    }
-    sh = 1;
-    if (arg1 & (one << sh)) {
-        count += 1;
-    }
-    sh = 2;
-    if (arg1 & (one << sh)) {
-        count += 1;
-    }
-    sh = 3;
-    if (arg1 & (one << sh)) {
-        count += 1;
-    }
-    sh = 4;
-    if (arg1 & (one << sh)) {
-        count += 1;
-    }
-    sh = 5;
-    if (arg1 & (one << sh)) {
-        count += 1;
-    }
-    sh = 6;
-    if (arg1 & (one << sh)) {
-        count += 1;
-    }
-    tmp = RFLiGetMaskBufSize(arg0);
-    tmp = tmp * count;
-    base = count << 5;
-    base = (base + 0x1F) & ~0x1F;
-    y = tmp + 0x1F;
-    tmp = base + 0x10000;
-    tmp = tmp + (y & ~0x1F);
-    return tmp - 0x7DA0;
+GXColor RFLiGetFacelineColor(RFLiCharInfo* info) {
+    return cFacelineColor[info->faceline.color];
 }
 
-/* jj_803D063C */
-typedef struct {
-    unsigned char r, g, b, a;
-} Color4;
-
-typedef struct {
-    unsigned char unk0;
-    int unk4;
-    int unk8;
-    int unkC;
-    Color4 unk10;
-    unsigned char unk14;
-} Arg;
-
-void GXSetAlphaCompare(int, int, int, int, int);
-void GXSetBlendMode(int, int, int, int);
-void GXSetZMode(int, int, int);
-void GXSetZCompLoc(unsigned char);
-void GXSetColorUpdate(int);
-void GXSetAlphaUpdate(int);
-void GXSetDither(int);
-void GXSetDstAlpha(int, int);
-void GXSetTevDirect(int);
-void GXSetTevSwapMode(int, int, int);
-void GXSetTevOrder(int, int, int, int);
-void GXSetTevColorIn(int, int, int, int, int);
-void GXSetTevColorOp(int, int, int, int, int, int);
-void GXSetTevAlphaIn(int, int, int, int, int);
-void GXSetTevAlphaOp(int, int, int, int, int, int);
-void RFLLoadMaterialSetting(void*);
-void GXClearVtxDesc(void);
-void GXSetVtxDesc(int, int);
-void GXSetVtxAttrFmt(int, int, int, int, int);
-void GXSetNumTexGens(int);
-void GXSetNumChans(int);
-void GXSetChanCtrl(int, int, int, int, int, int, int);
-void GXSetChanAmbColor(int, Color4*);
-void GXSetChanMatColor(int, Color4*);
-
-#define lbl_8041AD18 ((char*)&lbl_8041AD18)
-extern char lbl_8041AD3C[];
-extern unsigned char lbl_805A49F0;
-extern unsigned char lbl_805A49F1;
-extern unsigned char lbl_805A49F2;
-extern unsigned char lbl_805A49F3;
-
-// TODO: clean up, give variables real names
-void RFLLoadDrawSetting(Arg arg) {
-    Color4 c0;
-    Color4 c1;
-
-    GXSetAlphaCompare(4, 0, 1, 0, 0);
-    GXSetBlendMode(1, 4, 5, 3);
-    GXSetZMode(1, 3, 1);
-    GXSetZCompLoc(arg.unk14);
+void RFLLoadDrawSetting(const RFLDrawSetting* setting) {
+    GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_OR, GX_NEVER, 0);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_COPY);
+    GXSetZMode(1, GX_LEQUAL, 1);
+    GXSetZCompLoc(setting->compLoc);
     GXSetColorUpdate(1);
     GXSetAlphaUpdate(1);
     GXSetDither(0);
     GXSetDstAlpha(0, 0);
-    if (arg.unk0) {
-        GXSetTevDirect(1);
-        GXSetTevSwapMode(1, 0, 0);
-        GXSetTevOrder(1, 0xFF, 0xFF, 4);
-        GXSetTevColorIn(1, 0xF, 0, 0xA, 0xF);
-        GXSetTevColorOp(1, 0, 0, 0, 1, 0);
-        GXSetTevAlphaIn(1, 7, 7, 7, 0);
-        GXSetTevAlphaOp(1, 0, 0, 0, 1, 0);
-        RFLLoadMaterialSetting(lbl_8041AD18);
-        GXClearVtxDesc();
-        GXSetVtxDesc(9, 2);
-        GXSetVtxDesc(0xA, 2);
-        GXSetVtxDesc(0xD, 2);
-        GXSetVtxAttrFmt(0, 9, 1, 3, 8);
-        GXSetVtxAttrFmt(0, 0xA, 0, 3, 0xE);
-        GXSetVtxAttrFmt(0, 0xD, 1, 3, 0xD);
-        GXSetNumTexGens(1);
+
+    if (setting->lightEnable) {
+        GXSetTevDirect(GX_TEVSTAGE1);
+        GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
+        GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                      GX_COLOR0A0);
+        GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_CPREV, GX_CC_RASC,
+                        GX_CC_ZERO);
+        GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_TEV_SCALE_0, 1,
+                        GX_TEVPREV);
+        GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO,
+                        GX_CA_APREV);
+        GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_TEV_SCALE_0, 1,
+                        GX_TEVPREV);
+
+        RFLLoadMaterialSetting(&cDefaultDrawCoreSetting2Tev);
+        RFLLoadVertexSetting(&cDefaultDrawCoreSetting2Tev);
         GXSetNumChans(1);
-        GXSetChanCtrl(0, 1, 0, 0, arg.unk4, arg.unk8, arg.unkC);
-        GXSetChanCtrl(2, 0, 0, 0, 0, 0, 2);
-        c0 = arg.unk10;
-        GXSetChanAmbColor(0, &c0);
-        c1.r = lbl_805A49F0;
-        c1.g = lbl_805A49F1;
-        c1.b = lbl_805A49F2;
-        c1.a = lbl_805A49F3;
-        GXSetChanMatColor(0, &c1);
+
+        GXSetChanCtrl(GX_COLOR0, 1, GX_SRC_REG, GX_SRC_REG, setting->lightMask,
+                      setting->diffuse, setting->attn);
+        GXSetChanCtrl(GX_ALPHA0, 0, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL,
+                      GX_DF_NONE, GX_AF_NONE);
+        GXSetChanAmbColor(GX_COLOR0, setting->ambColor);
+        GXSetChanMatColor(GX_COLOR0, cWhite);
     } else {
-        RFLLoadMaterialSetting(lbl_8041AD3C);
-        GXClearVtxDesc();
-        GXSetVtxDesc(9, 2);
-        GXSetVtxDesc(0xA, 2);
-        GXSetVtxDesc(0xD, 2);
-        GXSetVtxAttrFmt(0, 9, 1, 3, 8);
-        GXSetVtxAttrFmt(0, 0xA, 0, 3, 0xE);
-        GXSetVtxAttrFmt(0, 0xD, 1, 3, 0xD);
-        GXSetNumTexGens(1);
+        RFLLoadMaterialSetting(&cDefaultDrawCoreSetting1Tev);
+        RFLLoadVertexSetting(&cDefaultDrawCoreSetting1Tev);
         GXSetNumChans(0);
     }
 }
-#undef lbl_8041AD18
 
+void RFLDrawOpa(const RFLCharModel* model) {
+    RFLDrawOpaCore(model, &cDefaultDrawCoreSetting2Tev);
+}
+
+void RFLDrawXlu(const RFLCharModel* model) {
+    RFLDrawXluCore(model, &cDefaultDrawCoreSetting2Tev);
+}
+
+static void RFLLoadVertexSetting(const RFLDrawCoreSetting* setting) {
+    GXClearVtxDesc();
+    GXSetVtxDesc(GX_VA_POS, GX_VA_TEX1MTXIDX);
+    GXSetVtxDesc(GX_VA_NRM, GX_VA_TEX1MTXIDX);
+    GXSetVtxDesc(GX_VA_TEX0, GX_VA_TEX1MTXIDX);
+    GXSetVtxAttrFmt(0, GX_VA_POS, 1, 3, 8);
+    GXSetVtxAttrFmt(0, GX_VA_NRM, 0, 3, 14);
+    GXSetVtxAttrFmt(0, GX_VA_TEX0, 1, 3, 13);
+    GXSetNumTexGens(setting->txcGenNum);
+}
+
+void RFLLoadMaterialSetting(const RFLDrawCoreSetting* setting) {
+    GXSetTevSwapModeTable(setting->tevSwapTable, GX_CH_RED, GX_CH_GREEN,
+                          GX_CH_BLUE, GX_CH_ALPHA);
+    GXSetTevSwapModeTable(setting->tevSwapTable + 1, GX_CH_RED, GX_CH_ALPHA,
+                          GX_CH_BLUE, GX_CH_GREEN);
+    GXSetNumTevStages(setting->tevStageNum);
+    GXSetTevDirect(GX_TEVSTAGE0);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_TEV_SCALE_0, 1,
+                    setting->tevOutRegID);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_TEV_SCALE_0, 1,
+                    setting->tevOutRegID);
+    GXSetTevKColorSel(GX_TEVSTAGE0,
+                      (GXTevKColorSel)(setting->tevKColorID + GX_TEV_KCSEL_K0));
+    GXSetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_8_8);
+}
+
+void RFLDrawOpaCore(const RFLCharModel* model,
+                    const RFLDrawCoreSetting* setting) {
+    RFLiCharModel* model_ = (RFLiCharModel*)model;
+    RFLiCharModelRes* res = model_->res;
+
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO,
+                    GX_CA_KONST);
+
+    // @bug Copy-paste error(?)
+    GXSetTevSwapMode(GX_TEVSTAGE0, setting->tevSwapTable,
+                     setting->tevSwapTable);
+    GXSetTevSwapMode(GX_TEVSTAGE0, setting->tevSwapTable,
+                     setting->tevSwapTable);
+
+    GXSetCullMode(setting->reverseCulling ? GX_CULL_FRONT : GX_CULL_BACK);
+
+    GXLoadPosMtxImm(model_->posMtx, setting->posNrmMtxID);
+    GXLoadNrmMtxImm(model_->nrmMtx, setting->posNrmMtxID);
+    GXSetCurrentMtx(setting->posNrmMtxID);
+
+    GXSetTexCoordGen(setting->txcID, GX_TG_MTX2x4, GX_TG_POS, 0x3C);
+    GXSetVtxDesc(GX_VA_TEX0, GX_VA_PNMTXIDX);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                  GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO,
+                    GX_CC_KONST);
+
+    if (res->beardDlSize > 0) {
+        GXSetTevKColor(setting->tevKColorID, cBeardColor[res->beardColor]);
+        GXSetArray(GX_VA_POS, res->beardVtxPos, 6);
+        GXSetArray(GX_VA_NRM, res->beardVtxNrm, 6);
+        GXCallDisplayList(res->beardDl, res->beardDlSize);
+    }
+
+    GXSetTevKColor(setting->tevKColorID, cFacelineColor[res->facelineColor]);
+
+    if (res->noseDlSize > 0) {
+        GXSetArray(GX_VA_POS, res->noseVtxPos, 6);
+        GXSetArray(GX_VA_NRM, res->noseVtxNrm, 6);
+        GXCallDisplayList(res->noseDl, res->noseDlSize);
+    }
+
+    if (res->flipHair) {
+        GXSetCullMode(setting->reverseCulling ? GX_CULL_BACK : GX_CULL_FRONT);
+    }
+
+    if (res->foreheadDlSize > 0) {
+        GXSetArray(GX_VA_POS, res->foreheadVtxPos, 6);
+        GXSetArray(GX_VA_NRM, res->foreheadVtxNrm, 6);
+        GXCallDisplayList(res->foreheadDl, res->foreheadDlSize);
+    }
+
+    if (res->hairDlSize > 0) {
+        GXSetTevKColor(setting->tevKColorID, cHairColor[res->hairColor]);
+        GXSetArray(GX_VA_POS, res->hairVtxPos, 6);
+        GXSetArray(GX_VA_NRM, res->hairVtxNrm, 6);
+        GXCallDisplayList(res->hairDl, res->hairDlSize);
+    }
+
+    GXSetTevOrder(GX_TEVSTAGE0, setting->txcID, setting->texMapID,
+                  GX_COLOR_NULL);
+    GXSetTexCoordGen(setting->txcID, GX_TG_MTX2x4, GX_TG_TEX0, 0x3C);
+    GXSetVtxDesc(GX_VA_TEX0, GX_VA_TEX1MTXIDX);
+
+    if (res->capDlSize > 0) {
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_KONST, GX_CC_TEXC,
+                        GX_CC_KONST);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_TEV_SCALE_3, 1,
+                        setting->tevOutRegID);
+        GXSetTevKColor(setting->tevKColorID,
+                       cFavoriteColor[res->favoriteColor]);
+
+        GXLoadTexObj(&res->capTexObj, setting->texMapID);
+        GXSetArray(GX_VA_POS, res->capVtxPos, 6);
+        GXSetArray(GX_VA_NRM, res->capVtxNrm, 6);
+        GXSetArray(GX_VA_TEX0, res->capVtxTxc, 4);
+        GXCallDisplayList(res->capDl, res->capDlSize);
+
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_TEV_SCALE_0, 1,
+                        setting->tevOutRegID);
+    }
+
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_KONST, GX_CC_TEXC, GX_CC_TEXA,
+                    GX_CC_ZERO);
+    GXSetTevKColor(setting->tevKColorID, cFacelineColor[res->facelineColor]);
+    GXSetTevSwapMode(GX_TEVSTAGE0, setting->tevSwapTable,
+                     (GXTevSwapSel)(setting->tevSwapTable + 1));
+
+    if (res->flipHair) {
+        GXSetCullMode(setting->reverseCulling ? GX_CULL_FRONT : GX_CULL_BACK);
+    }
+
+    GXLoadTexObj(&res->faceTexObj, setting->texMapID);
+    GXSetArray(GX_VA_POS, res->faceVtxPos, 6);
+    GXSetArray(GX_VA_NRM, res->faceVtxNrm, 6);
+    GXSetArray(GX_VA_TEX0, res->faceVtxTxc, 4);
+    GXCallDisplayList(res->faceDl, res->faceDlSize);
+}
+
+void RFLDrawXluCore(const RFLCharModel* model,
+                    const RFLDrawCoreSetting* setting) {
+    RFLiCharModel* model_ = (RFLiCharModel*)model;
+    RFLiCharModelRes* res = model_->res;
+
+    GXSetTevOrder(GX_TEVSTAGE0, setting->txcID, setting->texMapID,
+                  GX_COLOR_NULL);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO,
+                    GX_CA_TEXA);
+    GXSetTevSwapMode(GX_TEVSTAGE0, setting->tevSwapTable,
+                     setting->tevSwapTable);
+
+    GXLoadPosMtxImm(model_->posMtx, setting->posNrmMtxID);
+    GXLoadNrmMtxImm(model_->nrmMtx, setting->posNrmMtxID);
+    GXSetCurrentMtx(setting->posNrmMtxID);
+
+    GXSetTexCoordGen(setting->txcID, GX_TG_MTX2x4, GX_TG_TEX0, 0x3C);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO,
+                    GX_CC_TEXC);
+    GXSetCullMode(setting->reverseCulling ? GX_CULL_FRONT : GX_CULL_BACK);
+
+    GXLoadTexObj(model_->maskTexObj[model_->expression], setting->texMapID);
+    GXSetArray(GX_VA_POS, res->maskVtxPos, 6);
+    GXSetArray(GX_VA_NRM, res->maskVtxNrm, 6);
+    GXSetArray(GX_VA_TEX0, res->maskVtxTxc, 4);
+    GXCallDisplayList(res->maskDl, res->maskDlSize);
+
+    if (res->noselineDlSize > 0) {
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO,
+                        GX_CC_ZERO);
+        GXLoadTexObj(&res->noseTexObj, setting->texMapID);
+        GXSetArray(GX_VA_POS, res->noselineVtxPos, 6);
+        GXSetArray(GX_VA_NRM, res->noselineVtxNrm, 6);
+        GXSetArray(GX_VA_TEX0, res->noselineVtxTxc, 4);
+        GXCallDisplayList(res->noselineDl, res->noselineDlSize);
+    }
+
+    if (res->glassesDlSize > 0) {
+        GXSetTevKColor(setting->tevKColorID, cGlassColor[res->glassesColor]);
+        GXSetCullMode(GX_CULL_NONE);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_KONST, GX_CC_TEXC,
+                        GX_CC_ZERO);
+        GXLoadTexObj(&res->glassesTexObj, setting->texMapID);
+        GXSetArray(GX_VA_POS, res->glassesVtxPos, 6);
+        GXSetArray(GX_VA_NRM, res->glassesVtxNrm, 6);
+        GXSetArray(GX_VA_TEX0, res->glassesVtxTxc, 4);
+        GXCallDisplayList(res->glassesDl, res->glassesDlSize);
+    }
+}

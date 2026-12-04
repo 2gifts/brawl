@@ -15,8 +15,8 @@ const GXRenderModeObj* GetRenderModeObj();
 
 extern "C" {
 const char* fn_803CD478(void);
-u16 fn_803D51A4(void);
-RFLErrcode fn_803D54E0(RFLStoreData* storeData, RFLDataSource source, u16 index);
+u16 RFLGetAvailableOfficialDataNum(void);
+RFLErrcode RFLGetStoreData(RFLStoreData* storeData, RFLDataSource source, u16 index);
 }
 
 gfMii* lbl_805A0088;
@@ -131,7 +131,7 @@ bool gfMii::initialize2(void* arc) {
 void gfMii::processUpdate() { }
 
 bool gfMii::createMyMiiCandidate() {
-    u16 num = fn_803D51A4();
+    u16 num = RFLGetAvailableOfficialDataNum();
     if (num == 0) {
         return false;
     }
@@ -249,7 +249,7 @@ bool gfMii::getMyMiiStoreDataByCreateID(u64 createId, RFLStoreData* storeData) {
         }
     }
     u16 index = found;
-    if (index != 0xFFFF && fn_803D54E0(storeData, RFLDataSource_Official, index) == RFLErrcode_Success) {
+    if (index != 0xFFFF && RFLGetStoreData(storeData, RFLDataSource_Official, index) == RFLErrcode_Success) {
         result = true;
     }
     return result;

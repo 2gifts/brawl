@@ -6,9 +6,11 @@
 namespace nw4r {
 namespace g3d {
 class ResMdl;
+struct DrawResMdlReplacement;
 }
 namespace math {
 struct MTX34;
+struct MTX33;
 struct VEC3;
 }
 }
@@ -19,6 +21,17 @@ public:
     static void operator delete(void*) {}
     virtual ~ScnMdlMod();
     void EnableAllNodeFlags(s8* flags);
+#ifdef GF_SCN_MDL_MOD_CTOR
+    ScnMdlMod(MEMAllocator* pAllocator, nw4r::g3d::ResMdl mdl, nw4r::math::MTX34* pWorldMtxArray, u32* pWorldMtxAttribArray,
+              nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pViewNrmMtxArray, nw4r::math::MTX34* pViewTexMtxArray,
+              int numView, int numViewMtx, nw4r::g3d::DrawResMdlReplacement* pReplacement, u32* pMatBufferDirtyFlag, int unk)
+        : ScnMdl(pAllocator, mdl, pWorldMtxArray, pWorldMtxAttribArray, pViewPosMtxArray, pViewNrmMtxArray, pViewTexMtxArray,
+                 numView, numViewMtx, pReplacement, pMatBufferDirtyFlag, unk) {}
+    static ScnMdlMod* NewScnMdlMod(u8* pBuffer, MEMAllocator* pAllocator, nw4r::g3d::ResMdl mdl, nw4r::math::MTX34* pWorldMtxArray,
+                                   u32* pWorldMtxAttribArray, nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pViewNrmMtxArray,
+                                   nw4r::math::MTX34* pViewTexMtxArray, int numView, int numViewMtx,
+                                   nw4r::g3d::DrawResMdlReplacement* pReplacement, u32* pMatBufferDirtyFlag, int unk);
+#endif
     void EnableNodeFlag(s8* flags, u32 nodeId);
     void EnableNodeFlag(s8* flags, u32* nodeIds, int numNodeIds);
 };

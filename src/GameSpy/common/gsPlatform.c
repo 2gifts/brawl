@@ -135,6 +135,62 @@ int connect(int s, const void* to, int tolen) {
     return -1;
 }
 
+int bind(int s, const void* name, int namelen) {
+    u8 addr[8];
+    int result;
+
+    if (((const u16*)name)[1] == 0) {
+        return 0;
+    }
+    memcpy(addr, name, 8);
+    addr[0] = namelen;
+    result = SOBind(s, addr);
+    if (result >= 0) {
+        return result;
+    }
+    lbl_805A1044 = result;
+    return -1;
+}
+
+int accept(int s, void* addr, int* addrlen) {
+    int result;
+
+    *(u8*)addr = *addrlen;
+    result = SOAccept(s, addr);
+    *addrlen = *(u8*)addr;
+    if (result >= 0) {
+        return result;
+    }
+    lbl_805A1044 = result;
+    return -1;
+}
+
+int recvfrom(int s, char* buf, int len, int flags, void* from, int* fromlen) {
+    int result;
+
+    *(u8*)from = *fromlen;
+    result = SORecvFrom(s, buf, len, 4, from);
+    *fromlen = *(u8*)from;
+    if (result >= 0) {
+        return result;
+    }
+    lbl_805A1044 = result;
+    return -1;
+}
+
+int getsockname(int s, void* name, int* namelen) {
+    int result;
+
+    *(u8*)name = *namelen;
+    result = SOGetSockName(s, name);
+    *namelen = *(u8*)name;
+    if (result >= 0) {
+        return result;
+    }
+    lbl_805A1044 = result;
+    return -1;
+}
+
 int GetReceiveBufferSize(int sock) {
     int size;
     int len = 4;
@@ -181,7 +237,7 @@ int GOAGetLastError(int s) {
 int CanReceiveOnSocket(int sock) {
     int readFlag = 0;
 
-    if (fn_8035C660(sock, &readFlag, NULL, NULL) == 1) {
+    if (GSISocketSelect(sock, &readFlag, NULL, NULL) == 1) {
         return readFlag;
     }
     return 0;
@@ -191,7 +247,7 @@ int CanReceiveOnSocket(int sock) {
 int CanSendOnSocket(int sock) {
     int writeFlag = 0;
 
-    if (fn_8035C660(sock, NULL, &writeFlag, NULL) == 1) {
+    if (GSISocketSelect(sock, NULL, &writeFlag, NULL) == 1) {
         return writeFlag;
     }
     return 0;
@@ -589,7 +645,7 @@ int fn_8035D364(const char *name, Context **out)
 /* jj_8035C660 */
 typedef struct { int fd; int events; int revents; } Poll;
 extern int SOPoll(Poll *, int, long long);
-int fn_8035C660(int fd, int *readable, int *writable, int *error) {
+int GSISocketSelect(int fd, int *readable, int *writable, int *error) {
     Poll p;
     int result;
     p.fd = fd;
@@ -614,3 +670,80 @@ int fn_8035C660(int fd, int *readable, int *writable, int *error) {
     return result;
 }
 
+// HYPOTHESIS: cumulative day-of-year tables (leap, then non-leap) used by gsiSecondsToDate.
+extern const int lbl_8048E804[13];
+extern const int lbl_8048E838[13];
+
+typedef struct {
+    int tm_sec;
+    int tm_min;
+    int tm_hour;
+    int tm_mday;
+    int tm_mon;
+    int tm_year;
+    int tm_wday;
+    int tm_yday;
+    int tm_isdst;
+} GSITime;
+
+GSITime* gsiSecondsToDate(const s64* timer) {
+    s64 t = *timer;
+    int leap = 0;
+    GSITime* tm = (GSITime*)lbl_805347C8;
+    int year;
+    int q;
+    const int* table;
+    const int* p;
+    int days;
+    int mon;
+    int hour;
+    int min;
+
+    if (t < 0) {
+        return NULL;
+    }
+    q = t / 126230400;
+    t -= q * 126230400;
+    year = q * 4 + 70;
+    if (t >= 31536000) {
+        t -= 31536000;
+        year++;
+        if (t >= 31536000) {
+            t -= 31536000;
+            year++;
+            if (t >= 31622400) {
+                year++;
+                t -= 31622400;
+            } else {
+                leap = 1;
+            }
+        }
+    }
+    tm->tm_year = year;
+    days = t / 86400;
+    t -= days * 86400;
+    tm->tm_yday = days;
+    table = lbl_8048E838;
+    if (leap) {
+        table = lbl_8048E804;
+    }
+    p = table + 1;
+    mon = 1;
+    while (*p < days) {
+        p++;
+        mon++;
+    }
+    mon--;
+    tm->tm_mon = mon;
+    tm->tm_mday = tm->tm_yday - table[mon];
+    tm->tm_wday = ((int)(*timer / 86400) + 4) % 7;
+    hour = t / 3600;
+    t -= hour * 3600;
+    tm->tm_hour = hour;
+    min = t / 60;
+    t -= min * 60;
+    tm->tm_min = min;
+    tm->tm_isdst = 0;
+    tm->tm_sec = t;
+    return tm;
+}

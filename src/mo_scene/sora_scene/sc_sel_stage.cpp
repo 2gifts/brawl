@@ -44,7 +44,7 @@ public:
         m_unk14 = 0xFF;
         m_flagC = 0;
     }
-    ~scResourceLoaderEx() { fn_1_406C(reinterpret_cast<scResourceLoader*>(this)); }
+    ~scResourceLoaderEx() { reinterpret_cast<scResourceLoader*>(this)->freeResource(); }
 };
 
 // Starts the read of a pack of the scene module into the archive (scResourceLoader of the scene module).
@@ -55,7 +55,6 @@ extern "C" MenuRoot* fn_800AFBFC(const char* name, int heap, gfArchive* archive,
 // Gets the data of the file with that number from the archive (main module).
 extern "C" void* fn_800B03F0(gfArchive* archive, int index);
 // Tells whether the pack is read.
-extern "C" bool fn_1_3E50(scResourceLoaderEx* loader);
 
 // What the scene gives to the stage selection screen (the layout of muSelectStageTask::Param; this scene's constructor
 // sets every member).
@@ -233,7 +232,7 @@ s32 scSelStage::exit() {
 // Runs the stage selection screen; when it decides, the choice is written to the data of the game and the scene ends.
 s32 scSelStage::process() {
     if (m_task == NULL) {
-        if (!fn_1_3E50(m_loader)) {
+        if (!reinterpret_cast<scResourceLoader*>(m_loader)->isLoaded()) {
             return 0;
         }
         m_unk364 = fn_800AFBFC("SelectStageTask", 0x70, m_archive, 10);

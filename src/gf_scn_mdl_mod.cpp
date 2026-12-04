@@ -1,7 +1,9 @@
+#define GF_SCN_MDL_MOD_CTOR
 #include <gf/gf_scn_mdl_mod.h>
 #include <nw4r/g3d/g3d_resmdl.h>
 #include <nw4r/math/math_types.h>
 #include <types.h>
+#include <revolution/MEM/mem_allocator.h>
 
 ScnMdlMod::~ScnMdlMod() {}
 
@@ -72,6 +74,16 @@ void ScnMdlMod::EnableNodeFlag(s8* flags, u32* nodeIds, int numNodeIds) {
     flags[maxIndex] = 2;
 }
 
+ScnMdlMod* ScnMdlMod::NewScnMdlMod(u8* pBuffer, MEMAllocator* pAllocator, nw4r::g3d::ResMdl mdl,
+                                   nw4r::math::MTX34* pWorldMtxArray, u32* pWorldMtxAttribArray,
+                                   nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pViewNrmMtxArray,
+                                   nw4r::math::MTX34* pViewTexMtxArray, int numView, int numViewMtx,
+                                   nw4r::g3d::DrawResMdlReplacement* pReplacement, u32* pMatBufferDirtyFlag, int unk) {
+    return new (pBuffer) ScnMdlMod(pAllocator, mdl, pWorldMtxArray, pWorldMtxAttribArray, pViewPosMtxArray,
+                                   pViewNrmMtxArray, pViewTexMtxArray, numView, numViewMtx, pReplacement,
+                                   pMatBufferDirtyFlag, unk);
+}
+
 // TODO: clean up, give variables real names
 extern "C" void fn_8004755C(void) {}
 
@@ -135,3 +147,5 @@ int fn_8004805C(void* unused, unsigned int* p) {
 }
 }
 
+
+#define GF_SCN_MDL_MOD_CTOR_SRC

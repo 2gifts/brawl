@@ -1,25 +1,50 @@
 #include <types.h>
 
-// TODO: clean up, give variables real names
-extern int lbl_805644C0[];
+// Keep local calls out of line, as the original calls them (fn_803EAE34 calls PFVOL_GetVolumeFromDrvChar).
+#pragma auto_inline off
+
+// HYPOTHESIS: a per-context slot of the volume set: owner flag, context id, current volume.
+typedef struct PF2_CUR_VOL {
+    u32 stat;
+    s32 context_id;
+    void *p_vol;
+} PF2_CUR_VOL;
+
+// HYPOTHESIS: head of the PrFile2 volume set (lbl_805644C0): the per-context current volume
+// slots and the critical section guarding them.
+typedef struct PF2_VOL_SET_HEAD {
+    PF2_CUR_VOL cur[4];
+    s32 num_attached_drives;
+    s32 num_mounted_volumes;
+    u32 config;
+    void *param;
+    s32 last_error;
+    s32 last_driver_error;
+    void *codeset[6];
+    u32 setting;
+    u32 critical[4];
+    u8 unk74[0xA0 - 0x74];
+    u8 volumes[26][0x1FC8];
+} PF2_VOL_SET_HEAD;
+
+extern PF2_VOL_SET_HEAD lbl_805644C0;
 
 int fn_803EA188(void) {
-    return lbl_805644C0[0x10];
+    return ((int *)&lbl_805644C0)[0x10];
 }
 
 
-extern char *fn_803EA100(s8);
-extern int lbl_805644C0[];
+extern char *PFVOL_GetVolumeFromDrvChar(s8);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 s32 fn_803EAE34(s8 arg0, s32 *arg1) {
     char *p;
     u16 v;
 
-    p = fn_803EA100(arg0);
+    p = PFVOL_GetVolumeFromDrvChar(arg0);
     v = *(u16 *)(p + 0x1F8C);
     if (!(v & 8)) {
-        lbl_805644C0[0x10] = 9;
+        ((int *)&lbl_805644C0)[0x10] = 9;
         *(s32 *)(p + 0x1F80) = 9;
         return 9;
     }
@@ -178,3 +203,160 @@ done:
 }
 #undef lbl_805644C0
 
+
+/* PFVOL_GetCurrentVolume / PFVOL_GetCurrentDir */
+#undef lbl_805644C0
+extern void PF_enterCritical(void *);
+extern void PF_exitCritical(void *);
+
+// HYPOTHESIS: a directory entry copied by value, 0x240 bytes.
+typedef struct PF2_DIR_ENT_RAW {
+    u32 raw[0x90];
+} PF2_DIR_ENT_RAW;
+
+// HYPOTHESIS: a per-context current directory slot of a volume.
+typedef struct PF2_CUR_DIR {
+    u32 stat;
+    s32 context_id;
+    PF2_DIR_ENT_RAW directory;
+} PF2_CUR_DIR;
+
+typedef struct PF2_VOL_CD {
+    u8 unk0[0x1654];
+    PF2_CUR_DIR current_dir[4];
+    u8 unk1F74[0x1F8C - 0x1F74];
+    u16 flags;
+} PF2_VOL_CD;
+
+void *PFVOL_GetCurrentVolume(void)
+{
+    void *p_vol;
+    s32 context_id;
+    u32 i;
+    PF_enterCritical(lbl_805644C0.critical);
+    p_vol = 0;
+    fn_803EBBDC(&context_id);
+    for (i = 1; i < 4; i++) {
+        if ((lbl_805644C0.cur[i].stat & 1) && context_id == lbl_805644C0.cur[i].context_id) {
+            p_vol = lbl_805644C0.cur[i].p_vol;
+            break;
+        }
+    }
+    if (i == 4) {
+        if (find_id(context_id)) {
+            for (i = 1; i < 4; i++) {
+                if (!(lbl_805644C0.cur[i].stat & 1)) {
+                    lbl_805644C0.cur[i].stat |= 1;
+                    lbl_805644C0.cur[i].context_id = context_id;
+                    p_vol = lbl_805644C0.cur[i].p_vol;
+                    break;
+                }
+            }
+        } else {
+            p_vol = lbl_805644C0.cur[0].p_vol;
+        }
+    }
+    PF_exitCritical(lbl_805644C0.critical);
+    return p_vol;
+}
+
+s32 PFVOL_GetCurrentDir(PF2_VOL_CD *p_vol, PF2_DIR_ENT_RAW *p_current_dir)
+{
+    s32 context_id;
+    u32 i;
+    if (!(p_vol->flags & 8))
+        return 9;
+    PF_enterCritical(lbl_805644C0.critical);
+    fn_803EBBDC(&context_id);
+    for (i = 1; i < 4; i++) {
+        if ((p_vol->current_dir[i].stat & 1) && context_id == p_vol->current_dir[i].context_id) {
+            *p_current_dir = p_vol->current_dir[i].directory;
+            break;
+        }
+    }
+    if (i == 4) {
+        if (find_id(context_id)) {
+            for (i = 1; i < 4; i++) {
+                if (!(p_vol->current_dir[i].stat & 1)) {
+                    p_vol->current_dir[i].stat |= 1;
+                    p_vol->current_dir[i].context_id = context_id;
+                    *p_current_dir = p_vol->current_dir[i].directory;
+                    break;
+                }
+            }
+        } else {
+            *p_current_dir = p_vol->current_dir[0].directory;
+        }
+    }
+    PF_exitCritical(lbl_805644C0.critical);
+    return 0;
+}
+
+/* PFVOL_InitModule */
+extern void fn_803EAEAC(void);
+extern void fn_803EB068(void);
+extern void fn_803EB2D0(void);
+extern void fn_803EB304(void);
+extern void fn_803EB380(void);
+extern void PFCODE_CP932_isUnicodeMBchar(void);
+extern void *VFipf_memset(void *, int, u32);
+extern void fn_803EBA40(void *);
+extern void fn_803EBB4C(void);
+
+s32 PFVOL_InitModule(u32 config, void *param)
+{
+    void *p_vol;
+    s32 i;
+    if (config & 0x10000) {
+        lbl_805644C0.config |= 0x10000;
+    } else {
+        lbl_805644C0.config &= ~0x10000;
+    }
+    lbl_805644C0.cur[0].p_vol = lbl_805644C0.volumes[0];
+    lbl_805644C0.cur[1].p_vol = lbl_805644C0.volumes[0];
+    lbl_805644C0.cur[2].p_vol = lbl_805644C0.volumes[0];
+    lbl_805644C0.cur[3].p_vol = lbl_805644C0.volumes[0];
+    lbl_805644C0.cur[0].stat |= 1;
+    lbl_805644C0.num_attached_drives = 0;
+    lbl_805644C0.num_mounted_volumes = 0;
+    if (config & 0x10000) {
+        lbl_805644C0.config |= 0x10000;
+    } else {
+        lbl_805644C0.config &= ~0x10000;
+    }
+    lbl_805644C0.param = param;
+    lbl_805644C0.last_error = 0;
+    lbl_805644C0.last_driver_error = 0;
+    lbl_805644C0.setting = 1;
+    lbl_805644C0.codeset[0] = (void *)fn_803EAEAC;
+    lbl_805644C0.codeset[1] = (void *)fn_803EB068;
+    lbl_805644C0.codeset[2] = (void *)fn_803EB2D0;
+    lbl_805644C0.codeset[3] = (void *)fn_803EB304;
+    lbl_805644C0.codeset[4] = (void *)fn_803EB380;
+    lbl_805644C0.codeset[5] = (void *)PFCODE_CP932_isUnicodeMBchar;
+    p_vol = lbl_805644C0.volumes[0];
+    i = 0;
+    do {
+        VFipf_memset(p_vol, 0, 0x1FC8);
+        i++;
+        p_vol = (u8 *)p_vol + 0x1FC8;
+    } while (i < 26);
+    fn_803EBA40(lbl_805644C0.critical);
+    fn_803EBB4C();
+    return 0;
+}
+
+/* PFVOL_GetVolumeFromDrvChar */
+extern s32 VFipf_toupper(s32);
+
+char *PFVOL_GetVolumeFromDrvChar(s8 drv_char)
+{
+    s16 index = VFipf_toupper(drv_char) - 'A';
+    PF_enterCritical(lbl_805644C0.critical);
+    if (index < 0 || index >= 26) {
+        PF_exitCritical(lbl_805644C0.critical);
+        return 0;
+    }
+    PF_exitCritical(lbl_805644C0.critical);
+    return (char *)lbl_805644C0.volumes[index];
+}

@@ -18,7 +18,6 @@ void fn_80106A64(IfAdvMngr* mngr, void* res1, void* res2, void* res3, void* res4
 void fn_80106D10(IfAdvMngr* mngr);
 void fn_80106E48(IfAdvMngr* mngr);
 void fn_1_3C68(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size);
-bool fn_1_3E50(scResourceLoader* loader);
 void fn_27_23B44C(stLoader* loader, void** res1, void** res2, void** res3, void** res4);
 }
 
@@ -72,7 +71,7 @@ void stLoaderInfoAdventure::processBegin() {
                 break;
             case 2:
                 if (advMngr != NULL) {
-                    if (!fn_1_3E50(m_loader)) {
+                    if (!m_loader->isLoaded()) {
                         break;
                     }
                     if (!fn_80106E40(advMngr)) {

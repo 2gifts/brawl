@@ -720,6 +720,93 @@ int gfFileIO::getFileNumSD(const char* path) {
     return count;
 }
 
+// HYPOTHESIS: the first 0x18 bytes of gfFileIORequest, the part readFile hands to the per-medium readers as a copy.
+struct gfFileIOReadCopy {
+    char* m_pFilepath;
+    int m_offset;
+    int m_readLen;
+    void* m_dest;
+    const void* m_heap;
+    s32 m_returnStatus : 8;
+    u8 m_vfUnk : 8;
+    u16 pad;
+};
+
+int gfFileIO::readFile(gfFileIORequest* request) {
+    char path[0x80];
+    gfFileIOReadCopy copy;
+    int result;
+    FS_TYPE type = checkFSType(request->m_pFilepath);
+    char* filepath = request->m_pFilepath;
+    int alt = *(int*)lbl_8059FFD8;
+    u32 len = strlen(filepath);
+    char* p = filepath;
+    for (u32 i = 0; i < len; i++) {
+        if (*p == ':') {
+            strncpy(path, p + 1, 0x80);
+            goto copied;
+        }
+        p++;
+    }
+    strncpy(path, filepath, 0x80);
+copied:
+    copy = *(gfFileIOReadCopy*)request;
+    copy.m_pFilepath = path;
+    result = 2;
+    switch (type) {
+    case 0:
+        result = 1;
+        break;
+    case 1:
+        result = readDVDFile((gfFileIORequest*)&copy);
+        break;
+    case 2:
+        result = readNANDFile((gfFileIORequest*)&copy);
+        break;
+    case 4:
+        copy.m_vfUnk = request->m_pFilepath[2] - '0';
+        result = readVFFile((gfFileIORequest*)&copy);
+        break;
+    case 3:
+        result = readSDFile((gfFileIORequest*)&copy);
+        break;
+    }
+    if (type == alt) {
+        if (type == 1) {
+            alt = 0;
+        } else if (type == 0) {
+            alt = 1;
+        }
+    }
+    if (result != 0) {
+        switch (alt) {
+        case 0:
+            result = 1;
+            break;
+        case 1:
+            result = readDVDFile((gfFileIORequest*)&copy);
+            break;
+        case 2:
+            result = readNANDFile((gfFileIORequest*)&copy);
+            break;
+        case 3:
+            result = readSDFile((gfFileIORequest*)&copy);
+            break;
+        case 6:
+            result = 2;
+            break;
+        }
+    }
+    if (result == 0) {
+        request->m_readLen = copy.m_readLen;
+        request->m_dest = copy.m_dest;
+    } else if (result == 2) {
+        gfErrorCheck::check();
+    }
+    request->m_returnStatus = result;
+    return result;
+}
+
 int gfFileIO::writeVFFile(gfFileIORequest* request) {
     gfFileIOLock lock(&lbl_80494910.m_mutex);
     char path[0x80];

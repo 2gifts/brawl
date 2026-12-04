@@ -1,12 +1,12 @@
 #include <mu/adv/mu_adv_game_over.h>
 #include <mu/menu.h>
+#include <mu/mu_resource_loader.h>
 #include <sr/sr_common.h>
 #include <ty/ty_fig_listmng.h>
 #include <ty/ty_seal_listmng.h>
 #include <types.h>
 
 // Tells whether the pack of the scene module is read (scResourceLoader of the scene module).
-extern "C" bool fn_1_3E50(scResourceLoader* loader);
 
 extern "C" muAdvGameOverTask* fn_33_44(muAdvGameOverTask* task,
         const muAdvGameOverTaskParam* param);
@@ -33,7 +33,7 @@ bool muAdvGameOverTask::preLoad() {
 
 bool muAdvGameOverTask::checkLoadFinish() const {
     bool loaded = false;
-    if (fn_1_3E50(unk3F4)) {
+    if (unk3F4->isLoaded()) {
         if (muMenu::isLoadFinishMenuSound()) {
             loaded = true;
         }
@@ -470,7 +470,6 @@ extern "C" {
 extern u8 lbl_33_data_164[];
 extern void* g_efScreen;
 void fn_800AD87C(void*, int);
-void fn_1_406C(void*);
 void __dt__14gfFileIOHandleFv(void*, int);
 void __dl__FPv(void*);
 void reset__8efScreenFv(void*);
@@ -515,7 +514,7 @@ void* fn_33_708(u8* object, int deleting) {
         h = *(void**)(object + 0x3f4);
         if (h) {
             if (h) {
-                fn_1_406C(h);
+                static_cast<scResourceLoader*>(h)->freeResource();
                 __dt__14gfFileIOHandleFv(h, -1);
                 __dl__FPv(h);
             }

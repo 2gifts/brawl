@@ -48,6 +48,12 @@ public:
                       const math::VEC3& rPos, const math::VEC3& rAxisA,
                       const math::VEC3& rAxisB, f32 pivot, f32 t);
 
+    typedef void (*CalcAheadFuncStripe)(math::VEC3*, AheadContextStripe*, Particle*);
+    void DrawStripeTube_ConnectNone(AheadContextStripe* pContext, int param);
+    void CalcVertexTube(VertexTube* pVertex, AheadContextStripe* pContext, int param, Particle* pParticle,
+                        CalcAheadFuncStripe pCalcAhead, f32 pivotX, f32 pivotY, f32 t);
+    void DrawTubeSegment(const VertexTube& rPrev, const VertexTube& rCur, int param, int option,
+                         const Trigonometric* pTrigonometric);
     static void CalcAhead_Particle_Stripe(math::VEC3* pAxisY,
                                           AheadContextStripe* pContext,
                                           Particle* pParticle);

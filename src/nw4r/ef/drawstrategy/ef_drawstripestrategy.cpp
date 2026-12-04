@@ -322,6 +322,56 @@ void DrawStripeStrategy::DrawStripe(AheadContextStripe* pContext, int param,
 
 #pragma dont_inline reset
 
+void DrawStripeStrategy::DrawStripeTube_ConnectNone(AheadContextStripe* pContext, int param) {
+    ParticleManager* pManager = pContext->mCommon.mParticleManager;
+
+    const EmitterDrawSetting& rSetting = *pManager->mResource->GetEmitterDrawSetting();
+
+    CalcAheadFuncStripe pCalcAhead = (CalcAheadFuncStripe)GetCalcAheadFunc(pManager);
+
+    u16 drawOrder = rSetting.mFlags & EmitterDrawSetting::FLAG_DRAW_ORDER;
+
+    GetFirstDrawParticleFunc pGetFirst = GetGetFirstDrawParticleFunc(drawOrder);
+    GetNextDrawParticleFunc pGetNext = GetGetNextDrawParticleFunc(drawOrder);
+
+    f32 pivotX = rSetting.pivotX * 0.01f;
+    f32 pivotY = rSetting.pivotY * 0.01f;
+
+    int count = pManager->mActivityList.mNumActive;
+
+    f32 step;
+    switch (GetStripeTexmapType(rSetting)) {
+    case 0:
+    default:
+        step = 1.0f / (f32)(count - 1);
+        break;
+    case 0x40:
+        step = 1.0f;
+        break;
+    }
+
+    int index = 0;
+    int inc = 1;
+    if (drawOrder != 0) {
+        index = count - 1;
+        inc = -1;
+    }
+
+    Particle* pParticle = pGetFirst(pManager);
+    VertexTube cur;
+    CalcVertexTube(&cur, pContext, param, pParticle, pCalcAhead, pivotX, pivotY, step * index);
+    index += inc;
+    pParticle = pGetNext(pManager, pParticle);
+
+    while (pParticle != NULL) {
+        VertexTube prev = cur;
+        CalcVertexTube(&cur, pContext, param, pParticle, pCalcAhead, pivotX, pivotY, step * index);
+        DrawTubeSegment(prev, cur, param, rSetting.typeOption0, pContext->mTrigonometric);
+        pParticle = pGetNext(pManager, pParticle);
+        index += inc;
+    }
+}
+
 } // namespace ef
 } // namespace nw4r
 

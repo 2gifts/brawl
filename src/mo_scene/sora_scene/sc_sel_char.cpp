@@ -42,14 +42,13 @@ public:
         m_unk14 = 0xFF;
         m_flagC = 0;
     }
-    ~scResourceLoaderEx() { fn_1_406C(reinterpret_cast<scResourceLoader*>(this)); }
+    ~scResourceLoaderEx() { reinterpret_cast<scResourceLoader*>(this)->freeResource(); }
 };
 
 // Starts the read of a pack of the scene module into the archive (scResourceLoader of the scene module).
 extern "C" void fn_1_3C68(scResourceLoaderEx* loader, int heap, const char* path, gfArchive* archive, int size);
 
 // Tells whether the pack is read.
-extern "C" bool fn_1_3E50(scResourceLoaderEx* loader);
 // Hands the archives that the packs are read into to the loaders (scene module).
 extern "C" void fn_1_3F04(scResourceLoaderEx* loader, gfArchive* archive, gfArchive* main, int unk);
 extern "C" void fn_1_3F84(scResourceLoaderEx* loader, gfArchive* archive, int unk);
@@ -168,10 +167,10 @@ public:
     muSelCharTask* createTask();
     // Tells whether both packs are read.
     bool isLoaded() {
-        if (fn_1_3E50(m_loader) == 0) {
+        if (reinterpret_cast<scResourceLoader*>(m_loader)->isLoaded() == 0) {
             return false;
         }
-        return fn_1_3E50(m_loader2);
+        return reinterpret_cast<scResourceLoader*>(m_loader2)->isLoaded();
     }
 };
 static_assert(sizeof(scSelChar) == 0x41C, "Class is wrong size!");

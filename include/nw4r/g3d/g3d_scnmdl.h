@@ -3,12 +3,18 @@
 // Local shadow of include/nw4r/include/nw4r/g3d/g3d_scnmdl.h: ScnMdl::CopiedMatAccess is 0x34 bytes, not 0x30.
 
 #include <StaticAssert.h>
+#ifdef GF_SCN_MDL_MOD_CTOR
+#include <revolution/MEM/mem_allocator.h>
+#endif
 #include <nw4r/g3d/g3d_resmat.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
 
 namespace nw4r {
     namespace g3d {
 
+#ifdef GF_SCN_MDL_MOD_CTOR
+        struct DrawResMdlReplacement;
+#endif
         // TODO ScnMdlSimple and all subsequent classes
         class ScnMdl : public ScnMdlSimple {
         private:
@@ -42,6 +48,11 @@ namespace nw4r {
                 u8* mpVis;        // at 0x8
             };
 
+#ifdef GF_SCN_MDL_MOD_CTOR
+            ScnMdl(MEMAllocator* pAllocator, ResMdl mdl, math::MTX34* pWorldMtxArray, u32* pWorldMtxAttribArray,
+                   math::MTX34* pViewPosMtxArray, math::MTX33* pViewNrmMtxArray, math::MTX34* pViewTexMtxArray,
+                   int numView, int numViewMtx, DrawResMdlReplacement* pReplacement, u32* pMatBufferDirtyFlag, int unk);
+#endif
             // TODO
             virtual u32 IsDerivedFrom(int* unk1);
             virtual void G3dProc(int unk1, int unk2, int unk3);

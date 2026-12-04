@@ -380,6 +380,45 @@ if(match) self->mod->data->obj64->slot18(0x12000004,self->mod);
 }
 }
 
+extern "C" float lbl_27_rodata_78DC;
+inline float directionSign(float v) { return v < lbl_27_rodata_78DC ? -1 : 1; }
+void wnPopoIceShot::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    if (collisionLog != nullptr) {
+        u8 kind = collisionLog->m_kind;
+        if (kind == 2 || kind == 3) {
+            if (kind == 3) {
+                int team = m_moduleAccesser->getReflectModule().getTeam();
+                if (team == m_moduleAccesser->getTeamModule().getTeam()->getNo()) {
+                    return;
+                }
+                m_moduleAccesser->getTeamModule().setTeam(team, true);
+                m_moduleAccesser->getTeamModule().setHitTeam(team);
+                m_moduleAccesser->getTeamModule().setTeamOwnerId(m_moduleAccesser->getReflectModule().getTaskId());
+                m_moduleAccesser->getWorkManageModule().onFlag(0x12000004);
+            } else {
+                Vec3f diff;
+                Vec3f target;
+                Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
+                short flag = -1;
+                Vec2f delta;
+                target = collisionLog->m_pos;
+                Vec3fSub(&diff, &target, &pos);
+                delta.m_x = diff.m_x;
+                delta.m_y = diff.m_y;
+                float a = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(flag)).m_x < lbl_27_rodata_78DC ? -1 : 1;
+                float b = directionSign(delta.m_x);
+                bool match = b == a;
+                if (match) {
+                    m_moduleAccesser->getWorkManageModule().onFlag(0x12000004);
+                }
+            }
+            m_moduleAccesser->getWorkManageModule().onFlag(0x12000005);
+        } else if (kind != 0) {
+            m_moduleAccesser->getWorkManageModule().onFlag(0x12000006);
+        }
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_34CA68 {
 extern "C" void fn_27_34CF20(void*, void*);

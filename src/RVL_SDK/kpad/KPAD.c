@@ -615,3 +615,111 @@ void reset_kpad(void *arg0) {
     *(u8 *)(p + 0x10F) = 0;
     *(u8 *)(p + 0x51E) = 1;
 }
+
+/* HYPOTHESIS: stick state and raw sample layouts, from the offsets used */
+typedef struct {
+    u32 w0, w4, w8;
+    Pair a;
+    Pair b;
+    f32 trigL;
+    f32 trigR;
+} StickExt;
+typedef struct {
+    Pair origin;
+    f32 f8, fC, f10, f14, f18;
+} StickNunchuk;
+typedef union {
+    StickNunchuk nun;
+    StickExt ext;
+} StickU;
+typedef struct {
+    u8 pad0[0x60];
+    StickU stick;
+    u8 pad84[0x4D0 - 0x84];
+    u16 h4D0;
+    u8 pad4D2[2];
+    u16 h4D4;
+    u16 h4D6;
+    u8 pad4D8[0x51E - 0x4D8];
+    u8 reinit;
+} StickChan;
+typedef struct {
+    u8 pad0[0x28];
+    u8 mode;
+    u8 pad29[3];
+    s16 x2C;
+    s16 y2E;
+    union {
+        struct { s8 x, y; } b;
+        s16 x30;
+    } u30;
+    s16 y32;
+    u8 trigL;
+    u8 trigR;
+    u8 type;
+} StickRaw;
+extern int lbl_8059ED5C, lbl_8059ED60;
+extern int lbl_8059ED64, lbl_8059ED68, lbl_8059ED6C, lbl_8059ED70;
+
+void read_kpad_stick(StickChan* p, StickRaw* in) {
+    void (*clamp)(float*, int, int, int, int) = clamp_stick_cross;
+    StickU* s = &p->stick;
+    u8 mode;
+    if (*(int*)lbl_805A0CA8 != 0) {
+        clamp = clamp_stick_circle;
+    }
+    mode = in->mode;
+    if (mode == 1 && (u8)(in->type + 253) <= 2) {
+        {
+            if (p->reinit != 0) {
+                p->reinit = 0;
+                s->nun.origin = lbl_805A0CB0;
+                s->nun.f10 = lbl_805A39E8;
+                s->nun.f8 = lbl_805A39E8;
+                s->nun.fC = lbl_805A39F4;
+                s->nun.f14 = lbl_805A39F8;
+                s->nun.f18 = lbl_805A39E8;
+            }
+            clamp((float*)&s->nun.origin, in->u30.b.x, in->u30.b.y, lbl_8059ED5C, lbl_8059ED60);
+        }
+    } else if (mode == 2 && (u8)(in->type + 250) <= 2) {
+        {
+            if (p->reinit != 0) {
+                p->reinit = 0;
+                s->ext.a = lbl_805A0CB0;
+                s->ext.b = lbl_805A0CB0;
+                s->ext.trigR = lbl_805A39E8;
+                s->ext.trigL = lbl_805A39E8;
+                s->ext.w8 = 0;
+                s->ext.w4 = 0;
+                s->ext.w0 = 0;
+                p->h4D4 = 0;
+                p->h4D6 = p->h4D0;
+            }
+            clamp((float*)&s->ext.a, in->x2C, in->y2E, lbl_8059ED64, lbl_8059ED68);
+            clamp((float*)&s->ext.b, in->u30.x30, in->y32, lbl_8059ED64, lbl_8059ED68);
+            {
+            int hi = lbl_8059ED70;
+            int lo = lbl_8059ED6C;
+            if (in->trigL <= lo) {
+                s->ext.trigL = lbl_805A39E8;
+            } else if (in->trigL >= hi) {
+                s->ext.trigL = lbl_805A39F8;
+            } else {
+                s->ext.trigL = (f32)(in->trigL - lo) / (f32)(hi - lo);
+            }
+            }
+            {
+            int hi = lbl_8059ED70;
+            int lo = lbl_8059ED6C;
+            if (in->trigR <= lo) {
+                s->ext.trigR = lbl_805A39E8;
+            } else if (in->trigR >= hi) {
+                s->ext.trigR = lbl_805A39F8;
+            } else {
+                s->ext.trigR = (f32)(in->trigR - lo) / (f32)(hi - lo);
+            }
+            }
+        }
+    }
+}

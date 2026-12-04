@@ -1,3 +1,4 @@
+#define SO_BUILDER_HELPERS_WEAK
 // wnemSimple and wnemSwHolder, the enemies' weapon articles (wnemSimple is a full Weapon built from the module builders,
 // wnemSwHolder a small holder that activates a pooled wnemSimple). The unit starts with the holder.
 //

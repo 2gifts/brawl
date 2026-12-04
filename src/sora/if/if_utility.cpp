@@ -94,6 +94,17 @@ void utility::AutoFile::clear() {
     }
 }
 
+utility::StandardTask::StandardTask(const char* name, Heaps::HeapType resHeap)
+    : gfTask(name, Category_Menu, 0xF, 8, true), m_unk40(0), m_unk42_7(true), m_unk42_6(false), m_unk42_5(false),
+      m_resHeap(resHeap) {
+    m_cameraPath[0] = 0;
+    strcat(m_cameraPath, "/menu/defaultcamera/CharacterSelect");
+}
+
+utility::StandardMenu::StandardMenu(const char* name, int pads, Heaps::HeapType resHeap) : StandardTask(name, resHeap) {
+    fn_800B96E8(&m_controller, pads);
+}
+
 utility::StandardTask::~StandardTask() {
     if (m_unk42_5) {
         g_gfApplication->unkD0.startKeepScreen();

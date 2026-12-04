@@ -1,6 +1,9 @@
 #include <types.h>
 #include <FAT/pf2.h>
 
+// The original calls the small PFENT helpers out of line.
+#pragma auto_inline off
+
 // Function bodies below are derived from https://github.com/jj-link/brawl.
 
 extern void fn_803EBBE0(s32 *, s32 *);
@@ -525,9 +528,378 @@ s32 PFENT_LoadLFNEntryFieldsFromBuf(PF2_DIR_ENT* p_ent, const u8* buf) {
 }
 
 
-u32 fn_803E8BD0(PF_STR* pattern, u32* index);
-s32 fn_803DEF54(PF2_ENT_ITER* p_iter, u32 may_allocate);
-s32 fn_803DC790(PF2_DIR_ENT* p_ent, PF2_ENT_ITER* p_iter, PF2_STR* p_pattern, u8 attr_required, u8 attr_unwanted, u32* logical_index);
+s8* VFipf_strcpy(s8* dst, const s8* src);
+s32 PFENT_ITER_Advance(PF2_ENT_ITER* p_iter, u32 may_allocate);
+s32 PFPATH_cmpNameUni(u16* p_long, PF_STR* p_pattern);
+s32 PFPATH_cmpName(const s8* sShort, PF_STR* p_pattern, u32 is_short_search);
+s32 PFPATH_getLongNameformShortName(s8* short_name, s8* long_name, u8 small_letter_flag);
+s32 PFPATH_transformInUnicode(u16* dst, const s8* src);
+s32 PFPATH_parseShortNameNumeric(s8* name, u32 num);
+int PFPATH_cmpTailSFN(const char* sfn_name, const char* pattern);
+
+static s32 PFENT_compareEntry(PF2_DIR_ENT* p_ent, const u8* buf, PF_STR* p_pattern, u8 attr, u8 attr_required, u8 attr_unwanted, u32* logical_index) {
+    u8 name_buf[11];
+    u8 sum;
+    u16 i;
+    s32 is_match = 1;
+    u32 match = 1;
+    u32 is_valid;
+
+    is_valid = attr & 0xF;
+    if ((s32)is_valid == 0xF) {
+        is_match = 1;
+    } else {
+        if (attr == 0) {
+            attr = 0x40;
+        }
+        if (attr_required & 0x80) {
+            s32 unwanted = attr_unwanted & 0x7F;
+            s32 required = attr_required & 0x7F;
+
+            if ((required != 0 && (attr & required) != required) ||
+                (unwanted != 0 && (attr & unwanted) == unwanted)) {
+                match = 0;
+            }
+        } else if (attr_required != 0x7F && attr != attr_required &&
+                   ((attr & attr_required) == 0 || (attr & attr_unwanted) != 0)) {
+            match = 0;
+        }
+        if (match == 0) {
+            is_match = 1;
+        } else {
+            if ((attr & 8) != 0) {
+                p_ent->num_entry_LFNs = 0;
+                p_ent->long_name[0] = 0;
+            }
+            PFPATH_getShortName((s8*)p_ent->short_name, buf, buf[11]);
+            if (p_ent->short_name[0] == 5) {
+                p_ent->short_name[0] = 0xE5;
+            }
+            if (p_ent->num_entry_LFNs != 0 && p_ent->ordinal == 1) {
+                PFPATH_putShortName(name_buf, p_ent->short_name, 0);
+                sum = 0;
+                for (i = 0; i < 11; i++) {
+                    sum = (u8)(((sum & 1) ? 0x80 : 0) + (sum >> 1) + name_buf[i]);
+                }
+                if (p_ent->check_sum == sum) {
+                    is_match = PFPATH_cmpNameUni(p_ent->long_name, p_pattern) != 0;
+                }
+            }
+            if (is_match == 1) {
+                if ((lbl_805644C0.flags & 2) == 2 && !(attr & 8)) {
+                    if (PFPATH_cmpName(p_ent->short_name, p_pattern, 0) == 0) is_match = 0;
+                } else {
+                    if (PFPATH_cmpName(p_ent->short_name, p_pattern, 1) == 0) is_match = 0;
+                }
+            }
+            if (is_match == 1) {
+                (*logical_index)++;
+            }
+        }
+    }
+    return is_match;
+}
+
+#define SWAP16(x) (((x) >> 8) & 0xFF) | (((x) << 8) & 0xFF00)
+#define SWAP32(x) ((x) >> 24) | (((x) >> 8) & 0xFF00) | (((x) << 8) & 0xFF0000) | ((x) << 24)
+
+s32 PFENT_getEntry(PF2_DIR_ENT* p_ent, PF2_ENT_ITER* p_iter, PF2_STR* p_pattern, u8 attr_required, u8 attr_unwanted, u32* logical_index) {
+    s32 err;
+    s32 is_match;
+    u8 attr;
+    s32 lengthName;
+    s8 filename[13];
+
+    attr = p_iter->buf[11];
+
+    is_match = PFENT_compareEntry(p_ent, p_iter->buf, (PF_STR*)p_pattern, attr, attr_required, attr_unwanted, logical_index);
+
+    if (is_match == 1) {
+        if ((attr & 0xF) == 0xF) {
+            if (PFENT_LoadLFNEntryFieldsFromBuf(p_ent, p_iter->buf) != 0) {
+                p_ent->num_entry_LFNs = 0;
+                p_ent->long_name[0] = 0;
+            }
+        } else {
+            p_ent->num_entry_LFNs = 0;
+            p_ent->long_name[0] = 0;
+        }
+        return -1;
+    }
+
+    if (p_ent->num_entry_LFNs == 0 && (p_iter->buf[12] & 0x18) != 0) {
+        u16 i;
+        u8 sum;
+        u8 sum_buf[16];
+
+        PFPATH_getLongNameformShortName((s8*)p_ent->short_name, filename, p_iter->buf[12]);
+        lengthName = PFPATH_transformInUnicode((u16*)p_ent->long_name, filename);
+
+        p_ent->num_entry_LFNs = (lengthName / 13) + (lengthName % 13 != 0);
+
+        PFPATH_putShortName(sum_buf, (s8*)p_ent->short_name, 0);
+        sum = 0;
+        for (i = 0; i < 11; i++) {
+            sum = (sum >> 1) + ((sum & 1) ? 0x80 : 0) + sum_buf[i];
+        }
+        p_ent->check_sum = sum;
+        p_ent->ordinal = 1;
+    }
+
+    p_ent->attr = p_iter->buf[11];
+    p_ent->small_letter_flag = p_iter->buf[12];
+    p_ent->create_time_ms = p_iter->buf[13];
+    p_ent->create_time = SWAP16(*(u16*)&p_iter->buf[14]);
+    p_ent->create_date = SWAP16(*(u16*)&p_iter->buf[16]);
+    p_ent->access_date = SWAP16(*(u16*)&p_iter->buf[18]);
+    p_ent->modify_time = SWAP16(*(u16*)&p_iter->buf[22]);
+    p_ent->modify_date = SWAP16(*(u16*)&p_iter->buf[24]);
+    p_ent->file_size = SWAP32(*(u32*)&p_iter->buf[28]);
+
+    p_ent->start_cluster = ((SWAP16(*(u16*)&p_iter->buf[20])) << 16) | ((u16)(SWAP16(*(u16*)&p_iter->buf[26])));
+
+    p_ent->entry_sector = p_iter->sector;
+    p_ent->entry_offset = p_iter->offset;
+
+    if ((p_ent->attr & 0x10) != 0 && p_ent->start_cluster == 0) {
+        p_ent->start_cluster = 1;
+    }
+    return 0;
+}
+
+s32 PFENT_searchEmptyTailSFN(PF_FFD* p_ffd, u32 tail_index, const s8* pattern, u32* p_tail_bit) {
+    PF2_ENT_ITER iter;
+    u8 attr;
+    s32 err;
+    u32 bit_pos;
+    u32 sfn_taillen;
+    u32 sfn_baselen;
+    u32 i;
+    s8 sfnbuf[13];
+    s8 patbuf[13];
+    PF2_VOLUME* p_vol;
+
+    p_vol = (PF2_VOLUME*)p_ffd->p_vol;
+    VFipf_memset(p_tail_bit, 0, 4 * p_vol->tail_entry.tracker_size);
+    iter.ffd = *p_ffd;
+    for (err = PFENT_ITER_IteratorInitialize(&iter, 0); !PFENT_ITER_IsAtLogicalEnd(&iter); err = PFENT_ITER_Advance(&iter, 0)) {
+        if (err) {
+            return err;
+        }
+        if (!iter.buf[0]) {
+            break;
+        }
+        if (iter.buf[0] != 229 && (iter.buf[11] & 0xF) != 0xF && (iter.buf[11] & 8) == 0) {
+            PFPATH_getShortName(sfnbuf, iter.buf, 0);
+            for (sfn_taillen = 1; sfnbuf[sfn_taillen] != 126 && sfnbuf[sfn_taillen] && sfn_taillen < 7; ++sfn_taillen);
+            if (sfn_taillen < 7 && sfnbuf[sfn_taillen] == 126) {
+                for (sfn_baselen = sfn_taillen + 1; sfnbuf[sfn_baselen] >= 48 && sfnbuf[sfn_baselen] <= 57; ++sfn_baselen);
+                if (sfnbuf[sfn_baselen] == 46 || !sfnbuf[sfn_baselen]) {
+                    i = sfn_baselen - sfn_taillen - 1;
+                    bit_pos = 0;
+                    while (i) {
+                        bit_pos = bit_pos * 10;
+                        bit_pos += sfnbuf[sfn_baselen - i] - 48;
+                        i--;
+                    }
+                    VFipf_strcpy(patbuf, pattern);
+                    PFPATH_parseShortNameNumeric(patbuf, bit_pos);
+                    if (!PFPATH_cmpTailSFN((const char*)sfnbuf, (const char*)patbuf) && bit_pos >= tail_index && bit_pos < 32 * p_vol->tail_entry.tracker_size + tail_index) {
+                        bit_pos -= tail_index;
+                        p_tail_bit[bit_pos >> 5] |= 1u << bit_pos;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+static inline u32 PFENT_ITER_IsAtPhysicalEnd(PF2_ENT_ITER* p_iter) {
+    return p_iter->sector == 0xFFFFFFFF;
+}
+
+static inline s32 PFENT_ITER_LoadEntry(PF2_ENT_ITER* p_iter) {
+    u32 success_size;
+    s32 err;
+
+    if (p_iter->sector == 0xFFFFFFFF) {
+        return 0x10;
+    }
+    err = PFSEC_ReadData(p_iter->p_vol, p_iter->buf, p_iter->sector, p_iter->offset, 0x20, &success_size, 0);
+    if (success_size != 0x20) {
+        return 0x11;
+    }
+    return err;
+}
+
+static inline s32 PFENT_ITER_DoMoveTo(PF2_ENT_ITER* p_iter, u32 index, u32 may_allocate) {
+    u32 prev_index;
+    s32 err;
+
+    prev_index = p_iter->index;
+    p_iter->index = index;
+    err = PFENT_RecalcEntryIterator(p_iter, may_allocate);
+    if (err) {
+        p_iter->index = prev_index;
+        PFENT_RecalcEntryIterator(p_iter, 0);
+    } else {
+        err = PFENT_ITER_LoadEntry(p_iter);
+        return err & ((-err | err) >> 31);
+    }
+    return err;
+}
+
+static inline s32 PFENT_ITER_MoveTo(PF2_ENT_ITER* p_iter, u32 index, u32 may_allocate) {
+    s32 err;
+
+    if (p_iter->index != index || !PFENT_ITER_IsAtPhysicalEnd(p_iter) || may_allocate == 0) {
+        err = PFENT_ITER_DoMoveTo(p_iter, index, may_allocate);
+        if (err != 0) {
+            return err;
+        }
+    }
+
+    return 0;
+}
+
+s32 PFENT_ITER_Advance(PF2_ENT_ITER* p_iter, u32 may_allocate) {
+    return PFENT_ITER_MoveTo(p_iter, p_iter->index + 1, may_allocate);
+}
+
+s32 PFENT_ITER_Retreat(PF2_ENT_ITER* p_iter, u32 may_allocate) {
+    u32 before_cluster;
+    u32 cur_cluster;
+    s32 err;
+
+    if (p_iter->index == 0) {
+        return 0;
+    }
+    if (p_iter->file_sector_index != (p_iter->index - 1) >> p_iter->log2_entries_per_sector) {
+        cur_cluster = ((p_iter->sector - p_iter->p_vol->bpb.first_data_sector) >> p_iter->p_vol->bpb.log2_sectors_per_cluster) + 2;
+        if ((p_iter->file_sector_index % p_iter->p_vol->bpb.sectors_per_cluster == 0) || p_iter->p_vol->bpb.sectors_per_cluster == 1) {
+            if (p_iter->p_vol->bpb.fat_type == FAT_32 || (*p_iter->ffd.p_start_cluster > 1 && p_iter->p_vol->bpb.first_data_sector <= p_iter->sector)) {
+                err = PFFAT_getBeforeChain((PF2_VOLUME*)p_iter->p_vol, cur_cluster, cur_cluster, &before_cluster);
+                if (err != 0) {
+                    return err;
+                }
+                if (before_cluster == 0xFFFFFFFF) {
+                    return 0xE;
+                }
+            } else {
+                before_cluster = *p_iter->ffd.p_start_cluster;
+            }
+        } else {
+            before_cluster = cur_cluster;
+        }
+
+        p_iter->index--;
+        p_iter->file_sector_index--;
+
+        if (p_iter->p_vol->bpb.fat_type == FAT_32 || (*p_iter->ffd.p_start_cluster > 1 && p_iter->p_vol->bpb.first_data_sector <= p_iter->sector)) {
+            p_iter->sector = p_iter->p_vol->bpb.first_data_sector + ((before_cluster - 2) << p_iter->p_vol->bpb.log2_sectors_per_cluster) + (p_iter->file_sector_index & (p_iter->p_vol->bpb.sectors_per_cluster - 1));
+        } else {
+            p_iter->sector--;
+        }
+
+        p_iter->offset = (p_iter->index & p_iter->offset_mask) << 5;
+        return 0;
+    } else {
+        return PFENT_ITER_MoveTo(p_iter, p_iter->index - 1, may_allocate);
+    }
+}
+
+s32 PFENT_ITER_FindDirEntryFromCluster(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, u32 cluster, u32* p_is_found) {
+    u8 attr;
+    s32 err;
+    s32 lengthName;
+    s8 filename[13];
+
+    err = 0;
+    *p_is_found = 0;
+    p_ent->num_entry_LFNs = 0;
+    p_ent->ordinal = 0;
+    p_ent->check_sum = 0;
+
+    if ((p_ent->attr & 0x10) != 0 && p_ent->start_cluster == 1) {
+        return 2;
+    }
+
+    while (!PFENT_ITER_IsAtLogicalEnd(p_iter)) {
+        if (err != 0) {
+            return err;
+        }
+
+        if (p_iter->buf[0] == 0xE5) {
+            p_ent->num_entry_LFNs = 0;
+            p_ent->long_name[0] = 0;
+        } else {
+            attr = p_iter->buf[11];
+            if ((attr & 0xF) == 0xF) {
+                if (PFENT_LoadLFNEntryFieldsFromBuf(p_ent, p_iter->buf) != 0) {
+                    p_ent->num_entry_LFNs = 0;
+                    p_ent->long_name[0] = 0;
+                }
+            } else if ((attr & 0x8) != 0) {
+                p_ent->num_entry_LFNs = 0;
+                p_ent->long_name[0] = 0;
+            } else if ((attr & 0x10) == 0) {
+                p_ent->num_entry_LFNs = 0;
+                p_ent->long_name[0] = 0;
+            } else {
+                PFENT_LoadShortNameFromBuf(p_ent, p_iter->buf);
+
+                if (p_ent->num_entry_LFNs != 0 && p_ent->ordinal == 1 && p_ent->check_sum == PFENT_CalcCheckSum(p_ent)) {
+                    PFENT_loadEntryNumericFieldsFromBuf(p_ent, p_iter->buf);
+                    p_ent->entry_sector = p_iter->sector;
+                    p_ent->entry_offset = p_iter->offset;
+                    p_ent->p_vol = (PF2_VOLUME*)p_iter->ffd.p_vol;
+
+                    if ((p_ent->attr & 0x10) != 0 && p_ent->start_cluster != cluster) {
+                        p_ent->num_entry_LFNs = 0;
+                        p_ent->long_name[0] = 0;
+                        goto next_entry;
+                    }
+                    if ((p_ent->attr & 0x10) != 0 && p_ent->start_cluster == 0) {
+                        p_ent->start_cluster = 1;
+                    }
+                    *p_is_found = 1;
+                }
+
+                if ((p_iter->buf[12] & 0x18) != 0) {
+                    PFPATH_getLongNameformShortName(p_ent->short_name, filename, p_iter->buf[12]);
+                    lengthName = PFPATH_transformInUnicode(p_ent->long_name, filename);
+                    p_ent->num_entry_LFNs = (lengthName / 13) + ((lengthName % 13) != 0);
+                    p_ent->check_sum = PFENT_CalcCheckSum(p_ent);
+                    p_ent->ordinal = 1;
+                }
+
+                PFENT_loadEntryNumericFieldsFromBuf(p_ent, p_iter->buf);
+                p_ent->entry_sector = p_iter->sector;
+                p_ent->entry_offset = p_iter->offset;
+                p_ent->p_vol = (PF2_VOLUME*)p_iter->ffd.p_vol;
+
+                if ((p_ent->attr & 0x10) != 0 && p_ent->start_cluster != cluster) {
+                    p_ent->num_entry_LFNs = 0;
+                    p_ent->long_name[0] = 0;
+                    *p_is_found = 0;
+                    goto next_entry;
+                }
+                if ((p_ent->attr & 0x10) != 0 && p_ent->start_cluster == 0) {
+                    p_ent->start_cluster = 1;
+                }
+                *p_is_found = 1;
+                return 0;
+            }
+        }
+    next_entry:
+        err = PFENT_ITER_MoveTo(p_iter, p_iter->index + 1, 0);
+    }
+
+    return 0;
+}
+
+u32 PFPATH_GetExtShortNameIndex(PF_STR* pattern, u32* index);
 
 s32 PFENT_findEntryPos(struct PF_FFD* p_ffd, PF2_DIR_ENT* p_ent, u32 index_search_from, PF2_STR* p_pattern, u8 attr_required, u8 attr_unwanted, u32* p_lpos, u32* p_ppos) {
     s32 err;
@@ -548,7 +920,7 @@ s32 PFENT_findEntryPos(struct PF_FFD* p_ffd, PF2_DIR_ENT* p_ent, u32 index_searc
     logical_index = 0;
 
     if ((lbl_805644C0.flags & 2) == 2) {
-        is_extsfn = fn_803E8BD0((PF_STR*)p_pattern, &index_search_from);
+        is_extsfn = PFPATH_GetExtShortNameIndex((PF_STR*)p_pattern, &index_search_from);
     }
 
     iter.ffd = *p_ffd;
@@ -561,7 +933,7 @@ s32 PFENT_findEntryPos(struct PF_FFD* p_ffd, PF2_DIR_ENT* p_ent, u32 index_searc
             return err;
         }
 
-        err = fn_803DC790(p_ent, &iter, p_pattern, attr_required, attr_unwanted, &logical_index);
+        err = PFENT_getEntry(p_ent, &iter, p_pattern, attr_required, attr_unwanted, &logical_index);
 
         if (err == 0) {
             *p_lpos = 999999;
@@ -577,7 +949,7 @@ s32 PFENT_findEntryPos(struct PF_FFD* p_ffd, PF2_DIR_ENT* p_ent, u32 index_searc
                 return err;
             }
 
-            err = fn_803DC790(p_ent, &iter, p_pattern, attr_required, attr_unwanted, &logical_index);
+            err = PFENT_getEntry(p_ent, &iter, p_pattern, attr_required, attr_unwanted, &logical_index);
 
             if (err == 0) {
                 p_ent->p_vol = (PF2_VOLUME*)p_ffd->p_vol;
@@ -603,7 +975,7 @@ s32 PFENT_findEntryPos(struct PF_FFD* p_ffd, PF2_DIR_ENT* p_ent, u32 index_searc
                 p_ent->long_name[0] = 0;
 
             } else {
-                err = fn_803DC790(p_ent, &iter, p_pattern, attr_required, attr_unwanted, &logical_index);
+                err = PFENT_getEntry(p_ent, &iter, p_pattern, attr_required, attr_unwanted, &logical_index);
 
                 if (err == 0) {
                     p_ent->p_vol = (PF2_VOLUME*)p_ffd->p_vol;
@@ -613,7 +985,7 @@ s32 PFENT_findEntryPos(struct PF_FFD* p_ffd, PF2_DIR_ENT* p_ent, u32 index_searc
                 }
             }
 
-            err = fn_803DEF54(&iter, 0);
+            err = PFENT_ITER_Advance(&iter, 0);
         }
     }
 
@@ -705,7 +1077,7 @@ s32 PFENT_allocateEntryPos(PF2_DIR_ENT* p_ent, u8 num_entries, struct PF_FFD* p_
             }
         }
         if (iter.buf[0] != 0 && iter.buf[0] != 0xE5) {
-            err = fn_803DC790(&wk_ent, &iter, p_filename, 0x7F, 0, &dummy_index);
+            err = PFENT_getEntry(&wk_ent, &iter, p_filename, 0x7F, 0, &dummy_index);
             if (err == 0) {
                 *p_ent = wk_ent;
                 p_ent->p_vol = (PF2_VOLUME*)p_ffd->p_vol;
@@ -721,7 +1093,7 @@ s32 PFENT_allocateEntryPos(PF2_DIR_ENT* p_ent, u8 num_entries, struct PF_FFD* p_
                 break;
             }
         }
-        err = fn_803DEF54(&iter, 1);
+        err = PFENT_ITER_Advance(&iter, 1);
     }
 
     if (is_found == 0) {
@@ -734,4 +1106,63 @@ s32 PFENT_allocateEntryPos(PF2_DIR_ENT* p_ent, u8 num_entries, struct PF_FFD* p_
     p_ent->entry_offset = wk_offset;
     *p_pos = physical_index;
     return 0;
+}
+
+extern u8 lbl_805A4AF0[1];
+
+// HYPOTHESIS: body adapted from the VF copy of PrFile2 in fat.c.
+s32 PFENT_RemoveEntry(PF2_DIR_ENT* p_ent, PF2_ENT_ITER* p_iter) {
+    u8 deleted[1];
+    u32 written;
+    s32 err;
+    u32 i;
+    PF2_VOLUME* p_vol;
+    deleted[0] = lbl_805A4AF0[0];
+    p_vol = p_ent->p_vol;
+    if (p_ent->num_entry_LFNs && !(p_ent->small_letter_flag & 0x18)) {
+        for (i = 1; i <= p_ent->num_entry_LFNs; i++) {
+            err = PFENT_ITER_Retreat(p_iter, 0);
+            if (err) return err;
+            err = PFSEC_WriteData((PF_VOLUME*)p_vol, deleted, p_iter->sector, p_iter->offset, 1, &written, 0);
+            if (err) return err;
+            if (written != 1) return 17;
+        }
+    }
+    err = PFSEC_WriteData((PF_VOLUME*)p_vol, deleted, p_ent->entry_sector, p_ent->entry_offset, 1, &written, 0);
+    if (err) return err;
+    if (written != 1) return 17;
+    err = PFCACHE_FlushDataCacheSpecific(p_vol, NULL);
+    if (err) return err;
+    return 0;
+}
+
+// HYPOTHESIS: body adapted from the VF copy of PrFile2 in fat.c.
+static inline void pfent_store_numeric(u8* buf, const PF2_DIR_ENT* p_ent) {
+    buf[0x0B] = p_ent->attr;
+    buf[0x0C] = p_ent->small_letter_flag;
+    buf[0x0D] = p_ent->create_time_ms;
+    *(u16*)(buf + 0x0E) = PFENT_SWAP16(p_ent->create_time);
+    *(u16*)(buf + 0x10) = PFENT_SWAP16(p_ent->create_date);
+    *(u16*)(buf + 0x12) = PFENT_SWAP16(p_ent->access_date);
+    *(u16*)(buf + 0x16) = PFENT_SWAP16(p_ent->modify_time);
+    *(u16*)(buf + 0x18) = PFENT_SWAP16(p_ent->modify_date);
+    *(u16*)(buf + 0x14) = PFENT_SWAP16((u16)(p_ent->start_cluster >> 16));
+    *(u16*)(buf + 0x1A) = PFENT_SWAP16(p_ent->start_cluster);
+    *(u32*)(buf + 0x1C) = PFENT_SWAP32(p_ent->file_size);
+}
+
+s32 PFENT_updateEntry(PF2_DIR_ENT* p_ent, u32 is_archive) {
+    u8 buf[32];
+    u32 written;
+    PF_VOLUME* p_vol;
+    s32 err;
+    p_vol = (PF_VOLUME*)p_ent->p_vol;
+    if (p_ent->start_cluster == 1) return 14;
+    if (is_archive == 1) p_ent->attr |= 32;
+    PFPATH_putShortName(buf, p_ent->short_name, p_ent->attr);
+    if (buf[0] == 0xE5) buf[0] = 5;
+    pfent_store_numeric(buf, p_ent);
+    err = PFSEC_WriteData(p_vol, buf, p_ent->entry_sector, p_ent->entry_offset, 32, &written, 0);
+    if (err) return err;
+    return written != 32 ? 17 : 0;
 }

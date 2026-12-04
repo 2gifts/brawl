@@ -348,3 +348,205 @@ int fn_803E855C(char *buf, u32 num)
     return update_suffix(buf, num, i, j, ext, end, &count, &position);
 }
 
+
+extern s8 lbl_8059FEE0;
+PF2_VOLUME* PFVOL_GetVolumeFromDrvChar(s8 drv_char);
+PF2_VOLUME* PFVOL_GetCurrentVolume(void);
+
+PF2_VOLUME* PFPATH_GetVolumeFromPath(PF_STR* p_path) {
+    s8 drv_char;
+
+    if ((u16)PFSTR_StrNumChar(p_path, 1) >= 2 && PFSTR_StrNCmp(p_path, &lbl_8059FEE0, 1, 1, 1) == 0) {
+        PFSTR_ToUpperNStr(p_path, 1, &drv_char);
+        return PFVOL_GetVolumeFromDrvChar(drv_char);
+    }
+    return PFVOL_GetCurrentVolume();
+}
+
+// HYPOTHESIS: body adapted from the VF copy of PrFile2 in fat.c.
+s32 PFPATH_AdjustExtShortName(s8* pName, u32 position) {
+    u32 num;
+    u32 i;
+    u32 div1;
+    u32 div2;
+
+    s8** pName_copy;
+
+    pName += 7;
+    i = 7;
+    div1 = 10;
+    div2 = 1;
+
+    while ((i > 1) && (position != 0)) {
+        num = position / div1;
+        num = position - (num * div1);
+        pName_copy = &pName;
+
+        if (num != 0) {
+            position = position - num;
+            num = num / div2;
+            // TODO: Fakematch
+            *(*pName_copy) = (s8)((*pName) + ((s8)num));
+        }
+
+        div1 *= 10;
+        i -= 1;
+        pName -= 1;
+        div2 *= 10;
+    }
+
+    return 0;
+}
+
+// HYPOTHESIS: body adapted from the VF copy of PrFile2 in fat.c.
+s32 PFPATH_getShortName(s8* short_name, const u8* pDirEntry, u8 attr) {
+    s32 i;
+    s32 nLen;
+
+    i = 0;
+    nLen = -1;
+    for (i = 0; i < 8; i++) {
+        short_name[i] = pDirEntry[i];
+        if ((s32)short_name[i] != ' ') {
+            nLen = i;
+        }
+    }
+
+    short_name += (nLen += 1);
+    nLen = 7;
+    for (i = 8; i < 11; i++) {
+        if (pDirEntry[i] != ' ') {
+            nLen = i;
+        }
+    }
+
+    if (nLen > 7) {
+        if ((attr & 8) == 0) {
+            *short_name++ = '.';
+        }
+        for (i = 8; i <= nLen; i++) {
+            *short_name++ = pDirEntry[i];
+        }
+    }
+    *short_name = '\0';
+    return 0;
+}
+
+extern s8 lbl_805A4AFC;
+extern s8 lbl_805A4AFD;
+extern s8 lbl_8059FEE4;
+extern s8 lbl_8059FEF4;
+extern s8 lbl_8059FEF8;
+
+// HYPOTHESIS: body adapted from the VF copy of PrFile2 in fat.c.
+u32 PFPATH_GetExtShortNameIndex(PF_STR* p_str, u32* p_index) {
+    s8 signature[2];
+    s32 wide_off;
+    u32 result;
+    s16 pos;
+    s32 value;
+    s32 found;
+
+    signature[0] = lbl_805A4AFC;
+    signature[1] = lbl_805A4AFD;
+    result = 0;
+    if (PFSTR_StrNCmp(p_str, signature, 1, 0, 2) == 0) {
+        value = 0;
+        pos = 2;
+        wide_off = 4;
+        while (pos < 8 || PFSTR_StrNCmp(p_str, &lbl_8059FEE4, 1, pos, 1) != 0) {
+            s16 digit;
+            if (VFiPFSTR_GetCodeMode(p_str) == 1) {
+                digit = (s8)(VFiPFSTR_GetStrPos(p_str, 1)[pos]) - '0';
+            } else {
+                digit = *(const u16*)(VFiPFSTR_GetStrPos(p_str, 1) + wide_off) - '0';
+            }
+            if (digit < 0 || digit > 9) {
+                break;
+            }
+            value *= 10;
+            value += digit;
+            wide_off += 2;
+            pos++;
+        }
+        if (pos == 8) {
+            found = 0;
+            if (PFSTR_StrNCmp(p_str, &lbl_8059FEF4, 1, pos, 1) == 0
+                || PFSTR_StrNCmp(p_str, &lbl_8059FEF8, 1, pos, 1) == 0) {
+                found = 1;
+            }
+            if (found == 0 || PFSTR_StrNCmp(p_str, (const s8*)0, 1, pos, 1) == 0) {
+                *p_index = value;
+                result = 1;
+            }
+        }
+    }
+    return result;
+}
+
+// HYPOTHESIS: body adapted from the VF copy of PrFile2 in fat.c.
+extern s8 lbl_805A4AF8;
+extern s8 lbl_805A4AF9;
+extern s8 lbl_8059FF00;
+extern s8 lbl_8059FEFC;
+extern s8 lbl_8059FF0C;
+extern s8 lbl_8059FEF4;
+extern s8 lbl_8059FEF8;
+s32 PFPATH_CheckExtShortName(PF_STR* p_str, u32 target, u32 wildcard) {
+    u32 result;
+    s16 i;
+    s16 num;
+    u32 is_wildcard;
+    s8 sig[2];
+    s8* p_c;
+    u16* p_wc;
+
+    result = 0;
+    is_wildcard = 0;
+    sig[0] = lbl_805A4AF8;
+    sig[1] = lbl_805A4AF9;
+
+    if (PFSTR_StrNCmp(p_str, sig, target, 0, 2) == 0 || (PFSTR_StrNCmp(p_str, &lbl_8059FF00, target, 0, 1) == 0 && (PFSTR_StrNCmp(p_str, &lbl_8059FF00, target, 1, 1) == 0 || PFSTR_StrNCmp(p_str, &lbl_8059FEFC, target, 0, 1) == 0)) || PFSTR_StrNCmp(p_str, &lbl_8059FEFC, target, 0, 1) == 0) {
+        i = 2;
+        goto jump;
+        while (1) {
+            if ((u32)VFiPFSTR_GetCodeMode(p_str) == 1) {
+                p_c = (s8*)VFiPFSTR_GetStrPos(p_str, target);
+                num = p_c[i] - '0';
+            } else {
+                p_wc = (u16*)VFiPFSTR_GetStrPos(p_str, target);
+                num = p_wc[i] - '0';
+            }
+
+            if (num < 0 || num > 9) {
+                if (wildcard == 0) {
+                    break;
+                }
+
+                if (PFSTR_StrNCmp(p_str, &lbl_8059FEFC, target, i, 1) == 0 || PFSTR_StrNCmp(p_str, &lbl_8059FF00, target, i, 1) == 0) {
+                    if (wildcard == 1 && PFSTR_StrNCmp(p_str, &lbl_8059FEFC, target, i, 1) == 0) {
+                        is_wildcard = 1;
+                    }
+                } else {
+                    break;
+                }
+            }
+
+            i++;
+        jump:;
+            if (i < 8) {
+                if ((PFSTR_StrNCmp(p_str, &lbl_8059FEF4, target, i, 1) == 0 || PFSTR_StrNCmp(p_str, &lbl_8059FEF8, target, i, 1) == 0) == 0 && (PFSTR_StrNCmp(p_str, &lbl_8059FF0C, target, i, 1) != 0 && PFSTR_StrNCmp(p_str, &lbl_8059FEE4, target, i, 1) != 0)) {
+                    continue;
+                }
+            }
+            break;
+        }
+
+        if (i == 8 || is_wildcard == 1) {
+            if (((PFSTR_StrNCmp(p_str, &lbl_8059FF0C, target, i, 1) == 0) || (PFSTR_StrNCmp(p_str, &lbl_8059FEF4, target, i, 1) == 0 || PFSTR_StrNCmp(p_str, &lbl_8059FEF8, target, i, 1) == 0) == 0) || (PFSTR_StrNCmp(p_str, &lbl_8059FEE4, target, i, 1) == 0)) {
+                result = i;
+            }
+        }
+    }
+    return result;
+}

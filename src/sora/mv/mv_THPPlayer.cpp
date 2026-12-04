@@ -514,3 +514,27 @@ extern "C" void fn_8007CB98(int arg) {
 void PrepareReady(bool flag) {
     OSSendMessage(&lbl_805A01F8[0].unk0Typed->unk7A0, (OSMessage)flag, 1); // 1 = OS_MESSAGE_BLOCK
 }
+
+#define THP_ROUNDUP32(x) (((u32)(x) + 31) & ~31)
+
+u32 THPPlayerCalcNeedMemory() {
+    u32 size;
+    if (g_thpObject.unkA0 != 0) {
+        if (g_thpObject.unkB0 != 0) {
+            size = THP_ROUNDUP32(g_thpObject.unk58);
+        } else {
+            size = THP_ROUNDUP32(g_thpObject.unk44) * 6;
+        }
+        u32 pixels = g_thpObject.unk80Width * g_thpObject.unk84;
+        size += THP_ROUNDUP32(pixels) * 3;
+        size += THP_ROUNDUP32(pixels / 4) * 3;
+        size += THP_ROUNDUP32(pixels / 4) * 3;
+        if (g_thpObject.unkA7Flag != 0) {
+            size += THP_ROUNDUP32(g_thpObject.unk48 * 4) * 6;
+            u32 sampleBytes = THP_ROUNDUP32((u32)(0.5f + (float)(g_thpObject.unk90 * 0x28) / 1000.0f)) * 2;
+            size += g_thpObject.unk8C * sampleBytes;
+        }
+        return size + 0x1000;
+    }
+    return 0;
+}

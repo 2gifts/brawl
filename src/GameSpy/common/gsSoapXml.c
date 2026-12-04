@@ -186,7 +186,7 @@ int gsXmlMoveToNext(GSXmlStreamReader stream, const char* matchtag) {
     int i;
 
     for (i = reader->mElemReadIndex + 1; i < ArrayLength(reader->mElementArray); i++) {
-        if (fn_80367B44(matchtag, ArrayNth(reader->mElementArray, i))) {
+        if (gsiXmlUtilTagMatches(matchtag, ArrayNth(reader->mElementArray, i))) {
             reader->mElemReadIndex = i;
             reader->mValueReadIndex = -1;
             return 1;
@@ -200,7 +200,7 @@ int fn_803679BC(GSXmlStreamReader stream, const char* matchtag, char* valueOut, 
     const char* strValue = NULL;
     int strLen = 0;
 
-    if (!fn_803678E0(stream, matchtag, &strValue, &strLen)) {
+    if (!gsXmlReadChildAsString(stream, matchtag, &strValue, &strLen)) {
         valueOut[0] = '\0';
         return 0;
     }
@@ -367,13 +367,12 @@ int fn_80363BDC(char *buf, int *len)
 /* jj_80365C7C */
 
 typedef struct Buffer { char *data; int length; int capacity; int changed; } Buffer;
-extern char *fn_8035DFF8(char *, int);
 extern char lbl_8059F5F4[3];
 
 // TODO: clean up, give variables real names
 static inline int reserve(Buffer *self, int capacity)
 {
-    char *data = fn_8035DFF8(self->data, capacity);
+    char *data = gsirealloc(self->data, capacity);
     if (data == 0) return 0;
     if (data != self->data) self->data = data;
     self->capacity = capacity;
@@ -418,3 +417,116 @@ int fn_80365C7C(Buffer *self, const char *a, const char *b, double value)
     return 1;
 }
 
+
+// HYPOTHESIS: element layout from the offsets the parser code uses.
+typedef struct GSIXmlElement {
+    const unsigned char* mName;    // 0x0
+    int mNameLen;         // 0x4
+    const char* mValue;   // 0x8
+    int mValueLen;        // 0xC
+    int mAttributeIndex;  // 0x10
+    int mParentIndex;     // 0x14
+} GSIXmlElement;
+
+int gsiXmlUtilTagMatches(const char* matchtag, void* element) {
+    GSIXmlElement* elem = element;
+    int nsOffset = 0;
+    const char* tag;
+
+    if (matchtag == NULL) {
+        return 1;
+    }
+    if (matchtag[strlen(matchtag) - 1] == ':') {
+        return 0;
+    }
+    tag = strchr(matchtag, ':');
+    if (tag == NULL) {
+        tag = matchtag;
+    }
+    while (nsOffset < elem->mNameLen && elem->mName[nsOffset] != ':') {
+        nsOffset++;
+    }
+    if (nsOffset == elem->mNameLen) {
+        nsOffset = 0;
+    } else {
+        nsOffset++;
+    }
+    if (strncmp(tag, (const char*)elem->mName + nsOffset, elem->mNameLen - nsOffset) == 0) {
+        return 1;
+    }
+    return 0;
+}
+
+int gsXmlReadChildAsString(GSXmlStreamReader stream, const char* matchtag, const char** valueOut, int* lenOut) {
+    GSIXmlStreamReader* reader = stream;
+    GSIXmlElement* elem;
+    int i;
+
+    if (reader->mValueReadIndex == -1) {
+        reader->mValueReadIndex = reader->mElemReadIndex;
+    }
+    for (i = reader->mValueReadIndex + 1; i < ArrayLength(reader->mElementArray); i++) {
+        elem = ArrayNth(reader->mElementArray, i);
+        if (elem->mParentIndex == reader->mElemReadIndex && gsiXmlUtilTagMatches(matchtag, elem)) {
+            reader->mValueReadIndex = i;
+            *valueOut = elem->mValue;
+            *lenOut = elem->mValueLen;
+            return 1;
+        } else if (elem->mParentIndex < reader->mElemReadIndex) {
+            return 0;
+        }
+    }
+    return 0;
+}
+
+int gsXmlReadChildAsInt(GSXmlStreamReader stream, const char* matchtag, int* valueOut) {
+    GSIXmlStreamReader* reader = stream;
+    GSIXmlElement* elem;
+    int i;
+
+    if (reader->mValueReadIndex == -1) {
+        reader->mValueReadIndex = reader->mElemReadIndex;
+    }
+    for (i = reader->mValueReadIndex + 1; i < ArrayLength(reader->mElementArray); i++) {
+        elem = ArrayNth(reader->mElementArray, i);
+        if (elem->mParentIndex == reader->mElemReadIndex && gsiXmlUtilTagMatches(matchtag, elem)) {
+            reader->mValueReadIndex = i;
+            if (elem->mValue == NULL) {
+                return 0;
+            }
+            *valueOut = atoi(elem->mValue);
+            return 1;
+        } else if (elem->mParentIndex < reader->mElemReadIndex) {
+            return 0;
+        }
+    }
+    return 0;
+}
+
+int gsXmlCloseWriter(GSXmlStreamWriter stream) {
+    Buffer* writer = stream;
+
+    if (!append(writer, "</SOAP-ENV:Body></SOAP-ENV:Envelope>")) {
+        return 0;
+    }
+    writer->changed = 1;
+    return 1;
+}
+
+int gsXmlWriteOpenTag(GSXmlStreamWriter stream, const char* ns, const char* tag) {
+    Buffer* writer = stream;
+
+    if (!append_char(writer, '<') || !append(writer, ns) || !append_char(writer, ':') || !append(writer, tag) || !append_char(writer, '>')) {
+        return 0;
+    }
+    return 1;
+}
+
+int gsXmlWriteCloseTag(GSXmlStreamWriter stream, const char* ns, const char* tag) {
+    Buffer* writer = stream;
+
+    if (!append_char(writer, '<') || !append_char(writer, '/') || !append(writer, ns) || !append_char(writer, ':') || !append(writer, tag) || !append_char(writer, '>')) {
+        return 0;
+    }
+    return 1;
+}

@@ -21,6 +21,7 @@ public:
     ~ftSlotManager();
     void process();
     int addSlot();
+    void syncKirbyResource(int slotIndex);
     bool removeSlot(int slotIndex);
     void set2PGamesFlexHeapLayout(int layout);
 

@@ -1,228 +1,503 @@
-#include <types.h>
+#include <RVLFaceLib/RVLFaceLibInternal.h>
+#include <revolution/NAND.h>
+#include <string.h>
 
-extern BOOL RFLiGetWorking(void);
-extern void RFLiSetWorking(BOOL working);
-extern void* RFLiGetManager(void);
-extern void* RFLiGetAccInfo(u16 index);
-extern BOOL RFLAvailable(void);
-extern void* RFLiGetLoader(void);
-extern int OSDisableInterrupts(void);
-extern void OSRestoreInterrupts(int level);
-extern void OSCancelAlarm(void* alarm);
+#define LOADER_HEADER_BUF_1_SIZE 0x100
+#define LOADER_HEADER_BUF_2_SIZE 0x20
+#define TEMP_BUF_SIZE 0x400
 
-BOOL RFLIsResourceCached(void) {
-    u8* loader;
-    if (!RFLAvailable()) {
-        return FALSE;
-    }
+static const char* scResFileFullPathName = "/shared2/FaceLib/RFL_Res.dat";
+
+void RFLiInitLoader(void) {
+    RFLiLoader* loader;
+    int i;
+
     loader = RFLiGetLoader();
-    if (loader == NULL) {
-        return FALSE;
+    for (i = 0; i < RFLiArcID_Max; i++) {
+        loader->archives[i].numFiles = 0;
+        loader->archives[i].biggestSize = 0;
+        loader->archives[i].offset = 0;
     }
-    return *(u32*)(loader + 0x98);
+
+    loader->cacheSize = 0;
+    loader->cache = NULL;
+    loader->cached = FALSE;
+    loader->version = 0;
+    loader->headerBuf1 = NULL;
+    loader->headerBuf2 = NULL;
 }
 
-void RFLiExitAccessInfo(void) {
-    u32 i;
-    for (i = 0; i < 2; i++) {
-        u8* info = RFLiGetAccInfo(i);
-        OSCancelAlarm(info + 0x198);
-    }
-}
+/**
+ * RFL_Res.dat documentation from:
+ * https://wiki.tockdom.com/wiki/RFL_Res.dat_(File_Format)
+ */
+static void parseOnmemoryRes_(void) DECOMP_DONT_INLINE {
+    RFLiLoader* loader;
+    int i;
 
-BOOL RFLiIsWorking(void) {
-    return RFLiGetWorking();
-}
-
-void RFLiStartWorking(void) {
-    int level = OSDisableInterrupts();
-    int state;
-    RFLiSetWorking(TRUE);
-    state = 6;
-    *(int*)((u8*)RFLiGetManager() + 0x1B40) = state;
-    OSRestoreInterrupts(level);
-}
-
-extern void* MEMAllocFromExpHeapEx(void* heap, u32 size, int align);
-extern void OSCreateAlarm(void* alarm);
-extern void* memset(void*, int, unsigned long);
-
-BOOL RFLFreeCachedResource(void) {
-    u32* loader;
-    if (!RFLAvailable()) {
-        return TRUE;
-    }
-    if (RFLiIsWorking()) {
-        return TRUE;
-    }
     loader = RFLiGetLoader();
-    if (loader == NULL) {
-        return TRUE;
-    }
-    loader[0x98 / 4] = 0;
-    loader[0x94 / 4] = 0;
-    loader[0x90 / 4] = 0;
-    return FALSE;
-}
-
-void RFLiInitAccessInfo(void* heap) {
-    u32 i;
-    for (i = 0; i < 2; i++) {
-        u8* info = RFLiGetAccInfo(i);
-        memset(info, 0, 0x1E0);
-        *(void**)(info + 0x1D4) = MEMAllocFromExpHeapEx(heap, 0x2000, 0x20);
-        OSCreateAlarm(info + 0x198);
+    loader->version = *(u16*)((u8*)loader->cache + 2);
+    for (i = 0; i < RFLiArcID_Max; i++) {
+        // Pointer to section offset in header
+        u32* offset = (u32*)((u8*)loader->cache + ((i + 1) * 4));
+        // Pointer to section
+        u32* p_section = (u32*)((u8*)loader->cache + *offset);
+        // Load archive
+        loader->archives[i].numFiles = ((u16*)p_section)[0];
+        loader->archives[i].biggestSize = ((u16*)p_section)[1];
+        loader->archives[i].offset = *offset + 4;
     }
 }
 
-void RFLiEndWorking(int state) {
-    int level;
-    int cur = *(int*)((u8*)RFLiGetManager() + 0x1B40);
-    switch (cur) {
-    case 0:
-    case 6:
-        level = OSDisableInterrupts();
-        RFLiSetWorking(FALSE);
-        *(int*)((u8*)RFLiGetManager() + 0x1B40) = state;
-        {
-            int zero = 0;
-            *(int*)((u8*)RFLiGetManager() + 0x1B48) = zero;
+static void loadResRead2ndcallback_(void) {
+    RFLiLoader* loader;
+    BOOL free;
+    RFLiAccessCallback cb;
+    u32* headerBuf1;
+    u32* headerBuf2;
+
+    loader = RFLiGetLoader();
+    free = FALSE;
+    cb = NULL;
+    if (RFLGetAsyncStatus() == RFLErrcode_Success) {
+        const u16 arc = loader->numResources;
+        headerBuf1 = (u32*)loader->headerBuf1;
+        if (arc < RFLiArcID_Max) {
+            headerBuf2 = (u32*)loader->headerBuf2;
+            headerBuf1 = &headerBuf1[arc + 1];
+            loader->archives[arc].numFiles = ((u16*)headerBuf2)[0];
+            loader->archives[arc].biggestSize = ((u16*)headerBuf2)[1];
+            loader->archives[arc].offset = *headerBuf1 + 4;
+            loader->numResources++;
+            switch (RFLiReadAsync(RFLiFileType_Resource, loader->headerBuf2, 32,
+                                  loadResRead2ndcallback_, *(headerBuf1 + 1))) {
+            case RFLErrcode_Busy:
+                break;
+            case RFLErrcode_Success:
+                break;
+            default:
+                free = TRUE;
+            }
+        } else {
+            free = TRUE;
+            cb = NULL;
         }
-        OSRestoreInterrupts(level);
-        break;
+    } else {
+        free = TRUE;
+        RFLiSetFileBroken(RFLiFileBrokenType_ResBroken);
+    }
+
+    if (free) {
+        RFLiFree(loader->headerBuf1);
+        loader->headerBuf1 = NULL;
+        RFLiFree(loader->headerBuf2);
+        loader->headerBuf2 = NULL;
+        RFLiCloseAsync(RFLiFileType_Resource, cb);
     }
 }
 
-// TODO: clean up, give variables real names
-/* jj_803CD830 */
-extern void* RFLExit(void);
+static void errclosecallback_(void) { RFLExit(); }
 
-void* errclosecallback_(void) {
-    return RFLExit();
+static void loadResRead1stcallback_(void) {
+    RFLiLoader* loader;
+    BOOL free;
+    u32* headerBuf1;
+    void* headerBuf2;
+
+    loader = RFLiGetLoader();
+    free = FALSE;
+    if (RFLGetAsyncStatus() == RFLErrcode_Success) {
+        headerBuf1 = (u32*)loader->headerBuf1;
+        loader->version = *(u16*)((u8*)headerBuf1 + 2);
+
+        headerBuf2 = RFLiAlloc32(LOADER_HEADER_BUF_2_SIZE);
+        loader->headerBuf2 = headerBuf2;
+        loader->numResources = 0;
+
+        switch (RFLiReadAsync(RFLiFileType_Resource, headerBuf2,
+                              LOADER_HEADER_BUF_2_SIZE, loadResRead2ndcallback_,
+                              *(headerBuf1 + 1))) {
+        case RFLErrcode_Busy:
+            break;
+        case RFLErrcode_Success:
+            break;
+        default:
+            free = TRUE;
+        }
+    } else {
+        free = TRUE;
+        RFLiSetFileBroken(RFLiFileBrokenType_ResBroken);
+    }
+
+    if (free) {
+        RFLiFree(loader->headerBuf1);
+        loader->headerBuf1 = NULL;
+
+        if (loader->headerBuf2 != NULL) {
+            RFLiFree(loader->headerBuf2);
+            loader->headerBuf2 = NULL;
+        }
+
+        RFLiCloseAsync(RFLiFileType_Resource, errclosecallback_);
+    }
 }
 
-/* jj_803CD9C4 */
-extern int RFLGetAsyncStatus(void);
-extern void *RFLiGetLoader(void);
-extern int fn_803CFF50(int a, void *b, void *c);
-extern void fn_803CFBE4(int a, void *b);
-extern void loadResGetlengthcallback_(void);
+static void loadResGetlengthcallback_(void) {
+    RFLiLoader* loader;
+    void* headerBuf1;
 
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void loadResOpencallback_(void) {
-    int r;
-    char *p;
+    loader = RFLiGetLoader();
+    if (RFLGetAsyncStatus() == RFLErrcode_Success) {
+        headerBuf1 = RFLiAlloc32(LOADER_HEADER_BUF_1_SIZE);
+        loader->headerBuf1 = headerBuf1;
+        switch (RFLiReadAsync(RFLiFileType_Resource, headerBuf1,
+                              LOADER_HEADER_BUF_1_SIZE, loadResRead1stcallback_,
+                              0)) {
+        case RFLErrcode_Busy:
+            break;
+        case RFLErrcode_Success:
+            break;
+        default:
+            RFLiFree(loader->headerBuf1);
+            loader->headerBuf1 = NULL;
+            RFLiCloseAsync(RFLiFileType_Resource, NULL);
+        }
+    } else {
+        RFLiCloseAsync(RFLiFileType_Resource, errclosecallback_);
+    }
+}
 
-    if (RFLGetAsyncStatus() == 0) {
-        p = (char *)RFLiGetLoader();
-        *(int *)(p + 0x90) = 0;
-        r = fn_803CFF50(1, p + 0x90, (void *)loadResGetlengthcallback_);
-        if ((r != 6) && ((r >= 6) || (r != 0))) {
-            fn_803CFBE4(1, 0);
+static void loadResOpencallback_(void) {
+    RFLiLoader* loader;
+
+    if (RFLGetAsyncStatus() == RFLErrcode_Success) {
+        loader = RFLiGetLoader();
+        loader->cacheSize = 0;
+        switch (RFLiGetLengthAsync(RFLiFileType_Resource, &loader->cacheSize,
+                                   loadResGetlengthcallback_)) {
+        case RFLErrcode_Busy:
+            break;
+        case RFLErrcode_Success:
+            break;
+        default:
+            RFLiCloseAsync(RFLiFileType_Resource, NULL);
         }
     } else {
         RFLExit();
     }
 }
 
-/* jj_803CD920 */
+RFLErrcode RFLiLoadResourceHeaderAsync(void) {
+    RFLiLoader* loader;
 
-extern void *RFLiGetLoader(void);
-extern s32 RFLiAlloc32(s32 size);
-extern void RFLiFree(s32 p);
-extern s32 fn_803CF870(s32 a, s32 b, s32 c, void *d, s32 e);
-extern void loadResRead1stcallback_(void);
+    loader = RFLiGetLoader();
+    if (loader == NULL) {
+        RFLiEndWorking(RFLErrcode_Fatal);
+        return RFLErrcode_Fatal;
+    }
 
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void loadResGetlengthcallback_(void) {
-    s32 temp_r3;
-    s32 temp_r3_2;
-    char *temp_r31;
+    if (RFLIsResourceCached()) {
+        parseOnmemoryRes_();
+        RFLiEndWorking(RFLErrcode_Success);
+        return RFLErrcode_Busy;
+    }
 
-    temp_r31 = (char *)RFLiGetLoader();
-    if (RFLGetAsyncStatus() == 0) {
-        temp_r3 = RFLiAlloc32(0x100);
-        *(s32 *)(temp_r31 + 0xA0) = temp_r3;
-        temp_r3_2 = fn_803CF870(1, temp_r3, 0x100, (void *)loadResRead1stcallback_, 0);
-        if (temp_r3_2 != 6 && (temp_r3_2 >= 6 || temp_r3_2 != 0)) {
-            RFLiFree(*(s32 *)(temp_r31 + 0xA0));
-            *(s32 *)(temp_r31 + 0xA0) = 0;
-            fn_803CFBE4(1, 0);
+    return RFLiOpenAsync(RFLiFileType_Resource, NAND_ACCESS_READ,
+                         loadResOpencallback_);
+}
+
+static u32 getCachedLength_(RFLiLoader* loader, u32 arcIdx, u16 fileIdx) {
+    RFLiArchive* arc = &loader->archives[arcIdx];
+    const void* arcBuf = (u8*)loader->cache + arc->offset;
+    const u32 next = ((u32*)arcBuf)[fileIdx + 1];
+    const u32 self = ((u32*)arcBuf)[fileIdx];
+    return next - self;
+}
+
+static u32 getNANDLength_(RFLiLoader* loader, u32 arcIdx, u16 fileIdx) {
+    NANDFileInfo file;
+    RFLiArchive* arc;
+    void* tmpBuf;
+    u32 length = 0;
+
+    tmpBuf = RFLiAlloc32(TEMP_BUF_SIZE);
+    arc = &loader->archives[arcIdx];
+
+    if (NANDPrivateOpen(scResFileFullPathName, &file, NAND_ACCESS_READ) ==
+        NAND_RESULT_OK) {
+        const u32 readSize = ROUND_UP(arc->numFiles * 4 + 4, 32);
+        NANDSeek(&file, arc->offset, NAND_SEEK_BEG);
+
+        if (NANDRead(&file, tmpBuf, readSize) == readSize) {
+            const u32 self = ((u32*)tmpBuf)[fileIdx];
+            const u32 next = ((u32*)tmpBuf)[fileIdx + 1];
+            length = next - self;
         }
+
+        NANDClose(&file);
+    }
+
+    RFLiFree(tmpBuf);
+    return length;
+}
+
+static u32 getLength_(u32 arcIdx, u16 fileIdx) {
+    RFLiLoader* loader;
+
+    loader = RFLiGetLoader();
+    if (loader == NULL) {
+        return 0;
+    }
+
+    if (fileIdx >= loader->archives[arcIdx].numFiles) {
+        return 0;
+    }
+
+    if (RFLIsResourceCached()) {
+        return getCachedLength_(loader, arcIdx, fileIdx);
     } else {
-        fn_803CFBE4(1, (void *)errclosecallback_);
+        return getNANDLength_(loader, arcIdx, fileIdx);
     }
 }
 
-/* jj_803CD484 */
-extern void *RFLiGetLoader(void);
+static void* getCachedFile_(void* dst, RFLiLoader* loader, u32 arcIdx,
+                            u16 fileIdx) {
+    const u8* cache = (u8*)loader->cache;
+    RFLiArchive* arc = &loader->archives[arcIdx];
+    const void* arcBuf = cache + arc->offset;
+    const u32 self = ((u32*)arcBuf)[fileIdx];
+    const u32 next = ((u32*)arcBuf)[fileIdx + 1];
+    const u32 size = next - self;
+    const u32 src = arc->offset + self + (arc->numFiles * 4);
 
-// TODO: clean up. This zeroes the RFLLoader state through raw byte offsets from RFLiGetLoader()
-// (u16/u32 stores at +0x00..). Replace with a real RFLLoader struct and named fields once the
-// layout is known, then re-check that the codegen still matches.
-void RFLiInitLoader(void)
-{
-    char *p = (char *)RFLiGetLoader();
-
-    *(unsigned short *)(p + 0x00) = 0;
-    *(unsigned short *)(p + 0x02) = 0;
-    *(unsigned int *)(p + 0x04) = 0;
-    *(unsigned short *)(p + 0x08) = 0;
-    *(unsigned short *)(p + 0x0A) = 0;
-    *(unsigned int *)(p + 0x0C) = 0;
-    *(unsigned short *)(p + 0x10) = 0;
-    *(unsigned short *)(p + 0x12) = 0;
-    *(unsigned int *)(p + 0x14) = 0;
-    *(unsigned short *)(p + 0x18) = 0;
-    *(unsigned short *)(p + 0x1A) = 0;
-    *(unsigned int *)(p + 0x1C) = 0;
-    *(unsigned short *)(p + 0x20) = 0;
-    *(unsigned short *)(p + 0x22) = 0;
-    *(unsigned int *)(p + 0x24) = 0;
-    *(unsigned short *)(p + 0x28) = 0;
-    *(unsigned short *)(p + 0x2A) = 0;
-    *(unsigned int *)(p + 0x2C) = 0;
-    *(unsigned short *)(p + 0x30) = 0;
-    *(unsigned short *)(p + 0x32) = 0;
-    *(unsigned int *)(p + 0x34) = 0;
-    *(unsigned short *)(p + 0x38) = 0;
-    *(unsigned short *)(p + 0x3A) = 0;
-    *(unsigned int *)(p + 0x3C) = 0;
-    *(unsigned short *)(p + 0x40) = 0;
-    *(unsigned short *)(p + 0x42) = 0;
-    *(unsigned int *)(p + 0x44) = 0;
-    *(unsigned short *)(p + 0x48) = 0;
-    *(unsigned short *)(p + 0x4A) = 0;
-    *(unsigned int *)(p + 0x4C) = 0;
-    *(unsigned short *)(p + 0x50) = 0;
-    *(unsigned short *)(p + 0x52) = 0;
-    *(unsigned int *)(p + 0x54) = 0;
-    *(unsigned short *)(p + 0x58) = 0;
-    *(unsigned short *)(p + 0x5A) = 0;
-    *(unsigned int *)(p + 0x5C) = 0;
-    *(unsigned short *)(p + 0x60) = 0;
-    *(unsigned short *)(p + 0x62) = 0;
-    *(unsigned int *)(p + 0x64) = 0;
-    *(unsigned short *)(p + 0x68) = 0;
-    *(unsigned short *)(p + 0x6A) = 0;
-    *(unsigned int *)(p + 0x6C) = 0;
-    *(unsigned short *)(p + 0x70) = 0;
-    *(unsigned short *)(p + 0x72) = 0;
-    *(unsigned int *)(p + 0x74) = 0;
-    *(unsigned short *)(p + 0x78) = 0;
-    *(unsigned short *)(p + 0x7A) = 0;
-    *(unsigned int *)(p + 0x7C) = 0;
-    *(unsigned short *)(p + 0x80) = 0;
-    *(unsigned short *)(p + 0x82) = 0;
-    *(unsigned int *)(p + 0x84) = 0;
-    *(unsigned short *)(p + 0x88) = 0;
-    *(unsigned short *)(p + 0x8A) = 0;
-    *(unsigned int *)(p + 0x8C) = 0;
-    *(unsigned int *)(p + 0x90) = 0;
-    *(unsigned int *)(p + 0x94) = 0;
-    *(unsigned int *)(p + 0x98) = 0;
-    *(unsigned short *)(p + 0x9C) = 0;
-    *(unsigned int *)(p + 0xA0) = 0;
-    *(unsigned int *)(p + 0xA4) = 0;
+    memcpy(dst, src + 4 + cache, size);
+    return dst;
 }
 
+static void* getNANDFile_(void* dst, RFLiLoader* loader, u32 arcIdx,
+                          u16 fileIdx) {
+    NANDFileInfo file;
+    RFLiArchive* arc;
+    void* tmpBuf;
+    void* arcBuf;
+    void* ret;
+    u32 readSize;
+
+    ret = NULL;
+    arc = &loader->archives[arcIdx];
+    tmpBuf = RFLiAlloc32(TEMP_BUF_SIZE);
+
+    if (NANDPrivateOpen(scResFileFullPathName, &file, NAND_ACCESS_READ) ==
+        NAND_RESULT_OK) {
+        u32 arcBufSize;
+        s32 seekOffset;
+        u32 arcSize;
+        u32 arcOffset;
+
+        readSize = ROUND_UP(arc->numFiles * 4 + 4, 32);
+        arcSize = 0;
+        arcOffset = 0;
+
+        NANDSeek(&file, arc->offset, NAND_SEEK_BEG);
+
+        if (NANDRead(&file, tmpBuf, readSize) == readSize) {
+            const u32 next = ((u32*)tmpBuf)[fileIdx + 1];
+            const u32 self = ((u32*)tmpBuf)[fileIdx];
+            arcSize = next - self;
+            arcOffset = self;
+        } else {
+            RFLiSetFileBroken(RFLiFileBrokenType_ResBroken);
+            RFLiFree(tmpBuf);
+            return NULL;
+        }
+
+        seekOffset = arc->offset + arc->numFiles * 4 + 4 + arcOffset;
+        arcBufSize = ROUND_UP(arcSize, 32);
+
+        arcBuf = RFLiAlloc32(arcBufSize);
+        NANDSeek(&file, seekOffset, NAND_SEEK_BEG);
+
+        if (NANDRead(&file, arcBuf, arcBufSize) == arcBufSize) {
+            memcpy(dst, arcBuf, arcSize);
+            ret = dst;
+        } else {
+            RFLiSetFileBroken(RFLiFileBrokenType_ResBroken);
+            RFLiFree(tmpBuf);
+            RFLiFree(arcBuf);
+            return NULL;
+        }
+
+        RFLiFree(arcBuf);
+        NANDClose(&file);
+    } else {
+        RFLiSetFileBroken(RFLiFileBrokenType_ResBroken);
+    }
+
+    RFLiFree(tmpBuf);
+    return ret;
+}
+
+static void* getFile_(void* dst, u32 arcIdx, u16 fileIdx) {
+    RFLiLoader* loader;
+
+    if (!RFLAvailable()) {
+        return NULL;
+    }
+
+    loader = RFLiGetLoader();
+    if (loader == NULL) {
+        return NULL;
+    }
+
+    if (fileIdx >= loader->archives[arcIdx].numFiles) {
+        return NULL;
+    }
+
+    if (RFLIsResourceCached()) {
+        return getCachedFile_(dst, loader, arcIdx, fileIdx);
+    } else {
+        return getNANDFile_(dst, loader, arcIdx, fileIdx);
+    }
+}
+
+u32 RFLiGetTexSize(RFLiPartsTex part, u16 file) {
+    static const u32 scParts2Arc[] = {RFLiArcID_Eye, RFLiArcID_Eyebrow,
+                                      RFLiArcID_Mouth, RFLiArcID_Mustache,
+                                      RFLiArcID_Mole};
+    return getLength_(scParts2Arc[part], file);
+}
+
+RFLiTexture* RFLiLoadTexture(RFLiPartsTex part, u16 file, void* dst) {
+    static const u32 scParts2Arc[] = {RFLiArcID_Eye, RFLiArcID_Eyebrow,
+                                      RFLiArcID_Mouth, RFLiArcID_Mustache,
+                                      RFLiArcID_Mole};
+    return (RFLiTexture*)getFile_(dst, scParts2Arc[part], file);
+}
+
+u32 RFLiGetShpTexSize(RFLiPartsShpTex part, u16 file) {
+    static const u32 scParts2Arc[] = {RFLiArcID_FaceTex, RFLiArcID_CapTex,
+                                      RFLiArcID_NlineTex, RFLiArcID_GlassTex};
+    return getLength_(scParts2Arc[part], file);
+}
+
+RFLiTexture* RFLiLoadShpTexture(RFLiPartsShpTex part, u16 file, void* dst) {
+    static const u32 scParts2Arc[] = {RFLiArcID_FaceTex, RFLiArcID_CapTex,
+                                      RFLiArcID_NlineTex, RFLiArcID_GlassTex};
+    return (RFLiTexture*)getFile_(dst, scParts2Arc[part], file);
+}
+
+u32 RFLiGetShapeSize(RFLiPartsShp part, u16 file) {
+    static const u32 scParts2Arc[] = {
+        RFLiArcID_Nose,  RFLiArcID_ForeHead, RFLiArcID_Faceline,
+        RFLiArcID_Hair,  RFLiArcID_Cap,      RFLiArcID_Beard,
+        RFLiArcID_Nline, RFLiArcID_Mask,     RFLiArcID_Glass};
+    return getLength_(scParts2Arc[part], file);
+}
+
+void* RFLiLoadShape(RFLiPartsShp part, u16 file, void* dst) {
+    static const u32 scParts2Arc[] = {
+        RFLiArcID_Nose,  RFLiArcID_ForeHead, RFLiArcID_Faceline,
+        RFLiArcID_Hair,  RFLiArcID_Cap,      RFLiArcID_Beard,
+        RFLiArcID_Nline, RFLiArcID_Mask,     RFLiArcID_Glass};
+    return getFile_(dst, scParts2Arc[part], file);
+}
+
+BOOL RFLFreeCachedResource(void) {
+    RFLiLoader* loader;
+
+    if (!RFLAvailable()) {
+        return TRUE;
+    }
+
+    if (RFLiIsWorking()) {
+        return TRUE;
+    }
+
+    loader = RFLiGetLoader();
+    if (loader == NULL) {
+        return TRUE;
+    }
+
+    loader->cached = FALSE;
+    loader->cache = NULL;
+    loader->cacheSize = 0;
+    return FALSE;
+}
+
+BOOL RFLIsResourceCached(void) {
+    RFLiLoader* loader;
+
+    if (!RFLAvailable()) {
+        return FALSE;
+    }
+
+    loader = RFLiGetLoader();
+    if (loader == NULL) {
+        return FALSE;
+    }
+
+    return loader->cached;
+}
+
+#define ACC_SAFE_BUFFER_SIZE 0x2000
+#include <revolution/MEM.h>
+#include <revolution/OS.h>
+
+void RFLiInitAccessInfo(MEMiHeapHead* heap) {
+    u16 i;
+
+    for (i = 0; i < RFLiFileType_Max; i++) {
+        RFLiAccessInfo* info = RFLiGetAccInfo((RFLiFileType)i);
+        memset(info, 0, sizeof(RFLiAccessInfo));
+        info->safeBuffer =
+            MEMAllocFromExpHeapEx(heap, ACC_SAFE_BUFFER_SIZE, 32);
+        OSCreateAlarm(&info->alarm);
+    }
+}
+
+void RFLiExitAccessInfo(void) {
+    u16 i;
+
+    for (i = 0; i < RFLiFileType_Max; i++) {
+        RFLiAccessInfo* info = RFLiGetAccInfo((RFLiFileType)i);
+        OSCancelAlarm(&info->alarm);
+    }
+}
+
+
+// The original calls RFLiIsWorking and RFLiEndWorking out of line from the loader entry points.
+#pragma dont_inline on
+BOOL RFLiIsWorking(void) { return RFLiGetWorking(); }
+#pragma dont_inline reset
+
+void RFLiStartWorking(void) {
+    BOOL enabled;
+
+    enabled = OSDisableInterrupts();
+
+    RFLiSetWorking(TRUE);
+    RFLiGetManager()->lastErrCode = RFLErrcode_Busy;
+
+    OSRestoreInterrupts(enabled);
+}
+
+#pragma dont_inline on
+void RFLiEndWorking(RFLErrcode err) {
+    BOOL enabled;
+
+    switch (RFLiGetManager()->lastErrCode) {
+    case RFLErrcode_Busy:
+    case RFLErrcode_Success:
+        enabled = OSDisableInterrupts();
+
+        RFLiSetWorking(FALSE);
+        RFLiGetManager()->lastErrCode = err;
+        RFLiGetManager()->lastReason = NAND_RESULT_OK;
+
+        OSRestoreInterrupts(enabled);
+        break;
+    default:
+        break;
+    }
+}
+#pragma dont_inline reset

@@ -22,7 +22,6 @@
 // Starts the read of a pack of the scene module into the archive (scResourceLoader of the scene module).
 extern "C" void fn_1_3C68(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size);
 // Tells whether the pack is read.
-extern "C" bool fn_1_3E50(scResourceLoader* loader);
 // Gets the data of the file with that number from the archive (main module).
 extern "C" void* fn_800B03F0(gfArchive* archive, int index);
 
@@ -153,7 +152,7 @@ s32 scTitle::process() {
         case Step_LoadWait:
             {
                 // TODO: clean up - the negated result is kept in a word (cntlzw / srwi.), a plain test branches on it.
-                u32 notLoaded = !fn_1_3E50(m_loader);
+                u32 notLoaded = !m_loader->isLoaded();
                 if (notLoaded) {
                     break;
                 }

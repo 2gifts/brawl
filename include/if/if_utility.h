@@ -142,6 +142,7 @@ public:
     AutoResFile m_cameraRes;        // 0x48 the default camera
     char m_cameraPath[0x84];        // 0x7C
 
+    StandardTask(const char* name, Heaps::HeapType resHeap);
     virtual void processDefault();
     virtual ~StandardTask();
 

@@ -33,6 +33,58 @@ public:
     static void ntStartSync(NetworkUserData* data);
     static bool ntRequestStop(NetworkUserData* data, u8 arg);
     static bool ntRequestExit(NetworkUserData* data, u8 arg);
+#ifdef NT_SHARED_SYNC_LAYOUT
+    // HYPOTHESIS: per-player sync state, four entries of 0x20 bytes starting at 0xB0.
+    struct SyncPeer {
+        s8 m_active;
+        u8 m_value;
+        char _pad2[0x1E];
+    };
+    char _pad0[0xB0];
+    SyncPeer m_peers[4];
+    char _pad1[0x1D8 - 0xB0 - 0x80];
+    // HYPOTHESIS: packed state word at 0x1D8.
+    union {
+        struct {
+            u32 m_closeWaitFlag : 1;
+            s32 m_state : 8;
+            u32 m_rest : 23;
+        };
+        struct {
+            u8 _pad1D8[2];
+            u8 m_closeWait;
+            u8 _pad1DB;
+        };
+    };
+    s32 m_closeWaitFrames;
+    s32 m_unk1E0;
+    void ntSetCloseWait(u16 unused, u8 closeWait);
+    // HYPOTHESIS: control packet header, two type bits over six payload bits.
+    struct SyncPacket {
+        u8 m_type : 2;
+        u8 m_low6 : 6;
+        u8 m_byte1;
+        u8 m_byte2;
+    };
+    // HYPOTHESIS: bookkeeping record the control signal fills in for the caller.
+    struct SyncInfo {
+        char _pad0[4];
+        u32 m_type;
+        char _pad8[2];
+        u16 m_value;
+        u32 m_tick1;
+        u32 m_tick2;
+    };
+    // HYPOTHESIS: u16 and the ring of pending load-sync words at 0x23C.
+    u16 m_unk1E4;
+    char _pad1E6[0x23C - 0x1E6];
+    u8* m_ringData;
+    s32 m_ringCapacity;
+    s32 m_ringStride;
+    s32 m_ringRead;
+    s32 m_ringWrite;
+    void ntProductMakeControlSignal(u16 seq, SyncPacket* packet, SyncInfo* info);
+#endif
 private:
     static ntPutProductDataCallback_t NtPutProductDataCallback;
     static ntConsumedDataCallback_t NtConsumedDataCallback;

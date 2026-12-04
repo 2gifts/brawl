@@ -29,7 +29,6 @@ extern "C" void fn_800FA6CC(muAdvResultListDisp* disp);
 extern "C" bool fn_800FA740(muAdvResultListDisp* disp);
 // The scene module: the loader of the pack (load(heap, path, archive, size) and isLoaded()); deleting it frees the resource
 extern "C" void fn_1_3C68(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size);
-extern "C" bool scResourceLoaderIsLoaded(scResourceLoader* loader);
 // gfSceneRoot::layerUpdateFrame(layer), gfSceneRoot::removeInfoCamResAnm() and gfSceneRoot::setInfoCamResAnm(animation)
 extern "C" bool fn_8000D10C(gfSceneRoot* root, int layer, void* scnMdl);
 // nw4r::g3d::ResFile::GetResAnmScn(index) and ResAnmScn::Bind(animation)
@@ -233,7 +232,7 @@ void muAdvResultTask::listDisp() {
 
 void muAdvResultTask::processDefault() {
     fn_800B9984(reinterpret_cast<muMenuController*>(m_controller));
-    if (scResourceLoaderIsLoaded(m_loader) && muMenu::isLoadFinishMenuSound()) {
+    if (m_loader->isLoaded() && muMenu::isLoadFinishMenuSound()) {
         controllProc();
     }
     if (m_stepPrev != m_step) {
@@ -315,7 +314,7 @@ int muAdvResultTask::mainStepLoadMain(muAdvResultTask* task) {
         {"MenAdvResult0000_TopN", 0, 0, 0x10},
         {"MenAdvResult0010_TopN", 1, 0x1F, 0x11},
     };
-    if (!scResourceLoaderIsLoaded(task->m_loader)) {
+    if (!task->m_loader->isLoaded()) {
         return task->m_step;
     }
     if (!muMenu::isLoadFinishMenuSound()) {
