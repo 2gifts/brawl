@@ -1348,8 +1348,8 @@ hkWorld::~hkWorld() {
                 hkMemory::getInstance().deallocateChunk(block, 1, 0x13);
             }
         }
+        m_unkA8.clear();
     }
-    m_unkA8.clear();
     if (m_unkA0 != NULL) {
         freeWorldBlock(m_unkA0);
         m_unkA0 = NULL;

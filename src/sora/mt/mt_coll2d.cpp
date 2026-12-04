@@ -1,4 +1,5 @@
 #define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_ADD_FRESH_REGS
 #include <gf/gf_camera.h>
 #include <gf/gf_draw.h>
 #include <mt/mt_coll2d.h>
@@ -117,12 +118,16 @@ void clRay2D::getSegment(clSegment2D& segment) const {
     segment.m_p1Pos = m_pos + m_vec;
 }
 
+static inline void segVec(const clSegment2D& seg, Vec2f& out) {
+    out = seg.m_p1Pos - seg.m_p0Pos;
+}
+
 // The position of pos projected onto the segment's line, as a fraction of the segment (0 at p0, 1 at p1).
 float clSegment2D::getProjectionT(const Vec2f& pos) const {
     Vec2f v;
     Vec2f d;
     v = pos - m_p0Pos;
-    d = m_p1Pos - m_p0Pos;
+    segVec(*this, d);
     return vecDot(v, d) / vecDot(d, d);
 }
 
@@ -131,7 +136,7 @@ void clSegment2D::projection(const Vec2f& pos, Vec2f& out, float tMin, float tMa
     Vec2f v;
     Vec2f d;
     v = pos - m_p0Pos;
-    d = m_p1Pos - m_p0Pos;
+    segVec(*this, d);
     float t = vecDot(v, d) / vecDot(d, d);
     if (t > tMax) {
         t = tMax;
@@ -148,7 +153,7 @@ bool clSegment2D::projection1(const Vec2f& pos, Vec2f& out) const {
     Vec2f v;
     Vec2f d;
     v = pos - m_p0Pos;
-    d = m_p1Pos - m_p0Pos;
+    segVec(*this, d);
     float t = vecDot(v, d) / vecDot(d, d);
     out = m_p0Pos + d * t;
     if (!(t > 1.0f) && !(t < 0.0f)) {
@@ -359,11 +364,9 @@ bool clCircle2D::checkIntersect(const clSegment2D& segment) const {
 bool clCircle2D::checkIntersect1(const clCircle2D& other) const {
     Vec2f a(m_centerPos.m_x, m_centerPos.m_y);
     Vec2f b(other.m_centerPos.m_x, other.m_centerPos.m_y);
-    Vec2f diff(a.m_x - b.m_x, a.m_y - b.m_y);
-    float xSq = diff.m_x * diff.m_x;
-    float ySq = diff.m_y * diff.m_y;
-    float radii = m_radius + other.m_radius;
-    return xSq + ySq <= radii * radii;
+    Vec2f diff;
+    a.sub(&b, &diff);
+    return diff.lengthSq() <= (m_radius + other.m_radius) * (m_radius + other.m_radius);
 }
 
 bool clCircle2D::checkIntersect2(const clTriangle2D& triangle) const {
@@ -885,12 +888,12 @@ struct EdgeLine {
 struct EdgeRay {
     Vec2f m_pos;
     Vec2f m_vec;
+    EdgeRay(const Vec2f& pos, const Vec2f& vec) {
+        m_pos = pos;
+        m_vec.normalize(&vec);
+    }
 };
-static inline void makeEdgeLine(EdgeLine& line, const Vec2f& from, const Vec2f& to) {
-    Vec2f d = to - from;
-    EdgeRay ray;
-    ray.m_pos = from;
-    ray.m_vec.normalize(&d);
+static inline void initEdgeLine(EdgeLine& line, const EdgeRay& ray) {
     Vec2f normal;
     normal.m_y = ray.m_vec.m_x;
     normal.m_x = -ray.m_vec.m_y;
@@ -902,17 +905,21 @@ static inline void makeEdgeLine(EdgeLine& line, const Vec2f& from, const Vec2f& 
 
 bool clQuad2D::checkInclude(const Vec2f& pos) const {
     bool result = false;
+    EdgeRay ray0(m_vertices[0], m_vertices[1] - m_vertices[0]);
     EdgeLine line0;
-    makeEdgeLine(line0, m_vertices[0], m_vertices[1]);
+    initEdgeLine(line0, ray0);
     if (!(line0.distance(pos) < 0.0f)) {
+        EdgeRay ray1(m_vertices[1], m_vertices[2] - m_vertices[1]);
         EdgeLine line1;
-        makeEdgeLine(line1, m_vertices[1], m_vertices[2]);
+        initEdgeLine(line1, ray1);
         if (!(line1.distance(pos) < 0.0f)) {
+            EdgeRay ray2(m_vertices[2], m_vertices[3] - m_vertices[2]);
             EdgeLine line2;
-            makeEdgeLine(line2, m_vertices[2], m_vertices[3]);
+            initEdgeLine(line2, ray2);
             if (!(line2.distance(pos) < 0.0f)) {
+                EdgeRay ray3(m_vertices[3], m_vertices[0] - m_vertices[3]);
                 EdgeLine line3;
-                makeEdgeLine(line3, m_vertices[3], m_vertices[0]);
+                initEdgeLine(line3, ray3);
                 if (!(line3.distance(pos) < 0.0f)) {
                     result = true;
                 }
@@ -924,26 +931,34 @@ bool clQuad2D::checkInclude(const Vec2f& pos) const {
 
 bool clQuad2D::checkIntersect(const clSegment2D& segment) const {
     bool result = false;
+    EdgeRay ray0(m_vertices[0], m_vertices[1] - m_vertices[0]);
     EdgeLine line0;
-    makeEdgeLine(line0, m_vertices[0], m_vertices[1]);
+    initEdgeLine(line0, ray0);
     if (!(line0.distance(segment.m_p0Pos) < 0.0f && line0.distance(segment.m_p1Pos) < 0.0f)) {
+        EdgeRay ray1(m_vertices[1], m_vertices[2] - m_vertices[1]);
         EdgeLine line1;
-        makeEdgeLine(line1, m_vertices[1], m_vertices[2]);
+        initEdgeLine(line1, ray1);
         if (!(line1.distance(segment.m_p0Pos) < 0.0f && line1.distance(segment.m_p1Pos) < 0.0f)) {
+            EdgeRay ray2(m_vertices[2], m_vertices[3] - m_vertices[2]);
             EdgeLine line2;
-            makeEdgeLine(line2, m_vertices[2], m_vertices[3]);
+            initEdgeLine(line2, ray2);
             if (!(line2.distance(segment.m_p0Pos) < 0.0f && line2.distance(segment.m_p1Pos) < 0.0f)) {
+                EdgeRay ray3(m_vertices[3], m_vertices[0] - m_vertices[3]);
                 EdgeLine line3;
-                makeEdgeLine(line3, m_vertices[3], m_vertices[0]);
+                initEdgeLine(line3, ray3);
                 if (!(line3.distance(segment.m_p0Pos) < 0.0f && line3.distance(segment.m_p1Pos) < 0.0f)) {
                     // the segment's own line: when all four corners are on one side of it, there is no overlap
+                    EdgeRay segRay(segment.m_p0Pos, segment.m_p1Pos - segment.m_p0Pos);
                     EdgeLine segLine;
-                    makeEdgeLine(segLine, segment.m_p0Pos, segment.m_p1Pos);
+                    initEdgeLine(segLine, segRay);
                     int side = 0;
-                    side += segLine.distance(m_vertices[0]) > 0.0f ? 1 : -1;
-                    side += segLine.distance(m_vertices[1]) > 0.0f ? 1 : -1;
-                    side += segLine.distance(m_vertices[2]) > 0.0f ? 1 : -1;
-                    side += segLine.distance(m_vertices[3]) > 0.0f ? 1 : -1;
+                    for (int i = 0; i < 4; i++) {
+                        if (segLine.distance(m_vertices[i]) > 0.0f) {
+                            side++;
+                        } else {
+                            side--;
+                        }
+                    }
                     if (side != 4 && side != -4) {
                         result = true;
                     }
@@ -1109,12 +1124,13 @@ static inline void scaleVec3(register Vec3f* out, register const Vec3f* v, regis
 bool clLine3D::checkIntersectXYPlane(Vec3f& out) const {
     bool hit;
     float t;
+    float pz = m_pos.m_z;
     double a = __fabs(m_vec.m_z);
     float absZ = a;
     if (absZ <= 1.1920929e-7f) {
         hit = false;
     } else {
-        t = -m_pos.m_z / m_vec.m_z;
+        t = -pz / m_vec.m_z;
         hit = true;
     }
     if (hit) {

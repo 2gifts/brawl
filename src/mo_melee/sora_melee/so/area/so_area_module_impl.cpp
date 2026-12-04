@@ -440,3 +440,57 @@ extern "C" void getGroup__16soAreaModuleImplFUl(Holder* p) {
 }
 }
 
+
+void soAreaModuleImpl::eraseWind(int windIndex) {
+    if (windIndex < 0) {
+        int num = m_areaWindArray->size();
+        for (int i = 0; i < num; i++) {
+            int areaIndex = m_areaWindArray->at(i).m_areaIndex;
+            if (areaIndex != -1) {
+                m_areaInstanceArray->at(areaIndex).unsetWind();
+                enableArea(areaIndex, false, -1);
+                m_areaWindArray->at(i).m_areaIndex = -1;
+            }
+        }
+    } else {
+        int areaIndex = m_areaWindArray->at(windIndex).m_areaIndex;
+        if (areaIndex != -1) {
+            m_areaInstanceArray->at(areaIndex).unsetWind();
+            enableArea(areaIndex, false, -1);
+            soAreaWind& w = m_areaWindArray->at(windIndex);
+            w.m_areaIndex = -1;
+        }
+    }
+}
+
+void soAreaModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    soAreaInstance* inst;
+    int num = m_areaInstanceArray->size();
+    for (int i = 0; i < num; i++) {
+        inst = &m_areaInstanceArray->at(i);
+        if (inst->m_isCreated && inst->isFlags(soAreaData::SHAPE_MASK_STATUS_DISABLE)) {
+            enableArea(i, false, -1);
+        } else if (inst->m_isCreated && inst->isFlags(soAreaData::SHAPE_MASK_STATUS_ENABLE)) {
+            enableArea(i, true, -1);
+        }
+        inst->m_isCenterX0 = false;
+    }
+    eraseWind(-1);
+    setWhole(true);
+}
+
+void soAreaModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
+    soAreaInstance* inst;
+    int num = m_areaInstanceArray->size();
+    for (int i = 0; i < num; i++) {
+        inst = &m_areaInstanceArray->at(i);
+        if (inst->m_isCreated) {
+            if (inst->isFlags(soAreaData::SHAPE_MASK_ENABLE_SITUATION_GROUND)) {
+                enableArea(i, kind == 0, -1);
+            }
+            if (inst->isFlags(soAreaData::SHAPE_MASK_ENABLE_SITUATION_AIR)) {
+                enableArea(i, kind == 2, -1);
+            }
+        }
+    }
+}
