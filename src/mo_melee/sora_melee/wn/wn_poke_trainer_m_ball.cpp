@@ -80,3 +80,12 @@ void wnPokeTrainerMBall::processFixPosition() {
     }
     Weapon::processFixPosition();
 }
+
+void wnPokeTrainerMBall::onDeactivate() {
+    soModuleAccesser* acc = m_moduleAccesser;
+    int effectHandle = acc->getWorkManageModule().getInt(0x10000009);
+    if (effectHandle != 0) {
+        acc->getEffectModule().remove(effectHandle);
+        acc->getWorkManageModule().setInt(0, 0x10000009);
+    }
+}

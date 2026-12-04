@@ -171,6 +171,7 @@ public:
     virtual ~wnPokeTrainerMBall();
     virtual void processUpdate();
     virtual void processFixPosition();
+    virtual void onDeactivate();
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);
     void updateInfo();
