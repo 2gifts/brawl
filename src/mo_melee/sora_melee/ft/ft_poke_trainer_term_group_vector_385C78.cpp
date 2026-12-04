@@ -3,10 +3,14 @@
 // TODO: clean up - MATCH-ONLY (compiler workaround): MWCC hits an internal compiler error (CTemplateTools.c:256) in this
 // unit depending on how many preprocessor names it has seen (see ft_poke_trainer_wandering_module.cpp); these unused names
 // keep it compiling. Change them if the ICE returns.
-#ifdef FT_POKETRAINER_ICE_DODGE_385C78_X0
+#ifdef FT_POKETRAINER_ICE_DODGE_385C78_0
 #endif
-#ifdef FT_POKETRAINER_ICE_DODGE_385C78_X1
+#ifdef FT_POKETRAINER_ICE_DODGE_385C78_1
 #endif
-#ifdef FT_POKETRAINER_ICE_DODGE_385C78_X2
+#ifdef FT_POKETRAINER_ICE_DODGE_385C78_2
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_385C78_3
+#endif
+#ifdef FT_POKETRAINER_ICE_DODGE_385C78_4
 #endif
 #include "../src/mo_melee/sora_melee/ft/ft_poke_trainer.cpp"
