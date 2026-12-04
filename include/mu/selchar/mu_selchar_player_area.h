@@ -170,6 +170,7 @@ public:
     static u8 exchangePoke3ToGmCharKind(int poke);
     void closeNameEntry();
     void sendSystemCharKind();
+    void sendSystemCharKindDirect(int charKind, int color, int toScene);
     static void clearCharPicTexResArchive();
     static void setCharPicTexResArchive(void* archive); // HYPOTHESIS: the archive is an opaque pointer
     void submitFriendCertify();
@@ -178,9 +179,9 @@ public:
     void createSingleModel(nw4r::g3d::ResFile* resFile, int priority);
     // HYPOTHESIS: the first parameter is an opaque array of eight-byte model descriptors.
     void createObjResFile(const void* descriptors, int count, nw4r::g3d::ResFile* resFile, int priority);
-    void dispWifiFriendProfileName(const wchar_t* name);
-    void dispWifiFriendProfileNameBaseColor();
-    bool getWifiFriendProfileNameVisible();
+    void dispWifiFriendProfileName(const wchar_t* name) __attribute__((never_inline));
+    void dispWifiFriendProfileNameBaseColor() __attribute__((never_inline));
+    bool getWifiFriendProfileNameVisible() __attribute__((never_inline));
     void colorChangePointed(int pointed);
     void initCharKind(MuSelchkind charKind);
     void dispWifiFriendName(const wchar_t* name, bool isTeamBattle, int teamColor);
@@ -212,10 +213,11 @@ public:
     void wifiRequestPlayerEntry(int entry);
     void dispWifiDispState(int state);
     void dispCharPicEffect();
-    void setWifiFriendProfileNameVisible(bool visible);
+    void setWifiFriendProfileNameVisible(bool visible) __attribute__((never_inline));
     void createWifiModel(nw4r::g3d::ResFile* resFile, int priority);
     int getWifiStateByWifiCond();
     void wifiExitCpuPlayer();
+    void dispWifiMenuSeq(int seq, u8 aid, int noSound);
     void setTeamColor(int color, int teamSet);
     void wifiFriendMain();
     void dispNumStar(int unk, int playerKind);
