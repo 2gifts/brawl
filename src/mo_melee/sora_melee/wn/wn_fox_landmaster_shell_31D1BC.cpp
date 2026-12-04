@@ -1,3 +1,4 @@
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: activate copies the Vec3f position as an aggregate (word moves), see mt_vector.h
 #define WN_FOX_LAND_MASTER_SHELL_UNIT
 #define SO_STATUS_KINETIC_SLOT
 #define WN_FOX_LAND_MASTER_SHELL_FULL
@@ -33,6 +34,8 @@
 #include <so/so_module_accesser.h>
 #include <so/model/so_model_module_impl.h>
 #include <so/status/so_status_module_impl.h>
+#include <wn/wn_activate_desc.h>
+#include <wn/wn_kinetic_energy_normal.h>
 #include <memory.h>
 
 inline soTeam::~soTeam() { }
@@ -40,3 +43,41 @@ inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 inline soResourceIdAccesser::~soResourceIdAccesser() { }
 
 wnFoxLandMasterShellParamAccesser::~wnFoxLandMasterShellParamAccesser() { }
+
+void wnFoxLandMasterShell::activate(int founderTaskId, int team, const Vec3f* pos, const Vec2f* speed, float lr,
+                                    float angle) {
+    wnActivateDesc desc;
+    desc.founderTaskId = founderTaskId;
+    desc.resourceId = 0xFFFF;
+    desc.unk8 = 0xFFFF;
+    desc.unkC = 0xFFFF;
+    desc.unk10 = -1;
+    desc.unk14 = -1;
+    desc.unk18 = 0;
+    desc.unk1C = 0;
+    desc.pos = *pos;
+    desc.lr = lr;
+    desc.team = team;
+    desc.life = 0;
+    desc.unk38 = 2;
+    desc.unk3C = 0x80;
+    desc.unk40 = 0;
+    desc.unk44 = 0x35f;
+    desc.unk48 = 0;
+    desc.flagsHigh = 1;
+    desc.flagsMidHigh = 0;
+    desc.flagsMidLow = 1;
+    desc.flagsLow = 0;
+    desc.unk4DHigh = 0;
+    Weapon::activate(&desc);
+    soKineticModule& kinetic = m_moduleAccesser->getKineticModule();
+    wnKineticEnergyNormal& normal = dynamic_cast<wnKineticEnergyNormal&>(*kinetic.getEnergy(0));
+    normal.m_speed = *speed;
+    normal.m_accel = Vec2f(0.0f, 0.0f);
+    normal.m_speedTarget = *speed;
+    normal.m_speedLimit = *speed;
+    normal.enable();
+    m_moduleAccesser->getStatusModule().changeStatusRequest(0, m_moduleAccesser);
+    m_moduleAccesser->getPostureModule().setRot(&Vec3f(-angle, 0.0f, 0.0f), 0);
+    updateNodeSRT();
+}

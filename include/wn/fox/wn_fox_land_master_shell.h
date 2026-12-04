@@ -2,9 +2,13 @@
 
 #include <wn/wn_weapon_builder.h>
 
-// HYPOTHESIS: the article data type the class info fetches for kind 34; only passed as a pointer, the
-// layout is unreconstructed (mirror of the blaster family data role).
-struct wnFoxLandMasterShellData;
+// HYPOTHESIS: the article data the class info fetches for kind 34 (layout as the other articles' data blocks; the
+// constructor reads the resource group and the parameter block).
+struct wnFoxLandMasterShellData {
+    s32 m_resGroupNo;
+    u8 unk4[0x30];
+    const float* m_param; // +0x34, HYPOTHESIS: one float parameter (the accesser has one float slot)
+};
 struct wnArticleBuildInfo;
 
 #if defined(WN_FOX_LAND_MASTER_SHELL_FULL) || defined(WN_FOX_LAND_MASTER_FIGHTER_TU) && defined(WN_WEAPON_BUILDER) && (defined(FT_FOX_ARTICLE_POOLS) || defined(FT_WOLF_ARTICLE_POOLS) || defined(FT_FALCO_ARTICLE_POOLS))
@@ -42,6 +46,9 @@ WN_WEAPON_BUILDER_COMMON_ENERGIES(wnFoxLandMasterShellModuleAccesserBuildConfig)
 // HYPOTHESIS: one parameter, as the Blaster's accesser (the extent is 0x2C).
 class wnFoxLandMasterShellParamAccesser : public wnExtendParamAccesser<3999, 1, 23999, 0, 0, 0> {
 public:
+    wnFoxLandMasterShellParamAccesser(const float* param) : wnExtendParamAccesser<3999, 1, 23999, 0, 0, 0>(34) {
+        m_floats[0] = param;
+    }
 #ifdef WN_FOX_LAND_MASTER_SHELL_UNIT
     // The shell unit owns the out-of-line destructor.
     virtual ~wnFoxLandMasterShellParamAccesser();
@@ -51,11 +58,14 @@ public:
 };
 
 class wnFoxLandMasterShell : public wnWeaponBuilder<wnFoxLandMasterShellModuleAccesserBuildConfig> {
-    const void* m_param; // HYPOTHESIS: the shell's parameter block (type unreconstructed)
-    wnFoxLandMasterShellParamAccesser m_paramAccesser;
+    const float* m_param; // +0x1EF8, HYPOTHESIS: the shell's parameter block (one float)
+    wnFoxLandMasterShellParamAccesser m_paramAccesser; // +0x1EFC
 public:
     wnFoxLandMasterShell(s32 articleId, const wnArticleBuildInfo& info, const wnFoxLandMasterShellData* data);
     virtual ~wnFoxLandMasterShell() { }
+    // HYPOTHESIS: the Landmaster fires the shell from its muzzle position with a launch speed, its facing and the
+    // barrel angle (the posture rotation about x).
+    void activate(int founderTaskId, int team, const Vec3f* pos, const Vec2f* speed, float lr, float angle);
 };
 #else
 // Extent known from the class info createArray allocation (0x1F28); the internal layout and the builder
