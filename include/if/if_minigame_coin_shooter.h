@@ -60,7 +60,7 @@ public:
 static_assert(sizeof(IfCoinShooterLabel) == 0x4, "Class is the wrong size!");
 
 // The base of the three label classes: every one is on AutoList<IfCoinShooterLabelImpl> (the list lbl_8049E560, 0xC bytes
-// built by the static initializer fn_801048AC) while it exists. It is 0x18 bytes: the node (next 0, prev 4, list 8),
+// built by the file's static initializer) while it exists. It is 0x18 bytes: the node (next 0, prev 4, list 8),
 // the owner, the state word and the vptr (vtable of the derived class: dtor 0x8, model 0xC, update 0x10, detach 0x14).
 class IfCoinShooterLabelImpl : public utility::AutoList<IfCoinShooterLabelImpl>::Node {
 public:
