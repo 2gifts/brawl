@@ -22,8 +22,9 @@ ftInput::~ftInput() {
     }
 }
 
-void ftInput::setType(s8 type) {
-    g_aiMgr->set_ai_player(m_entry->m_playerNo, type, 0, -1);
+// The map also names an ftOwner helper setType__7ftInputFSc, so this one keeps its address name.
+extern "C" void fn_27_1246B4(ftInput* self, s8 type) {
+    g_aiMgr->set_ai_player(self->m_entry->m_playerNo, type, 0, -1);
 }
 
 void ftInput::setCpuType(int cpuType) {
