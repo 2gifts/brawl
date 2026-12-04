@@ -11,7 +11,7 @@ struct wnFoxLandMasterShellData {
 };
 struct wnArticleBuildInfo;
 
-#if defined(WN_FOX_LAND_MASTER_SHELL_FULL) || defined(WN_FOX_LAND_MASTER_FIGHTER_TU) && defined(WN_WEAPON_BUILDER) && (defined(FT_FOX_ARTICLE_POOLS) || defined(FT_WOLF_ARTICLE_POOLS) || defined(FT_FALCO_ARTICLE_POOLS))
+#if defined(WN_FOX_LAND_MASTER_SHELL_FULL) || defined(WN_FOX_LAND_MASTER_SHELL_ARTICLE_UNIT) || defined(WN_FOX_LAND_MASTER_FIGHTER_TU) && defined(WN_WEAPON_BUILDER) && (defined(FT_FOX_ARTICLE_POOLS) || defined(FT_WOLF_ARTICLE_POOLS) || defined(FT_FALCO_ARTICLE_POOLS))
 // The fighter unit expands the shell's teardown inside the Landmaster's weak destructor (the shell sits in the
 // Landmaster's article mediator). Layout from that destructor's member offsets: the Blaster's status builder and command
 // threads (their teardowns are the Blaster's out-of-line copies), four model event observers, one collision attack
@@ -37,7 +37,26 @@ public:
     typedef soGlowModuleBuildConfigNull GlowModuleBuildConfig;
     typedef soKineticModuleBuildConfigMediator<wnKineticModuleImpl, soKineticMediatorNull> KineticModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0> AnimCmdModuleSubBuildConfig;
+#ifdef WN_FOX_LAND_MASTER_SHELL_ARTICLE_UNIT
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
+
+#ifdef WN_FOX_LAND_MASTER_SHELL_ARTICLE_UNIT
+// The article's own unit (the sora_melee unit mode of wn/zelda/wn_zelda_lighting_bow.h, which the unit includes first):
+// the generic builder's member layout, spelled out so that the constructor can be defined by hand
+// (wn_zelda_lighting_bow_builder_ctor.h).
+template <>
+class soModuleAccesserBuilder<wnFoxLandMasterShellModuleAccesserBuildConfig> : public utUnCopyable {
+public:
+    typedef wnFoxLandMasterShellModuleAccesserBuildConfig BC;
+    WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
+
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    ~soModuleAccesserBuilder();
+    soModuleAccesser* getModuleAccesser(); // BYTES: defined in wn_zelda_lighting_bow_builder_ctor.h (emission order)
+};
+#endif
 
 #ifdef WN_FOX_LAND_MASTER_SHELL_FULL
 #include <wn/wn_weapon_builder_common_energies.h>
@@ -49,7 +68,7 @@ public:
     wnFoxLandMasterShellParamAccesser(const float* param) : wnExtendParamAccesser<3999, 1, 23999, 0, 0, 0>(34) {
         m_floats[0] = param;
     }
-#ifdef WN_FOX_LAND_MASTER_SHELL_UNIT
+#if defined(WN_FOX_LAND_MASTER_SHELL_UNIT) || defined(WN_FOX_LAND_MASTER_SHELL_ARTICLE_UNIT)
     // The shell unit owns the out-of-line destructor.
     virtual ~wnFoxLandMasterShellParamAccesser();
 #else
