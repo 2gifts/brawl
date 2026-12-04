@@ -251,7 +251,7 @@ struct TriggerParam {
 };
 
 extern void* g_stTriggerMng;
-extern "C" void fn_27_2323EC(void* p, void* q);
+extern "C" void checkGimmickInfofromAreaID__12stTriggerMngFUlP20stTriggerGimmickInfo(void* p, void* q);
 
 extern "C" void fn_27_22B4C8(void* a, void* b, TriggerParam* p) {
     p->unk0 = 0;
@@ -262,7 +262,7 @@ extern "C" void fn_27_22B4C8(void* a, void* b, TriggerParam* p) {
     p->unkC = -1;
     p->unk10 = 0;
     if (g_stTriggerMng != 0) {
-        fn_27_2323EC(g_stTriggerMng, b);
+        checkGimmickInfofromAreaID__12stTriggerMngFUlP20stTriggerGimmickInfo(g_stTriggerMng, b);
     }
 }
 }

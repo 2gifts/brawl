@@ -8,6 +8,15 @@
 #include <gf/gf_task.h>
 #include <mt/mt_vector.h>
 
+#ifdef YK_YAKUMONO_PARTS
+// MATCH-ONLY: the Yakumono copies the log with unsigned halves and no tail byte (word/half/byte layout of the stage RELs).
+class soCollisionLog {
+public:
+    u32 unk0, unk4, unk8, unkc, unk10, unk14, unk18;
+    u16 unk1c, unk1e;
+    u8 unk20, unk21, unk22, unk23, unk24, unk25, unk26, unk27, unk28, unk29, unk2a;
+};
+#else
 class soCollisionLog {
 public:
     char _spacer[12];
@@ -31,4 +40,5 @@ public:
     char _43[1];
 
 }; // size 44
+#endif
 static_assert(sizeof(soCollisionLog) == 44, "Class is wrong size!"); // size 44

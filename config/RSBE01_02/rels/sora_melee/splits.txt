@@ -5665,7 +5665,7 @@ mo_melee/sora_melee/ft/ft_stop_module_impl.cpp:
 	.text       start:0x00154088 end:0x00154194
 
 mo_melee/sora_melee/ft/ft_area_gimmick_term.cpp:
-	.text       start:0x00154194 end:0x00154534
+	.text       start:0x00154194 end:0x00156788
 	.ctors      start:0x00000090 end:0x00000094
 
 mo_melee/sora_melee/ft/ft_sound_id_exchanger_impl.cpp:
@@ -11907,7 +11907,7 @@ mo_melee/sora_melee/st/st_edit.cpp:
 	.ctors      start:0x000002A8 end:0x000002AC
 
 mo_melee/sora_melee/st/st_trigger.cpp:
-	.text       start:0x002334B8 end:0x00234AF0
+	.text       start:0x00231E28 end:0x00234AF0
 	.ctors      start:0x000002AC end:0x000002B0
 
 mo_melee/sora_melee/st/st_trigger_observe.cpp:
@@ -12256,6 +12256,9 @@ mo_melee/sora_melee/gr/gr_calc_world_callback.cpp:
 	.text       start:0x00262210 end:0x00262728
 	.rodata     start:0x000042B8 end:0x000042C0
 	.data       start:0x00054C18 end:0x00054C60
+
+mo_melee/sora_melee/yk/yakumono.cpp:
+	.text       start:0x00262728 end:0x00263D70
 
 mo_melee/sora_melee/so/so_event_unit_work_area_soCollisionHitEventObserver_1_263D70.cpp:
 	.text       start:0x00263D70 end:0x00263E2C

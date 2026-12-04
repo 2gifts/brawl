@@ -69,7 +69,6 @@ inline soInstanceUnit<soAnimCmdControlUnit>::soInstanceUnit(soAnimCmdControlUnit
 }
 
 // stTriggerMng notification (sora_melee) of a hit by an enemy article; see damage/em_damage_module_impl.cpp.
-extern "C" void fn_27_23313C(u32 createId, u32 attackerTaskId, u32 taskId, u8 attackerCategory);
 
 // The base of the pooled weapons has an empty destructor; the unit carries its weak copy (map name
 // utWeaponObjectBase::~utWeaponObjectBase).
@@ -1222,7 +1221,7 @@ void wnemSimple::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModul
     Weapon::notifyEventCollisionHit2nd(attackModule, collisionLog, groupIndex, posX, collisionLr, moduleAccesser, flag);
     if (!flag && g_stTriggerMng != NULL) {
         const int& taskId = m_taskId;
-        fn_27_23313C(m_moduleAccesser->getWorkManageModule().getInt(0x10000005), collisionLog->m_taskId, taskId, 0x28);
+        stTriggerMng::notifyEnemyEventOnHit(m_moduleAccesser->getWorkManageModule().getInt(0x10000005), collisionLog->m_taskId, taskId, 0x28);
     }
 }
 

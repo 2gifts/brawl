@@ -21,9 +21,6 @@ extern "C" {
 // sora_melee helpers of the trigger manager. The first two forward the task id to the stage when it is of kind 0x3D;
 // the third hands the enemy's create id and a value to every trigger of the manager.
 // HYPOTHESIS: the first two hand the article to the Subspace stage (one per arm), the third fires the boss's trigger.
-void fn_27_23317C(stTriggerMng* manager, int taskId);
-void fn_27_2331A0(stTriggerMng* manager, int taskId);
-void fn_27_2330C4(u32 createId, int value);
 }
 
 // HYPOTHESIS: the indefinite constants of the two arms' shots; the activator hands each arm to its own stage hook.
@@ -75,12 +72,12 @@ bool emBosspackun::activeArticle(wnemSimple* article, soModuleAccesser* moduleAc
     if (constantId == ConstantId_ArmShot0) {
         if (g_stTriggerMng != NULL) {
             emWeaponManager::getInstance()->RegisterManageWeapon(article);
-            fn_27_23317C(g_stTriggerMng, article->m_taskId);
+            g_stTriggerMng->notifyEnemyEventCreateForLeftWnBossPackn(article->m_taskId);
         }
     } else if (constantId == ConstantId_ArmShot1) {
         if (g_stTriggerMng != NULL) {
             emWeaponManager::getInstance()->RegisterManageWeapon(article);
-            fn_27_2331A0(g_stTriggerMng, article->m_taskId);
+            g_stTriggerMng->notifyEnemyEventCreateForRightWnBossPackn(article->m_taskId);
         }
     }
     return false;
@@ -149,11 +146,11 @@ void emBosspackun::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser*
         if (!this->moduleAccesser.getWorkManageModule().isFlag(WorkFlag_TriggerFired)) {
             if (args->m_armId == 0) {
                 if (g_stTriggerMng != NULL) {
-                    fn_27_2330C4(m_createId, 1000);
+                    stTriggerMng::enemyMessageCallback(m_createId, 1000);
                 }
             } else {
                 if (g_stTriggerMng != NULL) {
-                    fn_27_2330C4(m_createId, 1001);
+                    stTriggerMng::enemyMessageCallback(m_createId, 1001);
                 }
             }
             this->moduleAccesser.getWorkManageModule().onFlag(WorkFlag_TriggerFired);

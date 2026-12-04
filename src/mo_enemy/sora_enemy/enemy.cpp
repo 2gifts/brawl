@@ -136,15 +136,11 @@ extern char lbl_27_bss_DBC[]; // motion module: null anim obj cache
 
 extern "C" {
 // HYPOTHESIS: notifies the trigger manager about the enemy created with this id (kind 3: destroyed, 4: removed).
-void fn_27_2330C4(u32 id, int kind);
 // stTriggerMng (sora_melee st_trigger), address names.
 // HYPOTHESIS: the number of enemies the trigger creates, whether its index-th one can be created, and the creation of
 // that one from the description (returns its create id).
-u32 fn_27_2331C4(stTriggerMng* manager, int triggerId);
 // mt_matrix (DOL): sets a matrix to a rotation by Euler angles (radians), and rotates a matrix by them.
 void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
-bool fn_27_233208(stTriggerMng* manager, int triggerId, u32 index);
-int fn_27_233264(stTriggerMng* manager, int triggerId, void* desc, int index);
 }
 
 // HYPOTHESIS: a global of another sora_enemy unit (bss 0x1C8, not split yet); the shoot / addParts anim cmds only run
@@ -325,7 +321,7 @@ void Enemy::createPost(Enemy* enemy, emCreate* create) {
 void Enemy::remove(Enemy* enemy) {
     if (enemy != NULL) {
         if (g_stTriggerMng != NULL) {
-            fn_27_2330C4(enemy->m_createId, 4);
+            stTriggerMng::enemyMessageCallback(enemy->m_createId, 4);
         }
         enemy->deactivate();
         enemy->exit();
@@ -619,7 +615,7 @@ Enemy::Enemy(u32 p1, emCreate* create, soArray<soInterpolation<Vec3f> >* interpo
 
 Enemy::~Enemy() {
     if (g_stTriggerMng != NULL) {
-        fn_27_2330C4(m_createId, 3);
+        stTriggerMng::enemyMessageCallback(m_createId, 3);
     }
 }
 
@@ -1676,7 +1672,7 @@ bool Enemy::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser
         soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
         int kind = getCmdArg(args, 0).getIntData();
         if (g_stTriggerMng != NULL) {
-            fn_27_2330C4(m_createId, kind);
+            stTriggerMng::enemyMessageCallback(m_createId, kind);
         }
         return true;
     }
@@ -2441,17 +2437,17 @@ bool Enemy::canCreateEnemyFromTriggerId(int triggerId, int index) {
     if (emManager::getInstance()->isEntryEnemyEmpty() == false) {
         return false;
     }
-    u32 num = fn_27_2331C4(g_stTriggerMng, triggerId);
+    u32 num = g_stTriggerMng->getEnemyCreateNum(triggerId);
     if (num == 0) {
         return false;
     }
     if (index == -1) {
         for (u32 i = 0; i < num; i++) {
-            if (fn_27_233208(g_stTriggerMng, triggerId, i) == false) {
+            if (g_stTriggerMng->isEnemyCreateBlank(triggerId, i) == false) {
                 return false;
             }
         }
-    } else if (fn_27_233208(g_stTriggerMng, triggerId, index) == false) {
+    } else if (g_stTriggerMng->isEnemyCreateBlank(triggerId, index) == false) {
         return false;
     }
     return true;
@@ -2459,7 +2455,7 @@ bool Enemy::canCreateEnemyFromTriggerId(int triggerId, int index) {
 
 // Creates the index-th enemy of the trigger; the child gets the given works of this enemy and its motion path.
 void Enemy::ceateEnemyFromTriggerIdSub(int triggerId, void* desc, u32* syncWorkIds, int syncWorkNum, int index) {
-    int createId = fn_27_233264(g_stTriggerMng, triggerId, desc, index);
+    int createId = g_stTriggerMng->enemyCreateMessage(triggerId, desc, index);
     Enemy* child = emManager::getInstance()->getEnemyPtrFromId(createId);
     if (child != NULL) {
         if (syncWorkNum > 0 && syncWorkIds != NULL) {
@@ -2469,7 +2465,7 @@ void Enemy::ceateEnemyFromTriggerIdSub(int triggerId, void* desc, u32* syncWorkI
     }
 }
 
-// HYPOTHESIS: the creation description handed to the trigger manager (fn_27_233264); field roles from this caller.
+// HYPOTHESIS: the creation description handed to the trigger manager (stTriggerMng::enemyCreateMessage); field roles from this caller.
 struct emTriggerCreateDesc {
     int m_teamNo;
     Vec3f m_pos;
@@ -2497,7 +2493,7 @@ void Enemy::ceateEnemyFromTriggerId(int triggerId, int nodeId, Vec3f offset, flo
     desc.unk18 = unk;
     desc.m_parentCreateId = m_createId;
     if (index == -1) {
-        u32 num = fn_27_2331C4(g_stTriggerMng, triggerId);
+        u32 num = g_stTriggerMng->getEnemyCreateNum(triggerId);
         for (u32 i = 0; i < num; i++) {
             ceateEnemyFromTriggerIdSub(triggerId, &desc, syncWorkIds, syncWorkNum, i);
             m_moduleAccesser->getWorkManageModule().offFlag(0x12000011);

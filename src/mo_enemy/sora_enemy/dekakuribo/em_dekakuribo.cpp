@@ -36,7 +36,7 @@ void emDekakuribo::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser*
         tread->m_pos.m_z = soValueAccesser::getValueFloat(&moduleAccesser, 0xfa2, 0);
         emDamageModuleImpl& damageModule = dynamic_cast<emDamageModuleImpl&>(*moduleAccesser.m_enumerationStart->m_damageModule);
         if (g_stTriggerMng != NULL) {
-            fn_27_23313C(m_createId, sender->m_taskId, m_taskId, sender->m_taskCategory);
+            stTriggerMng::notifyEnemyEventOnHit(m_createId, sender->m_taskId, m_taskId, sender->m_taskCategory);
         }
         float damage = soValueAccesser::getValueFloat(&moduleAccesser, 0xfa4, 0);
         if (damageModule.addDamageHp(&damage, 0) == true) {

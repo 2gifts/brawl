@@ -17,8 +17,6 @@
 #include <types.h>
 
 extern "C" {
-// HYPOTHESIS: stTriggerMng::getEnemyKindIdForEmGenerator (map name), the enemy kind of the index-th generator trigger.
-u16 fn_27_23345C(stTriggerMng* mng, u32 index);
 // HYPOTHESIS: efScreen::cancelFill (map name); the same stand-in as src/mo_stage/st_dxzebes/st_dxzebes.cpp.
 void fn_8005E3C8(efScreen* screen, efScreenHandle* handle, float frames);
 }
@@ -89,7 +87,7 @@ void stOperatorDefeatBoss::phaseInit() {
     u32 i = 0;
     u32 num = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_stTriggerMng) + 0x50);
     for (; i < num; i++) {
-        if ((EnemyKind)fn_27_23345C(g_stTriggerMng, i) == Enemy_Boss_Taboo) {
+        if ((EnemyKind)g_stTriggerMng->getEnemyKindIdForEmGenerator(i) == Enemy_Boss_Taboo) {
             found = true;
             goto done;
         }

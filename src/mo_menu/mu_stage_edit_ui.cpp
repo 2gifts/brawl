@@ -568,6 +568,51 @@ void muStageEditSelectTask::onDecided(int pad) {
     g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
 }
 
+// HYPOTHESIS: a view of the browser work words that the pop-up menu reads.
+struct muStageEditBrowserWork {
+    u8 unk0000[0x1B54];
+    u32 m_repeat;       // 0x1B54 HYPOTHESIS: the direction buttons of this frame (1 up, 2 down)
+    u8 unk1B58[0x1CED - 0x1B58];
+    u8 m_popUpCancel;   // 0x1CED
+};
+
+void muStageEditSelectTask::controlPopUp() {
+    if ((m_input & 4) || reinterpret_cast<muStageEditBrowserWork*>(m_work)->m_popUpCancel) {
+        removeObjCore(m_work->m_objs[30]->m_sceneModel);
+        m_work->m_state = 0;
+    } else if (m_input & 2) {
+        reinterpret_cast<muMenuController*>(this)->setAButtonPushedControllerData();
+        switch (getWork()->m_unk1D4C) {
+        case 0:
+            if (showNoFreeBlock() != 0) return;
+            getWork()->m_exitMode = 0;
+            m_work->m_state = 4;
+            break;
+        case 1:
+            getWork()->m_exitMode = 1;
+            getWork()->m_unk1D44 = 4;
+            getWork()->m_unk1D48 = 0x18;
+            m_work->m_state = 0x19;
+            break;
+        }
+        g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
+    } else {
+        u32 repeat = reinterpret_cast<muStageEditBrowserWork*>(m_work)->m_repeat;
+        int cursor = getWork()->m_unk1D4C;
+        int next = cursor;
+        if (repeat & 1) {
+            next = (cursor - 1 > 0) ? cursor - 1 : 0;
+        } else if (repeat & 2) {
+            next = (cursor + 1 < 1) ? cursor + 1 : 1;
+        }
+        if (next != cursor) {
+            getWork()->m_unk1D4C = next;
+            m_work->m_objs[30]->setFrameNode((float)next);
+            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+        }
+    }
+}
+
 void muStageEditUI::setSaveProcess() {
     // HYPOTHESIS: word 0x44 is a sub-state, and the scene animation lives in the resource file at 0x7D69C.
     int state = 13;

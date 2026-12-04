@@ -148,6 +148,8 @@ public:
     void closeNameList();
     void addToBaseMdl(int obj);
     void dispCpLevel(int level);
+    int cpLevelListMain(const gfPadStatus* pad, const gfPadStatus* repeatPad);
+    int handiListMain(const gfPadStatus* pad, const gfPadStatus* repeatPad);
     void dispNameEntryButtonColor(bool isTeamBattle, int teamColor);
     void dispPlayerNum(int playerKind);
     void dispPlayerKindButtonColor(int playerKind, bool isTeamBattle, int teamColor);
