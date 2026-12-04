@@ -208,40 +208,39 @@ bool wnDiddyBarrel::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, in
 void wnDiddyBarrel::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog,
                                                 soModuleAccesser* moduleAccesser) {
     float minPower = m_moduleAccesser->getWorkManageModule().getFloat(0x11000001);
-    if (!(minPower >= power)) {
+    if (minPower < power) {
         m_moduleAccesser->getWorkManageModule().setFloat(power, 0x11000001);
     }
     Weapon::notifyEventCollisionAttack(power, collisionLog, moduleAccesser);
 }
 
 bool wnDiddyBarrel::notifyEventCollisionAttackCheck(u32 flags) {
+    bool result = false;
     if (m_moduleAccesser->getStatusModule().getStatusKind() == 1) {
-        if ((flags & 3) == 0 && (flags & 0x10) == 0) {
-            if (flags & 4) {
-                if (unkA4Bit7) return hop();
-            } else if (flags & 8) {
-                soReflectModule& reflectModule = m_moduleAccesser->getReflectModule();
-                if (reflectModule.isCountMax()) {
-                    m_moduleAccesser->getPostureModule().reverseLr();
-                    m_moduleAccesser->getPostureModule().initRotYLr();
-                    int team = reflectModule.getTeam();
-                    soTeamModule& teamModule = m_moduleAccesser->getTeamModule();
-                    teamModule.setTeam(team, true);
-                    teamModule.setHitTeam(team);
-                    teamModule.setTeamOwnerId(reflectModule.getTaskId());
-                    return reflect();
-                }
+        if (flags & 3) {
+        } else if (flags & 0x10) {
+        } else if (flags & 4) {
+            if (unkA4Bit7 == true) {
+                return hop();
+            }
+        } else if (flags & 8) {
+            if (m_moduleAccesser->getReflectModule().isReflect() == true) {
+                m_moduleAccesser->getPostureModule().reverseLr();
+                m_moduleAccesser->getPostureModule().updateRotYLr();
+                int team = m_moduleAccesser->getReflectModule().getTeam();
+                m_moduleAccesser->getTeamModule().setTeam(team, true);
+                m_moduleAccesser->getTeamModule().setHitTeam(team);
+                m_moduleAccesser->getTeamModule().setTeamOwnerId(m_moduleAccesser->getReflectModule().getTaskId());
+                return reflect();
             }
         }
+    } else {
+        result = false;
     }
-
-    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
-    float hitStop = work.getFloat(0x11000001);
-    if (!(hitStop <= 0.0f)) {
-        hitStop = work.getFloat(0x11000001);
-        setHitStop(hitStop, 0, 1.0f);
+    if (m_moduleAccesser->getWorkManageModule().getFloat(0x11000001) > 0.0f) {
+        setHitStop(m_moduleAccesser->getWorkManageModule().getFloat(0x11000001), 0, 1.0f);
     }
-    return false;
+    return result;
 }
 
 bool wnDiddyBarrel::isCanEat() {
@@ -250,20 +249,7 @@ bool wnDiddyBarrel::isCanEat() {
 
 void wnDiddyBarrel::activate(int founderTaskId, int unk1, int team, Vec3f* pos, Vec2f* speed, bool unk5,
                              float lr, float rot) {
-    wnActivateDesc desc;
-    desc.founderTaskId = founderTaskId;
-    desc.resourceId = desc.unk8 = desc.unkC = unk1;
-    desc.unk10 = desc.unk14 = -1;
-    desc.unk18 = desc.unk1C = 0;
-    desc.pos = *pos;
-    desc.lr = lr;
-    desc.team = team;
-    desc.life = 0;
-    desc.unk38 = 2;
-    desc.unk3C = 0x80;
-    desc.unk40 = 0;
-    desc.unk44 = 0x35F;
-    desc.unk48 = 0;
+    wnActivateDesc desc(founderTaskId, unk1, unk1, unk1, -1, -1, 0, 0, *pos, lr, team, 0, 2, 0x80, 0, 0x35F, 0);
     desc.flagsHigh = 1;
     desc.flagsMidHigh = 0;
     desc.flagsMidLow = 1;
@@ -271,29 +257,29 @@ void wnDiddyBarrel::activate(int founderTaskId, int unk1, int team, Vec3f* pos, 
     desc.unk4DHigh = 0;
     Weapon::activate(&desc);
 
-    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
-    work.setFloat(rot, 0x21000000);
-    work.setFloat((float)m_param->unk0, 0x21000003);
+    m_moduleAccesser->getWorkManageModule().setFloat(rot, 0x21000000);
+    m_moduleAccesser->getWorkManageModule().setFloat((float)m_param->unk0, 0x21000003);
     if (unk5) {
         m_moduleAccesser->getStatusModule().changeStatusForce(2, m_moduleAccesser);
     } else {
-        work.setFloat(m_param->unk4 + rot * m_param->unk8, 0x21000002);
-        work.setFloat(speed->m_x, 0x21000004);
-        work.setFloat(speed->m_y, 0x21000005);
+        float speedValue = m_param->unk4;
+        speedValue += rot * m_param->unk8;
+        m_moduleAccesser->getWorkManageModule().setFloat(speedValue, 0x21000002);
+        m_moduleAccesser->getWorkManageModule().setFloat(speed->m_x, 0x21000004);
+        m_moduleAccesser->getWorkManageModule().setFloat(speed->m_y, 0x21000005);
         m_moduleAccesser->getStatusModule().changeStatusForce(1, m_moduleAccesser);
     }
 }
 
-void wnDiddyBarrel::toShoot(Vec3f* pos, float lr, Vec2f* speed, float value, float, bool unk0) {
+void wnDiddyBarrel::shoot(Vec3f* pos, Vec2f* speed, float lr, float rot, float angle, bool unk5) {
     m_moduleAccesser->getPostureModule().init(pos, lr);
     m_moduleAccesser->getLinkModule().removeModelConstraint(true);
-    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
-    work.setFloat(value, 0x21000000);
-    if (unk0) {
+    m_moduleAccesser->getWorkManageModule().setFloat(rot, 0x21000000);
+    if (unk5) {
         m_moduleAccesser->getStatusModule().changeStatusForce(2, m_moduleAccesser);
     } else {
-        work.setFloat(speed->m_x, 0x21000004);
-        work.setFloat(speed->m_y, 0x21000005);
+        m_moduleAccesser->getWorkManageModule().setFloat(speed->m_x, 0x21000004);
+        m_moduleAccesser->getWorkManageModule().setFloat(speed->m_y, 0x21000005);
         m_moduleAccesser->getStatusModule().changeStatusForce(1, m_moduleAccesser);
     }
 }

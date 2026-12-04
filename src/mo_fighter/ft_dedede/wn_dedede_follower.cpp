@@ -502,6 +502,48 @@ void wnDededeFollower::notifyEventCollisionHit(float power, soCollisionAttackDat
     Weapon::notifyEventCollisionHit(power, attackData, index, unk, moduleAccesser, log);
 }
 
+bool wnDededeFollower::notifyEventCollisionAttackCheck(u32 flags) {
+    bool result = false;
+    bool useHitStop = true;
+    if (m_moduleAccesser->getWorkManageModule().getInt(0x20000004) == 2) {
+        if (flags & 2) {
+            deactivate(false);
+            result = true;
+        } else if (flags & 1) {
+            result = false;
+        } else if (flags & 0x10) {
+            result = false;
+        } else if (flags & 4) {
+            if (unkA4Bit7 == true) {
+                result = hop();
+                useHitStop = false;
+            } else {
+                deactivate(false);
+                result = true;
+            }
+        } else if (flags & 8) {
+            if (m_moduleAccesser->getReflectModule().isReflect() == true) {
+                m_moduleAccesser->getPostureModule().reverseLr();
+                m_moduleAccesser->getPostureModule().updateRotYLr();
+                int team = m_moduleAccesser->getReflectModule().getTeam();
+                m_moduleAccesser->getTeamModule().setTeam(team, true);
+                m_moduleAccesser->getTeamModule().setHitTeam(team);
+                m_moduleAccesser->getTeamModule().setTeamOwnerId(m_moduleAccesser->getReflectModule().getTaskId());
+                result = reflect();
+                useHitStop = false;
+            }
+        }
+    } else {
+        result = false;
+    }
+    if (useHitStop) {
+        if (m_moduleAccesser->getWorkManageModule().getFloat(0x11000001) > 0.0f) {
+            setHitStop(m_moduleAccesser->getWorkManageModule().getFloat(0x11000001), 0, 1.0f);
+        }
+    }
+    return result;
+}
+
 // HYPOTHESIS: the link events of the Dedede fighter carry two floats after the event kind.
 struct wnDededeFollowerLinkArgs {
     int m_eventKind;
@@ -795,15 +837,6 @@ extern "C" void fn_117_22014(void* self) {
 namespace jj_2201C {
 extern "C" void fn_117_2201C(void* self, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4) {
     reinterpret_cast<wnDededeFollower*>(reinterpret_cast<u8*>(self) - 0x54)->wnDededeFollower::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2202C {
-extern "C" void fn_117_20610(void*);
-
-extern "C" void fn_117_2202C(void* self) {
-    fn_117_20610(reinterpret_cast<u8*>(self) - 0x70);
 }
 }
 

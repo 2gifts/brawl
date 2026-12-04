@@ -140,7 +140,7 @@ public:
     void activate(int founderTaskId, int unk1, int team, Vec3f* pos, Vec2f* speed, bool unk5, float lr, float rot);
     virtual void onDeactivate();
     virtual void processUpdate();
-    void toShoot(Vec3f* pos, float lr, Vec2f* speed, float value, float unk2, bool unk0);
+    void shoot(Vec3f* pos, Vec2f* speed, float lr, float rot, float angle, bool unk5);
     virtual bool notifyEventAnimCmd(acAnimCmd*, soModuleAccesser*, int);
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog*, soModuleAccesser*);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
