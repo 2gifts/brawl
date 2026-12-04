@@ -32,11 +32,15 @@ struct ph2ndaryLine {
     f32 unk80;                      // 0x80, offset of the tip along the local x axis
     f32 unk84;                      // 0x84, tip-to-root distance written by the matrix updates
     u8 unk88[0x90 - 0x88];          // 0x88
-    char m_nodeName[0xDC - 0x90];   // 0x90, model node name looked up by get2ndaryLastNode (HYPOTHESIS: extent)
+    char m_nodeName[0xB0 - 0x90];   // 0x90, model node name looked up by get2ndaryLastNode (HYPOTHESIS: extent)
+    f32 unkB0;                      // 0xB0 HYPOTHESIS: 0.0f marks a line that ph2ndaryController::initCallBack records
+    u8 unkB4[0xDC - 0xB4];          // 0xB4
     nw4r::math::MTX34 unkDC;        // 0xDC, own posture matrix used by updateMatrixForMyPosture
     u8 unk10C[0x1A0 - 0x10C];       // 0x10C
     u32 m_id;                       // 0x1A0, line id matched by setAwake
-    u8 unk1A4[0x1C4 - 0x1A4];       // 0x1A4
+    u8 unk1A4[0x1A8 - 0x1A4];       // 0x1A4
+    u8 unk1A8;                      // 0x1A8 HYPOTHESIS: flag read by ph2ndaryController::initCallBack
+    u8 unk1A9[0x1C4 - 0x1A9];       // 0x1A9
     u8 m_winding;                   // 0x1C4, cleared by ph2ndaryController::resetWinding
     u8 unk1C5[0x1F8 - 0x1C5];       // 0x1C5
     phOwnedBlock* m_block;          // 0x1F8 HYPOTHESIS: owned object, deleted when its first word is 0

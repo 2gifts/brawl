@@ -2,6 +2,7 @@
 #include <nw4r/math/math_types.h>
 #include <mt/mt_common.h>
 #include <types.h>
+#include <math.h>
 #include <gf/gf_area_manager.h>
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_collection.h>
@@ -1466,6 +1467,75 @@ extern "C" int fn_8008270C(
 }
 }
 
+// HYPOTHESIS: layout from correctCollisionVertical / correctCollisionLevel (flag 1 when the line misses the circle).
+struct ph2ndaryWorld::CorrectResult {
+    u8 m_failed;   // 0x00
+    Vec2f m_p;     // 0x04
+    u8 m_pValid;   // 0x0C
+    Vec2f m_q;     // 0x10
+    u8 m_qValid;   // 0x18
+};
+
+ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionVertical(const clSegment2D* seg, const clSegment2D* move) {
+    CorrectResult result;
+    result.m_failed = false;
+    result.m_p.m_x = 0.0f;
+    result.m_p.m_y = 0.0f;
+    result.m_pValid = false;
+    result.m_q.m_x = 0.0f;
+    result.m_q.m_y = 0.0f;
+    result.m_qValid = false;
+    f32 dy = (f32)pow(move->m_p0Pos.m_y - move->m_p1Pos.m_y, 2.0);
+    f32 dx = (f32)pow(move->m_p0Pos.m_x - move->m_p1Pos.m_x, 2.0);
+    f32 sx = seg->m_p0Pos.m_x - move->m_p1Pos.m_x;
+    double r = dx + dy;
+    double c = (f32)pow(sx, 2.0) - r;
+    double a = 1.0;
+    f32 b = -2.0f * move->m_p1Pos.m_y;
+    c += (f32)pow(move->m_p1Pos.m_y, 2.0);
+    double disc = pow(b, 2.0) - 4.0 * a * c;
+    if (disc >= 0.0) {
+        result.m_p.m_x = seg->m_p0Pos.m_x;
+        result.m_p.m_y = (-b + sqrt(disc)) / (2.0 * a);
+        result.m_q.m_x = seg->m_p0Pos.m_x;
+        result.m_q.m_y = (-b - sqrt(disc)) / (2.0 * a);
+        result.m_failed = false;
+    } else {
+        result.m_failed = true;
+    }
+    return result;
+}
+
+ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionLevel(const clSegment2D* seg, const clSegment2D* move) {
+    CorrectResult result;
+    result.m_failed = false;
+    result.m_p.m_x = 0.0f;
+    result.m_p.m_y = 0.0f;
+    result.m_pValid = false;
+    result.m_q.m_x = 0.0f;
+    result.m_q.m_y = 0.0f;
+    result.m_qValid = false;
+    f32 dy = (f32)pow(move->m_p0Pos.m_y - move->m_p1Pos.m_y, 2.0);
+    f32 dx = (f32)pow(move->m_p0Pos.m_x - move->m_p1Pos.m_x, 2.0);
+    f32 sy = seg->m_p0Pos.m_y - move->m_p1Pos.m_y;
+    double r = dx + dy;
+    double c = (f32)pow(sy, 2.0) - r;
+    double a = 1.0;
+    f32 b = -2.0f * move->m_p1Pos.m_x;
+    c += (f32)pow(move->m_p1Pos.m_x, 2.0);
+    double disc = pow(b, 2.0) - 4.0 * a * c;
+    if (disc >= 0.0) {
+        result.m_p.m_x = (-b + sqrt(disc)) / (2.0 * a);
+        result.m_p.m_y = seg->m_p0Pos.m_y;
+        result.m_q.m_x = (-b - sqrt(disc)) / (2.0 * a);
+        result.m_q.m_y = seg->m_p0Pos.m_y;
+        result.m_failed = false;
+    } else {
+        result.m_failed = true;
+    }
+    return result;
+}
+
 namespace jj_800879FC {
 
 struct GroundData { u8 pad[0x54]; u8 flags; };
@@ -1511,8 +1581,8 @@ void normalize__5Vec2fFv(Vec2f*);
 int checkIntersect__11clSegment2DFPC11clSegment2DPC11clSegment2D(Segment*, Segment*);
 int checkIntersect__10clCircle2DCFRC11clSegment2D(clCircle2D*, Segment*);
 void fn_8008734C(Hit*, Self*, Segment*, Segment*);
-void fn_800876BC(Hit*, Self*, Segment*, Segment*);
-void fn_8008785C(Hit*, Self*, Segment*, Segment*);
+void correctCollisionVertical__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
+void correctCollisionLevel__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
 void getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(void*, Segment*, void*, int);
 void getPos0__19grCollisionLineWorkCFP5Vec2f(Entry*, Vec2f*);
 void getPos1__19grCollisionLineWorkCFP5Vec2f(Entry*, Vec2f*);
@@ -1551,9 +1621,9 @@ static inline void setVec(Vec2f& out, float x, float y) {
 #define B(p,o) (*(u8*)((char*)(p)+(o)))
 #define SOLVE(h,s) \
     if ((float)(double)nw4r::ut::Abs((s).m_p0Pos.m_x - (s).m_p1Pos.m_x) < lbl_805A1C24) \
-        fn_800876BC(&(h), self, &(s), &movement); \
+        correctCollisionVertical__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(&(h), self, &(s), &movement); \
     else if ((float)(double)nw4r::ut::Abs((s).m_p0Pos.m_y - (s).m_p1Pos.m_y) < lbl_805A1C24) \
-        fn_8008785C(&(h), self, &(s), &movement); \
+        correctCollisionLevel__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(&(h), self, &(s), &movement); \
     else fn_8008734C(&(h), self, &(s), &movement);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
