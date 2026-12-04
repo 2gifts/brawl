@@ -63,6 +63,8 @@ s32 muAdvGameOverTask::getSelection() const {
     return selection;
 }
 
+#include <gm/gm_global.h>
+#include <mu/mu_msg.h>
 #include <it/it_manager.h>
 #include <nw4r/g3d/g3d_obj.h>
 #include <gf/gf_task.h>
@@ -588,6 +590,73 @@ extern "C" void fn_33_9F0(char* self) {
 }
 
 // TODO: clean up, give variables real names
+namespace jj_B94 {
+extern "C" {
+extern char lbl_33_data_60[];
+extern int lbl_33_data_C0[3];
+extern char lbl_33_data_3E0[];
+extern char lbl_33_data_3E4[];
+void Init__Q34nw4r3g3d7ResFileFPv(u32* resFile);
+}
+struct Name { char s[65]; };
+struct Values { int v[3]; };
+// HYPOTHESIS: the names of the fields; the files that the models of the menu come from, the model, and the option that is
+// selected.
+struct Self {
+    char pad0[0x22C];
+    int selection;                  // 0x22C
+    int pad230;
+    int options[3];                 // 0x234
+    char pad240[8];
+    u32 resFile0;                   // 0x248
+    u32 resFile1;                   // 0x24C
+    u32 resFile2;                   // 0x250 (never initialised here)
+    u32 resFile3;                   // 0x254
+    u32 resFile4;                   // 0x258
+    MuObject* panel;                // 0x25C
+    char pad260[0x3F0 - 0x260];
+    gfArchive* archive;             // 0x3F0
+};
+
+extern "C" void fn_33_B94(Self* self) {
+    gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+    self->resFile0 = reinterpret_cast<u32>(self->archive->getData(0, static_cast<ARCNodeType>(1), 0, 0xFFFE));
+    Init__Q34nw4r3g3d7ResFileFPv(&self->resFile0);
+    self->resFile1 = reinterpret_cast<u32>(self->archive->getData(0, static_cast<ARCNodeType>(1), 1, 0xFFFE));
+    Init__Q34nw4r3g3d7ResFileFPv(&self->resFile1);
+    self->resFile2 = reinterpret_cast<u32>(self->archive->getData(0, static_cast<ARCNodeType>(1), 2, 0xFFFE));
+    self->resFile3 = reinterpret_cast<u32>(self->archive->getData(0, static_cast<ARCNodeType>(1), 3, 0xFFFE));
+    Init__Q34nw4r3g3d7ResFileFPv(&self->resFile3);
+    self->resFile4 = reinterpret_cast<u32>(self->archive->getData(0, static_cast<ARCNodeType>(1), 4, 0xFFFE));
+    Init__Q34nw4r3g3d7ResFileFPv(&self->resFile4);
+    MuObject* created = MuObject::create(reinterpret_cast<nw4r::g3d::ResFile*>(&self->resFile0), lbl_33_data_60, 10, NULL, Heaps::MenuInstance);
+    if (self->panel != created) {
+        delete self->panel;
+        self->panel = created;
+    }
+    g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(self->panel->m_sceneModel));
+    MuObject* obj = self->panel;
+    Values values = *reinterpret_cast<Values*>(lbl_33_data_C0);
+    int value = values.v[self->options[0]];
+    char* mdl = *reinterpret_cast<char**>(reinterpret_cast<char*>(obj) + 8);
+    int off = *reinterpret_cast<int*>(mdl + 0x3C);
+    const char* src = off ? mdl + off : 0;
+    Name n4; Name n3; Name n2; Name n1;
+    n1.s[0] = 0;
+    strcat(n1.s, src);
+    n2 = n1;
+    strcat(n2.s, lbl_33_data_3E4);
+    n3 = n2;
+    sprintf(n3.s + strlen(n3.s), lbl_33_data_3E0, value);
+    n4 = n3;
+    obj->changeClrAnimNIf(n4.s);
+    self->selection = 0;
+    (*reinterpret_cast<float**>(reinterpret_cast<u8*>(g_GameGlobal) + 0x44))[1] = 1.0f;
+    (*reinterpret_cast<float**>(reinterpret_cast<u8*>(g_GameGlobal) + 0x44))[2] = 1.0f;
+}
+}
+
+// TODO: clean up, give variables real names
 namespace jj_E4C {
 extern "C" void fn_33_E50(void);
 
@@ -822,6 +891,67 @@ extern "C" int fn_33_2100(Self* self) {
 }
 
 // TODO: clean up, give variables real names
+namespace jj_1E6C {
+// HYPOTHESIS: the names of the fields; the task plays a sound on some frames of the animation of its model, quieter for the
+// frames of the first row of the pieces and louder for the second.
+struct Anim {
+    u8 m_unk00[0xC];
+    struct Frame {
+        virtual void m00();
+        virtual void m04();
+        virtual void m08();
+        virtual void m0C();
+        virtual void m10();
+        virtual void m14();
+        virtual float getFrame();
+    }* m_frame;                     // 0xC
+};
+
+struct Model {
+    u8 m_unk00[0x14];
+    Anim* m_anim;                   // 0x14
+};
+
+struct Self {
+    u8 m_unk00[0x1C4];
+    int m_unk1C4;
+    u8 m_unk1C8[0x35C - 0x1C8];
+    Model* m_model;                 // 0x35C
+};
+
+static inline void playPitched(float volume) {
+    s32 handle = g_sndSystem->playSE(static_cast<SndID>(0x228F), -1, 0, 0, -1);
+    if (handle >= 0) {
+        g_sndSystem->setVol(handle, volume, 0);
+        g_sndSystem->setPitch(handle, 0.9f);
+    }
+}
+
+extern "C" void fn_33_1E6C(Self* self) {
+    int frame = static_cast<int>(self->m_model->m_anim->m_frame->getFrame());
+    if (frame == 0x8A) {
+        playPitched(0.75f);
+    } else if (frame == 0x9E) {
+        playPitched(0.65f);
+    }
+    if (self->m_unk1C4 >= 1) {
+        if (frame == 0x96) {
+            playPitched(0.75f);
+        } else if (frame == 0xA9) {
+            playPitched(0.65f);
+        }
+    }
+    if (self->m_unk1C4 >= 2) {
+        if (frame == 0xA0) {
+            playPitched(0.75f);
+        } else if (frame == 0xB5) {
+            playPitched(0.65f);
+        }
+    }
+}
+}
+
+// TODO: clean up, give variables real names
 namespace jj_24E4 {
 typedef unsigned char u8;
 
@@ -878,9 +1008,83 @@ extern "C" void fn_33_24E4(void* self, Entry* entries, int count, void* resFile)
 }
 
 // TODO: clean up, give variables real names
+namespace jj_2AB0 {
+// HYPOTHESIS: two objects of the module that are built when the module is loaded and that nothing uses; they are two
+// pairs of (0xFF, 0) and (0xFF, 1) (the same pairs as in mu_adv_result).
+struct Pair {
+    int m_a;
+    int m_b;
+    Pair(int a, int b) : m_a(a), m_b(b) { }
+};
+extern Pair lbl_33_bss_8;
+extern Pair lbl_33_bss_10;
+
+extern "C" void fn_33_2AB0() {
+    lbl_33_bss_8 = Pair(0xFF, 0);
+    lbl_33_bss_10 = Pair(0xFF, 1);
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_2B24 {
+typedef unsigned char u8;
+typedef unsigned int u32;
+extern "C" {
+extern u8 lbl_33_data_3E8[];
+extern u8 lbl_33_data_420[];
+void __ct__Q27utility12StandardMenuFPCciQ25Heaps8HeapType(void* self, const char* name, int pads, int heap);
+void clear__Q27utility8AutoFileFv(void* self);
+}
+
+// The parameters that the constructor of the task copies (HYPOTHESIS: this is the constructor of muVCTrialTask).
+struct Param {
+    u32 m_pad;
+    u32 m_unk4;
+    u32 m_unk8;
+    u32 m_unkC;
+    u32 m_unk10;
+    u32 m_unk14;
+    u32 m_unk18;
+    u8 m_unk1C;
+};
+
+// HYPOTHESIS: the high bit of the byte at 0x42 of the task is a flag that the constructor clears.
+struct TaskFlags {
+    bool m_unk80 : 1;
+};
+
+// TODO(match): the registers of the two zero/param temporaries are swapped and the original loads the last three parameters
+// after the flag byte, ours hoists them (about 80%).
+extern "C" void* fn_33_2B24(void* task, void* paramData) {
+    u8* self = static_cast<u8*>(task);
+    const Param* param = static_cast<const Param*>(paramData);
+    __ct__Q27utility12StandardMenuFPCciQ25Heaps8HeapType(self, reinterpret_cast<const char*>(lbl_33_data_3E8), param->m_pad & 0xFF, 0x2B);
+    u32 unk4 = param->m_unk4;
+    *reinterpret_cast<u8**>(self + 0x3C) = lbl_33_data_420;
+    *reinterpret_cast<u32*>(self + 0x1AC) = 0;
+    *reinterpret_cast<u32*>(self + 0x1B0) = param->m_pad & 0xFF;
+    *reinterpret_cast<u32*>(self + 0x1B4) = 1;
+    *reinterpret_cast<u8*>(self + 0x1C4) = param->m_unk1C;
+    *reinterpret_cast<u32*>(self + 0x1C8) = param->m_unk8;
+    *reinterpret_cast<u32*>(self + 0x1CC) = param->m_unkC;
+    *reinterpret_cast<u32*>(self + 0x1D0) = 0;
+    *reinterpret_cast<u32*>(self + 0x1D4) = 0;
+    *reinterpret_cast<u32*>(self + 0x1D8) = 0;
+    clear__Q27utility8AutoFileFv(self + 0x5C);
+    *reinterpret_cast<u32*>(self + 0x48) = unk4;
+    *reinterpret_cast<u8*>(self + 0x74) = 0;
+    reinterpret_cast<TaskFlags*>(self + 0x42)->m_unk80 = false;
+    *reinterpret_cast<u32*>(self + 0x1B8) = param->m_unk10;
+    *reinterpret_cast<u32*>(self + 0x1BC) = param->m_unk14;
+    *reinterpret_cast<u32*>(self + 0x1C0) = param->m_unk18;
+    return self;
+}
+}
+
+// TODO: clean up, give variables real names
 namespace jj_2AE0 {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void fn_33_2B24(void* obj, void* self);
+extern "C" void* fn_33_2B24(void* obj, void* self);
 
 extern "C" void fn_33_2AE0(void* self) {
     void* p = __nw__FUlQ25Heaps8HeapType(0x1dc, 0x2a);
@@ -930,6 +1134,105 @@ void* fn_33_2C08(u8* object, int deleting)
     }
     return object;
 }
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_2CC4 {
+extern "C" {
+extern char lbl_33_data_3F4[];
+extern int lbl_33_data_408[3];
+extern int lbl_33_data_414[3];
+extern char lbl_33_data_3E0[];
+extern char lbl_33_data_3E4[];
+void* GetResMdl__Q34nw4r3g3d7ResFileCFPCc(void* resFile, const char* name);
+}
+struct Name { char s[65]; };
+struct Triple { int v[3]; };
+struct Anim {
+    u8 m_unk00[0x18];
+    struct Handler {
+        virtual void m00();
+        virtual void m04();
+        virtual void m08();
+        virtual void m0C();
+        virtual void m10();
+        virtual void m14();
+        virtual void m18();
+        virtual void m1C();
+        virtual void setValue(float value);
+    }* m_handler;                   // 0x18
+};
+// HYPOTHESIS: the names of the fields; the model of the menu and the texts that show its three numbers.
+struct Self {
+    char pad0[0x1B4];
+    int flag;                       // 0x1B4
+    int values[3];                  // 0x1B8
+    char pad1C4[4];
+    u32 resFile;                    // 0x1C8
+    void* msgData;                  // 0x1CC
+    MuObject* panel;                // 0x1D0
+    MuMsg* msg;                     // 0x1D4
+};
+
+// The name of an animation of the model: the name of the model, the separator and the number 0 (the three animations of the
+// model that this menu plays have the same name). BYTES: the original builds each name in its own stack slots (the helper is
+// not shared between the three calls), so this is a macro and not a function.
+#define MAKE_ANIM_NAME(k, object)                                                         \
+    char* mdl##k = *reinterpret_cast<char**>(reinterpret_cast<char*>(object) + 8);        \
+    int off##k = *reinterpret_cast<int*>(mdl##k + 0x3C);                                  \
+    const char* src##k = off##k ? mdl##k + off##k : 0;                                    \
+    Name n1_##k; Name n2_##k; Name n3_##k; Name n4_##k;                                   \
+    n1_##k.s[0] = 0;                                                                      \
+    strcat(n1_##k.s, src##k);                                                             \
+    n2_##k = n1_##k;                                                                      \
+    strcat(n2_##k.s, lbl_33_data_3E4);                                                    \
+    n3_##k = n2_##k;                                                                      \
+    sprintf(n3_##k.s + strlen(n3_##k.s), lbl_33_data_3E0, 0);                             \
+    n4_##k = n3_##k;
+
+extern "C" void fn_33_2CC4(Self* self) {
+    const char* modelName = lbl_33_data_3F4;
+    if (GetResMdl__Q34nw4r3g3d7ResFileCFPCc(&self->resFile, modelName)) {
+        MuObject* created = MuObject::create(reinterpret_cast<nw4r::g3d::ResFile*>(&self->resFile), modelName, 0x10, NULL, Heaps::MenuInstance);
+        if (self->panel != created) {
+            delete self->panel;
+            self->panel = created;
+        }
+        g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(self->panel->m_sceneModel));
+        MuObject* obj = self->panel;
+        MAKE_ANIM_NAME(0, obj)
+        obj->changeNodeAnimNIf(n4_0.s);
+        obj = self->panel;
+        MAKE_ANIM_NAME(1, obj)
+        obj->changeVisAnimNIf(n4_1.s);
+        obj = self->panel;
+        MAKE_ANIM_NAME(2, obj)
+        obj->changeClrAnimNIf(n4_2.s);
+        reinterpret_cast<Anim*>(self->panel->m_modelAnim)->m_handler->setValue(0.0f);
+        int flag = self->flag;
+        self->panel->setFrameMatCol(static_cast<float>(flag != 0));
+        self->flag = flag;
+        MuMsg* msg = MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource);
+        if (self->msg != msg) {
+            delete self->msg;
+            self->msg = msg;
+        }
+        self->msg->allocMsgBuf(0x100, 3);
+        self->msg->setMsgData(self->msgData);
+        Triple parts;
+        Triple slots;
+        slots = *reinterpret_cast<Triple*>(lbl_33_data_408);
+        parts = *reinterpret_cast<Triple*>(lbl_33_data_414);
+        for (int i = 0; i < 3; i++) {
+            self->msg->attachScnMdlSimple(slots.v[i], self->panel->m_sceneModel, parts.v[i], 0.0625f);
+            self->msg->setAlignMode(slots.v[i], static_cast<MuMsg::AlignMode>(0));
+            self->msg->setFontColor(slots.v[i], 0, 0, 0, 0xFF);
+        }
+        for (int i = 0; i < 3; i++) {
+            self->msg->printIndex(i, self->values[i], NULL);
+        }
+    }
 }
 }
 

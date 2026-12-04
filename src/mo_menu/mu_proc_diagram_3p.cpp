@@ -136,6 +136,9 @@ void muProcDiagram34pBase::finish() {
 // When the animation of the page has stopped, the state after it; when the names have scrolled, the names around them.
 void muProcDiagram34pBase::main() {
     switch (m_state) {
+    case State_Hidden:
+    case State_Shown:
+        break;
     case State_Leave:
     case State_LeaveSide:
         if (m_frameObj->m_modelAnim->m_anmObjChrRes->GetUpdateRate() == 0.0f) {
@@ -150,6 +153,8 @@ void muProcDiagram34pBase::main() {
         break;
     }
     switch (m_scrollState) {
+    case Scroll_None:
+        break;
     case Scroll_Next:
         if (m_nameObj->m_modelAnim->m_anmObjChrRes->GetUpdateRate() == 0.0f) {
             m_nameObj->setAnimIdx(&sCursorAnims[0], false);

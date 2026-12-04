@@ -7,7 +7,8 @@
 class sqButton : public gfSequence {
 public:
     s32 unk8;
-    u8 unkC[0x8];
+    s32 m_nextState;  // 0xC the state to go to after the memory change
+    u8 m_memoryLayout; // 0x10
 
     static sqButton* create();
     sqButton(const char* name) : gfSequence(name), unk8(0) { }

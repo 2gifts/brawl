@@ -7,9 +7,14 @@ Sections:
 	.bss        type:bss align:8
 
 mo_menu/mu_simple_ending.cpp:
-	.text       start:0x00000000 end:0x000010B8
-	.rodata     start:0x00000000 end:0x00000034
-	.data       start:0x00000000 end:0x00000568
+	.text       start:0x00000000 end:0x000005FC
+	.rodata     start:0x00000000 end:0x00000020
+	.data       start:0x00000000 end:0x00000130
+
+mo_menu/mu_end_movie.cpp:
+	.text       start:0x000005FC end:0x000010B8
+	.rodata     start:0x00000020 end:0x00000034
+	.data       start:0x00000130 end:0x00000568
 
 mo_menu/mo_menu.cpp:
 	.text       start:0x000010B8 end:0x00001154

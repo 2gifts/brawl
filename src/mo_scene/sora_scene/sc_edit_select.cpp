@@ -48,9 +48,13 @@ s32 scEditSelect::process() {
 
 // Leaving the browser: with modes 0 and 1 the chosen stage file is read into the stage edit record (mode 0 marks it
 // HYPOTHESIS: as a new copy); with mode 2 the record is cleared for a new stage of the chosen size and music.
+// TODO(match): 98.99%. The original has one extra `b <end>` right after the switch dispatch (two consecutive branches
+// to the end) before the body of cases 0 and 1; the registers match since `data` is declared before `mode`. Moving
+// `default`, reordering the cases, or dropping `default` did not produce the extra branch.
 s32 scEditSelect::exit() {
     gmStageEditData* editData = g_GameGlobal->m_stageEditData;
     muStageEditSelectTask* task = m_work->m_task;
+    muReplayData* data;
 
     int mode = gfSceneManager::getInstance()->unk1;
     switch (mode) {
@@ -59,7 +63,7 @@ s32 scEditSelect::exit() {
         nteSection section;
         fn_80153488(&section);
         fn_80153504(&section, task->m_work->m_unk1CF0);
-        muReplayData* data = fn_80153818(&section, Heaps::MenuResource);
+        data = fn_80153818(&section, Heaps::MenuResource);
         if (data != NULL) {
             memcpy(editData, static_cast<u8*>(data->m_data) + 0x34, 0x2470);
             memcpy(editData->m_unk2470, static_cast<u8*>(data->m_data) + 0xA, 0x2C);

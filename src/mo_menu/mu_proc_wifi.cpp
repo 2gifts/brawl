@@ -97,6 +97,11 @@ void muProcWifi::init(nw4r::g3d::ScnGroup* group, int from) {
     m_panel->changeProcess1(9, m_cursor + Entry_ObjBase);
 }
 
+// The menu scene (as mu_proc_menu.cpp reads it).
+static inline muMenuMain* getMenuMain() {
+    return dynamic_cast<muMenuMain*>(gfSceneManager::getInstance()->m_currentScene);
+}
+
 int muProcWifi::proc() {
     u32 pad = 0;
     if (m_wifiWnd != NULL) {
@@ -111,10 +116,12 @@ int muProcWifi::proc() {
                     m_unk664 = 3;
                 }
             } else {
+                // The compare tree has labels for Error and Cancelled (nothing to do) and none for BadName.
                 switch (m_wifiWnd->m_result) {
-                case 2:
+                case muWifiCnctWndTask::Result_Error:
+                case muWifiCnctWndTask::Result_Cancelled:
                     break;
-                case 0:
+                case muWifiCnctWndTask::Result_Done:
                     setOutAnim(true);
                     if (m_cursor == Entry_Friend) {
                         m_result = 0x1A;
@@ -136,6 +143,7 @@ int muProcWifi::proc() {
         pad = padUpdate();
     }
 
+    u16 oldCursor; // the cursor before selectProc moves it (the steps that move the cursor)
     switch (m_unk664) {
     case 0: {
         // The icons come in; the one of the cursor starts to blink when it has arrived
@@ -144,7 +152,7 @@ int muProcWifi::proc() {
             m_objs[Entry_ObjBase + m_cursor]->setAnimIdx(&m_anims[3], true);
             m_unk664 = 2;
         }
-        u16 oldCursor = m_cursor;
+        oldCursor = m_cursor;
         if (selectProc(pad)) {
             m_panel->setMsg(m_cursor + Entry_ObjBase, 1, 0);
             setSelectAnim(oldCursor, true);
@@ -168,7 +176,7 @@ int muProcWifi::proc() {
             return 2;
         } else if (pad & Pad_Cancel) {
             // B disconnects first
-            muMenuMain* menu = dynamic_cast<muMenuMain*>(gfSceneManager::getInstance()->m_currentScene);
+            muMenuMain* menu = getMenuMain();
             m_wifiWnd = muWifiCnctWndTask::create(1, &menu->m_resFileA94, menu->getBuffer(9), m_group, 0x29, NULL, NULL);
         }
         break;
@@ -186,7 +194,7 @@ int muProcWifi::proc() {
         if (muGetAnimIdx(object) == 4 && object->m_modelAnim->getFrame() >= 179.0f) {
             m_objs[Entry_ObjBase + m_cursor]->setAnimIdx(&m_anims[2], true);
         }
-        u16 oldCursor = m_cursor;
+        oldCursor = m_cursor;
         if (selectProc(pad)) {
             m_panel->setMsg(m_cursor + Entry_ObjBase, 1, 0);
             setSelectAnim(oldCursor, false);
@@ -207,7 +215,7 @@ int muProcWifi::proc() {
             m_unk664 = 3;
             return 2;
         } else if (pad & Pad_Cancel) {
-            muMenuMain* menu = dynamic_cast<muMenuMain*>(gfSceneManager::getInstance()->m_currentScene);
+            muMenuMain* menu = getMenuMain();
             m_wifiWnd = muWifiCnctWndTask::create(1, &menu->m_resFileA94, menu->getBuffer(9), m_group, 0x29, NULL, NULL);
         }
         break;

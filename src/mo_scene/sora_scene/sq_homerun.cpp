@@ -1,3 +1,4 @@
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
 #include <gf/gf_application.h>
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
@@ -5,230 +6,257 @@
 #include <sr/sr_common.h>
 #include <types.h>
 
-
 sqHomerun* sqHomerun::create() {
     return new (Heaps::GlobalMode) sqHomerun("sqHomerun");
 }
 
 void sqHomerun::start() {
     if (gfSceneManager::getInstance()->unk31C == 0xff) {
-        unk8 = 7;
+        m_state = 7;
     } else {
-        unk8 = 0;
+        m_state = 0;
         g_GameGlobal->initSelCharData();
-        unk11 = g_gfApplication->unk110[0] != 0;
+        m_savedAppFlag = g_gfApplication->unk110[0] != 0;
     }
-    unk12 = 0;
+    m_restartFlag = 0;
 }
 
-void sqHomerun::exit() { }
+extern "C" void fn_1_3D2D8();
+extern "C" s32 gmGetMenuDecisionPad__Fv();
+extern "C" void gmAddSingleTimeAll__FUlUl(u32 a, s32 b);
+extern "C" void fn_1_34FA0(sqHomerun* self);
+extern "C" void fn_1_350F8(sqHomerun* self);
 
-#include <revolution/GX/GXTypes.h>
-// TODO: clean up, give variables real names
-namespace jj_34A80 {
-struct Class_8758_base { char pad[0x4]; };
-class Class_8758 : public Class_8758_base {
-public:
-    virtual void start__9sqHomerunFv();  // offset 0x8
-    virtual void fn_1_34A80();  // offset 0xc
-    virtual void exit__9sqHomerunFv();  // offset 0x10
-    virtual void fn_1_34DB8();  // offset 0x14
-    u32 step;   // 0x08
-    s32 step2;  // 0x0C
-    u8 b10;     // 0x10
-    u8 b11;     // 0x11
-    u8 b12;     // 0x12
-    u8 b13;     // 0x13
-    u8 b14;     // 0x14
-    s32 s18;    // 0x18
-    s32 s1C;    // 0x1C
-    s32 s20;    // 0x20
-};
-
-extern "C" {
-void fn_1_3D2D8();
-s32 gmGetMenuDecisionPad__Fv();
-void fn_1_34FA0(Class_8758* self);
-void* getInstance__14gfSceneManagerFv();
-void setNextScene__14gfSceneManagerFv(void* mgr, const char* name, s32 arg);
-void setNextSequence__14gfSceneManagerFv(void* mgr, const char* name, s32 arg);
-void gmAddSingleTimeAll__FUlUl(u32 a, s32 b);
-extern const char lbl_1_data_86D0[];
-extern char* g_gfApplication;
-extern char* g_GameGlobal;
-}
-
-extern "C" void fn_1_34A80(Class_8758* self) {
-    const char* str = lbl_1_data_86D0;
+// The sequence of the Home-Run Contest: character select, the contest melee for each player (or team) in turn and the
+// result; m_nextState is where the memory change goes on.
+void sqHomerun::setNext() {
     char* p;
-    void* mgr = getInstance__14gfSceneManagerFv();
-    s32 cont = 1;
-    while (cont) {
-        cont = 0;
-        switch (self->step) {
+    gfSceneManager* mgr = gfSceneManager::getInstance();
+    int repeat = 1;
+    while (repeat) {
+        repeat = 0;
+        switch (m_state) {
         case 0:
-            g_gfApplication[0x110] = 0;
-            self->step = 8;
-            self->step2 = 1;
-            self->b10 = 13;
-            cont = 1;
+            g_gfApplication->unk110[0] = 0;
+            m_state = 8;
+            m_nextState = 1;
+            m_memoryLayout = 13;
+            repeat = 1;
             break;
         case 1:
             fn_1_3D2D8();
-            g_gfApplication[0x110] = 0;
-            setNextScene__14gfSceneManagerFv(mgr, str + 12, 0);
-            *(u8*)(*(char**)(g_GameGlobal + 0x10) + 8) = 1;
-            *(u8*)(*(char**)(g_GameGlobal + 0x10) + 4) = 8;
-            p = *(char**)(g_GameGlobal + 0x10);
+            g_gfApplication->unk110[0] = 0;
+            mgr->setNextScene("scSelctCharacter", 0);
+            *(u8*)(((char*)g_GameGlobal->m_selCharData) + 8) = 1;
+            *(u8*)(((char*)g_GameGlobal->m_selCharData) + 4) = 8;
+            p = ((char*)g_GameGlobal->m_selCharData);
             *(u8*)p = gmGetMenuDecisionPad__Fv() + 1;
-            self->step = 2;
+            m_state = 2;
             break;
         case 2:
-            switch (*(s32*)((char*)mgr + 0x284)) {
+            switch (mgr->unk1) {
             case 0:
-                g_gfApplication[0x110] = self->b11;
-                setNextSequence__14gfSceneManagerFv(mgr, str + 0x20, 0xa);
-                self->step = 0xa;
+                g_gfApplication->unk110[0] = m_savedAppFlag;
+                mgr->setNextSequence("sqMenuMain", 0xa);
+                m_state = 0xa;
                 break;
             case 1:
-                self->step = 3;
-                cont = 1;
+                m_state = 3;
+                repeat = 1;
                 break;
             }
             break;
         case 3:
-            self->fn_1_34DB8();
-            self->step = 8;
-            cont = 1;
-            self->step2 = 4;
-            self->b10 = 10;
+            setupRound();
+            m_state = 8;
+            repeat = 1;
+            m_nextState = 4;
+            m_memoryLayout = 10;
             break;
         case 4:
-            g_gfApplication[0x110] = self->b11;
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x30, 0);
-            self->step = 5;
+            g_gfApplication->unk110[0] = m_savedAppFlag;
+            mgr->setNextScene("scMelee", 0);
+            m_state = 5;
             break;
         case 5: {
-            g_gfApplication[0x110] = 0;
-            s32 n = (self->b14 != 0) + 1;
-            gmAddSingleTimeAll__FUlUl(*(u32*)(*(char**)(g_GameGlobal + 0x18) + 0x1384) / 60, n);
-            switch (*(s32*)((char*)mgr + 0x284)) {
+            g_gfApplication->unk110[0] = 0;
+            s32 n = (m_isCombi != 0) + 1;
+            gmAddSingleTimeAll__FUlUl(*(u32*)(((char*)g_GameGlobal->m_resultInfo) + 0x1384) / 60, n);
+            switch (mgr->unk1) {
             case 2:
             default:
-                self->b12 = 1;
-                self->fn_1_34DB8();
-                self->step = 4;
+                m_restartFlag = 1;
+                setupRound();
+                m_state = 4;
                 break;
             case 3:
-                self->step2 = 6;
+                m_nextState = 6;
                 break;
             case 1:
-                if (*(u8*)(*(char**)(g_GameGlobal + 0x18) + 0x1378) == 9) {
-                    self->step2 = 1;
+                if (*(u8*)(((char*)g_GameGlobal->m_resultInfo) + 0x1378) == 9) {
+                    m_nextState = 1;
                     break;
                 }
                 {
-                    s32 t = self->s18 + 1;
-                    self->s18 = t;
-                    if (self->b13 == 0 && self->b14 == 0 && self->s1C > t) goto d1c;
-                    if (self->b13 != 0 || self->b14 != 0 || self->s20 >= 1) goto d14;
-                    self->s18 = 0;
-                    self->s20 = self->s20 + 1;
+                    s32 t = m_turn + 1;
+                    m_turn = t;
+                    if (m_isSingle == 0 && m_isCombi == 0 && m_playerCount > t) goto d1c;
+                    if (m_isSingle != 0 || m_isCombi != 0 || m_round >= 1) goto d14;
+                    m_turn = 0;
+                    m_round = m_round + 1;
                     goto d1c;
                 d14:
-                    self->step2 = 6;
+                    m_nextState = 6;
                     goto d28;
                 d1c:
-                    self->step = 4;
-                    fn_1_34FA0(self);
+                    m_state = 4;
+                    fn_1_34FA0(this);
                 }
                 break;
             }
         d28:
-            if ((s32)self->step != 4) {
-                self->step = 8;
-                self->b10 = 13;
+            if ((s32)m_state != 4) {
+                m_state = 8;
+                m_memoryLayout = 13;
             }
-            cont = 1;
+            repeat = 1;
             break;
         }
         case 6:
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x38, 0xd);
+            mgr->setNextSequence("sqPrizeCheck", 0xd);
             break;
         case 7:
-            self->step = 8;
-            self->step2 = 1;
-            self->b10 = 13;
-            cont = 1;
+            m_state = 8;
+            m_nextState = 1;
+            m_memoryLayout = 13;
+            repeat = 1;
             break;
         case 8:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x48, self->b10);
-            self->step = 9;
+            mgr->setNextScene("scMemoryChange", m_memoryLayout);
+            m_state = 9;
             break;
         case 9:
-            cont = 1;
-            self->step = self->step2;
+            repeat = 1;
+            m_state = m_nextState;
             break;
         }
     }
 }
+
+void sqHomerun::exit() { }
+
+extern "C" void sqWriteMetamorphosisHumanFighter__Fv();
+extern "C" void fn_8010F960(u16, void*, void*, int);
+extern "C" void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
+
+// HYPOTHESIS: sets up the melee of the next turn: counts the players that take part, decides between single, combi and
+// versus play and lets fn_1_350F8 / fn_1_34FA0 fill the fighters.
+void sqHomerun::setupRound() {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    u8* sel = (u8*)g_GameGlobal->m_selCharData;
+    gmMeleeInitData* init = &melee->m_meleeInitData;
+    gmInitGlobalModeMelee__FP17gmGlobalModeMelee(melee);
+    int count = 0;
+    m_turn = count;
+    m_playerCount = count;
+    m_round = count;
+    u8* p = sel;
+    for (int i = 0; i < 4; i++, p += 0x5c) {
+        if (p[0xb9] != 3) {
+            m_playerCount++;
+        }
+    }
+    int one = (m_playerCount == 1);
+    m_isSingle = one;
+    int flag = !one && sel[1] == 0;
+    m_isCombi = flag;
+    if (flag) {
+        fn_1_350F8(this);
+    } else {
+        fn_1_34FA0(this);
+    }
+    init->m_gameMode = 9;
+    init->m_stageKind = 0x34;
+    *(u8*)&init->m_isTeams = m_isCombi != 0;
+    init->m_gameRule = 1;
+    init->m_timeLimitFrames = 600;
+    init->m_scoreDisplay = false;
+    init->m_0x3_2 = false;
+    init->m_0x10 = 0;
+    // BYTES: plain byte copies (a bool member would normalise the value)
+    *(u8*)&init->m_isHomerunSingle = m_isSingle;
+    *(u8*)&init->m_isHomerunCombi = m_isCombi;
+    init->m_homerunTeamA = m_turn;
+    init->m_homerunTeamB = m_round;
+    init->m_0x2_4 = true;
+    init->m_homerunScoreA = 0;
+    init->m_homerunScoreB = 0;
+    init->m_homerunScoreBest = 0;
+    *(int*)((u8*)init + 0x74) = 0; // BYTES: the word after the Home-Run Contest records has no member yet
+    u32* itSwitch = (u32*)&init->m_itSwitch; // BYTES: the four words are cleared one by one (1, 0, 2, 3)
+    itSwitch[1] = 0;
+    itSwitch[0] = 0;
+    itSwitch[2] = 0;
+    itSwitch[3] = 0;
+    init->m_itemFrequency = 0;
+    if (m_restartFlag) {
+        m_restartFlag = 0;
+        sqWriteMetamorphosisHumanFighter__Fv();
+    }
+    fn_8010F960(init->m_stageKind, (u8*)melee + 0x1c, (u8*)melee + 0x5c, 0);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_34DB8 {
-struct Mode {
- char pad[8];
- u8 f8:6; u8 f8b:2;
- u8 f9:3; u8 f9b:5;
- u8 fa0:1; u8 fa1:1; u8 fa2:1; u8 fa3:1; u8 fa4:4;
- u8 fb0:5; u8 fb1:1; u8 fb2:2;
- u8 fc:1; u8 fc1:7;
- char pad0[6]; u8 f13; char pad1[2]; u8 f16; u8 pad17; u8 f18; u8 pad19; u16 f1a;
- char f1c[4]; int f20; char pad24[12]; int f30; int f34; int f38; int f3c; char pad40[28]; char f5c[4]; char pad60[3]; u8 f63; u8 f64; char pad65[3]; int f68; int f6c; int f70; int f74; int f78; int f7c;
-};
-extern "C" {
-void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
-void fn_1_350F8(void*);
-void fn_1_34FA0(void*);
-void sqWriteMetamorphosisHumanFighter__Fv();
-void fn_8010F960(u16, void*, void*, int);
-extern void* g_GameGlobal;
-void fn_1_34DB8(void* arg) {
- Mode* a = *(Mode**)((u8*)g_GameGlobal + 8);
- u8* self = (u8*)arg;
- u8* b = *(u8**)((u8*)g_GameGlobal + 16);
- gmInitGlobalModeMelee__FP17gmGlobalModeMelee(a);
- int count = 0;
- *(u32*)(self + 0x18) = count;
- *(u32*)(self + 0x1C) = count;
- *(u32*)(self + 0x20) = count;
- u8* p = b;
- for (int i = 0; i < 4; i++, p += 0x5c) {
-  if (p[0xb9] != 3) ++*(u32*)(self + 0x1c);
- }
- int one = (*(u32*)(self + 0x1C) == 1);
- self[0x13] = one;
- int flag = !one && b[1] == 0;
- self[0x14] = flag;
- if (flag) fn_1_350F8(self); else fn_1_34FA0(self);
- a->f8 = 9; a->f1a = 0x34; a->f13 = self[0x14] != 0;
- a->f9 = 1; a->f20 = 600; a->fc = 0; a->fb1 = 0;
- a->f18 = 0; a->f63 = self[0x13]; a->f64 = self[0x14];
- a->f68 = *(u32*)(self + 0x18); a->f6c = *(u32*)(self + 0x20);
- a->fa3 = 1; a->f70 = 0; a->f74 = 0; a->f78 = 0; a->f7c = 0;
- a->f34 = 0; a->f30 = 0; a->f38 = 0; a->f3c = 0; a->f16 = 0;
- if (self[0x12]) { self[0x12] = 0; sqWriteMetamorphosisHumanFighter__Fv(); }
- fn_8010F960(a->f1a, a->f1c, a->f5c, 0);
-}
-}
-}
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
+extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
 
+// Picks the player that has the turn in the Home-Run Contest (m_turn indexes the players that take part, in select order)
+// and gives that player's melee slot the stock (-1); the other fighters are copied as they are.
+// TODO(match): 99.24%; the original keeps the loop counter in r28 and `self` in r27 (ours are swapped). About 160
+// declaration orders of the locals were tried.
+// BYTES: the copy walks the select data and the melee data as byte arrays (a typed gmPlayerInitData walk compiles to a
+// pointer increment instead of the fixed offsets of the original).
+extern "C" void fn_1_34FA0(sqHomerun* self) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    u8* src = (u8*)g_GameGlobal->m_selCharData;
+    u8 costume;
+    u8* dst;
+    int chosen;
+    int i;
+    int order[4];
+    int* out = order;
+    for (int i = 0; i < 4; i++) {
+        if (reinterpret_cast<gmSelCharData*>(src)->m_playersInitData[i].m_state != 3) {
+            *out++ = i;
+        }
+    }
+    chosen = order[self->m_turn];
+    dst = (u8*)melee;
+    for (i = 0; i < 4; i++) {
+        int character = src[0xb8];
+        dst[0x98] = character;
+        dst[0x99] = src[0xb9];
+        dst[0xa3] = src[0xc3];
+        costume = src[0xbd];
+        int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(character);
+        dst[0x9d] = kind == 0x28 ? 0 : getFighterColorFileNo__6muMenuFii(kind, costume);
+        dst[0x9e] = src[0xbd];
+        dst[0xb0] = src[0xd0];
+        dst[0x9f] = src[0xbf];
+        dst[0x9a] = i;
+        dst[0x9c] = i == chosen ? -1 : 0;
+        src += 0x5c;
+        dst += 0x5c;
+    }
+    melee->m_meleeInitData.m_homerunTeamA = self->m_turn;
+    melee->m_meleeInitData.m_homerunTeamB = self->m_round;
+    melee->m_meleeInitData.m_numPlayers = 2;
+}
 // TODO: clean up, give variables real names
 namespace jj_350F8 {
 extern "C" {
 int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
 int getFighterColorFileNo__6muMenuFii(int, int);
-void fn_1_350F8() {
+void fn_1_350F8(sqHomerun*) {
     int costume;
     GameGlobal* gg = g_GameGlobal;
     unsigned char* dest = (unsigned char*)gg->m_modeMelee;

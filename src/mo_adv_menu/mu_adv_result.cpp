@@ -33,13 +33,20 @@ extern "C" bool scResourceLoaderIsLoaded(scResourceLoader* loader);
 // gfSceneRoot::layerUpdateFrame(layer), gfSceneRoot::removeInfoCamResAnm() and gfSceneRoot::setInfoCamResAnm(animation)
 extern "C" bool fn_8000D10C(gfSceneRoot* root, int layer, void* scnMdl);
 // nw4r::g3d::ResFile::GetResAnmScn(index) and ResAnmScn::Bind(animation)
-extern "C" void* GetResAnmScn__Q34nw4r3g3d7ResFileCFi(const nw4r::g3d::ResFile* resFile, int index);
-extern "C" void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(void* self, void* anm);
+extern "C" u32 GetResAnmScn__Q34nw4r3g3d7ResFileCFi(const nw4r::g3d::ResFile* resFile, int index);
+extern "C" void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(u32* self, u32* anm);
 // sndSystem::stopSE(handle, fade frames)
 extern "C" void fn_80075F1C(sndSystem* system, s32 handle, int fade);
 // The random numbers of main.dol: a float from 0 to 1 and an integer from 0 up to the argument
 float randf();
 long randi(long max);
+
+// The flag of the menu data (of the record of the game) that says that the screen is wide.
+// HYPOTHESIS: the name; the flag is the high bit of the byte at 0x28.
+struct muAdvResultMenuBits {
+    u8 m_unk00[0x28];
+    bool m_isWide : 1;
+};
 
 // One model of the screen: the name, the slots of the task it fills (start, end), and the draw priority.
 struct muAdvResultModel {
@@ -59,7 +66,7 @@ struct muAdvResultListDesc {
     void* m_sealMng;                        // 0x14
     int m_unk18;
     int m_unk1C;
-    int m_unk20;                            // 0x20 (in the high byte)
+    u8 m_padNo;                             // 0x20 the controller that is used (the other bytes of the word are unused)
     void* m_texts0;                         // 0x24
     void* m_texts1;                         // 0x28
     void* m_texts2;                         // 0x2C
@@ -91,12 +98,7 @@ muAdvResultTask* muAdvResultTask::create(const muAdvResultTaskParam* param) {
     if (record != NULL) {
         task->m_figMng = *reinterpret_cast<void**>(record + 4);
     }
-    void* memory = operator new(0x3EB4, Heaps::MenuInstance);
-    void* sealMng = NULL;
-    if (memory != NULL) {
-        sealMng = new (memory) tySealListDataManager(true);
-    }
-    task->m_sealMng = sealMng;
+    task->m_sealMng = new (Heaps::MenuInstance) tySealListDataManager(true);
     task->m_inputWait = 0x3C;
     return task;
 }
@@ -167,8 +169,7 @@ muAdvResultTask::~muAdvResultTask() {
 
 // Creates the texts: the title, the numbers (coins, stickers, trophies) and their labels.
 void muAdvResultTask::initMsg() {
-    char buffer[0x18];
-    memset(buffer, 0, sizeof(buffer));
+    char buffer[10] = {0};
     m_msg = MuMsg::create(3, Heaps::MenuInstance, Heaps::MenuResource);
     m_msg->allocMsgBuf(0x100, 8);
     m_unk118 = reinterpret_cast<int>(m_archive->getData(0, Data_Type_Misc, 0x28, 0xFFFE));
@@ -202,13 +203,14 @@ void muAdvResultTask::initMsg() {
 }
 
 // Puts the three lists (stickers, trophies and music) into the list of names.
+// TODO(match): the original reloads its base register (lis) in each of the three branches, ours shares one for the three labels
+// (the strings sit behind separate symbols in the original); the code is otherwise the same.
 void muAdvResultTask::listDisp() {
-    u8* disp = reinterpret_cast<u8*>(m_listDisp);
     if (m_lists[0] != NULL) {
         m_lists[0]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[0]->getCount()); i++) {
             u32 id = m_lists[0]->getId();
-            fn_800FA7B8(m_listDisp, id, 1, disp + 0x3A4, 0x400, disp + 0x13A4, "\x83\x74\x83\x42");
+            fn_800FA7B8(m_listDisp, id, 1, reinterpret_cast<u8*>(m_listDisp) + 0x3A4, 0x400, reinterpret_cast<u8*>(m_listDisp) + 0x13A4, "\x83\x74\x83\x42");
             m_lists[0]->next();
         }
     }
@@ -216,7 +218,7 @@ void muAdvResultTask::listDisp() {
         m_lists[1]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[1]->getCount()); i++) {
             u32 id = m_lists[1]->getId();
-            fn_800FA7B8(m_listDisp, id, 1, disp + 0x13A6, 0x400, disp + 0x23A6, "\x83\x56\x81\x5B");
+            fn_800FA7B8(m_listDisp, id, 1, reinterpret_cast<u8*>(m_listDisp) + 0x13A6, 0x400, reinterpret_cast<u8*>(m_listDisp) + 0x23A6, "\x83\x56\x81\x5B");
             m_lists[1]->next();
         }
     }
@@ -224,7 +226,7 @@ void muAdvResultTask::listDisp() {
         m_lists[2]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[2]->getCount()); i++) {
             u32 id = m_lists[2]->getId();
-            fn_800FA7B8(m_listDisp, id, 1, disp + 0x23A8, 0x100, disp + 0x27A8, "BGM");
+            fn_800FA7B8(m_listDisp, id, 1, reinterpret_cast<u8*>(m_listDisp) + 0x23A8, 0x100, reinterpret_cast<u8*>(m_listDisp) + 0x27A8, "BGM");
             m_lists[2]->next();
         }
     }
@@ -266,15 +268,15 @@ void muAdvResultTask::controllProc() {
         }
         if (object != NULL) {
             g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
-            if (120.0f <= object->m_modelAnim->getFrame()) {
+            if (object->m_modelAnim->getFrame() < 120.0f) {
+                object->setFrame(160.0f);
+                m_frame = 0x78;
+            } else {
                 if (m_seHandle != static_cast<u32>(-1)) {
                     fn_80075F1C(g_sndSystem, static_cast<s32>(m_seHandle), 0);
                     m_seHandle = static_cast<u32>(-1);
                 }
                 m_result = 1;
-            } else {
-                object->setFrame(160.0f);
-                m_frame = 0x78;
             }
         }
     }
@@ -321,15 +323,15 @@ int muAdvResultTask::mainStepLoadMain(muAdvResultTask* task) {
     if (!muMenu::isLoadFinishMenuSound()) {
         return task->m_step;
     }
-    void* anm = NULL;
-    void* anm2;
+    u32 bind;
+    u32 anm = 0;
     // HYPOTHESIS: the high bit of the byte at 0x28 of the menu data says that the screen is wide
-    int fileNo = 0x14 - (static_cast<s8>(reinterpret_cast<u8*>(g_GameGlobal->getGlobalRecordMenuDatap())[0x28]) >> 7);
+    int fileNo = 0x14 + reinterpret_cast<muAdvResultMenuBits*>(g_GameGlobal->getGlobalRecordMenuDatap())->m_isWide;
     task->m_resFileCamera = nw4r::g3d::ResFile(task->m_archive->getData(0, Data_Type_Misc, fileNo, 0xFFFE));
     nw4r::g3d::ResFile::Init(&task->m_resFileCamera);
-    anm2 = GetResAnmScn__Q34nw4r3g3d7ResFileCFi(&task->m_resFileCamera, 0);
-    anm = anm2;
-    Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, &anm2);
+    anm = GetResAnmScn__Q34nw4r3g3d7ResFileCFi(&task->m_resFileCamera, 0);
+    bind = anm;
+    Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, &bind);
     g_gfSceneRoot->setInfoCamResAnm(reinterpret_cast<nw4r::g3d::ResAnmScn*>(&anm));
     task->m_resFileMenu = nw4r::g3d::ResFile(task->m_archive->getData(0, Data_Type_Misc, 0, 0xFFFE));
     nw4r::g3d::ResFile::Init(&task->m_resFileMenu);
@@ -346,14 +348,18 @@ void muAdvResultTask::mainStepLoadInit2(muAdvResultTask* task) {
     desc.m_resFileCoin = task->m_resFileCoin.ptr();
     desc.m_figMng = task->m_figMng;
     desc.m_sealMng = task->m_sealMng;
-    int value;
+    gmAdvData::PadInfo none;
+    gmAdvData::PadInfo info;
     gmAdvData* advData = g_GameGlobal->m_advData;
-    if (advData == NULL) {
-        value = -1;
+    if (advData != NULL) {
+        info = advData->m_padInfo[0];
     } else {
-        value = advData->m_padInfo[0].m_padNo;
+        none.m_flag.m_isSet = false;
+        none.m_padNo = -1;
+        info = none;
     }
-    desc.m_unk20 = value << 24;
+    gmAdvData::PadInfo pad = info;
+    desc.m_padNo = pad.m_padNo;
     desc.m_texts0 = task->m_archive->getData(0, Data_Type_Misc, 0x28, 0xFFFE);
     desc.m_texts1 = task->m_archive->getData(0, Data_Type_Misc, 0x32, 0xFFFE);
     desc.m_texts2 = task->m_archive->getData(0, Data_Type_Misc, 0x3C, 0xFFFE);
@@ -408,15 +414,14 @@ int muAdvResultTask::stepCoinMain(muAdvResultTask* task) {
 void muAdvResultTask::initDropCoinList() {
     muAdvResultCoin* prev = NULL;
     for (int i = 0; i < CoinNum; i++) {
-        muAdvResultCoin* coin = &m_coinPool[i];
-        coin->m_objectNo = i + 1;
-        coin->m_prev = prev;
+        m_coinPool[i].m_objectNo = i + 1;
+        m_coinPool[i].m_prev = prev;
         if (i < CoinNum - 1) {
-            coin->m_next = &m_coinPool[i + 1];
+            m_coinPool[i].m_next = &m_coinPool[i + 1];
         } else {
-            coin->m_next = NULL;
+            m_coinPool[i].m_next = NULL;
         }
-        prev = coin;
+        prev = &m_coinPool[i];
     }
     m_coinFree = &m_coinPool[0];
     m_coinActive = NULL;
@@ -491,6 +496,8 @@ void muAdvResultTask::dropCoinStartOne(muAdvResultCoin* coin) {
 
 // Lets a coin fall one frame; it returns whether the coin is still on the screen. The sound of the coins stops when the
 // last one is below the screen.
+// TODO(match): the constants of the unit are in a different order from the original (0.0f and 1.0f come before 120.0f and 160.0f
+// there), so every load of this function differs by 4 bytes in the constant offset.
 bool muAdvResultTask::dropCoinMainOne(muAdvResultCoin* coin) {
     MuObject* object = m_objects[coin->m_objectNo];
     coin->m_speedY -= 0.1f;
@@ -498,26 +505,31 @@ bool muAdvResultTask::dropCoinMainOne(muAdvResultCoin* coin) {
     float* position = reinterpret_cast<float*>(reinterpret_cast<u8*>(object) + 0x3C);
     float* rotation = reinterpret_cast<float*>(reinterpret_cast<u8*>(object) + 0x48);
     Vec3f newPosition;
-    newPosition.m_x = position[0] + coin->m_speedX;
-    newPosition.m_y = position[1] + coin->m_speedY;
+    newPosition.m_x = position[0];
+    newPosition.m_y = position[1];
     newPosition.m_z = position[2];
+    newPosition.m_x += coin->m_speedX;
+    newPosition.m_y += coin->m_speedY;
     object->setTrans(&newPosition);
     Vec3f newRotation;
-    newRotation.m_x = rotation[0] + coin->m_spinX;
+    newRotation.m_x = rotation[0];
+    newRotation.m_y = rotation[1];
+    newRotation.m_z = rotation[2];
+    newRotation.m_x += coin->m_spinX;
     while (newRotation.m_x > 3.1415927f) {
         newRotation.m_x -= 6.2831855f;
     }
     while (newRotation.m_x < -3.1415927f) {
         newRotation.m_x += 6.2831855f;
     }
-    newRotation.m_y = rotation[1] + coin->m_spinY;
+    newRotation.m_y += coin->m_spinY;
     while (newRotation.m_y > 3.1415927f) {
         newRotation.m_y -= 6.2831855f;
     }
     while (newRotation.m_y < -3.1415927f) {
         newRotation.m_y += 6.2831855f;
     }
-    newRotation.m_z = rotation[2] + coin->m_spinZ;
+    newRotation.m_z += coin->m_spinZ;
     while (newRotation.m_z > 3.1415927f) {
         newRotation.m_z -= 6.2831855f;
     }
@@ -525,7 +537,7 @@ bool muAdvResultTask::dropCoinMainOne(muAdvResultCoin* coin) {
         newRotation.m_z += 6.2831855f;
     }
     object->setObjRotate(&newRotation);
-    if (m_coinsLeft < 1 && newPosition.m_y < -13.0f && m_seHandle != static_cast<u32>(-1)) {
+    if (m_coinsLeft <= 0 && newPosition.m_y < -13.0f && m_seHandle != static_cast<u32>(-1)) {
         fn_80075F1C(g_sndSystem, static_cast<s32>(m_seHandle), 0);
         m_seHandle = static_cast<u32>(-1);
     }

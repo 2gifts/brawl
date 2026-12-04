@@ -14,8 +14,31 @@ static muProcMenuNode sFigureNodes[muProcFigure::Entry_Count] = {
     { { 0, 0 }, { 0, 1 }, { 3, 1 }, { 3, 0 } },
 };
 
-void muProcFigure::init(nw4r::g3d::ScnGroup* group, int from) {
+// The icon of the scene a scene-start code shows (the inverse of the codes proc() starts).
+// HYPOTHESIS: a file-local helper; written in init() itself, MWCC colours the loop registers above the item.
+static inline int getSceneCursor(int sceneCode) {
     int item;
+    switch (sceneCode) {
+    case 0xF:
+        item = 4;
+        break;
+    case 0x10:
+        item = 3;
+        break;
+    case 0x11:
+        item = 0;
+        break;
+    case 0x12:
+        item = 1;
+        break;
+    case 0x13:
+        item = 2;
+        break;
+    }
+    return item;
+}
+
+void muProcFigure::init(nw4r::g3d::ScnGroup* group, int from) {
     m_nodes = sFigureNodes;
     m_group = group;
     m_unk664 = 0;
@@ -34,23 +57,7 @@ void muProcFigure::init(nw4r::g3d::ScnGroup* group, int from) {
     default:
         // Back from a scene: the cursor is on the icon of the scene that was shown
         m_unk664 = 1;
-        switch (getSceneStartCode()) {
-        case 0xF:
-            item = 4;
-            break;
-        case 0x10:
-            item = 3;
-            break;
-        case 0x11:
-            item = 0;
-            break;
-        case 0x12:
-            item = 1;
-            break;
-        case 0x13:
-            item = 2;
-            break;
-        }
+        int item = getSceneCursor(getSceneStartCode());
         m_cursor = item;
         setSelectAnim(item, true);
         m_code = 0x22;

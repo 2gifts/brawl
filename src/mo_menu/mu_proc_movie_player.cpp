@@ -19,13 +19,31 @@
 
 // RVL SDK (the VI header of OpenRVL does not declare it): the dimming of the screen after a while without input.
 extern "C" BOOL VIEnableDimming(BOOL enable);
-// nw4r::g3d::ResTex::GetTexObjParam (unnamed in the symbols; mu_adv_telop.cpp, st_croll.cpp and so_model_module_impl.cpp
-// declare it the same way).
-extern "C" bool fn_80192A44(const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, GXTexFmt* format,
-                            float* minLod, float* maxLod, u8* mipmap);
+// nw4r::g3d::ResTex::GetTexObjParam (named in the symbols; gf_draw.cpp and mu_object.cpp declare it the same way).
+extern "C" bool GetTexObjParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP9_GXTexFmtPfPfPUc(
+    const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, GXTexFmt* format, float* minLod, float* maxLod,
+    u8* mipmap);
 
-void movieDraw::renderOpa() {
-    m_frame = m_player->drawFrame(0, 0, -1, -1);
+// The task that draws the frames of the movie (drawFrame keeps the movie running and returns its frame).
+// HYPOTHESIS: the task name is copied from adVisual, which does the same for the Adventure Mode stages.
+class movieDraw : public gfTask {
+public:
+    mvMoviePlayer* m_player;        // 0x40
+    int m_frame;                    // 0x44 the frame that was drawn last (-1 before the first)
+
+    // BYTES: the creator passes the task name, so that the literal is a local string of the unit (an inline constructor
+    // would make it a weak string that the linker places behind the unit's data).
+    movieDraw(const char* name) : gfTask(name, Category_Menu, 0xE, 6, true), m_frame(-1) { }
+    virtual void renderOpa();
+    virtual ~movieDraw();
+};
+static_assert(sizeof(movieDraw) == 0x48, "Class is wrong size!");
+
+// HYPOTHESIS: a create helper (the player is read before the allocation and stored after the null check).
+static movieDraw* createMovieDraw(mvMoviePlayer* player) {
+    movieDraw* draw = new (Heaps::MenuInstance) movieDraw("adVisual");
+    draw->m_player = player;
+    return draw;
 }
 
 void muProcMoviePlayer::init(nw4r::g3d::ScnGroup* group, int from) {
@@ -212,7 +230,7 @@ int muProcMoviePlayer::procAdv() {
         end = true;
     } else if (m_state == State_Playing) {
         if (m_draw == NULL) {
-            m_draw = movieDraw::create(m_player);
+            m_draw = createMovieDraw(m_player);
         }
         frame = m_draw->m_frame;
         if (frame >= 0 && !m_screenShown) {
@@ -377,7 +395,7 @@ void muProcMoviePlayer::telopProc(int frame, bool end) {
                 u16 height;
                 u16 width;
                 u8 mipmap;
-                fn_80192A44(&m_telopTex, &data, &width, &height, &format, &minLod, &maxLod, &mipmap);
+                GetTexObjParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP9_GXTexFmtPfPfPUc(&m_telopTex, &data, &width, &height, &format, &minLod, &maxLod, &mipmap);
                 GXTexObj texObj;
                 GXInitTexObj(&texObj, data, width, height, format, GX_CLAMP, GX_CLAMP, mipmap);
                 m_telop->changeMaterialTex("lambert42", &texObj);
@@ -426,4 +444,10 @@ void muProcMoviePlayer::telopProc(int frame, bool end) {
     case Telop_None:
         break;
     }
+}
+
+movieDraw::~movieDraw() { }
+
+void movieDraw::renderOpa() {
+    m_frame = m_player->drawFrame(0, 0, -1, -1);
 }

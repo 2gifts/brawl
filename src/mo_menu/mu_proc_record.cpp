@@ -14,7 +14,7 @@ static muProcMenuNode sRecordNodes[muProcRecord::Entry_Count] = {
 
 // The code of the screen each icon opens, and the message of the help balloon of each icon.
 static const u8 sRecordCodes[muProcRecord::Entry_Count] = { 0x15, 0x12, 0x11 };
-static const u16 sRecordMsgs[muProcRecord::Entry_Count] = { 0x4F, 0x4E, 0x50 };
+static const u16 sRecordMsgs[muProcRecord::Entry_Count] = { 0x4E, 0x4F, 0x50 };
 
 void muProcRecord::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;

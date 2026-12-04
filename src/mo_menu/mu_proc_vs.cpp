@@ -17,8 +17,28 @@ static muProcMenuNode sVsNodes[muProcVs::Entry_Count] = {
     { { 1, 0 }, { 4, 1 }, { 2, 0 }, { 3, 1 } },
 };
 
-void muProcVs::init(nw4r::g3d::ScnGroup* group, int from) {
+// The icon of the scene a scene-start code shows.
+// HYPOTHESIS: a file-local helper; written in init() itself, MWCC colours the loop registers above the item.
+static inline int getSceneCursor(int sceneCode) {
     int item;
+    switch (sceneCode) {
+    case 1:
+        item = muProcVs::Entry_Brawl;
+        break;
+    case 2:
+        item = muProcVs::Entry_Special;
+        break;
+    case 0x25:
+        item = muProcVs::Entry_Rotation;
+        break;
+    case 3:
+        item = muProcVs::Entry_Rule;
+        break;
+    }
+    return item;
+}
+
+void muProcVs::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;
     m_nodes = sVsNodes;
     m_objBase = Entry_ObjBase;
@@ -63,20 +83,7 @@ void muProcVs::init(nw4r::g3d::ScnGroup* group, int from) {
     default:
         // Back from a match: the cursor is on the icon of the mode that was played
         m_unk664 = 2;
-        switch (getSceneStartCode()) {
-        case 1:
-            item = Entry_Brawl;
-            break;
-        case 2:
-            item = Entry_Special;
-            break;
-        case 0x25:
-            item = Entry_Rotation;
-            break;
-        case 3:
-            item = Entry_Rule;
-            break;
-        }
+        int item = getSceneCursor(getSceneStartCode());
         m_cursor = item;
         setSelectAnim(item, true);
         m_code = 0x22;

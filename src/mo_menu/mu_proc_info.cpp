@@ -153,6 +153,14 @@ void muProcInfo::setPanelState(int state) {
     }
 }
 
+// Takes the rows off the message windows.
+// HYPOTHESIS: an inline helper; written in exit() itself, the loop counter and the row offset swap registers.
+static inline void detachRows(muProcInfo* proc) {
+    for (int i = 0; i < muProcInfo::Rows; i++) {
+        proc->m_msg->detachMuObject(proc->m_objs[muProcInfo::Obj_Row + i]);
+    }
+}
+
 void muProcInfo::exit() {
     m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objs[Obj_Panel]->m_sceneModel));
     m_group->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[Mdl_Back]));
@@ -161,9 +169,7 @@ void muProcInfo::exit() {
         m_list = NULL;
     }
     m_listCount = 0;
-    for (int i = 0; i < Rows; i++) {
-        m_msg->detachMuObject(m_objs[Obj_Row + i]);
-    }
+    detachRows(this);
     if (m_msg != NULL) {
         delete m_msg;
         m_msg = NULL;

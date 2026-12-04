@@ -71,9 +71,13 @@ void muFadeTask::processDefault() {
     }
 }
 
+// BYTES: the original copies the four floats with each load followed by its store (a 4-float copy that the instruction
+// scheduler left alone).
+#pragma scheduling off
 CFadeColor CLinearColor::getColor() const {
     return m_current;
 }
+#pragma scheduling reset
 
 void muFadeTask::initialize() {
     unk2C_b1 = false;

@@ -14,8 +14,25 @@ static muProcMenuNode sWifiAnybodyNodes[muProcWifiAnybody::Entry_Count] = {
     { { 1, 0 }, { 1, 1 }, { 0, 0 }, { 1, 1 } },
 };
 
-void muProcWifiAnybody::init(nw4r::g3d::ScnGroup* group, int from) {
+// The icon of the scene a scene-start code shows.
+// HYPOTHESIS: a file-local helper; written in init() itself, MWCC colours the loop registers above the item.
+static inline int getSceneCursor(int sceneCode) {
     int item;
+    switch (sceneCode) {
+    case 0x1D:
+        item = 0;
+        break;
+    case 0x1E:
+        item = 1;
+        break;
+    case 0x1F:
+        item = 2;
+        break;
+    }
+    return item;
+}
+
+void muProcWifiAnybody::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;
     m_nodes = sWifiAnybodyNodes;
     m_objBase = Entry_ObjBase;
@@ -37,17 +54,7 @@ void muProcWifiAnybody::init(nw4r::g3d::ScnGroup* group, int from) {
     default:
         // Back from a scene: the cursor is on the icon of the mode that was played
         m_unk664 = 2;
-        switch (getSceneStartCode()) {
-        case 0x1D:
-            item = 0;
-            break;
-        case 0x1E:
-            item = 1;
-            break;
-        case 0x1F:
-            item = 2;
-            break;
-        }
+        int item = getSceneCursor(getSceneStartCode());
         m_cursor = item;
         setSelectAnim(item, true);
         m_code = 0x22;

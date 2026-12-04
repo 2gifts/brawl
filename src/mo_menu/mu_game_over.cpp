@@ -38,15 +38,18 @@ struct muGameOverPadCopy {
 #define GAME_OVER_CONTROLLER_BUTTONS(task) (*reinterpret_cast<u32*>((task)->m_controller + 0xC))
 
 static inline int clampInt(int value, int low, int high) {
-    int result = low;
-    if (low < value) {
-        result = value;
+    int result = low < value ? value : low;
+    return result < high ? result : high;
+}
+
+// The number that is shown is limited to the digits it has room for (10^digits - 1, with a sign).
+// HYPOTHESIS: the limit is computed in a loop (the original keeps the factor 1 of the product that the loop starts with).
+static inline int clampDigits(int value, int digits) {
+    int unit = 1;
+    for (int i = 0; i < digits; i++) {
+        unit *= 10;
     }
-    int result2 = high;
-    if (result < high) {
-        result2 = result;
-    }
-    return result2;
+    return clampInt(value, -(unit - 1), unit - 1);
 }
 
 muGameOverTask* muGameOverTask::create(const muGameOverParam* param, gfArchive* archive) {
@@ -217,6 +220,7 @@ void muGameOverTask::mainStepLoadingInit(muGameOverTask* task) {
 }
 
 // Waits for the menu sound, loads the files, shows the texts and the model and decides the next step.
+// TODO(match): 95.67%; the register choice of the three clamps differs (the original loads the value before the product of the limit).
 int muGameOverTask::mainStepLoadingMain(muGameOverTask* task) {
     if (!muMenu::isLoadFinishMenuSound()) {
         return task->m_step;
@@ -232,10 +236,10 @@ int muGameOverTask::mainStepLoadingMain(muGameOverTask* task) {
     scGameover* scene = dynamic_cast<scGameover*>(gfSceneManager::getInstance()->m_currentScene);
     nw4r::g3d::ScnGroup* root = scene->getScnRoot();
     root->Insert(root->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(scnMdl));
-    task->m_msg->printf(0, "%d", clampInt(task->m_score, -99999999, 99999999));
-    task->m_msg->printf(1, "%d", clampInt(task->m_coins, -9999, 9999));
-    task->m_msg->printf(2, "%d", clampInt(-task->m_cost, -999, 999));
-    if (task->m_coins < task->m_cost || task->m_noContinue != 0) {
+    task->m_msg->printf(0, "%d", clampDigits(task->m_score, 8));
+    task->m_msg->printf(1, "%d", clampDigits(task->m_coins, 4));
+    task->m_msg->printf(2, "%d", clampDigits(-task->m_cost, 3));
+    if (task->m_cost > task->m_coins || task->m_noContinue != 0) {
         return Step_GameOverStart;
     }
     return Step_Appear;
@@ -323,31 +327,31 @@ int muGameOverTask::mainStepContinueMain(muGameOverTask* task) {
     int step = task->m_coinStep;
     task->m_coins += step;
     task->m_cost += step;
-    if (step < 1) {
-        if (task->m_coins <= task->m_coinsAfter) {
+    if (step > 0) {
+        if (task->m_coins >= task->m_coinsAfter) {
             task->m_coins = task->m_coinsAfter;
             coinsDone = true;
             task->m_cost = 0;
         }
-    } else if (task->m_coinsAfter <= task->m_coins) {
+    } else if (task->m_coins <= task->m_coinsAfter) {
         task->m_coins = task->m_coinsAfter;
         coinsDone = true;
         task->m_cost = 0;
     }
-    task->m_msg->printf(1, "%d", clampInt(task->m_coins, -9999, 9999));
-    task->m_msg->printf(2, "%d", clampInt(-task->m_cost, -999, 999));
+    task->m_msg->printf(1, "%d", clampDigits(task->m_coins, 4));
+    task->m_msg->printf(2, "%d", clampDigits(-task->m_cost, 3));
     task->m_score += task->m_scoreStep;
-    if (task->m_scoreStep < 1) {
-        if (task->m_score <= task->m_scoreAfter) {
+    if (task->m_scoreStep > 0) {
+        if (task->m_score >= task->m_scoreAfter) {
             task->m_score = task->m_scoreAfter;
             scoreDone = true;
         }
-    } else if (task->m_scoreAfter <= task->m_score) {
+    } else if (task->m_score <= task->m_scoreAfter) {
         task->m_score = task->m_scoreAfter;
         scoreDone = true;
     }
-    task->m_msg->printf(0, "%d", clampInt(task->m_score, -99999999, 99999999));
-    if (coinsDone && scoreDone && task->m_object->isNodeAnimFinished() && ++task->m_endWait > 1) {
+    task->m_msg->printf(0, "%d", clampDigits(task->m_score, 8));
+    if (coinsDone && scoreDone && task->m_object->isNodeAnimFinished() && ++task->m_endWait >= 2) {
         dynamic_cast<scGameover*>(gfSceneManager::getInstance()->m_currentScene);
         gfSceneManager* manager = gfSceneManager::getInstance();
         manager->unk1 = 0;

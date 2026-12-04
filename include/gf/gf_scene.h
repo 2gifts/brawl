@@ -23,9 +23,17 @@ static_assert(sizeof(gfScene) == 8, "Class is wrong size!");
 class gfSequence {
 public:
     const char* m_sequenceName;
+#ifdef GF_SEQUENCE_PURE_VIRTUALS
+    // BYTES: the sora_scene sequence units each carry a weak 0x14-byte gfSequence vtable with null slots
+    // (visible as a hole in every unit but the first), so the base's virtuals are pure in the original.
+    virtual void start() = 0;
+    virtual void setNext() = 0;
+    virtual void exit() = 0;
+#else
     virtual void start();
     virtual void setNext();
     virtual void exit();
+#endif
 
     gfSequence(const char* name) : m_sequenceName(name) { }
 };

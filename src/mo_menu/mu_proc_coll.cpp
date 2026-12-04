@@ -19,8 +19,34 @@ static muProcMenuNode sCollNodes[muProcColl::Entry_Count] = {
 // The message of the help balloon for each icon.
 static int sCollMsgs[muProcColl::Entry_Count] = { 0x16, 0x1B, 0x19, 0x17, 0x1A, 0x1C, 0x18 };
 
-void muProcColl::init(nw4r::g3d::ScnGroup* group, int from) {
+// The icon of the scene a scene-start code shows.
+// HYPOTHESIS: a file-local helper; written in init() itself, MWCC colours the loop registers above the item.
+static inline int getSceneCursor(int sceneCode) {
     int item;
+    switch (sceneCode) {
+    case 0xD:
+        item = 1;
+        break;
+    case 0xE:
+        item = 4;
+        break;
+    case 0x14:
+        item = 3;
+        break;
+    case 0x15:
+        item = 2;
+        break;
+    case 0x26:
+        item = 5;
+        break;
+    case 0x27:
+        item = 6;
+        break;
+    }
+    return item;
+}
+
+void muProcColl::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;
     m_nodes = sCollNodes;
     m_objBase = Entry_ObjBase;
@@ -46,26 +72,7 @@ void muProcColl::init(nw4r::g3d::ScnGroup* group, int from) {
     default:
         // Back from a scene: the cursor is on the icon of the scene that was played
         m_unk664 = 2;
-        switch (getSceneStartCode()) {
-        case 0xD:
-            item = 1;
-            break;
-        case 0xE:
-            item = 4;
-            break;
-        case 0x14:
-            item = 3;
-            break;
-        case 0x15:
-            item = 2;
-            break;
-        case 0x26:
-            item = 5;
-            break;
-        case 0x27:
-            item = 6;
-            break;
-        }
+        int item = getSceneCursor(getSceneStartCode());
         m_cursor = item;
         setSelectAnim(item, true);
         m_code = 0x22;
