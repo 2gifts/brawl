@@ -3,13 +3,12 @@
 // no copy of it at all), which an empty user-declared destructor does here. Siblings that do have the copy do not define this.
 #define MU_MENU_CONTROLLER_TRIVIAL_DTOR
 
-// TODO(link): this is the second of the three translation units of the naming screen (see mu_select_character_name_entry.cpp). Three
-// functions are one register-allocation step from exact: initProc (the inlined updateAll keeps `visible` and `pos` in swapped
-// registers), initMsg (the loop over the three buttons of the Wii Remote menu keeps the pointer to the bones and the pointer to the
-// models in swapped registers) and deleteName (the offset of the line and the number of the name are swapped). The .data of this
-// file is byte-identical to the original's carve, and so is the .rodata except for its end: the original's ends with 29.0f, 19.0f,
-// 9.0f, 8, 4, 0 as one object (the 29.0f is read by mainStepBackAvoidListMain, nothing in the text reads the rest), where the pool
-// here has only the 29.0f (the original keeps these in a table, not as pooled constants).
+// TODO(link): this is the second of the three translation units of the naming screen (see mu_select_character_name_entry.cpp). The
+// .data and the .rodata of this file link byte-identical to the original's. Two functions are one register-allocation step from
+// exact: initMsg (the loop over the three buttons of the Wii Remote menu keeps the pointer to the bones and the pointer to the models
+// in swapped registers; block scopes and a separate loop counter did not change it) and deleteName (the original keeps index * 4 in
+// a lower saved register than the name number and g_GameGlobal; taking the name number through an inline helper fixes the name
+// number but not the other two).
 
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
@@ -175,8 +174,8 @@ muNameTask* muNameTask::create(nw4r::g3d::ScnGroup* scnGroup, int kind, nw4r::g3
         Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(allocator, 0, 2, task->m_objects[Obj_Window]->m_sceneModel));
     task->m_scnMdls[1] = reinterpret_cast<nw4r::g3d::ScnMdl*>(
         Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(allocator, 0, 4, task->m_objects[Obj_NameWindow]->m_sceneModel));
-    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(task->m_scnMdls[0], task->m_objects[Obj_List]->m_sceneModel, "pos00");
-    task->m_objects[Obj_List]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(task->m_scnMdls[0], task->m_objects[muNameTask::Obj_List]->m_sceneModel, "pos00");
+    task->m_objects[muNameTask::Obj_List]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
     task->createKeyModels(keyRes, priority);
     if (remoteRes != NULL) {
         task->createRemoteModel(remoteRes, priority);
@@ -282,6 +281,24 @@ void muNameTask::deleteModel() {
     }
 }
 
+// Shows the list at the cursor and the scroll position, and the arrows of the list when there are lines above or below.
+// BYTES: initProc and updateAll both expand this one inline helper; calling updateAll from initProc instead gives the inlined copy
+// the other register order for `visible` and `pos`.
+static inline void updateListView(muNameTask* task) {
+    task->dispUpdate(task->m_cursor, task->m_scroll);
+    task->m_objects[muNameTask::Obj_List]->setFrameNode(static_cast<float>(task->m_cursor));
+    MuObject* list = task->m_objects[muNameTask::Obj_List];
+    int visible = 0;
+    int pos = task->m_cursor + task->m_scroll;
+    if (pos > 0) {
+        visible |= 2;
+    }
+    if (pos < task->m_slotCount - 1) {
+        visible |= 1;
+    }
+    list->setFrameVisible(static_cast<float>(visible));
+}
+
 // Sets the menu up: the model of the list is put in the scene (on a node of another model, or in the group of the scene), the
 // controller and the texts are made, the list of the names is read and the keyboard is made.
 void muNameTask::initProc(nw4r::g3d::ScnGroup* scnGroup, int kind, int padNo, int priority, nw4r::g3d::ScnMdl* parentMdl,
@@ -313,7 +330,7 @@ void muNameTask::initProc(nw4r::g3d::ScnGroup* scnGroup, int kind, int padNo, in
     makeNameList();
     g_gfShutdownManager.unk8.add(&m_returnCallback);
     m_step = Step_Appear;
-    updateAll();
+    updateListView(this);
 }
 
 // Makes the models of the keyboard: the base, the sets of keys (hiragana, katakana, letters, digits, letters of Europe), the cursor
@@ -616,18 +633,7 @@ void muNameTask::dispUpdate(int cursor, int scroll) {
 
 // Shows the cursor and the arrows of the list.
 void muNameTask::updateAll() {
-    dispUpdate(m_cursor, m_scroll);
-    m_objects[Obj_List]->setFrameNode(static_cast<float>(m_cursor));
-    MuObject* list = m_objects[Obj_List];
-    int pos = m_cursor + m_scroll;
-    int visible = 0;
-    if (pos > 0) {
-        visible |= 2;
-    }
-    if (pos < m_slotCount - 1) {
-        visible |= 1;
-    }
-    list->setFrameVisible(static_cast<float>(visible));
+    updateListView(this);
 }
 
 // Marks the line of a name as taken (another player has it). The result: 0 done, 1 there is no such line, 2 it was already taken.
@@ -888,6 +894,14 @@ void muNameTask::mainStepNameEntryLeaveInit(muNameTask* task) {
     playSE(6);
 }
 
+// HYPOTHESIS: the end frames of the animations of the windows (29: the list window, 19: the list window when it leaves, 9: the
+// name window) are a constant table with three more words (8, 4, 0) that nothing reads. Only the first frame is read from the
+// table (the other two places use their own constants), but the table keeps all six words in the .rodata of this unit.
+static const struct {
+    float m_endFrames[3];
+    int m_unk[3];
+} sWindowEndFrames = {{29.0f, 19.0f, 9.0f}, {8, 4, 0}};
+
 int muNameTask::mainStepNameEntryLeaveMain(muNameTask* task) {
     MuObject* window;
     bool windowDone = true;
@@ -895,7 +909,7 @@ int muNameTask::mainStepNameEntryLeaveMain(muNameTask* task) {
     if (task->m_kind != Kind_Event) {
         window = task->m_objects[Obj_Window];
         if (CHR_ANIM(window)->GetUpdateRate() > 0.0f) {
-            float endFrame = 29.0f;
+            float endFrame = sWindowEndFrames.m_endFrames[0];
             if (CHR_ANIM(window)->GetFrame() >= endFrame) {
                 window->setFrameNode(endFrame);
                 CHR_ANIM(window)->SetUpdateRate(0.0f);
@@ -959,7 +973,7 @@ int muNameTask::mainStepBackAvoidListMain(muNameTask* task) {
     if (task->m_kind != Kind_Event) {
         window = task->m_objects[Obj_Window];
         if (CHR_ANIM(window)->GetUpdateRate() > 0.0f) {
-            float endFrame = 29.0f;
+            float endFrame = sWindowEndFrames.m_endFrames[0];
             if (CHR_ANIM(window)->GetFrame() >= endFrame) {
                 window->setFrameNode(endFrame);
                 CHR_ANIM(window)->SetUpdateRate(0.0f);

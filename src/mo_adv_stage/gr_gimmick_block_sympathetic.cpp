@@ -1,3 +1,4 @@
+#define GR_GIMMICK_BLOCK_SYMPATHETIC_INLINE_DTOR
 #include <cm/cm_quake.h>
 #include <sora_adv_stage/gr_gimmick_block_sympathetic.h>
 #include <mt/mt_prng.h>
@@ -10,23 +11,6 @@ grGimmickBlockSympathetic* grGimmickBlockSympathetic::create(int mdlIndex, const
     ground->setMdlIndex(mdlIndex);
     return ground;
 }
-
-void grGimmickBlockSympathetic::update(float deltaFrame) {
-    m_hasUpdatedG3dCalcWorld = true;
-}
-
-void grGimmickBlockSympathetic::requestBreak() {
-    setVisibility(0);
-    setEnableCollisionStatus(false);
-    startGimmickSE(0);
-    startGimmickEffect(0);
-    Vec3f pos = getPos();
-    fn_8009D2DC()->reqQuake(cmQuake::Amplitude_S, &pos);
-}
-
-void grGimmickBlockSympathetic::invalidatedByCameraClipping() { }
-
-void grGimmickBlockSympathetic::dbDispInvalidatedByCameraClippingSphere() { }
 
 void grGimmickBlockSympathetic::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grGimmick::startup(data, unk1, layerType);
@@ -66,3 +50,20 @@ void grGimmickBlockSympathetic::startup(gfArchive* data, u32 unk1, gfSceneRoot::
     }
     setEffect(1, unk14C->unk3C);
 }
+
+void grGimmickBlockSympathetic::update(float deltaFrame) {
+    m_hasUpdatedG3dCalcWorld = true;
+}
+
+void grGimmickBlockSympathetic::requestBreak() {
+    setVisibility(0);
+    setEnableCollisionStatus(false);
+    startGimmickSE(0);
+    startGimmickEffect(0);
+    Vec3f pos = getPos();
+    fn_8009D2DC()->reqQuake(cmQuake::Amplitude_S, &pos);
+}
+
+void grGimmickBlockSympathetic::invalidatedByCameraClipping() { }
+
+void grGimmickBlockSympathetic::dbDispInvalidatedByCameraClippingSphere() { }

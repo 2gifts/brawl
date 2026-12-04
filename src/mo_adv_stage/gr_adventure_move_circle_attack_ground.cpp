@@ -6,8 +6,16 @@
 #include <gm/gm_global.h>
 #include <sora_adv_stage/gr_adventure_move_ground.h>
 
-extern grGimmickMotionPathInfo lbl_40_data_88F8;
-extern char lbl_40_data_88E8[16];
+grAdventureMoveCircleAttackGround* grAdventureMoveCircleAttackGround::create(int mdlIndex, const char* taskName) {
+    grAdventureMoveCircleAttackGround* ground = new (Heaps::StageInstance) grAdventureMoveCircleAttackGround(taskName);
+    ground->setMdlIndex(mdlIndex);
+    return ground;
+}
+
+// BYTES: the node name and the default path record are the first two objects of the unit's .data (the name sits in front
+// of the record; as a plain literal MWCC would put it behind the record).
+static char sPathLocator[16] = "path_locator";
+static grGimmickMotionPathInfo defaultPathInfo = { NULL, NULL, true, true, NULL, NULL, NULL, NULL, NULL, NULL };
 
 void grAdventureMoveCircleAttackGround::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grGimmick::startup(data, unk1, layerType);
@@ -18,7 +26,7 @@ void grAdventureMoveCircleAttackGround::startup(gfArchive* data, u32 unk1, gfSce
     }
     makeCalcuCallback(1, Heaps::StageInstance);
     setCalcuCallbackRoot(3);
-    grGimmickMotionPathInfo motionPathInfo = lbl_40_data_88F8;
+    grGimmickMotionPathInfo motionPathInfo = defaultPathInfo;
     motionPathInfo.m_archive = data;
     motionPathInfo.m_motionPathData = &unk164Path->m_motionPathData;
     motionPathInfo.m_0xc = unk164Path->m_defaultSE;
@@ -27,7 +35,7 @@ void grAdventureMoveCircleAttackGround::startup(gfArchive* data, u32 unk1, gfSce
     motionPathInfo.m_0x18 = unk164Path->m_defaultEffect;
     motionPathInfo.m_0x1c = unk164Path->m_moveEffect;
     motionPathInfo.m_0x20 = unk164Path->m_endEffect;
-    createAttachMotionPath(&motionPathInfo, &unk164->unk1E4, lbl_40_data_88E8);
+    createAttachMotionPath(&motionPathInfo, &unk164->unk1E4, sPathLocator);
     Vec2f pos(getPos());
     float radius = unk164->unk24C;
     unk168 = addHitCircle(&pos, unk164->unk248, 0, radius);
@@ -37,12 +45,6 @@ void grAdventureMoveCircleAttackGround::startup(gfArchive* data, u32 unk1, gfSce
     }
     stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, &unk164->unk1E4);
     createGimmickStatusTrigger(this, trigger, &unk164->unk1E4, 1, 0);
-}
-
-grAdventureMoveCircleAttackGround* grAdventureMoveCircleAttackGround::create(int mdlIndex, const char* taskName) {
-    grAdventureMoveCircleAttackGround* ground = new (Heaps::StageInstance) grAdventureMoveCircleAttackGround(taskName);
-    ground->setMdlIndex(mdlIndex);
-    return ground;
 }
 
 void grAdventureMoveCircleAttackGround::update(float deltaFrame) {
@@ -72,31 +74,11 @@ void grAdventureMoveCircleAttackGround::notifyEventOnTrigger(int flag) {
 
 grAdventureMoveCircleAttackGround::~grAdventureMoveCircleAttackGround() { }
 
-// TODO: clean up, give variables real names
-namespace jj_29E20 {
-extern "C" void fn_40_29E20(void) {}
-}
+// TODO(link): the 15 functions are exact except the data-pool offsets of __sinit (they are right once the link is). The test
+// link matches .text and .rodata, but .data is 0x40 bytes short from 0x8AFA on: the original unit's base list references the
+// RTTI of grHitCircleSubject and grHitCircleSubjectAbstract in gr_adventure_block_pos_sympathetic.o (lbl_40_data_5EE8 and
+// lbl_40_data_5F18 there) while it still keeps its own copies of their name strings and lists; ours keeps none of that.
+// Naming those two symbols as __RTTI__ nodes in symbols.txt did not change the result.
+void grAdventureMoveCircleAttackGround::notifyEventOffTrigger(int flag) { }
 
-// TODO: clean up, give variables real names
-namespace jj_29E24 {
-extern "C" void fn_40_29E24(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2A114 {
-extern "C" void fn_40_29E24(void*);
-
-extern "C" void fn_40_2A114(void* self) {
-    fn_40_29E24(reinterpret_cast<u8*>(self) - 0x14c);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2A124 {
-extern "C" void fn_40_29E20(void*);
-
-extern "C" void fn_40_2A124(void* self) {
-    fn_40_29E20(reinterpret_cast<u8*>(self) - 0x154);
-}
-}
-
+void grAdventureMoveCircleAttackGround::notifyHitCircle(void* circle) { }

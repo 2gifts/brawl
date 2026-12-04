@@ -156,11 +156,20 @@ void CLinearColor::setColor(CFadeColor color) {
 }
 
 // Gives the color to the channel of every material of the model.
+// The locals are declared first (count, model, resource model, counter): that gives the original's saved registers.
+// TODO(match): the original converts r, g, b, a to float into scratch registers for the color (hoisted out of the loop) and stores
+// the doubles into m_color with stfs directly; here MWCC shares one conversion between the color and the stores and keeps it in the
+// saved registers. Storing m_color first, reading the color back from m_color, float locals and an inline color helper did not
+// change it.
 void muFadeTask::setObjectColor(double r, double g, double b, double a) {
-    nw4r::g3d::ResMdl* mdl = &m_object->m_resMdl;
-    u32 count = GetResMatNumEntries__Q34nw4r3g3d6ResMdlCFv(mdl);
-    for (u32 i = 0; i < count; i++) {
-        nw4r::g3d::ScnMdl* scnMdl = m_object->m_scnMdl;
+    u32 count;
+    nw4r::g3d::ScnMdl* scnMdl;
+    nw4r::g3d::ResMdl* mdl;
+    u32 i;
+    mdl = &m_object->m_resMdl;
+    count = GetResMatNumEntries__Q34nw4r3g3d6ResMdlCFv(mdl);
+    for (i = 0; i < count; i++) {
+        scnMdl = m_object->m_scnMdl;
         nw4r::g3d::ResMat mat = GetResMat__Q34nw4r3g3d6ResMdlCFi(mdl, i);
         nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
         nw4r::g3d::ResMatChan chan = GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(&access);

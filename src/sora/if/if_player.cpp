@@ -38,8 +38,8 @@ public:
 
 // The cmSubject list (bss of cm_subject.cpp).
 extern nw4r::ut::LinkList<cmSubject, 0> lbl_8049DEDC;
-// HYPOTHESIS: untyped placeholder for the zero-initialized .bss of this unit, size from the original layout.
-unsigned char lbl_8049E0A0[0x30] __attribute__((aligned(8))) = { 0 };
+// The twist matrix of the info camera (bss of mu_g3d_projection.cpp).
+extern unsigned char lbl_8049E0A0[0x30];
 // HYPOTHESIS: .sbss of this unit: the locator model, the player locator group, the HUD scene group of the melee and
 // the flag that restarts the fast stage-to-HUD position conversion.
 MuObject* lbl_805A02D8;

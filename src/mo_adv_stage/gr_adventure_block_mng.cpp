@@ -4,7 +4,7 @@
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, 24> places its elements 4-aligned
-#define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // ... and copies it member by member, eight word pairs as aggregates
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 
 #include <cm/cm_camera_controller.h>
@@ -69,7 +69,9 @@ bool grAdventureBlockMng::createBlock(gfArchive* archive) {
     grGimmickBlock* block;
     for (u32 i = 0; i < m_blockNum; i++) {
         if (m_blockKind == 0) {
-            block = grGimmickBlock::create(static_cast<s16>(m_data->m_blockMdlIndex), "grGimmickBlock");
+            // MATCH-ONLY: the u16 cast only brings back the original's extsh. TODO(match): 99.91%, the original sign-extends
+            // the byte in place (lbz r3 / extsh r3,r3) as if the callee took a short; only that register (r0 vs r3) differs.
+            block = grGimmickBlock::create(static_cast<s16>(static_cast<u16>(m_data->m_blockMdlIndex)), "grGimmickBlock");
         }
         block->m_connectedTask = this;
         if (m_attachedTask == NULL) {
@@ -176,6 +178,9 @@ void grAdventureBlockMng::setInitializeInfo(int initializeInfo) {
     }
 }
 
+// TODO(match): 95.71%. The original ORs the high word first and keeps both results in r0/r3 (loads of both words, then
+// both stores). In a snippet that gets exactly that code when the record is reached through a real pointer parameter;
+// through an int cast (this virtual takes an int) the low word always comes first, whatever the spelling of the |=.
 bool grAdventureBlockMng::getInitializeInfo(int initializeInfo) {
     grAdventureBlockInitializeInfo* info = reinterpret_cast<grAdventureBlockInitializeInfo*>(initializeInfo);
     info->m_kind = 0x30;
@@ -270,6 +275,8 @@ static inline float blockMngLength(Vec3f& v) {
     return lengthSquared * rsqrtf(lengthSquared);
 }
 
+// TODO(match): 97.97%. Only the paired-single registers (f0/f1/f3 vs f5/f3/f2) of the max - min and min + diff * radius
+// steps differ; moving the declarations or merging the temporaries changes the frame, the permuter reached 16.75 from 18.75.
 void grAdventureBlockMng::createInvalidCameraClippingSphere() {
     Vec3f max(0.0f, 0.0f, 0.0f);
     Vec3f min(0.0f, 0.0f, 0.0f);

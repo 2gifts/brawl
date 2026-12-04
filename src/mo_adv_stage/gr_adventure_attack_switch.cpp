@@ -7,6 +7,12 @@
 #include <yk/yk_normal.h>
 #include <sora_adv_stage/gr_adventure_attack_switch.h>
 
+// TODO(link): all 82 functions are exact but the test link is not byte-identical. The original keeps its own vtable and RTTI
+// right after the ykNormal<> blob and before the soArrayVector/soArrayFixed template vtables; this unit emits them in the
+// opposite order, and the template blobs (soArrayVector<8soDamage,1>, <16soCollisionGroup,1>, <18soCollisionHitPart,1>,
+// <19soCollisionHitGroup,1>, ykNormal<> itself, soDamageTransactorNull, soNullableInterface) are still unnamed lbl_40_data_*
+// objects in symbols.txt, so the linker keeps both copies (.data +0x100, .text +0x18, .bss +8).
+
 grAdventureAttackSwitch* grAdventureAttackSwitch::create(int mdlIndex, bool* isOn, const char* taskName) {
     grAdventureAttackSwitch* ground = new (Heaps::StageInstance) grAdventureAttackSwitch(isOn, taskName);
     if (ground != NULL) {
@@ -61,19 +67,18 @@ void grAdventureAttackSwitch::startup(gfArchive* data, u32 unk1, gfSceneRoot::La
 
     // HYPOTHESIS: 0x168 holds a soCollisionHitData built from the record, 0x188 the set that points at it, 0x190 the data
     // group and 0x19c the ykData.
-    soCollisionHitData* hitData = reinterpret_cast<soCollisionHitData*>(&unk168[0]);
-    hitData->m_startOffsetPos = m_data->m_hit.m_startOffsetPos;
-    hitData->m_endOffsetPos = m_data->m_hit.m_endOffsetPos;
-    hitData->m_size = m_data->m_hit.m_size;
+    reinterpret_cast<soCollisionHitData*>(&unk168[0])->m_startOffsetPos = m_data->m_hit.m_startOffsetPos;
+    reinterpret_cast<soCollisionHitData*>(&unk168[0])->m_endOffsetPos = m_data->m_hit.m_endOffsetPos;
+    reinterpret_cast<soCollisionHitData*>(&unk168[0])->m_size = m_data->m_hit.m_size;
     // HYPOTHESIS: the word at 0x1c of the hit data is the node index (9 bits), part (2), height (2), two unused bits, the shape
     // (1) and 16 more bits; the node and part are cleared, the height is low and the shape is set when the record's is.
-    HitFlags* flags = reinterpret_cast<HitFlags*>(reinterpret_cast<u8*>(hitData) + 0x1C);
+    HitFlags* flags = reinterpret_cast<HitFlags*>(&unk168[0x1C]);
     flags->m_nodeIndex = 0;
     flags->m_part = 0;
     flags->m_height = 1;
     flags->m_unused = 0;
     flags->m_shape = static_cast<s8>(reinterpret_cast<u8*>(&m_data->m_hit)[0x1C]) != 0;
-    reinterpret_cast<soSet<soCollisionHitData>*>(&unk168[0x20])->m_elements = hitData;
+    reinterpret_cast<soSet<soCollisionHitData>*>(&unk168[0x20])->m_elements = reinterpret_cast<soCollisionHitData*>(&unk168[0]);
     reinterpret_cast<soSet<soCollisionHitData>*>(&unk168[0x20])->m_size = 1;
     reinterpret_cast<ykDataGroup*>(&unk190[0])->m_hitDataSimpleSet = NULL;
     reinterpret_cast<ykDataGroup*>(&unk190[0])->m_hitDataSet = reinterpret_cast<soSet<soCollisionHitData>*>(&unk168[0x20]);

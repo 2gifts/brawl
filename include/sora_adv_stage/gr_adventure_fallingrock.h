@@ -18,6 +18,7 @@ public:
         m_isAttackSet = 0;
     }
     virtual ~grAdventureFallingRock();
+    virtual void update(float deltaFrame);
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
 
     static grAdventureFallingRock* create(int mdlIndex, const char* taskName);

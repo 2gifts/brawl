@@ -2,8 +2,6 @@
 // Every send* forwards one event to the adventure HUD (g_IfAdvMngr) and, for bosses, also to the player HUD (g_IfMngr),
 // both of which may be absent. With isStamina set, the boss health goes to player HUD slots 1 and 2 instead,
 // created on the first send (m_isBossAppear) with sand-bag style appear info.
-// All 12 functions are exact, but the unit does not link: the original's .rodata keeps a 0.5f constant that nothing
-// in the unit references, and mwld strips an unreferenced constant from our object (see TIPS).
 #include <if/if_adv_mngr.h>
 #include <if/if_mngr.h>
 #include <sora_adv_stage/st_adventure_info_contact.h>
@@ -92,14 +90,14 @@ void stAdventureInfoContact::sendToDamageBossInfo(int index, bool isStamina) {
             if (index == 0 && g_IfMngr->m_ifPlayers[1] != NULL) {
                 IfPlayer* player = g_IfMngr->m_ifPlayers[g_IfMngr->unk68[1]];
                 if (player->unk1C == player->unk18) {
-                    player->unk264 = 1.0f;
+                    player->unk264 = 0.5f;
                     player->setDamageState(1);
                 }
             }
             if (index == 1 && g_IfMngr->m_ifPlayers[2] != NULL) {
                 IfPlayer* player = g_IfMngr->m_ifPlayers[g_IfMngr->unk68[2]];
                 if (player->unk1C == player->unk18) {
-                    player->unk264 = 1.0f;
+                    player->unk264 = 0.5f;
                     player->setDamageState(1);
                 }
             }

@@ -1,17 +1,22 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <gr/gr_adventure_motion_ground.h>
 #include <gr/gr_gimmick.h>
 #include <st/st_trigger.h>
 #include <types.h>
 
 // HYPOTHESIS: the type name is from the sora_adv_stage map (createGimmickFunc<23grGimmickBreakFloorData, ...>); only the
-// two triggers that the floor reads and sets are placed.
+// two triggers that the floor reads and sets, its five sound and effect slots and the break delay per difficulty level
+// are placed.
 struct grGimmickBreakFloorData {
-    u8 unk0[0x19C];
+    u8 unk0[0xDC];
+    grAdventureMotionGroundSEData m_sounds[5];  // 0xDC
+    grAdventureMotionGroundSEData m_effects[5]; // 0x118
+    u8 unk154[0x48];
     stTriggerData m_validTrigger; // 0x19C
     stTriggerData m_breakTrigger; // 0x1A0
-    u8 unk1A4[0x3C];
+    u32 m_breakFrames[15];        // 0x1A4 HYPOTHESIS: frames the floor waits after the landing, per difficulty level
     u32 unk1E0;
 };
 

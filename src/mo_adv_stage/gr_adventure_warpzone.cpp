@@ -26,7 +26,7 @@ grAdventureWarpZone* grAdventureWarpZone::create(int mdlIndex, const char* taskN
 grAdventureWarpZone::~grAdventureWarpZone() { }
 
 void grAdventureWarpZone::processFixPosition() {
-    float deltaFrame = lbl_27_data_547E0;
+    float deltaFrame = g_stGameFrame.m_frameDelta;
     switch (m_state) {
     case 1: {
         int entryId1 = g_ftManager->getEntryId(0);

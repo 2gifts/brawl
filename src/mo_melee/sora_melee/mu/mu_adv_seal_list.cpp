@@ -34,8 +34,9 @@ void muAdvSealList::init(int max, int dispRows, int cols, bool wrap) {
 }
 
 void muAdvSealList::setMax(int max) {
-    m_max = max;
+    // TODO(match): 77.6%; the inlined reset() is exact in init(), here only the scheduling of the int-to-float conversions differs.
     m_rows = max / m_cols;
+    m_max = max;
     reset();
 }
 
@@ -108,8 +109,7 @@ static bool input_core(int dir, int trigger, s8 stick, int power, int* cur, int*
             *hold = 0;
         }
     }
-    u8 f = *flags;
-    if ((f & 0x10) || power > 0) {
+    if ((*flags & 0x10) || power > 0) {
         if (max > *disp && *hold == 0) {
             bool wrap = false;
             int step;
@@ -118,7 +118,7 @@ static bool input_core(int dir, int trigger, s8 stick, int power, int* cur, int*
                     wrap = true;
                 }
                 step = power / 32 + 1;
-            } else if (f & 0x20) {
+            } else if (*flags & 0x20) {
                 step = 1;
                 if (trigger != 0) {
                     wrap = true;
@@ -205,7 +205,7 @@ static bool input_core(int dir, int trigger, s8 stick, int power, int* cur, int*
                 }
             }
         }
-        if (newCur != *cur && !(f & 0x40)) {
+        if (newCur != *cur && !(*flags & 0x40)) {
             g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
         }
     }

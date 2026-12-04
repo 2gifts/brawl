@@ -1,10 +1,9 @@
+#define MT_VEC3F_MUL_INLINE // BYTES: Vec3f operator* is inline in this unit
 #include <mt/mt_vector.h>
 #include <sora_adv_stage/gr_adventure_block_sympathetic_manager.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <sora_adv_stage/gr_gimmick_block_sympathetic.h>
 #include <st/st_trigger.h>
-
-grGimmickBlockSympathetic::~grGimmickBlockSympathetic() { }
 
 grAdventureBlockSympatheticManager* grAdventureBlockSympatheticManager::create(int mdlIndex, const char* taskName) {
     grAdventureBlockSympatheticManager* gimmick = new (Heaps::StageInstance) grAdventureBlockSympatheticManager(taskName);
@@ -410,6 +409,58 @@ extern "C" void fn_40_22614(grYakumono* self) {
 }
 }
 
+// BYTES: Vec3f::length, inline in this unit (the same form as in gr_adventure_block_mng.cpp)
+static inline float blockSympatheticLength(Vec3f& v) {
+    float lengthSquared = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
+    // MATCH-ONLY: retain the original fabs double temporary and frsp at conversion
+    double absolute = __fabs(lengthSquared);
+    float magnitude = absolute;
+    if (magnitude <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
+// TODO(match): 97.6%, only the paired-single register numbering after the loop differs (the original uses f0/f1 for the
+// max/min xy pair, ours f5/f3); the same body is exact in grAdventureBlockMng::createInvalidCameraClippingSphere.
+// The sphere that covers all blocks of the group: the group is no longer clipped by the camera while it is inside.
+void grAdventureBlockSympatheticManager::createInvalidCameraClippingSphere() {
+    u32 count = m_count;
+    m_cursor = m_head;
+    Vec3f max(0.0f, 0.0f, 0.0f);
+    Vec3f min(0.0f, 0.0f, 0.0f);
+    for (u32 i = 0; i < count; i++) {
+        Vec3f pos = m_cursor->m_block->getPos();
+        if (i == 0) {
+            max.m_x = pos.m_x;
+            max.m_y = pos.m_y;
+            min.m_x = pos.m_x;
+            min.m_y = pos.m_y;
+        } else {
+            if (pos.m_x > max.m_x) {
+                max.m_x = pos.m_x;
+            }
+            if (pos.m_y > max.m_y) {
+                max.m_y = pos.m_y;
+            }
+            if (pos.m_x < min.m_x) {
+                min.m_x = pos.m_x;
+            }
+            if (pos.m_y < min.m_y) {
+                min.m_y = pos.m_y;
+            }
+        }
+        m_cursor = m_cursor->m_next;
+    }
+    Vec3f center(0.0f, 0.0f, 0.0f);
+    Vec3f diff = max - min;
+    float radius = 0.5f * blockSympatheticLength(diff);
+    diff.normalize();
+    center = min + diff * radius;
+    m_clipSphereCenter = center;
+    unkF8 = 50.0f + radius;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_229AC {
 struct grYakumono_base { char pad[0x3c]; };
@@ -494,6 +545,8 @@ void* fn_40_229AC(Object* self, int flag) {
 }
 }
 }
+
+grGimmickBlockSympathetic::~grGimmickBlockSympathetic() { }
 
 // TODO: clean up, give variables real names
 namespace jj_22E14 {

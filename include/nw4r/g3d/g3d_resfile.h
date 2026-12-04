@@ -65,6 +65,11 @@ namespace nw4r {
 
             ResAnmChr GetResAnmChr(const char* name) const;
             ResAnmChr GetResAnmChr(u32 index) const;
+#ifdef NW4R_G3D_RESFILE_GETRESANMCHR_INT
+            // Opt-in: the int-indexed twin (GetResAnmChr__Q34nw4r3g3d7ResFileCFi, a second 0x98-byte function of the
+            // game next to the u32 one) that the Subspace stage units call. No other unit defines the macro.
+            ResAnmChr GetResAnmChr(int index) const;
+#endif
             ResAnmClr GetResAnmClr(const char* name) const;
             ResAnmClr GetResAnmClr(u32 index) const;
             ResAnmVis GetResAnmVis(const char* name) const;

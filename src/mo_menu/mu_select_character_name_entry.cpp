@@ -5,11 +5,11 @@
 #define MU_NAME_CPP
 
 // TODO(link): not exact yet. cursorMain differs only in where the compiler places the first load of the buttons (the original loads
-// before it stores the saved registers). The three counts (41, 401, 150) are three words of the original's .rodata (in front of
-// the tables of the key sets), still loaded with lwz; as const they are folded into the code and as globals defined after the tables
-// they end up behind the tables, so they are non-const (and in .data) here. The name tables are defined after the functions that read
-// them (BYTES: that is what makes isNameValid load each one separately, as the original does); the original's .data has them in front
-// of the string "cpos%d", which cannot be had together with that.
+// before it stores the saved registers; a local for the buttons, a separate declaration of the cursor and an else branch did not
+// move it). The .rodata links byte-identical (the three counts 41, 401, 150 that it loads are defined in mu_name_letter_table.cpp:
+// MWCC with -ipa file folds any const it can see, and the REL keeps them in front of this unit's constants). The name tables are
+// defined after the functions that read them (BYTES: that is what makes isNameValid load each one separately, as the original does);
+// the original's .data has them in front of the string "cpos%d", which cannot be had together with that.
 
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
@@ -643,13 +643,11 @@ extern char* sEnPlayerNames[5];
 extern char* sEnNoPrefix;
 extern char* sEnCpuPrefix;
 
-// How many pairs of the mark key there are, and how many random names there are in Japanese and in the other languages.
-
-
-// How many pairs of the mark key there are, and how many random names there are in Japanese and in the other languages.
-extern int sCountDakuten;
-extern int sCountRandomJp;
-extern int sCountRandomEn;
+// How many pairs of the mark key there are, and how many random names there are in Japanese and in the other languages (defined in
+// mu_name_letter_table.cpp, so they are loaded here).
+extern const int g_muNameDakutenCount;
+extern const int g_muNameRandomJpCount;
+extern const int g_muNameRandomEnCount;
 
 // The sets of keys that the language uses, as indexes of the sets in g_muNameLetterTbl: hiragana, katakana, letters and digits
 // in Japanese; letters, letters of Europe and digits in the other languages.
@@ -1091,7 +1089,7 @@ int MuSelctChrNameEntry::abButtonMain(gfPadStatus* pad, bool allowRandom) {
 
 // Turns a letter into the next letter of its pair of the mark key (for example from the plain letter to the one with the marks).
 bool MuSelctChrNameEntry::changeLetter(char* out, const char* current) {
-    int count = sCountDakuten;
+    int count = g_muNameDakutenCount;
     int i;
     int j;
     int len;
@@ -1211,9 +1209,9 @@ int MuSelctChrNameEntry::decideButtonProc(gfPadStatus* pad, bool allowRandom) {
             playSE(0x204C);
             const char* name;
             if (g_GameGlobal->getLanguage() == 0) {
-                name = sRandomNamesJp[randi(sCountRandomJp)];
+                name = sRandomNamesJp[randi(g_muNameRandomJpCount)];
             } else {
-                name = sRandomNamesEn[randi(sCountRandomEn)];
+                name = sRandomNamesEn[randi(g_muNameRandomEnCount)];
             }
             strcpy(m_name, name);
             if (m_msg != NULL) {
@@ -1287,12 +1285,6 @@ bool MuSelctChrNameEntry::isNameValidNumeric(const char* name, const char* prefi
     return true;
 }
 
-// BYTES: defined as non-const after the functions that read them, so that MWCC loads them instead of folding them into the code.
-// TODO(match): the original keeps the three counts (41, 401, 150) in the .rodata of this unit, in front of the key set tables, and
-// still loads them; a const definition that is visible at the use gets folded and one placed after the tables lands behind them.
-int sCountDakuten = 41;
-int sCountRandomJp = 401;
-int sCountRandomEn = 150;
 
 char* sJpCpuName = "\357\274\243\357\274\260";
 char* sJpPlayerNames[5] = {"\357\274\221\357\274\260", "\357\274\222\357\274\260", "\357\274\223\357\274\260", "\357\274\224\357\274\260", 0};

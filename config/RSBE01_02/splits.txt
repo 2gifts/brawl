@@ -885,7 +885,7 @@ sora/mu/mu_wifi_data_load.cpp:
 sora/mu/mu_g3d_projection.cpp:
 	.text       start:0x800DB360 end:0x800DB7A8
 	.ctors      start:0x80406540 end:0x80406544
-	.bss        start:0x8049E030 end:0x8049E0A0
+	.bss        start:0x8049E030 end:0x8049E0D0
 	.sbss       start:0x805A02B0 end:0x805A02D0
 	.sdata2     start:0x805A2330 end:0x805A2368
 
@@ -906,7 +906,6 @@ sora/if/if_player.cpp:
 	.text       start:0x800DF7DC end:0x800E5858
 	.rodata     start:0x80408708 end:0x804088C0
 	.data       start:0x8045A018 end:0x8045A3C8
-	.bss        start:0x8049E0A0 end:0x8049E0D0
 	.sdata      start:0x8059E238 end:0x8059E280
 	.sbss       start:0x805A02D8 end:0x805A02E8
 	.sdata2     start:0x805A23A8 end:0x805A2468

@@ -15,7 +15,22 @@ void grAdventureMoveAttackTriggerOnce::startup(gfArchive* data, u32 unk1, gfScen
     grYakumono::setTeamYakumono(0x11, -1);
 }
 
-grAdventureMoveAttackTriggerOnce::~grAdventureMoveAttackTriggerOnce() { }
+void grAdventureMoveAttackTriggerOnce::update(float deltaFrame) {
+    if (m_gimmickMotionPath != NULL && (int)m_gimmickMotionPath->m_state == 1) {
+        m_state = 1;
+    }
+    // HYPOTHESIS: the phase handlers in the order of m_state (standby, start, moving, stopped).
+    typedef void (grAdventureMoveAttackTriggerOnce::*PhaseHandler)(float);
+    const PhaseHandler handlers[4] = {
+        &grAdventureMoveAttackTriggerOnce::frowStandby,
+        &grAdventureMoveAttackTriggerOnce::frowStart,
+        &grAdventureMoveAttackTriggerOnce::frowMoving,
+        &grAdventureMoveAttackTriggerOnce::frowStopped,
+    };
+    (this->*handlers[m_state])(deltaFrame);
+    grGimmick::update(deltaFrame);
+    grGimmick::updateCallback(0);
+}
 
 void grAdventureMoveAttackTriggerOnce::frowStandby(float deltaFrame) { }
 
@@ -34,29 +49,4 @@ void grAdventureMoveAttackTriggerOnce::frowStopped(float deltaFrame) {
     grYakumono::disableAttack(0);
 }
 
-#include <gr/gr_gimmick.h>
-// TODO: clean up, give variables real names
-namespace jj_31E1C {
-
-
-typedef void (grGimmick::*Handler)(float);
-
-struct Table {
-    Handler entries[4];
-};
-
-extern "C" const Table lbl_40_rodata_5F8;
-
-extern "C" void fn_40_31E1C(grGimmick* self, float delta) {
-    unsigned char* child = *(unsigned char**)((char*)self + 0xCC);
-    if (child != 0 && (int)child[0x14C] == 1) {
-        *(int*)((char*)self + 0x168) = 1;
-    }
-
-    Table table = lbl_40_rodata_5F8;
-    (self->*table.entries[*(int*)((char*)self + 0x168)])(delta);
-    self->grGimmick::update(delta);
-    self->grGimmick::updateCallback(0);
-}
-}
-
+grAdventureMoveAttackTriggerOnce::~grAdventureMoveAttackTriggerOnce() { }

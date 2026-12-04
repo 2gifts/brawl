@@ -1,7 +1,83 @@
 #include <gf/gf_model.h>
+#include <gr/gr_adventure_motion_ground.h>
 #include <sora_adv_stage/gr_adventure_common.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <sora_adv_stage/gr_adventure_ringlift.h>
+
+// HYPOTHESIS: the ring lift record continues the moving-ground record: 0x1EC is unknown, 0x1F0 tells whether the lift plays
+// its node animation while it moves.
+struct grAdventureRingLiftRecord : public grAdventureMoveGroundData {
+    u32 unk1EC;
+    u8 m_hasNodeAnim; // 0x1F0
+};
+
+// Sound slot set-up (an id of 0 or less leaves the slot unused), shared by the gimmicks of this REL.
+inline void setSoundEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data, Vec2f offset) {
+    if (data->m_id > 0) {
+        gimmick->m_soundEffects[index].m_id = data->m_id;
+        gimmick->m_soundEffects[index].m_repeatFrame = data->m_repeatFrame;
+        gimmick->m_soundEffects[index].m_nodeIndex = (u32)data->m_nodeIndex;
+        gimmick->m_soundEffects[index].m_endFrame = data->m_endFrame;
+        gimmick->m_soundEffects[index].m_generatorIndex = 0;
+        gimmick->m_soundEffects[index].m_offsetPos = offset;
+    }
+}
+
+// gfTask::addChild, inline in this unit
+static inline void addChildTask(gfTask* parent, gfTask* child) {
+    child->m_connectedTask = parent;
+    if (parent->m_attachedTask == NULL) {
+        parent->m_attachedTask = child;
+        return;
+    }
+    gfTask* task = parent->m_attachedTask;
+    while (task->m_nextTask != NULL) {
+        task = task->m_nextTask;
+    }
+    task->m_nextTask = child;
+}
+
+grAdventureRingLift* grAdventureRingLift::create(int mdlIndex, const char* taskName) {
+    grAdventureRingLift* ground = new (Heaps::StageInstance) grAdventureRingLift(taskName);
+    ground->setMdlIndex(mdlIndex);
+    return ground;
+}
+
+// TODO(match): every instruction is the original's except the stack slots of the Vec2f temporaries of the second and third
+// setSoundEffectInfo call (the target puts them at 0x28/0x10 and 0x20/0x18, ours at 0x20/0x28 and 0x10/0x18).
+void grAdventureRingLift::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
+    grGimmick::startup(data, unk1, layerType);
+    unk150 = static_cast<grAdventureMoveGroundData*>(m_gimmickData);
+    m_animSpeed = unk150->m_motionPathData.m_motionRatio;
+    m_hasNodeAnim = static_cast<grAdventureRingLiftRecord*>(unk150)->m_hasNodeAnim != 0;
+    makeCalcuCallback(2, Heaps::StageInstance);
+    setCalcuCallbackRoot(1);
+    grAdventureMoveGroundData* record = unk150;
+    if (static_cast<u8>(record->m_motionPathData.m_mdlIndex) > 9 || static_cast<u8>(record->m_motionPathData.m_mdlIndex) != 0xFF) {
+        m_gimmickMotionPath = grGimmickMotionPath::create(static_cast<u8>(record->m_motionPathData.m_mdlIndex), "path_locator", "grGimmickMotionPath");
+        m_motionPathFlags = 3;
+        m_gimmickMotionPath->setGimmickData(record);
+        addChildTask(this, m_gimmickMotionPath);
+        m_gimmickMotionPath->startup(data, 0, static_cast<gfSceneRoot::LayerType>(0));
+    }
+    createIsValidTrigger(&unk150->m_isValidTrigger);
+    u32 nodeIndex = 0;
+    Ground::getNodeIndex(&nodeIndex, 0, "ringlift_joint");
+    grNodeCallbackData* nodeData = m_calcWorldCallBack.m_nodeCallbackDatas;
+    nodeData[1].m_nodeIndex = nodeIndex;
+    nodeData[1].m_flags = 2;
+    m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
+    if (unk150->m_motionTrigger.m_triggerId != 0) {
+        stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x32), &unk150->m_motionTrigger);
+        createGimmickStatusTrigger(this, trigger, &unk150->m_motionTrigger, 1, 0);
+        createGimmickStatusTrigger(this, trigger, &unk150->m_motionTrigger, 0, 0);
+    }
+    createSoundWork(3, 1);
+    createEffectWork(3);
+    setSoundEffectInfo(this, 0, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[0]), Vec2f(0.0f, 0.0f));
+    setSoundEffectInfo(this, 1, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[1]), Vec2f(0.0f, 0.0f));
+    setSoundEffectInfo(this, 2, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[2]), Vec2f(0.0f, 0.0f));
+}
 
 void grAdventureRingLift::update(float deltaFrame) {
     void (grAdventureRingLift::*frows[6])(float) = {
@@ -54,34 +130,6 @@ void grAdventureRingLift::frowMoving(float deltaFrame) {
         m_modelAnims[0]->setFrame(m_animFrame);
     }
 }
-
-void grAdventureRingLift::updateCallback(u32 index) {
-    if (m_gimmickMotionPath != NULL && (m_motionPathFlags & 1) && (m_motionPathFlags & 2)) {
-        grNodeCallbackData* nodeData = m_calcWorldCallBack.m_nodeCallbackDatas;
-        nodeData[1].m_rot = m_gimmickMotionPath->getRot();
-    }
-    grGimmick::updateCallback(0);
-}
-
-void grAdventureRingLift::notifyEventOnTrigger(int flag) {
-    if (m_state == 0) {
-        m_state = 1;
-        m_gimmickMotionPath->setFrame(0.0f);
-        m_gimmickMotionPath->startMove();
-        startGimmickSE(0);
-        startGimmickEffect(0);
-    }
-}
-
-void grAdventureRingLift::notifyEventOffTrigger(int flag) { }
-
-grAdventureRingLift* grAdventureRingLift::create(int mdlIndex, const char* taskName) {
-    grAdventureRingLift* ground = new (Heaps::StageInstance) grAdventureRingLift(taskName);
-    ground->setMdlIndex(mdlIndex);
-    return ground;
-}
-
-grAdventureRingLift::~grAdventureRingLift() { }
 
 // TODO: clean up, give variables real names
 namespace jj_32F14 {
@@ -211,6 +259,14 @@ void fn_40_32F14(void* self) {
     stopGimmickEffect__9grGimmickFUl(self, 1);
 }
 }
+}
+
+void grAdventureRingLift::updateCallback(u32 index) {
+    if (m_gimmickMotionPath != NULL && (m_motionPathFlags & 1) && (m_motionPathFlags & 2)) {
+        grNodeCallbackData* nodeData = m_calcWorldCallBack.m_nodeCallbackDatas;
+        nodeData[1].m_rot = m_gimmickMotionPath->getRot();
+    }
+    grGimmick::updateCallback(0);
 }
 
 // TODO: clean up, give variables real names
@@ -363,3 +419,16 @@ void fn_40_33050(void* ths, void* collStatus) {
 }
 }
 
+void grAdventureRingLift::notifyEventOnTrigger(int flag) {
+    if (m_state == 0) {
+        m_state = 1;
+        m_gimmickMotionPath->setFrame(0.0f);
+        m_gimmickMotionPath->startMove();
+        startGimmickSE(0);
+        startGimmickEffect(0);
+    }
+}
+
+void grAdventureRingLift::notifyEventOffTrigger(int flag) { }
+
+grAdventureRingLift::~grAdventureRingLift() { }

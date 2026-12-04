@@ -1,6 +1,7 @@
 #include <gf/gf_camera.h>
 #include <snd/snd_3d_generator.h>
 #include <st/stage.h>
+#include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <st/st_trigger.h>
 #include <types.h>
 
@@ -42,8 +43,6 @@ public:
     stActTriggerAreaSound(stTriggerSoundAreaData* data);
     virtual ~stActTriggerAreaSound();
     virtual void userProc();
-    virtual void updateBegin() { }
-    virtual void updateFixPosition() { }
     virtual void updateEnd();
     void getSoundActorPosition(Vec3f* out);
     void playSound();
@@ -64,7 +63,7 @@ void stActTriggerAreaSound::playSound() {
     u8 nextState = 1;
     m_handle = m_snd.prepareSE(m_data->m_sndId, -1);
     if (m_handle == -1) {
-        OSReport("ＳＥに無効なＩＤが振られています。ID = %d\n", m_data->m_sndId);
+        OSReport("ＳＥに無効のＩＤが振られています。ID = %d\n", m_data->m_sndId);
         nextState = 5;
     } else {
         m_snd.startSE(m_handle, m_data->m_startOption);
@@ -137,6 +136,9 @@ void stActTriggerAreaSound::updateEnd() {
     m_timer = m_timer + delta;
 }
 
+// TODO(match): 98.5%, only the float register numbering differs (the original allocates dx first: f2 dx, f3 posX, f4 camera.y,
+// f5 camera.x; ours f5 dx, f2 posX, f3 camera.y, f4 camera.x). Statement order, copying the camera as a Vec3f, using the
+// camera target directly and a 5-minute permuter run did not change it.
 // The sound follows the listener, kept inside the rectangle of the area; m_inArea tells whether the listener is inside.
 void stActTriggerAreaSound::getSoundActorPosition(Vec3f* out) {
     Vec3f& target = gfCameraManager::getManager()->m_cameras[0].m_targetPos;

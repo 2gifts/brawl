@@ -234,3 +234,13 @@ char* g_muNameDakutenTbl[41] = {
     sDakKataHe,
     sDakKataHo,
 };
+
+// TODO(match): the static initializer of the tables differs from the original only in where one load of the dakuten strings is
+// scheduled (the original loads the entry stored at index 26 of g_muNameDakutenTbl before the run of the other loads).
+
+// The number of the pairs of the mark key (the entries of g_muNameDakutenTbl) and the numbers of the random names that the name
+// entry picks from, in Japanese and in the other languages. They are read (not folded) by MuSelctChrNameEntry, so they are defined
+// here, in the .rodata in front of the constants of the name entry.
+extern const int g_muNameDakutenCount = 41;
+extern const int g_muNameRandomJpCount = 401;
+extern const int g_muNameRandomEnCount = 150;
