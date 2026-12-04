@@ -26,6 +26,7 @@
 #include <so/model/so_model_module_impl.h>
 #include <so/status/so_status_module_impl.h>
 #include <gf/gf_task_scheduler.h>
+#include <wn/wn_activate_desc.h>
 
 // BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
 inline soTeam::~soTeam() { }
@@ -49,3 +50,151 @@ wnPokeTrainerFinalParamAccesser::~wnPokeTrainerFinalParamAccesser() { }
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPokeTrainerFinalModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+
+// HYPOTHESIS: the Final Smash interface task (if_pokemon_final_task.cpp, no source yet); only its task id and its two
+// unnamed functions are referenced here.
+class IfPokemonFinalTask : public gfTask {
+public:
+    virtual ~IfPokemonFinalTask();
+};
+// The unnamed creator of the interface task (if_pokemon_final_task.cpp). HYPOTHESIS: the data file, a heap type, a flag.
+extern "C" IfPokemonFinalTask* fn_27_389E84(void* data, int heapType, int flag);
+// The unnamed member of the interface task (if_pokemon_final_task.cpp), called with a flag.
+extern "C" void fn_27_38A164(IfPokemonFinalTask* task, int flag);
+
+void wnPokeTrainerFinal::activate(int founderTaskId, int ownerTaskId, int kind, int resourceId, u32 anmResId, int team,
+                                  const Vec3f* pos, float lr) {
+    wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, *pos, lr, team, 0, 2, 0x80, 0,
+                        0, 0);
+    desc.flagsHigh = 1;
+    desc.flagsMidHigh = 0;
+    desc.flagsMidLow = 1;
+    desc.flag4DBit7 = 0;
+    desc.flag4DBit6 = 0;
+    desc.unk44 = 0x40;
+    desc.flagsLowNibble = 0;
+    Weapon::activate(&desc);
+    m_moduleAccesser->getResourceModule().getResourceIdAccesser()->setAnmResId(anmResId);
+    if (m_moduleAccesser->getGroundModule().attachGround(0) == true) {
+        m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(0), false);
+        m_moduleAccesser->getGroundModule().setCorrect(static_cast<soGroundShapeImpl::CorrectKind>(2), 0);
+    } else {
+        m_moduleAccesser->getSituationModule().setKind(static_cast<SituationKind>(2), false);
+    }
+    if (m_moduleAccesser->getLinkModule().link(5, ownerTaskId) == true) {
+        m_moduleAccesser->getLinkModule().setAttribute(5, static_cast<soLinkConnection::Attribute>(2), true);
+        float scale = m_moduleAccesser->getLinkModule().getLinkScale();
+        m_moduleAccesser->getPostureModule().setOwnerScale(scale);
+        m_moduleAccesser->getLinkModule().setAttribute(5, static_cast<soLinkConnection::Attribute>(2), false);
+        m_moduleAccesser->getLinkModule().setAttribute(5, static_cast<soLinkConnection::Attribute>(0xE), true);
+    }
+    int pokemon0;
+    int pokemon1;
+    int pokemon2;
+    int pokemon3;
+    int pokemon4;
+    int pokemon5;
+    if (kind == 0) {
+        pokemon0 = 0;
+        pokemon1 = 3;
+        pokemon2 = 6;
+        pokemon3 = 9;
+        pokemon4 = 0xC;
+        pokemon5 = 0xF;
+    } else if (kind == 1) {
+        pokemon0 = 2;
+        pokemon1 = 5;
+        pokemon2 = 8;
+        pokemon3 = 0xB;
+        pokemon4 = 0xE;
+        pokemon5 = 0x11;
+    } else if (kind == 2) {
+        pokemon0 = 1;
+        pokemon1 = 4;
+        pokemon2 = 7;
+        pokemon3 = 0xA;
+        pokemon4 = 0xD;
+        pokemon5 = 0x10;
+    }
+    m_moduleAccesser->getWorkManageModule().setInt(pokemon0, 0x10000005);
+    m_moduleAccesser->getWorkManageModule().setInt(pokemon1, 0x10000006);
+    m_moduleAccesser->getWorkManageModule().setInt(pokemon2, 0x10000007);
+    m_moduleAccesser->getWorkManageModule().setInt(pokemon3, 0x10000008);
+    m_moduleAccesser->getWorkManageModule().setInt(pokemon4, 0x10000009);
+    m_moduleAccesser->getWorkManageModule().setInt(pokemon5, 0x1000000A);
+    m_moduleAccesser->getWorkManageModule().setInt(kind, 0x1000000C);
+    m_moduleAccesser->getStatusModule().changeStatusForce(0, m_moduleAccesser);
+    m_moduleAccesser->getWorkManageModule().onFlag(0x12000000);
+    m_moduleAccesser->getCameraModule().setPri(3, -1);
+    u32 binResId = m_moduleAccesser->getResourceModule().getResourceIdAccesser()->getMdlResId();
+    void* data = m_moduleAccesser->getResourceModule().getBinFile(binResId, 0, -1);
+    if (data != nullptr) {
+        IfPokemonFinalTask* task = fn_27_389E84(data, 0x1F, 1);
+        if (task != nullptr) {
+            m_moduleAccesser->getWorkManageModule().setInt(task->m_taskId, 0x1000000B);
+            fn_27_38A164(task, 0);
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        m_pokemonEffects[i].m_effectHandle = 0;
+        m_pokemonEffects[i].m_attackIndex = 0;
+        m_pokemonEffects[i].m_nodeId = 0;
+    }
+}
+
+// HYPOTHESIS: the link event the article sends its owner when it ends, with the article position.
+class wnPokeTrainerFinalEndEvent : public soLinkEventArgs {
+public:
+    Vec3f m_pos;
+    wnPokeTrainerFinalEndEvent(int eventKind, const Vec3f& pos) : soLinkEventArgs(eventKind), m_pos(pos) { }
+};
+
+void wnPokeTrainerFinal::onDeactivate() {
+    soModuleAccesser* moduleAccesser = m_moduleAccesser;
+    u32 taskId = moduleAccesser->getWorkManageModule().getInt(0x1000000B);
+    if (taskId != 0) {
+        gfTask* task = gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Info, taskId);
+        if (task != nullptr) {
+            task->exit();
+        }
+        m_moduleAccesser->getWorkManageModule().setInt(0, 0x1000000B);
+    }
+    for (u32 i = 0; i < 3; i++) {
+        if (m_pokemonEffects[i].m_effectHandle != 0) {
+            moduleAccesser->getEffectModule().remove(m_pokemonEffects[i].m_effectHandle);
+            m_pokemonEffects[i].m_effectHandle = 0;
+        }
+    }
+    wnPokeTrainerFinalEndEvent event(0x458, Vec3f(0.0f, 0.0f, 0.0f));
+    event.m_pos = moduleAccesser->getPostureModule().getPos();
+    moduleAccesser->getLinkModule().sendEventParents(3, event);
+}
+
+void wnPokeTrainerFinal::processUpdate() {
+    Weapon::processUpdate();
+}
+
+Vec3f wnPokeTrainerFinal::getFinalPokemonPos(int index) {
+    switch (m_moduleAccesser->getWorkManageModule().getInt(0x1000000C)) {
+    case 0:
+        if (index == 0) {
+            return m_moduleAccesser->getModelModule().getNodeGlobalPosition(6, false);
+        }
+        return m_moduleAccesser->getModelModule().getNodeGlobalPosition(0x2D, false);
+    case 1:
+        if (index == 0) {
+            return m_moduleAccesser->getModelModule().getNodeGlobalPosition(0x18, false);
+        }
+        return m_moduleAccesser->getModelModule().getNodeGlobalPosition(6, false);
+    case 2:
+        if (index == 0) {
+            return m_moduleAccesser->getModelModule().getNodeGlobalPosition(0x18, false);
+        }
+        return m_moduleAccesser->getModelModule().getNodeGlobalPosition(0x2D, false);
+    }
+    return Vec3f(0.0f, 0.0f, 0.0f);
+}
+
+bool wnPokeTrainerFinal::notifyEventCollisionAttackCheck(u32 flags) {
+    return false;
+}

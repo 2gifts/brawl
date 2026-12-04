@@ -25841,12 +25841,12 @@ __ct__132soStatusModuleBuilder<106wnStatusModuleBuildConfigNoUniq<1,31soGeneralW
 __ct__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<16,10,1>>Fv = .text:0x00392E48; // type:function size:0x8C
 getWork__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<16,10,1>>Fv = .text:0x00392ED4; // type:function size:0x8
 __ct__68wnAnimCmdModuleSubBuilder<39wnPokeTrainerFinalAnimCmdSubBuildConfig>FP16soModuleAccesserRC25soModuleAccesserBuildData = .text:0x00392EDC; // type:function size:0x15E0
-fn_27_3944BC = .text:0x003944BC; // type:function size:0x510
-fn_27_3949CC = .text:0x003949CC; // type:function size:0x184
-fn_27_394B50 = .text:0x00394B50; // type:function size:0x4
+activate__18wnPokeTrainerFinalFiiiiUliPC5Vec3ff = .text:0x003944BC; // type:function size:0x510
+onDeactivate__18wnPokeTrainerFinalFv = .text:0x003949CC; // type:function size:0x184
+processUpdate__18wnPokeTrainerFinalFv = .text:0x00394B50; // type:function size:0x4
 fn_27_394B54 = .text:0x00394B54; // type:function size:0x310
 getFinalPokemonPos__18wnPokeTrainerFinalFi = .text:0x00394E64; // type:function size:0x1BC
-fn_27_395020 = .text:0x00395020; // type:function size:0x8
+notifyEventCollisionAttackCheck__18wnPokeTrainerFinalFUl = .text:0x00395020; // type:function size:0x8
 fn_27_395028 = .text:0x00395028; // type:function size:0x588
 getParamFloat__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll = .text:0x003955B0; // type:function size:0x20
 getParamInt__41wnExtendParamAccesser<3999,0,23999,1,0,0>FP16soModuleAccesserll = .text:0x003955D0; // type:function size:0x20
