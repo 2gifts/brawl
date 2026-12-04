@@ -200,7 +200,16 @@ struct V {
     bool isOwned() const { return (c & 0x80000000) == 0; }
     void dealloc() { hkThreadMemory::s_instance->deallocateChunk(p, c * 4, 0x15); }
 };
-extern "C" int fn_80320500(int, V*, int, int, int*);
+} // namespace jj_fn_803201D8
+namespace hkPolytopeExpansion {
+struct Polytope;
+struct Face;
+struct Edge;
+struct Vertex;
+} // namespace hkPolytopeExpansion
+extern "C" int fn_80320500(hkPolytopeExpansion::Polytope* polytope, hkArray<hkPolytopeExpansion::Face*>& faces,
+                           int numFaces, hkPolytopeExpansion::Edge* startEdge, hkPolytopeExpansion::Vertex*& vertex);
+namespace jj_fn_803201D8 {
 
 // TODO: cleanup (shape from jj-link/brawl fn_803201D8)
 extern "C" int fn_803201D8(int a0, int a1, int a2, int a3) {
@@ -209,7 +218,8 @@ extern "C" int fn_803201D8(int a0, int a1, int a2, int a3) {
     V v;
     v.p = buf; v.n = 0; v.c = 0x80000064;
     fn_80320288(a0, &v, a1, a3);
-    int r = fn_80320500(a0, &v, a1, a2, &sp8);
+    int r = fn_80320500((hkPolytopeExpansion::Polytope*)a0, *(hkArray<hkPolytopeExpansion::Face*>*)&v, a1,
+                        (hkPolytopeExpansion::Edge*)a2, *(hkPolytopeExpansion::Vertex**)&sp8);
     if (v.isOwned()) v.dealloc();
     return r;
 }
@@ -327,4 +337,318 @@ extern "C" void fn_80320840(Polytope* polytope) {
         face++;
     }
 }
+// fn_80320C44 (map name findTriangleNearestOrigin): clears the face and vertex marks, then walks from the given face
+// across every edge whose outward edge plane the origin lies behind (within -1e-10 of the squared edge length) to the
+// neighbouring face, as long as that face is not much farther away (90% of the start face's distance when that one is
+// positive). Stops at a face with no such edge or at a face already visited.
+// TODO: clean up: fn_ names and the raw polytope layout.
+extern "C" Face* fn_80320C44(Polytope* polytope, Face* start) {
+    for (int i = 0; i < polytope->m_numFaces; i++) {
+        polytope->m_faces[i].unk44 = 0;
+    }
+    for (int i = 0; i < polytope->m_numVertices; i++) {
+        polytope->m_vertices[i].unk30 = 0;
+    }
+    Face* face = start;
+    Edge* from = 0;
+    hkBool done = false;
+    hkBool visited = false;
+    while (!(done || visited)) {
+        face->unk44 = 3;
+        int i;
+        for (i = 0; i < 3; i++) {
+            if (&face->m_edges[i] == from) {
+                continue;
+            }
+            Vertex* va = face->m_edges[i].m_vertex;
+            Vertex* vb = face->m_edges[i].m_next->m_vertex;
+            hkVector4 d;
+            d.setSub4(vb->m_point, va->m_point);
+            hkReal lenSq = d.lengthSquared3();
+            hkVector4 c;
+            hkReal cx = d.y * face->m_normal.z - d.z * face->m_normal.y;
+            hkReal cy = d.z * face->m_normal.x - d.x * face->m_normal.z;
+            hkReal cz = d.x * face->m_normal.y - d.y * face->m_normal.x;
+            c.set(cx, cy, cz, 0.0f);
+            hkReal dist = c.dot3(va->m_point);
+            if (dist * (hkReal)fabs(dist) < -1e-10f * lenSq) {
+                Face* next = face->m_edges[i].m_neighbour->m_face;
+                if (start->m_distance > 0.0f && next->m_distance < 0.9f * start->m_distance) {
+                    continue;
+                }
+                from = face->m_edges[i].m_neighbour;
+                visited = next->unk44 == 3;
+                face = next;
+                break;
+            }
+        }
+        done = i == 3;
+    }
+    return face;
+}
+// fn_80320E7C (map name find2ClosestMultiTriangles): over all pairs of faces of two polytopes (the second one without
+// its first face) that both lie within the best distance so far and whose normals are less than 120 degrees apart,
+// finds the pair whose two planes combine to the point nearest the origin. Writes the combined normal (normalized)
+// with the distance in w, and the two faces.
+// TODO: clean up: fn_ names and the raw polytope layout.
+// The reciprocal square root with the estimate held as a double (frsqrte and frsp in separate registers).
+static inline hkReal sqrtInverseD(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+// calculateTriangleData with a check: the face plane through its three vertices, HK_FAILURE for a degenerate
+// triangle. HYPOTHESIS: an inline of the original (fn_80320AB8 is the unchecked out-of-line form).
+static inline hkResult calculateTriangleDataChecked(Face* face) {
+    hkVector4 e1;
+    e1.setSub4(face->m_edges[0].m_vertex->m_point, face->m_edges[1].m_vertex->m_point);
+    hkVector4 e2;
+    e2.setSub4(face->m_edges[1].m_vertex->m_point, face->m_edges[2].m_vertex->m_point);
+    hkReal nz, ny, nx;
+    nx = e1.y * e2.z - e1.z * e2.y;
+    ny = e1.z * e2.x - e1.x * e2.z;
+    nz = e1.x * e2.y - e1.y * e2.x;
+    hkReal lenSq = nx * nx + ny * ny + nz * nz;
+    face->m_normal.x = nx;
+    face->m_normal.y = ny;
+    face->m_normal.z = nz;
+    face->m_normal.w = 0.0f;
+    if (0.0f == lenSq) {
+        return HK_FAILURE;
+    }
+    {
+        hkReal lenSq = face->m_normal.lengthSquared3();
+        hkReal zero = 0.0f;
+        hkReal inv;
+        if (lenSq != zero) {
+            inv = sqrtInverseD(lenSq);
+        } else {
+            inv = zero;
+        }
+        hkVector4& n = face->m_normal;
+        n.x *= inv;
+        n.y *= inv;
+        n.z *= inv;
+        n.w *= inv;
+    }
+    face->m_distance = face->m_normal.dot3(face->m_edges[0].m_vertex->m_point);
+    return HK_SUCCESS;
+}
+
+// fn_80320500 (map name initializePolytopeExpansion): closes the boundary loop that starts at startEdge with the new
+// faces (one per boundary edge, each a triangle of the edge and the new vertex), links them to their neighbours and
+// computes their planes. The boundary edges are chained through the vertices' unk30 (cleared on the way). Returns 2
+// when the loop is too short or not closed or a triangle is degenerate, 0 otherwise.
+// TODO: clean up: fn_ names and the raw polytope layout.
+extern "C" int fn_80320500(Polytope* polytope, hkArray<Face*>& faces, int numFaces, Edge* startEdge,
+                           Vertex*& vertex) {
+    Edge* edge = startEdge;
+    for (int i = 0; i < faces.getSize(); i++) {
+        if (edge == 0) {
+            return 2;
+        }
+        Face* face = faces[i];
+        Face* nextFace;
+        if (i + 1 < faces.getSize()) {
+            nextFace = faces[i + 1];
+        } else {
+            nextFace = faces[0];
+        }
+        face->m_edges[0].m_face = face;
+        face->m_edges[0].m_next = &face->m_edges[1];
+        face->m_edges[1].m_face = face;
+        face->m_edges[1].m_next = &face->m_edges[2];
+        face->m_edges[2].m_face = face;
+        face->m_edges[2].m_next = &face->m_edges[0];
+        face->m_edges[0].m_vertex = edge->m_next->m_vertex;
+        face->m_edges[1].m_vertex = edge->m_vertex;
+        face->m_edges[2].m_vertex = vertex;
+        edge->m_neighbour = &face->m_edges[0];
+        face->m_edges[0].m_neighbour = edge;
+        nextFace->m_edges[1].m_neighbour = &face->m_edges[2];
+        face->m_edges[2].m_neighbour = &nextFace->m_edges[1];
+        if (calculateTriangleDataChecked(face) == HK_FAILURE) {
+            return 2;
+        }
+        Vertex* v = edge->m_next->m_vertex;
+        edge = (Edge*)v->unk30;
+        v->unk30 = 0;
+    }
+    for (int i = 0; i < polytope->m_numFaces; i++) {
+        polytope->m_faces[i].unk44 = 0;
+    }
+    for (int i = 0; i < polytope->m_numVertices; i++) {
+        polytope->m_vertices[i].unk30 = 0;
+    }
+    if (startEdge != edge) {
+        return 2;
+    }
+    return 0;
+}
+extern "C" void fn_80320E7C(Polytope* polytopeA, Polytope* polytopeB, hkVector4& out, Face** faceAOut,
+                            Face** faceBOut) {
+    hkReal best = 3.40282e38f;
+    hkReal weights[2];
+    for (int i = polytopeA->m_numFaces - 1; i >= 0; i--) {
+        Face* faceA = &polytopeA->m_faces[i];
+        if (faceA->m_distance * faceA->m_distance > best) {
+            continue;
+        }
+        for (int j = polytopeB->m_numFaces - 1; j >= 1; j--) {
+            Face* faceB = &polytopeB->m_faces[j];
+            hkReal dB = faceB->m_distance;
+            hkReal distSq = dB * dB;
+            if (distSq > best) {
+                continue;
+            }
+            hkReal c = faceA->m_normal.dot3(faceB->m_normal);
+            if (c < -0.5f) {
+                continue;
+            }
+            hkReal dA = faceA->m_distance;
+            hkReal eA = dA - dB * c;
+            hkReal eB = dB - dA * c;
+            hkReal a;
+            hkReal b;
+            if (eA > 1.192092896e-07f) {
+                if (eB > 1.192092896e-07f) {
+                    hkReal x;
+                    hkReal y;
+                    if (eA > eB) {
+                        hkReal r = eB / eA;
+                        a = 1.0f / (r * c + 1.0f);
+                        x = dA / (c * r + 1.0f);
+                        b = r * a;
+                        y = r * x;
+                    } else {
+                        hkReal r = eA / eB;
+                        b = 1.0f / (r * c + 1.0f);
+                        y = dB / (c * r + 1.0f);
+                        a = r * b;
+                        x = r * y;
+                    }
+                    x += y * c;
+                    distSq = x * x + y * (y * (1.0f - c * c));
+                } else if (dB > 0.0f) {
+                    b = 0.0f;
+                    a = 1.0f;
+                    distSq = dA * dA;
+                } else {
+                    a = 0.5f;
+                    b = a;
+                    distSq = -c * c;
+                }
+            } else if (dA > 1.192092896e-07f) {
+                a = 0.0f;
+                b = 1.0f;
+            } else {
+                a = 0.5f;
+                b = a;
+                distSq = -c * c;
+            }
+            if (distSq < best) {
+                *faceAOut = faceA;
+                best = distSq;
+                weights[0] = a;
+                weights[1] = b;
+                *faceBOut = faceB;
+            }
+        }
+    }
+    out.setMul4(weights[0], (*faceAOut)->m_normal);
+    out.addMul4(weights[1], (*faceBOut)->m_normal);
+    {
+        hkReal lenSq = out.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (lenSq != inv) {
+            inv = hkVector4_sqrtInverse(lenSq);
+        }
+        out.mul4(inv);
+    }
+    hkReal d = (0.0f > best) ? 0.0f : best;
+    out.w = 1.0f / sqrtInverseD(d);
+}
 } // namespace hkPolytopeExpansion
+
+#include <havok/hkMoppBvTreeShape.h>
+#include <havok/hkCdBody.h>
+extern "C" bool fn_8029F0C8(int product);
+namespace hkMoppAabbCast {
+#pragma fp_contract on
+// The cast of fn_80322590 (map name aabbCast). HYPOTHESIS: the names; 0x30 is not read here.
+struct AabbCastInput {
+    hkVector4 m_from;             // 0x00
+    hkVector4 m_to;               // 0x10
+    hkVector4 m_halfExtents;      // 0x20
+    u8 unk30[4];                  // 0x30
+    const hkCdBody* m_castBody;   // 0x34
+    const hkCdBody* m_moppBody;   // 0x38
+};
+// The tree query handed to fn_8032117C (map name queryRayOnTree). HYPOTHESIS: the names.
+struct AabbCastQuery {
+    hkVector4 m_offset;      // 0x00
+    hkVector4 m_extents;     // 0x10
+    hkReal m_extentSum;      // 0x20
+    int unk24;               // 0x24
+    hkReal m_scale;          // 0x28
+    int unk2C;               // 0x2C
+    int unk30;               // 0x30
+};
+struct AabbCastVirtualMachine {
+    u8 unk0[0x10];
+    const hkMoppCode* m_code;       // 0x10
+    hkReal m_ItoFScale;             // 0x14
+    int m_castObjectType;           // 0x18
+    hkReal m_earlyOutHitFraction;   // 0x1C
+    hkReal m_hitFraction;           // 0x20
+    void* m_castCollector;          // 0x24
+    void* m_startCollector;         // 0x28
+    const AabbCastInput* m_input;   // 0x2C
+};
+extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* query, const u8* code,
+                            const hkVector4* ray);
+
+// fn_80322590 (map name aabbCast): checks the product key once, records the cast, then queries the MOPP tree with
+// the ray from the cast's start to its end and the half extents, both in the code's integer space.
+// TODO: clean up: fn_ names and the raw layouts of the machine, its input and the query.
+extern "C" void fn_80322590(AabbCastVirtualMachine* vm, const AabbCastInput& input, void* castCollector,
+                            void* startCollector) {
+    if (!(bool)s_hkMoppAabbCastVirtualMachine_unk) {
+        s_hkMoppAabbCastVirtualMachine_unk = fn_8029F0C8(4);
+        if (!(bool)s_hkMoppAabbCastVirtualMachine_unk) {
+            return;
+        }
+    }
+    vm->m_input = &input;
+    vm->m_code = ((const hkMoppBvTreeShape*)input.m_moppBody->m_shape)->getMoppCode();
+    vm->m_castCollector = castCollector;
+    vm->m_startCollector = startCollector;
+    vm->m_castObjectType = input.m_castBody->m_shape->getType();
+    vm->m_earlyOutHitFraction = 1.0f;
+    vm->m_hitFraction = 1.0f;
+    const u8* code = (const u8*)vm->m_code->m_data.m_data;
+    struct Ray {
+        hkVector4 m_p[2];
+        Ray() {}
+    } r;
+    AabbCastQuery query;
+    query.m_offset.setZero4();
+    vm->m_ItoFScale = 1.0f / vm->m_code->m_info.w;
+    hkSimdReal scale = vm->m_code->m_info.w / 65536.0f;
+    query.m_scale = scale;
+    query.m_extentSum = (input.m_halfExtents.x + input.m_halfExtents.y + input.m_halfExtents.z) * 3.0f;
+    query.m_extents.setMul4(scale, input.m_halfExtents);
+    r.m_p[0].setSub4(input.m_from, vm->m_code->m_info);
+    r.m_p[1].setSub4(input.m_to, vm->m_code->m_info);
+    r.m_p[0].mul4(scale);
+    r.m_p[1].mul4(scale);
+    query.unk2C = 0;
+    query.unk24 = 0;
+    query.unk30 = 0;
+    fn_8032117C(vm, &query, code, r.m_p);
+}
+} // namespace hkMoppAabbCast

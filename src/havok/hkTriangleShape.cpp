@@ -66,6 +66,17 @@ void hkTriangleShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const
     out->m_flag = 1;
 }
 
+// One sphere per vertex, of the shape's radius.
+hkVector4* hkTriangleShape::getCollisionSpheres(hkVector4* out) const {
+    out[0] = m_vertexA;
+    out[0].w = m_radius;
+    out[1] = m_vertexB;
+    out[1].w = m_radius;
+    out[2] = m_vertexC;
+    out[2].w = m_radius;
+    return out;
+}
+
 // Ray against the triangle's plane, then the hit point against the three edges (each edge with the hit point must
 // wind the same way as the triangle, up to a small tolerance scaled by the normal's length). The reported normal
 // faces the ray's start.
@@ -128,8 +139,7 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
 }
 
 // Not yet decompiled in this unit:
-//   0x802D6804   708  getAabb
-//   0x802D6ADC   128  getCollisionSpheres
+//   0x802D6804   708  getAabb (fn_802D6804 below)
 
 static hkStaticTypeInfo hkTriangleShapeTypeInfo("hkTriangleShape", hkTriangleShape::finishLoadedObjecthkTriangleShape, hkTriangleShape::cleanupLoadedObjecthkTriangleShape,
                                       hkTriangleShape::getVtablehkTriangleShape());
@@ -151,33 +161,6 @@ void hkTriangleShape::calcStatistics(hkStatisticsCollector* collector) const {
     ((hkStatisticsCollectorIface*)collector)->addObject("TriangleShp", 1, this);
     ((hkStatisticsCollectorIface*)collector)->unk20();
 }
-
-// fn_802D6ADC: body from https://github.com/jj-link/brawl src/havok/fn_802D6ADC.cpp (namespaced; labels as in our symbols).
-#include <types.h>
-namespace jj_fn_802D6ADC {
-// TODO: cleanup (shape from jj-link/brawl fn_802D6ADC)
-extern "C" void* fn_802D6ADC(void* src, void* dst)
-{
-    float* in = (float*)src;
-    float* out = (float*)dst;
-    out[0] = in[4];
-    out[1] = in[5];
-    out[2] = in[6];
-    out[3] = in[7];
-    out[3] = in[3];
-    out[4] = in[8];
-    out[5] = in[9];
-    out[6] = in[10];
-    out[7] = in[11];
-    out[7] = in[3];
-    out[8] = in[12];
-    out[9] = in[13];
-    out[10] = in[14];
-    out[11] = in[15];
-    out[11] = in[3];
-    return dst;
-}
-} // namespace jj_fn_802D6ADC
 
 // TODO: clean up, give variables real names
 namespace jj_802D6804 {
