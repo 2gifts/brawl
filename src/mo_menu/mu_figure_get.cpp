@@ -233,51 +233,55 @@ void muFigureGetTask::mainStepGetResDataInit(muFigureGetTask* task) { }
 
 // Waits for the files, then prepares the resources and the camera of the demo.
 int muFigureGetTask::mainStepGetResDataMain(muFigureGetTask* task) {
-    int next;
     if (!task->m_handles[0].isReady()) {
-        next = task->m_step;
-    } else if (task->m_handles[0].m_request == NULL) {
-        next = task->m_step;
-    } else if (!task->m_handles[200].isReady()) {
-        next = task->m_step;
-    } else if (task->m_handles[200].m_request == NULL) {
-        next = task->m_step;
-    } else if (!task->m_handles[400].isReady()) {
-        next = task->m_step;
-    } else if (task->m_handles[400].m_request == NULL) {
-        next = task->m_step;
-    } else if (!task->m_handles[500].isReady()) {
-        next = task->m_step;
-    } else if (task->m_handles[500].m_request == NULL) {
-        next = task->m_step;
-    } else if (task->m_archive->unk9) {
-        task->m_resFileFigGet = nw4r::g3d::ResFile(task->m_handles[0].getBuffer());
-        nw4r::g3d::ResFile::Init(&task->m_resFileFigGet);
-        for (int i = 0; i < task->m_figNum; i++) {
-            task->m_resFileFigs[i] = nw4r::g3d::ResFile(task->m_archive->getData(Data_Type_Tex, task->m_figIds[i] / 10, 0xFFFE));
-            nw4r::g3d::ResFile::Init(&task->m_resFileFigs[i]);
-        }
-        task->m_resFileStand = nw4r::g3d::ResFile(task->m_handles[200].getBuffer());
-        nw4r::g3d::ResFile::Init(&task->m_resFileStand);
-        task->m_resFileFig = nw4r::g3d::ResFile(task->m_handles[400].getBuffer());
-        nw4r::g3d::ResFile::Init(&task->m_resFileFig);
-        void* anm2;
-        void* anm = NULL;
-        task->m_resFileCamera = nw4r::g3d::ResFile(task->m_handles[500].getBuffer());
-        nw4r::g3d::ResFile::Init(&task->m_resFileCamera);
-        anm = GetResAnmScn__Q34nw4r3g3d7ResFileCFi(&task->m_resFileCamera, 0);
-        anm2 = anm;
-        Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, &anm2);
-        g_gfSceneRoot->setInfoCamResAnm(reinterpret_cast<nw4r::g3d::ResAnmScn*>(&anm));
-        // HYPOTHESIS: the game global keeps a record whose second and third word are scales that are reset to 1.0 here
-        float* record = *reinterpret_cast<float**>(reinterpret_cast<u8*>(g_GameGlobal) + 0x44);
-        next = Step_DataSet;
-        record[1] = 1.0f;
-        record[2] = 1.0f;
-    } else {
-        next = task->m_step;
+        return task->m_step;
     }
-    return next;
+    if (task->m_handles[0].m_request == NULL) {
+        return task->m_step;
+    }
+    if (!task->m_handles[200].isReady()) {
+        return task->m_step;
+    }
+    if (task->m_handles[200].m_request == NULL) {
+        return task->m_step;
+    }
+    if (!task->m_handles[400].isReady()) {
+        return task->m_step;
+    }
+    if (task->m_handles[400].m_request == NULL) {
+        return task->m_step;
+    }
+    if (!task->m_handles[500].isReady()) {
+        return task->m_step;
+    }
+    if (task->m_handles[500].m_request == NULL) {
+        return task->m_step;
+    }
+    if (!task->m_archive->unk9) {
+        return task->m_step;
+    }
+    task->m_resFileFigGet = nw4r::g3d::ResFile(task->m_handles[0].getBuffer());
+    nw4r::g3d::ResFile::Init(&task->m_resFileFigGet);
+    for (int i = 0; i < task->m_figNum; i++) {
+        task->m_resFileFigs[i] = nw4r::g3d::ResFile(task->m_archive->getData(Data_Type_Tex, task->m_figIds[i] / 10, 0xFFFE));
+        nw4r::g3d::ResFile::Init(&task->m_resFileFigs[i]);
+    }
+    task->m_resFileStand = nw4r::g3d::ResFile(task->m_handles[200].getBuffer());
+    nw4r::g3d::ResFile::Init(&task->m_resFileStand);
+    task->m_resFileFig = nw4r::g3d::ResFile(task->m_handles[400].getBuffer());
+    nw4r::g3d::ResFile::Init(&task->m_resFileFig);
+    void* anm2;
+    void* anm = NULL;
+    task->m_resFileCamera = nw4r::g3d::ResFile(task->m_handles[500].getBuffer());
+    nw4r::g3d::ResFile::Init(&task->m_resFileCamera);
+    anm = GetResAnmScn__Q34nw4r3g3d7ResFileCFi(&task->m_resFileCamera, 0);
+    anm2 = anm;
+    Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&anm, &anm2);
+    g_gfSceneRoot->setInfoCamResAnm(reinterpret_cast<nw4r::g3d::ResAnmScn*>(&anm));
+    // HYPOTHESIS: the game global keeps a record whose second and third word are scales that are reset to 1.0 here
+    (*reinterpret_cast<float**>(reinterpret_cast<u8*>(g_GameGlobal) + 0x44))[1] = 1.0f;
+    (*reinterpret_cast<float**>(reinterpret_cast<u8*>(g_GameGlobal) + 0x44))[2] = 1.0f;
+    return Step_DataSet;
 }
 
 // Creates the models and puts the trophies on their places: six in a row, from left to right and from top to bottom.
@@ -316,8 +320,8 @@ void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
         task->m_figMng->getBilTexNameFigId(task->m_figIds[i], texName);
         u8* tex = reinterpret_cast<u8*>(GetResTex__Q34nw4r3g3d7ResFileCFPCc(&task->m_resFileFigs[i], texName));
         Vec3f cardScale;
-        cardScale.m_x = 0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1C));
         cardScale.m_y = 0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1E));
+        cardScale.m_x = 0.05f * static_cast<float>(*reinterpret_cast<u16*>(tex + 0x1C));
         cardScale.m_z = 1.0f;
         cards[i]->setObjScale(&cardScale);
         Vec3f figureScale;
@@ -327,13 +331,13 @@ void muFigureGetTask::mainStepDataSetInit(muFigureGetTask* task) {
         figures[i]->setObjScale(&figureScale);
         nw4r::g3d::ResMat mat = cards[i]->m_resMdl.GetResMat("Figure_Dammy_Mat");
         cards[i]->changeMaterialTex(mat.ptr()->m_id, texName, &task->m_resFileFigs[i]);
-        int row = ((i / 6) * 6) / 6;
+        int row = (i - i % 6) / 6;
         if (row < 0) {
             row = 0;
         }
         Vec3f position;
         position.m_x = static_cast<float>(column * 0x12 - 0x2D);
-        position.m_y = static_cast<float>(row * -0x19 - 0x1D);
+        position.m_y = static_cast<float>(-0x1D - row * 0x19);
         position.m_z = 0.5f;
         column++;
         if (column == 6) {

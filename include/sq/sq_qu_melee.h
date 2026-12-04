@@ -6,13 +6,14 @@
 
 class sqQuMelee : public gfSequence {
 public:
-    s32 unk8;
-    u8 unkC[0xC];
-    u8 unk18;
-    u8 unk19[0x3];
+    s32 m_state;
+    s32 m_nextState;     // 0xC the state to go to after the memory change
+    u8 m_memoryLayout;   // 0x10
+    s32 m_sceneArg;      // 0x14 the argument of the next scene
+    u8 m_savedAppFlag;   // 0x18 the byte of gfApplication that start saved (exit gives it back)
 
     static sqQuMelee* create();
-    sqQuMelee(const char* name) : gfSequence(name), unk8(0) { }
+    sqQuMelee(const char* name) : gfSequence(name), m_state(0) { }
     virtual void start();
     virtual void setNext();
     virtual void exit();

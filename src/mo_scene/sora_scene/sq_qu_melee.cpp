@@ -1,4 +1,6 @@
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
 #include <gf/gf_application.h>
+#include <gm/gm_result_info.h>
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
 #include <sq/sq_qu_melee.h>
@@ -13,112 +15,97 @@ sqQuMelee* sqQuMelee::create() {
 }
 
 void sqQuMelee::start() {
-    unk8 = 0;
-    unk18 = g_gfApplication->unk110[0] != 0;
+    m_state = 0;
+    m_savedAppFlag = g_gfApplication->unk110[0] != 0;
     g_GameGlobal->initSelCharData();
     s_handicap = g_GameGlobal->m_setRule->m_handicap;
     g_GameGlobal->m_setRule->m_handicap = 0;
 }
 
-void sqQuMelee::exit() {
-    g_gfApplication->unk110[0] = unk18;
-}
+extern "C" void fn_80053704(int, int);
+extern "C" void fn_1_3D2D8();
+extern "C" void fn_1_24860(void*, int);
 
-// TODO: clean up, give variables real names
-namespace jj_2442C {
-struct Flags {
-    unsigned char mode : 6;
-    unsigned char unused : 2;
-    unsigned char rule : 3;
-    unsigned char rest : 5;
-};
-extern "C" {
-void setNextScene__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void setNextSequence__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void fn_1_3D2D8();
-void fn_1_24860(void*, int);
-void fn_80053704(int, int);
-extern const char lbl_1_data_7170[];
-extern unsigned char lbl_1_bss_18C0;
-extern char* g_gfApplication;
-void fn_1_2442C(char* self) {
-    const char* str = lbl_1_data_7170;
+// The sequence of the quick melee ("Quick Melee" of the Wi-Fi rules menu): rule, entry, character and stage select,
+// the melee itself and the result.
+void sqQuMelee::setNext() {
     gfSceneManager* mgr = gfSceneManager::getInstance();
-    int cont = 1;
-    while (cont) {
-        cont = 0;
-        switch (*(unsigned int*)(self + 8)) {
+
+    int repeat = 1;
+    while (repeat) {
+        repeat = 0;
+        switch (m_state) {
         default:
-            *(int*)(self + 8) = 0;
+            m_state = 0;
         case 0:
-            g_gfApplication[0x110] = 0;
-            *(int*)(self + 8) = 1;
-            *(int*)(self + 12) = 3;
-            *(int*)(self + 20) = 0;
-            *(unsigned char*)(self + 16) = 2;
-            cont = 1;
+            g_gfApplication->unk110[0] = 0;
+            m_state = 1;
+            m_nextState = 3;
+            m_sceneArg = 0;
+            m_memoryLayout = 2;
+            repeat = 1;
             break;
         case 1:
-            setNextScene__14gfSceneManagerFv(mgr, str + 12, *(unsigned char*)(self + 16));
-            *(int*)(self + 8) = 2;
+            mgr->setNextScene("scMemoryChange", m_memoryLayout);
+            m_state = 2;
             break;
         case 2:
-            cont = 1;
-            *(int*)(self + 8) = *(int*)(self + 12);
+            repeat = 1;
+            m_state = m_nextState;
             break;
         case 3:
-            setNextScene__14gfSceneManagerFv(mgr, str + 28, *(int*)(self + 20));
-            *(int*)(self + 8) = 4;
+            mgr->setNextScene("scQMSetting", m_sceneArg);
+            m_state = 4;
             break;
         case 4:
             switch (mgr->unk1) {
-            case 0: *(int*)(self + 8) = 18; break;
-            case 1: *(int*)(self + 8) = 5; *(int*)(self + 20) = 0; break;
+            case 0: m_state = 18; break;
+            case 1: m_state = 5; m_sceneArg = 0; break;
             }
-            cont = 1;
+            repeat = 1;
             break;
         case 5:
-            setNextScene__14gfSceneManagerFv(mgr, str + 40, *(int*)(self + 20));
-            *(int*)(self + 8) = 6;
+            mgr->setNextScene("scQMEntry", m_sceneArg);
+            m_state = 6;
             break;
         case 6:
             switch (mgr->unk1) {
-            case 0: *(int*)(self + 8) = 3; *(int*)(self + 20) = 1; break;
-            case 1: *(int*)(self + 8) = 7; break;
+            case 0: m_state = 3; m_sceneArg = 1; break;
+            case 1: m_state = 7; break;
             }
-            cont = 1;
+            repeat = 1;
             break;
         case 7:
             ((char*)g_GameGlobal->m_selCharData)[3] = ((char*)g_GameGlobal->m_tournamentData)[2];
             ((char*)g_GameGlobal->m_selCharData)[4] = 1;
             ((char*)g_GameGlobal->m_selCharData)[8] = 0;
-            *(int*)(self + 8) = 1;
-            *(int*)(self + 12) = 8;
-            *(unsigned char*)(self + 16) = 13;
-            cont = 1;
+            m_state = 1;
+            m_nextState = 8;
+            m_memoryLayout = 13;
+            repeat = 1;
             break;
         case 8:
             fn_1_3D2D8();
-            setNextScene__14gfSceneManagerFv(mgr, str + 52, 0);
-            *(int*)(self + 8) = 9;
+            mgr->setNextScene("scSelctCharacter", 0);
+            m_state = 9;
             break;
         case 9:
             switch (mgr->unk1) {
             case 0:
-                *(int*)(self + 8) = 5;
-                *(int*)(self + 20) = ((unsigned char*)g_GameGlobal->m_selCharData)[5] + 2;
+                m_state = 5;
+                m_sceneArg = ((unsigned char*)g_GameGlobal->m_selCharData)[5] + 2;
                 break;
             case 1:
-                *(int*)(self + 8) = 10;
+                m_state = 10;
                 ((char*)g_GameGlobal->m_tournamentData)[2] = ((char*)g_GameGlobal->m_selCharData)[3];
                 break;
             }
-            cont = 1;
+            repeat = 1;
             break;
         case 10:
-            setNextScene__14gfSceneManagerFv(mgr, str + 72, 0);
+            mgr->setNextScene("scSelStage", 0);
             ((char*)g_GameGlobal->m_selCharData)[4] = 1;
-            *(int*)(self + 8) = 11;
+            m_state = 11;
             break;
         case 11:
             switch (mgr->unk1) {
@@ -126,72 +113,75 @@ void fn_1_2442C(char* self) {
                 ((char*)g_GameGlobal->m_selCharData)[3] = ((char*)g_GameGlobal->m_tournamentData)[2];
                 ((char*)g_GameGlobal->m_selCharData)[4] = 1;
                 ((char*)g_GameGlobal->m_selCharData)[8] = 0;
-                *(int*)(self + 8) = 8;
+                m_state = 8;
                 break;
             case 1:
             case 3: {
                 int val = 0;
                 if (mgr->unk1 == 3) val = 0x35;
-                *(int*)(self + 8) = 12;
-                fn_1_24860(self, val);
+                m_state = 12;
+                fn_1_24860(this, val);
                 break;
             }
             case 2: break;
             }
-            cont = 1;
+            repeat = 1;
             break;
         case 12:
-            *(int*)(self + 8) = 1;
-            cont = 1;
-            *(int*)(self + 12) = 13;
-            *(unsigned char*)(self + 16) = 0;
+            m_state = 1;
+            repeat = 1;
+            m_nextState = 13;
+            m_memoryLayout = 0;
             break;
         case 13:
-            g_gfApplication[0x110] = self[24];
-            setNextScene__14gfSceneManagerFv(mgr, str + 88, 0);
-            *(int*)(self + 8) = 14;
+            g_gfApplication->unk110[0] = m_savedAppFlag;
+            mgr->setNextScene("scMelee", 0);
+            m_state = 14;
             break;
         case 14:
-            *(int*)(self + 8) = 15;
-            cont = 1;
-            g_gfApplication[0x110] = 0;
+            m_state = 15;
+            repeat = 1;
+            g_gfApplication->unk110[0] = 0;
             break;
         case 15: {
-            char* p = (char*)g_GameGlobal->m_modeMelee;
-            char* result = (char*)g_GameGlobal->m_resultInfo;
-            ((Flags*)(p + 8))->mode = 32;
-            *(short*)(p + 0x1a) = 40;
-            *(int*)(p + 0x20) = 0;
-            p[0x16] = 0;
-            if (((Flags*)(p + 8))->rule == 1)
-                *(int*)(result + 8) = ((unsigned char*)g_GameGlobal->m_setRule)[4];
+            gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+            gmResultInfo* result = g_GameGlobal->m_resultInfo;
+            melee->m_meleeInitData.m_gameMode = 32;
+            melee->m_meleeInitData.m_stageKind = 40;
+            melee->m_meleeInitData.m_timeLimitFrames = 0;
+            melee->m_meleeInitData.m_itemFrequency = 0;
+            if (melee->m_meleeInitData.m_gameRule == 1) {
+                result->m_stockCount = g_GameGlobal->m_setRule->m_stockCount;
+            }
             fn_80053704(0, 0);
-            *(int*)(self + 8) = 1;
-            cont = 1;
-            *(int*)(self + 12) = 16;
-            *(unsigned char*)(self + 16) = 3;
+            m_state = 1;
+            repeat = 1;
+            m_nextState = 16;
+            m_memoryLayout = 3;
             break;
         }
         case 16:
-            setNextScene__14gfSceneManagerFv(mgr, str + 96, 0);
-            *(int*)(self + 8) = 17;
+            mgr->setNextScene("scVsResult", 0);
+            m_state = 17;
             break;
         case 17:
-            *(int*)(self + 8) = 1;
-            cont = 1;
-            *(int*)(self + 12) = 5;
-            *(int*)(self + 20) = 1;
-            *(unsigned char*)(self + 16) = 2;
+            m_state = 1;
+            repeat = 1;
+            m_nextState = 5;
+            m_sceneArg = 1;
+            m_memoryLayout = 2;
             break;
         case 18:
-            ((char*)g_GameGlobal->m_setRule)[5] = lbl_1_bss_18C0;
-            setNextSequence__14gfSceneManagerFv(mgr, str + 108, 5);
-            *(int*)(self + 8) = 19;
+            g_GameGlobal->m_setRule->m_handicap = s_handicap;
+            mgr->setNextSequence("sqPrizeCheck", 5);
+            m_state = 19;
             break;
         }
     }
 }
-}
+
+void sqQuMelee::exit() {
+    g_gfApplication->unk110[0] = m_savedAppFlag;
 }
 
 // TODO: clean up, give variables real names
@@ -206,7 +196,7 @@ int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
 s8 getFighterColorFileNo__6muMenuFii(int,int);
 }
 struct Flags { u8 pad[8]; u8 mode:6, low:2; u8 rule:3, count:3, rest:2; };
-extern "C" void fn_1_24860(int unused, s32 arg) {
+extern "C" void fn_1_24860(void*, s32 arg) {
  u8 *obj=(u8*)g_GameGlobal->m_modeMelee;
  u8 *src=(u8*)g_GameGlobal->m_selCharData;
  u8 *sel=(u8*)g_GameGlobal->m_selStageData;

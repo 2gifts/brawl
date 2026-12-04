@@ -101,8 +101,9 @@ private:
     }
 
     void setEndsVisible(float frame) {
-        m_ends[0]->setFrameVisible(frame);
-        m_ends[1]->setFrameVisible(frame);
+        float visible = frame;
+        m_ends[0]->setFrameVisible(visible);
+        m_ends[1]->setFrameVisible(visible);
     }
 
     // The last line that the cursor can be on.

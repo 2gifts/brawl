@@ -18,8 +18,31 @@ static muProcMenuNode sTopNodes[muProcTop::Entry_Count] = {
     { { 1, 0 }, { 1, 1 }, { 4, 0 }, { 2, 1 } },
 };
 
-void muProcTop::init(nw4r::g3d::ScnGroup* group, int from) {
+// The icon, help balloon process and message a scene-start code opens the top screen with.
+// HYPOTHESIS: a file-local helper; written in init() itself, MWCC colours the loop registers above the cursor.
+static inline int getSceneCursor(int sceneCode, int* panelProc, int* panelMsg) {
     int cursor;
+    switch (sceneCode) {
+    case 0:
+        cursor = 0;
+        *panelProc = 1;
+        *panelMsg = 0;
+        break;
+    case 0x28:
+        cursor = muProcTop::Entry_Wifi;
+        *panelProc = 3;
+        *panelMsg = 2;
+        break;
+    }
+    return cursor;
+}
+
+// The menu scene (as mu_proc_menu.cpp reads it).
+static inline muMenuMain* getMenuMain() {
+    return dynamic_cast<muMenuMain*>(gfSceneManager::getInstance()->m_currentScene);
+}
+
+void muProcTop::init(nw4r::g3d::ScnGroup* group, int from) {
     int panelProc;
     int panelMsg;
     u32 i;
@@ -48,18 +71,7 @@ void muProcTop::init(nw4r::g3d::ScnGroup* group, int from) {
     default:
         // The menu has just opened (code 0x28: coming back from Wi-Fi)
         m_unk664 = 0;
-        switch (getSceneStartCode()) {
-        case 0:
-            cursor = 0;
-            panelProc = 1;
-            panelMsg = 0;
-            break;
-        case 0x28:
-            cursor = Entry_Wifi;
-            panelProc = 3;
-            panelMsg = 2;
-            break;
-        }
+        int cursor = getSceneCursor(getSceneStartCode(), &panelProc, &panelMsg);
         m_cursor = cursor;
         m_code = 0;
         setComeAnim(true);
@@ -75,10 +87,12 @@ int muProcTop::proc() {
         int ret = 0;
         if (m_wifiWnd->m_step == 12) {
             // The connection window has closed: go on to the Wi-Fi screens if it connected
+            // The compare tree has labels for Error and Cancelled (nothing to do) and none for BadName.
             switch (m_wifiWnd->m_result) {
-            case 2:
+            case muWifiCnctWndTask::Result_Error:
+            case muWifiCnctWndTask::Result_Cancelled:
                 break;
-            case 0:
+            case muWifiCnctWndTask::Result_Done:
                 setOutAnim(true);
                 m_result = 3;
                 ret = 2;
@@ -95,6 +109,7 @@ int muProcTop::proc() {
         pad = padUpdate();
     }
 
+    u16 oldCursor; // the cursor before selectProc moves it (the steps that move the cursor)
     switch (m_unk664) {
     case 0:
         // The icons come in
@@ -116,7 +131,7 @@ int muProcTop::proc() {
             m_objs[m_cursor]->setAnimIdx(&m_anims[2], true);
             m_unk664 = 3;
         }
-        u16 oldCursor = m_cursor;
+        oldCursor = m_cursor;
         if (selectProc(pad)) {
             setSelectAnim(oldCursor, true);
             m_panel->changeProcess1(m_cursor + 1, m_cursor);
@@ -126,7 +141,7 @@ int muProcTop::proc() {
         if (pad & Pad_Ok) {
             if (m_cursor == Entry_Wifi) {
                 g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
-                muMenuMain* menu = dynamic_cast<muMenuMain*>(gfSceneManager::getInstance()->m_currentScene);
+                muMenuMain* menu = getMenuMain();
                 m_wifiWnd = muWifiCnctWndTask::create(0, &menu->m_resFileA94, menu->getBuffer(9), m_group, 0x29,
                                                       &menu->m_resFileA98, &menu->m_resFileA9C);
             } else {
@@ -148,7 +163,7 @@ int muProcTop::proc() {
         if (muGetAnimIdx(object) == 4 && object->m_modelAnim->getFrame() >= 179.0f) {
             m_objs[m_cursor]->setAnimIdx(&m_anims[2], true);
         }
-        u16 oldCursor = m_cursor;
+        oldCursor = m_cursor;
         if (selectProc(pad)) {
             setSelectAnim(oldCursor, false);
             m_panel->changeProcess1(m_cursor + 1, m_cursor);
@@ -157,7 +172,7 @@ int muProcTop::proc() {
         if (pad & Pad_Ok) {
             if (m_cursor == Entry_Wifi) {
                 g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
-                muMenuMain* menu = dynamic_cast<muMenuMain*>(gfSceneManager::getInstance()->m_currentScene);
+                muMenuMain* menu = getMenuMain();
                 m_wifiWnd = muWifiCnctWndTask::create(0, &menu->m_resFileA94, menu->getBuffer(9), m_group, 0x29,
                                                       &menu->m_resFileA98, &menu->m_resFileA9C);
             } else {

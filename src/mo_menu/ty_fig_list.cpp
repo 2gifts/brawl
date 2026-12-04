@@ -43,10 +43,10 @@ void* __dt__16muMenuControllerFv(void* obj, int deleting) {
 // TODO: clean up, give variables real names
 namespace jj_3BC {
 extern "C" {
-void fn_2_3BC(int* arg0);
+void __ct__14gfFileIOHandleFv(int* arg0);
 }
 
-void fn_2_3BC(int* arg0) {
+void __ct__14gfFileIOHandleFv(int* arg0) {
     *arg0 = 0;
 }
 }

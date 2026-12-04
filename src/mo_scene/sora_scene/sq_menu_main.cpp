@@ -1,3 +1,4 @@
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
 #include <gf/gf_scene.h>
 #include <sq/sq_menu_main.h>
 #include <sr/sr_common.h>
@@ -15,8 +16,6 @@ void sqMenuMain::start() {
     unk10 = -1;
     unkC = -1;
 }
-
-void sqMenuMain::exit() { }
 
 void sqMenuMain::setNext() {
     gfSceneManager* manager = gfSceneManager::getInstance();
@@ -267,3 +266,5 @@ void sqMenuMain::setNext() {
         }
     }
 }
+
+void sqMenuMain::exit() { }

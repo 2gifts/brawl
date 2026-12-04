@@ -21,7 +21,7 @@ extern "C" void changeMaterialTex__8MuObjectFPCcPvUsUs(MuObject* object, const c
 
 // Functions of the other modules, which the module calls by their offset (module 6 is sora_menu_collect_viewer).
 // muCollectionViewer::createObjResFile(name)
-extern "C" void fn_6_1260(muCollectionViewer* viewer, const char* name);
+extern "C" void createObjResFile__18muCollectionViewerFv(muCollectionViewer* viewer, const char* name);
 // muCollectionViewer::checkBackgroundLoading(summary) and muCollectionViewer::createNoticeWindow(text)
 extern "C" int fn_6_3934(muCollectionViewer* viewer, void** summary);
 extern "C" void fn_6_535C(muCollectionViewer* viewer, void* text);
@@ -110,7 +110,7 @@ void muSnapShotTask::loadResource() {
 }
 
 void muSnapShotTask::createModel() {
-    fn_6_1260(this, "Snap");
+    createObjResFile__18muCollectionViewerFv(this, "Snap");
     static muCollectionName sName("MenSnapPhoto2_TopN");
     changePicAnim(sName.m_str, 1, m_work);
     fn_1_7A94(getWork()->m_scene, &m_work->m_objs[0], 0x19);

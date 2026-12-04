@@ -33,24 +33,8 @@ struct muMovieTelopData {
     u8 m_movieVolume;               // 0x6B
 };
 
-// The task that draws the frames of the movie (drawFrame keeps the movie running and returns its frame).
-// HYPOTHESIS: the task name is copied from adVisual, which does the same for the Adventure Mode stages.
-class movieDraw : public gfTask {
-public:
-    mvMoviePlayer* m_player;        // 0x40
-    int m_frame;                    // 0x44 the frame that was drawn last (-1 before the first)
-
-    movieDraw() : gfTask("adVisual", Category_Menu, 0xE, 6, true), m_frame(-1) { }
-    // HYPOTHESIS: a create helper (the player is read before the allocation and stored after the null check).
-    static movieDraw* create(mvMoviePlayer* player) {
-        movieDraw* draw = new (Heaps::MenuInstance) movieDraw();
-        draw->m_player = player;
-        return draw;
-    }
-    virtual void renderOpa();
-    virtual ~movieDraw() { }
-};
-static_assert(sizeof(movieDraw) == 0x48, "Class is wrong size!");
+// The task that draws the frames of the movie (defined in mu_proc_movie_player.cpp, nothing else uses it).
+class movieDraw;
 
 // The screen that plays a movie of the Movies menu (the Movies and Adventure Movies screens put the number of the movie
 // in it before they close). It loads the movie, the model the movie is shown on and, for the movies of the Adventure

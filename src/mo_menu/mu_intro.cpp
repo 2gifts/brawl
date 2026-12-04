@@ -1,7 +1,6 @@
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_keep_fb.h>
-#include <gf/gf_scene.h>
 #include <gm/gm_global.h>
 #include <memory.h>
 #include <nw4r/g3d/g3d_anmchr.h>
@@ -13,6 +12,7 @@
 #include <types.h>
 
 #include <mu/mu_intro.h>
+#include <gf/gf_scene.h>
 #include <sc/sc_intro.h>
 
 // main.dol functions with names that the shared headers do not declare.
@@ -242,7 +242,9 @@ void muIntroTask::makeSoundScript() {
         int num;
         if (m_mode == 1) {
             addSound(0x203C, 0x1E);
-            num = 1;
+            // MATCH-ONLY: the 1 at the end of the original's .rodata (see createCharModel).
+            const int enemyVoiceCount = 1;
+            num = enemyVoiceCount;
         // MATCH-ONLY: getPlayerNum() written out so the mode load is shared with the test above
         } else if (m_mode >= 2) {
             num = -1;
@@ -352,7 +354,10 @@ void muIntroTask::createCharModel() {
     char vis[0x20];
     char name[8];
     loadResFile(&m_handles[1], &m_resFileChrCmn);
-    createObjResFile(sPanelModels, 4, &m_resFileChrCmn);
+    // MATCH-ONLY: dummy-like local; MWCC keeps a function-local `const int` as an unreferenced int at the end of .rodata; the original ends its
+    // .rodata with a 4 (this function) and a 1 (makeSoundScript, the enemy's single voice).
+    const int panelModelCount = 4;
+    createObjResFile(sPanelModels, panelModelCount, &m_resFileChrCmn);
     m_scnMdl = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(
         gfHeapManager::getMEMAllocator(Heaps::MenuInstance), NULL, 0xD, m_objects[2]->m_sceneModel);
     int num;
@@ -502,6 +507,7 @@ void muIntroTask::dispEnemy(int introNo) {
 // First waits until everything is loaded and puts the models into the scene; then plays the sound script and ends the
 // scene when it is done.
 void muIntroTask::processDefault() {
+    char animName[0x1C];
     if (!m_started) {
         if (isLoadFinished()) {
             loadResFile(&m_handles[0], &m_resFileCmn);
@@ -514,7 +520,6 @@ void muIntroTask::processDefault() {
             }
             g_gfApplication->unkD0.endKeepScreen();
             MuObject* object = m_objects[0];
-            char animName[0x1C];
             sprintf(animName, "ItrSimpleMap0000_TopN__%d", m_introNo + 1);
             object->changeNodeAnimNIf(animName);
             object->changeVisAnimNIf(animName);

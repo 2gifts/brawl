@@ -16,6 +16,30 @@ static muProcMenuNode sSoloNodes[muProc1p::Entry_Count] = {
     { { 1, 0 }, { 1, 1 }, { 4, 0 }, { 3, 1 } },
 };
 
+// The icon of the scene a scene-start code shows.
+// HYPOTHESIS: a file-local helper; written in init() itself, MWCC colours the loop registers above the item.
+static inline int getSceneCursor(int sceneCode) {
+    int item;
+    switch (sceneCode) {
+    case 4:
+        item = muProc1p::Entry_Classic;
+        break;
+    case 5:
+        item = muProc1p::Entry_Adventure;
+        break;
+    case 6:
+        item = muProc1p::Entry_AllStar;
+        break;
+    case 8:
+        item = muProc1p::Entry_Event;
+        break;
+    case 0xC:
+        item = muProc1p::Entry_Training;
+        break;
+    }
+    return item;
+}
+
 void muProc1p::init(nw4r::g3d::ScnGroup* group, int from) {
     m_nodes = sSoloNodes;
     m_group = group;
@@ -38,7 +62,6 @@ void muProc1p::init(nw4r::g3d::ScnGroup* group, int from) {
         sSoloNodes[Entry_Event].m_up.m_next = Entry_Classic;
     }
 
-    int item;
     switch (from) {
     case 0:
         // From the top screen
@@ -57,23 +80,7 @@ void muProc1p::init(nw4r::g3d::ScnGroup* group, int from) {
     default:
         // Back from a scene: the cursor is on the icon of the scene that was played
         m_unk664 = 2;
-        switch (getSceneStartCode()) {
-        case 4:
-            item = Entry_Classic;
-            break;
-        case 5:
-            item = Entry_Adventure;
-            break;
-        case 6:
-            item = Entry_AllStar;
-            break;
-        case 8:
-            item = Entry_Event;
-            break;
-        case 0xC:
-            item = Entry_Training;
-            break;
-        }
+        int item = getSceneCursor(getSceneStartCode());
         m_cursor = item;
         setSelectAnim(item, true);
         m_code = 0x22;

@@ -6,11 +6,14 @@
 
 class sqReplay : public gfSequence {
 public:
-    s32 unk8;
-    u8 unkC[0x8];
+    s32 m_state;
+    s32 m_nextState;    // 0xC the state to go to after the memory change
+    u8 m_memoryLayout;  // 0x10
+    u8 m_flag;          // 0x11 HYPOTHESIS: set when the sequence has run the replay melee once
+    u8 _pad12[2];
 
     static sqReplay* create();
-    sqReplay(const char* name) : gfSequence(name), unk8(0) { }
+    sqReplay(const char* name) : gfSequence(name), m_state(0) { }
     virtual void start();
     virtual void setNext();
     virtual void exit();

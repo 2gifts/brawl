@@ -1,4 +1,8 @@
+#include <gf/gf_heap_manager.h>
+#include <gf/gf_homemenu.h>
+#include <gf/gf_memory_pool.h>
 #include <gm/gm_global.h>
+#include <mu/wifi/mu_wifi_interface.h>
 #include <mt/mt_prng.h>
 #include <sq/sq_lib.h>
 #include <st/loader/st_loader_manager.h>
@@ -53,6 +57,18 @@ int sqGetPatchInfoColor(gmCharacterKind kind, int color, int player) {
     return color;
 }
 
+// TODO: clean up, give variables real names
+namespace jj_3D2D8 {
+
+extern "C" void fn_1_3D2D8() {
+    if (!g_stLoaderManager) return;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        stLoaderPlayer* p = g_stLoaderManager->m_loaderPlayers[i];
+        if (p) p->_0x54[1] = 0;
+    }
+}
+}
+
 void sqWriteMetamorphosisHumanFighter() {
     if (g_stLoaderManager) {
         for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -64,18 +80,6 @@ void sqWriteMetamorphosisHumanFighter() {
             }
         }
     }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3D2D8 {
-
-extern "C" void fn_1_3D2D8() {
-    if (!g_stLoaderManager) return;
-    for (int i = 0; i < MAX_PLAYERS; i++) {
-        stLoaderPlayer* p = g_stLoaderManager->m_loaderPlayers[i];
-        if (p) p->_0x54[1] = 0;
-    }
-}
 }
 
 // TODO: clean up, give variables real names
@@ -92,40 +96,15 @@ extern "C" void fn_1_3D3EC() {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_3D450 {
-namespace Heaps {
-enum HeapType { HEAP_6 = 6 };
-}
-
-class gfHeapManager {
-public:
-    static void* getHeap(Heaps::HeapType heap);
-};
-
-class gfHomeMenu {
-public:
-    void setBan(u32 a, u32 b);
-};
-
-extern "C" void destroy__19muWifiInterfaceTaskFv();
-extern "C" void clear__12gfMemoryPoolFv(void*);
-extern "C" void loadResource__10gfHomeMenuFv(gfHomeMenu*);
-
-extern void* g_muWifiInterfaceTask;
-extern gfHomeMenu* g_gfHomeMenu;
-
-extern "C" {
-void fn_1_3D450() {
-    if (g_muWifiInterfaceTask != nullptr) {
-        destroy__19muWifiInterfaceTaskFv();
-        clear__12gfMemoryPoolFv(gfHeapManager::getHeap(Heaps::HEAP_6));
+// Gives the memory back to the HOME Menu: the Wi-Fi interface and the network heap go, then the HOME Menu loads its
+// files again.
+extern "C" void fn_1_3D450() {
+    if (g_muWifiInterfaceTask != NULL) {
+        muWifiInterfaceTask::destroy();
+        static_cast<gfMemoryPool*>(gfHeapManager::getHeap(Heaps::Network))->clear();
     }
-    if (g_gfHomeMenu != nullptr) {
+    if (g_gfHomeMenu != NULL) {
         g_gfHomeMenu->setBan(0, 2);
-        loadResource__10gfHomeMenuFv(g_gfHomeMenu);
+        g_gfHomeMenu->loadResource();
     }
 }
-}
-}
-

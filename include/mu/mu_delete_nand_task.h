@@ -46,6 +46,8 @@ public:
     int getStep();
 
 private:
-    muDeleteNandTask() : gfTask("mlDebVsMCond", Category_None, 0xE, 6, true) { }
+    // BYTES: the creator passes the task name, so the literal is a local string of the unit (in an inline constructor it
+    // would be a weak string that the linker places elsewhere).
+    muDeleteNandTask(const char* name) : gfTask(name, Category_None, 0xE, 6, true) { }
 };
 static_assert(sizeof(muDeleteNandTask) == 0x40, "Class is wrong size!");

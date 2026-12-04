@@ -15,7 +15,7 @@ inline void clearWords(int* p, int* e) { do { *p=0; ++p; } while (p<e); }
 extern "C" {
 void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
 void fn_800B96E8(void*, int);
-void fn_2_3BC(void*);
+void __ct__14gfFileIOHandleFv(void*);
 void __dt__14gfFileIOHandleFv(void*);
 void __construct_array(void*, void (*)(void*), void (*)(void*), unsigned long, int);
 void* create__16muObjProcessTaskFQ25Heaps8HeapType(int);
@@ -37,8 +37,8 @@ void* __ct__14tySealListTaskFv(void* self) {
     b[0x5164]=0; *(int*)(b+0x52d4)=0; *(int*)(b+0x52d8)=0;
     clearWords((int*)(b+0x52d8),(int*)(b+0x5358));
     *(int*)(b+0x5358)=0;
-    __construct_array(b+0x5364,fn_2_3BC,__dt__14gfFileIOHandleFv,4,4);
-    __construct_array(b+0x5394,fn_2_3BC,__dt__14gfFileIOHandleFv,4,32);
+    __construct_array(b+0x5364,__ct__14gfFileIOHandleFv,__dt__14gfFileIOHandleFv,4,4);
+    __construct_array(b+0x5394,__ct__14gfFileIOHandleFv,__dt__14gfFileIOHandleFv,4,32);
     b[0x5414]=0; b[0x2c]&=~2; *(int*)(b+0x31f4)=0;
     char* q=b;
     for(int i=0;i<25;i++){

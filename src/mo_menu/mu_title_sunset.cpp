@@ -261,8 +261,9 @@ void muTitleSunsetTask::processDefault() {
             }
             for (int i = 0; i < m_charCount; i++) {
                 Vec3f pos;
+                int kind = m_charList[i];
                 m_nagashiPos->getPos(&pos, m_nagashiName[i]);
-                m_charNagashi[m_charList[i]]->setTrans(&pos);
+                m_charNagashi[kind]->setTrans(&pos);
             }
             if (!g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
                 m_anmScn = m_resFile.GetResAnmScn(3);
@@ -280,7 +281,7 @@ void muTitleSunsetTask::processDefault() {
     case State_PlayNagashi:
         m_scrollA = m_scrollA + m_speedA;
         g_gfSceneRoot->setCurrentFrame(0.85f * m_scrollA + m_startFrame);
-        m_frameA = m_frameA + 1.0f;
+        m_frameA = 1.0f + m_frameA;
         if (static_cast<float>(m_param->m_lengthA) - m_fadeParams[0].m_time <= m_frameA) {
             setFadeFromParamID(0);
             m_fade->setEnableFade(false);
@@ -455,8 +456,9 @@ void muTitleSunsetTask::createCharaList() {
     for (int i = 0; i < m_charCount; i++) {
         int other = rand() % m_charCount;
         int kind = m_charList[i];
-        m_charList[i] = m_charList[other];
+        int swapped = m_charList[other];
         m_charList[other] = kind;
+        m_charList[i] = swapped;
     }
     memcpy(m_charOrder, m_charList, sizeof(m_charOrder));
     for (int i = 0; i < m_charCount; i++) {
@@ -575,6 +577,9 @@ void muTitleSunsetTask::setCharaModelPosFromListSunset() {
 void muTitleSunsetTask::setFadeFromParamID(int id) {
     if (m_fade != NULL) {
         if (m_fadeParams[id].m_enabled != 0) {
+            // MATCH-ONLY: unused local; the original's .rodata ends with an unreferenced int 4, which is how MWCC keeps a
+            // function-local `const int` that it has folded away (the four channels of a color).
+            const int channelCount = 4;
             float time = m_fadeParams[id].m_time;
             CFadeColor from;
             from.m_r = static_cast<float>(m_fadeParams[id].m_from[0]) / 255.0f;
