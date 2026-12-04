@@ -113,11 +113,11 @@ DrawSmoothStripeStrategy::GetCalcAheadFunc(ParticleManager* pManager) {
         return reinterpret_cast<CalcAheadFunc>(CalcAhead_Particle_Stripe);
     }
 
-    case EmitterDrawSetting::AHEAD_BB_PARTICLE_BOTH: {
-        return CalcAhead_ParticleBoth;
+    case EmitterDrawSetting::AHEAD_CMN_NODESIGN: {
+        return CalcAhead_NoDesign;
     }
 
-    case EmitterDrawSetting::AHEAD_CMN_NODESIGN: {
+    case 6: {
         switch (rSetting.typeOption2 & 7) {
         case 1: {
             return reinterpret_cast<CalcAheadFunc>(CalcAhead_ParticleBoth_Ring);
@@ -133,7 +133,7 @@ DrawSmoothStripeStrategy::GetCalcAheadFunc(ParticleManager* pManager) {
         }
     }
 
-    case 6:
+    case EmitterDrawSetting::AHEAD_BB_PARTICLE_BOTH:
     default: {
         return CalcAhead_Speed;
     }
@@ -246,6 +246,404 @@ void DrawSmoothStripeStrategy::CalcAhead_ParticleBoth_Origin(
     }
 }
 
+void DrawSmoothStripeStrategy::CalcVertex(
+    Vertex* pVertex, AheadContextStripe* pContext, int param,
+    Particle* pParticle, CalcAheadFuncStripe pCalcAhead,
+    const math::VEC3& rPos, const math::VEC3& rVertex0,
+    const math::VEC3& rVertex1, f32 pivot, f32 texCoord) {
+
+    math::MTX34 mtx;
+    math::VEC3 axisY;
+    math::VEC3 axisZ;
+    math::VEC3 axisX;
+    math::VEC3 rot;
+
+    pCalcAhead(&axisY, pContext, pParticle);
+
+    math::VEC3* pAxisY = &axisY;
+    if (!(param & 2)) {
+        math::VEC3Cross(&axisX, pAxisY, &pParticle->mPrevAxis);
+    } else {
+        math::VEC3Cross(&axisX, pAxisY, &pContext->mScreenAxisZ);
+    }
+
+    bool valid;
+    f32 lenSq = math::VEC3Dot(&axisX, &axisX);
+    if (lenSq < std::numeric_limits<f32>::epsilon()) {
+        valid = false;
+    } else {
+        axisX /= math::FSqrt(lenSq);
+        valid = true;
+    }
+
+    if (!valid) {
+        axisX = pContext->mEmitterAxisX;
+    }
+
+    math::VEC3Cross(&axisZ, &axisX, pAxisY);
+    lenSq = math::VEC3Dot(&axisZ, &axisZ);
+    if (!(lenSq < std::numeric_limits<f32>::epsilon())) {
+        axisZ /= math::FSqrt(lenSq);
+    }
+
+    pParticle->mPrevAxis = axisZ;
+
+    f32 m23 = rPos.z, m22 = axisZ.z, m21 = axisY.z, m20 = axisX.z;
+    f32 m13 = rPos.y, m12 = axisZ.y, m11 = axisY.y, m10 = axisX.y;
+    f32 m03 = rPos.x, m02 = axisZ.x, m01 = axisY.x, m00 = axisX.x;
+    math::MTX34 axisMtx;
+    axisMtx._01 = m01;
+    axisMtx._00 = m00;
+    axisMtx._02 = m02;
+    axisMtx._03 = m03;
+    axisMtx._10 = m10;
+    axisMtx._11 = m11;
+    axisMtx._12 = m12;
+    axisMtx._13 = m13;
+    axisMtx._20 = m20;
+    axisMtx._21 = m21;
+    axisMtx._22 = m22;
+    axisMtx._23 = m23;
+
+    pParticle->Draw_GetRotate(&rot);
+
+    f32 size = pParticle->Draw_GetSizeX();
+    f32 c = size * math::CosRad(rot.y);
+    f32 s = size * math::SinRad(rot.y);
+
+    math::MTX34 rotMtx(c, 0.0f, -s, pivot - c * pivot,
+                         0.0f, 1.0f, 0.0f, 0.0f,
+                         s, 0.0f, c, -s * pivot);
+
+    math::MTX34Mult(&mtx, &axisMtx, &rotMtx);
+    math::VEC3Transform(&pVertex->mVertex0, &mtx, &rVertex0);
+    math::VEC3Transform(&pVertex->mVertex1, &mtx, &rVertex1);
+    pVertex->mTexCoord = texCoord;
+}
+
+// HYPOTHESIS: one inline body shared by DrawSection_BSpline and DrawSectionEnd_BSpline.
+static inline void CalcBSplineVertex(DrawSmoothStripeStrategy::Vertex* pOut, const f32* w,
+                                     const DrawSmoothStripeStrategy::Vertex& rV0,
+                                     const DrawSmoothStripeStrategy::Vertex& rV1,
+                                     const DrawSmoothStripeStrategy::Vertex& rV2) {
+    pOut->mVertex0 = rV0.mVertex0 * w[0] + rV1.mVertex0 * w[1] + rV2.mVertex0 * w[2];
+    pOut->mVertex1 = rV0.mVertex1 * w[0] + rV1.mVertex1 * w[1] + rV2.mVertex1 * w[2];
+    pOut->mTexCoord = rV0.mTexCoord * w[0] + rV1.mTexCoord * w[1] + rV2.mTexCoord * w[2];
+}
+
+void DrawSmoothStripeStrategy::DrawSection_BSpline(int numDiv,
+                                                   const Vertex& rV0,
+                                                   const Vertex& rV1,
+                                                   const Vertex& rV2,
+                                                   int param) {
+    f32 step = 1.0f / numDiv;
+
+    for (int i = 0; i < numDiv; i++) {
+        f32 t = i * step;
+        f32 t2 = t * t;
+
+        f32 w[3];
+        w[0] = 0.5f + (0.5f * t2 - t);
+        w[1] = 0.5f + (-1.0f * t2 + t);
+        w[2] = 0.5f * t2;
+
+        Vertex v;
+        CalcBSplineVertex(&v, w, rV0, rV1, rV2);
+
+        f32 tex = v.mTexCoord;
+        GXPosition3f32(v.mVertex0.x, v.mVertex0.y, v.mVertex0.z);
+        if (param & 1) {
+            GXTexCoord2f32(1.0f, tex);
+        }
+
+        GXPosition3f32(v.mVertex1.x, v.mVertex1.y, v.mVertex1.z);
+        if (param & 1) {
+            GXTexCoord2f32(0.0f, tex);
+        }
+    }
+}
+
+void DrawSmoothStripeStrategy::DrawSectionEnd_BSpline(const Vertex& rV0,
+                                                      const Vertex& rV1,
+                                                      const Vertex& rV2,
+                                                      int param) {
+    f32 t = 1.0f;
+    f32 t2 = 1.0f;
+
+    f32 w[3];
+    w[0] = 0.5f + (0.5f * t2 - t);
+    w[1] = 0.5f + (-1.0f * t2 + t);
+    w[2] = 0.5f * t2;
+
+    Vertex v;
+    CalcBSplineVertex(&v, w, rV0, rV1, rV2);
+
+    f32 tex = v.mTexCoord;
+    GXPosition3f32(v.mVertex0.x, v.mVertex0.y, v.mVertex0.z);
+    if (param & 1) {
+        GXTexCoord2f32(1.0f, tex);
+    }
+
+    GXPosition3f32(v.mVertex1.x, v.mVertex1.y, v.mVertex1.z);
+    if (param & 1) {
+        GXTexCoord2f32(0.0f, tex);
+    }
+}
+
+void DrawSmoothStripeStrategy::DrawSmoothStripeTube_BSpline_ConnectNone(
+    AheadContextStripe* pContext, int numDiv, int param) {
+
+    ParticleManager* pManager = pContext->mCommon.mParticleManager;
+
+    const EmitterDrawSetting& rSetting =
+        *pManager->mResource->GetEmitterDrawSetting();
+
+    CalcAheadFuncStripe pCalcAhead =
+        reinterpret_cast<CalcAheadFuncStripe>(GetCalcAheadFunc(pManager));
+
+    u16 drawOrder = GetDrawOrder(rSetting);
+
+    GetFirstDrawParticleFunc pGetFirst = GetGetFirstDrawParticleFunc(drawOrder);
+    GetNextDrawParticleFunc pGetNext = GetGetNextDrawParticleFunc(drawOrder);
+
+    f32 pivotX = rSetting.pivotX * 0.01f;
+    f32 pivotY = rSetting.pivotY * 0.01f;
+
+    int count = pManager->mActivityList.mNumActive;
+
+    f32 step;
+    switch (GetStripeTexmapType(rSetting)) {
+    case 0:
+    default:
+        step = 1.0f / (f32)(count - 1);
+        break;
+    case 0x40:
+        step = 1.0f;
+        break;
+    }
+
+    int index = 0;
+    int inc = 1;
+    if (drawOrder != 0) {
+        index = count - 1;
+        inc = -1;
+    }
+
+    VertexTube vertex[3];
+    int iPrev;
+    int i0 = 0;
+    int i1 = 0;
+
+    Particle* pParticle = pGetFirst(pManager);
+    CalcVertexTube(&vertex[0], pContext, param, pParticle, pCalcAhead, pivotX,
+                   pivotY, step * index);
+    index += inc;
+    pParticle = pGetNext(pManager, pParticle);
+
+    while (pParticle != NULL) {
+        iPrev = i0;
+        i0 = i1;
+        i1 = (i1 + 1) % 3;
+
+        CalcVertexTube(&vertex[i1], pContext, param, pParticle, pCalcAhead,
+                       pivotX, pivotY, step * index);
+        DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[iPrev],
+                                vertex[i0], vertex[i1], param,
+                                pContext->mTrigonometric);
+
+        pParticle = pGetNext(pManager, pParticle);
+        index += inc;
+    }
+
+    DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[i0],
+                            vertex[i1], vertex[i1], param,
+                            pContext->mTrigonometric);
+}
+
+void DrawSmoothStripeStrategy::DrawSmoothStripeTube_BSpline_ConnectRing(
+    AheadContextStripe* pContext, int numDiv, int param) {
+
+    ParticleManager* pManager = pContext->mCommon.mParticleManager;
+
+    const EmitterDrawSetting& rSetting =
+        *pManager->mResource->GetEmitterDrawSetting();
+
+    CalcAheadFuncStripe pCalcAhead =
+        reinterpret_cast<CalcAheadFuncStripe>(GetCalcAheadFunc(pManager));
+
+    u16 drawOrder = GetDrawOrder(rSetting);
+
+    GetFirstDrawParticleFunc pGetFirst = GetGetFirstDrawParticleFunc(drawOrder);
+    GetNextDrawParticleFunc pGetNext = GetGetNextDrawParticleFunc(drawOrder);
+
+    f32 pivotX = rSetting.pivotX * 0.01f;
+    f32 pivotY = rSetting.pivotY * 0.01f;
+
+    int count = pManager->mActivityList.mNumActive;
+
+    f32 step;
+    switch (GetStripeTexmapType(rSetting)) {
+    case 0:
+    default:
+        step = 0.5f / (f32)count;
+        break;
+    case 0x40:
+        step = 0.5f;
+        break;
+    }
+
+    int index = -1;
+    int inc = 2;
+    if (drawOrder != 0) {
+        inc = -2;
+        index = count * 2 + 1;
+    }
+
+    VertexTube vertex[5];
+
+    Particle* pParticle = pGetFirst(pManager);
+    CalcVertexTube(&vertex[3], pContext, param, pParticle, pCalcAhead, pivotX,
+                   pivotY, step * index);
+    pParticle = pGetNext(pManager, pParticle);
+    index += inc;
+
+    CalcVertexTube(&vertex[4], pContext, param, pParticle, pCalcAhead, pivotX,
+                   pivotY, step * index);
+    pParticle = pGetNext(pManager, pParticle);
+    index += inc;
+
+    int iPrev;
+    int i0 = 3;
+    int i1 = 4;
+
+    while (pParticle != NULL) {
+        iPrev = i0;
+        i0 = i1;
+        i1 = (i1 + 1) % 3;
+
+        CalcVertexTube(&vertex[i1], pContext, param, pParticle, pCalcAhead,
+                       pivotX, pivotY, step * index);
+        DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[iPrev],
+                                vertex[i0], vertex[i1], param,
+                                pContext->mTrigonometric);
+
+        pParticle = pGetNext(pManager, pParticle);
+        index += inc;
+    }
+
+    vertex[3].mTexCoord = step * index;
+    DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[i0],
+                            vertex[i1], vertex[3], param,
+                            pContext->mTrigonometric);
+
+    index += inc;
+    vertex[4].mTexCoord = step * index;
+    DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[i1],
+                            vertex[3], vertex[4], param,
+                            pContext->mTrigonometric);
+}
+
+void DrawSmoothStripeStrategy::DrawSmoothStripeTube_BSpline_ConnectEmitter(
+    AheadContextStripe* pContext, int numDiv, int param) {
+
+    ParticleManager* pManager = pContext->mCommon.mParticleManager;
+
+    const EmitterDrawSetting& rSetting =
+        *pManager->mResource->GetEmitterDrawSetting();
+
+    CalcAheadFuncStripe pCalcAhead =
+        reinterpret_cast<CalcAheadFuncStripe>(GetCalcAheadFunc(pManager));
+
+    u16 drawOrder = GetDrawOrder(rSetting);
+
+    GetFirstDrawParticleFunc pGetFirst = GetGetFirstDrawParticleFunc(drawOrder);
+    GetNextDrawParticleFunc pGetNext = GetGetNextDrawParticleFunc(drawOrder);
+
+    f32 pivotX = rSetting.pivotX * 0.01f;
+    f32 pivotY = rSetting.pivotY * 0.01f;
+
+    math::VEC3 offset =
+        pContext->mCommon.mEmitterCenter -
+        GetYoungestDrawParticle(pContext->mCommon.mParticleManager)
+            ->mParameter.mPosition;
+
+    int count = pManager->mActivityList.mNumActive;
+
+    f32 step;
+    switch (GetStripeTexmapType(rSetting)) {
+    case 0:
+    default:
+        step = 1.0f / (f32)count;
+        break;
+    case 0x40:
+        step = 1.0f;
+        break;
+    }
+
+    int index = 0;
+    int inc = 1;
+    if (drawOrder != 0) {
+        index = count;
+        inc = -1;
+    }
+
+    VertexTube vertex[3];
+    int iPrev;
+    int i0 = 0;
+    int i1 = 0;
+
+    Particle* pParticle = pGetFirst(pManager);
+    CalcVertexTube(&vertex[0], pContext, param, pParticle, pCalcAhead, pivotX,
+                   pivotY, step * index);
+    index += inc;
+
+    if (drawOrder == 0) {
+        vertex[1] = VertexTube(vertex[0].mCenter, vertex[0].mX, vertex[0].mZ,
+                               step * index);
+        vertex[0].mCenter += offset;
+        i1 = 1;
+        index += inc;
+
+        DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[0],
+                                vertex[0], vertex[1], param,
+                                pContext->mTrigonometric);
+    }
+
+    pParticle = pGetNext(pManager, pParticle);
+
+    while (pParticle != NULL) {
+        iPrev = i0;
+        i0 = i1;
+        i1 = (i1 + 1) % 3;
+
+        CalcVertexTube(&vertex[i1], pContext, param, pParticle, pCalcAhead,
+                       pivotX, pivotY, step * index);
+        DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[iPrev],
+                                vertex[i0], vertex[i1], param,
+                                pContext->mTrigonometric);
+
+        pParticle = pGetNext(pManager, pParticle);
+        index += inc;
+    }
+
+    if (drawOrder != 0) {
+        iPrev = i0;
+        i0 = i1;
+        i1 = (i1 + 1) % 3;
+
+        vertex[i1] = VertexTube(vertex[i0].mCenter + offset, vertex[i0].mX,
+                                vertex[i0].mZ, step * index);
+
+        DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[iPrev],
+                                vertex[i0], vertex[i1], param,
+                                pContext->mTrigonometric);
+    }
+
+    DrawSectionTube_BSpline(numDiv, rSetting.typeOption0, vertex[i0],
+                            vertex[i1], vertex[i1], param,
+                            pContext->mTrigonometric);
+}
+
 } // namespace ef
 } // namespace nw4r
 
@@ -278,10 +676,10 @@ extern "C" void fn_8018058C(unsigned int* dst, const unsigned int* src) {
 namespace jj_801811DC {
 
 extern "C" {
-void fn_80162384(float*, float*, float);
-void fn_801805C8(void*, void*, int, int);
-void fn_801808C0(void*, void*, int, int);
-void fn_80180C74(void*, void*, int, int);
+void SinCosFIdx__Q24nw4r4mathFPfPff(float*, float*, float);
+void DrawSmoothStripeTube_BSpline_ConnectNone__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(void*, void*, int, int);
+void DrawSmoothStripeTube_BSpline_ConnectRing__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(void*, void*, int, int);
+void DrawSmoothStripeTube_BSpline_ConnectEmitter__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(void*, void*, int, int);
 
 extern const float lbl_805A3074;
 extern const float lbl_805A3078;
@@ -298,7 +696,7 @@ struct Pair {
 // TODO: clean up, give variables real names
 inline void setCirclePoint(Pair* p, int i, float step, float k) {
     float fi = (float)i;
-    fn_80162384(&p->y, &p->x, k * (step * fi));
+    SinCosFIdx__Q24nw4r4mathFPfPff(&p->y, &p->x, k * (step * fi));
 }
 
 struct Inner {
@@ -348,23 +746,23 @@ extern "C" void fn_801811DC(void* a0, Node* a1, int a2, int a3) {
             case 0:
             default:
                 GXSetCullMode(GX_CULL_FRONT);
-                fn_801805C8(a0, a1, a2, a3);
+                DrawSmoothStripeTube_BSpline_ConnectNone__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(a0, a1, a2, a3);
                 GXSetCullMode(GX_CULL_BACK);
-                fn_801805C8(a0, a1, a2, a3);
+                DrawSmoothStripeTube_BSpline_ConnectNone__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(a0, a1, a2, a3);
                 break;
 
             case 1:
                 GXSetCullMode(GX_CULL_FRONT);
-                fn_801808C0(a0, a1, a2, a3);
+                DrawSmoothStripeTube_BSpline_ConnectRing__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(a0, a1, a2, a3);
                 GXSetCullMode(GX_CULL_BACK);
-                fn_801808C0(a0, a1, a2, a3);
+                DrawSmoothStripeTube_BSpline_ConnectRing__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(a0, a1, a2, a3);
                 break;
 
             case 2:
                 GXSetCullMode(GX_CULL_FRONT);
-                fn_80180C74(a0, a1, a2, a3);
+                DrawSmoothStripeTube_BSpline_ConnectEmitter__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(a0, a1, a2, a3);
                 GXSetCullMode(GX_CULL_BACK);
-                fn_80180C74(a0, a1, a2, a3);
+                DrawSmoothStripeTube_BSpline_ConnectEmitter__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeii(a0, a1, a2, a3);
                 break;
             }
         }
@@ -384,6 +782,7 @@ namespace jj_8017FC00 {
 extern "C" {
 extern const double lbl_805A3098;
 extern const float lbl_805A3090;
+extern const float lbl_805A3078;
 extern const float lbl_805A30A0;
 void* GetEmitterDrawSetting__Q34nw4r2ef15EmitterResourceFv(void*);
 s32 GetNumDrawParticle__Q34nw4r2ef16DrawStrategyImplFPQ34nw4r2ef15ParticleManager(void*, void*);
@@ -392,10 +791,16 @@ s32 GetStripeTexmapType__Q34nw4r2ef24DrawSmoothStripeStrategyCFRCQ34nw4r2ef18Emi
 void __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFv(void*);
 void __ct__Q34nw4r4math4VEC3Fv(void*);
 void CalcVertex__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy6VertexPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3ff(void*, void*, void*, s32, void*, s32, void*, s32, f32, f32, s32);
-void fn_8017EB30(void*, s32, void*, void*, void*, s32);
-void fn_8017EDDC(void*, void*, void*, void*, s32);
+void DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(void*, s32, void*, void*, void*, s32);
+void DrawSectionEnd_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(void*, void*, void*, void*, s32);
 void fn_8017F894(void);
 void GXBegin(u8, u8, u16);
+void* GetYoungestDrawParticle__Q34nw4r2ef16DrawStrategyImplFPQ34nw4r2ef15ParticleManager(char*);
+void __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(nw4r::math::VEC3*, const nw4r::math::VEC3*, const nw4r::math::VEC3*);
+void __apl__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3(nw4r::math::VEC3*, const nw4r::math::VEC3*);
+void fn_8017EDB8(nw4r::math::VEC3*, const nw4r::math::VEC3*, const nw4r::math::VEC3*);
+void fn_8018058C(unsigned int*, const unsigned int*);
+unsigned int* __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3f(unsigned int*, const unsigned int*, const unsigned int*, float);
 }
 
 typedef void* (*Fn1)(void*);
@@ -497,7 +902,7 @@ extern "C" void DrawSmoothStripe_BSpline_ConnectRing__Q34nw4r2ef24DrawSmoothStri
         p24 = (char*)blk + i15 * 0x1C;
 
         CalcVertex__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy6VertexPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3ff(self, p24, arg1, arg3, cur, r21, (char*)cur + 0xAC, arg4, f30, f29 * (f32)r18, arg5);
-        fn_8017EB30(self, arg2, (char*)blk + prev * 0x1C, (char*)blk + i16 * 0x1C, p24, arg3);
+        DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, (char*)blk + prev * 0x1C, (char*)blk + i16 * 0x1C, p24, arg3);
 
         cur = r19(r22, cur);
         r18 += r17;
@@ -505,12 +910,209 @@ extern "C" void DrawSmoothStripe_BSpline_ConnectRing__Q34nw4r2ef24DrawSmoothStri
 
     char* p15 = (char*)blk + i15 * 0x1C;
     *(f32*)(blk[3] + 0x18) = f29 * (f32)r18;
-    fn_8017EB30(self, arg2, (char*)blk + i16 * 0x1C, p15, blk[3], arg3);
+    DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, (char*)blk + i16 * 0x1C, p15, blk[3], arg3);
 
     r18 += r17;
     *(f32*)(blk[4] + 0x18) = f29 * (f32)r18;
-    fn_8017EB30(self, arg2, p15, blk[3], blk[4], arg3);
-    fn_8017EDDC(self, p15, blk[3], blk[4], arg3);
+    DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, p15, blk[3], blk[4], arg3);
+    DrawSectionEnd_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, p15, blk[3], blk[4], arg3);
+    fn_8017F894();
+}
+
+extern "C" void DrawSmoothStripe_BSpline_ConnectNone__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiiRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3(VT* self, void** arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
+    char blk[3][0x1C];
+    s32 r25;
+    s32 r24;
+    Q* r23;
+    Obj* r22;
+    s32 r21;
+    Fn1 r20;
+    Fn2 r19;
+    s32 prev;
+    void* cur;
+    char* p24;
+    s32 r18;
+    s32 r17;
+    s32 i16;
+    s32 i15;
+    f32 f30;
+    f32 f29;
+
+    r22 = (Obj*)*arg1;
+    r23 = (Q*)GetEmitterDrawSetting__Q34nw4r2ef15EmitterResourceFv(r22->p24);
+    r21 = self->v4(r22);
+    r24 = GetDrawOrder__Q34nw4r2ef24DrawSmoothStripeStrategyCFRCQ34nw4r2ef18EmitterDrawSetting(self, r23);
+    r20 = self->v2(r24);
+    r19 = self->v3(r24);
+    r25 = GetNumDrawParticle__Q34nw4r2ef16DrawStrategyImplFPQ34nw4r2ef15ParticleManager(self, r22);
+
+    f32 f1 = (f32)r23->b9D;
+    f30 = lbl_805A30A0 * f1;
+    GXBegin(0x98, 0, (u16)((r25 * arg2 + 1) * 2));
+
+    switch (GetStripeTexmapType__Q34nw4r2ef24DrawSmoothStripeStrategyCFRCQ34nw4r2ef18EmitterDrawSetting(self, r23)) {
+    case 0:
+    default:
+        f29 = lbl_805A3078 / (f32)(r25 - 1);
+        break;
+    case 0x40:
+        f29 = lbl_805A3078;
+        break;
+    }
+
+    r18 = 0;
+    r17 = 1;
+    if (r24 != 0) {
+        r18 = r25 - 1;
+        r17 = -1;
+    }
+
+    __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFv(blk[0]);
+    __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFv(blk[1]);
+    __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFv(blk[2]);
+
+    i16 = 0;
+    i15 = 0;
+    void* obj = r20(r22);
+    CalcVertex__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy6VertexPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3ff(self, blk[0], arg1, arg3, obj, r21, (char*)obj + 0xAC, arg4, f30, f29 * (f32)r18, arg5);
+
+    r18 += r17;
+    cur = r19(r22, obj);
+
+    while (cur != 0) {
+        prev = i16;
+        i16 = i15;
+        i15 = (i15 + 1) % 3;
+        p24 = (char*)blk + i15 * 0x1C;
+
+        CalcVertex__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy6VertexPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3ff(self, p24, arg1, arg3, cur, r21, (char*)cur + 0xAC, arg4, f30, f29 * (f32)r18, arg5);
+        DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, (char*)blk + prev * 0x1C, (char*)blk + i16 * 0x1C, p24, arg3);
+
+        cur = r19(r22, cur);
+        r18 += r17;
+    }
+
+    char* p15 = (char*)blk + i15 * 0x1C;
+    char* p16 = (char*)blk + i16 * 0x1C;
+    DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, p16, p15, p15, arg3);
+    DrawSectionEnd_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, p16, p15, p15, arg3);
+    fn_8017F894();
+}
+
+extern "C" void DrawSmoothStripe_BSpline_ConnectEmitter__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiiRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3(VT* self, void** arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
+    char blk[3][0x1C];
+    char vtmp[0x1C];
+    nw4r::math::VEC3 d;
+    char c34[0xC];
+    char c28[0xC];
+    nw4r::math::VEC3 t1c;
+    nw4r::math::VEC3 t10;
+    char* p30;
+    void* cur;
+    Q* r21;
+    s32 r22;
+    s32 r14;
+    Obj* r28;
+    s32 r27;
+    Fn2 r26;
+    s32 r25;
+    s32 r24;
+    Fn1 r23;
+    s32 prev;
+    s32 i22;
+    s32 i21;
+    f32 f30;
+    f32 f29;
+
+    r28 = (Obj*)*arg1;
+    r21 = (Q*)GetEmitterDrawSetting__Q34nw4r2ef15EmitterResourceFv(r28->p24);
+    r27 = self->v4(r28);
+    r14 = GetDrawOrder__Q34nw4r2ef24DrawSmoothStripeStrategyCFRCQ34nw4r2ef18EmitterDrawSetting(self, r21);
+    r23 = self->v2(r14);
+    r26 = self->v3(r14);
+
+    f32 f1 = (f32)r21->b9D;
+    f30 = lbl_805A30A0 * f1;
+    __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(&d, (nw4r::math::VEC3*)((char*)arg1 + 0xA4),
+        (nw4r::math::VEC3*)((char*)GetYoungestDrawParticle__Q34nw4r2ef16DrawStrategyImplFPQ34nw4r2ef15ParticleManager((char*)*arg1) + 0xAC));
+    r22 = GetNumDrawParticle__Q34nw4r2ef16DrawStrategyImplFPQ34nw4r2ef15ParticleManager(self, r28);
+
+    GXBegin(0x98, 0, (u16)(((r22 + 1) * arg2 + 1) * 2));
+
+    switch (GetStripeTexmapType__Q34nw4r2ef24DrawSmoothStripeStrategyCFRCQ34nw4r2ef18EmitterDrawSetting(self, r21)) {
+    case 0:
+    default:
+        f29 = lbl_805A3078 / (f32)r22;
+        break;
+    case 0x40:
+        f29 = lbl_805A3078;
+        break;
+    }
+
+    r25 = 0;
+    r24 = 1;
+    if (r14 != 0) {
+        r25 = r22;
+        r24 = -1;
+    }
+
+    __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFv(blk[0]);
+    __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFv(blk[1]);
+    __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFv(blk[2]);
+
+    i22 = 0;
+    i21 = 0;
+    __ct__Q34nw4r4math4VEC3Fv(c34);
+    __ct__Q34nw4r4math4VEC3Fv(c28);
+
+    void* obj = r23(r28);
+    CalcVertex__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy6VertexPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3ff(self, blk[0], arg1, arg3, obj, r27, (char*)obj + 0xAC, arg4, f30, f29 * (f32)r25, arg5);
+    r25 += r24;
+
+    if (r14 == 0) {
+        i21 = 1;
+        fn_8018058C((unsigned int*)blk[1], (unsigned int*)blk[0]);
+        *(f32*)(blk[1] + 0x18) = f29 * (f32)r25;
+        __apl__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3((nw4r::math::VEC3*)blk[0], &d);
+        __apl__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3((nw4r::math::VEC3*)(blk[0] + 0xC), &d);
+        r25 += r24;
+        DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, blk[0], blk[0], blk[1], arg3);
+    }
+
+    cur = r26(r28, obj);
+
+    while (cur != 0) {
+        prev = i22;
+        i22 = i21;
+        i21 = (i21 + 1) % 3;
+        p30 = (char*)blk + i21 * 0x1C;
+
+        CalcVertex__Q34nw4r2ef24DrawSmoothStripeStrategyFPQ44nw4r2ef24DrawSmoothStripeStrategy6VertexPQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripeiPQ34nw4r2ef8ParticlePFPQ34nw4r4math4VEC3PQ44nw4r2ef24DrawSmoothStripeStrategy18AheadContextStripePQ34nw4r2ef8Particle_vRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3ff(self, p30, arg1, arg3, cur, r27, (char*)cur + 0xAC, arg4, f30, f29 * (f32)r25, arg5);
+        DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, (char*)blk + prev * 0x1C, (char*)blk + i22 * 0x1C, p30, arg3);
+
+        cur = r26(r28, cur);
+        r25 += r24;
+    }
+
+    if (r14 != 0) {
+        char* p14;
+        char* p16;
+        s32 prev2;
+        prev2 = i22;
+        i22 = i21;
+        i21 = (i21 + 1) % 3;
+        p14 = (char*)blk + i22 * 0x1C;
+        p16 = (char*)blk + i21 * 0x1C;
+        fn_8017EDB8(&t10, (nw4r::math::VEC3*)(p14 + 0xC), &d);
+        fn_8017EDB8(&t1c, (nw4r::math::VEC3*)p14, &d);
+        fn_8018058C((unsigned int*)p16, __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3f((unsigned int*)vtmp, (unsigned int*)&t1c, (unsigned int*)&t10, f29 * (f32)r25));
+        DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, (char*)blk + prev2 * 0x1C, p14, p16, arg3);
+    }
+
+    char* p14 = (char*)blk + i21 * 0x1C;
+    char* p16 = (char*)blk + i22 * 0x1C;
+    DrawSection_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFiRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, arg2, p16, p14, p14, arg3);
+    DrawSectionEnd_BSpline__Q34nw4r2ef24DrawSmoothStripeStrategyFRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6VertexRCQ44nw4r2ef24DrawSmoothStripeStrategy6Vertexi(self, p16, p14, p14, arg3);
     fn_8017F894();
 }
 }
@@ -551,7 +1153,7 @@ extern "C" void __apl__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3(nw4r::math::VEC3* p
 namespace jj_80180554 {
 typedef unsigned int u32;
 
-extern "C" void __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3f(u32* dst, const u32* a, const u32* b, float f) {
+extern "C" u32* __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3f(u32* dst, const u32* a, const u32* b, float f) {
     dst[0] = a[0];
     dst[1] = a[1];
     dst[2] = a[2];
@@ -559,6 +1161,7 @@ extern "C" void __ct__Q44nw4r2ef24DrawSmoothStripeStrategy6VertexFRCQ34nw4r4math
     dst[4] = b[1];
     dst[5] = b[2];
     *reinterpret_cast<float*>(dst + 6) = f;
+    return dst;
 }
 }
 
