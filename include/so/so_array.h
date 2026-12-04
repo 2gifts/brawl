@@ -45,7 +45,11 @@ public:
     virtual T& at(s32 index) = 0;
     virtual const T& at(s32 index) const = 0;
     virtual s32 size() const = 0;
+#ifdef SO_ARRAY_FIXED_EXTERNAL_IS_EMPTY
+    virtual bool isEmpty() const;
+#else
     virtual bool isEmpty() const { return this->size() == 0; }
+#endif
 #ifdef SO_EFFECT_ARRAY_DTOR_EXTERN
     // BYTES: soEffectModuleImpl emits this destructor out of line and still inlines it into the list destructor.
     virtual ~soArrayFixed();
@@ -53,6 +57,11 @@ public:
     virtual ~soArrayFixed() { };
 #endif
 };
+
+#ifdef SO_ARRAY_FIXED_EXTERNAL_IS_EMPTY
+template <class T>
+bool soArrayFixed<T>::isEmpty() const { return this->size() == 0; }
+#endif
 
 template<typename T>
 class soArrayFixedNull : soArrayFixed<T> {
@@ -461,6 +470,13 @@ public:
 #ifdef SO_ARRAY_LIST_CTOR_FLAG
     // MATCH-ONLY: the Pikmin troops manager calls the list constructor from sora_melee with a zero second argument.
     soArrayList(s32 flag);
+#endif
+
+#ifdef SO_ARRAY_LIST_CTOR_FLAG_DEFINE
+    // MATCH-ONLY: sora_melee's out-of-line list constructor taking an ignored argument.
+    soArrayList(s32 flag) : m_freeIndex(End), m_topIndex(End), m_lastIndex(End) {
+        clear();
+    }
 #endif
 
     virtual bool isNull() const;

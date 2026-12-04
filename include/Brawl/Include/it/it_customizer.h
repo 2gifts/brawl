@@ -199,8 +199,14 @@ public:
 static_assert(sizeof(itHarisenCustomizer) == 12, "Class is wrong size!");
 
 class itKusudamaCustomizer : public itCustomizer<itKusudamaCustomizer> {
+#ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
+public:
+    virtual ~itKusudamaCustomizer() {}
+    virtual bool isUsePhysics(BaseItem* item) { return true; }
+#else
     virtual ~itKusudamaCustomizer();
     virtual bool isUsePhysics(BaseItem* item);
+#endif
 };
 static_assert(sizeof(itKusudamaCustomizer) == 12, "Class is wrong size!");
 
@@ -247,8 +253,14 @@ class itRipStickCustomizer : public itCustomizer<itRipStickCustomizer> {
 static_assert(sizeof(itRipStickCustomizer) == 12, "Class is wrong size!");
 
 class itRipStickFlowerCustomizer : public itCustomizer<itRipStickFlowerCustomizer> {
+#ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
+public:
+    virtual ~itRipStickFlowerCustomizer() {}
+    virtual bool isUsePhysics(BaseItem* item) { return true; }
+#else
     virtual ~itRipStickFlowerCustomizer();
     virtual bool isUsePhysics(BaseItem* item);
+#endif
 };
 static_assert(sizeof(itRipStickFlowerCustomizer) == 12, "Class is wrong size!");
 
@@ -328,8 +340,14 @@ class itStarRodCustomizer : public itCustomizer<itStarRodCustomizer> {
 static_assert(sizeof(itStarRodCustomizer) == 12, "Class is wrong size!");
 
 class itStarRodShotCustomizer : public itCustomizer<itStarRodShotCustomizer> {
+#ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
+public:
+    virtual ~itStarRodShotCustomizer() {}
+    virtual itParam::KineticFlag getKineticFlags(BaseItem* item) { return itParam::KineticFlag(4); }
+#else
     virtual ~itStarRodShotCustomizer();
     virtual itParam::KineticFlag getKineticFlags(BaseItem* item);
+#endif
 };
 static_assert(sizeof(itStarRodShotCustomizer) == 12, "Class is wrong size!");
 
@@ -377,8 +395,14 @@ class itWarpstarCustomizer : public itCustomizer<itWarpstarCustomizer> {
 static_assert(sizeof(itWarpstarCustomizer) == 12, "Class is wrong size!");
 
 class itAroarosCustomizer : public itCustomizer<itAroarosCustomizer> {
+#ifdef IT_CUSTOMIZER_DTORS_UNIT // the unit defines these inline (weak)
+public:
+    virtual ~itAroarosCustomizer() {}
+    virtual itParam::KineticFlag getKineticFlags(BaseItem* item) { return itParam::KineticFlag(0x18); }
+#else
     virtual ~itAroarosCustomizer();
     virtual itParam::KineticFlag getKineticFlags(BaseItem* item);
+#endif
 };
 static_assert(sizeof(itAroarosCustomizer) == 12, "Class is wrong size!");
 

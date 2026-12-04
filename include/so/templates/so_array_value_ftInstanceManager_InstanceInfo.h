@@ -15,6 +15,9 @@ public:
     u32 unkc;
     u32 unk10;
     u32 unk14;
+#ifdef FT_INSTANCE_INFO_DTOR
+    ~InstanceInfo() { }
+#endif
 };
 };
 static_assert(sizeof(ftInstanceManager::InstanceInfo) == 24, "Class is wrong size!");

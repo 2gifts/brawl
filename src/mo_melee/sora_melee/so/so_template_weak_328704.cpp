@@ -1,0 +1,59 @@
+#define FT_MODULE_BUILDER
+#define SO_NULLABLE_INLINE_CTOR
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_SHARED_ARRAYS_1
+#define WN_ARTICLE_ANIMCMD_INT
+#define FT_REL_LINK_EXTERN
+#include <new>
+#include <wn/wn_module_accesser_builder.h>
+#include <so/so_module_accesser.h>
+#include <so/status/so_status_module_impl.h>
+#include <so/work/so_work_manage_module_impl.h>
+#include <so/stageobject.h>
+
+// The thunder jolt 2 article (sora_melee wn_pikachu_thunder_jolt2): only its vtable shape and the members the status process
+// reads are described here, the thunks of its virtual table are weak code of this range. The bodies stay in the article unit;
+// the builder's module storage is not reconstructed.
+struct wnPikachuThunderJolt2Param {
+    u8 unk0[0x10];
+    s32 unk10;
+};
+class wnPikachuThunderJolt2ModuleAccesserBuildConfig { };
+template <>
+class wnWeaponBuilder<wnPikachuThunderJolt2ModuleAccesserBuildConfig> : public Weapon {
+public:
+    wnWeaponBuilder() : Weapon(0, 0, 0, 0, 0, 0, 0) { }
+    virtual ~wnWeaponBuilder() { }
+    virtual void deactivateDescendantForce() { }
+};
+
+class wnPikachuThunderJolt2 : public wnWeaponBuilder<wnPikachuThunderJolt2ModuleAccesserBuildConfig> {
+public:
+    u8 m_storage[0x1FB8 - sizeof(Weapon)];
+    const wnPikachuThunderJolt2Param* m_param; // +0x1FB8
+    u8 m_storage2[0x1FC4 - 0x1FBC];
+    wnPikachuThunderJolt2() { }
+    virtual ~wnPikachuThunderJolt2() { }
+    virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+        Weapon::notifyEventCollisionAttack(power, collisionLog, moduleAccesser);
+    }
+};
+
+// MATCH-ONLY: instantiates the article vtable and its thunks.
+wnPikachuThunderJolt2* so_template_weak_328704_matchJolt(wnPikachuThunderJolt2* jolt) {
+    return new (jolt) wnPikachuThunderJolt2;
+}
+
+class wnPikachuThunderJolt2StatusUniqProcessRegular : public soStatusUniqProcess {
+public:
+    virtual ~wnPikachuThunderJolt2StatusUniqProcessRegular();
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
+};
+
+void wnPikachuThunderJolt2StatusUniqProcessRegular::initStatus(soModuleAccesser* moduleAccesser) {
+    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    wnPikachuThunderJolt2& jolt = dynamic_cast<wnPikachuThunderJolt2&>(moduleAccesser->getStageObject());
+    work.setFlag(false, 0x12000003);
+    work.setInt(jolt.m_param->unk10, 0x10000005);
+}
