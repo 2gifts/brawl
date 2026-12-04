@@ -233,7 +233,7 @@ extern "C" void fn_80291DE8(float *dst, const float *src) {
 } // namespace jj_fn_80291DE8
 
 // TODO: clean up, give variables real names
-extern "C" void fn_80290AC0(void) {}
+extern "C" void fn_80290AC0(void*) {}
 
 extern "C" void fn_802915BC(void* self, unsigned char value) {
     *(unsigned char*)((unsigned char*)self + 0x0) = value;
@@ -436,3 +436,45 @@ extern "C" void fn_8029193C(float *dst, const float *src) {
 }
 }
 
+
+// hkPoweredChain_BuildConstraintMatrixAndLuDecomposition
+namespace hkPoweredChainBuildLu {
+struct Bool8 {
+    unsigned char v;
+};
+struct Mat48 {
+    float v[48];
+} __attribute__((aligned(16)));
+extern "C" void fn_80290BE4(int i, void* a, void* c, void* d, void* e, void* f, void* out);
+extern "C" void fn_80291284(int i, void* c, void* d, void* e, void* f, void* out);
+extern "C" void fn_80291C70(unsigned char* flag, char* base, char* motors, Mat48* tmp, Mat48** prev);
+extern "C" void fn_80290AC0(void*);
+extern "C" void fn_80290AC4(float*);
+extern "C" void fn_802915BC(void* self, unsigned char value);
+
+extern "C" void fn_8029098C(int n, void* a, char* motors, void* c, void* d, void* e, void* f, char* matrices) {
+    Mat48 tmp;
+    fn_80290AC0(&tmp);
+    fn_80290AC4(tmp.v);
+    Mat48* prev = &tmp;
+    char* m = matrices;
+    int i;
+    for (i = 0; i < n; i++) {
+        fn_80290BE4(i, a, c, d, e, f, m + 0x240);
+        if (i < n - 1) {
+            fn_80291284(i, c, d, e, f, m + 0x300);
+        } else {
+            fn_80290AC4((float*)(m + 0x300));
+        }
+        m += 0x3c0;
+    }
+    for (i = 0; i < n; i++) {
+        Bool8 last;
+        fn_802915BC(&last, (n - 1 - i) != 0);
+        Bool8 copy = last;
+        fn_80291C70(&copy.v, matrices, motors, &tmp, &prev);
+        motors += 0x4c;
+        matrices += 0x3c0;
+    }
+}
+} // namespace hkPoweredChainBuildLu
