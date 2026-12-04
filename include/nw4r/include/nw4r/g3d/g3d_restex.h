@@ -18,6 +18,8 @@ namespace nw4r {
             s32 m_dataOffset; // 0x10
             s32 m_nameOffset;
             u32 m_flags; // 0x18, HYPOTHESIS: bit 0 = has palette
+            u16 m_width; // 0x1C HYPOTHESIS: the size in pixels (as in the ogws TEX0 header)
+            u16 m_height; // 0x1E
         };
 
         class ResTex : public ResCommon<ResTexData> {

@@ -117,7 +117,6 @@ static_assert(sizeof(IfCoinShooterLabelCounter) == 0x50, "Class is the wrong siz
 // HYPOTHESIS: stand-ins: IfRewardListTask::isLoadFinish, and srReportLessMastar (a report printf, fn_80101810).
 extern "C" bool fn_800FA740(IfRewardListTask* task);
 extern "C" void fn_80101810(...);
-extern "C" void fn_800FA7B8(IfRewardListTask* task, u32 id, int count, char* buf1, int size, char* buf2, const char* title);
 
 namespace {
 
@@ -531,7 +530,7 @@ void IfCoinShooterLabel::create(Type type, int value, u32 sealId) {
         char texName[0x40];
         // A number and a seal: the reward list gets the seal (its "stickers" list), the Counter shows the seal's picture.
         IfRewardListTask* task = lbl_805A0310->m_rewardTask.get();
-        fn_800FA7B8(task, sealId, value, reinterpret_cast<char*>(task) + 0x13A6, 0x400, reinterpret_cast<char*>(task) + 0x23A6,
+        task->add(sealId, value, task->unk13A6, 0x400, &task->unk23A6,
                     "\x83\x56\x81\x5B\x83\x8B");
         IfCoinShooterLabelCounter* counter = new (Heaps::MenuInstance) IfCoinShooterLabelCounter(this, type, value, sealId);
         IfCoinShooter* shooter = lbl_805A0310;
@@ -693,7 +692,6 @@ void IfCoinShooter::loadResource() {
 // HYPOTHESIS: data and helpers that part A owns (.bss / .sbss of the unit) and stand-ins for the callees of other units.
 extern IfCoinShooter* lbl_805A0310;                        // the HUD instance
 extern "C" bool fn_800FA740(IfRewardListTask* task);       // IfRewardListTask::isLoadFinish
-extern "C" void fn_800FA6CC(IfRewardListTask* task);       // IfRewardListTask::show
 // IfRewardListTask::create: the parameters of the notice (see IfCoinShooterRewardParam) and the heaps of the task and its files
 struct IfCoinShooterRewardParam {
     nw4r::g3d::ResFile m_infoRes;       // 0x00 the HUD resource (info_coin_shooter)
@@ -711,7 +709,6 @@ static_assert(sizeof(IfCoinShooterRewardParam) == 0x30, "Class is the wrong size
 extern "C" IfRewardListTask* fn_800F7CCC(IfCoinShooterRewardParam* param, Heaps::HeapType heap, Heaps::HeapType resHeap);
 // ScnGroup::Construct: a group of scene objects for at most `capacity` children
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, int capacity);
-// IfRewardListTask::add: an entry for the notice (the id, how many, two work buffers inside the task and their size, the title)
 
 // Plays an animation of an object by its number: the name is the name of the model, the separator and the number.
 static inline void changeNodeAnim(MuObject* object, int no) {
@@ -801,7 +798,7 @@ void IfCoinShooter::onUpdate() {
         g_gfPadSystem->getSysPadStatus(m_decisionPad, &pad);
         u32 pressed = pad.m_buttonsPressedThisFrame.bits;
         if ((pressed & GF_PAD_BUTTON_BIT_B) || (pressed & GF_PAD_BUTTON_BIT_START)) {
-            fn_800FA6CC(m_rewardTask.get());
+            m_rewardTask->show();
             g_gfApplication->setPause(1, 0);
             g_sndSystem->playSE(static_cast<SndID>(5), -1, 0, 0, -1);
             g_sndSystem->setBGMVol(true, 0.75f);
@@ -910,8 +907,8 @@ void IfCoinShooter::showFigure(IfFigureLoader::EntryRef* entry) {
     }
     if (ready) {
         IfRewardListTask* task = m_rewardTask.get();
-        fn_800FA7B8(task, entry->m_entry->m_figId, 1, reinterpret_cast<char*>(task) + 0x3A4, 0x400,
-                    reinterpret_cast<char*>(task) + 0x13A4, "\x83\x74\x83\x42\x83\x4C\x83\x85\x83\x41");
+        task->add(entry->m_entry->m_figId, 1, task->unk3A4, 0x400,
+                    &task->unk13A4, "\x83\x74\x83\x42\x83\x4C\x83\x85\x83\x41");
         IfFigureLoader::Entry* taken = entry->m_entry;
         entry->m_entry = NULL;
         if (m_figEntry.m_entry) {

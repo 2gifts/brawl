@@ -14,6 +14,7 @@
 
 #include <mu/menu.h>
 #include <mu/mu_adv_result.h>
+#include <if/if_reward_list_task.h>
 #include <mu/mu_menu_controller.h>
 #include <new>
 #include <ty/ty_seal_listmng.h>
@@ -23,10 +24,8 @@
 extern "C" void fn_800AD87C(void* manager, int flag);
 // The list of names that the screen shows: create(description, heap, heap), add(...), show() and isLoadFinish()
 struct muAdvResultListDesc;
-extern "C" muAdvResultListDisp* fn_800F7CCC(muAdvResultListDesc* desc, int heap, int heap2);
-extern "C" void fn_800FA7B8(muAdvResultListDisp* disp, u32 id, int unk, void* bufA, int sizeA, void* bufB, const char* label);
-extern "C" void fn_800FA6CC(muAdvResultListDisp* disp);
-extern "C" bool fn_800FA740(muAdvResultListDisp* disp);
+extern "C" IfRewardListTask* fn_800F7CCC(muAdvResultListDesc* desc, int heap, int heap2);
+extern "C" bool fn_800FA740(IfRewardListTask* disp);
 // The scene module: the loader of the pack (load(heap, path, archive, size) and isLoaded()); deleting it frees the resource
 extern "C" void fn_1_3C68(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size);
 // gfSceneRoot::layerUpdateFrame(layer), gfSceneRoot::removeInfoCamResAnm() and gfSceneRoot::setInfoCamResAnm(animation)
@@ -145,7 +144,7 @@ muAdvResultTask::~muAdvResultTask() {
         delete m_objects[i];
     }
     g_gfSceneRoot->removeInfoCamResAnm();
-    m_msg->detachMuObject(m_listDisp->m_object);
+    m_msg->detachMuObject(m_listDisp->unk268.get());
     if (m_msg != NULL) {
         delete m_msg;
         m_msg = NULL;
@@ -173,7 +172,7 @@ void muAdvResultTask::initMsg() {
     m_unk118 = reinterpret_cast<int>(m_archive->getData(0, Data_Type_Misc, 0x28, 0xFFFE));
     m_unk120 = reinterpret_cast<int>(m_archive->getData(0, Data_Type_Misc, 0x32, 0xFFFE));
     m_msg->setMsgData(m_archive->getData(0, Data_Type_Misc, 0x1E, 0xFFFE));
-    MuObject* object = m_listDisp->m_object;
+    MuObject* object = m_listDisp->unk268.get();
     m_msg->attachScnMdlSimple(1, object->m_sceneModel, 0, 0.041666668f);
     m_msg->setAlignMode(1, MuMsg::Align_Left);
     m_msg->setFontColor(1, 0, 0, 0, 0xFF);
@@ -202,12 +201,11 @@ void muAdvResultTask::initMsg() {
 
 // Puts the three lists (stickers, trophies and music) into the list of names.
 void muAdvResultTask::listDisp() {
-    u8* disp = reinterpret_cast<u8*>(m_listDisp);
     if (m_lists[0] != NULL) {
         m_lists[0]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[0]->getCount()); i++) {
             u32 id = m_lists[0]->getId();
-            fn_800FA7B8(m_listDisp, id, 1, disp + 0x3A4, 0x400, disp + 0x13A4, "\x83\x74\x83\x42");
+            m_listDisp->add(id, 1, m_listDisp->unk3A4, 0x400, &m_listDisp->unk13A4, "\x83\x74\x83\x42");
             m_lists[0]->next();
         }
     }
@@ -215,7 +213,7 @@ void muAdvResultTask::listDisp() {
         m_lists[1]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[1]->getCount()); i++) {
             u32 id = m_lists[1]->getId();
-            fn_800FA7B8(m_listDisp, id, 1, disp + 0x13A6, 0x400, disp + 0x23A6, "\x83\x56\x81\x5B");
+            m_listDisp->add(id, 1, m_listDisp->unk13A6, 0x400, &m_listDisp->unk23A6, "\x83\x56\x81\x5B");
             m_lists[1]->next();
         }
     }
@@ -223,11 +221,11 @@ void muAdvResultTask::listDisp() {
         m_lists[2]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[2]->getCount()); i++) {
             u32 id = m_lists[2]->getId();
-            fn_800FA7B8(m_listDisp, id, 1, disp + 0x23A8, 0x100, disp + 0x27A8, "BGM");
+            m_listDisp->add(id, 1, m_listDisp->unk23A8, 0x100, &m_listDisp->unk27A8, "BGM");
             m_lists[2]->next();
         }
     }
-    fn_800FA6CC(m_listDisp);
+    m_listDisp->show();
 }
 
 void muAdvResultTask::processDefault() {
@@ -250,7 +248,7 @@ void muAdvResultTask::processDefault() {
 // A button skips the animation of the list to its end, and when it is over it leaves the screen.
 void muAdvResultTask::controllProc() {
     if (m_listDisp != NULL) {
-        MuObject* object = m_listDisp->m_object;
+        MuObject* object = m_listDisp->unk268.get();
         if (m_inputWait > 0) {
             m_inputWait--;
             if (m_inputWait > 0) {

@@ -662,7 +662,7 @@ extern u8 lbl_33_data_3D4[];
 extern u8 lbl_33_data_3DC[];
 void* getData__9gfArchiveFi11ARCNodeTypeiUs(void*, int, int, int, u16);
 void* fn_800F7CCC(Param*, int, int);
-void fn_800FA7B8(void*, int, int, void*, int, void*, void*);
+void add__16IfRewardListTaskFUliPQ216IfRewardListTask5EntryUlPUsPCc(void*, int, int, void*, int, void*, void*);
 void exit__6gfTaskFv(void*);
 
 void fn_33_1B3C(Self* self) {
@@ -702,7 +702,7 @@ void fn_33_1B3C(Self* self) {
     if (self->a != 0) {
         for (int i = 0; i < self->a->m1(); ) {
             int id = self->a->m5();
-            fn_800FA7B8(self->work, id, 1, (char*)self->work + 0x3A4, 0x400, (char*)self->work + 0x13A4, lbl_33_data_3C8);
+            add__16IfRewardListTaskFUliPQ216IfRewardListTask5EntryUlPUsPCc(self->work, id, 1, (char*)self->work + 0x3A4, 0x400, (char*)self->work + 0x13A4, lbl_33_data_3C8);
             i++;
             self->a->m7();
         }
@@ -710,7 +710,7 @@ void fn_33_1B3C(Self* self) {
     if (self->b != 0) {
         for (int i = 0; i < self->b->m1(); ) {
             int id = self->b->m5();
-            fn_800FA7B8(self->work, id, 1, (char*)self->work + 0x13A6, 0x400, (char*)self->work + 0x23A6, lbl_33_data_3D4);
+            add__16IfRewardListTaskFUliPQ216IfRewardListTask5EntryUlPUsPCc(self->work, id, 1, (char*)self->work + 0x13A6, 0x400, (char*)self->work + 0x23A6, lbl_33_data_3D4);
             i++;
             self->b->m7();
         }
@@ -718,7 +718,7 @@ void fn_33_1B3C(Self* self) {
     if (self->c != 0) {
         for (int i = 0; i < self->c->m1(); ) {
             int id = self->c->m5();
-            fn_800FA7B8(self->work, id, 1, (char*)self->work + 0x23A8, 0x100, (char*)self->work + 0x27A8, lbl_33_data_3DC);
+            add__16IfRewardListTaskFUliPQ216IfRewardListTask5EntryUlPUsPCc(self->work, id, 1, (char*)self->work + 0x23A8, 0x100, (char*)self->work + 0x27A8, lbl_33_data_3DC);
             i++;
             self->c->m7();
         }
