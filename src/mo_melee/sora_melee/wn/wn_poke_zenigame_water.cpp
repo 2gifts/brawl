@@ -1,13 +1,58 @@
-#include <ft/builder/ft_builder_animcmd.h>
-#include <so/article/so_article_mediator_null.h>
+#define WN_STATUS_MODULE_KIND_COUNT_ZERO // BYTES: the status module is built with a status kind count of 0 (ft_builder_status.h)
+#define WN_ZELDA_BUILDER_CTOR_WEAK // the module accesser builder constructor is a weak symbol of this unit
+#define WN_EVENT_UNIT_DTOR_INLINE // BYTES: the inside event builder destructor expands the event unit destructors
+#define SO_EVENT_OBSERVER_MANAGE_S16 // the observer registration keeps the manage id as the s16 the article returns (so_event_presenter.h)
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // the kinetic builder destructor this unit owns expands the empty mediator destructor
+#define SO_OTHER_ANIM_CTOR // BYTES: the sora_melee motion builder constructs and destroys its other-animation slot
+#define FT_MODULE_BUILDER
+#define WN_POKE_ZENIGAME_WATER_UNIT // the article unit mode of this source (the real class and its builders)
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_STATUS_NO_TAIL
+#define WN_TRANSITION_CTOR_INLINE
+#define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: without it the hierarchy destructor is never_inline
+#define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
+#define WN_ANIMCMD_PRESENTER_LOCAL_STORE // the interpreters' presenters take the list from the lookup as a value
+#define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk
+#define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
+#include <wn/wn_module_accesser_builder.h>
 #include <wn/poke/wn_poke_zenigame_water.h>
 #include <wn/wn_class_info_impl.h>
 #include <so/so_module_accesser.h>
+#include <so/status/so_status_module_impl.h>
 #include <so/kinetic/so_kinetic_module_impl.h>
 #include <so/reflect/so_reflect_module.h>
-#include <so/status/so_status_module_impl.h>
 #include <wn/wn_kinetic_energy_normal.h>
+#include <so/work/so_work_manage_module_impl.h>
 #include <math.h>
+
+// BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
+
+wnPokeZenigameWater::wnPokeZenigameWater(s32 articleId, const wnArticleBuildInfo& info, const wnPokeZenigameWaterData* data) :
+    wnWeaponBuilder<wnPokeZenigameWaterModuleAccesserBuildConfig>(
+        "PokeZenigameWater", articleId, info,
+        wnModuleAccesserBuildData(0x5f, data, info.getHeapModule()->getInstanceHeap(),
+            info.getHeapModule()->getNWModelInstanceHeap(), info.getHeapModule()->getNWMotionInstanceHeap(),
+            static_cast<u8>(data->m_resGroupNo), -1, &m_paramAccesser, 0, 0, 0, 0, 0, 0, 0)),
+    m_param(data->m_param), m_paramAccesser(data->m_param) {
+    Weapon::deactivate(false);
+}
+
+// The weak builders this unit owns in the link order (the other units with the same configurations reuse them).
+typedef wnPokeZenigameWaterModuleAccesserBuildConfig ZwBC;
+template soStatusModuleBuilder<ZwBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPokeZenigameWaterModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 // Registers the Pokemon water gun article class (kind 95) in the class info table during static initialization.
 wnClassInfoImpl<95, wnPokeZenigameWater, wnPokeZenigameWaterData> g_wnPokeZenigameWaterClassInfo;
@@ -25,8 +70,11 @@ void wnPokeZenigameWater::updateNodeSRT() {
     rotation = m_moduleAccesser->getPostureModule().getRot(0);
     wnKineticEnergyNormal& normal =
         dynamic_cast<wnKineticEnergyNormal&>(*m_moduleAccesser->getKineticModule().getEnergy(0));
-    Vec2f speed = normal.getSpeed();
-    rotation.m_z = 57.29578f * (float)atan2(speed.m_y, speed.m_x);
+    Vec2f speed;
+    Vec2f::copy(speed, normal.getSpeed());
+    float x = speed.m_x;
+    float y = speed.m_y;
+    rotation.m_z = 57.29578f * (float)atan2(y, x);
     m_moduleAccesser->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
 }
 
@@ -52,88 +100,4 @@ bool wnPokeZenigameWater::reflect() {
     m_moduleAccesser->getKineticModule().mulSpeed(&speed, soKineticEnergy::AttributeFlag(1));
     m_moduleAccesser->getKineticModule().mulAccel(&accel, soKineticEnergy::AttributeFlag(1));
     return false;
-}
-
-#include <mt/mt_vector.h>
-// TODO: clean up, give variables real names
-namespace jj_373A80 {
-extern "C" void* fn_27_373A80(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x428;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3745E8 {
-extern "C" void* fn_27_3745E8(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x90;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_376050 {
-struct Vec { float x,y,z; };
-struct Posture {
- virtual void isNull(); virtual void slot1(); virtual void slot2(); virtual void slot3();
- virtual Vec slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
- virtual void slot8(); virtual void slot9(); virtual void slot10(); virtual void slot11();
- virtual void slot12(); virtual void slot13(); virtual Vec slot14(int);
- virtual void slot15(); virtual void slot16(); virtual void slot17(); virtual void slot18();
- virtual void slot19(); virtual void slot20(); virtual void slot21(); virtual float slot22();
-};
-struct Energy {
- virtual void isNull(); virtual void slot1(); virtual void slot2(); virtual void slot3();
- virtual void slot4(); virtual void slot5(); virtual void* slot6(int);
-};
-
-struct Speed {
- virtual void slot0(); virtual void slot1(); virtual Vec2f slot2();
-};
-struct Pad { int a,b; };
-struct Model : Pad {
- virtual void isNull(); virtual void slot1(); virtual void slot2(); virtual void slot3();
- virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
- virtual void slot8(); virtual void slot9(); virtual void slot10(); virtual void slot11();
- virtual void slot12(); virtual void slot13(); virtual void slot14(); virtual void slot15();
- virtual void slot16(); virtual void slot17(); virtual void slot18(); virtual void slot19();
- virtual void slot20(); virtual void slot21(); virtual void slot22(int, Vec*, Vec*, Vec*);
-};
-struct Modules { char pad0[4]; Model* model; char pad8[4]; Posture* posture; char pad10[0x6c]; Energy* energy; };
-struct Actor { char pad[0xd8]; Modules* modules; };
-struct Object { char pad[0x60]; Actor* actor; };
-extern "C" void* __dynamic_cast(void*, long, const void*, const void*, long);
-extern "C" char __RTTI__21wnKineticEnergyNormal[], __RTTI__15soKineticEnergy[];
-extern "C" float lbl_27_rodata_7BF4;
-extern "C" void fn_27_376050(Object* object) {
- Vec scale;
- scale.x = scale.y = scale.z = object->actor->modules->posture->slot22();
- Vec position;
- Vec rotation;
- rotation = object->actor->modules->posture->slot4();
- position = object->actor->modules->posture->slot14(0);
- Speed* speed = (Speed*)__dynamic_cast(object->actor->modules->energy->slot6(0), 0, __RTTI__21wnKineticEnergyNormal, __RTTI__15soKineticEnergy, 1);
- Vec2f v;
- Vec2f::copy(v, speed->slot2());
- float x = v.m_x;
- float y = v.m_y;
- position.z = lbl_27_rodata_7BF4 * (float)atan2(y, x);
- object->actor->modules->model->slot22(0, &scale, &position, &rotation);
-}
-}
-
-void operator delete(void* p);
-// TODO: clean up, give variables real names
-namespace jj_373A40 {
-
-extern "C" void* __dt__32wnPokeZenigameWaterParamAccesserFv(void* p, int n) {
-    if (p != 0 && n > 0) {
-        operator delete(p);
-    }
-    return p;
-}
-}
-
-
-// HYPOTHESIS: the builder's deactivateDescendantForce ignores the builder and calls deactivate() on the shared null article mediator.
-extern "C" void fn_27_376590(void*) {
-    soSingletonHolder<soArticleMediatorNull>::getInstance()->deactivate();
 }
