@@ -1,3 +1,5 @@
+#define GR_LINEWORK_VALID_FLAG_FIRST
+#define GR_COLL_LINE_MATERIAL_BYTE
 #include <mt/mt_vector.h>
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_manager.h>
@@ -210,9 +212,8 @@ u32 grCollStatus::getTouchLineId(TouchId touchId) {
 }
 
 int grCollStatus::getTouchLineMaterialType(TouchId touchId) {
-    grCollisionLineWork* work = &m_collLineWorkArray[touchId];
-    if (work->isValid() && isTouch(touchId) == true) {
-        return work->m_collisionLine->m_materialType;
+    if (m_collLineWorkArray[touchId].isValid() && isTouch(touchId) == true) {
+        return m_collLineWorkArray[touchId].m_collisionLine->m_materialType;
     }
     return 0;
 }
@@ -844,4 +845,3 @@ extern "C" void create__12grCollStatusFiQ212grCollStatus7Settingi(Heaps::HeapTyp
     }
 }
 }
-
