@@ -240,51 +240,6 @@ void scSelChar::start() {
     memset(m_color, 0, sizeof(m_color));
 }
 
-s32 scSelChar::exit() {
-    g_gfApplication->unkD0.startKeepScreen();
-    u8 r, g, b, a;
-    a = m_color[3];
-    b = m_color[2];
-    g = m_color[1];
-    r = m_color[0];
-    gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
-    frameBuffer->m_clearColor.r = r;
-    frameBuffer->m_clearColor.g = g;
-    frameBuffer->m_clearColor.b = b;
-    frameBuffer->m_clearColor.a = a;
-    if (m_task != NULL) {
-        m_task->exit();
-        m_task = NULL;
-    }
-    if (m_unk35C != NULL) {
-        m_unk35C->exit();
-        m_unk35C = NULL;
-    }
-    if (m_unk3AC != NULL) {
-        delete m_unk3AC;
-        m_unk3AC = NULL;
-    }
-    if (m_unk3B0 != NULL) {
-        delete m_unk3B0;
-        m_unk3B0 = NULL;
-    }
-    if (m_archive != NULL) {
-        delete m_archive;
-        m_archive = NULL;
-    }
-    scResourceLoaderEx* loader = m_loader;
-    if (loader != NULL) {
-        delete loader;
-        m_loader = NULL;
-    }
-    scResourceLoaderEx* loader2 = m_loader2;
-    if (loader2 != NULL) {
-        delete loader2;
-        m_loader2 = NULL;
-    }
-    return 0;
-}
-
 s32 scSelChar::process() {
     if (m_task == NULL) {
         if (isLoaded()) {
@@ -360,4 +315,49 @@ muSelCharTask* scSelChar::createTask() {
     param.m_unk40 = 0x27;
     param.m_unk48 = m_unk408;
     return muSelCharTask::create(&param);
+}
+
+s32 scSelChar::exit() {
+    g_gfApplication->unkD0.startKeepScreen();
+    u8 r, g, b, a;
+    a = m_color[3];
+    b = m_color[2];
+    g = m_color[1];
+    r = m_color[0];
+    gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
+    frameBuffer->m_clearColor.r = r;
+    frameBuffer->m_clearColor.g = g;
+    frameBuffer->m_clearColor.b = b;
+    frameBuffer->m_clearColor.a = a;
+    if (m_task != NULL) {
+        m_task->exit();
+        m_task = NULL;
+    }
+    if (m_unk35C != NULL) {
+        m_unk35C->exit();
+        m_unk35C = NULL;
+    }
+    if (m_unk3AC != NULL) {
+        delete m_unk3AC;
+        m_unk3AC = NULL;
+    }
+    if (m_unk3B0 != NULL) {
+        delete m_unk3B0;
+        m_unk3B0 = NULL;
+    }
+    if (m_archive != NULL) {
+        delete m_archive;
+        m_archive = NULL;
+    }
+    scResourceLoaderEx* loader = m_loader;
+    if (loader != NULL) {
+        delete loader;
+        m_loader = NULL;
+    }
+    scResourceLoaderEx* loader2 = m_loader2;
+    if (loader2 != NULL) {
+        delete loader2;
+        m_loader2 = NULL;
+    }
+    return 0;
 }

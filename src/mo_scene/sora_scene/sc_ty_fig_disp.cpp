@@ -136,6 +136,9 @@ void scTyFigDisp::addObjOut(void* obj) {
     m_work->m_root->addObj(1, obj);
 }
 
+// BYTES: nothing in sora_scene calls this (it is last in the unit), but the original REL still has it, so the linker has to keep it.
+#pragma force_active on
 void scTyFigDisp::removeObjIn(void* obj) {
     m_work->m_root->removeObj(0, obj);
 }
+#pragma force_active reset

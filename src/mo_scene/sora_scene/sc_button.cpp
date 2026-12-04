@@ -82,12 +82,38 @@ void scButton::start() {
     fillColor.a = 0xFF;
     m_work->m_contNo = 0;
     GXColor color = fillColor;
-    u32 handle = g_efScreen->requestFill(1.0f, 7, 0x80, &color);
+    u32 handle = g_efScreen->requestFill(0.0f, 7, 0x80, &color);
     m_work->m_fill = handle >> 24;
 }
 
-int scButton::getEndNum() {
-    return m_endNum;
+s32 scButton::process() {
+    if (unkD8_b6 == 1 && !unkD8_b4) {
+        if (m_work->m_unk9) {
+            m_work->m_unk9 = 0;
+            scButtonFill fill;
+            fill.m_index = m_work->m_fill;
+            g_efScreen->cancelFill(reinterpret_cast<efScreenHandle*>(&fill), 30.0f);
+        }
+        if (m_loaderPlayers[0] != NULL) {
+            ftManager* manager = g_ftManager;
+            int entryId = manager->getEntryId(0);
+            if (entryId != -1) {
+                u32 isPractice = m_work->m_task->m_work->m_step == 11;
+                if (m_work->m_isPractice != isPractice) {
+                    m_work->m_isPractice = isPractice;
+                    if (isPractice) {
+                        static_cast<scButtonLoader*>(m_loaderPlayers[0])->startPractice();
+                        OSReport("unlockEntity()\n");
+                        manager->setContNo(entryId, m_work->m_contNo);
+                    } else {
+                        static_cast<scButtonLoader*>(m_loaderPlayers[0])->pausePractice();
+                        OSReport("lockEntity()\n");
+                    }
+                }
+            }
+        }
+    }
+    return scMelee::process();
 }
 
 s32 scButton::exit() {
@@ -133,38 +159,6 @@ void scButton::updateFrame() {
     root->layerUpdateFrame(8);
 }
 
-s32 scButton::process() {
-    if (unkD8_b6 == 1 && !unkD8_b4) {
-        if (m_work->m_unk9) {
-            m_work->m_unk9 = 0;
-            scButtonFill fill;
-            fill.m_index = m_work->m_fill;
-            g_efScreen->cancelFill(reinterpret_cast<efScreenHandle*>(&fill), 4.0f);
-        }
-        if (m_loaderPlayers[0] != NULL) {
-            ftManager* manager = g_ftManager;
-            int entryId = manager->getEntryId(0);
-            if (entryId != -1) {
-                u32 isPractice = m_work->m_task->m_work->m_step == 11;
-                if (m_work->m_isPractice != isPractice) {
-                    m_work->m_isPractice = isPractice;
-                    if (isPractice) {
-                        static_cast<scButtonLoader*>(m_loaderPlayers[0])->startPractice();
-                        OSReport("scButton: practice on
-");
-                        manager->setContNo(entryId, m_work->m_contNo);
-                    } else {
-                        static_cast<scButtonLoader*>(m_loaderPlayers[0])->pausePractice();
-                        OSReport("scButton: practice off
-");
-                    }
-                }
-            }
-        }
-    }
-    return scMelee::process();
-}
-
 bool scButton::setContNo(int contNo) {
     m_work->m_contNo = contNo;
     if (unkD8_b6 == 0 || unkD8_b4 != 0) {
@@ -173,4 +167,8 @@ bool scButton::setContNo(int contNo) {
     ftManager* manager = g_ftManager;
     manager->setContNo(manager->getEntryId(0), contNo);
     return true;
+}
+
+int scButton::getEndNum() {
+    return m_endNum;
 }

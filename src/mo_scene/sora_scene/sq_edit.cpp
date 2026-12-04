@@ -1,3 +1,4 @@
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
 #include <gf/gf_scene.h>
 #include <sq/sq_edit.h>
 #include <sr/sr_common.h>
@@ -11,20 +12,14 @@ void sqEdit::start() {
     unk8 = 2;
 }
 
-void sqEdit::exit() { }
-
 #include <gm/gm_global.h>
 // TODO: clean up, give variables real names
 namespace jj_36744 {
 
 extern "C" {
-void* getInstance__14gfSceneManagerFv();
-void setNextScene__14gfSceneManagerFv(void*, const char*, int);
-void setNextSequence__14gfSceneManagerFv(void*, const char*, int);
 void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
 int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
 int getFighterColorFileNo__6muMenuFii(int, int);
-extern const unsigned char lbl_1_data_8980[];
 }
 
 struct MenuData {
@@ -65,39 +60,37 @@ struct StageEdit {
     unsigned char b14;
 };
 
-struct SceneObj {
-    void* vtable;
-    void* sceneName;
-    int state;
-};
+} // namespace jj_36744
 
-extern "C" void fn_1_36744(SceneObj* self) {
-    const char* base = (const char*)lbl_1_data_8980;
-    void* mgr = getInstance__14gfSceneManagerFv();
+using namespace jj_36744;
 
-    switch (self->state) {
+// The sequence of the edit mode: memory change, the edit selection, the prize check, then the edit scene.
+void sqEdit::setNext() {
+    gfSceneManager* mgr = gfSceneManager::getInstance();
+
+    switch (unk8) {
     case 2:
-        setNextScene__14gfSceneManagerFv(mgr, base + 8, 2);
-        self->state = 0;
+        mgr->setNextScene("scMemoryChange", 2);
+        unk8 = 0;
         break;
 
     case 0:
-        setNextScene__14gfSceneManagerFv(mgr, base + 0x18, 0);
-        self->state = 1;
+        mgr->setNextScene("scEditSelect", 0);
+        unk8 = 1;
         break;
 
     case 1: {
-        int sceneState = *(int*)((char*)getInstance__14gfSceneManagerFv() + 0x284);
+        int sceneState = *(int*)((char*)gfSceneManager::getInstance() + 0x284);
         void* gg = g_GameGlobal;
         switch (sceneState) {
         case 3:
-            setNextSequence__14gfSceneManagerFv(mgr, base + 0x28, 0x16);
-            self->state = 4;
+            mgr->setNextSequence("sqPrizeCheck", 0x16);
+            unk8 = 4;
             return;
         default:
             gmInitGlobalModeMelee__FP17gmGlobalModeMelee(*(void**)((char*)gg + 8));
-            setNextScene__14gfSceneManagerFv(mgr, base + 8, 0x0b);
-            self->state = 3;
+            mgr->setNextScene("scMemoryChange", 0x0b);
+            unk8 = 3;
             return;
         }
     }
@@ -140,8 +133,8 @@ extern "C" void fn_1_36744(SceneObj* self) {
 
         menuData->kind = 0;
         menuData->b99 = 0;
-        setNextScene__14gfSceneManagerFv(mgr, base + 0x38, 0);
-        self->state = 2;
+        mgr->setNextScene("scEdit", 0);
+        unk8 = 2;
         break;
     }
 
@@ -149,5 +142,5 @@ extern "C" void fn_1_36744(SceneObj* self) {
         break;
     }
 }
-}
 
+void sqEdit::exit() { }

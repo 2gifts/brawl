@@ -298,7 +298,7 @@ struct Owner {
     Entry* entries;
 };
 
-extern "C" void setScnAnm__18tyFigDisp1RootTaskFv(Owner* self, int index, int* resource) {
+extern "C" void setScnAnm__18tyFigDisp1RootTaskFiPv(Owner* self, int index, int* resource) {
     Entry* entry;
     void* allocator = gfHeapManager::getMEMAllocator((Heaps::HeapType)0x2a);
     entry = &self->entries[index];
@@ -356,7 +356,7 @@ struct Owner {
 };
 
 extern "C" {
-u32 addObj__18tyFigDisp1RootTaskFv(Owner* self, u32 idx) {
+u32 addObj__18tyFigDisp1RootTaskFiPv(Owner* self, u32 idx) {
     Obj* o = self->slots[idx].obj;
     return o->vf13(o->m_e4);
 }
@@ -396,7 +396,7 @@ struct Holder {
 };
 
 extern "C" {
-void removeObj__18tyFigDisp1RootTaskFv(Holder* self, int idx, int arg) {
+void removeObj__18tyFigDisp1RootTaskFiPv(Holder* self, int idx, int arg) {
     self->entries[idx].obj->target(arg);
 }
 }

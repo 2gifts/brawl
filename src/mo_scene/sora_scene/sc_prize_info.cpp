@@ -10,6 +10,7 @@
 #include <mu/menu.h>
 #include <it/it_manager.h>
 #include <mu/mu_menuroot.h>
+#include <mu/mu_prize_wnd.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <sr/sr_common.h>
 #include <string.h>
@@ -32,6 +33,35 @@ static scPrizeEntry s_prizeShown(0xFF, 1);
 struct scNetFileHandle : gfFileIOHandle {
     scNetFileHandle() { m_request = NULL; }
 };
+
+// A prize that the scene was told to show (12 bytes): what kind of prize it is (0 and 1 are the figures and stickers named by a
+// 16-bit number, 2 carries a flag next to the number, 3 and 4 are named by a plain number).
+struct scPrizeListEntry {
+    int m_kind;
+    union {
+        u16 m_shortId;
+        int m_id;
+    };
+    u8 m_flag;
+};
+
+// HYPOTHESIS: the entry that the prize window takes (muPrizeWndEntry has the same four words), written the way each kind needs it.
+struct scPrizeWndEntry {
+    int m_kind;
+    int m_unk4;
+    union {
+        u16 m_shortId;
+        int m_id;
+    };
+    union {
+        u8 m_flag;
+        int m_word;
+    };
+};
+
+// Makes the window look up the word of a prize of the last kind (the table of the main module), and closes the list.
+extern "C" void fn_800C1B20(muPrizeWndTask* task, scPrizeWndEntry* entry);
+extern "C" void fn_800C07D0(muPrizeWndTask* task);
 
 // The scene of the prize information (module sora_scene): reads the files of the prize window, makes the scene root and leaves
 // the window itself to a task that the scene makes later.
@@ -125,6 +155,71 @@ s32 scPrizeInfo::exit() {
         m_files[i].cancelRequest();
     }
     return 0;
+}
+
+// TODO(match): 83.6%, the code is the same but the saved registers rotate: the target keeps the list pointer and the index in r30/r31
+// (this in r29, the kinds 0..4 in r24..r28); ours puts this in r31.
+void scPrizeInfo::setupPrizes() {
+    scPrizeListEntry* prizes = reinterpret_cast<scPrizeListEntry*>(m_unk374);
+    for (int i = 0; i < m_unk370; i++, prizes++) {
+        switch (prizes->m_kind) {
+        case 0: {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+            scPrizeWndEntry entry;
+            u16 id = prizes->m_shortId;
+            entry.m_kind = 0;
+            entry.m_shortId = id;
+            int bgm = 0x75;
+            if ((id >= 0x5D && id <= 0x7B) || (id >= 0x17F && id <= 0x18A)) {
+                bgm = 0x76;
+            }
+            task->setBgmID(bgm, reinterpret_cast<muPrizeWndEntry*>(&entry));
+            task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
+            break;
+        }
+        case 1: {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+            scPrizeWndEntry entry;
+            entry.m_kind = 1;
+            entry.m_shortId = prizes->m_shortId;
+            task->setBgmID(0x77, reinterpret_cast<muPrizeWndEntry*>(&entry));
+            task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
+            break;
+        }
+        case 2: {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+            scPrizeWndEntry entry;
+            entry.m_kind = 2;
+            entry.m_id = prizes->m_id;
+            entry.m_flag = prizes->m_flag != 0;
+            task->setBgmID(0x79, reinterpret_cast<muPrizeWndEntry*>(&entry));
+            task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
+            break;
+        }
+        case 3: {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+            scPrizeWndEntry entry;
+            int id = prizes->m_id;
+            entry.m_kind = 3;
+            entry.m_id = id;
+            task->setBgmID(id, reinterpret_cast<muPrizeWndEntry*>(&entry));
+            task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
+            break;
+        }
+        case 4: {
+            muPrizeWndTask* task = static_cast<muPrizeWndTask*>(m_task);
+            scPrizeWndEntry entry;
+            int id = prizes->m_id;
+            entry.m_kind = 4;
+            entry.m_id = id;
+            fn_800C1B20(task, &entry);
+            task->setBgmID(id, reinterpret_cast<muPrizeWndEntry*>(&entry));
+            task->appendPrizeList(reinterpret_cast<muPrizeWndEntry*>(&entry));
+            break;
+        }
+        }
+    }
+    fn_800C07D0(static_cast<muPrizeWndTask*>(m_task));
 }
 
 s32 scPrizeInfo::process() {

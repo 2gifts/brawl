@@ -1,10 +1,15 @@
+#include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
+#include <gf/gf_homemenu.h>
 #include <gf/gf_scene.h>
 #include <gf/gf_task.h>
+#include <gm/gm_global.h>
 #include <memory.h>
 #include <mu/menu.h>
 #include <mu/mu_vc_trial.h>
 #include <revolution/vi.h>
+#include <snd/snd_bgm.h>
+#include <string.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
@@ -38,6 +43,58 @@ scVCTrial* scVCTrial::create() {
 
 void scVCTrial::setModule() {
     setLoadModule("sora_menu_main.rel", false);
+}
+
+// The bits of a title flag byte of the trial menu (the layout of muVCTrialTask::Title::m_flags).
+struct scVCTrialFlags {
+    u8 m_isAvailable : 1;
+    u8 m_isNew : 1;
+    u8 m_rest : 6;
+};
+
+// Starts the Home Button menu and the trial menu. When the console was started by the trial of the first title (the
+// boot parameters of the Virtual Console launch), the menu starts on it. The flags of the titles come from the
+// "hide" flags of the save data.
+// TODO(match): about 90%. The five title flags are exact; the original computes all the "new" masks first and then inserts
+// the bits, ours interleaves them.
+void scVCTrial::start() {
+    g_gfHomeMenu->start();
+    int startTitle = -1;
+    gfApplication* app = g_gfApplication;
+    if ((*(int*)((u8*)app + 0xE4) >> 24) == 1) {
+        if (*(int*)((u8*)app + 0x11C) != 0) {
+            char id[8];
+            memcpy(id, (u8*)app + 0x121, 4);
+            id[4] = 0;
+            if (strcmp(s_titleIdTable[0], id) == 0) {
+                startTitle = 0;
+            }
+            *(int*)((u8*)app + 0x11C) = 0;
+        }
+        *(u32*)((u8*)g_gfApplication + 0xE4) &= 0x00FFFFFF;
+        lbl_805A01D8->playBGM(0x2A, 1, 0);
+    }
+    u32* hide = (u32*)g_GameGlobal->getHideEtcAppFlag();
+    u32 flags0 = hide[0];
+    u32 flags1 = hide[1];
+    muVCTrialTask::Param param = {{0x80, 0x80, 0x00, 0x80, 0x80, 0x80, 0x00, 0x00, 0x00, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00, 0x80}, 0};
+    scVCTrialFlags* flags = reinterpret_cast<scVCTrialFlags*>(param.m_titleFlags);
+    flags[2].m_isAvailable = (flags0 >> 10) & 1;
+    flags[2].m_isNew = (u32)__cntlzw(flags0 & 0x10000000) >> 5;
+    flags[6].m_isAvailable = (flags0 >> 12) & 1;
+    flags[6].m_isNew = (u32)__cntlzw(flags0 & 0x40000000) >> 5;
+    flags[7].m_isAvailable = (flags0 >> 14) & 1;
+    flags[7].m_isNew = (u32)__cntlzw(flags1 & 1) >> 5;
+    flags[8].m_isAvailable = (flags0 >> 6) & 1;
+    flags[8].m_isNew = (u32)__cntlzw(flags0 & 0x01000000) >> 5;
+    flags[14].m_isAvailable = (flags0 >> 8) & 1;
+    flags[14].m_isNew = (u32)__cntlzw(flags0 & 0x04000000) >> 5;
+    param.m_title = startTitle;
+    muVCTrialTask* task = muVCTrialTask::create(&param);
+    if (m_task != NULL) {
+        m_task->exit();
+    }
+    m_task = task;
 }
 
 s32 scVCTrial::exit() {

@@ -57,7 +57,9 @@ public:
     };
 
     muMenuController() { fn_800B96E8(this, 0xFF); }
+#ifndef MU_MENU_CONTROLLER_TRIVIAL_DTOR
     ~muMenuController() { }
+#endif // Opt-in for mu_name.cpp: BYTES: the original REL of the naming screen has no weak copy of the destructor (see there).
 
     // The controller whose A button was pressed last (-1 for none).
     static int getAButtonPushedControllerID();

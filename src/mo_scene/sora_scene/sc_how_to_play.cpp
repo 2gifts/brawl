@@ -103,6 +103,6 @@ s32 scHowToPlay::exit() {
 }
 
 void scHowToPlay::setModule() {
-    setLoadModule("sora_menu_boot.rel", false);
     setLoadModule("sora_menu_title.rel", false);
+    setLoadModule("sora_menu_title_sunset.rel", false);
 }

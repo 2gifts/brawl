@@ -12,10 +12,20 @@ mo_menu/mu_name_letter_table.cpp:
 	.data       start:0x00000000 end:0x00000860
 	.bss        start:0x00000008 end:0x000000AC
 
+mo_menu/mu_select_character_name_entry.cpp:
+	.text       start:0x000003B4 end:0x00001CB0
+	.rodata     start:0x00000000 end:0x00000060
+	.data       start:0x00000860 end:0x00003310
+
 mo_menu/mu_name.cpp:
-	.text       start:0x000003B4 end:0x00007668
-	.rodata     start:0x00000000 end:0x00000298
-	.data       start:0x00000860 end:0x00003780
+	.text       start:0x00001CB0 end:0x000049F0
+	.rodata     start:0x00000060 end:0x00000240
+	.data       start:0x00003310 end:0x00003670
+
+mo_menu/mu_name_remote.cpp:
+	.text       start:0x000049F0 end:0x00007668
+	.rodata     start:0x00000240 end:0x00000298
+	.data       start:0x00003670 end:0x00003780
 
 mo_menu/mo_menu.cpp:
 	.text       start:0x00007668 end:0x00007704

@@ -230,6 +230,123 @@ void fn_1_221D0(char* self) {
         }
     }
 }
+
+extern int randi__Fl(long);
+extern int fn_1_229A4();
+extern int fn_1_22B28();
+extern u8 gmGetMeleeCPULevel__FUc(u8);
+extern unsigned int* gmGetItemSwitchData_NormalStage__Fi(int);
+extern void fn_8010F960(unsigned short, void*, void*, int);
+extern void fn_27_23BB10(void*);
+
+// Sets up the melee of the title demo (the fight that plays when the title waits): the rule is time, stock or coin in
+// turn (the last one is kept in lbl_1_data_6D60, the next is picked from it), the stage and the four fighters are random.
+// The bytes 8..0xC of the melee data are flag fields (see the masks).
+struct TitleMeleeFlags {
+    u8 pad0[8];
+    u8 mode : 6, low : 2;                          // 0x08
+    u8 rule : 3, count : 3, flag9_2 : 1, flag9_1 : 1; // 0x09
+    u8 flagA_80 : 1, flagA_40 : 1, flagA_20 : 1, restA : 5; // 0x0A
+    u8 restB : 5, flagB_04 : 1, flagB_02 : 1, flagB_01 : 1; // 0x0B
+    u8 flagC_80 : 1, restC : 7; // 0x0C
+};
+
+struct LoaderFlags {
+    char pad[0x5D];
+    u8 b7 : 1;
+    u8 rest : 7;
+};
+
+#define LAST_RULE (*(int*)lbl_1_data_6D60)
+
+// TODO(match): about 97%. The original dispatches the switch on the rule with the test for 1 first (ours tests 2 first) and
+// keeps the stock in r28 and the fighter pointer in r29 (ours: r29 and r28).
+void fn_1_2268C(void*) {
+    u8* mode = (u8*)g_GameGlobal[2];
+    TitleMeleeFlags* flags = (TitleMeleeFlags*)mode;
+    int stock = 3;
+    gmInitGlobalModeMelee__FP17gmGlobalModeMelee(mode);
+    int rule;
+    if (LAST_RULE == -1) {
+        LAST_RULE = randi__Fl(3);
+        rule = LAST_RULE;
+    } else {
+        LAST_RULE = (1 + randi__Fl(2) + LAST_RULE) % 3;
+        rule = LAST_RULE;
+    }
+    switch (rule) {
+    default:
+        flags->rule = 0;
+        *(int*)(mode + 0x20) = (randi__Fl(4) + 2) * 3600;
+        flags->flagC_80 = 0;
+        flags->flagB_04 = 1;
+        break;
+    case 1:
+        flags->rule = 1;
+        stock = (s8)(randi__Fl(8) + 2);
+        flags->flagC_80 = 1;
+        flags->flagB_04 = 0;
+        break;
+    case 2:
+        flags->rule = 2;
+        *(int*)(mode + 0x20) = (randi__Fl(4) + 2) * 3600;
+        flags->flagC_80 = 1;
+        flags->flagB_04 = 1;
+        break;
+    }
+    int stage = fn_1_22B28();
+    *(s16*)(mode + 0x1A) = stage;
+    flags->mode = 0x21;
+    int zero = 0;
+    mode[0x14] = zero;
+    mode[0x13] = zero;
+    flags->flag9_2 = 1;
+    flags->flagA_80 = 1;
+    flags->flagA_20 = 1;
+    *(float*)(mode + 0x4C) = 1.0f;
+    flags->flagB_02 = 0;
+    unsigned int* items = gmGetItemSwitchData_NormalStage__Fi((unsigned short)stage);
+    items[2] &= ~0x800;
+    items[2] &= ~0x200000;
+    items[2] &= ~0x2;
+    items[3] &= ~0x40000;
+    items[0] &= ~0xE0000;
+    *(u64*)(mode + 0x30) = *(u64*)items;
+    *(unsigned int*)(mode + 0x38) = items[2];
+    *(unsigned int*)(mode + 0x3C) = items[3];
+    mode[0x16] = 2;
+    u8* fighter = mode;
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
+        fighter[0x98] = fn_1_229A4();
+        fighter[0x99] = 1;
+        fighter[0xB6] = zero;
+        fighter[0xB7] = gmGetMeleeCPULevel__FUc(8);
+        fighter[0x9E] = zero;
+        fighter[0x9D] = zero;
+        fighter[0x9A] = i;
+        ((s8*)fighter)[0x9C] = -1;
+        *(s16*)(fighter + 0xBE) = zero;
+        *(s16*)(fighter + 0xBA) = zero;
+        *(float*)(fighter + 0xC8) = *(float*)(mode + 0x4C);
+        *(float*)(fighter + 0xD0) = *(float*)(mode + 0x4C);
+        if (flags->rule == 1) {
+            fighter[0x9C] = stock;
+        }
+        fighter += 0x5C;
+        count++;
+    }
+    flags->count = count;
+    fn_8010F960(*(unsigned short*)(mode + 0x1A), mode + 0x1C, mode + 0x5C, 0);
+    for (int i = 0; i < 7; i++) {
+        LObj* p = ((LObj**)g_stLoaderManager)[i];
+        if (p != 0) *((u8*)p + 0x57) = 1;
+        p = ((LObj**)g_stLoaderManager)[i];
+        if (p != 0) fn_27_23BB10(p);
+        p = ((LObj**)g_stLoaderManager)[i];
+        if (p != 0) ((LoaderFlags*)p)->b7 = 0;
+    }
+}
 }
 }
 
