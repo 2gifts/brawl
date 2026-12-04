@@ -30,14 +30,22 @@ mo_adv_stage/st_trigger_actor_enemy.cpp:
 mo_adv_stage/st_trigger_actor_sound.cpp:
 	.text       start:0x00013FB0 end:0x00014988
 	.ctors      start:0x00000010 end:0x00000014
+	.rodata     start:0x000001F0 end:0x000001F8
+	.data       start:0x00002E28 end:0x00003150
+	.bss        start:0x00000550 end:0x00000680
 
 mo_adv_stage/st_trigger_actor_area_sound.cpp:
 	.text       start:0x00014988 end:0x000152CC
 	.ctors      start:0x00000014 end:0x00000018
+	.rodata     start:0x000001F8 end:0x00000210
+	.data       start:0x00003150 end:0x00003490
+	.bss        start:0x00000680 end:0x000007B0
 
 mo_adv_stage/st_adv_versus_item_drop.cpp:
 	.text       start:0x000152CC end:0x000155A0
 	.ctors      start:0x00000018 end:0x0000001C
+	.rodata     start:0x00000210 end:0x00000220
+	.bss        start:0x000007B0 end:0x000007C0
 
 mo_adv_stage/st_adventure_info_basis.cpp:
 	.text       start:0x000155A0 end:0x000156DC
@@ -260,26 +268,30 @@ mo_adv_stage/gr_adventure_enemy_creator.cpp:
 mo_adv_stage/gr_adventure_elasticity.cpp:
 	.text       start:0x000371BC end:0x0003776C
 	.rodata     start:0x00000728 end:0x00000730
-	.data       start:0x00011D90 end:0x00011F68
+	.data       start:0x00011D90 end:0x00011F48
 
 mo_adv_stage/gr_adventure_tikuwa.cpp:
 	.text       start:0x0003776C end:0x00037DBC
 	.rodata     start:0x00000730 end:0x00000748
-	.data       start:0x00011F68 end:0x00012110
+	.data       start:0x00011F48 end:0x00012118
 
 mo_adv_stage/gr_adventure_warpzone.cpp:
 	.text       start:0x00037DBC end:0x00038488
 	.ctors      start:0x00000070 end:0x00000074
-	.rodata     start:0x00000748 end:0x0000075C
-	.data       start:0x00012110 end:0x00012650
+	.rodata     start:0x00000748 end:0x00000758
+	.data       start:0x00012118 end:0x00012650
 	.bss        start:0x000023C8 end:0x000024F8
 
 mo_adv_stage/gr_adventure_king_statue.cpp:
 	.text       start:0x00038488 end:0x0003A0C8
 	.ctors      start:0x00000074 end:0x00000078
+	.rodata     start:0x00000758 end:0x00000818
+	.data       start:0x00012650 end:0x000149B0
+	.bss        start:0x000024F8 end:0x00002768
 
 mo_adv_stage/gr_adventure_door_bomb_factory.cpp:
 	.text       start:0x0003A0C8 end:0x0003A2F4
+	.data       start:0x000149B0 end:0x00014BD8
 
 mo_adv_stage/gr_adventure_door_three_pin.cpp:
 	.text       start:0x0003A2F4 end:0x0003B4E0
@@ -288,13 +300,16 @@ mo_adv_stage/gr_adventure_door_three_pin.cpp:
 mo_adv_stage/gr_adventure_door_boss.cpp:
 	.text       start:0x0003B4E0 end:0x0003BF90
 	.ctors      start:0x0000007C end:0x00000080
+	.rodata     start:0x00000818 end:0x00000838
+	.data       start:0x00015418 end:0x00015968
+	.bss        start:0x00002768 end:0x000028A0
 
 mo_adv_stage/gr_adventure_savepoint.cpp:
 	.text       start:0x0003BF90 end:0x0003C590
 	.ctors      start:0x00000080 end:0x00000084
 	.rodata     start:0x00000838 end:0x00000848
 	.data       start:0x00015968 end:0x00015E58
-	.bss        start:0x00002768 end:0x00002898
+	.bss        start:0x000028A0 end:0x000029D0
 
 mo_adv_stage/gr_adventure_new_item_box.cpp:
 	.text       start:0x0003C590 end:0x0003D6E4

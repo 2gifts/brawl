@@ -110,6 +110,11 @@ grAdventureBackGround::grAdventureBackGround(int index, const char* nodeName) {
 
 grAdventureBackGround::~grAdventureBackGround() { }
 
+// TODO(match): 92.29%. Only the float registers and the order of the loads differ (the original keeps the camera x/y in
+// f9/f8 and z in f7, ours in f7/f6/f4); declaration, statement and initializer orders of cameraPos and pos, a Vec3f
+// constructor and plain float locals were tried (the permuter reached 19.5 from 23.75). __sinit_ (99.6%) differs only in
+// .data layout: the original emits the base RTTI of grAdventure2 (grGimmick, Ground, gfTask) right after its own RTTI and
+// its stAdventure2 RTTI chain contains stCommonGimmick, which our st_adventure2.h classes lack.
 void grAdventureBackGround::update(float deltaFrame) {
     if (m_isFound && m_node.IsValid()) {
         gfCameraManager* cameraManager = gfCameraManager::getManager();

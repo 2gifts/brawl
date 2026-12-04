@@ -40,8 +40,8 @@ void grAdventureElasticity::startup(gfArchive* data, u32 unk1, gfSceneRoot::Laye
     grGimmick::updateCallback(0);
     createIsValidTrigger(&m_data->m_trigger);
     createSoundWork(2, 1);
-    setSoundEffect(0, m_data->m_soundId, Vec2f(0.0f, 0.0f));
-    setSoundEffect(1, m_data->m_soundId2, Vec2f(0.0f, 0.0f));
+    setSoundEffect(0, m_data->m_soundId);
+    setSoundEffect(1, m_data->m_soundId2);
 }
 
 void grAdventureElasticity::update(float deltaFrame) {
@@ -96,8 +96,11 @@ void grAdventureElasticity::receiveCollMsg_Landing(grCollStatus* collStatus, grC
                     m_isMoving = 1;
                 }
                 float accel = -m_offsetY * m_data->m_gravity;
-                m_speedY += accel;
-                if ((float)fabs(m_speedY) <= (float)fabs(accel)) {
+                float newSpeed = m_speedY + accel;
+                m_speedY = newSpeed;
+                double absAccel = fabs(accel);
+                double absSpeed = fabs(newSpeed);
+                if ((float)absSpeed <= (float)absAccel) {
                     m_speedY = 0.0f;
                 }
                 m_isLanding = 1;

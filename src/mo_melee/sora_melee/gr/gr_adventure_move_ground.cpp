@@ -94,7 +94,7 @@ namespace jj_272940 {
 extern "C" const unsigned int lbl_27_rodata_44A0[];
 extern "C" const char lbl_27_data_580D0[];
 
-extern "C" void fn_27_272940(grGimmick* self, void* archive) {
+extern "C" void createMoveGroundMotionPath__21grAdventureMoveGroundFv(grGimmick* self, void* archive) {
     unsigned int pathInfo[9];
     const unsigned int* defaults = lbl_27_rodata_44A0;
 
@@ -128,13 +128,13 @@ extern "C" void fn_27_272940(grGimmick* self, void* archive) {
 namespace jj_272C78 {
 extern "C" void setVisibility__6GroundFUl(void);
 
-extern "C" void fn_27_272C78(void) {
+extern "C" void setVisibility__21grAdventureMoveGroundFUl(void) {
     setVisibility__6GroundFUl();
 }
 }
 
 // TODO: clean up, give variables real names
 namespace jj_272CEC {
-extern "C" void fn_27_272CEC(void) {}
+extern "C" void dbDispInvalidatedByCameraClippingSphere__21grAdventureMoveGroundFv(void) {}
 }
 

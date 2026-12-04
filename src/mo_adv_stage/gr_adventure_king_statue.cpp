@@ -1,3 +1,4 @@
+#define NW4R_G3D_RESFILE_GETRESANMCHR_INT // the statue calls the int-indexed GetResAnmChr
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL
 #define YK_DATA_INLINE_CTOR
@@ -117,7 +118,7 @@ public:
     // HYPOTHESIS: the map names them grGimmick::setGimmickSoundID/setGimmickEffectID (and the ...1 variants that take
     // a record), Ground::getModel and gfTask::addChild; they are declared here because our headers lack them.
     // TODO: clean up - move them to grGimmick/Ground/gfTask.
-    void setGimmickSoundID(u32 index, int sndId, u32 repeatFrame, Vec2f offsetPos) {
+    void setGimmickSoundID(u32 index, int sndId, u32 repeatFrame, Vec2f offsetPos = Vec2f(0.0f, 0.0f)) {
         if (sndId > 0) {
             m_soundEffects[index].m_id = sndId;
             m_soundEffects[index].m_repeatFrame = repeatFrame;
@@ -140,7 +141,7 @@ public:
             m_effects[index].m_scale = scale;
         }
     }
-    void setGimmickSoundID1(u32 index, grKingStatueSoundData* data, short generatorIndex, Vec2f offsetPos) {
+    void setGimmickSoundID1(u32 index, grKingStatueSoundData* data, short generatorIndex, Vec2f offsetPos = Vec2f(0.0f, 0.0f)) {
         if (data->m_id > 0) {
             m_soundEffects[index].m_id = data->m_id;
             m_soundEffects[index].m_repeatFrame = data->m_repeatFrame;
@@ -178,6 +179,16 @@ public:
             task = task->m_nextTask;
         }
         task->m_nextTask = child;
+    }
+    // HYPOTHESIS: the inline that update inlines for its body attack (its record lives below update's other locals).
+    void setBodyAttack(grGimmick::AttackData* data, soCollisionAttackData::LrCheck lrCheck, bool situationODD, float hitStopFrame) {
+        grGimmick::AttackDetails details;
+        details.m_targetCategory = 0x3FF;
+        details.m_unk1 = 0;
+        details.m_lrCheck = lrCheck;
+        details.m_targetSituationODD = situationODD;
+        details.m_hitStopFrame = hitStopFrame;
+        grYakumono::setAttackGimmick(0, 0, data->m_nodeIndex, data, &details);
     }
     static grAdventurKingStatue* create(int mdlIndex, const char* taskName);
     virtual ~grAdventurKingStatue();
@@ -220,6 +231,11 @@ static inline int kingGetNumFrame(const nw4r::g3d::ResAnmChr& anmChr) {
 
 // MATCH-ONLY: nothing is inlined into startup (the helpers above are called out of line).
 #pragma dont_inline on
+// TODO(match): 99.98%, only the register of the motion path index extension differs (see the MATCH-ONLY cast below).
+// The unit does not link yet: (a) fn_40_38C98 / fn_40_38CB4 are the unit's own copies of Vec3f::operator= and Vec3f(x, y, z)
+// (our weak copies have the same bytes but cannot pair by name: the mangled names already exist at other addresses), (b)
+// __sinit_ (99.6%) differs in .data layout (the original emits the weak RTTI and vtables in another order, 45 bytes more),
+// (c) .bss is 0x20 bytes short (probably function-local statics of the original's weak copies).
 void grAdventurKingStatue::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grAdventureMoveGround::startup(data, unk1, layerType);
     m_moveAttackData = grGimmick::getGimmickData();
@@ -243,8 +259,7 @@ void grAdventurKingStatue::startup(gfArchive* data, u32 unk1, gfSceneRoot::Layer
     ykInitInfo info = { 0, 0, 0x11, 0, 0 };
     info.m_ground = this;
     info.m_node = ykDynamicCastScnMdl(getModel(0));
-    Vec3f pos = getPos();
-    info.m_pos = &pos;
+    info.m_pos = &getPos();
     info.m_work = &m_dataGroupNum;
     typedef ykNormal<soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true>,
                      soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 1, 1, soCollisionHitModuleImpl, 0x3FF, true> >
@@ -252,10 +267,12 @@ void grAdventurKingStatue::startup(gfArchive* data, u32 unk1, gfSceneRoot::Layer
     setYakumono(new (Heaps::StageInstance) Config(&info));
     setAttackMoveGround();
 
-    m_animFrames[0] = kingGetNumFrame(m_resFile.GetResAnmChr(0UL));
-    m_animFrames[1] = kingGetNumFrame(m_resFile.GetResAnmChr(1UL));
-    m_animFrames[2] = kingGetNumFrame(m_resFile.GetResAnmChr(2UL));
-    m_jumpMotionPath = grGimmickMotionPath::create((short)m_statueData->m_motionPathIndex, "path_locator", "grGimmickMotionPath");
+    m_animFrames[0] = kingGetNumFrame(m_resFile.GetResAnmChr(0));
+    m_animFrames[1] = kingGetNumFrame(m_resFile.GetResAnmChr(1));
+    m_animFrames[2] = kingGetNumFrame(m_resFile.GetResAnmChr(2));
+    // MATCH-ONLY: the u16 cast only brings back the original's extsh (see grAdventureBlockMng::createBlock): the original
+    // sign-extends the byte in the argument register itself (lbz r3 / extsh r3,r3), as if create took a short.
+    m_jumpMotionPath = grGimmickMotionPath::create(static_cast<s16>(static_cast<u16>(m_statueData->m_motionPathIndex)), "path_locator", "grGimmickMotionPath");
     if (m_jumpMotionPath != NULL) {
         m_jumpMotionPath->setGimmickData(m_statueData);
         addChild(m_jumpMotionPath);
@@ -265,15 +282,15 @@ void grAdventurKingStatue::startup(gfArchive* data, u32 unk1, gfSceneRoot::Layer
     grGimmick::changeNodeAnim(0, 0);
     createSoundWork(5, 1);
     createEffectWork(6);
-    setGimmickSoundID(0, 0x22D6, 0, Vec2f(0.0f, 0.0f));
-    setGimmickSoundID(1, 0x22D7, 0, Vec2f(0.0f, 0.0f));
+    setGimmickSoundID(0, 0x22D6, 0);
+    setGimmickSoundID(1, 0x22D7, 0);
     setGimmickEffectID(0, 0xB, 0, Ground::getNodeIndex(0, "EnmPorkystatue_Effect04N"), Vec2f(0.0f, 0.0f), 2.0f);
     setGimmickEffectID(1, 0xB, 0, Ground::getNodeIndex(0, "EnmPorkystatue_Effect05N"), Vec2f(0.0f, 0.0f), 2.0f);
 
     grKingStatueSoundData landSound = { 0x22D8, 0, 0, 0 };
     landSound.m_repeatFrame = m_statueData->m_landRepeatFrame;
     landSound.m_endFrame = m_statueData->m_landEndFrame;
-    setGimmickSoundID1(2, &landSound, 0, Vec2f(0.0f, 0.0f));
+    setGimmickSoundID1(2, &landSound, 0);
     grKingStatueSoundData landEffect = { 0x6B0001, 0, 0, 0 };
     landEffect.m_repeatFrame = m_statueData->m_landRepeatFrame;
     landEffect.m_nodeIndex = Ground::getNodeIndex(0, "EnmPorkystatue_Effect02N");
@@ -281,13 +298,13 @@ void grAdventurKingStatue::startup(gfArchive* data, u32 unk1, gfSceneRoot::Layer
     setGimmickEffectID1(2, &landEffect, Vec2f(0.0f, 0.0f), 1.0f);
     grKingStatueSoundData jumpSound = { 0x22D9, 0, 0, 0 };
     jumpSound.m_repeatFrame = m_statueData->m_jumpRepeatFrame;
-    setGimmickSoundID1(3, &jumpSound, 0, Vec2f(0.0f, 0.0f));
+    setGimmickSoundID1(3, &jumpSound, 0);
     grKingStatueSoundData jumpEffect = { 0x6B0004, 0, 0, 0 };
     jumpEffect.m_repeatFrame = m_statueData->m_jumpRepeatFrame;
     setGimmickEffectID1(3, &jumpEffect, Vec2f(50.0f, -10.0f), 1.0f);
     grKingStatueSoundData attackSound = { 0x22DA, 0, 0, 0 };
     attackSound.m_repeatFrame = m_statueData->m_attackRepeatFrame;
-    setGimmickSoundID1(4, &attackSound, 0, Vec2f(0.0f, 0.0f));
+    setGimmickSoundID1(4, &attackSound, 0);
     grKingStatueSoundData attackEffect = { 7, 0, 0, 0 };
     attackEffect.m_repeatFrame = m_statueData->m_attackRepeatFrame;
     attackEffect.m_nodeIndex = Ground::getNodeIndex(0, "EnmPorkystatue_Effect04N");
@@ -326,16 +343,9 @@ void grAdventurKingStatue::update(float deltaFrame) {
             m_motionRatio = 1.0f;
             grYakumono::disableAttack(0);
             grKingStatueAttackData attackData = *reinterpret_cast<grKingStatueAttackData*>(&m_statueData->m_attackData);
-            attackData.m_nodeIndex = getNodeIndex(0, "King");
+            attackData.m_nodeIndex = getNodeIndex(0, "EnmPorkystatue_Effect03N");
             attackData.m_size = 20.0f;
-            grGimmick::AttackDetails details;
-            details.m_targetCategory = 0x3FF;
-            details.m_unk1 = 0;
-            details.m_lrCheck = static_cast<soCollisionAttackData::LrCheck>(0);
-            details.m_targetSituationODD = 1;
-            details.m_hitStopFrame = 0.0f;
-            grYakumono::setAttackGimmick(0, 0, attackData.m_nodeIndex,
-                                         reinterpret_cast<grGimmick::AttackData*>(&attackData), &details);
+            setBodyAttack(reinterpret_cast<grGimmick::AttackData*>(&attackData), static_cast<soCollisionAttackData::LrCheck>(0), true, 0.0f);
         }
         break;
     }
@@ -386,7 +396,7 @@ void grAdventurKingStatue::setAttackMoveGround() {
     details.m_lrCheck = static_cast<soCollisionAttackData::LrCheck>(0);
     details.m_hitStopFrame = 1.0f;
     grYakumono::disableAttack(0);
-    m_statueData->m_attackData.m_nodeIndex = getNodeIndex(0, "King");
+    m_statueData->m_attackData.m_nodeIndex = getNodeIndex(0, "EnmPorkystatue_Effect03N");
     details.m_lrCheck = static_cast<soCollisionAttackData::LrCheck>(3);
     details.m_targetSituationODD = 1;
     grYakumono::setAttackGimmick(0, 0, m_statueData->m_attackData.m_nodeIndex, &m_statueData->m_attackData, &details);
@@ -396,3 +406,11 @@ void grAdventurKingStatue::onDamage(int index, soDamage* damage, soDamageAttacke
     clearAttackerInfo();
     grYakumono::onDamage(index, damage, attackerInfo);
 }
+
+// BYTES: the original's .rodata ends with eight RGBA words that no function of the image reads (blue, green, red and
+// black entries: the colors of a debug display function the linker stripped). force_active keeps the table.
+// HYPOTHESIS: the purpose; only the bytes are known.
+#pragma force_active on
+extern const u32 g_kingStatueDebugColors[8] = { 0x00067FFF, 0x000000FF, 0x047F00FF, 0x000000FF,
+                                                0x7F0000FF, 0x000000FF, 0x000000FF, 0x000000FF };
+#pragma force_active reset

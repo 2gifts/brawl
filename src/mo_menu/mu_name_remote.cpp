@@ -1,10 +1,11 @@
 #define MU_NAME_CPP
 
-// TODO(link): the third translation unit of the naming screen (see mu_select_character_name_entry.cpp). Not exact yet, and it cannot
-// link yet: (1) the original's string pool starts with "pos04", "pos05" and then the empty string, before "pos%02d", and ours has the
-// empty string first (the first function that prints "" is mainStepRemoteMenuAppearInit, which is why its offsets into the pool
-// differ); (2) the original's .rodata of this unit ends with 10.0f, 255, 20, 5 as one object where the pool here only has the 10.0f
-// (read by mainStepRemoteMenuInit); nothing in the text reads the three integers.
+// TODO(link): the third translation unit of the naming screen (see mu_select_character_name_entry.cpp). The .rodata links
+// byte-identical. Not exact yet, and it cannot link yet: the original's string pool starts with "pos04", "pos05" and then the empty
+// string, before "pos%02d", and ours has the empty string first (the first function that prints "" is mainStepRemoteMenuAppearInit,
+// which is why its offsets into the pool differ). Moving "pos04"/"pos05" into static or static inline helpers defined earlier, an
+// unused default argument or an unused table did not change the order: MWCC creates the literals in the order the code of the
+// function references them. mainStepRemoteMenuAppearInit also keeps `readOk` and the loop pointers in other saved registers.
 
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
@@ -475,11 +476,18 @@ int muNameTask::mainStepRemoteMenuAppearMain(muNameTask* task) {
     return task->m_step;
 }
 
+// HYPOTHESIS: the frame of the open menu window (10) is the first word of a constant table with three more words (255, 20, 5)
+// that nothing reads; the table keeps all four words in the .rodata of this unit.
+static const struct {
+    float m_openFrame;
+    int m_unk[3];
+} sRemoteMenuWindow = {10.0f, {255, 20, 5}};
+
 void muNameTask::mainStepRemoteMenuInit(muNameTask* task) {
     MuObject* window = task->m_objects[Obj_RemoteWindow];
     window->changeAnimN(1, 0x11, false, false);
-    window->setFrameNode(10.0f);
-    window->setFrameMatCol(10.0f);
+    window->setFrameNode(sRemoteMenuWindow.m_openFrame);
+    window->setFrameMatCol(sRemoteMenuWindow.m_openFrame);
     task->dispRemoteCursor(task->m_remoteMenuSel);
     task->m_msg->printf(6, "");
 }

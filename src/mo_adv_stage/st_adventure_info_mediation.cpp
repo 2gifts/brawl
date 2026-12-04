@@ -1,3 +1,4 @@
+#define ST_ADVENTURE_INFO_MEDIATION_NAMED_CTOR
 #include <memory.h>
 #include <sora_adv_stage/st_adventure_info_mediation.h>
 
@@ -8,7 +9,7 @@ stAdventureInfoMediation* stAdventureInfoMediation::getInstance() {
 }
 
 void stAdventureInfoMediation::create() {
-    s_instance = new (Heaps::StageInstance) stAdventureInfoMediation();
+    s_instance = new (Heaps::StageInstance) stAdventureInfoMediation("stAdventureInfoMediation");
 }
 
 void stAdventureInfoMediation::remove() {

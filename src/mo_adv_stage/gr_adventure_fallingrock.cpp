@@ -14,13 +14,9 @@ void grAdventureFallingRock::startup(gfArchive* data, u32 unk1, gfSceneRoot::Lay
     m_data = m_gimmickData;
 }
 
-grAdventureFallingRock::~grAdventureFallingRock() { }
-
 // TODO: clean up, give variables real names
 namespace jj_2A214 {
 extern "C" {
-extern const float lbl_40_rodata_438;
-extern const double lbl_40_rodata_440;
 extern void* g_GameGlobal;
 void setVisibility__6GroundFUl(void*, unsigned long);
 void unbindNodeAnim__16gfModelAnimationFPQ34nw4r3g3d6ScnMdl(void*, void*);
@@ -110,7 +106,11 @@ struct Self : Base {
     unsigned char* control;
 };
 
-extern "C" void fn_40_2A214(Self* self, float delta) {
+}
+
+// TODO(match-clean): the body still works on a raw view of the object (jj_2A214::Self); it should use the real members.
+static inline void updateBody(jj_2A214::Self* self, float delta) {
+    using namespace jj_2A214;
     void* table = self->table;
 
     if ((self->flag6d >> 6) & 1) {
@@ -118,7 +118,7 @@ extern "C" void fn_40_2A214(Self* self, float delta) {
             self->active = 1;
 
         if (self->active) {
-            if (self->timer > lbl_40_rodata_438) {
+            if (self->timer > 0.0f) {
                 self->timer -= delta;
 
                 Owner* owner = (*self->model)->owner;
@@ -126,12 +126,12 @@ extern "C" void fn_40_2A214(Self* self, float delta) {
                 if (owner->s6(owner->meta) >= (float)frame && !self->control[0x284])
                     setVisibility__6GroundFUl(self, 0);
 
-                if (self->timer <= lbl_40_rodata_438) {
+                if (self->timer <= 0.0f) {
                     unbindNodeAnim__16gfModelAnimationFPQ34nw4r3g3d6ScnMdl(
                         *self->model, *self->sceneModel);
-                    setFrame__19grGimmickMotionPathFf(self->path, lbl_40_rodata_438);
+                    setFrame__19grGimmickMotionPathFf(self->path, 0.0f);
                     self->path->v92();
-                    self->timer = lbl_40_rodata_438;
+                    self->timer = 0.0f;
                     startMove__19grGimmickMotionPathFv(self->path);
                     self->armed = 0;
                 }
@@ -171,5 +171,10 @@ extern "C" void fn_40_2A214(Self* self, float delta) {
         update__27grAdventureMoveAttackGroundFf(self, delta);
     }
 }
+
+void grAdventureFallingRock::update(float delta) {
+    updateBody(reinterpret_cast<jj_2A214::Self*>(this), delta);
 }
 
+// BYTES: the original defines the destructor after this function (out-of-line order of the translation unit).
+grAdventureFallingRock::~grAdventureFallingRock() { }

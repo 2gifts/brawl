@@ -25,6 +25,7 @@ public:
     virtual void receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact);
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
     virtual void setInitializeFlag();
+    virtual void setMotionAttack();
 
     static grAdventureMotionGroundAttach* create(int mdlIndex, const char* taskName);
 };

@@ -11,7 +11,9 @@ struct grGimmickDoorData {
     union {
         u8 unk0[0x50];
         struct {
-            u8 unk0Padding[0x37];
+            u8 unk0Padding[0x34];
+            u8 m_variant; // 0x34, HYPOTHESIS: 1 raises the entry position, 3 jumps straight to the step
+            u8 unk35[2];
             u8 unk37;
             u8 unk38[0xC];
             u8 unk44;
@@ -61,6 +63,8 @@ public:
     grAdventureDoor(const char* taskName);
     static grAdventureDoor* create(int mdlIndex, u32 jumpData, const char* taskName);
     virtual ~grAdventureDoor();
+    virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
+    virtual void onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId);
     virtual void setInitializeFlag();
     virtual void update(float deltaFrame);
     // HYPOTHESIS: jump data is the unsigned key searched by stAdventure2.

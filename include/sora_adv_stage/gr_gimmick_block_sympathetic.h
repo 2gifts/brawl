@@ -41,7 +41,14 @@ public:
         unk14C = 0;
         unk150 = 0;
     }
+#ifdef GR_GIMMICK_BLOCK_SYMPATHETIC_INLINE_DTOR
+    // BYTES: the original's vtable and RTTI live in gr_gimmick_block_sympathetic.o while the destructor body is
+    // emitted in gr_adventure_block_pos_sympathetic.o: an inline destructor (no key function). Only this unit asks
+    // for it; the other includer keeps the out-of-line definition.
+    virtual ~grGimmickBlockSympathetic() { }
+#else
     virtual ~grGimmickBlockSympathetic();
+#endif
     virtual void update(float deltaFrame);
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
     virtual void invalidatedByCameraClipping();

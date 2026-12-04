@@ -45,21 +45,6 @@ void grAdventureAttackSwitchOnce::setInitializeFlag() {
     }
 }
 
-void grAdventureAttackSwitchOnce::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
-    float damageAdd = damage->m_damageAdd;
-    m_damaged = 1;
-    if (damageAdd > 0.0f) {
-        if (grYakumono::isEnableAttackPersonAttacked((u32)damage, (u32)attackerInfo, (u32)&m_data->m_hit)) {
-            startGimmickSE(0);
-            setVisibility(0);
-            setEnableCollisionStatus(false);
-            setOn(true);
-        }
-    }
-}
-
-grAdventureAttackSwitchOnce::~grAdventureAttackSwitchOnce() { }
-
 // TODO: clean up, give variables real names
 namespace jj_32698 {
 struct GrYakumonoBase {
@@ -190,15 +175,18 @@ public:
 };
 
 extern "C" {
-    extern const float lbl_40_rodata_628;
     void startGimmickSE__9grGimmickFUl(void*, unsigned long);
     void setEnableCollisionStatus__6GroundFb(void*, bool);
     int isEnableAttackPersonAttacked__10grYakumonoFUlUlUl(void*, unsigned int, unsigned int, unsigned int);
 
-    void fn_40_32698(GrYakumono* self, unsigned int unused, const float* info, unsigned int arg3) {
+    // MATCH-ONLY: defined under the mangled name of grAdventureAttackSwitchOnce::onDamage (declared virtual in the header, so the
+    // vtable references this symbol). The plain member form (damage->m_damageAdd > 0, then startGimmickSE, setVisibility,
+    // setEnableCollisionStatus, setOn) is 95%: MWCC schedules the load of the damage value after the m_damaged store.
+    // TODO(match): find the member spelling that loads first.
+    void onDamage__27grAdventureAttackSwitchOnceFiP8soDamageP20soDamageAttackerInfo(GrYakumono* self, unsigned int unused, const float* info, unsigned int arg3) {
         const float value = info[1];
         self->unk1A4 = 1;
-        if (value > lbl_40_rodata_628 &&
+        if (value > 0.0f &&
             isEnableAttackPersonAttacked__10grYakumonoFUlUlUl(self, (unsigned int)info, arg3, self->unk164 + 0x70) != 0) {
             startGimmickSE__9grGimmickFUl(self, 0);
             self->v27(0);
@@ -209,3 +197,4 @@ extern "C" {
 }
 }
 
+grAdventureAttackSwitchOnce::~grAdventureAttackSwitchOnce() { }

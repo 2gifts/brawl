@@ -8,6 +8,10 @@
 #include <gr/gr_gimmick_motion_path.h>
 #include <sora_adv_stage/gr_adventure_move_attack_ground.h>
 
+// TODO(link): all 95 functions are exact but the test link is not byte-identical (.text +0xBC, .data +0x1C0, .bss +8): the
+// weak template copies (ykNormal<> and its soArray* vtables/RTTI, the getNullDamages/getNullTransactor statics) are unnamed
+// lbl_40_data_* / lbl_40_bss_* objects in symbols.txt, so the linker keeps both copies; same problem as gr_adventure_attack_switch.
+
 grAdventureMoveAttackGround* grAdventureMoveAttackGround::create(int mdlIndex, const char* taskName) {
     grAdventureMoveAttackGround* ground = new (Heaps::StageInstance) grAdventureMoveAttackGround(taskName);
     if (ground != NULL) {
@@ -62,7 +66,10 @@ public:
                    lbl_27_bss_598, lbl_27_bss_444),
           m_attackConfig(&moduleAccesser, ykGetTaskId(this), (gfTask::Category)(u8)m_taskCategory,
                          ykGetObserverRegistrationDesc()),
-          m_damageBuilder(&moduleAccesser, lbl_27_bss_5FF4, ykGetObserverRegistrationDesc()) { }
+          m_damageBuilder(&moduleAccesser, lbl_27_bss_5FF4, ykGetObserverRegistrationDesc()) {
+        postInitialize();
+        activate(info->m_pos, -1.0f, 0.0f);
+    }
     virtual ~ykNormal() { }
 };
 
@@ -83,8 +90,6 @@ void grAdventureMoveAttackGround::startup(gfArchive* data, u32 unk1, gfSceneRoot
         soCollisionHitModuleBuildConfigNull>
         Config;
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
-    yakumono->postInitialize();
-    yakumono->activate(info.m_pos, -1.0f, 0.0f);
     setYakumono(yakumono);
     setAttackMoveGround();
 }

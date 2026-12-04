@@ -12,6 +12,15 @@ grAdventureShutter* grAdventureShutter::create(int mdlIndex, const char* taskNam
 
 grAdventureShutter::~grAdventureShutter() { }
 
+// TODO(match): fn_40_31258 (0x550, the startup that the vtable slot after getModelCount points at) is not written yet. Read from
+// its assembly: grGimmick::startup; unk150 = unk154 = m_gimmickData; the motion ratio of the record's difficulty table (float
+// array at 0x8) into its first word; unbind the node animation; makeCalcuCallback(1), setCalcuCallbackRoot(3); the virtual at
+// 0x1C8 (fn_40_317A8 below, called with the archive); createSoundWork(8, 1) and createEffectWork(8); end sounds/effects
+// (record 0x198/0x1BC, three each) into slots 5..7 and move sounds/effects (0x120/0x15C, five each) into slots 0..4 as in
+// grAdventureMotionGround::startup; createIsValidTrigger(0x1E0); the four visible-production calls (record 0x90/0xD8/0xB4/0xFC with
+// the statics 0, 0, 4, 4 at 0xE388); and, when the motion path exists and the trigger at 0x1E4 is set, a trigger of kind 0x32
+// with a 0x14-byte stActTriggerMotionPathMoveStart(path, -record[0x1EC]) as its un-valid edge callback plus
+// OSReport("ShutterActor\n"). That class has no constructor in include/st/st_trigger_actor_common.h (shared header).
 #include <gr/gr_gimmick.h>
 // TODO: clean up, give variables real names
 namespace jj_317A8 {

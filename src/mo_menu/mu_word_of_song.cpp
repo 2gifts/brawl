@@ -232,6 +232,8 @@ void muWordOfSongTask::skip() {
 }
 
 // Sets the alpha of a word (0 - 1) in every material of its model.
+// TODO(match): the original keeps index * 4 (the offset into m_words) in r29 and the model in r30; here they are swapped. Every
+// order of C89 declarations, block scopes, an inline helper and two permuter runs did not change it.
 void muWordOfSongTask::setAlpha(int index, float alpha) {
     nw4r::g3d::ScnMdl* scnMdl;
     m_entries[index].m_alpha = alpha;

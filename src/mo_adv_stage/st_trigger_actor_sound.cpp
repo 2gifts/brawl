@@ -7,6 +7,7 @@
 #include <snd/snd_3d_generator.h>
 #include <sr/sr_common.h>
 #include <st/stage.h>
+#include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <st/st_trigger.h>
 #include <string.h>
 #include <types.h>
@@ -39,6 +40,10 @@ struct stSoundInfo {
 static_assert(sizeof(stSoundInfo) == 0x20, "Class is wrong size!");
 
 // HYPOTHESIS: unk8 is initialized by a non-virtual base, before the derived vtable store.
+// TODO(link): the test link of this unit matches in .text, .rodata and in the size of .data, but the RTTI chain differs: the
+// original has no "stActTriggerSoundKind" in the RTTI of stActTriggerSound (only stTriggerCB and its bases) and its vtable at
+// 0x2E44 uses stTriggerCB's own updateFixPosition, so the base that stores unk8 = 0xB
+// before the vtable is not a class of its own; the string literal was also wrong (the original text is English).
 class stActTriggerSoundKind {
 public:
     u32 unk8;
@@ -62,7 +67,6 @@ public:
     virtual ~stActTriggerSound();
     virtual void userProc();
     virtual void updateBegin();
-    virtual void updateFixPosition() { }
     virtual void updateEnd();
     void updatePos(int index);
     int findFreeInfo() {
@@ -76,7 +80,7 @@ public:
 };
 
 // The report of the original lost its text in the release build.
-static void srReportLessMastar(const char* format, ...) { }
+static void srReportLessMastar(const char* format, ...);
 
 stActTriggerSound::stActTriggerSound(stTriggerSoundData* data, int param)
     : m_count(1), m_infos(NULL), m_data(data), m_param(param), m_playCount(0), m_ground(NULL), m_active(true), m_snd(NULL) {
@@ -110,7 +114,7 @@ void stActTriggerSound::userProc() {
                 stSoundInfo* info = &m_infos[index];
                 int handle = m_snd->prepareSE(m_data[0].m_sndId, -1);
                 if (handle == -1) {
-                    srReportLessMastar("ＳＥに無効なＩＤが振られています。ID = %d\n", m_data[0].m_sndId);
+                    srReportLessMastar("Can't prepare SE. ID= %d\n", m_data[0].m_sndId);
                 } else {
                     info->m_isPlaying = 1;
                     info->m_sndId = m_data[0].m_sndId;
@@ -123,6 +127,8 @@ void stActTriggerSound::userProc() {
         }
     }
 }
+
+static void srReportLessMastar(const char* format, ...) { }
 
 void stActTriggerSound::updatePos(int index) {
     stSoundInfo* info = &m_infos[index];

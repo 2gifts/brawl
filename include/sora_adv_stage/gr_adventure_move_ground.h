@@ -37,6 +37,10 @@ public:
     virtual ~grAdventureMoveGround();
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
     virtual void update(float deltaFrame);
+    // The original overrides these two slots with empty bodies (sora_melee 0x272C78 and 0x272CEC); the derived gimmicks'
+    // vtables point at them.
+    virtual void setVisibility(u32 unk1);
+    virtual void dbDispInvalidatedByCameraClippingSphere();
     virtual void createMoveGroundMotionPath();
     virtual void setInitializeFlag();
     virtual void receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact);

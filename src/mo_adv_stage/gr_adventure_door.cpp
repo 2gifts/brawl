@@ -1,3 +1,8 @@
+#define ST_STAGE_OUT_EFFECT_INIT_FLAG // the callers pass a flag (see stage.h)
+#include <ef/ef_screen.h>
+#include <st/st_area_manager.h>
+#include <st/st_trigger.h>
+#include <st/stage.h>
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_adv.h>
 #include <snd/snd_system.h>
@@ -35,6 +40,63 @@ void grAdventureDoor::update(float deltaFrame) {
         break;
     }
     grGimmick::updateCallback(0);
+}
+
+// TODO(match): drafted from the assembly, 139 of 144 instructions; the original has a range test (kind > 16, kind < 18) in
+// front of the compare with 17 that a plain switch does not emit, and loads unk15C (the fill frame count) before the fill
+// colour is set up. The behaviour follows the original: a door entered by a fighter (event 17) reports its position, raises
+// the open-door request, resets the area manager, creates the door trigger and fades the screen.
+void grAdventureDoor::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) {
+    int eventKind = eventInfo->m_kind;
+    if (getPlayerNumber(taskId) == 0) {
+        if (m_data->m_variant == 3) {
+            if (eventKind == Gimmick::Event_Boot) {
+                lbl_40_bss_15C->requestStepJump(unk164Data);
+            }
+        } else {
+            switch (eventKind) {
+            case Gimmick::Door_Event_In: {
+                soGimmickDoorEventArgs* args = static_cast<soGimmickDoorEventArgs*>(eventInfo);
+                Vec3f pos = getPos();
+                args->m_pos.m_x = pos.m_x;
+                args->m_pos.m_y = pos.m_y;
+                args->m_pos.m_z = pos.m_z;
+                if (m_data->unk44 == 5) {
+                    args->m_noInto = true;
+                } else {
+                    args->m_noInto = false;
+                }
+                if (m_data->m_variant == 1) {
+                    static float sEntryHeight = 6.5f;
+                    args->m_pos.m_y += sEntryHeight;
+                }
+                if (m_gimmickMotionPath != NULL) {
+                    m_gimmickMotionPath->setFrameUpdate(0.0f);
+                }
+                openTheDoor();
+                lbl_40_bss_15C->notifyEntryDoor();
+                stAreaManager::getInstance()->eraseAll();
+                g_stTriggerMng->createTrigger(Gimmick::Area_Door, reinterpret_cast<stTriggerData*>(&m_data->unk38[8]));
+                g_stTriggerMng->setTriggerFlag(reinterpret_cast<stTriggerData*>(&m_data->unk38[8]));
+                m_motionRatio = 1.0f;
+                if (m_data->unk44 != 1 && m_data->unk44 != 7) {
+                    u32 black = 0xFF;
+                    g_efScreen->requestFill(unk15C, 7, 0, reinterpret_cast<GXColor*>(&black));
+                } else {
+                    u32 white = 0xFFFFFFFF;
+                    g_efScreen->requestFill(unk15C, 7, 0, reinterpret_cast<GXColor*>(&white));
+                }
+                if (g_Stage != NULL) {
+                    g_Stage->setStageOutEffectInit(1);
+                }
+                unk150State = 1;
+                break;
+            }
+            default:
+                break;
+            }
+        }
+    }
 }
 
 grAdventureDoor::grAdventureDoor(const char* taskName) : grYakumono(taskName) {

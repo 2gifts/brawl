@@ -5,6 +5,11 @@
 #include <st/st_trigger.h>
 #include <types.h>
 
+// BYTES: the "effect_locator" node name. The original's inline set-up helpers keep it in a weak @STRING group that the linker
+// shares between the stage units (this one reads the copy that sits in gr_gimmick_block's .data); naming the shared string
+// here gives the same relocation without a second copy in this unit.
+extern "C" const char lbl_40_data_6380[];
+
 // HYPOTHESIS: effect id at 0x18 and the trigger at 0x30 of the attack-switch record.
 struct grGimmickAttackSwitchOnceData {
     u8 unk0[0x18];
@@ -39,7 +44,7 @@ public:
         if (effectId > 0) {
             m_effects[0].m_id = effectId;
             m_effects[0].m_repeatFrame = 0;
-            m_effects[0].m_nodeIndex = getNodeIndex(0, "effect_locator");
+            m_effects[0].m_nodeIndex = getNodeIndex(0, lbl_40_data_6380);
             m_effects[0].m_endFrame = 0;
             m_effects[0].m_offsetPos = offset;
             m_effects[0].m_scale = 1.0f;
@@ -55,7 +60,7 @@ public:
     void setEffectSlot(u32 index, int effectId, Vec2f offset) {
         m_effects[index].m_id = effectId;
         m_effects[index].m_repeatFrame = 0;
-        m_effects[index].m_nodeIndex = getNodeIndex(0, "effect_locator");
+        m_effects[index].m_nodeIndex = getNodeIndex(0, lbl_40_data_6380);
         m_effects[index].m_endFrame = 0;
         m_effects[index].m_offsetPos = offset;
         m_effects[index].m_scale = 1.0f;

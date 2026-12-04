@@ -1,40 +1,63 @@
 #include <gf/gf_task.h>
 #include <memory.h>
+#include <mu/mu_menu_controller.h>
 #include <mu/mu_msg.h>
 #include <mu/mu_notice_wnd.h>
 #include <mu/mu_object.h>
+#include <mu/selchar/mu_select_character_name_entry.h>
 #include <mu/wifi/mu_wifi_data_load_task.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <nw4r/g3d/g3d_scnmdlexpand.h>
+#include <StaticAssert.h>
 #include <types.h>
 
-// The window of the collection viewer that sends a collection to the server that the other players download it from
-// (module sora_menu_collect_viewer). The class is only described by the members the decompiled functions touch.
-// Its functions have no names in the map of the module (the names here are made of the address of the function).
+// (module sora_menu_collect_viewer) Its functions have no names in the map of the module (the names here are made of the
+// address of the function).
 // something of the save data that the window asks about (HYPOTHESIS: if the contribution is already made)
 extern "C" int fn_80154DF8();
 
+// The window of the collection viewer that sends a collection to the server that the other players download it from
+// (module sora_menu_collect_viewer). A step machine like the one of muWifiCnctWndTask: each state has a function for
+// when it is entered and a function that runs each frame and gives the next state.
 class muCollectCntrbWndTask : public gfTask {
 public:
-    MuObject* m_obj40;                      // 0x40
-    MuObject* m_obj44;                      // 0x44
-    MuObject* m_obj48;                      // 0x48
-    u8 m_unk4C[0x70 - 0x4C];
+    MuObject* m_objects[12];                // 0x40 the models of the window: 0 the window, 1 and 2 the pictures, 3 the text
     nw4r::g3d::ScnMdlExpand* m_group70;     // 0x70
     nw4r::g3d::ScnGroup* m_scnGroup;        // 0x74
     MuMsg* m_msg;                           // 0x78
     void* m_msgData;                        // 0x7C
-    u8 m_unk80[0x128 - 0x80];
-    int m_stepResult;                       // 0x128 HYPOTHESIS: what the main steps return while they wait
-    u8 m_unk12C[0x140 - 0x12C];
+    muMenuController m_controller;          // 0x80
+    union {
+        int m_state;                        // 0x128 the step; what the main steps return while they wait
+        u32 m_stateIndex;                   // BYTES: the table of the steps is indexed by the unsigned view
+    };
+    int m_prevState;                        // 0x12C the step whose enter function ran last
+    void* m_contribution;                   // 0x130 HYPOTHESIS: the object that sends the data (nteContribution, 0x390 bytes)
+    int m_unk134;
+    int m_unk138;
+    int m_padNo;                            // 0x13C the pad of the player (the keyboard takes it)
     muNoticeWndTask* m_wnd;                 // 0x140
     nw4r::g3d::ResFile* m_resFile;          // 0x144
     int m_priority;                         // 0x148
-    u8 m_unk14C[0x150 - 0x14C];
+    int m_unk14C;
     muWifiDataLoadTask* m_dataLoadTask;     // 0x150
-    u8 m_unk154[0x261 - 0x154];
+    int m_unk154;
+    int m_unk158;
+    int m_unk15C;
+    int m_unk160;
+    char m_name0[0x15];                     // 0x164
+    char m_name1[0x29];                     // 0x179
+    u8 m_unk1A2[2];
+    MuSelctChrNameEntry m_nameEntry;        // 0x1A4
+    char m_name2[0x29];                     // 0x238
     u8 m_flag261;                           // 0x261
+    u8 m_unk262[2];
+    void* m_context;                        // 0x264
+
+    muCollectCntrbWndTask();
+    virtual void processDefault();
+    virtual ~muCollectCntrbWndTask();
 
     int fn_B0B8();
     void fn_B0FC();
@@ -52,114 +75,7 @@ public:
     int fn_BCA8();
     int fn_BD70();
 };
-
-int muCollectCntrbWndTask::fn_B0B8() {
-    if (m_obj40->isNodeAnimFinished()) {
-        return 1;
-    }
-    return m_stepResult;
-}
-
-void muCollectCntrbWndTask::fn_B0FC() { }
-
-int muCollectCntrbWndTask::fn_B4A8() {
-    if (m_obj40->isNodeAnimFinished()) {
-        return 3;
-    }
-    return m_stepResult;
-}
-
-void muCollectCntrbWndTask::fn_B4EC() {
-    if (m_flag261 == 0) {
-        return;
-    }
-    m_group70->PushBack(m_obj48->m_sceneModel, "pos02");
-}
-
-void muCollectCntrbWndTask::fn_B6E0() {
-    m_obj40->changeAnimN(m_flag261 != 0 ? 4 : 2, 1, true, false);
-}
-
-void muCollectCntrbWndTask::fn_B910() {
-    m_dataLoadTask = muWifiDataLoadTask::create(m_resFile, m_scnGroup, m_msgData, m_priority + 7);
-}
-
-int muCollectCntrbWndTask::fn_BF0C() {
-    muNoticeWndTask* wnd = m_wnd;
-    if (wnd->m_step == 3) {
-        wnd->exit();
-        m_wnd = NULL;
-        return 0xC;
-    }
-    return m_stepResult;
-}
-
-void muCollectCntrbWndTask::fn_BF60() {
-    m_scnGroup->Remove(m_group70);
-}
-
-int muCollectCntrbWndTask::fn_BF7C() {
-    return 0xD;
-}
-
-void muCollectCntrbWndTask::fn_B758() {
-    m_wnd = fn_800BEEB8(0, m_msg->getBinary(), 0x10, m_resFile, m_scnGroup, m_priority + 7, 0, 0x2A, 0x2B, 0, 0, 0xF0);
-}
-
-int muCollectCntrbWndTask::fn_B7CC() {
-    muNoticeWndTask* wnd = m_wnd;
-    if (wnd->m_step == 3) {
-        wnd->exit();
-        m_wnd = NULL;
-        return 1;
-    }
-    return m_stepResult;
-}
-
-void muCollectCntrbWndTask::fn_B820() {
-    int msgId = 0x11 + (fn_80154DF8() != 0);
-    m_wnd = fn_800BEEB8(1, m_msg->getBinary(), msgId, m_resFile, m_scnGroup, m_priority + 7, 0, 0x2A, 0x2B, 0, 0, 0xF0);
-}
-
-int muCollectCntrbWndTask::fn_B8A4() {
-    muNoticeWndTask* wnd = m_wnd;
-    if (wnd->m_step == 3) {
-        u8 selected = wnd->m_selected;
-        wnd->exit();
-        m_wnd = NULL;
-        int step = 1;
-        if (selected != 0) {
-            step = 7;
-        }
-        return step;
-    }
-    return m_stepResult;
-}
-
-int muCollectCntrbWndTask::fn_BCA8() {
-    muNoticeWndTask* wnd = m_wnd;
-    if (wnd->m_step == 3) {
-        wnd->exit();
-        m_wnd = NULL;
-        return 0xC;
-    }
-    return m_stepResult;
-}
-
-int muCollectCntrbWndTask::fn_BD70() {
-    muNoticeWndTask* wnd = m_wnd;
-    if (wnd->m_step == 3) {
-        u8 selected = wnd->m_selected;
-        wnd->exit();
-        m_wnd = NULL;
-        int step = 1;
-        if (selected != 0) {
-            step = 0xC;
-        }
-        return step;
-    }
-    return m_stepResult;
-}
+static_assert(sizeof(muCollectCntrbWndTask) == 0x268, "Class is wrong size!");
 
 #include <gf/gf_heap_manager.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
@@ -168,193 +84,68 @@ int muCollectCntrbWndTask::fn_BD70() {
 #include <snd/snd_system.h>
 #include <ms/ms_message.h>
 #include <stdio.h>
+
 // TODO: clean up, give variables real names
 namespace jj_A3B4 {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void* fn_6_A454(void*);
+extern "C" void* __ct__21muCollectCntrbWndTaskFv(void*);
 extern "C" void fn_6_A6BC(void*, void*, void*, void*, void*, void*, void*, void*, void*, void*);
 
 extern "C" void* fn_6_A3B4(void* a, void* b, void* c, void* d, void* e, void* f, void* g, void* h, void* i) {
     void* p = __nw__FUlQ25Heaps8HeapType(0x268, 0x2a);
     if (p)
-        p = fn_6_A454(p);
+        p = __ct__21muCollectCntrbWndTaskFv(p);
     fn_6_A6BC(p, a, b, c, d, e, f, g, h, i);
     return p;
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_A454 {
-typedef unsigned char u8;
-typedef unsigned int u32;
-
-extern "C" {
-extern char lbl_6_data_7D8[];
-extern u8 lbl_6_data_8F0[];
-
-void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
-void fn_800B96E8(void*, int);
-void __ct__19MuSelctChrNameEntryFv(void*);
-void* memset(void*, int, unsigned long);
+muCollectCntrbWndTask::muCollectCntrbWndTask()
+    : gfTask("MuCollectCntrbWnd", Category_Menu, 0xF, 8, true), m_scnGroup(NULL), m_msg(NULL), m_msgData(NULL), m_state(7),
+      m_prevState(0xE), m_contribution(NULL), m_unk134(0), m_unk138(0), m_padNo(0), m_wnd(NULL), m_resFile(NULL), m_unk14C(0),
+      m_dataLoadTask(NULL), m_unk154(0), m_unk158(0), m_unk15C(0), m_unk160(0) {
+    m_flag261 = 0;
+    m_context = NULL;
+    unk2C_b1 = false;
+    m_group70 = NULL;
+    for (int i = 0; i < 12; i++) {
+        m_objects[i] = NULL;
+    }
+    memset(m_name0, 0, sizeof(m_name0));
+    memset(m_name1, 0, sizeof(m_name1));
+    memset(m_name2, 0, sizeof(m_name2));
 }
 
-extern "C" void* fn_6_A454(u8* self)
-{
-    __ct__6gfTaskFPCcQ26gfTask8Categoryiib(self, lbl_6_data_7D8, 8, 0xF, 8, true);
+extern "C" void free__13gfHeapManagerFPv(void*);
+extern "C" void fn_80154420(void*, int);
+// Empty function of main.dol that sits among those of ntFriendInfo (what it is the destructor of is unknown).
+extern "C" void fn_8014C960();
 
-    *reinterpret_cast<u32*>(self + 0x74) = 0;
-    *reinterpret_cast<void**>(self + 0x3C) = lbl_6_data_8F0;
-    *reinterpret_cast<u32*>(self + 0x78) = 0;
-    *reinterpret_cast<u32*>(self + 0x7C) = 0;
-    fn_800B96E8(self + 0x80, 0xFF);
-
-    *reinterpret_cast<u32*>(self + 0x128) = 7;
-    *reinterpret_cast<u32*>(self + 0x12C) = 0xE;
-    *reinterpret_cast<u32*>(self + 0x130) = 0;
-    *reinterpret_cast<u32*>(self + 0x134) = 0;
-    *reinterpret_cast<u32*>(self + 0x138) = 0;
-    *reinterpret_cast<u32*>(self + 0x13C) = 0;
-    *reinterpret_cast<u32*>(self + 0x140) = 0;
-    *reinterpret_cast<u32*>(self + 0x144) = 0;
-    *reinterpret_cast<u32*>(self + 0x14C) = 0;
-    *reinterpret_cast<u32*>(self + 0x150) = 0;
-    *reinterpret_cast<u32*>(self + 0x154) = 0;
-    *reinterpret_cast<u32*>(self + 0x158) = 0;
-    *reinterpret_cast<u32*>(self + 0x15C) = 0;
-    *reinterpret_cast<u32*>(self + 0x160) = 0;
-    __ct__19MuSelctChrNameEntryFv(self + 0x1A4);
-
-    self[0x261] = 0;
-    *reinterpret_cast<u32*>(self + 0x264) = 0;
-    self[0x2C] &= ~2;
-
-    *reinterpret_cast<u32*>(self + 0x70) = 0;
-    *reinterpret_cast<u32*>(self + 0x40) = 0;
-    *reinterpret_cast<u32*>(self + 0x44) = 0;
-    *reinterpret_cast<u32*>(self + 0x48) = 0;
-    *reinterpret_cast<u32*>(self + 0x4C) = 0;
-    *reinterpret_cast<u32*>(self + 0x50) = 0;
-    *reinterpret_cast<u32*>(self + 0x54) = 0;
-    *reinterpret_cast<u32*>(self + 0x58) = 0;
-    *reinterpret_cast<u32*>(self + 0x5C) = 0;
-    *reinterpret_cast<u32*>(self + 0x60) = 0;
-    *reinterpret_cast<u32*>(self + 0x64) = 0;
-    *reinterpret_cast<u32*>(self + 0x68) = 0;
-    *reinterpret_cast<u32*>(self + 0x6C) = 0;
-
-    memset(self + 0x164, 0, 0x15);
-    memset(self + 0x179, 0, 0x29);
-    memset(self + 0x238, 0, 0x29);
-
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_A58C {
-typedef unsigned char u8;
-
-class LoopObj {
-    u8 pad[0x5C];
-public:
-    virtual void fn(int);
-};
-
-class Obj150 {
-    u8 pad[0x3C];
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void v23();
-};
-
-extern "C" {
-extern u8 lbl_6_data_8F0[];
-void exit__6gfTaskFv(void*);
-void free__13gfHeapManagerFPv(void*);
-void fn_80154420(void*, int);
-void __dt__5MuMsgFv(void*, int);
-void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
-void fn_8014C960(void);
-void __dt__6gfTaskFv(void*, int);
-void __dl__FPv(void*);
-
-void* fn_6_A58C(void* self, int deleting)
-{
-    if (self) {
-        u8* obj = (u8*)self;
-
-        void* prev = *reinterpret_cast<void**>(obj + 0x140);
-        *reinterpret_cast<void**>(obj + 0x3C) = (void*)lbl_6_data_8F0;
-        if (prev) {
-            exit__6gfTaskFv(prev);
-        }
-
-        void* heap = *reinterpret_cast<void**>(obj + 0x14C);
-        if (heap) {
-            free__13gfHeapManagerFPv(heap);
-        }
-
-        void* a = *reinterpret_cast<void**>(obj + 0x130);
-        if (a) {
-            fn_80154420(a, 1);
-        }
-
-        void* b = *reinterpret_cast<void**>(obj + 0x78);
-        if (b) {
-            __dt__5MuMsgFv(b, 1);
-        }
-
-        void* c = *reinterpret_cast<void**>(obj + 0x70);
-        if (c) {
-            Destroy__Q34nw4r3g3d6G3dObjFv(c);
-        }
-
-        u8* cursor = obj;
-        for (int i = 0; i < 0xC; ++i, cursor += 4) {
-            LoopObj* entry = *reinterpret_cast<LoopObj**>(cursor + 0x40);
-            if (entry && entry) {
-                entry->fn(1);
-            }
-        }
-
-        Obj150* d = *reinterpret_cast<Obj150**>(obj + 0x150);
-        if (d) {
-            d->v23();
-        }
-
-        fn_8014C960();
-        __dt__6gfTaskFv(self, 0);
-
-        if (deleting > 0) {
-            __dl__FPv(self);
+muCollectCntrbWndTask::~muCollectCntrbWndTask() {
+    if (m_wnd) {
+        m_wnd->exit();
+    }
+    if (m_unk14C) {
+        free__13gfHeapManagerFPv(reinterpret_cast<void*>(m_unk14C));
+    }
+    if (m_contribution) {
+        fn_80154420(m_contribution, 1);
+    }
+    if (m_msg) {
+        delete m_msg;
+    }
+    if (m_group70) {
+        m_group70->Destroy();
+    }
+    for (int i = 0; i < 12; i++) {
+        if (m_objects[i]) {
+            delete m_objects[i];
         }
     }
-
-    return self;
-}
-}
+    if (m_dataLoadTask) {
+        m_dataLoadTask->exit();
+    }
+    fn_8014C960();
 }
 
 // TODO: clean up, give variables real names
@@ -364,7 +155,7 @@ struct Anim { char pad[0x18]; void* controller; };
 struct Object { char pad[0x10]; void* model; Anim* anim; };
 struct Menu {
     char pad0[0x40]; Object* objects[12];
-    nw4r::g3d::ScnMdl* scenes[4];
+    nw4r::g3d::ScnMdlExpand* scenes[4];
     char pad80[0xa8]; int state; char pad12c[4]; void* manager;
     char pad134[0x10]; int arg7; int offset;
     char pad14c[8]; int error; int error2;
@@ -377,11 +168,6 @@ public:
     virtual void f10(float);
 };
 extern "C" {
-extern Entry lbl_6_rodata_6F0[], lbl_6_rodata_710[], lbl_6_rodata_750[];
-extern unsigned char lbl_6_rodata_708[];
-extern char lbl_6_data_7EC[];
-extern float lbl_6_rodata_6E8;
-void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, char*);
 void fn_6_AB48(Menu*, Entry*, int, void*, int, int);
 void fn_6_AC44(Menu*, void*, int, int);
 void* fn_801542C4(void*, int);
@@ -393,6 +179,10 @@ int fn_80153504(void*, int);
 int getStateType__10nteSectionFv(void*);
 int isAbleToContribute__15nteContributionFv();
 }
+extern const Entry sSendModels[3];
+extern unsigned char sSceneModel[4];
+extern const Entry sKeyModels[8];
+extern const Entry sWaitModel[1];
 extern "C" void fn_6_A6BC(Menu* self, char* context, void* a2, void* a3, void* a4, void* a5, int a6, int a7, int a8, int offset) {
     int temp[2];
     int i;
@@ -400,23 +190,23 @@ extern "C" void fn_6_A6BC(Menu* self, char* context, void* a2, void* a3, void* a
     unsigned char* data;
     void* heap;
     int failed;
-    self->scenes[1] = (nw4r::g3d::ScnMdl*)a8;
+    self->scenes[1] = (nw4r::g3d::ScnMdlExpand*)a8;
     self->arg7 = a7;
     self->context = context;
     failed = 0;
     self->offset = offset;
     *(int*)((char*)self + 0x7c) = a6;
-    fn_6_AB48(self, lbl_6_rodata_6F0, 3, a2, offset, 0x2b);
-    data = (unsigned char*)((unsigned long)lbl_6_rodata_708 | 0);
+    fn_6_AB48(self, (Entry*)sSendModels, 3, a2, offset, 0x2b);
+    data = (unsigned char*)((unsigned long)sSceneModel | 0); // MATCH-ONLY: keeps the table address in a register
     heap = gfHeapManager::getMEMAllocator((Heaps::HeapType)0x2b);
     count = data[1] - data[0];
     if (count <= 0) count = 1;
     for (i = 0; i < count; i++) {
-        nw4r::g3d::ScnMdl* mdl = nw4r::g3d::ScnMdl::Construct(heap, 0, data[3], self->objects[data[2] + i]->model);
+        nw4r::g3d::ScnMdlExpand* mdl = nw4r::g3d::ScnMdlExpand::Construct((MEMAllocator*)heap, 0, data[3], (nw4r::g3d::ScnMdl*)self->objects[data[2] + i]->model);
         self->scenes[data[0] + i] = mdl;
     }
-    fn_6_AB48(self, lbl_6_rodata_710, 8, a3, offset, 0x2b);
-    fn_6_AB48(self, lbl_6_rodata_750, 1, a4, offset, 0x2b);
+    fn_6_AB48(self, (Entry*)sKeyModels, 8, a3, offset, 0x2b);
+    fn_6_AB48(self, (Entry*)sWaitModel, 1, a4, offset, 0x2b);
     fn_6_AC44(self, a5, 0x2a, 0x2b);
     void* p = operator new(0x390, (Heaps::HeapType)0x2a);
     if (p) p = fn_801542C4(p, 0x2b);
@@ -424,11 +214,11 @@ extern "C" void fn_6_A6BC(Menu* self, char* context, void* a2, void* a3, void* a
     fn_800B96E8((char*)self + 0x80, 0xf0);
     Object* obj1 = self->objects[1];
     Object* obj2 = self->objects[2];
-    Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(self->scenes[0], obj1->model, lbl_6_data_7EC);
+    self->scenes[0]->PushBack((nw4r::g3d::ScnObj*)obj1->model, "pos00");
     changeAnimN__8MuObjectFiUlbb(obj1, 1, 3, 0, 0);
-    ((Controller*)obj1->anim->controller)->f10(lbl_6_rodata_6E8);
+    ((Controller*)obj1->anim->controller)->f10(1.0f);
     changeAnimN__8MuObjectFiUlbb(obj2, 1, 1, 0, 0);
-    ((Controller*)obj2->anim->controller)->f10(lbl_6_rodata_6E8);
+    ((Controller*)obj2->anim->controller)->f10(1.0f);
     fn_80153488(temp);
     int ok;
     if (!fn_80153504(temp, *(int*)(context + 0xe4))) {
@@ -454,6 +244,26 @@ extern "C" void fn_6_A6BC(Menu* self, char* context, void* a2, void* a3, void* a
     if (failed) state = 11;
     self->state = state;
 }
+
+extern const Entry sSendModels[3] = {
+    { "MenColSend0000_TopN", 0, 0, 0, 0 },
+    { "MenColSend0001_TopN", 1, 1, 2, 0 },
+    { "MenColSend0002_TopN", 2, 2, 1, 0 },
+};
+// BYTES: a table in .rodata that the compiler does not know to be constant (it reloads it each turn of the loop).
+#pragma section ".rodata" ".rodata"
+__declspec(section ".rodata") unsigned char sSceneModel[4] = { 0, 0, 0, 8 };
+extern const Entry sKeyModels[8] = {
+    { "MenSelchrWbase", 3, 3, 3, 0 },
+    { "MenSelchrWhiragana", 4, 4, 4, 0 },
+    { "MenSelchrWkatakana", 5, 5, 4, 0 },
+    { "MenSelchrWalphabet", 6, 6, 4, 0 },
+    { "MenSelchrWnumber", 7, 7, 4, 0 },
+    { "MenSelchrWeurope", 8, 8, 4, 0 },
+    { "MenSelchrWcursor", 9, 9, 5, 0 },
+    { "MenSelchrWline", 10, 10, 6, 0 },
+    };
+extern const Entry sWaitModel[1] = { { "InfCmnWait_TopN", 11, 11, 8, 0 } };
 }
 
 // TODO: clean up, give variables real names
@@ -554,8 +364,6 @@ struct Menu {
 };
 
 extern "C" {
-extern char lbl_6_data_8D8[];
-extern const float lbl_6_rodata_758;
 
 void* create__8MuObjectFPQ34nw4r3g3d7ResFilePCciPQ34nw4r3g3d7ResFileQ25Heaps8HeapType(
     void*, const char*, int, void*, int);
@@ -587,10 +395,10 @@ extern "C" void fn_6_AB48(Menu* self, Entry* entries, int count,
             name = entry->name;
             self->objects[entry->first + j] = object;
             strcpy(animationName, name);
-            strcat(animationName, lbl_6_data_8D8);
+            strcat(animationName, "__0");
             changeAnimN__8MuObjectFPCc(object, animationName);
             if (object->animation)
-                setUpdateRate__16gfModelAnimationFf(object->animation, lbl_6_rodata_758);
+                setUpdateRate__16gfModelAnimationFf(object->animation, 0.0f);
             ++j;
         }
         ++i;
@@ -610,14 +418,12 @@ struct CollectViewer {
 };
 
 extern "C" {
-extern const float lbl_6_rodata_6E8[];
 MuMsg* create__5MuMsgFUlQ25Heaps8HeapTypeUl(u32, HeapType, u32);
 void setFontWidthModeFixed__5MuMsgFUlf(MuMsg*, u32, float);
 void setFontType__5MuMsgFUlUl(MuMsg*, u32, u32);
 }
 
 extern "C" void fn_6_AC44(CollectViewer* self, void* data, HeapType heap, u32 heap2) {
-    const float* const ro = lbl_6_rodata_6E8;
     MuObject* obj;
     MuMsg* msg = create__5MuMsgFUlQ25Heaps8HeapTypeUl(3, heap, heap2);
     self->msg = msg;
@@ -625,71 +431,100 @@ extern "C" void fn_6_AC44(CollectViewer* self, void* data, HeapType heap, u32 he
     msg->setMsgData(data);
 
     obj = self->objects[0];
-    msg->attachScnMdlSimple(0, obj->m_sceneModel, 0, ro[0x74 / 4]);
+    msg->attachScnMdlSimple(0, obj->m_sceneModel, 0, 0.0625f);
     msg->setAlignMode(0, MuMsg::Align_Left);
     msg->setFontColor(0, 0, 0, 0, 0xff);
-    setFontWidthModeFixed__5MuMsgFUlf(msg, 0, ro[0x78 / 4]);
+    setFontWidthModeFixed__5MuMsgFUlf(msg, 0, 30.0f);
     setFontType__5MuMsgFUlUl(msg, 0, 1);
 
-    msg->attachScnMdlSimple(1, obj->m_sceneModel, 1, ro[0x74 / 4]);
+    msg->attachScnMdlSimple(1, obj->m_sceneModel, 1, 0.0625f);
     msg->setAlignMode(1, MuMsg::Align_Left);
     msg->setFontColor(1, 0, 0, 0, 0xff);
-    setFontWidthModeFixed__5MuMsgFUlf(msg, 1, ro[0x78 / 4]);
+    setFontWidthModeFixed__5MuMsgFUlf(msg, 1, 30.0f);
     setFontType__5MuMsgFUlUl(msg, 1, 1);
 
-    msg->attachScnMdlSimple(2, obj->m_sceneModel, 2, ro[0x74 / 4]);
+    msg->attachScnMdlSimple(2, obj->m_sceneModel, 2, 0.0625f);
     msg->printIndex(2, 4);
-    msg->attachScnMdlSimple(3, obj->m_sceneModel, 3, ro[0x74 / 4]);
+    msg->attachScnMdlSimple(3, obj->m_sceneModel, 3, 0.0625f);
     msg->printIndex(3, 5);
 
-    msg->attachScnMdlSimple(4, self->objects[3]->m_sceneModel, 0, ro[0x74 / 4]);
+    msg->attachScnMdlSimple(4, self->objects[3]->m_sceneModel, 0, 0.0625f);
     setFontType__5MuMsgFUlUl(msg, 4, 1);
     msg->setAlignMode(4, MuMsg::Align_Left);
-    setFontWidthModeFixed__5MuMsgFUlf(msg, 4, ro[0x7c / 4]);
+    setFontWidthModeFixed__5MuMsgFUlf(msg, 4, 28.0f);
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_AE30 {
-struct Viewer {
-    unsigned char padding[0x128];
-    union {
-        int state;
-        unsigned int stateIndex;
-    };
-    int previousState;
+// The functions of the steps. HYPOTHESIS: the step machine is a table of plain functions (the original has the table in .rodata
+// with the member functions and the free functions of this unit, and controlMedia of muCollectionViewer, as entries).
+typedef int (*StepMainFunc)(muCollectCntrbWndTask*);
+typedef void (*StepInitFunc)(muCollectCntrbWndTask*);
+struct CntrbStepFuncs {
+    StepInitFunc m_init;
+    StepMainFunc m_main;
+};
+// BYTES: the table holds the addresses of the member functions as plain functions, so they are named by their mangled names.
+extern "C" {
+void fn_6_AFAC(muCollectCntrbWndTask*);
+int fn_B0B8__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+void fn_B0FC__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+int fn_6_B100(muCollectCntrbWndTask*);
+void fn_6_B404(muCollectCntrbWndTask*);
+int fn_B4A8__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+void fn_B4EC__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+int fn_6_B514(muCollectCntrbWndTask*);
+void fn_B6E0__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+int controlMedia__18muCollectionViewerFv(muCollectCntrbWndTask*);
+void fn_B758__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+int fn_B7CC__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+void fn_B820__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+int fn_B8A4__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+void fn_B910__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+int fn_6_B954(muCollectCntrbWndTask*);
+void fn_6_B9CC(muCollectCntrbWndTask*);
+int fn_6_BB34(muCollectCntrbWndTask*);
+void fn_6_BC2C(muCollectCntrbWndTask*);
+int fn_BCA8__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+void fn_6_BCFC(muCollectCntrbWndTask*);
+int fn_BD70__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+void fn_6_BDDC(muCollectCntrbWndTask*);
+int fn_BF0C__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+void fn_BF60__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+int fn_BF7C__21muCollectCntrbWndTaskFv(muCollectCntrbWndTask*);
+}
+
+static const CntrbStepFuncs sStepFuncs[14] = {
+    { fn_6_AFAC, fn_B0B8__21muCollectCntrbWndTaskFv },
+    { fn_B0FC__21muCollectCntrbWndTaskFv, fn_6_B100 },
+    { fn_6_B404, fn_B4A8__21muCollectCntrbWndTaskFv },
+    { fn_B4EC__21muCollectCntrbWndTaskFv, fn_6_B514 },
+    { fn_B6E0__21muCollectCntrbWndTaskFv, controlMedia__18muCollectionViewerFv },
+    { fn_B758__21muCollectCntrbWndTaskFv, fn_B7CC__21muCollectCntrbWndTaskFv },
+    { fn_B820__21muCollectCntrbWndTaskFv, fn_B8A4__21muCollectCntrbWndTaskFv },
+    { fn_B910__21muCollectCntrbWndTaskFv, fn_6_B954 },
+    { fn_6_B9CC, fn_6_BB34 },
+    { fn_6_BC2C, fn_BCA8__21muCollectCntrbWndTaskFv },
+    { fn_6_BCFC, fn_BD70__21muCollectCntrbWndTaskFv },
+    { fn_6_BDDC, fn_BF0C__21muCollectCntrbWndTaskFv },
+    { fn_BF60__21muCollectCntrbWndTaskFv, fn_BF7C__21muCollectCntrbWndTaskFv },
+    { NULL, NULL },
 };
 
-typedef int (*StateFunction)(Viewer*);
-
-extern "C" {
-void fn_800B9984(void*);
-extern StateFunction lbl_6_rodata_768[14][2];
-
-void fn_6_AE30(Viewer* self) {
-    fn_800B9984((unsigned char*)self + 0x80);
-
-    if (self->previousState != self->state) {
-        StateFunction enter = lbl_6_rodata_768[self->stateIndex][0];
-        if (enter) {
-            enter(self);
+void muCollectCntrbWndTask::processDefault() {
+    fn_800B9984(&m_controller);
+    if (m_prevState != m_state) {
+        if (sStepFuncs[m_stateIndex].m_init != NULL) {
+            sStepFuncs[m_stateIndex].m_init(this);
         }
-        self->previousState = self->state;
+        m_prevState = m_state;
     }
-
-    StateFunction update = lbl_6_rodata_768[self->stateIndex][1];
-    if (update) {
-        self->state = update(self);
+    if (sStepFuncs[m_stateIndex].m_main != NULL) {
+        m_state = sStepFuncs[m_stateIndex].m_main(this);
     }
-}
-}
 }
 
 // TODO: clean up, give variables real names
 namespace jj_AECC {
-extern float lbl_6_rodata_6E8;
-extern float lbl_6_rodata_758;
-extern char lbl_6_data_8DC[];
 extern "C" void init__19MuSelctChrNameEntryFPvPQ34nw4r3g3d6ScnMdlP8MuObjectPP8MuObjectP8MuObjectP8MuObjectiP5MuMsgib(void*, int, int, MuObject*, void*, MuObject*, int, int, MuMsg*, int, int);
 struct Viewer {
  char pad[0x4c];
@@ -709,17 +544,17 @@ extern "C" void fn_6_AECC(Viewer* self, int flag) {
  MuMsg* c;
  int d;
  if (flag) {
-  frame = lbl_6_rodata_6E8;
+  frame = 1.0f;
   a = 0;
   b = 1;
   c = 0;
   d = 1;
-  self->msg->printf(4, lbl_6_data_8DC);
+  self->msg->printf(4, "");
  } else {
   a = self->field68;
   c = self->msg;
   b = 4;
-  frame = lbl_6_rodata_758;
+  frame = 0.0f;
   d = 0;
  }
  self->obj1->setFrameVisible(frame);
@@ -734,7 +569,6 @@ extern "C" void printf__5MuMsgFUlPCce(void*, unsigned long, const char*, ...);
 extern "C" void setFrameNode__8MuObjectFf(void*, float);
 extern "C" void setFrameVisible__8MuObjectFf(void*, float);
 extern "C" int changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
-extern float lbl_6_rodata_6E8;
 struct Display {
     virtual void v0();
     virtual void v1();
@@ -772,7 +606,7 @@ extern "C" void fn_6_AFAC(ViewerData* self) {
     int mode = self->mode;
     int extra = self->extra;
     void* object = self->object44;
-    float frame = lbl_6_rodata_6E8 + (float)mode;
+    float frame = 1.0f + (float)mode;
     if (mode == 2) {
         frame += (float)extra;
     }
@@ -784,14 +618,21 @@ extern "C" void fn_6_AFAC(ViewerData* self) {
 }
 }
 
+int muCollectCntrbWndTask::fn_B0B8() {
+    if (m_objects[0]->isNodeAnimFinished()) {
+        return 1;
+    }
+    return m_state;
+}
+
+void muCollectCntrbWndTask::fn_B0FC() { }
+
 // TODO: clean up, give variables real names
 namespace jj_B100 {
 
 extern "C" {
 extern gfPadSystem* g_gfPadSystem;
 extern sndSystem* g_sndSystem;
-extern const float lbl_6_rodata_6E8;
-extern const double lbl_6_rodata_7D8;
 
 int getSysPadStatus__11gfPadSystemFiP11gfPadStatus(gfPadSystem*, int, gfPadStatus*);
 void setFrameNode__8MuObjectFf(void*, float);
@@ -847,7 +688,7 @@ int fn_6_B100(Menu* self) {
         self->row = row;
         self->column = column;
         void* object = self->object;
-        float frame = lbl_6_rodata_6E8 + row;
+        float frame = 1.0f + row;
         if (row == 2)
             frame += column;
         setFrameNode__8MuObjectFf(object, frame);
@@ -938,11 +779,24 @@ extern "C" void fn_6_B404(char* self) {
 }
 }
 
+int muCollectCntrbWndTask::fn_B4A8() {
+    if (m_objects[0]->isNodeAnimFinished()) {
+        return 3;
+    }
+    return m_state;
+}
+
+void muCollectCntrbWndTask::fn_B4EC() {
+    if (m_flag261 == 0) {
+        return;
+    }
+    m_group70->PushBack(m_objects[2]->m_sceneModel, "pos02");
+}
+
 // TODO: clean up, give variables real names
 namespace jj_B514 {
 
 extern "C" {
-extern float lbl_6_rodata_7E0;
 int main__19MuSelctChrNameEntryFP11gfPadStatusPcbb(void*, gfPadStatus*, char*, int, int);
 }
 
@@ -990,7 +844,7 @@ extern "C" int fn_6_B514(unsigned char* self) {
             if (value < 10) {
                 frame = (float)value;
             } else {
-                frame = lbl_6_rodata_7E0;
+                frame = 19.0f;
             }
             (*(MuObject**)(self + 0x48))->setFrameNode(frame);
             (*(MuMsg**)(self + 0x78))->printf(1, (const char*)(self + 0x238));
@@ -1025,6 +879,10 @@ extern "C" int fn_6_B514(unsigned char* self) {
 }
 }
 
+void muCollectCntrbWndTask::fn_B6E0() {
+    m_objects[0]->changeAnimN(m_flag261 != 0 ? 4 : 2, 1, true, false);
+}
+
 // TODO: clean up, give variables real names
 namespace jj_B70C {
 extern "C" int isNodeAnimFinished__8MuObjectFv(void*);
@@ -1046,6 +904,44 @@ extern "C" int controlMedia__18muCollectionViewerFv(MenuCollectViewer* self) {
     }
     return self->state;
 }
+}
+
+void muCollectCntrbWndTask::fn_B758() {
+    m_wnd = fn_800BEEB8(0, m_msg->getBinary(), 0x10, m_resFile, m_scnGroup, m_priority + 7, 0, 0x2A, 0x2B, 0, 0, 0xF0);
+}
+
+int muCollectCntrbWndTask::fn_B7CC() {
+    muNoticeWndTask* wnd = m_wnd;
+    if (wnd->m_step == 3) {
+        wnd->exit();
+        m_wnd = NULL;
+        return 1;
+    }
+    return m_state;
+}
+
+void muCollectCntrbWndTask::fn_B820() {
+    int msgId = 0x11 + (fn_80154DF8() != 0);
+    m_wnd = fn_800BEEB8(1, m_msg->getBinary(), msgId, m_resFile, m_scnGroup, m_priority + 7, 0, 0x2A, 0x2B, 0, 0, 0xF0);
+}
+
+int muCollectCntrbWndTask::fn_B8A4() {
+    muNoticeWndTask* wnd = m_wnd;
+    if (wnd->m_step == 3) {
+        u8 selected = wnd->m_selected;
+        wnd->exit();
+        m_wnd = NULL;
+        int step = 1;
+        if (selected != 0) {
+            step = 7;
+        }
+        return step;
+    }
+    return m_state;
+}
+
+void muCollectCntrbWndTask::fn_B910() {
+    m_dataLoadTask = muWifiDataLoadTask::create(m_resFile, m_scnGroup, m_msgData, m_priority + 7);
 }
 
 // TODO: clean up, give variables real names
@@ -1108,7 +1004,6 @@ extern "C" int fn_6_B954(Viewer* self) {
 // TODO: clean up, give variables real names
 namespace jj_B9CC {
 extern "C" {
-extern const float lbl_6_rodata_6E8[];
 s32 fn_6_A970(char*, s32*, s32*, s32, void*, void*);
 void upload__15nteContributionFlPvUl(s32, s32, s32, s32);
 s32 fn_800BEEB8(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
@@ -1129,7 +1024,6 @@ public:
  virtual void f8(float);
 };
 extern "C" void fn_6_B9CC(char* self) {
-    const float* ro = (const float*)((unsigned long)lbl_6_rodata_6E8 | 0);
     u16 buf2[6];
     u16 buf1[6];
     float vec[3];
@@ -1145,16 +1039,16 @@ extern "C" void fn_6_B9CC(char* self) {
                                         *(s32*)(self + 0x148) + 7, 0, 0x2A,
                                         0x2B, 0, 0, 0xF0);
     obj = *(void**)(self + 0x6C);
-    vec[0] = ro[0x70 / 4];
-    vec[1] = ro[0xFC / 4];
-    vec[2] = ro[0x70 / 4];
+    vec[0] = 0.0f;
+    vec[1] = 10.0f;
+    vec[2] = 0.0f;
     setTrans__8MuObjectFP5Vec3f(obj, vec);
     Scene* scene = *(Scene**)(self + 0x74);
     scene->f11(*(void**)((char*)scene + 0xE4), *(void**)((char*)obj + 0x10));
-    ((MuObject*)obj)->setFrameNode(ro[0x70 / 4]);
-    setFrameTexSrt__8MuObjectFf(obj, ro[0x70 / 4]);
-    (*(Controller**)(*(char**)((char*)obj + 0x14) + 0xc))->f8(ro[0]);
-    (*(Controller**)(*(char**)((char*)obj + 0x14) + 0x14))->f8(ro[0]);
+    ((MuObject*)obj)->setFrameNode(0.0f);
+    setFrameTexSrt__8MuObjectFf(obj, 0.0f);
+    (*(Controller**)(*(char**)((char*)obj + 0x14) + 0xc))->f8(1.0f);
+    (*(Controller**)(*(char**)((char*)obj + 0x14) + 0x14))->f8(1.0f);
 }
 }
 
@@ -1222,6 +1116,16 @@ extern "C" void fn_6_BC2C(void* self) {
 }
 }
 
+int muCollectCntrbWndTask::fn_BCA8() {
+    muNoticeWndTask* wnd = m_wnd;
+    if (wnd->m_step == 3) {
+        wnd->exit();
+        m_wnd = NULL;
+        return 0xC;
+    }
+    return m_state;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_BCFC {
 extern "C" int fn_800BEEB8(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12);
@@ -1232,13 +1136,27 @@ extern "C" void fn_6_BCFC(char* p) {
 }
 }
 
+int muCollectCntrbWndTask::fn_BD70() {
+    muNoticeWndTask* wnd = m_wnd;
+    if (wnd->m_step == 3) {
+        u8 selected = wnd->m_selected;
+        wnd->exit();
+        m_wnd = NULL;
+        int step = 1;
+        if (selected != 0) {
+            step = 0xC;
+        }
+        return step;
+    }
+    return m_state;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_BDDC {
 
 extern "C" gfTask* fn_800BEEB8(int, void*, int, int, int, int, int, int, int, int, int, int);
 extern "C" int haveErrorCode__19muWifiInterfaceTaskFi(int);
 extern "C" void dispSubMsg__15muNoticeWndTaskFPCc(gfTask*, const char*);
-extern "C" char lbl_6_data_8E8[];
 
 extern "C" void fn_6_BDDC(void* p) {
     char* self = (char*)p;
@@ -1261,10 +1179,27 @@ extern "C" void fn_6_BDDC(void* p) {
             char buffer[128];
             Message::getPrintIndexData(*(void**)(self + 0x7c), 0x13, &data, &size);
             memcpy(buffer, data, size);
-            size += sprintf(buffer + size, lbl_6_data_8E8, *(int*)(self + 0x160));
+            size += sprintf(buffer + size, "%05d", *(int*)(self + 0x160));
             dispSubMsg__15muNoticeWndTaskFPCc(*(gfTask**)(self + 0x140), buffer);
         }
     }
 }
 }
 
+int muCollectCntrbWndTask::fn_BF0C() {
+    muNoticeWndTask* wnd = m_wnd;
+    if (wnd->m_step == 3) {
+        wnd->exit();
+        m_wnd = NULL;
+        return 0xC;
+    }
+    return m_state;
+}
+
+void muCollectCntrbWndTask::fn_BF60() {
+    m_scnGroup->Remove(m_group70);
+}
+
+int muCollectCntrbWndTask::fn_BF7C() {
+    return 0xD;
+}

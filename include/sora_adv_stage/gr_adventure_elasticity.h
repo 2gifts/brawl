@@ -50,7 +50,7 @@ public:
     static grAdventureElasticity* create(int mdlIndex, const char* taskName);
 
 private:
-    void setSoundEffect(int index, int soundId, Vec2f offset);
+    void setSoundEffect(int index, int soundId, Vec2f offset = Vec2f(0.0f, 0.0f));
 };
 static_assert(sizeof(grAdventureElasticity) == 0x15C, "Class is wrong size!");
 
