@@ -35,6 +35,58 @@ public:
     virtual void set(const T&, s32 index) = 0;
 };
 
+#if defined(SO_TEMPLATE_WEAK_510C4) || defined(SO_TEMPLATE_WEAK_8FA24)
+// Gated: the simple manager owns the fixed view of its array (the original is a two-argument template), so the
+// fixed view sits at +8 of every simple manager and the simple members reach the array through it.
+template <class T, class U, class V>
+class soInstanceManagerFixedSimple : public soInstanceManagerFixed<T> {
+public:
+    virtual T& at(s32 index);
+    virtual T& atIndex(s32 index);
+    virtual s32 getId(s32 index);
+    virtual u32 size() const;
+    virtual bool isEmpty() const;
+    virtual bool isContain(s32) const;
+
+    V* m_array;
+
+    soInstanceManagerFixedSimple(V* arrPtr) : m_array(arrPtr) { }
+    s32 searchIndexSub(s32 id, s32 start, s32 end) const;
+};
+
+template <class T, class U = soInstanceUnit<T> >
+class soInstanceManagerSimple : public soInstanceManager<T> {
+public:
+    soInstanceManagerFixedSimple<T, U, soArray<U> > m_fixedSimple;
+
+    soInstanceManagerSimple(soArray<U>* arrPtr) : m_fixedSimple(arrPtr) { }
+    virtual T& at(s32 index);
+    virtual T& atIndex(s32 index);
+    virtual s32 getId(s32 index);
+    virtual u32 size() const;
+    virtual bool isContain(s32) const;
+    virtual s32 add(T&, s32);
+    virtual void erase(s32);
+    virtual void clear();
+    virtual void set(const T&, s32 index);
+    s32 searchInsertIndexSub(s32 id, s32 start, s32 end);
+    s32 getFreeId() const;
+    s32 searchInsertIndex(s32 id);
+    template <class X>
+    struct castUnitType {
+        static U cast(X& elm, s32 id) __attribute__((never_inline));
+    };
+};
+
+template <class T, class U>
+class soInstanceManagerSimpleEntity : public soInstanceManagerSimple<T, soInstanceUnit<T> > {
+public:
+    U m_arrayVector;
+
+    soInstanceManagerSimpleEntity() : soInstanceManagerSimple<T, soInstanceUnit<T> >(&m_arrayVector) { }
+    ~soInstanceManagerSimpleEntity();
+};
+#else
 template <class T>
 class soInstanceManagerSimple : public soInstanceManager<T> {
 public:
@@ -83,6 +135,8 @@ public:
     ~soInstanceManagerSimpleEntity();
 #endif
 };
+
+#endif
 
 template <class T>
 class soInstanceManagerPriorityPolicy {

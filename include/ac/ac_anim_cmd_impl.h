@@ -12,6 +12,16 @@ struct acCmdArgConv {
     s32 data;
 };
 
+#ifdef SO_TEMPLATE_WEAK_775AC
+// HYPOTHESIS: the term word of a general term (the first argument of its anim cmd list): the term id and, in the top
+// bit, the negation flag.
+struct acCmdArgTermData {
+    s32 m_word;
+    acCmdArgTermData(s32 word) : m_word(word) { }
+    ~acCmdArgTermData() { }
+};
+#endif
+
 class acCmdArg {
     const acCmdArgConv* m_dataPtr;
 #ifdef AC_CMD_ARG_NULL_IS_BOOL
@@ -21,6 +31,9 @@ class acCmdArg {
     u8 m_isNull;
 #endif
 public:
+#ifdef SO_TEMPLATE_WEAK_775AC
+    acCmdArgTermData getTermData() const __attribute__((never_inline));
+#endif
     acCmdArg() : m_dataPtr(0), m_isNull(false) { }
     // HYPOTHESIS: constructor from a data pointer (seen in inlined soTransitionModuleImpl/soControllerModuleImpl::notifyEventAnimCmd).
     acCmdArg(const acCmdArgConv* ptr) : m_dataPtr(ptr), m_isNull(false) { }

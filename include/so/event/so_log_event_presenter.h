@@ -19,7 +19,18 @@ public:
 static_assert(sizeof(soLogEventManagerStatic) == 0x74, "Class is wrong size!");
 extern soLogEventManagerStatic g_soLogEventManager;
 
-#ifdef FT_FIGHTER_FIELDS
+#ifdef SO_LOG_EVENT_PRESENTER_FULL
+class soLogEventObserver;
+// The log event presenter (soLogEventManager's global presenter at bss 0x2CBC); the manager's observer list is notified.
+class soLogEventPresenter : public soEventPresenter<soLogEventObserver> {
+public:
+    soLogEventPresenter();
+    virtual ~soLogEventPresenter() { }
+    void notifyLogEventCollisionHit(float damage, int attackerTaskId, int defenderId, int unk);
+    void notifyLogEventGroundDamage(float damage, StageObject* stageObject);
+    void notifyLogEventDead(int entryId1, int entryId2, int unk1, int unk2);
+};
+#elif defined(FT_FIGHTER_FIELDS)
 // HYPOTHESIS: interface of the log presenter used by the damage and Fighter callbacks.
 class soLogEventPresenter {
 public:
@@ -35,7 +46,11 @@ public:
 
     virtual void addObserver(short param1, s8 param2);
     virtual void notifyLogEventCollisionHit(float, int taskId1, int taskId2, int);
+#ifdef SO_LOG_EVENT_PRESENTER_FULL
+    virtual void notifyLogEventGroundDamage(float, StageObject*);
+#else
     virtual void notifyLogEventGroundDamage(); // TODO
+#endif
     virtual void notifyLogEventDead(int entryId1, int entryId2, int, int);
     char _spacer1[2];
 };

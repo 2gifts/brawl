@@ -19,13 +19,21 @@ public:
     // HYPOTHESIS: parameter types after the term and the accesser (a returned word and the general-term cache).
     virtual bool checkEstablish(soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,
                                 soGeneralTermCache* cache) = 0;
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // Gated: sora_melee's own destructor of soGeneralTermDisideModuleImpl expands this one.
+    virtual ~soGeneralTermDecideModule() { }
+#else
     virtual ~soGeneralTermDecideModule()
         __attribute__((never_inline)) // BYTES: the derived destructor calls this one out of line.
     { }
+#endif
 };
 
 class soGeneralTermDisideModuleImpl : public soGeneralTermDecideModule {
 public:
+#ifdef SO_TEMPLATE_WEAK_775AC
+    virtual ~soGeneralTermDisideModuleImpl();
+#endif
     virtual bool checkEstablish(soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,
                                 soGeneralTermCache* cache);
     virtual bool checkEstablishSub(int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,

@@ -6,11 +6,51 @@
 #include <types.h>
 
 class muProcMenu;
+class MuObject;
+class muRuleTask;
+class gfArchive;
+class gfTask;
+class CameraController;
+namespace nw4r { namespace g3d { class G3dObj; } }
 
 // The scene of the menus: the part of it that the menu of the rules reads and writes.
 // HYPOTHESIS: the class has many more fields (the size is not known).
 class muMenuMain : public muMenu {
 public:
+#ifdef MU_MENU_MAIN_FULL
+    // The whole layout (the source of the scene sees it; the other units only see the fields they read).
+    u8 m_unk350[0xC];                   // 0x350
+    muProcMenu* m_procs[0x1D];          // 0x35C the screens (m_proc is the one at 0x3AC)
+    int m_unk3D0;
+    int m_unk3D4;
+    int m_padNo;                        // 0x3D8
+    int m_unk3DC;
+    MuObject* m_objects[0xD6];          // 0x3E0
+    nw4r::g3d::G3dObj* m_models[0x1E];  // 0x738
+    CameraController* m_camera;         // 0x7B0
+    gfTask* m_taskA;                    // 0x7B4
+    gfTask* m_taskB;                    // 0x7B8
+    gfTask* m_taskC;                    // 0x7BC
+    muRuleTask* m_ruleTask;             // 0x7C0
+    u8 m_unk7C4[0xA8C - 0x7C4];
+    nw4r::g3d::ResFile m_resFileA8C;    // 0xA8C
+    nw4r::g3d::ResFile m_resFileA90;    // 0xA90
+    nw4r::g3d::ResFile m_resFileA94;    // 0xA94
+    nw4r::g3d::ResFile m_resFileA98;    // 0xA98
+    nw4r::g3d::ResFile m_resFileA9C;    // 0xA9C
+    int m_startCode;                    // 0xAA0
+    gfArchive* m_archiveA4;             // 0xAA4
+    gfArchive* m_archiveA8;             // 0xAA8
+    int m_unkAAC;
+    int m_exitCode;                     // 0xAB0
+    int m_exitState;                    // 0xAB4
+    int m_padLock;                      // 0xAB8
+    u8 m_color[4];                      // 0xABC the clear color the scene had when it was left
+    int m_unkAC0;
+    int m_unkAC4;
+    u8 m_unkAC8;
+    u8 m_unkAC9[3];
+#else
     u8 m_unk350[0x3AC - 0x350];
     muProcMenu* m_proc;             // 0x3AC the screen that is running (HYPOTHESIS: the menu runs one proc at a time)
     u8 m_unk3B0[0x3D8 - 0x3B0];
@@ -29,6 +69,16 @@ public:
     int m_exitCode;                 // 0xAB0 the menu that opens when this one closes
     int m_exitState;                // 0xAB4
     int m_padLock;                  // 0xAB8 the menus do not read the pads while this is more than 0
+#endif
+
+    muMenuMain();
+    static muMenuMain* create();
+    virtual void start();
+    virtual s32 process();
+    virtual s32 exit();
+    virtual void setModule();
+    virtual void init();
+    void exitScene(int code);
 
     void* getBuffer(int index);     // (name from the sora_menu_main map) HYPOTHESIS: a file of the menu archive by index
     void addCommonObject();         // (name from the sora_menu_main map)

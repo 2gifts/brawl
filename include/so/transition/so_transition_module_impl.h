@@ -14,6 +14,17 @@ public:
 
     // BYTES: out-of-line copy constructor (so_general_term.cpp); defined elsewhere in the REL.
     soGeneralTerm(const soGeneralTerm& other);
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // HYPOTHESIS: names. The argument list is the anim cmd table without its first element (the term word).
+    acCmdArg getArg(int index) const;
+    soArrayContractibleTable<acCmdArgConv> getArgList() const;
+    acCmdArgTermData getTermData() const;
+    soGeneralTerm& operator=(const soGeneralTerm& other) {
+        if (this != &other)
+            m_animCmdTable = other.m_animCmdTable;
+        return *this;
+    }
+#endif
 #ifdef SO_GENERAL_TERM_MANAGER_IMPL
     // BYTES: the pool constructs and destroys its terms (so_general_term_manager.cpp); other units only copy them.
     soGeneralTerm() { }

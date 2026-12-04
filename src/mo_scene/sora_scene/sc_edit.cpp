@@ -47,14 +47,14 @@ scEdit* scEdit::create() {
 
 // TODO: the copy of the melee mode at the start still differs (the original keeps the copy address in one register).
 void scEdit::start() {
-    fn_1_139E0(this);
+    clearInstance();
     lbl_1_bss_90 = *reinterpret_cast<scMeleeModeCopy*>(g_GameGlobal->m_modeMelee);
     stOperatorController* controller = newOperatorController(Heaps::System);
     m_operatorController = controller;
     startController__20stOperatorControllerFv(controller, (lbl_1_bss_90.m_meleeInitData._0x82[0] >> 6) & 1);
     g_GameGlobal->initGameFrame();
     g_gfApplication->setPause(0, 0);
-    fn_1_1A4DC(this);
+    createManagers();
     m_loaderPlayers[0] = g_stLoaderManager->m_loaderPlayers[0];
     m_loaderPlayers[1] = g_stLoaderManager->m_loaderPlayers[1];
     m_loaderPlayers[2] = g_stLoaderManager->m_loaderPlayers[2];
@@ -140,8 +140,8 @@ void scEdit::start() {
 }
 
 s32 scEdit::exit() {
-    fn_1_194A4(this, 0);
-    fn_1_19968(this, 1);
+    stopGame(0);
+    quitRemove(1);
     return 0;
 }
 

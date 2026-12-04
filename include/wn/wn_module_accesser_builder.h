@@ -823,7 +823,11 @@ class soTeamModuleBuilder<soTeamModuleBuildConfig<soTeamImpl, soTeamModuleImpl> 
     soTeamImpl m_teamIndirect;
     soTeamModuleImpl m_module;
 public:
-    soTeamModuleBuilder(s32 team, soModuleAccesser* acc) :
+    soTeamModuleBuilder(s32 team, soModuleAccesser* acc)
+#ifdef WN_DUMMY_FIGHTER_FULL_BUILDER // BYTES: the dummy fighter calls the team builder constructor out of line
+        __attribute__((never_inline))
+#endif
+        :
         m_team(team), m_teamIndirect(team), m_module(&m_team, &m_teamIndirect, &m_team, acc, g_soTeamModuleNullArg) { }
     ~soTeamModuleBuilder() { }
     soTeamModuleImpl* getModule() { return &m_module; }

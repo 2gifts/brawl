@@ -3,11 +3,6 @@
 #include <sr/sr_common.h>
 #include <types.h>
 
-// scMelee helpers of the scene module that have no names yet.
-// TODO: clean up - name them as scMelee members.
-extern "C" void fn_1_139E0(scMelee* scene);
-extern "C" void fn_1_194A4(scMelee* scene, int unk);
-extern "C" void fn_1_19968(scMelee* scene, int unk);
 
 // The result of the fight as stOperatorRuleVsResult keeps it (sora_melee).
 // HYPOTHESIS: the names; only the two bytes this scene copies are known.
@@ -45,7 +40,7 @@ public:
     scVsResultData* m_result;           // 0x100
     u8 m_unk104;                        // 0x104 HYPOTHESIS: the next scene is the character select (end number 1, else 3)
 
-    scVsResult() : scMelee("scVsResult"), m_result(NULL), m_unk104(1) { fn_1_139E0(this); }
+    scVsResult() : scMelee("scVsResult"), m_result(NULL), m_unk104(1) { clearInstance(); }
     static scVsResult* create();
     virtual void start();
     virtual s32 process();
@@ -77,8 +72,8 @@ s32 scVsResult::process() {
 
 s32 scVsResult::exit() {
     m_result = NULL;
-    fn_1_194A4(this, 1);
-    fn_1_19968(this, 1);
+    stopGame(1);
+    quitRemove(1);
     return 0;
 }
 

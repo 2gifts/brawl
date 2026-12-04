@@ -337,6 +337,13 @@ public:
     virtual void getCmdAddressPack(soArray<soAnimCmdAddressPackConv>* outArr, s32 index, const soAttributeFlag& attr);
     virtual void setAddressPackList(s32 id, soAnimCmdAddressPackArraySeparate* list);
     virtual u32 getInterpreterNum();
+#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
+    // Gated: the interpreter-wide helpers sit in separate text ranges of the original unit.
+    virtual void interpretCmd(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame);
+    virtual void activate(soModuleAccesser* moduleAccesser);
+    virtual void deactivate(soModuleAccesser* moduleAccesser);
+    void stopInterpreterAll(soModuleAccesser* moduleAccesser);
+#endif
     virtual ~soAnimCmdModuleImpl();
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual bool isObserv(char group);

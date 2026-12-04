@@ -32,6 +32,7 @@ extern "C" void* fn_27_148F64(const ftCommonDataAccesser* accesser, s32 subKind,
 extern "C" void* fn_27_147C9C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 extern "C" void* fn_27_148050(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 extern "C" void* fn_27_149064(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
+extern "C" void* fn_27_1484BC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // The article classes the dispatch below selects on; the instantiating unit includes its article
 // header, which declares the class with this name (the layout is not needed here, only the pointer type).
@@ -58,6 +59,7 @@ class wnMarioFireball;
 class wnLuigiFireball;
 class wnSZerosuitParalyzerBullet;
 class wnFoxLandMasterShell;
+class wnFoxLandMaster;
 class wnPikachuThunderJolt2;
 class wnPikachuThunderJolt;
 class wnSheikNeedleHave;
@@ -142,6 +144,9 @@ inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, co
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnSZerosuitParalyzerBullet*) {
     return fn_27_148BD0(&g_ftCommonDataAccesser, subKind, resourceGroup);
+}
+inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFoxLandMaster*) {
+    return fn_27_1484BC(&g_ftCommonDataAccesser, subKind, resourceGroup);
 }
 inline const void* wnFetchBlasterBulletData(s32 subKind, bool* resourceGroup, const wnFoxLandMasterShell*) {
     return g_ftCommonDataAccesser.getWeaponData<wnFoxLandMasterShellData>(subKind, resourceGroup);

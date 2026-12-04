@@ -75,6 +75,9 @@ mo_melee/sora_melee/so/so_array_vector_destructor_Vec3f_1.cpp:
 mo_melee/sora_melee/so/so_array_vector_destructor_u32_1.cpp:
 	.text       start:0x0001CCCC end:0x0001CD0C
 
+mo_melee/sora_melee/so/so_motion_weak_1CD0C.cpp:
+	.text       start:0x0001CD0C end:0x0001CDC8
+
 mo_melee/sora_melee/so/so_array_vector_abstract_remaining_Vec3f_part1.cpp:
 	.text       start:0x0001CDC8 end:0x0001CECC
 
@@ -86,6 +89,9 @@ mo_melee/sora_melee/so/so_array_vector_clTarget_6_1CFC0.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_abstract_layout_soMotionChangeParam_part1.cpp:
 	.text       start:0x0001D08C end:0x0001D1B8
+
+mo_melee/sora_melee/so/so_motion_weak_1D1B8.cpp:
+	.text       start:0x0001D1B8 end:0x0001D304
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soAnimCmdAddressPack_20.cpp:
 	.text       start:0x0001D304 end:0x0001D3CC
@@ -158,6 +164,9 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_5Vec3f_1EFD8.cpp:
 
 mo_melee/sora_melee/so/so_array_base_soArrayFixed_Ul_1F00C.cpp:
 	.text       start:0x0001F00C end:0x0001F040
+
+mo_melee/sora_melee/so/so_motion_weak_1F040.cpp:
+	.text       start:0x0001F040 end:0x0001F070
 
 mo_melee/sora_melee/so/so_array_vector_thunks_Ul_1.cpp:
 	.text       start:0x0001F070 end:0x0001F098
@@ -389,6 +398,9 @@ mo_melee/sora_melee/so/so_instance_manager_free_id_soTeamEventObserver_255.cpp:
 mo_melee/sora_melee/so/so_event_unit_impl_soTeamEventObserver_51024.cpp:
 	.text       start:0x00051024 end:0x000510C4
 
+mo_melee/sora_melee/so/so_template_weak_510C4.cpp:
+	.text       start:0x000510C4 end:0x000541FC
+
 mo_melee/sora_melee/so/so_instance_unit_full_property_soTeamEventObserver.cpp:
 	.text       start:0x000541FC end:0x00054224
 
@@ -602,6 +614,9 @@ mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter.cpp:
 	.rodata     start:0x00000968 end:0x000009B8
 	.data       start:0x000081A0 end:0x00008238
 
+mo_melee/sora_melee/so/so_anim_cmd_module_impl_711E4.cpp:
+	.text       start:0x000711E4 end:0x000714A4
+
 mo_melee/sora_melee/so/so_instance_unit_full_property_soAnimCmdControlUnit_part1.cpp:
 	.text       start:0x000714A4 end:0x000714B0
 
@@ -642,6 +657,9 @@ mo_melee/sora_melee/so/transition/so_transition_term_copy_ctor.cpp:
 mo_melee/sora_melee/so/so_transition_term_copy.cpp:
 	.text       start:0x00077588 end:0x000775AC
 
+mo_melee/sora_melee/so/so_template_weak_775AC.cpp:
+	.text       start:0x000775AC end:0x0007AB10
+
 mo_melee/sora_melee/so/so_array_vector_destructor_soArticle_24.cpp:
 	.text       start:0x0007AB10 end:0x0007AB50
 
@@ -666,6 +684,9 @@ mo_melee/sora_melee/so/transition/so_general_term_cache.cpp:
 mo_melee/sora_melee/so/so_null.cpp:
 	.text       start:0x0007B884 end:0x00081E84
 	.ctors      start:0x00000020 end:0x00000024
+
+mo_melee/sora_melee/so/so_null_weak_81E84.cpp:
+	.text       start:0x00081E84 end:0x00081FC4
 
 mo_melee/sora_melee/so/so_vtable_dt_Null_soCollisionAttackEventObserver.cpp:
 	.text       start:0x00081FC4 end:0x00082004
@@ -753,6 +774,9 @@ mo_melee/sora_melee/so/so_vtable_dt_ArrayNull_l.cpp:
 
 mo_melee/sora_melee/so/so_vtable_dt_ArrayNull_P19soStatusUniqProcess.cpp:
 	.text       start:0x00082B54 end:0x00082B94
+
+mo_melee/sora_melee/so/so_null_weak_82B94.cpp:
+	.text       start:0x00082B94 end:0x00082CD4
 
 mo_melee/sora_melee/so/so_instance_manager_null_soLogEventObserver_part1.cpp:
 	.text       start:0x00082CD4 end:0x00082CE4
@@ -1498,6 +1522,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_PP15soKineticEnergy_24.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_PP15soKineticEnergy_894BC.cpp:
 	.text       start:0x000894BC end:0x000894C4
 
+mo_melee/sora_melee/so/so_kinetic_module_894C4.cpp:
+	.text       start:0x000894C4 end:0x000895B4
+
 mo_melee/sora_melee/so/so_kinetic_utility.cpp:
 	.text       start:0x000895B4 end:0x0008A098
 	.rodata     start:0x00000B90 end:0x00000BA8
@@ -1536,6 +1563,10 @@ mo_melee/sora_melee/so/so_external_value_accesser.cpp:
 	.rodata     start:0x00000C08 end:0x00000C10
 	.data       start:0x00013A30 end:0x00013A70
 
+mo_melee/sora_melee/so/so_article_8CF80.cpp:
+	.text       start:0x0008CF80 end:0x0008D8B4
+	.ctors      start:0x00000024 end:0x00000028
+
 mo_melee/sora_melee/so/so_general_work.cpp:
 	.text       start:0x0008D8B4 end:0x0008E230
 	.ctors      start:0x00000028 end:0x0000002C
@@ -1557,12 +1588,18 @@ mo_melee/sora_melee/so/so_general_work_simple.cpp:
 	.data       start:0x00013C50 end:0x00013CF0
 	.bss        start:0x00001B70 end:0x00001BA0
 
+mo_melee/sora_melee/so/so_utility_8E8A4.cpp:
+	.text       start:0x0008E8A4 end:0x0008EBF0
+
 mo_melee/sora_melee/so/event/so_event_manage_module_impl.cpp:
 	.text       start:0x0008EBF0 end:0x0008F064
 	.data       start:0x00013CF0 end:0x00013D90
 
 mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_soEventManager.cpp:
 	.text       start:0x0008F9F0 end:0x0008FA24
+
+mo_melee/sora_melee/so/so_template_weak_8FA24.cpp:
+	.text       start:0x0008FA24 end:0x0009271C
 
 mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnit_ptr_soEventManager_500.cpp:
 	.text       start:0x0009271C end:0x000927E4
@@ -1748,6 +1785,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_18soSlopeStatusParam_1.cpp:
 
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_18soSlopeStatusParam_AECC8.cpp:
 	.text       start:0x000AECC8 end:0x000AECD0
+
+mo_melee/sora_melee/so/so_weak_AECD0.cpp:
+	.text       start:0x000AECD0 end:0x000AF660
 
 mo_melee/sora_melee/so/so_array_vector_destructor_soDisposeInstanceTerm_255.cpp:
 	.text       start:0x000AF660 end:0x000AF6A0
@@ -2050,6 +2090,10 @@ mo_melee/sora_melee/so/so_array_vector_thunks_49soInstanceUnitFullProperty_P18so
 mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soLogEventObserver_1.cpp:
 	.text       start:0x000C5E98 end:0x000C5EB0
 
+mo_melee/sora_melee/so/so_log_event_C5EB0.cpp:
+	.text       start:0x000C5EB0 end:0x000C6EF4
+	.ctors      start:0x00000048 end:0x0000004C
+
 mo_melee/sora_melee/so/so_array_vector_destructor_u32_8.cpp:
 	.text       start:0x000C6EF4 end:0x000C6F34
 
@@ -2087,6 +2131,9 @@ mo_melee/sora_melee/so/so_array_base_soArrayFixed_50soInstanceUnitFullProperty_2
 
 mo_melee/sora_melee/so/so_instance_unit_lifecycle_soAnimCmdControlUnit.cpp:
 	.text       start:0x000C93EC end:0x000C944C
+
+mo_melee/sora_melee/so/so_array_weak_C944C.cpp:
+	.text       start:0x000C944C end:0x000C94E0
 
 mo_melee/sora_melee/so/so_vtable_ct_ArrayNull_Ul.cpp:
 	.text       start:0x000C94E0 end:0x000C94F0
@@ -5046,6 +5093,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_19soCollisionHitGroup_1.cpp:
 mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_19soCollisionHitGroup_107814.cpp:
 	.text       start:0x00107814 end:0x0010781C
 
+mo_melee/sora_melee/so/so_array_weak_10781C.cpp:
+	.text       start:0x0010781C end:0x0010784C
+
 mo_melee/sora_melee/so/so_array_vector_thunks_21soCollisionAttackPart_3.cpp:
 	.text       start:0x0010784C end:0x00107874
 
@@ -7244,6 +7294,9 @@ mo_melee/sora_melee/so/so_array_vector_interpolation_2_destructor.cpp:
 
 mo_melee/sora_melee/so/so_array_vector_interpolation_2.cpp:
 	.text       start:0x001A01EC end:0x001A028C
+
+mo_melee/sora_melee/so/so_array_weak_1A028C.cpp:
+	.text       start:0x001A028C end:0x001A03D4
 
 mo_melee/sora_melee/so/so_array_vector_accessors_wnPikminPikminOwnerInfo_36_part1.cpp:
 	.text       start:0x001A03D4 end:0x001A0474
@@ -10977,6 +11030,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_50soInstanceUnitFullProperty_20soA
 mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_soAnimCmdControlUnit_11.cpp:
 	.text       start:0x001D3258 end:0x001D3270
 
+mo_melee/sora_melee/so/so_array_weak_1D3270.cpp:
+	.text       start:0x001D3270 end:0x001D3298
+
 mo_melee/sora_melee/so/so_array_vector_thunks_46soInstanceUnitFullProperty_16soTransitionTerm_1.cpp:
 	.text       start:0x001D3298 end:0x001D32C0
 
@@ -11594,6 +11650,9 @@ mo_melee/sora_melee/wn/wn_simple.cpp:
 	.data       start:0x00046058 end:0x00046760
 	.bss        start:0x00005170 end:0x00005230
 
+mo_melee/sora_melee/wn/wn_dummy_fighter_weak_1E2560.cpp:
+	.text       start:0x001E2560 end:0x001E43EC
+
 mo_melee/sora_melee/so/so_event_unit_work_area_soModelEventObserver_1_1E43EC.cpp:
 	.text       start:0x001E43EC end:0x001E44A8
 
@@ -11933,6 +11992,9 @@ mo_melee/sora_melee/so/so_array_list_members_Ul_32_part1.cpp:
 mo_melee/sora_melee/ai/ai_param.cpp:
 	.text       start:0x0021CD58 end:0x00220150
 	.rodata     start:0x00003290 end:0x00003320
+
+mo_melee/sora_melee/ai/ai_act_wait_220150.cpp:
+	.text       start:0x00220150 end:0x00221A24
 
 mo_melee/sora_melee/st/stage.cpp:
 	.text       start:0x00221A24 end:0x002257BC
@@ -13194,8 +13256,14 @@ mo_melee/sora_melee/so/so_sinit_pair_2BC544.cpp:
 mo_melee/sora_melee/so/so_instance_manager_thunks_UniqImpl_soKineticEnergy_11.cpp:
 	.text       start:0x002BC574 end:0x002BC58C
 
+mo_melee/sora_melee/it/it_kinetic_resource_2BC58C.cpp:
+	.text       start:0x002BC58C end:0x002BC714
+
 mo_melee/sora_melee/it/it_item_resource_module_ref_dtor_2BC714.cpp:
 	.text       start:0x002BC714 end:0x002BC770
+
+mo_melee/sora_melee/it/it_resource_module_impl_2BC770.cpp:
+	.text       start:0x002BC770 end:0x002BCDD0
 
 mo_melee/sora_melee/it/it_resource_id_accesser_impl_2BCDD0.cpp:
 	.text       start:0x002BCDD0 end:0x002BCE1C
@@ -13587,8 +13655,15 @@ mo_melee/sora_melee/so/so_instance_manager_value_soAnimCmdControlUnit_7_part3.cp
 mo_melee/sora_melee/so/so_instance_manager_free_id_soAnimCmdControlUnit_7.cpp:
 	.text       start:0x003198D0 end:0x00319AAC
 
+mo_melee/sora_melee/wn/wn_fox_landmaster_319AAC.cpp:
+	.text       start:0x00319AAC end:0x00319DB8
+	.ctors      start:0x000003B0 end:0x000003B4
+
 mo_melee/sora_melee/wn/wn_fox_land_master_thunks_319DB8.cpp:
 	.text       start:0x00319DB8 end:0x00319E40
+
+mo_melee/sora_melee/wn/wn_fox_landmaster_ground_319E40.cpp:
+	.text       start:0x00319E40 end:0x0031AF40
 
 mo_melee/sora_melee/wn/wn_fox_land_master_status_uniq_process_common.cpp:
 	.text       start:0x0031AF40 end:0x0031D1BC
@@ -13596,6 +13671,9 @@ mo_melee/sora_melee/wn/wn_fox_land_master_status_uniq_process_common.cpp:
 	.rodata     start:0x000074F0 end:0x00007534
 	.data       start:0x00085350 end:0x000853D0
 	.bss        start:0x00007BA8 end:0x00007BB8
+
+mo_melee/sora_melee/wn/wn_fox_landmaster_shell_31D1BC.cpp:
+	.text       start:0x0031D1BC end:0x0031E5B8
 
 mo_melee/sora_melee/wn/wn_fox_land_master_shell.cpp:
 	.text       start:0x0031E5B8 end:0x0031E784
