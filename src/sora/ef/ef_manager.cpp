@@ -741,18 +741,6 @@ extern "C" void fn_8005B838(Self* self, int arg1) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8005C5B0 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_8005C5B0(void* arg0, int arg1) {
-    if (arg0 != 0 && arg1 > 0) {
-        __dl__FPv(arg0);
-    }
-    return arg0;
-}
-}
-
 namespace jj_8005C5F0 {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 extern "C" void* __ct__9efManagerFv(void*);
