@@ -299,8 +299,9 @@ static const int s_tetrahedronEdges[12][3] = {
 
 // fn_80320840 (map name addTetrahedron): links the four triangles of the start tetrahedron (vertices 0-3), computes
 // their planes and flips the winding when vertex 0 lies on the outside of the last face.
-// TODO: clean up: draft (53%): the target unrolls the edge loop four times with a remainder loop and adds the face
-// and edge offsets separately; fn_ names and the raw offset table.
+// TODO: clean up: draft (82%): the hkSimdReal dot only exists to switch constant propagation off, which gives the
+// target's four-way unrolled edge loop; the face and edge offsets are still folded and face/edge land in other
+// registers; fn_ names and the raw offset table.
 extern "C" void fn_80320840(Polytope* polytope) {
     int numFaces = 4;
     polytope->m_numFaces = numFaces;
@@ -321,7 +322,8 @@ extern "C" void fn_80320840(Polytope* polytope) {
     fn_80320AB8(&polytope->m_faces[3]);
     hkVector4 d;
     d.setSub4(polytope->m_vertices[0].m_point, polytope->m_vertices[1].m_point);
-    if (d.dot3(polytope->m_faces[3].m_normal) > 0.0f) {
+    hkSimdReal dot = d.dot3(polytope->m_faces[3].m_normal);
+    if (dot > 0.0f) {
         Vertex* v1 = &polytope->m_vertices[1];
         Vertex* v0 = &polytope->m_vertices[0];
         polytope->m_faces[2].m_edges[0].m_vertex = v1;
