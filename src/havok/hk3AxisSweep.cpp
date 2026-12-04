@@ -386,10 +386,14 @@ extern "C" void fn_8031041C(void* a, int lo, int hi, unsigned char* cmp);
 extern "C" void fn_8030CEB0(void* a, int n, unsigned char* cmp);
 extern "C" void fn_803103E0(void* a, int n, unsigned char* cmp);
 // TODO: cleanup (shape from jj-link/brawl fn_8030CE84)
+// Kept out of line: the callers call it (weak template instance in the original).
+#pragma push
+#pragma auto_inline off
 extern "C" void fn_8030CE84(void* a, int n) {
     unsigned char c = 0;
     fn_8030CEB0(a, n, &c);
 }
+#pragma pop
 #pragma push
 #pragma dont_inline on
 // TODO: cleanup (shape from jj-link/brawl fn_8030CEB0)
@@ -401,10 +405,14 @@ extern "C" void fn_8030CEB0(void* a, int n, unsigned char* cmp) {
 }
 #pragma pop
 // TODO: cleanup (shape from jj-link/brawl fn_803103B4)
+// Kept out of line: the callers call it (weak template instance in the original).
+#pragma push
+#pragma auto_inline off
 extern "C" void fn_803103B4(void* a, int n) {
     unsigned char c = 0;
     fn_803103E0(a, n, &c);
 }
+#pragma pop
 #pragma push
 #pragma dont_inline on
 // TODO: cleanup (shape from jj-link/brawl fn_803103E0)
@@ -630,8 +638,41 @@ extern "C" void fn_8030AC0C(hk3AxisSweep::hkBpAxis* axis, hk3AxisSweep::hkBpNode
     axis->setSize(newSize);
 }
 
-// calcAabbCache over the nodes (fn_8030FBA0, not written yet). HYPOTHESIS: the parameter types.
-extern "C" void fn_8030FBA0(hk3AxisSweep* sweep, hkArray<const hk3AxisSweep::hkBpNode*>& nodes, void* aabbCacheOut);
+// calcAabbCacheInternal: the cache holds three axes over its own storage, after them the endpoints of the given nodes
+// (sorted, between a low and a high sentinel). HYPOTHESIS: the parameter types.
+extern "C" void fn_8030FBA0(hk3AxisSweep* sweep, const hkArray<const hk3AxisSweep::hkBpNode*>& nodes, void* aabbCacheOut) {
+    hk3AxisSweep::hkBpAxis* axes = (hk3AxisSweep::hkBpAxis*)aabbCacheOut;
+    hk3AxisSweep::hkBpEndPoint* endPoints = (hk3AxisSweep::hkBpEndPoint*)(axes + 3);
+    int numEndPoints = nodes.getSize() * 2 + 2;
+    new (&axes[0]) hk3AxisSweep::hkBpAxis(endPoints, numEndPoints);
+    new (&axes[1]) hk3AxisSweep::hkBpAxis(endPoints + numEndPoints, numEndPoints);
+    new (&axes[2]) hk3AxisSweep::hkBpAxis(endPoints + numEndPoints * 2, numEndPoints);
+    hk3AxisSweep::hkBpEndPoint low;
+    low.m_value = 0;
+    low.m_nodeId = 0;
+    axes[0].pushBackUnchecked(low);
+    axes[1].pushBackUnchecked(low);
+    axes[2].pushBackUnchecked(low);
+    const hk3AxisSweep::hkBpNode* const* node = nodes.begin();
+    for (int i = nodes.getSize() - 1; i >= 0; i--) {
+        axes[0].pushBackUnchecked(sweep->m_axes[0][(*node)->m_index[4]]);
+        axes[0].pushBackUnchecked(sweep->m_axes[0][(*node)->m_index[5]]);
+        axes[1].pushBackUnchecked(sweep->m_axes[1][(*node)->m_index[0]]);
+        axes[1].pushBackUnchecked(sweep->m_axes[1][(*node)->m_index[2]]);
+        axes[2].pushBackUnchecked(sweep->m_axes[2][(*node)->m_index[1]]);
+        axes[2].pushBackUnchecked(sweep->m_axes[2][(*node)->m_index[3]]);
+        node++;
+    }
+    for (int a = 0; a < 3; a++) {
+        fn_8030CE84(axes[a].begin() + 1, axes[a].getSize() - 1);
+    }
+    hk3AxisSweep::hkBpEndPoint high;
+    high.m_value = 0xFFFC;
+    high.m_nodeId = 0;
+    axes[0].pushBackUnchecked(high);
+    axes[1].pushBackUnchecked(high);
+    axes[2].pushBackUnchecked(high);
+}
 
 // calcAabbCache: the cache of the broad-phase nodes of the given collidables.
 extern "C" void fn_8030FA54(hk3AxisSweep* sweep, const hkArray<hkCollidable*>& collidables, void* aabbCacheOut) {
