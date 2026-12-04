@@ -38,9 +38,7 @@ ecResource::~ecResource() {
     release(false);
 }
 
-ecEffectWork::ecEffectWork() : unk60(0xFFFF) {
-    unk5C = 0;
-}
+ecEffectWork::ecEffectWork() { }
 
 void ecMgr::create(u32 count, u32 resources, u32 limit) {
     const void** data;
@@ -645,8 +643,6 @@ workFound:
     }
 }
 
-extern "C" void fn_80063084(ecEffectWork* work, Vec3f* pos);
-
 void ecMgr::setPos(u32 handleId, Vec3f* pos) {
     ecEffectWork* work;
     if (handleId && unk6C) {
@@ -667,7 +663,7 @@ void ecMgr::setPos(u32 handleId, Vec3f* pos) {
     work = 0;
 workFound:
     if (work) {
-        fn_80063084(work, pos);
+        work->set_pos(pos);
     }
 }
 
