@@ -168,7 +168,6 @@ extern "C" void* fn_802FE97C(u8* self, u8* rec, u32 arg2) {
 #include <types.h>
 namespace jj_fn_802FEA60 {
 #pragma use_lmw_stmw on
-extern "C" char lbl_80414180[];
 class Object_vptr_0 {
 public:
  virtual void slot0();
@@ -188,7 +187,7 @@ scan:
  switch (*cursor) {
  case 1: goto finish;
  case 6:
-  arg1->slot3(lbl_80414180, 8, *(void**)(cursor + 4));
+  arg1->slot3("Agent", 8, *(void**)(cursor + 4));
   cursor += cursor[3];
   break;
  case 0: case 2: case 3: case 4: case 5:
@@ -201,7 +200,7 @@ setup:
  size = *(s32*)entry;
  cursor = entry + 0x10;
  end = entry + size + 0x10;
- arg1->slot2(lbl_80414180 + 6, 8, entry, size + 0x10, 0x200, entry + size);
+ arg1->slot2("Sector", 8, entry, size + 0x10, 0x200, entry + size);
  offset += 4;
  goto scan;
 finish:;
