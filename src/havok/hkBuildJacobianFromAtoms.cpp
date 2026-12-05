@@ -798,6 +798,10 @@ extern "C" void fn_8028AD28(unsigned char *ctx, void *arg2, const void *arg3,
 }
 }
 
+void hkInitHeader(const hkConstraintQueryIn& in, void* solverResults, int solverResultStride, hkConstraintQueryOut& out);
+void hkSetInvMassBuildJacobian(const hkVector4& invMassA, const hkVector4& invMassB, const hkConstraintQueryIn& in,
+                               hkConstraintQueryOut& out);
+
 // hkSolverBuildJacobianFromAtomsNotContact (defined below with its jj stand-in signature).
 extern "C" void fn_80288BC8(u32 atoms, int sizeOfAllAtoms, void* in, int out);
 
@@ -1024,6 +1028,70 @@ extern "C" void __ct__11hkTransformFRC11hkTransform(hkTransform* self, const hkT
     hkTransformCopy_setQuad(self->m_rotation.m_col1, q1);
     hkTransformCopy_setQuad(self->m_rotation.m_col2, q2);
     hkTransformCopy_setQuad(self->m_translation, q3);
+}
+
+// Copies the query input member by member (the inlined copy constructor: floats as floats, the other members as
+// words). TODO: clean up: the word views keep the later pointer reads of the source from being folded into the
+// copy (the target reloads in.m_bodyA after the copy).
+static inline void hkCopyQueryIn(hkConstraintQueryIn& d, const hkConstraintQueryIn& s) {
+    d.unk00.m_value = s.unk00.m_value;
+    d.unk04.m_value = s.unk04.m_value;
+    d.m_builderParam.m_value = s.m_builderParam.m_value;
+    d.m_rhsParam.m_value = s.m_rhsParam.m_value;
+    d.unk10.m_value = s.unk10.m_value;
+    d.unk14.m_value = s.unk14.m_value;
+    d.m_frictionScale.m_value = s.m_frictionScale.m_value;
+    d.m_contactRhsScale.m_value = s.m_contactRhsScale.m_value;
+    d.m_tau.m_value = s.m_tau.m_value;
+    d.m_frictionRhsScale.m_value = s.m_frictionRhsScale.m_value;
+    *(u32*)&d.m_bodyA = *(const u32*)&s.m_bodyA;
+    *(u32*)&d.m_bodyB = *(const u32*)&s.m_bodyB;
+    *(u32*)&d.m_transformA = *(const u32*)&s.m_transformA;
+    *(u32*)&d.m_transformB = *(const u32*)&s.m_transformB;
+    d.unk38.m_value = s.unk38.m_value;
+    d.unk3C.m_value = s.unk3C.m_value;
+    *(u32*)&d.unk40 = *(const u32*)&s.unk40;
+    *(u32*)&d.unk44 = *(const u32*)&s.unk44;
+    *(u32*)&d.m_accumulatorAOffset = *(const u32*)&s.m_accumulatorAOffset;
+    *(u32*)&d.m_accumulatorBOffset = *(const u32*)&s.m_accumulatorBOffset;
+    *(u32*)&d.unk50 = *(const u32*)&s.unk50;
+}
+
+// hkMassChangerModifierConstraintAtom::buildJacobianFromMassChangerModifier (map name). Replaces the modifier's
+// header, scales both bodies' inverse masses (accumulator 0x30) by the atom's factors while the child atoms are
+// built, then restores them; each phase is announced to the solver with an inverse-mass schema.
+// TODO: clean up: member signature once the handler table caller is decompiled.
+extern "C" void fn_8028D18C(const hkMassChangerModifierConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkConstraintQueryIn local __attribute__((aligned(16)));
+    hkCopyQueryIn(local, in);
+    hkReal factorA = atom->m_factorA;
+    hkReal factorB = atom->m_factorB;
+    hkConstraintAtom* child = atom->m_child;
+    int childSize = atom->m_childSize;
+    out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
+    hkInitHeader(local, NULL, 0, out);
+    hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA;
+    hkVelocityAccumulator* bodyB = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyB;
+    hkTransformCopyQuad savedA;
+    hkTransformCopy_getQuad(savedA, bodyA->unk30);
+    hkTransformCopyQuad savedB;
+    hkTransformCopy_getQuad(savedB, bodyB->unk30);
+    hkVector4 scaledA;
+    scaledA.setMul4(factorA, *(const hkVector4*)&savedA);
+    hkVector4 scaledB;
+    scaledB.setMul4(factorB, *(const hkVector4*)&savedB);
+    bodyA->unk30.mul4(factorA);
+    bodyB->unk30.mul4(factorB);
+    hkSetInvMassBuildJacobian(scaledA, scaledB, local, out);
+    if (child->isContact()) {
+        hkSimpleContactConstraintDataBuildJacobian((hkSimpleContactConstraintAtom*)child, local, out);
+    } else {
+        fn_80288BC8((u32)child, childSize, &local, (int)&out);
+    }
+    hkTransformCopy_setQuad(bodyA->unk30, savedA);
+    hkTransformCopy_setQuad(bodyB->unk30, savedB);
+    hkSetInvMassBuildJacobian(*(const hkVector4*)&savedA, *(const hkVector4*)&savedB, local, out);
 }
 
 // TODO: clean up, give variables real names
