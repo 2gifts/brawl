@@ -36,6 +36,8 @@ const void* hkSpatialRigidBodyDeactivator::getVtablehkSpatialRigidBodyDeactivato
 #pragma pop
 
 hkSpatialRigidBodyDeactivator::hkSpatialRigidBodyDeactivator() {
+    // TODO: clean up (the aligned local keeps the inlined base constructors' vtable stores).
+    int dummy __attribute__((aligned(16))) = 0;
     m_radiusSqrd = -1.0f;
     m_minHighFrequencyTranslation = 0.01f;
     m_minHighFrequencyRotation = 0.005f;
