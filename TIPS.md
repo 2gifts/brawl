@@ -1747,3 +1747,24 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - `mr r0, r3; ... mr r3, r0` around a call means the result goes through a variable with copy propagation off: an
   aligned dummy plus `if (state == 1) state = f(); else state = 2; return state;` (fn_8031FEFC 92 -> 95).
 - `u8* f = base + a; f += b; ((T*)f)->m_member` keeps two byte offsets apart instead of folding them (fn_80320840).
+
+## Session 2026-12-05 D3 (collision agents / timers)
+- **Timer register rotation solved: declare the locals first.** `HK_MONITOR_TIMER_COMMAND_DECL` (and `HK_TIMER_BEGIN_DECL`,
+  `HK_TIMER_BEGIN_LIST_DECL`, `HK_TIMER_SPLIT_LIST_DECL`, `_END_DECL`, `_END_LIST_DECL`) in hkMonitorStream.h declare
+  `char* limit; char* end; hkMonitorStream* mStream;` up front and assign stream, limit, end. In big-frame
+  copy-propagation-off functions this gives the image's limit/end/stream colouring where the plain macro rotates the
+  three registers: 12 functions exact (BoxBox x2, BvTree x4, MoppAgent::staticLinearCast, ShapeCollectionAgent x2,
+  hkShapeCollection::castRayWithCollector, both collideEntitiesBroadPhase functions). Use it per site (only where the
+  registers differ): `build/ft/tscan2.py` lists functions whose target timer triple differs from ours (needs
+  build/ft/tdis + build/ft/mdis disassemblies), `build/ft/tauto.py UNIT SIG FN apply` tries each site greedily. A greedy
+  sweep over every timer site of every unit (build/ft/tunit.py) found nothing more. **HIGH**
+- **Declaration order of hoisted locals = register order (generalises D2).** `T a; T b; ... a = ...; b = ...;` with
+  the declarations permuted: the assignment order barely matters, the declaration order decides the colouring.
+  doesPointExistAndResort 96.1 -> 100 (`int dim; int dimB; int dimA; Entry* e; Entry* points; int i;` plus the
+  compares reading cache.m_dimA directly), addToi (`hkReal rB; hkReal rA; rB = ...; rA = ...; rp = rA * rB;`),
+  hkSphereSphereAgent processCollision 98.3 -> 99.0 and closest points 87 -> 96. `build/ft/hoist.py UNIT SIG FN [N]`
+  hoists every scalar local of one function and scores N declaration permutations (locals need unique names). **HIGH**
+- **Two vq runs must not share a unit:** oq.py writes build/ft/ft_UNIT.o; vq.py now writes a per-process source copy,
+  but two runs on the same unit still clobber each other's object. **MED**
+- **Python heredocs in Git bash can lose backslash-newline pairs:** a macro written through `python - <<'E'` came out
+  on one line (the old HK_TIME_CODE_BLOCK line looks like the same accident). Write such text with the Write tool. **LOW**
