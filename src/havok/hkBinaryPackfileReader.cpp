@@ -383,11 +383,12 @@ hkResult hkBinaryPackfileReader::loadSectionHeadersNoSeek(hkStreamReader* reader
 }
 
 hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int sectionIndex, void* buffer) {
+    hkPackfileData* d; // TODO: clean up (hoisted declaration picks the register numbering)
     hkPackfileSectionHeader* h = &m_sectionHeaders[sectionIndex];
     int size = h->m_endOffset;
     if (buffer == 0) {
         buffer = hkMemory::getInstance().allocate(size, 5);
-        hkPackfileData* d = m_data;
+        d = m_data;
         d->m_memory.pushBack(buffer);
     }
     if (size == reader->read(buffer, size)) {
