@@ -25,6 +25,12 @@ struct hkSimulation : hkReferencedObject {
     // ran out of memory (1 integrate, 2 collide); stepDeltaTime also tests 3 before advancing the time.
     int m_unk24;
 
+    // Allocated as class 0x13 (hkWorld's constructor, also for hkContinuousSimulation).
+    static void* operator new(unsigned long nbytes) {
+        hkReferencedObject* p = (hkReferencedObject*)hkMemory::getInstance().allocateChunk(nbytes, 0x13);
+        p->m_memSizeAndFlags = nbytes;
+        return p;
+    }
     static void operator delete(void* p) {
         hkMemory::s_instance->deallocateChunk(p, ((hkReferencedObject*)p)->m_memSizeAndFlags, 0x13);
     }

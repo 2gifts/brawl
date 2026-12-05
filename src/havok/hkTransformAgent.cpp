@@ -316,8 +316,12 @@ void hkFlagCdBodyPairCollector::addCdBodyPair(hkCdBody* bodyA, hkCdBody* bodyB) 
 }
 
 // TODO: clean up: scalar copy in reverse declaration order and hoisted body loads give the target's schedule.
+// Inline distance getter (hkContactPoint::getDistance is out of line in this build); the call form loads the
+// operands in the target order.
+static inline hkReal hkTransformAgent_dist(const hkContactPoint& cp) { return cp.m_normal.w; }
+
 void hkClosestCdPointCollector::addCdPoint(hkCdPoint* point) {
-    if (m_rootA != 0 && !(point->m_contact.m_normal.w < m_point.m_normal.w)) {
+    if (m_rootA != 0 && !(hkTransformAgent_dist(point->m_contact) < hkTransformAgent_dist(m_point))) {
         return;
     }
     const hkContactPoint& cp = point->m_contact;
@@ -349,7 +353,7 @@ void hkClosestCdPointCollector::addCdPoint(hkCdPoint* point) {
 // TODO: clean up: hkSimdReal dist turns copy propagation off (the materialised m_hit test); the scalar copy declared
 // in reverse order gives the target's register numbering.
 void hkSimpleClosestContactCollector::addCdPoint(hkCdPoint* point) {
-    if (m_hit && !(m_point.m_normal.w > point->m_contact.m_normal.w)) {
+    if (m_hit && !(hkTransformAgent_dist(point->m_contact) < hkTransformAgent_dist(m_point))) {
         return;
     }
     const hkContactPoint& cp = point->m_contact;

@@ -16,6 +16,16 @@
 #include <havok/hkCollisionAgent.h>
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkWorldOperationUtil.h>
+#include <havok/hkConstraintInstance.h>
+#include <havok/hkConstraintData.h>
+#include <havok/hkConstraintAtom.h>
+#include <havok/hkString.h>
+
+// getConstraintInfo is slot 10 of the constraint data vtable (the derived datas declare it with other signatures
+// for now). TODO: clean up once hkConstraintData declares it.
+struct hkConstraintDataInfoView : hkConstraintData {
+    virtual void getConstraintInfo(hkConstraintData::ConstraintInfo& infoOut) const;
+};
 
 typedef hkArray<hkLinkedCollidable::CollisionEntry> CollisionEntryArray;
 
@@ -412,6 +422,178 @@ void hkWorldCallbackUtil::fireIslandPostCollideCallback(hkWorld* world, void* a,
 // Instantiations of the hkArray<hkConstraintInternal> insertion helpers.
 template void hkArray<hkConstraintInternal>::insertAt(int i, const hkConstraintInternal& t);
 template void hkArray<hkConstraintInternal>::insertAt(int i, const hkArray<hkConstraintInternal>& other);
+
+// Typed view of hkConstraintInternal (the shared header keeps the unknown names). HYPOTHESIS: the names (Havok's
+// hkConstraintInternal). TODO: clean up (fold into hkConstraintInternal.h once its users agree on the types).
+struct hkConstraintInternalView {
+    hkConstraintInstance* m_constraint;                           // 0x00
+    hkEntity* m_entities[2];                                      // 0x04
+    const hkConstraintAtom* m_atoms;                              // 0x0C
+    u16 m_atomsSize;                                              // 0x10
+    hkEnum<hkConstraintInstance::ConstraintPriority, u8> m_priority; // 0x12
+    u16 m_sizeOfJacobians;                                        // 0x14
+    u16 m_sizeOfSchemas;                                          // 0x16
+    u16 m_numSolverResults;                                       // 0x18
+    u8 m_whoIsMaster;                                             // 0x1A
+    u8 m_flags;                                                   // 0x1B
+    u16 m_slaveIndex;                                             // 0x1C
+    u16 m_runtimeSize;                                            // 0x1E
+    char* m_runtime;                                              // 0x20
+};
+
+// HYPOTHESIS: Havok's hkBool::operator==(bool) (not in hkBase.h: it would change every hkBool comparison).
+static inline hkBool hkBoolEquals(const hkBool& a, bool b) {
+    return hkBool(a.m_bool == b);
+}
+
+// Adds the constraint to the master entity's constraint list (sorted by priority) and to the slave entity's slave
+// list, merging the islands of two movable entities first.
+#pragma auto_inline off
+void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* constraint) {
+    constraint->addReference();
+
+    hkConstraintData::ConstraintInfo info;
+    ((hkConstraintDataInfoView*)constraint->m_data)->getConstraintInfo(info);
+
+    hkConstraintInternalView tmpInternal;
+    hkConstraintInternalView* intern = &tmpInternal;
+    {
+        intern->m_constraint = constraint;
+        intern->m_entities[0] = constraint->m_entities[0];
+        intern->m_entities[1] = constraint->m_entities[1];
+        hkModifierConstraintAtom* modifiers = constraint->m_constraintModifiers;
+        intern->m_atoms = modifiers ? modifiers : info.m_atoms;
+        intern->m_atomsSize = modifiers ? modifiers->m_modifierAtomSize : (u16)info.m_sizeOfAllAtoms;
+        intern->m_priority.m_storage = constraint->m_priority;
+    }
+
+    {
+        hkEntity* entityA = intern->m_entities[0];
+        hkEntity* entityB = intern->m_entities[1];
+        int bothMovable = entityA->isFixed() == false && entityB->isFixed() == false;
+        int needMerge = bothMovable && entityA->m_simulationIsland != entityB->m_simulationIsland;
+        if (needMerge) {
+            hkWorldOperationUtil::mergeIslands(entityA->m_world, entityA, entityB);
+        }
+    }
+
+    {
+        hkEntity* entityA = intern->m_entities[0];
+        hkEntity* entityB = intern->m_entities[1];
+        if (hkBoolEquals(entityB->isFixed(), entityA->isFixed())) {
+            int sizeA = entityA->m_constraintsMaster.m_size;
+            int sizeB = entityB->m_constraintsMaster.m_size;
+            if (sizeA + sizeB < 8) {
+                intern->m_whoIsMaster = sizeA >= sizeB;
+            } else {
+                intern->m_whoIsMaster = sizeB >= sizeA;
+            }
+        } else {
+            intern->m_whoIsMaster = entityB->isFixed();
+        }
+    }
+
+    hkEntity* master = intern->m_entities[intern->m_whoIsMaster];
+    {
+        hkSimulationIsland* island = master->m_simulationIsland;
+        constraint->m_owner = island;
+        island->m_unk1C++;
+    }
+
+    intern->m_flags = 0;
+    if (intern->m_atoms->getType() == hkConstraintAtom::TYPE_BRIDGE) {
+        intern->m_flags |= 2;
+    }
+    if (constraint->m_constraintModifiers) {
+        intern->m_flags |= constraint->m_constraintModifiers->addAllModifierDataToConstraintInfo(&info);
+    }
+
+    {
+        hkConstraintInfo& owner = ((hkConstraintOwner*)constraint->m_owner)->m_constraintInfo;
+        // hkConstraintInfo::add written out (the inline call keeps the owner's word loaded first). TODO: clean up
+        owner.m_maxSizeOfJacobians = owner.m_maxSizeOfJacobians > info.m_maxSizeOfJacobians ? owner.m_maxSizeOfJacobians
+                                                                                            : info.m_maxSizeOfJacobians;
+        owner.m_maxSizeOfJacobians = owner.m_maxSizeOfJacobians > info.m_sizeOfJacobians ? owner.m_maxSizeOfJacobians
+                                                                                         : info.m_sizeOfJacobians;
+        owner.m_sizeOfJacobians += info.m_sizeOfJacobians;
+        owner.m_sizeOfSchemas += info.m_sizeOfSchemas;
+        owner.m_numSolverResults += info.m_numSolverResults;
+        hkConstraintInternalView* ci = (hkConstraintInternalView*)constraint->m_internal;
+        if (ci) {
+            u16 results = ci->m_numSolverResults + info.m_numSolverResults;
+            u16 schemas = ci->m_sizeOfSchemas + info.m_sizeOfSchemas;
+            u16 jacobians = ci->m_sizeOfJacobians + info.m_sizeOfJacobians;
+            ci->m_numSolverResults = results;
+            ci->m_sizeOfJacobians = jacobians;
+            ci->m_sizeOfSchemas = schemas;
+        }
+    }
+
+    intern->m_sizeOfJacobians = info.m_sizeOfJacobians;
+    intern->m_sizeOfSchemas = info.m_sizeOfSchemas;
+    intern->m_numSolverResults = info.m_numSolverResults;
+
+    hkArray<hkConstraintInternalView>& masterList = *(hkArray<hkConstraintInternalView>*)&master->m_constraintsMaster;
+    int insertIndex = 0;
+    for (; insertIndex < masterList.m_size; insertIndex++) {
+        if (masterList.begin()[insertIndex].m_priority > intern->m_priority) {
+            break;
+        }
+    }
+    // the elements from the insert point move (all of them when the storage is reallocated)
+    int fixupStart = (masterList.m_size < masterList.getCapacity()) ? insertIndex : 0;
+    ((hkArray<hkConstraintInternal>&)masterList).insertAt(insertIndex, *(hkConstraintInternal*)intern);
+    for (; fixupStart < masterList.m_size; fixupStart++) {
+        masterList.begin()[fixupStart].m_constraint->m_internal = &masterList.begin()[fixupStart];
+    }
+
+    intern = (hkConstraintInternalView*)constraint->m_internal;
+    {
+        hkConstraintRuntimeInfo runtimeInfo;
+        intern->m_constraint->m_data->getRuntimeInfo(constraint->m_wantRuntime, runtimeInfo);
+        runtimeInfo.unk00 = (runtimeInfo.unk00 + 15) & ~15;
+        intern->m_runtimeSize = runtimeInfo.unk00;
+        if (runtimeInfo.unk00) {
+            hkArray<char>& runtimes = *(hkArray<char>*)&master->m_constraintRuntime;
+            char* oldBase = runtimes.begin();
+            int oldSize = runtimes.m_size;
+            int newSize = oldSize + runtimeInfo.unk00;
+            if (runtimes.getCapacity() < newSize) {
+                hkArrayUtil::_reserve(&runtimes, newSize, 1);
+            }
+            runtimes.m_size = oldSize + runtimeInfo.unk00;
+            char* insertPos = runtimes.begin();
+            int delta = insertPos - oldBase;
+            int j;
+            for (j = 0; j < insertIndex; j++) {
+                hkConstraintInternalView* c = &((hkConstraintInternalView*)master->m_constraintsMaster.begin())[j];
+                if (c->m_runtime) {
+                    c->m_runtime = c->m_runtime + delta;
+                    insertPos = c->m_runtime + c->m_runtimeSize;
+                }
+            }
+            hkString::memMove(insertPos + intern->m_runtimeSize, insertPos,
+                              runtimes.begin() + runtimes.m_size - intern->m_runtimeSize - insertPos);
+            intern->m_runtime = insertPos;
+            j++;
+            delta += intern->m_runtimeSize;
+            for (; j < master->m_constraintsMaster.m_size; j++) {
+                hkConstraintInternalView* c = &((hkConstraintInternalView*)master->m_constraintsMaster.begin())[j];
+                c->m_runtime = c->m_runtime ? c->m_runtime + delta : 0;
+            }
+        } else {
+            intern->m_runtime = 0;
+        }
+    }
+
+    intern->m_constraint->m_data->addInstance(constraint, (hkConstraintRuntime*)intern->m_runtime, intern->m_runtimeSize);
+
+    hkEntity* slave = intern->m_entities[1 - intern->m_whoIsMaster];
+    intern->m_slaveIndex = slave->m_constraintsSlave.m_size;
+    slave->m_constraintsSlave.pushBack(constraint);
+}
+#pragma auto_inline reset
+
 
 // fn_802F58CC: body from https://github.com/jj-link/brawl src/havok/fn_802F58CC.cpp (namespaced; labels as in our symbols).
 #include <types.h>
