@@ -163,6 +163,8 @@ static inline hkReal hkCapsuleShape_sqrtInv(hkReal x) {
 
 // A ray starting inside the capsule misses. Otherwise the ray is tested against the infinite cylinder around the
 // axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
+// TODO: clean up: draft (91.7); the rayPoint/axisPoint-first declaration order and the dead rd copy of rayDir
+// only reproduce the target stack layout.
 hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcCapsule");
     {
@@ -175,15 +177,15 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         }
     }
     {
+        hkVector4 rayPoint;
+        hkVector4 axisPoint;
+        hkReal distSquared = HK_REAL_MAX;
         hkVector4 rayDir;
         rayDir.setSub4(input.m_to, input.m_from);
         hkVector4 axis;
         axis.setSub4(m_vertexB, m_vertexA);
-        hkReal distSquared = HK_REAL_MAX;
         hkReal rayT;
         hkReal axisT;
-        hkVector4 rayPoint;
-        hkVector4 axisPoint;
         closestInfLineSegInfLineSeg(input.m_from, rayDir, m_vertexA, axis, distSquared, rayT, axisT, rayPoint,
                                     axisPoint);
         if (distSquared > m_radius * m_radius) {
@@ -200,8 +202,9 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         }
 
         // back from the closest approach to where the ray enters the cylinder
+        hkVector4 rd = rayDir;
         hkVector4 perpendicular;
-        perpendicular.setAddMul4(rayDir, axisDir, -rayDir.dot3(axisDir));
+        perpendicular.setAddMul4(rd, axisDir, -rd.dot3(axisDir));
         hkReal halfChord = 1.0f / hkCapsuleShape_sqrtInv(m_radius * m_radius - distSquared);
         hkReal perpLengthInv = 0.0f;
         hkReal perpLengthSq = perpendicular.lengthSquared3();
