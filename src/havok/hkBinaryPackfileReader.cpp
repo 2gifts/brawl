@@ -10,8 +10,9 @@ namespace {
 
 void updateSectionHeaders(hkPackfileSectionHeader* headers, int numHeaders) {
     for (int i = 0; i < numHeaders; i++) {
-        headers[i].m_endOffset = headers[i].m_importsOffset;
-        headers[i].m_exportsOffset = headers[i].m_importsOffset;
+        int offset = headers[i].m_importsOffset;
+        headers[i].m_endOffset = offset;
+        headers[i].m_exportsOffset = offset;
     }
 }
 
@@ -413,17 +414,17 @@ hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int s
 }
 
 hkResult hkBinaryPackfileReader::fixupGlobalReferences() {
+    char* data;
     for (int i = 0; i < m_header->m_numSections; i++) {
-        char* data = (char*)m_sections[i];
+        data = (char*)m_sections[i];
         if (data != 0) {
             hkPackfileSectionHeader* h = &m_sectionHeaders[i];
             int* fix = (int*)(data + h->m_globalFixupsOffset);
             for (int k = 0; k < (h->m_virtualFixupsOffset - h->m_globalFixupsOffset) / 4; k += 3) {
-                int offset = fix[0];
+                int offset = fix[k];
                 if (offset != -1) {
-                    *(void**)(data + offset) = getSectionDataByIndex(fix[1], fix[2]);
+                    *(void**)(data + offset) = getSectionDataByIndex(fix[k + 1], fix[k + 2]);
                 }
-                fix += 3;
             }
         }
     }
@@ -591,18 +592,18 @@ void hkPointerMultiMap<Value>::insert(void* key, const Value& value) {
 template <typename Value>
 int hkPointerMultiMap<Value>::removeByIndex(void* key, int index) {
     int next = m_elements[index].m_next;
-    if (next == -1) {
-        int slot = m_indexMap.m_impl.findKey((hkUlong)key);
-        int head = m_indexMap.m_impl.m_elem[slot + m_indexMap.m_impl.m_hashMod + 1];
-        if (head == index) {
-            index = -1;
-            m_indexMap.m_impl.m_elem[slot + m_indexMap.m_impl.m_hashMod + 1] = (hkUlong)-1;
-        } else {
-            m_elements[index] = m_elements[head];
-            m_indexMap.m_impl.m_elem[slot + m_indexMap.m_impl.m_hashMod + 1] = index;
-        }
-    } else {
+    if (next != -1) {
         m_elements[index] = m_elements[next];
+    } else {
+        int slot = m_indexMap.m_impl.findKey((hkUlong)key);
+        next = hkPointerMapGetValue(m_indexMap.m_impl, slot);
+        if (next != index) {
+            m_elements[index] = m_elements[next];
+            m_indexMap.m_impl.m_elem[slot + m_indexMap.m_impl.m_hashMod + 1] = index;
+        } else {
+            m_indexMap.m_impl.m_elem[slot + m_indexMap.m_impl.m_hashMod + 1] = (hkUlong)-1;
+            index = -1;
+        }
     }
     m_elements[next].m_next = m_freeList;
     m_freeList = next;

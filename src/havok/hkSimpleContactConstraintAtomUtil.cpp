@@ -70,11 +70,10 @@ hkSimpleContactConstraintAtom* hkSimpleContactConstraintAtomUtil::expandOne(hkSi
 
 // Removes the point at index, moving the later points and properties down one place.
 void hkSimpleContactConstraintAtomUtil::removeAtAndCopy(hkSimpleContactConstraintAtom* atom, int index) {
+    // TODO: clean up (94.9: the target keeps the point pointer in r5 and the properties pointer in r6).
     atom->m_numContactPoints--;
-    hkContactPoint* points = atom->getContactPoints();
-    hkContactPointProperties* properties = atom->getContactPointProperties();
-    points += index;
-    properties += index;
+    hkContactPoint* points = atom->getContactPoints() + index;
+    hkContactPointProperties* properties = atom->getContactPointProperties() + index;
     for (int i = index; i < atom->m_numContactPoints; i++) {
         points[0] = points[1];
         points++;

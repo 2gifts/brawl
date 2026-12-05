@@ -108,11 +108,13 @@ void hkConvexTranslateShape::getSupportingVertex(const hkVector4& direction, hkV
 
 void hkConvexTranslateShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
     static_cast<hkConvexShape*>(m_childShape.m_childShape)->convertVertexIdsToVertices(ids, numIds, out);
-    // TODO: clean up: draft; the target unrolls the outer loop four times with an index register.
-    for (int i = 0; i < numIds; i++) {
-        for (int j = 0; j < 3; j++) {
-            out[i](j) += m_translation(j);
-        }
+    // TODO: clean up: draft (73%); the target walks the vertices with a byte offset register, ours with a pointer.
+    int i = 0;
+    for (; numIds > 0; numIds--) {
+        out[i].x += m_translation.x;
+        out[i].y += m_translation.y;
+        out[i].z += m_translation.z;
+        i++;
     }
 }
 
