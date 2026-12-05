@@ -649,7 +649,7 @@ struct Entry { Item* item; int x; float y; };
 struct Array { Entry* entries; int count; };
 // Moves the entries from *out on whose two bodies are both marked 8 (activated) in the state table to the front
 // (at *out, which is advanced). HYPOTHESIS: the types (the shapes of fn_80329E20's).
-extern "C" void fn_80329F48(Array* self, int* out, u8** entityState) {
+extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
     for (int i = *out; i < self->count; i++) {
         Entry* e = &self->entries[i];
         BodyPair* pair = e->item->pair;
@@ -691,7 +691,7 @@ extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities
 // hkLs_backstepAndFreezeEntireIsland: moves every entity of the island back to the given time and freezes its swept
 // transform there (start = end, the step running from that time to the simulation's end time); entities not yet
 // marked 8 (activated) in the state table are added to the activated list and marked. HYPOTHESIS: parameter types.
-extern "C" void fn_8032A0EC(hkSimulationIsland* island, u8** entityState, hkArray<hkEntity*>& activated, hkReal time) {
+extern "C" void fn_8032A0EC(hkSimulationIsland* island, hkArray<u8>* entityState, hkArray<hkEntity*>& activated, hkReal time) {
     for (int i = 0; i < island->m_entities.getSize(); i++) {
         hkEntity* entity = island->m_entities[i];
         hkMotionState& ms = entity->m_motion.m_motionState;
@@ -722,11 +722,11 @@ extern "C" void fn_8032A0EC(hkSimulationIsland* island, u8** entityState, hkArra
 // the given one, skipping partners already activated (state 8); a movable partner not yet touched (state 0) is first
 // moved to that time and marked 1. The input's step is changed for this and restored at the end.
 // HYPOTHESIS: the parameter types and the meaning of the states.
-extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollisionInput& input, u8** entityState,
-                            double time) {
+extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollisionInput& input, hkArray<u8>* entityState,
+                            hkReal time) {
     hkStepInfo savedStepInfo = input.m_stepInfo;
     input.m_stepInfo.m_endTime = time;
-    input.m_stepInfo.m_deltaTime = (hkReal)time - input.m_stepInfo.m_startTime;
+    input.m_stepInfo.m_deltaTime = input.m_stepInfo.m_endTime - input.m_stepInfo.m_startTime;
     if (input.m_stepInfo.m_deltaTime > 0.0f) {
         input.m_stepInfo.m_invDeltaTime = 1.0f / input.m_stepInfo.m_deltaTime;
     } else {
@@ -753,7 +753,9 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
                 input.m_createPredictiveAgents = input.m_dispatcher->m_collisionQualityInfo[agent->m_collisionQualityIndex].unk10;
                 hkAgentNnMachine_ProcessAgent(agent, input, (hkProcessCollisionOutput&)output);
                 if (!(bool)output.isEmpty()) {
-                    agent->m_contactMgr->processContact(*agent->m_collidable[0], *agent->m_collidable[1], input,
+                    // TODO: clean up: collidable B read first (the target's load order).
+                    hkCollidable* cb = agent->m_collidable[1];
+                    agent->m_contactMgr->processContact(*agent->m_collidable[0], *cb, input,
                                                         (hkProcessCollisionOutput&)output);
                 }
             }
@@ -765,7 +767,7 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
 // Adds the constraint of ci to the constraints to check unless its partner of entity is already activated (8); a
 // movable partner not yet activated (state below 2) is activated (moved to the time first if untouched) and marked 2.
 // Fixed partners always add the constraint.
-static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInternal* ci, int maxPriority, u8** entityState,
+static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInternal* ci, int maxPriority, hkArray<u8>* entityState,
                                               hkArray<hkEntity*>& activatedEntities,
                                               hkArray<hkConstraintInstance*>& constraintsToCheck, hkReal time) {
     hkConstraintInstance* instance = (hkConstraintInstance*)ci->m_unk00;
@@ -812,7 +814,7 @@ struct hkLsToiContext {
     int m_unk1C;   // 0x1C
 };
 extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<hkLsConstraintEntry>& constraints,
-                            int* firstUnchecked, int maxPriority, u8** entityState, hkArray<hkEntity*>& entities,
+                            int* firstUnchecked, int maxPriority, hkArray<u8>* entityState, hkArray<hkEntity*>& entities,
                             hkArray<hkEntity*>& activatedEntities) {
     char jacobians[0x400];
     hkVector4* saved = (hkVector4*)hkThreadMemory::s_instance->allocateStack(entities.getSize() * 0x20);
@@ -874,7 +876,7 @@ extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<
 // marked activated (8) and its manifolds updated; the constraints linking it to other entities are collected and
 // their movable partners activated. HYPOTHESIS: the parameter types.
 extern "C" void fn_80329A50(hkProcessCollisionInput& input, int maxPriority, hkArray<hkEntity*>& entities,
-                            u8** entityState, hkArray<hkEntity*>& activatedEntities,
+                            hkArray<u8>* entityState, hkArray<hkEntity*>& activatedEntities,
                             hkArray<hkConstraintInstance*>& constraintsToCheck, hkReal time) {
     for (int i = 0; i < entities.getSize(); i++) {
         hkEntity* entity = entities[i];
