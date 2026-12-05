@@ -13,7 +13,6 @@
 //   0x802D2F20    36  getFirstVertex
 //   0x802D2F44     8  getNumVertices
 //   0x802D2F4C    20  getCollisionSpheresInfo
-//   0x802D2F60  1304  getCollisionSpheres
 //   0x802D45C8     8  getType
 //   0x802D45D0   100  calcStatistics
 
@@ -217,6 +216,53 @@ int hkCylinderShape::getNumVertices() const {
 void hkCylinderShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const {
     out->m_numSpheres = 18;
     out->m_flag = 1;
+}
+
+// TODO: clean up: draft (75.8): scheduling and register allocation of the direction setup differ, and the target
+// stores the x lane of sphere 6 into its y and z (a compiler quirk this source does not reproduce yet).
+// Eight spheres around each end of the axis (the perpendicular directions every 45 degrees at the cylinder
+// radius) and, for a long cylinder, one sphere past each end along the axis.
+hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
+    hkVector4 axis;
+    hkVector4 b;
+    hkVector4 c;
+    hkVector4 a;
+    hkVector4 d;
+    hkVector4 vr;
+    hkVector4 n;
+    axis.setSub4(m_vertexB, m_vertexA);
+    hkReal offset = 0.0f;
+    hkReal radius = m_cylRadius;
+    if (axis.lengthSquared3() >= 4.0f * radius * radius) {
+        offset = radius;
+        radius *= m_cylBaseRadiusFactorForHeightFieldCollisions;
+    }
+    hkReal diag = 0.70710677f * radius;
+    a.set(radius * m_perpendicular1.x, radius * m_perpendicular1.y, radius * m_perpendicular1.z, 0.0f);
+    b.set((m_perpendicular1.x + m_perpendicular2.x) * diag, (m_perpendicular1.y + m_perpendicular2.y) * diag, (m_perpendicular1.z + m_perpendicular2.z) * diag, 0.0f);
+    c.set((m_perpendicular1.x - m_perpendicular2.x) * diag, (m_perpendicular1.y - m_perpendicular2.y) * diag, (m_perpendicular1.z - m_perpendicular2.z) * diag, 0.0f);
+    d.set(radius * m_perpendicular2.x, radius * m_perpendicular2.y, radius * m_perpendicular2.z, 0.0f);
+    hkVector4* out = spheres;
+    for (int i = 0; i < 2; i++) {
+        vr = (&m_vertexA)[i];
+        vr.w = m_radius;
+        out[0].setAdd4(vr, a);
+        out[1].setAdd4(vr, b);
+        out[2].setAdd4(vr, d);
+        out[3].setSub4(vr, c);
+        out[4].setSub4(vr, a);
+        out[5].setSub4(vr, b);
+        out[6].setSub4(vr, d);
+        out[7].setAdd4(vr, c);
+        out += 8;
+    }
+    n.setCross(m_perpendicular1, m_perpendicular2);
+    hkReal negOffset = -offset;
+    spheres[16].setAddMul4(m_vertexA, n, offset);
+    spheres[17].setAddMul4(m_vertexB, n, negOffset);
+    spheres[16].w = offset + m_radius;
+    spheres[17].w = offset + m_radius;
+    return spheres;
 }
 
 int hkCylinderShape::getType() const {
@@ -451,7 +497,6 @@ void hkCylinderShape::calcStatistics(hkStatisticsCollector* collector) const {
 //   0x802D2714   132  minValueRoundedUpTo1
 //   0x802D2798     4  assertRoundUpThreshold
 //   0x802D279C    96  __ct
-//   0x802D2F60  1304  getCollisionSpheres
 //   0x802D45D0   100  calcStatistics
 
 static hkStaticTypeInfo hkCylinderShapeTypeInfo("hkCylinderShape", hkCylinderShape::finishLoadedObjecthkCylinderShape, hkCylinderShape::cleanupLoadedObjecthkCylinderShape,

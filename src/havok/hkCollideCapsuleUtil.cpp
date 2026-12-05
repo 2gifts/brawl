@@ -444,24 +444,21 @@ done:
 
 // Closest point on the segment a..b to p. The parameter is the projection of (p - a) on (b - a).
 int hkCollideTriangleUtil::closestPointLineSeg(const hkVector4& p, const hkVector4& a, const hkVector4& b, hkVector4& out) {
-    hkVector4 ab;
-    ab.setSub4(b, a);
     hkVector4 ap;
+    hkVector4 ab;
     ap.setSub4(p, a);
+    ab.setSub4(b, a);
     hkReal dot = ab.dot3(ap);
+    hkReal lenSq = ab.lengthSquared3();
     if (dot <= 0.0f) {
         out = a;
         return 8;
     }
-    hkReal lenSq = ab.lengthSquared3();
     if (dot >= lenSq) {
-        out = b;
+        out.setAdd4(a, ab);
         return 4;
     }
-    hkReal t = dot / lenSq;
-    hkVector4 step;
-    step.setMul4(ab, t);
-    out.setAdd4(a, step);
+    out.setAddMul4(a, ab, dot / lenSq);
     return 0;
 }
 
