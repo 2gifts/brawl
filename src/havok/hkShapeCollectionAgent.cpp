@@ -150,7 +150,7 @@ void hkShapeCollectionAgent::getClosestPoints(const hkCdBody& a, const hkCdBody&
 // Without agents: every child the filter accepts goes to the dispatcher's static function for its shape types.
 void hkShapeCollectionAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                     hkCollisionInput& input, void* target) {
-    HK_TIMER_BEGIN("ShapeCollection");
+    HK_TIMER_BEGIN_DECL("ShapeCollection");
     const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
     hkCdBody childBody(&bodyA);
     hkShapeContainer::ShapeBuffer shapeBuffer;
@@ -188,7 +188,7 @@ void hkShapeCollectionAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hk
 
 void hkShapeCollectionAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                               hkLinearCastCollisionInput& input, void* target, void* d) {
-    HK_TIMER_BEGIN("ShapeCollection");
+    HK_TIMER_BEGIN_DECL("ShapeCollection");
     const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
     hkCdBody childBody(&bodyA);
     hkShapeContainer::ShapeBuffer shapeBuffer;
@@ -230,7 +230,7 @@ void hkShapeCollectionAgent::getPenetrations(const hkCdBody& a, const hkCdBody& 
 
 void hkShapeCollectionAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                    hkCollisionInput& input, void* target) {
-    HK_TIMER_BEGIN("ShapeCollection");
+    HK_TIMER_BEGIN_DECL("ShapeCollection");
     const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
     hkCdBody childBody(&bodyA);
     hkShapeContainer::ShapeBuffer shapeBuffer;

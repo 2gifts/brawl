@@ -485,7 +485,7 @@ extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entit
             hkBroadPhaseHandle** handles = (hkBroadPhaseHandle**)hkThreadMemory::s_instance->allocateStack(
                 numEntities * sizeof(hkBroadPhaseHandle*));
             hkSimdReal halfTolerance = hkSimdReal(0.5f) * hkSimdReal(world->m_collisionInput->unk8);
-            HK_TIMER_SPLIT_LIST("CalcAabbs");
+            HK_TIMER_SPLIT_LIST_DECL("CalcAabbs");
             {
                 hkMotionState* motion;
                 hkEntity** entityIt = entities;
