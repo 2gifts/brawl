@@ -8,6 +8,7 @@
 struct hkNullCollisionFilter : hkCollisionFilter {
     HK_DECLARE_REF_ALLOCATOR(0x25)
 
+    hkNullCollisionFilter() {}
     hkNullCollisionFilter(hkFinishLoadedObjectFlag flag) {}
     virtual ~hkNullCollisionFilter();
 

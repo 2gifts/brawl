@@ -192,7 +192,6 @@ static hkStaticTypeInfo hkEntityTypeInfo("hkEntity", hkEntity::finishLoadedObjec
 #include <types.h>
 #include <havok/hkWorldObject.h>
 namespace jj_fn_802E13DC {
-extern "C" char lbl_804129D0[];
 
 struct Entity {
     char pad0[0x68];
@@ -227,25 +226,25 @@ extern "C" {
 
 // TODO: cleanup (shape from jj-link/brawl fn_802E13DC)
 void fn_802E13DC(Entity* arg0, Visitor* arg1) {
-    arg1->slot1(lbl_804129D0, 2, arg0);
+    arg1->slot1("Entity", 2, arg0);
     ((const hkWorldObject*)(arg0))->hkWorldObject::calcStatistics((hkStatisticsCollector*)(arg1));
-    arg1->slot3(lbl_804129D0 + 7, 4, arg0->f1A0);
-    arg1->slot3(lbl_804129D0 + 0x13, 4, arg0->f68);
+    arg1->slot3("SavedMotion", 4, arg0->f1A0);
+    arg1->slot3("Deactivator", 4, arg0->f68);
 
     u32 flags1 = arg0->f1BC;
-    const char* name1 = lbl_804129D0 + 0x1F;
+    const char* name1 = "CollisionListnr";
     if (!(flags1 & 0x80000000)) {
         arg1->slot2(name1, 4, arg0->f1B4, arg0->f1B8 * 4, flags1 * 4);
     }
 
     u32 flags2 = arg0->f1C8;
-    const char* name2 = lbl_804129D0 + 0x2F;
+    const char* name2 = "ActLstnrPtrs";
     if (!(flags2 & 0x80000000)) {
         arg1->slot2(name2, 4, arg0->f1C0, arg0->f1C4 * 4, flags2 * 4);
     }
 
     u32 flags3 = arg0->f1D4;
-    const char* name3 = lbl_804129D0 + 0x3C;
+    const char* name3 = "ListenerPtrs.";
     if (!(flags3 & 0x80000000)) {
         arg1->slot2(name3, 4, arg0->f1CC, arg0->f1D0 * 4, flags3 * 4);
     }

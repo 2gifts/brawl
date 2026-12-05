@@ -149,12 +149,11 @@ static inline hkReal hkRigidMotionUtil_max2(hkReal a, hkReal b) { return a > b ?
 // velocity accumulator per entity (0x80 bytes each); returns the accumulator after the last one. Box inertias get
 // the transposed rotation as the accumulator frame and their angular velocity in that frame; spheres, keyframed and
 // fixed motions an identity (or zero) frame. HYPOTHESIS: the parameters (accumulatorsBase is not read).
-// TODO: clean up (98.5: the target gives the motion r27 and the loop counter r28; loop and local forms tried).
 extern "C" hkVelocityAccumulator* fn_802E6FD0(const hkStepInfo& info, hkEntity** entities, int numEntities,
                                                int motionOffset, char* accumulatorsBase,
                                                hkVelocityAccumulator* accumulators) {
     for (int i = numEntities - 1; i >= 0; entities++, accumulators++, i--) {
-        hkMotion* motion = hkAddByteOffset((hkMotion*)*entities, motionOffset);
+        hkMotion* motion = (hkMotion*)((char*)*entities + motionOffset);
         hkVelocityAccumulator* acc = accumulators;
         switch (motion->m_type) {
         case hkMotion::MOTION_INVALID:
@@ -171,7 +170,10 @@ extern "C" hkVelocityAccumulator* fn_802E6FD0(const hkStepInfo& info, hkEntity**
             acc->unk30 = motion->m_inertiaAndMassInv;
             acc->m_linearVel = motion->m_linearVelocity;
             const hkSweptTransform& st = motion->m_motionState.m_sweptTransform;
-            hkReal t = (info.m_startTime - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
+            // TODO: clean up (the split product gives the target's register order).
+            hkReal d = info.m_startTime - st.m_centerOfMass0.w;
+            hkReal t = st.m_centerOfMass1.w;
+            t = d * t;
             acc->unk40.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1, t);
             acc->m_angularVel._setRotatedDir(*(const hkRotation*)&acc->unk50, motion->m_angularVelocity);
             acc->m_matrixIsIdentity = false;
@@ -189,7 +191,10 @@ extern "C" hkVelocityAccumulator* fn_802E6FD0(const hkStepInfo& info, hkEntity**
             acc->m_type = 0;
             acc->unk30 = motion->m_inertiaAndMassInv;
             const hkSweptTransform& st = motion->m_motionState.m_sweptTransform;
-            hkReal t = (info.m_startTime - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
+            // TODO: clean up (the split product gives the target's register order).
+            hkReal d = info.m_startTime - st.m_centerOfMass0.w;
+            hkReal t = st.m_centerOfMass1.w;
+            t = d * t;
             acc->unk40.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1, t);
             acc->m_angularVel = motion->m_angularVelocity;
             acc->m_linearVel = motion->m_linearVelocity;

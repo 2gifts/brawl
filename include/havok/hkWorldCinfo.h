@@ -46,7 +46,7 @@ struct hkWorldCinfo : hkReferencedObject {
     hkVector4 m_gravity;                              // 0x10
     int m_broadPhaseQuerySize;                        // 0x20
     hkReal m_contactRestingVelocity;                  // 0x24
-    u8 m_broadPhaseBorderBehaviour;                   // 0x28
+    hkEnum<BroadPhaseBorderBehaviour, s8> m_broadPhaseBorderBehaviour; // 0x28
     hkAabb m_broadPhaseWorldAabb;                     // 0x30
     hkReal m_collisionTolerance;                      // 0x50
     hkCollisionFilter* m_collisionFilter;             // 0x54
@@ -54,7 +54,7 @@ struct hkWorldCinfo : hkReferencedObject {
     hkReal m_expectedMinPsiDeltaTime;                 // 0x5C
     hkWorldMemoryWatchDog* m_memoryWatchDog;          // 0x60
     int m_broadPhaseNumMarkers;                       // 0x64
-    u8 m_contactPointGeneration;                      // 0x68
+    hkEnum<ContactPointGeneration, s8> m_contactPointGeneration; // 0x68
     hkReal m_solverTau;                               // 0x6C
     hkReal m_solverDamp;                              // 0x70
     int m_solverIterations;                           // 0x74
@@ -66,7 +66,7 @@ struct hkWorldCinfo : hkReferencedObject {
     hkBool m_shouldActivateOnRigidBodyTransformChange; // 0x8C
     hkReal m_toiCollisionResponseRotateNormal;        // 0x90
     hkBool m_enableDeactivation;                      // 0x94
-    u8 m_simulationType;                              // 0x95
+    hkEnum<SimulationType, s8> m_simulationType;     // 0x95
     hkBool m_enableSimulationIslands;                 // 0x96
     hkBool m_processActionsInSingleThread;            // 0x97
     hkReal m_frameMarkerPsiSnap;                      // 0x98

@@ -70,19 +70,21 @@ static inline void hkBoxShape_calcAabb(const hkTransform& xf, const hkVector4& h
     ax0.setAbs4(ax0);
     ax1.setAbs4(ax1);
     ax2.setAbs4(ax2);
+    hkVector4 max;
+    hkVector4 min;
     hkVector4 tol;
     tol.setAll(extraRadius);
     ax2.add4(tol);
-    hkVector4 max;
     max.setAdd4(ax0, ax1);
     max.add4(ax2);
-    hkVector4 min;
     min.setNeg4(max);
-    out.m_max.setAdd4(max, xf.m_translation);
-    out.m_min.setAdd4(min, xf.m_translation);
+    max.add4(xf.m_translation);
+    min.add4(xf.m_translation);
+    out.m_max = max;
+    out.m_min = min;
 }
 
-// TODO: clean up: draft (~60%): the target stores the stack temporaries in another order and copies out.m_min into
+// TODO: clean up: draft (61.5): register allocation and scheduling differ; the target also copies out.m_min into
 // the min temporary first; FP scheduling differs.
 void hkBoxShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
     hkBoxShape_calcAabb(xf, m_halfExtents, m_radius + tolerance, out);
