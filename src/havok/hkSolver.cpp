@@ -705,3 +705,26 @@ extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, hk
         hkSolver_apply1Lin2AngImpulse(d * j1.w, jac, a, b, sum);
     }
 }
+
+// Map name hkSolver__solveSingleContact: a non-penetration row; only a positive velocity error is corrected.
+extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, hkVector4* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
+    hkVector4 pbb;
+    hkVector4 paa;
+    hkVector4 pl;
+    pl.setSub4(a->m_linearVel, b->m_linearVel);
+    pl.setMul4(pl, j0);
+    paa.setMul4(a->m_angularVel, j1);
+    pbb.setMul4(b->m_angularVel, j2);
+    paa.add4(pbb);
+    paa.add4(pl);
+    hkReal x = j0.w - ((paa.x + paa.y) + paa.z);
+    // TODO: clean up (the target tests a 0 / 8 flag rather than the comparison).
+    int negative = (x < 0.0f) ? 8 : 0;
+    if (negative == 0) {
+        hkSolver_apply1Lin2AngImpulse(x * j1.w, jac, a, b, sum);
+    }
+}
