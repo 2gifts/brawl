@@ -278,7 +278,7 @@ void hkVector4::_setMul3(const hkRotation& m, const hkVector4& v) {
 }
 
 void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
-    // TODO: clean up (83.7: the target loads vel x..w into f3..f0 among the zero stores; the aligned local only switches copy propagation off, as in the original).
+    // TODO: clean up (96.9: vel lanes read between the zero stores; the target colours them f3..f0 and zero f5. The aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
     float zero = 0.0f;
     for (;;) {
@@ -300,15 +300,19 @@ void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
                 do {
                 hkVector8* z = (hkVector8*)(rec + 0x40);
                 z->m_v[3] = zero;
+                hkReal vx = vel->x;
                 z->m_v[2] = zero;
+                hkReal vy = vel->y;
                 z->m_v[1] = zero;
+                hkReal vz = vel->z;
                 z->m_v[0] = zero;
+                hkReal vw = vel->w;
                 z->m_v[7] = zero;
                 z->m_v[6] = zero;
                 z->m_v[5] = zero;
                 z->m_v[4] = zero;
                     hkVector4* acc = (hkVector4*)(rec + 0x10);
-                    acc->add4(*vel);
+                    acc->x = vx + acc->x; acc->y = vy + acc->y; acc->z = vz + acc->z; acc->w = vw + acc->w;
                     rec += 0x80;
                 } while (hkBool(rec[0] == 0));
                 break;
