@@ -202,10 +202,11 @@ void hkMultiSphereAgent::processCollision(const hkCdBody& a, const hkCdBody& b, 
     childBody.m_motion = (hkMotion*)childMotion;
     hkMultiSphereAgentEntry* entry = m_entries.begin();
     for (int i = m_entries.m_size - 1; i >= 0; i--) {
+        const hkMotionState* src; // TODO: clean up (declared first for the register order)
         const hkVector4& s = spheres[entry->unk0];
         hkVector4 center;
         center._setRotatedDir(motion.m_transform.m_rotation, s);
-        const hkMotionState* src = (const hkMotionState*)bodyA->m_motion;
+        src = (const hkMotionState*)bodyA->m_motion;
         motion.m_transform.m_translation.x = src->m_transform.m_translation.x + center.x;
         motion.m_transform.m_translation.y = src->m_transform.m_translation.y + center.y;
         motion.m_transform.m_translation.z = src->m_transform.m_translation.z + center.z;
@@ -287,6 +288,7 @@ void hkMultiSphereAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkC
 }
 
 void hkMultiSphereAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* target, void* d) {
+    const hkVector4* spheres; // TODO: clean up (declared first for the register order)
     HK_TIMER_BEGIN("MultiSphere");
     const hkCdBody* bodyA = &a;
     const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
@@ -294,7 +296,7 @@ void hkMultiSphereAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLine
     hkMotionState* childMotion = &motion;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA->m_motion);
     hkSphereShape sphere(0.0f);
-    const hkVector4* spheres = shape->m_spheres;
+    spheres = shape->m_spheres;
     hkCdBody childBody(bodyA);
     childBody.m_motion = (hkMotion*)childMotion;
     hkMultiSphereAgentEntry* entry = m_entries.begin();
