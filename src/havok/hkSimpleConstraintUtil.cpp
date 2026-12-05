@@ -1,6 +1,6 @@
 // Havok translation unit hkSimpleConstraintUtil.o (main.dol 0x80295788-0x80296734).
 // Functions in address order:
-//   0x80295788  1884  hkSimpleConstraintUtil_InitInfo (not yet decompiled)
+//   0x80295788  1884  hkSimpleConstraintUtil_InitInfo
 //   0x80295EE4   604  hkSimpleConstraintUtil_applyImpulse
 //   0x80296140   512  hkSimpleConstraintUtil_getPointVelocity
 //   0x80296340  1012  hkSimpleConstraintUtil_Collide
@@ -9,6 +9,66 @@
 
 // Collide calls applyImpulse and getPointVelocity out of line.
 #pragma auto_inline off
+
+// Map name hkSimpleConstraintUtil_InitInfo: the Jacobians of both bodies for the constraint frame `base`, the inverse
+// mass matrix in that frame (m_invMassMatrix, with 1 / m00 in col0.w and 1 / det of the y/z block in col1.w) and its
+// inverse (m_massMatrix).
+void hkSimpleConstraintUtil_InitInfo(const hkSimpleConstraintInfoInitInput& inA, const hkSimpleConstraintInfoInitInput& inB,
+                                     const hkMatrix3& base, hkSimpleConstraintInfo& info) {
+    hkReal invMassSum = inA.m_invMass + inB.m_invMass;
+    info.m_invMassMatrix.setDiagonal(invMassSum, invMassSum, invMassSum);
+    info.m_base = *(const hkRotation*)&base;
+    const hkSimpleConstraintInfoInitInput* in = &inA;
+    for (int i = 0; i < 2; i++) {
+        hkSimpleConstraintInfoBodyInfo& bi = info.m_bodyInfo[i];
+        bi.m_jacT.m_col0.setCross(in->m_massRelPos, base.m_col0);
+        bi.m_jacT.m_col1.setCross(in->m_massRelPos, base.m_col1);
+        bi.m_jacT.m_col2.setCross(in->m_massRelPos, base.m_col2);
+        hkRotation invInertia;
+        invInertia.m_col0 = in->m_invInertia.m_col0;
+        invInertia.m_col1 = in->m_invInertia.m_col1;
+        invInertia.m_col2 = in->m_invInertia.m_col2;
+        bi.m_invIjac.m_col0._setRotatedDir(invInertia, bi.m_jacT.m_col0);
+        bi.m_invIjac.m_col1._setRotatedDir(invInertia, bi.m_jacT.m_col1);
+        bi.m_invIjac.m_col2._setRotatedDir(invInertia, bi.m_jacT.m_col2);
+        hkReal t;
+        t = bi.m_jacT.m_col1.x;
+        bi.m_jacT.m_col1.x = bi.m_jacT.m_col0.y;
+        bi.m_jacT.m_col0.y = t;
+        t = bi.m_jacT.m_col2.x;
+        bi.m_jacT.m_col2.x = bi.m_jacT.m_col0.z;
+        bi.m_jacT.m_col0.z = t;
+        t = bi.m_jacT.m_col2.y;
+        bi.m_jacT.m_col2.y = bi.m_jacT.m_col1.z;
+        bi.m_jacT.m_col1.z = t;
+        hkRotation jac;
+        jac.m_col0 = bi.m_jacT.m_col0;
+        jac.m_col1 = bi.m_jacT.m_col1;
+        jac.m_col2 = bi.m_jacT.m_col2;
+        hkMatrix3 tmp;
+        tmp.m_col0._setRotatedDir(jac, bi.m_invIjac.m_col0);
+        tmp.m_col1._setRotatedDir(jac, bi.m_invIjac.m_col1);
+        tmp.m_col2._setRotatedDir(jac, bi.m_invIjac.m_col2);
+        info.m_invMassMatrix.m_col0.add4(tmp.m_col0);
+        info.m_invMassMatrix.m_col1.add4(tmp.m_col1);
+        info.m_invMassMatrix.m_col2.add4(tmp.m_col2);
+        bi.m_invMass = in->m_invMass;
+        bi.m_mass = 1.0f / (in->m_invMass + 1.1920929e-07f);
+        in = &inB;
+    }
+    hkMatrix3& m = info.m_invMassMatrix;
+    hkMatrix3 cof;
+    cof.m_col0.setCross(m.m_col1, m.m_col2);
+    cof.m_col1.setCross(m.m_col2, m.m_col0);
+    cof.m_col2.setCross(m.m_col0, m.m_col1);
+    hkReal det = m.m_col0.dot3(cof.m_col0);
+    hkReal invDet = 1.0f / (1.6940659e-21f + det);
+    m.m_col0.w = 1.0f / (1.1920929e-07f + m.m_col0.x);
+    m.m_col1.w = 1.0f / (1.1920929e-07f + (m.m_col1.y * m.m_col2.z - m.m_col2.y * m.m_col1.z));
+    info.m_massMatrix.m_col0.setMul4(invDet, cof.m_col0);
+    info.m_massMatrix.m_col1.setMul4(invDet, cof.m_col1);
+    info.m_massMatrix.m_col2.setMul4(invDet, cof.m_col2);
+}
 
 // Map name hkSimpleConstraintUtil_applyImpulse. The impulse is given in the constraint frame (m_base).
 void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, const hkVector4& impulse, hkBodyVelocity& bodyA,

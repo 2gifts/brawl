@@ -12,7 +12,8 @@ struct hkSimpleConstraintInfoBodyInfo {
     hkRotation m_jacT;    // 0x00
     hkRotation m_invIjac; // 0x30
     hkReal m_invMass;     // 0x60
-    u8 unk64[0xC];        // 0x64
+    hkReal m_mass;        // 0x64 1 / (m_invMass + epsilon)
+    u8 unk68[0x8];        // 0x68
 };
 
 // Filled by hkSimpleConstraintUtil_InitInfo. m_base is the constraint frame (its columns are the constraint axes).
