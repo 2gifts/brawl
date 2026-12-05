@@ -191,6 +191,13 @@ struct hkVector4 {
         z += s * a.z;
         w += s * a.w;
     }
+    // this -= s * a, lane order x..w (hkSimpleConstraintUtil_applyImpulse).
+    void subMul4(hkReal s, const hkVector4& a) {
+        x -= s * a.x;
+        y -= s * a.y;
+        z -= s * a.z;
+        w -= s * a.w;
+    }
     // this = a + s * b, lane order x..w (its weak out-of-line copy is in hkGsk).
     void setAddMul4(const hkVector4& a, const hkVector4& b, hkReal s) {
         x = a.x + s * b.x;
