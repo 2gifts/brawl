@@ -326,6 +326,7 @@ void hk3AxisSweep::reQuerySingleObject(const hkBroadPhaseHandle* handle,
     const u32* word;
     const hkBpNode* query;
     const hkBpNode* block;
+    const u32* end;
     int count = m_nodes.m_size;
     bits = (u32*)hkThreadMemory::s_instance->allocateStack(((count >> 5) + 8) * sizeof(u32));
     word = bits;
@@ -334,7 +335,7 @@ void hk3AxisSweep::reQuerySingleObject(const hkBroadPhaseHandle* handle,
                            *query, (u16)handle->m_id, bits);
     hkBroadPhaseHandlePair pair;
     pair.m_a = (hkTypedBroadPhaseHandle*)handle;
-    const u32* end = bits + (m_nodes.m_size >> 5) + 1;
+    end = bits + (m_nodes.m_size >> 5) + 1;
     block = m_nodes.begin();
     for (; word < end; block += 32, ++word) {
         const hkBpNode* candidate = block;
@@ -347,11 +348,9 @@ void hk3AxisSweep::reQuerySingleObject(const hkBroadPhaseHandle* handle,
             }
             if (candidates & 1) {
                 // Two packed 16-bit comparisons reject disjoint Y/Z intervals.
+                // TODO: clean up: only the candidate's min is held in a local (load order)
                 u32 candidateMin = candidate->m_minYZ;
-                u32 queryMax = query->m_maxYZ;
-                u32 queryMin = query->m_minYZ;
-                u32 candidateMax = candidate->m_maxYZ;
-                if ((((candidateMax - queryMin) | (queryMax - candidateMin)) & 0x80008000u) == 0 &&
+                if ((((candidate->m_maxYZ - query->m_minYZ) | (query->m_maxYZ - candidateMin)) & 0x80008000u) == 0 &&
                     ((u32)candidate->m_handle & 1) == 0) {
                     pair.m_b = candidate->m_handle;
                     pairs.pushBack(pair);
