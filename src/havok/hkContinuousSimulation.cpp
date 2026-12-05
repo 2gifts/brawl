@@ -960,8 +960,8 @@ static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
 // the aligned params local gives the target's 16-byte aligned frame.
 extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateNormal, hkArray<hkEntity*>& toBeActivated) {
     hkSimpleCollisionResponse::SolveSingleOutput out;
-    hkMotion* motion[2];
     hkEntity* body[2];
+    hkMotion* motion[2];
     body[0] = (hkEntity*)event.unk04[0];
     body[1] = (hkEntity*)event.unk04[1];
     motion[0] = body[0]->getMotion();
@@ -971,10 +971,11 @@ extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateN
     // TODO: clean up: the contact normal is copied into the first 0x10 bytes.
     *(hkVector4*)params.unk00 = event.unk30;
     hkSimdReal friction = lbl_805A482C * ((const u16*)event.unk10)[2];
-    params.m_friction = friction;
-    params.m_restitution = lbl_805A4830 * ((const u8*)event.unk10)[6];
+    hkReal restitution = lbl_805A4830 * ((const u8*)event.unk10)[6];
     params.m_maxApproachSpeed = event.unk0C;
     params.m_extraSeparatingVelocity = lbl_805A4828;
+    params.m_friction = friction;
+    params.m_restitution = restitution;
     params.m_rollingFriction = rotateNormal;
 
     hkSimpleCollisionResponse::solveSingleContact((const hkContactPoint&)event.unk20, event.unk00, params, motion[0],
