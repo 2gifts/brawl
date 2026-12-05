@@ -551,3 +551,64 @@ extern "C" void fn_80293088(Chain* chain, int* constraintOut, int* axisOut, floa
     }
 }
 }
+
+// hkPoweredChain_UpdateLuDecomposition (map name): redoes the forward LU pass from the constraint before `start`
+// to the end of the chain, seeded with that constraint's off-diagonal block (0x300) and its 0x180 block, or with
+// zero when starting at the first constraint.
+// HYPOTHESIS: the block meanings. TODO: clean up: the unused matrix only reproduces the target's second
+// constructor loop.
+namespace hkPoweredChainUpdateLu {
+struct M3 {
+    hkVector4 m_col0;
+    hkVector4 m_col1;
+    hkVector4 m_col2;
+    M3() {}
+    void setZero() {
+        hkVector4 zero;
+        zero.setZero4();
+        m_col0 = zero;
+        m_col1 = zero;
+        m_col2 = zero;
+    }
+};
+struct M6 {
+    M3 m_m[4];
+    M6() {}
+};
+struct Entry {
+    u8 unk000[0x180];
+    M6 m_block180; // 0x180
+    u8 unk240[0x300 - 0x240];
+    M6 m_block300; // 0x300
+};
+struct Flag {
+    u8 m_value;
+};
+extern "C" void fn_80291C70(u8* arg0, u8* base, void* arg2, void* arg3, void** arg4);
+
+extern "C" void fn_802915C4(int start, int n, u8* lu, Entry* entries) {
+    int i = start - 1;
+    if (i < 0) {
+        i = 0;
+    }
+    M6 prev;
+    void* prevPtr;
+    if (i != 0) {
+        M6 unused;
+        Entry* e = &entries[i - 1];
+        prev = e->m_block300;
+        prevPtr = &e->m_block180;
+    } else {
+        prevPtr = &prev;
+        prev.m_m[0].setZero();
+        prev.m_m[1].setZero();
+        prev.m_m[2].setZero();
+        prev.m_m[3].setZero();
+    }
+    for (; i < n; i++) {
+        Flag flag;
+        flag.m_value = (n - 1 - i) != 0;
+        fn_80291C70(&flag.m_value, (u8*)&entries[i], lu + i * 0x4c, &prev, &prevPtr);
+    }
+}
+}
