@@ -23,7 +23,7 @@ soParamAccesser::~soParamAccesser() { }
 
 wnCaptainBlueFalcon::wnCaptainBlueFalcon(s32 articleId, const wnArticleBuildInfo& info, const wnCaptainBlueFalconData* data) :
     wnWeaponBuilder<wnCaptainBlueFalconModuleAccesserBuildConfig>(
-        "wnCaptainBlueFalcon", articleId, info,
+        "CaptainBlueFalcon", articleId, info,
         wnModuleAccesserBuildData(0x8E, data, info.getHeapModule()->getInstanceHeap(), Heaps::FighterTechqniq,
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),

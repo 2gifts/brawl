@@ -50,9 +50,14 @@ public:
 typedef wnStatusModuleBuildConfig<1, soGeneralWorkBuildConfig<3, 2, 1>, 1,
                                   soTransitionModuleBuildConfig<soTypeList<soIntToType<2>, soTypeListNullType> > >
     wnSZerosuitArmorStatusBuildConfig;
-template <>
-class soStatusModuleBuilder<wnSZerosuitArmorStatusBuildConfig> {
-    typedef wnSZerosuitArmorStatusBuildConfig BC;
+// BYTES: a partial specialization (on the status kind count) so that the constructor is instantiated where the article constructor
+// uses it, like the original's generic builder; an explicit specialization is compiled at header time, which puts its static -1
+// temporary before the model name literal.
+template <s32 StatusKinds>
+class soStatusModuleBuilder<wnStatusModuleBuildConfig<StatusKinds, soGeneralWorkBuildConfig<3, 2, 1>, 1,
+                                                      soTransitionModuleBuildConfig<soTypeList<soIntToType<2>, soTypeListNullType> > > > {
+    typedef wnStatusModuleBuildConfig<StatusKinds, soGeneralWorkBuildConfig<3, 2, 1>, 1,
+                                      soTransitionModuleBuildConfig<soTypeList<soIntToType<2>, soTypeListNullType> > > BC;
     soArrayContractibleTable<const soStatusData> m_statusTable;
     soGeneralWorkBuilder<BC::GeneralWorkBuildConfig> m_generalWorkBuilder;
     soTransitionModuleBuilder<BC::TransitionBuildConfig> m_transitionBuilder;

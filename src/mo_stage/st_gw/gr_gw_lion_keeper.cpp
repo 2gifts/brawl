@@ -15,6 +15,10 @@
 #include <st_gw/gr_gw_item.h>
 #include <st_gw/gr_gw_lion_keeper.h>
 
+// TODO(link): the original unit has no .ctors/.bss of its own: the two markers are the statics at .bss 0x18/0x20 (symbols
+// sMarkerA/sMarkerB, inside the gr_gw_scene_fire range), so the gw grounds that use them are one translation unit and
+// these per-file statics (extra __sinit, .bss +0x10, .ctors +4 in the test link) cannot link. The ykNoHitNormal<..6,1,0..>
+// vtable is also 0x110 in the original (ours 0x10C): one vtable slot is still missing from the header.
 static grGWMarker sMarkerA(0xFF, 0);
 static grGWMarker sMarkerB(0xFF, 1);
 

@@ -50,17 +50,29 @@ mo_fighter/ft_snake/ft_snake_status_uniq_process_final_end.cpp:
 
 mo_fighter/ft_snake/wn_snake_c4.cpp:
 	.text       start:0x00015348 end:0x0001921C
+	.rodata     start:0x000000A0 end:0x000000B8
+	.data       start:0x0000D9C8 end:0x0000E2D8
+	.bss        start:0x000001C0 end:0x00000290
 
 mo_fighter/ft_snake/wn_snake_c4_switch.cpp:
 	.text       start:0x0001921C end:0x0001A5DC
+	.rodata     start:0x000000B8 end:0x000000C0
+	.data       start:0x0000E2D8 end:0x0000E7C8
+	.bss        start:0x00000290 end:0x000002C0
 
 mo_fighter/ft_snake/wn_snake_c4_status_uniq_process_establish_ground.cpp:
 	.text       start:0x0001A5DC end:0x0001AA34
 	.ctors      start:0x00000018 end:0x0000001C
+	.rodata     start:0x000000C0 end:0x000000C8
+	.data       start:0x0000E7C8 end:0x0000E848
+	.bss        start:0x000002C0 end:0x000002D0
 
 mo_fighter/ft_snake/wn_snake_c4_status_uniq_process_establish_wall.cpp:
 	.text       start:0x0001AA34 end:0x0001AF04
 	.ctors      start:0x0000001C end:0x00000020
+	.rodata     start:0x000000C8 end:0x000000D0
+	.data       start:0x0000E848 end:0x0000E8C8
+	.bss        start:0x000002D0 end:0x000002E0
 
 mo_fighter/ft_snake/wn_snake_c4_utility.cpp:
 	.text       start:0x0001AF04 end:0x0001B1A0
@@ -68,7 +80,9 @@ mo_fighter/ft_snake/wn_snake_c4_utility.cpp:
 
 mo_fighter/ft_snake/wn_snake_cypher.cpp:
 	.text       start:0x0001B1A0 end:0x0001D704
+	.rodata     start:0x000000E8 end:0x00000100
 	.data       start:0x0000E8C8 end:0x0000EDE0
+	.bss        start:0x000002E0 end:0x00000338
 
 mo_fighter/ft_snake/wn_snake_mine.cpp:
 	.text       start:0x0001D704 end:0x000206A4

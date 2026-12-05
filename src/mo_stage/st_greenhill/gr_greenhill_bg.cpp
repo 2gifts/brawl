@@ -3,6 +3,13 @@
 #include <memory.h>
 #include <string.h>
 
+// MATCH-ONLY: the original emits the weak Ground::setMdlIndex before the constructor, as if a function using it came
+// first and was dropped; this unused static helper reproduces that position (a source-level cause was not found; same as
+// gr_pirates.cpp, gr_norfair.cpp).
+static void unusedSetMdlIndex(grGreenhill* ground) {
+    ground->setMdlIndex(0);
+}
+
 grGreenhill::grGreenhill(const char* taskName) : grYakumono(taskName) {
     m_state = 0;
     m_timer = 0.0f;

@@ -4,7 +4,7 @@
 
 class wnPikminPikminSwitchDecideModuleImpl : public soSwitchDecideModuleImpl {
 public:
-    wnPikminPikminSwitchDecideModuleImpl();
+    wnPikminPikminSwitchDecideModuleImpl() { }
     virtual int decideSwitch(int kind, soArrayContractibleTable<const acCmdArgConv>* args, soModuleAccesser* acc);
     virtual ~wnPikminPikminSwitchDecideModuleImpl();
 };

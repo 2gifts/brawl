@@ -15,7 +15,7 @@ extern soStatusUniqProcess g_wnIkeSwordStatusUniqProcessUnk3;
 
 wnIkeSword::wnIkeSword(s32 articleId, const wnArticleBuildInfo& info, const wnIkeSwordData* data) :
     wnWeaponBuilder<wnIkeSwordModuleAccesserBuildConfig>(
-        "wnIkeSword", articleId, info,
+        "IkeSword", articleId, info,
         wnModuleAccesserBuildData(0x3A, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),
