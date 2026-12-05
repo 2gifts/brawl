@@ -72,7 +72,9 @@ struct hk1dAngularVelocityMotorInfo {
     hkReal m_tauFactor;      // 0x08 scaled by in.unk04
     hkReal m_dampFactor;     // 0x0C scaled by in.unk04
     hkReal m_minForce;       // 0x10
-    hkReal m_velocityFactor; // 0x14
+    // TODO: clean up: mutable only so that CodeWarrior keeps the loads of a const info after unrelated stores, as
+    // the target does in hk1dAngularVelocityMotorCommitJacobian (see hkReferencedObject::m_referenceCount).
+    mutable hkReal m_velocityFactor; // 0x14
 };
 
 // Input record of hkCalcMotorData (0x18 bytes). The first word is written by the motor Jacobian begin functions.

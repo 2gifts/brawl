@@ -209,8 +209,8 @@ extern "C" void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraint
 extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in, hkJacobianElement* jacElem,
                             hkConstraintMotorInput* motorInput) {
     hk2AngJacobianRow* jac = (hk2AngJacobianRow*)jacElem;
-    const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
     if (bodyA->m_matrixIsIdentity) {
         jac->m_angular[0] = axis;
     } else {
@@ -223,14 +223,15 @@ extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in
         neg.setNeg4(axis);
         jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
     }
-    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkReal eps = 1.1920929e-07f;
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + eps;
     hkReal invDiag = 1.0f / diag;
     jac->getInvJacDiag() = invDiag;
     motorInput->unk00 = invDiag;
 }
 
-// Ends the motor rows: writes the motor schema and the rhs of the last row. Not matched yet: the target keeps the
-// loads after the preceding stores.
+// Ends the motor rows: writes the motor schema and the rhs of the last row (the info loads stay after the schema
+// stores because hk1dAngularVelocityMotorInfo has a mutable member).
 void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& info, const hkConstraintQueryIn& in,
                                             hkConstraintQueryOut& out) {
     hkJacobianMotorSchemaData* schema = (hkJacobianMotorSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
@@ -244,8 +245,8 @@ void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& 
     schema->m_one = 1.0f;
     schema->m_tag = 0x050A001C;
     jac[7] = info.m_rhsFactor * in.m_builderParam;
-    out.m_jacobians = (hkJacobianElement*)(jac + 8);
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
+    out.m_jacobians = (hkJacobianElement*)(jac + 8);
 }
 
 // Overwrites the rhs (word 3) of the row `rowsBack` rows (0x30 bytes each) behind the Jacobian cursor.
