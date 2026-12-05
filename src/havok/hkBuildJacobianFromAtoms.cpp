@@ -78,6 +78,7 @@
 #include <havok/hk1dConstraintInfo.h>
 #include <havok/hkJacobianSchema.h>
 #include <havok/hkRotation.h>
+#include <havok/hkJacobianRowUtil.h>
 
 #include <havok/hkSetLocalTransformsConstraintAtom.h>
 #include <havok/hkTransform.h>
@@ -113,6 +114,60 @@ struct hkJacobianHeaderSchemaData {
 // Byte distance from base to ptr.
 static inline int hkGetByteOffsetInt(const void* base, const void* ptr) {
     return (const char*)ptr - (const char*)base;
+}
+
+// Schema of the angular limit row (0x10 bytes). HYPOTHESIS: member names.
+struct hk1dAngularLimitSchemaData {
+    u32 m_tag;      // 0x00
+    hkReal m_min;   // 0x04
+    hkReal m_max;   // 0x08
+    hkReal m_tau;   // 0x0C
+};
+
+// The angular limit row: both angular parts from the limited axis, the limits and the current angle scaled by
+// the negative rhs factor. Inlined into hk1dAngularLimitBuildJacobian; _hk1dAngularLimitBuildJacobian is its
+// out-of-line copy.
+static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                                         hkConstraintQueryOut& out) {
+    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hk1dAngularLimitSchemaData* schema = (hk1dAngularLimitSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkReal tau = info.m_tau;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = info.m_constrainedDofW;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), info.m_constrainedDofW);
+    }
+    if (bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1].setNeg4(info.m_constrainedDofW);
+    } else {
+        hkVector4 neg;
+        neg.setNeg4(info.m_constrainedDofW);
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
+    }
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    jac->getInvJacDiag() = tau / diag;
+    hkReal factor = -in.m_builderParam;
+    schema->m_tag = 0x0B0A0010;
+    schema->m_min = tau * (info.m_min * factor);
+    schema->m_max = tau * (info.m_max * factor);
+    schema->m_tau = tau;
+    out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
+    out.m_jacobians = (hkJacobianElement*)(jac + 1);
+    jac->getRhs() = info.m_computedAngle * factor;
+}
+
+// hk1dAngularLimitBuildJacobian (map name). TODO: clean up: give it C++ linkage once the callers do.
+extern "C" void fn_80287FE8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    _hk1dAngularLimitBody(info, in, out);
+}
+
+// _hk1dAngularLimitBuildJacobian (map name): the out-of-line copy of the inline. TODO: clean up: C++ linkage.
+extern "C" void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    _hk1dAngularLimitBody(info, in, out);
 }
 
 // Ends the motor rows: writes the motor schema and the rhs of the last row. Not matched yet: the target keeps the
