@@ -653,8 +653,7 @@ struct Array { Entry* entries; int count; };
 extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
     for (int i = *out; i < self->count; i++) {
         Entry* e = &self->entries[i];
-        BodyPair* pair = e->item->pair;
-        if ((*entityState)[pair->a->m_storageIndex] == 8 && (*entityState)[pair->b->m_storageIndex] == 8) {
+        if ((*entityState)[e->item->pair->a->m_storageIndex] == 8 && (*entityState)[e->item->pair->b->m_storageIndex] == 8) {
             int index = (*out)++;
             Entry* dst = &self->entries[index];
             Entry tmp = *dst;
