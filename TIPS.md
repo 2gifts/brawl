@@ -1686,3 +1686,22 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   hkArray<hkEntity*>&);`); the extern "C" wrapper around the member call only emits a branch. **MED**
 - **`frsp f2,f1` before an `fsubs` on a float parameter** means the parameter is a double (hkLs_updateEntityManifolds
   time); declaring it double and casting at the subtraction gave 93.5 -> 96.8. **LOW**
+
+## Session 2026-12-05 A3 (shapes)
+- hkTransform copies in getAabb: read the four columns into hkVector4 locals declared `hkVector4 tr, c2, c1, c0;`, copy field by
+  field, then write out; gives the target's double copy plus frsp.
+- Interleaved unrolled points: float views (`const hkReal* src = &v.x; hkReal x = src[0], y = src[1], z = src[2];`) in a 2-step loop.
+- Wrong cross-product register order: declare components in reverse (`hkReal cz, cy, cx;`).
+- Convex castRay: a plane-distance inline returning `p.x*v.x + p.y*v.y + p.z*v.z + p.w` fixed the registers.
+- A literal that looks off (1.0f vs 1.01f): read the sdata2 constant from the target .s.
+- Before writing a function, `git grep` for a jj_ stand-in: unpaired fn_ stand-ins already score 100 and a rename can "lose" them.
+- A named scalar for a repeated constant (`hkReal h = 0.5f; v.mul4(h)`) moved the constant register (getMaximumProjection 70 -> 97).
+- hkMatrix3::setZero's dead zero temp is the "dead zero vector at the bottom of the frame" in callers of setIdentity.
+- lfsux on a table: form the byte offset first, then add the table (`u32 off = id * 8; off += (u32)table;`).
+- Avoid negated temporaries (`setAddMul4(v, n, -offset)` instead of a `negOffset` local); `stfd`/`lfd` pairs in a listing are
+  double spills, not lane stores.
+- setMul4 into the output then copy back (`normalOut.setMul4(n, s); n = normalOut;`) reproduces a double store of a normal.
+- Big switch interpreters (MOPP queryRayOnTree): one variable for offsets/ids shared across cases, the terminal work in a
+  static inline helper (fixes stack layout), and an empty-constructor local struct for the ray reproduce the target well.
+- K:/build/ft/rv.py UNIT FN VARFILE [LABEL]: region variants (START/END markers, V=[(label, text)]); write variant files with
+  the Write tool, not shell heredocs (escaped newlines get mangled).
