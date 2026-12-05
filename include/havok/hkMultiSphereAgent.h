@@ -39,7 +39,7 @@ struct hkMultiSphereAgent : hkCollisionAgent {
     virtual void linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* target, void* d);
     static void staticLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                  void* target, void* d);
-    virtual void processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d); // not written yet
+    virtual void processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d);
 };
 
 // HYPOTHESIS: hkSymmetricAgentLinearCast<hkMultiSphereAgent> (map name): the flipped queries. The symmetric agent

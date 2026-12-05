@@ -25,7 +25,13 @@ struct hkGskManifoldWork {
     // Builds the contact of a point/point feature pair: position = vertex A, the vector from B to A, and the
     // separating normal. Fails when the vertices are further apart than the tolerance.
     // BYTES: point is not const (its fields are reloaded after the stores to out).
-    hkResult convertPointPoint(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
+    hkResult convertPointPoint(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const __attribute__((never_inline));
+    // The other feature pairs (hkGskManifoldUtil.o, drafts).
+    hkResult convertPointEdge(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
+    hkResult convertPointFace(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
+    hkResult convertEdgePoint(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
+    hkResult convertEdgeEdge(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
+    hkResult convertFacePoint(hkGskManifoldEntry& point, struct hkGskManifoldPointContact& out) const;
 } __attribute__((aligned(16)));
 
 // Output of the hkGskManifoldWork feature conversions (0x30 bytes). HYPOTHESIS: the names.

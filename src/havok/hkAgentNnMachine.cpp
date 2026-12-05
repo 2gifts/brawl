@@ -69,8 +69,8 @@ void hkAgentNnMachine_GetAgentType(hkLinkedCollidable* collA, hkLinkedCollidable
 
 extern "C" void fn_802FF278(hkAgentNnTrack& track, hkAgentNnEntry* entry);
 
-typedef void (*hkAgent3DestroyFunc)(hkAgentNnEntry* entry, void* agentData, hkContactMgr* mgr,
-                                    hkCollisionDispatcher* dispatcher);
+// BYTES: three arguments (the caller leaves r6 holding the function table entry).
+typedef void (*hkAgent3DestroyFunc)(hkAgentNnEntry* entry, void* agentData, hkContactMgr* mgr);
 
 typedef void* (*hkAgent3CreateFunc)(const hkAgent3Input& input, hkAgentNnEntry* entry, void* agentData);
 
@@ -140,17 +140,14 @@ void hkAgentNnMachine_DestroyAgent(hkAgentNnTrack& track, hkAgentNnEntry* entry,
     case HK_AGENT_STREAM_CALL:
     case HK_AGENT_STREAM_CALL_AGENT:
         ((hkAgent3DestroyFunc)dispatcher->m_agent3Func[entry->m_agentType].m_destroyFunc)(
-            entry, hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET), entry->m_contactMgr, dispatcher);
+            entry, hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET), entry->m_contactMgr);
         break;
     case HK_AGENT_STREAM_CALL_WITH_TIM:
         ((hkAgent3DestroyFunc)dispatcher->m_agent3Func[entry->m_agentType].m_destroyFunc)(
-            entry, hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM), entry->m_contactMgr, dispatcher);
+            entry, hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM), entry->m_contactMgr);
         break;
+    // The other stream commands carry no agent (only the null command is listed: it keeps the jump table).
     case HK_AGENT_STREAM_NULL:
-    case HK_AGENT_STREAM_END:
-    case HK_AGENT_STREAM_CALL_FLIP:
-    case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-    default:
         break;
     }
     for (int i = 0; i < 2; i++) {
@@ -212,58 +209,55 @@ void hkAgentNnMachine_UpdateShapeCollectionFilter(hkAgentNnEntry* entry, const h
     case HK_AGENT_STREAM_CALL:
     case HK_AGENT_STREAM_CALL_AGENT:
         agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET);
-        break;
+        // TODO: clean up: the goto gives the target's shared call block (the null case keeps the jump table).
+        goto call;
     case HK_AGENT_STREAM_CALL_WITH_TIM:
         agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
+    call:
+        {
+            hkAgent3UpdateFilterFunc func =
+                (hkAgent3UpdateFilterFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_updateFilterFunc;
+            if (func != NULL) {
+                func(entry, agentData, entry->m_collidable[0], entry->m_collidable[1], input);
+            }
+        }
         break;
     case HK_AGENT_STREAM_NULL:
         return;
-    case HK_AGENT_STREAM_END:
-        return;
-    case HK_AGENT_STREAM_CALL_FLIP:
-        return;
-    case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-        return;
-    default:
-        return;
-    }
-    hkAgent3UpdateFilterFunc func =
-        (hkAgent3UpdateFilterFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_updateFilterFunc;
-    if (func != NULL) {
-        func(entry, agentData, entry->m_collidable[0], entry->m_collidable[1], input);
     }
 }
 
 void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, const hkProcessCollisionInput& input) {
     void* agentData;
-    u8 command = entry->m_streamCommand;
-    switch (command) {
+    switch (entry->m_streamCommand) {
     case HK_AGENT_STREAM_CALL:
     case HK_AGENT_STREAM_CALL_AGENT:
         agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET);
+        {
+            hkAgent3InvalidateTimFunc func =
+                (hkAgent3InvalidateTimFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_invalidateTimFunc;
+            if (func != NULL) {
+                func(entry, agentData, input);
+            }
+        }
         break;
     case HK_AGENT_STREAM_CALL_WITH_TIM: {
         hkAgentNnTimEntry* timEntry = (hkAgentNnTimEntry*)entry;
+        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
         timEntry->m_timeOfSeparatingNormal = HK_INVALID_TIM_TIME;
         timEntry->m_separatingNormal.setZero4();
-        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
+        {
+            hkAgent3InvalidateTimFunc func =
+                (hkAgent3InvalidateTimFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_invalidateTimFunc;
+            if (func != NULL) {
+                func(entry, agentData, input);
+            }
+        }
         break;
     }
+    // The other stream commands carry no agent (only the null command is listed: it keeps the jump table).
     case HK_AGENT_STREAM_NULL:
         return;
-    case HK_AGENT_STREAM_END:
-        return;
-    case HK_AGENT_STREAM_CALL_FLIP:
-        return;
-    case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-        return;
-    default:
-        return;
-    }
-    hkAgent3InvalidateTimFunc func =
-        (hkAgent3InvalidateTimFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_invalidateTimFunc;
-    if (func != NULL) {
-        func(entry, agentData, input);
     }
 }
 
@@ -271,37 +265,37 @@ void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, const hkProces
 void hkAgentNnMachine_WarpTimeInAgent(hkAgentNnEntry* entry, float oldTime, float newTime,
                                       const hkProcessCollisionInput& input) {
     void* agentData;
-    u8 command = entry->m_streamCommand;
-    switch (command) {
+    switch (entry->m_streamCommand) {
     case HK_AGENT_STREAM_CALL:
     case HK_AGENT_STREAM_CALL_AGENT:
         agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET);
+        {
+            hkAgent3WarpTimeFunc func =
+                (hkAgent3WarpTimeFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_warpTimeFunc;
+            if (func != NULL) {
+                func(entry, agentData, oldTime, newTime, input);
+            }
+        }
         break;
     case HK_AGENT_STREAM_CALL_WITH_TIM: {
         hkAgentNnTimEntry* timEntry = (hkAgentNnTimEntry*)entry;
+        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
         if (timEntry->m_timeOfSeparatingNormal == oldTime) {
             timEntry->m_timeOfSeparatingNormal = newTime;
         } else {
             timEntry->m_timeOfSeparatingNormal = HK_INVALID_TIM_TIME;
         }
-        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
+        {
+            hkAgent3WarpTimeFunc func =
+                (hkAgent3WarpTimeFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_warpTimeFunc;
+            if (func != NULL) {
+                func(entry, agentData, oldTime, newTime, input);
+            }
+        }
         break;
     }
     case HK_AGENT_STREAM_NULL:
         return;
-    case HK_AGENT_STREAM_END:
-        return;
-    case HK_AGENT_STREAM_CALL_FLIP:
-        return;
-    case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-        return;
-    default:
-        return;
-    }
-    hkAgent3WarpTimeFunc func =
-        (hkAgent3WarpTimeFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_warpTimeFunc;
-    if (func != NULL) {
-        func(entry, agentData, oldTime, newTime, input);
     }
 }
 

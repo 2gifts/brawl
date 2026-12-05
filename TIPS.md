@@ -1584,3 +1584,33 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **extern "C" fn_ stand-ins defined inside `jj_fn_...` namespaces must be called qualified** (`jj_fn_X::fn_X`), else
   "undefined identifier". **MEDIUM**
 - **`#pragma dont_inline on` stand-in that calls an inline method** emits the weak copy of that method (setMul). **MEDIUM**
+
+## Session 2026-12-05 B4 (dynamics)
+- **A fresh unit whose functions call each other needs `#pragma auto_inline off`** when the target keeps the calls
+  (hkSimpleConstraintUtil_Collide grew from 253 to 464 instructions with both callees inlined). **HIGH**
+- **Stack slots of named hkVector4 locals: the first declared gets the highest offset.** When the target's order looks
+  reversed, declare all vectors up front in reverse (calcRelativeAngle 53 -> 67 ratio). **MEDIUM**
+- **An in-place `v._setRotatedInverseDir(m, v)` scheduled lane by lane in the target** was closer as
+  `v.set(v.dot3(m.m_col0), v.dot3(m.m_col1), v.dot3(m.m_col2), 0)` (getPointVelocity 51 -> 65). **LOW**
+- **fneg followed by frsp** marks a negated value passed through an inline's hkReal parameter (`vel.set(-vel.x, ...)`);
+  the unrounded value is what gets stored. **LOW**
+## Havok shapes (session 2026-12-05 A2)
+
+- **A shape `castRay` whose target repeats the whole `HK_TIMER_END` block before several `return false`s** (count the
+  `mftb` in the function) wants `HK_TIMER_END(); return false;` written at each of those sites instead of a shared
+  `goto rayMissed`; keep the goto only for the sites that share one block. Convex vertices castRay 58 -> 99.7, box
+  88 -> 96.5. **HIGH**
+- **`fcmpo leave, t; bge A; b B; A: fmr leave, t` is `leave = (leave < t) ? leave : t;`**, not `if (leave >= t) leave = t;`.
+  **MEDIUM**
+- **The double-estimate rsqrt helper (`double estimate = __frsqrte(x); hkReal r = (hkReal)estimate;`, `x <= 0` gives
+  +inf) is worth a sweep over every `length3`/`hkVector4_sqrtInverse` of a near-miss:** setupClosestPointTriangleCache
+  went exact with it (plus `inv = aa*cc - ac*ac; inv = 1/inv;` in one variable and `len = 1/rsqrt; w = 1/len;`),
+  capsule/cylinder castRay +2. Keep it a file-local helper. **HIGH**
+- **The reversed +inf temp slots of four rsqrt inlines in a row are fixed by a second inline level:** a
+  `sqrtInv4(out, in)` helper that calls the scalar helper per lane (setupPointTriangleDistanceCache 99.2 -> 99.9). **MEDIUM**
+- **An `@stringBase0 + N` class-name address in `__sinit`** means N bytes of strings from functions not yet written
+  come first in the pool (hkMeshShape: calcStatistics' "MeshShape"/"SubParts"); writing those functions fixes it. **MEDIUM**
+- **A constructor that misses the inlined base-class vtable stores** takes the aligned dummy (hkCapsuleShape ctor 66 -> 100). **MEDIUM**
+- **Shared-table externs must carry their size** (`extern "C" const s8 lbl_805A47DC[8];`) or MWCC addresses an
+  sdata2 table with `lis/addi` instead of `li r, sym@sda21`. **MEDIUM**
+- **`vq.py` runs share `build/ft/v_src.cpp`:** never run two at once (the second run's labels score 0). **MEDIUM**
