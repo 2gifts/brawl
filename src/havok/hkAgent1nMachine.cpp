@@ -367,8 +367,8 @@ extern "C" void fn_802FCBAC(hkAgent3ProcessInput& in, hkAgent1nMachineTimTemp& t
 
 #include <havok/hkStatisticsCollector.h>
 
-// Draft (both functions): the target dispatches the stream command through a jump table whose four non-agent
-// entries go to the advance; every switch spelling here gives a compare chain.
+// Only the null command is listed among the non-agent commands: that keeps the jump table. The first function is
+// a draft (register allocation).
 // The sectors of an Nn track, then each agent entry's agent (CALL_AGENT entries) and contact manager.
 extern "C" void fn_802FEB48(const hkAgentNnTrack& track, hkStatisticsCollector* collector) {
     int i;
@@ -395,10 +395,6 @@ extern "C" void fn_802FEB48(const hkAgentNnTrack& track, hkStatisticsCollector* 
                 collector->addChildObject("ContactMgr", 8, entry->m_contactMgr);
                 break;
             case HK_AGENT_STREAM_NULL:
-            case HK_AGENT_STREAM_END:
-            case HK_AGENT_STREAM_CALL_FLIP:
-            case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-            default:
                 break;
             }
             entry = (hkAgentNnEntry*)((u8*)entry + entry->m_size);
@@ -422,10 +418,6 @@ extern "C" void fn_802FECD0(const hkAgentNnTrack& track, hkStatisticsCollector* 
                 collector->addChildObject("ContactMgr", 8, entry->m_contactMgr);
                 break;
             case HK_AGENT_STREAM_NULL:
-            case HK_AGENT_STREAM_END:
-            case HK_AGENT_STREAM_CALL_FLIP:
-            case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-            default:
                 break;
             }
             entry = (hkAgentNnEntry*)((u8*)entry + entry->m_size);
