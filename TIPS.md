@@ -1614,3 +1614,23 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **Shared-table externs must carry their size** (`extern "C" const s8 lbl_805A47DC[8];`) or MWCC addresses an
   sdata2 table with `lis/addi` instead of `li r, sym@sda21`. **MEDIUM**
 - **`vq.py` runs share `build/ft/v_src.cpp`:** never run two at once (the second run's labels score 0). **MEDIUM**
+
+## Session 2026-12-05 E (constraint data)
+- **A modifier atom's contact test that compiles to `cntlzw; srwi; extsb.` (no `neg/or/srwi.`) is an inline returning
+  `s8`** (`static inline s8 isContact(atom) { return atom->m_type == 0x16; }`); `hkBool`/`bool` give the
+  `extsb/neg/or/srwi.` form once copy propagation is off (any aligned local or hkSimdReal local turns it off).
+  Seen: buildJacobianFromSoftContactModifier 99.8. **MED**
+- **The hkConstraintQueryIn copy in the modifier atoms:** batched loads (all 21 members into registers, then the
+  stores) came from a word-typed member-by-member copy (`hkConstraintQueryInWords`); the moving-surface target copies
+  one member at a time through f0/r0, which no spelling reproduced (member copy, struct assignment = word loop,
+  hkPadSpu copy constructor). `hkConstraintQueryIn local = in;` gives a `lwzu/stwu` loop that still scored best
+  there (68.6 vs 62.6). Open. **LOW**
+- **A 16-byte vector copied with `lfd/stfd` pairs and kept on the stack** is a union {double[2]; float[4]} copy
+  (hkTransformCopyQuad in hkBuildJacobianFromAtoms.cpp); a plain `hkVector4 v(src)` copy uses lfd too but keeps the
+  value in f30/f31 and lost 20 points. **MED**
+- **1d Jacobian builders: stack layout is not the lever.** Inlined helpers' locals form ascending chunks below the
+  outer locals (first declared outer local = highest address); reproducing the target's slots changed nothing,
+  register colouring decides the score (hk1d* drafts stuck at 63-87). **LOW**
+- **A pointer-compare empty loop (`addi r3,r3,0x30; cmplw; blt`) over a 0xC0 local** (hkMatrix6 of four hkMatrix3) did
+  not appear from a local struct with user constructors on both the 6x6 and 3x3 types (2D or flat array, inline or
+  out-of-line constructors). Open; UpdateLuDecomposition is 92.0 without it. **LOW**
