@@ -1778,3 +1778,28 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **Use the inline hkVector4_sqrtInverse rather than a hand union:** fixed the +inf stack slot order. **LOW**
 - **Same-scope locals get stack slots in reverse declaration order.** **LOW**
 - **Symbol renames for units without a data split are safe**, but rerun tools/generate_lst.py afterwards. **LOW**
+
+## Session 2026-12-05 D4
+- **Post-increment index for strength-reduced walks:** `blk = track.m_sectors[i++].m_sector;` (with `int i;` declared
+  first) gave the offset the lowest saved register where `*(base + idx); idx += 4` did not (fn_802FC6AC exact). **MED**
+- **Use the derived output object, not a reference to it:** `hkContinuousCollisionOutput output;` passed as
+  `(hkProcessCollisionOutput&)output` dropped an extra stack slot and register (fn_8032786C exact). **MED**
+- **jj ports that use extern `lbl_` strings break the TU string pool order;** literals restore it ("Agent"/"Sector" made
+  fn_802FEB48 exact). **HIGH**
+- **Motion-state copies:** temporaries declared in reverse (tr, [unused hkRotation], c2, c1, c0), assigned, then written
+  through const references give the target's stack layout (hkMultiSphereAgent ctor/closest points/penetrations exact). **MED**
+- **A `swap(T&, T&)` inline helper reproduces the target's temp ordering in array element swaps (fn_80329F48). **LOW**
+- **Inline `hkBool(key <= m_hashMod)` instead of an out-of-line isValid under auto_inline off.** **LOW**
+- **Loop test with a bool temp (`li r3,1; cmpwi r3,0`):** `while ((n-- && !c.m_earlyOut.m_bool) != 0)` (hkBool's
+  operator! adds a cntlzw). **MED**
+- **Guarded loops (`cmpwi; ble` before the loop, constants loaded in the guard):** `int i = 0; if (n > 0) do {...} while
+  (++i < n);` (hkMultiRayConvexAgent getClosestPoints +2%). **MED**
+- **A callee-saved register holding `&local` across calls:** declare `T* p = &local;` early and pass p (iterative
+  staticLinearCast +0.9). **MED**
+- **Constructor zeroing order shows in the copy that follows:** registerAgent3 became exact when hkAgent3Funcs' own ctor
+  cleared m_sepNormalFunc (in declaration order) instead of the derived ctor. **MED**
+- **build/ft/perm.py UNIT FN SPEC [N]** permutes D (declaration) and A (assignment) line lists with an optional ok()
+  filter; **build/ft/hdrvar.py UNIT FN HDR VARFILE** scores header variants through a shadow include dir (SCINC). **MED**
+- **Open puzzles:** typeB getting the lowest saved register in static getClosestPoints/linearCast loops (ShapeCollection,
+  MultiSphere); hkArray.h expandAt unroll guard (`clrrwi.`) and pushBack/expandOne loading capacity before size
+  (lane C's file); hkConvexListBody ctor order (a permutation gives staticGetClosestPoints 96.5 but breaks 3 exact users). **LOW**
