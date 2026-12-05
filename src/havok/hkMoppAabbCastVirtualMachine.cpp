@@ -648,9 +648,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         axis = 999;
         switch (command) {
         case 0x13: {
-            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2);
             rightLo = (hkReal)(int)(PC[2] * 2);
+            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             r0 = ray[0](1) + ray[0](2);
             r1 = ray[1](1) + ray[1](2);
             leftHi += ext;
@@ -658,9 +658,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x14: {
-            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2 - 255);
             rightLo = (hkReal)(int)(PC[2] * 2 - 255);
+            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             r0 = ray[0](1) - ray[0](2);
             r1 = ray[1](1) - ray[1](2);
             leftHi += ext;
@@ -668,9 +668,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x15: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2);
             rightLo = (hkReal)(int)(PC[2] * 2);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             r0 = ray[0](0) + ray[0](2);
             r1 = ray[1](0) + ray[1](2);
             leftHi += ext;
@@ -678,9 +678,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x16: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2 - 255);
             rightLo = (hkReal)(int)(PC[2] * 2 - 255);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             r0 = ray[0](0) - ray[0](2);
             r1 = ray[1](0) - ray[1](2);
             leftHi += ext;
@@ -688,9 +688,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x17: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             leftHi = (hkReal)(int)(PC[1] * 2);
             rightLo = (hkReal)(int)(PC[2] * 2);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             r0 = ray[0](0) + ray[0](1);
             r1 = ray[1](0) + ray[1](1);
             leftHi += ext;
@@ -698,9 +698,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x18: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             leftHi = (hkReal)(int)(PC[1] * 2 - 255);
             rightLo = (hkReal)(int)(PC[2] * 2 - 255);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             r0 = ray[0](0) - ray[0](1);
             r1 = ray[1](0) - ray[1](1);
             leftHi += ext;
@@ -710,31 +710,41 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         case 0x19: {
             leftHi = (hkReal)(int)(PC[1] * 3);
             rightLo = (hkReal)(int)(PC[2] * 3);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) + ray[0](1) + ray[0](2);
             r1 = ray[1](0) + ray[1](1) + ray[1](2);
-            leftHi += query->m_extentSum;
-            rightLo -= query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x1A: {
+            leftHi = (hkReal)(int)(PC[1] * 3 - 255);
+            rightLo = (hkReal)(int)(PC[2] * 3 - 255);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) + ray[0](1) - ray[0](2);
             r1 = ray[1](0) + ray[1](1) - ray[1](2);
-            leftHi = (hkReal)(int)(PC[1] * 3 - 255) + query->m_extentSum;
-            rightLo = (hkReal)(int)(PC[2] * 3 - 255) - query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x1B: {
+            leftHi = (hkReal)(int)(PC[1] * 3 - 255);
+            rightLo = (hkReal)(int)(PC[2] * 3 - 255);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) - ray[0](1) + ray[0](2);
             r1 = ray[1](0) - ray[1](1) + ray[1](2);
-            leftHi = (hkReal)(int)(PC[1] * 3 - 255) + query->m_extentSum;
-            rightLo = (hkReal)(int)(PC[2] * 3 - 255) - query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x1C: {
+            leftHi = (hkReal)(int)(PC[1] * 3 - 510);
+            rightLo = (hkReal)(int)(PC[2] * 3 - 510);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) - ray[0](1) - ray[0](2);
             r1 = ray[1](0) - ray[1](1) - ray[1](2);
-            leftHi = (hkReal)(int)(PC[1] * 3 - 510) + query->m_extentSum;
-            rightLo = (hkReal)(int)(PC[2] * 3 - 510) - query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x20:
