@@ -57,7 +57,7 @@ public:
     virtual float getDamageForReaction(float damage, soModuleAccesser* moduleAccesser) = 0;
     virtual bool checkNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage) = 0;
     virtual int checkDownDamage(float reaction, float speed, soModuleAccesser* moduleAccesser) = 0;
-#ifndef WN_DAMAGE_ACTOR_INTERFACE
+#if !defined(WN_DAMAGE_ACTOR_INTERFACE) && !defined(YK_STAGE_NO_BIND_TAIL) // YK_STAGE_NO_BIND_TAIL (opt-in): the Rumble Falls grounds' vtables stop at checkDownDamage
 #ifdef YK_STAGE_FULL // MATCH-ONLY: the stage RELs emit these three as plain inline functions of the base
     virtual bool isBindStatus(soModuleAccesser* moduleAccesser) { return false; }
     virtual bool isBuryStatus(soModuleAccesser* moduleAccesser) { return false; }

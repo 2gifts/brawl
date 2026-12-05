@@ -21,7 +21,7 @@
 
 wnKirbyFinalCutter::wnKirbyFinalCutter(s32 articleId, const wnArticleBuildInfo& info, const wnKirbyFinalCutterData* data) :
     wnWeaponBuilder<wnKirbyFinalCutterModuleAccesserBuildConfig>(
-        "wnKirbyFinalCutter", articleId, info,
+        "KirbyFinalCutter", articleId, info,
         wnModuleAccesserBuildData(7, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),

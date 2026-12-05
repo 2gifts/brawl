@@ -101,10 +101,14 @@ public:
     virtual void updateUFO(float deltaFrame);
     virtual void initStageDataTbl();
     virtual void selectScene();
+    // BYTES: declared (and defined) in the class ahead of the other inline overrides: the original emits it after them.
+    virtual GXColor getFinalTechniqColor() {
+        u32 packed = 0x14000496;
+        return *reinterpret_cast<GXColor*>(&packed);
+    }
     virtual void setLive(u8 live) { m_live = live; }
     virtual void setScene(u8 scene) { m_scene = scene; }
     virtual bool isBamperVector() { return true; }
-    virtual GXColor getFinalTechniqColor();
 
     static stClassInfoImpl<Stages::Village, stVillage> bss_loc_14;
 };

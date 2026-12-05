@@ -1,3 +1,4 @@
+#define SO_BUILD_DATA_SLOPE_LIMIT_EXTERNAL // BYTES: this unit emits no getSlopeAngleLimit copy (its 20.0f is absent from the unit's .rodata)
 #define WN_STATUS_NO_TAIL // the null kinetic builder follows the status builder directly
 #define WN_WEAPON_NO_COMMON_ENERGIES // no movement energies
 #define IP_INPUT_BUTTON_RAW
@@ -7,6 +8,18 @@
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define FT_REL_LINK_EXTERN
+// BYTES: link order. MWCC emits the weak vtables (and with them their inline virtual functions) in reverse order of the
+// class definitions; these headers come first, in the order the original defines the classes (as in wn_game_watch_rescue.cpp).
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
+#define SO_ARTICLE_LOG_HELPER_LATE
+#include <ip/ip_null.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/wolf/wn_wolf_illusion.h>
 #include <wn/wn_activate_desc.h>
@@ -24,11 +37,6 @@ wnWolfIllusion::wnWolfIllusion(s32 articleId, const wnArticleBuildInfo& info, co
               0, 0, 0, 0, 0, 0, 0)),
       m_param(data->m_param), m_paramAccesser(data->m_param) {
     Weapon::deactivate(false);
-}
-
-void wnWolfIllusion::processUpdate() {
-    wnFoxIllusionUtil::processUpdate(m_moduleAccesser);
-    Weapon::processUpdate();
 }
 
 void wnWolfIllusion::activate(s32 founderTaskId, s32 unk1, s32 team, u8 situationKind, float lr, bool followUp) {
@@ -58,6 +66,11 @@ void wnWolfIllusion::activate(s32 founderTaskId, s32 unk1, s32 team, u8 situatio
     desc.unk4D = (desc.unk4D & ~0xC0) | 0x80;
     Weapon::activate(&desc);
     wnFoxIllusionUtil::activate(m_moduleAccesser, situationKind, followUp);
+}
+
+void wnWolfIllusion::processUpdate() {
+    wnFoxIllusionUtil::processUpdate(m_moduleAccesser);
+    Weapon::processUpdate();
 }
 
 bool wnWolfIllusion::notifyEventCollisionAttackCheck(u32) { return false; }

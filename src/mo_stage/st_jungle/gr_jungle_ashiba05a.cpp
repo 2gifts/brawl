@@ -1,3 +1,4 @@
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the original soDamageTransactorNull vtable of this REL has no isBindStatus/isBuryStatus/isSpeedDamage slots
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -89,14 +90,14 @@ void grJungleAshiba05A::updateMove(float deltaFrame) {
             break;
         case 4:
             m_move.m_y = m_move.m_y + data[2] * deltaFrame;
-            if (data[1] * 1.125f < m_move.m_y - m_moveStart.m_y) {
+            if (m_move.m_y - m_moveStart.m_y > 1.125f * data[1]) {
                 m_state = 5;
             }
             break;
         case 5: {
-            m_move.m_y = m_move.m_y - (data[2] * 1.1f) * deltaFrame;
-            float distance = data[1];
-            if (m_move.m_y - m_moveStart.m_y < distance) {
+            m_move.m_y = m_move.m_y - (1.1f * data[2]) * deltaFrame;
+            if (m_move.m_y - m_moveStart.m_y < data[1]) {
+                float distance = data[1];
                 m_state = 0;
                 m_move.m_y = m_moveStart.m_y + distance;
             }

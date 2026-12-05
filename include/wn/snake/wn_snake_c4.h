@@ -59,15 +59,18 @@ public:
     soControllerModuleLinkRef* getModule() { return &m_controllerModule; }
 };
 
+#ifndef WN_SNAKE_C4_MINE_BUILDERS // the fighter unit takes these from wn_em_simple.h
+// BYTES: the map names the charge's builders soCameraModuleBuilder<soCameraModuleBuildConfigNoSubject<...>> and
+// soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<...>>; the weak teardowns must carry those names to be shared with the fighter unit.
 // The camera module of the charge has no camera subject of its own (the shared null subject array).
 // HYPOTHESIS: config spelling.
 template <typename T>
-class wnCameraModuleBuildConfigNoSubject {
+class soCameraModuleBuildConfigNoSubject {
 public:
     typedef T ModuleType;
 };
 template <typename T>
-class soCameraModuleBuilder<wnCameraModuleBuildConfigNoSubject<T> > {
+class soCameraModuleBuilder<soCameraModuleBuildConfigNoSubject<T> > {
     soSingletonHolder<soArrayNull<soCameraSubject> > m_subjects;
     T m_cameraModule;
 public:
@@ -80,12 +83,7 @@ public:
 // The fighter search of the charge (one search part). The builder takes the owner's task category as a byte, like the
 // article attack builder. HYPOTHESIS: config spelling.
 template <typename T>
-class wnCollisionSearchModuleBuildConfig {
-public:
-    typedef T ModuleType;
-};
-template <typename T>
-class soCollisionSearchModuleBuilder<wnCollisionSearchModuleBuildConfig<T> > {
+class soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<T> > {
     soArrayVector<soCollisionSearchPart, 1> m_parts;
     soArrayVector<soCollisionGroup, 1> m_groups;
     T m_searchModule;
@@ -95,6 +93,7 @@ public:
         m_groups(1, 0), m_searchModule(acc, taskId, category, &m_parts, true) { }
     T* getModule() { return &m_searchModule; }
 };
+#endif
 
 class wnSnakeC4ModuleAccesserBuildConfig : public wnCommonBuildConfig {
 public:
@@ -110,7 +109,7 @@ public:
 #ifdef WN_SNAKE_C4_MINE_BUILDERS // the fighter unit: the mine's builder types (one shared out-of-line teardown each)
     typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfigWeapon<soCollisionSearchModuleImpl> > CollisionSearchModuleBuilder;
 #else
-    typedef soCollisionSearchModuleBuilder<wnCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > CollisionSearchModuleBuilder;
+    typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > CollisionSearchModuleBuilder;
 #endif
     typedef soDamageModuleBuildConfigNull DamageModuleBuildConfig;
     typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
@@ -119,7 +118,7 @@ public:
 #ifdef WN_SNAKE_C4_MINE_BUILDERS
     typedef soCameraModuleBuildConfigNoSubject<soCameraModuleSimple> CameraModuleBuildConfig;
 #else
-    typedef wnCameraModuleBuildConfigNoSubject<soCameraModuleSimple> CameraModuleBuildConfig;
+    typedef soCameraModuleBuildConfigNoSubject<soCameraModuleSimple> CameraModuleBuildConfig;
 #endif
     typedef wnStatusModuleBuildConfig<8, soGeneralWorkBuildConfig<2, 2, 1>, 8, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
         StatusModuleBuildConfig;

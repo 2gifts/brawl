@@ -1614,3 +1614,75 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **Shared-table externs must carry their size** (`extern "C" const s8 lbl_805A47DC[8];`) or MWCC addresses an
   sdata2 table with `lis/addi` instead of `li r, sym@sda21`. **MEDIUM**
 - **`vq.py` runs share `build/ft/v_src.cpp`:** never run two at once (the second run's labels score 0). **MEDIUM**
+
+## Session 2026-12-05 E (constraint data)
+- **A modifier atom's contact test that compiles to `cntlzw; srwi; extsb.` (no `neg/or/srwi.`) is an inline returning
+  `s8`** (`static inline s8 isContact(atom) { return atom->m_type == 0x16; }`); `hkBool`/`bool` give the
+  `extsb/neg/or/srwi.` form once copy propagation is off (any aligned local or hkSimdReal local turns it off).
+  Seen: buildJacobianFromSoftContactModifier 99.8. **MED**
+- **The hkConstraintQueryIn copy in the modifier atoms:** batched loads (all 21 members into registers, then the
+  stores) came from a word-typed member-by-member copy (`hkConstraintQueryInWords`); the moving-surface target copies
+  one member at a time through f0/r0, which no spelling reproduced (member copy, struct assignment = word loop,
+  hkPadSpu copy constructor). `hkConstraintQueryIn local = in;` gives a `lwzu/stwu` loop that still scored best
+  there (68.6 vs 62.6). Open. **LOW**
+- **A 16-byte vector copied with `lfd/stfd` pairs and kept on the stack** is a union {double[2]; float[4]} copy
+  (hkTransformCopyQuad in hkBuildJacobianFromAtoms.cpp); a plain `hkVector4 v(src)` copy uses lfd too but keeps the
+  value in f30/f31 and lost 20 points. **MED**
+- **1d Jacobian builders: stack layout is not the lever.** Inlined helpers' locals form ascending chunks below the
+  outer locals (first declared outer local = highest address); reproducing the target's slots changed nothing,
+  register colouring decides the score (hk1d* drafts stuck at 63-87). **LOW**
+- **A pointer-compare empty loop (`addi r3,r3,0x30; cmplw; blt`) over a 0xC0 local** (hkMatrix6 of four hkMatrix3) did
+  not appear from a local struct with user constructors on both the 6x6 and 3x3 types (2D or flat array, inline or
+  out-of-line constructors). Open; UpdateLuDecomposition is 92.0 without it. **LOW**
+
+## Session 2026-12-05 C (base/math/anim)
+- **A constant shared by several units needs a rodata split before anyone can name it.** hkQuadRealMinusHalf
+  (0x8040F870, {-0.5 x4}) is read by the inline quaternion rotations (hkVector4::_setRotatedDir and
+  _setRotatedInverseDir) from hkQsTransform, hkFootPlacementIkSolver and hkLookAtIkSolver; it is now defined in
+  hkMathTypes.cpp with a `.rodata` split there (HYPOTHESIS: the owner). The `next` table {1,2,0} at 0x8040F880 is
+  hkQuaternion's. **HIGH**
+- **Packfile fixup loops: load the first word into a local int** (`int objectOffset = fix[0];`, then the -1 test and
+  the uses). Reading `fix[0]` in each place gives a second load and scrambles the loop (getClassNameRegistry 27.8 ->
+  98.3, getLoadedObjects 99.4, loadEntireFileInplace 96.8). **MED**
+- **A normalize that compares `lenSq` first (`fcmpu lenSq, zero`) is written `if (lenSq != inv)` with `inv = 0.0f`**,
+  not the header's `0.0f != lenSq` (setFlippedRotation, setShortestRotationDamped, the LookAt solver,
+  decompose4x4ColTransform's inline quaternion normalize). **MED**
+- **Inline-constructor store order follows the member-initializer list**, not the body assignments
+  (hkPointerMultiMap, hkPackfileObjectUpdateTracker). **MED**
+- **hkMatrix3::setDiagonal leaves the dead zero-temporary stores the target shows**: `setZero(); setDiagonal(...)`
+  gives the two dead temporaries of hkQsTransform::get4x4ColumnMajor (88 -> 99.8), one setDiagonal the single one of
+  decompose4x4ColTransform. A hand-written 12-float zero loop does not. **HIGH**
+- **`hasScale = !scale.equals3(ones, eps)` is the mfcr-based scale test** (w lane compared first, a vector of 1.0f on
+  the stack); fabsf calls joined with && were 20 points worse. **MED**
+- **Matrix locals whose addresses the target keeps in saved registers across a loop** (addi r30, r1, X before the
+  loop) come from references bound before the loop (`hkRotation& rNext = qNext;`, decompose4x4ColTransform). **MED**
+- **`if (memory != 0) { ... } else { crash; return HK_FAILURE; }`** puts the crash block after the then-part, as in
+  hkBaseSystem::init; the early-return form puts it first. One placement `new (g_hkMalloc(...)) T(...)` has a single
+  null test; an explicit `if (mem)` around it gives two. init 90.2 -> 99.97 (what is left is data, not code). **MED**
+- **Name data before chasing the last 0.0x%:** the hkBaseSystem.o vtables (0x80486058-0x80486180) and
+  g_hkMalloc/g_hkFree (0x8059EF40, an hkMemory `.sdata` split) were unnamed `lbl_`s. A rename can break non-Havok
+  units that name the old label (ph_Interface.cpp stores g_hkMalloc): grep `src/` for the old label first. **MED**
+- **After a merge, check every caller of a changed shared inline:** B's new hkQuaternion::setMul scores 56.1 inside
+  hkQsTransform::setMul, so the product is spelled out there (setCross form, 59.9). **LOW**
+- hkArray::expandBy now passes the grown capacity as a ternary (the array argument is set up first, as in the
+  target). A full build changed nothing else; getPointers rose 5 points. **LOW**
+- No MWCC ICE this session.
+
+## Session 2026-12-05 D (collision agents)
+- **hkBool tests that compile to `extrwi; extsb; neg/or/srwi.` (one per comparison, result kept in a register):**
+  add an `hkSimdReal` local (any assignment, e.g. `hkSimdReal friction = ...; params.m_friction = friction;`) to turn
+  copy propagation off. doSimpleCollisionResponse 72 -> 96.8, collideIslandNarrowPhaseContinuous 83.6 -> 95.4. When
+  the struct local must sit in a 16-byte aligned frame (`clrlwi r11,r1,28` prologue) but its type has no hkVector4,
+  `T local __attribute__((aligned(16)));` gives it. **HIGH**
+- **Keep a same-TU function a call:** MWCC inlines across the whole TU (moving the definition below the caller does
+  not stop it). `extern "C" int f(...) __attribute__((never_inline));` as a prototype (attribute after the declarator;
+  before the return type is a syntax error) works for free functions. checkValidityOfConstraints 84.7 -> 94.1. **HIGH**
+- **Register order of strength-reduced indices:** a second index variable declared first but assigned only after
+  the first allocation (`int writeIndex; ... writeIndex = 0;`) gave the target's r29/r24 split in
+  hkAgent1nMachine_VisitAllAgents (65 -> 84). A non-const reference struct parameter made the per-iteration struct
+  copy pairwise (`lwz,lwz,stw,stw`), const ref loads all first (84 -> 89). **MED**
+- **Weak template instances named fn_XXXX in symbols.txt** (e.g. hkArray<hkEntity*>::insertAt): rename them to the
+  mangled name and emit them with an explicit instantiation (`template void hkArray<hkEntity*>::insertAt(int, const
+  hkArray<hkEntity*>&);`); the extern "C" wrapper around the member call only emits a branch. **MED**
+- **`frsp f2,f1` before an `fsubs` on a float parameter** means the parameter is a double (hkLs_updateEntityManifolds
+  time); declaring it double and casting at the subtraction gave 93.5 -> 96.8. **LOW**

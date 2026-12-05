@@ -70,88 +70,79 @@ void grPlanktonFlower::updateScale(float deltaFrame) {
     if (m_effectTimer < 0.0f) {
         m_effectTimer = 0.0f;
     }
-    u8 state = m_state;
-    if (state == 4) {
-        goto open;
-    }
-    if (state < 4) {
-        if (state != 1) {
-            if (state != 0) {
-                goto sound;
-            }
-            setVisibility(0);
-            m_scale.m_x = 0.001f;
-            m_scale.m_y = 0.001f;
-            m_scale.m_z = 0.001f;
-            m_subject.m_state = 1;
-            m_state = 1;
-        }
+    switch (m_state) {
+    case 0:
+        setVisibility(0);
+        m_scale.m_x = 0.001f;
+        m_scale.m_y = 0.001f;
+        m_scale.m_z = 0.001f;
+        m_subject.m_state = 1;
+        m_state = 1;
+        // fall through
+    case 1: {
         if (isOpen() != 1) {
-            goto sound;
+            break;
         }
         m_subject.m_state = 0;
         m_subject.m_stateB = 0;
+        Vec3f pos;
+        getNodePosition(&pos, 0, m_nodeIndex);
+        Rect2D range;
+        range.m_up = 25.0f;
+        range.m_down = -25.0f;
+        range.m_left = -25.0f;
+        range.m_right = 25.0f;
+        m_subject.setPos(&pos);
+        m_subject.m_60 = range;
+        m_state = 4;
+    }
+        // fall through
+    case 4:
+        setVisibility(1);
+        m_scale.m_x = 1.0f;
+        m_scale.m_y = 1.0f;
+        m_scale.m_z = 1.0f;
+        if (m_effectTimer == 0.0f) {
+            playSEOpen();
+            m_effectTimer = 75.0f;
+        }
         {
-            Vec3f pos;
-            getNodePosition(&pos, 0, m_nodeIndex);
-            Rect2D range;
-            range.m_up = 25.0f;
-            range.m_down = -25.0f;
-            range.m_left = -25.0f;
-            range.m_right = 25.0f;
-            m_subject.setPos(&pos);
-            m_subject.m_60 = range;
-        }
-        m_state = 4;
-        goto open;
-    }
-    if (state != 6) {
-        goto sound;
-    }
-    if (isOpen() == 1) {
-        m_state = 4;
-    } else {
-        float rate = m_timer / data->unk28;
-        rate = nw4r::math::FSelect(rate - 0.001f, rate, 0.001f);
-        rate = nw4r::math::FSelect(rate - 1.0f, 1.0f, rate);
-        m_scale.m_x = rate;
-        m_scale.m_y = rate;
-        m_scale.m_z = rate;
-        if (rate == 0.001f) {
-            m_state = 0;
-        }
-        if (rate <= 0.5f && m_soundState == 1) {
-            float half = data->unk28;
-            m_soundState = 6;
-            m_soundTimer = half * 0.5f;
-        }
-    }
-    goto sound;
-open:
-    setVisibility(1);
-    m_scale.m_x = 1.0f;
-    m_scale.m_y = 1.0f;
-    m_scale.m_z = 1.0f;
-    if (m_effectTimer == 0.0f) {
-        playSEOpen();
-        m_effectTimer = 75.0f;
-    }
-    {
-        u8 sound = m_soundState;
-        m_timer = data->unk28;
-        if (sound != 4) {
-            if (sound < 4) {
-                if (sound != 1 && sound == 0) {
-                    m_soundTimer = 15.0f;
+            u8 sound = m_soundState;
+            m_timer = data->unk28;
+            if (sound != 4) {
+                if (sound < 4) {
+                    if (sound != 1 && sound == 0) {
+                        m_soundTimer = 15.0f;
+                    }
+                } else if (sound == 6) {
+                    m_soundTimer = 0.0f;
                 }
-            } else if (sound == 6) {
-                m_soundTimer = 0.0f;
             }
         }
+        m_soundState = 4;
+        m_state = 6;
+        break;
+    case 6:
+        if (isOpen() == 1) {
+            m_state = 4;
+        } else {
+            float rate = m_timer / data->unk28;
+            rate = nw4r::math::FSelect(rate - 0.001f, rate, 0.001f);
+            rate = nw4r::math::FSelect(rate - 1.0f, 1.0f, rate);
+            m_scale.m_x = rate;
+            m_scale.m_y = rate;
+            m_scale.m_z = rate;
+            if (rate == 0.001f) {
+                m_state = 0;
+            }
+            if (rate <= 0.5f && m_soundState == 1) {
+                float half = data->unk28;
+                m_soundState = 6;
+                m_soundTimer = half * 0.5f;
+            }
+        }
+        break;
     }
-    m_soundState = 4;
-    m_state = 6;
-sound:
     u8 sound = m_soundState;
     if (sound == 4) {
         float rate = 1.0f - m_soundTimer / 15.0f;

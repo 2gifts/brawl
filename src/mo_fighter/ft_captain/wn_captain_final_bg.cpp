@@ -14,7 +14,7 @@
 
 wnCaptainFinalBg::wnCaptainFinalBg(s32 articleId, const wnArticleBuildInfo& info, const wnCaptainFinalBgData* data) :
     wnWeaponBuilder<wnCaptainFinalBgModuleAccesserBuildConfig>(
-        "wnCaptainFinalBg", articleId, info,
+        "CaptainFinalBg", articleId, info,
         wnModuleAccesserBuildData(0x8F, data, info.getHeapModule()->getInstanceHeap(), Heaps::FighterTechqniq,
                                   Heaps::FighterTechqniq, data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),

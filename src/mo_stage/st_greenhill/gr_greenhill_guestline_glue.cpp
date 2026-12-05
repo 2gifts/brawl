@@ -1,3 +1,5 @@
+// TODO(link): one translation unit with gr_greenhill_guest_glue.cpp (see the note there).
+
 #include <st_greenhill/gr_greenhill.h>
 #include <st_greenhill/st_greenhill.h>
 

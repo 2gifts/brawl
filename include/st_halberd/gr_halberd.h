@@ -8,7 +8,6 @@
 #include <mt/mt_matrix.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
-#include <st/se_util.h>
 #include <types.h>
 #include <yk/yakumono.h>
 
@@ -67,6 +66,10 @@ static_assert(sizeof(grHalberd) == 0x160, "Class is wrong size!");
 
 // The hull of the ship: the ground that gives the stage the positions of the dome, the warning and the rear gun and moves the
 // collision of the two decks (the second one opens while the ship flies).
+// BYTES: SeSeq is defined after grHalberd and before the stage grounds: MWCC writes the RTTI objects of a unit in reverse order of
+// class definition, and the original's SeSeq typeinfo sits directly behind the first SeSeqInstance's.
+#include <st/se_util.h>
+
 class grHalberdBg : public grHalberd {
     u8 m_effect;                   // 0x160 1 once the effect of the clouds was made
     char _161[3];

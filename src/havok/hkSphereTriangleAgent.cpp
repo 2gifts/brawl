@@ -171,18 +171,26 @@ void hkSymmetricAgentFlipBodyCollector::addCdBodyPair(void* bodyA, void* bodyB) 
     unk4 = ((hkCdBodyPairCollector*)unk8)->m_earlyOut.m_bool;
 }
 
+// TODO: clean up: the scalar temporaries give the target's single load of each field (63.8; a setAddMul4 /
+// setNeg3 form reloads the point after every store).
 void hkSymmetricAgentFlipCollector::addCdPoint(hkCdPoint* point) {
     hkCdPoint flipped;
-    hkReal dist = point->m_contact.m_normal.w;
     hkVector4 distance;
-    distance.setAll(dist);
-    flipped.m_contact.m_position.x = point->m_contact.m_normal.x * distance.x + point->m_contact.m_position.x;
-    flipped.m_contact.m_position.y = point->m_contact.m_normal.y * distance.y + point->m_contact.m_position.y;
-    flipped.m_contact.m_position.z = point->m_contact.m_normal.z * distance.z + point->m_contact.m_position.z;
-    flipped.m_contact.m_position.w = point->m_contact.m_normal.w * distance.w + point->m_contact.m_position.w;
-    flipped.m_contact.m_normal.setNeg3(point->m_contact.m_normal);
-    flipped.m_cdBodyA = point->m_cdBodyB;
-    flipped.m_cdBodyB = point->m_cdBodyA;
+    hkReal d = point->m_contact.m_normal.w;
+    hkReal nx = point->m_contact.m_normal.x;
+    hkReal px = nx * d + point->m_contact.m_position.x;
+    hkReal ny = point->m_contact.m_normal.y;
+    hkReal py = ny * d + point->m_contact.m_position.y;
+    hkReal nz = point->m_contact.m_normal.z;
+    hkReal pz = nz * d + point->m_contact.m_position.z;
+    hkReal pw = d * d + point->m_contact.m_position.w;
+    const hkCdBody* bodyA = point->m_cdBodyA;
+    const hkCdBody* bodyB = point->m_cdBodyB;
+    flipped.m_cdBodyA = bodyB;
+    flipped.m_cdBodyB = bodyA;
+    flipped.m_contact.m_position.set(px, py, pz, pw);
+    flipped.m_contact.m_normal.set(-nx, -ny, -nz, d);
+    distance.setAll(d);
     unk8->addCdPoint(&flipped);
     unk4 = unk8->m_earlyOutDistance;
 }

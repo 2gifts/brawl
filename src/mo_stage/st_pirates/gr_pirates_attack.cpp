@@ -5,6 +5,10 @@
 #include <st_pirates/gr_pirates_util.h>
 #include <yk/yk_no_hit_normal.h>
 
+// TODO(link): the test link keeps weak copies the original REL does not have: __vt__40soArrayNull<soCollisionAttackAbsolute>
+// with its __dt__/capacity/size, and the soArrayVector<soCollisionGroup,1>/<soCollisionAttackPart,1> vtables (the original
+// references them from other units' unnamed data blobs, no function with these names exists in its .text). Find which
+// header virtual makes our unit instantiate them (the ykNoHitNormal<..7,1,0..> hit object) and name/avoid the originals.
 extern "C" void fn_8003F074(Matrix* mtx, float x, float y, float z); // HYPOTHESIS: moves the matrix along its own axes
 
 grPiratesAttack::grPiratesAttack(const char* taskName) : grPirates(taskName) {

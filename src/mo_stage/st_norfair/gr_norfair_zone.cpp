@@ -65,32 +65,33 @@ void grNorfairZone::update(float deltaFrame) {
 
 // A fighter in the zone is told to the stage (and stays in it for five frames after he left the area).
 void grNorfairZone::updateArea(float deltaFrame) {
+    float zero = 0.0f;
     m_inTimer[0] = m_inTimer[0] - deltaFrame;
-    if (m_inTimer[0] < 0.0f) {
-        m_inTimer[0] = 0.0f;
+    if (m_inTimer[0] < zero) {
+        m_inTimer[0] = zero;
     }
-    if (m_inTimer[0] == 0.0f) {
+    if (zero == m_inTimer[0]) {
         m_inOutWork[0] = 0;
     }
     m_inTimer[1] = m_inTimer[1] - deltaFrame;
-    if (m_inTimer[1] < 0.0f) {
-        m_inTimer[1] = 0.0f;
+    if (m_inTimer[1] < zero) {
+        m_inTimer[1] = zero;
     }
-    if (m_inTimer[1] == 0.0f) {
+    if (zero == m_inTimer[1]) {
         m_inOutWork[1] = 0;
     }
     m_inTimer[2] = m_inTimer[2] - deltaFrame;
-    if (m_inTimer[2] < 0.0f) {
-        m_inTimer[2] = 0.0f;
+    if (m_inTimer[2] < zero) {
+        m_inTimer[2] = zero;
     }
-    if (m_inTimer[2] == 0.0f) {
+    if (zero == m_inTimer[2]) {
         m_inOutWork[2] = 0;
     }
     m_inTimer[3] = m_inTimer[3] - deltaFrame;
-    if (m_inTimer[3] < 0.0f) {
-        m_inTimer[3] = 0.0f;
+    if (m_inTimer[3] < zero) {
+        m_inTimer[3] = zero;
     }
-    if (m_inTimer[3] == 0.0f) {
+    if (zero == m_inTimer[3]) {
         m_inOutWork[3] = 0;
     }
     switch (m_state) {
