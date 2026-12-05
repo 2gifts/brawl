@@ -16,12 +16,9 @@ void hkQsTransform::get4x4ColumnMajor(hkReal* m) const {
     rotMatrix.set(m_rotation);
 
     hkRotation scaMatrix;
-    for (int i = 0; i < 12; i++) {
-        (&scaMatrix.m_col0.x)[i] = 0.0f;
-    }
-    scaMatrix.m_col0.x = m_scale.x;
-    scaMatrix.m_col1.y = m_scale.y;
-    scaMatrix.m_col2.z = m_scale.z;
+    // HYPOTHESIS: the redundant setZero (the target zeroes two dead temporaries before the diagonal)
+    scaMatrix.setZero();
+    scaMatrix.setDiagonal(m_scale.x, m_scale.y, m_scale.z);
 
     hkRotation rotSca;
     rotSca.setMul(rotMatrix, scaMatrix);
@@ -62,8 +59,16 @@ void hkQsTransform::setInverse(const hkQsTransform& t) {
 void hkQsTransform::setMul(const hkQsTransform& a, const hkQsTransform& b) {
     hkVector4 rotated;
     rotated._setRotatedDir(a.m_rotation, b.m_translation);
+    // TODO: clean up (the product is spelled out: hkQuaternion::setMul's current inline form scores 56.1 here)
     hkQuaternion rotation;
-    rotation.setMul(a.m_rotation, b.m_rotation);
+    {
+        hkVector4 vec;
+        vec.setCross(a.m_rotation.m_vec, b.m_rotation.m_vec);
+        vec.addMul4(a.m_rotation.m_vec.w, b.m_rotation.m_vec);
+        vec.addMul4(b.m_rotation.m_vec.w, a.m_rotation.m_vec);
+        hkSimdReal w = a.m_rotation.m_vec.w * b.m_rotation.m_vec.w - a.m_rotation.m_vec.dot3(b.m_rotation.m_vec);
+        rotation.m_vec.set(vec.x, vec.y, vec.z, w);
+    }
     m_translation.setAdd4(a.m_translation, rotated);
     m_rotation = rotation;
     m_scale.setMul4(a.m_scale, b.m_scale);

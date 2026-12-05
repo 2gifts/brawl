@@ -26,21 +26,24 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
 
         int numIterations = 0;
 
-        qNext = t.m_rotation;
+        // TODO: clean up (the references keep both addresses in saved registers across the loop, as the target does)
+        hkRotation& rNext = qNext;
+        hkRotation& rCur = qCur;
+        rNext = t.m_rotation;
         do {
-            qCur = qNext;
+            rCur = rNext;
 
-            qInvT = qCur;
+            qInvT = rCur;
             qInvT.invert(tolerance);
             qInvT.transpose();
 
             hkMatrix3 temp;
-            temp = qCur;
+            temp = rCur;
             temp.add(qInvT);
-            qNext.setMul(0.5f, temp);
+            rNext.setMul(0.5f, temp);
 
             numIterations++;
-        } while (numIterations < maxNumIterations && !qNext.isApproximatelyEqual(tolerance, qCur));
+        } while (numIterations < maxNumIterations && !(bool)rNext.isApproximatelyEqual(tolerance, rCur));
 
         out.m_basis = qNext;
     }
@@ -71,8 +74,15 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
             rot.m_col0 = c1;
             rot.m_col1 = c2;
             rot.m_col2 = c3;
-            out.m_rotation.set(rot);
-            out.m_rotation.normalize();
+            hkQuaternion q;
+            q.set(rot);
+            out.m_rotation = q;
+            hkReal lenSq = out.m_rotation.m_vec.lengthSquared4();
+            hkReal inv = 0.0f;
+            if (lenSq != inv) {
+                inv = hkVector4_sqrtInverse(lenSq);
+            }
+            out.m_rotation.m_vec.mul4(inv);
         }
     }
 
@@ -92,19 +102,15 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
         out.m_scale.set(ss.m_col0.x, ss.m_col1.y, ss.m_col2.z, 0.0f);
 
         // HYPOTHESIS: 0.001 is the tolerance for "is the scale 1"
-        out.m_hasScale = !(fabsf(out.m_scale.x - 1.0f) < 0.001f && fabsf(out.m_scale.y - 1.0f) < 0.001f &&
-                           fabsf(out.m_scale.z - 1.0f) < 0.001f);
+        hkVector4 one;
+        one.setAll(1.0f);
+        out.m_hasScale = !out.m_scale.equals3(one, 0.001f);
     }
 
     // skew: scaleAndSkew = scale * skew, so skew = inverse(scale) * scaleAndSkew. if that isn't the identity there's skew
     {
         hkMatrix3 scaleInv;
-        for (int i = 0; i < 12; i++) {
-            (&scaleInv.m_col0.x)[i] = 0.0f;
-        }
-        scaleInv.m_col0.x = 1.0f / out.m_scale.x;
-        scaleInv.m_col1.y = 1.0f / out.m_scale.y;
-        scaleInv.m_col2.z = 1.0f / out.m_scale.z;
+        scaleInv.setDiagonal(1.0f / out.m_scale.x, 1.0f / out.m_scale.y, 1.0f / out.m_scale.z);
         out.m_skew.setMul(scaleInv, out.m_scaleAndSkew);
 
         out.m_hasSkew = !out.m_skew.isApproximatelyEqual(0.001f, lbl_804864F0);
