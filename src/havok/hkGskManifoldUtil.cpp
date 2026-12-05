@@ -161,6 +161,80 @@ found:
 }
 
 #include <havok/hkPredGskAgent3.h>
+#include <havok/hkProcessCollisionOutput.h>
+
+// Converts every point from firstPointIndex on into a contact point of the output. A point whose features no
+// longer give a contact closer than the work's limit is removed (its contact point id is released through the
+// contact manager and the last point takes its slot); the vertex id lists are compacted afterwards.
+void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifoldWork& work, int firstPointIndex,
+                                      hkProcessCollisionOutput& output, hkContactMgr* contactMgr) {
+    int oldNumPoints = manifold.m_countC;
+    for (int i = firstPointIndex; i < manifold.m_countC; i++) {
+        hkProcessCdPoint* cp = output.m_firstFreeContactPoint;
+        hkGskManifoldEntry& point = manifold.m_points[i];
+        hkGskManifoldPointContact contact;
+        hkResult result;
+        switch ((point.unk0 << 2) + point.unk1) {
+        case 0:
+            result = 1;
+            break;
+        case 0x5:
+            result = work.convertPointPoint(point, contact);
+            break;
+        case 0x6:
+            result = work.convertPointEdge(point, contact);
+            break;
+        case 0x7:
+            result = work.convertPointFace(point, contact);
+            break;
+        case 0x9:
+            result = work.convertEdgePoint(point, contact);
+            break;
+        case 0xA:
+            result = work.convertEdgeEdge(point, contact);
+            break;
+        case 0xD:
+            result = work.convertFacePoint(point, contact);
+            break;
+        default:
+            result = 1;
+            break;
+        }
+        if (result == 0) {
+            hkReal dist = work.unk110[1] - contact.m_separatingNormal.dot3(contact.m_separation);
+            hkReal distance = -dist - work.unk110[0];
+            if (distance < work.unk110[2]) {
+                cp->m_contact.m_position.setAddMul4(contact.m_position, contact.m_separatingNormal, dist);
+                cp->m_contact.m_normal.x = contact.m_separatingNormal.x;
+                cp->m_contact.m_normal.y = contact.m_separatingNormal.y;
+                cp->m_contact.m_normal.z = contact.m_separatingNormal.z;
+                cp->m_contact.m_normal.w = distance;
+                cp->m_contactPointId = point.key;
+                output.m_firstFreeContactPoint++;
+                continue;
+            }
+        }
+        if (point.key != 0xFFFF) {
+            contactMgr->removeContactPoint(point.key);
+        }
+        manifold.m_countC--;
+        point = manifold.m_points[manifold.m_countC];
+        i--;
+    }
+    int numPoints = manifold.m_countC;
+    if (oldNumPoints > numPoints) {
+        u32* dst = (u32*)&manifold.m_points[numPoints];
+        const u32* src = (const u32*)&manifold.m_points[oldNumPoints];
+        int n = (manifold.m_countA + manifold.m_countB - 1) >> 1;
+        // TODO: clean up: the count-down form gives the target's unguarded x8 unroll.
+        if (n >= 0) {
+            for (unsigned k = n + 1; k != 0; k--) {
+                *dst++ = *src++;
+            }
+        }
+        hkGskManifoldUtil::hkGskManifold_garbageCollect(&manifold);
+    }
+}
 
 hkResult hkGskManifoldWork::convertPointPoint(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
     int offsetA = point.m_vertexOffsets[0];

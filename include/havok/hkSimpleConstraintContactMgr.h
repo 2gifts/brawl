@@ -42,6 +42,14 @@ struct hkSimpleConstraintContactMgr : hkDynamicsContactMgr {
     // BYTES: the event is not const (its fields are reloaded after each callback).
     virtual void processToi(void* toiEvent, hkReal rotateNormal, void* entitiesOut);
 
+    // Inline forms of the two getters (processContact). HYPOTHESIS: Havok calls the getters non-virtually here.
+    hkContactPoint* getContactPointInline(hkContactPointId id) {
+        return &m_contactConstraintData.m_atom->getContactPoints()[m_contactConstraintData.m_idMgrA.m_values[id]];
+    }
+    hkContactPointProperties* getContactPointPropertiesInline(hkContactPointId id) {
+        return &m_contactConstraintData.m_atom
+                    ->getContactPointProperties()[m_contactConstraintData.m_idMgrA.m_values[id]];
+    }
     virtual hkContactPointProperties* getContactPointProperties(hkContactPointId id);
     virtual hkContactPoint* getContactPoint(hkContactPointId id);
     virtual void getAllContactPointIds(hkArray<hkContactPointId>& contactPointIds) const;

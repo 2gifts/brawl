@@ -177,6 +177,47 @@ hkMultiSphereAgent::hkMultiSphereAgent(const hkCdBody& bodyA, const hkCdBody& bo
 // A's motion state the sphere's center rotated into world space, so the child sees a plain sphere body.
 // NONMATCHING: the dead stack copies of the transform vectors are scheduled differently (96-97%); the statics also
 // differ in register coloring (86-97%). The linear cast always uses the first entry's agent (as in the target).
+// Runs every child agent's processCollision against its sphere. The child motion state copy is moved by the
+// sphere's center in the transform and both swept centers of mass.
+// TODO: clean up: draft (scheduling of the motion state copy as in the queries below).
+void hkMultiSphereAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
+    HK_TIMER_BEGIN("MultiSphere");
+    const hkCdBody* bodyA = &a;
+    const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
+    hkMotionState motion;
+    hkMotionState* childMotion = &motion;
+    hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA->m_motion);
+    hkSphereShape sphere(0.0f);
+    const hkVector4* spheres = shape->m_spheres;
+    hkCdBody childBody(bodyA);
+    childBody.m_motion = (hkMotion*)childMotion;
+    hkMultiSphereAgentEntry* entry = m_entries.begin();
+    for (int i = m_entries.m_size - 1; i >= 0; i--) {
+        const hkVector4& s = spheres[entry->unk0];
+        hkVector4 center;
+        center._setRotatedDir(motion.m_transform.m_rotation, s);
+        const hkMotionState* src = (const hkMotionState*)bodyA->m_motion;
+        motion.m_transform.m_translation.x = src->m_transform.m_translation.x + center.x;
+        motion.m_transform.m_translation.y = src->m_transform.m_translation.y + center.y;
+        motion.m_transform.m_translation.z = src->m_transform.m_translation.z + center.z;
+        motion.m_transform.m_translation.w = src->m_transform.m_translation.w + center.w;
+        motion.m_sweptTransform.m_centerOfMass0.x = src->m_sweptTransform.m_centerOfMass0.x + center.x;
+        motion.m_sweptTransform.m_centerOfMass0.y = src->m_sweptTransform.m_centerOfMass0.y + center.y;
+        motion.m_sweptTransform.m_centerOfMass0.z = src->m_sweptTransform.m_centerOfMass0.z + center.z;
+        motion.m_sweptTransform.m_centerOfMass0.w = src->m_sweptTransform.m_centerOfMass0.w + center.w;
+        motion.m_sweptTransform.m_centerOfMass1.x = src->m_sweptTransform.m_centerOfMass1.x + center.x;
+        motion.m_sweptTransform.m_centerOfMass1.y = src->m_sweptTransform.m_centerOfMass1.y + center.y;
+        motion.m_sweptTransform.m_centerOfMass1.z = src->m_sweptTransform.m_centerOfMass1.z + center.z;
+        motion.m_sweptTransform.m_centerOfMass1.w = src->m_sweptTransform.m_centerOfMass1.w + center.w;
+        sphere.m_radius = s.w;
+        childBody.m_shape = &sphere;
+        childBody.m_shapeKey = i;
+        entry->agent->processCollision(childBody, b, c, d);
+        entry++;
+    }
+    HK_TIMER_END();
+}
+
 void hkMultiSphereAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
     HK_TIMER_BEGIN("MultiSphere");
     const hkCdBody* bodyA = &a;
