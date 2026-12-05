@@ -95,6 +95,7 @@ hkVector4* hkSphereShape::getCollisionSpheres(hkVector4* out) const {
 
 // Ray against the sphere around the origin: solves |from + t * dir|^2 = r^2 for the first t in [0, hitFraction).
 // A start point far away (B^2 > 1000 A r^2) is first moved onto the closest point of the ray, for precision.
+// TODO: clean up: draft (96.7); the zero constant and the w lanes of from / to are coloured differently.
 hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcSphere");
     {
@@ -127,7 +128,8 @@ hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOu
         if (det <= 0.0f) {
             goto rayMissed;
         }
-        hkReal t = -B - hkSimdReal(1.0f / hkVector4_sqrtInverse(det));
+        hkReal s = 1.0f / hkVector4_sqrtInverse(det);
+        hkReal t = -B - s;
         t += offset;
         if (t >= A * results.m_hitFraction) {
             goto rayMissed;
