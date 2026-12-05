@@ -326,7 +326,7 @@ void hkAgentNnMachine_AppendTrack(hkAgentNnTrack& track, hkAgentNnTrack& appende
         track.m_sectors.insertAt(track.m_sectors.m_size, appendee.m_sectors);
         track.m_bytesUsedInLastSector = appendee.m_bytesUsedInLastSector;
         appendee.m_sectors.m_size = 0;
-        appendee.m_bytesUsedInLastSector = appendee.m_sectorSize;
+        appendee.m_bytesUsedInLastSector = track.m_sectorSize;
     }
 }
 // Copies the entry to the end of the track and relinks it (map name hkAgentNnMachine_CopyAndRelinkAgentEntry; keeps
