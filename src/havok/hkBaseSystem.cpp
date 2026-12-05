@@ -264,7 +264,7 @@ int hkDefaultError::message(int level, int id, const char* description, const ch
     if (id == -1 && m_sections.m_size != 0) {
         id = m_sections[m_sections.m_size - 1];
     }
-    if (!isEnabled(id)) {
+    if (!(bool)isEnabled(id)) {
         return 0;
     }
     const char* levelName = "";
