@@ -163,7 +163,7 @@ static inline hkReal hkCapsuleShape_sqrtInv(hkReal x) {
 
 // A ray starting inside the capsule misses. Otherwise the ray is tested against the infinite cylinder around the
 // axis: a hit between the end points is a body hit; anything else goes to the sphere of the nearer end.
-// TODO: clean up: draft (91.7); the rayPoint/axisPoint-first declaration order and the dead rd copy of rayDir
+// TODO: clean up: draft (91.9); the rayPoint/axisPoint-first declaration order and the dead rd copy of rayDir
 // only reproduce the target stack layout.
 hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcCapsule");
@@ -193,12 +193,13 @@ hkBool hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastO
         }
 
         hkVector4 axisDir = axis;
-        hkReal axisLength = 0.0f;
+        hkReal axisLength;
         if (axisDir.lengthSquared3() > 1.1920929e-07f) {
             axisLength = 1.0f / hkCapsuleShape_sqrtInv(axisDir.lengthSquared3());
-            axisDir.setMul4(1.0f / axisLength, axisDir);
+            axisDir.mul4(1.0f / axisLength);
         } else {
             axisDir.setZero4();
+            axisLength = 0.0f;
         }
 
         // back from the closest approach to where the ray enters the cylinder

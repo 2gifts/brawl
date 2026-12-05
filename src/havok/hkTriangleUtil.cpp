@@ -9,7 +9,8 @@ struct hkTriangleUtil {
     static hkBool isDegenerate(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tolerance);
 };
 
-// Draft (about 50%): register allocation differs (the target saves f15 too).
+// TODO: clean up: draft (99.8); the cross products are spelled out with reordered declarations (match-only);
+// the z lane of normalA and its squared length still swap registers.
 // A triangle is degenerate when the normal from either corner is too short, or when two edges are parallel.
 hkBool hkTriangleUtil::isDegenerate(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tolerance) {
     hkVector4 ab;
@@ -17,13 +18,25 @@ hkBool hkTriangleUtil::isDegenerate(const hkVector4& a, const hkVector4& b, cons
     hkVector4 ac;
     ac.setSub4(a, c);
     hkVector4 normalA;
-    normalA.setCross(ab, ac);
+    {
+        hkReal cy, cx, cz;
+        cx = ab.y * ac.z - ab.z * ac.y;
+        cy = ab.z * ac.x - ab.x * ac.z;
+        cz = ab.x * ac.y - ab.y * ac.x;
+        normalA.set(cx, cy, cz, 0.0f);
+    }
     hkVector4 ba;
     ba.setSub4(b, a);
     hkVector4 bc;
     bc.setSub4(b, c);
     hkVector4 normalB;
-    normalB.setCross(ba, bc);
+    {
+        hkReal cz, cy, cx;
+        cx = ba.y * bc.z - ba.z * bc.y;
+        cy = ba.z * bc.x - ba.x * bc.z;
+        cz = ba.x * bc.y - ba.y * bc.x;
+        normalB.set(cx, cy, cz, 0.0f);
+    }
     if (normalA.lengthSquared3() < tolerance || normalB.lengthSquared3() < tolerance) {
         return true;
     }

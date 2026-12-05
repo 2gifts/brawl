@@ -216,10 +216,9 @@ void hkContinuousSimulation::warpTime(hkReal dt) {
 // replaces a removed event with the last one. HYPOTHESIS: agent key is the word at 0x10.
 void hkContinuousSimulation::removeCollisionInformationForAgent(const void* agent) {
     for (int i = m_toiEvents.m_size - 1; i >= 0; i--) {
-        hkToiEvent* events = m_toiEvents.begin();
-        if (events[i].unk18 == ((const u32*)agent)[4]) {
-            m_toiEvents.m_size--;
-            events[i] = events[m_toiEvents.m_size];
+        hkToiEvent& e = m_toiEvents[i];
+        if (e.unk18 == ((const u32*)agent)[4]) {
+            m_toiEvents.removeAt(i);
         }
     }
 }
@@ -552,7 +551,7 @@ extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entit
     }
 }
 
-// TODO: draft. The narrow phase of one island with continuous agents: every agent entry of the island's track is
+// The narrow phase of one island with continuous agents: every agent entry of the island's track is
 // processed with its own quality settings; contacts go to its contact manager and times of impact become events.
 // Running the heap dry stops the island. HYPOTHESIS: the name (collideIslandNarrowPhaseContinuous).
 struct hkContinuousCollisionOutput : hkProcessCollisionData {
@@ -560,8 +559,7 @@ struct hkContinuousCollisionOutput : hkProcessCollisionData {
 };
 extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* island, hkProcessCollisionInput& input) {
     HK_TIMER_BEGIN("NarrowPhaseTOI");
-    hkContinuousCollisionOutput outputData;
-    hkProcessCollisionOutput& output = (hkProcessCollisionOutput&)outputData;
+    hkContinuousCollisionOutput output;
     hkAgentNnTrack& track = island->m_agentTrack;
     for (int s = 0; s < track.m_sectors.m_size;) {
         hkAgentNnEntry* entry = (hkAgentNnEntry*)track.m_sectors[s];
@@ -575,7 +573,7 @@ extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* isl
             input.m_collisionQualityInfo = &input.m_dispatcher->m_collisionQualityInfo[entry->m_collisionQualityIndex];
             input.m_createPredictiveAgents = input.m_collisionQualityInfo->unk10;
             output.reset();
-            hkAgentNnMachine_ProcessAgent(entry, input, output);
+            hkAgentNnMachine_ProcessAgent(entry, input, (hkProcessCollisionOutput&)output);
             if (hkMemory::getAvailableMemory() == 0) {
                 hkMemory::getInstance().unk4 = 1;
             }
@@ -584,12 +582,12 @@ extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* isl
                 return;
             }
             if (output.isEmpty() == false) {
-                entry->m_contactMgr->processContact(*collA, *collB, input, output);
+                entry->m_contactMgr->processContact(*collA, *collB, input, (hkProcessCollisionOutput&)output);
             }
             // TODO: clean up: the hkSimdReal local turns copy propagation off like in the target.
             hkSimdReal toiTime = output.m_toi.m_time;
             if (hkBool(toiTime != HK_REAL_MAX)) {
-                sim->addToiEvent(output, *entry);
+                sim->addToiEvent((hkProcessCollisionOutput&)output, *entry);
             }
             entry = (hkAgentNnEntry*)((u8*)entry + entry->m_size);
         }
@@ -630,10 +628,12 @@ void hkContinuousSimulation::removeToiEventsOfEntities(hkEntity** entities, int 
             hkToiEvent* event __attribute__((aligned(16))) = &m_toiEvents[i];
             int keyA = entitySet.findKey((hkUlong)event->unk04[0]);
             int keyB = entitySet.findKey((hkUlong)event->unk04[1]);
-            bool remove = entitySet.isValid(keyA) || entitySet.isValid(keyB);
+            bool remove = hkBool(keyA <= entitySet.m_hashMod) || hkBool(keyB <= entitySet.m_hashMod);
             if (remove) {
+                hkEntity* entityB = (hkEntity*)event->unk04[1];
+                hkEntity* entityA = (hkEntity*)event->unk04[0];
                 ((hkContactMgr*)event->unk18)
-                    ->removeToi(((hkEntity*)event->unk04[0])->m_collidable, ((hkEntity*)event->unk04[1])->m_collidable,
+                    ->removeToi(entityA->m_collidable, entityB->m_collidable,
                                 *(hkContactPointMaterial*)&event->unk10);
                 m_toiEvents.removeAt(i);
                 i--;
@@ -650,18 +650,20 @@ struct Entry { Item* item; int x; float y; };
 struct Array { Entry* entries; int count; };
 // Moves the entries from *out on whose two bodies are both marked 8 (activated) in the state table to the front
 // (at *out, which is advanced). HYPOTHESIS: the types (the shapes of fn_80329E20's).
-// TODO: clean up (98.9%: dst/e declared first; the strength-reduced offset and dst still swap registers)
+// Stand-in for hkAlgorithm::swap (HYPOTHESIS: the original swaps through a reference-taking helper like this one).
+template <typename T> inline void swap(T& a, T& b) {
+    T t = a;
+    a = b;
+    b = t;
+}
+
 extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
-    Entry* dst;
     Entry* e;
     for (int i = *out; i < self->count; i++) {
         e = &self->entries[i];
         if ((*entityState)[e->item->pair->a->m_storageIndex] == 8 && (*entityState)[e->item->pair->b->m_storageIndex] == 8) {
             int index = (*out)++;
-            dst = &self->entries[index];
-            Entry tmp = *dst;
-            *dst = *e;
-            *e = tmp;
+            swap(self->entries[index], *e);
         }
     }
 }
@@ -695,9 +697,12 @@ extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities
 // transform there (start = end, the step running from that time to the simulation's end time); entities not yet
 // marked 8 (activated) in the state table are added to the activated list and marked. HYPOTHESIS: parameter types.
 extern "C" void fn_8032A0EC(hkSimulationIsland* island, hkArray<u8>* entityState, hkArray<hkEntity*>& activated, hkReal time) {
+    hkMotionState* msp; // TODO: clean up (declared first for the register order; pushBack compare left)
+    hkEntity* entity;
     for (int i = 0; i < island->m_entities.getSize(); i++) {
-        hkEntity* entity = island->m_entities[i];
-        hkMotionState& ms = entity->m_motion.m_motionState;
+        entity = island->m_entities[i];
+        msp = &entity->m_motion.m_motionState;
+        hkMotionState& ms = *msp;
         hkSweptTransformUtil::backStepMotionState(time, ms);
         if ((*entityState)[i] != 8) {
             activated.pushBack(entity);
