@@ -308,24 +308,32 @@ static const int s_tetrahedronEdges[12][3] = {
 
 // fn_80320840 (map name addTetrahedron): links the four triangles of the start tetrahedron (vertices 0-3), computes
 // their planes and flips the winding when vertex 0 lies on the outside of the last face.
-// TODO: clean up: draft (86%): the hkSimdReal dot only exists to switch constant propagation off, which gives the
+// TODO: clean up: draft (86.3; locals declared up front in a searched order): the hkSimdReal dot only exists to switch constant propagation off, which gives the
 // target's four-way unrolled edge loop; the neighbour byte pointer stepped twice keeps the face and edge offsets
 // apart as in the target; face/edge/end still land in other registers (target face r30, edge r29, end r12); fn_
 // names and the raw offset table.
 extern "C" void fn_80320840(Polytope* polytope) {
-    int numFaces = 4;
+    u8* f;
+    Vertex* v0;
+    Vertex* v1;
+    const int* table;
+    int numFaces;
+    Face* end;
+    Edge* e;
+    int i;
+    numFaces = 4;
     polytope->m_numFaces = numFaces;
-    Face* end = polytope->m_faces + numFaces;
-    const int* table = &s_tetrahedronEdges[0][0];
+    end = polytope->m_faces + numFaces;
+    table = &s_tetrahedronEdges[0][0];
     for (Face* face = polytope->m_faces; face != end; face++) {
         face->unk44 = 0;
         face->m_edges[0].m_next = &face->m_edges[1];
         face->m_edges[1].m_next = &face->m_edges[2];
         face->m_edges[2].m_next = &face->m_edges[0];
-        for (Edge* e = face->m_edges; e < face->m_edges + 3; e++) {
+        for (e = face->m_edges; e < face->m_edges + 3; e++) {
             e->m_face = face;
             e->m_vertex = (Vertex*)((u8*)polytope->m_vertices + table[0]);
-            u8* f = (u8*)polytope->m_faces + table[1];
+            f = (u8*)polytope->m_faces + table[1];
             f += table[2];
             e->m_neighbour = ((Face*)f)->m_edges;
             table += 3;
@@ -336,8 +344,8 @@ extern "C" void fn_80320840(Polytope* polytope) {
     d.setSub4(polytope->m_vertices[0].m_point, polytope->m_vertices[1].m_point);
     hkSimdReal dot = d.dot3(polytope->m_faces[3].m_normal);
     if (dot > 0.0f) {
-        Vertex* v1 = &polytope->m_vertices[1];
-        Vertex* v0 = &polytope->m_vertices[0];
+        v1 = &polytope->m_vertices[1];
+        v0 = &polytope->m_vertices[0];
         polytope->m_faces[2].m_edges[0].m_vertex = v1;
         polytope->m_faces[1].m_edges[0].m_vertex = v1;
         polytope->m_faces[0].m_edges[0].m_vertex = v1;
@@ -346,7 +354,7 @@ extern "C" void fn_80320840(Polytope* polytope) {
         polytope->m_faces[0].m_edges[2].m_vertex = v0;
     }
     Face* face = polytope->m_faces;
-    for (int i = 3; i >= 0; i--) {
+    for (i = 3; i >= 0; i--) {
         fn_80320AB8(face);
         face++;
     }
