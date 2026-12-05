@@ -315,30 +315,57 @@ void hkFlagCdBodyPairCollector::addCdBodyPair(hkCdBody* bodyA, hkCdBody* bodyB) 
     m_hit = 1;
 }
 
+// TODO: clean up: scalar copy in reverse declaration order and hoisted body loads give the target's schedule.
 void hkClosestCdPointCollector::addCdPoint(hkCdPoint* point) {
     if (m_rootA != 0 && !(point->m_contact.m_normal.w < m_point.m_normal.w)) {
         return;
     }
-    m_point = point->m_contact;
-    const hkCdBody* root;
-    for (root = point->m_cdBodyA; root->m_parent != 0; root = root->m_parent) {
+    const hkContactPoint& cp = point->m_contact;
+    hkReal nw, nz, ny, nx, pw, pz, py, px;
+    px = cp.m_position.x;
+    py = cp.m_position.y;
+    pz = cp.m_position.z;
+    pw = cp.m_position.w;
+    nx = cp.m_normal.x;
+    ny = cp.m_normal.y;
+    nz = cp.m_normal.z;
+    nw = cp.m_normal.w;
+    const hkCdBody* rootA = point->m_cdBodyA;
+    m_point.m_position.set(px, py, pz, pw);
+    m_point.m_normal.set(nx, ny, nz, nw);
+    for (; rootA->m_parent != 0; rootA = rootA->m_parent) {
     }
-    m_rootA = root;
+    m_rootA = rootA;
+    const hkCdBody* rootB = point->m_cdBodyB;
     m_shapeKeyA = point->m_cdBodyA->m_shapeKey;
-    for (root = point->m_cdBodyB; root->m_parent != 0; root = root->m_parent) {
+    for (; rootB->m_parent != 0; rootB = rootB->m_parent) {
     }
-    m_rootB = root;
+    m_rootB = rootB;
+    hkReal distance = point->m_contact.m_normal.w;
     m_shapeKeyB = point->m_cdBodyB->m_shapeKey;
-    m_earlyOutDistance = point->m_contact.m_normal.w;
+    m_earlyOutDistance = distance;
 }
 
+// TODO: clean up: hkSimdReal dist turns copy propagation off (the materialised m_hit test); the scalar copy declared
+// in reverse order gives the target's register numbering.
 void hkSimpleClosestContactCollector::addCdPoint(hkCdPoint* point) {
-    if (m_hit && !(point->m_contact.m_normal.w < m_point.m_normal.w)) {
+    if (m_hit && !(m_point.m_normal.w > point->m_contact.m_normal.w)) {
         return;
     }
-    m_point = point->m_contact;
+    const hkContactPoint& cp = point->m_contact;
+    hkSimdReal dist = cp.m_normal.w;
+    hkReal nz, ny, nx, pw, pz, py, px;
+    px = cp.m_position.x;
+    py = cp.m_position.y;
+    pz = cp.m_position.z;
+    pw = cp.m_position.w;
+    nx = cp.m_normal.x;
+    ny = cp.m_normal.y;
+    nz = cp.m_normal.z;
     m_hit = hkBool(true);
-    m_dist = point->m_contact.m_normal.w;
+    m_point.m_position.set(px, py, pz, pw);
+    m_point.m_normal.set(nx, ny, nz, dist);
+    m_dist = dist;
 }
 
 // The linear cast with the bodies swapped: the path is negated and each collector is wrapped in one that turns
