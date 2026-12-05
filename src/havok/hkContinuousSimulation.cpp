@@ -57,6 +57,14 @@
 #include <havok/hkWorld.h>
 #include <havok/hkWorldCallbackUtil.h>
 #include <havok/hkMonitorStream.h>
+#include <havok/hkConstraintInstance.h>
+#include <havok/hkLocalArray.h>
+#include <havok/hkBroadPhase.h>
+#include <havok/hkTypedBroadPhaseDispatcher.h>
+#include <havok/hkCollisionFilter.h>
+#include <havok/hkShape.h>
+#include <havok/hkAabb.h>
+#include <havok/hkThreadMemory.h>
 #include <havok/hkCollisionInput.h>
 
 hkContinuousSimulation::hkContinuousSimulation(hkWorld* world) : hkSimulation(world) {
@@ -616,8 +624,225 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
     input.m_stepInfo = savedStepInfo;
 }
 
-// collideEntitiesBroadPhaseContinuous (fn_80326EEC, not written yet). HYPOTHESIS: the parameter types.
+// Adds the constraint of ci to the constraints to check unless its partner of entity is already activated (8); a
+// movable partner not yet activated (state below 2) is activated (moved to the time first if untouched) and marked 2.
+// Fixed partners always add the constraint.
+static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInternal* ci, int maxPriority, u8** entityState,
+                                              hkArray<hkEntity*>& activatedEntities,
+                                              hkArray<hkConstraintInstance*>& constraintsToCheck, hkReal time) {
+    hkConstraintInstance* instance = (hkConstraintInstance*)ci->m_unk00;
+    if (hkBool((u8)instance->m_priority >= maxPriority)) {
+        hkEntity* other = (hkEntity*)((hkUlong)entity ^ ci->m_unk04 ^ ci->m_unk08);
+        if (other->isFixed()) {
+            constraintsToCheck.pushBack((hkConstraintInstance*)ci->m_unk00);
+        } else if ((*entityState)[other->m_storageIndex] != 8) {
+            constraintsToCheck.pushBack((hkConstraintInstance*)ci->m_unk00);
+            if ((*entityState)[other->m_storageIndex] < 2) {
+                activatedEntities.pushBack(other);
+                if ((*entityState)[other->m_storageIndex] == 0) {
+                    (*entityState)[other->m_storageIndex] = 1;
+                    hkMotionState& ms = other->getMotion()->m_motionState;
+                    hkSweptTransformUtil::lerp2(ms.m_sweptTransform, time, ms.m_transform);
+                }
+                (*entityState)[other->m_storageIndex] = 2;
+            }
+        }
+    }
+}
+
+extern "C" int fn_802A04EC(int, int, int, int, int, void*);
+
+// TODO: draft. hkLs_toiCheckValidityOfConstraints: the velocity accumulators of the entities are set to their
+// motion over the step (saved and restored around the check); each constraint entry from *firstUnchecked on whose
+// constraint priority is at least maxPriority and whose partner is not activated yet (state 4: moved to the front
+// right away) is checked through its jacobians; a violated one activates the partner (state 4, appended) and is
+// moved to the front. HYPOTHESIS: the names and the parameter types.
+struct hkLsConstraintEntry {
+    hkConstraintInstance* m_constraint; // 0x00
+    int m_unk04;                        // 0x04
+    hkReal m_unk08;                     // 0x08
+};
+struct hkLsToiContext {
+    struct Info {
+        u8 pad[8];
+        hkReal m_unk08;
+    }* m_info;     // 0x00
+    int m_unk04;   // 0x04
+    int m_unk08;   // 0x08
+    u8* m_accumulators; // 0x0C
+    int m_unk10[3];
+    int m_unk1C;   // 0x1C
+};
+extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<hkLsConstraintEntry>& constraints,
+                            int* firstUnchecked, int maxPriority, u8** entityState, hkArray<hkEntity*>& entities,
+                            hkArray<hkEntity*>& activatedEntities) {
+    char jacobians[0x400];
+    hkVector4* saved = (hkVector4*)hkThreadMemory::s_instance->allocateStack(entities.getSize() * 0x20);
+    {
+        hkVector4* s = saved;
+        for (int i = 0; i < entities.getSize(); i++) {
+            hkEntity* entity = entities[i];
+            hkVector4* acc = (hkVector4*)(context->m_accumulators + entity->m_solverData);
+            s[0] = acc[1];
+            s[1] = acc[2];
+            s += 2;
+            hkMotionState& ms = entity->getMotion()->m_motionState;
+            acc[1].setSub4(ms.m_sweptTransform.m_centerOfMass1, ms.m_sweptTransform.m_centerOfMass0);
+            acc[1].mul4(ms.m_sweptTransform.m_centerOfMass1.w);
+            hkReal invDt = ms.m_sweptTransform.m_centerOfMass1.w;
+            acc[2].x = invDt * ms.m_deltaAngle.x;
+            acc[2].y = invDt * ms.m_deltaAngle.y;
+            acc[2].z = invDt * ms.m_deltaAngle.z;
+            acc[2].w = invDt * ms.m_deltaAngle.w;
+        }
+    }
+    for (int i = *firstUnchecked; i < constraints.getSize(); i++) {
+        hkLsConstraintEntry& entry = constraints[i];
+        if (hkBool((u8)entry.m_constraint->m_priority >= maxPriority)) {
+            hkEntity** pair = (hkEntity**)((u8*)entry.m_constraint->m_internal + 4);
+            hkEntity* other = pair[(*entityState)[pair[0]->m_storageIndex] == 8];
+            if ((*entityState)[other->m_storageIndex] == 4) {
+                hkLsConstraintEntry& first = constraints[(*firstUnchecked)++];
+                hkLsConstraintEntry tmp = first;
+                first = entry;
+                entry = tmp;
+            } else {
+                int n = fn_802A04EC(context->m_unk04, entry.m_unk04, (int)context->m_accumulators, context->m_unk1C,
+                                    0x100, jacobians);
+                if (hkBool(fn_803295B0((const char*)&entry, (const float*)jacobians, n, (char* const*)velocityLimit, context->m_info->m_unk08) == -1) == false) {
+                    (*entityState)[other->m_storageIndex] = 4;
+                    activatedEntities.pushBack(other);
+                    hkLsConstraintEntry& first = constraints[(*firstUnchecked)++];
+                    hkLsConstraintEntry tmp = first;
+                    first = constraints[i];
+                    constraints[i] = tmp;
+                }
+            }
+        }
+    }
+    {
+        hkVector4* s = saved;
+        for (int i = 0; i < entities.getSize(); i++) {
+            hkVector4* acc = (hkVector4*)(context->m_accumulators + entities[i]->m_solverData);
+            acc[1] = s[0];
+            acc[2] = s[1];
+            s += 2;
+        }
+    }
+    hkThreadMemory::s_instance->deallocateStack(saved);
+}
+
+// TODO: draft. hkLs_toiActivateEntitiesAndCheckConstraints: each entity is moved to the time (if untouched),
+// marked activated (8) and its manifolds updated; the constraints linking it to other entities are collected and
+// their movable partners activated. HYPOTHESIS: the parameter types.
+extern "C" void fn_80329A50(hkProcessCollisionInput& input, int maxPriority, hkArray<hkEntity*>& entities,
+                            u8** entityState, hkArray<hkEntity*>& activatedEntities,
+                            hkArray<hkConstraintInstance*>& constraintsToCheck, hkReal time) {
+    for (int i = 0; i < entities.getSize(); i++) {
+        hkEntity* entity = entities[i];
+        if ((*entityState)[entity->m_storageIndex] == 0) {
+            (*entityState)[entity->m_storageIndex] = 1;
+            hkMotionState& ms = entity->getMotion()->m_motionState;
+            hkSweptTransformUtil::lerp2(ms.m_sweptTransform, time, ms.m_transform);
+        }
+        (*entityState)[entity->m_storageIndex] = 8;
+        fn_8032931C(entity, maxPriority, input, entityState, time);
+        for (int j = 0; j < entity->m_constraintsMaster.getSize(); j++) {
+            hkLs_toiActivateConstraint(entity, &entity->m_constraintsMaster[j], maxPriority, entityState,
+                                       activatedEntities, constraintsToCheck, time);
+        }
+        for (int j = 0; j < entity->m_constraintsSlave.getSize(); j++) {
+            hkLs_toiActivateConstraint(entity, (hkConstraintInternal*)entity->m_constraintsSlave[j]->m_internal,
+                                       maxPriority, entityState, activatedEntities, constraintsToCheck, time);
+        }
+    }
+}
+
+// collideEntitiesBroadPhaseContinuous (fn_80326EEC, below). HYPOTHESIS: the parameter types.
 extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world);
+
+// TODO: clean up: the island lock calls pass the island (hkWorld declares them without parameters).
+extern "C" void lockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
+extern "C" void unlockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
+
+// TODO: draft. The broad phase of a batch of entities with continuous agents: like the discrete one, but each aabb
+// is clipped to the sphere around the end center of mass and grown by the step's center of mass motion, the broad
+// phase is locked around the update and the island is locked for constraint changes while agents are removed/added.
+extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world) {
+    if (numEntities != 0) {
+        HK_TIMER_BEGIN_LIST("BroadPhase", "InitMem");
+        hkLocalArray<hkBroadPhaseHandlePair> newPairs(world->m_unk2E8);
+        hkLocalArray<hkBroadPhaseHandlePair> delPairs(world->m_unk2E8);
+        {
+            hkAabb* aabbs = (hkAabb*)hkThreadMemory::s_instance->allocateStack(numEntities * sizeof(hkAabb));
+            hkBroadPhaseHandle** handles = (hkBroadPhaseHandle**)hkThreadMemory::s_instance->allocateStack(
+                numEntities * sizeof(hkBroadPhaseHandle*));
+            hkReal halfTolerance = 0.5f * world->m_collisionInput->unk8;
+            HK_TIMER_SPLIT_LIST("CalcAabbs");
+            {
+                hkEntity** entityIt = entities;
+                hkBroadPhaseHandle** handle = handles;
+                hkAabb* aabb = aabbs;
+                for (int i = numEntities - 1; i >= 0; i--) {
+                    hkEntity* entity = *entityIt;
+                    hkMotionState* motion = (hkMotionState*)entity->m_collidable.m_motion;
+                    *handle = &entity->m_collidable.m_broadPhaseHandle;
+                    hkReal tolerance = motion->m_objectRadius * motion->m_deltaAngle.w + halfTolerance;
+                    entity->m_collidable.m_shape->getAabb(*(const hkTransform*)entity->m_collidable.m_motion,
+                                                          tolerance, *aabb);
+                    hkVector4 radius;
+                    radius.setAll(motion->m_objectRadius + halfTolerance);
+                    hkVector4 sphereMax;
+                    sphereMax.setAdd4(motion->m_sweptTransform.m_centerOfMass1, radius);
+                    hkVector4 sphereMin;
+                    sphereMin.setSub4(motion->m_sweptTransform.m_centerOfMass1, radius);
+                    aabb->m_min.setMax4(aabb->m_min, sphereMin);
+                    aabb->m_max.setMin4(aabb->m_max, sphereMax);
+                    hkVector4 diff;
+                    diff.setSub4(motion->m_sweptTransform.m_centerOfMass0, motion->m_sweptTransform.m_centerOfMass1);
+                    hkVector4 zero;
+                    zero.setZero4();
+                    hkVector4 minDiff;
+                    minDiff.setMin4(zero, diff);
+                    hkVector4 maxDiff;
+                    maxDiff.setMax4(zero, diff);
+                    aabb->m_min.add4(minDiff);
+                    aabb->m_max.add4(maxDiff);
+                    aabb++;
+                    handle++;
+                    entityIt++;
+                }
+            }
+            HK_TIMER_SPLIT_LIST("3AxisSweep");
+            hkBroadPhase* broadPhase = world->m_broadPhase;
+            if (broadPhase->m_criticalSection != 0) {
+                broadPhase->lockImplementation();
+            }
+            world->m_broadPhase->updateAabbs(handles, aabbs, numEntities, newPairs, delPairs);
+            if (world->m_broadPhase->m_criticalSection != 0) {
+                world->m_broadPhase->unlockImplementation();
+            }
+            hkThreadMemory::s_instance->deallocateStack(handles);
+            hkThreadMemory::s_instance->deallocateStack(aabbs);
+        }
+        if (newPairs.getSize() + delPairs.getSize() > 0) {
+            HK_TIMER_SPLIT_LIST("RemoveDup");
+            hkTypedBroadPhaseDispatcher::removeDuplicates(newPairs, delPairs);
+            HK_TIMER_SPLIT_LIST("RemoveAgt");
+            lockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
+            world->m_broadPhaseDispatcher->removePairs(delPairs.begin(), delPairs.getSize());
+            if ((u32)(newPairs.getSize() << 10) > (u32)hkMemory::getAvailableMemory()) {
+                hkMemory::getInstance().unk4 = 1;
+                unlockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
+            } else {
+                HK_TIMER_SPLIT_LIST("AddAgt");
+                world->m_broadPhaseDispatcher->addPairs(newPairs.begin(), newPairs.getSize(), world->m_collisionFilter);
+                unlockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
+            }
+        }
+        HK_TIMER_END_LIST();
+    }
+}
 
 // 99.99 (the timer string offsets differ until the rest of the pool is written). Collides one step with continuous agents (hkSimulation::collideInternal plus the TOI parts): the
 // events left by a failed step are dropped first (their contact managers told, last first), then the broad and
