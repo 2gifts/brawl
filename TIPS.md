@@ -1768,3 +1768,13 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   but two runs on the same unit still clobber each other's object. **MED**
 - **Python heredocs in Git bash can lose backslash-newline pairs:** a macro written through `python - <<'E'` came out
   on one line (the old HK_TIME_CODE_BLOCK line looks like the same accident). Write such text with the Write tool. **LOW**
+
+## Session 2026-12-05 C2
+- **A const cast on one operand flips subtraction load order:** `((const T*)h)->a - h->b` loaded a first, matching target. **MED**
+- **Pass a local through a pointer to reorder argument setup:** `hkMatrix3* s = &m; s->setZero();` made MWCC compute the
+  call-argument address first (get4x4ColumnMajor exact). **MED**
+- **`int dummy __attribute__((aligned(16))) = 0;` switches copy propagation off** in tiny functions, giving plain
+  branches instead of folded selects (getAllocatedSize exact). **MED**
+- **Use the inline hkVector4_sqrtInverse rather than a hand union:** fixed the +inf stack slot order. **LOW**
+- **Same-scope locals get stack slots in reverse declaration order.** **LOW**
+- **Symbol renames for units without a data split are safe**, but rerun tools/generate_lst.py afterwards. **LOW**
