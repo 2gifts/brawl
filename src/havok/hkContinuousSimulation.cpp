@@ -821,8 +821,9 @@ extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<
     char jacobians[0x400];
     hkVector4* saved = (hkVector4*)hkThreadMemory::s_instance->allocateStack(entities.getSize() * 0x20);
     {
+        int i = 0;
         hkVector4* s = saved;
-        for (int i = 0; i < entities.getSize(); i++) {
+        for (; i < entities.getSize(); i++) {
             hkEntity* entity = entities[i];
             hkVector4* acc = (hkVector4*)(context->m_accumulators + entity->m_solverData);
             s[0] = acc[1];
@@ -854,10 +855,12 @@ extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<
                 if (hkBool(fn_803295B0((const char*)&entry, (const float*)jacobians, n, (char* const*)velocityLimit, context->m_info->m_unk08) == -1) == false) {
                     (*entityState)[other->m_storageIndex] = 4;
                     activatedEntities.pushBack(other);
-                    hkLsConstraintEntry& first = constraints[(*firstUnchecked)++];
-                    hkLsConstraintEntry tmp = first;
-                    first = constraints[i];
-                    constraints[i] = tmp;
+                    hkLsConstraintEntry* first;
+                    hkLsConstraintEntry* cur = &constraints[i];
+                    first = &constraints[(*firstUnchecked)++];
+                    hkLsConstraintEntry tmp = *first;
+                    *first = *cur;
+                    *cur = tmp;
                 }
             }
         }
