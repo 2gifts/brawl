@@ -10,6 +10,10 @@
 #include <havok/hkQsTransform.h>
 #include <havok/hkQuaternion.h>
 
+void hkVector4::setRotatedDir(const hkQuaternion& quat, const hkVector4& direction) {
+    _setRotatedDir(quat, direction);
+}
+
 hkVector4& hkQsTransform::getTranslation() {
     return m_translation;
 }

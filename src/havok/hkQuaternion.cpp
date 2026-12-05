@@ -42,45 +42,41 @@ static hkReal hkRsqrtApprox(hkReal x) {
 }
 
 // Shoemake-style quaternion from a rotation matrix (column-major m[col * 4 + row]).
-void hkQuadReal::quaternionFromRotatation(hkQuaternion* out, const hkRotation& rot) {
-    const hkReal* m = &rot.m_col0.x;
-    hkVector4 tmpVec;
-    hkReal* tmp = &tmpVec.x;
-    hkReal trace = (m[0] + m[5]) + m[10];
-    hkReal f1;
-    hkReal f2;
+// Element (row, col) through the column (the target indexes col * 16 + row * 4).
+static inline hkReal rotationElement(const hkRotation& r, int row, int col) {
+    return r.getColumn(col)(row);
+}
 
-    if (0.0f < trace) {
-        f1 = hkRsqrtApprox(trace + 1.0f);
-        f2 = 0.5f / (1.0f / f1);
-        tmp[1] = f2 * (m[8] - m[2]);
-        tmp[0] = f2 * (m[6] - m[9]);
-        tmp[2] = f2 * (m[1] - m[4]);
-        tmp[3] = (1.0f / f1) * 0.5f;
+void hkQuadReal::quaternionFromRotatation(hkQuaternion* out, const hkRotation& rot) {
+    hkVector4 q;
+    const hkReal trace = rot.m_col0.x + rot.m_col1.y + rot.m_col2.z;
+    if (trace > 0.0f) {
+        const hkReal s = 1.0f / hkVector4_sqrtInverse(1.0f + trace);
+        const hkReal t = 0.5f / s;
+        q.x = t * (rot.m_col1.z - rot.m_col2.y);
+        q.y = t * (rot.m_col2.x - rot.m_col0.z);
+        q.z = t * (rot.m_col0.y - rot.m_col1.x);
+        q.w = 0.5f * s;
     } else {
         const int next[3] = {1, 2, 0};
-        int big = (m[0] < m[5]) ? 1 : 0;
-        int i;
-        int j;
-        int k;
-        if (m[big * 5] < m[10]) {
-            big = 2;
+        int i = 0;
+        if (rot.m_col1.y > rot.m_col0.x) {
+            i = 1;
         }
-        i = next[big];
-        j = next[i];
-        f1 = (m[big * 5] - (m[i * 5] + m[j * 5])) + 1.0f;
-        f1 = hkRsqrtApprox(f1);
-        f2 = 0.5f / (1.0f / f1);
-        k = big;
-        tmp[k] = (1.0f / f1) * 0.5f;
-        tmp[3] = f2 * (m[i * 4 + j] - m[j * 4 + i]);
-        tmp[i] = f2 * (m[big * 4 + i] + m[i * 4 + big]);
-        tmp[j] = f2 * (m[big * 4 + j] + m[j * 4 + big]);
+        if (rot.m_col2.z > rotationElement(rot, i, i)) {
+            i = 2;
+        }
+        const int j = next[i];
+        const int k = next[j];
+        const hkReal s = 1.0f / hkVector4_sqrtInverse(
+            1.0f + (rotationElement(rot, i, i) - (rotationElement(rot, j, j) + rotationElement(rot, k, k))));
+        const hkReal t = 0.5f / s;
+        q(i) = 0.5f * s;
+        q(3) = t * (rotationElement(rot, k, j) - rotationElement(rot, j, k));
+        q(j) = t * (rotationElement(rot, j, i) + rotationElement(rot, i, j));
+        q(k) = t * (rotationElement(rot, k, i) + rotationElement(rot, i, k));
     }
-    out->m_vec.x = tmp[0];
-    out->m_vec.y = tmp[1];
-    out->m_vec.z = tmp[2];
-    out->m_vec.w = tmp[3];
+    out->m_vec = q;
 }
 
 void hkQuaternion::set(const hkRotation& r) {
@@ -88,42 +84,36 @@ void hkQuaternion::set(const hkRotation& r) {
 }
 
 // Returns a unit-length vector perpendicular to the input (a rotation by 90 degrees about a coordinate axis).
+// A half turn around an axis perpendicular to q's vector part: the axis comes from the two largest components.
 void hkQuaternion::setFlippedRotation(const hkQuaternion& q) {
-    const hkReal* in = &q.m_vec.x;
-    hkVector4 tmpVec;
-    hkReal* tmp = &tmpVec.x;
-    hkReal fVar1;
-    int bVar5 = 1;
-    int iMin = 0;
-    int iOther = 2;
-    hkReal a0 = (hkReal)fabs(in[0]);
-    hkReal a1 = (hkReal)fabs(in[1]);
-    fVar1 = a0;
-    if (a1 < a0) {
-        fVar1 = a1;
-        bVar5 = 0;
-        iMin = 1;
+    const hkVector4& from = q.m_vec;
+    const hkReal ax = (hkReal)fabs(from.x);
+    const hkReal ay = (hkReal)fabs(from.y);
+    const hkReal az = (hkReal)fabs(from.z);
+    int k = 2;
+    int j = 1;
+    int smallest = 0;
+    hkReal minAbs = ax;
+    if (ay < ax) {
+        minAbs = ay;
+        j = 0;
+        smallest = 1;
     }
-    hkReal a2 = (hkReal)fabs(in[2]);
-    if (a2 < fVar1) {
-        iMin = 2;
-        iOther = !bVar5;
+    if (az < minAbs) {
+        k = smallest;
+        smallest = 2;
     }
-    fVar1 = 0.0f;
-    tmp[iMin] = 0.0f;
-    tmpVec.w = 0.0f;
-    hkReal fVar2 = in[bVar5];
-    tmp[bVar5] = in[iOther];
-    tmp[iOther] = -fVar2;
-    fVar2 = tmp[1] * tmp[1] + tmp[0] * tmp[0] + tmp[2] * tmp[2];
-    if (fVar2 != 0.0f) {
-        if (fVar2 <= 0.0f) {
-            fVar1 = hkInfinity();
-        } else {
-            fVar1 = (hkReal)__frsqrte(fVar2);
-            fVar1 = (0.5f * fVar1) * -(fVar1 * (fVar2 * fVar1) - 3.0f);
-        }
+    hkVector4 axis;
+    axis(smallest) = 0.0f;
+    axis.w = 0.0f;
+    axis(j) = from(k);
+    axis(k) = -from(j);
+    hkReal lenSq = axis.lengthSquared3();
+    hkReal inv = 0.0f;
+    if (lenSq != inv) {
+        inv = hkVector4_sqrtInverse(lenSq);
     }
-    tmpVec.set(tmp[0] * fVar1, tmp[1] * fVar1, tmp[2] * fVar1, 0.0f);
-    m_vec = tmpVec;
+    axis.mul4(inv);
+    axis.w = 0.0f;
+    m_vec = axis;
 }
