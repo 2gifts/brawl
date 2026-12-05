@@ -24,10 +24,14 @@ void hkCollisionAgent::createZombie(u16 key) {}
 // Copy of a motion state through four vector temporaries for the transform (the target writes them to the stack
 // although they are dead; hkMultiSphereAgent.cpp has the same unit-local copy).
 static inline void hkIterativeLinearCastAgent_copyMotionState(hkMotionState& dst, const hkMotionState& src) {
-    hkVector4 c0 = src.m_transform.m_rotation.m_col0;
-    hkVector4 c1 = src.m_transform.m_rotation.m_col1;
-    hkVector4 c2 = src.m_transform.m_rotation.m_col2;
-    hkVector4 tr = src.m_transform.m_translation;
+    hkVector4 tr;
+    hkVector4 c2;
+    hkVector4 c1;
+    hkVector4 c0;
+    c0 = src.m_transform.m_rotation.m_col0;
+    c1 = src.m_transform.m_rotation.m_col1;
+    c2 = src.m_transform.m_rotation.m_col2;
+    tr = src.m_transform.m_translation;
     dst.m_transform.m_rotation.m_col0 = c0;
     dst.m_transform.m_rotation.m_col1 = c1;
     dst.m_transform.m_rotation.m_col2 = c2;
@@ -147,10 +151,11 @@ void hkIterativeLinearCastAgent::staticLinearCast(const hkCdBody& bodyA, const h
     hkSimpleClosestContactCollector closest;
     hkCollisionInput in = input;
     in.unk8 = in.unk8 + input.unk24;
+    hkSimpleClosestContactCollector* cp = &closest; // TODO: clean up (match-only: the address is kept in a register)
     int typeA = bodyA.m_shape->getType();
     int typeB = bodyB.m_shape->getType();
     QueryFunc getClosest = (QueryFunc)input.m_dispatcher->getGetClosestPointsFunc(typeA, typeB);
-    getClosest(bodyA, bodyB, in, &closest);
+    getClosest(bodyA, bodyB, in, cp);
     if (!(bool)closest.m_hit) {
         return;
     }

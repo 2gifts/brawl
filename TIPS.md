@@ -1747,6 +1747,16 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - `mr r0, r3; ... mr r3, r0` around a call means the result goes through a variable with copy propagation off: an
   aligned dummy plus `if (state == 1) state = f(); else state = 2; return state;` (fn_8031FEFC 92 -> 95).
 - `u8* f = base + a; f += b; ((T*)f)->m_member` keeps two byte offsets apart instead of folding them (fn_80320840).
+- **An int store between a vector store and its reuse forces a reload:** `results.unk18[i] = -1;` written before
+  `results.m_normal.mul4(inv)` made MWCC reload the normal it had just stored (the index store may alias); the target
+  scales first and stores the index last. hkSphereShape castRay 86.9 -> 96.5 from moving one line. Check where the
+  `stwx` sits in the target before trusting the source order of such tail stores. **HIGH**
+- **Spelled-out cross products with permuted declarations fix FPR colouring of whole functions:** `{ hkReal cy, cx,
+  cz; cx = ...; cy = ...; cz = ...; v.set(cx, cy, cz, 0.0f); }` instead of `setCross`. hkTriangleUtil::isDegenerate
+  82.5 -> 99.8 (two crosses, different orders each); triangle castRay gained again by declaring the sideAB temps at
+  the top of the function. build/ft/a4/cx.py generates the per-site and all-site variants for vq.py. **HIGH**
+- hoist.py (lane D) takes a substring for the scored function: pass the mangled prefix (`castRay__`), or a sibling
+  such as getCollisionSpheresInfo (100%) is read as the score and a fake 100 comes out. **MED**
 
 ## Session 2026-12-05 D3 (collision agents / timers)
 - **Timer register rotation solved: declare the locals first.** `HK_MONITOR_TIMER_COMMAND_DECL` (and `HK_TIMER_BEGIN_DECL`,
@@ -1778,3 +1788,28 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **Use the inline hkVector4_sqrtInverse rather than a hand union:** fixed the +inf stack slot order. **LOW**
 - **Same-scope locals get stack slots in reverse declaration order.** **LOW**
 - **Symbol renames for units without a data split are safe**, but rerun tools/generate_lst.py afterwards. **LOW**
+
+## Session 2026-12-05 D4
+- **Post-increment index for strength-reduced walks:** `blk = track.m_sectors[i++].m_sector;` (with `int i;` declared
+  first) gave the offset the lowest saved register where `*(base + idx); idx += 4` did not (fn_802FC6AC exact). **MED**
+- **Use the derived output object, not a reference to it:** `hkContinuousCollisionOutput output;` passed as
+  `(hkProcessCollisionOutput&)output` dropped an extra stack slot and register (fn_8032786C exact). **MED**
+- **jj ports that use extern `lbl_` strings break the TU string pool order;** literals restore it ("Agent"/"Sector" made
+  fn_802FEB48 exact). **HIGH**
+- **Motion-state copies:** temporaries declared in reverse (tr, [unused hkRotation], c2, c1, c0), assigned, then written
+  through const references give the target's stack layout (hkMultiSphereAgent ctor/closest points/penetrations exact). **MED**
+- **A `swap(T&, T&)` inline helper reproduces the target's temp ordering in array element swaps (fn_80329F48). **LOW**
+- **Inline `hkBool(key <= m_hashMod)` instead of an out-of-line isValid under auto_inline off.** **LOW**
+- **Loop test with a bool temp (`li r3,1; cmpwi r3,0`):** `while ((n-- && !c.m_earlyOut.m_bool) != 0)` (hkBool's
+  operator! adds a cntlzw). **MED**
+- **Guarded loops (`cmpwi; ble` before the loop, constants loaded in the guard):** `int i = 0; if (n > 0) do {...} while
+  (++i < n);` (hkMultiRayConvexAgent getClosestPoints +2%). **MED**
+- **A callee-saved register holding `&local` across calls:** declare `T* p = &local;` early and pass p (iterative
+  staticLinearCast +0.9). **MED**
+- **Constructor zeroing order shows in the copy that follows:** registerAgent3 became exact when hkAgent3Funcs' own ctor
+  cleared m_sepNormalFunc (in declaration order) instead of the derived ctor. **MED**
+- **build/ft/perm.py UNIT FN SPEC [N]** permutes D (declaration) and A (assignment) line lists with an optional ok()
+  filter; **build/ft/hdrvar.py UNIT FN HDR VARFILE** scores header variants through a shadow include dir (SCINC). **MED**
+- **Open puzzles:** typeB getting the lowest saved register in static getClosestPoints/linearCast loops (ShapeCollection,
+  MultiSphere); hkArray.h expandAt unroll guard (`clrrwi.`) and pushBack/expandOne loading capacity before size
+  (lane C's file); hkConvexListBody ctor order (a permutation gives staticGetClosestPoints 96.5 but breaks 3 exact users). **LOW**
