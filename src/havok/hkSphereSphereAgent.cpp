@@ -134,6 +134,7 @@ void hkSphereSphereAgent::processCollision(const hkCdBody& unk0, const hkCdBody&
                                            void* unk3) {
     HK_TIMER_BEGIN("SphereSphere");
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)unk3;
+    // TODO: clean up (99.0%: pointers declared first for the GPR colouring; FPR colouring of the radius sum left)
     const hkSphereShape* sphereA;
     const hkSphereShape* sphereB;
     const hkTransform* tA;
