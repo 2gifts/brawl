@@ -140,7 +140,7 @@ static inline void hk1dLinearBilateralImpl(const hk1dLinearBilateralInfo& info, 
     hkJacobianSchema* schema = out.m_jacobianSchemas;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_pivotA, info.m_constrainedDofW, bodyA, bodyB);
     // TODO: clean up: an unused pivot difference (pivotA - pivotA) the target computes and spills.
     hkVector4 unused;
     unused.setSub4(info.m_pivotA, info.m_pivotA);
@@ -168,7 +168,7 @@ extern "C" void fn_8028E080(const hk1dLinearFrictionInfo& info, const hkConstrai
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivot, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngSetJacobian(jac, info.m_pivot, info.m_pivot, info.m_constrainedDofW, bodyA, bodyB);
     hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = in.m_tau / diag;
@@ -207,7 +207,7 @@ extern "C" void fn_8028E8E8(const hk1dLinearBilateralUserTauInfo& info, const hk
     hk1dLinearUserTauSchemaData* schema = (hk1dLinearUserTauSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB);
     hkVector4 sep;
     hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
@@ -233,7 +233,7 @@ void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo& info, const hkConst
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB);
     hkVector4 sep;
     hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;

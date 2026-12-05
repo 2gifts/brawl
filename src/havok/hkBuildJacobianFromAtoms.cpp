@@ -116,6 +116,34 @@ static inline int hkGetByteOffsetInt(const void* base, const void* ptr) {
     return (const char*)ptr - (const char*)base;
 }
 
+extern hkMatrix3 lbl_804864F0; // HYPOTHESIS: the identity matrix (hkMathUtil.cpp)
+
+// hkBallSocketConstraintBuildJacobian (map name): three linear rows, one per world axis, pulling pivotA and
+// pivotB together. TODO: clean up: C++ linkage.
+extern "C" void fn_80287B04(const hkVector4& pivotA, const hkVector4& pivotB, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    const hkVector4* axis = &lbl_804864F0.m_col0;
+    for (int i = 0; i < 3; i++) {
+        hk1Lin2AngSetJacobian(jac, pivotA, pivotB, *axis, bodyA, bodyB);
+        hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+        jac->m_angular[1].w = diag;
+        jac->m_angular[0].w = in.m_tau / diag;
+        hkVector4 sep;
+        sep.setSub4(pivotB, pivotA);
+        jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
+        axis++;
+        jac++;
+        schema->m_tag = 0x0E090004;
+        schema++;
+    }
+    out.m_jacobians = (hkJacobianElement*)jac;
+    out.m_jacobianSchemas = schema;
+}
+
 // Schema of the angular limit row (0x10 bytes). HYPOTHESIS: member names.
 struct hk1dAngularLimitSchemaData {
     u32 m_tag;      // 0x00

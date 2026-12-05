@@ -41,15 +41,16 @@ struct hk1Lin2AngJacobianRow {
     hkVector4 m_angular[2]; // 0x10
 };
 
-// Fills the linear part with the constrained direction and the angular parts with the lever arms (pivot minus
+// Fills the linear part with the constrained direction and the angular parts with the lever arms (pivots minus
 // the bodies' centers of mass, 0x40 of the accumulators) crossed with it, in the bodies' core frames.
-static inline void hk1Lin2AngSetJacobian(hk1Lin2AngJacobianRow* jac, const hkVector4& pivot, const hkVector4& dof,
+static inline void hk1Lin2AngSetJacobian(hk1Lin2AngJacobianRow* jac, const hkVector4& pivotA, const hkVector4& pivotB,
+                                         const hkVector4& dof,
                                          const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB) {
     jac->m_linear0 = dof;
     hkVector4 relA;
-    relA.setSub4(pivot, bodyA->unk40);
+    relA.setSub4(pivotA, bodyA->unk40);
     hkVector4 relB;
-    relB.setSub4(pivot, bodyB->unk40);
+    relB.setSub4(pivotB, bodyB->unk40);
     hkVector4 crossA;
     crossA.setCross(relA, dof);
     if (bodyA->m_matrixIsIdentity) {
