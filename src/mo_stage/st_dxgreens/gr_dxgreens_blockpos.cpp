@@ -5,6 +5,7 @@
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, 30> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>

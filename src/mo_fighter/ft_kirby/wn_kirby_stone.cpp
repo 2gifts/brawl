@@ -72,3 +72,6 @@ void wnKirbyStone::updateNodeSRT() {
     rotation.m_z = 0.0f;
     moduleAccesser->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
 }
+
+// TODO(link): the original linker folded identical module-builder destructors into one copy, and the
+// getTaskId__6WeaponFv placement differs. Symbol renames cannot fix the folding; it needs aliases.

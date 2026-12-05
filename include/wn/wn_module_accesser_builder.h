@@ -1187,6 +1187,9 @@ public:
 #ifdef WN_ANIMCMD_SUB_BUILDER_EXTERN
     // The unit calls the weak constructor another unit owns in the link order and emits no copy (nor its constants).
     wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd);
+#elif defined(WN_ANIMCMD_SUB_BUILDER_LATE)
+    // The unit defines the (never inlined) constructor after the module builders: the original emits it there.
+    wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd) __attribute__((never_inline));
 #else
     wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd)
 #ifdef WN_ACCESSER_CTOR_INLINE
@@ -1206,6 +1209,8 @@ public:
 #ifdef FT_ANIMCMD_SUB_DTOR_NOINLINE
     // The fighter unit calls this teardown out of line (the cloud article's command builder).
     ~wnAnimCmdModuleSubBuilder() __attribute__((never_inline)) { }
+#elif defined(WN_ANIMCMD_SUB_DTOR_LATE)
+    ~wnAnimCmdModuleSubBuilder(); // the unit defines it right after the constructor (the original emits the pair together)
 #else
     ~wnAnimCmdModuleSubBuilder() { }
 #endif
@@ -1530,7 +1535,11 @@ public:
 #pragma inline_max_total_size(20000)
 #pragma inline_depth(8)
 #endif
+#ifdef WN_WEAPON_BUILDER_DTOR_EXTERN // opt-in: the article unit defines the destructor after the builder constructors
+    virtual ~wnWeaponBuilder();
+#else
     virtual ~wnWeaponBuilder() { }
+#endif
 #if defined(WN_MARIO_FIREBALL_UNIT) && !defined(WN_ARTICLE_BUILDER_DTOR_IN_CLASS)
 #pragma pop
 #endif

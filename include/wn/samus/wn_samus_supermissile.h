@@ -69,7 +69,7 @@ class wnSamusSuperMissile : public Weapon {
 #endif
 public:
     wnSamusSuperMissile(s32 articleId, const wnArticleBuildInfo& info, const wnSamusSuperMissileData* data);
-#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT) && !defined(WN_SAMUS_DTOR_OUT_OF_LINE)
     virtual ~wnSamusSuperMissile() { }
 #else
     virtual ~wnSamusSuperMissile();

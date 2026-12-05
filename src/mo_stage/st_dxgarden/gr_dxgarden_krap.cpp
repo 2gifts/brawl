@@ -1,9 +1,16 @@
+// TODO(link): every function is exact; the test link differs only in the ORDER of the weak template functions. The original emits
+// soCollisionAttackPart::soCollisionAttackPart(), clTarget's constructor/destructor, soArrayFixed<soCollisionAttackPart>::isEmpty()
+// and soArrayNull<soCollisionAttackAbsolute>'s destructor after the ykNoHitNormal<> members (we emit them right after setHit, as
+// in-class inline bodies); a scratch test that defined soCollisionAttackPart's constructor at the end of the unit moved it behind
+// setMotion, so the fix is to give these inline bodies a late out-of-line definition behind an opt-in macro (shared headers).
 #define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline
 #define YK_STAGE_FULL // inline the StageObject/Yakumono/Input members this REL emits itself
 #define SO_EVENT_OBSERVER_INLINE // emit the stage-local event registration callbacks
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
+#define SO_COLLISION_GROUP_MEMBERWISE // BYTES: the array instantiations copy the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 #include <ai/ai_mgr.h>
 #include <ec/ec_mgr.h>
 #include <ef/ef_id.h>
@@ -197,7 +204,7 @@ void grDxGardenKrap::setHit() {
     m_work->unk0 = 0;
     m_work->unk4 = 0;
 
-    ykInitInfo info = {NULL, NULL, 0x16, NULL, NULL};
+    ykInitInfo info = {NULL, NULL, 0x10, NULL, NULL};
     info.m_ground = this;
     nw4r::g3d::ScnMdl* model = ykDynamicCastScnMdl(m_sceneModels[0]);
     info.m_node = model;

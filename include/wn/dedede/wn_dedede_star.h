@@ -18,7 +18,7 @@ struct wnDededeStarData {
 };
 
 // The shared null modules of the star: no resource, ground, hit, damage, shadow, color blend or glow module.
-extern char lbl_27_bss_2EC[]; // resource
+// resource: g_soResourceModuleNull (so/null/so_article_null.h)
 
 class wnDededeStarModuleAccesserBuildConfig : public wnCommonBuildConfig {
 public:

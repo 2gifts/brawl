@@ -61,7 +61,7 @@ class wnSamusLaser2 : public Weapon {
 #endif
 public:
     wnSamusLaser2(s32 articleId, const wnArticleBuildInfo& info, const wnSamusLaser2Data* data);
-#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT) && !defined(WN_SAMUS_DTOR_OUT_OF_LINE)
     virtual ~wnSamusLaser2() { }
 #else
     virtual ~wnSamusLaser2();

@@ -102,15 +102,6 @@ void wnLassoStatusUniqProcessReach::initStatus(soModuleAccesser* moduleAccesser)
     workManage.onFlag(0x22000004);
 }
 
-void wnLassoStatusUniqProcessReach::exitStatus(soModuleAccesser* moduleAccesser, int kind) {
-    if (moduleAccesser->getWorkManageModule().isFlag(0x22000005)) {
-        if (moduleAccesser->getWorkManageModule().getInt(0x20000001) == kind) {
-            moduleAccesser->getLinkModule().removeModelConstraint(true);
-            dynamic_cast<Weapon&>(moduleAccesser->getStageObject()).constraint(-1, -1, -1);
-        }
-    }
-}
-
 void wnLassoStatusUniqProcessReach::execStatus(soModuleAccesser* moduleAccesser) {
     if (wnLassoGetAltStatus(moduleAccesser)->unkD4Int() != 0) {
         moduleAccesser->getWorkManageModule().onFlag(0x22000000);
@@ -187,4 +178,13 @@ void wnLassoStatusUniqProcessReach::execFixPos(soModuleAccesser* moduleAccesser)
     target = dir * (length + slack) + start;
     wnLassoGetAltStatus(moduleAccesser)->unk68VecPair(&start, &target);
     workManage.setFloat(length, 0x21000000);
+}
+
+void wnLassoStatusUniqProcessReach::exitStatus(soModuleAccesser* moduleAccesser, int kind) {
+    if (moduleAccesser->getWorkManageModule().isFlag(0x22000005)) {
+        if (moduleAccesser->getWorkManageModule().getInt(0x20000001) == kind) {
+            moduleAccesser->getLinkModule().removeModelConstraint(true);
+            dynamic_cast<Weapon&>(moduleAccesser->getStageObject()).constraint(-1, -1, -1);
+        }
+    }
 }

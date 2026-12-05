@@ -1,6 +1,9 @@
 #define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
 #define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor is emitted after the module builders, not with the constructor
+#define WN_ANIMCMD_SUB_BUILDER_EXTERN // the anim cmd sub builder (same configuration as Link's) is the Link bow arrow unit's copy
+#define FT_TOONLINK_BOW_ARROW_DTOR_EXTERNAL // BYTES: the article destructor sits before activate in the original .text (not in the deferred inline group)
 #define FT_MODULE_BUILDER
 #define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode (wn/zelda/wn_zelda_lighting_bow.h)
@@ -63,16 +66,10 @@ wnToonLinkBowArrow::wnToonLinkBowArrow(s32 articleId, const wnArticleBuildInfo& 
     Weapon::deactivate(false);
 }
 
-#pragma push
-#pragma pool_data off
-template soMotionModuleBuilder<
-    wnToonLinkBowArrowModuleAccesserBuildConfig::MotionModuleBuildConfig>::soMotionModuleBuilder(soModuleAccesser*, void*);
-#pragma pop
-template soStatusModuleBuilder<
-    wnToonLinkBowArrowModuleAccesserBuildConfig::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
-
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnToonLinkBowArrowModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+inline wnWeaponBuilder<wnToonLinkBowArrowModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
+wnToonLinkBowArrow::~wnToonLinkBowArrow() { }
 
 void wnToonLinkBowArrow::activate(int founderTaskId, int resourceId, int team, float lr) {
     Vec3f pos(0.0f, 0.0f, 0.0f);

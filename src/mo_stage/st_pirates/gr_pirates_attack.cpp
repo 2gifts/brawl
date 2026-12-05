@@ -5,6 +5,9 @@
 #include <st_pirates/gr_pirates_util.h>
 #include <yk/yk_no_hit_normal.h>
 
+// NOTE: the stub functions of st_pirates/symbols.txt at .text 0x68B8..0x6C68 (isTreadPassive, adjustParentGroundCollision,
+// checkTransitionStatus, processGameProc, updatePosture, removeRumbleMask, getButton and the Input/IpNull destructors) used to carry
+// soArrayNull/soArrayFixed names; with the StageObject names the vtable slots of this unit resolve to the REL's own stubs.
 // TODO(link): the test link keeps weak copies the original REL does not have: __vt__40soArrayNull<soCollisionAttackAbsolute>
 // with its __dt__/capacity/size, and the soArrayVector<soCollisionGroup,1>/<soCollisionAttackPart,1> vtables (the original
 // references them from other units' unnamed data blobs, no function with these names exists in its .text). Find which

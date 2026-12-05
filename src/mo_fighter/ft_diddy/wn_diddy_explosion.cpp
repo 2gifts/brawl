@@ -39,3 +39,6 @@ void wnDiddyExplosion::activate(int founderTaskId, int team, float lr, Vec3f* po
 }
 
 void wnDiddyExplosion::onDeactivate() { }
+
+// TODO(link): needs SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED plus the builder RTTI renames in ft_diddy symbols.txt
+// (lbl_115_data_6F28, lbl_115_data_2B28), and two destructor pairs are still emitted swapped.

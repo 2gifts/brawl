@@ -162,3 +162,7 @@ soInstancePoolSubHookshot::~soInstancePoolSubHookshot() { }
 soSelectInstanceHolderHookshot::~soSelectInstanceHolderHookshot() { }
 soGenerateArticleManageModuleBuilderHookshot::~soGenerateArticleManageModuleBuilderHookshot() { }
 #pragma dont_inline off
+
+// TODO(link): even with the wn_ness_pk_fire header prelude (tried outside the tree), MWCC emits this unit's
+// switch jumptables ahead of the vtables in .data, while the original keeps them at the end of the unit's .data.
+// The 4-byte -1 word and the name string also come out in a different order.
