@@ -128,9 +128,7 @@ void hkSweptTransformUtil::freezeMotionState(hkReal time, hkMotionState& ms) {
     hkSweptTransform& st = ms.m_sweptTransform;
 
     // we freeze at the earliest moment we're allowed to, which is the step's start time or later
-    if (time < getBaseTime(st)) {
-        time = getBaseTime(st);
-    }
+    time = (time > getBaseTime(st)) ? time : getBaseTime(st);
     hkReal t = getInterpolationValue(st, time);
 
     lerp2Quat(st, t, st.m_rotation1);
