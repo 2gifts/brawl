@@ -31,7 +31,10 @@ static void copyQsTransform(hkQsTransform& dst, const hkQsTransform& src) {
 
 hkQsTransform* hkPose::calculateBoneModelSpace(int boneIndex) {
     int first = boneIndex;
-    while (m_boneFlags[first] & BONE_FLAG_LOCAL_DIRTY) {
+    for (;;) {
+        if (!(m_boneFlags[first] & BONE_FLAG_LOCAL_DIRTY)) {
+            break;
+        }
         int parent = m_skeleton->m_parentIndices[first];
         if (parent == -1) {
             copyQsTransform(m_modelPose[first], m_localPose[first]);
@@ -41,9 +44,11 @@ hkQsTransform* hkPose::calculateBoneModelSpace(int boneIndex) {
         m_boneFlags[first] |= BONE_FLAG_PARENT_PENDING;
         first = parent;
     }
-    for (int i = first + 1; i <= boneIndex; i++) {
+    // TODO: clean up
+    for (int i __attribute__((aligned(16))) = first + 1; i <= boneIndex; i++) {
         if (m_boneFlags[i] & BONE_FLAG_PARENT_PENDING) {
-            m_modelPose[i].setMul(m_modelPose[m_skeleton->m_parentIndices[i]], m_localPose[i]);
+            const hkQsTransform& local = m_localPose[i];
+            m_modelPose[i].setMul(m_modelPose[m_skeleton->m_parentIndices[i]], local);
             m_boneFlags[i] &= ~BONE_FLAG_PARENT_PENDING;
             m_boneFlags[i] &= ~BONE_FLAG_LOCAL_DIRTY;
         }
@@ -57,17 +62,20 @@ hkArray<hkQsTransform>& hkPose::getPoseModelSpace() {
 }
 
 void hkPose::syncModelSpace() {
-    if (m_modelPoseValid.m_bool != 0) {
+    if (m_modelPoseValid) {
         return;
     }
-    int n = m_skeleton->m_numBones;
+    // TODO: clean up (the aligned local only switches copy propagation off, as the original function does;
+    // the natural trigger is unknown).
+    int n __attribute__((aligned(16))) = m_skeleton->m_numBones;
     for (int i = 0; i < n; i++) {
         if (m_boneFlags[i] & BONE_FLAG_LOCAL_DIRTY) {
             int parent = m_skeleton->m_parentIndices[i];
+            const hkQsTransform& local = m_localPose[i];
             if (parent != -1) {
-                m_modelPose[i].setMul(m_modelPose[parent], m_localPose[i]);
+                m_modelPose[i].setMul(m_modelPose[parent], local);
             } else {
-                copyQsTransform(m_modelPose[i], m_localPose[i]);
+                copyQsTransform(m_modelPose[i], local);
             }
             m_boneFlags[i] &= ~BONE_FLAG_LOCAL_DIRTY;
         }
@@ -75,49 +83,61 @@ void hkPose::syncModelSpace() {
     m_modelPoseValid = true;
 }
 
+// The inline hkPose::getBoneModelSpace (the out-of-line weak copy is in hkFootPlacementIkSolver.o).
+static inline const hkQsTransform& hkPose_getBoneModelSpace(hkPose* pose, int boneIndex) {
+    return !(pose->m_boneFlags[boneIndex] & hkPose::BONE_FLAG_LOCAL_DIRTY) ? pose->m_modelPose[boneIndex] : *pose->calculateBoneModelSpace(boneIndex);
+}
+
+static inline hkQsTransform& hkPose_calcLocalSpace(hkPose* pose, int i, int parent) {
+    const hkQsTransform& model = pose->m_modelPose[i];
+    if (parent != -1) {
+        pose->m_localPose[i].setMulInverseMul(hkPose_getBoneModelSpace(pose, parent), model);
+    } else {
+        copyQsTransform(pose->m_localPose[i], model);
+    }
+    pose->m_boneFlags[i] &= ~hkPose::BONE_FLAG_MODEL_WRITTEN;
+    return pose->m_localPose[i];
+}
+
+static inline const hkQsTransform& hkPose_getBoneLocalSpace(hkPose* pose, int i, int parent) {
+    return !(pose->m_boneFlags[i] & hkPose::BONE_FLAG_MODEL_WRITTEN) ? pose->m_localPose[i] : hkPose_calcLocalSpace(pose, i, parent);
+}
+
 hkQsTransform* hkPose::accessBoneModelSpace(int boneIndex, int mode) {
+    // TODO: clean up (99.94: mode-0 bone count in r24 instead of r31; the aligned local only switches copy
+    // propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = mode;
     if (mode == 0) {
         int n = m_skeleton->m_numBones;
         for (int i = boneIndex + 1; i < n; i++) {
-            if (m_skeleton->m_parentIndices[i] == boneIndex) {
-                if (m_boneFlags[i] & BONE_FLAG_LOCAL_DIRTY) {
-                    calculateBoneModelSpace(i);
-                }
+            int parent = m_skeleton->m_parentIndices[i];
+            if (parent == boneIndex) {
+                hkPose_getBoneModelSpace(this, i);
                 m_boneFlags[i] = BONE_FLAG_MODEL_WRITTEN;
                 unk29 = false;
             }
         }
     } else {
-        m_boneFlags[boneIndex] |= BONE_FLAG_ACCESSED;
+        int i = boneIndex + 1;
         int n = m_skeleton->m_numBones;
-        for (int i = boneIndex + 1; i < n; i++) {
+        m_boneFlags[boneIndex] |= BONE_FLAG_ACCESSED;
+        for (; i < n; i++) {
             int parent = m_skeleton->m_parentIndices[i];
             if (m_boneFlags[parent] & BONE_FLAG_ACCESSED) {
-                if (m_boneFlags[i] & BONE_FLAG_MODEL_WRITTEN) {
-                    if (parent == -1) {
-                        copyQsTransform(m_localPose[i], m_modelPose[i]);
-                    } else {
-                        if (m_boneFlags[parent] & BONE_FLAG_LOCAL_DIRTY) {
-                            calculateBoneModelSpace(parent);
-                        }
-                        m_localPose[i].setMulInverseMul(m_modelPose[parent], m_modelPose[i]);
-                    }
-                    m_boneFlags[i] &= ~BONE_FLAG_MODEL_WRITTEN;
-                }
+                hkPose_getBoneLocalSpace(this, i, parent);
                 m_boneFlags[i] |= BONE_FLAG_ACCESSED;
                 m_modelPoseValid = false;
             }
         }
         for (int i = boneIndex + 1; i < n; i++) {
-            if (m_boneFlags[i] & BONE_FLAG_ACCESSED) {
+            int acc = m_boneFlags[i] & BONE_FLAG_ACCESSED;
+            if (acc) {
                 m_boneFlags[i] |= BONE_FLAG_LOCAL_DIRTY;
                 m_boneFlags[i] &= ~BONE_FLAG_ACCESSED;
             }
         }
     }
-    if (m_boneFlags[boneIndex] & BONE_FLAG_LOCAL_DIRTY) {
-        calculateBoneModelSpace(boneIndex);
-    }
+    hkPose_getBoneModelSpace(this, boneIndex);
     m_boneFlags[boneIndex] = BONE_FLAG_MODEL_WRITTEN;
     unk29 = false;
     return &m_modelPose[boneIndex];

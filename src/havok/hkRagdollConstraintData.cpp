@@ -66,35 +66,16 @@ void hkRagdollConstraintData::getConstraintFrameB(hkMatrix3* out) const {
 
 // HYPOTHESIS: validity chain. Each test runs only when the previous one passed; the tolerances are unknown.
 hkBool hkRagdollConstraintData::isValid() const {
-    bool ok = false;
-    if (static_cast<const hkRotation&>(m_constraintFrameA).isOrthonormal(0.0f)) {
-        ok = true;
-    }
-    bool okB = false;
-    if (ok && static_cast<const hkRotation&>(m_constraintFrameB).isOrthonormal(0.0f)) {
-        okB = true;
-    }
-    bool okC = false;
-    if (okB && m_unk118 == 0.0f) {
-        okC = true;
-    }
-    bool okD = false;
-    if (okC && m_unk11C >= 0.0f) {
-        okD = true;
-    }
-    bool okE = false;
-    if (okD && m_unk11C < 1.0f) {
-        okE = true;
-    }
-    bool okF = false;
-    if (okE && m_unk12C <= m_unk130) {
-        okF = true;
-    }
-    bool okG = false;
-    if (okF && m_unk104 <= m_unk108) {
-        okG = true;
-    }
-    return okG;
+    int dummy __attribute__((aligned(16))) = 0;
+    hkBool valid = true;
+    valid = valid && static_cast<const hkRotation&>(m_constraintFrameA).isOrthonormal(0.0f);
+    valid = valid && static_cast<const hkRotation&>(m_constraintFrameB).isOrthonormal(0.0f);
+    valid = valid && m_unk118 == 0.0f;
+    valid = valid && m_unk11C >= 0.0f;
+    valid = valid && m_unk11C < 1.0f;
+    valid = valid && m_unk12C <= m_unk130;
+    valid = valid && m_unk104 <= m_unk108;
+    return valid;
 }
 
 int hkRagdollConstraintData::getType() const {

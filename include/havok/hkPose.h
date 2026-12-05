@@ -19,7 +19,7 @@ struct hkPose {
     hkSkeleton* m_skeleton;             // 0x00
     hkArray<hkQsTransform> m_localPose; // 0x04
     hkArray<hkQsTransform> m_modelPose; // 0x10
-    hkArray<u8> m_boneFlags;            // 0x1C
+    hkArray<s8> m_boneFlags;            // 0x1C
     hkBool m_modelPoseValid;            // 0x28 HYPOTHESIS: model pose is up to date
     hkBool unk29;                       // 0x29
 

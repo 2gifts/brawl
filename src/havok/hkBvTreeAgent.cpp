@@ -263,7 +263,7 @@ void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkC
         if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *collection, m_entries[i].m_key)) {
             if (m_entries[i].m_collisionAgent == hkNullAgent::getNullAgent()) {
                 m_entries[i].m_collisionAgent =
-                    input.m_dispatcher->getNewCollisionAgent(bodyA, childBody, input, (hkContactMgr*)unk8);
+                    input.m_dispatcher->getNewCollisionAgentB(bodyA, childBody, input, (hkContactMgr*)unk8);
             } else {
                 m_entries[i].m_collisionAgent->updateShapeCollectionFilter(bodyA, childBody, input);
             }

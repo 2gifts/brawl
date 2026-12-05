@@ -52,7 +52,7 @@ hkBvAgent::hkBvAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionIn
     hkShape* boundingVolume = bvShape->m_boundingVolumeShape;
     bv.m_shapeKey = bodyA.m_shapeKey;
     bv.m_shape = boundingVolume;
-    m_childA = input.m_dispatcher->getNewCollisionAgent(bv, bodyB, input, contactMgr);
+    m_childA = input.m_dispatcher->getNewCollisionAgentB(bv, bodyB, input, contactMgr);
     m_childB = 0;
 }
 #pragma pop
@@ -76,7 +76,7 @@ void hkBvAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcess
         bv.m_shapeKey = bv.m_parent->m_shapeKey;
         bv.m_shape = child;
         if (m_childB == 0) {
-            m_childB = input->m_dispatcher->getNewCollisionAgent(bv, b, *input, (hkContactMgr*)unk8);
+            m_childB = input->m_dispatcher->getNewCollisionAgentB(bv, b, *input, (hkContactMgr*)unk8);
         }
         m_childB->processCollision(bv, b, c, d);
     } else if (m_childB != 0) {
@@ -103,7 +103,7 @@ void hkBvAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCol
         bv.m_shapeKey = bv.m_parent->m_shapeKey;
         bv.m_shape = child;
         if (m_childB == 0) {
-            m_childB = input->m_dispatcher->getNewCollisionAgent(bv, b, *input, (hkContactMgr*)unk8);
+            m_childB = input->m_dispatcher->getNewCollisionAgentB(bv, b, *input, (hkContactMgr*)unk8);
         }
         m_childB->linearCast(bv, b, c, target, d);
     } else if (m_childB != 0) {
@@ -157,7 +157,7 @@ void hkBvAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisi
         bv.m_shapeKey = bv.m_parent->m_shapeKey;
         bv.m_shape = child;
         if (m_childB == 0) {
-            m_childB = input->m_dispatcher->getNewCollisionAgent(bv, b, *input, (hkContactMgr*)unk8);
+            m_childB = input->m_dispatcher->getNewCollisionAgentB(bv, b, *input, (hkContactMgr*)unk8);
         }
         m_childB->getClosestPoints(bv, b, c, target);
     } else if (m_childB != 0) {

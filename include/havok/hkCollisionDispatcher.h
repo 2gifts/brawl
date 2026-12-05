@@ -137,6 +137,24 @@ struct hkCollisionDispatcher : hkReferencedObject {
         return ((CreateFunc)m_agentFuncs[index].create)(a, b, input, mgr);
     }
 
+    // TODO: clean up (BYTES: some callers test the predictive flag as a materialized bool (neg; or; srwi.), as when
+    // it is read through an inline returning a small struct holding a bool; the original spelling is unknown and the
+    // other callers (hkTransformAgent create functions, hkMultiSphereAgent) keep the folded test of the form above).
+    struct PredictiveFlag {
+        bool m_value;
+        PredictiveFlag(bool b) : m_value(b) {}
+        operator bool() const { return m_value; }
+    };
+    static PredictiveFlag isPredictive(const hkCollisionInput& input) { return input.m_createPredictiveAgents.m_bool != 0; }
+    hkCollisionAgent* getNewCollisionAgentB(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& input,
+                                            hkContactMgr* mgr) {
+        int typeA = a.m_shape->getType();
+        int typeB = b.m_shape->getType();
+        u8* table = isPredictive(input) ? m_lookup590 : m_lookup190;
+        int index = ((u8(*)[32])table)[typeA][typeB];
+        return ((CreateFunc)m_agentFuncs[index].create)(a, b, input, mgr);
+    }
+
     // Static query functions registered for a shape type pair.
     hkAgentFunc getGetPenetrationsFunc(int typeA, int typeB) const {
         return m_agentFuncs[((const u8(*)[32])m_lookup190)[typeA][typeB]].staticGetPenetrations;

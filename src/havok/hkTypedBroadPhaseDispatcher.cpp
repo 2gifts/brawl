@@ -59,7 +59,7 @@ void hkAgent3Bridge::registerAgent3(hkCollisionDispatcher* dispatcher) {
 }
 
 void* hkAgent3Bridge::create(const hkAgent3Input& input, hkAgentEntry* entry, void* agentData) {
-    hkCollisionAgent* agent = input.m_input->m_dispatcher->getNewCollisionAgent(*input.m_bodyA, *input.m_bodyB,
+    hkCollisionAgent* agent = input.m_input->m_dispatcher->getNewCollisionAgentB(*input.m_bodyA, *input.m_bodyB,
                                                                *(hkCollisionInput*)input.m_input, input.m_contactMgr);
     entry->unk4 = (u32)agent;
     entry->unk0 = HK_AGENT3_BRIDGE_COMMAND;

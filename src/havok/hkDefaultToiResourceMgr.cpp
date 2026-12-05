@@ -17,8 +17,7 @@ hkDefaultToiResourceMgr::hkDefaultToiResourceMgr() {
 
 hkResult hkDefaultToiResourceMgr::beginToiAndSetupResources(const void* unk4, const void* unk5,
                                                             hkToiResources& resources) {
-    hkBool shouldHandle = shouldHandleGivenToi();
-    if (shouldHandle.m_bool != 0) {
+    if (shouldHandleGivenToi()) {
         int size = m_stackSize;
         resources.m_stackBlockSize = size;
         resources.m_stackBlock = (char*)hkThreadMemory::s_instance->allocateStack(size);

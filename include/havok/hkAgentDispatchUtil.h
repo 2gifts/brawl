@@ -69,7 +69,7 @@ inline void hkAgentDispatchUtil<KEY, ENTRY, HELPER>::fastUpdate(hkArray<ENTRY>& 
             ENTRY* newEntry = entries.expandAt(key - keys.begin(), 1);
             const hkCdBody& childBody = helper.getBodyB(*key);
             if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *helper.m_collection, *key)) {
-                newEntry->m_collisionAgent = input.m_dispatcher->getNewCollisionAgent(bodyA, childBody, input, mgr);
+                newEntry->m_collisionAgent = input.m_dispatcher->getNewCollisionAgentB(bodyA, childBody, input, mgr);
             } else {
                 newEntry->m_collisionAgent = hkNullAgent::getNullAgent();
             }
@@ -103,7 +103,7 @@ inline void hkAgentDispatchUtil<KEY, ENTRY, HELPER>::update(hkArray<ENTRY>& entr
         } else if (*key < entry->m_key) {
             const hkCdBody& childBody = helper.getBodyB(*key);
             if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *helper.m_collection, *key)) {
-                newEntry->m_collisionAgent = input.m_dispatcher->getNewCollisionAgent(bodyA, childBody, input, mgr);
+                newEntry->m_collisionAgent = input.m_dispatcher->getNewCollisionAgentB(bodyA, childBody, input, mgr);
             } else {
                 newEntry->m_collisionAgent = hkNullAgent::getNullAgent();
             }
@@ -128,7 +128,7 @@ inline void hkAgentDispatchUtil<KEY, ENTRY, HELPER>::update(hkArray<ENTRY>& entr
     while (key != keyEnd) {
         const hkCdBody& childBody = helper.getBodyB(*key);
         if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *helper.m_collection, *key)) {
-            newEntry->m_collisionAgent = input.m_dispatcher->getNewCollisionAgent(bodyA, childBody, input, mgr);
+            newEntry->m_collisionAgent = input.m_dispatcher->getNewCollisionAgentB(bodyA, childBody, input, mgr);
         } else {
             newEntry->m_collisionAgent = hkNullAgent::getNullAgent();
         }
