@@ -604,7 +604,7 @@ int hkCollideTriangleUtil::getPrevModulo3(int i) {
     return lbl_805A47DC[i];
 }
 
-// Draft (99.9): det and d.w swap f1/f2. The dot products are evaluated in this order on purpose.
+// The dot products are evaluated in this order on purpose (det inline in the fabs for its register).
 // Closest points of the segments a + t*dA and b + u*dB (t, u in [0, 1]). The flags tell which end clamped the
 // result: 1 / 2 for t = 1 / 0, 4 / 8 for u = 1 / 0.
 int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
@@ -616,9 +616,8 @@ int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4& a, const hkVec
     hkReal bd = dB.dot3(d);
     hkReal aa = dA.dot3(dA);
     hkReal bb = dB.dot3(dB);
-    hkReal det = aa * bb - ab * ab;
     hkReal t = ad * bb - bd * ab;
-    hkReal absDet = (hkReal)__fabs(det);
+    hkReal absDet = (hkReal)__fabs(aa * bb - ab * ab);
     int flags;
     if (t * absDet >= absDet * absDet) {
         t = 1.0f;
