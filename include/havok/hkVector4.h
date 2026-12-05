@@ -278,6 +278,36 @@ struct hkVector4 {
     void setRotatedDir(const hkRotation& r, const hkVector4& v);
     // this = q * v * conjugate(q) (weak copy in hkFootPlacementIkSolver.o).
     void setRotatedDir(const hkQuaternion& q, const hkVector4& v);
+    // Inline forms of the quaternion rotations; defined in hkQuaternion.h.
+    inline void _setRotatedDir(const hkQuaternion& q, const hkVector4& v);
+    inline void _setRotatedInverseDir(const hkQuaternion& q, const hkVector4& v);
+    // Inline form of setReciprocal4 (the same body as its out-of-line copy in hkRigidMotionUtil.o; inlined by
+    // hkQsTransform::setInverse).
+    void _setReciprocal4(const hkVector4& a) {
+        const hkReal one = 1.0f;
+        x = one / a.x;
+        y = one / a.y;
+        z = one / a.z;
+        if (a.w != 0.0f) {
+            w = one / a.w;
+        } else {
+            w = one;
+        }
+    }
+    // this = a + b * c, lane order x..w.
+    void setAddMul4(const hkVector4& a, const hkVector4& b, const hkVector4& c) {
+        x = a.x + b.x * c.x;
+        y = a.y + b.y * c.y;
+        z = a.z + b.z * c.z;
+        w = a.w + b.w * c.w;
+    }
+    // this += a * b, lane order x..w.
+    void addMul4(const hkVector4& a, const hkVector4& b) {
+        x += a.x * b.x;
+        y += a.y * b.y;
+        z += a.z * b.z;
+        w += a.w * b.w;
+    }
     void setRotatedInverseDir(const hkRotation& r, const hkVector4& v);
     // Column-major product: this = m.col0 * v.x + m.col1 * v.y + m.col2 * v.z, w = 0. The inline behind
     // setRotatedDir (byte-identical); defined in hkRotation.h. hkSolver.cpp defines HK_VECTOR4_OUTLINE_SETMUL3
