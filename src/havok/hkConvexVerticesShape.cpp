@@ -61,6 +61,12 @@ void hkConvexVerticesShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out)
     out->m_flag = 1;
 }
 
+// Signed distance of a point from a plane equation (normal in xyz, offset in w). Written as one inline: dot3 plus
+// w spelled out gave other registers for the products.
+static inline hkReal hkConvexVerticesShape_planeDist(const hkVector4& plane, const hkVector4& p) {
+    return plane.x * p.x + plane.y * p.y + plane.z * p.z + plane.w;
+}
+
 // Ray against the convex hull through its plane equations: the parameter where the ray enters the last front
 // plane is the hit, unless the ray leaves a back plane first.
 hkBool hkConvexVerticesShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
@@ -72,8 +78,8 @@ hkBool hkConvexVerticesShape::castRay(const hkShapeRayCastInput& input, hkShapeR
     hkVector4 normal;
     for (int i = m_planeEquations.getSize() - 1; i >= 0; i--) {
         const hkVector4& plane = m_planeEquations[i];
-        hkReal distFrom = plane.dot3(input.m_from) + plane.w;
-        hkReal distTo = plane.dot3(input.m_to) + plane.w;
+        hkReal distFrom = hkConvexVerticesShape_planeDist(plane, input.m_from);
+        hkReal distTo = hkConvexVerticesShape_planeDist(plane, input.m_to);
         if (distFrom >= 0.0f) {
             if (distTo >= 0.0f) {
                 HK_TIMER_END();
@@ -221,14 +227,15 @@ void hkConvexVerticesShape::convertVertexIdsToVertices(const u16* ids, int numId
     }
 }
 
-// Draft (about 50%): the target keeps the x products in f28-f31 (two more FPR saves); case 15 only pads the jump table.
+// TODO: clean up: draft (87.7): the target keeps the x products in f28-f31 (one more FPR save) and reloads
+// m_rotatedVertices.m_data after the loop (this stays live, the jump table gets r6); case 15 only pads the jump table.
 // Four vertices per step: the dot products of a block go to one vector, and only lanes that beat the best so far
 // are searched (one case per mask of improved lanes; mask bits x=8, y=4, z=2, w=1).
 void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
     hkVector4 bestDot;
     bestDot.setAll(-3.40282e38f);
-    int bestIndex = 0;
     const hkConvexVerticesShapeFourVectors* fv = m_rotatedVertices.begin();
+    int bestIndex = 0;
     for (int i = 0; i < m_rotatedVertices.getSize() * 4; i += 4) {
         hkVector4 dot;
         hkVector4 px;
@@ -237,8 +244,8 @@ void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVe
         py.setMul4(direction.y, fv->m_y);
         hkVector4 pz;
         pz.setMul4(direction.z, fv->m_z);
-        dot.setAdd4(px, py);
-        dot.add4(pz);
+        // The sums lane by lane through set() (setAdd4 + add4 schedules the adds apart: 82.6).
+        dot.set(px.x + py.x + pz.x, px.y + py.y + pz.y, px.z + py.z + pz.z, px.w + py.w + pz.w);
         int mask = ((bestDot.x < dot.x) << 3) | ((bestDot.y < dot.y) << 2) | ((bestDot.z < dot.z) << 1) | (bestDot.w < dot.w);
         if (mask) {
             hkReal best;

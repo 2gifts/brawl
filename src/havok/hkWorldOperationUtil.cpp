@@ -421,7 +421,13 @@ void hkWorldOperationUtil::cleanupDirtyIslands(hkWorld* world) {
 // Moves the island to the active array (the biggest active island is kept first), restarts its deactivation
 // timers and its bodies' time information, and warps its agents from the time of deactivation to now.
 void hkWorldOperationUtil::internalActivateIsland(hkWorld* world, hkSimulationIsland* island) {
-    removeIslandFromArray(*(hkArray<hkSimulationIsland*>*)&world->m_unk34, island);
+    {
+        hkArray<hkSimulationIsland*>& inactive = *(hkArray<hkSimulationIsland*>*)&world->m_unk34;
+        hkSimulationIsland** data = inactive.begin();
+        data[island->m_storageIndex] = data[inactive.m_size - 1];
+        inactive[island->m_storageIndex]->m_storageIndex = island->m_storageIndex;
+        inactive.m_size--;
+    }
     (*(hkArray<hkSimulationIsland*>*)&world->m_unk28).pushBack(island);
     island->m_storageIndex = world->m_unk28.m_size - 1;
     island->m_flags.m_stateD = 1;

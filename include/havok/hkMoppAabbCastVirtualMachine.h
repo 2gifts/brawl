@@ -15,6 +15,8 @@ struct AabbCastInput {
     const hkLinearCastCollisionInput* m_collisionInput; // 0x30 (not read by the cast itself)
     const hkCdBody* m_castBody;   // 0x34
     const hkCdBody* m_moppBody;   // 0x38
+    // Empty but user-declared: hkMoppAgent::staticLinearCast registers its local for destruction (weak copy there).
+    ~AabbCastInput() {}
 };
 // The machine state (0x30 bytes, a stack object of the caller).
 struct AabbCastVirtualMachine {

@@ -34,19 +34,23 @@ hkEntityEntityBroadPhaseListener::hkEntityEntityBroadPhaseListener(hkWorld* worl
 
 // A pair whose quality types combine to no collision quality gets no agent; otherwise the input takes that quality's
 // predictive setting first.
+#pragma push
+#pragma opt_propagation off // TODO: clean up (match-only: the target keeps the copies)
 void hkEntityEntityBroadPhaseListener::addCollisionPair(hkBroadPhaseHandlePair& pair) {
     hkLinkedCollidable* collA = collidableOfHandle(pair.m_a);
     hkLinkedCollidable* collB = collidableOfHandle(pair.m_b);
     hkProcessCollisionInput* input = m_world->m_collisionInput;
     hkCollisionDispatcher* dispatcher = input->m_dispatcher;
-    int quality = dispatcher->getCollisionQualityIndex(collA->m_broadPhaseHandle.m_objectQualityType,
-                                                       collB->m_broadPhaseHandle.m_objectQualityType);
+    int qa = collA->m_broadPhaseHandle.m_objectQualityType;
+    int qb = collB->m_broadPhaseHandle.m_objectQualityType;
+    int quality = dispatcher->getCollisionQualityIndex(qa, qb);
     if (quality == 0) {
         return;
     }
     input->m_createPredictiveAgents = dispatcher->getCollisionQualityInfo(quality)->unk10;
     hkWorldAgentUtil::addAgent(collA, collB, *input);
 }
+#pragma pop
 
 void hkEntityEntityBroadPhaseListener::removeCollisionPair(hkBroadPhaseHandlePair& pair) {
     hkLinkedCollidable* collA = collidableOfHandle(pair.m_a);

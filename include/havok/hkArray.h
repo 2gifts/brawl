@@ -29,6 +29,15 @@ struct hkArrayUtil {
     static void _reduce(hkArrayBase* array, int elemSize, void* buffer, int bufferCapacity);
 };
 
+// Element-wise copy from the last element down (insertAt moves the tail up with it). HYPOTHESIS: a helper (Havok's
+// hkArrayUtil::_copyBackwards or similar); as a helper insertAt scores higher than with the loops written out.
+template <typename T>
+static inline void hkArray_copyBackwards(T* dst, const T* src, int n) {
+    for (int i = n - 1; i >= 0; i--) {
+        dst[i] = src[i];
+    }
+}
+
 // Element-wise copy (hkArrayUtil::copy in Havok); arguments are evaluated right to left.
 template <typename T>
 static inline void hkArray_copy(T* dst, const T* src, int n) {
@@ -174,8 +183,10 @@ struct hkArray : hkArrayBase {
         return (T*)m_data + oldSize;
     }
     void swap(hkArray<T>& other);
-    void insertAt(int i, const T& t);
-    void insertAt(int i, const hkArray<T>& other);
+    // Both are called out of line everywhere in the target (hkWorldConstraintUtil::addConstraint, hkStructureLayout,
+    // hkAgentNnMachine_AppendTrack, hkWorldOperationQueue::executeAllPending).
+    void insertAt(int i, const T& t) __attribute__((never_inline));
+    void insertAt(int i, const hkArray<T>& other) __attribute__((never_inline));
 
     const T& operator[](int i) const {
         return ((const T*)m_data)[i];
@@ -241,14 +252,10 @@ void hkArray<T>::insertAt(int i, const hkArray<T>& other) {
     reserve(newSize);
     T* src = (T*)m_data + i;
     T* dst = src + n;
-    for (int k = numToMove - 1; k >= 0; k--) {
-        dst[k] = src[k];
-    }
+    hkArray_copyBackwards<T>(dst, src, numToMove);
     const T* from = (const T*)other.m_data;
     T* to = (T*)m_data + i;
-    for (int k = n - 1; k >= 0; k--) {
-        to[k] = from[k];
-    }
+    hkArray_copyBackwards<T>(to, from, n);
     m_size = newSize;
 }
 

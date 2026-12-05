@@ -10,8 +10,6 @@
 //   0x802CEE50    36  getFirstVertex
 //   0x802CEE74     8  getNumVertices
 //   0x802CEE7C    20  getCollisionSpheresInfo
-//   0x802CEE90    72  getCollisionSpheres
-//   0x802CEED8  1120  getAabb
 //   0x802CF338   668  closestInfLineSegInfLineSeg
 //   0x802CF5D4   352  closestPointLineSeg
 //   0x802D0084     8  getType
@@ -94,13 +92,55 @@ hkVector4* hkCapsuleShape::getCollisionSpheres(hkVector4* out) const {
     return result;
 }
 
+#pragma push
+#pragma fp_contract on
+// Havok's hkTransform assignment: all four columns are read before any is written.
+static inline void hkCapsuleShape_copyTransform(hkTransform& out, const hkTransform& t) {
+    hkVector4 tr, c2, c1, c0;
+    c0.x = t.m_rotation.m_col0.x; c0.y = t.m_rotation.m_col0.y; c0.z = t.m_rotation.m_col0.z; c0.w = t.m_rotation.m_col0.w;
+    c1.x = t.m_rotation.m_col1.x; c1.y = t.m_rotation.m_col1.y; c1.z = t.m_rotation.m_col1.z; c1.w = t.m_rotation.m_col1.w;
+    c2.x = t.m_rotation.m_col2.x; c2.y = t.m_rotation.m_col2.y; c2.z = t.m_rotation.m_col2.z; c2.w = t.m_rotation.m_col2.w;
+    tr.x = t.m_translation.x; tr.y = t.m_translation.y; tr.z = t.m_translation.z; tr.w = t.m_translation.w;
+    out.m_rotation.m_col0.x = c0.x; out.m_rotation.m_col0.y = c0.y; out.m_rotation.m_col0.z = c0.z; out.m_rotation.m_col0.w = c0.w;
+    out.m_rotation.m_col1.x = c1.x; out.m_rotation.m_col1.y = c1.y; out.m_rotation.m_col1.z = c1.z; out.m_rotation.m_col1.w = c1.w;
+    out.m_rotation.m_col2.x = c2.x; out.m_rotation.m_col2.y = c2.y; out.m_rotation.m_col2.z = c2.z; out.m_rotation.m_col2.w = c2.w;
+    out.m_translation.x = tr.x; out.m_translation.y = tr.y; out.m_translation.z = tr.z; out.m_translation.w = tr.w;
+}
+
+// The box around the two end points in world space (transformed through a copy of the transform, as Havok's
+// hkVector4Util::transformPoints does), grown by the radius and the tolerance.
+void hkCapsuleShape::getAabb(const hkTransform& localToWorld, hkReal tolerance, hkAabb& out) const {
+    hkVector4 tol4;
+    hkVector4 obj[2];
+    hkTransform unaliased;
+    hkReal d = tolerance + m_radius;
+    tol4.x = d; tol4.y = d; tol4.z = d; tol4.w = d;
+    hkCapsuleShape_copyTransform(unaliased, localToWorld);
+    // TODO: clean up: the float views with the j = i * 4 offset keep the two unrolled points interleaved; obj[i] and
+    // (&m_vertexA)[i] give the same code with the points one after the other (81%).
+    const hkReal* input = &m_vertexA.x;
+    for (int i = 0; i < 2; i++) {
+        int j = i * 4;
+        hkReal* dst = (hkReal*)obj + j;
+        const hkReal* src = input + j;
+        hkReal x = src[0], y = src[1], z = src[2];
+        dst[0] = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
+        dst[1] = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
+        dst[2] = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
+        dst[3] = 0.0f;
+    }
+    out.m_min.setMin4(obj[0], obj[1]);
+    out.m_min.sub4(tol4);
+    out.m_max.setMax4(obj[0], obj[1]);
+    out.m_max.add4(tol4);
+}
+#pragma pop
+
 int hkCapsuleShape::getType() const {
     return HK_SHAPE_CAPSULE;
 }
 
 // Not yet decompiled in this unit:
-//   0x802CEE90    72  getCollisionSpheres
-//   0x802CEED8  1120  getAabb
 //   0x802CF5D4   352  closestPointLineSeg
 //   0x802CF734  2384  castRay
 
@@ -375,56 +415,5 @@ void hkCapsuleShape::closestPointLineSeg(const hkVector4& point, const hkVector4
         out->x = p * e.x + b->x; out->y = p * e.y + b->y;
         out->z = p * e.z + b->z; out->w = p * e.w + b->w;
     }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_802CEED8 {
-#pragma fp_contract on
-extern float lbl_805A4068;
-struct V { float x,y,z,w; } __attribute__((aligned(16)));
-struct M { V a,b,c,d; };
-struct Bounds { float p[3]; float center; float a[4]; float b[3]; };
-inline void copyMatrix(M* n,const M* mat) {
- V md,mc,mb,ma;
- ma.x=mat->a.x; ma.y=mat->a.y; ma.z=mat->a.z; ma.w=mat->a.w;
- mb.x=mat->b.x; mb.y=mat->b.y; mb.z=mat->b.z; mb.w=mat->b.w;
- mc.x=mat->c.x; mc.y=mat->c.y; mc.z=mat->c.z; mc.w=mat->c.w;
- md.x=mat->d.x; md.y=mat->d.y; md.z=mat->d.z; md.w=mat->d.w;
- n->a.x=ma.x; n->a.y=ma.y; n->a.z=ma.z; n->a.w=ma.w;
- n->b.x=mb.x; n->b.y=mb.y; n->b.z=mb.z; n->b.w=mb.w;
- n->c.x=mc.x; n->c.y=mc.y; n->c.z=mc.z; n->c.w=mc.w;
- n->d.x=md.x; n->d.y=md.y; n->d.z=md.z; n->d.w=md.w;
-}
-extern "C" void fn_802CEED8(const Bounds* bd, const M* mat, float* out, float off) {
- V dv;
- V result[2];
- M n;
- float d=off+bd->center;
- dv.x=d; dv.y=d; dv.z=d; dv.w=d;
- copyMatrix(&n,mat);
- const float* input=bd->a;
- for(int i=0;i<2;i++) {
- int j=i*4;
- float* dst=(float*)result+j;
- const float* src=input+j;
- float x=src[0],y=src[1],z=src[2];
- dst[0]=n.d.x+(x*n.a.x+y*n.b.x+z*n.c.x);
- dst[1]=n.d.y+(x*n.a.y+y*n.b.y+z*n.c.y);
- dst[2]=n.d.z+(x*n.a.z+y*n.b.z+z*n.c.z);
- dst[3]=lbl_805A4068;
- }
- V& pa=result[0];
- V& pb=result[1];
- out[0]=pa.x<pb.x?pa.x:pb.x;
- out[1]=pa.y<pb.y?pa.y:pb.y;
- out[2]=pa.z<pb.z?pa.z:pb.z;
- out[3]=pa.w<pb.w?pa.w:pb.w;
- out[0]-=dv.x; out[1]-=dv.y; out[2]-=dv.z; out[3]-=dv.w;
- out[4]=pa.x>pb.x?pa.x:pb.x;
- out[5]=pa.y>pb.y?pa.y:pb.y;
- out[6]=pa.z>pb.z?pa.z:pb.z;
- out[7]=pa.w>pb.w?pa.w:pb.w;
- out[4]+=dv.x; out[5]+=dv.y; out[6]+=dv.z; out[7]+=dv.w;
-}
 }
 

@@ -1686,3 +1686,47 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   hkArray<hkEntity*>&);`); the extern "C" wrapper around the member call only emits a branch. **MED**
 - **`frsp f2,f1` before an `fsubs` on a float parameter** means the parameter is a double (hkLs_updateEntityManifolds
   time); declaring it double and casting at the subtraction gave 93.5 -> 96.8. **LOW**
+
+## Session 2026-12-05 A3 (shapes)
+- hkTransform copies in getAabb: read the four columns into hkVector4 locals declared `hkVector4 tr, c2, c1, c0;`, copy field by
+  field, then write out; gives the target's double copy plus frsp.
+- Interleaved unrolled points: float views (`const hkReal* src = &v.x; hkReal x = src[0], y = src[1], z = src[2];`) in a 2-step loop.
+- Wrong cross-product register order: declare components in reverse (`hkReal cz, cy, cx;`).
+- Convex castRay: a plane-distance inline returning `p.x*v.x + p.y*v.y + p.z*v.z + p.w` fixed the registers.
+- A literal that looks off (1.0f vs 1.01f): read the sdata2 constant from the target .s.
+- Before writing a function, `git grep` for a jj_ stand-in: unpaired fn_ stand-ins already score 100 and a rename can "lose" them.
+- A named scalar for a repeated constant (`hkReal h = 0.5f; v.mul4(h)`) moved the constant register (getMaximumProjection 70 -> 97).
+- hkMatrix3::setZero's dead zero temp is the "dead zero vector at the bottom of the frame" in callers of setIdentity.
+- lfsux on a table: form the byte offset first, then add the table (`u32 off = id * 8; off += (u32)table;`).
+- Avoid negated temporaries (`setAddMul4(v, n, -offset)` instead of a `negOffset` local); `stfd`/`lfd` pairs in a listing are
+  double spills, not lane stores.
+- setMul4 into the output then copy back (`normalOut.setMul4(n, s); n = normalOut;`) reproduces a double store of a normal.
+- Big switch interpreters (MOPP queryRayOnTree): one variable for offsets/ids shared across cases, the terminal work in a
+  static inline helper (fixes stack layout), and an empty-constructor local struct for the ray reproduce the target well.
+- K:/build/ft/rv.py UNIT FN VARFILE [LABEL]: region variants (START/END markers, V=[(label, text)]); write variant files with
+  the Write tool, not shell heredocs (escaped newlines get mangled).
+
+## Session 2026-12-05 D2 (collision agents / continuous)
+- **String pool order is definition order:** a function whose timer strings land at a mid-pool label in the target
+  (objdiff shows `lbl_XXXX` vs `@stringBase0+N`) must be defined where the pool implies; moving collideInternal and
+  collideEntitiesBroadPhaseContinuous fixed their string addends. **HIGH**
+- **Declare-first, assign-later locals steer callee-saved/volatile numbering:** `T* children; u32 key; ... key = ...;
+  children = ...;` (hkConvexListBody ctor: 3 functions exact), `const u32* end;` declared up front
+  (hk3AxisSweep::reQuerySingleObject), swap through `first`/`cur` pointers declared first (toiCheckValidity). **HIGH**
+- **Operand load order:** the operand read into a local loads first; keep only that one in a local
+  (`u32 candidateMin = c->m_minYZ; if (((c->m_maxYZ - q->m_minYZ) | (q->m_maxYZ - candidateMin)) ...)`), or wrap both
+  operands in the same inline getter. **MED**
+- **`hkAddByteOffset(base, off)`** (hkAgent1nTrack.h) allocates differently from `base + off`; it fixed the
+  accumulator loops and hkAgentNnMachine_CreateAgent. **MED**
+- **`clrlwi r0,r0,24; extsb. r0,r0` before a branch** is `hkBool((char)(u8)(cmp))` (fn_80329A50); a bare `(u8)` gives
+  `clrlwi.` only. **MED**
+- **`hkBool ok = expr == -1; if (ok == false)`** gives the materialised hkBool test (toiCheckValidity). **LOW**
+- **Indexed copy instead of two walking pointers** (`dst[numKept] = src[k]`) matched the target's induction variables
+  in hkGskManifold_garbageCollect (99.06 -> 99.55). **LOW**
+- **A user-declared empty destructor (`~T() {}`)** on a stack struct makes MWCC emit the weak dtor plus the exception
+  action: rename the `dtor_XXXX` symbol for a rename-only win (hkMoppAabbCast::AabbCastInput). Weak dtors used only
+  by unwritten functions (hkLocalArray<u8>/<T*> in hkContinuousSimulation) cannot be forced out: explicit
+  instantiation (`template struct hkLocalArray<u8>;` or of the dtor) emits nothing for inline members. **MED**
+- **Unsolved: HK_TIMER_BEGIN register rotation** (base/limit/end r9/r7/r8 vs ours r8/r9/r7) in the big-frame functions
+  (hkBoxBoxAgent static queries, four hkBvTreeAgent functions, fn_80326EEC). Every macro spelling (RELOAD, accessors,
+  locals in either order) gives the same allocation; an inline function changes it but worse. **open**
