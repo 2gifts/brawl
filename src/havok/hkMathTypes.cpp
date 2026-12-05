@@ -3,7 +3,10 @@
 //   0x802820A4   164  hkMath_atan2fApproximation
 //   0x80282148   148  hkFloatToInt
 #include <havok/hkMath.h>
+#include <havok/hkQuaternion.h>
 #include <math.h>
+
+const hkQuadReal hkQuadRealMinusHalf = {-0.5f, -0.5f, -0.5f, -0.5f};
 
 // Polynomial atan2 approximation; the ratio is the smaller over the larger absolute value.
 float hkMathTypes::hkMath_atan2fApproximation(hkReal y, hkReal x) {

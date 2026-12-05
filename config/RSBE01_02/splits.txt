@@ -3179,6 +3179,7 @@ havok/hkMotionStateClass.cpp:
 
 havok/hkMathTypes.cpp:
 	.text       start:0x802820A4 end:0x802821DC
+	.rodata     start:0x8040F870 end:0x8040F880
 
 havok/hkMathUtil.cpp:
 	.text       start:0x802821DC end:0x802829C4
@@ -3198,6 +3199,7 @@ havok/hkQsTransform.cpp:
 havok/hkQuaternion.cpp:
 	.text       start:0x8028564C end:0x80285A6C
 	.ctors      start:0x8040660C end:0x80406610
+	.rodata     start:0x8040F880 end:0x8040F890
 
 havok/hkRotation.cpp:
 	.text       start:0x80285A6C end:0x80285CCC

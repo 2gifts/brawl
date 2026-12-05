@@ -57,6 +57,8 @@ struct hkPointerMultiMap {
     hkPointerMap<void*, int> m_indexMap;             // 0x0C
     int m_freeList;                                  // 0x18
 
+    hkPointerMultiMap() : m_freeList(-1) {}
+
     int getFirstIndex(void* key) const;
     void insert(void* key, const Value& value);
     int removeByIndex(void* key, int index);
@@ -73,10 +75,8 @@ struct hkPackfileObjectUpdateTracker : hkObjectUpdateTracker {
 
     HK_DECLARE_REF_ALLOCATOR(0x13)
 
-    hkPackfileObjectUpdateTracker(hkPackfileData* data) {
-        m_packfileData = data;
+    hkPackfileObjectUpdateTracker(hkPackfileData* data) : m_packfileData(data) {
         m_packfileData->addReference();
-        m_pointers.m_freeList = -1;
         m_topLevelObject = 0;
         m_topLevelClassName = 0;
     }
