@@ -112,9 +112,7 @@ void hkSweptTransformUtil::lerp2Ha(const hkSweptTransform& st, hkReal t, hkReal 
 void hkSweptTransformUtil::backStepMotionState(hkReal time, hkMotionState& ms) {
     hkSweptTransform& st = ms.m_sweptTransform;
     hkReal t = getInterpolationValue(st, time);
-    if (t < 1.1920929e-07f) {
-        t = 1.1920929e-07f;
-    }
+    t = (t > 1.1920929e-07f) ? t : 1.1920929e-07f;
 
     lerp2Quat(st, t, st.m_rotation1);
     hkReal newInvDeltaTime = getInvDeltaTime(st) / t;
