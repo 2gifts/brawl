@@ -6,22 +6,18 @@
 #include <math.h>
 
 void hkRotation::set(const hkQuaternion& q) {
-    hkReal x = q.m_vec.x;
-    hkReal y = q.m_vec.y;
-    hkReal z = q.m_vec.z;
-    hkReal w = q.m_vec.w;
-    hkReal x2 = x + x;
-    hkReal y2 = y + y;
-    hkReal z2 = z + z;
-    hkReal yy = y2 * y;
-    hkReal zz = z2 * z;
-    hkReal xx = x2 * x;
-    hkReal xy = y2 * x;
-    hkReal zw = z2 * w;
-    hkReal xz = z2 * x;
-    hkReal yw = y2 * w;
-    hkReal yz = z2 * y;
-    hkReal xw = x2 * w;
+    hkReal x2 = q.m_vec.x + q.m_vec.x;
+    hkReal y2 = q.m_vec.y + q.m_vec.y;
+    hkReal z2 = q.m_vec.z + q.m_vec.z;
+    hkReal xx = x2 * q.m_vec.x;
+    hkReal xy = y2 * q.m_vec.x;
+    hkReal xz = z2 * q.m_vec.x;
+    hkReal yy = y2 * q.m_vec.y;
+    hkReal yz = z2 * q.m_vec.y;
+    hkReal zz = z2 * q.m_vec.z;
+    hkReal xw = x2 * q.m_vec.w;
+    hkReal yw = y2 * q.m_vec.w;
+    hkReal zw = z2 * q.m_vec.w;
 
     m_col0.x = 1.0f - (yy + zz);
     m_col0.y = xy + zw;

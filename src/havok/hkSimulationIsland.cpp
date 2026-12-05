@@ -22,6 +22,10 @@
 #include <havok/hkWorldOperationUtil.h>
 #include <havok/hkWorld.h>
 #include <havok/hkCollisionDispatcher.h>
+#include <havok/hkUnionFind.h>
+#include <havok/hkAction.h>
+#include <havok/hkLinkedCollidable.h>
+#include <havok/hkConstraintInternal.h>
 
 // The agent track takes its sizes from the world's collision dispatcher. HYPOTHESIS: the meaning of the scalar
 // fields (only their initial values are known).
@@ -86,6 +90,68 @@ void hkSimulationIsland::removeAction(hkAction* action) {
     hkSimulationIslandFlags* flags = &m_flags; // MATCH-ONLY: the bit-field view makes MWCC emit rlwimi
     flags->m_stateA = 1;
     flags->m_stateB = 1;
+}
+
+// Whether the entities of the island are still one group: agents, constraints and actions add edges between
+// their non-fixed entities until the union-find reports a single group.
+hkBool hkSimulationIsland::isFullyConnected(hkUnionFind& checkConnectivityOutput) {
+    {
+        for (int e = 0; e < m_entities.getSize(); e++) {
+            hkEntity* entity = m_entities[e];
+            hkLinkedCollidable* coll = &entity->m_collidable;
+            for (int i = 0; i < coll->m_collisionEntries.getSize(); i++) {
+                hkLinkedCollidable* partner = coll->m_collisionEntries[i].m_partner;
+                hkEntity* otherEntity = (hkEntity*)((char*)partner + partner->m_ownerOffset);
+                if (!(bool)otherEntity->isFixed()) {
+                    checkConnectivityOutput.addEdge(e, otherEntity->m_storageIndex);
+                    if (checkConnectivityOutput.isOneGroup()) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    {
+        for (int e = 0; e < m_entities.getSize(); e++) {
+            hkEntity* entity = m_entities[e];
+            for (int i = 0; i < entity->m_constraintsMaster.getSize(); i++) {
+                hkConstraintInternal* ci = &entity->m_constraintsMaster[i];
+                if (!(bool)((hkEntity*)ci->m_unk04)->isFixed() && !(bool)((hkEntity*)ci->m_unk08)->isFixed()) {
+                    checkConnectivityOutput.addEdge(((hkEntity*)ci->m_unk04)->m_storageIndex,
+                                                    ((hkEntity*)ci->m_unk08)->m_storageIndex);
+                    if (checkConnectivityOutput.isOneGroup()) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    {
+        hkInplaceArray<hkEntity*, 10> actionEntities;
+        for (int a = 0; a < m_actions.getSize(); a++) {
+            if (m_actions[a] != 0) {
+                actionEntities.clear();
+                m_actions[a]->getEntities(actionEntities);
+                int i = 0;
+                int firstUnfixed = -1;
+                for (; firstUnfixed == -1 && i < actionEntities.getSize(); i++) {
+                    if (!(bool)actionEntities[i]->isFixed()) {
+                        firstUnfixed = i;
+                    }
+                }
+                for (; i < actionEntities.getSize(); i++) {
+                    if (!(bool)actionEntities[i]->isFixed()) {
+                        checkConnectivityOutput.addEdge(actionEntities[firstUnfixed]->m_storageIndex,
+                                                        actionEntities[i]->m_storageIndex);
+                        if (checkConnectivityOutput.isOneGroup()) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return checkConnectivityOutput.isOneGroup();
 }
 
 // Forwards to the world operation with the world taken from the constraint's owner (world at +0x08 of the

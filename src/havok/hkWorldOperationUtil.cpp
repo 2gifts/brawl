@@ -128,8 +128,9 @@ void hkWorldOperationUtil::addEntityBP(hkWorld* world, hkEntity* entity) {
     // HYPOTHESIS: world +0x68 holds the collision settings and +8 in there is the tolerance; the collidable's
     // motion field points at the entity's transform
     hkAabb aabb;
+    hkReal t = at<float>(at<void*>(world, 0x68), 8);
     entity->m_collidable.m_shape->getAabb(*reinterpret_cast<const hkTransform*>(entity->m_collidable.m_motion),
-                                          0.5f * at<float>(at<void*>(world, 0x68), 8), aabb);
+                                          0.5f * t, aabb);
 
     at<hkBroadPhase*>(world, 0x54)->addObject(&entity->m_collidable.m_broadPhaseHandle, aabb, newPairs);
 

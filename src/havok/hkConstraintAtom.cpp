@@ -123,10 +123,10 @@ void hkMovingSurfaceModifierConstraintAtom::collisionResponseEndCallback(const h
 u32 hkModifierConstraintAtom::addModifierDataToConstraintInfo(hkConstraintInfo* info) {
     u32 flags = 0;
     switch ((int)m_type) {
-    case 0x17: // SOFT_CONTACT
+    case 0x19: // VISCOUS_SURFACE
         flags |= 2;
         break;
-    case 0x19: // VISCOUS_SURFACE
+    case 0x17: // SOFT_CONTACT
         flags |= 2;
         break;
     case 0x18: // MASS_CHANGER

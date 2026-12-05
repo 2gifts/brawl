@@ -13,6 +13,7 @@ struct hkAction; // include/havok/hkAction.h; the island stores itself in the ac
 struct hkStatisticsCollector;
 struct hkConstraintInstance;
 struct hkStepInfo;
+struct hkUnionFind;
 
 // The island's state bits at 0x26 (MWCC allocates bit fields from the top: m_stateA is 0xC0, m_stateB 0x30).
 // HYPOTHESIS: the names. Setting m_stateA to 1 marks the island for a split check (internalRemoveEntity,
@@ -83,6 +84,7 @@ struct hkSimulationIsland : hkConstraintOwner {
     void internalRemoveEntity(hkEntity* entity);
     void addAction(hkAction* action);
     void removeAction(hkAction* action);
+    hkBool isFullyConnected(hkUnionFind& checkConnectivityOutput);
     virtual void addConstraintToCriticalLockedIsland(hkConstraintInstance* constraint);
     virtual void removeConstraintFromCriticalLockedIsland(hkConstraintInstance* constraint);
     void mergeConstraintInfo(const hkSimulationIsland* other);

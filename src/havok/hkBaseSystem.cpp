@@ -165,14 +165,17 @@ hkStreamWriter* hkDefaultStreambufFactory::openWriter(const char* name) {
     return writer;
 }
 
-hkStreamReader* hkDefaultStreambufFactory::openReader(const char* name) {
-    hkGameCubeDvdReader* dvd = new hkGameCubeDvdReader();
-    dvd->m_position = -1;
-    dvd->m_fileSize = -1;
-    if (DVDOpen(name, (DVDFileInfo*)dvd->m_fileInfo) == 1) {
-        dvd->m_fileSize = ((DVDFileInfo*)dvd->m_fileInfo)->size;
-        dvd->m_position = 0;
+inline hkGameCubeDvdReader::hkGameCubeDvdReader(const char* name) {
+    m_position = -1;
+    m_fileSize = -1;
+    if (DVDOpen(name, (DVDFileInfo*)m_fileInfo) == 1) {
+        m_fileSize = ((DVDFileInfo*)m_fileInfo)->size;
+        m_position = 0;
     }
+}
+
+hkStreamReader* hkDefaultStreambufFactory::openReader(const char* name) {
+    hkGameCubeDvdReader* dvd = new hkGameCubeDvdReader(name);
     if (!dvd->markSupported()) {
         hkStreamReader* reader = new hkBufferedStreamReader(dvd, 0x1000);
         dvd->removeReference();
