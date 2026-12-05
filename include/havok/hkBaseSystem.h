@@ -37,6 +37,7 @@ struct hkGameCubeDvdReader : hkStreamReader {
 
     HK_DECLARE_REF_ALLOCATOR(HK_MEMORY_CLASS_STREAM)
 
+    inline hkGameCubeDvdReader(const char* name);
     virtual ~hkGameCubeDvdReader();
     virtual hkBool isOk() const;
     virtual int read(void* buf, int nbytes);

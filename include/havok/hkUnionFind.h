@@ -36,4 +36,8 @@ struct hkUnionFind {
     void addEdge(int a, int b);
     void collapseTree();
     void assignGroups(hkArrayBase& groupSizes);
+    // a single group is a root holding minus the element count
+    hkBool isOneGroup() const {
+        return ((int*)m_parents->m_data)[0] == -m_parents->m_size;
+    }
 };

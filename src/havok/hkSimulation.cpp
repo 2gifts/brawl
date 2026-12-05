@@ -161,7 +161,8 @@ int hkSimulation::reCollideAfterStepFailure() {
 hkReal hkSimulation::snapSimulateTimeAndGetTimeToAdvanceTo() {
     if (-1.0f != m_unk1C) {
         hkReal diff = m_unk1C - m_unk14;
-        if ((hkReal)fabs(diff) < m_unk20) {
+        hkReal ad = fabs(diff);
+        if (ad < m_unk20) {
             m_unk1C = m_unk14;
         }
     }

@@ -18,13 +18,12 @@
 #include <havok/hkPhantom.h>
 #include <havok/hkCollidable.h>
 #include <havok/hkThreadMemory.h>
-
-// Pair of broad-phase handles reported by the broad phase (8 bytes).
-// HYPOTHESIS: the field names are not recovered; the handles are typed broad-phase handles.
-struct hkBroadPhaseHandlePair {
-    hkTypedBroadPhaseHandle* m_a; // 0x00
-    hkTypedBroadPhaseHandle* m_b; // 0x04
-};
+#include <havok/hkBroadPhase.h>
+#include <havok/hkLocalArray.h>
+#include <havok/hkTypedBroadPhaseDispatcher.h>
+#include <havok/hkWorld.h>
+#include <havok/hkWorldOperationQueue.h>
+#include <havok/hkCollisionFilter.h>
 
 // Fires a callback on every listener, last to first.
 void hkPhantom::firePhantomDeleted() {
@@ -64,6 +63,43 @@ void hkPhantom::firePhantomAdded() {
         }
     }
     removeNullListeners(m_phantomListeners);
+}
+
+// Moves the phantom's broad-phase entry to a new aabb and hands the pairs that appeared or disappeared to the
+// dispatcher. While the world is locked the update is queued instead.
+// HYPOTHESIS: the parameter is the new hkAabb (the map gives void*).
+// TODO: clean up (99.91: the delPairs capacity word and &m_collidable.m_broadPhaseHandle swap r0/r3).
+void hkPhantom::updateBroadPhase(void* aabb) {
+    if (m_world == 0) {
+        return;
+    }
+    if (m_world->areCriticalOperationsLockedForPhantoms()) {
+        hkWorldOperation::UpdatePhantomBP op;
+        op.m_type = hkWorldOperation::PHANTOM_UPDATE_BROAD_PHASE;
+        op.m_phantom = this;
+        op.m_aabb = (hkAabb*)aabb;
+        m_world->queueOperation(&op);
+        return;
+    }
+    m_world->lockCriticalOperations();
+    hkLocalArray<hkBroadPhaseHandlePair> newPairs(m_world->m_unk2E8);
+    hkLocalArray<hkBroadPhaseHandlePair> delPairs(m_world->m_unk2E8);
+    hkBroadPhaseHandle* thisObj = &m_collidable.m_broadPhaseHandle;
+    if (m_world->m_broadPhase->m_criticalSection != 0) {
+        m_world->m_broadPhase->lockImplementation();
+    }
+    m_world->m_broadPhase->updateAabbs(&thisObj, (const hkAabb*)aabb, 1, newPairs, delPairs);
+    if (newPairs.getSize() != 0 || delPairs.getSize() != 0) {
+        hkTypedBroadPhaseDispatcher::removeDuplicates(newPairs, delPairs);
+        m_world->m_broadPhaseDispatcher->removePairs(delPairs.begin(), delPairs.getSize());
+        m_world->m_broadPhaseDispatcher->addPairs(newPairs.begin(), newPairs.getSize(), m_world->m_collisionFilter);
+        // listeners removed during the callbacks left null entries
+        removeNullListeners(m_overlapListeners);
+    }
+    if (m_world->m_broadPhase->m_criticalSection != 0) {
+        m_world->m_broadPhase->unlockImplementation();
+    }
+    m_world->unlockAndAttemptToExecutePendingOperations();
 }
 
 hkPhantom::~hkPhantom() {

@@ -53,6 +53,7 @@ void hkQsTransform::get4x4ColumnMajor(hkReal* m) const {
 
 // the bool it returns is "no skew", so false means the matrix couldn't be represented exactly
 hkBool hkQsTransform::set4x4ColumnMajor(const hkReal* p) {
+    int dummy __attribute__((aligned(16))) = 0; // TODO: clean up (propagation off, keeps the bool test unfolded)
     hkMathUtil::Decomposition decomposition;
     hkMathUtil::decompose4x4ColTransform(p, decomposition);
 
@@ -60,7 +61,7 @@ hkBool hkQsTransform::set4x4ColumnMajor(const hkReal* p) {
     m_rotation = decomposition.m_rotation;
     m_scale = decomposition.m_scale;
 
-    return !decomposition.m_hasSkew;
+    return !(bool)decomposition.m_hasSkew;
 }
 
 void hkQsTransform::setInverse(const hkQsTransform& t) {
