@@ -767,16 +767,18 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
 // Adds the constraint of ci to the constraints to check unless its partner of entity is already activated (8); a
 // movable partner not yet activated (state below 2) is activated (moved to the time first if untouched) and marked 2.
 // Fixed partners always add the constraint.
-static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInternal* ci, int maxPriority, hkArray<u8>* entityState,
+static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInternal* const ci, int maxPriority, hkArray<u8>* entityState,
                                               hkArray<hkEntity*>& activatedEntities,
                                               hkArray<hkConstraintInstance*>& constraintsToCheck, hkReal time) {
+    // TODO: clean up: the pushes bind to the constraint field itself (m_unk00 is untyped), so it is read after the
+    // capacity check; the target also has a (u8) step before the hkBool test.
     hkConstraintInstance* instance = (hkConstraintInstance*)ci->m_unk00;
     if (hkBool((u8)instance->m_priority >= maxPriority)) {
-        hkEntity* other = (hkEntity*)((hkUlong)entity ^ ci->m_unk04 ^ ci->m_unk08);
+        hkEntity* other = (hkEntity*)(ci->m_unk04 ^ ci->m_unk08 ^ (hkUlong)entity);
         if (other->isFixed()) {
-            constraintsToCheck.pushBack((hkConstraintInstance*)ci->m_unk00);
+            constraintsToCheck.pushBack(*(hkConstraintInstance**)&ci->m_unk00);
         } else if ((*entityState)[other->m_storageIndex] != 8) {
-            constraintsToCheck.pushBack((hkConstraintInstance*)ci->m_unk00);
+            constraintsToCheck.pushBack(*(hkConstraintInstance**)&ci->m_unk00);
             if ((*entityState)[other->m_storageIndex] < 2) {
                 activatedEntities.pushBack(other);
                 if ((*entityState)[other->m_storageIndex] == 0) {
