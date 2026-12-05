@@ -139,6 +139,42 @@ void hkConvexVerticesShape::calcStatistics(hkStatisticsCollector* collector) con
     c->endObject();
 }
 
+// The half extents of the local box rotated into world space, widened by the radius and the tolerance, around the
+// transformed box centre.
+// TODO: clean up: draft (68.7): the target allocates the temporaries upwards from he0 and keeps a dead copy of
+// out.m_min in the min temporary (the same shape as hkBoxShape::getAabb).
+void hkConvexVerticesShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
+    hkVector4 he0;
+    he0.setAll(m_aabbHalfExtents.x);
+    hkVector4 he1;
+    he1.setAll(m_aabbHalfExtents.y);
+    hkVector4 he2;
+    he2.setAll(m_aabbHalfExtents.z);
+    hkVector4 ax0;
+    ax0.setMul4(he0, xf.m_rotation.m_col0);
+    hkVector4 ax1;
+    ax1.setMul4(he1, xf.m_rotation.m_col1);
+    hkVector4 ax2;
+    ax2.setMul4(he2, xf.m_rotation.m_col2);
+    ax0.setAbs4(ax0);
+    ax1.setAbs4(ax1);
+    ax2.setAbs4(ax2);
+    hkVector4 max;
+    hkVector4 min = out.m_min;
+    hkVector4 tol;
+    tol.setAll(m_radius + tolerance);
+    ax2.add4(tol);
+    max.setAdd4(ax0, ax1);
+    max.add4(ax2);
+    hkVector4 center;
+    center._setTransformedPos(xf, m_aabbCenter);
+    min.setNeg4(max);
+    max.add4(center);
+    min.add4(center);
+    out.m_max = max;
+    out.m_min = min;
+}
+
 // One sphere of the convex radius per vertex; the vertices are stored four to a block, one lane each.
 hkVector4* hkConvexVerticesShape::getCollisionSpheres(hkVector4* out) const {
     hkVector4* sphere = out;
@@ -282,9 +318,6 @@ void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVe
     out.z = lane[8];
     out.setIntW(bestIndex);
 }
-
-// Not yet decompiled in this unit:
-//   0x802D18CC  1004  getAabb
 
 static hkStaticTypeInfo hkConvexVerticesShapeTypeInfo("hkConvexVerticesShape", hkConvexVerticesShape::finishLoadedObjecthkConvexVerticesShape, hkConvexVerticesShape::cleanupLoadedObjecthkConvexVerticesShape,
                                       hkConvexVerticesShape::getVtablehkConvexVerticesShape());

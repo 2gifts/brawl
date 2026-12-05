@@ -627,3 +627,154 @@ extern "C" void fn_802DCE20(hkGenericConstraintData* data, const int** commands,
         params->m_currentResult++;
     }
 }
+
+// hatchScheme: runs the scheme's command stream. The commands are words (the first is the opcode, operands
+// follow); data commands take their vectors from the scheme's data array, constraint commands hand the cursors to
+// the row builders above. Opcode 0 ends the stream.
+// TODO: clean up (the function is compiled without inlining: the weak accessor copies are called under their fn_
+// names, the query copy goes through the weak copy constructor, and the modifiers' slots are a stand-in class).
+extern "C" void fn_8028965C(void* dst, const void* src);
+extern "C" void* fn_802DBBB8(const void* p);
+extern "C" hkVector4* fn_802DB8A0(hkMatrix3* m, int column);
+extern "C" const hkMatrix3* fn_802DB624(const hkTransform* t);
+extern "C" hkReal fn_80295128(const void* p);
+extern "C" void fn_8029873C(void* p, hkReal v);
+extern "C" void fn_802DBB28(void* dst, const void* src);
+void hkReplacePreviousRhs(const hkConstraintQueryIn& in, hkConstraintQueryOut& out, int rowsBack, hkReal rhs);
+
+// HYPOTHESIS: the two virtual slots of the scheme's modifiers (0x0C: adjusts the parameters, 0x10: returns the new
+// right-hand side of the last row).
+struct hkGenericSchemeModifier {
+    virtual ~hkGenericSchemeModifier();
+    virtual void modifyParameters(hkGenericConstraintDataParameters* params, int operand);
+    virtual hkReal getRhs(hkGenericConstraintDataParameters* params, int operand);
+};
+
+typedef void (*hkGenericSchemeCommand)(hkGenericConstraintData* data, const int** commands, hkVector4** values,
+                                       hkGenericConstraintDataScheme* scheme,
+                                       hkGenericConstraintDataParameters* params, const hkConstraintQueryIn& in,
+                                       hkConstraintQueryOut& out);
+#define HK_SCHEME_COMMAND(fn) ((hkGenericSchemeCommand)(void*)(fn))
+
+#pragma push
+#pragma dont_inline on
+void hkGenericConstraintData::hatchScheme(hkGenericConstraintDataScheme* scheme, const hkConstraintQueryIn& in,
+                                          hkConstraintQueryOut& out) {
+    u8 inCopy[sizeof(hkConstraintQueryIn)] __attribute__((aligned(16)));
+    fn_8028965C(inCopy, &in);
+    hkGenericConstraintDataParameters params;
+    params.m_currentResult = 0;
+    params.m_rbA = (const hkTransform*)fn_802DBBB8(&((hkConstraintQueryIn*)inCopy)->m_transformA);
+    params.m_rbB = (const hkTransform*)fn_802DBBB8(&((hkConstraintQueryIn*)inCopy)->m_transformB);
+    const int* commands = (const int*)fn_802DD4F8((void* const*)&scheme->m_commands);
+    hkVector4* data = (hkVector4*)fn_802DD500((void* const*)&scheme->m_data);
+    hkGenericSchemeModifier** modifiers = (hkGenericSchemeModifier**)fn_802DD508((void* const*)&scheme->m_modifiers);
+#define q (*(const hkConstraintQueryIn*)inCopy)
+    for (;; commands++) {
+        switch (*commands) {
+        case 3: {
+            hkVector4* column = fn_802DB8A0(&params.m_constraintBasisW, *++commands);
+            fn_802DC6F8((float*)column, (const float*)fn_802DB624(params.m_rbA), (const float*)data);
+            data++;
+            break;
+        }
+        case 4: {
+            hkVector4* column = fn_802DB8A0(&params.m_constraintBasisW, *++commands);
+            fn_802DC6F8((float*)column, (const float*)fn_802DB624(params.m_rbB), (const float*)data);
+            data++;
+            break;
+        }
+        case 5:
+            *fn_802DB8A0(&params.m_constraintBasisW, *++commands) = *data;
+            data++;
+            break;
+        case 6:
+            HK_SCHEME_COMMAND(jj_fn_802DC764::fn_802DC764)(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 7:
+            HK_SCHEME_COMMAND(jj_fn_802DBFD0::fn_802DBFD0)(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 8: {
+            const hkMatrix3* m = (const hkMatrix3*)data;
+            data += 3;
+            params.m_basisAw.setMul(*fn_802DB624(params.m_rbA), *m);
+            break;
+        }
+        case 9: {
+            const hkMatrix3* m = (const hkMatrix3*)data;
+            data += 3;
+            params.m_basisBw.setMul(*fn_802DB624(params.m_rbB), *m);
+            break;
+        }
+        case 10:
+            fn_802DC834((float*)&params.m_basisAw, (const float*)fn_802DB624(params.m_rbA));
+            break;
+        case 11:
+            fn_802DC834((float*)&params.m_basisBw, (const float*)fn_802DB624(params.m_rbB));
+            break;
+        case 12:
+            HK_SCHEME_COMMAND(jj_fn_802DC898::fn_802DC898)(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 13:
+            HK_SCHEME_COMMAND(jj_fn_802DCA2C::fn_802DCA2C)(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 16:
+            HK_SCHEME_COMMAND(jj_fn_802DCBD8::fn_802DCBD8)(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 17:
+            HK_SCHEME_COMMAND(jj_fn_802DCCC8::fn_802DCCC8)(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 18:
+            fn_802DCE20(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 19:
+            fn_802DCFE4(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 14:
+            fn_802DD0C8(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 15:
+            fn_802DD2C8(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 20:
+            fn_802DD45C(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 21:
+            fn_802DC144(this, &commands, &data, scheme, &params, q, out);
+            break;
+        case 1:
+            params.m_pivotAw.setTransformedPos(*params.m_rbA, *data);
+            data++;
+            break;
+        case 2:
+            params.m_pivotBw.setTransformedPos(*params.m_rbB, *data);
+            data++;
+            break;
+        case 22: {
+            hkReal scale = (*data)(0);
+            data++;
+            fn_8029873C(inCopy + 0x20, scale * fn_80295128(inCopy + 0x20));
+            break;
+        }
+        case 23:
+            fn_802DBB28(inCopy + 0x20, (const u8*)&in + 0x20);
+            break;
+        case 24: {
+            int operand = *++commands;
+            (*modifiers)->modifyParameters(&params, operand);
+            modifiers++;
+            break;
+        }
+        case 25: {
+            int operand = *++commands;
+            hkReplacePreviousRhs(q, out, 1, (*modifiers)->getRhs(&params, operand));
+            modifiers++;
+            break;
+        }
+        case 0:
+            return;
+        }
+    }
+#undef q
+}
+#pragma pop

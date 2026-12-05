@@ -37,6 +37,71 @@ void hkContactPoint::setDistance(hkReal distance) {
     m_normal.w = distance;
 }
 
+// TODO: clean up: draft (99.4): the cross product and the perpendicular index take other registers and the
+// normalize compare has its operands swapped; `dist` is declared early only for its register.
+// Closest points of the two capsule axes. Fails (returns 1) when they are farther apart than the radii plus the
+// tolerance. The normal is the difference of the closest points, or for (near) parallel axes the cross product
+// of the axes, or any vector perpendicular to the first axis when the axes overlap.
+hkResult hkCollideCapsuleUtilClostestPointCapsVsCaps(const hkVector4* capsA, hkReal capsARadius, const hkVector4* capsB,
+                                                     hkReal capsBRadius, hkReal collisionTolerance, hkContactPoint& cpoint) {
+    hkVector4 dA;
+    dA.setSub4(capsA[1], capsA[0]);
+    hkVector4 dB;
+    dB.setSub4(capsB[1], capsB[0]);
+    hkCollideTriangleUtil::ClosestLineSegLineSegResult result;
+    int flags = hkCollideTriangleUtil::closestLineSegLineSeg(capsA[0], dA, capsB[0], dB, result);
+    hkReal dist;
+    hkReal radiusSum = capsARadius + capsBRadius;
+    hkReal maxDist = collisionTolerance + radiusSum;
+    if (result.m_distanceSquared > maxDist * maxDist) {
+        return 1;
+    }
+    dist = 1.0f / hkVector4_sqrtInverse(result.m_distanceSquared);
+    if (flags) {
+        if (result.m_distanceSquared > 0.0f) {
+            cpoint.m_normal = result.m_closestAminusClosestB;
+            goto normalize;
+        }
+    } else {
+        hkVector4 cross;
+        cross.setCross(dA, dB);
+        if (cross.lengthSquared3() > HK_REAL_EPSILON) {
+            if (cross.dot3(result.m_closestAminusClosestB) < 0.0f) {
+                cross.setNeg4(cross);
+            }
+            cpoint.m_normal = cross;
+            goto normalize;
+        }
+    }
+    {
+        hkVector4& normal = cpoint.m_normal;
+        hkReal ax = (hkReal)fabs(dA.x);
+        hkReal ay = (hkReal)fabs(dA.y);
+        hkReal az = (hkReal)fabs(dA.z);
+        int k = 0;
+        int i = 1;
+        int j = 2;
+        if (ay < ax) {
+            ax = ay;
+            i = 0;
+            k = 1;
+        }
+        if (az < ax) {
+            j = k;
+            k = 2;
+        }
+        normal(k) = 0.0f;
+        normal.w = 0.0f;
+        normal(i) = dA(j);
+        normal(j) = -dA(i);
+    }
+normalize:
+    cpoint.m_normal.normalize3();
+    cpoint.m_position.setAddMul4(result.m_closestPointA, cpoint.m_normal, capsBRadius - dist);
+    cpoint.setDistance(dist - radiusSum);
+    return 0;
+}
+
 // Plane directions of the triangle's three edges (rows of the rotation, w = plane offset) and its normal
 // (out-of-line copy at 0x80324148, not written yet).
 void hkCollideCapsuleUtil_calcTrianglePlaneDirections(const hkVector4* triVertices,
