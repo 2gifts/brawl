@@ -97,6 +97,15 @@ extern "C" void fn_802DB984(int* destination, const int* source)
 // hkTransform::getRotation / hkRotation ctor (bare blr)
 // TODO: cleanup (shape from jj-link/brawl fn_802DB624)
 extern "C" void* fn_802DB624(void* t) { return t; }
+
+// The weak hkQuaternion::setMul copy is called out of line by buildJacobian (not yet decompiled).
+// TODO: clean up (stand-in caller that makes the compiler emit the weak copy).
+#pragma push
+#pragma dont_inline on
+void hkPoweredChainData_quaternionMul(hkQuaternion& out, const hkQuaternion& q0, const hkQuaternion& q1) {
+    out.setMul(q0, q1);
+}
+#pragma pop
 // TODO: cleanup (shape from jj-link/brawl fn_802DB878)
 extern "C" void fn_802DB878(void*) {}
 // hkConstraintInstance::getEntityA, hkArray<hkEntity*>::getSize, hkEntity::getMotion, hkMotion::getTransform,
@@ -482,6 +491,18 @@ extern "C" void* fn_802DBAD4(void** p, int index) {
 }
 } // namespace jj_fn_802DBAD4
 
+// hkArray<4-byte>::pushBackUnchecked (weak copy).
+struct hkWordArray_802DBAE4 {
+    int* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+};
+
+extern "C" void fn_802DBAE4(hkWordArray_802DBAE4* array, const int* value) {
+    int& slot = array->m_data[array->m_size++];
+    slot = *value;
+}
+
 // fn_802DBB04: body from https://github.com/jj-link/brawl src/havok/fn_802DBB04.cpp (namespaced).
 namespace jj_fn_802DBB04 {
 // TODO: cleanup (shape from jj-link/brawl fn_802DBB04)
@@ -526,6 +547,15 @@ extern "C" void fn_802DBB40(int* destination, const int* source)
     *destination = *source;
 }
 } // namespace jj_fn_802DBB40
+
+// hkArray<4-byte>::pushBack (weak copy).
+extern "C" void fn_802DBB4C(hkWordArray_802DBAE4* array, const int* value) {
+    if (array->m_size == (array->m_capacityAndFlags & 0x3FFFFFFF)) {
+        hkArrayUtil::_reserveMore((hkArrayBase*)array, 4);
+    }
+    int& slot = array->m_data[array->m_size++];
+    slot = *value;
+}
 
 // fn_802DBBB8: body from https://github.com/jj-link/brawl src/havok/fn_802DBBB8.cpp (namespaced).
 namespace jj_fn_802DBBB8 {
