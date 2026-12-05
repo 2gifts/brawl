@@ -25,8 +25,11 @@ struct hkCylinderShape : hkConvexShape {
     // The smallest value of a 0.01 sweep that hkMath::hkFloatToInt rounds up to 1; the threshold is set from it
     // the first time a cylinder is constructed (-1 until then).
     static hkReal minValueRoundedUpTo1();
-    static void assertRoundUpThreshold(); // empty in this build
+    static void assertRoundUpThreshold(hkReal threshold); // empty in this build; getSupportingVertex passes the threshold
     static hkReal s_intRoundUpThreshold;
+    // Virtual tesselation of the cylinder walls (vertex ids hold the angle cell) and its inverse.
+    static hkReal s_virtualTesselationParameter;
+    static hkReal s_virtualTesselationParameterInv;
 
     hkReal getCylinderRadius() const;
     // The two ends of the axis, vertexA and vertexB (map name hkCylinderShape__getVertex).

@@ -16,7 +16,7 @@ struct hkCapsuleTriangleAgent3Data {
     u16 m_contactPointId[3];                                       // 0x00
     u8 unk06[2];                                                   // 0x06
     hkCollideTriangleUtil::PointTriangleDistanceCache m_triangleCache; // 0x08
-    u8 unk18[8];                                                   // 0x18
+    u8 unk1C[4];                                                   // 0x1C
 };
 
 enum {

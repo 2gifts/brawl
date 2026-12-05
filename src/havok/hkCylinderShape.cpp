@@ -27,6 +27,8 @@
 #include <havok/hkCapsuleShape.h>
 #include <havok/hkCdPoint.h>
 
+hkReal hkCylinderShape::s_virtualTesselationParameter = 2.6874115f;
+hkReal hkCylinderShape::s_virtualTesselationParameterInv = 0.37210527f;
 hkReal hkCylinderShape::s_intRoundUpThreshold = -1.0f;
 
 void hkCylinderShape::finishLoadedObjecthkCylinderShape(void* p) {
@@ -66,8 +68,12 @@ hkReal hkCylinderShape::minValueRoundedUpTo1() {
 }
 #pragma pop
 
-void hkCylinderShape::assertRoundUpThreshold() {
+// BYTES: called out of line by getSupportingVertex.
+#pragma push
+#pragma auto_inline off
+void hkCylinderShape::assertRoundUpThreshold(hkReal threshold) {
 }
+#pragma pop
 
 // BYTES: called out of line by the loaded-object helpers above.
 #pragma push
@@ -81,6 +87,124 @@ hkCylinderShape::hkCylinderShape(hkFinishLoadedObjectFlag flag) {
 
 hkReal hkCylinderShape::getCylinderRadius() const {
     return m_cylRadius;
+}
+
+// The vertex of the virtual tesselation furthest along the direction: the angle around the axis is quantized into
+// cells of the first octant (see convertVertexIdsToVertices for the id layout).
+void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
+    // TODO: clean up (the aligned local only switches copy propagation off: the materialized hkBool tests).
+    // Draft: the vertex base pointer is hoisted into r31 (target forms it after the decode), costing r28/f29 saves.
+    int dummy __attribute__((aligned(16))) = 0;
+    hkReal d1 = m_perpendicular1.dot3(direction);
+    hkReal d2 = m_perpendicular2.dot3(direction);
+    hkVector4 axis;
+    axis.setSub4(m_vertexB, m_vertexA);
+    hkReal lenSq = d2 * d2 + d1 * d1;
+    hkReal c;
+    hkReal s;
+    if (lenSq >= 1.4210855e-14f) {
+        hkReal inv = hkVector4_sqrtInverse(lenSq);
+        s = d2 * inv;
+        c = d1 * inv;
+    } else {
+        s = 0.0f;
+        c = 1.0f;
+    }
+    int positive2 = s >= 0.0f;
+    int positive1 = c >= 0.0f;
+    hkReal absS = (hkReal)__fabs(s);
+    hkReal absC = (hkReal)__fabs(c);
+    int swap = absS <= absC;
+    hkReal value = swap ? absS : absC;
+    int id = ((axis.dot3(direction) <= 0.0f) << 7) + (positive2 << 6) + (positive1 << 5) + (swap << 4);
+    assertRoundUpThreshold(s_intRoundUpThreshold);
+    id += hkMath::hkFloatToInt(0.05f + (value * s_virtualTesselationParameter - s_intRoundUpThreshold));
+
+    hkReal a = (hkReal)(id & 0xf);
+    a += 0.5f;
+    a *= s_virtualTesselationParameterInv;
+    hkBool dswap = (id >> 4) & 1;
+    hkBool datA = (id >> 7) & 1;
+    hkBool dpositive2 = (id >> 6) & 1;
+    hkBool dpositive1 = (id >> 5) & 1;
+    hkReal f1;
+    hkReal f2;
+    if (dswap) {
+        f1 = 1.0f / hkVector4_sqrtInverse(1.0f - a * a);
+        f2 = a;
+    } else {
+        f1 = a;
+        f2 = 1.0f / hkVector4_sqrtInverse(1.0f - a * a);
+    }
+    if (dpositive2) {
+    } else {
+        f2 = -f2;
+    }
+    if (dpositive1) {
+    } else {
+        f1 = -f1;
+    }
+    hkVector4 p2;
+    hkVector4 p1;
+    p1.setMul4(f1, m_perpendicular1);
+    p2.setMul4(f2, m_perpendicular2);
+    hkVector4 radial;
+    radial.setAdd4(p1, p2);
+    radial.mul4(m_cylRadius);
+    {
+        const hkVector4* vertices = &m_vertexA;
+        out.setAdd4(vertices[1 - datA], radial);
+    }
+    out.setIntW(id);
+}
+
+// A vertex id holds the angle cell of the virtual tesselation in bits 0-3, the quadrant in bits 4-6 (bit 4 swaps the
+// two perpendicular factors, bits 5/6 keep their signs) and the end of the axis in bit 7 (set: vertexA).
+// TODO: clean up: near match; the target keeps 1 - a * a in f1 and gives the first branch's infinity word the lower
+// stack slot.
+void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
+    // TODO: clean up (the aligned local only switches copy propagation off: the materialized hkBool tests).
+    int dummy __attribute__((aligned(16))) = 0;
+    const hkVector4* vertices = &m_vertexA;
+    for (int i = numIds - 1; i >= 0; i--) {
+        int id = ids[0];
+        hkReal a = (hkReal)(id & 0xf);
+        a += 0.5f;
+        a *= s_virtualTesselationParameterInv;
+        hkBool swap = (id >> 4) & 1;
+        hkBool atA = (id >> 7) & 1;
+        hkBool positive2 = (id >> 6) & 1;
+        hkBool positive1 = (id >> 5) & 1;
+        hkReal f1;
+        hkReal f2;
+        if (swap) {
+            f1 = 1.0f / hkVector4_sqrtInverse(1.0f - a * a);
+            f2 = a;
+        } else {
+            f1 = a;
+            f2 = 1.0f / hkVector4_sqrtInverse(1.0f - a * a);
+        }
+        if (positive2) {
+        } else {
+            f2 = -f2;
+        }
+        if (positive1) {
+        } else {
+            f1 = -f1;
+        }
+        hkVector4 p2;
+        hkVector4 p1;
+        p1.setMul4(f1, m_perpendicular1);
+        p2.setMul4(f2, m_perpendicular2);
+        hkVector4 radial;
+        radial.setAdd4(p1, p2);
+        radial.mul4(m_cylRadius);
+        const hkVector4& v = vertices[1 - atA];
+        out->setAdd4(v, radial);
+        out->setIntW(ids[0]);
+        ids++;
+        out++;
+    }
 }
 
 void hkCylinderShape::getFirstVertex(hkVector4& out) const {
@@ -255,8 +379,6 @@ void hkCylinderShape::calcStatistics(hkStatisticsCollector* collector) const {
 //   0x802D2714   132  minValueRoundedUpTo1
 //   0x802D2798     4  assertRoundUpThreshold
 //   0x802D279C    96  __ct
-//   0x802D2804  1080  getSupportingVertex
-//   0x802D2C3C   740  convertVertexIdsToVertices
 //   0x802D2F60  1304  getCollisionSpheres
 //   0x802D3478  1720  getAabb
 //   0x802D45D0   100  calcStatistics

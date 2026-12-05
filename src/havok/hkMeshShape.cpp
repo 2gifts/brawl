@@ -131,8 +131,43 @@ void hkMeshShape::getAabb(const hkTransform& localToWorld, hkReal tolerance, hkA
     out.m_max.add4(tol4);
 }
 
+#include <havok/hkTriangleShape.h>
+
+// Builds the key's triangle (scaled vertices, w = 0) in the buffer.
+const hkShape* hkMeshShape::getChildShape(u32 key, ShapeBuffer& buffer) const {
+    // TODO: clean up (the aligned local only switches copy propagation off: the materialized striding-type test).
+    int dummy __attribute__((aligned(16))) = 0;
+    int triangleIndex = key & (0xffffffff >> m_numBitsForSubpartIndex);
+    int subpartIndex = key >> (32 - m_numBitsForSubpartIndex);
+    const hkMeshShapeSubpart& part = m_subparts[subpartIndex];
+    const hkReal* p0;
+    const hkReal* p1;
+    const hkReal* p2;
+    if (part.m_stridingType == hkMeshShapeSubpart::INDICES_INT16) {
+        const u16* tri = (const u16*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        p0 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[0]);
+        p1 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[1]);
+        p2 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[2]);
+    } else {
+        const int* tri = (const int*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        p0 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[0]);
+        p1 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[1]);
+        p2 = (const hkReal*)((const char*)part.m_vertexBase + part.m_vertexStriding * tri[2]);
+    }
+    hkVector4 v0;
+    v0.set(p0[0] * m_scaling.x, p0[1] * m_scaling.y, p0[2] * m_scaling.z, 0.0f);
+    hkVector4 v1;
+    v1.set(p1[0] * m_scaling.x, p1[1] * m_scaling.y, p1[2] * m_scaling.z, 0.0f);
+    hkVector4 v2;
+    v2.set(p2[0] * m_scaling.x, p2[1] * m_scaling.y, p2[2] * m_scaling.z, 0.0f);
+    hkTriangleShape* triangle = ::new (buffer) hkTriangleShape(m_radius);
+    triangle->m_vertexA = v0;
+    triangle->m_vertexB = v1;
+    triangle->m_vertexC = v2;
+    return triangle;
+}
+
 // Not yet decompiled in this unit:
-//   0x802D54A0   508  getChildShape
 //   0x802D5AB0   244  addSubpart
 //   0x802D5BA4   180  calcStatistics
 
@@ -235,11 +270,9 @@ extern "C" void fn_802D5AB0(Object* self, const Entry* src) {
 
 // fn_802D5CAC: body from https://github.com/jj-link/brawl src/havok/fn_802D5CAC.cpp (namespaced).
 namespace jj_fn_802D5CAC {
-extern "C" void fn_802D54A0(void*);
-
-// TODO: cleanup (shape from jj-link/brawl fn_802D5CAC)
-extern "C" void fn_802D5CAC(void* self) {
-    fn_802D54A0(reinterpret_cast<u8*>(self) - 0xc);
+// TODO: cleanup: the container interface thunk of getChildShape (shape from jj-link/brawl fn_802D5CAC)
+extern "C" const hkShape* fn_802D5CAC(void* self, u32 key, hkShapeContainer::ShapeBuffer& buffer) {
+    return ((const hkMeshShape*)(reinterpret_cast<u8*>(self) - 0xc))->hkMeshShape::getChildShape(key, buffer);
 }
 } // namespace jj_fn_802D5CAC
 

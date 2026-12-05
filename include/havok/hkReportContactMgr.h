@@ -14,10 +14,12 @@ struct hkReportContactMgr : hkDynamicsContactMgr {
     hkWorld* m_world;      // 0x08 (copied from the factory)
     const void* m_ownerA; // 0x0C: owner object of the first collidable
     const void* m_ownerB; // 0x10: owner object of the second collidable
-    u16 m_maxContacts;    // 0x14: smaller of the two owners' u16 at 0x92 (HYPOTHESIS: contact point limit)
+    s16 m_maxContacts;    // 0x14: smaller of the two owners' u16 at 0x92 (HYPOTHESIS: contact point limit)
 
     hkReportContactMgr(hkWorld* world, const void* ownerA, const void* ownerB);
     virtual ~hkReportContactMgr();
+    virtual u16 addContactPoint(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput& input,
+                                hkProcessCollisionOutput& output, const hkGskCache* cache, hkContactPoint& cp);
 
     // Factory that creates a hkReportContactMgr for a pair of collidables (0x0C bytes).
     struct Factory : hkContactMgrFactory {

@@ -41,3 +41,30 @@ void hkCollideTriangleUtil::setupClosestPointTriangleCache(const hkVector4* tri,
     hkReal s = 1.0f / hkRsqrtApprox(nn);
     cache->w = 1.0f / s;
 }
+
+// Reciprocal lengths of the three edges and of the triangle normal, plus the normal length.
+void hkCollideTriangleUtil::setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache) {
+    hkVector4 e2;
+    e2.setSub4(triangle[2], triangle[1]);
+    hkVector4 e0;
+    e0.setSub4(triangle[0], triangle[2]);
+    hkVector4 e1;
+    e1.setSub4(triangle[1], triangle[0]);
+    hkVector4 normal;
+    normal.setCrossLegacy(e2, e0);
+    hkVector4 lenSq;
+    lenSq.x = e2.lengthSquared3();
+    lenSq.y = e0.lengthSquared3();
+    lenSq.z = e1.lengthSquared3();
+    lenSq.w = normal.lengthSquared3();
+    hkVector4 inv;
+    inv.x = hkVector4_sqrtInverse(lenSq.x);
+    inv.y = hkVector4_sqrtInverse(lenSq.y);
+    inv.z = hkVector4_sqrtInverse(lenSq.z);
+    inv.w = hkVector4_sqrtInverse(lenSq.w);
+    cache.m_invEdgeLen[0] = inv.x;
+    cache.m_invEdgeLen[1] = inv.y;
+    cache.m_invEdgeLen[2] = inv.z;
+    cache.m_invNormalLen = inv.w;
+    cache.m_normalLen = inv.w * lenSq.w;
+}

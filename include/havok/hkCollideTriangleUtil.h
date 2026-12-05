@@ -6,11 +6,12 @@
 // Triangle and segment closest-point helpers (Havok hkCollideTriangleUtil). Static functions, no state.
 // Parameter and result layouts are HYPOTHESIS until the callers are recovered.
 struct hkCollideTriangleUtil {
-    // Per-triangle cache read by hkCollideCapsuleUtil_calcTrianglePlaneDirections (16 bytes). HYPOTHESIS: the
-    // members (the Havok names of the edge-length reciprocals and the normal length).
+    // Per-triangle cache read by hkCollideCapsuleUtil_calcTrianglePlaneDirections (0x14 bytes, written by
+    // setupPointTriangleDistanceCache). HYPOTHESIS: the member names.
     struct PointTriangleDistanceCache {
-        hkReal m_invEdgeLen[3];
-        hkReal m_normalLen;
+        hkReal m_invEdgeLen[3]; // 0x00: 1/|v2-v1|, 1/|v0-v2|, 1/|v1-v0|
+        hkReal m_invNormalLen;  // 0x0C: 1/|n|, n = (v2-v1) x (v0-v2)
+        hkReal m_normalLen;     // 0x10: |n|
     };
 
     // Result record of closestLineSegLineSeg. hkCollideCapsuleUtilCapsVsTri reads the closest point on the first

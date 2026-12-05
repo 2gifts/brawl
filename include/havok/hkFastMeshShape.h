@@ -13,4 +13,5 @@ struct hkFastMeshShape : hkMeshShape {
     static void finishLoadedObjecthkFastMeshShape(void* p);
     static void cleanupLoadedObjecthkFastMeshShape(void* p);
     static const void* getVtablehkFastMeshShape();
+    virtual const hkShape* getChildShape(u32 key, ShapeBuffer& buffer) const;
 };

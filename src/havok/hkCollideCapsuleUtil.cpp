@@ -256,6 +256,52 @@ void hkCollideCapsuleUtilCapsVsTri(const hkVector4* capsAPoints, hkReal capsARad
 }
 #pragma pop
 
+// In-place transpose of the 3x3 part (the w lanes stay).
+static inline void hkCollideCapsuleUtil_transpose3(hkMatrix3& m) {
+    hkReal t;
+    t = m(0, 1);
+    m(0, 1) = m(1, 0);
+    m(1, 0) = t;
+    t = m(0, 2);
+    m(0, 2) = m(2, 0);
+    m(2, 0) = t;
+    t = m(1, 2);
+    m(1, 2) = m(2, 1);
+    m(2, 1) = t;
+}
+
+// Draft (about 40%): the target loads the cache scalars up front and orders the products differently.
+// The unit edges e0 = v2 - v1, e1 = v0 - v2, e2 = v1 - v0 and the unit normal n = e0 x e1 (lengths from the cache).
+// Row i of the rotation is the inward edge plane direction e_i x n, its w lane the normal; the translation holds
+// the plane offset of the first edge.
+void hkCollideCapsuleUtil_calcTrianglePlaneDirections(const hkVector4* triVertices,
+                                                      const hkCollideTriangleUtil::PointTriangleDistanceCache& cache,
+                                                      hkTransform& planeEquationsOut, hkVector4& normalOut) {
+    hkVector4 e0;
+    e0.setSub4(triVertices[2], triVertices[1]);
+    hkVector4 e1;
+    e1.setSub4(triVertices[0], triVertices[2]);
+    hkVector4 e2;
+    e2.setSub4(triVertices[1], triVertices[0]);
+    hkVector4 normal;
+    normal.setCross(e0, e1);
+    normal.mul4(cache.m_invNormalLen);
+    normalOut = normal;
+    e0.mul4(cache.m_invEdgeLen[0]);
+    e1.mul4(cache.m_invEdgeLen[1]);
+    e2.mul4(cache.m_invEdgeLen[2]);
+    hkMatrix3& rot = planeEquationsOut.m_rotation;
+    rot.getColumn(0).setCross(e0, normal);
+    rot.getColumn(1).setCross(e1, normal);
+    rot.getColumn(2).setCross(e2, normal);
+    hkCollideCapsuleUtil_transpose3(rot);
+    rot(3, 0) = normalOut.x;
+    rot(3, 1) = normalOut.y;
+    rot(3, 2) = normalOut.z;
+    planeEquationsOut.m_translation.setZero4();
+    planeEquationsOut.m_translation.x = -cache.m_invEdgeLen[0] * cache.m_normalLen;
+}
+
 // The table holds the predecessors at [0..2] and the successors at [2..4].
 int hkCollideTriangleUtil::getNextModulo3(int i) {
     return lbl_805A47DC[i + 2];
@@ -263,6 +309,65 @@ int hkCollideTriangleUtil::getNextModulo3(int i) {
 
 int hkCollideTriangleUtil::getPrevModulo3(int i) {
     return lbl_805A47DC[i];
+}
+
+// Draft: the target schedules the first dot products differently (no f31 save).
+// Closest points of the segments a + t*dA and b + u*dB (t, u in [0, 1]). The flags tell which end clamped the
+// result: 1 / 2 for t = 1 / 0, 4 / 8 for u = 1 / 0.
+int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
+                                                 const hkVector4& dB, ClosestLineSegLineSegResult& result) {
+    hkVector4 d;
+    d.setSub4(b, a);
+    hkReal ab = dB.dot3(dA);
+    hkReal aa = dA.dot3(dA);
+    hkReal bb = dB.dot3(dB);
+    hkReal ad = dA.dot3(d);
+    hkReal bd = dB.dot3(d);
+    hkReal det = aa * bb - ab * ab;
+    hkReal t = ad * bb - bd * ab;
+    hkReal absDet = (hkReal)__fabs(det);
+    int flags;
+    if (t * absDet >= absDet * absDet) {
+        t = 1.0f;
+        flags = 1;
+    } else if (t <= 0.0f) {
+        t = 0.0f;
+        flags = 2;
+    } else if (absDet > 9.536743e-07f * (aa * bb + ab * ab)) {
+        t = t / absDet;
+        flags = 0;
+    } else {
+        t = 1.0f;
+        flags = 1;
+    }
+    hkReal u = t * ab - bd;
+    if (u >= bb) {
+        u = 1.0f;
+        flags = 4;
+    } else if (u <= 0.0f) {
+        u = 0.0f;
+        flags = 8;
+    } else {
+        u = u / bb;
+        goto done;
+    }
+    t = u * ab + ad;
+    if (t <= 0.0f) {
+        t = 0.0f;
+        flags |= 2;
+    } else if (t >= aa) {
+        t = 1.0f;
+        flags |= 1;
+    } else {
+        t = t / aa;
+    }
+done:
+    result.m_closestPointA.setAddMul4(a, dA, t);
+    hkVector4 pointB;
+    pointB.setAddMul4(b, dB, u);
+    result.m_closestAminusClosestB.setSub4(result.m_closestPointA, pointB);
+    result.m_distanceSquared = result.m_closestAminusClosestB.lengthSquared3();
+    return flags;
 }
 
 // Closest point on the segment a..b to p. The parameter is the projection of (p - a) on (b - a).
