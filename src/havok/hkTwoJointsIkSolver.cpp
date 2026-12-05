@@ -99,7 +99,7 @@ hkBool hkTwoJointsIkSolver::solve(const Setup& setup, hkPose& pose) {
 
 #pragma pop
 
-// TODO: clean up (96.99: FPR colouring and the +inf temp slot order of the two inline square roots).
+// TODO: clean up (97.03: FPR colouring of the first square root argument and the product temporaries).
 // Out-of-line weak copy (inlined helpers, unlike solve): from.dot3(to) blended towards 1 by the gain, identity
 // when nearly parallel, the flipped rotation when nearly opposite, otherwise half the damped angle around from x to.
 void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from, const hkVector4& to) {
@@ -118,17 +118,8 @@ void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from,
         // the inlined hkQuaternion::normalize
         hkReal len2 = q.m_vec.x * q.m_vec.x + q.m_vec.y * q.m_vec.y + q.m_vec.z * q.m_vec.z + q.m_vec.w * q.m_vec.w;
         hkReal inv = 0.0f;
-        if (!len2) {
-        } else if (len2 <= 0.0f) {
-            union {
-                u32 i;
-                hkReal f;
-            } inf;
-            inf.i = 0x7F800000;
-            inv = inf.f;
-        } else {
-            hkReal y0 = (hkReal)__frsqrte(len2);
-            inv = (0.5f * y0) * (3.0f - y0 * (len2 * y0));
+        if (len2 != inv) {
+            inv = hkVector4_sqrtInverse(len2);
         }
         q.m_vec.x *= inv;
         q.m_vec.y *= inv;
