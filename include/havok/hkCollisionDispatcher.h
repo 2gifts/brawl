@@ -119,13 +119,33 @@ struct hkCollisionDispatcher : hkReferencedObject {
     };
     hkArray<ShapeInheritance> m_shapeInheritance; // 0x1C18, released by the destructor
     void* m_buffers[4]; // 0x1C24..0x1C30 lookup buffers from the memory allocator; released by disableDebugging
-
-    hkCollisionDispatcher(int unk8Value);
-    virtual ~hkCollisionDispatcher();
+    u8 m_unk1C34[0x1C3C - 0x1C34]; // 0x1C34 not recovered (hkWorld's constructor allocates 0x1C3C bytes)
 
     // Creation function of a table entry (hkAgentFuncs::create).
     typedef hkCollisionAgent* (*CreateFunc)(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& input,
                                             hkContactMgr* mgr);
+
+    // fn_802CB910 (hkWorld's constructor passes hkNullAgent::createNullAgent and its default contact manager factory).
+    hkCollisionDispatcher(CreateFunc defaultCreationFunction, hkContactMgrFactory* defaultContactMgrFactory);
+    virtual ~hkCollisionDispatcher();
+
+    // Input of initCollisionQualityInfo (0x1C bytes, built on the stack by hkWorld's constructor).
+    // HYPOTHESIS: the names (Havok's hkCollisionDispatcher::InitCollisionQualityInfo).
+    struct InitCollisionQualityInfo {
+        hkReal m_gravityLength;                  // 0x00
+        hkReal m_collisionTolerance;             // 0x04
+        hkReal m_minDeltaTime;                   // 0x08
+        hkReal m_maxLinearVelocity;              // 0x0C
+        u16 m_defaultConstraintPriority;         // 0x10
+        u16 m_toiConstraintPriority;             // 0x12
+        u16 m_toiHigherConstraintPriority;       // 0x14
+        u16 m_toiForcedConstraintPriority;       // 0x16
+        hkBool m_wantContinuousCollisionDetection;            // 0x18
+        hkBool m_enableNegativeManifoldTims;                  // 0x19
+        hkBool m_enableNegativeToleranceToCreateNon4dContacts; // 0x1A
+    };
+    // fn_802CCB1C: fills m_collisionQualityInfo
+    void initCollisionQualityInfo(InitCollisionQualityInfo& input);
 
     // Creates the agent registered for the shape types of the pair; the predictive table when the input asks for it.
     hkCollisionAgent* getNewCollisionAgent(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& input,

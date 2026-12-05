@@ -12,6 +12,12 @@ struct hkAabb;
 // phase destructor frees one byte (allocator class 0x13).
 struct hkCriticalSection {
     HK_DECLARE_SIZED_DELETE(0x13)
+    // hkWorld's constructor news one when it creates the simulation (one byte, class 0x13).
+    static void* operator new(unsigned long nbytes) {
+        return hkMemory::getInstance().allocateChunk(nbytes, 0x13);
+    }
+    // HYPOTHESIS: Havok's spin count parameter (ignored on this platform).
+    hkCriticalSection(int spinCount = 0) {}
     ~hkCriticalSection() {}
 };
 
@@ -34,6 +40,11 @@ struct hkBroadPhase : hkReferencedObject {
 
     hkBroadPhase();
     ~hkBroadPhase();
+
+    // The factory hkWorld's constructor creates its broad phase with (lbl_8059F030 in .sdata).
+    // HYPOTHESIS: the name (Havok's hkBroadPhase::s_createSweepAndPruneBroadPhaseFunction).
+    static hkBroadPhase* (*s_createSweepAndPruneBroadPhaseFunction)(const hkVector4& worldMin, const hkVector4& worldMax,
+                                                                    int numMarkers);
 
     virtual void addObject(hkBroadPhaseHandle* object, const hkAabb& aabb,
                            hkArray<hkBroadPhaseHandlePair>& pairsOut);                    // 0x10

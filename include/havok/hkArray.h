@@ -174,7 +174,8 @@ struct hkArray : hkArrayBase {
         return (T*)m_data + oldSize;
     }
     void swap(hkArray<T>& other);
-    void insertAt(int i, const T& t);
+    // Called out of line everywhere in the target (hkWorldConstraintUtil::addConstraint, hkStructureLayout).
+    void insertAt(int i, const T& t) __attribute__((never_inline));
     void insertAt(int i, const hkArray<T>& other);
 
     const T& operator[](int i) const {
