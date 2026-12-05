@@ -105,9 +105,9 @@ hkResult hkMatrix3::invert(float epsilon) {
     hkVector4 r0;
     r0.setCrossLegacy(m_col1, m_col2);
     hkVector4 r1;
-    r1.setCrossLegacy(m_col2, m_col0);
+    r1.setCross(m_col2, m_col0);
     hkVector4 r2;
-    r2.setCrossLegacy(m_col0, m_col1);
+    r2.setCross(m_col0, m_col1);
 
     const hkReal determinant = m_col0.dot3(r0);
     if ((hkReal)fabs(determinant) > epsilon * epsilon * epsilon) {
@@ -125,7 +125,7 @@ void hkMatrix3::invertSymmetric() {
     hkVector4 r0;
     r0.setCrossLegacy(m_col1, m_col2);
     hkVector4 r1;
-    r1.setCrossLegacy(m_col2, m_col0);
+    r1.setCross(m_col2, m_col0);
     hkVector4 r2;
     r2.setCrossLegacy(m_col0, m_col1);
 
