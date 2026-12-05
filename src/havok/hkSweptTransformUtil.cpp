@@ -44,15 +44,19 @@ static inline hkReal hkInfinity() {
 }
 
 // 1/sqrt(x) with the hardware estimate and one Newton step: 0 for 0, +infinity for negative x.
-static inline hkReal sqrtInverse(hkReal x) {
-    if (x == 0.0f) {
-        return 0.0f;
-    }
+static inline hkReal sqrtInverseNZ(hkReal x) {
     if (x <= 0.0f) {
         return hkInfinity();
     }
     hkReal r = (hkReal)__frsqrte(x);
     return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+static inline hkReal sqrtInverse(hkReal x) {
+    hkReal res = 0.0f;
+    if (x != res) {
+        res = sqrtInverseNZ(x);
+    }
+    return res;
 }
 
 // blends the two end rotations. the "0.75 - 0.125 * len2" thing is a quick 1/sqrt for the midpoint,
