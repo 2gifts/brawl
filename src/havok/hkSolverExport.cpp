@@ -203,7 +203,7 @@ struct Result {
     float m_rhs;
 };
 
-#define schemaWord(s) (*(const int*)(s))
+#define schemaWord(s) (*(int*)(s))
 #define schemaType(s) (schemaWord(s) >> 24)
 #define schemaSize(s) (schemaWord(s) & 0xFFFF)
 // TODO: clean up (dont_inline keeps the calls to the helpers defined above).
@@ -213,7 +213,7 @@ struct Result {
 #define EXP_A ((const jj_8029FD38::B*)accA)
 #define EXP_B ((const jj_8029FD38::B*)accB)
 
-extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* accumulators, char* jacobians,
+extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumulators, char* jacobians,
                             const float* temps) {
     float dt;
     float iterD;
@@ -238,11 +238,11 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             return;
         case 1:
         header:
-            jac = jacobians + *(const int*)(schema + 4);
-            results = *(char* const*)(schema + 0x14);
-            stride = *(const int*)(schema + 0x10);
-            accA = accumulators + *(const int*)(schema + 8);
-            accB = accumulators + *(const int*)(schema + 0xC);
+            jac = jacobians + *(int*)(schema + 4);
+            results = *(char**)(schema + 0x14);
+            stride = *(int*)(schema + 0x10);
+            accA = accumulators + *(int*)(schema + 8);
+            accB = accumulators + *(int*)(schema + 0xC);
             schema += 0x18;
             if (results == 0) {
                 // no results wanted: skip the rows of this constraint
@@ -262,7 +262,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             }
             break;
         case 19: {
-            int n = *(const u8*)(schema + 4);
+            int n = *(u8*)(schema + 4);
             schema += schemaSize(schema);
             results += stride * n;
             break;
@@ -314,7 +314,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
         case 7: {
             float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)accA, (const jj_802A0088::B*)accB,
                                                  (const jj_802A0088::J*)jac, tauD, iterD);
-            rhs = *(const float*)(schema + 4) * rhs;
+            rhs = *(float*)(schema + 4) * rhs;
             jac += 0x30;
             ((Result*)results)->m_impulse = *temps++;
             ((Result*)results)->m_rhs = rhs;
@@ -339,7 +339,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             do {
                 float rhs = jj_802A021C::fn_802A021C((const jj_802A021C::B*)accA, (const jj_802A021C::B*)accB,
                                                      (const jj_802A021C::J*)jac, dt, iterD);
-                rhs = *(const float*)(schema + 4) * rhs;
+                rhs = *(float*)(schema + 4) * rhs;
                 jac += 0x20;
                 ((Result*)results)->m_impulse = *temps++;
                 ((Result*)results)->m_rhs = rhs;
@@ -360,9 +360,9 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
         case 8: {
             // friction pair: the results go to the friction slots of the schema
             jj_8029FD38::V rhs;
-            Result* r = *(Result* const*)(schema + 4);
+            Result* r = *(Result**)(schema + 4);
             jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, &rhs.x, frictionTauD, iterD);
-            float s = *(const float*)(schema + 0x10);
+            float s = *(float*)(schema + 0x10);
             jac += 0x60;
             rhs.x *= s;
             rhs.y *= s;
@@ -370,7 +370,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             rhs.w *= s;
             r->m_impulse = temps[0];
             r->m_rhs = rhs.x;
-            int st = *(const int*)(schema + 0x14);
+            int st = *(int*)(schema + 0x14);
             schema += 0x18;
             r = (Result*)((char*)r + st);
             r->m_impulse = temps[1];
@@ -381,9 +381,9 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
         case 9: {
             // friction pair and the angular friction row
             jj_8029FD38::V rhs;
-            Result* r = *(Result* const*)(schema + 4);
+            Result* r = *(Result**)(schema + 4);
             jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, &rhs.x, frictionTauD, iterD);
-            float s = *(const float*)(schema + 0x10);
+            float s = *(float*)(schema + 0x10);
             rhs.x *= s;
             rhs.y *= s;
             rhs.z *= s;
@@ -391,13 +391,13 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             float rhs2 = jj_802A021C::fn_802A021C((const jj_802A021C::B*)accA, (const jj_802A021C::B*)accB,
                                                   (const jj_802A021C::J*)(jac + 0x60), frictionTauD, iterD);
             jac += 0x80;
-            rhs2 = *(const float*)(schema + 0x10) * rhs2;
+            rhs2 = *(float*)(schema + 0x10) * rhs2;
             r->m_impulse = temps[0];
             r->m_rhs = rhs.x;
-            r = (Result*)((char*)r + *(const int*)(schema + 0x14));
+            r = (Result*)((char*)r + *(int*)(schema + 0x14));
             r->m_impulse = temps[1];
             r->m_rhs = rhs.y;
-            r = (Result*)((char*)r + *(const int*)(schema + 0x14));
+            r = (Result*)((char*)r + *(int*)(schema + 0x14));
             schema += 0x1C;
             r->m_impulse = temps[2];
             r->m_rhs = rhs2;
@@ -408,8 +408,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             // ball socket chain: one linear row per link
             char* j = jac;
             if (results) {
-                const int* idx = (const int*)(schema + 0x10);
-                for (int i = 0; i < *(const int*)(schema + 4); i++) {
+                const int* idx = (int*)(schema + 0x10);
+                for (int i = 0; i < *(int*)(schema + 4); i++) {
                     float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + idx[i]),
                                                          (const jj_802A0088::B*)(accumulators + idx[i + 1]),
                                                          (const jj_802A0088::J*)j, dt, iterD);
@@ -419,9 +419,9 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
                     results += stride;
                 }
             } else {
-                temps += *(const int*)(schema + 4);
+                temps += *(int*)(schema + 4);
             }
-            int n = *(const int*)(schema + 4);
+            int n = *(int*)(schema + 4);
             schema += schemaSize(schema);
             jac = (char*)(((u32)(jac + n * 0x30 + n * 0xC + (n + 1) * 4) + 0xF) & ~0xF);
             break;
@@ -430,8 +430,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             // stiff spring chain: three linear rows per link
             char* j = jac;
             if (results) {
-                const int* idx = (const int*)(schema + 0x10);
-                for (int i = 0; i < *(const int*)(schema + 4) * 3; i++) {
+                const int* idx = (int*)(schema + 0x10);
+                for (int i = 0; i < *(int*)(schema + 4) * 3; i++) {
                     float rhs = jj_802A0088::fn_802A0088((const jj_802A0088::B*)(accumulators + idx[i]),
                                                          (const jj_802A0088::B*)(accumulators + idx[i + 1]),
                                                          (const jj_802A0088::J*)j, dt, iterD);
@@ -441,26 +441,27 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
                     results += stride;
                 }
             } else {
-                temps += *(const int*)(schema + 4) * 3;
+                temps += *(int*)(schema + 4) * 3;
             }
-            int n = *(const int*)(schema + 4);
+            int n = *(int*)(schema + 4);
             schema += schemaSize(schema);
             jac = jac + n * 3 * 0x30 + n * 0x90 + (n + 1) * 0x10;
             break;
         }
         case 24: {
             // powered chain: three linear and three angular rows per link, the angular ones clipped by the motors
-            const int* idx = (const int*)(schema + 0x18);
-            for (int i = 0; i < *(const int*)(schema + 8); i++) {
+            const int* idx = (int*)(schema + 0x18);
+            for (int i = 0; i < *(int*)(schema + 8); i++) {
                 (*(u8**)(schema + 4))[i] =
-                    *((const u8*)idx + *(const int*)(schema + 8) * 4 + 4 + i * 0x4C);
+                    *((const u8*)idx + *(int*)(schema + 8) * 4 + 4 + i * 0x4C);
             }
-            int n = *(const int*)(schema + 8);
+            int n = *(int*)(schema + 8);
             char* lin = jac;
             char* ang = jac + n * 3 * 0x30;
             if (results) {
+                int step = stride * 6;
                 int rec = 0;
-                for (int i = 0; i < *(const int*)(schema + 8); i++) {
+                for (int i = 0; i < *(int*)(schema + 8); i++) {
                     char* a = accumulators + idx[i];
                     char* b = accumulators + idx[i + 1];
                     for (int k = 0; k < 3; k++) {
@@ -472,37 +473,33 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
                                                        (const jj_802A021C::J*)(ang + k * 0x20), dt, iterD);
                         ((Result*)results)[k + 3].m_impulse = temps[k + 3];
                         ((Result*)results)[k + 3].m_rhs = rhs;
-                        const u8* motors = (const u8*)idx + *(const int*)(schema + 8) * 4 + 4;
+                        const u8* motors = (const u8*)idx + *(int*)(schema + 8) * 4 + 4;
                         const u8* m = motors + rec;
                         if (((m[0] >> (k * 2)) & 3) == 3) {
                             const float* mk = (const float*)(m + k * 0x18);
                             float lim = motorFactor *
                                         (mk[3] / ((const float*)(ang + k * 0x20))[3] * info.m_unk124 / mk[5]);
-                            if (!(rhs > lim)) {
-                                rhs = lim;
-                            }
+                            rhs = rhs > lim ? rhs : lim;
                             ((Result*)results)[k + 3].m_rhs = rhs;
                         }
                         if (((m[0] >> (k * 2)) & 3) == 1) {
                             const float* mk = (const float*)(m + k * 0x18);
                             float lim = motorFactor *
                                         (mk[2] / ((const float*)(ang + k * 0x20))[3] * info.m_unk124 / mk[5]);
-                            if (!(rhs < lim)) {
-                                rhs = lim;
-                            }
+                            rhs = rhs < lim ? rhs : lim;
                             ((Result*)results)[k + 3].m_rhs = rhs;
                         }
                     }
                     temps += 6;
                     lin += 0x90;
                     ang += 0x60;
-                    results += stride * 6;
+                    results += step;
                     rec += 0x4C;
                 }
             } else {
                 temps += n * 6;
             }
-            n = *(const int*)(schema + 8);
+            n = *(int*)(schema + 8);
             schema += schemaSize(schema);
             jac = jac + n * 3 * 0x30 + n * 3 * 0x20 + n * 0x3C0 + (n + 1) * 0x20 + n * 0x20;
             break;
@@ -515,7 +512,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, const char* schema, char* ac
             schema += schemaSize(schema);
             break;
         case 21:
-            schema += *(const int*)(schema + 4);
+            schema += *(int*)(schema + 4);
             break;
         }
     }
