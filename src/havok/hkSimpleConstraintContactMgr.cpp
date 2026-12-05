@@ -333,11 +333,19 @@ int hkSimpleConstraintContactMgr::addToi(const hkCdBody& a, const hkCdBody& b, c
                                          hkReal& projectedVelocity, hkContactPointMaterial& materialOut) {
     hkEntity* entityA = hkGetEntityOfBody(a);
     hkEntity* entityB = hkGetEntityOfBody(b);
-    hkReal friction = hkSimpleSqrt(entityA->m_material.m_friction * entityB->m_material.m_friction);
+    hkReal fp = entityA->m_material.m_friction * entityB->m_material.m_friction;
+    hkReal friction = hkSimpleSqrt(fp);
     materialOut.m_friction = hkMath::hkFloatToInt(256.0f * friction);
-    hkReal restitution = hkSimpleSqrt(entityA->m_material.m_restitution * entityB->m_material.m_restitution);
+    // TODO: clean up (match-only: declared B-first, assigned B-first so B loads first into f1)
+    hkReal restitutionB;
+    hkReal restitutionA;
+    restitutionB = entityB->m_material.m_restitution;
+    restitutionA = entityA->m_material.m_restitution;
+    hkReal rp = restitutionA * restitutionB;
+    hkReal restitution = hkSimpleSqrt(rp);
     materialOut.m_restitution = hkMath::hkFloatToInt(128.0f * restitution);
 
+    hkReal pv = projectedVelocity;
     hkContactPointAddedEvent event;
     event.m_bodyA = &a;
     event.m_bodyB = &b;
@@ -345,7 +353,7 @@ int hkSimpleConstraintContactMgr::addToi(const hkCdBody& a, const hkCdBody& b, c
     event.m_output = &output;
     event.m_contactPoint = &cp;
     event.m_material = &materialOut;
-    event.m_projectedVelocity = projectedVelocity;
+    event.m_projectedVelocity = pv;
     event.m_contactMgr = this;
     event.m_status = 0;
     event.m_toi = toi;

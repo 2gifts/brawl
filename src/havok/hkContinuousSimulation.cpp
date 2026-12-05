@@ -485,7 +485,7 @@ extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entit
             hkBroadPhaseHandle** handles = (hkBroadPhaseHandle**)hkThreadMemory::s_instance->allocateStack(
                 numEntities * sizeof(hkBroadPhaseHandle*));
             hkSimdReal halfTolerance = hkSimdReal(0.5f) * hkSimdReal(world->m_collisionInput->unk8);
-            HK_TIMER_SPLIT_LIST("CalcAabbs");
+            HK_TIMER_SPLIT_LIST_DECL("CalcAabbs");
             {
                 hkMotionState* motion;
                 hkEntity** entityIt = entities;
@@ -771,9 +771,9 @@ static inline void hkLs_toiActivateConstraint(hkEntity* entity, hkConstraintInte
                                               hkArray<hkEntity*>& activatedEntities,
                                               hkArray<hkConstraintInstance*>& constraintsToCheck, hkReal time) {
     // TODO: clean up: the pushes bind to the constraint field itself (m_unk00 is untyped), so it is read after the
-    // capacity check; the target also has a (u8) step before the hkBool test.
+    // capacity check; the comparison goes through (u8) and (char) before the hkBool test.
     hkConstraintInstance* instance = (hkConstraintInstance*)ci->m_unk00;
-    if (hkBool((u8)instance->m_priority >= maxPriority)) {
+    if (hkBool((char)(u8)((u8)instance->m_priority >= maxPriority))) {
         hkEntity* other = (hkEntity*)(ci->m_unk04 ^ ci->m_unk08 ^ (hkUlong)entity);
         if (other->isFixed()) {
             constraintsToCheck.pushBack(*(hkConstraintInstance**)&ci->m_unk00);

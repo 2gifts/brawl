@@ -340,7 +340,7 @@ void hkBvTreeAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody
                                            void* target) {
     hkShapeContainer::ShapeBuffer shapeBuffer;
     const u32* end;
-    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
+    HK_TIMER_BEGIN_LIST_DECL("BvTree", "QueryTree");
     const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
     const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
     hkTransform bTa;
@@ -476,7 +476,7 @@ void hkBvTreeAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& body
     hkBvAgentEntryInfo* end = m_entries.begin() + m_entries.getSize();
     hkBvAgentEntryInfo* entry = m_entries.begin();
     hkCdBody childBody(&bodyB);
-    HK_TIMER_SPLIT_LIST("NarrowPhase");
+    HK_TIMER_SPLIT_LIST_DECL("NarrowPhase");
     const hkBvTreeShape* bvTree = (const hkBvTreeShape*)bodyB.m_shape;
     const hkShapeCollection* collection = bvTree->m_collection;
     hkShapeContainer::ShapeBuffer shapeBuffer;
@@ -576,7 +576,7 @@ void hkBvTreeAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody&
                                           void* target) {
     hkShapeContainer::ShapeBuffer shapeBuffer;
     const u32* end;
-    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
+    HK_TIMER_BEGIN_LIST_DECL("BvTree", "QueryTree");
     const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
     const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
     hkTransform bTa;
@@ -613,7 +613,7 @@ void hkBvTreeAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& body
                                      void* target, void* startTarget) {
     hkShapeContainer::ShapeBuffer shapeBuffer;
     const u32* end;
-    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
+    HK_TIMER_BEGIN_LIST_DECL("BvTree", "QueryTree");
     const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
     const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
     hkTransform bTa;

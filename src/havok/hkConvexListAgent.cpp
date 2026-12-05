@@ -134,9 +134,12 @@ struct hkConvexListBody : hkCdBody {
 
     hkConvexListBody(const hkCdBody& listBody)
         : hkCdBody(&listBody) {
+        // TODO: clean up: children and key declared first (register order)
+        const hkConvexListChildInfo* children;
+        u32 key;
         const hkConvexListShapeView* list = (const hkConvexListShapeView*)listBody.m_shape;
-        u32 key = listBody.m_shapeKey;
-        const hkConvexListChildInfo* children = list->m_childInfo;
+        key = listBody.m_shapeKey;
+        children = list->m_childInfo;
         hkReal radius = children[0].m_shape->m_radius;
         m_convexShape.m_childInfo = children;
         m_convexShape.m_numChildren = list->m_numChildren;
