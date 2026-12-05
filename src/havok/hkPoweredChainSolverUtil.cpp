@@ -482,3 +482,72 @@ extern "C" void fn_8029098C(int n, void* a, u8* lu, void* c, void* d, void* e, v
     }
 }
 }
+
+// hkPoweredChain_ScanAndDisableMotors (map name): walks the chain from the last constraint down, takes each
+// constraint's velocity error (its target velocity minus the matrix block at 0x180 times the running error) and,
+// for every enabled motor axis, how far the angular error lies outside the axis' scaled force range; the worst
+// axis gets disabled at the side it ran past (1 = past the minimum, 3 = past the maximum).
+// HYPOTHESIS: the member meanings; the chain layout is taken from the offsets the target reads.
+// TODO: clean up: give the chain a real struct.
+namespace hkPoweredChainScanDisable {
+struct Vec8 {
+    hkVector4 m_lin;
+    hkVector4 m_ang;
+} __attribute__((aligned(16)));
+struct MatrixEntry {
+    u8 unk000[0x180];
+    hkMatrix6 m_block; // 0x180
+    u8 unk240[0x3C0 - 0x240];
+};
+struct Chain {
+    u8 unk00[4];
+    int m_numConstraints;              // 0x04
+    u8 unk08[0x20 - 0x08];
+    MatrixEntry* m_entries;            // 0x20
+    hkPoweredChainMotorInput_80292B24* m_motors; // 0x24
+    Vec8* m_velocities;                // 0x28 (entry i + 1 belongs to constraint i)
+};
+extern "C" const float lbl_805A3E00;
+extern "C" const float lbl_805A3E0C;
+
+extern "C" void fn_80293088(Chain* chain, int* constraintOut, int* axisOut, float* valueOut) {
+    Vec8 err;
+    err.m_lin.setZero4();
+    err.m_ang.setZero4();
+    float worst = lbl_805A3E00;
+    float scale = lbl_805A3E0C;
+    int worstConstraint = -1;
+    int worstAxis = -1;
+    for (int i = chain->m_numConstraints - 1; i >= 0; i--) {
+        Vec8 prod;
+        hkMatrix6SetMulV(*(hkVector8*)&prod, chain->m_entries[i].m_block, *(const hkVector8*)&err);
+        const Vec8& vel = chain->m_velocities[i + 1];
+        err.m_lin.setSub4(vel.m_lin, prod.m_lin);
+        err.m_ang.setSub4(vel.m_ang, prod.m_ang);
+        for (int j = 0; j < 3; j++) {
+            hkPoweredChainMotorInput_80292B24* motor = &chain->m_motors[i];
+            if ((((int)motor->flags >> (j * 2)) & 3) == 0) {
+                float v = (&err.m_ang.x)[j];
+                hkPoweredChainMotorEntry_80292B24* e = &motor->entries[j];
+                float below = v - scale * e->a;
+                float above = scale * e->b - v;
+                float d = below > above ? below : above;
+                if (d > worst) {
+                    worst = d;
+                    *valueOut = v;
+                    worstConstraint = i;
+                    worstAxis = j;
+                }
+            }
+        }
+    }
+    if (worstConstraint >= 0) {
+        hkPoweredChainMotorInput_80292B24* motor = &chain->m_motors[worstConstraint];
+        int state = *valueOut > motor->entries[worstAxis].a ? 1 : 3;
+        int shift = worstAxis * 2;
+        motor->flags = (u8)((motor->flags & (u8)~(3 << shift)) | (u8)((state & 3) << shift));
+        *constraintOut = worstConstraint;
+        *axisOut = worstAxis;
+    }
+}
+}
