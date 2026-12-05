@@ -44,15 +44,19 @@ static inline hkReal hkInfinity() {
 }
 
 // 1/sqrt(x) with the hardware estimate and one Newton step: 0 for 0, +infinity for negative x.
-static inline hkReal sqrtInverse(hkReal x) {
-    if (x == 0.0f) {
-        return 0.0f;
-    }
+static inline hkReal sqrtInverseNZ(hkReal x) {
     if (x <= 0.0f) {
         return hkInfinity();
     }
     hkReal r = (hkReal)__frsqrte(x);
     return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+static inline hkReal sqrtInverse(hkReal x) {
+    hkReal res = 0.0f;
+    if (x != res) {
+        res = sqrtInverseNZ(x);
+    }
+    return res;
 }
 
 // blends the two end rotations. the "0.75 - 0.125 * len2" thing is a quick 1/sqrt for the midpoint,
@@ -112,9 +116,7 @@ void hkSweptTransformUtil::lerp2Ha(const hkSweptTransform& st, hkReal t, hkReal 
 void hkSweptTransformUtil::backStepMotionState(hkReal time, hkMotionState& ms) {
     hkSweptTransform& st = ms.m_sweptTransform;
     hkReal t = getInterpolationValue(st, time);
-    if (t < 1.1920929e-07f) {
-        t = 1.1920929e-07f;
-    }
+    t = (t > 1.1920929e-07f) ? t : 1.1920929e-07f;
 
     lerp2Quat(st, t, st.m_rotation1);
     hkReal newInvDeltaTime = getInvDeltaTime(st) / t;
@@ -130,9 +132,7 @@ void hkSweptTransformUtil::freezeMotionState(hkReal time, hkMotionState& ms) {
     hkSweptTransform& st = ms.m_sweptTransform;
 
     // we freeze at the earliest moment we're allowed to, which is the step's start time or later
-    if (time < getBaseTime(st)) {
-        time = getBaseTime(st);
-    }
+    time = (time > getBaseTime(st)) ? time : getBaseTime(st);
     hkReal t = getInterpolationValue(st, time);
 
     lerp2Quat(st, t, st.m_rotation1);
