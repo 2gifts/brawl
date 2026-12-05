@@ -496,7 +496,7 @@ int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQu
 void hkAngFrictionConstraintAtom::buildJacobianFromAngFrictionAtom(const hkConstraintQueryIn& in,
                                                                    const hkRotation& baseA, const hkRotation& baseB,
                                                                    hkConstraintQueryOut& out) const {
-    if (m_isEnabled && m_maxFrictionTorque != 0.0f) {
+    if (m_isEnabled && m_maxFrictionTorque) {
         hk1dAngularFrictionInfo info;
         info.m_constrainedDofW = &(&baseA.m_col0)[m_firstFrictionAxis];
         info.m_maxFrictionTorque = m_maxFrictionTorque;

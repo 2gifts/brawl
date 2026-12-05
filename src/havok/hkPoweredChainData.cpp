@@ -49,11 +49,15 @@ void hkPoweredChainData::getConstraintInfo(hkConstraintInfo* info) const {
     info->addHeader();
     int n = m_chainLength;
     int nb = n + 1;
-    // TODO: clean up (73%: the target keeps n * 0x20 + nb * 0x20 and n * 0xF0 + n * 0x3C0 unfolded).
-    info->add(nb * 4, nb * 0x20);
-    info->add(n * 0x4C, n * 0x20);
+    // TODO: clean up: the separate += keep nb * 0x20 + n * 0x20 apart, and the aligned local turns copy
+    // propagation off so n * 0xF0 + n * 0x3C0 is not folded into n * 0x4B0.
+    info->m_sizeOfSchemas += nb * 4 + n * 0x4C + 0x18;
+    info->m_sizeOfJacobians += nb * 0x20;
+    info->m_sizeOfJacobians += n * 0x20;
     info->m_numSolverResults = n * 6;
-    info->add(0x18, n * 0xF0 + n * 0x3C0);
+    int x __attribute__((aligned(16))) = n * 0xF0;
+    int y = n * 0x3C0;
+    info->m_sizeOfJacobians += x + y;
 }
 
 void hkPoweredChainData::getRuntimeInfo(void* unusedA, hkConstraintRuntimeInfo* out) const {
