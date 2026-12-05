@@ -1747,6 +1747,16 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - `mr r0, r3; ... mr r3, r0` around a call means the result goes through a variable with copy propagation off: an
   aligned dummy plus `if (state == 1) state = f(); else state = 2; return state;` (fn_8031FEFC 92 -> 95).
 - `u8* f = base + a; f += b; ((T*)f)->m_member` keeps two byte offsets apart instead of folding them (fn_80320840).
+- **An int store between a vector store and its reuse forces a reload:** `results.unk18[i] = -1;` written before
+  `results.m_normal.mul4(inv)` made MWCC reload the normal it had just stored (the index store may alias); the target
+  scales first and stores the index last. hkSphereShape castRay 86.9 -> 96.5 from moving one line. Check where the
+  `stwx` sits in the target before trusting the source order of such tail stores. **HIGH**
+- **Spelled-out cross products with permuted declarations fix FPR colouring of whole functions:** `{ hkReal cy, cx,
+  cz; cx = ...; cy = ...; cz = ...; v.set(cx, cy, cz, 0.0f); }` instead of `setCross`. hkTriangleUtil::isDegenerate
+  82.5 -> 99.8 (two crosses, different orders each); triangle castRay gained again by declaring the sideAB temps at
+  the top of the function. build/ft/a4/cx.py generates the per-site and all-site variants for vq.py. **HIGH**
+- hoist.py (lane D) takes a substring for the scored function: pass the mangled prefix (`castRay__`), or a sibling
+  such as getCollisionSpheresInfo (100%) is read as the score and a fake 100 comes out. **MED**
 
 ## Session 2026-12-05 D3 (collision agents / timers)
 - **Timer register rotation solved: declare the locals first.** `HK_MONITOR_TIMER_COMMAND_DECL` (and `HK_TIMER_BEGIN_DECL`,
