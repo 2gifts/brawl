@@ -87,6 +87,18 @@ hkReal hkCylinderShape::getCylinderRadius() const {
     return m_cylRadius;
 }
 
+// TODO: clean up: the same with the infinity word owned by the caller (MATCH-ONLY: a caller-scope word takes the
+// other stack slot).
+static inline hkReal hkCylinderShape_sqrtInvB(hkReal x, u32& bits) {
+    if (x <= 0.0f) {
+        bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
 // The reciprocal square root with the estimate held in a double.
 static inline hkReal hkCylinderShape_sqrtInvD(hkReal x) {
     if (x <= 0.0f) {
@@ -101,20 +113,21 @@ static inline hkReal hkCylinderShape_sqrtInvD(hkReal x) {
 // The vertex of the virtual tesselation furthest along the direction: the angle around the axis is quantized into
 // cells of the first octant (see convertVertexIdsToVertices for the id layout).
 void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
-    // TODO: clean up: draft (95.5): the dot products load direction.x one slot early, r31/r4 swap in the id sum and
-    // the two infinity words of the swap branches take each other's stack slot. The aligned local only switches copy
-    // propagation off (the materialized hkBool tests); the decode order (dswap before a) and the t temporaries are
-    // match-only.
+    // TODO: clean up: the aligned local only switches copy propagation off (the materialized hkBool tests); the
+    // caller-scope infinity words (inf0, inf2), the atA temporary, the decode order (dswap before a) and the t
+    // temporaries are match-only.
     int dummy __attribute__((aligned(16))) = 0;
-    hkReal d1 = m_perpendicular1.dot3(direction);
-    hkReal d2 = m_perpendicular2.dot3(direction);
+    u32 inf0;
+    u32 inf2;
     hkVector4 axis;
     axis.setSub4(m_vertexB, m_vertexA);
+    hkReal d1 = m_perpendicular1.dot3(direction);
+    hkReal d2 = m_perpendicular2.dot3(direction);
     hkReal lenSq = d2 * d2 + d1 * d1;
     hkReal c;
     hkReal s;
     if (lenSq >= 1.4210855e-14f) {
-        hkReal inv = hkCylinderShape_sqrtInvD(lenSq);
+        hkReal inv = hkCylinderShape_sqrtInvB(lenSq, inf0);
         s = d2 * inv;
         c = d1 * inv;
     } else {
@@ -127,7 +140,8 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     hkReal absC = (hkReal)__fabs(c);
     int swap = absS <= absC;
     hkReal value = swap ? absS : absC;
-    int id = (axis.dot3(direction) <= 0.0f) << 7;
+    int atA = (axis.dot3(direction) <= 0.0f) << 7;
+    int id = atA;
     id += positive2 << 6;
     id += positive1 << 5;
     id += swap << 4;
@@ -150,7 +164,7 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
     } else {
         hkReal t = 1.0f - a * a;
         f1 = a;
-        f2 = 1.0f / hkCylinderShape_sqrtInvD(t);
+        f2 = 1.0f / hkCylinderShape_sqrtInvB(t, inf2);
     }
     if (dpositive2) {
     } else {
@@ -176,12 +190,13 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkVector4&
 
 // A vertex id holds the angle cell of the virtual tesselation in bits 0-3, the quadrant in bits 4-6 (bit 4 swaps the
 // two perpendicular factors, bits 5/6 keep their signs) and the end of the axis in bit 7 (set: vertexA).
-// TODO: clean up: draft (99.98): the target gives the first branch's infinity word the lower stack slot. The decode
-// order (swap before a) and the t temporaries are match-only.
+// TODO: clean up: the decode order (swap before a), the t temporaries and the function-scope infinity word of the
+// second branch (inf2) are match-only.
 void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
     // TODO: clean up (the aligned local only switches copy propagation off: the materialized hkBool tests).
     int dummy __attribute__((aligned(16))) = 0;
     const hkVector4* vertices = &m_vertexA;
+    u32 inf2;
     for (int i = numIds - 1; i >= 0; i--) {
         int id = ids[0];
         hkBool swap = (id >> 4) & 1;
@@ -200,7 +215,7 @@ void hkCylinderShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkV
         } else {
             hkReal t = 1.0f - a * a;
             f1 = a;
-            f2 = 1.0f / hkCylinderShape_sqrtInvD(t);
+            f2 = 1.0f / hkCylinderShape_sqrtInvB(t, inf2);
         }
         if (positive2) {
         } else {

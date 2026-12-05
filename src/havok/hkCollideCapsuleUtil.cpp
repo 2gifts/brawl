@@ -256,8 +256,8 @@ void hkContactPoint::setDistance(hkReal distance) {
     m_normal.w = distance;
 }
 
-// TODO: clean up: draft (99.5): the cross product and the perpendicular index take other registers; `dist` is
-// declared early only for its register.
+// TODO: clean up: draft (99.88): the perpendicular index i and the dA base swap r4/r6; `dist` is declared early and
+// the cross product is written out in reverse-declared components only for their registers.
 // Closest points of the two capsule axes. Fails (returns 1) when they are farther apart than the radii plus the
 // tolerance. The normal is the difference of the closest points, or for (near) parallel axes the cross product
 // of the axes, or any vector perpendicular to the first axis when the axes overlap.
@@ -283,7 +283,11 @@ hkResult hkCollideCapsuleUtilClostestPointCapsVsCaps(const hkVector4* capsA, hkR
         }
     } else {
         hkVector4 cross;
-        cross.setCross(dA, dB);
+        hkReal cz, cy, cx;
+        cx = dA.y * dB.z - dA.z * dB.y;
+        cy = dA.z * dB.x - dA.x * dB.z;
+        cz = dA.x * dB.y - dA.y * dB.x;
+        cross.x = cx; cross.y = cy; cross.z = cz; cross.w = 0.0f;
         if (cross.lengthSquared3() > HK_REAL_EPSILON) {
             if (cross.dot3(result.m_closestAminusClosestB) < 0.0f) {
                 cross.setNeg4(cross);
@@ -604,7 +608,7 @@ int hkCollideTriangleUtil::getPrevModulo3(int i) {
     return lbl_805A47DC[i];
 }
 
-// Draft (99.9): det and d.w swap f1/f2. The dot products are evaluated in this order on purpose.
+// The dot products are evaluated in this order on purpose (det inline in the fabs for its register).
 // Closest points of the segments a + t*dA and b + u*dB (t, u in [0, 1]). The flags tell which end clamped the
 // result: 1 / 2 for t = 1 / 0, 4 / 8 for u = 1 / 0.
 int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b,
@@ -616,9 +620,8 @@ int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4& a, const hkVec
     hkReal bd = dB.dot3(d);
     hkReal aa = dA.dot3(dA);
     hkReal bb = dB.dot3(dB);
-    hkReal det = aa * bb - ab * ab;
     hkReal t = ad * bb - bd * ab;
-    hkReal absDet = (hkReal)__fabs(det);
+    hkReal absDet = (hkReal)__fabs(aa * bb - ab * ab);
     int flags;
     if (t * absDet >= absDet * absDet) {
         t = 1.0f;
