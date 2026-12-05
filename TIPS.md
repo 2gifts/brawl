@@ -1573,3 +1573,14 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   offset induction; an `unsigned i` gives the x8 unroll, an all-int loop a signed `cmpwi`. **MEDIUM**
 - **The aligned dummy is worth trying on every fresh draft:** internalAddAccumulators 93.9 -> 98.0 and
   internalAddJacobianElements 86.9 -> 92.3 (it also brought back the target's dead stack stores of the motion pointers). **MEDIUM**
+
+## Session 2026-12-05 B3 (dynamics)
+- **Switch case blocks are emitted in source order:** reorder the `case` labels to the target's block order (read the jump
+  table from the DOL) to fix a jumbled switch; hatchScheme 80.7 -> 98.6. **HIGH**
+- **pushBack load/store order:** `T& slot = m_data[m_size++]; slot = value;` gives the target's sequence for weak array
+  pushBack copies. **HIGH**
+- **A reference local that should not hold a register** (a by-value copy read many times) can be replaced by a `#define`
+  over a cast of the buffer; frees r29 in hatchScheme. **MEDIUM**
+- **extern "C" fn_ stand-ins defined inside `jj_fn_...` namespaces must be called qualified** (`jj_fn_X::fn_X`), else
+  "undefined identifier". **MEDIUM**
+- **`#pragma dont_inline on` stand-in that calls an inline method** emits the weak copy of that method (setMul). **MEDIUM**
