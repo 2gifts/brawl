@@ -630,7 +630,7 @@ static inline void AabbCastVirtualMachine_addHit(AabbCastVirtualMachine* vm, u32
 // fn_8032117C (map name queryRayOnTree): walks the MOPP code with the cast ray (two points in the code's integer
 // space, clipped in place) and casts the shape against every terminal the swept box reaches; one side of a split
 // that the ray crosses is walked recursively, the other in the loop.
-// TODO: clean up: draft (97.5); fn_ name, raw layouts of the machine and query (unk30 is the first word of the property array: the
+// TODO: clean up: draft (97.8; the command byte lands in r6 instead of r3); fn_ name, raw layouts of the machine and query (unk30 is the first word of the property array: the
 // property commands index past it), statement orders that only follow the target's schedule (the split cases and the
 // multi-byte terminal ids), the `end` references (they keep &ray[1] as a base as in the target).
 extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* query, const u8* PC, hkVector4* ray) {
@@ -772,8 +772,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             unsigned int lo = PC[1];
             unsigned int hi = PC[2];
             hkReal ext = query->m_extents(axis);
-            leftHi = (hkReal)lo;
             rightLo = (hkReal)hi;
+            leftHi = (hkReal)lo;
             rightLo -= ext;
             leftHi += ext;
             r0 = ray[0](axis);
