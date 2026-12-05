@@ -81,11 +81,15 @@ hkResult hkVersionRegistry::getVersionPath(const char* versionFrom, const char* 
 }
 
 hkClassNameRegistry* hkVersionRegistry::getClassNameRegistry(const char* versionString) {
+    // TODO: clean up (hoisted declarations pick the register numbering; 99.96: the get() temporary and the layout
+    // swap stack slots)
+    const hkClass* const* classes;
     hkClassNameRegistry* registry;
+    const ClassVersion* v;
     if (m_versionToClassNameRegistryMap.get(versionString, &registry) == HK_SUCCESS) {
         return registry;
     }
-    const ClassVersion* v = StaticLinkedClassVersions;
+    v = StaticLinkedClassVersions;
     registry = 0;
     for (; v->m_version != 0; v++) {
         if (hkString::strCmp(versionString, v->m_version) == 0) {
@@ -95,7 +99,7 @@ hkClassNameRegistry* hkVersionRegistry::getClassNameRegistry(const char* version
             } else {
                 registry = new hkClassNameRegistry();
                 {
-                    const hkClass* const* classes = v->m_classes;
+                    classes = v->m_classes;
                     hkStructureLayout layout;
                     hkPointerMapBase<hkUlong> done;
                     for (; *classes != 0; classes++) {
