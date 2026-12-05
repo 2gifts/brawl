@@ -43,13 +43,47 @@ static inline hkReal hkCollideCapsuleUtil_sqrtInvD(hkReal x) {
     return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
-// TODO: clean up: draft (92.3): ab/aa/bb, radiusSum and the loop values take other registers (the target keeps ab, aa,
+// TODO: clean up: draft (93.2; every scalar local declared up front in a hill-climbed order, match-only): ab/aa/bb, radiusSum and the loop values take other registers (the target keeps ab, aa,
 // bb in f4/f0/f3), and a few loads/products in the dot products are scheduled differently. The statement order of
 // the dot products and of the loop step is chosen for the schedule.
 // Up to three contacts between two capsules: the closest points of the two axes, and for (near) parallel axes the
 // two ends of the overlap. Each contact replaces points[i] only when it is closer than points[i]'s distance.
 void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsARadius, const hkVector4* capsB,
                                             hkReal capsBRadius, hkContactPoint* points) {
+    hkReal invB;
+    hkReal projA;
+    hkReal distSq;
+    hkReal dist;
+    int k;
+    hkReal m;
+    hkReal az;
+    hkReal maxDist;
+    int mask;
+    hkReal ax;
+    hkReal ad;
+    hkReal ab;
+    hkReal u;
+    hkReal bd;
+    hkReal invA;
+    hkReal det;
+    hkReal absDet;
+    hkReal dist2;
+    int i;
+    hkReal tol;
+    hkReal absAB;
+    hkReal invAB;
+    hkReal projB;
+    hkContactPoint* cp;
+    hkReal radiusSum2;
+    int n;
+    hkReal aa;
+    hkReal radiusSum;
+    hkReal t;
+    hkReal maxD;
+    hkReal distSq2;
+    hkReal bb;
+    hkReal ay;
+    int j;
     hkVector4 A[2];
     hkVector4 dA;
     hkVector4 dB;
@@ -62,7 +96,7 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
     hkVector4 diff2;
     dA.setSub4(capsA[1], capsA[0]);
     dB.setSub4(capsB[1], capsB[0]);
-    hkReal ab = dA.dot3(dB);
+    ab = dA.dot3(dB);
     if (ab < 0.0f) {
         dA.setNeg4(dA);
         ab = -ab;
@@ -73,15 +107,15 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
         A[1] = capsA[1];
     }
     d.setSub4(capsB[0], A[0]);
-    hkReal bb = dB.dot3(dB);
-    hkReal aa = dA.dot3(dA);
-    hkReal bd = dB.dot3(d);
-    hkReal ad = dA.dot3(d);
-    hkReal det = aa * bb - ab * ab;
-    hkReal t = ad * bb - bd * ab;
-    hkReal absDet = (hkReal)fabs(det);
-    hkReal absAB = (hkReal)fabs(aa * bb);
-    hkReal tol = 9.536743e-07f * (ab * ab + absAB);
+    bb = dB.dot3(dB);
+    aa = dA.dot3(dA);
+    bd = dB.dot3(d);
+    ad = dA.dot3(d);
+    det = aa * bb - ab * ab;
+    t = ad * bb - bd * ab;
+    absDet = (hkReal)fabs(det);
+    absAB = (hkReal)fabs(aa * bb);
+    tol = 9.536743e-07f * (ab * ab + absAB);
     int flags;
     if (t * absDet >= absDet * absDet) {
         t = 1.0f;
@@ -96,7 +130,7 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
         t = 1.0f;
         flags = 1;
     }
-    hkReal u = t * ab - bd;
+    u = t * ab - bd;
     if (u >= bb) {
         u = 1.0f;
         flags = 4;
@@ -118,24 +152,24 @@ void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4* capsA, hkReal capsA
         t = t / aa;
     }
 done:
-    hkReal radiusSum = capsARadius + capsBRadius;
-    hkReal maxDist = radiusSum + points[0].m_normal.w;
+    radiusSum = capsARadius + capsBRadius;
+    maxDist = radiusSum + points[0].m_normal.w;
     pointA.setAddMul4(A[0], dA, t);
     pointB.setAddMul4(capsB[0], dB, u);
     diff.setSub4(pointA, pointB);
-    hkReal m = (HK_REAL_EPSILON > maxDist) ? HK_REAL_EPSILON : maxDist;
-    hkReal distSq = diff.lengthSquared3();
+    m = (HK_REAL_EPSILON > maxDist) ? HK_REAL_EPSILON : maxDist;
+    distSq = diff.lengthSquared3();
     if (distSq < m * m) {
         hkReal dist;
         hkVector4& normal = points[0].m_normal;
         points[0].m_normal = diff;
         if (distSq < HK_REAL_EPSILON) {
-            hkReal ax = (hkReal)fabs(dA.x);
-            hkReal ay = (hkReal)fabs(dA.y);
-            hkReal az = (hkReal)fabs(dA.z);
-            int k = 0;
-            int i = 1;
-            int j = 2;
+            ax = (hkReal)fabs(dA.x);
+            ay = (hkReal)fabs(dA.y);
+            az = (hkReal)fabs(dA.z);
+            k = 0;
+            i = 1;
+            j = 2;
             if (ay < ax) {
                 ax = ay;
                 i = 0;
@@ -165,7 +199,7 @@ done:
         points[0].m_normal.w = dist - radiusSum;
     } else {
         hkReal inv = hkCollideCapsuleUtil_sqrtInvD(distSq);
-        hkReal dist = inv * distSq;
+        dist = inv * distSq;
         points[0].m_normal.x = diff.x * inv;
         points[0].m_normal.y = diff.y * inv;
         points[0].m_normal.z = diff.z * inv;
@@ -176,16 +210,16 @@ done:
         return;
     }
     {
-        hkReal invAB = 1.0f / (aa * bb);
-        hkReal invA = bb * invAB;
-        hkReal invB = aa * invAB;
-        hkReal projB = -bd;
-        hkReal projA = ad;
-        hkContactPoint* cp = points + 1;
+        invAB = 1.0f / (aa * bb);
+        invA = bb * invAB;
+        invB = aa * invAB;
+        projB = -bd;
+        projA = ad;
+        cp = points + 1;
         p = A[0];
         q = capsB[0];
-        int n = 0;
-        int mask = 10;
+        n = 0;
+        mask = 10;
         for (;; n++) {
             if (!(flags & mask)) {
                 if (projB > 0.0f) {
@@ -211,12 +245,12 @@ done:
                     p.addMul4(projA * invA, dA);
                 }
                 {
-                    hkReal radiusSum2 = capsARadius + capsBRadius;
-                    hkReal maxD = radiusSum2 + cp->m_normal.w;
+                    radiusSum2 = capsARadius + capsBRadius;
+                    maxD = radiusSum2 + cp->m_normal.w;
                     diff2.setSub4(p, q);
-                    hkReal distSq2 = diff2.lengthSquared3();
+                    distSq2 = diff2.lengthSquared3();
                     if (distSq2 < maxD * maxD) {
-                        hkReal dist2 = 1.0f / hkCollideCapsuleUtil_sqrtInvD(distSq2);
+                        dist2 = 1.0f / hkCollideCapsuleUtil_sqrtInvD(distSq2);
                         cp->m_normal = diff2;
                         if (distSq2 > HK_REAL_EPSILON) {
                             hkReal lenSq = cp->m_normal.lengthSquared3();
