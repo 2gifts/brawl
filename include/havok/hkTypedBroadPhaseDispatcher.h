@@ -32,6 +32,9 @@ enum {
 // through its first interface (the callers pass filter + 8, null-checked).
 struct hkTypedBroadPhaseDispatcher {
     // Allocated and freed as class 0x25 (0x104 bytes).
+    static void* operator new(unsigned long nbytes) {
+        return hkMemory::getInstance().allocateChunk(nbytes, 0x25);
+    }
     static void operator delete(void* p) {
         hkMemory::getInstance().deallocateChunk(p, sizeof(hkTypedBroadPhaseDispatcher), 0x25);
     }

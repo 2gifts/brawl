@@ -83,7 +83,7 @@ hkReal hkShapeCollection::getMaximumProjection(const hkVector4& direction) const
 // child below the collection's body.
 void hkShapeCollection::castRayWithCollector(const hkShapeRayCastInput& input, const hkCdBody& body,
                                              hkShapeRayCastCollector& collector) const {
-    HK_TIMER_BEGIN("rcShpCollect");
+    HK_TIMER_BEGIN_DECL("rcShpCollect");
     ShapeBuffer buffer;
     if (input.unk24 == 0) {
         for (u32 key = getFirstKey(); key != 0xFFFFFFFF; key = getNextKey(key)) {

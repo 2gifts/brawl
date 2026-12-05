@@ -88,7 +88,7 @@ hkAgentNnEntry* hkAgentNnMachine_CreateAgent(hkAgentNnTrack& track, hkLinkedColl
         track.m_bytesUsedInLastSector = 0;
     }
     hkAgentNnEntry* entry =
-        (hkAgentNnEntry*)((char*)track.getSector(track.getNumSectors() - 1) + track.m_bytesUsedInLastSector);
+        hkAddByteOffset((hkAgentNnEntry*)track.getSector(track.getNumSectors() - 1), track.m_bytesUsedInLastSector);
     track.m_bytesUsedInLastSector += track.m_agentSize;
 
     entry->m_contactMgr = mgr;
@@ -108,10 +108,12 @@ hkAgentNnEntry* hkAgentNnMachine_CreateAgent(hkAgentNnTrack& track, hkLinkedColl
     in3.m_bodyB = collB;
     in3.m_contactMgr = entry->m_contactMgr;
     in3.m_input = &input;
-    in3.m_aTb.setMulInverseMul(collA->getTransform(), collB->getTransform());
+    const hkTransform& transA = collA->getTransform();
+    in3.m_aTb.setMulInverseMul(transA, collB->getTransform());
 
-    s8 qualityIndex = input.m_dispatcher->m_collisionQualityIndex[collA->m_broadPhaseHandle.m_objectQualityType]
-                                                                  [collB->m_broadPhaseHandle.m_objectQualityType];
+    int qualityA = collA->m_broadPhaseHandle.m_objectQualityType;
+    int qualityB = collB->m_broadPhaseHandle.m_objectQualityType;
+    s8 qualityIndex = input.m_dispatcher->m_collisionQualityIndex[qualityA][qualityB];
     entry->m_collisionQualityIndex = qualityIndex;
     input.m_collisionQualityInfo =
         input.m_dispatcher->getCollisionQualityInfo(qualityIndex);
@@ -326,7 +328,7 @@ void hkAgentNnMachine_AppendTrack(hkAgentNnTrack& track, hkAgentNnTrack& appende
         track.m_sectors.insertAt(track.m_sectors.m_size, appendee.m_sectors);
         track.m_bytesUsedInLastSector = appendee.m_bytesUsedInLastSector;
         appendee.m_sectors.m_size = 0;
-        appendee.m_bytesUsedInLastSector = appendee.m_sectorSize;
+        appendee.m_bytesUsedInLastSector = track.m_sectorSize;
     }
 }
 // Copies the entry to the end of the track and relinks it (map name hkAgentNnMachine_CopyAndRelinkAgentEntry; keeps

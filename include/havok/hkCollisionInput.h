@@ -3,6 +3,7 @@
 #include <havok/hkBase.h>
 #include <havok/hkVector4.h>
 #include <havok/hkStepInfo.h>
+#include <havok/hkMemory.h>
 
 struct hkCdBody;
 struct hkShapeCollection;
@@ -54,6 +55,10 @@ struct hkLinearCastCollisionInput : hkCollisionInput {
 // The step at 0x10 is the world's current step (hkSimulation::integrate copies it in); hkBvTreeAgent::processCollision
 // passes its delta time to hkSweptTransformUtil::calcTimInfo.
 struct hkProcessCollisionInput : hkCollisionInput {
+    // hkWorld's constructor allocates its input as class 0x1d.
+    static void* operator new(unsigned long nbytes) {
+        return hkMemory::getInstance().allocateChunk(nbytes, 0x1d);
+    }
     hkStepInfo m_stepInfo; // 0x10
     u32 unk20;    // 0x20
     u32 unk24;    // 0x24

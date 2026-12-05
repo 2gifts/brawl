@@ -221,8 +221,8 @@ void hkSimulation::collideEntitiesBroadPhaseDiscrete(hkEntity** entities, int nu
         hkAabb* aabbs = (hkAabb*)hkThreadMemory::s_instance->allocateStack(numEntities * sizeof(hkAabb));
         hkBroadPhaseHandle** handles =
             (hkBroadPhaseHandle**)hkThreadMemory::s_instance->allocateStack(numEntities * sizeof(hkBroadPhaseHandle*));
-        hkReal tolerance = 0.5f * world->m_collisionInput->unk8;
-        HK_TIMER_SPLIT_LIST("CalcAabbs");
+        hkSimdReal tolerance = hkSimdReal(0.5f) * hkSimdReal(world->m_collisionInput->unk8);
+        HK_TIMER_SPLIT_LIST_DECL("CalcAabbs");
         {
             // BYTES: the target walks the three arrays with pointers and counts down (an indexed loop gives
             // lwzx/stwx and a counter that goes up)
@@ -370,7 +370,7 @@ void hkSimulation::integrateInternal(const hkStepInfo& stepInfo) {
         values.m_deltaTime = stepInfo.m_deltaTime;
         values.m_invDeltaTime = stepInfo.m_invDeltaTime;
     }
-    HK_TIMER_SPLIT_LIST("Integrate");
+    HK_TIMER_SPLIT_LIST_DECL("Integrate");
     for (int i = m_world->m_unk28.m_size - 1; i >= 0; i--) {
         hkSimulationIsland* island = ((hkSimulationIsland**)m_world->m_unk28.m_data)[i];
         integrateIsland(island, m_world->m_dynamicsStepInfo, values);

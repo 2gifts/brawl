@@ -63,29 +63,33 @@ static inline void hkBoxShape_calcAabb(const hkTransform& xf, const hkVector4& h
     he2.setAll(halfExtents.z);
     hkVector4 ax0;
     ax0.setMul4(he0, xf.m_rotation.m_col0);
+    ax0.setAbs4(ax0);
     hkVector4 ax1;
     ax1.setMul4(he1, xf.m_rotation.m_col1);
+    ax1.setAbs4(ax1);
     hkVector4 ax2;
     ax2.setMul4(he2, xf.m_rotation.m_col2);
-    ax0.setAbs4(ax0);
-    ax1.setAbs4(ax1);
     ax2.setAbs4(ax2);
+    hkVector4 max;
+    hkVector4 min;
     hkVector4 tol;
     tol.setAll(extraRadius);
-    ax2.add4(tol);
-    hkVector4 max;
+    // TODO: clean up: the target loads out.m_min into the min temporary (dead, overwritten below).
+    min = out.m_min;
     max.setAdd4(ax0, ax1);
+    ax2.add4(tol);
     max.add4(ax2);
-    hkVector4 min;
     min.setNeg4(max);
-    out.m_max.setAdd4(max, xf.m_translation);
-    out.m_min.setAdd4(min, xf.m_translation);
+    max.add4(xf.m_translation);
+    min.add4(xf.m_translation);
+    out.m_max = max;
+    out.m_min = min;
 }
 
-// TODO: clean up: draft (~60%): the target stores the stack temporaries in another order and copies out.m_min into
-// the min temporary first; FP scheduling differs.
+// TODO: clean up: draft (65.7): register allocation and scheduling differ; the target keeps more of the dead
+// stack stores (raw products, partial sums) and writes out only after all stack stores.
 void hkBoxShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
-    hkBoxShape_calcAabb(xf, m_halfExtents, m_radius + tolerance, out);
+    hkBoxShape_calcAabb(xf, m_halfExtents, tolerance + m_radius, out);
 }
 
 void hkBoxShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const {
@@ -115,14 +119,18 @@ void hkBoxShape::getSupportingVertex(const hkVector4& direction, hkVector4& out)
 }
 
 // Each id selects a corner (half extents times the corner's signs); w keeps the id.
+// TODO: clean up: the byte offset is formed first and the table address added to it (the target updates the
+// offset register with lfsux); a plain &s_boxVertexSigns[0][0] + id * 2 gives lfsx.
 void hkBoxShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
     for (int i = numIds - 1; i >= 0; i--) {
         int id = *ids++;
-        const hkVector4& sign = *(const hkVector4*)((const u8*)s_boxVertexSigns + id * 8);
-        out->x = m_halfExtents.x * sign.x;
-        out->y = m_halfExtents.y * sign.y;
-        out->z = m_halfExtents.z * sign.z;
-        out->w = m_halfExtents.w * sign.w;
+        u32 off = id * 8;
+        off += (u32)s_boxVertexSigns;
+        const hkReal* sign = (const hkReal*)off;
+        out->x = m_halfExtents.x * sign[0];
+        out->y = m_halfExtents.y * sign[1];
+        out->z = m_halfExtents.z * sign[2];
+        out->w = m_halfExtents.w * sign[3];
         out->setIntW(id);
         out++;
     }
@@ -154,9 +162,6 @@ hkVector4* hkBoxShape::getCollisionSpheres(hkVector4* out) const {
     return out;
 }
 
-// Not yet decompiled in this unit:
-//   0x802CE094  1184  castRay
-
 static hkStaticTypeInfo hkBoxShapeTypeInfo("hkBoxShape", hkBoxShape::finishLoadedObjecthkBoxShape, hkBoxShape::cleanupLoadedObjecthkBoxShape,
                                       hkBoxShape::getVtablehkBoxShape());
 
@@ -186,11 +191,12 @@ hkBool hkBoxShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutpu
     int dummy __attribute__((aligned(16))) = 0;
     HK_TIMER_BEGIN("rcBox");
     {
+        // Declared in reverse for the stack slots of the target.
+        hkVector4 negHalfExtents;
+        hkVector4 halfExtents;
         hkVector4 radius;
         radius.setAll3(m_radius);
-        hkVector4 halfExtents;
         halfExtents.setAdd4(m_halfExtents, radius);
-        hkVector4 negHalfExtents;
         negHalfExtents.setNeg4(halfExtents);
 
         int outFromPos = halfExtents.compareLessEqual4(input.m_from) & 0xe;
@@ -202,19 +208,24 @@ hkBool hkBoxShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutpu
         }
 
         static const int axisBits[3] = {8, 4, 2};
-        int bits[3] = {axisBits[0], axisBits[1], axisBits[2]};
+        // TODO: clean up: the table is read through a pointer (gives the lwzu of the target).
+        const int* ab = axisBits;
+        int bits[3] = {ab[0], ab[1], ab[2]};
         hkReal enter = 0.0f;
         hkReal leave = results.m_hitFraction;
         hkReal sign = 1.0f;
         hkVector4 normal;
+        int bit; // TODO: clean up: declared out here for the register order of the target
         int outFrom = outFromPos;
         int outcode = outFromPos | outToPos;
         for (int side = 1; side >= 0; side--) {
             for (int i = 2; i >= 0; i--) {
-                int bit = bits[i];
+                bit = bits[i];
                 if (outcode & bit) {
-                    hkReal dFrom = sign * input.m_from(i) + negHalfExtents(i);
-                    hkReal dTo = sign * input.m_to(i) + negHalfExtents(i);
+                    // TODO: clean up: one load of the plane offset for both ends (register order of the target).
+                    hkReal h = negHalfExtents(i);
+                    hkReal dFrom = sign * input.m_from(i) + h;
+                    hkReal dTo = sign * input.m_to(i) + h;
                     hkReal t = dFrom / (dFrom - dTo);
                     if (outFrom & bit) {
                         if (t >= enter) {

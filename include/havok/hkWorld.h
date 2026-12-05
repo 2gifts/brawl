@@ -6,6 +6,8 @@
 #include <havok/hkStepInfo.h>
 #include <havok/hkSolverInfo.h>
 #include <havok/hkWorldMaintenanceMgr.h>
+#include <havok/hkMultiThreadLock.h>
+#include <havok/hkWorldCinfo.h>
 
 struct hkWorldOperationQueue;
 struct hkWorld;
@@ -29,6 +31,7 @@ struct hkProcessCollisionInput;
 struct hkBroadPhase;
 struct hkSimulation;
 struct hkTypedBroadPhaseDispatcher;
+struct hkWorldCinfo;
 
 // The simulation world (layout partly recovered from hkWorld.cpp asm; the tail after 0x114 is not
 // recovered). Fields marked unk are written by the constructor and not read by the code matched so far.
@@ -57,7 +60,7 @@ struct hkWorld : hkReferencedObject {
     hkArray<hkSimulationIsland*> m_unk34;           // 0x34 the inactive islands
     hkArray<hkSimulationIsland*> m_unk40;           // 0x40 the islands queued for cleanupDirtyIslands
     hkWorldMaintenanceMgr* m_maintenanceMgr;        // 0x4C (hkSimulation::integrate calls performMaintenance)
-    u8 m_unk50[0x04];                               // 0x50 not recovered
+    hkWorldMemoryWatchDog* m_memoryWatchDog;        // 0x50 the cinfo's watchdog (referenced)
     hkBroadPhase* m_broadPhase;                     // 0x54 (hkSimulation::collideEntitiesBroadPhaseDiscrete updates it)
     hkTypedBroadPhaseDispatcher* m_broadPhaseDispatcher; // 0x58 gets the pairs the broad phase reports
     // Three more broad-phase dispatch objects (calcStatistics reports them with the dispatcher).
@@ -76,8 +79,9 @@ struct hkWorld : hkReferencedObject {
     u8 m_unk85;                                     // 0x85 (initialised to 1)
     int m_unk88;                                    // 0x88
     int m_pendingOperationQueueCount;               // 0x8C how many executeAllPending calls are on the stack (starts at 1)
-    int m_unk90;                                    // 0x90
-    u8 m_unk94[0x08];                               // 0x94 .. 0x9B not recovered
+    hkMultiThreadLock m_multiThreadLock;            // 0x90 (checks disabled unless the simulation is multithreaded)
+    hkBool m_processActionsInSingleThread;          // 0x98
+    u8 m_unk99[0x03];                               // 0x99 not recovered
     void* m_unk9C;                                  // 0x9C
     void* m_unkA0;                                  // 0xA0
     void* m_unkA4;                                  // 0xA4
@@ -90,7 +94,8 @@ struct hkWorld : hkReferencedObject {
     u8 m_unkB7;                                     // 0xB7
     hkReal m_highFrequencyDeactivationPeriod;       // 0xB8
     hkReal m_lowFrequencyDeactivationPeriod;        // 0xBC
-    u8 m_unkC0[0x08];                               // 0xC0 .. 0xC7 not recovered
+    hkReal m_toiCollisionResponseRotateNormal;      // 0xC0
+    int m_simulationType;                           // 0xC4 hkWorldCinfo::SimulationType
     int m_unkC8;                                    // 0xC8 (initialised to -1)
     hkArray<hkPhantom*> m_phantoms;                 // 0xCC
     // listener arrays (hkWorldCallbackUtil reads them at these offsets; element types there)
@@ -115,14 +120,16 @@ struct hkWorld : hkReferencedObject {
     // applyActions)
     hkWorldDynamicsStepInfo m_dynamicsStepInfo;     // 0x170 HYPOTHESIS: name
     // 0x2C0 the broadphase extents (min, max) as two vector4s (hkBroadPhaseBorder places its phantoms on them).
-    // HYPOTHESIS: Havok's hkVector4 m_broadPhaseExtents[2]; kept as floats so the class layout stays as it is.
-    hkReal m_broadPhaseExtents[2][4];               // 0x2C0
-    u8 m_unk2E0[0x2E4 - 0x2E0];                     // 0x2E0 not recovered
+    // (the constructor's empty construction loop over them shows a two-element hkVector4 array)
+    hkVector4 m_broadPhaseExtents[2];               // 0x2C0
+    int m_broadPhaseNumMarkers;                     // 0x2E0
     int m_unk2E4;                                   // 0x2E4 capacity of hkWorldOperationUtil's local pair arrays
     int m_unk2E8;                                   // 0x2E8 capacity of collideEntitiesBroadPhaseDiscrete's pair arrays
+    hkEnum<hkWorldCinfo::ContactPointGeneration, s8> m_contactPointGeneration; // 0x2EC
 
     HK_DECLARE_REF_ALLOCATOR(0x2d)
 
+    hkWorld(const hkWorldCinfo& info, unsigned int sdkversion);
     virtual ~hkWorld();
     int getMemUsageForIntegration();
     void setGravity(const hkVector4& gravity);

@@ -27,8 +27,8 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld* world, Type type) {
     addReference();
     m_world->addWorldDeletionListener(this);
 
-    hkVector4 worldMin = *(const hkVector4*)m_world->m_broadPhaseExtents[0];
-    hkVector4 worldMax = *(const hkVector4*)m_world->m_broadPhaseExtents[1];
+    hkVector4 worldMin = m_world->m_broadPhaseExtents[0];
+    hkVector4 worldMax = m_world->m_broadPhaseExtents[1];
     hkAabb aabb; // one box reused for all six phantoms
     HK_BORDER_PHANTOM(0, worldMax.x, worldMin.y, worldMin.z, worldMax.x, worldMax.y, worldMax.z)
     HK_BORDER_PHANTOM(1, worldMin.x, worldMin.y, worldMin.z, worldMin.x, worldMax.y, worldMax.z)
