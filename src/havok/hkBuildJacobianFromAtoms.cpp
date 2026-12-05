@@ -170,6 +170,31 @@ extern "C" void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraint
     _hk1dAngularLimitBody(info, in, out);
 }
 
+// hk1dAngularVelocityMotorBeginJacobian (map name): the angular parts of a motor row from the motor axis; the
+// inverse of the Jacobian diagonal also goes to the motor input. TODO: clean up: C++ linkage.
+extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in, hkJacobianElement* jacElem,
+                            hkConstraintMotorInput* motorInput) {
+    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)jacElem;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = axis;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), axis);
+    }
+    if (bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1].setNeg4(axis);
+    } else {
+        hkVector4 neg;
+        neg.setNeg4(axis);
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
+    }
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkReal invDiag = 1.0f / diag;
+    jac->getInvJacDiag() = invDiag;
+    motorInput->unk00 = invDiag;
+}
+
 // Ends the motor rows: writes the motor schema and the rhs of the last row. Not matched yet: the target keeps the
 // loads after the preceding stores.
 void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& info, const hkConstraintQueryIn& in,
