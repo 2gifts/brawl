@@ -49,11 +49,15 @@ void hkPoweredChainData::getConstraintInfo(hkConstraintInfo* info) const {
     info->addHeader();
     int n = m_chainLength;
     int nb = n + 1;
-    // TODO: clean up (73%: the target keeps n * 0x20 + nb * 0x20 and n * 0xF0 + n * 0x3C0 unfolded).
-    info->add(nb * 4, nb * 0x20);
-    info->add(n * 0x4C, n * 0x20);
+    // TODO: clean up: the separate += keep nb * 0x20 + n * 0x20 apart, and the aligned local turns copy
+    // propagation off so n * 0xF0 + n * 0x3C0 is not folded into n * 0x4B0.
+    info->m_sizeOfSchemas += nb * 4 + n * 0x4C + 0x18;
+    info->m_sizeOfJacobians += nb * 0x20;
+    info->m_sizeOfJacobians += n * 0x20;
     info->m_numSolverResults = n * 6;
-    info->add(0x18, n * 0xF0 + n * 0x3C0);
+    int x __attribute__((aligned(16))) = n * 0xF0;
+    int y = n * 0x3C0;
+    info->m_sizeOfJacobians += x + y;
 }
 
 void hkPoweredChainData::getRuntimeInfo(void* unusedA, hkConstraintRuntimeInfo* out) const {
@@ -711,22 +715,10 @@ void __ct__9hkVector4FRC9hkVector4(float* dst, const float* src) {
 // negated when the two quaternions point into opposite hemispheres.
 // TODO: clean up: hkQuaternion member once the unit's callers are written (map name; weak copy).
 extern "C" void fn_802DB728(const hkVector4* a, const hkVector4* b, hkVector4* out) {
-    hkReal x = a->y * b->z - a->z * b->y;
-    x += b->w * a->x;
-    x -= a->w * b->x;
-    hkReal y = a->z * b->x - a->x * b->z;
-    y += b->w * a->y;
-    y -= a->w * b->y;
-    hkReal z = a->x * b->y - a->y * b->x;
-    z += b->w * a->z;
-    z -= a->w * b->z;
-    hkReal w = 0.0f;
-    w += b->w * a->w;
-    w -= a->w * b->w;
-    out->x = x + x;
-    out->y = y + y;
-    out->z = z + z;
-    out->w = w + w;
+    out->setCross(*a, *b);
+    out->addMul4(b->w, *a);
+    out->subMul4(a->w, *b);
+    out->setAdd4(*out, *out);
     hkReal dot = b->x * a->x + b->y * a->y + b->z * a->z + b->w * a->w;
     int mask = dot < 0.0f ? 8 : 0;
     if (mask) {
