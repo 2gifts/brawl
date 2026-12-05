@@ -17,7 +17,7 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
                 int n = member.getCstyleArraySize() ? member.getCstyleArraySize() : 1;
                 Pointer* p = pointersOut.expandBy(n);
                 for (int k = 0; k < n; k++) {
-                    p[k].m_address = (void**)base + k;
+                    p[k].m_address = (void**)(base + k * sizeof(void*));
                     p[k].m_class = sc;
                 }
             }
@@ -33,7 +33,7 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
                     int n = ((int*)base)[1];
                     Pointer* p = pointersOut.expandBy(n);
                     for (int k = 0; k < n; k++) {
-                        p[k].m_address = (void**)data + k;
+                        p[k].m_address = (void**)((char*)data + k * sizeof(void*));
                         p[k].m_class = sc;
                     }
                 } else if (sub == hkClassMember::TYPE_STRUCT) {

@@ -17,8 +17,9 @@ void hkQsTransform::get4x4ColumnMajor(hkReal* m) const {
 
     hkRotation scaMatrix;
     // HYPOTHESIS: the redundant setZero (the target zeroes two dead temporaries before the diagonal)
-    scaMatrix.setZero();
-    scaMatrix.setDiagonal(m_scale.x, m_scale.y, m_scale.z);
+    hkMatrix3* s = &scaMatrix; // TODO: clean up (the pointer computes the setMul argument first, as in the target)
+    s->setZero();
+    s->setDiagonal(m_scale.x, m_scale.y, m_scale.z);
 
     hkRotation rotSca;
     rotSca.setMul(rotMatrix, scaMatrix);

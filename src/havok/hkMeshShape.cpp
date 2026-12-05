@@ -61,11 +61,12 @@ int hkMeshShape::getType() const {
 }
 
 // A key holds the subpart index in its top m_numBitsForSubpartIndex bits and the triangle index below them.
-// TODO: clean up: 98.7%; the triangle index and the subpart pointer swap registers (r6/r7).
+// The subparts base is read before the key is split (its register order).
 u32 hkMeshShape::getCollisionFilterInfo(u32 key) const {
+    const hkMeshShapeSubpart* parts = m_subparts.begin();
     int subpartIndex = key >> (32 - m_numBitsForSubpartIndex);
     int triangleIndex = key & (0xffffffff >> m_numBitsForSubpartIndex);
-    const hkMeshShapeSubpart& part = m_subparts[subpartIndex];
+    const hkMeshShapeSubpart& part = parts[subpartIndex];
     const u32* material;
     const u8* indexBase = (const u8*)part.m_materialIndexBase;
     if (indexBase != NULL) {

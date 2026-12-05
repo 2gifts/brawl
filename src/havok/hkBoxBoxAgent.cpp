@@ -91,7 +91,7 @@ void hkBoxBoxAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& body
 
 void hkBoxBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                            void* collector) {
-    HK_TIMER_BEGIN("BoxBox");
+    HK_TIMER_BEGIN_DECL("BoxBox");
     const hkBoxShape* boxA = (const hkBoxShape*)bodyA.getShape();
     const hkBoxShape* boxB = (const hkBoxShape*)bodyB.getShape();
     hkVector4 rA4;
@@ -117,7 +117,7 @@ void hkBoxBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody
 
 void hkBoxBoxAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                           void* collector) {
-    HK_TIMER_BEGIN("BoxBox");
+    HK_TIMER_BEGIN_DECL("BoxBox");
     const hkBoxShape* boxA = (const hkBoxShape*)bodyA.getShape();
     const hkBoxShape* boxB = (const hkBoxShape*)bodyB.getShape();
     hkVector4 rA4;

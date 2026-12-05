@@ -80,6 +80,8 @@ hkVector4* hkTriangleShape::getCollisionSpheres(hkVector4* out) const {
 // Ray against the triangle's plane, then the hit point against the three edges (each edge with the hit point must
 // wind the same way as the triangle, up to a small tolerance scaled by the normal's length). The reported normal
 // faces the ray's start.
+// TODO: clean up: draft (97.4): the first edge cross product and the tolerance product are scheduled differently;
+// the reverse-declared cross components and the explicit normalize are match-only.
 hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcTriangle");
     hkVector4 edge1;
@@ -101,9 +103,9 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
     {
         hkReal t = distFrom / (distFrom - distTo);
         if (t < results.m_hitFraction) {
+            hkReal tolerance = normal.lengthSquared3() * -0.0001f;
             hkVector4 hit;
             hit.setInterpolate4(input.m_from, input.m_to, t);
-            hkReal tolerance = normal.lengthSquared3() * -0.0001f;
             hkVector4 toA;
             toA.setSub4(m_vertexA, hit);
             hkVector4 toB;
@@ -114,10 +116,18 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
                 hkVector4 toC;
                 toC.setSub4(m_vertexC, hit);
                 hkVector4 sideBC;
-                sideBC.setCrossLegacy(toB, toC);
+                hkReal cz, cy, cx;
+                cx = toB.y * toC.z - toB.z * toC.y;
+                cy = toB.z * toC.x - toB.x * toC.z;
+                cz = toB.x * toC.y - toB.y * toC.x;
+                sideBC.set(cx, cy, cz, 0.0f);
                 if (sideBC.dot3(normal) >= tolerance) {
                     hkVector4 sideCA;
-                    sideCA.setCrossLegacy(toC, toA);
+                    hkReal cz, cy, cx;
+                cx = toC.y * toA.z - toC.z * toA.y;
+                cy = toC.z * toA.x - toC.x * toA.z;
+                cz = toC.x * toA.y - toC.y * toA.x;
+                sideCA.set(cx, cy, cz, 0.0f);
                     if (sideCA.dot3(normal) >= tolerance) {
                         results.m_hitFraction = t;
                         if (distFrom > 0.0f) {
@@ -125,7 +135,14 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
                         } else {
                             results.m_normal.setNeg4(normal);
                         }
-                        results.m_normal.normalize3();
+                        {
+                            hkReal lenSq = results.m_normal.lengthSquared3();
+                            hkReal inv = 0.0f;
+                            if (lenSq != inv) {
+                                inv = hkVector4_sqrtInverse(lenSq);
+                            }
+                            results.m_normal.mul4(inv);
+                        }
                         results.unk18[results.unk38] = 0xFFFFFFFF;
                         HK_TIMER_END();
                         return true;

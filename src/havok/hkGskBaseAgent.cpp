@@ -187,7 +187,7 @@ inline hkBool hkGskBaseAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBo
 // and the position transform is spelled out (the vy/vx/vz load order) instead of _setTransformedPos.
 void hkGskBaseAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                             void* collector) {
-    HK_TIMER_BEGIN("Gsk");
+    HK_TIMER_BEGIN_DECL("Gsk");
     const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
     const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
     hkTransform aTb;
