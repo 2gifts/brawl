@@ -144,6 +144,60 @@ int hkContinuousSimulation::advanceTime() {
     return 0;
 }
 
+extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world);
+extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* island, hkProcessCollisionInput& input);
+
+// Defined before the broad/narrow phase functions so the timer strings land in the target pool order. Collides one step with continuous agents (hkSimulation::collideInternal plus the TOI parts): the
+// events left by a failed step are dropped first (their contact managers told, last first), then the broad and
+// narrow phases run per active island like the discrete version. HYPOTHESIS: the name (collideInternal).
+extern "C" void fn_80326AA0(hkContinuousSimulation* sim, const hkStepInfo& stepInfo) {
+    HK_TIMER_BEGIN("Collide");
+    if (sim->m_unk24 != 0) {
+        for (int i = sim->m_toiEvents.getSize() - 1; i >= 0; i--) {
+            hkToiEvent& event = sim->m_toiEvents[i];
+            ((hkContactMgr*)event.unk18)
+                ->removeToi(((hkEntity*)event.unk04[0])->m_collidable, ((hkEntity*)event.unk04[1])->m_collidable,
+                            *(hkContactPointMaterial*)&event.unk10);
+        }
+        sim->m_toiEvents.m_size = 0;
+    }
+    hkWorld* world = sim->m_world;
+    world->m_dynamicsStepInfo.m_stepInfo = stepInfo;
+    sim->m_world->m_collisionInput->m_stepInfo = stepInfo;
+    hkSolverInfo& solverInfo = sim->m_world->m_dynamicsStepInfo.m_solverInfo;
+    solverInfo.m_unk124 = stepInfo.m_deltaTime * solverInfo.m_unk138;
+    solverInfo.m_unk128 = stepInfo.m_invDeltaTime * solverInfo.m_unk12C;
+    sim->m_world->m_lockCount++;
+    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
+        hkArray<hkEntity*>& entities = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i]->m_entities;
+        fn_80326EEC(sim, entities.begin(), entities.getSize(), sim->m_world);
+        if (hkMemory::getInstance().unk4 == 1) {
+            sim->m_world->unlockAndAttemptToExecutePendingOperations();
+            HK_TIMER_END();
+            return;
+        }
+    }
+    sim->m_world->unlockAndAttemptToExecutePendingOperations();
+
+    sim->m_world->m_lockCount++;
+    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
+        hkSimulationIsland* island = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i];
+        fn_8032786C(sim, island, *sim->m_world->m_collisionInput);
+        if (hkMemory::getInstance().unk4 == 1) {
+            sim->m_world->unlockAndAttemptToExecutePendingOperations();
+            HK_TIMER_END();
+            return;
+        }
+        if (sim->m_world->m_islandPostCollideListeners.m_size != 0) {
+            HK_TIMER_BEGIN("IslandPostCollideCb");
+            hkWorldCallbackUtil::fireIslandPostCollideCallback(sim->m_world, island, (void*)&stepInfo);
+            HK_TIMER_END();
+        }
+    }
+    sim->m_world->unlockAndAttemptToExecutePendingOperations();
+    HK_TIMER_END();
+}
+
 // Debug-only consistency checks: empty in this build.
 void hkContinuousSimulation::assertThereIsNoCollisionInformationForEntities(const void* entities) {}
 
@@ -410,6 +464,90 @@ void hkContinuousSimulation::processAgentCollideContinuous(hkAgentNnEntry* entry
         if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
             addToiEvent(output, *entry);
         }
+    }
+}
+
+// TODO: clean up: the island lock calls pass the island (hkWorld declares them without parameters).
+extern "C" void lockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
+extern "C" void unlockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
+
+// TODO: draft. The broad phase of a batch of entities with continuous agents: like the discrete one, but each aabb
+// is clipped to the sphere around the end center of mass and grown by the step's center of mass motion, the broad
+// phase is locked around the update and the island is locked for constraint changes while agents are removed/added.
+extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world) {
+    if (numEntities != 0) {
+        HK_TIMER_BEGIN_LIST("BroadPhase", "InitMem");
+        hkLocalArray<hkBroadPhaseHandlePair> newPairs(world->m_unk2E8);
+        hkLocalArray<hkBroadPhaseHandlePair> delPairs(world->m_unk2E8);
+        {
+            hkAabb* aabbs = (hkAabb*)hkThreadMemory::s_instance->allocateStack(numEntities * sizeof(hkAabb));
+            hkBroadPhaseHandle** handles = (hkBroadPhaseHandle**)hkThreadMemory::s_instance->allocateStack(
+                numEntities * sizeof(hkBroadPhaseHandle*));
+            hkSimdReal halfTolerance = hkSimdReal(0.5f) * hkSimdReal(world->m_collisionInput->unk8);
+            HK_TIMER_SPLIT_LIST("CalcAabbs");
+            {
+                hkMotionState* motion;
+                hkEntity** entityIt = entities;
+                hkAabb* aabb = aabbs;
+                hkBroadPhaseHandle** handle = handles;
+                for (int i = numEntities - 1; i >= 0; i--) {
+                    hkEntity* entity = *entityIt;
+                    motion = (hkMotionState*)entity->m_collidable.m_motion;
+                    hkReal tolerance = motion->m_objectRadius * motion->m_deltaAngle.w + halfTolerance;
+                    *handle = &entity->m_collidable.m_broadPhaseHandle;
+                    entity->m_collidable.m_shape->getAabb(*(const hkTransform*)entity->m_collidable.m_motion,
+                                                          tolerance, *aabb);
+                    hkVector4 radius;
+                    radius.setAll(motion->m_objectRadius + halfTolerance);
+                    hkVector4 sphereMax;
+                    sphereMax.setAdd4(motion->m_sweptTransform.m_centerOfMass1, radius);
+                    hkVector4 sphereMin;
+                    sphereMin.setSub4(motion->m_sweptTransform.m_centerOfMass1, radius);
+                    aabb->m_min.setMax4(aabb->m_min, sphereMin);
+                    aabb->m_max.setMin4(aabb->m_max, sphereMax);
+                    hkVector4 diff;
+                    diff.setSub4(motion->m_sweptTransform.m_centerOfMass0, motion->m_sweptTransform.m_centerOfMass1);
+                    hkVector4 zero;
+                    zero.setZero4();
+                    hkVector4 minDiff;
+                    minDiff.setMin4(zero, diff);
+                    hkVector4 maxDiff;
+                    maxDiff.setMax4(zero, diff);
+                    aabb->m_min.add4(minDiff);
+                    aabb->m_max.add4(maxDiff);
+                    aabb++;
+                    handle++;
+                    entityIt++;
+                }
+            }
+            HK_TIMER_SPLIT_LIST("3AxisSweep");
+            hkBroadPhase* broadPhase = world->m_broadPhase;
+            if (broadPhase->m_criticalSection != 0) {
+                broadPhase->lockImplementation();
+            }
+            world->m_broadPhase->updateAabbs(handles, aabbs, numEntities, newPairs, delPairs);
+            if (world->m_broadPhase->m_criticalSection != 0) {
+                world->m_broadPhase->unlockImplementation();
+            }
+            hkThreadMemory::s_instance->deallocateStack(handles);
+            hkThreadMemory::s_instance->deallocateStack(aabbs);
+        }
+        if (newPairs.getSize() + delPairs.getSize() > 0) {
+            HK_TIMER_SPLIT_LIST("RemoveDup");
+            hkTypedBroadPhaseDispatcher::removeDuplicates(newPairs, delPairs);
+            HK_TIMER_SPLIT_LIST("RemoveAgt");
+            lockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
+            world->m_broadPhaseDispatcher->removePairs(delPairs.begin(), delPairs.getSize());
+            if ((u32)(newPairs.getSize() << 10) > (u32)hkMemory::getAvailableMemory()) {
+                hkMemory::getInstance().unk4 = 1;
+                unlockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
+            } else {
+                HK_TIMER_SPLIT_LIST("AddAgt");
+                world->m_broadPhaseDispatcher->addPairs(newPairs.begin(), newPairs.getSize(), world->m_collisionFilter);
+                unlockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
+            }
+        }
+        HK_TIMER_END_LIST();
     }
 }
 
@@ -761,139 +899,6 @@ extern "C" void fn_80329A50(hkProcessCollisionInput& input, int maxPriority, hkA
 // collideEntitiesBroadPhaseContinuous (fn_80326EEC, below). HYPOTHESIS: the parameter types.
 extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world);
 
-// TODO: clean up: the island lock calls pass the island (hkWorld declares them without parameters).
-extern "C" void lockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
-extern "C" void unlockIslandForConstraintUpdate__7hkWorldFv(hkWorld* world, hkSimulationIsland* island);
-
-// TODO: draft. The broad phase of a batch of entities with continuous agents: like the discrete one, but each aabb
-// is clipped to the sphere around the end center of mass and grown by the step's center of mass motion, the broad
-// phase is locked around the update and the island is locked for constraint changes while agents are removed/added.
-extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world) {
-    if (numEntities != 0) {
-        HK_TIMER_BEGIN_LIST("BroadPhase", "InitMem");
-        hkLocalArray<hkBroadPhaseHandlePair> newPairs(world->m_unk2E8);
-        hkLocalArray<hkBroadPhaseHandlePair> delPairs(world->m_unk2E8);
-        {
-            hkAabb* aabbs = (hkAabb*)hkThreadMemory::s_instance->allocateStack(numEntities * sizeof(hkAabb));
-            hkBroadPhaseHandle** handles = (hkBroadPhaseHandle**)hkThreadMemory::s_instance->allocateStack(
-                numEntities * sizeof(hkBroadPhaseHandle*));
-            hkReal halfTolerance = 0.5f * world->m_collisionInput->unk8;
-            HK_TIMER_SPLIT_LIST("CalcAabbs");
-            {
-                hkEntity** entityIt = entities;
-                hkBroadPhaseHandle** handle = handles;
-                hkAabb* aabb = aabbs;
-                for (int i = numEntities - 1; i >= 0; i--) {
-                    hkEntity* entity = *entityIt;
-                    hkMotionState* motion = (hkMotionState*)entity->m_collidable.m_motion;
-                    *handle = &entity->m_collidable.m_broadPhaseHandle;
-                    hkReal tolerance = motion->m_objectRadius * motion->m_deltaAngle.w + halfTolerance;
-                    entity->m_collidable.m_shape->getAabb(*(const hkTransform*)entity->m_collidable.m_motion,
-                                                          tolerance, *aabb);
-                    hkVector4 radius;
-                    radius.setAll(motion->m_objectRadius + halfTolerance);
-                    hkVector4 sphereMax;
-                    sphereMax.setAdd4(motion->m_sweptTransform.m_centerOfMass1, radius);
-                    hkVector4 sphereMin;
-                    sphereMin.setSub4(motion->m_sweptTransform.m_centerOfMass1, radius);
-                    aabb->m_min.setMax4(aabb->m_min, sphereMin);
-                    aabb->m_max.setMin4(aabb->m_max, sphereMax);
-                    hkVector4 diff;
-                    diff.setSub4(motion->m_sweptTransform.m_centerOfMass0, motion->m_sweptTransform.m_centerOfMass1);
-                    hkVector4 zero;
-                    zero.setZero4();
-                    hkVector4 minDiff;
-                    minDiff.setMin4(zero, diff);
-                    hkVector4 maxDiff;
-                    maxDiff.setMax4(zero, diff);
-                    aabb->m_min.add4(minDiff);
-                    aabb->m_max.add4(maxDiff);
-                    aabb++;
-                    handle++;
-                    entityIt++;
-                }
-            }
-            HK_TIMER_SPLIT_LIST("3AxisSweep");
-            hkBroadPhase* broadPhase = world->m_broadPhase;
-            if (broadPhase->m_criticalSection != 0) {
-                broadPhase->lockImplementation();
-            }
-            world->m_broadPhase->updateAabbs(handles, aabbs, numEntities, newPairs, delPairs);
-            if (world->m_broadPhase->m_criticalSection != 0) {
-                world->m_broadPhase->unlockImplementation();
-            }
-            hkThreadMemory::s_instance->deallocateStack(handles);
-            hkThreadMemory::s_instance->deallocateStack(aabbs);
-        }
-        if (newPairs.getSize() + delPairs.getSize() > 0) {
-            HK_TIMER_SPLIT_LIST("RemoveDup");
-            hkTypedBroadPhaseDispatcher::removeDuplicates(newPairs, delPairs);
-            HK_TIMER_SPLIT_LIST("RemoveAgt");
-            lockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
-            world->m_broadPhaseDispatcher->removePairs(delPairs.begin(), delPairs.getSize());
-            if ((u32)(newPairs.getSize() << 10) > (u32)hkMemory::getAvailableMemory()) {
-                hkMemory::getInstance().unk4 = 1;
-                unlockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
-            } else {
-                HK_TIMER_SPLIT_LIST("AddAgt");
-                world->m_broadPhaseDispatcher->addPairs(newPairs.begin(), newPairs.getSize(), world->m_collisionFilter);
-                unlockIslandForConstraintUpdate__7hkWorldFv(world, entities[0]->m_simulationIsland);
-            }
-        }
-        HK_TIMER_END_LIST();
-    }
-}
-
-// 99.99 (the timer string offsets differ until the rest of the pool is written). Collides one step with continuous agents (hkSimulation::collideInternal plus the TOI parts): the
-// events left by a failed step are dropped first (their contact managers told, last first), then the broad and
-// narrow phases run per active island like the discrete version. HYPOTHESIS: the name (collideInternal).
-extern "C" void fn_80326AA0(hkContinuousSimulation* sim, const hkStepInfo& stepInfo) {
-    HK_TIMER_BEGIN("Collide");
-    if (sim->m_unk24 != 0) {
-        for (int i = sim->m_toiEvents.getSize() - 1; i >= 0; i--) {
-            hkToiEvent& event = sim->m_toiEvents[i];
-            ((hkContactMgr*)event.unk18)
-                ->removeToi(((hkEntity*)event.unk04[0])->m_collidable, ((hkEntity*)event.unk04[1])->m_collidable,
-                            *(hkContactPointMaterial*)&event.unk10);
-        }
-        sim->m_toiEvents.m_size = 0;
-    }
-    hkWorld* world = sim->m_world;
-    world->m_dynamicsStepInfo.m_stepInfo = stepInfo;
-    sim->m_world->m_collisionInput->m_stepInfo = stepInfo;
-    hkSolverInfo& solverInfo = sim->m_world->m_dynamicsStepInfo.m_solverInfo;
-    solverInfo.m_unk124 = stepInfo.m_deltaTime * solverInfo.m_unk138;
-    solverInfo.m_unk128 = stepInfo.m_invDeltaTime * solverInfo.m_unk12C;
-    sim->m_world->m_lockCount++;
-    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
-        hkArray<hkEntity*>& entities = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i]->m_entities;
-        fn_80326EEC(sim, entities.begin(), entities.getSize(), sim->m_world);
-        if (hkMemory::getInstance().unk4 == 1) {
-            sim->m_world->unlockAndAttemptToExecutePendingOperations();
-            HK_TIMER_END();
-            return;
-        }
-    }
-    sim->m_world->unlockAndAttemptToExecutePendingOperations();
-
-    sim->m_world->m_lockCount++;
-    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
-        hkSimulationIsland* island = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i];
-        fn_8032786C(sim, island, *sim->m_world->m_collisionInput);
-        if (hkMemory::getInstance().unk4 == 1) {
-            sim->m_world->unlockAndAttemptToExecutePendingOperations();
-            HK_TIMER_END();
-            return;
-        }
-        if (sim->m_world->m_islandPostCollideListeners.m_size != 0) {
-            HK_TIMER_BEGIN("IslandPostCollideCb");
-            hkWorldCallbackUtil::fireIslandPostCollideCallback(sim->m_world, island, (void*)&stepInfo);
-            HK_TIMER_END();
-        }
-    }
-    sim->m_world->unlockAndAttemptToExecutePendingOperations();
-    HK_TIMER_END();
-}
 extern "C" void fn_80327B5C(int p1, int p2, int p3, int p4);
 
 // Moves the entities back to the simulation time, re-integrates them over the current step and collides them again
