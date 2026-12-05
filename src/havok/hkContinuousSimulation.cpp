@@ -173,19 +173,17 @@ void hkContinuousSimulation::removeCollisionInformationForAgent(const void* agen
 // HYPOTHESIS: a debug/config switch of the unit; nothing in the written code reads it yet.
 static hkBool s_hkContinuousSimulation_unk(false);
 
-// Shape from https://github.com/jj-link/brawl src/havok/fn_8032BB7C.cpp.
-// hkArray<hkEntity*> wrapping a single caller-owned entity pointer (map: insertAt1); the dtor frees only owned storage.
-extern "C" void fn_8032B8DC(int, int, hkArray<hkEntity*>*);
-// TODO: cleanup (shape from jj-link/brawl fn_8032BB7C)
-extern "C" void fn_8032BB7C(int arg0, int arg1, hkEntity** entity) {
-    hkArray<hkEntity*> entities(entity, 1, 1);
-    fn_8032B8DC(arg0, arg1, &entities);
-}
+// hkArray<hkEntity*>::insertAt instances (weak; their callers are in the unwritten hkLs_localizedSolveToi).
+template void hkArray<hkEntity*>::insertAt(int, hkEntity* const&);
+template void hkArray<hkEntity*>::insertAt(int, const hkArray<hkEntity*>&);
 
 // Shape from https://github.com/jj-link/brawl src/havok/fn_803295B0.cpp.
 // hkLs_areVelocitiesOk (map name, owner hkConstraintSchemaInfo): index of the largest |value| * scale above the
 // limit m_8 * dispatcher table entry, or -1.
 // TODO: cleanup (shape from jj-link/brawl fn_803295B0)
+// never_inline: hkLs_toiCheckValidityOfConstraints calls it.
+extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale)
+    __attribute__((never_inline));
 extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale) {
     int result = -1;
     float max = *(const float*)(self + 8) *
@@ -449,7 +447,9 @@ extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* isl
             if (output.isEmpty() == false) {
                 entry->m_contactMgr->processContact(*collA, *collB, input, output);
             }
-            if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
+            // TODO: clean up: the hkSimdReal local turns copy propagation off like in the target.
+            hkSimdReal toiTime = output.m_toi.m_time;
+            if (hkBool(toiTime != HK_REAL_MAX)) {
                 sim->addToiEvent(output, *entry);
             }
             entry = (hkAgentNnEntry*)((u8*)entry + entry->m_size);
@@ -585,10 +585,10 @@ extern "C" void fn_8032A0EC(hkSimulationIsland* island, u8** entityState, hkArra
 // moved to that time and marked 1. The input's step is changed for this and restored at the end.
 // HYPOTHESIS: the parameter types and the meaning of the states.
 extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollisionInput& input, u8** entityState,
-                            hkReal time) {
+                            double time) {
     hkStepInfo savedStepInfo = input.m_stepInfo;
     input.m_stepInfo.m_endTime = time;
-    input.m_stepInfo.m_deltaTime = time - input.m_stepInfo.m_startTime;
+    input.m_stepInfo.m_deltaTime = (hkReal)time - input.m_stepInfo.m_startTime;
     if (input.m_stepInfo.m_deltaTime > 0.0f) {
         input.m_stepInfo.m_invDeltaTime = 1.0f / input.m_stepInfo.m_deltaTime;
     } else {
@@ -921,4 +921,85 @@ void hkContinuousSimulation::reintegrateAndRecollideEntities(hkEntity** entities
     fn_80327B5C((int)this, (int)entities, numEntities, (int)world->m_collisionInput);
     world->unlockAndAttemptToExecutePendingOperations();
     world->m_collisionInput->m_stepInfo = savedStepInfo;
+}
+
+#include <havok/hkContactPoint.h>
+#include <havok/hkDynamicsContactMgr.h>
+#include <havok/hkSimpleConstraintUtil.h>
+
+// Same declaration as in hkConstraintInstance.cpp (the class has no header yet).
+struct hkSimpleCollisionResponse {
+    struct SolveSingleOutput {
+        hkReal m_impulse;            // 0x00
+        hkReal m_velocityKeyframedA; // 0x04
+        hkReal m_velocityKeyframedB; // 0x08
+    };
+
+    static void solveSingleContact(const hkContactPoint& cp, hkReal time, hkSimpleConstraintUtilCollideParams& params,
+                                   hkMotion* bodyA, hkMotion* bodyB, hkDynamicsContactMgr* contactMgr,
+                                   SolveSingleOutput& output);
+};
+
+extern "C" float lbl_805A4800;
+extern "C" float lbl_805A4828;
+extern "C" float lbl_805A482C;
+extern "C" float lbl_805A4830;
+
+static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
+    return e->getMotion()->m_type == hkMotion::MOTION_FIXED || e->getMotion()->m_type == hkMotion::MOTION_KEYFRAMED;
+}
+
+// hkLs_doSimpleCollisionResponse (map name): resolves the event with one contact impulse and queues the bodies to
+// activate. HYPOTHESIS: the first parameter (unused; Havok passes the world).
+// TODO: clean up: the hkSimdReal local turns copy propagation off (the target materialises every hkBool test) and
+// the aligned params local gives the target's 16-byte aligned frame.
+extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateNormal, hkArray<hkEntity*>& toBeActivated) {
+    hkSimpleCollisionResponse::SolveSingleOutput out;
+    hkMotion* motion[2];
+    hkEntity* body[2];
+    body[0] = (hkEntity*)event.unk04[0];
+    body[1] = (hkEntity*)event.unk04[1];
+    motion[0] = body[0]->getMotion();
+    motion[1] = body[1]->getMotion();
+
+    hkSimpleConstraintUtilCollideParams params __attribute__((aligned(16)));
+    // TODO: clean up: the contact normal is copied into the first 0x10 bytes.
+    *(hkVector4*)params.unk00 = event.unk30;
+    hkSimdReal friction = lbl_805A482C * ((const u16*)event.unk10)[2];
+    params.m_friction = friction;
+    params.m_restitution = lbl_805A4830 * ((const u8*)event.unk10)[6];
+    params.m_maxApproachSpeed = event.unk0C;
+    params.m_extraSeparatingVelocity = lbl_805A4828;
+    params.m_rollingFriction = rotateNormal;
+
+    hkSimpleCollisionResponse::solveSingleContact((const hkContactPoint&)event.unk20, event.unk00, params, motion[0],
+                                                  motion[1], (hkDynamicsContactMgr*)event.unk18, out);
+
+    if (out.m_velocityKeyframedA < lbl_805A4800 && out.m_velocityKeyframedB < lbl_805A4800) {
+        if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
+            toBeActivated.pushBackUnchecked(body[0]);
+        }
+        if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
+            toBeActivated.pushBackUnchecked(body[1]);
+        }
+    } else if (out.m_velocityKeyframedA < lbl_805A4800 && out.m_velocityKeyframedB >= lbl_805A4800) {
+        if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
+            toBeActivated.pushBackUnchecked(body[0]);
+        } else {
+            toBeActivated.pushBackUnchecked(body[1]);
+        }
+    } else if (out.m_velocityKeyframedA >= lbl_805A4800 && out.m_velocityKeyframedB < lbl_805A4800) {
+        if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
+            toBeActivated.pushBackUnchecked(body[1]);
+        } else {
+            toBeActivated.pushBackUnchecked(body[0]);
+        }
+    } else {
+        if (hkLs_isFixedOrKeyframed(body[0]) ||
+            (!(bool)hkLs_isFixedOrKeyframed(body[1]) && out.m_velocityKeyframedA > out.m_velocityKeyframedB)) {
+            toBeActivated.pushBackUnchecked(body[1]);
+        } else {
+            toBeActivated.pushBackUnchecked(body[0]);
+        }
+    }
 }

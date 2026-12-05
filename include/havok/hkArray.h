@@ -115,11 +115,7 @@ struct hkArray : hkArrayBase {
         int newSize = oldSize + n;
         if (getCapacity() < newSize) {
             int c = getCapacity() * 2;
-            int m = newSize;
-            if (newSize < c) {
-                m = c;
-            }
-            hkArrayUtil::_reserve(this, m, sizeof(T));
+            hkArrayUtil::_reserve(this, newSize < c ? c : newSize, sizeof(T));
         }
         m_size = newSize;
         return (T*)m_data + oldSize;
