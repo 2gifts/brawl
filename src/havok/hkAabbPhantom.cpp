@@ -74,7 +74,20 @@ hkPhantom* hkAabbPhantom::clone() const {
     hkAabbPhantom* phantom = new hkAabbPhantom(m_aabb, m_collidable.m_broadPhaseHandle.m_collisionFilterInfo);
     phantom->m_overlapListeners = m_overlapListeners;
     phantom->m_phantomListeners = m_phantomListeners;
-    phantom->m_properties = m_properties;
+    // TODO: clean up (hkArray::operator= written out; the member call colours the copy loop differently).
+    {
+        hkArray<hkProperty>& d = phantom->m_properties;
+        const hkArray<hkProperty>& o = m_properties;
+        if ((d.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) < o.m_size) {
+            if (d.mustDeallocate()) {
+                hkThreadMemory::s_instance->deallocateChunk(d.m_data, (d.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) * sizeof(hkProperty), 0x15);
+            }
+            d.m_data = hkThreadMemory::s_instance->allocateChunk(o.m_size * sizeof(hkProperty), 0x15);
+            d.m_capacityAndFlags = o.m_size | (d.m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG);
+        }
+        d.m_size = o.m_size;
+        hkArray_copy<hkProperty>((hkProperty*)d.m_data, (const hkProperty*)o.m_data, d.m_size);
+    }
     return phantom;
 }
 

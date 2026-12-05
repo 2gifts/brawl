@@ -278,9 +278,14 @@ void hkVector4::_setMul3(const hkRotation& m, const hkVector4& v) {
 }
 
 void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
-    // TODO: clean up (96.9: vel lanes read between the zero stores; the target colours them f3..f0 and zero f5. The aligned local only switches copy propagation off, as in the original).
+    hkReal vz;
+    hkReal vy;
+    hkReal vx;
+    hkReal vw;
+    float zero;
+    // TODO: clean up (99.0: declaration order vz, vy, vx, vw, zero gives zero f5 and vx..vz f3..f1; vw still lands in f4, not f0. The aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
-    float zero = 0.0f;
+    zero = 0.0f;
     for (;;) {
         switch (rec[0]) {
             case 1: {
@@ -300,19 +305,19 @@ void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
                 do {
                 hkVector8* z = (hkVector8*)(rec + 0x40);
                 z->m_v[3] = zero;
-                hkReal vx = vel->x;
+                vx = vel->x;
                 z->m_v[2] = zero;
-                hkReal vy = vel->y;
+                vy = vel->y;
                 z->m_v[1] = zero;
-                hkReal vz = vel->z;
+                vz = vel->z;
                 z->m_v[0] = zero;
-                hkReal vw = vel->w;
+                vw = vel->w;
                 z->m_v[7] = zero;
                 z->m_v[6] = zero;
                 z->m_v[5] = zero;
                 z->m_v[4] = zero;
                     hkVector4* acc = (hkVector4*)(rec + 0x10);
-                    acc->x = vx + acc->x; acc->y = vy + acc->y; acc->z = vz + acc->z; acc->w = vw + acc->w;
+                    vx = acc->x + vx; acc->x = vx; vy = acc->y + vy; acc->y = vy; vz = acc->z + vz; acc->z = vz; vw = acc->w + vw; acc->w = vw;
                     rec += 0x80;
                 } while (hkBool(rec[0] == 0));
                 break;

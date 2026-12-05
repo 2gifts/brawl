@@ -227,11 +227,11 @@ void hk3AxisSweep::updateNodesAfterInsert(hkBpNode* nodes, int count, hkBpNode& 
     // aligned nodes on the stack (stored, never read back), as in the original.
     hkBpNode lo __attribute__((aligned(16)));
     hkBpNode hi __attribute__((aligned(16)));
-    u16 xMin = inserted.m_index[4] - 1;
     u16 yMin = inserted.m_index[0] - 1;
-    u16 zMin = inserted.m_index[1] - 1;
-    u16 xMax = inserted.m_index[5] - 2;
     u16 yMax = inserted.m_index[2] - 2;
+    u16 xMin = inserted.m_index[4] - 1;
+    u16 xMax = inserted.m_index[5] - 2;
+    u16 zMin = inserted.m_index[1] - 1;
     u16 zMax = inserted.m_index[3] - 2;
     lo.m_index[4] = xMin; lo.m_index[5] = xMin;
     lo.m_index[0] = yMin; lo.m_index[2] = yMin;

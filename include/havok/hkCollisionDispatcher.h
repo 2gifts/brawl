@@ -27,7 +27,7 @@ struct hkAgentFuncs {
 struct hkAgent3Funcs {
     // HYPOTHESIS: a constructor clearing the optional slots and flags (as hkAgentFuncs; the zero is created first).
     hkAgent3Funcs()
-        : m_updateFilterFunc(0), m_invalidateTimFunc(0), m_warpTimeFunc(0), m_isPredictive(false),
+        : m_updateFilterFunc(0), m_invalidateTimFunc(0), m_warpTimeFunc(0), m_sepNormalFunc(0), m_isPredictive(false),
           m_ignoreSymmetricVersion(false) {}
     hkAgentFunc m_createFunc;           // 0x00
     hkAgentFunc m_destroyFunc;          // 0x04
@@ -79,7 +79,7 @@ struct hkCollisionDispatcher : hkReferencedObject {
     // HYPOTHESIS: the word after the functions.
     struct Agent3FuncsIntern : hkAgent3Funcs {
         // HYPOTHESIS: the separating-normal slot is cleared here too (registerAgent3 clears four slots).
-        Agent3FuncsIntern() { m_sepNormalFunc = 0; }
+        Agent3FuncsIntern() {}
         u32 unk30; // 0x30 HYPOTHESIS: 0 = own registration, 1 = with a flipped twin, 2 = the flipped twin
     };
     Agent3FuncsIntern m_agent3Func[16];
