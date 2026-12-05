@@ -918,25 +918,23 @@ void hkContinuousSimulation::reintegrateAndRecollideEntities(hkEntity** entities
     world->m_collisionInput->m_stepInfo = savedStepInfo;
 }
 
-// hkSimpleConstraintUtilCollideParams-like block passed to solveSingleContact (fn_802DEA84); the contact normal
-// is copied in front of it.
-struct hkLsSimpleCollideParams {
-    hkVector4 m_normal;          // 0x00 (event contact normal)
-    hkReal m_friction;           // 0x10
-    hkReal m_restitution;        // 0x14
-    hkReal m_separatingVelocity; // 0x18
-    hkReal m_unk1C;              // 0x1C (0.1)
-    hkReal m_rotateNormal;       // 0x20
+#include <havok/hkContactPoint.h>
+#include <havok/hkDynamicsContactMgr.h>
+#include <havok/hkSimpleConstraintUtil.h>
+
+// Same declaration as in hkConstraintInstance.cpp (the class has no header yet).
+struct hkSimpleCollisionResponse {
+    struct SolveSingleOutput {
+        hkReal m_impulse;            // 0x00
+        hkReal m_velocityKeyframedA; // 0x04
+        hkReal m_velocityKeyframedB; // 0x08
+    };
+
+    static void solveSingleContact(const hkContactPoint& cp, hkReal time, hkSimpleConstraintUtilCollideParams& params,
+                                   hkMotion* bodyA, hkMotion* bodyB, hkDynamicsContactMgr* contactMgr,
+                                   SolveSingleOutput& output);
 };
 
-struct hkLsSolveSingleOutput {
-    hkReal m_impulse;      // 0x00
-    hkReal m_velocityKeyA; // 0x04
-    hkReal m_velocityKeyB; // 0x08
-};
-
-extern "C" void fn_802DEA84(const hkVector4& position, const hkLsSimpleCollideParams& params, hkMotion* motionA,
-                            hkMotion* motionB, u32 contactMgr, hkLsSolveSingleOutput& output, hkReal time);
 extern "C" float lbl_805A4800;
 extern "C" float lbl_805A4828;
 extern "C" float lbl_805A482C;
@@ -951,7 +949,7 @@ static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
 // HYPOTHESIS: the first parameter (unused; Havok passes the world).
 // TODO: clean up (anonymous struct keeps the body/motion arrays on the stack like the target)
 extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateNormal, hkArray<hkEntity*>& toBeActivated) {
-    hkLsSolveSingleOutput out;
+    hkSimpleCollisionResponse::SolveSingleOutput out;
     struct { hkMotion* motion[2]; hkEntity* body[2]; } b;
     b.body[0] = (hkEntity*)event.unk04[0];
     b.body[1] = (hkEntity*)event.unk04[1];
@@ -960,30 +958,32 @@ extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateN
     hkMotion** motion = b.motion;
     hkEntity** body = b.body;
 
-    hkLsSimpleCollideParams params;
-    params.m_normal = event.unk30;
+    hkSimpleConstraintUtilCollideParams params;
+    // TODO: clean up: the contact normal is copied into the first 0x10 bytes.
+    *(hkVector4*)params.unk00 = event.unk30;
     params.m_friction = lbl_805A482C * ((const u16*)event.unk10)[2];
     params.m_restitution = lbl_805A4830 * ((const u8*)event.unk10)[6];
-    params.m_separatingVelocity = event.unk0C;
-    params.m_unk1C = lbl_805A4828;
-    params.m_rotateNormal = rotateNormal;
+    params.m_maxApproachSpeed = event.unk0C;
+    params.m_extraSeparatingVelocity = lbl_805A4828;
+    params.m_rollingFriction = rotateNormal;
 
-    fn_802DEA84(event.unk20, params, motion[0], motion[1], event.unk18, out, event.unk00);
+    hkSimpleCollisionResponse::solveSingleContact((const hkContactPoint&)event.unk20, event.unk00, params, motion[0],
+                                                  motion[1], (hkDynamicsContactMgr*)event.unk18, out);
 
-    if (out.m_velocityKeyA < lbl_805A4800 && out.m_velocityKeyB < lbl_805A4800) {
+    if (out.m_velocityKeyframedA < lbl_805A4800 && out.m_velocityKeyframedB < lbl_805A4800) {
         if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
             toBeActivated.pushBackUnchecked(body[0]);
         }
         if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
             toBeActivated.pushBackUnchecked(body[1]);
         }
-    } else if (out.m_velocityKeyA < lbl_805A4800 && out.m_velocityKeyB >= lbl_805A4800) {
+    } else if (out.m_velocityKeyframedA < lbl_805A4800 && out.m_velocityKeyframedB >= lbl_805A4800) {
         if (!(bool)hkLs_isFixedOrKeyframed(body[0])) {
             toBeActivated.pushBackUnchecked(body[0]);
         } else {
             toBeActivated.pushBackUnchecked(body[1]);
         }
-    } else if (out.m_velocityKeyA >= lbl_805A4800 && out.m_velocityKeyB < lbl_805A4800) {
+    } else if (out.m_velocityKeyframedA >= lbl_805A4800 && out.m_velocityKeyframedB < lbl_805A4800) {
         if (!(bool)hkLs_isFixedOrKeyframed(body[1])) {
             toBeActivated.pushBackUnchecked(body[1]);
         } else {
@@ -991,7 +991,7 @@ extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateN
         }
     } else {
         if (hkLs_isFixedOrKeyframed(body[0]) ||
-            (!hkLs_isFixedOrKeyframed(body[1]) && out.m_velocityKeyA > out.m_velocityKeyB)) {
+            (!hkLs_isFixedOrKeyframed(body[1]) && out.m_velocityKeyframedA > out.m_velocityKeyframedB)) {
             toBeActivated.pushBackUnchecked(body[1]);
         } else {
             toBeActivated.pushBackUnchecked(body[0]);

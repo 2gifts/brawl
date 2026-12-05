@@ -20,11 +20,107 @@
 
 // Function body below is taken from https://github.com/jj-link/brawl (src/havok/fn_802FEA54.cpp).
 // hkAgent1nMachine_UpdateShapeCollectionFilter = VisitAllAgents(track, input, UpdateShapeCollectionFilterVisitor)
-extern "C" void fn_802FE5C0(void*, void*, void*);
+#include <havok/hkThreadMemory.h>
+#include <havok/hkString.h>
+
+// One agent sector of an hkAgent1nTrack (0x200 bytes, class 0x1D): used byte count, then the agent entries.
+struct hkAgent1nSector {
+    int m_bytesAllocated; // 0x00
+    int m_pad[3];         // 0x04
+    u8 m_data[0x1F0];     // 0x10
+
+    hkAgent1nSector() : m_bytesAllocated(0) {}
+    static void* operator new(unsigned long) { return hkThreadMemory::s_instance->allocateChunk(0x200, 0x1D); }
+    hkAgentEntry* getBegin() { return (hkAgentEntry*)m_data; }
+    hkAgentEntry* getEnd() { return (hkAgentEntry*)(m_data + m_bytesAllocated); }
+};
+
+// HYPOTHESIS: the visitor input (0x18 bytes, copied for every visit; its fields are not read here).
+struct hkAgent1nVisitorInput {
+    const void* m_bodyA;
+    const void* m_bodyB;
+    const void* m_input;
+    void* m_contactMgr;
+    void* m_unk10;
+    void* m_unk14;
+};
+typedef hkAgentEntry* (*hkAgent1nVisitor)(hkAgent1nVisitorInput& input, hkAgentEntry* entry, void* agentData);
+
+// hkAgent1nMachine_VisitAllAgents (map name): copies every agent of the track into fresh sectors (reusing the
+// emptied read sectors), lets the visitor process or drop it there, and rebuilds the sector directory.
+extern "C" void fn_802FE5C0(hkAgent1nTrack& track, hkAgent1nVisitorInput& vin, hkAgent1nVisitor visitor) {
+    hkArray<hkAgent1nTrack::SectorDirEntry>& sectors = track.m_sectors;
+    int writeSectorIndex;
+    hkAgent1nSector* readSector = (hkAgent1nSector*)sectors[0].m_sector;
+    hkAgentEntry* readEntry = readSector->getBegin();
+    hkAgentEntry* readEnd = readSector->getEnd();
+    int nextReadSectorIndex = 1;
+    int numWrittenSectors = 0;
+    hkAgent1nSector* sectorToFree = 0;
+    hkAgent1nSector* writeSector = new hkAgent1nSector;
+    hkAgentEntry* writeEntry = writeSector->getBegin();
+    writeSectorIndex = 0;
+
+    for (;;) {
+        hkString::memCpy16(writeEntry, readEntry, readEntry->unk3 >> 4);
+        readEntry = hkAddByteOffset(readEntry, readEntry->unk3);
+        int dataOffset = 0x10;
+        hkAgent1nVisitorInput input = vin;
+        switch (writeEntry->unk0) {
+        case 4:
+        case 5:
+            dataOffset = 0x20;
+        case 2:
+        case 3:
+        case 6:
+            writeEntry = visitor(input, writeEntry, hkAddByteOffset(writeEntry, dataOffset));
+            break;
+        case 1:
+            writeEntry = hkAddByteOffset(writeEntry, 0x10);
+            break;
+        }
+        if (readEntry == readEnd) {
+            if (sectorToFree) {
+                hkThreadMemory::s_instance->deallocateChunk(sectorToFree, 0x200, 0x1D);
+            }
+            sectorToFree = readSector;
+            if (nextReadSectorIndex >= sectors.getSize()) {
+                break;
+            }
+            readSector = (hkAgent1nSector*)sectors[nextReadSectorIndex++].m_sector;
+            readEntry = readSector->getBegin();
+            readEnd = readSector->getEnd();
+        }
+        int bytesUsed = (char*)writeEntry - (char*)writeSector->getBegin();
+        if (bytesUsed + readEntry->unk3 > 0x1A0) {
+            writeSector->m_bytesAllocated = bytesUsed;
+            if (numWrittenSectors >= nextReadSectorIndex) {
+                sectors.expandAt(nextReadSectorIndex, 1);
+                nextReadSectorIndex++;
+            }
+            sectors[writeSectorIndex++].m_sector = writeSector;
+            numWrittenSectors++;
+            if (sectorToFree) {
+                writeSector = sectorToFree;
+                sectorToFree = 0;
+            } else {
+                writeSector = new hkAgent1nSector;
+            }
+            writeEntry = writeSector->getBegin();
+        }
+    }
+    writeSector->m_bytesAllocated = (char*)writeEntry - (char*)writeSector->getBegin();
+    sectors.setSize(numWrittenSectors + 1);
+    sectors[numWrittenSectors].m_sector = writeSector;
+    if (sectorToFree) {
+        hkThreadMemory::s_instance->deallocateChunk(sectorToFree, 0x200, 0x1D);
+    }
+}
+
 extern "C" void fn_802FE97C(void);
 // TODO: cleanup (shape from jj-link/brawl fn_802FEA54)
 extern "C" void fn_802FEA54(void* a, void* b) {
-    fn_802FE5C0(a, b, (void*)&fn_802FE97C);
+    fn_802FE5C0(*(hkAgent1nTrack*)a, *(hkAgent1nVisitorInput*)b, (hkAgent1nVisitor)&fn_802FE97C);
 }
 
 
