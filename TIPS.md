@@ -1730,3 +1730,20 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **Unsolved: HK_TIMER_BEGIN register rotation** (base/limit/end r9/r7/r8 vs ours r8/r9/r7) in the big-frame functions
   (hkBoxBoxAgent static queries, four hkBvTreeAgent functions, fn_80326EEC). Every macro spelling (RELOAD, accessors,
   locals in either order) gives the same allocation; an inline function changes it but worse. **open**
+
+## Session 2026-12-05 A4 (shapes)
+- Two inlined sqrt helpers whose infinity words take each other's stack slot: give ONE of them a caller-scope word
+  (`u32 inf2;` at function scope, a helper variant taking `u32& bits`). Which one is a coin flip; try each, and in
+  functions with three instances try pairs (hkCylinderShape convertVertexIds / getSupportingVertex exact).
+- A det/abs pair colored the wrong way: write the det inline in the fabs (`absDet = fabs(aa*bb - ab*ab)`;
+  closestLineSegLineSeg exact).
+- An array base loaded too late (index/base registers swapped): read the base first (`const T* parts =
+  m_array.begin();` before splitting the key; hkMeshShape::getCollisionFilterInfo exact).
+- A shift-or chain landing the first term in the sum register: give the first term its own temporary
+  (`int atA = (cond) << 7; int id = atA; id += ...`).
+- A named local for a constant right before its single use (`hkReal three = 3.0f; x = sum * three;`) fixed the
+  constant load order in aabbCast (96.5 -> 99.1); hoisting constants to the top of a function never helped.
+- MOPP split cases: convert both bounds first, then load the extent (`leftHi = (hkReal)..; rightLo = ..; hkReal ext = ..;`).
+- `mr r0, r3; ... mr r3, r0` around a call means the result goes through a variable with copy propagation off: an
+  aligned dummy plus `if (state == 1) state = f(); else state = 2; return state;` (fn_8031FEFC 92 -> 95).
+- `u8* f = base + a; f += b; ((T*)f)->m_member` keeps two byte offsets apart instead of folding them (fn_80320840).

@@ -104,20 +104,27 @@ static inline u16 hkGskManifold_vertexId(const hkGskManifold* manifold, int offs
 // Otherwise a single-vertex point that shares the cache's vertex of a one-vertex body is turned into a zombie
 // (dimensions cleared) and 0 is returned.
 // TODO: clean up: draft (register numbering of the point pointers differs).
+// TODO: clean up (match-only: locals declared up front in this order for the register colouring)
 int hkGskManifoldUtil::hkGskManifold_doesPointExistAndResort(hkGskManifold* manifold, const hkGskCache& cache) {
-    hkGskManifoldEntry* points = manifold->m_points;
-    hkGskManifoldEntry* e = points;
-    int i = 0;
-    for (; i < manifold->m_countC; i++, e++) {
-        int dimA = cache.m_dimA;
-        if (dimA != e->unk0) {
+    int dim;
+    int dimB;
+    int dimA;
+    hkGskManifoldEntry* e;
+    hkGskManifoldEntry* points;
+    int i;
+    points = manifold->m_points;
+    e = points;
+    i = 0;
+    for (; i < manifold->m_countC; e++, i++) {
+        if (cache.m_dimA != e->unk0) {
             continue;
         }
-        int dimB = cache.m_dimB;
-        if (dimB != e->unk1) {
+        if (cache.m_dimB != e->unk1) {
             continue;
         }
-        int dim = dimA + dimB;
+        dimA = cache.m_dimA;
+        dimB = cache.m_dimB;
+        dim = dimA + dimB;
         if (cache.m_vertices[0] != hkGskManifold_vertexId(manifold, e->m_vertexOffsets[0])) {
             continue;
         }

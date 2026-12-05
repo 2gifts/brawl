@@ -109,16 +109,20 @@ extern "C" int fn_80320008(Context* ctx, Node* node, Vec4* point, int* count, Li
 // hkWingedEdge::findVisibilityBoundaryEdges: classifies the start triangle against the point of view and walks
 // the visible region (findVisibleTriangles) when the start triangle is visible.
 // TODO: clean up (raw views of the winged-edge context/triangle, shares the jj shapes above; the point loads are
-// interleaved with the stores only to follow the target schedule, 71%: register numbering differs)
+// interleaved with the stores only to follow the target schedule; the aligned dummy switches copy
+// propagation off so the result goes through `state` (mr r0, r3); 95%: state/point registers differ)
 extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Link** output) {
+    int dummy __attribute__((aligned(16))) = 0;
+    float maxDistance;
     float epsilon = lbl_805A4748;
-    float maxDistance = lbl_805A474C;
+    maxDistance = lbl_805A474C;
+    float pz, py, px;
     *output = 0;
-    float py = point->y;
+    py = point->y;
     *count = 0;
-    float px = point->x;
+    px = point->x;
     ctx->min = epsilon;
-    float pz = point->z;
+    pz = point->z;
     ctx->max = maxDistance;
     Vec4 delta;
     Vec4* p = node->point;
@@ -136,7 +140,12 @@ extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Li
     }
     if (ctx->min >= ctx->max) state = 4;
     node->state = state;
-    return (state == 1) ? fn_80320008(ctx, node, point, count, output) : 2;
+    if (state == 1) {
+        state = fn_80320008(ctx, node, point, count, output);
+    } else {
+        state = 2;
+    }
+    return state;
 }
 
 // TODO: cleanup (shape from jj-link/brawl fn_80320008)
@@ -299,14 +308,15 @@ static const int s_tetrahedronEdges[12][3] = {
 
 // fn_80320840 (map name addTetrahedron): links the four triangles of the start tetrahedron (vertices 0-3), computes
 // their planes and flips the winding when vertex 0 lies on the outside of the last face.
-// TODO: clean up: draft (82%): the hkSimdReal dot only exists to switch constant propagation off, which gives the
-// target's four-way unrolled edge loop; the face and edge offsets are still folded and face/edge land in other
-// registers; fn_ names and the raw offset table.
+// TODO: clean up: draft (86%): the hkSimdReal dot only exists to switch constant propagation off, which gives the
+// target's four-way unrolled edge loop; the neighbour byte pointer stepped twice keeps the face and edge offsets
+// apart as in the target; face/edge/end still land in other registers (target face r30, edge r29, end r12); fn_
+// names and the raw offset table.
 extern "C" void fn_80320840(Polytope* polytope) {
     int numFaces = 4;
     polytope->m_numFaces = numFaces;
-    const int* table = &s_tetrahedronEdges[0][0];
     Face* end = polytope->m_faces + numFaces;
+    const int* table = &s_tetrahedronEdges[0][0];
     for (Face* face = polytope->m_faces; face != end; face++) {
         face->unk44 = 0;
         face->m_edges[0].m_next = &face->m_edges[1];
@@ -315,7 +325,9 @@ extern "C" void fn_80320840(Polytope* polytope) {
         for (Edge* e = face->m_edges; e < face->m_edges + 3; e++) {
             e->m_face = face;
             e->m_vertex = (Vertex*)((u8*)polytope->m_vertices + table[0]);
-            e->m_neighbour = (Edge*)((u8*)((Face*)((u8*)polytope->m_faces + table[1]))->m_edges + table[2]);
+            u8* f = (u8*)polytope->m_faces + table[1];
+            f += table[2];
+            e->m_neighbour = ((Face*)f)->m_edges;
             table += 3;
         }
     }
@@ -627,7 +639,7 @@ static inline void AabbCastVirtualMachine_addHit(AabbCastVirtualMachine* vm, u32
 // fn_8032117C (map name queryRayOnTree): walks the MOPP code with the cast ray (two points in the code's integer
 // space, clipped in place) and casts the shape against every terminal the swept box reaches; one side of a split
 // that the ray crosses is walked recursively, the other in the loop.
-// TODO: clean up: draft (97.5); fn_ name, raw layouts of the machine and query (unk30 is the first word of the property array: the
+// TODO: clean up: draft (97.8; the command byte lands in r6 instead of r3); fn_ name, raw layouts of the machine and query (unk30 is the first word of the property array: the
 // property commands index past it), statement orders that only follow the target's schedule (the split cases and the
 // multi-byte terminal ids), the `end` references (they keep &ray[1] as a base as in the target).
 extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* query, const u8* PC, hkVector4* ray) {
@@ -645,9 +657,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         axis = 999;
         switch (command) {
         case 0x13: {
-            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2);
             rightLo = (hkReal)(int)(PC[2] * 2);
+            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             r0 = ray[0](1) + ray[0](2);
             r1 = ray[1](1) + ray[1](2);
             leftHi += ext;
@@ -655,9 +667,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x14: {
-            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2 - 255);
             rightLo = (hkReal)(int)(PC[2] * 2 - 255);
+            hkReal ext = 2.0f * (query->m_extents(1) + query->m_extents(2));
             r0 = ray[0](1) - ray[0](2);
             r1 = ray[1](1) - ray[1](2);
             leftHi += ext;
@@ -665,9 +677,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x15: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2);
             rightLo = (hkReal)(int)(PC[2] * 2);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             r0 = ray[0](0) + ray[0](2);
             r1 = ray[1](0) + ray[1](2);
             leftHi += ext;
@@ -675,9 +687,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x16: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             leftHi = (hkReal)(int)(PC[1] * 2 - 255);
             rightLo = (hkReal)(int)(PC[2] * 2 - 255);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(2));
             r0 = ray[0](0) - ray[0](2);
             r1 = ray[1](0) - ray[1](2);
             leftHi += ext;
@@ -685,9 +697,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x17: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             leftHi = (hkReal)(int)(PC[1] * 2);
             rightLo = (hkReal)(int)(PC[2] * 2);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             r0 = ray[0](0) + ray[0](1);
             r1 = ray[1](0) + ray[1](1);
             leftHi += ext;
@@ -695,9 +707,9 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             goto split4;
         }
         case 0x18: {
-            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             leftHi = (hkReal)(int)(PC[1] * 2 - 255);
             rightLo = (hkReal)(int)(PC[2] * 2 - 255);
+            hkReal ext = 2.0f * (query->m_extents(0) + query->m_extents(1));
             r0 = ray[0](0) - ray[0](1);
             r1 = ray[1](0) - ray[1](1);
             leftHi += ext;
@@ -707,31 +719,41 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
         case 0x19: {
             leftHi = (hkReal)(int)(PC[1] * 3);
             rightLo = (hkReal)(int)(PC[2] * 3);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) + ray[0](1) + ray[0](2);
             r1 = ray[1](0) + ray[1](1) + ray[1](2);
-            leftHi += query->m_extentSum;
-            rightLo -= query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x1A: {
+            leftHi = (hkReal)(int)(PC[1] * 3 - 255);
+            rightLo = (hkReal)(int)(PC[2] * 3 - 255);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) + ray[0](1) - ray[0](2);
             r1 = ray[1](0) + ray[1](1) - ray[1](2);
-            leftHi = (hkReal)(int)(PC[1] * 3 - 255) + query->m_extentSum;
-            rightLo = (hkReal)(int)(PC[2] * 3 - 255) - query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x1B: {
+            leftHi = (hkReal)(int)(PC[1] * 3 - 255);
+            rightLo = (hkReal)(int)(PC[2] * 3 - 255);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) - ray[0](1) + ray[0](2);
             r1 = ray[1](0) - ray[1](1) + ray[1](2);
-            leftHi = (hkReal)(int)(PC[1] * 3 - 255) + query->m_extentSum;
-            rightLo = (hkReal)(int)(PC[2] * 3 - 255) - query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x1C: {
+            leftHi = (hkReal)(int)(PC[1] * 3 - 510);
+            rightLo = (hkReal)(int)(PC[2] * 3 - 510);
+            hkReal ext = query->m_extentSum;
             r0 = ray[0](0) - ray[0](1) - ray[0](2);
             r1 = ray[1](0) - ray[1](1) - ray[1](2);
-            leftHi = (hkReal)(int)(PC[1] * 3 - 510) + query->m_extentSum;
-            rightLo = (hkReal)(int)(PC[2] * 3 - 510) - query->m_extentSum;
+            leftHi += ext;
+            rightLo -= ext;
             goto split4;
         }
         case 0x20:
@@ -759,8 +781,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             unsigned int lo = PC[1];
             unsigned int hi = PC[2];
             hkReal ext = query->m_extents(axis);
-            leftHi = (hkReal)lo;
             rightLo = (hkReal)hi;
+            leftHi = (hkReal)lo;
             rightLo -= ext;
             leftHi += ext;
             r0 = ray[0](axis);
