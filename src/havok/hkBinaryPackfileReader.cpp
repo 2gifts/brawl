@@ -199,14 +199,20 @@ void hkClassNameRegistry::registerClass(const hkClass* klass, const char* name) 
 hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
     hkClassNameRegistry* registry = 0;
     int numClasses = 0;
+    // TODO: clean up (hoisted declarations pick the register numbering)
+    int* p;
+    const hkClass** c;
+    hkVersionRegistry* versions;
+    const hkClass* k;
     if (m_header->m_fileVersion >= 4 || hkString::strCmp(m_header->m_contentsVersion, "Havok-4.0.0-b1") == 0) {
         // every virtual fixup whose class is "hkClass" is a class object in the file
         registry = new hkClassNameRegistry();
+        int* fix;
         for (int i = 0; i < m_header->m_numSections; i++) {
             char* data = (char*)m_sections[i];
             if (data != 0) {
                 hkPackfileSectionHeader* h = &m_sectionHeaders[i];
-                int* fix = (int*)(data + h->m_virtualFixupsOffset);
+                fix = (int*)(data + h->m_virtualFixupsOffset);
                 for (int k = 0; k < (h->m_exportsOffset - h->m_virtualFixupsOffset) / 4; k += 3) {
                     int objectOffset = fix[0];
                     if (objectOffset != -1) {
@@ -226,13 +232,13 @@ hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
         int index = getSectionIndex("__classindex__");
         if (index >= 0 && m_sectionHeaders[index].m_localFixupsOffset != 0 && m_sections[index] != 0) {
             registry = new hkClassNameRegistry();
-            int* p = (int*)m_sections[index];
             int n = m_sectionHeaders[index].m_localFixupsOffset / 4;
+            p = (int*)m_sections[index];
             for (int i = 0; i < n; i += 2) {
                 if (p[0] == -1) {
                     break;
                 }
-                const hkClass* k = (const hkClass*)getSectionDataByIndex(p[0], p[1]);
+                k = (const hkClass*)getSectionDataByIndex(p[0], p[1]);
                 if (k != 0) {
                     numClasses++;
                     registry->registerClass(k, k->getName());
@@ -242,7 +248,7 @@ hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
         }
     }
     if (numClasses == 0) {
-        hkVersionRegistry* versions = hkVersionRegistry::s_instance;
+        versions = hkVersionRegistry::s_instance;
         hkClassNameRegistry* result = versions->getClassNameRegistry(getOriginalContentsVersion());
         if (registry != 0) {
             registry->removeReference();
@@ -254,7 +260,7 @@ hkClassNameRegistry* hkBinaryPackfileReader::getClassNameRegistry() {
     if (m_header->m_fileVersion == 1) {
         classes[0] = &hkClassVersion1Class;
     }
-    for (const hkClass** c = classes; *c != 0; c++) {
+    for (c = classes; *c != 0; c++) {
         registry->registerClass(*c, (*c)->getName());
     }
     return registry;
