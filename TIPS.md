@@ -1585,6 +1585,15 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   "undefined identifier". **MEDIUM**
 - **`#pragma dont_inline on` stand-in that calls an inline method** emits the weak copy of that method (setMul). **MEDIUM**
 
+## Session 2026-12-05 B4 (dynamics)
+- **A fresh unit whose functions call each other needs `#pragma auto_inline off`** when the target keeps the calls
+  (hkSimpleConstraintUtil_Collide grew from 253 to 464 instructions with both callees inlined). **HIGH**
+- **Stack slots of named hkVector4 locals: the first declared gets the highest offset.** When the target's order looks
+  reversed, declare all vectors up front in reverse (calcRelativeAngle 53 -> 67 ratio). **MEDIUM**
+- **An in-place `v._setRotatedInverseDir(m, v)` scheduled lane by lane in the target** was closer as
+  `v.set(v.dot3(m.m_col0), v.dot3(m.m_col1), v.dot3(m.m_col2), 0)` (getPointVelocity 51 -> 65). **LOW**
+- **fneg followed by frsp** marks a negated value passed through an inline's hkReal parameter (`vel.set(-vel.x, ...)`);
+  the unrounded value is what gets stored. **LOW**
 ## Havok shapes (session 2026-12-05 A2)
 
 - **A shape `castRay` whose target repeats the whole `HK_TIMER_END` block before several `return false`s** (count the
