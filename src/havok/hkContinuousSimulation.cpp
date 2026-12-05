@@ -407,6 +407,49 @@ void hkContinuousSimulation::processAgentCollideContinuous(hkAgentNnEntry* entry
     }
 }
 
+// TODO: draft. The narrow phase of one island with continuous agents: every agent entry of the island's track is
+// processed with its own quality settings; contacts go to its contact manager and times of impact become events.
+// Running the heap dry stops the island. HYPOTHESIS: the name (collideIslandNarrowPhaseContinuous).
+struct hkContinuousCollisionOutput : hkProcessCollisionData {
+    hkContinuousCollisionOutput() { m_toi.m_time = HK_REAL_MAX; }
+};
+extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* island, hkProcessCollisionInput& input) {
+    HK_TIMER_BEGIN("NarrowPhaseTOI");
+    hkContinuousCollisionOutput outputData;
+    hkProcessCollisionOutput& output = (hkProcessCollisionOutput&)outputData;
+    hkAgentNnTrack& track = island->m_agentTrack;
+    for (int s = 0; s < track.m_sectors.m_size;) {
+        hkAgentNnEntry* entry = (hkAgentNnEntry*)track.m_sectors[s];
+        s++;
+        hkAgentNnEntry* end = (s == track.m_sectors.m_size)
+                                  ? (hkAgentNnEntry*)((u8*)entry + track.m_bytesUsedInLastSector)
+                                  : (hkAgentNnEntry*)((u8*)entry + track.m_sectorSize);
+        while (entry < end) {
+            hkLinkedCollidable* collA = entry->m_collidable[0];
+            hkLinkedCollidable* collB = entry->m_collidable[1];
+            input.m_collisionQualityInfo = &input.m_dispatcher->m_collisionQualityInfo[entry->m_collisionQualityIndex];
+            input.m_createPredictiveAgents = input.m_collisionQualityInfo->unk10;
+            output.reset();
+            hkAgentNnMachine_ProcessAgent(entry, input, output);
+            if (hkMemory::getAvailableMemory() == 0) {
+                hkMemory::getInstance().unk4 = 1;
+            }
+            if (hkMemory::getInstance().unk4 == 1) {
+                HK_TIMER_END();
+                return;
+            }
+            if (output.isEmpty() == false) {
+                entry->m_contactMgr->processContact(*collA, *collB, input, output);
+            }
+            if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
+                sim->addToiEvent(output, *entry);
+            }
+            entry = (hkAgentNnEntry*)((u8*)entry + entry->m_size);
+        }
+    }
+    HK_TIMER_END();
+}
+
 // Drops every pending time-of-impact event of the entity; each event's contact manager is told first.
 #pragma push
 #pragma auto_inline off
@@ -575,6 +618,57 @@ extern "C" void fn_8032931C(hkEntity* entity, int maxQuality, hkProcessCollision
 
 // collideEntitiesBroadPhaseContinuous (fn_80326EEC, not written yet). HYPOTHESIS: the parameter types.
 extern "C" void fn_80326EEC(hkContinuousSimulation* simulation, hkEntity** entities, int numEntities, hkWorld* world);
+
+// 99.99 (the timer string offsets differ until the rest of the pool is written). Collides one step with continuous agents (hkSimulation::collideInternal plus the TOI parts): the
+// events left by a failed step are dropped first (their contact managers told, last first), then the broad and
+// narrow phases run per active island like the discrete version. HYPOTHESIS: the name (collideInternal).
+extern "C" void fn_80326AA0(hkContinuousSimulation* sim, const hkStepInfo& stepInfo) {
+    HK_TIMER_BEGIN("Collide");
+    if (sim->m_unk24 != 0) {
+        for (int i = sim->m_toiEvents.getSize() - 1; i >= 0; i--) {
+            hkToiEvent& event = sim->m_toiEvents[i];
+            ((hkContactMgr*)event.unk18)
+                ->removeToi(((hkEntity*)event.unk04[0])->m_collidable, ((hkEntity*)event.unk04[1])->m_collidable,
+                            *(hkContactPointMaterial*)&event.unk10);
+        }
+        sim->m_toiEvents.m_size = 0;
+    }
+    hkWorld* world = sim->m_world;
+    world->m_dynamicsStepInfo.m_stepInfo = stepInfo;
+    sim->m_world->m_collisionInput->m_stepInfo = stepInfo;
+    hkSolverInfo& solverInfo = sim->m_world->m_dynamicsStepInfo.m_solverInfo;
+    solverInfo.m_unk124 = stepInfo.m_deltaTime * solverInfo.m_unk138;
+    solverInfo.m_unk128 = stepInfo.m_invDeltaTime * solverInfo.m_unk12C;
+    sim->m_world->m_lockCount++;
+    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
+        hkArray<hkEntity*>& entities = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i]->m_entities;
+        fn_80326EEC(sim, entities.begin(), entities.getSize(), sim->m_world);
+        if (hkMemory::getInstance().unk4 == 1) {
+            sim->m_world->unlockAndAttemptToExecutePendingOperations();
+            HK_TIMER_END();
+            return;
+        }
+    }
+    sim->m_world->unlockAndAttemptToExecutePendingOperations();
+
+    sim->m_world->m_lockCount++;
+    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
+        hkSimulationIsland* island = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i];
+        fn_8032786C(sim, island, *sim->m_world->m_collisionInput);
+        if (hkMemory::getInstance().unk4 == 1) {
+            sim->m_world->unlockAndAttemptToExecutePendingOperations();
+            HK_TIMER_END();
+            return;
+        }
+        if (sim->m_world->m_islandPostCollideListeners.m_size != 0) {
+            HK_TIMER_BEGIN("IslandPostCollideCb");
+            hkWorldCallbackUtil::fireIslandPostCollideCallback(sim->m_world, island, (void*)&stepInfo);
+            HK_TIMER_END();
+        }
+    }
+    sim->m_world->unlockAndAttemptToExecutePendingOperations();
+    HK_TIMER_END();
+}
 extern "C" void fn_80327B5C(int p1, int p2, int p3, int p4);
 
 // Moves the entities back to the simulation time, re-integrates them over the current step and collides them again
