@@ -1014,8 +1014,10 @@ static inline void hkTransformCopy_setQuad(hkVector4& d, const hkTransformCopyQu
 }
 
 static inline void hkTransformCopy_getQuad(hkTransformCopyQuad& q, const hkVector4& s) {
-    q.d[0] = ((const double*)&s)[0];
-    q.d[1] = ((const double*)&s)[1];
+    double d0 = ((const double*)&s)[0];
+    double d1 = ((const double*)&s)[1];
+    q.d[0] = d0;
+    q.d[1] = d1;
 }
 
 // The hkTransform copy constructor (weak in the image; the atom-list builder calls it out of line), under its
@@ -1073,8 +1075,10 @@ extern "C" void fn_8028D18C(const hkMassChangerModifierConstraintAtom* atom, con
     int childSize = atom->m_childSize;
     out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
     hkInitHeader(local, NULL, 0, out);
-    hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA;
-    hkVelocityAccumulator* bodyB = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyB;
+    // TODO: clean up: the non-const view makes the target's reloads of the bodies after hkInitHeader.
+    hkConstraintQueryIn& min = const_cast<hkConstraintQueryIn&>(in);
+    hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)min.m_bodyA.m_value;
+    hkVelocityAccumulator* bodyB = (hkVelocityAccumulator*)min.m_bodyB.m_value;
     hkTransformCopyQuad savedA;
     hkTransformCopy_getQuad(savedA, bodyA->unk30);
     hkTransformCopyQuad savedB;
