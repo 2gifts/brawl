@@ -15,15 +15,16 @@
 #include <so/resource/so_resource_module_impl.h>
 #include <wn/wn_lasso_status_view.h>
 
-// HYPOTHESIS: a data word of the REL (the node the rope model is attached with), as in the other lasso weapons.
-extern u32 lbl_105_data_99D8;
+// HYPOTHESIS: the model node the rope attaches to; -1 means none. A writable file static: the original keeps it in this unit's
+// .data (99D8) ahead of the "PopoRubber" string, and activate() reads it.
+static u32 s_attachNodeId = 0xFFFFFFFF;
 
 // The status unique process shared by the four active statuses of the rubber.
 extern soStatusUniqProcess g_wnPopoRubberStatusUniqProcessCommon;
 
 wnPopoRubber::wnPopoRubber(s32 articleId, const wnArticleBuildInfo& info, const wnPopoRubberData* data) :
     wnWeaponBuilder<wnPopoRubberModuleAccesserBuildConfig>(
-        "wnPopoRubber", articleId, info,
+        "PopoRubber", articleId, info,
         wnModuleAccesserBuildData(0x97, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),
@@ -54,7 +55,7 @@ void wnPopoRubber::activate(int founderTaskId, u32 resourceId, int team, int par
     Weapon::activate(&desc);
     soResourceModule& resource = m_moduleAccesser->getResourceModule();
     wnLassoAltStatusView* alt = wnLassoGetAltStatus(m_moduleAccesser);
-    u32 nodeId = lbl_105_data_99D8;
+    u32 nodeId = s_attachNodeId;
     int noValue = 0;
     alt->unk18Attach(resource.getResourceIdAccesser()->getBinResId(), noValue, nodeId, nodeId, nodeId, 0, noValue, -1);
     wnLassoGetAltStatus(m_moduleAccesser)->unk60Int(2);

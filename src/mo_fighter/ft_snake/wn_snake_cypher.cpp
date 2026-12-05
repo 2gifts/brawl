@@ -23,7 +23,7 @@
 
 wnSnakeCypher::wnSnakeCypher(s32 articleId, const wnArticleBuildInfo& info, const wnSnakeCypherData* data) :
     wnWeaponBuilder<wnSnakeCypherModuleAccesserBuildConfig>(
-        "wnSnakeCypher", articleId, info,
+        "SnakeCypher", articleId, info,
         wnModuleAccesserBuildData(0x17, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &g_soParamAccesserNull,
                                   0, 0, 0, 0, 0, 0, 0), false),

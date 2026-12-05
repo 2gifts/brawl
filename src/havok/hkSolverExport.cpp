@@ -11,6 +11,54 @@
 // TODO: clean up, give variables real names
 // TODO: clean up, give variables real names (shape of integrateRhs2Lin2Ang below)
 // TODO: clean up, give variables real names (shape of integrateRhs2Lin2Ang below)
+namespace jj_8029FD38 {
+#pragma fp_contract on
+
+struct V { float x, y, z, w; } __attribute__((aligned(16)));
+struct B { char pad[0x40]; V linear, angular; };
+struct J { V linear, angularA, angularB; };
+struct L { V angularA, linear, angularB; };
+
+// Map name hkSolverExport__integrateRhsPair: integrateRhs for two consecutive 1Lin2Ang rows.
+static inline float integrateRow(L& l, const B* a, const B* b, const J* j, float fa, float fb) {
+    l.angularA.x = a->angular.x * j->angularA.x;
+    l.angularA.y = a->angular.y * j->angularA.y;
+    l.angularA.z = a->angular.z * j->angularA.z;
+    l.angularA.w = a->angular.w * j->angularA.w;
+    l.linear.x = a->linear.x - b->linear.x;
+    l.linear.y = a->linear.y - b->linear.y;
+    l.linear.z = a->linear.z - b->linear.z;
+    l.linear.w = a->linear.w - b->linear.w;
+    l.angularB.x = b->angular.x * j->angularB.x;
+    l.angularB.y = b->angular.y * j->angularB.y;
+    l.angularB.z = b->angular.z * j->angularB.z;
+    l.angularB.w = b->angular.w * j->angularB.w;
+    l.linear.x *= j->linear.x;
+    l.linear.y *= j->linear.y;
+    l.linear.z *= j->linear.z;
+    l.linear.w *= j->linear.w;
+    l.angularA.x += l.angularB.x;
+    l.angularA.y += l.angularB.y;
+    l.angularA.z += l.angularB.z;
+    l.angularA.w += l.angularB.w;
+    l.angularA.x += l.linear.x;
+    l.angularA.y += l.linear.y;
+    l.angularA.z += l.linear.z;
+    l.angularA.w += l.linear.w;
+    float d = l.angularA.z + (l.angularA.x + l.angularA.y);
+    float f = d * fb;
+    float s = fa * j->linear.w;
+    return s - f;
+}
+
+extern "C" void fn_8029FD38(const B* a, const B* b, const J* j, float* out, float fa, float fb) {
+    L l1;
+    L l0;
+    out[0] = integrateRow(l0, a, b, &j[0], fa, fb);
+    out[1] = integrateRow(l1, a, b, &j[1], fa, fb);
+}
+}
+
 namespace jj_802A0088 {
 #pragma fp_contract on
 

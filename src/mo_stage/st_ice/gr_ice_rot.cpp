@@ -93,16 +93,17 @@ void grIceRot::updateRot(float deltaFrame) {
         }
         break;
     case 0xC:
+        (void)57.29578f; // MATCH-ONLY: the original's pool holds 180 / pi here (nothing in this unit loads it); the mention puts it in the same place
         m_speed = m_speed + m_accel * m_dir;
-        if (m_maxSpeed < m_speed) {
+        if (m_speed > m_maxSpeed) {
             m_speed = m_maxSpeed;
         }
         m_angle = m_angle + m_speed;
-        if ((data->unk48 - 90.0f) + 90.0f < rot.m_z + m_angle) {
+        if (rot.m_z + m_angle > (data->unk48 - 90.0f) + 90.0f) {
             m_speed = m_speed * data->unk4C;
             m_dir *= -1.0f;
-            m_state = 0xD;
             m_scale = m_scale * data->unk4C;
+            m_state = 0xD;
         }
         break;
     case 0xE:
@@ -111,15 +112,15 @@ void grIceRot::updateRot(float deltaFrame) {
         }
         // fall through
     case 0xD: {
+        float speed = m_speed + m_dir * (m_accel * m_scale);
         float limit = m_maxSpeed * m_scale;
-        float speed = m_speed + m_dir * m_accel * m_scale;
         m_speed = speed;
-        if (limit < __fabs(speed)) {
+        if (__fabs(speed) > limit) {
             m_speed = m_dir * limit;
         }
         float angle = m_angle;
         m_angle = angle + m_speed;
-        if ((0.0f < m_dir && (data->unk48 - 90.0f) * m_scale + 90.0f < rot.m_z + angle + m_speed) ||
+        if ((m_dir > 0.0f && rot.m_z + m_angle > (data->unk48 - 90.0f) * m_scale + 90.0f) ||
             (m_dir < 0.0f && rot.m_z + m_angle < 90.0f - (data->unk48 - 90.0f) * m_scale)) {
             m_speed = m_speed * data->unk4C;
             m_dir *= -1.0f;

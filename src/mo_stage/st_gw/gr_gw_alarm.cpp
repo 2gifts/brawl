@@ -82,14 +82,17 @@ void grGWAlarm::update(float deltaFrame) {
 
 // The animation is split in parts: 0 is the ringing (only the visibility), 1 the rest (visibility and color), 2 hides.
 void grGWAlarm::setMotion(u32 animId, bool loop, bool force, float* frameCount) {
-    if (m_motion == animId && force == 0) {
+    nw4r::g3d::ScnMdl* sceneMdl;
+    gfModelAnimation* modelAnim;
+    u32 prev = m_motion;
+    if (prev == animId && force == 0) {
         return;
     }
-    nw4r::g3d::ScnMdl* sceneMdl = *m_sceneModels;
+    sceneMdl = *m_sceneModels;
     if (sceneMdl == NULL) {
         return;
     }
-    gfModelAnimation* modelAnim = *m_modelAnims;
+    modelAnim = *m_modelAnims;
     if (modelAnim == NULL) {
         return;
     }
@@ -97,7 +100,6 @@ void grGWAlarm::setMotion(u32 animId, bool loop, bool force, float* frameCount) 
     if (!model.IsValid()) {
         return;
     }
-    u32 prev = m_motion;
     m_motion = animId;
     if (animId == 2) {
         modelAnim->unbindVisibleAnim(sceneMdl);

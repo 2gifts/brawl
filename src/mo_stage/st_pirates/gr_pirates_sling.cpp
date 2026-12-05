@@ -3,6 +3,11 @@
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 
+// TODO(link): the original is ONE translation unit (gr_pirates_sling .. gr_pirates_sling_landing, .text 0xA27C..0xB960 with
+// the hole at 0xB3E0..0xB77C): it shares one rodata pool (0x12C..0x1B8), the node-name string (.data 0x2338), the switch
+// jump table (0x2360) and the vtable (0x2390). Our per-file objects each keep their own pool, hence the extern
+// g_piratesSlingMotionConstants / g_piratesSlingJointNode stand-ins. Linking needs the units merged into one source.
+
 // MATCH-ONLY: keep the stage's original constant pool and node name string.
 extern const float g_piratesSlingMotionConstants[]; // Begins with 0.0f, 60.0f, 5.0f
 extern const char g_piratesSlingJointNode[];

@@ -78,6 +78,7 @@
 #include <havok/hk1dConstraintInfo.h>
 #include <havok/hkJacobianSchema.h>
 #include <havok/hkRotation.h>
+#include <havok/hkJacobianRowUtil.h>
 
 #include <havok/hkSetLocalTransformsConstraintAtom.h>
 #include <havok/hkTransform.h>
@@ -88,6 +89,7 @@
 // The contact atom's builder (hkSimpleContactConstraintData.o).
 void hkSimpleContactConstraintDataBuildJacobian(hkSimpleContactConstraintAtom* atom, const hkConstraintQueryIn& in,
                                                 hkConstraintQueryOut& out);
+void hkAddVelocityBuildJacobian(const hkVector4& velocity, const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
 
 // Motor schema (type 5, 0x1C bytes). HYPOTHESIS: member names.
 struct hkJacobianMotorSchemaData {
@@ -113,6 +115,118 @@ struct hkJacobianHeaderSchemaData {
 // Byte distance from base to ptr.
 static inline int hkGetByteOffsetInt(const void* base, const void* ptr) {
     return (const char*)ptr - (const char*)base;
+}
+
+extern hkMatrix3 lbl_804864F0; // HYPOTHESIS: the identity matrix (hkMathUtil.cpp)
+
+// hkBallSocketConstraintBuildJacobian (map name): three linear rows, one per world axis, pulling pivotA and
+// pivotB together. TODO: clean up: C++ linkage.
+static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const hkVector4& pivotB,
+                                                 const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    const hkVector4* axis = &lbl_804864F0.m_col0;
+    for (int i = 0; i < 3; i++) {
+        hk1Lin2AngSetJacobian(jac, pivotA, pivotB, *axis, bodyA, bodyB);
+        hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+        jac->m_angular[1].w = diag;
+        jac->m_angular[0].w = in.m_tau / diag;
+        hkVector4 sep;
+        sep.setSub4(pivotB, pivotA);
+        jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
+        axis++;
+        jac++;
+        schema->m_tag = 0x0E090004;
+        schema++;
+    }
+    out.m_jacobians = (hkJacobianElement*)jac;
+    out.m_jacobianSchemas = schema;
+}
+
+extern "C" void fn_80287B04(const hkVector4& pivotA, const hkVector4& pivotB, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    hkBallSocketBuildJacobianBody(pivotA, pivotB, in, out);
+}
+
+// Schema of the angular limit row (0x10 bytes). HYPOTHESIS: member names.
+struct hk1dAngularLimitSchemaData {
+    u32 m_tag;      // 0x00
+    hkReal m_min;   // 0x04
+    hkReal m_max;   // 0x08
+    hkReal m_tau;   // 0x0C
+};
+
+// The angular limit row: both angular parts from the limited axis, the limits and the current angle scaled by
+// the negative rhs factor. Inlined into hk1dAngularLimitBuildJacobian; _hk1dAngularLimitBuildJacobian is its
+// out-of-line copy.
+static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                                         hkConstraintQueryOut& out) {
+    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hk1dAngularLimitSchemaData* schema = (hk1dAngularLimitSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    hkReal tau = info.m_tau;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = info.m_constrainedDofW;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), info.m_constrainedDofW);
+    }
+    if (bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1].setNeg4(info.m_constrainedDofW);
+    } else {
+        hkVector4 neg;
+        neg.setNeg4(info.m_constrainedDofW);
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
+    }
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    jac->getInvJacDiag() = tau / diag;
+    hkReal factor = -in.m_builderParam;
+    schema->m_tag = 0x0B0A0010;
+    schema->m_min = tau * (info.m_min * factor);
+    schema->m_max = tau * (info.m_max * factor);
+    schema->m_tau = tau;
+    out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
+    out.m_jacobians = (hkJacobianElement*)(jac + 1);
+    jac->getRhs() = info.m_computedAngle * factor;
+}
+
+// hk1dAngularLimitBuildJacobian (map name). TODO: clean up: give it C++ linkage once the callers do.
+extern "C" void fn_80287FE8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    _hk1dAngularLimitBody(info, in, out);
+}
+
+// _hk1dAngularLimitBuildJacobian (map name): the out-of-line copy of the inline. TODO: clean up: C++ linkage.
+extern "C" void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    _hk1dAngularLimitBody(info, in, out);
+}
+
+// hk1dAngularVelocityMotorBeginJacobian (map name): the angular parts of a motor row from the motor axis; the
+// inverse of the Jacobian diagonal also goes to the motor input. TODO: clean up: C++ linkage.
+extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in, hkJacobianElement* jacElem,
+                            hkConstraintMotorInput* motorInput) {
+    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)jacElem;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = axis;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), axis);
+    }
+    if (bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1].setNeg4(axis);
+    } else {
+        hkVector4 neg;
+        neg.setNeg4(axis);
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
+    }
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkReal invDiag = 1.0f / diag;
+    jac->getInvJacDiag() = invDiag;
+    motorInput->unk00 = invDiag;
 }
 
 // Ends the motor rows: writes the motor schema and the rhs of the last row. Not matched yet: the target keeps the
@@ -568,6 +682,14 @@ extern "C" int fn_8028A6F0(void) {
     return 1;
 }
 
+// hkBallSocketConstraintAtom::buildJacobianFromBallSocketAtom (map name): the ball socket rows between the
+// translations of the two constraint frames. TODO: clean up: give it the member signature once the atom class
+// and its handler table caller exist.
+extern "C" void fn_8028A048(const void* atom, const hkConstraintQueryIn& in, const hkTransform& baseA,
+                            const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkBallSocketBuildJacobianBody(baseA.m_translation, baseB.m_translation, in, out);
+}
+
 // Keeps the pivots on a plane: one linear row along the axis of body B's base picked by the atom.
 void hkLinConstraintAtom::buildJacobianFromLinAtom(const hkConstraintQueryIn& in, const hkTransform& baseA,
                                                    const hkTransform& baseB, hkConstraintQueryOut& out) const {
@@ -675,6 +797,88 @@ extern "C" void fn_8028AD28(unsigned char *ctx, void *arg2, const void *arg3,
                                                       *(hkConstraintQueryOut*)arg5);
     }
 }
+}
+
+void hkInitHeader(const hkConstraintQueryIn& in, void* solverResults, int solverResultStride, hkConstraintQueryOut& out);
+void hkSetInvMassBuildJacobian(const hkVector4& invMassA, const hkVector4& invMassB, const hkConstraintQueryIn& in,
+                               hkConstraintQueryOut& out);
+
+// hkSolverBuildJacobianFromAtomsNotContact (defined below with its jj stand-in signature).
+extern "C" void fn_80288BC8(u32 atoms, int sizeOfAllAtoms, void* in, int out);
+
+// The query input as raw words: the modifiers copy it with word moves before patching it.
+struct hkConstraintQueryInWords {
+    u32 w00, w04, w08, w0C, w10, w14, w18, w1C, w20, w24, w28, w2C, w30, w34, w38, w3C, w40, w44, w48, w4C, w50;
+};
+
+static inline void hkCopyQueryInWords(hkConstraintQueryInWords& d, const hkConstraintQueryInWords& s) {
+    d.w00 = s.w00;
+    d.w04 = s.w04;
+    d.w08 = s.w08;
+    d.w0C = s.w0C;
+    d.w10 = s.w10;
+    d.w14 = s.w14;
+    d.w18 = s.w18;
+    d.w1C = s.w1C;
+    d.w20 = s.w20;
+    d.w24 = s.w24;
+    d.w28 = s.w28;
+    d.w2C = s.w2C;
+    d.w30 = s.w30;
+    d.w34 = s.w34;
+    d.w38 = s.w38;
+    d.w3C = s.w3C;
+    d.w40 = s.w40;
+    d.w44 = s.w44;
+    d.w48 = s.w48;
+    d.w4C = s.w4C;
+    d.w50 = s.w50;
+}
+
+// TODO: clean up: hkConstraintAtom::isContact returning a signed char gives the target's direct cntlzw/extsb.
+// test (the hkBool version gets the propagation-off form here because of the aligned local).
+static inline s8 hkIsContactAtomS8(const hkConstraintAtom* atom) {
+    return atom->m_type == hkConstraintAtom::TYPE_CONTACT;
+}
+
+// hkSoftContactModifierConstraintAtom::buildJacobianFromSoftContactModifier (map name). Drops the header schema
+// already written for the modifier, raises each contact point's minimum (m_internalDataA) by the distance the
+// maximum acceleration allows within one step, and builds the child atoms with tau and the two damping terms
+// scaled by the atom's tau. HYPOTHESIS: the meaning of in.unk00 / unk04 / unk38 / unk3C.
+// TODO: clean up: member signature once the handler table caller is decompiled.
+extern "C" void fn_8028CFAC(const hkSoftContactModifierConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkReal tau = atom->m_tau;
+    out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
+    hkConstraintQueryIn local __attribute__((aligned(16)));
+    hkCopyQueryInWords(*(hkConstraintQueryInWords*)&local, *(const hkConstraintQueryInWords*)&in);
+    local.m_tau = tau * in.m_tau;
+    local.unk38 = tau * in.unk38;
+    local.unk3C = tau * in.unk3C;
+    hkConstraintAtom* walk = atom->m_child;
+    while (walk->getType() >= 0x17) {
+        walk = ((hkModifierConstraintAtom*)walk)->m_child;
+    }
+    hkSimpleContactConstraintAtom* contact = (hkSimpleContactConstraintAtom*)walk;
+    hkContactPointProperties* props = contact->getContactPointProperties();
+    hkContactPoint* cp = contact->getContactPoints();
+    for (int i = contact->m_numContactPoints; i > 0; i--) {
+        hkReal dist = cp->m_normal.w;
+        hkReal minDist = dist + atom->m_maxAcceleration * in.unk04 * in.unk00 / atom->m_tau;
+        hkReal cur = props->m_internalDataA;
+        if (minDist < cur) {
+            props->m_internalDataA = minDist;
+        }
+        cp++;
+        props++;
+    }
+    hkConstraintAtom* child = atom->m_child;
+    int childSize = atom->m_childSize;
+    if (hkIsContactAtomS8(child)) {
+        hkSimpleContactConstraintDataBuildJacobian((hkSimpleContactConstraintAtom*)child, local, out);
+    } else {
+        fn_80288BC8((u32)child, childSize, &local, (int)&out);
+    }
 }
 
 namespace jj_8028D474 {
@@ -825,6 +1029,111 @@ extern "C" void __ct__11hkTransformFRC11hkTransform(hkTransform* self, const hkT
     hkTransformCopy_setQuad(self->m_rotation.m_col1, q1);
     hkTransformCopy_setQuad(self->m_rotation.m_col2, q2);
     hkTransformCopy_setQuad(self->m_translation, q3);
+}
+
+// Copies the query input member by member (the inlined copy constructor: floats as floats, the other members as
+// words). TODO: clean up: the word views keep the later pointer reads of the source from being folded into the
+// copy (the target reloads in.m_bodyA after the copy).
+static inline void hkCopyQueryIn(hkConstraintQueryIn& d, const hkConstraintQueryIn& s) {
+    d.unk00.m_value = s.unk00.m_value;
+    d.unk04.m_value = s.unk04.m_value;
+    d.m_builderParam.m_value = s.m_builderParam.m_value;
+    d.m_rhsParam.m_value = s.m_rhsParam.m_value;
+    d.unk10.m_value = s.unk10.m_value;
+    d.unk14.m_value = s.unk14.m_value;
+    d.m_frictionScale.m_value = s.m_frictionScale.m_value;
+    d.m_contactRhsScale.m_value = s.m_contactRhsScale.m_value;
+    d.m_tau.m_value = s.m_tau.m_value;
+    d.m_frictionRhsScale.m_value = s.m_frictionRhsScale.m_value;
+    *(u32*)&d.m_bodyA = *(const u32*)&s.m_bodyA;
+    *(u32*)&d.m_bodyB = *(const u32*)&s.m_bodyB;
+    *(u32*)&d.m_transformA = *(const u32*)&s.m_transformA;
+    *(u32*)&d.m_transformB = *(const u32*)&s.m_transformB;
+    d.unk38.m_value = s.unk38.m_value;
+    d.unk3C.m_value = s.unk3C.m_value;
+    *(u32*)&d.unk40 = *(const u32*)&s.unk40;
+    *(u32*)&d.unk44 = *(const u32*)&s.unk44;
+    *(u32*)&d.m_accumulatorAOffset = *(const u32*)&s.m_accumulatorAOffset;
+    *(u32*)&d.m_accumulatorBOffset = *(const u32*)&s.m_accumulatorBOffset;
+    *(u32*)&d.unk50 = *(const u32*)&s.unk50;
+}
+
+// hkMassChangerModifierConstraintAtom::buildJacobianFromMassChangerModifier (map name). Replaces the modifier's
+// header, scales both bodies' inverse masses (accumulator 0x30) by the atom's factors while the child atoms are
+// built, then restores them; each phase is announced to the solver with an inverse-mass schema.
+// TODO: clean up: member signature once the handler table caller is decompiled.
+extern "C" void fn_8028D18C(const hkMassChangerModifierConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkConstraintQueryIn local __attribute__((aligned(16)));
+    hkCopyQueryIn(local, in);
+    hkReal factorA = atom->m_factorA;
+    hkReal factorB = atom->m_factorB;
+    hkConstraintAtom* child = atom->m_child;
+    int childSize = atom->m_childSize;
+    out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
+    hkInitHeader(local, NULL, 0, out);
+    hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA;
+    hkVelocityAccumulator* bodyB = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyB;
+    hkTransformCopyQuad savedA;
+    hkTransformCopy_getQuad(savedA, bodyA->unk30);
+    hkTransformCopyQuad savedB;
+    hkTransformCopy_getQuad(savedB, bodyB->unk30);
+    hkVector4 scaledA;
+    scaledA.setMul4(factorA, *(const hkVector4*)&savedA);
+    hkVector4 scaledB;
+    scaledB.setMul4(factorB, *(const hkVector4*)&savedB);
+    bodyA->unk30.mul4(factorA);
+    bodyB->unk30.mul4(factorB);
+    hkSetInvMassBuildJacobian(scaledA, scaledB, local, out);
+    if (child->isContact()) {
+        hkSimpleContactConstraintDataBuildJacobian((hkSimpleContactConstraintAtom*)child, local, out);
+    } else {
+        fn_80288BC8((u32)child, childSize, &local, (int)&out);
+    }
+    hkTransformCopy_setQuad(bodyA->unk30, savedA);
+    hkTransformCopy_setQuad(bodyB->unk30, savedB);
+    hkSetInvMassBuildJacobian(*(const hkVector4*)&savedA, *(const hkVector4*)&savedB, local, out);
+}
+
+// hkMovingSurfaceModifierConstraintAtom::buildJacobianFromMovingSurfaceModifier (HYPOTHESIS: name). Replaces the
+// modifier's header (the solver results are the child contact atom's point properties), takes the part of the
+// surface velocity that is tangent to the first contact normal, adds it to body A's velocity while the child
+// atoms are built and announces it to the solver with add-velocity schemas (added, then removed).
+// TODO: clean up: member signature once the handler table caller is decompiled.
+extern "C" void fn_8028D5D0(const hkMovingSurfaceModifierConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkTransformCopyQuad vel;
+    hkTransformCopy_getQuad(vel, atom->m_velocity);
+    hkConstraintAtom* child = atom->m_child;
+    int childSize = atom->m_childSize;
+    hkSimpleContactConstraintAtom* contact = (hkSimpleContactConstraintAtom*)child;
+    // TODO: clean up: the target copies member by member (one load and store at a time), not with a word loop.
+    hkConstraintQueryIn local __attribute__((aligned(16))) = in;
+    out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
+    hkInitHeader(in, contact->getContactPointProperties(), sizeof(hkContactPointProperties), out);
+    hkVector4 tangent;
+    hkTransformCopyQuad normal;
+    hkTransformCopy_getQuad(normal, contact->getContactPoints()->m_normal);
+    const hkVector4& v = *(const hkVector4*)&vel;
+    const hkVector4& n = *(const hkVector4*)&normal;
+    hkReal dot = n.dot3(v);
+    tangent.x = -(v.x - dot * n.x);
+    tangent.y = -(v.y - dot * n.y);
+    tangent.z = -(v.z - dot * n.z);
+    tangent.w = -(v.w - dot * n.w);
+    hkAddVelocityBuildJacobian(tangent, local, out);
+    hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA;
+    hkTransformCopyQuad saved;
+    hkTransformCopy_getQuad(saved, bodyA->m_linearVel);
+    bodyA->m_linearVel.add4(tangent);
+    if (child->isContact()) {
+        hkSimpleContactConstraintDataBuildJacobian(contact, local, out);
+    } else {
+        fn_80288BC8((u32)child, childSize, &local, (int)&out);
+    }
+    hkTransformCopy_setQuad(bodyA->m_linearVel, saved);
+    tangent.setNeg4(tangent);
+    hkAddVelocityBuildJacobian(tangent, local, out);
 }
 
 // TODO: clean up, give variables real names

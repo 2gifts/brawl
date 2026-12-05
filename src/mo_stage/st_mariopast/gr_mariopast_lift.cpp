@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the lift's direction difference keeps separate registers (mt_vector.h)
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 #include <string.h>
@@ -79,19 +80,21 @@ void grMarioPastLift::updateMove(float deltaFrame) {
         return;
     }
     Vec3f dir;
-    dir.m_x = m_posWork[1].m_x - m_posWork[0].m_x;
-    dir.m_y = m_posWork[1].m_y - m_posWork[0].m_y;
-    dir.m_z = m_posWork[1].m_z - m_posWork[0].m_z;
+    dir = m_posWork[1] - m_posWork[0];
     dir.normalize();
-    float y = m_pos.m_y + dir.m_y * (data[4] * deltaFrame);
+    float step = data[4] * deltaFrame;
+    dir.m_x *= step;
+    dir.m_y *= step;
+    dir.m_z *= step;
+    float y = m_pos.m_y + dir.m_y;
     m_pos.m_x = m_posWork[0].m_x;
     m_pos.m_y = y;
     m_pos.m_z = m_posWork[0].m_z;
-    if (m_posWork[1].m_y <= m_posWork[0].m_y) {
-        if (y < m_posLimit[1].m_y - 10.0f) {
+    if (m_posWork[0].m_y < m_posWork[1].m_y) {
+        if (y > m_posLimit[0].m_y + 10.0f) {
             m_state = 0;
         }
-    } else if (m_posLimit[0].m_y + 10.0f < y) {
+    } else if (y < m_posLimit[1].m_y - 10.0f) {
         m_state = 0;
     }
 }

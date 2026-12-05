@@ -1,3 +1,5 @@
+// TODO(link): one translation unit with gr_greenhill_guest_glue.cpp (see the note there); its rodata is 0xE8..0xF8.
+
 #include <st_greenhill/gr_greenhill.h>
 #include <st_greenhill/gr_greenhill_anim.h>
 

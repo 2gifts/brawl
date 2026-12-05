@@ -479,3 +479,252 @@ extern "C" void fn_80297444(float* a, const float* b) {
     a[2] += b[2];
     a[3] += b[3];
 }
+
+// Map name hkSolver__solve1dAngular: one angular row; impulse = (rhs - J.v) * invJacDiag, applied to both bodies.
+extern "C" void fn_8029C33C(const hkSolverInfo& info, void* temp, void* unk, hkVector8* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4* angular = (const hkVector4*)jac->m_v;
+    hkVector4 pb;
+    hkVector4 pa;
+    pa.setMul4(a->m_angularVel, angular[0]);
+    pb.setMul4(b->m_angularVel, angular[1]);
+    pa.add4(pb);
+    hkReal impulse = angular[0].w * (angular[1].w - ((pa.x + pa.y) + pa.z));
+    hkVector4 da;
+    da.setMul4(impulse, a->unk30);
+    da.x *= angular[0].x;
+    da.y *= angular[0].y;
+    da.z *= angular[0].z;
+    da.w *= angular[0].w;
+    hkVector4 db;
+    db.setMul4(impulse, b->unk30);
+    db.x *= angular[1].x;
+    db.y *= angular[1].y;
+    db.z *= angular[1].z;
+    db.w *= angular[1].w;
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    *sum += impulse;
+}
+
+// Map name hkSolver__solve1dBilateral: one linear+angular row; impulse = (rhs - J.v) * invJacDiag.
+extern "C" void fn_8029C5D4(const hkSolverInfo& info, void* temp, void* unk, hkVector4* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = j0;
+    const hkVector4& j1 = j1;
+    const hkVector4& j2 = j2;
+    hkVector4 pbb;
+    hkVector4 paa;
+    hkVector4 pl;
+    hkVector4 da;
+    hkVector4 db;
+    hkVector4 la;
+    hkVector4 lb;
+    pl.setSub4(a->m_linearVel, b->m_linearVel);
+    pl.setMul4(pl, j0);
+    paa.setMul4(a->m_angularVel, j1);
+    pbb.setMul4(b->m_angularVel, j2);
+    paa.add4(pbb);
+    paa.add4(pl);
+    hkReal impulse = (j0.w - ((paa.x + paa.y) + paa.z)) * j1.w;
+    da.setMul4(impulse, a->unk30);
+    db.setMul4(impulse, b->unk30);
+    la.setMul4(da.w, j0);
+    lb.setMul4(db.w, j0);
+    da.x *= j1.x;
+    da.y *= j1.y;
+    da.z *= j1.z;
+    da.w *= j1.w;
+    db.x *= j2.x;
+    db.y *= j2.y;
+    db.z *= j2.z;
+    db.w *= j2.w;
+    a->m_linearVel.x += la.x;
+    a->m_linearVel.y += la.y;
+    a->m_linearVel.z += la.z;
+    b->m_linearVel.x -= lb.x;
+    b->m_linearVel.y -= lb.y;
+    b->m_linearVel.z -= lb.z;
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    *sum += impulse;
+}
+
+// Map name hkSolver__solve1dFriction: a bilateral row whose impulse is clamped to fr[2]; the clamp factor goes to fr[1].
+extern "C" void fn_8029D090(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector4* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
+    hkVector4 pbb;
+    hkVector4 paa;
+    hkVector4 pl;
+    hkVector4 da;
+    hkVector4 db;
+    hkVector4 la;
+    hkVector4 lb;
+    pl.setSub4(a->m_linearVel, b->m_linearVel);
+    pl.setMul4(pl, j0);
+    paa.setMul4(a->m_angularVel, j1);
+    pbb.setMul4(b->m_angularVel, j2);
+    paa.add4(pbb);
+    paa.add4(pl);
+    hkReal impulse = (j0.w - ((paa.x + paa.y) + paa.z)) * j1.w;
+    hkReal maxImpulse = fr[2];
+    hkReal absImpulse = fabs(impulse);
+    if (absImpulse > maxImpulse) {
+        hkReal factor = maxImpulse / absImpulse;
+        impulse *= factor;
+        fr[1] = factor;
+    }
+    la.setAll(impulse * a->unk30.w);
+    lb.setAll(impulse * b->unk30.w);
+    la.setMul4(la, j0);
+    lb.setMul4(lb, j0);
+    da.setMul4(impulse, a->unk30);
+    db.setMul4(impulse, b->unk30);
+    a->m_linearVel.x += la.x;
+    a->m_linearVel.y += la.y;
+    a->m_linearVel.z += la.z;
+    b->m_linearVel.x -= lb.x;
+    b->m_linearVel.y -= lb.y;
+    b->m_linearVel.z -= lb.z;
+    da.setMul4(da, j1);
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    db.setMul4(db, j2);
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    *sum += impulse;
+}
+
+// Map name hkSolver__solve1dAngFriction: solve1dAngular with the impulse clamped to fr[2]; the clamp factor goes to fr[1].
+extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector8* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4* angular = (const hkVector4*)jac->m_v;
+    hkVector4 pb;
+    hkVector4 pa;
+    pa.setMul4(a->m_angularVel, angular[0]);
+    pb.setMul4(b->m_angularVel, angular[1]);
+    pa.add4(pb);
+    hkReal impulse = angular[0].w * (angular[1].w - ((pa.x + pa.y) + pa.z));
+    hkReal maxImpulse = fr[2];
+    hkReal absImpulse = fabs(impulse);
+    if (absImpulse > maxImpulse) {
+        hkReal factor = maxImpulse / absImpulse;
+        impulse *= factor;
+        fr[1] = factor;
+    }
+    hkVector4 da;
+    da.setMul4(impulse, a->unk30);
+    da.x *= angular[0].x;
+    da.y *= angular[0].y;
+    da.z *= angular[0].z;
+    da.w *= angular[0].w;
+    hkVector4 db;
+    db.setMul4(impulse, b->unk30);
+    db.x *= angular[1].x;
+    db.y *= angular[1].y;
+    db.z *= angular[1].z;
+    db.w *= angular[1].w;
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    *sum += impulse;
+}
+
+
+// One linear+angular row impulse applied to both bodies (the 1Lin2Ang Jacobian: linear, angular A, angular B).
+static inline void hkSolver_apply1Lin2AngImpulse(hkReal impulse, const hkVector4* jac, hkVelocityAccumulator* a,
+                                                 hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
+    hkVector4 da;
+    hkVector4 db;
+    hkVector4 la;
+    hkVector4 lb;
+    da.setMul4(impulse, a->unk30);
+    db.setMul4(impulse, b->unk30);
+    la.setAll(da.w);
+    lb.setAll(db.w);
+    la.setMul4(la, j0);
+    lb.setMul4(lb, j0);
+    a->m_linearVel.x += la.x;
+    a->m_linearVel.y += la.y;
+    a->m_linearVel.z += la.z;
+    b->m_linearVel.x -= lb.x;
+    b->m_linearVel.y -= lb.y;
+    b->m_linearVel.z -= lb.z;
+    da.setMul4(da, j1);
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    db.setMul4(db, j2);
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    *sum += impulse;
+}
+
+// Map name hkSolver__solve1dLinLimits: a bilateral row pushed only while the velocity error leaves [fr[1], fr[2]].
+extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector4* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
+    hkVector4 pbb;
+    hkVector4 paa;
+    hkVector4 pl;
+    pl.setSub4(a->m_linearVel, b->m_linearVel);
+    pl.setMul4(pl, j0);
+    paa.setMul4(a->m_angularVel, j1);
+    pbb.setMul4(b->m_angularVel, j2);
+    paa.add4(pbb);
+    paa.add4(pl);
+    hkReal x = j0.w - ((paa.x + paa.y) + paa.z);
+    hkReal d = x - fr[1];
+    if (d > 0.0f) {
+        hkSolver_apply1Lin2AngImpulse(d * j1.w, jac, a, b, sum);
+    }
+    d = x - fr[2];
+    if (d < 0.0f) {
+        hkSolver_apply1Lin2AngImpulse(d * j1.w, jac, a, b, sum);
+    }
+}
+
+// Map name hkSolver__solveSingleContact: a non-penetration row; only a positive velocity error is corrected.
+extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, hkVector4* jac, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
+    hkVector4 pbb;
+    hkVector4 paa;
+    hkVector4 pl;
+    pl.setSub4(a->m_linearVel, b->m_linearVel);
+    pl.setMul4(pl, j0);
+    paa.setMul4(a->m_angularVel, j1);
+    pbb.setMul4(b->m_angularVel, j2);
+    paa.add4(pbb);
+    paa.add4(pl);
+    hkReal x = j0.w - ((paa.x + paa.y) + paa.z);
+    // TODO: clean up (the target tests a 0 / 8 flag rather than the comparison).
+    int negative = (x < 0.0f) ? 8 : 0;
+    if (negative == 0) {
+        hkSolver_apply1Lin2AngImpulse(x * j1.w, jac, a, b, sum);
+    }
+}

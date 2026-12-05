@@ -372,7 +372,7 @@ modules:
   hash: d72919bcc6560eb155748009e836082c2408cda6
   splits: config/RSBE01_02/rels/st_palutena/splits.txt
   symbols: config/RSBE01_02/rels/st_palutena/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__10stPalutenaFv, HomeBtnIcon]
 - object: files/module/st_famicom.rel
   hash: b1f4d63d7e8a2cc3b0763ce2d8886400475a5752
   splits: config/RSBE01_02/rels/st_famicom/splits.txt
@@ -387,7 +387,7 @@ modules:
   hash: 6a7542fa75617d921da42df6a08ce598d2b3051b
   splits: config/RSBE01_02/rels/st_village/splits.txt
   symbols: config/RSBE01_02/rels/st_village/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stVillageFv, HomeBtnIcon]
 - object: files/module/st_metalgear.rel
   hash: 1f7777a6e338948f1984fe50476167abd349de12
   splits: config/RSBE01_02/rels/st_metalgear/splits.txt

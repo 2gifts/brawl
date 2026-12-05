@@ -59,22 +59,6 @@ grFamicomKame::~grFamicomKame() {
 void grFamicomKame::updateMotion(float deltaFrame) {
     grFamicomEnemy::updateMotion(deltaFrame);
     switch (m_motion) {
-    case 0:
-    case 4:
-    case 8:
-        requestDown2();
-        break;
-    case 1:
-    case 5:
-    case 9:
-        if (m_actionTimer == 0.0f) {
-            m_level = m_level + 1;
-            if (m_level > 3) {
-                m_level = 3;
-            }
-            requestReMove();
-        }
-        break;
     case 3:
     case 7:
     case 11:
@@ -95,6 +79,22 @@ void grFamicomKame::updateMotion(float deltaFrame) {
             }
             requestReMove();
             m_attackTimer = 30.0f;
+        }
+        break;
+    case 0:
+    case 4:
+    case 8:
+        requestDown2();
+        break;
+    case 1:
+    case 5:
+    case 9:
+        if (m_actionTimer == 0.0f) {
+            m_level = m_level + 1;
+            if (m_level > 3) {
+                m_level = 3;
+            }
+            requestReMove();
         }
         break;
     }

@@ -7,6 +7,15 @@
 #include <st_pictchat/gr_pictchat.h>
 
 
+grPictchatSpring* grPictchatSpring::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grPictchatSpring* ground = new (Heaps::StageInstance) grPictchatSpring(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 // The spring of the picture (it is there only while the picture is).
 grPictchatSpring::grPictchatSpring(const char* taskName) : grGimmickSpring(taskName) {
     m_state = 0;
@@ -26,15 +35,6 @@ grPictchatSpring::grPictchatSpring(const char* taskName) : grGimmickSpring(taskN
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     setupMelee();
-}
-
-grPictchatSpring* grPictchatSpring::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grPictchatSpring* ground = new (Heaps::StageInstance) grPictchatSpring(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grPictchatSpring::~grPictchatSpring() {

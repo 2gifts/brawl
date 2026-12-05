@@ -53,33 +53,39 @@ void grMetalgearSearch::update(float deltaFrame) {
 
 // While the light moves on its own (state 9), a fighter under it (a small area around the light) is picked as the target.
 void grMetalgearSearch::updateArea(float deltaFrame) {
-    if (*m_stateWork == 6 && m_state == 9) {
-        int entryIds[9];
-        memset(entryIds, 0, sizeof(entryIds));
-        Rect2D area;
-        area.m_up = m_posGimmickWork[2].m_y - 2.5f;
-        area.m_right = m_posGimmickWork[2].m_x;
-        area.m_left = area.m_right - 17.5f;
-        area.m_right = area.m_right + 17.5f;
-        area.m_down = area.m_up + 17.5f;
-        area.m_up = area.m_up - 17.5f;
-        int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, 0, 1);
-        if (0 < count) {
-            int pick = (int)((float)count * randf());
-            if (pick < 0) {
-                pick = 0;
-            }
-            int last = count - 1;
-            if (pick < last) {
-                last = pick;
-            }
-            int playerNo = g_ftManager->getPlayerNo(entryIds[last]);
-            Vec3f pos;
-            if (getPlayerPosition(playerNo, &pos, 0) != 0) {
-                *m_tgtWork = playerNo;
-                *m_stateWork = 4;
-            }
+    switch (*m_stateWork) {
+    case 6:
+        switch (m_state) {
+        case 9: {
+                int entryIds[9];
+                memset(entryIds, 0, sizeof(entryIds));
+                Rect2D area;
+                area.m_up = m_posGimmickWork[2].m_y - 2.5f;
+                area.m_right = m_posGimmickWork[2].m_x;
+                area.m_left = area.m_right - 17.5f;
+                area.m_right = area.m_right + 17.5f;
+                area.m_down = area.m_up + 17.5f;
+                area.m_up = area.m_up - 17.5f;
+                int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, 0, 1);
+                if (0 < count) {
+                    int pick = (int)((float)count * randf());
+                    if (pick < 0) {
+                        pick = 0;
+                    }
+                    int last = count - 1;
+                    if (pick < last) {
+                        last = pick;
+                    }
+                    int playerNo = g_ftManager->getPlayerNo(entryIds[last]);
+                    Vec3f pos;
+                    if (getPlayerPosition(playerNo, &pos, 0) != 0) {
+                        *m_tgtWork = playerNo;
+                        *m_stateWork = 4;
+                    }
+                }
         }
+        }
+        break;
     }
 }
 
