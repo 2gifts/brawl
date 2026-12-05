@@ -24,7 +24,7 @@ extern "C" void fn_27_26399C(Yakumono* yakumono);
 // resource tells that the animation owns the resource).
 static inline gfModelAnimation* grPalutenaNewModelAnim(nw4r::g3d::ResFile* resFile) {
     // MATCH-ONLY: the original allocates the 32 bytes and fills them by hand
-    gfModelAnimation* anim = reinterpret_cast<gfModelAnimation*>(new (Heaps::StageInstance) u8[sizeof(gfModelAnimation)]);
+    gfModelAnimation* anim = static_cast<gfModelAnimation*>(operator new(sizeof(gfModelAnimation), Heaps::StageInstance));
     if (anim != NULL) {
         anim->m_resFile = *resFile;
         anim->_spacer[0] = 1;

@@ -17,8 +17,9 @@
 #include <wn/wn_activate_desc.h>
 #include <wn/wn_lasso_status_view.h>
 
-// HYPOTHESIS: a data word of the REL (the node or color the snake model is attached with).
-extern u32 lbl_114_data_AED8;
+// HYPOTHESIS: the model node the snake attaches to; -1 means none. A writable file static: the original keeps it in this
+// unit's .data (AED8) ahead of the "LucasHimohebi" string, and activate() reads it.
+static u32 s_attachNodeId = 0xFFFFFFFF;
 
 // The status unique processes of the snake: the lasso ones live in sora_melee (wn_lasso_status_uniq_process_*.cpp), the exhaust
 // one that extends the lasso one in this REL.
@@ -66,7 +67,7 @@ void wnLucasHimohebi::activate(int founderTaskId, int kind, int team, float lr, 
     if (attach != 0) {
         soResourceModule& resource = m_moduleAccesser->getResourceModule();
         wnLassoAltStatusView* alt = wnLassoGetAltStatus(m_moduleAccesser);
-        u32 nodeId = lbl_114_data_AED8;
+        u32 nodeId = s_attachNodeId;
         int noValue = 0;
         alt->unk18Attach(resource.getResourceIdAccesser()->getBinResId(), noValue, nodeId, nodeId, 1, 0, noValue, -1);
         soPostureModule& posture = m_moduleAccesser->getPostureModule();

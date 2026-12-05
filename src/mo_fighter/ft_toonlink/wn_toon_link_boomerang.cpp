@@ -21,7 +21,7 @@ extern soStatusUniqProcess g_wnToonLinkBoomerangStatusUniqProcessTurn;
 
 wnToonLinkBoomerang::wnToonLinkBoomerang(s32 articleId, const wnArticleBuildInfo& info, const wnToonLinkBoomerangData* data) :
     wnWeaponBuilder<wnToonLinkBoomerangModuleAccesserBuildConfig>(
-        "wnToonLinkBoomerang", articleId, info,
+        "ToonLinkBoomerang", articleId, info,
         wnModuleAccesserBuildData(0x8D, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),

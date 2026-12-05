@@ -23,6 +23,9 @@
 #include <wn/snake/so_kinetic_energy_local_normal.h>
 
 #include <gf/gf_task_scheduler.h>
+// The launcher's task id lists are torn down by sora_melee's weak copies.
+template <> soArrayVector<soArticle*, 3>::~soArrayVector();
+template <> soArrayVector<unsigned long, 2>::~soArrayVector();
 #include <wn/wn_activate_desc.h>
 #include <so/motion/so_motion_change_param.h>
 #include <so/article/so_article.h>

@@ -5,8 +5,6 @@
 #include <so/so_world.h>
 #include <st_pirates/gr_pirates_util.h>
 
-// MATCH-ONLY: preserve the original shared constant pool.
-extern const float g_piratesTornadoConstants[];
 
 grPiratesTornado* grPiratesTornado::create(int mdlIndex, const char* nodeName, const char* taskName) {
     grPiratesTornado* ground = new (Heaps::StageInstance) grPiratesTornado(taskName);
@@ -24,7 +22,7 @@ grPiratesTornado::grPiratesTornado(const char* taskName) : grPirates(taskName), 
     m_stateWork = NULL;
     m_previousShipState = 0;
     m_motionId = 1;
-    m_motionTimer = g_piratesTornadoConstants[0];
+    m_motionTimer = 0.0f;
     m_reducedGravity = 0;
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
     if (callback == NULL) {
@@ -53,17 +51,16 @@ void grPiratesTornado::update(float deltaFrame) {
 }
 
 void grPiratesTornado::updateMotion(float deltaFrame) {
-    const float* constants = g_piratesTornadoConstants;
     if (m_stateWork == NULL) return;
     m_motionTimer -= deltaFrame;
-    if (m_motionTimer < constants[0]) m_motionTimer = constants[0];
+    if (m_motionTimer < 0.0f) m_motionTimer = 0.0f;
     switch (m_state) {
     case 0:
         setMotion(1, 0, true, NULL);
         setVisibility(false);
         // Reset restores both global gravity multipliers.
-        g_soWorld->m_gravityUp = constants[1];
-        g_soWorld->m_gravityDown = constants[1];
+        g_soWorld->m_gravityUp = 1.0f;
+        g_soWorld->m_gravityDown = 1.0f;
         m_reducedGravity = 0;
         m_state = 1;
         // Fall through: process the current ship event after resetting.
@@ -79,13 +76,13 @@ void grPiratesTornado::updateMotion(float deltaFrame) {
                     m_state = 0;
                     break;
                 case 1:
-                    if (*m_ctrlFrame > constants[2]) {
-                        g_soWorld->m_gravityUp = constants[3];
-                        g_soWorld->m_gravityDown = constants[3];
+                    if (*m_ctrlFrame > 220.0f) {
+                        g_soWorld->m_gravityUp = 0.5f;
+                        g_soWorld->m_gravityDown = 0.5f;
                         m_reducedGravity = 1;
                     } else {
-                        g_soWorld->m_gravityUp = constants[1];
-                        g_soWorld->m_gravityDown = constants[1];
+                        g_soWorld->m_gravityUp = 1.0f;
+                        g_soWorld->m_gravityDown = 1.0f;
                         m_reducedGravity = 0;
                     }
                     break;
@@ -105,19 +102,19 @@ void grPiratesTornado::updateMotion(float deltaFrame) {
             }
             if (motion != 1) {
                 setMotion(motion, loop, true, &m_motionTimer);
-                setMotionFrame(constants[4] - *m_ctrlFrame, 0);
+                setMotionFrame(480.0f - *m_ctrlFrame, 0);
                 unk184 = 0;
             }
         } else {
             switch (m_motionPhase) {
             case 1:
-                if (*m_ctrlFrame > constants[2]) {
-                    g_soWorld->m_gravityUp = constants[3];
-                    g_soWorld->m_gravityDown = constants[3];
+                if (*m_ctrlFrame > 220.0f) {
+                    g_soWorld->m_gravityUp = 0.5f;
+                    g_soWorld->m_gravityDown = 0.5f;
                     m_reducedGravity = 1;
                 } else {
-                    g_soWorld->m_gravityUp = constants[1];
-                    g_soWorld->m_gravityDown = constants[1];
+                    g_soWorld->m_gravityUp = 1.0f;
+                    g_soWorld->m_gravityDown = 1.0f;
                     m_reducedGravity = 0;
                 }
                 break;
@@ -129,7 +126,6 @@ void grPiratesTornado::updateMotion(float deltaFrame) {
 
 // The sounds of the tornado: they follow the node of the tornado and start when the motion reaches a frame.
 void grPiratesTornado::updateSE(float deltaFrame) {
-    const float* constants = g_piratesTornadoConstants;
     if (m_motionId == 0) {
         u32 node;
         if (getNodeIndex(&node, 0, "TatsumakiN")) {
@@ -142,7 +138,7 @@ void grPiratesTornado::updateSE(float deltaFrame) {
                 unk184++;
                 break;
             case 1:
-                if (getMotionFrame(0) < constants[5]) {
+                if (getMotionFrame(0) < 490.0f) {
                     break;
                 }
                 if (unk180 != -1) {
@@ -152,7 +148,7 @@ void grPiratesTornado::updateSE(float deltaFrame) {
                 unk184++;
                 break;
             case 2:
-                if (getMotionFrame(0) < constants[6]) {
+                if (getMotionFrame(0) < 700.0f) {
                     break;
                 }
                 if (unk180 != -1) {
@@ -162,7 +158,7 @@ void grPiratesTornado::updateSE(float deltaFrame) {
                 unk184++;
                 break;
             case 3:
-                if (getMotionFrame(0) < constants[7]) {
+                if (getMotionFrame(0) < 920.0f) {
                     break;
                 }
                 if (unk180 != -1) {
@@ -172,7 +168,7 @@ void grPiratesTornado::updateSE(float deltaFrame) {
                 unk184++;
                 break;
             case 4:
-                if (getMotionFrame(0) < constants[8]) {
+                if (getMotionFrame(0) < 1220.0f) {
                     break;
                 }
                 if (unk180 != -1) {

@@ -284,6 +284,26 @@ void stPalutena::createObjAshiba(int index) {
     }
 }
 
+void stPalutena::createObjAshibaE(int index) {
+    grPalutenaAshibaE01* ground;
+    switch (index) {
+    case 0xB:
+        ground = grPalutenaAshibaE01::create(0xD, "AshibaE01", "grPalutenaAshibaE01");
+        break;
+    default:
+        ground = NULL;
+        break;
+    }
+    if (ground != NULL) {
+        ground->setGimmickData(&m_movement);
+        addGround(ground);
+        ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
+        ground->setStageData(m_stageData);
+        nw4r::g3d::ResFile resFile(m_resData);
+        ground->setResCommon(&resFile);
+    }
+}
+
 void stPalutena::createObjAshibaBreak(int index) {
     grPalutenaAshibaBreak* ground;
     switch (index) {
@@ -323,26 +343,6 @@ void stPalutena::createObjAshibaBreak(int index) {
         ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
         ground->setStageData(m_stageData);
         ground->initStageData();
-    }
-}
-
-void stPalutena::createObjAshibaE(int index) {
-    grPalutenaAshibaE01* ground;
-    switch (index) {
-    case 0xB:
-        ground = grPalutenaAshibaE01::create(0xD, "AshibaE01", "grPalutenaAshibaE01");
-        break;
-    default:
-        ground = NULL;
-        break;
-    }
-    if (ground != NULL) {
-        ground->setGimmickData(&m_movement);
-        addGround(ground);
-        ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
-        ground->setStageData(m_stageData);
-        nw4r::g3d::ResFile resFile(m_resData);
-        ground->setResCommon(&resFile);
     }
 }
 

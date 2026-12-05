@@ -57,11 +57,6 @@ void grGWFireMistake::update(float deltaFrame) {
                 }
             }
             break;
-        case 4:
-            if (getMotionFrame(0) >= m_frameCount) {
-                m_state = 0;
-            }
-            break;
         case 6:
             if (*m_sceneIdWork != m_sceneId) {
                 setMotion(1, false, false, &m_frameCount);
@@ -76,6 +71,11 @@ void grGWFireMistake::update(float deltaFrame) {
                     *m_stateWork = 0xB;
                     m_state = 3;
                 }
+            }
+            break;
+        case 4:
+            if (getMotionFrame(0) >= m_frameCount) {
+                m_state = 0;
             }
             break;
         }
