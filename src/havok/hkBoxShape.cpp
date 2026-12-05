@@ -222,11 +222,12 @@ hkBool hkBoxShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutpu
                             normal.setZero4();
                             normal(i) = sign;
                         }
-                    } else if (leave >= t) {
-                        leave = t;
+                    } else {
+                        leave = (leave < t) ? leave : t;
                     }
                     if (leave < enter) {
-                        goto rayMissed;
+                        HK_TIMER_END();
+                        return false;
                     }
                 }
             }

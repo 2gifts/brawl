@@ -227,6 +227,17 @@ int hkCylinderShape::getType() const {
 // BYTES: the ray code is compiled with fused multiply-add contraction.
 #pragma fp_contract on
 
+// The reciprocal square root with the estimate held in a double.
+static inline hkReal hkCylinderShape_sqrtInvD(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
 // The cylinder is the inner segment (the axis ends pulled in by the convex radius) grown by the cylinder radius
 // plus the convex radius. A ray starting inside misses; otherwise the infinite cylinder is tested first (a hit
 // between the end planes is a body hit) and the end caps after it.
@@ -247,7 +258,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             hkCapsuleShape::closestPointLineSeg(input.m_from, start, end, closest);
             hkVector4 fromToAxis;
             fromToAxis.setSub4(input.m_from, closest);
-            if (fromToAxis.length3() < totalRadius) {
+            if (1.0f / hkCylinderShape_sqrtInvD(fromToAxis.lengthSquared3()) < totalRadius) {
                 // within the radius: inside unless the start is beyond one of the end planes
                 hkVector4 axis;
                 axis.setSub4(end, start);
@@ -281,17 +292,17 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
         if (axisDir.lengthSquared3() <= 1.1920929e-07f) {
             goto rayMissed;
         }
-        hkReal axisLength = axisDir.length3();
+        hkReal axisLength = 1.0f / hkCylinderShape_sqrtInvD(axisDir.lengthSquared3());
         axisDir.setMul4(1.0f / axisLength, axisDir);
 
         // back from the closest approach to where the ray enters the infinite cylinder
         hkVector4 perpendicular;
         perpendicular.setAddMul4(rayDir, axisDir, -rayDir.dot3(axisDir));
-        hkReal halfChord = 1.0f / hkVector4_sqrtInverse(totalRadius * totalRadius - distSquared);
+        hkReal halfChord = 1.0f / hkCylinderShape_sqrtInvD(totalRadius * totalRadius - distSquared);
         hkReal perpLengthInv = 0.0f;
         hkReal perpLengthSq = perpendicular.lengthSquared3();
         if (0.0f != perpLengthSq) {
-            perpLengthInv = hkVector4_sqrtInverse(perpLengthSq);
+            perpLengthInv = hkCylinderShape_sqrtInvD(perpLengthSq);
         }
         hkReal t = rayT - halfChord * perpLengthInv;
         if (t >= results.m_hitFraction) {
@@ -306,7 +317,14 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             onAxis.setInterpolate4(start, end, hitAlong / axisLength);
             hkVector4 normal;
             normal.setSub4(hit, onAxis);
-            normal.normalize3();
+            {
+                hkReal lenSq = normal.lengthSquared3();
+                hkReal inv = 0.0f;
+                if (lenSq != inv) {
+                    inv = hkVector4_sqrtInverse(lenSq);
+                }
+                normal.mul4(inv);
+            }
             results.m_normal = normal;
             results.m_hitFraction = t;
             results.unk18[results.unk38] = 0xFFFFFFFF;
