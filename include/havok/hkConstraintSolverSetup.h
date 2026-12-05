@@ -8,6 +8,7 @@ struct hkEntity;
 struct hkStepInfo;
 struct hkSolverInfo;
 struct hkSimulationIsland;
+struct hkConstraintInstance;
 
 // The step values solve works with (0x60 bytes), built on the stack by hkSimulation::integrateInternal from the
 // step and the world's solver settings (hkSolverInfo, offsets named after its fields).
@@ -70,6 +71,8 @@ struct hkConstraintSolverSetup {
     void integrate(void* a, void* b, void* c);
     void oneStepIntegrate(hkEntity** entities, int count, u8* base);
     void shutdownSolver();
+    static hkBool internalIsMemoryOkForNewJacobianElements(hkConstraintSolverResources& s,
+                                                           hkConstraintInstance** constraints, int numConstraints);
     static void initializeSolverState(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
                                       const hkConstraintQueryIn& constraintQueryIn, char* buffer, int bufferSize,
                                       hkConstraintSolverResources& s);

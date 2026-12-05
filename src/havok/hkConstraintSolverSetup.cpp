@@ -14,6 +14,8 @@
 #include <havok/hkConstraintSolverSetup.h>
 #include <havok/hkRigidMotionUtil.h>
 #include <havok/hkEntity.h>
+#include <havok/hkConstraintInstance.h>
+#include <havok/hkConstraintInternal.h>
 
 void hkConstraintSolverSetup::integrate(void* a, void* b, void* c) {
     hkRigidMotionUtil::hkRigidMotionUtilApplyAccumulators(*(const hkStepInfo*)this,
@@ -56,6 +58,35 @@ extern "C" int fn_802E09D8(const char* o, int, int n) {
     if (a == b) n++;
     if ((n << 7) > d - 0x10) return 0;
     return 0x1000000;
+}
+
+// Whether the jacobians, schemas and the two solver result areas of the constraints still fit into their regions.
+// The constraints with priority 4 and up write their results into the second area.
+// HYPOTHESIS: the region meanings and the priority split.
+// TODO: clean up (59%: same instructions, the unrolled loop's register allocation differs).
+hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(hkConstraintSolverResources& s,
+                                                                       hkConstraintInstance** constraints,
+                                                                       int numConstraints) {
+    char* schemas;
+    hkConstraintInstance** end = constraints + numConstraints;
+    char* results[2];
+    results[0] = s.m_region4Cursor;
+    results[1] = s.m_region5Cursor;
+    char* jacobians = s.m_region2Cursor;
+    schemas = s.m_region3Cursor;
+    for (hkConstraintInstance** c = constraints; c < end; c++) {
+        hkConstraintInternal* ci = (hkConstraintInternal*)(*c)->m_internal;
+        int prio = (u8)(*c)->m_priority;
+        int area = prio >= 4;
+        results[area] += ci->m_unk16;
+        jacobians += ci->m_unk14;
+        schemas += ci->m_unk18 * 4;
+    }
+    if (jacobians > s.m_region2End || schemas > s.m_region3End || results[0] + 4 > s.m_region4End ||
+        results[1] + 4 > s.m_region5End) {
+        return false;
+    }
+    return true;
 }
 
 // fn_802E0D84: body from https://github.com/jj-link/brawl src/havok/fn_802E0D84.cpp (namespaced; labels as in our symbols).

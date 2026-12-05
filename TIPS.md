@@ -162,6 +162,17 @@ Adapted from [decomp-triage](https://github.com/KakarottoCake/decomp-triage/tree
   case 0); the default `*(int*)0 = 0;` is the Havok crash idiom. Seen: hkSolver::applyVelField. **MED**
 - **Scratch objdiff scores (oq.py / vv*.py) can stay below 100 for functions the full report scores exact**, because of
   string relocations; 99.12 in scratch was exact in report.json for hkBvAgent. Gate with the full report. **MED**
+- **Small FPR/order fixes that made Havok functions exact (2026-12-05 B):** name a `fabs` result as a local
+  (`hkReal ad = fabs(diff); if (ad < m_x)`) when the compare operands come out in swapped FPRs
+  (snapSimulateTimeAndGetTimeToAdvanceTo); load a member into a named local before a `0.5f * x` product when the
+  constant and the member land in swapped registers (addEntityBP); `hkRotation::set(q)` wants the `x2 = x + x` doubles
+  and then products read straight from `q.m_vec` in Havok's order (xx, xy, xz, yy, yz, zz, xw, yw, zw); read a struct
+  member at each use instead of caching it in a local when the target reloads it (isFullyConnected `ci->m_unk04`).
+  A `return !(bool)decomposition.m_hasSkew;` together with the aligned dummy gives the `neg/or/srwi` + `cntlzw` return
+  form (hkQsTransform::set4x4ColumnMajor). **MED**
+- **Stores of a `new`-ed object's fields through r3 with no saved copy of `this`** came from an `inline` constructor
+  declared in the header and defined in the .cpp before its only caller (hkGameCubeDvdReader in hkBaseSystem.cpp); an
+  in-class body could not see the DVD types. **MED**
 - **Reading a `dont_inline` function's call order back into source (2026-11-12):** with out-of-line accessors in
   both operands, MWCC evaluates the right operand of a binary operator first when both sides weigh the same, and the
   heavier side first otherwise; `set()` takes its arguments right to left. A target that calls `r(2)` then `M(1,2)`,
