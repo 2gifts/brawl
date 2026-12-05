@@ -215,13 +215,18 @@ namespace hkAgent1nMachineDestroy {
 typedef void (*DestroyFunc)(void*, void*, void*);
 
 extern "C" void fn_802FC6AC(hkAgent1nTrack& track, char* dispatcher, void* contactMgr) {
-    unsigned char* blk = (unsigned char*)track.m_sectors[0].m_sector;
-    int idx = 4;
-    unsigned char* entry = blk + 0x10;
-    unsigned char* end = (unsigned char*)((int)blk + *(int*)blk + 0x10);
+    unsigned char* entry;
+    unsigned char* blk;
+    unsigned char* e;
+    int idx;
+    unsigned char* end;
+    blk = (unsigned char*)track.m_sectors[0].m_sector;
+    idx = 4;
+    entry = blk + 0x10;
+    end = (unsigned char*)((int)blk + *(int*)blk + 0x10);
 
     for (;;) {
-        unsigned char* e = entry;
+        e = entry;
         unsigned char* dat;
         DestroyFunc fn;
 
