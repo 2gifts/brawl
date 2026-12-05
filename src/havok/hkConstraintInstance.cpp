@@ -125,7 +125,7 @@ void hkSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, hkR
         (&perp.x)[i2] = -(&n.x)[i1];
         hkReal lenSq = perp.lengthSquared3();
         hkReal invLen = 0.0f;
-        if (lenSq != 0.0f) {
+        if (lenSq != invLen) {
             invLen = hkSimpleCollisionResponse_sqrtInverse(lenSq);
         }
         perp.mul4(invLen);
@@ -213,7 +213,7 @@ void hkSimpleCollisionResponse::solveSingleContact2(hkSimpleContactConstraintDat
         (&perp.x)[i2] = -(&n.x)[i1];
         hkReal lenSq = perp.lengthSquared3();
         hkReal invLen = 0.0f;
-        if (lenSq != 0.0f) {
+        if (lenSq != invLen) {
             invLen = hkSimpleCollisionResponse_sqrtInverse(lenSq);
         }
         perp.mul4(invLen);
