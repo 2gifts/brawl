@@ -53,6 +53,7 @@ struct hkMeshShape : hkShapeCollection {
     static void cleanupLoadedObjecthkMeshShape(void* p);
     static const void* getVtablehkMeshShape();
 
+    virtual void calcStatistics(hkStatisticsCollector* collector) const; // 0x0C
     virtual int getType() const; // 0x10
     virtual void getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const; // 0x14
     // The filter info of the triangle's material (the first word of the material), 0 without materials.
