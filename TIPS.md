@@ -1634,3 +1634,22 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **A pointer-compare empty loop (`addi r3,r3,0x30; cmplw; blt`) over a 0xC0 local** (hkMatrix6 of four hkMatrix3) did
   not appear from a local struct with user constructors on both the 6x6 and 3x3 types (2D or flat array, inline or
   out-of-line constructors). Open; UpdateLuDecomposition is 92.0 without it. **LOW**
+
+## Session 2026-12-05 D (collision agents)
+- **hkBool tests that compile to `extrwi; extsb; neg/or/srwi.` (one per comparison, result kept in a register):**
+  add an `hkSimdReal` local (any assignment, e.g. `hkSimdReal friction = ...; params.m_friction = friction;`) to turn
+  copy propagation off. doSimpleCollisionResponse 72 -> 96.8, collideIslandNarrowPhaseContinuous 83.6 -> 95.4. When
+  the struct local must sit in a 16-byte aligned frame (`clrlwi r11,r1,28` prologue) but its type has no hkVector4,
+  `T local __attribute__((aligned(16)));` gives it. **HIGH**
+- **Keep a same-TU function a call:** MWCC inlines across the whole TU (moving the definition below the caller does
+  not stop it). `extern "C" int f(...) __attribute__((never_inline));` as a prototype (attribute after the declarator;
+  before the return type is a syntax error) works for free functions. checkValidityOfConstraints 84.7 -> 94.1. **HIGH**
+- **Register order of strength-reduced indices:** a second index variable declared first but assigned only after
+  the first allocation (`int writeIndex; ... writeIndex = 0;`) gave the target's r29/r24 split in
+  hkAgent1nMachine_VisitAllAgents (65 -> 84). A non-const reference struct parameter made the per-iteration struct
+  copy pairwise (`lwz,lwz,stw,stw`), const ref loads all first (84 -> 89). **MED**
+- **Weak template instances named fn_XXXX in symbols.txt** (e.g. hkArray<hkEntity*>::insertAt): rename them to the
+  mangled name and emit them with an explicit instantiation (`template void hkArray<hkEntity*>::insertAt(int, const
+  hkArray<hkEntity*>&);`); the extern "C" wrapper around the member call only emits a branch. **MED**
+- **`frsp f2,f1` before an `fsubs` on a float parameter** means the parameter is a double (hkLs_updateEntityManifolds
+  time); declaring it double and casting at the subtraction gave 93.5 -> 96.8. **LOW**

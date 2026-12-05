@@ -447,7 +447,9 @@ extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* isl
             if (output.isEmpty() == false) {
                 entry->m_contactMgr->processContact(*collA, *collB, input, output);
             }
-            if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
+            // TODO: clean up: the hkSimdReal local turns copy propagation off like in the target.
+            hkSimdReal toiTime = output.m_toi.m_time;
+            if (hkBool(toiTime != HK_REAL_MAX)) {
                 sim->addToiEvent(output, *entry);
             }
             entry = (hkAgentNnEntry*)((u8*)entry + entry->m_size);
@@ -948,23 +950,23 @@ static inline hkBool hkLs_isFixedOrKeyframed(hkEntity* e) {
 }
 
 // hkLs_doSimpleCollisionResponse (map name): resolves the event with one contact impulse and queues the bodies to
-// activate. Draft: the target materialises every hkBool test as a value (extrwi/neg/or) where ours branches on it.
-// HYPOTHESIS: the first parameter (unused; Havok passes the world).
-// TODO: clean up (anonymous struct keeps the body/motion arrays on the stack like the target)
+// activate. HYPOTHESIS: the first parameter (unused; Havok passes the world).
+// TODO: clean up: the hkSimdReal local turns copy propagation off (the target materialises every hkBool test) and
+// the aligned params local gives the target's 16-byte aligned frame.
 extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateNormal, hkArray<hkEntity*>& toBeActivated) {
     hkSimpleCollisionResponse::SolveSingleOutput out;
-    struct { hkMotion* motion[2]; hkEntity* body[2]; } b;
-    b.body[0] = (hkEntity*)event.unk04[0];
-    b.body[1] = (hkEntity*)event.unk04[1];
-    b.motion[0] = b.body[0]->getMotion();
-    b.motion[1] = b.body[1]->getMotion();
-    hkMotion** motion = b.motion;
-    hkEntity** body = b.body;
+    hkMotion* motion[2];
+    hkEntity* body[2];
+    body[0] = (hkEntity*)event.unk04[0];
+    body[1] = (hkEntity*)event.unk04[1];
+    motion[0] = body[0]->getMotion();
+    motion[1] = body[1]->getMotion();
 
-    hkSimpleConstraintUtilCollideParams params;
+    hkSimpleConstraintUtilCollideParams params __attribute__((aligned(16)));
     // TODO: clean up: the contact normal is copied into the first 0x10 bytes.
     *(hkVector4*)params.unk00 = event.unk30;
-    params.m_friction = lbl_805A482C * ((const u16*)event.unk10)[2];
+    hkSimdReal friction = lbl_805A482C * ((const u16*)event.unk10)[2];
+    params.m_friction = friction;
     params.m_restitution = lbl_805A4830 * ((const u8*)event.unk10)[6];
     params.m_maxApproachSpeed = event.unk0C;
     params.m_extraSeparatingVelocity = lbl_805A4828;
@@ -994,7 +996,7 @@ extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateN
         }
     } else {
         if (hkLs_isFixedOrKeyframed(body[0]) ||
-            (!hkLs_isFixedOrKeyframed(body[1]) && out.m_velocityKeyframedA > out.m_velocityKeyframedB)) {
+            (!(bool)hkLs_isFixedOrKeyframed(body[1]) && out.m_velocityKeyframedA > out.m_velocityKeyframedB)) {
             toBeActivated.pushBackUnchecked(body[1]);
         } else {
             toBeActivated.pushBackUnchecked(body[0]);
