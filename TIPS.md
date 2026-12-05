@@ -140,6 +140,28 @@ Adapted from [decomp-triage](https://github.com/KakarottoCake/decomp-triage/tree
   propagation-off mode first: an `hkSimdReal` local (the normal's `lengthSquared3()`, reused for two tests) lined up all
   saved registers there, and an `extrwi.` test of a compare is a `bool` local in that mode. Seen:
   `hkSimpleContactConstraintDataBuildJacobian` (`src/havok/hkSimpleContactConstraintInfo.cpp`). **MED**
+- **Propagation-off mode on demand: `int dummy __attribute__((aligned(16))) = 0;` at the top of the function** switches
+  MWCC copy propagation off for the whole function (any local of an aligned type does it; Havok code gets there through
+  hkVector4/hkSimdReal locals that the decomp no longer has). Signs in the target: hkBool tests as `extsb; neg; or; srwi.`,
+  addresses of reference locals materialized in registers, loops left in source shape. `build/ft/alscan.py` tries it on
+  every non-exact Havok function: 6 exact (quit, oneStepIntegrate, hkPose syncModelSpace/calculateBoneModelSpace,
+  hkConvexTranslateShape::convertVertexIdsToVertices, calcDeltaAngleAroundAxis) and +5..+35 on ten more; it lowers others,
+  so apply per function, TODO-tagged. Seen: 2026-12-04c. **HIGH**
+- **hkBool test forms in propagation-off mode:** `if (b)` through operator bool gives `neg/or/srwi.`; `b.m_bool != 0` folds
+  to `extsb.`; a `char` local tested directly gives `extsb.` after a materialized compare (also the way out when
+  `dont_inline` makes the hkBool constructor a call); `hkBool valid = true; valid = valid && x;` chains are the
+  constraint `isValid` functions. An inline returning a small struct that holds a `bool` (TODO-tagged
+  `PredictiveFlag` in hkCollisionDispatcher.h) gives a materialized bool tested with `srwi.` and no extsb. **MED**
+- **A `bne call; b skip` layout around an inline accessor is an unused-value ternary** (`return !(f & DIRTY) ? arr[i] :
+  *calc(i);`); an if/early-return form lays out the other way. Nested ternaries over a table index
+  (`n == 0 ? 3 : (n == 1 ? 2 : 1)`) beat a four-level ternary when the last case cannot happen. Seen: hkPose,
+  tryToAddPointOnEdge. **MED**
+- **`&= ~1` on a byte flag gives `clrrwi` when the array is `s8`, an `rlwinm 24,30` mask when it is `u8`.** Seen:
+  hkPose m_boneFlags. **HIGH**
+- **Switch case blocks follow source order**, so write the cases in the order the target lays them out (case 1 before
+  case 0); the default `*(int*)0 = 0;` is the Havok crash idiom. Seen: hkSolver::applyVelField. **MED**
+- **Scratch objdiff scores (oq.py / vv*.py) can stay below 100 for functions the full report scores exact**, because of
+  string relocations; 99.12 in scratch was exact in report.json for hkBvAgent. Gate with the full report. **MED**
 - **Reading a `dont_inline` function's call order back into source (2026-11-12):** with out-of-line accessors in
   both operands, MWCC evaluates the right operand of a binary operator first when both sides weigh the same, and the
   heavier side first otherwise; `set()` takes its arguments right to left. A target that calls `r(2)` then `M(1,2)`,
