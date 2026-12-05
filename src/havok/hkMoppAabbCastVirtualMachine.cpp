@@ -109,16 +109,20 @@ extern "C" int fn_80320008(Context* ctx, Node* node, Vec4* point, int* count, Li
 // hkWingedEdge::findVisibilityBoundaryEdges: classifies the start triangle against the point of view and walks
 // the visible region (findVisibleTriangles) when the start triangle is visible.
 // TODO: clean up (raw views of the winged-edge context/triangle, shares the jj shapes above; the point loads are
-// interleaved with the stores only to follow the target schedule, 71%: register numbering differs)
+// interleaved with the stores only to follow the target schedule; the aligned dummy switches copy
+// propagation off so the result goes through `state` (mr r0, r3); 95%: state/point registers differ)
 extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Link** output) {
+    int dummy __attribute__((aligned(16))) = 0;
+    float maxDistance;
     float epsilon = lbl_805A4748;
-    float maxDistance = lbl_805A474C;
+    maxDistance = lbl_805A474C;
+    float pz, py, px;
     *output = 0;
-    float py = point->y;
+    py = point->y;
     *count = 0;
-    float px = point->x;
+    px = point->x;
     ctx->min = epsilon;
-    float pz = point->z;
+    pz = point->z;
     ctx->max = maxDistance;
     Vec4 delta;
     Vec4* p = node->point;
@@ -136,7 +140,12 @@ extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Li
     }
     if (ctx->min >= ctx->max) state = 4;
     node->state = state;
-    return (state == 1) ? fn_80320008(ctx, node, point, count, output) : 2;
+    if (state == 1) {
+        state = fn_80320008(ctx, node, point, count, output);
+    } else {
+        state = 2;
+    }
+    return state;
 }
 
 // TODO: cleanup (shape from jj-link/brawl fn_80320008)
