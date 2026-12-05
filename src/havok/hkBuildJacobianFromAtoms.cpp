@@ -798,6 +798,84 @@ extern "C" void fn_8028AD28(unsigned char *ctx, void *arg2, const void *arg3,
 }
 }
 
+// hkSolverBuildJacobianFromAtomsNotContact (defined below with its jj stand-in signature).
+extern "C" void fn_80288BC8(u32 atoms, int sizeOfAllAtoms, void* in, int out);
+
+// The query input as raw words: the modifiers copy it with word moves before patching it.
+struct hkConstraintQueryInWords {
+    u32 w00, w04, w08, w0C, w10, w14, w18, w1C, w20, w24, w28, w2C, w30, w34, w38, w3C, w40, w44, w48, w4C, w50;
+};
+
+static inline void hkCopyQueryInWords(hkConstraintQueryInWords& d, const hkConstraintQueryInWords& s) {
+    d.w00 = s.w00;
+    d.w04 = s.w04;
+    d.w08 = s.w08;
+    d.w0C = s.w0C;
+    d.w10 = s.w10;
+    d.w14 = s.w14;
+    d.w18 = s.w18;
+    d.w1C = s.w1C;
+    d.w20 = s.w20;
+    d.w24 = s.w24;
+    d.w28 = s.w28;
+    d.w2C = s.w2C;
+    d.w30 = s.w30;
+    d.w34 = s.w34;
+    d.w38 = s.w38;
+    d.w3C = s.w3C;
+    d.w40 = s.w40;
+    d.w44 = s.w44;
+    d.w48 = s.w48;
+    d.w4C = s.w4C;
+    d.w50 = s.w50;
+}
+
+// TODO: clean up: hkConstraintAtom::isContact returning a signed char gives the target's direct cntlzw/extsb.
+// test (the hkBool version gets the propagation-off form here because of the aligned local).
+static inline s8 hkIsContactAtomS8(const hkConstraintAtom* atom) {
+    return atom->m_type == hkConstraintAtom::TYPE_CONTACT;
+}
+
+// hkSoftContactModifierConstraintAtom::buildJacobianFromSoftContactModifier (map name). Drops the header schema
+// already written for the modifier, raises each contact point's minimum (m_internalDataA) by the distance the
+// maximum acceleration allows within one step, and builds the child atoms with tau and the two damping terms
+// scaled by the atom's tau. HYPOTHESIS: the meaning of in.unk00 / unk04 / unk38 / unk3C.
+// TODO: clean up: member signature once the handler table caller is decompiled.
+extern "C" void fn_8028CFAC(const hkSoftContactModifierConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkReal tau = atom->m_tau;
+    out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
+    hkConstraintQueryIn local __attribute__((aligned(16)));
+    hkCopyQueryInWords(*(hkConstraintQueryInWords*)&local, *(const hkConstraintQueryInWords*)&in);
+    local.m_tau = tau * in.m_tau;
+    local.unk38 = tau * in.unk38;
+    local.unk3C = tau * in.unk3C;
+    hkConstraintAtom* walk = atom->m_child;
+    while (walk->getType() >= 0x17) {
+        walk = ((hkModifierConstraintAtom*)walk)->m_child;
+    }
+    hkSimpleContactConstraintAtom* contact = (hkSimpleContactConstraintAtom*)walk;
+    hkContactPointProperties* props = contact->getContactPointProperties();
+    hkContactPoint* cp = contact->getContactPoints();
+    for (int i = contact->m_numContactPoints; i > 0; i--) {
+        hkReal dist = cp->m_normal.w;
+        hkReal minDist = dist + atom->m_maxAcceleration * in.unk04 * in.unk00 / atom->m_tau;
+        hkReal cur = props->m_internalDataA;
+        if (minDist < cur) {
+            props->m_internalDataA = minDist;
+        }
+        cp++;
+        props++;
+    }
+    hkConstraintAtom* child = atom->m_child;
+    int childSize = atom->m_childSize;
+    if (hkIsContactAtomS8(child)) {
+        hkSimpleContactConstraintDataBuildJacobian((hkSimpleContactConstraintAtom*)child, local, out);
+    } else {
+        fn_80288BC8((u32)child, childSize, &local, (int)&out);
+    }
+}
+
 namespace jj_8028D474 {
 typedef unsigned short u16;
 typedef unsigned int u32;
