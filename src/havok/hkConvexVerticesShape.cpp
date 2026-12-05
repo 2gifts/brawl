@@ -67,49 +67,45 @@ hkBool hkConvexVerticesShape::castRay(const hkShapeRayCastInput& input, hkShapeR
     // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
     HK_TIMER_BEGIN("rcConvexVert");
-    {
-        hkReal enter = -1.0f;
-        hkReal leave = results.m_hitFraction;
-        hkVector4 normal;
-        for (int i = m_planeEquations.getSize() - 1; i >= 0; i--) {
-            const hkVector4& plane = m_planeEquations[i];
-            hkReal distFrom = plane.dot3(input.m_from) + plane.w;
-            hkReal distTo = plane.dot3(input.m_to) + plane.w;
-            if (distFrom >= 0.0f) {
-                if (distTo >= 0.0f) {
-                    goto rayMissed;
-                }
+    hkReal enter = -1.0f;
+    hkReal leave = results.m_hitFraction;
+    hkVector4 normal;
+    for (int i = m_planeEquations.getSize() - 1; i >= 0; i--) {
+        const hkVector4& plane = m_planeEquations[i];
+        hkReal distFrom = plane.dot3(input.m_from) + plane.w;
+        hkReal distTo = plane.dot3(input.m_to) + plane.w;
+        if (distFrom >= 0.0f) {
+            if (distTo >= 0.0f) {
+                HK_TIMER_END();
+                return false;
+            }
+            hkReal t = distFrom / (distFrom - distTo);
+            if (enter <= t) {
+                enter = t;
+                normal = plane;
+            }
+        } else {
+            if (distTo >= 0.0f) {
                 hkReal t = distFrom / (distFrom - distTo);
-                if (enter <= t) {
-                    enter = t;
-                    normal = plane;
-                }
+                leave = (leave < t) ? leave : t;
             } else {
-                if (distTo < 0.0f) {
-                    continue;
-                }
-                hkReal t = distFrom / (distFrom - distTo);
-                if (leave >= t) {
-                    leave = t;
-                }
-            }
-            if (leave < enter) {
-                goto rayMissed;
+                continue;
             }
         }
-        if (enter < 0.0f) {
-            goto rayMissed;
+        if (leave < enter) {
+            HK_TIMER_END();
+            return false;
         }
-        results.m_normal = normal;
-        results.m_hitFraction = enter;
-        results.unk18[results.unk38] = 0xFFFFFFFF;
     }
+    if (enter < 0.0f) {
+        HK_TIMER_END();
+        return false;
+    }
+    results.m_normal = normal;
+    results.m_hitFraction = enter;
+    results.unk18[results.unk38] = 0xFFFFFFFF;
     HK_TIMER_END();
     return true;
-
-rayMissed:
-    HK_TIMER_END();
-    return false;
 }
 
 // Statistics collector slots used here (vtable offsets 0x0C, 0x10 and 0x20).

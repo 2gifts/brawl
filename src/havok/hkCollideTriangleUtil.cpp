@@ -7,19 +7,15 @@
 #include <havok/hkCollideTriangleUtil.h>
 #include <math.h>
 
-// +infinity (same helper as hkQuaternion.cpp).
-static hkReal hkInfinity() {
-    u32 bits = 0x7f800000;
-    return *(hkReal*)&bits;
-}
-
-// 1/sqrt(x) with the hardware estimate and one Newton step; +infinity for non-positive x (same helper as hkQuaternion.cpp).
-static hkReal hkRsqrtApprox(hkReal x) {
-    if (0.0f < x) {
-        hkReal r = (hkReal)__frsqrte(x);
-        return (0.5f * r) * -(r * (x * r) - 3.0f);
+// The reciprocal square root with the estimate kept as a double (frsqrte and frsp in different registers).
+static inline hkReal hkCollideTriangleUtil_sqrtInv(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
     }
-    return hkInfinity();
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
 // Gram terms of the two edges a = v0 - v1 and c = v2 - v1, normalised by the Gram determinant.
@@ -28,18 +24,28 @@ void hkCollideTriangleUtil::setupClosestPointTriangleCache(const hkVector4* tri,
     a.setSub4(tri[0], tri[1]);
     hkVector4 c;
     c.setSub4(tri[2], tri[1]);
-    hkReal aa = a.y * a.y + a.x * a.x + a.z * a.z;
-    hkReal cc = c.y * c.y + c.x * c.x + c.z * c.z;
-    hkReal ac = c.y * a.y + c.x * a.x + c.z * a.z;
-    hkReal inv = 1.0f / (aa * cc - ac * ac);
+    hkReal aa = a.lengthSquared3();
+    hkReal cc = c.lengthSquared3();
+    hkReal ac = c.dot3(a);
+    hkReal aacc = aa * cc;
+    hkReal acac = ac * ac;
+    hkReal inv = aacc - acac;
+    inv = 1.0f / inv;
     cache->x = aa * inv;
     cache->y = cc * inv;
     cache->z = ac * inv;
     hkVector4 n;
     n.setCrossLegacy(a, c);
-    hkReal nn = n.y * n.y + n.x * n.x + n.z * n.z;
-    hkReal s = 1.0f / hkRsqrtApprox(nn);
-    cache->w = 1.0f / s;
+    hkReal len = 1.0f / hkCollideTriangleUtil_sqrtInv(n.lengthSquared3());
+    cache->w = 1.0f / len;
+}
+
+// Lane-wise reciprocal square root.
+static inline void hkCollideTriangleUtil_sqrtInv4(hkVector4& out, const hkVector4& in) {
+    out.x = hkCollideTriangleUtil_sqrtInv(in.x);
+    out.y = hkCollideTriangleUtil_sqrtInv(in.y);
+    out.z = hkCollideTriangleUtil_sqrtInv(in.z);
+    out.w = hkCollideTriangleUtil_sqrtInv(in.w);
 }
 
 // Reciprocal lengths of the three edges and of the triangle normal, plus the normal length.
@@ -58,10 +64,7 @@ void hkCollideTriangleUtil::setupPointTriangleDistanceCache(const hkVector4* tri
     lenSq.z = e1.lengthSquared3();
     lenSq.w = normal.lengthSquared3();
     hkVector4 inv;
-    inv.x = hkVector4_sqrtInverse(lenSq.x);
-    inv.y = hkVector4_sqrtInverse(lenSq.y);
-    inv.z = hkVector4_sqrtInverse(lenSq.z);
-    inv.w = hkVector4_sqrtInverse(lenSq.w);
+    hkCollideTriangleUtil_sqrtInv4(inv, lenSq);
     cache.m_invEdgeLen[0] = inv.x;
     cache.m_invEdgeLen[1] = inv.y;
     cache.m_invEdgeLen[2] = inv.z;
@@ -72,16 +75,6 @@ void hkCollideTriangleUtil::setupPointTriangleDistanceCache(const hkVector4* tri
 // The vertex table of hkCollideCapsuleUtil.o: predecessors at [0..2], successors at [2..4].
 extern "C" const s8 lbl_805A47DC[8];
 
-// The reciprocal square root with the estimate kept as a double (frsqrte and frsp in different registers).
-static inline hkReal hkCollideTriangleUtil_sqrtInverse(hkReal x) {
-    if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double estimate = __frsqrte(x);
-    hkReal r = (hkReal)estimate;
-    return (0.5f * r) * -(r * (x * r) - 3.0f);
-}
 
 // TODO: clean up: draft (97.6): register colouring of the edge vectors and dot products in the first block.
 // Barycentric test of the projected point (slightly widened); inside the triangle the face normal gives the
@@ -124,7 +117,7 @@ int hkCollideTriangleUtil::closestPointTriangle(const hkVector4& position, const
         hkVector4 closest;
         closestPointLineSeg(position, tri[lbl_805A47DC[region + 2]], tri[lbl_805A47DC[region]], closest);
         result.m_hitDirection.setSub4(position, closest);
-        hkReal len = 1.0f / hkCollideTriangleUtil_sqrtInverse(result.m_hitDirection.lengthSquared3());
+        hkReal len = 1.0f / hkCollideTriangleUtil_sqrtInv(result.m_hitDirection.lengthSquared3());
         result.m_distance = len;
         result.m_hitDirection.mul4(1.0f / len);
     } else {
@@ -139,11 +132,11 @@ int hkCollideTriangleUtil::closestPointTriangle(const hkVector4& position, const
         hkReal lenSq0 = d0.lengthSquared3();
         hkReal lenSq1 = d1.lengthSquared3();
         if (lenSq0 < lenSq1) {
-            hkReal inv = hkCollideTriangleUtil_sqrtInverse(lenSq0);
+            hkReal inv = hkCollideTriangleUtil_sqrtInv(lenSq0);
             result.m_distance = lenSq0 * inv;
             result.m_hitDirection.setMul4(inv, d0);
         } else {
-            hkReal inv = hkCollideTriangleUtil_sqrtInverse(lenSq1);
+            hkReal inv = hkCollideTriangleUtil_sqrtInv(lenSq1);
             result.m_distance = lenSq1 * inv;
             result.m_hitDirection.setMul4(inv, d1);
         }

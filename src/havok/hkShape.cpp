@@ -4,37 +4,21 @@
 
 #include <havok/hkShape.h>
 
-// HYPOTHESIS: |half| with the sign bit of direction (bit copy, no fabsf call).
-static inline hkReal copySignBits(hkReal mag, hkReal sign) {
-    union {
-        hkReal f;
-        u32 u;
-    } m, s;
-    m.f = mag;
-    s.f = sign;
-    m.u ^= s.u & 0x80000000;
-    return m.f;
-}
-
+// TODO: clean up: draft (70.4): the target keeps a dead zero vector at the bottom of the frame and forms the
+// identity address in r0; half and center stack slots differ.
+// The corner of the local AABB on the side of the direction, projected on it.
 hkReal hkShape::getMaximumProjection(const hkVector4& direction) const {
     hkTransform identity;
-    identity.m_rotation.m_col0.set(1.0f, 0.0f, 0.0f, 0.0f);
-    identity.m_rotation.m_col1.set(0.0f, 1.0f, 0.0f, 0.0f);
-    identity.m_rotation.m_col2.set(0.0f, 0.0f, 1.0f, 0.0f);
-    identity.m_translation.set(0.0f, 0.0f, 0.0f, 0.0f);
-
+    identity.setIdentity();
     hkAabb aabb;
     getAabb(identity, 0.0f, aabb);
-
-    hkVector4 center;
-    center.set((aabb.m_min.x + aabb.m_max.x) * 0.5f, (aabb.m_min.y + aabb.m_max.y) * 0.5f,
-               (aabb.m_min.z + aabb.m_max.z) * 0.5f, 0.0f);
     hkVector4 half;
-    half.set((aabb.m_max.x - aabb.m_min.x) * 0.5f, (aabb.m_max.y - aabb.m_min.y) * 0.5f,
-             (aabb.m_max.z - aabb.m_min.z) * 0.5f, 0.0f);
-
-    hkVector4 corner;
-    corner.set(center.x + copySignBits(half.x, direction.x), center.y + copySignBits(half.y, direction.y),
-               center.z + copySignBits(half.z, direction.z), 0.0f);
-    return corner.dot3(direction);
+    hkVector4 center;
+    center.setAdd4(aabb.m_max, aabb.m_min);
+    center.mul4(0.5f);
+    half.setSub4(aabb.m_max, aabb.m_min);
+    half.mul4(0.5f);
+    half.setFlipSign4(half, direction);
+    half.add4(center);
+    return half.dot3(direction);
 }

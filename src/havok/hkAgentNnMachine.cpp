@@ -236,34 +236,35 @@ void hkAgentNnMachine_UpdateShapeCollectionFilter(hkAgentNnEntry* entry, const h
 
 void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, const hkProcessCollisionInput& input) {
     void* agentData;
-    u8 command = entry->m_streamCommand;
-    switch (command) {
+    switch (entry->m_streamCommand) {
     case HK_AGENT_STREAM_CALL:
     case HK_AGENT_STREAM_CALL_AGENT:
         agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET);
+        {
+            hkAgent3InvalidateTimFunc func =
+                (hkAgent3InvalidateTimFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_invalidateTimFunc;
+            if (func != NULL) {
+                func(entry, agentData, input);
+            }
+        }
         break;
     case HK_AGENT_STREAM_CALL_WITH_TIM: {
         hkAgentNnTimEntry* timEntry = (hkAgentNnTimEntry*)entry;
+        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
         timEntry->m_timeOfSeparatingNormal = HK_INVALID_TIM_TIME;
         timEntry->m_separatingNormal.setZero4();
-        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
+        {
+            hkAgent3InvalidateTimFunc func =
+                (hkAgent3InvalidateTimFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_invalidateTimFunc;
+            if (func != NULL) {
+                func(entry, agentData, input);
+            }
+        }
         break;
     }
+    // The other stream commands carry no agent (only the null command is listed: it keeps the jump table).
     case HK_AGENT_STREAM_NULL:
         return;
-    case HK_AGENT_STREAM_END:
-        return;
-    case HK_AGENT_STREAM_CALL_FLIP:
-        return;
-    case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-        return;
-    default:
-        return;
-    }
-    hkAgent3InvalidateTimFunc func =
-        (hkAgent3InvalidateTimFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_invalidateTimFunc;
-    if (func != NULL) {
-        func(entry, agentData, input);
     }
 }
 
@@ -271,37 +272,37 @@ void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, const hkProces
 void hkAgentNnMachine_WarpTimeInAgent(hkAgentNnEntry* entry, float oldTime, float newTime,
                                       const hkProcessCollisionInput& input) {
     void* agentData;
-    u8 command = entry->m_streamCommand;
-    switch (command) {
+    switch (entry->m_streamCommand) {
     case HK_AGENT_STREAM_CALL:
     case HK_AGENT_STREAM_CALL_AGENT:
         agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET);
+        {
+            hkAgent3WarpTimeFunc func =
+                (hkAgent3WarpTimeFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_warpTimeFunc;
+            if (func != NULL) {
+                func(entry, agentData, oldTime, newTime, input);
+            }
+        }
         break;
     case HK_AGENT_STREAM_CALL_WITH_TIM: {
         hkAgentNnTimEntry* timEntry = (hkAgentNnTimEntry*)entry;
+        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
         if (timEntry->m_timeOfSeparatingNormal == oldTime) {
             timEntry->m_timeOfSeparatingNormal = newTime;
         } else {
             timEntry->m_timeOfSeparatingNormal = HK_INVALID_TIM_TIME;
         }
-        agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
+        {
+            hkAgent3WarpTimeFunc func =
+                (hkAgent3WarpTimeFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_warpTimeFunc;
+            if (func != NULL) {
+                func(entry, agentData, oldTime, newTime, input);
+            }
+        }
         break;
     }
     case HK_AGENT_STREAM_NULL:
         return;
-    case HK_AGENT_STREAM_END:
-        return;
-    case HK_AGENT_STREAM_CALL_FLIP:
-        return;
-    case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
-        return;
-    default:
-        return;
-    }
-    hkAgent3WarpTimeFunc func =
-        (hkAgent3WarpTimeFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_warpTimeFunc;
-    if (func != NULL) {
-        func(entry, agentData, oldTime, newTime, input);
     }
 }
 
