@@ -37,8 +37,8 @@ void hkContactPoint::setDistance(hkReal distance) {
     m_normal.w = distance;
 }
 
-// TODO: clean up: draft (99.4): the cross product and the perpendicular index take other registers and the
-// normalize compare has its operands swapped; `dist` is declared early only for its register.
+// TODO: clean up: draft (99.5): the cross product and the perpendicular index take other registers; `dist` is
+// declared early only for its register.
 // Closest points of the two capsule axes. Fails (returns 1) when they are farther apart than the radii plus the
 // tolerance. The normal is the difference of the closest points, or for (near) parallel axes the cross product
 // of the axes, or any vector perpendicular to the first axis when the axes overlap.
@@ -96,7 +96,14 @@ hkResult hkCollideCapsuleUtilClostestPointCapsVsCaps(const hkVector4* capsA, hkR
         normal(j) = -dA(i);
     }
 normalize:
-    cpoint.m_normal.normalize3();
+    {
+        hkReal lenSq = cpoint.m_normal.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (lenSq != inv) {
+            inv = hkVector4_sqrtInverse(lenSq);
+        }
+        cpoint.m_normal.mul4(inv);
+    }
     cpoint.m_position.setAddMul4(result.m_closestPointA, cpoint.m_normal, capsBRadius - dist);
     cpoint.setDistance(dist - radiusSum);
     return 0;
