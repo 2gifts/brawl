@@ -900,7 +900,7 @@ extern "C" int fn_8031D9AC(Util* util, Polytope* polytope, Face* face, Vertex* v
 extern "C" void fn_8031DBD8(Util* util, Polytope* polytope, Face* face, void* out);
 extern "C" void fn_8031EA8C(int seed, hkVector4* out, float lo, float hi);
 
-// TODO: clean up: draft (98.7%): the nearest-face search swaps its two FPRs and the new vertex's index is
+// TODO: clean up: draft (98.8%; pointers declared A, B, points and assigned points, B, A for the load order): the nearest-face search swaps its two FPRs and the new vertex's index is
 // scheduled differently; raw layout structs for the util and its polytope; callees keep their fn_ names.
 extern "C" int fn_8031E6FC(Util* util, void* out) {
     for (;;) {
@@ -912,9 +912,12 @@ extern "C" int fn_8031E6FC(Util* util, void* out) {
         } else {
             Polytope polytope;
             {
-                const hkVector4* verticesA = util->m_verticesA;
-                const hkVector4* verticesB = util->m_verticesB;
-                const hkVector4* points = util->m_points;
+                const hkVector4* verticesA;
+                const hkVector4* verticesB;
+                const hkVector4* points;
+                points = util->m_points;
+                verticesB = util->m_verticesB;
+                verticesA = util->m_verticesA;
                 Vertex* v = polytope.m_vertices;
                 polytope.m_numVertices = 4;
                 for (int k = 0; k < 4; k++) {
@@ -938,12 +941,13 @@ extern "C" int fn_8031E6FC(Util* util, void* out) {
                 for (int k = polytope.m_numFaces - 2; k >= 0; k--) {
                     face++;
                     hkReal distance = face->m_distance;
-                    if (distance < minDistance) {
+                    if (minDistance > distance) {
                         minDistance = distance;
                         best = face;
                     }
                 }
-                Vertex* vertex = &polytope.m_vertices[polytope.m_numVertices++];
+                Vertex* vertex = &polytope.m_vertices[polytope.m_numVertices];
+                polytope.m_numVertices++;
                 vertex->unk30 = 0;
                 fn_8031D730(util, best->m_normal, *vertex);
                 if (fn_8031D9AC(util, &polytope, best, vertex, &result) == 1) {

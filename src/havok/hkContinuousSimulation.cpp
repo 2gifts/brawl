@@ -650,12 +650,15 @@ struct Entry { Item* item; int x; float y; };
 struct Array { Entry* entries; int count; };
 // Moves the entries from *out on whose two bodies are both marked 8 (activated) in the state table to the front
 // (at *out, which is advanced). HYPOTHESIS: the types (the shapes of fn_80329E20's).
+// TODO: clean up (98.9%: dst/e declared first; the strength-reduced offset and dst still swap registers)
 extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
+    Entry* dst;
+    Entry* e;
     for (int i = *out; i < self->count; i++) {
-        Entry* e = &self->entries[i];
+        e = &self->entries[i];
         if ((*entityState)[e->item->pair->a->m_storageIndex] == 8 && (*entityState)[e->item->pair->b->m_storageIndex] == 8) {
             int index = (*out)++;
-            Entry* dst = &self->entries[index];
+            dst = &self->entries[index];
             Entry tmp = *dst;
             *dst = *e;
             *e = tmp;
