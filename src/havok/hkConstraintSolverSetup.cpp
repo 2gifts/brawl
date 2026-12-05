@@ -17,11 +17,15 @@
 #include <havok/hkConstraintInstance.h>
 #include <havok/hkConstraintInternal.h>
 
+// solve keeps the call to integrate.
+#pragma push
+#pragma auto_inline off
 void hkConstraintSolverSetup::integrate(void* a, void* b, void* c) {
     hkRigidMotionUtil::hkRigidMotionUtilApplyAccumulators(*(const hkStepInfo*)this,
                                                           (hkVelocityAccumulator*)((u8*)c + 0x80), (hkEntity**)a,
                                                           (int)b, 0xa0, a);
 }
+#pragma pop
 
 void hkConstraintSolverSetup::oneStepIntegrate(hkEntity** entities, int count, u8* base) {
     // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
