@@ -120,8 +120,8 @@ extern hkMatrix3 lbl_804864F0; // HYPOTHESIS: the identity matrix (hkMathUtil.cp
 
 // hkBallSocketConstraintBuildJacobian (map name): three linear rows, one per world axis, pulling pivotA and
 // pivotB together. TODO: clean up: C++ linkage.
-extern "C" void fn_80287B04(const hkVector4& pivotA, const hkVector4& pivotB, const hkConstraintQueryIn& in,
-                            hkConstraintQueryOut& out) {
+static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const hkVector4& pivotB,
+                                                 const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     hkJacobianSchema* schema = out.m_jacobianSchemas;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
@@ -142,6 +142,11 @@ extern "C" void fn_80287B04(const hkVector4& pivotA, const hkVector4& pivotB, co
     }
     out.m_jacobians = (hkJacobianElement*)jac;
     out.m_jacobianSchemas = schema;
+}
+
+extern "C" void fn_80287B04(const hkVector4& pivotA, const hkVector4& pivotB, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    hkBallSocketBuildJacobianBody(pivotA, pivotB, in, out);
 }
 
 // Schema of the angular limit row (0x10 bytes). HYPOTHESIS: member names.
@@ -674,6 +679,14 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
 
 extern "C" int fn_8028A6F0(void) {
     return 1;
+}
+
+// hkBallSocketConstraintAtom::buildJacobianFromBallSocketAtom (map name): the ball socket rows between the
+// translations of the two constraint frames. TODO: clean up: give it the member signature once the atom class
+// and its handler table caller exist.
+extern "C" void fn_8028A048(const void* atom, const hkConstraintQueryIn& in, const hkTransform& baseA,
+                            const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkBallSocketBuildJacobianBody(baseA.m_translation, baseB.m_translation, in, out);
 }
 
 // Keeps the pivots on a plane: one linear row along the axis of body B's base picked by the atom.
