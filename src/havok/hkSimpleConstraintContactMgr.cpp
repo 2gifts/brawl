@@ -8,14 +8,14 @@
 //   0x802D8340   476  addToi (not written)
 //   0x802D851C   192  removeToi (not written)
 //   0x802D85DC   352  processToi (not written)
-//   0x802D873C  1440  addContactPoint (not written)
+//   0x802D873C  1440  addContactPoint (draft)
 //   0x802D8CDC   336  removeContactPoint (not written)
 //   0x802D8E2C    32  getContactPoint
 //   0x802D8E4C    44  getContactPointProperties
 //   0x802D8E78   168  getAllContactPointIds
 //   0x802D8F20    16  toiCollisionResponseBeginCallback (weak)
 //   0x802D8F30    16  toiCollisionResponseEndCallback (weak)
-//   0x802D8F40   880  processContact (not written)
+//   0x802D8F40   880  processContact (draft)
 //   0x802D92B0    28  Factory::__ct
 //   0x802D92CC   132  Factory::createContactMgr
 //   0x802D9350   212  calcStatistics
@@ -34,6 +34,8 @@
 #include <havok/hkSimulationIsland.h>
 #include <havok/hkMath.h>
 #include <havok/hkVector4.h>
+#include <havok/hkProcessCollisionOutput.h>
+#include <havok/hkConstraintInternal.h>
 
 hkSimpleConstraintContactMgr::hkSimpleConstraintContactMgr(hkWorld* world, hkRigidBody* bodyA, hkRigidBody* bodyB)
     : m_contactConstraintData(&m_constraint), m_constraint(hkConstraintInstance::PRIORITY_PSI) {
@@ -83,6 +85,53 @@ void hkSimpleConstraintContactMgr::getAllContactPointIds(hkArray<hkContactPointI
         if (m_contactConstraintData.m_idMgrA.m_values[i] != 0xFF) {
             contactPointIds.pushBack(i);
         }
+    }
+}
+
+// Event handed to the contact process callbacks (0x414 bytes on the stack): the properties of every contact point
+// of the agent output. HYPOTHESIS: the names (Havok's hkContactProcessEvent); 0x08 is not written here.
+struct hkSimpleContactProcessEvent {
+    const hkCollidable* m_collidableA;                         // 0x000
+    const hkCollidable* m_collidableB;                         // 0x004
+    void* unk08;                                               // 0x008
+    hkProcessCollisionOutput* m_collisionData;                 // 0x00C
+    hkContactPointProperties* m_contactPointProperties[256];   // 0x010
+    hkSimpleConstraintContactMgr* m_internalContactMgr;        // 0x410
+
+    hkSimpleContactProcessEvent(hkSimpleConstraintContactMgr* mgr, const hkCollidable* a, const hkCollidable* b,
+                                hkProcessCollisionOutput* data)
+        : m_collidableA(a), m_collidableB(b), m_collisionData(data), m_internalContactMgr(mgr) {}
+};
+
+// Fires the contact process callbacks (unless they are still delayed: the entities' process callback delay is
+// counted down), then copies the agent's contact points into the contact constraint.
+void hkSimpleConstraintContactMgr::processContact(const hkCollidable& a, const hkCollidable& b,
+                                                  const hkProcessCollisionInput& input,
+                                                  hkProcessCollisionOutput& output) {
+    if (m_skipNextNprocessCallbacks-- == 0) {
+        hkEntity* entityA = (hkEntity*)((const char*)&a + a.m_ownerOffset);
+        hkEntity* entityB = (hkEntity*)((const char*)&b + b.m_ownerOffset);
+        u16 delayA = entityA->m_processContactCallbackDelay;
+        u16 delayB = entityB->m_processContactCallbackDelay;
+        m_skipNextNprocessCallbacks = (delayA < delayB) ? delayA : delayB;
+        hkSimpleContactProcessEvent event(this, &a, &b, &output);
+        hkProcessCdPoint* ccp = output.m_contactPoints;
+        for (int i = 0; ccp < output.m_firstFreeContactPoint; i++) {
+            event.m_contactPointProperties[i] = getContactPointPropertiesInline(ccp->m_contactPointId);
+            ccp++;
+        }
+        hkWorldCallbackUtil::fireContactProcess(m_world, (hkWorldCallbackUtil::ContactPointEvent*)&event);
+        if (entityA->m_collisionListeners.m_size != 0) {
+            hkEntityCallbackUtil::fireContactProcessInternal(entityA, (hkCollisionEventConfirmed*)&event);
+        }
+        if (entityB->m_collisionListeners.m_size != 0) {
+            hkEntityCallbackUtil::fireContactProcessInternal(entityB, (hkCollisionEventConfirmed*)&event);
+        }
+    }
+    hkProcessCdPoint* ccp = output.m_contactPoints;
+    hkProcessCdPoint* end = output.m_firstFreeContactPoint;
+    for (; ccp < end; ccp++) {
+        *getContactPointInline(ccp->m_contactPointId) = ccp->m_contact;
     }
 }
 
@@ -309,4 +358,107 @@ int hkSimpleConstraintContactMgr::addToi(const hkCdBody& a, const hkCdBody& b, c
     }
     projectedVelocity = event.m_projectedVelocity;
     return event.m_status;
+}
+
+// Event handed to the contact point added callbacks (0x2C bytes on the stack). HYPOTHESIS: the names (layout as
+// hkReportContactMgr's hkManifoldContactPointAddedEvent).
+struct hkSimpleContactPointAddedEvent {
+    const hkCdBody* m_bodyA;              // 0x00
+    const hkCdBody* m_bodyB;              // 0x04
+    int m_type;                           // 0x08 (1 = manifold, 0 = toi)
+    hkEntity* m_callbackFiredFrom;        // 0x0C
+    hkContactPoint* m_contactPoint;       // 0x10
+    const hkGskCache* m_gskCache;         // 0x14
+    hkContactPointMaterial* m_material;   // 0x18
+    hkReal m_projectedVelocity;           // 0x1C
+    int m_status;                         // 0x20 (0 = accept, 1 = reject)
+    hkContactMgr* m_contactMgr;           // 0x24
+    u16 m_contactPointId;                 // 0x28
+    u16 m_nextProcessCallbackDelay;       // 0x2A
+};
+
+static inline void hkSimpleGetPointVelocity(hkEntity* body, const hkVector4& p, hkVector4& velOut) {
+    const hkVector4& com = body->m_motion.m_motionState.m_sweptTransform.m_centerOfMass1;
+    hkVector4 relPos;
+    relPos.setSub4(p, com);
+    velOut.setCross(body->m_motion.m_angularVelocity, relPos);
+    velOut.add4(body->m_motion.m_linearVelocity);
+}
+
+// Adds the point to the contact constraint (the constraint enters the world with its first point), mixes the two
+// materials into the point's friction (8.8) and restitution (1.7) and fires the contact point added callbacks. A
+// rejected point is removed again. Without restitution and listeners the solver's first impulse is estimated here,
+// otherwise the constraint asks for the callbacks.
+u16 hkSimpleConstraintContactMgr::addContactPoint(const hkCdBody& a, const hkCdBody& b,
+                                                  const hkProcessCollisionInput& input,
+                                                  hkProcessCollisionOutput& output, const hkGskCache* cache,
+                                                  hkContactPoint& cp) {
+    int numContactPoints = m_contactConstraintData.m_atom->m_numContactPoints;
+    if (numContactPoints + m_reservedContactPoints > 0xFE) {
+        return 0xFFFF;
+    }
+    hkEntity* entityA = hkGetEntityOfBody(a);
+    hkEntity* entityB = hkGetEntityOfBody(b);
+    if (numContactPoints == 0) {
+        if (m_world->m_unk9C == 0) {
+            hkWorldOperationUtil::addConstraintToCriticalLockedIsland(m_world, &m_constraint);
+        } else {
+            entityA->m_simulationIsland->markForWrite();
+            entityB->m_simulationIsland->markForWrite();
+            hkWorldOperationUtil::addConstraintToCriticalLockedIsland(m_world, &m_constraint);
+        }
+    }
+    hkContactPointProperties* cpi;
+    hkContactPoint* dcp;
+    u16 id = m_contactConstraintData.allocateContactPoint(dcp, cpi);
+    *dcp = cp;
+
+    hkVector4 velA;
+    hkSimpleGetPointVelocity(entityA, cp.m_position, velA);
+    hkVector4 velB;
+    hkSimpleGetPointVelocity(entityB, cp.m_position, velB);
+    hkVector4 deltaVel;
+    deltaVel.setSub4(velA, velB);
+    hkReal projectedVelocity = deltaVel.dot3(cp.m_normal);
+
+    cpi->m_friction = hkMath::hkFloatToInt(
+        256.0f * hkSimpleSqrt(entityA->m_material.m_friction * entityB->m_material.m_friction));
+    cpi->m_restitution = hkMath::hkFloatToInt(
+        128.0f * hkSimpleSqrt(entityA->m_material.m_restitution * entityB->m_material.m_restitution));
+    cpi->m_impulseApplied = 0.0f;
+
+    hkSimpleContactPointAddedEvent event;
+    event.m_bodyA = &a;
+    event.m_bodyB = &b;
+    event.m_type = 1;
+    event.m_contactPoint = &cp;
+    event.m_gskCache = cache;
+    event.m_material = cpi;
+    event.m_projectedVelocity = projectedVelocity;
+    event.m_contactMgr = this;
+    event.m_status = 0;
+    event.m_contactPointId = id;
+    event.m_nextProcessCallbackDelay = 0;
+    hkWorldCallbackUtil::fireContactPointAdded(m_world, (hkWorldCallbackUtil::ContactPointEvent*)&event);
+    if (entityA->m_collisionListeners.m_size != 0) {
+        hkEntityCallbackUtil::fireContactPointAddedInternal(entityA, (hkContactPointAddedEvent*)&event);
+    }
+    if (entityB->m_collisionListeners.m_size != 0) {
+        hkEntityCallbackUtil::fireContactPointAddedInternal(entityB, (hkContactPointAddedEvent*)&event);
+    }
+    if (event.m_status == 1) {
+        removeContactPoint(id);
+        return 0xFFFF;
+    }
+    m_skipNextNprocessCallbacks = event.m_nextProcessCallbackDelay;
+    if (cpi->m_restitution * (1.0f / 128.0f) == 0.0f && m_world->m_contactListeners.m_size == 0 &&
+        entityA->m_collisionListeners.m_size == 0 && entityB->m_collisionListeners.m_size == 0) {
+        hkReal sumInvMass = entityA->m_motion.m_inertiaAndMassInv.w + entityB->m_motion.m_inertiaAndMassInv.w;
+        cpi->m_impulseApplied = -0.2f * (1.0f / (1e-10f + sumInvMass)) * projectedVelocity;
+        cpi->m_internalSolverData = 0.0f;
+        cpi->m_internalDataA = cp.m_normal.w;
+    } else {
+        ((hkConstraintInternal*)m_contactConstraintData.m_constraint->m_internal)->m_unk1B |= 1;
+    }
+    return id;
 }
