@@ -414,7 +414,20 @@ hkRigidBody* hkRigidBody::clone() const {
         hkString::memCpy16(body->m_motion.m_savedMotion, m_motion.m_savedMotion, sizeof(hkMaxSizeMotion) / 16);
     }
     body->m_collidable.m_motion = (hkMotion*)body->getMotionState();
-    body->m_properties = m_properties;
+    // TODO: clean up (hkArray::operator= written out; the member call colours the copy loop differently).
+    {
+        hkArray<hkProperty>& d = body->m_properties;
+        const hkArray<hkProperty>& o = m_properties;
+        if ((d.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) < o.m_size) {
+            if (d.mustDeallocate()) {
+                hkThreadMemory::s_instance->deallocateChunk(d.m_data, (d.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) * sizeof(hkProperty), 0x15);
+            }
+            d.m_data = hkThreadMemory::s_instance->allocateChunk(o.m_size * sizeof(hkProperty), 0x15);
+            d.m_capacityAndFlags = o.m_size | (d.m_capacityAndFlags & hkArrayBase::FORCE_SIGN_FLAG);
+        }
+        d.m_size = o.m_size;
+        hkArray_copy<hkProperty>((hkProperty*)d.m_data, (const hkProperty*)o.m_data, d.m_size);
+    }
     body->m_name = m_name;
     body->m_userData = m_userData;
     return body;

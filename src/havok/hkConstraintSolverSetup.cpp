@@ -132,15 +132,17 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
                                                           hkArray<hkConstraintSchemaInfo>& constraintStatusWriteBackArray) {
     // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
+    hkConstraintInternal* ci;
     hkConstraintQueryIn& in = *(hkConstraintQueryIn*)s.m_constraintQueryIn;
+    hkConstraintInstance** cur = constraints;
     hkConstraintInstance** end = constraints + numConstraints;
     hkMaxSizeMotion* motions[2];
     hkConstraintQueryOut out;
     out.m_jacobians = (hkJacobianElement*)s.m_region2Cursor;
-    for (; constraints < end; constraints++) {
-        hkConstraintInstance* c = *constraints;
-        hkConstraintInternal* ci = (hkConstraintInternal*)c->m_internal;
-        int area = c->m_priority == 4;
+    for (; cur < end; cur++) {
+        hkConstraintInstance* c = *cur;
+        ci = (hkConstraintInternal*)c->m_internal;
+        int area = (u8)c->m_priority == 4;
         hkEntity* entityA = (hkEntity*)ci->m_unk04;
         hkEntity* entityB = (hkEntity*)ci->m_unk08;
         motions[0] = &entityA->m_motion;
