@@ -132,12 +132,14 @@ hkResult hkBinaryPackfileReader::loadEntireFileInplace(void* fileInMemory) {
 hkObjectUpdateTracker& hkBinaryPackfileReader::getUpdateTracker() {
     if (m_tracker == 0) {
         m_tracker = new hkPackfileObjectUpdateTracker(m_data);
+        int* fix; // TODO: clean up (hoisted declaration picks the register numbering)
         for (int i = 0; i < m_header->m_numSections; i++) {
             char* data = (char*)m_sections[i];
             if (data != 0) {
                 hkPackfileSectionHeader* h = &m_sectionHeaders[i];
-                int* fix = (int*)(data + h->m_globalFixupsOffset);
-                for (int k = 0; k < (h->m_virtualFixupsOffset - h->m_globalFixupsOffset) / 4; k += 3) {
+                fix = (int*)(data + h->m_globalFixupsOffset);
+                // TODO: clean up (the const cast makes the global offset load first, as in the target)
+                for (int k = 0; k < (((const hkPackfileSectionHeader*)h)->m_virtualFixupsOffset - h->m_globalFixupsOffset) / 4; k += 3) {
                     int srcOffset = fix[0];
                     if (srcOffset != -1) {
                         void* target = getSectionDataByIndex(fix[1], fix[2]);
