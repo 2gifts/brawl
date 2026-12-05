@@ -531,6 +531,7 @@ bool ftWolf::activeArticle2(wnFoxLandMaster* weapon, soModuleAccesser* acc) {
 #pragma dont_inline on
 ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
 soParamAccesser::~soParamAccesser() { }
+soTeam::~soTeam() { }
 soResourceIdAccesser::~soResourceIdAccesser() { }
 #pragma dont_inline off
 

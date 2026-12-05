@@ -76,6 +76,8 @@ mo_fighter/ft_pikmin/wn_pikmin_pikmin.cpp:
 mo_fighter/ft_pikmin/wn_pikmin_pikmin_switch_decide_module_impl.cpp:
 	.text       start:0x00023140 end:0x00023340
 	.ctors      start:0x0000000C end:0x00000010
+	.data       start:0x0000AA80 end:0x0000AB48
+	.bss        start:0x000001B8 end:0x000001D0
 
 mo_fighter/ft_pikmin/wn_pikmin_pikmin_general_term_decide_module_impl.cpp:
 	.text       start:0x00023340 end:0x00023A7C
@@ -155,7 +157,7 @@ mo_fighter/ft_pikmin/wn_pikmin_pikmin_status_uniq_process_water_follow.cpp:
 
 mo_fighter/ft_pikmin/wn_pikmin_dolfin.cpp:
 	.text       start:0x000270CC end:0x0002AA3C
-	.rodata     start:0x00000140 end:0x000001A8
+	.rodata     start:0x00000140 end:0x00000188
 
 mo_fighter/ft_pikmin/wn_pikmin_dolfin_status_uniq_process_common.cpp:
 	.text       start:0x0002AA3C end:0x0002AAF0
@@ -165,12 +167,16 @@ mo_fighter/ft_pikmin/wn_pikmin_dolfin_status_uniq_process_common.cpp:
 
 mo_fighter/ft_pikmin/wn_pikmin_chain.cpp:
 	.text       start:0x0002AAF0 end:0x0002D664
-	.data       start:0x0000BAA8 end:0x0000C118
-	.bss        start:0x00000300 end:0x00000380
+	.rodata     start:0x00000188 end:0x00000198
+	.data       start:0x0000BAA8 end:0x0000C0A0
+	.bss        start:0x00000300 end:0x00000370
 
 mo_fighter/ft_pikmin/wn_pikmin_chain_status_uniq_process_shoot.cpp:
 	.text       start:0x0002D664 end:0x0002DB84
 	.ctors      start:0x0000003C end:0x00000040
+	.rodata     start:0x00000198 end:0x000001A8
+	.data       start:0x0000C0A0 end:0x0000C118
+	.bss        start:0x00000370 end:0x00000380
 
 mo_fighter/ft_pikmin/wn_pikmin_chain_status_uniq_process_reach.cpp:
 	.text       start:0x0002DB84 end:0x0002DCE4

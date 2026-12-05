@@ -34,7 +34,7 @@ extern soStatusUniqProcess g_wnLuigiNegativeZoneStatusUniqProcessEnd;
 
 wnLuigiNegativeZone::wnLuigiNegativeZone(s32 articleId, const wnArticleBuildInfo& info, const wnLuigiNegativeZoneData* data) :
     wnWeaponBuilder<wnLuigiNegativeZoneModuleAccesserBuildConfig>(
-        "wnLuigiNegativeZone", articleId, info,
+        "LuigiNegativeZone", articleId, info,
         wnModuleAccesserBuildData(0x74, data, info.getHeapModule()->getInstanceHeap(), Heaps::FighterTechqniq,
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),

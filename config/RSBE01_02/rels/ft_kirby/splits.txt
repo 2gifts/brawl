@@ -106,6 +106,9 @@ mo_fighter/ft_kirby/wn_kirby_starmissile.cpp:
 
 mo_fighter/ft_kirby/wn_kirby_stone.cpp:
 	.text       start:0x00028FC8 end:0x0002AF4C
+	.rodata     start:0x00000588 end:0x0000059C
+	.data       start:0x0000DA28 end:0x0000E080
+	.bss        start:0x00001230 end:0x00001288
 
 mo_fighter/ft_kirby/wn_kirby_nabe.cpp:
 	.text       start:0x0002AF4C end:0x0002DAA4

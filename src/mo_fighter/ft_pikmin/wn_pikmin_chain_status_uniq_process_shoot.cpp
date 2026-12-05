@@ -1,3 +1,6 @@
+// TODO(link): ft_pikmin splits now carve this unit (.rodata 0x198-0x1A8, .data 0xC0A0-0xC118, .bss 0x370-0x380) and data/bss/text match. Blocked
+// on .rodata: the original shoot code loads its 10.0f from 0x1B0, the literal inside the Reach unit's range, and has no 10.0f of its own
+// (its pool is 0.0174f, 0.0f, the int-to-float double); ours pools a private 10.0f ahead of the double. Same root cause as the Reach TODO.
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <cmath>
 #include <mt/mt_vector.h>
