@@ -78,23 +78,20 @@ hkResult hkBaseSystem::initThread(hkThreadMemory* threadMemory) {
 
 hkResult hkBaseSystem::init(hkMemory* memory, hkThreadMemory* threadMemory,
                             void (*errorReport)(const char*, void*), void* errorReportContext) {
-    if (!s_initialized) {
+    if (!hkBool(s_initialized != 0)) {
         hkMonitorStream::init();
-        if (memory == 0) {
+        if (memory != 0) {
+            hkMemory::replaceInstance(memory);
+            if (threadMemory == 0) {
+                threadMemory = ::new (g_hkMalloc(0x320, 0x10)) hkThreadMemory(memory, 0x10);
+                initThread(threadMemory);
+                threadMemory->removeReference();
+            } else {
+                initThread(threadMemory);
+            }
+        } else {
             *(int*)0 = 0;
             return HK_FAILURE;
-        }
-        hkMemory::replaceInstance(memory);
-        if (threadMemory == 0) {
-            void* mem = g_hkMalloc(0x320, 0x10);
-            hkThreadMemory* tm = (hkThreadMemory*)mem;
-            if (mem != 0) {
-                tm = ::new (mem) hkThreadMemory(memory, 0x10);
-            }
-            initThread(tm);
-            tm->removeReference();
-        } else {
-            initThread(threadMemory);
         }
         hkDefaultStreambufFactory* factory = new hkDefaultStreambufFactory();
         if (hkStreambufFactory::s_instance) {
@@ -267,7 +264,7 @@ int hkDefaultError::message(int level, int id, const char* description, const ch
     if (id == -1 && m_sections.m_size != 0) {
         id = m_sections[m_sections.m_size - 1];
     }
-    if (!isEnabled(id)) {
+    if (!(bool)isEnabled(id)) {
         return 0;
     }
     const char* levelName = "";

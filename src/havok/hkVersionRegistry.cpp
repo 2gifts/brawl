@@ -94,11 +94,13 @@ hkClassNameRegistry* hkVersionRegistry::getClassNameRegistry(const char* version
                 registry->addReference();
             } else {
                 registry = new hkClassNameRegistry();
-                const hkClass* const* classes = v->m_classes;
-                hkStructureLayout layout;
-                hkPointerMapBase<hkUlong> done;
-                for (; *classes != 0; classes++) {
-                    layout.computeMemberOffsetsInplace((hkClass*)*classes, done);
+                {
+                    const hkClass* const* classes = v->m_classes;
+                    hkStructureLayout layout;
+                    hkPointerMapBase<hkUlong> done;
+                    for (; *classes != 0; classes++) {
+                        layout.computeMemberOffsetsInplace((hkClass*)*classes, done);
+                    }
                 }
                 registry->registerList(v->m_classes);
             }

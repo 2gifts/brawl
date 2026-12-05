@@ -3086,6 +3086,7 @@ havok/hkStringMapBase.cpp:
 havok/hkMemory.cpp:
 	.text       start:0x8027E1C4 end:0x8027E360
 	.data       start:0x804862F0 end:0x80486348
+	.sdata      start:0x8059EF40 end:0x8059EF48
 
 havok/hkScratchpad.cpp:
 	.text       start:0x8027E360 end:0x8027E514
