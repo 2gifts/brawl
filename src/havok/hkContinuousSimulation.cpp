@@ -45,6 +45,7 @@
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkCollisionInput.h>
 #include <havok/hkVelocityAccumulator.h>
+#include <havok/hkAgent1nTrack.h>
 #include <havok/hkRotation.h>
 #include <havok/hkPointerMapBase.h>
 #include <havok/hkSimulationIsland.h>
@@ -677,7 +678,7 @@ extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities
         hkEntity* entity = entities[i];
         // MATCH-ONLY: the aligned pointer turns copy propagation off as in the original.
         hkVelocityAccumulator* acc __attribute__((aligned(16))) =
-            (hkVelocityAccumulator*)(state->m_accumulators + entity->m_solverData);
+            (hkVelocityAccumulator*)hkAddByteOffset(state->m_accumulators, entity->m_solverData);
         acc->m_linearVel = entity->m_motion.m_linearVelocity;
         if (acc->m_matrixIsIdentity) {
             acc->m_angularVel = entity->m_motion.m_angularVelocity;
@@ -821,11 +822,10 @@ extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<
     char jacobians[0x400];
     hkVector4* saved = (hkVector4*)hkThreadMemory::s_instance->allocateStack(entities.getSize() * 0x20);
     {
-        int i = 0;
         hkVector4* s = saved;
-        for (; i < entities.getSize(); i++) {
+        for (int i = 0; i < entities.getSize(); i++) {
             hkEntity* entity = entities[i];
-            hkVector4* acc = (hkVector4*)(context->m_accumulators + entity->m_solverData);
+            hkVector4* acc = (hkVector4*)hkAddByteOffset(context->m_accumulators, entity->m_solverData);
             s[0] = acc[1];
             s[1] = acc[2];
             s += 2;
@@ -852,7 +852,8 @@ extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<
             } else {
                 int n = fn_802A04EC(context->m_unk04, entry.m_unk04, (int)context->m_accumulators, context->m_unk1C,
                                     0x100, jacobians);
-                if (hkBool(fn_803295B0((const char*)&entry, (const float*)jacobians, n, (char* const*)velocityLimit, context->m_info->m_unk08) == -1) == false) {
+                hkBool ok = fn_803295B0((const char*)&entry, (const float*)jacobians, n, (char* const*)velocityLimit, context->m_info->m_unk08) == -1;
+                if (ok == false) {
                     (*entityState)[other->m_storageIndex] = 4;
                     activatedEntities.pushBack(other);
                     hkLsConstraintEntry* first;
@@ -868,7 +869,7 @@ extern "C" void fn_8032961C(hkLsToiContext* context, int velocityLimit, hkArray<
     {
         hkVector4* s = saved;
         for (int i = 0; i < entities.getSize(); i++) {
-            hkVector4* acc = (hkVector4*)(context->m_accumulators + entities[i]->m_solverData);
+            hkVector4* acc = (hkVector4*)hkAddByteOffset(context->m_accumulators, entities[i]->m_solverData);
             acc[1] = s[0];
             acc[2] = s[1];
             s += 2;
