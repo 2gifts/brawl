@@ -20,6 +20,8 @@ mo_stage/st_greenhill/st_greenhill.cpp:
 
 mo_stage/st_greenhill/gr_greenhill_bg.cpp:
 	.text       start:0x00001128 end:0x00001ACC
+	.rodata     start:0x00000038 end:0x00000040
+	.data       start:0x00000538 end:0x00000A70
 
 mo_stage/st_greenhill/gr_greenhill_check.cpp:
 	.text       start:0x00001ACC end:0x00009D54

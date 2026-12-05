@@ -14,6 +14,10 @@ public:
     virtual Vec2f getSpeed() const;
     virtual ~soKineticEnergyLocalNormal();
 #endif
+#ifdef SO_KINETIC_LOCAL_NORMAL_DTOR_EXTERN
+    // BYTES: the missile's teardown calls sora_melee's destructor instead of expanding an implicit one.
+    virtual ~soKineticEnergyLocalNormal();
+#endif
     float unk34;
 };
 static_assert(sizeof(soKineticEnergyLocalNormal) == 0x38, "Local normal energy size");

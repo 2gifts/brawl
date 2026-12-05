@@ -7,9 +7,12 @@ typedef soTypeList<soIntToType<4>, soTypeListNullType> wnMarioPumpWaterStatusTra
 
 // Three statuses without a private work bank. Keep the singleton-backed process
 // holder independent of whether fighter or article headers were included first.
-template <>
-class soStatusModuleBuilder<wnStatusModuleBuildConfig<3, soGeneralWorkBuildConfigNull, 3, soTransitionModuleBuildConfig<wnMarioPumpWaterStatusTransitionTypeList> > > {
-    typedef wnStatusModuleBuildConfig<3, soGeneralWorkBuildConfigNull, 3, soTransitionModuleBuildConfig<wnMarioPumpWaterStatusTransitionTypeList> > BC;
+// BYTES: a partial specialization (on the status kind count) so that the constructor is instantiated where the article constructor
+// uses it, like the original's generic builder; an explicit specialization is compiled at header time, which puts its static -1
+// temporary before the model name literal.
+template <s32 StatusKinds>
+class soStatusModuleBuilder<wnStatusModuleBuildConfig<StatusKinds, soGeneralWorkBuildConfigNull, 3, soTransitionModuleBuildConfig<wnMarioPumpWaterStatusTransitionTypeList> > > {
+    typedef wnStatusModuleBuildConfig<StatusKinds, soGeneralWorkBuildConfigNull, 3, soTransitionModuleBuildConfig<wnMarioPumpWaterStatusTransitionTypeList> > BC;
     soArrayContractibleTable<const soStatusData> m_statusTable; // +0x00
     soGeneralWorkBuilder<typename BC::GeneralWorkBuildConfig> m_generalWorkBuilder; // +0x10
     soTransitionModuleBuilder<typename BC::TransitionBuildConfig> m_transitionBuilder; // +0x14

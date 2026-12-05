@@ -1,3 +1,4 @@
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_STATUS_KINETIC_SLOT // BYTES: the Landmaster shell's kinetic builder sits a word after its status builder
 #define SO_GENERAL_WORK_BOUNDED_CLEAR

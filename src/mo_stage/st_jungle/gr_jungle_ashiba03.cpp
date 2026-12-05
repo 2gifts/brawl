@@ -1,3 +1,4 @@
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the original soDamageTransactorNull vtable of this REL has no isBindStatus/isBuryStatus/isSpeedDamage slots
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -157,13 +158,12 @@ bool grJungleAshiba03::setNode() {
 
 // The hit objects of the platform: two hit spheres (the button and the spikes); there is no attack.
 void grJungleAshiba03::setHit() {
-    m_hitData = new (Heaps::StageInstance) soCollisionHitData[2];
-    m_hitSimple = new (Heaps::StageInstance) soCollisionHitData::Simple[2];
+    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData) * 2]);
+    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple) * 2]);
     m_hitSet = reinterpret_cast<soSet<soCollisionHitData::Simple>*>(new (Heaps::StageInstance) u8[sizeof(soSet<soCollisionHitData::Simple>) * 2]);
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup[2];
     m_data = new (Heaps::StageInstance) ykData;
 
-    soSet<soCollisionHitData::Simple>* sets = m_hitSet;
     for (int i = 0; i < 2; i++) {
         m_hitData[i].m_startOffsetPos.m_x = 0.0f;
         m_hitData[i].m_startOffsetPos.m_y = 0.0f;
@@ -176,9 +176,9 @@ void grJungleAshiba03::setHit() {
         grJungleCopyHit(&m_hitSimple[i], &m_hitData[i]);
         m_hitSimple[i].m_height = soCollisionHitData::Height_Low;
         m_hitSimple[i].m_nodeIndex = m_node[i];
-        sets[i].m_elements = &m_hitSimple[i];
-        sets[i].m_size = 1;
-        m_dataGroup[i].m_hitDataSimpleSet = &sets[i];
+        m_hitSet[i].m_elements = &m_hitSimple[i];
+        m_hitSet[i].m_size = 1;
+        m_dataGroup[i].m_hitDataSimpleSet = &m_hitSet[i];
         m_dataGroup[i].m_hitGroupIndex = i;
     }
     m_data->m_dataGroups = m_dataGroup;
