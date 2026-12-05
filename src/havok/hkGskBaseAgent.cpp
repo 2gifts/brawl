@@ -152,7 +152,7 @@ struct hkGskClosestPointOutput {
 // HYPOTHESIS: the function name.
 inline hkBool hkGskBaseAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                              const hkTransform& aTb, hkGskCache& cache, hkGskClosestPointOutput& out) {
-    HK_MONITOR_TIMER_COMMAND("StGsk");
+    HK_MONITOR_TIMER_COMMAND_DECL("StGsk");
     const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
     const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
     hkGsk gsk;

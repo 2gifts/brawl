@@ -650,18 +650,20 @@ struct Entry { Item* item; int x; float y; };
 struct Array { Entry* entries; int count; };
 // Moves the entries from *out on whose two bodies are both marked 8 (activated) in the state table to the front
 // (at *out, which is advanced). HYPOTHESIS: the types (the shapes of fn_80329E20's).
-// TODO: clean up (98.9%: dst/e declared first; the strength-reduced offset and dst still swap registers)
+// Stand-in for hkAlgorithm::swap (HYPOTHESIS: the original swaps through a reference-taking helper like this one).
+template <typename T> inline void swap(T& a, T& b) {
+    T t = a;
+    a = b;
+    b = t;
+}
+
 extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
-    Entry* dst;
     Entry* e;
     for (int i = *out; i < self->count; i++) {
         e = &self->entries[i];
         if ((*entityState)[e->item->pair->a->m_storageIndex] == 8 && (*entityState)[e->item->pair->b->m_storageIndex] == 8) {
             int index = (*out)++;
-            dst = &self->entries[index];
-            Entry tmp = *dst;
-            *dst = *e;
-            *e = tmp;
+            swap(self->entries[index], *e);
         }
     }
 }
