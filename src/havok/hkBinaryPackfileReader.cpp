@@ -104,10 +104,11 @@ hkResult hkBinaryPackfileReader::loadEntireFileInplace(void* fileInMemory) {
         updateSectionHeaders(m_sectionHeaders, m_header->m_numSections);
     }
     m_sections.setSize(m_header->m_numSections);
+    int* fix; // TODO: clean up (hoisted declaration: its position picks the register numbering)
     for (int i = 0; i < m_header->m_numSections; i++) {
         hkPackfileSectionHeader* h = &m_sectionHeaders[i];
         char* base = (char*)fileInMemory + h->m_absoluteDataStart;
-        int* fix = (int*)(base + h->m_localFixupsOffset);
+        fix = (int*)(base + h->m_localFixupsOffset);
         for (int k = 0; k < (h->m_globalFixupsOffset - h->m_localFixupsOffset) / 4; k += 2) {
             int srcOffset = fix[0];
             if (srcOffset != -1) {
@@ -122,7 +123,8 @@ hkResult hkBinaryPackfileReader::loadEntireFileInplace(void* fileInMemory) {
     if (cnIndex >= 0 && cnOffset >= 0 && m_header->m_fileVersion < 3) {
         // old files point at the class; newer ones at its name
         const hkClass* k = (const hkClass*)getSectionDataByIndex(cnIndex, cnOffset);
-        m_header->m_contentsClassNameSectionOffset = (int)k->getName() - (int)m_sections[cnIndex];
+        const char* name = k->getName();
+        m_header->m_contentsClassNameSectionOffset = (int)name - (int)m_sections[cnIndex];
     }
     return fixupGlobalReferences();
 }
@@ -262,27 +264,29 @@ hkArray<hkVariant>& hkBinaryPackfileReader::getLoadedObjects() {
     if (m_loadedObjects == 0) {
         hkClassNameRegistry* registry = getClassNameRegistry();
         hkPointerMapBase<hkUlong> classOfObject;
+        char* data; // TODO: clean up (hoisted declaration: its position picks the register numbering)
         for (int i = 0; i < m_header->m_numSections; i++) {
-            char* data = (char*)m_sections[i];
+            data = (char*)m_sections[i];
             if (data != 0) {
-                hkPackfileSectionHeader* h = &m_sectionHeaders[i];
-                int* fix = (int*)(data + h->m_virtualFixupsOffset);
-                for (int k = 0; k < (h->m_exportsOffset - h->m_virtualFixupsOffset) / 4; k += 3) {
-                    int objectOffset = fix[0];
+                hkPackfileSectionHeader& h = m_sectionHeaders[i];
+                int* fix = (int*)(data + h.m_virtualFixupsOffset);
+                for (int k = 0; k < (h.m_exportsOffset - h.m_virtualFixupsOffset) / 4; k += 3) {
+                    int objectOffset = fix[k];
                     if (objectOffset != -1) {
-                        const char* name = (const char*)getSectionDataByIndex(fix[1], fix[2]);
+                        int cs = fix[k + 1];
+                        int co = fix[k + 2];
+                        const char* name = (const char*)getSectionDataByIndex(cs, co);
                         const hkClass* c = registry->getClassByName(name);
                         classOfObject.insert((hkUlong)(data + objectOffset), (hkUlong)c);
                     }
-                    fix += 3;
                 }
             }
         }
         m_loadedObjects = new hkArray<hkVariant>();
         PackfileObjectsListener listener(m_loadedObjects, &classOfObject);
         m_loadedObjects->reserveSmart(classOfObject.m_numElems & 0x7FFFFFFF);
-        hkObjectInspector::walkPointers(getOriginalContents(),
-                                        *registry->getClassByName(getOriginalContentsClassName()), listener);
+        const hkClass* klass = registry->getClassByName(getOriginalContentsClassName());
+        hkObjectInspector::walkPointers(getOriginalContents(), *klass, listener);
         registry->removeReference();
     }
     return *m_loadedObjects;
@@ -433,13 +437,16 @@ hkResult hkBinaryPackfileReader::fixupGlobalReferences() {
 
 hkResult hkBinaryPackfileReader::finishLoadedObjects(hkFinishLoadedObjectRegistry* registry) {
     if (m_tracker == 0) {
+        int* fix; // TODO: clean up (hoisted declaration: its position picks the register numbering)
+        char* data;
+        int offset;
         for (int i = 0; i < m_header->m_numSections; i++) {
-            char* data = (char*)m_sections[i];
+            data = (char*)m_sections[i];
             if (data != 0) {
                 hkPackfileSectionHeader* h = &m_sectionHeaders[i];
-                int* fix = (int*)(data + h->m_virtualFixupsOffset);
+                fix = (int*)(data + h->m_virtualFixupsOffset);
                 for (int k = 0; k < (h->m_exportsOffset - h->m_virtualFixupsOffset) / 4; k += 3) {
-                    int offset = fix[0];
+                    offset = fix[0];
                     if (offset != -1) {
                         const char* name = (const char*)getSectionDataByIndex(fix[1], fix[2]);
                         void* object = data + offset;
