@@ -48,6 +48,29 @@ static inline hkReal hkSimpleCollisionResponse_sqrtInverse(hkReal x) {
     return (0.5f * r) * -(r * (x * r) - 3.0f);
 }
 
+// Unit-less vector perpendicular to `in` (zero at the smallest component of `in`).
+static inline void hkSimpleCollisionResponse_calcPerpendicular(const hkVector4& in, hkVector4& out) {
+    int i2 = 2;
+    int i1 = 1;
+    int i0 = 0;
+    hkReal az = (hkReal)fabs(in.z);
+    hkReal ay = (hkReal)fabs(in.y);
+    hkReal ax = (hkReal)fabs(in.x);
+    if (ay < ax) {
+        i1 = 0;
+        i0 = 1;
+        ax = ay;
+    }
+    if (az < ax) {
+        i2 = i0;
+        i0 = 2;
+    }
+    (&out.x)[i0] = 0.0f;
+    out.w = 0.0f;
+    (&out.x)[i1] = (&in.x)[i2];
+    (&out.x)[i2] = -(&in.x)[i1];
+}
+
 // Center of mass of the swept transform at `time` (w = base time and inverse delta time of the step).
 static inline void hkSweptTransform_getCenterOfMass(const hkSweptTransform& st, hkReal time, hkVector4& com) {
     hkReal t = (time - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
@@ -102,27 +125,9 @@ void hkSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, hkR
     hkMatrix3 base;
     {
         const hkVector4& n = cp.m_normal;
-        hkReal ax = (hkReal)fabs(n.x);
-        hkReal ay = (hkReal)fabs(n.y);
-        hkReal az = (hkReal)fabs(n.z);
         base.m_col0 = n;
-        int i0 = 0;
-        int i1 = 1;
-        int i2 = 2;
-        if (ay < ax) {
-            ax = ay;
-            i1 = 0;
-            i0 = 1;
-        }
-        if (az < ax) {
-            i2 = i0;
-            i0 = 2;
-        }
         hkVector4& perp = base.m_col1;
-        (&perp.x)[i0] = 0.0f;
-        perp.w = 0.0f;
-        (&perp.x)[i1] = (&n.x)[i2];
-        (&perp.x)[i2] = -(&n.x)[i1];
+        hkSimpleCollisionResponse_calcPerpendicular(n, perp);
         hkReal lenSq = perp.lengthSquared3();
         hkReal invLen = 0.0f;
         if (lenSq != invLen) {
@@ -190,27 +195,9 @@ void hkSimpleCollisionResponse::solveSingleContact2(hkSimpleContactConstraintDat
     hkMatrix3 base;
     {
         const hkVector4& n = cp.m_normal;
-        hkReal ax = (hkReal)fabs(n.x);
-        hkReal ay = (hkReal)fabs(n.y);
-        hkReal az = (hkReal)fabs(n.z);
         base.m_col0 = n;
-        int i0 = 0;
-        int i1 = 1;
-        int i2 = 2;
-        if (ay < ax) {
-            ax = ay;
-            i1 = 0;
-            i0 = 1;
-        }
-        if (az < ax) {
-            i2 = i0;
-            i0 = 2;
-        }
         hkVector4& perp = base.m_col1;
-        (&perp.x)[i0] = 0.0f;
-        perp.w = 0.0f;
-        (&perp.x)[i1] = (&n.x)[i2];
-        (&perp.x)[i2] = -(&n.x)[i1];
+        hkSimpleCollisionResponse_calcPerpendicular(n, perp);
         hkReal lenSq = perp.lengthSquared3();
         hkReal invLen = 0.0f;
         if (lenSq != invLen) {
