@@ -46,10 +46,11 @@ void hkMemory::replaceInstance(hkMemory* m) {
 }
 
 int hkMemory::getAllocatedSize(int nbytes) {
-    if (nbytes <= 0x10) {
-        return nbytes + 8;
+    int dummy __attribute__((aligned(16))) = 0; // TODO: clean up (switches copy propagation off: plain branches)
+    if (nbytes > 0x10) {
+        return ((nbytes + 0xF) & ~0xF) + 0x10;
     }
-    return ((nbytes + 0xF) & ~0xF) + 0x10;
+    return nbytes + 8;
 }
 
 hkBool hkMemory::isOk() const {
