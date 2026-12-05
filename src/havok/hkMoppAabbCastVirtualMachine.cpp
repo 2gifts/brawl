@@ -299,14 +299,15 @@ static const int s_tetrahedronEdges[12][3] = {
 
 // fn_80320840 (map name addTetrahedron): links the four triangles of the start tetrahedron (vertices 0-3), computes
 // their planes and flips the winding when vertex 0 lies on the outside of the last face.
-// TODO: clean up: draft (82%): the hkSimdReal dot only exists to switch constant propagation off, which gives the
-// target's four-way unrolled edge loop; the face and edge offsets are still folded and face/edge land in other
-// registers; fn_ names and the raw offset table.
+// TODO: clean up: draft (86%): the hkSimdReal dot only exists to switch constant propagation off, which gives the
+// target's four-way unrolled edge loop; the neighbour byte pointer stepped twice keeps the face and edge offsets
+// apart as in the target; face/edge/end still land in other registers (target face r30, edge r29, end r12); fn_
+// names and the raw offset table.
 extern "C" void fn_80320840(Polytope* polytope) {
     int numFaces = 4;
     polytope->m_numFaces = numFaces;
-    const int* table = &s_tetrahedronEdges[0][0];
     Face* end = polytope->m_faces + numFaces;
+    const int* table = &s_tetrahedronEdges[0][0];
     for (Face* face = polytope->m_faces; face != end; face++) {
         face->unk44 = 0;
         face->m_edges[0].m_next = &face->m_edges[1];
@@ -315,7 +316,9 @@ extern "C" void fn_80320840(Polytope* polytope) {
         for (Edge* e = face->m_edges; e < face->m_edges + 3; e++) {
             e->m_face = face;
             e->m_vertex = (Vertex*)((u8*)polytope->m_vertices + table[0]);
-            e->m_neighbour = (Edge*)((u8*)((Face*)((u8*)polytope->m_faces + table[1]))->m_edges + table[2]);
+            u8* f = (u8*)polytope->m_faces + table[1];
+            f += table[2];
+            e->m_neighbour = ((Face*)f)->m_edges;
             table += 3;
         }
     }
