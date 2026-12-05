@@ -284,17 +284,21 @@ void hkPoolMemory::freeRuntimeBlocks() {
     m_numRuntimeBlocks = 0;
 }
 
+// HYPOTHESIS: an inline hkBool test (the target materializes the compare before branching on it).
+static inline hkBool hkPoolMemory_isFree(const hkPoolMemory::RuntimeBlock* b) { return b->m_free == 1; }
 void* hkPoolMemory::allocateRuntimeBlock(int nbytes, int cl) {
     if (nbytes < 0x2000) {
         return hkThreadMemory::s_instance->allocateChunk(nbytes, cl);
     }
+    RuntimeBlock* b = &m_blocks[0];
     int numBlocks = m_numRuntimeBlocks;
     RuntimeBlock* best = 0;
-    RuntimeBlock* b = &m_blocks[0];
     for (int i = 0; i < numBlocks; i++, b++) {
-        bool fits = false;
-        if (b->m_free == 1 && nbytes <= b->m_size) {
-            fits = true;
+        hkBool fits = false;
+        if (hkPoolMemory_isFree(b)) {
+            if (b->m_size >= nbytes) {
+                fits = true;
+            }
         }
         if (fits) {
             if (best == 0 || b->m_size < best->m_size) {
@@ -302,40 +306,41 @@ void* hkPoolMemory::allocateRuntimeBlock(int nbytes, int cl) {
             }
         }
     }
-    if (best == 0) {
-        int alloc = 1;
-        for (int n = nbytes + 0x40; n > 0; n >>= 1) {
-            alloc *= 2;
-        }
-        if (numBlocks < 0x80) {
-            {
-                char buf[0x200];
-                hkBool isString(true);
-                hkOstream os(buf, 0x200, isString);
-                os << "No block of size " << nbytes
-                   << " currently available. Allocating new block from system memory.";
-                hkError::getInstance().message(1, 0xAF55ADDE, buf, "hkPoolMemory.cpp", 779);
-            }
-            int i = m_numRuntimeBlocks++;
-            m_blocks[i].m_free = 0;
-            m_blocks[i].m_size = alloc - 0x40;
-            m_blocks[i].m_ptr = allocateChunk(alloc - 0x40, cl);
-            m_blocks[i].m_class = cl;
-            m_blocks[i].m_provided = 0;
-            return m_blocks[i].m_ptr;
-        }
+    if (best != 0) {
+        best->m_free = 0;
+        return best->m_ptr;
+    }
+    int alloc = 1;
+    for (int n = nbytes + 0x40; n > 0; n >>= 1) {
+        alloc += alloc;
+    }
+    if (numBlocks < 0x80) {
         {
             char buf[0x200];
             hkBool isString(true);
             hkOstream os(buf, 0x200, isString);
             os << "No block of size " << nbytes
-               << " currently available and out of big block memory slots. Allocating unmanaged system memory.";
-            hkError::getInstance().message(1, 0xAF55ADDE, buf, "hkPoolMemory.cpp", 792);
+               << " currently available. Allocating new block from system memory.";
+            hkError::getInstance().message(1, 0xAF55ADDE, buf, "hkPoolMemory.cpp", 779);
         }
-        return allocateChunk(nbytes, cl);
+        RuntimeBlock& blk = m_blocks[m_numRuntimeBlocks++];
+        blk.m_free = 0;
+        blk.m_size = alloc - 0x40;
+        void* p = allocateChunk(alloc - 0x40, cl);
+        blk.m_ptr = p;
+        blk.m_class = cl;
+        blk.m_provided = 0;
+        return p;
     }
-    best->m_free = 0;
-    return best->m_ptr;
+    {
+        char buf[0x200];
+        hkBool isString(true);
+        hkOstream os(buf, 0x200, isString);
+        os << "No block of size " << nbytes
+           << " currently available and out of big block memory slots. Allocating unmanaged system memory.";
+        hkError::getInstance().message(1, 0xAF55ADDE, buf, "hkPoolMemory.cpp", 792);
+    }
+    return allocateChunk(nbytes, cl);
 }
 
 void hkPoolMemory::deallocateRuntimeBlock(void* p, int nbytes, int cl) {

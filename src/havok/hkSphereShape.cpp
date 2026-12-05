@@ -56,12 +56,11 @@ void hkSphereShape::getSupportingVertex(const hkVector4& direction, hkVector4& o
 
 // Every requested vertex is the sphere centre (the origin). The asm is an unrolled zero fill of numIds vectors.
 void hkSphereShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
-    for (int i = 0; i < numIds; i++) {
-        out->w = 0.0f;
-        out->z = 0.0f;
-        out->y = 0.0f;
-        out->x = 0.0f;
+    numIds--;
+    while (numIds >= 0) {
+        out->setZero4();
         out++;
+        numIds--;
     }
 }
 

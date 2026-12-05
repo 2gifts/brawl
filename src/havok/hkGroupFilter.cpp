@@ -112,45 +112,14 @@ hkBool hkGroupFilter::isCollisionEnabled(const hkWorldRayCastInput& a, const hkC
 }
 
 void hkGroupFilter::enableCollisionsUsingBitfield(u32 layersA, u32 layersB) {
-    // Four layers per step: each pair of tests ors the other mask into the row for that layer.
-    // MATCH-ONLY: the row pointer walks over the object itself (table at +0x1C, 0x10 bytes per step).
-    hkGroupFilter* row = this;
-    u32 one = 1;
-    int layer = 0;
-    for (int i = 0; i < 8; i++) {
-        u32 bit = one << layer;
-        if (layersA & bit) {
-            row->m_collisionLookupTable[0] |= layersB;
+    for (int i = 0; i < 32; i++) {
+        u32 bit = 1 << i;
+        if (bit & layersA) {
+            m_collisionLookupTable[i] |= layersB;
         }
-        if (layersB & bit) {
-            row->m_collisionLookupTable[0] |= layersA;
+        if (bit & layersB) {
+            m_collisionLookupTable[i] |= layersA;
         }
-        layer++;
-        bit = one << layer;
-        if (layersA & bit) {
-            row->m_collisionLookupTable[1] |= layersB;
-        }
-        if (layersB & bit) {
-            row->m_collisionLookupTable[1] |= layersA;
-        }
-        layer++;
-        bit = one << layer;
-        if (layersA & bit) {
-            row->m_collisionLookupTable[2] |= layersB;
-        }
-        if (layersB & bit) {
-            row->m_collisionLookupTable[2] |= layersA;
-        }
-        layer++;
-        bit = one << layer;
-        if (layersA & bit) {
-            row->m_collisionLookupTable[3] |= layersB;
-        }
-        if (layersB & bit) {
-            row->m_collisionLookupTable[3] |= layersA;
-        }
-        layer++;
-        row = (hkGroupFilter*)((char*)row + 0x10);
     }
 }
 

@@ -9,7 +9,7 @@ struct hkPoolMemory : hkMemory {
         int m_size;      // 0x04
         void* m_ptr;     // 0x08
         int m_class;     // 0x0C
-        char m_provided; // 0x10
+        hkBool m_provided; // 0x10
     };
 
     int m_numRuntimeBlocks;         // 0x2C

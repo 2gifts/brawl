@@ -30,11 +30,10 @@ void hkUnionFind::addEdge(int a, int b) {
         }
         ra = p;
     }
-    int i = a;
-    while (parentData(m_parents)[i] >= 0) {
-        int next = parentData(m_parents)[i];
-        parentData(m_parents)[i] = ra;
-        i = next;
+    while (parentData(m_parents)[a] >= 0) {
+        int next = parentData(m_parents)[a];
+        parentData(m_parents)[a] = ra;
+        a = next;
     }
     int rb = b;
     for (;;) {
@@ -44,22 +43,23 @@ void hkUnionFind::addEdge(int a, int b) {
         }
         rb = p;
     }
-    i = b;
-    while (parentData(m_parents)[i] >= 0) {
-        int next = parentData(m_parents)[i];
-        parentData(m_parents)[i] = rb;
-        i = next;
+    while (parentData(m_parents)[b] >= 0) {
+        int next = parentData(m_parents)[b];
+        parentData(m_parents)[b] = rb;
+        b = next;
     }
-    if (ra == rb) {
+    if (a == b) {
         return;
     }
+    // TODO: clean up (95.9: root registers; the target keeps ra in r7 and recomputes a * 4 after the loops).
     int* data = parentData(m_parents);
-    if (ra < rb) {
-        data[ra] = data[ra] + data[rb];
-        parentData(m_parents)[rb] = ra;
+    int sa = data[a];
+    if (a < b) {
+        data[a] = sa + data[b];
+        parentData(m_parents)[b] = a;
     } else {
-        data[rb] = data[rb] + data[ra];
-        parentData(m_parents)[ra] = rb;
+        data[b] = data[b] + sa;
+        parentData(m_parents)[a] = b;
     }
 }
 
