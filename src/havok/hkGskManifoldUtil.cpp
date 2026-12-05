@@ -251,3 +251,179 @@ hkResult hkGskManifoldWork::convertPointPoint(hkGskManifoldEntry& point, hkGskMa
     out.m_position = a;
     return 0;
 }
+
+// TODO: draft. The point/edge pair: the point of the edge closest to vertex A (the edge from the second to the
+// third support vertex).
+hkResult hkGskManifoldWork::convertPointEdge(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
+    const hkVector4& a = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
+    const hkVector4& b0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
+    const hkVector4& b1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
+    hkVector4 edge;
+    edge.setSub4(b1, b0);
+    hkReal edgeLen2 = edge.lengthSquared3();
+    hkVector4 toEnd;
+    toEnd.setSub4(b1, a);
+    hkVector4 fromStart;
+    fromStart.setSub4(a, b0);
+    hkVector4 cross;
+    cross.setCross(edge, toEnd);
+    hkVector4 dots;
+    dots.set(toEnd.dot3(edge), fromStart.dot3(edge), cross.lengthSquared3(), 0.0f);
+    out.m_position = a;
+    out.m_separatingNormal = m_separatingNormal;
+    int mask = dots.compareLessThanZero4();
+    if (dots.w > m_maxDistanceSquared * edgeLen2 || (mask & 0xC)) {
+        return 1;
+    }
+    hkReal t = dots.x / (dots.x + dots.y);
+    hkVector4 closest;
+    closest.setInterpolate4(b0, b1, t);
+    out.m_separation.setSub4(a, closest);
+    return 0;
+}
+
+// TODO: draft. The point/face pair: vertex A against the triangle of the second to fourth support vertices.
+// Fails unless A projects inside the triangle; the normal is flipped to face the separating normal.
+hkResult hkGskManifoldWork::convertPointFace(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
+    const hkVector4& a = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
+    const hkVector4& v0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
+    const hkVector4& v1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
+    const hkVector4& v2 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[3]);
+    hkVector4 e0;
+    e0.setSub4(v2, v1);
+    hkVector4 e1;
+    e1.setSub4(v0, v2);
+    hkVector4 e2;
+    e2.setSub4(v1, v0);
+    hkVector4 normal;
+    normal.setCross(e0, e1);
+    out.m_position = a;
+    out.m_separation.setSub4(a, v0);
+    normal.normalize3();
+    hkVector4 dots;
+    hkVector4 d1;
+    d1.setSub4(a, v1);
+    hkVector4 d2;
+    d2.setSub4(a, v2);
+    hkVector4 d0;
+    d0.setSub4(a, v0);
+    hkVector4 c0;
+    c0.setCross(d1, e0);
+    hkVector4 c1;
+    c1.setCross(d2, e1);
+    hkVector4 c2;
+    c2.setCross(d0, e2);
+    dots.set(c0.dot3(normal), c1.dot3(normal), c2.dot3(normal), m_separatingNormal.dot3(normal));
+    out.m_separatingNormal = normal;
+    int mask = dots.compareLessThanZero4();
+    if (mask & 1) {
+        out.m_separatingNormal.setNeg4(normal);
+    }
+    return (mask & 0xE) ^ 0xE;
+}
+
+// TODO: draft. The edge/point pair: the point of edge A (first to second support vertex) closest to vertex B.
+hkResult hkGskManifoldWork::convertEdgePoint(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
+    const hkVector4& a0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
+    const hkVector4& a1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
+    const hkVector4& b = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
+    hkVector4 edge;
+    edge.setSub4(a1, a0);
+    hkReal edgeLen2 = edge.lengthSquared3();
+    hkVector4 toEnd;
+    toEnd.setSub4(a1, b);
+    hkVector4 fromStart;
+    fromStart.setSub4(b, a0);
+    hkVector4 cross;
+    cross.setCross(edge, toEnd);
+    hkVector4 dots;
+    dots.set(toEnd.dot3(edge), fromStart.dot3(edge), cross.lengthSquared3(), 0.0f);
+    out.m_separatingNormal = m_separatingNormal;
+    int mask = dots.compareLessThanZero4();
+    if (dots.w > m_maxDistanceSquared * edgeLen2 || (mask & 0xC)) {
+        return 1;
+    }
+    hkReal t = dots.x / (dots.x + dots.y);
+    out.m_position.setInterpolate4(a0, a1, t);
+    out.m_separation.setSub4(out.m_position, b);
+    return 0;
+}
+
+// TODO: draft. The edge/edge pair: edge A (first to second support vertex) against edge B (third to fourth); the
+// closest points of the two segments. Fails unless the closest points lie inside both edges.
+hkResult hkGskManifoldWork::convertEdgeEdge(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
+    const hkVector4& a0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
+    const hkVector4& a1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
+    const hkVector4& b0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
+    const hkVector4& b1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[3]);
+    hkVector4 edgeA;
+    edgeA.setSub4(a1, a0);
+    hkVector4 edgeB;
+    edgeB.setSub4(b1, b0);
+    hkVector4 d0;
+    d0.setSub4(a0, b0);
+    hkVector4 d1;
+    d1.setSub4(a1, b1);
+    hkVector4 normal;
+    normal.setCross(edgeA, edgeB);
+    hkVector4 crossA;
+    crossA.setCross(edgeA, normal);
+    hkVector4 crossB;
+    crossB.setCross(edgeB, normal);
+    out.m_separatingNormal = m_separatingNormal;
+    hkVector4 dots;
+    dots.set(d0.dot3(crossB), d0.dot3(crossA), d1.dot3(crossB), d1.dot3(crossA));
+    int mask = dots.compareLessThanZero4();
+    if (mask != 0xC && mask != 3) {
+        return 1;
+    }
+    hkReal ta = dots.x / (dots.x - dots.z);
+    hkReal tb = dots.y / (dots.y - dots.w);
+    out.m_position.setInterpolate4(a0, a1, ta);
+    hkVector4 closestB;
+    closestB.setInterpolate4(b0, b1, tb);
+    out.m_separation.setSub4(out.m_position, closestB);
+    return 0;
+}
+
+// TODO: draft. The face/point pair: the triangle of the first three support vertices against vertex B; the
+// position is B moved onto the triangle's plane.
+hkResult hkGskManifoldWork::convertFacePoint(hkGskManifoldEntry& point, hkGskManifoldPointContact& out) const {
+    const hkVector4& v0 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[0]);
+    const hkVector4& v1 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[1]);
+    const hkVector4& v2 = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[2]);
+    const hkVector4& b = *(const hkVector4*)((const u8*)m_vertices + point.m_vertexOffsets[3]);
+    hkVector4 e0;
+    e0.setSub4(v2, v1);
+    hkVector4 e1;
+    e1.setSub4(v0, v2);
+    hkVector4 e2;
+    e2.setSub4(v1, v0);
+    hkVector4 normal;
+    normal.setCross(e0, e1);
+    out.m_position = b;
+    out.m_separation.setSub4(v0, b);
+    normal.normalize3();
+    hkVector4 dots;
+    hkVector4 d1;
+    d1.setSub4(b, v1);
+    hkVector4 d2;
+    d2.setSub4(b, v2);
+    hkVector4 d0;
+    d0.setSub4(b, v0);
+    hkVector4 c0;
+    c0.setCross(d1, e0);
+    hkVector4 c1;
+    c1.setCross(d2, e1);
+    hkVector4 c2;
+    c2.setCross(d0, e2);
+    dots.set(c0.dot3(normal), c1.dot3(normal), c2.dot3(normal), m_separatingNormal.dot3(normal));
+    hkReal dist = out.m_separation.dot3(normal);
+    out.m_position.setAddMul4(b, normal, dist);
+    out.m_separatingNormal = normal;
+    int mask = dots.compareLessThanZero4();
+    if (mask & 1) {
+        out.m_separatingNormal.setNeg4(normal);
+    }
+    return (mask & 0xE) ^ 0xE;
+}
