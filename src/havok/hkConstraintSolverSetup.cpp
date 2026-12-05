@@ -51,6 +51,8 @@ void hkConstraintSolverSetup::shutdownSolver() {}
 #include <havok/hkVelocityAccumulator.h>
 #include <havok/hkMatrix3.h>
 
+// Byte distance from base to p.
+static inline int hkGetByteOffsetCpuPtr(const void* base, const void* p) { return (const char*)p - (const char*)base; }
 // hkRigidMotionUtil: builds one accumulator per entity and returns the new accumulator cursor.
 // HYPOTHESIS: the parameters (step, entities, count, motion offset in an entity, accumulator base, first new one).
 extern "C" hkVelocityAccumulator* fn_802E6FD0(const hkStepInfo& info, hkEntity** entities, int numEntities,
@@ -60,10 +62,12 @@ extern "C" hkVelocityAccumulator* fn_802E6FD0(const hkStepInfo& info, hkEntity**
 // Adds one velocity accumulator per entity (the first call also writes the fixed accumulator at the start of the
 // region) and moves their summed velocities into the region-1 velocity buffer. The entity's m_solverData becomes the
 // byte offset of its accumulator. HYPOTHESIS: the region names (see hkConstraintSolverResources).
-// TODO: clean up (draft: the target indexes the entity array in the first loop and loads the cursor before the base;
-// the unsigned count compare comes from the mixed int / unsigned loop condition).
+// TODO: clean up (98.3: in the unrolled first loop the target loads the entity before the cursor and base; the
+// unsigned count compare comes from the mixed int / unsigned loop condition).
 void hkConstraintSolverSetup::internalAddAccumulators(hkConstraintSolverResources& s, hkEntity** entities,
                                                       int numEntities) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     if (numEntities == 0) {
         return;
     }
@@ -82,7 +86,7 @@ void hkConstraintSolverSetup::internalAddAccumulators(hkConstraintSolverResource
         fixedVel[0].setZero4();
     }
     for (int i = 0; i < (unsigned int)numEntities; i++) {
-        entities[i]->m_solverData = i * (int)sizeof(hkVelocityAccumulator) + (s.m_region0Cursor - s.m_region0Begin);
+        entities[i]->m_solverData = i * (int)sizeof(hkVelocityAccumulator) + hkGetByteOffsetCpuPtr(s.m_region0Begin, s.m_region0Cursor);
     }
     hkVelocityAccumulator* accumulators = (hkVelocityAccumulator*)s.m_region0Cursor;
     hkVector4* vel = (hkVector4*)(s.m_region1Begin + (entities[0]->m_solverData / sizeof(hkVelocityAccumulator)) * 0x20);
@@ -126,6 +130,8 @@ struct hkConstraintSchemaInfo {
 void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverResources& s,
                                                           hkConstraintInstance** constraints, int numConstraints,
                                                           hkArray<hkConstraintSchemaInfo>& constraintStatusWriteBackArray) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     hkConstraintQueryIn& in = *(hkConstraintQueryIn*)s.m_constraintQueryIn;
     hkConstraintInstance** end = constraints + numConstraints;
     hkMaxSizeMotion* motions[2];
@@ -134,7 +140,7 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
     for (; constraints < end; constraints++) {
         hkConstraintInstance* c = *constraints;
         hkConstraintInternal* ci = (hkConstraintInternal*)c->m_internal;
-        int area = (u8)c->m_priority == 4;
+        int area = c->m_priority == 4;
         hkEntity* entityA = (hkEntity*)ci->m_unk04;
         hkEntity* entityB = (hkEntity*)ci->m_unk08;
         motions[0] = &entityA->m_motion;

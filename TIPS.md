@@ -1555,3 +1555,21 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   with `X` an inlined helper, not a ternary. A float `rate` that is loaded before a null test is a variable that exists before the `if`. **MEDIUM**
 - **Virtual slot layout of `nw4r::g3d::AnmScnRes`:** 0x24 SetUpdateRate, 0x28 GetUpdateRate, 0x2C UpdateFrame (the BrawlHeaders order was wrong), 0x50 and 0x58
   are the inline `GetLightSetMaxRefNumber` / `GetDiffuseLightMaxRefNumber` (weak copies are emitted right behind the function that calls them). **HIGH**
+
+## Havok dynamics (session 2026-12-05 B2)
+
+- **Before writing anything for a `dtor_`/`fn_` weak copy, list the functions our object already emits** (`dtk elf disasm`):
+  hkPhantom's `hkArray` / `hkLocalArray<hkBroadPhaseHandlePair>` destructors were emitted all along and went exact by the
+  symbol rename alone. Count the template brackets in the mangled length (`hkArray<22hkBroadPhaseHandlePair>` is 33).
+  `build/ft/unpair.py` lists 0% target functions that have a same-size unpaired function in our object. **HIGH**
+- **An explicit instantiation of an inline (in-class) destructor emits nothing** unless something else instantiates it;
+  `template class hkArray<T>;` emits every member. For a unit whose callers were dead-stripped (hkArrayAction), a small
+  `#pragma dont_inline on` stand-in that deletes the array emits exactly the weak deleting destructor. **MEDIUM**
+- **Reference locals cast from `void*` parameters take r31 downward in declaration order:** declaring `out` before `in`
+  restored the target's r30/r31 in hkGenericConstraintData::buildJacobian. **MEDIUM**
+- **`p - base` written through a `(const void* base, const void* p)` inline helper** loads p before base (the target's
+  order); the plain subtraction and every local/cast spelling loaded base first (internalAddAccumulators). **MEDIUM**
+- **Mixed `int i < (unsigned)n` loop conditions** give the `cmplwi` + `srwi` x4 unroll with an index (`lwzx`) and a byte
+  offset induction; an `unsigned i` gives the x8 unroll, an all-int loop a signed `cmpwi`. **MEDIUM**
+- **The aligned dummy is worth trying on every fresh draft:** internalAddAccumulators 93.9 -> 98.0 and
+  internalAddJacobianElements 86.9 -> 92.3 (it also brought back the target's dead stack stores of the motion pointers). **MEDIUM**
