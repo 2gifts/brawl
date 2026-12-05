@@ -53,6 +53,8 @@ const void* hkCapsuleShape::getVtablehkCapsuleShape() {
 
 hkCapsuleShape::hkCapsuleShape(const hkVector4& vertexA, const hkVector4& vertexB, hkReal radius)
     : hkConvexShape(radius) {
+    // TODO: clean up (the aligned local keeps the inlined base constructors' vtable stores).
+    int dummy __attribute__((aligned(16))) = 0;
     m_vertexA = vertexA;
     m_vertexB = vertexB;
     m_vertexA.w = radius;
