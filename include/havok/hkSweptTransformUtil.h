@@ -15,7 +15,7 @@ struct hkSweptTransformUtil {
     // rewind the end of the step back to time (only touches the end pose + the transform)
     static void backStepMotionState(hkReal time, hkMotionState& ms);
     // Moves the motion state over the step with the velocities (map name hkSweptTransformUtil::_stepMotionState;
-    // its out-of-line copy in hkRigidMotionUtil.o is not written yet). HYPOTHESIS: the parameter list.
+    // inline, defined in src/havok/hkRigidMotionUtil.cpp, its only user). HYPOTHESIS: the parameter list.
     static void _stepMotionState(const hkStepInfo& info, hkVector4& linearVelocity, hkVector4& angularVelocity,
                                  hkMotionState& motionState);
     // pin the body at time: start and end pose become the same and invDeltaTime goes to 0

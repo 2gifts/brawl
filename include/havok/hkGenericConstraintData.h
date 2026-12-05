@@ -49,7 +49,7 @@ struct hkGenericConstraintData : hkConstraintData {
     void getRuntimeInfo(void* unusedA, hkConstraintRuntimeInfo* out);
     // HYPOTHESIS: two-argument buildJacobian; hides the base no-argument virtual.
     void buildJacobian(void* a, void* b);
-    // Runs the scheme's command stream (0x802DC23C, body not yet recovered). HYPOTHESIS: the query types.
+    // Runs the scheme's command stream (see the definition for the opcodes). HYPOTHESIS: the query types.
     void hatchScheme(hkGenericConstraintDataScheme* scheme, const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
     hkBool isValid() const;
     int getType() const;
