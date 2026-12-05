@@ -518,9 +518,9 @@ extern "C" void fn_8029C33C(const hkSolverInfo& info, void* temp, void* unk, hkV
 // Map name hkSolver__solve1dBilateral: one linear+angular row; impulse = (rhs - J.v) * invJacDiag.
 extern "C" void fn_8029C5D4(const hkSolverInfo& info, void* temp, void* unk, hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum) {
-    const hkVector4& j0 = j0;
-    const hkVector4& j1 = j1;
-    const hkVector4& j2 = j2;
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
     hkVector4 pbb;
     hkVector4 paa;
     hkVector4 pl;
