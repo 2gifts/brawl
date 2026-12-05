@@ -6,8 +6,12 @@
 
 struct hkEntity;
 
-// Deleting destructor of hkArray<hkEntity*>. Deleting through the pointer emits the destructor
-// with its operator delete path.
-void hkArray_hkEntity_deletingDtor(hkArray<hkEntity*>* array) {
-    delete array;
+// The entity array's destructor, out of line here; the hkArrayAction functions that called it were dead-stripped
+// from the image. HYPOTHESIS: hkArrayAction's m_entities array (any pointer element type gives the same code).
+// TODO: clean up (stand-in for the stripped caller: an explicit instantiation of the inline destructor emits nothing).
+#pragma push
+#pragma dont_inline on
+void hkArrayAction_deleteEntityArray(hkArray<hkEntity*>* entities) {
+    delete entities;
 }
+#pragma pop

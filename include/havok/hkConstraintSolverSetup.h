@@ -2,6 +2,7 @@
 
 #include <havok/hkBase.h>
 #include <havok/hkVector4.h>
+#include <havok/hkArray.h>
 
 // Constraint solver setup helpers (hkConstraintSolverSetup TU). Only the members implemented so far.
 struct hkEntity;
@@ -9,6 +10,7 @@ struct hkStepInfo;
 struct hkSolverInfo;
 struct hkSimulationIsland;
 struct hkConstraintInstance;
+struct hkConstraintSchemaInfo;
 
 // The step values solve works with (0x60 bytes), built on the stack by hkSimulation::integrateInternal from the
 // step and the world's solver settings (hkSolverInfo, offsets named after its fields).
@@ -71,6 +73,10 @@ struct hkConstraintSolverSetup {
     void integrate(void* a, void* b, void* c);
     void oneStepIntegrate(hkEntity** entities, int count, u8* base);
     void shutdownSolver();
+    static void internalAddAccumulators(hkConstraintSolverResources& s, hkEntity** entities, int numEntities);
+    static void internalAddJacobianElements(hkConstraintSolverResources& s, hkConstraintInstance** constraints,
+                                            int numConstraints,
+                                            hkArray<hkConstraintSchemaInfo>& constraintStatusWriteBackArray);
     static hkBool internalIsMemoryOkForNewJacobianElements(hkConstraintSolverResources& s,
                                                            hkConstraintInstance** constraints, int numConstraints);
     static void initializeSolverState(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,

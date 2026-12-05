@@ -96,9 +96,10 @@ void hkGenericConstraintData::getRuntimeInfo(void* unusedA, hkConstraintRuntimeI
 }
 
 void hkGenericConstraintData::buildJacobian(void* a, void* b) {
+    hkConstraintQueryOut& out = *(hkConstraintQueryOut*)b;
     const hkConstraintQueryIn& in = *(const hkConstraintQueryIn*)a;
-    hkBeginConstraints(in, *(hkConstraintQueryOut*)b, in.unk44, 8);
-    hatchScheme(&m_scheme, a, b);
+    hkBeginConstraints(in, out, in.unk44, 8);
+    hatchScheme(&m_scheme, in, out);
 }
 
 // this = R * v (rotation columns are 0x10 apart; the w lane is the constant 0). Same shape as hkSolver's _setMul3.
