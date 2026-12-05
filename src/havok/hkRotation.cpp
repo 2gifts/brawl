@@ -33,6 +33,25 @@ void hkRotation::set(const hkQuaternion& q) {
     m_col2.w = 0.0f;
 }
 
+// TODO: clean up (hkVector4::equals3 with the absolute values in hoisted locals; declaration order w, x, y, z picks
+// the float registers. Same shape as hkMatrix3_equals3 with another order.)
+static inline hkBool hkRotation_equals3(const hkVector4& a, const hkVector4& v, hkReal epsilon) {
+    hkVector4 diff;
+    hkReal aw;
+    hkReal ax;
+    hkReal ay;
+    hkReal az;
+    diff.setSub4(a, v);
+    ax = (hkReal)fabs(diff.x);
+    ay = (hkReal)fabs(diff.y);
+    az = (hkReal)fabs(diff.z);
+    aw = (hkReal)fabs(diff.w);
+    diff.set(ax, ay, az, aw);
+    hkVector4 eps;
+    eps.setAll(epsilon);
+    return (eps.compareLessThan4(diff) & 0xE) == 0;
+}
+
 hkBool hkRotation::isOrthonormal(hkReal epsilon) const {
     if ((hkReal)fabs(m_col0.lengthSquared3() - 1.0f) > epsilon) {
         return false;
@@ -44,6 +63,13 @@ hkBool hkRotation::isOrthonormal(hkReal epsilon) const {
         return false;
     }
     hkVector4 cross;
-    cross.setCrossLegacy(m_col0, m_col1);
-    return cross.equals3(m_col2, epsilon);
+    // TODO: clean up (cross product through hoisted locals declared z, y, x: setCrossLegacy evaluates z first)
+    hkReal cz;
+    hkReal cy;
+    hkReal cx;
+    cx = m_col0.y * m_col1.z - m_col0.z * m_col1.y;
+    cy = m_col0.z * m_col1.x - m_col0.x * m_col1.z;
+    cz = m_col0.x * m_col1.y - m_col0.y * m_col1.x;
+    cross.set(cx, cy, cz, 0.0f);
+    return hkRotation_equals3(cross, m_col2, epsilon);
 }

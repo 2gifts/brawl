@@ -75,12 +75,30 @@ void hkMatrix3::setMulInverse(const hkMatrix3& lhs, const hkMatrix3& rhs) {
     _setMul(lhs, transposed);
 }
 
+// TODO: clean up (hkVector4::equals3 with the absolute values in hoisted locals; their declaration order z, y, x, w
+// picks the float registers of isApproximatelyEqual. The header form still serves hkRotation and hkMathUtil.)
+static inline hkBool hkMatrix3_equals3(const hkVector4& a, const hkVector4& v, hkReal epsilon) {
+    hkVector4 diff;
+    hkReal az;
+    hkReal ay;
+    hkReal ax;
+    hkReal aw;
+    diff.setSub4(a, v);
+    ax = (hkReal)fabs(diff.x);
+    ay = (hkReal)fabs(diff.y);
+    az = (hkReal)fabs(diff.z);
+    aw = (hkReal)fabs(diff.w);
+    diff.set(ax, ay, az, aw);
+    hkVector4 eps;
+    eps.setAll(epsilon);
+    return (eps.compareLessThan4(diff) & 0xE) == 0;
+}
+
 hkBool hkMatrix3::isApproximatelyEqual(float epsilon, const hkMatrix3& other) const {
-    // TODO: clean up (96.6: per column the target subtracts lane w, then x, y, z; the aligned local only switches
-    // copy propagation off, as in the original).
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
-    return m_col0.equals3(other.m_col0, epsilon) && m_col1.equals3(other.m_col1, epsilon) &&
-           m_col2.equals3(other.m_col2, epsilon);
+    return hkMatrix3_equals3(m_col0, other.m_col0, epsilon) && hkMatrix3_equals3(m_col1, other.m_col1, epsilon) &&
+           hkMatrix3_equals3(m_col2, other.m_col2, epsilon);
 }
 
 hkResult hkMatrix3::invert(float epsilon) {
