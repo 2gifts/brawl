@@ -86,7 +86,26 @@ inline void hkMonitorStream::TimerCommand::setTime() {
             mStream.unk4 = (char*)(h + 1);                                                   \
         }                                                                                    \
     }
+// MATCH-ONLY: the same command with the limit, end and stream locals declared up front (in that order) and assigned
+// stream, limit, end. In big-frame functions with copy propagation off this gives the image's limit/end/stream
+// colouring (r7/r8/r9 in the hkBoxBoxAgent static queries) where the plain form rotates the three registers.
+#define HK_MONITOR_TIMER_COMMAND_DECL(NAME)                                                 \
+    {                                                                                       \
+        char* limit;                                                                        \
+        char* end;                                                                          \
+        hkMonitorStream* mStream;                                                           \
+        mStream = &hkMonitorStream::getInstance();                                          \
+        limit = mStream->unkC;                                                              \
+        end = mStream->unk4;                                                                \
+        if (hkBool(end < limit)) {                                                          \
+            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;         \
+            h->m_name = NAME;                                                               \
+            h->m_time = hkMonitorStream_getTicks();                                         \
+            mStream->unk4 = (char*)(h + 1);                                                 \
+        }                                                                                   \
+    }
 #define HK_TIMER_BEGIN(NAME) HK_MONITOR_TIMER_COMMAND("Tt" NAME)
+#define HK_TIMER_BEGIN_DECL(NAME) HK_MONITOR_TIMER_COMMAND_DECL("Tt" NAME)
 #define HK_TIMER_END() HK_MONITOR_TIMER_COMMAND("Et")
 
 // The same brackets written with the stream accessors (the Havok macro form). Functions compiled without inlining
@@ -133,6 +152,24 @@ inline void hkMonitorStream::TimerCommand::setTime() {
             mStream.unk4 = (char*)(h + 1);                                                   \
         }                                                                                    \
     }
+// MATCH-ONLY: the list begin with the declared-first locals of HK_MONITOR_TIMER_COMMAND_DECL (hkBvTreeAgent queries).
+#define HK_TIMER_BEGIN_LIST_DECL(NAME, FIRST)                                               \
+    {                                                                                       \
+        char* limit;                                                                        \
+        char* end;                                                                          \
+        hkMonitorStream* mStream;                                                           \
+        mStream = &hkMonitorStream::getInstance();                                          \
+        limit = mStream->unkC;                                                              \
+        end = mStream->unk4;                                                                \
+        if (hkBool(end < limit)) {                                                          \
+            hkMonitorStream::TimerBeginListCommand* h = (hkMonitorStream::TimerBeginListCommand*)end;\
+            h->m_name = "Lt" NAME;                                                          \
+            h->m_firstSplitName = "St" FIRST;                                               \
+            h->m_time = hkMonitorStream_getTicks();                                         \
+            mStream->unk4 = (char*)(h + 1);                                                 \
+        }                                                                                   \
+    }
+#define HK_TIMER_SPLIT_LIST_DECL(NAME) HK_MONITOR_TIMER_COMMAND_DECL("St" NAME)
 #define HK_TIMER_SPLIT_LIST(NAME) HK_MONITOR_TIMER_COMMAND("St" NAME)
 #define HK_TIMER_END_LIST() HK_MONITOR_TIMER_COMMAND("lt")
 
