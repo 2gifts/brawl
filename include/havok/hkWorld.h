@@ -7,6 +7,7 @@
 #include <havok/hkSolverInfo.h>
 #include <havok/hkWorldMaintenanceMgr.h>
 #include <havok/hkMultiThreadLock.h>
+#include <havok/hkWorldCinfo.h>
 
 struct hkWorldOperationQueue;
 struct hkWorld;
@@ -124,7 +125,7 @@ struct hkWorld : hkReferencedObject {
     int m_broadPhaseNumMarkers;                     // 0x2E0
     int m_unk2E4;                                   // 0x2E4 capacity of hkWorldOperationUtil's local pair arrays
     int m_unk2E8;                                   // 0x2E8 capacity of collideEntitiesBroadPhaseDiscrete's pair arrays
-    u8 m_contactPointGeneration;                    // 0x2EC hkWorldCinfo::ContactPointGeneration
+    hkEnum<hkWorldCinfo::ContactPointGeneration, s8> m_contactPointGeneration; // 0x2EC
 
     HK_DECLARE_REF_ALLOCATOR(0x2d)
 

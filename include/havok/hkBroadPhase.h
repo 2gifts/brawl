@@ -12,6 +12,12 @@ struct hkAabb;
 // phase destructor frees one byte (allocator class 0x13).
 struct hkCriticalSection {
     HK_DECLARE_SIZED_DELETE(0x13)
+    // hkWorld's constructor news one when it creates the simulation (one byte, class 0x13).
+    static void* operator new(unsigned long nbytes) {
+        return hkMemory::getInstance().allocateChunk(nbytes, 0x13);
+    }
+    // HYPOTHESIS: Havok's spin count parameter (ignored on this platform).
+    hkCriticalSection(int spinCount = 0) {}
     ~hkCriticalSection() {}
 };
 

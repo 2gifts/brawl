@@ -119,6 +119,7 @@ struct hkCollisionDispatcher : hkReferencedObject {
     };
     hkArray<ShapeInheritance> m_shapeInheritance; // 0x1C18, released by the destructor
     void* m_buffers[4]; // 0x1C24..0x1C30 lookup buffers from the memory allocator; released by disableDebugging
+    u8 m_unk1C34[0x1C3C - 0x1C34]; // 0x1C34 not recovered (hkWorld's constructor allocates 0x1C3C bytes)
 
     // Creation function of a table entry (hkAgentFuncs::create).
     typedef hkCollisionAgent* (*CreateFunc)(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& input,

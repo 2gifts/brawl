@@ -45,8 +45,8 @@ struct hkSolverInfo {
     // HYPOTHESIS: Havok's inline setTauAndDamping (hkWorld's constructor).
     void setTauAndDamping(hkReal tau, hkReal damping) {
         m_unk04 = tau;
-        m_unk08 = damping;
         m_frictionTau = 0.5f * tau;
+        m_unk08 = damping;
         m_dampDivTau = damping / tau;
         m_unk54 = tau / damping;
         m_invIntegrateVelocityFactor.setAll(m_dampDivTau);
