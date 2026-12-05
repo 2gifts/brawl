@@ -386,7 +386,8 @@ bool hkRigidBody::setShape(hkShape* shape) {
         m_collidable.m_allowedPenetrationDepth = -1.0f;
     }
     if (m_collidable.m_allowedPenetrationDepth <= 0.0f) {
-        fn_802E2378((char*)&m_collidable, m_collidable.m_allowedPenetrationDepth, &extents.x);
+        // TODO: clean up (the volatile read only reproduces the target reloading the depth for the call).
+        fn_802E2378((char*)&m_collidable, *(volatile hkReal*)&m_collidable.m_allowedPenetrationDepth, &extents.x);
     }
 
     if (m_world) {
