@@ -41,8 +41,23 @@ const void* hkFastMeshShape::getVtablehkFastMeshShape() {
 }
 #pragma pop
 
-// Not yet decompiled in this unit:
-//   0x802D48EC   344  getChildShape
+#include <havok/hkTriangleShape.h>
+
+// The fast mesh has one subpart with 16-bit indices: the key is the triangle index.
+const hkShape* hkFastMeshShape::getChildShape(u32 key, ShapeBuffer& buffer) const {
+    // TODO: clean up (the aligned local only switches copy propagation off: with it the base vtable stores stay).
+    int dummy __attribute__((aligned(16))) = 0;
+    const hkMeshShapeSubpart& part = m_subparts[0];
+    const u16* indices = (const u16*)((const char*)part.m_indexBase + part.m_indexStriding * key);
+    const hkVector4* v0 = (const hkVector4*)((const char*)part.m_vertexBase + part.m_vertexStriding * indices[0]);
+    const hkVector4* v1 = (const hkVector4*)((const char*)part.m_vertexBase + part.m_vertexStriding * indices[1]);
+    const hkVector4* v2 = (const hkVector4*)((const char*)part.m_vertexBase + part.m_vertexStriding * indices[2]);
+    hkTriangleShape* triangle = ::new (buffer) hkTriangleShape(m_radius);
+    triangle->m_vertexA.setMul4(*v0, m_scaling);
+    triangle->m_vertexB.setMul4(*v1, m_scaling);
+    triangle->m_vertexC.setMul4(*v2, m_scaling);
+    return triangle;
+}
 
 static hkStaticTypeInfo hkFastMeshShapeTypeInfo("hkFastMeshShape", hkFastMeshShape::finishLoadedObjecthkFastMeshShape, hkFastMeshShape::cleanupLoadedObjecthkFastMeshShape,
                                       hkFastMeshShape::getVtablehkFastMeshShape());
@@ -51,12 +66,14 @@ static hkStaticTypeInfo hkFastMeshShapeTypeInfo("hkFastMeshShape", hkFastMeshSha
 
 // fn_802D4A94: body from https://github.com/jj-link/brawl src/havok/fn_802D4A94.cpp (namespaced).
 namespace jj_fn_802D4A94 {
-extern "C" void fn_802D48EC(void*);
-
-// TODO: cleanup (shape from jj-link/brawl fn_802D4A94)
-extern "C" void fn_802D4A94(void* self) {
-    fn_802D48EC(reinterpret_cast<u8*>(self) - 0xc);
+// TODO: cleanup: the container interface thunk of getChildShape (shape from jj-link/brawl fn_802D4A94)
+// BYTES: a tail call (getChildShape is defined above and would be inlined).
+#pragma push
+#pragma dont_inline on
+extern "C" const hkShape* fn_802D4A94(void* self, u32 key, hkShapeContainer::ShapeBuffer& buffer) {
+    return ((const hkFastMeshShape*)(reinterpret_cast<u8*>(self) - 0xc))->hkFastMeshShape::getChildShape(key, buffer);
 }
+#pragma pop
 } // namespace jj_fn_802D4A94
 
 // fn_802D4A9C: body from https://github.com/jj-link/brawl src/havok/fn_802D4A9C.cpp (namespaced).

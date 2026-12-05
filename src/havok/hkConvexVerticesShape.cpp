@@ -139,6 +139,42 @@ void hkConvexVerticesShape::calcStatistics(hkStatisticsCollector* collector) con
     c->endObject();
 }
 
+// The half extents of the local box rotated into world space, widened by the radius and the tolerance, around the
+// transformed box centre.
+// TODO: clean up: draft (68.7): the target allocates the temporaries upwards from he0 and keeps a dead copy of
+// out.m_min in the min temporary (the same shape as hkBoxShape::getAabb).
+void hkConvexVerticesShape::getAabb(const hkTransform& xf, hkReal tolerance, hkAabb& out) const {
+    hkVector4 he0;
+    he0.setAll(m_aabbHalfExtents.x);
+    hkVector4 he1;
+    he1.setAll(m_aabbHalfExtents.y);
+    hkVector4 he2;
+    he2.setAll(m_aabbHalfExtents.z);
+    hkVector4 ax0;
+    ax0.setMul4(he0, xf.m_rotation.m_col0);
+    hkVector4 ax1;
+    ax1.setMul4(he1, xf.m_rotation.m_col1);
+    hkVector4 ax2;
+    ax2.setMul4(he2, xf.m_rotation.m_col2);
+    ax0.setAbs4(ax0);
+    ax1.setAbs4(ax1);
+    ax2.setAbs4(ax2);
+    hkVector4 max;
+    hkVector4 min = out.m_min;
+    hkVector4 tol;
+    tol.setAll(m_radius + tolerance);
+    ax2.add4(tol);
+    max.setAdd4(ax0, ax1);
+    max.add4(ax2);
+    hkVector4 center;
+    center._setTransformedPos(xf, m_aabbCenter);
+    min.setNeg4(max);
+    max.add4(center);
+    min.add4(center);
+    out.m_max = max;
+    out.m_min = min;
+}
+
 // One sphere of the convex radius per vertex; the vertices are stored four to a block, one lane each.
 hkVector4* hkConvexVerticesShape::getCollisionSpheres(hkVector4* out) const {
     hkVector4* sphere = out;
@@ -189,9 +225,99 @@ void hkConvexVerticesShape::convertVertexIdsToVertices(const u16* ids, int numId
     }
 }
 
-// Not yet decompiled in this unit:
-//   0x802D18CC  1004  getAabb
-//   0x802D1CB8   800  getSupportingVertex
+// Draft (about 50%): the target keeps the x products in f28-f31 (two more FPR saves); case 15 only pads the jump table.
+// Four vertices per step: the dot products of a block go to one vector, and only lanes that beat the best so far
+// are searched (one case per mask of improved lanes; mask bits x=8, y=4, z=2, w=1).
+void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
+    hkVector4 bestDot;
+    bestDot.setAll(-3.40282e38f);
+    int bestIndex = 0;
+    const hkConvexVerticesShapeFourVectors* fv = m_rotatedVertices.begin();
+    for (int i = 0; i < m_rotatedVertices.getSize() * 4; i += 4) {
+        hkVector4 dot;
+        hkVector4 px;
+        px.setMul4(direction.x, fv->m_x);
+        hkVector4 py;
+        py.setMul4(direction.y, fv->m_y);
+        hkVector4 pz;
+        pz.setMul4(direction.z, fv->m_z);
+        dot.setAdd4(px, py);
+        dot.add4(pz);
+        int mask = ((bestDot.x < dot.x) << 3) | ((bestDot.y < dot.y) << 2) | ((bestDot.z < dot.z) << 1) | (bestDot.w < dot.w);
+        if (mask) {
+            hkReal best;
+            switch (mask) {
+            case 8:
+            case 0:
+                best = dot.x;
+                bestIndex = i;
+                break;
+            case 4:
+                best = dot.y;
+                bestIndex = i + 1;
+                break;
+            case 2:
+                best = dot.z;
+                bestIndex = i + 2;
+                break;
+            case 1:
+                best = dot.w;
+                bestIndex = i + 3;
+                break;
+            case 11:
+            caseXZW:
+                if (dot.x > dot.z) {
+                    if (dot.x > dot.w) {
+                        best = dot.x;
+                        bestIndex = i;
+                    } else {
+                        best = dot.w;
+                        bestIndex = i + 3;
+                    }
+                } else if (dot.z > dot.w) {
+                    best = dot.z;
+                    bestIndex = i + 2;
+                } else {
+                    best = dot.w;
+                    bestIndex = i + 3;
+                }
+                break;
+            case 7:
+            caseYZW:
+                if (dot.y > dot.z) {
+                    if (dot.y > dot.w) {
+                        best = dot.y;
+                        bestIndex = i + 1;
+                    } else {
+                        best = dot.w;
+                        bestIndex = i + 3;
+                    }
+                } else if (dot.z > dot.w) {
+                    best = dot.z;
+                    bestIndex = i + 2;
+                } else {
+                    best = dot.w;
+                    bestIndex = i + 3;
+                }
+                break;
+            case 15:
+            default:
+                if (dot.x > dot.y) {
+                    goto caseXZW;
+                } else {
+                    goto caseYZW;
+                }
+            }
+            bestDot.setAll(best);
+        }
+        fv++;
+    }
+    const hkReal* lane = &m_rotatedVertices.begin()[(u32)bestIndex >> 2].m_x.x + (bestIndex & 3);
+    out.x = lane[0];
+    out.y = lane[4];
+    out.z = lane[8];
+    out.setIntW(bestIndex);
+}
 
 static hkStaticTypeInfo hkConvexVerticesShapeTypeInfo("hkConvexVerticesShape", hkConvexVerticesShape::finishLoadedObjecthkConvexVerticesShape, hkConvexVerticesShape::cleanupLoadedObjecthkConvexVerticesShape,
                                       hkConvexVerticesShape::getVtablehkConvexVerticesShape());

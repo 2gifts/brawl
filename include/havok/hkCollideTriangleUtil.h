@@ -6,11 +6,12 @@
 // Triangle and segment closest-point helpers (Havok hkCollideTriangleUtil). Static functions, no state.
 // Parameter and result layouts are HYPOTHESIS until the callers are recovered.
 struct hkCollideTriangleUtil {
-    // Per-triangle cache read by hkCollideCapsuleUtil_calcTrianglePlaneDirections (16 bytes). HYPOTHESIS: the
-    // members (the Havok names of the edge-length reciprocals and the normal length).
+    // Per-triangle cache read by hkCollideCapsuleUtil_calcTrianglePlaneDirections (0x14 bytes, written by
+    // setupPointTriangleDistanceCache). HYPOTHESIS: the member names.
     struct PointTriangleDistanceCache {
-        hkReal m_invEdgeLen[3];
-        hkReal m_normalLen;
+        hkReal m_invEdgeLen[3]; // 0x00: 1/|v2-v1|, 1/|v0-v2|, 1/|v1-v0|
+        hkReal m_invNormalLen;  // 0x0C: 1/|n|, n = (v2-v1) x (v0-v2)
+        hkReal m_normalLen;     // 0x10: |n|
     };
 
     // Result record of closestLineSegLineSeg. hkCollideCapsuleUtilCapsVsTri reads the closest point on the first
@@ -23,6 +24,13 @@ struct hkCollideTriangleUtil {
         hkReal m_distanceSquared;          // 0x20
         hkReal m_fractionA;                // 0x24
         hkReal m_fractionB;                // 0x28
+    };
+
+    // Result of closestPointTriangle: the unit direction from the triangle to the point and the distance.
+    // HYPOTHESIS: the names.
+    struct ClosestPointTriangleResult {
+        hkVector4 m_hitDirection; // 0x00
+        hkReal m_distance;        // 0x10
     };
 
     // Closest points of the segments a..a+dA and b..b+dB. Returns a mask with bit 0 / bit 1 set when the closest
@@ -42,5 +50,9 @@ struct hkCollideTriangleUtil {
     // Fills the distance cache of a triangle (three vertices, 16 bytes apart) for the point-triangle queries
     // (map name; the agents keep one per triangle).
     static void setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache);
+    // Closest point of the triangle to the position, using the cache of setupClosestPointTriangleCache. Returns 0 when
+    // the point projects into the triangle (the direction is then the face normal) and 1 for an edge or vertex.
+    static int closestPointTriangle(const hkVector4& position, const hkVector4* tri, const hkVector4& cache,
+                                    ClosestPointTriangleResult& result);
     static int closestPointLineSeg(const hkVector4& p, const hkVector4& a, const hkVector4& b, hkVector4& out);
 };

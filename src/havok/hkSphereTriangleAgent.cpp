@@ -34,16 +34,7 @@
 #include <havok/hkTransform.h>
 #include <havok/hkCollideTriangleUtil.h>
 
-// Result of the point-triangle query (hkCollideTriangleUtil::closestPointTriangle). HYPOTHESIS: the vector is the
-// separating direction; only the distance at 0x10 is read here.
-struct hkClosestPointTriangleResult {
-    hkVector4 m_direction; // 0x00
-    hkReal m_distance;     // 0x10
-};
-// Stand-in for hkCollideTriangleUtil::closestPointTriangle (other unit, not written yet): closest point of the
-// triangle to the point, using the cache built by hkCollideTriangleUtil::setupClosestPointTriangleCache.
-extern "C" int fn_8032561C(const hkVector4* point, const hkVector4* triangle, const void* cache,
-                           hkClosestPointTriangleResult* result);
+typedef hkCollideTriangleUtil::ClosestPointTriangleResult hkClosestPointTriangleResult;
 // Stand-ins for the symmetric linear cast and the linear cast of other units (staticLinearCast not written yet).
 void hkSphereTriangleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
     hkAgentFuncs triangle;
@@ -95,7 +86,7 @@ void hkSphereTriangleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody
     centre._setTransformedInversePos(*(const hkTransform*)(&unk1)->m_motion,
                                      ((const hkTransform*)(&unk0)->m_motion)->m_translation);
     hkClosestPointTriangleResult result;
-    fn_8032561C(&centre, &triangle->m_vertexA, unk10, &result);
+    hkCollideTriangleUtil::closestPointTriangle(centre, &triangle->m_vertexA, *(const hkVector4*)unk10, result);
     hkReal triangleRadius = triangle->m_radius;
     hkReal sphereRadius = sphere->m_radius;
     hkReal radius = sphereRadius + triangleRadius;
@@ -116,7 +107,7 @@ void hkSphereTriangleAgent::staticGetPenetrations(const hkCdBody& unk0, const hk
     centre._setTransformedInversePos(*(const hkTransform*)(&unk1)->m_motion,
                                      ((const hkTransform*)(&unk0)->m_motion)->m_translation);
     hkClosestPointTriangleResult result;
-    fn_8032561C(&centre, &triangle->m_vertexA, cache, &result);
+    hkCollideTriangleUtil::closestPointTriangle(centre, &triangle->m_vertexA, *(const hkVector4*)cache, result);
     hkReal triangleRadius = triangle->m_radius;
     hkReal sphereRadius = sphere->m_radius;
     hkReal radius = sphereRadius + triangleRadius;

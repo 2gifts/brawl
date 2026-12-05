@@ -12,6 +12,7 @@ struct hkTriangleShape : hkConvexShape {
     hkVector4 m_vertexC; // 0x30 HYPOTHESIS
 
     hkTriangleShape(hkFinishLoadedObjectFlag flag) {} // finish-loading ctor: only the vtable is written
+    hkTriangleShape(hkReal radius) : hkConvexShape(radius) {}
     virtual ~hkTriangleShape();
     HK_DECLARE_REF_ALLOCATOR(0x25)
 

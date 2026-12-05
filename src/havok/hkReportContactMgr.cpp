@@ -40,6 +40,77 @@ hkConstraintInstance* hkDynamicsContactMgr::getConstraintInstance() {
     return 0;
 }
 
+#include <havok/hkRigidBody.h>
+#include <havok/hkContactPoint.h>
+#include <havok/hkWorldCallbackUtil.h>
+#include <havok/hkEntityCallbackUtil.h>
+
+// The manifold form of the contact-point-added event (0x2C bytes). HYPOTHESIS: names beyond the stores; the TOI form
+// (hkEntityCallbackUtil.h) holds the output and the contact point at 0x10/0x14 and the toi at 0x28.
+struct hkManifoldContactPointAddedEvent {
+    const hkCdBody* m_bodyA;              // 0x00
+    const hkCdBody* m_bodyB;              // 0x04
+    int m_type;                           // 0x08 (1 = manifold, 0 = toi)
+    hkEntity* m_callbackFiredFrom;        // 0x0C
+    hkContactPoint* m_contactPoint;       // 0x10
+    const hkGskCache* m_gskCache;         // 0x14
+    void* m_properties;                   // 0x18
+    hkReal m_projectedVelocity;           // 0x1C
+    int m_status;                         // 0x20 (0 = accept)
+    hkContactMgr* m_contactMgr;           // 0x24
+    u16 m_unk28;                          // 0x28
+    s16 m_nextProcessCallbackDelay;       // 0x2A
+};
+
+// Velocity of the body's material at a world point.
+static inline void hkGetPointVelocity(hkEntity* body, const hkVector4& p, hkVector4& velOut) {
+    const hkVector4& com = body->m_motion.m_motionState.m_sweptTransform.m_centerOfMass1;
+    hkVector4 relPos;
+    relPos.setSub4(p, com);
+    velOut.setCross(body->m_motion.m_angularVelocity, relPos);
+    velOut.add4(body->m_motion.m_linearVelocity);
+}
+
+// TODO: clean up: draft (66%); the target computes A's velocity and B's relative position before B's cross product
+// (scheduling), and the event keeps a second zero register for 0x28.
+u16 hkReportContactMgr::addContactPoint(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput& input,
+                                        hkProcessCollisionOutput& output, const hkGskCache* cache, hkContactPoint& cp) {
+    hkEntity* bodyA = (hkEntity*)m_ownerA;
+    hkEntity* bodyB = (hkEntity*)m_ownerB;
+    hkVector4 velA;
+    hkGetPointVelocity(bodyA, cp.m_position, velA);
+    hkVector4 velB;
+    hkGetPointVelocity(bodyB, cp.m_position, velB);
+    hkVector4 deltaVel;
+    deltaVel.setSub4(velB, velA);
+    hkReal projectedVel = deltaVel.dot3(cp.m_normal);
+
+    hkManifoldContactPointAddedEvent event;
+    event.m_bodyA = &a;
+    event.m_bodyB = &b;
+    event.m_type = 1;
+    event.m_contactPoint = &cp;
+    event.m_gskCache = cache;
+    event.m_properties = 0;
+    event.m_projectedVelocity = projectedVel;
+    event.m_status = 0;
+    event.m_contactMgr = this;
+    event.m_unk28 = 0;
+    event.m_nextProcessCallbackDelay = 0;
+    hkWorldCallbackUtil::fireContactPointAdded(m_world, (hkWorldCallbackUtil::ContactPointEvent*)&event);
+    if (bodyA->m_collisionListeners.m_size != 0) {
+        hkEntityCallbackUtil::fireContactPointAddedInternal(bodyA, (hkContactPointAddedEvent*)&event);
+    }
+    if (bodyB->m_collisionListeners.m_size != 0) {
+        hkEntityCallbackUtil::fireContactPointAddedInternal(bodyB, (hkContactPointAddedEvent*)&event);
+    }
+    if (event.m_status == 0) {
+        m_maxContacts = event.m_nextProcessCallbackDelay;
+        return 0;
+    }
+    return 0xFFFF;
+}
+
 // fn_802D7BD0: body from https://github.com/jj-link/brawl src/havok/fn_802D7BD0.cpp (namespaced; callees rebound to our C++ names).
 #include <types.h>
 #include <havok/hkWorldCallbackUtil.h>

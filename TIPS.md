@@ -173,6 +173,17 @@ Adapted from [decomp-triage](https://github.com/KakarottoCake/decomp-triage/tree
 - **Stores of a `new`-ed object's fields through r3 with no saved copy of `this`** came from an `inline` constructor
   declared in the header and defined in the .cpp before its only caller (hkGameCubeDvdReader in hkBaseSystem.cpp); an
   in-class body could not see the DVD types. **MED**
+- **Collision findings (2026-12-05 A):** an empty static helper that the target still calls (`bl` with a dead `lfs f1`
+  before it) is an out-of-line function with a float parameter: define it under `#pragma auto_inline off` and pass the
+  value (`hkCylinderShape::assertRoundUpThreshold(hkReal)`), or `-inline auto -ipa file` deletes the call. An 8-byte
+  `subi r3; b` container thunk defined after the function it forwards to needs `#pragma dont_inline on` around it, or the
+  callee is inlined into it (fn_802D4A94). In a mesh `getChildShape`, computing `triangleIndex` before `subpartIndex`
+  fixed the registers; the inlined triangle constructor keeps the base vtable stores only with the aligned dummy, and
+  placement into a ShapeBuffer needs `::new (buffer)` (the class allocator hides the global placement new). Four
+  `hkVector4_sqrtInverse` inlines in a row get their +inf temp slots in reverse order of the target (not solved).
+  `setCrossLegacy` + field-by-field `lenSq.x = ...` beat `setCross` + `set()` in setupPointTriangleDistanceCache.
+  Tools: K:/build/ft/vq.py UNIT FN VARFILE (oq.py scoring, keeps the file's CRLF/LF) and apply.py UNIT VARFILE LABEL;
+  run oq/vq with cwd K:/ (objdiff resolves the project relative to the cwd; vv.py has the old stale-score bug). **MED**
 - **Reading a `dont_inline` function's call order back into source (2026-11-12):** with out-of-line accessors in
   both operands, MWCC evaluates the right operand of a binary operator first when both sides weigh the same, and the
   heavier side first otherwise; `set()` takes its arguments right to left. A target that calls `r(2)` then `M(1,2)`,
