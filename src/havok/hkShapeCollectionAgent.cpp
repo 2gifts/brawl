@@ -150,12 +150,14 @@ void hkShapeCollectionAgent::getClosestPoints(const hkCdBody& a, const hkCdBody&
 // Without agents: every child the filter accepts goes to the dispatcher's static function for its shape types.
 void hkShapeCollectionAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                     hkCollisionInput& input, void* target) {
+    // TODO: clean up (key declared first for the register order; typeB colouring left)
+    u32 key;
     HK_TIMER_BEGIN_DECL("ShapeCollection");
     const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
     hkCdBody childBody(&bodyA);
     hkShapeContainer::ShapeBuffer shapeBuffer;
     int typeB = bodyB.m_shape->getType();
-    for (u32 key = collection->getFirstKey(); key != 0xFFFFFFFF;
+    for (key = collection->getFirstKey(); key != 0xFFFFFFFF;
          key = collection->getNextKey(key)) {
         if (input.m_filter->isCollisionEnabled(input, bodyB, bodyA, *collection, key)) {
             childBody.m_shape = (hkShape*)collection->getChildShape(key, shapeBuffer);

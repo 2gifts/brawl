@@ -53,11 +53,15 @@ void hkBallSocketChainData::getConstraintInfo(hkConstraintInfo* info) const {
     info->m_sizeOfJacobians = 0;
     info->m_numSolverResults = 0;
     info->m_sizeOfSchemas = 0x18;
-    s32 n = m_chain.m_size;
+    // TODO: clean up: the aligned local turns copy propagation off (3 * n becomes the target's slwi/subf form),
+    // and the separate += keep the two 0x90 * n terms from folding into 0x120 * n.
+    s32 n __attribute__((aligned(16))) = m_chain.m_size;
+    s32 m = n + 1;
+    info->m_sizeOfSchemas = 4 * m + 0x28;
+    info->m_sizeOfJacobians = 16 * m;
+    info->m_sizeOfJacobians += 0x90 * n;
+    info->m_sizeOfJacobians += 0x90 * n;
     info->m_numSolverResults = 3 * n;
-    info->m_sizeOfSchemas = 4 * (n + 1) + 0x28;
-    // TODO: clean up (80%: the target adds the 0x90 * n product twice instead of folding it into 0x120 * n).
-    info->m_sizeOfJacobians = 16 * (n + 1) + 0x90 * n + 0x90 * n;
 }
 
 void hkBallSocketChainData::getRuntimeInfo(const hkBool* hasChain, hkConstraintRuntimeInfo* out) const {
