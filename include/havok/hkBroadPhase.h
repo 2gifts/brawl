@@ -35,6 +35,11 @@ struct hkBroadPhase : hkReferencedObject {
     hkBroadPhase();
     ~hkBroadPhase();
 
+    // The factory hkWorld's constructor creates its broad phase with (lbl_8059F030 in .sdata).
+    // HYPOTHESIS: the name (Havok's hkBroadPhase::s_createSweepAndPruneBroadPhaseFunction).
+    static hkBroadPhase* (*s_createSweepAndPruneBroadPhaseFunction)(const hkVector4& worldMin, const hkVector4& worldMax,
+                                                                    int numMarkers);
+
     virtual void addObject(hkBroadPhaseHandle* object, const hkAabb& aabb,
                            hkArray<hkBroadPhaseHandlePair>& pairsOut);                    // 0x10
     virtual void addObjectBatch(hkArray<hkBroadPhaseHandle*>& addObjectList, hkArray<hkAabb>& addAabbList,

@@ -106,6 +106,9 @@ struct hkWorldOperationQueue {
     hkArray<hkWorldOperation::BiggestOperation> m_operations1; // 0x10
     hkBool m_unk1C;                                            // 0x1C (tested signed: extsb)
 
+    static void* operator new(unsigned long nbytes) {
+        return hkThreadMemory::s_instance->allocateChunk(nbytes, 0x2d);
+    }
     static void operator delete(void* p) {
         hkThreadMemory::s_instance->deallocateChunk(p, 0x20, 0x2d);
     }
