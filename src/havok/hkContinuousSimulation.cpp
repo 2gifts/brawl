@@ -697,9 +697,12 @@ extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities
 // transform there (start = end, the step running from that time to the simulation's end time); entities not yet
 // marked 8 (activated) in the state table are added to the activated list and marked. HYPOTHESIS: parameter types.
 extern "C" void fn_8032A0EC(hkSimulationIsland* island, hkArray<u8>* entityState, hkArray<hkEntity*>& activated, hkReal time) {
+    hkMotionState* msp; // TODO: clean up (declared first for the register order; pushBack compare left)
+    hkEntity* entity;
     for (int i = 0; i < island->m_entities.getSize(); i++) {
-        hkEntity* entity = island->m_entities[i];
-        hkMotionState& ms = entity->m_motion.m_motionState;
+        entity = island->m_entities[i];
+        msp = &entity->m_motion.m_motionState;
+        hkMotionState& ms = *msp;
         hkSweptTransformUtil::backStepMotionState(time, ms);
         if ((*entityState)[i] != 8) {
             activated.pushBack(entity);

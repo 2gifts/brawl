@@ -218,10 +218,10 @@ extern "C" void fn_802FC6AC(hkAgent1nTrack& track, char* dispatcher, void* conta
     unsigned char* entry;
     unsigned char* blk;
     unsigned char* e;
-    int idx;
+    int i;
     unsigned char* end;
     blk = (unsigned char*)track.m_sectors[0].m_sector;
-    idx = 4;
+    i = 1;
     entry = blk + 0x10;
     end = (unsigned char*)((int)blk + *(int*)blk + 0x10);
 
@@ -255,8 +255,7 @@ extern "C" void fn_802FC6AC(hkAgent1nTrack& track, char* dispatcher, void* conta
 
         if (entry >= end) {
             hkThreadMemory::s_instance->deallocateChunk(blk, 0x200, 0x1D);
-            blk = (unsigned char*)*(void**)((char*)track.m_sectors.m_data + idx);
-            idx += 4;
+            blk = (unsigned char*)track.m_sectors[i++].m_sector;
             entry = blk + 0x10;
             end = (unsigned char*)((int)blk + *(int*)blk + 0x10);
         }
@@ -270,7 +269,7 @@ done:
 // hkAgent1nMachine_InvalidateTim (map name): walks the track like WarpTime above; the agents with a TIM entry
 // (commands 4/5) get their TIM distance reset and their linear TIM info cleared before the agent's invalidateTim
 // function (dispatcher table entry 0x16B0) runs.
-// TODO: clean up (raw sector/entry views in the style of the WarpTime shape above; 80%: register numbering)
+// TODO: clean up (raw sector/entry views in the style of the WarpTime shape above; 99.6%: e[3]/dispatcher registers)
 namespace hkAgent1nMachineInvalidateTim {
 extern "C" const float lbl_805A4560;
 extern "C" const float lbl_805A4564;
@@ -278,12 +277,10 @@ extern "C" const float lbl_805A4564;
 typedef void (*InvalidateTimFunc)(void*, void*, void*);
 
 extern "C" void fn_802FC824(void*** track, void** input) {
-    float zero = lbl_805A4564;
-    float invalidTim = lbl_805A4560;
     unsigned char* blk = (unsigned char*)**track;
     unsigned char* entry = blk + 0x10;
     unsigned char* end = (unsigned char*)((int)blk + *(int*)blk + 0x10);
-    int idx = 4;
+    int i = 1;
 
     for (;;) {
         unsigned char* e = entry;
@@ -303,10 +300,10 @@ extern "C" void fn_802FC824(void*** track, void** input) {
             break;
         case 4:
         case 5: {
-            *(float*)(e + 0xc) = invalidTim;
+            *(float*)(e + 0xc) = lbl_805A4560;
             dat = entry + 0x20;
             float* timInfo = (float*)(e + 0x10);
-            timInfo[0] = timInfo[1] = timInfo[2] = timInfo[3] = zero;
+            timInfo[0] = timInfo[1] = timInfo[2] = timInfo[3] = lbl_805A4564;
             entry += e[3];
             fn = *(InvalidateTimFunc*)((char*)*input + e[1] * 0x34 + 0x16b0);
             if (fn != 0) {
@@ -322,8 +319,7 @@ extern "C" void fn_802FC824(void*** track, void** input) {
         }
 
         if (entry >= end) {
-            blk = (unsigned char*)*(void**)((char*)*track + idx);
-            idx += 4;
+            blk = (unsigned char*)(*track)[i++];
             entry = blk + 0x10;
             blk += *(int*)blk;
             end = blk + 0x10;
