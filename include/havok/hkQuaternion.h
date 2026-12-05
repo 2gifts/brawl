@@ -35,7 +35,50 @@ struct hkQuaternion {
     }
 };
 
-// Helper class from the symbol names (hkQuadReal__quaternionFromRotatation).
+// Helper class from the symbol names (hkQuadReal__quaternionFromRotatation); also the plain 4-float constant type.
 struct hkQuadReal {
+    hkReal x, y, z, w;
+
     static void quaternionFromRotatation(hkQuaternion* out, const hkRotation& r);
-};
+} __attribute__((aligned(16)));
+
+// (-0.5, -0.5, -0.5, -0.5) at 0x8040F870, read by the inline quaternion rotations (hkQsTransform, the IK solvers).
+// HYPOTHESIS: the name and the owning unit (hkMathTypes.cpp; the only quad constant the linker kept).
+extern const hkQuadReal hkQuadRealMinusHalf;
+
+// this = q * v * conjugate(q): 2 * ((w*w - 1/2) v + (q.v) q + w (q x v)), all four lanes (the weak copy in
+// hkFootPlacementIkSolver.o; inlined by hkLookAtIkSolver).
+inline void hkVector4::_setRotatedDir(const hkQuaternion& quat, const hkVector4& direction) {
+    hkVector4 minusHalf;
+    minusHalf = reinterpret_cast<const hkVector4&>(hkQuadRealMinusHalf);
+    hkVector4 qreal;
+    qreal.setAll(quat.m_vec.w);
+    hkVector4 q2minus1;
+    q2minus1.setAddMul4(minusHalf, qreal, qreal);
+    hkVector4 ret;
+    ret.setMul4(direction, q2minus1);
+    const hkReal imagDotDir = quat.m_vec.dot3(direction);
+    ret.addMul4(imagDotDir, quat.m_vec);
+    hkVector4 imagCrossDir;
+    imagCrossDir.setCross(quat.m_vec, direction);
+    ret.addMul4(imagCrossDir, qreal);
+    setAdd4(ret, ret);
+}
+
+// this = conjugate(q) * v * q: as _setRotatedDir with the cross product reversed (inlined by hkQsTransform::setInverse).
+inline void hkVector4::_setRotatedInverseDir(const hkQuaternion& quat, const hkVector4& direction) {
+    hkVector4 minusHalf;
+    minusHalf = reinterpret_cast<const hkVector4&>(hkQuadRealMinusHalf);
+    hkVector4 qreal;
+    qreal.setAll(quat.m_vec.w);
+    hkVector4 q2minus1;
+    q2minus1.setAddMul4(minusHalf, qreal, qreal);
+    const hkReal imagDotDir = quat.m_vec.dot3(direction);
+    hkVector4 ret;
+    ret.setMul4(direction, q2minus1);
+    ret.addMul4(imagDotDir, quat.m_vec);
+    hkVector4 imagCrossDir;
+    imagCrossDir.setCross(direction, quat.m_vec);
+    ret.addMul4(imagCrossDir, qreal);
+    setAdd4(ret, ret);
+}
