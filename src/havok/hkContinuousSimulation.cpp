@@ -181,6 +181,9 @@ template void hkArray<hkEntity*>::insertAt(int, const hkArray<hkEntity*>&);
 // hkLs_areVelocitiesOk (map name, owner hkConstraintSchemaInfo): index of the largest |value| * scale above the
 // limit m_8 * dispatcher table entry, or -1.
 // TODO: cleanup (shape from jj-link/brawl fn_803295B0)
+// never_inline: hkLs_toiCheckValidityOfConstraints calls it.
+extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale)
+    __attribute__((never_inline));
 extern "C" int fn_803295B0(const char* self, const float* values, int count, char* const* data, float scale) {
     int result = -1;
     float max = *(const float*)(self + 8) *
