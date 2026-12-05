@@ -107,7 +107,8 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    for (int i = 0; i < numRays; i++) {
+    int i = 0; // TODO: clean up (match-only guarded do-while)
+    if (numRays > 0) do {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
         rayInput.m_to._setTransformedPos(aTb, ray->m_end);
@@ -122,7 +123,7 @@ void hkMultiRayConvexAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBod
             collector.addCdPoint(&point);
         }
         ray++;
-    }
+    } while (++i < numRays);
     HK_TIMER_END();
 }
 
@@ -143,7 +144,8 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
     hkShapeRayCastInput rayInput;
     rayInput.unk20 = 0;
     rayInput.unk24 = 0;
-    for (int i = 0; i < numRays; i++) {
+    int i = 0; // TODO: clean up (match-only guarded do-while)
+    if (numRays > 0) do {
         hkShapeRayCastOutput output;
         rayInput.m_from._setTransformedPos(aTb, ray->m_start);
         rayInput.m_to._setTransformedPos(aTb, ray->m_end);
@@ -158,7 +160,7 @@ void hkMultiRayConvexAgent::staticGetClosestPoints(const hkCdBody& unk0, const h
             collector.addCdPoint(&point);
         }
         ray++;
-    }
+    } while (++i < numRays);
     HK_TIMER_END();
 }
 
