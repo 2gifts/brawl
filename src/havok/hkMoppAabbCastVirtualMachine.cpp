@@ -1081,7 +1081,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
 
 // fn_80322590 (map name aabbCast): checks the product key once, records the cast, then queries the MOPP tree with
 // the ray from the cast's start to its end and the half extents, both in the code's integer space.
-// TODO: clean up: fn_ names and the raw layouts of the machine, its input and the query.
+// TODO: clean up: draft (99.1): the half extents and the 65536 constant take other float registers. fn_ names and
+// the raw layouts of the machine, its input and the query; the castBody local and the named `three` are match-only.
 extern "C" void fn_80322590(AabbCastVirtualMachine* vm, const AabbCastInput& input, void* castCollector,
                             void* startCollector) {
     if (!(bool)s_hkMoppAabbCastVirtualMachine_unk) {
@@ -1091,10 +1092,11 @@ extern "C" void fn_80322590(AabbCastVirtualMachine* vm, const AabbCastInput& inp
         }
     }
     vm->m_input = &input;
+    const hkCdBody* castBody = input.m_castBody;
     vm->m_code = ((const hkMoppBvTreeShape*)input.m_moppBody->m_shape)->getMoppCode();
     vm->m_castCollector = castCollector;
     vm->m_startCollector = startCollector;
-    vm->m_castObjectType = input.m_castBody->m_shape->getType();
+    vm->m_castObjectType = castBody->m_shape->getType();
     vm->m_earlyOutHitFraction = 1.0f;
     vm->m_hitFraction = 1.0f;
     const u8* code = (const u8*)vm->m_code->m_data.m_data;
@@ -1107,7 +1109,8 @@ extern "C" void fn_80322590(AabbCastVirtualMachine* vm, const AabbCastInput& inp
     vm->m_ItoFScale = 1.0f / vm->m_code->m_info.w;
     hkSimdReal scale = vm->m_code->m_info.w / 65536.0f;
     query.m_scale = scale;
-    query.m_extentSum = (input.m_halfExtents.x + input.m_halfExtents.y + input.m_halfExtents.z) * 3.0f;
+    hkReal three = 3.0f;
+    query.m_extentSum = (input.m_halfExtents.x + input.m_halfExtents.y + input.m_halfExtents.z) * three;
     query.m_extents.setMul4(scale, input.m_halfExtents);
     r.m_p[0].setSub4(input.m_from, vm->m_code->m_info);
     r.m_p[1].setSub4(input.m_to, vm->m_code->m_info);
