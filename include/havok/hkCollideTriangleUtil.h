@@ -26,6 +26,13 @@ struct hkCollideTriangleUtil {
         hkReal m_fractionB;                // 0x28
     };
 
+    // Result of closestPointTriangle: the unit direction from the triangle to the point and the distance.
+    // HYPOTHESIS: the names.
+    struct ClosestPointTriangleResult {
+        hkVector4 m_hitDirection; // 0x00
+        hkReal m_distance;        // 0x10
+    };
+
     // Closest points of the segments a..a+dA and b..b+dB. Returns a mask with bit 0 / bit 1 set when the closest
     // point of the first segment is its start / end (HYPOTHESIS from hkCollideCapsuleUtilCapsVsTri's use).
     static int closestLineSegLineSeg(const hkVector4& a, const hkVector4& dA, const hkVector4& b, const hkVector4& dB,
@@ -43,5 +50,9 @@ struct hkCollideTriangleUtil {
     // Fills the distance cache of a triangle (three vertices, 16 bytes apart) for the point-triangle queries
     // (map name; the agents keep one per triangle).
     static void setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache);
+    // Closest point of the triangle to the position, using the cache of setupClosestPointTriangleCache. Returns 0 when
+    // the point projects into the triangle (the direction is then the face normal) and 1 for an edge or vertex.
+    static int closestPointTriangle(const hkVector4& position, const hkVector4* tri, const hkVector4& cache,
+                                    ClosestPointTriangleResult& result);
     static int closestPointLineSeg(const hkVector4& p, const hkVector4& a, const hkVector4& b, hkVector4& out);
 };
