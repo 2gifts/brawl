@@ -81,12 +81,20 @@ hkResult hkVersionRegistry::getVersionPath(const char* versionFrom, const char* 
 }
 
 hkClassNameRegistry* hkVersionRegistry::getClassNameRegistry(const char* versionString) {
-    // TODO: clean up (hoisted declarations pick the register numbering; 99.96: the get() temporary and the layout
-    // swap stack slots)
+    // TODO: clean up (hoisted declarations pick the register numbering; hkStringMap::get spelled out so its
+    // temporary is declared before the layout and takes the second stack slot)
     const hkClass* const* classes;
     hkClassNameRegistry* registry;
     const ClassVersion* v;
-    if (m_versionToClassNameRegistryMap.get(versionString, &registry) == HK_SUCCESS) {
+    hkUlong tmp;
+    hkResult res;
+    if (m_versionToClassNameRegistryMap.m_impl.get(versionString, &tmp) == HK_SUCCESS) {
+        registry = (hkClassNameRegistry*)tmp;
+        res = HK_SUCCESS;
+    } else {
+        res = HK_FAILURE;
+    }
+    if (res == HK_SUCCESS) {
         return registry;
     }
     v = StaticLinkedClassVersions;
