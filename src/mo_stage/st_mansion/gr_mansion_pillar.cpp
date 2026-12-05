@@ -5,6 +5,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
@@ -333,8 +334,8 @@ void grMansionPillar::setMotion(u32 animId, bool loop, bool force, float* frameC
 // A hit shakes the pillar and takes the damage off its hit points; the pillar breaks when they are gone.
 void grMansionPillar::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     // HYPOTHESIS: the second float of the damage is what a hit takes off the pillar
-    fn_27_26399C(m_yakumono);
     float power = damage->unk4;
+    fn_27_26399C(m_yakumono);
     float random = randf();
     if (random < 0.25f) {
         unk1A8.playSE(snd_se_stage_Mansion_post_dmg_a, 0, 0, -1);

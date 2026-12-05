@@ -51,7 +51,13 @@ public:
     virtual Heaps::HeapType getInstanceHeap() const = 0;
     virtual Heaps::HeapType getNWModelInstanceHeap() const = 0;
     virtual Heaps::HeapType getNWMotionInstanceHeap() const = 0;
+#ifdef SO_MODULE_ACCESSER_BUILD_DATA_HEAP_SLOT_EXTERN
+    // BYTES (opt-in, ft_zelda's Din's Fire and Sheik's Vanish units): the REL keeps one weak copy of this function, in
+    // wn_sheik_iron_wire. These earlier units must not emit their own copy, or the linker keeps theirs instead.
+    virtual s32 getHeapSlotNo() const;
+#else
     virtual s32 getHeapSlotNo() const { return 0; }
+#endif
     virtual soSoundIdExchanger* getSoundIdExchanger() const {
         return &g_soSoundIdExchangerNull;
     }

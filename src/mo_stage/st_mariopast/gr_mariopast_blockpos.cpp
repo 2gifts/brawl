@@ -1,3 +1,8 @@
+// TODO(link): every function is exact; the test link differs only in the ORDER of the weak template functions. The original emits
+// soCollisionAttackPart::soCollisionAttackPart(), clTarget's constructor/destructor, soArrayFixed<soCollisionAttackPart>::isEmpty()
+// and soArrayNull<soCollisionAttackAbsolute>'s destructor after the ykNoHitNormal<> members (we emit them right after setHit, as
+// in-class inline bodies); a scratch test that defined soCollisionAttackPart's constructor at the end of the unit moved it behind
+// setMotion, so the fix is to give these inline bodies a late out-of-line definition behind an opt-in macro (shared headers).
 #define IP_NULL_INPUT_CONT_NO // IpNull inherits Input::getContNo in this REL
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -5,6 +10,7 @@
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, N> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <ec/ec_mgr.h>
 #include <gf/gf_camera.h>

@@ -930,11 +930,13 @@ void soArrayVectorAbstract<T>::shift() {
     this->setSize(this->size() - 1);
 }
 
+#ifndef SO_ARRAY_VECTOR_PRIMARY_EXTERN
 template <class T>
 void soArrayVectorAbstract<T>::pop() {
     soArrayVectorCalculator::pop(*this, this->isEmpty(), this->capacity(), this->getLastIndex());
     this->setSize(this->size() - 1);
 }
+#endif
 
 // BYTES: split-unit weak-copy ownership: Preserve the separately owned array helper.
 #ifndef SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
@@ -945,6 +947,7 @@ void soArrayVectorAbstract<T>::clear() {
 }
 #endif
 
+#ifndef SO_ARRAY_VECTOR_PRIMARY_EXTERN
 template <class T>
 void soArrayVectorAbstract<T>::unshift(const T& newElement) {
     s32 topIndex = soArrayVectorCalculator::unshift(*this, this->isFull(), this->capacity(), this->getTopIndex(), this->getLastIndex());
@@ -952,6 +955,7 @@ void soArrayVectorAbstract<T>::unshift(const T& newElement) {
     element = newElement;
     this->setSize(this->size() + 1);
 }
+#endif
 
 template <class T>
 void soArrayVectorAbstract<T>::push(const T& newElement) {
@@ -1067,7 +1071,10 @@ public:
         soArrayVectorCalculator::postInitialize(*this, size, C);
     }
 #endif
-#ifdef WN_PIKACHU_THUNDER_ARRAY_CTOR
+// SO_ARRAY_VECTOR_PRIMARY_EXTERN (opt-in, the Fox/Falco/Wolf main units): every vector instance of the unit lives in
+// sora_melee (the other capacities are FT_DOL_ARRAY_VECTOR specializations), so the primary template's constructors,
+// destructor, pop and unshift are only declared; defining them makes MWCC emit the trail's weak copies.
+#if defined(WN_PIKACHU_THUNDER_ARRAY_CTOR) || defined(SO_ARRAY_VECTOR_PRIMARY_EXTERN)
     // MATCH-ONLY: the element constructor lives in sora_melee; this unit only calls it.
     soArrayVector(s32 size, const T& element, s32);
 #else
@@ -1098,7 +1105,7 @@ public:
     }
 };
 
-#ifdef SO_ARRAY_SPLIT_VECTOR_CTOR
+#if defined(SO_ARRAY_SPLIT_VECTOR_CTOR) && !defined(SO_ARRAY_VECTOR_PRIMARY_EXTERN)
 // MATCH-ONLY: defined out of the class so that a capacity whose constructor lives in sora_melee can declare an
 // explicit specialization of just this constructor (see ft/builder/ft_dol_array_list.h).
 template <class T, s32 C>
@@ -1205,5 +1212,7 @@ extern soArrayNull<s32> g_s32ArrayNull;
 extern soArrayNull<float> g_floatArrayNull;
 extern soArrayNull<soGeneralFlag<s32> > g_s32GeneralFlagArrayNull;
 
+#ifndef SO_ARRAY_VECTOR_PRIMARY_EXTERN
 template<class T, s32 C>
 soArrayVector<T,C>::~soArrayVector() { }
+#endif

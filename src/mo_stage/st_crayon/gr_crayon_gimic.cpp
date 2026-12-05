@@ -41,6 +41,10 @@ grCrayonGimic::~grCrayonGimic() { }
 void grCrayonGimic::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grYakumono::startup(data, unk1, layerType);
     getStageData();
+    // MATCH-ONLY: reading the flag and returning gives the original's epilogue order (r31 restored before the link register)
+    if (m_isUpdate) {
+        return;
+    }
 }
 
 // The stage data says when the creatures act (HYPOTHESIS: [0..2] the wait of the thing between them, [4..6] the wait of the

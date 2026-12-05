@@ -206,3 +206,6 @@ bool wnMarioPumpMediator::shoot(soModuleAccesser*, soArticle* article) {
     default: return false;
     }
 }
+
+// TODO(link): even with the wn_ness_pk_fire header prelude (tried outside the tree), MWCC emits this unit's
+// switch jumptables ahead of the vtables in .data, while the original keeps them at the end of the unit's .data.

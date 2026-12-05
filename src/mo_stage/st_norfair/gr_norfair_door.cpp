@@ -5,6 +5,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <gf/gf_model.h>
 #include <gr/collision/gr_collision.h>
@@ -195,16 +196,16 @@ void grNorfairDoor::updateCallBack(float deltaFrame) {
                 scnMdl->EnableScnMdlCallbackTiming(1);
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
-            grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
             Vec3f* posWork = m_posWork;
             if (posWork != NULL) {
                 Vec3f* pos = &posWork[*m_posIndex];
-                data->m_pos.m_x = pos->m_x;
-                data->m_pos.m_y = pos->m_y;
-                data->m_pos.m_z = pos->m_z;
+                Vec3f* dst = &calcWorldCallBack->m_nodeCallbackDatas->m_pos;
+                dst->m_x = pos->m_x;
+                dst->m_y = pos->m_y;
+                dst->m_z = pos->m_z;
             }
             float scaleY = m_scaleY;
-            data = calcWorldCallBack->m_nodeCallbackDatas;
+            grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
             data->m_scale.m_x = 1.0f;
             data->m_scale.m_y = scaleY;
             data->m_scale.m_z = 1.0f;

@@ -28,7 +28,7 @@ WN_STATUS_PROC_VECTOR_ARG_CTOR(2);
 #ifdef WN_PIT_IKARUS_FULL_BUILDER
 wnPitParthena::wnPitParthena(s32 articleId, const wnArticleBuildInfo& info, const wnPitParthenaData* data) :
     wnWeaponBuilder<wnPitParthenaModuleAccesserBuildConfig>(
-        "wnPitParthena", articleId, info,
+        "PitParthena", articleId, info,
         wnModuleAccesserBuildData(0x7E, data, info.getHeapModule()->getInstanceHeap(), Heaps::FighterTechqniq,
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),
@@ -197,3 +197,7 @@ void wnPitParthenaMediator::deactivate() {
 s32 wnPitParthenaMediator::getMediateNum() { return 1; }
 void wnPitParthenaMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
 #endif
+
+// TODO(link): even with the wn_ness_pk_fire header prelude (tried outside the tree), MWCC emits this unit's
+// switch jumptables ahead of the vtables in .data, while the original keeps them at the end of the unit's .data.
+// The 4-byte -1 word and the name string also come out in a different order.

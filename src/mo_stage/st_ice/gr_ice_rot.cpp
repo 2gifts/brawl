@@ -112,8 +112,8 @@ void grIceRot::updateRot(float deltaFrame) {
         }
         // fall through
     case 0xD: {
-        float speed = m_speed + m_dir * (m_accel * m_scale);
         float limit = m_maxSpeed * m_scale;
+        float speed = m_speed + m_dir * (m_accel * m_scale);
         m_speed = speed;
         if (__fabs(speed) > limit) {
             m_speed = m_dir * limit;

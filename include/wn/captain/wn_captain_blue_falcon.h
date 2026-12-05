@@ -59,7 +59,7 @@ private:
 public:
     wnCaptainBlueFalcon(s32 articleId, const wnArticleBuildInfo& info, const wnCaptainBlueFalconData* data);
     virtual ~wnCaptainBlueFalcon() { }
-    virtual bool notifyEventCollisionAttackCheck(u32) { return false; }
+    virtual bool notifyEventCollisionAttackCheck(u32);
     // HYPOTHESIS: the Blue Falcon is either attached to the founder (constrained to its task) or placed freely with a scale.
     void activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, bool attached, float scale);
 };

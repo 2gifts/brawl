@@ -36,6 +36,9 @@ inline gfTask::Category gfTask::getCategory() { return m_taskCategory; }
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnLinkBowModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
+// TODO(match): createArray (0x1DC) inlines the article constructor (0x164 out of line as well) in the original; here the
+// constructor under dont_inline is called (0xDC). Moving this instantiation behind the constructor did not change it;
+// declaring the constructor inline inlines it into createArray but then no standalone constructor is emitted.
 // Registers the Link bow article class (kind 4) in the class info table during static initialization.
 wnClassInfoImpl<4, wnLinkBow, wnLinkBowData> g_wnLinkBowClassInfo;
 

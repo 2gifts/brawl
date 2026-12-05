@@ -5,6 +5,7 @@
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <ai/ai_mgr.h>
 #include <gr/gr_calc_world_callback.h>

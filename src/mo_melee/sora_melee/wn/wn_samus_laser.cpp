@@ -1,3 +1,5 @@
+#define WN_SAMUS_DTOR_OUT_OF_LINE // BYTES: the article destructor sits between activate and getData in the original .text (not in the deferred inline group)
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor is emitted after the module builders, not with the constructor
 #define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
 #define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
 #define WN_ANIMCMD_PRESENTER_LOCAL_STORE // BYTES: the interpreters' presenters keep the looked-up list in a local, as in the Mario fireball
@@ -54,6 +56,7 @@ wnSamusLaser::wnSamusLaser(s32 articleId, const wnArticleBuildInfo& info, const 
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSamusLaserModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+inline wnWeaponBuilder<wnSamusLaserModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
 
 // HYPOTHESIS: the laser has no etc resource of its own (0xFFFF) and starts in status 0 with a fresh work int 0x10000006.
 void wnSamusLaser::activate(int founderTaskId, int etcResourceId, int team) {
@@ -88,6 +91,13 @@ void wnSamusLaser::activate(int founderTaskId, int etcResourceId, int team) {
     m_moduleAccesser->getWorkManageModule().onFlag(0x12000000);
 }
 
+// HYPOTHESIS: the article data block of the build data is a wnSamusLaserData.
+wnSamusLaser::~wnSamusLaser() { }
+
+const wnSamusLaserData* wnSamusLaser::getData() {
+    return static_cast<const wnSamusLaserData*>(m_data);
+}
+
 // HYPOTHESIS: the laser leaves the model origin, drops its model constraint and enters status 1.
 void wnSamusLaser::toShoot(float lr) {
     Vec3f offset(0.0f, 0.0f, 0.0f);
@@ -109,7 +119,3 @@ bool wnSamusLaser::notifyEventCollisionAttackCheck(u32 flags) {
     return Weapon::notifyEventCollisionAttackCheck(flags);
 }
 
-// HYPOTHESIS: the article data block of the build data is a wnSamusLaserData.
-const wnSamusLaserData* wnSamusLaser::getData() {
-    return static_cast<const wnSamusLaserData*>(m_data);
-}

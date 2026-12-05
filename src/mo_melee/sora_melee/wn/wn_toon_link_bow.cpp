@@ -36,6 +36,7 @@ inline gfTask::Category gfTask::getCategory() { return m_taskCategory; }
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnToonLinkBowModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
+// TODO(match): createArray (0x1DC) inlines the article constructor in the original, see wn_link_bow.cpp.
 // Registers the Toon Link bow article class (kind 139) in the class info table during static initialization.
 wnClassInfoImpl<139, wnToonLinkBow, wnToonLinkBowData> g_wnToonLinkBowClassInfo;
 

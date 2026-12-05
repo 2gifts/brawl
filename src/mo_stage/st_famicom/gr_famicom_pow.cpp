@@ -5,6 +5,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <cm/cm_quake.h>
 #include <ft/fighter.h>
@@ -250,7 +251,10 @@ void grFamicomPow::updateCallBack(float deltaFrame) {
                     scale = 0.001f;
                     break;
                 }
-                Vec3f pos = *posWork;
+                Vec3f pos;
+                pos.m_x = posWork->m_x;
+                pos.m_y = posWork->m_y;
+                pos.m_z = posWork->m_z;
                 pos.m_y = pos.m_y + (1.0f - scale) * 5.5f;
                 grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
                 data->m_pos.m_x = pos.m_x;

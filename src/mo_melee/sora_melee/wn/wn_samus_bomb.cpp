@@ -1,3 +1,6 @@
+#define WN_SAMUS_DTOR_OUT_OF_LINE // BYTES: the article destructor sits between activate and getData in the original .text (not in the deferred inline group)
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor is emitted after the module builders, not with the constructor
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the weak anim cmd sub builder constructor is emitted after the module builders
 #define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
 #define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
 #define WN_ANIMCMD_PRESENTER_LOCAL_STORE // BYTES: the interpreters' presenters keep the looked-up list in a local, as in the Mario fireball
@@ -65,20 +68,26 @@ wnSamusBomb::wnSamusBomb(s32 articleId, const wnArticleBuildInfo& info, const wn
 }
 #pragma pop
 
+// TODO(link): every function is exact and the weak function order matches the original except the Model module builder
+// constructor (0xE8): it is emitted right after the event unit constructors here, but after the module getters in the original.
+// Removing the explicit instantiation below does not change it (it then moves in front of the inside event constructor).
 // The weak builders this unit owns in the link order (the other units with the same configurations reuse them).
 typedef wnSamusBombModuleAccesserBuildConfig SbBC;
 template soInsideEventManageModuleBuilder<SbBC::InsideEventManageModuleBuildConfig, SbBC::InsideEventManageModuleTypes>::soInsideEventManageModuleBuilder();
-template soModelModuleBuilder<SbBC::ModelModuleBuildConfig>::soModelModuleBuilder(soModuleAccesser*, float, void*, soEventObserverRegistrationDesc*);
-// BYTES: the original addresses each singleton's destructor-chain record by its own address (no pooled anchor).
-#pragma push
-#pragma pool_data off
-template soMotionModuleBuilder<SbBC::MotionModuleBuildConfig>::soMotionModuleBuilder(soModuleAccesser*, void*);
-#pragma pop
-template soStatusModuleBuilder<SbBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
-template soKineticModuleBuilder<SbBC::KineticModuleBuildConfig>::soKineticModuleBuilder(soModuleAccesser*);
 
+template soModelModuleBuilder<SbBC::ModelModuleBuildConfig>::soModelModuleBuilder(soModuleAccesser*, float, void*, soEventObserverRegistrationDesc*);
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSamusBombModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+template <>
+wnAnimCmdModuleSubBuilder<SbBC::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
+inline wnWeaponBuilder<wnSamusBombModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
 
 // Starts the bomb at rest: the movement energy is cleared and the gravity energy starts at the parameter's fall speed.
 void wnSamusBomb::activate(int founderTaskId, int etcResourceId, int team) {
@@ -119,6 +128,8 @@ void wnSamusBomb::activate(int founderTaskId, int etcResourceId, int team) {
     gravity.m_speedY = m_param->m_fallSpeed;
     gravity.enable();
 }
+
+wnSamusBomb::~wnSamusBomb() { }
 
 const wnSamusBombData* wnSamusBomb::getData() {
     return static_cast<const wnSamusBombData*>(m_data);

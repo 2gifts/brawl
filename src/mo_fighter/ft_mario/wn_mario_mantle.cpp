@@ -58,3 +58,6 @@ void wnMarioMantle::activate(int founderTaskId, int resourceId, int team, int si
     motion._15 = 0;
     m_moduleAccesser->getMotionModule().changeMotion(&motion);
 }
+
+// TODO(link): the destructor chain is emitted in reverse order compared with the original, and other weak
+// functions are also out of order.
