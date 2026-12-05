@@ -106,6 +106,7 @@ inline void hkMonitorStream::TimerCommand::setTime() {
     }
 #define HK_TIMER_BEGIN(NAME) HK_MONITOR_TIMER_COMMAND("Tt" NAME)
 #define HK_TIMER_BEGIN_DECL(NAME) HK_MONITOR_TIMER_COMMAND_DECL("Tt" NAME)
+#define HK_TIMER_END_DECL() HK_MONITOR_TIMER_COMMAND_DECL("Et")
 #define HK_TIMER_END() HK_MONITOR_TIMER_COMMAND("Et")
 
 // The same brackets written with the stream accessors (the Havok macro form). Functions compiled without inlining
@@ -170,6 +171,7 @@ inline void hkMonitorStream::TimerCommand::setTime() {
         }                                                                                   \
     }
 #define HK_TIMER_SPLIT_LIST_DECL(NAME) HK_MONITOR_TIMER_COMMAND_DECL("St" NAME)
+#define HK_TIMER_END_LIST_DECL() HK_MONITOR_TIMER_COMMAND_DECL("lt")
 #define HK_TIMER_SPLIT_LIST(NAME) HK_MONITOR_TIMER_COMMAND("St" NAME)
 #define HK_TIMER_END_LIST() HK_MONITOR_TIMER_COMMAND("lt")
 

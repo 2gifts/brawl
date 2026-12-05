@@ -75,7 +75,7 @@ hkCollisionAgent* hkMoppAgent::createBvBvAgent(const hkCdBody& bodyA, const hkCd
 // (the unsolved static-query timer rotation, see PARKED.md).
 void hkMoppAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB, hkLinearCastCollisionInput& input,
                                    void* target, void* startTarget) {
-    HK_TIMER_BEGIN("Mopp");
+    HK_TIMER_BEGIN_DECL("Mopp");
     hkTransform bTa;
     hkMoppAabbCast::AabbCastInput ai;
     bTa.setMulInverseMul(bodyB.getTransform(), bodyA.getTransform());
