@@ -11851,6 +11851,16 @@ CC008000:WGPIPE
 8047EE6C:_patchFirst
 8047EF28:_patchList
 8047F810:_vscCancelParam
+80486058:__vt__16hkDummySingleton
+80486070:__vt__31hkSingleton<16hkDummySingleton>
+80486080:__vt__25hkDefaultStreambufFactory
+80486098:__vt__18hkNullStreamWriter
+804860C0:__vt__19hkGameCubeDvdReader
+804860F8:__vt__18hkStreambufFactory
+80486110:__vt__33hkSingleton<18hkStreambufFactory>
+80486120:__vt__14hkDefaultError
+80486148:__vt__7hkError
+80486170:__vt__21hkSingleton<7hkError>
 804862F0:__vt__8hkMemory
 80486348:__vt__16hkFakeScratchpad
 80486358:__vt__12hkScratchpad
@@ -12251,6 +12261,8 @@ CC008000:WGPIPE
 8059EDD0:p_bta_sys_cfg
 8059EDE0:bte_hcisu_cfg
 8059EF38:hkClassMemberClass_Enum0
+8059EF40:g_hkMalloc
+8059EF44:g_hkFree
 8059EFA8:hkConvexShapeDefaultRadius
 8059EFC0:hkMeshShapeSubpartClass_Enum0
 8059EFD0:hkMaterialClass_Enum0

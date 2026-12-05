@@ -89,6 +89,7 @@
 // The contact atom's builder (hkSimpleContactConstraintData.o).
 void hkSimpleContactConstraintDataBuildJacobian(hkSimpleContactConstraintAtom* atom, const hkConstraintQueryIn& in,
                                                 hkConstraintQueryOut& out);
+void hkAddVelocityBuildJacobian(const hkVector4& velocity, const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
 
 // Motor schema (type 5, 0x1C bytes). HYPOTHESIS: member names.
 struct hkJacobianMotorSchemaData {
@@ -1092,6 +1093,47 @@ extern "C" void fn_8028D18C(const hkMassChangerModifierConstraintAtom* atom, con
     hkTransformCopy_setQuad(bodyA->unk30, savedA);
     hkTransformCopy_setQuad(bodyB->unk30, savedB);
     hkSetInvMassBuildJacobian(*(const hkVector4*)&savedA, *(const hkVector4*)&savedB, local, out);
+}
+
+// hkMovingSurfaceModifierConstraintAtom::buildJacobianFromMovingSurfaceModifier (HYPOTHESIS: name). Replaces the
+// modifier's header (the solver results are the child contact atom's point properties), takes the part of the
+// surface velocity that is tangent to the first contact normal, adds it to body A's velocity while the child
+// atoms are built and announces it to the solver with add-velocity schemas (added, then removed).
+// TODO: clean up: member signature once the handler table caller is decompiled.
+extern "C" void fn_8028D5D0(const hkMovingSurfaceModifierConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkTransformCopyQuad vel;
+    hkTransformCopy_getQuad(vel, atom->m_velocity);
+    hkConstraintAtom* child = atom->m_child;
+    int childSize = atom->m_childSize;
+    hkSimpleContactConstraintAtom* contact = (hkSimpleContactConstraintAtom*)child;
+    // TODO: clean up: the target copies member by member (one load and store at a time), not with a word loop.
+    hkConstraintQueryIn local __attribute__((aligned(16))) = in;
+    out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
+    hkInitHeader(in, contact->getContactPointProperties(), sizeof(hkContactPointProperties), out);
+    hkVector4 tangent;
+    hkTransformCopyQuad normal;
+    hkTransformCopy_getQuad(normal, contact->getContactPoints()->m_normal);
+    const hkVector4& v = *(const hkVector4*)&vel;
+    const hkVector4& n = *(const hkVector4*)&normal;
+    hkReal dot = n.dot3(v);
+    tangent.x = -(v.x - dot * n.x);
+    tangent.y = -(v.y - dot * n.y);
+    tangent.z = -(v.z - dot * n.z);
+    tangent.w = -(v.w - dot * n.w);
+    hkAddVelocityBuildJacobian(tangent, local, out);
+    hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA;
+    hkTransformCopyQuad saved;
+    hkTransformCopy_getQuad(saved, bodyA->m_linearVel);
+    bodyA->m_linearVel.add4(tangent);
+    if (child->isContact()) {
+        hkSimpleContactConstraintDataBuildJacobian(contact, local, out);
+    } else {
+        fn_80288BC8((u32)child, childSize, &local, (int)&out);
+    }
+    hkTransformCopy_setQuad(bodyA->m_linearVel, saved);
+    tangent.setNeg4(tangent);
+    hkAddVelocityBuildJacobian(tangent, local, out);
 }
 
 // TODO: clean up, give variables real names
