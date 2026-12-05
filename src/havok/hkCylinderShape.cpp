@@ -13,8 +13,6 @@
 //   0x802D2F20    36  getFirstVertex
 //   0x802D2F44     8  getNumVertices
 //   0x802D2F4C    20  getCollisionSpheresInfo
-//   0x802D2F60  1304  getCollisionSpheres
-//   0x802D3478  1720  getAabb
 //   0x802D45C8     8  getType
 //   0x802D45D0   100  calcStatistics
 
@@ -220,6 +218,53 @@ void hkCylinderShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out) const
     out->m_flag = 1;
 }
 
+// TODO: clean up: draft (75.8): scheduling and register allocation of the direction setup differ, and the target
+// stores the x lane of sphere 6 into its y and z (a compiler quirk this source does not reproduce yet).
+// Eight spheres around each end of the axis (the perpendicular directions every 45 degrees at the cylinder
+// radius) and, for a long cylinder, one sphere past each end along the axis.
+hkVector4* hkCylinderShape::getCollisionSpheres(hkVector4* spheres) const {
+    hkVector4 axis;
+    hkVector4 b;
+    hkVector4 c;
+    hkVector4 a;
+    hkVector4 d;
+    hkVector4 vr;
+    hkVector4 n;
+    axis.setSub4(m_vertexB, m_vertexA);
+    hkReal offset = 0.0f;
+    hkReal radius = m_cylRadius;
+    if (axis.lengthSquared3() >= 4.0f * radius * radius) {
+        offset = radius;
+        radius *= m_cylBaseRadiusFactorForHeightFieldCollisions;
+    }
+    hkReal diag = 0.70710677f * radius;
+    a.set(radius * m_perpendicular1.x, radius * m_perpendicular1.y, radius * m_perpendicular1.z, 0.0f);
+    b.set((m_perpendicular1.x + m_perpendicular2.x) * diag, (m_perpendicular1.y + m_perpendicular2.y) * diag, (m_perpendicular1.z + m_perpendicular2.z) * diag, 0.0f);
+    c.set((m_perpendicular1.x - m_perpendicular2.x) * diag, (m_perpendicular1.y - m_perpendicular2.y) * diag, (m_perpendicular1.z - m_perpendicular2.z) * diag, 0.0f);
+    d.set(radius * m_perpendicular2.x, radius * m_perpendicular2.y, radius * m_perpendicular2.z, 0.0f);
+    hkVector4* out = spheres;
+    for (int i = 0; i < 2; i++) {
+        vr = (&m_vertexA)[i];
+        vr.w = m_radius;
+        out[0].setAdd4(vr, a);
+        out[1].setAdd4(vr, b);
+        out[2].setAdd4(vr, d);
+        out[3].setSub4(vr, c);
+        out[4].setSub4(vr, a);
+        out[5].setSub4(vr, b);
+        out[6].setSub4(vr, d);
+        out[7].setAdd4(vr, c);
+        out += 8;
+    }
+    n.setCross(m_perpendicular1, m_perpendicular2);
+    hkReal negOffset = -offset;
+    spheres[16].setAddMul4(m_vertexA, n, offset);
+    spheres[17].setAddMul4(m_vertexB, n, negOffset);
+    spheres[16].w = offset + m_radius;
+    spheres[17].w = offset + m_radius;
+    return spheres;
+}
+
 int hkCylinderShape::getType() const {
     return HK_SHAPE_CYLINDER;
 }
@@ -236,6 +281,61 @@ static inline hkReal hkCylinderShape_sqrtInvD(hkReal x) {
     double estimate = __frsqrte(x);
     hkReal r = (hkReal)estimate;
     return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
+// Havok's hkTransform assignment: all four columns are read before any is written.
+static inline void hkCylinderShape_copyTransform(hkTransform& out, const hkTransform& t) {
+    hkVector4 tr, c2, c1, c0;
+    c0.x = t.m_rotation.m_col0.x; c0.y = t.m_rotation.m_col0.y; c0.z = t.m_rotation.m_col0.z; c0.w = t.m_rotation.m_col0.w;
+    c1.x = t.m_rotation.m_col1.x; c1.y = t.m_rotation.m_col1.y; c1.z = t.m_rotation.m_col1.z; c1.w = t.m_rotation.m_col1.w;
+    c2.x = t.m_rotation.m_col2.x; c2.y = t.m_rotation.m_col2.y; c2.z = t.m_rotation.m_col2.z; c2.w = t.m_rotation.m_col2.w;
+    tr.x = t.m_translation.x; tr.y = t.m_translation.y; tr.z = t.m_translation.z; tr.w = t.m_translation.w;
+    out.m_rotation.m_col0.x = c0.x; out.m_rotation.m_col0.y = c0.y; out.m_rotation.m_col0.z = c0.z; out.m_rotation.m_col0.w = c0.w;
+    out.m_rotation.m_col1.x = c1.x; out.m_rotation.m_col1.y = c1.y; out.m_rotation.m_col1.z = c1.z; out.m_rotation.m_col1.w = c1.w;
+    out.m_rotation.m_col2.x = c2.x; out.m_rotation.m_col2.y = c2.y; out.m_rotation.m_col2.z = c2.z; out.m_rotation.m_col2.w = c2.w;
+    out.m_translation.x = tr.x; out.m_translation.y = tr.y; out.m_translation.z = tr.z; out.m_translation.w = tr.w;
+}
+
+// The box around both end discs: per axis lane a disc reaches cylRadius * sqrt(1.01 - axis^2) (slightly widened)
+// out of its centre, plus the convex radius and the tolerance. The end points are transformed through a copy of the
+// transform (Havok's hkVector4Util::transformPoints).
+void hkCylinderShape::getAabb(const hkTransform& localToWorld, hkReal tolerance, hkAabb& out) const {
+    hkVector4 axis;
+    hkVector4 ext;
+    hkVector4 obj[2];
+    hkTransform unaliased;
+    hkCylinderShape_copyTransform(unaliased, localToWorld);
+    // TODO: clean up: float views with the j = i * 4 offset, as in hkCapsuleShape::getAabb.
+    const hkReal* input = &m_vertexA.x;
+    for (int i = 0; i < 2; i++) {
+        int j = i * 4;
+        hkReal* dst = (hkReal*)obj + j;
+        const hkReal* src = input + j;
+        hkReal x = src[0], y = src[1], z = src[2];
+        dst[0] = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
+        dst[1] = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
+        dst[2] = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
+        dst[3] = 0.0f;
+    }
+    axis.setSub4(obj[1], obj[0]);
+    {
+        hkReal lenSq = axis.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (lenSq != inv) {
+            inv = hkCylinderShape_sqrtInvD(lenSq);
+        }
+        axis.mul4(inv);
+    }
+    axis.x = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.x * axis.x);
+    axis.y = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.y * axis.y);
+    axis.z = 1.0f / hkCylinderShape_sqrtInvD(1.01f - axis.z * axis.z);
+    axis.mul4(m_cylRadius);
+    ext.setAll(tolerance + m_radius);
+    ext.add4(axis);
+    out.m_min.setMin4(obj[0], obj[1]);
+    out.m_min.sub4(ext);
+    out.m_max.setMax4(obj[0], obj[1]);
+    out.m_max.add4(ext);
 }
 
 // The cylinder is the inner segment (the axis ends pulled in by the convex radius) grown by the cylinder radius
@@ -397,8 +497,6 @@ void hkCylinderShape::calcStatistics(hkStatisticsCollector* collector) const {
 //   0x802D2714   132  minValueRoundedUpTo1
 //   0x802D2798     4  assertRoundUpThreshold
 //   0x802D279C    96  __ct
-//   0x802D2F60  1304  getCollisionSpheres
-//   0x802D3478  1720  getAabb
 //   0x802D45D0   100  calcStatistics
 
 static hkStaticTypeInfo hkCylinderShapeTypeInfo("hkCylinderShape", hkCylinderShape::finishLoadedObjecthkCylinderShape, hkCylinderShape::cleanupLoadedObjecthkCylinderShape,

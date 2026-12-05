@@ -368,9 +368,10 @@ extern "C" Face* fn_80320C44(Polytope* polytope, Face* start) {
             d.setSub4(vb->m_point, va->m_point);
             hkReal lenSq = d.lengthSquared3();
             hkVector4 c;
-            hkReal cx = d.y * face->m_normal.z - d.z * face->m_normal.y;
-            hkReal cy = d.z * face->m_normal.x - d.x * face->m_normal.z;
-            hkReal cz = d.x * face->m_normal.y - d.y * face->m_normal.x;
+            hkReal cz, cy, cx; // declared in reverse for the register order
+            cx = d.y * face->m_normal.z - d.z * face->m_normal.y;
+            cy = d.z * face->m_normal.x - d.x * face->m_normal.z;
+            cz = d.x * face->m_normal.y - d.y * face->m_normal.x;
             c.set(cx, cy, cz, 0.0f);
             hkReal dist = c.dot3(va->m_point);
             if (dist * (hkReal)fabs(dist) < -1e-10f * lenSq) {

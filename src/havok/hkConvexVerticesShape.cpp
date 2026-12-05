@@ -61,6 +61,12 @@ void hkConvexVerticesShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out)
     out->m_flag = 1;
 }
 
+// Signed distance of a point from a plane equation (normal in xyz, offset in w). Written as one inline: dot3 plus
+// w spelled out gave other registers for the products.
+static inline hkReal hkConvexVerticesShape_planeDist(const hkVector4& plane, const hkVector4& p) {
+    return plane.x * p.x + plane.y * p.y + plane.z * p.z + plane.w;
+}
+
 // Ray against the convex hull through its plane equations: the parameter where the ray enters the last front
 // plane is the hit, unless the ray leaves a back plane first.
 hkBool hkConvexVerticesShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
@@ -72,8 +78,8 @@ hkBool hkConvexVerticesShape::castRay(const hkShapeRayCastInput& input, hkShapeR
     hkVector4 normal;
     for (int i = m_planeEquations.getSize() - 1; i >= 0; i--) {
         const hkVector4& plane = m_planeEquations[i];
-        hkReal distFrom = plane.dot3(input.m_from) + plane.w;
-        hkReal distTo = plane.dot3(input.m_to) + plane.w;
+        hkReal distFrom = hkConvexVerticesShape_planeDist(plane, input.m_from);
+        hkReal distTo = hkConvexVerticesShape_planeDist(plane, input.m_to);
         if (distFrom >= 0.0f) {
             if (distTo >= 0.0f) {
                 HK_TIMER_END();
