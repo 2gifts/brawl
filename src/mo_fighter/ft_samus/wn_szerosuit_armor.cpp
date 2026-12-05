@@ -1,3 +1,11 @@
+// TODO(link): the unit links except for two things. (1) .data: the original emits the "SZerosuitArmor" string, then the static -1
+// temporary (status builder's m_changeRequests(-1), used first in the constructor), then the static zero temporary; ours emits
+// -1 first because the status builder specialization in wn_szerosuit_armor.h defines its constructor inline at header time
+// (defining it after the article constructor yields string, 0, -1). (2) .text relocations: the three
+// soArrayVector<acCmdInterpreterStackData,1> constructor calls reference the symbol ...Fl here but the sora_melee symbol is named ...Fv
+// (same call bytes, the original passes the zero word); needs a sora_melee symbols.txt rename or a no-argument spelling that still loads r4.
+// BYTES: the null kinetic mediator's weak energy updates come out in the original's order.
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
 #define IP_INPUT_BUTTON_RAW
 #define SO_BUILDER_HELPERS_WEAK
 #define WN_WEAPON_BUILDER

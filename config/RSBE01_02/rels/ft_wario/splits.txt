@@ -191,6 +191,9 @@ mo_fighter/ft_wario/wn_wario_bike_status_uniq_process_item.cpp:
 
 mo_fighter/ft_wario/wn_wario_garlic.cpp:
 	.text       start:0x0001A490 end:0x0001CA30
+	.rodata     start:0x000001B8 end:0x000001C8
+	.data       start:0x00008888 end:0x00008E80
+	.bss        start:0x000003F8 end:0x00000450
 
 mo_fighter/ft_wario/ft_wario_man.cpp:
 	.text       start:0x0001CA30 end:0x0002122C

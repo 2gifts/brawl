@@ -1,3 +1,4 @@
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the original soDamageTransactorNull vtable of this REL has no isBindStatus/isBuryStatus/isSpeedDamage slots
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -181,28 +182,28 @@ void grJungleN::updateShake(float deltaFrame) {
     if (m_shakeTimer <= 0.0f) {
         m_shakeTimer = 0.0f;
     }
-    if (m_shakeTimer <= 0.0f) {
-        m_shake.m_x = 0.0f;
-        m_shake.m_y = 0.0f;
-        m_shake.m_z = 0.0f;
-    } else {
-        u32 remainder = static_cast<u32>(m_shakeTimer) % 3;
-        if (static_cast<float>(remainder) == 0.0f) {
+    if (m_shakeTimer > 0.0f) {
+        float remainder = static_cast<u32>(m_shakeTimer) % 3;
+        if (remainder == 0.0f) {
             float angle;
-            if (randf() >= 0.5f) {
-                angle = 180.0f * randf();
-            } else {
+            if (randf() < 0.5f) {
                 randf();
                 angle = 0.0f;
+            } else {
+                angle = 180.0f * randf();
             }
             float sine;
             float cosine;
             mtSinCosf(angle * 0.017453292f, &sine, &cosine);
             float scale = 0.8f * randf() + 0.5f;
             m_shake.m_x = scale * cosine;
-            m_shake.m_z = 0.0f;
             m_shake.m_y = scale * sine;
+            m_shake.m_z = 0.0f;
         }
+    } else {
+        m_shake.m_x = 0.0f;
+        m_shake.m_y = 0.0f;
+        m_shake.m_z = 0.0f;
     }
 }
 

@@ -39,7 +39,5 @@ soSwitchDecideModule::~soSwitchDecideModule() { }
 wnPikminPikminSwitchDecideModuleImpl::~wnPikminPikminSwitchDecideModuleImpl() { }
 
 // The one module instance the Pikmin articles share (the static initializer constructs it and registers its destructor).
-// HYPOTHESIS: the name; the original keeps it in this unit's .bss.
-static wnPikminPikminSwitchDecideModuleImpl s_switchDecideModule;
-
-wnPikminPikminSwitchDecideModuleImpl::wnPikminPikminSwitchDecideModuleImpl() { }
+// HYPOTHESIS: the name (g_wnPikmin... as the status processes); it is a global because the wnPikminPikmin unit refers to it.
+wnPikminPikminSwitchDecideModuleImpl g_wnPikminPikminSwitchDecideModuleImpl;

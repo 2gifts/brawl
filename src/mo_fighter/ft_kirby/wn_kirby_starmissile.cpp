@@ -28,7 +28,7 @@ wnKirbyStarmissileStatusUniqProcess g_wnKirbyStarmissileStatusUniqProcess;
 
 wnKirbyStarmissile::wnKirbyStarmissile(s32 articleId, const wnArticleBuildInfo& info, const wnKirbyStarmissileData* data) :
     wnWeaponBuilder<wnKirbyStarmissileModuleAccesserBuildConfig>(
-        "wnKirbyStarmissile", articleId, info,
+        "KirbyStarmissile", articleId, info,
         wnModuleAccesserBuildData(8, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &g_soParamAccesserNull,
                                   0, 0, 0, 0, 0, 0, 0)),

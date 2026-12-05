@@ -153,21 +153,22 @@ void grIceBreak::updateShake(float deltaFrame) {
     if (timer <= 0.0f) {
         m_shakeTimer = 0.0f;
     }
-    if (m_shakeTimer <= 0.0f) {
-        m_shake.m_x = 0.0f;
-        m_shake.m_y = 0.0f;
-        m_shake.m_z = 0.0f;
-    } else {
+    if (m_shakeTimer > 0.0f) {
         u32 frame = (u32)m_shakeTimer;
         if ((float)(frame % 3) == 0.0f) {
             float sine;
             float cosine;
-            mtSinCosf((randf() * 360.0f) * 0.017453292f, &sine, &cosine);
+            float angle = randf() * 360.0f;
+            mtSinCosf(angle * 0.017453292f, &sine, &cosine);
             float scale = randf() * 0.8f + 0.5f;
             m_shake.m_x = scale * cosine;
             m_shake.m_z = 0.0f;
             m_shake.m_y = scale * sine;
         }
+    } else {
+        m_shake.m_x = 0.0f;
+        m_shake.m_y = 0.0f;
+        m_shake.m_z = 0.0f;
     }
 }
 

@@ -412,7 +412,7 @@ void stVillage::createObjGuest1(int index, int type) {
                 ground->setStageData(m_stageData);
                 ground->setSceneWork(&m_scene);
                 ground->setStateWork(&m_area);
-                ground->setStateSubWork(&m_motion[index + 1]);
+                ground->setStateSubWork(m_motion + 1 + index);
                 ground->setPosWork(&m_posGuest[index]);
                 ground->setPosGimmickWork(m_posGuest);
                 ground->setID(id);
@@ -446,14 +446,19 @@ void stVillage::createObjGuest1(int index, int type) {
                     ground->setRotY(-12.0f);
                     break;
                 }
-                if (index == 5) {
+                switch (index) {
+                case 4:
+                    if (list[6] == 0x14) {
+                        m_motion[5] = 5;
+                        ground->setPosWork(&m_posGuest[9]);
+                    }
+                    break;
+                case 5:
                     if (list[6] == 0x14) {
                         m_motion[6] = 5;
                         ground->setPosWork(&m_posGuest[10]);
                     }
-                } else if (index < 5 && index > 3 && list[6] == 0x14) {
-                    m_motion[5] = 5;
-                    ground->setPosWork(&m_posGuest[9]);
+                    break;
                 }
             }
         }
@@ -738,7 +743,3 @@ void stVillage::selectScene() {
     }
 }
 
-GXColor stVillage::getFinalTechniqColor() {
-    u32 packed = 0x14000496;
-    return *reinterpret_cast<GXColor*>(&packed);
-}

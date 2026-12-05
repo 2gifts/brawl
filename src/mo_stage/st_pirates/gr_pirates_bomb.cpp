@@ -177,7 +177,7 @@ void grPiratesBomb::updateMove(float deltaFrame) {
                     }
                 }
                 Vec3f quake(0.0f, 0.0f, 0.0f);
-                cmReqQuake(cmQuake::Amplitude_L, &quake);
+                cmReqQuake(cmQuake::Amplitude_XL, &quake);
                 *m_fireWork = 2;
                 m_state = 0;
             } else {
