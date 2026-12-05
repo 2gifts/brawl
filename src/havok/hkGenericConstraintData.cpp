@@ -112,8 +112,10 @@ void hkVector4::setRotatedDir(const hkRotation& r, const hkVector4& v) {
 #pragma push
 #pragma auto_inline off // MATCH-ONLY: kept out of line for fn_802DCCC8, which calls it
 float hkGenericConstraintDataParameters::calcDeltaAngleAroundAxis(int axis, const u8* base) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     static const int s_axisTable[] = {1, 2, 0, 1, 2};
-    // TODO: clean up (80%: the target computes the axis + 1 index first; the basis types at 0x50/0x80 are guesses).
+    // TODO: clean up (the basis types at 0x50/0x80 are guesses).
     int i1 = s_axisTable[axis + 1];
     int i2 = s_axisTable[axis + 2];
     const hkVector4& a1 = ((const hkVector4*)(base + 0x50))[i1];

@@ -152,6 +152,8 @@ hkBool hkBoxBoxManifold::isComplete() const {
 void hkBoxBoxCollisionDetection::tryToAddPointOnEdge(hkBoxBoxManifold& manifold, int edgeA, int edgeB, int nextA,
                                                      int nextB, const hkVector4& normalA, const hkVector4& normalB,
                                                      hkReal minDist) {
+    // TODO: clean up (aligned dummy disables copy propagation to match codegen)
+    int dummy __attribute__((aligned(16))) = 0;
     hkVector4 dirB;
     hkVector4 dirA;
     dirA = normalA;
@@ -164,8 +166,8 @@ void hkBoxBoxCollisionDetection::tryToAddPointOnEdge(hkBoxBoxManifold& manifold,
     fcp.m_featureIdA = edgeA | 0x10 | (maskA << 4);
     fcp.m_featureIdB = edgeB + ((maskB ^ 0xe) << 4);
     addAdditionalEdgeHelper(manifold, fcp, minDist);
-    int bitA = 1 << (4 + (nextA == 0 ? 3 : (nextA == 1 ? 2 : (nextA == 2 ? 1 : 0))));
-    int bitB = 1 << (4 + (nextB == 0 ? 3 : (nextB == 1 ? 2 : (nextB == 2 ? 1 : 0))));
+    int bitA = 1 << (4 + (nextA == 0 ? 3 : (nextA == 1 ? 2 : 1)));
+    int bitB = 1 << (4 + (nextB == 0 ? 3 : (nextB == 1 ? 2 : 1)));
     fcp.m_featureIdA ^= bitA;
     addAdditionalEdgeHelper(manifold, fcp, minDist);
     fcp.m_featureIdB ^= bitB;

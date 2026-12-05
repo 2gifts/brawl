@@ -348,6 +348,8 @@ void hk2dAngConstraintAtom::buildJacobianFrom2dAngAtom(const hkConstraintQueryIn
 int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
                                                             const hkRotation& baseB, hk1dAngularLimitInfo& info,
                                                             hkConstraintQueryOut& out) const {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     if (m_isEnabled) {
         int zeroErrorAxisAOffset = lbl_8040F958[m_limitAxis + 1];
         int zeroErrorAxisBOffset = lbl_8040F958[m_limitAxis + 2];

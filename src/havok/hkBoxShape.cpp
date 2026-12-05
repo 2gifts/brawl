@@ -182,6 +182,8 @@ void hkBoxShape::calcStatistics(hkStatisticsCollector* collector) const {
 // outside the same face, or starts inside. The entering parameter grows and the leaving one shrinks over the faces
 // the ray crosses; the normal is the axis of the last entered face.
 hkBool hkBoxShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     HK_TIMER_BEGIN("rcBox");
     {
         hkVector4 radius;

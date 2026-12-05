@@ -38,6 +38,8 @@ static inline u16 hkGsk_vertexId(const hkVector4& v) {
 // TODO: clean up: the cache comes in as void* (the symbol name); its type is hkGskCache. Draft (35%): the target
 // keeps each sort variable in one register across the swaps; ours splits the live ranges.
 void hkGsk::exitAndExportCacheImpl(void* arg) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     hkGskCache& cache = *(hkGskCache*)arg;
     int dimA = m_dimA;
     int dimB = m_dimB;

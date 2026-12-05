@@ -132,7 +132,9 @@ hkResult hkBaseSystem::clearThreadResources() {
 
 #pragma dont_inline on
 hkResult hkBaseSystem::quit() {
-    bool initialized = s_initialized == 1;
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
+    char initialized = s_initialized == 1;
     if (initialized) {
         hkMultiThreadLock::staticQuit();
         quitSingletons();

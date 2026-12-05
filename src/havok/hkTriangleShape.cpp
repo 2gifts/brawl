@@ -218,6 +218,8 @@ extern "C" void fn_802D6804(float *a, void *m, float *out, float r)
 
 // The vertex furthest along the direction; w holds its byte offset from m_vertexA (the vertex id).
 void hkTriangleShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     hkVector4 dots;
     dots.x = direction.dot3(m_vertexA);
     dots.y = direction.dot3(m_vertexB);

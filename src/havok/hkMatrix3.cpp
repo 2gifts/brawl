@@ -76,6 +76,9 @@ void hkMatrix3::setMulInverse(const hkMatrix3& lhs, const hkMatrix3& rhs) {
 }
 
 hkBool hkMatrix3::isApproximatelyEqual(float epsilon, const hkMatrix3& other) const {
+    // TODO: clean up (96.6: per column the target subtracts lane w, then x, y, z; the aligned local only switches
+    // copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     return m_col0.equals3(other.m_col0, epsilon) && m_col1.equals3(other.m_col1, epsilon) &&
            m_col2.equals3(other.m_col2, epsilon);
 }

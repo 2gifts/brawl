@@ -272,6 +272,8 @@ void hk3AxisSweep::updateNodesAfterDelete(hkBpNode* nodes, int count, const hkBp
 // endpoint toggles a node's bit; a minimum inside our interval adds that node.
 void hk3AxisSweep::setBitsBasedOnXInterval(int count, int minKey, const hkBpNode& node,
                                          u32 id, u32* bits) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     int minIndex = node.m_index[4];
     int maxIndex = node.m_index[5];
     // The native implementation clears whole 128-bit vectors, including padding.

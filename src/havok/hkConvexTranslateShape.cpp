@@ -107,8 +107,9 @@ void hkConvexTranslateShape::getSupportingVertex(const hkVector4& direction, hkV
 }
 
 void hkConvexTranslateShape::convertVertexIdsToVertices(const u16* ids, int numIds, hkVector4* out) const {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     static_cast<hkConvexShape*>(m_childShape.m_childShape)->convertVertexIdsToVertices(ids, numIds, out);
-    // TODO: clean up: draft (73%); the target walks the vertices with a byte offset register, ours with a pointer.
     int i = 0;
     for (; numIds > 0; numIds--) {
         out[i].x += m_translation.x;

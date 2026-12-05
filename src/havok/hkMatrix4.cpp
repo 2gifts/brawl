@@ -34,6 +34,8 @@ void hkMatrix4::transpose() {
 
 // this = a * b. a gets transposed into a copy so each result is just a column dot a column
 void hkMatrix4::setMul(const hkMatrix4& a, const hkMatrix4& b) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     hkMatrix4 aTrans = a;
     aTrans.transpose();
 

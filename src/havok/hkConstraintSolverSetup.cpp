@@ -22,6 +22,8 @@ void hkConstraintSolverSetup::integrate(void* a, void* b, void* c) {
 }
 
 void hkConstraintSolverSetup::oneStepIntegrate(hkEntity** entities, int count, u8* base) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     for (int i = 0; i < count; i++) {
         hkEntity* entity = entities[i];
         u8* state = base + entity->m_solverData;
@@ -123,6 +125,8 @@ static inline char* hkSolverAlign16(char* p) {
 void hkConstraintSolverSetup::initializeSolverState(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
                                                     const hkConstraintQueryIn& constraintQueryIn, char* buffer,
                                                     int bufferSize, hkConstraintSolverResources& s) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     int size = bufferSize - bufferSize % 16;
     char* p = hkSolverAlign16(buffer);
     s.m_region0Begin = p;

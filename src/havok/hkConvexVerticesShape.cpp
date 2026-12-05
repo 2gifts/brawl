@@ -64,6 +64,8 @@ void hkConvexVerticesShape::getCollisionSpheresInfo(hkCollisionSpheresInfo* out)
 // Ray against the convex hull through its plane equations: the parameter where the ray enters the last front
 // plane is the hit, unless the ray leaves a back plane first.
 hkBool hkConvexVerticesShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     HK_TIMER_BEGIN("rcConvexVert");
     {
         hkReal enter = -1.0f;
