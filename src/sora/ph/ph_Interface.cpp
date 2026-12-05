@@ -439,8 +439,8 @@ extern "C" void initThread__12hkBaseSystemFP14hkThreadMemory(Object_vptr_0*);
 extern "C" void* sysAlloc__11phInterfaceFUlUl(int, int);
 extern "C" void gfMemFree__11phInterfaceFPv();
 extern "C" void errorReport__11phInterfaceFPCc(int);
-extern void* (*lbl_8059EF40)(int, int);
-extern void (*lbl_8059EF44)();
+extern void* (*g_hkMalloc)(int, int);
+extern void (*g_hkFree)();
 extern Object_vptr_0* lbl_805A0EB8;
 extern void* lbl_8059DC18;
 extern State* lbl_8049DEC8[32];
@@ -449,8 +449,8 @@ extern u8 lbl_805A0270;
 extern "C" void fn_8009A38C(Self* self) {
     if (!self->flag) {
         self->flag = 1;
-        lbl_8059EF40 = sysAlloc__11phInterfaceFUlUl;
-        lbl_8059EF44 = gfMemFree__11phInterfaceFPv;
+        g_hkMalloc = sysAlloc__11phInterfaceFUlUl;
+        g_hkFree = gfMemFree__11phInterfaceFPv;
         Object_vptr_0* p = (Object_vptr_0*)__nw__FUlQ25Heaps8HeapType(0xD34, 0xD);
         if (p) p = __ct__12hkPoolMemoryFv(p);
         Object_vptr_0* q = (Object_vptr_0*)__nw__FUlQ25Heaps8HeapType(0x320, 0xD);
