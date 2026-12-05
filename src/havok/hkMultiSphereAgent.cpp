@@ -103,14 +103,23 @@ void hkMultiSphereAgent::cleanup() {
 // target keeps their dead stack copies, col0 at the top and the translation lowest). Kept local to this unit: an
 // hkTransform::operator= of this form costs hkSweptTransformUtil::warpTo 30%.
 static inline void hkMultiSphereAgent_copyMotionState(hkMotionState& dst, const hkMotionState& src) {
-    hkVector4 c0 = src.m_transform.m_rotation.m_col0;
-    hkVector4 c1 = src.m_transform.m_rotation.m_col1;
-    hkVector4 c2 = src.m_transform.m_rotation.m_col2;
-    hkVector4 tr = src.m_transform.m_translation;
-    dst.m_transform.m_rotation.m_col0 = c0;
-    dst.m_transform.m_rotation.m_col1 = c1;
-    dst.m_transform.m_rotation.m_col2 = c2;
-    dst.m_transform.m_translation = tr;
+    hkVector4 tr;
+    hkRotation rot; // TODO: clean up: unused; MATCH-ONLY with the references below (stack layout and scheduling)
+    hkVector4 c2;
+    hkVector4 c1;
+    hkVector4 c0;
+    c0 = src.m_transform.m_rotation.m_col0;
+    c1 = src.m_transform.m_rotation.m_col1;
+    c2 = src.m_transform.m_rotation.m_col2;
+    tr = src.m_transform.m_translation;
+    const hkVector4& r0 = c0;
+    const hkVector4& r1 = c1;
+    const hkVector4& r2 = c2;
+    const hkVector4& r3 = tr;
+    dst.m_transform.m_rotation.m_col0 = r0;
+    dst.m_transform.m_rotation.m_col1 = r1;
+    dst.m_transform.m_rotation.m_col2 = r2;
+    dst.m_transform.m_translation = r3;
     dst.m_sweptTransform = src.m_sweptTransform;
     dst.m_deltaAngle = src.m_deltaAngle;
     dst.m_objectRadius = src.m_objectRadius;
