@@ -1705,3 +1705,28 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   static inline helper (fixes stack layout), and an empty-constructor local struct for the ray reproduce the target well.
 - K:/build/ft/rv.py UNIT FN VARFILE [LABEL]: region variants (START/END markers, V=[(label, text)]); write variant files with
   the Write tool, not shell heredocs (escaped newlines get mangled).
+
+## Session 2026-12-05 D2 (collision agents / continuous)
+- **String pool order is definition order:** a function whose timer strings land at a mid-pool label in the target
+  (objdiff shows `lbl_XXXX` vs `@stringBase0+N`) must be defined where the pool implies; moving collideInternal and
+  collideEntitiesBroadPhaseContinuous fixed their string addends. **HIGH**
+- **Declare-first, assign-later locals steer callee-saved/volatile numbering:** `T* children; u32 key; ... key = ...;
+  children = ...;` (hkConvexListBody ctor: 3 functions exact), `const u32* end;` declared up front
+  (hk3AxisSweep::reQuerySingleObject), swap through `first`/`cur` pointers declared first (toiCheckValidity). **HIGH**
+- **Operand load order:** the operand read into a local loads first; keep only that one in a local
+  (`u32 candidateMin = c->m_minYZ; if (((c->m_maxYZ - q->m_minYZ) | (q->m_maxYZ - candidateMin)) ...)`), or wrap both
+  operands in the same inline getter. **MED**
+- **`hkAddByteOffset(base, off)`** (hkAgent1nTrack.h) allocates differently from `base + off`; it fixed the
+  accumulator loops and hkAgentNnMachine_CreateAgent. **MED**
+- **`clrlwi r0,r0,24; extsb. r0,r0` before a branch** is `hkBool((char)(u8)(cmp))` (fn_80329A50); a bare `(u8)` gives
+  `clrlwi.` only. **MED**
+- **`hkBool ok = expr == -1; if (ok == false)`** gives the materialised hkBool test (toiCheckValidity). **LOW**
+- **Indexed copy instead of two walking pointers** (`dst[numKept] = src[k]`) matched the target's induction variables
+  in hkGskManifold_garbageCollect (99.06 -> 99.55). **LOW**
+- **A user-declared empty destructor (`~T() {}`)** on a stack struct makes MWCC emit the weak dtor plus the exception
+  action: rename the `dtor_XXXX` symbol for a rename-only win (hkMoppAabbCast::AabbCastInput). Weak dtors used only
+  by unwritten functions (hkLocalArray<u8>/<T*> in hkContinuousSimulation) cannot be forced out: explicit
+  instantiation (`template struct hkLocalArray<u8>;` or of the dtor) emits nothing for inline members. **MED**
+- **Unsolved: HK_TIMER_BEGIN register rotation** (base/limit/end r9/r7/r8 vs ours r8/r9/r7) in the big-frame functions
+  (hkBoxBoxAgent static queries, four hkBvTreeAgent functions, fn_80326EEC). Every macro spelling (RELOAD, accessors,
+  locals in either order) gives the same allocation; an inline function changes it but worse. **open**
