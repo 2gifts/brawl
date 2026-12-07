@@ -39,7 +39,6 @@ extern "C" void fn_8003F074(Matrix* mtx, float x, float y, float z); // HYPOTHES
 // The setter for the pitch of a sound (sndSystem, no name yet).
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // The base ground of the stage.
 class grKart : public grYakumono {

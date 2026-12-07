@@ -1005,7 +1005,7 @@ void grKartAttack::setAttackSide() {
 // came from (5 / 6).
 void grKartAttack::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     if (amount != 0.0f) {
         m_kart->m_life = m_kart->m_life - amount;
         if (m_kart->m_life < 0.0f) {

@@ -26,7 +26,6 @@
 #include <st_mariopast/gr_mariopast.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 // the stage that is played (sora_melee .bss)
 extern "C" Stage* lbl_27_bss_5668;
 // Matrix::setTrans (main, unnamed)

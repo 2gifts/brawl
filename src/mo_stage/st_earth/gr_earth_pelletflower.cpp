@@ -275,7 +275,7 @@ void grEarthPelletFlower::setHit() {
     yakumono->postInitialize();
     yakumono->activate(&pos, -1.0f, 0.0f);
     setYakumono(yakumono);
-    fn_27_263800(yakumono, 1, 0);
+    yakumono->setGlobalOffset(1, 0);
 }
 
 // The animations of the flower are bound with all their parts: the one of the index is looked for in the file, in every kind
@@ -315,7 +315,7 @@ void grEarthPelletFlower::setMotion(u32 animId, bool loop, bool force, float* fr
 void grEarthPelletFlower::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     if (m_pelletData != NULL) {
         float amount = damage->unk4;
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         if (damage->unk35 == 0) {
             m_pelletData->unk0C = m_pelletData->unk0C - amount;
             if (m_pelletData->unk0C < 0.0f) {

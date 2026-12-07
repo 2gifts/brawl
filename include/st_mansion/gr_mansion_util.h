@@ -9,7 +9,6 @@
 #include <yk/yakumono.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 static inline gmMeleeInitData* mansionMeleeInitData() {
     return &g_GameGlobal->m_modeMelee->m_meleeInitData;

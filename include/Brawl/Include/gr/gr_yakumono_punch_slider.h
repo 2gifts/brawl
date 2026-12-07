@@ -71,7 +71,11 @@ protected:
     int m_ballNodeIndex;
     int m_polyGlowNodeIndex;
     int m_292;
-    char _296[32];
+    // HYPOTHESIS: names; the constructor sets these (0x168, 0x174, 0x180, 0x184).
+    Vec3f m_unk168;
+    Vec3f m_unk174;
+    int m_unk180;
+    int m_unk184;
     soCollisionHitData m_hitData;
     soSet<soCollisionHitData> m_hitDataSet;
     ykDataGroup m_ykDataGroup;

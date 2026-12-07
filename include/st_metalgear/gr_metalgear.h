@@ -17,7 +17,6 @@
 #include <st_metalgear/st_metalgear.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // The base ground of the stage. It has only the state and the timer that most of the grounds use.
 class grMetalgear : public grYakumono {

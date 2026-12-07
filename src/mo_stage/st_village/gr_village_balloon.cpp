@@ -326,7 +326,7 @@ void grVillageBalloon::setHit() {
 // A fighter hit the balloon: the time it stays is shortened by the damage.
 void grVillageBalloon::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     m_wait -= amount;
     if (m_wait < 0.0f) {
         m_wait = 0.0f;

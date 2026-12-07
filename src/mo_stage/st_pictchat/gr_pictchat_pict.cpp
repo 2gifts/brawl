@@ -22,7 +22,6 @@
 #include <st_pictchat/gr_pictchat_anim.h>
 
 // Yakumono::clearAttackAll (sora_melee, unnamed)
-extern "C" void fn_27_263738(Yakumono* yakumono);
 
 // The attack of the pictures: a sphere on a node of the model, the same one every time (size, power, the way it throws).
 #define PICTCHAT_ATTACK(attack, size, power, vector, effect, fix, add, node, attribute, soundLevel, soundAttr, lrCheck, detection) \
@@ -339,7 +338,7 @@ void grPictchatPict::setHit() {
 
 void grPictchatPict::clearAttackAll() {
     if (m_yakumono != NULL) {
-        fn_27_263738(m_yakumono);
+        m_yakumono->clearAttackAll();
     }
 }
 

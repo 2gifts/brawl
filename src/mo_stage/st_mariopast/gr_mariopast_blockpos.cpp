@@ -32,7 +32,6 @@
 #include <st_mariopast/gr_mariopast.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 // itManager::lotCreateItem (sora_melee, unnamed)
 extern "C" void fn_27_2AA7AC(itManager* manager, ItemKind kind, int lotId, Vec3f* pos, int a, int b, int c);
 // the stage that is played (sora_melee .bss)

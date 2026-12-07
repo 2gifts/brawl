@@ -501,7 +501,7 @@ void grGreenhillBreak::setMotion(u32 animId, bool shouldLoop, bool force, float*
 // A fighter hit the piece: the damage wears the piece down, and while it is hit the dust effect is replayed.
 void grGreenhillBreak::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float damageAdd = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
 
     unk170 -= damageAdd;
     if (unk170 < 0.0f) {
