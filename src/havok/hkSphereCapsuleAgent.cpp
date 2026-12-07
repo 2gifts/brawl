@@ -26,6 +26,12 @@
 #include <havok/hkSymmetricAgentFlipCollectors.h>
 #include <havok/hkShapeType.h>
 #include <havok/hkCollisionDispatcher.h>
+#include <havok/hkCapsuleShape.h>
+#include <havok/hkSphereShape.h>
+#include <havok/hkCdBodyPairCollector.h>
+#include <havok/hkCollideTriangleUtil.h>
+#include <havok/hkMonitorStream.h>
+#include <havok/hkTransform.h>
 
 // Stand-ins for the symmetric linear cast (staticLinearCast, not written yet) and the linear cast of other units.
 void hkSphereCapsuleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
@@ -62,6 +68,61 @@ void hkSphereCapsuleAgent::cleanup() {
         ((hkContactMgr*)unk8)->removeContactPoint(slot);
     }
     delete this;
+}
+
+// Havok's hkTransform assignment: all four columns are read before any is written.
+static inline void hkSphereCapsuleAgent_copyTransform(hkTransform& out, const hkTransform& t) {
+    hkVector4 c0, c1, c2, tr;
+    c0.x = t.m_rotation.m_col0.x; c0.y = t.m_rotation.m_col0.y; c0.z = t.m_rotation.m_col0.z; c0.w = t.m_rotation.m_col0.w;
+    c1.x = t.m_rotation.m_col1.x; c1.y = t.m_rotation.m_col1.y; c1.z = t.m_rotation.m_col1.z; c1.w = t.m_rotation.m_col1.w;
+    c2.x = t.m_rotation.m_col2.x; c2.y = t.m_rotation.m_col2.y; c2.z = t.m_rotation.m_col2.z; c2.w = t.m_rotation.m_col2.w;
+    tr.x = t.m_translation.x; tr.y = t.m_translation.y; tr.z = t.m_translation.z; tr.w = t.m_translation.w;
+    out.m_rotation.m_col0.x = c0.x; out.m_rotation.m_col0.y = c0.y; out.m_rotation.m_col0.z = c0.z; out.m_rotation.m_col0.w = c0.w;
+    out.m_rotation.m_col1.x = c1.x; out.m_rotation.m_col1.y = c1.y; out.m_rotation.m_col1.z = c1.z; out.m_rotation.m_col1.w = c1.w;
+    out.m_rotation.m_col2.x = c2.x; out.m_rotation.m_col2.y = c2.y; out.m_rotation.m_col2.z = c2.z; out.m_rotation.m_col2.w = c2.w;
+    out.m_translation.x = tr.x; out.m_translation.y = tr.y; out.m_translation.z = tr.z; out.m_translation.w = tr.w;
+}
+
+// Havok's hkVector4Util::transformPoints: out[i] = t * in[i] through a copy of the transform.
+static inline void hkSphereCapsuleAgent_transformPoints(const hkTransform& t, const hkVector4* in, int n, hkVector4* out) {
+    hkTransform unaliased;
+    hkSphereCapsuleAgent_copyTransform(unaliased, t);
+    for (int i = 0; i < n; i++) {
+        hkVector4& o = out[i];
+        hkReal z = in[i].z;
+        hkReal y = in[i].y;
+        hkReal x = in[i].x;
+        o.x = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
+        o.y = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
+        o.z = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
+        o.w = 0.0f;
+    }
+}
+
+// The pair penetrates when the sphere centre is closer to the capsule's segment (in world space) than the sum of
+// the radii.
+void hkSphereCapsuleAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
+                                                 void* collector) {
+    HK_TIMER_BEGIN("SphereCapsule");
+    const hkSphereShape* sphereA = (const hkSphereShape*)bodyA.getShape();
+    const hkCapsuleShape* capsB = (const hkCapsuleShape*)bodyB.getShape();
+
+    const hkTransform& tB = bodyB.getTransform();
+    const hkVector4& posA = bodyA.getTransform().m_translation;
+    hkVector4 posB[2];
+    hkSphereCapsuleAgent_transformPoints(tB, &capsB->m_vertexA, 2, posB);
+
+    hkVector4 closestPoint;
+    hkCollideTriangleUtil::closestPointLineSeg(posA, posB[0], posB[1], closestPoint);
+    hkVector4 aMinusB;
+    aMinusB.setSub4(closestPoint, posA);
+    hkReal capsRadius = capsB->m_radius;
+    hkReal sphereRadius = sphereA->m_radius;
+    const hkReal radiusSum = sphereRadius + capsRadius;
+    if (aMinusB.lengthSquared3() < radiusSum * radiusSum) {
+        ((hkCdBodyPairCollector*)collector)->addCdBodyPair(bodyA, bodyB);
+    }
+    HK_TIMER_END();
 }
 
 void hkSphereCapsuleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
