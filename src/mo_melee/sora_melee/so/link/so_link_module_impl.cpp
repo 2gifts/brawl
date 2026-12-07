@@ -870,6 +870,8 @@ void soLinkModuleImpl::setModelConstraintAttribute(u32 index, bool enable) {
 }
 
 void soLinkModuleImpl::setModelConstraintPosOrt(u32 modelConstraintNo, int modelConstraintNode, int modelConstraintTargetNode, u16 modelConstraintFlag, bool modelConstraintAttribute) {
+    u32 taskId;
+    u32 parentTaskId;
     soLinkConnection& connection = m_connections->at(modelConstraintNo);
     int correctedNode = m_moduleAccesser->getModelModule().getCorrectNodeId(modelConstraintNode);
     m_moduleAccesser->getModelModule().getNodeGlobalPosition(correctedNode, false);
@@ -880,7 +882,7 @@ void soLinkModuleImpl::setModelConstraintPosOrt(u32 modelConstraintNo, int model
     m_modelConstraintNode = correctedNode;
     m_modelConstraintTargetNode = parentImpl->m_moduleAccesser->getModelModule().getCorrectNodeId(modelConstraintTargetNode);
     m_modelConstraintFlag.m_mask = modelConstraintFlag;
-    if (parent->isModelConstraint() == true && parent->getParentTaskId(parent->getModelConstraintNo()) == getOwner()->m_taskId) {
+    if (parent->isModelConstraint() == true && (taskId = getOwner()->m_taskId, parentTaskId = parent->getParentTaskId(parent->getModelConstraintNo()), parentTaskId == taskId)) {
         m_isModelConstraintMutual = true;
     } else {
         m_isModelConstraintMutual = false;
