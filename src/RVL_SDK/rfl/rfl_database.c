@@ -4,7 +4,6 @@ extern void* RFLiGetDBManager(void);
 extern void* RFLiGetHDBManager(void);
 extern void* MEMAllocFromExpHeapEx(void* heap, u32 size, int align);
 extern void RFLiClearDBBuffer(void);
-extern void convertRaw2InfoCore__803D4E0C(void* raw, void* info);
 extern int RFLAvailable(void);
 extern int RFLiNeedRepairError(void);
 extern int RFLiNotFoundError(void);
@@ -12,6 +11,322 @@ extern int RFLiIsValidID(void* arg0);
 extern u32 fn_803D5B90(void* info);
 extern void* memset(void*, int, unsigned long);
 extern void* memcpy(void*, const void*, unsigned long);
+
+// Layouts follow RVLFaceLib's RFLiCharData / RFLiCharInfo.
+typedef struct RFLiCharData {
+    u16 padding0 : 1;
+    u16 sex : 1;
+    u16 birthMonth : 4;
+    u16 birthDay : 5;
+    u16 favoriteColor : 4;
+    u16 favorite : 1;
+    u16 name[10];        // at 0x2
+    u8 height;           // at 0x16
+    u8 build;            // at 0x17
+    u8 createID[8];      // at 0x18
+    u16 faceType : 3;    // at 0x20
+    u16 faceColor : 3;
+    u16 faceTex : 4;
+    u16 padding2 : 3;
+    u16 localonly : 1;
+    u16 type : 2;
+    u16 hairType : 7;    // at 0x22
+    u16 hairColor : 3;
+    u16 hairFlip : 1;
+    u16 padding3 : 5;
+    u16 eyebrowType : 5; // at 0x24
+    u16 eyebrowRotate : 5;
+    u16 padding4 : 6;
+    u16 eyebrowColor : 3; // at 0x26
+    u16 eyebrowScale : 4;
+    u16 eyebrowY : 5;
+    u16 eyebrowX : 4;
+    u16 eyeType : 6;     // at 0x28
+    u16 eyeRotate : 5;
+    u16 eyeY : 5;
+    u16 eyeColor : 3;    // at 0x2A
+    u16 eyeScale : 4;
+    u16 eyeX : 4;
+    u16 padding5 : 5;
+    u16 noseType : 4;    // at 0x2C
+    u16 noseScale : 4;
+    u16 noseY : 5;
+    u16 padding6 : 3;
+    u16 mouthType : 5;   // at 0x2E
+    u16 mouthColor : 2;
+    u16 mouthScale : 4;
+    u16 mouthY : 5;
+    u16 glassType : 4;   // at 0x30
+    u16 glassColor : 3;
+    u16 glassScale : 4;
+    u16 glassY : 5;
+    u16 mustacheType : 2; // at 0x32
+    u16 beardType : 2;
+    u16 beardColor : 3;
+    u16 beardScale : 4;
+    u16 beardY : 5;
+    u16 moleType : 1;    // at 0x34
+    u16 moleScale : 4;
+    u16 moleY : 5;
+    u16 moleX : 5;
+    u16 padding8 : 1;
+    u16 creatorName[10]; // at 0x36
+} RFLiCharData;
+
+typedef struct RFLiCharInfo {
+    struct {
+        u16 type : 3;
+        u16 color : 3;
+        u16 texture : 4;
+        u16 padding : 6;
+    } faceline; // at 0x0
+    struct {
+        u16 type : 7;
+        u16 color : 3;
+        u16 flip : 1;
+        u16 padding : 5;
+    } hair; // at 0x2
+    struct {
+        u32 type : 6;
+        u32 color : 3;
+        u32 scale : 4;
+        u32 rotate : 5;
+        u32 x : 4;
+        u32 y : 5;
+        u32 padding : 5;
+    } eye; // at 0x4
+    struct {
+        u32 type : 5;
+        u32 color : 3;
+        u32 scale : 4;
+        u32 rotate : 5;
+        u32 x : 4;
+        u32 y : 5;
+        u32 padding : 6;
+    } eyebrow; // at 0x8
+    struct {
+        u16 type : 4;
+        u16 scale : 4;
+        u16 y : 5;
+        u16 padding : 3;
+    } nose; // at 0xC
+    struct {
+        u16 type : 5;
+        u16 color : 2;
+        u16 scale : 4;
+        u16 y : 5;
+    } mouth; // at 0xE
+    struct {
+        u16 mustache : 2;
+        u16 type : 2;
+        u16 color : 3;
+        u16 scale : 4;
+        u16 y : 5;
+    } beard; // at 0x10
+    struct {
+        u16 type : 4;
+        u16 color : 3;
+        u16 scale : 4;
+        u16 y : 5;
+    } glass; // at 0x12
+    struct {
+        u16 type : 1;
+        u16 scale : 4;
+        u16 x : 5;
+        u16 y : 5;
+        u16 padding : 1;
+    } mole; // at 0x14
+    struct {
+        u8 height;
+        u8 build;
+    } body; // at 0x16
+    struct {
+        u16 name[11];    // at 0x18
+        u16 creator[11]; // at 0x2E
+        u16 sex : 1;     // at 0x44
+        u16 bmonth : 4;
+        u16 bday : 5;
+        u16 color : 4;
+        u16 favorite : 1;
+        u16 localOnly : 1;
+    } personal; // at 0x18
+    u8 createID[8]; // at 0x46
+} RFLiCharInfo;
+
+static void convertRaw2InfoCore_(const RFLiCharData* raw, RFLiCharInfo* info) {
+    info->faceline.type = raw->faceType;
+    info->faceline.color = raw->faceColor;
+    info->faceline.texture = raw->faceTex;
+
+    info->hair.type = raw->hairType;
+    info->hair.color = raw->hairColor;
+    info->hair.flip = raw->hairFlip;
+
+    info->eye.type = raw->eyeType;
+    info->eye.color = raw->eyeColor;
+    info->eye.scale = raw->eyeScale;
+    info->eye.rotate = raw->eyeRotate;
+    info->eye.x = raw->eyeX;
+    info->eye.y = raw->eyeY;
+
+    info->eyebrow.type = raw->eyebrowType;
+    info->eyebrow.color = raw->eyebrowColor;
+    info->eyebrow.scale = raw->eyebrowScale;
+    info->eyebrow.rotate = raw->eyebrowRotate;
+    info->eyebrow.x = raw->eyebrowX;
+    info->eyebrow.y = raw->eyebrowY;
+
+    info->nose.type = raw->noseType;
+    info->nose.scale = raw->noseScale;
+    info->nose.y = raw->noseY;
+
+    info->mouth.type = raw->mouthType;
+    info->mouth.color = raw->mouthColor;
+    info->mouth.scale = raw->mouthScale;
+    info->mouth.y = raw->mouthY;
+
+    info->beard.mustache = raw->mustacheType;
+    info->beard.type = raw->beardType;
+    info->beard.color = raw->beardColor;
+    info->beard.scale = raw->beardScale;
+    info->beard.y = raw->beardY;
+
+    info->glass.type = raw->glassType;
+    info->glass.color = raw->glassColor;
+    info->glass.scale = raw->glassScale;
+    info->glass.y = raw->glassY;
+
+    info->mole.type = raw->moleType;
+    info->mole.scale = raw->moleScale;
+    info->mole.x = raw->moleX;
+    info->mole.y = raw->moleY;
+
+    info->body.height = raw->height;
+    info->body.build = raw->build;
+
+    memcpy(info->personal.name, raw->name, sizeof(raw->name));
+    info->personal.name[10] = 0;
+    memcpy(info->createID, raw->createID, sizeof(raw->createID));
+
+    info->personal.sex = raw->sex;
+    info->personal.bmonth = raw->birthMonth;
+    info->personal.bday = raw->birthDay;
+    info->personal.color = raw->favoriteColor;
+    info->personal.favorite = raw->favorite;
+    info->personal.localOnly = raw->localonly;
+}
+
+// Layout follows RVLFaceLib's RFLiCtrlBuf / RFLiCtrlBufManager.
+typedef struct RFLiCtrlBuf {
+    u32 identifier;         // at 0x0
+    u16 secretFlag;         // at 0x4
+    u16 padding;            // at 0x6
+    RFLiCharData data[10];  // at 0x8
+    u16 deleted;            // at 0x2EC
+    u16 checksum;           // at 0x2EE
+} RFLiCtrlBuf;
+
+typedef struct RFLiCtrlBufManager {
+    RFLiCtrlBuf* buffer[4];     // at 0x0
+    BOOL loaded[4];             // at 0x10
+    RFLiCtrlBuf* replaceBuf[2]; // at 0x20
+    BOOL read;                  // at 0x28
+    u8 file[0x14];              // at 0x2C
+    void* tempBuffer;           // at 0x40
+    void* readBuffer;           // at 0x44
+    void* writeBuffer;          // at 0x48
+    u16 writeSize;              // at 0x4C
+    u16 writeOffset;            // at 0x4E
+    u16 deleted;                // at 0x50
+    s32 writeChan;              // at 0x54
+    const void* writeDeleteList; // at 0x58
+    u16 readSize;               // at 0x5C
+    u16 currPos;                // at 0x5E
+    BOOL readIsChMode;          // at 0x60
+    u8 writeCount;              // at 0x64
+    u16 rwLen;                  // at 0x66
+    u8 retry;                   // at 0x68
+    u8* verifyBuffer;           // at 0x6C
+    u8 hiddenMDB[0x18];         // at 0x70
+} RFLiCtrlBufManager;
+
+extern RFLiCtrlBufManager* RFLiGetCtrlBufManager(void);
+extern u32 RFLGetMiddleDBBufferSize(u16 num);
+extern void RFLInitMiddleDB(void* db, int type, void* buf, u16 num);
+void RFLiConvertRaw2Info(const RFLiCharData* raw, RFLiCharInfo* info);
+
+static void initCtrlBuf_(RFLiCtrlBuf* buf) {
+    int i;
+
+    buf->identifier = 'RNCD';
+    buf->secretFlag = 0;
+    buf->deleted = 0;
+    buf->checksum = 0;
+
+    for (i = 0; i < 10; i++) {
+        memset(&buf->data[i], 0, sizeof(RFLiCharData));
+    }
+}
+
+void RFLiInitCtrlBuf(void* heap) {
+    RFLiCtrlBufManager* mgr = RFLiGetCtrlBufManager();
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        mgr->buffer[i] = MEMAllocFromExpHeapEx(heap, sizeof(RFLiCtrlBuf), 32);
+        initCtrlBuf_(mgr->buffer[i]);
+        mgr->loaded[i] = FALSE;
+    }
+
+    mgr->replaceBuf[0] = MEMAllocFromExpHeapEx(heap, sizeof(RFLiCtrlBuf), 32);
+    initCtrlBuf_(mgr->replaceBuf[0]);
+    mgr->replaceBuf[1] = MEMAllocFromExpHeapEx(heap, sizeof(RFLiCtrlBuf), 32);
+    initCtrlBuf_(mgr->replaceBuf[1]);
+
+    mgr->readBuffer = NULL;
+    mgr->writeBuffer = NULL;
+    mgr->writeChan = -1;
+    mgr->read = TRUE;
+    mgr->verifyBuffer = NULL;
+
+    RFLInitMiddleDB(mgr->hiddenMDB, 0,
+                    MEMAllocFromExpHeapEx(heap, RFLGetMiddleDBBufferSize(10), 32),
+                    10);
+}
+
+BOOL RFLiGetControllerData(RFLiCharInfo* info, s32 chan, u16 index,
+                           BOOL allowHidden) {
+    RFLiCtrlBufManager* mgr;
+    RFLiCtrlBuf* buf;
+    u16 mask;
+
+    if (chan < 0 || chan >= 4) {
+        return FALSE;
+    }
+    if (index >= 10) {
+        return FALSE;
+    }
+
+    mgr = RFLiGetCtrlBufManager();
+    if (mgr == NULL) {
+        return FALSE;
+    }
+    if (!mgr->loaded[chan]) {
+        return FALSE;
+    }
+
+    buf = mgr->buffer[chan];
+    mask = 1 << index;
+    if (!RFLiIsValidID(buf->data[index].createID)) {
+        return FALSE;
+    }
+    if (!allowHidden && (buf->secretFlag & mask)) {
+        return FALSE;
+    }
+
+    RFLiConvertRaw2Info(&buf->data[index], info);
+    return TRUE;
+}
 
 void RFLiInitHiddenDatabase(void) {
     u32* manager = RFLiGetHDBManager();
@@ -61,23 +376,28 @@ u8* RFLiGetCharData(u32 index) {
     if (!RFLiIsValidID(raw + 0x18)) {
         return NULL;
     }
-    convertRaw2InfoCore__803D4E0C(raw, info);
+    convertRaw2InfoCore_((const RFLiCharData*)raw, (RFLiCharInfo*)info);
     memcpy(info + 0x2E, raw + 0x36, 0x14);
     *(u16*)(info + 0x42) = 0;
     return fn_803D5B90(info) ? raw : NULL;
 }
 
-void RFLiConvertRaw2Info(u8* raw, u8* info) {
-    convertRaw2InfoCore__803D4E0C(raw, info);
-    memcpy(info + 0x2E, raw + 0x36, 0x14);
-    *(u16*)(info + 0x42) = 0;
+#pragma push
+#pragma auto_inline off // the controller code calls these out of line
+void RFLiConvertRaw2Info(const RFLiCharData* raw, RFLiCharInfo* info) {
+    convertRaw2InfoCore_(raw, info);
+    memcpy(info->personal.creator, raw->creatorName, sizeof(raw->creatorName));
+    info->personal.creator[10] = 0;
 }
 
-void RFLiConvertHRaw2Info(u8* raw, u8* info) {
-    convertRaw2InfoCore__803D4E0C(raw, info);
-    memset(info + 0x2E, 0, 0x14);
-    *(u16*)(info + 0x42) = 0;
-    *(u16*)(info + 0x44) &= ~0x7FC0;
+#pragma pop
+
+void RFLiConvertHRaw2Info(const RFLiCharData* raw, RFLiCharInfo* info) {
+    convertRaw2InfoCore_(raw, info);
+    memset(info->personal.creator, 0, sizeof(raw->creatorName));
+    info->personal.creator[10] = 0;
+    info->personal.bmonth = 0;
+    info->personal.bday = 0;
 }
 
 void RFLiConvertRaw2HRaw(u8* raw, u8* hraw) {
@@ -95,6 +415,8 @@ BOOL RFLIsAvailableOfficialData(u32 index) {
 
 // TODO: clean up, give variables real names
 /* jj_803D521C */
+#pragma push
+#pragma auto_inline off
 int RFLiIsValidID(void* arg0) {
     int var_r4;
     if (arg0 == NULL)
@@ -104,6 +426,7 @@ int RFLiIsValidID(void* arg0) {
         var_r4 = 1;
     return var_r4;
 }
+#pragma pop
 
 /* jj_803D51A4 */
 
