@@ -528,6 +528,28 @@ public:
                 }
             }
         }
+#elif defined(SO_PRESENTER_CTOR_CHECKED_LOOKUP)
+        // MATCH-ONLY (opt-in): the log event presenter's global (so_log_event_C5EB0) spells the lookup out with the
+        // result local declared first and the manager fetched after the unit ID; checked against its static initializer.
+        if (m_manageID > 0) {
+            soInstanceManagerFullProperty<T*>* result;
+            if (m_manageID > -1 && checkManageId()) {
+                if (soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 0) {
+                    m_obsrvrList = nullptr;
+                } else {
+                    soEventManager* mgr;
+                    s16 uid = m_unitID;
+                    mgr = soEventSystem::getInstance()->getManager(m_manageID);
+                    if (mgr->getObserverCapacity(uid) == 0) {
+                        result = NULL;
+                    } else {
+                        soEventUnitWrapper<T>* wrapper = dynamic_cast<soEventUnitWrapper<T>*>(mgr->getEventUnit(uid));
+                        result = (!wrapper) ? NULL : wrapper->getObserverListSub();
+                    }
+                    m_obsrvrList = result;
+                }
+            }
+        }
 #elif defined(FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID)
         // The Pokemon Trainer unit keeps the older spelling of the lookup: instantiating lookupObserverList there stops
         // MWCC on an internal compiler error (CTemplateTools.c line 256).

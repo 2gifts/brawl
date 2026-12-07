@@ -198,9 +198,11 @@ public:
 };
 static_assert(sizeof(soJostleModuleImpl) == 0x4C, "Class is wrong size!");
 
+#ifndef FT_ABNORMAL_MODULE_IMPL_FULL // the full class: ft/ft_abnormal_module_impl.h
 FT_DOL_POLY_BEGIN(ftAbnormalModuleImpl, 0x68);
     ftAbnormalModuleImpl(soModuleAccesser* acc);
 FT_DOL_POLY_END;
+#endif
 
 FT_DOL_POLY_BEGIN(ftGlowModuleImpl, 0x180);
     ftGlowModuleImpl(soModuleAccesser* acc);
