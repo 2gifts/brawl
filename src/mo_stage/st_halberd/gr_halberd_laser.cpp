@@ -4,6 +4,7 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+#define MT_VEC3F_SUB_ASCENDING // MATCH-ONLY: the laser subtracts its node position with ascending registers
 
 #include <ai/ai_mgr.h>
 #include <cm/cm_quake.h>
@@ -256,14 +257,13 @@ void grHalberdLaser::setHit() {
 void grHalberdLaser::setAttack() {
     if (m_attackOn != 1) {
         soCollisionAttackData attack(1.0f);
-        Vec3f offset;
-        offset.m_x = m_posTgtWork->m_x - m_mtxWork->m[0][3];
-        offset.m_y = m_posTgtWork->m_y - m_mtxWork->m[1][3];
-        offset.m_z = m_posTgtWork->m_z - m_mtxWork->m[2][3];
-        float length = grHalberdLength(offset.m_z, offset.m_x, offset.m_y);
-        offset.m_z = length * 1.0f;
-        offset.m_x = length * 0.0f;
-        offset.m_y = offset.m_x;
+        Vec3f offset = m_mtxWork->getTranslation();
+        offset = *m_posTgtWork - offset;
+        float length = grHalberdLength(offset.m_x, offset.m_y, offset.m_z);
+        offset.m_x = 0.0f;
+        offset.m_y = 0.0f;
+        offset.m_z = 1.0f;
+        offset.scale(length);
 
         setAttackGimmickDetails(&attack, 20.0f, 1.0f, 1.0f, 1.0f,
             1, &offset, 45, 100, 10, 0, m_nodeIndex,
@@ -281,14 +281,13 @@ void grHalberdLaser::setAttack() {
 void grHalberdLaser::setAttackFinal() {
     if (m_attackOn != 1) {
         soCollisionAttackData attack(1.0f);
-        Vec3f offset;
-        offset.m_x = m_posTgtWork->m_x - m_mtxWork->m[0][3];
-        offset.m_y = m_posTgtWork->m_y - m_mtxWork->m[1][3];
-        offset.m_z = m_posTgtWork->m_z - m_mtxWork->m[2][3];
-        float length = grHalberdLength(offset.m_z, offset.m_x, offset.m_y);
-        offset.m_z = length * 1.0f;
-        offset.m_x = length * 0.0f;
-        offset.m_y = offset.m_x;
+        Vec3f offset = m_mtxWork->getTranslation();
+        offset = *m_posTgtWork - offset;
+        float length = grHalberdLength(offset.m_x, offset.m_y, offset.m_z);
+        offset.m_x = 0.0f;
+        offset.m_y = 0.0f;
+        offset.m_z = 1.0f;
+        offset.scale(length);
 
         setAttackGimmickDetails(&attack, 30.0f, 1.0f, 1.0f, 1.0f,
             5, &offset, 45, 150, 0, 80, m_nodeIndex,

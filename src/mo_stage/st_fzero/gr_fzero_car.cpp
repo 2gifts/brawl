@@ -454,37 +454,33 @@ void grFzeroNode::updateActive(float deltaFrame) {
         m_state = 1;
         // fall through
     case 1: {
-        u8* stateWork = m_stateWork;
-        if (*stateWork == 6) {
-            u8 motion = grFzeroNodeMotionOfScene(*m_sceneWork);
+        if (*m_stateWork == 6) {
+            u32 motion = grFzeroNodeMotionOfScene(*m_sceneWork);
             bool keep = false;
-            if (motion == 5) {
+            if ((u8)motion == 5) {
                 keep = true;
-            } else {
-                u8 current = m_motionId;
-                if (motion == current) {
-                    keep = true;
-                } else if (motion == 0) {
-                    if (m_motionTimer < 3600.0f && current == 4) {
-                        keep = true;
-                    }
-                } else if (m_motionTimer < 3600.0f && current == (u8)(motion - 1)) {
+            } else if ((u8)motion == m_motionId) {
+                keep = true;
+            } else if ((u8)motion == 0) {
+                if (m_motionTimer < 3600.0f && m_motionId == 4) {
                     keep = true;
                 }
+            } else if (m_motionTimer < 3600.0f && m_motionId == (u8)(motion - 1)) {
+                keep = true;
             }
             if (!keep) {
-                *stateWork = 7;
+                *m_stateWork = 7;
                 m_state = 2;
             } else {
-                *stateWork = 8;
+                *m_stateWork = 8;
             }
         }
         break;
     }
     case 2:
         if (*m_stateWork == 7) {
-            u8 motion = grFzeroNodeMotionOfScene(*m_sceneWork);
-            setMotion(motion, 0, 1, &m_animFrames);
+            u32 motion = grFzeroNodeMotionOfScene(*m_sceneWork);
+            setMotion((u8)motion, 0, 1, &m_animFrames);
             *m_motionWork = motion;
             m_motionId = motion;
             m_motionTimer = 0.0f;
