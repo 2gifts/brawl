@@ -567,6 +567,14 @@ public:
         return *this * (1 / c);
 #endif
     }
+#if defined(MT_VEC3F_DIV_SCALE) && defined(MT_VEC3F_DIV_CONST)
+    // The same scale for a const vector (the motion module's const getters).
+    Vec3f operator/(const float c) const {
+        Vec3f res;
+        Vec3fScale(&res, this, 1 / c);
+        return res;
+    }
+#endif
 
     Vec3f& operator+=(const Vec3f& v)
 #ifdef MT_VEC3F_OPERATORS_NOINLINE
