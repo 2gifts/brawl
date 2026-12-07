@@ -5,6 +5,10 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+#define MT_VEC3F_SUB_COMPACT // BYTES: the differences of grKartVecDistance keep within three FPRs
+#define MT_VEC3F_SUB_COMPACT_ASCENDING
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // BYTES: the paired-single subtract and sum of setCtrlPosSideRate take fresh registers
+#define MT_VEC3F_ADD_FRESH_REGS
 
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
@@ -26,6 +30,13 @@ void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* obj, u32 timing);
 void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* obj, u32 op);
 void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl*, u32, const Matrix*);
 
+// The distance between two points: the length of a - b (the difference is a local of the inline function).
+static inline float grKartVecDistance(Vec3f& a, Vec3f& b) {
+    Vec3f diff;
+    Vec3fSub(&diff, &a, &b);
+    return grKartVecLength(diff);
+}
+
 // MATCH-ONLY: the members of grFixedPathCollection are private
 struct grKartPathView {
     u32 m_count;
@@ -40,27 +51,41 @@ void grKartKartScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object) {
 // The matrix of the node (the kart) is moved to the origin, turned around X and Z (the rotation is in degrees), made a bit
 // bigger and moved back.
 void grKartKartScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info) {
-    if (object != NULL && timing != 3 && timing < 3 && timing != 1 && timing >= 1) {
-        nw4r::math::VEC3 trans;
-        nw4r::math::VEC3 scale;
-        scale.z = 1.1f;
-        scale.y = 1.1f;
-        scale.x = 1.1f;
-        nw4r::math::MTX34 local;
-        nw4r::math::MTX34 rot;
-        object->GetMtx(nw4r::g3d::ScnObj::MTX_WORLD, &local);
-        trans.x = -m_pos.m_x;
-        trans.y = -m_pos.m_y;
-        trans.z = -m_pos.m_z;
-        PSMTXTransApply(local, local, trans.x, trans.y, trans.z);
-        nw4r::math::MTX34RotXYZFIdx(&rot, 0.7111111f * m_rot.m_x, 0.0f, 0.7111111f * m_rot.m_z);
-        PSMTXScaleApply(rot, rot, scale.x, scale.y, scale.z);
-        PSMTXConcat(rot, local, local);
-        trans.x = m_pos.m_x;
-        trans.y = m_pos.m_y;
-        trans.z = m_pos.m_z;
-        PSMTXTransApply(local, local, trans.x, trans.y, trans.z);
-        ScnMdl_SetNodeMtx(reinterpret_cast<nw4r::g3d::ScnMdl*>(object), 1, reinterpret_cast<Matrix*>(&local));
+    // MATCH-ONLY: puts the zero first in the literal pool of the unit (the original refers to it before any other constant).
+    float unused = 0.0f;
+    if (object != NULL) {
+        switch (timing) {
+        case 1: {
+            break;
+        }
+        case 2: {
+            nw4r::math::VEC3 trans;
+            nw4r::math::VEC3 scale;
+            scale.z = 1.1f;
+            scale.y = 1.1f;
+            scale.x = 1.1f;
+            nw4r::math::MTX34 local;
+            nw4r::math::MTX34 rot;
+            nw4r::g3d::ScnMdl* mdl = static_cast<nw4r::g3d::ScnMdl*>(object);
+            mdl->GetMtx(nw4r::g3d::ScnObj::MTX_WORLD, &local);
+            trans.x = -m_pos.m_x;
+            trans.y = -m_pos.m_y;
+            trans.z = -m_pos.m_z;
+            PSMTXTransApply(local, local, trans.x, trans.y, trans.z);
+            nw4r::math::MTX34RotXYZDeg(&rot, m_rot.m_x, 0.0f, m_rot.m_z);
+            PSMTXScaleApply(rot, rot, scale.x, scale.y, scale.z);
+            PSMTXConcat(rot, local, local);
+            trans.x = m_pos.m_x;
+            trans.y = m_pos.m_y;
+            trans.z = m_pos.m_z;
+            PSMTXTransApply(local, local, trans.x, trans.y, trans.z);
+            ScnMdl_SetNodeMtx(mdl, 1, reinterpret_cast<Matrix*>(&local));
+            break;
+        }
+        case 4: {
+            break;
+        }
+        }
     }
 }
 
@@ -131,44 +156,199 @@ void grKartKart::update(float deltaFrame) {
 // Drives the kart along the curves of the path. It comes in when its state is 0, drives (1 = flat, 2 = up, 3 = down) and is
 // thrown to the side when it is hit (5 / 6), until it leaves the picture and waits to come back (state 7 of the kart).
 void grKartKart::updateMove(float deltaFrame) {
+    u32 pointNum;
     stKartData* param = static_cast<stKartData*>(getStageData());
     if (param == NULL) {
         return;
     }
     stKartState* kart = &m_kart[m_team];
     grKartPathView* pathView = reinterpret_cast<grKartPathView*>(getPathHeader());
-    if (pathView == NULL || pathView->m_paths == NULL) {
+    if (pathView == NULL) {
         return;
     }
-    u32 pointNum = pathView->m_paths[0].m_offsetToNextEntry;
+    if (pathView->m_paths == NULL) {
+        return;
+    }
+    pointNum = pathView->m_paths[0].m_offsetToNextEntry;
     m_timer -= deltaFrame;
     if (m_timer < 0.0f) {
         m_timer = 0.0f;
     }
 
-    if (kart->m_state == 5) {
+    switch (kart->m_state) {
+    case 5:
         if (kart->m_seId == -1) {
             kart->m_seId = m_snd.playSE(snd_se_stage_Kart_spin, 0, 0, -1);
         }
         m_state = 3;
-    } else if (kart->m_state < 5) {
-        if (3 < kart->m_state) {
-            m_speed -= param->unk04;
-            m_snd.playSE(snd_se_stage_Kart_damage, 0, 0, -1);
-        }
-    } else if (kart->m_state < 7) {
+        break;
+    case 6:
         if (kart->m_seId == -1) {
             kart->m_seId = m_snd.playSE(snd_se_stage_Kart_spin, 0, 0, -1);
         }
         m_state = 4;
+        break;
+    case 4:
+        m_speed -= param->unk04;
+        m_snd.playSE(snd_se_stage_Kart_damage, 0, 0, -1);
+        break;
     }
 
-    if (m_state == 3) {
+    switch (m_state) {
+    case 0:
+        // starts: somewhere in the second half of the path
+        kart->m_life = param->unk1C;
+        kart->m_side = randf() * 0.6f + 0.2f;
+        kart->m_rate = 0.0f;
+        kart->m_point = (u32)((float)pointNum * 0.65f + randf() * 3.0f);
+        kart->m_pathKind = 3;
+        kart->m_seId = -1;
+        if (!setCtrlPos(1, kart->m_point, m_ctrl[0])) {
+            return;
+        }
+        if (!setCtrlPos(2, kart->m_point, m_ctrl[1])) {
+            return;
+        }
+        if (!setCtrlPos(3, kart->m_point, m_ctrl[2])) {
+            return;
+        }
+        if (kart->m_pathKind != 8 && !setCtrlPos(kart->m_pathKind, kart->m_point, m_ctrl[3])) {
+            return;
+        }
+        m_state = 1;
+    case 1:
+        kart->m_state = 1;
+        m_state = 2;
+    case 2: {
+        Vec3f toRight;
+        Vec3f toLeft;
+        Vec3f startPos;
+        startPos = kart->m_pos;
+        float traveled = 0.0f;
+        updateMoveSpeed(deltaFrame);
+        do {
+            Vec3f prevPos;
+            prevPos = kart->m_pos;
+            Vec3f p0(0.0f, 0.0f, 0.0f);
+            Vec3f p1(0.0f, 0.0f, 0.0f);
+            Vec3f p2(0.0f, 0.0f, 0.0f);
+            Vec3f p3(0.0f, 0.0f, 0.0f);
+            mtBezierCurve(kart->m_rate, m_ctrl[0], &p0);
+            mtBezierCurve(kart->m_rate, m_ctrl[1], &p1);
+            mtBezierCurve(kart->m_rate, m_ctrl[2], &p2);
+            if (kart->m_pathKind != 8) {
+                mtBezierCurve(kart->m_rate, m_ctrl[3], &p3);
+            }
+            m_curveRatio = grKartVecDistance(p2, p0) / grKartVecDistance(p1, p0);
+            Vec3f dir;
+            dir = p1 - p0;
+            float offset = kart->m_side * grKartVecLength(dir);
+            dir.normalize();
+            dir.m_x *= offset;
+            dir.m_y *= offset;
+            dir.m_z *= offset;
+            kart->m_pos = p0 + dir;
+            if (kart->m_pathKind != 8 && kart->m_point > 0x1E && kart->m_point < 0x37) {
+                if (kart->m_pos.m_y < p3.m_y) {
+                    kart->m_state = 2;
+                } else if (kart->m_pos.m_y > p3.m_y) {
+                    kart->m_state = 3;
+                }
+                kart->m_pos.m_y = p3.m_y;
+            } else {
+                kart->m_state = 1;
+            }
+            float length = 0.5f * (grKartVecDistance(m_ctrl[0][3], m_ctrl[0][0]) + grKartVecDistance(m_ctrl[1][3], m_ctrl[1][0]));
+            float speed = 1.0f / length;
+            kart->m_rate = kart->m_rate + speed * deltaFrame;
+            if (kart->m_rate >= 1.0f) {
+                kart->m_rate -= 1.0f;
+                if (++kart->m_point > pointNum - 1) {
+                    kart->m_point = 0;
+                    if (randf() < 0.5f) {
+                        selectJumpPath();
+                    } else {
+                        kart->m_pathKind = 8;
+                    }
+                    kart->m_lap++;
+                }
+                if (!setCtrlPos(1, kart->m_point, m_ctrl[0])) {
+                    return;
+                }
+                if (!setCtrlPos(2, kart->m_point, m_ctrl[1])) {
+                    return;
+                }
+                if (!setCtrlPos(3, kart->m_point, m_ctrl[2])) {
+                    return;
+                }
+                if (kart->m_pathKind != 8 && !setCtrlPos(kart->m_pathKind, kart->m_point, m_ctrl[3])) {
+                    return;
+                }
+                switch (kart->m_state) {
+                case 2:
+                case 3:
+                    // the lanes follow the height of the slope
+                    m_ctrl[1][0].m_y = m_ctrl[3][0].m_y;
+                    m_ctrl[0][0].m_y = m_ctrl[3][0].m_y;
+                    m_ctrl[1][1].m_y = m_ctrl[3][1].m_y;
+                    m_ctrl[0][1].m_y = m_ctrl[3][1].m_y;
+                    m_ctrl[1][2].m_y = m_ctrl[3][2].m_y;
+                    m_ctrl[0][2].m_y = m_ctrl[3][2].m_y;
+                    m_ctrl[1][3].m_y = m_ctrl[3][3].m_y;
+                    m_ctrl[0][3].m_y = m_ctrl[3][3].m_y;
+                    break;
+                }
+            }
+            traveled += grKartVecDistance(kart->m_pos, prevPos);
+            if (traveled >= m_speed * deltaFrame) {
+                break;
+            }
+        } while (deltaFrame != 0.0f);
+
+        if (deltaFrame != 0.0f) {
+            bool moved = false;
+            if (startPos.m_x != kart->m_pos.m_x || startPos.m_y != kart->m_pos.m_y || startPos.m_z != kart->m_pos.m_z) {
+                moved = true;
+            }
+            if (moved) {
+                toLeft = kart->m_pos - startPos;
+                toLeft.normalize();
+                kart->m_rotY = 1.40625f * nw4r::math::Atan2FIdx(toLeft.m_x, toLeft.m_z);
+            }
+            toLeft = m_ctrl[0][3] - kart->m_pos;
+            toRight = m_ctrl[1][3] - kart->m_pos;
+            toLeft.normalize();
+            toRight.normalize();
+            Vec3f up;
+            up.m_x = toLeft.m_y * toRight.m_z - toLeft.m_z * toRight.m_y;
+            up.m_y = toLeft.m_z * toRight.m_x - toLeft.m_x * toRight.m_z;
+            up.m_z = toLeft.m_x * toRight.m_y - toLeft.m_y * toRight.m_x;
+            kart->m_rotX = 1.40625f * nw4r::math::Atan2FIdx(up.m_z, up.m_y);
+            float tilt = 1.40625f * nw4r::math::Atan2FIdx(up.m_y, up.m_x) - 90.0f;
+            // MATCH-ONLY: the original evaluates the curve of the height once more and does not use the result
+            Vec3f unused(0.0f, 0.0f, 0.0f);
+            mtBezierCurve(kart->m_rate, m_ctrl[3], &unused);
+            switch (kart->m_state) {
+            case 1:
+                kart->m_rotZ = tilt;
+                break;
+            case 2:
+                kart->m_rotZ = kart->m_rotZ + deltaFrame * (0.125f * (tilt - kart->m_rotZ));
+                break;
+            case 3:
+                kart->m_rotZ = kart->m_rotZ + deltaFrame * (0.05f * (tilt - kart->m_rotZ));
+                break;
+            }
+            updateMoveSide(deltaFrame);
+            updateAI(deltaFrame);
+        }
+        break;
+    }
+    case 3:
         // thrown to the left
-        kart->m_pos.m_x -= param->unk08 * 0.5f;
-        float rot = kart->m_rotY;
-        kart->m_rotY = rot + 15.0f;
-        if (360.0f < rot + 15.0f) {
+        kart->m_pos.m_x -= 0.5f * param->unk08;
+        kart->m_rotY += 15.0f;
+        if (kart->m_rotY > 360.0f) {
             kart->m_rotY -= 360.0f;
         }
         if (kart->m_pos.m_x < m_limit[0].m_x) {
@@ -181,201 +361,64 @@ void grKartKart::updateMove(float deltaFrame) {
             m_timer = param->unk20;
             m_state = 5;
         }
-        return;
-    }
-    if (m_state > 2) {
-        if (m_state == 5) {
-            // out of the picture: waits and comes back behind the kart that is the furthest behind among the ones that drive
-            if (m_timer == 0.0f) {
-                u8 best = 0x80;
-                u8 bestRank = 0;
-                for (u8 i = 0; i != param->m_kartNum; i++) {
-                    if (i != m_team) {
-                        stKartState* other = &m_kart[i];
-                        if (other->m_state == 1 && bestRank < other->m_rank) {
-                            bestRank = other->m_rank;
-                            best = i;
-                        }
-                    }
-                }
-                if (best == 0x80) {
-                    setVisibility(1);
-                    m_state = 0;
-                } else {
-                    stKartState* other = &m_kart[best];
-                    u32 point = other->m_point;
-                    if (point < 0x1F || 0x36 < point) {
-                        setVisibility(1);
-                        kart->m_life = param->unk1C;
-                        kart->m_lap = other->m_lap;
-                        kart->m_side = randf() * 0.6f + 0.2f;
-                        kart->m_rate = 0.0f;
-                        point = other->m_point;
-                        kart->m_point = point;
-                        kart->m_seId = -1;
-                        if (setCtrlPos(1, point, m_ctrl[0]) && setCtrlPos(2, kart->m_point, m_ctrl[1]) &&
-                            setCtrlPos(3, kart->m_point, m_ctrl[2])) {
-                            m_state = 1;
-                        }
-                    } else {
-                        m_timer = param->unk28;
+        break;
+    case 4:
+        // thrown to the right
+        kart->m_pos.m_x += 0.5f * param->unk08;
+        kart->m_rotY -= 15.0f;
+        if (kart->m_rotY < -360.0f) {
+            kart->m_rotY += 360.0f;
+        }
+        if (kart->m_pos.m_x > m_limit[1].m_x) {
+            setVisibility(0);
+            kart->m_state = 7;
+            if (m_seIdMain != -1) {
+                m_snd.stopSE(m_seIdMain, 0);
+            }
+            m_seIdMain = -1;
+            m_timer = param->unk20;
+            m_state = 5;
+        }
+        break;
+    case 5:
+        // out of the picture: waits and comes back behind the kart that is the furthest behind among the ones that drive
+        if (m_timer == 0.0f) {
+            u8 best = 0x80;
+            u8 bestRank = 0;
+            u8 i = 0;
+            u8 num = param->m_kartNum;
+            for (; i != num; i++) {
+                if (i != m_team) {
+                    stKartState* other = &m_kart[i];
+                    if (other->m_state == 1 && other->m_rank > bestRank) {
+                        bestRank = other->m_rank;
+                        best = i;
                     }
                 }
             }
-        } else if (m_state < 5) {
-            // thrown to the right
-            kart->m_pos.m_x += param->unk08 * 0.5f;
-            float rot = kart->m_rotY;
-            kart->m_rotY = rot - 15.0f;
-            if (rot - 15.0f < -360.0f) {
-                kart->m_rotY += 360.0f;
-            }
-            if (m_limit[1].m_x < kart->m_pos.m_x) {
-                setVisibility(0);
-                kart->m_state = 7;
-                if (m_seIdMain != -1) {
-                    m_snd.stopSE(m_seIdMain, 0);
-                }
-                m_seIdMain = -1;
-                m_timer = param->unk20;
-                m_state = 5;
-            }
-        }
-        return;
-    }
-    if (m_state == 1) {
-        kart->m_state = 1;
-        m_state = 2;
-    } else if (m_state == 0) {
-        // starts: somewhere in the second half of the path
-        kart->m_life = param->unk1C;
-        kart->m_side = randf() * 0.6f + 0.2f;
-        kart->m_rate = 0.0f;
-        kart->m_point = (u32)((float)pointNum * 0.65f + randf() * 3.0f);
-        kart->m_pathKind = 3;
-        kart->m_seId = -1;
-        if (!setCtrlPos(1, kart->m_point, m_ctrl[0]) || !setCtrlPos(2, kart->m_point, m_ctrl[1]) ||
-            !setCtrlPos(3, kart->m_point, m_ctrl[2]) ||
-            (kart->m_pathKind != 8 && !setCtrlPos(kart->m_pathKind, kart->m_point, m_ctrl[3]))) {
-            return;
-        }
-        m_state = 1;
-        kart->m_state = 1;
-        m_state = 2;
-    }
-
-    Vec3f startPos(kart->m_pos.m_x, kart->m_pos.m_y, kart->m_pos.m_z);
-    updateMoveSpeed(deltaFrame);
-    float traveled = 0.0f;
-    do {
-        Vec3f prevPos(kart->m_pos.m_x, kart->m_pos.m_y, kart->m_pos.m_z);
-        Vec3f p0(0.0f, 0.0f, 0.0f);
-        Vec3f p1(0.0f, 0.0f, 0.0f);
-        Vec3f p2(0.0f, 0.0f, 0.0f);
-        Vec3f p3(0.0f, 0.0f, 0.0f);
-        mtBezierCurve(kart->m_rate, m_ctrl[0], &p0);
-        mtBezierCurve(kart->m_rate, m_ctrl[1], &p1);
-        mtBezierCurve(kart->m_rate, m_ctrl[2], &p2);
-        if (kart->m_pathKind != 8) {
-            mtBezierCurve(kart->m_rate, m_ctrl[3], &p3);
-        }
-        float lengthFar = grKartLength(p2.m_z - p0.m_z, p2.m_x - p0.m_x, p2.m_y - p0.m_y);
-        float lengthNear = grKartLength(p1.m_z - p0.m_z, p1.m_x - p0.m_x, p1.m_y - p0.m_y);
-        m_curveRatio = lengthFar / lengthNear;
-        Vec3f dir(p1.m_x - p0.m_x, p1.m_y - p0.m_y, p1.m_z - p0.m_z);
-        float offset = kart->m_side * grKartLength(dir.m_z, dir.m_x, dir.m_y);
-        dir.normalize();
-        dir.m_x *= offset;
-        dir.m_y *= offset;
-        dir.m_z *= offset;
-        kart->m_pos.m_x = p0.m_x + dir.m_x;
-        kart->m_pos.m_y = p0.m_y + dir.m_y;
-        kart->m_pos.m_z = p0.m_z + dir.m_z;
-        if (kart->m_pathKind == 8 || kart->m_point < 0x1F || 0x36 < kart->m_point) {
-            kart->m_state = 1;
-        } else {
-            if (p3.m_y <= kart->m_pos.m_y) {
-                if (p3.m_y < kart->m_pos.m_y) {
-                    kart->m_state = 3;
-                }
+            if (best == 0x80) {
+                setVisibility(1);
+                m_state = 0;
             } else {
-                kart->m_state = 2;
-            }
-            kart->m_pos.m_y = p3.m_y;
-        }
-        float lengthA = grKartLength(m_ctrl[0][3].m_z - m_ctrl[0][0].m_z, m_ctrl[0][3].m_x - m_ctrl[0][0].m_x,
-                                     m_ctrl[0][3].m_y - m_ctrl[0][0].m_y);
-        float lengthB = grKartLength(m_ctrl[1][3].m_z - m_ctrl[1][0].m_z, m_ctrl[1][3].m_x - m_ctrl[1][0].m_x,
-                                     m_ctrl[1][3].m_y - m_ctrl[1][0].m_y);
-        kart->m_rate = kart->m_rate + (1.0f / (0.5f * (lengthA + lengthB))) * deltaFrame;
-        if (1.0f <= kart->m_rate) {
-            kart->m_rate = kart->m_rate - 1.0f;
-            u32 point = kart->m_point;
-            kart->m_point = point + 1;
-            if (pointNum - 1 < point + 1) {
-                kart->m_point = 0;
-                if (0.5f <= randf()) {
-                    kart->m_pathKind = 8;
+                u32 point = m_kart[best].m_point;
+                if (point > 0x1E && point < 0x37) {
+                    m_timer = param->unk28;
                 } else {
-                    selectJumpPath();
+                    setVisibility(1);
+                    kart->m_life = param->unk1C;
+                    kart->m_lap = m_kart[best].m_lap;
+                    kart->m_side = randf() * 0.6f + 0.2f;
+                    kart->m_rate = 0.0f;
+                    kart->m_point = m_kart[best].m_point;
+                    kart->m_seId = -1;
+                    if (setCtrlPos(1, kart->m_point, m_ctrl[0]) && setCtrlPos(2, kart->m_point, m_ctrl[1]) &&
+                        setCtrlPos(3, kart->m_point, m_ctrl[2])) {
+                        m_state = 1;
+                    }
                 }
-                kart->m_lap++;
-            }
-            if (!setCtrlPos(1, kart->m_point, m_ctrl[0]) || !setCtrlPos(2, kart->m_point, m_ctrl[1]) ||
-                !setCtrlPos(3, kart->m_point, m_ctrl[2]) ||
-                (kart->m_pathKind != 8 && !setCtrlPos(kart->m_pathKind, kart->m_point, m_ctrl[3]))) {
-                return;
-            }
-            if (kart->m_state < 4 && 1 < kart->m_state) {
-                // the lanes follow the height of the slope
-                m_ctrl[1][0].m_y = m_ctrl[3][0].m_y;
-                m_ctrl[0][0].m_y = m_ctrl[3][0].m_y;
-                m_ctrl[1][1].m_y = m_ctrl[3][1].m_y;
-                m_ctrl[0][1].m_y = m_ctrl[3][1].m_y;
-                m_ctrl[1][2].m_y = m_ctrl[3][2].m_y;
-                m_ctrl[0][2].m_y = m_ctrl[3][2].m_y;
-                m_ctrl[1][3].m_y = m_ctrl[3][3].m_y;
-                m_ctrl[0][3].m_y = m_ctrl[3][3].m_y;
             }
         }
-        traveled += grKartLength(kart->m_pos.m_z - prevPos.m_z, kart->m_pos.m_x - prevPos.m_x,
-                                 kart->m_pos.m_y - prevPos.m_y);
-    } while (traveled < m_speed * deltaFrame && deltaFrame != 0.0f);
-
-    if (deltaFrame != 0.0f) {
-        bool moved = false;
-        if (startPos.m_x != kart->m_pos.m_x || startPos.m_y != kart->m_pos.m_y || startPos.m_z != kart->m_pos.m_z) {
-            moved = true;
-        }
-        if (moved) {
-            Vec3f move(kart->m_pos.m_x - startPos.m_x, kart->m_pos.m_y - startPos.m_y, kart->m_pos.m_z - startPos.m_z);
-            move.normalize();
-            kart->m_rotY = nw4r::math::Atan2FIdx(move.m_x, move.m_z) * 1.40625f;
-        }
-        Vec3f toLeft(m_ctrl[0][3].m_x - kart->m_pos.m_x, m_ctrl[0][3].m_y - kart->m_pos.m_y,
-                     m_ctrl[0][3].m_z - kart->m_pos.m_z);
-        Vec3f toRight(m_ctrl[1][3].m_x - kart->m_pos.m_x, m_ctrl[1][3].m_y - kart->m_pos.m_y,
-                      m_ctrl[1][3].m_z - kart->m_pos.m_z);
-        toLeft.normalize();
-        toRight.normalize();
-        Vec3f up(toLeft.m_y * toRight.m_z - toLeft.m_z * toRight.m_y, toLeft.m_z * toRight.m_x - toLeft.m_x * toRight.m_z,
-                 toLeft.m_x * toRight.m_y - toLeft.m_y * toRight.m_x);
-        kart->m_rotX = nw4r::math::Atan2FIdx(up.m_z, up.m_y) * 1.40625f;
-        float tilt = nw4r::math::Atan2FIdx(up.m_y, up.m_x) * 1.40625f - 90.0f;
-        // MATCH-ONLY: the original evaluates the curve of the height once more and does not use the result
-        Vec3f unused(0.0f, 0.0f, 0.0f);
-        mtBezierCurve(kart->m_rate, m_ctrl[3], &unused);
-        if (kart->m_state == 2) {
-            kart->m_rotZ = kart->m_rotZ + deltaFrame * ((tilt - kart->m_rotZ) * 0.125f);
-        } else if (kart->m_state < 2) {
-            if (kart->m_state != 0) {
-                kart->m_rotZ = tilt;
-            }
-        } else if (kart->m_state < 4) {
-            kart->m_rotZ = kart->m_rotZ + deltaFrame * ((tilt - kart->m_rotZ) * 0.05f);
-        }
-        updateMoveSide(deltaFrame);
-        updateAI(deltaFrame);
+        break;
     }
 }
 
@@ -636,7 +679,8 @@ void grKartKart::updateCallBack(float deltaFrame) {
             }
             Matrix mtx;
             fn_8003F074(&mtx, m_kart[m_team].m_pos.m_x, m_kart[m_team].m_pos.m_y, m_kart[m_team].m_pos.m_z);
-            mtx.rotY(m_kart[m_team].m_rotY * (3.1415927f / 180.0f));
+            float rot = m_kart[m_team].m_rotY;
+            mtx.rotY(rot * (3.1415927f / 180.0f));
 
 
             calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix = mtx;
@@ -670,15 +714,14 @@ bool grKartKart::setCtrlPosSideRate(float rate, u32 pathA, u32 pathB, u32 point,
         return false;
     }
     for (u8 i = 0; i < 4; i++) {
-        Vec3f diff(second[i].m_x - first[i].m_x, second[i].m_y - first[i].m_y, second[i].m_z - first[i].m_z);
-        float distance = rate * grKartLength(diff.m_z, diff.m_x, diff.m_y);
+        Vec3f diff;
+        diff = second[i] - first[i];
+        float distance = rate * grKartVecLength(diff);
         diff.normalize();
         diff.m_x *= distance;
         diff.m_y *= distance;
         diff.m_z *= distance;
-        out[i].m_x = first[i].m_x + diff.m_x;
-        out[i].m_y = first[i].m_y + diff.m_y;
-        out[i].m_z = first[i].m_z + diff.m_z;
+        out[i] = first[i] + diff;
     }
     return true;
 }
@@ -747,34 +790,38 @@ u32 grKartKart::getCtrlDistance(float distance, u32 pathNo, u32 point) {
     if (pathView->m_paths == NULL) {
         return 0;
     }
-    u16 pointNum = pathView->m_paths[0].m_offsetToNextEntry;
+    u32 pointNum = pathView->m_paths[0].m_offsetToNextEntry;
     Vec3f ctrl[4];
     if (!setCtrlPos(pathNo, point, ctrl)) {
         return 0;
     }
     stKartState* kart = &m_kart[m_team];
-    float rate = kart->m_rate;
     float traveled = 0.0f;
-    Vec3f pos(kart->m_pos.m_x, kart->m_pos.m_y, kart->m_pos.m_z);
-    do {
-        do {
-            Vec3f prev(pos.m_x, pos.m_y, pos.m_z);
-            pos.m_x = 0.0f;
-            pos.m_y = 0.0f;
-            pos.m_z = 0.0f;
-            mtBezierCurve(rate, ctrl, &pos);
-            traveled += grKartLength(pos.m_z - prev.m_z, pos.m_x - prev.m_x, pos.m_y - prev.m_y);
-            if (distance <= traveled) {
-                return point;
-            }
-            rate += 1.0f / grKartLength(ctrl[3].m_z - ctrl[0].m_z, ctrl[3].m_x - ctrl[0].m_x, ctrl[3].m_y - ctrl[0].m_y);
-        } while (rate < 1.0f);
-        point++;
-        rate -= 1.0f;
-        if (pointNum - 1 < point) {
-            point = 0;
+    float rate = kart->m_rate;
+    Vec3f pos;
+    pos = kart->m_pos;
+    while (true) {
+        Vec3f prev;
+        prev = pos;
+        pos.m_x = 0.0f;
+        pos.m_y = 0.0f;
+        pos.m_z = 0.0f;
+        mtBezierCurve(rate, ctrl, &pos);
+        traveled += grKartVecLength(pos - prev);
+        if (traveled >= distance) {
+            break;
         }
-    } while (setCtrlPos(pathNo, point, ctrl));
+        rate += 1.0f / grKartVecLength(ctrl[3] - ctrl[0]);
+        if (rate >= 1.0f) {
+            rate -= 1.0f;
+            if (++point > pointNum - 1) {
+                point = 0;
+            }
+            if (!setCtrlPos(pathNo, point, ctrl)) {
+                break;
+            }
+        }
+    }
     return point;
 }
 
