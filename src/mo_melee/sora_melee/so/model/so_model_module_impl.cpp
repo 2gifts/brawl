@@ -1,5 +1,7 @@
-#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_SCALE_XY_IN_PLACE
+#define SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY
 #include <gf/gf_3d_scene.h>
+#include <gf/gf_camera.h>
 #include <gf/gf_copyefb.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_loupe.h>
@@ -45,6 +47,7 @@ extern "C" void* GXGetTexObjData(const GXTexObj* texture); // as in mu_stage_edi
 // meanings, read from the calls below: `flags` is the per-node mark array, `scales` the per-node scale array.
 extern "C" void fn_800471A4(nw4r::g3d::ScnMdl* mdl, int, int, s8* flags, Vec3f* scales, int, int, int);
 extern "C" void fn_800479A8(nw4r::g3d::ScnMdl* mdl, s8* flags);
+extern "C" void fn_80047560(nw4r::g3d::ScnMdl* mdl); // HYPOTHESIS: computes the skinning matrices of the model
 extern "C" bool fn_80047C0C(s8* flags, u32 nodeId);
 extern "C" void fn_8004765C(nw4r::g3d::ScnMdl* shadowMdl, nw4r::g3d::ScnMdl* mdl, void* shadowNode, u32 numNodes);
 extern "C" void fn_80047FCC();
@@ -224,8 +227,8 @@ void soModelModuleImpl::destructInstance() {
     }
 
     soInstanceManagerFullProperty<soModelEventObserver*>* observers = getObserverList();
-    for (int i = 0; i < observers->size(); i++) {
-        observers->at(i)->notifyEventDestructInstance(m_moduleAccesser);
+    for (int i = 0; i < static_cast<int>(observers->size()); i++) {
+        observers->atIndex(i)->notifyEventDestructInstance(m_moduleAccesser);
     }
 
     if (m_instanceKind != InstanceKind_Extern) {
@@ -270,7 +273,8 @@ void soModelModuleImpl::destructInstance() {
             // The original destroys m_scnMdl here, which was just cleared.
             m_scnMdl->Destroy();
         }
-        getScnMdl(true)->m_callback = NULL;
+        nw4r::g3d::ScnMdl* shadow = getScnMdl(true);
+        shadow->m_callback = NULL;
         m_shadowScnMdl = NULL;
         g_gfSceneRoot->removeEventNotify(&m_sceneRootEvent);
     }
@@ -447,8 +451,8 @@ nw4r::g3d::ScnMdl* soModelModuleImpl::detachScnMdl(void* data) {
     m_instanceKind = InstanceKind_None;
 
     soInstanceManagerFullProperty<soModelEventObserver*>* observers = getObserverList();
-    for (int i = 0; i < observers->size(); i++) {
-        observers->at(i)->notifyEventDestructInstance(m_moduleAccesser);
+    for (int i = 0; i < static_cast<int>(observers->size()); i++) {
+        observers->atIndex(i)->notifyEventDestructInstance(m_moduleAccesser);
     }
 
     if (getScnMdl(true) != NULL) {
@@ -524,9 +528,7 @@ u32 soModelModuleImpl::calcWorldCallbackB(nw4r::g3d::WorldMtxManip* manip, u16 n
             if (!(m_moduleAccesser->getLinkModule().getModelConstraintFlag() & 0x8)) {
                 Vec3f scale = getNodeScale(0);
                 float constraintScale = m_moduleAccesser->getLinkModule().getConstraintModelScale();
-                scale.m_x *= constraintScale;
-                scale.m_y *= constraintScale;
-                scale.m_z *= constraintScale;
+                Vec3fScale(&scale, &scale, constraintScale);
                 manip->SetScale(scale.m_x, scale.m_y, scale.m_z);
             }
             m_nodeSetUpFlags[nodeId] = 1;
@@ -696,7 +698,10 @@ void soModelModuleImpl::setUpMtx(u32* nodeIds, s32 numNodeIds) {
         setUpMtx(nodeIds[0]);
         return;
     }
-    if (m_isLockMtx || m_setUpState == SetUpState_Final) {
+    if (m_isLockMtx) {
+        return;
+    }
+    if (m_setUpState == SetUpState_Final) {
         return;
     }
     setUpConstraintNodeMtx();
@@ -706,10 +711,11 @@ void soModelModuleImpl::setUpMtx(u32* nodeIds, s32 numNodeIds) {
         u32 m_parentNodeId;
     } virtualNodes[200];
     u32 setUpNodeIds[200];
+    u32 nodeId;
     int numVirtualNodes = 0;
     int numSetUpNodeIds = 0;
     for (int i = 0; i < numNodeIds; i++) {
-        u32 nodeId = nodeIds[i];
+        nodeId = nodeIds[i];
         if (isVirtualNodeId(nodeId) == true) {
             u32 parentId;
             int j;
@@ -724,7 +730,8 @@ void soModelModuleImpl::setUpMtx(u32* nodeIds, s32 numNodeIds) {
             numVirtualNodes++;
         }
         if (m_nodeSetUpFlags[nodeId] != 1) {
-            setUpNodeIds[numSetUpNodeIds++] = nodeId;
+            setUpNodeIds[numSetUpNodeIds] = nodeId;
+            numSetUpNodeIds++;
         }
     }
     if (numSetUpNodeIds <= 0) {
@@ -735,14 +742,16 @@ void soModelModuleImpl::setUpMtx(u32* nodeIds, s32 numNodeIds) {
     fn_800471A4(scnMdl, 0, 0, m_nodeSetUpFlags, m_nodeScales, 0, 0, 0);
     m_setUpState = SetUpState_Begin;
     for (int i = 0; i < numVirtualNodes; i++) {
-        u32 nodeId = virtualNodes[i].m_parentNodeId;
+        nodeId = virtualNodes[i].m_parentNodeId;
         Vec3f scale = getNodeScale(nodeId);
         m_virtualNodes->at(virtualNodes[i].m_index).updateMatrix(*this, nodeId, scale);
     }
 }
 
 void soModelModuleImpl::setUpSkinningMtx() {
-    // TODO: 0x14 bytes
+    if (m_scnMdl != NULL) {
+        fn_80047560(m_scnMdl);
+    }
 }
 
 void soModelModuleImpl::clearSetUpMtx() {
@@ -775,7 +784,7 @@ void soModelModuleImpl::clearNodeSRT(u32 nodeId) {
     soModelNodeSetUp* nodeSetUp = NULL;
     while ((nodeSetUp = static_cast<soModelNodeSetUp*>(nw4r::ut::List_GetNext(&m_nodeSetUpList, nodeSetUp))) != NULL) {
         if (nodeSetUp->m_flag == 0) {
-            break;
+            continue;
         }
         if (nodeId == nodeSetUp->m_nodeId) {
             nodeSetUp->m_flag = 0;
@@ -990,7 +999,8 @@ Vec3f soModelModuleImpl::getNodeGlobalPosition(u32 nodeId, bool isSetUp) {
         for (int i = 0; i < numVirtualNodes; i++) {
             Matrix mtx(true);
             if (m_virtualNodes->at(i).getMatrix(nodeId, mtx) == true) {
-                return Vec3f(mtx(0, 3), mtx(1, 3), mtx(2, 3));
+                Vec3f pos = mtx.getTranslation();
+                return pos;
             }
         }
     }
@@ -1010,12 +1020,18 @@ Vec3f soModelModuleImpl::getNodeGlobalPosition(u32 nodeId, const Vec3f* offset, 
             mtx.scale(&scale, &mtx);
         }
     }
+    Vec3f pos;
     if (offset->m_x != 0.0f || offset->m_y != 0.0f || offset->m_z != 0.0f) {
-        Vec3f pos;
         mtx.mulPos(offset, &pos);
-        return pos;
+    } else {
+        float z = mtx(2, 3);
+        float y = mtx(1, 3);
+        float x = mtx(0, 3);
+        pos.m_x = x;
+        pos.m_y = y;
+        pos.m_z = z;
     }
-    return Vec3f(mtx(0, 3), mtx(1, 3), mtx(2, 3));
+    return pos;
 }
 
 Vec3f soModelModuleImpl::getNodeLocalPosition(u32 nodeId, bool isSetUp) {
@@ -1134,9 +1150,67 @@ void soModelModuleImpl::setNodeVisibility(s32 numIds, const u32* nodeIds, bool v
     }
 }
 
+// True when the float is a number (its exponent is not all ones).
+static inline bool soModelIsFiniteFloat(float f) {
+    bool result = true;
+    if (((*reinterpret_cast<u32*>(&f) >> 23) & 0xFF) == 0xFF) {
+        result = false;
+    }
+    return result;
+}
+
+static inline bool soModelIsFiniteVec(const Vec3f& v) {
+    return soModelIsFiniteFloat(v.m_x) && soModelIsFiniteFloat(v.m_y) && soModelIsFiniteFloat(v.m_z);
+}
+
+// A column of the rotation part of the matrix (an axis of the node).
+static inline Vec3f soModelGetAxis(const Matrix& mtx, int axis) {
+    return Vec3f(mtx(0, axis), mtx(1, axis), mtx(2, axis));
+}
+
 void soModelModuleImpl::renderNodeAxis(u32 nodeId, float length) {
-    // TODO: 0x2C4 bytes, debug drawing of a node's axes through the camera manager; the error text is
-    // "soModelModuleImpl::renderNodeAxis" + a message (lbl_27_data_4C8).
+    if (gfCameraManager::getManager() == NULL) {
+        return;
+    }
+    bool found = false;
+    Matrix mtx(true);
+    for (int i = 0; i < m_virtualNodes->size(); i++) {
+        if (m_virtualNodes->at(i).getMatrix(nodeId, mtx) == true) {
+            found = true;
+        }
+    }
+    if (!found) {
+        bool isNode;
+        if (m_scnMdl != NULL) {
+            nw4r::g3d::ResMdl resMdl = m_scnMdl->m_resMdl;
+            if (nodeId >= resMdl.GetResNodeNumEntries()) {
+                isNode = false;
+            } else {
+                isNode = resMdl.GetResNode(nodeId).IsValid();
+            }
+        } else {
+            isNode = false;
+        }
+        if (isNode == true) {
+            getNodeGlobalMtx(nodeId, &mtx, false);
+            found = true;
+        }
+    }
+    if (found == true) {
+        Vec3f pos = mtx.getTranslation();
+        Vec3f axisZ = soModelGetAxis(mtx, 2);
+        Vec3f axisY = soModelGetAxis(mtx, 1);
+        if (!(soModelIsFiniteVec(axisZ) && soModelIsFiniteVec(axisY))) {
+            OSReport("soModelModuleImpl::renderNodeAxis()\x8ew\x92\xe8Node\x82\xccMtx\x82\xaa\x95s\x90\xb3\x82\xc5\x82\xb7\n");
+            return;
+        }
+        axisZ.normalize();
+        axisY.normalize();
+        Vec3f color;
+        if (length >= 2.0f) {
+            fn_8001A194(0, &pos, &color);
+        }
+    }
 }
 
 bool soModelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int p3) {
