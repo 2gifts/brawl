@@ -103,24 +103,30 @@ public:
         u8 m_unk0C9[0x104 - 0xC9];
         MuObject* m_objs[39];       // 0x104 the models of the menu
         int m_curMedia;             // 0x1A0
-        int m_unk1A4;
+        u8 m_hasCard;               // 0x1A4 HYPOTHESIS: the SD card has files (else the menu starts on it)
+        u8 m_unk1A5[3];
         Media m_media[2];           // 0x1A8
         u8 m_unk1C8[0x1B40 - 0x1C8];
         int m_numFiles;             // 0x1B40
-        u8 m_unk1B44[0x1BF0 - 0x1B44];
+        u8 m_unk1B44[0x1B50 - 0x1B44];
+        u32 m_repeat;               // 0x1B50 HYPOTHESIS: the held menu buttons (1: one way, 2: the other way)
+        u8 m_unk1B54[0x1BF0 - 0x1B54];
         int m_panelState;           // 0x1BF0
         int m_exitRequest;          // 0x1BF4
-        int m_unk1BF8;
+        u8 m_preChecked;            // 0x1BF8 HYPOTHESIS: the first scan of the media is done
+        u8 m_unk1BF9[3];
         int m_state;                // 0x1BFC
         u8 m_unk1C00[0x1C74 - 0x1C00];
         u8 m_flag1C74;              // 0x1C74
-        u8 m_unk1C75[0x1C7C - 0x1C75];
+        u8 m_eraseSelect;           // 0x1C75 HYPOTHESIS: the answer that the erase confirm window shows (1: yes)
+        u8 m_unk1C76[0x1C7C - 0x1C76];
         MuMsg* m_msg;               // 0x1C7C the texts
         MsgFile m_msgFile[3];       // 0x1C80
         u8 m_unk1CC8[0x1CE0 - 0x1CC8];
         int m_waitCount;            // 0x1CE0 frames the report of the erase is shown
         void* m_collection;         // 0x1CE4
-        u8 m_unk1CE8[0x1CEE - 0x1CE8];
+        u8 m_unk1CE8[0x1CED - 0x1CE8];
+        u8 m_cancelErase;           // 0x1CED HYPOTHESIS: the erase confirm window is closed as if cancelled
         u8 m_extraPanel;            // 0x1CEE
         u8 m_unk1CEF[0x1CF0 - 0x1CEF];
         int m_unk1CF0;              // 0x1CF0
@@ -131,6 +137,21 @@ public:
 
         Work(int numObjs, int unk, const char* name);
         ~Work();
+    };
+
+    // The states of the panels (setPanelStateCore). HYPOTHESIS: only the ones of the slide are known; the names follow
+    // from slidePicCore, which picks one by the direction of the slide.
+    enum PanelState {
+        PanelState_SlidePrev = 4,
+        PanelState_SlideNext = 5,
+    };
+
+    // The texts of the report window (unk_64C8). HYPOTHESIS: the names follow from when they are shown.
+    enum ReportMsg {
+        ReportMsg_Copy = 0,
+        ReportMsg_Move = 2,
+        ReportMsg_EraseConsole = 4,
+        ReportMsg_EraseCard = 5,
     };
 
     Work* m_work;                   // 0x1AC
@@ -160,7 +181,7 @@ public:
     virtual int getNumPanel(int media);
     virtual void unk_3784();
     virtual void unk_38F8(int flag);
-    virtual void dispPreview();                                                         // 0x21BC
+    virtual void dispPreview(int index, int media);                                     // 0x21BC
     virtual void unk_2528();
     virtual int dispThumbnail(MuObject* object, void* summary);
     virtual void dispPreviewCore(void* info);
