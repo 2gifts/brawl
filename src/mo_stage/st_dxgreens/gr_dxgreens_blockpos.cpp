@@ -156,13 +156,13 @@ void grDxGreensBlockPos::updatePos(float deltaFrame) {
         for (u8 column = 0; column < 6; column++) {
             for (u8 row = 0; row < 5; row++) {
                 Vec3f pos;
-                getNodePosition(&pos, 0, m_node[column * 5 + row]);
+                getNodePosition(&pos, 0, m_nodeGrid[column][row]);
                 pos.m_y += 3.75f;
                 Vec3f* dst = &m_posBlock[row + column * 5];
                 dst->m_x = pos.m_x;
                 dst->m_y = pos.m_y;
                 dst->m_z = pos.m_z;
-                m_posX[column * 5 + row] = pos.m_x;
+                m_posXGrid[column][row] = pos.m_x;
             }
         }
         m_posMade = 1;

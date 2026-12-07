@@ -15,6 +15,7 @@
 #define FT_NOINLINE_SEARCH_BUILDER
 #define MT_VEC2F_FROM_VEC3_CTOR_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_class_info_impl.h>
 #include <ft/sonic/ft_sonic.h>
@@ -169,9 +170,16 @@ void ftSonic::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* modu
 void ftSonic::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
     int saved = m_moduleAccesser->getWorkManageModule().getInt(0x10000001);
     Fighter::notifyEventChangeSituation(kind, prevKind, moduleAccesser);
-    int statusKind = m_moduleAccesser->getStatusModule().getStatusKind();
-    if (statusKind == 0x122 || (statusKind >= 0x11d && statusKind < 0x121) || (statusKind >= 0x124 && statusKind < 0x126)) {
+    switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
+    case 0x11d:
+    case 0x11e:
+    case 0x11f:
+    case 0x120:
+    case 0x122:
+    case 0x124:
+    case 0x125:
         m_moduleAccesser->getWorkManageModule().setInt(saved, 0x10000001);
+        break;
     }
     if (kind == 3) {
         m_moduleAccesser->getWorkManageModule().offFlag(0x1200003d);
@@ -247,18 +255,21 @@ bool ftSonic::activeArticle(wnSonicGimmickJump* weapon, soModuleAccesser* acc) {
 }
 
 bool ftSonic::activeArticle1(wnSonicSuperSonic* weapon, soModuleAccesser* acc) {
+    // BYTES: declare the saved ID before the other persistent locals.
+    int founderTaskId;
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
     Vec2f pos(acc->getPostureModule().getPos());
     soSituationModule& situation = acc->getSituationModule();
     soPostureModule& posture = acc->getPostureModule();
     soResourceModule& resourceModule = acc->getResourceModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    wnSonicSuperSonicEffectList* effects = static_cast<wnSonicSuperSonicEffectList*>(soValueAccesser::getConstantIndefinite(acc, 0xA802, 0));
-    SituationKind kind = static_cast<SituationKind>(situation.getKind());
-    float lr = posture.getLr();
-    int team = fighter.getOwner()->getTeam();
-    int resourceId = dynamic_cast<ftResourceIdAccesserImpl&>(*resourceModule.getResourceIdAccesser()).getFinalResId();
-    weapon->activate(founderTaskId, resourceId, team, &pos, lr, kind, effects);
+    founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId,
+                     dynamic_cast<ftResourceIdAccesserImpl&>(*resourceModule.getResourceIdAccesser()).getFinalResId(),
+                     fighter.getOwner()->getTeam(),
+                     &pos,
+                     posture.getLr(),
+                     static_cast<SituationKind>(situation.getKind()),
+                     static_cast<wnSonicSuperSonicEffectList*>(soValueAccesser::getConstantIndefinite(acc, 0xA802, 0)));
     return true;
 }
 
