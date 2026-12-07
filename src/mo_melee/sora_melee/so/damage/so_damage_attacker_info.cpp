@@ -1,3 +1,5 @@
+// Emits the inline Fighter virtuals (soGetKind, soGetSubKind, getFtKind) as weak functions in this unit.
+#define FT_MODULE_BUILDER
 #include <so/damage/so_damage_attacker_info.h>
 #include <so/so_external_value_accesser.h>
 #include <ft/fighter.h>

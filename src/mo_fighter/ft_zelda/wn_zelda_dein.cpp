@@ -12,6 +12,11 @@
 #include <wn/wn_activate_desc.h>
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
+#include <so/so_kinetic_energy_normal.h>
+#include <so/link/so_link_module_impl.h>
+#include <so/work/so_work_manage_module_impl.h>
+#include <so/kinetic/so_kinetic_module_impl.h>
+#include <math.h>
 
 // The status unique processes of the article (wn_zelda_dein_status_uniq_process_*.cpp).
 extern soStatusUniqProcess g_wnZeldaDeinStatusUniqProcessMove;
@@ -29,6 +34,40 @@ wnZeldaDein::wnZeldaDein(s32 articleId, const wnArticleBuildInfo& info, const wn
     uniqProcs[1] = &g_wnZeldaDeinStatusUniqProcessTame;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 2);
     Weapon::deactivate(false);
+}
+
+// HYPOTHESIS: the view of the kinetic energy the move status steers (the same definition as wn_zelda_dein_view.h, which
+// cannot be included next to the article class).
+class wnZeldaDeinKineticEnergyView : public soKineticEnergyNormal {
+};
+
+// Din's Fire starts attached to the caster; the work floats hold the launch angle and the speed, and the energy flies along it.
+void wnZeldaDein::activate(int founderTaskId, int team, float lr, const Vec3f* position) {
+    wnActivateDesc desc(founderTaskId, 0xffff, 0xffff, 0xffff, -1, -1, 0, 0, *position, lr, team, 0, 2, 0x80, 0, 0x35f, 0);
+    desc.flagBit7 = true;
+    desc.flagBit6 = false;
+    desc.flagsMidPair = 0;
+    desc.flagsBit3 = true;
+    desc.flagsLow = 0;
+    desc.unk4DHigh = 0;
+    Weapon::activate(&desc);
+    m_moduleAccesser->getStatusModule().changeStatusForce(0, m_moduleAccesser);
+    m_moduleAccesser->getLinkModule().setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Unknown_4, true);
+    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+    soKineticModule& kinetic = m_moduleAccesser->getKineticModule();
+    work.setInt(team, 0x20000001);
+    work.setInt(founderTaskId, 0x20000002);
+    work.setFloat(m_param->unk10 * lr, 0x21000002);
+    work.setFloat(m_param->unk14, 0x21000003);
+    // HYPOTHESIS: a caster facing left launches half a turn around.
+    float base = lr > 0.0f ? 0.0f : 3.1415927f;
+    float angle = work.getFloat(0x21000002);
+    Vec2f speed;
+    speed.m_x = m_param->unk14 * (float)cos(base + angle);
+    speed.m_y = m_param->unk14 * (float)sin(base + angle);
+    wnZeldaDeinKineticEnergyView& energy = dynamic_cast<wnZeldaDeinKineticEnergyView&>(*kinetic.getEnergy(0));
+    energy.m_speed.m_x = speed.m_x;
+    energy.m_speed.m_y = speed.m_y;
 }
 
 // TODO: clean up, give variables real names

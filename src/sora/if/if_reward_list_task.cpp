@@ -1,3 +1,4 @@
+#define MT_VEC3F_MUL_INLINE
 #include <gf/gf_file_io_handle.h>
 #include <gf/gf_task.h>
 #include <ut/ut_list.h>
@@ -11,6 +12,12 @@
 #include <mu/mu_msg.h>
 #include <ty/ty_seal_listmng.h>
 #include <string.h>
+#include <stdio.h>
+#include <math.h>
+#include <snd/snd_bgm.h>
+#include <gf/gf_heap_manager.h>
+#include <gf/gf_model.h>
+#include <nw4r/g3d/g3d_scnmdlexpand.h>
 
 // Function bodies below are taken from https://github.com/jj-link/brawl.
 
@@ -26,9 +33,9 @@ IfRewardListTask::Panel::~Panel() {
 }
 
 void IfRewardListTask::detachDialogMsg() {
-    if (unk340 != NULL) {
+    if (unk340.get() != NULL) {
         for (int message = 0; message < 2; ++message) {
-            unk340->detachMuObject(unk268);
+            unk340->detachMuObject(unk268.get());
         }
     }
 }
@@ -52,6 +59,8 @@ void IfRewardListTask::processDefault() {
     }
 }
 
+char lbl_8045BF8C[21] = "MenCollDisply01.%03d";
+char lbl_8045BFA4[17] = "Figure_Dammy_Mat";
 char lbl_8045BFB8[15] = "Seal_Sammy_Mat";
 char lbl_8059E468[6] = "pos00";
 char lbl_8059E470[8] = "";
@@ -274,6 +283,48 @@ void* fn_800F86DC(void* self, int arg1) {
 }
 
 }
+}
+
+void IfRewardListTask::initMsg() {
+    GXColor colors[3] = {
+        {0x00, 0x74, 0x62, 0x00},
+        {0x99, 0x18, 0x00, 0x00},
+        {0x29, 0x24, 0x87, 0x00},
+    };
+    for (int i = 0; i < sizeof(colors) / sizeof(colors[0]); i++) {
+        muAutoPtr<MuMsg>& msg = unk334[i];
+        msg.reset(MuMsg::create(5, Heaps::MenuInstance, Heaps::MenuResource));
+        msg->allocMsgBuf(0x100, 8);
+        switch (i) {
+        case 0:
+            msg->setMsgData(unk390[0] != NULL ? unk390[0] : unk348.m_handle.getBuffer());
+            break;
+        case 1:
+            msg->setMsgData(unk390[1] != NULL ? unk390[1] : unk360.m_handle.getBuffer());
+            break;
+        case 2:
+            msg->setMsgData(unk390[2] != NULL ? unk390[2] : unk378.m_handle.getBuffer());
+            break;
+        }
+        for (u32 j = 0; j < 8; j++) {
+            msg->attachScnMdlSimple(j, unk274[j].unk0->m_sceneModel, 0, 0.0625f);
+            msg->setFontColor(j, colors[i].r, colors[i].g, colors[i].b, 0xFF);
+            msg->setAlignMode(j, MuMsg::Align_Left);
+        }
+    }
+    if (unkF8 != 0) {
+        unk340.reset(MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource));
+        unk340->allocMsgBuf(0x100, 8);
+        unk340->setMsgData(unk344);
+        int msgs[3][2] = {{0, 0}, {0, 1}, {3, 0}};
+        int nums[3] = {0, 2, 1};
+        for (int i = 0; i < nums[unkF8]; i++) {
+            unk340->attachScnMdlSimple(i, unk268->m_sceneModel, i, 0.0625f);
+            unk340->setFontColor(i, 0, 0, 0, 0xFF);
+            unk340->setAlignMode(i, MuMsg::Align_Center);
+            unk340->printIndex(i, msgs[unkF8][i], NULL);
+        }
+    }
 }
 
 namespace jj_800F9A14 {
@@ -513,3 +564,211 @@ extern "C" void controllProc__16IfRewardListTaskFv(Self* self) {
 }
 }
 
+
+#include <ty/ty_fig_listmng.h>
+
+// Shows the picture and the name of a figure on a panel of the list (or takes them off it).
+void IfRewardListTask::dispFigure(u32 index, u32 id, bool disp) {
+    Panel& panel = unk274[index];
+    if (disp) {
+        tyFigListData* data = unk39C->getFigDataId(id);
+        unk334[0]->printIndex(index, data->unk14, NULL);
+        int texIdx = data->bilTexIdx;
+        u32 file = texIdx / 10;
+        if (file < 0x40) {
+            nw4r::g3d::ResFile res = unk14C[file];
+            if (res.ptr() != NULL) {
+                char name[0x40];
+                sprintf(name, lbl_8045BF8C, texIdx);
+                const nw4r::g3d::ResTexData* tex = res.GetResTex(name).ptr();
+                if (tex != NULL) {
+                    Vec3f scale = Vec3f(tex->m_width, tex->m_height, 10.0f) * 0.1f;
+                    panel.unk8->setObjScale(&scale);
+                    MuObject* obj = panel.unk8.get();
+                    obj->changeMaterialTex(obj->m_resMdl.GetResMat(lbl_8045BFA4)->m_id, name, &res);
+                    panel.unk14->PushBack(panel.unk8->m_sceneModel, lbl_8059E468);
+                    panel.unk14->PushBack(panel.unk4->m_sceneModel, lbl_8059E468);
+                }
+            }
+        }
+    } else {
+        panel.unk8->m_sceneModel->DetachFromParent();
+        panel.unk4->m_sceneModel->DetachFromParent();
+        unk334[0]->printf(index, lbl_8059E470);
+    }
+}
+
+// Shows the picture and the name of a seal on a panel of the list (or takes them off it).
+void IfRewardListTask::dispSeal(u32 index, u32 id, bool disp) {
+    Panel& panel = unk274[index];
+    if (disp) {
+        if (id <= unk3A0->unk2EF4) {
+            char* data = static_cast<char*>(unk3A0->getSealDataId(id));
+            if (data != NULL) {
+                char name[0x40];
+                strcpy(name, *reinterpret_cast<const char**>(data + 8));
+                name[strlen(name) - 6] = '\0';
+                const nw4r::g3d::ResTexData* tex = unk148.GetResTex(name).ptr();
+                if (tex != NULL) {
+                    Vec3f scale = Vec3f(tex->m_width, tex->m_height, 10.0f) * 0.1f;
+                    panel.unkC->setObjScale(&scale);
+                    MuObject* obj = panel.unkC.get();
+                    obj->changeMaterialTex(obj->m_resMdl.GetResMat(lbl_8045BFB8)->m_id, name, &unk148);
+                    panel.unk14->PushBack(panel.unkC->m_sceneModel, lbl_8059E468);
+                    unk334[1]->printIndex(index, *reinterpret_cast<u32*>(data + 0xC), NULL);
+                }
+            }
+        }
+    } else {
+        panel.unkC->m_sceneModel->DetachFromParent();
+        unk334[1]->printf(index, lbl_8059E470);
+    }
+}
+
+// HYPOTHESIS: the scroll position does not go below the first line of the list.
+static inline f32 clampLower(f32 value, f32 lo) {
+    return nw4r::math::FSelect(value - lo, value, lo);
+}
+
+// Opens the list at its top.
+void IfRewardListTask::show() {
+    if (!unk100) {
+        unk100 = true;
+        f32 limit = (f32)unk27AA - 6.0f;
+        f32 scroll = 0.0f;
+        unkFC = nw4r::math::FSelect(scroll - limit, limit, scroll);
+        f32 lo = 0.0f;
+        if (unk13A4 != 0) {
+            lo = 0.5f;
+        }
+        unkFC = clampLower(unkFC, lo);
+    }
+}
+
+// HYPOTHESIS: how many things a list holds.
+static inline int getNum(const IfRewardListTask::Entry* list, const u16* count) {
+    int num = 0;
+    for (u32 i = 0; i < *count; i++) {
+        num += list[i].m_num;
+    }
+    return num;
+}
+
+// Adds what was got to one of the lists and counts the lines of the list again.
+void IfRewardListTask::add(u32 id, int num, Entry* list, u32 max, u16* count, const char* title) {
+    if (max == *count) {
+        return;
+    }
+    u32 i;
+    for (i = 0; i < *count; i++) {
+        if (id == list[i].m_id) {
+            break;
+        }
+    }
+    if (i >= *count) {
+        list[*count].m_id = id;
+        list[*count].m_num = 0;
+        (*count)++;
+    }
+    list[i].m_num += num;
+
+    unk27AA = 0;
+    if (unk13A4 != 0) {
+        unk27AA = 1;
+        unk27AA += getNum(unk3A4, &unk13A4);
+    }
+    if (unk23A6 != 0) {
+        if (unk27AA != 0) {
+            unk27AA++;
+        }
+        unk27AA += getNum(unk13A6, &unk23A6);
+    }
+    if (unk27A8 != 0) {
+        if (unk27AA != 0) {
+            unk27AA++;
+        }
+        unk27AA += getNum(unk23A8, &unk27A8);
+    }
+}
+
+// Shows the title of a song on a panel of the list.
+// HYPOTHESIS: an inline of the original (the index and the id are evaluated before the panel is used).
+static inline void dispBgm(IfRewardListTask* task, u32 index, u32 id) {
+    IfRewardListTask::Panel& panel = task->unk274[index];
+    panel.unk14->PushBack(panel.unk10->m_sceneModel, "pos00");
+    sndBgmTitleData* data = lbl_805A01D8->getBgmTitleDataPlayId(id);
+    if (data != NULL) {
+        task->unk334[2]->printIndex(index, data->m_msgIndex, NULL);
+    }
+}
+
+// Puts the lines of the list that the scroll position shows on the panels.
+void IfRewardListTask::updateScroll() {
+    f64 top;
+    f32 frac = modf(unkFC, &top);
+    int line = (f32)top;
+    u32 row;
+    int arrows = 0;
+    f32 lo = (unk13A4 != 0) ? 0.5f : 0.0f;
+    if (unkFC > lo) {
+        arrows |= 2;
+    }
+    f32 limit = (f32)unk27AA - 6.0f;
+    if (unkFC < limit) {
+        arrows |= 1;
+    }
+    unk26C->setFrameVisible(arrows);
+
+    for (int i = 0; i < sizeof(unk274) / sizeof(unk274[0]); i++) {
+        f32 y = 4.0f * frac;
+        Vec3f pos(0.0f, y - 4.0f * i, 0.0f);
+        unk274[i].unk0->setTrans(&pos);
+    }
+    for (int i = 0; i < sizeof(unk274) / sizeof(unk274[0]); i++) {
+        dispFigure(i, 0, false);
+        dispSeal(i, 0, false);
+        unk274[i].unk10->m_sceneModel->DetachFromParent();
+        unk334[2]->printf(i, "");
+    }
+
+    row = 0;
+    if (getNum(unk3A4, &unk13A4) != 0) {
+        for (line--; line < 0; line++) {
+            row++;
+        }
+    }
+    for (int i = 0; i < unk13A4; i++) {
+        for (line -= unk3A4[i].m_num; line < 0; line++) {
+            if (row >= 8) {
+                return;
+            }
+            dispFigure(row++, unk3A4[i].m_id, true);
+        }
+    }
+    if (getNum(unk3A4, &unk13A4) != 0) {
+        for (line--; line < 0; line++) {
+            row++;
+        }
+    }
+    for (int i = 0; i < unk23A6; i++) {
+        for (line -= unk13A6[i].m_num; line < 0; line++) {
+            if (row >= 8) {
+                return;
+            }
+            dispSeal(row++, unk13A6[i].m_id, true);
+        }
+    }
+    if (getNum(unk13A6, &unk23A6) != 0) {
+        for (line--; line < 0; line++) {
+            row++;
+        }
+    }
+    for (int i = 0; i < unk27A8; i++) {
+        for (line -= unk23A8[i].m_num; line < 0; line++) {
+            if (row >= 8) {
+                return;
+            }
+            dispBgm(this, row++, unk23A8[i].m_id);
+        }
+    }
+}

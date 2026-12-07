@@ -1,3 +1,4 @@
+#define SO_SWITCH_DECIDE_MODULE_INLINE_DTOR
 #include <types.h>
 #include <it/it_switch_decide_module_impl.h>
 
@@ -20,27 +21,11 @@ int itSwitchDecideModuleImpl::decideSwitch(int kind, soArrayContractibleTable<co
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2BDF40 {
-extern "C" char lbl_27_bss_71A0[4];
+itSwitchDecideModuleImpl::~itSwitchDecideModuleImpl() { }
 
-extern "C" char* fn_27_2BDF40(void)
-{
-    return lbl_27_bss_71A0;
-}
-}
+// HYPOTHESIS: the unit's one shared instance (the null switch decide module the item builders hand out).
+static itSwitchDecideModuleImpl s_itSwitchDecideModuleNull;
 
-// TODO: clean up, give variables real names
-namespace jj_2BDF4C {
-extern "C" {
-void __dl__FPv(void* p);
-
-void* fn_27_2BDF4C(void* p, s32 n) {
-    if (p != nullptr && n > 0) {
-        __dl__FPv(p);
-    }
-    return p;
+extern "C" itSwitchDecideModuleImpl* fn_27_2BDF40(void) {
+    return &s_itSwitchDecideModuleNull;
 }
-}
-}
-

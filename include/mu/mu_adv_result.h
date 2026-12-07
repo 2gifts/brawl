@@ -37,11 +37,7 @@ struct muAdvResultTaskParam {
 };
 
 // The list of names that the screen shows (a task of the menu, created by a function of main.dol).
-class muAdvResultListDisp : public gfTask {
-public:
-    u8 m_unk40[0x228];
-    MuObject* m_object;                 // 0x268 the model that the texts are put on
-};
+class IfRewardListTask;
 
 // One coin that falls down the screen: the model it uses, its speed and its spin; the coins are in two lists (the ones
 // that fall and the ones that wait).
@@ -107,7 +103,7 @@ public:
     muAdvResultCoin* m_coinActive;      // 0x590
     int m_coinsLeft;                    // 0x594
     int m_frame;                        // 0x598
-    muAdvResultListDisp* m_listDisp;    // 0x59C
+    IfRewardListTask* m_listDisp;       // 0x59C
     u32 m_seHandle;                     // 0x5A0 the sound of the coins
     bool m_isSecond;                    // 0x5A4
     u8 m_unk5A5[3];

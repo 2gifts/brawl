@@ -1,6 +1,8 @@
 #include <types.h>
 #include <gf/gf_scene.h>
 #include <memory.h>
+#include <gf/gf_module.h>
+#include <string.h>
 
 extern "C" char lbl_80422EB8[];
 extern "C" char lbl_8059C660;
@@ -48,4 +50,35 @@ gfSceneManager* gfSceneManager::create() {
 
 gfSceneManager* gfSceneManager::getInstance() {
     return lbl_805A0060[0];
+}
+
+static inline bool isModuleRequested(const char* name) {
+    gfSceneManager* mgr = gfSceneManager::getInstance();
+    for (int i = 0; i < 11; i++) {
+        if (mgr->m_loadModules[i].m_name != NULL && mgr->m_loadModules[i].m_state == 3 && strcmp(mgr->m_loadModules[i].m_name, name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static inline void addModuleRequest(const char* name, const char* sceneName, bool flag) {
+    gfSceneManager* mgr = gfSceneManager::getInstance();
+    for (int i = 0; i < 11; i++) {
+        if (mgr->m_loadModules[i].m_name == NULL) {
+            mgr->m_loadModules[i].m_name = name;
+            mgr->m_loadModules[i].m_sceneName = sceneName;
+            mgr->m_loadModules[i].m_flag = flag;
+            mgr->m_loadModules[i].m_state = 1;
+            break;
+        }
+    }
+}
+
+bool gfScene::setLoadModule(const char* name, bool p2) {
+    if (!g_gfModuleManager->isLoaded(name) || isModuleRequested(name) == true) {
+        addModuleRequest(name, m_sceneName, p2);
+        return true;
+    }
+    return false;
 }

@@ -52,13 +52,21 @@ public:
     u8 unk0C;                         // 0x0C
     u8 unk0D;                         // 0x0D, read by setAwake
     u8 unk0E;                         // 0x0E
-    u8 unk0F[0x20 - 0x0F];            // 0x0F
+    u8 unk0F;                         // 0x0F
+    u8 unk10;                         // 0x10 HYPOTHESIS: cleared by the constructor
+    u8 unk11;                         // 0x11 HYPOTHESIS
+    u8 unk12[2];                      // 0x12
+    f32 unk14;                        // 0x14 HYPOTHESIS: 0.0f at construction
+    f32 unk18;                        // 0x18 HYPOTHESIS: 1.0f at construction
+    int unk1C;                        // 0x1C HYPOTHESIS
     u8 unk20;                         // 0x20, latched from a global flag by setLastVelocity
     u8 unk21[3];                      // 0x21
     int unk24;                        // 0x24, id returned by ph2ndaryWorld::addConstraintArray (HYPOTHESIS)
-    u8 unk28[0x30 - 0x28];            // 0x28
+    int unk28;                        // 0x28 HYPOTHESIS: third constructor argument
+    int unk2C;                        // 0x2C HYPOTHESIS: -1 at construction
     int unk30;                        // 0x30, last line index
-    u8 unk34[0x3C - 0x34];            // 0x34
+    int unk34;                        // 0x34 HYPOTHESIS
+    int unk38;                        // 0x38 HYPOTHESIS: second constructor argument
     f32 m_gravity;                    // 0x3C, set by soPhysicsModuleImpl::set2ndGravity
     u8 m_active;                      // 0x40, weapon type (set to 1 by the owner)
     u8 unk41;                         // 0x41
@@ -76,7 +84,9 @@ public:
     u8 unk5B;                         // 0x5B
     u8 m_winding;                     // 0x5C, cleared by resetWinding
     u8 unk5D;                         // 0x5D
-    u8 unk5E[0x64 - 0x5E];            // 0x5E
+    u8 unk5E;                         // 0x5E HYPOTHESIS
+    u8 unk5F;                         // 0x5F
+    f32 unk60;                        // 0x60 HYPOTHESIS
     u8 unk64;                         // 0x64, set by set2ndLineInertia
     u8 m_waver;                       // 0x65, set by soPhysicsModuleImpl::set2ndBothWaver
     u8 unk66[0x68 - 0x66];            // 0x66
@@ -85,10 +95,9 @@ public:
     u8 m_sleep;                       // 0xC8
     u8 unkC9;                         // 0xC9
     u8 m_awake;                       // 0xCA
-    u8 unkCB[0xD8 - 0xCB];            // 0xCB
-    u8* m_sleepFlags;                 // 0xD8, one flag per entry
-    int m_sleepFlagCount;             // 0xDC
-    u8 unkE0[0xE4 - 0xE0];            // 0xE0
+    u8 unkCB;                         // 0xCB
+    hkArray<int> unkCC;               // 0xCC HYPOTHESIS: indices of lines recorded by initCallBack
+    hkArray<u8> m_sleepFlags;         // 0xD8, one flag per entry
     int m_awakeIndex;                 // 0xE4, index of the line awakened by setAwake
     u8 unkE8;                         // 0xE8
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT
@@ -109,6 +118,7 @@ public:
     ~ph2ndary2Controller();
 
     bool isHitCollisionLastNode2Pos();
+    int get2ndaryLastNode(u32* nodes, nw4r::g3d::ResMdl resMdl);
     void setUndispNode(nw4r::g3d::ScnMdl* scnMdl);
     int get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMdl);
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT

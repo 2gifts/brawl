@@ -1,13 +1,66 @@
-#include <wn/snake/wn_snake_trench_mortar_bullet.h>
+#define WN_SNAKE_TRENCHMORTAR_BULLET_UNIT // the shell's own unit: the real class and its builders
+#define WN_ANIMCMD_RESET_MODE_BOX
+#define WN_ANIMCMD_STACK_PTR
+#define WN_ANIMCMD_PRESENTER_LOCAL_STORE
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define WN_EVENT_UNIT_DTOR_INLINE
+#define WN_STATUS_MODULE_KIND_COUNT_ZERO
+#define SO_EVENT_OBSERVER_MANAGE_S16
+#define WN_EVENT_UNIT_NULL_CTOR_OWNER
+#define SO_COLLISION_GROUP_ALIGNED
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR
+#define WN_KINETIC_GRAVITY_INLINE_DTOR
+#define SO_COLLISION_SEARCH_OBSERVER_INLINE_CTOR
+#define FT_MODULE_BUILDER
+#define WN_MARIO_FIREBALL_UNIT
+#define WN_ZELDA_LIGHTING_BOW_UNIT
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_STATUS_NO_TAIL
+#define WN_SHARED_ARRAYS_1
+#define SO_OTHER_ANIM_CTOR
+#define WN_TRANSITION_CTOR_INLINE
+#define WN_ARTICLE_ANIMCMD_INT
+#define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
+#include <wn/wn_module_accesser_builder.h>
+#include <wn/snake/wn_snake_trench_mortar_bullet_def.h>
+#include <wn/wn_activate_desc.h>
+#include <wn/wn_kinetic_energy_normal.h>
 #include <so/collision/so_collision_log.h>
 #include <so/kinetic/so_kinetic_module_impl.h>
 #include <so/model/so_model_module_impl.h>
 #include <so/posture/so_posture_module_impl.h>
 #include <so/reflect/so_reflect_module.h>
-#include <so/team/so_team_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
+#include <memory.h>
+
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
+
+wnSnakeTrenchMortarBullet::wnSnakeTrenchMortarBullet(s32 articleId, const wnArticleBuildInfo& info,
+                                                     const wnSnakeTrenchMortarBulletData* data) :
+    wnWeaponBuilder<wnSnakeTrenchMortarBulletModuleAccesserBuildConfig>(
+        "SnakeTrenchMortarBullet", articleId, info,
+        wnModuleAccesserBuildData(0x14, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
+                                  info.getHeapModule()->getNWMotionInstanceHeap(), static_cast<u8>(data->m_resGroupNo), -1,
+                                  &g_soParamAccesserNull, 0, 0, 0, 0, 0, 0, 0)),
+    soCollisionSearchEventObserver(static_cast<soEventManager&>(m_moduleAccesser->getEventManageModule()).getManageId(), -1),
+    m_param(data->m_param), m_flyProcess(data->m_param), unk220C(0.0f, 0.0f, 0.0f),
+    m_energyGravity(0.0f, -data->m_param->m_gravity, data->m_param->m_speedLimit), unk222C(0.0f) {
+    m_moduleAccesser->getKineticModule().addEnergy(&m_energyGravity, 2, soKineticEnergy::AttributeFlag(1), -1);
+    soStatusUniqProcess* uniqProcs[1];
+    uniqProcs[0] = &m_flyProcess;
+    m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 1);
+    Weapon::deactivate(false);
+}
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSnakeTrenchMortarBulletModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 void wnSnakeTrenchMortarBullet::updateNodeSRT() {
     float scale = m_moduleAccesser->getPostureModule().getScale();
@@ -76,106 +129,5 @@ bool wnSnakeTrenchMortarBullet::notifyEventCollisionAttackCheck(u32 flags) {
         return false;
     }
     return Weapon::notifyEventCollisionAttackCheck(flags);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3AF5F0 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* __dt__45wnSnakeTrenchMortarBulletStatusUniqProcessFlyFv(void* ptr, int size) {
-    if (ptr != 0 && size > 0)
-        __dl__FPv(ptr);
-    return ptr;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3AF630 {
-extern "C" void* fn_27_3AF630(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x7f8;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0198 {
-extern "C" void* fn_27_3B0198(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x9c;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B01A0 {
-extern "C" void* fn_27_3B01A0(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x4;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B01A8 {
-extern "C" void fn_27_3B01A8(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0318 {
-extern "C" void __ct__19soReflectModuleImplFP16soModuleAccesseri(void*, void*, int);
-
-extern "C" void* fn_27_3B0318(void* a, void* b) {
-    __ct__19soReflectModuleImplFP16soModuleAccesseri(a, b, 1);
-    return a;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0D74 {
-extern "C" void fn_27_3AF338(void*);
-
-extern "C" void fn_27_3B0D74(void* self) {
-    fn_27_3AF338(reinterpret_cast<u8*>(self) - 0x40);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0D7C {
-extern "C" void fn_27_3AF338(void*);
-
-extern "C" void fn_27_3B0D7C(void* self) {
-    fn_27_3AF338(reinterpret_cast<u8*>(self) - 0x90);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0D84 {
-extern "C" void fn_27_3AF338(void*);
-
-extern "C" void fn_27_3B0D84(void* self) {
-    fn_27_3AF338(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0DA4 {
-extern "C" void fn_27_3B0CC8(void*);
-
-extern "C" void fn_27_3B0DA4(void* self) {
-    fn_27_3B0CC8(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0DB4 {
-extern "C" void notifyEventCollisionSearchCheck__25wnSnakeTrenchMortarBulletFv(void*);
-
-extern "C" void fn_27_3B0DB4(void* self) {
-    notifyEventCollisionSearchCheck__25wnSnakeTrenchMortarBulletFv(reinterpret_cast<u8*>(self) - 0x21f0);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3B0DBC {
-extern "C" void notifyEventCollisionSearch__25wnSnakeTrenchMortarBulletFP14soCollisionLogP16soModuleAccesser(void*);
-
-extern "C" void fn_27_3B0DBC(void* self) {
-    notifyEventCollisionSearch__25wnSnakeTrenchMortarBulletFP14soCollisionLogP16soModuleAccesser(reinterpret_cast<u8*>(self) - 0x21f0);
-}
 }
 

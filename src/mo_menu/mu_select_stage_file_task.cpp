@@ -34,17 +34,27 @@ struct muSelectStageFileData {
     u8 m_unkC[0x58 - 0xC];
 };
 
+// HYPOTHESIS: the head of the list of one device (the list from getList starts at the revision).
+struct muSelectStageFileListHead {
+    u8 m_flags; // 0x00
+    int m_revision;
+    int m_numFile;
+    muSelectStageFileInfo* m_files;
+};
+
 class muSelectStageFileTask : public gfTask {
 public:
     int m_state;                     // 0x40
     int m_curData;                   // 0x44
-    u8 m_unk48[0x68 - 0x48];
+    muSelectStageFileListHead m_lists[2]; // 0x48 (the listed files of the NAND, then of the SD card)
     gfCollectionIO* m_io;            // 0x68
     u8 m_unk6C[0x70 - 0x6C];
     muSelectStageFileData m_data[9]; // 0x70
     int m_editDevice;                // 0x388
     int m_editIndex;                 // 0x38C
     int m_editState;                 // 0x390
+    u8 m_unk394[4];
+    u8 m_devNotReady;                // 0x398 HYPOTHESIS
 
     void exit();
     int getFileListRevesion(int device);
@@ -61,6 +71,7 @@ public:
     void cancelAllLoadFileData();
     void initStepLoading();
     void initStepEditDataLoading();
+    int mainStepLoading();
 
     muSelectStageFileList* getList(int device) {
         return (muSelectStageFileList*)((u8*)this + 0x4C) + device;
@@ -390,3 +401,55 @@ extern "C" s32 MuStageTblAcces_GetForceExistFlag__14MuStageTblPageFv(void) {
 }
 }
 
+
+// HYPOTHESIS: the stage table pages are 8 bytes (kind table pointer, stage count); each kind entry is 4 bytes with the kind first.
+#pragma scheduling on
+namespace jj_85B4 {
+struct StageTblPage {
+    const u16 (*kinds)[2];
+    u8 count;
+};
+extern "C" {
+extern const StageTblPage lbl_11_rodata_280[];
+
+u8 MuStageTblAcces_GetNumStageInPage__14MuStageTblPageFv(int page) {
+    return lbl_11_rodata_280[page].count;
+}
+
+u16 MuStageTblAcces_GetStageKind__14MuStageTblPageFv(int page, int index) {
+    return lbl_11_rodata_280[page].kinds[index][0];
+}
+}
+}
+
+// HYPOTHESIS: the parameters of the out of line copy of a loaded summary (summary, then the device and the index of the file, and the data slot).
+extern "C" int copyFileData__21muSelectStageFileTaskFv(muSelectStageFileTask*, gfCollSummaryCommon*, int, int, muSelectStageFileData*);
+extern "C" int makeFileList__21muSelectStageFileTaskFv(void* self, int type, unsigned int count, const char* strings);
+
+int muSelectStageFileTask::mainStepLoading() {
+    gfCollectionIO* io = m_io;
+    int cur = m_curData;
+    if (!io->m_isReady) {
+        return m_state;
+    }
+    muSelectStageFileData* data = &m_data[cur];
+    int failed = 1;
+    if (io->m_result == 0) {
+        if (io->unkEC == 6) {
+            gfCollSummaryCommon* summary = io->m_summary;
+            copyFileData__21muSelectStageFileTaskFv(this, summary, data->m_device, data->m_index, data);
+            delete summary;
+            failed = 0;
+        }
+    }
+    if (data->m_state == 5) {
+        data->m_state = 0;
+    } else {
+        int state = 3;
+        if (failed) {
+            state = 4;
+        }
+        data->m_state = state;
+    }
+    return 5;
+}

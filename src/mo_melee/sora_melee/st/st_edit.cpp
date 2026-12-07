@@ -1572,6 +1572,28 @@ bool stEdit::createSpringBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
 
 extern u8 lbl_27_data_4B190[4][2];
 
+void stEdit::setPlayerStartRestartPos(float (*pos)[2]) {
+    u32 idx = 0;
+    for (int i = 0; i < 4; i++) {
+        float* p = pos[idx];
+        idx = (idx + (3 - i)) & 3;
+        Vec3f out;
+        out.m_y = 20.0f * p[1] + -19.5f;
+        out.m_x = 20.0f * p[0] + 10.0f;
+        out.m_z = 0.0f;
+        if (p[0] != p[0]) {
+            out.m_x = 0.0f;
+        }
+        if (p[1] != p[1]) {
+            out.m_y = 100.0f;
+        }
+        if ((u32)m_size == 1) {
+            out.m_y += 10.0f;
+        }
+        m_startPos[i] = out;
+    }
+}
+
 void stEdit::initStageBlocks() {
     memset(m_startPos, 0, 0x1A28);
     if (m_itemPos) {
@@ -2207,4 +2229,3 @@ extern "C" void fn_27_23087C(void* arg0) {
     } while (i < 4);
 }
 }
-

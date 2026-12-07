@@ -13,8 +13,13 @@
 //   0x8028F8F4   108  hkSetInvMassBuildJacobian
 //   0x8028F960    76  hkAddVelocityBuildJacobian
 
+// The builder steps and hk2AngJacobian::next are inlined in this unit.
+#define HK_JACOBIAN_BUILDER_INLINE
 #include <havok/hkVector4.h>
 #include <havok/hkConstraintQueryIn.h>
+#include <havok/hk1dConstraintInfo.h>
+#include <havok/hkJacobianBuilder.h>
+#include <havok/hk2AngJacobian.h>
 
 // Empty on this platform (the chain constraint datas still call it). HYPOTHESIS: parameters.
 void hkLoadVelocityAccumulators(const hkConstraintQueryIn& in) {}
@@ -23,6 +28,21 @@ void hkLoadVelocityAccumulators(const hkConstraintQueryIn& in) {}
 struct hkModifierSchemaHeader {
     u32 m_tag; // 0x00
 };
+
+// One angular row pair: the angular Jacobians of the perpendicular axis, the rhs from the error axes' dot product,
+// then the schema (type 0x0D, 0x0A, size 4). HYPOTHESIS: the roles of the info members (their names do not match
+// their use here).
+void hk1dAngularBilateralConstraintBuildJacobian(const hk1dAngularBilateralInfo& info, const hkConstraintQueryIn& in,
+                                                 hkConstraintQueryOut& out) {
+    hkJacobianBuilder* jac = (hkJacobianBuilder*)out.m_jacobians.m_value;
+    hkJacobianBuilder::buildAngularBegin(in.m_bodyA, in.m_bodyB, info.m_perpZeroErrorAxisAinW, jac, in.m_tau);
+    hkSimdReal rhs = -info.m_zeroErrorAxisAinW.dot3(info.m_constrainedDofBinW);
+    hkModifierSchemaHeader* schema = (hkModifierSchemaHeader*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    schema->m_tag = 0x0d0a0004;
+    out.m_jacobians = (hkJacobianElement*)((hk2AngJacobian*)jac)->next(1);
+    out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
+    jac->buildAngularEnd(rhs, in.m_contactRhsScale);
+}
 
 // Writes the inverse-mass modifier schema (type 0x10, size 4) and the two bodies' inverse-mass vectors into the
 // Jacobian stream. HYPOTHESIS: parameter names; the query input is not read.
@@ -62,34 +82,6 @@ void hkAddVelocityBuildJacobian(const hkVector4& velocity, const hkConstraintQue
 #include <havok/hk1dConstraintInfo.h>
 #include <havok/hkJacobianSchema.h>
 #include <havok/hkJacobianRowUtil.h>
-
-void hk1dAngularBilateralConstraintBuildJacobian(const hk1dAngularBilateralInfo& info, const hkConstraintQueryIn& in,
-                                                 hkConstraintQueryOut& out) {
-    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hkReal tau = in.m_tau;
-    const hkVelocityAccumulator* bodyA = in.m_bodyA;
-    const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    if (bodyA->m_matrixIsIdentity) {
-        jac->m_angular[0] = info.m_perpZeroErrorAxisAinW;
-    } else {
-        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), info.m_perpZeroErrorAxisAinW);
-    }
-    if (bodyB->m_matrixIsIdentity) {
-        jac->m_angular[1].setNeg4(info.m_perpZeroErrorAxisAinW);
-    } else {
-        hkVector4 neg;
-        neg.setNeg4(info.m_perpZeroErrorAxisAinW);
-        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
-    }
-    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
-    jac->getInvJacDiag() = tau / diag;
-    hkReal err = info.m_zeroErrorAxisAinW.dot3(info.m_constrainedDofBinW);
-    hkJacobianSchema* schema = out.m_jacobianSchemas;
-    schema->m_tag = 0x0D0A0004;
-    out.m_jacobians = (hkJacobianElement*)(jac + 1);
-    out.m_jacobianSchemas = schema + 1;
-    jac->getRhs() = -err * in.m_contactRhsScale;
-}
 
 // Friction schema of the angular friction rows (0x0C bytes). HYPOTHESIS: member names.
 struct hk1dAngularFrictionSchemaData {

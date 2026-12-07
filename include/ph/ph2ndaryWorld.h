@@ -4,6 +4,7 @@
 #include <types.h>
 
 class Vec2f;
+class clSegment2D;
 class gfArea;
 class grCollCollection;
 struct ph2ndaryLine;
@@ -39,6 +40,11 @@ public:
     // HYPOTHESIS: parameter types from the register use.
     void getWindArray();
     u32 isCollisionBetweenPoints(const Vec2f* from, const Vec2f* to);
+    // HYPOTHESIS: crossings of the circle swept by move (centre move->m_p1Pos through move->m_p0Pos) with the
+    // vertical / horizontal line through seg; returned by value, defined in ph_2ndary_world.cpp.
+    struct CorrectResult;
+    CorrectResult correctCollisionVertical(const clSegment2D* seg, const clSegment2D* move);
+    CorrectResult correctCollisionLevel(const clSegment2D* seg, const clSegment2D* move);
     // HYPOTHESIS: argument types inferred from forwarding and gravity register use.
     void operationAwakeExecute(ph2ndaryLine* line, ph2ndaryLine* body, const f32* gravity,
                                int flag1, int flag2, int flag3, int flag4,

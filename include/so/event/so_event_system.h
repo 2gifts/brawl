@@ -88,6 +88,10 @@ public:
     // family's disabled units (Samus's bomb) emits them the same way.
     soEventUnitNull() __attribute__((never_inline)) { }
     soEventUnitNull(s16, s16) __attribute__((never_inline)) { }
+#ifdef SO_EVENT_UNIT_NULL_OUTLINE_DTOR
+    // opt-in: wn_poke_trainer_m_ball emits this destructor out of line; elsewhere it stays implicit
+    ~soEventUnitNull() __attribute__((never_inline)) { }
+#endif
 #elif defined(WN_MARIO_FIREBALL_UNIT) && !defined(WN_ARTICLE_BUILDER_CTOR_INLINE) && !defined(WN_POKE_FUSHIGISOU_SEED_UNIT) // the bow units (and the Pokemon seed unit) expand the empty units
     soEventUnitNull();
     soEventUnitNull(s16, s16);

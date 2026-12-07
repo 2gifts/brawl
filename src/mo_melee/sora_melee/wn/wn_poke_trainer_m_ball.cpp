@@ -1,3 +1,4 @@
+#define SO_EVENT_UNIT_NULL_OUTLINE_DTOR
 #define WN_POKE_TRAINER_M_BALL_UNIT // gates the Mario fireball size checks in wn/mario/wn_mario_fireball.h
 #define FT_POKETRAINER_MOTION_DTOR // the Poke Ball keeps its own out-of-line motion builder teardown (wn_module_accesser_builder.h)
 #define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
@@ -32,6 +33,8 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <gf/gf_task_scheduler.h>
 #include <memory.h>
+#include <so/so_slow.h>
+#include <so/effect/so_effect_module_impl.h>
 
 // BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
 inline soTeam::~soTeam() { }
@@ -53,3 +56,36 @@ inline wnPokeTrainerMBallParamAccesser::~wnPokeTrainerMBallParamAccesser() { }
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPokeTrainerMBallModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+
+void wnPokeTrainerMBall::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData,
+                                                 soModuleAccesser* moduleAccesser) {
+    Weapon::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
+}
+
+void wnPokeTrainerMBall::processUpdate() {
+    soModuleAccesser* acc = m_moduleAccesser;
+    Weapon::processUpdate();
+    if (soSlow::getInstance()->isEstimate() == true && acc->getStopModule().isStop() == 0) {
+        updateInfo();
+    }
+}
+
+void wnPokeTrainerMBall::processFixPosition() {
+    soModuleAccesser* acc = m_moduleAccesser;
+    if (soSlow::getInstance()->isAdjust() == true && acc->getStopModule().isStop() == 0) {
+        if (acc->getWorkManageModule().getInt(0x10000005) == 2) {
+            updateRebirth();
+        }
+        updateInfoFixPosition();
+    }
+    Weapon::processFixPosition();
+}
+
+void wnPokeTrainerMBall::onDeactivate() {
+    soModuleAccesser* acc = m_moduleAccesser;
+    int effectHandle = acc->getWorkManageModule().getInt(0x10000009);
+    if (effectHandle != 0) {
+        acc->getEffectModule().remove(effectHandle);
+        acc->getWorkManageModule().setInt(0, 0x10000009);
+    }
+}

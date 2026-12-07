@@ -25,6 +25,9 @@ struct wnNessPKFlashParam {
 #ifdef WN_WEAPON_BUILDER
 #include <wn/wn_extend_param_accesser.h>
 #include <wn/wn_kinetic_energy_gravity.h>
+#ifdef WN_NESS_PKFLASH_UNIT // the article unit: the sora_melee unit mode of the module accesser builder (wn/zelda/wn_zelda_lighting_bow.h)
+#include <wn/zelda/wn_zelda_lighting_bow.h>
+#endif
 
 // HYPOTHESIS: layout of the untouched part of the static article data.
 struct wnNessPKFlashData {
@@ -72,7 +75,25 @@ public:
     typedef wnStatusModuleBuildConfig<4, soGeneralWorkBuildConfig<2, 3, 1>, 4,
         soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 4, 0, 0, 1, 4, 0, 0, 1, 4, 0, 0, 1, 4, 0, 0> AnimCmdModuleSubBuildConfig;
+#ifdef WN_NESS_PKFLASH_UNIT
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
+
+#ifdef WN_NESS_PKFLASH_UNIT
+// The article's own unit: the generic builder's member layout, spelled out so that the constructor can be defined by
+// hand (wn/zelda/wn_zelda_lighting_bow_builder_ctor.h).
+template <>
+class soModuleAccesserBuilder<wnNessPKFlashModuleAccesserBuildConfig> : public utUnCopyable {
+public:
+    typedef wnNessPKFlashModuleAccesserBuildConfig BC;
+    WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
+
+    __declspec(weak) soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    ~soModuleAccesserBuilder();
+    soModuleAccesser* getModuleAccesser();
+};
+#endif
 
 class wnNessPKFlash : public wnWeaponBuilder<wnNessPKFlashModuleAccesserBuildConfig> {
     const wnNessPKFlashParam* m_param;          // +0x1FE4

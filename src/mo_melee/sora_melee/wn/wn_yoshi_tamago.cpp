@@ -1,13 +1,20 @@
-#define WN_PARAM_ACCESSER_INLINE_DTOR
-#define SO_NULLABLE_INLINE_CTOR
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode (wn/zelda/wn_zelda_lighting_bow.h)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
-#define WN_SHARED_ARRAYS_1
-#define WN_STATUS_PROC_VECTOR2_DEFAULT_CTOR
-#define WN_STATUS_PLAIN_NULL_ARRAY
-#define WN_ARTICLE_ANIMCMD_INT
+#define WN_STATUS_NO_TAIL
+#define WN_TRANSITION_CTOR_INLINE
+#define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: without it the hierarchy destructor is never_inline
+#define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
+#define WN_ANIMCMD_PRESENTER_LOCAL_STORE // the interpreters' presenters take the list from the lookup as a value (so_event_presenter.h)
+#define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk (@72@), as in the original
 #define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
 #include <wn/wn_module_accesser_builder.h>
+#include <wn/zelda/wn_zelda_lighting_bow.h>
 #include <wn/yoshi/wn_yoshi_tamago.h>
 #include <wn/wn_class_info_impl.h>
 #include <wn/wn_activate_desc.h>
@@ -17,6 +24,11 @@
 #include <so/link/so_link_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <memory.h>
+
+// BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
 
 // Registers the Yoshi egg article class (kind 60) in the class info table during static initialization.
 wnClassInfoImpl<60, wnYoshiTamago, wnYoshiTamagoData> g_wnYoshiTamagoClassInfo;
@@ -30,6 +42,17 @@ wnYoshiTamago::wnYoshiTamago(s32 articleId, const wnArticleBuildInfo& info, cons
     m_param(data->m_param), m_paramAccesser(data->m_param) {
     Weapon::deactivate(false);
 }
+
+#pragma push
+#pragma pool_data off
+template soMotionModuleBuilder<
+    wnYoshiTamagoModuleAccesserBuildConfig::MotionModuleBuildConfig>::soMotionModuleBuilder(soModuleAccesser*, void*);
+#pragma pop
+template soStatusModuleBuilder<
+    wnYoshiTamagoModuleAccesserBuildConfig::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnYoshiTamagoModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 // Shells use a model constraint on the captured fighter. A free egg instead
 // starts at Yoshi's mouth and is given its trajectory by shoot().
@@ -158,19 +181,5 @@ bool wnYoshiTamago::notifyEventCollisionAttackCheck(u32 flags) {
         }
     }
     return false;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3086B4 {
-extern "C" void* fn_27_3086B4(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x7f8;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_309224 {
-extern "C" void* fn_27_309224(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x114;
-}
 }
 

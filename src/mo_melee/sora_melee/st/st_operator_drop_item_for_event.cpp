@@ -1,6 +1,15 @@
 #include <st/operator/st_operator_drop_item_for_event.h>
 #include <types.h>
 
+// HYPOTHESIS: two (value, flag) pairs initialized in the static initializer (the owner of the pairs is not known).
+struct stOperatorDropItemEventPair {
+    u32 m_0;
+    u32 m_4;
+    stOperatorDropItemEventPair(u32 first, u32 second) : m_0(first), m_4(second) { }
+};
+static stOperatorDropItemEventPair g_stOperatorDropItemEventPairA(0xff, 0);
+static stOperatorDropItemEventPair g_stOperatorDropItemEventPairB(0xff, 1);
+
 stOperatorDropItemEvent::~stOperatorDropItemEvent() { }
 
 stOperatorDropItemEvent::stOperatorDropItemEvent()

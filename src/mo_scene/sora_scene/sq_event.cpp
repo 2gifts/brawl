@@ -6,6 +6,7 @@
 #include <types.h>
 #include <gf/gf_boot_task.h>
 #include <sc/sc_sel_event.h>
+#include <ut/ut_relocate.h>
 
 // HYPOTHESIS: the layout of an event of the table follows how the fighters are read from it.
 struct EventFighterEntry {
@@ -397,3 +398,81 @@ void fn_1_3422C() {
 }
 }
 
+namespace {
+// Looks up the event tables (one per stage, and the two player ones) in the loaded event data file.
+void setupData(u8* data, u32 size) {
+    utRelocate relocate(data, size);
+    const char* names[41] = {
+        "eventStage1Tbl",
+        "eventStage2Tbl",
+        "eventStage4Tbl",
+        "eventStage5Tbl",
+        "eventStage7Tbl",
+        "eventStage9Tbl",
+        "eventStage10Tbl",
+        "eventStage12Tbl",
+        "eventStage13Tbl",
+        "eventStage14Tbl",
+        "eventStage15Tbl",
+        "eventStage17Tbl",
+        "eventStage19Tbl",
+        "eventStage20Tbl",
+        "eventStage21Tbl",
+        "eventStage22Tbl",
+        "eventStage23Tbl",
+        "eventStage25Tbl",
+        "eventStage26Tbl",
+        "eventStage27Tbl",
+        "eventStage28Tbl",
+        "eventStage29Tbl",
+        "eventStage32Tbl",
+        "eventStage33Tbl",
+        "eventStage34Tbl",
+        "eventStage35Tbl",
+        "eventStage36Tbl",
+        "eventStage37Tbl",
+        "eventStage38Tbl",
+        "eventStage39Tbl",
+        "eventStage40Tbl",
+        "eventStage42Tbl",
+        "eventStage43Tbl",
+        "eventStage44Tbl",
+        "eventStage45Tbl",
+        "eventStage46Tbl",
+        "eventStage47Tbl",
+        "eventStage48Tbl",
+        "eventStage49Tbl",
+        "eventStage50Tbl",
+        "eventStage51Tbl"
+    };
+    const char* names2p[21] = {
+        "eventStage1Tbl_2p",
+        "eventStage5Tbl_2p",
+        "eventStage8Tbl_2p",
+        "eventStage12Tbl_2p",
+        "eventStage13Tbl_2p",
+        "eventStage22Tbl_2p",
+        "eventStage25Tbl_2p",
+        "eventStage27Tbl_2p",
+        "eventStage28Tbl_2p",
+        "eventStage30Tbl_2p",
+        "eventStage31Tbl_2p",
+        "eventStage32Tbl_2p",
+        "eventStage36Tbl_2p",
+        "eventStage39Tbl_2p",
+        "eventStage40Tbl_2p",
+        "eventStage41Tbl_2p",
+        "eventStage45Tbl_2p",
+        "eventStage46Tbl_2p",
+        "eventStage48Tbl_2p",
+        "eventStage50Tbl_2p",
+        "eventStage51Tbl_2p"
+    };
+    for (int i = 0; i < 41; i++) {
+        lbl_1_bss_1A64[i] = static_cast<EventEntry*>(relocate.getPublicAddress(names[i]));
+    }
+    for (int i = 0; i < 21; i++) {
+        lbl_1_bss_1B08[i] = static_cast<EventEntry*>(relocate.getPublicAddress(names2p[i]));
+    }
+}
+}

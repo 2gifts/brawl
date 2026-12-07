@@ -37,6 +37,17 @@ public:
         m_archive = nullptr;
         m_heapTy = Heaps::Invalid;
     }
+    // HYPOTHESIS: a constructor variant that starts with cached reads off (IfMngr::loadResourceBody).
+    gfResourceLoader(bool doCachedRead) {
+        m_compressedRsrcPtr = nullptr;
+        m_allocSize = 0;
+        m_rsrcSize = 0;
+        m_rsrcPtr = nullptr;
+        m_isLoaded = false;
+        m_doCachedRead = doCachedRead;
+        m_archive = nullptr;
+        m_heapTy = Heaps::Invalid;
+    }
     ~gfResourceLoader() { freeResource(); }
 };
 static_assert(sizeof(gfResourceLoader) == 0x20, "Class is the wrong size!");

@@ -95,3 +95,13 @@ void adAutoSave::processDefault() {
 bool adAutoSave::isAlive() {
     return lbl_805A0468[0] != NULL;
 }
+
+adAutoSave* adAutoSave::create(bool p1) {
+    if (lbl_805A0468[0] != NULL) {
+        return NULL;
+    }
+    lbl_805A0468[0] = new (Heaps::Tmp) adAutoSave();
+    lbl_805A0468[0]->init();
+    lbl_805A0468[0]->unk48 = p1;
+    return lbl_805A0468[0];
+}

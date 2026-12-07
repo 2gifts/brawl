@@ -50,7 +50,11 @@ public:
         // HYPOTHESIS: same 3x4 view, copied as one aggregate
         nw4r::math::_MTX34 m_viewMatrix;
     };
-    float m_inverseView[3][4];
+    union {
+        float m_inverseView[3][4];
+        // HYPOTHESIS: the same inverse view, copied as one aggregate (cmAIController::getViewRangeRect).
+        nw4r::math::_MTX34 m_inverseViewMatrix;
+    };
     Vec3f m_targetPos;
     Vec3f m_centerPos;
     Vec3f m_direction;

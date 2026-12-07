@@ -96,6 +96,51 @@ extern "C" void fn_80024790(const gfHeapCreateInfo* infos) {
     OSGetMEM2ArenaHi();
 }
 
+static const char* const lbl_8059C638[] = { "MEM1", "MEM2" };
+
+void gfHeapManager::createHeap(int heapId, const char* heapName, int memArena, int heapSize) {
+    void* mem = NULL;
+    switch (memArena) {
+    case 0: {
+        u32 lo = reinterpret_cast<u32>(OSGetArenaLo());
+        u32 hi = reinterpret_cast<u32>(OSGetArenaHi());
+        mem = (hi - ((lo + 0x1F) & ~0x1F) < static_cast<u32>(heapSize)) ? NULL : OSAllocFromMEM1ArenaLo(heapSize, 0x20);
+        break;
+    }
+    case 1: {
+        u32 lo = reinterpret_cast<u32>(OSGetMEM2ArenaLo());
+        u32 hi = reinterpret_cast<u32>(OSGetMEM2ArenaHi());
+        mem = (hi - ((lo + 0x1F) & ~0x1F) < static_cast<u32>(heapSize)) ? NULL : OSAllocFromMEM2ArenaLo(heapSize, 0x20);
+        break;
+    }
+    }
+    float sizeMB = static_cast<float>(static_cast<u32>(heapSize)) / 1048576.0f;
+    if (mem == NULL) {
+        s32 mem1Size = reinterpret_cast<u32>(OSGetMEM1ArenaHi()) - reinterpret_cast<u32>(OSGetMEM1ArenaLo());
+        s32 mem2Size = reinterpret_cast<u32>(OSGetMEM2ArenaHi()) - reinterpret_cast<u32>(OSGetMEM2ArenaLo());
+        OSReport("========================================================================\n");
+        OSReport("Can't Alloc Heap(%-24s) :  %5.1fMB : %s \n", heapName, sizeMB, lbl_8059C638[memArena]);
+        OSReport("Rest Free Arena Size \n MEM1: 0x%08x(%4.2f) , MEM2: 0x%08x(%4.2f)\n", mem1Size, mem2Size, static_cast<float>(mem1Size) / 1048576.0f,
+                 static_cast<float>(mem2Size) / 1048576.0f);
+        OSReport("========================================================================\n");
+        dumpList();
+        PPCHalt();
+    }
+    gfMemoryPool* pool = gfMemoryPool::create(mem, heapSize, heapName);
+    pool->m_useMutex = true;
+    if (g_HeapInfos[heapId].m_name != NULL) {
+        OSReport("already  Heap(%-24s) :  %5.2fMB : %s (0x%08x, 0x%08x, 0x%08x)\n", heapName, sizeMB, lbl_8059C638[memArena], mem,
+                 static_cast<u8*>(mem) + heapSize, heapSize);
+        PPCHalt();
+    }
+    g_HeapInfos[heapId].m_memoryPool = pool;
+    g_HeapInfos[heapId].m_name = heapName;
+    g_HeapInfos[heapId].m_size = heapSize;
+    g_HeapInfos[heapId].m_arena = memArena;
+    pool->createMEMAllocator(heapId, 0);
+    srSystemGetDebugLevel();
+}
+
 void gfHeapManager::destroyHeap(int heapId) {
     HeapInfo* info = &g_HeapInfos[heapId];
     gfMemoryPool* pool = info->m_memoryPool;
@@ -188,6 +233,66 @@ void gfHeapManager::dumpAll() {
 
     OSReport(strs + 0x268, total);
     OSReport(strs + 0x1EC);
+}
+
+void gfHeapManager::dumpList() {
+    const char* strs = lbl_804224D8; // MATCH-ONLY: keeps the string table base in a saved register
+    u32 size;
+    HeapInfo* info;
+    gfMemoryPool* pool;
+    s32 mem;
+    s32 mem1Size;
+    s32 mem2Size;
+    u32 totalSize;
+    u32 totalUsed;
+    s32 i;
+    u32 used;
+    float sizeMB;
+    float usedMB;
+    float totalMB;
+    float reservedMB;
+    float lack;
+
+    mem1Size = reinterpret_cast<u32>(OSGetMEM1ArenaHi()) - reinterpret_cast<u32>(OSGetMEM1ArenaLo());
+    mem2Size = reinterpret_cast<u32>(OSGetMEM2ArenaHi()) - reinterpret_cast<u32>(OSGetMEM2ArenaLo());
+    OSReport(strs + 0x280);
+    for (mem = 0; mem < 2; mem++) {
+        totalSize = 0;
+        totalUsed = 0;
+        OSReport(strs + 0x2C0, mem + 1);
+        OSReport(strs + 0x280);
+        info = g_HeapInfos;
+        for (i = 0; i < 0x47; i++) {
+            pool = info->m_memoryPool;
+            if (pool != NULL && mem == info->m_arena) {
+                size = info->m_size;
+                used = size - pool->getMaxFreeBlockSize();
+                sizeMB = static_cast<float>(size) / 1048576.0f;
+                usedMB = static_cast<float>(used) / 1048576.0f;
+                OSReport(strs + 0x300, i, info->m_name, sizeMB, usedMB, 100.0f * (usedMB / sizeMB),
+                         pool->m_start, pool->m_end, static_cast<u8*>(pool->m_end) - static_cast<u8*>(pool->m_start));
+                totalSize += size;
+                totalUsed += used;
+            }
+            info++;
+        }
+        totalMB = static_cast<float>(totalSize) / 1048576.0f;
+        usedMB = static_cast<float>(totalUsed) / 1048576.0f;
+        if (mem != 0) {
+            reservedMB = static_cast<float>(mem2Size) / 1048576.0f;
+        } else {
+            reservedMB = static_cast<float>(mem1Size) / 1048576.0f;
+        }
+        OSReport(strs + 0x350, totalMB, usedMB, 100.0f * (usedMB / totalMB));
+        OSReport(strs + 0x390, reservedMB);
+        if (mem != 0) {
+            lack = totalMB - reservedMB;
+            if (lack > 64.0f) {
+                OSReport(strs + 0x3BC, 64.0f - lack);
+            }
+        }
+        OSReport(strs + 0x280);
+    }
 }
 
 // TODO: clean up, give variables real names

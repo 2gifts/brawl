@@ -1,3 +1,4 @@
+#define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_ITEM_INFO_BYTE_ATTACH_GROUP
 #define SO_ITEM_INFO_NO_PADDING
 #include <it/it_manager.h>
@@ -388,7 +389,7 @@ public:
     virtual void begin__22soItemManageModuleImplFv();
     virtual void check__22soItemManageModuleImplFv();
     virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb();
-    virtual void fn_27_B88AC();
+    virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
     virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
     virtual void fn_27_B8B44();
     virtual void fn_27_BC19C();
@@ -442,7 +443,6 @@ public:
 };
 
 extern "C" {
-extern char lbl_27_bss_CC0[];
 extern char lbl_27_data_175C8[];
 extern char __RTTI__11soEventUnit[];
 
@@ -466,7 +466,7 @@ inline ObserverList* selectList(matching::soNullable* self) {
     int flag;
 
     if (id1 <= -1)
-        return (ObserverList*)lbl_27_bss_CC0;
+        return soEventPresenter<soItemManageEventObserver>::getNullObserverList();
 
     if (self->cache != 0)
         goto CHECK_CACHE;
@@ -503,13 +503,13 @@ inline ObserverList* selectList(matching::soNullable* self) {
 
 CHECK:
     if (flag == 0)
-        return (ObserverList*)lbl_27_bss_CC0;
+        return soEventPresenter<soItemManageEventObserver>::getNullObserverList();
 
 CHECK_CACHE:
     mgr = soEventSystem::getInstance()->getManager(self->a);
     if (mgr->getObserverCapacity(self->b) == 0) {
         self->cache = 0;
-        return (ObserverList*)lbl_27_bss_CC0;
+        return soEventPresenter<soItemManageEventObserver>::getNullObserverList();
     }
     return self->cache;
 }
@@ -757,7 +757,7 @@ public:
     virtual void begin__22soItemManageModuleImplFv();
     virtual void check__22soItemManageModuleImplFv();
     virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb();
-    virtual void fn_27_B88AC();
+    virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
     virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
     virtual void fn_27_B8B44();
     virtual void fn_27_BC19C();
@@ -785,7 +785,6 @@ public:
 };
 }
 extern "C" {
-extern char lbl_27_bss_CC0[];
 extern char lbl_27_data_175C8[];
 extern char __RTTI__11soEventUnit[];
 void* __dynamic_cast(void*, long, const void*, const void*, short);
@@ -804,7 +803,7 @@ inline ObserverList* selectList(matching::soNullable* self) {
     ObserverList* cur;
     soEventUnitWrapper<soItemManageEventObserver>* unit;
     int flag;
-    if (id1 <= -1) return (ObserverList*)lbl_27_bss_CC0;
+    if (id1 <= -1) return soEventPresenter<soItemManageEventObserver>::getNullObserverList();
     if (self->cache != 0) goto C;
     if (id1 <= -1 || checkManageId(self) == 0) {
         flag = 0;
@@ -826,12 +825,12 @@ inline ObserverList* selectList(matching::soNullable* self) {
     self->cache = cur;
     flag = (cur != 0);
 CHECK:
-    if (flag == 0) return (ObserverList*)lbl_27_bss_CC0;
+    if (flag == 0) return soEventPresenter<soItemManageEventObserver>::getNullObserverList();
 C:
     mgr = soEventSystem::getInstance()->getManager(self->a);
     if (mgr->getObserverCapacity(self->b) == 0) {
         self->cache = 0;
-        return (ObserverList*)lbl_27_bss_CC0;
+        return soEventPresenter<soItemManageEventObserver>::getNullObserverList();
     }
     return self->cache;
 }
@@ -942,7 +941,7 @@ public:
     virtual void begin__22soItemManageModuleImplFv();
     virtual void check__22soItemManageModuleImplFv();
     virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb();
-    virtual void fn_27_B88AC();
+    virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
     virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
     virtual void fn_27_B8B44();
     virtual void fn_27_BC19C();
@@ -966,11 +965,11 @@ public:
     virtual void removeAll__22soItemManageModuleImplFv();
     virtual void fn_27_B9918();
     virtual void fn_27_B9D20();
-    virtual void fn_27_BA1C8();
+    virtual void dropItem__22soItemManageModuleImplFffUl();
     virtual void useItem__22soItemManageModuleImplFUl();
     virtual void warpItem__22soItemManageModuleImplFP5Vec3fUl();
     virtual void bornItem__22soItemManageModuleImplFUl();
-    virtual void fn_27_BA714();
+    virtual void shootItemBullet__22soItemManageModuleImplFUlfUl();
     virtual void shootItemBulletBlanks__22soItemManageModuleImplFUlUl();
     virtual void getShootItemBullet__22soItemManageModuleImplFUl();
     virtual void updateHaveItemActionInfo__22soItemManageModuleImplFUl();
@@ -1048,7 +1047,7 @@ class Self {
 public:
     virtual void isNull(); virtual void __dt__22soItemManageModuleImplFv(); virtual void activate__22soItemManageModuleImplFv();
     virtual void deactivate__22soItemManageModuleImplFv(); virtual void begin__22soItemManageModuleImplFv(); virtual void check__22soItemManageModuleImplFv();
-    virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb(); virtual void fn_27_B88AC(); virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
+    virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb(); virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff(); virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
     virtual void fn_27_B8B44(); virtual void fn_27_BC19C(); virtual void fn_27_B91FC();
     virtual void pickupItem__22soItemManageModuleImplFUcUlUlUl(); virtual void isSuccessPickupItem__22soItemManageModuleImplFv(); virtual void isHaveItem__22soItemManageModuleImplCFUl();
     virtual void getHaveItemSize__22soItemManageModuleImplCFUl(); virtual void getHaveItemKind__22soItemManageModuleImplCFUl(); virtual void getHaveItemTrait__22soItemManageModuleImplCFUl();
@@ -1058,7 +1057,7 @@ public:
     char pad[0x2c]; short a; short b; List* cache; char pad38[8]; Module* module;
 };
 extern "C" {
-extern char lbl_27_bss_CC0[], lbl_27_data_175C8[], __RTTI__11soEventUnit[];
+extern char lbl_27_data_175C8[], __RTTI__11soEventUnit[];
 void* __dynamic_cast(void*, long, const void*, const void*, short);
 }
 inline bool checkManageId(const Self* self) { short id = self->a; return soEventSystem::getInstance()->getInstanceManager().isContain(id); }
@@ -1069,7 +1068,7 @@ inline List* selectList(Self* self) {
     Unit* unit;
     int flag;
     id1 = self->a;
-    if (id1 <= -1) return (List*)lbl_27_bss_CC0;
+    if (id1 <= -1) return (List*)soEventPresenter<soItemManageEventObserver>::getNullObserverList();
     if (self->cache != 0) goto C;
     if (id1 <= -1 || checkManageId(self) == 0) {
         flag = 0; goto CHECK;
@@ -1088,11 +1087,11 @@ inline List* selectList(Self* self) {
     self->cache = cur;
     flag = (cur != 0);
 CHECK:
-    if (flag == 0) return (List*)lbl_27_bss_CC0;
+    if (flag == 0) return (List*)soEventPresenter<soItemManageEventObserver>::getNullObserverList();
 C:
     mgr = soEventSystem::getInstance()->getManager(self->a);
     if (mgr->getObserverCapacity(self->b) == 0) {
-        self->cache = 0; return (List*)lbl_27_bss_CC0;
+        self->cache = 0; return (List*)soEventPresenter<soItemManageEventObserver>::getNullObserverList();
     }
     return self->cache;
 }
@@ -1135,7 +1134,7 @@ virtual void deactivate__22soItemManageModuleImplFv();
 virtual void begin__22soItemManageModuleImplFv();
 virtual void check__22soItemManageModuleImplFv();
 virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb();
-virtual void fn_27_B88AC();
+virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
 virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
 virtual void fn_27_B8B44();
 virtual void fn_27_BC19C();
@@ -1159,11 +1158,11 @@ virtual void removeItem__22soItemManageModuleImplFUl();
 virtual void removeAll__22soItemManageModuleImplFv();
 virtual void fn_27_B9918();
 virtual void fn_27_B9D20();
-virtual void fn_27_BA1C8(int, float, float);
+virtual void dropItem__22soItemManageModuleImplFffUl(int, float, float);
 virtual void useItem__22soItemManageModuleImplFUl();
 virtual void warpItem__22soItemManageModuleImplFP5Vec3fUl();
 virtual void bornItem__22soItemManageModuleImplFUl();
-virtual void fn_27_BA714();
+virtual void shootItemBullet__22soItemManageModuleImplFUlfUl();
 virtual void shootItemBulletBlanks__22soItemManageModuleImplFUlUl();
 virtual void getShootItemBullet__22soItemManageModuleImplFUl();
 virtual void updateHaveItemActionInfo__22soItemManageModuleImplFUl();
@@ -1198,7 +1197,7 @@ extern "C" void fn_27_BBC60(soNullable* self, unsigned kind, float angle, float 
    Param p; p.kind=0x38; p.flag=0; p.value=lr;
    self->access->modules->work->set(-1, &p, 0);
    if (self->isHaveItem__22soItemManageModuleImplCFUl(0)==1 && (unsigned)(self->list38->get(0)->flags & 63)==2)
-      self->fn_27_BA1C8(0, values[3], values[0]);
+      self->dropItem__22soItemManageModuleImplFffUl(0, values[3], values[0]);
  } else {
    int i=self->list40->count()-1;
    for (; i>=0; --i) {
@@ -1268,3 +1267,60 @@ extern "C" void fn_27_BE548(void* self) {
 }
 }
 
+
+bool soItemManageModuleImpl::createThrowItem(itKind kind, u32 variation, u32 nodeIndex, float angle, float speed, float power) {
+    float lr = m_moduleAccesser->getPostureModule().getLr();
+    Vec3f pos = m_moduleAccesser->getModelModule().getNodeGlobalPosition(nodeIndex, false);
+    BaseItem* item = itManager::getInstance()->createItem(&pos, lr, kind, variation, m_moduleAccesser->m_stageObject->m_taskId);
+    if (item != nullptr) {
+        u32 ownerId = m_moduleAccesser->getTeamModule().getTeamOwnerId();
+        if (ownerId == -1) {
+            ownerId = m_moduleAccesser->m_stageObject->m_taskId;
+        }
+        item->setTeamOwnerTaskId(ownerId);
+        Vec2f dir(speed, 0.0f);
+        dir.rot(0.017453292f * angle, &dir);
+        float lr2 = m_moduleAccesser->getPostureModule().getLr();
+        dir.m_x *= lr2;
+        Vec3f velocity(dir, 0.0f);
+        item->throwAttack(lr2, &velocity, power);
+        return true;
+    }
+    return false;
+}
+
+void soItemManageModuleImpl::shootItemBullet(u32 count, float speed, u32 index) {
+    if (isHaveItem(index)) {
+        BaseItem* item;
+        soInstanceManagerFullProperty<soItemManageEventObserver*>* list = getObserverList();
+        s32 num = list->size();
+        for (s32 i = 0; i < num; i++) {
+            item = m_haveItemInfoArray->at(index).m_item;
+            list->atIndex(i)->notifyShootBulletItem(item);
+        }
+        soPostureModule& posture = m_moduleAccesser->getPostureModule();
+        item = m_haveItemInfoArray->at(index).m_item;
+        item->shoot(count, posture.getLr(), speed);
+    }
+}
+
+void soItemManageModuleImpl::dropItem(float angle, float speed, u32 index) {
+    if (isHaveItem(index)) {
+        BaseItem* item;
+        soInstanceManagerFullProperty<soItemManageEventObserver*>* list = getObserverList();
+        s32 num = list->size();
+        for (s32 i = 0; i < num; i++) {
+            item = m_haveItemInfoArray->at(index).m_item;
+            list->atIndex(i)->notifyDropItem(item);
+        }
+        item = m_haveItemInfoArray->at(index).m_item;
+        ejectHaveItem(index, false, false);
+        float lr = m_moduleAccesser->getPostureModule().getLr();
+        Vec2f dir(speed, 0.0f);
+        dir.rot(0.017453292f * angle, &dir);
+        dir.m_x *= lr;
+        item->setVisibilityWhole(1);
+        Vec3f velocity(dir, 0.0f);
+        item->fall(&velocity, lr);
+    }
+}

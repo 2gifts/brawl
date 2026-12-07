@@ -5,10 +5,24 @@
 #include <gf/gf_pad_system.h>
 #include <gf/gf_task.h>
 #include <mu/mu_menu_controller.h>
+#include <mu/mu_msg.h>
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_scnmdlexpand.h>
 #include <sr/sr_common.h>
 #include <types.h>
+
+// The result that the menu stores: what each player picked (0x68 bytes, cleared before it is filled).
+// HYPOTHESIS: the names follow how storeResult fills it.
+struct muAdvSelchrCResult {
+    int m_kind[10];             // 0x00 the menu kinds of the characters that the first player picked
+    int m_gmKind[10];           // 0x28 the same as character kinds
+    int m_count;                // 0x50 how many the first player picked
+    int m_kind2;                // 0x54 the first pick of the second player (0x28: none)
+    int m_gmKind2;              // 0x58
+    int m_count2;               // 0x5C how many the second player picked
+    int m_cursorKind;           // 0x60 the character under the cursor of the first player
+    int m_cursorKind2;          // 0x64 the same for the second player (0x28: none)
+};
 
 // The adventure mode menu where the players pick the team members (type C): the teams are listed in lines of seven
 // faces, and each player moves a cursor over the characters that are free.
@@ -76,11 +90,11 @@ public:
     int m_unk700[4];                // 0x700
     MuObject* m_objects[137];       // 0x710 the faces of the members are from index 13 on
     nw4r::g3d::ScnMdlExpand* m_expands[12]; // 0x934 from index 2 on, the faces of each team (the cursors and numbers go on them)
-    int m_unk964;                   // 0x964
+    MuMsg* m_msg;                   // 0x964 the text of how many characters are left to pick
     int m_step;                     // 0x968
     int m_stepPrev;                 // 0x96C
     PlayerWork m_players[2];        // 0x970
-    int m_unkC10[2];                // 0xC10
+    int m_maxPick[2];               // 0xC10 how many characters each player picks
     int m_timer;                    // 0xC18 how many frames the selected step has run
     int m_teamCurPos;               // 0xC1C
     bool m_unkC20;                  // 0xC20
@@ -100,7 +114,7 @@ public:
     int m_pokeTrainerKind;          // 0xC30 the form that is shown for each character that changes form
     int m_zeldaKind;                // 0xC34
     int m_samusKind;                // 0xC38
-    int m_unkC3C;                   // 0xC3C
+    muAdvSelchrCResult* m_result;   // 0xC3C
     FileHandle m_handles[5];        // 0xC40
     bool m_loaded;                  // 0xC54
     Heaps::HeapType m_instanceHeap; // 0xC58

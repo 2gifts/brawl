@@ -66,3 +66,12 @@ extern "C" Obj* __ct__23stOperatorDropItemMeleeFPCc(Obj* self, const char* name)
 }
 }
 
+
+// HYPOTHESIS: two constructed pairs (kind, variant) used by the item drops.
+struct DropPair {
+    int m_kind;
+    int m_variant;
+    DropPair(int kind, int variant) : m_kind(kind), m_variant(variant) { }
+};
+static DropPair s_dropA(255, 0);
+static DropPair s_dropB(255, 1);

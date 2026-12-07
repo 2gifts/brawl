@@ -30,7 +30,9 @@
 #include <gm/gm_global.h>
 #include <mt/mt_trig.h>
 #include <gm/gm_common.h>
+#define SO_CATCH_MODULE_CLING_SLOTS // the Gokulin link hook turns off the catch's cut event
 #include <so/catch/so_catch_module.h>
+#include <so/collision/so_collision_catch_module_impl.h>
 #include <mt/mt_prng.h>
 #include <so/event/so_gimmick_event_presenter.h>
 #include <so/so_external_value_accesser.h>
@@ -2397,6 +2399,42 @@ void itGokulinCustomizer::onNotifyEventChangeStatus(BaseItem* item, int statusKi
         }
     } else if (moduleAccesser->getLinkModule().isLinked(0) && !itWork(item).isFlag(0x12000002)) {
         itGokulinRelease(moduleAccesser);
+    }
+}
+
+// HYPOTHESIS: the link event (kind 8) that asks the bomb to catch someone; only the fields the bomb writes are named.
+struct itGokulinCatchLinkEventArgs : public soLinkEventArgs {
+    int m_0x8;
+    char _0xC[0x10];
+    bool m_0x1C;
+};
+
+// Link event 8 (asked to catch) grabs the sender unless the bomb already holds someone; events 9 and 0x3D (let go)
+// set flag 0x12000002 and drop to status 0xB while it holds someone.
+void itGokulinCustomizer::onNotifyEventLink(BaseItem* item, void* unk1, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4) {
+    if (unk4 == 0) {
+        itGokulinCatchLinkEventArgs* args = static_cast<itGokulinCatchLinkEventArgs*>(unk1);
+        switch (args->m_eventKind) {
+        case 8:
+            if (!static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->isCatch() &&
+                sender->soGetKind() == StageObject_Fighter) {
+                args->_0x4 = true;
+                args->m_0x1C = true;
+                args->m_0x8 = 0xC;
+                static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->setCatch(-1);
+                static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->setSendCutEvent(false);
+                static_cast<soCollisionCatchModule*>(moduleAccesser->m_enumerationStart->m_collisionCatchModule)->clearAll();
+                item->setTarget(sender->m_taskId);
+            }
+            break;
+        case 9:
+        case 0x3D:
+            if (static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->isCatch()) {
+                itWork(item).onFlag(0x12000002);
+                item->m_moduleAccesser->getStatusModule().changeStatusRequest(0xB, item->m_moduleAccesser);
+            }
+            break;
+        }
     }
 }
 

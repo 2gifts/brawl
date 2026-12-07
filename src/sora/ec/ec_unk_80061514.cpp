@@ -1,4 +1,6 @@
-#include <gr/collision/gr_collision_handle.h>
+// BYTES: set_pos subtracts the attach point with each paired-single value in its own register.
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
+#include <gr/collision/gr_collision.h>
 #include <nw4r/g3d/g3d_resmdl.h>
 #include <ec/ec_mgr.h>
 #include <ef/ef_effect.h>
@@ -211,6 +213,94 @@ void ecEffectWork::set_scl(const Vec3f* scale) {
         efEffect* effect = unk34_[unk38 - 1];
         if (effect != NULL) {
             effect->m_scale = m_scale;
+        }
+    }
+}
+
+extern "C" void fn_800613B8(Matrix*, nw4r::g3d::ScnMdlSimple*, unsigned short, const Vec3f*, const Vec3f*, const Vec3f*);
+
+void ecEffectWork::renew_attach() {
+    __typeof__(unk30->unkC->unk10[0])* entry = &unk30->unkC->unk10[unk2C];
+    if (unk50 != NULL) {
+        Matrix mtx(true);
+        if (!(unk56 & 1)) {
+            if (unk3C != 0 && unk44 != NULL) {
+                fn_800613B8(&mtx, unk50, unk54, &m_scale, &m_rot, &m_pos);
+                ScnMdl_SetNodeMtx(unk44, 0, &mtx);
+            }
+        } else {
+            fn_800613B8(&mtx, unk50, unk54, &m_scale, &m_rot, &m_pos);
+            Vec3f pos = mtx.getTranslation();
+            if (unk3C != 0 && unk44 != NULL) {
+                mtx.setSRT(m_scale, m_rot, pos);
+                ScnMdl_SetNodeMtx(unk44, 0, &mtx);
+            }
+            if (entry->unk4 != 0 && unk34_ != NULL) {
+                efEffect* effect = unk34_[unk38 - 1];
+                if (effect != NULL) {
+                    effect->m_trans = pos;
+                }
+            }
+        }
+    } else if (unk64 != NULL && m_groundHandle.isValid()) {
+        grCollision* collision = m_groundHandle.getCollision();
+        if (collision->m_vtxPositions != NULL) {
+            Vec3f world;
+            Vec2f point;
+            Vec2f p0;
+            p0 = collision->m_vtxPositions[(u16)unk64->m_point0Index * 2];
+            Vec2f p1;
+            p1 = collision->m_vtxPositions[(u16)unk64->m_point1Index * 2];
+            point = (p1 - p0) * unk6C + p0;
+            world = Vec3f(m_pos.m_x + point.m_x, m_pos.m_y + point.m_y, m_pos.m_z);
+            if (unk3C != 0 && unk44 != NULL) {
+                Matrix mtx(true);
+                mtx.setSRT(m_scale, m_rot, world);
+                ScnMdl_SetNodeMtx(unk44, 0, &mtx);
+            }
+            if (entry->unk4 != 0 && unk34_ != NULL) {
+                efEffect* effect = unk34_[unk38 - 1];
+                if (effect != NULL) {
+                    effect->m_trans = world;
+                }
+            }
+        }
+    }
+}
+
+void ecEffectWork::set_pos(const Vec3f* pos) {
+    m_pos = *pos;
+    if (unk64 != NULL) {
+        if (!m_groundHandle.isValid()) {
+            end(true, true);
+        } else {
+            grCollision* collision = m_groundHandle.getCollision();
+            if (!collision->m_isEnabled || !unk68->m_0x54_4) {
+                end(true, true);
+            } else if (collision->m_vtxPositions == NULL) {
+                end(true, true);
+            } else {
+                Vec2f point;
+                Vec2f p0;
+                p0 = collision->m_vtxPositions[(u16)unk64->m_point0Index * 2];
+                Vec2f p1;
+                p1 = collision->m_vtxPositions[(u16)unk64->m_point1Index * 2];
+                point = (p1 - p0) * unk6C + p0;
+                Vec3f offset(point, 0.0f);
+                Vec3fSub(&m_pos, &m_pos, &offset);
+            }
+        }
+    } else if (unk50 == NULL) {
+        if (unk44 != NULL) {
+            Matrix mtx(true);
+            mtx.setSRT(m_scale, m_rot, m_pos);
+            ScnMdl_SetNodeMtx(unk44, 0, &mtx);
+        }
+        if (unk30->unkC->unk10[unk2C].unk4 != 0 && unk34_ != NULL) {
+            efEffect* effect = unk34_[unk38 - 1];
+            if (effect != NULL) {
+                effect->m_trans = m_pos;
+            }
         }
     }
 }
