@@ -135,8 +135,13 @@ LightSet ScnRoot::GetLightSet(int idx) {
 
 bool ScnRoot::SetAnmScn(AnmScn* pAnmScn) {
     if (mpAnmScn != NULL) {
-        mpAnmScn->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
-        mpAnmScn = NULL;
+        // RemoveAnmScn, inlined.
+        AnmScn* pOld = mpAnmScn;
+
+        if (pOld != NULL) {
+            pOld->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
+            mpAnmScn = NULL;
+        }
     }
 
     mpAnmScn = pAnmScn;
