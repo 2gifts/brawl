@@ -258,7 +258,8 @@ void ftStatusUniqProcessDamage::execStatus(soModuleAccesser* moduleAccesser) {
             initNormalDamage(moduleAccesser);
             if (moduleAccesser->getWorkManageModule().isFlag(0x22000015) == 1) {
                 moduleAccesser->getWorkManageModule().offFlag(0x22000015);
-                moduleAccesser->getEffectModule().remove(moduleAccesser->getWorkManageModule().getInt(0x20000003));
+                int effectHandle = moduleAccesser->getWorkManageModule().getInt(0x20000003);
+                moduleAccesser->getEffectModule().remove(effectHandle);
             }
             moduleAccesser->getWorkManageModule().offFlag(0x12000037);
         } else if (damageLog->m_isCollisionAbsolute == 0) {
