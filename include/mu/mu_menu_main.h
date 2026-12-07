@@ -3,6 +3,9 @@
 #include <StaticAssert.h>
 #include <mu/menu.h>
 #include <nw4r/g3d/g3d_resfile.h>
+#ifdef MU_MENU_MAIN_FULL
+#include <revolution/GX.h>
+#endif
 #include <types.h>
 
 class muProcMenu;
@@ -32,8 +35,10 @@ public:
     gfTask* m_taskB;                    // 0x7B8
     gfTask* m_taskC;                    // 0x7BC
     muRuleTask* m_ruleTask;             // 0x7C0
-    u8 m_unk7C4[0xA8C - 0x7C4];
-    nw4r::g3d::ResFile m_resFileA8C;    // 0xA8C
+    // HYPOTHESIS: two arrays of files that the constructor clears; the last file of the second array is the one the
+    // other units call m_resFileA8C.
+    nw4r::g3d::ResFile m_resFiles7C4[0x12]; // 0x7C4
+    nw4r::g3d::ResFile m_resFiles80C[0xA1]; // 0x80C
     nw4r::g3d::ResFile m_resFileA90;    // 0xA90
     nw4r::g3d::ResFile m_resFileA94;    // 0xA94
     nw4r::g3d::ResFile m_resFileA98;    // 0xA98
@@ -45,7 +50,7 @@ public:
     int m_exitCode;                     // 0xAB0
     int m_exitState;                    // 0xAB4
     int m_padLock;                      // 0xAB8
-    u8 m_color[4];                      // 0xABC the clear color the scene had when it was left
+    GXColor m_color;                    // 0xABC the clear color the scene had when it was left
     int m_unkAC0;
     int m_unkAC4;
     u8 m_unkAC8;
