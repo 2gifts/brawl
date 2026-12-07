@@ -15,6 +15,9 @@ struct hkDefaultError : hkError {
     void (*m_outputFunc)(const char*, void*);   // 0x20
     void* m_outputContext;                      // 0x24
 
+    inline hkDefaultError(void (*outputFunc)(const char*, void*), void* outputContext)
+        : m_outputFunc(outputFunc), m_outputContext(outputContext) {}
+
     virtual int message(int level, int id, const char* description, const char* file, int line);
     virtual void setEnabled(int id, hkBool enabled);
     virtual hkBool isEnabled(int id);

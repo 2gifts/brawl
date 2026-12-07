@@ -98,9 +98,7 @@ hkResult hkBaseSystem::init(hkMemory* memory, hkThreadMemory* threadMemory,
             hkStreambufFactory::s_instance->removeReference();
         }
         hkStreambufFactory::s_instance = factory;
-        hkDefaultError* error = new hkDefaultError();
-        error->m_outputFunc = errorReport;
-        error->m_outputContext = errorReportContext;
+        hkDefaultError* error = new hkDefaultError(errorReport, errorReportContext);
         if (hkError::s_instance) {
             hkError::s_instance->removeReference();
         }
