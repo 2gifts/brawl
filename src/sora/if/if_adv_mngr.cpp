@@ -51,7 +51,6 @@ void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(nw4r::g3d::ResAnmScn* sel
 void fn_800E023C(IfPlayer* player, int arg1, int arg2, nw4r::g3d::ResFile* resFile1, nw4r::g3d::ResFile* resFile2);
 void main__8IfPlayerFv(IfPlayer* player);
 void fn_800E26B8(IfPlayer* player);
-void fn_800DD6E4(IfCenter* center, nw4r::g3d::ResFile* resFile1, nw4r::g3d::ResFile* resFile2, int arg1, int arg2);
 void fn_8010C004(nw4r::g3d::ScnGroup* group);
 void fn_8010BDCC(IfAdvGauge* gauge);
 void fn_8010C6C8(IfAdvGauge* gauge, s32 value);
@@ -420,7 +419,7 @@ void IfAdvMngr::createModel() {
         fn_800E023C(player, 0, 0, &unk14, &unk2C);
     }
     m_center = new (Heaps::InfoInstance) IfCenter;
-    fn_800DD6E4(m_center, &unk14, &unk34, 0, 5);
+    m_center->createModel(&unk14, &unk34, NULL, 5);
     IfAdvGauge::createLocator(&unk18);
     IfAdvGauge::createLocator2(&unk14);
     m_gauge = IfAdvGauge::create();

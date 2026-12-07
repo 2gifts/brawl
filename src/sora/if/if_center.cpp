@@ -1,4 +1,6 @@
+#define G3D_SCN_GROUP_SCN_OBJ_OPTION
 #include <cstdio>
+#include <gf/gf_heap_manager.h>
 #include <gf/gf_model.h>
 #include <if/if_center.h>
 #include <mu/mu_msg.h>
@@ -14,6 +16,50 @@
 // HYPOTHESIS: IfCenter::updateTimeFast (0x800DDCF8, still fn_) takes the time to show.
 // IfCenter::updateTimeFast (the map name); src/mo_melee/sora_melee/st/st_operator_rule_time.cpp calls it by this stand-in name.
 extern "C" void fn_800DDCF8(IfCenter* center, s32 time);
+
+// IfCenter::createModelByModelNamePrioTbl (the map name), still a stand-in: it makes the models of a table.
+extern "C" void fn_800DD960(IfCenter* self, const IfCenter::ModelNamePrioTbl* entry, int count, nw4r::g3d::ResFile* res);
+
+// The model tables of createModel: the time and the titles, then the signs of each kind of game.
+static const IfCenter::ModelNamePrioTbl s_modelTbl[7] = {
+    { "InfTime_TopN", 0, 0, 0x42 },
+    { "InfTimenum_TopN", 1, 9, 0x42 },
+    { "InfCountdown_TopN", 9, 9, 0x42 },
+    { "InfMtitle_TopN", 12, 12, 0x42 },
+    { "InfPos2_TopN", 10, 10, 0x42 },
+    { "InfCountdown_TopN", 11, 11, 0x42 },
+    { "InfReplay0000_TopN", 80, 80, 0x43 },
+};
+static const IfCenter::ModelNamePrioTbl s_modelTblMelee[6] = {
+    { "InfReady_TopN", 13, 13, 0x44 },
+    { "InfGo_TopN", 14, 14, 0x44 },
+    { "InfSudden_TopN", 17, 17, 0x44 },
+    { "InfTimeup_TopN", 15, 15, 0x44 },
+    { "InfGameset_TopN", 18, 18, 0x44 },
+    { "InfCount_TopN", 23, 23, 0x44 },
+};
+static const IfCenter::ModelNamePrioTbl s_modelTblMission[7] = {
+    { "InfReady_TopN", 13, 13, 0x44 },
+    { "InfGo_TopN", 14, 14, 0x44 },
+    { "InfComplete_TopN", 16, 16, 0x44 },
+    { "InfFailure_TopN", 19, 19, 0x44 },
+    { "InfSuccess_TopN", 20, 20, 0x44 },
+    { "InfTimeup_TopN", 15, 15, 0x44 },
+    { "InfCount_TopN", 23, 23, 0x44 },
+};
+static const IfCenter::ModelNamePrioTbl s_modelTblCorps[2] = {
+    { "InfCorps0000_TopN", 24, 24, 0x40 },
+    { "InfCorps0001_TopN", 25, 75, 0x40 },
+};
+static const IfCenter::ModelNamePrioTbl s_modelTblKumite[2] = {
+    { "InfKumite0000_TopN", 75, 75, 0x40 },
+    { "InfKumite0001_TopN", 76, 80, 0x41 },
+};
+static const IfCenter::ModelNamePrioTbl s_modelTblAdventure[3] = {
+    { "InfAdvGamestart0000_TopN", 21, 21, 0x44 },
+    { "InfAdvGoal0000_TopN", 22, 22, 0x44 },
+    { "InfTimeup_TopN", 15, 15, 0x44 },
+};
 
 struct IfCenterStateFunc {
     void (*m_init)(IfCenter* center);
@@ -71,6 +117,51 @@ void IfCenter::init() {
 IfCenter::~IfCenter() {
     destroyModel();
 }
+
+void IfCenter::createModel(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFile* modeResFile, void* msgData, int mode) {
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::InfoInstance);
+    init();
+    fn_800DD960(this, s_modelTbl, 7, resFile);
+    m_expands[0] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 8, m_models[0]->m_sceneModel);
+    nw4r::g3d::ScnMdlExpand* expand = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 1, m_models[10]->m_sceneModel);
+    m_expands[1] = expand;
+    expand->PushBack(m_models[11]->m_sceneModel, "pos00");
+    switch (mode) {
+    case 0:
+    case 3:
+    case 6:
+        fn_800DD960(this, s_modelTblMelee, 6, modeResFile);
+        break;
+    case 5:
+        fn_800DD960(this, s_modelTblAdventure, 3, modeResFile);
+        break;
+    default:
+        fn_800DD960(this, s_modelTblMission, 7, modeResFile);
+        break;
+    }
+    if (mode == 1 || mode == 6) {
+        fn_800DD960(this, s_modelTblCorps, 2, resFile);
+        m_expands[2] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 50, m_models[24]->m_sceneModel);
+    }
+    if (mode == 2 || mode == 3) {
+        fn_800DD960(this, s_modelTblKumite, 2, resFile);
+        m_expands[3] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 4, m_models[75]->m_sceneModel);
+    }
+    m_msg = MuMsg::create(8, Heaps::InfoInstance, Heaps::InfoInstance);
+    m_msg->allocMsgBuf(0x100, 1);
+    m_msg->setMsgData(msgData);
+    m_msg->attachScnMdlSimple(0, m_models[12]->m_sceneModel, 0, 0.0625f);
+    m_msg->getMessage()->setBufField34(0, 7);
+    m_msg->setFontColor(0, 0xFF, 0xFF, 0xFF, 0xFF);
+    m_msg->setAlignMode(0, MuMsg::Align_Left);
+    m_msg->setFontType(0, 4);
+    for (int i = 0; i < 4; i++) {
+        if (m_expands[i] != NULL) {
+            m_expands[i]->SetScnObjOption(8, 1);
+        }
+    }
+}
+
 
 void IfCenter::setTimePos(int index) {
     MuObject* obj = m_models[0];
@@ -896,29 +987,31 @@ extern "C" void fn_800DED0C(void* s) {
 
 // TODO: clean up, give variables real names
 namespace jj_800DD960 {
-struct Entry { const char* name; unsigned char begin, end, kind; };
 struct Owner { char pad[0x10]; MuObject* objects[1]; };
 extern "C" {
 extern char lbl_8059E220[6];
 void enableSkipMatrix__8MuObjectFb(MuObject*, int);
 void enableSkipMaterial__8MuObjectFb(MuObject*, int);
 }
+}
+
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800DD960(Owner* self, Entry* entry, int count, nw4r::g3d::ResFile* res) {
+extern "C" void fn_800DD960(IfCenter* self, const IfCenter::ModelNamePrioTbl* entry, int count, nw4r::g3d::ResFile* res) {
+    using namespace jj_800DD960;
     char buf[0x40];
     int n;
     Owner* slot;
-    Entry* p = entry;
+    const IfCenter::ModelNamePrioTbl* p = entry;
     int i;
     int j;
     for (i = 0; i < count; i++, p++) {
         n = 1;
-        if (p->begin < p->end)
-            n = p->end - p->begin;
-        sprintf(buf, lbl_8059E220, p->name);
+        if (p->m_first < p->m_last)
+            n = p->m_last - p->m_first;
+        sprintf(buf, lbl_8059E220, p->m_name);
         for (j = 0; j < n; j++) {
-            slot = (Owner*)((char*)self + (p->begin + j) * 4);
-            slot->objects[0] = MuObject::create(res, p->name, p->kind, 0, (HeapType)0x28);
+            slot = (Owner*)((char*)self + (p->m_first + j) * 4);
+            slot->objects[0] = MuObject::create(res, p->m_name, p->m_prio, 0, (HeapType)0x28);
             enableSkipMatrix__8MuObjectFb(slot->objects[0], 1);
             enableSkipMaterial__8MuObjectFb(slot->objects[0], 1);
             slot->objects[0]->changeAnimN(buf);
@@ -926,5 +1019,3 @@ extern "C" void fn_800DD960(Owner* self, Entry* entry, int count, nw4r::g3d::Res
         }
     }
 }
-}
-
