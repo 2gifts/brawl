@@ -69,17 +69,101 @@
 #include <ft/builder/ft_builder_noinline.h>
 #include <cm/cm_camera_controller.h>
 #include <nw4r/math/math_arithmetic.h>
+#include <ai/ai_cl_block.h>
+#include <gr/collision/gr_collision.h>
+#include <gr/collision/gr_collision_line.h>
+#include <gr/collision/gr_collision_test_types.h>
+#include <so/ground/so_ground_util.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
 
-// ftPokeTrainerWanderingModule pieces (sora_melee 0x387594..0x389D54): the Pokemon Trainer walking beside the stage; start,
-// replace and the fix-position steps are not decompiled yet.
+// ftPokeTrainerWanderingModule pieces (sora_melee 0x387594..0x389D54): the Pokemon Trainer walking beside the stage. The
+// constructor (0x387594, a virtual class with two arrays the header does not model yet), start and the helpers that read
+// the literal pool through one base register (0x388068, 0x388298, 0x388674, 0x388FA8) and 0x388B04 are not decompiled yet.
 
-// TODO: clean up - MATCH-ONLY: the unit's literal pool is not split, so the two literals are read through their pool
-// labels (0.0f and 57.29578f, degrees per radian) to keep the relocations equal.
+// TODO: clean up - MATCH-ONLY: the unit's literal pool is not split, so the literals are read through their pool
+// labels (0.0f, 57.29578f degrees per radian, 5.0f, 200.0f) to keep the relocations equal.
 extern "C" {
 extern const float lbl_27_rodata_7C8C;
 extern const float lbl_27_rodata_7CB0[];
+extern const float lbl_27_rodata_7CA0;
+extern const float lbl_27_rodata_7CE8[];
+}
+
+// TODO: clean up - placeholder fn_ names (no map names) for the module's helpers that are not decompiled yet.
+extern "C" void fn_27_388068(ftPokeTrainerWanderingModule* module, ftPokeTrainer* trainer, Fighter* partner, soModuleAccesser* acc);
+extern "C" void fn_27_388298(ftPokeTrainerWanderingModule* module, soModuleAccesser* acc, float left, float right, float unk);
+extern "C" void fn_27_388674(ftPokeTrainerWanderingModule* module, ftPokeTrainer* trainer, Fighter* partner, soModuleAccesser* acc);
+extern "C" void fn_27_388FA8(ftPokeTrainerWanderingModule* module, ftPokeTrainer* trainer, soModuleAccesser* acc);
+
+// Puts the trainer on its stage position again: the stage's trainer line, split in fifths by the slot.
+void ftPokeTrainerWanderingModule::replace(u8 index, ftPokeTrainer* trainer, soModuleAccesser* acc) {
+    Vec3f pos = acc->getPostureModule().getPos();
+    if (g_Stage->m_stageKind == Stages::Emblem) {
+        ftManager* manager = g_ftManager;
+        m_posIndex = index + manager->getPlayerNo(acc->getWorkManageModule().getInt(0x10000000)) / 2;
+    } else {
+        m_posIndex = index;
+    }
+    Vec3f left;
+    Vec3f right;
+    g_Stage->getPokeTrainerPos(&left, &right, m_posIndex);
+    pos.m_x = left.m_x + ((m_slot + 1) / lbl_27_rodata_7CA0) * (right.m_x - left.m_x);
+    pos.m_y = left.m_y;
+    pos.m_z = left.m_z;
+    acc->getPostureModule().initPos(&pos);
+    acc->getGroundModule().setZ(pos.m_z);
+    if (acc->getGroundModule().attachGround(0) == true) {
+        acc->getSituationModule().setKind(Situation_Ground, false);
+    } else {
+        acc->getSituationModule().setKind(Situation_Air, false);
+    }
+}
+
+// TODO: clean up - placeholder fn_ name (no map name) for the module's helper at 0x38851C: over the joint lines of the
+// AI block (left from the start line, then right), the nearest floor ends left and right of the position. The module
+// itself is not read.
+extern "C" void fn_27_38851C(ftPokeTrainerWanderingModule* module, AiClBlock* block, Vec3f* pos, Vec2f* left, Vec2f* right) {
+    for (tag_AiClJointList* list = block->m_joint; list != NULL; list = list->m_next) {
+        if (list->m_collision.isValid()) {
+            grCollision* coll = list->m_collision.getCollision();
+            grCollisionLine* line = list->m_line;
+            bool isRight = false;
+            while (line != NULL) {
+                if (line->m_isUnder == true && !line->m_isTargetOther) {
+                    grCollSegmentEx seg;
+                    coll->getSegment(&seg, line, 0);
+                    if (seg.m_segment.m_p1Pos.m_x <= pos->m_x) {
+                        if (left->m_x < seg.m_segment.m_p1Pos.m_x) {
+                            left->m_x = seg.m_segment.m_p1Pos.m_x;
+                        }
+                    } else if (seg.m_segment.m_p0Pos.m_x >= pos->m_x) {
+                        if (right->m_x > seg.m_segment.m_p0Pos.m_x) {
+                            right->m_x = seg.m_segment.m_p0Pos.m_x;
+                        }
+                    }
+                }
+                grCollisionLine* next;
+                if (!isRight) {
+                    if (line == list->m_leftLine) {
+                        if (list->m_line == list->m_rightLine) {
+                            next = NULL;
+                        } else {
+                            next = coll->getRightLine(list->m_line);
+                            isRight = true;
+                        }
+                    } else {
+                        next = coll->getLeftLine(line);
+                    }
+                } else if (line == list->m_rightLine) {
+                    next = NULL;
+                } else {
+                    next = coll->getRightLine(line);
+                }
+                line = next;
+            }
+        }
+    }
 }
 
 // TODO: clean up - placeholder fn_ name for the one-line accessor at 0x388920 (whether the AI manager is enabled).
@@ -115,4 +199,111 @@ void ftPokeTrainerWanderingModule::setDirectionTarget(soModuleAccesser* acc) {
     float clamped = clampAngle(angle, -limit, limit);
     acc->getWorkManageModule().setFloat(clamped, 0x11000018);
     acc->getStageObject().updateNodeSRT();
+}
+
+// Counts the frames the trainer spends in a dead area (state 1) or off camera (state 2); with flag bit 0 set, a trainer
+// that keeps out of the area it may leave falls out of the stage.
+void ftPokeTrainerWanderingModule::preprocessFixPosition(ftPokeTrainer* trainer, soModuleAccesser* acc) {
+    switch (m_state) {
+    case 1: {
+        Vec3f pos = acc->getPostureModule().getPos();
+        soGroundUtil::DeadAreaCheckResult area = soGroundUtil::checkDeadArea(&pos, lbl_27_rodata_7C8C, lbl_27_rodata_7C8C);
+        s32 count = acc->getWorkManageModule().getInt(0x10000044);
+        if (area != soGroundUtil::Dead_Area_Check_Result_None) {
+            acc->getWorkManageModule().setInt(count + 1, 0x10000044);
+        } else {
+            acc->getWorkManageModule().setInt(0, 0x10000044);
+        }
+        if (m_flags & 1) {
+            if (acc->getSituationModule().getKind() != Situation_Outfield && area != soGroundUtil::Dead_Area_Check_Result_None) {
+                bool fall = true;
+                if ((m_flags & 2) && (area == soGroundUtil::Dead_Area_Check_Result_Outside_Left ||
+                                      area == soGroundUtil::Dead_Area_Check_Result_Outside_Right)) {
+                    fall = false;
+                }
+                if ((m_flags & 4) && (area == soGroundUtil::Dead_Area_Check_Result_Outside_Up ||
+                                      area == soGroundUtil::Dead_Area_Check_Result_Outside_Down)) {
+                    fall = false;
+                }
+                if (fall == true && count > acc->getWorkManageModule().getInt(0x10000044)) {
+                    acc->getSituationModule().setKind(Situation_Outfield, false);
+                    acc->getGroundModule().setCorrect(soGroundShapeImpl::Correct_None, 0);
+                }
+            }
+        }
+        break;
+    }
+    case 2: {
+        s32 count = acc->getWorkManageModule().getInt(0x10000044);
+        if (!acc->getCameraModule().isClipIn(false)) {
+            acc->getWorkManageModule().setInt(count + 1, 0x10000044);
+        } else {
+            acc->getWorkManageModule().setInt(0, 0x10000044);
+        }
+        break;
+    }
+    }
+}
+
+// HYPOTHESIS: an inline of the original (its two positions take the last stack slots, after the caller's own locals):
+// the walking range is the stage's trainer line at the position index.
+static inline void setStageRange(ftPokeTrainerWanderingModule* module, soModuleAccesser* acc) {
+    Vec3f left;
+    Vec3f right;
+    g_Stage->getPokeTrainerPos(&left, &right, module->m_posIndex);
+    fn_27_388298(module, acc, left.m_x, right.m_x, lbl_27_rodata_7C8C);
+}
+
+// The trainer's walk for the frame: state 1 keeps it on its stage position (or on the line of positions, or above the
+// stage when it fell out), state 2 follows the partner and falls back to the stage after 120 frames in a dead area.
+void ftPokeTrainerWanderingModule::processFixPosition(ftPokeTrainer* trainer, Fighter* partner, soModuleAccesser* acc) {
+    switch (m_state) {
+    case 1:
+        acc->getWorkManageModule().onFlag(0x12000040);
+        if (acc->getWorkManageModule().isFlag(0x1200003e) == true) {
+            fn_27_388068(this, trainer, partner, acc);
+        }
+        if (g_Stage != NULL) {
+            setStageRange(this, acc);
+        }
+        if (m_flags & 8) {
+            Vec3f pos;
+            g_Stage->getPokeTrainerPos(&pos, &pos, m_slot);
+            acc->getPostureModule().setPos(&pos);
+            Vec3f target(acc->getWorkManageModule().getFloat(0x11000013), acc->getWorkManageModule().getFloat(0x11000014), lbl_27_rodata_7C8C);
+            float dz = __fabs(target.m_z - pos.m_z);
+            if (dz < lbl_27_rodata_7CE8[0]) {
+                float dy = __fabs(target.m_y - pos.m_y);
+                if (dy < lbl_27_rodata_7CE8[0]) {
+                    acc->getWorkManageModule().offFlag(0x1200003f);
+                    break;
+                }
+            }
+            // The original reads the flag here and drops the result.
+            acc->getWorkManageModule().isFlag(0x1200003f);
+            acc->getWorkManageModule().onFlag(0x1200003f);
+        } else if (acc->getSituationModule().getKind() == Situation_Outfield) {
+            Vec3f upper = getTargetUpperPos(acc);
+            acc->getPostureModule().setPos(&upper);
+            acc->getWorkManageModule().onFlag(0x1200003f);
+        } else {
+            acc->getWorkManageModule().offFlag(0x1200003f);
+        }
+        break;
+    case 2:
+        fn_27_388674(this, trainer, partner, acc);
+        if (acc->getSituationModule().getKind() == Situation_Outfield) {
+            Vec3f upper = getTargetUpperPos(acc);
+            acc->getPostureModule().setPos(&upper);
+            acc->getWorkManageModule().onFlag(0x1200003f);
+        } else {
+            if (acc->getWorkManageModule().getInt(0x10000044) > 120) {
+                if (!acc->getWorkManageModule().isFlag(0x12000040)) {
+                    fn_27_388FA8(this, trainer, acc);
+                }
+            }
+            acc->getWorkManageModule().offFlag(0x1200003f);
+        }
+        break;
+    }
 }
