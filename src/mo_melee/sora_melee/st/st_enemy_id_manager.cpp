@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_COMPACT
 #include <st/st_enemy_id_manager.h>
 #include <em/em_manager.h>
 #include <em/enemy.h>
@@ -31,7 +32,7 @@ int stEnemyIdManager::searchNearEnemy(Vec3f* pos, float, float range) {
         emManager* manager = emManager::getInstance();
         float rangeSq = range * range;
         for (i = 0; i < (int)getNumEnemies(); i++) {
-            Enemy* enemy = manager->getEnemyRefFromId(getEnemyId(i));
+            Enemy* enemy = manager->getEnemyRefFromId(m_enemyIdArrayList.at(i));
             Vec3f center = enemy->getCenterPos();
             Vec3f diff = *pos - center;
             float distSq = diff.m_x * diff.m_x + diff.m_y * diff.m_y + diff.m_z * diff.m_z;
