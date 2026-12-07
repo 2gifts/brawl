@@ -1,3 +1,5 @@
+// BYTES: the native unit addresses every constant through its own symbol, never through one pooled base register.
+#pragma pool_data off
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_ai.h>
 #include <ec/ec_mgr.h>
@@ -201,7 +203,7 @@ static void crollPlaceInFrontOfCamera(grMadein* model) {
 
 // The rotation that turns the vector `from` to the vector `to` (both are normalized here). HYPOTHESIS: this is
 // nw4r::math::QUATMakeVectorRotation, which main.dol does not export under that name.
-static void crollMakeVectorRotation(nw4r::math::QUAT* quat, const Vec3f* from, const Vec3f* to) {
+static inline void crollMakeVectorRotation(nw4r::math::QUAT* quat, const Vec3f* from, const Vec3f* to) {
     Vec3f a;
     Vec3f b;
     PSVECNormalize(reinterpret_cast<const Vec*>(from), reinterpret_cast<Vec*>(&a));
@@ -668,7 +670,7 @@ void SoraCharacterRoll::ResultInfo::updateCoin(float deltaFrame) {
 }
 
 // The digits of a number in `places` slots: leading zeros are left out (10 = no digit).
-static void crollMakeDigits(int* out, int value, int places) {
+static inline void crollMakeDigits(int* out, int value, int places) {
     int divisor = 1;
     for (int i = 1; i < places; i++) {
         divisor *= 10;
@@ -1185,7 +1187,7 @@ void SoraCharacterRoll::MovePanel::update(float deltaFrame, const nw4r::math::VE
 // Casts the ray through the plane of a panel (the panel is a rectangle of `width` x `height` around its place). The panel
 // is hit when the ray passes at most `radius` away from the rectangle. Gives the place along the ray (0 .. 1) and the
 // place in the panel.
-static bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::HitCheckLine& line, float width, float height, float* along,
+static inline bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::HitCheckLine& line, float width, float height, float* along,
                           float* localX, float* localY) {
     Mtx inverse;
     PSMTXInverse(panelMtx, inverse);
@@ -1221,7 +1223,7 @@ static bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::HitCheckL
 }
 
 // Draws the picture of a panel as one quad (the trophies are pieces of a 16 x 16 sheet of pictures).
-static void crollDrawPicture(const SoraCharacterRoll::CharacterPanel* picture, u32 color) {
+static inline void crollDrawPicture(const SoraCharacterRoll::CharacterPanel* picture, u32 color) {
     s16 halfW = picture->m_width >> 1;
     s16 halfH = picture->m_height >> 1;
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
@@ -1262,7 +1264,7 @@ static void crollDrawPicture(const SoraCharacterRoll::CharacterPanel* picture, u
 }
 
 // Draws the name of a panel at depth z: three layers, a dark shadow, a halo around it and the name in `color`.
-static void crollDrawText(SoraCharacterRoll::NamePanel* text, float z, u32 color) {
+static inline void crollDrawText(SoraCharacterRoll::NamePanel* text, float z, u32 color) {
     SoraCharacterRoll::StRollTexObj& tex = text->m_tex;
     if (tex.m_buffer != NULL) {
         GXLoadTexObj(&tex.m_texObj, GX_TEXMAP0);
@@ -1420,7 +1422,7 @@ void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
                 angle += angleStep;
                 flash0 += flashStep;
             }
-            GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
+            GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_SET);
         } else {
             GXLoadPosMtxImm(world, GX_PNMTX0);
             GXSetCurrentMtx(GX_PNMTX0);
@@ -1557,14 +1559,14 @@ void SoraCharacterRoll::StRollTexObj::setupGX() {
     GXColor fogColor = sFogColor;
     GXSetFog(GX_FOG_NONE, fogColor, 0.0f, 0.0f, 0.0f, 0.0f);
     GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-    GXSetZTexture(GX_ZT_DISABLE, GX_TF_Z24X8, 0);
+    GXSetZTexture(GX_ZT_DISABLE, GX_TF_Z8, 0);
     GXSetNumChans(1);
     GXSetChanCtrl(GX_COLOR0A0, 0, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
     GXSetChanCtrl(GX_COLOR1A1, 0, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX_IDENT, 0, GX_DUALMTX_IDENT);
     GXSetNumIndStages(0);
-    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_SET);
     GXSetNumTevStages(1);
     GXSetTevDirect(GX_TEVSTAGE0);
     GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
@@ -1955,6 +1957,7 @@ static u8 getCRollFighterId(u32 index) {
 
 // How many fighters share the entry of the roll with the given fighter (Ice Climbers, Zelda / Sheik, the three
 // Pokemon of the trainer); `family` points at their numbers.
+#pragma pool_data on // BYTES: this one reads its three family arrays through one pooled .data base.
 static int getCRollFighter_SelectNum(int fighterId, int** family) {
     switch (fighterId) {
     case 0xD:
@@ -1975,6 +1978,7 @@ static int getCRollFighter_SelectNum(int fighterId, int** family) {
     return 1;
 
 }
+#pragma pool_data off
 
 // 1 when the id is not in the list yet.
 static int check_same_id(int id, int count, int* ids) {
@@ -2174,22 +2178,27 @@ void stCharacterRoll::scnProcCallback(nw4r::g3d::ScnProc* proc, bool opa) {
 #pragma dont_inline on
 // Draws the roll (the pictures, the coins and the names) after the models of the stage.
 void stCharacterRoll::scnProc(nw4r::g3d::ScnProc* proc, bool opa) {
-    if ((m_state == 2 || m_state == 3) && opa != true) {
-        gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
-        camera->setGX();
-        SoraCharacterRoll::CharacterPanel::beforeRender();
-        SoraCharacterRoll::HitCheckLine line(camera, m_cursor->getScreenPosition(), 3000.0f, 16.0f);
-        if (m_state == 2 && m_panelState == 3) {
-            for (int i = 0; i < m_numPanels; i++) {
-                m_panels[i].setGXPanel(line);
+    if (m_state != 2 && m_state != 3) {
+        return;
+    }
+    {
+        if (opa != true) {
+            gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
+            camera->setGX();
+            SoraCharacterRoll::CharacterPanel::beforeRender();
+            SoraCharacterRoll::HitCheckLine line(camera, m_cursor->getScreenPosition(), 3000.0f, 16.0f);
+            if (m_state == 2 && m_panelState == 3) {
+                for (int i = 0; i < m_numPanels; i++) {
+                    m_panels[i].setGXPanel(line);
+                }
             }
-        }
-        m_result->drawCoin();
-        if (m_state == 2 && m_panelState == 3) {
-            SoraCharacterRoll::StRollTexObj::setupGX();
-            GXSetZMode(1, GX_LEQUAL, 0);
-            for (int i = 0; i < m_numPanels; i++) {
-                m_panels[i].setGXText(line);
+            m_result->drawCoin();
+            if (m_state == 2 && m_panelState == 3) {
+                SoraCharacterRoll::StRollTexObj::setupGX();
+                GXSetZMode(1, GX_LEQUAL, 0);
+                for (int i = 0; i < m_numPanels; i++) {
+                    m_panels[i].setGXText(line);
+                }
             }
         }
     }
@@ -2211,8 +2220,28 @@ void stCharacterRoll::update(float deltaFrame) {
     SoraCharacterRoll::TargetCursor::getScreenQuat(quat);
     nw4r::math::QUATToMTX34(&m_mtxCursor, &quat);
 
-    int state = m_state;
-    if (state == 2) {
+    switch (m_state) {
+    case 0:
+        m_scroll = nw4r::math::VEC3(0.0f, m_scrollStart + 60.0f, 0.0f);
+        m_unk308 = 0;
+        m_scrollSpeed = -1.3f;
+        m_result->reset();
+        if (m_panelState == 2) {
+            m_state = 1;
+        }
+        break;
+    case 1: {
+        m_cursor->on();
+        m_result->start();
+        m_state = 2;
+        nw4r::math::VEC3 scroll(m_scroll);
+        ctrlScroll(0.0f);
+        for (int i = 0; i < m_numPanels; i++) {
+            m_panels[i].update(0.0f, scroll, m_mtxCursor, m_result);
+        }
+        break;
+    }
+    case 2:
         if (m_panelState == 2) {
             m_panelState = 3;
         }
@@ -2225,11 +2254,13 @@ void stCharacterRoll::update(float deltaFrame) {
             // the panel that the ray hits first is the target
             float nearest = 3.4028235e+38f;
             u32 target = 0xFFFFFFFF;
-            for (u32 i = 0; i < static_cast<u32>(m_numPanels); i++) {
-                SoraCharacterRoll::MovePanel& panel = m_panels[i];
-                if (panel.m_isHit && panel.m_hitDistance < nearest) {
-                    target = i;
-                    nearest = panel.m_hitDistance;
+            for (int i = 0; i < m_numPanels; i++) {
+                if (m_panels[i].m_isHit) {
+                    float distance = m_panels[i].m_hitDistance;
+                    if (distance < nearest) {
+                        nearest = distance;
+                        target = i;
+                    }
                 }
             }
             if (static_cast<int>(target) >= 0 && m_cursor->isShoot()) {
@@ -2247,32 +2278,17 @@ void stCharacterRoll::update(float deltaFrame) {
             m_state = 3;
             m_result->on();
         }
-    } else if (state < 2) {
-        if (state == 0) {
-            m_scroll = nw4r::math::VEC3(0.0f, m_scrollStart + 60.0f, 0.0f);
-            m_unk308 = 0;
-            m_scrollSpeed = -1.3f;
-            m_result->reset();
-            if (m_panelState == 2) {
-                m_state = 1;
-            }
-        } else if (state >= 0) {
-            m_cursor->on();
-            m_result->start();
-            m_state = 2;
-            nw4r::math::VEC3 scroll(m_scroll);
-            ctrlScroll(0.0f);
-            for (int i = 0; i < m_numPanels; i++) {
-                m_panels[i].update(0.0f, scroll, m_mtxCursor, m_result);
-            }
-        }
-    } else if (state != 4 && state < 4) {
+        break;
+    case 3:
         m_cursor->update(deltaFrame, pad);
         m_result->updateCoin(deltaFrame);
         if (m_result->update(deltaFrame, pad)) {
             fn_80051440(m_result->getGameCoinNum() * 10);
             m_state = 4;
         }
+        break;
+    case 4:
+        break;
     }
 }
 

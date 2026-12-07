@@ -1,3 +1,5 @@
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
 #include <cm/cm_camera_controller.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_3d_scene.h>
@@ -25,8 +27,6 @@
 #include <st_dxcorneria/st_dxcorneria.h>
 
 // Unnamed helpers the stage calls directly (see st_newpork.cpp for the grMadein ones).
-// Stage: HYPOTHESIS: true while the stage is the active one (not the one used for the menu preview).
-extern "C" int fn_27_2249E0(Stage* stage);
 // Matrix helpers of sora/mt (see mt_matrix.cpp).
 extern "C" void fn_8003E5B4(Matrix* mtx);
 extern "C" void fn_8003EBF4(Matrix* mtx, float angle);
@@ -46,8 +46,6 @@ static stDxCorneriaStatics sStatics = {
      0.2f,   0.5f,   16,     8,      8,      4,      0,       2.0f},
 };
 
-// The number of motions of the Arwing (0) and of the Wolfen (1).
-static int sMotionCount[2] = {11, 4};
 
 // The coroutine markers of the falling Great Fox (see NEWPORK_SAVE in st_newpork.cpp).
 #define CORNERIA_SAVE(seq, lineNumber)       \
@@ -58,10 +56,7 @@ static int sMotionCount[2] = {11, 4};
     } while (0)
 
 // The power of a shot of the Great Fox: the big one (charged) and the small one.
-static const int sShotPower[2] = {48, 5};
-
-// HYPOTHESIS: the tuning of the sway of the Pokemon Trainer's base: shortest/longest wait, acceleration, speed limit.
-static float sBaseParams[14] = {30.0f, 180.0f, 0.005f, 0.4f, 0.0f, -100.0f, -100.0f, 20.0f, -10.0f, 100.0f, 100.0f, 70.0f, 20.0f, 0.0f};
+static const int sShotPower[2] = {30, 5};
 
 static Vec3f sBeamAPos(-44.0f, 0.0f, 0.0f);
 static Vec3f sBeamGPos(-104.0f, 0.0f, 0.0f);
@@ -101,6 +96,11 @@ static inline int terrainPhase(grDxCorneria* terrain, int offset) {
     return 1;
 }
 
+// A random number scaled to the given range (kept as a multiplication by the compiler even for 1.0).
+static inline float corneriaRand(float range) {
+    return range * randf();
+}
+
 // HYPOTHESIS: inline fsel based min / max helpers (the same pattern the glide statuses use).
 static inline float corneriaMin(float value, float hi) {
     return nw4r::math::FSelect(value - hi, hi, value);
@@ -129,51 +129,6 @@ stDxCorneria::~stDxCorneria() {
 
 bool stDxCorneria::loading() {
     return true;
-}
-
-void stDxCorneria::setAppearKind(u8 kind) {
-    m_appearKind = kind;
-}
-
-bool stDxCorneria::startAppear() {
-    int index = randi(5);
-    if ((u32)index >= 4) {
-        index = 4;
-    }
-    int base = m_appearKind * 5;
-    int arg = base + index;
-    IfSmashAppearTask* task = m_appearTask;
-    if (task != NULL) {
-        task->start(arg);
-    }
-    m_appearing = 1;
-    return true;
-}
-
-void stDxCorneria::endAppear() {
-    if (isAppear()) {
-        if (m_appearTask != NULL) {
-            m_appearTask->stop(0);
-        }
-    }
-}
-
-bool stDxCorneria::isStartAppearTimming() {
-    return m_appearing != 1;
-}
-
-bool stDxCorneria::isAppear() {
-    return m_appearTask->isPlaying();
-}
-
-void stDxCorneria::forceStopAppear() {
-    if (m_appearTask != NULL) {
-        m_appearTask->stop(1);
-    }
-}
-
-IfSmashAppearTask* stDxCorneria::getAppearTask() {
-    return m_appearTask;
 }
 
 #define CORNERIA_GROUND(index) static_cast<grMadein*>(getGround(index))
@@ -363,7 +318,7 @@ void stDxCorneria::createObj() {
     }
 
     // The base the Pokemon Trainer stands on only exists when the stage is the active one.
-    if (fn_27_2249E0(this)) {
+    if (isPokemonTrainer()) {
         m_trainerBase = grDxCorneria::create(0xA, "", "grDxCorneriaTPBase");
         if (m_trainerBase != NULL) {
             CORNERIA_SETUP(m_trainerBase);
@@ -397,10 +352,10 @@ void stDxCorneria::createObj() {
     m_greatFox->setNodeVisibility(false, 0, m_gunCrashNode, false, false);
     m_cannonState = 0;
     m_cannonSide = 0;
-    m_cannonTimer = m_param->m_cannonWaitMin + (m_param->m_cannonWaitMax - m_param->m_cannonWaitMin) * (1.0f * randf());
+    m_cannonTimer = m_param->m_cannonWaitMin + (m_param->m_cannonWaitMax - m_param->m_cannonWaitMin) * (corneriaRand(1.0f));
     m_arwingIsWolfen = 0;
     m_arwingActive = NULL;
-    m_arwingTimer = m_param->m_arwingFirstMin + (m_param->m_arwingFirstMax - m_param->m_arwingFirstMin) * (1.0f * randf());
+    m_arwingTimer = m_param->m_arwingFirstMin + (m_param->m_arwingFirstMax - m_param->m_arwingFirstMin) * (corneriaRand(1.0f));
     m_splashAActive = false;
     m_splashBActive = false;
     m_arwingRoll = 0.0f;
@@ -499,7 +454,7 @@ void stDxCorneria::GFoxCanonUpdate(float deltaFrame) {
             if (m_cannonTimer <= 0.0f) {
                 m_cannonState = 1;
                 int side = 1;
-                if (1.0f * randf() <= m_param->m_cannonSideChance) {
+                if (corneriaRand(1.0f) <= m_param->m_cannonSideChance) {
                     side = 0;
                 }
                 m_cannonSide = side;
@@ -541,9 +496,12 @@ void stDxCorneria::GFoxCanonUpdate(float deltaFrame) {
             if (m_cannonTimer <= 0.0f) {
                 m_cannonState = 3;
             }
-            Vec3f rectA(cannonPos.m_x - 200.0f, cannonPos.m_y + 10.0f, -cannonPos.m_z);
-            Vec3f rectB(cannonPos.m_x + 1.0f, cannonPos.m_y - 3.0f, cannonPos.m_z);
-            if (checkRectInAnyPlayer(&rectB, &rectA)) {
+            Vec3f rectA = cannonPos;
+            Vec3f rectB = cannonPos;
+            rectA += Vec3f(1.0f, -3.0f, 0.0f);
+            rectB += Vec3f(-200.0f, 10.0f, 0.0f);
+            rectB.m_z *= -1.0f;
+            if (checkRectInAnyPlayer(&rectA, &rectB)) {
                 m_cannonState = 3;
             }
             break;
@@ -575,7 +533,7 @@ void stDxCorneria::GFoxCanonUpdate(float deltaFrame) {
             } else {
                 m_cannonState = 0;
                 m_cannonSide = 0;
-                m_cannonTimer = m_param->m_cannonWaitMin + (m_param->m_cannonWaitMax - m_param->m_cannonWaitMin) * (1.0f * randf());
+                m_cannonTimer = m_param->m_cannonWaitMin + (m_param->m_cannonWaitMax - m_param->m_cannonWaitMin) * (corneriaRand(1.0f));
             }
             break;
         }
@@ -602,13 +560,15 @@ void stDxCorneria::GFoxCanonUpdate(float deltaFrame) {
 
 // Picks which flyer comes next (an Arwing or, once in a while, a Wolfen), which flight it takes and starts it.
 void stDxCorneria::ArwingAttackStart() {
-    m_arwingIsWolfen = (1.0f * randf() <= m_param->m_wolfenChance);
-    m_arwingActive = m_arwingIsWolfen ? m_wolfen : m_arwing;
+    // The number of motions of the Arwing (0) and of the Wolfen (1).
+    static int sMotionCount[2] = {11, 4};
+    m_arwingIsWolfen = !(corneriaRand(1.0f) > m_param->m_wolfenChance);
+    m_arwingActive = m_arwingIsWolfen == 0 ? m_arwing : m_wolfen;
     int phase = terrainPhase(m_terrain, 300);
     if (phase == 1) {
         m_arwingKind = 0;
     } else {
-        m_arwingKind = (1.0f * randf() <= 0.29411766f);
+        m_arwingKind = !(corneriaRand(1.0f) > 0.29411766f);
     }
     int count = sMotionCount[m_arwingKind];
     int motion = randi(count + 1);
@@ -620,8 +580,8 @@ void stDxCorneria::ArwingAttackStart() {
     m_arwingMotionNode = m_arwingMoveNode[m_arwingKind];
     m_arwingMotionGround->setMotion((u8)motion);
     m_arwingMotionGround->startEntity();
-    m_arwingRoll = 0.0f;
     m_arwingTimer = (float)m_param->m_arwingFlightTime;
+    m_arwingRoll = 0.0f;
     m_soundArwingA = 0;
     m_soundArwingB = 0;
     m_arwingRollTimer = 2.0f;
@@ -660,7 +620,7 @@ void stDxCorneria::ArwingAttackUpdate(float deltaFrame) {
             m_arwingMotionGround = NULL;
             m_arwingActive->endEntity();
             m_arwingActive = NULL;
-            m_arwingTimer = m_param->m_arwingWaitMin + (m_param->m_arwingWaitMax - m_param->m_arwingWaitMin) * (1.0f * randf());
+            m_arwingTimer = m_param->m_arwingWaitMin + (m_param->m_arwingWaitMax - m_param->m_arwingWaitMin) * (corneriaRand(1.0f));
         } else {
             Matrix nodeMtx(true);
             m_arwingMotionGround->getNodeMatrix(&nodeMtx, 0, m_arwingMotionNode);
@@ -743,7 +703,7 @@ void stDxCorneria::ArwingAttackUpdate(float deltaFrame) {
                         if ((u32)direction >= 7) {
                             direction = 7;
                         }
-                        m_arwingRoll = (direction & 1) ? 6.2831855f : -6.2831855f;
+                        m_arwingRoll = (direction & 1) ? -6.2831855f : 6.2831855f;
                     }
                 }
             }
@@ -755,22 +715,22 @@ void stDxCorneria::ArwingAttackUpdate(float deltaFrame) {
 bool stDxCorneria::GetArwingTarget(Vec3f* target) {
     Matrix mtx = m_arwingActive->m_calcWorldCallBack.m_nodeCallbackDatas[0].m_matrix;
     Vec3f origin(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
-    Vec3f forward(-1.0f, 0.0f, 0.0f);
     fn_8003E5B4(&mtx);
     Vec3f local;
-    mtx.mulVec(&forward, &local);
+    mtx.mulVec(&Vec3f(-1.0f, 0.0f, 0.0f), &local);
     bool found = false;
     float bestDot = 0.99f;
     for (u32 i = 0; i < 4; i++) {
         Vec3f playerPos;
         if (getPlayerPosition(i, &playerPos)) {
             playerPos.m_y += 10.0f;
-            Vec3f offset = playerPos - origin;
+            Vec3f offset;
+            offset = playerPos - origin;
             float distanceSq = offset.m_x * offset.m_x + offset.m_y * offset.m_y + offset.m_z * offset.m_z;
-            if (distanceSq <= 10000.0f) {
+            if (10000.0f < distanceSq) {
                 offset.normalize();
                 float dot = local.m_x * offset.m_x + local.m_y * offset.m_y + local.m_z * offset.m_z;
-                if (dot >= bestDot) {
+                if (bestDot <= dot) {
                     bestDot = dot;
                     found = true;
                     corneriaScaleVec3f(&offset, 1000.0f);
@@ -1010,17 +970,8 @@ void stDxCorneriaBeam::update(float deltaFrame, grMadein* source) {
 
 // True if a fighter stands inside the box spanned by the two corners.
 bool stDxCorneria::checkRectInAnyPlayer(Vec3f* a, Vec3f* b) {
-    Vec3f low;
-    Vec3f high;
-    float diffX = a->m_x - b->m_x;
-    high.m_x = nw4r::math::FSelect(diffX, a->m_x, b->m_x);
-    low.m_x = nw4r::math::FSelect(diffX, b->m_x, a->m_x);
-    float diffY = a->m_y - b->m_y;
-    high.m_y = nw4r::math::FSelect(diffY, a->m_y, b->m_y);
-    low.m_y = nw4r::math::FSelect(diffY, b->m_y, a->m_y);
-    float diffZ = a->m_z - b->m_z;
-    high.m_z = nw4r::math::FSelect(diffZ, a->m_z, b->m_z);
-    low.m_z = nw4r::math::FSelect(diffZ, b->m_z, a->m_z);
+    Vec3f high(corneriaMax(a->m_x, b->m_x), corneriaMax(a->m_y, b->m_y), corneriaMax(a->m_z, b->m_z));
+    Vec3f low(corneriaMin(a->m_x, b->m_x), corneriaMin(a->m_y, b->m_y), corneriaMin(a->m_z, b->m_z));
     for (u32 i = 0; i < 4; i++) {
         Vec3f playerPos;
         if (getPlayerPosition(i, &playerPos)) {
@@ -1135,6 +1086,8 @@ void stDxCorneria::GFoxUpdate(float deltaFrame) {
 
 // The base of the Pokemon Trainer sways the same way; the trainer positions follow its nodes.
 void stDxCorneria::PTBaseUpdate(float deltaFrame) {
+    // HYPOTHESIS: the tuning of the sway of the Pokemon Trainer's base: shortest/longest wait, acceleration, speed limit.
+    static float sBaseParams[13] = {30.0f, 180.0f, 0.005f, 0.4f, 0.0f, -100.0f, -100.0f, 20.0f, -10.0f, 100.0f, 100.0f, 70.0f, 20.0f};
     if (m_baseTimer <= 0.0f) {
         float range = sBaseParams[1] - sBaseParams[0];
         m_baseTimer = sBaseParams[0] + range * randf();
@@ -1336,6 +1289,51 @@ void stDxCorneria::setGFoxCanonAttack(grDxCorneria* ground) {
     attack->m_noTransaction = 0;
     attack->m_shapeType = soCollision::Shape_Capsule;
     ground->setAttackPreset(grMadein::Attack_Overwrite);
+}
+
+void stDxCorneria::setAppearKind(u8 kind) {
+    m_appearKind = kind;
+}
+
+bool stDxCorneria::startAppear() {
+    int index = randi(5);
+    if ((u32)index >= 4) {
+        index = 4;
+    }
+    int base = m_appearKind * 5;
+    int arg = base + index;
+    IfSmashAppearTask* task = m_appearTask;
+    if (task != NULL) {
+        task->start(arg);
+    }
+    m_appearing = 1;
+    return true;
+}
+
+void stDxCorneria::endAppear() {
+    if (isAppear()) {
+        if (m_appearTask != NULL) {
+            m_appearTask->stop(0);
+        }
+    }
+}
+
+bool stDxCorneria::isStartAppearTimming() {
+    return m_appearing != 1;
+}
+
+bool stDxCorneria::isAppear() {
+    return m_appearTask->isPlaying();
+}
+
+void stDxCorneria::forceStopAppear() {
+    if (m_appearTask != NULL) {
+        m_appearTask->stop(1);
+    }
+}
+
+IfSmashAppearTask* stDxCorneria::getAppearTask() {
+    return m_appearTask;
 }
 
 grDxCorneria* grDxCorneria::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
