@@ -364,7 +364,9 @@ class soEventPresenter {
 #else
     bool updateObserverList() {
 #endif
-#ifdef SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
+// SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY: the checkManageId form of this test alone, for a unit that must keep the s32
+// notifyEventAnimCmd of soAnimCmdEventObserver (soModelModuleImpl).
+#if defined(SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID) || defined(SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY)
 #ifdef SO_COLLISION_HIT_PRESENTER_LOOKUP
         if (m_manageID <= -1 || !checkManageId(useAccessor))
 #else

@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
 // Stage collision primitives (the "cl" library): newCollision, clCapsule, clSphere and the clManager pools.
@@ -587,3 +588,15 @@ extern "C" float fn_27_1050(float f)
 }
 }
 
+
+// The dot product of fn_27_E98, inlined.
+static inline float clDot(const float* a, const float* b) {
+    return a[2] * b[2] + (a[0] * b[0] + a[1] * b[1]);
+}
+
+// Parameter of the point on the infinite line start-end closest to point (0 at start, 1 at end).
+// HYPOTHESIS: the map names this getPointLineParamNoClamp; its mangled name is unknown.
+extern "C" float fn_27_FB8(const Vec3f* start, const Vec3f* end, const Vec3f* point) {
+    Vec3f dir = *const_cast<Vec3f*>(end) - *start;
+    return -(dir.m_z * (start->m_z - point->m_z) + (dir.m_x * (start->m_x - point->m_x) + dir.m_y * (start->m_y - point->m_y))) / clDot(&dir.m_x, &dir.m_x);
+}
