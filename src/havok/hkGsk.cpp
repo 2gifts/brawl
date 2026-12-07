@@ -22,6 +22,9 @@
 
 #include <havok/hkMath.h>
 #include <havok/hkGsk.h>
+// hkCollideTriangleUtil::getNextModulo3/getPrevModulo3 are inlined in this unit.
+#define HK_COLLIDE_TRIANGLE_UTIL_INLINE_MODULO3
+#include <havok/hkCollideTriangleUtil.h>
 
 void hkGsk::setFeatureChange(int value) {
     unk14 = value;
@@ -372,4 +375,63 @@ extern "C" int fn_803183A0(const hkVector4& point, const hkVector4* vertices, hk
         return 2;
     }
     return -1;
+}
+
+// fn_8031866C (map name checkTriangleBoundaries). HYPOTHESIS: 14 means the point lies inside all three edges.
+extern "C" int fn_8031866C(hkGsk* gsk, const hkVector4* point, const hkVector4* triangle, int flag);
+
+// A vertex of one body inside the other's triangle becomes the whole simplex of that body; otherwise the closest
+// pair of edges is kept (the vertex of each triangle not on that edge is dropped).
+// BYTES: the best distance is an hkSimdReal (copy propagation off: the loops keep the index and its byte offset
+// side by side instead of folding the base into pointer induction variables).
+void hkGsk::reduceDimensionExtended() {
+    if (m_dimB == 3) {
+        for (int i = 0; i < m_dimA; i++) {
+            if (fn_8031866C(this, &m_verticesA[i], unkA0, 0) == 14) {
+                m_verticesA[0] = m_verticesA[i];
+                m_dimA = 1;
+                return;
+            }
+        }
+    }
+    if (m_dimA == 3) {
+        for (int i = 0; i < m_dimB; i++) {
+            if (fn_8031866C(this, &unkA0[i], m_verticesA, 0) == 14) {
+                m_verticesB[0] = m_verticesB[i];
+                unkA0[0] = unkA0[i];
+                m_dimB = 1;
+                return;
+            }
+        }
+    }
+    int numA = (m_dimA == 3) ? 3 : 1;
+    int numB = (m_dimB == 3) ? 3 : 1;
+    hkSimdReal best = 3.40282346638528859812e+38f;
+    int bestA = 0;
+    int bestB = 0;
+    for (int i = 0; i < numA; i++) {
+        for (int j = 0; j < numB; j++) {
+            hkVector4 edgeA;
+            edgeA.setSub4(m_verticesA[hkCollideTriangleUtil::getNextModulo3(i)], m_verticesA[i]);
+            hkVector4 edgeB;
+            edgeB.setSub4(unkA0[hkCollideTriangleUtil::getNextModulo3(j)], unkA0[j]);
+            hkCollideTriangleUtil::ClosestLineSegLineSegResult result;
+            hkCollideTriangleUtil::closestLineSegLineSeg(m_verticesA[i], edgeA, unkA0[j], edgeB, result);
+            if (result.m_distanceSquared < best) {
+                best = result.m_distanceSquared;
+                bestA = i;
+                bestB = j;
+            }
+        }
+    }
+    if (numA == 3) {
+        m_dimA--;
+        m_verticesA[hkCollideTriangleUtil::getPrevModulo3(bestA)] = m_verticesA[m_dimA];
+    }
+    if (numB == 3) {
+        m_dimB--;
+        int k = hkCollideTriangleUtil::getPrevModulo3(bestB);
+        m_verticesB[k] = m_verticesB[m_dimB];
+        unkA0[k] = unkA0[m_dimB];
+    }
 }
