@@ -364,15 +364,26 @@ struct muWifiAIDInfo {
         };
     };
 #else
-    char m_shortComment[0xA0];
-    // HYPOTHESIS: the AID name holds five wide characters as byte pairs.
     union {
-        char unk1D8[0x39];
-        struct { char _pad1D8[8]; u8 unk1E0[0xA]; };
-        struct { char _pad1D8Names[0x12]; u8 unk1EA[3][10]; u8 unk208[3]; };
+        struct {
+            char m_shortComment[0xA0];
+            // HYPOTHESIS: the AID name holds five wide characters as byte pairs.
+            union {
+                char unk1D8[0x39];
+                struct { char _pad1D8[8]; u8 unk1E0[0xA]; };
+                struct { char _pad1D8Names[0x12]; u8 unk1EA[3][10]; u8 unk208[3]; };
+            };
+            s8 m_friendAIDIndex;
+            char unk212[0x6];
+        };
+        struct {
+            char _pad138_ext[0xA0];
+            union {
+                u32 unk1D8Data[2];
+                u64 unk1D8Id;
+            };
+        };
     };
-    s8 m_friendAIDIndex;
-    char unk212[0x6];
 #endif
 };
 static_assert(sizeof(muWifiAIDInfo) == 0x218, "Class is wrong size!");

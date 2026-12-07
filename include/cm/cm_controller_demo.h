@@ -28,6 +28,8 @@ public:
     // HYPOTHESIS: the parameter is the player number (negative numbers find nothing).
     static cmSubject* getFighterSubject(int playerNo);
     bool isForceCamControl3D();
+    // HYPOTHESIS: parameters (fov, width scale, distance, strength); the quake offset in the camera plane.
+    Vec3f calcQuakeOffset(float fov, float widthScale, float distance, float strength);
     virtual void update(float);
 };
 static_assert(sizeof(cmDemoController) == 0x5C, "Class is wrong size!");

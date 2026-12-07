@@ -86,3 +86,52 @@ void CXUncompressLZ(const void* src, void* dst) {
         }
     }
 }
+
+// HYPOTHESIS: the Huffman table check of CXSecureUncompression; walks the tree and rejects tables whose child links leave it.
+BOOL CXiVerifyHuffmanTable_(const void* pTable, u8 bitSize) {
+    const u8* pTree = (const u8*)pTable + 1;
+    u32 treeSize = *(const u8*)pTable;
+    const u8* pEnd = (const u8*)pTable + (treeSize + 1) * 2;
+    u8 flags[64];
+    u32 i;
+    u32 idx;
+
+    for (i = 0; i < 64; i++) {
+        flags[i] = 0;
+    }
+
+    if (bitSize == 4 && treeSize >= 16) {
+        return FALSE;
+    }
+
+    for (idx = 1; pTree < pEnd; idx++, pTree++) {
+        u32 node;
+        u32 next;
+        u32 bit;
+
+        if (flags[idx >> 3] & (1 << (idx & 7))) {
+            continue;
+        }
+
+        node = *pTree;
+        next = ((u32)pTree & ~1) + ((node & 0x3F) + 1) * 2;
+
+        if (node == 0 && idx >= treeSize * 2) {
+            continue;
+        }
+        if (next >= (u32)pEnd) {
+            return FALSE;
+        }
+
+        if (node & 0x80) {
+            bit = (idx & ~1) + ((node & 0x3F) + 1) * 2;
+            flags[bit >> 3] |= (u8)(1 << (bit & 7));
+        }
+        if (*pTree & 0x40) {
+            bit = (idx & ~1) + ((node & 0x3F) + 1) * 2 + 1;
+            flags[bit >> 3] |= (u8)(1 << (bit & 7));
+        }
+    }
+
+    return TRUE;
+}

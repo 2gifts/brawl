@@ -41,9 +41,26 @@ public:
     LinkedObject* GetPtr() const;
 };
 
+class EffectSystem;
+
+// HYPOTHESIS: layout of the per-group activity list entry in EffectSystem (offsets from the code).
+struct ActivityEntry {
+    ut::List mActive;  // 0x00
+    ut::List mClosing; // 0x0C
+    u32 pad18;         // 0x18
+};
+
 class Effect : public LinkedObject {
 public:
-    char _0C[0xA0 - 0x0C];
+    s32 mLifeStatus;              // 0x0C
+    s32 mRefCount;                // 0x10
+    char _14[0x20 - 0x14];
+    EffectSystem* mManagerES;     // 0x20
+    char _24[0x30 - 0x24];
+    ut::List mEmitterClosingList; // 0x30
+    char _3C[0x40 - 0x3C];
+    u32 mGroupID;                 // 0x40
+    char _44[0xA0 - 0x44];
 
     Effect();
     ~Effect();
@@ -59,13 +76,20 @@ static_assert(sizeof(Effect) == 0xA0, "nw4r::ef::Effect size");
 class Emitter : public LinkedObject {
 public:
     s32 mLifeStatus;           // 0x0C
-    char _10[0x20 - 0x10];
+    s32 mRefCount;             // 0x10
+    char _14[0x20 - 0x14];
     u32 unk20;                 // 0x20
     char _24[0x90 - 0x24];
     Vec3f mRotate;             // 0x90
     Vec3f mScale;              // 0x9C
     Vec3f mTranslate;          // 0xA8
-    char _B4[0x138 - 0xB4];
+    char _B4[0xBC - 0xB4];
+    Effect* mManagerEF;        // 0xBC
+    char _C0[0xCC - 0xC0];
+    ut::List mPMClosingList;   // 0xCC
+    char _D8[0xE4 - 0xD8];
+    u32 unkE4;                 // 0xE4, HYPOTHESIS: emission tick
+    char _E8[0x138 - 0xE8];
 
     Emitter();
     ~Emitter();
@@ -75,9 +99,14 @@ static_assert(sizeof(Emitter) == 0x138, "nw4r::ef::Emitter size");
 
 class ParticleManager : public LinkedObject {
 public:
-    char _0C[0x40 - 0x0C];
-    u16 mNumParticle; // 0x40
-    char _42[0xBC - 0x42];
+    s32 mLifeStatus;  // 0x0C
+    s32 mRefCount;    // 0x10
+    char _14[0x20 - 0x14];
+    Emitter* mManagerEM; // 0x20
+    char _24[0x38 - 0x24];
+    ut::List mParticleList; // 0x38, numObjects (0x40) is the particle count
+    ut::List mParticleClosingList; // 0x44
+    char _50[0xBC - 0x50];
 
     ParticleManager();
     ~ParticleManager();
@@ -86,7 +115,15 @@ static_assert(sizeof(ParticleManager) == 0xBC, "nw4r::ef::ParticleManager size")
 
 class Particle : public LinkedObject {
 public:
-    char _0C[0xE4 - 0x0C];
+    char _0C[0x30 - 0x0C];
+    f32 unk30;       // 0x30, HYPOTHESIS
+    char _34[0xAC - 0x34];
+    Vec3f mTranslate; // 0xAC
+    char _B8[0xC8 - 0xB8];
+    ParticleManager* mParticleManager; // 0xC8
+    char _CC[0xDC - 0xCC];
+    u16 unkDC;       // 0xDC, HYPOTHESIS: life status
+    char _DE[0xE4 - 0xDE];
 
     Particle();
     ~Particle();
@@ -98,6 +135,8 @@ class MemoryManagerBase;
 class EffectSystem {
 public:
     MemoryManagerBase* mMemoryManager; // 0x00
+    char _04[0x5018 - 0x04];
+    ActivityEntry* mActivityList;      // 0x5018
 
     static EffectSystem* GetInstance();
     bool Initialize(u32 maxGroupID);
@@ -179,6 +218,8 @@ public:
         ut::List_Remove(&mLeasedList, pObj);
         ut::List_Append(&mFreeList, pObj);
     }
+
+    void GarbageCollection(); // specialized per object type where it is defined
 
     u32 GetNumAllocObject() const { return GetNumActiveObject() + GetNumFreeObject(); }
     u32 GetNumActiveObject() const { return ut::List_GetSize(&mLeasedList); }

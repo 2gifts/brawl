@@ -1,18 +1,30 @@
-#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define SO_COLLISION_GROUP_ALIGNED // BYTES: the hit builder places its collision groups 4-aligned (so_collision_group.h)
 #define FT_MODULE_BUILDER
+#define SO_DAMAGE_OBSERVER_GENERIC_BASE // BYTES: the article unit expands the observer base constructor and initialize
+#define SO_DAMAGE_USER_DTOR // BYTES: the damage array is built with __construct_array (so/damage/so_damage.h)
 #define WN_WEAPON_NO_COMMON_ENERGIES
-#define WN_WEAPON_BUILDER
-#define WN_ARTICLE_NATIVE_BUILDERS
-#define WN_SHARED_ARRAYS_1
-#define WN_ARTICLE_ANIMCMD_INT
-#define SO_NULLABLE_INLINE_CTOR
-#define FT_REL_LINK_EXTERN
 #define WN_KINETIC_GENERIC_BUILDER
 #define WN_KINETIC_NORMAL_HOLDER_DEFAULT
 #define WN_KINETIC_NORMAL_EXTERN
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode (wn/zelda/wn_zelda_lighting_bow.h)
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_STATUS_NO_TAIL
+#define WN_TRANSITION_CTOR_INLINE
+#define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: without it the hierarchy destructor is never_inline
+#define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
+#define WN_ANIMCMD_PRESENTER_LOCAL_STORE // the interpreters' presenters take the list from the lookup as a value (so_event_presenter.h)
+#define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk (@72@), as in the original
+#define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define MT_VEC3F_CTOR_NOINLINE
 #include <wn/wn_module_accesser_builder.h>
+#include <wn/zelda/wn_zelda_lighting_bow.h>
 #include <wn/popo/wn_popo_ice_shot.h>
 #include <wn/wn_activate_desc.h>
 #include <wn/wn_class_info_impl.h>
@@ -25,26 +37,13 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 
-// MATCH-ONLY: the original keeps these five module builders out of line.
-typedef wnPopoIceShotModuleAccesserBuildConfig IceShotBC;
-// MATCH-ONLY: instantiate the helpers the out-of-line builders call inline before inlining is switched off.
-static void warmInlineHelpers() {
-    ftKineticEnergyManager manager(false);
-    soNullable nullable(false);
-}
-#pragma dont_inline on
-template soInsideEventManageModuleBuilder<IceShotBC::InsideEventManageModuleBuildConfig, wnInsideEventManageModuleTypes>::soInsideEventManageModuleBuilder();
-template soDamageModuleBuilder<IceShotBC::DamageModuleBuildConfig>::soDamageModuleBuilder(soModuleAccesser*, soEventObserverRegistrationDesc*);
-template soCollisionHitModuleBuilder<IceShotBC::CollisionHitModuleBuildConfig>::soCollisionHitModuleBuilder(soModuleAccesser*, int, u8, soEventObserverRegistrationDesc*);
-template soKineticModuleBuilder<IceShotBC::KineticModuleBuildConfig>::soKineticModuleBuilder(soModuleAccesser*);
-template soSlopeModuleBuilder<IceShotBC::SlopeModuleBuildConfig>::soSlopeModuleBuilder(soModuleAccesser*, float);
-template soEventManageModuleImpl* soInsideEventManageModuleBuilder<IceShotBC::InsideEventManageModuleBuildConfig, wnInsideEventManageModuleTypes>::getModule();
-template soCollisionHitModule* soCollisionHitModuleBuilder<IceShotBC::CollisionHitModuleBuildConfig>::getModule();
-template soDamageModuleImpl* soDamageModuleBuilder<IceShotBC::DamageModuleBuildConfig>::getModule();
-template soKineticModule* soKineticModuleBuilder<IceShotBC::KineticModuleBuildConfig>::getModule();
-template soSlopeModuleImpl* soSlopeModuleBuilder<IceShotBC::SlopeModuleBuildConfig>::getModule();
-template soModuleAccesser* soModuleAccesserBuilder<IceShotBC>::getModuleAccesser();
-#pragma dont_inline off
+// BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPopoIceShotModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 wnPopoIceShot::wnPopoIceShot(s32 articleId, const wnArticleBuildInfo& info, const wnPopoIceShotData* data) :
     wnWeaponBuilder<wnPopoIceShotModuleAccesserBuildConfig>(
@@ -60,29 +59,17 @@ wnPopoIceShot::wnPopoIceShot(s32 articleId, const wnArticleBuildInfo& info, cons
 }
 
 void wnPopoIceShot::activate(int founderTaskId, int resourceId, int team, const Vec3f* pos, float lr, int unk40) {
-    wnActivateDesc desc;
-    desc.founderTaskId = founderTaskId;
-    desc.resourceId = resourceId;
-    desc.unk8 = resourceId;
-    desc.unkC = resourceId;
-    desc.unk10 = -1;
-    desc.unk14 = -1;
-    desc.unk18 = 0;
-    desc.unk1C = 0;
-    desc.pos = *pos;
-    desc.lr = lr;
-    desc.team = team;
-    desc.life = 0;
-    desc.unk38 = 2;
-    desc.unk3C = 0x80;
-    desc.unk40 = unk40;
-    desc.unk44 = 0x35F;
-    desc.unk48 = 0;
+    // HYPOTHESIS: the throw and the Blizzard activation share the descriptor setup; the ice shot then sets its extra id
+    // and the kind 2 again (the order of the last two stores).
+    wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, *pos, lr, team, 0, 2, 0x80,
+                        0, 0x35F, 0);
     desc.flagsHigh = 1;
     desc.flagsMidHigh = 0;
     desc.flagsMidLow = 1;
     desc.flagsLow = 0;
     desc.unk4DHigh = 0;
+    desc.unk40 = unk40;
+    desc.unk38 = 2;
     Weapon::activate(&desc);
     m_moduleAccesser->getWorkManageModule().setInt(-1, 0x10000005);
     m_moduleAccesser->getWorkManageModule().setInt(soValueAccesser::getConstantInt(m_moduleAccesser, 0x5dc1, 0), 0x10000006);
@@ -160,71 +147,6 @@ wnClassInfoImpl<109, wnPopoIceShot, wnPopoIceShotData> g_wnPopoIceShotClassInfo;
 #include <so/collision/so_collision_hit_module_impl.h>
 #include <nw4r/math/math_types.h>
 #include <so/so_enable.h>
-// TODO: clean up, give variables real names
-namespace jj_349E18 {
-class soCollisionAttackModule;
-#pragma use_simple_stdpnew on
-
-extern "C" {
-extern char lbl_27_data_39430[], lbl_27_data_46F8[], lbl_27_data_1E0A0[];
-void __construct_array(void*, void (*)(void*), void (*)(void*), unsigned long, int);
-void __ct__18soCollisionHitPartFv(void*);
-void __dt__18soCollisionHitPartFv(void*);
-void __ct__16soCollisionGroupFv(void*);
-void __dt__16soCollisionGroupFv(void*);
-void __ct__19soCollisionHitGroupFv(void*);
-void __dt__19soCollisionHitGroupFv(void*);
-int resize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacelbblll(void*, int, int, int, int, int, int);
-void postInitialize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacell(void*, int, int);
-}
-struct Bits { unsigned int a:4, b:2, c:1, rest:25; };
-struct Obj {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual int v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10(const soCollisionHitPart&);
-    virtual void v11(); virtual void v12(); virtual int v13(); virtual int v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
-    virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
-    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
-    virtual int v27(); virtual int v28();
-    void* calc; unsigned int flags; char parts[0x68];
-    void* vt2; void* calc2; Bits bits2; char groups[0x78];
-    void* vt3; void* calc3; Bits bits3; char hitgroups[0x38];
-    char impl[0x68];
-};
-extern "C" Obj* fn_27_349E18(Obj* self, soModuleAccesser* accesser, int id, gfTask::Category category, soEventObserverRegistrationDesc* desc) {
-    {
-        soCollisionHitPart part((soCollision::Category)0, 0x3ff);
-        *(void**)self = lbl_27_data_39430;
-        self->calc = lbl_27_data_39430 + 0x48;
-        self->flags &= 0x01ffffff;
-        __construct_array(self->parts, __ct__18soCollisionHitPartFv, __dt__18soCollisionHitPartFv, 0x68, 1);
-        int d, c, b, a;
-        a = self->v28();
-        b = self->v27();
-        c = self->v13();
-        d = self->v14();
-        int e = self->v4();
-        int count = resize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacelbblll(&self->calc, 1, e, d, c, b, a);
-        for (int i = 0; i < count; i++) self->v10(part);
-    }
-    self->vt2 = lbl_27_data_46F8;
-    self->calc2 = lbl_27_data_46F8 + 0x48;
-    self->bits2.a = 0; self->bits2.b = 1; self->bits2.c = 0;
-    __construct_array(self->groups, __ct__16soCollisionGroupFv, __dt__16soCollisionGroupFv, 0x78, 1);
-    postInitialize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacell(&self->calc2, 1, 1);
-    self->vt3 = lbl_27_data_1E0A0;
-    self->calc3 = lbl_27_data_1E0A0 + 0x48;
-    self->bits3.a = 0; self->bits3.b = 1; self->bits3.c = 0;
-    __construct_array(self->hitgroups, __ct__19soCollisionHitGroupFv, __dt__19soCollisionHitGroupFv, 0x38, 1);
-    postInitialize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacell(&self->calc3, 1, 1);
-    new (self->impl) soCollisionHitModuleImpl(accesser, id, category,
-        (soArray<soCollisionHitPart>*)self, (soArray<soCollisionGroup>*)&self->vt2,
-        (soArray<soCollisionHitGroup>*)&self->vt3, desc, true);
-    return self;
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_34BCA0 {
 #pragma fp_contract off

@@ -296,6 +296,13 @@ void adKeepManager::useReturnMapTiming() {
 
 void adKeepManager::useGameEndingTiming() {}
 
+void adKeepManager::useBossBattleEnd() {
+    for (u32 id = 0x100; id < 0x120; id++) {
+        setGlobalFlag(id, false);
+    }
+    resetGlobalFlag(0, 0x400);
+}
+
 bool adKeepManager::isLoadFinishSeal() {
     if (unk24_b31) {
         return m_sealInfoResult->isLoadFinish();

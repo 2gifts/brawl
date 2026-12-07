@@ -91,7 +91,7 @@ public:
     typedef soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 5, 4, 2, 4, 4, 4, 4, 4, 1, 1, 0, 0, 0, wnInsideEventManageModuleTypes>
         InsideEventManageModuleBuildConfig;
     typedef soModelModuleBuildConfig<5, 0, soModelModuleImpl> ModelModuleBuildConfig;
-    typedef soMotionModuleBuildConfig<3, soMotionModuleImpl, 0, 0, soTransitionModuleBuildConfig<wnMotionTransitionTypeList>,
+    typedef soMotionModuleBuildConfig<2, soMotionModuleImpl, 0, 0, soTransitionModuleBuildConfig<wnMotionTransitionTypeList>,
                                       soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > MotionModuleBuildConfig;
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 1, 0, soCollisionAttackModuleImpl, 1, false, true>
         CollisionAttackModuleBuildConfig;
@@ -104,7 +104,23 @@ public:
     typedef wnStatusModuleBuildConfig<3, soGeneralWorkBuildConfig<2, 2, 1>, 3, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 3, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0> AnimCmdModuleSubBuildConfig;
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
+
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT // the article unit: the sora_melee module builder layout (wn/zelda/wn_zelda_lighting_bow.h)
+template <>
+class soModuleAccesserBuilder<wnPopoIceShotModuleAccesserBuildConfig> : public utUnCopyable {
+public:
+    typedef wnPopoIceShotModuleAccesserBuildConfig BC;
+    WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
+
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    ~soModuleAccesserBuilder();
+    soModuleAccesser* getModuleAccesser();
+};
+#endif
 
 // Same no-common-energies layout as the ice berg: this unit defines WN_WEAPON_NO_COMMON_ENERGIES, the fighter pool does not.
 #ifdef FT_POPO_ARTICLE_POOLS
@@ -129,7 +145,9 @@ class wnPopoIceShot : public wnWeaponBuilder<wnPopoIceShotModuleAccesserBuildCon
 public:
     const wnPopoIceShotParam* m_param;           // +0x235C
     wnPopoIceShotParamAccesser m_paramAccesser;  // +0x2360
+#ifndef WN_ZELDA_LIGHTING_BOW_UNIT // the article unit's module builder layout already reaches the original 0x23D0 extent
     u8 unk23CC[4]; // HYPOTHESIS: tail word whose owner is unknown; keeps the original 0x23D0 extent
+#endif
     wnPopoIceShot(s32 articleId, const wnArticleBuildInfo& info, const wnPopoIceShotData* data);
     virtual ~wnPopoIceShot() { }
     // HYPOTHESIS: the parameter order and types follow the Popo transactor's call (founder task, resource, team,

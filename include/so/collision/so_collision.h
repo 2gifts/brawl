@@ -112,6 +112,7 @@ public:
     void unRefLogGroup(u32 groupIndex);
     void invalidLog(soCollisionLog* collisionLog, u32 groupIndex);
     void clean();
+    int getKind();
     // HYPOTHESIS: parameter types follow collision-search callers.
     bool allocateCollision(u32 index, bool isAbsolute, u32 groupIndex);
     void initLog(u32 groupIndex);

@@ -6,6 +6,7 @@
 #include <StaticAssert.h>
 #include <gm/gm_lib.h>
 #include <gf/gf_scene.h>
+#include <gf/gf_slow_manager.h>
 #include <st/operator/st_operator_rule_targetbreak.h>
 #include <st/operator/st_operator_rule_melee.h>
 #include <st/operator/st_operator_drop_item.h>
@@ -86,7 +87,8 @@ public:
     char _ed[3];
     int m_randSeed;                     // 0xF0
     char _f4[6];
-    u8 m_unkFA;
+    // HYPOTHESIS: the slow request the scene made (0xFF when none).
+    gfSlowRequestId m_slowId;
     u8 m_unkFB;
     u8 m_unkFC;
 #else

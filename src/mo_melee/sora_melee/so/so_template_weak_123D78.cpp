@@ -22,6 +22,11 @@ ftInput::~ftInput() {
     }
 }
 
+// The map also names an ftOwner helper setType__7ftInputFSc, so this one keeps its address name.
+extern "C" void fn_27_1246B4(ftInput* self, s8 type) {
+    g_aiMgr->set_ai_player(self->m_entry->m_playerNo, type, 0, -1);
+}
+
 void ftInput::setCpuType(int cpuType) {
     g_aiMgr->setCpuType(m_entry->m_playerNo, cpuType);
 }
@@ -32,6 +37,25 @@ int ftInput::getCpuType() {
 
 int ftInput::getCpuRank() {
     return g_aiMgr->getCpuRank(m_entry->m_playerNo);
+}
+
+int ftInput::getType() {
+    int player = m_entry->m_playerNo;
+    aiMgr* mgr = g_aiMgr;
+    if (player < 0 || (u32)player >= 14) {
+        return -1;
+    }
+    return (u8)mgr->m_chrState[player];
+}
+
+// HYPOTHESIS: ftInput::setContNo (unnamed in sora_melee): hands the controller number to both controllers.
+extern "C" void fn_27_124830(ftInput* input, int contNo) {
+    if (input->m_input != 0) {
+        static_cast<IpHuman*>(input->m_input)->setContNo(contNo);
+    }
+    if (input->m_inputSub != 0) {
+        static_cast<IpHuman*>(input->m_inputSub)->setContNo(contNo);
+    }
 }
 
 void ftInput::process() {

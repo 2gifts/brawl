@@ -37,5 +37,6 @@ public:
     bool isWinPoseIndicate() const;
     u32 getWinPose() const;
     void setEnableRumble(bool enable);
+    void setContNo(s32 contNo) { m_contNo = contNo; }
 };
 static_assert(sizeof(IpHuman) == 0x2C, "Class is the wrong size!");

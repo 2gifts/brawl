@@ -3114,7 +3114,7 @@ void main__13muSelCharCoinFv(void*);
 Vec2 getPos__13muSelCharCoinFv(void*);
 int getScreenArea__13muSelCharCoinFv(void*);
 int getCollCharKind__13muSelCharTaskFP5Vec2f(void*, Vec2*);
-void fn_10_1469C(void*, int);
+void setCharKind__19muSelCharPlayerAreaF11MuSelchkind(void*, int);
 int getCharListIdx__13muSelCharTaskFi(void*, int);
 void setFaceIconMotion__13muSelCharTaskFii(void*, int, int);
 void setCursor__13muSelCharTaskFiP8MuObject(void*, int, int);
@@ -3143,7 +3143,7 @@ extern "C" void fn_10_6C84(void* self, int idx) {
             n = 0x28;
         }
         if (n != *(int*)((u8*)area + 0x1B8)) {
-            fn_10_1469C(area, n);
+            setCharKind__19muSelCharPlayerAreaF11MuSelchkind(area, n);
             if (n != 0x28) {
                 setFaceIconMotion__13muSelCharTaskFii(self, getCharListIdx__13muSelCharTaskFi(self, n), 3);
             }

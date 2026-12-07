@@ -52,6 +52,12 @@ public:
 
     soInstanceManagerFixedSimple(V* arrPtr) : m_array(arrPtr) { }
     s32 searchIndexSub(s32 id, s32 start, s32 end) const;
+    // HYPOTHESIS: the lookup the contain test, at and erase share (an inline in the original).
+    s32 searchIndex(s32 id) const {
+        if (isEmpty() == true)
+            return -1;
+        return searchIndexSub(id, 0, m_array->size() - 1);
+    }
 };
 
 template <class T, class U = soInstanceUnit<T> >
@@ -70,7 +76,6 @@ public:
     virtual void clear();
     virtual void set(const T&, s32 index);
     s32 searchInsertIndexSub(s32 id, s32 start, s32 end);
-    s32 getFreeId() const;
     s32 searchInsertIndex(s32 id);
     template <class X>
     struct castUnitType {

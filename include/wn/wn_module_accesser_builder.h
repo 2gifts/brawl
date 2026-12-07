@@ -722,7 +722,11 @@ class soMotionModuleBuilder<soMotionModuleBuildConfig<DataNum, T, 0, 0, Transiti
     soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> m_cache;
     T m_module;                                                       // +0x9C
 public:
+#ifdef WN_MOTION_BUILDER_OUT_OF_LINE // BYTES: the article unit calls this builder's constructor and getModule out of line
+    soMotionModuleBuilder(soModuleAccesser* acc, void* motionData) __attribute__((never_inline)) :
+#else
     soMotionModuleBuilder(soModuleAccesser* acc, void* motionData) :
+#endif
         m_transitionBuilder(),
         m_motionData((const soMotionData*)motionData, DataNum),
         m_module(acc, &m_motionData, m_transitionBuilder.getModule(), soGetArrayNull<soPartialAnim>(),
@@ -737,7 +741,11 @@ public:
 #else
     ~soMotionModuleBuilder() { }
 #endif
+#ifdef WN_MOTION_BUILDER_OUT_OF_LINE
+    soMotionModule* getModule() __attribute__((never_inline)) { return &m_module; }
+#else
     soMotionModule* getModule() { return &m_module; }
+#endif
 };
 #ifdef WN_MARIO_FIREBALL_UNIT
 #pragma pop

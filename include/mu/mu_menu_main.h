@@ -69,6 +69,8 @@ public:
     int m_exitCode;                 // 0xAB0 the menu that opens when this one closes
     int m_exitState;                // 0xAB4
     int m_padLock;                  // 0xAB8 the menus do not read the pads while this is more than 0
+    u8 m_unkABC[4];                 // 0xABC
+    gfArchive* m_archiveAC0;        // 0xAC0 the archive that getBuffer reads
 #endif
 
     muMenuMain();

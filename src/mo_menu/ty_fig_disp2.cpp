@@ -58,7 +58,6 @@ public:
 
     tyFigDisp2Task();
     static tyFigDisp2Task* create(int a, int b);
-    void initProc(int a, int b);
 
     void mainStepNoFigureInit();
     void mainStepExitConfirmInit();
@@ -93,9 +92,14 @@ void tyFigDisp2Task::mainStepLoadBGInit() {
 
 static tyFigDisp2Task* s_task;
 
+namespace jj_8C74 {
+struct Param;
+extern "C" void initProc__14tyFigDisp2TaskFv(u8* self, void* scene, Param* param);
+}
+
 tyFigDisp2Task* tyFigDisp2Task::create(int a, int b) {
     s_task = new ((Heaps::HeapType)2) tyFigDisp2Task();
-    s_task->initProc(a, b);
+    jj_8C74::initProc__14tyFigDisp2TaskFv((u8*)s_task, (void*)a, (jj_8C74::Param*)b);
     return s_task;
 }
 
@@ -620,7 +624,7 @@ namespace jj_8C74 {
 struct Data { u32 first; u32 rest[20]; };
 struct Param { u8 kind; Data data; };
 extern "C" void initWork__14tyFigDisp2TaskFv(void*);
-extern "C" void fn_1_6D4C(void*, void*, int);
+extern "C" void setObjs__12scTyFigDisp2FPP8MuObjecti(void*, void*, int);
 extern "C" void* fn_801AB6CC(MEMAllocator*, void*, int);
 extern "C" void initProc__14tyFigDisp2TaskFv(u8* self, void* scene, Param* param) {
     int i;
@@ -629,7 +633,7 @@ extern "C" void initProc__14tyFigDisp2TaskFv(u8* self, void* scene, Param* param
     initWork__14tyFigDisp2TaskFv(self);
     *(void**)(self + 0x40) = scene;
     *(u32*)(self + 0x25c) = *(u32*)(self + 0x48) = param->data.first;
-    fn_1_6D4C(scene, self + 0x108, 4);
+    setObjs__12scTyFigDisp2FPP8MuObjecti(scene, self + 0x108, 4);
     p = self;
     for (i = 0; i < 4; i++, p += 4)
         *(void**)(p + 0x2a0) = gfHeapManager::alloc((Heaps::HeapType)0x2b, 0x400000);
@@ -852,10 +856,10 @@ extern "C" void processDefault__14tyFigDisp2TaskFv(void* self) {
 
 // TODO: clean up, give variables real names
 namespace jj_9F34 {
-extern "C" void fn_1_6FDC(void*);
+extern "C" void updateFrame__12scTyFigDisp2Fv(void*);
 
 extern "C" void processAnim__14tyFigDisp2TaskFv(void* self) {
-    fn_1_6FDC(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x40));
+    updateFrame__12scTyFigDisp2Fv(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x40));
 }
 }
 
@@ -986,8 +990,8 @@ static inline unsigned char readControllerMap(const unsigned char* map, int inde
 
 extern "C" {
 extern const float lbl_2_rodata_218[];
-void fn_1_6DB4(void*, void*);
-void fn_1_6DA0(void*, void*);
+void removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
+void addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 void setTrans__8MuObjectFP5Vec3f(void*, const float*);
 }
 
@@ -997,16 +1001,16 @@ extern "C" void setPhotoHelpVisible__14tyFigDisp2TaskFv(char* self, int flag)
     const char* base = (const char*)lbl_2_rodata_218;
     unsigned int index;
 
-    fn_1_6DB4(*(void**)(self + 0x40),
+    removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(void**)(self + 0x40),
               *(void**)(*(char**)(self + 0x14c) + 0x10));
 
     const unsigned char* table = (const unsigned char*)(base + 0x17c);
     for (unsigned int i = 0; i < 4; ++i, ++table) {
-        fn_1_6DB4(*(void**)(self + 0x40),
+        removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(void**)(self + 0x40),
                   *(void**)(*(char**)(self + 0xe8 + *table * 4) + 0x10));
     }
 
-    fn_1_6DA0(*(void**)(self + 0x40),
+    addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(void**)(self + 0x40),
               *(void**)(*(char**)(self + 0x14c) + 0x10));
 
     g_gfPadSystem->getSysPadStatus(*(int*)(self + 0x25c), &status);
@@ -1017,7 +1021,7 @@ extern "C" void setPhotoHelpVisible__14tyFigDisp2TaskFv(char* self, int flag)
     table += padType;
     index = *table;
 
-    fn_1_6DA0(context,
+    addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(context,
               *(void**)(*(char**)(self + 0xe8 + index * 4) + 0x10));
 
     void* object = *(void**)(self + 0xe8 + (unsigned char)index * 4);
@@ -1087,11 +1091,11 @@ int getReturnStatus__14gfFileIOHandleCFv(const void*);
 void* getBuffer__14gfFileIOHandleCFv(const void*);
 void release__14gfFileIOHandleFv(void*);
 void Init__Q34nw4r3g3d7ResFileFPv(void*);
-void* GetResAnmScn__Q34nw4r3g3d7ResFileFi(void*, int);
+void* GetResAnmScn__Q34nw4r3g3d7ResFileCFi(void*, int);
 void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(void*, void*);
-void fn_1_6FD0(int, void*);
-void fn_1_6E30(int);
-void fn_1_6DA0(int, int);
+void setInfoCamAnm__12scTyFigDisp2FPQ34nw4r3g3d9ResAnmScn(int, void*);
+void setCameraFromScene__12scTyFigDisp2Fv(int);
+void addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(int, int);
 void fn_2_8F7C(void*);
 void changeBG__14tyFigDisp2TaskFv(void*, int, void*);
 void initMsg__14tyFigDisp2TaskFv(void*);
@@ -1127,7 +1131,7 @@ extern "C" int fn_2_BBC4(void* arg0) {
     fn_2_8F7C(self);
     sp8 = 0;
     buf = 0;
-    fn_1_6E30(*(int*)(self + 0x40));
+    setCameraFromScene__12scTyFigDisp2Fv(*(int*)(self + 0x40));
     spC = buf;
     if (getReturnStatus__14gfFileIOHandleCFv(self + 0x280) == 0x15) {
         buf = 0;
@@ -1141,11 +1145,11 @@ extern "C" int fn_2_BBC4(void* arg0) {
     }
     *(void**)(self + 0xE4) = spC;
 
-    void* r = GetResAnmScn__Q34nw4r3g3d7ResFileFi(self + 0xE4, 0);
+    void* r = GetResAnmScn__Q34nw4r3g3d7ResFileCFi(self + 0xE4, 0);
     sp8 = (int)r;
     sp10 = r;
     Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&sp8, &sp10);
-    fn_1_6FD0(*(int*)(self + 0x40), &sp8);
+    setInfoCamAnm__12scTyFigDisp2FPQ34nw4r3g3d9ResAnmScn(*(int*)(self + 0x40), &sp8);
     initMsg__14tyFigDisp2TaskFv(self);
 
     int n = *(int*)(self + 0x2B8) - 1;
@@ -1175,9 +1179,9 @@ extern "C" int fn_2_BBC4(void* arg0) {
     }
 
     endKeepScreen__17gfKeepFrameBufferFv(*(char**)&g_gfApplication + 0xD0);
-    fn_1_6DA0(*(int*)(self + 0x40), *(int*)(self + 0x178));
+    addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(int*)(self + 0x40), *(int*)(self + 0x178));
     changeBG__14tyFigDisp2TaskFv(self, *(int*)(self + 0x254), self + 0xA0);
-    fn_1_6DA0(*(int*)(self + 0x40), *(int*)(self + 0x29C));
+    addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(int*)(self + 0x40), *(int*)(self + 0x29C));
 
     char* p = self;
     for (int j = 0; j < 4; j++) {
@@ -1191,11 +1195,6 @@ extern "C" int fn_2_BBC4(void* arg0) {
 // TODO: clean up, give variables real names
 namespace jj_BDDC {
 extern "C" int sprintf(char*, const char*, ...);
-
-class gfFileIOHandle {
-public:
-    void readRequest(const char*, void*, int, int);
-};
 
 extern const char lbl_2_data_1238[];
 
@@ -1295,7 +1294,7 @@ void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 void* __ct__14tyFigTableTaskFv(void*, void*, int, int, int);
 void drawListPage__14tyFigTableTaskFv(void*);
 void setFigureData__14tyFigTableTaskFv(void*, unsigned int, int);
-void fn_1_6DB4(void*, void*);
+void removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 }
 
 struct Class_728_base {
@@ -1391,14 +1390,14 @@ extern "C" void mainStepInFigListInit__14tyFigDisp2TaskFv(Self* self) {
     if (self->f248 != 0xFFFFFFFF) {
         setFigureData__14tyFigTableTaskFv(self->f184, self->f248, self->f24C);
     }
-    fn_1_6DB4(self->f40, self->f178);
+    removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(self->f40, self->f178);
 }
 }
 
 // TODO: clean up, give variables real names
 namespace jj_C9D4 {
 extern "C" {
-void fn_1_6DA0(void*, void*);
+void addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 void exit__6gfTaskFv(void*);
 
 int mainStepInFigListMain__14tyFigDisp2TaskFv(void* self)
@@ -1411,7 +1410,7 @@ int mainStepInFigListMain__14tyFigDisp2TaskFv(void* self)
     case 3:
         exit__6gfTaskFv(obj);
         *(char**)(s + 0x184) = 0;
-        fn_1_6DA0(*(char**)(s + 0x40), *(char**)(s + 0x178));
+        addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(char**)(s + 0x40), *(char**)(s + 0x178));
         return *(unsigned char*)(s + 0x250) ? 5 : 3;
     case 0:
         break;
@@ -1441,7 +1440,7 @@ extern "C" void Init__Q34nw4r3g3d7ResFileFPv(void*);
 extern "C" void appearFig__14tyFigDisp2TaskFv(void*, int, int, void*);
 extern "C" void playSE__9sndSystemF5SndIDiiii(void*, int, int, int, int, int);
 extern "C" void release__14gfFileIOHandleFv(void*);
-extern void* g_sndSystem;
+extern "C" void* g_sndSystem;
 
 extern "C" int mainStepLoadFigureMain__14tyFigDisp2TaskFv(void* self) {
     char* p = (char*)self;
@@ -1469,7 +1468,7 @@ namespace jj_CBC0 {
 
 extern "C" {
 void* __dynamic_cast(void*, long, const void*, const void*, long);
-void fn_1_6D80(void*, void*);
+void addMdlLayer6__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 void setTrans__8MuObjectFP5Vec3f(MuObject*, const Vec3f*);
 extern const char lbl_2_data_1360[];
 extern const char __RTTI__18gfCameraController[];
@@ -1499,7 +1498,7 @@ struct Menu {
 extern "C" void mainStepMoveFigInit__14tyFigDisp2TaskFv(Menu* self) {
     char* cam = (char*)CameraController::getInstance();
     setFlag(__dynamic_cast(*(void**)(cam + 0x48), 4, lbl_2_data_1360, __RTTI__18gfCameraController, 0));
-    fn_1_6D80(self->field40, self->field17c);
+    addMdlLayer6__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(self->field40, self->field17c);
     Entry* entry = &self->entries[self->index];
     Vec3f pos;
     float x = entry->x;
@@ -1557,8 +1556,8 @@ loop:
 
 // TODO: clean up, give variables real names
 namespace jj_DA98 {
-extern "C" void fn_1_6DB4(void*, void*);
-extern "C" void fn_1_6DA0(void*, void*);
+extern "C" void removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
+extern "C" void addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 extern "C" void setFrameNode__8MuObjectFf(void*, float);
 extern "C" void setFrameVisible__8MuObjectFf(void*, float);
 extern "C" float lbl_2_rodata_2A0;
@@ -1603,7 +1602,7 @@ struct Self {
 };
 
 extern "C" void mainStepOpenBGListInit__14tyFigDisp2TaskFv(Self* self) {
-    fn_1_6DB4(self->f40, self->f178);
+    removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(self->f40, self->f178);
     MuObject* obj = self->obj144;
     setFrameNode__8MuObjectFf(obj, lbl_2_rodata_2A0);
     obj->inner->base->setFrame(lbl_2_rodata_350);
@@ -1613,7 +1612,7 @@ extern "C" void mainStepOpenBGListInit__14tyFigDisp2TaskFv(Self* self) {
     float f = (float)idx;
     setFrameNode__8MuObjectFf(obj2, f);
     setFrameVisible__8MuObjectFf(obj2, f);
-    fn_1_6DA0(self->f40, self->f180);
+    addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(self->f40, self->f180);
 }
 }
 
@@ -1691,16 +1690,16 @@ struct ObjectData {
 struct MuObject {
     char pad[0x14];
     ObjectData* data;
-    void setFrameNode(float);
 };
 
 extern "C" {
+void setFrameNode__8MuObjectFf(MuObject* obj, float frame);
 extern float lbl_2_rodata_3D0;
 extern float lbl_2_rodata_2A0;
 
 void mainStepInBGListInit__14tyFigDisp2TaskFv(MuObject* object) {
     object = *(MuObject**)((char*)object + 0x144);
-    object->setFrameNode(lbl_2_rodata_3D0);
+    setFrameNode__8MuObjectFf(object, lbl_2_rodata_3D0);
     object->data->target->setValue(lbl_2_rodata_2A0);
 }
 }
@@ -1810,16 +1809,16 @@ struct ObjectData {
 struct MuObject {
     char pad[0x14];
     ObjectData* data;
-    void setFrameNode(float);
 };
 
 extern "C" {
+void setFrameNode__8MuObjectFf(MuObject* obj, float frame);
 extern float lbl_2_rodata_3D4;
 extern float lbl_2_rodata_350;
 
 void mainStepCloseBGListInit__14tyFigDisp2TaskFv(MuObject* object) {
     object = *(MuObject**)((char*)object + 0x144);
-    object->setFrameNode(lbl_2_rodata_3D4);
+    setFrameNode__8MuObjectFf(object, lbl_2_rodata_3D4);
     object->data->target->setValue(lbl_2_rodata_350);
 }
 }
@@ -1828,8 +1827,8 @@ void mainStepCloseBGListInit__14tyFigDisp2TaskFv(MuObject* object) {
 // TODO: clean up, give variables real names
 namespace jj_E27C {
 extern "C" void setFrameNode__8MuObjectFf(void* obj, float frame);
-extern "C" void fn_1_6DA0(void* a, void* b);
-extern "C" void fn_1_6DB4(void* a, void* b);
+extern "C" void addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void* a, void* b);
+extern "C" void removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void* a, void* b);
 
 extern "C" float lbl_2_rodata_2A0;
 extern "C" float lbl_2_rodata_3D8;
@@ -1877,8 +1876,8 @@ extern "C" int mainStepCloseBGListMain__14tyFigDisp2TaskFv(Self* self) {
     if (f >= lbl_2_rodata_3D8) {
         setFrameNode__8MuObjectFf(obj, lbl_2_rodata_3D8);
         obj->inner->base->setFrame(lbl_2_rodata_2A0);
-        fn_1_6DB4(self->f40, self->f180);
-        fn_1_6DA0(self->f40, self->f178);
+        removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(self->f40, self->f180);
+        addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(self->f40, self->f178);
         result = 3;
     } else {
         result = self->field238;
@@ -1891,14 +1890,14 @@ extern "C" int mainStepCloseBGListMain__14tyFigDisp2TaskFv(Self* self) {
 namespace jj_EC88 {
 extern "C" {
 void* create__14IfSnapSaveTaskFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d8ScnGroupiQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType(void* a, void* b, void* c, void* d, int e, int f, int g, int h);
-void fn_1_6DA0(void*, void*);
+void addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 void mainStepSnapSaveInit__14tyFigDisp2TaskFv(char* s);
 }
 
 void mainStepSnapSaveInit__14tyFigDisp2TaskFv(char* s) {
     *(char*)(*(char**)(*(char**)(s + 0x40) + 0x8) + 0xc) = 1;
     *(void**)(s + 0x188) = create__14IfSnapSaveTaskFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d8ScnGroupiQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType(s + 0xa8, s + 0xb0, *(void**)(s + 0xac), *(void**)(s + 0x18c), 1, 0x2a, 0x2b, 0xff);
-    fn_1_6DA0(*(void**)(s + 0x40), *(void**)(s + 0x18c));
+    addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(void**)(s + 0x40), *(void**)(s + 0x18c));
 }
 }
 
@@ -1907,14 +1906,14 @@ namespace jj_ECF4 {
 extern "C" {
 int fn_800F2894(void*);
 void exit__6gfTaskFv(void*);
-void fn_1_6DB4(void*, void*);
+void removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 
 int mainStepSnapSaveMain__14tyFigDisp2TaskFv(void* self) {
     void* ptr = *(void**)((unsigned char*)self + 0x188);
     if (fn_800F2894(ptr)) {
         exit__6gfTaskFv(ptr);
         *(void**)((unsigned char*)self + 0x188) = 0;
-        fn_1_6DB4(*(void**)((unsigned char*)self + 0x40), *(void**)((unsigned char*)self + 0x18c));
+        removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(*(void**)((unsigned char*)self + 0x40), *(void**)((unsigned char*)self + 0x18c));
         void* c = *(void**)((unsigned char*)*(void**)((unsigned char*)self + 0x40) + 8);
         *(unsigned char*)((unsigned char*)c + 0xc) = 0;
         return 0xe;
@@ -1928,7 +1927,7 @@ int mainStepSnapSaveMain__14tyFigDisp2TaskFv(void* self) {
 namespace jj_EDE0 {
 extern "C" {
 void exit__6gfTaskFv(void* t);
-void* fn_1_7058(void* a, const void* b);
+void* setRuleData__12scTyFigDisp2FPCv(void* a, const void* b);
 void* getInstance__14gfSceneManagerFv();
 void playSE__9sndSystemF5SndIDiiii(void* s, int, int, int, int, int);
 extern void* g_sndSystem;
@@ -1954,7 +1953,7 @@ extern "C" s32 mainStepExitConfirmMain__14tyFigDisp2TaskFv(char* self) {
         exit__6gfTaskFv(task);
         h->task298 = NULL;
         if (b) {
-            void* obj = fn_1_7058(*(void**)(self + 0x40), self + 0x44);
+            void* obj = setRuleData__12scTyFigDisp2FPCv(*(void**)(self + 0x40), self + 0x44);
             void* mgr = getInstance__14gfSceneManagerFv();
             *(s32*)((char*)mgr + 0x284) = 0;
             *(s32*)((char*)mgr + 0x288) = 2;
@@ -1966,3 +1965,91 @@ extern "C" s32 mainStepExitConfirmMain__14tyFigDisp2TaskFv(char* self) {
 }
 }
 
+
+// TODO: clean up, give variables real names
+namespace jj_8148 {
+extern "C" {
+extern char lbl_2_data_E60[];
+void RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(void*);
+void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
+void free__13gfHeapManagerFPv(void*);
+void __dt__6gfTaskFv(void*, int);
+void __dl__FPv(void*);
+
+void* __dt__18tyFigDisp1RootTaskFv(char* self, int flag) {
+    if (self) {
+        *(char**)(self + 0x3C) = lbl_2_data_E60;
+        if (*(int*)(self + 0x40) != 0) {
+            int off;
+            int i = 0;
+            int z = 0;
+            off = 0;
+            for (; i < 2; i++, off += 8) {
+                char* e = *(char**)(self + 0x40) + off;
+                if (*(int*)(e + 4) != 0) {
+                    RemoveAnmScn__Q34nw4r3g3d7ScnRootFv(*(void**)e);
+                    Destroy__Q34nw4r3g3d6G3dObjFv(*(void**)(e + 4));
+                    *(int*)(e + 4) = z;
+                }
+                char* w = *(char**)(self + 0x40);
+                void* obj = *(void**)(w + off);
+                if (obj != 0) {
+                    Destroy__Q34nw4r3g3d6G3dObjFv(obj);
+                    *(int*)(w + off) = z;
+                }
+            }
+            free__13gfHeapManagerFPv(*(void**)(self + 0x40));
+            *(int*)(self + 0x40) = 0;
+        }
+        __dt__6gfTaskFv(self, 0);
+        if (flag > 0) {
+            __dl__FPv(self);
+        }
+    }
+    return self;
+}
+}
+}
+
+// TODO: clean up, give variables real names
+#include <nw4r/g3d/g3d_scnroot.h>
+namespace jj_804C {
+extern "C" {
+extern char lbl_2_data_E50[];
+extern u32 lbl_2_rodata_200[];
+void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
+void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
+}
+
+extern "C" char* create__18tyFigDisp1RootTaskFv() {
+    char* self = (char*)__nw__FUlQ25Heaps8HeapType(0x44, 2);
+    if (self != 0) {
+        int i;
+        char* dst;
+        int off;
+        u32* p;
+        int z = 0;
+        __ct__6gfTaskFPCcQ26gfTask8Categoryiib(self, lbl_2_data_E50, 8, 0xF, 8, true);
+        *(char**)(self + 0x3C) = jj_8148::lbl_2_data_E60;
+        *(int*)(self + 0x40) = z;
+        *(u8*)(self + 0x2C) &= ~2;
+        int* work = (int*)gfHeapManager::alloc((Heaps::HeapType)0x2A, 0x10);
+        *(int**)(self + 0x40) = work;
+        p = lbl_2_rodata_200;
+        work[0] = z;
+        work[1] = z;
+        work = *(int**)(self + 0x40);
+        work[2] = z;
+        work[3] = z;
+        i = 0;
+        off = 0;
+        for (; i < 2; i++, off += 8, p += 2) {
+            MEMAllocator* a = gfHeapManager::getMEMAllocator((Heaps::HeapType)0x2A);
+            dst = *(char**)(self + 0x40) + off;
+            *(nw4r::g3d::ScnRoot**)dst = nw4r::g3d::ScnRoot::Construct(a, 0, p[0], p[1], 0x80, 0x80);
+            *(int*)(dst + 4) = z;
+        }
+    }
+    return self;
+}
+}

@@ -118,7 +118,7 @@ scMelee::scMelee(const char* name) : gfScene(name) {
     initHandle(m_handles[1]);
     initHandle(m_handles[2]);
     m_unkEC = -1;
-    m_unkFA = 0xFF;
+    m_slowId.m_id = 0xFF;
     m_unkFB = 0xFF;
     clearInstance();
 }
@@ -180,7 +180,7 @@ void scMelee::clearInstance() {
     unkD8_b1 = 1;
     lbl_27_bss_5B58.init();
     gfSlowManager::reset();
-    m_unkFA = 0xFF;
+    m_slowId.m_id = 0xFF;
     m_unkFB = 0xFF;
     m_unkFC = 1;
     m_padFlags = g_gfPadSystem->m_motorMask;
@@ -218,6 +218,47 @@ s32 scMelee::exit() {
     return 0;
 }
 
+void scMelee::stopGameFirst(bool pause) {
+    if (!unkD8_b4) {
+        unkD8_b4 = true;
+        if (m_operatorInfo != NULL) {
+            m_operatorInfo->m_bb = 0;
+        }
+        if (m_operatorInfo != NULL) {
+            m_operatorInfo->m_bc = 0;
+        }
+        if (m_stageEvent != NULL) {
+            static_cast<scStageEventWork*>(m_stageEvent)->m_unk34_b5 = 0;
+        }
+        if (g_Stage != NULL) {
+            g_Stage->forceStopAppear();
+        }
+        g_ftManager->gameSet();
+    }
+    if (m_operatorRuleGameMode != NULL) {
+        m_operatorRuleGameMode->requestPause(true);
+    }
+    if (m_operatorRuleMelee != NULL) {
+        m_operatorRuleMelee->requestPause(true);
+    }
+    if (m_slowId.m_id != 0xFF) {
+        const u8& request = m_slowId.m_id;
+        u8 id = request;
+        gfSlowManager::removeRequest(id);
+        m_slowId.m_id = 0xFF;
+    }
+    if (pause) {
+        g_gfApplication->setPause(1, 1);
+        ipSwitch::getInstance()->m_keyRecorder->getCurrentFrameNo();
+        m_randSeed = randseed();
+        if (static_cast<stOperatorController*>(m_operatorController)->isPlaying()) {
+            ipSwitch::getInstance()->suspendPlay();
+            g_gfFileIOManager->setSyncMode(false);
+        } else {
+            ipSwitch::getInstance()->m_keyRecorder->setSyncCommand(4, 1);
+        }
+    }
+}
 
 void scMelee::fixSubcolor() {
     gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;

@@ -44,6 +44,9 @@ public:
     };
 
     soCollisionAttackEventObserver(short unitID) : soEventObserver<soCollisionAttackEventObserver>(unitID) {};
+#ifdef SO_COLLISION_ATTACK_OBSERVER_DTOR
+    ~soCollisionAttackEventObserver(); // opt-in: so_reflect_module_impl emits the destructor out of line
+#endif
     // (manageId, p2) constructor of the generic article base (observer unit 1)
 #ifdef IT_ITEM_OBSERVER_CTORS
     soCollisionAttackEventObserver(short manageId, s8 p2);

@@ -202,98 +202,110 @@ extern "C" void fn_1_38AB0(SceneSeq* self) {
 // Sets the melee data up for the friend Kumite fight against a friend (the first fighter is the local player, the other six
 // are not used): the stage, the melee flags and the name of the player.
 namespace jj_38E98 {
-struct MeleeFlags {
-    u8 f8 : 6, f8low : 2;                           // 0x08
-    u8 rule : 3, count : 3, f9x : 1, f9last : 1;    // 0x09
+struct FlagsA {
+    u8 f8 : 6; u8 f8low : 2;
+    u8 f9top : 3; u8 f9mid : 3; u8 f9x : 1; u8 f9last : 1;
 };
-struct PlayerFlag { u8 a : 2; u8 b : 1; u8 c : 5; };
-struct LoaderFlags {
-    char pad[0x5D];
-    u8 f80 : 1, f40 : 1, f20 : 1, f10 : 1, f08 : 1, f04 : 1, f02 : 1, f01 : 1;
+struct PlayerFlag { u8 a:2; u8 b:1; u8 c:5; };
+struct Mode {
+    u8 pad[8];
+    FlagsA flags;
+    u8 pad0a[9];
+    u8 f13;
+    u8 pad14[2];
+    u8 f16;
+    u8 pad17[3];
+    u16 f1a;
+    u8 pad1c[4];
+    int f20;
+    u8 pad24[0x0C];
+    int f30;
+    int f34;
+    int f38;
+    int f3c;
+    u8 pad40[0x0C];
+    float f4c;
 };
-struct LoaderMgr { LoaderFlags* o[7]; };
-struct Info16 { u32 a, b, c, d; };
+struct ItemFlags { u64 lo; int a, b; };
+struct Loader { u8 pad[0x5D]; u8 f5d; };
+struct LoaderMgr { Loader* o[7]; };
+#define LDR(off) (*(Loader**)((u8*)g_stLoaderManager + (off)))
 extern "C" {
 extern int g_muWifiInterfaceTask;
 extern LoaderMgr* g_stLoaderManager;
 void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
+void getAIDName__19muWifiInterfaceTaskFUlPw(int,u8,u16*);
 int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
-int getFighterColorFileNo__6muMenuFii(int, int);
-void getAIDName__19muWifiInterfaceTaskFUlPw(int, u8, u16*);
-unsigned char fn_1_383C0();
-Info16* fn_80056184();
-void fn_800D88E0(int, Info16, int);
-void fn_8010F960(u16, void*, void*, int);
+int getFighterColorFileNo__6muMenuFii(int,int);
+void fn_8010F960(u16,void*,void*,int);
+u8 fn_1_383C0();
+ItemFlags* fn_80056184();
+void fn_800D88E0(int, const void*, s8);
 }
-
-// TODO(match): about 77%. The original hoists the addresses of g_muWifiInterfaceTask and g_stLoaderManager and the constant -1
-// out of the loop (r29..r31); ours does not, so every register after r28 is shifted by one.
-extern "C" void fn_1_38E98(jj_38AB0::SceneSeq*) {
-    u8* mode = (u8*)g_GameGlobal->m_modeMelee;
-    MeleeFlags* flags = (MeleeFlags*)(mode + 8);
+extern "C" void fn_1_38E98() {
+    Mode* mode = (Mode*)g_GameGlobal->m_modeMelee;
     u8* sel = (u8*)g_GameGlobal->m_selCharData;
+    u8* cursor;
+    u8* p23;
+    u16* p22;
+    PlayerFlag* p21;
     g_GameGlobal->getGlobalRecordMenuDatap();
     gmInitGlobalModeMelee__FP17gmGlobalModeMelee(mode);
-    flags->f8 = 0x11;
-    *(s16*)(mode + 0x1A) = 0x37;
-    *(float*)(mode + 0x4C) = 1.0f;
-    flags->rule = 0;
-    u8* cursor = mode;
-    u16* name = (u16*)(mode + 0xA4);
-    PlayerFlag* nameFlag = (PlayerFlag*)(mode + 0xB4);
-    int zero = 0;
-    *(int*)(mode + 0x20) = zero;
-    mode[0x13] = zero;
-    *(int*)(mode + 0x34) = zero;
-    *(int*)(mode + 0x30) = zero;
-    *(int*)(mode + 0x38) = zero;
-    *(int*)(mode + 0x3C) = zero;
-    mode[0x16] = zero;
-    for (int i = 0; i < 7; i++) {
+    mode->flags.f8 = 0x11;
+    mode->f1a = 0x37;
+    mode->flags.f9top = 0;
+    mode->f20 = 0;
+    mode->f13 = 0;
+    mode->f4c = 1.0f;
+    mode->f34 = 0;
+    mode->f30 = 0;
+    mode->f38 = 0;
+    mode->f3c = 0;
+    mode->f16 = 0;
+    cursor = (u8*)mode;
+    p22 = (u16*)((u8*)mode + 0xa4);
+    p21 = (PlayerFlag*)((u8*)mode + 0xb4);
+    int off;
+    int i = 0;
+    off = 0;
+    for (; i < 7; i++, sel += 0x5c, cursor += 0x5c, p22 = (u16*)((u8*)p22 + 0x5c), p21 = (PlayerFlag*)((u8*)p21 + 0x5c), off += 4) {
         if (i == 0) {
-            cursor[0x98] = sel[0xB8];
-            cursor[0x99] = sel[0xB9];
-            cursor[0xA3] = sel[0xC3];
-            u8 costume = sel[0xBD];
+            cursor[0x98] = sel[0xb8];
+            cursor[0x99] = sel[0xb9];
+            cursor[0xa3] = sel[0xc3];
+            int color = sel[0xbd];
             int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(cursor[0x98]);
             int file;
-            if (kind == 0x28) {
-                file = 0;
-            } else {
-                file = getFighterColorFileNo__6muMenuFii(kind, costume);
-            }
-            cursor[0x9D] = file;
-            cursor[0x9E] = sel[0xBD];
-            cursor[0xB0] = sel[0xD0];
-            cursor[0x9F] = sel[0xBF];
-            ((s8*)cursor)[0x9C] = -1;
-            if (*(u16*)(cursor + 0xA4) == 0) {
+            if (kind == 0x28) file = 0;
+            else file = getFighterColorFileNo__6muMenuFii(kind, color);
+            cursor[0x9d] = file;
+            cursor[0x9e] = sel[0xbd];
+            cursor[0xb0] = sel[0xd0];
+            cursor[0x9f] = sel[0xbf];
+            ((s8*)cursor)[0x9c] = -1;
+            if (*(u16*)(cursor + 0xa4) == 0) {
                 int task = g_muWifiInterfaceTask;
-                int id = fn_1_383C0();
-                if ((u8)id == 0xFF) {
-                    id = 4;
-                }
-                getAIDName__19muWifiInterfaceTaskFUlPw(task, (u8)id, name);
+                u8 aid = fn_1_383C0();
+                if (aid == 0xff) aid = 4;
+                getAIDName__19muWifiInterfaceTaskFUlPw(task, aid, p22);
             }
-            if (*(u16*)(cursor + 0xA4) == 0) {
-                nameFlag->b = 0;
-            } else {
-                nameFlag->b = 1;
-            }
-            if (g_stLoaderManager->o[i] != 0) g_stLoaderManager->o[i]->f04 = 1;
-            if (g_stLoaderManager->o[i] != 0) g_stLoaderManager->o[i]->f08 = 0;
+            if (*(u16*)(cursor + 0xa4) == 0) p21->b = 0;
+            else p21->b = 1;
+            if (LDR(off)) LDR(off)->f5d |= 4;
+            if (LDR(off)) LDR(off)->f5d &= ~8;
         } else {
             cursor[0x99] = 3;
-            if (g_stLoaderManager->o[i] != 0) g_stLoaderManager->o[i]->f04 = 0;
-            if (g_stLoaderManager->o[i] != 0) g_stLoaderManager->o[i]->f08 = 1;
+            if (LDR(off)) LDR(off)->f5d &= ~4;
+            if (LDR(off)) LDR(off)->f5d |= 8;
         }
-        cursor += 0x5C;
-        name = (u16*)((u8*)name + 0x5C);
-        nameFlag = (PlayerFlag*)((u8*)nameFlag + 0x5C);
-        sel += 0x5C;
     }
-    fn_800D88E0(g_muWifiInterfaceTask, *fn_80056184(), 2);
-    fn_8010F960(*(u16*)(mode + 0x1A), mode + 0x1C, mode + 0x5C, 0);
+    ItemFlags* src = fn_80056184();
+    ItemFlags items;
+    items.a = src->a;
+    items.b = src->b;
+    items.lo = src->lo;
+    fn_800D88E0(g_muWifiInterfaceTask, &items, 2);
+    fn_8010F960(mode->f1a, (u8*)mode + 0x1c, (u8*)mode + 0x5c, 0);
 }
 }
 

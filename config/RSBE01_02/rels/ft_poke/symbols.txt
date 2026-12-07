@@ -234,7 +234,7 @@ __ct__5Vec3fFfff = .text:0x0000971C; // type:function size:0x10
 getInstance__24ftPokeLizardonTransactorFv = .text:0x0000972C; // type:function size:0x70
 change__14ftPokeLizardonFPvi = .text:0x0000979C; // type:function size:0xB4
 processUpdate__14ftPokeLizardonFv = .text:0x00009850; // type:function size:0x88
-fn_116_98D8 = .text:0x000098D8; // type:function size:0x28
+notifyEventSetRumble__14ftPokeLizardonFib = .text:0x000098D8; // type:function size:0x28
 notifyEventStopRumble__14ftPokeLizardonFi = .text:0x00009900; // type:function size:0x20
 onDeadEnd__14ftPokeLizardonFv = .text:0x00009920; // type:function size:0x3C
 notifyEventChangeStatus__14ftPokeLizardonFiiP12soStatusDataP16soModuleAccesser = .text:0x0000995C; // type:function size:0x13C
@@ -515,7 +515,7 @@ create__36ftClassInfoImpl<29,14ftPokeLizardon>CFlQ25Heaps8HeapTypeQ25Heaps8HeapT
 @232@notifyEventOnDamage__14ftPokeLizardonFP8soDamagebP16soModuleAccesser = .text:0x0000DCF0; // type:function size:0x8
 @244@notifyEventPikminFinalAttack__7FighterFfi = .text:0x0000DCF8; // type:function size:0x8
 @244@notifyEventStopRumble__14ftPokeLizardonFi = .text:0x0000DD00; // type:function size:0x8
-fn_116_DD08 = .text:0x0000DD08; // type:function size:0x8
+@244@notifyEventSetRumble__14ftPokeLizardonFib = .text:0x0000DD08; // type:function size:0x8
 @244@notifyEventPokemonTrainerUpdate__14ftPokeLizardonFv = .text:0x0000DD10; // type:function size:0x8
 @244@notifyEventPokemonRequestChange__14ftPokeLizardonFP5Vec3fPf = .text:0x0000DD18; // type:function size:0x8
 @244@notifyEventChangeAdvUnit__7FighterFv = .text:0x0000DD20; // type:function size:0x8

@@ -6,6 +6,7 @@
 
 class gfCollectionIO;
 class nteND;
+struct nteDLFileEntry;
 
 // HYPOTHESIS: the two callback interfaces at 0x340 and 0x344 remain unidentified.
 class nteCheckData : public gfThread {
@@ -29,6 +30,8 @@ public:
     // HYPOTHESIS: argument types follow the callback caller's registers.
     void showError(s32 error, s32 kind);
     void notifyDoneNDProc(s32 proc, s32 result, u32 size);
+    // HYPOTHESIS: parameters from the register use; returns the index of the chosen file or -1.
+    s32 selectDLFile(nteDLFileEntry* files, s32 count, void** outBuffer, u32* outSize);
     bool _reflectSetting(void* data, u32 size);
     bool _storeDelivData(void* data, u32 size);
 };

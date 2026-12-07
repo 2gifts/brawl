@@ -37,6 +37,85 @@ unsigned char lbl_805A0418[0x8] __attribute__((aligned(4)));
 mtRand lbl_805A0420(0);
 s32 lbl_805A0428[2];
 
+// TODO: clean up, give variables real names
+namespace jj_80146F34 {
+class NtReport {
+public:
+    void report(const char*, ...);
+};
+
+// TODO: clean up, give variables real names
+extern "C" int fn_80146F34(unsigned char* p) {
+    unsigned char a = p[0];
+    int r = (unsigned char)(a + p[1]) == 0;
+    if (!r) {
+        ((NtReport*)"Illegal Net Command (chksum)")->report((const char*)a);
+    }
+    return r;
+}
+}
+
+void netMinReport(const char* fmt, ...); // HYPOTHESIS: defined in another unit of the original (mangled netMinReport__FPCce)
+
+static inline const char* getMatchingStatusStr(int status);
+static inline const char* getErrorStrInline(s32 error);
+
+void NtBase::setMatchingStatus(int status) {
+    if (g_NtMatchingStatus != status) {
+        netReport("\x81\xa1\x83\x6c\x83\x62\x83\x67\x83\x8f\x81\x5b\x83\x4e\x8f\xf3\x91\xd4\x82\xaa%s\x82\xc9\x95\xcf\x89\xbb\x82\xb5\x82\xdc\x82\xb5\x82\xbd\n", getMatchingStatusStr(status));
+        netMinReport("match status changed %s\n", getMatchingStatusStr(status));
+        if (status == 12) {
+            netReport("  Error status = %s\n", getErrorStrInline(lbl_805A03E8));
+            netMinReport("Error stat = %s\n", getErrorStrInline(lbl_805A03E8));
+        }
+    }
+    g_NtMatchingStatus = status;
+}
+
+static inline const char* getMatchingStatusStr(int status) {
+    const char* names[] = {
+        "Link down",
+        "Link up",
+        "DWC ready",
+        "Wait login",
+        "ND download",
+        "Online",
+        "Matching start",
+        "Matching",
+        "Matching wait share",
+        "P2P",
+        "Disconnect all",
+        "Wait shutdown",
+        "Error",
+    };
+    return names[status];
+}
+
+// HYPOTHESIS: NtBase::getErrorStr inlined into the static setMatchingStatus (it does not use this).
+static inline const char* getErrorStrInline(s32 error) {
+    const char* msgs[] = {
+        "None",
+        "SOInit failed",
+        "Can't get DHCP",
+        "DWC login err",
+        "DWC matching err",
+        "DWC match cancel",
+        "DWC shutdown err",
+        "DWC error",
+        "Login timeout",
+        "ASync error",
+        "Sync error",
+        "Timeout error",
+        "No parent",
+        "Node error",
+        "Open tray",
+    };
+    if (error < 0 || error >= 15) {
+        return "Unknown NetError";
+    }
+    return msgs[error];
+}
+
 const char* NtBase::getErrorStr(s32 error) {
     const char* msgs[] = {
         "None",
@@ -103,26 +182,6 @@ extern "C" void fn_80147394(void) {
 // TODO: clean up, give variables real names
 extern "C" void fn_801473A0(void) {
     lbl_805A03D0 = 0;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80146F34 {
-class NtReport {
-public:
-    void report(const char*, ...);
-};
-
-extern "C" char lbl_8045F4A8[];
-
-// TODO: clean up, give variables real names
-extern "C" int fn_80146F34(unsigned char* p) {
-    unsigned char a = p[0];
-    int r = (unsigned char)(a + p[1]) == 0;
-    if (!r) {
-        ((NtReport*)lbl_8045F4A8)->report((const char*)a);
-    }
-    return r;
-}
 }
 
 // TODO: clean up, give variables real names

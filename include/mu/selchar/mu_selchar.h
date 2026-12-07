@@ -219,6 +219,10 @@ public:
             char unk637Pad[0xD];
             int unk644;
         };
+        struct {
+            char unk634Pad[0xC];
+            bool unk640; // 0x640 HYPOTHESIS: the friend profile name stays hidden while it is set
+        };
     };
     int m_numPlayerAreas;                       // 0x648
     union {

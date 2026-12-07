@@ -34,15 +34,7 @@ class ftKineticEnergyGravity;
 class ftKineticEnergyController;
 class ftKineticEnergyStop;
 extern "C" {
-void fn_27_3BD860(ftKineticEnergyGravity* energy, const soIntToType<103>& tag, soModuleAccesser* acc);
-void fn_27_3BE2B0(ftKineticEnergyGravity* energy, const soIntToType<114>& tag, soModuleAccesser* acc);
-void fn_27_3BDDB4(ftKineticEnergyController* energy, const soIntToType<108>& tag, soModuleAccesser* acc);
-void fn_27_3BE568(ftKineticEnergyController* energy, const soIntToType<117>& tag, soModuleAccesser* acc);
-void fn_27_3BD5B8(ftKineticEnergyStop* energy, const soIntToType<100>& tag, soModuleAccesser* acc);
-void fn_27_3BD698(ftKineticEnergyStop* energy, const soIntToType<101>& tag, soModuleAccesser* acc);
 void fn_27_3BD914(ftKineticEnergyStop* energy, const soIntToType<104>& tag, soModuleAccesser* acc);
-void fn_27_3BDE6C(ftKineticEnergyStop* energy, const soIntToType<107>& tag, soModuleAccesser* acc);
-void fn_27_3BE364(ftKineticEnergyStop* energy, const soIntToType<115>& tag, soModuleAccesser* acc);
 }
 
 // Every case hands its update a value-initialized soIntToType<type> tag (the first zero byte each case stores); the type
@@ -56,20 +48,21 @@ struct ftSonicKineticUpdate {
     struct ftSonicKineticUpdate<E, Type> {                                                                       \
         static void run(E* energy, soIntToType<Type> tag, soModuleAccesser* acc) { Fn(energy, tag, acc); } \
     }
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyGravity, 103, fn_27_3BD860);
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyGravity, 114, fn_27_3BE2B0);
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyController, 108, fn_27_3BDDB4);
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyController, 117, fn_27_3BE568);
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 100, fn_27_3BD5B8);
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 101, fn_27_3BD698);
 FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 104, fn_27_3BD914);
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 107, fn_27_3BDE6C);
-FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 115, fn_27_3BE364);
 #define FT_SONIC_KINETIC_CASE(n) \
     case n: ftSonicKineticUpdate<E, n>::run(energy, soIntToType<n>(), acc); break;
 class ftSonicKineticTransactor : public ftKineticTransactor {
 public:
     static void changeKinetic(int mode, void* pools, soModuleAccesser* acc);
+    // The type specific updates (sora_melee so_template_weak_3BBC90).
+    static void updateEnergySub(ftKineticEnergyStop* energy, const soIntToType<100>&, soModuleAccesser* acc);
+    static void updateEnergySub(ftKineticEnergyStop* energy, const soIntToType<101>&, soModuleAccesser* acc);
+    static void updateEnergySub(ftKineticEnergyGravity* energy, const soIntToType<103>&, soModuleAccesser* acc);
+    static void updateEnergySub(ftKineticEnergyStop* energy, const soIntToType<107>&, soModuleAccesser* acc);
+    static void updateEnergySub(ftKineticEnergyController* energy, const soIntToType<108>&, soModuleAccesser* acc);
+    static void updateEnergySub(ftKineticEnergyGravity* energy, const soIntToType<114>&, soModuleAccesser* acc);
+    static void updateEnergySub(ftKineticEnergyStop* energy, const soIntToType<115>&, soModuleAccesser* acc);
+    static void updateEnergySub(ftKineticEnergyController* energy, const soIntToType<117>&, soModuleAccesser* acc);
     template <typename E>
     static void updateEnergy(E* energy, soModuleAccesser* acc) {
         if (acc->getKineticModule().getKineticType() <= 99) {
@@ -100,6 +93,15 @@ public:
         }
     }
 };
+
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyGravity, 103, ftSonicKineticTransactor::updateEnergySub);
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyGravity, 114, ftSonicKineticTransactor::updateEnergySub);
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyController, 108, ftSonicKineticTransactor::updateEnergySub);
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyController, 117, ftSonicKineticTransactor::updateEnergySub);
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 100, ftSonicKineticTransactor::updateEnergySub);
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 101, ftSonicKineticTransactor::updateEnergySub);
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 107, ftSonicKineticTransactor::updateEnergySub);
+FT_SONIC_KINETIC_SPECIAL(ftKineticEnergyStop, 115, ftSonicKineticTransactor::updateEnergySub);
 
 // HYPOTHESIS: this fighter has its own kinetic transactor (changeKinetic is in a later translation unit)
 typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftSonicKineticTransactor> > ftSonicKineticModuleBuildConfig;

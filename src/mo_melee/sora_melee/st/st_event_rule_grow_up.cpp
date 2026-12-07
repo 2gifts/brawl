@@ -1,5 +1,11 @@
 #include <types.h>
 #include <st/st_event_rule_grow_up.h>
+#include <mt/mt_vector.h>
+
+// HYPOTHESIS: three constant vectors set up in the static initializer (the scale pairs the grow-up rule switches between).
+static Vec3f s_growUpScaleA(2.0f, 2.0f, 0.5f);
+static Vec3f s_growUpScaleB(1.0f, 1.0f, 1.0f);
+static Vec3f s_growUpScaleC(0.5f, 0.5f, 2.0f);
 
 extern "C" u32 lbl_27_data_54290;
 

@@ -1,3 +1,4 @@
+#define SO_SWITCH_DECIDE_MODULE_INLINE_DTOR
 #include <types.h>
 #include <ft/ft_switch_decide_module_impl.h>
 #include <so/motion/so_motion_module_impl.h>
@@ -45,13 +46,7 @@ int ftSwitchDecideModuleImpl::decideSwitch(int kind, soArrayContractibleTable<co
 }
 
 // TODO: clean up, give variables real names
-namespace jj_15400C {
-extern "C" void __dl__FPv(void*);
+ftSwitchDecideModuleImpl::~ftSwitchDecideModuleImpl() { }
 
-extern "C" void* fn_27_15400C(void* p, int n) {
-    if (p && n > 0)
-        __dl__FPv(p);
-    return p;
-}
-}
-
+// HYPOTHESIS: the global the fighter module builders hand out as the null switch decide module is an instance of this class.
+ftSwitchDecideModuleImpl g_soSwitchDecideModuleNull;

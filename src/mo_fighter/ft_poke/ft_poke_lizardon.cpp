@@ -1011,3 +1011,9 @@ extern "C" void fn_116_DD08(void* self) {
 }
 }
 
+
+// Status teardown destroys its owned change-request queue before observers.
+#pragma dont_inline on
+template soArrayVector<s32, 8>::~soArrayVector();
+#pragma dont_inline off
+soStatusModuleImpl::~soStatusModuleImpl() { }

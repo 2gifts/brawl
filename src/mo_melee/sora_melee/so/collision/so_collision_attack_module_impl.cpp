@@ -1,3 +1,4 @@
+#define SO_COLLISION_CTOR_DTOR
 #include <so/collision/so_collision_attack_module_impl.h>
 #include <so/param/so_param_customize_module_impl.h>
 #include <so/so_module_accesser.h>
@@ -1034,3 +1035,5 @@ extern "C" void fn_27_41484(void* self) {
 }
 }
 
+
+soCollisionAttackModuleImpl::~soCollisionAttackModuleImpl() { }

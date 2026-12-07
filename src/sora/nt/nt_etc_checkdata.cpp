@@ -6,6 +6,10 @@
 #include <gf/gf_crypto_aes.h>
 #include <gf/gf_heap_manager.h>
 #include <nt/nt_etc_checkdata.h>
+#include <nt/nt_etc_global.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <revolution/OS/OSHardware.h>
 #include <types.h>
 
@@ -55,6 +59,87 @@ void nteCheckData::notifyDoneNDProc(s32 proc, s32 result, u32 size) {
     }
 }
 
+extern "C" u16 getLangId__15nteWiiConnect24Fv(void);
+
+// HYPOTHESIS: one entry of the download file list (0xB0 bytes): the file name and the size of the file.
+struct nteDLFileEntry {
+    char m_name[0xAC];
+    u32 m_size;
+};
+
+s32 nteCheckData::selectDLFile(nteDLFileEntry* files, s32 count, void** outBuffer, u32* outSize) {
+    char* name;
+    nteDLFileEntry* entry;
+    OSCalendarTime calendar;
+    OSTicksToCalendarTime(unk368, &calendar);
+    if (lbl_805A0458[0]) {
+        calendar.year = 2000;
+        calendar.month = 0;
+        calendar.mday = 1;
+    }
+    s32 today = calendar.year * 10000;
+    today += (calendar.month + 1) * 100;
+    today += calendar.mday;
+    u32 language = getLangId__15nteWiiConnect24Fv();
+    if (language > 99) {
+        language = 0;
+    }
+    char languageText[8];
+    sprintf(languageText, "%02d", language);
+    bool permitted = true;
+    if (unk354 == 2) {
+        if (!nteGlobal::isPermitService()) {
+            permitted = false;
+        }
+    }
+    s32 selected = -1;
+    if (permitted) {
+        name = files->m_name;
+        entry = files;
+        for (s32 i = 0; i < count; entry++, i++, name += sizeof(nteDLFileEntry)) {
+            if (unk354 == 1) {
+                if (strlen(name) == 15 && entry->m_name[0] == 's' && entry->m_name[9] == '_' && entry->m_name[10] == '1' &&
+                    entry->m_name[11] == '.' && entry->m_name[12] == 'b' && entry->m_name[13] == 'i' && entry->m_name[14] == 'n') {
+                    char date[9];
+                    memcpy(date, entry->m_name + 1, 8);
+                    date[8] = 0;
+                    if (atoi(date) > today) {
+                        selected = i;
+                        break;
+                    }
+                }
+            } else if (unk354 == 2) {
+                if (strlen(name) == 16 && entry->m_name[0] == 'd' && entry->m_name[9] == '_' && languageText[0] == entry->m_name[10] &&
+                    languageText[1] == entry->m_name[11] && entry->m_name[12] == '.' && entry->m_name[13] == 'b' &&
+                    entry->m_name[14] == 'i' && entry->m_name[15] == 'n') {
+                    char date[9];
+                    memcpy(date, entry->m_name + 1, 8);
+                    date[8] = 0;
+                    if (atoi(date) > today) {
+                        selected = i;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (selected >= 0) {
+        if (unk358 != NULL) {
+            gfHeapManager::free(unk358);
+            unk358 = NULL;
+        }
+        u32 size = files[selected].m_size;
+        unk358 = gfHeapManager::alloc(unk350, size, 0x20);
+        *outBuffer = unk358;
+        if (unk358 != NULL) {
+            *outSize = size;
+        } else {
+            *outSize = 0;
+        }
+    }
+    return selected;
+}
+
 // TODO: clean up, give variables real names
 extern "C" void showError__12nteCheckDataFll(void*);
 
@@ -62,11 +147,11 @@ extern "C" void fn_801581F4(void* self) {
     showError__12nteCheckDataFll(reinterpret_cast<u8*>(self) - 0x340);
 }
 
-extern "C" void fn_80157BC4(void*);
+extern "C" void selectDLFile__12nteCheckDataFP14nteDLFileEntrylPPvPUl(void*);
 
 // TODO: clean up, give variables real names
 extern "C" void fn_801581FC(void* self) {
-    fn_80157BC4(reinterpret_cast<u8*>(self) - 0x344);
+    selectDLFile__12nteCheckDataFP14nteDLFileEntrylPPvPUl(reinterpret_cast<u8*>(self) - 0x344);
 }
 
 extern "C" void notifyDoneNDProc__12nteCheckDataFllUl(void*);

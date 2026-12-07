@@ -678,7 +678,7 @@ void __ct__26soArticleDeactivateCheckerFv(void*);
 void __dt__26soArticleDeactivateCheckerFv(void*, short);
 unsigned __cl__26soArticleDeactivateCheckerFP9soArticle(void*, void*);
 void rot__5Vec2fCFfP5Vec2f(Vec2*, float, Vec2*);
-void fn_27_31E338(Object_vptr_3c*, int, int, const Vec3*, Vec2*, float, float);
+void activate__20wnFoxLandMasterShellFiiPC5Vec3fPC5Vec2fff(Object_vptr_3c*, int, int, const Vec3*, Vec2*, float, float);
 }
 extern "C" void* fn_27_3184F8(Self* self, unsigned kind, Accesser* a) {
 switch(kind) {
@@ -703,7 +703,7 @@ case 0: {
  Object_vptr_0* work = a->modules->work;
  int id = a->owner->id;
  const Vec3& pos = a->modules->pos->slot36(7, 0);
- fn_27_31E338((Object_vptr_3c*)self, id, work->slot4(0x10000005), &pos, &vec, f30, f31);
+ activate__20wnFoxLandMasterShellFiiPC5Vec3fPC5Vec2fff((Object_vptr_3c*)self, id, work->slot4(0x10000005), &pos, &vec, f30, f31);
  __dt__26soArticleDeactivateCheckerFv(&selector, -1);
  return g_ftRobotNullArticleStorage;
 }

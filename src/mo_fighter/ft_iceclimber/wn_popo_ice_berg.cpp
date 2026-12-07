@@ -491,3 +491,8 @@ extern "C" void setSpeed__21soKineticEnergyNormalFP5Vec2f(Holder* obj, const Vec
 }
 }
 
+
+// The original instantiates these one-line capacities here.
+template s32 soArrayVector<soInstanceUnitFullProperty<soCollisionCatchEventObserver*>, 1>::capacity() const;
+template s32 soArrayVector<soInstanceUnitFullProperty<soMotionEventObserver*>, 1>::capacity() const;
+template s32 soArrayVector<soInstanceUnitFullProperty<soItemManageEventObserver*>, 1>::capacity() const;
