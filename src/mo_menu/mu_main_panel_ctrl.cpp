@@ -204,16 +204,17 @@ static inline int getBgAnim(int from, int to) {
 }
 
 // Screens 1 ... 31 are the screens of the menu where the panel is in, the others (0, 32 ...) are the ones without it.
-// TODO(match): 99.36%; the original compares with beq and a separate jump over the bg = 9 block (we emit one bne).
 void muMainPanelCtrlTask::changeProcess1(int screen, int msgNo) {
     int idx = screen - 1;
     if (screen >= 1 && screen < 32) {
         if (m_screen >= 0 && m_screen < 32) {
-            u8 bg;
+            int bg;
             if (m_screen != 0) {
-                bg = sScreens[idx].m_bg;
+                u8 cur = sScreens[idx].m_bg;
                 u8 prev = sScreens[m_screen - 1].m_bg;
-                if (prev == bg) {
+                if (prev != cur) {
+                    bg = cur;
+                } else {
                     bg = 9;
                 }
             } else {
@@ -243,12 +244,11 @@ void muMainPanelCtrlTask::changeProcess1(int screen, int msgNo) {
         m_objs[Obj_Panel]->setAnimIdx(&sPanelAnims[1], false);
         m_objs[Obj_Panel]->setFrameFlg(sPanelAnims[1].m_endFrame, sPanelAnims[1].m_flags);
         m_objs[Obj_Panel]->setUpdateRateFlg(0.0f, sPanelAnims[1].m_flags);
-        u8 bg = sScreens[idx].m_bg;
         m_titleAnim = 11;
         m_panelAnim = 1;
         m_timer = 0;
-        m_bg = bg;
-        m_bgAnim = (bg - 1) * 2;
+        m_bg = sScreens[idx].m_bg;
+        m_bgAnim = (m_bg - 1) * 2;
         m_objs[Obj_Bg]->setAnimIdx(&sBgAnims[m_bgAnim], false);
     } else {
         int bgAnim = getBgAnim(sScreens[m_screen - 1].m_bg, sScreens[idx].m_bg);
