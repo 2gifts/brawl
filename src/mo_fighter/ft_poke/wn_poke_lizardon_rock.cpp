@@ -3,6 +3,8 @@
 #define WN_ARTICLE_ANIMCMD_INT
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
+#define MT_VEC3F_SUB_ASCENDING // MATCH-ONLY: notifyEventChangeStatus colours the node offset subtract ascending
+#define MT_VEC3F_ADD_NATIVE_ORDER // MATCH-ONLY: and adds it to the position in the native register order
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
