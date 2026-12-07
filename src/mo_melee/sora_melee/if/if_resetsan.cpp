@@ -15,11 +15,6 @@
 
 extern "C" void fn_8007B0A4(sndDoubutsugoTask* task, const void* script);
 
-extern "C" int fn_8004D9E8(GameGlobal* global);
-// itArchive::getPublicData / getResFileFromId / getData (unnamed)
-extern "C" void* fn_27_2B2678(itArchive* archive, const char* name);
-extern "C" void* fn_27_2B26E8(itArchive* archive, int fileKind, int index, int fileId);
-extern "C" void* fn_27_2B2764(itArchive* archive, int fileKind, int type, int index, int fileId);
 extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
 
 #include <mt/mt_prng.h>
@@ -102,7 +97,7 @@ static s16 utf8charToVoiceLabel(const char* c) {
         return 0xD3;
     }
     if (!(*c & 0x80)) {
-        if (fn_8004D9E8(g_GameGlobal)) {
+        if (g_GameGlobal->isLanguageJp()) {
             if (*c >= '0' && *c <= '9') {
                 return *c + 0x14;
             }
@@ -142,7 +137,7 @@ static s16 utf8charToVoiceLabel(const char* c) {
         const VoiceLabel* label = s_voiceLabels;
         for (u32 i = 0; i < 231; i++, label++) {
             if (label->m_utf8[0] == (u8)c[0] && label->m_utf8[1] == (u8)c[1] && label->m_utf8[2] == (u8)c[2]) {
-                if (fn_8004D9E8(g_GameGlobal)) {
+                if (g_GameGlobal->isLanguageJp()) {
                     return label->m_label;
                 }
                 if (label->m_label >= 0x4E && label->m_label <= 0x67) {
@@ -165,16 +160,22 @@ const IfResetsanTask::ModelDesc s_modelDesc[] = {
 
 } // namespace
 
+// The original inlines the scene-group helper of IfMngr into its callers.
+inline void IfMngr::addGame2DObj(nw4r::g3d::ScnObj* object) {
+    nw4r::g3d::ScnGroup* group = m_game2DGroup;
+    group->Insert(group->sceneItemsCount, object);
+}
+
 IfResetsanTask* IfResetsanTask::create(BaseItem* item, itArchive* archive, int priority) {
-    void* resData = fn_27_2B26E8(archive, 1, 0, 0x14);
-    void* msgData = fn_27_2B2764(archive, 0, 1, 1, 0x14);
-    void* voiceData = fn_27_2B2764(archive, 1, 1, 0, 0x1E);
-    int fontIndex = 0;
-    if (!fn_8004D9E8(g_GameGlobal)) {
-        fontIndex = 1;
+    void* resData = archive->getResFileFromId(Data_Type_Misc, 0, 0x14);
+    void* voiceData = archive->getData(0, Data_Type_Misc, 1, 0x14);
+    void* fontData = archive->getData(1, Data_Type_Misc, 0, 0x1E);
+    int msgIndex = 0;
+    if (!g_GameGlobal->isLanguageJp()) {
+        msgIndex = 1;
     }
-    void* fontData = fn_27_2B2764(archive, 1, 1, fontIndex, 0x14);
-    void* pageFrame = fn_27_2B2678(archive, "PageFrame");
+    void* msgData = archive->getData(1, Data_Type_Misc, msgIndex, 0x14);
+    void* pageFrame = archive->getPublicData("PageFrame");
     IfResetsanTask* task = new (Heaps::ItemInstance) IfResetsanTask(item, reinterpret_cast<gfArchive*>(archive), resData, pageFrame);
     nw4r::g3d::ResFile::Init(&task->m_resFile);
     nw4r::g3d::ScnGroup* group = fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::FighterTechqniq), NULL, 1);
@@ -272,7 +273,7 @@ void IfResetsanTask::initMsg(void* msgData) {
         }
         m_msg->setFontType(i, 3);
         m_msg->setHSpace(i, 4.0f);
-        if (!fn_8004D9E8(g_GameGlobal)) {
+        if (!g_GameGlobal->isLanguageJp()) {
             m_msg->setFontWidthModeProportional(i);
         }
     }
@@ -281,15 +282,19 @@ void IfResetsanTask::initMsg(void* msgData) {
 #pragma dont_inline on
 void IfResetsanTask::destroyModel() {
     MuMsg* msg = m_msg;
-    if (m_sceneObjects[0] != NULL) {
-        m_sceneObjects[0]->Destroy();
-        m_sceneObjects[0] = NULL;
+    for (int i = 0; i < 1; i++) {
+        if (m_sceneObjects[i] != NULL) {
+            m_sceneObjects[i]->Destroy();
+            m_sceneObjects[i] = NULL;
+        }
     }
     msg->detachMuObject(m_objects[0]);
     delete msg;
-    if (m_objects[0] != NULL) {
-        delete m_objects[0];
-        m_objects[0] = NULL;
+    for (int i = 0; i < 1; i++) {
+        if (m_objects[i] != NULL) {
+            delete m_objects[i];
+            m_objects[i] = NULL;
+        }
     }
 }
 #pragma dont_inline reset
@@ -362,7 +367,7 @@ void IfResetsanTask::setMessage(int msgId, float delay1, float delay3, float del
     unk60 = msgId;
     unk64 = false;
     unk194 = 0;
-    if (!fn_8004D9E8(g_GameGlobal)) {
+    if (!g_GameGlobal->isLanguageJp()) {
         delay1 *= 0.5f;
         delay3 *= 0.5f;
         delay2 *= 0.5f;
@@ -399,11 +404,11 @@ void IfResetsanTask::setMessage(int msgId, float delay1, float delay3, float del
             voiceId = msgId + 0x1F3;
         }
         fileId = 0x32;
-        if (!fn_8004D9E8(g_GameGlobal)) {
+        if (!g_GameGlobal->isLanguageJp()) {
             fileId = 0x33;
         }
-        void* script = fn_27_2B2764(reinterpret_cast<itArchive*>(m_archive), 1, 1, voiceId, fileId);
-        if (script != NULL && !fn_8004D9E8(g_GameGlobal)) {
+        void* script = reinterpret_cast<itArchive*>(m_archive)->getData(1, Data_Type_Misc, voiceId, fileId);
+        if (script != NULL && !g_GameGlobal->isLanguageJp()) {
             fn_8007B0A4(static_cast<sndDoubutsugoTask*>(m_voiceTask), script);
         }
     }

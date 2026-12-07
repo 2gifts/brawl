@@ -184,8 +184,8 @@ void adFtEvent::notifyEventGetItem(int entryId, itKind kind, int itVariation, in
             if (getSealGroup(static_cast<s8>(data->unk2B9[data->unk2B5])) == getSealGroup(melee->m_playersInitData[0].m_characterKind)) {
                 data->unk2B5++;
             }
-            g_sndSystem->playSE(static_cast<SndID>(0x2290), -1, 0, 0, -1);
         }
+        g_sndSystem->playSE(static_cast<SndID>(0x2290), -1, 0, 0, -1);
         break;
     }
     }
