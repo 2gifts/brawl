@@ -304,7 +304,12 @@ public:
                      register const Vec3f* rhs) {
 #ifdef MT_VEC3F_ADD_FRESH_REGS
         // BYTES: separate loaded halves and sums retain the native paired-single lifetimes.
+#ifdef MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+        // BYTES: the same text with the halves declared in operand order (the Big Blue course loop's callback position).
+        register f32 leftXY, rightXY, leftZ, rightZ, resultXY, resultZ;
+#else
         register f32 leftXY, rightZ, rightXY, leftZ, resultXY, resultZ;
+#endif
         // clang-format off
         asm {
             psq_l leftXY, Vec3f.m_x(lhs), 0, 0

@@ -1,4 +1,6 @@
 #define MT_VEC3F_MUL_INLINE // BYTES: Vec3f operator* is inline in this unit
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // BYTES: operator- of the clipping sphere takes its own fresh registers
+#define MT_VEC3F_OPERATOR_MUL_FRESH_REGS // BYTES: operator* of the clipping sphere takes its own fresh registers
 #include <mt/mt_vector.h>
 #include <sora_adv_stage/gr_adventure_block_sympathetic_manager.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
@@ -421,8 +423,6 @@ static inline float blockSympatheticLength(Vec3f& v) {
     return lengthSquared * rsqrtf(lengthSquared);
 }
 
-// TODO(match): 97.6%, only the paired-single register numbering after the loop differs (the original uses f0/f1 for the
-// max/min xy pair, ours f5/f3); the same body is exact in grAdventureBlockMng::createInvalidCameraClippingSphere.
 // The sphere that covers all blocks of the group: the group is no longer clipped by the camera while it is inside.
 void grAdventureBlockSympatheticManager::createInvalidCameraClippingSphere() {
     u32 count = m_count;

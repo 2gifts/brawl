@@ -365,30 +365,30 @@ void grEarthChappy::updateColl(float deltaFrame) {
     updateG3dProcCalcWorld();
     m_hasUpdatedG3dCalcWorld = false;
     if (m_collision != NULL) {
+        u16 count;
         grCollisionJoint* joint = m_collision->getJoint(0);
         if (joint != NULL) {
             grCollData::VtxData* vtx = joint->m_vtxDatas;
             if (vtx != NULL) {
-                // MATCH-ONLY: the bits 0x30000 of the flags are set on the joint (the other bits of the byte are cleared)
-                u32* flags = reinterpret_cast<u32*>(reinterpret_cast<u8*>(joint) + 0x48);
-                *flags = (*flags & 0xFF00FFFF) | 0x30000;
+                grCollData::VtxData* v;
+                joint->m_0x49 = 3;
                 joint->m_0x55_3 = true;
-                u16 count = joint->m_vtxLen;
+                count = joint->m_vtxLen;
                 for (u16 i = 0; i != count; i++) {
+                    v = &vtx[i];
                     Vec3f pos;
                     getNodePosition(&pos, 0, m_nodeLocator[i]);
-                    vtx[i].m_pos.m_x = pos.m_x;
-                    vtx[i].m_pos.m_y = pos.m_y;
+                    v->m_pos.m_x = pos.m_x;
+                    v->m_pos.m_y = pos.m_y;
                 }
                 grCollisionLine* line = joint->getLine(7);
                 if (line != NULL) {
-                    u8* flagByte = reinterpret_cast<u8*>(line) + 0x10;
                     switch (m_state) {
                     case 6:
-                        *flagByte = *flagByte | 0x20;
+                        line->m_isHangR = true;
                         break;
                     default:
-                        *flagByte = *flagByte & 0xDF;
+                        line->m_isHangR = false;
                         break;
                     }
                 }
