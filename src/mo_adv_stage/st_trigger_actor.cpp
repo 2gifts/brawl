@@ -2282,30 +2282,3 @@ extern "C" void fn_40_12258(void* self) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_12260 {
-extern "C" void fn_40_116EC(void*);
-
-extern "C" void fn_40_12260(void* self) {
-    fn_40_116EC(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12268 {
-extern "C" void fn_40_116DC(void*);
-
-extern "C" void fn_40_12268(void* self) {
-    fn_40_116DC(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12270 {
-extern "C" void fn_40_11DAC(void*);
-
-extern "C" void fn_40_12270(void* self) {
-    fn_40_11DAC(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
