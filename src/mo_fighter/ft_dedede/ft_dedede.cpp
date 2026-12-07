@@ -182,6 +182,30 @@ bool ftDedede::activeArticle(wnDededeStar* weapon, soModuleAccesser* acc) {
     return false;
 }
 
+// The follower is thrown from the model node "RHaveN" at the depth of the ground; the work flag 0x22000014 scales the
+// throw speed and 0x22000016 throws it as the final follower.
+bool ftDedede::shootArticle(wnDededeFollower* weapon, soModuleAccesser* acc) {
+    const char* nodeName = "RHaveN";
+    soModelModule* model = &acc->getModelModule();
+    Vec3f pos;
+    pos = model->getNodeGlobalPosition(model->getNodeId(nodeName), false);
+    pos.m_z = acc->getGroundModule().getZ();
+    bool isFinal = false;
+    if (acc->getWorkManageModule().isFlag(0x22000016)) {
+        isFinal = true;
+    }
+    float speed;
+    if (acc->getWorkManageModule().isFlag(0x22000014)) {
+        speed = soValueAccesser::getConstantFloat(acc, 0xFAA, 0) * soValueAccesser::getConstantFloat(acc, 0xFAB, 0);
+    } else {
+        speed = soValueAccesser::getConstantFloat(acc, 0xFAA, 0);
+    }
+    float value = acc->getWorkManageModule().getFloat(0x21000004);
+    weapon->toShoot(&pos, acc->getPostureModule().getLr(), speed, value, isFinal);
+    return true;
+}
+
+
 bool ftDedede::notifyEventCollisionSearchCheck() {
     if (ftDededeTransactor::getInstance()->notifyEventCollisionSearchCheck(m_moduleAccesser) == true) {
         return true;
