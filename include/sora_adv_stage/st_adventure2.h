@@ -239,6 +239,7 @@ ST_CLASS_INFO
 
 #else
 
+#include <it/it_gen_archive.h>
 #include <st/stage.h>
 #include <types.h>
 
@@ -261,6 +262,10 @@ public:
     void notifyEnemyEventOnHit(int createId, u32 taskId, u32 damage, gfTask::Category category);
     void notifyEnemyEventCreateForLeftWnBossPackn(u32 createId);
     void notifyEnemyEventCreateForRightWnBossPackn(u32 createId);
+    void changeCameraForceTargetMode(bool unk);
+    void setCameraAdvCameraTarget(Vec3f* pos);
+    void setDemoCameraParam(Vec3f* pos, Vec3f* target);
+    void createItem(itGenId genId, Vec3f* pos);
 };
 
 #endif
