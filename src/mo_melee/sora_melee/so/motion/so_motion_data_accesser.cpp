@@ -1,3 +1,4 @@
+#define SO_MOTION_MODULE_IMPL_UNIT
 #include <so/motion/so_motion_data_accesser.h>
 #include <so/so_array.h>
 #include <so/so_common_data_accesser.h>
