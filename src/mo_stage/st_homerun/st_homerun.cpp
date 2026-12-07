@@ -906,6 +906,8 @@ void stHomerun::updateCamera(float deltaFrame) {
         return;
     }
     switch (m_cameraState) {
+    case 0:
+        break;
     case 1:
         m_keyTarget.m_elapsed = 0.0f;
         m_keyTarget.m_duration = 90.0f;
@@ -1053,7 +1055,10 @@ static inline float homerunLength(const Vec3f& v) {
 // The sandbag drives the scroll of the background: it runs along the screen until it is 2000 units away from the
 // launch point, then the stage scrolls instead.
 void stHomerun::fixposSandBag() {
-    if (m_sandBag == NULL || !m_sandBag->m_alive) {
+    if (m_sandBag == NULL) {
+        return;
+    }
+    if (!m_sandBag->m_alive) {
         return;
     }
     Vec3f pos;
@@ -1084,8 +1089,8 @@ void stHomerun::fixposSandBag() {
         m_scrollRate = 1.0f;
         m_cameraBlend = 1.0f;
     } else {
-        m_cameraBlend = 1.0f;
         m_scrollRate = homerunClamp((m_sandBagX - 2000.0f) / 1000.0f, 0.0f, 1.0f);
+        m_cameraBlend = 1.0f;
     }
 }
 
