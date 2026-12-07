@@ -180,7 +180,8 @@ void muReplayTask::createModel() {
 void muReplayTask::onPreCheckFinished() {
     int count = fn_6_308C(this, &getWork()->m_scene->m_cursor);
     if (count >= 0) {
-        m_work->m_curMedia = getWork()->m_scene->m_cursor;
+        Work* work = getWork();
+        work->m_curMedia = work->m_scene->m_cursor;
         m_work->m_numFiles = m_work->m_extraPanel + count;
     }
     g_sndSystem->playBGM(0x270C, 0, true);

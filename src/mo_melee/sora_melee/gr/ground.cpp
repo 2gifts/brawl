@@ -478,16 +478,17 @@ bool Ground::searchNode(const char* mdlName, const char* nodeName, int* mdlIndex
 }
 
 void Ground::receiveCollMsg(int direction, grCollStatus* collStatus, grCollisionJoint* collisionJoint) {
+    bool isFirstContact;
     switch (direction) {
-        case 0:
-            receiveCollMsg_Landing(collStatus, collisionJoint, false);
-            break;
         case 1:
             receiveCollMsg_Landing(collStatus, collisionJoint, true);
             break;
+        case 0:
+            receiveCollMsg_Landing(collStatus, collisionJoint, false);
+            break;
         case 2:
-            // The original passes no third argument here.
-            receiveCollMsg_Heading(collStatus, collisionJoint, false);
+            // The original passes no third argument here (an unset local leaves r6 as it is).
+            receiveCollMsg_Heading(collStatus, collisionJoint, isFirstContact);
             break;
         case 3:
             receiveCollMsg_Wall(collStatus, collisionJoint, true);
@@ -552,7 +553,6 @@ bool Ground::getNodeIndex(u32* nodeIndex, u32 sceneModelIndex, const char* nodeN
     if (nodeName == NULL) {
         return false;
     }
-    u32 index = 0;
     nw4r::g3d::ResMdl resMdl(NULL);
     nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[sceneModelIndex];
     if (scnMdl == NULL) {
@@ -566,10 +566,7 @@ bool Ground::getNodeIndex(u32* nodeIndex, u32 sceneModelIndex, const char* nodeN
     if (node.ptr() == NULL) {
         return false;
     }
-    if (node.IsValid()) {
-        index = node->m_nodeIndex;
-    }
-    *nodeIndex = index;
+    *nodeIndex = node.IsValid() ? node->m_nodeIndex : 0;
     return true;
 }
 
@@ -596,7 +593,7 @@ bool Ground::getNodePosition(Vec3f* nodePos, u32 sceneModelIndex, u32 nodeIndex)
     if (!scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, nodeIndex)) {
         return false;
     }
-    *nodePos = Vec3f(mtx._03, mtx._13, mtx._23);
+    nodePos->set(mtx._03, mtx._13, mtx._23);
     return true;
 }
 
@@ -609,7 +606,7 @@ bool Ground::getNodePosition(Vec3f* nodePos, u32 sceneModelIndex, const char* no
     if (!m_sceneModels[sceneModelIndex]->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, nodeIndex)) {
         return false;
     }
-    *nodePos = Vec3f(mtx._03, mtx._13, mtx._23);
+    nodePos->set(mtx._03, mtx._13, mtx._23);
     return true;
 }
 
@@ -628,15 +625,15 @@ bool Ground::getNodeMatrix(Matrix* nodeMtx, u32 sceneModelIndex, u32 nodeIndex) 
     if (resMdl.ptr() == NULL) {
         return false;
     }
-    if (resMdl.GetResNodeNumEntries() > nodeIndex) {
-        result = scnMdl->GetScnMtxPos(nodeMtx, nw4r::g3d::ScnObj::MTX_WORLD, nodeIndex);
+    if (resMdl.GetResNodeNumEntries() <= nodeIndex) {
+        return result;
     }
-    return result;
+    return scnMdl->GetScnMtxPos(nodeMtx, nw4r::g3d::ScnObj::MTX_WORLD, nodeIndex);
 }
 
 bool Ground::getNodeMatrix(Matrix* nodeMtx, u32 sceneModelIndex, const char* nodeName) {
     u32 nodeIndex;
-    if (!getNodeIndex(&nodeIndex, sceneModelIndex, nodeName)) {
+    if (getNodeIndex(&nodeIndex, sceneModelIndex, nodeName) == false) {
         return false;
     }
     return m_sceneModels[sceneModelIndex]->GetScnMtxPos(nodeMtx, nw4r::g3d::ScnObj::MTX_WORLD, nodeIndex);
@@ -657,15 +654,15 @@ bool Ground::setNodeVisibility(bool setVisibility, u32 sceneModelIndex, u32 node
         return false;
     }
     if (recursive == true) {
-        nw4r::g3d::ResNode child(node->m_toChild != 0 ? reinterpret_cast<u8*>(node.ptr()) + node->m_toChild : NULL);
+        nw4r::g3d::ResNode child = node.GetChildNode();
         if (child.ptr() != NULL) {
-            this->setNodeVisibility(setVisibility, sceneModelIndex, child.IsValid() ? child->m_nodeIndex : 0, recursive, true);
+            this->setNodeVisibility(setVisibility, sceneModelIndex, child.GetID(), recursive, true);
         }
     }
     if (recursive_ == true) {
-        nw4r::g3d::ResNode next(node->m_toNext != 0 ? reinterpret_cast<u8*>(node.ptr()) + node->m_toNext : NULL);
+        nw4r::g3d::ResNode next = node.GetNextSibling();
         if (next.ptr() != NULL) {
-            this->setNodeVisibility(setVisibility, sceneModelIndex, next.IsValid() ? next->m_nodeIndex : 0, recursive, recursive_);
+            this->setNodeVisibility(setVisibility, sceneModelIndex, next.GetID(), recursive, recursive_);
         }
     }
     if (m_isCopyVisibility) {
@@ -673,7 +670,11 @@ bool Ground::setNodeVisibility(bool setVisibility, u32 sceneModelIndex, u32 node
         visAccess.SetVisibility(setVisibility);
     }
     if (node.ptr() != NULL) {
-        node->m_isVisible = setVisibility;
+        if (setVisibility) {
+            node->m_flags |= 0x100;
+        } else {
+            node->m_flags &= ~0x100;
+        }
     }
     return true;
 }
@@ -705,8 +706,9 @@ bool Ground::setNodeVisibilityAll(bool setVisibility, u32 sceneModelIndex) {
     if (resMdl.ptr() == NULL) {
         return false;
     }
+    u32 i = 0;
     u32 numNodes = resMdl.GetResNodeNumEntries();
-    for (u32 i = 0; i != numNodes; i++) {
+    for (; i != numNodes; i++) {
         nw4r::g3d::ResNode node = resMdl.GetResNode(i);
         if (node.ptr() == NULL) {
             break;
@@ -716,7 +718,11 @@ bool Ground::setNodeVisibilityAll(bool setVisibility, u32 sceneModelIndex) {
             visAccess.SetVisibility(setVisibility);
         }
         if (node.ptr() != NULL) {
-            node->m_isVisible = setVisibility;
+            if (setVisibility) {
+                node->m_flags |= 0x100;
+            } else {
+                node->m_flags &= ~0x100;
+            }
         }
     }
     return true;
@@ -736,7 +742,10 @@ bool Ground::isNodeVisible(u32 sceneModelIndex, u32 nodeIndex) {
     if (node.ptr() == NULL) {
         return false;
     }
-    return node.IsValid() ? node->m_isVisible : false;
+    if (node.IsValid()) {
+        return node->m_isVisible;
+    }
+    return false;
 }
 
 bool Ground::setNodeCollision(bool setCollision, u32 sceneModelIndex, u32 nodeIndex, bool recursive) {
@@ -754,13 +763,13 @@ bool Ground::setNodeCollision(bool setCollision, u32 sceneModelIndex, u32 nodeIn
         if (node.ptr() == NULL) {
             return false;
         }
-        nw4r::g3d::ResNode child(node->m_toChild != 0 ? reinterpret_cast<u8*>(node.ptr()) + node->m_toChild : NULL);
+        nw4r::g3d::ResNode child = node.GetChildNode();
         if (child.ptr() != NULL) {
-            this->setNodeCollision(setCollision, sceneModelIndex, static_cast<u16>(child.IsValid() ? child->m_nodeIndex : 0), recursive);
+            this->setNodeCollision(setCollision, sceneModelIndex, static_cast<u16>(child.GetID()), recursive);
         }
-        nw4r::g3d::ResNode next(node->m_toNext != 0 ? reinterpret_cast<u8*>(node.ptr()) + node->m_toNext : NULL);
+        nw4r::g3d::ResNode next = node.GetNextSibling();
         if (next.ptr() != NULL) {
-            this->setNodeCollision(setCollision, sceneModelIndex, static_cast<u16>(next.IsValid() ? next->m_nodeIndex : 0), recursive);
+            this->setNodeCollision(setCollision, sceneModelIndex, static_cast<u16>(next.GetID()), recursive);
         }
     }
     grCollision* collision = m_collision;
@@ -771,8 +780,7 @@ bool Ground::setNodeCollision(bool setCollision, u32 sceneModelIndex, u32 nodeIn
             if (setCollision) {
                 joint->m_0x54_6 = joint->m_0x54_4 = true;
             } else {
-                joint->m_0x54_6 = false;
-                joint->m_0x54_6 = joint->m_0x54_4 = joint->m_0x54_1;
+                joint->m_0x54_6 = joint->m_0x54_4 = joint->m_0x54_7 = false;
             }
             return true;
         }
@@ -795,9 +803,9 @@ bool Ground::setNodeCollision(bool setCollision, u32 sceneModelIndex, const char
         return false;
     }
     if (recursive) {
-        nw4r::g3d::ResNode child(node->m_toChild != 0 ? reinterpret_cast<u8*>(node.ptr()) + node->m_toChild : NULL);
+        nw4r::g3d::ResNode child = node.GetChildNode();
         if (child.ptr() != NULL) {
-            this->setNodeCollision(setCollision, sceneModelIndex, static_cast<u16>(child.IsValid() ? child->m_nodeIndex : 0), recursive);
+            this->setNodeCollision(setCollision, sceneModelIndex, static_cast<u16>(child.GetID()), recursive);
         }
     }
     return this->setNodeCollision(setCollision, sceneModelIndex, static_cast<u16>(node.IsValid() ? node->m_nodeIndex : 0), false);
@@ -831,7 +839,7 @@ bool Ground::getNodeScale(Vec3f* nodeScale, u32 sceneModelIndex, u32 nodeIndex) 
 
 bool Ground::getNodeScale(Vec3f* nodeScale, u32 sceneModelIndex, const char* nodeName) {
     u32 nodeIndex;
-    if (!getNodeIndex(&nodeIndex, sceneModelIndex, nodeName)) {
+    if (getNodeIndex(&nodeIndex, sceneModelIndex, nodeName) == false) {
         return false;
     }
     return getNodeScale(nodeScale, sceneModelIndex, nodeIndex);
@@ -843,7 +851,7 @@ void Ground::setValid(u32 valid) {
         m_isValid = valid;
         setVisibility(valid);
         grCollision* collision = m_collision;
-        m_isEnableCollisionStatus = valid;
+        m_isEnableCollisionStatus = valid & 1; // the low bit goes straight into the field
         if (collision) {
             if (m_isEnableCollisionStatus && m_isEnableCollisionStatusByClipping) {
                 fn_80110B98(collision, true, this);
@@ -859,7 +867,7 @@ void Ground::setValidAttachedEffect(u32 valid) {
         m_isValid = valid;
         setVisibilityAttachedEffect(valid);
         grCollision* collision = m_collision;
-        m_isEnableCollisionStatus = valid;
+        m_isEnableCollisionStatus = valid & 1; // the low bit goes straight into the field
         if (collision) {
             if (m_isEnableCollisionStatus && m_isEnableCollisionStatusByClipping) {
                 fn_80110B98(collision, true, this);
@@ -871,19 +879,17 @@ void Ground::setValidAttachedEffect(u32 valid) {
 }
 
 bool Ground::isCollisionStatusOwnerTask(grCollStatus* collStatus, int* categoryMask) {
-    CollCategoryFlag* categories = reinterpret_cast<CollCategoryFlag*>(categoryMask);
     gfTask* task = gfTask::getTask(collStatus->m_taskId);
-    if (task == NULL) {
-        return false;
-    }
-    if (categories->m_fighter && task->m_taskCategory == 0xA) {
-        return true;
-    }
-    if (categories->m_enemy && task->m_taskCategory == 0x2) {
-        return true;
-    }
-    if (categories->m_item && task->m_taskCategory == 0xB) {
-        return true;
+    if (task != NULL) {
+        if ((*categoryMask & 1) && task->m_taskCategory == 0xA) {
+            return true;
+        }
+        if ((*categoryMask & 2) && task->m_taskCategory == 0x2) {
+            return true;
+        }
+        if ((*categoryMask & 4) && task->m_taskCategory == 0xB) {
+            return true;
+        }
     }
     return false;
 }
