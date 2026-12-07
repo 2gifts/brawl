@@ -412,7 +412,12 @@ public:
     void warp(Vec3f* pos);
     void setVanishMode(bool);
     void setRenderPriority(u8 priority); // Added locally: sora_melee 0x28E7B4 (st_heal)
+#ifdef IT_SEND_TOUCH_MESSAGE_U8
+    // The touch result is a byte that callers switch on (it_customizer reads 1 and 2).
+    u8 sendTouchMessage(int taskId, Vec3f* pos, float);
+#else
     bool sendTouchMessage(int taskId, Vec3f* pos, float);
+#endif
 
     // Members implemented in mo_melee/sora_melee/it/it_item.cpp.
     itKind getItKind();
