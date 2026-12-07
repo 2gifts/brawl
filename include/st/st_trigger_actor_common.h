@@ -9,30 +9,30 @@
 #include <st/st_trigger.h>
 #include <types.h>
 
-class stActTriggerMotionPathMoveStart : public stTriggerCB {
+class stActTriggerMotionPathMoveStart : public stTriggerCB, public stActTriggerFrameCBZero {
 public:
-    u32 unk8;
     grGimmickMotionPath* unkC;
     float unk10;
 
+    stActTriggerMotionPathMoveStart(grGimmickMotionPath* motionPath, float motionRatio) : unkC(motionPath), unk10(motionRatio) { }
     virtual void userProc();
 };
 
-class stActTriggerMotionPathMoveStop : public stTriggerCB {
+class stActTriggerMotionPathMoveStop : public stTriggerCB, public stActTriggerFrameCBZero {
 public:
-    u32 unk8;
     grGimmickMotionPath* unkC;
 
+    stActTriggerMotionPathMoveStop(grGimmickMotionPath* motionPath) : unkC(motionPath) { }
     virtual void userProc();
 };
 
-class stActTriggerGroundValid : public stTriggerCB {
+class stActTriggerGroundValid : public stTriggerCB, public stActTriggerFrameCBZero {
 public:
-    u32 unk8;
     bool unkC;
     char _spacerD[3];
     Ground* unk10;
 
+    stActTriggerGroundValid(bool isValid, Ground* ground) : unkC(isValid), unk10(ground) { }
     virtual void userProc();
 };
 

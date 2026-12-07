@@ -7,9 +7,13 @@
 #include <gr/collision/gr_collision.h>
 #include <gr/gr_poke_trainer.h>
 #include <memory.h>
+#include <mt/mt_trig.h>
 #include <nw4r/g3d/g3d_anmscn.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/math/math_arithmetic.h>
+#include <nw4r/math/math_triangular.h>
+#include <nw4r/snd/snd_SoundSystem.h>
+#include <revolution/MTX.h>
 #include <st/st_area_manager.h>
 #include <st/stage.h>
 #include <types.h>
@@ -20,6 +24,8 @@
 extern "C" void fn_80060E20(ecMgr* mgr, int group, int unk2, int unk3, int unk4, int unk5);
 // gfSceneRoot::setResAnmScn (main.dol 0x8000D2E0), still called by this name from mu_title_sunset.
 extern "C" void fn_8000D2E0(gfSceneRoot* root, nw4r::g3d::ResAnmScn* anmScn, int unk);
+extern "C" void fn_8009D158(CameraController* camera, cmStageParamPaused* param);
+extern "C" void fn_8009D21C(CameraController* camera, cmStageParamFixed* param);
 
 // BYTES: g_grCollisionList is declared as a list of grCollisionHandle, but its nodes are the grCollision links at
 // +0x30 (same view as gr_collision.cpp).
@@ -143,6 +149,134 @@ void Stage::initializeStage() {
     m_devilOffset.m_x = 0.0f;
     m_devilOffset.m_y = 0.0f;
     unkF4 = 0.0f;
+}
+
+static inline void clearSndEffect(sndSystem* snd) {
+    for (int i = 0; i < 1; i++) {
+        nw4r::snd::SoundSystem::ClearEffect(static_cast<nw4r::snd::AuxBus>(i), 0);
+        snd->m_effectFlags = 0;
+    }
+}
+
+static inline void set3DListenerDefault() {
+    nw4r::math::VEC3 pos(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
+    float z = -nw4r::math::CosFIdx(0.0f);
+    float x = nw4r::math::SinFIdx(0.0f);
+    nw4r::math::VEC3 dir(x, 0.0f, z);
+    nw4r::math::VEC3 target = pos + dir;
+    nw4r::math::MTX34 mtx;
+    nw4r::math::MTX34LookAt(&mtx, &pos, &up, &target);
+    g_sndSystem->m_3DListener.SetMatrix(mtx);
+}
+
+static inline void initSoundParametersBody() {
+    set3DListenerDefault();
+    g_sndSystem->m_3DListener.SetInteriorSize(50.0f);
+    g_sndSystem->m_3DListener.SetMaxVolumeDistance(60.0f);
+    g_sndSystem->m_3DListener.SetUnitDistance(150.0f);
+    clearSndEffect(g_sndSystem);
+}
+
+void Stage::initSoundParameters() {
+    set3DListenerDefault();
+    g_sndSystem->m_3DListener.SetInteriorSize(50.0f);
+    g_sndSystem->m_3DListener.SetMaxVolumeDistance(60.0f);
+    g_sndSystem->m_3DListener.SetUnitDistance(150.0f);
+    clearSndEffect(g_sndSystem);
+}
+
+void Stage::testStageParamInit(gfArchive* archive, int fileIndex) {
+    stDataContainerData* data = static_cast<stDataContainerData*>(archive->getData(Data_Type_Misc, fileIndex, 0xFFFE));
+    initSoundParametersBody();
+    if (data != NULL) {
+        m_stageParamContainer = stDataMultiContainer::create(data, Heaps::StageInstance);
+        if (isBlock(m_stageParamContainer, "STPM")) {
+            m_stageParam = static_cast<stParam*>(static_cast<void*>(m_stageParamContainer->getData(0)));
+        }
+        setSoundParameters(m_stageParam);
+    }
+}
+
+void Stage::testStageInfoInit(float* param) {
+    float left = -100.0f;
+    float bottom = -30.0f;
+    float right = 100.0f;
+    param[0] = -20.0f;
+    param[1] = 0.1f;
+    param[2] = 0.0f;
+    param[3] = 0.0f;
+    param[4] = 10.1f;
+    param[5] = 0.0f;
+    param[6] = 20.0f;
+    param[7] = 10.1f;
+    param[8] = 0.0f;
+    param[9] = -20.0f;
+    param[10] = 24.1f;
+    param[11] = 0.0f;
+    param[12] = -1200.0f;
+    param[13] = 3000.0f;
+    param[14] = 200.0f;
+    param[15] = left;
+    param[16] = left - right;
+    param[17] = right + right;
+    param[18] = right + right;
+    param[19] = bottom - 200.0f;
+    param[20] = 0.15f;
+    param[21] = 0.2f;
+    param[22] = 200.0f;
+    param[23] = 1000.0f;
+    param[24] = 0.0f;
+    param[25] = 0.0f;
+    param[26] = 0.0f;
+    param[27] = 1.0f;
+    param[28] = 1.0f;
+    param[30] = 0.0f;
+    param[31] = 0.52359879f;
+    param[29] = 1.0f;
+    if (m_stageParam != NULL) {
+        param[27] = m_stageParam->m_fighterBubbleBufferMultiplier;
+        param[28] = m_stageParam->_72;
+        param[29] = m_stageParam->m_cameraSpeed;
+        param[22] = m_stageParam->m_camMinZ;
+        param[23] = m_stageParam->m_camMaxZ;
+        if (((u32)((u8)g_GameGlobal->m_modeMelee->m_meleeInitData._0x5[0] >> 3) & 3U) == 2U) {
+            param[30] = mtConvDegToRad(m_stageParam->m_camMaxTilt);
+        } else {
+            param[30] = mtConvDegToRad(m_stageParam->m_camMinTilt);
+        }
+        param[31] = mtConvDegToRad(m_stageParam->m_camFOV);
+        param[20] = m_stageParam->m_camVerticalRotationFactor;
+        param[21] = m_stageParam->m_camHorizontalRotationFactor;
+        if (CameraController::getInstance() != NULL) {
+            cmStageParamPaused paused;
+            paused.m_angle = m_stageParam->m_pauseCamAngle;
+            paused.m_zoomIn = m_stageParam->m_pauseCamZoomIn;
+            paused.m_zoomDefault = m_stageParam->m_pauseCamZoomDefault;
+            paused.m_zoomOUt = m_stageParam->m_pauseCamZoomOut;
+            paused.m_rotYMin = m_stageParam->m_pauseCamRotYMin;
+            paused.m_rotYMax = m_stageParam->m_pauseCamRotYMax;
+            paused.m_rotXMin = m_stageParam->m_pauseCamRotXMin;
+            paused.m_rotXMax = m_stageParam->m_pauseCamRotXMax;
+            paused.m_centerPos.m_x = m_stageParam->m_pauseCamCenterPos.m_x;
+            paused.m_centerPos.m_y = m_stageParam->m_pauseCamCenterPos.m_y;
+            paused.m_centerPos.m_z = m_stageParam->m_pauseCamCenterPos.m_z;
+            paused.m_offsetRange.m_0 = 0.0f;
+            paused.m_offsetRange.m_4 = 0.0f;
+            paused.m_offsetRange.m_8 = 0.0f;
+            paused.m_offsetRange.m_12 = 0.0f;
+            fn_8009D158(CameraController::getInstance(), &paused);
+
+            cmStageParamFixed fixed;
+            fixed.m_centerPos.m_x = m_stageParam->m_fixedCamCenterPos.m_x;
+            fixed.m_centerPos.m_y = m_stageParam->m_fixedCamCenterPos.m_y;
+            fixed.m_centerPos.m_z = m_stageParam->m_fixedCamCenterPos.m_z;
+            fixed.m_fov = m_stageParam->m_fixedCamFOV;
+            fixed.m_verticalAngle = m_stageParam->m_fixedVerticalAngle;
+            fixed.m_horizontalAngle = m_stageParam->m_fixedHorizontalAngle;
+            fn_8009D21C(CameraController::getInstance(), &fixed);
+        }
+    }
 }
 
 void Stage::closeStage() {
@@ -405,7 +539,7 @@ void Stage::setCollision(grCollision* coll) { }
 
 grCollision* Stage::getCollision(int index) {
     grCollisionNodeList::Iterator it = collisionList().GetBeginIter();
-    for (int i = 0; i < index; i++) {
+    for (u32 i = 0; i < (u32)index; i++) {
         it++;
     }
     return &*it;
@@ -699,6 +833,21 @@ void Stage::loadStageAttrParam(gfArchive* filedata, int fileIndex) {
 
 void Stage::setStageAttackData(grGimmickDamageFloor* attackData, u32 index) {
     m_collisionAttrParam.setCollisionAttackData(attackData);
+}
+
+void Stage::debugCollision() {
+    u32 i = 0;
+    u32 num = getCollisionNum();
+    for (; i != num; i++) {
+        grCollision* coll = getCollision(i);
+        if (coll != NULL) {
+            u32 j = 0;
+            u16 jointCount = coll->m_jointLen;
+            for (; j != jointCount; j++) {
+                coll->getJoint(j);
+            }
+        }
+    }
 }
 
 void Stage::CameraParam::setParam(float* param) {
@@ -1038,6 +1187,102 @@ void StSeUtil::SeSeq::playFrame(s32 unk2, float frame, float unk1) {
     playFrame(unk2, frame);
 }
 
+static inline void playSeLoopHelper(SndID id, float pan, s32* handle) {
+    if (*handle == -1) {
+        *handle = g_sndSystem->prepareSE(id, -1, -1);
+        if (*handle != -1) {
+            g_sndSystem->setPan(*handle, pan);
+            g_sndSystem->startSE(*handle, 0, 0);
+        }
+    } else {
+        g_sndSystem->setPan(*handle, pan);
+    }
+}
+
+static inline s32 checkSeSeqEvent(float prev, float frame, float start, float end) {
+    if (0.0f == end) {
+        if (prev <= frame) {
+            int hit = (prev < start && start <= frame);
+            return (hit != 0) ? 1 : 0;
+        } else {
+            int hit = (prev < start || start <= frame);
+            return (hit != 0) ? 1 : 0;
+        }
+    } else {
+        if (prev <= frame) {
+            bool hit = (prev < start && start <= frame) ||
+                       (prev < end && end <= frame) ||
+                       (start < prev && prev < end) ||
+                       (start <= frame && frame <= end);
+            s32 flag = 0;
+            if (hit) {
+                flag = 2;
+            }
+            return flag;
+        } else {
+            bool hit = (start < prev && prev < end) ||
+                       (start <= frame && frame <= end);
+            s32 flag = 0;
+            if (hit) {
+                flag = 2;
+            }
+            return flag;
+        }
+    }
+}
+
+void StSeUtil::SeSeq::playFrame(s32 seqIndex, float frame) {
+    for (size_t i = 0; i < unk10; i++) {
+        unkC[i].unk8 = 0;
+    }
+    if (unk1C != frame && seqIndex >= 0 && (size_t)seqIndex < unk8) {
+        UnkStruct2* seq = &unk4[seqIndex];
+        if (seq->unk8 != NULL) {
+            size_t count = seq->unk4;
+            UnkStruct* ev = seq->unk0;
+            for (size_t i = 0; i < count; ev++, i++) {
+                size_t mapped = seq->unk8[i];
+                if (mapped != (size_t)-1) {
+                    s32 flag = checkSeSeqEvent(unk1C, frame, ev->unk8, ev->unkC);
+                    if (flag != 0) {
+                        unkC[mapped].unk8 |= flag;
+                        unkC[mapped].unkC = ev;
+                    }
+                }
+            }
+        }
+    }
+    UnkStruct3* slot = unkC;
+    for (size_t i = 0; i < unk10; slot++, i++) {
+        if (slot->unk4 != -1) {
+            if (slot->unk8 == 0) {
+                if (m_sndGenerator != NULL) {
+                    m_sndGenerator->stopSE(slot->unk4, 20);
+                    slot->unk4 = -1;
+                } else {
+                    if (slot->unk4 != -1) {
+                        g_sndSystem->stopSE(slot->unk4, 20);
+                        slot->unk4 = -1;
+                    }
+                }
+            }
+        } else if (slot->unk8 & 2) {
+            if (m_sndGenerator != NULL) {
+                slot->unk4 = m_sndGenerator->playSE(slot->id, -1, 0, -1);
+            } else {
+                playSeLoopHelper(slot->id, slot->unkC->unk4, &slot->unk4);
+            }
+        } else if (slot->unk8 & 1) {
+            if (m_sndGenerator != NULL) {
+                m_sndGenerator->playSE(slot->id, -1, 0, -1);
+            } else {
+                StSeUtil::playSe(slot->id, slot->unkC->unk4);
+            }
+        }
+    }
+    unk1C = frame;
+}
+
 // HYPOTHESIS: clears every UnkStruct3 slot, filling ids from the given array while it lasts
 void StSeUtil::SeSeq::registId(SndID* ids, size_t n) {
     for (size_t i = 0; i < unk10; ids++, i++) {
@@ -1327,12 +1572,12 @@ struct Global {
 extern Global* g_GameGlobal;
 extern Controller* g_cmAIController;
 
-extern "C" void fn_27_222C9C(Stage*, float*);
+extern "C" void testStageInfoInit__5StageFPf(Stage*, float*);
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 
 extern "C" void initCameraParam__5StageFv(Stage* self) {
     float params[32];
-    fn_27_222C9C(self, params);
+    testStageInfoInit__5StageFPf(self, params);
 
     CameraParam* camera =
         (CameraParam*)__nw__FUlQ25Heaps8HeapType(0x40, 15);

@@ -257,6 +257,7 @@ public:
     // TOTAL_SIZE == 0x1A0
 
     void testStageParamInit(gfArchive* archive, int fileIndex);
+    void testStageInfoInit(float* param); // HYPOTHESIS: parameter type from Stage::CameraParam::setParam
     void testCollDataInit(gfArchive* archive, grCollData* collData, u32 index);
     void setCollision(grCollision* coll);
     bool stageParamChange(u32 index); // takes the block index (the map gives no parameters)

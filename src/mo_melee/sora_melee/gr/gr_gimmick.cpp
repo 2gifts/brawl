@@ -2,6 +2,8 @@
 #define GR_GIMMICK_EFFECT_INFO_CTOR
 #include <gr/gr_gimmick.h>
 #include <gr/gr_gimmick_motion_path.h>
+#include <cm/cm_camera_controller.h>
+#include <st/st_trigger_actor_common.h>
 #include <gf/gf_model.h>
 #include <ec/ec_mgr.h>
 #include <memory.h>
@@ -706,6 +708,96 @@ void grGimmick::update(float deltaFrame) {
     }
     if (m_isSetup != true) {
         updateProduction(deltaFrame);
+    }
+}
+
+void grGimmick::invalidatedByCameraClipping() {
+    if (m_transparencySettings != 0) {
+        gfCamera* camera = CameraController::getInstance()->getCameraInternal();
+        if (camera != NULL) {
+            gfCamera::ClipSphere sphere;
+            Vec3f pos = getPos();
+            m_clipSphereCenter.m_x = pos.m_x;
+            m_clipSphereCenter.m_y = pos.m_y;
+            m_clipSphereCenter.m_z = pos.m_z;
+            float r = unkF8;
+            sphere.center.m_x = pos.m_x;
+            sphere.center.m_y = pos.m_y;
+            sphere.center.m_z = pos.m_z;
+            sphere.radius = r;
+            if (!camera->isClipIn(&sphere)) {
+                if (m_transparencyFlag) {
+                    setTransparency(0, m_transparencySettings);
+                }
+            } else {
+                if (!m_transparencyFlag) {
+                    setTransparency(1, m_transparencySettings);
+                }
+            }
+        }
+    }
+}
+
+void grGimmick::createIsValidTrigger(stTriggerData* triggerData) {
+    if (triggerData->m_triggerId != 0) {
+        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, triggerData);
+        gfCallBack* validCB = new (Heaps::StageInstance) stActTriggerGroundValid(true, this);
+        gfCallBack* unValidCB = new (Heaps::StageInstance) stActTriggerGroundValid(false, this);
+        if (triggerData->m_isValid) {
+            trigger->setValidEdgeCallback(validCB);
+            trigger->setUnValidEdgeCallback(unValidCB);
+        } else {
+            trigger->setValidEdgeCallback(unValidCB);
+            trigger->setUnValidEdgeCallback(validCB);
+        }
+    }
+}
+
+static inline void setPosGimmickSEHelper(grGimmick* self, u32 index) {
+    if ((u32)self->m_soundEffects[index].m_id != 0xFFFFFFFF) {
+        u16 node = self->m_soundEffects[index].m_nodeIndex;
+        if (node == 0) {
+            Vec3f pos = self->getPos();
+            self->m_soundGenerators[(u16)self->m_soundEffects[index].m_generatorIndex].setPos(&pos);
+        } else {
+            Matrix mtx(true);
+            self->getNodeMatrix(&mtx, 0, node);
+            Vec3f pos;
+            float z = mtx.m[2][3];
+            float y = mtx.m[1][3];
+            float x = mtx.m[0][3];
+            pos.m_y = y;
+            pos.m_x = x;
+            pos.m_z = z;
+            self->m_soundGenerators[(u16)self->m_soundEffects[index].m_generatorIndex].setPos(&pos);
+        }
+    }
+}
+
+void grGimmick::updataGimmickSE(float deltaFrame) {
+    if (!g_stIsJustGameFrame) {
+        return;
+    }
+    for (u32 i = 0; i < (u32)m_soundEffectNum; i++) {
+        if ((u32)m_soundEffects[i].m_id != 0xFFFFFFFF) {
+            if (m_soundEffects[i].m_state == Effect_Info::State_Start &&
+                (float)(int)m_soundEffects[i].m_repeatFrame <= m_soundEffects[i].m_framesActive) {
+                m_soundGenerators[(u16)m_soundEffects[i].m_generatorIndex].startSE(m_soundEffects[i].m_handleId, 0);
+                m_soundEffects[i].m_state = Effect_Info::State_Active;
+                m_soundEffects[i].m_framesActive = 0.0f;
+            }
+            if (m_soundEffects[i].m_handleId >= 0 && m_soundEffects[i].m_state == Effect_Info::State_Active) {
+                setPosGimmickSEHelper(this, i);
+                if (!m_soundGenerators[(u16)m_soundEffects[i].m_generatorIndex].isPlay(m_soundEffects[i].m_handleId)) {
+                    stopGimmickSE(i);
+                }
+                if (m_soundEffects[i].m_endFrame != 0 &&
+                    (float)(int)m_soundEffects[i].m_endFrame <= m_soundEffects[i].m_framesActive) {
+                    stopGimmickSE(i);
+                }
+            }
+            m_soundEffects[i].m_framesActive += deltaFrame;
+        }
     }
 }
 

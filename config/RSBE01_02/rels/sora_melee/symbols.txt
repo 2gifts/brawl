@@ -19841,7 +19841,7 @@ renderDebugPositions__5StageFv = .text:0x00222AAC; // type:function size:0x4
 createCollision__5StageFP9gfArchiveiP6Ground = .text:0x00222AB0; // type:function size:0xA4
 clearCameraParam__5StageFv = .text:0x00222B54; // type:function size:0x44
 initCameraParam__5StageFv = .text:0x00222B98; // type:function size:0x104
-fn_27_222C9C = .text:0x00222C9C; // type:function size:0x30C
+testStageInfoInit__5StageFPf = .text:0x00222C9C; // type:function size:0x30C
 testCollDataInit__5StageFP9gfArchiveP10grCollDataUl = .text:0x00222FA8; // type:function size:0x148
 srReportLessMastar__FPCce = .text:0x002230F0; // type:function size:0x50 scope:local
 testStageParamInit__5StageFP9gfArchivei = .text:0x00223140; // type:function size:0x1E0
@@ -21256,7 +21256,7 @@ createEffectVisibleProductionForExcel__9grGimmickFPQ29grGimmick16SimpleEffectDat
 setSimpleEffectVisibleProduction__9grGimmickFv = .text:0x0026A708; // type:function size:0x88
 processUpdate__9grGimmickFv = .text:0x0026A790; // type:function size:0x74
 update__9grGimmickFf = .text:0x0026A804; // type:function size:0x150
-fn_27_26A954 = .text:0x0026A954; // type:function size:0x354
+updataGimmickSE__9grGimmickFf = .text:0x0026A954; // type:function size:0x354
 updataGimmickEffect__9grGimmickFf = .text:0x0026ACA8; // type:function size:0x268
 updateProduction__9grGimmickFf = .text:0x0026AF10; // type:function size:0x11C
 fn_27_26B02C = .text:0x0026B02C; // type:function size:0xB8

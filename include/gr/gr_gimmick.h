@@ -301,7 +301,11 @@ public:
             State_Active = 0x2,
         };
 
+#ifdef GR_GIMMICK_EFFECT_INFO_CTOR
+        u16 m_state;
+#else
         State m_state : 16;
+#endif
         short m_0x2;
         float m_framesActive;
         int m_handleId;
