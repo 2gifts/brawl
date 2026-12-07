@@ -438,7 +438,7 @@ void stDxZebes::update(float deltaFrame) {
 
     // The platform with the acid attack follows the acid.
     Vec3f acidPos = ZEBES_GROUND(0)->getPos();
-    Vec3f attackPos(-300.0f, acidPos.m_y - 75.0f, acidPos.m_z);
+    Vec3f attackPos(-300.0f, acidPos.m_y + -75.0f, acidPos.m_z);
     ZEBES_GROUND(0xB)->setPos(&attackPos);
 
     Vec3f nodePos(0.0f, 0.0f, 0.0f);
@@ -535,35 +535,43 @@ bool stDxZebes::grZebesCellUpdateOne(int index) {
     stDxZebesCell* cell = &m_cells[index];
     if (cell->m_state != 0 && cell->m_ground != NULL) {
         float diff = cell->m_targetSize - cell->m_size;
-        if (diff > 0.05f) {
-            cell->m_size += 0.05f;
-        } else if (diff < -0.05f) {
-            cell->m_size -= 0.05f;
+        float step = 0.05f;
+        if (diff > step) {
+            cell->m_size += step;
+        } else if (diff < -step) {
+            cell->m_size -= step;
         } else {
             cell->m_size = cell->m_targetSize;
         }
         switch (cell->m_state) {
             case 3:
-                if (cell->m_timer-- < 0) {
-                    Vec3f breakPos(cell->m_x, cell->m_y, 4.0f);
+                if (m_cells[index].m_timer-- < 0) {
+                    Vec3f breakPos;
+                    breakPos.m_x = m_cells[index].m_x;
+                    breakPos.m_y = m_cells[index].m_y;
+                    breakPos.m_z = 4.0f;
                     playSeBasic(snd_se_stage_Zebes_cellbreak, 0.0f);
                     cell->m_state = 0;
                     cell->m_ground->endEntity();
                 }
                 break;
             case 2: {
-                Vec3f popPos(cell->m_x, cell->m_y, 4.0f);
+                Vec3f popPos;
+                popPos.m_x = m_cells[index].m_x;
+                popPos.m_y = m_cells[index].m_y;
+                popPos.m_z = 4.0f;
                 cell->m_state = 0;
-                cell->m_ground->endEntity();
+                m_cells[index].m_ground->endEntity();
                 u32 effect = g_ecMgr->setEffect(ef_ptc_stg_dx_zebes_haretu);
-                g_ecMgr->setParent(effect, cell->m_ground->m_sceneModels[0], "Model", false);
+                g_ecMgr->setParent(effect, m_cells[index].m_ground->m_sceneModels[0], "Model", false);
                 if (index < 7 && index != 0 && index != 6) {
+                    int i;
                     int nearest = -1;
                     float nearestDistance = 64.0f;
-                    for (int i = 7; i < 20; i++) {
+                    for (i = 7; i < 20; i++) {
                         if (m_cells[i].m_state == 1) {
-                            float dx = m_cells[i].m_x - cell->m_x;
-                            float dy = m_cells[i].m_y - cell->m_y;
+                            float dx = m_cells[i].m_x - m_cells[index].m_x;
+                            float dy = m_cells[i].m_y - m_cells[index].m_y;
                             float distance = dx * dx + dy * dy;
                             if (distance < nearestDistance) {
                                 nearest = i;
@@ -572,15 +580,14 @@ bool stDxZebes::grZebesCellUpdateOne(int index) {
                         }
                     }
                     if (nearest != -1) {
-                        stDxZebesCell* other = &m_cells[nearest];
-                        cell->m_state = other->m_state;
-                        cell->m_size = other->m_size;
-                        cell->m_targetSize = other->m_targetSize;
-                        cell->m_ground->setMotionRatio(0.0f);
-                        cell->m_ground->setMotionFrame(0.0f, 0);
-                        cell->m_ground->startEntityAutoLoop();
-                        other->m_state = 0;
-                        other->m_ground->endEntity();
+                        cell->m_state = m_cells[nearest].m_state;
+                        cell->m_size = m_cells[nearest].m_size;
+                        cell->m_targetSize = m_cells[nearest].m_targetSize;
+                        m_cells[index].m_ground->setMotionRatio(0.0f);
+                        m_cells[index].m_ground->setMotionFrame(0.0f, 0);
+                        m_cells[index].m_ground->startEntityAutoLoop();
+                        m_cells[nearest].m_state = 0;
+                        m_cells[nearest].m_ground->endEntity();
                     } else {
                         for (int i = 7; i < 20; i++) {
                             if (i != 0 && i != 6 && m_cells[i].m_state == 1) {
@@ -776,9 +783,10 @@ void stDxZebes::grZebesCellRebirth() {
         if (m_cellDelay != 0) {
             m_cellDelay--;
         } else if (--m_cellRespawnTimer < 0) {
-            int used = 0;
+            int i;
             int free = -1;
-            for (int i = 0; i < 20; i++) {
+            int used = 0;
+            for (i = 0; i < 20; i++) {
                 if (m_cells[i].m_state != 0) {
                     used++;
                 } else if (free == -1) {
@@ -786,13 +794,14 @@ void stDxZebes::grZebesCellRebirth() {
                 }
             }
             if (used < 15) {
-                float left = m_bounds[2].m_x;
-                float width = m_bounds[1].m_x - left;
-                float bottom = m_bounds[2].m_y;
-                float height = m_bounds[1].m_y - bottom;
-                float size = 1.0f + 0.5f * randf();
-                float y = bottom + height * randf();
-                float x = (3.5f + left) + (width - 7.0f) * randf();
+                float y = m_bounds[2].m_y;
+                float size;
+                float xMin = 3.5f + m_bounds[2].m_x;
+                float xRange = (m_bounds[1].m_x - m_bounds[2].m_x) - 7.0f;
+                float height = m_bounds[1].m_y - y;
+                size = 1.0f + 0.5f * randf();
+                y += height * randf();
+                float x = xMin + xRange * randf();
                 grZebesCellAdd(free, x, y, size, 1);
                 m_cells[free].m_size = 0.001f;
                 playSeBasic(snd_se_stage_Zebes_cellbirth, 0.0f);
@@ -921,15 +930,16 @@ void stDxZebes::grZebesShaftUpdate(int groundA, stDxZebesShaft* shaft, int groun
             } else if (shaft->m_offset < -6.0f) {
                 shaft->m_offset = -6.0f;
             }
-            if (__fabsf(shaft->m_offset) < 0.15f && __fabsf(shaft->m_velocity) < 0.15f) {
+            if (nw4r::math::FAbs(shaft->m_offset) < 0.15f && nw4r::math::FAbs(shaft->m_velocity) < 0.15f) {
                 shaft->m_offset = 0.0f;
                 shaft->m_velocity = 0.0f;
             }
-            grNodeCallbackData* data = ZEBES_GROUND(groundA)->m_calcWorldCallBack.m_nodeCallbackDatas;
+            grMadein* ground = ZEBES_GROUND(groundA);
+            grNodeCallbackData* data = ground->m_calcWorldCallBack.m_nodeCallbackDatas;
             data[1].m_offsetPos.m_x = shaft->m_base + shaft->m_offset;
             data[1].m_offsetPos.m_y = 0.0f;
             data[1].m_offsetPos.m_z = 0.0f;
-            data = ZEBES_GROUND(groundA)->m_calcWorldCallBack.m_nodeCallbackDatas;
+            data = ground->m_calcWorldCallBack.m_nodeCallbackDatas;
             data[2].m_offsetPos.m_x = shaft->m_base + shaft->m_offset;
             data[2].m_offsetPos.m_y = 0.0f;
             data[2].m_offsetPos.m_z = 0.0f;
@@ -985,6 +995,7 @@ void stDxZebes::grZebesWaterInit() {
 
 // The acid: waits, then rises or falls to the next level of the table, shaking the camera while it does.
 void stDxZebes::grZebesWaterProc() {
+    Vec3f acidPos;
     switch (m_acidState) {
         case 0:
             break;
@@ -1004,7 +1015,7 @@ void stDxZebes::grZebesWaterProc() {
                 m_acidSpeed = 0.0f;
                 m_acidState = 2;
                 m_acidTimer = 0;
-                float distance = __fabsf(m_acidTarget - m_acidHeight);
+                float distance = nw4r::math::FAbs(m_acidTarget - m_acidHeight);
                 float discriminant = 57600.0f - (4.0f * distance) / 0.03f;
                 if (discriminant < 0.0f) {
                     m_acidRate = 999.0f;
@@ -1033,12 +1044,12 @@ void stDxZebes::grZebesWaterProc() {
             }
             float speed = m_acidSpeed;
             float time = speed / 0.03f;
-            float remaining = m_acidTarget - m_acidHeight;
             float brake = speed * time - 0.015f * (time * time);
-            if (__fabsf(remaining) < brake || __fabsf(remaining) < 0.03f) {
+            float remaining = m_acidTarget - m_acidHeight;
+            if (nw4r::math::FAbs(remaining) < brake || nw4r::math::FAbs(remaining) < 0.03f) {
                 m_acidState = 4;
             } else {
-                m_acidSpeed = speed + 0.03f;
+                m_acidSpeed += 0.03f;
                 if (m_acidSpeed > m_acidRate) {
                     m_acidSpeed = m_acidRate;
                 }
@@ -1051,9 +1062,9 @@ void stDxZebes::grZebesWaterProc() {
             break;
         }
         case 4: {
-            m_acidSpeed -= 0.03f;
             float remaining = m_acidTarget - m_acidHeight;
-            if (m_acidSpeed < 0.0f || __fabsf(remaining) < m_acidSpeed) {
+            m_acidSpeed -= 0.03f;
+            if (m_acidSpeed < 0.0f || nw4r::math::FAbs(remaining) < m_acidSpeed) {
                 m_acidState = 1;
                 m_acidSpeed = 0.0f;
                 m_acidStep++;
@@ -1062,11 +1073,13 @@ void stDxZebes::grZebesWaterProc() {
                      sAcidLevels[m_acidStep].m_waitRandom == 0 && sAcidLevels[m_acidStep].m_height == 0)) {
                     m_acidStep = 0;
                 }
-                s32 random = randi(sAcidLevels[m_acidStep].m_waitRandom + 1);
-                if ((u32)random >= (u32)sAcidLevels[m_acidStep].m_waitRandom) {
-                    random = sAcidLevels[m_acidStep].m_waitRandom;
+                s16 range = sAcidLevels[m_acidStep].m_waitRandom;
+                s32 random = randi(range + 1);
+                if ((u32)random >= (u32)range) {
+                    random = range;
                 }
-                m_acidTimer = sAcidLevels[m_acidStep].m_wait + random;
+                s16 wait = sAcidLevels[m_acidStep].m_wait;
+                m_acidTimer = wait + random;
             }
             if (m_acidTarget > m_acidHeight) {
                 m_acidHeight = m_acidHeight + m_acidSpeed;
@@ -1076,9 +1089,12 @@ void stDxZebes::grZebesWaterProc() {
             break;
         }
     }
-    float ratio = zebesClamp((m_acidHeight - -320.0f) / 410.0f, 0.0f, 1.0f);
+    float ratio = (m_acidHeight - -320.0f) / 410.0f;
+    float hi = 1.0f;
+    float lo = 0.0f;
+    ratio = nw4r::math::FSelect(ratio - lo, ratio, lo);
+    ratio = nw4r::math::FSelect(ratio - hi, hi, ratio);
     g_gfSceneRoot->setCurrentFrame(120.0f * ratio);
-    Vec3f acidPos;
     acidPos.m_y = m_acidHeight;
     acidPos.m_x = 0.0f;
     acidPos.m_z = 0.0f;
