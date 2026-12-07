@@ -199,10 +199,11 @@ void muProcDiagram2p::updateDisp(bool arrows) {
     // BYTES: the arrows are tested here as in getArrowVisible; calling it compiles to other registers.
     int visible = 0;
     if (arrows) {
-        if (m_kind > 0) {
+        MuDiagDataKind kind = m_kind;
+        if (kind > 0) {
             visible |= 2;
         }
-        if (m_kind < KindNum - 1) {
+        if (kind < KindNum - 1) {
             visible |= 1;
         }
     }
