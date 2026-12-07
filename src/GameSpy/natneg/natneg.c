@@ -530,7 +530,7 @@ static void NegotiateThink(NATNegotiator neg)
 #if defined(VERSION_R4QK01)
 		while (CanReceiveOnSocket(neg->negotiateSock))
 #else
-		while (TRUE /*CanReceiveOnSocket(neg->negotiateSock)*/)
+		do
 #endif
 		{
 #if !defined(VERSION_R4QK01)
@@ -551,9 +551,13 @@ static void NegotiateThink(NATNegotiator neg)
 			if (neg->state == ns_canceled)
 				break;
 
+#if defined(VERSION_R4QK01)
 			if (neg->negotiateSock == INVALID_SOCKET)
 				break;
 		}
+#else
+		} while (neg->negotiateSock != INVALID_SOCKET);
+#endif
 	}
 
 	if (neg->state == ns_initsent || neg->state == ns_connectping) //see if we need to resend init packets
@@ -583,11 +587,7 @@ static void NegotiateThink(NATNegotiator neg)
 		}
 	}
 
-#if defined(VERSION_R4QK01)
 	if (neg->state == ns_finished && current_time() > neg->retryTime)
-#else
-	if (neg->state == ns_finished && current_time() > neg->retryTime && neg->gameSock == INVALID_SOCKET) //check if it is ready to be removed
-#endif
 	{
 		struct sockaddr_in saddr;
 		saddr.sin_family = AF_INET;
@@ -595,14 +595,10 @@ static void NegotiateThink(NATNegotiator neg)
 		saddr.sin_addr.s_addr = neg->guessedIP;
 			
 		// now that we've finished processing, send off the report
-#if defined(VERSION_R4QK01)
 		if (neg->gameSock == INVALID_SOCKET)
-#endif
 			StartReport(neg, nr_success, neg->negotiateSock, (struct sockaddr_in *)&saddr);
-#if defined(VERSION_R4QK01)
 		else
 			StartReport(neg, nr_success, neg->gameSock, (struct sockaddr_in *)&saddr);
-#endif
 	}
 
 	if (neg->state == ns_initack && current_time() > neg->retryTime) //see if the partner has timed out
@@ -731,11 +727,6 @@ static void ProcessPingPacket(NATNegotiator neg, NatNegPacket *p, struct sockadd
 			neg->state = ns_finished;
 			neg->retryTime = current_time() + FINISHED_IDLE_TIME;
 
-#if !defined(VERSION_R4QK01)
-			if (neg->gameSock != INVALID_SOCKET) {
-				StartReport(neg, nr_success, neg->gameSock, fromaddr);
-			}
-#endif
 		} else if (!p->Packet.Connect.finished)
 			SendPingPacket(neg);
 	}
