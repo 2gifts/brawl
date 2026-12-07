@@ -700,7 +700,8 @@ s32 sndSystem::playSEwithFixEffect(SndID sndID, float volume, float pitch) {
     if (!m_loadFinished) {
         return -1;
     }
-    return playSE(sndID, -1, 0, 0, -1);
+    s32 id = playSE(sndID, -1, 0, 0, -1);
+    return id;
 }
 
 // playSE on the SoundStartable of a Sound3DActor (the startable starts the sound with the actor's 3D parameters).
@@ -939,14 +940,15 @@ void sndSystem::stopSE1(unsigned int slot, int fade) {
             u32 next = findSEId(m_seQueue[i]);
             if (next != -1) {
                 u32 nextSndId = m_seHandle[next].m_sndId;
+                nw4r::snd::SoundHandle& handle = m_seHandle[next].m_handle;
                 m_curSeKind = 2;
                 m_curSeId = m_seQueue[i];
                 m_seQueue[i] = -1;
-                if (m_archivePlayer.detail_StartSound(&m_seHandle[next].m_handle, nextSndId, NULL, NULL, NULL) ==
+                if (m_archivePlayer.detail_StartSound(&handle, nextSndId, NULL, NULL, NULL) ==
                     nw4r::snd::SoundStartable::START_SUCCESS) {
-                    seFadeIn(m_seHandle[next].m_handle, fade);
-                    m_seHandle[next].m_handle.SetVolume(unk70C * m_seBalance, 0);
-                    m_seHandle[next].m_handle.SetFxSend(nw4r::snd::AUX_A, m_effectVolume);
+                    seFadeIn(handle, fade);
+                    handle.SetVolume(unk70C * m_seBalance, 0);
+                    handle.SetFxSend(nw4r::snd::AUX_A, m_effectVolume);
                 }
                 break;
             }
@@ -986,14 +988,15 @@ void sndSystem::finalOffState(int) {
         u32 next = findSEId(m_seQueue[i]);
         m_seQueue[i] = -1;
         if (next != -1) {
+            nw4r::snd::SoundHandle& handle = m_seHandle[next].m_handle;
             u32 sndId = m_seHandle[next].m_sndId;
             m_curSeKind = m_seHandle[next].m_kind;
             m_curSeId = m_seHandle[next].m_id;
-            if (m_archivePlayer.detail_StartSound(&m_seHandle[next].m_handle, sndId, NULL, NULL, NULL) ==
+            if (m_archivePlayer.detail_StartSound(&handle, sndId, NULL, NULL, NULL) ==
                 nw4r::snd::SoundStartable::START_SUCCESS) {
-                seFadeIn(m_seHandle[next].m_handle, 0x2D);
-                m_seHandle[next].m_handle.SetVolume(unk70C * m_seBalance, 0);
-                m_seHandle[next].m_handle.SetFxSend(nw4r::snd::AUX_A, m_effectVolume);
+                seFadeIn(handle, 0x2D);
+                handle.SetVolume(unk70C * m_seBalance, 0);
+                handle.SetFxSend(nw4r::snd::AUX_A, m_effectVolume);
                 int priority = getSEPriority((SndID)sndId);
                 m_seHandle[next].m_priority = priority;
                 m_seHandle[next].m_curPriority = priority;
@@ -1232,14 +1235,22 @@ float sndSystem::getBalanceSE() {
 }
 
 void sndSystem::setBGMVol(bool setImmediately, float volume) {
-    m_bgmVolume = clampf(volume, 1.0f, 0.0f);
+    float hi = 1.0f;
+    float d = hi - volume;
+    float lo = 0.0f;
+    volume = nw4r::math::FSelect(d, volume, hi);
+    m_bgmVolume = nw4r::math::FSelect(lo - volume, lo, volume);
     if (setImmediately) {
         m_bgmHandle.SetVolume(m_bgmBalance * (m_bgmDuck * (m_bgmVolume * m_bgmFade)), 0);
     }
 }
 
 void sndSystem::setSEVol(bool setImmediately, float volume) {
-    unk70C = clampf(volume, 1.0f, 0.0f);
+    float hi = 1.0f;
+    float d = hi - volume;
+    float lo = 0.0f;
+    volume = nw4r::math::FSelect(d, volume, hi);
+    unk70C = nw4r::math::FSelect(lo - volume, lo, volume);
     if (setImmediately) {
         float seVolume = m_seBalance * unk70C;
         for (u32 i = 0; i < 32; i++) {
@@ -1249,7 +1260,11 @@ void sndSystem::setSEVol(bool setImmediately, float volume) {
 }
 
 void sndSystem::setEffectVol(bool unused, bool setImmediately, float volume) {
-    m_effectVolume = clampf(volume, 1.0f, 0.0f);
+    float hi = 1.0f;
+    float d = hi - volume;
+    float lo = 0.0f;
+    volume = nw4r::math::FSelect(d, volume, hi);
+    m_effectVolume = nw4r::math::FSelect(lo - volume, lo, volume);
     if (setImmediately) {
         for (u32 i = 0; i < 32; i++) {
             m_seHandle[i].m_handle.SetFxSend(nw4r::snd::AUX_A, m_effectVolume);
@@ -1435,7 +1450,8 @@ bool sndSystem::getRemEnable(int remoteNo) {
     if (!m_loadFinished) {
         return false;
     }
-    return nw4r::snd::detail::RemoteSpeakerManager::GetInstance().GetRemoteSpeaker(remoteNo).IsEnabledOutput();
+    nw4r::snd::RemoteSpeaker& speaker = nw4r::snd::detail::RemoteSpeakerManager::GetInstance().GetRemoteSpeaker(remoteNo);
+    return speaker.IsEnabledOutput();
 }
 
 bool sndSystem::isPlay(s32 handleId) {
