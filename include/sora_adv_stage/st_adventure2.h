@@ -212,6 +212,7 @@ public:
     void stopCameraAdvCameraOffset();
     void setFighterPos(int player, Vec3f* pos);
     void setFighterStartDamage(int player);
+    void setFighterStartDamage(int player);
     bool getFighterPos(int playerNo, Vec3f* outPos);
     void createItem(itGenId genId, Vec3f* pos);
     void notifyEnemyEventOnHit(int createId, u32 taskId, u32 damage, gfTask::Category category);
@@ -255,6 +256,7 @@ public:
 
     void stopCameraAdvCameraOffset();
     void setFighterPos(int player, Vec3f* pos);
+    void setFighterStartDamage(int player);
     // HYPOTHESIS: the camera offset argument contains two floats.
     void setCameraAdvCameraOffset(Vec2f* offset);
     void notifyEnemyEventOnHit(int createId, u32 taskId, u32 damage, gfTask::Category category);

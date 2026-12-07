@@ -12,7 +12,6 @@
 // HYPOTHESIS: the running stAdventure2 instance (sora_adv_stage bss) and two of its members (map names, parameter
 // types unknown): stAdventure2::setFighterStartDamage, setFighterWarp.
 extern "C" stAdventure2* lbl_40_bss_15C;
-extern "C" void fn_40_5CD8(stAdventure2* stage, int entryId);
 extern "C" void fn_40_5814(stAdventure2* stage, void* warpDest, u8 isSecondWarped);
 
 grAdventureWarpZone* grAdventureWarpZone::create(int mdlIndex, const char* taskName) {
@@ -35,8 +34,8 @@ void grAdventureWarpZone::processFixPosition() {
             m_state = 0;
             break;
         }
-        fn_40_5CD8(lbl_40_bss_15C, 0);
-        fn_40_5CD8(lbl_40_bss_15C, 1);
+        lbl_40_bss_15C->setFighterStartDamage(0);
+        lbl_40_bss_15C->setFighterStartDamage(1);
         // HYPOTHESIS: the trigger data at +0x6C of the warp data (the shared header leaves it unnamed)
         g_stTriggerMng->setTriggerFlag(reinterpret_cast<stTriggerData*>(reinterpret_cast<u8*>(m_warpData) + 0x6C));
         startGimmickSE(0);
