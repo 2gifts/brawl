@@ -143,9 +143,22 @@ void muProcItemSwitch::exit() {
 }
 
 bool muProcItemSwitch::selectProc(int dir) {
-    int row = m_row;
+    u32 row = m_row;
+    u32 index;
     bool moved = false;
-    u32 index = getIndex();
+    if (row == 0) {
+        index = 0;
+    } else if (row == 1) {
+        if (m_col == 0) {
+            index = 1;
+        } else {
+            index = m_col;
+        }
+    } else {
+        u32 r = row - 1;
+        u32 base = r * 7;
+        index = base + m_col;
+    }
     if (dir & Pad_Up) {
         if (row == 0) {
             if (m_col > 1) {
@@ -318,7 +331,7 @@ void muProcItemSwitch::setCursor(bool changed) {
     u32 index = getIndex();
     if (changed) {
         removeFromModel(m_mdls[4], m_objs[0x53]);
-        char name[16];
+        char name[8];
         sprintf(name, "pos%02d", index);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[4], m_objs[0x53]->m_sceneModel, name);
         if (index < 2) {
