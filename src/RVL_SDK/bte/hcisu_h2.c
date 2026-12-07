@@ -421,8 +421,8 @@ static void hcisu_h2_send_msg(tHCISU_H2_CB *p_cb, HC_BT_HDR *p_msg)
 			hcisu_usb_write(type, p, btu_cb.hcit_acl_pkt_size, p_msg);
 
 			p_msg->offset += btu_cb.hcit_acl_data_size;
-			p = (UINT8 *)(p_msg + 1) + p_msg->offset;
 			p_msg->len -= btu_cb.hcit_acl_data_size;
+			p = (UINT8 *)(p_msg + 1) + p_msg->offset;
 
 			p[0] = (UINT8)handle;
 			p[1] = (UINT8)(handle >> 8);
