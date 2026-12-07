@@ -11,6 +11,7 @@
 #include <types.h>
 
 #include <mu/mu_replay.h>
+#include <sc/sc_memory_change.h>
 
 // main.dol functions with names that the shared headers do not declare.
 // Message::getPrintIndexData(data, index, text, size)
@@ -37,7 +38,6 @@ extern "C" const char* exchangeMuStockchkind2MuCharName__6muMenuFi(int kind);
 // nw4r::g3d::ScnMdlExpand::PushBack(object, node name)
 extern "C" void PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(void* expand, void* object, const char* name);
 // gfSceneManager of the match: the character that is preloaded for a player, and if it is done
-extern "C" void fn_1_379C(int player, int characterKind, int costume);
 extern "C" int fn_1_385C(int player);
 // scReplay::setMotionObj(scene, objects, count) of the module sora_scene
 extern "C" void fn_1_8E0C(scReplay* scene, MuObject** objects, int count);
@@ -346,7 +346,7 @@ void muReplayTask::controlExit() {
             if (!slot || slot == 1) {
                 int kind = player[0x98];
                 if (kind >= 0 || kind < 0x3E) {
-                    fn_1_379C(i, kind, player[0x9D]);
+                    scMemoryChange::requestPreloadCharacter(i, kind, player[0x9D]);
                 }
             }
             player += 0x5C;

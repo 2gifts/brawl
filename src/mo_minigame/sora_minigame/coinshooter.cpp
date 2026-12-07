@@ -1,3 +1,5 @@
+#define GF_MODEL_ANIMATION_INLINE_DTOR
+#define SORA_MINIGAME_HK_RIGID_BODY_VIRTUAL_CLONE
 #define SORA_MINIGAME_PH_WORLD_NONVIRTUAL_STEPTIME
 #include <types.h>
 #include <sr/sr_common.h>
@@ -389,6 +391,44 @@ public:
     void removeEnemyAll();
     void removeMissileAll();
     void removeMissileNon0();
+    // HYPOTHESIS: an inline in the original (the article is passed by value: it is loaded before the capacity test).
+    void entryDestroyList(csArticle* article) {
+        m_destroyList.pushBack(article);
+    }
+    // HYPOTHESIS: an inline in the original (restartFigure's register allocation shows the inline boundary).
+    csFigure* newFigure() {
+        if (m_figures.getSize() < 3) {
+            csFigure* fig = new (Heaps::MenuInstance) csFigure();
+            m_figures.pushBack(fig);
+            int idx = m_figures.getSize() - 1;
+            fig->m_index = idx;
+            fig->m_unk48 = 0;
+            return m_figures[idx];
+        }
+        return NULL;
+    }
+    // HYPOTHESIS: an inline in the original; gives fig a clone of the first figure's body in the same world.
+    void cloneFigureBody(csFigure* fig) {
+        hkArray<csFigure*> figures;
+        figures = m_figures;
+        fig->m_rigidBody = figures[0]->m_rigidBody->clone();
+        figures[0]->m_rigidBody->m_world->addEntity(fig->m_rigidBody, 1);
+    }
+    // HYPOTHESIS: an inline in the original (restartEnemy's register allocation shows the inline boundary).
+    void removeEnemyNon0() {
+        gfSceneRoot* sceneRoot = g_gfSceneRoot;
+        for (int i = m_enemies.getSize() - 1; i >= 0; i--) {
+            if (m_enemies[i]->m_scnMdl2C != NULL) {
+                sceneRoot->remove(m_enemies[i]->m_scnMdl2C);
+            }
+            if (i != 0) {
+                m_enemies[0]->m_rigidBody->m_world->removeEntity(m_enemies[i]->m_rigidBody);
+                m_enemies[i]->m_rigidBody->removeReference();
+                entryDestroyList(m_enemies[i]);
+                m_enemies.popBack();
+            }
+        }
+    }
     void setActiveModule(csModule* module);
     void removeModule(csModule* module);
     bool entryElement(csElement* element, const int& group);
@@ -420,8 +460,8 @@ struct csHkRigidBody : hkRigidBody {
 
 static scCoinshooterDrawDownCallback lbl_20_bss_18;
 
-static const int lbl_20_data_438[5] = { 6, 6, 5, 3, 3 };
-static const int lbl_20_data_44C[5] = { 4, 4, 5, 1, 1 };
+static int lbl_20_data_438[5] = { 6, 6, 5, 3, 3 };
+static int lbl_20_data_44C[5] = { 4, 4, 5, 1, 1 };
 
 void scCoinshooterDrawDownCallback::userProc() {
     if (lbl_20_bss_8 != NULL) {
@@ -457,8 +497,7 @@ void csCoinshooter::removeFigureAll() {
         }
         m_figures[0]->m_rigidBody->m_world->removeEntity(m_figures[i]->m_rigidBody);
         m_figures[i]->m_rigidBody->removeReference();
-        csArticle* fig = m_figures[i];
-        m_destroyList.pushBack(fig);
+        entryDestroyList(m_figures[i]);
     }
     m_figures.clearAndDeallocate();
 }
@@ -487,8 +526,7 @@ void csCoinshooter::removeFigureAll2() {
         } else if (m_figures[i]->m_scnMdl2C != NULL) {
             m_figures[i]->m_unk20 = 1;
         }
-        csArticle* fig = m_figures[i];
-        m_destroyList.pushBack(fig);
+        entryDestroyList(m_figures[i]);
         if (i != 0) {
             m_figures[0]->m_rigidBody->m_world->removeEntity(m_figures[i]->m_rigidBody);
             m_figures[i]->m_rigidBody->removeReference();
@@ -502,46 +540,14 @@ void csCoinshooter::removeMissileAll() {
     for (int i = m_missiles.getSize() - 1; i >= 0; i--) {
         if (m_missiles[i]->m_scnMdl28 != NULL) {
             gfModelAnimation::unbind(m_missiles[i]->m_scnMdl28);
-            gfModelAnimation* modelAnim = m_missiles[i]->m_modelAnim;
-            if (modelAnim != NULL) {
-                if (modelAnim->m_anmObjChrRes != NULL) {
-                    modelAnim->m_anmObjChrRes->Destroy();
-                }
-                if (modelAnim->m_anmObjVisRes != NULL) {
-                    modelAnim->m_anmObjVisRes->Destroy();
-                }
-                if (modelAnim->m_anmObjTexPatRes != NULL) {
-                    modelAnim->m_anmObjTexPatRes->Destroy();
-                }
-                if (modelAnim->m_anmObjTexSrtRes != NULL) {
-                    modelAnim->m_anmObjTexSrtRes->Destroy();
-                }
-                if (modelAnim->m_anmObjMatClrRes != NULL) {
-                    modelAnim->m_anmObjMatClrRes->Destroy();
-                }
-                if (modelAnim->m_anmObjShpRes != NULL) {
-                    modelAnim->m_anmObjShpRes->Destroy();
-                }
-                if (modelAnim->m_resFile.ptr() != NULL && (u8)modelAnim->_spacer[0] != 0) {
-                    gfHeapManager::free(modelAnim->m_resFile.ptr());
-                    modelAnim->m_resFile = nw4r::g3d::ResFile();
-                }
-                modelAnim->m_anmObjChrRes = NULL;
-                modelAnim->m_anmObjVisRes = NULL;
-                modelAnim->m_anmObjTexPatRes = NULL;
-                modelAnim->m_anmObjTexSrtRes = NULL;
-                modelAnim->m_anmObjMatClrRes = NULL;
-                modelAnim->m_anmObjShpRes = NULL;
-                delete modelAnim;
-            }
+            delete m_missiles[i]->m_modelAnim;
             m_missiles[i]->m_modelAnim = NULL;
             sceneRoot->remove(m_missiles[i]->m_scnMdl28);
             m_missiles[i]->m_unk20 = 1;
         }
         m_missiles[0]->m_rigidBody->m_world->removeEntity(m_missiles[i]->m_rigidBody);
         m_missiles[i]->m_rigidBody->removeReference();
-        csArticle* missile = m_missiles[i];
-        m_destroyList.pushBack(missile);
+        entryDestroyList(m_missiles[i]);
     }
     m_missiles.clearAndDeallocate();
 }
@@ -551,46 +557,14 @@ void csCoinshooter::removeMissileNon0() {
     for (int i = m_missiles.getSize() - 1; i >= 1; i--) {
         if (m_missiles[i]->m_scnMdl28 != NULL) {
             gfModelAnimation::unbind(m_missiles[i]->m_scnMdl28);
-            gfModelAnimation* modelAnim = m_missiles[i]->m_modelAnim;
-            if (modelAnim != NULL) {
-                if (modelAnim->m_anmObjChrRes != NULL) {
-                    modelAnim->m_anmObjChrRes->Destroy();
-                }
-                if (modelAnim->m_anmObjVisRes != NULL) {
-                    modelAnim->m_anmObjVisRes->Destroy();
-                }
-                if (modelAnim->m_anmObjTexPatRes != NULL) {
-                    modelAnim->m_anmObjTexPatRes->Destroy();
-                }
-                if (modelAnim->m_anmObjTexSrtRes != NULL) {
-                    modelAnim->m_anmObjTexSrtRes->Destroy();
-                }
-                if (modelAnim->m_anmObjMatClrRes != NULL) {
-                    modelAnim->m_anmObjMatClrRes->Destroy();
-                }
-                if (modelAnim->m_anmObjShpRes != NULL) {
-                    modelAnim->m_anmObjShpRes->Destroy();
-                }
-                if (modelAnim->m_resFile.ptr() != NULL && (u8)modelAnim->_spacer[0] != 0) {
-                    gfHeapManager::free(modelAnim->m_resFile.ptr());
-                    modelAnim->m_resFile = nw4r::g3d::ResFile();
-                }
-                modelAnim->m_anmObjChrRes = NULL;
-                modelAnim->m_anmObjVisRes = NULL;
-                modelAnim->m_anmObjTexPatRes = NULL;
-                modelAnim->m_anmObjTexSrtRes = NULL;
-                modelAnim->m_anmObjMatClrRes = NULL;
-                modelAnim->m_anmObjShpRes = NULL;
-                delete modelAnim;
-            }
+            delete m_missiles[i]->m_modelAnim;
             m_missiles[i]->m_modelAnim = NULL;
             sceneRoot->remove(m_missiles[i]->m_scnMdl28);
             m_missiles[i]->m_unk20 = 1;
         }
         m_missiles[0]->m_rigidBody->m_world->removeEntity(m_missiles[i]->m_rigidBody);
         m_missiles[i]->m_rigidBody->removeReference();
-        csArticle* missile = m_missiles[i];
-        m_destroyList.pushBack(missile);
+        entryDestroyList(m_missiles[i]);
         m_missiles.popBack();
     }
 }
@@ -704,4 +678,91 @@ bool csCoinshooter::drawReleaseCheck() {
 
 void csCoinshooter::clr() {
     m_destroyList.clearAndDeallocate();
+}
+
+void csCoinshooter::setMissile1stParam(csMissile* missile) {
+    u8 total;
+    if (m_unk41 == 0) {
+        total = m_unk109 + m_unk10A + m_unk10B + m_unk10C;
+    } else {
+        missile->m_modelAnim->setFrame(0.0f);
+        missile->m_modelAnim->setUpdateRate(1.0f);
+        if (m_unk370 >= 4) {
+            total = m_unk109 + m_unk10A + m_unk10B;
+        } else {
+            total = m_unk109 + m_unk10A + m_unk10B + m_unk10C;
+        }
+    }
+    int r = randi(total);
+    if (r < m_unk109) {
+        m_unk370 = 1;
+    } else if (r < m_unk109 + m_unk10A) {
+        m_unk370 = 2;
+    } else if (r < m_unk109 + m_unk10A + m_unk10B) {
+        m_unk370 = 3;
+    } else {
+        m_unk370 = m_unk10D + randi(m_unk10E - m_unk10D);
+    }
+    missile->setMissileFirstPosition(0);
+}
+
+void csCoinshooter::restartEnemy() {
+    removeEnemyNon0();
+    setEnemy1stParam(m_enemies[0]);
+    m_enemies[0]->setEnemyModel();
+    m_paths[m_enemies[0]->m_kind][m_enemies[0]->m_pathIdx]->startMove();
+    int count = lbl_20_data_438[m_enemies[0]->m_kind];
+    for (int i = 1; i < count; i++) {
+        if (m_enemies.getSize() < 6) {
+            csEnemy* enemy = new (Heaps::MenuInstance) csEnemy();
+            enemy->makeNewEnemy();
+            m_enemies.pushBack(enemy);
+        }
+    }
+}
+
+void csCoinshooter::removeCoinAll() {
+    for (int i = m_coins.getSize() - 1; i >= 0; i--) {
+        if (m_coins[i]->m_scnMdl != NULL) {
+            m_coins[i]->m_unk20 = 1;
+        }
+        m_coins[i]->m_rigidBody->removeReference();
+        entryDestroyList(m_coins[i]);
+    }
+    m_coins.clearAndDeallocate();
+}
+
+void csCoinshooter::removeEnemyAll() {
+    gfSceneRoot* sceneRoot = g_gfSceneRoot;
+    for (int i = 0; i < 5; i++) {
+        for (int j = 0; j < lbl_20_data_438[i]; j++) {
+            gfModelAnimation::unbind(m_enemyMdls[i][j]);
+            delete m_enemyAnims[i][j];
+            m_enemyAnims[i][j] = NULL;
+            sceneRoot->remove(m_enemyMdls[i][j]);
+            m_enemyFlags[i][j] = 1;
+        }
+    }
+    for (int i = m_enemies.getSize() - 1; i >= 0; i--) {
+        m_enemies[0]->m_rigidBody->m_world->removeEntity(m_enemies[i]->m_rigidBody);
+        m_enemies[i]->m_rigidBody->removeReference();
+        entryDestroyList(m_enemies[i]);
+    }
+    m_enemies.clearAndDeallocate();
+}
+
+void csCoinshooter::restartFigure() {
+    removeFigureAll2();
+    m_unk371 = 1;
+    m_unk35D = m_unk35C;
+    m_unk35C = 1;
+    m_unk35B = 3;
+    m_unk33C[0] = 0;
+    if (m_figures.getSize() == 1) {
+        for (int i = 1; i < m_unk35B; i++) {
+            csFigure* fig = newFigure();
+            m_unk33C[i] = 0;
+            cloneFigureBody(fig);
+        }
+    }
 }

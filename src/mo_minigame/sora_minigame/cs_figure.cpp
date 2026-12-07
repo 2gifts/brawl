@@ -34,16 +34,19 @@ class SafePtr {
 public:
     T* m_ptr;
 
-    ~SafePtr() {
-        if (m_ptr != NULL) {
-            m_ptr->destroy();
-        }
-        m_ptr = NULL;
-    }
+    ~SafePtr();
 };
+
+template <class T>
+SafePtr<T>::~SafePtr() {
+    if (m_ptr != NULL) {
+        m_ptr->destroy();
+    }
+    m_ptr = NULL;
+}
 }
 
-template utility::SafePtr<IfFigureLoader::Entry>::~SafePtr();
+template class utility::SafePtr<IfFigureLoader::Entry>;
 
 struct csCoinshooterView {
     u8 m_unk0[0x46];

@@ -4,6 +4,7 @@
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_scnmdlexpand.h>
 #include <types.h>
+#include <sc/sc_memory_change.h>
 
 // The screen that shows a Wi-Fi battle somebody else plays (module sora_menu_watch). The class is only described by the
 // members the decompiled functions touch.
@@ -731,7 +732,6 @@ extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int);
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
 extern "C" int getNumCharColor__6muMenuFiii(int);
 extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
-extern "C" void fn_1_379C(int, int, int);
 
 inline int colorCount(int kind) {
     int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
@@ -759,7 +759,7 @@ extern "C" void preLoadFightersByReplayDataProperty__15muWifiWatchTaskFv(unsigne
                 } else {
                     c = 0;
                 }
-                fn_1_379C(e->a, (unsigned char)kind, (unsigned char)c);
+                scMemoryChange::requestPreloadCharacter(e->a, (unsigned char)kind, (unsigned char)c);
             }
         }
     }
