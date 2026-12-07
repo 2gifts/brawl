@@ -358,7 +358,11 @@ public:
 
     friend void Vec3fSub(register Vec3f* pOut, register const Vec3f* lhs,
                      register const Vec3f* rhs) {
-#if defined(MT_VEC3F_SUB_COMPACT)
+#if defined(MT_VEC3F_SUB_COMPACT) && defined(MT_VEC3F_SUB_COMPACT_ASCENDING)
+        // BYTES: the compact subtract with its variables declared in register order (the kart's distances along
+        // the paths load the left operand into f0 and the right one into f1).
+        register f32 fr0, fr1, fr2;
+#elif defined(MT_VEC3F_SUB_COMPACT)
         register f32 fr1, fr0, fr2;
 #elif defined(MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST)
         // BYTES: the fresh-register subtract with the two differences declared first and the loads in reverse. With
