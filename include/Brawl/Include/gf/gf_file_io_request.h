@@ -104,6 +104,13 @@ public:
         m_queue->push(req);
         OSUnlockMutex(&m_mtx);
     }
+    // HYPOTHESIS: locked removal used by gfFileIOManager::freeRequest.
+    bool remove(gfFileIORequest* req) {
+        OSLockMutex(&m_mtx);
+        bool removed = m_queue->remove(req);
+        OSUnlockMutex(&m_mtx);
+        return removed;
+    }
     gfFileIORequestQueue();
 };
 static_assert(sizeof(gfFileIORequestQueue) == 0x1c, "Wrong size for class!");
