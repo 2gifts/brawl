@@ -929,8 +929,6 @@ void stDxBigBlue::updateFly(float deltaFrame) {
         m_flyTimer = 0.0f;
     }
     switch (m_flyState) {
-    default:
-        return;
     case 0:
         if (m_flyReady == 0) {
             return;
@@ -991,8 +989,8 @@ void stDxBigBlue::updateFly(float deltaFrame) {
             }
             m_flyState = 2;
         }
+        updateFlyPos(deltaFrame);
     }
-    updateFlyPos(deltaFrame);
 }
 
 void stDxBigBlue::updateFlyPos(float deltaFrame) {
@@ -1295,7 +1293,7 @@ bool stDxBigBlue::isFly(float* height, float* pos, bool below) {
     float top = 0.0f;
     stDxBigBlueFlyData* fly = m_flyData;
     *height = 0.0f;
-    for (int i = 0; i < 6; i++, fly++) {
+    for (int i = 0; i < 6; fly++, i++) {
         if (fly->m_state != 10) {
             switch (i) {
             case 0:
@@ -1354,30 +1352,32 @@ bool stDxBigBlue::isFlyFalcon(float* height, float* pos, bool below) {
     float thick;
     float top = 0.0f;
     *height = 0.0f;
-    for (u8 i = 0; i != 6; i++) {
+    u32 i = 0;
+    while (i != 6) {
         stDxBigBlueFlyData* fly = &m_flyData[i];
-        if (fly->m_state == 10) {
-            continue;
-        }
-        switch (i) {
-        case 4:
-            width = 280.0f;
-            thick = 100.0f;
-            break;
-        default:
-            continue;
-        }
-        if (pos[0] > fly->m_pos.m_x - width * 1.5f && pos[0] < fly->m_pos.m_x + width * 1.5f) {
-            if (below == 1) {
-                if (pos[1] > fly->m_pos.m_y && top < fly->m_pos.m_y) {
-                    top = fly->m_pos.m_y + thick * 0.5f;
-                }
-            } else {
-                if (pos[1] < fly->m_pos.m_y && top < fly->m_pos.m_y) {
-                    top = fly->m_pos.m_y + thick * 0.5f;
+        if (fly->m_state != 10) {
+            switch (i) {
+            case 4:
+                width = 280.0f;
+                thick = 100.0f;
+                break;
+            default:
+                i++;
+                continue;
+            }
+            if (pos[0] > fly->m_pos.m_x - width * 1.5f && pos[0] < fly->m_pos.m_x + width * 1.5f) {
+                if (below == 1) {
+                    if (pos[1] > fly->m_pos.m_y && top < fly->m_pos.m_y) {
+                        top = fly->m_pos.m_y + thick * 0.5f;
+                    }
+                } else {
+                    if (pos[1] < fly->m_pos.m_y && top < fly->m_pos.m_y) {
+                        top = fly->m_pos.m_y + thick * 0.5f;
+                    }
                 }
             }
         }
+        i++;
     }
     if (top == 0.0f) {
         return false;

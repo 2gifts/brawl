@@ -9,6 +9,7 @@
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
 #define FT_TEAM_TYPED_INTERFACE
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: the module's copy of soKineticEnergyNormal::getRotation writes three float zeros
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_reflector_group.h>
 #include <so/so_module_hyp.h>
