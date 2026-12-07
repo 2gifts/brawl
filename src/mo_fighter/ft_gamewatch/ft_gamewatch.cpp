@@ -25,6 +25,9 @@
 #include <it/it_manager.h>
 #include <so/collision/so_collision_log.h>
 
+template <> soArrayVector<soCollisionHitPart, 4>::~soArrayVector();
+template <> soArrayVector<soCollisionAttackPart, 8>::~soArrayVector();
+template <> soArrayVector<soStatusUniqProcess*, 4>::~soArrayVector();
 #define FT_NO_REFLECTOR_INSTANTIATION
 // The fighter owns the shared out-of-line kinetic teardown.
 #undef WN_ARTICLE_NATIVE_BUILDERS
