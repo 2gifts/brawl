@@ -2,6 +2,7 @@
 
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_fighter_builder.h>
+#include <so/status/so_status_proc_vector.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
@@ -25,6 +26,16 @@ typedef soCollisionShieldModuleBuildConfigGroups<2, 1, 1, soCollisionShieldEvent
 typedef soCollisionReflectorModuleBuildConfigGroups<3, 20, 2, soCollisionShieldEventPresenterReflector, soCollisionShieldModuleImpl> ftSheikCollisionReflectorModuleBuildConfig;
 typedef soLinkModuleBuildConfigCap<7, soLinkModuleImpl> ftSheikLinkModuleBuildConfig;
 typedef soStatusModuleBuildConfig<287, soGeneralWorkBuildConfig<34, 14, 2>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftSheikStatusModuleBuildConfig;
+
+SO_DECLARE_STATUS_PROC_VECTOR(287, ());
+template <>
+class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 287>, soArrayNull<soStatusUniqProcess*> > {
+public:
+    soArrayVector<soStatusUniqProcess*, 287> m_array;
+    soArraySelectHolder() : m_array() { }
+    ~soArraySelectHolder() { }
+    soArrayVector<soStatusUniqProcess*, 287>* get() { return &m_array; }
+};
 typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > ftSheikCollisionSearchModuleBuilder;
 
 // Sheik's own kinetic modes (ft_sheik_kinetic_transactor.cpp); energy updates use the common transactor.
