@@ -13,7 +13,7 @@
 
 // Starts the read of a pack into the archive (main module).
 // TODO: clean up - name it as a gfArchive member.
-extern "C" int fn_800151FC(gfArchive* archive, const char* path, int heap, int unk1, int unk2, int unk3);
+extern "C" int readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(gfArchive* archive, const char* path, int heap, int unk1, int unk2, int unk3);
 
 // The ending of the classic mode (module sora_scene): plays the movie of the character (or the boss battle picture
 // when the scene is entered with a layout of 100 and more) of sora_menu_simple_ending.rel.
@@ -199,7 +199,7 @@ s32 scEnding::process() {
             if (gfSceneManager::getInstance()->m_memoryLayout >= 100) {
                 index = gfSceneManager::getInstance()->m_memoryLayout;
             }
-            fn_800151FC(m_archive, m_paths[index], Heaps::MenuResource, 0, 0, 0xFF);
+            readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(m_archive, m_paths[index], Heaps::MenuResource, 0, 0, 0xFF);
             if (gfSceneManager::getInstance()->m_memoryLayout < 100) {
                 m_movie->load(movieNo);
             }

@@ -110,7 +110,7 @@ namespace jj_668C {
 extern "C" {
 void readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(void* self, const char* name, int heap, int a, int b);
 void* getGlobalRecordMenuDatap__10GameGlobalFv(void* global);
-void fn_800151FC(void* self, const char* name, int heap, int a, int b, int c);
+void readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(void* self, const char* name, int heap, int a, int b, int c);
 void* getInstance__9itManagerFv();
 void loadMenuSound__6muMenuFv();
 
@@ -148,7 +148,7 @@ void fn_2_668C(u8* self) {
         readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(dst, name, 0x2b, 0, 0);
     }
 
-    fn_800151FC(self + 0x154, (const char*)(base + 0xe4), 0x2b, 0, 0, 0xff);
+    readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(self + 0x154, (const char*)(base + 0xe4), 0x2b, 0, 0, 0xff);
 
     {
         u8* itm = (u8*)getInstance__9itManagerFv();

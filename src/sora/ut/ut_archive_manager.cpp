@@ -37,7 +37,7 @@ gfArchive* fn_800137C0(gfArchive* archive, Heaps::HeapType heap, gfArchive* sour
 gfArchiveString fn_800146F0(const char* path);
 gfArchiveString fn_80014480(const char* path);
 u32 fn_80014ED4(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset);
-u32 fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
+u32 readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 u32 fn_8001583C(gfArchive* archive);
 u32 fn_8001588C(gfArchive* archive);
 }
@@ -144,7 +144,7 @@ u32 utArchiveManager::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, 
             archive = new (heap) gfArchive();
             if (strstr(path, ".lst") == nullptr) {
                 if (async == true) {
-                    result = fn_800151FC(archive, path, heap, offset, size, id);
+                    result = readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(archive, path, heap, offset, size, id);
                 } else {
                     result = fn_80014ED4(archive, path, heap, offset);
                 }

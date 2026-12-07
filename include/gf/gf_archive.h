@@ -86,7 +86,8 @@ public:
 #ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
             u16 m_padC;
             u16 m_nodeCount;
-            u32 m_unk10;
+            // HYPOTHESIS: the archive a clone was copied from (the cloning constructor sets it, then clears it).
+            gfArchive* m_unk10;
 #else
             u8 _padC[0x2];
             // HYPOTHESIS: copy of the file header node count.
@@ -134,7 +135,8 @@ public:
 
     // 120
     gfArchive();
-    gfArchive(HeapType heap, int* unk1);
+    // HYPOTHESIS: copies the file image of source into the given heap.
+    gfArchive(HeapType heap, gfArchive* source);
 #ifndef GF_ARCHIVE_NOTIFIER_LAYOUT
     virtual void notify(int unk1, gfFileIORequest* unk2);
 #endif
@@ -143,6 +145,8 @@ public:
     void* getData(ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId);
     void* getData(int groupID, ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId);
     void setFileImage(void* data, int nodeSize, HeapType heapType);
+    bool readFileRequest(const char* path, HeapType heapType, int cached, bool useSubHeap, HeapType subHeapType);
+    bool readFileRequestWithCheck(const char* path, void* buffer, int cached);
     void update();
     void setFileImageInternalSub(void* data, int nodeSize, void* heap);
     void createEntryArrayAll(gfArchiveFileHeader* header, void* heap);

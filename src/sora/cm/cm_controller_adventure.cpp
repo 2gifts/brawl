@@ -64,6 +64,45 @@ void cmAdventureController::resetTarget() {
     _80 = zero;
 }
 
+void cmAdventureController::correct_lockzone(Vec2f* pos) {
+    float halfW = 0.5f * unk98;
+    float halfH = 0.5f * unk9C;
+    Vec2f p(pos->m_x, pos->m_y);
+    clAABBox2D box;
+    float left = p.m_x - halfW;
+    float bottom = p.m_y - halfH;
+    float top = p.m_y + halfH;
+    float right = p.m_x + halfW;
+    box.m_unk1 = left;
+    box.m_unk2 = bottom;
+    box.m_unk3 = right;
+    box.m_unk4 = top;
+    CameraController* cc = CameraController::getInstance();
+    clSegment2D segments[4] = {
+        clSegment2D(Vec2f(cc->m_stageCameraBounds.m_left, cc->m_stageCameraBounds.m_up),
+                    Vec2f(cc->m_stageCameraBounds.m_left, cc->m_stageCameraBounds.m_down)),
+        clSegment2D(Vec2f(cc->m_stageCameraBounds.m_left, cc->m_stageCameraBounds.m_down),
+                    Vec2f(cc->m_stageCameraBounds.m_right, cc->m_stageCameraBounds.m_down)),
+        clSegment2D(Vec2f(cc->m_stageCameraBounds.m_right, cc->m_stageCameraBounds.m_down),
+                    Vec2f(cc->m_stageCameraBounds.m_right, cc->m_stageCameraBounds.m_up)),
+        clSegment2D(Vec2f(cc->m_stageCameraBounds.m_right, cc->m_stageCameraBounds.m_up),
+                    Vec2f(cc->m_stageCameraBounds.m_left, cc->m_stageCameraBounds.m_up)),
+    };
+    Vec2f half(halfW, halfH);
+    for (int i = 0; i < 4; i++) {
+        if (box.checkIntersect(segments[i])) {
+            correctSub(segments[i], p, half);
+        }
+    }
+    if (unk98 > cc->m_stageCameraBounds.m_right - cc->m_stageCameraBounds.m_left) {
+        p.m_x = cc->m_stageCameraBounds.m_left + 0.5f * (cc->m_stageCameraBounds.m_right - cc->m_stageCameraBounds.m_left);
+    }
+    if (unk9C > cc->m_stageCameraBounds.m_up - cc->m_stageCameraBounds.m_down) {
+        p.m_y = cc->m_stageCameraBounds.m_down + 0.5f * (cc->m_stageCameraBounds.m_up - cc->m_stageCameraBounds.m_down);
+    }
+    *pos = p;
+}
+
 cmAdventureFreeController::cmAdventureFreeController() {
     unkB_3 = 1;
 }
@@ -210,7 +249,7 @@ struct Object { char pad[0x98]; float width, height; Mesh* mesh; };
 
 extern "C" int checkIntersect1__10clAABBox2DCFRC10clAABBox2D(Box*, Box*);
 extern "C" int checkIntersect__10clAABBox2DCFRC11clSegment2D(Box*, Box*);
-extern "C" void fn_800A46B4(Object*, Box*, Vec2*, Vec2*);
+extern "C" void correctSub__21cmAdventureControllerFRC11clSegment2DR5Vec2fRC5Vec2f(Object*, Box*, Vec2*, Vec2*);
 extern "C" float lbl_805A1FA0;
 extern "C" float lbl_805A1FCC;
 
@@ -274,7 +313,7 @@ extern "C" void fn_800A4BE4(Object* self, Vec2* arg) {
                             edge.max.set(p + 1);
                         }
                         if (checkIntersect__10clAABBox2DCFRC11clSegment2D(&box, &edge))
-                            fn_800A46B4(self, &edge, &pos, &half);
+                            correctSub__21cmAdventureControllerFRC11clSegment2DR5Vec2fRC5Vec2f(self, &edge, &pos, &half);
                     }
                 }
             }

@@ -11,7 +11,7 @@
 #include <types.h>
 
 // Loads an archive file into an archive object (main.dol, not named yet).
-extern "C" void fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
+extern "C" void readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 
 scBoot* scBoot::create() {
     return new (Heaps::GlobalMode) scBoot("scBoot");
@@ -26,7 +26,7 @@ s32 scBoot::process() {
     case 0:
         CameraController::getInstance()->changeInput(CameraController::MenuFixed);
         m_archive = new (Heaps::MenuInstance) gfArchive();
-        fn_800151FC(m_archive, "/menu/boot/Boot.pac", Heaps::MenuResource, 0, 0, 0xFF);
+        readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(m_archive, "/menu/boot/Boot.pac", Heaps::MenuResource, 0, 0, 0xFF);
         m_nandTask = muBootNandTask::create();
         m_nandTask->initialize();
         m_networkTask = muBootNetworkTask::create();

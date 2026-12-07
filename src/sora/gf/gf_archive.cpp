@@ -7,6 +7,7 @@
 #include <revolution/BASE/PPCArch.h>
 #include <types.h>
 #include <ec/ec_mgr.h>
+#include <gf/gf_file_io.h>
 
 void* gfArchive::getData(ARCNodeType nodeType, int fileIndex, u16 archiveId) {
     int nodeSize;
@@ -15,7 +16,8 @@ void* gfArchive::getData(ARCNodeType nodeType, int fileIndex, u16 archiveId) {
 }
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
-unsigned char lbl_8059FF98[0x8] __attribute__((aligned(4))) = { 0 };
+// The flag the read requests test is its first byte; an aligned attribute here changes their register allocation.
+unsigned char lbl_8059FF98[0x8] = { 0 };
 
 void gfArchiveEntryArray::release(u32 index) {
     if (unk8[index].unk5) {
@@ -681,4 +683,243 @@ gfArchive::~gfArchive() {
     unk9 = false;
     m_flag6 = true;
     g_gfArchiveManager->remove(this);
+}
+
+// Same as GFARC_CLEAR_LEVEL, with its own loop counter per level.
+#define GFARC_CLEAR_LEVEL_AT(node, cursor, flags, counter)                          \
+    cursor = (u8*)node;                                                             \
+    flags = (u8*)node + 13;                                                         \
+    for (counter = 0; counter < node->unk2; flags += 16, cursor += 16, counter++) { \
+        if ((*flags >> 7) & 1) {                                                    \
+            gfHeapManager::free(*(void**)(cursor + 16));                            \
+            *(void**)(cursor + 16) = 0;                                             \
+            ((GfArcEntryFlags*)flags)->owned = 0;                                   \
+        }                                                                           \
+    }
+
+void gfArchive::setFileImage(void* data, int nodeSize, HeapType heapType) {
+    u32 index;
+    u32 index1;
+    u32 index3;
+    u8* flags3;
+    u8* cursor3;
+    u8* flags2;
+    u8* cursor2;
+    u32 index2;
+    u8* flags1;
+    u8* cursor1;
+    gfArchiveEntryArray* node;
+    u8* flags;
+    u8* cursor;
+    gfArchiveEntryArray* child1;
+    gfArchiveEntryArray* child2;
+    gfArchiveEntryArray* child3;
+    void* heap = gfHeapManager::getHeap(heapType);
+    if (m_fileImage != 0) {
+        if (m_hasEffects) {
+            releaseEffect();
+        }
+        if (unk9_1) {
+            gfHeapManager::free(m_fileImage);
+        }
+        m_fileImage = 0;
+    }
+    if (m_entryArray != 0) {
+        gfHeapManager::free(m_entryArray);
+        m_entryArray = 0;
+    } else {
+        node = m_entries;
+        if (node != 0) {
+            GFARC_CLEAR_LEVEL_AT(node, cursor, flags, index)
+            child1 = node->unk4;
+            if (child1 != 0) {
+                GFARC_CLEAR_LEVEL_AT(child1, cursor1, flags1, index1)
+                child2 = child1->unk4;
+                if (child2 != 0) {
+                    GFARC_CLEAR_LEVEL_AT(child2, cursor2, flags2, index2)
+                    child3 = child2->unk4;
+                    if (child3 != 0) {
+                        GFARC_CLEAR_LEVEL_AT(child3, cursor3, flags3, index3)
+                        if (child3->unk4 != 0) {
+                            child3->unk4->release();
+                        }
+                        gfHeapManager::free(child3);
+                    }
+                    gfHeapManager::free(child2);
+                }
+                gfHeapManager::free(child1);
+            }
+            gfHeapManager::free(node);
+        }
+    }
+    m_entries = 0;
+    m_hasEntryArrays = false;
+    unk9 = false;
+    setFileImageInternalSub(data, nodeSize, heap);
+}
+
+bool gfArchive::readFileRequest(const char* path, HeapType heapType, int cached, bool useSubHeap, HeapType subHeapType) {
+    u32 index;
+    u32 index1;
+    u32 index3;
+    u8* flags3;
+    u8* cursor3;
+    u8* flags2;
+    u8* cursor2;
+    u32 index2;
+    u8* flags1;
+    u8* cursor1;
+    gfArchiveEntryArray* node;
+    u8* flags;
+    u8* cursor;
+    gfArchiveEntryArray* child1;
+    gfArchiveEntryArray* child2;
+    gfArchiveEntryArray* child3;
+    bool result;
+    void* heap = gfHeapManager::getHeap(heapType);
+    void* subHeap = 0;
+    if (useSubHeap == true) {
+        subHeap = gfHeapManager::getHeap(subHeapType);
+    }
+    unk9 = false;
+    m_state = 1;
+    if (m_Heap == 0) {
+        m_Heap = heap;
+    }
+    m_flag7 = useSubHeap;
+    m_unk18 = (u32)subHeap;
+    strncpy(m_archiveFilePath, path, 64);
+    if (lbl_8059FF98[0]) {
+        result = m_requestHandle.read(path, (const void*)heap, 0);
+    } else {
+        if (m_fileImage != 0) {
+            if (m_hasEffects) {
+                releaseEffect();
+            }
+            if (unk9_1) {
+                gfHeapManager::free(m_fileImage);
+            }
+            m_fileImage = 0;
+        }
+        if (m_entryArray != 0) {
+            gfHeapManager::free(m_entryArray);
+            m_entryArray = 0;
+        } else {
+            node = m_entries;
+            if (node != 0) {
+                GFARC_CLEAR_LEVEL(node, cursor, flags, index2)
+                child1 = node->unk4;
+                if (child1 != 0) {
+                    GFARC_CLEAR_LEVEL(child1, cursor1, flags1, index2)
+                    child2 = child1->unk4;
+                    if (child2 != 0) {
+                        GFARC_CLEAR_LEVEL(child2, cursor2, flags2, index2)
+                        child3 = child2->unk4;
+                        if (child3 != 0) {
+                            GFARC_CLEAR_LEVEL(child3, cursor3, flags3, index2)
+                            if (child3->unk4 != 0) {
+                                child3->unk4->release();
+                            }
+                            gfHeapManager::free(child3);
+                        }
+                        gfHeapManager::free(child2);
+                    }
+                    gfHeapManager::free(child1);
+                }
+                gfHeapManager::free(node);
+            }
+        }
+        m_entries = 0;
+        m_hasEntryArrays = false;
+        unk9 = false;
+        m_requestHandle.setNotify(&m_unk74);
+        if (cached) {
+            result = m_requestHandle.readRequestCached(path, (const void*)heap, 0, 0);
+        } else {
+            result = m_requestHandle.readRequest(path, (const void*)heap, 0, 0);
+        }
+    }
+    unk9_1 = true;
+    return result;
+}
+
+bool gfArchive::readFileRequestWithCheck(const char* path, void* buffer, int cached) {
+    u32 index;
+    u32 index1;
+    u32 index3;
+    u8* flags3;
+    u8* cursor3;
+    u8* flags2;
+    u8* cursor2;
+    u32 index2;
+    u8* flags1;
+    u8* cursor1;
+    gfArchiveEntryArray* node;
+    u8* flags;
+    u8* cursor;
+    gfArchiveEntryArray* child1;
+    gfArchiveEntryArray* child2;
+    gfArchiveEntryArray* child3;
+    bool result;
+    bool ok;
+    result = false;
+    if (!gfFileIO::checkFile(path)) {
+        m_returnStatus = 0x11;
+    } else {
+    unk9 = false;
+    m_state = 1;
+    strncpy(m_archiveFilePath, path, 64);
+    if (lbl_8059FF98[0]) {
+        ok = m_requestHandle.read(path, buffer, 0);
+    } else {
+        if (m_fileImage != 0) {
+            if (m_hasEffects) {
+                releaseEffect();
+            }
+            if (unk9_1) {
+                gfHeapManager::free(m_fileImage);
+            }
+            m_fileImage = 0;
+        }
+        if (m_entryArray != 0) {
+            gfHeapManager::free(m_entryArray);
+            m_entryArray = 0;
+        } else {
+            node = m_entries;
+            if (node != 0) {
+                GFARC_CLEAR_LEVEL(node, cursor, flags, index2)
+                child1 = node->unk4;
+                if (child1 != 0) {
+                    GFARC_CLEAR_LEVEL(child1, cursor1, flags1, index2)
+                    child2 = child1->unk4;
+                    if (child2 != 0) {
+                        GFARC_CLEAR_LEVEL(child2, cursor2, flags2, index2)
+                        child3 = child2->unk4;
+                        if (child3 != 0) {
+                            GFARC_CLEAR_LEVEL(child3, cursor3, flags3, index2)
+                            if (child3->unk4 != 0) {
+                                child3->unk4->release();
+                            }
+                            gfHeapManager::free(child3);
+                        }
+                        gfHeapManager::free(child2);
+                    }
+                    gfHeapManager::free(child1);
+                }
+                gfHeapManager::free(node);
+            }
+        }
+        m_entries = 0;
+        m_hasEntryArrays = false;
+        unk9 = false;
+        m_requestHandle.setNotify(&m_unk74);
+        if (cached) {
+            ok = m_requestHandle.readRequestCached(path, buffer, 0, 0);
+        } else {
+            ok = m_requestHandle.readRequest(path, buffer, 0, 0);
+        }
+    }
+    result = ok;
+    }
+    return result;
 }

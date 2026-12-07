@@ -20,7 +20,7 @@
 #include <ph/ph_container.h>
 
 extern "C" void fn_802CB484(hkCollisionDispatcher*);
-extern "C" void fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
+extern "C" void readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 extern "C" void fn_8009DEE8();
 extern IfCoinShooter* lbl_805A0310;
 

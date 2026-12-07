@@ -11,7 +11,7 @@
 #include <types.h>
 
 // The loading of the pack with the lines of the table (archive, path, heap, offset, size, id).
-extern "C" void fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
+extern "C" void readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 // nw4r::g3d::ScnMdlExpand::Construct(allocator, size, capacity, base model) and PushBack(object, node name)
 extern "C" nw4r::g3d::G3dObj* Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(MEMAllocator* allocator, u32* size,
                                                                                                          int capacity, void* scnMdl);
@@ -55,7 +55,7 @@ muTourTable::muTourTable(nw4r::g3d::ResFile* texRes, int priority) {
     m_group = NULL;
     m_archiveReady = false;
     m_archive = new (Heaps::MenuResource) gfArchive;
-    fn_800151FC(m_archive, "/menu/tournament/TourLine.pac", Heaps::MenuResource, 0, 0, 0xFF);
+    readFileRequest__9gfArchiveFPCcQ25Heaps8HeapTypeibQ25Heaps8HeapType(m_archive, "/menu/tournament/TourLine.pac", Heaps::MenuResource, 0, 0, 0xFF);
     if (m_texRes == NULL) {
         m_texReady = false;
         m_texFile.readRequest("/menu/common/StockFaceTex.brres", Heaps::MenuResource, 0, 0);
