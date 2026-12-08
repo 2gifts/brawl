@@ -73,7 +73,7 @@ public:
     bool getNextLineWork(const Vec2f& pos, grCollisionLineWork* out) const;
     Vec2f getNearSegmetPos(const Vec2f& pos) const;
     Vec2f getFarSegmetPos(const Vec2f& pos) const;
-    Vec2f getNormalVec();
+    Vec2f getNormalVec() const;
     bool getPosXDownLine(float x, grCollisionLineWork* out) const;
     bool getPosXDownLinePre(float x, grCollisionLineWork* out) const;
     bool getPosXUpLine(float x, grCollisionLineWork* out) const;

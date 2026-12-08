@@ -347,11 +347,10 @@ Vec2f grCollisionLineWork::getFarSegmetPos(const Vec2f& pos) const {
     return segment.m_p1Pos;
 }
 
-Vec2f grCollisionLineWork::getNormalVec() {
+Vec2f grCollisionLineWork::getNormalVec() const {
     clSegment2D segment;
     m_collision->getSegment(&segment, m_collisionLine);
-    Vec2f dir = segment.m_p1Pos - segment.m_p0Pos;
-    return Vec2f(-dir.m_y, dir.m_x);
+    return segment.getNormal();
 }
 
 int grCollisionLineWork::getFarSegmetIndex(const Vec2f& pos) const {
