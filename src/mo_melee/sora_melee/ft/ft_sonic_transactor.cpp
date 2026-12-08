@@ -1,3 +1,9 @@
+#include <so/work/so_work_manage_module_impl.h>
+#include <so/posture/so_posture_module_impl.h>
+#include <so/collision/so_collision_log.h>
+#include <so/collision/so_collision_hit_module_impl.h>
+#include <so/so_external_value_accesser.h>
+#include <gf/gf_task_scheduler.h>
 #include <StaticAssert.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_entry.h>
@@ -79,4 +85,34 @@ void ftSonicTransactor::processCollision(soModuleAccesser* moduleAccesser) {
             moduleAccesser->getWorkManageModule().offFlag(0x22000010);
         }
     }
+}
+
+// Kirby's copy in status 0x112: remember the centre of the hurtbox hit (work floats 0x21000004/5, flag 0x22000010),
+// keeping the one closer to the fighter when several are hit.
+void ftSonicTransactor::notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    if (collisionLog == NULL) {
+        return;
+    }
+    if (g_ftKirbyCopyAbilityIdConverter.convCorrectToOrigId(0, moduleAccesser->getStatusModule().getStatusKind(), moduleAccesser, true) != 0x112) {
+        return;
+    }
+    StageObject* target = dynamic_cast<StageObject*>(gfTaskScheduler::getInstance()->getTask(static_cast<u32>(collisionLog->m_taskId)));
+    if (target == NULL) {
+        return;
+    }
+    Vec3f center = soExternalValueAccesser::getCollisionHitModule(target)->getCenterPos(collisionLog->m_collsionIndex, collisionLog->_35);
+    bool update = true;
+    if (moduleAccesser->getWorkManageModule().isFlag(0x22000010)) {
+        update = false;
+        Vec2f last(moduleAccesser->getWorkManageModule().getFloat(0x21000004), moduleAccesser->getWorkManageModule().getFloat(0x21000005));
+        float lastDist = (Vec2f(moduleAccesser->getPostureModule().getPos()) - last).length();
+        if ((Vec2f(moduleAccesser->getPostureModule().getPos()) - Vec2f(center)).length() < lastDist) {
+            update = true;
+        }
+    }
+    if (update) {
+        moduleAccesser->getWorkManageModule().setFloat(center.m_x, 0x21000004);
+        moduleAccesser->getWorkManageModule().setFloat(center.m_y, 0x21000005);
+    }
+    moduleAccesser->getWorkManageModule().onFlag(0x22000010);
 }
