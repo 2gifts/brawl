@@ -2922,7 +2922,7 @@ extern "C" {
 extern const f32 lbl_27_rodata_2CF0[];
 void* getWeaponMgr__5aiMgrFv(void);
 AiQueryEntry* getWeapon__11aiWeaponMgrFUl(void*, s32);
-AiFighterState* get_aiStat__5aiMgrFP8aiChrIdx(s8*);
+AiFighterState* get_aiStat__5aiMgrFPC8aiChrIdx(s8*);
 void change_md__7aiInputFiPvii(AiInput*, s32, s8*, u32, s32);
 AiEnv* getFloorBlk__8aiWeaponFv(void*);
 s32 getItKind__8aiWeaponFv(void*);
@@ -2955,8 +2955,8 @@ extern "C" s32 fn_27_2037A4(AiInput* self, f32* stick, u32* buttons) {
     BcRet bc;
 
     entry = getWeapon__11aiWeaponMgrFUl(getWeaponMgr__5aiMgrFv(), self->unk84);
-    fs = get_aiStat__5aiMgrFP8aiChrIdx(&self->fighterId);
-    get_aiStat__5aiMgrFP8aiChrIdx(&self->targetId);
+    fs = get_aiStat__5aiMgrFPC8aiChrIdx(&self->fighterId);
+    get_aiStat__5aiMgrFPC8aiChrIdx(&self->targetId);
 
     if (self->unk50 == 0) {
         *self->unk44 = c[0];
