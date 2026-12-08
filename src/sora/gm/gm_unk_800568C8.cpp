@@ -1064,3 +1064,302 @@ extern "C" void gmCheckSoftList__Fv(void) {
 }
 }
 
+
+namespace {
+void gmCheckRareUP() {
+    if (!(gmGetRecFigureRareBit() & 4)) {
+        bool ok = false;
+        if (gmCheckAllFigureExistRare(1) == true) {
+            ok = true;
+        }
+        if (gmCheckAllFigureExistRare(3) == true) {
+            ok = true;
+        }
+        for (int i = 0; i < 35; i++) {
+            if (g_GameGlobal->getGlobalRecordCharaNumDatap(i)->unk9C_b10) {
+                ok = true;
+                break;
+            }
+        }
+        if (g_GameGlobal->m_record->m_unk804_31) {
+            ok = true;
+        }
+        if (ok == true) {
+            gmSetRecFigureRareBit(4);
+        }
+    }
+    if (!(gmGetRecFigureRareBit() & 8)) {
+        bool ok = false;
+        if (gmCheckAllFigureExistRare(2) == true) {
+            ok = true;
+        }
+        if (gmCheckAllFigureExistRare(4) == true) {
+            ok = true;
+        }
+        if (gmGetVsMeleeTotalCount() >= 200) {
+            ok = true;
+        }
+        if (ok == true) {
+            gmSetRecFigureRareBit(8);
+        }
+    }
+    if (!(gmGetRecFigureRareBit() & 0x10)) {
+        bool ok = false;
+        if (gmCheckAllFigureExistRare(3) == true) {
+            ok = true;
+        }
+        int count = 0;
+        int i = 0;
+        while (i < 14) {
+            u32* flags = g_GameGlobal->getCharaAppFlag();
+            int bit = i * 3 + 1;
+            if (flags[bit / 32] & (1 << (bit % 32))) {
+                i++;
+                count++;
+            } else {
+                break;
+            }
+        }
+        if (count >= 14) {
+            ok = true;
+        }
+        if (ok == true) {
+            gmSetRecFigureRareBit(0x10);
+        }
+    }
+    if (!(gmGetRecFigureRareBit() & 0x20)) {
+        bool ok = false;
+        if ((u32)gmGetKindCountFigureExist() >= 350) {
+            ok = true;
+        }
+        if (ok == true) {
+            gmSetRecFigureRareBit(0x20);
+        }
+    }
+    if (!(gmGetRecSealRareBit() & 8)) {
+        if (gmGetVsMeleeTotalCount() >= 200) {
+            gmSetRecSealRareBit(8);
+        }
+    }
+}
+}
+
+// checkSystem (gm_hide_lib.o, not yet decompiled), called by its placeholder name. The gm_hide_lib checks below
+// (checkEvent, checkHomerun, checkKumite, checkStage, checkTarget) keep their int stand-in signatures; the image
+// compares their results unsigned, as with the bool checks, hence the 1U.
+extern "C" int fn_8005925C(int condition);
+extern "C" int fn_80058320(int condition);
+extern "C" int fn_80058544(int condition);
+extern "C" int fn_800589C8(int condition);
+extern "C" int fn_80058C48(int condition);
+extern "C" int fn_80058F64(int condition);
+
+namespace {
+void gmCheckClearGetCondition() {
+    for (int pass = 0; pass < 3; pass++) {
+        bool opened = false;
+        for (int index = 0; index < 128; index++) {
+            if (!isClearGetterOpen(index)) {
+                bool satisfied = false;
+                switch (index) {
+            case 46:
+                if (g_GameGlobal->getGlobalRecordCharaNumDatap(5)->unk98 >= 20) {
+                    satisfied = true;
+                }
+                break;
+            case 15:
+                if (g_GameGlobal->getGlobalRecordCharaNumDatap(1)->unk98 >= 20) {
+                    satisfied = true;
+                }
+                break;
+            case 16:
+                if (g_GameGlobal->getGlobalRecordCharaNumDatap(9)->unk98 >= 10) {
+                    satisfied = true;
+                }
+                break;
+            case 9:
+                if (g_GameGlobal->getGlobalRecordCharaNumDatap(8)->unk98 >= 3) {
+                    satisfied = true;
+                }
+                break;
+            case 52:
+                if (g_GameGlobal->getGlobalRecordCharaNumDatap(32)->unk98 >= 10) {
+                    satisfied = true;
+                }
+                break;
+            case 24:
+            case 27:
+            case 34:
+            case 44:
+            case 60:
+            case 65:
+            case 95:
+            case 98:
+                if (checkAllstar(index) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 0:
+            case 23:
+            case 36:
+            case 61:
+            case 90:
+            case 101:
+            case 103:
+            case 127:
+                if (checkBossBattle(index) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 5:
+            case 7:
+            case 37:
+            case 41:
+            case 45:
+            case 62:
+            case 120:
+                if (checkSimple(index) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 14:
+            case 40:
+            case 43:
+            case 47:
+            case 69:
+            case 71:
+            case 76:
+            case 80:
+            case 85:
+            case 86:
+            case 94:
+            case 109:
+            case 114:
+            case 118:
+                if (fn_80058320(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 12:
+            case 13:
+            case 38:
+            case 75:
+            case 87:
+            case 93:
+            case 105:
+            case 123:
+            case 124:
+                if (fn_80058544(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 2:
+            case 26:
+            case 39:
+            case 72:
+            case 79:
+            case 81:
+            case 91:
+            case 115:
+            case 119:
+            case 122:
+                if (checkMeleeEtc(index) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 6:
+            case 20:
+            case 63:
+            case 68:
+            case 82:
+            case 84:
+            case 96:
+            case 116:
+            case 121:
+                if (fn_800589C8(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 10:
+            case 17:
+            case 19:
+            case 21:
+            case 28:
+            case 49:
+            case 50:
+            case 55:
+            case 73:
+            case 78:
+            case 110:
+            case 111:
+            case 112:
+            case 113:
+                if (fn_80058C48(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 4:
+            case 8:
+            case 11:
+            case 18:
+            case 22:
+            case 29:
+            case 31:
+            case 35:
+            case 42:
+            case 56:
+            case 58:
+            case 67:
+            case 70:
+            case 74:
+            case 77:
+            case 88:
+            case 97:
+            case 99:
+            case 104:
+            case 106:
+                if (fn_80058F64(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 33:
+            case 108:
+                if (checkTraining(index) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 1:
+            case 3:
+            case 25:
+            case 30:
+            case 32:
+            case 48:
+            case 51:
+            case 54:
+            case 59:
+            case 64:
+            case 83:
+            case 89:
+            case 92:
+            case 100:
+            case 102:
+            case 107:
+            case 125:
+            case 126:
+                if (fn_8005925C(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+                }
+                if (satisfied) {
+                    setClearGetterOpen(index);
+                    opened = true;
+                }
+            }
+        }
+        if (!opened) {
+            break;
+        }
+    }
+}
+}
