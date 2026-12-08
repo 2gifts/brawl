@@ -16827,6 +16827,7 @@ CC008000:WGPIPE
 27,1,38730:set__21soCollisionAttackPartFP12newCollision
 27,1,38988:resetStatus__21soCollisionAttackPartFv
 27,1,38994:setTargetCategory__21soCollisionAttackPartFUl
+27,1,389E0:update__21soCollisionAttackPartFfP16soModuleAccesserP25soCollisionShieldPartUnitiUlP5Vec3fP5Vec3f
 27,1,38C68:__ct__8clTargetFv
 27,1,38C78:__dt__8clTargetFv
 27,1,38CB8:__dt__26soArrayVector<8clTarget,7>Fv
