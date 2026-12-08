@@ -227,17 +227,21 @@ namespace {
 
 // HYPOTHESIS: normalize that falls back to +Y when the input has a NaN
 // component or is zero (the target tests isnan on each component first).
-inline void VEC3NormalizeGuarded(math::VEC3* pVec) {
-    const math::VEC3 def(0.0f, 1.0f, 0.0f);
+inline void VEC3Guard(math::VEC3* pVec, f32 dx, f32 dy, f32 dz) {
+    const math::VEC3 def(dx, dy, dz);
     bool nanFlag = false;
     if (isnan(pVec->x) || isnan(pVec->y) || isnan(pVec->z)) {
         nanFlag = true;
     }
     const math::VEC3* pSrc = nanFlag ? &def : pVec;
     *pVec = *pSrc;
-    const bool isZero = pSrc->x == 0.0f && pSrc->y == 0.0f && pSrc->z == 0.0f;
+    const bool isZero = pVec->x == 0.0f && pVec->y == 0.0f && pVec->z == 0.0f;
     const math::VEC3* pFin = isZero ? &def : pVec;
     *pVec = *pFin;
+}
+
+inline void VEC3NormalizeGuarded(math::VEC3* pVec) {
+    VEC3Guard(pVec, 0.0f, 1.0f, 0.0f);
     math::VEC3Normalize(pVec, pVec);
 }
 
@@ -281,10 +285,13 @@ void Calc_BILLBOARD_PERSP_STD(math::MTX34* pViewPos,
     math::VEC3 vy(pViewPos->_01, pViewPos->_11, pViewPos->_21);
     math::VEC3 vz(-pViewPos->_03, -pViewPos->_13, -pViewPos->_23);
 
-    VEC3NormalizeGuarded(&vz);
+    VEC3Guard(&vz, 0.0f, 0.0f, 1.0f);
+    VEC3Guard(&vy, 0.0f, 1.0f, 0.0f);
+    math::VEC3Normalize(&vz, &vz);
     math::VEC3Cross(&vx, &vy, &vz);
 
-    VEC3NormalizeGuarded(&vx);
+    VEC3Guard(&vx, 1.0f, 0.0f, 0.0f);
+    math::VEC3Normalize(&vx, &vx);
     math::VEC3Cross(&vy, &vz, &vx);
 
     if (uniformScale) {
@@ -373,10 +380,13 @@ void Calc_BILLBOARD_PERSP_ROT(math::MTX34* pViewPos,
         vy.z = pModelMtxArray[id]._21;
     }
 
-    VEC3NormalizeGuarded(&vz);
+    VEC3Guard(&vz, 0.0f, 0.0f, 1.0f);
+    VEC3Guard(&vy, 0.0f, 1.0f, 0.0f);
+    math::VEC3Normalize(&vz, &vz);
     math::VEC3Cross(&vx, &vy, &vz);
 
-    VEC3NormalizeGuarded(&vx);
+    VEC3Guard(&vx, 1.0f, 0.0f, 0.0f);
+    math::VEC3Normalize(&vx, &vx);
     math::VEC3Cross(&vy, &vz, &vx);
 
     if (uniformScale) {
@@ -406,7 +416,8 @@ void Calc_BILLBOARD_Y(math::MTX34* pViewPos, const math::MTX34* pModelMtxArray,
 
     vy *= invSY;
 
-    VEC3NormalizeGuarded(&vx);
+    VEC3Guard(&vx, 1.0f, 0.0f, 0.0f);
+    math::VEC3Normalize(&vx, &vx);
     math::VEC3Cross(&vz, &vx, &vy);
 
     if (uniformScale) {
@@ -434,9 +445,12 @@ void Calc_BILLBOARD_PERSP_Y(math::MTX34* pViewPos,
     f32 invSY = math::FInv(sy);
 
     vy *= invSY;
+    VEC3Guard(&vz, 0.0f, 0.0f, 1.0f);
+    VEC3Guard(&vy, 0.0f, 1.0f, 0.0f);
     math::VEC3Cross(&vx, &vy, &vz);
 
-    VEC3NormalizeGuarded(&vx);
+    VEC3Guard(&vx, 1.0f, 0.0f, 0.0f);
+    math::VEC3Normalize(&vx, &vx);
     math::VEC3Cross(&vz, &vx, &vy);
 
     if (uniformScale) {

@@ -226,11 +226,12 @@ void GXInitTexObj(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXTexFm
         SET_REG_FIELD(t->mode0, 3, 5, 4);
     }
 
+    t->fmt = format;
     SET_REG_FIELD(t->image0, 10, 0, width - 1);
     SET_REG_FIELD(t->image0, 10, 10, height - 1);
-    SET_REG_FIELD(t->image3, 24, 0, (u32)image_ptr >> 5);
-    t->fmt = format;
-    SET_REG_FIELD(t->image0, 4, 20, format);
+    SET_REG_FIELD(t->image0, 4, 20, format & 0xF);
+    imageBase = ((u32)image_ptr >> 5) & 0x00FFFFFF;
+    SET_REG_FIELD(t->image3, 24, 0, imageBase);
 
     switch (format & 0xF) {
     case GX_TF_I4:
@@ -271,9 +272,8 @@ void GXInitTexObj(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXTexFm
         break;
     }
 
+    t->loadCnt = (((width + (1 << rowT) - 1) >> rowT) * ((height + (1 << colT) - 1) >> colT)) & 0x7FFF;
     t->flags |= 2;
-    imageBase = (((width + (1 << rowT) - 1) >> rowT) * ((height + (1 << colT) - 1) >> colT));
-    t->loadCnt = imageBase & 0x7FFF;
 }
 
 void GXInitTexObjCI(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXCITexFmt format, GXTexWrapMode wrap_s, GXTexWrapMode wrap_t,
@@ -593,7 +593,6 @@ void __SetSURegs(u32 tmap, u32 tcoord) {
 void __GXSetSUTexRegs(void) {
     u32* pt;
     u32 nStages;
-    GXData* g2;
     u32 nIndStages;
     u32 tmap;
     u32 i;
@@ -628,18 +627,18 @@ void __GXSetSUTexRegs(void) {
             }
         }
 
-        g2 = gx;
-        pt = g2->tref;
         for (i = 0; i < nStages; i++) {
-            tmap = g2->texmapId[i] & ~0x100;
-
-            if (i & 1) {
-                tcoord = (pt[i / 2] >> 15) & 7;
-            } else {
-                tcoord = (pt[i / 2] >> 3) & 7;
+            pt = &gx->tref[i / 2];
+            tmap = gx->texmapId[i] & ~0x100;
+            {
+                if (i & 1) {
+                    tcoord = (*pt >> 15) & 7;
+                } else {
+                    tcoord = (*pt >> 3) & 7;
+                }
             }
 
-            if (tmap != 0xFF && !(gx->tcsManEnab & (1 << tcoord)) && (g2->tevTcEnab & (1 << i))) {
+            if (tmap != 0xFF && !(gx->tcsManEnab & (1 << tcoord)) && (gx->tevTcEnab & (1 << i))) {
                 __SetSURegs(tmap, tcoord);
             }
         }
