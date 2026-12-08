@@ -103,8 +103,10 @@ soArrayVector<ftAnimCmdConvPtr, 287>::soArrayVector(s32 size);
 template <>
 soArrayVector<ftAnimCmdConvPtr, 293>::soArrayVector(s32 size);
 #endif
+#ifndef FT_DOL_ARRAY_295_WHOLE // ft_ike takes the whole 295-entry anim cmd class from sora_melee (declared below)
 template <>
 soArrayVector<ftAnimCmdConvPtr, 295>::soArrayVector(s32 size);
+#endif
 template <>
 soArrayVector<ftAnimCmdConvPtr, 314>::soArrayVector(s32 size);
 template <>
@@ -142,6 +144,10 @@ FT_DOL_ARRAY_VECTOR(soCollisionShieldPart, 9);
 
 // ft_ike
 FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 295);
+#ifdef FT_DOL_ARRAY_295_WHOLE
+FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 295);
+#endif
+
 FT_DOL_ARRAY_VECTOR(soCollisionSearchPart, 2);
 
 // ft_lucas
