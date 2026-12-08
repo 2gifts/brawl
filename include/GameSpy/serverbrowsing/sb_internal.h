@@ -90,7 +90,6 @@ void SBQueryEngineInit(SBQueryEngine* engine, int maxupdates, int queryversion, 
 void SBEngineHaltUpdates(SBQueryEngine* engine);                                           // SBQueryEngineClearQueue? (FIFO reset)
 void SBEngineCleanup(SBQueryEngine* engine);                                           // SBEngineCleanup
 void SBQueryEngineUpdateServer(SBQueryEngine* engine, SBServer server, int addfront, int querytype, int usequerychallenge);  // SBQueryEngineUpdateServer
-void fn_80388120(SBQueryEngine* engine, int processAll);                           // ProcessIncomingReplies
 void SBQueryEngineThink(SBQueryEngine* engine);                                           // SBQueryEngineThink
 void SBQueryEngineAddQueryKey(SBQueryEngine* engine, u8 keyid);                                 // SBQueryEngineAddQueryKey
 void SBQueryEngineRemoveServerFromFIFOs(SBQueryEngine* engine, SBServer server);                          // SBQueryEngineRemoveServerFromFIFOs

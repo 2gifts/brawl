@@ -33,7 +33,9 @@ typedef struct SBSClientState {
     int result;
     void* sake;
     int requestHandle;
-    unsigned char _10[8];
+    // HYPOTHESIS: the server time offset (OSGetTime() minus the server's time), split in its two words.
+    unsigned int serverTimeHi;
+    unsigned int serverTimeLo;
     int postHandle;
     int postType;
     void* postData;
@@ -43,8 +45,9 @@ typedef struct SBSClientState {
     void* buffer;
     unsigned int watchArg1;
     unsigned int dataSize;
-    int watchArg2;
-    int watchArg3;
+    // HYPOTHESIS: two five-word records the watching data response fills (the last two words are cleared).
+    int* watchArg2;
+    int* watchArg3;
     int fileId;
     void* encKey;
     int userParam;
@@ -520,7 +523,7 @@ int SBS_PostDataAsync(int type, void* data, int size, void* result) {
 }
 
 #pragma use_lmw_stmw reset
-int SBS_GetWatchingDataAsync(void* out, int arg1, int arg2, int arg3) {
+int SBS_GetWatchingDataAsync(void* out, int arg1, int* arg2, int* arg3) {
     int request = 0;
     DWC_Printf(4, lbl_80415790 + 0x88);
     if (!SBSIsIdle()) {
@@ -776,3 +779,144 @@ void RegisterFileIdToIndexedTable(void) {
 }
 #pragma fp_contract reset
 #pragma use_lmw_stmw reset
+
+extern u64 OSCalendarTimeToTicks(Cal* calendar);
+void* DWCi_EncSessionGetResponse(int* size);
+
+void HandleEncResponse(void) {
+    int size = 0;
+    unsigned int* response = DWCi_EncSessionGetResponse(&size);
+    unsigned int value;
+    int type;
+    int code;
+
+    value = response[0];
+    type = SBS_SWAP32(value);
+    value = response[1];
+    code = SBS_SWAP32(value);
+    switch (code) {
+    case -1:
+        DWC_Printf(8, lbl_80415790 + 0x17D);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 5;
+        break;
+    case -2:
+        DWC_Printf(8, lbl_80415790 + 0x1A9);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 6;
+        break;
+    case -3:
+        DWC_Printf(8, lbl_80415790 + 0x1D9);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 7;
+        break;
+    case -4:
+        DWC_Printf(8, lbl_80415790 + 0x20B);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 8;
+        break;
+    case -100:
+        DWC_Printf(8, lbl_80415790 + 0x23C);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 5;
+        break;
+    case -200:
+        DWC_Printf(8, lbl_80415790 + 0x26A);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 9;
+        break;
+    case -201:
+        DWC_Printf(8, lbl_80415790 + 0x298);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 10;
+        break;
+    case -300:
+        DWC_Printf(8, lbl_80415790 + 0x2C1);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 12;
+        break;
+    case -301:
+        DWC_Printf(8, lbl_80415790 + 0x2EF);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 12;
+        break;
+    default:
+        DWC_Printf(8, lbl_80415790 + 0x325);
+        lbl_8048E680.state = 0;
+        lbl_8048E680.result = 11;
+        break;
+    case 0:
+        switch (type) {
+        case 0:
+            lbl_8048E680.state = 6;
+            break;
+        case 1:
+            lbl_8048E680.state = 0;
+            lbl_8048E680.result = 0;
+            break;
+        case 2: {
+            Cal calendar;
+            u64 ticks;
+            u64 offset;
+            lbl_8048E680.watchArg2[3] = 0;
+            lbl_8048E680.watchArg2[4] = 0;
+            lbl_8048E680.watchArg3[3] = 0;
+            lbl_8048E680.watchArg3[4] = 0;
+            calendar.v[6] = 0;
+            calendar.v[7] = 0;
+            calendar.v[8] = 0;
+            calendar.v[9] = 0;
+            value = response[2];
+            lbl_8048E680.fileId = SBS_SWAP32(value);
+            value = response[3];
+            lbl_8048E680.dataSize = SBS_SWAP32(value);
+            value = response[4];
+            lbl_8048E680.watchArg2[2] = SBS_SWAP32(value);
+            value = response[5];
+            lbl_8048E680.watchArg2[1] = SBS_SWAP32(value);
+            value = response[6];
+            lbl_8048E680.watchArg2[0] = SBS_SWAP32(value);
+            value = response[7];
+            lbl_8048E680.watchArg3[2] = SBS_SWAP32(value);
+            value = response[8];
+            lbl_8048E680.watchArg3[1] = SBS_SWAP32(value);
+            value = response[9];
+            lbl_8048E680.watchArg3[0] = SBS_SWAP32(value);
+            value = response[10];
+            calendar.v[5] = SBS_SWAP32(value);
+            value = response[11];
+            calendar.v[4] = SBS_SWAP32(value);
+            value = response[12];
+            calendar.v[3] = SBS_SWAP32(value);
+            value = response[13];
+            calendar.v[2] = SBS_SWAP32(value);
+            value = response[14];
+            calendar.v[1] = SBS_SWAP32(value);
+            value = response[15];
+            calendar.v[0] = SBS_SWAP32(value);
+            ticks = OSCalendarTimeToTicks(&calendar);
+            offset = OSGetTime() - ticks;
+            lbl_8048E680.serverTimeLo = (unsigned int)offset;
+            lbl_8048E680.serverTimeHi = (unsigned int)(offset >> 32);
+            lbl_8048E680.state = 9;
+            break;
+        }
+        case 3: {
+            unsigned int i;
+            unsigned int* winCount;
+            for (i = 0; i < lbl_8048E680.userParam; i++) {
+                value = response[2 + i];
+                winCount = lbl_8048E680.winCountResult;
+                winCount[i] = SBS_SWAP32(value);
+            }
+            lbl_8048E680.state = 0;
+            lbl_8048E680.result = 0;
+            break;
+        }
+        default:
+            DWC_Printf(8, lbl_80415790 + 0x352);
+            break;
+        }
+        break;
+    }
+}
