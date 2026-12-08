@@ -378,7 +378,7 @@ void soStatusModuleImpl::notifyEventCollisionAttack(float power, const soCollisi
     }
 }
 
-bool soStatusModuleImpl::isCollisionAttackTarget(u32* collisionAttackCategory) {
+bool soStatusModuleImpl::isCollisionAttackTarget(u32* collisionAttackCategory) const {
     if (!m_isCollisionAttackOccer || m_collisionLog.m_taskId == (u32)-1) {
         return false;
     }

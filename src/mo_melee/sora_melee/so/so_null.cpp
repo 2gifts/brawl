@@ -538,9 +538,9 @@ soAreaEnviromentElementChecker* soAreaModuleNull::getEnviromentElementChecker() 
 soAreaContactLog* soAreaModuleNull::getAreaContactLog(int areaId, int index) { return NULL; }
 u32 soAreaModuleNull::getAreaContactCount(int) { return 0; }
 int soAreaModuleNull::getAreaIndexFromId(int) { return -1; }
-gfArea* soAreaModuleNull::getAreaInstance(u32 index) { return NULL; }
+gfArea* soAreaModuleNull::getAreaInstance(u32 index) const { return NULL; }
 bool soAreaModuleNull::isExistAreaInstance(int) { return false; }
-int soAreaModuleNull::getAreaId(u32 index) { return 0; }
+int soAreaModuleNull::getAreaId(u32 index) const { return 0; }
 void soAreaModuleNull::setAreaDbgColor(u32 index, GXColor) { }
 void soAreaModuleNull::setCenterX0(u32 index, bool) { }
 void soAreaModuleNull::setAreaShapeType(u32 index, soAreaInstance::ShapeType) { }
@@ -1135,8 +1135,8 @@ int soCollisionHitModuleNull::getPartSize(u32) { return 0; }
 float soCollisionHitModuleNull::getDurabilityMulFromAttackData(soCollisionAttackData*, u32) { return 0.0f; }
 int soCollisionHitModuleNull::getTotalStatus(u32) { return 0; }
 int soCollisionHitModuleNull::getStatus(u32, u32) { return 0; }
-int soCollisionHitModuleNull::getGlobal(u32) { return 3; }
-int soCollisionHitModuleNull::getInvincibleFrameGlobal(u32) { return 0; }
+int soCollisionHitModuleNull::getGlobal(u32) const { return 3; }
+int soCollisionHitModuleNull::getInvincibleFrameGlobal(u32) const { return 0; }
 void soCollisionHitModuleNull::setInvincibleFrameGlobal(int, bool, u32) { }
 void soCollisionHitModuleNull::cancelInvincibleGlobal(u32) { }
 void soCollisionHitModuleNull::setInvincibleGlobal(u32) { }
@@ -1147,7 +1147,7 @@ void soCollisionHitModuleNull::resetStatusGlobal(u32) { }
 void soCollisionHitModuleNull::update(float, float, float, SituationKind) { }
 void soCollisionHitModuleNull::update(float, float, float, SituationKind, u32) { }
 void soCollisionHitModuleNull::setCheckCatch(bool, u32) { }
-int soCollisionHitModuleNull::getWhole(u32) { return 3; }
+int soCollisionHitModuleNull::getWhole(u32) const { return 3; }
 void soCollisionHitModuleNull::setWhole(int, u32) { }
 void soCollisionHitModuleNull::setStatusAll(int, u32) { }
 void soCollisionHitModuleNull::setStatusNodeDefault(int, int, u32) { }
@@ -1545,7 +1545,7 @@ void soControllerModuleNull::setRumble(s32, s32, bool, s32) { }
 soController* soControllerModuleNull::getController() { return &g_soControllerNull; }
 float soControllerModuleNull::getClatterThreshold(u32) { return 0.0f; }
 void soControllerModuleNull::endClatter(u32) { }
-float soControllerModuleNull::getClatterTime(u32) { return 0.0f; }
+float soControllerModuleNull::getClatterTime(u32) const { return 0.0f; }
 void soControllerModuleNull::addClatterTime(float, u32) { }
 void soControllerModuleNull::setClatterTime(float, u32) { }
 void soControllerModuleNull::startClatter(float, float, float, u8, u8, u32, bool) { }
@@ -1901,7 +1901,7 @@ void soStatusModuleNull::enableTransitionTermGroup(int) { }
 bool soStatusModuleNull::checkTransition(soModuleAccesser*) { return false; }
 bool soStatusModuleNull::isChanged() { return false; }
 void soStatusModuleNull::startWatchChange() { }
-bool soStatusModuleNull::isCollisionAttackTarget(u32*) { return false; }
+bool soStatusModuleNull::isCollisionAttackTarget(u32*) const { return false; }
 bool soStatusModuleNull::isCollisionAttackOccer() { return false; }
 int soStatusModuleNull::getStatusKind() { return -1; }
 void soStatusModuleNull::leaveStop(soModuleAccesser*, int, bool) { }

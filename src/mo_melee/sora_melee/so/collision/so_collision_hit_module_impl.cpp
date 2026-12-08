@@ -421,15 +421,15 @@ static inline soCollisionHitGroup& getHitGroup(soArray<soCollisionHitGroup>* gro
     return groups->at(index);
 }
 
-int soCollisionHitModuleImpl::getWhole(u32 collisionHitGroupIndex) {
+int soCollisionHitModuleImpl::getWhole(u32 collisionHitGroupIndex) const {
     return getHitGroup(m_collisionHitGroupArray, collisionHitGroupIndex).getWhole();
 }
 
-int soCollisionHitModuleImpl::getGlobal(u32 collisionHitGroupIndex) {
+int soCollisionHitModuleImpl::getGlobal(u32 collisionHitGroupIndex) const {
     return getHitGroup(m_collisionHitGroupArray, collisionHitGroupIndex).getGlobal();
 }
 
-int soCollisionHitModuleImpl::getInvincibleFrameGlobal(u32 collisionHitGroupIndex) {
+int soCollisionHitModuleImpl::getInvincibleFrameGlobal(u32 collisionHitGroupIndex) const {
     return getHitGroup(m_collisionHitGroupArray, collisionHitGroupIndex).m_invincibleFrameGlobal;
 }
 

@@ -132,7 +132,7 @@ public:
     virtual void leaveStop(soModuleAccesser* moduleAccesser, int, bool);
     virtual int getStatusKind();
     virtual bool isCollisionAttackOccer();
-    virtual bool isCollisionAttackTarget(u32* collisionAttackCategory);
+    virtual bool isCollisionAttackTarget(u32* collisionAttackCategory) const;
     virtual void startWatchChange();
     virtual bool isChanged();
     virtual bool checkTransition(soModuleAccesser* moduleAccesser);

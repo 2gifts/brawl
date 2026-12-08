@@ -25,9 +25,9 @@ public:
     virtual void setAreaShapeType(u32 index, soAreaInstance::ShapeType);
     virtual void setCenterX0(u32 index, bool);
     virtual void setAreaDbgColor(u32 index, GXColor);
-    virtual int getAreaId(u32 index);
+    virtual int getAreaId(u32 index) const;
     virtual bool isExistAreaInstance(int);
-    virtual gfArea* getAreaInstance(u32 index);
+    virtual gfArea* getAreaInstance(u32 index) const;
     virtual int getAreaIndexFromId(int);
     virtual u32 getAreaContactCount(int);
     virtual soAreaContactLog* getAreaContactLog(int areaId, int index);
