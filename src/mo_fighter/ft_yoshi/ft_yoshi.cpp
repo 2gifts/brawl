@@ -20,7 +20,9 @@
 #include <ft/yoshi/ft_yoshi_special_hi_param.h>
 #include <ft/yoshi/ft_yoshi_special_s_utility.h>
 #include <so/catch/so_catch_module.h>
+#ifndef FT_YOSHI_FULL_ARTICLES
 #include <wn/yoshi/wn_yoshi_star.h>
+#endif
 #include <wn/yoshi/wn_yoshi_tamago.h>
 #ifndef FT_YOSHI_FULL_ARTICLES
 #include <wn/yoshi/wn_yoshi_wing.h>
