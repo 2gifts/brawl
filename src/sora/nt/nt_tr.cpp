@@ -23,6 +23,59 @@ NtTr::~NtTr() {
     lbl_805A03A8 = 0;
 }
 
+extern "C" const float lbl_805A2B50;
+
+void NtTr::init(bool reset) {
+    unk18 = 0;
+    unk1C = 0;
+    unk34 = 0;
+    unk38 = 0;
+    unk3E.a = 0;
+    unk3E.b = 0;
+    unk3E.d = 0;
+    unk3E.e = 0;
+    unk40 = 0;
+    unk47D4 = 0;
+    unk47D8 = 0;
+    unk47DC = 0;
+    unk3D = 0;
+
+    __typeof__(unk44[0])* entry = unk44;
+    unsigned int i = 0;
+    do {
+        entry->unk0 = 0;
+        entry->unk1 = 0;
+        entry->unk2 = 0;
+        entry->unk4 = lbl_805A2B50;
+        entry->unk8 = 0;
+        entry->unk10 = 0;
+        entry->unk18 = 0;
+        entry->unk14 = 0;
+        memset(entry->unk1C, 0, 0xe30);
+        __typeof__(unk480C[0])* status = &unk480C[(unsigned char)i];
+        ++i;
+        ++entry;
+        status->unk0 = 0;
+        status->unk4 = 0;
+        status->unk8 = 0;
+        status->unkC = 0;
+        status->unk10 = 0;
+        status->unk14 = 0;
+    } while (i < 4u);
+
+    __typeof__(unk3984.unk10[0])* first = unk3984.unk10;
+    unk4808 = 0;
+    unk3984.unk4 = 0;
+    unk3984.unk0 = 0;
+    unk3984.unk8 = first;
+    unk3984.unk10[0].unk4 = first + 1;
+    unk3984.unk10[1].unk4 = first + 2;
+    unk3984.unk10[2].unk4 = first + 3;
+    unk3984.unk10[3].unk4 = 0;
+    if (reset)
+        resetAllAID();
+}
+
 void NtTr::closeAID(u8 aid) {
     unk44[aid].init();
     u32 mask = ~(1 << aid);
@@ -79,11 +132,11 @@ bool NtTr::isSendQueueEmpty() {
 }
 
 void NtTr::broadcastMyShortComment() {
-    unk3E_b6 = 1;
+    unk3EBits.unk3E_b6 = 1;
 }
 
 void NtTr::broadcastMyName() {
-    unk3E_b5 = 1;
+    unk3EBits.unk3E_b5 = 1;
 }
 
 bool NtTr::ntTrRecvQue::stock(u8 aid, u8 type, const void* command, u32 size) {
@@ -120,136 +173,73 @@ void NtTr::defineBroadcastArea(void* area, u32 size0, u32 size1, u32 size2) {
 // TODO: clean up, give variables real names
 extern "C" void fn_80143C44(void) {}
 
-// TODO: clean up, give variables real names
-namespace jj_8014403C {
-extern "C" void* memset(void*, int, unsigned long);
 extern "C" const float lbl_805A2B50;
 
-struct Entry {
-    unsigned char flags : 8;
-    unsigned char a;
-    unsigned char b;
-    unsigned char pad47;
-    float value;
-    unsigned short c;
-    char pad4e[6];
-    unsigned short d;
-    char pad56[2];
-    unsigned int e;
-    unsigned int f;
-    char buffer[0xe30];
-    char padEnd[4];
-};
-
-struct Flags {
-    unsigned char a : 2;
-    unsigned char b : 1;
-    unsigned char c : 1;
-    unsigned char d : 2;
-    unsigned char e : 1;
-    unsigned char f : 1;
-};
-
-struct Object {
-    char pad0[0x18];
-    unsigned int a;
-    unsigned int b;
-    char pad20[0x14];
-    unsigned char c;
-    char pad35[9];
-    Flags flags;
-    char pad3f[5];
-    Entry entries[4];
-};
-
-extern "C" void fn_8014403C(Object* self) {
+void NtTr::resetAllAID() {
     float value = lbl_805A2B50;
     unsigned int i = 0;
     do {
-        Entry* entry = &self->entries[(unsigned char)i];
-        entry->flags = 0;
-        entry->a = 0;
-        entry->b = 0;
-        entry->value = value;
-        entry->c = 0;
-        entry->d = 0;
-        entry->f = 0;
-        entry->e = 0;
-        memset(entry->buffer, 0, 0xe30);
+        __typeof__(unk44[0])* entry = &unk44[(unsigned char)i];
+        entry->unk0 = 0;
+        entry->unk1 = 0;
+        entry->unk2 = 0;
+        entry->unk4 = value;
+        entry->unk8 = 0;
+        entry->unk10 = 0;
+        entry->unk18 = 0;
+        entry->unk14 = 0;
+        memset(entry->unk1C, 0, 0xe30);
         ++i;
     } while (i < 4u);
 
-    char* base = (char*)self;
-    char* first = base + 0x3994;
-    *(unsigned int*)(base + 0x3988) = 0;
-    *(unsigned int*)(base + 0x3984) = 0;
-    *(void**)(base + 0x398c) = first;
-    *(void**)(base + 0x3998) = first + 0x390;
-    *(void**)(base + 0x3d28) = first + 0x720;
-    *(void**)(base + 0x40b8) = first + 0xab0;
-    *(unsigned int*)(base + 0x4448) = 0;
-    self->a = 0;
-    self->c = 0;
-    self->b = 0;
-    self->flags.b = 0;
-    self->flags.d = 0;
-    self->flags.a = 0;
-    self->flags.e = 0;
-}
+    __typeof__(unk3984.unk10[0])* first = unk3984.unk10;
+    unk3984.unk4 = 0;
+    unk3984.unk0 = 0;
+    unk3984.unk8 = first;
+    unk3984.unk10[0].unk4 = first + 1;
+    unk3984.unk10[1].unk4 = first + 2;
+    unk3984.unk10[2].unk4 = first + 3;
+    unk3984.unk10[3].unk4 = 0;
+    unk18 = 0;
+    unk34 = 0;
+    unk1C = 0;
+    unk3E.b = 0;
+    unk3E.d = 0;
+    unk3E.a = 0;
+    unk3E.e = 0;
 }
 
-namespace jj_80143B48 {
-extern "C" void* memset(void*, int, unsigned long);
-extern "C" void fn_80143C48(void*, int);
-extern "C" const float lbl_805A2B50;
-
-struct Entry {
-    unsigned char flags;
-    unsigned char a, b, pad3;
-    float value;
-    unsigned short c;
-    unsigned char padA[6];
-    unsigned short d;
-    unsigned short pad12;
-    int e, f;
-    unsigned char data[0xE30];
-    unsigned char padE4C[4];
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80143B48(void* arg) {
+void NtTr::create() {
     float value = lbl_805A2B50;
-    Entry* p = (Entry*)((char*)arg + 0x44);
+    __typeof__(unk44[0])* p = unk44;
     unsigned int i = 0;
-    char* self = (char*)arg;
 
     do {
-        p->f = 0;
-        p->e = 0;
-        memset(p->data, 0, 0xE30);
-        p->flags &= ~0xFF;
-        p->a = 0;
-        p->b = 0;
-        p->value = value;
-        p->c = 0;
-        p->d = 0;
-        p->f = 0;
-        p->e = 0;
-        memset(p->data, 0, 0xE30);
+        p->unk18 = 0;
+        p->unk14 = 0;
+        memset(p->unk1C, 0, 0xe30);
+        p->unk0 = 0;
+        p->unk1 = 0;
+        p->unk2 = 0;
+        p->unk4 = value;
+        p->unk8 = 0;
+        p->unk10 = 0;
+        p->unk18 = 0;
+        p->unk14 = 0;
+        memset(p->unk1C, 0, 0xe30);
         ++i;
         ++p;
     } while (i < 4);
 
-    char* base = self + 0x3994;
-    *(int*)(self + 0x3988) = 0;
-    *(int*)(self + 0x3984) = 0;
-    *(void**)(self + 0x398C) = base;
-    *(void**)(self + 0x3998) = base + 0x390;
-    *(void**)(self + 0x3D28) = base + 0x720;
-    *(void**)(self + 0x40B8) = base + 0xAB0;
-    *(int*)(self + 0x4448) = 0;
-    fn_80143C48(self, 0);
-}
+    __typeof__(unk3984.unk10[0])* first = unk3984.unk10;
+    unk3984.unk4 = 0;
+    unk3984.unk0 = 0;
+    unk3984.unk8 = first;
+    unk3984.unk10[0].unk4 = first + 1;
+    unk3984.unk10[1].unk4 = first + 2;
+    unk3984.unk10[2].unk4 = first + 3;
+    unk3984.unk10[3].unk4 = 0;
+    init(false);
 }
 
 namespace jj_8014615C {
