@@ -170,18 +170,32 @@ static math::MTX34 CalcRotate(Particle* pParticle, u8 axis) {
 
 static math::MTX34 CalcLocalTransform(u8 flag, f32 px, f32 py, f32 sx, f32 sy,
                                       f32 stretch, const math::MTX34& rRot) {
-#pragma unused(flag)
+    switch (flag) {
+    case 0: {
+        f32 sx_px = sx * px;
+        f32 sy_st = sy * stretch;
+        f32 sy_py = sy * (py + stretch - 1.0f);
 
-    f32 sx_px = sx * px;
-    f32 sy_py = sy * py;
+        // clang-format off
+        return math::MTX34(
+            rRot._00 * sx,  rRot._01 * sy_st,  rRot._02 * sx,  px + (-rRot._00 * sx_px - rRot._01 * sy_py),
+            rRot._10 * sx,  rRot._11 * sy_st,  rRot._12 * sx,  py + (-rRot._10 * sx_px - rRot._11 * sy_py),
+            rRot._20 * sx,  rRot._21 * sy_st,  rRot._22 * sx,  -rRot._20 * sx_px - rRot._21 * sy_py);
+        // clang-format on
+    }
+    case 1:
+    default: {
+        f32 sx_px = sx * px;
+        f32 sy_py = sy * py;
 
-    // HYPOTHESIS: the stretch factor scales the Y column of the local frame.
-    // clang-format off
-    return math::MTX34(
-        rRot._00 * sx,  rRot._01 * sy * stretch,  rRot._02 * sx,  -rRot._00 * sx_px - rRot._01 * sy_py + px,
-        rRot._10 * sx,  rRot._11 * sy * stretch,  rRot._12 * sx,  -rRot._10 * sx_px - rRot._11 * sy_py + py,
-        rRot._20 * sx,  rRot._21 * sy * stretch,  rRot._22 * sx,  -rRot._20 * sx_px - rRot._21 * sy_py);
-    // clang-format on
+        // clang-format off
+        return math::MTX34(
+            rRot._00 * sx,  rRot._02 * sy,  rRot._01 * sx,  px + (-rRot._00 * sx_px - rRot._02 * sy_py),
+            rRot._10 * sx,  rRot._12 * sy,  rRot._11 * sx,  -rRot._10 * sx_px - rRot._12 * sy_py,
+            rRot._20 * sx,  rRot._22 * sy,  rRot._21 * sx,  -rRot._20 * sx_px - rRot._22 * sy_py - py);
+        // clang-format on
+    }
+    }
 }
 
 void DrawDirectionalStrategy::DrawDirectional(const DrawInfo& rInfo,
