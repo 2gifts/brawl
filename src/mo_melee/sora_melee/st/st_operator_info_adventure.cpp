@@ -1,6 +1,11 @@
 #include <gm/gm_global.h>
 #include <if/if_adv_mngr.h>
+#include <if/if_mngr.h>
 #include <if/if_player.h>
+#include <ft/ft_manager.h>
+#include <gf/gf_camera.h>
+#include <snd/snd_system.h>
+#include <so/so_external_value_accesser.h>
 #include <st/operator/st_operator_info_adventure.h>
 #include <types.h>
 
@@ -117,3 +122,102 @@ inline stOperatorInfo::~stOperatorInfo() { }
 
 stOperatorInfoAdventure::~stOperatorInfoAdventure() { }
 
+// HYPOTHESIS: an inline of the original (the name is not known): the position of an active fighter.
+static inline bool getActiveFighterPos(int entryId, Vec3f* pos) {
+    Fighter* fighter = g_ftManager->getFighter(entryId, -1);
+    if (fighter == NULL) {
+        return false;
+    }
+    if (!g_ftManager->isFighterActivate(entryId, -1)) {
+        return false;
+    }
+    *pos = soExternalValueAccesser::getPos(fighter);
+    return true;
+}
+
+// HYPOTHESIS: the loupe (off-screen bubble) update of the Subspace HUD and the shared HUD; the name is not known.
+void stOperatorInfoAdventure::updatePlayerLoupe(bool active) {
+    float zero = 0.0f;
+    int numArrows = 0;
+    for (int i = 0; i < 7; i++) {
+        int player = m_condition->m_playersInitData[i].m_playerId;
+        int entryId = g_ftManager->getEntryId(i);
+        if (entryId == -1) {
+            continue;
+        }
+        IfAdvMngr* advMngr = g_IfAdvMngr;
+        if (advMngr) {
+            if (active && m_playersLoupeStatus[player]) {
+                if (!advMngr->m_players[player]->m_isLoupeVisible) {
+                    advMngr->m_players[player]->setLoupeVisible(true);
+                }
+                advMngr->m_players[player]->setLoupePos((const nw4r::math::VEC3*)&g_ftManager->getFighterCenterPos(entryId, -1));
+                if (g_ftManager->isDispLoupeArrow(entryId, -1)) {
+                    Vec3f cameraPos(zero, zero, zero);
+                    cameraPos = gfCameraManager::getManager()->m_cameras[0].m_targetPos;
+                    Vec3f fighterPos;
+                    if (getActiveFighterPos(entryId, &fighterPos)) {
+                        int mode = cameraPos.m_x < fighterPos.m_x ? 2 : 1;
+                        if (mode != advMngr->m_players[player]->unk2B0) {
+                            advMngr->m_players[player]->unk2B0 = mode;
+                        }
+                    }
+                } else if (advMngr->m_players[player]->unk2B0 != 0) {
+                    advMngr->m_players[player]->unk2B0 = 0;
+                }
+            } else {
+                if (advMngr->m_players[player]->m_isLoupeVisible == true) {
+                    advMngr->m_players[player]->setLoupeVisible(false);
+                }
+                if (advMngr->m_players[player]->unk2B0 != 0) {
+                    advMngr->m_players[player]->unk2B0 = 0;
+                }
+            }
+        }
+        IfMngr* mngr = g_IfMngr;
+        if (mngr) {
+            if (active && m_playersLoupeStatus[player]) {
+                mngr->m_ifPlayers[mngr->unk68[player]]->setLoupeVisible(true);
+                mngr->m_ifPlayers[mngr->unk68[player]]->setLoupePos((const nw4r::math::VEC3*)&g_ftManager->getFighterCenterPos(entryId, -1));
+                if (g_ftManager->isDispLoupeArrow(entryId, -1)) {
+                    Vec3f cameraPos(zero, zero, zero);
+                    cameraPos = gfCameraManager::getManager()->m_cameras[0].m_targetPos;
+                    Vec3f fighterPos;
+                    if (getActiveFighterPos(entryId, &fighterPos)) {
+                        int mode = cameraPos.m_x < fighterPos.m_x ? 2 : 1;
+                        IfPlayer* ifPlayer = mngr->m_ifPlayers[mngr->unk68[player]];
+                        if (mode != ifPlayer->unk2B0) {
+                            ifPlayer->unk2B0 = mode;
+                        }
+                    }
+                    if (m_condition->m_playersInitData[i].m_state == 0) {
+                        numArrows++;
+                    }
+                } else {
+                    IfPlayer* ifPlayer = mngr->m_ifPlayers[mngr->unk68[player]];
+                    if (ifPlayer->unk2B0 != 0) {
+                        ifPlayer->unk2B0 = 0;
+                    }
+                }
+            } else {
+                if (mngr->m_ifPlayers[mngr->unk68[player]]->m_isLoupeVisible == true) {
+                    mngr->m_ifPlayers[mngr->unk68[player]]->setLoupeVisible(false);
+                }
+                IfPlayer* ifPlayer = mngr->m_ifPlayers[mngr->unk68[player]];
+                if (ifPlayer->unk2B0 != 0) {
+                    ifPlayer->unk2B0 = 0;
+                }
+            }
+        }
+    }
+    if (g_GameGlobal->m_advData->m_flags.m_unk0 == 1) {
+        if (numArrows != 0) {
+            if (m_114 < 0) {
+                m_114 = g_sndSystem->playSE((SndID)0x11, -1, 0, 0, -1);
+            }
+        } else if (m_114 >= 0) {
+            g_sndSystem->stopSE(m_114, 0);
+            m_114 = -1;
+        }
+    }
+}
