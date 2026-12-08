@@ -12290,6 +12290,7 @@ CC008000:WGPIPE
 8059F038:hkAnimationBindingClass_Enum0
 8059F040:hkxIndexBufferClass_Enum0
 8059F048:HostLayoutRules__17hkStructureLayout
+8059FC28:__NCDVersion
 8059FF28:thandler__3std
 8059FF58:random_next
 8059FF60:strtok_null
@@ -53277,6 +53278,7 @@ CC008000:WGPIPE
 68,1,CAF0:isTurnGround__14grFamicomEnemyFv
 68,1,CB78:isTurn__14grFamicomEnemyFv
 68,1,CEF0:playSEDown__14grFamicomEnemyFv
+68,1,CEF4:toGround__14grFamicomEnemyFv
 68,1,CEF8:__dt__164ykNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>,72soCollisionHitModuleBuildConfig<6,1,1,24soCollisionHitModuleImpl,1023,1>>Fv
 68,1,D054:__dt__40soArrayNull<25soCollisionAttackAbsolute>Fv
 68,1,D094:__ct__21soCollisionAttackPartFv
@@ -71632,6 +71634,8 @@ CC008000:WGPIPE
 104,1,DC48:__ct__56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>
 104,1,DCB8:__ct__26ftZeldaExtendParamAccesserFv
 104,1,DD00:__ct__28ftClassInfoImpl<13,7ftZelda>Fv
+104,1,DD58:__dt__28ftClassInfoImpl<13,7ftZelda>Fv
+104,1,DDDC:create__28ftClassInfoImpl<13,7ftZelda>CFlQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType
 104,1,DFB4:initStatus__32ftZeldaStatusUniqProcessSpecialSFP16soModuleAccesser
 104,1,E028:checkTransitionPrecede__19soStatusUniqProcessFP16soModuleAccesserPvi
 104,1,E030:leaveStop__19soStatusUniqProcessFP16soModuleAccesserib
