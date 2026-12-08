@@ -1,3 +1,5 @@
+// BYTES: the static initializer constructs soNullable through its interface base (the register allocation follows it).
+#define SO_NULLABLE_INTERFACE_BASE
 #include <wn/wn_damage_effector_impl.h>
 #include <ft/ft_common_data_accesser.h>
 #include <so/so_module_accesser.h>
