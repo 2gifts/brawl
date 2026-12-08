@@ -620,7 +620,7 @@ void initialize__7soWorldFv();
 void* __ct__18soCollisionManagerFv(void*);
 void fn_27_4FE14(void*, void*, void*, void*, void*);
 void* __ct__15soJostleManagerFv(void*);
-void fn_27_C673C();
+void create__14soCutInManagerFv();
 void initialize__14soSoundManagerFiQ25Heaps8HeapType(void*, int, int);
 void initialize__20soGeneralTermManagerFiQ25Heaps8HeapType(void*, int, int);
 void* __ct__21soEffectScreenManagerFv(void*);
@@ -663,7 +663,7 @@ extern "C" void fn_27_3AD0(void* arg0, void* arg1, void* arg2, void* arg3) {
         }
         m_instance__15soJostleManager = ptr;
     }
-    fn_27_C673C();
+    create__14soCutInManagerFv();
     initialize__14soSoundManagerFiQ25Heaps8HeapType(&lbl_27_bss_D0, 0x80, 2);
     initialize__20soGeneralTermManagerFiQ25Heaps8HeapType(&g_soGeneralTermManager, 0xbb8, 2);
     if (lbl_27_bss_2B78 == 0) {

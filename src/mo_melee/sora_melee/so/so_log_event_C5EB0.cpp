@@ -7,6 +7,7 @@
 #include <so/so_module_accesser.h>
 #include <so/stageobject.h>
 #include <new>
+#include <so/so_null.h>
 #include <so/so_slow.h>
 #include <gf/gf_task_scheduler.h>
 #include <gf/gf_area_manager.h>
@@ -57,14 +58,9 @@ public:
     virtual bool processUpdate(soModuleAccesser* moduleAccesser) = 0;
 };
 
-class soCutInManagerBase {
+class soCutInManager : public soNull, public gfTask {
 public:
-    virtual ~soCutInManagerBase() { }
-};
-
-class soCutInManager : public gfTask, public soCutInManagerBase {
-public:
-    static soCutInManager* create();
+    static void create();
     soCutInManager();
     virtual ~soCutInManager();
     virtual void processBegin();
@@ -104,6 +100,65 @@ inline void soCutInManager::reset() {
     m_motionRatio.m_frame = 0.0f;
 }
 
+inline soCutInManager::soCutInManager()
+    : gfTask("soCutInManager", Category_None, 0, 0, true), m_cutInTaskId(-1), m_moduleAccesser(0), m_transactor(0),
+      m_unk8C(false), m_isEnd(false), m_isPlay(false) {
+    reset();
+}
+
+void soCutInManager::create() {
+    if (lbl_27_bss_2CC8 == NULL) {
+        lbl_27_bss_2CC8 = new (Heaps::System) soCutInManager();
+    }
+}
+
+soCutInManager::~soCutInManager() {
+    reset();
+}
+
+
+extern grCollisionManager* lbl_805A0360;
+extern const char* lbl_27_data_18698[2];
+
+// HYPOTHESIS: an inline shared by processBegin and processEnd: the two drop-item operators (named in lbl_27_data_18698)
+// keep running or stop with the cut-in.
+static inline void setDropItemOperatorPaused(bool paused) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    for (int i = 0; i < 2; i++) {
+        gfTask* task = scheduler->getTask(lbl_27_data_18698[i]);
+        if (task != NULL) {
+            task->setPaused(paused);
+        }
+    }
+}
+
+void soCutInManager::processBegin() {
+    bool exists = m_cutInTaskId == -1 ? false : getTask(m_cutInTaskId) != NULL;
+    if (!exists) {
+        if (m_isPlay) {
+            m_isEnd = true;
+        }
+    }
+    if (m_isEnd) {
+        if (soSlow::getInstance()->isAdjust() == true) {
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xB), false);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xA), false);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xC), false);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0x6), false);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0x21), false);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0x9), false);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xE), false);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xF), false);
+            lbl_8059FF90->m_unk74 = 0;
+            lbl_805A0360->unk41 = 0;
+            if (g_Stage != NULL) {
+                g_Stage->restoreMotionRatio(&m_motionRatio);
+            }
+            setDropItemOperatorPaused(false);
+            reset();
+        }
+    }
+}
 void soCutInManager::requestStart(soModuleAccesser* moduleAccesser, soCutInTransactor* transactor) {
     if (!m_isPlay) {
         m_cutInTaskId = moduleAccesser->m_stageObject->m_taskId;
@@ -144,6 +199,35 @@ void soCutInManager::processUpdate() {
     } else if (m_isPlay && m_transactor != 0) {
         if (soSlow::getInstance()->isAdjust() == true) {
             m_isEnd = m_transactor->processUpdate(m_moduleAccesser);
+        }
+    }
+}
+
+void soCutInManager::processEnd() {
+    bool exists = m_cutInTaskId == -1 ? false : getTask(m_cutInTaskId) != NULL;
+    if (!exists) {
+        if (m_isPlay) {
+            m_isEnd = true;
+        }
+    } else if (m_unk8C) {
+        if (soSlow::getInstance()->isAdjust() == true) {
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xB), true);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xA), true);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xC), true);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0x6), true);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0x21), true);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0x9), true);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xE), true);
+            gfTaskScheduler::getInstance()->setPauseCategory(static_cast<gfTask::Category>(0xF), true);
+            lbl_8059FF90->m_unk74 = 1;
+            lbl_805A0360->unk41 = 1;
+            if (g_Stage != NULL) {
+                g_Stage->saveMotionRatio(&m_motionRatio);
+                g_Stage->setMotionRatio(0.0f, 0.0f);
+            }
+            setDropItemOperatorPaused(true);
+            m_unk8C = false;
+            m_isPlay = true;
         }
     }
 }
