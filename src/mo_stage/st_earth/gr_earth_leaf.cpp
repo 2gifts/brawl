@@ -195,6 +195,14 @@ void grEarthLeaf::updateReturn(float deltaFrame) {
                 m_snd.playSE(static_cast<SndID>(0x1CD5), 0, 0, -1);
             }
             switch (m_stateReturn) {
+            case 0:
+                // HYPOTHESIS: the target keeps the >= comparison and its unordered-false path.
+                if (m_posOffsetWork->m_y >= m_posY * data->unk80) {
+                    m_stateReturn = 1;
+                } else {
+                    m_speedY = m_speedY + data->unk7C * deltaFrame;
+                }
+                break;
             case 1:
                 m_speedY = m_speedY * (m_decay * deltaFrame) - m_speedBack * deltaFrame;
                 if (m_posOffsetWork->m_y <= 0.0f) {
@@ -202,16 +210,9 @@ void grEarthLeaf::updateReturn(float deltaFrame) {
                     m_speedBack = m_speedBack * m_decay;
                 }
                 break;
-            case 0:
-                if (m_posOffsetWork->m_y < m_posY * data->unk80) {
-                    m_speedY = m_speedY + data->unk7C * deltaFrame;
-                } else {
-                    m_stateReturn = 1;
-                }
-                break;
             case 2:
                 m_speedY = m_speedY * (m_decay * deltaFrame) + m_speedBack * deltaFrame;
-                if (0.0f <= m_posOffsetWork->m_y) {
+                if (m_posOffsetWork->m_y >= 0.0f) {
                     m_stateReturn = 1;
                     m_speedBack = m_speedBack * m_decay;
                     if (m_seReturn == 1) {
