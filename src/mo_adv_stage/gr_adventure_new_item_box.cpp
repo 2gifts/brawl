@@ -1,5 +1,12 @@
+#define IT_GEN_SHEET_KIND_INLINE_CTOR
+#define MT_VEC3F_IMPLICIT_ASSIGN
 #include <gr/gr_calc_world_callback.h>
+#include <gf/gf_model.h>
+#include <gr/gr_adventure_new_item_box_unk8.h>
 #include <gr/gr_yakumono.h>
+#include <it/it_gen_archive.h>
+#include <it/it_manager.h>
+#include <snd/snd_system.h>
 #include <st/st_trigger.h>
 #include <types.h>
 
@@ -113,6 +120,42 @@ void grAdventureNewItemBox::onDamage(int index, soDamage* damage, soDamageAttack
     }
 }
 
+// One break drops one item of the box's table above the box; the last one also hides the core node and shakes the box.
+void grAdventureNewItemBox::requestBreak() {
+    if (m_dropCount < m_boxData->m_itemNum) {
+        itGenSheetKind sheet(Stages::Adventure, m_itemGenParam);
+        Vec3f pos(getPos().m_x, getPos().m_y + 10.0f, 0.0f);
+        itManager::getInstance()->lotCreateItem(sheet, static_cast<itGenId>(m_boxData->m_itemGenId), &pos, -1, -1,
+                                                static_cast<itKind>(-1));
+        m_calcWorldCallBack.m_nodeCallbackDatas[0] = grGimmick::m_calcWorldCallBack.m_nodeCallbackDatas[0];
+        nw4r::g3d::ScnMdl* model = m_sceneModels[1];
+        grGimmick::m_calcWorldCallBack.m_index = 0;
+        model->m_calcWorldCallBack = &(grGimmick::m_calcWorldCallBack);
+        model->EnableScnMdlCallbackTiming(1);
+        model->m_nodeIndex = grGimmick::m_calcWorldCallBack.m_nodeCallbackDatas[0].m_nodeIndex;
+        m_sceneModels[1]->SetScnObjOption(0x10001, 0); // HYPOTHESIS: option meaning
+        m_modelAnims[1]->setFrame(0.0f);
+        m_hasUpdatedG3dCalcWorld = false;
+        updateG3dProcCalcWorld();
+        m_hasUpdatedG3dCalcWorld = false;
+        m_dropCount++;
+        if (m_dropCount >= m_boxData->m_itemNum) {
+            disableHit(0, 0);
+            Ground::setNodeVisibility(false, 0, "core", false, false);
+            m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
+            m_phase = Phase_ShakeUp;
+            m_unk1AC = 0.0f;
+        }
+        if (!m_isHeart) {
+            g_sndSystem->playSE(static_cast<SndID>(0x226d), -1, 0, 0, -1);
+        } else {
+            g_sndSystem->playSE(static_cast<SndID>(0x2286), -1, 0, 0, -1);
+        }
+        startGimmickEffect(0);
+        g_stTriggerMng->setTriggerFlag(&m_boxData->m_breakTrigger);
+    }
+}
+
 void grAdventureNewItemBox::phaseWait(float deltaFrame) { }
 
 void grAdventureNewItemBox::phaseShakeUp(float deltaFrame) {
@@ -165,3 +208,6 @@ void grAdventureNewItemBox::setVisibilityByClipping(u32 isVisible) {
         m_isVisibleByClipping = isVisible;
     }
 }
+
+static grAdventureNewItemBoxUnk8 s_unk8A(0xff, 0);
+static grAdventureNewItemBoxUnk8 s_unk8B(0xff, 1);
