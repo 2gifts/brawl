@@ -68,44 +68,28 @@ hkBool hkPointerMapBase<T>::isValid(int index) const {
 
 template <typename T>
 void hkPointerMapBase<T>::remove(int index) {
+    T i = (unsigned int)index;
     m_numElems--;
-    m_elem[index] = 0;
-    int mask = m_hashMod;
-    T i = mask & (mask + index);
-    while (m_elem[i] != 0) {
-        i = mask & (mask + i);
+    m_elem[i] = 0;
+    T lo = (i + m_hashMod) & m_hashMod;
+    while (m_elem[lo] != 0) {
+        lo = (lo + m_hashMod) & m_hashMod;
     }
-    T hole = index;
-    T j = (index + 1) & mask;
-    T start = (i + 1) & mask;
-    while (m_elem[j] != 0) {
-        T key = m_elem[j];
-        T h = mask & ((key >> 4) * 0x9E3779B1);
-        if (j >= start) {
-            if (h > hole) {
-                goto next;
-            }
+    lo = (lo + 1) & m_hashMod;
+    T empty = i;
+    for (i = (i + 1) & m_hashMod; m_elem[i] != 0; i = (i + 1) & m_hashMod) {
+        T hash = m_hashMod & ((m_elem[i] >> 4) * 0x9E3779B1);
+        if (i >= lo && hash > empty) {
+            continue;
+        } else if (i < empty && (hash > empty || hash <= i)) {
+            continue;
+        } else if (hash > empty && hash < lo) {
+            continue;
         }
-        if (j < hole) {
-            if (h > hole) {
-                goto next;
-            }
-            if (h <= j) {
-                goto next;
-            }
-        }
-        if (h > hole) {
-            if (h < start) {
-                goto next;
-            }
-        }
-        m_elem[hole] = key;
-        m_elem[hole + m_hashMod + 1] = m_elem[j + m_hashMod + 1];
-        hole = j;
-        m_elem[j] = 0;
-    next:
-        mask = m_hashMod;
-        j = (j + 1) & mask;
+        m_elem[empty] = m_elem[i];
+        m_elem[empty + m_hashMod + 1] = m_elem[i + m_hashMod + 1];
+        empty = i;
+        m_elem[i] = 0;
     }
 }
 
