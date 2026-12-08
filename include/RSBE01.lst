@@ -9868,10 +9868,12 @@ CC008000:WGPIPE
 8035CE98:GetSendBufferSize
 8035CEFC:CanReceiveOnSocket
 8035CF44:CanSendOnSocket
+8035CF8C:getlocalhost
 8035D140:IsPrivateIP
 8035D1B8:gsiInterlockedIncrement
 8035D200:gsiInterlockedDecrement
 8035D258:gsiTimeInSec
+8035D2A8:gsiResolveHostnameThread
 8035D498:gsiCancelResolvingHostname
 8035D654:goastrdup
 8035D6C4:_strlwr
@@ -13035,6 +13037,7 @@ CC008000:WGPIPE
 1,1,24ADC:start__14sqSingleSimpleFv
 1,1,25510:setSimpleSetting__14sqSingleSimpleFv
 1,1,25EA0:setStageContinueSetting__14sqSingleSimpleFv
+1,1,260A0:setBossStageSetting__14sqSingleSimpleFv
 1,1,265B8:exit__14sqSingleSimpleFv
 1,1,265D4:updateHiScore__14sqSingleSimpleFiiUl
 1,1,2679C:checkStageType__FP10SqStageRow
@@ -13046,6 +13049,7 @@ CC008000:WGPIPE
 1,1,277B0:setupChallenger__30@unnamed@sq_single_simple_cpp@Fv
 1,1,27898:create__15sqSingleAllstarFv
 1,1,27934:start__15sqSingleAllstarFv
+1,1,28894:setupRestingPlace__15sqSingleAllstarFv
 1,1,28D7C:updateHiScore__15sqSingleAllstarFb
 1,1,290BC:setupData__31@unnamed@sq_single_allstar_cpp@FPUcUl
 1,1,29194:setAllstarGetFigure__31@unnamed@sq_single_allstar_cpp@Fii
@@ -16472,6 +16476,7 @@ CC008000:WGPIPE
 27,1,236B0:initPos__19soPostureModuleImplFP5Vec3f
 27,1,23728:setPrevRoughPos__19soPostureModuleImplFP5Vec3f
 27,1,237B0:begin__19soPostureModuleImplFv
+27,1,23848:rewind__19soPostureModuleImplFv
 27,1,23938:turnBack__19soPostureModuleImplFv
 27,1,23A9C:initRot__19soPostureModuleImplFv
 27,1,23B18:initRot__19soPostureModuleImplFUl
@@ -16504,6 +16509,7 @@ CC008000:WGPIPE
 27,1,25380:initPos__21soPostureModuleSimpleFP5Vec3f
 27,1,253B4:begin__21soPostureModuleSimpleFv
 27,1,253D0:getPrevRoughPos__21soPostureModuleSimpleFv
+27,1,253E0:rewind__21soPostureModuleSimpleFv
 27,1,25454:turnBack__21soPostureModuleSimpleFv
 27,1,254F8:fixRot__21soPostureModuleSimpleFv
 27,1,254FC:fixConstraintNodePosture__21soPostureModuleSimpleFiPv
@@ -17161,6 +17167,7 @@ CC008000:WGPIPE
 27,1,4E590:getSize__27soCollisionSearchModuleImplFUl
 27,1,4E5C4:setSize__27soCollisionSearchModuleImplFUlf
 27,1,4E604:setPos__27soCollisionSearchModuleImplFiP5Vec3fP5Vec3f
+27,1,4EB88:check__27soCollisionSearchModuleImplFv
 27,1,4EDB8:notifyEventCollisionSearchCheck__30soCollisionSearchEventObserverFv
 27,1,4EDC8:renderDebug__27soCollisionSearchModuleImplFv
 27,1,4FA4C:isObserv__27soCollisionSearchModuleImplFc
@@ -21052,6 +21059,7 @@ CC008000:WGPIPE
 27,1,8D6EC:createItem__23soArticleMediatorHelperFiii
 27,1,8D784:setArticleId__8BaseItemFi
 27,1,8D78C:castArticle__23soArticleMediatorHelperFP8BaseItem
+27,1,8D794:__sinit_\so_article_8CF80_cpp
 27,1,8D7C4:__ct__26soArticleDeactivateCheckerFv
 27,1,8D7D0:__dt__26soArticleDeactivateCheckerFv
 27,1,8D810:__cl__26soArticleDeactivateCheckerFP9soArticle
@@ -21471,6 +21479,7 @@ CC008000:WGPIPE
 27,1,A9710:isLostTarget__18soTargetSearchUnitFP16soModuleAccesserUl
 27,1,A97AC:update__18soTargetSearchUnitFv
 27,1,A9804:__ct__24soTargetSearchModuleImplFP16soModuleAccesserP18emTargetSearchUnitPviP38soArray<27soTargetSearchRayCheckCache>
+27,1,A995C:__dt__24soTargetSearchModuleImplFv
 27,1,AA42C:presentEventGimmick__23soGimmickEventPresenterFP18soGimmickEventArgsP16soModuleAccesseri
 27,1,AA8E4:notifyEventGimmick__22soGimmickEventObserverFP18soGimmickEventArgsPi
 27,1,AA8E8:__dt__43soArrayVector<P22soGimmickEventObserver,12>Fv
@@ -21955,9 +21964,9 @@ CC008000:WGPIPE
 27,1,BFDF4:offLight__22soColorBlendModuleImplFb
 27,1,BFE10:setPri__22soColorBlendModuleImplFUlb
 27,1,C0D58:isObserv__22soColorBlendModuleImplFc
-27,1,C0EE0:getSubColor__soColorBlendModuleImplFv
-27,1,C0EE8:isEnableSubColor__soColorBlendModuleImplFv
-27,1,C0EF0:setSubColor__soColorBlendModuleImplFQ17GXColorUc
+27,1,C0EE0:getSubColor__22soColorBlendModuleImplFv
+27,1,C0EE8:isEnableSubColor__22soColorBlendModuleImplFv
+27,1,C0EF0:setSubColor__22soColorBlendModuleImplF8_GXColorc
 27,1,C0F38:__ct__12soColorBlendFv
 27,1,C0F70:__dt__12soColorBlendFv
 27,1,C0FD8:reset__12soColorBlendFv
@@ -22221,7 +22230,11 @@ CC008000:WGPIPE
 27,1,C6528:notifyLogEventDead__18soLogEventObserverFiiii
 27,1,C652C:__dt__38soEventPresenter<18soLogEventObserver>Fv
 27,1,C656C:__dt__19soLogEventPresenterFv
+27,1,C673C:create__14soCutInManagerFv
+27,1,C6850:__dt__14soCutInManagerFv
+27,1,C6914:processBegin__14soCutInManagerFv
 27,1,C6B3C:processUpdate__14soCutInManagerFv
+27,1,C6C28:processEnd__14soCutInManagerFv
 27,1,C6E34:requestStart__14soCutInManagerFP16soModuleAccesserP17soCutInTransactor
 27,1,C6E60:requestEnd__14soCutInManagerFv
 27,1,C6E78:getTaskId__14soCutInManagerFi
@@ -35949,6 +35962,7 @@ CC008000:WGPIPE
 27,1,30C318:__dt__240soMotionModuleBuilder<214soMotionModuleBuildConfig<4,18soMotionModuleImpl,0,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 27,1,30C3EC:__dt__26wnKirbyPikminParamAccesserFv
 27,1,30C42C:getModuleAccesser__65soModuleAccesserBuilder<38wnKirbyPikminModuleAccesserBuildConfig>Fv
+27,1,30C434:__ct__65soModuleAccesserBuilder<38wnKirbyPikminModuleAccesserBuildConfig>FP11StageObjectRC25wnModuleAccesserBuildData
 27,1,30CF94:getModule__240soMotionModuleBuilder<214soMotionModuleBuildConfig<4,18soMotionModuleImpl,0,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 27,1,30CF9C:getModule__86soVisibilityModuleBuilder<57soVisibilityModuleBuildConfig<22soVisibilityModuleImpl,1>>Fv
 27,1,30CFA0:__ct__240soMotionModuleBuilder<214soMotionModuleBuildConfig<4,18soMotionModuleImpl,0,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>FP16soModuleAccesserPv
@@ -36083,6 +36097,11 @@ CC008000:WGPIPE
 27,1,3197FC:atUnitIndexFast__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>Fl
 27,1,319824:getIndex__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>CFl
 27,1,3198D0:getFreeId__61soInstanceManagerFullPropertyVector<20soAnimCmdControlUnit,7>CFv
+27,1,319AAC:forEachHolderModuleAccesser<69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>F69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>P16soModuleAccesser_i
+27,1,319B44:forEachHolderModuleAccesser<69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>>__126soInstancePoolSubNull<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>>F69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>P16soModuleAccesser_i
+27,1,319B4C:forEachHolderModuleAccesser<69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>>__144soInstancePoolSub<101soInstancePoolInfo<22wnKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,18soTypeListNullType>F69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>P16soModuleAccesser_i
+27,1,319BE4:forEachHolderModuleAccesser<69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>>__127soInstancePoolSubNull<101soInstancePoolInfo<22wnKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>>F69soKineticUpdateEnergyHolderHelper<32wnFoxLandMasterKineticTransactor>P16soModuleAccesser_i
+27,1,319BEC:__sinit_\wn_fox_landmaster_319AAC_cpp
 27,1,319C68:__dt__59wnClassInfoImpl<33,15wnFoxLandMaster,19wnFoxLandMasterData>Fv
 27,1,319CDC:createArray__59wnClassInfoImpl<33,15wnFoxLandMaster,19wnFoxLandMasterData>CFlllRC18wnArticleBuildInfoP13wnArticleList
 27,1,319E40:__ct__31wnFoxLandMasterGroundModuleImplFP16soModuleAccesserP28soArray<17soGroundShapeImpl>P24soGroundConditionCheckerP31soEventObserverRegistrationDesc
@@ -36401,6 +36420,7 @@ CC008000:WGPIPE
 27,1,33D9D4:__dt__240soMotionModuleBuilder<214soMotionModuleBuildConfig<5,18soMotionModuleImpl,0,0,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 27,1,33DA84:__dt__186soInsideEventManageModuleBuilder<113soInsideEventManageModuleBuildConfig<12,20,0,1,4,0,4,4,0,0,1,0,0,0,0,0,0,6,0,33wnAllInsideEventManageModuleTypes>,33wnAllInsideEventManageModuleTypes>Fv
 27,1,33DEA8:__dt__26wnSheikNeedleParamAccesserFv
+27,1,33DEF0:__ct__65soModuleAccesserBuilder<38wnSheikNeedleModuleAccesserBuildConfig>FP11StageObjectRC25wnModuleAccesserBuildData
 27,1,33EA50:__ct__186soInsideEventManageModuleBuilder<113soInsideEventManageModuleBuildConfig<12,20,0,1,4,0,4,4,0,0,1,0,0,0,0,0,0,6,0,33wnAllInsideEventManageModuleTypes>,33wnAllInsideEventManageModuleTypes>Fv
 27,1,33EC98:__ct__240soMotionModuleBuilder<214soMotionModuleBuildConfig<5,18soMotionModuleImpl,0,0,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>FP16soModuleAccesserPv
 27,1,33EF24:__ct__175soStatusModuleBuilder<149wnStatusModuleBuildConfig<4,31soGeneralWorkBuildConfig<2,2,1>,4,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<2>,18soTypeListNullType>>>>FP16soModuleAccesserPC12soStatusDataPv
@@ -37464,6 +37484,7 @@ CC008000:WGPIPE
 27,1,3B164C:__dt__240soMotionModuleBuilder<214soMotionModuleBuildConfig<2,18soMotionModuleImpl,0,2,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 27,1,3B1720:__dt__29wnSnakeRgb6SightParamAccesserFv
 27,1,3B1760:getModuleAccesser__68soModuleAccesserBuilder<41wnSnakeRgb6SightModuleAccesserBuildConfig>Fv
+27,1,3B1768:__ct__68soModuleAccesserBuilder<41wnSnakeRgb6SightModuleAccesserBuildConfig>FP11StageObjectRC25wnModuleAccesserBuildData
 27,1,3B22C8:getModule__240soMotionModuleBuilder<214soMotionModuleBuildConfig<2,18soMotionModuleImpl,0,2,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 27,1,3B22D0:__ct__240soMotionModuleBuilder<214soMotionModuleBuildConfig<2,18soMotionModuleImpl,0,2,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>FP16soModuleAccesserPv
 27,1,3B2570:activate__16wnSnakeRgb6SightFiii
@@ -37906,6 +37927,7 @@ CC008000:WGPIPE
 27,5,15800:__RTTI__14soAreaInstance
 27,5,15890:__RTTI__34soAreaEnviromentElementCheckerImpl
 27,5,15968:__RTTI__18soTargetSearchUnit
+27,5,15970:__vt__24soTargetSearchModuleImpl
 27,5,15A28:__RTTI__24soTargetSearchModuleImpl
 27,5,15A70:__RTTI__44soEventUnitWrapper<22soGimmickEventObserver>
 27,5,16340:__RTTI__24soDisposeInstanceManager
@@ -82507,6 +82529,7 @@ CC008000:WGPIPE
 115,1,13378:changeKinetic__30wnDiddyBarrelKineticTransactorFiPvP16soModuleAccesser
 115,1,133F0:changeKineticSub__30wnDiddyBarrelKineticTransactorFPvP16soModuleAccesser
 115,1,13524:__ct__13wnDiddyBarrelFlRC18wnArticleBuildInfoPC17wnDiddyBarrelData
+115,1,13700:getHeapModule__18wnArticleBuildInfoCFv
 115,1,13708:__dt__25wnModuleAccesserBuildDataFv
 115,1,13748:__ct__26wnDiddyBarrelParamAccesserFPC18wnDiddyBarrelParam
 115,1,13830:__dt__15soParamAccesserFv
@@ -83576,6 +83599,7 @@ CC008000:WGPIPE
 116,1,133E4:__dt__191soMotionModuleBuilder<165soMotionModuleBuildConfig<2,18soMotionModuleImpl,0,0,33soTransitionModuleBuildConfigNull,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 116,1,13450:__dt__188soInsideEventManageModuleBuilder<114soInsideEventManageModuleBuildConfig<11,18,0,1,0,0,4,4,1,0,1,0,0,0,0,0,0,7,0,34wnTurnInsideEventManageModuleTypes>,34wnTurnInsideEventManageModuleTypes>Fv
 116,1,1351C:__dt__25soCollisionAttackAbsoluteFv
+116,1,1355C:activate__23wnPokeLizardonRockStoneFiiiPC5Vec3ffffii
 116,1,13834:__ct__5Vec2fFff
 116,1,13840:updateNodeSRT__23wnPokeLizardonRockStoneFv
 116,1,1399C:notifyEventAnimCmd__23wnPokeLizardonRockStoneFP9acAnimCmdP16soModuleAccesseri
