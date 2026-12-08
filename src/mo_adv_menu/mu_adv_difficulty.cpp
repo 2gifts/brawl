@@ -177,6 +177,19 @@ void muAdvDifficultyTask::controllProc() {
     }
 }
 
+// HYPOTHESIS: the scale of the texts of the levels. The original keeps it as data in .rodata ahead of the model tables
+// (a plain float constant would go to the pool after them).
+static const float sMsgScale[1] = {0.071428575f};
+// The levels (slot 0) and the cursor (slot 1).
+static const muAdvDifficultyModel sModels[] = {
+    {"MenAdvLvl0000_TopN", 0, 0, 0x84},
+    {"MenAdvLvl0001_TopN", 1, 1, 0x85},
+};
+// The cursor is attached to the levels.
+static const muAdvDifficultyScnMdl sScnMdls[] = {
+    {0, 0, 0, 1},
+};
+
 // Creates the models of the table; they are stored in the slots of the task and start with the animation "__0".
 void muAdvDifficultyTask::createObjResFile(const muAdvDifficultyModel* models, int count, nw4r::g3d::ResFile* resFile) {
     int num;
@@ -207,15 +220,6 @@ void muAdvDifficultyTask::mainStepLoadInit(muAdvDifficultyTask* task) { }
 
 // Waits for the files and the menu sound, then creates the models and the texts of the levels.
 int muAdvDifficultyTask::mainStepLoadMain(muAdvDifficultyTask* task) {
-    // The levels (slot 0) and the cursor (slot 1).
-    static const muAdvDifficultyModel sModels[] = {
-        {"MenAdvLvl0000_TopN", 0, 0, 0x84},
-        {"MenAdvLvl0001_TopN", 1, 1, 0x85},
-    };
-    // The cursor is attached to the levels.
-    static const muAdvDifficultyScnMdl sScnMdls[] = {
-        {0, 0, 0, 1},
-    };
     for (int i = 0; i < 3; i++) {
         if (!task->m_loaded[i] && task->m_handles[i].m_request != NULL) {
             if (!task->m_handles[i].isReady()) {
@@ -246,7 +250,7 @@ int muAdvDifficultyTask::mainStepLoadMain(muAdvDifficultyTask* task) {
     task->m_msg->allocMsgBuf(0x100, 5);
     task->m_msg->setMsgData(task->m_handles[2].getBuffer());
     for (int i = 0; i < 5; i++) {
-        task->m_msg->attachScnMdlSimple(i, task->m_objects[0]->m_sceneModel, i, 0.071428575f);
+        task->m_msg->attachScnMdlSimple(i, task->m_objects[0]->m_sceneModel, i, sMsgScale[0]);
         task->m_msg->setFontType(i, 1);
         task->m_msg->setAlignMode(i, MuMsg::Align_Left);
         task->m_msg->setFontColor(i, 0, 0, 0, 0xFF);
