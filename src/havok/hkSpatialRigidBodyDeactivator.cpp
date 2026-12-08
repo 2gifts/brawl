@@ -59,11 +59,12 @@ hkBool hkSpatialRigidBodyDeactivator::shouldDeactivateHighFrequency(hkEntity* en
     hkQuaternion& rotation = ms.m_sweptTransform.m_rotation1;
     hkVector4 dPos;
     dPos.setSub4(m_highFrequencySample.m_refPosition, position);
+    hkReal distSqrd = dPos.lengthSquared3();
     hkVector4 dRot;
     dRot.setSub4(m_highFrequencySample.m_refRotation.m_vec, rotation.m_vec);
+    hkReal len4 = dRot.x * dRot.x + dRot.y * dRot.y + dRot.z * dRot.z + dRot.w * dRot.w;
     hkReal radius = ms.m_objectRadius;
-    hkReal distSqrd = dPos.lengthSquared3();
-    hkReal rotSqrd = radius * (radius * dRot.lengthSquared4());
+    hkReal rotSqrd = radius * (radius * len4);
     if (distSqrd < m_minHighFrequencyTranslation * m_minHighFrequencyTranslation &&
         rotSqrd < m_minHighFrequencyRotation * m_minHighFrequencyRotation) {
         return true;
@@ -79,11 +80,12 @@ hkBool hkSpatialRigidBodyDeactivator::shouldDeactivateLowFrequency(hkEntity* ent
     hkQuaternion& rotation = ms.m_sweptTransform.m_rotation1;
     hkVector4 dPos;
     dPos.setSub4(m_lowFrequencySample.m_refPosition, position);
+    hkReal distSqrd = dPos.lengthSquared3();
     hkVector4 dRot;
     dRot.setSub4(m_lowFrequencySample.m_refRotation.m_vec, rotation.m_vec);
+    hkReal len4 = dRot.x * dRot.x + dRot.y * dRot.y + dRot.z * dRot.z + dRot.w * dRot.w;
     hkReal radius = ms.m_objectRadius;
-    hkReal distSqrd = dPos.lengthSquared3();
-    hkReal rotSqrd = radius * (radius * dRot.lengthSquared4());
+    hkReal rotSqrd = radius * (radius * len4);
     if (distSqrd < m_minLowFrequencyTranslation * m_minLowFrequencyTranslation &&
         rotSqrd < m_minLowFrequencyRotation * m_minLowFrequencyRotation) {
         return true;
