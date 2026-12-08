@@ -239,6 +239,7 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *p_device_info, UINT32 *p_handle)
 	UINT32 handle;
 	UINT16 di_uuid = UUID_SERVCLASS_PNP_INFORMATION;
 	UINT8 temp_u16[2];
+	UINT8 *p_temp;
 
 	*p_handle = 0;
 
@@ -265,8 +266,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *p_device_info, UINT32 *p_handle)
 	// HYPOTHESIS: specification id the asm stores is 0x0009, not 0x0103 like upstream
 	if (result == SDP_SUCCESS)
 	{
-		temp_u16[0] = 0;
-		temp_u16[1] = 9;
+		p_temp = temp_u16;
+		UINT16_TO_BE_STREAM(p_temp, 0x0009);
 
 		if (!SDP_AddAttribute(handle, ATTR_ID_SPECIFICATION_ID, UINT_DESC_TYPE, 2, temp_u16))
 			result = SDP_DI_REG_FAILED;
@@ -316,7 +317,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *p_device_info, UINT32 *p_handle)
 
 	if (result == SDP_SUCCESS)
 	{
-		UINT16_TO_BE_FIELD(temp_u16, p_device_info->vendor);
+		p_temp = temp_u16;
+		UINT16_TO_BE_STREAM(p_temp, p_device_info->vendor);
 
 		if (!SDP_AddAttribute(handle, ATTR_ID_VENDOR_ID, UINT_DESC_TYPE, 2, temp_u16))
 			result = SDP_DI_REG_FAILED;
@@ -324,7 +326,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *p_device_info, UINT32 *p_handle)
 
 	if (result == SDP_SUCCESS)
 	{
-		UINT16_TO_BE_FIELD(temp_u16, p_device_info->product);
+		p_temp = temp_u16;
+		UINT16_TO_BE_STREAM(p_temp, p_device_info->product);
 
 		if (!SDP_AddAttribute(handle, ATTR_ID_PRODUCT_ID, UINT_DESC_TYPE, 2, temp_u16))
 			result = SDP_DI_REG_FAILED;
@@ -332,7 +335,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *p_device_info, UINT32 *p_handle)
 
 	if (result == SDP_SUCCESS)
 	{
-		UINT16_TO_BE_FIELD(temp_u16, p_device_info->version);
+		p_temp = temp_u16;
+		UINT16_TO_BE_STREAM(p_temp, p_device_info->version);
 
 		if (!SDP_AddAttribute(handle, ATTR_ID_PRODUCT_VERSION, UINT_DESC_TYPE, 2, temp_u16))
 			result = SDP_DI_REG_FAILED;
@@ -349,7 +353,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *p_device_info, UINT32 *p_handle)
 
 	if (result == SDP_SUCCESS)
 	{
-		UINT16_TO_BE_FIELD(temp_u16, p_device_info->vendor_id_source);
+		p_temp = temp_u16;
+		UINT16_TO_BE_STREAM(p_temp, p_device_info->vendor_id_source);
 
 		if (!SDP_AddAttribute(handle, ATTR_ID_VENDOR_ID_SOURCE, UINT_DESC_TYPE, 2, temp_u16))
 			result = SDP_DI_REG_FAILED;
@@ -370,7 +375,6 @@ UINT16 SDP_GetLocalDiRecord(tSDP_DI_GET_RECORD *p_device_info, UINT32 *p_handle)
 	tSDP_ATTRIBUTE *p_attr;
 	UINT8 *p_src;
 	int len;
-	int i;
 
 	if (*p_handle == 0)
 		*p_handle = sdp_cb.server_db.di_primary_handle;
@@ -405,8 +409,7 @@ UINT16 SDP_GetLocalDiRecord(tSDP_DI_GET_RECORD *p_device_info, UINT32 *p_handle)
 
 			p_src = p_attr->value_ptr;
 
-			for (i = 0; i < len; i++)
-				p_device_info->rec.client_executable_url[i] = *p_src++;
+			BE_STREAM_TO_ARRAY(p_src, p_device_info->rec.client_executable_url, len);
 		}
 
 		if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_SERVICE_DESCRIPTION, ATTR_ID_SERVICE_DESCRIPTION)) != NULL)
@@ -415,8 +418,7 @@ UINT16 SDP_GetLocalDiRecord(tSDP_DI_GET_RECORD *p_device_info, UINT32 *p_handle)
 
 			p_src = p_attr->value_ptr;
 
-			for (i = 0; i < len; i++)
-				p_device_info->rec.service_description[i] = *p_src++;
+			BE_STREAM_TO_ARRAY(p_src, p_device_info->rec.service_description, len);
 		}
 
 		if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_DOCUMENTATION_URL, ATTR_ID_DOCUMENTATION_URL)) != NULL)
@@ -425,8 +427,7 @@ UINT16 SDP_GetLocalDiRecord(tSDP_DI_GET_RECORD *p_device_info, UINT32 *p_handle)
 
 			p_src = p_attr->value_ptr;
 
-			for (i = 0; i < len; i++)
-				p_device_info->rec.documentation_url[i] = *p_src++;
+			BE_STREAM_TO_ARRAY(p_src, p_device_info->rec.documentation_url, len);
 		}
 	}
 	else
