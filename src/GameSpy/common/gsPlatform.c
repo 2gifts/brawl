@@ -408,10 +408,10 @@ char* _strlwr(char* str) {
     return start;
 }
 
-void B64InitEncodeStream(B64StreamData* stream, const char* input, int len, int encodingType) {
-    stream->input = input;
-    stream->len = len;
-    stream->encodingType = encodingType;
+void B64InitEncodeStream(B64StreamData* stream, int data, int length, int type) {
+    stream->unk0 = data;
+    stream->unk4 = length;
+    stream->unk8 = type;
 }
 
 void msleep(u32 msec) {
