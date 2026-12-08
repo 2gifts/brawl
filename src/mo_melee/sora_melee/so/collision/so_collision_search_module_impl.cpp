@@ -1,3 +1,6 @@
+#define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
+#define SO_COLLISION_CTOR_DTOR
+#define SO_COLLISION_GROUP_ALIGNED
 #include <gf/gf_camera.h>
 #include <so/anim/so_anim_cmd_event_presenter.h>
 #include <so/status/so_status_event_presenter.h>
@@ -31,6 +34,8 @@ struct soStatusDataView {
 };
 
 soCollisionSearchModule::~soCollisionSearchModule() { }
+
+soCollisionSearchModuleImpl::~soCollisionSearchModuleImpl() { }
 
 void soCollisionSearchModuleImpl::begin() {
     m_nodeIndex = -1;
@@ -77,6 +82,20 @@ void soCollisionSearchModuleImpl::setCheckInterval(int interval) {
 
 int soCollisionSearchModuleImpl::isInflict() {
     return m_isInflict;
+}
+
+bool soCollisionSearchModuleImpl::check() {
+    if (m_isInflict == 0) {
+        return false;
+    }
+    soInstanceManagerFullProperty<soCollisionSearchEventObserver*>* list = getObserverList();
+    bool result = false;
+    for (int i = 0; i < (s32)list->size(); i++) {
+        if (list->atIndex(i)->notifyEventCollisionSearchCheck() == true) {
+            result = true;
+        }
+    }
+    return result;
 }
 
 void soCollisionSearchModuleImpl::activate(float param, int taskId) {
