@@ -136,7 +136,13 @@ public:
     char _1B[3];
     u8 m_winningTeam; // 0x1E
     u8 m_winningPlayer; // 0x1F: a plain byte (ifVsResultTask reads it without sign extension)
-    char _32[4];
+    union {
+        char _32[4];
+        struct {
+            u8 m_unk20; // HYPOTHESIS: kept from the sudden death result while m_unk11 is zero (stOperatorRuleMelee::margeResultInfo)
+            char _21[3];
+        };
+    };
     gmPlayerResultInfo m_playersResultInfo[MAX_PLAYERS];
     gmTeamResultInfo m_teamResultInfo[3]; // 0x12D8 HYPOTHESIS: red, blue, green
     u32 m_unk1368;

@@ -1037,12 +1037,11 @@ bool soGroundModuleImpl::attachGround(u32 index) {
 }
 
 // HYPOTHESIS: the attribute parameter set's word at +8 is the ground damage record index (0 = none); the sora_melee
-// function at 0x228034 (no name in the map) fills the attack data and the team number from it.
+// function at 0x228034 (stCollisionAttrParam::getCollisionAttackData) fills the attack data and the team number from it.
 struct soGroundAttrDamageView {
     char _spacer[8];
     int m_damageIndex;
 };
-extern "C" void fn_27_228034(stCollisionAttrParam* param, int damageIndex, soCollisionAttackData* outAttackData, int* outTeamNo);
 
 bool soGroundModuleImpl::getTouchAttackData(soCollisionAttackData* outAttackData, int* outTouchKind, int* outTeamNo, u32 index) {
     // HYPOTHESIS: the original table order of the four touch ids (down, up, left, right).
@@ -1071,7 +1070,7 @@ bool soGroundModuleImpl::getTouchAttackData(soCollisionAttackData* outAttackData
                     break;
                 }
                 *outTouchKind = kind;
-                fn_27_228034(&g_Stage->m_collisionAttrParam, param->m_damageIndex, outAttackData, outTeamNo);
+                g_Stage->m_collisionAttrParam.getCollisionAttackData(param->m_damageIndex, outAttackData, outTeamNo);
                 return true;
             }
         }

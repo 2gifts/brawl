@@ -41,6 +41,7 @@ public:
     void getExistTeam(int* numTeams);
     void updateFrameCounter();
     void deletePlayer(u32 mode, u32 keepMask);
+    static void margeResultInfo(gmResultInfo* normalInfo, gmResultInfo* suddenDeathInfo);
 
     virtual void processBegin();
     virtual ~stOperatorRuleMelee();
