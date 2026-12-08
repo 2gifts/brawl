@@ -119,6 +119,7 @@ struct ftRobotArticleDataTag {
     bool m_unused;
     bool m_resourceGroup;
     ftRobotArticleDataTag() : m_unused(false), m_resourceGroup(false) { }
+    ftRobotArticleDataTag& get() { return *this; }
 };
 
 template <class W> struct ftRobotArticleTraits;

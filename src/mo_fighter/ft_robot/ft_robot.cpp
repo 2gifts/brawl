@@ -2,6 +2,7 @@
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define SO_SLOW_GET_INSTANCE_OUT_OF_LINE
+#define FT_KINETIC_IMPL_DTOR_INLINE
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_class_info_impl.h>
 #include <ft/ft_owner.h>
@@ -27,12 +28,13 @@
 #define FT_BC ftRobotBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
+ftRobotExtendParamAccesser g_ftRobotExtendParamAccesser;
+
 // The fighter and Gyro status translation units each construct their own pair of article tags.
 // HYPOTHESIS: their values select the two shared item/article template instances.
 static ftRobotUnk8 s_unkTag0(0xff, 0);
 static ftRobotUnk8 s_unkTag1(0xff, 1);
 
-ftRobotExtendParamAccesser g_ftRobotExtendParamAccesser;
 ftClassInfoImpl<Fighter_Robot, ftRobot> g_ftClassInfoRobot;
 
 ftRobot::ftRobot(s32 entryId,
@@ -75,7 +77,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftRobotInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftRobotInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // The original article ownership chain calls these destructors out of line.
 #pragma dont_inline on
@@ -108,26 +109,20 @@ ftRobotArticleManageModuleBuilder::~ftRobotArticleManageModuleBuilder() { }
 
 soArticleMediator::~soArticleMediator() { }
 
-template <class W>
-ftRobotArticleHolder<W>::ftRobotArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-        m_instance(ftRobotArticleTraits<W>::ArticleId,
-                   ftRobotArticleBuildInfo(ftRobotArticleKindInfo(),
-                       static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)),
-                   ftRobotArticleTraits<W>::getData()) { }
+// Every article is built from the data of the fighter kind; the data lookup is called in the argument list, after the
+// descriptor (as in ft_fox.cpp). The Beam holder is out of line (two Beam instances use it); the others are spliced into
+// the article manage builder.
+#define FT_ROBOT_ARTICLE_HOLDER(SPEC, W, ID, GETTER) \
+    template <> SPEC ftRobotArticleHolder<W>::ftRobotArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc), \
+        m_instance(ID, ftRobotArticleBuildInfoRef(ftRobotArticleKindInfo(), \
+                           static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), \
+                   reinterpret_cast<const ftRobotArticleDataAccesser*>(&g_ftCommonDataAccesser)->GETTER( \
+                       static_cast<ftKind>(ftRobotArticleKindInfo().getSubKind()), &ftRobotArticleDataTag().get().m_resourceGroup)) { }
 
-static void* ftRobotGetBeamData() {
-    bool resourceGroup = false;
-    const ftRobotArticleDataAccesser* accesser =
-        reinterpret_cast<const ftRobotArticleDataAccesser*>(&g_ftCommonDataAccesser);
-    return accesser->getBeamData(Fighter_Robot, &resourceGroup);
-}
-
-// Two Beam instances use this same holder constructor in the original builder.
-template <>
-ftRobotArticleHolder<wnRobotBeam>::ftRobotArticleHolder(soModuleAccesser* acc) :
-    soInstancePoolRoot(acc),
-    m_instance(1, ftRobotArticleBuildInfoRef(ftRobotArticleKindInfo(),
-                    static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), ftRobotGetBeamData()) { }
+FT_ROBOT_ARTICLE_HOLDER(inline, wnRobotGyro, 0, getGyroData)
+FT_ROBOT_ARTICLE_HOLDER(, wnRobotBeam, 1, getBeamData)
+FT_ROBOT_ARTICLE_HOLDER(inline, wnRobotGyroHolder, 2, getGyroHolderData)
+FT_ROBOT_ARTICLE_HOLDER(inline, wnRobotFinalBeam, 3, getFinalBeamData)
 
 ftRobotArticleManageModuleBuilder::ftRobotArticleManageModuleBuilder(soModuleAccesser* acc) :
     m_articles(0), m_observers(4, 0), m_mediator(acc),
