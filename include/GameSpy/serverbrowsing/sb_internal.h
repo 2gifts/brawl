@@ -75,11 +75,6 @@ extern SBServer lbl_805A1128;
 // the shared reference string table (g_SBRefStrList)
 extern HashTable lbl_805A1120;
 
-typedef struct gs_in_addr {
-    u32 s_addr;
-} gs_in_addr;
-char* SOInetNtoA(gs_in_addr in);
-
 // the availability result (__GSIACResult)
 extern int lbl_805A1048;
 

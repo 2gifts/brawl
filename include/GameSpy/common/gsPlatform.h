@@ -22,6 +22,7 @@ int SORecv(int s, void* buf, int len, int flags);
 int SOSend(int s, const void* buf, int len, int flags);
 int SOSendTo(int s, const void* buf, int len, int flags, const void* to);
 int SOShutdown(int s, int how);
+int SOiGetInterfaceOpt(int unused, int level, int optname, void* optval, int* optlen);
 
 u16 SONtoHs(u16 netshort);
 u16 SOHtoNs(u16 hostshort);
@@ -35,6 +36,29 @@ typedef struct gs_sockaddr_in {
     u32 sin_addr;    // 0x4
 } gs_sockaddr_in;
 
+typedef struct gs_in_addr {
+    u32 s_addr;
+} gs_in_addr;
+char* SOInetNtoA(gs_in_addr in);
+
+typedef struct gs_hostent {
+    char* h_name;        // 0x0
+    char** h_aliases;    // 0x4
+    s16 h_addrtype;      // 0x8
+    s16 h_length;        // 0xA
+    char** h_addr_list;  // 0xC
+} gs_hostent;
+
+// HYPOTHESIS: an interface address entry as SOiGetInterfaceOpt returns it (the SO library's IPAddrEntry).
+typedef struct gs_ip_addr_entry {
+    u8 addr[4];       // 0x0
+    u8 netMask[4];    // 0x4
+    u8 bcastAddr[4];  // 0x8
+} gs_ip_addr_entry;
+
+gs_hostent* fn_8035C788(const char* name);  // gethostbyname
+gs_hostent* getlocalhost(void);
+
 // MSL's strcasecmp; this build's MSL headers do not declare it.
 int strcasecmp(const char* s1, const char* s2);
 
@@ -46,19 +70,19 @@ typedef void (*gsFreeCB)(void* ptr);
 typedef void* (*gsReallocCB)(void* ptr, u32 size);
 typedef void* (*gsMemalignCB)(u32 boundary, u32 size);
 
-// HYPOTHESIS: the memory callbacks lead the gsPlatform .bss; the rest of it
-// is other platform state not touched by the matched code.
+// HYPOTHESIS: the memory callbacks lead the gsPlatform .bss. The 0x168 bytes after
+// them are getlocalhost's function statics (one pooled base register in its code).
 typedef struct gsPlatformData {
     gsMallocCB mallocCB;      // 0x0
     gsFreeCB freeCB;          // 0x4
     gsReallocCB reallocCB;    // 0x8
     gsMemalignCB memalignCB;  // 0xC
-    u8 unk10[0x168];
 } gsPlatformData;
 
-__static_assert(sizeof(gsPlatformData) == 0x178, "gsPlatformData");
+__static_assert(sizeof(gsPlatformData) == 0x10, "gsPlatformData");
 
 extern gsPlatformData lbl_80534638;
+
 // the Util_RandInt seed
 extern int lbl_8059F598;
 
@@ -77,11 +101,11 @@ typedef struct GSIThreadID {
     GSIThread mThread;  // 0x10
 } GSIThreadID;
 
-// HYPOTHESIS: the base64 encode stream starts with three words.
+// the base64 encode stream: the bytes left to encode and the alphabet variant
 typedef struct B64StreamData {
-    int unk0;
-    int unk4;
-    int unk8;
+    const char* input;  // 0x0
+    int len;            // 0x4
+    int encodingType;   // 0x8
 } B64StreamData;
 
 int socket(int domain, int type, int protocol);
@@ -99,7 +123,8 @@ int GetReceiveBufferSize(int sock);
 int GetSendBufferSize(int sock);
 char* goastrdup(const char* str);
 char* _strlwr(char* str);
-void B64InitEncodeStream(B64StreamData* stream, int data, int length, int type);
+void B64InitEncodeStream(B64StreamData* stream, const char* input, int len, int encodingType);
+int B64EncodeStream(B64StreamData* stream, char output[4]);
 int GOAGetLastError(int s);                          // GOAGetLastError
 int fn_8035C660(int s, int* readFlag, int* writeFlag, int* exceptFlag);  // GSISocketSelect
 int CanReceiveOnSocket(int sock);

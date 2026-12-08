@@ -730,7 +730,7 @@ __dt__86soVisibilityModuleBuilder<57soVisibilityModuleBuildConfig<22soVisibility
 __dt__191soMotionModuleBuilder<165soMotionModuleBuildConfig<2,18soMotionModuleImpl,0,0,33soTransitionModuleBuildConfigNull,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv = .text:0x000133E4; // type:function size:0x6C
 __dt__188soInsideEventManageModuleBuilder<114soInsideEventManageModuleBuildConfig<11,18,0,1,0,0,4,4,1,0,1,0,0,0,0,0,0,7,0,34wnTurnInsideEventManageModuleTypes>,34wnTurnInsideEventManageModuleTypes>Fv = .text:0x00013450; // type:function size:0xCC
 __dt__25soCollisionAttackAbsoluteFv = .text:0x0001351C; // type:function size:0x40
-fn_116_1355C = .text:0x0001355C; // type:function size:0x2D8
+activate__23wnPokeLizardonRockStoneFiiiPC5Vec3ffffii = .text:0x0001355C; // type:function size:0x2D8
 __ct__5Vec2fFff = .text:0x00013834; // type:function size:0xC
 updateNodeSRT__23wnPokeLizardonRockStoneFv = .text:0x00013840; // type:function size:0x15C
 notifyEventAnimCmd__23wnPokeLizardonRockStoneFP9acAnimCmdP16soModuleAccesseri = .text:0x0001399C; // type:function size:0x120
