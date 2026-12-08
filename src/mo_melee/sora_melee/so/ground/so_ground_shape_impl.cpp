@@ -84,7 +84,7 @@ void soGroundShapeImpl::setSpeed(Vec2f* speed) {
     m_collStatus->setTouchLineSpeed(speed);
 }
 
-void soGroundShapeImpl::setSafePos(Vec2f* pos) {
+void soGroundShapeImpl::setSafePos(const Vec2f* pos) {
     float y;
     float x;
     x = pos->m_x;

@@ -382,10 +382,10 @@ public:
     virtual Result get();
 };
 
-extern "C" Object* getCollision__11soCollisionFUlUl(void*, u32, u32);
+extern "C" Object* getCollision__11soCollisionCFUlUl(void*, u32, u32);
 
 extern "C" Result getCenterPos__19soCollisionHitGroupFP11soCollisionUs(const u32* index, void* work, u32 value) {
-    return getCollision__11soCollisionFUlUl(work, value, *index)->get();
+    return getCollision__11soCollisionCFUlUl(work, value, *index)->get();
 }
 }
 

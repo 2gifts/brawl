@@ -430,7 +430,7 @@ extern "C" {
 void initCheck__11soCollisionFUl(void*, int);
 void updateGroup__11soCollisionFffUl(void*, int, float, float);
 void updatePastLog__11soCollisionFbUl(void*, int, int);
-int getCollision__11soCollisionFUlUl(void*, int, int);
+int getCollision__11soCollisionCFUlUl(void*, int, int);
 void addCheckList__11soCollisionFv(void*);
 unsigned int update__21soCollisionSearchPartFfP16soModuleAccesserP25soCollisionShieldPartUnitP5Vec3fP5Vec3f(void*, int, int, void*, void*, float);
 }
@@ -467,7 +467,7 @@ extern "C" void fn_27_4E670(Self* self, float a, float b) {
                 obj = (void*)self->f2c->s1(j)->f58;
                 dv = self->f28->fd8->unk4;
                 v = (int)((SeqB*)self->f2c)->s1(j, self->f28->fd8);
-                res = getCollision__11soCollisionFUlUl(self->b8, j, (int)obj);
+                res = getCollision__11soCollisionCFUlUl(self->b8, j, (int)obj);
                 if (update__21soCollisionSearchPartFfP16soModuleAccesserP25soCollisionShieldPartUnitP5Vec3fP5Vec3f((void*)v, dv, res, self->dc, self->e8, self->f30) == 1U) {
                     r26 = 1U;
                 }
@@ -475,7 +475,7 @@ extern "C" void fn_27_4E670(Self* self, float a, float b) {
                 v = self->f2c->s1(j)->f58;
                 dv = self->f28->fd8->unk4;
                 obj = ((SeqB*)self->f2c)->s1(j, self->f28->fd8);
-                res = getCollision__11soCollisionFUlUl(self->b8, j, v);
+                res = getCollision__11soCollisionCFUlUl(self->b8, j, v);
                 if (update__21soCollisionSearchPartFfP16soModuleAccesserP25soCollisionShieldPartUnitP5Vec3fP5Vec3f(obj, dv, res, 0, 0, self->f30) == 1U) {
                     r26 = 1U;
                 }
