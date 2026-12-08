@@ -2222,6 +2222,10 @@ extern "C" int ntStartSync__8NtSharedFP15NetworkUserData(State* self) {
 
 extern "C" NtShared* lbl_805A0390;
 
+NtShared::~NtShared() {
+    lbl_805A0390 = nullptr;
+}
+
 void NtShared::ntSetCloseWait(u16 unused, u8 closeWait) {
     f32 maxValue = 0.0f;
     SyncPeer* peer;
@@ -2257,15 +2261,19 @@ void NtShared::ntProductMakeControlSignal(u16 seq, SyncPacket* packet, SyncInfo*
         packet->m_low6 = m_state;
         packet->m_byte1 = m_closeWait;
         netReport(lbl_8045E40C, (m_state == 1) ? lbl_8059E72C : lbl_8059E734, seq, m_closeWait);
-    } else if ((m_ringCapacity + (m_ringWrite - m_ringRead)) % m_ringCapacity > 0) {
-        s32 offset = m_ringRead * m_ringStride;
-        u8* data = m_ringData;
+    } else if ((m_ringBuffer.m_ringCapacity +
+                (m_ringBuffer.m_ringWrite - m_ringBuffer.m_ringRead)) %
+                   m_ringBuffer.m_ringCapacity >
+               0) {
+        s32 offset = m_ringBuffer.m_ringRead * m_ringBuffer.m_ringStride;
+        u8* data = static_cast<u8*>(m_ringBuffer.m_buf);
         packet->m_type = 2;
         packet->m_byte1 = *(u16*)(data + offset) >> 8;
         packet->m_byte2 = *(u16*)(data + offset);
         info->m_value = *(u16*)(data + offset);
         info->m_tick1 = info->m_tick2 = OSGetTick();
-        m_ringRead = (m_ringRead + 1) % m_ringCapacity;
+        m_ringBuffer.m_ringRead =
+            (m_ringBuffer.m_ringRead + 1) % m_ringBuffer.m_ringCapacity;
         netReport(lbl_8045E430, *(u16*)(data + offset), seq);
     } else {
         packet->m_type = 0;

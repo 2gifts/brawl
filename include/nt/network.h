@@ -5,6 +5,7 @@
 #include <StaticAssert.h>
 #include <nt/d_net_connect.h>
 #include <nt/etc/nt_etc_dwc.h>
+#include <nt/nt_report.h>
 #include <DWC.h>
 #include <NHTTP.h>
 #include <types.h>
@@ -13,8 +14,35 @@ struct NetworkUserData;
 
 class NtMatching;
 
+// HYPOTHESIS: the sync ring owns this NtBuffer extension at offset 0x22C.
+struct NtBufferWork : NtBuffer {
+    s32 m_ringCapacity;
+    s32 m_ringStride;
+    s32 m_ringRead;
+    s32 m_ringWrite;
+
+    ~NtBufferWork() {
+        if (!unkC && m_buf)
+            gfHeapManager::free(m_buf);
+        m_buf = nullptr;
+        m_size = 0;
+        unk8 = 0;
+        m_ringCapacity = 0;
+        m_ringStride = 0;
+        m_ringRead = 0;
+        m_ringWrite = 0;
+    }
+};
+static_assert(sizeof(NtBufferWork) == 0x24, "Class is the wrong size!");
+
+// HYPOTHESIS: this derived buffer owns the OSMutex initialized at offset 0x17C.
+struct NtBufferMutex : NtBuffer {
+    OSMutex m_mutex;
+};
+
 class NtShared {
 public:
+    ~NtShared();
     typedef void (*ntPutProductDataCallback_t)(void**, u32*);
     static void ntSetPutProductDataCallback(ntPutProductDataCallback_t cb);
     static void ntDecodeCmd(u8 aid, u8* buffer, int size);
@@ -33,16 +61,98 @@ public:
     static void ntStartSync(NetworkUserData* data);
     static bool ntRequestStop(NetworkUserData* data, u8 arg);
     static bool ntRequestExit(NetworkUserData* data, u8 arg);
+    void ntCalcSRTT();
+    // HYPOTHESIS: false starts a fresh request; true reuses the current tail.
+    int ntCmdRequestSync(bool reuseTail);
 #ifdef NT_SHARED_SYNC_LAYOUT
+    struct SyncRequestNode {
+        s32 m_command;
+        SyncRequestNode* m_next;
+        SyncRequestNode* m_previous;
+        u8 m_active;
+        u8 m_priority;
+        u16 m_sequence;
+        u32 m_unk10;
+        struct PlayerRequest {
+            u8 m_mask;
+            u8 m_priority;
+            char _pad2[2];
+            u32 m_data;
+            u8 m_state;
+            u8 m_result;
+            u16 m_unkA;
+            u32 m_unkC;
+            u32 m_unk10;
+            char _pad14[4];
+        };
+        PlayerRequest m_players[4];
+        char _pad74[4];
+    };
+    static_assert(sizeof(SyncRequestNode) == 0x78, "Class is the wrong size!");
+    bool ntDeleteSession(SyncRequestNode* request);
+    union SyncCommandFlags {
+        u8 m_byte;
+        struct Bits {
+            u8 m_flags : 6;
+            u8 m_low : 2;
+        } m_bits;
+    };
+    struct SyncCommandPacket {
+        u8 m_byte0;
+        u8 m_byte1;
+        SyncCommandFlags m_byte2;
+        u8 m_byte3;
+        u8 m_bytes4To19[0x10];
+        f32 m_unk14;
+    };
+    static_assert(sizeof(SyncCommandPacket) == 0x18, "Class is the wrong size!");
+
+    // HYPOTHESIS: these are the owned NtBuffer members torn down by the nt_sync destructor.
+    void* m_vtable;
+    s32 m_unk4;
+    char _pad8[0xA];
+    u8 m_unk12;
+    u8 m_unk13;
+    u8 m_requestCount;
+    u8 m_unk15;
+    u8 m_unk16;
+    char _pad17;
+    f32 m_unk18;
+    f32 m_unk1C;
+    SyncRequestNode* m_nodeStorage;
+    char _pad24[0x14];
+    NtBuffer m_unk38;
+    char _pad4C[0xC];
+    NtBuffer m_unk58[4];
+    s32 m_status;
+    u8 m_unkAC;
+    char _padAD[3];
     // HYPOTHESIS: per-player sync state, four entries of 0x20 bytes starting at 0xB0.
     struct SyncPeer {
         s8 m_active;
         u8 m_value;
-        char _pad2[0x1E];
+        char _pad2[6];
+        f32 m_roundTripTime;
+        char _padC[0x14];
     };
-    char _pad0[0xB0];
     SyncPeer m_peers[4];
-    char _pad1[0x1D8 - 0xB0 - 0x80];
+    s32 m_unk130;
+    s32 m_unk134;
+    s32 m_unk138;
+    s32 m_unk13C;
+    u16 m_unk140;
+    u16 m_syncSequence;
+    u16 m_unk144;
+    u16 m_unk146;
+    u16 m_unk148;
+    char _pad14A[6];
+    NtBuffer m_unk150;
+    char _pad164[4];
+    NtBufferMutex m_unk168;
+    char _pad194[0x20];
+    u32 m_unk1B4;
+    u32 m_unk1B8;
+    char _pad1BC[0x1C];
     // HYPOTHESIS: packed state word at 0x1D8.
     union {
         struct {
@@ -75,14 +185,28 @@ public:
         u32 m_tick1;
         u32 m_tick2;
     };
-    // HYPOTHESIS: u16 and the ring of pending load-sync words at 0x23C.
+    // HYPOTHESIS: u16 and the pending load-sync ring buffer at 0x22C.
     u16 m_unk1E4;
-    char _pad1E6[0x23C - 0x1E6];
-    u8* m_ringData;
-    s32 m_ringCapacity;
-    s32 m_ringStride;
-    s32 m_ringRead;
-    s32 m_ringWrite;
+    char _pad1E6[0x1F4 - 0x1E6];
+    f32 m_unk1F4;
+    f32 m_unk1F8;
+    f32 m_unk1FC;
+    f32 m_unk200;
+    f32 m_unk204;
+    f32 m_unk208;
+    f32 m_unk20C;
+    f32 m_unk210;
+    f32 m_unk214;
+    f32 m_unk218;
+    f32 m_unk21C;
+    f32 m_unk220;
+    f32 m_unk224;
+    f32 m_unk228;
+    NtBufferWork m_ringBuffer;
+    char _pad250[0x200];
+    SyncRequestNode* m_head;
+    SyncRequestNode* m_tail;
+    SyncRequestNode* m_freeList;
     void ntProductMakeControlSignal(u16 seq, SyncPacket* packet, SyncInfo* info);
 #endif
 private:
@@ -91,6 +215,9 @@ private:
     static ntStopCallback_t NtStopCallback;
     static ntExitCallback_t NtExitCallback;
 };
+#ifdef NT_SHARED_SYNC_LAYOUT
+static_assert(sizeof(NtShared) == 0x45C, "Class is the wrong size!");
+#endif
 // TODO size
 
 class ntResetCallback {
