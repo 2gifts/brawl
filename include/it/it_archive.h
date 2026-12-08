@@ -298,6 +298,8 @@ public:
     int m_numItemsActive;
     int m_40;
 
+    // HYPOTHESIS: parameter names and types (the map does not name the constructor).
+    itArchive(Type type, itKind kind, u32 variation, const char* commonParamPath, const char* paramPath, const char* brresPath, int soundGroup);
     virtual ~itArchive();
     int getBrresId() const;
     void procWait();

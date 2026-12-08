@@ -500,7 +500,8 @@ public:
         struct {
             u8 m_0x3C;
             u8 m_padNo;                     // 0x3D HYPOTHESIS: the pad that controls the player, 1-based (0: none); WarioWare reads it
-            char _0x3E;
+            u8 m_0x3E_7 : 1;                // 0x3E HYPOTHESIS: set for a player on a local pad (stGetLocalControllerMask)
+            u8 : 7;
             u8 m_0x3F;                      // the player number it was initialised with
         };
     };
