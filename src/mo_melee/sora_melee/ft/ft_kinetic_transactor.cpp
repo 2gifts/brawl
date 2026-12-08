@@ -21,6 +21,14 @@ static inline float clampSpeed(float value, float lo, float hi) {
     return nw4r::math::FSelect(value - hi, hi, value);
 }
 
+// HYPOTHESIS: an inline of the original that resets and enables the gravity energy (1) with the vertical part of `speed`
+// and the controller energy (2) with the horizontal part. Its two zero rotation temporaries and two speed temporaries sit
+// in the reversed stack slots of an inlined body, which the same calls written out at function scope do not give.
+static inline void resetGravityAndControllerEnergy(soModuleAccesser* moduleAccesser, const Vec2f& speed) {
+    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
+    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
 void ftKineticTransactor::changeKineticSub1(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 6, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
@@ -363,12 +371,11 @@ void ftKineticTransactor::changeKineticSub58(bool*, void*, Vec2f* speed, soModul
 }
 
 void ftKineticTransactor::changeKineticSub11(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity;
-    velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xC27, 0);
+    float y = soValueAccesser::getConstantFloat(moduleAccesser, 0xC27, 0);
     float stick = moduleAccesser->getControllerModule().getStickX();
-    velocity.m_x = soValueAccesser::getConstantFloat(moduleAccesser, 0xC28, 0) * stick;
-    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, velocity.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
-    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    float x = soValueAccesser::getConstantFloat(moduleAccesser, 0xC28, 0);
+    Vec2f velocity(x * stick, y);
+    resetGravityAndControllerEnergy(moduleAccesser, velocity);
     moduleAccesser->getKineticModule().getEnergy(4)->disable();
 }
 
