@@ -2,6 +2,11 @@
 #include <so/motion/so_motion_anim_obj_cache_module_impl.h>
 #include <so/so_array.h>
 
+soMotionAnimObjCacheModuleImpl::soMotionAnimObjCacheModuleImpl(
+    soArray<soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes> >* units) {
+    m_units = units;
+}
+
 bool soMotionAnimObjCacheModuleImpl::setCacheAnimChr(s32 kind, nw4r::g3d::AnmObjChrRes* animObj, s32 cacheSize) {
     if (m_units->isFull() == true) {
         return false;
