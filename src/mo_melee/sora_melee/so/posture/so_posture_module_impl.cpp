@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST // BYTES: rewind's paired-single subtract register order
 #include <mt/mt_matrix.h>
 #include <so/link/so_link_module_impl.h>
 #include <so/posture/so_posture_module_impl.h>
@@ -135,6 +136,19 @@ void soPostureModuleImpl::turnBack() {
     }
 }
 
+
+soPostureModuleImpl::~soPostureModuleImpl() { }
+
+void soPostureModuleImpl::rewind() {
+    soPostureModuleSimple::rewind();
+    int count = m_interpolationArray->size();
+    for (int i = 0; i < count; i++) {
+        soInterpolation<Vec3f>& element = m_interpolationArray->at(i);
+        element.m_elements[2] = element.m_elements[0];
+        element.m_elements[0] = element.m_elements[1];
+        element.m_elements[3] = element.m_elements[2] - element.m_elements[1];
+    }
+}
 
 void soPostureModuleImpl::fixRot() {
     int count = m_interpolationArray->size();

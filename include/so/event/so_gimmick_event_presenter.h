@@ -104,6 +104,8 @@ struct soGimmickCatapultEventArgs_On : soGimmickCatapultEventArgs {
 };
 struct soGimmickCatapultEventArgs_Shoot : soGimmickCatapultEventArgs {
     inline soGimmickCatapultEventArgs_Shoot(float launchSpeed, float vector) : soGimmickCatapultEventArgs(Gimmick::Catapult_Event_Shoot, 0, launchSpeed, vector) {};
+    // The catapult fills the speed and vector in after the construction (grGimmickCatapult::processFixPosition).
+    inline soGimmickCatapultEventArgs_Shoot() : soGimmickCatapultEventArgs(Gimmick::Catapult_Event_Shoot, 0) {};
 };
 struct soGimmickCatapultEventArgs_Pos : soGimmickCatapultEventArgs {
     inline soGimmickCatapultEventArgs_Pos(Vec2f pos, float lr) : soGimmickCatapultEventArgs(Gimmick::Catapult_Event_Pos, 0, pos, lr) {};

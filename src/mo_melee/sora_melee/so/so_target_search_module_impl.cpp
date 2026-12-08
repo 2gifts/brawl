@@ -1,4 +1,18 @@
+#include <so/so_module_accesser.h>
+#include <so/so_target_search_module_impl.h>
 #include <types.h>
+
+soTargetSearchModuleImpl::soTargetSearchModuleImpl(soModuleAccesser* moduleAccesser, emTargetSearchUnit* units, void* params,
+                                                   int unitNum, soArray<soTargetSearchRayCheckCache>* rayCheckCacheArray) :
+    soStatusEventObserver(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), -1),
+    soAnimCmdEventObserver(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), (s8)-1),
+    m_resetIntervalRequest(0), m_moduleAccesser(moduleAccesser), m_units(units), m_params(params), m_unitNum(unitNum),
+    m_rayCheckCacheArray(rayCheckCacheArray) {
+    // HYPOTHESIS: the area module's first virtual (isNull), its result unused.
+    moduleAccesser->getAreaModule().isNull();
+}
+
+soTargetSearchModuleImpl::~soTargetSearchModuleImpl() { }
 
 // TODO: clean up, give variables real names
 namespace jj_A9A8C {
