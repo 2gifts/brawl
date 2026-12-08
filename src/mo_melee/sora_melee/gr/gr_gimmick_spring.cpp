@@ -7,6 +7,7 @@
 #include <so/event/so_gimmick_event_presenter.h>
 #include <st/st_trigger.h>
 #include <types.h>
+#include <sora_adv_stage/gr_adventure_gimmick_id.h>
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
 extern "C" {
