@@ -435,7 +435,7 @@ getInstanceAt__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostl
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000C7D8; // type:function size:0x90
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000C868; // type:function size:0x8
 __ct__56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor> = .text:0x0000C870; // type:function size:0xC
-fn_92_C87C = .text:0x0000C87C; // type:function size:0x64
+__sinit_\ft_donkey_cpp = .text:0x0000C87C; // type:function size:0x64
 __ct__27ftDonkeyExtendParamAccesserFv = .text:0x0000C8E0; // type:function size:0x48
 __ct__28ftClassInfoImpl<1,8ftDonkey>Fv = .text:0x0000C928; // type:function size:0x58
 __dt__28ftClassInfoImpl<1,8ftDonkey>Fv = .text:0x0000C980; // type:function size:0x84
