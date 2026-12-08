@@ -150,7 +150,7 @@ public:
     virtual void setOnlyChr(bool);
     virtual void* getLastMotionTransitionInfo();
     virtual void cacheAnimChrForce(int kind);
-    virtual void setAnimObjCacheModule(void*);
+    virtual void* setAnimObjCacheModule(void*); // returns the previous cache module
     virtual void setCheckTexBind(); // TODO
     virtual void* detachAnmObjChrBlend();
     virtual void setAnmObjChrBlend(void*);
@@ -386,7 +386,7 @@ public:
     virtual void setOnlyChr(bool);
     virtual void* getLastMotionTransitionInfo();
     virtual void cacheAnimChrForce(int kind);
-    virtual void setAnimObjCacheModule(void*);
+    virtual void* setAnimObjCacheModule(void*); // returns the previous cache module
     virtual void setCheckTexBind(); // TODO
     virtual void* detachAnmObjChrBlend();
     virtual void setAnmObjChrBlend(void*);
