@@ -67,7 +67,18 @@ struct soEffectContinual {
 #else
 FT_OPAQUE_STRUCT(soEffectContinual, 0x2C);
 #endif
+// BYTES: the simple effect builder needs aligned, nontrivial timed-effect array elements.
+#ifdef SO_EFFECT_TIME_CTOR
+class soEffectTime {
+    u32 m_opaque[3];
+public:
+    soEffectTime();
+    ~soEffectTime();
+};
+static_assert(sizeof(soEffectTime) == 0xC, "Class is wrong size!");
+#else
 FT_OPAQUE_STRUCT(soEffectTime, 0xC);
+#endif
 FT_OPAQUE_STRUCT(soPhysicsIKHandle, 0x38);
 
 // ---- opaque element / helper classes with constructors in sora_melee -------

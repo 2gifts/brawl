@@ -7,7 +7,7 @@
 
 class soModuleAccesser;
 
-#if defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT) && !defined(SO_EVENT_OBSERVER_DTOR_INLINE)
 // BYTES: the destructor of this base is an out-of-line function in sora_melee (fighter RELs call it), so the
 // class is specialized with the destructor declared only.
 class soStatusEventObserver;

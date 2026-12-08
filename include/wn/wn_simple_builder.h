@@ -73,6 +73,40 @@ public:
 #endif
 
 typedef soInsideEventManageModuleBuildConfig<16,32,4,2,4,4,4,5,2,4,4,4,4,4,1,1,0,0,0,wnInsideEventManageModuleTypes> wnSimpleInsideEventManageModuleBuildConfig;
+
+#ifdef WN_SIMPLE_UNIT
+template <>
+class soInsideEventManageModuleBuilder<wnSimpleInsideEventManageModuleBuildConfig, wnInsideEventManageModuleTypes> {
+    typedef wnSimpleInsideEventManageModuleBuildConfig B;
+    typedef wnInsideEventManageModuleTypes T;
+    soInsideEventManageModuleBuilder_MEMBER_LIST
+public:
+    soInsideEventManageModuleBuilder() __attribute__((never_inline)) :
+        m_entity(),
+        m_module(this),
+        m_status(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::StatusEvtId),
+        m_animCmd(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::AnimCmdEvtId),
+        m_damage(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::DamageEvtId),
+        m_link(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::LinkEvtId),
+        m_situation(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::SituationEvtId),
+        m_collisionHit(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::CollisionHitEvtId),
+        m_collisionAttack(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::CollisionAttackEvtId),
+        m_model(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::ModelEvtId),
+        m_article(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::ArticleEvtId),
+        m_capture(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::CaptureEvtId),
+        m_collisionShield(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::CollisionShieldEvtId),
+        m_collisionReflector(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::CollisionReflectorEvtId),
+        m_collisionAbsorber(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::CollisionAbsorberEvtId),
+        m_collisionSearch(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::CollisionSearchEvtId),
+        m_itemManage(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::ItemManageEvtId),
+        m_motion(m_module.getManageId(), wnSimpleInsideEventManageModuleBuildConfig::MotionEvtId),
+        m_gimmick(-1, wnSimpleInsideEventManageModuleBuildConfig::GimmickEvtId),
+        m_turn(-1, wnSimpleInsideEventManageModuleBuildConfig::TurnEvtId),
+        m_collisionCatch(-1, wnSimpleInsideEventManageModuleBuildConfig::CollisionCatchEvtId) { }
+    ~soInsideEventManageModuleBuilder() { }
+    soEventManageModuleImpl* getModule() { return &m_module; }
+};
+#endif
 static_assert(sizeof(soInsideEventManageModuleBuilder<wnSimpleInsideEventManageModuleBuildConfig,wnInsideEventManageModuleTypes>) == 0x804, "WN events");
 
 #ifndef WN_SIMPLE_AFTER_ARTICLE_BUILDERS
@@ -81,7 +115,37 @@ FT_DOL_ARRAY_VECTOR(soModelNodeSetUp,5);
 FT_DOL_ARRAY_VECTOR(soLinkConnection,5);
 #endif
 FT_DOL_ARRAY_VECTOR(soInstanceUnitFullProperty<soTransitionTerm>,4);
+#ifndef WN_SIMPLE_UNIT
 FT_DOL_ARRAY_VECTOR(soInstanceUnitFullProperty<soAnimCmdControlUnit>,6);
+#else
+// BYTES: the inline destructor lets MWCC emit the member-array cleanup in the manager destructor.
+template <>
+class soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, 6>
+    : public soArrayVectorAbstract<soInstanceUnitFullProperty<soAnimCmdControlUnit> > {
+    s32 m_topIndex : sizeof(bit_width<6>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<6>) + 1;
+    s32 m_size : sizeof(bit_width<6>) + 1;
+    u32 m_isFull : 1;
+    soInstanceUnitFullProperty<soAnimCmdControlUnit> m_elements[6];
+public:
+    soArrayVector(s32 size = 0) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) { }
+    soArrayVector(s32 size, s32);
+    soArrayVector(s32 size, const soInstanceUnitFullProperty<soAnimCmdControlUnit>& element, s32);
+    virtual s32 size() const;
+    virtual ~soArrayVector() { }
+    virtual s32 capacity() const;
+    virtual bool isFull() const;
+    virtual soInstanceUnitFullProperty<soAnimCmdControlUnit>& atFastAbstractSub(s32 index) const;
+    virtual soInstanceUnitFullProperty<soAnimCmdControlUnit>& getArrayValueConst(s32 index);
+    virtual s32 getTopIndex() const;
+    virtual s32 getLastIndex() const;
+    virtual void setSize(s32 size);
+    virtual void setTopIndex(s32 topIndex);
+    virtual void setLastIndex(s32 lastIndex);
+    virtual void onFull();
+    virtual void offFull();
+};
+#endif
 
 // Six-unit weapon manager retains its trailing flag.
 template <>
@@ -89,7 +153,8 @@ class soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 6> : public soIn
     soArrayVector<soInstanceUnitFullProperty<soAnimCmdControlUnit>, 6> m_arrayVector; // 0x10
     bool m_unk1;
 public:
-    soInstanceManagerFullPropertyVector(bool p1);
+    // BYTES: this unit expands the six-unit manager and its inline vector constructor in the builder.
+    soInstanceManagerFullPropertyVector(bool p1) : m_unk1(p1) { }
     virtual soAnimCmdControlUnit& at(s32 id);
     virtual soAnimCmdControlUnit& atIndex(s32 idx);
     virtual s32 getId(s32 idx);
@@ -106,11 +171,7 @@ public:
     virtual void getAttributeArray(soAttributeFlag targetAttr, soArray<soAnimCmdControlUnit*>& arr);
     virtual soAttributeFlag getAttribute(s32 id) const;
     virtual void getPriorityArray(soArray<soAnimCmdControlUnit*>& arr);
-#ifdef WN_SIMPLE_UNIT
-    ~soInstanceManagerFullPropertyVector() __attribute__((never_inline)) { }
-#else
     ~soInstanceManagerFullPropertyVector() { }
-#endif
 };
 #endif
 
@@ -123,6 +184,25 @@ struct wnSimpleMotionBuildConfig {
     typedef wnSimpleMotionTransitionBuildConfig TransitionBuildConfig;
     enum { MotionDataNum=1,PartialAnimNum=0,OtherAnimNum=1 };
 };
+#ifdef WN_SIMPLE_UNIT
+extern char lbl_27_bss_9BC[];
+extern char lbl_27_bss_DBC[];
+// BYTES: this unit expands the DOL array and motion-table constructors inside its motion builder.
+inline soArrayVector<soTransitionTermGroup, 1>::soArrayVector(s32 size) :
+    m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) { }
+inline soArrayVector<soInstanceUnitFullProperty<soTransitionTerm>, 4>::soArrayVector(s32 size) :
+    m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) { }
+inline soArrayVector<soOtherAnim, 1>::soArrayVector(s32 size, s32) :
+    m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(*this, size, 1);
+}
+inline soArrayContractibleTable<soMotionDataConst>::soArrayContractibleTable(soMotionDataConst* elements, s32 size) :
+    m_elements(elements), m_size(size) {
+    if (!elements) {
+        m_size = 0;
+    }
+}
+#endif
 template <>
 class soMotionModuleBuilder<wnSimpleMotionBuildConfig> {
 public:
@@ -135,9 +215,23 @@ public:
     // Disabled motion cache: no per-animation objects are owned.
     struct EmptyCache { } m_cache;
     soMotionModuleImpl m_module;
-    soMotionModuleBuilder(soModuleAccesser*,void*);
+#ifdef WN_SIMPLE_UNIT
+    soMotionModuleBuilder(soModuleAccesser*, void*);
+#else
+    soMotionModuleBuilder(soModuleAccesser*, void*);
+#endif
     ~soMotionModuleBuilder() { }
 };
+#ifdef WN_SIMPLE_UNIT
+soMotionModuleBuilder<wnSimpleMotionBuildConfig>::soMotionModuleBuilder(soModuleAccesser* acc, void* motionData) :
+    m_transition(), m_other(1, 0), m_motionData((const soMotionData*)motionData, 1),
+    m_module(acc, &m_motionData, m_transition.getModule(), m_partial.get(), m_other.get(),
+             (soArray<soTransitionTermPack>*)lbl_27_bss_9BC, m_u32s.get(),
+             static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), false,
+             (soMotionAnimObjCacheModule*)lbl_27_bss_DBC) {
+    acc->getModelModule().isNull();
+}
+#endif
 static_assert(sizeof(soMotionModuleBuilder<wnSimpleMotionBuildConfig>) == 0x248, "WN motion extent");
 static_assert(sizeof(soModelModuleBuilder<soModelModuleBuildConfig<5,0,soModelModuleImpl> >) == 0x1E0, "WN model extent");
 
@@ -231,6 +325,30 @@ class wnEffectModuleBuildConfig {
 public:
     typedef T ModuleType;
 };
+// BYTES: this unit expands the DOL vector constructors inside its simple effect builder constructor.
+inline soArrayVector<soEffectContinual, 1>::soArrayVector(s32 size)
+    : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(*this, size, 1);
+}
+inline soArrayVector<soEffectTime, 1>::soArrayVector(s32 size)
+    : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(*this, size, 1);
+}
+inline soArrayVector<soEffectTime, 1>::soArrayVector(s32 size, s32)
+    : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(*this, size, 1);
+}
+inline soArrayVector<u32, 1>::soArrayVector(s32 size, const u32& element, s32) {
+    m_topIndex = 0;
+    m_lastIndex = 0;
+    m_size = 0;
+    m_isFull = false;
+    size = soArrayVectorCalculator::resize(*this, size, this->isEmpty(), this->isFull(), this->capacity(),
+                                            this->getTopIndex(), this->getLastIndex());
+    for (s32 i = 0; i < size; i++) {
+        this->push(element);
+    }
+}
 template <typename T>
 class soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 1, 0, -1, T> > {
 public:
@@ -241,7 +359,7 @@ public:
     T m_module;
     soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
                           soEventObserverRegistrationDesc* regDesc) __attribute__((never_inline)) :
-        m_continual(1), m_times(1, 0), m_u32s(1, 0),
+        m_continual(1), m_times(1, 0), m_u32s(1, 0, 0),
         m_module(acc, (soArray<soEffectContinual>*)&m_continual.m_member, nodeData, &m_u32s, m_times.get(), emitData,
                  regDesc, commonData, -1, screenData, m_screens.get()) { }
     T* getModule() { return &m_module; }

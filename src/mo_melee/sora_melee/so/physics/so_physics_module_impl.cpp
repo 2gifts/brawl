@@ -1,6 +1,5 @@
 #define SO_PHYSICS_MODULE_IMPL_FULL
 #define SO_PHYSICS_MODULE_IMPL_UNIT
-#define SO_EVENT_OBSERVER_DEFAULTS_INLINE
 #include <nw4r/math/math_triangular.h>
 #include <ph/ph_2ndary_constraint.h>
 #include <ph/phIkController.h>
@@ -20,6 +19,9 @@ extern "C" void fn_80098094(phIkController* controller, int idx, const f32* norm
 extern "C" void fn_80098188(phIkController* controller, int idx, float weight);
 
 soPhysicsModule::~soPhysicsModule() {
+}
+
+void soStatusEventObserver::notifyEventChangeStatus(int, int, soStatusData*, soModuleAccesser*) {
 }
 
 soPhysicsModuleImpl::soPhysicsModuleImpl(soModuleAccesser* acc, void* ikData, soArray<soPhysicsIKHandle>* handles, int n)

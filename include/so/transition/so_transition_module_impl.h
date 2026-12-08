@@ -235,7 +235,7 @@ public:
 #if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
     // inlined into the builders
 #ifdef WN_TRANSITION_CTOR_INLINE
-    // MATCH-ONLY: an article with a single transition builder has the constructor expanded in its own constructor.
+    // BYTES: units whose builder expands the transition setup need these field stores in the owning constructor.
     soTransitionModuleImpl(soArray<soTransitionTermGroup>* groups) :
         m_transitionTermGroupArray(groups), m_groupID(0), m_transitionInfo() { }
 #else
