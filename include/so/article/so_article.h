@@ -6,6 +6,7 @@
 #include <so/so_module_accesser.h>
 #include <types.h>
 
+class soModuleAccesser;
 class soArticleEventObserver : public soEventObserver<soArticleEventObserver> {
 public:
     virtual void addObserver(short param1, s8 param2);
@@ -15,7 +16,11 @@ public:
     // the out-of-line default constructor and destructor (sora_melee 0xCDCC4 / 0xCDA70) and a 16 byte stride.
     soArticleEventObserver();
     ~soArticleEventObserver();
+#ifdef SO_ARTICLE_EVENT_OBSERVER_ACCESSER // opt-in: the sora_melee generate-article module stores its accesser here
+    soModuleAccesser* m_moduleAccesser; // HYPOTHESIS: name; stored by soGenerateArticleManageModuleImpl
+#else
     u32 unkC;
+#endif
 #endif
 };
 #ifdef SO_ARTICLE_EVENT_OBSERVER_FULL
