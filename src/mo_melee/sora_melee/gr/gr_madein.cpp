@@ -3,6 +3,7 @@
 #define YK_STAGE_FULL
 #define YK_DATA_INLINE_CTOR
 #define SO_COLLISION_GROUP_ALIGNED
+#define MT_VEC3F_SUB_ASCENDING // onInflictEach's subtract takes f0-f3 in load order
 
 #include <gr/gr_madein.h>
 #include <gf/gf_task_scheduler.h>
@@ -315,6 +316,88 @@ void grMadein::update(float deltaFrame) {
     grGimmick::update(deltaFrame);
 }
 
+void grMadein::setMotion(u32 anmIndex) {
+    nw4r::g3d::ScnMdl* sceneMdl = m_sceneModels[0];
+    if (sceneMdl == NULL) {
+        return;
+    }
+    gfModelAnimation* modelAnim = m_modelAnims[0];
+    if (modelAnim == NULL) {
+        return;
+    }
+    nw4r::g3d::ResMdl model = sceneMdl->m_resMdl;
+    if (!model.IsValid()) {
+        return;
+    }
+    modelAnim->unbindNodeAnim(sceneMdl);
+    modelAnim->unbindVisibleAnim(sceneMdl);
+    modelAnim->unbindTexAnim(sceneMdl);
+    modelAnim->unbindTexSrtAnim(sceneMdl);
+    modelAnim->unbindMatColAnim(sceneMdl);
+    bool result = (modelAnim->m_resFile.GetResAnmChrNumEntries() > anmIndex);
+    if (result) {
+        setChrAnim2U32(anmIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmVisNumEntries() > anmIndex);
+    if (result) {
+        setVisibilityAnim2U32(anmIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmTexPatNumEntries() > anmIndex);
+    if (result) {
+        setTexPatAnim2U32(anmIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmTexSrtNumEntries() > anmIndex);
+    if (result) {
+        setTexSortAnim2U32(anmIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmClrNumEntries() > anmIndex);
+    if (result) {
+        setColorAnim2U32(anmIndex, model, modelAnim, m_heapType);
+    }
+    gfModelAnimation::bind(sceneMdl, modelAnim);
+}
+
+void grMadein::setMotionDetails(u32 anmChrIndex, u32 anmVisIndex, u32 anmTexPatIndex, u32 anmTexSrtIndex, u32 anmClrIndex) {
+    nw4r::g3d::ScnMdl* sceneMdl = m_sceneModels[0];
+    if (sceneMdl == NULL) {
+        return;
+    }
+    gfModelAnimation* modelAnim = m_modelAnims[0];
+    if (modelAnim == NULL) {
+        return;
+    }
+    nw4r::g3d::ResMdl model = sceneMdl->m_resMdl;
+    if (!model.IsValid()) {
+        return;
+    }
+    modelAnim->unbindNodeAnim(sceneMdl);
+    modelAnim->unbindVisibleAnim(sceneMdl);
+    modelAnim->unbindTexAnim(sceneMdl);
+    modelAnim->unbindTexSrtAnim(sceneMdl);
+    modelAnim->unbindMatColAnim(sceneMdl);
+    bool result = (modelAnim->m_resFile.GetResAnmChrNumEntries() > anmChrIndex);
+    if (result) {
+        setChrAnim2U32(anmChrIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmVisNumEntries() > anmVisIndex);
+    if (result) {
+        setVisibilityAnim2U32(anmVisIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmTexPatNumEntries() > anmTexPatIndex);
+    if (result) {
+        setTexPatAnim2U32(anmTexPatIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmTexSrtNumEntries() > anmTexSrtIndex);
+    if (result) {
+        setTexSortAnim2U32(anmTexSrtIndex, model, modelAnim, m_heapType);
+    }
+    result = (modelAnim->m_resFile.GetResAnmClrNumEntries() > anmClrIndex);
+    if (result) {
+        setColorAnim2U32(anmClrIndex, model, modelAnim, m_heapType);
+    }
+    gfModelAnimation::bind(sceneMdl, modelAnim);
+}
+
 void grMadein::initializeEntity() {
     gfModelAnimation* anim = m_modelAnims[0];
     if (anim != NULL) {
@@ -397,16 +480,17 @@ void grMadein::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attac
 }
 
 void grMadein::onInflictEach(soCollisionLog* collisionLog, float power) {
-    Vec3f playerPos;
     Vec3f pos = getPos();
+    Vec3f playerPos;
     ftManager* manager = g_ftManager;
     int entryId = manager->getEntryIdFromTaskId(collisionLog->m_taskId, NULL);
     if (entryId != -1) {
         m_attackInfo->m_playerNo = manager->getPlayerNo(entryId);
         if (stMelee::getPlayerPosition(m_attackInfo->m_playerNo, &playerPos) == true) {
+            Vec3f groundPos = pos;
             m_attackInfo->m_power = power;
             m_attackInfo->m_playerHit[m_attackInfo->m_playerNo] = true;
-            m_attackInfo->m_hitRelPos = pos - playerPos;
+            m_attackInfo->m_hitRelPos = groundPos - playerPos;
         }
     }
 }
@@ -414,7 +498,10 @@ void grMadein::onInflictEach(soCollisionLog* collisionLog, float power) {
 // HYPOTHESIS: the original tests the lander with an inline helper like this one.
 static inline bool grMadeinIsLandingTask(int taskId) {
     gfTask* task = gfTaskScheduler::getInstance()->getTask(taskId);
-    return (task != NULL && task->m_taskCategory != gfTask::Category_Item) ? true : false;
+    if (task != NULL && task->m_taskCategory != gfTask::Category_Item) {
+        return true;
+    }
+    return false;
 }
 
 void grMadein::receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) {
