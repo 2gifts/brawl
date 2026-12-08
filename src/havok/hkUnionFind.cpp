@@ -87,7 +87,8 @@ void hkUnionFind::assignGroups(hkArrayBase& groupSizes) {
         int p = parentData(m_parents)[i];
         if (p < 0) {
             int size = -p;
-            if ((groupSizes.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK) == groupSizes.m_size) {
+            int cap = groupSizes.m_capacityAndFlags & hkArrayBase::CAPACITY_MASK;
+            if (groupSizes.m_size == cap) {
                 hkArrayUtil::_reserveMore(&groupSizes, 4);
             }
             ((int*)groupSizes.m_data)[groupSizes.m_size++] = size;
