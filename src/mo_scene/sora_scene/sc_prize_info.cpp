@@ -233,6 +233,7 @@ s32 scPrizeInfo::process() {
         m_step = 2;
         break;
     case 2: {
+        void* firstArg = NULL;
         m_root->attachScnAnm(&m_files[2]);
         m_files[2].release();
         nw4r::g3d::ResFile resFile(static_cast<void*>(NULL));
@@ -248,14 +249,14 @@ s32 scPrizeInfo::process() {
             nw4r::g3d::ResFile::Init(&resFile);
         }
         m_buf364 = resFile.ptr();
+        void* buffer1;
         if (m_files[1].getReturnStatus() == 0x15) {
-            buffer = NULL;
+            buffer1 = NULL;
         } else {
-            buffer = m_files[1].getBuffer();
+            buffer1 = m_files[1].getBuffer();
             m_files[1].release();
         }
-        m_buf368 = buffer;
-        void* firstArg = NULL;
+        m_buf368 = buffer1;
         void** list = *reinterpret_cast<void***>(reinterpret_cast<u8*>(itManager::getInstance()) + 0x14B8);
         if (list != NULL) {
             firstArg = list[1];
