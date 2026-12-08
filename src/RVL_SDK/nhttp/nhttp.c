@@ -2109,8 +2109,8 @@ int NHTTPCreateConnection(int url, int method, int buffer, int size, int cb, int
 
 int fn_803A88D4(int, int);
 int fn_803A9558(int, int);
-int fn_803A91DC(int, int, int, int, int);
-int fn_803A9348(int, int, int);
+int SSLSetClientCert(int, int, int, int, int);
+int SSLSetRootCA(int, int, int);
 int fn_803A9490(int, int);
 int fn_803A8A2C(int, int);
 int fn_803A8AF4(int);
@@ -2131,13 +2131,13 @@ int NHTTPi_SocSSLConnect(void* sysv, void* av, void* connv, int sock) {
         }
     } else {
         if (CF(0xb0) != 0 && CF(0xb8) != 0) {
-            if (fn_803A91DC(CF(0xac), CF(0xb0), CF(0xb4), CF(0xb8), CF(0xbc)) != 0) {
+            if (SSLSetClientCert(CF(0xac), CF(0xb0), CF(0xb4), CF(0xb8), CF(0xbc)) != 0) {
                 return -0x3ed;
             }
         }
     }
     if (CF(0xc0) != 0) {
-        if (fn_803A9348(CF(0xac), CF(0xc0), CF(0xc4)) != 0) {
+        if (SSLSetRootCA(CF(0xac), CF(0xc0), CF(0xc4)) != 0) {
             return -0x3ec;
         }
     } else {

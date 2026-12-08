@@ -446,7 +446,7 @@ extern "C" {
 u64 getWiiID__9nteGlobalFv();
 u8 getLanguage__10GameGlobalFv(GameGlobal*);
 u8 getDistributionType__10GameGlobalFv(GameGlobal*);
-u32 fn_80204FC8(void*, u32, void*, void*, int);
+u32 CXCompressLZImpl(void*, u32, void*, void*, int);
 u32 NETCalcCRC32(void*, u32);
 // TODO: clean up, give variables real names
 // TODO: clean up, give variables real names
@@ -486,7 +486,7 @@ h->b16 = b;
 h->id = id;
 h->size = size;
 h->b17 = 0xdb;
-u32 cs = fn_80204FC8(data, size, dst, w, 1);
+u32 cs = CXCompressLZImpl(data, size, dst, w, 1);
 if (!cs) { cs = size; memcpy(dst, data, size); }
 h->csize = cs;
 h->crc = 0xDEADBEEF;
