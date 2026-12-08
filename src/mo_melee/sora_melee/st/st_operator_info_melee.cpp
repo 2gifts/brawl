@@ -2,15 +2,17 @@
 #include <ip/ip_switch.h>
 #include <types.h>
 
-// HYPOTHESIS: the static callback object registered with the key recorder.
-struct stOperatorInfoMeleeCallBack : ipKeyRecorder::CallBack {
+// The static callback object registered with the key recorder (class name from the RTTI string).
+struct stOperatorInfoMelee_IKeyRecord_SyncCommandCallback : ipKeyRecorder::CallBack {
     virtual int process(u8 command, u16 value);
 };
 
 extern "C" {
 extern u32 lbl_27_data_53050;
-extern stOperatorInfoMeleeCallBack lbl_27_bss_59E0;
 }
+
+// The callback object is a static of this unit: its static initializer stores the vtable.
+stOperatorInfoMelee_IKeyRecord_SyncCommandCallback lbl_27_bss_59E0;
 
 stOperatorInfoMelee::stOperatorInfoMelee() : stOperatorInfo("") {
     m_isEnableOperation = false;
