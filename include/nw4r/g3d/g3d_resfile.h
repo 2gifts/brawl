@@ -80,6 +80,14 @@ namespace nw4r {
             ResAnmTexSrt GetResAnmTexSrt(u32 index) const;
             ResAnmShp GetResAnmShp(int index) const;
             ResAnmShp GetResAnmShp(u32 index) const;
+#ifdef NW4R_G3D_RESFILE_ANIM_INT
+            // Opt-in: int-indexed twins of the u32 getters and the by-name Shp getter, used by soAnimObj::create.
+            ResAnmClr GetResAnmClr(int index) const;
+            ResAnmVis GetResAnmVis(int index) const;
+            ResAnmTexPat GetResAnmTexPat(int index) const;
+            ResAnmTexSrt GetResAnmTexSrt(int index) const;
+            ResAnmShp GetResAnmShp(const char* name) const;
+#endif
             ResAnmScn GetResAnmScn(const char* name) const;
             ResAnmScn GetResAnmScn(int index) const;
 

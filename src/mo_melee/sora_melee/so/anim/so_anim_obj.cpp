@@ -1,4 +1,6 @@
+#define NW4R_G3D_RESFILE_ANIM_INT // create calls the int-indexed animation getters
 #include <so/anim/so_anim_obj.h>
+#include <gf/gf_heap_manager.h>
 
 void soAnimObj::reset() {
     destroy();
@@ -79,6 +81,58 @@ void soAnimObj::rewind() {
 
 void soAnimObj::turnBack() {
     setFrame(m_saveFrame);
+}
+
+void soAnimObj::create(const nw4r::g3d::ResFile& resFile, const nw4r::g3d::ResMdl& resMdl, Heaps::HeapType heapType, const char* animationName) {
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heapType);
+    int instanceSize;
+    if (resFile.IsValid()) {
+        if (resFile.HasResAnmVis() == true) {
+            nw4r::g3d::ResAnmVis anim = animationName == 0 ? resFile.GetResAnmVis(0) : resFile.GetResAnmVis(animationName);
+            if (anim.IsValid()) {
+                nw4r::g3d::AnmObjVisRes* anmObj = nw4r::g3d::AnmObjVisRes::Construct(allocator, &instanceSize, anim, resMdl);
+                anmObj->Bind(resMdl);
+                m_anmVisRes = anmObj;
+                m_emptyFlag = 0;
+            }
+        }
+        if (resFile.HasResAnmClr() == true) {
+            nw4r::g3d::ResAnmClr anim = animationName == 0 ? resFile.GetResAnmClr(0) : resFile.GetResAnmClr(animationName);
+            if (anim.IsValid()) {
+                nw4r::g3d::AnmObjMatClrRes* anmObj = nw4r::g3d::AnmObjMatClrRes::Construct(allocator, &instanceSize, anim, resMdl, false);
+                anmObj->Bind(resMdl);
+                m_anmMatClrRes = anmObj;
+                m_emptyFlag = 0;
+            }
+        }
+        if (resFile.HasResAnmTexPat() == true) {
+            nw4r::g3d::ResAnmTexPat anim = animationName == 0 ? resFile.GetResAnmTexPat(0) : resFile.GetResAnmTexPat(animationName);
+            if (anim.IsValid()) {
+                nw4r::g3d::AnmObjTexPatRes* anmObj = nw4r::g3d::AnmObjTexPatRes::Construct(allocator, &instanceSize, anim, resMdl, false);
+                anmObj->Bind(resMdl);
+                m_anmTexPatRes = anmObj;
+                m_emptyFlag = 0;
+            }
+        }
+        if (resFile.HasResAnmTexSrt() == true) {
+            nw4r::g3d::ResAnmTexSrt anim = animationName == 0 ? resFile.GetResAnmTexSrt(0) : resFile.GetResAnmTexSrt(animationName);
+            if (anim.IsValid()) {
+                nw4r::g3d::AnmObjTexSrtRes* anmObj = nw4r::g3d::AnmObjTexSrtRes::Construct(allocator, &instanceSize, anim, resMdl, false);
+                anmObj->Bind(resMdl);
+                m_anmTexSrtRes = anmObj;
+                m_emptyFlag = 0;
+            }
+        }
+        if (resFile.HasResAnmShp() == true) {
+            nw4r::g3d::ResAnmShp anim = animationName == 0 ? resFile.GetResAnmShp(0) : resFile.GetResAnmShp(animationName);
+            if (anim.IsValid()) {
+                nw4r::g3d::AnmObjShpRes* anmObj = nw4r::g3d::AnmObjShpRes::Construct(allocator, &instanceSize, anim, resMdl, false);
+                anmObj->Bind(resMdl);
+                m_anmShpRes = anmObj;
+                m_emptyFlag = 0;
+            }
+        }
+    }
 }
 
 void soAnimObj::setAnimObj(float startFrame, float rate, nw4r::g3d::ResFile resFile, nw4r::g3d::ResMdl resMdl, Heaps::HeapType heapType, u8 loopFlag, u8 reverseFlag, const char* animationName) {

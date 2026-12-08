@@ -5,7 +5,7 @@
 // Fighter-specific area data extends the shared area module. The inheritance
 // and size follow the native RTTI and builder layout; the added state is unknown.
 class ftAreaModuleImpl : public soAreaModuleImpl {
-    u8 unk4C[0x1C];
+    soAreaEnviromentElementCheckerImpl m_envChecker;
 public:
     ftAreaModuleImpl(soModuleAccesser* acc, u8 category, void* instances,
                      void* contactLogs, void* checker, void* winds,

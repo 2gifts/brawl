@@ -1,3 +1,4 @@
+#define SO_AREA_ENVIROMENT_ELEMENT_CHECKER_IMPL_CT
 #include <types.h>
 #include <ft/ft_area_module_impl.h>
 #include <so/so_module_accesser.h>
@@ -7,6 +8,16 @@
 extern "C" {
 
 } // extern "C"
+
+ftAreaModuleImpl::ftAreaModuleImpl(soModuleAccesser* acc, u8 category, void* instances,
+                                   void* contactLogs, void* checker, void* winds,
+                                   soEventObserverRegistrationDesc* regDesc, int unk8)
+    : soAreaModuleImpl(acc, category, static_cast<soArray<soAreaInstance>*>(instances),
+                       static_cast<soArray<soAreaContactLog>*>(contactLogs),
+                       static_cast<soAreaEnviromentElementChecker*>(checker),
+                       static_cast<soArray<soAreaWind>*>(winds), regDesc, unk8),
+      m_envChecker() {
+}
 
 void ftAreaModuleImpl::activate(int ownerId) {
     soAreaModuleImpl::activate(ownerId);
