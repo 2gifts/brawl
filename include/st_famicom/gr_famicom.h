@@ -190,7 +190,7 @@ public:
     virtual grFamicomYukaActor* getActor(nw4r::ut::LinkList<grFamicomYukaActor, 0>* list, grCollStatus* status);
     virtual grFamicomYukaActor* getActor1(nw4r::ut::LinkList<grFamicomYukaActor, 0>* list, int index);
 
-    void drawProcYuka(float width, float height, Vec3f* pos0, Vec3f* pos1, int corner);
+    static void drawProcYuka(float width, float height, Vec3f* pos0, Vec3f* pos1, int corner);
     static void drawProc(nw4r::g3d::ScnProc* proc, bool opa);
     static grFamicomYuka* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };
