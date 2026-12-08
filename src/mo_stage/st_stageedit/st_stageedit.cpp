@@ -82,14 +82,12 @@ static inline u32 stEditPopCount(u32 v) {
 }
 
 // Looks a cell of a mask up: 0 empty, 1 set, 2 outside of the grid.
-static inline int stEditCell(const u32* mask, u32 x, u32 y, u32 width, u32 height) {
-    int state = 0;
-    if (x < width && y < height) {
-        if ((1 << x & mask[y]) != 0) {
-            state = 1;
-        }
-    } else {
+static inline u32 stEditCell(const u32* mask, u32 x, u32 y, u32 width, u32 height) {
+    u32 state = 0;
+    if (x >= width || y >= height) {
         state = 2;
+    } else if ((1 << x & mask[y]) != 0) {
+        state = 1;
     }
     return state;
 }
@@ -279,7 +277,7 @@ stEdit::stEdit() : stMelee("stEdit", Stages::Edit) {
     stEditAreaManager()->initMng(0x20);
 }
 
-stEdit::~stEdit() {
+inline void stEdit::deleteStageBlocks() {
     u32 count = m_blockCount;
     if (count != 0) {
         releaseFallBlocks();
@@ -292,12 +290,12 @@ stEdit::~stEdit() {
         m_triggerMng->crearTrigger();
         stEditAreaManager()->eraseAll();
     }
-    snd3DGenerator* snd = m_snd;
-    int* handle = m_seHandle;
+}
+
+stEdit::~stEdit() {
+    deleteStageBlocks();
     for (int i = 0; i < m_seCount; i++) {
-        snd->stopSE(*handle, 0);
-        handle++;
-        snd++;
+        m_snd[i].stopSE(m_seHandle[i], 0);
     }
     m_seCount = 0;
     releaseItemPos();
@@ -525,30 +523,33 @@ u32 stEdit::getModeFlag_NoHang(u32 flags, u32* block, u32* mask, u32 width, u32 
     return flags;
 }
 
-u32 stEdit::getModeFlag_DisableLink(u32 flags, u32* block, u32* mask, u32 width, u32 height) {
-    bool linked;
-    if (((*block >> 10) & 3) == 3) {
-        u32 type = (*block >> 6) & 0xF;
-        if (type == 6 || (type < 6 && type < 4 && type != 0)) {
-            linked = true;
-            goto done;
+// Gimmick blocks whose collision is never linked to the blocks next to them.
+static inline bool stEditIsUnlinkedGimmick(u32 desc) {
+    if (((desc >> 10) & 3) == 3) {
+        switch ((int)((desc >> 6) & 0xF)) {
+        case 1:
+        case 2:
+        case 3:
+        case 6:
+            return true;
         }
     }
-    linked = false;
-done:
-    if (linked) {
-        flags |= 0x2000;
-    } else {
-        u32 desc = *block;
-        u32 blockWidth = (desc >> 21) & 7;
-        u32 row = stEditBlockRow(desc);
-        int left = stEditBlockCol(desc) - ((int)blockWidth >> 1);
-        row = row - ((int)((desc >> 18) & 7) >> 1);
-        if (stEditCell(mask, left - 1, row, width, height) != 1) {
-            if (stEditCell(mask, left + blockWidth, row, width, height) != 1) {
-                return flags;
-            }
-        }
+    return false;
+}
+
+u32 stEdit::getModeFlag_DisableLink(u32 flags, u32* block, u32* mask, u32 width, u32 height) {
+    if (stEditIsUnlinkedGimmick(*block)) {
+        return flags | 0x2000;
+    }
+    u32 desc = *block;
+    u32 blockWidth = (desc >> 21) & 7;
+    u32 blockHeight = (desc >> 18) & 7;
+    u32 col = stEditBlockCol(desc);
+    u32 row = stEditBlockRow(desc);
+    int left = col - (int)blockWidth / 2;
+    int top = row - (int)blockHeight / 2;
+    if (stEditCell(mask, left - 1, top, width, height) == 1 ||
+        stEditCell(mask, left + blockWidth, top, width, height) == 1) {
         flags |= 0x4000;
     }
     return flags;
@@ -1238,16 +1239,7 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
     if (count == 0 || blocks == NULL) {
         return;
     }
-    if (m_blockCount != 0) {
-        releaseFallBlocks();
-        releaseLinkData();
-        for (u32 i = 0; i < m_blockCount; i++) {
-            deleteBlock(&m_blocks[i]);
-        }
-        m_blockCount = 0;
-        m_triggerMng->crearTrigger();
-        stEditAreaManager()->eraseAll();
-    }
+    deleteStageBlocks();
     for (int i = 0; i < m_seCount; i++) {
         m_snd[i].stopSE(m_seHandle[i], 0);
     }
@@ -1415,7 +1407,7 @@ bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
         Vec3f lowered;
         lowered.m_x = pos->m_x;
         lowered.m_y = pos->m_y;
-        lowered.m_z = pos->m_z - 25.0f;
+        lowered.m_z = pos->m_z + -25.0f;
         ground->setPos(&lowered);
     }
     ground->setScale(scale);
@@ -1557,21 +1549,20 @@ void stEdit::update(float deltaFrame) {
         if (m_linkDelay == 0) {
             int count = m_blockCount;
             stEditBlock* block = m_blocks;
-            int i;
             grCollision* collision;
-            for (i = 0; i < count; i++) {
+            int i;
+            for (i = 0; i < count; i++, block++) {
                 collision = block->m_collision;
                 if (collision != NULL) {
                     collision->setVLinkClearStatus(false);
                     collision->setVLinkUpdateStatus(false);
                 }
-                block++;
             }
         }
     } else {
-        grCollision** collA = m_linkCollA;
         u32 countA = m_linkCountA;
         u32 countB = m_linkCountB;
+        grCollision** collA = m_linkCollA;
         grCollision** collB = m_linkCollB;
         u32* maskA = m_linkMaskA;
         u32* maskB = m_linkMaskB;
@@ -1589,48 +1580,35 @@ void stEdit::update(float deltaFrame) {
                 }
                 pColl++;
             }
-            u32* pMask = maskA;
-            pColl = collA;
             for (u32 i = 0; i < countA; i++) {
-                grCollision* first = *pColl;
+                grCollision* first = collA[i];
                 if (first != NULL) {
-                    u32 j = i + 1;
-                    u32 mask = *pMask;
-                    grCollision** qColl = collA + j;
-                    u32* qMask = maskA + j;
-                    for (; j < countA; j++) {
-                        grCollision* second = *qColl;
-                        if (second != NULL && first != second && (mask & *qMask & 0x3FFFF) != 0 &&
-                            (mask & *qMask & 0xFFFC0000) != 0) {
+                    u32 mask = maskA[i];
+                    for (u32 j = i + 1; j < countA; j++) {
+                        grCollision* second = collA[j];
+                        if (second != NULL && first != second && (mask & maskA[j] & 0x3FFFF) != 0 &&
+                            (mask & maskA[j] & 0xFFFC0000) != 0) {
                             first->removeLinkTarget(second);
                             second->removeLinkTarget(first);
                             fn_8011135C(first, second);
                             fn_8011135C(second, first);
                         }
-                        qColl++;
-                        qMask++;
                     }
                 }
-                pColl++;
-                pMask++;
             }
             for (u32 i = 0; i < countB; i++) {
                 grCollision* first = *collB;
                 if (first != NULL) {
                     first->setVLinkUpdateStatus(true);
                     u32 mask = *maskB;
-                    grCollision** qColl = collA;
-                    u32* qMask = maskA;
                     for (u32 j = 0; j < countA; j++) {
-                        grCollision* second = *qColl;
-                        if (second != NULL && (mask & *qMask & 0x3FFFF) != 0 && (mask & *qMask & 0xFFFC0000) != 0) {
+                        grCollision* second = collA[j];
+                        if (second != NULL && (mask & maskA[j] & 0x3FFFF) != 0 && (mask & maskA[j] & 0xFFFC0000) != 0) {
                             first->removeLinkTarget(second);
                             second->removeLinkTarget(first);
                             fn_8011135C(first, second);
                             fn_8011135C(second, first);
                         }
-                        qColl++;
-                        qMask++;
                     }
                     first->setVLinkUpdateStatus(false);
                 }
@@ -1754,7 +1732,8 @@ void stEdit::ctrlFallBlock(float deltaFrame, stEditFallBlock* block) {
         break;
     case 2: {
         Vec3f pos = block->m_origin;
-        pos.m_y = pos.m_y + (0.95f - randf() * 1.9f);
+        float shake = 1.9f * randf();
+        pos.m_y = pos.m_y + (0.95f - shake);
         ground->setPos(&pos);
         float timer = block->m_timer - deltaFrame;
         block->m_timer = timer;
@@ -1768,19 +1747,20 @@ void stEdit::ctrlFallBlock(float deltaFrame, stEditFallBlock* block) {
         break;
     }
     case 3: {
-        float speed = block->m_fallSpeed + deltaFrame * 1.6333333f;
-        if (speed > 555.55554f) {
-            speed = 555.55554f;
+        float max = 555.55554f;
+        float speed = block->m_fallSpeed + 1.6333333f * deltaFrame;
+        if (speed > max) {
+            speed = max;
         }
         block->m_fallSpeed = speed;
-        Vec3f pos = block->m_origin;
-        float fallen = block->m_fallen + speed * 0.016666668f * deltaFrame;
+        float fallen = block->m_fallen + 0.016666668f * block->m_fallSpeed * deltaFrame;
         block->m_fallen = fallen;
-        pos.m_y = block->m_origin.m_y - fallen;
+        Vec3f pos = block->m_origin;
+        pos.m_y -= fallen;
         ground->setPos(&pos);
         if (fallen > 400.0f) {
             block->m_state = 4;
-            block->m_timer = 120.0f;
+            block->m_timer = 480.0f;
             static_cast<grMadein*>(static_cast<Ground*>(ground))->endEntity();
             if (block->m_collision != NULL) {
                 block->m_collision->setDisable();
@@ -1807,7 +1787,7 @@ void stEdit::ctrlFallBlock(float deltaFrame, stEditFallBlock* block) {
         float scaled = timer * 0.1f;
         block->m_timer = timer;
         int whole = (int)scaled;
-        ground->setVisibility(0.3f < scaled - (float)whole);
+        ground->setVisibility(scaled - (float)whole > 0.3f);
         if (block->m_timer <= 0.0f) {
             ground->setVisibility(1);
             block->m_state = 1;
@@ -1854,12 +1834,17 @@ void stEdit::disableGimmickBlocks() {
     }
 }
 
+// Stops the sounds of the gimmick blocks.
+static inline void stEditStopGimmickSE(stEdit* stage) {
+    for (int i = 0; i < stage->m_seCount; i++) {
+        stage->m_snd[i].stopSE(stage->m_seHandle[i], 0);
+    }
+    stage->m_seCount = 0;
+}
+
 void stEdit::startGimmickSE() {
     if (m_seCount > 0) {
-        for (int i = 0; i < m_seCount; i++) {
-            m_snd[i].stopSE(m_seHandle[i], 0);
-        }
-        m_seCount = 0;
+        stEditStopGimmickSE(this);
     }
     int springs = m_count7;
     int conveyors = m_count3;
@@ -1873,29 +1858,34 @@ void stEdit::startGimmickSE() {
             conveyors = 4;
         }
     }
-    int blockCount = m_blockCount;
     int started = 0;
-    int slot = 0;
-    for (int i = 0; i < blockCount; i++) {
-        stEditBlock* block = &m_blocks[i];
+    int blockCount = m_blockCount;
+    stEditBlock* block = m_blocks;
+    for (int i = 0; i < blockCount; i++, block++) {
         if (((block->m_desc >> 10) & 3) == 3) {
-            u32 type = (block->m_desc >> 6) & 0xF;
-            if (type == 7) {
-                if (springs > 0) {
-                    Vec3f pos = block->m_ground->getPos();
-                    m_snd[slot].setPos(&pos);
-                    m_seHandle[started] = m_snd[slot].playSE(static_cast<SndID>(0x1D9B), -1, 0, -1);
-                    slot++;
-                    springs--;
+            switch ((int)((block->m_desc >> 6) & 0xF)) {
+            case 3:
+                if (conveyors > 0) {
+                    Vec3f pos;
+                    pos = block->m_ground->getPos();
+                    
+                    m_snd[started].setPos(&pos);
+                    m_seHandle[started] = m_snd[started].playSE(static_cast<SndID>(0x1D9D), -1, 0, -1);
                     started++;
+                    conveyors--;
                 }
-            } else if (type < 7 && type == 3 && conveyors > 0) {
-                Vec3f pos = block->m_ground->getPos();
-                m_snd[slot].setPos(&pos);
-                m_seHandle[started] = m_snd[slot].playSE(static_cast<SndID>(0x1D9D), -1, 0, -1);
-                slot++;
-                conveyors--;
-                started++;
+                break;
+            case 7:
+                if (springs > 0) {
+                    Vec3f pos;
+                    pos = block->m_ground->getPos();
+                    
+                    m_snd[started].setPos(&pos);
+                    m_seHandle[started] = m_snd[started].playSE(static_cast<SndID>(0x1D9B), -1, 0, -1);
+                    started++;
+                    springs--;
+                }
+                break;
             }
         }
     }
@@ -1913,10 +1903,9 @@ void stEdit::loadStageEditData() {
         m_height = sGridSize[m_size][1];
         createStageBlocks(save->m_blockCount, save->m_blocks);
         setItemPosition();
-        stEditSetStartPos(m_startPos[0], save->m_startPos[0][0], save->m_startPos[0][1]);
-        stEditSetStartPos(m_startPos[1], save->m_startPos[1][0], save->m_startPos[1][1]);
-        stEditSetStartPos(m_startPos[2], save->m_startPos[2][0], save->m_startPos[2][1]);
-        stEditSetStartPos(m_startPos[3], save->m_startPos[3][0], save->m_startPos[3][1]);
+        for (int i = 0; i < 4; i++) {
+            stEditSetStartPos(m_startPos[i], save->m_startPos[i][0], save->m_startPos[i][1]);
+        }
         bool pokeTrainer = isPokemonTrainer();
         if ((m_flags & 1) == 0) {
             static_cast<grMadein*>(getGround(0))->startEntityAutoLoop();
