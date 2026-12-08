@@ -21,6 +21,10 @@ struct soCollisionShieldPartUnit {
     void (**m_debugVtable)(soCollisionShieldPartUnit*, int, const GXColor*, const GXColor*);
 };
 
+// TODO: clean up: this soCollisionUtil helper is still unnamed (see so_collision_util.cpp).
+extern "C" void fn_27_55BB8(soCollisionShieldPartUnit* unit, u32 shapeType, bool isFirst, Vec3f* startPos, Vec3f* endPos,
+                            float size);
+
 namespace soCollisionUtil {
     void updateCollision(soModuleAccesser* moduleAccesser, soCollisionShieldPartUnit* unit, int, u32, int nodeIndex,
                          Vec3f* startPos, Vec3f* endPos, u32, bool, float size, float scale);

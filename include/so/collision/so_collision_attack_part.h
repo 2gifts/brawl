@@ -435,6 +435,9 @@ struct soCollisionAttackAbsolute {
 #endif
 };
 
+class soModuleAccesser;
+struct soCollisionShieldPartUnit;
+
 class soCollisionAttackPart {
     friend class soCollisionAttackModuleImpl;
 
@@ -466,5 +469,8 @@ public:
     void resetStatus();
     void setTargetCategory(soCollision::CategoryMask categoryMask);
     void set(newCollision* collision);
+    // HYPOTHESIS: name and parameters (the linker map leaves this one unnamed); modelled on soCollisionSearchPart::update.
+    bool update(float scale, soModuleAccesser* moduleAccesser, soCollisionShieldPartUnit* unit, int situation, u32 lr,
+                Vec3f* startPos, Vec3f* endPos);
 };
 static_assert(sizeof(soCollisionAttackPart) == 0x90, "Class is wrong size!");

@@ -645,7 +645,6 @@ void initCheck__11soCollisionFUl(void*, s32);
 void updateGroup__11soCollisionFffUl(void*, s32, float, float);
 void updatePastLog__11soCollisionFbUl(void*, s32, s32);
 void* getCollision__11soCollisionFUlUl(void*, s32, s32, void*);
-u32 fn_27_389E0(void*, s32, s32, s32, s32, u32, u32, float);
 void addCheckList__11soCollisionFv(void*);
 }
 class soCollisionAttackModuleImpl {
@@ -720,7 +719,8 @@ extern "C" void fn_27_3B1A8(void* self, void* vec1, s32 index, void* vec2, float
                 val2 = *(s32*)((unsigned char*)p2 + 4);
                 void* res = getCollision__11soCollisionFUlUl(base + 0x68, j, *(s32*)(item + 0x88), p2);
                 float amount = *(float*)(base + 0x60);
-                u32 r = fn_27_389E0(item, val2, (s32)res, *(s32*)(base + 0x88), 0, 0, 0, amount);
+                u32 r = ((soCollisionAttackPart*)item)->update(amount, (soModuleAccesser*)val2, (soCollisionShieldPartUnit*)res,
+                                                               *(s32*)(base + 0x88), 0, NULL, NULL);
                 if (r == 1)
                     flag = 1;
             }
