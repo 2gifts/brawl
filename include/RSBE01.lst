@@ -10150,10 +10150,12 @@ CC008000:WGPIPE
 8037F00C:ghttpPostAddFileFromMemoryA
 8037F074:ghttpPostAddXml
 8037F11C:ghiNewPost
-8037F1A4:ghiIsPostAutoFree
+8037F1A4:ghiPostSetAutoFree
+8037F1AC:ghiIsPostAutoFree
 8037F1B4:ghiFreePost
 8037F1EC:ghiPostAddFileFromMemory
-8037F2DC:ghiPostGetContentType
+8037F2DC:ghiPostAddXml
+8037F338:ghiPostGetContentType
 8037F894:ghiPostInitState
 8037FA44:ghiPostCleanupState
 803807A8:ghiPostDoPosting
