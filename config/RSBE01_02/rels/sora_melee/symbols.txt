@@ -19008,7 +19008,7 @@ setSize__35soArrayVector<15soLogAttackInfo,10>Fl = .text:0x001D7EB8; // type:fun
 __ct__6WeaponFPCclPCvlPCvP16soModuleAccesseri = .text:0x001D7EF0; // type:function size:0x2D8
 __dt__6WeaponFv = .text:0x001D81C8; // type:function size:0x1A8
 activate__6WeaponFP14wnActivateDesc = .text:0x001D8370; // type:function size:0x830
-fn_27_1D8BA0 = .text:0x001D8BA0; // type:function size:0x428
+attachInstance__6WeaponFiiiiiiiiiibbbbibi = .text:0x001D8BA0; // type:function size:0x428
 deactivate__6WeaponFb = .text:0x001D8FC8; // type:function size:0x108
 onDeactivate__6WeaponFv = .text:0x001D90D0; // type:function size:0x4
 remove__6WeaponFv = .text:0x001D90D4; // type:function size:0x14
@@ -21354,7 +21354,7 @@ reqDamageEffectParam__20ykDamageEffectorImplFffP16soModuleAccesserP21soCollision
 reqUniqEffect__20ykDamageEffectorImplFP16soModuleAccesseriP21soCollisionAttackData = .text:0x0026F238; // type:function size:0x4
 reqShake__20ykDamageEffectorImplFP16soModuleAccesseriP5Vec2fP21soCollisionAttackDatai = .text:0x0026F23C; // type:function size:0x4
 __dt__20ykDamageEffectorImplFv = .text:0x0026F240; // type:function size:0x40
-fn_27_26F280 = .text:0x0026F280; // type:function size:0x58
+__sinit_\yk_damage_effector_impl_cpp = .text:0x0026F280; // type:function size:0x58
 __ct__18ykEffectModuleImplFv = .text:0x0026F2D8; // type:function size:0x18
 __dt__18ykEffectModuleImplFv = .text:0x0026F2F0; // type:function size:0x40
 req__18ykEffectModuleImplF4EfIDP5Vec3fP5Vec3ffUli = .text:0x0026F330; // type:function size:0xE0

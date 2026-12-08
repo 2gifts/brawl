@@ -717,8 +717,11 @@ public:
     float getParamCommonFloat(u32 p1, u32 p2);
     s32 getParamCommonInt(u32 p1, u32 p2);
     s32* getParamCommonIndefinite(u32 p1, u32 p2);
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_COMMON_DATA_RES_FILE_GETTERS)
     nw4r::g3d::ResFileData* getResFileTex() const { return resFileTex; }
+#endif
+#ifdef SO_COMMON_DATA_RES_FILE_GETTERS
+    nw4r::g3d::ResFileData* getResFileAnim() const { return resFileAnim; }
 #endif
 };
 

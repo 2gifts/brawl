@@ -104,7 +104,13 @@ public:
     virtual int getOtherAnimKind(int);
     // HYPOTHESIS: the native parameter order is (layer, motion, loop, startFrame, rate); MWCC evaluates the arguments in declared order, which fixes the integer-before-float load order.
     virtual void addOtherAnim(int, u32, bool, float, float);
+#ifdef SO_MOTION_ADD_OTHER_ANIM_RES_FILE
+    // MATCH-ONLY: the same slot as Weapon::attachInstance calls it: an animation resource file first and the floats last (the map's
+    // null module names it (float, float, int, int, int, bool); float arguments take f1/f2 in either order, but MWCC evaluates them after the integers).
+    virtual void addOtherAnim(nw4r::g3d::ResFileData* resFile, int, int, bool, float, float);
+#else
     virtual void addOtherAnim(float, float, int, int, int, bool);
+#endif
     virtual void removeOtherAnim(int);
     virtual void setOtherAnimRate(int, float rate);
     virtual float getOtherAnimRate(int);
@@ -334,7 +340,13 @@ public:
     virtual int getOtherAnimKind(int);
     // HYPOTHESIS: the native parameter order is (layer, motion, loop, startFrame, rate); MWCC evaluates the arguments in declared order, which fixes the integer-before-float load order.
     virtual void addOtherAnim(int, u32, bool, float, float);
+#ifdef SO_MOTION_ADD_OTHER_ANIM_RES_FILE
+    // MATCH-ONLY: the same slot as Weapon::attachInstance calls it: an animation resource file first and the floats last (the map's
+    // null module names it (float, float, int, int, int, bool); float arguments take f1/f2 in either order, but MWCC evaluates them after the integers).
+    virtual void addOtherAnim(nw4r::g3d::ResFileData* resFile, int, int, bool, float, float);
+#else
     virtual void addOtherAnim(float, float, int, int, int, bool);
+#endif
     virtual void removeOtherAnim(int);
     virtual void setOtherAnimRate(int, float rate);
     virtual float getOtherAnimRate(int);
