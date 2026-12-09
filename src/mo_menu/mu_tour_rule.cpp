@@ -186,11 +186,11 @@ static inline u32 countPads() {
 // Puts the icon of a costume of a fighter on a model: the face texture of the stock icon.
 static void setStockIcon(MuObject* object, int character, int color, nw4r::g3d::ResFile* icons) {
     u32 base;
-    if (character < 0x28) {
-        base = getStockIconBase(character);
-    } else {
+    if (character >= 0x28) {
         base = 0;
         color = 0;
+    } else {
+        base = getStockIconBase(character);
     }
     char name[64];
     sprintf(name, "InfStc.%03d", base + color);
@@ -1887,37 +1887,40 @@ void muTourRuleTask::initPlayerData() {
 // Shows a slot: the name (in the color of its kind), the face and the stock icon of the fighter, the color of the frame and the
 // handicap.
 void muTourRuleTask::setPlayerWindow(int slot) {
-    muTourSlot* s = &m_slots[slot];
-    switch (s->m_kind) {
-    case 1:
-        m_objs[OBJ_SLOT_FRAME + slot]->setFrameVisible(0.0f);
-        m_msgSlot->setFontColor(slot + 5, 0x6E, 0x76, 0x7C, 0xFF);
-        tourPrintData(m_msgSlot, slot + 5, s->m_name, strlen(s->m_name));
-        break;
+    int line;
+    switch (m_slots[slot].m_kind) {
     case 0:
-        m_objs[OBJ_SLOT_FRAME + slot]->setFrameVisible(0.0f);
-        m_msgSlot->setFontColor(slot + 5, 0, 0, 0, 0xFF);
-        tourPrintData(m_msgSlot, slot + 5, s->m_name, strlen(s->m_name));
+        m_slotObjs[0][slot]->setFrameVisible(0.0f);
+        line = slot + 5;
+        m_msgSlot->setFontColor(line, 0, 0, 0, 0xFF);
+        tourPrintData(m_msgSlot, line, m_slots[slot].m_name, strlen(m_slots[slot].m_name));
+        break;
+    case 1:
+        m_slotObjs[0][slot]->setFrameVisible(0.0f);
+        line = slot + 5;
+        m_msgSlot->setFontColor(line, 0x6E, 0x76, 0x7C, 0xFF);
+        tourPrintData(m_msgSlot, line, m_slots[slot].m_name, strlen(m_slots[slot].m_name));
         break;
     case 2:
-        m_objs[OBJ_SLOT_FRAME + slot]->setFrameVisible(1.0f);
+        m_slotObjs[0][slot]->setFrameVisible(1.0f);
         tourPrintData(m_msgSlot, slot + 5, "", 0);
         break;
     }
 
-    MuObject* face = m_objs[OBJ_SLOT_FACE + slot];
-    if (s->m_character < 0x28) {
-        face->setFrameTex((float)getStockIconBase(s->m_character));
-    } else {
+    MuObject* face = m_slotObjs[1][slot];
+    if (m_slots[slot].m_character >= 0x28) {
         face->setFrameTex(501.0f);
-    }
-    setStockIcon(m_objs[OBJ_SLOT_ICON + slot], s->m_character, s->m_color, &m_resStockFace);
-    if (s->m_character == 0x29 || s->m_kind == 2) {
-        m_objs[OBJ_SLOT_FRAME + slot]->setFrameMatCol(20.0f);
     } else {
-        m_objs[OBJ_SLOT_FRAME + slot]->setFrameMatCol((float)(u8)getCharColor__6muMenuFiii(s->m_character, s->m_color));
+        int number = muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(m_slots[slot].m_character));
+        face->setFrameTex((float)(u32)(float)(number * 10 + 1));
     }
-    m_objs[OBJ_SLOT_HANDICAP + slot]->setFrameTex((float)(s->m_handicap / 10));
+    setStockIcon(m_slotObjs[2][slot], m_slots[slot].m_character, m_slots[slot].m_color, &m_resStockFace);
+    if (m_slots[slot].m_character == 0x29 || m_slots[slot].m_kind == 2) {
+        m_slotObjs[0][slot]->setFrameMatCol(20.0f);
+    } else {
+        m_slotObjs[0][slot]->setFrameMatCol((float)(u8)getCharColor__6muMenuFiii(m_slots[slot].m_character, m_slots[slot].m_color));
+    }
+    m_slotObjs[3][slot]->setFrameTex((float)(m_slots[slot].m_handicap / 10));
 }
 
 // The list of the handicaps (five lines, in tens of percent), with the line of the cursor dark.
@@ -1965,20 +1968,20 @@ void muTourRuleTask::drawSelectChar() {
     tourPushBack(m_mdls[7], m_objs[OBJ_CHAR_CURSOR]->m_scnMdl, node);
 
     if (m_selChar == 0x29) {
-        m_objs[OBJ_SLOT_FRAME + m_slotCursor]->setFrameMatCol(20.0f);
+        m_slotObjs[0][m_slotCursor]->setFrameMatCol(20.0f);
         m_colorShown = false;
     } else {
-        u32 color = getCharColor__6muMenuFiii(m_selChar, m_selColor);
-        m_objs[OBJ_SLOT_FRAME + m_slotCursor]->setFrameMatCol((float)(color & 0xFF));
+        m_slotObjs[0][m_slotCursor]->setFrameMatCol((float)(u8)getCharColor__6muMenuFiii(m_selChar, m_selColor));
         m_colorShown = true;
     }
-    MuObject* face = m_objs[OBJ_SLOT_FACE + m_slotCursor];
-    if (m_selChar < 0x28) {
-        face->setFrameTex((float)getStockIconBase(m_selChar));
-    } else {
+    MuObject* face = m_slotObjs[1][m_slotCursor];
+    if (m_selChar >= 0x28) {
         face->setFrameTex(501.0f);
+    } else {
+        int number = muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(m_selChar));
+        face->setFrameTex((float)(u32)(float)(number * 10 + 1));
     }
-    setStockIcon(m_objs[OBJ_SLOT_ICON + m_slotCursor], m_selChar, m_selColor, &m_resStockFace);
+    setStockIcon(m_slotObjs[2][m_slotCursor], m_selChar, m_selColor, &m_resStockFace);
     drawColorIcon(m_selChar, m_selColor);
 
     // "<name of the fighter>"
@@ -2047,63 +2050,45 @@ int muTourRuleTask::charSelOption(int character) {
         gfPadStatus status;
         g_gfPadSystem->getSysPadStatus(i, &status);
         if (status.m_error >= 0) {
-            if (status.m_controllerType == gfPadType::NUNCHUK) {
-                if (status.m_buttonsPressedThisFrame.bits & 0x40000) {
-                    buttons |= 2;
-                }
-            } else if (status.m_controllerType < 3 && status.m_controllerType > 1) {
+            switch (status.m_controllerType) {
+            case 2:
                 if (status.m_buttonsPressedThisFrame.bits & 0x80000) {
                     buttons |= 2;
                 }
+                break;
+            case 3:
+                if (status.m_buttonsPressedThisFrame.bits & 0x40000) {
+                    buttons |= 2;
+                }
+                break;
             }
         }
     }
-    bool previous;
-    if ((buttons & 1) == 0 && (buttons & 4) == 0) {
-        if ((buttons & 2) == 0 && (buttons & 8) == 0) {
-            return character;
-        }
-        previous = true;
+    int dir;
+    if ((buttons & 1) || (buttons & 4)) {
+        dir = 0;
+    } else if ((buttons & 2) || (buttons & 8)) {
+        dir = 1;
     } else {
-        previous = false;
+        return character;
     }
     switch (character) {
-    case 3:
-        character = 4;
-        break;
-    case 4:
-        character = 3;
-        break;
     case 0xE:
-        character = 0xF;
-        break;
+        return 0xF;
     case 0xF:
-        character = 0xE;
-        break;
+        return 0xE;
+    case 3:
+        return 4;
+    case 4:
+        return 3;
     case 0x1B:
-        character = 0x1E;
-        if (previous) {
-            character = 0x1C;
-        }
-        break;
+        return dir == 1 ? 0x1C : 0x1E;
     case 0x1C:
-        character = 0x1B;
-        if (previous) {
-            character = 0x1D;
-        }
-        break;
+        return dir == 1 ? 0x1D : 0x1B;
     case 0x1D:
-        character = 0x1C;
-        if (previous) {
-            character = 0x1E;
-        }
-        break;
+        return dir == 1 ? 0x1E : 0x1C;
     case 0x1E:
-        character = 0x1D;
-        if (previous) {
-            character = 0x1B;
-        }
-        break;
+        return dir == 1 ? 0x1B : 0x1D;
     }
     return character;
 }
@@ -2530,67 +2515,64 @@ void muTourRuleTask::setEntryButton() {
 // Writes the settings of the tournament in the data of the game: the fighters get their place in the table at random, and a
 // fighter that was left to chance gets one now (not one that an earlier fighter already has).
 void muTourRuleTask::setupTournament() {
-    u32 order[0x20];
+    int order[0x20];
     for (int i = 0; i < 0x20; i++) {
-        order[i] = (u32)-1;
+        order[i] = -1;
     }
     for (u32 i = 0; i < (u32)m_entrants; i++) {
         int place;
         do {
             place = randi(m_entrants);
-        } while (order[place] != (u32)-1);
+        } while (order[place] != -1);
         order[place] = i;
     }
 
     muTourData* data = getTourData();
     for (u32 i = 0; i < (u32)m_entrants; i++) {
-        muTourSlot* slot = &m_slots[i];
         muTourEntrant* entrant = &data->m_entrants[i];
-        entrant->m_pickedCharacter = slot->m_character;
-        switch (slot->m_kind) {
+        entrant->m_pickedCharacter = m_slots[i].m_character;
+        switch (m_slots[i].m_kind) {
+        case 0:
+            entrant->m_kind = 0;
+            break;
         case 1:
             entrant->m_kind = 1;
-            if (m_cpuLevel == 9) {
+            if ((u32)m_cpuLevel == 9) {
                 entrant->m_cpuLevel = randi(9);
             } else {
                 entrant->m_cpuLevel = m_cpuLevel;
             }
             break;
-        case 0:
-            entrant->m_kind = 0;
-            break;
         case 2:
             entrant->m_kind = 2;
             break;
         }
-        sprintf(entrant->m_name, "%s", slot->m_name);
-        entrant->m_nameTag = slot->m_nameTag;
-        entrant->m_index = slot->m_index;
-        entrant->m_named = slot->m_named;
-        if (slot->m_character == 0x29) {
-            int tries = 0;
+        sprintf(entrant->m_name, "%s", m_slots[i].m_name);
+        entrant->m_nameTag = m_slots[i].m_nameTag;
+        entrant->m_index = m_slots[i].m_index;
+        entrant->m_named = m_slots[i].m_named;
+        if (m_slots[i].m_character == 0x29) {
             bool again = true;
+            int tries = 0;
             while (again) {
                 again = false;
                 int kind = m_charList[randi(m_charCount - 1)];
-                slot->m_character = exchangeMuCharKindToMuSelchkind__6muMenuFiii(kind);
-                slot->m_color = randi(getNumCharColor__6muMenuFiii(slot->m_character));
-                bool giveUp = tries > 299;
-                tries++;
-                if (giveUp) {
+                m_slots[i].m_character = exchangeMuCharKindToMuSelchkind__6muMenuFiii(kind);
+                m_slots[i].m_color = randi(getNumCharColor__6muMenuFiii(m_slots[i].m_character));
+                if (tries++ >= 300) {
                     break;
                 }
                 for (u32 j = 0; j < i; j++) {
-                    if (m_slots[j].m_character == slot->m_character && m_slots[j].m_color == slot->m_color) {
+                    if (m_slots[j].m_character == m_slots[i].m_character && m_slots[j].m_color == m_slots[i].m_color) {
                         again = true;
                         break;
                     }
                 }
             }
         }
-        entrant->m_character = slot->m_character;
-        entrant->m_color = slot->m_color;
-        entrant->m_handicap = slot->m_handicap;
+        entrant->m_character = m_slots[i].m_character;
+        entrant->m_color = m_slots[i].m_color;
+        entrant->m_handicap = m_slots[i].m_handicap;
         entrant->m_slot = order[i];
     }
 }
