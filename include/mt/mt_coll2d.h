@@ -91,6 +91,8 @@ public:
 class clTriangle2D {
 public:
     Vec2f m_vertices[3];
+#ifdef CL_TRIANGLE2D_CTORS
+    // Opt-in per unit: st_trigger_observe builds its triangle with these.
     clTriangle2D() { }
     // HYPOTHESIS: inline three-vertex constructor; stObsTriggerTriBeltConveyorCB builds its triangle with it (the
     // arguments are evaluated last to first).
@@ -99,6 +101,7 @@ public:
         m_vertices[1] = p1;
         m_vertices[2] = p2;
     }
+#endif
 
     // The smallest box around the three vertices.
     void getAABBox(clAABBox2D& aabBox) const;

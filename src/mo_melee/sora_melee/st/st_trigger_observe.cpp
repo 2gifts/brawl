@@ -1,3 +1,4 @@
+#define CL_TRIANGLE2D_CTORS
 #include <st/st_trigger_observe.h>
 #include <gf/gf_area.h>
 #include <math.h>
