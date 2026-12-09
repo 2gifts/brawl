@@ -1090,3 +1090,23 @@ void stAdventure2::notifyTimmingGameStart() {
         }
     }
 }
+
+void stAdventure2::initAdventureDropItemParameterCommon(gfArchive* archive) {
+    void* data = archive->getData(Data_Type_Misc, 6, 0xFFFE);
+    if (data != NULL && m_versusDropItemContainer == NULL) {
+        m_versusDropItemContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
+        for (u32 i = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
+            stVersusDropItemParamCommon* param = reinterpret_cast<stVersusDropItemParamCommon*>(m_versusDropItemContainer->getData(i));
+            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
+                m_versusDropItemCount++;
+            }
+        }
+        m_versusDropItems = new (Heaps::StageInstance) stVersusDropItemParamCommon*[m_versusDropItemCount];
+        for (u32 i = 0, count = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
+            stVersusDropItemParamCommon* param = reinterpret_cast<stVersusDropItemParamCommon*>(m_versusDropItemContainer->getData(i));
+            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
+                m_versusDropItems[count++] = param;
+            }
+        }
+    }
+}
