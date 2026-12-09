@@ -103,8 +103,7 @@ void grEarthPelletFlower::updateYakumono(float deltaFrame) {
 // The steps of the flower: 0 is closed (the data of the pellet is cleared), 1 waits for the stage to make the pellet (2), 0x13
 // shows it and reacts to the state of the pellet (1, 2 or 3 = it was hit, 4 = it is gone), 0x1A is over.
 void grEarthPelletFlower::updateState(float deltaFrame) {
-    stEarthData* data = static_cast<stEarthData*>(getStageData());
-    if (m_pelletData != NULL && data != NULL) {
+    if (m_pelletData != NULL && getStageData() != NULL) {
         m_timer = m_timer - deltaFrame;
         if (m_timer < 0.0f) {
             m_timer = 0.0f;
@@ -132,8 +131,15 @@ void grEarthPelletFlower::updateState(float deltaFrame) {
             break;
         case 0x13:
             switch (m_pelletData->unk08) {
-            case 0:
+            case 4: {
+                setMotion(2, false, true, &m_frameCount);
+                disableHit(0, 0);
+                disableHit(1, 0);
+                u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x4E0004));
+                g_ecMgr->setParent(effect, m_sceneModels[0], "TopN", 0);
+                m_state = 0x1A;
                 break;
+            }
             case 1:
                 setMotion(1, false, true, &m_frameCount);
                 disableHit(0, 0);
@@ -157,17 +163,9 @@ void grEarthPelletFlower::updateState(float deltaFrame) {
                 disableHit(1, 0);
                 m_pelletData->unk08 = 0;
                 break;
-            default:
-                if (m_pelletData->unk08 < 5) {
-                    setMotion(2, false, true, &m_frameCount);
-                    disableHit(0, 0);
-                    disableHit(1, 0);
-                    u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x4E0004));
-                    g_ecMgr->setParent(effect, m_sceneModels[0], "TopN", 0);
-                    m_state = 0x1A;
-                }
-                break;
             }
+            break;
+        case 0x1A:
             break;
         }
     }
@@ -177,22 +175,23 @@ void grEarthPelletFlower::updateState(float deltaFrame) {
 // the idle one and the hit spheres are on.
 void grEarthPelletFlower::updateMotion(float deltaFrame) {
     switch (m_motion) {
+    case 0:
+    case 1:
+    case 3:
+    case 4:
+        if (getMotionFrame(0) >= m_frameCount) {
+            setMotion(5, true, true, NULL);
+            enableHit(0, 0);
+            enableHit(1, 0);
+            m_pelletData->m_state = 3;
+        }
+        break;
     case 2:
-        if (m_frameCount <= getMotionFrame(0)) {
+        if (getMotionFrame(0) >= m_frameCount) {
             m_snd.setPos(&m_pelletData->m_pos);
             m_snd.playSE(static_cast<SndID>(0x1CC9), 0, 0, -1);
             m_pelletData->m_state = 0;
             m_state = 0;
-        }
-        break;
-    default:
-        if (m_motion < 5) {
-            if (m_frameCount <= getMotionFrame(0)) {
-                setMotion(5, true, true, NULL);
-                enableHit(0, 0);
-                enableHit(1, 0);
-                m_pelletData->unk08 = 3;
-            }
         }
         break;
     }
@@ -225,8 +224,9 @@ void grEarthPelletFlower::updateCallBack(float deltaFrame) {
 // The hit object of the flower: two hit spheres (a capsule of size 2 and a sphere of size 6) and the damage module. It has no
 // attack.
 void grEarthPelletFlower::setHit() {
-    m_hitData = new (Heaps::StageInstance) soCollisionHitData[2];
-    m_hitSimple = new (Heaps::StageInstance) soCollisionHitData::Simple[2];
+    // BYTES: raw storage of the two hit spheres (no element construction, no array cookie).
+    m_hitData = static_cast<soCollisionHitData*>(operator new[](sizeof(soCollisionHitData) * 2, Heaps::StageInstance));
+    m_hitSimple = static_cast<soCollisionHitData::Simple*>(operator new[](sizeof(soCollisionHitData::Simple) * 2, Heaps::StageInstance));
     m_hitSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
     m_data = new (Heaps::StageInstance) ykData;
@@ -240,7 +240,7 @@ void grEarthPelletFlower::setHit() {
     m_hitData[0].m_size = 2.0f;
     m_hitData[0].m_shapeType = soCollision::Shape_Capsule;
     m_hitSimple[0] = m_hitData[0];
-    m_hitSimple[0].m_height = soCollisionHitData::Height_Low;
+    m_hitSimple[0].m_height = soCollisionHitData::Height_High;
     m_hitSimple[0].m_nodeIndex = 0;
     m_hitData[1].m_startOffsetPos.m_x = 0.0f;
     m_hitData[1].m_startOffsetPos.m_y = 30.0f;
@@ -251,16 +251,15 @@ void grEarthPelletFlower::setHit() {
     m_hitData[1].m_size = 6.0f;
     m_hitData[1].m_shapeType = soCollision::Shape_Sphere;
     m_hitSimple[1] = m_hitData[1];
-    m_hitSimple[1].m_height = soCollisionHitData::Height_Low;
+    m_hitSimple[1].m_height = soCollisionHitData::Height_High;
     m_hitSimple[1].m_nodeIndex = 0;
 
-    soSet<soCollisionHitData::Simple>* set = m_hitSet;
-    set->m_elements = m_hitSimple;
-    set->m_size = 2;
+    m_hitSet->m_elements = m_hitSimple;
+    m_hitSet->m_size = 2;
     m_dataGroup->m_hitDataSimpleSet = m_hitSet;
     m_dataGroup->m_hitGroupIndex = 0;
-    m_data->m_dataGroups = m_dataGroup;
     m_data->m_dataGroupNum = 1;
+    m_data->m_dataGroups = m_dataGroup;
 
     ykInitInfo info = { 0, 0, 0x10, 0, 0 };
     info.m_ground = this;
@@ -272,8 +271,6 @@ void grEarthPelletFlower::setHit() {
                      soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 2, 1, soCollisionHitModuleImpl, 0x3FF, true> >
         Config;
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
-    yakumono->postInitialize();
-    yakumono->activate(&pos, -1.0f, 0.0f);
     setYakumono(yakumono);
     yakumono->setGlobalOffset(1, 0);
 }

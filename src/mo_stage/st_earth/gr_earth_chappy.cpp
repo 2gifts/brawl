@@ -715,18 +715,19 @@ void grEarthChappy::creatEatArea() {
 
 // The area of the mouth sees the fighters (the events 0x27: a fighter is in the mouth, 0x33: the area is gone).
 void grEarthChappy::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) {
-    switch (eventInfo->m_kind) {
-    case Gimmick::Event_Exit:
+    Gimmick::EventKind kind = eventInfo->m_kind;
+    if (kind == Gimmick::Event_Exit) {
         m_eatState = 0;
         return;
-    case Gimmick::Chappy_Event_In:
-        m_eatState = 1;
-        return;
-    case 0x28:
-        return;
-    default:
+    }
+    if (kind <= 0x26 || kind >= 0x29) {
         return;
     }
+    if (kind != Gimmick::Chappy_Event_In) {
+        return;
+    }
+    m_eatState = 1;
+
 }
 
 // The place of the mouth is given to the area of the fighters that are eaten.
