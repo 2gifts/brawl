@@ -81,7 +81,7 @@ public:
     virtual void clearLog() = 0;
     virtual s32 getLogNum() = 0;
     virtual void setLogActive(bool) = 0;
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_CONTROLLER_CLATTER_S8) // opt-in: the s8 clatter argument
     virtual void startClatter(float, float, float, u8, s8, u32 index, bool) = 0;
 #else
     virtual void startClatter(float, float, float, u8, u8, u32 index, bool) = 0;
@@ -122,7 +122,7 @@ public:
     virtual float getSubStickDir();
     virtual bool isSubStickSide();
 
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_CONTROLLER_CLATTER_S8) // opt-in: the s8 clatter argument
     virtual void startClatter(float, float, float, u8, s8, u32 index, bool);
 #else
     virtual void startClatter(float, float, float, u8, u8, u32 index, bool);
