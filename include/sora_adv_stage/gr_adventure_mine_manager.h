@@ -80,7 +80,7 @@ public:
 
     virtual void update(float deltaFrame);
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
-    virtual void onInflict(const soCollisionLog* collisionLog, u32 unk2, float power);
+    virtual void onInflict(soCollisionLog* collisionLog, u32 unk2, float power);
     virtual void dbDispInvalidatedByCameraClippingSphere();
     void chSympatheticDetonation();
     void chWarning();

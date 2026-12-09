@@ -33686,7 +33686,7 @@ CC008000:WGPIPE
 27,1,264D9C:setYakumono__10grYakumonoFP8Yakumono
 27,1,264DD4:onDamage__10grYakumonoFiP8soDamageP20soDamageAttackerInfo
 27,1,264DDC:clearAttackerInfo__10grYakumonoFv
-27,1,264DE4:onInflict__10grYakumonoFPC14soCollisionLogUlf
+27,1,264DE4:onInflict__10grYakumonoFP14soCollisionLogUlf
 27,1,264DE8:onInflictEach__10grYakumonoFP14soCollisionLogf
 27,1,264DEC:onGimmickEvent__10grYakumonoFP18soGimmickEventArgsPi
 27,1,264DF0:getPlayerNumber__10grYakumonoFPi
@@ -33740,7 +33740,7 @@ CC008000:WGPIPE
 27,1,26907C:startup__21grYakumonoPunchSliderFP9gfArchiveUlQ211gfSceneRoot9LayerType
 27,1,269830:setCulcCallback__21grYakumonoPunchSliderFP9gfArchive
 27,1,2698C0:onDamage__21grYakumonoPunchSliderFiP8soDamageP20soDamageAttackerInfo
-27,1,269A6C:onInflict__21grYakumonoPunchSliderFPC14soCollisionLogUlf
+27,1,269A6C:onInflict__21grYakumonoPunchSliderFP14soCollisionLogUlf
 27,1,269C40:__ct__16grYakumonoSwitchFPbPCc
 27,1,269CA4:__dt__16grYakumonoSwitchFv
 27,1,269F8C:setSimpleEffectVisibleProduction__16grYakumonoSwitchFv
@@ -40789,7 +40789,7 @@ CC008000:WGPIPE
 40,1,2FA98:update__22grAdventureMineManagerFf
 40,1,2FC14:chSympatheticDetonation__22grAdventureMineManagerFv
 40,1,2FDC4:chWarning__22grAdventureMineManagerFv
-40,1,3001C:onInflict__22grAdventureMineManagerFPC14soCollisionLogUlf
+40,1,3001C:onInflict__22grAdventureMineManagerFP14soCollisionLogUlf
 40,1,30044:frowStandby__22grAdventureMineManagerFRCif
 40,1,30048:frowExplosion__22grAdventureMineManagerFRCif
 40,1,30104:frowExploding__22grAdventureMineManagerFRCif
@@ -49882,7 +49882,7 @@ CC008000:WGPIPE
 57,1,FC90:setHit__17grHalberdHero2DanFv
 57,1,1002C:setAttack__17grHalberdHero2DanFi
 57,1,10258:bomb__17grHalberdHero2DanFv
-57,1,10380:onInflict__17grHalberdHero2DanFPC14soCollisionLogUlf
+57,1,10380:onInflict__17grHalberdHero2DanFP14soCollisionLogUlf
 57,1,103CC:create__12grHalberdArmFiPCcPCc
 57,1,10474:__ct__12grHalberdArmFPCc
 57,1,10538:__dt__12grHalberdArmFv
@@ -51524,7 +51524,7 @@ CC008000:WGPIPE
 63,1,8808:setAttackMeal__11grGWChefEtcFUl
 63,1,8968:selectPosChef__11grGWChefEtcFv
 63,1,8BD0:isTurnMeal__11grGWChefEtcFUl
-63,1,8C60:onInflict__11grGWChefEtcFPC14soCollisionLogUlf
+63,1,8C60:onInflict__11grGWChefEtcFP14soCollisionLogUlf
 63,1,8CE4:onDamage__11grGWChefEtcFiP8soDamageP20soDamageAttackerInfo
 63,1,8EC4:addObserver__22soAnimCmdEventObserverFsSc
 63,1,9100:addObserver__19soLinkEventObserverFsSc
@@ -51815,7 +51815,7 @@ CC008000:WGPIPE
 63,1,1027C:updateCallBack__14grGWLionKeeperFf
 63,1,10374:setHit__14grGWLionKeeperFv
 63,1,10710:setAttack__14grGWLionKeeperFv
-63,1,10914:onInflict__14grGWLionKeeperFPC14soCollisionLogUlf
+63,1,10914:onInflict__14grGWLionKeeperFP14soCollisionLogUlf
 63,1,1096C:__dt__94ykNoHitNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>>Fv
 63,1,10A1C:initAttackPosXWork__94ykNoHitNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>>Fii
 63,1,10A28:initHitPosXWork__94ykNoHitNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>>Fii
@@ -53617,7 +53617,7 @@ CC008000:WGPIPE
 68,1,BDF0:setHit__14grFamicomEnemyFv
 68,1,C57C:__dt__25soCollisionAttackAbsoluteFv
 68,1,C5BC:onDamage__14grFamicomEnemyFiP8soDamageP20soDamageAttackerInfo
-68,1,C6C4:onInflict__14grFamicomEnemyFPC14soCollisionLogUlf
+68,1,C6C4:onInflict__14grFamicomEnemyFP14soCollisionLogUlf
 68,1,C6FC:requestAngry__14grFamicomEnemyFv
 68,1,C700:requestDown__14grFamicomEnemyFv
 68,1,C704:requestMove__14grFamicomEnemyFv
@@ -55673,7 +55673,7 @@ CC008000:WGPIPE
 73,1,73EC:updatePictElaseDetails__17grPictchatPict013Ff
 73,1,7434:updateCallBack__17grPictchatPict013Ff
 73,1,74F8:setAttack__17grPictchatPict013Fv
-73,1,769C:onInflict__17grPictchatPict013FPC14soCollisionLogUlf
+73,1,769C:onInflict__17grPictchatPict013FP14soCollisionLogUlf
 73,1,76AC:elase__17grPictchatPict013Fv
 73,1,776C:create__17grPictchatPict014FiPCcPCc
 73,1,7834:__dt__17grPictchatPict014Fv
@@ -57414,7 +57414,7 @@ CC008000:WGPIPE
 78,1,3CC4:setHit__15grDxOnettAttackFv
 78,1,4070:__dt__25soCollisionAttackAbsoluteFv
 78,1,40B0:setAttack__15grDxOnettAttackFv
-78,1,4204:onInflict__15grDxOnettAttackFPC14soCollisionLogUlf
+78,1,4204:onInflict__15grDxOnettAttackFP14soCollisionLogUlf
 78,1,4214:addObserver__22soAnimCmdEventObserverFsSc
 78,1,4450:addObserver__19soLinkEventObserverFsSc
 78,1,468C:isTreadPassive__11StageObjectFv
@@ -58504,7 +58504,7 @@ CC008000:WGPIPE
 82,1,4168:create__16grDxCorneriaBeamFiPCcPCc
 82,1,4258:__dt__16grDxCorneriaBeamFv
 82,1,42B0:resetBeam__16grDxCorneriaBeamFv
-82,1,4308:onInflict__16grDxCorneriaBeamFPC14soCollisionLogUlf
+82,1,4308:onInflict__16grDxCorneriaBeamFP14soCollisionLogUlf
 82,1,43CC:adventureEventGetItem__6GroundFiP13stTriggerData
 82,1,43D4:getInitializeInfo__6GroundFi
 82,1,43DC:setInitializeInfo__6GroundFi
