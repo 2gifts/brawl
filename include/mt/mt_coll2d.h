@@ -131,6 +131,11 @@ public:
     bool projectionY(const Vec2f& pos, Vec2f& out) const;
     // HYPOTHESIS: true when pos lies to the left of the direction p0 -> p1.
     bool isLeftArea(const Vec2f& pos) const;
+    // HYPOTHESIS: the direction p0 -> p1 turned 90 degrees to the left (inline: grCollisionLineWork::getNormalVec keeps
+    // the stack copies of both subtractions).
+    Vec2f getNormal() const {
+        return Vec2f(-(m_p1Pos - m_p0Pos).m_y, (m_p1Pos - m_p0Pos).m_x);
+    }
     // HYPOTHESIS: debug line draw; zEnable picks the depth test. Parameter types from register use.
     void draw(GXColor color, float width, bool zEnable) const;
 };

@@ -459,7 +459,7 @@ getInstanceAt__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostl
 forEachHolderModuleAccesser<63soKineticUpdateEnergyHolderHelper<26ftPikachuKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F63soKineticUpdateEnergyHolderHelper<26ftPikachuKineticTransactor>P16soModuleAccesser_i = .text:0x0000E170; // type:function size:0x90
 forEachHolderModuleAccesser<63soKineticUpdateEnergyHolderHelper<26ftPikachuKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F63soKineticUpdateEnergyHolderHelper<26ftPikachuKineticTransactor>P16soModuleAccesser_i = .text:0x0000E200; // type:function size:0x8
 __ct__63soKineticUpdateEnergyHolderHelper<26ftPikachuKineticTransactor>FRC63soKineticUpdateEnergyHolderHelper<26ftPikachuKineticTransactor> = .text:0x0000E208; // type:function size:0xC
-fn_98_E214 = .text:0x0000E214; // type:function size:0x64
+__sinit_\ft_pikachu_cpp = .text:0x0000E214; // type:function size:0x64
 __ct__28ftPikachuExtendParamAccesserFv = .text:0x0000E278; // type:function size:0x48
 __ct__29ftClassInfoImpl<7,9ftPikachu>Fv = .text:0x0000E2C0; // type:function size:0x58
 __dt__29ftClassInfoImpl<7,9ftPikachu>Fv = .text:0x0000E318; // type:function size:0x84

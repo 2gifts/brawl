@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include <havok/hkBase.h>
 
 // Havok reflection class descriptor (layout from the asm).
 struct hkClass;
@@ -61,6 +62,8 @@ struct hkClassMember {
     };
     static const TypeProperties TYPE_PROPERTIES[];
 
+    // The member refers to a class (inlined by retargetClassInplace in hkStructureLayout.o).
+    hkBool hasClass() const { return m_class != 0; }
     const hkClass* getStructClass() const;
     int getArrayType() const;
     int getCstyleArraySize() const;
