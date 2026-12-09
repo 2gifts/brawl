@@ -53,7 +53,11 @@ public:
     virtual void offLight(bool) = 0;                                     // 0x40
     virtual void setPri(u32, bool) = 0;                                  // 0x44
     virtual void setSubColor(GXColor color, char enabled) = 0;           // 0x48
+#ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
+    virtual u8 isEnableSubColor() = 0;                                   // 0x4C (the unit returns the flag byte unconverted)
+#else
     virtual bool isEnableSubColor() = 0;                                 // 0x4C
+#endif
     virtual GXColor getSubColor() = 0;                                   // 0x50
     virtual soColorBlend *getColorBlend() = 0;                                    // 0x54
 #ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
@@ -131,7 +135,11 @@ public:
     virtual void offLight(bool);
     virtual void setPri(u32, bool);
     virtual void setSubColor(GXColor color, char enabled);
+#ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
+    virtual u8 isEnableSubColor();
+#else
     virtual bool isEnableSubColor();
+#endif
     virtual GXColor getSubColor();
     virtual soColorBlend *getColorBlend();
 #ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
@@ -164,7 +172,11 @@ class soColorBlendModuleNull: public soColorBlendModule {
     virtual void offLight(bool);
     virtual void setPri();
     virtual void setSubColor(GXColor color, char enabled);
+#ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
+    virtual u8 isEnableSubColor();
+#else
     virtual bool isEnableSubColor();
+#endif
     virtual GXColor getSubColor();
     virtual soColorBlend *getColorBlend();
 #ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT

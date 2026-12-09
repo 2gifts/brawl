@@ -12,14 +12,6 @@
 extern "C" {
 #endif
 
-typedef struct gs_hostent {
-    char* h_name;        // 0x0
-    char** h_aliases;    // 0x4
-    s16 h_addrtype;      // 0x8
-    s16 h_length;        // 0xA
-    char** h_addr_list;  // 0xC
-} gs_hostent;
-
 typedef enum NegotiateState {
     ns_initsent,
     ns_initack,
@@ -92,7 +84,6 @@ typedef void (*NatDetectionResultsFunc)(int success, NAT nat);
 // the list of active negotiators
 extern DArray lbl_805A10F0;
 
-gs_hostent* fn_8035CF8C(void);        // getlocalhost
 
 u32 GetLocalIP(void);                                       // GetLocalIP (natneg.c)
 void NNFreeNegotiateList(void);                                      // NNFreeNegotiateList

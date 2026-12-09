@@ -135,3 +135,16 @@ void soColorBlendModuleImpl::setPri(u32 pri, bool isSub) {
 bool soColorBlendModuleImpl::isObserv(char group) {
     return group == 0x21;
 }
+
+GXColor soColorBlendModuleImpl::getSubColor() {
+    return m_subColor;
+}
+
+u8 soColorBlendModuleImpl::isEnableSubColor() {
+    return m_useSubColor;
+}
+
+void soColorBlendModuleImpl::setSubColor(GXColor color, char enabled) {
+    m_subColor = color;
+    m_useSubColor = enabled;
+}

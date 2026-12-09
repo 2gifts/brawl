@@ -1,3 +1,5 @@
+#define ST_ADVENTURE2_IMPL // the 0x607 flag bits of the adventure data
+#include <ad/ad_keep_manager.h>
 #include <gf/gf_application.h>
 #include <gf/gf_boot_task.h>
 #include <gm/gm_common.h>
@@ -6,6 +8,7 @@
 #include <sc/sc_fig_get_demo.h>
 #include <sq/sq_single_simple.h>
 #include <types.h>
+#include <ut/ut_relocate.h>
 
 // HYPOTHESIS: one row of the simple-mode stage table.
 struct SqStageRow {
@@ -577,3 +580,113 @@ extern "C" void fn_1_27574(u8 a, u32 b, u32 c, int d) {
 }
 }
 
+// useSimpleBattleStart (adKeepManager); ad_keep_manager.cpp defines it by this stand-in name.
+extern "C" void fn_8015A138(adKeepManager* keep, int bonus, int level);
+
+// The final battle of the simple mode (HYPOTHESIS: Master Hand, joined by Crazy Hand on the bonus condition).
+void sqSingleSimple::setBossStageSetting() {
+    gmGlobalModeMelee* melee;
+    gmAdvData* adv;
+    adv = g_GameGlobal->m_advData;
+    melee = g_GameGlobal->m_modeMelee;
+    memset(&adv->unk4910, 0, 0x48);
+    u32 pad = gmGetMenuDecisionPad();
+    if (g_GameGlobal->m_advData != NULL) {
+        g_GameGlobal->m_advData->m_padInfo[0].m_flag.m_isSet = false;
+        g_GameGlobal->m_advData->m_padInfo[0].m_padNo = pad;
+    }
+    if (g_GameGlobal->m_advData != NULL) {
+        g_GameGlobal->m_advData->m_padInfo[1].m_flag.m_isSet = false;
+        g_GameGlobal->m_advData->m_padInfo[1].m_padNo = -1;
+    }
+    melee->m_meleeInitData.m_gameMode = 6;
+    melee->m_meleeInitData.m_numPlayers = 1;
+    melee->m_meleeInitData.m_corpsKind = 0;
+    melee->m_meleeInitData.m_timeLimitFrames = 0x4650;
+    melee->m_playersInitData[0].m_characterKind = g_GameGlobal->m_resultInfo->m_playersResultInfo[0].m_characterKind;
+    adv->unk5F8 = 0x3D;
+    adv->unk61C = 0x4650;
+    adv->m_mode = 2;
+    adv->m_saveRequest = 0;
+    adv->m_itemGenKind = 0x5A000100;
+    adv->unk624 = 0x5A000100;
+    adv->unk62C = 0;
+    adv->unk628 = 0;
+    adv->unk2B9[0] = melee->m_playersInitData[0].m_characterKind;
+    adv->unk2B5 = 1;
+    adv->unk2B4 = 1;
+    adv->unk5FA = unk31 - 1;
+    adv->_2B6[0] = -1;
+    adv->_2B6[1] = -1;
+    adv->_2B6[2] = -1;
+    adv->unk606_6 = false;
+    adv->unk606_5 = true;
+    adv->unk607_20 = true;
+    adv->unk607_10 = true;
+    adv->unk606_7 = false;
+    adv->m_flags.m_unk0 = false;
+    adv->m_flags.m_unk1 = true;
+    adv->m_flags.m_unk5 = false;
+    adv->unk4916 = 0;
+    u8 levels[5] = {2, 4, 8, 12, 15};
+    int level = levels[unk32] - 1;
+    level -= unk24;
+    if (level < 0) {
+        level = 0;
+    }
+    if (level > 14) {
+        level = 14;
+    }
+    adv->m_difficultyLevel = level;
+    melee->m_playersInitData[0].m_stockCount = unk31;
+    melee->m_playersInitData[0].m_startDamage = 0;
+    unk2E = 0;
+    if (unk32 >= 2 && unk28 == 0 && (u32)unk1CValue <= 0x7E90) {
+        unk2E = 1;
+    }
+    melee->m_playersInitData[1].m_characterKind = 0x3C;
+    melee->m_playersInitData[1].m_state = 3;
+    melee->m_playersInitData[1].m_stockCount = 1;
+    melee->m_meleeInitData.m_numPlayers++;
+    if (unk2E != 0) {
+        melee->m_playersInitData[2].m_characterKind = 0x3D;
+        melee->m_meleeInitData.m_numPlayers++;
+    } else {
+        melee->m_playersInitData[2].m_characterKind = 0x3E;
+    }
+    melee->m_playersInitData[2].m_state = 3;
+    melee->m_playersInitData[2].m_stockCount = 1;
+    melee->m_playersInitData[3].m_characterKind = 0x3E;
+    melee->m_playersInitData[3].m_state = 3;
+    melee->m_playersInitData[0].m_startPointIdx = 0;
+    melee->m_playersInitData[1].m_startPointIdx = 1;
+    melee->m_playersInitData[2].m_startPointIdx = 2;
+    melee->m_playersInitData[3].m_startPointIdx = 3;
+    fn_8015A138(adKeepManager::getInstance(), unk2E, unk32);
+}
+
+// The stage tables of the simple mode and their sizes, read from the preloaded table archive.
+// HYPOTHESIS: the table count (13) and the pointer / size arrays are the unit's .data and .bss.
+extern int lbl_1_data_72AC;
+extern void* lbl_1_bss_18C8[];
+extern u32 lbl_1_bss_194C[];
+
+namespace {
+
+void setupData(u8* data, u32 size) {
+    utRelocate relocate(data, size);
+    const char* names[13] = {
+        "simpleStage1Tbl", "simpleStage2Tbl", "simpleStage3Tbl", "simpleStage4Tbl", "simpleStageB1Tbl",
+        "simpleStage5Tbl", "simpleStage6Tbl", "simpleStage7Tbl", "simpleStage8Tbl", "simpleStage9Tbl",
+        "simpleStage10Tbl", "simpleStageB2Tbl", "simpleStage11Tbl",
+    };
+    for (int i = 0; i < lbl_1_data_72AC; i++) {
+        lbl_1_bss_18C8[i] = relocate.getPublicAddress(names[i]);
+    }
+    u32* sizes = static_cast<u32*>(relocate.getPublicAddress("tblSizeTbl"));
+    for (int i = 0; i < lbl_1_data_72AC; i++) {
+        lbl_1_bss_194C[i] = sizes[i];
+    }
+}
+
+}

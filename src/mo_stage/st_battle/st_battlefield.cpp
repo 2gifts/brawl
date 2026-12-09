@@ -129,11 +129,17 @@ void stBattleField::update(float deltaFrame) {
             frame = g_gfSceneRoot->m_anmScnRes->GetFrame();
         }
         if (frame >= 0.0f && frame <= 6000.0f) {
-            float t = stBattleClamp(0.0f, 1.0f, frame / 6000.0f);
-            nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(t * 32768.0f))));
-            float c = stBattleClamp(0.0f, 1.0f, frame / 6000.0f);
+            float ratio = frame / 6000.0f;
+            float t = stBattleClamp(0.0f, 1.0f, ratio);
+            float s = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(t * 32768.0f))));
+            // HYPOTHESIS: a pitch that followed the sun (90 down to 50) before the fixed 40 below replaced it; the unused
+            // expression still puts its constants into the pool.
+            float pitch = 90.0f + -40.0f * s;
+            ratio = frame / 6000.0f;
+            float c = stBattleClamp(0.0f, 1.0f, ratio);
+            float yaw = 240.0f + -120.0f * c;
             param->m_shadowPitch = 40.0f;
-            param->m_shadowYaw = 240.0f + -120.0f * c;
+            param->m_shadowYaw = yaw;
             *(float*)((u8*)param + 0x20) = 0.0f; // HYPOTHESIS: third float of the shadow direction
             // HYPOTHESIS: tells the scene to pick the changed shadow parameters up
             *(u8*)((u8*)this + 0xE8) = 1;

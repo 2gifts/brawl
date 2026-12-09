@@ -7,6 +7,9 @@
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define MT_VEC3F_CTOR_NOINLINE
 #define WN_KINETIC_GENERIC_BUILDER
+#define WN_KINETIC_GRAVITY_DTOR_NEVER_INLINE
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE // this article owns the weak copy of the empty accesser base destructor
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/diddy/wn_diddy_barrel.h>
 #include <wn/wn_activate_desc.h>
@@ -178,6 +181,8 @@ void wnKineticTransactor::updateEnergy<soKineticEnergyWindNormal>(soKineticEnerg
     energy->updateEnergy(acc);
 }
 
+// BYTES: the constructor calls the build data, the accessors and the module getters out of line.
+#pragma dont_inline on
 wnDiddyBarrel::wnDiddyBarrel(s32 articleId, const wnArticleBuildInfo& info, const wnDiddyBarrelData* data) :
     wnWeaponBuilder<wnDiddyBarrelModuleAccesserBuildConfig>(
         "DiddyBarrel", articleId, info,
@@ -189,10 +194,11 @@ wnDiddyBarrel::wnDiddyBarrel(s32 articleId, const wnArticleBuildInfo& info, cons
     uniqProcs[0] = wnDiddyBarrelStatusUniqProcess::getInstance();
     uniqProcs[1] = wnDiddyBarrelStatusUniqProcess::getInstance();
     uniqProcs[2] = wnDiddyBarrelStatusUniqProcess::getInstance();
-    m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 3);
-    m_moduleAccesser->getCollisionHitModule().add((soSet<soCollisionHitData>*)&data->m_hitDataStorage, 0);
+    getModuleAccesser()->getStatusModule().addRangeUniqProc(uniqProcs, 3);
+    getModuleAccesser()->getCollisionHitModule().add((soSet<soCollisionHitData>*)&m_data->m_hitDataStorage, 0);
     Weapon::deactivate(false);
 }
+#pragma dont_inline reset
 
 void wnDiddyBarrel::onDeactivate() { }
 
