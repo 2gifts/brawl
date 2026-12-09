@@ -16,6 +16,12 @@ static inline void setSwitchSoundEffect(grGimmick* gimmick, u32 index, SndID sou
     gimmick->m_soundEffects[index].m_offsetPos = offset;
 }
 
+// HYPOTHESIS: the second sound slot goes through one more inline level (its offset copy gets the last stack slot),
+// as in gr_gimmick_warpzone.cpp.
+static inline void setSwitchSoundEffectAt(grGimmick* gimmick, u32 index, SndID soundId, Vec2f offset) {
+    setSwitchSoundEffect(gimmick, index, soundId, offset);
+}
+
 void grYakumonoSwitch::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grYakumono::startup(data, unk1, layerType);
     if (m_modelAnims != NULL) {
@@ -35,7 +41,7 @@ void grYakumonoSwitch::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType
     createIsValidTrigger(&m_switchData->m_isValidTriggerData);
     createSoundWork(2, 1);
     setSwitchSoundEffect(this, 0, (SndID)0x225b, Vec2f(0.0f, 0.0f));
-    setSwitchSoundEffect(this, 1, (SndID)0x225c, Vec2f(0.0f, 0.0f));
+    setSwitchSoundEffectAt(this, 1, (SndID)0x225c, Vec2f(0.0f, 0.0f));
     createEffectWork(1);
 }
 

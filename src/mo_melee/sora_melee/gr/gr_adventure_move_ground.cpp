@@ -1,5 +1,6 @@
 #include <gr/gr_gimmick_motion_path.h>
 #include <gf/gf_model.h>
+#include <gr/gr_visible_production_material_motion.h>
 #include <mt/mt_prng.h>
 #include <sora_adv_stage/gr_adventure_move_ground.h>
 #include <sora_adv_stage/gr_adventure_common.h>
@@ -149,7 +150,6 @@ extern "C" void dbDispInvalidatedByCameraClippingSphere__21grAdventureMoveGround
 }
 
 
-extern "C" grVisibleProduction* fn_27_2714A4(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, u32* animIndex);
 
 void grAdventureMoveGround::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grGimmick::startup(data, unk1, layerType);
@@ -168,9 +168,9 @@ void grAdventureMoveGround::startup(gfArchive* data, u32 unk1, gfSceneRoot::Laye
     createEffectVisibleProductionForExcel(unk150->m_effectProduction1, &sEffectProductionIndex1, &m_visibleProductions[10]);
     if (unk150->m_productionFlags & 1) {
         u32 animIndex = unk150->m_matAnimIndex;
-        m_visibleProductions[9] = fn_27_2714A4(m_sceneModels[0], m_modelAnims[0], &animIndex);
+        m_visibleProductions[9] = grVisibleProductionMaterialMotion::create(m_sceneModels[0], m_modelAnims[0], &animIndex);
         u32 animIndex2 = unk150->m_matAnimIndex;
-        m_visibleProductions[19] = fn_27_2714A4(m_sceneModels[0], m_modelAnims[0], &animIndex2);
+        m_visibleProductions[19] = grVisibleProductionMaterialMotion::create(m_sceneModels[0], m_modelAnims[0], &animIndex2);
     }
     if (unk150->m_productionFlags & 2) {
         createFadeVisibleProduction(unk150->m_matAnimIndex);
