@@ -48,10 +48,13 @@ class ResFile;
             GXTexObj m_texObjs[8];
         };
 
+#ifdef NW4R_G3D_RES_TLUT_OBJ_DATA
+        // Opt-in per unit: st_croll reads its materials' TLUT object data with this.
         struct ResTlutObjData {
             u32 m_flags;
             GXTlutObj m_tlutObjs[8];
         };
+#endif
 
         class ResTexObj : public ResCommon<ResTexObjData> {
         public:

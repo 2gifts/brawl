@@ -1,5 +1,6 @@
 // BYTES: the native unit addresses every constant through its own symbol, never through one pooled base register.
 #pragma pool_data off
+#define NW4R_G3D_RES_TLUT_OBJ_DATA
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_ai.h>
 #include <ec/ec_mgr.h>
