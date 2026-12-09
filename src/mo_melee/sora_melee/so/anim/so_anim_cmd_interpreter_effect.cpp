@@ -1,13 +1,5 @@
-#include <ac/ac_anim_cmd_impl.h>
-#include <ac/ac_cmd_interpreter.h>
-#include <so/effect/so_effect_screen.h>
+#include <so/anim/so_anim_cmd_interpreter_effect.h>
 #include <so/so_module_accesser.h>
-
-class soAnimCmdInterpreterEffect : public acCmdInterpreter {
-    soEffectScreen* m_effectScreen;
-public:
-    virtual void interpretNotSystemCmd();
-};
 
 void soAnimCmdInterpreterEffect::interpretNotSystemCmd() {
     const acAnimCmd* currCmd = getCurrentCmd();
