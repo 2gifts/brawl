@@ -103,6 +103,11 @@ public:
     }
 
     void SortPriorityList() {
+#ifdef NW4R_SND_SOUND_INSTANCE_MANAGER_SORT_PRIORITY_GUARD
+        if (mPriorityList.GetSize() < 2) {
+            return;
+        }
+#endif
         TPrioList listsByPrio[T::PRIORITY_MAX + 1];
         ut::detail::AutoLock<OSMutex> lock(mMutex);
 
