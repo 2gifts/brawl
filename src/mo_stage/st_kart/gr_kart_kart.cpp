@@ -37,6 +37,31 @@ static inline float grKartVecDistance(Vec3f& a, Vec3f& b) {
     return grKartVecLength(diff);
 }
 
+// The clamp of the original (two fsel, like clampf of the other modules), inline in this unit.
+static inline float grKartClamp(float value, float low, float high) {
+    value = nw4r::math::FSelect(value - low, value, low);
+    return nw4r::math::FSelect(value - high, high, value);
+}
+
+// HYPOTHESIS: inline helpers of the original (a tolerance test of the components of a vector).
+static inline bool grKartIsSmall(float value) {
+    bool small = false;
+    double absolute = fabs(value);
+    float magnitude = absolute;
+    if (magnitude < 0.00001f) {
+        small = true;
+    }
+    return small;
+}
+
+static inline bool grKartIsZero(const Vec3f& v) {
+    bool zero = false;
+    if (grKartIsSmall(v.m_x) && grKartIsSmall(v.m_y) && grKartIsSmall(v.m_z)) {
+        zero = true;
+    }
+    return zero;
+}
+
 // MATCH-ONLY: the members of grFixedPathCollection are private
 struct grKartPathView {
     u32 m_count;
@@ -99,11 +124,9 @@ grKartKart* grKartKart::create(int mdlIndex, const char* tgtNodeName, const char
 }
 
 grKartKart::grKartKart(const char* taskName) : grKart(taskName) {
+    memset(&unk174, 0, sizeof(unk174));
     m_path = NULL;
-    unk174.m_x = 0.0f;
-    unk174.m_y = 0.0f;
-    unk174.m_z = 0.0f;
-    unk180 = 0;
+    unk180 = 0.0f;
     m_team = 0;
     memset(m_ctrl[0], 0, sizeof(m_ctrl[0]));
     memset(m_ctrl[1], 0, sizeof(m_ctrl[1]));
@@ -115,10 +138,10 @@ grKartKart::grKartKart(const char* taskName) : grKart(taskName) {
     m_curveRatio = 0.0f;
     m_aiTimer = 0.0f;
     m_aiSideDist = randf() * 200.0f + 50.0f;
+    m_aiSideRate = randf() * 0.45f + 0.15f;
     m_aiState = 0;
     m_seIdMain = -1;
     m_seIdJump = -1;
-    m_aiSideRate = randf() * 0.45f + 0.15f;
     m_seIdPass = -1;
     m_seIdDoppler = -1;
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
@@ -433,21 +456,24 @@ void grKartKart::updateMoveSpeed(float deltaFrame) {
         float accel = param->unk00 * deltaFrame;
         float maxSpeed = param->unk08;
         stKartState* kart = &m_kart[m_team];
-        u8 state = kart->m_state;
-        if (state == 1) {
-            if ((float)param->m_kartNum * 0.85f < (float)kart->m_rank) {
+        switch (kart->m_state) {
+        case 1:
+            if ((float)kart->m_rank > (float)param->m_kartNum * 0.85f) {
                 accel = accel * param->unk14;
                 maxSpeed = maxSpeed * param->unk14;
             }
             m_speed = m_speed + accel * deltaFrame;
-            if (maxSpeed < m_speed) {
+            if (m_speed > maxSpeed) {
                 m_speed = maxSpeed;
             }
-        } else if (state != 0 && state < 4) {
+            break;
+        case 2:
+        case 3:
             m_speed = m_speed + accel * deltaFrame;
-            if (maxSpeed < m_speed) {
+            if (m_speed > maxSpeed) {
                 m_speed = maxSpeed;
             }
+            break;
         }
     }
 }
@@ -456,71 +482,71 @@ void grKartKart::updateMoveSpeed(float deltaFrame) {
 // from the other karts and is slowed down when it is close to one.
 void grKartKart::updateMoveSide(float deltaFrame) {
     stKartState* kart = &m_kart[m_team];
-    u32 point = getCtrlDistance(m_aiSideDist, 3, m_kart[m_team].m_point);
+    u32 point = getCtrlDistance(m_aiSideDist, 3, kart->m_point);
     Vec3f path[4];
     if (setCtrlPos(1, point, path)) {
-        Vec3f toStart(path[0].m_x - kart->m_pos.m_x, path[0].m_y - kart->m_pos.m_y, path[0].m_z - kart->m_pos.m_z);
-        Vec3f toEnd(path[3].m_x - kart->m_pos.m_x, path[3].m_y - kart->m_pos.m_y, path[3].m_z - kart->m_pos.m_z);
+        Vec3f toStart;
+        toStart = path[0] - kart->m_pos;
+        Vec3f toEnd;
+        toEnd = path[3] - kart->m_pos;
         toStart.normalize();
         toEnd.normalize();
-        float angleStart = nw4r::math::Atan2FIdx(toStart.m_x, toStart.m_z) * 1.40625f;
+        float z = toStart.m_z;
+        float angleStart = 1.40625f * nw4r::math::Atan2FIdx(toStart.m_x, z);
         if (angleStart < 0.0f) {
-            angleStart = angleStart + 360.0f;
+            angleStart += 360.0f;
         }
-        float angleEnd = nw4r::math::Atan2FIdx(toEnd.m_x, toEnd.m_z) * 1.40625f;
+        z = toEnd.m_z;
+        float angleEnd = 1.40625f * nw4r::math::Atan2FIdx(toEnd.m_x, z);
         if (angleEnd < 0.0f) {
-            angleEnd = angleEnd + 360.0f;
+            angleEnd += 360.0f;
         }
-        float step = deltaFrame * 0.0035f;
-        if (angleStart <= angleEnd) {
-            if (angleStart < angleEnd) {
-                if (m_aiState == 2) {
-                    kart->m_side = kart->m_side * (1.0f - step);
-                } else if (m_aiState < 2 && m_aiState != 0) {
-                    kart->m_side = kart->m_side * (step + 1.0f);
-                }
+        if (angleStart > angleEnd) {
+            switch (m_aiState) {
+            case 1:
+                kart->m_side = kart->m_side * (1.0f - 0.0035f * deltaFrame);
+                break;
+            case 2:
+                kart->m_side = kart->m_side * (1.0f + 0.0035f * deltaFrame);
+                break;
             }
-        } else {
-            if (m_aiState == 2) {
-                kart->m_side = kart->m_side * (step + 1.0f);
-            } else if (m_aiState < 2 && m_aiState != 0) {
-                kart->m_side = kart->m_side * (1.0f - step);
+        } else if (angleStart < angleEnd) {
+            switch (m_aiState) {
+            case 2:
+                kart->m_side = kart->m_side * (1.0f - 0.0035f * deltaFrame);
+                break;
+            case 1:
+                kart->m_side = kart->m_side * (1.0f + 0.0035f * deltaFrame);
+                break;
             }
         }
-        kart->m_side = kart->m_side + deltaFrame * (m_aiSideRate * 0.005f * (m_curveRatio - kart->m_side));
+        kart->m_side = kart->m_side + deltaFrame * (0.005f * m_aiSideRate * (m_curveRatio - kart->m_side));
         for (u8 i = 0; i != 8; i++) {
             if (i != m_team) {
-                stKartState* other = &m_kart[i];
                 bool near = true;
-                bool same = false;
-                float dx = other->m_pos.m_x - kart->m_pos.m_x;
-                float dy = other->m_pos.m_y - kart->m_pos.m_y;
-                float dz = other->m_pos.m_z - kart->m_pos.m_z;
-                if (fabsf(dx) < 0.00001f && fabsf(dy) < 0.00001f && fabsf(dz) < 0.00001f) {
-                    same = true;
-                }
-                if (!same) {
-                    if (10.0f < grKartLength(dz, dx, dy)) {
+                Vec3f diff;
+                diff = m_kart[i].m_pos - kart->m_pos;
+                if (!grKartIsZero(diff)) {
+                    if (grKartVecLength(diff) > 10.0f) {
                         near = false;
                     }
                 }
-                if (near) {
+                if (near == true) {
                     float side = kart->m_side;
-                    float slow = deltaFrame * 0.005f;
-                    if (other->m_side <= side) {
-                        if (side == 0.85f) {
-                            kart->m_side = side * (1.0f - slow);
+                    if (m_kart[i].m_side > side) {
+                        if (0.85f == side) {
+                            kart->m_side = side * (1.0f - 0.005f * deltaFrame);
+                        } else if (0.15f == side) {
+                            kart->m_side = side * (1.0f + 0.005f * deltaFrame);
                         } else {
-                            kart->m_side = side * (slow + 1.0f);
+                            kart->m_side = side * (1.0f - 0.005f * deltaFrame);
                         }
-                    } else if (side == 0.85f) {
-                        kart->m_side = side * (1.0f - slow);
-                    } else if (side == 0.15f) {
-                        kart->m_side = side * (slow + 1.0f);
+                    } else if (0.85f == side) {
+                        kart->m_side = side * (1.0f - 0.005f * deltaFrame);
                     } else {
-                        kart->m_side = side * (1.0f - slow);
+                        kart->m_side = side * (1.0f + 0.005f * deltaFrame);
                     }
-                    m_speed = m_speed * (1.0f - slow);
+                    m_speed = m_speed * (1.0f - 0.005f * deltaFrame);
                     break;
                 }
             }
@@ -528,7 +554,7 @@ void grKartKart::updateMoveSide(float deltaFrame) {
         if (kart->m_side < 0.15f) {
             kart->m_side = 0.15f;
         }
-        if (0.85f < kart->m_side) {
+        if (kart->m_side > 0.85f) {
             kart->m_side = 0.85f;
         }
     }
@@ -546,44 +572,30 @@ void grKartKart::updateSE(float deltaFrame) {
     }
     if (m_seIdPass == -1) {
         if (kart->m_point == 0x5A) {
-            SndID id = snd_se_stage_Kart_06;
-            if (0.5f <= randf()) {
-                id = snd_se_stage_Kart_07;
-            }
-            m_seIdPass = m_snd.playSE(id, 0, 0, -1);
+            m_seIdPass = m_snd.playSE(randf() < 0.5f ? snd_se_stage_Kart_06 : snd_se_stage_Kart_07, 0, 0, -1);
         }
     } else if (!g_sndSystem->isPlay(m_seIdPass)) {
         m_seIdPass = -1;
     }
     if (m_seIdDoppler == -1) {
         if (kart->m_point == 0x62) {
-            SndID id = snd_se_stage_Kart_doppler_01;
-            if (0.5f <= randf()) {
-                id = snd_se_stage_Kart_doppler_02;
-            }
-            m_seIdDoppler = m_snd.playSE(id, 0, 0, -1);
+            m_seIdDoppler = m_snd.playSE(randf() < 0.5f ? snd_se_stage_Kart_doppler_01 : snd_se_stage_Kart_doppler_02, 0, 0, -1);
         }
     } else if (!g_sndSystem->isPlay(m_seIdDoppler)) {
         m_seIdDoppler = -1;
     } else {
         // the pitch follows the distance of the kart (the doppler effect)
         float z = kart->m_pos.m_z;
-        if (z <= 0.0f) {
-            if (300.0f < z) {
-                m_snd.stopSE(m_seIdDoppler, 0);
-                m_seIdDoppler = -1;
-            }
-        } else {
+        if (z > 0.0f) {
+            float lo = 0.0f;
+            float hi = 1.0f;
             float rate = z / 150.0f;
-            if (rate - 0.0f < 0.0f) {
-                rate = 0.0f;
-            }
-            float clamped = 1.0f;
-            if (rate - 1.0f < 0.0f) {
-                clamped = rate;
-            }
+            float clamped = grKartClamp(rate, lo, hi);
             float cosine = nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(clamped * 16384.0f))));
             g_sndSystem->setPitch(m_seIdDoppler, cosine * 0.5f + 0.5f);
+        } else if (z > 300.0f) {
+            m_snd.stopSE(m_seIdDoppler, 0);
+            m_seIdDoppler = -1;
         }
     }
     if (m_seIdMain < 0) {
@@ -603,35 +615,33 @@ void grKartKart::updateAI(float deltaFrame) {
             float chance = randf();
             switch (m_aiState) {
             case 0:
-                if (0.5f <= chance) {
-                    m_aiState = 2;
-                } else {
+                if (chance < 0.5f) {
                     m_aiState = 1;
+                } else {
+                    m_aiState = 2;
                 }
                 break;
             case 1:
-                if (0.3f <= chance) {
-                    m_aiState = 0;
-                } else {
+                if (chance < 0.3f) {
                     m_aiState = 2;
+                } else {
+                    m_aiState = 0;
                 }
                 break;
             case 2:
-                if (0.3f <= chance) {
-                    m_aiState = 0;
-                } else {
+                if (chance < 0.3f) {
                     m_aiState = 1;
+                } else {
+                    m_aiState = 0;
                 }
                 break;
             default:
-                if (0.35f <= chance) {
-                    if (0.7f <= chance) {
-                        m_aiState = 0;
-                    } else {
-                        m_aiState = 2;
-                    }
-                } else {
+                if (chance < 0.35f) {
                     m_aiState = 1;
+                } else if (chance < 0.7f) {
+                    m_aiState = 2;
+                } else {
+                    m_aiState = 0;
                 }
                 break;
             }
@@ -732,7 +742,10 @@ bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
     if (pathView == NULL) {
         return false;
     }
-    if (pathNo < pathView->m_count) {
+    if (pathNo >= pathView->m_count) {
+        return false;
+    }
+    {
         grFixedPath* path = &pathView->m_paths[(u8)pathNo];
         if (path == NULL) {
             return false;
@@ -746,15 +759,15 @@ bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
             prev = point + pointNum - 1;
         }
         u32 cur = point;
-        if (pointNum - 1 < point) {
+        if (point > pointNum - 1) {
             cur = point - pointNum;
         }
         u32 next = point + 1;
-        if (pointNum - 1 < next) {
+        if (next > pointNum - 1) {
             next = next - pointNum;
         }
         u32 next2 = point + 2;
-        if (pointNum - 1 < next2) {
+        if (next2 > pointNum - 1) {
             next2 = next2 - pointNum;
         }
         Vec3f* points = reinterpret_cast<Vec3f*>(path->m_data);
@@ -762,19 +775,22 @@ bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
         Vec3f p2(points[next].m_x, points[next].m_y, points[next].m_z);
         Vec3f p0(points[prev].m_x, points[prev].m_y, points[prev].m_z);
         Vec3f p3(points[next2].m_x, points[next2].m_y, points[next2].m_z);
-        Vec3f d1 = p2 - p1;
-        Vec3f t1 = p2 - p0;
+        Vec3f dir;
+        dir = p2 - p0;
         out[0] = p1;
-        float third1 = 0.33333334f * grKartVecLength(d1);
-        t1.normalize();
-        Vec3f d2 = p1 - p2;
-        Vec3f t2 = p1 - p3;
-        Vec3f scaled1 = t1 * third1;
-        out[1] = p1 + scaled1;
-        float third2 = 0.33333334f * grKartVecLength(d2);
-        t2.normalize();
-        Vec3f scaled2 = t2 * third2;
-        out[2] = p2 + scaled2;
+        float third = 0.33333334f * grKartVecLength(p2 - p1);
+        dir.normalize();
+        dir.m_x *= third;
+        dir.m_y *= third;
+        dir.m_z *= third;
+        out[1] = p1 + dir;
+        dir = p1 - p3;
+        third = 0.33333334f * grKartVecLength(p1 - p2);
+        dir.normalize();
+        dir.m_x *= third;
+        dir.m_y *= third;
+        dir.m_z *= third;
+        out[2] = p2 + dir;
         out[3] = p2;
         return true;
     }
@@ -931,9 +947,9 @@ void grKartAttack::updateCallBack(float deltaFrame) {
 void grKartAttack::setHit() {
     // BYTES: raw storage (no element construction, no array cookie). grEarthPelletFlower and grGWChefEtc
     // array-construct the same types, so this unit's original allocated untyped bytes.
-    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData)]);
-    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple)]);
-    m_hitSet = reinterpret_cast<soSet<soCollisionHitData::Simple>*>(new (Heaps::StageInstance) u8[sizeof(soSet<soCollisionHitData::Simple>)]);
+    m_hitData = new (Heaps::StageInstance) soCollisionHitData;
+    m_hitSimple = new (Heaps::StageInstance) soCollisionHitData::Simple;
+    m_hitSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
     m_data = new (Heaps::StageInstance) ykData;
 
@@ -948,13 +964,15 @@ void grKartAttack::setHit() {
     // MATCH-ONLY: the copy of a hit sphere to its simple form in blocks. The real form is `*simple = *hit` (the
     // implicit soCollisionHitSphere assignment, see so/collision/templates/so_collision_hit_part.h), which needs the
     // aggregate Vec3f copy (MT_VEC3F_IMPLICIT_ASSIGN), but the other Vec3f assignments of this unit are float-wise.
-    u32* srcWords = reinterpret_cast<u32*>(m_hitData);
-    u32* dstWords = reinterpret_cast<u32*>(m_hitSimple);
+    soCollisionHitData::Simple* simple = m_hitSimple;
+    soCollisionHitData* hit = m_hitData;
+    u32* srcWords = reinterpret_cast<u32*>(hit);
+    u32* dstWords = reinterpret_cast<u32*>(simple);
     struct F3 { float x, y, z; };
     struct F6 { F3 a, b; };
     *reinterpret_cast<F6*>(dstWords) = *reinterpret_cast<F6*>(srcWords);
-    m_hitSimple->m_size = m_hitData->m_size;
-    reinterpret_cast<u8*>(m_hitSimple)[0x1C] = reinterpret_cast<u8*>(m_hitData)[0x1C];
+    simple->m_size = hit->m_size;
+    reinterpret_cast<u8*>(simple)[0x1C] = reinterpret_cast<u8*>(hit)[0x1C];
     m_hitSimple->m_height = soCollisionHitData::Height_Low;
     m_hitSimple->m_nodeIndex = 0;
     m_hitSet->m_elements = m_hitSimple;
@@ -985,18 +1003,14 @@ void grKartAttack::setAttack() {
     case 2:
     case 3: {
         u32 point = m_kart->m_point;
-        if (point < 0x1E || 0x37 < point) {
-            if (point < 0x5F && 1 < point) {
-                if (m_attackEnabled == 1) {
-                    disableHit(0, 0);
-                    disableAttack(0);
-                    m_attackEnabled = 0;
-                }
-            } else {
-                setAttackUpper();
-            }
-        } else {
+        if (point >= 0x1E && point <= 0x37) {
             setAttackSide();
+        } else if (point >= 0x5F || point <= 1) {
+            setAttackUpper();
+        } else if (m_attackEnabled == 1) {
+            disableHit(0, 0);
+            disableAttack(0);
+            m_attackEnabled = 0;
         }
         break;
     }
@@ -1063,10 +1077,10 @@ void grKartAttack::onDamage(int index, soDamage* damage, soDamageAttackerInfo* a
             disableAttack(0);
             float lr = damage->unk7c;
             m_attackEnabled = 0;
-            if (lr <= 0.0f) {
-                m_kart->m_state = 6;
-            } else {
+            if (lr > 0.0f) {
                 m_kart->m_state = 5;
+            } else {
+                m_kart->m_state = 6;
             }
         } else if (getStageData() != NULL) {
             m_kart->m_state = 4;
