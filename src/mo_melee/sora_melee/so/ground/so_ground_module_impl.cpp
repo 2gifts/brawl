@@ -72,18 +72,18 @@ float soGroundModuleImpl::getRotateYForGrCollisionMatrix() {
     return m_moduleAccesser->getPostureModule().getRotYLr();
 }
 void soGroundModuleImpl::pause(bool p0) { m_pause = p0; }
-soGroundShapeImpl::CorrectKind soGroundModuleImpl::getCorrect(u32 index) { return (soGroundShapeImpl::CorrectKind)m_groundShapeArray->at(index).m_correctKind; }
+soGroundShapeImpl::CorrectKind soGroundModuleImpl::getCorrect(u32 index) const { return (soGroundShapeImpl::CorrectKind)m_groundShapeArray->at(index).m_correctKind; }
 void soGroundModuleImpl::setCalcLineMove(bool calcLineMove, u32 index) { m_groundShapeArray->at(index).setCalcLineMove(calcLineMove); }
 void soGroundModuleImpl::setTargetLineCategory(grCollisionLine::CategoryMask targetLineCategory, u32 index) { setTargetLineCategory__17soGroundShapeImplFUc(&m_groundShapeArray->at(index), targetLineCategory); }
 void soGroundModuleImpl::setExclusiveLineAttr(short exclusiveLineAttr, u32 index) { m_groundShapeArray->at(index).setExclusiveLineAttr(exclusiveLineAttr); }
 void soGroundModuleImpl::setPassableCheck(bool passableCheck, u32 index) { m_groundShapeArray->at(index).setPassableCheck(passableCheck); }
 bool soGroundModuleImpl::isPassableCheck(u32 index) { return m_groundShapeArray->at(index).isPassableCheck(); }
 void soGroundModuleImpl::setCloudThrough(bool cloudThrough, u32 index) { m_groundShapeArray->at(index).setCloudThrough(cloudThrough); }
-bool soGroundModuleImpl::isCloudThrough(u32 index) {
+bool soGroundModuleImpl::isCloudThrough(u32 index) const {
     int i = index;
     return m_groundShapeArray->at(i).isCloudThrough();
 }
-bool soGroundModuleImpl::isCloudThroughOut(Vec2f* out, u32 index) { return m_groundShapeArray->at(index).isCloudThroughOut(out); }
+bool soGroundModuleImpl::isCloudThroughOut(Vec2f* out, u32 index) const { return m_groundShapeArray->at(index).isCloudThroughOut(out); }
 void soGroundModuleImpl::setCorrectIgnoreSlope(bool correctIgnoreSlope, u32 index) { m_groundShapeArray->at(index).setCorrectIgnoreSlope(correctIgnoreSlope); }
 void soGroundModuleImpl::setCliffCheck(soGroundShapeImpl::CliffCheckKind cliffCheck, u32 index) {
     soGroundShapeImpl& shape = m_groundShapeArray->at(index);
@@ -106,7 +106,7 @@ void soGroundModuleImpl::setTestDynamicCollisionStatus(bool testDynamicCollision
 void soGroundModuleImpl::setTestDynamicCollision(bool testDynamicCollision, u32 index) { m_groundShapeArray->at(index).setTestDynamicCollision(testDynamicCollision, 1); }
 void soGroundModuleImpl::setEventToGround(bool eventToGround, u32 index) { m_groundShapeArray->at(index).setEventToGround(eventToGround, 1); }
 void soGroundModuleImpl::setEventToGroundStatus(bool eventToGround, u32 index) { m_groundShapeArray->at(index).setEventToGround(eventToGround, 0); }
-grCollStatus* soGroundModuleImpl::getCollStatus(u32 index) {
+grCollStatus* soGroundModuleImpl::getCollStatus(u32 index) const {
     grCollStatus* status = m_groundShapeArray->at(index).m_collStatus;
     return status;
 }
@@ -122,49 +122,49 @@ bool soGroundModuleImpl::isNearCliff(float p0, float p1, u32 index) {
     else dir = Left;
     return m_groundShapeArray->at(index).m_collStatus->isOttotto(p1, dir);
 }
-bool soGroundModuleImpl::isMissStepR(u32 index) { return m_groundShapeArray->at(index).m_collStatus->m_missStepR; }
-bool soGroundModuleImpl::isMissStepL(u32 index) { return m_groundShapeArray->at(index).m_collStatus->m_missStepL; }
-u32 soGroundModuleImpl::getTouchCount(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchCount(); }
-u32 soGroundModuleImpl::getDownLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Down); }
-u32 soGroundModuleImpl::getRightLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Right); }
-u32 soGroundModuleImpl::getLeftLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Left); }
-u32 soGroundModuleImpl::getUpLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Up); }
-u32 soGroundModuleImpl::getDownLeftLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Down_Left); }
-u32 soGroundModuleImpl::getDownRightLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Down_Right); }
-u32 soGroundModuleImpl::getUpLeftLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Up_Left); }
-u32 soGroundModuleImpl::getUpRightLineId(u32 index) { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Up_Right); }
-Vec2f soGroundModuleImpl::getUpPos(u32 index) {
+bool soGroundModuleImpl::isMissStepR(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->m_missStepR; }
+bool soGroundModuleImpl::isMissStepL(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->m_missStepL; }
+u32 soGroundModuleImpl::getTouchCount(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchCount(); }
+u32 soGroundModuleImpl::getDownLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Down); }
+u32 soGroundModuleImpl::getRightLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Right); }
+u32 soGroundModuleImpl::getLeftLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Left); }
+u32 soGroundModuleImpl::getUpLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Up); }
+u32 soGroundModuleImpl::getDownLeftLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Down_Left); }
+u32 soGroundModuleImpl::getDownRightLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Down_Right); }
+u32 soGroundModuleImpl::getUpLeftLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Up_Left); }
+u32 soGroundModuleImpl::getUpRightLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Up_Right); }
+Vec2f soGroundModuleImpl::getUpPos(u32 index) const {
     clRhombus2D shape;
     m_groundShapeArray->at(index).m_collStatus->getShape(&shape);
     return shape.m_upPos;
 }
-Vec2f soGroundModuleImpl::getDownPos(u32 index) {
+Vec2f soGroundModuleImpl::getDownPos(u32 index) const {
     clRhombus2D shape;
     m_groundShapeArray->at(index).m_collStatus->getShape(&shape);
     return shape.m_downPos;
 }
-Vec2f soGroundModuleImpl::getLeftPos(u32 index) {
+Vec2f soGroundModuleImpl::getLeftPos(u32 index) const {
     clRhombus2D shape;
     m_groundShapeArray->at(index).m_collStatus->getShape(&shape);
     return shape.m_leftPos;
 }
-Vec2f soGroundModuleImpl::getRightPos(u32 index) {
+Vec2f soGroundModuleImpl::getRightPos(u32 index) const {
     clRhombus2D shape;
     m_groundShapeArray->at(index).m_collStatus->getShape(&shape);
     return shape.m_rightPos;
 }
-Vec2f soGroundModuleImpl::getCenterPos(u32 index) {
+Vec2f soGroundModuleImpl::getCenterPos(u32 index) const {
     clRhombus2D shape;
     m_groundShapeArray->at(index).m_collStatus->getShape(&shape);
     return shape.m_centerPos;
 }
-float soGroundModuleImpl::getWidth(u32 index) {
+float soGroundModuleImpl::getWidth(u32 index) const {
     clRhombus2D shape;
     m_groundShapeArray->at(index).m_collStatus->getShape(&shape);
     float diff = shape.m_rightPos.m_x - shape.m_leftPos.m_x;
     return fabs(diff);
 }
-bool soGroundModuleImpl::getDownCorrectPos(Vec3f* p0, Vec3f* p1, u32 index) { return m_groundShapeArray->at(index).m_collStatus->getDownCorrectPos(p0, p1); }
+bool soGroundModuleImpl::getDownCorrectPos(Vec3f* p0, Vec3f* p1, u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getDownCorrectPos(p0, p1); }
 void soGroundModuleImpl::initRhombus(u32 index) { m_groundShapeArray->at(index).initShape(); }
 void soGroundModuleImpl::modifyRhombus(float newRhombusUp, float newRhombusDown, float newRhombusWidth, u32 index) { m_groundShapeArray->at(index).modify(newRhombusUp, newRhombusDown, newRhombusWidth); }
 void soGroundModuleImpl::modifyRhombusUp(float newRhombusUp, u32 index) {
@@ -193,16 +193,16 @@ void soGroundModuleImpl::calcRhombusModify(float* out1, float* out2, float* out3
 void soGroundModuleImpl::setOffsetX(float offsetX, u32 index) { m_groundShapeArray->at(index).m_offset.m_x = offsetX; }
 void soGroundModuleImpl::setOffsetY(float offsetY, u32 index) { m_groundShapeArray->at(index).m_offset.m_y = offsetY; }
 void soGroundModuleImpl::setShapeFlag(soGroundShapeImpl::ShapeFlagId flag, bool setFlag, u32 index) { m_groundShapeArray->at(index).setFlag(flag, setFlag); }
-bool soGroundModuleImpl::checkShapeFlag(soGroundShapeImpl::ShapeFlagId flag, u32 index) { return (*(u16*)&m_groundShapeArray->at(index).m_flag & (1 << flag)) != 0; }
+bool soGroundModuleImpl::checkShapeFlag(soGroundShapeImpl::ShapeFlagId flag, u32 index) const { return (*(u16*)&m_groundShapeArray->at(index).m_flag & (1 << flag)) != 0; }
 void soGroundModuleImpl::setShapeSafePos(Vec2f* safePos, u32 index) { m_groundShapeArray->at(index).setSafePos(safePos); }
 void soGroundModuleImpl::setShapeKind(soGroundShapeImpl::ShapeKind shapeKind, u32 index) { m_groundShapeArray->at(index).m_shapeKind = shapeKind; }
-bool soGroundModuleImpl::isPassableGround(u32 index) { return m_groundShapeArray->at(index).m_collStatus->m_isPassableGround; }
+bool soGroundModuleImpl::isPassableGround(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->m_isPassableGround; }
 void soGroundModuleImpl::setZ(float Z) { m_Z = Z; }
 float soGroundModuleImpl::getZ() { return m_Z; }
-bool soGroundModuleImpl::isAttach(u32 index) { return m_groundShapeArray->at(index).isAttach(); }
+bool soGroundModuleImpl::isAttach(u32 index) const { return m_groundShapeArray->at(index).isAttach(); }
 void soGroundModuleImpl::detach(u32 index) { m_groundShapeArray->at(index).detach(); }
 void soGroundModuleImpl::setAttackPoint(bool p0, bool p1, bool p2, bool p3, bool p4, u32 index) { m_groundShapeArray->at(index).setAttackPoint(p0, p1, p2, p3, p4); }
-void soGroundModuleImpl::getAttackPointBreak(bool* p0, bool* p1, bool* p2, bool* p3, u32 index) { m_groundShapeArray->at(index).getAttackPointBreak(p0, p1, p2, p3); }
+void soGroundModuleImpl::getAttackPointBreak(bool* p0, bool* p1, bool* p2, bool* p3, u32 index) const { m_groundShapeArray->at(index).getAttackPointBreak(p0, p1, p2, p3); }
 void soGroundModuleImpl::test(u32 index) {
     m_groundShapeArray->at(index).m_collStatus->test();
     if (m_groundShapeArray->at(index).m_collStatus->isTouch(grCollStatus::Touch_Down) == true) {
@@ -331,14 +331,14 @@ void soGroundModuleImpl::deactivate() {
 
 void soGroundModuleImpl::relocate(Vec2f* p0, u32 index) { m_groundShapeArray->at(index).reset(p0); }
 
-Vec3f soGroundModuleImpl::getCorrectPos(u32 index) {
+Vec3f soGroundModuleImpl::getCorrectPos(u32 index) const {
     Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
     soGroundShapeImpl& shape = m_groundShapeArray->at(index);
     shape.getCorrectPos((Vec2f*)&pos, m_moduleAccesser->getPostureModule().getScale());
     return pos;
 }
 
-Vec3f soGroundModuleImpl::getCliffPos(u32 index) {
+Vec3f soGroundModuleImpl::getCliffPos(u32 index) const {
     Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
     grCollStatus* status = m_groundShapeArray->at(index).m_collStatus;
     Vec2f cliffPos;
@@ -369,7 +369,7 @@ bool soGroundModuleImpl::isTouch(int touchMask, u32 index) {
     return false;
 }
 
-int soGroundModuleImpl::getTouchFlag(u32 index) {
+int soGroundModuleImpl::getTouchFlag(u32 index) const {
     int flags = 0;
     soGroundShapeImpl& shape = m_groundShapeArray->at(index);
     if (shape.m_collStatus->isTouch(grCollStatus::Touch_Up)) {
@@ -467,7 +467,7 @@ void soGroundModuleImpl::updateGrCollisionMatrix() {
     }
 }
 
-float soGroundModuleImpl::getCliffDir(u32 index) {
+float soGroundModuleImpl::getCliffDir(u32 index) const {
     if (m_groundShapeArray->at(index).m_collStatus->m_cliffDir == 0) {
         return -1.0f;
     }
@@ -580,7 +580,7 @@ void soGroundModuleImpl::setCorrect(soGroundShapeImpl::CorrectKind correct, u32 
     }
 }
 
-u32 soGroundModuleImpl::getCliffId(u32 index) {
+u32 soGroundModuleImpl::getCliffId(u32 index) const {
     grCollisionLineWork work;
     work = m_groundShapeArray->at(index).m_collStatus->m_collLineWorkArray[8];
     return work.getLineId();
@@ -796,7 +796,7 @@ void soGroundModuleImpl::updateCheckGrCollision() {
     }
 }
 
-bool soGroundModuleImpl::isOnDynamicCollision(u32 index) {
+bool soGroundModuleImpl::isOnDynamicCollision(u32 index) const {
     grCollStatus* status = m_groundShapeArray->at(index).m_collStatus;
     if (status->isTouch(grCollStatus::Touch_Down) == true) {
         u32 lineId = status->getTouchLineId(grCollStatus::Touch_Down);
@@ -1442,7 +1442,7 @@ struct Local {
 extern "C" u32 getLineWork__11grCollisionFPUlP19grCollisionLineWork(void*, void*);
 extern "C" u32 getTouchLineId__12grCollStatusFQ212grCollStatus7TouchId(void*, u32);
 
-extern "C" s32 isAttachable__18soGroundModuleImplFiUl(Self self, s32 arg1, s32 arg2) {
+extern "C" s32 isAttachable__18soGroundModuleImplCFiUl(Self self, s32 arg1, s32 arg2) {
     Handle* h = self.owner->get(arg2);
 
     u32 mode;
