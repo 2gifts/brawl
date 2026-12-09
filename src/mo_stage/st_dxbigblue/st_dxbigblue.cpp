@@ -728,25 +728,30 @@ void stDxBigBlue::updateCarSE(float deltaFrame) {
     if (m_stageData == NULL) {
         return;
     }
-    for (s32 i = 0; i != 5; i++) {
+    u32 i = 0;
+    while (i != 5) {
         if (m_seCar[i].m_seHandle != -1 && !m_seCar[i].m_sound.isPlay(m_seCar[i].m_seHandle)) {
             m_seCar[i].m_seHandle = -1;
         }
         if (m_seCar[i].m_seHandle == -1) {
+            i++;
             continue;
         }
         stDxBigBlueCarData* car = &m_carData[m_carTbl[m_seCar[i].m_carPlace]];
         switch (car->m_state) {
+        case 8:
+            if (m_seCar[i].m_seHandle != -1) {
+                m_seCar[i].m_sound.stopSE(m_seCar[i].m_seHandle, 0x78);
+            }
+            break;
         case 4:
         case 5:
         case 6:
         case 7:
             m_seCar[i].m_sound.setPos(reinterpret_cast<Vec3f*>(&car->unk04));
             break;
-        case 8:
-            m_seCar[i].m_sound.stopSE(m_seCar[i].m_seHandle, 0x78);
-            break;
         }
+        i++;
     }
 }
 
@@ -1150,7 +1155,8 @@ void stDxBigBlue::updateFalconPos(float deltaFrame) {
     }
     float nx = normal.m_x;
     float ny = normal.m_y;
-    fly->m_rot.m_z = 1.40625f * nw4r::math::Atan2FIdx(ny, nx) - 90.0f;
+    float rot = 1.40625f * nw4r::math::Atan2FIdx(ny, nx);
+    fly->m_rot.m_z = rot - 90.0f;
     fly->unk2C = fly->unk2C - nw4r::math::FAbs(fly->unk28);
     if (fly->unk2C <= data->unkCC) {
         fly->unk2C = data->unkCC;

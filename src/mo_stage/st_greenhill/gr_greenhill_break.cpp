@@ -100,9 +100,10 @@ void grGreenhillBreak::update(float deltaFrame) {
 // Finds the collision joint this object owns the first time it exists.
 void grGreenhillBreak::updateJoint(float deltaFrame) {
     if (m_joint == NULL) {
+        u32 jointNum;
         grCollision* collision = m_collision;
         if (collision != NULL) {
-            u16 jointNum = collision->m_jointLen;
+            jointNum = collision->m_jointLen;
             u32 i;
             grCollisionJoint* joint;
             for (i = 0; i != jointNum; i++) {
