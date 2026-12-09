@@ -62,7 +62,7 @@ public:
     void getPos(Vec3f* pos, const char* nodeName);
     void setPos(Vec3f* pos);
     void setPos(Vec3f* pos, const char* nodeName);
-    void setTrans(const Vec3f* trans);
+    void setTrans(Vec3f* trans);
 
     // Vec3f getGlobalPostiion(int resNode); //Ambiguous with below?
     Vec3f getGlobalPosition(int resNode);

@@ -2009,7 +2009,7 @@ CC008000:WGPIPE
 800B672C:getPos__8MuObjectFP5Vec3fPCc
 800B6784:setPos__8MuObjectFP5Vec3f
 800B67E0:setPos__8MuObjectFP5Vec3fPCc
-800B6838:setTrans__8MuObjectFPC5Vec3f
+800B6838:setTrans__8MuObjectFP5Vec3f
 800B68F0:getRect3D__8MuObjectFP6Rect2DPCcPCc
 800B6A04:getRect3D__8MuObjectFP6Rect2Dii
 800B6AC0:getNode__8MuObjectFPCc

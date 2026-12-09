@@ -992,7 +992,7 @@ extern "C" {
 extern const float lbl_2_rodata_218[];
 void removeMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
 void addMdlLayer8__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
-void setTrans__8MuObjectFPC5Vec3f(void*, const float*);
+void setTrans__8MuObjectFP5Vec3f(void*, const float*);
 }
 
 extern "C" void setPhotoHelpVisible__14tyFigDisp2TaskFv(char* self, int flag)
@@ -1030,13 +1030,13 @@ extern "C" void setPhotoHelpVisible__14tyFigDisp2TaskFv(char* self, int flag)
         pos[0] = *(const float*)(base + 0x88);
         pos[1] = *(const float*)(base + 0x88);
         pos[2] = *(const float*)(base + 0x88);
-        setTrans__8MuObjectFPC5Vec3f(object, pos);
+        setTrans__8MuObjectFP5Vec3f(object, pos);
     } else {
         float pos[3];
         pos[0] = *(const float*)(base + 0x88);
         pos[1] = *(const float*)(base + 0x180);
         pos[2] = *(const float*)(base + 0x88);
-        setTrans__8MuObjectFPC5Vec3f(object, pos);
+        setTrans__8MuObjectFP5Vec3f(object, pos);
     }
 }
 }
@@ -1469,7 +1469,7 @@ namespace jj_CBC0 {
 extern "C" {
 void* __dynamic_cast(void*, long, const void*, const void*, long);
 void addMdlLayer6__12scTyFigDisp2FPQ34nw4r3g3d6ScnMdl(void*, void*);
-void setTrans__8MuObjectFPC5Vec3f(MuObject*, const Vec3f*);
+void setTrans__8MuObjectFP5Vec3f(MuObject*, const Vec3f*);
 extern const char lbl_2_data_1360[];
 extern const char __RTTI__18gfCameraController[];
 extern float lbl_2_rodata_2A0;
@@ -1504,7 +1504,7 @@ extern "C" void mainStepMoveFigInit__14tyFigDisp2TaskFv(Menu* self) {
     float x = entry->x;
     float z = entry->y;
     setPosition(&pos, x, z);
-    setTrans__8MuObjectFPC5Vec3f(self->object130, &pos);
+    setTrans__8MuObjectFP5Vec3f(self->object130, &pos);
     float zero = lbl_2_rodata_2A0;
     MuObject* obj;
     unsigned char* p = lbl_2_rodata_38C;

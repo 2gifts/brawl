@@ -151,7 +151,7 @@ public:
     void getPos(Vec3f* pos, const char* nodeName);
     void setPos(Vec3f* pos);
     void setPos(Vec3f* pos, const char* nodeName);
-    void setTrans(const Vec3f* trans);
+    void setTrans(Vec3f* trans);
     void getRect3D(Rect2D* rect, const char* nodeNameA, const char* nodeNameB);
     void getRect3D(Rect2D* rect, int nodeA, int nodeB);
     nw4r::g3d::ResNode getNode(const char* nodeName);
@@ -1068,7 +1068,7 @@ void MuObject::setPos(Vec3f* pos, const char* nodeName) {
     node.SetTranslate(pos->m_x, pos->m_y, pos->m_z);
 }
 
-void MuObject::setTrans(const Vec3f* trans) {
+void MuObject::setTrans(Vec3f* trans) {
     m_trans = *trans;
     Vec3f scale(1.0f, 1.0f, 1.0f);
     Matrix mtx;
