@@ -20,7 +20,7 @@ protected:
         snd3DGenerator* m_soundGenerator;
         void initialize();
     };
-    static void allocateInstance(GeneratorInstance* inst, Vec3f* pos);
+    static void allocateInstance(GeneratorInstance* inst, const Vec3f* pos);
     static void freeInstance(GeneratorInstance* inst);
 #else
     struct GeneratorInstance {
@@ -32,7 +32,7 @@ protected:
 #endif
     };
 #ifdef WN_SOUND_GENERATOR_HELPERS
-    static void allocateInstance(GeneratorInstance*, Vec3f*) { }
+    static void allocateInstance(GeneratorInstance*, const Vec3f*) { }
     static void freeInstance(GeneratorInstance*) { }
 #endif
 #endif

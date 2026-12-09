@@ -1088,7 +1088,7 @@ public:
         m_isFull = false;
 #endif
         size = soArrayVectorCalculator::resize(*this, size, this->isEmpty(), this->isFull(), this->capacity(), this->getTopIndex(), this->getLastIndex());
-#if defined(YK_STAGE_INLINE) || defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(YK_STAGE_INLINE) || defined(WN_MARIO_FIREBALL_UNIT) || defined(SO_ARRAY_VECTOR_ELEMENT_CTOR_SIGNED_LOOP)
         for (s32 i = 0; i < size; i++) {
 #else
         for (u32 i = 0; i < size; i++) {
