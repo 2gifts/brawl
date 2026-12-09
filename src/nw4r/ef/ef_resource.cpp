@@ -473,6 +473,33 @@ u32 Resource::relocateCurveChild(u8* pCmdList) {
     return error;
 }
 
+// HYPOTHESIS: the name. RelocateCommand's texture lookup has the branch shape of an inlined function with early returns.
+static inline TextureData* SearchTexture(const char* pName,
+                                         TextureProject* pTexProject,
+                                         TextureProject* pTexProjectSub) {
+    TextureData* pTexData;
+
+    if (pName[0] == 0) {
+        return NULL;
+    }
+
+    if (pTexProject != NULL) {
+        pTexData = breftSearchName(pTexProject, pName);
+        if (pTexData != NULL) {
+            return pTexData;
+        }
+    }
+
+    if (pTexProjectSub != NULL) {
+        pTexData = breftSearchName(pTexProjectSub, pName);
+        if (pTexData != NULL) {
+            return pTexData;
+        }
+    }
+
+    return NULL;
+}
+
 // HYPOTHESIS: the second project pair is a fallback searched after the first.
 u32 Resource::RelocateCommand(EffectProject* pEffProject,
                               TextureProject* pTexProject,
@@ -483,11 +510,9 @@ u32 Resource::RelocateCommand(EffectProject* pEffProject,
 
     u32 numEmitter;
     if (pEffProject != NULL) {
-        numEmitter = breffNumEmitter(pEffProject);
-    } else if (pEffProjectSub != NULL) {
-        numEmitter = breffNumEmitter(pEffProjectSub);
+        numEmitter = NumEmitter(pEffProject);
     } else {
-        numEmitter = mNumEmitter;
+        numEmitter = NumEmitter(pEffProjectSub);
     }
 
     for (u32 idx = 0; idx < numEmitter; idx++) {
@@ -515,18 +540,8 @@ u32 Resource::RelocateCommand(EffectProject* pEffProject,
             u16 size = *reinterpret_cast<u16*>(pPtr);
             pPtr += sizeof(u16);
 
-            TextureData* pTexData = NULL;
-            if (pPtr[0]) {
-                if (pTexProject != NULL) {
-                    pTexData = breftSearchName(pTexProject,
-                                               reinterpret_cast<char*>(pPtr));
-                }
-                if (pTexData == NULL && pTexProjectSub != NULL) {
-                    pTexData = breftSearchName(
-                        pTexProjectSub, reinterpret_cast<char*>(pPtr));
-                }
-            }
-            ppWork[i] = pTexData;
+            ppWork[i] = SearchTexture(reinterpret_cast<char*>(pPtr), pTexProject,
+                                      pTexProjectSub);
 
             if (pPtr[0] != 0 && ppWork[i] == NULL) {
                 error++;

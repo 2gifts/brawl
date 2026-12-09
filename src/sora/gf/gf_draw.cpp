@@ -253,7 +253,7 @@ typedef struct Manager {
 unsigned char *GetInstance__Q34nw4r2ef8ResourceFv(void);
 void *Add__Q34nw4r2ef8ResourceFPUc(void *, void *);
 void *AddTexture__Q34nw4r2ef8ResourceFPUc(void *, void *);
-void fn_8016EDA8(void *, void *, void *, void *, void *);
+void RelocateCommand__Q34nw4r2ef8ResourceFPQ34nw4r2ef13EffectProjectPQ34nw4r2ef14TextureProjectPQ34nw4r2ef13EffectProjectPQ34nw4r2ef14TextureProject(void *, void *, void *, void *, void *);
 int strncmp(const char *, const char *, unsigned long);
 char *strncpy(char *, const char *, unsigned long);
 
@@ -296,10 +296,10 @@ void fn_8001ACC4(Manager *mgr, const char *name, int a2, int a3, int a4) {
             p1->f2C = (int)AddTexture__Q34nw4r2ef8ResourceFPUc(base, (void *)p1->f24);
         }
         if (a4 != 0) {
-            fn_8016EDA8(base, 0, 0, (void *)mgr->unk8->f28,
+            RelocateCommand__Q34nw4r2ef8ResourceFPQ34nw4r2ef13EffectProjectPQ34nw4r2ef14TextureProjectPQ34nw4r2ef13EffectProjectPQ34nw4r2ef14TextureProject(base, 0, 0, (void *)mgr->unk8->f28,
                         (void *)mgr->unk8->f2C);
         } else {
-            fn_8016EDA8(base, (void *)p1->f28, (void *)p1->f2C, 0,
+            RelocateCommand__Q34nw4r2ef8ResourceFPQ34nw4r2ef13EffectProjectPQ34nw4r2ef14TextureProjectPQ34nw4r2ef13EffectProjectPQ34nw4r2ef14TextureProject(base, (void *)p1->f28, (void *)p1->f2C, 0,
                         (void *)mgr->unk8->f2C);
         }
     }
