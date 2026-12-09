@@ -46,7 +46,7 @@ public:
     virtual void reqCommonEffect(float power, float reaction, float lr, soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, soCollisionLog* collisionLog) = 0;
 #endif
     virtual void reqUniqEffect(soModuleAccesser* moduleAccesser, int level, soCollisionAttackData* attackData) = 0;
-    virtual void reqInvincibleEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) = 0;
+    virtual void reqInvincibleEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) = 0;
     virtual void reqDamageEffectParam(float damageAdd, float reaction, soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData) = 0;
     virtual void reqDamageGroundBeatDownEffect(soModuleAccesser* moduleAccesser, Vec2f* normal) = 0;
 #ifdef SO_DAMAGE_EFFECTOR_ACCESSER_FIRST
@@ -55,5 +55,5 @@ public:
     virtual void reqQuake(float frameReaction, soModuleAccesser* moduleAccesser, int level) = 0;
 #endif
     virtual void reqStop() = 0;
-    virtual void reqTipEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) = 0;
+    virtual void reqTipEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) = 0;
 };

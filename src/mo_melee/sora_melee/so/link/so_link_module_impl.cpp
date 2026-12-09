@@ -62,7 +62,7 @@ void soLinkModuleImpl::adjustModelConstraintPosture(Vec3f* rot, Vec3f* pos) {
     static_cast<soLinkModule*>(this)->adjustModelConstraintPosture(m_modelConstraintFlag.m_mask, rot, pos);
 }
 
-void soLinkModuleImpl::adjustModelConstraintPosture(u16 flags, Vec3f* rot, Vec3f* pos) {
+void soLinkModuleImpl::adjustModelConstraintPosture(u16 flags, Vec3f* rot, const Vec3f* pos) {
     Matrix mtx(true);
     static_cast<soLinkModule*>(this)->getModelConstraintTargetNodeWorldMtx(&mtx, false);
     if ((flags & 1) != 0) {
@@ -73,9 +73,10 @@ void soLinkModuleImpl::adjustModelConstraintPosture(u16 flags, Vec3f* rot, Vec3f
     if ((flags & 2) != 0) {
         Vec3f outRot;
         mtx.getRotate(&outRot);
-        outRot.m_x = 57.29578f * outRot.m_x + pos->m_x;
-        outRot.m_y = 57.29578f * outRot.m_y + pos->m_y;
-        outRot.m_z = 57.29578f * outRot.m_z + pos->m_z;
+        outRot.m_x = 57.29578f * outRot.m_x;
+        outRot.m_y = 57.29578f * outRot.m_y;
+        outRot.m_z = 57.29578f * outRot.m_z;
+        Vec3fAdd(&outRot, &outRot, pos);
         m_moduleAccesser->getPostureModule().setRot(&outRot, 0);
     }
 }
@@ -88,7 +89,7 @@ Vec3f soLinkModuleImpl::getModelConstraintTargetNodeRotation() {
     return m_connections->at(m_modelConstraintNo).m_parent.getLinkModule()->m_moduleAccesser->getModelModule().getNodeGlobalRotation(m_modelConstraintTargetNode, false);
 }
 
-bool soLinkModuleImpl::getNodeRotation(u32 index, u32 nodeIndex, Vec3f* rotation) {
+bool soLinkModuleImpl::getNodeRotation(u32 index, u32 nodeIndex, Vec3f* rotation) const {
     rotation->m_x = rotation->m_y = rotation->m_z = 0.0f;
     Vec3f rot = m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getModelModule().getNodeGlobalRotation(nodeIndex, false);
     rotation->m_x = rot.m_x;
@@ -116,7 +117,7 @@ void soLinkModuleImpl::getCmdAddressPackParents(u32 linkConnectionIndex, soArray
     }
 }
 
-bool soLinkModuleImpl::correctParent2ndBoth(u32 index, Vec3f* pos, float value) {
+bool soLinkModuleImpl::correctParent2ndBoth(u32 index, Vec3f* pos, float value) const {
     soLinkModuleImpl* parent = m_connections->at(index).m_parent.getLinkModule();
     return static_cast<soHyp::soPhysicsModuleHyp*>(parent->m_moduleAccesser->m_enumerationStart->m_physicsModule)->unk38(pos, value);
 }
@@ -129,7 +130,7 @@ void soLinkModuleImpl::setConstraint2ndWind(u8 wind) {
     }
 }
 
-void soLinkModuleImpl::getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri) {
+void soLinkModuleImpl::getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri) const {
     soLinkConnection& connection = m_connections->at(index);
     *playerNo = connection.m_parent.getLinkModule()->m_moduleAccesser->getCameraModule().getPlayerNo(0);
     *pri = connection.m_parent.getLinkModule()->m_moduleAccesser->getCameraModule().getPri(0);
@@ -196,11 +197,11 @@ StageObject* soLinkModuleImpl::getNode(u8 id) {
     return NULL;
 }
 
-s8 soLinkModuleImpl::getParentModelLoupeNo(u32 index) {
+s8 soLinkModuleImpl::getParentModelLoupeNo(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getModelModule().getLoupeNo();
 }
 
-StageObject* soLinkModuleImpl::getParent(u32 index) {
+StageObject* soLinkModuleImpl::getParent(u32 index) const {
     soLinkConnection& connection = m_connections->at(index);
     if (connection.m_isLinked) {
         return connection.m_parent.getLinkModule()->getOwner();
@@ -226,11 +227,11 @@ StageObject* soLinkModuleImpl::searchNode(int taskId) {
     return NULL;
 }
 
-float soLinkModuleImpl::getParentScale(u32 index) {
+float soLinkModuleImpl::getParentScale(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getPostureModule().getScale();
 }
 
-GXColor soLinkModuleImpl::getParentSubColor(u32 index) {
+GXColor soLinkModuleImpl::getParentSubColor(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getColorBlendModule().getSubColor();
 }
 
@@ -274,19 +275,19 @@ int soLinkModuleImpl::getParentTotalHitStatus(u32 index) {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getCollisionHitModule().getTotalStatus(0);
 }
 
-float soLinkModuleImpl::getOwnerAttackPowerMulArticle(u32 index) {
+float soLinkModuleImpl::getOwnerAttackPowerMulArticle(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getParamCustomizeModule().getAttackPowerMulArticle();
 }
 
-bool soLinkModuleImpl::isParentRefFB(u32 index) {
+bool soLinkModuleImpl::isParentRefFB(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getModelModule().isRefFB();
 }
 
-bool soLinkModuleImpl::isParentEffectSyncScale(u32 index) {
+bool soLinkModuleImpl::isParentEffectSyncScale(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getEffectModule().isSyncScale();
 }
 
-u8 soLinkModuleImpl::getParentAttachItemVisibility(u32 index) {
+u8 soLinkModuleImpl::getParentAttachItemVisibility(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getItemManageModule().getAttachItemVisibility();
 }
 
@@ -535,7 +536,7 @@ nw4r::g3d::ResFile soLinkModuleImpl::getParentAnmFile(u32 index, u16 fileIndex) 
     return m_connections->at(index).m_parent.getLinkModule()->getAnmFile(fileIndex);
 }
 
-bool soLinkModuleImpl::isParentEnableEnvMap(u32 index) {
+bool soLinkModuleImpl::isParentEnableEnvMap(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getModelModule().isEnvMap();
 }
 
@@ -547,7 +548,7 @@ void soLinkModuleImpl::sendEnvMapNodes(bool enable) {
     }
 }
 
-bool soLinkModuleImpl::isParentEnableSubColor(u32 index) {
+bool soLinkModuleImpl::isParentEnableSubColor(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getColorBlendModule().isEnableSubColor();
 }
 
@@ -657,19 +658,19 @@ public:
 
 #define SO_PARENT_GLOW(index) (*reinterpret_cast<soGlowModuleLinkView*>(m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->m_enumerationStart->m_glowModule))
 
-bool soLinkModuleImpl::isParentGlow(u32 index) {
+bool soLinkModuleImpl::isParentGlow(u32 index) const {
     return SO_PARENT_GLOW(index).isGlow();
 }
 
-int soLinkModuleImpl::getParentWeaponGlowDefense(u32 index) {
+int soLinkModuleImpl::getParentWeaponGlowDefense(u32 index) const {
     return SO_PARENT_GLOW(index).getWeaponGlowDefense();
 }
 
-int soLinkModuleImpl::getParentGlowAttack(u32 index, soCollisionAttackData* data) {
+int soLinkModuleImpl::getParentGlowAttack(u32 index, soCollisionAttackData* data) const {
     return SO_PARENT_GLOW(index).getGlowAttackData(data);
 }
 
-int soLinkModuleImpl::getParentWeaponGlowAttack(u32 index) {
+int soLinkModuleImpl::getParentWeaponGlowAttack(u32 index) const {
     return SO_PARENT_GLOW(index).getWeaponGlowAttack();
 }
 
@@ -684,15 +685,15 @@ int soLinkModuleImpl::getParentGlowAttackAdd(soCollisionAttackData* data) {
     return 0;
 }
 
-float soLinkModuleImpl::getParentWeaponGlowEff(u32 index) {
+float soLinkModuleImpl::getParentWeaponGlowEff(u32 index) const {
     return SO_PARENT_GLOW(index).getWeaponGlowEff();
 }
 
-float soLinkModuleImpl::getParentWeaponGlowDamageMin(u32 index) {
+float soLinkModuleImpl::getParentWeaponGlowDamageMin(u32 index) const {
     return SO_PARENT_GLOW(index).getWeaponGlowDamageMin();
 }
 
-float soLinkModuleImpl::getParentWeaponGlowDamageMax(u32 index) {
+float soLinkModuleImpl::getParentWeaponGlowDamageMax(u32 index) const {
     return SO_PARENT_GLOW(index).getWeaponGlowDamageMax();
 }
 
@@ -702,7 +703,7 @@ Vec2f soLinkModuleImpl::getParentSumSpeed(u32 index) {
     return connection.m_parent.getLinkModule()->m_moduleAccesser->getKineticModule().getSumSpeed(flag);
 }
 
-int soLinkModuleImpl::getParentTexResourceId(u32 index) {
+int soLinkModuleImpl::getParentTexResourceId(u32 index) const {
     return m_connections->at(index).m_parent.getLinkModule()->m_moduleAccesser->getResourceModule().getResourceIdAccesser()->getTexResId();
 }
 

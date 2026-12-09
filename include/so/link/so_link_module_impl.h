@@ -1,7 +1,7 @@
 // SHADOW of BrawlHeaders/so/link/so_link_module_impl.h: identical except for the FT_MODULE_BUILDER-guarded declarations
 // (constructors/destructors of sora_melee classes that fighter module builders call, and the members the sora_enemy
 // link module reads), the SO_LINK_MODULE_IMPL_INLINE_VIRTUALS opt-in of that module, and the signatures recovered from
-// it (getModelConstraintFlag returns the u16 mask, adjustModelConstraintPosture(u16, Vec3f*, Vec3f*), the const event
+// it (getModelConstraintFlag returns the u16 mask, adjustModelConstraintPosture(u16, Vec3f*, const Vec3f*), the const event
 // of sendEventNodes).
 #pragma once
 
@@ -65,7 +65,7 @@ public:
     virtual void unlink(u32 index) = 0;
     virtual bool isLink(int index) = 0;
     virtual bool isLinked(int index) = 0;
-    virtual StageObject *getParent(u32 index) = 0;
+    virtual StageObject *getParent(u32 index) const = 0;
     virtual StageObject *searchParent(int taskId) = 0;
     virtual StageObject* searchParentAttr(soLinkConnection::Attribute ) = 0;
     virtual StageObject *searchNode(int taskId) = 0;
@@ -80,9 +80,9 @@ public:
     virtual bool isNodeDamageCaptureCut(u8) = 0;
 #ifdef SO_LINK_LOUPE_NO_INT
     // MATCH-ONLY: the null module returns a u8 loaded with lbz; Weapon::attachInstance keeps the result unextended (int).
-    virtual int getParentModelLoupeNo(u32 index) = 0;
+    virtual int getParentModelLoupeNo(u32 index) const = 0;
 #else
-    virtual s8 getParentModelLoupeNo(u32 index) = 0;
+    virtual s8 getParentModelLoupeNo(u32 index) const = 0;
 #endif
     virtual bool chkLinkStop() = 0;
     virtual void toLinkStop() = 0;
@@ -94,7 +94,7 @@ public:
     virtual bool chkLinkVisibility() = 0;
     virtual soController* getLinkController() = 0;
     virtual float getLinkScale() = 0;
-    virtual float getParentScale(u32 index) = 0;
+    virtual float getParentScale(u32 index) const = 0;
     virtual void adjustLinkGroundCollision(int, float*) = 0;
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT
     virtual void setConstraint2ndWind(bool) = 0;
@@ -120,26 +120,26 @@ public:
     virtual bool isValidParentShape(u32 index) = 0;
     virtual Vec2f getParentShapeCenterPos(u32 index) = 0;
     virtual bool getParentShapeCenterPosTaskId(int taskId, Vec2f *outCenterPos) = 0;
-    virtual float getOwnerAttackPowerMulArticle(u32 index) = 0;
-    virtual bool isParentEnableEnvMap(u32 index) = 0;
-    virtual bool isParentRefFB(u32 index) = 0;
-    virtual int getParentTexResourceId(u32 index) = 0;
-    virtual bool isParentEffectSyncScale(u32 index) = 0;
+    virtual float getOwnerAttackPowerMulArticle(u32 index) const = 0;
+    virtual bool isParentEnableEnvMap(u32 index) const = 0;
+    virtual bool isParentRefFB(u32 index) const = 0;
+    virtual int getParentTexResourceId(u32 index) const = 0;
+    virtual bool isParentEffectSyncScale(u32 index) const = 0;
     virtual void sendEnvMapNodes(bool) = 0;
-    virtual bool isParentGlow(u32 index) = 0;
-    virtual int getParentGlowAttack(u32 index, soCollisionAttackData*) = 0;
-    virtual int getParentWeaponGlowAttack(u32 index) = 0;
-    virtual int getParentWeaponGlowDefense(u32 index) = 0;
+    virtual bool isParentGlow(u32 index) const = 0;
+    virtual int getParentGlowAttack(u32 index, soCollisionAttackData*) const = 0;
+    virtual int getParentWeaponGlowAttack(u32 index) const = 0;
+    virtual int getParentWeaponGlowDefense(u32 index) const = 0;
     virtual int getParentGlowAttackAdd(soCollisionAttackData*) = 0;
-    virtual float getParentWeaponGlowEff(u32 index) = 0;
-    virtual float getParentWeaponGlowDamageMin(u32 index) = 0;
-    virtual float getParentWeaponGlowDamageMax(u32 index) = 0;
+    virtual float getParentWeaponGlowEff(u32 index) const = 0;
+    virtual float getParentWeaponGlowDamageMin(u32 index) const = 0;
+    virtual float getParentWeaponGlowDamageMax(u32 index) const = 0;
     virtual void setParentHitStopFrame(u32, u32, bool) = 0;
     virtual void setParentAttackerInfo(u32 index, StageObject*) = 0;
-    virtual u8 getParentAttachItemVisibility(u32 index) = 0;
-    virtual bool isParentEnableSubColor(u32 index) = 0;
-    virtual GXColor getParentSubColor(u32 index) = 0;
-    virtual bool correctParent2ndBoth(u32 index, Vec3f*, float) = 0;
+    virtual u8 getParentAttachItemVisibility(u32 index) const = 0;
+    virtual bool isParentEnableSubColor(u32 index) const = 0;
+    virtual GXColor getParentSubColor(u32 index) const = 0;
+    virtual bool correctParent2ndBoth(u32 index, Vec3f*, float) const = 0;
     virtual void setModelConstraintPosOrt(u32 modelConstraintNo, int modelConstraintNode, int modelConstraintTargetNode, u16 modelConstraintFlag, bool
                                           modelConstraintAttribute) = 0;
     virtual void setModelConstraintPosOrt(u32 modelConstraintNo, int modelConstraintNode, const char *modelConstraintTargetNode, u16 modelConstraintFlag, bool
@@ -156,7 +156,7 @@ public:
     // The callers (Enemy::notifyEventLink, ftStatusUniqProcessTread) pass two Vec3f.
     // HYPOTHESIS: a rotation and a position.
     virtual void adjustModelConstraintPosture(Vec3f* rot, Vec3f* pos) = 0;
-    virtual void adjustModelConstraintPosture(u16, Vec3f* rot, Vec3f* pos) = 0;
+    virtual void adjustModelConstraintPosture(u16, Vec3f* rot, const Vec3f* pos) = 0;
     virtual void removeModelConstraint(bool) = 0;
     virtual bool isModelConstraint() = 0;
     virtual bool isModelConstraintMutual() = 0;
@@ -165,7 +165,7 @@ public:
     virtual Vec3f getModelConstraintNodeGlobalPosition(u32 nodeIndex) = 0;
     virtual Vec3f getModelConstraintNodeGlobalPositionRecursive(u32 nodeIndex) = 0;
     virtual Vec3f getModelConstraintTargetNodeRotation() = 0;
-    virtual bool getNodeRotation(u32 index, u32 nodeIndex, Vec3f *rotation) = 0;
+    virtual bool getNodeRotation(u32 index, u32 nodeIndex, Vec3f *rotation) const = 0;
     virtual float getConstraintModelScale() = 0;
     virtual bool setUpModelConstraintTargetMtx() = 0;
     virtual void calcModelConstraintNodeMtx(Matrix*, bool) = 0; // soModelModuleImpl passes the second argument; the map name lacks it
@@ -180,7 +180,7 @@ public:
     virtual void getCmdAddressPackParents(u32 linkConnectionIndex, soArray<soAnimCmdAddressPack>*, int motionKind, short*) = 0;
     virtual bool isLinkParentSlow(int index) = 0;
     virtual bool getLinkParentSlowInfo(float *rate, bool *isSkip, int index) = 0;
-    virtual void getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri) = 0;
+    virtual void getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri) const = 0;
     virtual bool isNodeGroundCrush(float) = 0;
 };
 
@@ -204,7 +204,7 @@ public:
     virtual void unlink(u32 index);
     virtual bool isLink(int index);
     virtual bool isLinked(int index);
-    virtual StageObject *getParent(u32 index);
+    virtual StageObject *getParent(u32 index) const;
     virtual StageObject *searchParent(int taskId);
     virtual StageObject* searchParentAttr(soLinkConnection::Attribute );
     virtual StageObject *searchNode(int taskId);
@@ -217,9 +217,9 @@ public:
     virtual bool isNodeDamageCaptureCut(u8);
 #ifdef SO_LINK_LOUPE_NO_INT
     // MATCH-ONLY: the null module returns a u8 loaded with lbz; Weapon::attachInstance keeps the result unextended (int).
-    virtual int getParentModelLoupeNo(u32 index);
+    virtual int getParentModelLoupeNo(u32 index) const;
 #else
-    virtual s8 getParentModelLoupeNo(u32 index);
+    virtual s8 getParentModelLoupeNo(u32 index) const;
 #endif
     virtual bool chkLinkStop();
     virtual void toLinkStop();
@@ -231,7 +231,7 @@ public:
     virtual bool chkLinkVisibility();
     virtual soController* getLinkController();
     virtual float getLinkScale();
-    virtual float getParentScale(u32 index);
+    virtual float getParentScale(u32 index) const;
     virtual void adjustLinkGroundCollision(int, float*);
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT
     virtual void setConstraint2ndWind(bool);
@@ -257,26 +257,26 @@ public:
     virtual bool isValidParentShape(u32 index);
     virtual Vec2f getParentShapeCenterPos(u32 index);
     virtual bool getParentShapeCenterPosTaskId(int taskId, Vec2f *outCenterPos);
-    virtual float getOwnerAttackPowerMulArticle(u32 index);
-    virtual bool isParentEnableEnvMap(u32 index);
-    virtual bool isParentRefFB(u32 index);
-    virtual int getParentTexResourceId(u32 index);
-    virtual bool isParentEffectSyncScale(u32 index);
+    virtual float getOwnerAttackPowerMulArticle(u32 index) const;
+    virtual bool isParentEnableEnvMap(u32 index) const;
+    virtual bool isParentRefFB(u32 index) const;
+    virtual int getParentTexResourceId(u32 index) const;
+    virtual bool isParentEffectSyncScale(u32 index) const;
     virtual void sendEnvMapNodes(bool);
-    virtual bool isParentGlow(u32 index);
-    virtual int getParentGlowAttack(u32 index, soCollisionAttackData*);
-    virtual int getParentWeaponGlowAttack(u32 index);
-    virtual int getParentWeaponGlowDefense(u32 index);
+    virtual bool isParentGlow(u32 index) const;
+    virtual int getParentGlowAttack(u32 index, soCollisionAttackData*) const;
+    virtual int getParentWeaponGlowAttack(u32 index) const;
+    virtual int getParentWeaponGlowDefense(u32 index) const;
     virtual int getParentGlowAttackAdd(soCollisionAttackData*);
-    virtual float getParentWeaponGlowEff(u32 index);
-    virtual float getParentWeaponGlowDamageMin(u32 index);
-    virtual float getParentWeaponGlowDamageMax(u32 index);
+    virtual float getParentWeaponGlowEff(u32 index) const;
+    virtual float getParentWeaponGlowDamageMin(u32 index) const;
+    virtual float getParentWeaponGlowDamageMax(u32 index) const;
     virtual void setParentHitStopFrame(u32, u32, bool);
     virtual void setParentAttackerInfo(u32 index, StageObject*);
-    virtual u8 getParentAttachItemVisibility(u32 index);
-    virtual bool isParentEnableSubColor(u32 index);
-    virtual GXColor getParentSubColor(u32 index);
-    virtual bool correctParent2ndBoth(u32 index, Vec3f*, float);
+    virtual u8 getParentAttachItemVisibility(u32 index) const;
+    virtual bool isParentEnableSubColor(u32 index) const;
+    virtual GXColor getParentSubColor(u32 index) const;
+    virtual bool correctParent2ndBoth(u32 index, Vec3f*, float) const;
     virtual void setModelConstraintPosOrt(u32 modelConstraintNo, int modelConstraintNode, int modelConstraintTargetNode, u16 modelConstraintFlag, bool
                                           modelConstraintAttribute);
     virtual void setModelConstraintPosOrt(u32 modelConstraintNo, int modelConstraintNode, const char *modelConstraintTargetNode, u16 modelConstraintFlag, bool
@@ -298,7 +298,7 @@ public:
     virtual void adjustModelConstraintPosture(Vec3f* rot, Vec3f* pos) {
         adjustModelConstraintPosture(m_modelConstraintFlag.m_mask, rot, pos);
     }
-    virtual void adjustModelConstraintPosture(u16, Vec3f* rot, Vec3f* pos);
+    virtual void adjustModelConstraintPosture(u16, Vec3f* rot, const Vec3f* pos);
     virtual void removeModelConstraint(bool);
     virtual bool isModelConstraint() { return m_modelConstraintNo != -1; }
     virtual bool isModelConstraintMutual() { return m_isModelConstraintMutual; }
@@ -311,7 +311,7 @@ public:
     virtual void setModelConstraintTargetNode(int);
     virtual u32 getModelConstraintNo();
     virtual void adjustModelConstraintPosture(Vec3f* rot, Vec3f* pos);
-    virtual void adjustModelConstraintPosture(u16, Vec3f* rot, Vec3f* pos);
+    virtual void adjustModelConstraintPosture(u16, Vec3f* rot, const Vec3f* pos);
     virtual void removeModelConstraint(bool);
     virtual bool isModelConstraint();
     virtual bool isModelConstraintMutual();
@@ -321,7 +321,7 @@ public:
     virtual Vec3f getModelConstraintNodeGlobalPosition(u32 nodeIndex);
     virtual Vec3f getModelConstraintNodeGlobalPositionRecursive(u32 nodeIndex);
     virtual Vec3f getModelConstraintTargetNodeRotation();
-    virtual bool getNodeRotation(u32 index, u32 nodeIndex, Vec3f *rotation);
+    virtual bool getNodeRotation(u32 index, u32 nodeIndex, Vec3f *rotation) const;
     virtual float getConstraintModelScale();
     virtual bool setUpModelConstraintTargetMtx();
     virtual void calcModelConstraintNodeMtx(Matrix*, bool);
@@ -336,7 +336,7 @@ public:
     virtual void getCmdAddressPackParents(u32 linkConnectionIndex, soArray<soAnimCmdAddressPack>*, int motionKind, short*);
     virtual bool isLinkParentSlow(int index);
     virtual bool getLinkParentSlowInfo(float *rate, bool *isSkip, int index);
-    virtual void getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri);
+    virtual void getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri) const;
     virtual bool isNodeGroundCrush(float);
 
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);

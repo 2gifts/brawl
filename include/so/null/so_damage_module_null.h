@@ -11,13 +11,13 @@ public:
     virtual void reqShake(soModuleAccesser*, int, Vec2f*, soCollisionAttackData*, int) { }
     virtual void reqCommonEffect(float, float, float, soModuleAccesser*, soCollisionAttackData*, soCollisionLog*) { }
     virtual void reqUniqEffect(soModuleAccesser*, int, soCollisionAttackData*) { }
-    virtual void reqInvincibleEffect(soModuleAccesser*, soCollisionLog*) { }
+    virtual void reqInvincibleEffect(soModuleAccesser*, const soCollisionLog*) { }
     virtual void reqDamageEffectParam(float, float, soModuleAccesser*, soCollisionAttackData*) { }
     virtual void reqEffectScreen(float, float, soModuleAccesser*, soCollisionAttackData*) { }
     virtual void reqDamageGroundBeatDownEffect(soModuleAccesser*, Vec2f*) { }
     virtual void reqQuake(float, soModuleAccesser*, int) { }
     virtual void reqStop() { }
-    virtual void reqTipEffect(soModuleAccesser*, soCollisionLog*) { }
+    virtual void reqTipEffect(soModuleAccesser*, const soCollisionLog*) { }
 };
 
 inline soDamageModule::~soDamageModule() { }
