@@ -8,6 +8,7 @@
 #include <memory.h>
 #include <mu/menu.h>
 #include <mu/mu_menuroot.h>
+#include <sc/sc_net_file_handle.h>
 #include <sr/sr_common.h>
 #include <string.h>
 #include <types.h>
@@ -37,11 +38,6 @@ struct scNetSlotTable {
     int m_words[51];
 };
 
-
-// A file of the menu that is read when the scene starts (the handle is the only thing it holds).
-struct scNetFileHandle : gfFileIOHandle {
-    scNetFileHandle() { m_request = NULL; }
-};
 
 // The scene of the betting of the online watch mode (module sora_scene): reads the files of the menu, makes the scene root and
 // leaves the menu itself to the task of sora_menu_watch.rel.
