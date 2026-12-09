@@ -81,6 +81,34 @@ void IfPhoto::createModelByTbl(nw4r::g3d::ResFile* modelFile, const void* table,
     }
 }
 
+// HYPOTHESIS: the message windows of the photo mode, one (0x805A5128 in .sbss2, no owner in the splits).
+extern const IfPhotoMsgSetting lbl_805A5128[1];
+
+void IfPhoto::initMsg() {
+    MuMsg* msg = MuMsg::create(10, (HeapType)42, 42);
+    m_msg = msg;
+    msg->allocMsgBuf(0x100, 1);
+    for (int i = 0; i < 1; i++) {
+        msg->attachScnMdlSimple(i, m_objects[lbl_805A5128[i].m_object]->m_sceneModel, lbl_805A5128[i].m_node, 0.0625f);
+        msg->getMessage()->setBufField34(i, 7);
+        switch (lbl_805A5128[i].m_kind) {
+        case 1:
+            msg->setFontColor(i, 0xFF, 0xFF, 0xFF, 0xFF);
+            msg->setEdgeEnable(i, true);
+            msg->setEdge(i, 0, 0, 0, 3.0f);
+            break;
+        case 2:
+            msg->setFontColor(i, 0x80, 0x80, 0x80, 0xFF);
+            break;
+        }
+        msg->setFontType(i, 4);
+        msg->setFontType(i, 1);
+        msg->setHScale(i, 0.8f);
+        msg->getHScale(i, 0.8f);
+        msg->setFontColor(i, 0xF0, 0xF0, 0xF0, 0xFF);
+    }
+}
+
 IfPhoto::IfPhoto() {
     init();
 }

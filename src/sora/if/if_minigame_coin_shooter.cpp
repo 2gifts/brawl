@@ -884,11 +884,8 @@ void IfCoinShooter::setCoinCount(int delta, bool animate) {
 
 void IfCoinShooter::updateBonusPoint(int value) {
     if (lbl_805A0310->isLoadFinish()) {
-        int gauge = 100;
         int clipped = value > 0 ? value : 0;
-        if (clipped < 100) {
-            gauge = clipped;
-        }
+        int gauge = clipped < 100 ? clipped : 100;
         if (gauge != m_bonusGauge.m_value) {
             m_bonusGauge.m_obj->setFrameVisible(gauge / 10.0f);
             m_bonusGauge.m_obj->m_modelAnim->unbindMatColAnim(m_bonusGauge.m_obj->m_sceneModel);

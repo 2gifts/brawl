@@ -10,6 +10,8 @@
 #define SO_PHOTO_CALL_BACK_EXIT_ARG // itPhotoCallBack reads the photoExit flag, see so/so_photo_call_back.h
 #define FT_MARTH_PHOTO_CALLBACK_NOINLINE // the item callback destructor calls the base destructor out of line
 #define IT_CUSTOMIZER_BOOL_HOOKS // the hooks below return values, see it/item.h
+#define IT_KINETIC_MODULE_IMPL_FULL // the Warp Star calls clearSpeed with the module accesser
+#define IT_SEND_TOUCH_MESSAGE_U8 // the Team Healer switches on the touch result
 #include <it/item.h>
 #include <it/kinetic/it_kinetic_module_impl.h>
 #include <math.h>
@@ -1336,17 +1338,15 @@ bool itFigureCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int s
     if (task == NULL) {
         return false;
     }
-    if (task->m_taskCategory != gfTask::Category_Item) {
+    BaseItem* hit;
+    if (task->m_taskCategory == gfTask::Category_Item && (hit = dynamic_cast<BaseItem*>(task)) != NULL && hit->m_kind == 0x4F) {
+        if (g_Stage != NULL && g_Stage->m_stageKind == Stages::HomeRunContest) {
+            static_cast<stHomerun*>(g_Stage)->entryFigure(item->m_instanceId, item->m_kind, item->m_variation);
+        }
+        item->requestLost();
+    } else {
         return false;
     }
-    BaseItem* hit = dynamic_cast<BaseItem*>(task);
-    if (hit == NULL || hit->m_kind != 0x4F) {
-        return false;
-    }
-    if (g_Stage != NULL && g_Stage->m_stageKind == Stages::HomeRunContest) {
-        static_cast<stHomerun*>(g_Stage)->entryFigure(item->m_instanceId, item->m_kind, item->m_variation);
-    }
-    item->requestLost();
 }
 
 // A fighter caught by the Metroid is held at its Metroid node (any other target at no node).
@@ -1387,7 +1387,8 @@ bool itLinkBombCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int
     if (work->isFlag(0x12000000)) {
         work->offFlag(0x12000000);
         work->offFlag(0x22000005);
-        dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule()).characterBound(item->m_moduleAccesser, true);
+        itKineticModuleImpl& kinetic = dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule());
+        kinetic.characterBound(item->m_moduleAccesser, true);
     }
     return false;
 }
@@ -1464,7 +1465,11 @@ void itSpringCustomizer::onNotifyEventChangeStatus(BaseItem* item, int statusKin
 
 // The spring is pressed (status 8 on the ground, 0xB in the air) and reports its top position.
 void itSpringCustomizer::onNotifyEventGimmick(BaseItem* item, soGimmickEventArgs* eventInfo, int* taskId) {
-    switch (eventInfo->m_kind) {
+    Gimmick::EventKind kind = eventInfo->m_kind;
+    if (kind == Gimmick::Event_Exit || kind <= 0x16 || kind >= 0x1A) {
+        return;
+    }
+    switch (kind) {
     case Gimmick::Spring_Event_On:
         if (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() != 6 &&
             (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() != 8 ||
@@ -1476,12 +1481,8 @@ void itSpringCustomizer::onNotifyEventGimmick(BaseItem* item, soGimmickEventArgs
             }
             item->m_moduleAccesser->getStatusModule().changeStatusRequest(status, item->m_moduleAccesser);
         }
-    case Gimmick::Spring_Event_Shoot:
-    case Gimmick::Spring_Event_Pos:
         static_cast<soGimmickSpringEventArgs*>(eventInfo)->m_topPos =
             item->m_moduleAccesser->getModelModule().getNodeGlobalPosition(4, false);
-        break;
-    case 0x33:
         break;
     }
 }
@@ -1490,17 +1491,18 @@ void itSpringCustomizer::onNotifyEventGimmick(BaseItem* item, soGimmickEventArgs
 // TODO: clean up - MATCH-ONLY: the literals are read through the unit's pool label (46C8: 1, 46D8: -1, 46DC: 0,
 // 4740: -90).
 bool itSpringCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8, Vec3f* searchHitPos) {
+    const float* pool = lbl_27_rodata_46C8;
     if (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() == 6) {
         return false;
     }
     if (itWork(item).isFlag(0x12000001)) {
-        const float* pool = lbl_27_rodata_46C8;
         gfTask* task = gfTask::getTask(searchHitTaskId);
         StageObject* target = task != NULL ? dynamic_cast<StageObject*>(task) : NULL;
         if (target != NULL) {
             Vec3f targetPos = soExternalValueAccesser::getPos(target);
             Vec3f pos = item->getPos();
-            float lr = targetPos.m_x >= pos.m_x ? pool[0] : pool[4];
+            float itemX = pos.m_x;
+            float lr = targetPos.m_x >= itemX ? pool[0] : pool[4];
             item->m_moduleAccesser->getPostureModule().setLr(lr);
             item->m_moduleAccesser->getPostureModule().updateRotYLr();
             Vec3f rot(pool[5], pool[5], pool[30] * lr);
@@ -1692,9 +1694,14 @@ bool itSandbagCustomizer::onDamage(BaseItem* item, int damageStatusKind, soDamag
 // The damage's knockback speed goes into the float work 0x11000000 and the attack power grows with the damage taken.
 bool itSonansCustomizer::onDamage(BaseItem* item, int damageStatusKind, soDamageLog* damageLog) {
     soWorkManageModule* work = &itWork(item);
-    work->getFloat(0x11000000);
+    float speed = work->getFloat(0x11000000);
     float add = damageLog->m_damageAdd * damageLog->m_lr * item->getParamFloat(0x2937);
-    // TODO: clean up - the original also compares |add| with |speed| (an fcmpo whose result is unused); not reproduced.
+    // The speed is only replaced when the new one is larger (the result is not used further).
+    double absolute = fabs(speed);
+    float absSpeed = absolute;
+    if ((float)fabs(add) > absSpeed) {
+        speed = add;
+    }
     work->setFloat(add, 0x11000000);
     float powerMul = item->getParamFloat(0x2936);
     float powerMax = item->getParamFloat(0x293C);
@@ -1836,7 +1843,7 @@ bool itShadowCustomizer::onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd, s
             int strength = args.getInt(0);
             int frames = args.getInt(1);
             if (!args.m_errorOnValueFetch) {
-                g_ftManager->setSlow(item->m_moduleAccesser->getTeamModule().getTeam()->getNo(), true, strength, frames);
+                ftManager::getInstance()->setSlow(item->m_moduleAccesser->getTeamModule().getTeam()->getNo(), true, strength, frames);
                 return true;
             }
         }
@@ -2047,7 +2054,6 @@ struct itWarpstarLinkEventArgs : public soLinkEventArgs {
 };
 
 // In motion 3 the star flies sideways by the stick (param 0x1D1A) and tells its rider once.
-// TODO: clean up - the kinetic slot 0xC0 call also passes the module accesser (clearSpeed is declared with one argument).
 bool itWarpstarCustomizer::onProcessFixPosition(BaseItem* item) {
     if (!soSlow::getInstance()->isAdjust()) {
         return true;
@@ -2060,8 +2066,9 @@ bool itWarpstarCustomizer::onProcessFixPosition(BaseItem* item) {
     itKineticModuleImpl& kinetic = dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule());
     Vec3f speed(lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0]);
     float speedMul = item->getParamFloat(0x1D1A);
-    speed.m_x = speedMul * controller->getStickX();
-    kinetic.clearSpeed(true);
+    float stick = controller->getStickX();
+    speed.m_x = stick * speedMul;
+    kinetic.clearSpeed(true, item->m_moduleAccesser);
     kinetic.addSpeed(&speed, item->m_moduleAccesser);
     if (!work->isFlag(0x12000000)) {
         itWarpstarLinkEventArgs args;
@@ -2289,9 +2296,10 @@ u32 itSuperScopeCustomizer::onShoot(BaseItem* item, u32 charge, float lr, float)
         if (level >= 0 && level <= 9) {
             int paramIndex = level * 2;
             double speedParam = item->getParamFloat(0x1B8B + paramIndex);
-            Vec3f speed(speedParam * lr, lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0]);
+            Vec3f speed(static_cast<float>(speedParam) * lr, lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0]);
             shot->m_moduleAccesser->getKineticModule().addSpeed(&speed, shot->m_moduleAccesser);
-            shot->m_moduleAccesser->getPostureModule().setScale(item->getParamFloat(0x1B8A + paramIndex));
+            float scale = item->getParamFloat(0x1B8A + paramIndex);
+            shot->m_moduleAccesser->getPostureModule().setScale(scale);
             shot->m_moduleAccesser->getGroundModule().setShapeFlag(static_cast<soGroundShapeImpl::ShapeFlagId>(1), true, 0);
             shot->updateNodeSRT();
             shot->changeMotion(level, false);
@@ -2562,10 +2570,10 @@ void itBananaCustomizer::onNotifyEventCollisionAttackCheck(BaseItem* item, int h
     if (pool[4] == lr) {
         angle = pool[3] - angle;
     }
-    float speed = item->getParamFloat(0x1005) + weight * item->getParamFloat(0x1006);
+    weight *= item->getParamFloat(0x1006);
+    float speed = weight + item->getParamFloat(0x1005);
     float speedY = speed * (float)sin(angle);
-    float speedX = speed * (float)cos(angle);
-    Vec3f velocity(speedX, speedY, pool[5]);
+    Vec3f velocity(speed * (float)cos(angle), speedY, pool[5]);
     soWorkManageModule* work = &itWork(item);
     work->onFlag(0x12000000);
     work->setInt(item->getParamInt(0x5E24), 0x1000000b);

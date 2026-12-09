@@ -83,9 +83,11 @@ void muProcInfo::initMsg() {
 // Writes the notices of the page that starts at top, and shows the arrows of the pages before and after it.
 void muProcInfo::dispPage(int top) {
     gmGlobalRecord::InfoAppFlagData* flag = g_GameGlobal->getInfoAppFlag();
-    u32 line = 0;
-    u32 dateLine = 1;
-    for (int i = 0, idx = top; i < Rows && idx < m_listCount; i++, idx++) {
+    u32 line;
+    u32 dateLine;
+    int i;
+    int idx;
+    for (i = 0, idx = top, line = 0, dateLine = 1; i < Rows && idx < m_listCount; i++, idx++) {
         int info = m_list[idx];
         m_msg->printIndex(line, getInfoMsgID__6muMenuFiii(info), NULL);
         OSCalendarTime time;
@@ -335,10 +337,11 @@ static int compare(const void* a, const void* b) {
 
 // Collects the notices that were received into m_list.
 void muProcInfo::makeList() {
-    int count = 0;
     int list[Info_Max];
+    int* entry;
+    int count = 0;
     gmGlobalRecord::InfoAppFlagData* flag = g_GameGlobal->getInfoAppFlag();
-    int* entry = list;
+    entry = list;
     for (int i = 0; i < Info_Count; i++) {
         if (isInfoReceived(flag, i)) {
             *entry++ = i;

@@ -132,8 +132,8 @@ void ftWarioCommon::toChange(soModuleAccesser* acc, int entryId, bool unk1, bool
     if ((u8)g_ftManager->getFighterCount(entryId) > 1) {
         acc->getWorkManageModule().onFlag(Work_Flag_Unk41);
         acc->getGenerateArticleManageModule().removeExist(0, 0);
-        u8 fighterNo = g_ftManager->getFighterNo(entryId, acc->m_stageObject->m_taskId);
-        u8 first = fighterNo == 0;
+        int fighterNo = g_ftManager->getFighterNo(entryId, acc->m_stageObject->m_taskId);
+        u8 first = (u8)fighterNo == 0 ? 1 : 0;
         g_ftManager->toChange(entryId, first, unk1, unk2);
     }
 }

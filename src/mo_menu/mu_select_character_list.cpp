@@ -14,6 +14,12 @@
 extern "C" void qsort(void* base, unsigned long count, unsigned long size, int (*compare)(const void*, const void*));
 #include <types.h>
 
+// The animations of the window when the list scrolls up or down (the data of the file starts with them).
+static MuAnimNameData sScrollAnims[2] = {
+    { 1.0f, 5.0f, false, "MenSelchrWselbase", 1 },
+    { 6.0f, 10.0f, false, "MenSelchrWselbase", 1 },
+};
+
 MuSelctChrList::MuSelctChrList() {
     m_isOpen = false;
     m_base = nullptr;
@@ -52,7 +58,7 @@ extern char* g_muNameDigits;
 extern char* g_muNamePercent;
 
 // The messages of the nine levels of the computer.
-static const int sCpLevelMsg[] = { 21, 22, 24, 25, 27, 28, 30, 31, 32 };
+static const int sCpLevelMsg[] = { 15, 16, 17, 18, 19, 20, 21, 22, 23 };
 
 // The order of the names in the list: the newest name first, then by the number of the name.
 int muselectcharacterlist_compare(const void* a, const void* b) {
@@ -69,20 +75,24 @@ int muselectcharacterlist_compare(const void* a, const void* b) {
     return result;
 }
 
+inline int MuSelctChrList::sortNames() {
+    int num = g_GameGlobal->getNumName();
+    for (int i = 0; i < num; i++) {
+        m_names[i] = i;
+    }
+    if (num > 1) {
+        qsort(m_names, num, sizeof(m_names[0]), muselectcharacterlist_compare);
+    }
+    return num;
+}
+
 // Opens the list at a place of the screen, with the cursor on a line (for the names: on a name, 0x78 for no name).
 void MuSelctChrList::open(int kind, int cursor, Vec3f* pos) {
     m_kind = kind;
     m_base->setTrans(pos);
     int num;
     if (kind == Kind_Name) {
-        num = g_GameGlobal->getNumName();
-        for (int i = 0; i < num; i++) {
-            m_names[i] = i;
-        }
-        if (num > 1) {
-            qsort(m_names, num, sizeof(m_names[0]), muselectcharacterlist_compare);
-        }
-        m_numNames = num;
+        m_numNames = sortNames();
     } else {
         m_numNames = 0;
     }
@@ -285,11 +295,6 @@ void MuSelctChrList::eraseList() {
 
 // The list starts to scroll: the line of the cursor is drawn plain until the scroll ends.
 void MuSelctChrList::scrollStart(bool up) {
-    // The animations of the window when the list scrolls up or down.
-    static MuAnimNameData sScrollAnims[2] = {
-        { 1.0f, 5.0f, false, "MenSelchrWselbase", 1 },
-        { 6.0f, 10.0f, false, "MenSelchrWselbase", 1 },
-    };
     m_base->setAnimName(&sScrollAnims[!up], false);
     MuObject* obj;
     if (m_kind == Kind_Name && m_cursor == -1) {

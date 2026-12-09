@@ -67,7 +67,7 @@ void wnDummyFighter::deactivate(bool unk) {
 void wnDummyFighter::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) {
     soKineticModule& kinetic = moduleAccesser->getKineticModule();
     wnKineticEnergyNormal& energy = dynamic_cast<wnKineticEnergyNormal&>(*kinetic.getEnergy(0));
-    energy.m_speed = Vec2f(kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(-1)));
+    energy.m_speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(-1));
     if (kind == 0) {
         moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Ground, 0);
         energy.m_accel.m_x = m_settingsGround[0][0];

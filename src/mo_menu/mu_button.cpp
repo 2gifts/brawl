@@ -343,12 +343,12 @@ void muButtonTask::initMsg(void* msgData) {
     m_work->m_msg = msg;
     msg->allocMsgBuf(0x100, 0x1D);
     msg->setMsgData(msgData);
-    MuObject* bg = m_work->m_objs[0];
-    msg->attachScnMdlSimple(0, bg->m_sceneModel, 0, 0.0625f);
+    MuObject* obj = m_work->m_objs[0];
+    msg->attachScnMdlSimple(0, obj->m_sceneModel, 0, 0.0625f);
     msg->setFontType(0, 1);
     msg->setFontColor(0, 0xFF, 0xFF, 0xFF, 0xFF);
     msg->getMessage()->setBufField34(0, 7);
-    msg->attachScnMdlSimple(1, bg->m_sceneModel, 1, 0.0625f);
+    msg->attachScnMdlSimple(1, obj->m_sceneModel, 1, 0.0625f);
     msg->getMessage()->setBufField34(1, 7);
     msg->attachScnMdlSimple(2, m_work->m_objs[6]->m_sceneModel, 0, 0.0625f);
     msg->setFontColor(2, 0, 0, 0, 0xFF);
@@ -365,10 +365,10 @@ void muButtonTask::initMsg(void* msgData) {
         msg->attachScnMdlSimple(i + 5, m_work->m_objs[9 + i]->m_sceneModel, 0, 0.0625f);
         msg->getMessage()->setBufField34(i + 5, 7);
     }
-    MuObject* list = m_work->m_objs[24];
-    msg->attachScnMdlSimple(0x11, list->m_sceneModel, 0, 0.0625f);
+    obj = m_work->m_objs[24];
+    msg->attachScnMdlSimple(0x11, obj->m_sceneModel, 0, 0.0625f);
     for (int j = 0; j < ListMax; j++) {
-        msg->attachScnMdlSimple(j + 0x12, list->m_sceneModel, j + 1, 0.0625f);
+        msg->attachScnMdlSimple(j + 0x12, obj->m_sceneModel, j + 1, 0.0625f);
         msg->setFontColor(j + 0x12, 0, 0, 0, 0xFF);
         msg->getMessage()->setBufField34(j + 0x12, 7);
     }
@@ -867,9 +867,9 @@ int muButtonTask::getPushedButton(int padNo) {
 
 void muButtonTask::initStepLoading(muButtonTask* task) {
     task->m_handles[0].readRequest("/menu/option/Button.brres", Heaps::MenuInstance, 0, 0);
-    task->m_handles[1].readRequest(g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen
-                                       ? "/menu/defaultcamera/DefaultSceneWide.brres"
-                                       : "/menu/defaultcamera/DefaultScene.brres",
+    u8 wide = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
+    task->m_handles[1].readRequest(wide ? "/menu/defaultcamera/DefaultSceneWide.brres"
+                                        : "/menu/defaultcamera/DefaultScene.brres",
                                    Heaps::MenuInstance, 0, 0);
     task->m_handles[2].readRequest("/menu/msg/button.msbin", Heaps::MenuInstance, 0, 0);
     muMenu::loadMenuSound();
@@ -1635,7 +1635,10 @@ void muButtonTask::mainStepStoredDlg(muButtonTask* task) {
 
 void muButtonTask::initStepExit(muButtonTask* task) {
     task->m_work->m_exitWait = 0x20;
-    GXColor black = nw4r::ut::Color(0, 0, 0, 0xFF);
+    GXColor color;
+    color.r = color.g = color.b = 0;
+    color.a = 0xFF;
+    GXColor black = color;
     g_efScreen->requestFill(30.0f, 7, 0x80, &black);
 }
 

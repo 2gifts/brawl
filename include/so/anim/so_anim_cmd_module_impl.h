@@ -186,7 +186,7 @@ public:
     soAnimCmdControlUnit(soAnimCmdInterpreter* interpreter, soAnimCmdAddressPackArraySeparate* pack);
 #endif
 #ifdef SO_ANIM_CMD_MODULE_IMPL_UNIT
-    soAnimCmdAddressPackConv getAddressPack(s32 index) __attribute__((never_inline));
+    soAnimCmdAddressPackConv getAddressPack(s32 index) const __attribute__((never_inline));
 #endif
 };
 static_assert(sizeof(soAnimCmdControlUnit) == 0x8, "Class is the wrong size!");

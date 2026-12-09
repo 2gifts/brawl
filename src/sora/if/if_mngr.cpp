@@ -828,7 +828,7 @@ extern "C" {
 void* fn_801B3440(void*, int, int);
 void* fn_801AB6CC(void*, int, int);
 void* __ct__8IfCenterFv(void*);
-void fn_800DD6E4(void*, void*, void*, int, int);
+void createModel__8IfCenterFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvi(void*, void*, void*, int, int);
 void setTimePos__8IfCenterFi(void*, int);
 void createPlayerLocator__8IfPlayerFPQ34nw4r3g3d7ResFilei(void*, int);
 void* __ct__8IfPlayerFi(void*, int);
@@ -877,7 +877,7 @@ void fn_800DBF08(char* self, const unsigned char* arg2) {
     }
 
     *(void**)(self + 0x44) = obj;
-    fn_800DD6E4(obj, self + 0x1c, self + 0x20,
+    createModel__8IfCenterFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvi(obj, self + 0x1c, self + 0x20,
                  *(int*)(self + 0x48), lbl_80408580[*(int*)(self + 4)]);
 
     if (*(int*)(self + 4) == 7 ||

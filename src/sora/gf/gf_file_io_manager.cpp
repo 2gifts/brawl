@@ -5,6 +5,9 @@
 #include <types.h>
 #include <new>
 
+// HYPOTHESIS: name; the replay key recorder notifies this object of sync commands.
+static gfFileIOReplayCallback s_replayCallback;
+
 int gfFileIOReplayCallback::notify_SyncCommand(u8 command, u16 value) {
     if (command != 0) {
         return 0;
@@ -43,9 +46,20 @@ gfFileIORequest* gfFileIOManager::allocRequest() {
     return result;
 }
 
+bool gfFileIOManager::freeRequest(gfFileIORequest* req) {
+    if (!m_queue1->remove(req)) {
+        m_queue2->remove(req);
+    }
+    gfFileIORequestPool* pool = m_requestPool;
+    s32 idx = req - pool->m_requests;
+    pool->m_usedBits->m_bits[idx >> 5] &= ~(1 << (idx & 0x1F));
+    req->~gfFileIORequest();
+    return true;
+}
+
 void gfFileIOManager::setSyncMode(bool enable) {
     unk98 = enable;
-    unk16 = 0;
+    m_syncCommands.clear();
     if (!unk98) {
         OSLockMutex(&m_queue1->m_mtx);
         u16 count1 = m_queue1->m_queue->getCount();

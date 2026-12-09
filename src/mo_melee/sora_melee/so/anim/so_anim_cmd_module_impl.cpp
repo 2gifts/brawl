@@ -6,6 +6,39 @@
 #include <so/so_module_accesser.h>
 #include <types.h>
 
+void soAnimCmdModuleImpl::interpretCmdAdjust(soModuleAccesser* moduleAccesser, const soAttributeFlag& attr, float frame, float endFrame) {
+    soAnimCmdInterpreter* interpreter;
+    if (attr.m_mask != 0) {
+        s32 size = m_animCmdThreads->size();
+        for (s32 i = 0; i < size; i++) {
+            soInstanceUnitFullProperty<soAnimCmdControlUnit>& unit = m_animCmdThreads->atUnitIndexFast(i);
+            soAttributeFlag flag = unit.getAttribute();
+            if ((flag.m_mask & attr.m_mask) != 0) {
+                interpreter = unit.m_element.m_animCmdInterpreter;
+                float current = interpreter->m_currentFrame;
+                float step;
+                if (current == frame) {
+                    step = 0.0f;
+                } else if (current < frame) {
+                    step = frame - current;
+                } else if (endFrame < 0.0f) {
+                    step = 0.0f;
+                } else if (current < endFrame) {
+                    step = frame + endFrame - current;
+                } else {
+                    step = fmod(current, endFrame);
+                    if (step < frame) {
+                        step = frame - step;
+                    } else {
+                        step = frame + endFrame - step;
+                    }
+                }
+                interpreter->interpretCmd(moduleAccesser, step);
+            }
+        }
+    }
+}
+
 void soAnimCmdModuleImpl::interpretCmd(s32 id, soModuleAccesser* moduleAccesser, float frame) {
     soAnimCmdControlUnit* unit = getControlUnit(id);
     if (unit != nullptr) {
@@ -42,6 +75,17 @@ void soAnimCmdModuleImpl::resetInterpreter(const soAttributeFlag& attr, soModule
             }
         }
     }
+}
+
+soAnimCmdAddressPackConv soAnimCmdControlUnit::getAddressPack(s32 index) const {
+    if (m_animCmdAddressPackArraySeparate == nullptr) {
+        return soAnimCmdAddressPackConv();
+    }
+    const soAnimCmdAddressPackConv& pack = m_animCmdAddressPackArraySeparate->at(index);
+    const acAnimCmdConv* a3 = pack.addr3;
+    const acAnimCmdConv* a2 = pack.addr2;
+    const acAnimCmdConv* a1 = pack.addr1;
+    return soAnimCmdAddressPackConv(a1, a2, a3);
 }
 
 bool soAnimCmdModuleImpl::isInterpreterAnimCmd(const soAttributeFlag& attr, s32 index) {
