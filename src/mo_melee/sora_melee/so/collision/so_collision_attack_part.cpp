@@ -1,4 +1,7 @@
+#define MT_VEC3F_IMPLICIT_ASSIGN // the offset copy moves the components as words
+#define MT_VEC3F_SCALE_XY_IN_PLACE
 #include <so/collision/so_collision_attack_part.h>
+#include <so/collision/so_collision_shield_part.h>
 #include <cl/cl_collision.h>
 
 void soCollisionAttackPart::reset() {
@@ -61,6 +64,46 @@ void soCollisionAttackPart::set(newCollision* collision) {
     }
     collision->m_targets = &m_clTargetArrayVector;
     collision->m_isInfinite = false;
+}
+
+bool soCollisionAttackPart::update(float scale, soModuleAccesser* moduleAccesser, soCollisionShieldPartUnit* unit,
+                                   int situation, u32 lr, Vec3f* startPos, Vec3f* endPos) {
+    if (m_status != Status_Inactive) {
+        float size = m_attackData.m_size;
+        if (!m_attackData.m_shapeType && !m_attackData.m_noScale) {
+            size *= scale;
+        }
+        if (startPos != NULL) {
+            fn_27_55BB8(unit, m_attackData.m_shapeType, m_status == Status_Set, startPos, endPos, size);
+        } else {
+            Vec3f offset = m_attackData.m_offsetPos;
+            if (!m_attackData.m_noScale) {
+                Vec3fScale(&offset, &offset, scale);
+            }
+            soCollisionUtil::updateCollision(moduleAccesser, unit, m_attackData.m_shapeType, m_status == Status_Set,
+                                             m_attackData.m_nodeIndex, &offset, NULL, 0, true, size, 1.0f);
+        }
+        {
+            clTarget& target = m_clTargetArrayVector.at(2);
+            target.m_0 = 1 << situation;
+        }
+        if (m_clTargetArrayVector.size() == 7) {
+            clTarget& src = m_clTargetArrayVector.at(2);
+            clTarget& dst = m_clTargetArrayVector.at(6);
+            dst.m_0 = src.m_0;
+        }
+        if (m_attackData.m_isReflectable) {
+            if (lr == 1) {
+                m_clTargetArrayVector.at(0).m_4 &= ~8;
+            } else {
+                m_clTargetArrayVector.at(0).m_4 |= 8;
+            }
+        }
+        unit->m_isUpdated = true;
+        m_status = Status_Active;
+        return true;
+    }
+    return false;
 }
 
 clTarget::clTarget() { m_4 = -1; m_0 = -1; }
