@@ -205,13 +205,24 @@ public:
     virtual void resetInterpreter(const soArray<soAnimCmdAddressPackConv>* packs, soModuleAccesser* moduleAccesser, const soAttributeFlag& attr); // 0x2C
     virtual bool isInterpreterAnimCmd(const soAttributeFlag& attr, s32 index); // 0x30
     virtual void stopInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser); // 0x34
+#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
+    // BYTES: the original vtable (lbl_27_data_8238) has a single slot between isInterpreterAnimCmd and isAnimCmdEnd,
+    // and activate/deactivate follow the destructor. Opt-in for the carved unit, whose constructor stores the
+    // secondary vtable addresses at 0x58 and 0x68.
+    void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
+#else
     virtual void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser); // 0x38
+#endif
     virtual bool isAnimCmdEnd(s32 id); // 0x3C
     virtual float getAnimCmdFrame(s32 id); // 0x40
     virtual void getCmdAddressPack(soArray<soAnimCmdAddressPackConv>* outArr, s32 index, const soAttributeFlag& attr); // 0x44
     virtual void setAddressPackList(s32 id, soAnimCmdAddressPackArraySeparate* list); // 0x48
     virtual u32 getInterpreterNum(); // 0x4C
     virtual ~soAnimCmdModule() { } // 0x50
+#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
+    virtual void activate(soModuleAccesser* moduleAccesser) = 0;
+    virtual void deactivate(soModuleAccesser* moduleAccesser) = 0;
+#endif
 #else
     virtual void registInterpreter(const soAnimCmdControlUnit& unit, const soAttributeFlag& attr);
     // HYPOTHESIS: signature from soStatusModuleImpl (frame 0 or 1 with an attribute mask of the command groups to run).
@@ -296,7 +307,7 @@ class soAnimCmdModuleImpl:
     public soStatusEventObserver,
     public soAnimCmdEventObserver
 {
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
+#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(SO_ANIM_CMD_MODULE_IMPL_CARVED)
 public:
     soAnimCmdModuleImpl(short unitId, void* controlUnits);
 #endif
@@ -331,7 +342,11 @@ public:
     virtual void resetInterpreter(const soArray<soAnimCmdAddressPackConv>* packs, soModuleAccesser* moduleAccesser, const soAttributeFlag& attr);
     virtual bool isInterpreterAnimCmd(const soAttributeFlag& attr, s32 index);
     virtual void stopInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
+#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
+    void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
+#else
     virtual void skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser);
+#endif
     virtual bool isAnimCmdEnd(s32 id);
     virtual float getAnimCmdFrame(s32 id);
     virtual void getCmdAddressPack(soArray<soAnimCmdAddressPackConv>* outArr, s32 index, const soAttributeFlag& attr);
