@@ -10150,6 +10150,88 @@ s32 VFiPFFILE_Cursor_Write_Overwrite(struct PF_VOLUME* p_vol, struct PF_FILE* p_
     return 0;
 }
 
+static inline s32 VFiPFFILE_Cursor_Write_Append(struct PF_VOLUME* p_vol, struct PF_FILE* p_file, u8* p_buf, u32 size, u32* p_size_write, u32* p_num_append) {
+    s32 err;
+    u32 written;
+    u32 sector;
+    u32 num_success;
+
+    *p_size_write = 0;
+    *p_num_append = 0;
+    err = VFiPFCLUSTER_AppendCluster(p_file, size, &num_success, &sector);
+    switch (err) { case 0: break; default: return err; }
+    p_file->cursor.sector = sector;
+    if (num_success == 0) {
+        return 0;
+    }
+    *p_num_append = num_success;
+    err = VFiPFFILE_Cursor_WriteBodySectors(p_vol, p_file, &p_buf[*p_size_write], num_success, &written);
+    *p_size_write += written;
+    return (err != 0) ? err : 0;
+}
+
+s32 VFiPFFILE_Cursor_Write(struct PF_FILE* p_file, u8* p_buf, u32 size, u32* p_size_write) {
+    struct PF_VOLUME* p_vol;
+    s32 err;
+    u32 size_write;
+    u32 num_alloc_clusters;
+    u32 append_size;
+    u32 overwrite_size;
+
+    p_file->p_sfd->ffd.p_hint = &p_file->hint;
+    *p_size_write = 0;
+    if (0xFFFFFFFF - p_file->cursor.position < size) {
+        size = 0xFFFFFFFF - p_file->cursor.position;
+        lbl_8053B248.last_error = 37;
+        p_file->p_sfd->ffd.p_vol->last_error = 37;
+        p_file->last_error = 37;
+    }
+
+    p_vol = (p_file == NULL) ? NULL : p_file->p_sfd->dir_entry.p_vol;
+
+    err = VFiPFFILE_Cursor_WriteHeadSector(p_vol, p_file, p_buf, size, &size_write);
+    *p_size_write += size_write;
+    switch (err) { case 0: break; default: return err; }
+    if (size_write >= size) {
+        return 0;
+    }
+    size -= size_write;
+
+    err = VFiPFFAT_CountAllocatedClusters(&p_file->p_sfd->ffd, p_file->cursor.position + size, &num_alloc_clusters);
+    switch (err) { case 0: break; default: return err; }
+    if (p_file->cursor.position + size > num_alloc_clusters << (p_vol->bpb.log2_bytes_per_sector + p_vol->bpb.log2_sectors_per_cluster)) {
+        append_size = p_file->cursor.position + size - (num_alloc_clusters << (p_vol->bpb.log2_bytes_per_sector + p_vol->bpb.log2_sectors_per_cluster));
+        overwrite_size = size - append_size;
+    } else {
+        overwrite_size = size;
+        append_size = 0;
+    }
+
+    while (overwrite_size != 0 && overwrite_size >= p_vol->bpb.bytes_per_sector) {
+        err = VFiPFFILE_Cursor_Write_Overwrite(p_vol, p_file, &p_buf[*p_size_write], overwrite_size, &size_write);
+        *p_size_write += size_write;
+        switch (err) { case 0: break; default: return err; }
+        overwrite_size -= size_write;
+        size -= size_write;
+    }
+
+    while (append_size != 0 && size >= p_vol->bpb.bytes_per_sector) {
+        err = VFiPFFILE_Cursor_Write_Append(p_vol, p_file, &p_buf[*p_size_write], append_size, &size_write, &overwrite_size);
+        *p_size_write += size_write;
+        switch (err) { case 0: break; default: return err; }
+        if (overwrite_size == 0) {
+            return 0;
+        }
+        append_size -= overwrite_size;
+        size -= size_write;
+    }
+
+    err = VFiPFFILE_Cursor_WriteTailSector(p_vol, p_file, &p_buf[*p_size_write], size, append_size, &size_write);
+    *p_size_write += size_write;
+    switch (err) { case 0: break; default: return err; }
+    return 0;
+}
+
 s32 VFiPFCODE_CP932_Unicode2OEM(const u16* uc_src, s8* cp932_dst) {
     s32 i;
     s32 j;
