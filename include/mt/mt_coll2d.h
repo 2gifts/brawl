@@ -91,6 +91,14 @@ public:
 class clTriangle2D {
 public:
     Vec2f m_vertices[3];
+    clTriangle2D() { }
+    // HYPOTHESIS: inline three-vertex constructor; stObsTriggerTriBeltConveyorCB builds its triangle with it (the
+    // arguments are evaluated last to first).
+    clTriangle2D(const Vec2f& p0, const Vec2f& p1, const Vec2f& p2) {
+        m_vertices[0] = p0;
+        m_vertices[1] = p1;
+        m_vertices[2] = p2;
+    }
 
     // The smallest box around the three vertices.
     void getAABBox(clAABBox2D& aabBox) const;
