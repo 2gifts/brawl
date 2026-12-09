@@ -36,6 +36,7 @@
 #include <sora_adv_stage/gr_adventure_rebirth_pos.h>
 #include <sora_adv_stage/st_adventure2.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
+#include <sora_adv_stage/st_adventure_info_emcorps.h>
 #include <sora_adv_stage/st_adventure_info_mediation.h>
 #include <st/st_enemy_id_manager.h>
 #include <st/st_positions.h>
@@ -922,6 +923,63 @@ inline void createGimmickCatapult(stAdventure2* stage, grGimmickCatapultData* da
     stage->stCommonGimmick::createGimmickCatapult(data, stage->m_fileData);
 }
 
+// HYPOTHESIS: layouts of the trigger callbacks defined in st_trigger_actor.cpp; only what the inline constructors store.
+class stActTriggerQuake : public stTriggerCB, public stActTriggerFrameCBZero {
+public:
+    grGimmickQuakeData* unkC;
+
+    stActTriggerQuake(grGimmickQuakeData* data) : unkC(data) { }
+    virtual ~stActTriggerQuake();
+    virtual void userProc();
+};
+
+struct stActTriggerStepJumpBase {
+    u32 unk8;
+
+    stActTriggerStepJumpBase(u32 value) : unk8(value) { }
+};
+
+class stActTriggerStepJump : public stTriggerCB, public stActTriggerStepJumpBase {
+public:
+    stAdventure2* unkC;
+    grAdventureSimpleStepJump* unk10;
+    bool unk14;
+    float unk18;
+    u32 unk1C;
+
+    stActTriggerStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) : stActTriggerStepJumpBase(0x18), unkC(stage), unk10(data), unk14(false), unk18(0.0f) { }
+    virtual ~stActTriggerStepJump();
+    virtual void userProc();
+};
+
+class stActTriggerEffect : public stTriggerCB, public stActTriggerFrameCBZero {
+public:
+    grGimmickEffectData* unkC;
+    bool unk10;
+    float unk14;
+    u32 unk18;
+
+    stActTriggerEffect(grGimmickEffectData* data) : unkC(data), unk10(false), unk14(0.0f), unk18(0) { }
+    virtual ~stActTriggerEffect();
+    virtual void userProc();
+    virtual void updateEnd();
+};
+
+inline void createGimmickEffect(stAdventure2* stage, grGimmickEffectData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x1A), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerEffect(data));
+}
+
+inline void createGimmickQuake(stAdventure2* stage, grGimmickQuakeData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x19), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerQuake(data));
+}
+
+inline void createGimmickStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x18), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerStepJump(stage, data));
+}
+
 // Explicit instantiations for createGimmickFunc
 template void stAdventure2::createGimmickFunc<grAdventureChangeCameraPathData, &::createGimmickChangeCameraPath>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickAdventureLadderData, &::createGimmickLadder>(u32, stDataMultiContainer*);
@@ -930,3 +988,105 @@ template void stAdventure2::createGimmickFunc<grAdventureTruckReactorData, &crea
 template void stAdventure2::createGimmickFunc<grAdventureItemReactorData, &createGimmickItemReactor>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickFrameTriggerData2, &createGimmickFrameTrigger2>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickCatapultData, &::createGimmickCatapult>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickQuakeData, &createGimmickQuake>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureSimpleStepJump, &createGimmickStepJump>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickEffectData, &createGimmickEffect>(u32, stDataMultiContainer*);
+
+void stAdventure2::getFighterStartPos(Vec3f* startPos, int fighterIndex) {
+    Stage::getFighterStartPos(startPos, fighterIndex);
+    grAdventureFighterPos* fighterPos = dynamic_cast<grAdventureFighterPos*>(getGround(1));
+    if (fighterPos != NULL) {
+        if (!fighterPos->getLocaterNodePosition(startPos, m_startPosNodeName)) {
+            return;
+        }
+    }
+}
+
+// HYPOTHESIS: a four-character resource id read from a string literal (the literal stays in .data).
+static inline u32 resMagic(const char* name) { return *reinterpret_cast<const u32*>(name); }
+
+// HYPOTHESIS: an unnamed Stage member in sora_melee stage.o that applies the adventure stage parameters.
+extern "C" void fn_27_22405C(Stage* stage, void* param);
+
+void stAdventure2::initAdventureStageParam(gfArchive* archive) {
+    void* data = archive->getData(Data_Type_Misc, 10, 0xFFFE);
+    if (data != NULL) {
+        if (m_advStageParamContainer != NULL) {
+            return;
+        }
+        m_advStageParamContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
+        if (m_advStageParamContainer->m_filedata->m_MAGIC == resMagic("ADPM")) {
+            m_advStageParam = reinterpret_cast<stAdventure2StageParam*>(m_advStageParamContainer->getData(0));
+        }
+    }
+    if (m_advData->m_flags.m_unk0 == 0 && m_advData->m_flags.m_unk1 == 0) {
+        m_advData->unk61C = 0;
+        if (m_advStageParam != NULL && m_advData != NULL) {
+            m_advData->unk61C = m_advStageParam->m_timeLimitSeconds * 60;
+        }
+    }
+    initSoundParameters();
+    fn_27_22405C(this, m_advStageParam);
+}
+
+// HYPOTHESIS: unnamed function: adKeepManager's item record.
+struct stAdventure2KeepItemEntry {
+    int m_kind;
+    int m_variation;
+    u8 m_count;
+    bool m_keep;
+};
+extern "C" void fn_8015A434(void* keepManager, stAdventure2KeepItemEntry* entry);
+
+void stAdventure2::stAdventureEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId) {
+    // HYPOTHESIS: the trigger record is filled in by the grounds; only its keep kind byte is read here.
+    struct {
+        u16 m_triggerId;
+        u8 m_flags;
+        u8 m_keepKind;
+    } triggerData;
+    triggerData.m_keepKind = stTriggerData::Keep_None;
+    u32 groundNum = getGroundNum();
+    for (u32 i = 0; i < groundNum; i++) {
+        getGround(i)->adventureEventGetItem(genParamId, reinterpret_cast<stTriggerData*>(&triggerData));
+    }
+    g_stTriggerMng->advEventGetItem(genParamId, &triggerData);
+    if (kind == 0x17 || kind == 0x33 || kind == 0xB || kind == 0x46) {
+        stAdventure2KeepItemEntry entry;
+        entry.m_kind = kind;
+        entry.m_variation = itVariation;
+        if (triggerData.m_keepKind == stTriggerData::Keep_Global || kind == 0xB) {
+            entry.m_keep = true;
+        } else {
+            entry.m_keep = false;
+        }
+        fn_8015A434(adKeepManager::getInstance(), &entry);
+    }
+}
+
+
+// HYPOTHESIS: stTriggerMng keeps a table of observers at 0x4C with its count at 0x50; getEntryEnemyCountForEmGen
+// returns how many enemies observer [index] pops at the given level.
+struct stTriggerMngObserverView {
+    u8 _0[0x4C];
+    void** m_observers;
+    u32 m_observerNum;
+};
+
+void stAdventure2::notifyTimmingGameStart() {
+    stAdventureInfoEmCorps* corps = stAdventureInfoMediation::getInstance()->getEmCorps();
+    corps->init();
+    u32 observerNum = reinterpret_cast<stTriggerMngObserverView*>(m_triggerMng)->m_observerNum;
+    u32 popCount = 0;
+    for (u32 i = 0; i < observerNum; i++) {
+        popCount += m_triggerMng->getEntryEnemyCountForEmGen(i, GmGetAdventureGameLevel());
+    }
+    if (m_advData != NULL && m_advData->m_mode == 1) {
+        corps->setEmPopCount(static_cast<u8>(popCount));
+    }
+    if (static_cast<u8>(popCount) == 0 && m_advData != NULL) {
+        if (m_advData->m_mode != 1 && m_advData->m_mode != 2 && m_advData->m_mode != 3) {
+            g_ftManager->unk6c_80 = false;
+        }
+    }
+}
