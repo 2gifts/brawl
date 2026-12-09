@@ -125,7 +125,12 @@ public:
     virtual bool isParentRefFB(u32 index) = 0;
     virtual int getParentTexResourceId(u32 index) = 0;
     virtual bool isParentEffectSyncScale(u32 index) = 0;
+#ifdef SO_LINK_MODULE_SEND_ENV_MAP_TASK_ID
+    // opt-in: soModelModuleImpl::switchEnvMap calls this slot (sendEnvMapNodes) with the owner's task id as well
+    virtual void sendEnvMapNodes(bool, int) = 0;
+#else
     virtual void sendEnvMapNodes(bool) = 0;
+#endif
     virtual bool isParentGlow(u32 index) = 0;
     virtual int getParentGlowAttack(u32 index, soCollisionAttackData*) = 0;
     virtual int getParentWeaponGlowAttack(u32 index) = 0;

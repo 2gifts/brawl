@@ -35,7 +35,7 @@ public:
     virtual void set(const T&, s32 index) = 0;
 };
 
-#if defined(SO_TEMPLATE_WEAK_510C4) || defined(SO_TEMPLATE_WEAK_8FA24)
+#if defined(SO_TEMPLATE_WEAK_510C4) || defined(SO_TEMPLATE_WEAK_8FA24) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
 // Gated: the simple manager owns the fixed view of its array (the original is a two-argument template), so the
 // fixed view sits at +8 of every simple manager and the simple members reach the array through it.
 template <class T, class U, class V>

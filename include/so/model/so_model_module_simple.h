@@ -92,7 +92,11 @@ public:
     virtual bool removeAnmObj(nw4r::g3d::ScnMdlSimple::AnmObjType type) = 0;
     virtual bool setOption(u32 option, u32 value) = 0;
     virtual bool getResMdl(nw4r::g3d::ResMdl* resMdl) = 0;
+#ifdef SO_MODEL_LOUPE_NO_UNSIGNED
+    virtual u8 getLoupeNo() = 0; // opt-in: the original returns the loupe number unsigned
+#else
     virtual s8 getLoupeNo() = 0;
+#endif
     virtual void setLoupeNo(s8) = 0;
     virtual void setVisibility(bool visibility) = 0;
     virtual void setVisibility(bool visibility, bool) = 0;
@@ -200,7 +204,11 @@ public:
     virtual bool removeAnmObj(nw4r::g3d::ScnMdlSimple::AnmObjType type);
     virtual bool setOption(u32 option, u32 value);
     virtual bool getResMdl(nw4r::g3d::ResMdl* resMdl);
+#ifdef SO_MODEL_LOUPE_NO_UNSIGNED
+    virtual u8 getLoupeNo(); // opt-in: the original returns the loupe number unsigned
+#else
     virtual s8 getLoupeNo();
+#endif
     virtual void setLoupeNo(s8);
     virtual void setVisibility(bool visibility);
     virtual void setVisibility(bool visibility, bool);

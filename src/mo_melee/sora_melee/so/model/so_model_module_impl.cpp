@@ -1,5 +1,7 @@
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #define SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY
+#define SO_MODEL_LOUPE_NO_UNSIGNED // getLoupeNo returns the loupe number unsigned
+#define SO_LINK_MODULE_SEND_ENV_MAP_TASK_ID // switchEnvMap passes the task id to the link module
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_copyefb.h>
@@ -1261,19 +1263,20 @@ void soModelModuleImpl::switchEnvMap(bool envMap) {
             }
         }
         m_isEnvMap = false;
-        m_moduleAccesser->getLinkModule().setModelConstraintAttribute(false, m_moduleAccesser->getStageObject().getTaskId());
+        m_moduleAccesser->getLinkModule().sendEnvMapNodes(false, m_moduleAccesser->getStageObject().getTaskId());
     } else {
         for (u32 i = 0; i < 2; i++) {
             soModelDrawByteCode* code = reinterpret_cast<soModelDrawByteCode*>(resMdl.GetResByteCode(g_drawByteCodeNames[i]));
             if (code != NULL) {
                 while (code->m_op != 1) {
-                    code->setMatId(code->getMatId() + half);
+                    u16 id = code->getMatId();
+                    code->setMatId(id + half);
                     code++;
                 }
             }
         }
         m_isEnvMap = true;
-        m_moduleAccesser->getLinkModule().setModelConstraintAttribute(true, m_moduleAccesser->getStageObject().getTaskId());
+        m_moduleAccesser->getLinkModule().sendEnvMapNodes(true, m_moduleAccesser->getStageObject().getTaskId());
     }
 }
 
@@ -1326,7 +1329,7 @@ void soModelModuleImpl::setLoupeNo(s8 loupeNo) {
     m_loupeNo = loupeNo;
 }
 
-s8 soModelModuleImpl::getLoupeNo() {
+u8 soModelModuleImpl::getLoupeNo() {
     return m_loupeNo;
 }
 
