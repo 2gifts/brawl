@@ -13,10 +13,18 @@ class ftOwner;
 
 // HYPOTHESIS: the entry event presenter is the first base (the fighter walks the observer list at the address of the module).
 class ftPokemonEventManageModule : public soEventPresenter<ftEntryEventObserver> {
-    u8 unkC[0x1C - 0xC];
+    // HYPOTHESIS: the constructor stores its arguments here.
+    soModuleAccesser* m_moduleAccesser;   // 0x0C
+    s32 m_entryId;                        // 0x10
+    ftPokemonStaminaModule* m_stamina;    // 0x14
+    u8 unk18[0x1C - 0x18];
 public:
     ftPokemonEventManageModule(s32 entryId, soModuleAccesser* moduleAccesser, ftPokemonStaminaModule* stamina);
     virtual ~ftPokemonEventManageModule() { }
+    // HYPOTHESIS: names from the module map comments of the old helper declarations.
+    void activate();
+    void deactivate();
+    void notifyEventPokemonTrainerUpdate();
     // HYPOTHESIS: inline presenter helpers in the style of the trainer's ftEntryEventPresenter: each tells every observer.
     void notifyEventPokemonStart(int taskId) {
         soInstanceManagerFullProperty<ftEntryEventObserver*>* list = getObserverList();
@@ -46,13 +54,10 @@ void fn_27_3689A4(ftPokemonStaminaModule* stamina);                             
 void fn_27_368AAC(ftPokemonStaminaModule* stamina);                                                   // ftPokemonStaminaModule::decStaminaAttack
 void fn_27_368AE8(ftPokemonStaminaModule* stamina);                                                   // ftPokemonStaminaModule::incStaminaDead
 void fn_27_368B30(ftPokemonStaminaModule* stamina);                                                   // ftPokemonStaminaModule::update
-void fn_27_3769FC(ftPokemonEventManageModule* eventManage);                                           // ftPokemonEventManageModule::activate
-void fn_27_376A58(ftPokemonEventManageModule* eventManage);                                           // ftPokemonEventManageModule::deactivate
 void fn_27_376A80(ftPokemonEventManageModule* eventManage, int statusKind, int prevStatusKind, soStatusData* statusData); // ::onChangeStatus
 void fn_27_377094(ftPokemonEventManageModule* eventManage);                                           // ftPokemonEventManageModule::onAttack
 void fn_27_3772A8(ftPokemonEventManageModule* eventManage);                                           // ftPokemonEventManageModule::onInflict
 void fn_27_3774AC(ftPokemonEventManageModule* eventManage);                                           // ftPokemonEventManageModule::onDamage
-void fn_27_3776C0(ftPokemonEventManageModule* eventManage);                                           // ::notifyEventPokemonTrainerUpdate
 bool fn_27_3776C8(ftPokemonEventManageModule* eventManage, Vec3f* pos, float* lr);                    // ::notifyEventPokemonRequestChange
 void fn_27_37794C(soModuleAccesser* moduleAccesser, int kind, int statusKind);                        // ftPokemonUtil::changeCommon
 void fn_27_377B30(soModuleAccesser* moduleAccesser, void* eventArg);                                  // ftPokemonUtil::finalEndCommon

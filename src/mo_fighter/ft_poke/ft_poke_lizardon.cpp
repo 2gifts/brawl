@@ -260,11 +260,11 @@ struct ftPokeLizardonLinkEvent : soLinkEventArgs {
 
 void ftPokeLizardon::onActivate() {
     fn_27_368988(&m_stamina, fn_27_112BEC(getOwner()));
-    fn_27_3769FC(&m_eventManage);
+    m_eventManage.activate();
 }
 
 void ftPokeLizardon::onDeactivate() {
-    fn_27_376A58(&m_eventManage);
+    m_eventManage.deactivate();
 }
 
 void ftPokeLizardon::onStart(int startKind) {
@@ -412,7 +412,7 @@ bool ftPokeLizardon::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
 }
 
 void ftPokeLizardon::notifyEventPokemonTrainerUpdate() {
-    fn_27_3776C0(&m_eventManage);
+    m_eventManage.notifyEventPokemonTrainerUpdate();
 }
 
 #pragma dont_inline on
