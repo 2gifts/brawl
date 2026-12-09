@@ -229,7 +229,11 @@ protected:
     }
 
     int GetNumDrawParticle(ParticleManager* pManager) {
+#ifdef NW4R_EF_DRAWSTRIPE_USE_ACTIVE_COUNT
+        return pManager->mActivityList.mNumActive;
+#else
         return pManager->mActivityList.GetNumActive();
+#endif
     }
 
     static Particle* GetElderParticle(ParticleManager* pManager,
