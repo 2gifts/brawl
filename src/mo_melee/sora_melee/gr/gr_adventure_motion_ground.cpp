@@ -1,3 +1,4 @@
+#define ST_TRIGGER_IMPL // the stTriggerCB vtable carries the three update slots (sizes the unit .data)
 #include <gr/gr_adventure_motion_ground.h>
 #include <gf/gf_model.h>
 #include <sora_adv_stage/gr_adventure_common.h>
