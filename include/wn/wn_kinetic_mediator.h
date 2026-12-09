@@ -68,7 +68,7 @@ public:
     virtual void addSpeedOutside(int type, void* speed, soModuleAccesser* acc) {
         Transactors::SpeedType::addSpeedOutside(type, speed, &m_pools, acc);
     }
-    virtual void notifyEventChangeStatus(void*, void*, void*, void*) { }
+    virtual void notifyEventChangeStatus(void*, void*, const void*, void*) { }
     virtual int getMediateNum() { return soTypeListLength<List>::value; }
 };
 

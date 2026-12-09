@@ -477,7 +477,7 @@ void soPhysicsModuleImpl::destructController() {
     }
 }
 
-void soPhysicsModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void soPhysicsModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     set2ndGravity(1.0f);
     set2ndSleep(false);
     if (unk30 != NULL) {

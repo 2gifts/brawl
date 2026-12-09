@@ -382,7 +382,7 @@ void wnDededeFollower::toShoot(Vec3f* pos, float lr, float unk1, float unk2, boo
     m_moduleAccesser->getAreaModule().setWhole(true);
 }
 
-void wnDededeFollower::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void wnDededeFollower::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     Weapon::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
     updateAttackInfoStatus();
 }
