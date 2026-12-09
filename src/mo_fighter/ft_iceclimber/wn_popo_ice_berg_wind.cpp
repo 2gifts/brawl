@@ -11,6 +11,9 @@
 #include <wn/wn_activate_desc.h>
 #include <so/so_module_accesser.h>
 #include <wn/wn_kinetic_energy_normal.h>
+#include <gf/gf_task_scheduler.h>
+#include <so/so_external_value_accesser.h>
+#include <so/so_value_accesser.h>
 
 wnPopoIceBergWind::wnPopoIceBergWind(s32 articleId, const wnArticleBuildInfo& info, const wnPopoIceBergWindData* data) :
     wnWeaponBuilder<wnPopoIceBergWindModuleAccesserBuildConfig>(
@@ -29,6 +32,49 @@ bool wnPopoIceBergWind::notifyEventCollisionAttackCheck(u32 flags) {
     return Weapon::notifyEventCollisionAttackCheck(flags);
 }
 
+
+// The wind is scaled by the two work floats set on activation (x and z from the first one) and is placed on node 9 of
+// the ice berg weapon that owns it, raised by the constant 4000 times the vertical scale.
+// BYTES: the three scale reads go through three spellings of the module accesser.
+void wnPopoIceBergWind::updateNodeSRT() {
+    soModuleAccesser* acc = m_moduleAccesser;
+    Vec3f scale(m_moduleAccesser->getWorkManageModule().getFloat(0x11000001), acc->getWorkManageModule().getFloat(0x11000002),
+                static_cast<StageObject*>(this)->m_moduleAccesser->getWorkManageModule().getFloat(0x11000001));
+    Vec3f rot = acc->getPostureModule().getRot(0);
+    StageObject* owner = dynamic_cast<StageObject*>(
+        gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Weapon, acc->getWorkManageModule().getInt(0x10000000)));
+    Vec3f pos(0.0f, 0.0f, 0.0f);
+    if (owner != NULL) {
+        Vec3f nodePos = soExternalValueAccesser::getModelModule(owner)->getNodeGlobalPosition(9, false);
+        pos.m_x = nodePos.m_x;
+        pos.m_y = nodePos.m_y;
+        pos.m_z = nodePos.m_z;
+        float height = soValueAccesser::getConstantFloat(acc, 0xfa0, 0);
+        pos.m_y += height * scale.m_y;
+    }
+    acc->getModelModule().setNodeSRT(0, &scale, &rot, &pos);
+}
+
+// The capsule offset of the attack is the attack data's offset plus the given one, which is divided by the horizontal
+// scale of the wind (when it is positive and not 1).
+void wnPopoIceBergWind::syncCapsuleSRT(int index, const Vec3f* offset) {
+    if (m_moduleAccesser->getCollisionAttackModule().isAttack(index, false)) {
+        soCollisionAttackData* data = m_moduleAccesser->getCollisionAttackModule().getData(index, false);
+        if (data != NULL) {
+            float scale = m_moduleAccesser->getWorkManageModule().getFloat(0x11000001);
+            m_moduleAccesser->getWorkManageModule().getFloat(0x11000002);
+            Vec3f pos = data->m_offsetPos;
+            Vec3f add = *offset;
+            if (scale > 0.0f && scale != 1.0f) {
+                add.m_y /= scale;
+                add.m_x /= scale;
+            }
+            Vec3fAdd(&pos, &pos, &add);
+            m_moduleAccesser->getCollisionAttackModule().setOffset(index, &pos);
+        }
+    }
+}
+
 #include <so/stageobject.h>
 // TODO: clean up, give variables real names
 namespace jj_2096C {
@@ -37,7 +83,6 @@ extern const f32 lbl_105_rodata_128;
 extern const f32 lbl_105_rodata_130;
 Vec3f* __ct__5Vec3fFfff(Vec3f*, f32, f32, f32);
 void activate__6WeaponFP14wnActivateDesc(void*, const void*);
-void fn_105_20E30(void*, int, const Vec3f*);
 struct IceClimberInitFlags { u8 first:1; u8 second:1; u8 third:1; u8 fourth:1; u8 fifth:1; u8 sixth:1; u8 seventh:1; u8 eighth:1; u8 ninth:1; u8 tenth:1; u8 reserved:6; };
 struct IceClimberInit { int resource,team,teamOwner,teamAnother,index,owner,reserved0,reserved1; Vec3f position; f32 facing; int parameter,variant,situation,status,reserved2,motion,reserved3; IceClimberInitFlags flags;
  IceClimberInit(int arg1,int arg2,f32 farg0) {
@@ -67,7 +112,7 @@ void fn_105_2096C(void* arg0,int arg1,int arg2,f32 farg0,void* arg3,const Vec3f*
  object->m_moduleAccesser->m_enumerationStart->m_collisionAttackModule->setOffset(2,&a);
  object->m_moduleAccesser->m_enumerationStart->m_collisionAttackModule->setOffset(1,&b);
  Vec3f c=*(const Vec3f*)arg3;
- fn_105_20E30(arg0,0,&c);
+ static_cast<wnPopoIceBergWind*>(arg0)->syncCapsuleSRT(0,&c);
 }
 }
 }

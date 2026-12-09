@@ -58,4 +58,6 @@ public:
     wnPopoIceBergWind(s32 articleId, const wnArticleBuildInfo& info, const wnPopoIceBergWindData* data);
     virtual ~wnPopoIceBergWind() { }
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
+    virtual void updateNodeSRT();
+    void syncCapsuleSRT(int index, const Vec3f* offset);
 };
