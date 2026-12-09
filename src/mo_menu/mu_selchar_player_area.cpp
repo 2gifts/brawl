@@ -1144,10 +1144,13 @@ static int readHandMode(muSelCharHand* hand, int* arg);
 // Closes a list the hand of this area still has open, then puts that hand back to moving.
 void muSelCharPlayerArea::forceCloseList() {
     int modeArg;
+    int* pArg = &modeArg;
+    muSelCharHand* hand;
+    int index;
     int closed = 0;
-    for (int index = 0; index < m_selCharTask->m_numPlayerAreas; ++index) {
-        muSelCharHand* hand = m_selCharTask->getHand(index);
-        int mode = readHandMode(hand, &modeArg);
+    for (index = 0; index < m_selCharTask->m_numPlayerAreas; ++index) {
+        hand = m_selCharTask->getHand(index);
+        int mode = readHandMode(hand, pArg);
         switch (mode) {
         case 5:
             if (modeArg == m_areaIdx) {

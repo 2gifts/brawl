@@ -191,7 +191,7 @@ void ScnMdlMod::EnableNodeFlag(s8* flags, u32* nodeIds, int numNodeIds) {
 extern "C" void fn_800479A8(ScnMdlMod* self, s8* flags) {
     nw4r::g3d::ResMdl model = self->m_resMdl;
     u32 count = model.GetResNodeNumEntries();
-    for (; count > 0; --count, ++flags) {
+    for (int i = 0; i < count; ++i, ++flags) {
         *flags = 0;
     }
     reinterpret_cast<ScnMdlModLayout*>(self)->mFlagScnMdlSimple &= ~4;
@@ -229,6 +229,7 @@ extern "C" void fn_8004765C(ScnMdlMod* self, nw4r::g3d::ScnMdl* src, u32* nodeId
     ScnMdlModLayout* srcLayout = reinterpret_cast<ScnMdlModLayout*>(src);
     nw4r::g3d::ResMdl dstMdl = dstLayout->mResMdl;
     u32 mtxNum = GetResMdlNumPosNrmMtx(dstMdl);
+    u32* dstAttrib;
     nw4r::math::MTX34* pWorldMtxArray;
     bool locked = false;
 
@@ -240,7 +241,7 @@ extern "C" void fn_8004765C(ScnMdlMod* self, nw4r::g3d::ScnMdl* src, u32* nodeId
         pWorldMtxArray = dstLayout->mpWorldMtxArray;
     }
 
-    u32* dstAttrib = dstLayout->mpWorldMtxAttribArray;
+    dstAttrib = dstLayout->mpWorldMtxAttribArray;
     nw4r::g3d::ResMdl srcMdl = srcLayout->mResMdl;
     nw4r::math::MTX34* srcMtx = srcLayout->mpWorldMtxArray;
     u32* srcAttrib = srcLayout->mpWorldMtxAttribArray;
