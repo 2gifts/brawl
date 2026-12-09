@@ -1600,6 +1600,79 @@ extern "C" void fn_800CA73C(muWifiInterfaceTask* self, int stage) {
     fn_80145B98(lbl_805A03A8, 0xFE);
 }
 
+// HYPOTHESIS: setRuleMastersRule stores the rule master's rule as both the cached and the current rule.
+extern "C" void fn_800CA7E8(muWifiInterfaceTask* self, muWifiInterfaceTask::Unk1000Rule* rule) {
+    self->unk1000[0] = *rule;
+    self->unk1000[1] = *rule;
+    self->unkFC9 |= 0x40;
+}
+
+// HYPOTHESIS: setGameRule stores the current rule and flags it as set.
+extern "C" void fn_800CA988(muWifiInterfaceTask* self, muWifiInterfaceTask::Unk1000Rule* rule) {
+    self->unk1000[1] = *rule;
+    self->unkFC9 |= 0x10;
+}
+
+extern const char lbl_804596A8[];
+extern const char lbl_804596FC[];
+
+// HYPOTHESIS: clearApprovalPlayers drops the own players still waiting for approval in areas 1-3.
+extern "C" void fn_800D78C0(muWifiInterfaceTask* self) {
+    int i;
+    u8 myAid = Network::getMyAID();
+    if (myAid == 0xFF) {
+        myAid = 4;
+    }
+    muWifiAIDInfo* myInfo = &self->m_aidInfos[myAid];
+    bool cleared = false;
+    for (i = 1; i < 4; i++) {
+        u8 aid = self->m_playerAreas[i].m_aid;
+        s32 kind = self->m_playerAreas[i].unk4_b24;
+        u8 local = self->m_playerAreas[i].m_localPlayer;
+        u8 unk3 = self->m_playerAreas[i].unk2[1];
+        u8 mine = Network::getMyAID();
+        if (mine == 0xFF) {
+            mine = 4;
+        }
+        if (aid == mine && kind == 3) {
+            muWifiAIDInfo::UnkPlayerSlot* slot = &myInfo->unk38Slots[local];
+            slot->unk0_b24 = 0;
+            slot->unk2 = 0x3E;
+            slot->unk3 = 0;
+            slot->m_teamColor = 0;
+            slot->unk6 = 0;
+            slot->unk1 = unk3;
+            self->m_playerAreas[i].m_aid = 0xFF;
+            self->m_playerAreas[i].m_localPlayer = 0;
+            muWifiPlayerArea* area = &self->m_playerAreas[i];
+            area->unk4_b24 = 0;
+            self->m_playerAreas[i].unk2[0] = 0;
+            self->m_playerAreas[i].unk2[1] = 0;
+            area->unk5_b7 = 0;
+            u8 reportAid = Network::getMyAID();
+            if (reportAid == 0xFF) {
+                reportAid = 4;
+            }
+            netReport(lbl_804596A8, reportAid, local);
+            cleared = true;
+        }
+    }
+    if (cleared) {
+        u8 pAid = Network::getParentAID();
+        if (pAid == 0xFF) {
+            netReport(lbl_804596FC);
+        } else {
+            u8 myAid2 = Network::getMyAID();
+            if (myAid2 == 0xFF) {
+                myAid2 = 4;
+            }
+            self->m_aidInfos[myAid2].unk56_b0_1 = 0;
+            fn_800D0AE0(self);
+            fn_80145B98(lbl_805A03A8, pAid);
+        }
+    }
+}
+
 extern const char lbl_804587CC[0x28];
 
 // HYPOTHESIS: setStageSyncFlag stores the stage sync flag of the own AID and flags the info for sending.

@@ -103,11 +103,19 @@ stTengan* stTengan::create() {
 
 stTengan::~stTengan() {
     releaseArchive();
-    gfCopyEFBMgr::getInstance()->m_104=false;
-    gfCopyEFBMgr::getInstance()->m_108=0x80;
+    {
+        gfCopyEFBMgr* copyEFB = gfCopyEFBMgr::getInstance();
+        copyEFB->m_104 = false;
+    }
+    {
+        gfCopyEFBMgr* copyEFB = gfCopyEFBMgr::getInstance();
+        copyEFB->m_108 = 0x80;
+    }
     g_gfSceneRoot->m_transformFlag.m_mask &= 0xFFFFFF;
     if (m_slow != 0xff) {
-        
+        const u8& ref = m_slow;
+        u8 copy = ref;
+        gfSlowManager::removeRequest(copy);
     }
 }
 

@@ -355,10 +355,6 @@ void grGWOilGuestAnger::setHit() {
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true> Config;
     ykNoHitNormal<Config>* yakumono = new (Heaps::StageInstance) ykNoHitNormal<Config>(&info);
     setYakumono(yakumono);
-    m_hitData = NULL;
-    m_hitSimple = NULL;
-    m_hitSet = NULL;
-    m_dataGroup = NULL;
 }
 
 // ----- the angry man -----

@@ -482,15 +482,9 @@ public:
         u8 unkA;
         u8 unkB;
         u8 unkC;
-        u16 unkE;
-        u16 unk10;
-        u16 unk12;
-        u16 unk14;
-        u16 unk16;
-        u16 unk18;
-        u16 unk1A;
-        u16 unk1C;
-        u16 unk1E;
+        // HYPOTHESIS: halfword array (noticeEndOfCharSelect fills it as six-byte player entries); its block copy
+        // moves two halfwords at a time.
+        u16 unkE[9];
         u8 unk20;
         u8 unk21;
         u16 unk22;
