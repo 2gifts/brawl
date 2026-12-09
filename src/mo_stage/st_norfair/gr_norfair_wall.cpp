@@ -139,10 +139,11 @@ void grNorfairWall::updateMove(float deltaFrame) {
             }
             if (m_state == 3) {
                 float r = randf();
-                float range = data->unk20;
+                float width = 2.0f * data->unk20;
+                float target = -data->unk20 + width * r;
                 m_speed = 0.0f;
                 m_speedPrev = 0.0f;
-                m_target = -range + (range * 2.0f) * r;
+                m_target = target;
                 m_subject.clear();
                 m_subject.m_state = 0;
                 m_subject.m_stateB = 0;
@@ -182,9 +183,8 @@ void grNorfairWall::updateMove(float deltaFrame) {
             camPos.m_z = m_subject.m_pos.m_z;
             camPos.m_x = camPos.m_x - m_speed;
             if (m_type == 0) {
-                float limitX = m_posLimitWork[1].m_x;
-                if (camPos.m_x > limitX) {
-                    camPos.m_x = limitX;
+                if (camPos.m_x > m_posLimitWork[1].m_x) {
+                    camPos.m_x = m_posLimitWork[1].m_x;
                 }
             }
             if (m_type == 1 && camPos.m_x < m_posLimitWork[0].m_x) {
@@ -203,14 +203,15 @@ void grNorfairWall::updateMove(float deltaFrame) {
                     stopped = true;
                 }
                 if (stopped == true) {
+                    float timer = data->wallPauseMin + (data->wallPauseMax - data->wallPauseMin) * randf();
                     m_state = 4;
-                    m_timer = data->wallPauseMin + (data->wallPauseMax - data->wallPauseMin) * randf();
+                    m_timer = timer;
                 }
             }
             if (m_soundStarted == 0) {
                 Vec3f soundPos;
                 getNodePosition(&soundPos, 0, m_nodeIndex);
-                if (m_speed > 0.0f && m_posLimitWork[0].m_x + 50.0f < soundPos.m_x) {
+                if (m_speed > 0.0f && soundPos.m_x > m_posLimitWork[0].m_x + 50.0f) {
                     m_soundStarted = 1;
                 }
                 if (m_speed < 0.0f && soundPos.m_x < m_posLimitWork[1].m_x - 50.0f) {
@@ -264,7 +265,7 @@ void grNorfairWall::updateMove(float deltaFrame) {
                         m_snd.stopSE(m_seHandle, 0x3C);
                     }
                     m_seHandle = -1;
-                    if ((u8)(*m_eventIDWork - 1) < 2) {
+                    if (*m_eventIDWork == 1 || *m_eventIDWork == 2) {
                         *m_eventIDWork = 0;
                     }
                     m_state = 0;
@@ -279,7 +280,7 @@ void grNorfairWall::updateMove(float deltaFrame) {
             if (m_soundStarted == 0) {
                 Vec3f soundPos;
                 getNodePosition(&soundPos, 0, m_nodeIndex);
-                if (m_speed > 0.0f && m_posLimitWork[1].m_x - 50.0f < soundPos.m_x) {
+                if (m_speed > 0.0f && soundPos.m_x > m_posLimitWork[1].m_x - 50.0f) {
                     m_soundStarted = 1;
                 }
                 if (m_speed < 0.0f && soundPos.m_x < m_posLimitWork[0].m_x + 50.0f) {

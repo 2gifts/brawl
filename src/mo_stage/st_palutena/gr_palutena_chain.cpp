@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // MATCH-ONLY: the chain links subtract their positions in fresh registers
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
 #include <memory.h>
@@ -14,6 +15,17 @@
 static inline float chainClamp(float value, float lo, float hi) {
     value = nw4r::math::FSelect(value - lo, value, lo);
     return nw4r::math::FSelect(value - hi, hi, value);
+}
+
+// HYPOTHESIS: the shared vector code tests every component against a small epsilon before it takes the length.
+static inline bool chainIsSmall(float value) {
+    bool small = false;
+    double absolute = __fabs(value);
+    float magnitude = absolute;
+    if (magnitude < 0.00001f) {
+        small = true;
+    }
+    return small;
 }
 
 grPalutenaChain* grPalutenaChain::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
@@ -87,24 +99,42 @@ void grPalutenaChain::update(float deltaFrame) {
 // The first and the last link hang from the two points of the stage; the links between sag and are pulled together so that
 // the distance between two links does not get bigger than a given length. Then the angle of every link is made.
 void grPalutenaChain::updatePos(float deltaFrame) {
-    m_pos[0].m_x = m_posGimmick[0].m_x;
-    m_pos[0].m_y = m_posGimmick[0].m_y;
-    m_pos[0].m_z = m_posGimmick[0].m_z;
-    m_pos[22].m_x = m_posGimmick[1].m_x;
-    m_pos[22].m_y = m_posGimmick[1].m_y;
-    m_pos[22].m_z = m_posGimmick[1].m_z;
+    m_pos[0] = m_posGimmick[0];
+    m_pos[22] = m_posGimmick[1];
     m_pos[22].m_z = m_pos[0].m_z;
-    Vec3f span(m_pos[22].m_x - m_pos[0].m_x, m_pos[22].m_y - m_pos[0].m_y, m_pos[22].m_z - m_pos[0].m_z);
+    Vec3f span;
+    span = m_pos[22] - m_pos[0];
     // HYPOTHESIS: the original reuses the register of the links' loop counter in the length table below, so its value is left
     // over from the passes before (only the last case, 1, ever applies after the first pass).
     u32 link;
     switch (m_chainState) {
+    case 0: {
+        float lengthSq = span.m_z * span.m_z + (span.m_x * span.m_x + span.m_y * span.m_y);
+        float length;
+        if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+            length = 0.0f;
+        } else {
+            length = lengthSq * rsqrtf(lengthSq);
+        }
+        float step = length / 22.0f;
+        float sine;
+        float cosine;
+        mtSinCosf(nw4r::math::Atan2Rad(span.m_y, span.m_x), &sine, &cosine);
+        for (u32 i = 1; i < 22; i++) {
+            m_pos[i].m_x = m_pos[i - 1].m_x + step * cosine;
+            m_pos[i].m_y = m_pos[i - 1].m_y + step * sine;
+            m_pos[i].m_z = m_pos[0].m_z;
+        }
+        m_chainState++;
+        break;
+    }
     case 1: {
         for (int i = 1; i < 22; i++) {
-            m_pos[i].m_y = m_pos[i].m_y - deltaFrame * 0.5f;
+            m_pos[i].m_y = m_pos[i].m_y - 0.5f * deltaFrame;
         }
+        u32 passNum = 6;
         for (u32 pass = 0; pass < 6; pass++) {
-            float rate = chainClamp((float)pass / 6.0f, 0.0f, 1.0f);
+            float rate = chainClamp((float)pass / (float)passNum, 0.0f, 1.0f);
             float distance;
             if (link == 0) {
                 distance = 2.0f;
@@ -124,41 +154,17 @@ void grPalutenaChain::updatePos(float deltaFrame) {
         }
         break;
     }
-    case 0: {
-        float lengthSq = span.m_z * span.m_z + (span.m_x * span.m_x + span.m_y * span.m_y);
-        float length = 0.0f;
-        if (!((float)fabs(lengthSq) <= 1.17549435e-38f)) {
-            length = lengthSq * rsqrtf(lengthSq);
-        }
-        float step = length / 22.0f;
-        float sine;
-        float cosine;
-        mtSinCosf(nw4r::math::Atan2FIdx(span.m_y, span.m_x) * 0.02454369f, &sine, &cosine);
-        for (int i = 1; i < 22; i++) {
-            m_pos[i].m_x = m_pos[i - 1].m_x + step * cosine;
-            m_pos[i].m_y = m_pos[i - 1].m_y + step * sine;
-            m_pos[i].m_z = m_pos[0].m_z;
-        }
-        m_chainState++;
-        break;
-    }
     }
     for (u32 i = 0; i < 23; i++) {
         Vec3f tangent;
         if (i == 0) {
-            tangent.m_x = m_pos[1].m_x - m_pos[0].m_x;
-            tangent.m_y = m_pos[1].m_y - m_pos[0].m_y;
-            tangent.m_z = m_pos[1].m_z - m_pos[0].m_z;
+            tangent = m_pos[i + 1] - m_pos[i];
         } else if (i == 22) {
-            tangent.m_x = m_pos[22].m_x - m_pos[21].m_x;
-            tangent.m_y = m_pos[22].m_y - m_pos[21].m_y;
-            tangent.m_z = m_pos[22].m_z - m_pos[21].m_z;
+            tangent = m_pos[i] - m_pos[i - 1];
         } else {
-            tangent.m_x = m_pos[i + 1].m_x - m_pos[i - 1].m_x;
-            tangent.m_y = m_pos[i + 1].m_y - m_pos[i - 1].m_y;
-            tangent.m_z = m_pos[i + 1].m_z - m_pos[i - 1].m_z;
+            tangent = m_pos[i + 1] - m_pos[i - 1];
         }
-        float angle = 57.29578f * (0.02454369f * nw4r::math::Atan2FIdx(tangent.m_y, tangent.m_x));
+        float angle = 57.29578f * nw4r::math::Atan2Rad(tangent.m_y, tangent.m_x);
         if (angle < 0.0f) {
             angle = angle + 360.0f;
         }
@@ -169,20 +175,23 @@ void grPalutenaChain::updatePos(float deltaFrame) {
 // Keeps link "to" at most "distance" away from link "from": it is moved along the line between them.
 void grPalutenaChain::updateChain(float deltaFrame, float distance, u32 from, u32 to) {
     bool same = false;
-    Vec3f diff(m_pos[to].m_x - m_pos[from].m_x, m_pos[to].m_y - m_pos[from].m_y, m_pos[to].m_z - m_pos[from].m_z);
-    if (fabsf(diff.m_x) < 0.00001f && fabsf(diff.m_y) < 0.00001f && fabsf(diff.m_z) < 0.00001f) {
+    Vec3f diff;
+    diff = m_pos[to] - m_pos[from];
+    if (chainIsSmall(diff.m_x) && chainIsSmall(diff.m_y) && chainIsSmall(diff.m_z)) {
         same = true;
     }
-    if (!same) {
+    if (same != true) {
         float lengthSq = diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y);
-        float length = 0.0f;
-        if (!((float)fabs(lengthSq) <= 1.17549435e-38f)) {
+        float length;
+        if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+            length = 0.0f;
+        } else {
             length = lengthSq * rsqrtf(lengthSq);
         }
-        if (distance < length) {
+        if (length > distance) {
             float sine;
             float cosine;
-            mtSinCosf(nw4r::math::Atan2FIdx(diff.m_y, diff.m_x) * 0.02454369f, &sine, &cosine);
+            mtSinCosf(nw4r::math::Atan2Rad(diff.m_y, diff.m_x), &sine, &cosine);
             m_pos[to].m_x = m_pos[from].m_x + distance * cosine;
             m_pos[to].m_y = m_pos[from].m_y + distance * sine;
             m_pos[to].m_z = m_pos[from].m_z;
