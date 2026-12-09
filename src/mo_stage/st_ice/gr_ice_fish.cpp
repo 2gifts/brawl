@@ -141,58 +141,59 @@ void grIceFish::updateActive(float deltaFrame) {
     if (timer < 0.0f) {
         m_motionTimer = 0.0f;
     }
-    u8 state = m_state;
-    if (state == 6) {
-        m_pos.m_x = *m_posXWork;
-        m_pos.m_y = m_posWork[0].m_y + 70.0f;
+    switch (m_state) {
+    case 0:
+        setMotion(1, false, true, NULL);
+        setVisibility(0);
+        float y = m_limitWork[1].m_y - 100.0f;
+        m_sePlayed = 0;
+        m_pos.m_x = 0.0f;
+        m_pos.m_y = y;
         m_pos.m_z = 0.0f;
-        g_ecMgr->setPos(m_effectHandle, &m_pos);
-        if (m_timer == 0.0f) {
-            setMotion(0, false, true, &m_motionTimer);
-            setVisibility(1);
-            u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x480006));
-            g_ecMgr->setParent(effect, m_sceneModels[0], "StgIceFish_TransN", 0);
-            m_state = 7;
-        }
-    } else if (state < 6) {
-        if (state == 1) {
-            if (*m_stateWork == 5) {
-                m_pos.m_x = *m_posXWork;
-                m_pos.m_y = m_posWork[0].m_y + 70.0f;
-                m_pos.m_z = 0.0f;
-                m_effectHandle = g_ecMgr->setEffect(static_cast<EfID>(0x480007), &m_pos);
-                Vec2f corner1;
-                Vec2f corner2;
-                corner1.m_x = m_pos.m_x - 30.0f;
-                corner1.m_y = m_pos.m_y + 30.0f;
-                corner2.m_x = m_pos.m_x + 30.0f;
-                corner2.m_y = m_pos.m_y - 30.0f;
-                m_dangerZone = g_aiMgr->setDangerZone(&corner1, &corner2, m_dangerZone, 0, 0);
-                m_timer = 45.0f;
-                m_state = 6;
-            }
-        } else if (state == 0) {
-            setMotion(1, false, true, NULL);
-            setVisibility(0);
-            m_sePlayed = 0;
-            m_pos.m_x = 0.0f;
-            m_pos.m_y = m_limitWork[1].m_y - 100.0f;
+        m_state = 1;
+        break;
+    case 1:
+        if (*m_stateWork == 5) {
+            m_pos.m_x = *m_posXWork;
+            m_pos.m_y = m_posWork[0].m_y + 70.0f;
             m_pos.m_z = 0.0f;
-            m_state = 1;
+            m_effectHandle = g_ecMgr->setEffect(static_cast<EfID>(0x480007), &m_pos);
+            Vec2f corners[2] = {
+                Vec2f(m_pos.m_x - 30.0f, m_pos.m_y + 30.0f),
+                Vec2f(m_pos.m_x + 30.0f, m_pos.m_y - 30.0f)
+            };
+            m_dangerZone = g_aiMgr->setDangerZone(&corners[0], &corners[1], m_dangerZone, 0, 0);
+            m_timer = 45.0f;
+            m_state = 6;
         }
-    } else if (state < 8) {
-        if (m_motionTimer == 0.0f) {
-            if (m_dangerZone != -1) {
-                g_aiMgr->delDangerZone(m_dangerZone);
-                m_dangerZone = -1;
+        break;
+    case 6:
+            m_pos.m_x = *m_posXWork;
+            m_pos.m_y = m_posWork[0].m_y + 70.0f;
+            m_pos.m_z = 0.0f;
+            g_ecMgr->setPos(m_effectHandle, &m_pos);
+            if (m_timer == 0.0f) {
+                setMotion(0, false, true, &m_motionTimer);
+                setVisibility(1);
+                u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x480006));
+                g_ecMgr->setParent(effect, m_sceneModels[0], "StgIceFish_TransN", 0);
+                m_state = 7;
             }
-            *m_stateWork = 0xE;
-            m_state = 0;
-        }
-        if (m_sePlayed == 0 && 10.0f <= getMotionFrame(0)) {
-            m_snd.playSE(static_cast<SndID>(0x1C8B), 0, 0, -1);
-            m_sePlayed = 1;
-        }
+        break;
+    case 7:
+            if (m_motionTimer == 0.0f) {
+                if (m_dangerZone != -1) {
+                    g_aiMgr->delDangerZone(m_dangerZone);
+                    m_dangerZone = -1;
+                }
+                *m_stateWork = 0xE;
+                m_state = 0;
+            }
+            if (m_sePlayed == 0 && getMotionFrame(0) >= 10.0f) {
+                m_snd.playSE(static_cast<SndID>(0x1C8B), 0, 0, -1);
+                m_sePlayed = 1;
+            }
+        break;
     }
 }
 

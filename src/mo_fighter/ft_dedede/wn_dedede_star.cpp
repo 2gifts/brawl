@@ -6,6 +6,8 @@
 #define WN_ARTICLE_ANIMCMD_INT
 #define FT_REL_LINK_EXTERN
 #define MT_VEC2F_CTOR_NOINLINE
+#define IP_NULL_STICK_ZERO_FIELDS
+#define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
 #define WN_EXTEND_PARAM_ACCESSER_NOINLINE
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/dedede/wn_dedede_star.h>

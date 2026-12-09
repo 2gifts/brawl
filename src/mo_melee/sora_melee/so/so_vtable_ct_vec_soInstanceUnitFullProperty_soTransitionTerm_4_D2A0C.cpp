@@ -1,5 +1,6 @@
 #pragma force_active off
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define SO_TRANSITION_TERM_DEFAULT_CTOR
 #include <so/so_array.h>
 #include <so/templates/so_instance_unit.h>
 #include <so/templates/so_array_value_soTransitionTerm.h>
