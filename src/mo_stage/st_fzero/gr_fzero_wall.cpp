@@ -226,22 +226,21 @@ static inline float fzeroClamp(float value, float lo, float hi) {
 // The hit area of the two floors: it sits below the middle of the course edge segment (between the stage's two
 // courseCol nodes) and is tilted to follow it, within limits that depend on the course section.
 void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
-    Matrix* mtx = m_mtxGimmickWork;
-    if (mtx == NULL) {
+    if (m_mtxGimmickWork == NULL) {
         return;
     }
 
-    Vec3f a(mtx[22].m[0][3], mtx[22].m[1][3], 0.0f);
-    Vec3f b(mtx[23].m[0][3], mtx[23].m[1][3], 0.0f);
+    Vec3f a(m_mtxGimmickWork[22].m[0][3], m_mtxGimmickWork[22].m[1][3], 0.0f);
+    Vec3f b(m_mtxGimmickWork[23].m[0][3], m_mtxGimmickWork[23].m[1][3], 0.0f);
     Vec3f d;
     d = b - a;
 
+    Vec3f p;
     bool tooShort = false;
     if (fzeroIsNearZero(d.m_x) && fzeroIsNearZero(d.m_y) && fzeroIsNearZero(d.m_z)) {
         tooShort = true;
     }
     if (!tooShort) {
-        Vec3f p;
         switch (*m_sceneWork) {
         case 5:
         case 6:
@@ -284,8 +283,9 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
         setOffsetAttack(&offset, 0);
     }
 
-    int index = 0xff;
-    Vec3f origin(m_pos.m_x, m_pos.m_y + 25.0f, m_pos.m_z);
+    u32 index = 0xff;
+    p = m_pos;
+    p.m_y += 25.0f;
     float tilt;
     switch (*m_sceneWork) {
     case 0:
@@ -337,7 +337,7 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
     }
 
     tooShort = false;
-    d = target - origin;
+    d = target - p;
     if (fzeroIsNearZero(d.m_x) && fzeroIsNearZero(d.m_y) && fzeroIsNearZero(d.m_z)) {
         tooShort = true;
     }
@@ -345,36 +345,32 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
         d.normalize();
         m_rot.m_x = 0.0f;
         m_rot.m_y = 0.0f;
-        float angle = nw4r::math::Atan2Deg(d.m_y, d.m_x);
-        m_rot.m_z = angle;
+        m_rot.m_z = nw4r::math::Atan2Deg(d.m_y, d.m_x);
         if (index == 0 && m_type == 5) {
-            if (angle <= 0.0f) {
-                m_rot.m_z = angle + 180.0f;
-            } else if (angle >= 0.0f) {
-                m_rot.m_z = angle - 180.0f;
+            if (m_rot.m_z <= 0.0f) {
+                m_rot.m_z += 180.0f;
+            } else if (m_rot.m_z >= 0.0f) {
+                m_rot.m_z -= 180.0f;
             }
         }
         if (index == 1 && m_type == 4) {
-            angle = m_rot.m_z;
-            if (angle <= 0.0f) {
-                m_rot.m_z = angle + 180.0f;
-            } else if (angle >= 0.0f) {
-                m_rot.m_z = angle + 180.0f;
+            if (m_rot.m_z <= 0.0f) {
+                m_rot.m_z += 180.0f;
+            } else if (m_rot.m_z >= 0.0f) {
+                m_rot.m_z += 180.0f;
             }
         }
         if (m_type == 4) {
-            angle = m_rot.m_z;
-            if (angle >= 0.0f) {
-                m_rot.m_z = fzeroClamp(angle, 180.0f - tilt, 180.0f);
-            } else if (angle <= 0.0f) {
-                m_rot.m_z = fzeroClamp(angle, -180.0f, -(180.0f - tilt));
+            if (m_rot.m_z >= 0.0f) {
+                m_rot.m_z = fzeroClamp(m_rot.m_z, 180.0f - tilt, 180.0f);
+            } else if (m_rot.m_z <= 0.0f) {
+                m_rot.m_z = fzeroClamp(m_rot.m_z, -180.0f, -(180.0f - tilt));
             }
         } else if (m_type == 5) {
-            angle = m_rot.m_z;
-            if (angle >= 0.0f) {
-                m_rot.m_z = fzeroClamp(angle, 0.0f, tilt);
-            } else if (angle <= 0.0f) {
-                m_rot.m_z = fzeroClamp(angle, -tilt, 0.0f);
+            if (m_rot.m_z >= 0.0f) {
+                m_rot.m_z = fzeroClamp(m_rot.m_z, 0.0f, tilt);
+            } else if (m_rot.m_z <= 0.0f) {
+                m_rot.m_z = fzeroClamp(m_rot.m_z, -tilt, 0.0f);
             }
         }
     }

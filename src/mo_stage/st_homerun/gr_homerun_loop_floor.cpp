@@ -46,7 +46,7 @@ void grHomerunLoopFloor::updateScroll(float deltaFrame) {
         }
         m_posFloorWork[m_index] = m_posGroundWork[m_index];
         if (m_index == 0) {
-            m_posFloorWork[m_index].m_x = m_posGroundWork[m_index].m_x - 125.0f;
+            m_posFloorWork[m_index].m_x = m_posGroundWork[0].m_x - 125.0f;
             m_posFloorWork[m_index].m_x += 37.5f;
         } else {
             m_posFloorWork[m_index] = m_posFloorWork[m_index - 1];
