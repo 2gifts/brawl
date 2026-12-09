@@ -48,6 +48,11 @@ class ResFile;
             GXTexObj m_texObjs[8];
         };
 
+        struct ResTlutObjData {
+            u32 m_flags;
+            GXTlutObj m_tlutObjs[8];
+        };
+
         class ResTexObj : public ResCommon<ResTexObjData> {
         public:
             inline ResTexObj(void* data) : ResCommon(data) {}
