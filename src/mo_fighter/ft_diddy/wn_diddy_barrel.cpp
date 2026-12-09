@@ -7,7 +7,7 @@
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define MT_VEC3F_CTOR_NOINLINE
 #define WN_KINETIC_GENERIC_BUILDER
-#define WN_KINETIC_GRAVITY_DTOR_NEVER_INLINE
+#define WN_KINETIC_GRAVITY_DTOR_NEVER_INLINE_DIDDY_BARREL_HOLDER
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE // this article owns the weak copy of the empty accesser base destructor
 #include <wn/wn_module_accesser_builder.h>

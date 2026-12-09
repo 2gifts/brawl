@@ -31,7 +31,7 @@ public:
         return *this;
     }
     virtual ~wnKineticEnergyGravity() { }
-#elif defined(WN_KINETIC_GRAVITY_DTOR_NEVER_INLINE)
+#elif defined(WN_KINETIC_GRAVITY_DTOR_NEVER_INLINE_DIDDY_BARREL_HOLDER)
     // BYTES (opt-in, Diddy Kong's barrel): the unit owns the weak destructor, which its holder calls out of line.
     virtual ~wnKineticEnergyGravity() __attribute__((never_inline)) { }
 #else
