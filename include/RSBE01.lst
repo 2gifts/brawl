@@ -20718,6 +20718,8 @@ CC008000:WGPIPE
 27,1,859EC:isFull__31soArrayNull<16soControllerImpl>CFv
 27,1,859F4:set__31soArrayNull<16soControllerImpl>FlRC16soControllerImpll
 27,1,859F8:isNull__31soArrayNull<16soControllerImpl>CFv
+27,1,85A00:at__35soArrayNull<20soTransitionTermPack>Fl
+27,1,85A7C:at__35soArrayNull<20soTransitionTermPack>CFl
 27,1,85AF8:size__35soArrayNull<20soTransitionTermPack>CFv
 27,1,85B00:shift__35soArrayNull<20soTransitionTermPack>Fv
 27,1,85B04:pop__35soArrayNull<20soTransitionTermPack>Fv
@@ -32676,6 +32678,8 @@ CC008000:WGPIPE
 27,1,227ED8:__ct__20stCollisionAttrParamFv
 27,1,227EF0:__dt__20stCollisionAttrParamFv
 27,1,227F8C:getCollisionAttrParamSet__20stCollisionAttrParamFi
+27,1,228034:getCollisionAttackData__20stCollisionAttrParamFUlP21soCollisionAttackDataPi
+27,1,22811C:setSoCollisionAttackData__20stCollisionAttrParamFP20grGimmickDamageFloorP21soCollisionAttackData
 27,1,228238:setCollisionAttrParamSet__20stCollisionAttrParamFP19stDataContainerData
 27,1,2282B0:__ct__20grGimmickDamageFloorFv
 27,1,2282B4:setCollisionAttackData__20stCollisionAttrParamFP20grGimmickDamageFloor
@@ -33138,6 +33142,7 @@ CC008000:WGPIPE
 27,1,245690:startOperator__24stOperatorFighterRebirthFv
 27,1,2456A4:resetRebirth__24stOperatorFighterRebirthFv
 27,1,245718:__dt__33stOperatorFighterRebirthAdventureFv
+27,1,246114:fighterRebirth2POnStartButton__33stOperatorFighterRebirthAdventureFv
 27,1,24628C:startOperator__33stOperatorFighterRebirthAdventureFv
 27,1,2462A0:resetRebirth__33stOperatorFighterRebirthAdventureFv
 27,1,246300:__ct__23stOperatorFighterChangeFv
@@ -33205,6 +33210,7 @@ CC008000:WGPIPE
 27,1,24A768:isSuddenDeath__19stOperatorRuleMeleeFv
 27,1,24A7F4:calcScore__19stOperatorRuleMeleeFv
 27,1,24A7F8:calcHighScore__19stOperatorRuleMeleeFv
+27,1,24C108:margeResultInfo__19stOperatorRuleMeleeFP12gmResultInfoP12gmResultInfo
 27,1,24C6D8:notifyEventSetupCorps__19stOperatorRuleMeleeFv
 27,1,24C6FC:initCorpsRule__19stOperatorRuleMeleeFP13gmGlobalCorps
 27,1,24D18C:getMyAID__7NetworkFv
@@ -33338,6 +33344,7 @@ CC008000:WGPIPE
 27,1,258258:getErrorLevel__22stOperatorInfoTrainingFv
 27,1,25859C:stopOperatorRequest__22stOperatorInfoTrainingFv
 27,1,2585A8:__sinit_\st_operator_info_training_cpp
+27,1,2585D8:__ct__23stOperatorInfoWifiMeleeFb
 27,1,2586D0:__dt__23stOperatorInfoWifiMeleeFv
 27,1,258D18:checkNetworkError__23stOperatorInfoWifiMeleeFv
 27,1,258E64:startOperator__23stOperatorInfoWifiMeleeFv
@@ -33363,6 +33370,7 @@ CC008000:WGPIPE
 27,1,25B3A8:setPlayerCursorStatus__23stOperatorInfoAdventureFUcUc
 27,1,25B458:setPlayerNameCursorStatus__23stOperatorInfoAdventureFUcUc
 27,1,25B508:setPlayerLoupeStatus__23stOperatorInfoAdventureFUcUc
+27,1,25B598:updatePlayerLoupe__23stOperatorInfoAdventureFb
 27,1,25BDC8:renderDebug__23stOperatorInfoAdventureFv
 27,1,25BDCC:stopOperatorRequest__23stOperatorInfoAdventureFv
 27,1,25BDD8:__sinit_\st_operator_info_adventure_cpp
@@ -60741,6 +60749,7 @@ CC008000:WGPIPE
 92,1,C7D8:forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i
 92,1,C868:forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i
 92,1,C870:__ct__56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>
+92,1,C87C:__sinit_\ft_donkey_cpp
 92,1,C8E0:__ct__27ftDonkeyExtendParamAccesserFv
 92,1,C928:__ct__28ftClassInfoImpl<1,8ftDonkey>Fv
 92,1,C980:__dt__28ftClassInfoImpl<1,8ftDonkey>Fv

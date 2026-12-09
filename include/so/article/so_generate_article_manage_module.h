@@ -16,7 +16,11 @@ template<class T> class soArray;
 // original enum declarations are recovered; argument counts and ABI are verified.
 class soGenerateArticleManageModule {
 public:
+#ifdef SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE // MATCH-ONLY: the implementation unit destroys this base without a call
+    virtual ~soGenerateArticleManageModule() { }
+#else
     virtual ~soGenerateArticleManageModule();
+#endif
     virtual void activate();
     virtual void deactivate(bool treatAsRemoved); // HYPOTHESIS: the flag says the owner counts as removed (seen in StageObject::deactivate)
     // HYPOTHESIS: the second argument is a pointer (the log attack info, null by default) and the third a flag: with that

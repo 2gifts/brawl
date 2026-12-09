@@ -441,7 +441,8 @@ public:
     virtual void setStageOutEffectInit();                          // TODO
 #endif
     virtual void setStageInEffectInit();                           // TODO
-#ifdef ST_ADVENTURE2_IMPL
+// ST_HELPER_STAR_WARP_FORCE: opt-in for units outside stAdventure2 that call the (bool force) form.
+#if defined(ST_ADVENTURE2_IMPL) || defined(ST_HELPER_STAR_WARP_FORCE)
     virtual bool helperStarWarp(bool force = false) { return false; }
 #else
     virtual int helperStarWarp() { return 0; }

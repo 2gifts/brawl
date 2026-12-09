@@ -303,6 +303,17 @@ struct soCollisionAttackData {
             unsigned int field_0x3c_2 : 30; // ~up to 0x3fffffff
 #ifndef SO_COLLISION_ATTACK_DATA_PLAIN_BITFIELDS
         };
+#ifdef SO_COLLISION_ATTACK_DATA_SETOFF_BITS
+        // HYPOTHESIS (opt-in, st_utility): the two bits of the set-off kind as separate flags; the stage collision
+        // attribute table fills them one at a time from the damage floor's isSetOffOn and noSetOffThru.
+        struct {
+            u32 : 32;
+            u32 : 7;
+            u32 m_setOffOn : 1;
+            u32 m_setOffThru : 1;
+            u32 : 23;
+        };
+#endif
     };
 #endif
 

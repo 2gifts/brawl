@@ -1,3 +1,5 @@
+#define SO_COLLISION_SHIELD_MODULE_IMPL_CTOR
+#define SO_COLLISION_CTOR_DTOR
 #include <gf/gf_camera.h>
 #include <so/collision/so_collision.h>
 #include <so/collision/so_collision_shield_module_impl.h>
@@ -6,6 +8,24 @@
 #include <types.h>
 
 soCollisionShieldModule::~soCollisionShieldModule() { }
+
+soCollisionShieldModuleImpl::soCollisionShieldModuleImpl(soModuleAccesser* acc, int taskId, u8 category, soArray<soCollisionShieldPart>* parts,
+                                                         soArray<soCollisionGroup>* groups, soArray<soCollisionShieldGroup>* shieldGroups,
+                                                         void* presenter, int kind, bool b) :
+    soStatusEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    soAnimCmdEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    m_moduleAccesser(acc),
+    m_partArray(parts),
+    _24(0),
+    m_collision(taskId, (gfTask::Category)category, (int)acc->getTeamModule().getTeam(), kind, groups, false) {
+    m_collisionShieldGroupArray = shieldGroups;
+    _4C = static_cast<soCollisionShieldEventObserver*>(presenter);
+    _50 = 0;
+    m_collisionOccurred = 0;
+    _52 = b;
+}
+
+soCollisionShieldModuleImpl::~soCollisionShieldModuleImpl() { }
 
 void soCollisionShieldModuleImpl::clean() {
     for (int i = 0; i < m_collisionShieldGroupArray->size(); i++) {

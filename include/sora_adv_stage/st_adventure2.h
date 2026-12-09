@@ -250,6 +250,7 @@ public:
     // HYPOTHESIS: the request carries an unsigned jump-table key.
     void requestStepJump(u32 jumpData);
     void notifyEntryDoor();
+    bool getFighterPos(int playerNo, Vec3f* outPos);
     // 0x554, five rows of four floats indexed by background layer: x scale, y scale, x/y/z offset
     // (grAdventureBackGround::setBackGround).
     const float* m_backGroundParams;

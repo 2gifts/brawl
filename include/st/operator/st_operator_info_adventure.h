@@ -28,4 +28,7 @@ public:
     virtual void updatePlayerCursor(bool);
     virtual void renderDebug();
     virtual void stopOperatorRequest();
+
+    // HYPOTHESIS: the name; updates the loupes of the Subspace HUD and the shared HUD.
+    void updatePlayerLoupe(bool active);
 };
