@@ -6943,6 +6943,83 @@ void VFSys_create_cache(VF_HANDLE_TYPE* i_handle_p, u32 i_pages, struct MEMiHeap
     }
 }
 
+extern PDM_INIT_DISK lbl_8059FE90;
+
+static inline s32 vfsys_get_empty_handle_idx(u32 count) {
+    VF_HANDLE_TYPE* handle;
+    VF_HANDLE_TYPE* end;
+    s32 idx;
+
+    if (count != 0 && lbl_805A1220 != NULL) {
+        handle = lbl_805A1220;
+    } else {
+        handle = NULL;
+    }
+    end = handle + count;
+    for (idx = 0; handle != end; handle++, idx++) {
+        if (handle->device_p == NULL) {
+            return idx;
+        }
+    }
+    return -1;
+}
+
+s32 VFSysSetDeviceNANDFlash(s32* o_handle_idx, void* i_heap_p, u32 i_size) {
+    struct MEMiHeapHead* heap;
+    u32 count;
+    VF_HANDLE_TYPE* handle_p;
+    u32 pages;
+    VF_HANDLE_DEVICE* device_p;
+    s32 idx;
+    PDM_INIT_DISK* init_disk_p;
+
+    count = lbl_805A1210;
+    idx = vfsys_get_empty_handle_idx(count);
+    if (idx < count && lbl_805A1220 != NULL) {
+        handle_p = &lbl_805A1220[idx];
+    } else {
+        handle_p = NULL;
+    }
+    *o_handle_idx = -1;
+    if (handle_p == NULL) {
+        return 0xB002;
+    }
+    init_disk_p = &((PDM_INIT_DISK*)lbl_80563280)[idx];
+    VFipf_memcpy(init_disk_p, &lbl_8059FE90, sizeof(PDM_INIT_DISK));
+    init_disk_p->ui_ext = idx;
+    if (VFipdm_open_disk(init_disk_p, &handle_p->drive.pf_disk_p) == 0) {
+        device_p = ((VF_HANDLE_DEVICE**)lbl_80563218)[idx];
+        VFipf_memset(device_p, 0, sizeof(VF_HANDLE_DEVICE));
+        device_p->status = 0;
+        device_p->sync_mode = 0;
+        device_p->type = 0;
+        handle_p->device_p = device_p;
+        *o_handle_idx = idx;
+        vfsys_clear_dev_err(handle_p);
+        if (handle_p != NULL) {
+            heap = *(struct MEMiHeapHead**)lbl_805A1218;
+            pages = 8;
+            if (i_heap_p != NULL && i_size > 0x2800) {
+                struct MEMiHeapHead* h = MEMCreateExpHeapEx(i_heap_p, i_size, 0);
+                if (h != NULL) {
+                    heap = h;
+                    pages = i_size / 0x500;
+                }
+            }
+            VFSys_create_cache(handle_p, pages, heap);
+        }
+        return 0;
+    }
+    VFipf_memset(handle_p, 0, sizeof(VF_HANDLE_TYPE));
+    if (&handle_p->drive.cache != NULL) {
+        handle_p->drive.cache.heap_handle = NULL;
+        handle_p->drive.cache.cache_pages = 0;
+        handle_p->drive.cache.pf_cache_page_p = NULL;
+        handle_p->drive.cache.pf_cache_buf_p = NULL;
+    }
+    return VFipf2_errnum();
+}
+
 s32 VFipdm_disk_open_disk(PDM_INIT_DISK* p_init_disk_tbl, PDM_DISK** pp_disk) { // VFipdm_disk_open_disk
     PDM_DISK* p_disk;
     u16 disk_no;

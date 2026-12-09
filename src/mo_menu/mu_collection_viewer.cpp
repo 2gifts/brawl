@@ -14,6 +14,39 @@
 // 0x10 bytes of the game data: two words that tell how the files of each medium are counted
 extern int lbl_80423690[4];
 
+muCollectionViewer::PanelMotionTable::PanelMotionTable(const char* nameLeft, const char* nameRight) {
+    MuAnimNameData left[11] = {
+        {0.0f, 9.0f, 0, nameLeft, 0x11},
+        {9.0f, 9.0f, 0, nameLeft, 0x11},
+        {10.0f, 15.0f, 0, nameLeft, 0x11},
+        {16.0f, 19.0f, 0, nameLeft, 0x11},
+        {20.0f, 24.0f, 0, nameLeft, 0x11},
+        {25.0f, 29.0f, 0, nameLeft, 0x11},
+        {30.0f, 30.0f, 0, nameLeft, 0x11},
+        {31.0f, 31.0f, 0, nameLeft, 0x11},
+        {31.0f, 31.0f, 0, nameLeft, 0x11},
+        {31.0f, 31.0f, 0, nameLeft, 0x11},
+        {31.0f, 31.0f, 0, nameLeft, 0x11},
+    };
+    MuAnimNameData right[11] = {
+        {0.0f, 9.0f, 0, nameRight, 0x01},
+        {9.0f, 9.0f, 0, nameRight, 0x01},
+        {10.0f, 15.0f, 0, nameRight, 0x01},
+        {16.0f, 19.0f, 0, nameRight, 0x01},
+        {20.0f, 24.0f, 0, nameRight, 0x01},
+        {25.0f, 29.0f, 0, nameRight, 0x01},
+        {30.0f, 30.0f, 0, nameRight, 0x01},
+        {31.0f, 31.0f, 0, nameRight, 0x01},
+        {32.0f, 32.0f, 0, nameRight, 0x01},
+        {33.0f, 33.0f, 0, nameRight, 0x01},
+        {34.0f, 34.0f, 0, nameRight, 0x01},
+    };
+    u8 index[11] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    memcpy(m_anim[0], left, sizeof(left));
+    memcpy(m_anim[1], right, sizeof(right));
+    memcpy(m_index, index, sizeof(index));
+}
+
 u32 muCollectionViewer::getCurFileID() {
     Work* work = m_work;
     int numFiles;
@@ -234,11 +267,7 @@ void muCollectionViewer::openWaitWnd() {
 void muCollectionViewer::beginCopy(int flag) {
     openWaitWnd();
     openEraseReportWnd();
-    int index = 2;
-    if (flag != 0) {
-        index = 0;
-    }
-    unk_64C8(index);
+    unk_64C8(flag != 0 ? ReportMsg_Copy : ReportMsg_Move);
     int state = 0xE;
     if (flag != 0) {
         state = 0xB;
@@ -3040,3 +3069,77 @@ extern "C" s32 fn_6_8174(void) {
 }
 }
 
+
+
+
+extern "C" void controlEraseConfirm__18muCollectionViewerFv(muCollectionViewer* self) {
+    muCollectionViewer::Work* work = self->m_work;
+    u8 select = work->m_eraseSelect;
+    if ((select == 0 && (self->m_input & 2)) || (self->m_input & 4) || work->m_cancelErase) {
+        self->closeEraseConfirmWnd();
+        self->m_work->m_state = 7;
+        self->addObjCore(self->m_work->m_objs[23]->m_sceneModel);
+        g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+    } else if (select != 0 && (self->m_input & 2)) {
+        self->openWaitWnd();
+        self->closeEraseConfirmWnd();
+        self->openEraseReportWnd();
+        self->unk_64C8(self->m_work->m_curMedia == 0 ? muCollectionViewer::ReportMsg_EraseConsole : muCollectionViewer::ReportMsg_EraseCard);
+        self->m_work->m_state = 0x12;
+        g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+    } else {
+        u32 repeat = work->m_repeat;
+        if (repeat & 2) {
+            if (select != 0) {
+                work->m_eraseSelect = 0;
+                self->dispEraseConfirmWndYesNo(self->m_work->m_eraseSelect);
+                g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+            }
+        } else if (repeat & 1) {
+            if (select == 0) {
+                work->m_eraseSelect = 1;
+                self->dispEraseConfirmWndYesNo(self->m_work->m_eraseSelect);
+                g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+            }
+        }
+    }
+}
+
+
+extern const u8 lbl_6_rodata_5B0[];
+extern char lbl_6_data_0[];
+
+extern "C" void slidePicCore__18muCollectionViewerFv(muCollectionViewer* self, int unk, int step) {
+    int media = self->m_work->m_curMedia;
+    u32 num = self->getNumPanel(media);
+    if (num > 1 && step != 0) {
+        int cur = self->m_work->m_numFiles;
+        int next;
+        if (self->m_work->m_panelState != 1) {
+            self->dispPreview(cur, media);
+        }
+        int target = cur + step;
+        bool wrapped = false;
+        next = (num + target) % num;
+        if (next != target) {
+            next = step < 0 ? 0 : num - 1;
+            if (cur == next) {
+                wrapped = true;
+                next = step < 0 ? num - 1 : 0;
+            }
+        }
+        self->m_work->m_numFiles = next;
+        if (!wrapped) {
+            self->setPanelStateCore(step < 0 ? muCollectionViewer::PanelState_SlidePrev : muCollectionViewer::PanelState_SlideNext, unk);
+            if (lbl_6_rodata_5B0[step < 0 ? muCollectionViewer::PanelState_SlidePrev : muCollectionViewer::PanelState_SlideNext]) {
+                self->m_work->m_msg->printf(0, lbl_6_data_0);
+                self->m_work->m_msg->printf(2, lbl_6_data_0);
+                self->erasePreviewCore();
+            }
+        } else {
+            self->dispPreview(next, media);
+        }
+        g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
+        self->unk_3194(next, num);
+    }
+}

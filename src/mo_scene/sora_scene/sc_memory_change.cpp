@@ -6,6 +6,7 @@
 #include <gm/gm_global_mode_melee.h>
 #include <mu/mu_resource_loader.h>
 #include <sc/sc_melee_local.h>
+#include <sc/sc_memory_change.h>
 #include <st/loader/st_loader_player.h>
 #include <revolution/CX/CXCompression.h>
 #include <revolution/OS/OSCache.h>
@@ -32,24 +33,6 @@ static scMemoryChangeEntry s_entryShown(0xFF, 1);
 extern scResourceLoader* lbl_1_bss_18;
 extern gfArchive* lbl_1_bss_1C;
 extern char lbl_1_data_288[];
-
-// The scene that switches the memory layout between modes (module sora_scene).
-// HYPOTHESIS: the member names; the constructor, process and the loader parts are not written yet.
-class scMemoryChange : public gfScene {
-public:
-    void* m_unk8;   // 0x08
-    int m_step;     // 0x0C
-    u8 m_unk10[2];
-    u8 m_unk12;     // 0x12
-    u8 m_unk13[0x3C - 0x13];
-
-    scMemoryChange();
-    static scMemoryChange* create();
-    virtual void start();
-    virtual s32 process();
-    virtual s32 exit();
-};
-static_assert(sizeof(scMemoryChange) == 0x3C, "Class is wrong size!");
 
 scMemoryChange* scMemoryChange::create() {
     return new (Heaps::GlobalMode) scMemoryChange();
@@ -234,4 +217,23 @@ extern "C" bool fn_1_385C(bool wait) {
         }
     }
     return true;
+}
+
+void scMemoryChange::requestPreloadCharacter(int index, u32 kind, u32 color) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    if (kind != melee->m_playersInitData[index].m_characterKind || color != (u8)melee->m_playersInitData[index].m_colorFileNo) {
+        melee->m_playersInitData[index].m_state = 0;
+        melee->m_playersInitData[index].m_characterKind = kind;
+        melee->m_playersInitData[index].m_colorFileNo = color;
+        melee->m_playersInitData[index]._0x1D[0] &= ~0x18;
+        if (g_stLoaderManager->m_loaderPlayers[index] != NULL) {
+            g_stLoaderManager->m_loaderPlayers[index]->requestOnce();
+        }
+        if (g_stLoaderManager->m_loaderPlayers[index] != NULL) {
+            g_stLoaderManager->m_loaderPlayers[index]->m_mode = stLoaderPlayer::Mode_Entry;
+        }
+        if (g_stLoaderManager->m_loaderPlayers[index] != NULL) {
+            fn_27_23BB10(g_stLoaderManager->m_loaderPlayers[index]);
+        }
+    }
 }

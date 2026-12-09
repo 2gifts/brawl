@@ -27,6 +27,40 @@ public:
 
     gfModelAnimation(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResMdl* resMdl, bool doBind, u32 animIndex, HeapType heapType);
     gfModelAnimation(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResMdl* resMdl, bool doBind, const char* animName, HeapType heapType);
+#ifdef GF_MODEL_ANIMATION_INLINE_DTOR
+    // HYPOTHESIS: the original header has this inline destructor (`delete` of an animation tests the pointer, runs
+    // this body, then frees it). Opt-in: the units written without it spell the body out before `delete`.
+    ~gfModelAnimation() {
+        if (m_anmObjChrRes != NULL) {
+            m_anmObjChrRes->Destroy();
+        }
+        if (m_anmObjVisRes != NULL) {
+            m_anmObjVisRes->Destroy();
+        }
+        if (m_anmObjTexPatRes != NULL) {
+            m_anmObjTexPatRes->Destroy();
+        }
+        if (m_anmObjTexSrtRes != NULL) {
+            m_anmObjTexSrtRes->Destroy();
+        }
+        if (m_anmObjMatClrRes != NULL) {
+            m_anmObjMatClrRes->Destroy();
+        }
+        if (m_anmObjShpRes != NULL) {
+            m_anmObjShpRes->Destroy();
+        }
+        if (m_resFile.ptr() != NULL && (u8)_spacer[0] != 0) {
+            gfHeapManager::free(m_resFile.ptr());
+            m_resFile = nw4r::g3d::ResFile();
+        }
+        m_anmObjChrRes = NULL;
+        m_anmObjVisRes = NULL;
+        m_anmObjTexPatRes = NULL;
+        m_anmObjTexSrtRes = NULL;
+        m_anmObjMatClrRes = NULL;
+        m_anmObjShpRes = NULL;
+    }
+#endif
 
     u32 getFrameCount();
     float getFrame();

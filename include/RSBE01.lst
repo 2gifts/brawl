@@ -9416,6 +9416,7 @@ CC008000:WGPIPE
 8031AB44:exitAndExportCacheImpl__5hkGskFPv
 8031AC7C:convertFeatureToClosestDistance__5hkGskCFRC9hkVector4R20hkGskClosestDistance
 8031AD4C:setAddMul4__9hkVector4FRC9hkVector4RC9hkVector4f
+8031B9FC:reduceDimensionExtended__5hkGskFv
 8031C8CC:initTriangle__10hkGskCacheFPC13hkConvexShapePC13hkConvexShapeRC11hkTransform
 8031CD64:init__10hkGskCacheFPC13hkConvexShapePC13hkConvexShapeRC11hkTransform
 8031EA40:rand01__23hkConvexPenetrationUtilFPi
@@ -9789,6 +9790,7 @@ CC008000:WGPIPE
 80354408:DWCi_EncSessionValidateResponse
 80354760:DWCi_EncSessionProgressCallback
 80354764:DWCi_EncSessionCompleteCallback
+80354B04:DWCi_EncSessionEncrypt
 803550F0:DWCi_EncSessionInitialize
 80355268:DWCi_EncSessionProcess
 80355388:DWCi_EncSessionCancel
@@ -10092,6 +10094,7 @@ CC008000:WGPIPE
 80374C18:gt2SetUnrecognizedMessageCallback
 80374C20:gt2SetConnectionData
 80374C28:gt2GetConnectionData
+80376618:gti2HandleMessage
 80376AAC:gti2HandleConnectionReset
 80376CC4:gti2HandleHostUnreachable
 803773BC:gti2SendClientChallenge
@@ -10196,6 +10199,8 @@ CC008000:WGPIPE
 8038141C:ghiDoPosting
 80381514:ghiDoWaiting
 803816E4:ghiDoReceivingStatus
+80381BB8:ghiDoReceivingHeaders
+8038215C:ghiDoReceivingFile
 803822D8:BucketNew
 80382428:BucketSet
 80382544:BucketAdd
@@ -10214,6 +10219,7 @@ CC008000:WGPIPE
 8038633C:NNBeginNegotiationWithSocket
 80386658:NNCancel
 80386C14:NNThink
+80386ED4:ProcessPingPacket
 80387450:NNProcessData
 803876B0:GOACryptInit
 8038795C:GOADecrypt
@@ -12687,6 +12693,7 @@ CC008000:WGPIPE
 1,1,808:exit__10scTutorialFv
 1,1,810:create__14scMemoryChangeFv
 1,1,9FC:start__14scMemoryChangeFv
+1,1,379C:requestPreloadCharacter__14scMemoryChangeFiUlUl
 1,1,3D44:loadResourceFullWork__16scResourceLoaderFQ25Heaps8HeapTypePCcP9gfArchivei
 1,1,3E50:isLoaded__16scResourceLoaderFv
 1,1,406C:freeResource__16scResourceLoaderFv
@@ -12955,8 +12962,10 @@ CC008000:WGPIPE
 1,1,1069C:prev__13adList<Ul,42>Fv
 1,1,106AC:eraseCurrentNode__13adList<Ul,42>Fv
 1,1,10720:create__10muMenuMainFv
+1,1,1077C:__ct__10muMenuMainFv
 1,1,10A38:init__10muMenuMainFv
 1,1,10A3C:start__10muMenuMainFv
+1,1,135E0:exitScene__10muMenuMainFi
 1,1,136A4:exit__10muMenuMainFv
 1,1,13884:create__7scMeleeFv
 1,1,13920:__ct__7scMeleeFPCc
@@ -15442,6 +15451,7 @@ CC008000:WGPIPE
 20,1,3DF0:afterOperation__8csFigureFv
 20,1,3E40:checkBonusFire__13csPathArticleFPC5Vec3fb
 20,1,3F6C:setFigureModel__8csFigureFv
+20,1,46F8:__dt__Q27utility33SafePtr<Q214IfFigureLoader5Entry>Fv
 20,1,4760:applyDestroy__8csFigureFv
 20,1,4F1C:afterOperation__7csEnemyFv
 20,1,4F6C:setEnemyModel__7csEnemyFv
@@ -15453,8 +15463,10 @@ CC008000:WGPIPE
 20,1,6DC0:debugDraw__8csFigureFv
 20,1,6DF4:userProc__29scCoinshooterDrawDownCallbackFv
 20,1,7614:__dt__13csCoinshooterFv
+20,1,77D0:removeCoinAll__13csCoinshooterFv
 20,1,78D0:removeFigureAll__13csCoinshooterFv
 20,1,7A90:removeFigureAll2__13csCoinshooterFv
+20,1,7C30:removeEnemyAll__13csCoinshooterFv
 20,1,7E58:removeMissileAll__13csCoinshooterFv
 20,1,8060:removeMissileNon0__13csCoinshooterFv
 20,1,8230:setActiveModule__13csCoinshooterFP8csModule
@@ -15463,7 +15475,10 @@ CC008000:WGPIPE
 20,1,83C8:renderDebug__13csCoinshooterFv
 20,1,8468:entryElement__13csCoinshooterFP9csElementRCi
 20,1,8470:removeElement__13csCoinshooterFP9csElement
+20,1,8478:restartFigure__13csCoinshooterFv
+20,1,8734:restartEnemy__13csCoinshooterFv
 20,1,8B5C:restartMissile__13csCoinshooterFv
+20,1,8C30:setMissile1stParam__13csCoinshooterFP9csMissile
 20,1,8D78:drawReleaseCheck__13csCoinshooterFv
 20,1,8E6C:notifyDrawDone__13csCoinshooterFv
 20,1,90B0:__dt__10gfCallBackFv
@@ -16289,11 +16304,15 @@ CC008000:WGPIPE
 27,1,170A8:detachPartialAnimChr__18soMotionModuleImplFUlb
 27,1,171D0:attachPartialAnimChr__18soMotionModuleImplFUl
 27,1,17334:setPartialRate__18soMotionModuleImplFfi
+27,1,17374:getPartialRate__18soMotionModuleImplCFi
 27,1,173A8:setPartialFrame__18soMotionModuleImplFfi
 27,1,17444:setPartialFrameSyncAnimCmd__18soMotionModuleImplFfi
+27,1,17518:getPartialFrame__18soMotionModuleImplCFi
+27,1,1754C:getPartialEndFrame__18soMotionModuleImplCFi
 27,1,17584:isEndPartial__18soMotionModuleImplFi
 27,1,175FC:isLoopedPartial__18soMotionModuleImplFi
 27,1,17674:getOtherAnimSize__18soMotionModuleImplFv
+27,1,17A9C:getOtherAnimKind__18soMotionModuleImplCFi
 27,1,17AD0:removeOtherAnim__18soMotionModuleImplFi
 27,1,17B18:setOtherAnimRate__18soMotionModuleImplFif
 27,1,17B94:getOtherAnimRate__18soMotionModuleImplFi
@@ -16302,8 +16321,15 @@ CC008000:WGPIPE
 27,1,17D0C:getOtherAnimEndFrame__18soMotionModuleImplFi
 27,1,17D88:isEndOtherAnim__18soMotionModuleImplFi
 27,1,17E00:isLoopedOtherAnim__18soMotionModuleImplFi
+27,1,18170:getTransNTranslate__18soMotionModuleImplCFv
+27,1,1858C:getTransMoveSpeed__18soMotionModuleImplCFv
+27,1,18628:get2ndTransNTranslate__18soMotionModuleImplCFv
+27,1,18A34:get2ndTransMoveSpeed__18soMotionModuleImplCFv
+27,1,18AD0:getBlendTransMoveSpeed__18soMotionModuleImplCFv
 27,1,18C40:isTransMove__18soMotionModuleImplFv
 27,1,18C58:is2ndTransMove__18soMotionModuleImplFv
+27,1,18C70:getNodeRotate__18soMotionModuleImplCFi
+27,1,18D9C:getNodeTranslate__18soMotionModuleImplCFib
 27,1,191CC:begin__18soMotionModuleImplFv
 27,1,192F0:rewind__18soMotionModuleImplFv
 27,1,1943C:turnBack__18soMotionModuleImplFv
@@ -26142,6 +26168,7 @@ CC008000:WGPIPE
 27,1,138900:setCurry__7FighterFbi
 27,1,138CBC:setHammer__7FighterFbi
 27,1,138F64:setSuperStar__7FighterFbib
+27,1,1392D4:setFlower__7FighterFbffbb
 27,1,139644:isHeartSwapEnableCondition__7FighterFv
 27,1,139730:setHeartSwap__7FighterFiib
 27,1,1398F0:touchItem__7FighterFP24soLinkTouchItemEventArgs
@@ -36191,6 +36218,9 @@ CC008000:WGPIPE
 27,1,31A00C:setGrColIndexData__31wnFoxLandMasterGroundModuleImplFPCQ231wnFoxLandMasterGroundModuleImpl11VtxNodeData
 27,1,31A014:updateVtxFromNode__31wnFoxLandMasterGroundModuleImplFUl
 27,1,31A130:getRotateYForGrCollisionMatrix__31wnFoxLandMasterGroundModuleImplFv
+27,1,31A13C:changeKinetic__32wnFoxLandMasterKineticTransactorFiP343soLineInvertHierarchy<256soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,137soTypeList<101soInstancePoolInfo<22wnKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,18soTypeListNullType>>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,1>P16soModuleAccesser
+27,1,31A1D8:changeKineticSub__32wnFoxLandMasterKineticTransactorFP343soLineInvertHierarchy<256soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,137soTypeList<101soInstancePoolInfo<22wnKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,18soTypeListNullType>>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,1>P16soModuleAccesser
+27,1,31A3D0:changeKineticSub__32wnFoxLandMasterKineticTransactorCFP343soLineInvertHierarchy<256soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,137soTypeList<101soInstancePoolInfo<22wnKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,18soTypeListNullType>>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,1>P16soModuleAccesser
 27,1,31AF40:initStatus__38wnFoxLandMasterStatusUniqProcessCommonFP16soModuleAccesser
 27,1,31B0F8:execStatus__38wnFoxLandMasterStatusUniqProcessCommonFP16soModuleAccesser
 27,1,31B6A8:execMapCorrection__38wnFoxLandMasterStatusUniqProcessCommonFP16soModuleAccesser
@@ -83683,6 +83713,7 @@ CC008000:WGPIPE
 116,1,1076C:shoot__18wnPokeLizardonRockFb
 116,1,10800:activeArticle__18wnPokeLizardonRockFP23wnPokeLizardonRockStoneP16soModuleAccesser
 116,1,10A30:__as__5Vec3fFRC5Vec3f
+116,1,10A4C:notifyEventChangeStatus__18wnPokeLizardonRockFiiP12soStatusDataP16soModuleAccesser
 116,1,10E1C:updateNodeSRT__18wnPokeLizardonRockFv
 116,1,10FA8:notifyEventAnimCmd__18wnPokeLizardonRockFP9acAnimCmdP16soModuleAccesseri
 116,1,110E8:isObserv__6WeaponFc

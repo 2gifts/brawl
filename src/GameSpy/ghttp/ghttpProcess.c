@@ -1142,7 +1142,7 @@ static GHTTPBool ghiProcessIncomingFileData(GHIConnection* connection,
 ** RECEIVING HEADERS **
 **********************/
 void ghiDoReceivingHeaders(GHIConnection* connection) {
-  char buffer[4096];
+  char* buffer;
   int bufferLen;
   GHIRecvResult result;
   GHTTPBool hasHeaders = GHTTPTrue;
@@ -1154,15 +1154,23 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
 
   // Get data.
   ////////////
+  buffer = (char*)gsimalloc(4096);
+  if (!buffer) {
+    connection->completed = GHTTPTrue;
+    connection->result = GHTTPOutOfMemory;
+    return;
+  }
   bufferLen = 4096; // buffer
   result = ghiDoReceive(connection, buffer, &bufferLen);
 
   // Handle error, no data, conn closed.
   //////////////////////////////////////
-  if (result == GHIError)
-    return;
-  if (result == GHINoData)
-    return;
+  if (result == GHIError) {
+    goto done;
+  }
+  if (result == GHINoData) {
+    goto done;
+  }
 
   // Only append data if we got data.
   ///////////////////////////////////
@@ -1172,20 +1180,22 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
     if (connection->encryptor.mEngine != GHTTPEncryptionEngine_None) {
       // Append new encrypted data to anything we've held over
       //    We have to do this because we can't decrypt partial SSL messages
-      if (!ghiAppendDataToBuffer(&connection->decodeBuffer, buffer, bufferLen))
-        return;
+      if (!ghiAppendDataToBuffer(&connection->decodeBuffer, buffer, bufferLen)) {
+        goto done;
+      }
 
       // Decrypt as much as we can
       if (!ghiDecryptReceivedData(connection)) {
         connection->completed = GHTTPTrue;
         connection->result = GHTTPEncryptionError;
-        return;
+        goto done;
       }
     } else {
       // Add the data directly to the buffer.
       ///////////////////////////////////////
-      if (!ghiAppendDataToBuffer(&connection->recvBuffer, buffer, bufferLen))
-        return;
+      if (!ghiAppendDataToBuffer(&connection->recvBuffer, buffer, bufferLen)) {
+        goto done;
+      }
     }
   }
 
@@ -1277,7 +1287,7 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
       connection->state = GHTTPReceivingStatus;
       ghiCallProgressCallback(connection, NULL, 0);
 
-      return;
+      goto done;
     }
 
     // Check for redirection.
@@ -1290,7 +1300,7 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
       if (connection->redirectCount > 10) {
         connection->completed = GHTTPTrue;
         connection->result = GHTTPFileNotFound;
-        return;
+        goto done;
       }
 
       // Find the new location.
@@ -1337,7 +1347,7 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
           }
         }
 
-        return;
+        goto done;
       }
     }
 
@@ -1365,13 +1375,13 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
         // Wow, that IS a big number
         connection->completed = GHTTPTrue;
         connection->result = GHTTPFileToBig;
-        return;
+        goto done;
       } else if (pEnd - pStart == nMaxLen) {
         // Same length, maybe a bigger number
         if (strncmp(pStart, szMaxSize, (unsigned int)(pEnd - pStart)) >= 0) {
           connection->completed = GHTTPTrue;
           connection->result = GHTTPFileToBig;
-          return;
+          goto done;
         }
       }
 
@@ -1400,7 +1410,7 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
     ///////////////////////////////////////////////////////////////////
     if ((connection->type == GHIHEAD) || (connection->type == GHIPOST)) {
       connection->completed = GHTTPTrue;
-      return;
+      goto done;
     }
 
     // We're receiving file data now.
@@ -1411,7 +1421,7 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
     /////////////////////////
     if (contentLength && !connection->totalSize) {
       connection->completed = GHTTPTrue;
-      return;
+      goto done;
     }
 
     // If any of the body has arrived, handle it.
@@ -1428,13 +1438,16 @@ void ghiDoReceivingHeaders(GHIConnection* connection) {
     connection->result = GHTTPBadResponse;
     connection->socketError = GOAGetLastError(connection->socket);
   }
+
+done:
+  gsifree(buffer);
 }
 
 /*******************
 ** RECEIVING FILE **
 *******************/
 void ghiDoReceivingFile(GHIConnection* connection) {
-  char buffer[8192];
+  char* buffer;
   int bufferLen;
   GHIRecvResult result;
   gsi_time start_time = current_time();
@@ -1442,6 +1455,13 @@ void ghiDoReceivingFile(GHIConnection* connection) {
 
   gsDebugFormat(GSIDebugCat_HTTP, GSIDebugType_State, GSIDebugLevel_Comment,
                 "Receiving File\n");
+
+  buffer = (char*)gsimalloc(8192);
+  if (!buffer) {
+    connection->completed = GHTTPTrue;
+    connection->result = GHTTPOutOfMemory;
+    return;
+  }
 
   while (!connection->completed && (running_time < connection->maxRecvTime)) {
     // Get data.
@@ -1451,10 +1471,11 @@ void ghiDoReceivingFile(GHIConnection* connection) {
 
     // Handle error, no data, conn closed.
     //////////////////////////////////////
-    if (result == GHIError)
-      return;
+    if (result == GHIError) {
+      goto done;
+    }
     if (result == GHINoData)
-      return;
+      goto done;
     if (result == GHIConnClosed) {
       // The file is done (hopefully).
       ////////////////////////////////
@@ -1463,7 +1484,7 @@ void ghiDoReceivingFile(GHIConnection* connection) {
       if (connection->totalSize > 0 &&
           connection->fileBytesReceived < connection->totalSize)
         connection->result = GHTTPFileIncomplete;
-      return;
+      goto done;
     }
 
     // Check for encryption.
@@ -1474,8 +1495,9 @@ void ghiDoReceivingFile(GHIConnection* connection) {
 
       // Append new encrypted data to anything we've held over
       //    We have to do this because we can't decrypt partial SSL messages
-      if (!ghiAppendDataToBuffer(&connection->decodeBuffer, buffer, bufferLen))
-        return;
+      if (!ghiAppendDataToBuffer(&connection->decodeBuffer, buffer, bufferLen)) {
+        goto done;
+      }
 
       // Previously decrypted parts of the file have already been handled.
       connection->recvBuffer.len = connection->recvBuffer.pos;
@@ -1484,7 +1506,7 @@ void ghiDoReceivingFile(GHIConnection* connection) {
       if (!ghiDecryptReceivedData(connection)) {
         connection->completed = GHTTPTrue;
         connection->result = GHTTPEncryptionError;
-        return;
+        goto done;
       }
 
       // Check for decrypted data.
@@ -1496,17 +1518,21 @@ void ghiDoReceivingFile(GHIConnection* connection) {
         decryptedData =
             (connection->recvBuffer.data + connection->recvBuffer.pos);
         if (!ghiProcessIncomingFileData(connection, decryptedData,
-                                        decryptedLen))
-          return;
+                                        decryptedLen)) {
+          goto done;
+        }
       }
     } else {
       // Process the data.
       ////////////////////
-      if (!ghiProcessIncomingFileData(connection, buffer, bufferLen))
-        return;
+      if (!ghiProcessIncomingFileData(connection, buffer, bufferLen)) {
+        goto done;
+      }
     }
 
     running_time = current_time() - start_time;
   }
 
+done:
+  gsifree(buffer);
 }

@@ -546,9 +546,6 @@ bool ftEntryEventObserver::notifyEventPokemonRequestChange(Vec3f*, float*) { ret
 void ftEntryEventObserver::notifyEventPokemonStart(int) { }
 void ftEntryEventObserver::notifyEventWarp() { }
 
-// Fighter::setFlower (the map name); src/mo_melee/sora_melee/ft/ft_damage_transactor_impl.cpp calls it by this stand-in name.
-extern "C" void fn_27_1392D4(Fighter* fighter, bool setStatus, float rate, float size, int unk4, bool unk5);
-
 // The Kinoko process owns these helpers; its class is declared in its source file.
 extern "C" float getFixScale__25ftStatusUniqProcessKinokoFP16soModuleAccesserii(soModuleAccesser*, int, int);
 extern "C" void fn_27_137EA4(Fighter*, int, int, int, int, float);
@@ -568,7 +565,7 @@ void Fighter::setupEquipment() {
         float duration = soValueAccesser::getConstantFloat(moduleAccesser, 0xd88, 0);
         float minimum = soValueAccesser::getConstantFloat(moduleAccesser, 0xd86, 0);
         float rate = (soValueAccesser::getConstantFloat(moduleAccesser, 0xd89, 0) - minimum) / duration;
-        fn_27_1392D4(this, true, 0.0f, rate, 1, false);
+        setFlower(true, 0.0f, rate, true, false);
     }
     if (owner->getRabbitCap() == true) {
         moduleAccesser->getItemManageModule().attachItem((itKind)0x44, 0, true);
@@ -588,7 +585,7 @@ void Fighter::standby(int removeArticles) {
     soModuleAccesser* accesser = m_moduleAccesser;
     endFinal(true, false, false);
     setMetal(false, -1.0f, -1);
-    fn_27_1392D4(this, false, 0.0f, 0.0f, 0, false);
+    setFlower(false, 0.0f, 0.0f, false, false);
     setCurry(false, -1);
     setHammer(false, 0);
     setSuperStar(false, -1, false);
@@ -614,7 +611,7 @@ void Fighter::standby(int removeArticles) {
 void Fighter::deactivate() {
     endFinal(true, false, false);
     setMetal(false, -1.0f, -1);
-    fn_27_1392D4(this, false, 0.0f, 0.0f, 0, false);
+    setFlower(false, 0.0f, 0.0f, false, false);
     setCurry(false, -1);
     setHammer(false, 0);
     setSuperStar(false, -1, false);
@@ -634,7 +631,7 @@ void Fighter::deactivate() {
         soModuleAccesser* accesser = m_moduleAccesser;
         endFinal(true, false, false);
         setMetal(false, -1.0f, -1);
-        fn_27_1392D4(this, false, 0.0f, 0.0f, 0, false);
+        setFlower(false, 0.0f, 0.0f, false, false);
         setCurry(false, -1);
         setHammer(false, 0);
         setSuperStar(false, -1, false);
@@ -3149,7 +3146,7 @@ extern "C" void fn_27_12D228(Self* self, int arg) {
 namespace jj_12D450 {
 
 extern "C" {
-void fn_27_1392D4(Fighter* self, float f1, float f2, int a, int b, int c);
+void setFlower__7FighterFbffbb(Fighter* self, bool setStatus, float rate, float size, bool unk4, bool unk5);
 void setSlow__7FighterFbiib(Fighter* self, int a, int b, int c, int d);
 }
 
@@ -3279,7 +3276,7 @@ extern "C" void startFinalCommon__7FighterFv(Fighter* arg0) {
     soModuleAccesser* acc = arg0->m_moduleAccesser;
 
     if (soValueAccesser::getConstantInt(acc, 0x59EB, 0) == 0) {
-        fn_27_1392D4(arg0, lbl_27_rodata_1048, lbl_27_rodata_1048, 0, 0, 0);
+        setFlower__7FighterFbffbb(arg0, false, lbl_27_rodata_1048, lbl_27_rodata_1048, false, false);
     }
     if (soValueAccesser::getConstantInt(acc, 0x59EC, 0) == 0) {
         ((Call2CC*)arg0)->call(0, lbl_27_rodata_1058, -1);
@@ -3449,7 +3446,7 @@ void notifyOutsideEventEndFinal__23ftOutsideEventPresenterFv(void*);
 void notifyOutsideEventFinalSlowCancel__23ftOutsideEventPresenterFv(void*);
 void exitFinal__9ftManagerFii(void*, unsigned int, int);
 void setCurry__7FighterFbi(void*, bool, int);
-void fn_27_1392D4(Self*, int, int, int, float, float);
+void setFlower__7FighterFbffbb(Self*, bool, float, float, bool, bool);
 int getConstantInt__15soValueAccesserFP16soModuleAccesserUlUl(
     soModuleAccesser*, unsigned int, unsigned int);
 float getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(
@@ -3515,7 +3512,7 @@ extern "C" void endFinal__7FighterFbbb(Self* self, unsigned int arg1, unsigned i
                     (soModuleAccesser*)accesser, 0xd89, 0);
                 float ratio = (c - b) / a;
 
-                fn_27_1392D4(self, 1, 1, 0, lbl_27_rodata_1048, ratio);
+                setFlower__7FighterFbffbb(self, true, lbl_27_rodata_1048, ratio, true, false);
             }
         }
     }
@@ -3883,7 +3880,7 @@ namespace jj_130808 {
 
 extern "C" unsigned int* getFtStatusData__20ftCommonDataAccesserCF6ftKindi(void*, unsigned int, unsigned int);
 extern "C" bool getMetal__7ftOwnerFv(ftOwner*);
-extern "C" void fn_27_1392D4(Fighter*, float, float, int, int, int);
+extern "C" void setFlower__7FighterFbffbb(Fighter*, bool, float, float, bool, bool);
 extern "C" void setHammer__7FighterFbi(Fighter*, int, int);
 extern "C" void setSlow__7FighterFbiib(Fighter*, int, int, int, int);
 extern "C" const float lbl_27_rodata_1048;
@@ -3961,7 +3958,7 @@ extern "C" void toDead__7FighterFQ37Fighter4Dead6Reason(Fighter* f, int arg) {
     float damage = a->m_enumerationStart->m_workManageModule->getFloat(0x1100000e);
     int flag = a->m_enumerationStart->m_workManageModule->isFlag(0x22000011);
     f->setMetal(getMetal__7ftOwnerFv(f->getOwner()), lbl_27_rodata_1058, -1);
-    fn_27_1392D4(f, lbl_27_rodata_1048, lbl_27_rodata_1048, 0, 0, 0);
+    setFlower__7FighterFbffbb(f, false, lbl_27_rodata_1048, lbl_27_rodata_1048, false, false);
     f->setCurry(false, -1);
     setHammer__7FighterFbi(f, 0, 0);
     f->setSuperStar(false, -1, false);
@@ -5095,7 +5092,7 @@ void notifyEventLink__11StageObjectFP15soLinkEventArgsP16soModuleAccesserP11Stag
 void linkMessageProcedure__28ftStatusUniqProcessLinkFinalFP18ftLinkFinalMessageP16soModuleAccesser(Event*,Accesser*,StageObject*,int);
 void fn_27_18FB48(Event*,Accesser*,StageObject*,int);
 void linkMessageProcedure__36ftStatusUniqProcessCaptainFinalOtherFP15soLinkEventArgsP16soModuleAccesser(Event*,Accesser*,StageObject*,int);
-void fn_27_1392D4(Fighter*,float,float,int,int,int);
+void setFlower__7FighterFbffbb(Fighter*,bool,float,float,bool,bool);
 void setHammer__7FighterFbi(Fighter*,int,int);
 void setSlow__7FighterFbiib(Fighter*,int,int,int,int);
 void* __dynamic_cast(void*,long,const void*,const void*,short);
@@ -5300,7 +5297,7 @@ extern "C" void notifyEventLink__7FighterFP15soLinkEventArgsP16soModuleAccesserP
   }
   case 9: {
    self->setMetal(false,rd[16],-1);
-   fn_27_1392D4(self,rd[12],rd[12],0,0,0);
+   setFlower__7FighterFbffbb(self,false,rd[12],rd[12],false,false);
    self->setCurry(false,-1);
    setHammer__7FighterFbi(self,0,0);
    self->setSuperStar(false,-1,false);

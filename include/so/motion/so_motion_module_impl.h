@@ -32,6 +32,15 @@ class soTransitionModule;
 
 #include <so/motion/so_motion_change_param.h>
 
+// HYPOTHESIS: in the motion module unit these getters are const members: the native code hoists their loads from
+// the object above the prologue register saves, which MWCC only does for a const this. The vtable layout is unchanged;
+// other units keep the non-const declarations (soMotionModuleNull defines them non-const).
+#ifdef SO_MOTION_MODULE_IMPL_UNIT
+#define SO_MOTION_GETTER_CONST const
+#else
+#define SO_MOTION_GETTER_CONST
+#endif
+
 class soMotionModule {
 public:
     // TODO: verify params
@@ -89,19 +98,19 @@ public:
 #else
     virtual void setPartialRate(float rate, int);
 #endif
-    virtual float getPartialRate(int);
+    virtual float getPartialRate(int) SO_MOTION_GETTER_CONST;
 #ifdef SO_MOTION_PARTIAL_INDEX_FIRST
     virtual void setPartialFrame(int part, float frame);
 #else
     virtual void setPartialFrame(float frame, int);
 #endif
     virtual void setPartialFrameSyncAnimCmd(float frame, int);
-    virtual float getPartialFrame(int);
-    virtual float getPartialEndFrame(int);
+    virtual float getPartialFrame(int) SO_MOTION_GETTER_CONST;
+    virtual float getPartialEndFrame(int) SO_MOTION_GETTER_CONST;
     virtual bool isEndPartial(int);
     virtual bool isLoopedPartial(int);
     virtual int getOtherAnimSize();
-    virtual int getOtherAnimKind(int);
+    virtual int getOtherAnimKind(int) SO_MOTION_GETTER_CONST;
     // HYPOTHESIS: the native parameter order is (layer, motion, loop, startFrame, rate); MWCC evaluates the arguments in declared order, which fixes the integer-before-float load order.
     virtual void addOtherAnim(int, u32, bool, float, float);
     virtual void addOtherAnim(float, float, int, int, int, bool);
@@ -114,15 +123,15 @@ public:
     virtual bool isEndOtherAnim(int);
     virtual bool isLoopedOtherAnim(int);
     virtual Vec3f getTransNTranslateEndFrame(int kind); // MATCH-ONLY: the SDK declares (void*, int) with a float result; the binary returns the Vec3f through the hidden pointer
-    virtual Vec3f getTransNTranslate();
+    virtual Vec3f getTransNTranslate() SO_MOTION_GETTER_CONST;
     virtual void updateTransMoveSpeed();
     virtual bool isTransMove(); // HYPOTHESIS: takes no argument (the native Pikmin caller passes none)
-    virtual Vec3f getTransMoveSpeed();
-    virtual Vec3f get2ndTransNTranslate();
+    virtual Vec3f getTransMoveSpeed() SO_MOTION_GETTER_CONST;
+    virtual Vec3f get2ndTransNTranslate() SO_MOTION_GETTER_CONST;
     virtual void update2ndTransMoveSpeed();
     virtual bool is2ndTransMove();
-    virtual Vec3f get2ndTransMoveSpeed();
-    virtual Vec3f getBlendTransMoveSpeed();
+    virtual Vec3f get2ndTransMoveSpeed() SO_MOTION_GETTER_CONST;
+    virtual Vec3f getBlendTransMoveSpeed() SO_MOTION_GETTER_CONST;
     virtual int getNum();
 #ifdef FT_FIGHTER_FIELDS
     virtual void setShareAdjustNode(int, float);
@@ -131,8 +140,8 @@ public:
 #endif
     virtual void setPartialCancelNodeData(void*);
     virtual void enablePartialCancelNode(bool);
-    virtual Vec3f getNodeRotate(int nodeId);
-    virtual Vec3f getNodeTranslate(int nodeId, bool);
+    virtual Vec3f getNodeRotate(int nodeId) SO_MOTION_GETTER_CONST;
+    virtual Vec3f getNodeTranslate(int nodeId, bool) SO_MOTION_GETTER_CONST;
     virtual Vec3f getNodeTranslate(float, int kind, int nodeId, bool);
     virtual void begin();
     virtual void rewind();
@@ -319,19 +328,19 @@ public:
 #else
     virtual void setPartialRate(float rate, int);
 #endif
-    virtual float getPartialRate(int);
+    virtual float getPartialRate(int) SO_MOTION_GETTER_CONST;
 #ifdef SO_MOTION_PARTIAL_INDEX_FIRST
     virtual void setPartialFrame(int part, float frame);
 #else
     virtual void setPartialFrame(float frame, int);
 #endif
     virtual void setPartialFrameSyncAnimCmd(float frame, int);
-    virtual float getPartialFrame(int);
-    virtual float getPartialEndFrame(int);
+    virtual float getPartialFrame(int) SO_MOTION_GETTER_CONST;
+    virtual float getPartialEndFrame(int) SO_MOTION_GETTER_CONST;
     virtual bool isEndPartial(int);
     virtual bool isLoopedPartial(int);
     virtual int getOtherAnimSize();
-    virtual int getOtherAnimKind(int);
+    virtual int getOtherAnimKind(int) SO_MOTION_GETTER_CONST;
     // HYPOTHESIS: the native parameter order is (layer, motion, loop, startFrame, rate); MWCC evaluates the arguments in declared order, which fixes the integer-before-float load order.
     virtual void addOtherAnim(int, u32, bool, float, float);
     virtual void addOtherAnim(float, float, int, int, int, bool);
@@ -344,15 +353,15 @@ public:
     virtual bool isEndOtherAnim(int);
     virtual bool isLoopedOtherAnim(int);
     virtual Vec3f getTransNTranslateEndFrame(int kind); // MATCH-ONLY: the SDK declares (void*, int) with a float result; the binary returns the Vec3f through the hidden pointer
-    virtual Vec3f getTransNTranslate();
+    virtual Vec3f getTransNTranslate() SO_MOTION_GETTER_CONST;
     virtual void updateTransMoveSpeed();
     virtual bool isTransMove(); // HYPOTHESIS: takes no argument (the native Pikmin caller passes none)
-    virtual Vec3f getTransMoveSpeed();
-    virtual Vec3f get2ndTransNTranslate();
+    virtual Vec3f getTransMoveSpeed() SO_MOTION_GETTER_CONST;
+    virtual Vec3f get2ndTransNTranslate() SO_MOTION_GETTER_CONST;
     virtual void update2ndTransMoveSpeed();
     virtual bool is2ndTransMove();
-    virtual Vec3f get2ndTransMoveSpeed();
-    virtual Vec3f getBlendTransMoveSpeed();
+    virtual Vec3f get2ndTransMoveSpeed() SO_MOTION_GETTER_CONST;
+    virtual Vec3f getBlendTransMoveSpeed() SO_MOTION_GETTER_CONST;
     virtual int getNum();
 #ifdef FT_FIGHTER_FIELDS
     virtual void setShareAdjustNode(int, float);
@@ -361,8 +370,8 @@ public:
 #endif
     virtual void setPartialCancelNodeData(void*);
     virtual void enablePartialCancelNode(bool);
-    virtual Vec3f getNodeRotate(int nodeId);
-    virtual Vec3f getNodeTranslate(int nodeId, bool);
+    virtual Vec3f getNodeRotate(int nodeId) SO_MOTION_GETTER_CONST;
+    virtual Vec3f getNodeTranslate(int nodeId, bool) SO_MOTION_GETTER_CONST;
     virtual Vec3f getNodeTranslate(float, int kind, int nodeId, bool);
     virtual void begin();
     virtual void rewind();
