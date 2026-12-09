@@ -12296,6 +12296,7 @@ mo_melee/sora_melee/st/st_operator_info.cpp:
 mo_melee/sora_melee/st/st_operator_info_melee.cpp:
 	.text       start:0x00256A08 end:0x00257598
 	.ctors      start:0x000002E8 end:0x000002EC
+	.bss        start:0x000059E0 end:0x000059E8
 
 mo_melee/sora_melee/st/st_operator_info_training.cpp:
 	.text       start:0x002575E4 end:0x002585D8

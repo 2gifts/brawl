@@ -7,6 +7,9 @@
 #define FT_IKE_ARTICLE_POOLS
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_DOL_ARRAY_295_WHOLE
+#define FT_KINETIC_IMPL_DTOR_INLINE
+#define FT_ARTICLE_MEDIATOR_DTOR_INLINE
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_class_info_impl.h>
 #include <ft/ike/ft_ike.h>
@@ -20,6 +23,7 @@
 #include <so/so_slow.h>
 #include <gf/gf_task_scheduler.h>
 #include <it/item.h>
+#include <it/it_gen_archive.h>
 #include <so/so_external_value_accesser.h>
 #include <ft/ft_external_value_accesser.h>
 
@@ -120,6 +124,10 @@ extern soStatusUniqProcess lbl_27_bss_8A44;
 }
 
 ftIkeExtendParamAccesser g_ftIkeExtendParamAccesser;
+
+// HYPOTHESIS: the item generation sheets of no stage (0xff) at levels 0 and 1, as in the Enemy unit; nothing here reads them.
+static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
+static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 
 ftClassInfoImpl<Fighter_Ike, ftIke> g_ftClassInfoIke;
 
@@ -352,7 +360,7 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftIkeInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftIkeInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
+
 
 // Resource-id accesser teardown is an empty out-of-line definition (same as ft_marth.cpp).
 #pragma dont_inline on
@@ -371,15 +379,7 @@ extern "C" {
 u8 fn_119_58E4(u8* p) { return *(u8*)(p + 0x4); }
 void fn_119_7610() {}
 int fn_119_91E4() { return 0; }
-void fn_119_9698() {}
-void fn_119_969C() {}
-void fn_119_96A0() {}
-void fn_119_96A4() {}
-int fn_119_96A8() { return 0; }
-void fn_119_96EC() {}
-void fn_119_96F0() {}
-void fn_119_96F4() {}
-void fn_119_96F8() {}
+
 int fn_119_9714() { return 0; }
 int fn_119_9728() { return 0; }
 int fn_119_9730() { return 0; }
@@ -427,17 +427,13 @@ void ftIke::sendFinalFinishEvent(soModuleAccesser* moduleAccesser) {
 }
 
 // Status-change override: entering status 0x126 first sends the final-finish event, then forwards to Fighter.
-extern "C" {
-
-void fn_119_8F90(Fighter* p, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftIke::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     switch (statusKind) {
     case 0x126:
-        static_cast<ftIke*>(p)->sendFinalFinishEvent(moduleAccesser);
+        sendFinalFinishEvent(moduleAccesser);
         break;
     }
-    p->Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
-}
-
+    Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
 }
 
 // Placeholders for weak inline methods of library classes (their names exist in sora_melee, so the REL copies cannot be renamed): the shim calls the inline method.
@@ -463,22 +459,10 @@ Vec2f fn_119_B7A4(soKineticEnergyNormal* p) { return p->soKineticEnergyNormal::g
 
 }
 
-// Fighter event thunks: adjust `this` back to the Fighter base, then tail-call the Fighter method.
-extern "C" {
-void fn_119_C774(u8* self, soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4) { ((Fighter*)(self - 0x54))->Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4); }
-void fn_119_C77C(u8* self, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x64))->Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser); }
-bool fn_119_C784(u8* self, u32 flags) { return ((Fighter*)(self - 0x7C))->Fighter::notifyEventCollisionAttackCheck(flags); }
-bool fn_119_C78C(u8* self) { return ((Fighter*)(self - 0x94))->Fighter::notifyEventCollisionShieldCheck(); }
-bool fn_119_C79C(u8* self) { return ((Fighter*)(self - 0xB8))->Fighter::notifyEventCollisionSearchCheck(); }
-void fn_119_C7A4(u8* self, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xB8))->Fighter::notifyEventCollisionSearch(collisionLog, moduleAccesser); }
-void fn_119_C7AC(u8* self, soDamage* damage, bool unk2, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0xE8))->Fighter::notifyEventOnDamage(damage, unk2, moduleAccesser); }
-void fn_119_C794(u8* self, soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { ((Fighter*)(self - 0x94))->Fighter::notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser); }
-} // extern "C"
-
 // Leaf functions shared with other fighter modules (same module-map names and bodies).
 extern "C" {
 void* fn_119_1E6C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_119_34B8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+
 void* fn_119_34F8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_119_3538(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 } // extern "C"
@@ -661,15 +645,16 @@ void* __dynamic_cast(void*, long, const void*, const void*, short);
 void sub__5Vec3fFPC5Vec3fP5Vec3f(const Vec3f*, const Vec3f*, Vec3f*);
 float length__5Vec3fFv(Vec3f*);
 void __ct__19soLinkEventIkeFinalFii(IkeEvent*, int, int);
-int getLoopDamageMotionVariation__5ftIkeFv(void*);
+
 Vec3f getFinalTargetPosBaseWork__5ftIkeFP16soModuleAccesser(soModuleAccesser*);
 float getTargetLr__27ftIkeStatusUniqProcessFinalFP5Vec3fP5Vec3fP16soModuleAccesser(Vec3f*, Vec3f*, soModuleAccesser*);
-void notifyEventCollisionAttackCheck__7FighterFUl(void*, int);
+}
 }
 
-extern "C" void fn_119_8398(void* self, int arg) {
-    const float* constants = lbl_119_rodata_0;
-    soModuleAccesser* accesser = *(soModuleAccesser**)((char*)self + 0x60);
+bool ftIke::notifyEventCollisionAttackCheck(u32 flags) {
+    using namespace jj_8398;
+    const float* constants = jj_8398::lbl_119_rodata_0;
+    soModuleAccesser* accesser = m_moduleAccesser;
 
     if (accesser->getWorkManageModule().isFlag(0x22000014)) {
         if (accesser->getStatusModule().getStatusKind() == 0x116 ||
@@ -687,7 +672,7 @@ extern "C" void fn_119_8398(void* self, int arg) {
                 gfTask* task = gfTaskScheduler::getInstance()->getTaskById(
                     (gfTask::Category)10, i[ids]);
                 StageObject* object = (StageObject*)__dynamic_cast(
-                    task, 0x3c, __RTTI__11StageObject, __RTTI__6gfTask, 1);
+                    task, 0x3c, jj_8398::__RTTI__11StageObject, jj_8398::__RTTI__6gfTask, 1);
                 Vec3f target = soExternalValueAccesser::getPos(object);
                 Vec3f delta;
                 sub__5Vec3fFPC5Vec3fP5Vec3f(&target, &position, &delta);
@@ -744,7 +729,7 @@ extern "C" void fn_119_8398(void* self, int arg) {
                 accesser->getLinkModule().link(6, i[ids]);
 
                 if (accesser->getWorkManageModule().isFlag(0x22000018))
-                    event.target = getLoopDamageMotionVariation__5ftIkeFv(self);
+                    event.target = getLoopDamageMotionVariation();
 
                 if (i == 0) {
                     accesser->getWorkManageModule().setFloat(
@@ -773,8 +758,7 @@ extern "C" void fn_119_8398(void* self, int arg) {
         accesser->getWorkManageModule().offFlag(0x22000014);
     }
 
-    notifyEventCollisionAttackCheck__7FighterFUl(self, arg);
-}
+    return Fighter::notifyEventCollisionAttackCheck(flags);
 }
 
 // TODO: clean up, give variables real names
@@ -786,15 +770,6 @@ extern "C" void sub__5Vec3fFPC5Vec3fP5Vec3f(const Vec3f* lhs, const Vec3f* rhs, 
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_C604 {
-extern "C" void fn_119_C604(void *p1, unsigned int p2, unsigned int p3)
-{
-    unsigned int *p = (unsigned int *)p1;
-    p[0] = p2;
-    p[1] = p3;
-}
-}
 
 void operator delete(void*);
 // TODO: clean up, give variables real names

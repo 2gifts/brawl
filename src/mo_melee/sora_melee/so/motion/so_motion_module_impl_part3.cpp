@@ -211,6 +211,12 @@ void soMotionModuleImpl::setAnmObjChrBlend(void* blend) {
 
 void soMotionModuleImpl::setCheckTexBind() {}
 
+void* soMotionModuleImpl::setAnimObjCacheModule(void* cache) {
+    soMotionAnimObjCacheModuleIface* prev = motionExt(this)->animObjCache;
+    motionExt(this)->animObjCache = static_cast<soMotionAnimObjCacheModuleIface*>(cache);
+    return prev;
+}
+
 void* soMotionModuleImpl::getLastMotionTransitionInfo() {
     return m_transitionModule->getLastTransitionInfo();
 }

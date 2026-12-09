@@ -25,7 +25,12 @@ public:
     virtual int getNodeTaskId(u8);
     virtual bool isNodeDamageReaction(u8);
     virtual bool isNodeDamageCaptureCut(u8);
+#ifdef SO_LINK_LOUPE_NO_INT
+    // MATCH-ONLY: the null module returns a u8 loaded with lbz; Weapon::attachInstance keeps the result unextended (int).
+    virtual int getParentModelLoupeNo(u32 index);
+#else
     virtual s8 getParentModelLoupeNo(u32 index);
+#endif
     virtual bool chkLinkStop();
     virtual void toLinkStop();
     virtual void leaveLinkStop();

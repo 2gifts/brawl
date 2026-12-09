@@ -68,3 +68,26 @@ void VC_launch(const char* title, int duration)
     OSReport(lbl_80423958, partitionId, title);
     fn_801DB2B8(((u64)lbl_8059C778 << 32) | lbl_8059C77C, 0, encoded, 0);
 }
+
+void vcBootParam::init(int argc, const char* argv[])
+{
+    if (argc != 2) {
+        m_arg0 = 0;
+    } else {
+        m_arg0 = argv[0];
+        const char* src = argv[1];
+        char* out = m_data;
+        u32 len = strlen(src);
+        if (len <= 0x4C) {
+            char key = src[0];
+            out[0] = key;
+            for (int i = 1; i < len; i++) {
+                out[i] = src[i] - key;
+            }
+        }
+        // HYPOTHESIS: a copy of the four bytes after the key, terminated (left unused in this build).
+        char buf[5];
+        memcpy(buf, m_data + 1, 4);
+        buf[4] = 0;
+    }
+}

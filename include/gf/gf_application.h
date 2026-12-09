@@ -9,7 +9,13 @@
 #include <types.h>
 
 struct vcBootParam {
-    u8 unk0[0x54];
+    union {
+        u8 unk0[0x54];
+        struct {
+            const char* m_arg0; // 0x0 HYPOTHESIS: argv[0], or null when the launch carried no parameter string
+            char m_data[0x50]; // 0x4 HYPOTHESIS: the decoded launch parameters (the first byte is the key)
+        };
+    };
     void init(int argc, const char* argv[]);
 };
 // TODO size assertion

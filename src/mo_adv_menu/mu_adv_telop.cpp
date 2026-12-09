@@ -25,20 +25,22 @@ public:
 extern "C" nw4r::g3d::ResMatChan GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(nw4r::g3d::ScnMdl::CopiedMatAccess* access);
 
 // Writes the alpha of the telop into the color channel of the material of the model.
-inline void muAdvTelopTask::setAlpha() {
-    nw4r::g3d::ScnMdl* scnMdl = m_object->m_scnMdl;
+// HYPOTHESIS: a file-local function that is always inlined: createData shares one "lambert42" with it, which an inline
+// member's own string (@STRING@) would not allow.
+static void setAlpha(muAdvTelopTask* task) {
+    nw4r::g3d::ScnMdl* scnMdl = task->m_object->m_scnMdl;
     nw4r::g3d::ResMdl resMdl = scnMdl->m_resMdl;
     nw4r::g3d::ResMat mat = resMdl.GetResMat("lambert42");
     nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
     nw4r::g3d::ResMatChan chan = GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(&access);
     GXColor color;
     chan.GXGetChanMatColor(GX_ALPHA0, &color);
-    color.a = m_alphaByte;
+    color.a = task->m_alphaByte;
     chan.GXSetChanMatColor(GX_ALPHA0, color);
 }
 
-// nw4r::g3d::ResTex: the parameters of the texture object of a texture, and the number of textures of a file
-extern "C" void fn_80192A44(const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, int* format, float* minLod,
+// nw4r::g3d::ResTex::GetTexObjParam (named in the symbols) and ResFile::GetResTexNumEntries
+extern "C" bool GetTexObjParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP9_GXTexFmtPfPfPUc(const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, int* format, float* minLod,
                             float* maxLod, char* mipmap);
 extern "C" u32 GetResTexNumEntries__Q34nw4r3g3d7ResFileCFv(const nw4r::g3d::ResFile* file);
 // MuObject::changeMaterialTex(material name, texture object)
@@ -84,7 +86,7 @@ void muAdvTelopTask::processDefault() {
             m_step = Step_Hold;
         }
         m_alphaByte = static_cast<int>(m_alpha);
-        setAlpha();
+        ::setAlpha(this);
         break;
     case Step_Hold:
         if (static_cast<u32>(m_frame) + 1 < m_hold) {
@@ -100,11 +102,11 @@ void muAdvTelopTask::processDefault() {
             m_step = Step_Remove;
         }
         m_alphaByte = static_cast<int>(m_alpha);
-        setAlpha();
+        ::setAlpha(this);
         break;
     case Step_Remove:
         m_alphaByte = 0;
-        setAlpha();
+        ::setAlpha(this);
         if (m_object != NULL) {
             g_gfSceneRoot->remove(m_object->m_scnMdl);
         }
@@ -166,11 +168,11 @@ void muAdvTelopTask::createData(gfArchive* archive) {
     u16 height;
     u16 width;
     char mipmap;
-    fn_80192A44(&m_tex, &data, &width, &height, &format, &minLod, &maxLod, &mipmap);
+    GetTexObjParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP9_GXTexFmtPfPfPUc(&m_tex, &data, &width, &height, &format, &minLod, &maxLod, &mipmap);
     GXTexObj texObj;
     GXInitTexObj(&texObj, data, width, height, static_cast<GXTexFmt>(format), GX_CLAMP, GX_CLAMP, mipmap);
     changeMaterialTex__8MuObjectFPCcP9_GXTexObj(m_object, "lambert42", &texObj);
     m_alphaByte = 0;
-    setAlpha();
+    ::setAlpha(this);
     g_gfSceneRoot->add(static_cast<gfSceneRoot::LayerType>(8), m_object->m_scnMdl);
 }

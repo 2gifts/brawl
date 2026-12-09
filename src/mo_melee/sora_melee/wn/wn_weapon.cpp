@@ -3,6 +3,11 @@
 #define MT_VEC3F_MUL_INLINE
 #define WN_ARTICLE_ANIMCMD_INT
 #define SO_ARTICLE_DTOR_INLINE
+#define SO_MODEL_CONSTRUCT_INSTANCE_RAW
+#define SO_COMMON_DATA_RES_FILE_GETTERS
+#define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
+#define SO_RESOURCE_ID_INDEX_ARG_U32
+#define SO_LINK_LOUPE_NO_INT
 #include <wn/weapon.h>
 #include <gf/gf_task.h>
 #include <gf/gf_task_scheduler.h>
@@ -196,6 +201,70 @@ void Weapon::activate(wnActivateDesc* desc) {
     m_moduleAccesser->getCollisionHitModule().setCheckCatch(false, 0);
 }
 
+// HYPOTHESIS: the part of the article data block that initialize reads (names from how the modules use the pointers).
+struct wnWeaponInitData {
+    u8 unk0[0x28];
+    void* groundSetup;                 // +0x28: ground shape data handed to the ground module
+    soSet<soAreaData>* areaSet;        // +0x2C: areas added to the area module
+    int modelUnk;                      // +0x30: HYPOTHESIS: default for the model's ninth construct argument
+};
+
+// Loupe number of an article model that has no loupe (same value as the fighter's).
+static u8 s_invalidLoupeNo = 0xff;
+
+void Weapon::attachInstance(int resourceId, int unk8, int unkC, int unk10, int unk14, int unk18, int unk1C, int kind, int unk38, int unk44,
+                            bool flagBit5, bool flagBit4, bool flagBit2, bool flagBit1, int unk48, bool flagBit0, int unk3C) {
+    soModuleAccesser* acc = m_moduleAccesser;
+    soResourceIdAccesser* idAccesser = acc->getResourceModule().getResourceIdAccesser();
+    idAccesser->setResIdPacked(resourceId);
+    idAccesser->setMdlResId(unk8);
+    idAccesser->setTexResId(unkC);
+    idAccesser->setMdlResIndex(unk18);
+    idAccesser->setTexResIndex(unk1C);
+    bool refFB = false;
+    if (flagBit1 == false &&
+        (flagBit2 == true || (wnInfo::isSpy(m_subKind) == true && acc->getLinkModule().isParentRefFB(3) == true))) {
+        refFB = true;
+    }
+    if (unk10 >= 0) {
+        acc->getResourceModule().setGroupNo(unk10, 0xff);
+    }
+    if (refFB == true) {
+        acc->getResourceModule().setGroupNo(0, 2);
+        if (acc->getLinkModule().isParentRefFB(3) == true) {
+            u32 texResId = acc->getLinkModule().getParentTexResourceId(3);
+            if (texResId != 0xffff) {
+                idAccesser->setTexResId(texResId);
+            }
+        }
+    } else if (unk14 >= 0) {
+        acc->getResourceModule().setGroupNo(unk14, 2);
+    }
+    if (acc->getModelModule().getScnMdl() == NULL) {
+        int loupeNo = s_invalidLoupeNo;
+        if (refFB == false && (wnInfo::isLoupe(m_subKind) == true || flagBit0 == true)) {
+            loupeNo = acc->getLinkModule().getParentModelLoupeNo(3);
+        }
+        if (refFB == true) {
+            unk48 = 0;
+        } else if (unk48 == 0) {
+            unk48 = static_cast<const wnWeaponInitData*>(m_data)->modelUnk;
+        }
+        acc->getModelModule().constructInstance(
+            refFB == true ? static_cast<gfSceneRoot::LayerType>(5) : static_cast<gfSceneRoot::LayerType>(unk38), unk44, flagBit5, kind,
+            g_soCommonDataAccesser.getResFileTex(), refFB == true ? "FB" : (flagBit4 == true ? "FB" : NULL), "ExtMtl", 0xffff, unk48, loupeNo, unk3C);
+        if (refFB == true && flagBit2 == false) {
+            acc->getMotionModule().setOnlyChr(true);
+            acc->getMotionModule().addOtherAnim(g_soCommonDataAccesser.getResFileAnim(), 0, 0x65, true, 0.0f, 1.0f);
+        } else if (wnInfo::isDark(m_subKind) == true) {
+            nw4r::g3d::ResFile anmFile = acc->getResourceModule().getAnmFile(0x64, 0xffff, 0);
+            if (anmFile.ptr() != NULL) {
+                acc->getMotionModule().addOtherAnim(anmFile.ptr(), 0, 0x64, true, 0.0f, 1.0f);
+            }
+        }
+    }
+}
+
 void Weapon::deactivate(bool treatAsRemoved) {
     soArticle::setNotifyArticleEventEject(-1, m_moduleAccesser);
     onDeactivate();
@@ -208,13 +277,6 @@ void Weapon::deactivate(bool treatAsRemoved) {
     }
     StageObject::deactivate(treatAsRemoved);
 }
-
-// HYPOTHESIS: the part of the article data block that initialize reads (names from how the modules use the pointers).
-struct wnWeaponInitData {
-    u8 unk0[0x28];
-    void* groundSetup;                 // +0x28: ground shape data handed to the ground module
-    soSet<soAreaData>* areaSet;        // +0x2C: areas added to the area module
-};
 
 void Weapon::remove() {
     deactivate(false);

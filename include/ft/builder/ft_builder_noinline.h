@@ -44,7 +44,8 @@ ftStatusGimmickUniqProcessPool::~ftStatusGimmickUniqProcessPool() { }
 #ifdef FT_MARTH_RUNTIME_HELPERS
 #pragma dont_inline off
 #endif
-#if !defined(WN_ARTICLE_NATIVE_BUILDERS) || defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE) // the article builders (defined together in the fighter unit) define it inline
+#if (!defined(WN_ARTICLE_NATIVE_BUILDERS) || defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE)) && !defined(FT_KINETIC_IMPL_DTOR_INLINE) // the article builders (defined together in the fighter unit) define it inline
+
 soKineticModuleImpl::~soKineticModuleImpl() { }
 #endif
 #ifdef FT_MARTH_RUNTIME_HELPERS

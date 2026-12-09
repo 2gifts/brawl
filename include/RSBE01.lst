@@ -1862,6 +1862,7 @@ CC008000:WGPIPE
 800A970C:restore__17cmPhotoControllerFQ217cmPhotoController7unk28_t
 800A9760:__ct__20cmFigDisp1ControllerFv
 800A97AC:setCamParamByObjWidth__20cmFigDisp1ControllerFf
+800A9AD4:getControl__20cmFigDisp1ControllerFPQ220cmFigDisp1Controller7ControlP20cmFigDisp1Controller
 800A9C7C:getCameraRotControl__20cmFigDisp1ControllerFRC11gfPadStatus
 800A9DCC:__ct__16cmTechControllerFv
 800A9E0C:__dt__16cmTechControllerFv
@@ -16379,6 +16380,7 @@ CC008000:WGPIPE
 27,1,1CABC:setResourceId__18soMotionModuleImplFii
 27,1,1CAC0:setAnmObjChrBlend__18soMotionModuleImplFPv
 27,1,1CAC8:setCheckTexBind__18soMotionModuleImplFv
+27,1,1CACC:setAnimObjCacheModule__18soMotionModuleImplFPv
 27,1,1CADC:getLastMotionTransitionInfo__18soMotionModuleImplFv
 27,1,1CAF0:setOnlyChr__18soMotionModuleImplFb
 27,1,1CB00:enablePartialCancelNode__18soMotionModuleImplFb
@@ -16860,6 +16862,7 @@ CC008000:WGPIPE
 27,1,3540C:__dt__44soEventPresenter<24soSituationEventObserver>Fv
 27,1,3544C:__dt__21soSituationModuleImplFv
 27,1,355AC:deactivate__21soSituationModuleImplFv
+27,1,355B8:setKind__21soSituationModuleImplF13SituationKindb
 27,1,35830:notifyEventChangeSituation__24soSituationEventObserverF13SituationKind13SituationKindP16soModuleAccesser
 27,1,35834:update__21soSituationModuleImplFv
 27,1,35A08:notifyEventAnimCmd__21soSituationModuleImplFP9acAnimCmdP16soModuleAccesserl
@@ -31866,6 +31869,7 @@ CC008000:WGPIPE
 27,1,1D7EF0:__ct__6WeaponFPCclPCvlPCvP16soModuleAccesseri
 27,1,1D81C8:__dt__6WeaponFv
 27,1,1D8370:activate__6WeaponFP14wnActivateDesc
+27,1,1D8BA0:attachInstance__6WeaponFiiiiiiiiiibbbbibi
 27,1,1D8FC8:deactivate__6WeaponFb
 27,1,1D90D0:onDeactivate__6WeaponFv
 27,1,1D90D4:remove__6WeaponFv
@@ -31988,6 +31992,7 @@ CC008000:WGPIPE
 27,1,1DD5C8:reqStop__20wnDamageEffectorImplFv
 27,1,1DD5CC:reqDamageEffectParam__20wnDamageEffectorImplFffP16soModuleAccesserP21soCollisionAttackData
 27,1,1DD5D0:__dt__20wnDamageEffectorImplFv
+27,1,1DD610:__sinit_\wn_damage_effector_impl_cpp
 27,1,1DD668:initStatus__29wnLassoStatusUniqProcessShootFP16soModuleAccesser
 27,1,1DD794:execFixPos__29wnLassoStatusUniqProcessShootFP16soModuleAccesser
 27,1,1DD898:__dt__29wnLassoStatusUniqProcessShootFv
@@ -33028,6 +33033,7 @@ CC008000:WGPIPE
 27,1,23EFD8:__sinit_\st_loader_sand_bag_cpp
 27,1,23F008:__ct__13stLoaderStageFv
 27,1,23F098:__dt__13stLoaderStageFv
+27,1,23F1AC:buildFileName__13stLoaderStageFv
 27,1,23F524:getMemoryBlankSize__13stLoaderStageFv
 27,1,23F5C0:processBegin__13stLoaderStageFv
 27,1,23FB1C:entryEntity__13stLoaderStageFv
@@ -33283,6 +33289,7 @@ CC008000:WGPIPE
 27,1,2545A4:__ct__23stOperatorEndProductionFv
 27,1,254644:__dt__23stOperatorEndProductionFv
 27,1,25469C:processBegin__23stOperatorEndProductionFv
+27,1,254768:startOperator__23stOperatorEndProductionFv
 27,1,254A74:stNetworkOperatorStopCallback__FUsUc
 27,1,254A98:stopControllerCompleteCallback__17stOperatorNetworkFUc
 27,1,254A9C:stNetworkOperatorAbortCallback__FUcUsUc
@@ -33343,6 +33350,7 @@ CC008000:WGPIPE
 27,1,257534:getEndType__19stOperatorInfoMeleeFv
 27,1,25756C:getErrorLevel__19stOperatorInfoMeleeFv
 27,1,257574:stopOperatorRequest__19stOperatorInfoMeleeFv
+27,1,257584:__sinit_\st_operator_info_melee_cpp
 27,1,2575E4:__ct__22stOperatorInfoTrainingFv
 27,1,25765C:__dt__22stOperatorInfoTrainingFv
 27,1,2576B8:processBegin__22stOperatorInfoTrainingFv
@@ -33833,6 +33841,7 @@ CC008000:WGPIPE
 27,1,26F238:reqUniqEffect__20ykDamageEffectorImplFP16soModuleAccesseriP21soCollisionAttackData
 27,1,26F23C:reqShake__20ykDamageEffectorImplFP16soModuleAccesseriP5Vec2fP21soCollisionAttackDatai
 27,1,26F240:__dt__20ykDamageEffectorImplFv
+27,1,26F280:__sinit_\yk_damage_effector_impl_cpp
 27,1,26F2D8:__ct__18ykEffectModuleImplFv
 27,1,26F2F0:__dt__18ykEffectModuleImplFv
 27,1,26F330:req__18ykEffectModuleImplF4EfIDP5Vec3fP5Vec3ffUli
@@ -38986,6 +38995,7 @@ CC008000:WGPIPE
 27,5,52AB8:__RTTI__20stOperatorRuleKumite
 27,5,52F88:__RTTI__20stOperatorController
 27,5,53048:__RTTI__14stOperatorInfo
+27,5,53228:__vt__50stOperatorInfoMelee_IKeyRecord_SyncCommandCallback
 27,5,53308:__vt__22stOperatorInfoTraining
 27,5,54288:__RTTI__22stEventRuleDeepDungeon
 27,5,54470:__RTTI__18stEventRuleEvent40
@@ -86386,7 +86396,7 @@ CC008000:WGPIPE
 119,1,2714:__dt__82soAnimCmdControlUnitBuilder<51soAnimCmdControlUnitBuildConfig<2,64,500,0,0,1,0,8>>Fv
 119,1,27A0:__dt__81soAnimCmdControlUnitBuilder<50soAnimCmdControlUnitBuildConfig<1,2,500,0,0,1,0,8>>Fv
 119,1,282C:__dt__99soAnimCmdControlUnitBuilderDisguise<60soAnimCmdControlUnitBuildConfigDisguise<0,1,295,295,0,1,0,8>>Fv
-119,1,28C4:__dt__115soArraySelectHolder<1,36soArrayVector<PC13acAni
+119,1,28C4:__dt__115soArraySelectHolder<1,36soArrayVector<PC13acAnimCmdConv,295>,51soSingletonHolder<30soArrayNull<PC13acAnimCmdConv>>>Fv
 119,1,2920:__dt__43soModuleAccesserBuilder<16ftIkeBuildConfig>Fv
 119,1,2BCC:__dt__66soGlowModuleBuilder<43soGlowModuleBuildConfig<16ftGlowModuleImpl>>Fv
 119,1,2C28:__dt__66soSlowModuleBuilder<43soSlowModuleBuildConfig<16soSlowModuleImpl>>Fv
@@ -86410,6 +86420,7 @@ CC008000:WGPIPE
 119,1,3398:__dt__50wnArticlePool<10wnIkeSword,1,18soInstancePoolRoot>Fv
 119,1,33F8:__dt__32wnArticleSubPool<10wnIkeSword,1>Fv
 119,1,3458:__dt__29wnArticleHolder<10wnIkeSword>Fv
+119,1,34B8:__dt__17soArticleMediatorFv
 119,1,34F8:__dt__17soArticleOperatorFv
 119,1,3538:__dt__18soArticleGeneratorFv
 119,1,3578:__dt__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<77,32,3>>Fv
@@ -86541,6 +86552,7 @@ CC008000:WGPIPE
 119,1,7FAC:notifyEventCollisionSearch__5ftIkeFP14soCollisionLogP16soModuleAccesser
 119,1,80C4:notifyEventCollisionSearchCheck__5ftIkeFv
 119,1,8194:notifyEventCollisionAttackFighter__5ftIkeFP14soCollisionLogP16soModuleAccesser
+119,1,8398:notifyEventCollisionAttackCheck__5ftIkeFUl
 119,1,8958:sub__5Vec3fFPC5Vec3fP5Vec3f
 119,1,897C:length__5Vec3fFv
 119,1,89FC:__ct__19soLinkEventIkeFinalFii
@@ -86551,6 +86563,7 @@ CC008000:WGPIPE
 119,1,8E54:getFinalTargetPosBaseWork__5ftIkeFP16soModuleAccesser
 119,1,8F00:__ct__5Vec3fFfff
 119,1,8F10:notifyEventOnDamage__5ftIkeFP8soDamagebP16soModuleAccesser
+119,1,8F90:notifyEventChangeStatus__5ftIkeFiiP12soStatusDataP16soModuleAccesser
 119,1,8FFC:sendFinalFinishEvent__5ftIkeFP16soModuleAccesser
 119,1,913C:isActive__11StageObjectFv
 119,1,9144:getSpeed3f__15soKineticEnergyCFv
@@ -86591,8 +86604,11 @@ CC008000:WGPIPE
 119,1,968C:notifyEventStopRumble__20ftEntryEventObserverFi
 119,1,9690:notifyEventSetRumble__20ftEntryEventObserverFib
 119,1,9694:notifyEventPokemonAppeal__20ftEntryEventObserverFv
+119,1,9698:notifyEventPokemonSpecial__20ftEntryEventObserverFii
+119,1,969C:notifyEventPokemonChangeCancel__20ftEntryEventObserverFv
+119,1,96A0:notifyEventPokemonCollect__20ftEntryEventObserverFv
 119,1,96A4:notifyEventPokemonTrainerUpdate__20ftEntryEventObserverFv
-119,1,96A8:getTargetSearchParam__25soModuleAccesserBuildDataCFv
+119,1,96A8:notifyEventPokemonRequestChange__20ftEntryEventObserverFP5Vec3fPf
 119,1,96B0:notifyEventPokemonStart__20ftEntryEventObserverFi
 119,1,96B4:notifyEventWarp__20ftEntryEventObserverFv
 119,1,96B8:notifyEventPartnerResourcePrepared__20ftEntryEventObserverFv
@@ -86601,9 +86617,9 @@ CC008000:WGPIPE
 119,1,96D4:addObserver__19soTurnEventObserverFsSc
 119,1,96E8:disappear__7FighterFb
 119,1,96EC:trainerRestart__7FighterFfPfbb
-119,1,96F0:notifyEventPokemonSpecial__20ftEntryEventObserverFii
-119,1,96F4:notifyEventPokemonChangeCancel__20ftEntryEventObserverFv
-119,1,96F8:notifyEventPokemonCollect__20ftEntryEventObserverFv
+119,1,96F0:trainerStart__7FighterFfP5Vec3fP5Vec3fib
+119,1,96F4:playEatSE__7FighterFv
+119,1,96F8:setVisibility__7FighterFi
 119,1,96FC:getFtKind__7FighterFv
 119,1,9704:soGetSubKind__7FighterFv
 119,1,9714:isNull__31soArrayFixed<PC13acAnimCmdConv>CFv
@@ -86617,7 +86633,7 @@ CC008000:WGPIPE
 119,1,9740:onActivate__7FighterFv
 119,1,9744:onEndFinal__7FighterFv
 119,1,9748:onStartFinal__7FighterFv
-119,1,974C:playEatSE__7FighterFv
+119,1,974C:notifyEventCollisionAttackFighter__7FighterFP14soCollisionLogP16soModuleAccesser
 119,1,9750:getInstance__30ftSound3dGeneratorAccesserImplFi
 119,1,9760:deactivate__30ftSound3dGeneratorAccesserImplFv
 119,1,97B4:activate__30ftSound3dGeneratorAccesserImplFP5Vec3f
@@ -86711,7 +86727,7 @@ CC008000:WGPIPE
 119,1,B55C:__dt__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>Fv
 119,1,B5BC:__dt__1097soInstancePool<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,951soLineInvertHierarchy<864soTypeList<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,745soTypeList<101soInstancePoolInfo<22ftKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,625soTypeList<104soInstancePoolInfo<25ftKineticEnergyController,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<2,1>>,502soTypeList<98soInstancePoolInfo<19ftKineticEnergyStop,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<3,1>>,386soTypeList<100soInstancePoolInfo<21ftKineticEnergyDamage,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<4,2>>,267soTypeList<104soInstancePoolInfo<25soKineticEnergyWindNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<5,4>>,144soTypeList<108soInstancePoolInfo<29soKineticEnergyGroundMovement,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<6,8>>,18soTypeListNullType>>>>>>>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,6>,18soTypeListNullType,7>Fv
 119,1,B634:__dt__1070soLineInvertHierarchy<983soTypeList<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,864soTypeList<101soInstancePoolInfo<22ftKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,744soTypeList<104soInstancePoolInfo<25ftKineticEnergyController,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<2,1>>,621soTypeList<98soInstancePoolInfo<19ftKineticEnergyStop,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<3,1>>,505soTypeList<100soInstancePoolInfo<21ftKineticEnergyDamage,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<4,2>>,386soTypeList<104soInstancePoolInfo<25soKineticEnergyWindNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<5,4>>,263soTypeList<108soInstancePoolInfo<29soKineticEnergyGroundMovement,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<6,8>>,136soTypeList<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>>>>>>>>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,7>Fv
-119,1,B690:setVisibility__7FighterFi
+119,1,B690:clearRotSpeed__21soKineticEnergyNormalFv
 119,1,B694:clearSpeed__21soKineticEnergyNormalFv
 119,1,B6CC:__as__5Vec2fFRC5Vec2f
 119,1,B6E0:init__21soKineticEnergyNormalFv
@@ -86762,7 +86778,9 @@ CC008000:WGPIPE
 119,1,C494:forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i
 119,1,C524:forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i
 119,1,C52C:__ct__56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>
+119,1,C538:__sinit_\ft_ike_cpp
 119,1,C5BC:__ct__24ftIkeExtendParamAccesserFv
+119,1,C604:__ct__14itGenSheetKindFQ26Stages11srStageKindi
 119,1,C610:__ct__26ftClassInfoImpl<34,5ftIke>Fv
 119,1,C668:__dt__26ftClassInfoImpl<34,5ftIke>Fv
 119,1,C6EC:create__26ftClassInfoImpl<34,5ftIke>CFlQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType
