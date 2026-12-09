@@ -439,50 +439,52 @@ void stEarth::updateOniyon(float deltaFrame) {
             grEarthLeaf* leafCenter = static_cast<grEarthLeaf*>(getGround(6));
             if (leafCenter != NULL) {
                 grEarthLeaf* leafRight = static_cast<grEarthLeaf*>(getGround(7));
+                if (leafRight != NULL) {
                 stEarthData* data = static_cast<stEarthData*>(m_stageData);
-                if (leafRight != NULL && data != NULL) {
+                if (data != NULL) {
                     switch (m_stateOniyon) {
                     case 0:
                         if (m_firstOniyon == 1) {
-                            float r = randf();
-                            float most = data->unk44;
-                            float least = data->unk40;
+                            m_timerOniyon = data->unk40 + (data->unk44 - data->unk40) * randf();
                             m_firstOniyon = 0;
-                            m_timerOniyon = least + (most - least) * r;
                         } else {
-                            float r = randf();
-                            m_timerOniyon = data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * r;
+                            m_timerOniyon = data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf();
                         }
                         m_stateOniyon = 1;
                         break;
                     case 1:
                         if (m_timerOniyon == 0.0f) {
-                            if (data->unk50 <= randf()) {
+                            if (data->unk50 > randf()) {
+                                m_timerOniyon = 0.5f * (data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf());
+                            } else {
                                 bool found = false;
                                 float r = randf();
                                 u32 leaf;
-                                if (0.33333334f <= r) {
-                                    if (0.6666667f <= r) {
-                                        leaf = 2;
-                                    } else {
-                                        leaf = 1;
-                                    }
-                                } else {
+                                if (r < 0.33333334f) {
                                     leaf = 0;
+                                } else if (r < 0.6666667f) {
+                                    leaf = 1;
+                                } else {
+                                    leaf = 2;
                                 }
                                 int offset = 0;
                                 for (u32 count = data->maxPellets; count != 0; count--) {
-                                    u8 pelletLeaf = reinterpret_cast<u8*>(m_pelletData)[offset + 9];
-                                    if (pelletLeaf == 1) {
-                                        if (leaf == 1) {
-                                            found = true;
-                                        }
-                                    } else if (pelletLeaf == 0) {
+                                    switch (reinterpret_cast<u8*>(m_pelletData)[offset + 9]) {
+                                    case 0:
                                         if (leaf == 0) {
                                             found = true;
                                         }
-                                    } else if (pelletLeaf < 3 && leaf == 2) {
-                                        found = true;
+                                        break;
+                                    case 1:
+                                        if (leaf == 1) {
+                                            found = true;
+                                        }
+                                        break;
+                                    case 2:
+                                        if (leaf == 2) {
+                                            found = true;
+                                        }
+                                        break;
                                     }
                                     if (found) {
                                         break;
@@ -502,8 +504,6 @@ void stEarth::updateOniyon(float deltaFrame) {
                                         m_leafOniyon = 2;
                                     }
                                 }
-                            } else {
-                                m_timerOniyon = (data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf()) * 0.5f;
                             }
                         }
                         break;
@@ -572,6 +572,7 @@ void stEarth::updateOniyon(float deltaFrame) {
                     case 5:
                         break;
                     }
+                }
                 }
             }
         }
@@ -801,14 +802,10 @@ void stEarth::updatePellet(float deltaFrame) {
         switch (m_statePellet) {
         case 0:
             if (m_firstPellet == 1) {
-                float r = randf();
-                float most = data->pelletFirstMax;
-                float least = data->pelletFirstMin;
+                m_timerPellet = data->pelletFirstMin + (data->pelletFirstMax - data->pelletFirstMin) * randf();
                 m_firstPellet = 0;
-                m_timerPellet = least + (most - least) * r;
             } else {
-                float r = randf();
-                m_timerPellet = data->pelletIntervalMin + (data->pelletIntervalMax - data->pelletIntervalMin) * r;
+                m_timerPellet = data->pelletIntervalMin + (data->pelletIntervalMax - data->pelletIntervalMin) * randf();
             }
             m_statePellet = 1;
             break;
@@ -989,11 +986,12 @@ bool stEarth::isEnableSpacePellet(float rate) {
     }
     Vec3f pos;
     stump->getPosPellet(rate, &pos);
-    for (u8 i = 0; i != data->maxPellets; i++) {
+    for (u8 i = 0, count = data->maxPellets; i != count; i++) {
         stEarthPelletData* pellet = &m_pelletData[i];
         if (pellet->m_state == 3) {
-            Vec3f pelletPos = pellet->m_pos;
-            if (__fabsf(pos.m_x - pelletPos.m_x) < data->unk38) {
+            Vec3f pelletPos;
+            pelletPos = pellet->m_pos;
+            if (nw4r::math::FAbs(pos.m_x - pelletPos.m_x) < data->unk38) {
                 return false;
             }
         }

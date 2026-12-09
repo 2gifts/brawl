@@ -334,14 +334,16 @@ void stFamicom::createObjYukaTrigger() {
 }
 
 void stFamicom::createObjPow(int index) {
-    grFamicomPow* ground = grFamicomPow::create(2, "StgFamicomPowBlock", "grFamicomPow");
+    grFamicomPow* ground;
+    stCollisionWork* collWork = &m_collWork[7];
+    ground = grFamicomPow::create(2, "StgFamicomPowBlock", "grFamicomPow");
     if (ground != NULL) {
         addGround(ground);
         ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
         ground->setStageData(m_stageData);
         ground->setPosWork(&m_posPow);
         ground->setStateWork(&m_powState);
-        createCollisionSelf(&m_collWork[7], ground, "StgFamicomPowBlock", "StgFamicomPowBlock", 0x41A);
+        createCollisionSelf(collWork, ground, "StgFamicomPowBlock", "StgFamicomPowBlock", 0x41A);
         ground->disableCalcCollision();
         stFamicomData* data = static_cast<stFamicomData*>(m_stageData);
         if (data != NULL) {
@@ -430,14 +432,17 @@ void stFamicom::updateEnemy(float deltaFrame) {
         if (m_enemyTimer < 0.0f) {
             m_enemyTimer = 0.0f;
         }
-        if (m_enemyState == 1) {
+        switch (m_enemyState) {
+        case 0:
+            m_enemyTimer = data->enemyInitialTimer;
+            m_enemyState = 1;
+            break;
+        case 1:
             if (m_enemyTimer == 0.0f) {
                 makeEnemy();
                 m_enemyTimer = data->unk18 + (data->unk1C - data->unk18) * randf();
             }
-        } else if (m_enemyState == 0) {
-            m_enemyTimer = data->enemyInitialTimer;
-            m_enemyState = 1;
+            break;
         }
     }
 }
@@ -451,70 +456,77 @@ void stFamicom::updateBall(float deltaFrame) {
         if (m_ballTimer < 0.0f) {
             m_ballTimer = 0.0f;
         }
-        if (m_ballState == 1) {
-            if (m_ballTimer <= 0.0f) {
-                bool found = false;
-                float limit = data->unk5C;
-                u32 index = 0;
-                for (index = 0; index < 4; index++) {
-                    if (m_landingStock[index] > limit) {
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found) {
-                    limit = m_ballWait;
-                    for (index = 0; index < 4; index++) {
-                        if (m_landingWork[index] > limit) {
-                            break;
-                        }
-                    }
-                }
-                if (index != 4) {
-                    switch (index) {
-                    case 0:
-                        m_ballKind = 9;
-                        break;
-                    case 1:
-                        m_ballKind = 10;
-                        break;
-                    case 2:
-                        m_ballKind = 0xB;
-                        break;
-                    case 3:
-                        m_ballKind = 0xC;
-                        break;
-                    }
-                    if (!found || data->unk60 <= randf()) {
-                        if (m_landingFlg[index] == 1) {
-                            m_ballLtoR = 0;
-                        } else {
-                            m_ballLtoR = 1;
-                        }
-                        if (found) {
-                            m_landingStock[index] = m_landingWork[index];
-                        } else {
-                            m_landingStock[index] = m_landingStock[index] + m_landingWork[index];
-                        }
-                    } else {
-                        m_ballKindPrev = m_ballKind;
-                        m_ballLtoR = 1;
-                        m_ballLtoRPrev = 0;
-                        m_landingStock[index] = 0.0f;
-                    }
-                    m_landingWork[index] = 0.0f;
-                    m_ballState = 2;
+        switch (m_ballState) {
+        case 0: {
+            m_ballTimer = data->unk4C;
+            m_ballWait = data->unk50 + (data->unk54 - data->unk50) * randf();
+            m_ballState = 1;
+            break;
+        }
+        case 1: {
+            if (m_ballTimer > 0.0f) {
+                break;
+            }
+            u32 index;
+            bool found = false;
+            for (index = 0; index < 4; index++) {
+                if (m_landingStock[index] > data->unk5C) {
+                    found = true;
+                    break;
                 }
             }
-        } else if (m_ballState == 0) {
-            m_ballTimer = data->unk4C;
-            float random = randf();
-            m_ballState = 1;
-            m_ballWait = data->unk50 + (data->unk54 - data->unk50) * random;
-        } else if (m_ballState < 3 && m_ballKind == 0xD && m_ballKindPrev == 0xD) {
-            float random = randf();
-            m_ballState = 1;
-            m_ballWait = data->unk50 + (data->unk54 - data->unk50) * random;
+            if (found == false) {
+                for (index = 0; index < 4; index++) {
+                    if (m_landingWork[index] > m_ballWait) {
+                        break;
+                    }
+                }
+            }
+            if (index == 4) {
+                break;
+            }
+            switch (index) {
+            case 0:
+                m_ballKind = 9;
+                break;
+            case 1:
+                m_ballKind = 10;
+                break;
+            case 2:
+                m_ballKind = 0xB;
+                break;
+            case 3:
+                m_ballKind = 0xC;
+                break;
+            }
+            if (found == true && randf() < data->unk60) {
+                m_ballKindPrev = m_ballKind;
+                m_ballLtoR = 1;
+                m_ballLtoRPrev = 0;
+                m_landingStock[index] = 0.0f;
+            } else {
+                if (m_landingFlg[index] == 1) {
+                    m_ballLtoR = 0;
+                } else {
+                    m_ballLtoR = 1;
+                }
+                if (found == true) {
+                    m_landingStock[index] = m_landingWork[index];
+                } else {
+                    m_landingStock[index] = m_landingStock[index] + m_landingWork[index];
+                }
+            }
+            m_landingWork[index] = 0.0f;
+            m_ballState = 2;
+            break;
+        }
+        case 2:
+            if (m_ballKind == 0xD && m_ballKindPrev == 0xD) {
+                float random = randf();
+                m_ballState = 1;
+                m_ballWait = data->unk50 + (data->unk54 - data->unk50) * random;
+            }
+            break;
         }
     }
 }
@@ -603,17 +615,14 @@ u8 stFamicom::getEmptyIndexEnemyTbl() {
     if (data == NULL) {
         return 0xFF;
     }
-    u8 i = 0;
-    while (true) {
-        if (i == data->m_enemyMax) {
-            return 0xFF;
-        }
+    u8 i;
+    u8 max = data->m_enemyMax;
+    for (i = 0; i != max; i++) {
         if (m_enemyData[i].m_state == 0xD) {
-            break;
+            return i;
         }
-        i++;
     }
-    return i;
+    return 0xFF;
 }
 
 // A new enemy: a sidestepper or a shellcreeper (the chance of the first one is in the stage data).

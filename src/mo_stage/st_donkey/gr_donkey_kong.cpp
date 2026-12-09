@@ -74,15 +74,15 @@ void grDonkeyKong::updateYakumono() {
     if (m_hasYakumono == 1) {
         switch (m_state) {
         case 4: {
+            Vec3f pos;
             Vec2f zoneMin;
             Vec2f zoneMax;
-            Vec3f pos;
             setAttack();
             pos = *m_posWork + m_offset;
+            zoneMin.m_y = 70.0f + pos.m_y;
             zoneMin.m_x = pos.m_x - 40.0f;
-            zoneMin.m_y = pos.m_y - 10.0f;
-            zoneMax.m_y = pos.m_y + 70.0f;
-            zoneMax.m_x = pos.m_x + 40.0f;
+            zoneMax.m_y = pos.m_y - 10.0f;
+            zoneMax.m_x = 40.0f + pos.m_x;
             m_dangerZone = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone, false, false);
             break;
         }
@@ -137,13 +137,13 @@ void grDonkeyKong::updateMove(float deltaFrame) {
             break;
         case 1:
             if (m_timer == 0.0f) {
-                if (randf() >= data[2]) {
-                    m_state = 0;
-                } else {
+                if (randf() < data[2]) {
                     m_seId = g_sndSystem->playSE(SndID(0x1B85), 0, 0, 0, -1);
                     m_timer = 320.0f;
                     m_seTimer = 340.0f;
                     m_state = 2;
+                } else {
+                    m_state = 0;
                 }
             }
             break;
@@ -159,12 +159,12 @@ void grDonkeyKong::updateMove(float deltaFrame) {
                 m_offset.m_x = 0.0f;
                 m_offset.m_y = 0.0f;
                 m_offset.m_z = 0.0f;
-                m_state = 4;
                 m_timer = data[4] + (data[5] - data[4]) * randf();
+                m_state = 4;
             } else {
                 m_offset.m_x = 0.0f;
                 m_offset.m_y = 0.0f;
-                m_offset.m_z = (m_timer / 27.0f) * -27.0f;
+                m_offset.m_z = -27.0f * (m_timer / nw4r::math::FAbs(-27.0f));
             }
             break;
         case 4:
@@ -195,7 +195,7 @@ void grDonkeyKong::updateMove(float deltaFrame) {
             } else {
                 m_offset.m_x = 0.0f;
                 m_offset.m_y = 0.0f;
-                m_offset.m_z = (1.0f - m_timer / 27.0f) * -27.0f;
+                m_offset.m_z = -27.0f * (1.0f - m_timer / nw4r::math::FAbs(-27.0f));
             }
             break;
         }
@@ -208,39 +208,37 @@ void grDonkeyKong::updateMove(float deltaFrame) {
 
 // Darkens the model while it sinks into the girder (the tev colour of the first material goes from white to grey).
 void grDonkeyKong::updateColor(float deltaFrame) {
-    double rate;
+    float rate;
     switch (m_state) {
-    case 4:
-        rate = 0.0;
-        break;
     case 3:
-        rate = m_timer / 27.0f;
+        rate = m_timer / nw4r::math::FAbs(-27.0f);
+        break;
+    case 4:
+        rate = 0.0f;
         break;
     case 5:
-        rate = 1.0f - m_timer / 27.0f;
+        rate = 1.0f - m_timer / nw4r::math::FAbs(-27.0f);
         break;
     default:
-        rate = 1.0;
+        rate = 1.0f;
         break;
     }
-    nw4r::g3d::ResMatTevColor tevColor;
+    nw4r::g3d::ResMdl model;
     nw4r::g3d::ResMat mat;
-    GXColor color = { 0xFF, 0xFF, 0xFF, 0xFF };
+    nw4r::g3d::ResMatTevColor tevColor;
+    nw4r::ut::Color color;
     nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[0];
     if (scnMdl != NULL) {
-        nw4r::g3d::ResMdl model = scnMdl->m_resMdl;
+        model = scnMdl->m_resMdl;
         if (model.IsValid()) {
             mat = model.GetResMat("donkey");
             if (mat.IsValid()) {
                 nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
                 tevColor = access.GetResMatTevColor(0);
                 if (tevColor.IsValid()) {
-                    u8 shade = (int)(128.0 - (float)(rate * 64.0));
-                    color.r = 0xFF;
-                    color.g = shade;
-                    color.b = shade;
-                    color.a = shade;
-                    tevColor.GXSetTevColor(GX_TEVREG1, color);
+                    u8 shade = 128.0f - 64.0f * rate;
+                    color.Set(shade, shade, shade, 0xFF);
+                    tevColor.GXSetTevColor(GX_TEVREG0, color);
                     tevColor.DCStore(false);
                     mat.DCStore(false);
                 }

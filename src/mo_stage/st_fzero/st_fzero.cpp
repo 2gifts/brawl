@@ -10,9 +10,6 @@
 #include <st/st_positions.h>
 #include <st_fzero/st_fzero.h>
 
-// MATCH-ONLY: the stage's empty string (shared by the createCollisionSelf name arguments).
-extern const char g_fzeroEmptyString[];
-
 
 stClassInfoImpl<Stages::FZero, stFzero> stFzero::bss_loc_14;
 
@@ -83,7 +80,7 @@ void stFzero::createObj() {
     createObjWarning(14);
     createObjMachineNode(15);
     createObjMachine();
-    m_floorCollision = createCollisionSelf(&m_collisionWork, NULL, g_fzeroEmptyString, g_fzeroEmptyString, 0x400);
+    m_floorCollision = createCollisionSelf(&m_collisionWork, NULL, "", "", 0x400);
     initCameraParam();
     loadStageAttrParam(m_fileData, 30);
     nw4r::g3d::ResFile posData(m_fileData->getData(Data_Type_Model, 100, 0xFFFE));
@@ -139,14 +136,14 @@ void stFzero::createObjPlateRing(int index) {
 
 void stFzero::createObjAshiba(int index) {
     grFzeroAshiba* ground;
-    Matrix* mtxWork;
     u8 scene;
     int collisionIndex;
+    Matrix* mtxWork;
     switch (index) {
     case 2:
         ground = grFzeroAshiba::create(10, "StgFzeroAsibaIdou", "grFzeroAshibaIdou");
-        mtxWork = NULL;
         scene = 7;
+        mtxWork = NULL;
         collisionIndex = 0x37;
         break;
     case 4:
@@ -476,31 +473,134 @@ void stFzero::updateLimit() {
     m_limitMax.m_z = 0.0f;
 }
 
-bool stFzero::isEventEnd(int param1, int* eventState, int* eventDecision) {
-    if (m_eventFlag == 0) {
-        return false;
-    }
-    if (m_scene == 0 && m_prevScene == 6) {
-        *eventState = 6;
-        *eventDecision = 3;
-        return true;
-    }
-    m_prevScene = m_scene;
-    return false;
+// Picks a random index below count (the original clamps a truncated float to the last index).
+static inline u8 fzeroRandIndex(float count, u8 last) {
+    u32 value = (u32)(int)(count * randf());
+    u8 low = value;
+    value = low ? value : 0;
+    return (u8)value < last ? value : last;
 }
 
-bool stFzero::isStageDown() {
-    switch (m_state) {
+// The cars: while the course is running (state 0/1) the timer counts down to the next wave of cars, whose length depends
+// on the course section; when it runs out a wave is spawned (state 2) by assigning random cars to random matrices of the
+// course and cycling their type, and once the cars have all left (state 3) the table is cleared again.
+void stFzero::updateCar(float deltaFrame) {
+    m_carTimer -= deltaFrame;
+    if (m_carTimer < 0.0f) {
+        m_carTimer = 0.0f;
+    }
+
+    switch (m_carState) {
+    case 0:
+        m_carState = 1;
+        // fall through
     case 1:
+        if (m_carTimer == 0.0f) {
+            switch (m_scene) {
+            case 0:
+                if (isStageDown() == 0) {
+                    m_carTimer = 120.0f;
+                }
+                break;
+            case 1:
+                m_carTimer = 180.0f;
+                break;
+            case 2:
+                if (isStageDown() == 0 && randf() > 0.4f) {
+                    m_carTimer = 600.0f;
+                }
+                break;
+            case 3:
+                if (isStageDown() == 0) {
+                    m_carTimer = 300.0f;
+                }
+                break;
+            case 4:
+                if (isStageDown() == 0) {
+                    m_carTimer = 600.0f;
+                }
+                break;
+            case 5:
+                if (isStageDown() == 0) {
+                    m_carTimer = 600.0f;
+                }
+                break;
+            case 6:
+                if (isStageDown() == 0) {
+                    m_carTimer = 300.0f;
+                }
+                break;
+            default:
+                m_carTimer = 600.0f;
+            }
+            if (m_carTimer == 0.0f) {
+                m_carMode = 6;
+                m_carState = 2;
+            }
+        }
+        break;
     case 2:
-        return true;
+        if (m_carMode != 6) {
+            if (m_carMode == 8) {
+                m_carState = 0;
+            } else {
+                u8 order[32];
+                for (u8 i = 0; i < 30; i++) {
+                    order[i] = i;
+                }
+                for (u8 i = 0; i < 30; i++) {
+                    u8 j = fzeroRandIndex(30.0f, 29);
+                    u8 tmp = order[i];
+                    order[i] = order[j];
+                    order[j] = tmp;
+                }
+                u8 mtxOrder[16];
+                for (u8 i = 0; i < 15; i++) {
+                    mtxOrder[i] = i;
+                }
+                for (u8 i = 0; i < 15; i++) {
+                    u8 j = fzeroRandIndex(15.0f, 14);
+                    u8 tmp = mtxOrder[i];
+                    mtxOrder[i] = mtxOrder[j];
+                    mtxOrder[j] = tmp;
+                }
+                u8 i;
+                int type = 0;
+                for (i = 0; i < 15; i++) {
+                    stFzeroCarData* car = &m_carData[order[i]];
+                    car->m_mtx = mtx(mtxOrder[i] + 24);
+                    car->m_state = 7;
+                    car->m_type = type;
+                    switch (type) {
+                    case 0:
+                        type = 1;
+                        break;
+                    case 1:
+                        type = 2;
+                        break;
+                    case 2:
+                        type = 3;
+                        break;
+                    case 3:
+                        type = 0;
+                        break;
+                    }
+                }
+                m_carMode = 7;
+                m_carState = 3;
+            }
+        }
+        break;
+    case 3:
+        if (m_carMode == 8) {
+            for (u8 i = 0; i < 30; i++) {
+                m_carData[i].m_mtx = NULL;
+                m_carData[i].m_state = 8;
+            }
+            m_carState = 0;
+        }
+        break;
     }
-    return false;
-}
-
-GXColor stFzero::getFinalTechniqColor() {
-    u32 packed = 0x14000496;
-    return *reinterpret_cast<GXColor*>(&packed);
 }
 
 // Reloads the stage positions when the stage goes down (section 2) and again when it is back up.
@@ -602,149 +702,31 @@ void stFzero::updateFloor(float deltaFrame) {
     }
 }
 
-// Picks a random index below count (the original clamps a truncated float to the last index).
-static inline u8 fzeroRandIndex(float count, u8 last) {
-    u32 value = (u32)(int)(count * randf());
-    u8 low = value;
-    value = low ? value : 0;
-    u8 index = last;
-    if ((u8)value < last) {
-        index = value;
+bool stFzero::isEventEnd(int param1, int* eventState, int* eventDecision) {
+    if (m_eventFlag == 0) {
+        return false;
     }
-    return index;
+    if (m_scene == 0 && m_prevScene == 6) {
+        *eventState = 6;
+        *eventDecision = 3;
+        return true;
+    }
+    m_prevScene = m_scene;
+    return false;
 }
 
-// The cars: while the course is running (state 0/1) the timer counts down to the next wave of cars, whose length depends
-// on the course section; when it runs out a wave is spawned (state 2) by assigning random cars to random matrices of the
-// course and cycling their type, and once the cars have all left (state 3) the table is cleared again.
-void stFzero::updateCar(float deltaFrame) {
-    m_carTimer -= deltaFrame;
-    if (m_carTimer < 0.0f) {
-        m_carTimer = 0.0f;
-    }
-
-    switch (m_carState) {
-    case 0:
-        m_carState = 1;
-        // fall through
+bool stFzero::isStageDown() {
+    switch (m_state) {
     case 1:
-        if (m_carTimer == 0.0f) {
-            switch (m_scene) {
-            case 0:
-                if (isStageDown() == 0) {
-                    m_carTimer = 120.0f;
-                }
-                break;
-            case 1:
-                m_carTimer = 180.0f;
-                break;
-            case 2:
-                if (isStageDown() == 0 && randf() > 0.4f) {
-                    m_carTimer = 600.0f;
-                }
-                break;
-            case 3:
-                if (isStageDown() == 0) {
-                    m_carTimer = 300.0f;
-                }
-                break;
-            case 4:
-                if (isStageDown() == 0) {
-                    m_carTimer = 600.0f;
-                }
-                break;
-            case 5:
-                if (isStageDown() == 0) {
-                    m_carTimer = 600.0f;
-                }
-                break;
-            case 6:
-                if (isStageDown() == 0) {
-                    m_carTimer = 300.0f;
-                }
-                break;
-            default:
-                m_carTimer = 600.0f;
-            }
-            if (m_carTimer == 0.0f) {
-                m_carMode = 6;
-                m_carState = 2;
-            }
-        }
-        break;
     case 2:
-        if (m_carMode != 6) {
-            if (m_carMode == 8) {
-                m_carState = 0;
-            } else {
-                u8 order[32];
-                for (u8 i = 0; i < 30; i++) {
-                    order[i] = i;
-                }
-                for (u8 i = 0; i < 30; i++) {
-                    u8 j = fzeroRandIndex(30.0f, 29);
-                    u8 tmp = order[i];
-                    order[i] = order[j];
-                    order[j] = tmp;
-                }
-                u8 mtxOrder[16];
-                mtxOrder[0] = 0;
-                mtxOrder[1] = 1;
-                mtxOrder[2] = 2;
-                mtxOrder[3] = 3;
-                mtxOrder[4] = 4;
-                mtxOrder[5] = 5;
-                mtxOrder[6] = 6;
-                mtxOrder[7] = 7;
-                mtxOrder[8] = 8;
-                mtxOrder[9] = 9;
-                mtxOrder[10] = 10;
-                mtxOrder[11] = 11;
-                mtxOrder[12] = 12;
-                mtxOrder[13] = 13;
-                mtxOrder[14] = 14;
-                for (u8 i = 0; i < 15; i++) {
-                    u8 j = fzeroRandIndex(15.0f, 14);
-                    u8 tmp = mtxOrder[i];
-                    mtxOrder[i] = mtxOrder[j];
-                    mtxOrder[j] = tmp;
-                }
-                int type = 0;
-                for (u8 i = 0; i < 15; i++) {
-                    stFzeroCarData* car = &m_carData[order[i]];
-                    car->m_mtx = mtx(mtxOrder[i] + 24);
-                    car->m_state = 7;
-                    car->m_type = type;
-                    switch (type) {
-                    case 0:
-                        type = 1;
-                        break;
-                    case 1:
-                        type = 2;
-                        break;
-                    case 2:
-                        type = 3;
-                        break;
-                    case 3:
-                        type = 0;
-                        break;
-                    }
-                }
-                m_carMode = 7;
-                m_carState = 3;
-            }
-        }
-        break;
-    case 3:
-        if (m_carMode == 8) {
-            for (u8 i = 0; i < 30; i++) {
-                m_carData[i].m_mtx = NULL;
-                m_carData[i].m_state = 8;
-            }
-            m_carState = 0;
-        }
-        break;
+        return true;
     }
+    return false;
+}
+
+GXColor stFzero::getFinalTechniqColor() {
+    u32 packed = 0x14000496;
+    return *reinterpret_cast<GXColor*>(&packed);
 }
 
 // TODO: clean up, give variables real names

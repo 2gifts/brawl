@@ -59,9 +59,6 @@ void fn_80052694();
 bool fn_8005136C(int itemKind);
 extern char lbl_27_data_79068[];
 
-// itArchive::getResFileFromId (0x2B26E8, unnamed): the resource file data of an archive entry
-nw4r::g3d::ResFile fn_27_2B26E8(itArchive* archive, int fileKind, int index, int fileId);
-
 // gm (main module, unnamed): gmCheckRandomCDAllAcquired, gmLotSeal(level), gmLotFigure(), gmSetRarePokemonInfo(index)
 int fn_80051A6C();
 u32 fn_80056DB0(u32 level);
@@ -1827,28 +1824,37 @@ bool itManager::preloadItemKindArchiveFromGenArchive(itGenSheetKind sheet, int a
     return true;
 }
 
+// The archive of this kind that has variation 0 (an inline loop of getResFileData and isExclusiveSpecialItem).
+static inline itArchive* findBaseArchive(itManager* manager, int kind) {
+    for (int i = 0; i < manager->m_itArchiveArrayList.size(); i++) {
+        itArchive* cur = manager->itArchiveAt(i);
+        if (cur != NULL && kind == cur->m_itKind && cur->m_itVariation == 0) {
+            return cur;
+        }
+    }
+    return NULL;
+}
+
 // The resource file data of the common (kind 0x26) item archive for the given set (0 or 1); NULL while it is missing
 // or flagged for removal.
 nw4r::g3d::ResFile itManager::getResFileData(int set) {
-    if (set >= 2 || set < 0) {
-        return nw4r::g3d::ResFile((void*)NULL);
-    }
-    int kind = 0x26;
-    if (archiveIdOf(this, 0x26) >= 0) {
-        kind = -3;
-    }
-    itArchive* archive = NULL;
-    for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
-        itArchive* cur = itArchiveAt(i);
-        if (cur != NULL && kind == cur->m_itKind && cur->m_itVariation == 0) {
-            archive = cur;
-            break;
+    switch (set) {
+    case 0:
+    case 1: {
+        int kind = 0x26;
+        if (archiveIdOf(this, 0x26) >= 0) {
+            kind = -3;
         }
+        itArchive* archive = findBaseArchive(this, kind);
+        if (archive != NULL && archive->m_4 == 0) {
+            return nw4r::g3d::ResFile(archive->getResFileFromId((ARCNodeType)4, set == 1, 0x28));
+        }
+        break;
     }
-    if (archive == NULL || archive->m_4 != 0) {
+    default:
         return nw4r::g3d::ResFile((void*)NULL);
     }
-    return fn_27_2B26E8(archive, 4, set == 1, 0x28);
+    return nw4r::g3d::ResFile((void*)NULL);
 }
 
 // Removes every live item of the given kind; returns how many were removed.
@@ -2128,17 +2134,6 @@ struct itStageQuery : public itStageQueryPad {
 
 static inline bool stageBlocksSpecialItem(Stage* stage) {
     return ((itStageQuery*)stage)->blocksSpecialItem();
-}
-
-// The archive of this kind that has variation 0 (an inline loop of isExclusiveSpecialItem).
-static inline itArchive* findBaseArchive(itManager* manager, int kind) {
-    for (int i = 0; i < manager->m_itArchiveArrayList.size(); i++) {
-        itArchive* cur = manager->itArchiveAt(i);
-        if (cur != NULL && kind == cur->m_itKind && cur->m_itVariation == 0) {
-            return cur;
-        }
-    }
-    return NULL;
 }
 
 // Whether a special item (Assist Trophy 0xA1, Smash Ball 0x37, Dragoon 0x14, ...) must not spawn right now because

@@ -245,7 +245,7 @@ void ftSheik::changeSucceedCore(void* work, int status) {
     workModule.setInt(static_cast<ftChangeSucceedWork*>(work)->unk100[0], 0x10000040);
     if (workModule.getInt(0x10000040) >= 6) {
         workModule.onFlag(0x1200003d);
-        acc->getEffectModule().reqCommon(0.0f, 0x1a);
+        acc->getEffectModule().reqCommon(0x1a, 0.0f);
     }
 }
 

@@ -1,3 +1,4 @@
+#define MT_VEC3F_MUL_INLINE // BYTES: updateCallBack scales m_scale with the paired-single operator*
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -117,11 +118,11 @@ grFamicomEnemy::grFamicomEnemy(const char* taskName) : grFamicom(taskName), m_sn
 
 grFamicomEnemy::~grFamicomEnemy() {
     if (m_hitData != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitData); // BYTES: raw storage (no array cookie), see setHit
+        delete m_hitData;
     }
     m_hitData = NULL;
     if (m_hitSimple != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitSimple);
+        delete m_hitSimple;
     }
     m_hitSimple = NULL;
     if (m_hitSet != NULL) {
@@ -373,10 +374,7 @@ void grFamicomEnemy::updateMove(float deltaFrame) {
                 m_state = 7;
             }
         }
-        if (m_fallSpeed <= 0.0f) {
-            m_enemyData[m_index].m_pos.m_y = m_enemyData[m_index].m_pos.m_y - m_fallSpeed * deltaFrame;
-            m_fallSpeed = m_fallSpeed + (data->enemyFallSpeed * 0.75f) * deltaFrame;
-        } else {
+        if (m_fallSpeed > 0.0f) {
             if (landed == 1) {
                 m_enemyData[m_index].m_pos.m_y = hitPos.m_y;
                 m_fallSpeed = data->enemyFallSpeed;
@@ -392,6 +390,9 @@ void grFamicomEnemy::updateMove(float deltaFrame) {
                 m_moving = 1;
             }
             m_fallSpeed = m_fallSpeed + data->enemyFallSpeed * deltaFrame;
+        } else {
+            m_enemyData[m_index].m_pos.m_y = m_enemyData[m_index].m_pos.m_y - m_fallSpeed * deltaFrame;
+            m_fallSpeed = m_fallSpeed + (data->enemyFallSpeed * 0.75f) * deltaFrame;
         }
         if (m_landCount > 2 && isTurn() == 1) {
             requestTurn();
@@ -665,25 +666,23 @@ void grFamicomEnemy::updateCallBack(float deltaFrame) {
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
             if (m_enemyData != NULL) {
-                grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
                 Vec3f* pos = &m_enemyData[m_index].m_pos;
+                grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
                 Vec3f offset;
                 offset.m_x = pos->m_x;
-                offset.m_y = pos->m_y + 6.9f;
+                offset.m_y = pos->m_y;
                 offset.m_z = pos->m_z;
+                offset.m_y += 6.9f;
                 data->m_pos.m_x = offset.m_x;
                 data->m_pos.m_y = offset.m_y;
                 data->m_pos.m_z = offset.m_z;
-                data = calcWorldCallBack->m_nodeCallbackDatas;
                 Vec3f* speed = &m_enemyData[m_index].m_speed;
+                data = calcWorldCallBack->m_nodeCallbackDatas;
                 data->m_rot.m_x = speed->m_x;
                 data->m_rot.m_y = speed->m_y;
                 data->m_rot.m_z = speed->m_z;
-                Vec3f scale;
-                scale.m_x = m_scale.m_x * 1.15f;
-                scale.m_y = m_scale.m_y * 1.15f;
+                Vec3f scale = m_scale * 1.15f;
                 data = calcWorldCallBack->m_nodeCallbackDatas;
-                scale.m_z = m_scale.m_z * 1.15f;
                 data->m_scale.m_x = scale.m_x;
                 data->m_scale.m_y = scale.m_y;
                 data->m_scale.m_z = scale.m_z;
@@ -719,10 +718,8 @@ void grFamicomEnemy::updateCallBack(float deltaFrame) {
 // The hit object of the enemy: an attack module (the enemy hurts fighters) and a hit module with a damage module (fighters
 // hurt the enemy), both with one part. The hit sphere (size 9.2) is around the record of the enemy.
 void grFamicomEnemy::setHit() {
-    // BYTES: raw storage (no element construction, no array cookie). grEarthPelletFlower and grGWChefEtc
-    // array-construct the same types, so this unit's original allocated untyped bytes.
-    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData)]);
-    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple)]);
+    m_hitData = new (Heaps::StageInstance) soCollisionHitData;
+    m_hitSimple = new (Heaps::StageInstance) soCollisionHitData::Simple;
     m_hitSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
     m_data = new (Heaps::StageInstance) ykData;
@@ -921,65 +918,75 @@ bool grFamicomEnemy::isTurnGround() {
 
 // Another enemy (or an item on the floor) right in front of the enemy makes it turn around.
 bool grFamicomEnemy::isTurn() {
-    if (m_enemyData[m_index].m_timer == 0.0f) {
-        stFamicomData* data = static_cast<stFamicomData*>(getStageData());
-        if (data == NULL) {
-            return false;
+    if (m_enemyData[m_index].m_timer != 0.0f) {
+        return false;
+    }
+    stFamicomData* data = static_cast<stFamicomData*>(getStageData());
+    if (data == NULL) {
+        return false;
+    }
+    u8 i;
+    u8 enemyMax = data->m_enemyMax;
+    for (i = 0; i != enemyMax; i++) {
+        if (i != m_index) {
+            if (m_enemyData[i].m_pos.m_y == m_enemyData[m_index].m_pos.m_y) {
+                float diff = m_enemyData[i].m_pos.m_x - m_enemyData[m_index].m_pos.m_x;
+                if (m_enemyData[m_index].m_dir == 1) {
+                    if (diff >= 0.0f && diff <= 10.0f) {
+                        return true;
+                    }
+                } else if (diff <= 0.0f && diff >= -10.0f) {
+                    return true;
+                }
+            }
         }
-        for (u8 i = 0; i != data->m_enemyMax; i++) {
-            if (i != m_index) {
-                stFamicomEnemyData* other = &m_enemyData[i];
-                stFamicomEnemyData* self = &m_enemyData[m_index];
-                if (other->m_pos.m_y == self->m_pos.m_y) {
-                    float diff = other->m_pos.m_x - self->m_pos.m_x;
-                    if (self->m_dir == 1) {
-                        if (0.0f <= diff && diff <= 10.0f) {
+    }
+    itManager* items = itManager::getInstance();
+    if (items == NULL) {
+        return false;
+    }
+    int j = 0;
+    int count = items->m_itemArrayList.size();
+    for (; j != count; j++) {
+        BaseItem* item = items->getSafeItemFromIndex(j);
+        if (item != NULL) {
+            bool valid = true;
+            if (reinterpret_cast<famicomItemView*>(item)->m_box->m_holder->getCarryKind() == 2) {
+                valid = false;
+            }
+            if (item->getParamInt(0x10000008) & 0x4000) {
+                valid = false;
+            }
+            if (valid == true) {
+                Rect2D rect;
+                Vec3f itemPos;
+                Vec3f pos = soExternalValueAccesser::getPos(item);
+                itemPos.m_x = pos.m_x;
+                itemPos.m_y = pos.m_y;
+                itemPos.m_z = pos.m_z;
+                rect.m_up = 10.0f + (itemPos.m_y - item->getParamFloat(0xD5C));
+                rect.m_down = (itemPos.m_y - item->getParamFloat(0xD5C)) - 10.0f;
+                rect.m_left = itemPos.m_x - item->getParamFloat(0xD5D);
+                rect.m_right = itemPos.m_x + item->getParamFloat(0xD5D);
+                if (nw4r::math::FAbs(rect.m_left - itemPos.m_x) < 10.0f) {
+                    rect.m_left = itemPos.m_x - 10.0f;
+                }
+                if (nw4r::math::FAbs(rect.m_right - itemPos.m_x) < 10.0f) {
+                    rect.m_right = 10.0f + itemPos.m_x;
+                }
+                if (rect.m_left < m_enemyData[m_index].m_pos.m_x && rect.m_right > m_enemyData[m_index].m_pos.m_x &&
+                    rect.m_up > m_enemyData[m_index].m_pos.m_y && rect.m_down < m_enemyData[m_index].m_pos.m_y) {
+                    float diff = itemPos.m_x - m_enemyData[m_index].m_pos.m_x;
+                    if (m_enemyData[m_index].m_dir == 1) {
+                        if (diff >= 0.0f && diff <= 10.0f) {
                             return true;
                         }
-                    } else if (diff <= 0.0f && -10.0f <= diff) {
+                    } else if (diff <= 0.0f && diff >= -10.0f) {
                         return true;
                     }
                 }
             }
         }
-        itManager* items = itManager::getInstance();
-        if (items == NULL) {
-            return false;
-        }
-        int count = reinterpret_cast<famicomItemManagerView*>(items)->m_list->getCount();
-        for (int i = 0; i != count; i++) {
-            BaseItem* item = fn_27_2A8A00(items, i);
-            if (item != NULL) {
-                int held = reinterpret_cast<famicomItemView*>(item)->m_box->m_holder->getCarryKind();
-                u32 flags = item->getParamInt(0x10000008);
-                if ((flags & 0x4000) == 0 && held != 2) {
-                    Vec3f itemPos = soExternalValueAccesser::getPos(item);
-                    float top = (itemPos.m_y - item->getParamFloat(0xD5C)) + 10.0f;
-                    float bottom = (itemPos.m_y - item->getParamFloat(0xD5C)) - 10.0f;
-                    float left = itemPos.m_x - item->getParamFloat(0xD5D);
-                    float right = itemPos.m_x + item->getParamFloat(0xD5D);
-                    if (__fabs(left - itemPos.m_x) < 10.0f) {
-                        left = itemPos.m_x - 10.0f;
-                    }
-                    if (__fabs(right - itemPos.m_x) < 10.0f) {
-                        right = itemPos.m_x + 10.0f;
-                    }
-                    stFamicomEnemyData* self = &m_enemyData[m_index];
-                    float x = self->m_pos.m_x;
-                    if (left < x && x < right && self->m_pos.m_y < top && bottom < self->m_pos.m_y) {
-                        float diff = itemPos.m_x - x;
-                        if (self->m_dir == 1) {
-                            if (0.0f <= diff && diff <= 10.0f) {
-                                return true;
-                            }
-                        } else if (diff <= 0.0f && -10.0f <= diff) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-        return false;
     }
     return false;
 }

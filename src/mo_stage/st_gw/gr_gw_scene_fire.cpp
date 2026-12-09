@@ -348,18 +348,15 @@ void grGWSceneFire::selectStep() {
                     return;
                 }
             }
-            for (int i = 0; i < 10; i++) {
-                if (table[0] == 1) {
-                    gwJointEnable(m_joints[i * 2]);
-                } else {
-                    gwJointDisable(m_joints[i * 2]);
+            for (int i = 0; i < 20; i++) {
+                switch (table[i]) {
+                case 1:
+                    gwJointEnable(m_joints[i]);
+                    break;
+                default:
+                    gwJointDisable(m_joints[i]);
+                    break;
                 }
-                if (table[1] == 1) {
-                    gwJointEnable(m_joints[i * 2 + 1]);
-                } else {
-                    gwJointDisable(m_joints[i * 2 + 1]);
-                }
-                table += 2;
             }
         }
     }
@@ -398,18 +395,22 @@ void grGWSceneFire::selectStepManhoreDetails() {
     if (table == NULL) {
         return;
     }
+    nw4r::ut::LinkList<StepNode, 0>::Iterator node;
     u32 size = m_steps.GetSize();
-    u32 pick = static_cast<u32>(static_cast<float>(size) * randf()) & 0xFF;
-    if (pick > 19) {
+    u8 pick = static_cast<float>(size) * randf();
+    if (pick >= 20) {
         return;
     }
-    nw4r::ut::LinkList<StepNode, 0>::Iterator node = m_steps.GetBeginIter();
-    u32 count = m_steps.GetSize();
-    u32 i = 0;
-    for (; count != 0 && pick != (i & 0xFF); i++, ++node) {
-        count--;
+    u8 i = 0;
+    node = m_steps.GetBeginIter();
+    u8 count = m_steps.GetSize();
+    for (; i != count; i++) {
+        if (pick == i) {
+            break;
+        }
+        ++node;
     }
-    if ((i & 0xFF) == (m_steps.GetSize() & 0xFF)) {
+    if (i == count) {
         return;
     }
     u8 index = node->m_index;
@@ -424,18 +425,14 @@ void grGWSceneFire::selectStepManhoreDetails() {
     switch (table[index]) {
     case 10: {
         float r = randf();
-        if (r >= 0.25f) {
-            if (r >= 0.5f) {
-                if (r >= 0.75f) {
-                    *m_typeManhoreWork = 9;
-                } else {
-                    *m_typeManhoreWork = 8;
-                }
-            } else {
-                *m_typeManhoreWork = 7;
-            }
-        } else {
+        if (r < 0.25f) {
             *m_typeManhoreWork = 6;
+        } else if (r < 0.5f) {
+            *m_typeManhoreWork = 7;
+        } else if (r < 0.75f) {
+            *m_typeManhoreWork = 8;
+        } else {
+            *m_typeManhoreWork = 9;
         }
         break;
     }
@@ -462,12 +459,8 @@ void grGWSceneFire::clearStep() {
     if (m_joints == NULL) {
         return;
     }
-    for (int i = 0; i < 4; i++) {
-        gwJointDisable(m_joints[i * 5]);
-        gwJointDisable(m_joints[i * 5 + 1]);
-        gwJointDisable(m_joints[i * 5 + 2]);
-        gwJointDisable(m_joints[i * 5 + 3]);
-        gwJointDisable(m_joints[i * 5 + 4]);
+    for (int i = 0; i < 20; i++) {
+        gwJointDisable(m_joints[i]);
     }
 }
 
@@ -498,9 +491,10 @@ bool grGWSceneFire::isRemoveItem(int itemId) {
     if (reinterpret_cast<gwItemView*>(item)->m_box->m_holder->getCarryKind() == 2) {
         return false;
     }
-    if (item->getParamFloat(0x3EE) == 0.0f) {
-        Vec3f pos = soExternalValueAccesser::getPos(item);
-        return !(-40.0f < pos.m_y);
+    if (item->getParamFloat(0x3EE) != 0.0f) {
+        return false;
     }
-    return false;
+    Vec3f pos;
+    pos = soExternalValueAccesser::getPos(item);
+    return !(pos.m_y > -40.0f);
 }
