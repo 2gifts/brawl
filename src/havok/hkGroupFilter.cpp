@@ -18,9 +18,9 @@ void hkGroupFilter::cleanupLoadedObjecthkGroupFilter(void* p) {
 
 #pragma auto_inline off
 const void* hkGroupFilter::getVtablehkGroupFilter() {
-    // Temporary object on the stack; only its vtable pointer is read back.
-    __attribute__((aligned(16))) char buf[0x9C];
-    hkFinishLoadedObjectFlag flag = {0};
+    hkFinishLoadedObjectFlag flag;
+    flag.m_finishing = 0;
+    hkVector4 buf[10]; // 0xA0 bytes of 16-byte-aligned storage; only the vtable pointer is read back
     ::new (buf) hkGroupFilter(flag);
     return *(const void**)buf;
 }
