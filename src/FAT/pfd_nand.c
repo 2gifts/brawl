@@ -1,5 +1,6 @@
 #include <types.h>
 #include <revolution/NAND/nand.h>
+#include <ogws/revolution/VF/vf_struct.h>
 
 // HYPOTHESIS: entry of the NAND file table (23 entries of 0xF0 bytes) relating a disk to its NAND file.
 typedef struct FaNandDskFile {
@@ -8,7 +9,8 @@ typedef struct FaNandDskFile {
     u32 size;
     NANDFileInfo info;
     u32 flags;
-    u8 _pad[0xF0 - 0xE8];
+    u8 _pad[0xEC - 0xE8];
+    s32 last_error; // HYPOTHESIS: last NAND error of this disk, stored by the physical read/write paths.
 } FaNandDskFile;
 
 // HYPOTHESIS: nanddrv function table in .rodata.
@@ -21,7 +23,8 @@ typedef struct FaDiskTbl {
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
 unsigned char lbl_80598098[0x40] __attribute__((aligned(8))) = { 0 };
-FaNandDskFile lbl_805980D8[0x17] __attribute__((aligned(8))) = { 0 };
+// No aligned() attribute here: with it CWCC keeps `(i == 0x17) ? -0x16 : 0` as branches, the original is branch-free.
+FaNandDskFile lbl_805980D8[0x17] = { 0 };
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 unsigned char lbl_805A1278[0x4] __attribute__((aligned(4))) = { 0 };
 s32 lbl_805A127C = 0;
@@ -268,7 +271,7 @@ extern void* fn_803D634C(void* dest, int value, u32 size);
 #define SWAP32(v) ((((v) << 24) | (((v) << 8) & 0xFF0000)) | (((v) >> 24) | (((v) >> 8) & 0xFF00)))
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-s32 fn_803ECB5C(u8* vol, u8* buf, u32* outType, s32 sectors)
+s32 fn_803ECB5C(u8* vol, u8* buf, s32* outType, s32 sectors)
 {
     u32 nsec;
     u32 spf;
@@ -520,4 +523,368 @@ s32 fn_803EC8F0(u8* buf, u32* p_data_sectors) {
         type = 1;
     }
     return type;
+}
+
+void* VFipf_memcpy(void* dst, const void* src, u32 length);
+
+// HYPOTHESIS: static helper of the original (inlined at every call); the callers' register use needs it.
+static s32 fa_nanddrv_GetDskFile(void* p_disk, FaNandDskFile** pp) {
+    u16 i;
+    for (i = 0; i < 0x17; i++) {
+        if (lbl_805980D8[i].disk == p_disk) {
+            *pp = &lbl_805980D8[i];
+            break;
+        }
+    }
+    return (i == 0x17) ? -0x16 : 0;
+}
+
+// HYPOTHESIS: static helper of the original (inlined at every call); the callers' register use needs it.
+static void fa_nanddrv_SetLastError(void* p_disk, s32 err) {
+    u16 i;
+    for (i = 0; i < 0x17; i++) {
+        if (lbl_805980D8[i].disk == p_disk) {
+            lbl_805980D8[i].last_error = err;
+            break;
+        }
+    }
+}
+
+// HYPOTHESIS: static helper of the original (inlined); clears the disk's last error, -0x16 when the disk has no entry.
+static s32 fa_nanddrv_ClearLastError(void* p_disk) {
+    u16 i;
+    for (i = 0; i < 0x17; i++) {
+        if (lbl_805980D8[i].disk == p_disk) {
+            lbl_805980D8[i].last_error = 0;
+            break;
+        }
+    }
+    return (i == 0x17) ? -0x16 : 0;
+}
+
+s32 fa_nanddrv_physical_read(u32 num_blocks, u8* buf, u32 block, u32 bps, u32* p_num_success, void* p_disk) {
+    u8 tmp[0x200] __attribute__((aligned(32)));
+    u32 pos;
+    u32 file_size;
+    u32 offset;
+    u32 size;
+    s32 result;
+    FaNandDskFile* file = NULL;
+
+    if (fa_nanddrv_GetDskFile(p_disk, &file) != 0) {
+        return -0x14;
+    }
+    size = num_blocks * bps;
+    file_size = file->size;
+    offset = block * bps;
+    if (NANDTell(&file->info, &pos) != 0 || pos != offset) {
+        result = NANDSeek(&file->info, offset, 0);
+    } else {
+        result = 0;
+    }
+    if (result >= 0) {
+        if (offset + size > file_size) {
+            size = file_size - offset;
+            offset = 0;
+            while (size >= 0x200) {
+                result = NANDRead(&file->info, tmp, 0x200);
+                if (result < 0) {
+                    return -0x16;
+                }
+                VFipf_memcpy(buf + offset, tmp, result);
+                offset += result;
+                size -= result;
+            }
+            if (size != 0) {
+                result = NANDRead(&file->info, tmp, size);
+                if (result < 0) {
+                    return -0x16;
+                }
+                VFipf_memcpy(buf + offset, tmp, result);
+            }
+            return -0x16;
+        }
+        offset = 0;
+        while (size >= 0x200) {
+            result = NANDRead(&file->info, tmp, 0x200);
+            if (result < 0) {
+                fa_nanddrv_SetLastError(p_disk, result);
+                return result;
+            }
+            VFipf_memcpy(buf + offset, tmp, result);
+            offset += result;
+            size -= result;
+        }
+        if (size != 0) {
+            result = NANDRead(&file->info, tmp, size);
+            if (result < 0) {
+                fa_nanddrv_SetLastError(p_disk, result);
+                return result;
+            }
+            VFipf_memcpy(buf + offset, tmp, result);
+        }
+        *p_num_success = num_blocks;
+        return 0;
+    }
+    fa_nanddrv_SetLastError(p_disk, result);
+    return result;
+}
+
+s32 fa_nanddrv_physical_write(u32 num_blocks, const u8* buf, u32 block, u32 bps, u32* p_num_success, void* p_disk) {
+    u8 tmp[0x200] __attribute__((aligned(32)));
+    u32 pos;
+    u32 file_size;
+    u32 offset;
+    u32 size;
+    s32 result;
+    FaNandDskFile* file = NULL;
+
+    if (fa_nanddrv_GetDskFile(p_disk, &file) != 0) {
+        return -0x14;
+    }
+    size = num_blocks * bps;
+    file_size = file->size;
+    offset = block * bps;
+    if (NANDTell(&file->info, &pos) != 0 || pos != offset) {
+        result = NANDSeek(&file->info, offset, 0);
+    } else {
+        result = 0;
+    }
+    if (result >= 0) {
+        if (offset + size > file_size) {
+            size = file_size - offset;
+            offset = 0;
+            while (size >= 0x200) {
+                VFipf_memcpy(tmp, buf + offset, 0x200);
+                result = NANDWrite(&file->info, tmp, 0x200);
+                if (result < 0) {
+                    return -0x16;
+                }
+                size -= result;
+                offset += result;
+            }
+            if (size != 0) {
+                VFipf_memcpy(tmp, buf + offset, size);
+                NANDWrite(&file->info, tmp, size);
+            }
+            return -0x16;
+        }
+        offset = 0;
+        while (size >= 0x200) {
+            VFipf_memcpy(tmp, buf + offset, 0x200);
+            result = NANDWrite(&file->info, tmp, 0x200);
+            if (result < 0) {
+                fa_nanddrv_SetLastError(p_disk, result);
+                return result;
+            }
+            size -= result;
+            offset += result;
+        }
+        if (size != 0) {
+            VFipf_memcpy(tmp, buf + offset, size);
+            result = NANDWrite(&file->info, tmp, size);
+            if (result < 0) {
+                fa_nanddrv_SetLastError(p_disk, result);
+                return result;
+            }
+        }
+        *p_num_success = num_blocks;
+        return 0;
+    }
+    fa_nanddrv_SetLastError(p_disk, result);
+    return result;
+}
+
+s32 fa_nanddrv_format(void* p_disk) {
+    s32 result;
+    FaNandDskFile* file = NULL;
+    u16 i;
+
+    fn_803EC3D4(lbl_805A1280);
+    if (p_disk == NULL) {
+        fn_803EC418(lbl_805A1280);
+        return -0x14;
+    }
+    for (i = 0; i < 0x17; i++) {
+        FaNandDskFile* p = &lbl_805980D8[i];
+        if (p->disk == p_disk) {
+            file = p;
+            break;
+        }
+    }
+    if (((i == 0x17) ? -0x16 : 0) != 0) {
+        fn_803EC418(lbl_805A1280);
+        return -0x14;
+    }
+    file->flags |= 4;
+    result = fa_nanddrv_RelateNANDFileToDsk(p_disk, file, 1);
+    file->flags &= ~4;
+    fn_803EC418(lbl_805A1280);
+    return result;
+}
+
+s32 fa_nanddrv_finalize(void* p_disk) {
+    FaNandDskFile* file;
+    s32 result = 0;
+    u16 i;
+
+    fn_803EC3D4(lbl_805A1280);
+    if (p_disk == NULL) {
+        fn_803EC418(lbl_805A1280);
+        return -0x14;
+    }
+    for (i = 0; i < 0x17; i++) {
+        file = &lbl_805980D8[i];
+        if (file->disk == p_disk) {
+            result = NANDClose(&file->info);
+            VFipf_memset(file, 0, 0xF0);
+            break;
+        }
+    }
+    fn_803EC418(lbl_805A1280);
+    if (result != 0) {
+        return -0x14;
+    }
+    return (i == 0x17) ? -0x16 : 0;
+}
+
+s32 fa_nanddrv_get_disk_info(void* p_disk, PDM_DISK_INFO* p_disk_info) {
+    FaNandDskFile* file = NULL;
+    u16 i;
+    u32 total;
+
+    fn_803EC3D4(lbl_805A1280);
+    if (p_disk == NULL || p_disk_info == NULL) {
+        fn_803EC418(lbl_805A1280);
+        return -0x14;
+    }
+    for (i = 0; i < 0x17; i++) {
+        FaNandDskFile* p = &lbl_805980D8[i];
+        if (p->disk == p_disk) {
+            file = p;
+            break;
+        }
+    }
+    if (((i == 0x17) ? -0x16 : 0) != 0) {
+        fn_803EC418(lbl_805A1280);
+        return -0x14;
+    }
+    total = file->size >> 9;
+    p_disk_info->total_sectors = total;
+    p_disk_info->cylinders = total / 255 / 63 >> 9;
+    p_disk_info->heads = 0xFF;
+    p_disk_info->sectors_per_track = 0x3F;
+    p_disk_info->bytes_per_sector = 0x200;
+    p_disk_info->media_attr = 0;
+    p_disk_info->format_param = NULL;
+    fn_803EC418(lbl_805A1280);
+    return 0;
+}
+
+s32 fa_nanddrv_mount(void* p_disk) {
+    FaNandDskFile* file;
+    u16 i;
+    FaNandDskFile* p;
+    FaNandDskFile* entry;
+    s32 result;
+
+    fn_803EC3D4(lbl_805A1280);
+    if (p_disk == NULL) {
+        fn_803EC418(lbl_805A1280);
+        return -0x14;
+    }
+    for (i = 0; i < 0x17; i++) {
+        p = &lbl_805980D8[i];
+        if (p->disk == p_disk) {
+            entry = p;
+            break;
+        }
+    }
+    if (((i == 0x17) ? -0x16 : 0) == 0 && (entry->flags & 2)) {
+        fn_803EC418(lbl_805A1280);
+        return -0x15;
+    }
+    for (i = 0; i < 0x17; i++) {
+        p = &lbl_805980D8[i];
+        if (p->disk == p_disk && !(p->flags & 2)) {
+            file = p;
+            goto found;
+        }
+    }
+    for (i = 0; i < 0x17; i++) {
+        p = &lbl_805980D8[i];
+        if (p->disk == NULL && p->path[0] != '\0') {
+            file = p;
+            goto found;
+        }
+    }
+    file = NULL;
+found:
+    if (file == NULL) {
+        fn_803EC418(lbl_805A1280);
+        return -0x16;
+    }
+    if (file->disk != NULL) {
+        result = 0;
+    } else {
+        result = fa_nanddrv_RelateNANDFileToDsk(p_disk, file, 0);
+    }
+    if (result == 0) {
+        file->flags |= 2;
+    }
+    fn_803EC418(lbl_805A1280);
+    return result;
+}
+
+s32 fa_nanddrv_unmount(void* p_disk) {
+    FaNandDskFile* file = NULL;
+    u16 i;
+    s32 result;
+    u32 pos;
+    s32 ret;
+
+    fn_803EC3D4(lbl_805A1280);
+    if (p_disk == NULL) {
+        fn_803EC418(lbl_805A1280);
+        return -0x14;
+    }
+    result = fa_nanddrv_ClearLastError(p_disk);
+    if (result == 0) {
+        for (i = 0; i < 0x17; i++) {
+            FaNandDskFile* p = &lbl_805980D8[i];
+            if (p->disk == p_disk) {
+                file = p;
+                break;
+            }
+        }
+        if (((i == 0x17) ? -0x16 : 0) != 0) {
+            fn_803EC418(lbl_805A1280);
+            return -0x14;
+        }
+        file->flags &= ~2;
+        ret = NANDTell(&file->info, &pos);
+        if (ret != 0) {
+            result = ret;
+        } else {
+            ret = NANDClose(&file->info);
+            if (ret < 0) {
+                result = ret;
+            } else {
+                ret = NANDOpen(file->path, &file->info, 3);
+                if (ret < 0) {
+                    result = ret;
+                } else {
+                    ret = NANDSeek(&file->info, pos, 0);
+                    result = (ret < 0) ? ret : 0;
+                }
+            }
+        }
+        if (result < 0) {
+            fa_nanddrv_SetLastError(p_disk, result);
+            fn_803EC418(lbl_805A1280);
+            return result;
+        }
+    }
+    fn_803EC418(lbl_805A1280);
+    return result;
 }
