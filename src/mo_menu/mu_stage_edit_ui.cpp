@@ -431,7 +431,7 @@ void muStageEditSelectTask::onLoadFailed() {
     removeObjCore(m_work->m_objs[30]->m_sceneModel);
 }
 
-int muStageEditSelectTask::getNumPic(int media) {
+int muStageEditSelectTask::getNumPic(int media) const {
     return m_work->m_media[media].m_numPic;
 }
 
@@ -692,7 +692,7 @@ extern "C" {
 void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, char*);
 f32 fn_5_42FC(void*, u32, s32, f32);
 void setPalettCursorPos__13muStageEditUIFi(void*, s32);
-void setTrans__8MuObjectFP5Vec3f(void*, f32*);
+void setTrans__8MuObjectFPC5Vec3f(void*, f32*);
 void getPos__8MuObjectFP5Vec3fPCc(void*, f32*, char*);
 void setPos__8MuObjectFP5Vec3fPCc(void*, f32*, char*, f32, f32);
 extern const f32 lbl_5_rodata_0[];
@@ -744,7 +744,7 @@ void fn_5_4080(void* arg0) {
             buf[0] = f29;
             buf[1] = f28;
             buf[2] = f30;
-            setTrans__8MuObjectFP5Vec3f(*(void**)(r25 + 0x7D640), buf);
+            setTrans__8MuObjectFPC5Vec3f(*(void**)(r25 + 0x7D640), buf);
             f28 -= f31;
             f28 = fn_5_42FC(self, r23, r24, f28) - f31;
             p5 = *(char**)(far + 0x4758);

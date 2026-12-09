@@ -1,3 +1,4 @@
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: setData copies the hit data's Vec3f members as an aggregate (word moves), see mt_vector.h
 #include <so/collision/so_collision_hit_part.h>
 #include <so/collision/so_collision_shield_part.h>
 #include <cl/cl_collision.h>
@@ -36,8 +37,7 @@ void soCollisionHitPart::reset(newCollision* collision) {
     m_status = unk4 = status;
 }
 
-// NONMATCHING: the original loads all eight words before storing them (register order r10..r5, f0, r0).
-void soCollisionHitPart::setData(soCollisionHitData* data) {
+void soCollisionHitPart::setData(const soCollisionHitData* data) {
     m_hitData = *data;
     clTarget& target = m_clTargetArrayVector.at(3);
     target.m_0 = 1 << data->m_part;

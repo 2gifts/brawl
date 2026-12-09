@@ -21,7 +21,7 @@ public:
     soCollisionSearchPart(soCollision::Category category);
     ~soCollisionSearchPart();
     void reset();
-    void set(soCollisionSearchData* data, newCollision* collision);
+    void set(const soCollisionSearchData* data, newCollision* collision);
     // HYPOTHESIS: name and parameters (the linker map leaves this one unnamed). With explicit positions the shape is
     // placed at them, otherwise at the model node.
     bool update(float scale, soModuleAccesser* moduleAccesser, soCollisionShieldPartUnit* unit, Vec3f* startPos, Vec3f* endPos);
@@ -53,8 +53,7 @@ void soCollisionSearchPart::reset() {
     m_status = 0;
 }
 
-// NONMATCHING: the original loads the whole search data before storing it (registers r9, r8, r7, f0, r6, r5).
-void soCollisionSearchPart::set(soCollisionSearchData* data, newCollision* collision) {
+void soCollisionSearchPart::set(const soCollisionSearchData* data, newCollision* collision) {
     m_data = *data;
     m_status = 1;
     {

@@ -41,7 +41,7 @@ public:
     void update(int type, Vec3f* pos, float radius, s8 team, u16 flags);
     // Returns predicted frames until contact, or -1. The core mutates its
     // position argument; the public entry point makes a private copy first.
-    int predict(Vec3f* pos, float radius, int frames);
+    int predict(const Vec3f* pos, float radius, int frames);
     // MATCH-ONLY: the public wrapper calls the native core out of line.
     int predict_core(Vec3f* pos, float radius, int frames) __attribute__((never_inline));
     AiClBlock* getFloorBlk();

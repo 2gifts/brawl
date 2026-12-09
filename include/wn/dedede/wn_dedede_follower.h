@@ -114,7 +114,7 @@ public:
     bool isPickup();
     bool isFinal();
     void updateAttackInfoStatus();
-    virtual bool isCanInhaled();
+    virtual bool isCanInhaled() const;
     virtual bool isCanEat();
     virtual void onDeactivate();
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
@@ -143,7 +143,7 @@ public:
     bool isPickup();
     bool isFinal();
     void updateAttackInfoStatus();
-    virtual bool isCanInhaled();
+    virtual bool isCanInhaled() const;
     virtual bool isCanEat();
     void had(int ownerTaskId, int nodeId, int teamNo);
     bool isPossibleDeadChange();

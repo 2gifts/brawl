@@ -189,7 +189,7 @@ public:
     void setChange(int changeKind);
     void sendPartnerPosEvents();
     void reqAdvFollowEffect(Vec2f* pos);
-    bool isExistAdvFollowEffect();
+    bool isExistAdvFollowEffect() const;
 };
 static_assert(offsetof(ftPokeTrainer, m_commonData) == 0x7F9C, "m_commonData");
 static_assert(offsetof(ftPokeTrainer, m_entryEventPresenter) == 0x7FA0, "presenter");

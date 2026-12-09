@@ -80,7 +80,7 @@ public:
     virtual void updateLogAttackInfo();
     virtual void setAttackPowerMulPattern(float);
     virtual void setPosForce(Vec3f*);
-    virtual bool isCanInhaled();
+    virtual bool isCanInhaled() const;
     virtual bool isInhaled();
     virtual Vec3f startInhaled();
     virtual void updateInhaled();

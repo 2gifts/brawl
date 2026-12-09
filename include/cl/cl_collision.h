@@ -27,7 +27,7 @@ public:
     newCollision() __attribute__((never_inline));
     virtual ~newCollision() __attribute__((never_inline)) { }
     virtual int getType() = 0;           // 0 sphere, 1 capsule
-    virtual void update(float radius, Vec3f* pos0, Vec3f* pos1, Matrix* matrix) = 0;
+    virtual void update(float radius, const Vec3f* pos0, const Vec3f* pos1, Matrix* matrix) = 0;
     virtual void renew(Vec3f* pos0, Vec3f* pos1, Matrix* matrix) = 0;
     virtual Vec3f getCenterPos() = 0;
     virtual void setHitPosCenter() = 0;
@@ -48,7 +48,7 @@ public:
     clCapsule();
     virtual ~clCapsule();
     virtual int getType();
-    virtual void update(float radius, Vec3f* pos0, Vec3f* pos1, Matrix* matrix);
+    virtual void update(float radius, const Vec3f* pos0, const Vec3f* pos1, Matrix* matrix);
     virtual void renew(Vec3f* pos0, Vec3f* pos1, Matrix* matrix);
     virtual Vec3f getCenterPos();
     virtual void setHitPosCenter();
@@ -68,7 +68,7 @@ public:
     clSphere();
     virtual ~clSphere();
     virtual int getType();
-    virtual void update(float radius, Vec3f* pos0, Vec3f* pos1, Matrix* matrix);
+    virtual void update(float radius, const Vec3f* pos0, const Vec3f* pos1, Matrix* matrix);
     virtual void renew(Vec3f* pos0, Vec3f* pos1, Matrix* matrix);
     virtual Vec3f getCenterPos();
     virtual void setHitPosCenter();

@@ -1007,7 +1007,7 @@ extern "C" {
 s32 fn_6_A970(char*, s32*, s32*, s32, void*, void*);
 void upload__15nteContributionFlPvUl(s32, s32, s32, s32);
 s32 fn_800BEEB8(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-void setTrans__8MuObjectFP5Vec3f(void*, float*);
+void setTrans__8MuObjectFPC5Vec3f(void*, float*);
 void setFrameTexSrt__8MuObjectFf(void*, float);
 }
 class Scene {
@@ -1042,7 +1042,7 @@ extern "C" void fn_6_B9CC(char* self) {
     vec[0] = 0.0f;
     vec[1] = 10.0f;
     vec[2] = 0.0f;
-    setTrans__8MuObjectFP5Vec3f(obj, vec);
+    setTrans__8MuObjectFPC5Vec3f(obj, vec);
     Scene* scene = *(Scene**)(self + 0x74);
     scene->f11(*(void**)((char*)scene + 0xE4), *(void**)((char*)obj + 0x10));
     ((MuObject*)obj)->setFrameNode(0.0f);

@@ -151,7 +151,7 @@ public:
     void getPos(Vec3f* pos, const char* nodeName);
     void setPos(Vec3f* pos);
     void setPos(Vec3f* pos, const char* nodeName);
-    void setTrans(Vec3f* trans);
+    void setTrans(const Vec3f* trans);
     void getRect3D(Rect2D* rect, const char* nodeNameA, const char* nodeNameB);
     void getRect3D(Rect2D* rect, int nodeA, int nodeB);
     nw4r::g3d::ResNode getNode(const char* nodeName);
@@ -162,11 +162,11 @@ public:
     Vec3f getGlobalPosition();
     void getAnimScale(Vec3f* scl, const char* name);
     Vec3f getScale(const char* nodeName);
-    void setObjScale(Vec3f* scale);
+    void setObjScale(const Vec3f* scale);
     Vec3f getObjScale();
     void setRotate(Vec3f* rot);
     void setRotate(const char* nodeName, Vec3f* rot);
-    void setObjRotate(Vec3f* rot);
+    void setObjRotate(const Vec3f* rot);
     void getRotate(Vec3f* rot, const char* nodeName);
     void setScale(const char* nodeName, Vec3f* scale);
     void changeMaterialTex(const char* matName, GXTexObj* srcObj);
@@ -1068,7 +1068,7 @@ void MuObject::setPos(Vec3f* pos, const char* nodeName) {
     node.SetTranslate(pos->m_x, pos->m_y, pos->m_z);
 }
 
-void MuObject::setTrans(Vec3f* trans) {
+void MuObject::setTrans(const Vec3f* trans) {
     m_trans = *trans;
     Vec3f scale(1.0f, 1.0f, 1.0f);
     Matrix mtx;
@@ -1173,7 +1173,7 @@ static inline void ScnObj_SetScale(nw4r::g3d::ScnMdl* mdl, const Vec3f& v) {
     dst->m_z = v.m_z;
 }
 
-void MuObject::setObjScale(Vec3f* scale) {
+void MuObject::setObjScale(const Vec3f* scale) {
     ScnObj_SetScale(m_sceneModel, *scale);
     nw4r::g3d::ScnMdl* sceneModel = m_sceneModel;
     sceneModel->SetScnObjOption(2, 0);
@@ -1203,7 +1203,7 @@ void MuObject::setRotate(const char* nodeName, Vec3f* rot) {
     ResNode_SetRotate(&node, rot->m_x, rot->m_y, rot->m_z);
 }
 
-void MuObject::setObjRotate(Vec3f* rot) {
+void MuObject::setObjRotate(const Vec3f* rot) {
     m_rot = *rot;
     Vec3f scale(1.0f, 1.0f, 1.0f);
     Matrix mtx;

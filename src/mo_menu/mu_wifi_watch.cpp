@@ -531,8 +531,8 @@ namespace jj_10B0 {
 #pragma opt_propagation off
 
 extern const float lbl_15_rodata_0[];
-extern "C" void setTrans__8MuObjectFP5Vec3f(void*, const Vec3f*);
-extern "C" void setObjRotate__8MuObjectFP5Vec3f(void*, const Vec3f*);
+extern "C" void setTrans__8MuObjectFPC5Vec3f(void*, const Vec3f*);
+extern "C" void setObjRotate__8MuObjectFPC5Vec3f(void*, const Vec3f*);
 
 struct WatchState {
     int index;
@@ -550,14 +550,14 @@ extern "C" void dropCoinStartOne__15muWifiWatchTaskFv(void* self, WatchState* st
     pos.m_x = c[0xD4 / 4] + c[0xD8 / 4] * randf();
     pos.m_y = c[0xDC / 4];
     pos.m_z = c[0xE0 / 4];
-    setTrans__8MuObjectFP5Vec3f(object, &pos);
+    setTrans__8MuObjectFPC5Vec3f(object, &pos);
     state->time = c[0];
     state->speed = c[0xE4 / 4] + randf();
     Vec3f rot;
     rot.m_x = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
     rot.m_y = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
     rot.m_z = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
-    setObjRotate__8MuObjectFP5Vec3f(object, &rot);
+    setObjRotate__8MuObjectFPC5Vec3f(object, &rot);
     state->x = c[0xF0 / 4] + c[0xF4 / 4] * randf();
     state->y = c[0xF0 / 4] + c[0xF4 / 4] * randf();
     state->z = c[0xF0 / 4] + c[0xF4 / 4] * randf();
@@ -571,8 +571,8 @@ namespace jj_11F4 {
 #pragma opt_propagation off
 
 extern const float lbl_15_rodata_0[];
-extern "C" void setTrans__8MuObjectFP5Vec3f(void*, const Vec3f*);
-extern "C" void setObjRotate__8MuObjectFP5Vec3f(void*, const Vec3f*);
+extern "C" void setTrans__8MuObjectFPC5Vec3f(void*, const Vec3f*);
+extern "C" void setObjRotate__8MuObjectFPC5Vec3f(void*, const Vec3f*);
 extern "C" void stopSE__9sndSystemFll(void*, unsigned int, int);
 extern void* g_sndSystem;
 
@@ -593,7 +593,7 @@ extern "C" int dropCoinMainOne__15muWifiWatchTaskFv(void* self, WatchState* stat
     pos = *(Vec3f*)((char*)object + 0x3C);
     pos.m_x += state->speed;
     pos.m_y += state->time;
-    setTrans__8MuObjectFP5Vec3f(object, &pos);
+    setTrans__8MuObjectFPC5Vec3f(object, &pos);
     Vec3f rot;
     rot = *(Vec3f*)((char*)object + 0x48);
     rot.m_x += state->x;
@@ -605,7 +605,7 @@ extern "C" int dropCoinMainOne__15muWifiWatchTaskFv(void* self, WatchState* stat
     rot.m_z += state->z;
     while (rot.m_z > c[0xEC / 4]) rot.m_z -= c[0xFC / 4];
     while (rot.m_z < c[0x100 / 4]) rot.m_z += c[0xFC / 4];
-    setObjRotate__8MuObjectFP5Vec3f(object, &rot);
+    setObjRotate__8MuObjectFPC5Vec3f(object, &rot);
     if (*(int*)((char*)self + 0xD44) <= 0 && pos.m_y < c[0x104 / 4]) {
         unsigned int sound = *(unsigned int*)((char*)self + 0xD6C);
         if (sound != -1U) {

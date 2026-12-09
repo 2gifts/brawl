@@ -670,14 +670,16 @@ void aiWeapon::update(int type, Vec3f* pos, float radius, s8 team, u16 flags) {
     m_updates++;
 }
 
-int aiWeapon::predict(Vec3f* pos, float radius, int frames) {
+int aiWeapon::predict(const Vec3f* pos, float radius, int frames) {
     Vec3f queryPos = *pos;
     int time = predict_core(&queryPos, radius, frames);
-    float absZ = __fabsf(m_pos.m_z);
+    float posZ = m_pos.m_z;
+    float absZ = __fabsf(posZ);
     if (time >= 0 && absZ > m_radius) {
-        float absSpeedZ = __fabsf(m_velocity.m_z);
+        float speedZ = m_velocity.m_z;
+        float absSpeedZ = __fabsf(speedZ);
         if (absSpeedZ < 0.01f ||
-            (m_velocity.m_z > 0.0f && m_pos.m_z > 0.0f) ||
+            (speedZ > 0.0f && posZ > 0.0f) ||
             (m_velocity.m_z < 0.0f && m_pos.m_z < 0.0f)) {
             time = -1;
         } else {

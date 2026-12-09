@@ -164,7 +164,7 @@ public:
     virtual ~IfCoinShooter();                   // 0x80101F88
     static void create();
     static void destroy();
-    bool isQuit();                              // 0x80103CAC HYPOTHESIS: the reward task is waiting for the figure loader to be idle
+    bool isQuit() const;                              // 0x80103CAC HYPOTHESIS: the reward task is waiting for the figure loader to be idle
     bool isLoadFinish();                        // 0x80103C44 the menu is loaded and the reward task and the figure loader are, too
     void start();
     // HYPOTHESIS: delta is added to the coin total (clipped to >= 0); with animate the base model plays its pos-1 animation.

@@ -628,7 +628,7 @@ float soDamageModuleImpl::getDamageLr(float posX, float lr, void* attackModulePt
     }
 }
 
-bool soDamageModuleImpl::checkNoReaction(void* damagePtr) {
+bool soDamageModuleImpl::checkNoReaction(const void* damagePtr) {
     soDamage* damage = (soDamage*)damagePtr;
     if (m_noReactionModule.checkNoReaction(damage->m_reaction, damage->m_powerMax, damage->m_collisionLog.m_isAbsolute) == 1) {
         if (getTransactor()->checkNoReaction(m_moduleAccesser, damage) == 1) {

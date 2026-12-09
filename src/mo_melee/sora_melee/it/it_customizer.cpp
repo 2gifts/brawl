@@ -214,7 +214,7 @@ class itChewingCustomizer : public itCustomizer<itChewingCustomizer> {
 public:
     virtual ~itChewingCustomizer();
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onHave(BaseItem* item, int);
     virtual bool onReflect(BaseItem* item);
@@ -226,7 +226,7 @@ public:
     virtual ~itSmokeScreenCustomizer();
     virtual void onReset(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onReflect(BaseItem* item);
     virtual bool isReferenceControlerHave(BaseItem* item);
@@ -243,7 +243,7 @@ public:
     virtual ~itMetroidCustomizer();
     virtual bool onProcessFixPosition(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onHave(BaseItem* item, int);
     virtual bool isReferenceControlerHave(BaseItem* item);
@@ -366,7 +366,7 @@ class itLinkBombCustomizer : public itCustomizer<itLinkBombCustomizer> {
 public:
     virtual ~itLinkBombCustomizer();
     virtual bool onProcessFixPosition(BaseItem* item);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
 };
 
@@ -412,7 +412,7 @@ class itMoneyCustomizer : public itCustomizer<itMoneyCustomizer> {
 public:
     virtual ~itMoneyCustomizer();
     virtual void onReset(BaseItem* item);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual void onAction(BaseItem* item, u32, float rate);
     virtual bool isSafe(BaseItem* item);
@@ -637,7 +637,7 @@ itBombheiCustomizer::~itBombheiCustomizer() { }
 
 itLinkBombCustomizer::~itLinkBombCustomizer() { }
 
-bool itLinkBombCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) { return true; }
+bool itLinkBombCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) { return true; }
 
 itDevilCustomizer::~itDevilCustomizer() { }
 
@@ -1235,7 +1235,7 @@ void itDragoonSightCustomizer::onDestruct(BaseItem* item) {
 }
 
 // The owner's own coin search is ignored while int work 0x1000000B is positive.
-bool itMoneyCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itMoneyCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     if (collisionLog->m_taskId == static_cast<u32>(item->m_createOwnerTaskId)) {
         if (itWork(item).getInt(0x1000000b) > 0) {
             return false;
@@ -1365,7 +1365,7 @@ bool itMetroidCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int 
 }
 
 // Only fighters that are not in status 0x102 can be caught; otherwise the touch flag is cleared.
-bool itMetroidCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itMetroidCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     int taskId = collisionLog->m_taskId;
     soWorkManageModule* work = &itWork(item);
     gfTask* task = gfTask::getTask(taskId);
@@ -1757,7 +1757,7 @@ static inline T* itCastTask(u32 taskId) {
 }
 
 // The item ignores its thrower (int work 0x10000000) and the thrower's second team.
-static inline bool itIsOtherTeam(BaseItem* item, soCollisionLog* collisionLog) {
+static inline bool itIsOtherTeam(BaseItem* item, const soCollisionLog* collisionLog) {
     u32 throwerId = itWork(item).getInt(0x10000000);
     if (collisionLog->m_taskId == throwerId) {
         return false;
@@ -1786,11 +1786,11 @@ static inline bool itIsOtherTeam(BaseItem* item, soCollisionLog* collisionLog) {
     return true;
 }
 
-bool itChewingCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itChewingCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     return itIsOtherTeam(item, collisionLog);
 }
 
-bool itSmokeScreenCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itSmokeScreenCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     return itIsOtherTeam(item, collisionLog);
 }
 

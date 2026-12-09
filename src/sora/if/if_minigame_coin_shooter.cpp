@@ -849,7 +849,7 @@ void IfCoinShooter::start() {
     m_started = true;
 }
 
-bool IfCoinShooter::isQuit() {
+bool IfCoinShooter::isQuit() const {
     if (!m_rewardTask.get() || m_rewardTask->unk100 || !m_rewardTask->unk100_6) {
         return false;
     }

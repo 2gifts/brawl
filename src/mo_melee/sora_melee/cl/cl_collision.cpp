@@ -66,7 +66,7 @@ int clCapsule::getType() {
     return 1;
 }
 
-void clCapsule::update(float radius, Vec3f* pos0, Vec3f* pos1, Matrix* matrix) {
+void clCapsule::update(float radius, const Vec3f* pos0, const Vec3f* pos1, Matrix* matrix) {
     float z1, y1, x1, z0, y0, x0;
     x0 = pos0->m_x; y0 = pos0->m_y; z0 = pos0->m_z;
     x1 = pos1->m_x; y1 = pos1->m_y; z1 = pos1->m_z;
@@ -121,7 +121,7 @@ int clSphere::getType() {
     return 0;
 }
 
-void clSphere::update(float radius, Vec3f* pos0, Vec3f* pos1, Matrix* matrix) {
+void clSphere::update(float radius, const Vec3f* pos0, const Vec3f* pos1, Matrix* matrix) {
     float z1, y1, x1, z0, y0, x0;
     x0 = pos0->m_x; y0 = pos0->m_y; z0 = pos0->m_z;
     x1 = pos1->m_x; y1 = pos1->m_y; z1 = pos1->m_z;

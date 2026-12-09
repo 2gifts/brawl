@@ -323,7 +323,7 @@ void changeAnimN__8MuObjectFPCc(void* self, const char* name);
 void setUpdateRate__16gfModelAnimationFf(void* self, float f);
 void makeAndPutFigure__14tyFigDisp1TaskFv(void* a, int b, int c, float* d, float* e, void* f, int g);
 void setCamParamByObjWidth__20cmFigDisp1ControllerFf(float f);
-void* setObjScale__8MuObjectFP5Vec3f(void* a, float* b);
+void* setObjScale__8MuObjectFPC5Vec3f(void* a, float* b);
 void* getInstance__16CameraControllerFv(void);
 void* __dynamic_cast(void* a, int b, void* c, void* d, int e);
 void addObjOut__11scTyFigDispFPv(void* a, int b);
@@ -356,7 +356,7 @@ extern "C" void* fn_2_6DBC(char* self) {
     local[2] = (k + sp8) / k;
     local[0] = (k + spC) / k;
     OSReport(lbl_2_data_D44, local[0], local[1], local[2], k);
-    setObjScale__8MuObjectFP5Vec3f(*(void**)(OBJ + 0x156c), local);
+    setObjScale__8MuObjectFPC5Vec3f(*(void**)(OBJ + 0x156c), local);
     __dynamic_cast(*(void**)((char*)getInstance__16CameraControllerFv() + 0x48), 4, lbl_2_data_D90, __RTTI__18gfCameraController, 0);
     setCamParamByObjWidth__20cmFigDisp1ControllerFf(spC);
     addObjOut__11scTyFigDispFPv(*(void**)OBJ, *(int*)(*(char**)(OBJ + 0x118) + 0x10));

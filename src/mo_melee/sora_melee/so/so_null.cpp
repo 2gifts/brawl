@@ -1012,7 +1012,7 @@ void soDamageModuleNull::setNoReactionMode(int) { }
 void soDamageModuleNull::resetNoReactionModeStatus() { }
 void soDamageModuleNull::setNoReactionMode2nd(float, float, int) { }
 void soDamageModuleNull::setNoReactionModeStatus(float, float, int) { }
-bool soDamageModuleNull::checkNoReaction(void*) { return false; }
+bool soDamageModuleNull::checkNoReaction(const void*) { return false; }
 float soDamageModuleNull::getPowerMax(u32) { return 0.0f; }
 float soDamageModuleNull::getReaction(u32) { return 0.0f; }
 float soDamageModuleNull::getDamage(u32) { return 0.0f; }

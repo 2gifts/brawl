@@ -269,13 +269,13 @@ void muReplayTask::onDecided() {
     }
 }
 
-u32 muReplayTask::getCurFileID() {
+u32 muReplayTask::getCurFileID() const {
     Work* work = getWork();
     u32 count = work->m_extraPanel != 0 ? work->m_numFiles - 1 : work->m_numFiles;
     return count < getNumPic(work->m_curMedia) ? count : 0x80000000;
 }
 
-int muReplayTask::getNumPic(int media) {
+int muReplayTask::getNumPic(int media) const {
     return m_work->m_media[media].m_numPic;
 }
 
@@ -535,7 +535,7 @@ void muReplayTask::controlPopUpStart() { }
 void muReplayTask::controlBrowsingLoading() { }
 void muReplayTask::controlBrowsing() { }
 
-int muReplayTask::getNumPanel(int media) {
+int muReplayTask::getNumPanel(int media) const {
     Work* work = getWork();
     u8 extra = work->m_extraPanel;
     return extra + getNumPic(media);

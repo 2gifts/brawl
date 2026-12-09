@@ -55,12 +55,12 @@ public:
     virtual void createModel();
     virtual void getMineLabel(muCollectionMsgBuf* buf);
     virtual void getNewLabel();
-    virtual u32 getCurFileID();
+    virtual u32 getCurFileID() const;
     virtual muCollectionFileName getFileHandle(int index);
     virtual void addObjCore(void* obj);
     virtual void removeObjCore(void* obj);
-    virtual int getNumPic(int media);
-    virtual int getNumPanel(int media);
+    virtual int getNumPic(int media) const;
+    virtual int getNumPanel(int media) const;
     virtual int dispThumbnail(MuObject* object, void* summary);
     virtual void dispPreviewCore(void* info);
     virtual void erasePreviewCore();
