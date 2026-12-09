@@ -18,10 +18,10 @@ class soCollisionSearchModule;
 
 class soExternalValueAccesser {
 public:
-    static bool isIncludeRect(StageObject* stageObject, float* rect, Vec3f* out, float, float); // HYPOTHESIS: parameters
+    static bool isIncludeRect(const StageObject* stageObject, float* rect, Vec3f* out, float, float); // HYPOTHESIS: parameters
     static Input* getInput(StageObject* stageObject);
-    static int getTeamNo(StageObject* stageObject);
-    static Vec3f getPos(StageObject* stageObject);
+    static int getTeamNo(const StageObject* stageObject);
+    static Vec3f getPos(const StageObject* stageObject);
     static float getLr(StageObject* stageObject);
     static float getScl(StageObject* stageObject);
     static Vec3f getPrevRoughPos(StageObject* stageObject);
@@ -43,7 +43,7 @@ public:
     static soCollisionHitModule* getCollisionHitModule(StageObject* stageObject);
     static soControllerModule* getControllerModule(StageObject* stageObject);
     static soCameraModule* getCameraModule(StageObject* stageObject);
-    static u32 getTeamOwnerId(StageObject* stageObject);
+    static u32 getTeamOwnerId(const StageObject* stageObject);
     static float getConstantFloat(StageObject* stageObject, u32 paramId);
     static float getSlowRate(StageObject* stageObject);
     static soKineticModule* getKineticModule(StageObject* stageObject);
@@ -53,7 +53,7 @@ public:
     static soItemManageModule* getItemManageModule(StageObject* stageObject);
     static void* getGlowModule(StageObject* stageObject);
     static soStopModule* getStopModule(StageObject* stageObject);
-    static int getTeam2ndNo(StageObject* stageObject);
+    static int getTeam2ndNo(const StageObject* stageObject);
     static void* getConstantIndefinite(StageObject* stageObject, u32 paramId, u32 paramIndex);
     static void getAttackerInfo(StageObject* stageObject, soDamageAttackerInfo* attackerInfo);
     static soModelModule* getModelModule(StageObject* stageObject);

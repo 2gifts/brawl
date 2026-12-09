@@ -88,7 +88,7 @@ public:
 #endif
     virtual void setClatterTime(float clatterTime, u32 index) = 0;
     virtual void addClatterTime(float clatterTime, u32 index) = 0;
-    virtual float getClatterTime(u32 index) = 0;
+    virtual float getClatterTime(u32 index) const = 0;
     virtual void endClatter(u32 index) = 0;
     virtual float getClatterThreshold(u32 index) = 0;
     virtual soController* getController() = 0;
@@ -129,7 +129,7 @@ public:
 #endif
     virtual void setClatterTime(float clatterTime, u32 index);
     virtual void addClatterTime(float clatterTime, u32 index);
-    virtual float getClatterTime(u32 index);
+    virtual float getClatterTime(u32 index) const;
     virtual void endClatter(u32 index);
 
     virtual void setRumble(s32, s32, bool, s32);

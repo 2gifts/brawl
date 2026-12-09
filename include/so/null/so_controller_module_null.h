@@ -55,7 +55,7 @@ public:
     virtual void startClatter(float, float, float, u8, u8, u32 index, bool);
     virtual void setClatterTime(float clatterTime, u32 index);
     virtual void addClatterTime(float clatterTime, u32 index);
-    virtual float getClatterTime(u32 index);
+    virtual float getClatterTime(u32 index) const;
     virtual void endClatter(u32 index);
     virtual float getClatterThreshold(u32 index);
     virtual soController* getController();

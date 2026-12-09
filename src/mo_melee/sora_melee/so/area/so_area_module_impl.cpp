@@ -157,11 +157,19 @@ void soAreaModuleImpl::setAreaShapeType(u32 index, soAreaInstance::ShapeType sha
 
 void soAreaModuleImpl::setAreaDbgColor(u32 index, GXColor color) {}
 
+int soAreaModuleImpl::getAreaId(u32 index) const {
+    return m_areaInstanceArray->at(index).getId();
+}
+
 bool soAreaModuleImpl::isExistAreaInstance(int index) {
     if (index < 0 || index >= m_areaInstanceArray->size()) {
         return false;
     }
     return m_areaInstanceArray->at(index).m_area != NULL;
+}
+
+gfArea* soAreaModuleImpl::getAreaInstance(u32 index) const {
+    return m_areaInstanceArray->at(index).m_area;
 }
 
 int soAreaModuleImpl::getAreaIndexFromId(int id) {

@@ -13,7 +13,7 @@ struct soCollisionAttackData;
 class ftUtil {
 public:
     // Hit by a counter shield (a shield collision whose owner is in a counter-capable status); used by BaseItem.
-    static bool isCounterShield(soCollisionLog* collisionLog);
+    static bool isCounterShield(const soCollisionLog* collisionLog);
 
     // HYPOTHESIS: slip chances of a hit (banana-style falls); isSlip handles the ground/air kinds, isSlipDamage the damage variant.
     static bool isSlip(float chance, soModuleAccesser* acc, int kind);
@@ -54,7 +54,7 @@ public:
 
     // Motion played while holding an item: -1 when the held item has no special wait motion. Items held by a
     // grip (only King Dedede keeps one) or by a normal/pickup/plate hold use it, except the motion sensor bomb.
-    static int getItemWaitMotion(soModuleAccesser* acc);
+    static int getItemWaitMotion(const soModuleAccesser* acc);
     // Multiplier used by the item-lift motion rate callback.
     static float getItemLiftMotionRateMul(soModuleAccesser* acc);
 
@@ -69,7 +69,7 @@ public:
     // Touch mask of the fighter's ground shape plus position/normal of the first touched surface.
     static u32 getAirGroundTouchInfo(soModuleAccesser* acc, Vec2f* pos, Vec2f* normal);
     static bool checkCloudThroughOut(soModuleAccesser* acc);
-    static int getItemSquatWaitMotion(soModuleAccesser* acc);
+    static int getItemSquatWaitMotion(const soModuleAccesser* acc);
 
     // False while the fighter is moving faster than the common speed limit and its "free speed" flag is off.
     static bool isEnableSpeedOperation(soModuleAccesser* acc);

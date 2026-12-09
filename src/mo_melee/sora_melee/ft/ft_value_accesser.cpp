@@ -173,8 +173,8 @@ extern float lbl_27_rodata_18B8;
 
 extern "C" {
 int getVariableIntCore__15soValueAccesserFP16soModuleAccesserUlUl(void);
-int getItemWaitMotion__6ftUtilFP16soModuleAccesser(void* self);
-int getItemSquatWaitMotion__6ftUtilFP16soModuleAccesser(void* self);
+int getItemWaitMotion__6ftUtilFPC16soModuleAccesser(void* self);
+int getItemSquatWaitMotion__6ftUtilFPC16soModuleAccesser(void* self);
 unsigned int isOperationCpu__7ftOwnerFv(void);
 int getTeam__7ftOwnerFv(void);
 void* __dynamic_cast(void*, long, const void*, const void*, long);
@@ -312,9 +312,9 @@ extern "C" int fn_27_14A8B8(void* a, void* self, int id) {
         return 0xfe;
     }
     case 0x5222:
-        return getItemWaitMotion__6ftUtilFP16soModuleAccesser(self);
+        return getItemWaitMotion__6ftUtilFPC16soModuleAccesser(self);
     case 0x5223:
-        return getItemSquatWaitMotion__6ftUtilFP16soModuleAccesser(self);
+        return getItemSquatWaitMotion__6ftUtilFPC16soModuleAccesser(self);
     case 0x5224: {
         int r = objAt(subOf(self), 0x64)->s4(0x10000000);
         IpHuman* h = (IpHuman*)__dynamic_cast(g_ftManager->getOwner(r)->f4, 4, lbl_27_data_2BDE0, lbl_27_data_350, 1);

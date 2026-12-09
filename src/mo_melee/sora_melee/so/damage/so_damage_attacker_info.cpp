@@ -94,25 +94,16 @@ void soDamageAttackerInfo::update() {
     }
 }
 
-// TODO: clean up: MATCH-ONLY helper; the original reads every member before storing any of them, which only an inlined
-// call with the members as arguments reproduces.
-static inline void copyMembers(soDamageAttackerInfo* dst, int clearFrame, int indirectEntryId, int indirectSoSubKind,
-                               soKind indirectSoKind, u8 indirectTaskCategory, int indirectTaskId, int directTaskId,
-                               u8 directTaskCategory, int directSoSubKind, soKind directSoKind) {
-    dst->m_directSoKind = directSoKind;
-    dst->m_directSoSubKind = directSoSubKind;
-    dst->m_directTaskCategory = directTaskCategory;
-    dst->m_directTaskId = directTaskId;
-    dst->m_indirectTaskId = indirectTaskId;
-    dst->m_indirectTaskCategory = indirectTaskCategory;
-    dst->m_indirectSoKind = indirectSoKind;
-    dst->m_indirectSoSubKind = indirectSoSubKind;
-    dst->m_indirectEntryId = indirectEntryId;
-    dst->m_clearFrame = clearFrame;
-}
-
-void soDamageAttackerInfo::copy(soDamageAttackerInfo* src) {
-    copyMembers(this, src->m_clearFrame, src->m_indirectEntryId, src->m_indirectSoSubKind, src->m_indirectSoKind,
-                src->m_indirectTaskCategory, src->m_indirectTaskId, src->m_directTaskId, src->m_directTaskCategory,
-                src->m_directSoSubKind, src->m_directSoKind);
+// The source is const: the original reads every member before storing any of them.
+void soDamageAttackerInfo::copy(const soDamageAttackerInfo* src) {
+    m_directSoKind = src->m_directSoKind;
+    m_directSoSubKind = src->m_directSoSubKind;
+    m_directTaskCategory = src->m_directTaskCategory;
+    m_directTaskId = src->m_directTaskId;
+    m_indirectTaskId = src->m_indirectTaskId;
+    m_indirectTaskCategory = src->m_indirectTaskCategory;
+    m_indirectSoKind = src->m_indirectSoKind;
+    m_indirectSoSubKind = src->m_indirectSoSubKind;
+    m_indirectEntryId = src->m_indirectEntryId;
+    m_clearFrame = src->m_clearFrame;
 }

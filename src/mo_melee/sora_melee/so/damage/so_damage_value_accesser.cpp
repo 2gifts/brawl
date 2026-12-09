@@ -26,9 +26,8 @@ extern "C" int fn_27_61334(const soModuleAccesser* moduleAccesser, int index) {
 }
 
 // The damage status index of a status kind (0 when the kind is not a damage status).
-// NONMATCHING: the original loads the module enumeration before saving the link register, which MWCC only does for a
-// const accesser parameter (fn_27_61334 above takes one); the mangled name says the parameter is not const.
-int soDamageValueAccesser::getConstantDamageStatusKind(soModuleAccesser* moduleAccesser, int statusKind) {
+// The accesser parameter is const: the original loads the module enumeration before saving the link register.
+int soDamageValueAccesser::getConstantDamageStatusKind(const soModuleAccesser* moduleAccesser, int statusKind) {
     const int* table = getDamageStatusKindTable(moduleAccesser);
     if (table != NULL) {
         for (int i = 0; i < DamageStatusKindNum; i++) {
