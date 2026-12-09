@@ -11,13 +11,8 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 
-// TODO(W6): `pickup` is 99.15%: the native code forwards the `u8 unk` argument with a plain `mr r6, r28`, ours adds a
-// `clrlwi r6, r28, 24` (tried: u32 and u8 parameters on the extern stand-in, and the qualified base call).
-// sora_melee: soItemPickTransactorImpl::check and ::pickup (the map names); they stay unnamed there.
-extern "C" bool fn_27_BE760(soItemPickTransactorImpl* transactor, soItemSearch* search, soItemInfo* info,
-                            soModuleAccesser* moduleAccesser);
-extern "C" bool fn_27_BE864(soItemPickTransactorImpl* transactor, soItemSearch* search, soModuleAccesser* moduleAccesser,
-                            u8 unk, itParam::TraitMask mask, u32 unk2, u32 index);
+// TODO(W6): `pickup` is 99.15%: the native code forwards `unk` with `mr r6, r28`,
+// while the qualified base call adds `clrlwi r6, r28, 24`.
 
 // The item pick transactor of King Dedede's item manage module (g_ftDededeItemPickTransactor): a Waddle Dee found by the
 // search counts as a pickable item, and picking it up starts status 0x129.
@@ -41,7 +36,7 @@ bool ftDededeWaddledeePickTransactorImpl::check(soItemSearch* search, soItemInfo
         info->m_attachGroup = 0xfe;
         return true;
     }
-    return fn_27_BE760(this, search, info, moduleAccesser);
+    return soItemPickTransactorImpl::check(search, info, moduleAccesser);
 }
 
 // HYPOTHESIS: statuses 0x96/0x97 are the item-catch statuses, status 0x129 lifts the Waddle Dee.
@@ -54,7 +49,7 @@ bool ftDededeWaddledeePickTransactorImpl::pickup(soItemSearch* search, soModuleA
         moduleAccesser->getStatusModule().changeStatusForce(0x129, moduleAccesser);
         return true;
     }
-    return fn_27_BE864(this, search, moduleAccesser, unk, mask, unk2, index);
+    return soItemPickTransactorImpl::pickup(search, moduleAccesser, unk, mask, unk2, index);
 }
 
 // HYPOTHESIS: the two item generation sheet kinds that other units define the same way (no user in this unit).
