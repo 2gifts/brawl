@@ -1,3 +1,4 @@
+#define MT_VEC3F_SCALE_XY_IN_PLACE // BYTES: activeArticle scales the offset with X/Y in place and Z into a fresh register.
 #define MT_VEC3F_ADD_OPERAND_ORDER_REGS // BYTES: the paired-single add keeps its operands in declaration order.
 #include <ft/pikmin/ft_pikmin_transactor.h>
 #include <ft/ft_common_data_accesser.h>
@@ -92,11 +93,14 @@ bool ftPikminTransactor::shootArticle(soArticle* article, soModuleAccesser* acc)
 
 // Kirby's copy of Olimar's Pikmin (article 0xd) is started a little ahead of Kirby, in the direction he faces.
 bool ftPikminTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
+    int taskId;
+    int variation;
+    wnKirbyPikmin* pikmin;
     if (article->getArticleId() == 0xd) {
         PullOutParam* param = getPullOutParam(acc);
         float motRate = param->m_motRate;
         acc->getWorkManageModule().setFloat(motRate, 0x21000004);
-        int variation = getPikminVariation(acc);
+        variation = getPikminVariation(acc);
         float offsetY = soValueAccesser::getConstantFloat(acc, 0x1093, 0);
         Vec3f offset;
         offset.m_x = soValueAccesser::getConstantFloat(acc, 0x1092, 0);
@@ -106,14 +110,17 @@ bool ftPikminTransactor::activeArticle(soArticle* article, soModuleAccesser* acc
             offset.m_x = -offset.m_x;
         }
         Vec3fScale(&offset, &offset, acc->getPostureModule().getScale()); // BYTES: the in-place paired-single scale, not Vec3f::operator*=
-        wnKirbyPikmin* pikmin = dynamic_cast<wnKirbyPikmin*>(article);
+        pikmin = dynamic_cast<wnKirbyPikmin*>(article);
         if (pikmin == NULL) {
             return false;
         }
         Vec3f pos = acc->getPostureModule().getPos() + offset;
         soTeamModule& team = acc->getTeamModule();
-        ftResourceIdAccesserImpl& resources = dynamic_cast<ftResourceIdAccesserImpl&>(*acc->getResourceModule().getResourceIdAccesser());
-        pikmin->activate(variation, &pos, acc->getStageObject().m_taskId, resources.getKirbyResId(Fighter_Pikmin), team.getTeam()->getNo(), acc->getPostureModule().getLr(), motRate);
+        soResourceModule& resource = acc->getResourceModule();
+        taskId = acc->getStageObject().m_taskId;
+        pikmin->activate(variation, &pos, taskId,
+            dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getKirbyResId(Fighter_Pikmin),
+            team.getTeam()->getNo(), acc->getPostureModule().getLr(), motRate);
         return true;
     }
     return false;

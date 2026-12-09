@@ -58,6 +58,9 @@ s32 scEditSelect::exit() {
 
     int mode = gfSceneManager::getInstance()->unk1;
     switch (mode) {
+    // HYPOTHESIS: an empty case of the original (its dead branch stays before case 0).
+    case 3:
+        break;
     case 0:
     case 1: {
         nteSection section;
@@ -79,9 +82,12 @@ s32 scEditSelect::exit() {
     case 2: {
         u8 sizes[3] = {0, 2, 1};
         muStageEditSelectTask::NewData* newData = &task->getWork()->m_newData;
-        u8 size = sizes[newData->unk4];
-        u16 bgm = newData->getBgmData()->m_playId;
-        u8 unk0 = newData->unk0;
+        u16 bgm;
+        u8 unk0;
+        u8 size;
+        size = sizes[newData->unk4];
+        bgm = newData->getBgmData()->m_playId;
+        unk0 = newData->unk0;
         memset(editData, 0, sizeof(gmStageEditData));
         editData->m_unk14 = size;
         editData->m_unk15 = unk0;

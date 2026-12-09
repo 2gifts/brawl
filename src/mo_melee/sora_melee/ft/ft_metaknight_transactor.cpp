@@ -30,17 +30,20 @@ ftMetaknightTransactor::~ftMetaknightTransactor() { }
 
 // Kirby's copy of Meta Knight draws the sword: simple article 0xd with entry 11 of Kirby's simple-article data.
 bool ftMetaknightTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
+    int founderTaskId;
+    wnSimple* sword;
+    soResourceModule* resource;
     if (article->getArticleId() == 0xd) {
-        wnSimple* sword = dynamic_cast<wnSimple*>(article);
+        sword = dynamic_cast<wnSimple*>(article);
         if (sword == NULL) {
             return false;
         }
         Vec3f zero(0.0f, 0.0f, 0.0f);
-        int founderTaskId = acc->getStageObject().m_taskId;
-        soResourceModule& resource = acc->getResourceModule();
-        const ftKirbySimpleDataEntry* table = getKirbySimpleDataTable();
-        u32 resId = dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getKirbyResId(Fighter_MetaKnight);
-        sword->activate(founderTaskId, resId, reinterpret_cast<const wnSimpleData*>(&table[11]), false, false, zero,
+        resource = &acc->getResourceModule();
+        founderTaskId = acc->getStageObject().m_taskId;
+        sword->activate(founderTaskId,
+            dynamic_cast<ftResourceIdAccesserImpl&>(*resource->getResourceIdAccesser()).getKirbyResId(Fighter_MetaKnight),
+            reinterpret_cast<const wnSimpleData*>(&getKirbySimpleDataTable()[11]), false, false, zero,
             0xffff, 0xffff, 0, true, false, -1, 0, false, 2, 0, false);
         return true;
     }

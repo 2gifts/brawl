@@ -54,24 +54,25 @@ bool ftStatusUniqProcessCapturePulled::checkPullHeight(soModuleAccesser* moduleA
 // Being pulled in: the stop energy is cleared, the fighter faces the grabber, the controller clatters (time grows with the
 // grab's capture level) and the near/far capture status is stored in work int 0x20000000.
 void ftStatusUniqProcessCapturePulled::initStatus(soModuleAccesser* moduleAccesser) {
+    float damageTime;
+    float cCbc;
+    float clatterTime;
     ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*moduleAccesser->getKineticModule().getEnergy(3));
     stop.resetEnergy(0x16, Vec2f(0.0f, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
-    stop.m_speedTarget.m_x = -1.0f;
-    stop.m_speedTarget.m_y = -1.0f;
-    Vec2f target(-1.0f, -1.0f);
+    stop.m_speedTarget = Vec2f(-1.0f, -1.0f);
     stop.enable();
-    soPostureModuleSimple* posture = reinterpret_cast<soPostureModuleSimple*>(moduleAccesser->m_enumerationStart->m_postureModule);
-    posture->setLr(-reinterpret_cast<ftLinkModuleSlotView*>(moduleAccesser->m_enumerationStart->m_linkModule)->slotA8(0));
-    posture->updateRotYLr();
+    float lr = -reinterpret_cast<ftLinkModuleSlotView*>(moduleAccesser->m_enumerationStart->m_linkModule)->slotA8(0);
+    moduleAccesser->getPostureModule().setLr(lr);
+    moduleAccesser->getPostureModule().updateRotYLr();
     moduleAccesser->m_stageObject->updateNodeSRT();
     soDamageModule* damageModule = &moduleAccesser->getDamageModule();
     float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xcc2, 0);
     float damage = damageModule->getDamage(0);
-    float clatterTime = damage * scale;
+    damageTime = damage * scale;
     float base = (float)soValueAccesser::getConstantInt(moduleAccesser, 0x5a2d, 0);
-    clatterTime = base + clatterTime;
+    clatterTime = base + damageTime;
     soControllerModule* controller = &moduleAccesser->getControllerModule();
-    float cCbc = soValueAccesser::getConstantFloat(moduleAccesser, 0xcbc, 0);
+    cCbc = soValueAccesser::getConstantFloat(moduleAccesser, 0xcbc, 0);
     float cCbb = soValueAccesser::getConstantFloat(moduleAccesser, 0xcbb, 0);
     reinterpret_cast<ftControllerClatterView*>(controller)->startClatter(clatterTime, cCbb, cCbc, 0, -1, 0, false);
     int status;

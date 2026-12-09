@@ -55,8 +55,10 @@ void grCollStatus::setAttackPoint(bool up, bool down, bool left, bool right) {
 }
 
 void grCollStatus::setTouchLineSpeed(Vec2f* speed) {
-    float x = speed->m_x;
-    float y = speed->m_y;
+    float y;
+    float x;
+    x = speed->m_x;
+    y = speed->m_y;
     m_touchLineSpeed.m_x = x;
     m_touchLineSpeed.m_y = y;
 }
@@ -243,10 +245,14 @@ int grCollStatus::getTouchLineMaterialType(TouchId touchId) {
 }
 
 void grCollStatus::setCliffRange(Vec2f* a, Vec2f* b, float len) {
-    float by = b->m_y;
-    float ax = a->m_x;
-    float ay = a->m_y;
-    float bx = b->m_x;
+    float by;
+    float bx;
+    float ay;
+    float ax;
+    by = b->m_y;
+    ax = a->m_x;
+    ay = a->m_y;
+    bx = b->m_x;
     m_cliffRangeA.m_x = ax;
     m_cliffRangeA.m_y = ay;
     m_cliffRangeB.m_x = bx;
@@ -402,11 +408,11 @@ void grCollStatus::setStGround() {
             cliff->m_collision->getSegment(&segment, cliff->m_collisionLine);
             Vec2f pos;
             if (m_cliffDir == 1) {
-                pos.m_x = segment.m_p0Pos.m_x + 0.01f;
-                pos.m_y = segment.m_p0Pos.m_y;
+                pos = segment.m_p0Pos;
+                pos.m_x += 0.01f;
             } else {
-                pos.m_x = segment.m_p1Pos.m_x - 0.01f;
-                pos.m_y = segment.m_p1Pos.m_y;
+                pos = segment.m_p1Pos;
+                pos.m_x -= 0.01f;
             }
             m_currentCollShape->setDownPos(pos);
         }

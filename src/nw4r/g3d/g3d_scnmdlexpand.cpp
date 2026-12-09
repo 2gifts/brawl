@@ -17,7 +17,9 @@ u32 sInvalidNodeID = 0xFFFFFFFF;
 
 ScnMdlExpand* ScnMdlExpand::Construct(MEMAllocator* pAllocator, u32* pSize,
                                       int capacity, ScnMdl* pScnMdl) {
-    u32 nodeIDOfs = align4(sizeof(ScnMdlExpand) + capacity * sizeof(ScnObj*));
+    ScnMdlExpand* pExpand = NULL;
+    u32 objOfs = sizeof(ScnMdlExpand);
+    u32 nodeIDOfs = align4(objOfs + capacity * sizeof(ScnObj*));
     u32 size = align4(nodeIDOfs + capacity * sizeof(u32));
 
     if (pSize != NULL) {
@@ -31,15 +33,13 @@ ScnMdlExpand* ScnMdlExpand::Construct(MEMAllocator* pAllocator, u32* pSize,
             return NULL;
         }
 
-        ScnObj** ppObj =
-            reinterpret_cast<ScnObj**>(pBuffer + sizeof(ScnMdlExpand));
-        u32* pNodeID = reinterpret_cast<u32*>(pBuffer + nodeIDOfs);
-
-        return new (pBuffer)
-            ScnMdlExpand(pAllocator, ppObj, capacity, pScnMdl, pNodeID);
+        pExpand = new (pBuffer) ScnMdlExpand(
+            pAllocator,
+            reinterpret_cast<ScnObj**>(pBuffer + objOfs),
+            capacity, pScnMdl, reinterpret_cast<u32*>(pBuffer + nodeIDOfs));
     }
 
-    return NULL;
+    return pExpand;
 }
 
 // HYPOTHESIS: the constructor and SetNodeID are inlined into their callers in
@@ -54,14 +54,15 @@ inline ScnMdlExpand::ScnMdlExpand(MEMAllocator* pAllocator, ScnObj** ppObj,
         mpNodeID[i] = sInvalidNodeID;
     }
 
-    mpScnMdl->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
+    pScnMdl->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
 }
 
 inline bool ScnMdlExpand::SetNodeID(u32 idx, u32 nodeID) {
-    if (nodeID < mpScnMdl->GetResMdl().GetResNodeNumEntries() &&
-        idx < Size()) {
-        mpNodeID[idx] = nodeID;
-        return true;
+    if (nodeID < mpScnMdl->GetResMdl().GetResNodeNumEntries()) {
+        if (idx < Size()) {
+            mpNodeID[idx] = nodeID;
+            return true;
+        }
     }
 
     return false;
@@ -85,10 +86,12 @@ bool ScnMdlExpand::PushBack(ScnObj* pObj, u32 nodeID) {
 
 bool ScnMdlExpand::PushBack(ScnObj* pObj, const char* pNodeName) {
     ResNode node = mpScnMdl->GetResMdl().GetResNode(pNodeName);
-    u32 nodeID = sInvalidNodeID;
+    u32 nodeID;
 
     if (node.IsValid()) {
         nodeID = node.GetID();
+    } else {
+        nodeID = sInvalidNodeID;
     }
 
     if (!Insert(Size(), pObj)) {
@@ -109,16 +112,17 @@ bool ScnMdlExpand::PushBack(ScnObj* pObj, const char* pNodeName) {
 bool ScnMdlExpand::Insert(u32 idx, ScnObj* pObj) {
     u32 invalid = sInvalidNodeID;
 
-    if (ScnGroup::Insert(idx, pObj)) {
+    bool success = ScnGroup::Insert(idx, pObj);
+
+    if (success) {
         for (u32 i = Size() - 1; i > idx; i--) {
             mpNodeID[i] = mpNodeID[i - 1];
         }
 
         mpNodeID[idx] = invalid;
-        return true;
     }
 
-    return false;
+    return success;
 }
 
 ScnObj* ScnMdlExpand::Remove(u32 idx) {
@@ -159,27 +163,39 @@ void ScnMdlExpand::G3dProc(u32 task, u32 param, void* pInfo) {
         CheckCallback_CALC_WORLD(CALLBACK_TIMING_B, param, pInfo);
 
         if (mpScnMdl != NULL) {
-            mpScnMdl->G3dProc(G3DPROC_CALC_WORLD, param,
+            mpScnMdl->G3dProc(task, param,
                               const_cast<math::MTX34*>(GetMtxPtr(MTX_WORLD)));
         }
 
+        ScnObj* pChild;
         u32 num = Size();
         for (u32 i = 0; i < num; i++) {
-            if (mpNodeID[i] != sInvalidNodeID) {
-                ScnObj* pChild = Begin()[i];
-                u32 childParam = param;
+            u32 nodeID = mpNodeID[i];
+            u32 childParam = param;
+
+            if (nodeID != sInvalidNodeID) {
+                pChild = Begin()[i];
                 math::MTX34 mtx;
 
-                if (mpScnMdl == NULL ||
-                    !mpScnMdl->GetScnMtxPos(&mtx, MTX_WORLD, mpNodeID[i])) {
+                if (mpScnMdl != NULL) {
+                    if (!mpScnMdl->GetScnMtxPos(&mtx, MTX_WORLD, nodeID)) {
+                        childParam |= 1;
+                    }
+                } else {
                     childParam |= 1;
                 }
 
-                pChild->G3dProc(G3DPROC_CALC_WORLD, childParam, &mtx);
+                pChild->G3dProc(task, childParam, &mtx);
             }
         }
 
         CheckCallback_CALC_WORLD(CALLBACK_TIMING_C, param, pInfo);
+        break;
+    }
+
+    case G3DPROC_ATTACH_PARENT:
+    case G3DPROC_DETACH_PARENT: {
+        DefG3dProcScnGroup(task, param, pInfo);
         break;
     }
 
@@ -190,12 +206,6 @@ void ScnMdlExpand::G3dProc(u32 task, u32 param, void* pInfo) {
         } else {
             DefG3dProcScnGroup(task, param, pInfo);
         }
-        break;
-    }
-
-    case G3DPROC_ATTACH_PARENT:
-    case G3DPROC_DETACH_PARENT: {
-        DefG3dProcScnGroup(task, param, pInfo);
         break;
     }
 

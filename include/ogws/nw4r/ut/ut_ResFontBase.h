@@ -108,23 +108,23 @@ protected:
     void* RemoveResourceBuffer();
 
 private:
-    u16 GetGlyphIndex(u16 ch) const {
-        if (ch != unk18) {
-            unk18 = ch;
-
-            for (const FontCodeMap* pIt = mFontInfo->pMap; pIt != NULL;
-                 pIt = pIt->pNext) {
-
-                if (pIt->ccodeBegin <= ch && ch <= pIt->ccodeEnd) {
-                    unk1A = FindGlyphIndex(pIt, ch);
-                    return unk1A;
-                }
-            }
-
-            unk1A = GLYPH_INDEX_NOT_FOUND;
+    // HYPOTHESIS: returns a wider type (the cached index is zero-extended again).
+    u32 GetGlyphIndex(u16 ch) const {
+        if (ch == unk18) {
+            return unk1A;
         }
 
-        return unk1A;
+        unk18 = ch;
+
+        for (const FontCodeMap* pIt = mFontInfo->pMap; pIt != NULL;
+             pIt = pIt->pNext) {
+
+            if (pIt->ccodeBegin <= ch && ch <= pIt->ccodeEnd) {
+                return unk1A = FindGlyphIndex(pIt, ch);
+            }
+        }
+
+        return unk1A = GLYPH_INDEX_NOT_FOUND;
     }
 
     u16 FindGlyphIndex(const FontCodeMap* pMap, u16 ch) const;

@@ -96,21 +96,19 @@ int stLoaderStageSeAdventure::buildSoundGroup() {
     u32 area = stageId & 0xFFFF0000;
     if (area == 0x2A000000) {
         u32 key = stageId & 0xFFFFFF00;
-        const stLoaderSeGroupEntry* entry = lbl_27_rodata_3CD0;
-        for (int i = 0; entry->m_stageId != 0xFFFFFFFF; entry++, i++) {
-            if (key == (entry->m_stageId & 0xFFFFFF00)) {
+        for (int i = 0; lbl_27_rodata_3CD0[i].m_stageId != 0xFFFFFFFF; i++) {
+            if (key == (lbl_27_rodata_3CD0[i].m_stageId & 0xFFFFFF00)) {
                 return lbl_27_rodata_3CD0[i].m_groupId;
             }
         }
         return -1;
     }
-    const stLoaderSeGroupEntry* entry = lbl_27_rodata_3A30;
-    for (int i = 0; entry->m_stageId != 0xFFFFFFFF; entry++, i++) {
-        if (area == (entry->m_stageId & 0xFFFF0000)) {
-            if ((entry->m_stageId & 0xFFFF) == 0) {
+    for (int i = 0; lbl_27_rodata_3A30[i].m_stageId != 0xFFFFFFFF; i++) {
+        if (area == (lbl_27_rodata_3A30[i].m_stageId & 0xFFFF0000)) {
+            if ((lbl_27_rodata_3A30[i].m_stageId & 0xFFFF) == 0) {
                 return lbl_27_rodata_3A30[i].m_groupId;
             }
-            if (stageId == entry->m_stageId) {
+            if (stageId == lbl_27_rodata_3A30[i].m_stageId) {
                 return lbl_27_rodata_3A30[i].m_groupId;
             }
         }

@@ -86,11 +86,16 @@ void ftFoxStatusUniqProcessFinal::initStatus(soModuleAccesser* moduleAccesser) {
     }
     // The camera range grows to keep the landmaster in view: the rectangle is added relative to the current range.
     ftFoxFinalCameraRangeView* range = reinterpret_cast<ftFoxFinalCameraRangeView*>(moduleAccesser->getCameraModule().getCameraRangeData(0));
+    float left, right, up, down;
+    down = -20.0f - range->m_range.m_down;
+    up = 30.0f - range->m_range.m_up;
+    right = 50.0f - range->m_range.m_left;
+    left = -50.0f - range->m_range.m_right;
     Rect2D rect;
-    rect.m_up = 30.0f - range->m_range.m_up;
-    rect.m_right = 50.0f - range->m_range.m_left;
-    rect.m_left = -50.0f - range->m_range.m_right;
-    rect.m_down = -20.0f - range->m_range.m_down;
+    rect.m_up = up;
+    rect.m_right = right;
+    rect.m_left = left;
+    rect.m_down = down;
     moduleAccesser->getCameraModule().addCameraRangeRect(&rect, 0);
     Vec3f offset(0.0f, 20.0f - range->m_offsetY, 0.0f);
     moduleAccesser->getCameraModule().addCameraRangeOffset(&offset, 0);

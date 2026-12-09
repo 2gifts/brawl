@@ -74,30 +74,10 @@ void ResFontBase::SetDefaultCharWidths(const CharWidths& rWidths) {
 }
 
 bool ResFontBase::SetAlternateChar(u16 ch) {
-    if (ch != unk18) {
-        unk18 = ch;
+    u16 index = GetGlyphIndex(ch);
 
-        for (const FontCodeMap* pIt = mFontInfo->pMap; pIt != NULL;
-             pIt = pIt->pNext) {
-
-            if (pIt->ccodeBegin <= ch && ch <= pIt->ccodeEnd) {
-                u16 index = FindGlyphIndex(pIt, ch);
-                unk1A = index;
-
-                if (index != GLYPH_INDEX_NOT_FOUND) {
-                    mFontInfo->alterCharIndex = index;
-                    return true;
-                }
-
-                return false;
-            }
-        }
-
-        unk1A = GLYPH_INDEX_NOT_FOUND;
-    }
-
-    if (unk1A != GLYPH_INDEX_NOT_FOUND) {
-        mFontInfo->alterCharIndex = unk1A;
+    if (index != GLYPH_INDEX_NOT_FOUND) {
+        mFontInfo->alterCharIndex = index;
         return true;
     }
 
@@ -114,18 +94,16 @@ int ResFontBase::GetCharWidth(u16 ch) const {
 
 CharWidths ResFontBase::GetCharWidths(u16 ch) const {
     u16 index = GetGlyphIndex(ch);
-    if (index == GLYPH_INDEX_NOT_FOUND) {
-        index = mFontInfo->alterCharIndex;
-    }
-    return GetCharWidthsFromIndex(index);
+    return GetCharWidthsFromIndex(index != GLYPH_INDEX_NOT_FOUND
+                                      ? index
+                                      : mFontInfo->alterCharIndex);
 }
 
 void ResFontBase::GetGlyph(Glyph* pGlyph, u16 ch) const {
     u16 index = GetGlyphIndex(ch);
-    if (index == GLYPH_INDEX_NOT_FOUND) {
-        index = mFontInfo->alterCharIndex;
-    }
-    GetGlyphFromIndex(pGlyph, index);
+    GetGlyphFromIndex(pGlyph, index != GLYPH_INDEX_NOT_FOUND
+                                  ? index
+                                  : mFontInfo->alterCharIndex);
 }
 
 FontEncoding ResFontBase::GetEncoding() const {

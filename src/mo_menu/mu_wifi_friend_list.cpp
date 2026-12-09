@@ -330,28 +330,27 @@ void muWifiFriendListTask::initLeaveIconWnd() {
 }
 
 int muWifiFriendListTask::getProfileCursorPosByCate(int cate, int b, int c) {
+    int pos = cate;
     switch (cate) {
     case 0:
         if (b == 0) {
-            cate = 0;
+            pos = 0;
         } else {
-            cate = 1;
+            pos = 1;
         }
-        return cate;
+        break;
     case 1:
-        return c + 2;
+        pos = c + 2;
+        break;
     case 2:
-        return 6;
+        pos = 6;
+        break;
     }
-    return cate;
+    return pos;
 }
 
 void muWifiFriendListTask::initFromFriendMenu() {
-    int state = 0x10;
-    if (m_unk24C0 <= 3) {
-        state = 0xA;
-    }
-    setBaseState(state);
+    setBaseState(m_unk24C0 <= 3 ? 0xA : 0x10);
     m_obj9C->changeAnimN(1, 1, true, false);
     m_objA0->changeAnimN(1, 0x10, true, false);
 }
