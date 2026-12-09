@@ -21,6 +21,6 @@ public:
     virtual ~itFigureArchive();
     bool isComp();
     bool isRemovable();
-    nw4r::g3d::ResFileData* getTexFile(u32 index);
+    nw4r::g3d::ResFileData* getTexFile(u32 index) const;
 };
 static_assert(sizeof(itFigureArchive) == 0x14, "Class is wrong size!");
