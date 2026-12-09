@@ -840,9 +840,12 @@ CC008000:WGPIPE
 80046A24:notifyComp__26utArchiveEventObserverNullFUll
 80046A28:__dt__9ScnMdlModFv
 800470A8:CalcWorldPartialScale__FPQ34nw4r4math5MTX34PCUcQ34nw4r3g3d6ResMdlPCQ34nw4r4math4VEC3
+80047560:CalcSkinning_LC__9ScnMdlModFv
+8004781C:G3dProc__9ScnMdlModFUlUlPv
 80047A50:EnableNodeFlag__9ScnMdlModFPScUl
 80047AE0:EnableNodeFlag__9ScnMdlModFPScPUli
 80047BAC:EnableAllNodeFlags__9ScnMdlModFPSc
+80047C2C:ScnMdlMod_G3DPROC_CALC_VIEW__9ScnMdlModFUlPCQ34nw4r4math5MTX34
 80047FCC:NewScnMdlMod__9ScnMdlModFPUcP12MEMAllocatorQ34nw4r3g3d6ResMdlPQ34nw4r4math5MTX34PUlPQ34nw4r4math5MTX34PQ34nw4r4math5MTX33PQ34nw4r4math5MTX34iiPQ34nw4r3g3d21DrawResMdlReplacementPUli
 80048118:__ct__7IpHumanFUl
 8004815C:__dt__7IpHumanFv
@@ -11292,6 +11295,7 @@ CC008000:WGPIPE
 803E9B64:PFVOL_CheckForWrite
 803E9D60:PFVOL_GetCurrentDir
 803E9F5C:PFVOL_GetCurrentVolume
+803EA100:PFVOL_GetVolumeFromDrvChar
 803EB3B4:PFCODE_CP932_isUnicodeMBchar
 803EB4DC:PFAPI_convertReturnValue
 803EBAAC:PF_enterCritical
@@ -11355,7 +11359,12 @@ CC008000:WGPIPE
 803F0DFC:__ptmf_cmpr
 803F0E38:__ptmf_scall
 803F0E60:__ptmf_cast
+803F0E84:__get_typeid
+803F0F04:__dt__Q23std10bad_typeidFv
 803F0F44:__dynamic_cast
+803F11A0:__dt__Q23std8bad_castFv
+803F11E0:what__Q23std8bad_castCFv
+803F11EC:what__Q23std10bad_typeidCFv
 803F11F8:__cvt_fp2unsigned
 803F1254:__save_fpr
 803F1254:_savefpr_14
@@ -11446,6 +11455,9 @@ CC008000:WGPIPE
 803F1A44:__fini_cpp_exceptions
 803F1A78:__register_fragment
 803F1AAC:__unregister_fragment
+803F1ADC:ExPPC_FindExceptionFragment__FPcP12FragmentInfo
+803F1D14:ExPPC_NextAction__FP14ActionIterator
+803F2A4C:ExPPC_ThrowHandler__FP12ThrowContext
 803F2F90:__sys_free
 803F3048:Block_link
 803F3198:SubBlock_merge_next
