@@ -2,6 +2,8 @@
 #define MT_VEC2F_CTOR_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define MT_VEC2F_SCALE_NOINLINE
+#define MT_VEC2F_MUL_SCALE
+#define MT_VEC2F_COPY_MEMBERWISE
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define WN_WEAPON_BUILDER
@@ -112,27 +114,17 @@ bool wnPokeFushigisouLeafCutter::notifyEventAnimCmd(acAnimCmd* cmd,
         wnKineticEnergyNormal& normal =
             dynamic_cast<wnKineticEnergyNormal&>(*accesser->getKineticModule().getEnergy(0));
         Vec2f velocity = normal.getSpeed();
-        Vec2f surface;
-        Vec2f::copy(surface, accesser->getGroundModule().getTouchNormal(
-            static_cast<grCollStatus::TouchMask>(0xFF), 0));
+        Vec2f surface = accesser->getGroundModule().getTouchNormal(
+            static_cast<grCollStatus::TouchMask>(0xFF), 0);
         float incidence = 57.29578f * surface.angle(&velocity);
         if (incidence - 90.0f < soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA4, 0)) {
             float retention = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA5, 0);
             float lr = m_moduleAccesser->getPostureModule().getLr();
-            float dot = surface.m_x * velocity.m_x + surface.m_y * velocity.m_y;
-            // MATCH-ONLY: retain the native vector expression value copies.
-            Vec2f doubledResult;
-            surface.scale(2.0f, &doubledResult);
-            Vec2f doubledNormal = doubledResult;
-            Vec2f projectionResult;
-            doubledNormal.scale(dot, &projectionResult);
-            Vec2f projection = projectionResult;
-            Vec2f reflected = velocity - projection;
-            velocity.m_x = reflected.m_x;
-            velocity.m_y = reflected.m_y;
+            Vec2f::copy(velocity, velocity - surface * 2.0f * (surface.m_x * velocity.m_x + surface.m_y * velocity.m_y));
             velocity.scale(retention, &velocity);
             normal.m_speed = velocity;
-            float angle = 57.29578f * (float)atan2(velocity.m_y, velocity.m_x * lr);
+            float x = velocity.m_x * lr;
+            float angle = 57.29578f * (float)atan2(velocity.m_y, x);
             m_moduleAccesser->getWorkManageModule().setFloat(angle, Work_Float_TargetHeading);
         } else {
             m_moduleAccesser->getStatusModule().changeStatusForce(1, m_moduleAccesser);

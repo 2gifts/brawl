@@ -2534,7 +2534,7 @@ loadModuleRequest__15gfModuleManagerFPQ215gfModuleManager17LoadRequestResultP15g
 loadModuleRequestOnImage__15gfModuleManagerFPCcQ25Heaps8HeapTypeP14gfModuleHeaderPi = .text:0x80027060; // type:function size:0x2A0
 isLoaded__15gfModuleManagerFPCc = .text:0x80027300; // type:function size:0x7C
 destroy__15gfModuleManagerFPCc = .text:0x8002737C; // type:function size:0x154
-fn_800274D0 = .text:0x800274D0; // type:function size:0x140
+removeModule__15gfModuleManagerFPCc = .text:0x800274D0; // type:function size:0x140
 bind__16gfModelAnimationFPQ34nw4r3g3d6ScnMdlP16gfModelAnimation = .text:0x80027610; // type:function size:0x10C
 bindNodeAnim__16gfModelAnimationFPQ34nw4r3g3d6ScnMdl = .text:0x8002771C; // type:function size:0x2C
 bindVisibleAnim__16gfModelAnimationFPQ34nw4r3g3d6ScnMdl = .text:0x80027748; // type:function size:0x2C
