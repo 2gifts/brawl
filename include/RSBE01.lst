@@ -63778,6 +63778,7 @@ CC008000:WGPIPE
 95,1,148D8:changeKineticSub2__24ftYoshiKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
 95,1,14C74:changeKineticSub3__24ftYoshiKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
 95,1,14F2C:changeKineticSub4__24ftYoshiKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
+95,1,15174:__ct__11wnYoshiStarFlRC18wnArticleBuildInfoPC15wnYoshiStarData
 95,1,169AC:__dt__55wnWeaponBuilder<36wnYoshiStarModuleAccesserBuildConfig>Fv
 95,1,16A34:__dt__63wnModuleAccesserBuilder<36wnYoshiStarModuleAccesserBuildConfig>Fv
 95,1,16AA4:__dt__63soModuleAccesserBuilder<36wnYoshiStarModuleAccesserBuildConfig>Fv
@@ -63785,6 +63786,7 @@ CC008000:WGPIPE
 95,1,16C80:__dt__24soResourceIdAccesserImplFv
 95,1,16CDC:__dt__26soParamCustomizeModuleImplFv
 95,1,16D38:__dt__22soParamCustomizeModuleFv
+95,1,16D78:__dt__24wnYoshiStarParamAccesserFv
 95,1,16DD8:__ct__10soTeamImplFi
 95,1,16E30:__dt__25soCollisionAttackAbsoluteFv
 95,1,16E70:activate__11wnYoshiStarFiifP5Vec3f

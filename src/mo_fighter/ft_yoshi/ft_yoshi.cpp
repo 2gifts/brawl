@@ -1066,7 +1066,7 @@ extern "C" {
 extern unsigned char lbl_95_data_151C[12];
 extern unsigned char g_ftCommonDataAccesser;
 void* fn_27_148A9C(void*, int, void*);
-void fn_95_15174(void*, int, void*, void*);
+void __ct__11wnYoshiStarFlRC18wnArticleBuildInfoPC15wnYoshiStarData(void*, int, void*, void*);
 
 struct Pair { int a, b; };
 struct Args { Pair* pair; void* data; };
@@ -1093,7 +1093,7 @@ extern "C" void* fn_95_9AB0(void* self, void* fighter) {
     local.args.pair = &local.pair;
     local.args.data = data;
     void* common = fn_27_148A9C(&g_ftCommonDataAccesser, kind, &local.flag);
-    fn_95_15174((char*)self + 4, 0, &local.args, common);
+    __ct__11wnYoshiStarFlRC18wnArticleBuildInfoPC15wnYoshiStarData((char*)self + 4, 0, &local.args, common);
     return self;
 }
 
