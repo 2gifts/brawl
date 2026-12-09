@@ -4,9 +4,8 @@
 // each one holds: MuSelctChrNameEntry (this file), muNameTask (mu_name.cpp) and muNameRemoteTask (mu_name_remote.cpp).
 #define MU_NAME_CPP
 
-// TODO(link): not exact yet. cursorMain differs only in where the compiler places the first load of the buttons (the original loads
-// before it stores the saved registers; a local for the buttons, a separate declaration of the cursor and an else branch did not
-// move it). The .rodata links byte-identical (the three counts 41, 401, 150 that it loads are defined in mu_name_letter_table.cpp:
+// TODO(link): cursorMain takes a const pad (the original loads the buttons before it stores the saved registers). The .rodata links
+// byte-identical (the three counts 41, 401, 150 that it loads are defined in mu_name_letter_table.cpp:
 // MWCC with -ipa file folds any const it can see, and the REL keeps them in front of this unit's constants). The name tables are
 // defined after the functions that read them (BYTES: that is what makes isNameValid load each one separately, as the original does);
 // the original's .data has them in front of the string "cpos%d", which cannot be had together with that.
@@ -896,7 +895,7 @@ void MuSelctChrNameEntry::close() {
 
 // Moves the cursor on the keys with the directions: the keys are in rows of three (1 to 12), the top key (0) deletes and the
 // done key (13) decides.
-void MuSelctChrNameEntry::cursorMain(gfPadStatus* pad) {
+void MuSelctChrNameEntry::cursorMain(const gfPadStatus* pad) {
     int cursor = m_cursor;
     if ((pad->m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_START) != 0) {
         m_savedCursor = Cursor_Next;
