@@ -2,6 +2,9 @@
 #include <types.h>
 
 #include <mu/mu_select_stage_task.h>
+#include <gf/gf_heap_manager.h>
+#include <mu/mu_msg.h>
+#include <mu/mu_object.h>
 
 // The stage selection screen (module sora_menu_sel_stage). Only a part of its functions is decompiled.
 /// Function names come from the sora_menu_sel_stage map.
@@ -13,6 +16,45 @@ public:
 };
 
 static muSelectStageFileTask* s_fileTask;
+
+muSelectStageTask::~muSelectStageTask() {
+    int i;
+    if (m_task6078 != NULL) {
+        m_task6078->exit();
+        m_task6078 = NULL;
+    }
+    if (m_task606C != NULL) {
+        m_task606C->exit();
+        m_task606C = NULL;
+    }
+    if (m_task48 != NULL) {
+        m_task48->exit();
+        m_task48 = NULL;
+    }
+    for (i = 0; i < 4; i++) {
+        if (m_scn214[i] != NULL) {
+            m_scn214[i]->Destroy();
+        }
+    }
+    for (i = 0; i < 0x70; i++) {
+        if (m_objs[i] != NULL) {
+            delete m_objs[i];
+        }
+    }
+    if (m_scn50 != NULL) {
+        m_scn50->Destroy();
+    }
+    if (m_msg != NULL) {
+        delete m_msg;
+    }
+    for (i = 0; i < 3; i++) {
+        if (m_buffers[i].m_buf != NULL) {
+            gfHeapManager::free(m_buffers[i].m_buf);
+            m_buffers[i].m_buf = NULL;
+        }
+        m_buffers[i].m_flag = 0;
+    }
+}
 
 void muSelectStageTask::exit() {
     if (s_fileTask != NULL) {

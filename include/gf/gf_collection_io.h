@@ -114,14 +114,34 @@ static_assert(sizeof(gfCollectionIO) == 0x194, "Class is the wrong size!");
 // HYPOTHESIS: layouts only as far as the destructors show them.
 class gfCollSummaryCommon {
 public:
-    u8 unk0[0x50];
+    union {
+        u8 unk0[0x50];
+        // HYPOTHESIS: the fields muSelectStageFileTask::copyFileData reads.
+        struct {
+            // HYPOTHESIS: an OSTime, so the class is 8-aligned (the original allocates gfCollSummaryStageEdit with 0x88
+            // bytes; the members of the derived classes still start in the tail padding at 0x54).
+            s64 m_time;             // 0x00 the time of the file
+            u8 m_type;              // 0x08
+            u8 _pad9[0x1E - 0x9];
+            wchar_t m_name[0x19];   // 0x1E
+        };
+    };
 
     virtual ~gfCollSummaryCommon() { }
 };
 
 class gfCollSummaryStageEdit : public gfCollSummaryCommon {
 public:
-    u8 unk54[0x2C];
+    union {
+        u8 unk54[0x2C];
+        // HYPOTHESIS: the fields muSelectStageFileTask::copyFileData reads.
+        struct {
+            wchar_t m_comment[0x12];  // 0x54
+            u8 m_unk78;               // 0x78
+            u8 _pad79[3];
+            u32 m_dataSize;           // 0x7C the size of the compressed image at unk80
+        };
+    };
     void* unk80;
 
     virtual ~gfCollSummaryStageEdit();
