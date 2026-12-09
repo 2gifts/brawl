@@ -375,6 +375,35 @@ void muSelCharPlayerArea::decCharColorNo() {
 }
 
 // The character that is picked: the form of Zelda or Samus, or the Pokemon, that the area has chosen.
+// Puts a new character on the area: the first color of it that no other area uses, its mark and its picture.
+void muSelCharPlayerArea::setCharKind(MuSelchkind charKind) {
+    if (charKind != 0x28 && charKind != 0x29) {
+        int color;
+        int teamSet;
+        int teamColor;
+        int playerKind;
+        bool isTeamBattle;
+        for (color = 0; color < getNumCharColor(charKind); color++) {
+            if (!isCharColorUsed(this, m_selCharTask, charKind, color)) {
+                break;
+            }
+        }
+        isTeamBattle = m_selCharTask->m_isTeamBattle;
+        if (!isTeamBattle) {
+            teamSet = m_teamSet;
+            teamColor = m_teamColor;
+            playerKind = m_playerKind;
+            int kind = exchangeCharKindDetail__19muSelCharPlayerAreaF11MuSelchkind(this, m_charKind);
+            setCharPic(kind, playerKind, color, isTeamBattle, teamColor, teamSet);
+        }
+        m_charColorNo = color;
+    }
+    MuSelchkind kind = static_cast<MuSelchkind>(exchangeCharKindDetail__19muSelCharPlayerAreaF11MuSelchkind(this, charKind));
+    dispMarkKind(kind);
+    setCharPic(kind, m_playerKind, m_charColorNo, m_selCharTask->m_isTeamBattle, m_teamColor, m_teamSet);
+    m_charKind = charKind;
+}
+
 MuSelchkind muSelCharPlayerArea::exchangeCharKindDetail(MuSelchkind charKind) {
     switch (charKind) {
     case 14:
@@ -595,6 +624,52 @@ void muSelCharPlayerArea::createSingleModel(nw4r::g3d::ResFile* resFile, int pri
 void muSelCharPlayerArea::submitFriendApply() {
     g_muWifiInterfaceTask->requestExchangeFriendKey(m_areaIdx);
     unk425 = true;
+}
+
+// Shows the step of the Wi-Fi menu of the area on its panel, with the name of the friend in a friend battle.
+// HYPOTHESIS: the parameter names (the last one is 1 at every call).
+void muSelCharPlayerArea::dispWifiMenuSeq(int seq, u8 aid, int noSound) {
+    int type;
+    IfWifiprPlayer* player;
+    muWifiInterfaceTask* wifi;
+    player = unk41C;
+    wifi = g_muWifiInterfaceTask;
+    type = g_GameGlobal->m_selCharData->m_selCharType;
+    if (muSelCharTask::getSelCharTypeGroup(type) == 2 && !m_selCharTask->unk640) {
+        bool visible = seq != 0;
+        if (visible != getWifiFriendProfileNameVisible()) {
+            setWifiFriendProfileNameVisible(visible);
+        }
+        if (visible) {
+            wchar_t name[11];
+            wifi->getAIDName(aid, name);
+            dispWifiFriendProfileName(name);
+            dispWifiFriendProfileNameBaseColor();
+        }
+    }
+    switch (seq) {
+    case 0:
+        if (noSound) {
+            player->setWifiDispState(1);
+        } else {
+            g_sndSystem->playSE(static_cast<SndID>(0x2052), -1, 0, 0, -1);
+            player->setWifiDispState(5);
+        }
+        break;
+    case 1:
+        g_sndSystem->playSE(static_cast<SndID>(0x2051), -1, 0, 0, -1);
+        player->setWifiDispState(2);
+        break;
+    case 2:
+        player->setWifiDispState(3);
+        break;
+    case 3:
+        player->setWifiDispState(4);
+        break;
+    case 4:
+        player->setWifiDispState(6);
+        break;
+    }
 }
 
 void muSelCharPlayerArea::dispWifiFriendProfileName(const wchar_t* name) {
@@ -1614,6 +1689,50 @@ void sendSystemCharKind__19muSelCharPlayerAreaFv(SelArea* self) {
 }
 }
 
+extern "C" void fn_1_379C(int, int, int);
+extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int);
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
+extern "C" int getNumCharColor__6muMenuFiii(int);
+extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
+extern "C" void fn_800CA498(void*, int, int, int);
+
+// Sends the kind and the color of the character of the area to the system (and, online, to the other players),
+// without the special forms that sendSystemCharKind resolves first.
+// HYPOTHESIS: the parameter names; the last one asks for the scene of the system to be told as well.
+void muSelCharPlayerArea::sendSystemCharKindDirect(int charKind, int color, int toScene) {
+    u8 kind;
+    u8 colorNo;
+    int fileNo;
+    int gm;
+    if (_0 != 0) {
+        return;
+    }
+    gm = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(charKind);
+    int type = g_GameGlobal->m_selCharData->m_selCharType;
+    if (muSelCharTask::isSelCharTypeOnline(type) && gm != 0x3e) {
+        fn_800CA498(g_muWifiInterfaceTask, m_areaIdx, gm, color);
+    }
+    if (gm == 0x3e) {
+        return;
+    }
+    fileNo = 0;
+    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(gm);
+    int num = (m == 0x28) ? 1 : getNumCharColor__6muMenuFiii(m);
+    if (color < num) {
+        int m2 = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(gm);
+        fileNo = (m2 == 0x28) ? 0 : getFighterColorFileNo__6muMenuFii(m2, color);
+    }
+    unk444 = gm;
+    unk445 = fileNo;
+    if (toScene) {
+        colorNo = fileNo;
+        kind = gm;
+        fn_1_379C(m_areaIdx, kind, colorNo);
+        unk446 = kind;
+        unk447 = colorNo;
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_141A0 {
 
@@ -1881,7 +2000,7 @@ extern char lbl_10_data_BA8[];
 void setWifiDispState__14IfWifiprPlayerFi(int, int);
 int fn_800C9F14(int, int);
 unsigned char getWifiAID__19muSelCharPlayerAreaFPUc(void*, void*);
-void fn_10_12C40(void*, int, unsigned char, int);
+void dispWifiMenuSeq__19muSelCharPlayerAreaFiUci(void*, int, unsigned char, int);
 int changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
 void setFrameVisible__8MuObjectFf(void*, float);
 void printf__5MuMsgFUlPCce(void*, unsigned long, const char*, ...);
@@ -1915,7 +2034,7 @@ extern "C" void dispWifiDispState__19muSelCharPlayerAreaFi(char* self, int arg1)
             *(int*)(self + 0x420) = fn_800C9F14(g_muWifiInterfaceTask, *(int*)(self + 0x1b0));
             unsigned char t = getWifiAID__19muSelCharPlayerAreaFPUc(self, self + 0x435);
             self[0x434] = t;
-            fn_10_12C40(self, *(int*)(self + 0x420), t, 1);
+            dispWifiMenuSeq__19muSelCharPlayerAreaFiUci(self, *(int*)(self + 0x420), t, 1);
         }
         self[0x424] = flag;
         if (flag != 0) {

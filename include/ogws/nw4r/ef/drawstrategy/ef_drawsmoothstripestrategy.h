@@ -26,6 +26,11 @@ public:
     };
 
     struct VertexTube {
+        VertexTube() {}
+        VertexTube(const math::VEC3& rCenter, const math::VEC3& rX,
+                   const math::VEC3& rZ, f32 texCoord)
+            : mCenter(rCenter), mX(rX), mZ(rZ), mTexCoord(texCoord) {}
+
         math::VEC3 mCenter; // at 0x0
         math::VEC3 mX;      // at 0xC
         math::VEC3 mZ;      // at 0x18
@@ -57,6 +62,35 @@ public:
     u8 GetStripeTexmapType(const EmitterDrawSetting& rSetting) const;
     math::VEC3 GetInitialPrevAxis(const EmitterDrawSetting& rSetting,
                                   const AheadContextStripe& rContext);
+
+    void DrawSection_BSpline(int numDiv, const Vertex& rV0,
+                             const Vertex& rV1, const Vertex& rV2,
+                             int param);
+    void DrawSectionEnd_BSpline(const Vertex& rV0, const Vertex& rV1,
+                                const Vertex& rV2, int param);
+
+    typedef void (*CalcAheadFuncStripe)(math::VEC3* pAxisY,
+                                        AheadContextStripe* pContext,
+                                        Particle* pParticle);
+    void CalcVertex(Vertex* pVertex, AheadContextStripe* pContext, int param,
+                    Particle* pParticle, CalcAheadFuncStripe pCalcAhead,
+                    const math::VEC3& rPos, const math::VEC3& rVertex0,
+                    const math::VEC3& rVertex1, f32 pivot, f32 texCoord);
+    void CalcVertexTube(VertexTube* pVertex, AheadContextStripe* pContext,
+                        int param, Particle* pParticle,
+                        CalcAheadFuncStripe pCalcAhead, f32 pivotX,
+                        f32 pivotY, f32 texCoord);
+    void DrawSectionTube_BSpline(int numDiv, int option,
+                                 const VertexTube& rV0,
+                                 const VertexTube& rV1,
+                                 const VertexTube& rV2, int param,
+                                 const Trigonometric* pTrig);
+    void DrawSmoothStripeTube_BSpline_ConnectNone(AheadContextStripe* pContext,
+                                                  int numDiv, int param);
+    void DrawSmoothStripeTube_BSpline_ConnectRing(AheadContextStripe* pContext,
+                                                  int numDiv, int param);
+    void DrawSmoothStripeTube_BSpline_ConnectEmitter(
+        AheadContextStripe* pContext, int numDiv, int param);
 
     static void CalcAhead_Particle_Stripe(math::VEC3* pAxisY,
                                           AheadContextStripe* pContext,

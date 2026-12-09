@@ -1,13 +1,14 @@
+#define SO_JOSTLE_MODULE_INLINE_DTOR
 #include <so/jostle/so_jostle.h>
+#include <so/jostle/so_jostle_module.h>
+#include <so/status/so_status_event_presenter.h>
 #include <types.h>
 
 class soModuleAccesser;
 struct soStatusData;
 
-// HYPOTHESIS: only the members the accessors below use are named; the bases (soJostleModule at 0x0, the status event
-// observer at 0xC) are not declared here.
-class soJostleModuleImpl {
-    char m_base[0x18];
+// HYPOTHESIS: only the members the accessors below use are named.
+class soJostleModuleImpl : public soJostleModule, public soStatusEventObserver {
     soModuleAccesser* m_moduleAccesser;
     soJostle m_jostle;
     s16 m_0x44;
@@ -19,6 +20,7 @@ class soJostleModuleImpl {
     u8 m_ignoreSpeedX;
 
 public:
+    virtual ~soJostleModuleImpl();
     float getSpeedX();
     float getPosZ();
     void setPushSpeedX(float speed);
@@ -33,6 +35,9 @@ public:
     void setLayer(s8 layer);
     void setStatus(u8 status);
 };
+
+soJostleModuleImpl::~soJostleModuleImpl() {
+}
 
 float soJostleModuleImpl::getSpeedX() {
     if (m_fix == 0 && m_ignoreSpeedX == 0) {

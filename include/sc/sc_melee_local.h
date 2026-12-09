@@ -45,6 +45,11 @@ struct scStageEventWork {
     void* m_rebirths[MAX_PLAYERS];      // 0x10
     stOperatorInfo* m_info;             // 0x2C
     void* m_rule;                       // 0x30
+    // HYPOTHESIS: flags; scMelee::stopGameFirst clears bit 0x20 when the game stops.
+    u8 m_unk34_b7 : 1;
+    u8 m_unk34_b6 : 1;
+    u8 m_unk34_b5 : 1;
+    u8 m_unk34_b4 : 5;
 };
 
 // TODO: clean up - stOperatorController's constructor and startController are called without the name and with a flag in

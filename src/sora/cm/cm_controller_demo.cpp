@@ -1,4 +1,5 @@
 #include <cm/cm_controller_demo.h>
+#include <cm/cm_quake.h>
 #include <cm/cm_subject.h>
 #include <nw4r/ut.h>
 #include <types.h>
@@ -42,4 +43,29 @@ cmSubject* cmDemoController::getFighterSubject(int playerNo) {
 
 bool cmDemoController::isForceCamControl3D() {
     return m_targetType == 9;
+}
+
+extern "C" cmQuake* fn_8009D2DC();
+extern "C" double tan(double);
+
+static inline Vec2f cmQuakeShake(cmQuake* quake) {
+    Vec2f shake(quake->unk0 * quake->unk8, quake->unk4 * quake->unk8);
+    return shake;
+}
+
+static inline Vec2f cmQuakeScaled(const Vec2f& v) {
+    Vec2f out = v;
+    return out;
+}
+
+Vec3f cmDemoController::calcQuakeOffset(float fov, float widthScale, float distance, float strength) {
+    cmQuake* quake = fn_8009D2DC();
+    if ((static_cast<s32>(quake->unk10) >> 24) == 0) {
+        return Vec3f(0.0f, 0.0f, 0.0f);
+    }
+    Vec2f shake = cmQuakeShake(quake);
+    float t = distance * (float)tan(0.5f * fov);
+    float unitX = t / 320.0f;
+    float unitY = t / 240.0f;
+    return Vec3f(strength * (shake.m_x * (unitX * widthScale)), strength * (shake.m_y * unitY), 0.0f);
 }

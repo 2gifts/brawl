@@ -11,10 +11,15 @@
 struct grAdventureMoveGroundData {
     grGimmickMotionPathData m_motionPathData;       // 0x0
     float m_motionRatios[15];                       // 0x8
-    u8 unk44[4];
+    u8 unk44[2];
+    u8 m_productionFlags;                           // 0x46
+    u8 m_matAnimIndex;                              // 0x47
     grGimmick::SimpleEffectData m_defaultSE[3];     // 0x48
     grGimmick::SimpleEffectData m_defaultEffect[3]; // 0x6C
-    u8 unk90[0x90];
+    u8 m_seProduction0[0x24];                       // 0x90
+    grGimmick::SimpleEffectData m_effectProduction0[3]; // 0xB4
+    u8 m_seProduction1[0x24];                       // 0xD8
+    grGimmick::SimpleEffectData m_effectProduction1[3]; // 0xFC
     grGimmick::SimpleEffectData m_moveSE[5];        // 0x120
     grGimmick::SimpleEffectData m_moveEffect[5];    // 0x15C
     grGimmick::SimpleEffectData m_endSE[3];         // 0x198
@@ -41,7 +46,7 @@ public:
     // vtables point at them.
     virtual void setVisibility(u32 unk1);
     virtual void dbDispInvalidatedByCameraClippingSphere();
-    virtual void createMoveGroundMotionPath();
+    virtual void createMoveGroundMotionPath(gfArchive* data); // HYPOTHESIS: the archive parameter, passed by startup
     virtual void setInitializeFlag();
     virtual void receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact);
 

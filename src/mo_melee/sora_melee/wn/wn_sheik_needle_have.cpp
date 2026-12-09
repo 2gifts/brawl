@@ -1,8 +1,55 @@
+#define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
+#define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
+#define WN_ANIMCMD_PRESENTER_LOCAL_STORE
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_EVENT_UNIT_DTOR_INLINE // BYTES: the inside event builder destructor expands the event unit destructors
+#define WN_STATUS_MODULE_KIND_COUNT_ZERO // BYTES: the status module is built with a status kind count of 0 (ft_builder_status.h)
+#define SO_EVENT_OBSERVER_MANAGE_S16 // the observer registration keeps the manage id as the s16 the article returns (so_event_presenter.h)
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // the kinetic builder destructor this unit owns expands the empty mediator destructor
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#define FT_MODULE_BUILDER
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
+#define WN_SHEIK_NEEDLE_HAVE_UNIT // the article unit mode of this source (the real class and its builders)
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_STATUS_NO_TAIL
+#define SO_OTHER_ANIM_CTOR // BYTES: the sora_melee motion builder constructs and destroys its other-animation slot
+#define WN_TRANSITION_CTOR_INLINE
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk, as in the original
+#define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
+#include <wn/wn_module_accesser_builder.h>
 #include <wn/sheik/wn_sheik_needle_have.h>
 #include <wn/wn_class_info_impl.h>
 #include <wn/wn_activate_desc.h>
+#include <so/so_module_accesser.h>
+#include <so/status/so_status_module_impl.h>
 #include <memory.h>
+
+// BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
+
+wnSheikNeedleHave::wnSheikNeedleHave(s32 articleId, const wnArticleBuildInfo& info, const wnSheikNeedleHaveData* data) :
+    wnWeaponBuilder<wnSheikNeedleHaveModuleAccesserBuildConfig>(
+        "SheikNeedleHave", articleId, info,
+        wnModuleAccesserBuildData(0x45, data, info.getHeapModule()->getInstanceHeap(),
+            info.getHeapModule()->getNWModelInstanceHeap(), info.getHeapModule()->getNWMotionInstanceHeap(),
+            static_cast<u8>(data->m_resGroupNo), -1, &m_paramAccesser, 0, 0, 0, 0, 0, 0, 0)),
+    m_param(data->m_param), m_paramAccesser(data->m_param) {
+    Weapon::deactivate(false);
+}
+
+// The weak builders this unit owns in the link order (the other units with the same configurations reuse them).
+typedef wnSheikNeedleHaveModuleAccesserBuildConfig ShBC;
+template soInsideEventManageModuleBuilder<ShBC::InsideEventManageModuleBuildConfig, ShBC::InsideEventManageModuleTypes>::soInsideEventManageModuleBuilder();
+template soStatusModuleBuilder<ShBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSheikNeedleHaveModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 // Registers the Sheik held needle article class (kind 69) in the class info table during static initialization.
 wnClassInfoImpl<69, wnSheikNeedleHave, wnSheikNeedleHaveData> g_wnSheikNeedleHaveClassInfo;
@@ -35,39 +82,3 @@ void wnSheikNeedleHave::activate(int founderTaskId, int resourceId, int team) {
     desc.unk4DHigh = 0;
     Weapon::activate(&desc);
 }
-
-// TODO: clean up, give variables real names
-namespace jj_342ED4 {
-extern "C" {
-extern void __dl__FPv(void*);
-
-void* __dt__30wnSheikNeedleHaveParamAccesserFv(void* p, int n) {
-    if (p && n > 0) {
-        __dl__FPv(p);
-    }
-    return p;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_342F14 {
-extern "C" void* fn_27_342F14(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x4f8;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_343CC0 {
-extern "C" void* fn_27_343CC0(void* self) {
-    return reinterpret_cast<u8*>(self) + 0xdc;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_343CC8 {
-extern "C" void* fn_27_343CC8(void* self) {
-    return reinterpret_cast<u8*>(self) + 0xb8;
-}
-}
-

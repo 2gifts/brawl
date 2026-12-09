@@ -1,6 +1,7 @@
 #define MU_ADV_SEAL_IMPL
 #include <ec/ec_mgr.h>
 #include <gf/gf_heap_manager.h>
+#include <gm/gm_global.h>
 #include <gf/gf_model.h>
 #include <gf/gf_pad_status.h>
 #include <mt/mt_vector.h>
@@ -13,11 +14,15 @@
 #include <mu/adv/mu_adv_seal_tex_mgr.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <stdio.h>
+#include <string.h>
 #include <types.h>
 
 // ecMgr::getMdl / getMdlAnim (main, unnamed): the scene model and the animation of an effect model
 extern "C" nw4r::g3d::ScnMdlSimple* fn_800607C8(ecMgr* mgr, u32 handle);
 extern "C" gfModelAnimation* fn_80060858(ecMgr* mgr, u32 handle);
+// ecMgr (main, unnamed): replace a material texture of an effect model with a loaded one / one read from an archive
+extern "C" void fn_80060A18(ecMgr* mgr, u32 handle, const char* matName, int unk, void** tex, int unk2);
+extern "C" void fn_8006097C(ecMgr* mgr, u32 handle, const char* matName, const char* texName, void** arc, int unk);
 
 namespace {
 
@@ -78,6 +83,46 @@ void muAdvSealTask::set_pad_type(const gfPadStatus* pad) {
         }
         break;
     }
+}
+
+namespace {
+
+// HYPOTHESIS: the part of a sticker record that selects its frame colour.
+struct SealFrameInfo {
+    char _0[0x38];
+    s8 m_noFrame;   // 0x38
+    char _39[3];
+    int m_rank;     // 0x3C
+};
+
+} // namespace
+
+extern "C" void fn_27_2CAAA4(muAdvSealTask* task, const SealFrameInfo* info) {
+    if (info->m_noFrame != 0) {
+        return;
+    }
+    ecMgr* ec = g_ecMgr;
+    u32 frame = 4;
+    switch (info->m_rank) {
+    case 0:
+        frame = 0;
+        break;
+    case 3:
+        frame = 1;
+        break;
+    case 2:
+        frame = 2;
+        break;
+    case 1:
+        frame = 3;
+        break;
+    }
+    ec->setMdlFrame(task->m_winList.m_effect3CD4, frame, 2);
+    ec->setMdlTexpat(task->m_winMount.m_effect16940, frame);
+    ec->setMdlTexpat(task->m_winMount.m_effect16944, frame);
+    ec->setMdlTexpat(task->m_effect1AFE8, frame);
+    ec->setMdlTexpat(task->m_winMount.m_effect16948, frame);
+    ec->setMdlTexpat(task->m_effect1AF9C, frame);
 }
 
 void muAdvSealWinList::list_sort(int kind, int order) {

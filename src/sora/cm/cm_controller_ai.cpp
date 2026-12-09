@@ -1,7 +1,12 @@
+// BYTES: getViewRangeRect scales and adds its corner rays in paired singles into fresh registers.
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_MUL_INLINE
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_ai.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_camera.h>
+#include <mt/mt_matrix.h>
 #include <nw4r/ut/ut_LinkList.h>
 #include <sr/sr_common.h>
 #include <types.h>
@@ -259,6 +264,59 @@ void cmAIController::normalUpdate(void* range, cmCameraParam* param, void* state
     }
 }
 
+
+bool cmAIController::getViewRangeRect(Rect2D* rect, gfCamera* camera) {
+    if (!camera) return false;
+    float w = camera->m_tanHalfFovX;
+    float h = camera->m_tanHalfFovY;
+    Vec3f dirs[4] = {
+        Vec3f(w, h, -1.0f),
+        Vec3f(-w, h, -1.0f),
+        Vec3f(w, -h, -1.0f),
+        Vec3f(-w, -h, -1.0f),
+    };
+    for (u32 i = 0; i < 4; i++) {
+        dirs[i].normalize();
+    }
+    Matrix view(true);
+    Vec3f dir;
+    Range range;
+    Vec3f eye;
+    Vec3f pos;
+    static_cast<nw4r::math::_MTX34&>(view) = camera->m_inverseViewMatrix;
+    eye.m_x = 0.0f;
+    eye.m_y = 0.0f;
+    eye.m_z = 0.0f;
+    view.mulPos(&eye, &eye);
+    bool first = true;
+    for (u32 i = 0; i < 4; i++) {
+        view.mulVec(&dirs[i], &dir);
+        if (dir.m_z < 0.0f) {
+            double absolute = __fabs(dir.m_z);
+            float absZ = absolute;
+            float t = eye.m_z / absZ;
+            pos = eye + dir * t;
+            if (first) {
+                range.m_minX = pos.m_x;
+                first = false;
+                range.m_minY = pos.m_y;
+                range.m_maxX = pos.m_x;
+                range.m_maxY = pos.m_y;
+            } else {
+                if (range.m_minX > pos.m_x) range.m_minX = pos.m_x;
+                if (range.m_maxX < pos.m_x) range.m_maxX = pos.m_x;
+                if (range.m_minY > pos.m_y) range.m_minY = pos.m_y;
+                if (range.m_maxY < pos.m_y) range.m_maxY = pos.m_y;
+            }
+        }
+    }
+    if (first) return false;
+    rect->m_left = range.m_minX;
+    rect->m_right = range.m_maxX;
+    rect->m_up = range.m_maxY;
+    rect->m_down = range.m_minY;
+    return true;
+}
 
 void cmAIController::draw() {
     for (nw4r::ut::LinkList<cmSubject, 0>::Iterator it = lbl_8049DEDC.GetBeginIter();

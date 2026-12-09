@@ -2,6 +2,12 @@
 #include <so/so_module_accesser.h>
 #include <types.h>
 
+soDamageModuleActor::soDamageModuleActor(soModuleAccesser* moduleAccesser, soArray<soDamage>* damageArray, void* effector, void* transactor, soEventObserverRegistrationDesc* registrationDesc)
+    : soDamageModuleImpl(moduleAccesser, damageArray, static_cast<soDamageEffector*>(effector), static_cast<soDamageTransactor*>(transactor), registrationDesc) {
+    unkAC = 0x18;
+    unkB4 = 0x18;
+}
+
 soDamageModuleActor::~soDamageModuleActor() { }
 
 void soDamageModuleActor::activate(float damage) {

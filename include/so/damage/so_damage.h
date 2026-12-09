@@ -61,6 +61,11 @@ public:
     int m_attackerTeamOwnerId;
     bool m_isFlinchFlag; // +0x9c, HYPOTHESIS name: onDamage returns early when 0
     char _157[3];
+#ifdef SO_DAMAGE_USER_DTOR
+    // BYTES: a sora_melee article unit builds its damage array with __construct_array over the weak constructor and
+    // this empty destructor (the Ice Climbers' ice shot damage module builder).
+    ~soDamage() { }
+#endif
 #endif
 };
 static_assert(sizeof(soDamage) == 160, "Class is wrong size!"); // size 160

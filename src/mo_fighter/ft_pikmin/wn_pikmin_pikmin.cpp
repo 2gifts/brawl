@@ -2394,9 +2394,6 @@ void wnPikminPikminKineticTransactor::updateEnergy7(soKineticEnergyNormal* energ
 // sora_melee: the area manager singleton, its constructor and getWater.
 #include <st/st_area_manager.h>
 extern stAreaManager* lbl_27_bss_5780;
-extern "C" {
-bool fn_27_22B3B8(stAreaManager* manager, u32 areaId, float* water);
-}
 
 void wnPikminPikminKineticTransactor::updateEnergy12(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
     float posY = acc->getPostureModule().getPos().m_y;
@@ -2423,17 +2420,17 @@ void wnPikminPikminKineticTransactor::updateEnergy12(wnKineticEnergyGravity* ene
         }
         lbl_27_bss_5780 = manager;
         manager = lbl_27_bss_5780;
-        float water[4];
-        if (fn_27_22B3B8(manager, acc->getWorkManageModule().getInt(0x20000002), water) == 1) {
+        stWaterData water;
+        if (manager->getWater(acc->getWorkManageModule().getInt(0x20000002), &water) == 1) {
             energy->m_gravity = 0.0f;
             Vec3f waterPos = acc->getPostureModule().getPos();
             float up = 0.0f;
             float down = 0.0f;
             float width = 0.0f;
             acc->getGroundModule().getRhombus(&up, &down, &width, 0);
-            energy->m_speedY = ((water[1] + ((down - up) * 0.5f - 0.1f)) - waterPos.m_y) * 0.25f;
-            if (water[2] != 0.0f) {
-                Vec3f push(water[2], 0.0f, 0.0f);
+            energy->m_speedY = ((water.m_swimHeight + ((down - up) * 0.5f - 0.1f)) - waterPos.m_y) * 0.25f;
+            if (water.m_currentSpeed != 0.0f) {
+                Vec3f push(water.m_currentSpeed, 0.0f, 0.0f);
                 acc->getKineticModule().addSpeedOutside(soKineticEnergy::Outside_Wind, &push);
             }
             energy->updateEnergy(acc);

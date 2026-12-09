@@ -8,6 +8,7 @@
 #include <types.h>
 
 class gfCollectionIO;
+class gfCollSummaryCommon;
 // HYPOTHESIS: opaque; only its constructor and destructor are used here.
 class nteWiiConnect24;
 
@@ -71,8 +72,11 @@ public:
     bool m_isReady;              // 0x5C
     int m_result;                // 0x60
     char m_fileName[0x80];       // 0x64
-    int unkE4;
-    int unkE8;
+    union {
+        char* m_listData;                // 0xE4 HYPOTHESIS: the listed names (then the list request is done) ...
+        gfCollSummaryCommon* m_summary;  // ... or the summary that was loaded
+    };
+    u32 m_listCount;                     // 0xE8 HYPOTHESIS: number of listed names
     int unkEC;
     Request m_request;           // 0xF0
     gfCollectionIO_DSThread* m_dsThread; // 0x188

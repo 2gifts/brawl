@@ -163,6 +163,8 @@ public:
     virtual bool isBamperVector() { return true; }
     virtual GXColor getFinalTechniqColor();
 
+    // HYPOTHESIS: the argument is the saved start positions (x, y per fighter), read in a rotating order.
+    void setPlayerStartRestartPos(float (*pos)[2]);
     void setPokeTrainerBasePos(Vec3f* pos);
     void setCameraParamDistance(float nearDistance, float farDistance);
     u32 getModeFlag(u32 category, u32 type);

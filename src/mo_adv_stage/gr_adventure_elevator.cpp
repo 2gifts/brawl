@@ -1,5 +1,6 @@
 #include <sora_adv_stage/gr_adventure_elevator.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
+#include <so/event/so_gimmick_event_presenter.h>
 #include <st/stage.h>
 
 grAdventureElevator* grAdventureElevator::create(int mdlIndex, const char* taskName) {
@@ -203,3 +204,43 @@ finished:
 }
 }
 
+
+void grAdventureElevator::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) {
+    Gimmick::EventKind kind = eventInfo->m_kind;
+    if (kind <= 0x2A || kind >= 0x2E) {
+        return;
+    }
+    if (m_state == 0) {
+        if (kind == Gimmick::Elevator_Event_On) {
+            soGimmickElevatorEventArgs_On* args = static_cast<soGimmickElevatorEventArgs_On*>(eventInfo);
+            if (m_floorIndex + 1 < m_floorCount) {
+                args->m_canGoUp = true;
+            } else {
+                args->m_canGoUp = false;
+            }
+            if (m_floorIndex != 0) {
+                args->m_canGoDown = true;
+            } else {
+                args->m_canGoDown = false;
+            }
+        }
+        if (kind == Gimmick::Elevator_Event_Up) {
+            m_targetFloorIndex = m_floorIndex + 1;
+            if (m_targetFloorIndex >= m_floorCount) {
+                m_targetFloorIndex = m_floorIndex;
+                startGimmickSE(2);
+            } else {
+                setMoveParameter(&m_floors[m_targetFloorIndex]);
+            }
+        }
+        if (kind == Gimmick::Elevator_Event_Down) {
+            m_targetFloorIndex = m_floorIndex - 1;
+            if (m_targetFloorIndex >= m_floorCount) {
+                m_targetFloorIndex = m_floorIndex;
+                startGimmickSE(2);
+            } else {
+                setMoveParameter(&m_floors[m_targetFloorIndex]);
+            }
+        }
+    }
+}

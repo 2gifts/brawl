@@ -44,6 +44,10 @@ struct hk3AxisSweep : hkBroadPhase {
     // Axis: a sorted array of endpoints (12 bytes, the hkArray header).
     struct hkBpAxis : hkArray<hkBpEndPoint> {
         hkBpAxis();
+        // An empty axis over caller-owned storage (the AABB cache, calcAabbCacheInternal).
+        hkBpAxis(hkBpEndPoint* endPoints, int capacity) : hkArray<hkBpEndPoint>(endPoints, 0, capacity) {}
+        static void* operator new(unsigned long, void* where) { return where; }
+        static void operator delete(void*, void*) {}
         // BYTES: the axis destructor (run by __destroy_arr) has no deleting branch, as with an empty class delete.
         static void operator delete(void*) {}
 

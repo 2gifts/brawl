@@ -434,3 +434,6 @@ extern "C" void* fn_27_14B540(void* a, void* b) {
 }
 }
 
+
+// HYPOTHESIS: file-scope accessor object whose constructor is the unit static initializer.
+ftValueAccesser g_ftValueAccesser;

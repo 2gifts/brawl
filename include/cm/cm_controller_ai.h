@@ -16,6 +16,13 @@ public:
     struct DefaultParam2 {
         float unk[6];
     };
+    // HYPOTHESIS: a 2D box as minimum and maximum corners (getViewRangeRect builds one; the angle getters read one).
+    struct Range {
+        float m_minX;
+        float m_minY;
+        float m_maxX;
+        float m_maxY;
+    };
 
     // HYPOTHESIS: a signed camera mode in the top byte (resetInternalCameraParam tests it for 1); stages set it.
     s32 unk8 : 8;
@@ -71,6 +78,9 @@ public:
     void getEyeShiftNormal(cmCameraParam* param, void* state, float rate);
     void correctRangeEyeAt(Vec3f* eye, Vec3f* at, Rect2D* range, float fovy, float aspect, float xScale, float yScale);
     void setUserDistMin(float distance);
+    // HYPOTHESIS: parameter types; the map names only the function. Writes the world rectangle the camera sees on
+    // the z = 0 plane; false when no corner ray reaches it.
+    static bool getViewRangeRect(Rect2D* rect, gfCamera* camera);
     void updateMeleeFix(float p1);
     void resetDevilOffset();
     void accDevilOffset(Vec2f*);

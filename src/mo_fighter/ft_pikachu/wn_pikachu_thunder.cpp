@@ -420,9 +420,31 @@ void wnPikachuThunderStatusUniqProcessRegular::execMapCorrection(soModuleAccesse
     }
 }
 
-// TODO(nonmatching): hitcheck is declared but not defined: it first calls ftPikachu::getThunderParam (ft_pikachu.h cannot be
-//   included next to the weapon builders), discards the result, and then walks the chain asking the cloud (isDropGround,
-//   call_pikachu_hit_effect) whether the point is inside the span of the bolt.
+// HYPOTHESIS: ft_pikachu.h cannot be included next to the weapon builders, so only the static that hitcheck calls is declared.
+class ftPikachu {
+public:
+    static void* getThunderParam();
+};
+
+// Asks the cloud whether the point lies inside the span of this bolt, then walks down the chain.
+bool wnPikachuThunder::hitcheck(Vec3f* position) {
+    soWorkManageModule& workManage = m_moduleAccesser->getWorkManageModule();
+    wnPikachuThunder* next = get_next_thunder();
+    ftPikachu::getThunderParam();
+    wnPikachuCloud* cloud = get_cloud();
+    if (cloud == 0) return false;
+    if (cloud->isDropGround()) return false;
+    float top = workManage.getFloat(0x11000001);
+    float bottom = workManage.getFloat(0x11000002);
+    if ((top <= bottom && top <= position->m_y && position->m_y <= bottom) || (top > bottom && top >= position->m_y && position->m_y >= bottom)) {
+        cloud->call_pikachu_hit_effect();
+        rec_end_pos(position->m_y);
+        return true;
+    }
+    if (next != 0) return next->hitcheck(position);
+    return false;
+}
+
 // TODO(nonmatching): get_cloud and everything calling it differ only in the relocation name: the symbol at 0x14750 of the
 //   ft_pikachu module is labelled wnPikminPikmin::getVariation in symbols.txt, but it is wnPikachuThunder::get_cloud.
 // TODO(nonmatching): activate, updateNodeSRT, chain_setting, notifyEventCollisionAttack and execMapCorrection differ only in

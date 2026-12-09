@@ -9,9 +9,10 @@
 class StageObject;
 class soModuleAccesser;
 
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
+#if (defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)) && !defined(SO_DAMAGE_OBSERVER_GENERIC_BASE)
 // BYTES: the constructor, destructor and initialize of this base are out-of-line functions in sora_melee (the
-// fighter and article RELs call them), so the class is specialized with them declared only.
+// fighter and article RELs call them), so the class is specialized with them declared only. A sora_melee article unit
+// that expands them opts out with SO_DAMAGE_OBSERVER_GENERIC_BASE.
 class soDamageEventObserver;
 template <>
 class soEventObserver<soDamageEventObserver> {
@@ -30,7 +31,7 @@ public:
 
 class soDamageEventObserver : public soEventObserver<soDamageEventObserver> {
 public:
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_DAMAGE_OBSERVER_GENERIC_BASE)
     ~soDamageEventObserver() { }
 #else
     ~soDamageEventObserver();

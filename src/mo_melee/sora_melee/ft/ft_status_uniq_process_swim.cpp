@@ -34,9 +34,6 @@ static int s_swimExitWorkValue = 0x1e;
 
 // HYPOTHESIS: the area manager singleton (created on first use) and its water record query.
 extern stAreaManager* lbl_27_bss_5780;
-extern "C" {
-int fn_27_22B3B8(stAreaManager* manager, u32 areaId, stWaterData* water);
-}
 
 static inline stAreaManager* getAreaManager() {
     stAreaManager* manager = lbl_27_bss_5780;
@@ -90,7 +87,7 @@ void ftStatusUniqProcessSwim::initStatus(soModuleAccesser* moduleAccesser) {
         int areaId = moduleAccesser->getWorkManageModule().getInt(0x20000002);
         stAreaManager* manager = getAreaManager();
         stWaterData water;
-        bool found = fn_27_22B3B8(manager, areaId, &water) == 1;
+        bool found = manager->getWater(areaId, &water) == 1;
         if (found == true) {
             Vec2f surface;
             if (ftUtil::calcWaterSurfacePos(moduleAccesser, reinterpret_cast<Vec3f*>(&water), &surface) == true) {
@@ -148,7 +145,7 @@ void ftStatusUniqProcessSwim::execStatus(soModuleAccesser* moduleAccesser) {
         int areaId = moduleAccesser->getWorkManageModule().getInt(0x20000002);
         stAreaManager* manager = getAreaManager();
         stWaterData water;
-        bool found = fn_27_22B3B8(manager, areaId, &water) == 1;
+        bool found = manager->getWater(areaId, &water) == 1;
         if (found == true) {
             Vec3f pos = moduleAccesser->getPostureModule().getPos();
             pos.m_y = pos.m_y + 0.25f * (moduleAccesser->getMotionModule().getTransNTranslate().m_y + water.m_swimHeight - pos.m_y);
@@ -181,7 +178,7 @@ void ftStatusUniqProcessSwim::execStatus(soModuleAccesser* moduleAccesser) {
                 areaId = moduleAccesser->getWorkManageModule().getInt(0x20000002);
                 manager = getAreaManager();
                 stWaterData surface;
-                bool surfaceFound = fn_27_22B3B8(manager, areaId, &surface) == 1;
+                bool surfaceFound = manager->getWater(areaId, &surface) == 1;
                 if (surfaceFound == true) {
                     float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xbe9, 0);
                     Vec3f pos = moduleAccesser->getPostureModule().getPos();
@@ -265,7 +262,7 @@ void ftStatusUniqProcessSwim::execFixPos(soModuleAccesser* moduleAccesser) {
                 int areaId = moduleAccesser->getWorkManageModule().getInt(0x20000002);
                 stAreaManager* manager = getAreaManager();
                 stWaterData water;
-                bool found = fn_27_22B3B8(manager, areaId, &water) == 1;
+                bool found = manager->getWater(areaId, &water) == 1;
                 if (found == true) {
                     Vec3f pos = moduleAccesser->getPostureModule().getPos();
                     if (pos.m_y > moduleAccesser->getMotionModule().getTransNTranslate().m_y + water.m_swimHeight) {
@@ -282,7 +279,7 @@ void ftStatusUniqProcessSwim::execFixPos(soModuleAccesser* moduleAccesser) {
         int areaId = moduleAccesser->getWorkManageModule().getInt(0x20000002);
         stAreaManager* manager = getAreaManager();
         stWaterData water;
-        bool found = fn_27_22B3B8(manager, areaId, &water) == 1;
+        bool found = manager->getWater(areaId, &water) == 1;
         if (found == true) {
             Vec3f pos = moduleAccesser->getPostureModule().getPos();
             if (pos.m_y > moduleAccesser->getMotionModule().getTransNTranslate().m_y + water.m_swimHeight) {

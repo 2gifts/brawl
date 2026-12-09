@@ -17,6 +17,7 @@ public:
     // The task that drives every created archive manager (created with the first manager).
     class Processer : public gfTask {
     public:
+        Processer() : gfTask("soArchiveProcesser", Category_None, 0, 0, true) { }
         virtual void processBegin();
         virtual ~Processer() { }
     };

@@ -542,6 +542,8 @@ public:
             setupPresenter(manageId);
     }
     virtual ~soEventPresenter() { }
+    // HYPOTHESIS: the empty list every presenter falls back to; lets the item manage module's lookup copies name it.
+    static soInstanceManagerFullProperty<T*>* getNullObserverList() { return &g_nullObserverList; }
 
     s16 m_manageID;
     s16 m_unitID;

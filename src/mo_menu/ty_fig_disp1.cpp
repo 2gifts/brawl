@@ -115,9 +115,9 @@ void* getInstance__9itManagerFv();
 void loadMenuSound__6muMenuFv();
 
 void fn_2_668C(u8* self);
+extern void* g_GameGlobal;
 }
 
-extern void* g_GameGlobal;
 extern u8 lbl_2_data_B98[];
 
 void fn_2_668C(u8* self) {
@@ -318,7 +318,7 @@ extern char lbl_2_data_D90[];
 extern char __RTTI__18gfCameraController[];
 extern void* g_gfPadSystem;
 
-void fn_1_6ACC(void* a, int b);
+void addObjIn__11scTyFigDispFPv(void* a, int b);
 void changeAnimN__8MuObjectFPCc(void* self, const char* name);
 void setUpdateRate__16gfModelAnimationFf(void* self, float f);
 void makeAndPutFigure__14tyFigDisp1TaskFv(void* a, int b, int c, float* d, float* e, void* f, int g);
@@ -326,7 +326,7 @@ void setCamParamByObjWidth__20cmFigDisp1ControllerFf(float f);
 void* setObjScale__8MuObjectFP5Vec3f(void* a, float* b);
 void* getInstance__16CameraControllerFv(void);
 void* __dynamic_cast(void* a, int b, void* c, void* d, int e);
-void fn_1_6AE0(void* a, int b);
+void addObjOut__11scTyFigDispFPv(void* a, int b);
 void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void* self, int idx, gfPadStatus* st);
 void OSReport(const char* fmt, ...);
 void* setFrameFlg__8MuObjectFfUc(void* a, int b);
@@ -344,12 +344,12 @@ extern "C" void* fn_2_6DBC(char* self) {
     void* ret;
     float f;
 
-    fn_1_6ACC(*(void**)OBJ, *(int*)(*(char**)(OBJ + 0x156c) + 0x10));
-    fn_1_6ACC(*(void**)OBJ, *(int*)(*(char**)(OBJ + 0x114) + 0x10));
+    addObjIn__11scTyFigDispFPv(*(void**)OBJ, *(int*)(*(char**)(OBJ + 0x156c) + 0x10));
+    addObjIn__11scTyFigDispFPv(*(void**)OBJ, *(int*)(*(char**)(OBJ + 0x114) + 0x10));
     changeAnimN__8MuObjectFPCc(*(void**)(OBJ + 0x114), lbl_2_data_D30);
     setUpdateRate__16gfModelAnimationFf(*(void**)(*(char**)(OBJ + 0x114) + 0x14), c[22]);
-    fn_1_6ACC(*(void**)OBJ, *(int*)(OBJ + 0x1578));
-    fn_1_6ACC(*(void**)OBJ, *(int*)(OBJ + 0x157c));
+    addObjIn__11scTyFigDispFPv(*(void**)OBJ, *(int*)(OBJ + 0x1578));
+    addObjIn__11scTyFigDispFPv(*(void**)OBJ, *(int*)(OBJ + 0x157c));
     makeAndPutFigure__14tyFigDisp1TaskFv(self, *(int*)(OBJ + 0x162c), *(int*)(self + 0x6f8), &spC, &sp8, self + 0x1e0, *(int*)(self + 0x6f4));
     k = c[23];
     local[1] = c[22];
@@ -359,7 +359,7 @@ extern "C" void* fn_2_6DBC(char* self) {
     setObjScale__8MuObjectFP5Vec3f(*(void**)(OBJ + 0x156c), local);
     __dynamic_cast(*(void**)((char*)getInstance__16CameraControllerFv() + 0x48), 4, lbl_2_data_D90, __RTTI__18gfCameraController, 0);
     setCamParamByObjWidth__20cmFigDisp1ControllerFf(spC);
-    fn_1_6AE0(*(void**)OBJ, *(int*)(*(char**)(OBJ + 0x118) + 0x10));
+    addObjOut__11scTyFigDispFPv(*(void**)OBJ, *(int*)(*(char**)(OBJ + 0x118) + 0x10));
     getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, *(int*)(self + 0x6fc), &st);
 
     ret = *(void**)(OBJ + 0x118);
@@ -407,3 +407,113 @@ gfFileIOHandle* __dt__14muFileIOHandleFv(gfFileIOHandle* self, int n) {
 }
 }
 
+
+// TODO: clean up, give variables real names
+#include <gm/gm_common.h>
+namespace jj_6EA0 {
+extern "C" long randi__Fl(long);
+
+// HYPOTHESIS: the object that holds the list of the figures (the entries are 0x60 bytes), how many there are and a flag
+// that tells whether the list is used.
+struct FigListHolder {
+    u8* m_list;         // 0x00
+    u32 m_count;        // 0x04
+    u8 m_pad[0x1454];
+    u8 m_used;          // 0x145C
+};
+
+extern "C" int makeFigList__14tyFigDisp1TaskFv(void* self, FigListHolder* obj, u16* out, int mode) {
+    int off;
+    u16* o;
+    int j;
+    u32 i;
+    u16* p;
+    int n = 0;
+    if (mode <= 0) {
+        i = 0;
+        off = 0;
+        o = out;
+        while (i < (obj->m_used != 0 ? obj->m_count : 0)) {
+            if ((u16)gmCheckCountFigure((u16)*(u32*)(obj->m_list + off))) {
+                *o = i;
+                o++;
+                n++;
+            }
+            off += 0x60;
+            i++;
+        }
+    } else {
+        u32 k;
+        p = out;
+        for (k = 0; k < (u32)mode; k++) {
+            u32 c = obj->m_used != 0 ? obj->m_count : 0;
+            n++;
+            *p = k % c;
+            p++;
+        }
+    }
+    p = out;
+    for (j = 0; j < n; j++) {
+        int r = randi__Fl(n);
+        u16 t = *p;
+        *p = out[r];
+        p++;
+        out[r] = t;
+    }
+    return n;
+}
+}
+
+namespace jj_6F0C {
+extern "C" {
+void resurfaceFigTex__14tyFigDisp1TaskFv(void* self, void* manager, unsigned short* ids, int count);
+void arrangeLineProc__14tyFigDisp1TaskFv(void* self, void* manager, int flag, unsigned short* ids, int count, float* w, float* h);
+void arrangeRawTriangleProc__14tyFigDisp1TaskFv(void* self, void* manager, int flag, unsigned short* ids, int count, float* w, float* h);
+void arrangeRawCircleProc__14tyFigDisp1TaskFv(void* self, void* manager, int flag, unsigned short* ids, int count, float* w, float* h);
+
+void makeAndPutFigure__14tyFigDisp1TaskFv(void* self, void* manager, int mode, float* outW, float* outH, unsigned short* ids, int count) {
+    float w;
+    float h;
+    resurfaceFigTex__14tyFigDisp1TaskFv(self, manager, ids, count);
+    switch (mode) {
+    case 0:
+        arrangeRawCircleProc__14tyFigDisp1TaskFv(self, manager, 1, ids, count, &w, &h);
+        break;
+    case 1:
+        arrangeRawCircleProc__14tyFigDisp1TaskFv(self, manager, 0, ids, count, &w, &h);
+        break;
+    case 2:
+        arrangeLineProc__14tyFigDisp1TaskFv(self, manager, 0, ids, count, &w, &h);
+        break;
+    case 3:
+        arrangeLineProc__14tyFigDisp1TaskFv(self, manager, 1, ids, count, &w, &h);
+        break;
+    case 4:
+        arrangeRawTriangleProc__14tyFigDisp1TaskFv(self, manager, 0, ids, count, &w, &h);
+        break;
+    case 5:
+        arrangeRawTriangleProc__14tyFigDisp1TaskFv(self, manager, 1, ids, count, &w, &h);
+        break;
+    }
+    bool flip;
+    int rows;
+    int cols;
+    cols = 1;
+    rows = 1;
+    flip = false;
+    while (cols * rows < count) {
+        if (!flip) {
+            flip = true;
+            cols++;
+        } else {
+            flip = false;
+            rows++;
+        }
+    }
+    w = 1.75f * (cols * 12.0f);
+    h = 1.75f * (rows * 12.0f);
+    *outW = w;
+    *outH = h;
+}
+}
+}

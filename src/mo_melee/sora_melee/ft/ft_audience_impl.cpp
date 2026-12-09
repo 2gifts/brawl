@@ -262,9 +262,6 @@ bool ftAudienceImpl::checkTumultFallSpecial(float y, int entryId) {
     return true;
 }
 
-// HYPOTHESIS: ftExternalValueAccesser::getReactionCheer (unnamed in sora_melee).
-extern "C" float fn_27_14D5C0(Fighter* fighter);
-
 static inline int getCheerLevel(const ftAudienceData* data, float reaction) {
     int level;
     if (reaction >= data->m_handclapDamage2) {
@@ -280,13 +277,13 @@ static inline int getCheerLevel(const ftAudienceData* data, float reaction) {
 // A big hit is cheered: the call starts for a strong attacker, a combo of the same attacker claps louder, and
 // any other hit gets the plain cheer.
 void ftAudienceImpl::checkCheer(float, int attackerEntryId, int victimEntryId) {
-    float reaction = fn_27_14D5C0(g_ftManager->getFighter(victimEntryId, -1));
+    float reaction = ftExternalValueAccesser::getReactionCheer(g_ftManager->getFighter(victimEntryId, -1));
     int level = getCheerLevel(m_data, reaction);
     if (level == -1) {
         return;
     }
     if (g_ftManager->isFighterActivate(attackerEntryId, -1) == true &&
-        getCheerLevel(m_data, fn_27_14D5C0(g_ftManager->getFighter(attackerEntryId, -1))) >= 2) {
+        getCheerLevel(m_data, ftExternalValueAccesser::getReactionCheer(g_ftManager->getFighter(attackerEntryId, -1))) >= 2) {
         int handclapLevel = getCheerLevel(m_data, reaction);
         if (handclapLevel >= 1 && checkCall(reaction, attackerEntryId)) {
             stopAudienceSe(m_cheerDefeatSe);
