@@ -1,6 +1,7 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
+#include <ft/ft_status_uniq_process_tag.h>
 #include <gf/gf_camera.h>
 #include <mt/mt_matrix.h>
 #include <so/damage/so_damage_attacker_info.h>
@@ -36,6 +37,8 @@ public:
     int decCoin(soModuleAccesser* moduleAccesser);
 };
 
+static ftStatusUniqProcessTag g_ftStatusUniqProcessDeadTagA(0xff, 0);
+static ftStatusUniqProcessTag g_ftStatusUniqProcessDeadTagB(0xff, 1);
 ftStatusUniqProcessDead g_ftStatusUniqProcessDead;
 
 void ftStatusUniqProcessDead::initStatus(soModuleAccesser* moduleAccesser) { }

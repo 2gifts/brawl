@@ -564,11 +564,7 @@ static void ProcessIncomingICMPReplies(SBQueryEngine* engine) {
 
 static void ProcessIncomingReplies(SBQueryEngine* engine, SBBool icmpSocket) {
   int i;
-#if defined(VERSION_R4QK01)
   __attribute__((aligned(32))) char indata[MAX_RECVFROM_SIZE];
-#else
-  char indata[MAX_RECVFROM_SIZE];
-#endif
   struct sockaddr_in saddr;
   int saddrlen = sizeof(saddr);
   SBServer server;

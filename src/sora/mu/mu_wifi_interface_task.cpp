@@ -2321,9 +2321,8 @@ void muWifiInterfaceTask::setSelCharGameRule(const void* rule, bool send) {
 extern const char lbl_80458C74[];
 extern const char lbl_80458CA0[];
 
-// muWifiInterfaceTask::sendInitialAIDInfo (the map name); kept under the stand-in name.
-extern "C" void fn_800D53D4(muWifiInterfaceTask* self, u32 aid) {
-    if (self->unkFCC_b24 == 4) {
+void muWifiInterfaceTask::sendInitialAIDInfo(u32 aid) {
+    if (unkFCC_b24 == 4) {
         if (NtBase::isParent()) {
             netReport(lbl_80458C74);
             if (aid < 4) {
@@ -2334,15 +2333,15 @@ extern "C" void fn_800D53D4(muWifiInterfaceTask* self, u32 aid) {
                     if (myAid == 0xFF) {
                         myAid = 4;
                     }
-                    parent = &self->m_aidInfos[myAid];
+                    parent = &m_aidInfos[myAid];
                 } else {
-                    parent = &self->m_aidInfos[parentAid];
+                    parent = &m_aidInfos[parentAid];
                     if (!parent->unk78_b7) {
                         u8 myAid = Network::getMyAID();
                         if (myAid == 0xFF) {
                             myAid = 4;
                         }
-                        parent = &self->m_aidInfos[myAid];
+                        parent = &m_aidInfos[myAid];
                     }
                 }
                 parent->unk68[aid] = 3;

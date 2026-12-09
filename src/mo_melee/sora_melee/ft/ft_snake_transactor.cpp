@@ -1,9 +1,14 @@
+// BYTES: the eject distance subtracts with the fresh-register paired-single form.
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #include <StaticAssert.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_resource_id_accesser_impl.h>
+#include <ft/kirby/ft_kirby_copy_ability_id_converter.h>
 #include <ft/snake/ft_snake_transactor.h>
 #include <so/so_module_accesser.h>
+#include <so/stageobject.h>
+#include <so/status/so_status_module_impl.h>
 #include <wn/wn_weapon_builder.h>
 
 struct wnSimpleData;
@@ -49,6 +54,41 @@ bool ftSnakeTransactor::activeArticle(soArticle* article, soModuleAccesser* acc)
         return activeArticle1(box, acc, resId, data);
     }
     return false;
+}
+
+// BYTES: mt_vector.h declares Vec3f::length out of line; this unit expands the same body inline at its call.
+inline float Vec3f::length() {
+    float lengthSquared = m_z * m_z + (m_x * m_x + m_y * m_y);
+    if (static_cast<float>(__fabs(lengthSquared)) <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
+void ftSnakeTransactor::notifyArticleEventEject(int articleId, int event, soModuleAccesser* articleAcc, soModuleAccesser* acc) {
+    if (event == 1) {
+        if (acc->getStageObject().soGetSubKind() == 0x2e) {
+            if (articleId != 0xd) {
+                return;
+            }
+        }
+        if (articleId != 0xb) {
+            return;
+        }
+        Vec3f articlePos = articleAcc->getPostureModule().getPos();
+        int status = g_ftKirbyCopyAbilityIdConverter.convCorrectToOrigId(0, acc->getStatusModule().getStatusKind(), acc, true);
+        bool near;
+        if (status != 0 && status != 0x12e) {
+            near = false;
+        } else {
+            Vec3f pos = acc->getPostureModule().getPos();
+            near = !((articlePos - pos).length() > acc->getConstantFloatKirby(0xfa8));
+        }
+        if (near == true) {
+            int next = g_ftKirbyCopyAbilityIdConverter.convOrigToCorrectId(0, 0x12e, acc, false);
+            acc->getStatusModule().changeStatusRequest(next, acc);
+        }
+    }
 }
 
 // TODO: clean up, give variables real names

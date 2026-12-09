@@ -4,6 +4,15 @@
 #include <string.h>
 #include <types.h>
 
+struct NtTrFlagBits {
+    u8 a : 2;
+    u8 b : 1;
+    u8 c : 1;
+    u8 d : 2;
+    u8 e : 1;
+    u8 f : 1;
+};
+
 class NtTr : public NtBase {
 public:
     NtTr();
@@ -35,13 +44,18 @@ public:
     u32 unk38;
     u8 unk3C;
     u8 unk3D;
-    u8 unk3E_b7 : 1;
-    u8 unk3E_b6 : 1;
-    u8 unk3E_b5 : 1;
-    u8 unk3E_b4 : 1;
-    u8 unk3E_b2 : 2;
-    u8 unk3E_b1 : 1;
-    u8 unk3E_b0 : 1;
+    union {
+        struct {
+            u8 unk3E_b7 : 1;
+            u8 unk3E_b6 : 1;
+            u8 unk3E_b5 : 1;
+            u8 unk3E_b4 : 1;
+            u8 unk3E_b2 : 2;
+            u8 unk3E_b1 : 1;
+            u8 unk3E_b0 : 1;
+        } unk3EBits;
+        NtTrFlagBits unk3E;
+    };
     u8 unk3F;
     u32 unk40;
     // HYPOTHESIS: per-AID queue fields follow reset and reservation accesses.

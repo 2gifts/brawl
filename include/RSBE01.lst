@@ -2253,6 +2253,7 @@ CC008000:WGPIPE
 800D3BA4:closeAIDWifi__19muWifiInterfaceTaskFi
 800D4544:getRuleMasterAID__19muWifiInterfaceTaskFv
 800D5268:answerRequestedEntry__19muWifiInterfaceTaskFbUci
+800D53D4:sendInitialAIDInfo__19muWifiInterfaceTaskFUl
 800D5C58:requestApproval__19muWifiInterfaceTaskFi
 800D64A8:testRequestApproval__19muWifiInterfaceTaskFi
 800D68C8:getMeleeRestTime__19muWifiInterfaceTaskFPUc
@@ -2830,6 +2831,7 @@ CC008000:WGPIPE
 8010F8FC:startMelee__13IfStgeditMngrFv
 8010F948:setVisible__13IfStgeditMngrFb
 8010F958:setVisibleZoomHelp__13IfStgeditMngrFb
+8010FE58:stGetLocalControllerMask__FPiPUl
 801104C4:stSetBottonConfig__FP17gmGlobalModeMelee
 80110720:getJointNodeName__10grCollDataFUl
 80110748:createJoint__11grCollisionFUsPQ210grCollData9JointData
@@ -3244,7 +3246,10 @@ CC008000:WGPIPE
 80142404:ntSetCloseWait__8NtSharedFUsUc
 80143ACC:__ct__4NtTrFv
 80143B00:__dt__4NtTrFv
+80143B48:create__4NtTrFv
+80143C48:init__4NtTrFb
 80143F7C:closeAID__4NtTrFUc
+8014403C:resetAllAID__4NtTrFv
 80145828:refSendCmd__4NtTrFUcPPvUsPUsUc
 80145AA4:isSendQueueEmpty__4NtTrFv
 80145B78:broadcastMyShortComment__4NtTrFv
@@ -11047,6 +11052,7 @@ CC008000:WGPIPE
 803D0938:RFLLoadMaterialSetting
 803D09F8:RFLDrawOpaCore
 803D0F04:RFLDrawXluCore
+803D1188:RFLiInitCharModelRes
 803D18A8:RFLiInitShapeRes
 803D1E90:RFLiInitTexRes
 803D1FAC:RFLiSetupCopyTex
@@ -26691,6 +26697,7 @@ CC008000:WGPIPE
 27,1,1515D8:reqQuake__20ftDamageEffectorImplFfP16soModuleAccesseri
 27,1,1516D4:reqStop__20ftDamageEffectorImplFv
 27,1,1516D8:__dt__20ftDamageEffectorImplFv
+27,1,151718:__sinit_\ft_damage_effector_impl_cpp
 27,1,151770:getDamageValueParam__22ftDamageTransactorImplFP16soModuleAccesser
 27,1,15177C:onDamageChangeStatusRequest__22ftDamageTransactorImplFiP16soModuleAccesserP11soDamageLog
 27,1,1517CC:getDamageStatusKind__22ftDamageTransactorImplFP16soModuleAccesser
@@ -27130,6 +27137,7 @@ CC008000:WGPIPE
 27,1,1730A0:exitStatus__23ftStatusUniqProcessDeadFP16soModuleAccesseri
 27,1,173204:decCoin__23ftStatusUniqProcessDeadFP16soModuleAccesser
 27,1,17336C:__dt__23ftStatusUniqProcessDeadFv
+27,1,1733AC:__sinit_\ft_status_uniq_process_dead_cpp
 27,1,1733F8:initStatus__26ftStatusUniqProcessRebirthFP16soModuleAccesser
 27,1,173BCC:attachEffect__26ftStatusUniqProcessRebirthFP16soModuleAccesserRC5Vec3f
 27,1,173C74:updateEffect__26ftStatusUniqProcessRebirthFP16soModuleAccesserRC5Vec3f
@@ -33903,11 +33911,13 @@ CC008000:WGPIPE
 27,1,270384:onGimmickEvent__15grGimmickSpringFP18soGimmickEventArgsPi
 27,1,270464:presentPosEvent__15grGimmickSpringFv
 27,1,2704CC:presentShootEvent__15grGimmickSpringFv
+27,1,27054C:__sinit_\gr_gimmick_spring_cpp
 27,1,270838:__ct__19grGimmickAreaCommonFPCc
 27,1,270880:__dt__19grGimmickAreaCommonFv
 27,1,2708D8:update__19grGimmickAreaCommonFf
 27,1,2708DC:startup__19grGimmickAreaCommonFP9gfArchiveUlQ211gfSceneRoot9LayerType
 27,1,2709D4:onGimmickEvent__19grGimmickAreaCommonFP18soGimmickEventArgsPi
+27,1,2709D8:create__23grVisibleProductionFadeFPQ34nw4r3g3d6ScnMdlif
 27,1,270B0C:initialize__23grVisibleProductionFadeFv
 27,1,270B10:remove__23grVisibleProductionFadeFv
 27,1,270B14:productFlowStandby__23grVisibleProductionFadeFv
@@ -34020,10 +34030,13 @@ CC008000:WGPIPE
 27,1,275FDC:__ct__6ykDataFv
 27,1,276008:__ct__Q28grMadein12StageHitDataFv
 27,1,27601C:__ct__164ykNormal<77soCollisionAttackModuleBuildConfig<1,1,0,27soCollisionAttackModuleImpl,1,0,1>,72soCollisionHitModuleBuildConfig<1,1,1,24soCollisionHitModuleImpl,1023,1>>FP10ykInitInfo
+27,1,27657C:__ct__127ykNormal<77soCollisionAttackModuleBuildConfig<1,1,0,27soCollisionAttackModuleImpl,1,0,1>,35soCollisionHitModuleBuildConfigNull>FP10ykInitInfo
 27,1,2768B8:__ct__125ykNormal<38soCollisionAttackModuleBuildConfigNull,72soCollisionHitModuleBuildConfig<1,1,1,24soCollisionHitModuleImpl,1023,1>>FP10ykInitInfo
 27,1,276C44:__ct__164ykNormal<77soCollisionAttackModuleBuildConfig<7,1,0,27soCollisionAttackModuleImpl,1,0,1>,72soCollisionHitModuleBuildConfig<7,1,1,24soCollisionHitModuleImpl,1023,1>>FP10ykInitInfo
+27,1,2771A4:__ct__127ykNormal<77soCollisionAttackModuleBuildConfig<7,1,0,27soCollisionAttackModuleImpl,1,0,1>,35soCollisionHitModuleBuildConfigNull>FP10ykInitInfo
 27,1,2774E0:__ct__125ykNormal<38soCollisionAttackModuleBuildConfigNull,72soCollisionHitModuleBuildConfig<7,1,1,24soCollisionHitModuleImpl,1023,1>>FP10ykInitInfo
 27,1,27786C:__ct__164ykNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>,72soCollisionHitModuleBuildConfig<6,1,1,24soCollisionHitModuleImpl,1023,1>>FP10ykInitInfo
+27,1,277DCC:__ct__127ykNormal<77soCollisionAttackModuleBuildConfig<6,1,0,27soCollisionAttackModuleImpl,1,0,1>,35soCollisionHitModuleBuildConfigNull>FP10ykInitInfo
 27,1,278108:__ct__125ykNormal<38soCollisionAttackModuleBuildConfigNull,72soCollisionHitModuleBuildConfig<6,1,1,24soCollisionHitModuleImpl,1023,1>>FP10ykInitInfo
 27,1,278494:setHitPoint__8grMadeinFfP5Vec3fP5Vec3fbi
 27,1,27855C:deleteHitPoint__8grMadeinFv
@@ -35247,6 +35260,7 @@ CC008000:WGPIPE
 27,1,2B1E30:getKineticFlags__23itStarRodShotCustomizerFP8BaseItem
 27,1,2B1E38:isUsePhysics__26itRipStickFlowerCustomizerFP8BaseItem
 27,1,2B1E40:getKineticFlags__19itAroarosCustomizerFP8BaseItem
+27,1,2B1E80:__ct__9itArchiveFQ29itArchive4Type6itKindUlPCcPCcPCci
 27,1,2B2294:__dt__9itArchiveFv
 27,1,2B2358:procWait__9itArchiveFv
 27,1,2B23F8:isComp__9itArchiveFv
@@ -36916,6 +36930,8 @@ CC008000:WGPIPE
 27,1,364D3C:execStop__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesser
 27,1,364D40:exitStatus__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesseri
 27,1,364DF8:__dt__37ftDiddyStatusUniqProcessSpecialPopGunFv
+27,1,364E38:__sinit_\ft_diddy_status_uniq_process_special_pop_gun_cpp
+27,1,364EA0:__ct__14itGenSheetKindFQ26Stages11srStageKindi
 27,1,364EAC:__ct__37ftDiddyStatusUniqProcessSpecialPopGunFv
 27,1,364EBC:__ct__10wnDiddyGunFlRC18wnArticleBuildInfoPC14wnDiddyGunData
 27,1,3650C0:__dt__54wnWeaponBuilder<35wnDiddyGunModuleAccesserBuildConfig>Fv
@@ -37776,6 +37792,7 @@ CC008000:WGPIPE
 27,1,3BAF00:__dt__17ftSnakeTransactorFv
 27,1,3BAF40:activeArticle__17ftSnakeTransactorFP9soArticleP16soModuleAccesser
 27,1,3BB0B4:activeArticle1__17ftSnakeTransactorFP8wnSimpleP16soModuleAccesserUlPC12wnSimpleData
+27,1,3BB430:notifyArticleEventEject__17ftSnakeTransactorFiiP16soModuleAccesserP16soModuleAccesser
 27,1,3BB610:__ct__17ftSonicTransactorFv
 27,1,3BB620:__dt__17ftSonicTransactorFv
 27,1,3BB660:activeArticle__17ftSonicTransactorFP9soArticleP16soModuleAccesser
@@ -82752,6 +82769,7 @@ CC008000:WGPIPE
 115,1,E5A4:execStop__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesser
 115,1,E5A8:exitStatus__37ftDiddyStatusUniqProcessSpecialPopGunFP16soModuleAccesseri
 115,1,E660:__dt__37ftDiddyStatusUniqProcessSpecialPopGunFv
+115,1,E6A0:__sinit_\ft_diddy_status_uniq_process_special_pop_gun_cpp
 115,1,E708:__ct__14itGenSheetKindFQ26Stages11srStageKindi
 115,1,E714:__ct__37ftDiddyStatusUniqProcessSpecialPopGunFv
 115,1,E724:initStatus__37ftDiddyStatusUniqProcessSpecialBananaFP16soModuleAccesser

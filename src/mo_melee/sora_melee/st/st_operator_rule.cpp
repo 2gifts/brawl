@@ -1,6 +1,7 @@
 #include <if/if_mngr.h>
 #include <st/operator/st_operator_rule.h>
 #include <st/st_event_rule.h>
+#include <st/st_global_utility.h>
 #include <string.h>
 #include <types.h>
 #include <ft/ft_manager.h>
@@ -332,7 +333,6 @@ namespace jj_2485A8 {
 
 extern "C" {
 void setPause__13gfApplicationFii(void*, unsigned int, unsigned int);
-void fn_8010FE58(void*, void*);
 void stopController__20stOperatorControllerFv(void*);
 void lbStopRumbleAll__8gfRumbleFv(void*);
 void HSD_PadRumblePauseAll__8gfRumbleFv(void*);
@@ -415,7 +415,7 @@ extern "C" unsigned char fn_27_2485A8(char* p) {
         *(int*)(p + 0xB8) = 0x274;
     case 0x274:
         setPause__13gfApplicationFii(g_gfApplication, 1, 1);
-        fn_8010FE58(p + 0xC0, p + 0xC4);
+        stGetLocalControllerMask((int*)(p + 0xC0), (u32*)(p + 0xC4));
         t = *(void**)(p + 0x4C);
         if (t != 0) {
             ((Object_vptr_3c*)t)->slot27(1);

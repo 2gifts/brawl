@@ -7,6 +7,7 @@
 #include <nt/nt_net_report.h>
 #include <nt/nt_report.h>
 #include <nt/nt_send.h>
+#include <nt/nt_tr.h>
 #include <types.h>
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
@@ -97,8 +98,6 @@ namespace jj_801466AC {
 
 extern "C" char lbl_8045F204[];
 
-extern "C" void fn_8014A060(void*);
-extern "C" void fn_80143C48(void*, int);
 extern "C" void fn_8013DDEC(void*);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
@@ -108,8 +107,8 @@ extern "C" void fn_801466AC(void* self) {
         return;
     }
     g_NtSend->clearSendBuffer();
-    fn_8014A060(*(void**)((char*)self + 0x30));
-    fn_80143C48(*(void**)((char*)self + 0x38), 0);
+    static_cast<NtMatching*>(*(void**)((char*)self + 0x30))->resetWork();
+    static_cast<NtTr*>(*(void**)((char*)self + 0x38))->init(false);
     fn_8013DDEC(*(void**)((char*)self + 0x34));
 }
 }
@@ -146,14 +145,10 @@ namespace jj_80146718 {
 extern "C" {
     void netReport__FPCce(const char*, ...);
     void clearSendBuffer__6NtSendFv(void* self);
-    void fn_8014A060(void* arg0);
-    void fn_80143C48(void* arg0, int arg1);
     void fn_8013DDEC(void* arg0);
-    void fn_80148F30(void* arg0, int arg1, int arg2, int arg3);
 
     extern "C" int gUnk805a03d8;
     extern "C" void* g_NtSend;
-    extern "C" void* lbl_805A0434;
     extern "C" char lbl_8045F280[];
     extern "C" char lbl_8045F204[];
 
@@ -169,11 +164,11 @@ extern "C" {
             netReport__FPCce(lbl_8045F204);
         } else {
             clearSendBuffer__6NtSendFv(g_NtSend);
-            fn_8014A060(*(void**)((char*)arg0 + 0x30));
-            fn_80143C48(*(void**)((char*)arg0 + 0x38), 0);
+            static_cast<NtMatching*>(*(void**)((char*)arg0 + 0x30))->resetWork();
+            static_cast<NtTr*>(*(void**)((char*)arg0 + 0x38))->init(false);
             fn_8013DDEC(*(void**)((char*)arg0 + 0x34));
         }
-        fn_80148F30(lbl_805A0434, arg1, arg2, arg3);
+        lbl_805A0434->startMatching(arg1, arg2, arg3);
         gUnk805a03d8 = 4;
         return 1;
     }

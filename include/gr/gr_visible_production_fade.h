@@ -21,7 +21,7 @@ public:
     float m_alpha;                   // 0x20
     int m_kind;                      // 0x24
 
-    grVisibleProductionFade(nw4r::g3d::ScnMdl* sceneModel, int kind, float length) : m_length(length), m_frame(0.0f), m_alphaStep(255.0f / length), m_alpha(0.0f), m_kind(kind) {
+    grVisibleProductionFade(nw4r::g3d::ScnMdl* sceneModel, int kind, float length) : m_length(length), m_frame(0.0f), m_alphaStep(255.0f / m_length), m_alpha(0.0f), m_kind(kind) {
         m_sceneModel = ykDynamicCastScnMdl(sceneModel);
         initialize();
     }
