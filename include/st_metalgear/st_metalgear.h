@@ -78,7 +78,7 @@ static_assert(sizeof(stMetalgearData) == 0xA0, "Class is wrong size!");
 // chosen when the stage is made.
 class stMetalgear : public stMelee {
     IfSmashAppearTask* m_appearTask;        // 0x1D8 the title of the stage that comes before the match
-    u8 m_appearStarted : 1;                 // 0x1DC
+    bool m_appearStarted : 1;               // 0x1DC
     char _1dc_rest : 7;
     char _1dd[3];
     Vec3f m_posGimmick[13];                 // 0x1E0 places the grounds share (HYPOTHESIS: [2] and [3] are the search light)

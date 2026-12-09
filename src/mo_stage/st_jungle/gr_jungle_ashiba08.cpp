@@ -194,7 +194,7 @@ void grJungleAshiba08::setHit() {
 
 void grJungleAshiba08::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     if (m_stateWork != NULL) {
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         *m_stateWork = 1;
         disableHit(0, 0);
         m_snd.playSE(static_cast<SndID>(0x1B8C), 0, 0, -1);

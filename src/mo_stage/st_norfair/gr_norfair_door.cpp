@@ -96,7 +96,7 @@ void grNorfairDoor::updateYakumono(float deltaFrame) {
 }
 
 void grNorfairDoor::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     setMotion(0, false, false, &m_frameCount);
     setEnableCollisionStatus(false);
     disableHit(0, 0);

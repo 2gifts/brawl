@@ -19,7 +19,6 @@
 #include <st_norfair/st_norfair.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // The base ground of the stage. The grounds that move have the state (the step of their sequence), a timer and the number
 // of the event of the stage.

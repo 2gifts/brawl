@@ -2,6 +2,7 @@
 #include <math.h>
 #include <sora_adv_stage/gr_adventure_barrel_cannon.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
+#include <sora_adv_stage/st_adventure2.h>
 
 grAdventureBarrelCannon::grAdventureBarrelCannon(const char* taskName) : grYakumono(taskName) {
     unk15C = 0;
@@ -247,30 +248,88 @@ extern "C" void fn_40_1A7B8(char* self) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1B804 {
-extern "C" void stopCameraAdvCameraOffset__12stAdventure2Fv(void*);
-extern "C" void* lbl_40_bss_15C;
-extern "C" const float lbl_40_rodata_280;
-struct Entry { unsigned char active; char pad[3]; int id; float value; };
-struct Work { char pad0[0x44]; nw4r::g3d::ScnMdl** model; gfModelAnimation** anim; char pad4c[0x121]; unsigned char flag; char pad16e[6]; Entry entries[4]; unsigned char state; char pad1a5[3]; float value; };
-extern "C" void fn_40_1B804(Work* self, int id) {
- for (int i = 0; i < 4; ++i) {
-  if (id == self->entries[i].id) self->entries[i].active = 0;
- }
- if (self->flag) { stopCameraAdvCameraOffset__12stAdventure2Fv(lbl_40_bss_15C); self->flag = 0; }
- int active = 0;
- for (int i = 0; i < 4; ++i) {
-  if (self->entries[i].active == 1) active = 1;
- }
- if (!active) {
-  gfModelAnimation** anim = self->anim;
-  if ((*anim)->m_anmObjChrRes) {
-   self->state = 2;
-   self->value = lbl_40_rodata_280;
-   (*anim)->unbindNodeAnim(*self->model);
-  }
- }
-}
+extern stAdventure2* lbl_40_bss_15C;
+
+void grAdventureBarrelCannon::eraseSendID(int sendID, int player) {
+    for (int i = 0; i < 4; i++) {
+        if (sendID == m_riders[i].m_sendID) {
+            m_riders[i].m_isActive = 0;
+        }
+    }
+    if (unk16D) {
+        lbl_40_bss_15C->stopCameraAdvCameraOffset();
+        unk16D = 0;
+    }
+    int active = 0;
+    for (int i = 0; i < 4; i++) {
+        if (m_riders[i].m_isActive == 1) {
+            active = 1;
+        }
+    }
+    if (!active) {
+        if (m_modelAnims[0]->m_anmObjChrRes) {
+            unk1A4 = 2;
+            unk1A8 = 0.0f;
+            m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
+        }
+    }
 }
 
+void grAdventureBarrelCannon::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) {
+    int kind = eventInfo->m_kind;
+    int sendID = eventInfo->m_sendID;
+    s8 player = getPlayerNumber(taskId);
+    if (!isSubFighter(taskId) && player == 0) {
+        unk16D = 1;
+    }
+    if (kind == 0x33) {
+        eraseSendID(sendID, player);
+        return;
+    }
+    if (kind <= 1 || kind >= 10) {
+        return;
+    }
+    switch (kind) {
+    case Gimmick::Barrel_Event_In: {
+        Vec3f pos = getPos();
+        unk16C = 1;
+        int i;
+        for (i = 0; i < 4; i++) {
+            if (!m_riders[i].m_isActive) {
+                break;
+            }
+        }
+        m_riders[i].m_isActive = 1;
+        m_riders[i].m_state = 1;
+        m_riders[i].m_sendID = sendID;
+        m_riders[i].m_frame = 0.0f;
+        m_riders[i].m_player = player;
+        if (unk16D) {
+            lbl_40_bss_15C->setFighterPos(1, &pos);
+            g_stTriggerMng->setTriggerFlag(&unk150Data->unkD8);
+        }
+        if (i == 1 && m_riders[0].m_state != 4) {
+            m_riders[1].m_state = m_riders[0].m_state;
+            m_riders[1].m_frame = m_riders[0].m_state;
+        }
+        if ((int)unk1A4 == 2) {
+            grGimmick::changeNodeAnim(0, 0);
+            unk1A4 = 0;
+        }
+        startGimmickSE(0);
+        static_cast<soGimmickBarrelEventArgs*>(eventInfo)->m_breakHitstopFrame = unk150Data->unkCE;
+        static_cast<soGimmickBarrelEventArgs*>(eventInfo)->m_pos = pos;
+        break;
+    }
+    case Gimmick::Barrel_Event_Shoot_Trigger:
+        unk16C = unk150Data->unkCB;
+        for (int i = 0; i < 4; i++) {
+            if (m_riders[i].m_isActive && m_riders[i].m_state != 4) {
+                m_riders[i].m_state = 3;
+            }
+        }
+        grGimmick::changeNodeAnim(1, 0);
+        unk1A4 = 1;
+        break;
+    }
+}

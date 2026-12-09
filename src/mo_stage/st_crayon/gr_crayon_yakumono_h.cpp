@@ -24,7 +24,6 @@
 extern "C" bool fn_8005136C(int itemKind);
 // BaseItem::fall (sora_melee, unnamed)
 // Yakumono::clearAttackAll (sora_melee, unnamed)
-extern "C" void fn_27_263738(Yakumono* yakumono);
 
 static s32 GetMoveVector(float* point);
 
@@ -251,7 +250,7 @@ void grCrayonYakumonoH::setFallHeiho(UnkHeihoStruct p1, UnkHeihoStruct p2, s32 p
     unk178.m_y = p1.y;
     unk170 = p2.x;
     unk174 = p2.y;
-    fn_27_263738(m_yakumono);
+    m_yakumono->clearAttackAll();
     unk15C->unbindMatColAnim(unk154);
     InitializeHeihoParam();
     if (p3 == 0) {

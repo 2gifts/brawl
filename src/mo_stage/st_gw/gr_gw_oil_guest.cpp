@@ -22,7 +22,6 @@ static grGWMarker sMarkerA(0xFF, 0);
 static grGWMarker sMarkerB(0xFF, 1);
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // MATCH-ONLY: the members of soSet are private
 // MATCH-ONLY: a word based view of the bit fields of soCollisionAttackData (from +0x30). The shared header declares its
@@ -322,7 +321,7 @@ void grGWOilGuest::setHit() {
 
 // The guest was hit (the oil spilled on it): it turns angry (the guest data says so) and makes a sound.
 void grGWOilGuest::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     if (m_dataGuest != NULL) {
         if (m_dataGuest->unk60 != 1) {
             m_snd.playSE(static_cast<SndID>(0x1C94), 0, 0, -1);

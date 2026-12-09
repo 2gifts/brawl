@@ -16,9 +16,7 @@ void MakeDiffuseLightObj(LightObj* pObj, const LightAnmResult* pResult) {
 
     switch (type) {
     case LightAnmResult::LIGHTTYPE_POINT: {
-        GXColor color = pResult->color;
-
-        pObj->InitLightColor(color);
+        pObj->InitLightColor(pResult->color);
         pObj->InitLightPos(pResult->pos.x, pResult->pos.y, pResult->pos.z);
         pObj->InitLightSpot(0.0f, GX_SP_OFF);
         pObj->InitLightDistAttn(pResult->refDistance, pResult->refBrightness,
@@ -28,11 +26,10 @@ void MakeDiffuseLightObj(LightObj* pObj, const LightAnmResult* pResult) {
     }
 
     case LightAnmResult::LIGHTTYPE_DIRECTIONAL: {
-        GXColor color = pResult->color;
         math::VEC3 dir = pResult->aim - pResult->pos;
         math::VEC3 pos = dir * -1e10f;
 
-        pObj->InitLightColor(color);
+        pObj->InitLightColor(pResult->color);
         pObj->InitLightPos(pos.x, pos.y, pos.z);
         pObj->InitLightAttnA(1.0f, 0.0f, 0.0f);
         pObj->InitLightAttnK(1.0f, 0.0f, 0.0f);
@@ -44,9 +41,7 @@ void MakeDiffuseLightObj(LightObj* pObj, const LightAnmResult* pResult) {
         math::VEC3 dir = pResult->aim - pResult->pos;
         math::VEC3Normalize(&dir, &dir);
 
-        GXColor color = pResult->color;
-
-        pObj->InitLightColor(color);
+        pObj->InitLightColor(pResult->color);
         pObj->InitLightPos(pResult->pos.x, pResult->pos.y, pResult->pos.z);
         pObj->InitLightSpot(pResult->cutoff, pResult->spotFunc);
         pObj->InitLightDistAttn(pResult->refDistance, pResult->refBrightness,
@@ -301,26 +296,27 @@ bool AnmScnRes::GetLightSet(LightSet set, u32 refNumber) {
         return false;
     }
 
-    u32 numLight = lightSet.GetNumLight();
-    u32 i = 0;
     u32 specIdx = 7;
+    u32 i = 0;
+    u32 numLight = lightSet.GetNumLight();
 
-    for (; i < numLight; i++) {
-        if (lightSet.GetLightID(i) != ResLightSetData::INVALID_ID) {
-            ResAnmLight light = mRes.GetResAnmLight(lightSet.GetLightID(i));
-            set.SelectLightObj(i, light.GetRefNumber());
+    if (numLight != 0) {
+        for (; i < numLight; i++) {
+            if (lightSet.GetLightID(i) != ResLightSetData::INVALID_ID) {
+                ResAnmLight light = mRes.GetResAnmLight(lightSet.GetLightID(i));
+                set.SelectLightObj(i, light.GetRefNumber());
 
-            if (light.HasSpecularLight()) {
-                set.SelectLightObj(specIdx, light.GetSpecularLightIdx());
-                specIdx--;
+                if (light.HasSpecularLight()) {
+                    set.SelectLightObj(specIdx--, light.GetSpecularLightIdx());
+                }
+            } else {
+                set.SelectLightObj(i, -1);
             }
-        } else {
-            set.SelectLightObj(i, -1);
         }
     }
 
-    for (; i <= specIdx; i++) {
-        set.SelectLightObj(i, -1);
+    for (; numLight <= specIdx; numLight++) {
+        set.SelectLightObj(numLight, -1);
     }
 
     if (lightSet.HasAmbLight()) {
@@ -364,13 +360,13 @@ void AnmScnRes::GetLight(LightObj* pDiff, LightObj* pSpec, u32 refNumber) {
 
         if (pSpec != NULL) {
             if (pResult->flags & LightAnmResult::FLAG_SPECULAR_ENABLE) {
-                math::VEC3 dir = pResult->aim - pResult->pos;
+                math::VEC3 dir;
+                math::VEC3Sub(&dir, &pResult->aim, &pResult->pos);
                 math::VEC3Normalize(&dir, &dir);
 
                 pSpec->Clear();
 
-                GXColor color = pResult->specColor;
-                pSpec->InitLightColor(color);
+                pSpec->InitLightColor(pResult->specColor);
                 pSpec->InitSpecularDir(dir.x, dir.y, dir.z);
                 pSpec->InitLightShininess(pResult->shininess);
 

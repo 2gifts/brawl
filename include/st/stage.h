@@ -119,6 +119,10 @@ struct stDestroyBossParamCommon {
     u32 unkC;
     u32 m_lostFrame;
     u32 m_fadeFrame;
+
+    stDestroyBossParamCommon() { }
+    stDestroyBossParamCommon(u32 freezeFrame, u32 slowFrame, float slowRate, u32 c, u32 lostFrame, u32 fadeFrame)
+        : m_freezeFrame(freezeFrame), m_slowFrame(slowFrame), m_slowRate(slowRate), unkC(c), m_lostFrame(lostFrame), m_fadeFrame(fadeFrame) { }
 };
 static_assert(sizeof(stDestroyBossParamCommon) == 0x18, "Class is wrong size!");
 

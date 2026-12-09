@@ -15,7 +15,6 @@
 #include <yk/yk_normal.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // MATCH-ONLY: a position copied as three words
 struct dxyorsterWords3 {
@@ -177,7 +176,7 @@ bool grDxYorsterBlockPos::setNode() {
 
 // A fighter hit one of the blocks: the stage learns which one from the damage record.
 void grDxYorsterBlockPos::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     if (m_dmgWork != NULL) {
         m_dmgWork[reinterpret_cast<u8*>(damage)[0x35]] = 1;
     }

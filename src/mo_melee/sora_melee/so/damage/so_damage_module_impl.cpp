@@ -1,3 +1,5 @@
+#define SO_ATTACK_PLAIN_OFFSET // BYTES: setInfo copies the attack data's offset as three words
+#define SO_COLLISION_ATTACK_DATA_PLAIN_BITFIELDS // BYTES: and its bitfield words one by one
 #include <so/damage/so_damage_module_impl.h>
 #include <so/damage/so_damage_event_presenter.h>
 #include <so/so_module_accesser.h>
@@ -132,10 +134,10 @@ public:
 };
 
 soDamageModuleImpl::soDamageModuleImpl(soModuleAccesser* moduleAccesser, soArray<soDamage>* damageArray, soDamageEffector* effector, soDamageTransactor* transactor, soEventObserverRegistrationDesc* registrationDesc)
-    : soCollisionHitEventObserver(registrationDesc->checkCollisionHit() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : -1, -1),
-      soStatusEventObserver(registrationDesc->checkStatus() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : -1, -1),
-      soEventPresenter<soDamageEventObserver>(registrationDesc->checkDamage() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : -1, 6),
-      soAnimCmdEventObserver(registrationDesc->checkAnimCmd() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : -1, (s8)-1),
+    : soCollisionHitEventObserver(registrationDesc->checkCollisionHit() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, -1),
+      soStatusEventObserver(registrationDesc->checkStatus() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, -1),
+      soEventPresenter<soDamageEventObserver>(registrationDesc->checkDamage() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, 6, soEventPresenterLocalStore),
+      soAnimCmdEventObserver(registrationDesc->checkAnimCmd() == 1 ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
       m_moduleAccesser(moduleAccesser), m_damageArray(damageArray), m_noReactionModule(0), m_effector(effector), m_transactor(transactor) {
     m_damageMul = 1.0f;
     m_reactionMul = 1.0f;

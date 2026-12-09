@@ -2,6 +2,9 @@
 #include <sora_adv_stage/gr_adventure_notify_gimmick_trigger_status.h>
 #include <sora_adv_stage/st_adventure2.h>
 #include <st/st_trigger.h>
+#include <it/it_manager.h>
+#include <it/item.h>
+#include <so/so_array.h>
 #include <types.h>
 
 class stActTriggerStepJump : public stTriggerCB {
@@ -56,9 +59,22 @@ public:
     virtual ~stActTriggerCreateItem();
 };
 
+// HYPOTHESIS: the fixed item record of the trigger, only the fields userProc uses.
+struct stActTriggerCreateFixedItemData {
+    Vec3f m_pos;           // 0x0
+    itGenId m_genId;       // 0xC
+    char _10[4];
+    u8 m_renderPriority;   // 0x14
+};
+
 class stActTriggerCreateFixedItem : public stTriggerCB {
 public:
+    u32 unk8;
+    stActTriggerCreateFixedItemData* m_data; // 0xC
+    itGenSheetKind m_sheetKind;               // 0x10
+
     virtual ~stActTriggerCreateFixedItem();
+    virtual void userProc();
 };
 
 class stActTriggerQuake : public stTriggerCB {
@@ -99,6 +115,16 @@ void stActTriggerMotionPathMove4Stop::userProc() {
 void stActTriggerEffect::userProc() {
     unk10 = true;
     unk14 = 0.0f;
+}
+
+void stActTriggerCreateFixedItem::userProc() {
+    soArrayVector<BaseItem*, 10> items;
+    itManager::getInstance()->lotCreateItem(&items, m_sheetKind, m_data->m_genId, &m_data->m_pos, -1, -1, (itKind)-1);
+    for (int i = 0; i < items.size(); i++) {
+        items.at(i)->action(1, 1.0f);
+        items.at(i)->warp(&m_data->m_pos);
+        items.at(i)->setRenderPriority(m_data->m_renderPriority);
+    }
 }
 
 stActTriggerGimmickStatus::stActTriggerGimmickStatus(grAdventureNotifyGimmickTriggerStatus* owner, int index, bool isValid, int flag) :
@@ -2249,33 +2275,6 @@ extern "C" void fn_40_1169C(void*);
 
 extern "C" void fn_40_12258(void* self) {
     fn_40_1169C(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12260 {
-extern "C" void fn_40_116EC(void*);
-
-extern "C" void fn_40_12260(void* self) {
-    fn_40_116EC(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12268 {
-extern "C" void fn_40_116DC(void*);
-
-extern "C" void fn_40_12268(void* self) {
-    fn_40_116DC(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12270 {
-extern "C" void fn_40_11DAC(void*);
-
-extern "C" void fn_40_12270(void* self) {
-    fn_40_11DAC(reinterpret_cast<u8*>(self) - 0x4);
 }
 }
 

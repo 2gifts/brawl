@@ -46,7 +46,7 @@ void soGroundShapeImpl::setPassableCheck(bool passableCheck) {
 }
 
 bool soGroundShapeImpl::isPassableCheck() {
-    return m_collStatus->m_noPassableCheck ^ 1;
+    return m_collStatus->m_noPassableCheck == false;
 }
 
 void soGroundShapeImpl::setCloudThrough(bool cloudThrough) {
@@ -85,7 +85,12 @@ void soGroundShapeImpl::setSpeed(Vec2f* speed) {
 }
 
 void soGroundShapeImpl::setSafePos(Vec2f* pos) {
-    m_savePos = *pos;
+    float y;
+    float x;
+    x = pos->m_x;
+    y = pos->m_y;
+    m_savePos.m_x = x;
+    m_savePos.m_y = y;
     m_posReset = false;
 }
 
@@ -378,39 +383,42 @@ void soGroundShapeImpl::update(soModuleAccesser* moduleAccesser, int state) {
 }
 
 void soGroundShapeImpl::getCorrectPos(Vec2f* out, float scale) {
-    float offsetY = scale * m_offset.m_y;
-    float offsetX = scale * m_offset.m_x;
+    Vec2f offset;
+    float y = m_offset.m_y;
+    offset.m_y = scale * y;
+    float x = m_offset.m_x;
+    offset.m_x = scale * x;
     switch (m_shapeKind) {
-    case Shape_Rhombus_Modify: {
-        clRhombus2D shape;
-        m_collStatus->getShape(&shape);
-        out->m_x = shape.m_downPos.m_x - offsetX;
-        if (m_flag.m_rhombus.m_freeY) {
-            out->m_y = (shape.m_downPos.m_y - m_rhombusDown) - offsetY;
-        } else {
-            out->m_y = shape.m_downPos.m_y - offsetY;
-        }
-        break;
-    }
     case Shape_Rhombus: {
         clRhombus2D shape;
         m_collStatus->getShape(&shape);
-        out->m_x = shape.m_downPos.m_x - offsetX;
-        if (!m_flag.m_ignoreScale) {
-            out->m_y = (shape.m_downPos.m_y - m_rhombusDown * scale) - offsetY;
+        out->m_x = shape.m_downPos.m_x - offset.m_x;
+        if (!(m_flag.m_bits & (1 << Shape_Flag_Ignore_Scale))) {
+            out->m_y = (shape.m_downPos.m_y - m_rhombusDown * scale) - offset.m_y;
         } else {
-            out->m_y = (shape.m_downPos.m_y - m_rhombusDown) - offsetY;
+            out->m_y = (shape.m_downPos.m_y - m_rhombusDown) - offset.m_y;
+        }
+        break;
+    }
+    case Shape_Rhombus_Modify: {
+        clRhombus2D shape;
+        m_collStatus->getShape(&shape);
+        out->m_x = shape.m_downPos.m_x - offset.m_x;
+        if (m_flag.m_bits & (1 << Shape_Rhombus_Modify_Flag_Free_Y)) {
+            out->m_y = (shape.m_downPos.m_y - m_rhombusDown) - offset.m_y;
+        } else {
+            out->m_y = shape.m_downPos.m_y - offset.m_y;
         }
         break;
     }
     case Shape_Rhombus_Follow_Node: {
         clRhombus2D shape;
         m_collStatus->getShape(&shape);
-        out->m_x = shape.m_downPos.m_x - offsetX;
-        if (!m_flag.m_ignoreScale) {
-            out->m_y = (shape.m_downPos.m_y - m_rhombusDown * scale) - offsetY;
+        out->m_x = shape.m_downPos.m_x - offset.m_x;
+        if (!(m_flag.m_bits & (1 << Shape_Flag_Ignore_Scale))) {
+            out->m_y = (shape.m_downPos.m_y - m_rhombusDown * scale) - offset.m_y;
         } else {
-            out->m_y = (shape.m_downPos.m_y - m_rhombusDown) - offsetY;
+            out->m_y = (shape.m_downPos.m_y - m_rhombusDown) - offset.m_y;
         }
         break;
     }

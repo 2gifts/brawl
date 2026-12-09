@@ -2,6 +2,7 @@
 
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_fighter_builder.h>
+#include <so/status/so_status_proc_vector.h>
 #include <ft/poke/ft_pokemon.h>
 #include <so/collision/so_collision_log_group_share_module.h>
 #include <sr/sr_common.h>
@@ -28,6 +29,16 @@ typedef soCollisionShieldModuleBuildConfigGroups<2, 1, 1, soCollisionShieldEvent
 typedef soCollisionCatchModuleBuildConfigParts<5, soCollisionCatchModuleImpl> ftPokeFushigisouCollisionCatchModuleBuildConfig;
 typedef soLinkModuleBuildConfigCap<6, soLinkModuleImpl> ftPokeFushigisouLinkModuleBuildConfig;
 typedef soStatusModuleBuildConfig<283, soGeneralWorkBuildConfig<18, 14, 2>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftPokeFushigisouStatusModuleBuildConfig;
+
+SO_DECLARE_STATUS_PROC_VECTOR(283, ());
+template <>
+class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 283>, soArrayNull<soStatusUniqProcess*> > {
+public:
+    soArrayVector<soStatusUniqProcess*, 283> m_array;
+    soArraySelectHolder() : m_array() { }
+    ~soArraySelectHolder() { }
+    soArrayVector<soStatusUniqProcess*, 283>* get() { return &m_array; }
+};
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (the article pools). Only the fighter unit builds the real pools; the other
 // units of the REL see an opaque block of the same size.

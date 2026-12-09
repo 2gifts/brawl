@@ -136,10 +136,9 @@ void stDxGreens::createObjBlock() {
     }
     float* data = static_cast<float*>(m_stageData);
     if (data != NULL) {
-        u8 level = getBlockLevel();
-        float range = data[1] * data[level + 2];
+        float range = data[1] * data[(u32)getBlockLevel() + 2];
         float rnd = randf();
-                m_dropTimer = data[0] + rnd * range;
+        m_dropTimer = data[0] + rnd * range;
     }
 }
 

@@ -19,7 +19,6 @@
 #include <sora_adv_stage/gr_gimmick_block.h>
 
 // Yakumono::setHitStatus (sora_melee, unnamed)
-extern "C" void fn_27_2637E8(Yakumono* yakumono, int index, int status, int part);
 
 grAdventureBlockMng* grAdventureBlockMng::create(int mdlIndex, u8 blockKind, const char* taskName) {
     grAdventureBlockMng* ground = new (Heaps::StageInstance) grAdventureBlockMng(blockKind, taskName);
@@ -216,20 +215,20 @@ void grAdventureBlockMng::onDamage(int index, soDamage* damage, soDamageAttacker
 }
 
 void grAdventureBlockMng::requestBuild(u8 index) {
-    fn_27_2637E8(m_yakumono, 0, 0, index);
+    m_yakumono->setHitStatus(0, 0, index);
 }
 
 void grAdventureBlockMng::requestBuild(grGimmickBlock* block) {
     for (u32 i = 0; i < m_blockNum; i++) {
         if (m_blocks[i] == block) {
-            fn_27_2637E8(m_yakumono, 0, 0, i);
+            m_yakumono->setHitStatus(0, 0, i);
             return;
         }
     }
 }
 
 void grAdventureBlockMng::requestBreak(u8 index) {
-    fn_27_2637E8(m_yakumono, 0, 3, index);
+    m_yakumono->setHitStatus(0, 3, index);
 }
 
 void grAdventureBlockMng::invalidatedByCameraClipping() {

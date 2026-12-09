@@ -683,12 +683,12 @@ grGimmick::~grGimmick() {
     for (int i = 0; i < 10; i++) {
         if (m_visibleProductions[i] != NULL) {
             delete m_visibleProductions[i];
+            m_visibleProductions[i] = NULL;
         }
-        m_visibleProductions[i] = NULL;
         if (m_visibleProductions[i + 10] != NULL) {
             delete m_visibleProductions[i + 10];
+            m_visibleProductions[i + 10] = NULL;
         }
-        m_visibleProductions[i + 10] = NULL;
     }
     if (m_tgtNode != NULL) {
         delete m_tgtNode;

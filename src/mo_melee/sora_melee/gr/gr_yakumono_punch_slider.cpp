@@ -1,3 +1,4 @@
+#include <gr/gr_yakumono_punch_slider.h>
 #include <types.h>
 
 // TODO: clean up, give variables real names
@@ -19,6 +20,15 @@ void* __dt__21grYakumonoPunchSliderFv(grYakumonoPunchSlider* self, int flags)
     return self;
 }
 }
+}
+
+void grYakumonoPunchSlider::updateMove(float deltaFrame) {
+    Vec3f pos;
+    pos = m_sliderMotionPath->getPos();
+    Vec3f rot;
+    rot = m_sliderMotionPath->getRot();
+    setPos(&pos);
+    setRot(&rot);
 }
 
 // TODO: clean up, give variables real names

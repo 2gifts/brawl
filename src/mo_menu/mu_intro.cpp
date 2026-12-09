@@ -349,6 +349,8 @@ static const muIntroModel sPanelModels[] = {
 
 // Creates the models of the panels, the fighters and the enemies and attaches them to their places.
 void muIntroTask::createCharModel() {
+    int num;
+    int i;
     char path[0x40];
     char anim[0x20];
     char vis[0x20];
@@ -360,12 +362,24 @@ void muIntroTask::createCharModel() {
     createObjResFile(sPanelModels, panelModelCount, &m_resFileChrCmn);
     m_scnMdl = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(
         gfHeapManager::getMEMAllocator(Heaps::MenuInstance), NULL, 0xD, m_objects[2]->m_sceneModel);
-    int num;
     if (m_mode == 1) {
         num = 11;
-        getEnemyResFileName(path, anim, vis, m_players[0].m_charKind, getPlayerType(0));
+        // MATCH-ONLY: getPlayerType(0) written out so the mode load is shared with the test above
+        int type;
+        switch (m_mode) {
+        case 0:
+            type = m_players[0].m_type;
+            break;
+        case 1:
+            type = 0;
+            break;
+        default:
+            type = 4;
+            break;
+        }
+        getEnemyResFileName(path, anim, vis, m_players[0].m_charKind, type);
         loadResFile(&m_handles[2], &m_resFileChar[0]);
-        for (int i = 0; i < num; i++) {
+        for (i = 0; i < num; i++) {
             MuObject* object = MuObject::create(&m_resFileChar[0], 0x1C - i, NULL, 0, Heaps::MenuInstance);
             object->changeNodeAnimN(anim);
             object->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
@@ -377,8 +391,13 @@ void muIntroTask::createCharModel() {
             m_objects[4 + i] = object;
         }
     } else {
-        num = getPlayerNum();
-        for (int i = 0; i < num; i++) {
+        // MATCH-ONLY: getPlayerNum() written out so the mode load is shared with the test above
+        if (m_mode >= 2) {
+            num = -1;
+        } else {
+            num = m_playerNum;
+        }
+        for (i = 0; i < num; i++) {
             loadResFile(&m_handles[2 + i], &m_resFileChar[i]);
             int type = getPlayerType(i);
             getEnemyResFileName(path, anim, vis, m_players[i].m_charKind, type);
@@ -394,7 +413,7 @@ void muIntroTask::createCharModel() {
         }
     }
     int enemyNum = getEnemyNum();
-    for (int i = 0; i < enemyNum; i++) {
+    for (i = 0; i < enemyNum; i++) {
         loadResFile(&m_handles[6 + i], &m_resFileEnemy[i]);
         int type = getEnemyType(i);
         getEnemyResFileName(path, anim, vis, m_enemies[i].m_charKind, type);
@@ -423,11 +442,11 @@ void muIntroTask::createCharModel() {
         base = 10;
         break;
     }
-    for (int i = 0; i < num; i++) {
+    for (i = 0; i < num; i++) {
         sprintf(name, "pos%02d", i + base);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_scnMdl, m_objects[4 + i]->m_sceneModel, name);
     }
-    for (int i = 0; i < enemyNum; i++) {
+    for (i = 0; i < enemyNum; i++) {
         sprintf(name, "pos%02d", i + 0x1E);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_scnMdl, m_objects[16 + i]->m_sceneModel, name);
     }

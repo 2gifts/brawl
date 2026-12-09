@@ -41,12 +41,15 @@ public:
         if (m_row == 0) {
             index = 0;
         } else if (m_row == 1) {
-            index = m_col;
-            if (index == 0) {
+            if (m_col == 0) {
                 index = 1;
+            } else {
+                index = m_col;
             }
         } else {
-            index = (m_row - 1) * 7 + m_col;
+            u32 row = m_row - 1;
+            u32 base = row * 7;
+            index = base + m_col;
         }
         return index;
     }

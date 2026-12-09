@@ -22,7 +22,7 @@
 #define FT_REL_LINK_EXTERN
 #include <wn/wn_module_accesser_builder.h>
 // The sora_melee array instances the spring's builders call.
-WN_STATUS_PROC_VECTOR_DEFAULT_CTOR(4);
+WN_STATUS_PROC_VECTOR_ARG_CTOR(4);
 FT_DOL_ARRAY_VECTOR(soAreaContactLog, 4);
 #include <wn/sonic/wn_sonic_gimmick_jump.h>
 #include <wn/wn_activate_desc.h>

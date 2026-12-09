@@ -229,7 +229,6 @@ void grDxOnettCar::updateMove(float deltaFrame) {
 // ---- Attack ----
 
 // Yakumono::setGlobalOffset(u8, u32): forwards to the hit module (HYPOTHESIS: the arguments are a flag and a group index).
-extern "C" void fn_27_263800(Yakumono* yakumono, u8 flag, u32 groupIndex);
 
 inline grDxOnettAttack::grDxOnettAttack(const char* taskName) : grDxOnett(taskName) {
     m_curWork = NULL;
@@ -362,7 +361,7 @@ void grDxOnettAttack::setHit() {
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true> Config;
     ykNoHitNormal<Config>* yakumono = new (Heaps::StageInstance) ykNoHitNormal<Config>(&info);
     setYakumono(yakumono);
-    fn_27_263800(yakumono, 1, 0);
+    yakumono->setGlobalOffset(1, 0);
 }
 
 // A box of 5 units around the node; it throws the fighters it hits.

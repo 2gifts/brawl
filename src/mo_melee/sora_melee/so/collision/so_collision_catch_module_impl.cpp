@@ -193,7 +193,8 @@ void soCollisionCatchModuleImpl::check() {
             if (m_checkFront == true && diff * m_lr < 0.0f) {
                 continue;
             }
-            float distance = fabs(diff);
+            double absDiff = fabs(diff);
+            float distance = absDiff;
             for (int j = 0; j < (int)observerList->size(); j++) {
                 reinterpret_cast<soCollisionCatchEventObserverView*>(observerList->atIndex(j))->notifyEventCollisionCatch(distance, log, m_moduleAccesser);
             }

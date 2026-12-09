@@ -250,7 +250,7 @@ void grJungleN::setHit() {
 void grJungleN::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     if (m_stateWork != NULL) {
         float amount = damage->unk4;
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         // HYPOTHESIS: the original's cmpwi/beq/b branch layout matches a one-case switch on m_state.
         switch (m_state) {
         case 1:

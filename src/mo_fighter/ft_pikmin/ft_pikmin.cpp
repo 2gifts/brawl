@@ -353,6 +353,9 @@ void ftPikmin::postStart(int startKind) {
             }
         }
         break;
+    case 4:
+    case 5:
+        break;
     }
 }
 

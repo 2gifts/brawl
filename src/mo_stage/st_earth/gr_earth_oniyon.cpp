@@ -134,7 +134,7 @@ void grEarthOniyon::updateMove(float deltaFrame) {
             m_timer = 0.0f;
         }
         if (m_yakumono != NULL) {
-            fn_27_2637E8(m_yakumono, 0, 2, 0);
+            m_yakumono->setHitStatus(0, 2, 0);
         }
         switch (m_state) {
         case 0:
@@ -200,7 +200,7 @@ void grEarthOniyon::updateMove(float deltaFrame) {
                 requestTakeOff();
             } else {
                 if (m_yakumono != NULL) {
-                    fn_27_2637E8(m_yakumono, 0, 0, 0);
+                    m_yakumono->setHitStatus(0, 0, 0);
                 }
                 if (m_frameCount <= getMotionFrame(0)) {
                     if (m_motion == 0) {
@@ -616,7 +616,7 @@ bool grEarthOniyon::isTakeOff() {
 // stage) that hits it makes the items.
 void grEarthOniyon::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     m_hp = m_hp - amount;
     if (m_hp < 0.0f) {
         m_hp = 0.0f;

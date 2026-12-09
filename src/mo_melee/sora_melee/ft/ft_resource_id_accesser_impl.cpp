@@ -1,3 +1,4 @@
+#define IT_RESOURCE_ACCESSER_DTOR_INLINE // BYTES: the destructor inlines the empty base destructor
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>

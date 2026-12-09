@@ -335,7 +335,7 @@ void grMansionPillar::setMotion(u32 animId, bool loop, bool force, float* frameC
 void grMansionPillar::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     // HYPOTHESIS: the second float of the damage is what a hit takes off the pillar
     float power = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     float random = randf();
     if (random < 0.25f) {
         unk1A8.playSE(snd_se_stage_Mansion_post_dmg_a, 0, 0, -1);
