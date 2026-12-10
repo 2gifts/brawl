@@ -1,6 +1,8 @@
 #include <types.h>
 // nw4r ef_drawstripestrategy.cpp (main.dol 0x8017B400-0x8017E24C). Partially reconstructed.
+#define NW4R_EF_DRAWSTRIPE_USE_ACTIVE_COUNT
 #include <nw4r/ef.h>
+#undef NW4R_EF_DRAWSTRIPE_USE_ACTIVE_COUNT
 
 // HYPOTHESIS: constant tables in .bss (lbl_804A4408 is 0x18 bytes, lbl_804A4420
 // is 0xC bytes). Their values are set at run time, so they are only declared.

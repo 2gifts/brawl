@@ -1,6 +1,7 @@
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
+#include <nw4r/math/math_arithmetic.h>
 #include <types.h>
 
 #include <st_ice/gr_ice.h>
@@ -112,11 +113,9 @@ void grIceRot::updateRot(float deltaFrame) {
         }
         // fall through
     case 0xD: {
-        float limit = m_maxSpeed * m_scale;
-        float speed = m_speed + m_dir * (m_accel * m_scale);
-        m_speed = speed;
-        if (__fabs(speed) > limit) {
-            m_speed = m_dir * limit;
+        m_speed = m_speed + m_dir * (m_accel * m_scale);
+        if (nw4r::math::FAbs(m_speed) > m_maxSpeed * m_scale) {
+            m_speed = m_dir * (m_maxSpeed * m_scale);
         }
         float angle = m_angle;
         m_angle = angle + m_speed;

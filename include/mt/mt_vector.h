@@ -144,6 +144,9 @@ public:
 #endif
 
     float length()
+#ifdef MT_VEC2F_LENGTH_CONST
+        const
+#endif
 #ifdef MT_VEC2F_LENGTH_OUT_OF_LINE
         ; // BYTES: the owning unit calls the weak copy another unit of the REL carries.
 #else

@@ -68,6 +68,12 @@ public:
     ResTex GetResTex(const ResName name) const;
     ResTex GetResTex(int idx) const;
 
+#ifdef NW4R_G3D_RESFILE_U32_TEXPLTT
+    // Opt-in: u32-indexed forwarders (inline only, used by ResFile::Init).
+    ResPltt GetResPltt(u32 idx) const;
+    ResTex GetResTex(u32 idx) const;
+#endif
+
     ResAnmChr GetResAnmChr(const char* pName) const;
     ResAnmChr GetResAnmChr(int idx) const;
     ResAnmChr GetResAnmChr(u32 idx) const;

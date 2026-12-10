@@ -63,13 +63,12 @@ bool itFigureArchive::isRemovable() {
     return soArchiveDb::getManager(2)->getLoadResult(m_resourceId, NULL) != 0;
 }
 
-nw4r::g3d::ResFileData* itFigureArchive::getTexFile(u32 index) {
-    u32 resourceId = m_resourceId;
-    if (resourceId == 0xFFFF) {
+nw4r::g3d::ResFileData* itFigureArchive::getTexFile(u32 index) const {
+    if (m_resourceId == 0xFFFF) {
         return NULL;
     }
-    if (soArchiveDb::getManager(2)->getLoadResult(resourceId, NULL) != 1) {
+    if (soArchiveDb::getManager(2)->getLoadResult(m_resourceId, NULL) != 1) {
         return NULL;
     }
-    return soArchiveDb::getManager(2)->getResFileFromId(resourceId, Data_Type_Tex, index, 0, -1);
+    return soArchiveDb::getManager(2)->getResFileFromId(m_resourceId, Data_Type_Tex, index, 0, -1);
 }

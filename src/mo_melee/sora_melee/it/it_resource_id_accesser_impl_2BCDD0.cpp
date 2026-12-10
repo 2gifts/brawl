@@ -6,7 +6,7 @@
 // itResourceIdAccesserImpl members from the item resource module unit (sora_melee 0x2BCDD0); the rest of that unit
 // (itResourceModuleImpl) is not decompiled yet.
 
-u32 itResourceIdAccesserImpl::getArchiveId() {
+u32 itResourceIdAccesserImpl::getArchiveId() const {
     return m_archiveId;
 }
 

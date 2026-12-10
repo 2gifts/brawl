@@ -46,7 +46,7 @@ void gfXFBManager::setBuffer(u8 numBuffers, u16 width, u16 height, void* base) {
     m_numBuffers = numBuffers;
     m_height = height;
     m_width = width;
-    u32 size = (((width + 15) & 0xFFF0) * height) << 1;
+    u32 size = (((m_width + 15) & 0xFFF0) * height) << 1;
     u8* buffer = static_cast<u8*>(base);
     for (u32 i = 0; i < numBuffers; i++) {
         m_buffers[i].m_state = STATE_FREE;
@@ -257,7 +257,7 @@ void gfFrameBuffer::clearEFB() {
 
     f32 width = m_efbWidth;
     f32 height = m_efbHeight;
-    f32 depth = -1.0f;
+    f32 depth = -30000.0f;
     u32 color = *reinterpret_cast<u32*>(&m_clearColor);
 
     GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);

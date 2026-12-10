@@ -57,6 +57,10 @@ void grPictchatLadder::update(float deltaFrame) {
 void grPictchatLadder::updateYakumono(float deltaFrame) {
     if (m_posWork != NULL) {
         if (m_triggerMade == 1) {
+            // MATCH-ONLY: the local copy reproduces the original stack stores; setPos still receives the stage pointer.
+            Vec3f pos;
+            pos = *m_posWork;
+            pos.m_z = 0.0f;
             setPos(m_posWork);
         } else {
             m_ladderData = static_cast<grGimmickLadderData*>(getGimmickData());

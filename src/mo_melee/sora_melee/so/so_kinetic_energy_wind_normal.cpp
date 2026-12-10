@@ -1,4 +1,6 @@
 #define SO_KINETIC_WIND_IMPLEMENTATION
+#define MT_VEC2F_LENGTH_SQ_CONST
+#define MT_VEC2F_LENGTH_CONST
 #include <ft/ft_kinetic_energy.h>
 #include <math.h>
 #include <so/so_module_accesser.h>
@@ -9,7 +11,7 @@ soKineticEnergyWindNormal::soKineticEnergyWindNormal() :
 }
 
 void soKineticEnergyWindNormal::updateEnergy(soModuleAccesser* acc) {
-    Vec2f current = getSpeed();
+    const Vec2f current = getSpeed();
     if (m_windSpeed.lengthSq() != 0.0f || current.lengthSq() != 0.0f) {
         Vec2f limit(-1.0f, -1.0f);
         double absoluteY = fabs(m_windSpeed.m_y);

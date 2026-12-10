@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // MATCH-ONLY: the score board subtracts its node position in fresh registers
 #include <memory.h>
 #include <string.h>
 #include <types.h>
@@ -65,15 +66,16 @@ void grHomerunScore::updateScore(float deltaFrame) {
         if (!m_isVisible) {
             setVisibility(1);
         }
+        float feet = 3.28084f;
         if (*m_scrollRateWork > 0.0f) {
-            m_posWork->m_x = 2000.0f + (500.0f * ((float)*m_scoreWork - *m_scoreSandBagWork)) / 50.0f / 3.28084f;
+            m_posWork->m_x = 2000.0f + (500.0f * ((float)*m_scoreWork - *m_scoreSandBagWork)) / 50.0f / feet;
         } else {
-            m_posWork->m_x = m_posZeroWork->m_x + (500.0f * (float)*m_scoreWork) / 50.0f / 3.28084f;
+            m_posWork->m_x = m_posZeroWork->m_x + (500.0f * (float)*m_scoreWork) / 50.0f / feet;
         }
         m_posWork->m_y = m_posZeroWork->m_y;
         m_posWork->m_z = -60.0f;
         if (m_posWork->m_x < *m_posLimitWork - 187.5f) {
-            *m_scoreWork = (u32)((float)*m_scoreWork + 300.0f);
+            *m_scoreWork += 300.0f;
             m_posWork->m_x = m_posZeroWork->m_x + (500.0f * (float)*m_scoreWork) / 50.0f / 3.28084f;
         }
         Vec3f nodePos;

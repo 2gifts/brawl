@@ -22,13 +22,13 @@ public:
     virtual void reqCommonEffect(soModuleAccesser* moduleAccesser, float power, float reaction, float lr,
                                  soCollisionAttackData* attackData, soCollisionLog* collisionLog) { }
     virtual void reqUniqEffect(soModuleAccesser* moduleAccesser, int level, soCollisionAttackData* attackData) { }
-    virtual void reqInvincibleEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+    virtual void reqInvincibleEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
     virtual void reqDamageEffectParam(float damageAdd, float reaction, soModuleAccesser* moduleAccesser,
                                       soCollisionAttackData* attackData) = 0;
     virtual void reqDamageGroundBeatDownEffect(soModuleAccesser* moduleAccesser, Vec2f* normal);
     virtual void reqQuake(soModuleAccesser* moduleAccesser, float frameReaction, int level) { }
     virtual void reqStop() { }
-    virtual void reqTipEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+    virtual void reqTipEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
 };
 
 // TODO: clean up: MATCH-ONLY helper; the hit position components are read x, y, z before any store.
@@ -114,15 +114,15 @@ void soDamageEffectorImpl::reqDamageGroundBeatDownEffect(soModuleAccesser* modul
     moduleAccesser->getEffectModule().req((EfID)9, &pos, &rot, 1.0f, 0, -1);
 }
 
-// NONMATCHING (both hit effects): the original reads the hit position into registers before it stores the rotation.
-void soDamageEffectorImpl::reqInvincibleEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+// Both hit effects read the hit log through a const pointer (its position is loaded before the rotation is stored).
+void soDamageEffectorImpl::reqInvincibleEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     Vec3f pos;
     Vec3f rot(0.0f, 0.0f, 0.0f);
     pos = collisionLog->m_pos;
     moduleAccesser->getEffectModule().req((EfID)0x20, &pos, &rot, 1.0f, 0, -1);
 }
 
-void soDamageEffectorImpl::reqTipEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+void soDamageEffectorImpl::reqTipEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     Vec3f pos;
     Vec3f rot(0.0f, 0.0f, 0.0f);
     pos = collisionLog->m_pos;
