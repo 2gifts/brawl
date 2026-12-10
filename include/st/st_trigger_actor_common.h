@@ -36,14 +36,15 @@ public:
     virtual void userProc();
 };
 
-class stActTriggerGfAreaValid : public stTriggerCB {
+// HYPOTHESIS: unk8 comes from the stActTriggerFrameCBZero base (stObsTriggerTriBeltConveyorCB's constructor
+// stores it before the vtable).
+class stActTriggerGfAreaValid : public stTriggerCB, public stActTriggerFrameCBZero {
 public:
-    u32 unk8;
     bool unkC;
     char _spacerD[3];
     gfArea* unk10;
 
-    stActTriggerGfAreaValid(bool isValid, gfArea* area) : unk8(0), unkC(isValid), unk10(area) { }
+    stActTriggerGfAreaValid(bool isValid, gfArea* area) : unkC(isValid), unk10(area) { }
     virtual void userProc();
 };
 static_assert(sizeof(stActTriggerGfAreaValid) == 0x14, "Class is wrong size!");

@@ -1,5 +1,10 @@
 #include <gf/gf_copyefb.h>
 #include <gf/gf_heap_manager.h>
+#include <gf/gf_display.h>
+#include <gf/gf_draw.h>
+#include <gf/gf_thumbnail.h>
+#include <mt/mt_matrix.h>
+#include <nw4r/ut/ut_Color.h>
 #include <revolution/GX.h>
 #include <revolution/OS.h>
 #include <sr/sr_common.h>
@@ -12,6 +17,52 @@ const GXRenderModeObj* GetRenderModeObj();
 }
 } // namespace g3d
 } // namespace nw4r
+
+void gfThumbnail::drawSetup() {
+    Matrix posMtx;
+    nw4r::ut::Color white(255, 255, 255, 255);
+    u16 width = gfFrameBuffer::getInstance()->m_efbWidth;
+    u16 height = gfFrameBuffer::getInstance()->m_efbHeight;
+    u16 halfWidth = width >> 1;
+    int left = -halfWidth;
+    u16 halfHeight = height >> 1;
+    Mtx44 projMtx;
+    C_MTXOrtho(projMtx, halfHeight, -halfHeight, left, halfWidth, 1.0f, 30000.0f);
+    GXSetViewport(0.0f, 0.0f, width, height, 0.0f, 0.99999f);
+    GXSetProjection(projMtx, GX_ORTHOGRAPHIC);
+    GXSetScissor(0, 0, width, height);
+    GXSetScissorBoxOffset(0, 0);
+    posMtx._03 = left;
+    posMtx._11 = -1.0f;
+    posMtx._13 = halfHeight;
+    GXLoadPosMtxImm(posMtx.mtx, GX_PNMTX0);
+    GXSetCurrentMtx(GX_PNMTX0);
+    GXSetZMode(TRUE, GX_ALWAYS, FALSE);
+    gfDrawSetVtxPosColorTexPrimEnvironment();
+    GXClearVtxDesc();
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetClipMode(GX_CLIP_DISABLE);
+    GXSetCullMode(GX_CULL_NONE);
+    GXSetChanCtrl(GX_COLOR0A0, FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    GXSetChanMatColor(GX_COLOR0A0, white);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+    GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+    GXInvalidateVtxCache();
+    GXSetCoPlanar(FALSE);
+    GXInvalidateTexAll();
+    GXSetZTexture(GX_ZT_DISABLE, GX_TF_Z8, 0);
+    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
+    GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
+    GXSetFogRangeAdj(FALSE, 0, NULL);
+    GXSetColorUpdate(TRUE);
+    GXSetAlphaUpdate(TRUE);
+    GXSetZCompLoc(TRUE);
+}
 
 static gfCopyEFBMgr* lbl_805A0070;
 

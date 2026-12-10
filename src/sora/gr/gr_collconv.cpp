@@ -126,7 +126,9 @@ void grCollConv::grCollConvGetColFile(char* data) {
             s_jointWork[m_jointLen].m_unk18 = 100.0f;
             s_jointWork[m_jointLen].m_nodeIndex = -1;
         }
-        if (strstr(buf, "STATUS =") != NULL) {
+        const char* statusNeedle = "STATUS =";
+        char* statusMatch = strstr(buf, statusNeedle);
+        if (statusMatch != NULL) {
             sscanf(buf, "STATUS = %d", &i0);
             status = (i0 + 1) & 1;
             continue;
@@ -180,7 +182,9 @@ void grCollConv::grCollConvGetColFile(char* data) {
             m_vtxLen++;
             continue;
         }
-        if (strstr(buf, "POLYGON =") != NULL) {
+        const char* polygonNeedle = "POLYGON =";
+        char* polygonMatch = strstr(buf, polygonNeedle);
+        if (polygonMatch != NULL) {
             sscanf(buf, "POLYGON = %d:%d,%d,%d,%d,%f,%f,%f", &i0, &i1, &i2, &i3, &i4, &f0, &f1, &f2);
             if ((s16)s_vtxWork[i1].m_z != (s16)s_vtxWork[i3].m_z) {
                 grCollConvLineWork* work = &s_lineWork[m_lineLen];
@@ -422,7 +426,7 @@ public:
     virtual void fn_80138630();
     virtual void fn_80138668();
     virtual void fn_801386A0();
-    virtual void fn_80138738();
+    virtual void grCollConvGetColFile(char* data);
     virtual void fn_80138CB4();
     virtual void fn_80139220();
     virtual u16 fn_80138ED8(u16, u16);

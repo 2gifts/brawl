@@ -1,13 +1,12 @@
 #define ST_TRIGGER_IMPL // the stTriggerCB vtable carries the three update slots (sizes the unit .data)
 #include <gr/gr_adventure_motion_ground.h>
 #include <gf/gf_model.h>
+#include <gr/gr_visible_production_material_motion.h>
 #include <sora_adv_stage/gr_adventure_common.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <st/st_trigger.h>
 
 // HYPOTHESIS: stTrigger::setValidEdgeCallback and setUnValidEdgeCallback (sora_melee map names, still unnamed).
-// HYPOTHESIS: grVisibleProductionMaterialMotion::create (sora_melee map name, still unnamed) and its parameter types.
-extern "C" grVisibleProduction* fn_27_2714A4(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, u32* animIndex);
 // HYPOTHESIS: the "effect_locator" node name that the grGimmick effect set-up shares (sora_melee .data).
 extern "C" const char lbl_27_data_56D70[];
 
@@ -131,9 +130,9 @@ void grAdventureMotionGround::startup(gfArchive* data, u32 unk1, gfSceneRoot::La
     createEffectVisibleProductionForExcel(m_data->m_effectProduction1, &sEffectProductionIndex1, &m_visibleProductions[10]);
     if (m_data->m_productionFlags & 1) {
         u32 animIndex = m_data->m_matAnimIndex;
-        m_visibleProductions[9] = fn_27_2714A4(m_sceneModels[0], m_modelAnims[0], &animIndex);
+        m_visibleProductions[9] = grVisibleProductionMaterialMotion::create(m_sceneModels[0], m_modelAnims[0], &animIndex);
         u32 animIndex2 = m_data->m_matAnimIndex;
-        m_visibleProductions[19] = fn_27_2714A4(m_sceneModels[0], m_modelAnims[0], &animIndex2);
+        m_visibleProductions[19] = grVisibleProductionMaterialMotion::create(m_sceneModels[0], m_modelAnims[0], &animIndex2);
         if (m_data->m_matAnimIndex == 0) {
             m_modelAnims[0]->unbindMatColAnim(m_sceneModels[0]);
         }

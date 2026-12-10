@@ -1,5 +1,8 @@
+#include <gm/gm_common.h>
 #include <gm/gm_global.h>
+#include <string.h>
 #include <ty/ty_seal_listmng.h>
+#include <ut/ut_relocate.h>
 #include <types.h>
 
 tySealListDataManager::tySealListDataManager(bool load) {
@@ -26,6 +29,66 @@ bool tySealListDataManager::isLoadFinish() {
         return true;
     }
     return true;
+}
+
+extern "C" void fn_800ADD1C(tySealListDataManager* self, u32 mode, int skip);
+
+void tySealListDataManager::setData(u8* data, u32 size) {
+    utRelocate object(data, size);
+    unk0 = static_cast<__typeof__(unk0)>(object.getPublicAddress("tySealList"));
+    unk4 = static_cast<u32*>(object.getPublicAddress("tySealVertData"));
+    unk8 = static_cast<u32*>(object.getPublicAddress("tySealVertList"));
+    memset(unk2724, 0, sizeof(unk2724));
+    memset(unk2B0C, 0, sizeof(unk2B0C));
+    unk2EF4 = 0;
+    unk2EF8 = 0;
+    unk2EFC = 0;
+    unk2F00 = 1;
+    unk2F04 = 0;
+    memset(unk2F08, 0, sizeof(unk2F08));
+    do {
+        if (static_cast<s32>(unk0[unk2EF4].unk0) >= 0) {
+            unk2EF4++;
+        }
+    } while (static_cast<s32>(unk0[unk2EF4].unk0) >= 0);
+    u16* flags = g_GameGlobal->m_record->m_sealData.m_flags - 1;
+    if (g_GameGlobal->getDistributionType() == 0) {
+        unk2F00 = 1;
+    } else {
+        unk2F00 = 2;
+    }
+    for (u32 i = 0; i < unk2EF4; i++) {
+        int index = -1;
+        if (gmGetSealMaxCount() > 0) {
+            index = gmSeal_Id2Index(unk0[i].unk0);
+        }
+        if (index >= 0) {
+            unk14[i] = flags[index + 1] & 0x3FF;
+            unk2724[i] = !(flags[index + 1] & 0x4000);
+            unk2B0C[i] = (flags[index + 1] >> 15) & 1;
+            if (unk2724[i] == 1 && unk2B0C[i] == 1) {
+                unk2F04++;
+            }
+            if (unk2B0C[i] == 1) {
+                unk2EFC++;
+            }
+            if (unk2B0C[i] == 1 && (unk2F00 & unk0[i].unk29)) {
+                unk2EF8++;
+            }
+        }
+        unk7E4[i] = i;
+    }
+    for (u16 i = 0; i < unk2EF4; i++) {
+        unk0[i].unk5C = unk4[i + 1];
+        unk0[i].unk60 = &unk8[unk4[unk4[0] + i + 1]];
+    }
+    unkC = 1000;
+    clearNarrow();
+    unk10 = unk2EF4;
+    fn_800ADD1C(this, 5, 1);
+    for (u32 i = 0; i < unk2F04; i++) {
+        unk2F08[i] = unk7E4[i];
+    }
 }
 
 void tySealListDataManager::sortNew() {

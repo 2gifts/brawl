@@ -12,12 +12,12 @@ public:
     gfModelAnimation* m_modelAnim;   // 0x14
     u32 m_animIndex;                 // 0x18
 
-    grVisibleProductionMaterialMotion(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, u32* animIndex) : m_sceneModel(sceneModel), m_modelAnim(modelAnim), m_animIndex(*animIndex) {
+    grVisibleProductionMaterialMotion(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, const u32* animIndex) : m_sceneModel(sceneModel), m_modelAnim(modelAnim), m_animIndex(*animIndex) {
         modelAnim->m_resFile.GetResAnmClr(m_animIndex);
         initialize();
     }
     // HYPOTHESIS: the parameter types (gr_adventure_motion_ground.cpp still calls this by address).
-    static grVisibleProductionMaterialMotion* create(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, u32* animIndex);
+    static grVisibleProductionMaterialMotion* create(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, const u32* animIndex);
     virtual void initialize();
     virtual void remove();
     virtual void productFlowStandby();

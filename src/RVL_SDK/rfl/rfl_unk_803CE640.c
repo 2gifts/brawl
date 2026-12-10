@@ -264,7 +264,10 @@ static void createcallback_(s32 result, NANDCommandBlock* block) {
         case NAND_RESULT_MAXFILES:
         case NAND_RESULT_MAXBLOCKS:
         case NAND_RESULT_ALLOC_FAILED:
+        case NAND_RESULT_ECC_CRIT:
+        case NAND_RESULT_CORRUPT:
         default:
+
             RFLiEndWorkingReason(RFLErrcode_Fatal, result);
             break;
         }
@@ -277,8 +280,9 @@ static void createcallback_(s32 result, NANDCommandBlock* block) {
         break;
     case NAND_RESULT_UNKNOWN:
     case NAND_RESULT_FATAL_ERROR:
-    case -7:
+    case NAND_RESULT_INVALID:
     case NAND_RESULT_ECC_CRIT:
+
     default:
         RFLiEndWorkingReason(RFLErrcode_Fatal, result);
         break;

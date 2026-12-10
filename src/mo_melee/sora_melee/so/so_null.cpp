@@ -1479,7 +1479,7 @@ void soCameraModuleNull::setCameraRangeGlobalRect(Rect2D*, soModuleAccesser*, u3
 void soCameraModuleNull::getCameraRangeGlobalRect(Rect2D*, u32) { }
 void soCameraModuleNull::renderDebug() { }
 soCameraSubject* soCameraModuleNull::getSubject(u32) { return NULL; }
-float soCameraModuleNull::getSubjectOffsetY(u32) { return 0.0f; }
+float soCameraModuleNull::getSubjectOffsetY(u32) const { return 0.0f; }
 Vec3f soCameraModuleNull::getSubjectPos(u32) { return Vec3f(0.0f, 0.0f, 0.0f); }
 void soCameraModuleNull::getSubjectRange(Rect2D*, u32) { }
 void soCameraModuleNull::exitRun(u32) { }

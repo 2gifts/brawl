@@ -87,6 +87,10 @@ public:
 };
 static_assert(sizeof(soEffectModule) == 8, "Class is wrong size!");
 
+#ifdef SO_EFFECT_SCREEN_MEMBER
+#include <so/effect/so_effect_screen.h>
+#endif
+
 class soEffectModuleImpl : public soEffectModule, public soAnimCmdEventObserver, public soStatusEventObserver, public soModelEventObserver, public soCollisionAttackEventObserver, public soCollisionShieldEventObserver {
 #if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
 public:
@@ -125,7 +129,14 @@ public:
 #ifdef SO_EFFECT_COMMON_LIST
     // HYPOTHESIS: the common-effect queue occupies this+0x78. The following bytes stay opaque.
     soArrayList<soEffectCommonPreserver, 10> m_commonEffects;
+#ifdef SO_EFFECT_SCREEN_MEMBER
+    // HYPOTHESIS: the screen-fill helper the destructor destroys at this+0x124.
+    u8 unk120[0x4];
+    soEffectScreen m_screen;
+    u8 unk128[0xC];
+#else
     u8 unk120[0x14];
+#endif
 #else
     u8 unk78[0xBC];
 #endif

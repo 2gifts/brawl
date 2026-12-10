@@ -251,11 +251,12 @@ Vec3f soCameraModuleImpl::getSubjectPos(u32 index) {
     return m_cameraSubjectArray->at(index).getInstance()->m_pos;
 }
 
-float soCameraModuleImpl::getSubjectOffsetY(u32 index) {
+float soCameraModuleImpl::getSubjectOffsetY(u32 index) const {
     soPostureModule& posture = m_moduleAccesser->getPostureModule();
     soCameraSubject& subject = m_cameraSubjectArray->at(index);
     float scale = posture.getScale();
-    return scale * subject.getCenterY();
+    float y = subject.getCenterY();
+    return y * scale;
 }
 
 soCameraSubject* soCameraModuleImpl::getSubject(u32 index) {

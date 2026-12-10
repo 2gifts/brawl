@@ -85,6 +85,14 @@ public:
         return res;
     }
 
+#ifdef MT_VEC2F_MUL_SCALE
+    // HYPOTHESIS: the weapon articles' vector product scales through the out-of-line scale helper into a local.
+    Vec2f operator*(float c) {
+        Vec2f res;
+        scale(c, &res);
+        return res;
+    }
+#else
     friend Vec2f operator*(const Vec2f& lhs, const float c)
 #ifdef MT_VEC2F_MUL_OUT_OF_LINE
         ; // BYTES: the owning unit calls the weak copy another unit of the REL carries.
@@ -100,6 +108,7 @@ public:
     friend Vec2f operator/(const Vec2f& lhs, float c) {
         return lhs * (1 / c);
     }
+#endif
 
     Vec2f& operator+=(const Vec2f& v) {
         m_x = m_x + v.m_x;

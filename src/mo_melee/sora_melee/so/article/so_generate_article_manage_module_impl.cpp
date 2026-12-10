@@ -828,7 +828,7 @@ public:
     virtual void initInfo__19soCaptureModuleImplFv();
     virtual void isCapture__19soCaptureModuleImplFv();
     virtual s16 getCatchTaskId__19soCaptureModuleImplFv(Self*, s8);
-    virtual void fn_27_6636C();
+    virtual void capture__19soCaptureModuleImplFiib();
     virtual void getNodeOffset__19soCaptureModuleImplFb();
 };
 

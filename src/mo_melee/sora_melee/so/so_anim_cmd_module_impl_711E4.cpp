@@ -37,3 +37,8 @@ void soAnimCmdModuleImpl::interpretCmd(soModuleAccesser* moduleAccesser, const s
         }
     }
 }
+
+soAnimCmdModuleImpl::soAnimCmdModuleImpl(short unitId, void* controlUnits) :
+    soStatusEventObserver(unitId, (s8)-1),
+    soAnimCmdEventObserver(unitId, (s8)-1),
+    m_animCmdThreads(static_cast<soInstanceManagerFullProperty<soAnimCmdControlUnit>*>(controlUnits)) { }

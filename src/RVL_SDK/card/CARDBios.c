@@ -9,6 +9,8 @@ unsigned char lbl_805A0B98[0x8] __attribute__((aligned(4))) = { 0 };
 
 int fn_8020A53C(int);
 
+// The original calls the unmount below out of line.
+#pragma dont_inline on
 // TODO: clean up, give variables real names
 int fn_8020A4EC(int arg0) {
     if (arg0 == 0) {
@@ -18,6 +20,7 @@ int fn_8020A4EC(int arg0) {
     }
     return 1;
 }
+#pragma dont_inline reset
 
 // TODO: clean up, give variables real names
 /* jj_8020A438 */
@@ -26,9 +29,13 @@ extern void OSRestoreInterrupts(int);
 typedef struct Blk {
     int unk0;
     int unk4;
-    char pad[0xC8];
+    char pad[0x1C];
+    int unk24; // HYPOTHESIS: cleared with the mount state on unmount
+    char pad28[0xA8];
     int unkD0;
-    char pad2[0x40];
+    char pad2[0xC];
+    char unkE0[0x30]; // HYPOTHESIS: the card's alarm (cancelled on unmount)
+    char pad110[4];
     int unk114;
 } Blk;
 #define lbl_804ECE00 ((Blk*)&lbl_804ECE00)
@@ -54,6 +61,32 @@ int fn_8020A438(int arg0, Blk** arg1) {
     }
     OSRestoreInterrupts(en);
     return r;
+}
+
+extern void* EXISetExiCallback(int chan, void* callback);
+extern int EXIDetach(int chan);
+extern void OSCancelAlarm(void* alarm);
+
+int fn_8020A53C(int chan) {
+    Blk* locked;
+    int enabled;
+    Blk* card;
+    int result = fn_8020A438(chan, &locked);
+    if (result < 0) {
+        return result;
+    }
+    card = &lbl_804ECE00[chan];
+    enabled = OSDisableInterrupts();
+    if (card->unk0 != 0) {
+        EXISetExiCallback(chan, 0);
+        EXIDetach(chan);
+        OSCancelAlarm(card->unkE0);
+        card->unk0 = 0;
+        card->unk4 = -3;
+        card->unk24 = 0;
+    }
+    OSRestoreInterrupts(enabled);
+    return 0;
 }
 #undef lbl_804ECE00
 
