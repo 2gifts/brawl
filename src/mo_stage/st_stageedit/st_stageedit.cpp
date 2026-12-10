@@ -537,6 +537,9 @@ static inline bool stEditIsUnlinkedGimmick(u32 desc) {
     return false;
 }
 
+// MATCH-ONLY: auto_inline off; makeBlockMasks calls getModeFlag_DisableLink (the compiler would otherwise inline it).
+// TODO: clean up once the inlining heuristic is understood.
+#pragma auto_inline off
 u32 stEdit::getModeFlag_DisableLink(u32 flags, u32* block, u32* mask, u32 width, u32 height) {
     if (stEditIsUnlinkedGimmick(*block)) {
         return flags | 0x2000;
@@ -554,6 +557,7 @@ u32 stEdit::getModeFlag_DisableLink(u32 flags, u32* block, u32* mask, u32 width,
     }
     return flags;
 }
+#pragma auto_inline reset
 
 u32 stEdit::getModeFlag_TypeLadder(u32 flags, u32 cell, u32* ladderMask, u32* ledgeMask, u32 width, u32 height) {
     u32 y = cell / 18;

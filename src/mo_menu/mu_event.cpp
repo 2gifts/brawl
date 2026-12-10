@@ -784,6 +784,9 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
 }
 
 // The setting of the choice that the scene keeps.
+// MATCH-ONLY: auto_inline off; the step functions call getScEventSetting (the compiler would otherwise inline it).
+// TODO: clean up once the inlining heuristic is understood.
+#pragma auto_inline off
 muEventSetting muEventTask::getScEventSetting() {
     muEventSetting setting;
     setting.m_cursor = m_cursor;
@@ -796,6 +799,7 @@ muEventSetting muEventTask::getScEventSetting() {
     setting.m_name[1] = m_name[1];
     return setting;
 }
+#pragma auto_inline reset
 
 void muEventTask::mainStepLoadingInit(muEventTask* task) {
     muMenu::loadMenuSound();

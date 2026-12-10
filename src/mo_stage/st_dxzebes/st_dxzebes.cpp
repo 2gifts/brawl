@@ -438,7 +438,7 @@ void stDxZebes::update(float deltaFrame) {
 
     // The platform with the acid attack follows the acid.
     Vec3f acidPos = ZEBES_GROUND(0)->getPos();
-    Vec3f attackPos(-300.0f, acidPos.m_y + -75.0f, acidPos.m_z);
+    Vec3f attackPos(-300.0f, acidPos.m_y - 75.0f, acidPos.m_z);
     ZEBES_GROUND(0xB)->setPos(&attackPos);
 
     Vec3f nodePos(0.0f, 0.0f, 0.0f);

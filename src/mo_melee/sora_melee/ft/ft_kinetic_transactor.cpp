@@ -59,8 +59,7 @@ void ftKineticTransactor::changeKineticSub5(bool*, void*, const Vec2f* speed, so
 }
 
 void ftKineticTransactor::changeKineticSub7(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity;
-    velocity.m_x = speed->m_x;
+    Vec2f velocity = *speed;
     float lrScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF1, 0);
     velocity.m_x += lrScale * moduleAccesser->getPostureModule().getLr();
     velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF2, 0);
@@ -69,8 +68,7 @@ void ftKineticTransactor::changeKineticSub7(bool*, void*, const Vec2f* speed, so
 }
 
 void ftKineticTransactor::changeKineticSub8(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity;
-    velocity.m_x = speed->m_x;
+    Vec2f velocity = *speed;
     velocity.m_x = 0.0f;
     float frame = moduleAccesser->getWorkManageModule().getFloat(0x21000004);
     velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF2, 0) * frame;

@@ -65,6 +65,24 @@ static Vec3f sCanonPosSpare;
 static snd3DGenerator sBeamSound;
 
 // MATCH-ONLY: the original scales vectors in place with paired singles (inline asm in the shared vector code).
+// MATCH-ONLY: the beam adds its step with the default register order of Vec3fAdd, while this unit defines
+// MT_VEC3F_ADD_FRESH_REGS for its other adds (GetArwingTarget). TODO: clean up (one spelling of the add for the unit).
+static inline void corneriaAddVec3f(register Vec3f* out, register const Vec3f* lhs, register const Vec3f* rhs) {
+    register f32 fr3, fr2, fr1, fr0;
+    // clang-format off
+    asm {
+        psq_l  fr0, Vec3f.m_x(lhs), 0, 0
+        psq_l  fr2, Vec3f.m_x(rhs), 0, 0
+        psq_l  fr1, Vec3f.m_z(lhs), 1, 0
+        psq_l  fr3, Vec3f.m_z(rhs), 1, 0
+        ps_add fr0, fr0, fr2
+        ps_add fr1, fr1, fr3
+        psq_st fr0, Vec3f.m_x(out), 0, 0
+        psq_st fr1, Vec3f.m_z(out), 1, 0
+    }
+    // clang-format on
+}
+
 static inline void corneriaScaleVec3f(register Vec3f* v, register float c) {
     register float fr1, fr0;
     // clang-format off
@@ -953,7 +971,7 @@ void stDxCorneriaBeam::update(float deltaFrame, grMadein* source) {
                 corneriaScaleVec3f(&step, deltaFrame);
                 step.m_x *= m_hit->m_scale;
                 Vec3f pos(data->m_matrix.m[0][3], data->m_matrix.m[1][3], data->m_matrix.m[2][3]);
-                pos += step;
+                corneriaAddVec3f(&pos, &pos, &step);
                 data->m_matrix.m[0][3] = pos.m_x;
                 data->m_matrix.m[1][3] = pos.m_y;
                 data->m_matrix.m[2][3] = pos.m_z;

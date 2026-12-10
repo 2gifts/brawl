@@ -74,15 +74,15 @@ void grDonkeyKong::updateYakumono() {
     if (m_hasYakumono == 1) {
         switch (m_state) {
         case 4: {
-            Vec3f pos;
             Vec2f zoneMin;
             Vec2f zoneMax;
+            Vec3f pos;
             setAttack();
             pos = *m_posWork + m_offset;
-            zoneMin.m_y = 70.0f + pos.m_y;
             zoneMin.m_x = pos.m_x - 40.0f;
-            zoneMax.m_y = pos.m_y - 10.0f;
-            zoneMax.m_x = 40.0f + pos.m_x;
+            zoneMin.m_y = pos.m_y - 10.0f;
+            zoneMax.m_y = pos.m_y + 70.0f;
+            zoneMax.m_x = pos.m_x + 40.0f;
             m_dangerZone = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone, false, false);
             break;
         }

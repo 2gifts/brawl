@@ -370,6 +370,8 @@ static inline void hideWarning(muTourRuleTask* task) {
 }
 
 // The main function of the menu: every state of the menu reads the pads and moves on when it should.
+// MATCH-ONLY: the (int) casts on m_cursor keep the signed compares of this function (m_cursor is a u32 for the others).
+// TODO: clean up once the real type of m_cursor is known.
 void muTourRuleTask::processAnim() {
     nw4r::g3d::ScnGroup* scene = m_root->scene;
     if (m_transition && m_state != State_Load && m_state != State_Setup) {
@@ -680,15 +682,15 @@ void muTourRuleTask::processAnim() {
             break;
         }
         case State_Confirm:
-            if ((repeat & PAD_UP) && m_cursor == 1) {
+            if ((repeat & PAD_UP) && (int)m_cursor == 1) {
                 moved = true;
                 m_cursor = 0;
-            } else if ((repeat & PAD_DOWN) && m_cursor == 0) {
+            } else if ((repeat & PAD_DOWN) && (int)m_cursor == 0) {
                 moved = true;
                 m_cursor = 1;
             } else if (pressed & PAD_A) {
                 g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
-                if (m_cursor == 0) {
+                if ((int)m_cursor == 0) {
                     // The rules of the matches are set in the menu of the rules.
                     m_state = State_RuleMenu;
                     muRuleTask* rule = new (Heaps::MenuInstance) muRuleTask(scene, m_archiveB, static_cast<muPanelCtrlTask*>(m_panel), 1, 0x17);
@@ -777,7 +779,7 @@ void muTourRuleTask::processAnim() {
             if (repeat & PAD_LEFT) {
                 if (!onCpuLevel) {
                     if (!onPaging) {
-                        if (m_cursor == 0) {
+                        if ((int)m_cursor == 0) {
                             if (m_slotCursor > 3) {
                                 u32 slot = m_slotCursor - 4;
                                 m_slotCursor = slot;
@@ -801,7 +803,7 @@ void muTourRuleTask::processAnim() {
             } else if (repeat & PAD_RIGHT) {
                 if (!onCpuLevel) {
                     if (!onPaging) {
-                        if (m_cursor == 2) {
+                        if ((int)m_cursor == 2) {
                             u32 slot = m_slotCursor + 4;
                             if (slot < (u32)m_entrants) {
                                 m_slotCursor = slot;
@@ -887,7 +889,7 @@ void muTourRuleTask::processAnim() {
                 // X and Y change the costume of the fighter, or the kind of the slot.
                 if (!onPaging && !onCpuLevel) {
                     muTourSlot* slot = &m_slots[m_slotCursor];
-                    if (m_cursor == 1) {
+                    if ((int)m_cursor == 1) {
                         if (slot->m_character != 0x29 && slot->m_kind != 2) {
                             int count = getNumCharColor__6muMenuFiii(slot->m_character);
                             g_sndSystem->playSE(static_cast<SndID>(0x23), -1, 0, 0, -1);
@@ -907,7 +909,7 @@ void muTourRuleTask::processAnim() {
                             }
                             setPlayerWindow(m_slotCursor);
                         }
-                    } else if (m_cursor == 0) {
+                    } else if ((int)m_cursor == 0) {
                         u32 humans = 0;
                         for (u32 i = 0; (i & 0xFF) < (u32)m_entrants; i++) {
                             if (m_slots[i & 0xFF].m_kind == 0) {
@@ -1006,7 +1008,7 @@ void muTourRuleTask::processAnim() {
                     if (!onCpuLevel && m_slots[m_slotCursor].m_kind != 2) {
                         g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
                         muTourSlot* slot = &m_slots[m_slotCursor];
-                        if (m_cursor == 1) {
+                        if ((int)m_cursor == 1) {
                             // The fighter and costume of the slot
                             m_state = State_SelectChar;
                             m_selChar = slot->m_character;
@@ -1043,7 +1045,7 @@ void muTourRuleTask::processAnim() {
                             m_objs[OBJ_COLOR_CURSOR + 1]->setFrameVisible(0.0f);
                             m_objs[OBJ_SLOT_CURSOR]->setFrameVisible(4.0f);
                             drawSelectChar();
-                        } else if (m_cursor == 0) {
+                        } else if ((int)m_cursor == 0) {
                             // The name: the window where a name is picked opens.
                             m_state = State_NameWindow;
                             m_nameWnd = muNameTask::create(scene, 3, &m_resC, &m_resNameEntry, 0xF0, 0x34, NULL, NULL, &m_resD,
@@ -1054,7 +1056,7 @@ void muTourRuleTask::processAnim() {
                                 }
                             }
                             m_msg->printIndex(1, 0x1A);
-                        } else if (m_cursor == 2) {
+                        } else if ((int)m_cursor == 2) {
                             // The handicap
                             m_state = State_Handicap;
                             u32 value = m_slots[m_slotCursor].m_handicap / 10;
@@ -1102,7 +1104,7 @@ void muTourRuleTask::processAnim() {
             if (moved || extra) {
                 g_sndSystem->playSE(static_cast<SndID>(extra ? 0x23 : 0), -1, 0, 0, -1);
                 drawSelectName(onPaging, onCpuLevel, false);
-            } else if (m_cursor == 1) {
+            } else if ((int)m_cursor == 1) {
                 muTourSlot* slot = &m_slots[m_slotCursor];
                 int option = charSelOption(slot->m_character);
                 if (option != slot->m_character) {

@@ -2308,6 +2308,9 @@ void stCharacterRoll::update(float deltaFrame) {
 #pragma dont_inline reset
 // Builds the stage: the models (background, cursor, beams, result screen), the camera, the cursor, the panels and the draw
 // object that draws the roll.
+// MATCH-ONLY: createObj scores better with pooled data addressing (see the pool_data off at the top of the unit).
+// TODO: clean up once the unit's pool_data setting is understood.
+#pragma pool_data on
 void stCharacterRoll::createObj() {
     memset(&m_numTotal, 0, 0xFC);
     u8* result = crollResultBytes();
@@ -2463,6 +2466,7 @@ void stCharacterRoll::createObj() {
     nw4r::g3d::ScnGroup* group = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnGroup);
     group->Insert(reinterpret_cast<int*>(group)[0x39], proc);
 }
+#pragma pool_data off
 
 stClassInfoImpl<Stages::CharacterRoll, stCharacterRoll> stCharacterRoll::bss_loc_14;
 

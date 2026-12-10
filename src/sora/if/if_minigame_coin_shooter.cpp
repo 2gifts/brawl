@@ -882,6 +882,9 @@ void IfCoinShooter::setCoinCount(int delta, bool animate) {
     m_coinNumber.set(coins);
 }
 
+// MATCH-ONLY: auto_inline off; the original calls updateBonusPoint from onUpdate (the compiler would otherwise inline
+// the single call). TODO: clean up once the inlining heuristic is understood.
+#pragma auto_inline off
 void IfCoinShooter::updateBonusPoint(int value) {
     if (lbl_805A0310->isLoadFinish()) {
         int clipped = value > 0 ? value : 0;
@@ -900,6 +903,7 @@ void IfCoinShooter::updateBonusPoint(int value) {
         }
     }
 }
+#pragma auto_inline reset
 
 void IfCoinShooter::showFigure(IfFigureLoader::EntryRef* entry) {
     bool ready;
