@@ -1,3 +1,4 @@
+#define SO_TEAM_MODULE_DTOR_INLINE
 #include <ac/ac_anim_cmd_impl.h>
 #include <gf/gf_task.h>
 #include <so/collision/so_collision_manager.h>

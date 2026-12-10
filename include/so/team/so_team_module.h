@@ -9,7 +9,12 @@
 class soTeam;
 class soTeamModule : public soNullable {
 public:
+#ifdef SO_TEAM_MODULE_DTOR_INLINE
+    // MATCH-ONLY: the team module implementation unit expands the empty interface destructor in place.
+    virtual ~soTeamModule() { }
+#else
     virtual ~soTeamModule();
+#endif
     virtual soTeam* getTeam() = 0;
     virtual void setTeam(s32 team, bool notify) = 0;
     virtual soTeam* getHitTeam() = 0;
