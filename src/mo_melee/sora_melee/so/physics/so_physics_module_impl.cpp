@@ -33,7 +33,7 @@ struct soPhysicsIKNodeTable {
 soPhysicsModule::~soPhysicsModule() {
 }
 
-void soStatusEventObserver::notifyEventChangeStatus(int, int, soStatusData*, soModuleAccesser*) {
+void soStatusEventObserver::notifyEventChangeStatus(int, int, const soStatusData*, soModuleAccesser*) {
 }
 
 soPhysicsModuleImpl::soPhysicsModuleImpl(soModuleAccesser* acc, void* ikData, soArray<soPhysicsIKHandle>* handles, int n)
