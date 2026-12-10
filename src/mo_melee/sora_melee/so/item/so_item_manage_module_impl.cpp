@@ -1,3 +1,5 @@
+#define SO_ITEM_MANAGE_MODULE_IMPL_CTOR
+#define SO_ITEM_MANAGE_MODULE_INLINE_DTOR
 #define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_ITEM_INFO_BYTE_ATTACH_GROUP
 #define SO_ITEM_INFO_NO_PADDING
@@ -1323,4 +1325,32 @@ void soItemManageModuleImpl::dropItem(float angle, float speed, u32 index) {
         Vec3f velocity(dir, 0.0f);
         item->fall(&velocity, lr);
     }
+}
+
+soItemManageModuleImpl::~soItemManageModuleImpl() { }
+
+soItemManageModuleImpl::soItemManageModuleImpl(soModuleAccesser* acc, soArray<soItemInfo>* items, soArray<soItemInfo>* items2, void* itemNodeData, void* null1, void* null2) :
+    soLinkEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    soStatusEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    soAnimCmdEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    soEventPresenter<soItemManageEventObserver>(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), 0xc, soEventPresenterLocalStore),
+    m_haveItemInfoArray(items),
+    m_itemNodeData(static_cast<soItemNodeData*>(itemNodeData)),
+    m_attachItemInfoArray(items2),
+    m_itemSearch(static_cast<soItemSearch*>(null1)),
+    m_itemPickTransactor(static_cast<soItemPickTransactor*>(null2)),
+    m_isSuccessPickupItem(false) {
+    _0x61[0] = 1;
+    m_moduleAccesser = acc;
+    for (int i = 0; i < m_haveItemInfoArray->size(); i++) {
+        soItemInfo& info = m_haveItemInfoArray->at(i);
+        info.m_item = nullptr;
+        info.m_kind = (itKind)-1;
+        info.m_trait = (itParam::TraitFlag)0;
+        info.m_size = (itParam::SizeKind)2;
+        info.m_isVisible = true;
+        info.m_isHoldAnim = false;
+        info.m_attachGroup = (itParam::AttachGroup)-2;
+    }
+    m_attachItemInfoArray->clear();
 }

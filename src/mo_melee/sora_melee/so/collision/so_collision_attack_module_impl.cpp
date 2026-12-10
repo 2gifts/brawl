@@ -1,3 +1,4 @@
+#define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_COLLISION_CTOR_DTOR
 #include <so/collision/so_collision_attack_module_impl.h>
 #include <so/param/so_param_customize_module_impl.h>
@@ -845,7 +846,7 @@ public:
     virtual void getPartSize__27soCollisionAttackModuleImplFv();
     virtual void fn_27_3B1A8();
     virtual void fn_27_3B3DC();
-    virtual void fn_27_3B7FC();
+    virtual void check__27soCollisionAttackModuleImplFv();
     virtual void refLogGroup__27soCollisionAttackModuleImplFUlUl();
     virtual void unRefLogGroup__27soCollisionAttackModuleImplFUl();
     virtual void isInflict__27soCollisionAttackModuleImplFv();
@@ -1037,3 +1038,44 @@ extern "C" void fn_27_41484(void* self) {
 
 
 soCollisionAttackModuleImpl::~soCollisionAttackModuleImpl() { }
+
+soCollisionAttackModuleImpl::soCollisionAttackModuleImpl(soModuleAccesser* moduleAccesser, int taskId, gfTask::Category taskCategory,
+                                                         soArray<soCollisionAttackPart>* collisionAttackPart, soArray<soCollisionGroup>* collisionGroupArray,
+                                                         soArray<soCollisionAttackAbsolute>* collisionAttackAbsoluteArray, soEventObserverRegistrationDesc* registrationDesc, bool unk8) :
+    soStatusEventObserver(registrationDesc->checkStatus() == true ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
+    soAnimCmdEventObserver(registrationDesc->checkAnimCmd() == true ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
+    soEventPresenter<soCollisionAttackEventObserver>(registrationDesc->checkCollisionAttack() == true ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, 1, soEventPresenterLocalStore),
+    m_moduleAccesser(moduleAccesser),
+    m_indirectTeam(moduleAccesser->getTeamModule().getIndirectTeam()),
+    m_collisionAttackPart(collisionAttackPart),
+    m_collisionAttackAbsoluteArray(collisionAttackAbsoluteArray),
+    m_powerMulStatus(1.0f),
+    m_powerAdd(0.0f),
+    m_powerSpeedStatus(0.0f),
+    m_powerMul(1.0f),
+    m_powerMul2nd(1.0f),
+    m_reactionMul(1.0f),
+    m_0x60(1.0f),
+    m_collisionGroupArray(collisionGroupArray),
+    m_collision(taskId, taskCategory, (int)m_indirectTeam, 0, collisionGroupArray, true) {
+    m_indirectTaskId = -1;
+    m_isSleep = false;
+    unk9c_2 = true;
+    m_isRestrict = true;
+    unk9c_4 = false;
+    unk9c_5 = unk8;
+}
+
+bool soCollisionAttackModuleImpl::check() {
+    if (m_isInflict == 0) {
+        return false;
+    }
+    soInstanceManagerFullProperty<soCollisionAttackEventObserver*>* list = getObserverList();
+    bool result = false;
+    for (int i = 0; i < (int)list->size(); i++) {
+        if (list->atIndex(i)->notifyEventCollisionAttackCheck(m_isInflict) == true) {
+            result = true;
+        }
+    }
+    return result;
+}
