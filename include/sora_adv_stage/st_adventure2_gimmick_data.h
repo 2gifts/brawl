@@ -136,6 +136,10 @@ struct grGimmickAdventureWindData : public grGimmickWindData {
 
 struct grGimmickCameraScroll {
     u8 _0[4];
+    u8 _4[4];
+    stTriggerData m_endTrigger; // 0x8 HYPOTHESIS: set when the forced scroll ends
+    u8 _C[4];
+    float m_delay;              // 0x10 HYPOTHESIS: frames before the forced scroll starts
 };
 
 struct grAdventureItemReactorData : public stGimmickAreaData {

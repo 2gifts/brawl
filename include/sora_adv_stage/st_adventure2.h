@@ -207,6 +207,8 @@ public:
     void setRebirthPos(const grAdvRebirthPosData& data);
     void setRebirthPosForForceScroll(Vec3f* pos);
     void changeCamearaMeleeMode(u32 index);
+    void changeAdvCamearaMeleeMode(u32 index);
+    void changeCamearaAdventureMode();
     void changeCameraForceTargetMode(bool unk);
     void setCameraAdvCameraTarget(Vec3f* pos);
     void setDemoCameraParam(Vec3f* pos, Vec3f* target);

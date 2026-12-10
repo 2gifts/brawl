@@ -66,6 +66,7 @@
 #include <sora_adv_stage/gr_adventure_warpzone.h>
 #include <sora_adv_stage/st_adventure2.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
+#include <sora_adv_stage/st_trigger_actor.h>
 #include <sora_adv_stage/st_adventure_info_emcorps.h>
 #include <sora_adv_stage/st_adventure_info_mediation.h>
 #include <sora_adv_stage/st_adventure_menu_savepoint.h>
@@ -954,48 +955,6 @@ inline void createGimmickCatapult(stAdventure2* stage, grGimmickCatapultData* da
     stage->stCommonGimmick::createGimmickCatapult(data, stage->m_fileData);
 }
 
-// HYPOTHESIS: layouts of the trigger callbacks defined in st_trigger_actor.cpp; only what the inline constructors store.
-class stActTriggerQuake : public stTriggerCB, public stActTriggerFrameCBZero {
-public:
-    grGimmickQuakeData* unkC;
-
-    stActTriggerQuake(grGimmickQuakeData* data) : unkC(data) { }
-    virtual ~stActTriggerQuake();
-    virtual void userProc();
-};
-
-struct stActTriggerStepJumpBase {
-    u32 unk8;
-
-    stActTriggerStepJumpBase(u32 value) : unk8(value) { }
-};
-
-class stActTriggerStepJump : public stTriggerCB, public stActTriggerStepJumpBase {
-public:
-    stAdventure2* unkC;
-    grAdventureSimpleStepJump* unk10;
-    bool unk14;
-    float unk18;
-    u32 unk1C;
-
-    stActTriggerStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) : stActTriggerStepJumpBase(0x18), unkC(stage), unk10(data), unk14(false), unk18(0.0f) { }
-    virtual ~stActTriggerStepJump();
-    virtual void userProc();
-};
-
-class stActTriggerEffect : public stTriggerCB, public stActTriggerFrameCBZero {
-public:
-    grGimmickEffectData* unkC;
-    bool unk10;
-    float unk14;
-    u32 unk18;
-
-    stActTriggerEffect(grGimmickEffectData* data) : unkC(data), unk10(false), unk14(0.0f), unk18(0) { }
-    virtual ~stActTriggerEffect();
-    virtual void userProc();
-    virtual void updateEnd();
-};
-
 inline void createGimmickEffect(stAdventure2* stage, grGimmickEffectData* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x1A), &data->m_trigger);
     trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerEffect(data));
@@ -1596,6 +1555,21 @@ inline void createGimmickSavePoint(stAdventure2* stage, grAdventureSavePointData
     }
 }
 
+inline void createGimmickCreateFixedItem(stAdventure2* stage, grGimmickFixedItem* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerCreateFixedItem(stage->m_itemGenSheetKind, data));
+}
+
+inline void createGimmickCameraLock(stAdventure2* stage, grGimmickLockZone* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x15), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerScrollLockOn(stage, data, true));
+}
+
+inline void createGimmickScrollLock(stAdventure2* stage, grGimmickLockZone* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x15), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerScrollLockOn(stage, data, false));
+}
+
 // Explicit instantiations for createGimmickFunc
 template void stAdventure2::createGimmickFunc<grAdventureChangeCameraPathData
 , &::createGimmickChangeCameraPath>(u32, stDataMultiContainer*);
@@ -1652,6 +1626,9 @@ template void stAdventure2::createGimmickFunc<grGimmickAttackSwitchData, &create
 template void stAdventure2::createGimmickFunc<grGimmickAttackSwitchData, &createGimmickAttackSwitch>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickWarpData, &createGimmickWarpZone>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grAdventureSavePointData, &createGimmickSavePoint>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickFixedItem, &createGimmickCreateFixedItem>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickLockZone, &createGimmickCameraLock>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickLockZone, &createGimmickScrollLock>(u32, stDataMultiContainer*);
 
 void stAdventure2::getFighterStartPos(Vec3f* startPos, int fighterIndex) {
     Stage::getFighterStartPos(startPos, fighterIndex);
