@@ -95,8 +95,9 @@ struct ftZeldaDeinOffset {
 // Din's Fire starts at the head node of the fighter, moved by the offset of the data record.
 bool ftZelda::activeArticle(wnZeldaDein* weapon, soModuleAccesser* acc) {
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
+    const char* name = "HeadN";
     soModelModule& model = acc->getModelModule();
-    Vec3f pos = model.getNodeGlobalPosition(model.getNodeId("HeadN"), false);
+    Vec3f pos = model.getNodeGlobalPosition(model.getNodeId(name), false);
     const ftZeldaDeinOffset* offset = *reinterpret_cast<const ftZeldaDeinOffset* const*>(reinterpret_cast<const u8*>(g_ftCommonDataAccesser.getData(Fighter_Zelda)) + 0x80);
     pos.m_x += offset->m_x * acc->getPostureModule().getLr();
     pos.m_y += offset->m_y;
@@ -302,7 +303,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftZeldaInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftZeldaInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
 extern "C" {

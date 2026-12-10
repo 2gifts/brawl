@@ -470,7 +470,7 @@ getInstanceAt__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostl
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000DBB0; // type:function size:0x90
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000DC40; // type:function size:0x8
 __ct__56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor> = .text:0x0000DC48; // type:function size:0xC
-fn_104_DC54 = .text:0x0000DC54; // type:function size:0x64
+__sinit_\ft_zelda_cpp = .text:0x0000DC54; // type:function size:0x64
 __ct__26ftZeldaExtendParamAccesserFv = .text:0x0000DCB8; // type:function size:0x48
 __ct__28ftClassInfoImpl<13,7ftZelda>Fv = .text:0x0000DD00; // type:function size:0x58
 __dt__28ftClassInfoImpl<13,7ftZelda>Fv = .text:0x0000DD58; // type:function size:0x84

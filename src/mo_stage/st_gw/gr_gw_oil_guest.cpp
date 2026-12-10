@@ -188,8 +188,10 @@ void grGWOilGuest::updateActive(float deltaFrame) {
                 m_state = 4;
             } else {
                 if (m_dataGuest->unk60 == 1) {
-                    if (m_type == 0) {
+                    switch (m_type) {
+                    case 0:
                         setVisibility(0);
+                        break;
                     }
                     disableHit(0, 0);
                     m_state = 5;
@@ -217,15 +219,9 @@ void grGWOilGuest::updateActive(float deltaFrame) {
                         } else {
                             m_dataGuest->unk61 = 3;
                         }
-                        float r2 = randf();
-                        m_timer = data[24] + (data[25] - data[24]) * r2;
+                        m_timer = data[24] + (data[25] - data[24]) * randf();
                     }
                 }
-            }
-            break;
-        case 4:
-            if (getMotionFrame(0) >= m_frameCount) {
-                m_state = 0;
             }
             break;
         case 5:
@@ -241,13 +237,22 @@ void grGWOilGuest::updateActive(float deltaFrame) {
                     setVisibility(1);
                     enableHit(0, 0);
                     m_state = 3;
-                } else if (m_type == 2) {
-                    if (m_dataGuest->unk61 < 4) {
-                        setVisibility(1);
-                    } else {
-                        setVisibility(0);
+                } else {
+                    switch (m_type) {
+                    case 2:
+                        if (m_dataGuest->unk61 < 4) {
+                            setVisibility(1);
+                        } else {
+                            setVisibility(0);
+                        }
+                        break;
                     }
                 }
+            }
+            break;
+        case 4:
+            if (getMotionFrame(0) >= m_frameCount) {
+                m_state = 0;
             }
             break;
         }
@@ -514,15 +519,18 @@ void grGWOilGuestAngerM::updateCallBack(float deltaFrame) {
 
 // The animation is split in parts: 0 is the angry one (only the visibility), 1 the rest (visibility and color), 2 hides.
 void grGWOilGuestAngerM::setMotion(u32 animId, bool loop, bool force, float* frameCount) {
-    u32 prev = m_motion;
+    nw4r::g3d::ScnMdl* sceneMdl;
+    gfModelAnimation* modelAnim;
+    u32 prev;
+    prev = m_motion;
     if (prev == animId && force == 0) {
         return;
     }
-    nw4r::g3d::ScnMdl* sceneMdl = *m_sceneModels;
+    sceneMdl = *m_sceneModels;
     if (sceneMdl == NULL) {
         return;
     }
-    gfModelAnimation* modelAnim = *m_modelAnims;
+    modelAnim = *m_modelAnims;
     if (modelAnim == NULL) {
         return;
     }
@@ -535,31 +543,47 @@ void grGWOilGuestAngerM::setMotion(u32 animId, bool loop, bool force, float* fra
         modelAnim->unbindVisibleAnim(sceneMdl);
         modelAnim->unbindMatColAnim(sceneMdl);
     } else {
-        if (prev == 1) {
-            if (animId == 0) {
-                modelAnim->unbindMatColAnim(sceneMdl);
-            }
-        } else if (prev == 0) {
-            if (animId == 1) {
+        switch (prev) {
+        case 0:
+            switch (animId) {
+            case 1: {
                 bool result = (modelAnim->m_resFile.GetResAnmClrNumEntries() > 0);
                 if (result) {
                     grGWSetColorAnim2(0, model, modelAnim, Heaps::StageInstance);
                 }
+                break;
             }
-        } else if (animId == 1) {
-            bool result = (modelAnim->m_resFile.GetResAnmVisNumEntries() > 0);
-            if (result) {
-                grGWSetVisibilityAnim2(0, model, modelAnim, Heaps::StageInstance);
             }
-            result = (modelAnim->m_resFile.GetResAnmClrNumEntries() > 0);
-            if (result) {
-                grGWSetColorAnim2(0, model, modelAnim, Heaps::StageInstance);
+            break;
+        case 1:
+            switch (animId) {
+            case 0:
+                modelAnim->unbindMatColAnim(sceneMdl);
+                break;
             }
-        } else if (animId == 0) {
-            bool result = (modelAnim->m_resFile.GetResAnmVisNumEntries() > 0);
-            if (result) {
-                grGWSetVisibilityAnim2(0, model, modelAnim, Heaps::StageInstance);
+            break;
+        default:
+            switch (animId) {
+            case 0: {
+                bool result = (modelAnim->m_resFile.GetResAnmVisNumEntries() > 0);
+                if (result) {
+                    grGWSetVisibilityAnim2(0, model, modelAnim, Heaps::StageInstance);
+                }
+                break;
             }
+            case 1: {
+                bool result = (modelAnim->m_resFile.GetResAnmVisNumEntries() > 0);
+                if (result) {
+                    grGWSetVisibilityAnim2(0, model, modelAnim, Heaps::StageInstance);
+                }
+                result = (modelAnim->m_resFile.GetResAnmClrNumEntries() > 0);
+                if (result) {
+                    grGWSetColorAnim2(0, model, modelAnim, Heaps::StageInstance);
+                }
+                break;
+            }
+            }
+            break;
         }
         gfModelAnimation::bind(sceneMdl, modelAnim);
         if (prev == 2) {

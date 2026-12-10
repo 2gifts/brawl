@@ -484,9 +484,9 @@ getInstanceAt__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostl
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000FCCC; // type:function size:0x90
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000FD5C; // type:function size:0x8
 __ct__56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor> = .text:0x0000FD64; // type:function size:0xC
-fn_107_FD70 = .text:0x0000FD70; // type:function size:0x84
+__sinit_\ft_gamewatch_cpp = .text:0x0000FD70; // type:function size:0x84
 __ct__30ftGameWatchExtendParamAccesserFv = .text:0x0000FDF4; // type:function size:0x48
-fn_107_FE3C = .text:0x0000FE3C; // type:function size:0xC
+__ct__14itGenSheetKindFQ26Stages11srStageKindi = .text:0x0000FE3C; // type:function size:0xC
 __ct__33ftClassInfoImpl<18,11ftGameWatch>Fv = .text:0x0000FE48; // type:function size:0x58
 __dt__33ftClassInfoImpl<18,11ftGameWatch>Fv = .text:0x0000FEA0; // type:function size:0x84
 create__33ftClassInfoImpl<18,11ftGameWatch>CFlQ25Heaps8HeapTypeQ25Heaps8HeapTypeQ25Heaps8HeapType = .text:0x0000FF24; // type:function size:0x68

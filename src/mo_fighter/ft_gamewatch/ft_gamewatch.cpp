@@ -14,6 +14,7 @@
 #include <ft/ft_class_info_impl.h>
 #include <ft/gamewatch/ft_gamewatch.h>
 #include <ft/gamewatch/ft_gamewatch_extend_param_accesser.h>
+#include <it/it_gen_archive.h>
 #include <so/article/so_article_mediator.h>
 #include <so/so_value_accesser.h>
 #include <ft/gamewatch/ft_gamewatch_transactor.h>
@@ -174,6 +175,10 @@ static inline void ftTurnModuleCall30(void* module, int arg) {
 }
 
 ftGameWatchExtendParamAccesser g_ftGameWatchExtendParamAccesser;
+
+// HYPOTHESIS: the item generation sheets of no stage (0xff) at levels 0 and 1 (as in ft_ike); nothing here reads them.
+static itGenSheetKind s_genSheetKindLevel0(Stages::srStageKind(0xff), 0);
+static itGenSheetKind s_genSheetKindLevel1(Stages::srStageKind(0xff), 1);
 
 ftClassInfoImpl<Fighter_GameWatch, ftGameWatch> g_ftClassInfoGameWatch;
 
@@ -612,7 +617,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftGameWatchInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftGameWatchInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 
 
@@ -1103,15 +1107,6 @@ extern "C" void fn_107_B454(float* dst, const float* src) {
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_FE3C {
-extern "C" void fn_107_FE3C(void *p, void *a, void *b)
-{
-    ((void **)p)[0] = a;
-    ((void **)p)[1] = b;
 }
 }
 

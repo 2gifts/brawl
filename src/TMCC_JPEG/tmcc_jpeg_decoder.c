@@ -3622,9 +3622,9 @@ extern const u8 lbl_8040DCF8[6][4];
 #pragma use_lmw_stmw on
 
 static inline s32 check_sof_comps(TMCC_JPEGDEC_Context* ctx) {
-    TMCC_JPEGDEC_ScanSub* sub = (TMCC_JPEGDEC_ScanSub*)((u8*)ctx + 0x17DC);
-    TMCC_JPEGDEC_SosTable* sos = (TMCC_JPEGDEC_SosTable*)((u8*)ctx + 0x18);
     s32 i;
+    TMCC_JPEGDEC_ScanSub* sub = (TMCC_JPEGDEC_ScanSub*)&ctx->unk17DC;
+    TMCC_JPEGDEC_SosTable* sos = (TMCC_JPEGDEC_SosTable*)ctx->scanCompIdx;
     for (i = 0; i < sub->numComps; i++) {
         if (sub->compH[i] < 1 || sub->compH[i] > 4) {
             return -0x50;
@@ -3640,14 +3640,14 @@ static inline s32 check_sof_comps(TMCC_JPEGDEC_Context* ctx) {
 }
 
 s32 fn_802638DC(TMCC_JPEGDEC_Context* ctx) {
+    u16 word;
     s32 maxH;
     s32 maxV;
+    s32 i;
     TMCC_JPEGDEC_ScanSub* sub = (TMCC_JPEGDEC_ScanSub*)((u8*)ctx + 0x17DC);
     TMCC_JPEGDEC_SosTable* sos = (TMCC_JPEGDEC_SosTable*)((u8*)ctx + 0x18);
-    u8 byte;
-    u16 word;
     s32 result;
-    s32 i;
+    u8 byte;
     s32 j;
 
     result = TMCC_JPEGDEC_get_wbyte(&word, &ctx->stream);
@@ -3706,9 +3706,9 @@ s32 fn_802638DC(TMCC_JPEGDEC_Context* ctx) {
             return result;
         }
         hv = byte;
-        h = hv >> 4;
-        sub->compH[i] = h;
+        sub->compH[i] = hv >> 4;
         sub->compV[i] = hv & 0xF;
+        h = sub->compH[i];
         if (h > maxH) {
             maxH = h;
         }

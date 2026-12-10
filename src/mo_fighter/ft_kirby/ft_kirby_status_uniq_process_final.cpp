@@ -141,7 +141,7 @@ void ftKirbyStatusUniqProcessFinal::initStatus(soModuleAccesser* moduleAccesser)
         moduleAccesser->getWorkManageModule().setInt(delay + count, 0x2000000f);
         if (randi(soValueAccesser::getConstantInt(moduleAccesser, 0x5dce, 0)) == 1) {
             moduleAccesser->getWorkManageModule().onFlag(0x22000017);
-            int kindId = itManager::getInstance()->getLotKirbyNormalItemKind().m_kind;
+            itKind kindId = itManager::getInstance()->getLotKirbyNormalItemKind().m_kind;
             moduleAccesser->getWorkManageModule().setInt(kindId, 0x20000013);
         }
         soWorkManageModule& work = moduleAccesser->getWorkManageModule();
