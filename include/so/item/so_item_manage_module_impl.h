@@ -34,7 +34,12 @@ static_assert(sizeof(soItemNodeData) == 0x18, "Class is wrong size!");
 
 class soItemManageModule : public soNullable {
 public:
+#ifdef SO_ITEM_MANAGE_MODULE_INLINE_DTOR
+    // The module implementation's destructor expands the base destructor in place.
+    virtual ~soItemManageModule() { }
+#else
     virtual ~soItemManageModule();
+#endif
     virtual void activate();
     virtual void deactivate();
     virtual void begin();
@@ -96,7 +101,7 @@ public:
 };
 
 class soItemManageModuleImpl : public soItemManageModule, public soLinkEventObserver, public soStatusEventObserver, public soAnimCmdEventObserver, public soEventPresenter<soItemManageEventObserver> {
-#ifdef FT_MODULE_BUILDER
+#if defined(FT_MODULE_BUILDER) || defined(SO_ITEM_MANAGE_MODULE_IMPL_CTOR)
 public:
     soItemManageModuleImpl(soModuleAccesser* acc, soArray<soItemInfo>* items, soArray<soItemInfo>* items2, void* itemNodeData, void* null1, void* null2);
 private:
