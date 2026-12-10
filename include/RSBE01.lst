@@ -17428,7 +17428,7 @@ CC008000:WGPIPE
 27,1,57E48:__dt__14soSoundManagerFv
 27,1,57E88:__sinit_\so_sound_manager_cpp
 27,1,57EC4:initialize__Q226soSound3dGeneratorAccesser17GeneratorInstanceFv
-27,1,57ED8:allocateInstance__26soSound3dGeneratorAccesserFPQ226soSound3dGeneratorAccesser17GeneratorInstanceP5Vec3f
+27,1,57ED8:allocateInstance__26soSound3dGeneratorAccesserFPQ226soSound3dGeneratorAccesser17GeneratorInstancePC5Vec3f
 27,1,57F78:freeInstance__26soSound3dGeneratorAccesserFPQ226soSound3dGeneratorAccesser17GeneratorInstance
 27,1,57FC8:__ct__30soSound3dGeneratorAccesserImplFv
 27,1,58088:deactivate__30soSound3dGeneratorAccesserImplFv
@@ -32322,7 +32322,7 @@ CC008000:WGPIPE
 27,1,1F1C5C:regist_ai_child__5aiMgrFiP7aiInputi
 27,1,1F1CD0:removePlayer__5aiMgrFP8aiChrIdx
 27,1,1F1E90:chkIpHumanUpdate__5aiMgrFP8aiChrIdx
-27,1,1F1F58:get_aiStat__5aiMgrFP8aiChrIdx
+27,1,1F1F58:get_aiStat__5aiMgrFPC8aiChrIdx
 27,1,1F2054:get_aiStatFinal__5aiMgrFv
 27,1,1F218C:getAiReferPar__5aiMgrFi
 27,1,1F21B8:getAiSystemPar__5aiMgrFv
@@ -32398,7 +32398,7 @@ CC008000:WGPIPE
 27,1,207DC0:init__6aiStatFiiP7aiInputi
 27,1,207F50:change__6aiStatFiiP7aiInputi
 27,1,207F94:update__6aiStatFi
-27,1,20B0D0:update_enemy__6aiStatFP7aiEnemyP8aiChrIdx
+27,1,20B0D0:update_enemy__6aiStatFP7aiEnemyPC8aiChrIdx
 27,1,20B19C:set_floor_info__6aiStatFi
 27,1,20B568:chk_over_ground__6aiStatFv
 27,1,20B5AC:chk_over_ground1__6aiStatFP8aiChrIdx
@@ -40983,6 +40983,7 @@ CC008000:WGPIPE
 40,1,3CF80:setInitializeFlag__21grAdventureNewItemBoxFv
 40,1,3D05C:update__21grAdventureNewItemBoxFf
 40,1,3D0EC:onDamage__21grAdventureNewItemBoxFiP8soDamageP20soDamageAttackerInfo
+40,1,3D138:requestBreak__21grAdventureNewItemBoxFv
 40,1,3D49C:phaseWait__21grAdventureNewItemBoxFf
 40,1,3D4A0:phaseShakeUp__21grAdventureNewItemBoxFf
 40,1,3D530:phaseShakeDown__21grAdventureNewItemBoxFf

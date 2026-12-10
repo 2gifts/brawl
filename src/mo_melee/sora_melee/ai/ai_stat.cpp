@@ -615,7 +615,7 @@ bool aiStat::chkDangerZoneAway() {
     return false;
 }
 
-void aiStat::update_enemy(aiEnemy* enemy, aiChrIdx* chrIdx) {
+void aiStat::update_enemy(aiEnemy* enemy, const aiChrIdx* chrIdx) {
     init(-1, -1, NULL, 0);
     m_chrIdx = *chrIdx;
     m_flags = 0x80000004;

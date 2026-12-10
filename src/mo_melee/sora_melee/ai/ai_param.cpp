@@ -595,7 +595,7 @@ struct Parameters {
 
 extern "C" {
 extern const float lbl_27_rodata_3290[];
-FighterState* get_aiStat__5aiMgrFP8aiChrIdx(s8*);
+FighterState* get_aiStat__5aiMgrFPC8aiChrIdx(s8*);
 int chk_over_ground__6aiStatFv(FighterState*);
 int chk_over_ground1__6aiStatFP8aiChrIdx(FighterState*, s8*);
 int chk_chr_stat__6aiStatFUli(FighterState*, unsigned int, int);
@@ -610,9 +610,9 @@ int fn_27_21E24C(Parameters*, unsigned int, s8*, s8*);
 extern "C" int fn_27_21E24C(
     Parameters* p, unsigned int kind, s8* selfId, s8* targetId) {
     const float* c = lbl_27_rodata_3290;
-    FighterState* self = get_aiStat__5aiMgrFP8aiChrIdx(selfId);
+    FighterState* self = get_aiStat__5aiMgrFPC8aiChrIdx(selfId);
     int result = 0;
-    FighterState* target = get_aiStat__5aiMgrFP8aiChrIdx(targetId);
+    FighterState* target = get_aiStat__5aiMgrFPC8aiChrIdx(targetId);
     Vec3f position = target->position;
     float x = get_range__6aiStatFfP8aiChrIdx(self, targetId, c[1]);
     float y = get_distance__6aiStatFfP8aiChrIdx(self, targetId, c[1]);
@@ -868,7 +868,7 @@ typedef struct FState {
 } FState;
 
 extern "C" {
-FState* get_aiStat__5aiMgrFP8aiChrIdx(s8* fighterId);
+FState* get_aiStat__5aiMgrFPC8aiChrIdx(s8* fighterId);
 s32 IsPlayer__8aiChrIdxFPC8aiChrIdx(s8* fighterId);
 s32 chk_over_ground__6aiStatFv(FState* st);
 s32 chk_chr_stat__6aiStatFUli(FState* st, u32 a, s32 b);
@@ -890,7 +890,7 @@ extern "C" s32 fn_27_21E9BC(FState* p, void* arg1, s8* arg2, s32 script, u32 fla
     u8 b8;
 
     c = lbl_27_rodata_3290;
-    s = get_aiStat__5aiMgrFP8aiChrIdx(arg2);
+    s = get_aiStat__5aiMgrFPC8aiChrIdx(arg2);
 
     if (!(flags & 1)) {
         switch (script & 0x7FF0) {

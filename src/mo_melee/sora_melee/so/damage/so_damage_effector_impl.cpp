@@ -42,24 +42,23 @@ static inline void setPosReversed(Vec3f* v, float z, float y, float x) {
 // position, scaled with the power (clamped to [scaleMin, scaleMax]); normal hits at or above reactionStrong use the
 // strong spark. The angle follows the attack's launch vector (361 counts as 0).
 // HYPOTHESIS: parameter names and effect ids' meanings.
-// NONMATCHING: float register assignment of the scale parameters and the order of the 0.0 load.
 // TODO: clean up: keeps its placeholder name because the fighter, item, weapon and enemy effectors call it by that name.
 extern "C" void fn_27_60CDC(float power, float reaction, float lr, float scaleMul, float scaleBase, float scaleMin, float scaleMax,
                             float reactionStrong, soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData,
-                            soCollisionLog* collisionLog) {
+                            const soCollisionLog* collisionLog) {
     Vec3f pos;
     setPosReversed(&pos, collisionLog->m_pos.m_z, collisionLog->m_pos.m_y, collisionLog->m_pos.m_x);
     Vec3f rot;
     rot.m_x = 0.0f;
     rot.m_y = 0.0f;
     rot.m_z = 2.0f * (3.1415927f * randf());
+    float angle;
     float scale = scaleBase + power * scaleMul;
     if (scale < scaleMin) {
         scale = scaleMin;
     } else if (scale > scaleMax) {
         scale = scaleMax;
     }
-    float angle;
     if (attackData->m_vector == 361) {
         angle = 0.0f;
     } else {
@@ -101,8 +100,8 @@ extern "C" void fn_27_60CDC(float power, float reaction, float lr, float scaleMu
         }
         case soCollisionAttackData::Attribute_Ice:
             moduleAccesser->getEffectModule().req((EfID)0x3F, &pos, &rot, 1.0f, 0, -1);
-            rot.m_z = 0.0f;
             rot.m_y = 1.5707964f * -lr;
+            rot.m_z = 0.0f;
             moduleAccesser->getEffectModule().req((EfID)0x40, &pos, &rot, 1.0f, 0, -1);
             break;
     }

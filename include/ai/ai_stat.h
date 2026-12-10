@@ -102,7 +102,7 @@ public:
     float get_lr_tgt(aiChrIdx* target);
     void init(int chrIdx, int chrKind, aiInput* input, int unk);
     void change(int chrIdx, int chrKind, aiInput* input, int unk);
-    void update_enemy(aiEnemy* enemy, aiChrIdx* chrIdx);
+    void update_enemy(aiEnemy* enemy, const aiChrIdx* chrIdx);
     void set_floor_info(int unk);
     // HYPOTHESIS: refreshes the character's state for this frame; aiMgr::processBegin passes 1 while the floor blocks
     // are still being prepared and 0 once they are ready.

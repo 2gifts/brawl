@@ -183,7 +183,7 @@ public:
     static bool isReadyUpdate();
     static bool isSmallMap();
     static char* getMadeinAiData(bool includePreparation);
-    static aiStat* get_aiStat(aiChrIdx* idx);
+    static aiStat* get_aiStat(const aiChrIdx* idx);
     aiStat* get_aiStatFinal();
     void removePlayer(aiChrIdx* idx);
     static void setAdventureMd(u32 md);

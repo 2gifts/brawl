@@ -55,8 +55,8 @@ static inline void subConstraintInfo(hkConstraintInstance* constraint, const hkC
     info.m_sizeOfJacobians -= delta.m_sizeOfJacobians;
     info.m_sizeOfSchemas -= delta.m_sizeOfSchemas;
     info.m_numSolverResults -= delta.m_numSolverResults;
-    hkConstraintInternal* internal = (hkConstraintInternal*)constraint->m_internal;
-    if (internal) {
+    if (constraint->m_internal) {
+        hkConstraintInternal* internal = (hkConstraintInternal*)constraint->m_internal;
         u16 results = internal->m_unk18 - delta.m_numSolverResults;
         u16 schemas = internal->m_unk16 - delta.m_sizeOfSchemas;
         u16 jacobians = internal->m_unk14 - delta.m_sizeOfJacobians;
@@ -135,7 +135,8 @@ void hkSimpleContactConstraintData::freeContactPoint(u16 id) {
         extra.m_numSolverResults = 1;
     }
     hkSimpleContactConstraintAtomUtil::removeAtAndCopy(oldAtom, index);
-    index[m_atom->getContactPointProperties()].m_flags &= ~2;
+    hkContactPointProperties& props = m_atom->getContactPointProperties()[index];
+    props.m_flags &= ~2;
     m_atom = hkSimpleContactConstraintAtomUtil::optimizeCapacity(m_atom, 1);
 
     for (int i = m_idMgrA.m_values.m_size - 1; i >= 0; i--) {
