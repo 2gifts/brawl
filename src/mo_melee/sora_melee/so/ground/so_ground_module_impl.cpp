@@ -1,3 +1,4 @@
+#define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_GROUND_MODULE_IMPL_CTOR // opt-in: this unit defines the soGroundModuleImpl constructor
 #define SO_GROUND_MODULE_IMPL_DEFAULT_FLAGS
 #define MT_VEC2F_IMPLICIT_ASSIGN
