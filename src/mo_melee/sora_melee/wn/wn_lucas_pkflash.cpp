@@ -1,14 +1,26 @@
+#define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
+#define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
+#define WN_ANIMCMD_PRESENTER_LOCAL_STORE
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_EVENT_UNIT_DTOR_INLINE // BYTES: the inside event builder destructor expands the event unit destructors
+#define SO_EVENT_OBSERVER_MANAGE_S16 // the observer registration keeps the manage id as the s16 the article returns (so_event_presenter.h)
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // the kinetic builder destructor this unit owns expands the empty mediator destructor
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#define SO_CONTROLLER_LINK_REF_INLINE_DTOR // BYTES: the builder destructors expand the empty link-reference controller destructor
+#define WN_KINETIC_GRAVITY_INLINE_DTOR // the article destructor expands the empty gravity energy destructor
 #define FT_MODULE_BUILDER
-#define WN_PARAM_ACCESSER_INLINE_DTOR
-#define SO_NULLABLE_INLINE_CTOR
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
+#define WN_LUCAS_PKFLASH_UNIT // the article unit mode of this source (the real module builder)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
-#define WN_SHARED_ARRAYS_1
-#define WN_STATUS_PROC_VECTOR2_DEFAULT_CTOR
-#define WN_STATUS_PLAIN_NULL_ARRAY
-#define WN_ARTICLE_ANIMCMD_INT
+#define WN_STATUS_NO_TAIL
+#define SO_OTHER_ANIM_CTOR // BYTES: the sora_melee motion builder constructs and destroys its other-animation slot
+#define WN_TRANSITION_CTOR_INLINE
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk, as in the original
 #define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
 #include <math.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/lucas/wn_lucas_pkflash.h>
@@ -17,8 +29,14 @@
 #include <wn/wn_kinetic_energy_normal.h>
 #include <so/so_module_accesser.h>
 #include <so/link/so_link_module_impl.h>
+#include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <memory.h>
+
+// BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
 
 // Registers the Lucas PK Flash article class (kind 77) in the class info table during static initialization.
 wnClassInfoImpl<77, wnLucasPKFlash, wnLucasPKFlashData> g_wnLucasPKFlashClassInfo;
@@ -31,8 +49,10 @@ wnLucasPKFlash::wnLucasPKFlash(s32 articleId, const wnArticleBuildInfo& info, co
         "LucasPKFlash", articleId, info,
         wnModuleAccesserBuildData(77, data, info.getHeapModule()->getInstanceHeap(),
             info.getHeapModule()->getNWModelInstanceHeap(), info.getHeapModule()->getNWMotionInstanceHeap(),
-            static_cast<u8>(data->m_resGroupNo), -1, &m_paramAccesser, 0, 0, 0, 0, 0, 0, 0)),
-    m_param(data->m_param), m_paramAccesser(data->m_param), m_energyGravity() {
+            static_cast<u8>(data->m_resGroupNo), -1, &m_paramAccesser, 0, 0, 0, 0, 0,
+            0, 0)),
+    m_param(data->m_param),
+    m_paramAccesser(data->m_param), m_energyGravity() {
     soStatusUniqProcess* uniqProcs[4];
     uniqProcs[0] = &g_wnLucasPKFlashStatusUniqProcessMove;
     uniqProcs[1] = NULL;
@@ -42,6 +62,9 @@ wnLucasPKFlash::wnLucasPKFlash(s32 articleId, const wnArticleBuildInfo& info, co
     m_moduleAccesser->getKineticModule().addEnergy(&m_energyGravity, 2, soKineticEnergy::AttributeFlag(1), -1);
     Weapon::deactivate(false);
 }
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnLucasPKFlashModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 void wnLucasPKFlash::activate(int founderTaskId, int team, const Vec3f* pos, float lr) {
     wnActivateDesc desc;
@@ -102,48 +125,5 @@ void wnLucasPKFlash::onDeactivate() {
 
 void wnLucasPKFlash::shoot() {
     m_moduleAccesser->getStatusModule().changeStatusForce(1, m_moduleAccesser);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3626C0 {
-extern "C" void* fn_27_3626C0(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x7f8;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_363B30 {
-extern "C" void fn_27_3623B0(void*);
-
-extern "C" void fn_27_363B30(void* self) {
-    fn_27_3623B0(reinterpret_cast<u8*>(self) - 0x40);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_363B38 {
-extern "C" void fn_27_3623B0(void*);
-
-extern "C" void fn_27_363B38(void* self) {
-    fn_27_3623B0(reinterpret_cast<u8*>(self) - 0x90);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_363B40 {
-extern "C" void fn_27_3623B0(void*);
-
-extern "C" void fn_27_363B40(void* self) {
-    fn_27_3623B0(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_363B58 {
-extern "C" void fn_27_3638B8(void*);
-
-extern "C" void fn_27_363B58(void* self) {
-    fn_27_3638B8(reinterpret_cast<u8*>(self) - 0x88);
-}
 }
 

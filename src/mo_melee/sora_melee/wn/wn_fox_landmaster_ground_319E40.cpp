@@ -47,7 +47,7 @@ wnFoxLandMasterGroundModuleImpl::wnFoxLandMasterGroundModuleImpl(soModuleAccesse
 
 wnFoxLandMasterGroundModuleImpl::~wnFoxLandMasterGroundModuleImpl() { }
 
-// BYTES: update expands the loop with the mode folded to zero.
+// BYTES: updateVtxFromNode expands this loop; update spells it out with the mode folded to zero.
 static inline void moveVtxFromNodes(wnFoxLandMasterGroundModuleImpl* self, u32 mode) {
     u32 i;
     u32 num;
@@ -77,7 +77,25 @@ void wnFoxLandMasterGroundModuleImpl::update(u32 index) {
     m_moduleAccesser->getStageObject().updateNodeSRT();
     soGroundModuleImpl::update(index);
     if (m_vtxNodeData != NULL) {
-        moveVtxFromNodes(this, 0);
+        u32 vtx;
+        u32 i;
+        u32 num;
+        const VtxNodeData* data;
+        const VtxNode* node;
+        if (m_moduleAccesser->getPostureModule().getLr() == 1.0f) {
+            data = m_vtxNodeData;
+            node = data->m_entries[0];
+        } else {
+            data = m_vtxNodeData;
+            node = data->m_entries[1];
+        }
+        num = data->m_num;
+        for (i = 0; i < num; node++, i++) {
+            vtx = node->m_vtxIndex;
+            Vec3f nodePos = m_moduleAccesser->getModelModule().getNodeGlobalPosition(node->m_nodeId, false);
+            Vec2f pos(nodePos.m_x, nodePos.m_y);
+            setGrCollisionVertexPos(vtx, &pos);
+        }
     }
 }
 
