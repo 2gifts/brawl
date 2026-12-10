@@ -164,9 +164,7 @@ void wnPikachuThunder::notifyEventCollisionAttack(float power, const soCollision
         wnPikachuCloud* cloud = get_cloud();
         if (cloud) {
             soReflectModule& reflect = moduleAccesser->getReflectModule();
-            int taskId = reflect.getTaskId();
-            int team = reflect.getTeam();
-            cloud->notify_reflect(team, taskId);
+            cloud->notify_reflect(reflect.getTeam(), reflect.getTaskId());
         }
         break;
     }

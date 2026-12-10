@@ -1,10 +1,24 @@
-#define SO_NULLABLE_INLINE_CTOR
+#define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
+#define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
+#define WN_ANIMCMD_PRESENTER_LOCAL_STORE
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_EVENT_UNIT_DTOR_INLINE // BYTES: the inside event builder destructor expands the event unit destructors
+#define SO_EVENT_OBSERVER_MANAGE_S16 // the observer registration keeps the manage id as the s16 the article returns (so_event_presenter.h)
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // the kinetic builder destructor this unit owns expands the empty mediator destructor
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#define SO_CONTROLLER_LINK_REF_INLINE_DTOR // BYTES: the builder destructors expand the empty link-reference controller destructor
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
+#define WN_DEDEDE_STARMISSILE_UNIT // the article unit mode of this source (the real module builder)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
-#define WN_SHARED_ARRAYS_1
-#define WN_ARTICLE_ANIMCMD_INT
+#define WN_STATUS_NO_TAIL
+#define SO_OTHER_ANIM_CTOR // BYTES: the sora_melee motion builder constructs and destroys its other-animation slot
+#define WN_TRANSITION_CTOR_INLINE
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk, as in the original
 #define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/dedede/wn_dedede_starmissile.h>
 #include <wn/wn_activate_desc.h>
@@ -19,6 +33,11 @@
 #include <wn/wn_kinetic_energy_normal.h>
 #include <wn/wn_class_info_impl.h>
 #include <math.h>
+
+// BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
 
 // Registers the Dedede star missile article class (kind 53) in the class info table during static initialization.
 wnClassInfoImpl<53, wnDededeStarmissile, wnDededeStarmissileData> g_wnDededeStarmissileClassInfo;
@@ -37,6 +56,13 @@ wnDededeStarmissile::wnDededeStarmissile(s32 articleId, const wnArticleBuildInfo
     m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 1);
     Weapon::deactivate(false);
 }
+
+// The weak builders this unit owns in the link order.
+template soStatusModuleBuilder<wnDededeStarmissileModuleAccesserBuildConfig::StatusModuleBuildConfig>::soStatusModuleBuilder(
+    soModuleAccesser*, const soStatusData*, void*);
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnDededeStarmissileModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 const wnDededeStarmissileData* wnDededeStarmissile::getData() {
     return static_cast<const wnDededeStarmissileData*>(m_data);
@@ -132,19 +158,5 @@ bool wnDededeStarmissile::notifyEventCollisionAttackCheck(u32 flags) {
         }
     }
     return false;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_398464 {
-extern "C" void* fn_27_398464(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x7f8;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_398FCC {
-extern "C" void* fn_27_398FCC(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x110;
-}
 }
 
