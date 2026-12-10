@@ -184,7 +184,7 @@ public:
     void enable();
     void unable();
     void setFlag(int flag, bool set);
-    void setSafePos(Vec2f* pos);
+    void setSafePos(const Vec2f* pos);
     void setSpeed(Vec2f* speed);
     void setTracerType(bool type);
     void attach(u8 kind);

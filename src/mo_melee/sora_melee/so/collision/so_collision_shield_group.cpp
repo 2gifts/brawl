@@ -107,7 +107,7 @@ public:
     virtual void* fn_27_4746C(s32);
 };
 
-extern "C" void* getCollision__11soCollisionFUlUl(void*, s32, s32);
+extern "C" void* getCollision__11soCollisionCFUlUl(void*, s32, s32);
 extern "C" void reset__21soCollisionShieldPartFP25soCollisionShieldPartUnit(void*, void*);
 
 extern "C" void fn_27_46BB4(Self* self, void* arg1, Class_3FE0* arg2, float x, float y, float z) {
@@ -119,7 +119,7 @@ extern "C" void fn_27_46BB4(Self* self, void* arg1, Class_3FE0* arg2, float x, f
         s32 i = 0;
         while (i < self->cnt) {
             p = arg2->fn_27_4746C(self->off + i);
-            void* q = getCollision__11soCollisionFUlUl(arg1, i, self->id);
+            void* q = getCollision__11soCollisionCFUlUl(arg1, i, self->id);
             reset__21soCollisionShieldPartFP25soCollisionShieldPartUnit(p, q);
             i++;
         }

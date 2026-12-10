@@ -430,7 +430,7 @@ getInstanceAt__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostl
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000CB84; // type:function size:0x90 scope:weak
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>P16soModuleAccesser_i = .text:0x0000CC14; // type:function size:0x8
 __ct__56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19ftKineticTransactor> = .text:0x0000CC1C; // type:function size:0xC scope:weak
-fn_120_CC28 = .text:0x0000CC28; // type:function size:0x84
+__sinit_\ft_robot_cpp = .text:0x0000CC28; // type:function size:0x84
 __ct__26ftRobotExtendParamAccesserFv = .text:0x0000CCAC; // type:function size:0x48
 __ct__11ftRobotUnk8Fii = .text:0x0000CCF4; // type:function size:0xC
 __ct__28ftClassInfoImpl<35,7ftRobot>Fv = .text:0x0000CD00; // type:function size:0x58

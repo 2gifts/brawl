@@ -60,7 +60,7 @@ void soCollision::clean() {
     cleanCollision(this);
 }
 
-newCollision* soCollision::getCollision(u32 index, u32 groupIndex) {
+newCollision* soCollision::getCollision(u32 index, u32 groupIndex) const {
     return (newCollision*)nw4r::ut::List_GetNth(&getGroup(m_collisionGroupArray, groupIndex).m_collisionList, index);
 }
 
@@ -227,7 +227,7 @@ void soCollision::setPosX(float posX, u32 groupIndex) {
     getGroup(m_collisionGroupArray, groupIndex).m_posX = posX;
 }
 
-float soCollision::getPosX(u32 groupIndex) {
+float soCollision::getPosX(u32 groupIndex) const {
     return getGroup(m_collisionGroupArray, groupIndex).m_posX;
 }
 

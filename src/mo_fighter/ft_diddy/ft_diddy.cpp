@@ -9,6 +9,7 @@
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
 #define FT_TEAM_TYPED_INTERFACE
+#define FT_KINETIC_IMPL_DTOR_INLINE
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_class_info_impl.h>
 #include <ft/diddy/ft_diddy.h>
@@ -270,6 +271,7 @@ struct ftDiddyArticleDataTag {
     bool m_unused;
     bool m_resourceGroup;
     ftDiddyArticleDataTag() : m_unused(false), m_resourceGroup(false) { }
+    ftDiddyArticleDataTag& get() { return *this; }
 };
 
 struct ftDiddyArticleKind : wnArticleKindInfo {
@@ -277,11 +279,12 @@ struct ftDiddyArticleKind : wnArticleKindInfo {
         kind = 0;
         subKind = Fighter_Diddy;
     }
+    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling (the lookup reads the kind through a call, as in ft_fox.cpp)
 };
 
-// HYPOTHESIS: the descriptor keeps the address of its by-value kind argument (the copy lives in the frame of the caller).
+// The descriptor keeps the address of the kind temporary of the caller (as in ft_fox.cpp).
 struct ftDiddyArticleBuildInfo : wnArticleBuildInfo {
-    ftDiddyArticleBuildInfo(wnArticleKindInfo kindArg, soHeapModule* heap) {
+    ftDiddyArticleBuildInfo(const wnArticleKindInfo& kindArg, soHeapModule* heap) {
         kindInfo = &kindArg;
         heapModule = heap;
     }
@@ -290,33 +293,22 @@ struct ftDiddyArticleBuildInfo : wnArticleBuildInfo {
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
 extern "C" void* fn_27_1489B8(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
-template <class W> struct ftDiddyArticleTraits;
-#define FT_DIDDY_TRAITS(W, DATA, ID, GETTER) \
-    template <> struct ftDiddyArticleTraits<W> { \
-        enum { ArticleId = ID }; \
-        static const DATA* getData() { \
-            ftDiddyArticleDataTag tag; \
-            return static_cast<const DATA*>(GETTER(&g_ftCommonDataAccesser, Fighter_Diddy, &tag.m_resourceGroup)); \
-        } \
-    };
-#define FT_DIDDY_TRAITS_MEMBER(W, DATA, ID, GETTER) \
-    template <> struct ftDiddyArticleTraits<W> { \
-        enum { ArticleId = ID }; \
-        static const DATA* getData() { \
-            ftDiddyArticleDataTag tag; \
-            return static_cast<const DATA*>(g_ftCommonDataAccesser.GETTER(Fighter_Diddy, &tag.m_resourceGroup)); \
-        } \
-    };
+// Every article of the fighter is built from the data of the fighter kind; the data lookup is called in the argument
+// list, after the descriptor (as in ft_fox.cpp). The Explosion holder is spliced into the article manage builder.
+#define FT_DIDDY_ARTICLE_HOLDER(SPEC, W, ID, DATA_LOOKUP) \
+    template <> SPEC wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc), \
+        m_instance(ID, ftDiddyArticleBuildInfo(ftDiddyArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), \
+                   DATA_LOOKUP(ftDiddyArticleKind().getSubKind(), &ftDiddyArticleDataTag().get().m_resourceGroup)) { }
 
-FT_DIDDY_TRAITS(wnDiddyGun, wnDiddyGunData, 0, fn_27_1489B8)
-FT_DIDDY_TRAITS_MEMBER(wnDiddyBarrel, wnDiddyBarrelData, 1, getWeaponData<wnDiddyBarrelData>)
-FT_DIDDY_TRAITS_MEMBER(wnDiddyPeanuts, wnDiddyPeanutsData, 2, getWeaponData<wnDiddyPeanutsData>)
-FT_DIDDY_TRAITS_MEMBER(wnDiddyExplosion, wnDiddyExplosionData, 3, getWeaponData<wnDiddyExplosionData>)
+#define FT_DIDDY_GUN_DATA(kind, group) static_cast<const wnDiddyGunData*>(fn_27_1489B8(&g_ftCommonDataAccesser, kind, group))
+#define FT_DIDDY_BARREL_DATA(kind, group) g_ftCommonDataAccesser.getWeaponData<wnDiddyBarrelData>(kind, group)
+#define FT_DIDDY_PEANUTS_DATA(kind, group) g_ftCommonDataAccesser.getWeaponData<wnDiddyPeanutsData>(kind, group)
+#define FT_DIDDY_EXPLOSION_DATA(kind, group) g_ftCommonDataAccesser.getWeaponData<wnDiddyExplosionData>(kind, group)
 
-// Every article of the fighter is built by this constructor from the data of the fighter kind.
-template <class W>
-wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(ftDiddyArticleTraits<W>::ArticleId, ftDiddyArticleBuildInfo(ftDiddyArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), ftDiddyArticleTraits<W>::getData()) { }
+FT_DIDDY_ARTICLE_HOLDER(, wnDiddyGun, 0, FT_DIDDY_GUN_DATA)
+FT_DIDDY_ARTICLE_HOLDER(, wnDiddyBarrel, 1, FT_DIDDY_BARREL_DATA)
+FT_DIDDY_ARTICLE_HOLDER(, wnDiddyPeanuts, 2, FT_DIDDY_PEANUTS_DATA)
+FT_DIDDY_ARTICLE_HOLDER(inline, wnDiddyExplosion, 3, FT_DIDDY_EXPLOSION_DATA)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 
@@ -330,9 +322,6 @@ template wnArticleHolder<wnDiddyGun>::~wnArticleHolder();
 template wnArticleHolder<wnDiddyBarrel>::~wnArticleHolder();
 template wnArticleHolder<wnDiddyPeanuts>::~wnArticleHolder();
 template wnArticleHolder<wnDiddyExplosion>::~wnArticleHolder();
-template wnArticleHolder<wnDiddyGun>::wnArticleHolder(soModuleAccesser*);
-template wnArticleHolder<wnDiddyBarrel>::wnArticleHolder(soModuleAccesser*);
-template wnArticleHolder<wnDiddyPeanuts>::wnArticleHolder(soModuleAccesser*);
 template <class Mediator>
 wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
 template <class Mediator, int N>
@@ -482,7 +471,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftDiddyInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftDiddyInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
 extern "C" {

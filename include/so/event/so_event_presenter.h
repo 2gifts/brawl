@@ -67,7 +67,7 @@ public:
         m_manageID = -1;
     }
 
-#if (defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)) || defined(SO_EVENT_OBSERVER_DTOR_EXTERN)
+#if (defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT) && !defined(SO_EVENT_OBSERVER_DTOR_INLINE)) || defined(SO_EVENT_OBSERVER_DTOR_EXTERN)
     // BYTES: the fighter RELs (and the enemy turn module unit, SO_EVENT_OBSERVER_DTOR_EXTERN) call the sora_melee
     // instance; an inline body would also emit weak copies of the template's vtable and addObserver.
     ~soEventObserver();
@@ -84,7 +84,12 @@ public:
     void addObserverSub(s32 manageId, T* obsvr, s8 p3); // BYTES: a call into sora_melee in the fighter RELs
 #else
     void addObserverSub(s32 manageId, T* obsvr, s8 p3) {
-#if defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
+#if defined(GR_YAKUMONO_UNIT)
+        bool check4 = false;
+        bool check3 = false;
+        bool check2 = false;
+        bool check1 = false;
+#elif defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
         s32 removeID;
         bool check3, check4, check1, check2;
         check4 = false;
@@ -524,6 +529,28 @@ public:
                 } else {
                     soInstanceManagerFullProperty<T*>* result = m_obsrvrList;
                     getObserverListHelper2Local(result);
+                    m_obsrvrList = result;
+                }
+            }
+        }
+#elif defined(SO_PRESENTER_CTOR_CHECKED_LOOKUP)
+        // MATCH-ONLY (opt-in): the log event presenter's global (so_log_event_C5EB0) spells the lookup out with the
+        // result local declared first and the manager fetched after the unit ID; checked against its static initializer.
+        if (m_manageID > 0) {
+            soInstanceManagerFullProperty<T*>* result;
+            if (m_manageID > -1 && checkManageId()) {
+                if (soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 0) {
+                    m_obsrvrList = nullptr;
+                } else {
+                    soEventManager* mgr;
+                    s16 uid = m_unitID;
+                    mgr = soEventSystem::getInstance()->getManager(m_manageID);
+                    if (mgr->getObserverCapacity(uid) == 0) {
+                        result = NULL;
+                    } else {
+                        soEventUnitWrapper<T>* wrapper = dynamic_cast<soEventUnitWrapper<T>*>(mgr->getEventUnit(uid));
+                        result = (!wrapper) ? NULL : wrapper->getObserverListSub();
+                    }
                     m_obsrvrList = result;
                 }
             }

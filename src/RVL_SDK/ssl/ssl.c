@@ -4,10 +4,20 @@
 #include <types.h>
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
-unsigned char lbl_805376C0[0x3020] __attribute__((aligned(8))) = { 0 };
+// HYPOTHESIS: the mutex and the certificate buffers SSLSetClientCert / SSLSetRootCA copy into.
+static OSMutex lbl_805376C0;
+static u8 lbl_805376E0[0x1000] __attribute__((aligned(32)));
+static u8 lbl_805386E0[0x1000] __attribute__((aligned(32)));
+static u8 lbl_805396E0[0x1000] __attribute__((aligned(32)));
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 unsigned char lbl_805A11F8[0x4] __attribute__((aligned(4))) = { 0 };
-unsigned char lbl_805A11FC[0x4] __attribute__((aligned(4))) = { 0 };
+// HYPOTHESIS: set once the certificate buffers are initialized.
+int lbl_805A11FC = 0;
+
+// BYTES: the SSL certificate functions call these out of line.
+void fn_803A9620(OSMutex* mutex) __attribute__((never_inline));
+void fn_803A9624(OSMutex* mutex) __attribute__((never_inline));
+void fn_803A9628(OSMutex* mutex) __attribute__((never_inline));
 
 // TODO: clean up, give variables real names
 void fn_803A9620(OSMutex* mutex) {
@@ -126,6 +136,88 @@ int fn_803A8A2C(int arg0, int arg1) {
     IOS_Ioctlv(fd, 2, 1, 2, &iov[0]);
     IOS_Close(fd);
     return val;
+}
+#undef IOVec
+
+/* SSLSetClientCert / SSLSetRootCA */
+#define IOVec IOVec_SSLCert
+extern char lbl_80492710[];
+extern int IOS_Open(void *p, int flag);
+extern int IOS_Close(int fd);
+extern int IOS_Ioctlv(int fd, int cmd, int flag1, int flag2, void *data);
+
+struct IOVec {
+    void *base;
+    int len;
+};
+
+static inline void SSLInitCertBuffers(void) {
+    BOOL enabled = OSDisableInterrupts();
+    if (lbl_805A11FC == 0) {
+        fn_803A9620(&lbl_805376C0);
+        memset(lbl_805376E0, 0, sizeof(lbl_805376E0));
+        memset(lbl_805386E0, 0, sizeof(lbl_805386E0));
+        memset(lbl_805396E0, 0, sizeof(lbl_805396E0));
+        lbl_805A11FC = 1;
+    }
+    OSRestoreInterrupts(enabled);
+}
+
+int SSLSetClientCert(int ctx, const void *cert, int certLen, const void *key, int keyLen) {
+    int ret __attribute__((aligned(32)));
+    int id __attribute__((aligned(32)));
+    struct IOVec iov[4] __attribute__((aligned(32)));
+    int fd;
+
+    fd = IOS_Open(lbl_80492710, 0);
+    if (fd < 0) {
+        return -1;
+    }
+    SSLInitCertBuffers();
+    fn_803A9624(&lbl_805376C0);
+    memcpy(lbl_805376E0, cert, certLen);
+    memcpy(lbl_805386E0, key, keyLen);
+    ret = -1;
+    id = ctx;
+    iov[0].base = &ret;
+    iov[0].len = 0x20;
+    iov[1].base = &id;
+    iov[1].len = 0x20;
+    iov[2].base = lbl_805376E0;
+    iov[2].len = certLen;
+    iov[3].base = lbl_805386E0;
+    iov[3].len = keyLen;
+    IOS_Ioctlv(fd, 7, 1, 3, iov);
+    fn_803A9628(&lbl_805376C0);
+    IOS_Close(fd);
+    return ret;
+}
+
+int SSLSetRootCA(int ctx, const void *rootCA, int rootCALen) {
+    int ret __attribute__((aligned(32)));
+    int id __attribute__((aligned(32)));
+    struct IOVec iov[3] __attribute__((aligned(32)));
+    int fd;
+
+    fd = IOS_Open(lbl_80492710, 0);
+    if (fd < 0) {
+        return -1;
+    }
+    SSLInitCertBuffers();
+    fn_803A9624(&lbl_805376C0);
+    memcpy(lbl_805396E0, rootCA, rootCALen);
+    ret = -1;
+    id = ctx;
+    iov[0].base = &ret;
+    iov[0].len = 0x20;
+    iov[1].base = &id;
+    iov[1].len = 0x20;
+    iov[2].base = lbl_805396E0;
+    iov[2].len = rootCALen;
+    IOS_Ioctlv(fd, 10, 1, 2, iov);
+    fn_803A9628(&lbl_805376C0);
+    IOS_Close(fd);
+    return ret;
 }
 #undef IOVec
 

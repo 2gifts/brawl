@@ -82,7 +82,6 @@ class wnDiddyPeanuts;
 class wnDiddyExplosion;
 
 class ftDiddy : public ftFighterBuilder<ftDiddyBuildConfig> {
-    u8 unkTail[0x26870 - sizeof(ftFighterBuilder<ftDiddyBuildConfig>)];
     soArrayContractibleTable<const soStatusData> m_statusDataTable;
     ftData* m_data;
 public:

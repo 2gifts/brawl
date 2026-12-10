@@ -1,10 +1,12 @@
 #define SO_PHYSICS_MODULE_IMPL_FULL
 #define SO_PHYSICS_MODULE_IMPL_UNIT
-#define SO_EVENT_OBSERVER_DEFAULTS_INLINE
 #include <nw4r/math/math_triangular.h>
 #include <ph/ph_2ndary_constraint.h>
 #include <ph/phIkController.h>
 #include <ph/ph_2ndary_controller.h>
+#include <ph/ph_Interface.h>
+#include <so/model/so_model_module_simple.h>
+#include <so/resource/so_resource_module_impl.h>
 #include <so/physics/so_physics_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/templates/so_array_value_soPhysicsIKHandle.h>
@@ -18,8 +20,20 @@ extern "C" void fn_80097C94(phIkController* controller, int idx, const f32* pos)
 extern "C" void fn_80097E94(phIkController* controller, int idx, const f32* pos);
 extern "C" void fn_80098094(phIkController* controller, int idx, const f32* normal);
 extern "C" void fn_80098188(phIkController* controller, int idx, float weight);
+extern "C" u32 fn_80096FB0(phIkController* controller, const char* name0, const char* name1, const char* name2, const char* name3, nw4r::g3d::ResMdl* resMdl, int flag);
+extern "C" phIkController* fn_8009B238(void* data);
+extern u32 lbl_27_data_DE8;
+
+// HYPOTHESIS: layout of one entry of the IK table behind m_ikData.
+struct soPhysicsIKNodeTable {
+    const char** m_names;
+    int m_count;
+};
 
 soPhysicsModule::~soPhysicsModule() {
+}
+
+void soStatusEventObserver::notifyEventChangeStatus(int, int, soStatusData*, soModuleAccesser*) {
 }
 
 soPhysicsModuleImpl::soPhysicsModuleImpl(soModuleAccesser* acc, void* ikData, soArray<soPhysicsIKHandle>* handles, int n)
@@ -52,6 +66,54 @@ void soPhysicsModuleImpl::init(void* ikData) {
     m_ikData = ikData;
     for (int i = 0; i < m_ikHandles->size(); i++) {
         m_ikHandles->at(i).unk34 = 0.0f;
+    }
+}
+
+void soPhysicsModuleImpl::constructController(u32 binResId, u16 fileIndex2nd, u16 fileIndexIk, int param4, u16 fileIndex2nd2, const f32* solverParam, int param7, s32 archiveId) {
+    if (m_2ndaryController == NULL) {
+        if (fileIndex2nd != lbl_27_data_DE8 && fileIndex2nd2 == lbl_27_data_DE8) {
+            void* data = m_moduleAccesser->getResourceModule().getBinFile(binResId, fileIndex2nd, archiveId);
+            if (data != NULL) {
+                m_2ndaryController = phInterface::get2ndaryController(data, 0, param4);
+            }
+        }
+    }
+    if (m_2ndary2Controller == NULL) {
+        if (fileIndex2nd2 != lbl_27_data_DE8) {
+            void* data = m_moduleAccesser->getResourceModule().getBinFile(binResId, fileIndex2nd, archiveId);
+            if (data != NULL) {
+                void* data2 = m_moduleAccesser->getResourceModule().getBinFile(binResId, fileIndex2nd2, archiveId);
+                if (data2 != NULL) {
+                    m_2ndary2Controller = phInterface::get2ndary2Controller(data, data2);
+                }
+            }
+        }
+    }
+    if (unk30 == NULL) {
+        if (fileIndexIk != lbl_27_data_DE8) {
+            void* data = m_moduleAccesser->getResourceModule().getBinFile(binResId, fileIndexIk, archiveId);
+            if (data != NULL) {
+                unk30 = fn_8009B238(data);
+                if (unk30 != NULL) {
+                    nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
+                    int flag = param7 == 1;
+                    for (int i = 0; i < m_ikHandles->size(); i++) {
+                        nw4r::g3d::ResMdl resMdl = scnMdl->m_resMdl;
+                        soPhysicsIKHandle& handle = m_ikHandles->at(i);
+                        soPhysicsIKNodeTable* table = static_cast<soPhysicsIKNodeTable*>(m_ikData);
+                        handle.unk0 = fn_80096FB0(unk30, table[i].m_names[0], table[i].m_names[1], table[i].m_names[2], table[i].m_names[3], &resMdl, flag);
+                        setIK(i, 0.0f);
+                        soPhysicsIKHandle& h0 = m_ikHandles->at(i);
+                        soPhysicsIKHandle& h1 = m_ikHandles->at(i);
+                        soPhysicsIKHandle& h2 = m_ikHandles->at(i);
+                        h0.m_normalZ = 0.0f;
+                        h1.m_normalY = 0.0f;
+                        h2.m_normalX = 0.0f;
+                        unk30->setSolverParamData(m_ikHandles->at(i).unk0, solverParam);
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -491,12 +553,6 @@ void soPhysicsModuleImpl::setToeAngleLimit(int ikId, float limit) {
         unk30->setToeAngle(m_ikHandles->at(ikId).unk0, limit);
     }
 }
-
-// HYPOTHESIS: layout of one entry of the IK table behind m_ikData.
-struct soPhysicsIKNodeTable {
-    const char** m_names;
-    int m_count;
-};
 
 const char* soPhysicsModuleImpl::getIKEndNodeName(int ikId, int index) {
     soPhysicsIKNodeTable* table = static_cast<soPhysicsIKNodeTable*>(m_ikData);

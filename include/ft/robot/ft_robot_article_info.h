@@ -10,6 +10,7 @@ struct ftRobotArticleKindInfo : wnArticleKindInfo {
         kind = 0;
         subKind = Fighter_Robot;
     }
+    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling (the Beam data lookup reads the kind through a call)
 };
 // What the article constructors take (the same build data as wnArticleBuildInfo).
 struct ftRobotArticleConstructionInfo : wnArticleBuildInfo { };
@@ -20,8 +21,7 @@ struct ftRobotArticleBuildInfo : ftRobotArticleConstructionInfo {
         heapModule = heap;
     }
 };
-// HYPOTHESIS: the Beam holder keeps the kind record by reference; the native constructor builds its record and data lookup
-// in a different order that is not reproduced yet (see ftRobotArticleHolder<wnRobotBeam> in ft_robot.cpp).
+// The holders keep the kind record by reference (see FT_ROBOT_ARTICLE_HOLDER in ft_robot.cpp).
 struct ftRobotArticleBuildInfoRef : ftRobotArticleConstructionInfo {
     ftRobotArticleBuildInfoRef(const ftRobotArticleKindInfo& kind, soHeapModule* heap) {
         kindInfo = &kind;

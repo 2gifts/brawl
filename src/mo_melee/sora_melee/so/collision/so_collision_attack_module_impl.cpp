@@ -400,7 +400,7 @@ public:
  char pad04[0x24]; Context* context; char pad2c[4]; Object_vptr_0* array; char pad34[0x2c]; float value; char pad64[4]; char work[0x13]; unsigned char flag; char pad7c[0x20]; unsigned int flags;
 };
 extern "C" unsigned int allocateCollision__11soCollisionFUlbUl(void*, int, unsigned int, int);
-extern "C" void* getCollision__11soCollisionFUlUl(void*, int, int);
+extern "C" void* getCollision__11soCollisionCFUlUl(void*, int, int);
 extern "C" void resetStatus__21soCollisionAttackPartFv(Elem*);
 extern "C" void set__21soCollisionAttackPartFP12newCollision(Elem*, void*);
 extern "C" void fn_27_38C08(Elem*, void*, void*, float);
@@ -409,7 +409,7 @@ extern "C" void fn_27_39EF4(soCollisionAttackModuleImpl* self, int index, int ar
  if (allocateCollision__11soCollisionFUlbUl(self->work, index, data->tail[3] >> 31, arg) == 1) {
   if (self->array->slot1(index)->active != 0) resetStatus__21soCollisionAttackPartFv(self->array->slot1(index));
  }
- result = getCollision__11soCollisionFUlUl(self->work, index, arg);
+ result = getCollision__11soCollisionCFUlUl(self->work, index, arg);
  Elem* dst = self->array->slot1(index);
  int a; int b = (a = data->abcd[0], data->abcd[1]);
  dst->data.abcd[0] = a; a = data->abcd[2]; dst->data.abcd[1] = b;
@@ -556,7 +556,7 @@ struct Work {
     unsigned int field68;
 };
 
-extern "C" ObjC* getCollision__11soCollisionFUlUl(void*, unsigned int, unsigned int);
+extern "C" ObjC* getCollision__11soCollisionCFUlUl(void*, unsigned int, unsigned int);
 
 extern "C" Vec3 fn_27_3AC30(
     Work* arg1, unsigned int arg2, unsigned int arg3)
@@ -566,7 +566,7 @@ extern "C" Vec3 fn_27_3AC30(
         return r->value;
     } else {
         ResultB* rb = arg1->field30->vf1(arg2);
-        ObjC* obj = getCollision__11soCollisionFUlUl(&arg1->field68, arg2, rb->val);
+        ObjC* obj = getCollision__11soCollisionCFUlUl(&arg1->field68, arg2, rb->val);
         return obj->get();
     }
 }
@@ -645,7 +645,7 @@ s32 getSituation__11soCollisionFi(s32);
 void initCheck__11soCollisionFUl(void*, s32);
 void updateGroup__11soCollisionFffUl(void*, s32, float, float);
 void updatePastLog__11soCollisionFbUl(void*, s32, s32);
-void* getCollision__11soCollisionFUlUl(void*, s32, s32, void*);
+void* getCollision__11soCollisionCFUlUl(void*, s32, s32, void*);
 void addCheckList__11soCollisionFv(void*);
 }
 class soCollisionAttackModuleImpl {
@@ -718,7 +718,7 @@ extern "C" void fn_27_3B1A8(void* self, void* vec1, s32 index, void* vec2, float
             if (*(s32*)item) {
                 void* p2 = *(void**)((unsigned char*)(*(void**)(base + 0x28)) + 0xd8);
                 val2 = *(s32*)((unsigned char*)p2 + 4);
-                void* res = getCollision__11soCollisionFUlUl(base + 0x68, j, *(s32*)(item + 0x88), p2);
+                void* res = getCollision__11soCollisionCFUlUl(base + 0x68, j, *(s32*)(item + 0x88), p2);
                 float amount = *(float*)(base + 0x60);
                 u32 r = ((soCollisionAttackPart*)item)->update(amount, (soModuleAccesser*)val2, (soCollisionShieldPartUnit*)res,
                                                                *(s32*)(base + 0x88), 0, NULL, NULL);

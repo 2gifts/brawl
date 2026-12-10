@@ -40,7 +40,11 @@ public:
     virtual bool setTeamYakumonoOwnerId(u32 teamOwnerId);
     virtual bool setTeamYakumono(u32 teamId, u32 teamOwnerId);
     virtual bool getTeamYakumono(int* team);
+#ifdef GR_YAKUMONO_UNIT
+    virtual void setOffsetAttack(Vec3f* offsetPos, int index);
+#else
     virtual bool setOffsetAttack(Vec3f* offsetPos, int index);
+#endif
     virtual void setAreaGimmick(soAreaData* areaData, soSet<soAreaData>* areaInit, ykAreaData* data, bool unk4);
     virtual void setAttackGimmick(int index, int groupIndex, u32 nodeIndex, AttackData* grAttackData,
                                   AttackDetails* grAttackDetails);
@@ -65,7 +69,11 @@ public:
     int getPlayerNumber(grCollStatus* collStatus);
     bool isSubFighter(int* unk1);
     void setAreaShape(int unk1, float* unk2, float* unk3);
+#ifdef GR_YAKUMONO_UNIT
+    void setAttackSize(int index, float size);
+#else
     void setAttackSize(int index, int unk2, float size);
+#endif
     void setAttackTargetCategory(int index, soCollision::CategoryMask categoryMask);
     void setSleepAttack(bool isSleep);
     void setSleepHit(bool isSleep);

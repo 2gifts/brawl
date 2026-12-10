@@ -1,3 +1,4 @@
+#define SO_PRESENTER_CTOR_CHECKED_LOOKUP
 #define SO_LOG_EVENT_PRESENTER_FULL
 #define SO_ARRAY_VECTOR_NATIVE
 #include <so/event/so_log_event_presenter.h>
