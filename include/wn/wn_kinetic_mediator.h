@@ -36,7 +36,10 @@ public:
         m_pools.clearSpeed();
     }
     virtual void updateEnergy(soModuleAccesser* acc) {
-#ifdef WN_KINETIC_UPDATE_TRANSACTOR
+#ifdef WN_KINETIC_UPDATE_HELPER
+        soKineticUpdateEnergyHelper<typename Transactors::UpdateType> helper;
+        m_pools.forEach(helper, acc);
+#elif defined(WN_KINETIC_UPDATE_TRANSACTOR)
         m_pools.template updateEnergy<WN_KINETIC_UPDATE_TRANSACTOR>(acc);
 #else
         m_pools.template updateEnergy<typename Transactors::UpdateType>(acc);

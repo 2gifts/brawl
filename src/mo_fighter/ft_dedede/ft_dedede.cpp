@@ -430,7 +430,7 @@ template <> struct ftDededeArticleActivator<wnDededeStarmissile> {
     }
 };
 template <> struct ftDededeArticleActivator<wnDededeWaddledooBeam> {
-    static bool activate(wnDededeWaddledooBeam* weapon, soModuleAccesser* acc) { return ftDedede::activeArticle3(weapon, acc); }
+    static bool activate(wnDededeWaddledooBeam* weapon, soModuleAccesser* acc) { return wnDededeFollower::activeArticle(weapon, acc); }
 };
 template <> struct ftDededeArticleActivator<wnDededeFollower> {
     static bool activate(wnDededeFollower* weapon, soModuleAccesser* acc) { return ftDedede::activeArticle2(weapon, acc); }
