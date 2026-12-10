@@ -8028,6 +8028,10 @@ CC008000:WGPIPE
 80295088:mulInvJacDiag__17hkJacobianBuilderFf
 80295098:length3__9hkVector4CFv
 80295104:exitBuilder__17hkJacobianBuilderFv
+80295108:__opP16hkJacobianSchema__29hkPadSpu<P16hkJacobianSchema>CFv
+80295120:__opP17hkJacobianElement__30hkPadSpu<P17hkJacobianElement>CFv
+80295138:__as__30hkPadSpu<P17hkJacobianElement>FP17hkJacobianElement
+80295140:__as__29hkPadSpu<P16hkJacobianSchema>FP16hkJacobianSchema
 8029515C:hkInitHeader__FRC19hkConstraintQueryInPviR20hkConstraintQueryOut
 802951A0:hkCalcMotorData__20hkMotorBuildJacobianFPCUcPf
 80295714:hk1dLinearVelocityMotorCommitJacobian__20hkMotorBuildJacobianFPC9hkVector4P21hkMotorJacobianCursor
@@ -15998,7 +16002,9 @@ CC008000:WGPIPE
 27,1,6C5C:getStickSub__6IpNullCFv
 27,1,6C80:getStickMain__6IpNullCFv
 27,1,6CA4:update__6IpNullFv
+27,1,6CA8:isContain__78soInstanceManagerSimple<P14soEventManager,33soInstanceUnit<P14soEventManager>>CFl
 27,1,71FC:isEmpty__23soArrayFixed<8clTarget>CFv
+27,1,7230:soArrayBinarySearch<33soInstanceUnit<P14soEventManager>,60soInstanceUnitIdCompare<33soInstanceUnit<P14soEventManager>>>__FRC33soInstanceUnit<P14soEventManager>PC44soArray<33soInstanceUnit<P14soEventManager>>60soInstanceUnitIdCompare<33soInstanceUnit<P14soEventManager>>ll_l
 27,1,76FC:addObserver__38soEventObserver<19soLinkEventObserver>FsSc
 27,1,7700:__dt__41soEventObserver<22soAnimCmdEventObserver>Fv
 27,1,77B8:addObserver__41soEventObserver<22soAnimCmdEventObserver>FsSc
@@ -73507,7 +73513,9 @@ CC008000:WGPIPE
 105,1,20720:__dt__69soModuleAccesserBuilder<42wnPopoIceBergWindModuleAccesserBuildConfig>Fv
 105,1,20888:__dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,3,0,27soCollisionAttackModuleImpl,1,0,1>>Fv
 105,1,2090C:__dt__30wnPopoIceBergWindParamAccesserFv
+105,1,20C38:updateNodeSRT__17wnPopoIceBergWindFv
 105,1,20E18:notifyEventCollisionAttackCheck__17wnPopoIceBergWindFUl
+105,1,20E30:syncCapsuleSRT__17wnPopoIceBergWindFiPC5Vec3f
 105,1,20FC4:deactivateDescendantForce__61wnWeaponBuilder<42wnPopoIceBergWindModuleAccesserBuildConfig>Fv
 105,1,210B0:_prolog
 105,1,210F8:_epilog

@@ -241,10 +241,10 @@ void ftSheik::change(void* work, int startKind) {
 void ftSheik::changeSucceedCore(void* work, int status) {
     Fighter::changeSucceedCore(work, status);
     soModuleAccesser* acc = m_moduleAccesser;
-    soWorkManageModule& workModule = acc->getWorkManageModule();
-    workModule.setInt(static_cast<ftChangeSucceedWork*>(work)->unk100[0], 0x10000040);
-    if (workModule.getInt(0x10000040) >= 6) {
-        workModule.onFlag(0x1200003d);
+    soWorkManageModule* workModule = acc->m_enumerationStart->m_workManageModule;
+    workModule->setInt(static_cast<ftChangeSucceedWork*>(work)->unk100[0], 0x10000040);
+    if (workModule->getInt(0x10000040) >= 6) {
+        workModule->onFlag(0x1200003d);
         acc->getEffectModule().reqCommon(0x1a, 0.0f);
     }
 }

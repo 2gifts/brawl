@@ -252,24 +252,26 @@ void stKart::updateKart(float deltaFrame) {
     m_unk1F5 = 10;
     u8 kartNum = data->m_kartNum;
     for (u8 i = 0; i != kartNum; i++) {
-        m_kart[i].m_rank = 0;
-        if (m_kart[i].m_lap < 10) {
+        stKartState* kart = &m_kart[i];
+        kart->m_rank = 0;
+        if (kart->m_lap < 10) {
             allAhead = false;
         }
-        if (m_kart[i].m_point > 0x14 && m_kart[i].m_point < 0x28 && m_kart[i].m_state == 1) {
+        if (kart->m_point > 0x14 && kart->m_point < 0x28 && kart->m_state == 1) {
             if (m_unk1F4 == 10) {
                 m_unk1F4 = 0;
             }
             m_unk1F5 = 9;
         }
-        if (m_kart[i].m_point > 0x5A && m_kart[i].m_state == 1) {
+        if (kart->m_point > 0x5A && kart->m_state == 1) {
             m_unk1F5 = 8;
         }
     }
     kartNum = data->m_kartNum;
     for (u8 i = 0; i != kartNum; i++) {
-        if (allAhead) {
-            m_kart[i].m_lap -= 10;
+        stKartState* kart = &m_kart[i];
+        if (allAhead == true) {
+            kart->m_lap -= 10;
         }
     }
     kartNum = data->m_kartNum;
@@ -305,9 +307,9 @@ void stKart::updateKart(float deltaFrame) {
 void stKart::renderDebug() { }
 
 // HYPOTHESIS: the same fsel based clamp helper the glide statuses use.
-static inline float kartClamp(float value, float lo, float hi) {
-    value = nw4r::math::FSelect(value - lo, value, lo);
-    return nw4r::math::FSelect(value - hi, hi, value);
+static inline float kartClamp(float lo, float hi, float value) {
+    float result = nw4r::math::FSelect(value - lo, value, lo);
+    return nw4r::math::FSelect(result - hi, hi, result);
 }
 
 // The light set depends on where the position is: over the road (or the gaps in it) it is dark, in the dips it is lit.
@@ -339,7 +341,8 @@ int stKart::getZoneLightSetIndex(Vec3f* position) {
         if (y <= 25.0f) {
             return 0x15;
         }
-        if (y <= kartClamp((x - -100.0f) / 55.0f, 0.0f, 1.0f) * 15.0f + 25.0f) {
+        float t = (x - -100.0f) / 55.0f;
+        if (y <= kartClamp(0.0f, 1.0f, t) * 15.0f + 25.0f) {
             return 0x15;
         }
     }
@@ -350,7 +353,8 @@ int stKart::getZoneLightSetIndex(Vec3f* position) {
         if (y <= 25.0f) {
             return 0x15;
         }
-        if (y <= kartClamp(1.0f - (x - 45.0f) / 55.0f, 0.0f, 1.0f) * 15.0f + 25.0f) {
+        float t = 1.0f - (x - 45.0f) / 55.0f;
+        if (y <= kartClamp(0.0f, 1.0f, t) * 15.0f + 25.0f) {
             return 0x15;
         }
     }

@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -121,8 +122,7 @@ void grPlanktonAshiba::update(float deltaFrame) {
 // Makes the hit object of the leaf: one capsule along the leaf (from the node of the leaf to the node of the line), once.
 void grPlanktonAshiba::updateYakumono(float deltaFrame) {
     if (m_hasYakumono != 1) {
-        // BYTES: raw storage (no element construction, no array cookie). grEarthPelletFlower and grGWChefEtc
-        // array-construct the same types, so this unit's original allocated untyped bytes.
+        // BYTES: raw storage (no element construction, no array cookie), like grEarthPelletFlower::setHit.
         m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData)]);
         m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple)]);
         m_hitSet = reinterpret_cast<soSet<soCollisionHitData::Simple>*>(new (Heaps::StageInstance) u8[sizeof(soSet<soCollisionHitData::Simple>)]);
@@ -193,18 +193,18 @@ void grPlanktonAshiba::updateRot(float deltaFrame) {
             float target = data->unk08;
             if (angle != target) {
                 if (angle > target) {
-                    float next = angle - data->leafRestoreAngle;
-                    angle = target;
-                    if (next >= target) {
+                    angle = angle - data->leafRestoreAngle;
+                    if (angle < target) {
+                        angle = target;
+                    } else {
                         m_rotTimer = data->leafRestoreFrames;
-                        angle = next;
                     }
                 } else {
-                    float next = angle + data->leafRestoreAngle;
-                    angle = target;
-                    if (next <= target) {
+                    angle = angle + data->leafRestoreAngle;
+                    if (angle > target) {
+                        angle = target;
+                    } else {
                         m_rotTimer = data->leafRestoreFrames;
-                        angle = next;
                     }
                 }
             }
@@ -212,7 +212,7 @@ void grPlanktonAshiba::updateRot(float deltaFrame) {
             if (angle < data->leafAngleBottom) {
                 angle = data->leafAngleBottom;
             }
-            if (data->leafAngleTop < angle) {
+            if (angle > data->leafAngleTop) {
                 angle = data->leafAngleTop;
             }
         }
@@ -507,9 +507,11 @@ void grPlanktonAshiba::onDamage(int index, soDamage* damage, soDamageAttackerInf
 
 // The length of a vector (the same code as the original: it is written out, and zero for an almost empty vector).
 static inline float planktonLength(Vec3f& v) {
-    float lengthSq = v.m_z * v.m_z + v.m_x * v.m_x + v.m_y * v.m_y;
-    float length = 0.0f;
-    if (!((float)fabs(lengthSq) <= 1.17549435e-38f)) {
+    float lengthSq = v.m_z * v.m_z + (v.m_x * v.m_x + v.m_y * v.m_y);
+    float length;
+    if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+        length = 0.0f;
+    } else {
         length = lengthSq * rsqrtf(lengthSq);
     }
     return length;
@@ -517,53 +519,40 @@ static inline float planktonLength(Vec3f& v) {
 
 // A fighter lands on the leaf: a ripple is made where he lands, and the sound depends on how far along the leaf it is.
 void grPlanktonAshiba::receiveCollMsg_Landing(grCollStatus* collStatus, grCollisionJoint* collisionJoint, bool isFirstContact) {
-    static u32 sOwnerFlags = 1;
-    if (isCollisionStatusOwnerTask__6GroundFP12grCollStatusPi(this, collStatus, reinterpret_cast<int*>(&sOwnerFlags))) {
+    static int sOwnerFlags = 1;
+    if (isCollisionStatusOwnerTask(collStatus, &sOwnerFlags)) {
         m_landTimer = 5.0f;
         if (isFirstContact == 1) {
             stPlanktonData* data = static_cast<stPlanktonData*>(getStageData());
-            if (data != NULL && lbl_27_bss_5668 != NULL) {
-                stPlankton* stage = static_cast<stPlankton*>(lbl_27_bss_5668);
+            if (data != NULL && g_Stage != NULL) {
+                stPlankton* stage = static_cast<stPlankton*>(g_Stage);
                 Vec2f contact;
                 collStatus->getPos(&contact);
                 Vec3f hit(contact.m_x, contact.m_y, 0.0f);
                 stage->makeHamon(&hit, m_leaf->m_hitCount);
-                Vec3f along;
-                along = m_leaf->m_posA - m_leaf->m_posB;
-                float lengthAlong = planktonLength(along);
-                Vec3f to;
-                to = hit - m_leaf->m_posB;
-                float lengthTo = planktonLength(to);
+                Vec3f diff;
+                diff = m_leaf->m_posA - m_leaf->m_posB;
+                float lengthAlong = planktonLength(diff);
+                diff = hit - m_leaf->m_posB;
+                float lengthTo = planktonLength(diff);
                 float rate = lengthTo / lengthAlong;
                 u32 id;
-                if (rate >= 0.125f) {
-                    if (rate >= 0.25f) {
-                        if (rate >= 0.375f) {
-                            if (rate >= 0.5f) {
-                                if (rate >= 0.625f) {
-                                    if (rate >= 0.75f) {
-                                        if (rate >= 0.875f) {
-                                            id = 0x1D91;
-                                        } else {
-                                            id = 0x1D90;
-                                        }
-                                    } else {
-                                        id = 0x1D8F;
-                                    }
-                                } else {
-                                    id = 0x1D8E;
-                                }
-                            } else {
-                                id = 0x1D8D;
-                            }
-                        } else {
-                            id = 0x1D8C;
-                        }
-                    } else {
-                        id = 0x1D8B;
-                    }
-                } else {
+                if (rate < 0.125f) {
                     id = 0x1D8A;
+                } else if (rate < 0.25f) {
+                    id = 0x1D8B;
+                } else if (rate < 0.375f) {
+                    id = 0x1D8C;
+                } else if (rate < 0.5f) {
+                    id = 0x1D8D;
+                } else if (rate < 0.625f) {
+                    id = 0x1D8E;
+                } else if (rate < 0.75f) {
+                    id = 0x1D8F;
+                } else if (rate < 0.875f) {
+                    id = 0x1D90;
+                } else {
+                    id = 0x1D91;
                 }
                 m_snd.playSE(static_cast<SndID>(id), 0, 0, -1);
                 m_snd.setPos(&hit);

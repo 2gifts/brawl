@@ -938,9 +938,9 @@ __dt__69soModuleAccesserBuilder<42wnPopoIceBergWindModuleAccesserBuildConfig>Fv 
 __dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,3,0,27soCollisionAttackModuleImpl,1,0,1>>Fv = .text:0x00020888; // type:function size:0x84
 __dt__30wnPopoIceBergWindParamAccesserFv = .text:0x0002090C; // type:function size:0x60
 fn_105_2096C = .text:0x0002096C; // type:function size:0x2CC
-fn_105_20C38 = .text:0x00020C38; // type:function size:0x1E0
+updateNodeSRT__17wnPopoIceBergWindFv = .text:0x00020C38; // type:function size:0x1E0
 notifyEventCollisionAttackCheck__17wnPopoIceBergWindFUl = .text:0x00020E18; // type:function size:0x18
-fn_105_20E30 = .text:0x00020E30; // type:function size:0x194
+syncCapsuleSRT__17wnPopoIceBergWindFiPC5Vec3f = .text:0x00020E30; // type:function size:0x194
 deactivateDescendantForce__61wnWeaponBuilder<42wnPopoIceBergWindModuleAccesserBuildConfig>Fv = .text:0x00020FC4; // type:function size:0xAC
 @64@__dt__61wnWeaponBuilder<42wnPopoIceBergWindModuleAccesserBuildConfig>Fv = .text:0x00021070; // type:function size:0x8
 @144@__dt__61wnWeaponBuilder<42wnPopoIceBergWindModuleAccesserBuildConfig>Fv = .text:0x00021078; // type:function size:0x8

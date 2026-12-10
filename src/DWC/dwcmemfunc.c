@@ -16,11 +16,16 @@ void DWCi_SetMemFunc(DWCAlloc alloc, DWCFree free) {
 }
 
 void* DWC_Alloc(int kind, u32 size) {
+    void* result;
     DWCAllocationHeader* header = (DWCAllocationHeader*)lbl_805A0F5C(kind, size + 32, 32);
-    if (header == NULL) return NULL;
-    header->magic = 0x4457434D;
-    header->size = size;
-    return header + 1;
+    if (header == NULL) {
+        result = NULL;
+    } else {
+        header->magic = 0x4457434D;
+        header->size = size;
+        result = header + 1;
+    }
+    return result;
 }
 
 void* DWC_AllocEx(int kind, u32 size, int alignment) {

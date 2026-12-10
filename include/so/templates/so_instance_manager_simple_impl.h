@@ -163,7 +163,7 @@ U soInstanceManagerSimple<T, U>::castUnitType<X>::cast(X& elm, s32 id) {
     return U(const_cast<T&>(elm), id);
 }
 
-#ifdef SO_TEMPLATE_WEAK_510C4
+#if defined(SO_TEMPLATE_WEAK_510C4) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
 // The simple manager's contain test searches its array for a record with the id through a by-value comparator
 // (one-byte object). HYPOTHESIS: names; the out-of-line search is fn_27_55320 of sora_melee.
 template <class U>

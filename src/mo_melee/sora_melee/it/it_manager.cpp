@@ -231,7 +231,7 @@ BaseItem* itManager::createItemInstance(itCreate* create) {
     BaseItem* created;
     if (itManagerField<u8>(this, 0x14A2) != 0) {
         if (m_itemArrayList3.size() <= 0) {
-            int kind, variation, group, lotKind;
+            int group, kind, variation, lotKind;
             BaseItem* old = findLowPriorityItemInstance();
             if (old == NULL) {
                 return NULL;
@@ -245,7 +245,11 @@ BaseItem* itManager::createItemInstance(itCreate* create) {
             } else {
                 group = lbl_27_rodata_50D8[kind];
             }
-            lotKind = (kind == 0x2A) ? old->getLotCreateItKind() : -1;
+            if (kind == 0x2A) {
+                lotKind = old->getLotCreateItKind();
+            } else {
+                lotKind = -1;
+            }
             old->reqLostEffect();
             if (kind == 0x37) {
                 itManagerField<int>(this, 0x1480) = itManagerField<int>(this, 0x1490);
@@ -700,6 +704,9 @@ float itManager::getLotValue(float base, int kind) {
         if (valid && kind != 0x46) {
             int category;
             switch (kind) {
+            case 0x46:
+                category = 2;
+                break;
             case 0xB:
             case 0x17:
             case 0x33:
@@ -715,13 +722,13 @@ float itManager::getLotValue(float base, int kind) {
                     group = lbl_27_data_71BF0[kind];
                 }
                 switch (group) {
+                case 5:
+                    category = 2;
+                    break;
                 case 0:
                 case 1:
                 case 8:
                     category = 0;
-                    break;
-                case 5:
-                    category = 2;
                     break;
                 default:
                     category = 3;
@@ -730,20 +737,20 @@ float itManager::getLotValue(float base, int kind) {
                 break;
             }
             }
-            if (category == 1 || category == 0) {
-                if (category == 0) {
-                    if (5 < itManagerField<int>(this, 0xFF8) + itManagerField<int>(this, 0x1000)) {
-                        return 0.0f;
-                    }
+            switch (category) {
+            case 0:
+                if (itManagerField<int>(this, 0xFF8) + itManagerField<int>(this, 0x1000) > 5) {
+                    return 0.0f;
                 }
-                if (8 < itManagerField<int>(this, 0xFFC) + itManagerField<int>(this, 0x1000) + itManagerField<int>(this, 0xFF8)) {
+            case 1:
+                if (itManagerField<int>(this, 0xFF8) + itManagerField<int>(this, 0xFFC) + itManagerField<int>(this, 0x1000) > 8) {
                     return 0.0f;
                 }
             }
         }
     }
     float result = 0.0f;
-    if (0.0f < base) {
+    if (base > 0.0f) {
         bool valid = false;
         if (kind > -1 && kind < NUM_IT_KINDS) {
             valid = true;
@@ -1270,24 +1277,22 @@ void itManager::removeItemArchive(int archiveType) {
 // Starts loading the generator archive for a stage sheet (unless the manager is in a state that skips it) and returns
 // it; an archive that is already queued is returned as is unless it has been flagged for removal.
 itGenArchive* itManager::preloadItemGenArchive(itGenSheetKind sheet, int unk) {
-    itGenArchive* archive;
     if ((u32)(itManagerField<int>(this, 0x4C) - 3) <= 1) {
-        archive = NULL;
-    } else {
-        itGenSheetKind target = sheet;
-        archive = findGenArchive(m_genArchiveArrayList, target);
-        if (archive == NULL) {
-            itGenArchive* created = new itGenArchive(sheet, getGenArchiveLoadPathFromStepID(sheet), unk);
-            if (created == NULL) {
-                archive = NULL;
-            } else {
-                archive = created;
-                m_genArchiveArrayList.push(archive);
-            }
-        } else if (archive->m_16 != 0) {
-            archive = NULL;
-        }
+        return NULL;
     }
+    itGenSheetKind target = sheet;
+    itGenArchive* archive = findGenArchive(m_genArchiveArrayList, target);
+    if (archive != NULL) {
+        if (archive->m_16 != 0) {
+            return NULL;
+        }
+        return archive;
+    }
+    archive = new (Heaps::ItemResource) itGenArchive(sheet, getGenArchiveLoadPathFromStepID(sheet), unk);
+    if (archive == NULL) {
+        return NULL;
+    }
+    m_genArchiveArrayList.push(archive);
     return archive;
 }
 
