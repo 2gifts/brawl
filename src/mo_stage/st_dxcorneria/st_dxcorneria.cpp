@@ -1390,7 +1390,7 @@ void grDxCorneriaBeam::resetBeam() {
     m_hit = false;
 }
 
-void grDxCorneriaBeam::onInflict(soCollisionLog* collisionLog, u32 flags, float power) {
+void grDxCorneriaBeam::onInflict(const soCollisionLog* collisionLog, u32 flags, float power) {
     Yakumono* yakumono = m_yakumono;
     if (yakumono != NULL) {
         if (flags & 8) {
