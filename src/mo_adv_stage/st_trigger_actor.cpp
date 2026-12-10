@@ -1,103 +1,27 @@
+#define ST_ADVENTURE2_IMPL
 #include <sora_adv_stage/gr_adventure_move4_ground.h>
 #include <sora_adv_stage/gr_adventure_notify_gimmick_trigger_status.h>
 #include <sora_adv_stage/st_adventure2.h>
+#include <sora_adv_stage/st_trigger_actor.h>
 #include <st/st_trigger.h>
 #include <it/it_manager.h>
 #include <it/item.h>
 #include <so/so_array.h>
 #include <types.h>
 
-class stActTriggerStepJump : public stTriggerCB {
-public:
-    u32 unk8;
-    char _spacerC[8];
-    bool unk14;
-    char _spacer15[3];
-    float unk18;
-
-    virtual ~stActTriggerStepJump();
-    virtual void userProc();
-};
-
-class stActTriggerScrollLockOn : public stTriggerCB {
-public:
-    virtual ~stActTriggerScrollLockOn();
-};
-
-class stActTriggerForceScrollOn : public stTriggerCB {
-public:
-    virtual ~stActTriggerForceScrollOn();
-};
-
-class stActTriggerCameraDemo : public stTriggerCB {
-public:
-    virtual ~stActTriggerCameraDemo();
-};
-
-class stActTriggerMotionPathMove4Start : public stTriggerCB {
-public:
-    u32 unk8;
-    grAdventureMove4Ground* unkC;
-    u8 unk10;
-
-    virtual ~stActTriggerMotionPathMove4Start();
-    virtual void userProc();
-};
-
-class stActTriggerMotionPathMove4Stop : public stTriggerCB {
-public:
-    u32 unk8;
-    grAdventureMove4Ground* unkC;
-    u8 unk10;
-
-    virtual ~stActTriggerMotionPathMove4Stop();
-    virtual void userProc();
-};
-
-class stActTriggerCreateItem : public stTriggerCB {
-public:
-    virtual ~stActTriggerCreateItem();
-};
-
-// HYPOTHESIS: the fixed item record of the trigger, only the fields userProc uses.
-struct stActTriggerCreateFixedItemData {
-    Vec3f m_pos;           // 0x0
-    itGenId m_genId;       // 0xC
-    char _10[4];
-    u8 m_renderPriority;   // 0x14
-};
-
-class stActTriggerCreateFixedItem : public stTriggerCB {
-public:
-    u32 unk8;
-    stActTriggerCreateFixedItemData* m_data; // 0xC
-    itGenSheetKind m_sheetKind;               // 0x10
-
-    virtual ~stActTriggerCreateFixedItem();
-    virtual void userProc();
-};
-
-class stActTriggerQuake : public stTriggerCB {
-public:
-    virtual ~stActTriggerQuake();
-};
-
-class stActTriggerEffect : public stTriggerCB {
-public:
-    u32 unk8;
-    char _spacerC[4];
-    bool unk10;
-    char _spacer11[3];
-    float unk14;
-
-    virtual ~stActTriggerEffect();
-    virtual void userProc();
-};
-
-class stActTriggerStockReset : public stTriggerCB {
-public:
-    virtual ~stActTriggerStockReset();
-};
+#include <ef/ef_screen.h>
+#include <ef/ef_screen_handle.h>
+#include <gr/gr_gimmick_motion_path.h>
+#include <cm/cm_camera_controller.h>
+#include <ft/ft_manager.h>
+#include <nw4r/g3d/g3d_resfile.h>
+#include <sr/sr_common.h>
+#include <gf/gf_3d_scene.h>
+#include <snd/snd_system.h>
+#include <string.h>
+#include <so/so_array_vector_calculator.h>
+#include <em/em_manager.h>
+#include <st/stage.h>
 
 void stActTriggerStepJump::userProc() {
     unk14 = true;
@@ -152,68 +76,26 @@ stActTriggerScrollLockOn::~stActTriggerScrollLockOn() { }
 
 stActTriggerStepJump::~stActTriggerStepJump() { }
 
-#include <ef/ef_screen.h>
-#include <ef/ef_screen_handle.h>
-#include <gr/gr_gimmick_motion_path.h>
-#include <cm/cm_camera_controller.h>
-#include <ft/ft_manager.h>
-#include <nw4r/g3d/g3d_resfile.h>
-#include <sr/sr_common.h>
-#include <gf/gf_3d_scene.h>
-#include <snd/snd_system.h>
-#include <string.h>
-#include <so/so_array_vector_calculator.h>
-// TODO: clean up, give variables real names
-namespace jj_E824 {
+extern emManager* g_emManager;
+// HYPOTHESIS: the stage instance of the adventure mode (an unnamed .bss word of the module).
+extern stAdventure2* lbl_40_bss_15C;
+extern const float lbl_40_rodata_14C;
+extern const float lbl_40_rodata_120[];
+// stTrigger member in sora_melee whose name is not known: it makes the trigger observe the given trigger.
+extern "C" void fn_27_234660(stTrigger* trigger, stTrigger* target);
 
-extern "C" {
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-void* fn_40_EA7C(void*, int, void*);
-void setValidEdgeCallback__9stTriggerFP10gfCallBack(void*, void*);
-}
-
-extern int lbl_40_data_2280;
-
-struct Obj {
-    int unk0;
-    void* unk4;
-    int unk8;
-    int unkC;
-    void* unk10;
-    u8 unk14;
-    u8 unk15;
-    void* unk18;
-    void* unk1C;
-};
-
-extern "C" Obj* fn_40_E824(Obj* self, int arg1, void* arg2, s8 arg3) {
-    u8 kind;
-    void* p;
-
-    self->unk0 = 0;
-    self->unk8 = 0x15;
-    self->unk4 = &lbl_40_data_2280;
-    self->unkC = arg1;
-    self->unk10 = arg2;
-    self->unk14 = 0;
-    self->unk15 = arg3;
-    self->unk18 = 0;
-    kind = ((u8*)arg2)[7];
+stActTriggerScrollLockOn::stActTriggerScrollLockOn(stAdventure2* stage, grGimmickLockZone* data, bool isCameraLock) :
+    stActTriggerKind(0x15), m_stage(stage), m_data(data), m_isLocked(0), m_isCameraLock(isCameraLock), m_unlockTrigger(NULL) {
+    u8 kind = data->m_unlockKind;
     if (kind == 0) {
-        self->unk18 = g_stTriggerMng->createTrigger((Gimmick::AreaKind)0x15, -1);
+        m_unlockTrigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x15), -1);
     } else if (kind == 1) {
-        self->unk18 = g_stTriggerMng->createTrigger((Gimmick::AreaKind)0x15, -1);
+        m_unlockTrigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x15), -1);
     } else {
-        self->unk18 = g_stTriggerMng->createTrigger((Gimmick::AreaKind)0x15, (stTriggerData*)((u8*)arg2 + 0x14));
+        m_unlockTrigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x15), &data->m_unlockTrigger);
     }
-    p = __nw__FUlQ25Heaps8HeapType(0x48, 0xF);
-    if (p != 0) {
-        p = fn_40_EA7C(p, self->unkC, self->unk10);
-    }
-    self->unk1C = p;
-    setValidEdgeCallback__9stTriggerFP10gfCallBack(self->unk18, p);
-    return self;
-}
+    m_unlockCB = new (Heaps::StageInstance) stActTriggerScrollLockOff(m_stage, m_data);
+    m_unlockTrigger->setValidEdgeCallback(m_unlockCB);
 }
 
 // TODO: clean up, give variables real names
@@ -366,7 +248,7 @@ struct StageMgr {
 extern "C" {
 void* getInstance__9emManagerFv();
 void removeEnemyAll__9emManagerFv(void*);
-void fn_40_50DC(void* self, u8 id);
+void changeCamearaMeleeMode__12stAdventure2FUl(void* self, u8 id);
 void fn_40_51F4(void* self, u8 id);
 void fn_40_7CAC(void* self);
 void setParamPattern__9ftManagerFi(void* self, s32 val);
@@ -388,7 +270,7 @@ void fn_40_E914(StageMgr* self) {
         removeEnemyAll__9emManagerFv(getInstance__9emManagerFv());
     }
     if (self->unk15 == 0) {
-        fn_40_50DC(self->unkC, self->unk10->b4);
+        changeCamearaMeleeMode__12stAdventure2FUl(self->unkC, self->unk10->b4);
     } else {
         fn_40_51F4(self->unkC, self->unk10->b4);
     }
@@ -415,539 +297,262 @@ void fn_40_E914(StageMgr* self) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_EC34 {
-typedef unsigned char u8;
+stActTriggerScrollLockOff::~stActTriggerScrollLockOff() { }
 
-struct Base4 {
-    unsigned int value;
-};
-
-struct CastObject : Base4 {
-    virtual void f0();
-    virtual ~CastObject();
-};
-
-extern "C" {
-extern u8 lbl_40_data_11A0[];
-extern u8 __RTTI__11stTriggerCB[];
-extern u8 __RTTI__10gfCallBack[];
-
-void __dl__FPv(void*);
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-
-void* fn_40_EC34(u8* self, int deleting)
-{
-    if (self) {
-        if (self) {
-            *reinterpret_cast<void**>(self + 4) = lbl_40_data_11A0;
-            if (__dynamic_cast(*reinterpret_cast<void**>(self), 4,
-                               __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0)) {
-                delete static_cast<CastObject*>(
-                    __dynamic_cast(*reinterpret_cast<void**>(self), 4,
-                                   __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0));
-            }
-        }
-
-        if (deleting > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_ED00 {
-extern "C" {
-extern void* g_sndSystem;
-extern void* lbl_40_bss_15C;
-extern const float lbl_40_rodata_14C;
-void playSE__9sndSystemF5SndIDiiii(void*, int, int, int, int, int);
-void fn_40_6FEC(void* self);
-
-void fn_40_ED00(void* self) {
-    char* s = (char*)self;
-    char* p = *(char**)(s + 0x10);
-    if ((unsigned char)p[5] != 0) {
-        playSE__9sndSystemF5SndIDiiii(g_sndSystem, 0x227c, -1, 0, 0, -1);
-        *(unsigned char*)(s + 0x18) = 3;
-        *(unsigned char*)(s + 0x19) = 3;
-        *(float*)(s + 0x14) = lbl_40_rodata_14C;
-        *(unsigned char*)(s + 0x1a) = 0;
+void stActTriggerScrollLockOff::userProc() {
+    if (m_data->m_playSE) {
+        g_sndSystem->playSE(static_cast<SndID>(0x227C), -1, 0, 0, -1);
+        m_state = 3;
+        m_step = 3;
+        m_frame = lbl_40_rodata_14C;
+        m_isStarted = 0;
     } else {
-        *(unsigned char*)(s + 0x18) = 9;
+        m_state = 9;
     }
-    *(unsigned char*)(s + 0x1b) = 1;
-    fn_40_6FEC(lbl_40_bss_15C);
-}
-}
+    m_isEnd = 1;
+    lbl_40_bss_15C->unResistCameraSubjectOnPositionCenter();
 }
 
-// TODO: clean up, give variables real names
-namespace jj_ED98 {
-
-struct Handle {
-    u8 value;
+// The fill handle is passed to efScreen as a one-byte aggregate (a pointer to a copy).
+struct stActTriggerFillHandle {
+    s8 value;
 };
+extern "C" void requestFill__8efScreenF14efScreenHandlefP8_GXColor(efScreen*, stActTriggerFillHandle, GXColor*, float);
+extern "C" void cancelFill__8efScreenFP14efScreenHandlef(efScreen*, stActTriggerFillHandle, float);
 
-struct Owner {
-    char pad[0x1b8];
-    u8 flag;
-};
-
-struct Data {
-    char pad[5];
-    u8 flag;
-    char pad2[6];
-    char key[1];
-};
-
-struct Self {
-    char pad[12];
-    Owner* owner;
-    Data* data;
-    float timer;
-    u8 state;
-    u8 index;
-    u8 started;
-    u8 pending;
-    s8 handle;
-    GXColor colors[5];
-    char padding[3];
-    float times[1];
-};
-
-extern "C" {
-extern const float lbl_40_rodata_120[];
-extern float g_stGameFrame;
-extern void* g_ftManager;
-extern void* g_stTriggerMng;
-
-void requestFill__8efScreenF14efScreenHandlefP8_GXColor(efScreen*, Handle, GXColor*, float);
-void cancelFill__8efScreenFP14efScreenHandlef(efScreen*, Handle, float);
-void fn_40_533C(void*);
-void fn_40_7CF8(void*);
-void setParamPattern__9ftManagerFi(void*, int);
-void* getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(void*, void*);
-void setObserveFlag__9stTriggerFb(void*, int);
-}
-
-extern "C" void fn_40_ED98(Self* s) {
+void stActTriggerScrollLockOff::updateEnd() {
     const float* c = lbl_40_rodata_120;
 
-    if (s->data->flag) {
-        switch (s->state) {
+    if (m_data->m_playSE) {
+        switch (m_state) {
         case 0:
-            if (!s->started && !s->owner->flag) {
-                u8 index = s->index;
-                float time = s->times[index];
-                GXColor color = s->colors[index];
-                s->handle = (unsigned int)g_efScreen->requestFill(time, 7, 0, &color) >> 24;
-                s->started = 1;
+            if (!m_isStarted && !m_stage->m_unk1B8) {
+                u8 step = m_step;
+                float frames = m_frames[step];
+                GXColor color = m_colors[step];
+                m_fillHandle = static_cast<u32>(g_efScreen->requestFill(frames, 7, 0, &color)) >> 24;
+                m_isStarted = 1;
             }
-            if (s->timer > c[26]) {
-                s->index++;
-                s->state++;
-                s->timer = c[11];
-                s->started = 0;
+            if (m_frame > c[26]) {
+                m_step++;
+                m_state++;
+                m_frame = c[11];
+                m_isStarted = 0;
             }
             break;
 
         case 1:
         case 8:
-            if (!s->started && !s->owner->flag) {
-                if (((efScreenHandle*)&s->handle)->isValid()) {
-                    u8 index = s->index;
-                    float time = s->times[index];
-                    Handle h = { s->handle };
-                    GXColor color = s->colors[index];
-                    requestFill__8efScreenF14efScreenHandlefP8_GXColor(g_efScreen, h, &color, time);
+            if (!m_isStarted && !m_stage->m_unk1B8) {
+                if (reinterpret_cast<efScreenHandle*>(&m_fillHandle)->isValid()) {
+                    u8 step = m_step;
+                    float frames = m_frames[step];
+                    stActTriggerFillHandle handle = { m_fillHandle };
+                    GXColor color = m_colors[step];
+                    requestFill__8efScreenF14efScreenHandlefP8_GXColor(g_efScreen, handle, &color, frames);
                 } else {
-                    u8 index = s->index;
-                    float time = s->times[index];
-                    GXColor color = s->colors[index];
-                    s->handle = (unsigned int)g_efScreen->requestFill(time, 7, 0, &color) >> 24;
+                    u8 step = m_step;
+                    float frames = m_frames[step];
+                    GXColor color = m_colors[step];
+                    m_fillHandle = static_cast<u32>(g_efScreen->requestFill(frames, 7, 0, &color)) >> 24;
                 }
-                s->started = 1;
+                m_isStarted = 1;
             }
-            if (s->timer > s->times[s->index]) {
-                s->index++;
-                s->state++;
-                s->timer = c[11];
-                s->started = 0;
+            if (m_frame > m_frames[m_step]) {
+                m_step++;
+                m_state++;
+                m_frame = c[11];
+                m_isStarted = 0;
             }
             break;
 
         case 2:
-            if (!s->started && !s->owner->flag) {
-                u8 index = s->index;
-                float time = s->times[index];
-                Handle h = { s->handle };
-                GXColor color = s->colors[index];
-                requestFill__8efScreenF14efScreenHandlefP8_GXColor(g_efScreen, h, &color, time);
-                s->started = 1;
+            if (!m_isStarted && !m_stage->m_unk1B8) {
+                u8 step = m_step;
+                float frames = m_frames[step];
+                stActTriggerFillHandle handle = { m_fillHandle };
+                GXColor color = m_colors[step];
+                requestFill__8efScreenF14efScreenHandlefP8_GXColor(g_efScreen, handle, &color, frames);
+                m_isStarted = 1;
             }
             break;
 
         case 4:
         case 6:
-            if (!s->started && !s->owner->flag) {
-                if (((efScreenHandle*)&s->handle)->isValid()) {
-                    Handle h = { s->handle };
-                    cancelFill__8efScreenFP14efScreenHandlef(g_efScreen, h, c[28]);
-                    s->handle = -1;
+            if (!m_isStarted && !m_stage->m_unk1B8) {
+                if (reinterpret_cast<efScreenHandle*>(&m_fillHandle)->isValid()) {
+                    stActTriggerFillHandle handle = { m_fillHandle };
+                    cancelFill__8efScreenFP14efScreenHandlef(g_efScreen, handle, c[28]);
+                    m_fillHandle = -1;
                 }
-                s->started = 1;
+                m_isStarted = 1;
             }
-            if (s->timer > s->times[s->index]) {
-                u8 state = s->state + 1;
-                s->started = 0;
-                s->state = state;
-                s->timer = c[11];
+            if (m_frame > m_frames[m_step]) {
+                u8 state = m_state + 1;
+                m_isStarted = 0;
+                m_state = state;
+                m_frame = c[11];
             }
             break;
 
         case 3:
         case 5:
-            if (!s->started && !s->owner->flag) {
-                if (((efScreenHandle*)&s->handle)->isValid()) {
-                    Handle h = { s->handle };
-                    GXColor color = s->colors[s->index];
-                    requestFill__8efScreenF14efScreenHandlefP8_GXColor(g_efScreen, h, &color, c[28]);
+            if (!m_isStarted && !m_stage->m_unk1B8) {
+                if (reinterpret_cast<efScreenHandle*>(&m_fillHandle)->isValid()) {
+                    stActTriggerFillHandle handle = { m_fillHandle };
+                    GXColor color = m_colors[m_step];
+                    requestFill__8efScreenF14efScreenHandlefP8_GXColor(g_efScreen, handle, &color, c[28]);
                 } else {
-                    GXColor color = s->colors[s->index];
-                    s->handle = (unsigned int)g_efScreen->requestFill(c[28], 7, 0, &color) >> 24;
+                    GXColor color = m_colors[m_step];
+                    m_fillHandle = static_cast<u32>(g_efScreen->requestFill(c[28], 7, 0, &color)) >> 24;
                 }
-                s->started = 1;
+                m_isStarted = 1;
             }
-            if (s->timer > s->times[s->index]) {
-                u8 state = s->state + 1;
-                s->started = 0;
-                s->state = state;
-                s->timer = c[11];
+            if (m_frame > m_frames[m_step]) {
+                u8 state = m_state + 1;
+                m_isStarted = 0;
+                m_state = state;
+                m_frame = c[11];
             }
             break;
 
         case 7: {
-            u8 index = s->index + 1;
-            s->state++;
-            s->index = index;
-            s->timer = c[11];
-            s->started = 0;
+            u8 step = m_step + 1;
+            m_state++;
+            m_step = step;
+            m_frame = c[11];
+            m_isStarted = 0;
             break;
         }
 
         case 9: {
-            if (!s->owner->flag) {
-                Handle h = { s->handle };
-                cancelFill__8efScreenFP14efScreenHandlef(g_efScreen, h, c[14]);
-                s->handle = -1;
+            if (!m_stage->m_unk1B8) {
+                stActTriggerFillHandle handle = { m_fillHandle };
+                cancelFill__8efScreenFP14efScreenHandlef(g_efScreen, handle, c[14]);
+                m_fillHandle = -1;
             }
-            u8 state = s->state + 1;
-            s->started = 0;
-            s->state = state;
-            s->timer = c[11];
+            u8 state = m_state + 1;
+            m_isStarted = 0;
+            m_state = state;
+            m_frame = c[11];
             break;
         }
         }
     }
 
-    if (s->pending) {
-        fn_40_533C(s->owner);
-        setParamPattern__9ftManagerFi(g_ftManager, 1);
-        void* p = getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(g_stTriggerMng, s->data->key);
-        if (p) {
-            setObserveFlag__9stTriggerFb(p, 1);
+    if (m_isEnd) {
+        m_stage->changeCamearaAdventureMode();
+        g_ftManager->setParamPattern(1);
+        stTrigger* trigger = g_stTriggerMng->getAdvTriggerFromID(&m_data->m_endTrigger);
+        if (trigger != NULL) {
+            trigger->setObserveFlag(true);
         }
-        fn_40_7CF8(s->owner);
-        s->pending = 0;
+        m_stage->notifyScrollLockEnd();
+        m_isEnd = 0;
     }
 
-    float time = s->timer;
-    float delta = g_stGameFrame;
-    s->timer = time + delta;
+    float frame = m_frame;
+    float delta = g_stGameFrame.m_frameDelta;
+    m_frame = frame + delta;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_F2C8 {
-struct Obj {
-    char pad[0x0C];
-    void* state;
-    char pad2[0x0C];
-    unsigned char flag;
-    float value;
-};
-
-extern const float lbl_40_rodata_14C;
-
-extern "C" void fn_40_F2C8(Obj* p) {
-    if (*(int*)((char*)p->state + 0x52C) == 2)
+void stActTriggerForceScrollOn::userProc() {
+    if (m_stage->m_unk52C == 2) {
         return;
-    if (p->flag != 0)
+    }
+    if (m_state != 0) {
         return;
-    p->flag = 1;
-    p->value = lbl_40_rodata_14C;
+    }
+    m_state = 1;
+    m_frame = lbl_40_rodata_14C;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_F2FC {
-
-struct Stage_base { char pad[0x3c]; };
-#define V(name) virtual void name();
-class Stage : public Stage_base {
-public:
-    V(processDefault) V(processBegin) V(fn_40_2024) V(processUpdate)
-    V(processPreMapCorrection) V(processMapCorrection) V(processFixPosition)
-    V(processPreCollision) V(processCollision) V(processCatch) V(processHit)
-    V(processCamera) V(fn_40_21B8) V(processEffect) V(processGameProc)
-    V(fn_40_222C) V(renderPre) V(fn_40_8A84) V(renderXlu) V(processDebug)
-    V(renderDebug) V(init) V(fn_40_12F8) V(fn_40_D24) V(createObjPokeTrainer)
-    V(fn_40_5098) V(fn_40_50A0) V(fn_40_50BC) V(getPokeTrainerDrawLayer__5StageFv) V(fn_40_8B28)
-    V(fn_40_7D94) V(fn_40_8154) V(fn_40_80AC) V(fn_40_8160) V(fn_40_8478)
-    V(initializeStage) V(closeStage) V(renderDebugPositions) V(fn_40_45C)
-    V(process) V(fn_40_7D44) V(debugCollision) V(fn_40_6FF4) V(getDefaultLightSetIndex__5StageFv)
-    V(getZoneLightSetIndex) V(getScrollDir__5StageFP5Vec3f) V(clearCameraParam) V(fn_40_6C6C)
-    V(fn_40_464) V(fn_40_5EC) V(fn_40_990) V(fn_40_A7C) V(fn_40_B98)
-    V(getFighterStartPos) V(fn_40_6050) V(isReStartSamePoint) V(getPokeTrainerStartPos)
-    V(getItemPosCount) V(getItemPos) V(getRandItemPos) V(getKirifudaPos)
-    V(getKirifudaAngle) V(getKirifudaScale) V(getKirifudaModelType)
-    V(getPokeTrainerPosCount) V(getPokeTrainerPos) V(fn_40_7034) V(fn_40_70B4)
-    V(getEnableZ) V(getBgmID__5StageFv) V(fn_40_76F8) V(fn_40_76E0) V(getBgmOptionID__5StageFv)
-    V(isBgmChange__5StageFv) V(getBgmChangeID__5StageFPUlPf) V(setBgmChange__5StageFfbUl) V(fn_40_774C) V(fn_40_77DC)
-    V(fn_40_783C) V(setFrameRuleTime__5StageFf) V(getFrameRuleTime__5StageFv) V(notifyTimmingGameStart) V(isEnd)
-    V(isEventEnd) V(enableDevil) V(disableDevil) V(isDevil) V(setDevilScrool)
-    V(getLucarioFinalTechniquePosition) V(startAppear) V(setAppearKind)
-};
-struct grYakumono_base { char pad[0x3c]; };
-class grYakumono : public grYakumono_base {
-public:
-    V(slot0) V(slot1) V(slot2) V(slot3) V(slot4) V(slot5) V(slot6) V(slot7)
-    V(slot8) V(slot9) V(slot10) V(slot11) V(slot12) V(slot13) V(slot14)
-    V(slot15) V(slot16) V(slot17) V(slot18) V(slot19) V(slot20) V(slot21)
-    V(slot22) V(slot23) V(slot24) V(slot25) V(slot26) V(slot27) V(slot28)
-    V(slot29) V(slot30) V(slot31) V(slot32) V(slot33) V(slot34) V(slot35)
-    V(slot36) V(slot37) V(slot38) V(slot39) V(slot40) V(slot41) V(slot42)
-    V(slot43) V(slot44) V(slot45) V(slot46) V(slot47) V(slot48) V(slot49)
-    V(slot50) V(slot51) V(slot52) V(slot53)
-    V(setNodeVisibilityAll) V(isNodeVisible) V(setNodeCollision)
-    V(setNodeCollision_2) V(getNodeScale) V(getNodeScale_2)
-    V(slot60) V(slot61) V(slot62) V(slot63) V(slot64)
-    V(setMotionRatio) V(setMotionFrame) V(getMotionFrame) V(setMotionLoop)
-    V(setMatAlphaMul) V(setMatAlpha) V(updateG3dProcCalcWorld)
-    V(slot72) V(slot73) V(slot74)
-    V(setTransparencyFlag) V(updateCallback) V(fixedPosition)
-    V(setTgtNode) V(getTgtNode) V(setGimmickData) V(getGimmickData)
-    V(changeNodeAnim) V(createFadeVisibleProduction)
-    V(createSoundEffectVisibleProductionForExcel)
-    V(createEffectVisibleProductionForExcel)
-    V(slot86) V(slot87) V(slot88) V(getTransparencyFlag) V(slot90)
-};
-struct grGimmickWarpZone_base { char pad[0x3c]; };
-class grGimmickWarpZone : public grGimmickWarpZone_base {
-public:
-    V(processDefault) V(processBegin) V(processAnim) V(processUpdate)
-    V(processPreMapCorrection) V(processMapCorrection) V(processFixPosition__19grAdventureWarpZoneFv)
-    V(processPreCollision) V(processCollision) V(processCatch) V(processHit)
-    V(processCamera) V(processFixCamera) V(processEffect) V(processGameProc)
-    V(processEnd) V(renderPre) V(renderOpa) V(renderXlu) V(processDebug)
-    V(renderDebug) V(init) V(__dt__19grAdventureWarpZoneFv) V(update) V(loadGroundData)
-    V(bindData) V(setupMelee) V(setVisibility) V(setVisibilityByClipping)
-    V(setVisibilityAttachedEffect) V(receiveCollMsg) V(receiveCollMsg_Landing)
-    V(receiveCollMsg_Heading) V(receiveCollMsg_Wall) V(receiveCollMsg_Attack)
-    V(unloadData) V(getModelCount) V(startup) V(setNode) V(setStageData)
-    V(getStageData) V(initStageData) V(setMdlIndex) V(getMdlIndex)
-    V(isEnableCalcCollision) V(enableCalcCollision) V(disableCalcCollision)
-    V(getNodeIndex) V(getNodePosition) V(getNodePosition_2)
-    V(getNodeMatrix) V(getNodeMatrix_2) V(setNodeVisibility)
-    V(setNodeVisibility_2) V(setNodeVisibilityAll) V(isNodeVisible)
-    V(setNodeCollision) V(setNodeCollision_2) V(getNodeScale) V(getNodeScale_2)
-    V(setValid) V(setValidAttachedEffect) V(setInitializeFlag)
-    V(setInitializeInfo) V(getInitializeInfo) V(setMotionRatio)
-    V(setMotionFrame) V(getMotionFrame) V(setMotionLoop)
-    V(setMatAlphaMul) V(setMatAlpha) V(updateG3dProcCalcWorld)
-    V(preExit) V(adventureEventGetItem) V(invalidatedByCameraClipping)
-    V(setTransparencyFlag) V(updateCallback) V(fixedPosition)
-    V(setTgtNode) V(getTgtNode) V(setGimmickData) V(getGimmickData)
-    V(changeNodeAnim) V(createFadeVisibleProduction)
-    V(createSoundEffectVisibleProductionForExcel)
-    V(createEffectVisibleProductionForExcel)
-    V(setSimpleEffectVisibleProduction)
-    V(dbDispInvalidatedByCameraClippingSphere) V(setTransparency)
-    V(getTransparencyFlag) V(onDamage)
-};
-#undef V
-
-extern float g_stGameFrame;
-extern "C" void fn_40_4FE0(void*, Vec3f*);
-struct Params {
-    char pad[0x10];
-    float delay;
-};
-struct Self {
-    char pad[0x0c];
-    void* object;
-    grGimmickMotionPath* path;
-    grGimmickMotionPath* otherPath;
-    Params* params;
-    unsigned char state;
-    float frame;
-};
-extern "C" void fn_40_F2FC(Self* self) {
+void stActTriggerForceScrollOn::updateBegin() {
     Vec3f pos;
-    if (self->state == 1) {
-        float delta = g_stGameFrame;
-        self->frame += delta;
-        if (self->frame > self->params->delay) {
-            self->state = 2;
-            static_cast<stAdventure2*>(self->object)->changeCameraForceTargetMode(false);
-            self->path->startMove();
-            if (self->otherPath) {
-                self->otherPath->startMove();
-                pos = self->otherPath->getPos();
-                fn_40_4FE0(self->object, &pos);
+    if (m_state == 1) {
+        float delta = g_stGameFrame.m_frameDelta;
+        m_frame += delta;
+        if (m_frame > m_data->m_delay) {
+            m_state = 2;
+            m_stage->changeCameraForceTargetMode(false);
+            m_path->startMove();
+            if (m_rebirthPath) {
+                m_rebirthPath->startMove();
+                pos = m_rebirthPath->getPos();
+                m_stage->setRebirthPosForForceScroll(&pos);
             }
         }
     }
-    if (self->state == 2) {
-        pos = self->path->getPos();
-        static_cast<stAdventure2*>(self->object)->setCameraAdvCameraTarget(&pos);
-        if (self->otherPath) {
-            pos = self->otherPath->getPos();
-            fn_40_4FE0(self->object, &pos);
+    if (m_state == 2) {
+        pos = m_path->getPos();
+        m_stage->setCameraAdvCameraTarget(&pos);
+        if (m_rebirthPath) {
+            pos = m_rebirthPath->getPos();
+            m_stage->setRebirthPosForForceScroll(&pos);
         }
-        if (self->path->isMoveEnd()) {
-            self->state = 3;
+        if (m_path->isMoveEnd()) {
+            m_state = 3;
         }
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_F448 {
-extern "C" {
-extern void* g_stTriggerMng;
-void setTriggerFlag__12stTriggerMngFP13stTriggerData(void*, void*);
-void fn_40_533C(void*);
-void eraseActTrigger__12stTriggerMngFP11stTriggerCB(void*, void*);
-}
-
-extern "C" void fn_40_F448(char* self) {
-    if (*(unsigned char*)(self + 0x1c) != 3)
+void stActTriggerForceScrollOn::updateEnd() {
+    if (m_state != 3) {
         return;
-
-    setTriggerFlag__12stTriggerMngFP13stTriggerData(g_stTriggerMng,
-                                                   *(char**)(self + 0x18) + 8);
-    fn_40_533C(*(void**)(self + 0x0c));
-    eraseActTrigger__12stTriggerMngFP11stTriggerCB(g_stTriggerMng, self);
-    *(unsigned char*)(self + 0x1c) = 4;
-}
+    }
+    g_stTriggerMng->setTriggerFlag(&m_data->m_endTrigger);
+    m_stage->changeCamearaAdventureMode();
+    g_stTriggerMng->eraseActTrigger(this);
+    m_state = 4;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_F4B4 {
-struct State {
-    char pad[0x52C];
-    int step;
-};
-
-struct Obj {
-    char pad[0x0C];
-    State* state;
-    char pad2[0x0C];
-    unsigned char flag;
-    char pad3[3];
-    float value;
-};
-
-extern const float lbl_40_rodata_14C;
-
-extern "C" void fn_40_F4B4(Obj* p) {
-    if (p->state->step == 2)
+void stActTriggerCameraDemo::userProc() {
+    if (m_stage->m_unk52C == 2) {
         return;
-    if (p->flag != 0)
+    }
+    if (m_state != 0) {
         return;
-    p->flag = 1;
-    p->value = lbl_40_rodata_14C;
+    }
+    m_state = 1;
+    m_frame = lbl_40_rodata_14C;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_F4E8 {
-
-extern float g_stGameFrame;
-extern char* g_Stage;
-
-struct FighterFlags {
-    char pad[0x6c];
-    unsigned char flag : 1;
-};
-
-struct Self {
-    char pad[0xc];
-    void* object;
-    grGimmickMotionPath* path;
-    grGimmickMotionPath* otherPath;
-    void* params;
-    unsigned char state;
-    float frame;
-};
-
-extern "C" void fn_40_F4E8(Self* self) {
-    if (self->state == 1) {
-        float delta = g_stGameFrame;
-        float frame = self->frame + delta;
-        self->state = 2;
-        self->frame = frame;
+void stActTriggerCameraDemo::updateBegin() {
+    if (m_state == 1) {
+        float delta = g_stGameFrame.m_frameDelta;
+        float frame = m_frame + delta;
+        m_state = 2;
+        m_frame = frame;
         CameraController::getInstance()->changeInput(CameraController::Adventure);
-        static_cast<stAdventure2*>(self->object)->changeCameraForceTargetMode(true);
-        self->path->startMove();
-        self->otherPath->startMove();
+        m_stage->changeCameraForceTargetMode(true);
+        m_cameraPath->startMove();
+        m_targetPath->startMove();
     }
-    if (self->state == 2) {
-        Vec3f pos2;
+    if (m_state == 2) {
+        Vec3f target;
         Vec3f pos;
-        pos = self->path->getPos();
-        pos2 = self->otherPath->getPos();
-        static_cast<stAdventure2*>(self->object)->setDemoCameraParam(&pos, &pos2);
-        if (self->otherPath->isMoveEnd() || self->path->isMoveEnd()) {
-            self->state = 3;
+        pos = m_cameraPath->getPos();
+        target = m_targetPath->getPos();
+        m_stage->setDemoCameraParam(&pos, &target);
+        if (m_targetPath->isMoveEnd() || m_cameraPath->isMoveEnd()) {
+            m_state = 3;
         }
-        g_Stage[0xe9] = 0;
-        ((FighterFlags*)g_ftManager)->flag = 0;
+        g_Stage->unkE9 = false;
+        g_ftManager->unk6c_80 = false;
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_F628 {
-extern "C" {
-extern void* g_stTriggerMng;
-extern void* g_ftManager;
-extern char* g_Stage;
-void setTriggerFlag__12stTriggerMngFP13stTriggerData(void*, void*);
-void fn_40_50DC(void*, int);
-void eraseActTrigger__12stTriggerMngFP11stTriggerCB(void*, void*);
-void setFighterOperationStatusAll__9ftManagerFi(void*, int);
-}
-
-extern "C" void fn_40_F628(char* self) {
-    if (*(unsigned char*)(self + 0x1c) != 3) return;
-    
-    setTriggerFlag__12stTriggerMngFP13stTriggerData(g_stTriggerMng, (char*)*(char**)(self + 0x18) + 0x10);
-    fn_40_50DC(*(void**)(self + 0x0c), 0xff);
-    eraseActTrigger__12stTriggerMngFP11stTriggerCB(g_stTriggerMng, self);
-    
-    *(unsigned char*)(g_Stage + 0xe9) = 1;
-    *(unsigned char*)(g_Stage + 0x19e) = 1;
-    
-    setFighterOperationStatusAll__9ftManagerFi(g_ftManager, 1);
-    
-    *(unsigned char*)((char*)g_ftManager + 0x6c) |= 0x80;
-}
+void stActTriggerCameraDemo::updateEnd() {
+    if (m_state != 3) {
+        return;
+    }
+    g_stTriggerMng->setTriggerFlag(&m_data->m_endTrigger);
+    m_stage->changeCamearaMeleeMode(0xFF);
+    g_stTriggerMng->eraseActTrigger(this);
+    g_Stage->unkE9 = true;
+    g_Stage->unk19E = true;
+    g_ftManager->setFighterOperationStatusAll(1);
+    g_ftManager->unk6c_80 = true;
 }
 
 // TODO: clean up, give variables real names
@@ -973,32 +578,12 @@ void* fn_40_F6E8(void* self, void* item) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_F75C {
-class stTriggerData;
-class stTriggerMng {
-public:
-    bool getTriggerFlag(stTriggerData* data, bool b);
-};
-
-extern "C" {
-    extern stTriggerMng* g_stTriggerMng;
-    bool getTriggerFlag__12stTriggerMngFP13stTriggerDatab(stTriggerMng*, stTriggerData*, bool);
-
-    void fn_40_F75C(void* self) {
-        char* s = (char*)self;
-        if (getTriggerFlag__12stTriggerMngFP13stTriggerDatab(
-                g_stTriggerMng,
-                (stTriggerData*)((char*)(*(void**)(s + 0x10)) + 0xc),
-                false) == 1) {
-            *(int*)(s + 0xc) = 3;
-        } else {
-            if (*(int*)(s + 0xc) == 0) {
-                *(int*)(s + 0xc) = 1;
-            }
-        }
+void stActTriggerCreateItem::userProc() {
+    if (g_stTriggerMng->getTriggerFlag(&m_data->m_getTrigger, false) == true) {
+        m_state = 3;
+    } else if (m_state == 0) {
+        m_state = 1;
     }
-}
 }
 
 // TODO: clean up, give variables real names
@@ -1085,33 +670,8 @@ extern "C" int fn_40_F8E0(char* self, unsigned int id, unsigned char* out) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_F95C {
-struct Src {
-    int a;
-    int b;
-};
-
-struct Obj {
-    int m0;
-    void* m4;
-    int m8;
-    int mC;
-    int m10;
-    int m14;
-};
-
-extern "C" char lbl_40_data_2018[];
-
-extern "C" void fn_40_F95C(Obj* self, const Src* src, int x) {
-    self->m0 = 0;
-    self->m8 = 60;
-    self->m4 = lbl_40_data_2018;
-    self->mC = x;
-    self->m10 = src->a;
-    self->m14 = src->b;
-}
-}
+stActTriggerCreateFixedItem::stActTriggerCreateFixedItem(itGenSheetKind sheetKind, grGimmickFixedItem* data) :
+    stActTriggerKind(60), m_data(data), m_sheetKind(sheetKind) { }
 
 // TODO: clean up, give variables real names
 namespace jj_FAC4 {
@@ -1124,8 +684,8 @@ void initialize__16stScnObjCallBackFPQ34nw4r3g3d9ResAnmScn(void*, void*);
 void GetResAnmScnNumEntries__Q34nw4r3g3d7ResFileCFv(nw4r::g3d::ResFile*);
 int HasResAnmScn__Q34nw4r3g3d7ResFileCFv(nw4r::g3d::ResFile*);
 void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(void*, void*);
-void fn_40_FC34();
-void fn_40_FC38();
+void __ct__18stDifLightParamSetFv();
+void __ct__19stSpecLightParamSetFv();
 void* __construct_new_array(void*, void (*)(), void*, unsigned long, int);
 }
 
@@ -1173,11 +733,11 @@ extern "C" Object* fn_40_FAC4(Object* self, void* data, int arg2, signed char ar
     int count = self->count38;
     self->array18 = __construct_new_array(
         operator new[](count * 0x2C + 0x10, Heaps::StageInstance),
-        fn_40_FC34, 0, 0x2C, count);
+        __ct__18stDifLightParamSetFv, 0, 0x2C, count);
     count = self->count3C;
     self->array1C = __construct_new_array(
         operator new[](count * 0x20 + 0x10, Heaps::StageInstance),
-        fn_40_FC38, 0, 0x20, count);
+        __ct__19stSpecLightParamSetFv, 0, 0x20, count);
     self->array20 = operator new[](self->count40 * 0x2C, Heaps::StageInstance);
     void* scene = *(void**)((char*)g_gfSceneRoot + 0x40);
     *(int*)((char*)scene + 0xD4) = 0;
@@ -1186,15 +746,9 @@ extern "C" Object* fn_40_FAC4(Object* self, void* data, int arg2, signed char ar
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_FC34 {
-extern "C" void fn_40_FC34(void) {}
-}
+stDifLightParamSet::stDifLightParamSet() { }
 
-// TODO: clean up, give variables real names
-namespace jj_FC38 {
-extern "C" void fn_40_FC38(void) {}
-}
+stSpecLightParamSet::stSpecLightParamSet() { }
 
 // TODO: clean up, give variables real names
 namespace jj_FC3C {
@@ -1447,61 +1001,30 @@ void fn_40_101D0(void* self) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_10A6C {
-typedef unsigned char u8;
-typedef unsigned int u32;
+// HYPOTHESIS: the status values handed to the gimmick, in the module's .data (not split yet).
+extern const int lbl_40_data_1E08[];
 
-struct Src {
-    u32 val;
-};
-
-class Obj {
-public:
-    virtual void v0();
-    virtual void v5(const Src* s);
-    virtual void v6(const Src* s);
-    u32 m_val;
-};
-
-struct Self {
-    char pad0[0xc];
-    u8 b0c;
-    char pad1[3];
-    int w10;
-    u8 b14;
-    char pad2[3];
-    const Src* p18;
-    Obj* p1c;
-};
-
-extern "C" {
-extern u8 lbl_40_data_1E08[];
-void setGimmickStatus__37grAdventureNotifyGimmickTriggerStatusFPCi(Obj* self, const Src* s);
-
-void fn_40_10A6C(Self* self) {
-    u8* base = lbl_40_data_1E08;
-    if (self->b0c) {
-        if (self->w10 == 1) {
-            if (self->b14) {
-                setGimmickStatus__37grAdventureNotifyGimmickTriggerStatusFPCi(self->p1c, (const Src*)(base + 0x30));
-                self->p1c->v5(self->p18);
+void stActTriggerGimmickStatus::userProc() {
+    const int* status = lbl_40_data_1E08;
+    if (unkC) {
+        if (m_index == 1) {
+            if (m_isValid) {
+                m_owner->setGimmickStatus(&status[12]);
+                m_owner->notifyEventOnTrigger(m_flag);
             } else {
-                setGimmickStatus__37grAdventureNotifyGimmickTriggerStatusFPCi(self->p1c, (const Src*)(base + 0x34));
-                self->p1c->v6(self->p18);
+                m_owner->setGimmickStatus(&status[13]);
+                m_owner->notifyEventOffTrigger(m_flag);
             }
-        } else if (self->w10 == 0) {
-            if (self->b14) {
-                setGimmickStatus__37grAdventureNotifyGimmickTriggerStatusFPCi(self->p1c, (const Src*)(base + 0x38));
-                self->p1c->v6(self->p18);
+        } else if (m_index == 0) {
+            if (m_isValid) {
+                m_owner->setGimmickStatus(&status[14]);
+                m_owner->notifyEventOffTrigger(m_flag);
             } else {
-                setGimmickStatus__37grAdventureNotifyGimmickTriggerStatusFPCi(self->p1c, (const Src*)(base + 0x3c));
-                self->p1c->v5(self->p18);
+                m_owner->setGimmickStatus(&status[15]);
+                m_owner->notifyEventOnTrigger(m_flag);
             }
         }
     }
-}
-}
 }
 
 // TODO: clean up, give variables real names
