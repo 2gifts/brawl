@@ -152,6 +152,7 @@ public:
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     void syncCapsuleSRT(u32 index); // HYPOTHESIS: the argument is the attack index handed to the attack module.
     static bool activeArticle(wnPopoIceBergWind* wind, soModuleAccesser* acc);
+    virtual void notifyEventOnDamage(soDamage* damage, bool, soModuleAccesser* moduleAccesser);
 };
 
 // HYPOTHESIS: name; the link event the berg sends its parents when it is deactivated (kind 0x45C).

@@ -5,6 +5,9 @@
 #include <nw4r/g3d/g3d_scngroup.h>
 #include <types.h>
 
+class MuObject;
+class MuMsg;
+
 // The stage selection screen (module sora_menu_sel_stage). Its own code is not decompiled yet; the main menu creates it
 // for the My Music option, where the player first picks the stage whose music list is shown.
 /// Function names come from the sora_menu_sel_stage map.
@@ -56,19 +59,39 @@ public:
         }
     };
 
+    // HYPOTHESIS: a buffer of the screen that the destructor frees (with a flag that it clears).
+    struct Buffer {
+        void* m_buf;
+        u8 m_flag;
+    };
+
     int m_mode;                     // 0x40
-    u8 m_unk44[0x224 - 0x44];
+    u8 m_unk44[0x48 - 0x44];
+    gfTask* m_task48;               // 0x48 HYPOTHESIS: a task of the screen (exited by the destructor)
+    u8 m_unk4C[0x50 - 0x4C];
+    nw4r::g3d::G3dObj* m_scn50;     // 0x50 HYPOTHESIS: a scene object of the screen (destroyed by the destructor)
+    MuObject* m_objs[0x70];         // 0x54 the objects of the screen
+    nw4r::g3d::G3dObj* m_scn214[4]; // 0x214
     int m_step;                     // 0x224 HYPOTHESIS: 1 when the player backed out, 11 once a stage was chosen
-    u8 m_unk228[0x254 - 0x228];
+    u8 m_unk228[0x22C - 0x228];
+    Buffer m_buffers[3];            // 0x22C
+    u8 m_unk244[0x254 - 0x244];
     int m_selKind;                  // 0x254 what was chosen: 0 (HYPOTHESIS: random), 1 a stage (m_selStage), 2 the custom stages
     int m_selStage;                 // 0x258
     u8 m_unk25C[0x260 - 0x25C];
     int m_padNo;                    // 0x260
     u8 m_unk264[0x274 - 0x264];
     int m_decision;                 // 0x274 HYPOTHESIS: 1 when a stage was chosen, 2 when the screen has closed
-    u8 m_unk278[0x616C - 0x278];
+    u8 m_unk278[0x6064 - 0x278];
+    MuMsg* m_msg;                   // 0x6064
+    u8 m_unk6068[0x606C - 0x6068];
+    gfTask* m_task606C;             // 0x606C HYPOTHESIS: a task of the screen (exited by the destructor)
+    u8 m_unk6070[0x6078 - 0x6070];
+    gfTask* m_task6078;             // 0x6078 HYPOTHESIS: a task of the screen (exited by the destructor)
+    u8 m_unk607C[0x616C - 0x607C];
 
     static muSelectStageTask* create(Param* param);
+    virtual ~muSelectStageTask();
     void exit();
     void resumeSelect();
     virtual void processDefault();

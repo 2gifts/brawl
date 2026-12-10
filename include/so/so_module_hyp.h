@@ -251,7 +251,7 @@ struct soShakeModuleHyp {
     virtual void unk08();
     virtual void unk0C();
     // Slot 0x10 of soShakeModuleSimple's vtable is the map's req. HYPOTHESIS: argument meanings.
-    virtual void req(int unk1, int kind, int unk3, const Vec2f* offset);
+    virtual void req(int unk1, int kind, bool unk3, const Vec2f* offset);
     virtual void unk14();
     virtual void unk18();
     virtual void unk1C();

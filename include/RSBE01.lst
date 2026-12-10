@@ -11357,8 +11357,13 @@ CC008000:WGPIPE
 803EC45C:fa_nanddrv_RelateNANDFileToDsk
 803EC51C:fa_nanddrv_CreateNANDFileForDsk
 803ECA2C:fa_nanddrv_BuildUpFSInfoSector
+803ED044:fa_nanddrv_mount
+803ED1F8:fa_nanddrv_format
 803ED2F0:fa_nanddrv_pread
 803ED3B4:fa_nanddrv_pwrite
+803ED478:fa_nanddrv_unmount
+803ED678:fa_nanddrv_finalize
+803ED764:fa_nanddrv_get_disk_info
 803ED8A4:fa_nanddrv_init_drv_tbl
 803ED9DC:fa_nanddrv_physical_read
 803EDCC8:fa_nanddrv_physical_write
@@ -14877,7 +14882,7 @@ CC008000:WGPIPE
 11,1,7DCC:getFileName__21muSelectStageFileTaskFii
 11,1,7DE4:deleteAllFileData__21muSelectStageFileTaskFv
 11,1,7E50:deleteFileData__21muSelectStageFileTaskFi
-11,1,7E7C:copyFileData__21muSelectStageFileTaskFv
+11,1,7E7C:copyFileData__21muSelectStageFileTaskFP22gfCollSummaryStageEditiiP21muSelectStageFileData
 11,1,8134:getFileData__21muSelectStageFileTaskFi
 11,1,8144:isDropReady__21muSelectStageFileTaskFv
 11,1,8164:mainStepDevNotReady__21muSelectStageFileTaskFv
@@ -37135,6 +37140,9 @@ CC008000:WGPIPE
 27,1,3766B8:__dt__67wnClassInfoImpl<95,19wnPokeZenigameWater,23wnPokeZenigameWaterData>Fv
 27,1,37672C:createArray__67wnClassInfoImpl<95,19wnPokeZenigameWater,23wnPokeZenigameWaterData>CFlllRC18wnArticleBuildInfoP13wnArticleList
 27,1,376848:__ct__26ftPokemonEventManageModuleFlP16soModuleAccesserP22ftPokemonStaminaModule
+27,1,3769FC:activate__26ftPokemonEventManageModuleFv
+27,1,376A58:deactivate__26ftPokemonEventManageModuleFv
+27,1,3776C0:notifyEventPokemonTrainerUpdate__26ftPokemonEventManageModuleFv
 27,1,37790C:__dt__26ftPokemonEventManageModuleFv
 27,1,378F10:__dt__34ftStatusGimmickUniqProcessPoolNullFv
 27,1,378F50:__dt__27ftVirtualNodeMatrixPoolNullFv
@@ -40136,6 +40144,7 @@ CC008000:WGPIPE
 40,1,7134:isCameraLocked__12stAdventure2Fv
 40,1,71A0:isBossBattleMode__12stAdventure2Fv
 40,1,71C4:isSimpleBossBattleMode__12stAdventure2Fv
+40,1,748C:initAdventureDropItemParameterCommon__12stAdventure2FP9gfArchive
 40,1,75F0:applyAdventureJumpTable__12stAdventure2FPvi
 40,1,76E0:getNowStepBgmID__12stAdventure2Fv
 40,1,76F8:getBgmID__12stAdventure2FUl
@@ -73407,6 +73416,7 @@ CC008000:WGPIPE
 105,1,1ACB0:getMediator__27wnNullArticleMediatorHolderFv
 105,1,1AD50:activate__13wnPopoIceBergFiiiPC5Vec3ffi
 105,1,1B30C:processFixPosition__13wnPopoIceBergFv
+105,1,1B97C:notifyEventOnDamage__13wnPopoIceBergFP8soDamagebP16soModuleAccesser
 105,1,1BA98:onDeactivate__13wnPopoIceBergFv
 105,1,1BAE8:notifyEventCollisionAttackCheck__13wnPopoIceBergFUl
 105,1,1BB00:syncCapsuleSRT__13wnPopoIceBergFUl

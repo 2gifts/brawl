@@ -60,11 +60,11 @@ ftPokeFushigisou::ftPokeFushigisou(s32 entryId,
 
 void ftPokeFushigisou::onActivate() {
     fn_27_368988(&m_stamina, fn_27_112BEC(getOwner()));
-    fn_27_3769FC(&m_eventManage);
+    m_eventManage.activate();
 }
 
 void ftPokeFushigisou::onDeactivate() {
-    fn_27_376A58(&m_eventManage);
+    m_eventManage.deactivate();
 }
 
 void ftPokeFushigisou::onStart(int startKind) {
@@ -261,7 +261,7 @@ bool ftPokeFushigisou::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
 }
 
 void ftPokeFushigisou::notifyEventPokemonTrainerUpdate() {
-    fn_27_3776C0(&m_eventManage);
+    m_eventManage.notifyEventPokemonTrainerUpdate();
 }
 
 #pragma dont_inline on
