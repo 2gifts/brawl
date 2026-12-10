@@ -18,7 +18,7 @@
 
 // Matrix::copy (the map name); mt_matrix.cpp defines it by this stand-in name.
 
-grAdventureMineManager* grAdventureMineManager::create(int mdlIndex, const char* taskName) {
+grAdventureMineManager* grAdventureMineManager::create(s16 mdlIndex, const char* taskName) {
     grAdventureMineManager* ground = new (Heaps::StageInstance) grAdventureMineManager(taskName);
     if (ground != NULL) {
         ground->setMdlIndex(mdlIndex);
