@@ -95,7 +95,7 @@ void grCollisionRaycheck::raycheckSub(grCollision* collision) {
 }
 
 // Casts the ray against every collision that has finished updating; true when a line was hit.
-u8 grCollisionRaycheck::raycheck(clRay2D* ray) {
+u8 grCollisionRaycheck::raycheck(const clRay2D* ray) {
     m_hit = 0;
     Vec2f::copy(m_rayPos, ray->m_pos);
     Vec2f::copy(m_rayVec, ray->m_vec);
@@ -110,7 +110,7 @@ u8 grCollisionRaycheck::raycheck(clRay2D* ray) {
         }
     }
     if (m_hit == 1) {
-        calcHitPos(this, ray);
+        m_hitPos = ray->m_vec * m_unk14 + ray->m_pos;
     }
     return m_hit;
 }

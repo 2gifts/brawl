@@ -1,5 +1,6 @@
 // BYTES: the native unit addresses every constant through its own symbol, never through one pooled base register.
 #pragma pool_data off
+#define NW4R_G3D_RES_TLUT_OBJ_DATA
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_ai.h>
 #include <ec/ec_mgr.h>
@@ -69,9 +70,6 @@ extern "C" void fn_80192B00(const nw4r::g3d::ResTex* tex, void** data, u16* widt
                             float* maxLod, char* mipmap);
 // ScnGroup::Construct(allocator, size, capacity)
 extern "C" void* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
-// GXInvalidateTexAll() and GXSetColorUpdate()
-extern "C" void fn_801F3194();
-extern "C" void fn_801F471C(int enable);
 
 namespace nw4r {
 namespace math {
@@ -203,37 +201,33 @@ static void crollPlaceInFrontOfCamera(grMadein* model) {
 
 // The rotation that turns the vector `from` to the vector `to` (both are normalized here). HYPOTHESIS: this is
 // nw4r::math::QUATMakeVectorRotation, which main.dol does not export under that name.
-static inline void crollMakeVectorRotation(nw4r::math::QUAT* quat, const Vec3f* from, const Vec3f* to) {
-    Vec3f a;
-    Vec3f b;
-    PSVECNormalize(reinterpret_cast<const Vec*>(from), reinterpret_cast<Vec*>(&a));
-    PSVECNormalize(reinterpret_cast<const Vec*>(to), reinterpret_cast<Vec*>(&b));
-    float s = (a.m_x * b.m_x + a.m_y * b.m_y + a.m_z * b.m_z) * 2.0f + 2.0f;
+static inline void crollMakeVectorRotation(nw4r::math::QUAT* quat, const nw4r::math::VEC3& from, const nw4r::math::VEC3& to) {
+    nw4r::math::VEC3 a;
+    nw4r::math::VEC3 b;
+    nw4r::math::VEC3Normalize(&a, &from);
+    nw4r::math::VEC3Normalize(&b, &to);
+    float s = 2.0f + 2.0f * nw4r::math::VEC3Dot(&a, &b);
     if (s <= 0.0f) {
         // the vectors point in opposite directions: turn around any axis that is normal to them
-        Vec3f axis;
-        axis.m_x = 1.0f;
-        axis.m_y = 0.0f;
-        axis.m_z = 0.0f;
-        PSVECCrossProduct(reinterpret_cast<Vec*>(&a), reinterpret_cast<Vec*>(&axis), reinterpret_cast<Vec*>(&axis));
-        if (axis.m_x * axis.m_x + axis.m_y * axis.m_y + axis.m_z * axis.m_z <= 0.0001f) {
-            axis.m_x = 0.0f;
-            axis.m_y = 1.0f;
-            axis.m_z = 0.0f;
-            PSVECCrossProduct(reinterpret_cast<Vec*>(&a), reinterpret_cast<Vec*>(&axis), reinterpret_cast<Vec*>(&axis));
+        nw4r::math::VEC3 axis(1.0f, 0.0f, 0.0f);
+        nw4r::math::VEC3Cross(&axis, &a, &axis);
+        if (nw4r::math::VEC3LenSq(&axis) <= 0.0001f) {
+            axis = nw4r::math::VEC3(0.0f, 1.0f, 0.0f);
+            nw4r::math::VEC3Cross(&axis, &a, &axis);
         }
-        quat->x = axis.m_x;
-        quat->y = axis.m_y;
-        quat->z = axis.m_z;
+        quat->x = axis.x;
+        quat->y = axis.y;
+        quat->z = axis.z;
         quat->w = 0.0f;
     }
     float r = rsqrtf(s);
-    Vec3f cross;
-    PSVECCrossProduct(reinterpret_cast<Vec*>(&a), reinterpret_cast<Vec*>(&b), reinterpret_cast<Vec*>(&cross));
-    quat->x = cross.m_x * r;
-    quat->y = cross.m_y * r;
-    quat->z = cross.m_z * r;
-    quat->w = r * s * 0.5f;
+    nw4r::math::VEC3 cross;
+    nw4r::math::VEC3Cross(&cross, &a, &b);
+    cross = cross * r;
+    quat->x = cross.x;
+    quat->y = cross.y;
+    quat->z = cross.z;
+    quat->w = 0.5f * (r * s);
 }
 
 // ----- the beam and the aim of the cursor -----
@@ -241,11 +235,12 @@ static inline void crollMakeVectorRotation(nw4r::math::QUAT* quat, const Vec3f* 
 // The quaternion that turns the view of the camera (the camera looks down -z) to the direction it looks to.
 void SoraCharacterRoll::TargetCursor::getScreenQuat(nw4r::math::QUAT& quat) {
     u8* cam = crollCamera();
-    Vec3f forward;
-    forward.m_x = 0.0f;
-    forward.m_y = 0.0f;
-    forward.m_z = -1.0f;
-    crollMakeVectorRotation(&quat, &forward, crollCamDir(cam));
+    Vec3f* dir = crollCamDir(cam);
+    nw4r::math::VEC3 to;
+    to.x = dir->m_x;
+    to.y = dir->m_y;
+    to.z = dir->m_z;
+    crollMakeVectorRotation(&quat, nw4r::math::VEC3(0.0f, 0.0f, -1.0f), to);
 }
 
 void SoraCharacterRoll::TargetCursor::on() {
@@ -467,7 +462,7 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
                 forward.m_y = 0.0f;
                 forward.m_z = -1.0f;
                 nw4r::math::QUAT quat;
-                crollMakeVectorRotation(&quat, &forward, &along);
+                crollMakeVectorRotation(&quat, nw4r::math::VEC3(forward.m_x, forward.m_y, forward.m_z), nw4r::math::VEC3(along.m_x, along.m_y, along.m_z));
                 Mtx rotation;
                 PSMTXQuat(rotation, reinterpret_cast<const Quaternion*>(&quat));
                 PSMTXConcat(rotation, beamScale, rotation);
@@ -503,27 +498,33 @@ inline SoraCharacterRoll::ResultInfo::ResultInfo(grMadein* model, int numEntries
         m_matClr[i] = NULL;
     }
     for (int i = 0; i < 16; i++) {
-        m_coinUsed[i] = 0;
+        m_coinPool.m_used[i] = 0;
     }
-    m_coinCount = 0;
+    m_coinPool.m_count = 0;
     m_fillId = 0xFF;
 }
 
 // Shows the digits (0 - 9, 10 = nothing, 11 = the empty slot) in the ten digit slots of the result screen.
 inline void SoraCharacterRoll::ResultInfo::setDigits(const int* digits) {
     for (int i = 0; i < 10; i++) {
-        u32* tex = static_cast<u32*>(m_matTex[i]);
-        u32* clr = static_cast<u32*>(m_matClr[i]);
+        nw4r::g3d::ResTlutObjData* clr = static_cast<nw4r::g3d::ResTlutObjData*>(m_matClr[i]);
+        nw4r::g3d::ResTexObjData* tex = static_cast<nw4r::g3d::ResTexObjData*>(m_matTex[i]);
         if (tex != NULL && clr != NULL) {
-            const u32* srcTex = reinterpret_cast<const u32*>(&m_digitTex[digits[i]]);
-            for (int w = 0; w < 8; w++) {
-                tex[1 + w] = srcTex[w];
-            }
-            const u32* srcClr = reinterpret_cast<const u32*>(&m_digitTlut[digits[i]]);
-            clr[1] = srcClr[0];
-            clr[2] = srcClr[1];
-            clr[3] = srcClr[2];
+            tex->m_texObjs[0] = m_digitTex[digits[i]];
+            clr->m_tlutObjs[0] = m_digitTlut[digits[i]];
         }
+    }
+}
+
+// Requests the fade to black of the result screen, once.
+inline void SoraCharacterRoll::ResultInfo::fadeOut(float frames) {
+    if ((m_flags & 2) == 0) {
+        m_flags |= 2;
+        GXColor color;
+        color.r = color.g = color.b = 0;
+        color.a = 0xFF;
+        GXColor black = color;
+        m_fillId = (u32)g_efScreen->requestFill(frames, 8, 0xF0, &black) >> 24;
     }
 }
 
@@ -539,20 +540,16 @@ void SoraCharacterRoll::ResultInfo::reset() {
     }
     setDigits(digits);
     for (int i = 0; i < 16; i++) {
-        m_coinUsed[i] = 0;
+        m_coinPool.m_used[i] = 0;
     }
-    m_coinCount = 0;
+    m_coinPool.m_count = 0;
     if ((m_flags & 1) != 0) {
         m_flags &= ~1;
         if (m_model != NULL) {
             m_model->endEntity();
         }
     }
-    if ((m_flags & 2) == 0) {
-        m_flags |= 2;
-        GXColor black = {0, 0, 0, 0xFF};
-        m_fillId = (u32)g_efScreen->requestFill(0.0f, 8, 0xF0, &black) >> 24;
-    }
+    fadeOut(0.0f);
 }
 
 void SoraCharacterRoll::ResultInfo::start() {
@@ -574,15 +571,15 @@ void SoraCharacterRoll::ResultInfo::on() {
 }
 
 inline SoraCharacterRoll::ResultInfo::Coin* SoraCharacterRoll::ResultInfo::allocCoin() {
-    if (m_coinCount < CoinMax) {
+    if (m_coinPool.m_count < CoinMax) {
         for (int word = 0; word < 16; word++) {
-            u32 free = ~m_coinUsed[word];
+            u32 free = ~m_coinPool.m_used[word];
             if (free != 0) {
                 for (int bit = 0; bit < 32 && free != 0; bit++, free >>= 1) {
                     if ((free & 1) != 0) {
-                        m_coinUsed[word] |= 1 << bit;
-                        m_coinCount++;
-                        return &m_coins[word * 32 + bit];
+                        m_coinPool.m_used[word] |= 1 << bit;
+                        m_coinPool.m_count++;
+                        return &m_coinPool.m_coins[word * 32 + bit];
                     }
                 }
             }
@@ -592,12 +589,12 @@ inline SoraCharacterRoll::ResultInfo::Coin* SoraCharacterRoll::ResultInfo::alloc
 }
 
 inline void SoraCharacterRoll::ResultInfo::freeCoin(int index) {
-    if (index < CoinMax && m_coinCount > 0) {
+    if (index < CoinMax && m_coinPool.m_count > 0) {
         int word = index / 32;
         u32 bit = 1 << (index & 31);
-        if ((m_coinUsed[word] & bit) != 0) {
-            m_coinUsed[word] &= ~bit;
-            m_coinCount--;
+        if ((m_coinPool.m_used[word] & bit) != 0) {
+            m_coinPool.m_used[word] &= ~bit;
+            m_coinPool.m_count--;
         }
     }
 }
@@ -611,39 +608,44 @@ inline void SoraCharacterRoll::ResultInfo::spawnCoin(const Vec3f& base, float sc
         float z = 4.0f * (randf() - 0.5f);
         float y = 4.0f * (randf() - 0.5f);
         float x = 4.0f * (randf() - 0.5f);
-        coin->m_pos.m_x = base.m_x + x;
-        coin->m_pos.m_y = base.m_y + y;
-        coin->m_pos.m_z = base.m_z + z;
+        coin->m_pos.x = base.m_x + x;
+        coin->m_pos.y = base.m_y + y;
+        coin->m_pos.z = base.m_z + z;
         coin->m_angle = 3.1415927f * randf();
         coin->m_frame = randf();
-        coin->m_vel.m_x = 6.4f * (randf() - 0.5f);
-        coin->m_vel.m_y = 6.4f * (0.2f + randf());
-        coin->m_vel.m_z = 6.4f * (randf() - 0.5f);
+        coin->m_vel.x = 6.4f * (randf() - 0.5f);
+        coin->m_vel.y = 6.4f * (0.2f + randf());
+        coin->m_vel.z = 6.4f * (randf() - 0.5f);
         coin->m_spin = 0.2f * (randf() - 0.5f);
         coin->m_frameSpeed = 0.033333335f + 0.13333334f * randf();
         coin->m_scale = scale;
     }
 }
 
-// Moves the coins: they fly with the speed they were thrown with, get slower and fall.
-void SoraCharacterRoll::ResultInfo::updateCoin(float deltaFrame) {
-    int remaining = m_coinCount;
-    if (remaining < 1) {
+// HYPOTHESIS: the pool moves its own coins
+inline void SoraCharacterRoll::ResultInfo::CoinPool::update(float deltaFrame) {
+    int remaining = m_count;
+    if (remaining <= 0) {
         return;
     }
-    float drag = 1.0f - deltaFrame * 0.03f;
-    for (int word = 0; word < 16; word++) {
-        u32 used = m_coinUsed[word];
+    float drag = 1.0f - 0.03f * deltaFrame;
+    float gravity = -0.16333334f * deltaFrame;
+    int base = 0;
+    for (int word = 0; word < 16; word++, base += 32) {
+        u32 used = m_used[word];
         if (used != 0) {
             for (int bit = 0; bit < 32 && used != 0; bit++, used >>= 1) {
                 if ((used & 1) != 0) {
-                    int index = word * 32 + bit;
+                    int index = base + bit;
                     Coin& coin = m_coins[index];
                     coin.m_age += deltaFrame;
-                    if (coin.m_age < coin.m_life) {
-                        coin.m_pos.m_x += coin.m_vel.m_x;
-                        coin.m_pos.m_y += coin.m_vel.m_y;
-                        coin.m_pos.m_z += coin.m_vel.m_z;
+                    if (coin.m_age >= coin.m_life) {
+                        free(index);
+                        if (--remaining <= 0) {
+                            return;
+                        }
+                    } else {
+                        coin.m_pos += coin.m_vel;
                         coin.m_angle += coin.m_spin;
                         coin.m_frame += coin.m_frameSpeed;
                         if (coin.m_angle > 6.2831855f) {
@@ -651,22 +653,32 @@ void SoraCharacterRoll::ResultInfo::updateCoin(float deltaFrame) {
                         } else if (coin.m_angle < -6.2831855f) {
                             coin.m_angle += 6.2831855f;
                         }
-                        remaining--;
-                        coin.m_vel.m_x *= drag;
-                        coin.m_vel.m_y *= drag;
-                        coin.m_vel.m_z *= drag;
-                        coin.m_vel.m_y += deltaFrame * -0.16333334f;
-                    } else {
-                        freeCoin(index);
-                        remaining--;
-                    }
-                    if (remaining < 1) {
-                        return;
+                        coin.m_vel *= drag;
+                        coin.m_vel.y += gravity;
+                        if (--remaining <= 0) {
+                            return;
+                        }
                     }
                 }
             }
         }
     }
+}
+
+inline void SoraCharacterRoll::ResultInfo::CoinPool::free(int index) {
+    if ((u32)index < CoinMax && m_count > 0) {
+        int word = index / 32;
+        u32 bit = 1 << (index & 31);
+        if ((m_used[word] & bit) != 0) {
+            m_used[word] &= ~bit;
+            m_count--;
+        }
+    }
+}
+
+// Moves the coins: they fly with the speed they were thrown with, get slower and fall.
+void SoraCharacterRoll::ResultInfo::updateCoin(float deltaFrame) {
+    m_coinPool.update(deltaFrame);
 }
 
 // The digits of a number in `places` slots: leading zeros are left out (10 = no digit).
@@ -806,11 +818,7 @@ bool SoraCharacterRoll::ResultInfo::update(float deltaFrame, gfPadStatus& pad) {
             }
         } else if ((pad.m_buttonsPressedThisFrame.bits & 0x7F1F70) != 0) {
             m_timer = 540.0f;
-            if ((m_flags & 2) == 0) {
-                m_flags |= 2;
-                GXColor black = {0, 0, 0, 0xFF};
-                m_fillId = (u32)g_efScreen->requestFill(60.0f, 8, 0xF0, &black) >> 24;
-            }
+            fadeOut(60.0f);
             if (lbl_805A01D8 != NULL) {
                 lbl_805A01D8->stopBGM(60);
             }
@@ -818,11 +826,7 @@ bool SoraCharacterRoll::ResultInfo::update(float deltaFrame, gfPadStatus& pad) {
             break;
         }
         if (m_timer >= 540.0f) {
-            if ((m_flags & 2) == 0) {
-                m_flags |= 2;
-                GXColor black = {0, 0, 0, 0xFF};
-                m_fillId = (u32)g_efScreen->requestFill(60.0f, 8, 0xF0, &black) >> 24;
-            }
+            fadeOut(60.0f);
             if (lbl_805A01D8 != NULL) {
                 lbl_805A01D8->stopBGM(60);
             }
@@ -841,7 +845,7 @@ bool SoraCharacterRoll::ResultInfo::update(float deltaFrame, gfPadStatus& pad) {
 
 // Draws the coins as sprites that face the camera.
 void SoraCharacterRoll::ResultInfo::drawCoin() {
-    int remaining = m_coinCount;
+    int remaining = m_coinPool.m_count;
     if (remaining <= 0) {
         return;
     }
@@ -858,11 +862,11 @@ void SoraCharacterRoll::ResultInfo::drawCoin() {
     axis.m_y = 0.0f;
     axis.m_z = 1.0f;
     for (int word = 0; word < 16; word++) {
-        u32 used = m_coinUsed[word];
+        u32 used = m_coinPool.m_used[word];
         if (used != 0) {
             for (int bit = 0; bit < 32 && used != 0; bit++, used >>= 1) {
                 if ((used & 1) != 0) {
-                    Coin& coin = m_coins[word * 32 + bit];
+                    Coin& coin = m_coinPool.m_coins[word * 32 + bit];
                     // the coin starts to fade out in the middle of its life
                     float fade = 2.0f * (coin.m_age / coin.m_life) - 1.0f;
                     u32 color;
@@ -879,9 +883,9 @@ void SoraCharacterRoll::ResultInfo::drawCoin() {
                                                  40.74366f * coin.m_angle);
                     PSMTXScaleApply(spin, spin, coin.m_scale, coin.m_scale, coin.m_scale);
                     PSMTXConcat(spin, facing, spin);
-                    spin._03 = coin.m_pos.m_x;
-                    spin._13 = coin.m_pos.m_y;
-                    spin._23 = coin.m_pos.m_z;
+                    spin._03 = coin.m_pos.x;
+                    spin._13 = coin.m_pos.y;
+                    spin._23 = coin.m_pos.z;
                     PSMTXConcat(view, spin, spin);
                     GXLoadPosMtxImm(spin, GX_PNMTX0);
                     GXSetCurrentMtx(GX_PNMTX0);
@@ -1521,15 +1525,19 @@ void SoraCharacterRoll::CharacterPanel::setup(int kind, int index, int order, bo
 // The state of the GX for the pictures (drawn with 16 bit positions and texture coordinates).
 void SoraCharacterRoll::CharacterPanel::beforeRender() {
     GXInvalidateVtxCache();
-    fn_801F3194();
+    GXInvalidateTexAll();
     GXSetCullMode(GX_CULL_BACK);
     GXSetZMode(1, GX_LEQUAL, 1);
     GXSetZCompLoc(0);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_ALWAYS, 0);
-    fn_801F471C(1);
-    GXColor fogColor = {0, 0, 0, 0};
-    GXSetFog(GX_FOG_NONE, fogColor, 10000.0f, 1.0f, 10000.0f, 0.0f);
+    GXSetColorUpdate(1);
+    GXColor color;
+    color.r = 0;
+    color.g = 0;
+    color.b = 0;
+    color.a = 0;
+    GXSetFog(GX_FOG_NONE, color, 0.0f, 10000.0f, 1.0f, 10000.0f);
     GXClearVtxDesc();
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -1547,10 +1555,16 @@ void SoraCharacterRoll::CharacterPanel::beforeRender() {
     GXSetNumChans(1);
     GXSetChanCtrl(GX_COLOR0A0, 0, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
     GXSetChanCtrl(GX_COLOR1A1, 0, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
-    GXColor white = {0xFF, 0xFF, 0xFF, 0xFF};
-    GXSetChanMatColor(GX_COLOR0A0, white);
-    GXColor ambient = {0xFF, 0xFF, 0xFF, 0xFF};
-    GXSetChanAmbColor(GX_COLOR0A0, ambient);
+    color.r = 0;
+    color.g = 0;
+    color.b = 0;
+    color.a = 0xFF;
+    GXSetChanMatColor(GX_COLOR0A0, color);
+    color.r = 0;
+    color.g = 0;
+    color.b = 0;
+    color.a = 0xFF;
+    GXSetChanAmbColor(GX_COLOR0A0, color);
 }
 
 // The state of the GX for the names (drawn with float positions and 15 bit texture coordinates).
@@ -1583,19 +1597,18 @@ void SoraCharacterRoll::StRollTexObj::setupGX() {
 
 // A 2D camera over the whole screen (640 x 480) that the names are printed with.
 static void crollSetup2DCamera(gfCamera* camera) {
-    u8* cam = reinterpret_cast<u8*>(camera);
     camera->init();
-    *reinterpret_cast<int*>(cam + 0x100) = 0;
-    *reinterpret_cast<float*>(cam + 0x114) = 0.0f;
-    *reinterpret_cast<float*>(cam + 0x118) = 0.0f;
-    *reinterpret_cast<float*>(cam + 0x11C) = 640.0f;
-    *reinterpret_cast<float*>(cam + 0x120) = 480.0f;
-    *reinterpret_cast<float*>(cam + 0x124) = 0.0f;
-    *reinterpret_cast<float*>(cam + 0x128) = 0.999999f;
-    *reinterpret_cast<u16*>(cam + 0x12C) = 0;
-    *reinterpret_cast<u16*>(cam + 0x12E) = 0;
-    *reinterpret_cast<u16*>(cam + 0x130) = 640;
-    *reinterpret_cast<u16*>(cam + 0x132) = 480;
+    camera->m_projectionType = gfCamera::Projection_Orthogonal;
+    camera->m_viewportX = 0.0f;
+    camera->m_viewportY = 0.0f;
+    camera->m_viewportWidth = 640.0f;
+    camera->m_viewportHeight = 480.0f;
+    camera->m_viewportNear = 0.0f;
+    camera->m_viewportFar = 0.999999f;
+    camera->m_scissorX = 0;
+    camera->m_scissorY = 0;
+    camera->m_scissorWidth = 640;
+    camera->m_scissorHeight = 480;
     camera->setGX();
 }
 
@@ -1623,8 +1636,8 @@ void SoraCharacterRoll::NamePanelGen::setup() {
         Message* writer = static_cast<Message*>(m_writer);
         if (writer != NULL) {
             delete writer;
+            m_writer = NULL;
         }
-        m_writer = NULL;
     }
     m_writer = new
  (Heaps::StageInstance) Message(0x400, Heaps::StageInstance);

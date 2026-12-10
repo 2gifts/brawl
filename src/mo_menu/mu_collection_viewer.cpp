@@ -47,7 +47,7 @@ muCollectionViewer::PanelMotionTable::PanelMotionTable(const char* nameLeft, con
     memcpy(m_index, index, sizeof(index));
 }
 
-u32 muCollectionViewer::getCurFileID() {
+u32 muCollectionViewer::getCurFileID() const {
     Work* work = m_work;
     int numFiles;
     if (work->m_extraPanel) {
@@ -67,11 +67,11 @@ muCollectionFileName muCollectionViewer::getFileHandle(int index) {
     return muCollectionFileName(m_work->m_media[m_work->m_curMedia].m_names, index);
 }
 
-int muCollectionViewer::getNumPic(int media) {
+int muCollectionViewer::getNumPic(int media) const {
     return m_work->m_media[media].m_numPic;
 }
 
-int muCollectionViewer::getNumPanel(int media) {
+int muCollectionViewer::getNumPanel(int media) const {
     Work* work = m_work;
     u8 extraPanel = work->m_extraPanel;
     return extraPanel + getNumPic(media);

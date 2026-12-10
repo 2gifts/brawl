@@ -31,10 +31,6 @@ extern "C" nw4r::g3d::G3dObj* Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocat
 extern "C" void PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(void* expand, void* object, const char* name);
 // The archive: the resource of a node of the pack (archive, index)
 extern "C" void* fn_800B03F0(gfArchive* archive, int index);
-// The window of the module of the name menus where a player picks a name: create(group, kind, resource, resource, pad, heap, model,
-// node, ...)
-extern "C" muEventNameWnd* fn_16_1CB0(void* group, int kind, nw4r::g3d::ResFile* resFileA, nw4r::g3d::ResFile* resFileB, int pad, int heap,
-                                      void* scnMdl, const char* node, int a, int b, int c);
 // muMenu::exchangeGmCharacterKind2MuSelchkind: the symbol takes three integers, the menu gives one
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int kind);
 // The module of the scenes: the setting of the fighter of the event (sequence, setting) and two functions that the event uses
@@ -114,7 +110,7 @@ muEventTask::muEventTask(gfArchive* archive)
 muEventTask::~muEventTask() {
     for (int i = 0; i < 2; i++) {
         if (m_wnds[i] != NULL) {
-            m_wnds[i]->vf64();
+            m_wnds[i]->exit();
         }
     }
     if (m_msg != NULL) {
@@ -283,28 +279,15 @@ void muEventTask::initMsg() {
 // The frame of the model that shows the kind of the pad of a player.
 static const u8 sPadTypeFrames[4] = {0, 2, 3, 1};
 
-// The frames of the arrow animation when the cursor moves (to the right, none, to the left).
-static const float sArrowFrames[3] = {19.0f, 0.0f, 10.0f};
-
-// The buttons that open the window of the name, by kind of pad.
-static const u32 sNameButtons[4] = {0x400, 0x400, 0x200000, 0x10000};
-
-// What each player has on the screen: the model that shows the name, the text of the name.
-struct muEventNameSlot {
-    u8 m_object;
-    int m_msg;
-};
-static const muEventNameSlot sNameSlots[2] = {{0x52, 0x10}, {0x53, 0x11}};
-
-// The node of the model where the window of a player is attached, and the same slots.
-struct muEventWndSlot {
-    const char* m_node;
-    u8 m_object;
-    int m_msg;
-};
-static const muEventWndSlot sWndSlots[2] = {{"pos98", 0x52, 0x10}, {"pos99", 0x53, 0x11}};
-
 // Shows the models of the menu in the scene, the names of the players that are already known, the kind of the pads and the list.
+// Shows the name that a player picked.
+static inline void dispPlayerName(muEventTask* task, int player, int name) {
+    char buffer[0x18];
+    task->m_objects[muEventTask::sNameSlots[player].m_object]->setFrameVisible(1.0f);
+    g_GameGlobal->getName(name, buffer);
+    task->m_msg->printf(muEventTask::sNameSlots[player].m_msg, buffer);
+}
+
 void muEventTask::initDisp() {
     int mode = m_mode;
     m_group->Insert(m_group->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0]->m_sceneModel));
@@ -314,12 +297,8 @@ void muEventTask::initDisp() {
     m_group->Insert(m_group->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(m_scnMdls[1]));
     setCurEventListPos(m_cursor, mode);
     for (int i = 0; i < 2; i++) {
-        int name = m_name[i];
-        if (name >= 0) {
-            char buffer[0x20];
-            m_objects[sNameSlots[i].m_object]->setFrameVisible(1.0f);
-            g_GameGlobal->getName(name, buffer);
-            m_msg->printf(sNameSlots[i].m_msg, buffer);
+        if (m_name[i] >= 0) {
+            dispPlayerName(this, i, m_name[i]);
         }
     }
     dispPadType(0, true);
@@ -405,14 +384,15 @@ void muEventTask::dispPadType(int player, bool force) {
 }
 
 void muEventTask::processDefault() {
-    for (int i = 0; i < 3; i++) {
+    int i;
+    bool run = true;
+    for (i = 0; i < 3; i++) {
         fn_800B9984(&m_controllers[i]);
     }
-    bool run = true;
     if (static_cast<u32>(m_step - 2) <= 1) {
+        int count = m_mode == 0 ? 1 : 2;
         bool picking = false;
-        int count = 2 - (m_mode == 0);
-        for (int i = 0; i < count; i++) {
+        for (i = 0; i < count; i++) {
             if (nameSelectMainPlayer(i)) {
                 picking = true;
             }
@@ -432,25 +412,32 @@ void muEventTask::processDefault() {
             m_step = sStepFuncs[m_step].m_main(this);
         }
     }
-    if (m_step != Step_Loading && m_step != Step_Decided) {
-        if (m_mode == 0 && m_step == Step_SelectEvent) {
-            acceptIntruder();
+    if (m_step == Step_Loading || m_step == Step_Decided) {
+        return;
+    }
+    if (m_mode == 0 && m_step == Step_SelectEvent) {
+        acceptIntruder();
+    }
+    if (static_cast<u32>(m_arrowDir - 1) <= 1) {
+        float limit;
+        if (m_arrowDir == 1) {
+            limit = 9.0f;
+        } else {
+            limit = 19.0f;
         }
-        if (static_cast<u32>(m_arrowDir - 1) <= 1) {
-            float limit;
-            if (m_arrowDir == 1) {
-                limit = 9.0f;
-            } else {
-                limit = 19.0f;
-            }
-            if (m_objects[2]->m_modelAnim->m_anmObjChrRes->GetFrame() >= limit) {
-                MuObject* arrow = m_objects[2];
-                arrow->setFrameNode(sArrowFrames[0]);
-                arrow->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
-                m_arrowDir = 0;
-            }
+        if (m_objects[2]->m_modelAnim->m_anmObjChrRes->GetFrame() >= limit) {
+            MuObject* arrow = m_objects[2];
+            arrow->setFrameNode(sArrowFrames[0]);
+            arrow->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+            m_arrowDir = 0;
         }
     }
+}
+
+// Sets the name that a player picked and shows it.
+static inline void setPlayerName(muEventTask* task, int player, int name) {
+    task->m_name[player] = name;
+    dispPlayerName(task, player, name);
 }
 
 // Opens the window where the second player picks a name, and shows the name that was picked. It returns whether the window of
@@ -467,25 +454,24 @@ bool muEventTask::nameSelectMainPlayer(int player) {
         pad = copy;
         if ((pad.m_buttonsPressedThisFrame.bits & sNameButtons[pad.m_controllerType]) != 0) {
             g_sndSystem->playSE(static_cast<SndID>(0x23), -1, 0, 0, -1);
-            m_wnds[player] = fn_16_1CB0(m_group, 2, &m_resFileWndA, &m_resFileWndB, padNo, 0x17, m_scnMdls[0], sWndSlots[player].m_node, 0, 0, 0);
+            muNameTask* wnd = muNameTask::create(m_group, 2, &m_resFileWndA, &m_resFileWndB, padNo, 0x17,
+                                                 static_cast<nw4r::g3d::ScnMdl*>(m_scnMdls[0]), sWndSlots[player].m_node, NULL, NULL, NULL);
             m_wndShown[player] = false;
+            m_wnds[player] = wnd;
         }
     }
     if (m_wnds[player] != NULL) {
-        switch (m_wnds[player]->m_state) {
+        switch (m_wnds[player]->m_resultKind) {
         case 1:
         case 2: {
-            char buffer[0x20];
-            m_name[player] = m_wnds[player]->m_value;
-            m_objects[sNameSlots[player].m_object]->setFrameVisible(1.0f);
-            g_GameGlobal->getName(m_wnds[player]->m_value, buffer);
-            m_msg->printf(sNameSlots[player].m_msg, buffer);
-            if (m_wnds[player]->m_state == 1) {
+            setPlayerName(this, player, m_wnds[player]->m_resultNameNo);
+            if (m_wnds[player]->m_resultKind == 1) {
                 g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
             }
-            m_wnds[player]->m_unk9C = 4;
-            m_wnds[player]->m_state = 0;
-            m_wnds[player]->m_value = 0;
+            m_wnds[player]->m_step = 4;
+            muNameTask* wnd = m_wnds[player];
+            wnd->m_resultKind = 0;
+            wnd->m_resultNameNo = 0;
             break;
         }
         case 3:
@@ -495,13 +481,26 @@ bool muEventTask::nameSelectMainPlayer(int player) {
             }
             break;
         case 4:
-            m_wnds[player]->vf64();
+            m_wnds[player]->exit();
             m_wnds[player] = NULL;
             break;
         }
     }
     return m_wnds[player] != NULL;
 }
+
+// What each player has on the screen: the node of the model where the window of the player is attached, the model that shows
+// the name, the text of the name.
+const muEventWndSlot muEventTask::sWndSlots[2] = {{"pos98", 0x52, 0x10}, {"pos99", 0x53, 0x11}};
+
+// The buttons that open the window of the name, by kind of pad.
+const u32 muEventTask::sNameButtons[4] = {0x400, 0x400, 0x200000, 0x10000};
+
+const muEventNameSlot muEventTask::sNameSlots[2] = {{0x52, 0x10}, {0x53, 0x11}};
+
+// The frames of the arrow animation when the cursor moves (to the right, none, to the left).
+const float muEventTask::sArrowFrames[3] = {19.0f, 0.0f, 10.0f};
+
 
 // Lets a pad that is not in the menu join as the second player when it presses start (in the menu of one player).
 bool muEventTask::acceptIntruder() {
@@ -524,7 +523,7 @@ bool muEventTask::acceptIntruder() {
     m_mode = 1;
     m_cursor = 0;
     m_pad[1] = pad;
-    m_controllers[0].setControllerFlag(*reinterpret_cast<u8*>(reinterpret_cast<u8*>(&m_controllers[0]) + 4) | (1 << pad));
+    m_controllers[0].setControllerFlag(m_controllers[0].unk4 | static_cast<u8>(1 << pad));
     m_controllers[2].setControllerID(pad & 0xFF);
     initPanel(1);
     setCurEventListPos(m_cursor, 1);
@@ -536,7 +535,7 @@ bool muEventTask::acceptIntruder() {
     bg->changeNodeAnimNIf("MenEventBg_TopN__1");
     bg->changeClrAnimNIf("MenEventBg_TopN__1");
     m_msg->printf(2, "-");
-    m_group->Insert(m_group->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0x54]->m_sceneModel));
+    m_group->Insert(m_group->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0x55]->m_sceneModel));
     return true;
 }
 
@@ -788,13 +787,13 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
 muEventSetting muEventTask::getScEventSetting() {
     muEventSetting setting;
     setting.m_cursor = m_cursor;
-    setting.m_playerCount = 2 - (m_mode == 0);
     setting.m_level = m_level;
+    setting.m_playerCount = m_mode == 0 ? 1 : 2;
+    setting.m_eventNo = m_lists[m_mode].m_entries[m_cursor].m_eventNo;
     setting.m_pad[0] = m_pad[0];
     setting.m_pad[1] = m_pad[1];
     setting.m_name[0] = m_name[0];
     setting.m_name[1] = m_name[1];
-    setting.m_eventNo = m_lists[m_mode].m_entries[m_cursor].m_eventNo;
     return setting;
 }
 
@@ -1037,8 +1036,9 @@ int muEventTask::mainStepDecidedMain(muEventTask* task) {
     }
     if (done) {
         dynamic_cast<scSelEvent*>(gfSceneManager::getInstance()->m_currentScene);
-        gfSceneManager::getInstance()->unk1 = 1;
-        gfSceneManager::getInstance()->processStep = 2;
+        gfSceneManager* manager = gfSceneManager::getInstance();
+        manager->unk1 = 1;
+        manager->processStep = 2;
     }
     return task->m_step;
 }

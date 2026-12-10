@@ -431,7 +431,7 @@ void muStageEditSelectTask::onLoadFailed() {
     removeObjCore(m_work->m_objs[30]->m_sceneModel);
 }
 
-int muStageEditSelectTask::getNumPic(int media) {
+int muStageEditSelectTask::getNumPic(int media) const {
     return m_work->m_media[media].m_numPic;
 }
 

@@ -674,7 +674,7 @@ void Weapon::setPosForce(Vec3f* pos) {
     m_moduleAccesser->getPostureModule().setPos(pos);
 }
 
-bool Weapon::isCanInhaled() {
+bool Weapon::isCanInhaled() const {
     soModuleAccesser* acc = m_moduleAccesser;
     bool result;
     if (acc->getLinkModule().isModelConstraint() != false) {

@@ -182,7 +182,7 @@ public:
     virtual muCollectionFileName getFileHandle(int index);
     virtual void addObjCore(void* obj);
     virtual void removeObjCore(void* obj);
-    virtual int getNumPic(int media);
+    virtual int getNumPic(int media) const;
     virtual int dispThumbnail(MuObject* object, void* summary);
     virtual void erasePreviewCore();
     virtual void* getScnRoot();

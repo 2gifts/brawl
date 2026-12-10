@@ -72,10 +72,10 @@ public:
     void setScale(Vec3f* scl);
     void setScale(const char* name, Vec3f* scl);
     void getScale(Vec3f* scl, const char* name);
-    void setObjScale(Vec3f* scl);
+    void setObjScale(const Vec3f* scl);
     Vec3f getObjScale();
 
-    void setObjRotate(Vec3f* rot);
+    void setObjRotate(const Vec3f* rot);
     void getRotate(Vec3f* rot, const char* name);
     void setRotate(Vec3f* rot, const char* name);
 

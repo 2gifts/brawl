@@ -2638,7 +2638,7 @@ extern "C" {
 extern "C" Object_vptr_0* lbl_805A02E0;
 extern "C" float lbl_805A23B0, lbl_805A23C0, lbl_805A244C, lbl_805A2454, lbl_805A2458;
 extern "C" float lbl_804088A0[], lbl_804088B0[];
-void setObjRotate__8MuObjectFP5Vec3f(void*,const float*);
+void setObjRotate__8MuObjectFPC5Vec3f(void*,const float*);
 void setTrans__8MuObjectFP5Vec3f(void*,const float*,float,float,float,float);
 // TODO: clean up, give variables real names
 void fn_800E4FD0(Object* self,int arg1,int arg2) {
@@ -2650,7 +2650,7 @@ if(mode!=0) {
 float scale;
 if(mode==1) scale=lbl_805A23B0; else scale=lbl_805A244C;
 stack[0]=lbl_805A23B0; stack[1]=lbl_805A23B0; stack[2]=scale;
-setObjRotate__8MuObjectFP5Vec3f(child,&stack[0]);
+setObjRotate__8MuObjectFPC5Vec3f(child,&stack[0]);
 unsigned char flag=((unsigned char*)g_GameGlobal->getGlobalRecordMenuDatap())[0x28];
 float* values=((flag>>7)&1)?lbl_804088B0:lbl_804088A0;
 float base;

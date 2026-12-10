@@ -20,7 +20,7 @@ public:
 
     void reset();
     // HYPOTHESIS: parameter types follow the search-module calls.
-    void set(soCollisionSearchData* data, newCollision* collision);
+    void set(const soCollisionSearchData* data, newCollision* collision);
     void initPos(float scale, soModelModule* modelModule, newCollision* collision);
     void debugDisplay(nw4r::math::_MTX34* view, void* collision);
 };

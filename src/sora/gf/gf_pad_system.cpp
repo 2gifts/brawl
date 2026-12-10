@@ -236,56 +236,38 @@ void gfPadStatus::clamp() {
     CLAMP_STICK(m_subStickY)
 }
 
-void gfPadStatus::update(gfPadStatus* src) {
-    s8 sx = src->m_stickX;
-    u32 cur = src->m_buttonsCurrentFrame2.bits;
-    s8 sy = src->m_stickY;
-    float srcA = src->_0x18;
+void gfPadStatus::update(const gfPadStatus* src) {
     u32 prev = m_buttonsCurrentFrame2.bits;
-    u32 diff = cur ^ prev;
-    s8 cx = src->m_subStickX;
-    s8 l = src->m_lTriggerAnalog;
-    s8 cy = src->m_subStickY;
-    u32 released = prev & diff;
-    float oldA = _0x18;
-    s8 r = src->m_rTriggerAnalog;
-    u32 pressed = cur & diff;
-    s8 u = src->_0x37;
+    u32 cur = src->m_buttonsCurrentFrame2.bits;
     m_buttonsHeld.bits = prev;
     m_buttonsCurrentFrame.bits = cur;
     m_buttonsCurrentFrame2.bits = cur;
-    m_buttonsPressedThisFrame.bits = pressed;
-    m_buttonsReleasedThisFrame.bits = released;
-    m_buttonsPressedThisFrame2.bits = pressed;
-    m_stickX = sx;
-    m_stickY = sy;
-    m_subStickX = cx;
-    m_subStickY = cy;
-    m_lTriggerAnalog = l;
-    m_rTriggerAnalog = r;
-    _0x36 = u;
-    if (oldA * srcA < 0.0f) {
-        _0x18 = oldA + 0.2f * (srcA - oldA);
+    m_buttonsPressedThisFrame.bits = cur & (cur ^ prev);
+    m_buttonsReleasedThisFrame.bits = prev & (cur ^ prev);
+    m_buttonsPressedThisFrame2.bits = cur & (cur ^ prev);
+    m_stickX = src->m_stickX;
+    m_stickY = src->m_stickY;
+    m_subStickX = src->m_subStickX;
+    m_subStickY = src->m_subStickY;
+    m_lTriggerAnalog = src->m_lTriggerAnalog;
+    m_rTriggerAnalog = src->m_rTriggerAnalog;
+    _0x36 = src->_0x37;
+    if (_0x18 * src->_0x18 < 0.0f) {
+        _0x18 = _0x18 + 0.2f * (src->_0x18 - _0x18);
     } else {
-        _0x18 = srcA;
+        _0x18 = src->_0x18;
     }
     if (_0x1c * src->_0x1c < 0.0f) {
         _0x1c = _0x1c + 0.2f * (src->_0x1c - _0x1c);
     } else {
         _0x1c = src->_0x1c;
     }
-    float t20 = src->_0x20;
-    float t24 = src->_0x24;
-    float t28 = src->_0x28;
-    float t2c = src->_0x2c;
-    gfPadError::PadError te = src->m_error;
-    gfPadType::PadType tt = src->m_controllerType;
-    _0x20 = t20;
-    _0x24 = t24;
-    _0x28 = t28;
-    _0x2c = t2c;
-    m_error = te;
-    m_controllerType = tt;
+    _0x20 = src->_0x20;
+    _0x24 = src->_0x24;
+    _0x28 = src->_0x28;
+    _0x2c = src->_0x2c;
+    m_error = src->m_error;
+    m_controllerType = src->m_controllerType;
 }
 
 struct HomeMenuView {

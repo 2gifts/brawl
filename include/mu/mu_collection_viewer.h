@@ -172,13 +172,13 @@ public:
     virtual void getMineLabel(muCollectionMsgBuf* buf);
     virtual void getNewLabel();
     virtual int unk_2FA0();
-    virtual u32 getCurFileID();
+    virtual u32 getCurFileID() const;
     virtual muCollectionFileName getFileHandle(int index);
     virtual muCollection::FileName unk_2FC8();
     virtual void addObjCore(void* obj);
     virtual void removeObjCore(void* obj);
-    virtual int getNumPic(int media);
-    virtual int getNumPanel(int media);
+    virtual int getNumPic(int media) const;
+    virtual int getNumPanel(int media) const;
     virtual void unk_3784();
     virtual void unk_38F8(int flag);
     virtual void dispPreview(int index, int media);                                     // 0x21BC

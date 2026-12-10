@@ -979,7 +979,7 @@ extern "C" void setStGroundSimple__12grCollStatusFv(grCollStatus* status);
 // HYPOTHESIS: grCollStatus::getTouchLine (the line work of a touch id).
 // HYPOTHESIS: grCollStatus::clearTouchLine (empties the touch line work of the touch id).
 // HYPOTHESIS: grCollStatus::isIgnoreLine (the line work is on the status' ignore list).
-extern "C" int fn_80137114(grCollStatus* status, grCollisionLineWork* lineWork);
+extern "C" int fn_80137114(grCollStatus* status, const grCollisionLineWork* lineWork);
 
 // HYPOTHESIS: the "has line and joint" then "and collision" check with one flag per stage (checkCloud, testAttached).
 static inline bool isValidLineWork(const grCollisionLineWork& lw) {
@@ -1017,7 +1017,7 @@ static inline bool isEnabledLineWork(const grCollisionLineWork& lw) {
 
 // Returns nonzero when the line must not be collided with: not of a category the status targets, on the status'
 // ignore list, or (for a ceiling-type line, not through-able) when it is not a dead end between wall-type neighbours.
-int grCollisionTest::isIgnoreLine(grCollisionLineWork* lineWork) {
+int grCollisionTest::isIgnoreLine(const grCollisionLineWork* lineWork) {
     int result = 0;
     grCollisionLine* line;
     do {

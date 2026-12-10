@@ -416,7 +416,7 @@ void wnDededeFollower::updateAttackInfoStatus() {
     }
 }
 
-bool wnDededeFollower::isCanInhaled() {
+bool wnDededeFollower::isCanInhaled() const {
     switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
     case 8:
     case 9:

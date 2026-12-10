@@ -220,7 +220,7 @@ struct Self {
 };
 
 extern "C" void allocateCollision__11soCollisionFUlbUl(s32 a, s32 b, s32 c, s32 d);
-extern "C" void setData__18soCollisionHitPartFP18soCollisionHitData(void* p, u8* addr);
+extern "C" void setData__18soCollisionHitPartFPC18soCollisionHitData(void* p, u8* addr);
 
 extern "C" s32 fn_27_41C40(Self* self, s32 a1, VObj* obj, Hdr* hdr, s32 a4, s32 a5) {
     s32 off;
@@ -230,7 +230,7 @@ extern "C" s32 fn_27_41C40(Self* self, s32 a1, VObj* obj, Hdr* hdr, s32 a4, s32 
     for (; i < hdr->count; off += 0x20, i++) {
         allocateCollision__11soCollisionFUlbUl(a1, i, (((Ent*)(hdr->base + off))->flags >> 16) & 1, a4);
         void* p = obj->f1(a5 + i);
-        setData__18soCollisionHitPartFP18soCollisionHitData(p, hdr->base + off);
+        setData__18soCollisionHitPartFPC18soCollisionHitData(p, hdr->base + off);
     }
     self->unk4 = a5;
     self->unk6 = i;
@@ -258,7 +258,7 @@ union Packed {
 struct Rec { f32 f[7]; Packed h; };
 struct Self { u32 unk0; s16 unk4; s16 unk6; };
 extern "C" void allocateCollision__11soCollisionFUlbUl(s32, s32, s32, s32, u32, void*);
-extern "C" void setData__18soCollisionHitPartFP18soCollisionHitData(void*, void*);
+extern "C" void setData__18soCollisionHitPartFPC18soCollisionHitData(void*, void*);
 extern "C" s32 fn_27_41CF8(Self* self, s32 a1, VObj* obj, Hdr* hdr, s32 a4, s32 a5) {
     Rec rec;
     s32 off;
@@ -282,7 +282,7 @@ extern "C" s32 fn_27_41CF8(Self* self, s32 a1, VObj* obj, Hdr* hdr, s32 a4, s32 
         rec.h.bits.low = (u32)(-b | b) >> 31;
         allocateCollision__11soCollisionFUlbUl(a1, i, rec.h.raw >> 16 & 1, a4, rec.h.raw, e);
         void* p = obj->f1(a5 + i);
-        setData__18soCollisionHitPartFP18soCollisionHitData(p, &rec);
+        setData__18soCollisionHitPartFPC18soCollisionHitData(p, &rec);
     }
     self->unk4 = a5;
     self->unk6 = i;
@@ -325,7 +325,7 @@ struct Temp {
     u32 rest : 16;
 };
 
-extern "C" void setData__18soCollisionHitPartFP18soCollisionHitData(void*, const Temp*);
+extern "C" void setData__18soCollisionHitPartFPC18soCollisionHitData(void*, const Temp*);
 
 extern "C" void fn_27_41F7C(Src* src, Obj* obj, Desc* desc) {
     s32 off;
@@ -348,7 +348,7 @@ extern "C" void fn_27_41F7C(Src* src, Obj* obj, Desc* desc) {
         temp.kind = in->kind;
         temp.zero1 = 0;
         temp.flag = in->flag != 0;
-        setData__18soCollisionHitPartFP18soCollisionHitData(obj->f1(src->off + i), &temp);
+        setData__18soCollisionHitPartFPC18soCollisionHitData(obj->f1(src->off + i), &temp);
     }
 }
 }

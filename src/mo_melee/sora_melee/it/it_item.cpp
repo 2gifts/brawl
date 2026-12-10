@@ -2176,7 +2176,7 @@ void itCustomizerInterface::onRenderDebug(BaseItem*) { }
 void itCustomizerInterface::onNotifyEventChangeStatus(BaseItem*, int, int, soStatusData*, soModuleAccesser*) { }
 bool itCustomizerInterface::onNotifyEventAnimCmd(BaseItem*, acAnimCmd*, soModuleAccesser*, int) { return false; }
 void itCustomizerInterface::onNotifyEventCollisionAttackCheck(BaseItem*, int) { }
-bool itCustomizerInterface::onNotifyEventCollisionSearch(BaseItem*, soCollisionLog*) { return true; }
+bool itCustomizerInterface::onNotifyEventCollisionSearch(BaseItem*, const soCollisionLog*) { return true; }
 bool itCustomizerInterface::onNotifyEventCollisionSearchCheck(BaseItem*, int, u8, Vec3f*) { return false; }
 void itCustomizerInterface::onNotifyEventLink(BaseItem*, void*, soModuleAccesser*, StageObject*, int) { }
 bool itCustomizerInterface::onNotifyEventCaptureStatus(BaseItem*) { return false; }

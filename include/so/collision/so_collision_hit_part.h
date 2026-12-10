@@ -65,7 +65,7 @@ class soCollisionHitPart {
 
 public:
     // HYPOTHESIS: signatures follow the hit-group calls and the linker map.
-    void setData(soCollisionHitData* data);
+    void setData(const soCollisionHitData* data);
     void setCheckCatch(bool checkCatch);
     void setOpponentCategory(u32 categoryMask, bool enable);
     void setSelfCategory(soCollision::Category category);

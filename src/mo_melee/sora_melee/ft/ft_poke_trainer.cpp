@@ -554,7 +554,7 @@ struct ftPokeTrainerLinkEvent : soLinkEventArgs {
     ftPokeTrainerLinkEvent(int kind) : soLinkEventArgs(kind) { }
 };
 
-bool ftPokeTrainer::isExistAdvFollowEffect() {
+bool ftPokeTrainer::isExistAdvFollowEffect() const {
     soModuleAccesser* acc = m_moduleAccesser;
     return acc->getWorkManageModule().getInt(Work_Int_TrainerEffect) != 0;
 }
