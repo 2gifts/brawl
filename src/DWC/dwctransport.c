@@ -185,6 +185,68 @@ void fn_8034E5D4(void* connection, u8* message, int size, int reliable)
     }
 }
 
+// HYPOTHESIS: Brawl's DWC transport header layout, as DWCstTransportHeader.
+typedef struct DWCTransportHeaderView
+{
+    int size;
+    u16 type;
+    char magicStrings[2];
+} DWCTransportHeaderView;
+
+extern int memcmp(const void* a, const void* b, unsigned long n);
+
+void DWCs_RecvDataHeader(u8 aid, const u8* message, int size)
+{
+    DWCTransportConnectionView* conn = &lbl_805A0FB0[0]->connections[aid];
+    DWCTransportHeaderView header;
+    DWCTransportHeaderView check;
+    u16 type;
+    u32 tmp;
+    u32 data;
+    u16 sdata;
+
+    conn->lastRecvState = conn->recvState;
+    DWCi_Np_CPUCopyFast(&check, message, sizeof(DWCTransportHeaderView));
+    if (memcmp(check.magicStrings, "DT", 2) == 0) {
+        type = (u16)((check.type >> 8) | (check.type << 8));
+    } else {
+        type = 0;
+    }
+
+    switch (type) {
+    case 1:
+        if (size != sizeof(DWCTransportHeaderView)) {
+            DWC_Printf(0x10000, "+++ Invalid header from aid %d\n", aid);
+            return;
+        }
+        DWCi_Np_CPUCopyFast(&header, message, sizeof(DWCTransportHeaderView));
+        data = (u32)header.size;
+        tmp = ((data >> 8) & 0x00FF00FF) | ((data << 8) & 0xFF00FF00);
+        header.size = (int)((tmp >> 16) | (tmp << 16));
+        sdata = header.type;
+        header.type = (u16)((sdata >> 8) | (sdata << 8));
+        conn->requestRecvSize = header.size;
+        conn->recvingSize = 0;
+        if (conn->recvBuffer != 0 && conn->recvBufferSize >= conn->requestRecvSize) {
+            conn->recvState = 2;
+        } else {
+            conn->recvState = 4;
+        }
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        DWC_Printf(0x10000, "Received system header(%d).\n", type);
+        conn->recvState = 3;
+        break;
+    default:
+        DWC_Printf(0x10000, "+++ Invalid header from aid %d\n", aid);
+        break;
+    }
+    conn->lastRecvType = type;
+}
+
 void fn_8034EEC4(u8 aid, const u8* buffer, int size)
 {
     int offset = aid * sizeof(DWCTransportConnectionView);
