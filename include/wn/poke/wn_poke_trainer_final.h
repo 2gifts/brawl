@@ -11,6 +11,7 @@
 #include <wn/zelda/wn_szerosuit_status_builder.h>
 #include <wn/poke/wn_poke_lizardon_rock_stone.h> // the effect module builder without continual and screen arrays
 #include <wn/wn_inside_event_all_units.h>
+#include <wn/poke/wn_poke_effect_module_builder.h>
 #include <wn/wn_article_build_info.h>
 
 // The parameter block of the article: one integer.
@@ -77,7 +78,7 @@ public:
     typedef soLinkModuleBuildConfigCap<6, soLinkModuleImpl> LinkModuleBuildConfig;
     typedef soKineticModuleBuildConfigNull KineticModuleBuildConfig;
     typedef soStopModuleBuildConfigNull StopModuleBuildConfig;
-    typedef wnEffectModuleBuildConfig<0, 0, 0, 1, -1, soEffectModuleImpl> EffectModuleBuildConfig;
+    typedef wnEffectModuleBuildConfig<0, 1, 0, 0, -1, soEffectModuleImpl> EffectModuleBuildConfig;
     typedef soVisibilityModuleBuildConfig<soVisibilityModuleImpl, 2> VisibilityModuleBuildConfig;
     typedef soCameraModuleBuildConfig<soCameraModuleImpl> CameraModuleBuildConfig;
     typedef soShadowModuleBuildConfig<soShadowModuleImpl> ShadowModuleBuildConfig;

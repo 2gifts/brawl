@@ -137,10 +137,8 @@ public:
         u32 unk8;
         struct { u32 unk0, unk4; } unkc;
         u32 unk14;
-        struct { u32 unk0, unk4; } unk18;
-        u32 unk20;
-        struct { u32 unk0, unk4; } unk24;
-        u32 unk2c;
+        Vec3f unk18; // +0x18: the node position (updateNodeSRT)
+        Vec3f unk24; // +0x24: the node rotation (updateNodeSRT)
         u32 unk30;
         u32 unk34;
         float unk38;
@@ -149,10 +147,8 @@ public:
     public:
         struct { u32 unk0, unk4; } unk0;
         u32 unk8;
-        struct { u32 unk0, unk4; } unkc;
-        u32 unk14;
-        struct { u32 unk0, unk4; } unk18;
-        u32 unk20;
+        Vec3f unkc;  // +0xC: the node position (updateNodeSRT)
+        Vec3f unk18; // +0x18: the node rotation (updateNodeSRT)
         float unk24;
         u32 unk28;
         u32 unk2c;
@@ -171,6 +167,7 @@ public:
     virtual ~wnPokeTrainerMBall();
     virtual void processUpdate();
     virtual void processFixPosition();
+    virtual void updateNodeSRT();
     virtual void onDeactivate();
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);

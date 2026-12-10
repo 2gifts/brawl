@@ -5,6 +5,9 @@
 #include <wn/wn_kinetic_mediator_impl.h>
 #include <wn/wn_damage_transactor_actor.h>
 
+// BYTES: the status module's uniq-process vector is the sora_melee instance (called, not expanded here).
+FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 3);
+
 // Offsets are established by the native article constructor's accesser setup.
 // HYPOTHESIS: fields without names remain opaque; only their offsets and types are used.
 struct wnDiddyBarrelParam {
