@@ -69,7 +69,9 @@ public:
     u8 unk7D680[4];
     nw4r::g3d::ScnMdlExpand* m_paletteGroup;
     nw4r::g3d::ScnMdlExpand* m_gridGroup;
-    u8 unk7D68C[0xC4398 - 0x7D68C];
+    u8 unk7D68C[0x10];
+    nw4r::g3d::ResFile m_cameraResFile; // 7D69C HYPOTHESIS: the file whose first scene animation drives the camera
+    u8 unk7D6A0[0xC4398 - 0x7D6A0];
     s16 m_settingDataNum;        // C4398
     u8 unkC439A[0xC44C4 - 0xC439A];
     float m_partColumn;
@@ -92,6 +94,7 @@ public:
     void setGridPartsCursor(int show);
     void ctrlSetup(gfPadStatus* output, int repeat);
     void setSaveProcess();
+    void setTestEnd();
     s16 getSettingDataNum();
     // HYPOTHESIS: the parameter type follows the material and texture calls it is passed to.
     void setStageThumbnail(_GXTexObj* texture);
@@ -171,7 +174,8 @@ public:
         int m_unk1D44;
         int m_unk1D48;
         int m_unk1D4C;                  // 0x1D4C HYPOTHESIS: cleared when a stage file is chosen
-        u8 m_unk1D50[0x1D58 - 0x1D50];
+        int m_newDataSel;               // 0x1D50 HYPOTHESIS: the row of the new-stage settings the cursor is on
+        int m_newDataBgm;               // 0x1D54 HYPOTHESIS: the music that is being tried out (negative: none)
         NewData m_newData;              // 0x1D58
         int m_pad;                      // 0x1D68 HYPOTHESIS: the controller the pad icon reads
     };
@@ -196,9 +200,10 @@ public:
     virtual void controlPopUpCheckStart();
     virtual void controlPopUpChecking();
     virtual void controlNewDataChecking();
+    virtual void controlNewData();
     virtual void controlNewDataExit();
     virtual void setPadIcon();
-    virtual void setNewDataCursor();
+    virtual void setNewDataCursor(int dx, int dy);
     virtual void controlPopUp();
     // HYPOTHESIS: nonzero when the no-free-block notice was shown.
     virtual int showNoFreeBlock();
