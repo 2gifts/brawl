@@ -19,6 +19,16 @@ bool soArticleDynamicGroup::hasUnit(s32 id) {
     return false;
 }
 
+void soArticleDynamicGroup::addUnit(s32 id, soArray<soArticle*>* articles) {
+    if (m_units != 0) {
+        soArticleDynamicUnit unit(id);
+        for (s32 i = 0; i < articles->size(); i++) {
+            unit.addArticle(articles->at(i));
+        }
+        m_units->push(unit);
+    }
+}
+
 void soArticleDynamicGroup::deactivate() {
     if (m_units != 0) {
         s32 num = m_units->size();

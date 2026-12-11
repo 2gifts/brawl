@@ -14,9 +14,10 @@ public:
 
     // BYTES: out-of-line copy constructor (so_general_term.cpp); defined elsewhere in the REL.
     soGeneralTerm(const soGeneralTerm& other);
-#ifdef SO_TEMPLATE_WEAK_775AC
     // HYPOTHESIS: names. The argument list is the anim cmd table without its first element (the term word).
+    // getArg is out of line (so_template_weak_775AC.cpp); the enemy and Pikmin general term units call it.
     acCmdArg getArg(int index) const;
+#ifdef SO_TEMPLATE_WEAK_775AC
     soArrayContractibleTable<acCmdArgConv> getArgList() const;
     acCmdArgTermData getTermData() const;
     soGeneralTerm& operator=(const soGeneralTerm& other) {
@@ -38,7 +39,7 @@ class soGeneralTermManager
 public:
     soGeneralTerm* m_generalTerms;
     s16* m_indices;
-    u16 _unk08;
+    s16 _unk08; // the head of the free index list (loaded sign-extended by soTransitionTerm::addGeneralTerm)
     s16 m_numGeneralTerms;
     // Same as m_generalTerms?
     soGeneralTerm* m_generalTerms2;

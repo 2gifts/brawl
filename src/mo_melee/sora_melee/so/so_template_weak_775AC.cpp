@@ -22,6 +22,33 @@ int soTransitionTerm::checkEstablish(soModuleAccesser* accesserIn, u32* returnWo
     return 1;
 }
 
+void soTransitionTerm::addGeneralTerm(soGeneralTerm* termIn) {
+    s16 idx = m_generalTermIndex;
+    s16 newIdx;
+    if (g_soGeneralTermManager._unk08 <= -1) {
+        newIdx = -1;
+    } else {
+        newIdx = g_soGeneralTermManager._unk08;
+        s16* indices = g_soGeneralTermManager.m_indices;
+        g_soGeneralTermManager._unk08 = indices[newIdx];
+        indices[newIdx] = -2;
+        if (idx >= 0) {
+            while (true) {
+                if (g_soGeneralTermManager.m_indices[idx] < 0) {
+                    g_soGeneralTermManager.m_indices[idx] = newIdx;
+                    break;
+                }
+                idx = g_soGeneralTermManager.m_indices[idx];
+            }
+        }
+    }
+    if (newIdx < 0)
+        return;
+    g_soGeneralTermManager.m_generalTerms[newIdx] = *termIn;
+    if (m_generalTermIndex < 0)
+        m_generalTermIndex = newIdx;
+}
+
 bool soArticle::isConstraint(bool) {
     return false;
 }
