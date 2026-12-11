@@ -56,14 +56,15 @@ void aiWeaponMgr::reset() {
 // Keep the previous records pending until all live sources have been scanned.
 // Newly freed slots are therefore available on the next refresh, not this one.
 void aiWeaponMgr::update() {
+    u32 i;
     gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
     m_hasPickupItem = false;
     m_previousCount = m_count;
     u8 stale[64];
+    aiWeapon* weapon = m_weapons;
     if (m_count > 0) {
-        aiWeapon* weapon = m_weapons;
         for (int i = 0; i < 64; i++, weapon++) {
-            stale[i] = weapon->m_flags & 1;
+            stale[i] = (weapon->m_flags & 1) ? 1 : 0;
         }
     }
     for (u32 i = 0;; i++) {
@@ -73,31 +74,32 @@ void aiWeaponMgr::update() {
         Weapon* weapon = dynamic_cast<Weapon*>(task);
         StageObject* object = dynamic_cast<StageObject*>(task);
         if (weapon == NULL || object == NULL) continue;
-        int kind = weapon->getSubKind();
         // HYPOTHESIS: the excluded article kinds' gameplay names are not yet verified.
-        if (kind == 0x69 || kind == 0x50) continue;
-        soModuleAccesser* accesser = soExternalValueAccesser::getModuleAccesser(object);
-        int parent = -1;
-        if (accesser->getLinkModule().isModelConstraint()) {
-            parent = accesser->getLinkModule().getParentTaskId(3);
+        switch (weapon->getSubKind()) {
+        case 0x69: case 0x50: continue;
         }
-        update_core(object, 0, kind, stale, task->m_taskId, parent);
+        soModuleAccesser* accesser = soExternalValueAccesser::getModuleAccesser(object);
+        int parent = accesser->getLinkModule().isModelConstraint() ? accesser->getLinkModule().getParentTaskId(3) : -1;
+        update_core(object, 0, weapon->getSubKind(), stale, task->m_taskId, parent);
     }
-    for (u32 i = 0; i < itManager::getInstance()->m_itemArrayList.size(); i++) {
+    for (i = 0; i < itManager::getInstance()->m_itemArrayList.size(); i++) {
         BaseItem* item = itManager::getInstance()->getSafeItemFromIndex(i);
         int parent = -1;
         if (item == NULL) continue;
+        if (item == NULL) continue;
         if (item->isConstraint(false)) {
             // Gooey Bombs remain relevant after being attached to another object.
-            if (item->m_kind != Item_GooeyBomb) continue;
-            soModuleAccesser* accesser = soExternalValueAccesser::getModuleAccesser(item);
-            if (accesser->getLinkModule().isModelConstraint()) {
-                parent = accesser->getLinkModule().getParentTaskId(3);
+            bool attached = false;
+            switch (item->m_kind) {
+            case Item_GooeyBomb: attached = true; break;
             }
+            if (!attached) continue;
+            soModuleAccesser* accesser = soExternalValueAccesser::getModuleAccesser(item);
+            parent = accesser->getLinkModule().isModelConstraint() ? accesser->getLinkModule().getParentTaskId(3) : -1;
         }
         update_core(item, 1, item->m_kind, stale, item->m_taskId, parent);
     }
-    for (u32 i = 0;; i++) {
+    for (i = 0;; i++) {
         gfTask* task = scheduler->getTask(gfTask::Category_Ground, i);
         if (task == NULL) break;
         if (!task->isAlive()) continue;
@@ -106,7 +108,7 @@ void aiWeaponMgr::update() {
             update_core(object, 2, 0, stale, task->m_taskId, -1);
         }
     }
-    for (u32 i = 0; i < 14; i++) {
+    for (i = 0; i < 14; i++) {
         aiChrIdx idx;
         idx.m_idx = i;
         aiStat* stat = aiMgr::get_aiStat(&idx);
@@ -115,7 +117,8 @@ void aiWeaponMgr::update() {
             aiChrIdx playerIdx;
             playerIdx.m_idx = i;
             s8 player = aiChrIdx::GetPlayerNo(&playerIdx);
-            update_core2(&stat->m_center, 10.0f, s8(stat->m_team), player,
+            float radius = 10.0f;
+            update_core2(&stat->m_center, radius, s8(stat->m_team), player,
                          3, 1, stat->m_chrKind, stale, stat->m_taskId, 0x38, -1, 0);
         }
     }
@@ -130,13 +133,13 @@ void aiWeaponMgr::update() {
     }
     if (m_count > 0) {
         aiWeapon* weapon = m_weapons;
-        for (u32 i = 0; i < 64; i++, weapon++) {
+        for (i = 0; i < 64; i++, weapon++) {
             if ((weapon->m_flags & 1) != 0 && (weapon->m_flags & 8) == 0) {
                 gfCamera* camera = CameraController::getInstance()->getCameraInternal();
                 if (camera != NULL) {
                     gfCamera::ClipSphere sphere;
                     float clipRadius = 30.0f + weapon->m_radius;
-                    sphere.center = Vec3f(weapon->m_pos.m_x, weapon->m_pos.m_y, 0.0f);
+                    sphere.center.set(weapon->m_pos.m_x, weapon->m_pos.m_y, 0.0f);
                     sphere.radius = clipRadius;
                     if (!camera->isClipIn(&sphere)) continue;
                 }
@@ -156,7 +159,8 @@ void aiWeaponMgr::update_core(StageObject* object, s8 type, int kind, u8* stale,
     float radius = 10.0f;
     s8 aiPriority = 1;
     u32 flags = 0x10;
-    if (type == 0) {
+    switch (type) {
+    case 0:
         switch (kind) {
         case 0x5F: case 0x48: return;
         }
@@ -170,23 +174,34 @@ void aiWeaponMgr::update_core(StageObject* object, s8 type, int kind, u8* stale,
         radius = attack.getSize(0) + 4.0f;
         soCollisionAttackData* data = attack.getData(0, false);
         if (data != NULL) {
-            flags = (data->m_isAbsorbable ? 0x40 : 0) |
+            flags = (data->m_isShieldable ? 0x10 : 0) |
                     (data->m_isReflectable ? 0x20 : 0) |
-                    (data->m_isShieldable ? 0x10 : 0);
+                    (data->m_isAbsorbable ? 0x40 : 0);
         }
-        if (type == 1 && kind == Item_Unira) radius += 15.0f;
+        switch (type) {
+        case 1:
+            switch (kind) {
+            case Item_Unira: radius += 15.0f; break;
+            }
+            break;
+        }
     } else if (catchModule.isCatch(0)) {
         pos = catchModule.getCenterPos(0);
         radius = catchModule.getSize(0) + 4.0f;
     } else if (search.isSearch(0)) {
         pos = soExternalValueAccesser::getPrevRoughPos(object);
         radius = search.getSize(0) + 4.0f;
-        if (type == 1) {
+        switch (type) {
+        case 1:
             switch (kind) {
             case Item_MotionSensorBomb: case Item_Bumper: radius += 15.0f; break;
             }
-        } else if (type == 0 && kind == 0x16) {
-            radius += 15.0f;
+            break;
+        case 0:
+            switch (kind) {
+            case 0x16: radius += 15.0f; break;
+            }
+            break;
         }
     } else {
         bool hasPosition = false;
@@ -217,7 +232,8 @@ void aiWeaponMgr::update_core(StageObject* object, s8 type, int kind, u8* stale,
         case 1:
             switch (kind) {
             case Item_Link_Bomb: case Item_ToonLink_Bomb: radius = 8.0f; break;
-            case Item_Snake_Grenade: case Item_Assist_GrayFox: case Item_Assist_SamuraiGoroh: case Item_Assist_Saki: case Item_Assist_Starfy:
+            case Item_Snake_Grenade: radius = 15.0f; break;
+            case Item_Assist_GrayFox: case Item_Assist_SamuraiGoroh: case Item_Assist_Saki: case Item_Assist_Starfy:
                 radius = 15.0f;
                 break;
             case Item_Pokemon_Gardevoir: radius = 160.0f; type = 5; break;
@@ -257,8 +273,8 @@ void aiWeaponMgr::update_core(StageObject* object, s8 type, int kind, u8* stale,
                         radius = 0.5f * (width + radius);
                     } else {
                         switch (kind) {
-                        case Item_MotionSensorBomb: radius = 15.0f; eligible = true; break;
                         case Item_GooeyBomb: radius = 10.0f; eligible = true; break;
+                        case Item_MotionSensorBomb: radius = 15.0f; eligible = true; break;
                         }
                     }
                 }
@@ -273,12 +289,17 @@ void aiWeaponMgr::update_core(StageObject* object, s8 type, int kind, u8* stale,
     }
     if (__fpclassifyf(pos.m_x) <= 2 && object != NULL) return;
     if (type != 4) flags |= 8;
-    if (type == 2) {
+    switch (type) {
+    case 2: {
         char* madein = aiMgr::getMadeinAiData(false);
         if (madein != NULL) {
-            if (madein[2] == 3) return;
+            switch (madein[2]) {
+            case 3: return;
+            }
             flags &= ~0x10;
         }
+        break;
+    }
     }
     s8 team = accesser->getTeamModule().getTeam()->getNo();
     s8 ownerPlayer = -1;
@@ -306,7 +327,9 @@ void aiWeaponMgr::update_core(StageObject* object, s8 type, int kind, u8* stale,
     }
     switch (type) {
     case 0:
-        if (kind == 0x16) team = -1;
+        switch (kind) {
+        case 0x16: team = -1; break;
+        }
         break;
     case 1:
         switch (kind) {
@@ -898,25 +921,26 @@ AiClBlock* aiWeapon::getFloorBlk() {
 namespace aiweapon {
 int calc_acc(float target, float velocity, float acceleration, float radius, float position,
              float* entry0, float* exit0, float* entry1, float* exit1) {
-    float distance = target - position;
     float absAcceleration = __fabsf(acceleration);
     if (absAcceleration > 0.001f) {
         float turn = -(velocity / acceleration);
+        target -= position;
         if (acceleration < 0.0f) {
-            distance *= -1.0f;
+            target *= -1.0f;
             velocity *= -1.0f;
             acceleration *= -1.0f;
         }
+        float offset = velocity * turn;
         float h = 0.5f + turn;
-        float offset = velocity * turn + (0.5f * (h * (acceleration * h)) - 0.125f * acceleration);
-        float nearValue = 0.125f * acceleration + ((distance - radius) - offset);
+        offset = offset + (0.5f * (h * (acceleration * h)) - 0.125f * acceleration);
+        float nearValue = 0.125f * acceleration + ((target - radius) - offset);
         float nearRoot;
         if (nearValue < 0.0f) {
             nearRoot = -999999.0f;
         } else {
             nearRoot = mtSqrtf(nearValue / (0.5f * acceleration)) - 0.5f;
         }
-        float farValue = 0.125f * acceleration + ((distance + radius) - offset);
+        float farValue = 0.125f * acceleration + ((target + radius) - offset);
         float farRoot;
         if (farValue < 0.0f) {
             farRoot = -999999.0f;
@@ -931,12 +955,13 @@ int calc_acc(float target, float velocity, float acceleration, float radius, flo
     }
     float absVelocity = __fabsf(velocity);
     if (absVelocity > 0.001f) {
+        target -= position;
         if (velocity < 0.0f) {
-            distance *= -1.0f;
+            target *= -1.0f;
             velocity *= -1.0f;
         }
-        *entry0 = (distance - radius) / velocity;
-        *exit0 = (distance + radius) / velocity;
+        *entry0 = (target - radius) / velocity;
+        *exit0 = (target + radius) / velocity;
         *entry1 = 99999.0f;
         *exit1 = 99999.0f;
         return 1;
