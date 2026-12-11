@@ -1,5 +1,4 @@
 #define FT_ENTRY_UNIT
-#define FT_ENTRY_PRESENTER_HELD_MANAGE_ID
 #define WN_EVENT_UNIT_DTOR_INLINE
 #include <ft/ft_entry.h>
 #include <ft/ft_entry_manager.h>

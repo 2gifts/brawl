@@ -369,7 +369,7 @@ class soEventPresenter {
 #else
     bool updateObserverList() {
 #endif
-#ifdef FT_ENTRY_PRESENTER_HELD_MANAGE_ID
+#ifdef FT_ENTRY_UNIT
         // MATCH-ONLY (opt-in, ftEntry's notify functions): the contain test and the manager lookup share one fresh
         // read of the manage ID.
         s16 mId;
@@ -414,7 +414,7 @@ class soEventPresenter {
 #endif
     }
 
-#if defined(SO_COLLISION_HIT_PRESENTER_LOOKUP) || defined(FT_ENTRY_PRESENTER_HELD_MANAGE_ID)
+#if defined(SO_COLLISION_HIT_PRESENTER_LOOKUP) || defined(FT_ENTRY_UNIT)
     s16 getPresenterManageId() const { return m_manageID; }
 #endif
 #ifdef SO_COLLISION_HIT_PRESENTER_LOOKUP
