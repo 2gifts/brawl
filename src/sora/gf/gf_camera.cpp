@@ -323,8 +323,8 @@ void gfCamera::getScreenPosition2WorldVector(Vec3f* direction, float x, float y)
     float tangent = tan(0.5f * m_fovY);
     direction->m_x = (2.0f * tangent * m_aspect * (x - 0.5f * m_viewportWidth)) / m_viewportWidth;
     float height = m_viewportHeight;
-    direction->m_z = -1.0f;
     direction->m_y = -((2.0f * tangent * (y - 0.5f * height)) / height);
+    direction->m_z = -1.0f;
     reinterpret_cast<Matrix*>(m_inverseView)->mulVec(direction, direction);
     direction->normalize();
 }
