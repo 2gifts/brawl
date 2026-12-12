@@ -545,3 +545,159 @@ extern "C" float fn_802A02D8(const B* a, const B* b, const C* c, float fa, float
 }
 }
 #pragma pop
+
+// Map name hkSolverExport__hkSolveGetToiViolatingConstraintVelocity: walks the schemas of one constraint (from its
+// header) and writes the relative velocity of every contact row (clipped to approaching, non-positive values for
+// the plain contact rows) to out, at most maxResults of them. Returns how many were written.
+// HYPOTHESIS: the parameter meanings and the names; the accumulator layout comes from the loads.
+// TODO: clean up (draft).
+namespace jj_802A04EC {
+struct V { float x, y, z, w; } __attribute__((aligned(16)));
+struct B { char pad[0x10]; V linear, angular; };
+struct J { V linear, angularA, angularB; };
+struct L { V angularA, linear, angularB; };
+
+#define schemaWord(s) (*(int*)(s))
+#define schemaType(s) (schemaWord(s) >> 24)
+#define schemaSize(s) (schemaWord(s) & 0xFFFF)
+
+static inline float rowVelocity(L& l, const B* a, const B* b, const J* j) {
+    l.angularA.x = a->angular.x * j->angularA.x;
+    l.angularA.y = a->angular.y * j->angularA.y;
+    l.angularA.z = a->angular.z * j->angularA.z;
+    l.angularA.w = a->angular.w * j->angularA.w;
+    l.linear.x = a->linear.x - b->linear.x;
+    l.linear.y = a->linear.y - b->linear.y;
+    l.linear.z = a->linear.z - b->linear.z;
+    l.linear.w = a->linear.w - b->linear.w;
+    l.angularB.x = b->angular.x * j->angularB.x;
+    l.angularB.y = b->angular.y * j->angularB.y;
+    l.angularB.z = b->angular.z * j->angularB.z;
+    l.angularB.w = b->angular.w * j->angularB.w;
+    l.linear.x *= j->linear.x;
+    l.linear.y *= j->linear.y;
+    l.linear.z *= j->linear.z;
+    l.linear.w *= j->linear.w;
+    l.angularA.x += l.angularB.x;
+    l.angularA.y += l.angularB.y;
+    l.angularA.z += l.angularB.z;
+    l.angularA.w += l.angularB.w;
+    l.angularA.x += l.linear.x;
+    l.angularA.y += l.linear.y;
+    l.angularA.z += l.linear.z;
+    l.angularA.w += l.linear.w;
+    return l.angularA.z + (l.angularA.x + l.angularA.y);
+}
+
+extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, char* jacobians, int maxResults,
+                           float* out) {
+    char* schema = header + 0x18;
+    const B* accA = (const B*)(accumulators + *(int*)(header + 8));
+    const B* accB = (const B*)(accumulators + *(int*)(header + 0xC));
+    int count = 0;
+    char* jac = jacobians + *(int*)(header + 4);
+    for (;;) {
+        int type = schemaType(schema);
+        switch (type) {
+        case 5:
+        case 10:
+        case 11:
+            do {
+                jac += 0x20;
+                schema += schemaSize(schema);
+            } while (type == schemaType(schema));
+            break;
+        case 6:
+        case 7:
+        case 12:
+            do {
+                jac += 0x30;
+                schema += schemaSize(schema);
+            } while (type == schemaType(schema));
+            break;
+        case 2:
+            schema += schemaSize(schema);
+            break;
+        case 16:
+            jac += 0x20;
+            schema += schemaSize(schema);
+            break;
+        case 17:
+            jac += 0x10;
+            schema += schemaSize(schema);
+            break;
+        case 21:
+            schema += *(int*)(schema + 4);
+            break;
+        case 0:
+        case 1:
+            return count;
+        case 9:
+            return count;
+        case 8:
+            return count;
+        case 3: {
+            if (count + 1 > maxResults) {
+                return count;
+            }
+            count++;
+            L l;
+            float v = rowVelocity(l, accA, accB, (const J*)jac);
+            if (v > 0.0f) {
+                v = 0.0f;
+            }
+            out[0] = v;
+            out++;
+            jac += 0x30;
+            schema += schemaSize(schema);
+            break;
+        }
+        case 4: {
+            if (count + 2 > maxResults) {
+                return count;
+            }
+            count += 2;
+            L l0;
+            float v0 = rowVelocity(l0, accA, accB, (const J*)jac);
+            if (v0 > 0.0f) {
+                v0 = 0.0f;
+            }
+            out[0] = v0;
+            L l1;
+            float v1 = rowVelocity(l1, accA, accB, (const J*)jac + 1);
+            if (v1 > 0.0f) {
+                v1 = 0.0f;
+            }
+            out[1] = v1;
+            out += 2;
+            jac += 0x60;
+            schema += schemaSize(schema);
+            break;
+        }
+        case 13:
+            jac += 0x20;
+            schema += schemaSize(schema);
+            break;
+        case 14:
+        case 15: {
+            if (count + 1 > maxResults) {
+                return count;
+            }
+            count++;
+            L l;
+            out[0] = rowVelocity(l, accA, accB, (const J*)jac);
+            out++;
+            jac += 0x30;
+            schema += schemaSize(schema);
+            break;
+        }
+        case 19:
+            schema += schemaSize(schema);
+            break;
+        }
+    }
+}
+#undef schemaWord
+#undef schemaType
+#undef schemaSize
+}
