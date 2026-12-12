@@ -184,6 +184,8 @@ void hkInertiaTensorComputer::shiftInertiaFromCom(hkVector4& shift, hkReal mass,
 }
 
 hkResult hkInertiaTensorComputer::combineMassProperties(const hkArray<hkMassElement>& elements, hkMassProperties& result) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     // everything has to end up in one common space, so first find the new center of mass there
     hkVector4 groupCenterOfMass;
     groupCenterOfMass.setZero4();
@@ -202,7 +204,8 @@ hkResult hkInertiaTensorComputer::combineMassProperties(const hkArray<hkMassElem
         return 1; // HK_FAILURE
     }
 
-    groupCenterOfMass.setMul4(1.0f / groupMass, groupCenterOfMass);
+    hkReal invMass = 1.0f / groupMass;
+    groupCenterOfMass.setMul4(invMass, groupCenterOfMass);
     result.m_centerOfMass = groupCenterOfMass;
     result.m_mass = groupMass;
     result.m_volume = groupVolume;
