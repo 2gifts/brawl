@@ -31,11 +31,12 @@ struct hkSphereTriangleAgent : hkIterativeLinearCastAgent {
                                                             hkCollisionInput& input, hkContactMgr* contactMgr);
 
     virtual void cleanup();
-    virtual void getClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3);
+    virtual void processCollision(const hkCdBody& unk0, const hkCdBody& unk1, hkProcessCollisionInput& unk2, void* unk3);
+    virtual void getClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) __attribute__((never_inline));
     // The first out-of-line virtual getPenetrations is the key function (vtable in this unit).
     virtual void getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) __attribute__((never_inline));
     // Destructor of the symmetric triangle agent; defined in hkSphereTriangleAgent.cpp.
-    static void staticGetClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3);
+    static void staticGetClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) __attribute__((never_inline));
     static void staticGetPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3);
 };
 
@@ -52,4 +53,5 @@ struct hkSymmetricAgentLinearCast_21hkSphereTriangleAgent_ : hkSphereTriangleAge
 
     static void staticGetPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3);
     static void staticGetClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3);
+    virtual void processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d);
 };

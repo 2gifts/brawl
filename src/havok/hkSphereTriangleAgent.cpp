@@ -75,6 +75,117 @@ hkSphereTriangleAgent* hkSphereTriangleAgent::createSphereTriangleAgent(const hk
     return new hkSphereTriangleAgent(bodyB, contactMgr);
 }
 
+#include <havok/hkCdPoint.h>
+
+#pragma push
+#pragma fp_contract on
+// Havok's hkTransform assignment: all four columns are read before any is written.
+static inline void hkSphereTriangleAgent_copyTransform(hkTransform& out, const hkTransform& t) {
+    hkVector4 c0, c1, c2, tr;
+    c0.x = t.m_rotation.m_col0.x; c0.y = t.m_rotation.m_col0.y; c0.z = t.m_rotation.m_col0.z; c0.w = t.m_rotation.m_col0.w;
+    c1.x = t.m_rotation.m_col1.x; c1.y = t.m_rotation.m_col1.y; c1.z = t.m_rotation.m_col1.z; c1.w = t.m_rotation.m_col1.w;
+    c2.x = t.m_rotation.m_col2.x; c2.y = t.m_rotation.m_col2.y; c2.z = t.m_rotation.m_col2.z; c2.w = t.m_rotation.m_col2.w;
+    tr.x = t.m_translation.x; tr.y = t.m_translation.y; tr.z = t.m_translation.z; tr.w = t.m_translation.w;
+    out.m_rotation.m_col0.x = c0.x; out.m_rotation.m_col0.y = c0.y; out.m_rotation.m_col0.z = c0.z; out.m_rotation.m_col0.w = c0.w;
+    out.m_rotation.m_col1.x = c1.x; out.m_rotation.m_col1.y = c1.y; out.m_rotation.m_col1.z = c1.z; out.m_rotation.m_col1.w = c1.w;
+    out.m_rotation.m_col2.x = c2.x; out.m_rotation.m_col2.y = c2.y; out.m_rotation.m_col2.z = c2.z; out.m_rotation.m_col2.w = c2.w;
+    out.m_translation.x = tr.x; out.m_translation.y = tr.y; out.m_translation.z = tr.z; out.m_translation.w = tr.w;
+}
+
+// The triangle's vertices in world space, through a copy of the transform (Havok's transformPoints).
+static inline void hkSphereTriangleAgent_transformPoints(const hkTransform& t, const hkVector4* in, int n, hkVector4* out) {
+    hkTransform unaliased;
+    hkSphereTriangleAgent_copyTransform(unaliased, t);
+    int i = 0;
+    do {
+        out[i]._setTransformedPos(unaliased, in[i]);
+    } while (++i < n);
+}
+
+// Closest point of the triangle (B) to the sphere (A) in world space, when the surfaces are within the tolerance:
+// the point is on the triangle's surface, the normal points to the sphere and its w holds the distance between the
+// surfaces. Returns 0 when there is none, 1 when the closest point is inside the triangle, 2 when it is on an edge.
+static inline int hkSphereTriangleAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkVector4& cache,
+                                                       const hkCollisionInput& input, hkContactPoint& contact) {
+    const hkTriangleShape* triangle = (const hkTriangleShape*)bodyB.m_shape;
+    hkVector4 vertices[3];
+    hkSphereTriangleAgent_transformPoints(*(const hkTransform*)bodyB.m_motion, &triangle->m_vertexA, 3, vertices);
+    const hkVector4& centre = ((const hkTransform*)bodyA.m_motion)->m_translation;
+    const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
+    hkClosestPointTriangleResult result;
+    int where = hkCollideTriangleUtil::closestPointTriangle(centre, vertices, cache, result);
+    hkReal triangleRadius = triangle->m_radius;
+    hkReal radiusSum = sphere->m_radius + triangleRadius;
+    if (result.m_distance < radiusSum + input.getTolerance()) {
+        contact.m_position.setAddMul4(centre, result.m_hitDirection, triangleRadius - result.m_distance);
+        contact.m_normal.x = result.m_hitDirection.x;
+        contact.m_normal.y = result.m_hitDirection.y;
+        contact.m_normal.z = result.m_hitDirection.z;
+        contact.m_normal.w = result.m_distance - radiusSum;
+        if (where == 0) {
+            return 1;
+        }
+        return 2;
+    }
+    return 0;
+}
+#pragma pop
+
+void hkSphereTriangleAgent::getClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
+    HK_TIMER_BEGIN("SphereTri");
+    hkCdPoint event;
+    event.m_cdBodyA = &unk0;
+    event.m_cdBodyB = &unk1;
+    if (hkSphereTriangleAgent_getClosestPoint(unk0, unk1, *(const hkVector4*)unk10, unk2, event.m_contact) != 0) {
+        ((hkCdPointCollector*)unk3)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
+}
+
+void hkSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
+    HK_TIMER_BEGIN("SphereTri");
+    u8 cache[16];
+    hkCollideTriangleUtil::setupClosestPointTriangleCache(&((const hkTriangleShape*)unk1.m_shape)->m_vertexA, (hkVector4*)cache);
+    hkCdPoint event;
+    event.m_cdBodyA = &unk0;
+    event.m_cdBodyB = &unk1;
+    if (hkSphereTriangleAgent_getClosestPoint(unk0, unk1, *(const hkVector4*)cache, unk2, event.m_contact) != 0) {
+        ((hkCdPointCollector*)unk3)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
+}
+
+#include <havok/hkProcessCollisionOutput.h>
+
+// The timer names of processCollision sit in .data/.sdata, outside the unit's string pool (see hkMultiRayConvexAgent.cpp).
+extern "C" char lbl_80487168[]; // "TtSphereTri"
+extern "C" char lbl_8059EFA0[3]; // "Et"
+
+// Keeps one contact point while the sphere is within the tolerance of the triangle: written straight into the output's
+// next free point, registered with the contact manager the first time, and removed again once they separate.
+// BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
+#pragma push
+#pragma inline_max_auto_size(2000)
+void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
+    HK_MONITOR_TIMER_COMMAND(lbl_80487168);
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+    if (hkSphereTriangleAgent_getClosestPoint(bodyA, bodyB, *(const hkVector4*)unk10, input, point.m_contact) != 0) {
+        if (unkC == 0xFFFF) {
+            unkC = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
+        }
+        if (unkC != 0xFFFF) {
+            point.m_contactPointId = unkC;
+            output.m_firstFreeContactPoint++;
+        }
+    } else if (unkC != 0xFFFF) {
+        ((hkContactMgr*)unk8)->removeContactPoint(unkC);
+        unkC = 0xFFFF;
+    }
+    HK_MONITOR_TIMER_COMMAND(lbl_8059EFA0);
+}
+#pragma pop
+
 // Reports the pair when the closest point of the triangle to the sphere centre (in the triangle's frame) is closer
 // than the sum of the radii. The agent keeps the triangle cache at 0x10; the static form builds it on the stack.
 void hkSphereTriangleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
@@ -161,6 +272,12 @@ void hkSymmetricAgentLinearCast_21hkSphereTriangleAgent_::staticLinearCast(const
     } else {
         hkIterativeLinearCastAgent::staticLinearCast(b, a, flippedInput, &flipped, 0);
     }
+}
+
+#include <havok/hkSymmetricAgentProcessCollision.h>
+
+void hkSymmetricAgentLinearCast_21hkSphereTriangleAgent_::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
+    hkSymmetricAgent_processCollision<hkSphereTriangleAgent>(this, a, b, c, d);
 }
 
 // Shape from https://github.com/jj-link/brawl src/havok/fn_802C8E48.cpp.
