@@ -173,8 +173,10 @@ extern "C" char lbl_8059EF88[3]; // "Et"
 // Casts every ray against the convex shape. A hit becomes a contact point in world space (the distance is the part
 // of the ray beyond the hit, offset by the shape's penetration distance) that keeps the ray's contact point id,
 // added through the contact manager the first time; a miss removes the ray's contact point.
-static inline void hkMultiRayConvexAgent_processCollision(hkMultiRayConvexAgent* agent, const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                          hkProcessCollisionInput& input, void* out) {
+// BYTES: the symmetric processCollision below inlines this whole body (the unit's auto-inline limit is raised for it).
+#pragma push
+#pragma inline_max_auto_size(2000)
+void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     HK_MONITOR_TIMER_COMMAND(lbl_80486DA0);
     const hkMultiRayShape* shape = (const hkMultiRayShape*)bodyA.m_shape;
@@ -191,9 +193,9 @@ static inline void hkMultiRayConvexAgent_processCollision(hkMultiRayConvexAgent*
         rayInput.m_to._setTransformedPos(aTb, ray->m_end);
         hkShapeRayCastOutput rayOutput;
         if (!convex->castRay(rayInput, rayOutput).m_bool) {
-            if (agent->m_contactPointIds[i] != 0xFFFF) {
-                ((hkContactMgr*)agent->unk8)->removeContactPoint(agent->m_contactPointIds[i]);
-                agent->m_contactPointIds[i] = 0xFFFF;
+            if (m_contactPointIds[i] != 0xFFFF) {
+                ((hkContactMgr*)unk8)->removeContactPoint(m_contactPointIds[i]);
+                m_contactPointIds[i] = 0xFFFF;
             }
         } else {
             hkVector4 hitPoint;
@@ -201,22 +203,20 @@ static inline void hkMultiRayConvexAgent_processCollision(hkMultiRayConvexAgent*
             hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
             point.m_contact.m_position.setTransformedPos(*(const hkTransform*)bodyB.m_motion, hitPoint);
             point.m_contact.m_normal.setRotatedDir(((const hkTransform*)bodyB.m_motion)->m_rotation, rayOutput.m_normal);
-            point.m_contact.m_normal.w = shape->m_rayPenetrationDistance + (rayOutput.m_hitFraction - 1.0f) * ray->m_start.w;
-            if (agent->m_contactPointIds[i] == 0xFFFF) {
-                agent->m_contactPointIds[i] = ((hkContactMgr*)agent->unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
+            hkReal pen = shape->m_rayPenetrationDistance;
+            point.m_contact.m_normal.w = pen + (rayOutput.m_hitFraction - 1.0f) * ray->m_start.w;
+            if (m_contactPointIds[i] == 0xFFFF) {
+                m_contactPointIds[i] = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
             }
-            if (agent->m_contactPointIds[i] != 0xFFFF) {
+            if (m_contactPointIds[i] != 0xFFFF) {
                 output.m_firstFreeContactPoint++;
-                point.m_contactPointId = agent->m_contactPointIds[i];
+                point.m_contactPointId = m_contactPointIds[i];
             }
         }
     }
     HK_MONITOR_TIMER_COMMAND(lbl_8059EF88);
 }
-
-void hkMultiRayConvexAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
-    hkMultiRayConvexAgent_processCollision(this, bodyA, bodyB, input, out);
-}
+#pragma pop
 
 // Called out of line by the flipped wrapper below.
 #pragma push
@@ -307,29 +307,8 @@ void hkSymmetricAgentLinearCast_21hkMultiRayConvexAgent_::staticLinearCast(const
     }
 }
 
-// The symmetric processCollision (see hkSymmetricAgentProcessCollision.h) with the ray casts inlined.
-void hkSymmetricAgentLinearCast_21hkMultiRayConvexAgent_::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
-    hkProcessCollisionOutput* output = (hkProcessCollisionOutput*)d;
-    hkProcessCdPoint* cp = output->m_firstFreeContactPoint;
-    hkReal toiTime = output->m_toi.m_time;
-    hkMultiRayConvexAgent_processCollision(this, b, a, c, d);
-    for (; cp < output->m_firstFreeContactPoint; cp++) {
-        hkVector4 dist;
-        dist.setAll(cp->m_contact.m_normal.w);
-        cp->m_contact.m_position.x += cp->m_contact.m_normal.x * dist.x;
-        cp->m_contact.m_position.y += cp->m_contact.m_normal.y * dist.y;
-        cp->m_contact.m_position.z += cp->m_contact.m_normal.z * dist.z;
-        cp->m_contact.m_position.w += cp->m_contact.m_normal.w * dist.w;
-        cp->m_contact.m_normal.x = -cp->m_contact.m_normal.x;
-        cp->m_contact.m_normal.y = -cp->m_contact.m_normal.y;
-        cp->m_contact.m_normal.z = -cp->m_contact.m_normal.z;
-    }
-    if (toiTime != output->m_toi.m_time) {
-        output->m_toi.m_contact.m_normal.x = -output->m_toi.m_contact.m_normal.x;
-        output->m_toi.m_contact.m_normal.y = -output->m_toi.m_contact.m_normal.y;
-        output->m_toi.m_contact.m_normal.z = -output->m_toi.m_contact.m_normal.z;
-        output->m_toi.m_gskCache.flip();
-    }
+void hkSymmetricAgentLinearCast_21hkMultiRayConvexAgent_::processCollision(const hkCdBody& unk0, const hkCdBody& unk1, hkProcessCollisionInput& unk2, void* unk3) {
+    hkSymmetricAgent_processCollision<hkMultiRayConvexAgent>(this, unk0, unk1, unk2, unk3);
 }
 
 void hkSymmetricAgentLinearCast_21hkMultiRayConvexAgent_::updateShapeCollectionFilter(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2) {}

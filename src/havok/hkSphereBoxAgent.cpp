@@ -108,10 +108,10 @@ static inline void hkSphereBoxAgent_copyAxis(hkVector4& dst, const hkVector4& sr
 
 static inline hkBool hkSphereBoxAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                      const hkCollisionInput& input, hkContactPoint& contact) {
-    hkVector4 diff;
-    hkVector4 clamped;
-    hkVector4 absLocal;
     hkVector4 local;
+    hkVector4 absLocal;
+    hkVector4 clamped;
+    hkVector4 diff;
     const hkVector4& centre = ((const hkTransform*)bodyA.m_motion)->m_translation;
     local.setTransformedInversePos(*(const hkTransform*)bodyB.m_motion, centre);
     absLocal.setAbs4(local);
@@ -123,7 +123,8 @@ static inline hkBool hkSphereBoxAgent_getClosestPoint(const hkCdBody& bodyA, con
     if (diff.compareLessThanZero4() & 0xE) {
         hkReal len = diff.length3();
         hkReal invLen = 1.0f / len;
-        dist = len - (sphere->m_radius + box->m_radius);
+        hkReal boxRadius = box->m_radius;
+        dist = len - (sphere->m_radius + boxRadius);
         diff.mul4(invLen);
         if (dist > input.getTolerance()) {
             return false;
@@ -132,34 +133,35 @@ static inline hkBool hkSphereBoxAgent_getClosestPoint(const hkCdBody& bodyA, con
         diff.setNeg4(diff);
         contact.m_normal._setRotatedDir(((const hkTransform*)bodyB.m_motion)->m_rotation, diff);
     } else {
-        hkReal dx = absLocal.x - box->m_halfExtents.x;
+        dist = absLocal.x - box->m_halfExtents.x;
         hkReal dy = absLocal.y - box->m_halfExtents.y;
         hkReal dz = absLocal.z - box->m_halfExtents.z;
         int axis;
-        if (dx > dy) {
-            if (dx > dz) {
+        if (dist > dy) {
+            if (dist > dz) {
                 axis = 0;
                 hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col0);
             } else {
-                dx = dz;
+                dist = dz;
                 axis = 2;
                 hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col2);
             }
         } else if (dy > dz) {
-            dx = dy;
+            dist = dy;
             axis = 1;
             hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col1);
         } else {
-            dx = dz;
+            dist = dz;
             axis = 2;
             hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col2);
         }
         if (local(axis) < 0.0f) {
             contact.m_normal.setNeg4(contact.m_normal);
         }
-        dist = dx - box->m_radius - sphere->m_radius;
+        dist = dist - box->m_radius - sphere->m_radius;
     }
-    contact.m_position.setAddMul4(centre, contact.m_normal, -dist - sphere->m_radius);
+    hkReal sphereR = sphere->m_radius;
+    contact.m_position.setAddMul4(centre, contact.m_normal, -dist - sphereR);
     contact.m_normal.w = dist;
     return true;
 }
@@ -198,11 +200,25 @@ void hkSphereBoxAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& b
 }
 
 void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
-    hkSphereBoxAgent_getClosestPoints(bodyA, bodyB, input, collector);
+    HK_TIMER_BEGIN("SphereBox");
+    hkCdPoint event;
+    event.m_cdBodyA = &bodyA;
+    event.m_cdBodyB = &bodyB;
+    if (hkSphereBoxAgent_getClosestPoint(bodyA, bodyB, input, event.m_contact)) {
+        ((hkCdPointCollector*)collector)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
 }
 
 void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
-    hkSphereBoxAgent_getClosestPoints(bodyA, bodyB, input, collector);
+    HK_TIMER_BEGIN("SphereBox");
+    hkCdPoint event;
+    event.m_cdBodyA = &bodyA;
+    event.m_cdBodyB = &bodyB;
+    if (hkSphereBoxAgent_getClosestPoint(bodyA, bodyB, input, event.m_contact)) {
+        ((hkCdPointCollector*)collector)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
 }
 
 // Reports the pair when the sphere centre is closer to the box than the sum of the two convex radii.
