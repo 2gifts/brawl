@@ -26,33 +26,32 @@ hkVersionRegistry::~hkVersionRegistry() {
     m_versionToClassNameRegistryMap.m_impl.clear();
 }
 
+// TODO: clean up (98.7: register numbering; the comparisons go through a bool helper, which gives the target's
+// cntlzw tests).
+static inline bool versionsEqual(const char* a, const char* b) {
+    return hkString::strCmp(a, b) == 0;
+}
+
 hkResult hkVersionRegistry::getVersionPath(const char* versionFrom, const char* versionTo,
                                            hkArray<const Updater*>& pathOut) const {
     if (hkString::strCmp(versionFrom, versionTo) == 0) {
         return HK_SUCCESS;
     }
 
-    int n = m_updaters.getSize();
     hkArray<int> prev;
-    if (n > 0) {
-        prev.reserveSmart(n);
-        for (int i = prev.m_size; i < n; i++) {
-            prev[i] = s_nullIndex;
-        }
-    }
-    prev.m_size = n;
+    prev.setSize(m_updaters.getSize(), s_nullIndex);
 
     hkArray<int> toGoal;   // updaters that do not end at versionTo
     hkArray<int> frontier; // updaters that end at versionTo
     for (int i = 0; i < m_updaters.getSize(); i++) {
-        const Updater* u = m_updaters[i];
-        if (hkString::strCmp(versionTo, u->m_toVersion) != 0) {
-            toGoal.pushBack(i);
-        } else if (hkString::strCmp(versionFrom, u->m_fromVersion) == 0) {
-            pathOut.pushBack(m_updaters[i]);
-            return HK_SUCCESS;
-        } else {
+        if (versionsEqual(versionTo, m_updaters[i]->m_toVersion)) {
+            if (versionsEqual(versionFrom, m_updaters[i]->m_fromVersion)) {
+                pathOut.pushBack(m_updaters[i]);
+                return HK_SUCCESS;
+            }
             frontier.pushBack(i);
+        } else {
+            toGoal.pushBack(i);
         }
     }
 
@@ -62,9 +61,9 @@ hkResult hkVersionRegistry::getVersionPath(const char* versionFrom, const char* 
             int idx = toGoal[a];
             for (int f = 0; f < frontier.getSize(); f++) {
                 int fi = frontier[f];
-                if (hkString::strCmp(m_updaters[idx]->m_toVersion, m_updaters[fi]->m_fromVersion) == 0) {
+                if (versionsEqual(m_updaters[idx]->m_toVersion, m_updaters[fi]->m_fromVersion)) {
                     prev[idx] = fi;
-                    if (hkString::strCmp(m_updaters[idx]->m_fromVersion, versionFrom) == 0) {
+                    if (versionsEqual(m_updaters[idx]->m_fromVersion, versionFrom)) {
                         for (int cur = idx; cur != -1; cur = prev[cur]) {
                             pathOut.pushBack(m_updaters[cur]);
                         }
