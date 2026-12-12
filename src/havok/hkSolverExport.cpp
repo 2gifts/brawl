@@ -592,28 +592,39 @@ static inline float rowVelocity(L& l, const B* a, const B* b, const J* j) {
 extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, char* jacobians, int maxResults,
                            float* out) {
     char* schema = header + 0x18;
+    char* jac;
     const B* accA = (const B*)(accumulators + *(int*)(header + 8));
     const B* accB = (const B*)(accumulators + *(int*)(header + 0xC));
     int count = 0;
-    char* jac = jacobians + *(int*)(header + 4);
+    jac = jacobians + *(int*)(header + 4);
     for (;;) {
         int type = schemaType(schema);
         switch (type) {
         case 5:
         case 10:
         case 11:
-            do {
+            for (;;) {
                 jac += 0x20;
-                schema += schemaSize(schema);
-            } while (type == schemaType(schema));
+                char* next = schema + schemaSize(schema);
+                int t = schemaType(next);
+                schema = next;
+                if (type != t) {
+                    break;
+                }
+            }
             break;
         case 6:
         case 7:
         case 12:
-            do {
+            for (;;) {
                 jac += 0x30;
-                schema += schemaSize(schema);
-            } while (type == schemaType(schema));
+                char* next = schema + schemaSize(schema);
+                int t = schemaType(next);
+                schema = next;
+                if (type != t) {
+                    break;
+                }
+            }
             break;
         case 2:
             schema += schemaSize(schema);
