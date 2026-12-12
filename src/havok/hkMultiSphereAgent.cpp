@@ -610,6 +610,62 @@ void hkMultiSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& a, const
     }
     HK_MONITOR_TIMER_COMMAND(lbl_8040FF18 + 0x16);
 }
+// The pair penetrates when some sphere of A is closer to the triangle B (in world space) than the sum of the radii;
+// the first such sphere reports it. No timer bracket.
+void hkMultiSphereTriangleAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkCdPoint event; // TODO: clean up -- unused; the target keeps its body stores (the query was copied from getClosestPoints)
+    event.m_cdBodyA = &a;
+    event.m_cdBodyB = &b;
+    for (int i = 0; i < numSpheres; i++) {
+        const hkVector4& spherePos = worldSpheres[i];
+        hkReal sphereRadius = localSpheres[i].w;
+        hkSimdReal radiusSum = sphereRadius + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(spherePos, triVertices, *(const hkVector4*)m_closestPointTriangleCache, result);
+        if (result.m_distance < radiusSum) {
+            ((hkCdBodyPairCollector*)target)->addCdBodyPair(a, b);
+            return;
+        }
+    }
+}
+
+void hkMultiSphereTriangleAgent::staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkCdPoint event; // TODO: clean up -- unused; the target keeps its body stores (the query was copied from getClosestPoints)
+    event.m_cdBodyA = &a;
+    event.m_cdBodyB = &b;
+    u8 cache[16];
+    hkCollideTriangleUtil::setupClosestPointTriangleCache(&triB->m_vertexA, (hkVector4*)cache);
+    for (int i = 0; i < numSpheres; i++) {
+        const hkVector4& spherePos = worldSpheres[i];
+        hkReal sphereRadius = localSpheres[i].w;
+        hkSimdReal radiusSum = sphereRadius + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(spherePos, triVertices, *(const hkVector4*)cache, result);
+        if (result.m_distance < radiusSum) {
+            ((hkCdBodyPairCollector*)target)->addCdBodyPair(a, b);
+            return;
+        }
+    }
+}
+
 #pragma pop
 
 // The linear cast with the bodies swapped: the path is negated and each collector is wrapped in one that turns
