@@ -116,13 +116,13 @@ tBTM_STATUS BTM_PmRegister(UINT8 mask, UINT8 *p_pm_id, tBTM_PM_STATUS_CBACK *p_c
 
 tBTM_STATUS BTM_SetPowerMode(UINT8 pm_id, BD_ADDR remote_bda, tBTM_PM_PWR_MD *p_mode)
 {
-	UINT8 *p_features;
-	int ind;
-	int acl_ind;
-	tBTM_PM_MCB *p_cb = NULL;
+	s32 acl_ind;
 	tBTM_PM_MODE mode;
-	tACL_CONN *p_acl;
 	UINT16 xx;
+	UINT8 *p_features;
+	tBTM_PM_MCB *p_cb = NULL;
+	tACL_CONN *p_acl;
+	s32 ind;
 
 	if (pm_id >= BTM_MAX_PM_RECORDS)
 		pm_id = BTM_PM_SET_ONLY_ID;
