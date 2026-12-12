@@ -97,7 +97,15 @@ static inline void hkSphereTriangleAgent_transformPoints(const hkTransform& t, c
     hkTransform unaliased;
     hkSphereTriangleAgent_copyTransform(unaliased, t);
     for (int i = 0; n > 0; n--, i++) {
-        out[i]._setTransformedPos(unaliased, in[i]);
+        hkVector4& o = out[i];
+        const hkVector4& v = in[i];
+        hkReal vz = v.z;
+        hkReal vy = v.y;
+        hkReal vx = v.x;
+        o.x = unaliased.m_translation.x + (vx * unaliased.m_rotation.m_col0.x + vy * unaliased.m_rotation.m_col1.x + vz * unaliased.m_rotation.m_col2.x);
+        o.y = unaliased.m_translation.y + (vx * unaliased.m_rotation.m_col0.y + vy * unaliased.m_rotation.m_col1.y + vz * unaliased.m_rotation.m_col2.y);
+        o.z = unaliased.m_translation.z + (vx * unaliased.m_rotation.m_col0.z + vy * unaliased.m_rotation.m_col1.z + vz * unaliased.m_rotation.m_col2.z);
+        o.w = 0.0f;
     }
 }
 
@@ -106,8 +114,8 @@ static inline void hkSphereTriangleAgent_transformPoints(const hkTransform& t, c
 // surfaces. Returns 0 when there is none, 1 when the closest point is inside the triangle, 2 when it is on an edge.
 static inline int hkSphereTriangleAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkVector4& cache,
                                                        const hkCollisionInput& input, hkContactPoint& contact) {
-    const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkTriangleShape* triangle = (const hkTriangleShape*)bodyB.m_shape;
+    const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkVector4& centre = ((const hkTransform*)bodyA.m_motion)->m_translation;
     hkVector4 vertices[3];
     const hkVector4* triVerts = &triangle->m_vertexA;
@@ -116,12 +124,13 @@ static inline int hkSphereTriangleAgent_getClosestPoint(const hkCdBody& bodyA, c
     int where = hkCollideTriangleUtil::closestPointTriangle(centre, vertices, cache, result);
     hkReal triangleRadius = triangle->m_radius;
     hkSimdReal radiusSum = sphere->m_radius + triangleRadius;
-    if (result.m_distance < radiusSum + input.getTolerance()) {
-        contact.m_position.setAddMul4(centre, result.m_hitDirection, triangleRadius - result.m_distance);
-        contact.m_normal.x = result.m_hitDirection.x;
-        contact.m_normal.y = result.m_hitDirection.y;
-        contact.m_normal.z = result.m_hitDirection.z;
-        contact.m_normal.w = result.m_distance - radiusSum;
+    hkReal dist = result.m_distance;
+    if (dist < radiusSum + input.getTolerance()) {
+        hkReal d = triangleRadius - dist;
+        hkReal sep = dist - radiusSum;
+        contact.m_position.setAddMul4(centre, result.m_hitDirection, d);
+        contact.m_normal = result.m_hitDirection;
+        contact.m_normal.w = sep;
         if (where == 0) {
             return 1;
         }
