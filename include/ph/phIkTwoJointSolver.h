@@ -31,7 +31,9 @@ public:
 
     u8 unk00;          // 0x00
     u8 m_enable;       // 0x01, written by phIkController::setEnable
-    u8 unk02[0x0E];    // 0x02
+    u8 unk02[0x02];    // 0x02
+    u8 m_inReach;      // 0x04, cleared by update when the target is farther than the leg reaches (HYPOTHESIS)
+    u8 unk05[0x0B];    // 0x05
     s32 m_stepDirMode; // 0x10, 1 flips the inside step direction (HYPOTHESIS: name)
     s16 m_hkIndex[4];  // 0x14, Havok node indices (HYPOTHESIS: the four nodes this solver drives)
     u8 unk1C[0x14];    // 0x1C
@@ -47,6 +49,8 @@ public:
     u8 unkC8[0x08];    // 0xC8
     hkVector4 m_normal; // 0xD0, normalized by phIkController::setNormal
     f32 m_stressRef[3]; // 0xE0, stress reference point written by phIkController::setStressReferencePoint
-    u8 unkEC[0x14];    // 0xEC
+    u8 unkEC[0x04];    // 0xEC
+    hkVector4 m_endPosition; // 0xF0, model-space translation of node m_hkIndex[2], copied by update
     hkVector4 m_insideStepDir; // 0x100, the node's model-space y axis, written by updateInsideStepDir
+    f32 m_reachScale;  // 0x110, scales m_param68[0] into the reach limit used by update (HYPOTHESIS: name)
 };
