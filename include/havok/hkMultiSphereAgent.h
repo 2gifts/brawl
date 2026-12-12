@@ -98,6 +98,7 @@ struct hkMultiSphereTriangleAgent : hkIterativeLinearCastAgent {
 struct hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_ : hkMultiSphereTriangleAgent {
     hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_(const hkCdBody& triangleBody, hkContactMgr* contactMgr)
         : hkMultiSphereTriangleAgent(triangleBody, contactMgr) {}
+    virtual void processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d);
     virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target);
     static void staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target);
     virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target);

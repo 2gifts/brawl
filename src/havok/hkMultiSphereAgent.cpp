@@ -675,6 +675,9 @@ extern "C" char lbl_8059EF90[3]; // "Et"
 // Keeps one contact point per sphere of A while it is within the tolerance of the triangle B: written straight into the
 // output's next free point, registered with the contact manager the first time, and removed once they separate. The
 // spheres are walked forwards while the id index counts down from the last sphere.
+// BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
+#pragma push
+#pragma inline_max_auto_size(2000)
 void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& input, void* out) {
     HK_MONITOR_TIMER_COMMAND(lbl_80486EA0);
     const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
@@ -712,6 +715,11 @@ void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdB
         }
     }
     HK_MONITOR_TIMER_COMMAND(lbl_8059EF90);
+}
+#pragma pop
+
+void hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
+    hkSymmetricAgent_processCollision<hkMultiSphereTriangleAgent>(this, a, b, c, d);
 }
 
 #pragma pop
