@@ -149,7 +149,8 @@ void hkThreadMemory::onDeallocate() {}
 
 void* hkThreadMemory::onStackOverflow(int nbytes) {
     int size = nbytes + 0x400;
-    if (size <= 0x1000) {
+    // TODO: clean up (97.0: the target branches ble + b; the split test only gets the two-branch shape).
+    if (size < 0x1000 || size == 0x1000) {
         size = 0x1000;
     }
     char* block = (char*)s_instance->allocateChunk(size + 0x10, 0x15);
