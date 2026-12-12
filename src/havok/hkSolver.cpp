@@ -459,13 +459,13 @@ extern "C" char* fn_8029E670(char* p, int offset);
 // TODO: clean up (draft): same body as the out-of-line stepper below.
 extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
     hkSolverStepTemp temp;
-    temp.m_step = 0;
-    temp.m_firstFactor = 0.0f;
     char* schema = schemas;
     int delayed = 0;
+    hkJacobianElement* jac;
     hkVelocityAccumulator* a;
     hkVelocityAccumulator* b;
-    hkJacobianElement* jac;
+    temp.m_step = 0;
+    temp.m_firstFactor = 0.0f;
     goto header;
     for (;;) {
         switch (HK_SCHEMA(schema)->getSchemaType()) {
@@ -487,15 +487,19 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             break;
         case 3:
             do {
-                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
                 fn_80299808(info, &temp, schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 4)->getSchemaType();
                 schema += 4;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 3);
+                if (t != 3) {
+                    break;
+                }
+            } while (true);
             break;
         case 4: {
-            hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+            hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
             fn_80299C10(info, schema, j, a, b, sum, &delayed);
             jac = (hkJacobianElement*)j->next(2);
             schema += 8;
@@ -503,7 +507,7 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             if (HK_SCHEMA(schema)->getSchemaType() != 4) {
                 break;
             }
-            j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+            j = (hk1Lin2AngJacobian*)jac;
             fn_80299C10(info, schema, j, a, b, sum, &delayed);
             jac = (hkJacobianElement*)j->next(2);
             schema += 8;
@@ -516,19 +520,25 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             fn_8029A6C0(info, schema, jac, a, b, sum, &delayed);
             jac = (hkJacobianElement*)((hk2AngJacobian*)((u8*)jac + 0x60))->next(1);
             sum += 3;
-            schema += 0x1C;
-            if (HK_SCHEMA(schema)->getSchemaType() == 1) {
-                goto case1;
+            {
+                int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
+                schema += 0x1C;
+                if (t == 1) {
+                    goto case1;
+                }
             }
             break;
         case 8: {
-            hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+            hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
             fn_8029AF94(info, schema, j, a, b, sum, &delayed);
             jac = (hkJacobianElement*)j->next(2);
             sum += 2;
-            schema += 0x18;
-            if (HK_SCHEMA(schema)->getSchemaType() == 1) {
-                goto case1;
+            {
+                int t = HK_SCHEMA(schema + 0x18)->getSchemaType();
+                schema += 0x18;
+                if (t == 1) {
+                    goto case1;
+                }
             }
             break;
         }
@@ -538,8 +548,12 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
                 fn_8029B6A4(info, &temp, (hkReal*)schema, (hkVector8*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 10);
+                if (t != 10) {
+                    break;
+                }
+            } while (true);
             break;
         case 11:
             do {
@@ -547,8 +561,12 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
                 fn_8029B914(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0x10)->getSchemaType();
                 schema += 0x10;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 11);
+                if (t != 11) {
+                    break;
+                }
+            } while (true);
             break;
         case 5:
             do {
@@ -556,8 +574,12 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
                 fn_8029BEB4(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
                 schema += 0x1C;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 5);
+                if (t != 5) {
+                    break;
+                }
+            } while (true);
             break;
         case 13:
             do {
@@ -565,53 +587,77 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
                 fn_8029C33C(info, &temp, schema, (hkVector8*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 4)->getSchemaType();
                 schema += 4;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 13);
+                if (t != 13) {
+                    break;
+                }
+            } while (true);
             break;
         case 14:
             do {
-                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
                 fn_8029C5D4(info, &temp, schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 4)->getSchemaType();
                 schema += 4;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 14);
+                if (t != 14) {
+                    break;
+                }
+            } while (true);
             break;
         case 15:
             do {
-                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
                 fn_8029C9AC(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 15);
+                if (t != 15) {
+                    break;
+                }
+            } while (true);
             break;
         case 7:
             do {
-                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
                 fn_8029D090(info, &temp, (hkReal*)schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 7);
+                if (t != 7) {
+                    break;
+                }
+            } while (true);
             break;
         case 12:
             do {
-                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
                 fn_8029D468(info, &temp, (hkReal*)schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 12);
+                if (t != 12) {
+                    break;
+                }
+            } while (true);
             break;
         case 6:
             do {
-                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
+                hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac;
                 fn_8029DA5C(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
                 schema += 0x1C;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 6);
+                if (t != 6) {
+                    break;
+                }
+            } while (true);
             break;
         case 18:
             fn_8029E1A8(info, schema, jac, a, b, sum, &delayed);
@@ -629,9 +675,10 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
             break;
         case 17: {
             hkSolver::storeVelocityAccumulators(a, b);
-            hkReal step = (hkReal)fn_80298258(&temp.m_step);
-            hkVector4 dv;
-            fn_80297720(&dv.x, (const float*)jac, *fn_80297488(&info.m_integrateVelocityFactor.x, 0) * step);
+            struct {
+                float x, y, z, w;
+            } __attribute__((aligned(16))) dv;
+            fn_80297720(&dv.x, (const float*)jac, *fn_80297488(&info.m_integrateVelocityFactor.x, 0) * (hkReal)fn_80298258(&temp.m_step));
             fn_80297444(&a->m_linearVel.x, (const float*)jac);
             fn_80297444(&a->m_linearVel.x, &dv.x);
             fn_80297444(&a->getSumLinearVel()->x, &dv.x);
@@ -662,7 +709,7 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
         case 23:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297758(info, temp, base, (hkJacobianBallSocketChainSchema*)schema, jac, sum);
-            sum += ((hkJacobianBallSocketChainSchema*)schema)->m_numChains * 3;
+            sum += (((hkJacobianBallSocketChainSchema*)schema)->m_numChains << 2) - ((hkJacobianBallSocketChainSchema*)schema)->m_numChains;
             jac = (hkJacobianElement*)((hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
@@ -691,10 +738,10 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
 #pragma dont_inline on
 extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, char* schemas, u8* base,
                            u8* jacobians, hkReal* sum) {
-    char* schema = schemas;
-    int delayed = 0;
     hkVelocityAccumulator* a;
     hkVelocityAccumulator* b;
+    char* schema = schemas;
+    int delayed = 0;
     hkJacobianElement* jac;
     goto header;
     for (;;) {
@@ -721,8 +768,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_80299808(info, &temp, schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 4)->getSchemaType();
                 schema += 4;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 3);
+                if (t != 3) {
+                    break;
+                }
+            } while (true);
             break;
         case 4: {
             hk1Lin2AngJacobian* j = (hk1Lin2AngJacobian*)jac->as1Lin2Ang();
@@ -746,9 +797,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
             fn_8029A6C0(info, schema, jac, a, b, sum, &delayed);
             jac = (hkJacobianElement*)((hk2AngJacobian*)((u8*)jac + 0x60))->next(1);
             sum += 3;
-            schema += 0x1C;
-            if (HK_SCHEMA(schema)->getSchemaType() == 1) {
-                goto case1;
+            {
+                int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
+                schema += 0x1C;
+                if (t == 1) {
+                    goto case1;
+                }
             }
             break;
         case 8: {
@@ -756,9 +810,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
             fn_8029AF94(info, schema, j, a, b, sum, &delayed);
             jac = (hkJacobianElement*)j->next(2);
             sum += 2;
-            schema += 0x18;
-            if (HK_SCHEMA(schema)->getSchemaType() == 1) {
-                goto case1;
+            {
+                int t = HK_SCHEMA(schema + 0x18)->getSchemaType();
+                schema += 0x18;
+                if (t == 1) {
+                    goto case1;
+                }
             }
             break;
         }
@@ -768,8 +825,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029B6A4(info, &temp, (hkReal*)schema, (hkVector8*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 10);
+                if (t != 10) {
+                    break;
+                }
+            } while (true);
             break;
         case 11:
             do {
@@ -777,8 +838,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029B914(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0x10)->getSchemaType();
                 schema += 0x10;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 11);
+                if (t != 11) {
+                    break;
+                }
+            } while (true);
             break;
         case 5:
             do {
@@ -786,8 +851,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029BEB4(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
                 schema += 0x1C;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 5);
+                if (t != 5) {
+                    break;
+                }
+            } while (true);
             break;
         case 13:
             do {
@@ -795,8 +864,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029C33C(info, &temp, schema, (hkVector8*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 4)->getSchemaType();
                 schema += 4;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 13);
+                if (t != 13) {
+                    break;
+                }
+            } while (true);
             break;
         case 14:
             do {
@@ -804,8 +877,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029C5D4(info, &temp, schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 4)->getSchemaType();
                 schema += 4;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 14);
+                if (t != 14) {
+                    break;
+                }
+            } while (true);
             break;
         case 15:
             do {
@@ -813,8 +890,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029C9AC(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 15);
+                if (t != 15) {
+                    break;
+                }
+            } while (true);
             break;
         case 7:
             do {
@@ -822,8 +903,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029D090(info, &temp, (hkReal*)schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 7);
+                if (t != 7) {
+                    break;
+                }
+            } while (true);
             break;
         case 12:
             do {
@@ -831,8 +916,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029D468(info, &temp, (hkReal*)schema, (hkVector4*)j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0xC)->getSchemaType();
                 schema += 0xC;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 12);
+                if (t != 12) {
+                    break;
+                }
+            } while (true);
             break;
         case 6:
             do {
@@ -840,8 +929,12 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
                 fn_8029DA5C(info, &temp, schema, j, a, b, sum, &delayed);
                 jac = (hkJacobianElement*)j->next(1);
                 sum += 1;
+                int t = HK_SCHEMA(schema + 0x1C)->getSchemaType();
                 schema += 0x1C;
-            } while (HK_SCHEMA(schema)->getSchemaType() == 6);
+                if (t != 6) {
+                    break;
+                }
+            } while (true);
             break;
         case 18:
             fn_8029E1A8(info, schema, jac, a, b, sum, &delayed);
@@ -859,9 +952,10 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
             break;
         case 17: {
             hkSolver::storeVelocityAccumulators(a, b);
-            hkReal step = (hkReal)fn_80298258(&temp.m_step);
-            hkVector4 dv;
-            fn_80297720(&dv.x, (const float*)jac, *fn_80297488(&info.m_integrateVelocityFactor.x, 0) * step);
+            struct {
+                float x, y, z, w;
+            } __attribute__((aligned(16))) dv;
+            fn_80297720(&dv.x, (const float*)jac, *fn_80297488(&info.m_integrateVelocityFactor.x, 0) * (hkReal)fn_80298258(&temp.m_step));
             fn_80297444(&a->m_linearVel.x, (const float*)jac);
             fn_80297444(&a->m_linearVel.x, &dv.x);
             fn_80297444(&a->getSumLinearVel()->x, &dv.x);
@@ -892,7 +986,7 @@ extern "C" int fn_80298EAC(const hkSolverInfo& info, hkSolverStepTemp& temp, cha
         case 23:
             hkSolver::storeVelocityAccumulators(a, b);
             fn_80297758(info, temp, base, (hkJacobianBallSocketChainSchema*)schema, jac, sum);
-            sum += ((hkJacobianBallSocketChainSchema*)schema)->m_numChains * 3;
+            sum += (((hkJacobianBallSocketChainSchema*)schema)->m_numChains << 2) - ((hkJacobianBallSocketChainSchema*)schema)->m_numChains;
             jac = (hkJacobianElement*)((hkJacobianBallSocketChainSchema*)schema)->getEnd((u8*)jac);
             schema = HK_NEXT_SCHEMA(schema);
             hkSolver::loadFixedRegisters();
