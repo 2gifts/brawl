@@ -1054,6 +1054,98 @@ extern "C" bool hkSolveConstraints(const hkSolverInfo& info, void* schemas, hkVe
     return true;
 }
 
+// Copies a vector lane by lane through the float registers.
+static inline void hkSolver_copy4(hkVector4& out, const hkVector4& a) {
+    out.x = a.x;
+    out.y = a.y;
+    out.z = a.z;
+    out.w = a.w;
+}
+
+// Moves one accumulator's velocity delta into its summed velocities: the summed velocities gain the delta times the
+// integrate factor; on the last step they are damped and the delta stays in the velocities, otherwise the velocities
+// become delta + sum (+ the velocity field on the linear part).
+static inline void hkSolver_integrateAccumulator(const hkSolverInfo& info, hkVelocityAccumulator* acc,
+                                                 const hkVector4& velField, int lastStep, const hkVector4* damping) {
+    hkVector4 dl;
+    hkVector4 da;
+    dl.setSub4(acc->m_linearVel, acc->unk40);
+    da.setSub4(acc->m_angularVel, acc->unk50);
+    hkReal f = info.m_integrateVelocityFactor.x;
+    acc->unk40.addMul4(f, dl);
+    acc->unk50.addMul4(f, da);
+    if (lastStep == 0) {
+        dl.add4(acc->unk40);
+        da.add4(acc->unk50);
+        dl.add4(velField);
+    } else {
+        hkReal d0 = damping->x;
+        hkReal d1 = damping->y;
+        hkReal d2 = damping->z;
+        hkReal d3 = damping->w;
+        acc->unk40.x *= d0;
+        acc->unk40.y *= d1;
+        acc->unk40.z *= d2;
+        acc->unk40.w *= d3;
+        acc->unk50.x *= d0;
+        acc->unk50.y *= d1;
+        acc->unk50.z *= d2;
+        acc->unk50.w *= d3;
+    }
+    hkSolver_copy4(acc->m_linearVel, dl);
+    hkSolver_copy4(acc->m_angularVel, da);
+}
+
+// Map name hkSolver__integrateVelocities (HYPOTHESIS: matched by shape). Walks the accumulators until the end
+// marker (type 2): rigid bodies (type 0) first run the deactivation check of their class (the int at 0x08) and
+// integrate with the velocity field, fixed / keyframed ones (type 1) integrate without it.
+// TODO: clean up (draft).
+extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int lastStep, hkVector4* damping,
+                            hkVelocityAccumulator* acc) {
+    for (;;) {
+        switch (acc->m_type) {
+        case 1:
+            hkSolver_integrateAccumulator(info, acc, hkVector4Zero, lastStep, damping);
+            acc++;
+            break;
+        case 0:
+            do {
+                hkVector4 one;
+                one.setAll(info.m_one);
+                hkVector4 absLin;
+                hkVector4 absAng;
+                absLin.setAbs4(acc->m_linearVel);
+                absAng.setAbs4(acc->m_angularVel);
+                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[*(int*)acc->unk08];
+                hkVector4 t;
+                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
+                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
+                if ((one.compareLessThan4(t) & 0xE) == 0) {
+                    hkVector4 rel;
+                    rel.setAll(di.m_relativeSleepVelocityThreshold);
+                    if ((rel.compareLessThan4(t) & 0xE) == 0) {
+                        if (acc->unk4 != 0) {
+                            acc->unk4--;
+                        }
+                        acc->m_angularVel.setZero4();
+                        acc->m_linearVel.setZero4();
+                        goto integrate;
+                    }
+                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
+                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
+                }
+                acc->unk4 = di.m_stepsToDeactivate;
+            integrate:
+                hkSolver_integrateAccumulator(info, acc, *velField, lastStep, damping);
+                acc++;
+            } while (hkBool(acc->m_type == 0));
+            break;
+        case 2:
+            return;
+        }
+    }
+}
+
 // Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
 // instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
 // hkPadSpu<int>::operator int
@@ -1847,6 +1939,176 @@ static inline void hkSolver_apply1Lin2AngImpulse2(hkReal impulse, const hkVector
     b->m_angularVel.z += db.z;
     *sum += impulse;
 }
+
+// Map name hkSolver__solvePairContact (HYPOTHESIS: matched by shape): two contact rows solved together through the
+// schema's off-diagonal term (0x04); when the pair solution pushes on only one contact the rows fall back to the
+// single contact solutions (contact 1 first, then contact 0), which only push.
+// TODO: clean up (draft).
+extern "C" void fn_80299C10(const hkSolverInfo& info, void* schemaData, void* jacobian, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
+    hkReal* schema = (hkReal*)schemaData;
+    const hkVector4* jsrc = (const hkVector4*)jacobian;
+    // TODO: clean up - the target never reloads the Jacobian rows after the velocity stores; the local copies come
+    // closest so far (69 vs 60 through the pointer), though they add stores of their own.
+    hkVector4 ja[3];
+    hkSolver_copy4(ja[0], jsrc[0]);
+    hkSolver_copy4(ja[1], jsrc[1]);
+    hkSolver_copy4(ja[2], jsrc[2]);
+    hkVector4 pbb0;
+    hkVector4 paa0;
+    hkVector4 pl0;
+    pl0.setSub4(a->m_linearVel, b->m_linearVel);
+    pl0.setMul4(pl0, ja[0]);
+    paa0.setMul4(a->m_angularVel, ja[1]);
+    pbb0.setMul4(b->m_angularVel, ja[2]);
+    paa0.add4(pbb0);
+    paa0.add4(pl0);
+    hkVector4 jb[3];
+    hkSolver_copy4(jb[0], jsrc[3]);
+    hkSolver_copy4(jb[1], jsrc[4]);
+    hkSolver_copy4(jb[2], jsrc[5]);
+    hkVector4 pbb1;
+    hkVector4 paa1;
+    hkVector4 pl1;
+    pl1.setSub4(a->m_linearVel, b->m_linearVel);
+    pl1.setMul4(pl1, jb[0]);
+    paa1.setMul4(a->m_angularVel, jb[1]);
+    pbb1.setMul4(b->m_angularVel, jb[2]);
+    paa1.add4(pbb1);
+    paa1.add4(pl1);
+    hkVector4 rhs;
+    rhs.x = ja[0].w - ((paa0.x + paa0.y) + paa0.z);
+    rhs.y = jb[0].w - ((paa1.x + paa1.y) + paa1.z);
+    hkReal x0 = rhs.x * ja[2].w + rhs.y * schema[1];
+    hkReal x1 = rhs.y * jb[2].w + rhs.x * schema[1];
+    if (x0 > 0.0f) {
+        if (x1 > 0.0f) {
+            hkSolver_apply1Lin2AngImpulse2(x0, ja, a, b, sum);
+            hkSolver_apply1Lin2AngImpulse2(x1, jb, a, b, sum + 1);
+        } else {
+        single0:
+            hkReal i0 = rhs.x * ja[1].w;
+            if (i0 > 0.0f) {
+                hkSolver_apply1Lin2AngImpulse2(i0, ja, a, b, sum);
+            }
+        }
+    } else {
+        hkReal i1 = rhs.y * jb[1].w;
+        if (i1 > 0.0f) {
+            hkSolver_apply1Lin2AngImpulse2(i1, jb, a, b, sum + 1);
+        } else {
+            goto single0;
+        }
+    }
+}
+
+// Map name hkSolver__solve3dFriction (HYPOTHESIS: matched by shape): the 2d friction rows plus an angular (2Ang)
+// row at 0x60; all three impulses are clamped together to the schema's maximum (0x0C, scale kept at 0x10), the
+// angular one is then scaled by the schema float at 0x18.
+// TODO: clean up (draft).
+extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, void* jacobian, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
+    hkReal* schema = (hkReal*)schemaData;
+    const hkVector4* jac = (const hkVector4*)jacobian;
+    hkVector4 pbb0;
+    hkVector4 paa0;
+    hkVector4 pl0;
+    pl0.setSub4(a->m_linearVel, b->m_linearVel);
+    pl0.setMul4(pl0, jac[0]);
+    paa0.setMul4(a->m_angularVel, jac[1]);
+    pbb0.setMul4(b->m_angularVel, jac[2]);
+    paa0.add4(pbb0);
+    paa0.add4(pl0);
+    hkVector4 rhs;
+    rhs.x = jac[0].w - ((paa0.x + paa0.y) + paa0.z);
+    hkVector4 pbb1;
+    hkVector4 paa1;
+    hkVector4 pl1;
+    pl1.setSub4(a->m_linearVel, b->m_linearVel);
+    pl1.setMul4(pl1, jac[3]);
+    paa1.setMul4(a->m_angularVel, jac[4]);
+    pbb1.setMul4(b->m_angularVel, jac[5]);
+    paa1.add4(pbb1);
+    paa1.add4(pl1);
+    rhs.y = jac[3].w - ((paa1.x + paa1.y) + paa1.z);
+    hkVector4 pa2;
+    hkVector4 pb2;
+    pa2.setMul4(a->m_angularVel, jac[6]);
+    pb2.setMul4(b->m_angularVel, jac[7]);
+    pa2.add4(pb2);
+    hkReal i0 = rhs.y * schema[2] + rhs.x * jac[2].w;
+    hkReal i1 = rhs.x * schema[2] + rhs.y * jac[5].w;
+    hkReal i2 = (jac[7].w - ((pa2.x + pa2.y) + pa2.z)) * jac[6].w;
+    hkReal max2 = schema[3] * schema[3];
+    hkReal mag2 = i2 * i2 + (i0 * i0 + i1 * i1);
+    if (mag2 > max2) {
+        hkReal f = schema[3] * hkVector4_sqrtInverse(mag2);
+        schema[4] = f;
+        i0 *= f;
+        i1 *= f;
+        i2 *= f;
+    }
+    i2 *= schema[6];
+    hkSolver_apply1Lin2AngImpulse2(i0, jac, a, b, sum);
+    hkSolver_apply1Lin2AngImpulse2(i1, jac + 3, a, b, sum + 1);
+    hkVector4 da;
+    hkVector4 db;
+    da.setMul4(i2, a->unk30);
+    db.setMul4(i2, b->unk30);
+    da.setMul4(da, jac[6]);
+    db.setMul4(db, jac[7]);
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    sum[2] += i2;
+}
+
+// Map name hkSolver__solve2dFriction (HYPOTHESIS: matched by shape): two 1Lin2Ang rows coupled through the schema's
+// off-diagonal term (0x08); the impulse pair is clamped to the circle of the schema's maximum (0x0C), the scale is
+// kept at 0x10.
+// TODO: clean up (draft).
+extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, void* jacobian, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
+    hkReal* schema = (hkReal*)schemaData;
+    const hkVector4* jac = (const hkVector4*)jacobian;
+    hkVector4 pbb0;
+    hkVector4 paa0;
+    hkVector4 pl0;
+    pl0.setSub4(a->m_linearVel, b->m_linearVel);
+    pl0.setMul4(pl0, jac[0]);
+    paa0.setMul4(a->m_angularVel, jac[1]);
+    pbb0.setMul4(b->m_angularVel, jac[2]);
+    paa0.add4(pbb0);
+    paa0.add4(pl0);
+    hkVector4 pbb1;
+    hkVector4 paa1;
+    hkVector4 pl1;
+    pl1.setSub4(a->m_linearVel, b->m_linearVel);
+    pl1.setMul4(pl1, jac[3]);
+    paa1.setMul4(a->m_angularVel, jac[4]);
+    pbb1.setMul4(b->m_angularVel, jac[5]);
+    paa1.add4(pbb1);
+    paa1.add4(pl1);
+    hkVector4 rhs;
+    rhs.x = jac[0].w - ((paa0.x + paa0.y) + paa0.z);
+    rhs.y = jac[3].w - ((paa1.x + paa1.y) + paa1.z);
+    hkReal i0 = rhs.y * schema[2] + rhs.x * jac[2].w;
+    hkReal i1 = rhs.x * schema[2] + rhs.y * jac[5].w;
+    hkReal max2 = schema[3] * schema[3];
+    hkReal mag2 = i0 * i0 + i1 * i1;
+    if (mag2 > max2) {
+        hkReal f = 1.0f / hkVector4_sqrtInverse(max2 / mag2);
+        schema[4] = f;
+        i0 *= f;
+        i1 *= f;
+    }
+    hkSolver_apply1Lin2AngImpulse2(i0, jac, a, b, sum);
+    hkSolver_apply1Lin2AngImpulse2(i1, jac + 3, a, b, sum + 1);
+}
+
 
 // Map name hkSolver__solve1dLinLimits: a bilateral row pushed only while the velocity error leaves [fr[1], fr[2]].
 extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector4* jac, hkVelocityAccumulator* a,
