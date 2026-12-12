@@ -93,6 +93,118 @@ void hkSymmetricAgentLinearCast_16hkSphereBoxAgent_::staticGetClosestPoints(cons
     hkSphereBoxAgent::staticGetClosestPoints(unk1, unk0, unk2, &flip);
 }
 
+#include <havok/hkCdPoint.h>
+#include <havok/hkProcessCollisionOutput.h>
+
+// Closest point of the sphere (A) to the box (B). The sphere centre is brought into box space; when it lies outside
+// the box on some axis, the normal is the direction from the clamped point back to the centre (rotated to world space)
+// and the pair is rejected beyond the tolerance; inside, the face with the least penetration gives the normal. The
+// point is on the sphere's surface, the normal's w holds the distance between the surfaces.
+static inline void hkSphereBoxAgent_copyAxis(hkVector4& dst, const hkVector4& src) {
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+
+static inline hkBool hkSphereBoxAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
+                                                     const hkCollisionInput& input, hkContactPoint& contact) {
+    hkVector4 diff;
+    hkVector4 clamped;
+    hkVector4 absLocal;
+    hkVector4 local;
+    const hkVector4& centre = ((const hkTransform*)bodyA.m_motion)->m_translation;
+    local.setTransformedInversePos(*(const hkTransform*)bodyB.m_motion, centre);
+    absLocal.setAbs4(local);
+    const hkBoxShape* box = (const hkBoxShape*)bodyB.m_shape;
+    const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
+    clamped.setMin4(absLocal, box->m_halfExtents);
+    diff.setSub4(clamped, absLocal);
+    hkReal dist;
+    if (diff.compareLessThanZero4() & 0xE) {
+        hkReal len = diff.length3();
+        hkReal invLen = 1.0f / len;
+        dist = len - (sphere->m_radius + box->m_radius);
+        diff.mul4(invLen);
+        if (dist > input.getTolerance()) {
+            return false;
+        }
+        diff.setFlipSign4(diff, local);
+        diff.setNeg4(diff);
+        contact.m_normal._setRotatedDir(((const hkTransform*)bodyB.m_motion)->m_rotation, diff);
+    } else {
+        hkReal dx = absLocal.x - box->m_halfExtents.x;
+        hkReal dy = absLocal.y - box->m_halfExtents.y;
+        hkReal dz = absLocal.z - box->m_halfExtents.z;
+        int axis;
+        if (dx > dy) {
+            if (dx > dz) {
+                axis = 0;
+                hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col0);
+            } else {
+                dx = dz;
+                axis = 2;
+                hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col2);
+            }
+        } else if (dy > dz) {
+            dx = dy;
+            axis = 1;
+            hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col1);
+        } else {
+            dx = dz;
+            axis = 2;
+            hkSphereBoxAgent_copyAxis(contact.m_normal, ((const hkTransform*)bodyB.m_motion)->m_rotation.m_col2);
+        }
+        if (local(axis) < 0.0f) {
+            contact.m_normal.setNeg4(contact.m_normal);
+        }
+        dist = dx - box->m_radius - sphere->m_radius;
+    }
+    contact.m_position.setAddMul4(centre, contact.m_normal, -dist - sphere->m_radius);
+    contact.m_normal.w = dist;
+    return true;
+}
+
+static inline void hkSphereBoxAgent_getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
+                                                    void* collector) {
+    HK_TIMER_BEGIN("SphereBox");
+    hkCdPoint event;
+    event.m_cdBodyA = &bodyA;
+    event.m_cdBodyB = &bodyB;
+    if (hkSphereBoxAgent_getClosestPoint(bodyA, bodyB, input, event.m_contact)) {
+        ((hkCdPointCollector*)collector)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
+}
+
+// Keeps one contact point while the sphere is within the tolerance of the box: written straight into the output's next
+// free point, registered with the contact manager the first time, and removed again once they separate.
+void hkSphereBoxAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
+    HK_TIMER_BEGIN("SphereBox");
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+    if (hkSphereBoxAgent_getClosestPoint(bodyA, bodyB, input, point.m_contact)) {
+        if (unkC == 0xFFFF) {
+            unkC = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
+        }
+        if (unkC != 0xFFFF) {
+            point.m_contactPointId = unkC;
+            output.m_firstFreeContactPoint++;
+        }
+    } else if (unkC != 0xFFFF) {
+        ((hkContactMgr*)unk8)->removeContactPoint(unkC);
+        unkC = 0xFFFF;
+    }
+    HK_TIMER_END();
+}
+
+void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
+    hkSphereBoxAgent_getClosestPoints(bodyA, bodyB, input, collector);
+}
+
+void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
+    hkSphereBoxAgent_getClosestPoints(bodyA, bodyB, input, collector);
+}
+
 // Reports the pair when the sphere centre is closer to the box than the sum of the two convex radii.
 // The centre is brought into box space, clamped to the half extents (keeping its signs) and moved back.
 void hkSphereBoxAgent::staticGetPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
