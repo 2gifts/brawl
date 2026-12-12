@@ -1054,6 +1054,98 @@ extern "C" bool hkSolveConstraints(const hkSolverInfo& info, void* schemas, hkVe
     return true;
 }
 
+// Copies a vector lane by lane through the float registers.
+static inline void hkSolver_copy4(hkVector4& out, const hkVector4& a) {
+    out.x = a.x;
+    out.y = a.y;
+    out.z = a.z;
+    out.w = a.w;
+}
+
+// Moves one accumulator's velocity delta into its summed velocities: the summed velocities gain the delta times the
+// integrate factor; on the last step they are damped and the delta stays in the velocities, otherwise the velocities
+// become delta + sum (+ the velocity field on the linear part).
+static inline void hkSolver_integrateAccumulator(const hkSolverInfo& info, hkVelocityAccumulator* acc,
+                                                 const hkVector4& velField, int lastStep, const hkVector4* damping) {
+    hkVector4 dl;
+    hkVector4 da;
+    dl.setSub4(acc->m_linearVel, acc->unk40);
+    da.setSub4(acc->m_angularVel, acc->unk50);
+    hkReal f = info.m_integrateVelocityFactor.x;
+    acc->unk40.addMul4(f, dl);
+    acc->unk50.addMul4(f, da);
+    if (lastStep == 0) {
+        dl.add4(acc->unk40);
+        da.add4(acc->unk50);
+        dl.add4(velField);
+    } else {
+        hkReal d0 = damping->x;
+        hkReal d1 = damping->y;
+        hkReal d2 = damping->z;
+        hkReal d3 = damping->w;
+        acc->unk40.x *= d0;
+        acc->unk40.y *= d1;
+        acc->unk40.z *= d2;
+        acc->unk40.w *= d3;
+        acc->unk50.x *= d0;
+        acc->unk50.y *= d1;
+        acc->unk50.z *= d2;
+        acc->unk50.w *= d3;
+    }
+    hkSolver_copy4(acc->m_linearVel, dl);
+    hkSolver_copy4(acc->m_angularVel, da);
+}
+
+// Map name hkSolver__integrateVelocities (HYPOTHESIS: matched by shape). Walks the accumulators until the end
+// marker (type 2): rigid bodies (type 0) first run the deactivation check of their class (the int at 0x08) and
+// integrate with the velocity field, fixed / keyframed ones (type 1) integrate without it.
+// TODO: clean up (draft).
+extern "C" void fn_8029E99C(const hkSolverInfo& info, hkVector4* velField, int lastStep, hkVector4* damping,
+                            hkVelocityAccumulator* acc) {
+    for (;;) {
+        switch (acc->m_type) {
+        case 1:
+            hkSolver_integrateAccumulator(info, acc, hkVector4Zero, lastStep, damping);
+            acc++;
+            break;
+        case 0:
+            do {
+                hkVector4 one;
+                one.setAll(info.m_one);
+                hkVector4 absLin;
+                hkVector4 absAng;
+                absLin.setAbs4(acc->m_linearVel);
+                absAng.setAbs4(acc->m_angularVel);
+                const hkSolverInfo::DeactivationInfo& di = info.m_deactivationInfo[*(int*)acc->unk08];
+                hkVector4 t;
+                t.setMul4(di.m_linearVelocityThresholdInv, absLin);
+                t.addMul4(di.m_angularVelocityThresholdInv, absAng);
+                if ((one.compareLessThan4(t) & 0xE) == 0) {
+                    hkVector4 rel;
+                    rel.setAll(di.m_relativeSleepVelocityThreshold);
+                    if ((rel.compareLessThan4(t) & 0xE) == 0) {
+                        if (acc->unk4 != 0) {
+                            acc->unk4--;
+                        }
+                        acc->m_angularVel.setZero4();
+                        acc->m_linearVel.setZero4();
+                        goto integrate;
+                    }
+                    acc->m_angularVel.mul4(di.m_slowObjectVelocityMultiplier);
+                    acc->m_linearVel.mul4(di.m_slowObjectVelocityMultiplier);
+                }
+                acc->unk4 = di.m_stepsToDeactivate;
+            integrate:
+                hkSolver_integrateAccumulator(info, acc, *velField, lastStep, damping);
+                acc++;
+            } while (hkBool(acc->m_type == 0));
+            break;
+        case 2:
+            return;
+        }
+    }
+}
+
 // Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
 // instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
 // hkPadSpu<int>::operator int
