@@ -6,6 +6,8 @@
 struct hkJacobianBallSocketChainSchema {
     u32 m_tag;        // 0x00
     u32 m_numChains;  // 0x04 HYPOTHESIS: name
+    hkReal m_tau;     // 0x08 HYPOTHESIS: name (handed to getLinearDv0UserTau)
+    hkReal m_damping; // 0x0C HYPOTHESIS: name
 
     u8* getAccumulatorOffsetsBase() const;
     u8* getMatrixBuffer(u8* base) const;
