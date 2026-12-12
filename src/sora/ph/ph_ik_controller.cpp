@@ -524,12 +524,3 @@ extern "C" void fn_80097E94(phIkController* self, int idx, const f32* pos) {
     info.v40 = hkVector4(x, y, z, 0.0f);
     phIkSetup(solver) = info;
 }
-
-// setGain
-extern "C" void fn_80098188(phIkController* self, int idx, float gain) {
-    phIkTwoJointSolver* solver = self->m_solvers[idx];
-    phIkSetupCopy info = phIkSetup(solver);
-    info.v20.z = gain;
-    info.v20.w = gain;
-    phIkSetup(solver) = info;
-}
