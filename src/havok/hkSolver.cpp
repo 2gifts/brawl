@@ -1940,6 +1940,68 @@ static inline void hkSolver_apply1Lin2AngImpulse2(hkReal impulse, const hkVector
     *sum += impulse;
 }
 
+// Map name hkSolver__solvePairContact (HYPOTHESIS: matched by shape): two contact rows solved together through the
+// schema's off-diagonal term (0x04); when the pair solution pushes on only one contact the rows fall back to the
+// single contact solutions (contact 1 first, then contact 0), which only push.
+// TODO: clean up (draft).
+extern "C" void fn_80299C10(const hkSolverInfo& info, void* schemaData, void* jacobian, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
+    hkReal* schema = (hkReal*)schemaData;
+    const hkVector4* jsrc = (const hkVector4*)jacobian;
+    // TODO: clean up - the target never reloads the Jacobian rows after the velocity stores; the local copies come
+    // closest so far (69 vs 60 through the pointer), though they add stores of their own.
+    hkVector4 ja[3];
+    hkSolver_copy4(ja[0], jsrc[0]);
+    hkSolver_copy4(ja[1], jsrc[1]);
+    hkSolver_copy4(ja[2], jsrc[2]);
+    hkVector4 pbb0;
+    hkVector4 paa0;
+    hkVector4 pl0;
+    pl0.setSub4(a->m_linearVel, b->m_linearVel);
+    pl0.setMul4(pl0, ja[0]);
+    paa0.setMul4(a->m_angularVel, ja[1]);
+    pbb0.setMul4(b->m_angularVel, ja[2]);
+    paa0.add4(pbb0);
+    paa0.add4(pl0);
+    hkVector4 jb[3];
+    hkSolver_copy4(jb[0], jsrc[3]);
+    hkSolver_copy4(jb[1], jsrc[4]);
+    hkSolver_copy4(jb[2], jsrc[5]);
+    hkVector4 pbb1;
+    hkVector4 paa1;
+    hkVector4 pl1;
+    pl1.setSub4(a->m_linearVel, b->m_linearVel);
+    pl1.setMul4(pl1, jb[0]);
+    paa1.setMul4(a->m_angularVel, jb[1]);
+    pbb1.setMul4(b->m_angularVel, jb[2]);
+    paa1.add4(pbb1);
+    paa1.add4(pl1);
+    hkVector4 rhs;
+    rhs.x = ja[0].w - ((paa0.x + paa0.y) + paa0.z);
+    rhs.y = jb[0].w - ((paa1.x + paa1.y) + paa1.z);
+    hkReal x0 = rhs.x * ja[2].w + rhs.y * schema[1];
+    hkReal x1 = rhs.y * jb[2].w + rhs.x * schema[1];
+    if (x0 > 0.0f) {
+        if (x1 > 0.0f) {
+            hkSolver_apply1Lin2AngImpulse2(x0, ja, a, b, sum);
+            hkSolver_apply1Lin2AngImpulse2(x1, jb, a, b, sum + 1);
+        } else {
+        single0:
+            hkReal i0 = rhs.x * ja[1].w;
+            if (i0 > 0.0f) {
+                hkSolver_apply1Lin2AngImpulse2(i0, ja, a, b, sum);
+            }
+        }
+    } else {
+        hkReal i1 = rhs.y * jb[1].w;
+        if (i1 > 0.0f) {
+            hkSolver_apply1Lin2AngImpulse2(i1, jb, a, b, sum + 1);
+        } else {
+            goto single0;
+        }
+    }
+}
+
 // Map name hkSolver__solve3dFriction (HYPOTHESIS: matched by shape): the 2d friction rows plus an angular (2Ang)
 // row at 0x60; all three impulses are clamped together to the schema's maximum (0x0C, scale kept at 0x10), the
 // angular one is then scaled by the schema float at 0x18.
