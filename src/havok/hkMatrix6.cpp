@@ -28,10 +28,12 @@ static inline void addBlock(hkMatrix3& a, const hkMatrix3& b) {
 
 // out = m * v on xyz, w gets zeroed (the asm stores a 0.0f constant there)
 static inline void setMul3(hkVector4& out, const hkMatrix3& m, const hkVector4& v) {
+    // TODO: clean up (85.4: FPR numbering; the aligned local only switches copy propagation off).
+    int dummy __attribute__((aligned(16))) = 0;
     const float* e = &m.m_col0.x;
-    out.x = e[0] * v.x + e[4] * v.y + e[8] * v.z;
-    out.y = e[1] * v.x + e[5] * v.y + e[9] * v.z;
-    out.z = e[2] * v.x + e[6] * v.y + e[10] * v.z;
+    out.x = v.x * e[0] + v.y * e[4] + v.z * e[8];
+    out.y = v.x * e[1] + v.y * e[5] + v.z * e[9];
+    out.z = v.x * e[2] + v.y * e[6] + v.z * e[10];
     out.w = 0.0f;
 }
 
