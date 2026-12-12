@@ -1150,6 +1150,52 @@ extern "C" void fn_80297498(hkReal impulse, const hkVector4* jac, hkVelocityAccu
 extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
                              const hkSolverInfo& info, hkReal tau, hkReal damping);
 
+// Map name hkSolver__getLinearDv0UserTau (HYPOTHESIS: matched by shape): velocity error of one linear chain row,
+// the current step's part scaled by the damping plus the summed part scaled by tau and the solver's factor.
+// HYPOTHESIS: the roles of tau / damping (they come from the chain schema).
+// TODO: clean up (draft) - the target copies the summed vectors through the stack before using them.
+extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+                             const hkSolverInfo& info, hkReal tau, hkReal damping) {
+    hkVector4 v;
+    hkVector4 va;
+    hkVector4 wa;
+    hkVector4 vb;
+    hkVector4 wb;
+    hkVector4 d1;
+    hkVector4 pa1;
+    hkVector4 pb1;
+    va.setSub4(a->m_linearVel, a->unk40);
+    wa.setSub4(a->m_angularVel, a->unk50);
+    vb.setSub4(b->m_linearVel, b->unk40);
+    wb.setSub4(b->m_angularVel, b->unk50);
+    d1.setSub4(va, vb);
+    pa1.setMul4(wa, jac[1]);
+    pb1.setMul4(wb, jac[2]);
+    d1.setMul4(d1, jac[0]);
+    pa1.add4(pb1);
+    v.setAdd4(pa1, d1);
+
+    hkVector4 s;
+    const hkVector4& la = a->unk40;
+    const hkVector4& aa = a->unk50;
+    const hkVector4& lb = b->unk40;
+    const hkVector4& ab = b->unk50;
+    hkVector4 d2;
+    hkVector4 pa2;
+    hkVector4 pb2;
+    d2.setSub4(la, lb);
+    pa2.setMul4(aa, jac[1]);
+    pb2.setMul4(ab, jac[2]);
+    d2.setMul4(d2, jac[0]);
+    pa2.add4(pb2);
+    pa2.add4(d2);
+    s.setMul4(tau * info.m_invIntegrateVelocityFactor.x, pa2);
+    v.mul4(damping);
+    hkVector4 r;
+    r.setAdd4(s, v);
+    return tau * jac[0].w - ((r.x + r.y) + r.z);
+}
+
 // Map name hkSolver__hkSolver_solveBallAndSocketChain: forward pass computes the per-link velocity errors (three
 // linear rows per link) and eliminates them through the chain's block matrices into the temp vectors, the backward
 // pass back-substitutes and applies the three impulses of each link.
@@ -1548,6 +1594,51 @@ extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, hk
     if (d < 0.0f) {
         hkSolver_apply1Lin2AngImpulse(d * j1.w, jac, a, b, sum);
     }
+}
+
+// Map name hkSolver__solvePulley (HYPOTHESIS: matched by shape): one pulley row; the two bodies have their own linear
+// Jacobians (jac[0] / jac[1]) and angular ones (jac[2] / jac[3]); impulse = (rhs - J.v) * invJacDiag.
+extern "C" void fn_8029E1A8(const hkSolverInfo& info, void* schema, void* jacobian, hkVelocityAccumulator* a,
+                            hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
+    const hkVector4* jac = (const hkVector4*)jacobian;
+    hkVector4 dl;
+    hkVector4 p3;
+    hkVector4 p2;
+    hkVector4 p1;
+    hkVector4 p0;
+    p0.setMul4(a->m_linearVel, jac[0]);
+    p1.setMul4(b->m_linearVel, jac[1]);
+    dl.setSub4(p0, p1);
+    p2.setMul4(a->m_angularVel, jac[2]);
+    p3.setMul4(b->m_angularVel, jac[3]);
+    p2.add4(p3);
+    p2.add4(dl);
+    hkReal impulse = (jac[0].w - ((p2.x + p2.y) + p2.z)) * jac[2].w;
+    hkVector4 lb;
+    hkVector4 la;
+    hkVector4 db;
+    hkVector4 da;
+    da.setMul4(impulse, a->unk30);
+    db.setMul4(impulse, b->unk30);
+    la.setAll(da.w);
+    lb.setAll(db.w);
+    la.setMul4(la, jac[0]);
+    lb.setMul4(lb, jac[1]);
+    da.setMul4(da, jac[2]);
+    db.setMul4(db, jac[3]);
+    a->m_linearVel.x += la.x;
+    a->m_linearVel.y += la.y;
+    a->m_linearVel.z += la.z;
+    b->m_linearVel.x -= lb.x;
+    b->m_linearVel.y -= lb.y;
+    b->m_linearVel.z -= lb.z;
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    *sum += impulse;
 }
 
 // Map name hkSolver__solveSingleContact: a non-penetration row; only a positive velocity error is corrected.
