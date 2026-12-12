@@ -1834,3 +1834,21 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **ICE workaround (local only):** MWCC ICE on ft_poke_trainer.o from K: is path-dependent; compiling those two objects
   from a synced copy in another directory works. Run `ninja build.ninja` before patching build.ninja, or ninja
   regenerates it and drops the patch. **LOW**
+- **A `const` struct of plain `u8` members copied through a member initializer gives the target's `lbz ...@sda21`
+  loads before all the stores;** hkBool members make the copy member-wise and interleaved. An `hkBool(...)` initializer
+  keeps the object dynamic (`__sinit`), so it stays in `.sdata` (hkStructureLayout::HostLayoutRules). **MED**
+- **A target function that is only `b next_function`:** the next function is unnamed and merged into it in
+  symbols.txt; split it (hkMatrix6SetInvert is 4 bytes, setInvert follows). **HIGH**
+- **String literals in `.data` addressed one by one (`lis/addi` each, reverse source order) instead of from one pooled
+  base:** the function is inline (a header body emitted as a weak copy), so its literals are `@STRING@<fn>@N` objects.
+  Mark it `inline` and name the labels (hkDefaultError::message 82 -> 95). **HIGH**
+- **`cntlzw; srwi.` tests after `strCmp`:** the compare goes through a `bool` helper
+  (`return hkString::strCmp(a, b) == 0;`); a plain `== 0` gives `cmpwi` (getVersionPath 84 -> 98.7, with
+  `setSize(n, fill)` reading the old size before the reserve). **MED**
+- **Unrolling depends on how the body is written:** with fp_contract on, a `dot4` helper made MWCC unroll the inner loop
+  fully; the products written out through column references gave the target's 2x inner unroll (hkMatrix4::setMul 81 ->
+  98.7). Check the unit's `-fp_contract` flag before writing fmadds by hand. **MED**
+- **Reloads of a source vector after each store to the destination:** the original copies lane by lane
+  (`q.x = -p.x; q.y = -p.y; ...`), not `set(-p.x, ...)` / `setNeg3` (decompose4x4ColTransform, QsTransform::setInverse).
+  **MED**
+- **ICE on ft_poke_trainer.o from a subst drive:** run ninja from the long path of the worktree; it builds there. **LOW**
