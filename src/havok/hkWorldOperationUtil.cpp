@@ -239,8 +239,9 @@ void hkWorldOperationUtil::removeEntitySI(hkWorld* world, hkEntity* entity) {
 #pragma auto_inline off
 void hkWorldOperationUtil::removeAttachedActionsFromFixedIsland(hkWorld* world, hkEntity* entity,
                                                                 hkArray<hkAction*>& actionsToBeMoved) {
+    hkAction* action;
     for (int i = 0; i < entity->m_actions.getSize(); i++) {
-        hkAction* action = entity->m_actions[i];
+        action = entity->m_actions[i];
         if (action->m_island == world->m_fixedIsland) {
             actionsToBeMoved.pushBack(action);
             action->addReference();
@@ -263,10 +264,11 @@ void hkWorldOperationUtil::removeAttachedActionsFromFixedIsland(hkWorld* world, 
 #pragma auto_inline off
 void hkWorldOperationUtil::removeAttachedActionsFromDynamicIsland(hkWorld* world, hkEntity* entity,
                                                                   hkArray<hkAction*>& actionsToBeMoved) {
+    hkAction* action;
     hkSimulationIsland* island = entity->m_simulationIsland;
     hkInplaceArray<hkEntity*, 16> actionEntities;
     for (int i = 0; i < entity->m_actions.getSize(); i++) {
-        hkAction* action = entity->m_actions[i];
+        action = entity->m_actions[i];
         action->getEntities(actionEntities);
 
         hkBool moveAction = true;
@@ -460,7 +462,8 @@ void hkWorldOperationUtil::internalActivateIsland(hkWorld* world, hkSimulationIs
 void hkWorldOperationUtil::internalDeactivateIsland(hkWorld* world, hkSimulationIsland* island) {
     (*(hkArray<hkSimulationIsland*>*)&world->m_unk34).pushBack(island);
     removeIslandFromArray(*(hkArray<hkSimulationIsland*>*)&world->m_unk28, island);
-    island->m_storageIndex = world->m_unk34.m_size - 1;
+    int n = world->m_unk34.m_size;
+    island->m_storageIndex = n - 1;
     island->m_flags.m_stateD = 0;
 
     // HYPOTHESIS: m_unk6C is the time of deactivation (validates the agents' time information on reactivation)
