@@ -6,6 +6,8 @@
 struct hkJacobianStiffSpringChainSchema {
     u32 m_tag;       // 0x00
     u32 m_numChains; // 0x04 HYPOTHESIS: name
+    hkReal m_tau;     // 0x08 HYPOTHESIS
+    hkReal m_damping; // 0x0C HYPOTHESIS
 
     u8* getEnd(u8* base) const;
 };

@@ -1168,8 +1168,8 @@ static inline void hkSolver_linearDot(hkVector4& out, hkVector4 la, hkVector4 aa
 // the current step's part scaled by the damping plus the summed part scaled by tau and the solver's factor.
 // HYPOTHESIS: the roles of tau / damping (they come from the chain schema).
 // TODO: clean up (draft).
-extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
-                             const hkSolverInfo& info, hkReal tau, hkReal damping) {
+static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+                                               const hkSolverInfo& info, hkReal tau, hkReal damping) {
     hkVector4 v;
     hkVector4 va;
     hkVector4 wa;
@@ -1196,6 +1196,73 @@ extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkV
     hkVector4 r;
     r.setAdd4(s, v);
     return tau * jac[0].w - ((r.x + r.y) + r.z);
+}
+
+extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+                             const hkSolverInfo& info, hkReal tau, hkReal damping) {
+    return hkSolver_linearDv0UserTau(jac, a, b, info, tau, damping);
+}
+
+// The body of applyImpulse (fn_80297498) for the callers that inline it.
+// TODO: clean up - fn_80297498 itself should use this once it is shown to stay exact.
+static inline void hkSolver_applyLinearImpulse(hkReal impulse, const hkVector4* jac, hkVelocityAccumulator* a,
+                                               hkVelocityAccumulator* b, hkReal* sum) {
+    const hkVector4& j0 = jac[0];
+    const hkVector4& j1 = jac[1];
+    const hkVector4& j2 = jac[2];
+    hkVector4 da;
+    hkVector4 db;
+    hkVector4 la;
+    hkVector4 lb;
+    da.setMul4(impulse, a->unk30);
+    db.setMul4(impulse, b->unk30);
+    la.setAll(da.w);
+    lb.setAll(db.w);
+    la.setMul4(la, j0);
+    lb.setMul4(lb, j0);
+    a->m_linearVel.x += la.x;
+    a->m_linearVel.y += la.y;
+    a->m_linearVel.z += la.z;
+    b->m_linearVel.x -= lb.x;
+    b->m_linearVel.y -= lb.y;
+    b->m_linearVel.z -= lb.z;
+    da.setMul4(da, j1);
+    db.setMul4(db, j2);
+    a->m_angularVel.x += da.x;
+    a->m_angularVel.y += da.y;
+    a->m_angularVel.z += da.z;
+    b->m_angularVel.x += db.x;
+    b->m_angularVel.y += db.y;
+    b->m_angularVel.z += db.z;
+    *sum += impulse;
+}
+
+// Map name hkSolver__hkSolver_solveStiffSpringChain (HYPOTHESIS: matched by shape): one linear row per link; the
+// forward pass eliminates through the chain's (lower, diagonal, upper) floats into the temp values, the backward pass
+// back-substitutes and applies each link's impulse.
+// TODO: clean up (draft).
+extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, void* accumulators, void* schemaData,
+                            hkJacobianElement* element, hkReal* impulses) {
+    const hkJacobianStiffSpringChainSchema* schema = (const hkJacobianStiffSpringChainSchema*)schemaData;
+    int n = schema->m_numChains;
+    const hkVelocityAccumulatorOffset* offsets = (const hkVelocityAccumulatorOffset*)((u8*)schema + 0x10);
+    const hkVector4* jac = (const hkVector4*)element;
+    hkReal* lu = (hkReal*)((u8*)jac + n * 0x30);
+    hkReal* t = (hkReal*)((u8*)lu + n * 0xC + 4);
+    t[-1] = 0.0f;
+    for (int i = 0; i < n; i++) {
+        hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);
+        hkVelocityAccumulator* b = (hkVelocityAccumulator*)offsets[i + 1].getAccumulator((u8*)accumulators);
+        hkReal dv = hkSolver_linearDv0UserTau(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
+        t[i] = (dv - lu[i * 3] * t[i - 1]) / lu[i * 3 + 1];
+    }
+    hkReal x = 0.0f;
+    for (int i = n - 1; i >= 0; i--) {
+        x = t[i] - lu[i * 3 + 2] * x;
+        hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);
+        hkVelocityAccumulator* b = (hkVelocityAccumulator*)offsets[i + 1].getAccumulator((u8*)accumulators);
+        hkSolver_applyLinearImpulse(x, jac + i * 3, a, b, impulses + i);
+    }
 }
 
 // Map name hkSolver__hkSolver_solveBallAndSocketChain: forward pass computes the per-link velocity errors (three
