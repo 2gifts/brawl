@@ -1647,7 +1647,7 @@ config.libs = [
             Object(NonMatching, "havok/hkMotionState.cpp"),
             Object(NonMatching, "havok/hkMathTypes.cpp"),
             Object(NonMatching, "havok/hkMathUtil.cpp"),
-            Object(NonMatching, "havok/hkMatrix4.cpp", extra_cflags=["-fp_contract off", "-inline noauto"]),
+            Object(NonMatching, "havok/hkMatrix4.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "havok/hkMatrix6.cpp"),
             Object(NonMatching, "havok/hkQsTransform.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "havok/hkQuaternion.cpp"),

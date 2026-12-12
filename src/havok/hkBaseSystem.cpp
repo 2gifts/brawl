@@ -258,7 +258,9 @@ void hkDefaultError::sectionBegin(const char* name) {
     m_sections.pushBack((int)name);
 }
 
-int hkDefaultError::message(int level, int id, const char* description, const char* file, int line) {
+// TODO: clean up (94.96: register numbering; inline only to emit the literals as the weak @STRING@ objects the
+// original has, which suggests the original body sits in a header).
+inline int hkDefaultError::message(int level, int id, const char* description, const char* file, int line) {
     if (id == -1 && m_sections.m_size != 0) {
         id = m_sections[m_sections.m_size - 1];
     }
@@ -285,19 +287,21 @@ int hkDefaultError::message(int level, int id, const char* description, const ch
     }
     char idText[12];
     hkString::sprintf(idText, "0x%x", id);
-    char buf[0x200];
-    hkBool isString(true);
-    hkOstream os(buf, 0x200, isString);
-    os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
-       << "'\n";
-    m_outputFunc(buf, m_outputContext);
-    if (printTrace) {
-        hkStackTracer tracer;
-        unsigned long trace[20];
-        int n = tracer.getStackTrace(trace, 20);
-        if (n > 2) {
-            m_outputFunc("Stack trace is:\n", m_outputContext);
-            tracer.dumpStackTrace(trace + 2, n - 2, m_outputFunc, m_outputContext);
+    {
+        char buf[0x200];
+        hkBool isString(true);
+        hkOstream os(buf, 0x200, isString);
+        os << file << '(' << line << "): [" << idText << "] " << levelName << " : '" << description
+           << "'\n";
+        m_outputFunc(buf, m_outputContext);
+        if (printTrace) {
+            hkStackTracer tracer;
+            unsigned long trace[20];
+            int n = tracer.getStackTrace(trace, 20);
+            if (n > 2) {
+                m_outputFunc("Stack trace is:\n", m_outputContext);
+                tracer.dumpStackTrace(trace + 2, n - 2, m_outputFunc, m_outputContext);
+            }
         }
     }
     return level == 2 || level == 3;

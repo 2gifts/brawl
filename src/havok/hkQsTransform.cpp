@@ -47,7 +47,10 @@ void hkQsTransform::setInverse(const hkQsTransform& t) {
     m_translation._setRotatedInverseDir(t.m_rotation, t.m_translation);
     m_translation.mul4(-1.0f);
 
-    m_rotation.m_vec.setNeg3(t.m_rotation.m_vec);
+    m_rotation.m_vec.x = -t.m_rotation.m_vec.x;
+    m_rotation.m_vec.y = -t.m_rotation.m_vec.y;
+    m_rotation.m_vec.z = -t.m_rotation.m_vec.z;
+    m_rotation.m_vec.w = t.m_rotation.m_vec.w;
 
     // scale just flips to 1/scale, w gets cleared
     hkVector4 invScale;
