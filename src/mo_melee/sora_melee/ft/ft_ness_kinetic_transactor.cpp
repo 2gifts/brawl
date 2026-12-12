@@ -15,34 +15,65 @@ public:
 
 // The per-mode setups (inlined; each takes the carried speed by value): the gravity energy keeps the vertical part, the
 // stop energy the horizontal part, and the gravity comes from a constant.
-static inline void setupMode64(soModuleAccesser* acc, Vec2f speed) {
+static inline void setupMode64(soModuleAccesser* acc, const Vec2f& carried) {
+    Vec2f speed = carried;
     soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, acc, 6, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     float gravity = acc->getConstantFloatKirby(0xfa0);
-    dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1)).m_gravity = -gravity;
+    ftKineticEnergyGravity& energy = dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1));
+    energy.m_gravity = -gravity;
 }
 
 // The horizontal speed is divided by constant 0xfaa.
-static inline void setupMode65(soModuleAccesser* acc, Vec2f speed) {
+static inline void setupMode65(soModuleAccesser* acc, const Vec2f& carried) {
+    Vec2f speed = carried;
     float stopDiv = soValueAccesser::getConstantFloat(acc, 0xfaa, 0);
     float gravity = soValueAccesser::getConstantFloat(acc, 0xfab, 0);
     soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, acc, 7, &Vec2f(speed.m_x / stopDiv, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-    dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1)).m_gravity = -gravity;
+    ftKineticEnergyGravity& energy = dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1));
+    energy.m_gravity = -gravity;
 }
 
-static inline void setupMode66(soModuleAccesser* acc, Vec2f speed) {
+static inline void setupMode66(soModuleAccesser* acc, const Vec2f& carried) {
+    Vec2f speed = carried;
     soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, acc, 7, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     float gravity = soValueAccesser::getConstantFloat(acc, 0xfab, 0);
-    dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1)).m_gravity = -gravity;
+    ftKineticEnergyGravity& energy = dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1));
+    energy.m_gravity = -gravity;
 }
 
-static inline void setupMode69(soModuleAccesser* acc, Vec2f speed) {
+static inline void setupMode69(soModuleAccesser* acc, const Vec2f& carried) {
+    Vec2f speed = carried;
     soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, acc, 7, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     float gravity = soValueAccesser::getConstantFloat(acc, 0xfb4, 0);
-    dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1)).m_gravity = -gravity;
+    ftKineticEnergyGravity& energy = dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1));
+    energy.m_gravity = -gravity;
+}
+
+// Keeps the stop energy's speed magnitude along the entry direction and brakes it with constant 0xfad.
+static inline void setupMode67(soModuleAccesser* acc, const Vec2f& speed) {
+    ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*acc->getKineticModule().getEnergy(3));
+    float magnitude = stop.getSpeed().length();
+    int dir = speed.m_x < 0.0f ? -1 : 1;
+    float x = magnitude * dir;
+    soKineticUtility::resetEnableEnergy(3, acc, 0x16, &Vec2f(x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    float brake = soValueAccesser::getConstantFloat(acc, 0xfad, 0);
+    stop.m_accel = Vec2f(brake * acc->getPostureModule().getLr(), 0.0f);
+    stop.m_brake = Vec2f(brake, 0.0f);
+    stop.m_speedTarget = Vec2f(0.0001f, 0.0001f);
+}
+
+static inline void setupMode6A(soModuleAccesser* acc) {
+    float fall = soValueAccesser::getConstantFloat(acc, 0xfbc, 0);
+    soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, -fall), &Vec3f(0.0f, 0.0f, 0.0f));
+    ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1));
+    gravity.m_gravity = 0.0f;
+    gravity.unk18 = 0.0f;
+    gravity.m_fallSpeedMax = fall;
+    gravity.unk1C = fall;
 }
 
 // PSI magnet / PK Thunder style modes 0x64..0x6a; the lower modes go to the common transactor.
@@ -63,19 +94,9 @@ void ftNessKineticTransactor::changeKinetic(int mode, void* pools, soModuleAcces
     case 0x66:
         setupMode66(acc, speed);
         break;
-    case 0x67: {
-        // Keeps the stop energy's speed magnitude along the entry direction and brakes it with constant 0xfad.
-        ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*acc->getKineticModule().getEnergy(3));
-        Vec2f stopSpeed = stop.getSpeed();
-        float magnitude = stopSpeed.length();
-        float dir = speed.m_x < 0.0f ? -1 : 1;
-        soKineticUtility::resetEnableEnergy(3, acc, 0x16, &Vec2f(magnitude * dir, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        float brake = soValueAccesser::getConstantFloat(acc, 0xfad, 0);
-        stop.m_accel = Vec2f(brake * acc->getPostureModule().getLr(), 0.0f);
-        stop.m_brake = Vec2f(brake, 0.0f);
-        stop.m_speedTarget = Vec2f(0.0001f, 0.0001f);
+    case 0x67:
+        setupMode67(acc, speed);
         break;
-    }
     case 0x68: {
         bool result = false;
         changeKineticSub(&result, pools, &speed, acc);
@@ -84,16 +105,9 @@ void ftNessKineticTransactor::changeKinetic(int mode, void* pools, soModuleAcces
     case 0x69:
         setupMode69(acc, speed);
         break;
-    case 0x6a: {
-        float fall = soValueAccesser::getConstantFloat(acc, 0xfbc, 0);
-        soKineticUtility::resetEnableEnergy(1, acc, 0, &Vec2f(0.0f, -fall), &Vec3f(0.0f, 0.0f, 0.0f));
-        ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(*acc->getKineticModule().getEnergy(1));
-        gravity.m_gravity = 0.0f;
-        gravity.unk18 = 0.0f;
-        gravity.m_fallSpeedMax = fall;
-        gravity.unk1C = fall;
+    case 0x6a:
+        setupMode6A(acc);
         break;
-    }
     default:
         return;
     }

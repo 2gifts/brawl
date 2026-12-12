@@ -4,6 +4,41 @@
 #include <ac/ac_anim_cmd_impl.h>
 #include <so/so_value_accesser.h>
 
+// HYPOTHESIS: the shared empty shake-term array passed to the simple base.
+extern soArrayNull<soShakeTerm> lbl_27_bss_8E4;
+
+soShakeModuleImpl::soShakeModuleImpl(soModuleAccesser* moduleAccesser, soArray<soShakeTerm>* terms, void* shakeData)
+    : soShakeModuleSimple(moduleAccesser, &lbl_27_bss_8E4, 0),
+      soAnimCmdEventObserver(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), (s8)-1),
+      m_terms(terms), m_kind(-1) {
+    if (shakeData != 0) {
+        const soShakeTerm::Data* data = static_cast<const soShakeTerm::Data*>(shakeData);
+        int size = terms->size();
+        for (int i = 0; i < size; i++) {
+            m_terms->at(i).m_data = data;
+            data++;
+        }
+    }
+}
+
+static inline Vec2f getShakeOffset(const soShakeTerm& term, float lr) {
+    Vec2f offset;
+    offset = term.m_data->unk0[term.m_step];
+    return !term.m_flag ? Vec2f(offset.m_x * lr, offset.m_y) :
+        Vec2f(term.m_offset.m_y * (offset.m_x * lr),
+              offset.m_y + -term.m_offset.m_x * (offset.m_x * lr));
+}
+
+bool soShakeModuleImpl::getOffset(Vec2f* offset) {
+    if (isShake() == true) {
+        float lr = m_moduleAccesser->getPostureModule().getLr();
+        if (0.0f == lr) lr = 1.0f;
+        *offset = getShakeOffset(m_terms->at(m_kind), lr);
+        return true;
+    }
+    return soShakeModuleSimple::getOffset(offset);
+}
+
 void soShakeModuleImpl::activate() {
     stop();
 }
@@ -122,86 +157,5 @@ bool soShakeModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mo
     return false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_689B0 {
-class soAnimCmdEventObserver;
-
-template <class T>
-struct soEventObserver {
-    static void __vt(int, int);
-};
-
-extern "C" {
-void* getInstance__13soEventSystemFv();
-void* getManager__13soEventSystemFl(void*, long);
-void __dt__19soShakeModuleSimpleFv(void*, short);
-void __dl__FPv(void*);
-}
-
-struct IEvSys {
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual u32 f6(s32 id);
-};
-
-struct IEvMgr {
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3(s16 a, s16 b);
-};
-
-struct fn27Obj {
-    char pad[8];
-    void* vtbl;
-    s16 m_c;
-    s16 m_e;
-    s16 m_10;
-};
-
-extern "C" fn27Obj* __dt__17soShakeModuleImplFv(fn27Obj* p, s32 flag) {
-    if (p != nullptr) {
-        if (((char*)p + 8 != nullptr) && ((char*)p + 8 != nullptr)) {
-            s16 id = p->m_c;
-            p->vtbl = (void*)&soEventObserver<soAnimCmdEventObserver>::__vt;
-            IEvSys* inst = (IEvSys*)getInstance__13soEventSystemFv();
-            u32 r = inst->f6(id);
-            if (r == 1U) {
-                IEvMgr* mgr = (IEvMgr*)getManager__13soEventSystemFl(
-                    getInstance__13soEventSystemFv(), p->m_c);
-                mgr->f3(p->m_e, p->m_10);
-            }
-            p->m_10 = -1;
-            p->m_c = -1;
-        }
-        __dt__19soShakeModuleSimpleFv(p, 0);
-        if (flag > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_693E4 {
-extern "C" void notifyEventAnimCmd__17soShakeModuleImplFP9acAnimCmdP16soModuleAccesserl(void*);
-
-extern "C" void fn_27_693E4(void* self) {
-    notifyEventAnimCmd__17soShakeModuleImplFP9acAnimCmdP16soModuleAccesserl(reinterpret_cast<u8*>(self) - 0x8);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_693EC {
-extern "C" void isObserv__17soShakeModuleImplFc(void*);
-
-extern "C" void fn_27_693EC(void* self) {
-    isObserv__17soShakeModuleImplFc(reinterpret_cast<u8*>(self) - 0x8);
-}
-}
+soShakeModuleImpl::~soShakeModuleImpl() { }
 

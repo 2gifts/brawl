@@ -2,6 +2,11 @@
 #define SO_ANIM_CMD_MODULE_IMPL_UNIT
 #define SO_ATTRIBUTE_FLAG_TRIVIAL_DTOR
 #define MT_VEC3F_DIV_SCALE
+#define MT_VEC3F_DIV_CONST
+#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_ADD_OPERAND_ORDER_REGS
+#define NW4R_G3D_CHR_ANM_RESULT_FIELDS
 #include <nw4r/g3d/g3d_calcworld.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <so/anim/so_anim_cmd_module_impl.h>
@@ -24,13 +29,6 @@ public:
     virtual void destroyAnimChrAll();
 };
 
-struct ChrAnmResultData {
-    u32 flags;
-    float s[3];
-    float rawR[3];
-    float rt[3][4];
-};
-
 class AnmObjChrResView {
 public:
     virtual void v08();
@@ -45,7 +43,7 @@ public:
     virtual void v2c();
     virtual void v30();
     virtual void v34();
-    virtual const ChrAnmResultData* GetResult(ChrAnmResultData* result, u32 idx); // 0x38
+    virtual const nw4r::g3d::ChrAnmResult* GetResult(nw4r::g3d::ChrAnmResult* result, u32 idx); // 0x38
     virtual void v3c();
     virtual void v40();
     virtual void v44();
@@ -125,7 +123,109 @@ float soMotionModuleImpl::get2ndFrame() { return m_secondaryAnim.m_animFrame; }
 bool soMotionModuleImpl::is2ndEnd() { return m_secondaryAnim.isEnd(); }
 void soMotionModuleImpl::setPartialRate(float rate, int part) { m_partialAnims->at(part).m_anim.m_rate = rate; }
 int soMotionModuleImpl::getOtherAnimSize() { return m_otherAnims->size(); }
+float soMotionModuleImpl::getPartialRate(int part) const { return m_partialAnims->at(part).m_anim.m_rate; }
+float soMotionModuleImpl::getPartialFrame(int part) const { return m_partialAnims->at(part).m_anim.m_animFrame; }
+float soMotionModuleImpl::getPartialEndFrame(int part) const {
+    const soAnimChr& anim = m_partialAnims->at(part).m_anim;
+    return anim.getEndFrame(anim.m_anmChrRes);
+}
+int soMotionModuleImpl::getOtherAnimKind(int part) const { return m_otherAnims->at(part).m_kind; }
+Vec3f soMotionModuleImpl::getTransMoveSpeed() const {
+    if (!unk356_1) {
+        return m_transMoveSpeed;
+    }
+    return m_transMoveSpeed / m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
+}
+Vec3f soMotionModuleImpl::getTransNTranslate() const {
+    if (m_mainAnim.m_anmChrRes != NULL) {
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        u32 nodeId = model->getRealNodeId(model->getTransNNodeId());
+        if (nodeId != -1) {
+            nw4r::g3d::ChrAnmResult tmp;
+            const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, nodeId);
+            if (res != &tmp) {
+                tmp = *res;
+                res = &tmp;
+            }
+            Vec3f trans;
+            res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+            float modelScale = m_moduleAccesser->m_enumerationStart->m_modelModule->getScale();
+            float postureScale = m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
+            trans = trans * modelScale * postureScale;
+            return trans;
+        }
+    }
+    return Vec3f(0.0f, 0.0f, 0.0f);
+}
+Vec3f soMotionModuleImpl::get2ndTransNTranslate() const {
+    if (m_secondaryAnim.m_anmChrRes != NULL) {
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        u32 nodeId = model->getRealNodeId(model->getTransNNodeId());
+        if (nodeId != -1) {
+            nw4r::g3d::ChrAnmResult tmp;
+            const nw4r::g3d::ChrAnmResult* res = anmChrView(m_secondaryAnim.m_anmChrRes)->GetResult(&tmp, nodeId);
+            if (res != &tmp) {
+                tmp = *res;
+                res = &tmp;
+            }
+            Vec3f trans;
+            res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+            model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+            soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
+            trans = trans * (model->getScale() * posture->getScale());
+            return trans;
+        }
+    }
+    return Vec3f(0.0f, 0.0f, 0.0f);
+}
+Vec3f soMotionModuleImpl::get2ndTransMoveSpeed() const {
+    if (!unk356_1) {
+        return m_secondaryTransMoveSpeed;
+    }
+    return m_secondaryTransMoveSpeed / m_moduleAccesser->m_enumerationStart->m_postureModule->getScale();
+}
+Vec3f soMotionModuleImpl::getBlendTransMoveSpeed() const {
+    Vec3f mainSpeed(0.0f, 0.0f, 0.0f);
+    Vec3f secondarySpeed(0.0f, 0.0f, 0.0f);
+    float secondaryWeight = 1.0f - m_weight;
+    // The trans move flags are read through the non-const virtual accessors.
+    soMotionModuleImpl* self = const_cast<soMotionModuleImpl*>(this);
+    if (self->isTransMove() == true) {
+        mainSpeed = getTransMoveSpeed() * m_weight;
+    }
+    if (self->is2ndTransMove() == true) {
+        secondarySpeed = get2ndTransMoveSpeed() * secondaryWeight;
+    }
+    return mainSpeed + secondarySpeed;
+}
 bool soMotionModuleImpl::isTransMove() { return m_transMove; }
+Vec3f soMotionModuleImpl::getNodeRotate(int nodeId) const {
+    nw4r::g3d::ChrAnmResult tmp;
+    const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, m_moduleAccesser->m_enumerationStart->m_modelModule->getRealNodeId(nodeId));
+    if (res != &tmp) {
+        tmp = *res;
+        res = &tmp;
+    }
+    Vec3f rot;
+    res->GetRotateDeg(reinterpret_cast<nw4r::math::VEC3*>(&rot));
+    return rot;
+}
+Vec3f soMotionModuleImpl::getNodeTranslate(int nodeId, bool scaled) const {
+    nw4r::g3d::ChrAnmResult tmp;
+    const nw4r::g3d::ChrAnmResult* res = anmChrView(m_mainAnim.m_anmChrRes)->GetResult(&tmp, m_moduleAccesser->m_enumerationStart->m_modelModule->getRealNodeId(nodeId));
+    if (res != &tmp) {
+        tmp = *res;
+        res = &tmp;
+    }
+    Vec3f trans;
+    res->GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&trans));
+    if (scaled == true) {
+        soModelModule* model = m_moduleAccesser->m_enumerationStart->m_modelModule;
+        soPostureModule* posture = m_moduleAccesser->m_enumerationStart->m_postureModule;
+        Vec3fScale(&trans, &trans, model->getScale() * posture->getScale());
+    }
+    return trans;
+}
 bool soMotionModuleImpl::is2ndTransMove() { return m_secondaryTransMove; }
 bool soMotionModuleImpl::isObserv(char event) { return event == 4; }
 

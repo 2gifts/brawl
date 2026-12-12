@@ -4,7 +4,7 @@
 #include <cm/cm_camera_controller.h>
 #include <sr/sr_common.h>
 
-extern nw4r::ut::LinkList<cmSubject, 0> lbl_8049DEDC;
+cmSubjectList lbl_8049DEDC;
 extern const float lbl_805A1E5C;
 extern const float lbl_805A1E60;
 

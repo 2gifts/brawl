@@ -42,27 +42,27 @@ void cmFigDisp1Controller::setCamParamByObjWidth(float width) {
     unk1C = minAngle + 0.8f * (unk34 - minAngle);
 }
 
-Vec2f cmFigDisp1Controller::getCameraRotControl(const gfPadStatus& status) {
-    Vec2f rotation;
+cmFigDisp1Controller::StickResult cmFigDisp1Controller::getCameraRotControl(const gfPadStatus& status) {
+    StickResult rotation;
     if (status.m_controllerType == gfPadType::WIIMOTE) {
-        rotation.m_y = 0.0f;
-        rotation.m_x = 0.0f;
-        if (status.m_buttonsCurrentFrame2.bits & 2) rotation.m_x = 0.4f;
-        if (status.m_buttonsCurrentFrame2.bits & 1) rotation.m_x = -0.4f;
-        if (status.m_buttonsCurrentFrame2.bits & 8) rotation.m_y = 0.4f;
-        if (status.m_buttonsCurrentFrame2.bits & 4) rotation.m_y = -0.4f;
+        rotation.y = 0.0f;
+        rotation.x = 0.0f;
+        if (status.m_buttonsCurrentFrame2.bits & 2) rotation.x = 0.4f;
+        if (status.m_buttonsCurrentFrame2.bits & 1) rotation.x = -0.4f;
+        if (status.m_buttonsCurrentFrame2.bits & 8) rotation.y = 0.4f;
+        if (status.m_buttonsCurrentFrame2.bits & 4) rotation.y = -0.4f;
     } else {
         s8 magnitudeX = status.m_stickX < 0 ? -status.m_stickX : status.m_stickX;
-        if (magnitudeX <= 30) rotation.m_x = 0.0f;
+        if (magnitudeX <= 30) rotation.x = 0.0f;
         else {
-            rotation.m_x = (magnitudeX - 30) / 98.0f;
-            if (status.m_stickX < 0) rotation.m_x = -rotation.m_x;
+            rotation.x = (magnitudeX - 30) / 98.0f;
+            if (status.m_stickX < 0) rotation.x = -rotation.x;
         }
         s8 magnitudeY = status.m_stickY < 0 ? -status.m_stickY : status.m_stickY;
-        if (magnitudeY <= 30) rotation.m_y = 0.0f;
+        if (magnitudeY <= 30) rotation.y = 0.0f;
         else {
-            rotation.m_y = (magnitudeY - 30) / 98.0f;
-            if (status.m_stickY < 0) rotation.m_y = -rotation.m_y;
+            rotation.y = (magnitudeY - 30) / 98.0f;
+            if (status.m_stickY < 0) rotation.y = -rotation.y;
         }
     }
     return rotation;
@@ -70,18 +70,6 @@ Vec2f cmFigDisp1Controller::getCameraRotControl(const gfPadStatus& status) {
 
 // TODO: clean up, give variables real names
 namespace jj_800A9AD4 {
-
-struct StickResult {
-    f32 x;
-    f32 y;
-};
-
-struct PadOutput {
-    u8 buttonMask;
-    u8 pad[3];
-    f32 x;
-    f32 y;
-};
 
 struct PadMatchSub {
     u32 mask;
@@ -99,8 +87,6 @@ struct PadMatchEntry {
 extern const PadMatchEntry lbl_804079C0[3];
 extern const f32 lbl_805A20FC;
 extern const f32 lbl_805A212C;
-
-extern "C" StickResult fn_800A9C7C(int, gfPadStatus*);
 
 inline bool matchesPad(u32 source, const PadMatchSub& sub) {
     u32 matchedBits = source & sub.mask;
@@ -144,7 +130,7 @@ inline u8 getPadMask(const gfPadStatus* pad) {
     return mask;
 }
 
-inline int isStickEmpty(PadOutput* self, f32 threshold) {
+inline int isStickEmpty(cmFigDisp1Controller::Control* self, f32 threshold) {
     int update = 0;
     int test = 0;
 
@@ -165,27 +151,27 @@ inline int isStickEmpty(PadOutput* self, f32 threshold) {
     return update;
 }
 
-// TODO: clean up, give variables real names
-extern "C" void fn_800A9AD4(PadOutput* self, int arg1) {
-    self->buttonMask = 0;
-    f32 threshold = lbl_805A212C;
-    self->y = lbl_805A20FC;
-    self->x = lbl_805A20FC;
+}
+
+void cmFigDisp1Controller::getControl(Control* output, cmFigDisp1Controller* self) {
+    output->buttonMask = 0;
+    f32 threshold = jj_800A9AD4::lbl_805A212C;
+    output->y = jj_800A9AD4::lbl_805A20FC;
+    output->x = jj_800A9AD4::lbl_805A20FC;
 
     for (int i = 0; i < 8; i++) {
         gfPadStatus pad;
         g_gfPadSystem->getSysPadStatus(i, &pad);
 
         if (pad.m_error == 0) {
-            if (isStickEmpty(self, threshold)) {
-                StickResult result = fn_800A9C7C(arg1, &pad);
-                self->x = result.x;
-                self->y = result.y;
+            if (jj_800A9AD4::isStickEmpty(output, threshold)) {
+                cmFigDisp1Controller::StickResult result = self->getCameraRotControl(pad);
+                output->x = result.x;
+                output->y = result.y;
             }
 
-            self->buttonMask |= getPadMask(&pad);
+            output->buttonMask |= jj_800A9AD4::getPadMask(&pad);
         }
     }
-}
 }
 

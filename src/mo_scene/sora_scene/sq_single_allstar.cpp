@@ -20,8 +20,20 @@ void addMaxCheck(u32* total, u32 add, u32 max);
 // gmAddFigure (the map name); gm_common.cpp defines it by this stand-in name.
 extern "C" void fn_80052704(u16 id, int num);
 
+// HYPOTHESIS: one fighter of an All-Star stage table (0x50 bytes); a kind of 0x3E ends the list.
+struct AllstarStageFighter {
+    u8 m_kind;
+    u8 _1[0x4F];
+};
+
+// HYPOTHESIS: an All-Star stage table ("allstarStage%dTbl"): the stages to pick from (-1 ends the list) and the fighters.
+struct AllstarStageTbl {
+    s32 m_stageKinds[5];
+    AllstarStageFighter m_fighters[5];
+};
+
 // HYPOTHESIS: All-Star stage table pointers (1P and 2P)
-extern void* lbl_1_bss_1998[2][19];
+extern AllstarStageTbl* lbl_1_bss_1998[2][19];
 // HYPOTHESIS: All-Star preload buffer address
 extern u8* lbl_1_bss_1A30;
 // HYPOTHESIS: All-Star preload buffer size and clear character kinds
@@ -138,12 +150,12 @@ void setupData(u8* buf, u32 size) {
     for (int i = 0; i < 19; i++) {
         char name[64];
         std::sprintf(name, "allstarStage%dTbl", i + 1);
-        lbl_1_bss_1998[0][i] = relocate.getPublicAddress(name);
+        lbl_1_bss_1998[0][i] = static_cast<AllstarStageTbl*>(relocate.getPublicAddress(name));
     }
     for (int i = 0; i < 19; i++) {
         char name[64];
         std::sprintf(name, "allstarStage%dTbl2p", i + 1);
-        lbl_1_bss_1998[1][i] = relocate.getPublicAddress(name);
+        lbl_1_bss_1998[1][i] = static_cast<AllstarStageTbl*>(relocate.getPublicAddress(name));
     }
 }
 
@@ -309,3 +321,58 @@ extern "C" void fn_1_2902C(Param2902C* p) {
 }
 }
 
+
+extern "C" u32 fn_800516F0();
+extern "C" void fn_8010F960(u16 stageKind, void* subStage, void* unk, int);
+
+void sqSingleAllstar::setupRestingPlace() {
+    gmGlobalModeMelee* melee;
+    gmGlobalCorps* corps = g_GameGlobal->m_corps;
+    melee = g_GameGlobal->m_modeMelee;
+    corps->m_figureCount += corps->m_numFightersInCurrentStage;
+    corps->m_remainingFightersToBeat = corps->m_numFightersToBeat - corps->m_figureCount;
+    corps->m_flags |= 0x80;
+    corps->m_stageNo = unk14;
+    corps->m_extraFigureId = (unk14 % 3 == 0) ? fn_800516F0() : 0;
+    gmMeleeInitData* init = &melee->m_meleeInitData;
+    init->m_gameMode = 5;
+    init->m_0x1_1 = false;
+    init->m_0x2_7 = true;
+    init->m_0x1_0 = true;
+    init->m_0x2_5 = true;
+    init->m_0x2_4 = true;
+    init->m_0x2_1 = true;
+    init->m_allowPause = true;
+    init->m_0x4_0 = false;
+    init->m_0x7_2 = false;
+    init->m_0x7_3 = true;
+    init->m_corpsKind = 4;
+    init->m_itemFrequency = 0;
+    init->m_itSwitch.m_item.m_mask = 0;
+    init->m_itSwitch.m_pokemon.m_mask = 0;
+    init->m_itSwitch.m_assist.m_mask = 0;
+    init->m_stageKind = 0x36;
+    init->m_numPlayers = unk18;
+    init->m_0x10 = 0x20;
+    for (int i = 0; i < unk18; i++) {
+        melee->m_playersInitData[i].m_0x9 = 1;
+    }
+    for (int i = unk18; i < 4; i++) {
+        melee->m_playersInitData[i].m_state = 3;
+    }
+    int player = unk18 - 1;
+    AllstarStageTbl* table = lbl_1_bss_1998[player][unk14];
+    int num;
+    for (num = 0; num < 5; num++) {
+        int kind = table->m_fighters[num].m_kind;
+        if (kind == 0x3E) {
+            break;
+        }
+    }
+    corps->m_numFightersInCurrentStage = num;
+    melee->m_playersInitData[0].m_startPointIdx = 0;
+    melee->m_playersInitData[1].m_startPointIdx = 1;
+    melee->m_playersInitData[2].m_startPointIdx = 2;
+    melee->m_playersInitData[3].m_startPointIdx = 3;
+    fn_8010F960(init->m_stageKind, &init->m_subStageKind, &init->unk54, 0);
+}

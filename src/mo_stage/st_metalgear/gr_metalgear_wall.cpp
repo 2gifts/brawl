@@ -5,6 +5,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
@@ -599,7 +600,7 @@ void grMetalgearWall::setMotion(u32 animId, bool loop, bool force, float* frameC
 // A fighter hit the wall: the life shrinks, the wall shakes and sparks.
 void grMetalgearWall::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     m_life = m_life - amount;
     if (m_life < 0.0f) {
         m_life = 0.0f;

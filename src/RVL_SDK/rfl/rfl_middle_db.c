@@ -1,4 +1,7 @@
 #include <types.h>
+#include <RVLFaceLib/RFL_DataUtility.h>
+#include <RVLFaceLib/RFL_MiddleDatabase.h>
+#include <RVLFaceLib/RFLi_Model.h>
 
 u32 RFLGetMiddleDBBufferSize(u16 num) {
     return num << 6;
@@ -78,7 +81,6 @@ unsigned int fn_803D5B90(Data *p) {
 // TODO: clean up, give variables real names
 /* jj_803D60FC */
 
-extern void fn_803D6008(s32 a, void* p);
 extern s32 RFLiPickupCharInfo(void* info, s32 source, void* db, u16 index);
 extern int RFLiIsValidID(void *p);
 extern int RFLAvailable(void);
@@ -86,16 +88,43 @@ extern int RFLiGetCharInfoMiddleDB(void *arg0, u8 *arg1, u32 arg2);
 extern s32 RFLiGetCharInfo(void* info, u16 index);
 extern int RFLiGetControllerData(void* info, s32 chan, u16 index, int arg);
 
-// TODO: clean up, give variables real names
-s32 RFLGetAdditionalInfo(s32 arg0, s32 source, void* db, u16 index) {
-    u8 sp8[0x50];
-    s32 temp_r3;
+static void copyChar2Additional_(RFLAdditionalInfo* to, const RFLiCharInfo* from) {
+    u8 height;
+    u8 build;
 
-    temp_r3 = RFLiPickupCharInfo(sp8, source, db, index);
-    if (temp_r3 == 0) {
-        fn_803D6008(arg0, sp8);
+    memcpy(to->name, from->personal.name, sizeof(wchar_t) * RFL_NAME_LEN);
+    to->name[RFL_NAME_LEN] = L'\0';
+    memcpy(to->creator, from->personal.creator, sizeof(wchar_t) * RFL_CREATOR_LEN);
+    to->name[RFL_NAME_LEN] = L'\0';
+    to->sex = from->personal.sex;
+    to->bmonth = from->personal.bmonth;
+    to->bday = from->personal.bday;
+    to->color = from->personal.color;
+    to->favorite = from->personal.favorite;
+    height = from->body.height;
+    build = from->body.build;
+    if (height > 127) {
+        height = 127;
     }
-    return temp_r3;
+    if (build > 127) {
+        build = 127;
+    }
+    to->height = height;
+    to->build = build;
+    memcpy(&to->createID, &from->createID, sizeof(to->createID));
+    to->reserved = 0;
+    to->skinColor = RFLiGetFacelineColor(from);
+}
+
+RFLErrcode RFLGetAdditionalInfo(RFLAdditionalInfo* info, RFLDataSource source, struct RFLMiddleDB* db, u16 index) {
+    RFLiCharInfo charInfo;
+    RFLErrcode err;
+
+    err = (RFLErrcode)RFLiPickupCharInfo(&charInfo, source, db, index);
+    if (err == RFLErrcode_Success) {
+        copyChar2Additional_(info, &charInfo);
+    }
+    return err;
 }
 
 /* jj_803D5AC4 */
@@ -210,7 +239,6 @@ typedef struct {
 } DBManager;
 
 extern DBManager* RFLiGetDBManager(void);
-extern void* memcpy(void*, const void*, unsigned long);
 extern void RFLiConvertRaw2HRaw(void* raw, void* hraw);
 
 void RFLiClearDBBuffer(void) {

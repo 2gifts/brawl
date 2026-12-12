@@ -264,8 +264,8 @@ void ghiDoSendingRequest(GHIConnection* connection);                            
 void ghiDoPosting(GHIConnection* connection);                                                         // ghiDoPosting
 void ghiDoWaiting(GHIConnection* connection);                                                         // ghiDoWaiting
 void ghiDoReceivingStatus(GHIConnection* connection);                                                         // ghiDoReceivingStatus
-void fn_80381BB8(GHIConnection* connection);                                                         // ghiDoReceivingHeaders
-void fn_8038215C(GHIConnection* connection);                                                         // ghiDoReceivingFile
+void ghiDoReceivingHeaders(GHIConnection* connection);                                                         // ghiDoReceivingHeaders
+void ghiDoReceivingFile(GHIConnection* connection);                                                         // ghiDoReceivingFile
 
 #ifdef __cplusplus
 }

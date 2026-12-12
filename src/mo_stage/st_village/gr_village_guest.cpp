@@ -325,6 +325,8 @@ void grVillageGuest::updateFaceEye(float deltaFrame) {
                 case 6:
                     m_eyeState = 0x28;
                     break;
+                case 7:
+                    break;
                 }
             }
         }
@@ -334,14 +336,15 @@ void grVillageGuest::updateFaceEye(float deltaFrame) {
             m_eyeState = 0;
         }
         if (m_target != -1 && g_GameGlobal->m_modeMelee != NULL && g_GameGlobal->m_resultInfo != NULL) {
+            gmPlayerResultInfo* result =
+                &g_GameGlobal->m_resultInfo
+                     ->m_playersResultInfo[g_GameGlobal->m_modeMelee->m_playersInitData[m_target].m_playerNo];
             switch (m_motion) {
             case 0:
             case 2:
             case 6:
             case 7:
-                if (g_GameGlobal->m_resultInfo
-                        ->m_playersResultInfo[g_GameGlobal->m_modeMelee->m_playersInitData[m_target].m_playerNo]
-                        .m_state == 0) {
+                if (result->m_rank == 0) {
                     setEye(5);
                     setMouth(2);
                 }
@@ -371,8 +374,8 @@ void grVillageGuest::updateFaceEye(float deltaFrame) {
     case 0xD:
         if (m_eyeTimer == 0.0f) {
             setEye(0);
-            m_eyeState = 0;
             m_eyeTimer = randf() * 0.75f + 75.0f;
+            m_eyeState = 0;
         }
         break;
     case 0x14:
@@ -383,8 +386,8 @@ void grVillageGuest::updateFaceEye(float deltaFrame) {
     case 0x15:
         if (m_eyeTimer == 0.0f) {
             setEye(1);
-            m_eyeState = 0;
             m_eyeTimer = randf() * 0.5f + 90.0f;
+            m_eyeState = 0;
         }
         break;
     case 0x1E:
@@ -395,8 +398,8 @@ void grVillageGuest::updateFaceEye(float deltaFrame) {
     case 0x1F:
         if (m_eyeTimer == 0.0f) {
             setEye(4);
-            m_eyeState = 0;
             m_eyeTimer = randf() * 0.25f + 105.0f;
+            m_eyeState = 0;
         }
         break;
     case 0x28:
@@ -407,8 +410,8 @@ void grVillageGuest::updateFaceEye(float deltaFrame) {
     case 0x29:
         if (m_eyeTimer == 0.0f) {
             setEye(6);
-            m_eyeState = 0;
             m_eyeTimer = randf() * 0.5f + 120.0f;
+            m_eyeState = 0;
         }
         break;
     }

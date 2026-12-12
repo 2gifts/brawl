@@ -260,11 +260,11 @@ struct ftPokeLizardonLinkEvent : soLinkEventArgs {
 
 void ftPokeLizardon::onActivate() {
     fn_27_368988(&m_stamina, fn_27_112BEC(getOwner()));
-    fn_27_3769FC(&m_eventManage);
+    m_eventManage.activate();
 }
 
 void ftPokeLizardon::onDeactivate() {
-    fn_27_376A58(&m_eventManage);
+    m_eventManage.deactivate();
 }
 
 void ftPokeLizardon::onStart(int startKind) {
@@ -317,7 +317,7 @@ void ftPokeLizardon::onDeadEnd() {
     Fighter::onDeadEnd();
 }
 
-void ftPokeLizardon::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftPokeLizardon::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     switch (statusKind) {
     case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
     case 0x2d: case 0x30: case 0x33:
@@ -412,7 +412,7 @@ bool ftPokeLizardon::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
 }
 
 void ftPokeLizardon::notifyEventPokemonTrainerUpdate() {
-    fn_27_3776C0(&m_eventManage);
+    m_eventManage.notifyEventPokemonTrainerUpdate();
 }
 
 #pragma dont_inline on
@@ -1011,3 +1011,9 @@ extern "C" void fn_116_DD08(void* self) {
 }
 }
 
+
+// Status teardown destroys its owned change-request queue before observers.
+#pragma dont_inline on
+template soArrayVector<s32, 8>::~soArrayVector();
+#pragma dont_inline off
+soStatusModuleImpl::~soStatusModuleImpl() { }

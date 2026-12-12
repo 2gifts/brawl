@@ -28,9 +28,9 @@ public:
     virtual void reqUniqEffect(soModuleAccesser*, int, soCollisionAttackData*) { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void reqInvincibleEffect(soModuleAccesser*, soCollisionLog*);
+    virtual void reqInvincibleEffect(soModuleAccesser*, const soCollisionLog*);
     #else
-    virtual void reqInvincibleEffect(soModuleAccesser*, soCollisionLog*) { }
+    virtual void reqInvincibleEffect(soModuleAccesser*, const soCollisionLog*) { }
     #endif
     // HYPOTHESIS: the module maps name this slot reqEffectScreen (all implementations).
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
@@ -54,9 +54,9 @@ public:
     virtual void reqStop() { }
     #endif
     #ifdef WN_NULL_DAMAGE_OUT_OF_LINE
-    virtual void reqTipEffect(soModuleAccesser*, soCollisionLog*);
+    virtual void reqTipEffect(soModuleAccesser*, const soCollisionLog*);
     #else
-    virtual void reqTipEffect(soModuleAccesser*, soCollisionLog*) { }
+    virtual void reqTipEffect(soModuleAccesser*, const soCollisionLog*) { }
     #endif
 };
 

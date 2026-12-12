@@ -276,9 +276,9 @@ void *SOiAlloc(u32 name, s32 size) {
                     p = NULL;
                 }
             }
-
-            return p;
         }
+
+        return p;
     }
 
     return NULL;
@@ -1566,11 +1566,11 @@ int SOCleanup(void) {
 
     out = 0;
     switch (state) {
-    case 1:
-        rv = SO_ENETRESET;
-        break;
     case 0:
     default:
+        rv = SO_ENETRESET;
+        break;
+    case 1:
         rv = SO_EALREADY;
         break;
     case 2:

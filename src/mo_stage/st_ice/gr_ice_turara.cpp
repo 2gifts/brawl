@@ -20,7 +20,6 @@
 #include <st_ice/gr_ice_hit.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // The icicle of the stage is shown, and its hit sphere is on, while the stage says the state of it (8 - 10, one for each
 // of the three).
@@ -295,7 +294,7 @@ void grIceTurara::onDamage(int index, soDamage* damage, soDamageAttackerInfo* at
     stIceData* data = static_cast<stIceData*>(getStageData());
     if (data != NULL) {
         float amount = damage->unk4;
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         *m_hpWork = *m_hpWork - amount;
         if (*m_hpWork < 0.0f) {
             *m_hpWork = 0.0f;

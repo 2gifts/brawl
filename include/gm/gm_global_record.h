@@ -661,7 +661,8 @@ struct gmAdvData {
             char _605b;
             u8 unk606_7 : 1;
             u8 unk606_6 : 1;
-            u8 : 6;
+            u8 unk606_5 : 1;
+            u8 : 5;
 #ifdef ST_ADVENTURE2_IMPL
             u8 unk607_80 : 1;
             u8 unk607_40 : 1;

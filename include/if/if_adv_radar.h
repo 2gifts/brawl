@@ -4,6 +4,8 @@
 #include <mu/mu_vc_trial.h>
 #include <std/auto_ptr.h>
 
+#include <mt/mt_vector.h>
+
 class MuObject;
 namespace nw4r { namespace g3d { class ScnGroup; } }
 
@@ -13,6 +15,16 @@ public:
 
     void* unk0;
     void* unk4;
+};
+
+// HYPOTHESIS: the scale the map positions get and the depth of the markers.
+struct IfAdvRadarScale {
+    u8 unk0[4];
+    u32 m_color;
+    u8 m_lineWidth;
+    u8 unk9[3];
+    float m_scale;
+    float m_depth;
 };
 
 class IfAdvRadar {
@@ -26,6 +38,7 @@ public:
     static int getStepType();
     void show();
     void hide();
+    void setPlayerPos(int player, Vec3f* pos);
 
     // HYPOTHESIS: fields follow constructor stores and player-model accesses.
     void* unk0;
@@ -36,11 +49,11 @@ public:
     std::auto_ptr<MuObject> unkB4[40];
     std::auto_ptr<MuObject> unk154[160];
     u32 unk3D4;
-    void* unk3D8;
+    IfAdvRadarScale* unk3D8;
     u32 unk3DC;
     u32 unk3E0;
     u32 unk3E4;
-    u32 unk3E8;
+    u8* unk3E8;
     u32 unk3EC;
     u32 unk3F0;
     u32 unk3F4;

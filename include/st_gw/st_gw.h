@@ -43,7 +43,7 @@ class stGW : public stMelee {
     u8 m_sceneQueue[3];             // 0x1E1 the next scenes (4 = not picked)
     u8 m_event;                     // 0x1E4 1 = a scene may be set up
     char _1e5[3];
-    u32 m_unk1E8;                   // 0x1E8
+    float m_unk1E8;                 // 0x1E8 HYPOTHESIS: a float (the constructor stores 0.0f)
     Vec3f m_limit[2];               // 0x1EC the camera limits (lower left, upper right corner)
     stCollisionWork m_collWork;     // 0x204 the collision of the steps of the fire scene
     Vec3f m_posGimmick[20];         // 0x214 the places that the grounds publish (the steps, the fire...)

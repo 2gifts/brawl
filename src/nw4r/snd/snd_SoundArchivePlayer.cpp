@@ -1,5 +1,7 @@
+#define NW4R_SND_SOUND_INSTANCE_MANAGER_SORT_PRIORITY_GUARD
 #include <nw4r/snd.h>
 #include <nw4r/ut.h>
+#undef NW4R_SND_SOUND_INSTANCE_MANAGER_SORT_PRIORITY_GUARD
 
 namespace nw4r {
 namespace snd {

@@ -1,3 +1,4 @@
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // BYTES: the stage update uses the native paired-single register order.
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_ai.h>
 #include <gm/gm_stage_data.h>
@@ -245,9 +246,8 @@ void stMarioPast::createObjLift(int) {
 void stMarioPast::update(float deltaFrame) {
     if (m_stageData != NULL) {
         if (m_posGimmick[11].m_x < m_posPrev.m_x) {
-            m_scroll.m_x = m_posGimmick[11].m_x - m_posPrev.m_x;
-            m_scroll.m_y = m_posGimmick[11].m_y - m_posPrev.m_y;
-            m_scroll.m_z = m_posGimmick[11].m_z - m_posPrev.m_z;
+            Vec3f scroll = m_posGimmick[11] - m_posPrev;
+            m_scroll = scroll;
         }
         m_posPrev.m_x = m_posGimmick[11].m_x;
         m_posPrev.m_y = m_posGimmick[11].m_y;

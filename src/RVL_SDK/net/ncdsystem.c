@@ -537,7 +537,8 @@ void LockRight(void) {
         OSRegisterVersion(__NCDVersion);
         OSInitMutex(&ncdMutex);
 
-        lo = (void*)OSRoundUp32B(IPCGetBufferLo());
+        // BYTES: MWCC emits the target's inline 32-byte rounding for this form.
+        lo = (void*)(((u32)IPCGetBufferLo() + 0x1F) & ~0x1F);
 
         if ((u32)IPCGetBufferHi() - (u32)lo < NCD_IPC_HEAP_SIZE) {
             OSPanic("ncdsystem.c", 1457,
@@ -549,7 +550,7 @@ void LockRight(void) {
 
         memset(ncdCommonBuffer, 0, NCD_IPC_HEAP_SIZE);
         memset(ncdCommonResult, 0, 0x20);
-        memset(ncdCommonVector, 0, sizeof(ncdCommonVector));
+        memset(ncdCommonVector, 0, 0x20);
 
         ncdInitialized |= 1;
     }

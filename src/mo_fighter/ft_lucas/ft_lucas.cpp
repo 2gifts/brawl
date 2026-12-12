@@ -1,7 +1,6 @@
 #define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructor expands the empty param customize module destructor (0x4A00)
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_KINETIC_IMPL_DTOR_OUT_OF_LINE
-#define WN_STATUS_PROC_VECTOR2_DEFAULT_CTOR
 #define FT_LUCAS_ARTICLES_FULL
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -675,7 +674,7 @@ void ftLucas::toDead(Dead::Reason deadReason) {
 }
 
 // The Rope Snake is removed when the grab statuses (0x34-0x38, 0x10c) end.
-void ftLucas::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftLucas::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
     if (prevStatusKind == 0x34 || prevStatusKind == 0x36 || prevStatusKind == 0x38) {
         if (statusKind != 0x35 && statusKind != 0x37) {

@@ -203,17 +203,23 @@ void gfCamera::setFromNwCamera(nw4r::g3d::Camera* camera) {
         flags = 9;
         break;
     case nw4r::g3d::Camera::POSTURE_ROTATE: {
-        Vec3f angles(posture.cameraRotate.x * 0.017453294f, posture.cameraRotate.y * 0.017453294f, posture.cameraRotate.z * 0.017453294f);
+        Vec3f angles;
         Vec3f direction(0.0f, 0.0f, -1.0f), up(0.0f, 1.0f, 0.0f);
+        Vec3f radians(posture.cameraRotate.x, posture.cameraRotate.y, posture.cameraRotate.z);
+        radians.m_x *= 0.017453294f; radians.m_y *= 0.017453294f; radians.m_z *= 0.017453294f;
+        angles = radians;
         Matrix rotation(true);
         fn_8003ECA0(&rotation, angles.m_x, angles.m_y, angles.m_z);
         rotation.mulVec(&direction, &direction);
         rotation.mulVec(&up, &up);
         m_direction = direction; unkFA.m_mask |= 4;
-        m_up.normalize(&up); unkFA.m_mask |= 1;
         // Preserve native degree-valued roll storage; converting it here changes the original behavior.
+        m_up.normalize(&up);
+        unkFA.m_mask |= 1;
         m_rot.m_z = posture.cameraRotate.z;
-        unkCC = 200.0f; unkFA.m_mask |= 0xC0;
+        unkFA.m_mask |= 0x40;
+        unkCC = 200.0f;
+        unkFA.m_mask |= 0x80;
         flags = 0x8C;
         break;
     }
@@ -225,7 +231,8 @@ void gfCamera::setFromNwCamera(nw4r::g3d::Camera* camera) {
         break;
     }
     m_transformFlag.m_mask = flags | 2;
-    unkD0 = camera->ref().projFovy * 0.017453292f;
+    float fovy = camera->ref().projFovy;
+    unkD0 = fovy * 0.017453292f;
     m_near = camera->ref().projNear; m_far = camera->ref().projFar;
     if (camera->GetProjectionType() == GX_PERSPECTIVE) m_projectionType = Projection_Perspective;
     else {

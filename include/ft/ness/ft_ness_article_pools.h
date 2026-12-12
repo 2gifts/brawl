@@ -15,6 +15,37 @@
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #include <wn/wn_module_accesser_builder.h>
+
+// The three-status builder of the Yo-Yo and its head: in this unit its uniq process selection is the singleton null holder
+// (the out-of-line holder destructor's name), while the one-status articles keep the plain null array.
+#ifndef WN_NESS_YOYO_PROC_VECTOR
+#define WN_NESS_YOYO_PROC_VECTOR // the process vector of wn/ness/wn_ness_yoyo.h, declared before the builder names it
+WN_STATUS_PROC_VECTOR_ARG_CTOR(3);
+#endif
+template <typename GeneralWorkConfig, typename TransitionConfig>
+class soStatusModuleBuilder<wnStatusModuleBuildConfig<3, GeneralWorkConfig, 3, TransitionConfig> > {
+    soArrayContractibleTable<const soStatusData> m_statusTable;
+    soGeneralWorkBuilder<GeneralWorkConfig> m_generalWorkBuilder;
+    soTransitionModuleBuilder<TransitionConfig> m_transitionBuilder;
+    soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 3>, soSingletonHolder<soArrayNull<soStatusUniqProcess*> > > m_uniqProcs;
+    soArrayQueueImpl<soArrayVector<s32, 1> > m_changeRequests;
+    soStatusModuleImpl m_module;
+    u32 unkEB4;
+public:
+    soStatusModuleBuilder(soModuleAccesser* acc, const soStatusData* statusData, void* preCheckData) :
+        m_statusTable(statusData, 3),
+        m_generalWorkBuilder(),
+        m_transitionBuilder(),
+        m_uniqProcs(),
+        m_changeRequests(-1),
+        m_module(acc, &m_statusTable, (soArray<soStatusUniqProcess*>*)m_uniqProcs.get(), m_generalWorkBuilder.getModule(),
+                 m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, 3, 1) { }
+    soStatusModule* getModule() { return &m_module; }
+};
+
+// The PK Flash's four-entry process vector is a sora_melee instance here too (its teardown calls the destructor out of line).
+SO_DECLARE_STATUS_PROC_VECTOR(4, (s32));
+
 #include <wn/ness/wn_ness_pkflash.h>
 #include <wn/ness/wn_ness_pk_fire.h>
 #include <wn/ness/wn_ness_pk_thunder.h>

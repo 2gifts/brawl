@@ -197,6 +197,7 @@ void scSelStage::start() {
 }
 
 s32 scSelStage::exit() {
+    u8 r, g, b, a;
     if (m_task != NULL) {
         m_task->exit();
         m_task = NULL;
@@ -216,10 +217,10 @@ s32 scSelStage::exit() {
     }
     g_gfApplication->unkD0.startKeepScreen();
     if (m_mode == 0) {
-        u8 r = m_clearColor[0];
-        u8 g = m_clearColor[1];
-        u8 b = m_clearColor[2];
-        u8 a = m_clearColor[3];
+        a = m_clearColor[3];
+        b = m_clearColor[2];
+        g = m_clearColor[1];
+        r = m_clearColor[0];
         gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
         frameBuffer->m_clearColor.r = r;
         frameBuffer->m_clearColor.g = g;
@@ -304,12 +305,12 @@ s32 scSelStage::process() {
 
 // Hands the files of the pack to the stage selection screen and makes it.
 muSelectStageTask* scSelStage::createTask(int load) {
-    static const u8 mode[8] = {0, 0, 1, 2, 3, 0, 0, 0};
+    static const u8 mode[4][2] = {{0, 1}, {3, 4}, {5, 6}, {0, 0}};
     scSelStageParam param;
     nw4r::g3d::ScnGroup* group = NULL;
+    int special;
     u8* rule = reinterpret_cast<u8*>(g_GameGlobal->m_selCharData);
     int kind = rule[4];
-    int special;
     if (kind >= 12 && kind < 19) {
         special = 1;
     } else {
@@ -326,7 +327,7 @@ muSelectStageTask* scSelStage::createTask(int load) {
         m_unk3A8 = reinterpret_cast<int>(m_archive->getData(0, static_cast<ARCNodeType>(1), 0x3C, 0xFFFE));
         group = m_unk364->scene;
     }
-    param.m_mode = mode[special + m_mode * 2];
+    param.m_mode = mode[m_mode][special];
     param.m_group = group;
     param.m_unk18 = 1;
     param.m_msgData = &m_unk390;

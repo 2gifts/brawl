@@ -17,6 +17,8 @@
 struct itItemStartupArchive {
     int words[7];
 };
+// HYPOTHESIS: sora_melee .bss 0x6A38, written by itManager::setStartupArchive.
+extern itItemStartupArchive lbl_27_bss_6A38;
 
 class itManager : public gfTask, public soDisposeInstanceEventObserver {
 public:
@@ -60,7 +62,13 @@ public:
     char _5252[8];
     int m_smashBallDropFrame1;
     int m_smashBallDropFrame2;
-    char _5268[28];
+    union {
+        char _5268[28];
+        struct {
+            char _5268_pad[9];
+            bool m_0x149D; // HYPOTHESIS: 0x149D; set, the item archives skip the stage's own item packs
+        };
+    };
     itGenParam::Level m_genLevel;
     bool m_needsToProcess;
     char _5301[3];
@@ -106,6 +114,8 @@ public:
     // the item resource file that holds a common animation set (the mushroom size animations use it)
     nw4r::g3d::ResFile getResFileData(int set);
     static void setStartupArchive(itItemStartupArchive* archive);
+    // HYPOTHESIS: name; the description setStartupArchive stored.
+    itItemStartupArchive getStartupArchive() { return lbl_27_bss_6A38; }
     bool preloadItemKindArchiveFromGenArchive(itGenSheetKind sheet, int archiveType);
     void start(int mode);
     float getPerBase(itGenParam* param, ItemSwitch* itemSwitch);

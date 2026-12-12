@@ -248,15 +248,16 @@ void muProcStageSwitch::exit() {
 }
 
 bool muProcStageSwitch::selectProc(int dir) {
+    bool moved = false;
     u32 index = getIndex();
+    u32 j;
+    u32 firstOn = -1;
+    u32 selected = 0;
+    u32 flags = 0;
+    j = 0;
     muStageTable table = sStageTable;
     muStageTable table2 = table;
-    int firstOn = -1;
-    int selected = 0;
-    int flags = 0;
-    bool moved = false;
-    u32 j;
-    for (j = 0; j < GridStageCount; j++) {
+    for (; j < GridStageCount; j++) {
         if (m_mask & (1ULL << table2.m_bit[j])) {
             selected++;
             if (firstOn == -1) {
@@ -449,7 +450,7 @@ bool muProcStageSwitch::selectProc(int dir) {
             // One stage
             int item = index - 2;
             muStageTable table3 = table;
-            int bitNo = table3.m_bit[item];
+            u32 bitNo = table3.m_bit[item];
             u64 bit = 1ULL << bitNo;
             bool updateHeaders = true;
             if (m_mask & bit) {
@@ -470,7 +471,7 @@ bool muProcStageSwitch::selectProc(int dir) {
                 setAnimFrame(0x57 + item, 1.0f, 0x10);
                 m_mask = m_mask ^ bit;
             }
-            if (updateHeaders) {
+            if (updateHeaders == true) {
                 if ((m_mask & m_gridMask) == 0) {
                     setAnimFrame(0x55, 1.0f, 0x10);
                 } else if ((m_mask & m_gridMask) == m_gridMask) {

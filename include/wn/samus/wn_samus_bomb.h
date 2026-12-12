@@ -85,7 +85,7 @@ public:
     wnKineticEnergyGravity m_energyGravity; // +0x1A84: the fall (energy 2)
 
     wnSamusBomb(s32 articleId, const wnArticleBuildInfo& info, const wnSamusBombData* data);
-#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT) && !defined(WN_SAMUS_DTOR_OUT_OF_LINE)
     virtual ~wnSamusBomb() { }
 #else
     virtual ~wnSamusBomb();

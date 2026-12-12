@@ -639,7 +639,7 @@ struct ftPopoLinkKindEventArgs : soLinkEventArgs {
 
 // HYPOTHESIS: entering a few statuses from the Ice Climbers' own statuses (0x111-0x11d) sets the initial speed of the move from a
 // constant (work floats 0x11000000/0x11000001, flag 0x12000003) and tells the partner about it through link events 0x45a/0x45d.
-void ftPopo::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftPopo::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
     switch (statusKind) {
     case 0x19:
@@ -1615,7 +1615,7 @@ extern "C" {
 extern const float lbl_105_rodata_10;
 extern char __RTTI__24ftResourceIdAccesserImpl[], __RTTI__20soResourceIdAccesser[];
 void* __dynamic_cast(void*, long, const void*, const void*, short);
-int getFinalResId__24ftResourceIdAccesserImplFv(void*);
+int getFinalResId__24ftResourceIdAccesserImplCFv(void*);
 void __ct__5Vec3fFfff(void*, float, float, float);
 void activate__13wnPopoIceBergFiiiPC5Vec3ffi(void*, int, int, int, void*, float, int);
 }
@@ -1718,7 +1718,7 @@ extern "C" int activeArticle1__6ftPopoFP13wnPopoIceBergP16soModuleAccesser(void*
  float value = (*(Object_vptr_0**)(modules + 0xc))->slot9();
  int owner = (int)node->slot2()->slot2();
  void* object = resource->slot4();
- int res = getFinalResId__24ftResourceIdAccesserImplFv(__dynamic_cast(object, 0, __RTTI__24ftResourceIdAccesserImpl, __RTTI__20soResourceIdAccesser, short(1)));
+ int res = getFinalResId__24ftResourceIdAccesserImplCFv(__dynamic_cast(object, 0, __RTTI__24ftResourceIdAccesserImpl, __RTTI__20soResourceIdAccesser, short(1)));
  activate__13wnPopoIceBergFiiiPC5Vec3ffi(self, task, res, owner, vec, value, 0x1f);
  return 1;
 }

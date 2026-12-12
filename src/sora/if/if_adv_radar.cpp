@@ -1,3 +1,5 @@
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SCALE_FRESH_REGS
 #include <gf/gf_3d_scene.h>
 #include <gm/gm_global.h>
 #include <if/if_adv_radar.h>
@@ -12,6 +14,28 @@ IfAdvRadarData::IfAdvRadarData(void* arg1, void* arg2, void* arg3, void* arg4) {
     unk0 = arg3;
     nw4r::g3d::ResFile::Init(this);
     unk4 = arg1;
+}
+
+extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
+extern "C" void fn_8010D21C(IfAdvRadar* radar);
+
+IfAdvRadar::IfAdvRadar(IfAdvRadarData* data, int mode) : unk0(data) {
+    unk3D4 = 0;
+    unk3DC = 0;
+    unk3E0 = 0;
+    unk3E4 = 0;
+    unk3E8 = 0;
+    unk3EC = 0;
+    unk3F0 = 0;
+    unk3F4 = 0;
+    unk3F8 = 0;
+    unk3FC = 0;
+    unk400 = 0.0f;
+    unk404 = 0.0f;
+    unk408_7 = mode;
+    unk408_6 = 0;
+    unk4.reset(fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::InfoInstance), NULL, 0xF3));
+    fn_8010D21C(this);
 }
 
 IfAdvRadar* IfAdvRadar::create(IfAdvRadarData* data, int mode) {
@@ -64,6 +88,15 @@ void IfAdvRadar::hide() {
     nw4r::g3d::ScnGroup* group = g_gfSceneRoot->unk38C[gfSceneRoot::Layer_Info].unk4;
     if (unk4->m_parent == group) {
         group->Remove(unk4);
+    }
+}
+
+void IfAdvRadar::setPlayerPos(int player, Vec3f* pos) {
+    if ((u32)player < 2) {
+        Vec3f origin(unk400, unk404, 0.0f);
+        Vec3f trans = origin + *pos * unk3D8->m_scale;
+        trans.m_z = unk3D8->m_depth;
+        unkAC[player]->setTrans(&trans);
     }
 }
 

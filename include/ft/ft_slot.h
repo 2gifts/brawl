@@ -8,11 +8,19 @@
 #include <types.h>
 #include <gm/gm_lib.h>
 #include <memory.h>
+#include <so/so_array.h>
+
+struct ftSlotResource {
+    u32 m_resId; // HYPOTHESIS: loaded resource ID
+    u32 m_flags; // HYPOTHESIS: loaded resource flags
+};
 
 class ftSlot {
 public:
     virtual ~ftSlot();
-    char _0x15b[0x157];
+    char _0x4[0x154];
+    u8 unk158; // HYPOTHESIS: count of loaded fighter resource instances
+    char _0x159[2];
     u8 m_costumeId;
     u8 m_isUnused; // HYPOTHESIS: the slot is not assigned to any player (ftSlotManager::searchUnUseSlot looks for it)
     char _0x15d[3];
@@ -21,14 +29,15 @@ public:
     HeapType m_resourceHeapType;
     char _0x16c[8];
     int m_slotNo;
-    char _0x178[0x354];
+    soArrayVector<ftSlotResource, 1> m_resources;
+    char _0x178Tail[0x354 - sizeof(soArrayVector<ftSlotResource, 1>)];
     HeapType m_pokeTrainerInstanceHeap; // 0x4CC, read by ftManager::getPokeTrainerInstanceHeap
     char _0x4d0[4];
 
     bool isReady();
     bool isReadyRemove();
     bool isReadyKirbyCopyResource(int kirbyKind, int unk);
-    bool isLoaded(u32 flags);
+    bool isLoaded(u32 flags) const;
     // Loads a resource group; the fighter manager passes 0x2000 for entry and 0x4000 for result resources.
     void notifyKirbyCopySetup(int unk);
     void notifyKirbyCopyCancel(int unk);

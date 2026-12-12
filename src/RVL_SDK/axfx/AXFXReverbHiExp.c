@@ -470,11 +470,13 @@ static BOOL __InitParams(AXFX_REVERBHI_EXP *fx) {
 
     for (i = 0; i < 3; i++) {
         u32 len;
+        f32 exponent;
 
         fx->combPos[i] = 0;
         len = __FusedLengths[fx->fusedMode][i];
         fx->combLength[i] = len;
-        fx->combCoef[i] = (f32)pow(10.0, -3.0f * (f32)len / (SAMPLE_RATE_F * fx->fusedTime));
+        exponent = -3.0f * (f32)len / (SAMPLE_RATE_F * fx->fusedTime);
+        fx->combCoef[i] = (f32)pow(10.0, exponent);
     }
 
     fx->allpassPos[0] = 0;

@@ -47,7 +47,7 @@ public:
                      soTeam* hitTeam,
                      soTeam* indirectTeam,
                      soModuleAccesser* accsr,
-                     soEventObserverRegistrationDesc* desc);
+                     void* desc); // BYTES: the original mangles this parameter as void* (soEventObserverRegistrationDesc inside)
     virtual ~soTeamModuleImpl();
     virtual soTeam* getTeam();
     virtual void setTeam(s32 team, bool notify);

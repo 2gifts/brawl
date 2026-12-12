@@ -20,7 +20,7 @@ protected:
         snd3DGenerator* m_soundGenerator;
         void initialize();
     };
-    static void allocateInstance(GeneratorInstance* inst, Vec3f* pos);
+    static void allocateInstance(GeneratorInstance* inst, const Vec3f* pos);
     static void freeInstance(GeneratorInstance* inst);
 #else
     struct GeneratorInstance {
@@ -32,7 +32,7 @@ protected:
 #endif
     };
 #ifdef WN_SOUND_GENERATOR_HELPERS
-    static void allocateInstance(GeneratorInstance*, Vec3f*) { }
+    static void allocateInstance(GeneratorInstance*, const Vec3f*) { }
     static void freeInstance(GeneratorInstance*) { }
 #endif
 #endif
@@ -62,8 +62,10 @@ public:
 #ifdef SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR
     // BYTES: Sonic's fighter unit expands this empty teardown into the Super Sonic sound builder destructor (0x41F8).
     virtual ~soSound3dGeneratorAccesserImpl() { }
-#elif defined(SO_BUILDER_HELPERS_WEAK)
-    virtual ~soSound3dGeneratorAccesserImpl() __attribute__((never_inline)) { } // BYTES: a weak copy of the Enemy unit
+#elif defined(SO_BUILDER_HELPERS_WEAK) || defined(SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_WEAK)
+    // BYTES: a weak copy of the Enemy unit; opt-in SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_WEAK: an article unit that emits it in
+    // its destructor chain (after the sound module builder's).
+    virtual ~soSound3dGeneratorAccesserImpl() __attribute__((never_inline)) { }
 #elif defined(SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_NOINLINE)
     // BYTES: article teardown calls this body, while its empty base still inlines.
     virtual ~soSound3dGeneratorAccesserImpl() __attribute__((never_inline));

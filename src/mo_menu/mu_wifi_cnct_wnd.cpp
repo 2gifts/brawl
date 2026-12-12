@@ -167,11 +167,12 @@ void muWifiCnctWndTask::createObjResFile(const Model* models, int count, nw4r::g
 // The texts: 0 and 1 the text of the window, 2 and 3 Yes and No, 4 the codes and the received data, 5 the question
 // of the name entry, 6 the name that is typed.
 void muWifiCnctWndTask::initMsg(void* msgData) {
+    MuObject* wnd;
     MuMsg* msg = MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource);
     m_msg = msg;
     msg->allocMsgBuf(0x168, 7);
     msg->setMsgData(msgData);
-    MuObject* wnd = m_objects[Obj_Wnd];
+    wnd = m_objects[Obj_Wnd];
     msg->attachScnMdlSimple(0, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(wnd->m_sceneModel), 0, 1.0f / 16.0f);
     msg->getWScale(0, 48.0f);
     msg->setFontColor(0, 0x35, 0x47, 0x26, 0xFF);
@@ -221,13 +222,14 @@ void muWifiCnctWndTask::dispWndMsg(bool disp, int msgNo) {
 
 // Saves the Wi-Fi data of the friends (after a disconnection); the recorder is kept until it has finished.
 void muWifiCnctWndTask::saveWifiData() {
-    int size = 0x2804;
     void* data;
+    int size = 0x2804;
+    void* buffer;
     bool started = false;
     if (gfSysRecorder2::isEnable(2)) {
         m_recorder = gfSysRecorder2::createInstance(Heaps::MenuResource);
         if (m_recorder != NULL) {
-            void* buffer = m_recorder->getBuffer(2);
+            buffer = m_recorder->getBuffer(2);
             if (ntFriendInfo::getInstance()->getSaveData(&data, &size)) {
                 memcpy(buffer, data, size);
                 if (m_recorder->saveWifi()) {

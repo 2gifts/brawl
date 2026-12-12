@@ -4,6 +4,7 @@
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_scnmdlexpand.h>
 #include <types.h>
+#include <sc/sc_memory_change.h>
 
 // The screen that shows a Wi-Fi battle somebody else plays (module sora_menu_watch). The class is only described by the
 // members the decompiled functions touch.
@@ -531,7 +532,7 @@ namespace jj_10B0 {
 
 extern const float lbl_15_rodata_0[];
 extern "C" void setTrans__8MuObjectFP5Vec3f(void*, const Vec3f*);
-extern "C" void setObjRotate__8MuObjectFP5Vec3f(void*, const Vec3f*);
+extern "C" void setObjRotate__8MuObjectFPC5Vec3f(void*, const Vec3f*);
 
 struct WatchState {
     int index;
@@ -556,7 +557,7 @@ extern "C" void dropCoinStartOne__15muWifiWatchTaskFv(void* self, WatchState* st
     rot.m_x = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
     rot.m_y = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
     rot.m_z = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
-    setObjRotate__8MuObjectFP5Vec3f(object, &rot);
+    setObjRotate__8MuObjectFPC5Vec3f(object, &rot);
     state->x = c[0xF0 / 4] + c[0xF4 / 4] * randf();
     state->y = c[0xF0 / 4] + c[0xF4 / 4] * randf();
     state->z = c[0xF0 / 4] + c[0xF4 / 4] * randf();
@@ -571,7 +572,7 @@ namespace jj_11F4 {
 
 extern const float lbl_15_rodata_0[];
 extern "C" void setTrans__8MuObjectFP5Vec3f(void*, const Vec3f*);
-extern "C" void setObjRotate__8MuObjectFP5Vec3f(void*, const Vec3f*);
+extern "C" void setObjRotate__8MuObjectFPC5Vec3f(void*, const Vec3f*);
 extern "C" void stopSE__9sndSystemFll(void*, unsigned int, int);
 extern void* g_sndSystem;
 
@@ -604,7 +605,7 @@ extern "C" int dropCoinMainOne__15muWifiWatchTaskFv(void* self, WatchState* stat
     rot.m_z += state->z;
     while (rot.m_z > c[0xEC / 4]) rot.m_z -= c[0xFC / 4];
     while (rot.m_z < c[0x100 / 4]) rot.m_z += c[0xFC / 4];
-    setObjRotate__8MuObjectFP5Vec3f(object, &rot);
+    setObjRotate__8MuObjectFPC5Vec3f(object, &rot);
     if (*(int*)((char*)self + 0xD44) <= 0 && pos.m_y < c[0x104 / 4]) {
         unsigned int sound = *(unsigned int*)((char*)self + 0xD6C);
         if (sound != -1U) {
@@ -731,7 +732,6 @@ extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int);
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
 extern "C" int getNumCharColor__6muMenuFiii(int);
 extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
-extern "C" void fn_1_379C(int, int, int);
 
 inline int colorCount(int kind) {
     int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
@@ -759,7 +759,7 @@ extern "C" void preLoadFightersByReplayDataProperty__15muWifiWatchTaskFv(unsigne
                 } else {
                     c = 0;
                 }
-                fn_1_379C(e->a, (unsigned char)kind, (unsigned char)c);
+                scMemoryChange::requestPreloadCharacter(e->a, (unsigned char)kind, (unsigned char)c);
             }
         }
     }

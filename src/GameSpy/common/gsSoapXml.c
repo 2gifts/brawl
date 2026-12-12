@@ -262,7 +262,7 @@ void fn_80362F50(void* attr) {}
 // TODO: clean up, give variables real names
 /* jj_80363BDC */
 
-extern void *fn_803F602C(void *, const void *, unsigned long);
+
 extern char lbl_8059F5B8[6], lbl_8059F5C0[7], lbl_8059F5C8[7];
 extern char lbl_8059F5D0[5], lbl_8059F5D8[5], lbl_8059F5E0[4];
 extern char lbl_8059F5E4[5], lbl_8059F5EC[3];
@@ -356,7 +356,7 @@ int fn_80363BDC(char *buf, int *len)
             return 0;
         }
 
-        fn_803F602C(buf + i, buf + (i + n), *len - (i + n));
+        memmove(buf + i, buf + (i + n), *len - (i + n));
         memset(buf + (*len - n), 0x20, n);
         *len -= n;
     }
@@ -417,6 +417,74 @@ int fn_80365C7C(Buffer *self, const char *a, const char *b, double value)
     return 1;
 }
 
+
+// The SOAP namespaces every request declares.
+static const char* GS_XML_SOAP_DEFAULT_NAMESPACES[4] = {
+    "SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"",
+    "SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\"",
+    "xsi=\"http://www.w3.org/2001/XMLSchema-instance\"",
+    "xsd=\"http://www.w3.org/2001/XMLSchema\""
+};
+
+// gsXmlCreateStreamWriter
+GSXmlStreamWriter fn_80362578(const char** namespaces, int count) {
+    Buffer* newStream;
+    int initialCapacity = 0x400;
+    int namespaceLen = 0;
+    int i;
+
+    newStream = (Buffer*)gsimalloc(sizeof(Buffer));
+    if (newStream == NULL)
+        return NULL;
+
+    for (i = 0; i < 4; i++)
+    {
+        namespaceLen += strlen("xmlns:") + 1;
+        namespaceLen += strlen(GS_XML_SOAP_DEFAULT_NAMESPACES[i]);
+    }
+    for (i = 0; i < count; i++)
+    {
+        namespaceLen += strlen("xmlns:") + 1;
+        namespaceLen += strlen(namespaces[i]);
+    }
+
+    while (initialCapacity < namespaceLen)
+        initialCapacity += 0x400;
+
+    newStream->data = (char*)gsimalloc(initialCapacity);
+    if (newStream->data == NULL)
+        return NULL;
+    newStream->capacity = initialCapacity;
+    newStream->length = 0;
+    newStream->data[0] = 0;
+    newStream->changed = 0;
+
+    if (!append(newStream, "<?xml version=\"1.0\" encoding=\"UTF-8\"?><SOAP-ENV:Envelope")) {
+        gsifree(newStream->data);
+        gsifree(newStream);
+        return NULL;
+    }
+    for (i = 0; i < 4; i++) {
+        if (!append_char(newStream, ' ') || !append(newStream, "xmlns:") || !append(newStream, GS_XML_SOAP_DEFAULT_NAMESPACES[i])) {
+            gsifree(newStream->data);
+            gsifree(newStream);
+            return NULL;
+        }
+    }
+    for (i = 0; i < count; i++) {
+        if (!append_char(newStream, ' ') || !append(newStream, "xmlns:") || !append(newStream, namespaces[i])) {
+            gsifree(newStream->data);
+            gsifree(newStream);
+            return NULL;
+        }
+    }
+    if (!append_char(newStream, '>') || !append(newStream, "<SOAP-ENV:Body>")) {
+        gsifree(newStream->data);
+        gsifree(newStream);
+        return NULL;
+    }
+    return (GSXmlStreamWriter)newStream;
+}
 
 // HYPOTHESIS: element layout from the offsets the parser code uses.
 typedef struct GSIXmlElement {
@@ -529,4 +597,419 @@ int gsXmlWriteCloseTag(GSXmlStreamWriter stream, const char* ns, const char* tag
         return 0;
     }
     return 1;
+}
+
+// HYPOTHESIS: SDK string view {data, length}.
+typedef struct GSIXmlString {
+    const unsigned char* mData;  // 0x0
+    int mLen;                    // 0x4
+} GSIXmlString;
+
+// " \t\r\n"
+extern char lbl_8059F5B0[5];
+
+static inline int gsiXmlUtilSkipWhiteSpace(GSIXmlStreamReader* reader, char* buffer, int len, int* pos) {
+    while (*pos < len) {
+        if (strchr(lbl_8059F5B0, buffer[*pos]) == NULL)
+            return 1;
+        (*pos)++;
+    }
+    return 0;
+}
+
+// gsiXmlUtilParseString
+int fn_80363A6C(GSIXmlStreamReader* reader, char* buffer, int len, int* pos, GSIXmlString* strOut) {
+    char startCh;
+    const char* strStart;
+
+    if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+        return 0;
+
+    startCh = buffer[*pos];
+    if (startCh != '\"' && startCh != '\'')
+        return 0;
+
+    (*pos)++;
+    strStart = &buffer[*pos];
+    strOut->mLen = 0;
+    if (*pos >= len)
+        return 0;
+
+    if (buffer[*pos] == startCh) {
+        strOut->mData = (const unsigned char*)strStart;
+        (*pos)++;
+        return 1;
+    }
+
+    while (buffer[*pos] != startCh) {
+        if (*pos >= len)
+            return 0;
+        (*pos)++;
+        strOut->mLen++;
+    }
+    (*pos)++;
+
+    if (!fn_80363BDC((char*)strStart, &strOut->mLen))
+        return 0;
+
+    strOut->mData = (const unsigned char*)strStart;
+    return 1;
+}
+
+// HYPOTHESIS: the MSL locale fields the ctype tests read.
+typedef struct XmlCtypeCmpt {
+    char pad[8];
+    const unsigned short* ctype_map_ptr;  // 0x8
+} XmlCtypeCmpt;
+typedef struct XmlLocale {
+    char pad[0x38];
+    XmlCtypeCmpt* ctype_cmpt_ptr;  // 0x38
+} XmlLocale;
+extern XmlLocale _current_locale;
+
+// The MSL ctype tests, as static inlines so this unit's auto_inline off leaves them inline.
+static inline int xml_isalnum(int value) {
+    return value < 0 || value >= 256 ? 0 : _current_locale.ctype_cmpt_ptr->ctype_map_ptr[value] & 9;
+}
+static inline int xml_isdigit(int value) {
+    return value < 0 || value >= 256 ? 0 : _current_locale.ctype_cmpt_ptr->ctype_map_ptr[value] & 8;
+}
+
+// gsiXmlUtilParseName
+int fn_80363840(GSIXmlStreamReader* reader, char* buffer, int len, int* pos, GSIXmlString* strOut) {
+    int colonFound = 0;
+    char ch;
+
+    if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+        return 0;
+    if (*pos >= len)
+        return 0;
+    if (!xml_isalnum(buffer[*pos]) || xml_isdigit(buffer[*pos]))
+        return 0;
+
+    strOut->mData = (const unsigned char*)&buffer[*pos];
+    strOut->mLen = 1;
+    (*pos)++;
+
+    while (*pos < len && strchr(lbl_8059F5B0, (ch = buffer[*pos])) == NULL) {
+        int c = ch;
+        if (c == ':') {
+            if (colonFound)
+                return 0;
+            colonFound = 1;
+        } else if (c == '_' || c == '-') {
+        } else if (!xml_isalnum(c)) {
+            return 1;
+        }
+        strOut->mLen++;
+        (*pos)++;
+    }
+    return 1;
+}
+
+// "&#x20;"
+extern char lbl_8059F5F8[7];
+// "&#x%02x;"
+extern char lbl_8048EA08[9];
+
+// gsiXmlUtilWriteXmlSafeString
+int fn_80367280(Buffer* self, const char* str) {
+    int len = strlen(str);
+    int i;
+    int ok;
+
+    for (i = 0; i < len; i++, str++) {
+        if (*str == '&') {
+            ok = append(self, "&amp;");
+        } else if (*str == '\'') {
+            ok = append(self, "&apos;");
+        } else if (*str == '"') {
+            ok = append(self, "&quot;");
+        } else if (*str == '<') {
+            ok = append(self, "&lt;");
+        } else if (*str == '>') {
+            ok = append(self, "&gt;");
+        } else if (*str == ' ') {
+            ok = append(self, "&#x20;");
+        } else if (*str < 0x20 || (unsigned char)*str > 0x7F) {
+            char numbuf[8];
+            sprintf(numbuf, lbl_8048EA08, (unsigned char)*str);
+            numbuf[6] = '\0';
+            ok = append(self, numbuf);
+        } else {
+            ok = append_char(self, *str);
+        }
+        if (!ok)
+            return 0;
+    }
+    return 1;
+}
+
+int fn_80367280(Buffer* self, const char* str);  // gsiXmlUtilWriteXmlSafeString
+
+// gsXmlWriteStringElement
+int fn_803646CC(GSXmlStreamWriter stream, const char* ns, const char* tag, const char* value) {
+    int len = strlen(value);
+    int i;
+    Buffer* writer = (Buffer*)stream;
+
+    for (i = 0; i < len; i++) {
+        unsigned char c = ((const unsigned char*)value)[i];
+        if (c < 0x20 && c != 0x09 && c != 0x0A && c != 0x0D)
+            return 0;
+    }
+
+    if (!open_tag(writer, ns, tag) || !fn_80367280(writer, value) || !close_tag(writer, ns, tag))
+        return 0;
+    return 1;
+}
+
+// gsXmlWriteIntElement
+int fn_80365548(GSXmlStreamWriter stream, const char *a, const char *b, int value)
+{
+    Buffer *self = (Buffer*)stream;
+    char text[32];
+    sprintf(text, "%d", value);
+    if (!open_tag(self, a, b) || !append(self, text) || !close_tag(self, a, b)) return 0;
+    return 1;
+}
+
+// HYPOTHESIS: the leading struct tm fields gsiSecondsToDate fills.
+typedef struct XmlDate {
+    int tm_sec;   // 0x0
+    int tm_min;   // 0x4
+    int tm_hour;  // 0x8
+    int tm_mday;  // 0xC
+    int tm_mon;   // 0x10
+    int tm_year;  // 0x14
+} XmlDate;
+XmlDate* gsiSecondsToDate(const long long* timp);
+
+// gsXmlWriteDateTimeElement
+int fn_80366B18(GSXmlStreamWriter stream, const char *a, const char *b, long long value)
+{
+    Buffer *self = (Buffer*)stream;
+    char text[21];
+    XmlDate* date = gsiSecondsToDate(&value);
+    sprintf(text, "%d-%02d-%02dT%02d:%02d:%02dZ", date->tm_year + 1900, date->tm_mon + 1, date->tm_mday, date->tm_hour, date->tm_min, date->tm_sec);
+    if (!open_tag(self, a, b) || !append(self, text) || !close_tag(self, a, b)) return 0;
+    return 1;
+}
+
+int fn_8035DCC0(B64StreamData* stream, char* output);  // B64EncodeStream
+
+// gsXmlWriteBase64BinaryElement
+int fn_803663AC(GSXmlStreamWriter stream, const char *a, const char *b, const unsigned char *data, int len)
+{
+    Buffer *self = (Buffer*)stream;
+    B64StreamData streamData;
+    char chunk[5];
+
+    if (!open_tag(self, a, b)) return 0;
+    B64InitEncodeStream(&streamData, (int)data, len, 0);
+    while (fn_8035DCC0(&streamData, chunk)) {
+        chunk[4] = '\0';
+        if (!append(self, chunk)) return 0;
+    }
+    if (!close_tag(self, a, b)) return 0;
+    return 1;
+}
+
+static inline int xml_ucs2len(const unsigned short* str) {
+    const unsigned short* p = str;
+    while (*p++) {
+    }
+    return p - str - 1;
+}
+
+static inline int gsiXmlUtilWriteUnicodeString(Buffer* self, const unsigned short* str) {
+    char utf8[4] = {0};
+    int len = xml_ucs2len(str);
+    int i;
+
+    utf8[3] = '\0';
+    for (i = 0; i < len; str++, i++) {
+        int bytes = _UCS2CharToUTF8String(*str, utf8);
+        utf8[bytes] = '\0';
+        if (!fn_80367280(self, utf8))
+            return 0;
+    }
+    return 1;
+}
+
+// gsXmlWriteUnicodeStringElement
+int fn_80364DAC(GSXmlStreamWriter stream, const char* ns, const char* tag, const unsigned short* value) {
+    int len = xml_ucs2len(value);
+    int i;
+    Buffer* writer = (Buffer*)stream;
+
+    for (i = 0; i < len; i++) {
+        unsigned short c = value[i];
+        if (c < 0x20) {
+            if (c != 0x09 && c != 0x0A && c != 0x0D)
+                return 0;
+        } else if (c > 0xD7FF && c < 0xE000) {
+            return 0;
+        } else if (c > 0xFFFD) {
+            return 0;
+        }
+    }
+
+    if (!open_tag(writer, ns, tag) || !gsiXmlUtilWriteUnicodeString(writer, value) || !close_tag(writer, ns, tag))
+        return 0;
+    return 1;
+}
+
+// HYPOTHESIS: attribute layout from the offsets the parser code uses.
+typedef struct GSIXmlAttribute {
+    GSIXmlString mName;   // 0x0
+    GSIXmlString mValue;  // 0x8
+    int mIndex;           // 0x10
+    int mParentIndex;     // 0x14
+} GSIXmlAttribute;
+
+static inline int gsiXmlUtilParseValue(GSIXmlStreamReader* reader, char* buffer, int len, int* pos, GSIXmlString* strOut) {
+    char* valueStart = NULL;
+
+    if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+        return 0;
+    {
+        const unsigned char* p = (const unsigned char*)&buffer[*pos];
+        if ((int)*p != (int)0x3C) {
+            strOut->mData = p;
+            valueStart = (char*)p;
+        }
+    }
+    while (*pos < len) {
+        if (buffer[*pos] == '<') {
+            // HYPOTHESIS: the length address written as a byte offset; &strOut->mLen gets hoisted out of the loop.
+            if (!fn_80363BDC(valueStart, (int*)((char*)strOut + 4)))
+                return 0;
+            return 1;
+        }
+        (*pos)++;
+        strOut->mLen++;
+    }
+    return 0;
+}
+
+// gsiXmlUtilParseElement
+int fn_80362F64(GSIXmlStreamReader* reader, char* buffer, int len, int* pos, int parentIndex) {
+    GSIXmlElement newElem;
+    GSIXmlAttribute newAttr;
+    int startPos;
+    int storeElement = 1;
+
+    gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos);
+    if (*pos >= len)
+        return 1;
+
+    memset(&newElem, 0, sizeof(newElem));
+
+    if (buffer[*pos] != '<')
+        return 0;
+    (*pos)++;
+    if (*pos >= len)
+        return 0;
+    if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+        return 0;
+
+    if (buffer[*pos] == '!' || buffer[*pos] == '?' || buffer[*pos] == '%' || buffer[*pos] == '/') {
+        storeElement = 0;
+        (*pos)++;
+        startPos = *pos - 2;
+    } else {
+        startPos = *pos - 1;
+    }
+
+    if (!fn_80363840(reader, buffer, len, pos, (GSIXmlString*)&newElem.mName))
+        return 0;
+    if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+        return 0;
+
+    if (storeElement) {
+        newElem.mAttributeIndex = ArrayLength(reader->mElementArray);
+        newElem.mParentIndex = parentIndex;
+        ArrayAppend(reader->mElementArray, &newElem);
+    }
+
+    while (*pos < len && xml_isalnum(buffer[*pos])) {
+        memset(&newAttr, 0, sizeof(newAttr));
+        if (!fn_80363840(reader, buffer, len, pos, &newAttr.mName))
+            return 0;
+        if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+            return 0;
+        if (buffer[*pos] != '=')
+            return 0;
+        (*pos)++;
+        if (!fn_80363A6C(reader, buffer, len, pos, &newAttr.mValue))
+            return 0;
+        if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+            return 0;
+        if (storeElement) {
+            newAttr.mIndex = ArrayLength(reader->mAttributeArray);
+            newAttr.mParentIndex = newElem.mAttributeIndex;
+            ArrayAppend(reader->mAttributeArray, &newAttr);
+        }
+    }
+
+    if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+        return 0;
+
+    if ((!xml_isalnum(buffer[startPos + 1]) && buffer[*pos] == buffer[startPos + 1]) || buffer[*pos] == '/') {
+        (*pos)++;
+        if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+            return 0;
+        if (buffer[*pos] != '>')
+            return 0;
+        (*pos)++;
+        return 1;
+    }
+
+    if (buffer[*pos] != '>')
+        return 0;
+    (*pos)++;
+    if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+        return 0;
+
+    if (buffer[*pos] != '<') {
+        if (!gsiXmlUtilParseValue(reader, buffer, len, pos, (GSIXmlString*)&newElem.mValue))
+            return 0;
+        if (storeElement)
+            ArrayReplaceAt(reader->mElementArray, &newElem, newElem.mAttributeIndex);
+        if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+            return 0;
+    }
+
+    while (*pos < len) {
+        int childPos = *pos;
+        if (buffer[*pos] != '<')
+            return 0;
+        (*pos)++;
+        if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+            return 0;
+        if (buffer[*pos] == '/') {
+            (*pos)++;
+            if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+                return 0;
+            if (*pos + newElem.mNameLen >= len)
+                return 0;
+            if (strncmp((const char*)newElem.mName, &buffer[*pos], newElem.mNameLen) != 0)
+                return 0;
+            *pos += newElem.mNameLen;
+            if (!gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos))
+                return 0;
+            if (buffer[*pos] != '>')
+                return 0;
+            (*pos)++;
+            return 1;
+        }
+        if (newElem.mValue != NULL)
+            return 0;
+        *pos = childPos;
+        if (!fn_80362F64(reader, buffer, len, pos, newElem.mAttributeIndex))
+            return 0;
+        gsiXmlUtilSkipWhiteSpace(reader, buffer, len, pos);
+    }
+    return 0;
 }

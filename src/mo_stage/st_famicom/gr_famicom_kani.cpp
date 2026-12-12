@@ -59,11 +59,7 @@ void grFamicomKani::updateMotion(float deltaFrame) {
     if (getStageData() != NULL) {
         m_motionRatio = 1.0f;
         switch (m_motion) {
-        case 1:
-        case 5:
-        case 9:
-            requestDown2();
-            break;
+
         case 3:
         case 7:
         case 11:
@@ -85,6 +81,11 @@ void grFamicomKani::updateMotion(float deltaFrame) {
                 requestReMove();
                 m_attackTimer = 30.0f;
             }
+            break;
+        case 1:
+        case 5:
+        case 9:
+            requestDown2();
             break;
         case 13:
         case 14:
@@ -281,12 +282,11 @@ void grFamicomKani::requestAngry() {
         m_attackSet = 0;
         m_fallSpeed = -1.75f;
         m_turnState = 2;
-        stFamicomEnemyData* enemy = &m_enemyData[m_index];
-        float side = enemy->m_hitDir;
+        float side = m_enemyData[m_index].m_hitDir;
         if (side >= 0.0f && side <= 1.0f) {
-            if (enemy->m_dir == 1 && side < 0.5f) {
+            if (m_enemyData[m_index].m_dir == 1 && side < 0.5f) {
                 m_turnState = 1;
-            } else if (enemy->m_dir == 0 && enemy->m_hitDir > 0.6f) {
+            } else if (m_enemyData[m_index].m_dir == 0 && m_enemyData[m_index].m_hitDir > 0.6f) {
                 m_turnState = 1;
             }
         }

@@ -112,9 +112,9 @@ BOOL DBRead(void *dst, u32 size) {
     return FALSE;
 }
 
-BOOL DBWrite(const void *src, u32 size) {
-    static u8 l_byOffsetCounter = 128;
+static u8 l_byOffsetCounter = 128;
 
+BOOL DBWrite(const void *src, u32 size) {
     BOOL enabled = OSDisableInterrupts();
     u32 ofs;
     u32 mail;

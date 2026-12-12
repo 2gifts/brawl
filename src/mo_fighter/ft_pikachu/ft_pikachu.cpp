@@ -466,7 +466,6 @@ __declspec(weak) void testBuilder() {
     soInsideEventManageModuleBuilder<ftPikachuInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftPikachuInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
 extern "C" {
@@ -533,7 +532,7 @@ void ftPikachu::onActivate() {
     m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000042);
 }
 
-void ftPikachu::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftPikachu::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
     if (prevStatusKind == 0x2c) {
         moduleAccesser->getEffectModule().killAll(2, true, true);

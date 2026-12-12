@@ -94,9 +94,10 @@ bool wnKirbyFinalCutter::hop() {
     soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
     soKineticModule& kinetic = m_moduleAccesser->getKineticModule();
     soPostureModule& posture = m_moduleAccesser->getPostureModule();
-    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
+    Vec2f speed;
+    speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
     float length = speed.length();
-    float angle = atan2(-speed.m_y, fabs(speed.m_x));
+    float angle = atan2f(-speed.m_y, fabs(speed.m_x));
     if (speed.m_x < 0.0f) {
         posture.setLr(-1.0f);
         posture.updateRotYLr();

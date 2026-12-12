@@ -6,27 +6,6 @@ int pdm_part_register_callback(void* p_part, PDM_CALLBACKS* callbacks);
 int pdm_part_init(void* p_part);
 int pdm_part_unregister_callback(void* p_part);
 
-// HYPOTHESIS: layout of the PrFile2 volume fields these functions touch.
-struct PF2_VOLUME {
-    u8 unk0[0x1648];
-    char label[0xC];
-    u8 unk1654[0x1F84 - 0x1654];
-    s32 last_error;
-    u8 unk1F88[4];
-    u16 flags;
-    u8 unk1F8E[0x1FBC - 0x1F8E];
-    void* p_part;
-    u8 unk1FC0[8];
-};
-
-// HYPOTHESIS: the PrFile2 volume set; 26 volumes follow a 0xA0 byte header.
-extern struct PF2_VOLUME_SET {
-    u8 unk0[0x44];
-    s32 last_error;
-    u8 unk48[0xA0 - 0x48];
-    PF2_VOLUME volumes[26];
-} lbl_805644C0;
-
 // HYPOTHESIS: the BIOS parameter block fields of a PrFile2 volume.
 typedef struct PF2_BPB {
     u16 bytes_per_sector;
@@ -47,6 +26,53 @@ typedef struct PF2_BPB {
     u32 data_start;
     u32 num_clusters;
 } PF2_BPB;
+
+// HYPOTHESIS: layout of the PrFile2 volume fields these functions touch.
+struct PF2_VOLUME {
+    union {
+        u8 unk0[0x1648];
+        u16 bytes_per_sector;  // HYPOTHESIS: 0x0, the BPB's first field
+        PF2_BPB bpb;           // HYPOTHESIS: the BPB is at the start of the volume
+        // HYPOTHESIS: the BPB fields PF2_BPB leaves unnamed, and the FSINFO values after it
+        struct {
+            u8 _pad0[0x10];
+            u32 root_dir_cluster;
+            u16 fs_info_sector;
+            u16 backup_boot_sector;
+            u16 ext_flags;
+            u8 media;
+            u8 _pad1B[0x22 - 0x1B];
+            u8 num_active_fats;
+            u8 _pad23[0x28 - 0x23];
+            u32 active_fat_sector;
+            u8 _pad2C[0x38 - 0x2C];
+            u32 num_free_clusters;
+            u32 last_free_cluster;
+        };
+    };
+    char label[0xC];
+    u8 unk1654[0x1F84 - 0x1654];
+    s32 last_error;
+    u8 unk1F88[4];
+    u16 flags;
+    u8 unk1F8E[0x1FBC - 0x1F8E];
+    void* p_part;
+    union {
+        u8 unk1FC0[8];
+        struct {
+            u8 _pad1FC0[4];
+            void* format_param;  // HYPOTHESIS: 0x1FC4, from the media information
+        };
+    };
+};
+
+// HYPOTHESIS: the PrFile2 volume set; 26 volumes follow a 0xA0 byte header.
+extern struct PF2_VOLUME_SET {
+    u8 unk0[0x44];
+    s32 last_error;
+    u8 unk48[0xA0 - 0x48];
+    PF2_VOLUME volumes[26];
+} lbl_805644C0;
 
 // HYPOTHESIS: the media insert and eject callback pair.
 struct PDM_CALLBACKS {
@@ -268,6 +294,186 @@ int fn_803D71D4(char *arg0, int a, unsigned int offset, unsigned int length, int
         }
         return -1;
     }
+    return 0;
+}
+
+extern int fn_803D8C48(void* p_part, const u8* buf, u32 sector, u32 num_sectors, u16 bytes_per_sector, u32* p_num_success);
+
+int PFDRV_lwrite(PF2_VOLUME* p_vol, const u8* buf, u32 sector, u32 num_sectors, u32* p_num_success) {
+    int err;
+
+    err = fn_803D8C48(p_vol->p_part, buf, sector, num_sectors, p_vol->bytes_per_sector, p_num_success);
+    if (err != 0) {
+        if (err == 0x15) {
+            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
+            lbl_805644C0.last_error = code;
+            p_vol->last_error = code;
+            return 0x1000;
+        }
+        return -1;
+    }
+    return 0;
+}
+
+// HYPOTHESIS: reads a little-endian u16 from a boot sector field that may be unaligned
+static inline u16 pdm_bpb_load_u16(const u8* p, const u16* p_aligned) {
+    u16 v;
+
+    if ((u32)p & 1) {
+        return p[0] | (p[1] << 8);
+    }
+    v = *p_aligned;
+    return (u16)(((v >> 8) & 0xFF) | ((v << 8) & 0xFF00));
+}
+
+static inline u32 pdm_bpb_load_u32(const u8* p) {
+    u32 raw = *(const u32*)p;
+
+    return (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
+}
+
+s32 pdm_part_is_boot_sector(const u8* buf);
+
+int fn_803D7418(PF2_VOLUME* p_vol, u8* buf) {
+    u32 total_sectors16;
+    int result;
+    u32 fat_size16;
+    u32 fs_version;
+
+    result = 0;
+    if (pdm_part_is_boot_sector(buf) == 0) {
+        result = 3;
+    } else {
+        p_vol->bpb.bytes_per_sector = pdm_bpb_load_u16(buf + 0xB, (const u16*)(buf + 0xC));
+        p_vol->bpb.sectors_per_cluster = buf[0xD];
+        p_vol->bpb.reserved_sectors = pdm_bpb_load_u16(buf + 0xE, (const u16*)(buf + 0xE));
+        p_vol->bpb.num_fats = buf[0x10];
+        p_vol->bpb.root_entries = pdm_bpb_load_u16(buf + 0x11, (const u16*)(buf + 0x12));
+        p_vol->media = buf[0x15];
+        total_sectors16 = pdm_bpb_load_u16(buf + 0x13, (const u16*)(buf + 0x14));
+        p_vol->bpb.total_sectors = (total_sectors16 == 0) ? pdm_bpb_load_u32(buf + 0x20) : total_sectors16;
+        fat_size16 = pdm_bpb_load_u16(buf + 0x16, (const u16*)(buf + 0x16));
+        p_vol->bpb.fat_size = (fat_size16 == 0) ? pdm_bpb_load_u32(buf + 0x24) : fat_size16;
+        pdm_bpb_CalcBPBFields(&p_vol->bpb);
+        switch (p_vol->bpb.fat_type) {
+        case 0:
+        case 1:
+            if (fat_size16 == 0) {
+                result = 4;
+            }
+            break;
+        case 2:
+            if (total_sectors16 != 0 || fat_size16 != 0) {
+                result = 4;
+            }
+            fs_version = pdm_bpb_load_u16(buf + 0x2A, (const u16*)(buf + 0x2A));
+            p_vol->ext_flags = pdm_bpb_load_u16(buf + 0x28, (const u16*)(buf + 0x28));
+            p_vol->root_dir_cluster = pdm_bpb_load_u32(buf + 0x2C);
+            p_vol->fs_info_sector = pdm_bpb_load_u16(buf + 0x30, (const u16*)(buf + 0x30));
+            p_vol->backup_boot_sector = pdm_bpb_load_u16(buf + 0x32, (const u16*)(buf + 0x32));
+            p_vol->bpb.root_start = p_vol->bpb.data_start + ((p_vol->root_dir_cluster - 2) << p_vol->bpb.cluster_shift);
+            if (fs_version != 0) {
+                result = 4;
+            }
+            break;
+        default:
+            result = 4;
+            break;
+        }
+        if (p_vol->ext_flags & 0x80) {
+            p_vol->num_active_fats = 1;
+            p_vol->active_fat_sector = p_vol->bpb.reserved_sectors + (p_vol->ext_flags & 7) * p_vol->bpb.fat_size;
+        } else {
+            p_vol->num_active_fats = p_vol->bpb.num_fats;
+            p_vol->active_fat_sector = p_vol->bpb.reserved_sectors;
+        }
+    }
+    return result;
+}
+
+s32 pdm_part_mount(void* p_part);
+s32 fn_803D89A4(void* p_part, PDM_DISK_INFO* p_info);
+s32 pdm_part_logical_read(void* p_part, u8* buf, u32 lsector, u32 num_sector, u16 bps, u32* p_num_success);
+int pdm_bpb_InitVolumeWithFSINFOSector(PF2_BPB* p_bpb, u8* buf, u32* p_free_count, u32* p_next_free);
+
+int fn_803D6E5C(PF2_VOLUME* p_vol) {
+    PDM_DISK_INFO info;
+    u32 is_hit;
+    PF_CACHE_PAGE* p_page;
+    u32 num_success;
+    int err;
+
+    err = pdm_part_mount(p_vol->p_part);
+    if (err != 0) {
+        if (err == 0x15) {
+            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
+            lbl_805644C0.last_error = code;
+            p_vol->last_error = code;
+            return 0x1000;
+        }
+        return -1;
+    }
+    if (fn_803D89A4(p_vol->p_part, &info) != 0) {
+        pdm_part_unmount(p_vol->p_part, 0);
+        return -1;
+    }
+    if (info.media_attr & 1) {
+        p_vol->flags |= 2;
+    } else {
+        p_vol->flags &= ~2;
+    }
+    if (info.media_attr & 2) {
+        void* format_param = info.format_param;
+        p_vol->flags |= 0x40;
+        p_vol->format_param = format_param;
+    }
+    if (info.media_attr & 8) {
+        p_vol->flags |= 0x80;
+    }
+    PFCACHE_AllocateDataPage((PF_VOLUME*)p_vol, 0xFFFFFFFF, &p_page, &is_hit);
+    err = pdm_part_logical_read(p_vol->p_part, p_page->buffer, 0, 1, 0x200, &num_success);
+    if (err != 0) {
+        if (err == 0x15) {
+            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
+            lbl_805644C0.last_error = code;
+            p_vol->last_error = code;
+            err = 0x1000;
+        } else {
+            err = -1;
+        }
+        PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+        pdm_part_unmount(p_vol->p_part, 0);
+        return err;
+    }
+    if (fn_803D7418(p_vol, p_page->buffer) != 0) {
+        PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+        pdm_part_unmount(p_vol->p_part, 0);
+        return 7;
+    }
+    p_vol->num_free_clusters = 0xFFFFFFFF;
+    p_vol->last_free_cluster = 0xFFFFFFFF;
+    if ((s32)p_vol->bpb.fat_type == 2) {
+        err = pdm_part_logical_read(p_vol->p_part, p_page->buffer, p_vol->fs_info_sector, 1, 0x200, &num_success);
+        if (err != 0) {
+            if (err == 0x15) {
+                s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
+                lbl_805644C0.last_error = code;
+                p_vol->last_error = code;
+                err = 0x1000;
+            } else {
+                err = -1;
+            }
+            PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+            pdm_part_unmount(p_vol->p_part, 0);
+            return err;
+        }
+        if (pdm_bpb_InitVolumeWithFSINFOSector(&p_vol->bpb, p_page->buffer, &p_vol->num_free_clusters, &p_vol->last_free_cluster) != 0) {
+            PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+            pdm_part_unmount(p_vol->p_part, 0);
+            return -1;
+        }
+    }
+    PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
     return 0;
 }
 

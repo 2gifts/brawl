@@ -35,6 +35,9 @@ bool wnGroundConditionCheckerImpl::isConditionNoCliffStop(soModuleAccesser* modu
     return speed.lengthSq() > 0.0f;
 }
 
+// HYPOTHESIS: a file-scope checker instance; its static initializer registers the destructor.
+static wnGroundConditionCheckerImpl lbl_groundConditionChecker;
+
 // TODO: clean up, give variables real names
 namespace jj_1DC67C {
 extern "C" void* getAnimCmdData__25wnModuleAccesserBuildDataCFUll(void* self, s32 idx, s32 flag) {

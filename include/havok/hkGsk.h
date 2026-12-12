@@ -59,4 +59,6 @@ struct hkGsk {
     void checkForChangesAndUpdateCache(void* arg);
     // HYPOTHESIS: argument not identified; passed through unchanged by checkForChangesAndUpdateCache.
     void exitAndExportCacheImpl(void* arg);
+    // Drops the vertices of the simplex triangles that the closest feature does not need (map name).
+    void reduceDimensionExtended();
 };

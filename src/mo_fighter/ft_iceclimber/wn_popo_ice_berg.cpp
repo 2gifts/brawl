@@ -19,6 +19,7 @@
 #include <so/so_value_accesser.h>
 #include <st/stage.h>
 #include <so/so_slow.h>
+#include <so/so_module_hyp.h>
 
 // MATCH-ONLY: the unit's rodata starts with this word (HYPOTHESIS: the remains of a constant of an unreconstructed function).
 #pragma force_active on
@@ -136,6 +137,20 @@ void wnPopoIceBerg::processFixPosition() {
             syncCapsuleSRT(5);
             syncCapsuleSRT(6);
         }
+    }
+}
+
+void wnPopoIceBerg::notifyEventOnDamage(soDamage* damage, bool, soModuleAccesser*) {
+    if (damage->m_powerMax <= 0.0f) {
+        return;
+    }
+    float sink = damage->m_powerMax * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xfa0, 0);
+    Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
+    pos.m_y -= sink;
+    m_moduleAccesser->getPostureModule().setPos(&pos);
+    if (damage->m_reaction > 0.0f) {
+        Vec2f offset(0.0f, 1.0f);
+        getShakeModule(m_moduleAccesser).req(0, soValueAccesser::getConstantInt(m_moduleAccesser, 0x5dc3, 0), 0, &offset);
     }
 }
 
@@ -352,7 +367,7 @@ struct Accesser { char pad[0xd8]; Modules* modules; };
 struct Fighter { char pad[0x60]; Accesser* accesser; };
 extern "C" {
 extern void* g_ftManager;
-void notifyEventChangeStatus__6WeaponFiiP12soStatusDataP16soModuleAccesser(void*);
+void notifyEventChangeStatus__6WeaponFiiPC12soStatusDataP16soModuleAccesser(void*);
 void setFinalStatus__9ftManagerFi(void*, int);
 void setControllerRumbleAll__9ftManagerFiiUli(void*, int, int, bool, int);
 void stopControllerRumbleAll__9ftManagerFii(void*, int, int);
@@ -361,7 +376,7 @@ int getConstantInt__15soValueAccesserFP16soModuleAccesserUlUl(Accesser*, unsigne
 float getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(Accesser*, unsigned long, unsigned long);
 }
 extern "C" void fn_105_1B800(Fighter* self, int state, int previous) {
-    notifyEventChangeStatus__6WeaponFiiP12soStatusDataP16soModuleAccesser(self);
+    notifyEventChangeStatus__6WeaponFiiPC12soStatusDataP16soModuleAccesser(self);
     if (state == 0) {
         setFinalStatus__9ftManagerFi(g_ftManager, 1);
         setControllerRumbleAll__9ftManagerFiiUli(g_ftManager, 2, 0, 0, 5);
@@ -409,15 +424,6 @@ extern "C" void fn_105_1B800(void*);
 
 extern "C" void fn_105_1C474(void* self) {
     fn_105_1B800(reinterpret_cast<u8*>(self) - 0x64);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1C49C {
-extern "C" void fn_105_1B97C(void*);
-
-extern "C" void fn_105_1C49C(void* self) {
-    fn_105_1B97C(reinterpret_cast<u8*>(self) - 0x2708);
 }
 }
 
@@ -491,3 +497,21 @@ extern "C" void setSpeed__21soKineticEnergyNormalFP5Vec2f(Holder* obj, const Vec
 }
 }
 
+// The pool holders copy their normal energy member by member.
+soKineticEnergyNormal& soKineticEnergyNormal::operator=(const soKineticEnergyNormal& other) {
+    soKineticEnergy::operator=(other);
+    Vec2f::copy(m_speed, other.m_speed);
+    Vec2f::copy(m_accel, other.m_accel);
+    Vec2f::copy(m_speedTarget, other.m_speedTarget);
+    Vec2f::copy(m_brake, other.m_brake);
+    Vec2f::copy(m_speedLimit, other.m_speedLimit);
+    m_unk30 = other.m_unk30;
+    m_considerGroundFriction = other.m_considerGroundFriction;
+    m_unk32 = other.m_unk32;
+    return *this;
+}
+
+// The original instantiates these one-line capacities here.
+template s32 soArrayVector<soInstanceUnitFullProperty<soCollisionCatchEventObserver*>, 1>::capacity() const;
+template s32 soArrayVector<soInstanceUnitFullProperty<soMotionEventObserver*>, 1>::capacity() const;
+template s32 soArrayVector<soInstanceUnitFullProperty<soItemManageEventObserver*>, 1>::capacity() const;

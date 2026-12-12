@@ -32,7 +32,7 @@ template soMotionModuleBuilder<soMotionModuleBuildConfig<1, soMotionModuleImpl, 
 #include <wn/yoshi/wn_yoshi_fire_breath.h>
 #include <wn/yoshi/wn_yoshi_fire_cannon.h>
 #include <wn/yoshi/wn_yoshi_wing_build.h>
-#include <wn/yoshi/wn_yoshi_star.h>
+#include <wn/yoshi/wn_yoshi_star_build.h> // the star's teardown is a weak copy here too
 #include <wn/yoshi/wn_yoshi_tamago.h>
 #else
 #include <wn/yoshi/wn_yoshi_star.h>

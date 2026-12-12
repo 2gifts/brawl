@@ -91,7 +91,14 @@ public:
     u8 m_nameDone;                              // 0x605
     nw4r::g3d::ResFile m_resRuleA;              // 0x608 the models of the screen
     nw4r::g3d::ResFile m_resRuleB;              // 0x60C
-    MuObject* m_objs[0xC3];                     // 0x610
+    union {
+        MuObject* m_objs[0xC3];                 // 0x610
+        struct {
+            MuObject* m_unk610[0x13];
+            // HYPOTHESIS: the objects of each slot, by kind (0: the frame, 1: the face, 2: the stock icon, 3: the handicap).
+            MuObject* m_slotObjs[4][0x20];      // 0x65C
+        };
+    };
     nw4r::g3d::ScnGroup* m_mdls[0x28];          // 0x91C the models that the objects are put in
     muObjProcessTask* m_objProc;                // 0x9BC updates the objects
     muTourTable* m_table;                       // 0x9C0
@@ -104,8 +111,8 @@ public:
     nw4r::g3d::ResFile m_resStockFace;          // 0x9DC "StockFaceTex.brres"
     int m_playersPerMatch;                      // 0x9E0 2 ... 4
     int m_sizeIndex;                            // 0x9E4 which size of the tournament (see the tables of the table)
-    int m_entrants;                             // 0x9E8 how many fighters take part
-    int m_cursor;                               // 0x9EC
+    u32 m_entrants;                             // 0x9E8 how many fighters take part
+    u32 m_cursor;                               // 0x9EC
     bool m_transition;                          // 0x9F0 an animation of the screen is running
     int m_ctrlPad;                              // 0x9F4 the pad that picked the slot (-1 ... 7)
     gfTask* m_panel;                            // 0x9F8

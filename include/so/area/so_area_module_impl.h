@@ -145,9 +145,9 @@ public:
     virtual void setAreaShapeType(u32 index, soAreaInstance::ShapeType);
     virtual void setCenterX0(u32 index, bool);
     virtual void setAreaDbgColor(u32 index, GXColor);
-    virtual int getAreaId(u32 index);
+    virtual int getAreaId(u32 index) const;
     virtual bool isExistAreaInstance(int);
-    virtual gfArea* getAreaInstance(u32 index);
+    virtual gfArea* getAreaInstance(u32 index) const;
     virtual int getAreaIndexFromId(int);
     virtual u32 getAreaContactCount(int);
     virtual soAreaContactLog* getAreaContactLog(int areaId, int index);
@@ -204,9 +204,9 @@ public:
     virtual void setAreaShapeType(u32 index, soAreaInstance::ShapeType);
     virtual void setCenterX0(u32 index, bool);
     virtual void setAreaDbgColor(u32 index, GXColor);
-    virtual int getAreaId(u32 index);
+    virtual int getAreaId(u32 index) const;
     virtual bool isExistAreaInstance(int);
-    virtual gfArea* getAreaInstance(u32 index);
+    virtual gfArea* getAreaInstance(u32 index) const;
     virtual int getAreaIndexFromId(int);
     virtual u32 getAreaContactCount(int);
     virtual soAreaContactLog* getAreaContactLog(int areaId, int index);
@@ -223,7 +223,7 @@ public:
     virtual void createWind(u32, u32, stMovementData*);
 
     virtual void reciveEvent(gfArea*, gfArea*);
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3);
     virtual bool isObserv(char unk1);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);

@@ -1,4 +1,5 @@
 #include <gf/gf_camera.h>
+#include <gr/ground.h>
 #include <st/st_shadow.h>
 #include <st/stage.h>
 #include <types.h>
@@ -400,3 +401,76 @@ extern "C" void fn_27_228FD8(State* self, Model* model)
 }
 }
 
+
+// HYPOTHESIS: stShadow::registGroundInfo (registers the shadow materials of every model of a ground); Ground::startup
+// still calls it under the fn_ name. Not exact (instruction order); kept because it is what emits the weak
+// Ground::getModelCount that the original object defines here.
+namespace jj_228C74 {
+struct GroundInfo {
+    u8 collisionCheck : 1;
+    u8 used : 1;
+    u8 : 6;
+    u8 modelIndex;
+    u8 matIndex;
+    u8 texIndex;
+    u8 pad4[4];
+    Ground* ground;
+};
+
+struct UserDataEntry {
+    u32 unk0;
+    s32 dataOffset;
+};
+
+struct UserData {
+    u32 size;
+};
+
+struct Dic {
+    void* data;
+};
+
+extern "C" UserData* GetResUserData__Q34nw4r3g3d6ResMatFv(nw4r::g3d::ResMat*);
+extern "C" UserDataEntry* __vc__Q34nw4r3g3d6ResDicCFPCc(Dic*, const char*);
+extern "C" s32 fn_27_228DF4(stShadow* shadow, GroundInfo* info);
+
+extern "C" s32 fn_27_228C74(stShadow* shadow, Ground* ground) {
+    s32 registered = 0;
+    u32 modelCount = ground->getModelCount();
+    for (u32 i = 0; i < modelCount; i++) {
+        nw4r::g3d::ResMdl mdl(*(void**)((u8*)ground->m_sceneModels[i] + 0xE8));
+        for (u32 j = 0; j < mdl.GetResMatNumEntries(); j++) {
+            nw4r::g3d::ResMat mat = mdl.GetResMat(j);
+            UserData* userData = GetResUserData__Q34nw4r3g3d6ResMatFv(&mat);
+            if (userData != NULL) {
+                void* dicData = userData + 1;
+                Dic dic;
+                dic.data = dicData;
+                UserDataEntry* entry = __vc__Q34nw4r3g3d6ResDicCFPCc(&dic, "shadow");
+                if (entry != NULL) {
+                    s32* value = entry->dataOffset != 0 ? (s32*)((u8*)entry + entry->dataOffset) : NULL;
+                    s32 texIndex = *value;
+                    if (texIndex >= 0) {
+                        GroundInfo info;
+                        info.ground = ground;
+                        info.used = 0;
+                        info.modelIndex = i;
+                        info.matIndex = j;
+                        info.texIndex = texIndex;
+                        Dic checkDic;
+                        checkDic.data = dicData;
+                        if (__vc__Q34nw4r3g3d6ResDicCFPCc(&checkDic, "shadow_collision_check") != NULL) {
+                            info.collisionCheck = 1;
+                        } else {
+                            info.collisionCheck = 0;
+                        }
+                        fn_27_228DF4(shadow, &info);
+                        registered = 1;
+                    }
+                }
+            }
+        }
+    }
+    return registered;
+}
+}

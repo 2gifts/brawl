@@ -132,11 +132,14 @@ void retargetClassInplace(hkClass* klass, const hkStructureLayout::LayoutRules& 
                                  hkPointerMapBase<hkUlong>& done) {
     done.insert((hkUlong)klass, 0);
     int numMembers = klass->getNumMembers();
+    bool recurse;
     for (int i = 0; i < numMembers; i++) {
         hkClassMember& m = (hkClassMember&)klass->getMember(i);
-        bool recurse = false;
-        if (m.m_class != 0 && !hkPointerMapHasKey(done, (hkUlong)m.getStructClass())) {
-            recurse = true;
+        recurse = false;
+        if (m.hasClass()) {
+            if (!hkPointerMapHasKey(done, (hkUlong)m.getStructClass())) {
+                recurse = true;
+            }
         }
         if (recurse) {
             retargetClassInplace((hkClass*)m.getStructClass(), rules, done);
@@ -150,21 +153,21 @@ void retargetClassInplace(hkClass* klass, const hkStructureLayout::LayoutRules& 
         cur = (hkClass*)cur->getParent();
     }
 
-    int ptrSize = rules.m_bytesInPointer;
+    hkClass* c;
     int offset = 0;
     int maxAlign = 1;
+    int ptrSize = rules.m_bytesInPointer;
     int idx = 0;
-    int byteIdx = 0;
-    cur = 0;
     while (idx < chain.getSize()) {
-        hkClass* c = chain[idx];
+        c = chain[idx];
         for (int j = 0; j < c->getNumDeclaredInterfaces(); j++) {
-            int rem = offset - (offset / ptrSize) * ptrSize;
+            int rem = offset % ptrSize;
             if (rem != 0) {
-                offset = offset - rem + ptrSize;
+                offset -= rem;
+                offset += ptrSize;
             }
             offset += ptrSize;
-            if (maxAlign < ptrSize) {
+            if (ptrSize > maxAlign) {
                 maxAlign = ptrSize;
             }
         }
@@ -177,26 +180,27 @@ void retargetClassInplace(hkClass* klass, const hkStructureLayout::LayoutRules& 
             if (isPointerType(m)) {
                 a = rules.m_bytesInPointer;
             }
-            if (maxAlign < a) {
+            if (a > maxAlign) {
                 maxAlign = a;
             }
-            int rem = offset - (offset / a) * a;
+            int rem = offset % a;
             if (rem != 0) {
-                offset = offset - rem + a;
+                offset -= rem;
+                offset += a;
             }
             m.m_offset = (u16)offset;
             offset += computeMemberSize(m, rules, m.m_type);
         }
         int size = offset;
-        int rem = offset - (offset / maxAlign) * maxAlign;
+        int rem = offset % maxAlign;
         if (rem != 0) {
-            size = offset - rem + maxAlign;
+            size -= rem;
+            size += maxAlign;
         }
         c->setObjectSize(size != 0 ? size : 1);
         if (rules.m_reusePaddingOptimization == 0) {
             offset = size;
         }
-        byteIdx += 4;
         idx++;
     }
 }

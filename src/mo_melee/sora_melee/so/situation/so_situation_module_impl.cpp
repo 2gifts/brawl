@@ -24,7 +24,7 @@ static inline s16 getAnimCmdManageId(soModuleAccesser* acc, soEventObserverRegis
 soSituationModuleImpl::soSituationModuleImpl(s16 unitId, soModuleAccesser* acc, soEventObserverRegistrationDesc* regDesc) :
     soStatusEventObserver(getStatusManageId(acc, regDesc), (s8)-1),
     soAnimCmdEventObserver(getAnimCmdManageId(acc, regDesc), (s8)-1),
-    soEventPresenter<soSituationEventObserver>(unitId),
+    soEventPresenter<soSituationEventObserver>(unitId, 8, soEventPresenterLocalStore),
     m_moduleAccesser(acc), m_kind(Situation_Outfield), m_prevKind(Situation_Outfield), m_lastKind(Situation_Outfield)
 {
     m_isFixed = false;
@@ -37,6 +37,29 @@ soSituationModuleImpl::~soSituationModuleImpl() { }
 
 void soSituationModuleImpl::deactivate() {
     m_kind = Situation_Outfield;
+}
+
+void soSituationModuleImpl::setKind(SituationKind kind, bool fixed) {
+    SituationKind newKind = kind;
+    if (newKind == Situation_None && m_kind != Situation_Ground) {
+        newKind = Situation_Air;
+    }
+    if (m_kind != newKind && newKind != Situation_None) {
+        soInstanceManagerFullProperty<soSituationEventObserver*>* observers = getObserverList();
+        int size = observers->size();
+        for (int i = 0; i < size; i++) {
+            soSituationEventObserver* observer = observers->atIndex(i);
+            observer->notifyEventChangeSituation(newKind, (SituationKind)m_kind, m_moduleAccesser);
+        }
+        m_kind = newKind;
+    }
+    m_isFixed = fixed;
+    if (newKind == Situation_Restraint || newKind == Situation_Outfield) {
+        m_isFixed = true;
+    }
+    int cur = m_kind;
+    m_prevKind = m_lastKind;
+    m_lastKind = cur;
 }
 
 void soSituationEventObserver::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { }

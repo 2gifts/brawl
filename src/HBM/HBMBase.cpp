@@ -3312,7 +3312,7 @@ extern "C" OSMutex lbl_80532170;
 extern "C" {
 void Close__Q34nw4r3snd15DvdSoundArchiveFv(void*);
 void Shutdown__Q34nw4r3snd18MemorySoundArchiveFv(void*);
-void __ct__Q34nw4r3snd16NandSoundArchiveFv(void*);
+void Close__Q34nw4r3snd16NandSoundArchiveFv(void*);
 void Destroy__Q34nw4r3snd9SoundHeapFv(void*);
 void Shutdown__Q34nw4r3snd18SoundArchivePlayerFv(void*);
 void DetachSound__Q34nw4r3snd11SoundHandleFv(void*);
@@ -3332,7 +3332,7 @@ extern "C" void delete_sound__Q210homebutton10HomeButtonFv(Owner* self) {
         self->c->slot0(-1);
     }
     if (self->d) {
-        __ct__Q34nw4r3snd16NandSoundArchiveFv(self->d);
+        Close__Q34nw4r3snd16NandSoundArchiveFv(self->d);
         self->d->slot0(-1);
     }
     if (self->e) {

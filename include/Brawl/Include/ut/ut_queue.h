@@ -21,11 +21,29 @@ public:
     }
 
     u32 size() const { return C; }
+    // HYPOTHESIS: name; empties the queue (gfFileIOManager::setSyncMode).
+    void clear() { m_count = 0; }
     u16 getCount() const { return m_count; }
     T get(u32 i) const { return m_elements[i]; }
     void push(T value) {
         u16 idx = m_count;
         m_count = idx + 1;
         m_elements[idx] = value;
+    }
+    // HYPOTHESIS: removes the first queued element equal to value, shifting the rest down.
+    bool remove(T value) {
+        bool removed = false;
+        for (u32 i = 0; i < m_count; i++) {
+            if (m_elements[i] == value) {
+                for (i++; i < m_count; i++) {
+                    m_elements[i - 1] = m_elements[i];
+                }
+                m_elements[m_count - 1] = 0;
+                m_count--;
+                removed = true;
+                break;
+            }
+        }
+        return removed;
     }
 };

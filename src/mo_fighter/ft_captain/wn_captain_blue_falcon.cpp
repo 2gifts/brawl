@@ -1,4 +1,8 @@
 #define SO_BUILDER_HELPERS_WEAK
+// BYTES: the parameter accesser interface's empty teardown is a weak copy emitted in this unit's destructor chain
+// (after the parameter customization module's), not a definition of its own.
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE
 #define IP_INPUT_BUTTON_RAW
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define WN_WEAPON_BUILDER
@@ -9,17 +13,25 @@
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
+// BYTES: link order. MWCC emits the weak vtables (and with them their inline virtual functions) in reverse order of the
+// class definitions; these headers come first, in the order the original defines the classes (as in wn_ness_pk_fire).
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
+#define SO_ARTICLE_LOG_HELPER_LATE
+#include <ip/ip_null.h>
+#include <so/kinetic/so_kinetic_energy.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/captain/wn_captain_blue_falcon.h>
 #include <wn/wn_activate_desc.h>
 #include <so/so_module_accesser.h>
 #include <so/posture/so_posture_module_simple.h>
-
-// This article owns the out-of-line copy of the parameter accesser interface's empty teardown.
-#pragma push
-#pragma dont_inline on
-soParamAccesser::~soParamAccesser() { }
-#pragma pop
 
 wnCaptainBlueFalcon::wnCaptainBlueFalcon(s32 articleId, const wnArticleBuildInfo& info, const wnCaptainBlueFalconData* data) :
     wnWeaponBuilder<wnCaptainBlueFalconModuleAccesserBuildConfig>(
@@ -69,4 +81,8 @@ void wnCaptainBlueFalcon::activate(int founderTaskId, int resourceId, int team, 
     } else {
         posture.setScale(scaleCopy);
     }
+}
+
+bool wnCaptainBlueFalcon::notifyEventCollisionAttackCheck(u32) {
+    return false;
 }

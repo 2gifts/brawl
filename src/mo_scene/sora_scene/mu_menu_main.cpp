@@ -30,6 +30,11 @@ static inline int getStartValue(int code) {
     return s_startTable[code * 2];
 }
 
+muMenuMain::muMenuMain() : muMenu("sora_menu_main") {
+    m_unkAC0 = 0;
+    m_unkAC4 = 0;
+}
+
 muMenuMain* muMenuMain::create() {
     muMenuMain* scene = new (Heaps::GlobalMode) muMenuMain();
     scene->init();
@@ -37,6 +42,39 @@ muMenuMain* muMenuMain::create() {
 }
 
 void muMenuMain::init() { }
+
+// HYPOTHESIS: the music each exit code stops before the next scene (1 cuts it, 2 fades it out).
+extern const u8 lbl_1_rodata_86C[];
+
+void muMenuMain::exitScene(int code) {
+    switch (lbl_1_rodata_86C[code]) {
+    case 0:
+        break;
+    case 1:
+        g_sndSystem->stopBGM(0);
+        break;
+    case 2:
+        g_sndSystem->stopBGM(0x1E);
+        break;
+    }
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 a;
+    a = m_color.a;
+    b = m_color.b;
+    g = m_color.g;
+    r = m_color.r;
+    gfFrameBuffer* buffer = gfFrameBuffer::getInstance();
+    buffer->m_clearColor.r = r;
+    buffer->m_clearColor.g = g;
+    buffer->m_clearColor.b = b;
+    buffer->m_clearColor.a = a;
+    gfSceneManager* manager = gfSceneManager::getInstance();
+    manager->unk1 = code;
+    manager->processStep = 2;
+    g_gfApplication->unkD0.startKeepScreen();
+}
 
 s32 muMenuMain::exit() {
     if (m_taskA != NULL) {

@@ -55,7 +55,8 @@ public:
     // module calls it with these two arguments.
     soKineticModuleImpl(soModuleAccesser* acc, soInstanceManagerFullProperty<soKineticEnergy*>* energies);
 #endif
-#if defined(WN_ARTICLE_NATIVE_BUILDERS) && !defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE) // opt-in: a fighter unit that links the articles inline but keeps this out of line
+#if (defined(WN_ARTICLE_NATIVE_BUILDERS) && !defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE)) || defined(FT_KINETIC_IMPL_DTOR_INLINE) // opt-in: a fighter unit that links the articles inline but keeps this out of line; FT_KINETIC_IMPL_DTOR_INLINE: a fighter REL without its own copy
+
     ~soKineticModuleImpl() { }
 #elif defined(FT_MODULE_BUILDER)
     // BYTES: the fighter RELs call this destructor out of line from soKineticModuleGenericImpl's (defined in ft_builder_noinline.h)

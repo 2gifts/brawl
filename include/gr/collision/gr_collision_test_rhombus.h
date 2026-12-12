@@ -166,7 +166,7 @@ extern "C" {
 // grCollisionLineWork::getLeftDownLine / getRightDownLine. 0x801167A4 / 0x80116960
 // grCollStatus::addIgnoreLine / isIgnoreLine / removeIgnoreLine / removeIgnoreLineWithNeighbor. 0x80137074 / 0x80137114 / 0x801371D8 / 0x80137298
 void fn_80137074(grCollStatus* status, grCollisionLineWork* lineWork);
-int fn_80137114(grCollStatus* status, grCollisionLineWork* lineWork);
+int fn_80137114(grCollStatus* status, const grCollisionLineWork* lineWork);
 void fn_801371D8(grCollStatus* status, grCollisionLineWork* lineWork);
 void fn_80137298(grCollStatus* status, grCollisionLineWork* lineWork);
 }

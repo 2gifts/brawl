@@ -3,6 +3,7 @@
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define FT_REL_LINK_EXTERN
+#define IP_INPUT_BUTTON_RAW // BYTES: IpNull returns its one-word button mask directly.
 #include <wn/wn_module_accesser_builder.h>
 #include <ft/robot/ft_robot_article_pools.h>
 #include <ft/robot/ft_robot_link_event.h>

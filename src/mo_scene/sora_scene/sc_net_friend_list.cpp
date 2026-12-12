@@ -10,6 +10,7 @@
 #include <mu/menu.h>
 #include <gm/gm_common.h>
 #include <mu/mu_menuroot.h>
+#include <sc/sc_net_file_handle.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <sr/sr_common.h>
 #include <types.h>
@@ -47,11 +48,6 @@ struct scNetFriendListParam {
     scNetFriendListParam()
         : m_mode(0), m_res0(NULL), m_res1(NULL), m_res2(NULL), m_res3(NULL), m_msg(NULL), m_msg2(NULL), m_scene(NULL), m_msgCommon(NULL), m_rflRes(NULL), m_rflSize(0),
           m_pad(0), m_unk30(0) { }
-};
-
-// A file of the menu that is read when the scene starts (the handle is the only thing it holds).
-struct scNetFileHandle : gfFileIOHandle {
-    scNetFileHandle() { m_request = NULL; }
 };
 
 // The scene of the friend list of the online mode (module sora_scene): reads the files of the menu, makes the scene root and

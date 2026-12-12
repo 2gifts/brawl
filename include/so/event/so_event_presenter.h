@@ -67,7 +67,7 @@ public:
         m_manageID = -1;
     }
 
-#if (defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)) || defined(SO_EVENT_OBSERVER_DTOR_EXTERN)
+#if (defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT) && !defined(SO_EVENT_OBSERVER_DTOR_INLINE)) || defined(SO_EVENT_OBSERVER_DTOR_EXTERN)
     // BYTES: the fighter RELs (and the enemy turn module unit, SO_EVENT_OBSERVER_DTOR_EXTERN) call the sora_melee
     // instance; an inline body would also emit weak copies of the template's vtable and addObserver.
     ~soEventObserver();
@@ -84,7 +84,12 @@ public:
     void addObserverSub(s32 manageId, T* obsvr, s8 p3); // BYTES: a call into sora_melee in the fighter RELs
 #else
     void addObserverSub(s32 manageId, T* obsvr, s8 p3) {
-#if defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
+#if defined(GR_YAKUMONO_UNIT)
+        bool check4 = false;
+        bool check3 = false;
+        bool check2 = false;
+        bool check1 = false;
+#elif defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_CHECK_ORDER) // MATCH-ONLY: preserve the stage registration local order
         s32 removeID;
         bool check3, check4, check1, check2;
         check4 = false;
@@ -364,7 +369,24 @@ class soEventPresenter {
 #else
     bool updateObserverList() {
 #endif
-#ifdef SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
+#ifdef FT_ENTRY_UNIT
+        // MATCH-ONLY (opt-in, ftEntry's notify functions): the contain test and the manager lookup share one fresh
+        // read of the manage ID.
+        s16 mId;
+        if (m_manageID <= -1 || (mId = getPresenterManageId(), !soEventSystem::getInstance()->getInstanceManager().isContain(mId)))
+            return false;
+        if (soEventSystem::getInstance()->getManager(mId)->getObserverCapacity(m_unitID) == 0) {
+            m_obsrvrList = nullptr;
+            return false;
+        }
+        soInstanceManagerFullProperty<T*>* result;
+        lookupObserverListSub(result);
+        m_obsrvrList = result;
+        return m_obsrvrList;
+#else
+// SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY: the checkManageId form of this test alone, for a unit that must keep the s32
+// notifyEventAnimCmd of soAnimCmdEventObserver (soModelModuleImpl).
+#if defined(SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID) || defined(SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY)
 #ifdef SO_COLLISION_HIT_PRESENTER_LOOKUP
         if (m_manageID <= -1 || !checkManageId(useAccessor))
 #else
@@ -389,9 +411,10 @@ class soEventPresenter {
         }
         m_obsrvrList = findObserverList();
         return m_obsrvrList;
+#endif
     }
 
-#ifdef SO_COLLISION_HIT_PRESENTER_LOOKUP
+#if defined(SO_COLLISION_HIT_PRESENTER_LOOKUP) || defined(FT_ENTRY_UNIT)
     s16 getPresenterManageId() const { return m_manageID; }
 #endif
 #ifdef SO_COLLISION_HIT_PRESENTER_LOOKUP
@@ -526,6 +549,28 @@ public:
                 }
             }
         }
+#elif defined(SO_PRESENTER_CTOR_CHECKED_LOOKUP)
+        // MATCH-ONLY (opt-in): the log event presenter's global (so_log_event_C5EB0) spells the lookup out with the
+        // result local declared first and the manager fetched after the unit ID; checked against its static initializer.
+        if (m_manageID > 0) {
+            soInstanceManagerFullProperty<T*>* result;
+            if (m_manageID > -1 && checkManageId()) {
+                if (soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 0) {
+                    m_obsrvrList = nullptr;
+                } else {
+                    soEventManager* mgr;
+                    s16 uid = m_unitID;
+                    mgr = soEventSystem::getInstance()->getManager(m_manageID);
+                    if (mgr->getObserverCapacity(uid) == 0) {
+                        result = NULL;
+                    } else {
+                        soEventUnitWrapper<T>* wrapper = dynamic_cast<soEventUnitWrapper<T>*>(mgr->getEventUnit(uid));
+                        result = (!wrapper) ? NULL : wrapper->getObserverListSub();
+                    }
+                    m_obsrvrList = result;
+                }
+            }
+        }
 #elif defined(FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID)
         // The Pokemon Trainer unit keeps the older spelling of the lookup: instantiating lookupObserverList there stops
         // MWCC on an internal compiler error (CTemplateTools.c line 256).
@@ -540,6 +585,8 @@ public:
             setupPresenter(manageId);
     }
     virtual ~soEventPresenter() { }
+    // HYPOTHESIS: the empty list every presenter falls back to; lets the item manage module's lookup copies name it.
+    static soInstanceManagerFullProperty<T*>* getNullObserverList() { return &g_nullObserverList; }
 
     s16 m_manageID;
     s16 m_unitID;

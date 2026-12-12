@@ -922,3 +922,73 @@ extern "C" void fn_80037800(Obj* self) {
 }
 }
 
+
+// HYPOTHESIS: local view of the fields releaseResource touches.
+struct gfHomeMenuReleaseFields {
+    u8 unk0[0x10];
+    void* unk10;
+    void* unk14;
+    void* unk18;
+    void* unk1C;
+    u8 unk20[0x90 - 0x20];
+    void* unk90;
+    u8 unk94[4];
+    void* unk98;
+    u8 unk9C[0xAC - 0x9C];
+    gfFileIOHandle unkAC;
+    s32 unkB0Hi : 4;
+    u32 unkB0Rest : 28;
+};
+
+extern "C" void funcAlloc__9AllocatorFP12MEMAllocatorUl();
+
+// HYPOTHESIS: the bss objects are addressed through the full address, not the small data area, as in the loader above.
+namespace jj_80036BE4 {
+extern u8 lbl_804954D8[];
+extern u8 lbl_804954E0[];
+}
+
+bool gfHomeMenu::releaseResource() {
+    gfHomeMenuReleaseFields* self = reinterpret_cast<gfHomeMenuReleaseFields*>(this);
+    if (self->unkB0Hi == 0) {
+        return true;
+    }
+    if (!self->unkAC.isReady()) {
+        if (!self->unkAC.isCancelRequested()) {
+            self->unkAC.cancelRequest();
+        } else if (self->unkAC.isCanceled()) {
+            return true;
+        }
+        return false;
+    }
+    self->unkB0Hi = 0;
+    gfHeapManager::free(self->unkAC.getBuffer());
+    self->unkAC.release();
+    self->unk10 = 0;
+    self->unk14 = 0;
+    self->unk18 = 0;
+    self->unk1C = 0;
+    if ((s8)jj_80036BE4::lbl_804954D8[0] == 0) {
+        *(void**)(jj_80036BE4::lbl_804954E0 + 0x10) = (void*)funcAlloc__9AllocatorFP12MEMAllocatorUl;
+        *(void**)(jj_80036BE4::lbl_804954E0 + 0x14) = (void*)fn_8003626C;
+        *(void**)(jj_80036BE4::lbl_804954E0 + 0x00) = (void*)(jj_80036BE4::lbl_804954E0 + 0x10);
+        *(u32*)(jj_80036BE4::lbl_804954E0 + 0x08) = 0;
+        *(u32*)(jj_80036BE4::lbl_804954E0 + 0x0C) = 0;
+        *(u32*)(jj_80036BE4::lbl_804954E0 + 0x1C) = 0;
+        *(u32*)(jj_80036BE4::lbl_804954E0 + 0x04) = 0;
+        *(u32*)(jj_80036BE4::lbl_804954E0 + 0x18) = 0;
+        jj_80036BE4::lbl_804954D8[0] = 1;
+    }
+    *(u32*)(jj_80036BE4::lbl_804954E0 + 0x1C) = 0;
+    *(u32*)(jj_80036BE4::lbl_804954E0 + 0x04) = 0;
+    *(u32*)(jj_80036BE4::lbl_804954E0 + 0x18) = 0;
+    if (self->unk90 != 0) {
+        gfHeapManager::free(self->unk90);
+        self->unk90 = 0;
+    }
+    if (self->unk98 != 0) {
+        gfHeapManager::free(self->unk98);
+        self->unk98 = 0;
+    }
+    return true;
+}

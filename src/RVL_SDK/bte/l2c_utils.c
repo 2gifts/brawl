@@ -848,7 +848,7 @@ BOOLEAN l2cu_process_peer_cfg_req(tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 	BOOLEAN mtu_ok = TRUE;
 	BOOLEAN qos_ok = TRUE;
 	BOOLEAN flush_ok = TRUE;
-	BOOLEAN rc = FALSE;
+	BOOLEAN rc;
 
 	if (p_cfg->mtu_present)
 	{
@@ -888,7 +888,9 @@ BOOLEAN l2cu_process_peer_cfg_req(tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 		}
 	}
 
-	rc = (mtu_ok && flush_ok && qos_ok) ? TRUE : FALSE;
+	rc = FALSE;
+	if (mtu_ok && flush_ok && qos_ok ? TRUE : FALSE)
+		rc = TRUE;
 
 	if (rc)
 		return rc;

@@ -145,7 +145,11 @@ public:
     virtual void setScale(float);
     virtual void setScaleZ(float);
     virtual gfSceneRoot::LayerType getLayerType();
+#ifdef SO_MODEL_LOUPE_NO_UNSIGNED
+    virtual u8 getLoupeNo(); // opt-in: the original returns the loupe number unsigned
+#else
     virtual s8 getLoupeNo();
+#endif
     virtual void setLoupeNo(s8);
     virtual void setVisibility(bool visibility, bool);
     virtual void setNodeVisibility(u32 nodeId, bool visibility, bool);

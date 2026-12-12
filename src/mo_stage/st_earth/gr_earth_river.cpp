@@ -8,6 +8,12 @@
 #include <st_earth/gr_earth.h>
 #include <st_earth/gr_earth_anim.h>
 
+// Clamps value into [low, high].
+static inline float grEarthClamp(float value, float low, float high) {
+    float result = nw4r::math::FSelect(value - low, value, low);
+    return nw4r::math::FSelect(result - high, high, result);
+}
+
 grEarthRiver* grEarthRiver::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grEarthRiver* ground = new (Heaps::StageInstance) grEarthRiver(taskName);
     if (ground != NULL) {
@@ -49,36 +55,22 @@ void grEarthRiver::update(float deltaFrame) {
             break;
         }
         case 3:
-            if (getMotionFrame(0) < 330.0f) {
-                if (getMotionFrame(0) < 300.0f) {
-                    if (getMotionFrame(0) < 100.0f) {
-                        *m_speedWork = 0.0f;
-                    } else {
-                        float rate = (getMotionFrame(0) - 100.0f) / 200.0f;
-                        if (rate < 0.0f) {
-                            rate = 0.0f;
-                        }
-                        if (1.0f < rate) {
-                            rate = 1.0f;
-                        }
-                        float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
-                        *m_speedWork = (data->unkCC - 0.5f) * sine + 0.5f;
-                    }
-                } else {
-                    float rate = (getMotionFrame(0) - 300.0f) / 30.0f;
-                    if (rate < 0.0f) {
-                        rate = 0.0f;
-                    }
-                    if (1.0f < rate) {
-                        rate = 1.0f;
-                    }
-                    float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
-                    *m_speedWork = (data->unkCC - 0.5f) * sine + 0.5f;
-                }
-            } else {
+            if (getMotionFrame(0) >= 330.0f) {
                 *m_speedWork = data->unkCC;
+            } else if (getMotionFrame(0) >= 300.0f) {
+                float rate = (getMotionFrame(0) - 300.0f) / 30.0f;
+                rate = grEarthClamp(rate, 0.0f, 1.0f);
+                float sine = nw4r::math::SinIdx(rate * 16384.0f);
+                *m_speedWork = 0.5f + (data->unkCC - 0.5f) * sine;
+            } else if (getMotionFrame(0) >= 100.0f) {
+                float rate = (getMotionFrame(0) - 100.0f) / 200.0f;
+                rate = grEarthClamp(rate, 0.0f, 1.0f);
+                float sine = nw4r::math::SinIdx(rate * 16384.0f);
+                *m_speedWork = 0.5f + (data->unkCC - 0.5f) * sine;
+            } else {
+                *m_speedWork = 0.0f;
             }
-            if (m_frameCount <= getMotionFrame(0)) {
+            if (getMotionFrame(0) >= m_frameCount) {
                 if (m_endRequest == 1) {
                     m_riverState = 6;
                 } else {
@@ -103,10 +95,10 @@ void grEarthRiver::update(float deltaFrame) {
             m_framePrev = 0.0f;
             break;
         case 5:
-            if (m_endRequest != 1 || m_framePrev <= getMotionFrame(0)) {
-                m_framePrev = getMotionFrame(0);
-            } else {
+            if (m_endRequest == 1 && getMotionFrame(0) < m_framePrev) {
                 m_riverState = 6;
+            } else {
+                m_framePrev = getMotionFrame(0);
             }
             break;
         case 6: {
@@ -125,34 +117,20 @@ void grEarthRiver::update(float deltaFrame) {
             break;
         }
         case 7:
-            if (getMotionFrame(0) < 320.0f) {
-                if (getMotionFrame(0) < 150.0f) {
-                    if (getMotionFrame(0) < 80.0f) {
-                        *m_speedWork = 2.0f;
-                    } else {
-                        float rate = (getMotionFrame(0) - 80.0f) / 70.0f;
-                        if (rate < 0.0f) {
-                            rate = 0.0f;
-                        }
-                        if (1.0f < rate) {
-                            rate = 1.0f;
-                        }
-                        *m_speedWork = 2.0f - rate * 1.5f;
-                    }
-                } else {
-                    float rate = (getMotionFrame(0) - 150.0f) / 170.0f;
-                    if (rate < 0.0f) {
-                        rate = 0.0f;
-                    }
-                    if (1.0f < rate) {
-                        rate = 1.0f;
-                    }
-                    *m_speedWork = 0.5f - rate * 0.5f;
-                }
-            } else {
+            if (getMotionFrame(0) >= 320.0f) {
                 *m_speedWork = 0.0f;
+            } else if (getMotionFrame(0) >= 150.0f) {
+                float rate = (getMotionFrame(0) - 150.0f) / 170.0f;
+                rate = grEarthClamp(rate, 0.0f, 1.0f);
+                *m_speedWork = 0.5f - 0.5f * rate;
+            } else if (getMotionFrame(0) >= 80.0f) {
+                float rate = (getMotionFrame(0) - 80.0f) / 70.0f;
+                rate = grEarthClamp(rate, 0.0f, 1.0f);
+                *m_speedWork = 2.0f - 1.5f * rate;
+            } else {
+                *m_speedWork = 2.0f;
             }
-            if (m_frameCount <= getMotionFrame(0)) {
+            if (getMotionFrame(0) >= m_frameCount) {
                 m_riverState = 0;
             }
             break;

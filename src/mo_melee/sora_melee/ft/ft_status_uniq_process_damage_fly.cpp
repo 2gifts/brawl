@@ -169,9 +169,10 @@ void ftStatusUniqProcessDamageFly::execFixPosCounter(soModuleAccesser* moduleAcc
 void ftStatusUniqProcessDamageFly::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getCollisionAttackModule().isAttack(0, false) == 1) {
         if (0.0f == moduleAccesser->getWorkManageModule().getFloat(0x21000007)) {
-            moduleAccesser->getWorkManageModule().setFloat(moduleAccesser->getCollisionAttackModule().getPower(0, false), 0x21000007);
+            float initPower = moduleAccesser->getCollisionAttackModule().getPower(0, false);
+            moduleAccesser->getWorkManageModule().setFloat(initPower, 0x21000007);
             soCollisionAttackModule* attackModule = &moduleAccesser->getCollisionAttackModule();
-            attackModule->setSize(soValueAccesser::getConstantFloat(moduleAccesser, 0xbe8, 0), 0);
+            attackModule->setSize(0, soValueAccesser::getConstantFloat(moduleAccesser, 0xbe8, 0));
         }
         moduleAccesser->getDamageModule().getDamageLog();
         soKineticEnergyNormal* normal = &dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(4));
@@ -188,8 +189,8 @@ void ftStatusUniqProcessDamageFly::execFixPos(soModuleAccesser* moduleAccesser) 
                 scaled = power;
             }
             moduleAccesser->getCollisionAttackModule().setPower(0, (int)scaled, false);
-            float lr = moduleAccesser->getPostureModule().getLr();
-            int angle = (int)(57.29578f * (float)atan2(speed.m_y, speed.m_x * -lr));
+            float lr = -moduleAccesser->getPostureModule().getLr();
+            int angle = (int)(57.29578f * (float)atan2(speed.m_y, speed.m_x * lr));
             if (angle < 0) {
                 angle += 360;
             }

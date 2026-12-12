@@ -146,18 +146,16 @@ void hkWorldOperationUtil::addEntityBP(hkWorld* world, hkEntity* entity) {
 
 // takes the entity out of the broadphase. the simulation gets to throw away this entity's collision info first
 void hkWorldOperationUtil::removeEntityBP(hkWorld* world, hkEntity* entity) {
-    hkEntity* entities[1] = {entity};
-    if (entity->m_collidable.m_shape == NULL) {
-        return;
-    }
+    hkLinkedCollidable* collidable = &entity->m_collidable;
+    if (collidable->m_shape != NULL) {
+        world->m_simulation->resetCollisionInformationForEntities(&entity, 1, world, true);
 
-    world->m_simulation->resetCollisionInformationForEntities(entities, 1, world, true);
+        hkLocalArray<hkBroadPhaseHandlePair> removedPairs(at<int>(world, 0x2E4));
+        at<hkBroadPhase*>(world, 0x54)->removeObject(&collidable->m_broadPhaseHandle, removedPairs);
 
-    hkLocalArray<hkBroadPhaseHandlePair> removedPairs(at<int>(world, 0x2E4));
-    at<hkBroadPhase*>(world, 0x54)->removeObject(&entity->m_collidable.m_broadPhaseHandle, removedPairs);
-
-    if (removedPairs.m_size > 0) {
-        at<hkTypedBroadPhaseDispatcher*>(world, 0x58)->removePairs(&removedPairs[0], removedPairs.m_size);
+        if (removedPairs.m_size > 0) {
+            at<hkTypedBroadPhaseDispatcher*>(world, 0x58)->removePairs(&removedPairs[0], removedPairs.m_size);
+        }
     }
 }
 

@@ -1,3 +1,4 @@
+#define NW4R_G3D_RESFILE_U32_TEXPLTT // Init calls the u32-indexed Tex/Pltt getters
 #include <nw4r/g3d.h>
 
 namespace nw4r {
@@ -426,6 +427,14 @@ inline ResPltt ResFile::GetResPltt(int idx) const {
     }
 
     return ResPltt(NULL);
+}
+
+inline ResPltt ResFile::GetResPltt(u32 idx) const {
+    return GetResPltt(static_cast<int>(idx));
+}
+
+inline ResTex ResFile::GetResTex(u32 idx) const {
+    return GetResTex(static_cast<int>(idx));
 }
 
 inline u32 ResFile::GetResPlttNumEntries() const {

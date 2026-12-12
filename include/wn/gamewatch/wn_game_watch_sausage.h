@@ -64,7 +64,23 @@ public:
         soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 2, 0, 0, 1, 6, 0, 0, 1, 6, 0, 0, 1, 6, 0, 0>
         AnimCmdModuleSubBuildConfig;
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
+
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT // the article unit: the sora_melee module builder layout (wn/zelda/wn_zelda_lighting_bow.h)
+template <>
+class soModuleAccesserBuilder<wnGameWatchSausageModuleAccesserBuildConfig> : public utUnCopyable {
+public:
+    typedef wnGameWatchSausageModuleAccesserBuildConfig BC;
+    WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
+
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    ~soModuleAccesserBuilder();
+    soModuleAccesser* getModuleAccesser();
+};
+#endif
 
 class wnGameWatchSausage : public wnWeaponBuilder<wnGameWatchSausageModuleAccesserBuildConfig> {
     const wnGameWatchSausageParam* m_param;          // +0x2148

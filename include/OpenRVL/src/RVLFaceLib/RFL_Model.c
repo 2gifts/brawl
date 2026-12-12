@@ -278,7 +278,7 @@ GXColor RFLGetFavoriteColor(RFLFavoriteColor color) {
     return cFavoriteColor[color];
 }
 
-GXColor RFLiGetFacelineColor(RFLiCharInfo* info) {
+GXColor RFLiGetFacelineColor(const RFLiCharInfo* info) {
     s32 color = 0;
 
     if (info->faceline.color < ARRAY_LENGTH(cFacelineColor)) {

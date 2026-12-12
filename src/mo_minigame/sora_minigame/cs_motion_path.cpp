@@ -255,3 +255,26 @@ void csMotionPath::clearFrame() {
 int csMotionPath::getModelCount() {
     return 1;
 }
+
+void csMotionPath::loadPathData(nw4r::g3d::ResFileData* resFileData, int index) {
+    nw4r::g3d::ScnMdl* scnMdl;
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+    u32 size;
+    nw4r::g3d::ResFile resFile(resFileData);
+    m_sceneModels = new (Heaps::MenuInstance) nw4r::g3d::ScnMdl*;
+    m_modelAnims = new (Heaps::MenuInstance) gfModelAnimation*;
+    nw4r::g3d::ResMdl resMdl;
+    if ((u32)index >= 10) {
+        resMdl = resFile.GetResMdl(3);
+    } else if (index == 0) {
+        resMdl = resFile.GetResMdl(0);
+    } else {
+        resMdl = resFile.GetResMdl(1);
+    }
+    scnMdl = ScnMdl_Construct(allocator, &size, resMdl, 0, 1, fn_801B0A28);
+    gfModelAnimation* modelAnim = new (Heaps::MenuInstance) gfModelAnimation(&nw4r::g3d::ResFile(resFile), &nw4r::g3d::ResMdl(resMdl), true, (u32)index % 10, Heaps::MenuInstance);
+    modelAnim->_spacer[0] = 0;
+    gfModelAnimation::bind(scnMdl, modelAnim);
+    m_sceneModels[0] = scnMdl;
+    m_modelAnims[0] = modelAnim;
+}

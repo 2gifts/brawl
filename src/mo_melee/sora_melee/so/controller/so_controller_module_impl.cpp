@@ -65,7 +65,7 @@ void soControllerModuleImpl::addClatterTime(float time, u32 index) {
     }
 }
 
-float soControllerModuleImpl::getClatterTime(u32 index) {
+float soControllerModuleImpl::getClatterTime(u32 index) const {
     return m_clatters->at(index).m_time;
 }
 

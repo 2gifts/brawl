@@ -53,6 +53,8 @@ void muProcMenu::setCtrlFlg(u8 mask) {
 
 u32 muProcMenu::padUpdate() {
     u32 flags = 0;
+    u8 i;
+    u8 n;
     int count = 0;
     if (strcmp(gfSceneManager::getInstance()->m_currentScene->m_sceneName, "muMenuMain") == 0) {
         count = getMenuMain()->m_padLock;
@@ -66,54 +68,52 @@ u32 muProcMenu::padUpdate() {
         // The pad of the system menu
         g_gfPadSystem->getSysPadStatus(0xF0, &m_pad);
         fn_800B9984(&m_ctrl[8]);
-        m_pad.m_buttonsPressedThisFrame2.bits = *reinterpret_cast<u32*>(reinterpret_cast<char*>(&m_ctrl[8]) + 0x10);
-        m_pad.m_buttonsCurrentFrame2.bits = *reinterpret_cast<u32*>(reinterpret_cast<char*>(&m_ctrl[8]) + 8);
+        m_pad.m_buttonsPressedThisFrame2.bits = m_ctrl[8].m_trigger;
+        m_pad.m_buttonsCurrentFrame2.bits = m_ctrl[8].m_held;
     } else {
         gfPadStatus pads[8];
-        count = 0;
-        for (u8 i = 0; i < 8; i++) {
+        for (i = 0, n = 0; i < 8; i++) {
             if (m_padMask & (1 << i)) {
-                g_gfPadSystem->getSysPadStatus(i, &pads[(u8)count]);
+                g_gfPadSystem->getSysPadStatus(i, &pads[n]);
                 fn_800B9984(&m_ctrl[i]);
-                count++;
+                n++;
             }
         }
         fn_800B9984(&m_ctrl[8]);
-        gfPadSystem::merge(pads, (u8)count, &m_pad);
-        for (u8 i = 0; i < 8; i++) {
+        gfPadSystem::merge(pads, n, &m_pad);
+        for (i = 0; i < 8; i++) {
             if (m_padMask & (1 << i)) {
-                m_pad.m_buttonsPressedThisFrame2.bits |= *reinterpret_cast<u32*>(reinterpret_cast<char*>(&m_ctrl[i]) + 0x10);
-                m_pad.m_buttonsCurrentFrame2.bits |= *reinterpret_cast<u32*>(reinterpret_cast<char*>(&m_ctrl[i]) + 8);
+                m_pad.m_buttonsPressedThisFrame2.bits |= m_ctrl[i].m_trigger;
+                m_pad.m_buttonsCurrentFrame2.bits |= m_ctrl[i].m_held;
             }
         }
     }
 
-    u32 pressed = m_pad.m_buttonsPressedThisFrame.bits;
-    if (pressed & GF_PAD_BUTTON_BIT_A) {
+    if (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) {
         flags |= Pad_A;
     }
-    if (pressed & GF_PAD_BUTTON_BIT_L) {
+    if (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_L) {
         flags |= Pad_L;
     }
-    if (pressed & GF_PAD_BUTTON_BIT_R) {
+    if (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_R) {
         flags |= Pad_R;
     }
-    if (pressed & GF_PAD_BUTTON_BIT_X) {
+    if (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_X) {
         flags |= Pad_X;
     }
-    if (pressed & GF_PAD_BUTTON_BIT_Y) {
+    if (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_Y) {
         flags |= Pad_Y;
     }
-    if (pressed & GF_PAD_BUTTON_BIT_START) {
+    if (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_START) {
         flags |= Pad_Start;
     }
-    if ((pressed & GF_PAD_BUTTON_BIT_A) || (pressed & GF_PAD_BUTTON_BIT_START)) {
+    if ((m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) || (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_START)) {
         flags |= Pad_Ok;
         // Find the pad that pressed it
-        for (int i = 0; i < 4; i++) {
+        for (u16 i = 0; i < 4; i++) {
             gfPadStatus pad;
             g_gfPadSystem->getSysPadStatus(i, &pad);
-            if ((pad.m_buttonsPressedThisFrame2.bits & GF_PAD_BUTTON_BIT_A) || (pad.m_buttonsPressedThisFrame2.bits & GF_PAD_BUTTON_BIT_START)) {
+            if ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) || (pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_START)) {
                 m_padNo = i;
                 break;
             }
@@ -122,21 +122,19 @@ u32 muProcMenu::padUpdate() {
     if (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_B) {
         flags |= Pad_Cancel;
     }
-    u32 repeat = m_pad.m_buttonsPressedThisFrame2.bits;
-    if (repeat & GF_PAD_BUTTON_BIT_DPAD_UP) {
+    if (m_pad.m_buttonsPressedThisFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_UP) {
         flags |= Pad_Up;
     }
-    if (repeat & GF_PAD_BUTTON_BIT_DPAD_DOWN) {
+    if (m_pad.m_buttonsPressedThisFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_DOWN) {
         flags |= Pad_Down;
     }
-    if (repeat & GF_PAD_BUTTON_BIT_DPAD_LEFT) {
+    if (m_pad.m_buttonsPressedThisFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_LEFT) {
         flags |= Pad_Left;
     }
-    if (repeat & GF_PAD_BUTTON_BIT_DPAD_RIGHT) {
+    if (m_pad.m_buttonsPressedThisFrame2.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) {
         flags |= Pad_Right;
     }
-    pressed = m_pad.m_buttonsPressedThisFrame.bits;
-    if ((pressed & GF_PAD_BUTTON_BIT_A) && (pressed & GF_PAD_BUTTON_BIT_START) && (pressed & GF_PAD_BUTTON_BIT_L) && (pressed & GF_PAD_BUTTON_BIT_R)) {
+    if ((m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) && (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_START) && (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_L) && (m_pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_R)) {
         flags |= Pad_All;
     }
     return flags;

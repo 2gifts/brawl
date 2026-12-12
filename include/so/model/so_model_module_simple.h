@@ -31,6 +31,10 @@ public:
     // 0xFFFF. HYPOTHESIS: these are the original parameter types; the other units keep the shared declaration.
     virtual void constructInstance(gfSceneRoot::LayerType, u32 flags, bool, u32, void* resFile, const char*, const char*, u32 mdlResId, void*, u8 loupeNo,
                                    int priorityDrawXlu) = 0;
+#elif defined(SO_MODEL_CONSTRUCT_INSTANCE_RAW)
+    // MATCH-ONLY (Weapon::attachInstance): the raw declaration above with the ninth argument as the 32-bit value the weapon passes on.
+    virtual void constructInstance(gfSceneRoot::LayerType, u32 flags, bool, u32, void* resFile, const char*, const char*, u32 mdlResId, int, u8 loupeNo,
+                                   int priorityDrawXlu) = 0;
 #else
     virtual void constructInstance(gfSceneRoot::LayerType, u32 flags, bool, s8, nw4r::g3d::ResFile, const char*, const char*, s16 mdlResId, void*, u8 loupeNo, int
                                    priorityDrawXlu) = 0;
@@ -88,7 +92,11 @@ public:
     virtual bool removeAnmObj(nw4r::g3d::ScnMdlSimple::AnmObjType type) = 0;
     virtual bool setOption(u32 option, u32 value) = 0;
     virtual bool getResMdl(nw4r::g3d::ResMdl* resMdl) = 0;
+#ifdef SO_MODEL_LOUPE_NO_UNSIGNED
+    virtual u8 getLoupeNo() = 0; // opt-in: the original returns the loupe number unsigned
+#else
     virtual s8 getLoupeNo() = 0;
+#endif
     virtual void setLoupeNo(s8) = 0;
     virtual void setVisibility(bool visibility) = 0;
     virtual void setVisibility(bool visibility, bool) = 0;
@@ -132,6 +140,10 @@ public:
     // The Enemy unit passes the resource file as a plain pointer (0), the fourth argument as a 32-bit value (a u8/s8/int parameter shares the bool's li) and mdlResId as
     // 0xFFFF. HYPOTHESIS: these are the original parameter types; the other units keep the shared declaration.
     virtual void constructInstance(gfSceneRoot::LayerType, u32 flags, bool, u32, void* resFile, const char*, const char*, u32 mdlResId, void*, u8 loupeNo,
+                                   int priorityDrawXlu);
+#elif defined(SO_MODEL_CONSTRUCT_INSTANCE_RAW)
+    // MATCH-ONLY (Weapon::attachInstance): the raw declaration above with the ninth argument as the 32-bit value the weapon passes on.
+    virtual void constructInstance(gfSceneRoot::LayerType, u32 flags, bool, u32, void* resFile, const char*, const char*, u32 mdlResId, int, u8 loupeNo,
                                    int priorityDrawXlu);
 #else
     virtual void constructInstance(gfSceneRoot::LayerType, u32 flags, bool, s8, nw4r::g3d::ResFile, const char*, const char*, s16 mdlResId, void*, u8 loupeNo, int
@@ -192,7 +204,11 @@ public:
     virtual bool removeAnmObj(nw4r::g3d::ScnMdlSimple::AnmObjType type);
     virtual bool setOption(u32 option, u32 value);
     virtual bool getResMdl(nw4r::g3d::ResMdl* resMdl);
+#ifdef SO_MODEL_LOUPE_NO_UNSIGNED
+    virtual u8 getLoupeNo(); // opt-in: the original returns the loupe number unsigned
+#else
     virtual s8 getLoupeNo();
+#endif
     virtual void setLoupeNo(s8);
     virtual void setVisibility(bool visibility);
     virtual void setVisibility(bool visibility, bool);

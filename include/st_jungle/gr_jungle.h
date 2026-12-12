@@ -39,7 +39,6 @@ static inline float grJungleClamp(float value, float low, float high) {
 }
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // The base ground of the stage. The grounds that move have the state (the step of their sequence) and a timer.
 class grJungle : public grYakumono {

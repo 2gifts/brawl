@@ -120,6 +120,7 @@ public:
     virtual bool chechEventRule();
 
     bool m_started;  // 0x10
+    int unk14;       // 0x14 HYPOTHESIS: the constructor leaves it alone; m_order sits at 0x18
     int m_order[4];  // 0x18: the camera cuts in a shuffled order
     u32 unk28;
     int unk2C;

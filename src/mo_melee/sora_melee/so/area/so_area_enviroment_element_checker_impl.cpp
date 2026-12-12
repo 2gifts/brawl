@@ -4,9 +4,6 @@
 #include <st/st_area_manager.h>
 #include <types.h>
 
-// stAreaManager::getWater (the map name); src/mo_melee/sora_melee/ft/ft_status_uniq_process_swim.cpp calls it by this stand-in name.
-extern "C" int fn_27_22B3B8(stAreaManager* manager, u32 areaId, stWaterData* water);
-
 void soAreaEnviromentElementCheckerImpl::check(soModuleAccesser* accesser) {
     int count = accesser->getAreaModule().getAreaContactCount(-1);
     for (int index = 0; index < count; index++) {
@@ -42,7 +39,7 @@ void soAreaEnviromentElementCheckerImpl::check(soModuleAccesser* accesser) {
 
 float soAreaEnviromentElementCheckerImpl::getWaterSurfaceY() {
     stWaterData water;
-    if (fn_27_22B3B8(stAreaManager::getInstance(), m_waterAreaId, &water) == 1u) {
+    if (stAreaManager::getInstance()->getWater(m_waterAreaId, &water) == 1u) {
         return water.m_swimHeight;
     }
     return 0.0f;

@@ -379,7 +379,7 @@ public:
     virtual void action(u32, float);
     virtual void setGlowAttack(int glowAttack);
     virtual int getGlowAttack();
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
@@ -412,7 +412,12 @@ public:
     void warp(Vec3f* pos);
     void setVanishMode(bool);
     void setRenderPriority(u8 priority); // Added locally: sora_melee 0x28E7B4 (st_heal)
+#ifdef IT_SEND_TOUCH_MESSAGE_U8
+    // The touch result is a byte that callers switch on (it_customizer reads 1 and 2).
+    u8 sendTouchMessage(int taskId, Vec3f* pos, float);
+#else
     bool sendTouchMessage(int taskId, Vec3f* pos, float);
+#endif
 
     // Members implemented in mo_melee/sora_melee/it/it_item.cpp.
     itKind getItKind();
@@ -507,7 +512,7 @@ public:
     virtual void onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 #endif
     virtual void onNotifyEventCollisionAttackCheck(BaseItem* item, int hitTaskId);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual void onNotifyEventLink(BaseItem* item, void* unk1, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
     virtual bool onNotifyEventCaptureStatus(BaseItem* item); // TODO

@@ -5,6 +5,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <gm/gm_global.h>
 #include <gr/gr_calc_world_callback.h>
@@ -325,7 +326,7 @@ void grVillageBalloon::setHit() {
 // A fighter hit the balloon: the time it stays is shortened by the damage.
 void grVillageBalloon::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     m_wait -= amount;
     if (m_wait < 0.0f) {
         m_wait = 0.0f;

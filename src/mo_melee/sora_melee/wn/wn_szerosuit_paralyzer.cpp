@@ -3,6 +3,7 @@
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define FT_MODULE_BUILDER
 #define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the weak anim cmd sub builder constructor is emitted after the module builders
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode (wn/zelda/wn_zelda_lighting_bow.h)
 #define WN_ARTICLE_BUILDER_DTOR_IN_CLASS // the module accesser builder destructor is a weak function of its own here
 #define WN_WEAPON_NO_COMMON_ENERGIES // no kinetic module, so the weapon builder adds no energies
@@ -48,6 +49,10 @@ inline soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rat
 // Registers the Zero Suit paralyzer article class (kind 98) in the class info table during static initialization.
 wnClassInfoImpl<98, wnSZerosuitParalyzer, wnSZerosuitParalyzerData> g_wnSZerosuitParalyzerClassInfo;
 
+// BYTES: the original emits the weapon builder destructor right after the article constructor, before the destructors it
+// calls (the explicit instantiation fixes its point of instantiation, as in the Peach Toad unit).
+template wnWeaponBuilder<wnSZerosuitParalyzerModuleAccesserBuildConfig>::~wnWeaponBuilder();
+
 wnSZerosuitParalyzer::wnSZerosuitParalyzer(s32 articleId, const wnArticleBuildInfo& info, const wnSZerosuitParalyzerData* data) :
     wnWeaponBuilder<wnSZerosuitParalyzerModuleAccesserBuildConfig>(
         "SZerosuitParalyzer", articleId, info,
@@ -61,12 +66,6 @@ wnSZerosuitParalyzer::wnSZerosuitParalyzer(s32 articleId, const wnArticleBuildIn
 
 // The unit keeps the weak constructors of its twenty-motion motion builder and of its status builder.
 typedef wnSZerosuitParalyzerModuleAccesserBuildConfig SpBC;
-// BYTES: the original addresses each singleton's destructor-chain record by its own address (no pooled anchor).
-#pragma push
-#pragma pool_data off
-template soMotionModuleBuilder<SpBC::MotionModuleBuildConfig>::soMotionModuleBuilder(soModuleAccesser*, void*);
-#pragma pop
-template soStatusModuleBuilder<SpBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
 
 // BYTES: the .text order of the original unit is the article constructor (with its weak copies), the parameter accesser
 // destructor, getModuleAccesser, the module accesser builder constructor, then the article members.
@@ -74,6 +73,15 @@ inline wnSZerosuitParalyzerParamAccesser::~wnSZerosuitParalyzerParamAccesser() {
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSZerosuitParalyzerModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+template <>
+wnAnimCmdModuleSubBuilder<SpBC::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 
 void wnSZerosuitParalyzer::activate(int founderTaskId, int resourceId, int team) {
     Vec3f origin(0.0f, 0.0f, 0.0f);

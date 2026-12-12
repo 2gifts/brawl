@@ -85,6 +85,8 @@ public:
     u8 m_collMaterialType;
     char _53;
     union {
+        // HYPOTHESIS: the whole flag halfword, tested by ShapeFlagId bit (getCorrectPos reads it as one u16).
+        u16 m_bits;
         struct {
             bool : 1;
             bool : 1;
@@ -182,7 +184,7 @@ public:
     void enable();
     void unable();
     void setFlag(int flag, bool set);
-    void setSafePos(Vec2f* pos);
+    void setSafePos(const Vec2f* pos);
     void setSpeed(Vec2f* speed);
     void setTracerType(bool type);
     void attach(u8 kind);

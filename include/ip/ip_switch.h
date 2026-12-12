@@ -26,7 +26,22 @@ public:
         u8 unk2 : 1;
         u8 unk1 : 1;
         u8 unk0 : 1;
-    } m_flags;
+    };
+    // The same byte as bool bit fields: the scene sequences set unk7 through it (the compiler emits a plain or).
+    struct BoolFlags {
+        bool unk7 : 1;
+        bool unk6 : 1;
+        bool skipFirstRecord : 1;
+        bool playbackSuspended : 1;
+        bool nullNetworkOutput : 1;
+        bool unk2 : 1;
+        bool unk1 : 1;
+        bool unk0 : 1;
+    };
+    union {
+        Flags m_flags;
+        BoolFlags m_boolFlags;
+    };
     u8 m_excludedPlayer;
     u8 unk26;
     bool m_networkOutputStarted;

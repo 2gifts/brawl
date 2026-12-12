@@ -5,6 +5,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
@@ -133,7 +134,7 @@ void grEarthOniyon::updateMove(float deltaFrame) {
             m_timer = 0.0f;
         }
         if (m_yakumono != NULL) {
-            fn_27_2637E8(m_yakumono, 0, 2, 0);
+            m_yakumono->setHitStatus(0, 2, 0);
         }
         switch (m_state) {
         case 0:
@@ -199,7 +200,7 @@ void grEarthOniyon::updateMove(float deltaFrame) {
                 requestTakeOff();
             } else {
                 if (m_yakumono != NULL) {
-                    fn_27_2637E8(m_yakumono, 0, 0, 0);
+                    m_yakumono->setHitStatus(0, 0, 0);
                 }
                 if (m_frameCount <= getMotionFrame(0)) {
                     if (m_motion == 0) {
@@ -615,7 +616,7 @@ bool grEarthOniyon::isTakeOff() {
 // stage) that hits it makes the items.
 void grEarthOniyon::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     m_hp = m_hp - amount;
     if (m_hp < 0.0f) {
         m_hp = 0.0f;

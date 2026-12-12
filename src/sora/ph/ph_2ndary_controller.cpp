@@ -82,6 +82,30 @@ ph2ndary2Controller::~ph2ndary2Controller() {
     m_controller[1] = nullptr;
 }
 
+// Builds the controller's node lines from the owner model (ph_2ndary_container.o).
+class ph2ndaryContainer {
+public:
+    ph2ndaryContainer(void* owner, ph2ndaryController* controller);
+};
+
+extern ph2ndaryController* lbl_805A0268;
+
+ph2ndaryController::ph2ndaryController(void* owner, int a, int b)
+    : unk0C(0), unk0D(0), unk0E(0), unk0F(0), unk10(0), unk11(0), unk14(0.0f), unk18(1.0f), unk1C(0), unk20(0), unk24(-1),
+      unk28(b), unk2C(-1), unk30(0), unk34(0), unk38(a), m_gravity(1.0f), m_active(0), unk41(0), unk42(0), unk43(0),
+      m_lastVelocity(Vec3f(0.0f, 0.0f, 0.0f)), unk50(0.0f), unk54(0), unk55(0), unk56(0), unk57(0), unk58(0),
+      unk59(0), unk5A(0), unk5B(0), m_winding(0), unk5D(0), unk5E(0), unk60(0.0f), unk64(0), m_waver(0), m_sleep(0),
+      unkC9(0), m_awake(0), m_awakeIndex(0),
+      unkE8(0), unkE9(0), m_weaponScale(1.0f) {
+    lbl_8049DEC8[0]->create2ndaryWorld();
+    ph2ndaryContainer container(owner, this);
+    if (lbl_805A0268 == nullptr) {
+        lbl_805A0268 = this;
+    }
+    PSMTXIdentity(m_vectorMtx1);
+    PSMTXIdentity(m_vectorMtx2);
+}
+
 void ph2ndaryController::calacCallBackTimingCFor2ndary(int a, int b, int c, int d) {
     ph2ndaryMain(a, b, d, 0, -1, c);
 }
@@ -106,6 +130,73 @@ int ph2ndaryController::get2ndaryLastNode(u32* nodes, nw4r::g3d::ResMdl resMdl) 
                 count++;
             }
         }
+    }
+    return count;
+}
+
+int ph2ndary2Controller::get2ndaryLastNode(u32* nodes, nw4r::g3d::ResMdl resMdl) {
+    int count = 0;
+    if (m_controller[0]->unk20) {
+        if (m_controller[0]->unk0D) {
+            for (int i = m_controller[0]->m_lines.getSize() - 1; i >= 0; i--) {
+                if (m_controller[0]->m_lines[i]->m_array.m_size == 0) {
+                    nodes[count] = i < m_controller[0]->m_lines.getSize()
+                        ? m_controller[0]->m_lines[i]->m_id
+                        : m_controller[0]->m_lines[m_controller[0]->m_lines.getSize() - 1]->m_id;
+                    count++;
+                }
+            }
+        } else {
+            for (int i = m_controller[0]->m_lines.getSize() - 1; i >= 0; i--) {
+                if (m_controller[0]->m_lines[i]->m_array.m_size == 0) {
+                    nw4r::g3d::ResNode node = resMdl.GetResNode(m_controller[0]->m_lines[i]->m_nodeName);
+                    nodes[count] = node.IsValid() ? node.ptr()->m_nodeIndex : 0;
+                    count++;
+                }
+            }
+        }
+    } else {
+        int last = m_controller[0]->m_lines.getSize() - 1;
+        if (m_controller[0]->unk0D) {
+            nodes[count] = last < m_controller[0]->m_lines.getSize()
+                ? m_controller[0]->m_lines[last]->m_id
+                : m_controller[0]->m_lines[m_controller[0]->m_lines.getSize() - 1]->m_id;
+        } else {
+            nw4r::g3d::ResNode node = resMdl.GetResNode(m_controller[0]->m_lines[last]->m_nodeName);
+            nodes[count] = node.IsValid() ? node.ptr()->m_nodeIndex : 0;
+        }
+        count++;
+    }
+    if (m_controller[1]->unk20) {
+        if (m_controller[1]->unk0D) {
+            for (int i = m_controller[1]->m_lines.getSize() - 1; i >= 0; i--) {
+                if (m_controller[1]->m_lines[i]->m_array.m_size == 0) {
+                    nodes[count] = i < m_controller[1]->m_lines.getSize()
+                        ? m_controller[1]->m_lines[i]->m_id
+                        : m_controller[1]->m_lines[m_controller[1]->m_lines.getSize() - 1]->m_id;
+                    count++;
+                }
+            }
+        } else {
+            for (int i = m_controller[1]->m_lines.getSize() - 1; i >= 0; i--) {
+                if (m_controller[1]->m_lines[i]->m_array.m_size == 0) {
+                    nw4r::g3d::ResNode node = resMdl.GetResNode(m_controller[1]->m_lines[i]->m_nodeName);
+                    nodes[count] = node.IsValid() ? node.ptr()->m_nodeIndex : 0;
+                    count++;
+                }
+            }
+        }
+    } else {
+        int last = m_controller[1]->m_lines.getSize() - 1;
+        if (m_controller[1]->unk0D) {
+            nodes[count] = last < m_controller[1]->m_lines.getSize()
+                ? m_controller[1]->m_lines[last]->m_id
+                : m_controller[1]->m_lines[m_controller[1]->m_lines.getSize() - 1]->m_id;
+        } else {
+            nw4r::g3d::ResNode node = resMdl.GetResNode(m_controller[1]->m_lines[last]->m_nodeName);
+            nodes[count] = node.IsValid() ? node.ptr()->m_nodeIndex : 0;
+        }
+        count++;
     }
     return count;
 }
@@ -152,6 +243,161 @@ int ph2ndaryController::get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMdl
         }
     }
     return count;
+}
+
+int ph2ndary2Controller::get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMdl) {
+    int count = 0;
+    if (!m_controller[0]->unk0D) {
+        return 0;
+    }
+    int type = m_controller[0]->m_active;
+    if (type == 0) {
+        return 0;
+    }
+    if (type == 2) {
+        return 0;
+    }
+    if (m_controller[0]->m_lines.getSize() == 9 && m_controller[0]->m_lines[7]->unk1F0 == 0x67) {
+        return 0;
+    }
+    if (m_controller[0]->m_lines.getSize() == 11 && m_controller[0]->m_lines[10]->unk1F0 == 0x69) {
+        return 0;
+    }
+    if (m_controller[0]->m_lines.getSize() == 9 && m_controller[0]->m_lines[8]->unk1F0 == 0x65) {
+        return 0;
+    }
+    int i;
+    int mode = m_controller[0]->unk57;
+    if (mode != 5) {
+        if (m_controller[0]->unk42 > m_controller[0]->m_lines.getSize()) {
+            return 0;
+        }
+        int skip;
+        if (type == 1 && mode == 0 && m_controller[0]->unk50 != 0.0f) {
+            skip = 2;
+        } else {
+            skip = 1;
+        }
+        for (i = 0; i < m_controller[0]->m_lines.getSize() - m_controller[0]->unk43 - skip; i++) {
+            nodes[count++] = i < m_controller[0]->m_lines.getSize()
+                ? m_controller[0]->m_lines[i]->m_id
+                : m_controller[0]->m_lines[m_controller[0]->m_lines.getSize() - 1]->m_id;
+            if (m_controller[0]->m_waver) {
+                count = get2ndaryUndispNodeSamus(m_controller[0], i, count, nodes, resMdl);
+            }
+        }
+        for (; i < m_controller[0]->m_lines.getSize(); i++) {
+            if (m_controller[0]->m_lines[i]->m_winding) {
+                nodes[count++] = i < m_controller[0]->m_lines.getSize()
+                    ? m_controller[0]->m_lines[i]->m_id
+                    : m_controller[0]->m_lines[m_controller[0]->m_lines.getSize() - 1]->m_id;
+                if (m_controller[0]->m_waver) {
+                    count = get2ndaryUndispNodeSamus(m_controller[0], i, count, nodes, resMdl);
+                }
+            }
+        }
+        return count;
+    }
+    for (int j = 0; j < m_controller[1]->m_lines.getSize(); j++) {
+        bool notFound = true;
+        if (m_controller[1]->m_lines[j]->m_block && 0.0f == m_controller[1]->m_lines[j]->unkB0) {
+            notFound = false;
+            nodes[count++] = j < m_controller[1]->m_lines.getSize()
+                ? m_controller[1]->m_lines[j]->m_id
+                : m_controller[1]->m_lines[m_controller[1]->m_lines.getSize() - 1]->m_id;
+        }
+        // MATCH-ONLY: the previous line is read relative to the address of line j, as the original does.
+        if (notFound && m_controller[1]->m_winding && j != 0 && (&m_controller[1]->m_lines[j])[-1]->m_winding) {
+            notFound = false;
+            nodes[count++] = j < m_controller[1]->m_lines.getSize()
+                ? m_controller[1]->m_lines[j]->m_id
+                : m_controller[1]->m_lines[m_controller[1]->m_lines.getSize() - 1]->m_id;
+        }
+        if (!notFound && m_controller[0]->m_waver) {
+            count = get2ndaryUndispNodeSamus(m_controller[0], m_controller[1]->m_lines.getSize() - 1 - j, count, nodes,
+                                             resMdl);
+        }
+    }
+    return count;
+}
+
+int ph2ndary2Controller::get2ndaryUndispNodeSamus(ph2ndaryController* controller, int index, int count, u32* nodes,
+                                                  nw4r::g3d::ResMdl resMdl) {
+    nw4r::g3d::ResNode node = resMdl.GetResNode(index < controller->m_lines.getSize()
+        ? controller->m_lines[index]->m_id
+        : controller->m_lines[controller->m_lines.getSize() - 1]->m_id);
+    if (node.IsValid()) {
+        nw4r::g3d::ResNode child = node.GetChildNode();
+        if (child.IsValid()) {
+            u32 id = child.IsValid() ? child.ptr()->m_id : 0;
+            int i;
+            for (i = index + 1; i < controller->m_lines.getSize(); i++) {
+                nw4r::g3d::ResNode other = resMdl.GetResNode(i < controller->m_lines.getSize()
+                    ? controller->m_lines[i]->m_id
+                    : controller->m_lines[controller->m_lines.getSize() - 1]->m_id);
+                if (id == (other.IsValid() ? other.ptr()->m_id : 0)) {
+                    break;
+                }
+            }
+            if (i == controller->m_lines.getSize()) {
+                nodes[count++] = child.GetID();
+            }
+            u32* out = &nodes[count];
+            while ((child = child.GetNextSibling()).IsValid()) {
+                u32 siblingId = child.IsValid() ? child.ptr()->m_id : 0;
+                for (i = index + 1; i < controller->m_lines.getSize(); i++) {
+                    nw4r::g3d::ResNode other = resMdl.GetResNode(i < controller->m_lines.getSize()
+                        ? controller->m_lines[i]->m_id
+                        : controller->m_lines[controller->m_lines.getSize() - 1]->m_id);
+                    if (siblingId == (other.IsValid() ? other.ptr()->m_id : 0)) {
+                        break;
+                    }
+                }
+                if (i == controller->m_lines.getSize()) {
+                    *out++ = child.GetID();
+                    count++;
+                }
+            }
+        }
+        if (index == controller->m_lines.getSize() - 1) {
+            nw4r::g3d::ResNode first = node.GetChildNode();
+            if (first.IsValid()) {
+                nw4r::g3d::ResNode sibling = first.GetNextSibling();
+                if (sibling.IsValid()) {
+                    nodes[count++] = sibling.GetID();
+                }
+            }
+        }
+    }
+    return count;
+}
+
+extern u8 lbl_8059DC00;
+
+void ph2ndaryController::initCallBack(const nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
+    for (int i = 0; i < m_lines.getSize(); i++) {
+        const char* name = m_lines[i]->m_nodeName;
+        u8 enabled = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[1] : 0;
+        if (enabled) {
+            nw4r::g3d::ResNode node = resMdl.GetResNode(name);
+            m_lines[i]->m_id = node.IsValid() ? node.ptr()->m_nodeIndex : 0;
+        } else {
+            nw4r::g3d::ResNode node = resMdl.GetResNode(name);
+            m_lines[i]->m_id = node.IsValid() ? node.ptr()->m_nodeIndex : 0;
+        }
+        if (m_lines[i]->unk1A8) {
+            unk2C = i;
+        }
+        if (m_lines[i]->m_array.m_size == 0) {
+            unk30 = i;
+        }
+        if (m_lines[i]->unkB0 == 0.0f) {
+            unkCC.pushBack(i);
+            m_sleepFlags.pushBack(lbl_8059DC00);
+        }
+    }
+    unk42 = m_lines.getSize();
+    unk43 = m_lines.getSize();
 }
 
 int ph2ndaryController::getWeaponLineCount() {
@@ -300,12 +546,12 @@ void ph2ndaryController::setSleep(bool sleep) {
         return;
     }
     if (sleep && !m_sleep) {
-        for (int i = 0; i < m_sleepFlagCount; i++) {
+        for (int i = 0; i < m_sleepFlags.getSize(); i++) {
             m_sleepFlags[i] = 1;
         }
     }
     if (!sleep) {
-        for (int i = 0; i < m_sleepFlagCount; i++) {
+        for (int i = 0; i < m_sleepFlags.getSize(); i++) {
             m_sleepFlags[i] = 0;
         }
     }
@@ -336,10 +582,10 @@ void ph2ndary2Controller::setUndispNode(nw4r::g3d::ScnMdl* scnMdl) {
 
 void ph2ndaryController::initNode(nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
     if (unk20) {
-        if (!unk0F[0]) {
+        if (!unk0F) {
             ph2ndaryWorld* world = lbl_8049DEC8[0]->m_2ndaryWorld;
             unk24 = (world ? world : 0)->addConstraintArray(this, &lbl_8059DC09);
-            unk0F[0] = 1;
+            unk0F = 1;
         }
         if (!unk0D) {
             initCallBack(matrices, resMdl);

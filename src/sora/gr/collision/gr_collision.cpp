@@ -794,7 +794,11 @@ void grCollision::initWorkVtxPos(u16 index, Vec2f* pos) {
 
 void grCollision::setWorkVtxPos(u16 index, Vec2f* pos) {
     grCollVtxPair* pair = &((grCollVtxPair*)m_vtxPositions)[index];
-    pair->pos = *pos;
+    float y;
+    float x = pos->m_x;
+    y = pos->m_y;
+    pair->pos.m_x = x;
+    pair->pos.m_y = y;
 }
 
 void grCollision::copyVtxToPrev() {

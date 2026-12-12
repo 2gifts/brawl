@@ -90,10 +90,15 @@ void hkQuaternion::setFlippedRotation(const hkQuaternion& q) {
     const hkReal ax = (hkReal)fabs(from.x);
     const hkReal ay = (hkReal)fabs(from.y);
     const hkReal az = (hkReal)fabs(from.z);
-    int k = 2;
-    int j = 1;
-    int smallest = 0;
+    // TODO: clean up (97.05: late assignments and the lane pointer pick the integer registers; the final scale
+    // still loads x/y into swapped float registers)
+    int k;
+    int j;
+    int smallest;
     hkReal minAbs = ax;
+    smallest = 0;
+    j = 1;
+    k = 2;
     if (ay < ax) {
         minAbs = ay;
         j = 0;
@@ -104,10 +109,11 @@ void hkQuaternion::setFlippedRotation(const hkQuaternion& q) {
         smallest = 2;
     }
     hkVector4 axis;
-    axis(smallest) = 0.0f;
+    hkReal* p = &axis.x;
+    p[smallest] = 0.0f;
     axis.w = 0.0f;
-    axis(j) = from(k);
-    axis(k) = -from(j);
+    p[j] = from(k);
+    p[k] = -from(j);
     hkReal lenSq = axis.lengthSquared3();
     hkReal inv = 0.0f;
     if (lenSq != inv) {

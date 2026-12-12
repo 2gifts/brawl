@@ -3,7 +3,7 @@
 #include <nw4r/g3d/g3d_anmclr.h>
 #include <types.h>
 
-grVisibleProductionMaterialMotion* grVisibleProductionMaterialMotion::create(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, u32* animIndex) {
+grVisibleProductionMaterialMotion* grVisibleProductionMaterialMotion::create(nw4r::g3d::ScnMdl* sceneModel, gfModelAnimation* modelAnim, const u32* animIndex) {
     return new (Heaps::StageInstance) grVisibleProductionMaterialMotion(sceneModel, modelAnim, animIndex);
 }
 

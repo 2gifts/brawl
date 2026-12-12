@@ -2,6 +2,8 @@
 #include <gf/gf_pad_status.h>
 #include "gf/gf_pad_system.h"
 #include <gm/gm_global.h>
+#include <gm/gm_global_mode_melee.h>
+#include <st/st_global_utility.h>
 #include <revolution/OS/OSTime.h>
 #include <types.h>
 
@@ -594,3 +596,19 @@ void stSetBottonConfig__FP17gmGlobalModeMelee(void* arg0) {
 }
 }
 
+void stGetLocalControllerMask(int* firstPad, u32* mask) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    *firstPad = -1;
+    *mask = 0;
+    for (int i = 0; i < 4; i++) {
+        if (melee->m_playersInitData[i].m_state == 0 && melee->m_playersInitData[i].m_0x3E_7) {
+            int pad = melee->m_playersInitData[i].m_padNo - 1;
+            if (pad >= 0) {
+                if (*firstPad < 0) {
+                    *firstPad = pad;
+                }
+                *mask |= 1 << pad;
+            }
+        }
+    }
+}

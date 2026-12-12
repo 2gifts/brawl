@@ -106,17 +106,13 @@ void ftStatusUniqProcessHammer::initStatus(soModuleAccesser* moduleAccesser) {
 void ftStatusUniqProcessHammer::execStatus(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getStatusModule().getStatusKind() == 0xE0) {
         soKineticEnergyNormal& energy = dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(0));
-        // BYTES: declaration order selects the native registers.
-        soWorkManageModule* work;
-        float target, acceleration, deceleration, speedLimit, speedScale, current;
-        speedScale = ftUtil::getWalkSpeedMul(moduleAccesser);
-        work = &moduleAccesser->getWorkManageModule();
-        speedLimit = soValueAccesser::getConstantFloat(moduleAccesser, 0xC2E, 0);
-        deceleration = soValueAccesser::getConstantFloat(moduleAccesser, 0xBBA, 0);
-        acceleration = soValueAccesser::getConstantFloat(moduleAccesser, 0xBB9, 0);
-        target = soValueAccesser::getConstantFloat(moduleAccesser, 0xBBB, 0);
-        current = work->getFloat(0x21000004);
-        fn_27_165458(moduleAccesser, 0x21000004, current, target, acceleration, deceleration, speedLimit, speedScale);
+        float speedScale = ftUtil::getWalkSpeedMul(moduleAccesser);
+        soWorkManageModule* work = &moduleAccesser->getWorkManageModule();
+        fn_27_165458(moduleAccesser, 0x21000004, work->getFloat(0x21000004),
+                     soValueAccesser::getConstantFloat(moduleAccesser, 0xBBB, 0),
+                     soValueAccesser::getConstantFloat(moduleAccesser, 0xBB9, 0),
+                     soValueAccesser::getConstantFloat(moduleAccesser, 0xBBA, 0),
+                     soValueAccesser::getConstantFloat(moduleAccesser, 0xC2E, 0), speedScale);
         Vec2f speed;
         speed.m_x = moduleAccesser->getWorkManageModule().getFloat(0x21000004);
         speed.m_y = 0.0f;
@@ -132,10 +128,7 @@ void ftStatusUniqProcessHammer::execStatus(soModuleAccesser* moduleAccesser) {
                 soWorkManageModule* work = &moduleAccesser->getWorkManageModule();
                 int maxFrames = soValueAccesser::getConstantInt(moduleAccesser, 0x5A75, 0);
                 holdFrames = maxFrames - work->getInt(0x20000004);
-                Vec3f zero(0.0f, 0.0f, 0.0f);
-                soEffectModule* effect = &moduleAccesser->getEffectModule();
-                Vec3f pos = moduleAccesser->getPostureModule().getPos();
-                effect->req((EfID)0xB, &pos, &zero, 1.0f, 0, -1);
+                moduleAccesser->getEffectModule().req((EfID)0xB, &moduleAccesser->getPostureModule().getPos(), &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, 0, -1);
             }
         }
         if (moduleAccesser->getSituationModule().getKind() == 2) {
@@ -148,7 +141,8 @@ void ftStatusUniqProcessHammer::execStatus(soModuleAccesser* moduleAccesser) {
             }
             if (holdFrames > 0) {
                 int counter = moduleAccesser->getWorkManageModule().getInt(0x20000003);
-                int step = counter + 1;
+                int step = counter;
+                step++;
                 if (step > soValueAccesser::getConstantInt(moduleAccesser, 0x5A76, 0)) {
                     step = 0;
                     moduleAccesser->getWorkManageModule().incInt(0x20000004);

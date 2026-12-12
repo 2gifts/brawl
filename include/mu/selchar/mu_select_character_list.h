@@ -70,6 +70,10 @@ public:
     void close();
 
 private:
+    // Fills the list of the saved names, sorted, and returns how many there are.
+    // HYPOTHESIS: an inline helper (the registers of open need one); the name is not known.
+    inline int sortNames();
+
     // The number of lines of the list.
     int getListNum() {
         int num;
@@ -121,10 +125,10 @@ private:
         bool up = (m_kind == Kind_Name ? -1 : 0) < m_cursor;
         bool down = m_cursor < getLastLine();
         float frame;
-        if (down) {
-            frame = up ? 1.0f : 2.0f;
+        if (up) {
+            frame = down ? 1.0f : 2.0f;
         } else {
-            frame = up ? 3.0f : 0.0f;
+            frame = down ? 3.0f : 0.0f;
         }
         m_base->setFrameVisible(frame);
     }

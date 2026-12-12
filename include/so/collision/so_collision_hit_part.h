@@ -37,7 +37,13 @@ struct soCollisionHitData {
         Vec3f m_endOffsetPos;
         float m_size;
         soCollision::ShapeType m_shapeType : 8;
+#ifdef GR_YAKUMONO_UNIT
+        u8 m_noTargetFlag;
+        u8 m_attribute;
+        char _0x1f;
+#else
         char _0x1d[3];
+#endif
         Height m_height;
         unsigned int m_nodeIndex;
     };
@@ -59,7 +65,7 @@ class soCollisionHitPart {
 
 public:
     // HYPOTHESIS: signatures follow the hit-group calls and the linker map.
-    void setData(soCollisionHitData* data);
+    void setData(const soCollisionHitData* data);
     void setCheckCatch(bool checkCatch);
     void setOpponentCategory(u32 categoryMask, bool enable);
     void setSelfCategory(soCollision::Category category);

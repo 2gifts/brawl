@@ -4,6 +4,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <ai/ai_mgr.h>
 #include <ec/ec_mgr.h>
@@ -21,7 +22,6 @@
 #include <st_pictchat/gr_pictchat_anim.h>
 
 // Yakumono::clearAttackAll (sora_melee, unnamed)
-extern "C" void fn_27_263738(Yakumono* yakumono);
 
 // The attack of the pictures: a sphere on a node of the model, the same one every time (size, power, the way it throws).
 #define PICTCHAT_ATTACK(attack, size, power, vector, effect, fix, add, node, attribute, soundLevel, soundAttr, lrCheck, detection) \
@@ -338,7 +338,7 @@ void grPictchatPict::setHit() {
 
 void grPictchatPict::clearAttackAll() {
     if (m_yakumono != NULL) {
-        fn_27_263738(m_yakumono);
+        m_yakumono->clearAttackAll();
     }
 }
 
@@ -1059,7 +1059,7 @@ void grPictchatPict013::setAttack() {
 }
 
 // The missile is hit: it explodes.
-void grPictchatPict013::onInflict(soCollisionLog* collisionLog, u32 unk1, float unk2) {
+void grPictchatPict013::onInflict(const soCollisionLog* collisionLog, u32 unk1, float unk2) {
     elase();
 }
 

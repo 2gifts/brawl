@@ -67,7 +67,10 @@ class grDxGreensBlockPos : public grDxGreens {
     u8 m_posMade;                      // 0x158
     u8 m_attackOn[30];                 // 0x159 1 = the attack of the block is on
     char _177;
-    float m_posX[30];                  // 0x178 x position of the nodes (for the attacks)
+    union {
+        float m_posX[30];              // 0x178 x position of the nodes (for the attacks)
+        float m_posXGrid[6][5];        // 0x178 the same positions by column and row
+    };
     u8 m_yakumonoMade;                 // 0x1F0
     char _1f1[3];
     soCollisionHitData* m_hitData;               // 0x1F4 the thirty hit spheres (HYPOTHESIS: names)
@@ -77,7 +80,10 @@ class grDxGreensBlockPos : public grDxGreens {
     ykData* m_data;                              // 0x204 the data of the hit Yakumono (the thirty data groups)
     grDxGreensWork* m_workAttack;                // 0x208 the (empty) data of the Yakumono with the attacks
     Yakumono* m_yakumonoAttack;                  // 0x20C the Yakumono with the attacks
-    u32 m_node[30];                    // 0x210 node indices of "BlockN1".."BlockN30" (in the order of the nodes)
+    union {
+        u32 m_node[30];                // 0x210 node indices of "BlockN1".."BlockN30" (in the order of the nodes)
+        u32 m_nodeGrid[6][5];          // 0x210 the same indices by column and row
+    };
 
 public:
     grDxGreensBlockPos(const char* taskName);

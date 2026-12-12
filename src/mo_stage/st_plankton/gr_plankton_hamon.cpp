@@ -18,36 +18,40 @@ void grPlanktonHamonScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* obje
 }
 
 // Sets the two tev colors of the material of the ripple.
+// Only at the material calculation timing (4); the case list (2 and 3 as well) gives the
+// target's compare tree. NONMATCHING: the two color calls compute this after the color copy's address in the target.
 void grPlanktonHamonScnObjCallBack::ExecCallback_CALC_MAT(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info) {
-    nw4r::g3d::ScnMdl* scnMdl = static_cast<nw4r::g3d::ScnMdl*>(object);
-    if (scnMdl != NULL && timing != 3 && timing > 2 && timing < 5) {
-        nw4r::g3d::ResMatTevColor tevColor;
+    if (object == NULL) {
+        return;
+    }
+    switch (timing) {
+    case 4: {
+        nw4r::g3d::ScnMdl* scnMdl = static_cast<nw4r::g3d::ScnMdl*>(object);
+        nw4r::g3d::ResMdl model;
         nw4r::g3d::ResMat mat;
-        nw4r::g3d::ResMdl model = scnMdl->m_resMdl;
-        if (model.IsValid()) {
-            mat = model.GetResMat(sHamonMaterial);
-            if (mat.IsValid()) {
-                nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
-                tevColor = access.GetResMatTevColor(0);
-                if (tevColor.IsValid()) {
-                    GXColor color;
-                    GXColor* source = m_color[0];
-                    color.r = source->r;
-                    color.g = source->g;
-                    color.b = source->b;
-                    color.a = source->a;
-                    tevColor.GXSetTevColor(GX_TEVREG1, color);
-                    source = m_color[1];
-                    color.r = source->r;
-                    color.g = source->g;
-                    color.b = source->b;
-                    color.a = source->a;
-                    tevColor.GXSetTevColor(GX_TEVREG2, color);
-                    tevColor.DCStore(false);
-                    mat.DCStore(false);
+        nw4r::g3d::ResMatTevColor tevColor;
+        if (scnMdl != NULL) {
+            model = scnMdl->m_resMdl;
+            if (model.IsValid()) {
+                mat = model.GetResMat(sHamonMaterial);
+                if (mat.IsValid()) {
+                    nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
+                    tevColor = access.GetResMatTevColor(0);
+                    if (tevColor.IsValid()) {
+                        tevColor.GXSetTevColor(GX_TEVREG0, *m_color[0]);
+                        tevColor.GXSetTevColor(GX_TEVREG1, *m_color[1]);
+                        tevColor.DCStore(false);
+                        mat.DCStore(false);
+                    }
                 }
             }
         }
+        break;
+    }
+    case 2:
+        break;
+    case 3:
+        return;
     }
 }
 
@@ -90,8 +94,7 @@ grPlanktonHamon::grPlanktonHamon(const char* taskName) : grPlankton(taskName) {
 
 grPlanktonHamon::~grPlanktonHamon() {
     if (m_sceneModels[0] != NULL) {
-        // HYPOTHESIS: the callback of the scene model is taken off (offset 0xd4 of the scene model)
-        *reinterpret_cast<void**>(reinterpret_cast<u8*>(m_sceneModels[0]) + 0xD4) = NULL;
+        m_sceneModels[0]->SetScnObjCallback(NULL);
     }
 }
 
@@ -159,13 +162,10 @@ void grPlanktonHamon::updateCallBack(float deltaFrame) {
                 scnMdl->EnableScnMdlCallbackTiming(1);
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
                 m_scnObjCallback.SetCallBackCondition(scnMdl);
-                *reinterpret_cast<void**>(reinterpret_cast<u8*>(scnMdl) + 0xD4) = &m_scnObjCallback;
+                scnMdl->SetScnObjCallback(&m_scnObjCallback);
             }
             if (m_hamon != NULL) {
-                grNodeCallbackData* data = &calcWorldCallBack->m_nodeCallbackDatas[0];
-                data->m_pos.m_x = m_hamon->m_x;
-                data->m_pos.m_y = m_hamon->m_y;
-                data->m_pos.m_z = 0.0f;
+                calcWorldCallBack->m_nodeCallbackDatas[0].m_pos.set(m_hamon->m_x, m_hamon->m_y, 0.0f);
                 m_scnObjCallback.setColor(0, &m_color1);
                 m_scnObjCallback.setColor(1, &m_color2);
             }

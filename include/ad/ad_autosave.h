@@ -19,6 +19,7 @@ class adAutoSave : public gfTask {
         };
     };
 public:
+    adAutoSave() : gfTask("advAutoSave", Category_None, 0xE, 6, true) {}
     virtual void processDefault();
     virtual void init();
     virtual ~adAutoSave();

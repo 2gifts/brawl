@@ -389,7 +389,13 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
     HK_TIMER_BEGIN("rcCylinder");
     {
         hkVector4 offset;
-        offset.setCross(m_perpendicular2, m_perpendicular1);
+        {
+            hkReal cz, cy, cx;
+            cx = m_perpendicular2.y * m_perpendicular1.z - m_perpendicular2.z * m_perpendicular1.y;
+            cy = m_perpendicular2.z * m_perpendicular1.x - m_perpendicular2.x * m_perpendicular1.z;
+            cz = m_perpendicular2.x * m_perpendicular1.y - m_perpendicular2.y * m_perpendicular1.x;
+            offset.set(cx, cy, cz, 0.0f);
+        }
         offset.mul4(m_radius);
         hkVector4 start;
         start.setAdd4(m_vertexA, offset);

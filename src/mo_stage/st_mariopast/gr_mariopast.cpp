@@ -18,16 +18,7 @@ grMarioPast::~grMarioPast() {
 
 // ---- Bg ----
 
-grMarioPastBg* grMarioPastBg::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grMarioPastBg* ground = new (Heaps::StageInstance) grMarioPastBg(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
-}
-
-grMarioPastBg::grMarioPastBg(const char* taskName) : grMarioPast(taskName) {
+inline grMarioPastBg::grMarioPastBg(const char* taskName) : grMarioPast(taskName) {
     m_frameLocator = NULL;
     m_posGimmick = NULL;
     memset(m_node, 0, sizeof(m_node));
@@ -39,6 +30,15 @@ grMarioPastBg::grMarioPastBg(const char* taskName) : grMarioPast(taskName) {
     m_sndId[3] = -1;
     m_sndId[4] = -1;
     m_sndId[5] = -1;
+}
+
+grMarioPastBg* grMarioPastBg::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grMarioPastBg* ground = new (Heaps::StageInstance) grMarioPastBg(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
 }
 
 grMarioPastBg::~grMarioPastBg() {
@@ -211,16 +211,7 @@ void grMarioPastBg::updateCallBack(float deltaFrame) {
 
 // ---- BgLocator ----
 
-grMarioPastBgLocator* grMarioPastBgLocator::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grMarioPastBgLocator* ground = new (Heaps::StageInstance) grMarioPastBgLocator(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
-}
-
-grMarioPastBgLocator::grMarioPastBgLocator(const char* taskName) : grMarioPast(taskName) {
+inline grMarioPastBgLocator::grMarioPastBgLocator(const char* taskName) : grMarioPast(taskName) {
     m_frameLocator = NULL;
     m_posGimmick = NULL;
     m_stage = 0;
@@ -230,6 +221,15 @@ grMarioPastBgLocator::grMarioPastBgLocator(const char* taskName) : grMarioPast(t
     m_node[3] = 0;
     m_node[4] = 0;
     m_node[5] = 0;
+}
+
+grMarioPastBgLocator* grMarioPastBgLocator::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grMarioPastBgLocator* ground = new (Heaps::StageInstance) grMarioPastBgLocator(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
 }
 
 grMarioPastBgLocator::~grMarioPastBgLocator() {

@@ -19,7 +19,12 @@ public:
     virtual void* GetTypeObj();
     virtual char* GetTypeName();
     virtual void ForEach();
+#ifdef G3D_SCN_GROUP_SCN_OBJ_OPTION
+    // The nw4r signature (opt-in, so the units that use the old declaration keep it).
+    virtual bool SetScnObjOption(u32 option, u32 value);
+#else
     virtual void SetScnObjOption();
+#endif
     virtual int GetScnObjOption();
     virtual void GetValueForSortOpa();
     virtual void GetValueForSortXlu();

@@ -182,6 +182,30 @@ bool ftDedede::activeArticle(wnDededeStar* weapon, soModuleAccesser* acc) {
     return false;
 }
 
+// The follower is thrown from the model node "RHaveN" at the depth of the ground; the work flag 0x22000014 scales the
+// throw speed and 0x22000016 throws it as the final follower.
+bool ftDedede::shootArticle(wnDededeFollower* weapon, soModuleAccesser* acc) {
+    const char* nodeName = "RHaveN";
+    soModelModule* model = &acc->getModelModule();
+    Vec3f pos;
+    pos = model->getNodeGlobalPosition(model->getNodeId(nodeName), false);
+    pos.m_z = acc->getGroundModule().getZ();
+    bool isFinal = false;
+    if (acc->getWorkManageModule().isFlag(0x22000016)) {
+        isFinal = true;
+    }
+    float speed;
+    if (acc->getWorkManageModule().isFlag(0x22000014)) {
+        speed = soValueAccesser::getConstantFloat(acc, 0xFAA, 0) * soValueAccesser::getConstantFloat(acc, 0xFAB, 0);
+    } else {
+        speed = soValueAccesser::getConstantFloat(acc, 0xFAA, 0);
+    }
+    float value = acc->getWorkManageModule().getFloat(0x21000004);
+    weapon->toShoot(&pos, acc->getPostureModule().getLr(), speed, value, isFinal);
+    return true;
+}
+
+
 bool ftDedede::notifyEventCollisionSearchCheck() {
     if (ftDededeTransactor::getInstance()->notifyEventCollisionSearchCheck(m_moduleAccesser) == true) {
         return true;
@@ -406,7 +430,7 @@ template <> struct ftDededeArticleActivator<wnDededeStarmissile> {
     }
 };
 template <> struct ftDededeArticleActivator<wnDededeWaddledooBeam> {
-    static bool activate(wnDededeWaddledooBeam* weapon, soModuleAccesser* acc) { return ftDedede::activeArticle3(weapon, acc); }
+    static bool activate(wnDededeWaddledooBeam* weapon, soModuleAccesser* acc) { return wnDededeFollower::activeArticle(weapon, acc); }
 };
 template <> struct ftDededeArticleActivator<wnDededeFollower> {
     static bool activate(wnDededeFollower* weapon, soModuleAccesser* acc) { return ftDedede::activeArticle2(weapon, acc); }
@@ -598,7 +622,7 @@ void* __dt__17soArticleOperatorFv(void* p, s16 flags) { if (p != 0 && flags > 0)
 void* __dt__18soArticleGeneratorFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 } // extern "C"
 
-void ftDedede::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftDedede::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     switch (statusKind) {
     case 0x115: {
         soLinkEventArgs eventArgs(0x83a);

@@ -81,7 +81,7 @@ class wnSamusCShot : public wnWeaponBuilder<wnSamusCShotModuleAccesserBuildConfi
 #endif
 public:
     wnSamusCShot(s32 articleId, const wnArticleBuildInfo& info, const wnSamusCShotData* data);
-#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT) && !defined(WN_SAMUS_DTOR_OUT_OF_LINE)
     virtual ~wnSamusCShot() { }
 #else
     virtual ~wnSamusCShot();

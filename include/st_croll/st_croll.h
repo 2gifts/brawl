@@ -273,10 +273,10 @@ public:
     struct Coin {
         float m_age;                // 0x00
         float m_life;               // 0x04
-        Vec3f m_pos;                // 0x08
+        nw4r::math::VEC3 m_pos;     // 0x08
         float m_angle;              // 0x14
         float m_frame;              // 0x18
-        Vec3f m_vel;                // 0x1C
+        nw4r::math::VEC3 m_vel;     // 0x1C
         float m_spin;               // 0x28
         float m_frameSpeed;         // 0x2C
         float m_scale;              // 0x30
@@ -298,9 +298,16 @@ public:
     GXTlutObj m_digitTlut[12];      // 0x1A4
     void* m_matTex[10];             // 0x234 the texture coordinates of the ten digit slots
     void* m_matClr[10];             // 0x25C the colors of the ten digit slots
-    u32 m_coinUsed[16];             // 0x284 one bit for each coin of the pool
-    Coin m_coins[CoinMax];          // 0x2C4
-    int m_coinCount;                // 0x6AC4
+    // HYPOTHESIS: the coins are kept in their own pool (updateCoin addresses them from the start of the pool)
+    struct CoinPool {
+        u32 m_used[16];             // 0x00 one bit for each coin of the pool
+        Coin m_coins[CoinMax];      // 0x40
+        int m_count;                // 0x6840
+
+        void update(float deltaFrame);
+        void free(int index);
+    };
+    CoinPool m_coinPool;            // 0x284
     GXTexObj m_coinTex;             // 0x6AC8
     GXTlutObj m_coinTlut;           // 0x6AE8
     u8 m_fillId;                    // 0x6AF4
@@ -319,6 +326,8 @@ public:
     Coin* allocCoin();
     void freeCoin(int index);
     void setDigits(const int* digits);
+    // HYPOTHESIS: reset and update share this fade to black (the three copies keep the same stack layout)
+    void fadeOut(float frames);
 };
 
 }  // namespace SoraCharacterRoll

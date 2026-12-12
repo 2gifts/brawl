@@ -11,6 +11,7 @@
 #include <st/st_trigger.h>
 #include <types.h>
 #include <gf/gf_camera.h>
+#include <cm/cm_controller_ai.h>
 
 void stMelee::setPlayerPositionIndexSerial() {
     m_playerPositionIndex[0] = 0;
@@ -490,3 +491,14 @@ extern "C" void fn_27_23A074(S* s, int mode, Color* c) {
 }
 }
 
+
+void stMelee::resetCameraLimitRange() {
+    cmAIController* camera = g_cmAIController;
+    if (camera) {
+        camera->unk94_02 = 0;
+        camera->unk188.m_left = -3.4028235e38f;
+        camera->unk188.m_right = 3.4028235e38f;
+        camera->unk188.m_up = 3.4028235e38f;
+        camera->unk188.m_down = -3.4028235e38f;
+    }
+}

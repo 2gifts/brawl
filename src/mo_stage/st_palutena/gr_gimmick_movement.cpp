@@ -1,3 +1,8 @@
+#define MT_VEC3F_LENGTH_SQ_INLINE // the travelled length reads the difference through Vec3f::lengthSq (z + (x + y))
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+#define MT_VEC3F_LENGTH_SQ_INLINE
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
 #include <memory.h>
@@ -36,8 +41,8 @@ void grGimmickMovement::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerTyp
 // Moves the gimmick from the start to the goal point: either with a speed (state 2: the speed grows by the acceleration) or
 // in a given time (state 3: the position follows a sine or a cosine curve); when it arrives (state 4) it rests again.
 // BYTES: the early return (not a guarded assignment) gives the original branch layout; same form as Vec2f::length.
-// TODO(match): updateMove still differs in the stack layout (the original keeps the difference vector in its own slot,
-// frame 0xD0 against our 0xA0) and the register of this / the constant pool pointer.
+// TODO(match): updateMove still differs in the float registers of the copy of the sum into next, of the length of the
+// scaled difference and of the second paired-single sum (REGPERM).
 static inline float lengthFromSquare(float lengthSq) {
     if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
         return 0.0f;
@@ -53,11 +58,13 @@ void grGimmickMovement::updateMove(float deltaFrame) {
     }
     switch (m_state) {
     case 2: {
+        float moved = m_dist * deltaFrame;
         float step = m_data->m_accel * deltaFrame;
-        float moved = m_dist * deltaFrame + step;
         m_dist = m_dist + step;
-        Vec3f current = getPos();
-        Vec3f diff = m_data->m_goal - current;
+        moved += step;
+        Vec3f diff;
+        Vec3f next;
+        diff = m_data->m_goal - getPos();
         if (diff.m_z + (diff.m_x + diff.m_y) == 0.0f) {
             m_state = 4;
         } else {
@@ -66,17 +73,16 @@ void grGimmickMovement::updateMove(float deltaFrame) {
             diff.m_x *= moved;
             diff.m_y *= moved;
             diff.m_z *= moved;
-            Vec3f base = getPos();
-            Vec3f next = base + diff;
+            next = getPos() + diff;
             if (diff.m_z + (diff.m_x + diff.m_y) == 0.0f) {
                 m_state = 4;
             } else {
-                float travelled = lengthFromSquare(diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y));
-                if (travelled <= remaining) {
-                    setPos(&next);
-                } else {
+                float travelled = lengthFromSquare(diff.lengthSq());
+                if (travelled > remaining) {
                     setPos(&m_data->m_goal);
                     m_state = 4;
+                } else {
+                    setPos(&next);
                 }
             }
         }
@@ -87,17 +93,23 @@ void grGimmickMovement::updateMove(float deltaFrame) {
         if (rate < 0.0f) {
             rate = 0.0f;
         }
-        if (1.0f < rate) {
+        if (rate > 1.0f) {
             rate = 1.0f;
         }
-        u8 ease = m_data->m_ease;
-        if (ease == 1) {
+        switch (m_data->m_ease) {
+        case 0:
+            break;
+        case 1:
             rate = nw4r::math::SinFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 16384.0f))));
-        } else if (ease != 0 && ease < 3) {
+            break;
+        case 2:
             rate = 1.0f - nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(rate * 16384.0f))));
+            break;
         }
-        Vec3f diff = m_data->m_goal - m_data->m_start;
-        if (diff.m_z + (diff.m_x + diff.m_y) == 0.0f) {
+        Vec3f diff;
+        diff = m_data->m_goal - m_data->m_start;
+        // BYTES: the original branches to the move when the sum is zero (state 4 when it is not).
+        if (diff.m_z + (diff.m_x + diff.m_y) != 0.0f) {
             m_state = 4;
         } else {
             float length = lengthFromSquare(diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y));
@@ -106,7 +118,8 @@ void grGimmickMovement::updateMove(float deltaFrame) {
             diff.m_x *= distance;
             diff.m_y *= distance;
             diff.m_z *= distance;
-            Vec3f pos = m_data->m_start + diff;
+            Vec3f pos;
+            pos = m_data->m_start + diff;
             setPos(&pos);
             if (rate == 1.0f) {
                 m_state = 4;

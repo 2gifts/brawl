@@ -17,7 +17,7 @@ soModuleAccesser* soExternalValueAccesser::getModuleAccesser(StageObject* stageO
     return stageObject->getModuleAccesser();
 }
 
-Vec3f soExternalValueAccesser::getPos(StageObject* stageObject) {
+Vec3f soExternalValueAccesser::getPos(const StageObject* stageObject) {
     soModuleAccesser* moduleAccesser = stageObject->getModuleAccesser();
     if (moduleAccesser->getSituationModule().getKind() == Situation_Outfield) {
         OSReport("Warning!! situation\x82\xAA" "OUTFIELD" "\x82\xCC\x8E\x9E\x82\xC9\x8D\xC0\x95\x57\x82\xAA\x8E\x51\x8F\xC6\x82\xB3\x82\xEA\x82\xDC\x82\xB5\x82\xBD [%s] \n", stageObject->m_taskName);
@@ -46,22 +46,22 @@ s8 soExternalValueAccesser::getClipOutStatus(StageObject* stageObject) {
     return stageObject->getModuleAccesser()->getCameraModule().getClipOutStatus(false);
 }
 
-int soExternalValueAccesser::getTeamNo(StageObject* stageObject) {
-    soModuleAccesser* moduleAccesser = getModuleAccesser(stageObject);
+int soExternalValueAccesser::getTeamNo(const StageObject* stageObject) {
+    soModuleAccesser* moduleAccesser = stageObject->getModuleAccesser();
     return moduleAccesser->getTeamModule().getTeam()->getNo();
 }
 
-int soExternalValueAccesser::getTeam2ndNo(StageObject* stageObject) {
+int soExternalValueAccesser::getTeam2ndNo(const StageObject* stageObject) {
     return stageObject->getModuleAccesser()->getTeamModule().getTeam()->get2nd();
 }
 
-u32 soExternalValueAccesser::getTeamOwnerId(StageObject* stageObject) {
-    soModuleAccesser* moduleAccesser = getModuleAccesser(stageObject);
+u32 soExternalValueAccesser::getTeamOwnerId(const StageObject* stageObject) {
+    soModuleAccesser* moduleAccesser = stageObject->getModuleAccesser();
     u32 id = moduleAccesser->getTeamModule().getTeamOwnerId();
-    if (id == -1) {
-        return stageObject->m_taskId;
+    if (id != -1) {
+        return id;
     }
-    return id;
+    return stageObject->m_taskId;
 }
 
 int soExternalValueAccesser::getStatusKind(StageObject* stageObject) {
@@ -189,7 +189,7 @@ Input* soExternalValueAccesser::getInput(StageObject* stageObject) {
     return stageObject->getInput();
 }
 
-bool soExternalValueAccesser::isIncludeRect(StageObject* stageObject, float* rect, Vec3f* out, float width, float height) {
+bool soExternalValueAccesser::isIncludeRect(const StageObject* stageObject, float* rect, Vec3f* out, float width, float height) {
     soModuleAccesser* moduleAccesser = stageObject->getModuleAccesser();
     if (moduleAccesser->getSituationModule().getKind() != Situation_Outfield) {
         Vec3f pos = moduleAccesser->getPostureModule().getPos();

@@ -39,9 +39,7 @@ extern u8* lbl_8049DEC8;
 static itGenSheetKind g_unkItemSheet0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind g_unkItemSheet1(Stages::srStageKind(0xff), 1);
 
-extern const char lbl_27_data_4D438[0xE];
-
-stLoaderStage::stLoaderStage() : stLoader(lbl_27_data_4D438) {
+stLoaderStage::stLoaderStage() : stLoader("StLoaderStage") {
     m_moduleName = nullptr;
     m_stageKind = -1;
     m_subStageKind = -1;
@@ -156,12 +154,8 @@ void stLoaderStage::buildFileName() {
     case Stages::Tengan: {
         strcat(m_fileName, "TENGAN_");
         int level = m_subStageKind;
-        if (level > 2) {
-            level = 2;
-        }
-        if (level < 0) {
-            level = 0;
-        }
+        level = level > 2 ? 2 : level;
+        level = level < 0 ? 0 : level;
         strcat(m_fileName, s_levelNames[level]);
         break;
     }
@@ -179,13 +173,9 @@ void stLoaderStage::buildFileName() {
     case Stages::TargetBreak: {
         strcat(m_fileName, "TARGETLV");
         // HYPOTHESIS: the target level is the top three bits of the byte at init data offset 6.
-        int level = (u8)m_globalModeMelee->m_meleeInitData._0x5[1] >> 5;
-        if (level > 4) {
-            level = 4;
-        }
-        if (level < 0) {
-            level = 0;
-        }
+        int level = m_globalModeMelee->m_meleeInitData.m_level;
+        level = level > 4 ? 4 : level;
+        level = level < 0 ? 0 : level;
         strcat(m_fileName, s_levelNames[level]);
         m_effectResourceId = 0x12B;
         break;

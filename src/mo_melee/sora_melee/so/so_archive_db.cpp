@@ -1,4 +1,5 @@
 #include <so/so_archive_db.h>
+#include <string.h>
 #include <types.h>
 
 // utArchiveManager members of main.dol that symbols.txt has not named yet (sora.map names in the comments).
@@ -115,3 +116,21 @@ extern "C" void* fn_27_70070(Ref r, ARCNodeType t, unsigned long a, unsigned lon
 }
 }
 
+
+// HYPOTHESIS: the manager count and the Processer pointer follow the manager table in the same bss object.
+static u8 s_managerCount;
+static soArchiveDb::Processer* s_processer;
+
+bool soArchiveDb::create(u32 index, u32 size) {
+    if (s_managerCount == 0) {
+        memset(lbl_27_bss_120, 0, sizeof(lbl_27_bss_120));
+    }
+    if (lbl_27_bss_120[index] == nullptr) {
+        if (s_processer == nullptr) {
+            s_processer = new (Heaps::System) Processer();
+        }
+        lbl_27_bss_120[index] = new (Heaps::System) utArchiveManager(size);
+        s_managerCount++;
+    }
+    return true;
+}

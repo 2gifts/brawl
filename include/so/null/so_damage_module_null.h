@@ -11,13 +11,13 @@ public:
     virtual void reqShake(soModuleAccesser*, int, Vec2f*, soCollisionAttackData*, int) { }
     virtual void reqCommonEffect(float, float, float, soModuleAccesser*, soCollisionAttackData*, soCollisionLog*) { }
     virtual void reqUniqEffect(soModuleAccesser*, int, soCollisionAttackData*) { }
-    virtual void reqInvincibleEffect(soModuleAccesser*, soCollisionLog*) { }
+    virtual void reqInvincibleEffect(soModuleAccesser*, const soCollisionLog*) { }
     virtual void reqDamageEffectParam(float, float, soModuleAccesser*, soCollisionAttackData*) { }
     virtual void reqEffectScreen(float, float, soModuleAccesser*, soCollisionAttackData*) { }
     virtual void reqDamageGroundBeatDownEffect(soModuleAccesser*, Vec2f*) { }
     virtual void reqQuake(float, soModuleAccesser*, int) { }
     virtual void reqStop() { }
-    virtual void reqTipEffect(soModuleAccesser*, soCollisionLog*) { }
+    virtual void reqTipEffect(soModuleAccesser*, const soCollisionLog*) { }
 };
 
 inline soDamageModule::~soDamageModule() { }
@@ -42,7 +42,7 @@ public:
     virtual float getDamage(u32 damageIndex);
     virtual float getReaction(u32 damageIndex);
     virtual float getPowerMax(u32 damageIndex);
-    virtual bool checkNoReaction(void*);
+    virtual bool checkNoReaction(const void*);
     virtual void setNoReactionModeStatus(float, float, int mode);
     virtual void setNoReactionMode2nd(float, float, int mode);
     virtual void resetNoReactionModeStatus();

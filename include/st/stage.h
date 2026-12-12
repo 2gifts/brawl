@@ -119,6 +119,10 @@ struct stDestroyBossParamCommon {
     u32 unkC;
     u32 m_lostFrame;
     u32 m_fadeFrame;
+
+    stDestroyBossParamCommon() { }
+    stDestroyBossParamCommon(u32 freezeFrame, u32 slowFrame, float slowRate, u32 c, u32 lostFrame, u32 fadeFrame)
+        : m_freezeFrame(freezeFrame), m_slowFrame(slowFrame), m_slowRate(slowRate), unkC(c), m_lostFrame(lostFrame), m_fadeFrame(fadeFrame) { }
 };
 static_assert(sizeof(stDestroyBossParamCommon) == 0x18, "Class is wrong size!");
 
@@ -437,7 +441,8 @@ public:
     virtual void setStageOutEffectInit();                          // TODO
 #endif
     virtual void setStageInEffectInit();                           // TODO
-#ifdef ST_ADVENTURE2_IMPL
+// ST_HELPER_STAR_WARP_FORCE: opt-in for units outside stAdventure2 that call the (bool force) form.
+#if defined(ST_ADVENTURE2_IMPL) || defined(ST_HELPER_STAR_WARP_FORCE)
     virtual bool helperStarWarp(bool force = false) { return false; }
 #else
     virtual int helperStarWarp() { return 0; }

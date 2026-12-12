@@ -39,11 +39,11 @@ int MsgParseChar(const u8* p, int* kind, u8* out, int* count) {
     const u8* cur = p;
     int numChars = 0;
 
-    s8 c;
-    while ((c = *reinterpret_cast<const s8*>(cur)) != 0) {
+    u8 c;
+    while (static_cast<s8>(c = *reinterpret_cast<const s8*>(cur)) != 0) {
         if (*cur < ' ') {
             // Control commands: the operand sizes are those of the Message put* writers (ms_message.cpp).
-            switch (c) {
+            switch (static_cast<s8>(c)) {
             case '\n':
                 cur += 1;
                 if (kind == NULL) {
@@ -58,7 +58,7 @@ int MsgParseChar(const u8* p, int* kind, u8* out, int* count) {
                 cur += 2;
                 break;
             case 0x0B:
-                cur = cur + cur[1] + cur[2] + 3;
+                cur = cur + cur[1] + 3 + cur[2];
                 break;
             case 0x1D:
                 cur += 2;

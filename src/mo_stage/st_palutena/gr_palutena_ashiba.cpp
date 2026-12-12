@@ -5,6 +5,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <ec/ec_mgr.h>
 #include <gm/gm_global.h>
@@ -587,7 +588,7 @@ void grPalutenaAshiba::setMotionCommon(u32 animId, bool loop, bool force, float*
 // A fighter hit the platform: it loses life.
 void grPalutenaAshiba::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     *m_hpWork = *m_hpWork - amount;
     if (*m_hpWork < 0.0f) {
         *m_hpWork = 0.0f;

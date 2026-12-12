@@ -1,3 +1,5 @@
+#define ST_GW_GUEST_DATA_PLAIN_POS
+#define GR_COLL_DATA_BUILD_FIELDS
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_ai.h>
 #include <gf/gf_archive.h>
@@ -41,7 +43,13 @@ stGW* stGW::create() {
 }
 
 stGW::stGW() : stMelee("stGW", Stages::GW) {
-    m_unk1E8 = 0;
+    m_unk1E8 = 0.0f;
+    m_limit[0].m_x = 0.0f;
+    m_limit[0].m_y = 0.0f;
+    m_limit[0].m_z = 0.0f;
+    m_limit[1].m_x = 0.0f;
+    m_limit[1].m_y = 0.0f;
+    m_limit[1].m_z = 0.0f;
     m_event = 1;
     m_sceneState = 0;
     m_sceneTimer = 0.0f;
@@ -49,7 +57,6 @@ stGW::stGW() : stMelee("stGW", Stages::GW) {
     m_sceneQueue[0] = 4;
     m_sceneQueue[1] = 4;
     m_sceneQueue[2] = 4;
-    memset(m_limit, 0, sizeof(m_limit));
     m_collWork.initialize();
     m_collWork.m_vtxLen = 2;
     m_collWork.m_isClosed = false;
@@ -63,7 +70,9 @@ stGW::stGW() : stMelee("stGW", Stages::GW) {
     m_indexVictim = 0;
     _310[0] = 0;
     _310[1] = 0;
-    memset(&m_posFighter, 0, sizeof(m_posFighter));
+    m_posFighter.m_x = 0.0f;
+    m_posFighter.m_y = 0.0f;
+    m_posFighter.m_z = 0.0f;
     m_indexFighter = 0xFF;
     memset(m_posDiver, 0, sizeof(m_posDiver));
     m_typeDiver = 0x10;
@@ -78,7 +87,7 @@ stGW::stGW() : stMelee("stGW", Stages::GW) {
     m_tblStep = NULL;
     m_springData = NULL;
     if (g_cmAIController != NULL) {
-        *gwCameraFlags() = (*gwCameraFlags() & 0xFFFFFF) | 0x1000000;
+        g_cmAIController->unk8 = 1;
     }
 }
 
@@ -954,99 +963,93 @@ static inline const char* gwModelName(nw4r::g3d::ResMdl& model) {
 // a left and a right one: -11 and 11 units, 1.5 high; the real places come from the joints, which are the nodes of the model
 // named "_FIRE_STEP_POSITION__"), each with its own joint.
 void stGW::initCollDatafromCollWorkStep(grCollData* data, stCollisionWork* work, Ground* ground) {
-    if (data == NULL || work == NULL || ground == NULL || !work->isValid()) {
-        return;
-    }
-    u32 vtxNum = work->m_vtxLen * 20;
-    double minX = 0.0;
-    double maxX = 0.0;
-    double minY = 0.0;
-    double maxY = 0.0;
-    work->m_vtxDatas = reinterpret_cast<grCollData::VtxData*>(new (Heaps::StageInstance) u8[(work->m_vtxLen * 0xA0) & 0x7FFF8]);
-    work->m_lineDatas = reinterpret_cast<grCollData::LineData*>(new (Heaps::StageInstance) u8[0x140]);
-    work->m_jointDatas = reinterpret_cast<grCollData::JointData*>(new (Heaps::StageInstance) u8[0x870]);
-    memset(work->m_vtxDatas, 0, (vtxNum & 0xFFFF) << 3);
-    memset(work->m_lineDatas, 0, 0x140);
-    memset(work->m_jointDatas, 0, 0x870);
-    u8 side = 0;
-    u32 index = 0;
-    for (u32 left = vtxNum & 0xFFFF; left != 0; left--) {
-        float* vtx = reinterpret_cast<float*>(reinterpret_cast<u8*>(work->m_vtxDatas) + (index & 0xFFFF) * 8);
-        if (side == 1) {
-            vtx[0] = 11.0f;
-            vtx[1] = 1.5f;
-        } else if (side == 0) {
-            vtx[0] = -11.0f;
-            vtx[1] = 1.5f;
-        }
-        if (vtx[0] < minX) {
-            minX = vtx[0];
-        }
-        if (maxX < vtx[0]) {
-            maxX = vtx[0];
-        }
-        if (vtx[1] < minY) {
-            minY = vtx[1];
-        }
-        if (maxY < vtx[1]) {
-            maxY = vtx[1];
-        }
-        side++;
-        if (side == 2) {
-            side = 0;
-        }
-        index++;
-    }
-    u32 line = 0;
-    for (int n = 4; n != 0; n--) {
-        for (int k = 0; k < 5; k++) {
-            u16* entry = reinterpret_cast<u16*>(reinterpret_cast<u8*>(work->m_lineDatas) + ((line + k) & 0xFFFF) * 0x10);
-            entry[0] = (line + k) * 2;
-            entry[1] = (line + k) * 2 + 1;
-            entry[2] = 0xFFFF;
-            entry[3] = 0xFFFF;
-            entry[4] = 0xFFFF;
-            entry[5] = 0xFFFF;
-            entry[6] = 1;
-            entry[7] = entry[7] | 0x8100;
-        }
-        line += 5;
-    }
-    nw4r::g3d::ResMdl model;
-    if (ground->m_sceneModels[0] != NULL) {
-        model = ground->m_sceneModels[0]->m_resMdl;
-        if (model.IsValid()) {
-            u32 numNodes = model.GetResNodeNumEntries();
-            short jointCount = 0;
-            short lineStart = 0;
-            u32 jointOffset = 0;
-            for (u32 i = 0; i != numNodes; i++) {
-                nw4r::g3d::ResNode resNode = model.GetResNode(i);
-                const char* name = resNode.GetName();
-                if (strstr(name, "_FIRE_STEP_POSITION__") != NULL) {
-                    u8* joint = reinterpret_cast<u8*>(work->m_jointDatas) + jointOffset;
-                    *reinterpret_cast<short*>(joint) = jointCount;
-                    *reinterpret_cast<u16*>(joint + 2) = 1;
-                    *reinterpret_cast<float*>(joint + 0x14) = 0.0f;
-                    *reinterpret_cast<float*>(joint + 0x18) = 0.0f;
-                    *reinterpret_cast<float*>(joint + 0x1C) = 1.0f;
-                    *reinterpret_cast<float*>(joint + 0x20) = 1.0f;
-                    *reinterpret_cast<short*>(joint + 0x24) = lineStart;
-                    *reinterpret_cast<u16*>(joint + 0x26) = 2;
-                    strcpy(reinterpret_cast<char*>(joint + 0x2C), gwModelName(model));
-                    strcpy(reinterpret_cast<char*>(joint + 0x4C), resNode.GetName());
-                    jointOffset += 0x6C;
-                    lineStart += 2;
-                    jointCount++;
-                }
+    if (data != NULL && work != NULL && ground != NULL && work->isValid()) {
+        u16 vtxNum = work->m_vtxLen * 20;
+        float minX, maxX, minY, maxY;
+        minX = maxX = minY = maxY = 0.0f;
+        work->m_vtxDatas = new (Heaps::StageInstance) grCollData::VtxData[vtxNum];
+        work->m_lineDatas = new (Heaps::StageInstance) grCollData::LineData[20];
+        work->m_jointDatas = new (Heaps::StageInstance) grCollData::JointData[20];
+        memset(work->m_vtxDatas, 0, vtxNum * sizeof(grCollData::VtxData));
+        memset(work->m_lineDatas, 0, 20 * sizeof(grCollData::LineData));
+        memset(work->m_jointDatas, 0, 20 * sizeof(grCollData::JointData));
+        u16 i;
+        u8 side = 0;
+        for (i = 0; i != vtxNum; i++) {
+            grCollData::VtxData* vtx = &work->m_vtxDatas[i];
+            switch (side) {
+            case 0:
+                vtx->m_pos.m_x = -11.0f;
+                vtx->m_pos.m_y = 1.5f;
+                break;
+            case 1:
+                vtx->m_pos.m_x = 11.0f;
+                vtx->m_pos.m_y = 1.5f;
+                break;
             }
-            data->m_vtxLen = vtxNum;
-            data->m_lineLen = 20;
-            data->m_jointLen = 20;
-            data->m_unk1 = 0;
-            data->m_vtxDatas = work->m_vtxDatas;
-            data->m_lineDatas = work->m_lineDatas;
-            data->m_jointDatas = work->m_jointDatas;
+            if (vtx->m_pos.m_x < minX) {
+                minX = vtx->m_pos.m_x;
+            }
+            if (vtx->m_pos.m_x > maxX) {
+                maxX = vtx->m_pos.m_x;
+            }
+            if (vtx->m_pos.m_y < minY) {
+                minY = vtx->m_pos.m_y;
+            }
+            if (vtx->m_pos.m_y > maxY) {
+                maxY = vtx->m_pos.m_y;
+            }
+            side++;
+            if (side == 2) {
+                side = 0;
+            }
+        }
+        grCollData::LineData* line;
+        for (u16 i = 0; i < 20; i++) {
+            line = &work->m_lineDatas[i];
+            line->m_pointX = (u16)(i * 2);
+            line->m_pointY = i * 2 + 1;
+            line->m_prevLine = -1;
+            line->m_nextLine = -1;
+            line->m_unk8 = -1;
+            line->m_unkA = -1;
+            line->m_flags = 1;
+            line->m_kind |= 0x8100;
+        }
+        nw4r::g3d::ResMdl model;
+        if (ground->m_sceneModels[0] != NULL) {
+            model = ground->m_sceneModels[0]->m_resMdl;
+            if (model.IsValid()) {
+                u32 i;
+                int jointNum;
+                jointNum = 0;
+                i = 0;
+                u32 numNodes = model.GetResNodeNumEntries();
+                for (; i != numNodes; i++) {
+                    nw4r::g3d::ResNode node = model.GetResNode(i);
+                    if (strstr(node.GetName(), "_FIRE_STEP_POSITION__") != NULL) {
+                        grCollData::JointData* joint = &work->m_jointDatas[jointNum];
+                        joint->m_lineStart = jointNum;
+                        joint->m_lineLen = 1;
+                        joint->m_aabBox.m_unk1 = 0.0f;
+                        joint->m_aabBox.m_unk2 = 0.0f;
+                        joint->m_aabBox.m_unk3 = 1.0f;
+                        joint->m_aabBox.m_unk4 = 1.0f;
+                        joint->m_vtxStart = jointNum * 2;
+                        joint->m_vtxLen = 2;
+                        strcpy(joint->m_mdlName, gwModelName(model));
+                        strcpy(joint->m_nodeName, node.GetName());
+                        jointNum++;
+                    }
+                }
+                data->m_vtxLen = vtxNum;
+                data->m_lineLen = 20;
+                data->m_jointLen = 20;
+                data->m_unk1 = 0;
+                data->m_vtxDatas = work->m_vtxDatas;
+                data->m_lineDatas = work->m_lineDatas;
+                data->m_jointDatas = work->m_jointDatas;
+            }
         }
     }
 }

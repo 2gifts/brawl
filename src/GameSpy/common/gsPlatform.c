@@ -10,13 +10,10 @@
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
 gsPlatformData lbl_80534638 = { 0 };
-unsigned char lbl_805347B0[0x18] __attribute__((aligned(8))) = { 0 };
-unsigned char lbl_805347C8[0x40] __attribute__((aligned(8))) = { 0 };
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 unsigned char lbl_805A1038[0x4] __attribute__((aligned(4))) = { 0 };
-unsigned char lbl_805A103C[0x4] __attribute__((aligned(4))) = { 0 };
-unsigned char lbl_805A1040[0x4] __attribute__((aligned(4))) = { 0 };
-int lbl_805A1044 = 0;
+// HYPOTHESIS: getlocalhost's empty alias list.
+char* lbl_805A103C = NULL;
 
 // Function bodies below are derived from https://github.com/jj-link/brawl.
 
@@ -594,6 +591,58 @@ int SetSendBufferSize(int s, int value) {
     return result != -1;
 }
 
+// the SDK's getlocalhost for the Wii: a host entry listing the interface addresses
+gs_hostent* getlocalhost(void) {
+    // HYPOTHESIS: 23 entries; the statics fill the 0x168 bytes after the memory callbacks.
+    static gs_hostent localhost;
+    static char* ipPtrs[16];
+    static gs_ip_addr_entry addrs[23];
+    int num;
+    int numLen = sizeof(num);
+    int addrsLen;
+    int i;
+
+    SOiGetInterfaceOpt(0, 0xFFFE, 0x4002, &num, &numLen);
+    memset(addrs, 0xBE, num * sizeof(gs_ip_addr_entry));
+    addrsLen = num * sizeof(gs_ip_addr_entry);
+    SOiGetInterfaceOpt(0, 0xFFFE, 0x4003, addrs, &addrsLen);
+    localhost.h_name = "localhost";
+    localhost.h_aliases = &lbl_805A103C;
+    localhost.h_addrtype = 2;
+    localhost.h_length = num;
+    for (i = 0; i < num; i++) {
+        ipPtrs[i] = (char*)&addrs[i];
+    }
+    ipPtrs[i] = NULL;
+    localhost.h_addr_list = ipPtrs;
+    return &localhost;
+}
+
+// the SDK's gsiResolveHostnameThread; it resolves under its own static lock (lbl_805347B0, flag lbl_805A1040)
+void gsiResolveHostnameThread(GSIResolveHostnameInfo* info) {
+    gs_hostent* host;
+    static GSICriticalSection hostnameCritSec;
+    static int initialized;
+
+    if (!initialized) {
+        OSInitMutex(&hostnameCritSec);
+        initialized = 1;
+    }
+    OSLockMutex(&hostnameCritSec);
+    host = fn_8035C788(info->mHostname);
+    if (host != NULL) {
+        info->mIP = inet_addr(SOInetNtoA(*(gs_in_addr*)host->h_addr_list[0]));
+    } else {
+        info->mIP = -1;
+    }
+    info->mFinished = 1;
+    OSUnlockMutex(&hostnameCritSec);
+}
+
+// HYPOTHESIS: untyped placeholder for the .bss after the hostname lock.
+unsigned char lbl_805347C8[0x40] __attribute__((aligned(8))) = { 0 };
+int lbl_805A1044 = 0;
+
 /* jj_8035D364 */
 typedef struct Allocator {
     void *(*alloc)(unsigned int);
@@ -610,7 +659,7 @@ typedef struct Context {
     int tail;
 } Context;
 #define lbl_80534638 (*(Allocator*)&lbl_80534638)
-extern void *fn_8035D2A8(void *);
+
 // TODO: clean up, give variables real names
 int fn_8035D364(const char *name, Context **out)
 {
@@ -634,7 +683,7 @@ int fn_8035D364(const char *name, Context **out)
     }
     p->active = 0;
     p->stack = lbl_80534638.alloc(0x1000);
-    OSCreateThread(&p->thread, fn_8035D2A8, p, p->stack + 0x1000, 0x1000, 0x10, 1);
+    OSCreateThread(&p->thread, (void* (*)(void*))gsiResolveHostnameThread, p, p->stack + 0x1000, 0x1000, 0x10, 1);
     OSResumeThread(&p->thread);
     *out = p;
     return 0;

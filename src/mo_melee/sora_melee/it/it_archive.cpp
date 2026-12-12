@@ -5,6 +5,8 @@
 #include <types.h>
 #include <snd/snd_system.h>
 #include <ut/ut_archive_manager.h>
+#include <gf/gf_memory_pool.h>
+#include <st/stage.h>
 
 // HYPOTHESIS: utArchiveManager's release of one resource (main, unnamed).
 extern "C" void fn_80045E64(utArchiveManager* manager, u32 resourceId);
@@ -12,6 +14,80 @@ extern "C" void fn_80045E64(utArchiveManager* manager, u32 resourceId);
 // HYPOTHESIS: two unused generator sheets the unit keeps (constructed by the static initialiser).
 static itGenSheetKind g_itArchiveSheet0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind g_itArchiveSheet1(Stages::srStageKind(0xff), 1);
+
+// HYPOTHESIS: utArchiveManager's registration of an archive (main, unnamed); returns its resource id.
+extern "C" u32 fn_800455E0(utArchiveManager* manager, gfArchive* archive);
+
+itArchive::itArchive(Type type, itKind kind, u32 variation, const char* commonParamPath, const char* paramPath, const char* brresPath, int soundGroup)
+    : m_type(type), m_4(0), m_itKind(kind), m_itVariation(variation), m_commonParamId(0xFFFF), m_brresId(0xFFFF), m_paramId(0xFFFF),
+      m_soundGroup(soundGroup), m_32(-1), m_numItemsActive(0), m_40(0) {
+    itItemStartupArchive startup = itManager::getInstance()->getStartupArchive();
+    bool hasBrres = false;
+    if (brresPath != NULL && brresPath[0] != '\0') {
+        hasBrres = true;
+    }
+    int group = itManager::getInstance()->getItemGroup(m_itKind);
+    if (m_type == D && group != 4 && group != 6 && group != 7) {
+        if (group == 1 || group == 6 || group == 7) {
+            m_type = Common;
+        } else {
+            m_type = Temp;
+        }
+    }
+    Heaps::HeapType heap = Heaps::ItemResource;
+    if (group == 2) {
+        if (m_itKind == 0xA1 && g_HeapInfos[Heaps::FighterTechqniq].m_name != NULL) {
+            heap = Heaps::FighterTechqniq;
+        } else if (g_HeapInfos[Heaps::AssistFigureResource].m_name != NULL) {
+            heap = Heaps::AssistFigureResource;
+        }
+    } else if (group == 3) {
+        if (g_HeapInfos[Heaps::PokemonResource].m_name != NULL) {
+            heap = Heaps::PokemonResource;
+        }
+    }
+    if ((u32)m_soundGroup != 0xFFFFFFFF) {
+        bool loading = !g_sndSystem->isFinishLoad1(m_soundGroup);
+        if (!loading && !g_sndSystem->isSoundGroupLoaded((SndGroupID)m_soundGroup)) {
+            m_32 = g_sndSystem->loadSoundGroup((SndGroupID)m_soundGroup, 2, true);
+            m_40 = 60;
+        }
+    }
+    if (group == 8 || group == 0 || group == 5) {
+        m_type = Stage;
+        if (!itManager::getInstance()->m_0x149D && g_Stage != NULL) {
+            gfArchive* brres = NULL;
+            gfArchive* param = NULL;
+            g_Stage->getItemPac(&brres, &param, m_itKind, m_itVariation);
+            if (brres != NULL) {
+                m_brresId = fn_800455E0(soArchiveDb::getManager(2), brres);
+            }
+            if (param != NULL) {
+                m_paramId = fn_800455E0(soArchiveDb::getManager(2), param);
+            }
+        }
+    } else if (group == 1 || group == 6 || group == 6) { // BYTES: the original tests group 6 twice
+        if (hasBrres && startup.words[1] != 0) {
+            m_brresId = fn_800455E0(soArchiveDb::getManager(2), (gfArchive*)startup.words[1]);
+        }
+        if (startup.words[0] != 0) {
+            m_paramId = fn_800455E0(soArchiveDb::getManager(2), (gfArchive*)startup.words[0]);
+        }
+    }
+    if ((u32)m_paramId == 0xFFFF) {
+        m_paramId = soArchiveDb::getManager(2)->reqLoad(paramPath, heap, 0, 0, 0, 0xFF, &lbl_805A00C0, true);
+    }
+    if (!hasBrres) {
+        m_brresId = 0xFFFF;
+    } else if ((u32)m_brresId == 0xFFFF) {
+        m_brresId = soArchiveDb::getManager(2)->reqLoad(brresPath, heap, 0, 0, 0, 0xFF, &lbl_805A00C0, true);
+    }
+    if (startup.words[2] != 0) {
+        m_commonParamId = fn_800455E0(soArchiveDb::getManager(2), (gfArchive*)startup.words[2]);
+    } else {
+        m_commonParamId = soArchiveDb::getManager(2)->reqLoad(commonParamPath, Heaps::ItemResource, 0, 0, 0, 0xFF, &lbl_805A00C0, true);
+    }
+}
 
 itArchive::~itArchive() {
     fn_80045E64(soArchiveDb::getManager(2), m_paramId);

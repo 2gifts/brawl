@@ -3398,7 +3398,7 @@ s32 fn_8026260C(TMCC_JPEGDEC_ExifCtx* rawCtx) {
 
     status->mcuW = (status->scale + ctx->sub.mcuW - 1) / status->scale;
     status->mcuH = (status->scale + ctx->sub.mcuH - 1) / status->scale;
-    status->validWidth = (ctx->sub.width + (status->scale - 1)) / status->scale;
+    status->validWidth = ((ctx->sub.width - 1) + (s32)status->scale) / status->scale;
     status->validHeight = (status->scale + ctx->sub.height - 1) / status->scale;
     status->edgeW = (status->scale + ctx->sub.remX - 1) / status->scale;
     status->edgeH = (status->scale + ctx->sub.remY - 1) / status->scale;
@@ -3622,9 +3622,9 @@ extern const u8 lbl_8040DCF8[6][4];
 #pragma use_lmw_stmw on
 
 static inline s32 check_sof_comps(TMCC_JPEGDEC_Context* ctx) {
-    TMCC_JPEGDEC_ScanSub* sub = (TMCC_JPEGDEC_ScanSub*)((u8*)ctx + 0x17DC);
-    TMCC_JPEGDEC_SosTable* sos = (TMCC_JPEGDEC_SosTable*)((u8*)ctx + 0x18);
     s32 i;
+    TMCC_JPEGDEC_ScanSub* sub = (TMCC_JPEGDEC_ScanSub*)&ctx->unk17DC;
+    TMCC_JPEGDEC_SosTable* sos = (TMCC_JPEGDEC_SosTable*)ctx->scanCompIdx;
     for (i = 0; i < sub->numComps; i++) {
         if (sub->compH[i] < 1 || sub->compH[i] > 4) {
             return -0x50;
@@ -3640,14 +3640,14 @@ static inline s32 check_sof_comps(TMCC_JPEGDEC_Context* ctx) {
 }
 
 s32 fn_802638DC(TMCC_JPEGDEC_Context* ctx) {
+    u16 word;
     s32 maxH;
     s32 maxV;
+    s32 i;
     TMCC_JPEGDEC_ScanSub* sub = (TMCC_JPEGDEC_ScanSub*)((u8*)ctx + 0x17DC);
     TMCC_JPEGDEC_SosTable* sos = (TMCC_JPEGDEC_SosTable*)((u8*)ctx + 0x18);
-    u8 byte;
-    u16 word;
     s32 result;
-    s32 i;
+    u8 byte;
     s32 j;
 
     result = TMCC_JPEGDEC_get_wbyte(&word, &ctx->stream);
@@ -3706,9 +3706,9 @@ s32 fn_802638DC(TMCC_JPEGDEC_Context* ctx) {
             return result;
         }
         hv = byte;
-        h = hv >> 4;
-        sub->compH[i] = h;
+        sub->compH[i] = hv >> 4;
         sub->compV[i] = hv & 0xF;
+        h = sub->compH[i];
         if (h > maxH) {
             maxH = h;
         }
@@ -3908,23 +3908,34 @@ s32 fn_8026541C(s32* block, s32* qt, s32* dcPred, TMCC_JPEGDEC_DecRcCtx* ctx) {
 }
 
 s32 fn_80260AA4(u8* bits, u8* vals, TMCC_JPEGDEC_HuffOut* out) {
-    s32 huffcode[256];
     s32 huffsize[256];
+    s32 huffcode[256];
     TMCC_JPEGDEC_LutEntry* lut = (TMCC_JPEGDEC_LutEntry*)out->table;
     TMCC_JPEGDEC_HuffPair* pairs = (TMCC_JPEGDEC_HuffPair*)out->sizes;
     u8* codes = out->codes;
     u8 count = out->count;
+    s32 k;
     s32 i;
     s32 j;
-    s32 k;
+    s32 bitLen;
+    s32 symIdx;
+    s32 n;
+    s32 idx;
     u16 code;
     u8 si;
 
-    k = 0;
     i = 1;
     j = 1;
+    k = 0;
     for (;;) {
-        while (j <= bits[i]) {
+        if (j > bits[i]) {
+            i++;
+            j = 1;
+            if (i > 16) {
+                huffsize[k] = 0;
+                break;
+            }
+        } else {
             huffsize[k] = i;
             k++;
             if (k > count) {
@@ -3932,21 +3943,14 @@ s32 fn_80260AA4(u8* bits, u8* vals, TMCC_JPEGDEC_HuffOut* out) {
             }
             j++;
         }
-        i++;
-        j = 1;
-        if (i > 16) {
-            break;
-        }
     }
-    huffsize[k] = 0;
 
-    k = 0;
     code = 0;
+    k = 0;
     si = huffsize[0];
     while (huffsize[k] != 0) {
         while ((u8)huffsize[k] == si) {
-            huffcode[k] = code;
-            k++;
+            huffcode[k++] = code;
             code++;
         }
         if (code >= (1 << si)) {
@@ -3959,24 +3963,21 @@ s32 fn_80260AA4(u8* bits, u8* vals, TMCC_JPEGDEC_HuffOut* out) {
     memset(pairs, 0, 0x44);
     for (k = 0; k < count; k++) {
         if ((u32)huffsize[k] <= 16) {
-            pairs[huffsize[k]].offset = k;
-            pairs[huffsize[k]].maxcode = huffcode[k];
+            TMCC_JPEGDEC_HuffPair* p = &pairs[huffsize[k]];
+            p->offset = k;
+            p->maxcode = huffcode[k];
         }
     }
 
     k = 0;
-    for (i = 1; i <= 8; i++) {
-        s32 shift = 8 - i;
-        s32 rep = 1 << shift;
-        for (j = 1; j <= bits[i]; j++) {
-            s32 idx = huffcode[k] << shift;
-            s32 n;
-            for (n = rep; n > 0; n--) {
-                lut[idx].len = i;
+    for (bitLen = 1; bitLen <= 8; bitLen++) {
+        for (symIdx = 1; symIdx <= bits[bitLen]; symIdx++, k++) {
+            idx = huffcode[k] << (8 - bitLen);
+            for (n = 1 << (8 - bitLen); n > 0; n--) {
+                lut[idx].len = bitLen;
                 lut[idx].val = vals[k];
                 idx++;
             }
-            k++;
         }
     }
 

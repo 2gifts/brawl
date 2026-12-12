@@ -9,6 +9,11 @@
 
 class gfSceneRootEvent : public utListNode {
 public:
+    // HYPOTHESIS: events start detached from their owning list.
+    gfSceneRootEvent() {
+        m_next = 0;
+        m_prev = 0;
+    }
     virtual void notify(s32 p1) = 0;
 };
 

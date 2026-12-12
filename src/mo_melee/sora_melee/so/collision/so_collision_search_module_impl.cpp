@@ -1,3 +1,6 @@
+#define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
+#define SO_COLLISION_CTOR_DTOR
+#define SO_COLLISION_GROUP_ALIGNED
 #include <gf/gf_camera.h>
 #include <so/anim/so_anim_cmd_event_presenter.h>
 #include <so/status/so_status_event_presenter.h>
@@ -17,7 +20,7 @@ public:
 
     void reset();
     // HYPOTHESIS: parameter types follow the search-module calls.
-    void set(soCollisionSearchData* data, newCollision* collision);
+    void set(const soCollisionSearchData* data, newCollision* collision);
     void initPos(float scale, soModelModule* modelModule, newCollision* collision);
     void debugDisplay(nw4r::math::_MTX34* view, void* collision);
 };
@@ -31,6 +34,8 @@ struct soStatusDataView {
 };
 
 soCollisionSearchModule::~soCollisionSearchModule() { }
+
+soCollisionSearchModuleImpl::~soCollisionSearchModuleImpl() { }
 
 void soCollisionSearchModuleImpl::begin() {
     m_nodeIndex = -1;
@@ -64,8 +69,8 @@ bool soCollisionSearchModuleImpl::isObserv(char unk1) {
     return unk1 == 6;
 }
 
-void soCollisionSearchModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
-    if (!((soStatusDataView*)statusData)->m_keepSearch) {
+void soCollisionSearchModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    if (!((const soStatusDataView*)statusData)->m_keepSearch) {
         clearAll();
     }
 }
@@ -77,6 +82,20 @@ void soCollisionSearchModuleImpl::setCheckInterval(int interval) {
 
 int soCollisionSearchModuleImpl::isInflict() {
     return m_isInflict;
+}
+
+bool soCollisionSearchModuleImpl::check() {
+    if (m_isInflict == 0) {
+        return false;
+    }
+    soInstanceManagerFullProperty<soCollisionSearchEventObserver*>* list = getObserverList();
+    bool result = false;
+    for (int i = 0; i < (s32)list->size(); i++) {
+        if (list->atIndex(i)->notifyEventCollisionSearchCheck() == true) {
+            result = true;
+        }
+    }
+    return result;
 }
 
 void soCollisionSearchModuleImpl::activate(float param, int taskId) {
@@ -411,7 +430,7 @@ extern "C" {
 void initCheck__11soCollisionFUl(void*, int);
 void updateGroup__11soCollisionFffUl(void*, int, float, float);
 void updatePastLog__11soCollisionFbUl(void*, int, int);
-int getCollision__11soCollisionFUlUl(void*, int, int);
+int getCollision__11soCollisionCFUlUl(void*, int, int);
 void addCheckList__11soCollisionFv(void*);
 unsigned int update__21soCollisionSearchPartFfP16soModuleAccesserP25soCollisionShieldPartUnitP5Vec3fP5Vec3f(void*, int, int, void*, void*, float);
 }
@@ -448,7 +467,7 @@ extern "C" void fn_27_4E670(Self* self, float a, float b) {
                 obj = (void*)self->f2c->s1(j)->f58;
                 dv = self->f28->fd8->unk4;
                 v = (int)((SeqB*)self->f2c)->s1(j, self->f28->fd8);
-                res = getCollision__11soCollisionFUlUl(self->b8, j, (int)obj);
+                res = getCollision__11soCollisionCFUlUl(self->b8, j, (int)obj);
                 if (update__21soCollisionSearchPartFfP16soModuleAccesserP25soCollisionShieldPartUnitP5Vec3fP5Vec3f((void*)v, dv, res, self->dc, self->e8, self->f30) == 1U) {
                     r26 = 1U;
                 }
@@ -456,7 +475,7 @@ extern "C" void fn_27_4E670(Self* self, float a, float b) {
                 v = self->f2c->s1(j)->f58;
                 dv = self->f28->fd8->unk4;
                 obj = ((SeqB*)self->f2c)->s1(j, self->f28->fd8);
-                res = getCollision__11soCollisionFUlUl(self->b8, j, v);
+                res = getCollision__11soCollisionCFUlUl(self->b8, j, v);
                 if (update__21soCollisionSearchPartFfP16soModuleAccesserP25soCollisionShieldPartUnitP5Vec3fP5Vec3f(obj, dv, res, 0, 0, self->f30) == 1U) {
                     r26 = 1U;
                 }

@@ -105,13 +105,14 @@ public:
 
     // NOTE: shadows the BrawlHeaders copy to add the member functions used by soCollisionHitModuleImpl.
     void setPosX(float posX, u32 groupIndex);
-    float getPosX(u32 groupIndex);
+    float getPosX(u32 groupIndex) const;
     void* getLogList(u32 groupIndex);
     // HYPOTHESIS: parameter types (from the soCollisionAttackModuleImpl calls).
     void refLogGroup(u32 groupIndex, u32 logGroupIndex);
     void unRefLogGroup(u32 groupIndex);
     void invalidLog(soCollisionLog* collisionLog, u32 groupIndex);
     void clean();
+    int getKind();
     // HYPOTHESIS: parameter types follow collision-search callers.
     bool allocateCollision(u32 index, bool isAbsolute, u32 groupIndex);
     void initLog(u32 groupIndex);
@@ -129,7 +130,7 @@ public:
     void unUseLogGroup(u32 groupIndex);
     void addPastLog(soCollision* collision, u32 index, u32 groupIndex);
     // HYPOTHESIS: primitive pointer and situation conversion follow the reset calls.
-    newCollision* getCollision(u32 index, u32 groupIndex);
+    newCollision* getCollision(u32 index, u32 groupIndex) const;
     static Situation getSituation(int situation);
 #ifdef SO_COLLISION_CTOR_DTOR
     soCollision(int taskId, gfTask::Category taskCategory, int kind, int unk4, soArray<soCollisionGroup>* collisionGroupArray, bool unk6);

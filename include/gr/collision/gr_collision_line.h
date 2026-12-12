@@ -146,7 +146,12 @@ struct grCollisionLine {
     bool m_isThroughable : 1;
 
     // 17
+#ifdef GR_COLL_LINE_MATERIAL_BYTE
+    // Opt-in: the units that read the material as a plain unsigned byte (lbz).
+    u8 m_materialType;
+#else
     MaterialType m_materialType : 8;
+#endif
 
     // 18
     char _pad[2];

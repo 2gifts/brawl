@@ -41,7 +41,7 @@ public:
     ~grCollisionRaycheck();
 
     // HYPOTHESIS: signatures of the query members; the map has no parameter types.
-    u8 raycheck(clRay2D* ray); // HYPOTHESIS: returns the hit flag as a byte
+    u8 raycheck(const clRay2D* ray); // HYPOTHESIS: returns the hit flag as a byte
     u8 raycheck1(clRay2D* ray, grCollision* collision);
     void raycheckSub(grCollision* collision);
 };

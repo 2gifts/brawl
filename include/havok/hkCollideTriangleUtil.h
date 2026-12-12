@@ -5,6 +5,11 @@
 
 // Triangle and segment closest-point helpers (Havok hkCollideTriangleUtil). Static functions, no state.
 // Parameter and result layouts are HYPOTHESIS until the callers are recovered.
+#ifdef HK_COLLIDE_TRIANGLE_UTIL_INLINE_MODULO3
+// The vertex table of hkCollideCapsuleUtil.o: predecessors at [0..2], successors at [2..4].
+extern "C" const s8 lbl_805A47DC[];
+#endif
+
 struct hkCollideTriangleUtil {
     // Per-triangle cache read by hkCollideCapsuleUtil_calcTrianglePlaneDirections (0x14 bytes, written by
     // setupPointTriangleDistanceCache). HYPOTHESIS: the member names.
@@ -39,8 +44,15 @@ struct hkCollideTriangleUtil {
                                      ClosestLineSegLineSegResult& result);
 
     // Index helpers for the three triangle vertices: (i + 1) % 3 and (i + 2) % 3, read from a lookup table.
+#ifdef HK_COLLIDE_TRIANGLE_UTIL_INLINE_MODULO3
+    // Opt-in inline bodies for the units that inline them (hkGsk.o); hkCollideCapsuleUtil.o keeps the out-of-line
+    // copies (the table holds the predecessors at [0..2] and the successors at [2..4]).
+    static int getNextModulo3(int i) { return lbl_805A47DC[i + 2]; }
+    static int getPrevModulo3(int i) { return lbl_805A47DC[i]; }
+#else
     static int getNextModulo3(int i);
     static int getPrevModulo3(int i);
+#endif
 
     // Closest point of the segment a..b to p, written to out (w is copied from the point, see the asm).
     // Returns 8 when a is closest, 4 when b is closest and 0 for an interior point. HYPOTHESIS: out is the point.

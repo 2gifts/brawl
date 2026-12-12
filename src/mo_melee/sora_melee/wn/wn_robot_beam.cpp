@@ -35,8 +35,7 @@ void wnClassInfoImpl<46, wnRobotBeam, wnRobotBeamData>::createArray(s32 count, s
         wnRobotBeam* article = new ((Heaps::HeapType)heapType)
             wnRobotBeam(articleId, static_cast<const ftRobotArticleConstructionInfo&>(info), const_cast<wnRobotBeamData*>(data));
         if (article == nullptr) {
-            OSReport("wnClassInfoImpl::createArray allocation fail
-");
+            OSReport("wnClassInfoImpl::createArray allocation fail\n");
         } else {
             soArticle* entry = static_cast<soArticle*>(article);
             list->insert(entry);

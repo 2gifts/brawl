@@ -1,6 +1,10 @@
 #include <sora_adv_stage/gr_adventure_move4_ground.h>
 #include <sora_adv_stage/gr_adventure_notify_gimmick_trigger_status.h>
+#include <sora_adv_stage/st_adventure2.h>
 #include <st/st_trigger.h>
+#include <it/it_manager.h>
+#include <it/item.h>
+#include <so/so_array.h>
 #include <types.h>
 
 class stActTriggerStepJump : public stTriggerCB {
@@ -55,9 +59,22 @@ public:
     virtual ~stActTriggerCreateItem();
 };
 
+// HYPOTHESIS: the fixed item record of the trigger, only the fields userProc uses.
+struct stActTriggerCreateFixedItemData {
+    Vec3f m_pos;           // 0x0
+    itGenId m_genId;       // 0xC
+    char _10[4];
+    u8 m_renderPriority;   // 0x14
+};
+
 class stActTriggerCreateFixedItem : public stTriggerCB {
 public:
+    u32 unk8;
+    stActTriggerCreateFixedItemData* m_data; // 0xC
+    itGenSheetKind m_sheetKind;               // 0x10
+
     virtual ~stActTriggerCreateFixedItem();
+    virtual void userProc();
 };
 
 class stActTriggerQuake : public stTriggerCB {
@@ -98,6 +115,16 @@ void stActTriggerMotionPathMove4Stop::userProc() {
 void stActTriggerEffect::userProc() {
     unk10 = true;
     unk14 = 0.0f;
+}
+
+void stActTriggerCreateFixedItem::userProc() {
+    soArrayVector<BaseItem*, 10> items;
+    itManager::getInstance()->lotCreateItem(&items, m_sheetKind, m_data->m_genId, &m_data->m_pos, -1, -1, (itKind)-1);
+    for (int i = 0; i < items.size(); i++) {
+        items.at(i)->action(1, 1.0f);
+        items.at(i)->warp(&m_data->m_pos);
+        items.at(i)->setRenderPriority(m_data->m_renderPriority);
+    }
 }
 
 stActTriggerGimmickStatus::stActTriggerGimmickStatus(grAdventureNotifyGimmickTriggerStatus* owner, int index, bool isValid, int flag) :
@@ -685,13 +712,13 @@ public:
     V(process) V(fn_40_7D44) V(debugCollision) V(fn_40_6FF4) V(getDefaultLightSetIndex__5StageFv)
     V(getZoneLightSetIndex) V(getScrollDir__5StageFP5Vec3f) V(clearCameraParam) V(fn_40_6C6C)
     V(fn_40_464) V(fn_40_5EC) V(fn_40_990) V(fn_40_A7C) V(fn_40_B98)
-    V(fn_40_5FD8) V(fn_40_6050) V(isReStartSamePoint) V(getPokeTrainerStartPos)
+    V(getFighterStartPos) V(fn_40_6050) V(isReStartSamePoint) V(getPokeTrainerStartPos)
     V(getItemPosCount) V(getItemPos) V(getRandItemPos) V(getKirifudaPos)
     V(getKirifudaAngle) V(getKirifudaScale) V(getKirifudaModelType)
     V(getPokeTrainerPosCount) V(getPokeTrainerPos) V(fn_40_7034) V(fn_40_70B4)
     V(getEnableZ) V(getBgmID__5StageFv) V(fn_40_76F8) V(fn_40_76E0) V(getBgmOptionID__5StageFv)
     V(isBgmChange__5StageFv) V(getBgmChangeID__5StageFPUlPf) V(setBgmChange__5StageFfbUl) V(fn_40_774C) V(fn_40_77DC)
-    V(fn_40_783C) V(setFrameRuleTime__5StageFf) V(getFrameRuleTime__5StageFv) V(fn_40_7A94) V(isEnd)
+    V(fn_40_783C) V(setFrameRuleTime__5StageFf) V(getFrameRuleTime__5StageFv) V(notifyTimmingGameStart) V(isEnd)
     V(isEventEnd) V(enableDevil) V(disableDevil) V(isDevil) V(setDevilScrool)
     V(getLucarioFinalTechniquePosition) V(startAppear) V(setAppearKind)
 };
@@ -755,9 +782,7 @@ public:
 #undef V
 
 extern float g_stGameFrame;
-extern "C" void fn_40_54F0(void*, int);
 extern "C" void fn_40_4FE0(void*, Vec3f*);
-extern "C" void fn_40_55BC(void*, Vec3f*);
 struct Params {
     char pad[0x10];
     float delay;
@@ -778,7 +803,7 @@ extern "C" void fn_40_F2FC(Self* self) {
         self->frame += delta;
         if (self->frame > self->params->delay) {
             self->state = 2;
-            fn_40_54F0(self->object, 0);
+            static_cast<stAdventure2*>(self->object)->changeCameraForceTargetMode(false);
             self->path->startMove();
             if (self->otherPath) {
                 self->otherPath->startMove();
@@ -789,7 +814,7 @@ extern "C" void fn_40_F2FC(Self* self) {
     }
     if (self->state == 2) {
         pos = self->path->getPos();
-        fn_40_55BC(self->object, &pos);
+        static_cast<stAdventure2*>(self->object)->setCameraAdvCameraTarget(&pos);
         if (self->otherPath) {
             pos = self->otherPath->getPos();
             fn_40_4FE0(self->object, &pos);
@@ -855,8 +880,6 @@ namespace jj_F4E8 {
 
 extern float g_stGameFrame;
 extern char* g_Stage;
-extern "C" void fn_40_54F0(void*, int);
-extern "C" void fn_40_5628(void*, Vec3f*, Vec3f*);
 
 struct FighterFlags {
     char pad[0x6c];
@@ -880,7 +903,7 @@ extern "C" void fn_40_F4E8(Self* self) {
         self->state = 2;
         self->frame = frame;
         CameraController::getInstance()->changeInput(CameraController::Adventure);
-        fn_40_54F0(self->object, 1);
+        static_cast<stAdventure2*>(self->object)->changeCameraForceTargetMode(true);
         self->path->startMove();
         self->otherPath->startMove();
     }
@@ -889,7 +912,7 @@ extern "C" void fn_40_F4E8(Self* self) {
         Vec3f pos;
         pos = self->path->getPos();
         pos2 = self->otherPath->getPos();
-        fn_40_5628(self->object, &pos, &pos2);
+        static_cast<stAdventure2*>(self->object)->setDemoCameraParam(&pos, &pos2);
         if (self->otherPath->isMoveEnd() || self->path->isMoveEnd()) {
             self->state = 3;
         }
@@ -982,7 +1005,6 @@ extern "C" {
 namespace jj_F7C4 {
 extern "C" void* getInstance__9itManagerFv();
 extern "C" void* getSafeItemFromIndex__9itManagerFUl(void* mgr, int idx);
-extern "C" void fn_40_6240(void* self, int a, void* pos);
 
 extern void* lbl_40_bss_15C;
 extern const float lbl_40_rodata_14C;
@@ -1032,7 +1054,7 @@ extern "C" void fn_40_F7C4(Work* work) {
     if (work->state == 1 && found == 0) {
         float y = work->pos->y;
         Vec3f pos = {(work->pos->x), y, lbl_40_rodata_14C};
-        fn_40_6240(lbl_40_bss_15C, work->pos->id, &pos);
+        static_cast<stAdventure2*>(lbl_40_bss_15C)->createItem(static_cast<itGenId>(work->pos->id), reinterpret_cast< ::Vec3f*>(&pos));
         if (work->unk14 == 0) {
             work->state = 2;
         } else {
@@ -2253,33 +2275,6 @@ extern "C" void fn_40_1169C(void*);
 
 extern "C" void fn_40_12258(void* self) {
     fn_40_1169C(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12260 {
-extern "C" void fn_40_116EC(void*);
-
-extern "C" void fn_40_12260(void* self) {
-    fn_40_116EC(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12268 {
-extern "C" void fn_40_116DC(void*);
-
-extern "C" void fn_40_12268(void* self) {
-    fn_40_116DC(reinterpret_cast<u8*>(self) - 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12270 {
-extern "C" void fn_40_11DAC(void*);
-
-extern "C" void fn_40_12270(void* self) {
-    fn_40_11DAC(reinterpret_cast<u8*>(self) - 0x4);
 }
 }
 

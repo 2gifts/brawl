@@ -130,7 +130,8 @@ void grEarthBranch::updateActive(float deltaFrame) {
 
 void grEarthBranch::updateCalcPos(float deltaFrame) {
     for (u8 i = 0; i < 5; i++) {
-        float cosine = nw4r::math::CosFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(16384.0f * m_phase[i]))) * (1.0f / 256.0f));
+        s16 phaseIndex = static_cast<s16>(16384.0f * m_phase[i]);
+        float cosine = nw4r::math::CosFIdx(nw4r::math::U16ToF32(static_cast<u16>(phaseIndex)) * (1.0f / 256.0f));
         m_pos[i].m_y = m_pos[i].m_y + deltaFrame * (m_swing * cosine);
     }
     translateCollision();

@@ -1,9 +1,14 @@
+#define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
+#define MT_VEC3F_ADD_FRESH_REGS // ... and so do the sums, with the halves in operand order
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
 #define IP_NULL_INPUT_CONT_NO // IpNull inherits Input::getContNo in this REL
 #define YK_STAGE_FULL // the original emits the StageObject/Yakumono inline virtuals and the null input in this REL
 #define SO_EVENT_OBSERVER_INLINE // emit the stage-local event registration callbacks
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
+#define SO_COLLISION_GROUP_MEMBERWISE // BYTES: the array instantiations copy the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 #include <ec/ec_mgr.h>
 #include <ef/ef_id.h>
 #include <gr/gr_calc_world_callback.h>
@@ -66,11 +71,6 @@ static inline void carPlayComing(snd3DGenerator* snd) {
     }
 }
 
-// The rotation of a car turned further around the vertical axis.
-static inline Vec3f carTurn(const Vec3f& rot, float add) {
-    return Vec3f(rot.m_x, rot.m_y + add, rot.m_z);
-}
-
 // The car drives along the road. Which of the four cars drives is chosen by the stage; the car starts at one end of the road
 // and drives to the other (state 1 = wait for the start, 3 = drives left, 4 = drives right, 5 = ends).
 void grDxOnettCar::updateMove(float deltaFrame) {
@@ -128,9 +128,7 @@ void grDxOnettCar::updateMove(float deltaFrame) {
         moved = getPos();
         moved = moved + dir;
         setPos(moved.m_x, moved.m_y, moved.m_z);
-        m_posGimmickWork[7].m_x = moved.m_x;
-        m_posGimmickWork[7].m_y = moved.m_y;
-        m_posGimmickWork[7].m_z = moved.m_z;
+        m_posGimmickWork[7] = moved;
         if (moved.m_x < m_posGimmickWork[0].m_x) {
             m_state = 5;
         }
@@ -153,8 +151,10 @@ void grDxOnettCar::updateMove(float deltaFrame) {
             m_soundB = 1;
         }
         if (m_flipped == 1) {
-            Vec3f turned = carTurn(getRot(), data[16]);
-            if (360.0f < turned.m_y) {
+            Vec3f turned;
+            turned = getRot();
+            turned.m_y = turned.m_y + data[16];
+            if (turned.m_y > 360.0f) {
                 turned.m_y -= 360.0f;
             }
             if (turned.m_y < 0.0f) {
@@ -163,19 +163,19 @@ void grDxOnettCar::updateMove(float deltaFrame) {
             setRot(turned.m_x, turned.m_y, turned.m_z);
         } else if (*m_stateAttackWork == 1) {
             if (randf() < data[14]) {
-                float factor = data[13];
+                m_moveSpeed = m_moveSpeed * data[13];
                 m_flipped = 1;
-                m_moveSpeed = m_moveSpeed * factor;
+
                 u32 effect = g_ecMgr->setEffect(ef_ptc_stg_dx_onett_carspin);
                 switch (m_type) {
-                case 2:
-                    g_ecMgr->setParent(effect, m_sceneModels[0], "Particle", true);
-                    break;
                 case 0:
                     g_ecMgr->setParent(effect, m_sceneModels[0], "Particle1", true);
                     break;
                 case 1:
                     g_ecMgr->setParent(effect, m_sceneModels[0], "Particle2", true);
+                    break;
+                case 2:
+                    g_ecMgr->setParent(effect, m_sceneModels[0], "Particle", true);
                     break;
                 case 3:
                     g_ecMgr->setParent(effect, m_sceneModels[0], "Particle3", true);
@@ -203,11 +203,11 @@ void grDxOnettCar::updateMove(float deltaFrame) {
         next = getPos();
         next = next + dir;
         setPos(next.m_x, next.m_y, next.m_z);
-        if (m_soundA == 0 && m_posLimitWork[0].m_x < next.m_x) {
+        if (m_soundA == 0 && next.m_x > m_posLimitWork[0].m_x) {
             carPlayComing(&m_snd);
             m_soundA = 1;
         }
-        if (m_posGimmickWork[3].m_x < next.m_x) {
+        if (next.m_x > m_posGimmickWork[3].m_x) {
             m_state = 5;
         }
         break;
@@ -227,7 +227,6 @@ void grDxOnettCar::updateMove(float deltaFrame) {
 // ---- Attack ----
 
 // Yakumono::setGlobalOffset(u8, u32): forwards to the hit module (HYPOTHESIS: the arguments are a flag and a group index).
-extern "C" void fn_27_263800(Yakumono* yakumono, u8 flag, u32 groupIndex);
 
 inline grDxOnettAttack::grDxOnettAttack(const char* taskName) : grDxOnett(taskName) {
     m_curWork = NULL;
@@ -360,7 +359,7 @@ void grDxOnettAttack::setHit() {
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true> Config;
     ykNoHitNormal<Config>* yakumono = new (Heaps::StageInstance) ykNoHitNormal<Config>(&info);
     setYakumono(yakumono);
-    fn_27_263800(yakumono, 1, 0);
+    yakumono->setGlobalOffset(1, 0);
 }
 
 // A box of 5 units around the node; it throws the fighters it hits.
@@ -388,7 +387,7 @@ void grDxOnettAttack::setAttack() {
 }
 
 // A fighter was hit: the stage learns about it (HYPOTHESIS: 1 = a car hit a fighter).
-void grDxOnettAttack::onInflict(soCollisionLog* collisionLog, u32 flags, float power) {
+void grDxOnettAttack::onInflict(const soCollisionLog* collisionLog, u32 flags, float power) {
     *m_stateWork = 1;
 }
 

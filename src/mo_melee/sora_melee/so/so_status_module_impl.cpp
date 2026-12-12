@@ -1,3 +1,4 @@
+#define SO_STATUS_MODULE_IMPL_DEFINE_CTOR
 #include <gf/gf_task.h>
 #include <gf/gf_task_scheduler.h>
 #include <so/so_module_accesser.h>
@@ -17,6 +18,30 @@ template class soArrayVectorAbstract<s32>;
 template class soArray<s32>;
 template class soArrayContractible<s32>;
 template class soArrayFixed<s32>;
+
+static inline s16 getStatusEventManageId(soModuleAccesser* moduleAccesser) {
+    return static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId();
+}
+
+soStatusModuleImpl::soStatusModuleImpl(soModuleAccesser* moduleAccesser, soArrayContractibleTable<const soStatusData>* statusTable,
+                                       soArray<soStatusUniqProcess*>* uniqProcs, soGeneralWorkAbstract* generalWork,
+                                       soTransitionModule* transitionModule, void* changeRequestQueue, void* preCheckAnimCmds,
+                                       int numStatusKinds, int unk) :
+    soEventPresenter<soStatusEventObserver>(getStatusEventManageId(moduleAccesser), 4, soEventPresenterLocalStore),
+    soAnimCmdEventObserver(getStatusEventManageId(moduleAccesser), (s8)-1),
+    soCollisionAttackEventObserver(getStatusEventManageId(moduleAccesser), (s8)-1),
+    m_transitionModule(transitionModule), m_statusUniqProcessArr(uniqProcs), m_statusKind(-1), m_nextStatusKind(-1),
+    m_generalWork(generalWork), m_statusDataArr(statusTable), m_preCheckAnimCmdArr((void**)preCheckAnimCmds),
+    m_preCheckAnimCmdNum(numStatusKinds) {
+    // HYPOTHESIS: the parameter names are guesses; the stores mirror the original constructor.
+    m_statusHistory = (soArray<s32>**)changeRequestQueue;
+    m_unk7c = false;
+    m_unk7d = (u8)unk;
+    m_isChanged = true;
+    m_isCollisionAttackOccer = false;
+    moduleAccesser->getWorkManageModule().setWork(2, generalWork);
+    m_collisionLog.m_taskId = -1;
+}
 
 int soStatusModuleImpl::getStatusKind() {
     return m_statusKind;
@@ -249,7 +274,7 @@ void soStatusModuleImpl::changeStatus(int status, soModuleAccesser* moduleAccess
         s32 newStatus = m_statusKind;
         for (s32 i = 0; i < num; i++) {
             soStatusEventObserver* observer = list->atIndexFast(i);
-            observer->notifyEventChangeStatus(newStatus, prevStatus, (soStatusData*)&statusData, moduleAccesser);
+            observer->notifyEventChangeStatus(newStatus, prevStatus, (const soStatusData*)&statusData, moduleAccesser);
         }
     }
     succeedStatusWork(&m_statusDataArr->at(status));
@@ -378,7 +403,7 @@ void soStatusModuleImpl::notifyEventCollisionAttack(float power, const soCollisi
     }
 }
 
-bool soStatusModuleImpl::isCollisionAttackTarget(u32* collisionAttackCategory) {
+bool soStatusModuleImpl::isCollisionAttackTarget(u32* collisionAttackCategory) const {
     if (!m_isCollisionAttackOccer || m_collisionLog.m_taskId == (u32)-1) {
         return false;
     }
@@ -474,42 +499,6 @@ void* fn_27_73C10(void* p, int n) {
     }
     return p;
 }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_760A0 {
-extern "C" {
-void __dl__FPv(void* p);
-void* fn_27_760A0(void* p, int n) {
-    if (p != 0 && n > 0) {
-        __dl__FPv(p);
-    }
-    return p;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_76140 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_27_76140(void* ptr, int size) {
-    if (ptr != 0 && size > 0)
-        __dl__FPv(ptr);
-    return ptr;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_76180 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_27_76180(void* p, s32 n) {
-    if (p != nullptr && n > 0) {
-        __dl__FPv(p);
-    }
-    return p;
 }
 }
 

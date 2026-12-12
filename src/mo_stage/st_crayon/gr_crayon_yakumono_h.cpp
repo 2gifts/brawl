@@ -4,6 +4,7 @@
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <gm/gm_global.h>
 #include <gr/gr_calc_world_callback.h>
@@ -23,7 +24,6 @@
 extern "C" bool fn_8005136C(int itemKind);
 // BaseItem::fall (sora_melee, unnamed)
 // Yakumono::clearAttackAll (sora_melee, unnamed)
-extern "C" void fn_27_263738(Yakumono* yakumono);
 
 static s32 GetMoveVector(float* point);
 
@@ -250,7 +250,7 @@ void grCrayonYakumonoH::setFallHeiho(UnkHeihoStruct p1, UnkHeihoStruct p2, s32 p
     unk178.m_y = p1.y;
     unk170 = p2.x;
     unk174 = p2.y;
-    fn_27_263738(m_yakumono);
+    m_yakumono->clearAttackAll();
     unk15C->unbindMatColAnim(unk154);
     InitializeHeihoParam();
     if (p3 == 0) {

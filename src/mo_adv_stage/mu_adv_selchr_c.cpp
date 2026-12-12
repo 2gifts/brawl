@@ -3,11 +3,17 @@
 #include <string.h>
 #include <types.h>
 #include <mu/mu_adv_selchr_b.h>
+#include <mt/mt_prng.h>
 
 // muMenuController::getControllerID(): the pad of the controller (below 0: there is none).
 extern "C" int fn_800BA3D8(muMenuController* controller);
 
 extern const u8 lbl_40_rodata_930[4][2];
+// The three Pokemon of the trainer.
+extern const u8 lbl_40_rodata_A18[];
+
+// muMenu::exchangeMuSelchkind2GmCharacterKind(int, int, int): the menu passes only the kind.
+extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int kind);
 
 // The trainer and the three Pokemon, Zelda and Sheik, Samus and Zero Suit Samus each take one entry: the first of a
 // group keeps the group's first kind, the next ones of the same group give CharKind_None.
@@ -263,6 +269,61 @@ int muAdvSelchrCTask::getNextPoke(int kind, bool forward) {
     return lbl_40_rodata_930[index][0];
 }
 
+// Stores what the players picked in the result of the scene; the trainer is stored as one of the Pokemon that are
+// unlocked, picked at random.
+void muAdvSelchrCTask::storeResult() {
+    if (m_result == NULL) {
+        return;
+    }
+    memset(m_result, 0, sizeof(*m_result));
+    int pokes[3];
+    int count = 0;
+    for (int i = 0; i < 3; i++) {
+        int kind = lbl_40_rodata_A18[i];
+        u8 bit;
+        if (kind == 0x1C) {
+            bit = 1;
+        } else if (kind == 0x1D) {
+            bit = 2;
+        } else {
+            bit = kind == 0x1E ? 4 : 0;
+        }
+        if (bit & m_unkC28[4]) {
+            pokes[count++] = kind;
+        }
+    }
+    int poke;
+    if (count <= 0) {
+        poke = CharKind_None;
+    } else {
+        poke = pokes[randi(count)];
+    }
+    int team = m_teamCurPos;
+    for (int i = 0; i < m_players[0].m_count; i++) {
+        int kind = getTeamMemberDetail(team, m_players[0].m_members[i]);
+        m_result->m_kind[i] = kind;
+        m_result->m_gmKind[i] = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(kind == CharKind_PokeTrainer ? poke : kind);
+    }
+    m_result->m_count = m_players[0].m_count;
+    m_result->m_count2 = m_players[1].m_count;
+    if (isPlayerJoined(1)) {
+        int pick = m_players[1].m_count == 0 ? m_players[0].m_members[0] : m_players[1].m_members[0];
+        m_result->m_kind2 = getTeamMemberDetail(team, pick);
+        int kind = m_result->m_kind2;
+        m_result->m_gmKind2 = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(kind == CharKind_PokeTrainer ? poke : kind);
+        m_result->m_count2 = m_players[1].m_count;
+    } else {
+        m_result->m_kind2 = CharKind_None;
+    }
+    m_result->m_cursorKind = getTeamMemberDetail(team, m_players[0].m_cursor);
+    if (isPlayerJoined(1) == true) {
+        int pick = m_players[1].m_count == 0 ? m_players[0].m_cursor : m_players[1].m_cursor;
+        m_result->m_cursorKind2 = getTeamMemberDetail(team, pick);
+    } else {
+        m_result->m_cursorKind2 = CharKind_None;
+    }
+}
+
 gfPadStatus muAdvSelchrCTask::getPadStatus(int player) {
     gfPadStatus status;
     int padNo = fn_800BA3D8(&m_players[player].m_controller);
@@ -315,12 +376,12 @@ int muAdvSelchrCTask::findLocateCursorPosX(int player, int team, int row, int co
 
 muAdvSelchrCTask::muAdvSelchrCTask()
     : gfTask("muAdvSelchrC", Category_Menu, 15, 8, true),
-      m_unk700(), m_unk964(0), m_step(Step_Appear), m_stepPrev(Step_Count),
+      m_unk700(), m_msg(0), m_step(Step_Appear), m_stepPrev(Step_Count),
       m_timer(0), m_teamCurPos(0), m_unkC20(true), m_state(0),
       unkC28(false), unkC29(false), unkC2A(false), unkC2B(false),
       unkC2C(false), unkC2D(false), unkC2E(false),
       m_pokeTrainerKind(CharKind_PokeTrainer), m_zeldaKind(CharKind_Zelda),
-      m_samusKind(CharKind_Samus), m_unkC3C(0), m_loaded(false),
+      m_samusKind(CharKind_Samus), m_result(0), m_loaded(false),
       m_instanceHeap(static_cast<Heaps::HeapType>(42)), m_resourceHeap(static_cast<Heaps::HeapType>(43)) {
     unk2C_b1 = false;
     memset(m_teams, 0, sizeof(m_teams) + sizeof(m_numTeams) + sizeof(m_unk6FC));
@@ -332,8 +393,8 @@ muAdvSelchrCTask::muAdvSelchrCTask()
         m_players[player].m_count = 0;
         m_players[player].m_cursor = 0;
     }
-    m_unkC10[0] = 0;
-    m_unkC10[1] = 0;
+    m_maxPick[0] = 0;
+    m_maxPick[1] = 0;
 }
 
 void muAdvSelchrCTask::createObjResFile(const void* modelData, int count, nw4r::g3d::ResFile* resFile) {
@@ -826,46 +887,36 @@ extern "C" void fn_40_4128C(Data* dst, const Data* src) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_41368 {
-extern "C" {
-void* getMsgData__5MuMsgFUlPPv(void* self, unsigned long index, void** size);
-void* memcpy(void* dest, const void* src, unsigned long size);
-int sprintf(char* str, const char* format, ...);
-void printData__5MuMsgFUlPCvi(void* msg, unsigned long index, char* buffer, unsigned long len);
-extern char lbl_40_data_17C6C[];
-}
-
-extern "C" void fn_40_41368(void* self, int arg1) {
+// Shows how many characters are left to pick (second: the text for the second player's step).
+// HYPOTHESIS: the name; the symbol of the map is not this function's.
+extern "C" void fn_40_41368(muAdvSelchrCTask* task, int second) {
     char buf[0x100];
-    unsigned long size;
-    unsigned long pos;
-    unsigned long m1;
-    int total = *(int*)((char*)self + 0xC10) - *(int*)((char*)self + 0xAB8);
-    int c14 = *(int*)((char*)self + 0xC14);
-    if (c14 > 0) {
-        total += c14 - *(int*)((char*)self + 0xC08);
+    int size;
+    int pos;
+    u32 tail;
+    int rest = task->m_maxPick[0] - task->m_players[0].m_count;
+    if (task->m_maxPick[1] > 0) {
+        rest += task->m_maxPick[1] - task->m_players[1].m_count;
     }
-    if (*(void**)((char*)self + 0x964) != 0) {
-        unsigned long m0 = 2;
-        if (arg1 != 0) {
-            m0 = 0;
+    if (task->m_msg != NULL) {
+        u32 head = 2;
+        if (second != 0) {
+            head = 0;
         }
-        m1 = 3;
-        if (arg1 != 0) {
-            m1 = 1;
+        tail = 3;
+        if (second != 0) {
+            tail = 1;
         }
-        void* src = getMsgData__5MuMsgFUlPPv(*(void**)((char*)self + 0x964), m0, (void**)&size);
+        const char* src = task->m_msg->getMsgData(head, &size);
         memcpy(buf, src, size);
         pos = size;
-        int len = sprintf(buf + pos, lbl_40_data_17C6C, total);
+        int len = sprintf(buf + pos, "%d", rest);
         size = len;
         pos += len;
-        src = getMsgData__5MuMsgFUlPPv(*(void**)((char*)self + 0x964), m1, (void**)&size);
+        src = task->m_msg->getMsgData(tail, &size);
         memcpy(buf + pos, src, size);
-        printData__5MuMsgFUlPCvi(*(void**)((char*)self + 0x964), 0, buf, pos + size);
+        task->m_msg->printData(0, buf, pos + size);
     }
-}
 }
 
 // TODO: clean up, give variables real names

@@ -86,7 +86,7 @@ public:
     virtual soCameraClipSphere* getClipSphere(u32 index) = 0;
     virtual void getSubjectRange(Rect2D* outRange, u32 index) = 0;
     virtual Vec3f getSubjectPos(u32 index) = 0;
-    virtual float getSubjectOffsetY(u32 index) = 0;
+    virtual float getSubjectOffsetY(u32 index) const = 0;
     virtual soCameraSubject* getSubject(u32 index) = 0;
     virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) = 0;
     virtual void setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) = 0;
@@ -166,7 +166,7 @@ public:
     virtual s8 getClipOutStatus(bool) { return 0; }
     virtual soCameraClipSphere* getClipSphere(u32 index) { return 0; }
     virtual bool isLocked() { return false; }
-    virtual float getSubjectOffsetY(u32 index) { return 0.0f; }
+    virtual float getSubjectOffsetY(u32 index) const { return 0.0f; }
     virtual soCameraSubject* getSubject(u32 index) { return 0; }
     virtual void renderDebug() { }
     virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) { }

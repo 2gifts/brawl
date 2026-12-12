@@ -1,3 +1,11 @@
+// BYTES: the trail's vector (soArrayVector<ftFalco::PostureInfo, 4>) lives in sora_melee: its constructor, destructor
+// and members are called there, so this unit defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define FT_EXTEND_PARAM_EX_SETUP_OUT_OF_LINE // BYTES: the REL keeps its own unreferenced setup and destructor copies of the Ex base
+#define FT_EXTEND_PARAM_EX_DTOR_OUT_OF_LINE
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
 #define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
 #define SO_STATUS_KINETIC_SLOT // BYTES: the Landmaster shell's kinetic builder sits a word after its status builder
 #define WN_ANIMCMD_UNIT5_SELECT // the Landmaster runs a fifth command thread
@@ -73,14 +81,22 @@ extern int g_soValueVariation;
 int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 #pragma dont_inline off
 
+template <u32 T1, u32 NumFloats, u32 T3, u32 NumInts>
+void ftExtendParamAccesserEx<T1, NumFloats, T3, NumInts>::setup(const u8*) { }
+
+template <u32 T1, u32 NumFloats, u32 T3, u32 NumInts>
+ftExtendParamAccesserEx<T1, NumFloats, T3, NumInts>::~ftExtendParamAccesserEx() { }
+
+// BYTES: the original REL keeps both, although nothing references them.
+#pragma force_active on
+template void ftExtendParamAccesserEx<3999, 27, 23999, 11>::setup(const u8*);
+template ftExtendParamAccesserEx<3999, 27, 23999, 11>::~ftExtendParamAccesserEx();
+#pragma force_active off
+
 ftFalcoExtendParamAccesser g_ftFalcoExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_Falco, ftFalco> g_ftClassInfoFalco;
 
-// BYTES: the trail's constructor is called out of line (the copy sora_melee owns).
-#pragma dont_inline on
-template soArrayVector<ftFalco::PostureInfo, 4>::soArrayVector(s32);
-#pragma dont_inline off
 
 ftFalco::ftFalco(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -522,6 +538,9 @@ bool ftFalco::activeArticle2(wnFoxLandMaster* weapon, soModuleAccesser* acc) {
 }
 
 
+#pragma dont_inline on
+ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
+#pragma dont_inline off
 #pragma dont_inline on
 soParamAccesser::~soParamAccesser() { }
 #pragma dont_inline off

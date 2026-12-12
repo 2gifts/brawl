@@ -103,7 +103,7 @@ public:
     virtual void setSituationKind(SituationKind);
     virtual bool isConstraint(bool);
     virtual void have(int, int, int);
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual int getArticleId() { return m_articleId; }
     virtual s16 getArticleEventManageId();
     virtual int getTaskId() { return m_taskId; }
@@ -131,7 +131,7 @@ public:
     virtual void updateLogAttackInfo();
     virtual void setAttackPowerMulPattern(float);
     virtual void setPosForce(Vec3f*);
-    virtual bool isCanInhaled();
+    virtual bool isCanInhaled() const;
     virtual bool isInhaled();
     virtual Vec3f startInhaled();
     virtual void updateInhaled();

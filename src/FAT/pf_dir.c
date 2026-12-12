@@ -14,7 +14,9 @@ typedef struct PF2_SFD_L {
 // HYPOTHESIS: layout of the second PrFile2 volume; the first fields are shared with
 // the VF copy (PF_VOLUME) shifted by 0x3C, the rest is only known where used.
 struct PF2_VOLUME {
-    u8 _0[0x40];
+    PF_BPB bpb;
+    u32 num_free_clusters;
+    u32 last_free_cluster;
     PF2_SFD_L sfds[5];
     u8 _d4c[0xE3C - 0xD4C];
     PF_SDD sdds[3];
@@ -72,6 +74,14 @@ typedef struct PF2_DTA_FULL {
 } PF2_DTA_FULL;
 
 void VFiPFSTR_SetLocalStr(PF_STR* p_str, s8* p_local);
+const s8* VFiPFSTR_GetStrPos(PF_STR* p_str, u32 target);
+int PFPATH_SplitPath(PF_STR* path, PF_STR* dir_path, PF_STR* filename);
+int fn_803E7E14(s8* short_name, PF_STR* p_filename);
+s32 PFENT_AdjustSFN(PF2_DIR_ENT* p_ent, s8* p_short_name);
+s32 PFPATH_AdjustExtShortName(s8* pName, u32 position);
+void PFENT_StoreEntryNumericFieldsToBuf(u8* buf, const PF2_DIR_ENT* p_ent);
+void PFENT_storeLFNEntryFieldsToBuf(u8* buf, PF2_DIR_ENT* p_ent, u8 ord, u8 sum, u32 is_last);
+s32 PFENT_updateEntry(PF2_DIR_ENT* p_ent, u32 is_archive);
 s32 PFPATH_transformInUnicode(u16* dst, const s8* src);
 s32 PFPATH_transformFromUnicodeToNormal(s8* dst, const u16* src);
 s8* VFipf_strcpy(s8* dst, const s8* src);
@@ -498,6 +508,318 @@ int PFDIR_closedir(PF2_DIR* dir) {
     return 0;
 }
 
+// BYTES: union copy forces 8-byte floating-point moves matching the original FA library object.
+typedef union PF2_FFD_COPY {
+    PF_FFD ffd;
+    double raw[7];
+} PF2_FFD_COPY;
+
+typedef struct PF2_ENT_ITER_COPY {
+    u32 index;
+    struct PF_VOLUME* p_vol;
+    PF2_FFD_COPY ffd_u;
+    u32 file_sector_index;
+    u32 sector;
+    u16 offset;
+    u16 offset_mask;
+    u8 buf[32];
+    u8 log2_entries_per_sector;
+} PF2_ENT_ITER_COPY;
+
+static inline void PFDIR_StoreDotName(u8* p_buf) {
+    int k;
+    p_buf[0] = '.';
+    for (k = 1; k < 11; k++) {
+        p_buf[k] = ' ';
+    }
+}
+
+static inline void PFDIR_StoreDotDotName(u8* p_buf) {
+    int k;
+    p_buf[0] = '.';
+    p_buf[1] = '.';
+    for (k = 2; k < 11; k++) {
+        p_buf[k] = ' ';
+    }
+}
+
+s32 PFDIR_p_mkdir(PF2_VOLUME* p_vol, PF_STR* p_path, u32 unk2, PF2_DTA* dta) {
+    PF2_DTA_FULL* d = (PF2_DTA_FULL*)dta;
+    PF_DIR_ENT parent_ent;
+    PF_DIR_ENT new_ent;
+    s8 local_str[512];
+    PF2_ENT_ITER_COPY iter;
+    PF2_FFD_COPY ffd_u;
+    u8 buf[32];
+    PF_STR dir_path;
+    PF_STR filename;
+    PF_FAT_HINT hint;
+    u32 next_chain[2];
+    u32 is_found;
+    u32 is_hit;
+    PF_CACHE_PAGE* p_page;
+    u32 sector;
+    u32 success_size;
+    u32 pos;
+    u32 sec_idx;
+    u8 num_entry_LFNs;
+    u32 namelength;
+    u16 prev_offset;
+    u32 cluster;
+    u8 sum;
+    u32 i;
+    u32* p_next;
+    u32 old_sector;
+    s32 err;
+
+    (void)unk2;
+    num_entry_LFNs = 0;
+    sector = 0;
+
+    err = PFPATH_SplitPath(p_path, &dir_path, &filename);
+    if (err != 0) {
+        return err;
+    }
+
+    err = PFENT_ITER_GetEntryOfPath((PF2_ENT_ITER*)&iter, (PF2_DIR_ENT*)&parent_ent, p_vol, (PF2_STR*)&dir_path, 1);
+    if (err != 0) {
+        return err;
+    }
+    if (!(parent_ent.attr & 0x10)) {
+        return 20;
+    }
+
+    namelength = PFSTR_StrNumChar(&filename, 1);
+    if ((u16)namelength + parent_ent.path_len > 0x103) {
+        return 2;
+    }
+    if ((u16)namelength > 0xFF) {
+        return 1;
+    }
+
+    if (VFiPFSTR_GetCodeMode(&filename) == 2) {
+        PFPATH_transformFromUnicodeToNormal(local_str, (const u16*)VFiPFSTR_GetStrPos(&filename, 1));
+    }
+    VFiPFSTR_SetLocalStr(&filename, local_str);
+
+    if (d != NULL) {
+        d->unk0 = 0;
+        d->unk4 = 0;
+        d->start_cluster = parent_ent.start_cluster;
+        d->p_vol = (PF2_VOLUME*)parent_ent.p_vol;
+        d->attr = 0x10;
+        if (VFiPFSTR_GetCodeMode(&filename) == 1) {
+            PFPATH_SetSearchPattern(d->pattern, 0, &filename);
+            d->status |= 1;
+        } else {
+            PFPATH_SetSearchPattern(d->pattern, d->unk444, &filename);
+            d->status |= 2;
+        }
+    }
+
+    PFFAT_InitFFD(&ffd_u.ffd, &hint, (PF_VOLUME*)p_vol, &parent_ent.start_cluster);
+    iter.ffd_u.raw[0] = ffd_u.raw[0];
+    iter.ffd_u.raw[1] = ffd_u.raw[1];
+    iter.ffd_u.raw[2] = ffd_u.raw[2];
+    iter.ffd_u.raw[3] = ffd_u.raw[3];
+    iter.ffd_u.raw[4] = ffd_u.raw[4];
+    iter.ffd_u.raw[5] = ffd_u.raw[5];
+    iter.ffd_u.raw[6] = ffd_u.raw[6];
+    PFFAT_ResetFFD(&iter.ffd_u.ffd, &parent_ent.start_cluster);
+    err = PFENT_ITER_IteratorInitialize((PF2_ENT_ITER*)&iter, 0);
+    if (err != 0) {
+        return err;
+    }
+    err = PFENT_ITER_FindEntry((PF2_ENT_ITER*)&iter, (PF2_DIR_ENT*)&new_ent, &filename, 0x10, 0, &is_found);
+    if (err != 0) {
+        return err;
+    }
+    if (is_found != 0) {
+        return 8;
+    }
+
+    err = fn_803E7E14(new_ent.short_name, &filename);
+    if (err != 0) {
+        if (new_ent.short_name[0] == 0) {
+            return 1;
+        }
+    }
+    if (err != 0) {
+        err = PFENT_AdjustSFN((PF2_DIR_ENT*)&parent_ent, new_ent.short_name);
+        if (err != 0) {
+            return err;
+        }
+        if (VFiPFSTR_GetCodeMode(&filename) == 1) {
+            namelength = (u16)PFPATH_transformInUnicode(new_ent.long_name, VFiPFSTR_GetStrPos(&filename, 1));
+        } else {
+            VFipf_w_strcpy(new_ent.long_name, (const u16*)VFiPFSTR_GetStrPos(&filename, 1));
+        }
+    } else {
+        new_ent.long_name[0] = 0;
+    }
+
+    new_ent.start_cluster = 0;
+    new_ent.file_size = 0;
+    new_ent.p_vol = (PF_VOLUME*)p_vol;
+    new_ent.small_letter_flag = 0;
+    new_ent.attr = 0x10;
+    new_ent.create_time_ms = PFENT_getcurrentDateTimeForEnt((s16*)&new_ent.create_date, (s16*)&new_ent.create_time);
+    new_ent.access_date = new_ent.create_date;
+    new_ent.modify_time = new_ent.create_time;
+    new_ent.modify_date = new_ent.create_date;
+
+    prev_offset = new_ent.entry_offset;
+    if (new_ent.long_name[0] != 0 && (new_ent.small_letter_flag & 0x18) == 0) {
+        num_entry_LFNs = (u8)((u16)namelength / 13U + ((u16)namelength % 13U != 0));
+        err = PFENT_allocateEntryPos((PF2_DIR_ENT*)&new_ent, num_entry_LFNs + 1, &ffd_u.ffd, next_chain, (PF2_STR*)&filename, &pos);
+        if (err != 0) {
+            return err;
+        }
+        if ((lbl_805644C0.flags & 2) == 2) {
+            PFPATH_AdjustExtShortName(new_ent.short_name, pos);
+        }
+    } else {
+        err = PFENT_allocateEntryPos((PF2_DIR_ENT*)&new_ent, 1, &ffd_u.ffd, next_chain, (PF2_STR*)&filename, &pos);
+        if (err != 0) {
+            return err;
+        }
+    }
+
+    PFFAT_ResetFFD(&ffd_u.ffd, &new_ent.start_cluster);
+    err = PFFAT_GetSectorSpecified(&ffd_u.ffd, 0, 1, &sector);
+    if (err != 0) {
+        return err;
+    }
+    if (sector == 0xFFFFFFFF) {
+        return 6;
+    }
+
+    cluster = ffd_u.ffd.p_hint->cluster;
+    if (p_vol->bpb.fat_type == FAT_32 &&
+        *iter.ffd_u.ffd.p_start_cluster == p_vol->bpb.root_dir_cluster &&
+        prev_offset == 0 &&
+        cluster == p_vol->bpb.root_dir_cluster) {
+        iter.ffd_u.raw[0] = ffd_u.raw[0];
+        iter.ffd_u.raw[1] = ffd_u.raw[1];
+        iter.ffd_u.raw[2] = ffd_u.raw[2];
+        iter.ffd_u.raw[3] = ffd_u.raw[3];
+        iter.ffd_u.raw[4] = ffd_u.raw[4];
+        iter.ffd_u.raw[5] = ffd_u.raw[5];
+        iter.ffd_u.raw[6] = ffd_u.raw[6];
+        err = PFENT_ITER_IteratorInitialize((PF2_ENT_ITER*)&iter, num_entry_LFNs);
+        if (err != 0) {
+            return err;
+        }
+        if (iter.buf[0] == 0) {
+            PFFAT_ResetFFD(&ffd_u.ffd, &new_ent.start_cluster);
+            *ffd_u.ffd.p_start_cluster = 0;
+            ffd_u.ffd.p_hint->cluster = 0;
+            cluster = p_vol->bpb.root_dir_cluster + 1;
+            err = PFFAT_GetSectorSpecified(&ffd_u.ffd, 0, 1, &sector);
+            if (err != 0) {
+                return err;
+            }
+        }
+    }
+
+    err = PFCACHE_AllocateDataPage((PF_VOLUME*)p_vol, 0xFFFFFFFF, &p_page, &is_hit);
+    if (err != 0) {
+        return err;
+    }
+    VFipf_memset(p_page->p_buf, 0, p_vol->bpb.bytes_per_sector);
+
+    for (sec_idx = p_vol->bpb.sectors_per_cluster; sec_idx != 0; sec_idx--) {
+        if (sec_idx == 1) {
+            PFDIR_StoreDotName(p_page->p_buf);
+            PFENT_StoreEntryNumericFieldsToBuf(p_page->p_buf, (PF2_DIR_ENT*)&new_ent);
+
+            PFDIR_StoreDotDotName(p_page->p_buf + 32);
+            if (parent_ent.entry_sector == 0xFFFFFFFF) {
+                new_ent.start_cluster = 0;
+            } else {
+                new_ent.start_cluster = parent_ent.start_cluster;
+            }
+            PFENT_StoreEntryNumericFieldsToBuf(p_page->p_buf + 32, (PF2_DIR_ENT*)&new_ent);
+        }
+        err = PFSEC_WriteData((PF_VOLUME*)p_vol, p_page->p_buf, sec_idx + sector - 1, 0, p_vol->bpb.bytes_per_sector, &success_size, 0);
+        if (err != 0) {
+            break;
+        }
+        if (success_size != p_vol->bpb.bytes_per_sector) {
+            err = 17;
+            break;
+        }
+    }
+    PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+    if (err != 0) {
+        return err;
+    }
+
+    new_ent.num_entry_LFNs = num_entry_LFNs;
+    old_sector = new_ent.entry_sector;
+    sum = PFENT_CalcCheckSum((PF2_DIR_ENT*)&new_ent);
+    if ((parent_ent.small_letter_flag & 0x18) == 0) {
+        p_next = next_chain;
+        for (i = num_entry_LFNs; i >= 1; i--) {
+            PFENT_storeLFNEntryFieldsToBuf(buf, (PF2_DIR_ENT*)&new_ent, i, sum, i == num_entry_LFNs);
+            err = PFSEC_WriteData((PF_VOLUME*)p_vol, buf, old_sector, new_ent.entry_offset, 32, &success_size, 0);
+            if (err != 0) {
+                return err;
+            }
+            if (success_size != 32) {
+                return 17;
+            }
+            new_ent.entry_offset += 32;
+            if (new_ent.entry_offset >= p_vol->bpb.bytes_per_sector) {
+                new_ent.entry_offset = 0;
+                old_sector = *p_next++;
+            }
+        }
+        new_ent.entry_sector = old_sector;
+    }
+    new_ent.start_cluster = cluster;
+    err = PFENT_updateEntry((PF2_DIR_ENT*)&new_ent, 0);
+    if (err != 0) {
+        return err;
+    }
+
+    if (d != NULL) {
+        d->index = pos + 1;
+        VFipf_strcpy(d->short_name, new_ent.short_name);
+        if ((d->status & 2) == 2) {
+            PFPATH_transformInUnicode(d->w_short_name, d->short_name);
+        }
+        if (new_ent.long_name[0] != 0) {
+            if ((lbl_805644C0.flags & 2) == 2) {
+                lbl_805644C0.flags = (lbl_805644C0.flags & ~3) | 1;
+                PFPATH_transformFromUnicodeToNormal(d->long_name, new_ent.long_name);
+                lbl_805644C0.flags = (lbl_805644C0.flags & ~3) | 2;
+            } else {
+                PFPATH_transformFromUnicodeToNormal(d->long_name, new_ent.long_name);
+            }
+            if ((d->status & 2) == 2) {
+                VFipf_w_strcpy(d->w_long_name, new_ent.long_name);
+            }
+            d->check_sum = sum;
+            d->ordinal = 1;
+        } else {
+            d->long_name[0] = 0;
+            if ((d->status & 2) == 2) {
+                d->w_long_name[0] = 0;
+            }
+            d->ordinal = 0;
+            d->check_sum = 0;
+        }
+        d->file_size = new_ent.file_size;
+        d->modify_time = new_ent.modify_time;
+        d->modify_date = new_ent.modify_date;
+        d->entry_attr = new_ent.attr;
+        d->num_entry_LFNs = new_ent.num_entry_LFNs;
+    }
+
+    return 0;
+}
+
 int PFDIR_mkdir(PF_STR* p_path) {
     PF2_VOLUME* p_vol;
     s32 err;
@@ -536,8 +858,6 @@ int PFDIR_mkdir(PF_STR* p_path) {
 
 // TODO: clean up, give variables real names
 /* jj_803DADEC */
-extern s32 fn_803E2414(void *, void *, s32, void *);
-
 typedef struct Fn803DADECCopy {
     u32 words[0x90];
 } Fn803DADECCopy;
@@ -570,7 +890,7 @@ void *PFDIR_GetSDD(void *arg0, void *arg1) {
     *(u32 *)freeEntry = 3;
     *(u16 *)(freeEntry + 4) = 0;
     *(Fn803DADECCopy *)(freeEntry + 0x40) = *(Fn803DADECCopy *)arg1;
-    fn_803E2414(freeEntry + 8, 0, *(s32 *)((u8 *)arg1 + 0x22C), freeEntry + 0x274);
+    PFFAT_InitFFD((PF_FFD *)(freeEntry + 8), 0, *(PF_VOLUME **)((u8 *)arg1 + 0x22C), (u32 *)(freeEntry + 0x274));
     return freeEntry;
 }
 
@@ -581,14 +901,9 @@ typedef struct A { u32 a, b, c; } A;
 typedef struct B { u32 a, b, c, d; } B;
 typedef struct Obj { u32 flags, pad; Inner *inner; A x; u32 pad18; B y; } Obj;
 
-extern void fn_803E46AC(Obj *, u32);
-extern int fn_803E4668(Obj *);
-extern int fn_803E1458(void *, u32, u32, int *);
-extern int fn_803E1494(void *, u32, u32, int *, u32 *);
-
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 int fn_803DABBC(Obj *obj, u32 len, u32 *out) {
-    int spC;
+    u32 spC;
     u32 count;
     int result;
     Disk *disk;
@@ -600,25 +915,25 @@ int fn_803DABBC(Obj *obj, u32 len, u32 *out) {
     y = obj->y;
     x = obj->x;
     obj->inner->ptr = &obj->x;
-    spC = -1;
+    spC = (u32)-1;
     if (disk->flags & 4) {
         if (disk->size + 0x10000 != 0xffff && disk->size == 0) return 6;
     }
-    fn_803E46AC(obj, obj->inner->offset + len);
+    PFFILE_Cursor_MoveToClusterEnd((PF2_FILE *)obj, obj->inner->offset + len);
     if (obj->y.a + 0x10000 == 0xffff) { *out = 0; return 0x25; }
-    result = fn_803E1458((char *)obj->inner + 4, obj->y.c, len, &spC);
+    result = PFFAT_GetSectorAllocated((PF_FFD *)((char *)obj->inner + 4), obj->y.c, len, &spC);
     if (result) {
         obj->y = y;
         obj->x = x;
         return result;
     }
     count = 0;
-    result = fn_803E1494((char *)obj->inner + 4, obj->y.c, len, &spC, &count);
+    result = PFFAT_getContinuousSector((PF_FFD *)((char *)obj->inner + 4), obj->y.c, len, &spC, &count);
     obj->y = y;
     obj->x = x;
     if (result) return result;
     if ((u32)(spC + 0x10000) == 0xffffU) {
-        fn_803E4668(obj);
+        PFFILE_Cursor_MoveToEnd((PF2_FILE *)obj);
         return 0x1C;
     }
     count <<= disk->shift;

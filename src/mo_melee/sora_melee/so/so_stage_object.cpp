@@ -9,7 +9,12 @@
 #define FT_FIGHTER_ANIMCMD_LONG // the animation command callback takes a long, as in the original symbol
 #define MT_VEC3F_MUL_INLINE // paired-single Vec3f scale, as in the original code
 #define SO_INPUT_NULL_CTOR // IpNull is built here (StageObject::getInput), its constructor needs Input(bool)
+// MATCH-ONLY: the event system's manager-id lookup (soInstanceManagerSimple<soEventManager*>::isContain) is
+// instantiated in this unit, with the default pointer records that leave the element untouched.
+#define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
+#define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
 #include <so/stageobject.h>
+#include <so/collision/so_collision.h>
 #include <so/item/so_item_manage_module_impl.h>
 #include <so/anim/so_anim_cmd_event_presenter.h>
 #include <so/link/so_link_event_presenter.h>
@@ -620,7 +625,7 @@ void initialize__7soWorldFv();
 void* __ct__18soCollisionManagerFv(void*);
 void fn_27_4FE14(void*, void*, void*, void*, void*);
 void* __ct__15soJostleManagerFv(void*);
-void fn_27_C673C();
+void create__14soCutInManagerFv();
 void initialize__14soSoundManagerFiQ25Heaps8HeapType(void*, int, int);
 void initialize__20soGeneralTermManagerFiQ25Heaps8HeapType(void*, int, int);
 void* __ct__21soEffectScreenManagerFv(void*);
@@ -663,7 +668,7 @@ extern "C" void fn_27_3AD0(void* arg0, void* arg1, void* arg2, void* arg3) {
         }
         m_instance__15soJostleManager = ptr;
     }
-    fn_27_C673C();
+    create__14soCutInManagerFv();
     initialize__14soSoundManagerFiQ25Heaps8HeapType(&lbl_27_bss_D0, 0x80, 2);
     initialize__20soGeneralTermManagerFiQ25Heaps8HeapType(&g_soGeneralTermManager, 0xbb8, 2);
     if (lbl_27_bss_2B78 == 0) {
@@ -715,29 +720,11 @@ void* fn_27_71BC(void* p, s32 n) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_7230 {
-#pragma inline_depth(3)
-struct Item { int pad0; int key; };
-class Object_vptr_0 {
-public:
- virtual void slot0();
- virtual void slot1();
- virtual Item* slot2(int);
-};
-struct Compare {
- int operator()(Item* a, Item* b) const {
-  if (a->key == b->key) return 0;
-  return a->key < b->key ? -1 : 1;
- }
-};
-extern "C" int fn_27_7230(Item* item, Object_vptr_0* source, Compare cmp, int lo, int hi) {
- int mid = lo + (hi-lo)/2;
- int c = cmp(item, source->slot2(mid));
- if (c == 0) return mid;
- if (lo == hi) return -(lo+1);
- if (c > 0) return fn_27_7230(item,source,cmp,mid+1,hi);
- return fn_27_7230(item,source,cmp,lo,mid);
-}
-}
 
+
+template soArray<clTarget>::~soArray();
+template class soArrayVectorAbstract<clTarget>;
+
+#include <so/event/so_event_system.h>
+#include <so/templates/so_instance_manager_simple_impl.h>
+template bool soInstanceManagerSimple<soEventManager*, soInstanceUnit<soEventManager*> >::isContain(s32) const;

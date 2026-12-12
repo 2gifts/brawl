@@ -17,6 +17,7 @@
 
 class grAdventureRebirthPos;
 class stAdventureVersusItemDrop;
+class stAdventureMenuSavepoint;
 struct grAdventureChangeCameraPathData;
 struct grGimmickAdventureLadderData;
 struct grGimmickCameraScroll;
@@ -47,6 +48,8 @@ struct stAdventure2StageParam {
     u8 m_enemyCreatorScale[15];    // 0x9E
     u8 _AD[0x33];
     u8 m_versusDropItemGroup[15];  // 0xE0
+    u8 _EF[1];
+    u32 m_timeLimitSeconds;        // 0xF0 HYPOTHESIS: seconds, scaled by 60 into gmAdvData::unk61C
 };
 
 // HYPOTHESIS: gimmick data records passed to stActTriggerCreteGimmick callbacks.
@@ -136,7 +139,8 @@ public:
     u32 m_preloadItemFlag0 : 1;              // 0x594
     u32 m_preloadItemFlag1 : 1;
     u32 m_preloadItemFlagRest : 30;
-    u8 _598[0x10];
+    stAdventureMenuSavepoint* m_savepointMenu; // 0x598 HYPOTHESIS: created by the first save point gimmick
+    u8 _59C[0xC];
     cmSubject m_cameraSubject;               // 0x5A8
     u8 _padEnd[0x630 - 0x5A8 - sizeof(cmSubject)];
 
@@ -192,6 +196,7 @@ public:
     virtual stVersusDropItemParamCommon getVersusDropItemParamCommon();
 
     void changeStep();
+    void initAdventureStageParam(gfArchive* archive);
     void requestStepJump(u32 jumpData);
     void createPokeTrainerRebirthList(stDataMultiContainer* container);
     void getScrollLockPoketrainerPos(Vec3f* outPos, int index);
@@ -236,6 +241,7 @@ ST_CLASS_INFO
 
 #else
 
+#include <it/it_gen_archive.h>
 #include <st/stage.h>
 #include <types.h>
 
@@ -246,17 +252,23 @@ public:
     // HYPOTHESIS: the request carries an unsigned jump-table key.
     void requestStepJump(u32 jumpData);
     void notifyEntryDoor();
+    bool getFighterPos(int playerNo, Vec3f* outPos);
     // 0x554, five rows of four floats indexed by background layer: x scale, y scale, x/y/z offset
     // (grAdventureBackGround::setBackGround).
     const float* m_backGroundParams;
 
     void stopCameraAdvCameraOffset();
     void setFighterPos(int player, Vec3f* pos);
+    void setFighterStartDamage(int player);
     // HYPOTHESIS: the camera offset argument contains two floats.
     void setCameraAdvCameraOffset(Vec2f* offset);
     void notifyEnemyEventOnHit(int createId, u32 taskId, u32 damage, gfTask::Category category);
     void notifyEnemyEventCreateForLeftWnBossPackn(u32 createId);
     void notifyEnemyEventCreateForRightWnBossPackn(u32 createId);
+    void changeCameraForceTargetMode(bool unk);
+    void setCameraAdvCameraTarget(Vec3f* pos);
+    void setDemoCameraParam(Vec3f* pos, Vec3f* target);
+    void createItem(itGenId genId, Vec3f* pos);
 };
 
 #endif

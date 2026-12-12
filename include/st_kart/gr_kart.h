@@ -39,7 +39,6 @@ extern "C" void fn_8003F074(Matrix* mtx, float x, float y, float z); // HYPOTHES
 // The setter for the pitch of a sound (sndSystem, no name yet).
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // The base ground of the stage.
 class grKart : public grYakumono {
@@ -78,12 +77,12 @@ class grKartKartScnObjCallBack : public nw4r::g3d::IScnObjCallback {
 
 public:
     grKartKartScnObjCallBack() {
-        m_rot.m_x = 0.0f;
-        m_rot.m_y = 0.0f;
-        m_rot.m_z = 0.0f;
         m_pos.m_x = 0.0f;
         m_pos.m_y = 0.0f;
         m_pos.m_z = 0.0f;
+        m_rot.m_x = 0.0f;
+        m_rot.m_y = 0.0f;
+        m_rot.m_z = 0.0f;
     }
     virtual ~grKartKartScnObjCallBack() { }
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info);
@@ -98,7 +97,7 @@ static_assert(sizeof(grKartKartScnObjCallBack) == 0x1C, "Class is wrong size!");
 class grKartKart : public grKart {
     grKartKartScnObjCallBack m_scnObjCallback; // 0x158
     Vec3f unk174;                              // 0x174
-    int unk180;                                // 0x180
+    float unk180;                              // 0x180
     grFixedPathCollection* m_path;             // 0x184 the paths (from the stage)
     u8 m_team;                                 // 0x188 the number of the kart
     char _189[3];

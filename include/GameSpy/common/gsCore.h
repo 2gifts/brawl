@@ -65,7 +65,7 @@ void fn_8035E390(void);                              // gsCoreInitialize
 int fn_8035E848(void);                               // gsCoreIsShutdown
 void fn_8035E87C(GSTask* task, u32 timeoutMs);       // gsiCoreExecuteTask
 GSTask* fn_8035EA18(void);                           // gsiCoreCreateTask
-void gsCoreTaskThink(GSTask* task);
+int gsCoreTaskThink(GSTask* task);
 void gsCoreThink(u32 timeoutMs);
 
 #ifdef __cplusplus

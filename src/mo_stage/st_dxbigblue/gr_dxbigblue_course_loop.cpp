@@ -1,4 +1,6 @@
 #define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER // BYTES: the callback position sum
 #include <gr/collision/gr_collision.h>
 #include <st_dxbigblue/gr_dxbigblue_course_loop.h>
 #include <st_dxbigblue/gr_dxbigblue_util.h>

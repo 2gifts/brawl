@@ -17,9 +17,6 @@
 
 #include <st/st_result.h>
 
-// HYPOTHESIS: ftOwner::setResultWinRotY (sora_melee 0x112C04, map); its name belongs to the ft_owner unit, so it stays a
-// stand-in here.
-extern "C" void fn_27_112C04(ftOwner* owner, float rotY);
 
 stClassInfoImpl<Stages::Result, stResult> stResult::bss_loc_14;
 
@@ -118,13 +115,13 @@ void stResult::update(float deltaFrame) {
                     }
                 }
                 CameraController::getInstance()->changeInput(CameraController::AnimationLocked);
-                u32 isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
+                u8 isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
                 int base = isWidescreen ? 6 : 0;
                 u32 rand = randi(6);
                 if (rand >= 5) {
                     rand = 5;
                 }
-                int anim = base + rand + 1;
+                int anim = base + 1 + rand;
                 switch (m_winningCharKind) {
                     case Character_Falco:
                         if (m_winAnim == 1) {
@@ -221,7 +218,7 @@ void stResult::update(float deltaFrame) {
         float rot = m_fighterRot[i];
         int entryId = g_ftManager->getEntryId(i);
         if (entryId != -1) {
-            fn_27_112C04(g_ftManager->getOwner(entryId), rot);
+            g_ftManager->getOwner(entryId)->setResultWinRotY(rot);
         }
     }
 }

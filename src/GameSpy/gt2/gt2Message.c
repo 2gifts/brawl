@@ -966,14 +966,12 @@ static GT2Bool gti2HandleMessage(GT2Socket socket, GT2Byte* message, int len, un
     // if it doesn't have a magic string it's an app unreliable
     if (!magicString)
     {
-#if defined(VERSION_R4QK01)
         if (connection->state < GTI2Connected)
         {
             if (!gti2UnrecognizedMessageCallback(socket, ip, port, message, len, &handled))
                 return GT2False;
         }
         else
-#endif
         if (!gti2HandleAppUnreliable(connection, message, len))
             return GT2False;
 

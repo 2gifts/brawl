@@ -26,7 +26,6 @@
 #include <st_mariopast/gr_mariopast.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 // the stage that is played (sora_melee .bss)
 extern "C" Stage* lbl_27_bss_5668;
 // Matrix::setTrans (main, unnamed)
@@ -940,3 +939,12 @@ extern "C" u32 fn_48_7CB8(const FnTable48 *self, u32 index)
 }
 }
 
+
+// HYPOTHESIS: two unreferenced file-scope pairs set by the unit static initializer.
+struct grMarioPastIdPair {
+    int m_id;
+    int m_kind;
+    grMarioPastIdPair(int id, int kind) : m_id(id), m_kind(kind) {}
+};
+grMarioPastIdPair g_grMarioPastIdPairA(0xff, 0);
+grMarioPastIdPair g_grMarioPastIdPairB(0xff, 1);

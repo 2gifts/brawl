@@ -315,7 +315,8 @@ void hkWorldCallbackUtil::fireIslandActivated(hkWorld* world, hkSimulationIsland
         for (int j = entityList.m_size - 1; j >= 0; j--) {
             EntityActivationListener* listener = entityList.begin()[j];
             if (listener != 0) {
-                listener->entityActivated(island->m_entities[i]);
+                hkEntity*& callbackEntity = island->m_entities[i];
+                listener->entityActivated(callbackEntity);
             }
         }
         removeNullListeners(entityList);
@@ -342,7 +343,8 @@ void hkWorldCallbackUtil::fireIslandDeactivated(hkWorld* world, hkSimulationIsla
         for (int j = entityList.m_size - 1; j >= 0; j--) {
             EntityActivationListener* listener = entityList.begin()[j];
             if (listener != 0) {
-                listener->entityDeactivated(island->m_entities[i]);
+                hkEntity*& callbackEntity = island->m_entities[i];
+                listener->entityDeactivated(callbackEntity);
             }
         }
         removeNullListeners(entityList);

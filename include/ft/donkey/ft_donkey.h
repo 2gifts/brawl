@@ -52,7 +52,6 @@ class wnDonkeyBarrelConga;
 class wnDonkeySoundEffect;
 
 class ftDonkey : public ftFighterBuilder<ftDonkeyBuildConfig> {
-    u8 unkTail[0x12588 - sizeof(ftFighterBuilder<ftDonkeyBuildConfig>)];
     soArrayContractibleTable<const soStatusData> m_statusDataTable;
     ftData* m_data;
 public:

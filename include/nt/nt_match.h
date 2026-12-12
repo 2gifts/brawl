@@ -31,6 +31,7 @@ public:
     static int getAvailableFriendListIndex(u64 friendKey);
     static void udpRecvCallback(u8 aid, u8* buffer, int size);
     static void newClientCallback(int index, void* param);
+    static void buddyFriendCallback(int index, void* param);
     static void changetFriendStatusCallback(int index, u8 status, const char* statusString, void* param);
     // HYPOTHESIS: the final argument selects updates to the local display order.
     bool deleteDisplayOrder(int index, bool updateLocal);

@@ -1,4 +1,3 @@
-#define MT_VEC2F_MEMBER_COPY // MATCH-ONLY: see mt_vector.h.
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/lucas/ft_lucas_status_uniq_process_special_hi.h>
 #include <ft/ft_common_data_accesser.h>
@@ -39,12 +38,10 @@ void ftLucasStatusUniqProcessSpecialHiAttack::initStatus(soModuleAccesser* a) {
 void ftLucasStatusUniqProcessSpecialHiAttack::execStatus(soModuleAccesser* a) {
     soKineticModule& kinetic = a->getKineticModule();
     soPostureModule& posture = a->getPostureModule();
-    soWorkManageModule& work = a->getWorkManageModule();
-    Vec2f speed = dynamic_cast<soKineticEnergyNormal&>(*kinetic.getEnergy(3)).getSpeed();
-    float rotation = atan2f(speed.m_y, speed.m_x * posture.getLr()) * 57.29578f;
-    work.setFloat(rotation, 0x21000004);
-    Vec3f rot(0.0f, 0.0f, rotation);
-    posture.setRot(&rot, 3);
+    soModelModule& model = a->getModelModule();
+    Vec2f speed = kinetic.getEnergy(3)->getSpeed();
+    float rotation = atan2f(speed.m_y, speed.m_x * posture.getLr());
+    model.setNodeRotateZ(3, 57.29578f * rotation);
 }
 void ftLucasStatusUniqProcessSpecialHiAttack::execStop(soModuleAccesser* a) {
     execStatus(a);

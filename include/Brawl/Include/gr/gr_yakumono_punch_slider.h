@@ -71,7 +71,11 @@ protected:
     int m_ballNodeIndex;
     int m_polyGlowNodeIndex;
     int m_292;
-    char _296[32];
+    // HYPOTHESIS: names; the constructor sets these (0x168, 0x174, 0x180, 0x184).
+    Vec3f m_unk168;
+    Vec3f m_unk174;
+    int m_unk180;
+    int m_unk184;
     soCollisionHitData m_hitData;
     soSet<soCollisionHitData> m_hitDataSet;
     ykDataGroup m_ykDataGroup;
@@ -83,7 +87,7 @@ public:
     virtual void update(float deltaFrame);
     virtual void startup(gfArchive* archive, u32 unk1, gfSceneRoot::LayerType layerType);
     virtual void onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo);
-    virtual void onInflict(soCollisionLog* collisionLog, u32 unk2, float power);
+    virtual void onInflict(const soCollisionLog* collisionLog, u32 unk2, float power);
     virtual void updateMove(float deltaFrame);
     virtual void createMotionPath();
     virtual void setCulcCallback(gfArchive* archive);

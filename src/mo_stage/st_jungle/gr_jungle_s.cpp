@@ -244,7 +244,7 @@ void grJungleS::setHit() {
 void grJungleS::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     if (m_stateWork != NULL) {
         float amount = damage->unk4;
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         switch (m_state) {
         case 1:
             m_hp = m_hp - amount;

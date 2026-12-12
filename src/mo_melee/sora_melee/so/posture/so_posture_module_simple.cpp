@@ -1,3 +1,7 @@
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SCALE_FRESH_REGS
+#include <so/posture/so_posture_module_impl.h>
 #include <so/posture/so_posture_module_simple.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
@@ -25,6 +29,13 @@ void soPostureModuleSimple::begin() {
 
 Vec3f soPostureModuleSimple::getPrevRoughPos() {
     return getPos();
+}
+
+void soPostureModuleSimple::rewind() {
+    _36 = m_pos;
+    Vec3f diff = _36 - m_prevPos;
+    m_pos = m_prevPos;
+    _48 = diff;
 }
 
 void soPostureModuleSimple::turnBack() {
@@ -133,4 +144,5 @@ float fn_27_25470(const fn_27_25470Outer* self) {
 }
 }
 }
+
 

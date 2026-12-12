@@ -198,10 +198,7 @@ void IfMinigameTraining::initMsg(void* msgData) {
     }
 }
 
-void IfMinigameTraining::startMelee(nw4r::g3d::ScnGroup* group) {
-    m_group = group;
-    group->Insert(group->sceneItemsCount, m_models[1]->m_sceneModel);
-    bool visible = m_statusVisible;
+inline void IfMinigameTraining::setStatusVisible(bool visible) {
     float frame = visible ? 1.0f : 0.0f;
     m_models[1]->setFrameVisible(frame);
     if (visible) {
@@ -218,6 +215,12 @@ void IfMinigameTraining::startMelee(nw4r::g3d::ScnGroup* group) {
         m_msg->printf(12, "");
     }
     m_statusVisible = visible;
+}
+
+void IfMinigameTraining::startMelee(nw4r::g3d::ScnGroup* group) {
+    m_group = group;
+    group->Insert(group->sceneItemsCount, m_models[1]->m_sceneModel);
+    setStatusVisible(m_statusVisible);
     m_msg->printIndex(0, s_speedMsgTbl[m_speed]);
     int kind;
     if (m_item < 0 || m_item >= m_numItems) {
@@ -540,23 +543,7 @@ void IfMinigameTraining::curPosProcStatusVisible(IfMinigameTraining* training) {
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
         training->m_statusVisible = next == 1;
         training->m_msg->printIndex(6, training->m_statusVisible ? StatusVisibleMsg_On : StatusVisibleMsg_Off);
-        bool show = training->m_statusVisible;
-        float frame = show ? 1.0f : 0.0f;
-        training->m_models[1]->setFrameVisible(frame);
-        if (show) {
-            training->m_msg->printIndex(8, s_speedMsgTbl[training->m_speed]);
-            training->m_msg->printIndex(9, s_cpAIMsgTbl[training->m_cpAI]);
-            training->printStatusDamage(training->m_damage);
-            training->printStatusCombo(training->m_combo);
-            training->printStatusTotalDamage(training->m_totalDamage);
-        } else {
-            training->m_msg->printf(8, "");
-            training->m_msg->printf(9, "");
-            training->m_msg->printf(10, "");
-            training->m_msg->printf(11, "");
-            training->m_msg->printf(12, "");
-        }
-        training->m_statusVisible = show;
+        training->setStatusVisible(training->m_statusVisible);
     }
 }
 

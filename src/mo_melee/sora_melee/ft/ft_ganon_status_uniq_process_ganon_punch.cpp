@@ -62,8 +62,8 @@ void ftGanonStatusUniqProcessGanonPunchTurn::execStatus(soModuleAccesser* module
 }
 
 static void applyPunchEnd(soModuleAccesser* moduleAccesser) {
-    soKineticModule& kinetic = moduleAccesser->getKineticModule();
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    soKineticModule& kinetic = moduleAccesser->getKineticModule();
     dynamic_cast<soKineticEnergyNormal&>(*kinetic.getEnergy(3));
     updateAirSpeed(moduleAccesser);
     switch (work.getInt(0x20000000)) {
@@ -75,7 +75,7 @@ static void applyPunchEnd(soModuleAccesser* moduleAccesser) {
         break;
     case 1: {
         float scale = moduleAccesser->getConstantFloatKirby(0xfa4);
-        Vec3f speed(scale, scale, 0.0f);
+        Vec3f speed(scale, scale, 1.0f);
         soKineticEnergy::AttributeFlag all(-1);
         kinetic.mulSpeed(&speed, all);
         break;

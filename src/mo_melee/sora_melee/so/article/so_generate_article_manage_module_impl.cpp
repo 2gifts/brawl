@@ -1,3 +1,6 @@
+#define SO_ARTICLE_EVENT_OBSERVER_FULL
+#define SO_ARTICLE_EVENT_OBSERVER_ACCESSER
+#define SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE
 #include <revolution/OS/OSError.h>
 #include <so/article/so_article.h>
 #include <so/article/so_article_mediator.h>
@@ -6,6 +9,25 @@
 #include <so/so_array.h>
 #include <so/stageobject.h>
 #include <types.h>
+
+soGenerateArticleManageModuleImpl::soGenerateArticleManageModuleImpl(soModuleAccesser* acc, soArray<soArticle*>* articles, soArticleMediator* mediator,
+                                                                     soArray<soArticleEventObserver>* observers) :
+    soStatusEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    soAnimCmdEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    soLinkEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    m_moduleAccesser(acc),
+    m_articles(articles),
+    m_mediator(mediator),
+    m_observers(observers),
+    m_dynamicMediator(NULL) {
+    m_articles->clear();
+    s32 count = m_observers->size();
+    for (s32 i = 0; i < count; i++) {
+        m_observers->at(i).m_moduleAccesser = acc;
+    }
+}
+
+soGenerateArticleManageModuleImpl::~soGenerateArticleManageModuleImpl() { }
 
 void soGenerateArticleManageModuleImpl::getArticleList(soArray<soArticle*>* articles, int articleId, int selector) {
     switch (selector) {
@@ -331,7 +353,7 @@ void soGenerateArticleManageModuleImpl::removeExistTaskId(int taskId) {
     }
 }
 
-void soGenerateArticleManageModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void soGenerateArticleManageModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     int j;
     soArticle* article;
     s32 removeId;
@@ -806,7 +828,7 @@ public:
     virtual void initInfo__19soCaptureModuleImplFv();
     virtual void isCapture__19soCaptureModuleImplFv();
     virtual s16 getCatchTaskId__19soCaptureModuleImplFv(Self*, s8);
-    virtual void fn_27_6636C();
+    virtual void capture__19soCaptureModuleImplFiib();
     virtual void getNodeOffset__19soCaptureModuleImplFb();
 };
 

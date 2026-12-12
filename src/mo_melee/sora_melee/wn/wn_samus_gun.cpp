@@ -1,3 +1,5 @@
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor is emitted after the module builders, not with the constructor
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the weak anim cmd sub builder constructor is emitted after the module builders
 #define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
 #define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
 #define WN_ANIMCMD_PRESENTER_LOCAL_STORE // BYTES: the interpreters' presenters keep the looked-up list in a local, as in the Mario fireball
@@ -45,18 +47,23 @@ wnSamusGun::wnSamusGun(s32 articleId, const wnArticleBuildInfo& info, const wnSa
     Weapon::deactivate(false);
 }
 
-// The weak builders this unit owns in the link order (the other units with the same configurations reuse them).
+// TODO(link): the weak wnAnimCmdModuleSubBuilder constructor (0x15E4) is emitted right after the article constructor here but after the
+// color blend module builder constructor in the original; defining it out of line after the builder include fixed the order but
+// changed the article constructor (0x34C -> 0x2BC).
 typedef wnSamusGunModuleAccesserBuildConfig SgBC;
-template soInsideEventManageModuleBuilder<SgBC::InsideEventManageModuleBuildConfig, SgBC::InsideEventManageModuleTypes>::soInsideEventManageModuleBuilder();
-// BYTES: the original addresses each singleton's destructor-chain record by its own address (no pooled anchor).
-#pragma push
-#pragma pool_data off
-template soMotionModuleBuilder<SgBC::MotionModuleBuildConfig>::soMotionModuleBuilder(soModuleAccesser*, void*);
-#pragma pop
-template soStatusModuleBuilder<SgBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSamusGunModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+template <>
+wnAnimCmdModuleSubBuilder<SgBC::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
+inline wnWeaponBuilder<wnSamusGunModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
 
 void wnSamusGun::activate(int founderTaskId, int unk1, int unk2, int unk3, int unk4, int team) {
     Vec3f pos(0.0f, 0.0f, 0.0f);

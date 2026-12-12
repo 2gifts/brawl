@@ -7,6 +7,7 @@
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define IT_KINETIC_MODULE_IMPL_FULL
+#define IT_KINETIC_ENERGY3F_CLEAR_CHAIN
 
 #include <it/item.h>
 #include <it/kinetic/it_kinetic_energy.h>
@@ -90,9 +91,9 @@ afterRot:
     }
 }
 
-void itKineticModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData,
+void itKineticModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                                   soModuleAccesser* moduleAccesser) {
-    changeKinetic(static_cast<itStatusData*>(statusData)->m_kineticType, moduleAccesser);
+    changeKinetic(static_cast<const itStatusData*>(statusData)->m_kineticType, moduleAccesser);
 }
 
 void itKineticModuleImpl::initializeHave(soModuleAccesser* moduleAccesser) {

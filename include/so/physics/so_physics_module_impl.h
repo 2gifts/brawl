@@ -24,7 +24,7 @@ class soPhysicsModule : private soNull, public soNullable {
 public:
     virtual ~soPhysicsModule();
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT
-    virtual void constructController(u32 binResId, u32 fileIndex2nd, u32 fileIndexIk, int param4, u32 fileIndex2nd2, const f32* solverParam, int param7, s32 archiveId) = 0;
+    virtual void constructController(u32 binResId, u16 fileIndex2nd, u16 fileIndexIk, int param4, u16 fileIndex2nd2, const f32* solverParam, int param7, s32 archiveId) = 0;
 #else
     virtual void constructController() = 0;
 #endif
@@ -141,7 +141,7 @@ public:
 #endif
     virtual ~soPhysicsModuleImpl();
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT
-    virtual void constructController(u32 binResId, u32 fileIndex2nd, u32 fileIndexIk, int param4, u32 fileIndex2nd2, const f32* solverParam, int param7, s32 archiveId);
+    virtual void constructController(u32 binResId, u16 fileIndex2nd, u16 fileIndexIk, int param4, u16 fileIndex2nd2, const f32* solverParam, int param7, s32 archiveId);
 #else
     virtual void constructController();
 #endif
@@ -233,12 +233,12 @@ public:
 
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT
 #else
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 #endif
     virtual bool isObserv(char group);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
 #ifdef SO_PHYSICS_MODULE_IMPL_UNIT
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 #else
 #endif
 };

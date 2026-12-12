@@ -25,7 +25,7 @@ public:
     virtual void setStatusNodeDefault(int, int status, u32 collisionHitGroupIndex);
     virtual void setStatusAll(int status, u32 collisionHitGroupIndex);
     virtual void setWhole(int, u32 collisionHitGroupIndex);
-    virtual int getWhole(u32 collisionHitGroupIndex);
+    virtual int getWhole(u32 collisionHitGroupIndex) const;
     virtual void setCheckCatch(bool, u32 collisionHitGroupIndex);
     virtual void update(float posX, float scale, float lr, SituationKind, u32 collisionHitGroupIndex);
     virtual void update(float posX, float scale, float lr, SituationKind);
@@ -36,8 +36,8 @@ public:
     virtual void setInvincibleGlobal(u32 collisionHitGroupIndex);
     virtual void cancelInvincibleGlobal(u32 collisionHitGroupIndex);
     virtual void setInvincibleFrameGlobal(int invincibleFrameGlobal, bool override, u32 collisionHitGroupIndex);
-    virtual int getInvincibleFrameGlobal(u32 collisionHitGroupIndex);
-    virtual int getGlobal(u32 collisionHitGroupIndex);
+    virtual int getInvincibleFrameGlobal(u32 collisionHitGroupIndex) const;
+    virtual int getGlobal(u32 collisionHitGroupIndex) const;
     virtual int getStatus(u32 collisionHitPartIndex, u32 collisionHitGroupIndex);
     virtual int getTotalStatus(u32 collisionHitGroupIndex);
     virtual float getDurabilityMulFromAttackData(soCollisionAttackData* attackData, u32 partId);

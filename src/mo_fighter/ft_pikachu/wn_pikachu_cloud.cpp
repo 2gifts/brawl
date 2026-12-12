@@ -99,17 +99,21 @@ void wnPikachuCloud::onDeactivate() {
     free_log_group();
 }
 
+// BYTES: preserve the first-bolt flag across activation while testing the saved head afterward.
+#pragma push
+#pragma opt_propagation off
 bool wnPikachuCloud::activeArticle(wnPikachuThunder* thunder, soModuleAccesser* acc) {
     soWorkManageModule& workManage = acc->getWorkManageModule();
+    bool first;
     wnPikachuCloud& cloud = dynamic_cast<wnPikachuCloud&>(acc->getStageObject());
     wnPikachuThunder* head = cloud.get_thunder();
-    bool first = !head;
+    first = head == NULL;
     Vec3f pos = cloud.get_thunder_generate_pos();
     int team = workManage.getInt(0x1000000C);
     int etcResId = workManage.getInt(0x1000000E);
     workManage.decInt(0x10000007);
     thunder->activate(cloud.m_taskId, etcResId, team, &pos, &cloud, first);
-    if (first) {
+    if (head == NULL) {
         cloud.rec_thunder(thunder);
     } else {
         head->chain_last(thunder);
@@ -121,6 +125,7 @@ bool wnPikachuCloud::activeArticle(wnPikachuThunder* thunder, soModuleAccesser* 
     }
     return false;
 }
+#pragma pop
 
 void wnPikachuCloud::rec_pikachu(ftPikachu* pikachu) {
     m_moduleAccesser->getWorkManageModule().setInt(reinterpret_cast<int>(pikachu), 0x10000006);
@@ -239,8 +244,8 @@ void wnPikachuCloud::free_log_group() {
         int logGroup = workManage.getInt(0x1000000A);
         soCollisionManager::getInstance()->leaveFreeRefLogGroup(logGroup);
         soCollisionManager::getInstance()->freeLogGroup(logGroup);
-        workManage.offFlag(0x12000003);
     }
+    workManage.offFlag(0x12000003);
 }
 
 void wnPikachuCloud::ref_log_group(soCollisionAttackModule* attack) {
@@ -271,14 +276,20 @@ void wnPikachuCloud::call_ground_hit_effect(Vec3f* position) {
 }
 
 // One effect per drop, until the drop is reset.
+// BYTES: keep the work and effect module accesses in their original evaluation order.
+#pragma push
+#pragma opt_propagation off
 void wnPikachuCloud::call_effect(Vec3f* position, EfID effectId) {
+    soEffectModule* effect;
+    soWorkManageModule& workManage = m_moduleAccesser->getWorkManageModule();
     soModuleAccesser* accesser = m_moduleAccesser;
-    soWorkManageModule* workManage = &accesser->getWorkManageModule();
-    if (!workManage->isFlag(0x12000004)) {
-        accesser->getEffectModule().req(effectId, position, &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, 0, -1);
-        workManage->onFlag(0x12000004);
+    if (!workManage.isFlag(0x12000004)) {
+        effect = &accesser->getEffectModule();
+        effect->req(effectId, position, &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, 0, -1);
+        workManage.onFlag(0x12000004);
     }
 }
+#pragma pop
 
 void wnPikachuCloud::set_pikachu_pos(float y) {
     wnPikachuThunder* thunder = get_thunder();
@@ -421,3 +432,13 @@ void soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::deactivate() {
 
 // The original names the identical one-line capacity of this array for the mediator's getMediateNum (both return one).
 template s32 soArrayVector<soInstanceUnitFullProperty<soCollisionCatchEventObserver*>, 1>::capacity() const;
+
+// BYTES: each pool level tears down its predecessor out of line.
+#pragma push
+#pragma dont_inline on
+template <class W, int N>
+wnArticleSubPool<W, N>::~wnArticleSubPool() { }
+template wnArticleSubPool<wnPikachuThunder, 1>::~wnArticleSubPool();
+template wnArticleSubPool<wnPikachuThunder, 2>::~wnArticleSubPool();
+template wnArticleSubPool<wnPikachuThunder, 3>::~wnArticleSubPool();
+#pragma pop

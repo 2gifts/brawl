@@ -1,3 +1,25 @@
+// TODO(link): every function is exact, but the unit does not link byte-identical yet. The linked REL carries the
+// original's function set (after the symbols.txt renames of the folded names) except seven tiny weak copies the
+// original linker folded into an identical function of another name (getParamIndefinite, the soArticleOperator
+// destructor, the 4-byte observer callbacks). What remains is order: the original emits the constructor first, then
+// the destructor tree of ftFighterBuilder<ftFoxBuildConfig> in
+// depth-first order (reached through its vtable), then the out-of-line builder constructors in call order (the
+// soNullable, soTransitionModuleImpl and soGeneralWorkSimple constructors among them), then the members, then the
+// vtable-referenced weak copies (~ftFox is an inline destructor emitted there), __sinit and the reflector process.
+// ft_builder_noinline.h emits its definitions before the constructor instead; marking the builder constructors
+// __attribute__((never_inline)) instead of instantiating them explicitly keeps them exact and moves them after the
+// constructor, but the destructor tree still follows the constructor's own vtable references (one builder at a time),
+// and .data keeps extra vtables (soKineticModuleImpl, soGeneralWorkAbstract, soStatusUniqProcess, the observers)
+// that the original does not emit.
+// BYTES: the trail's vector (soArrayVector<ftFox::PostureInfo, 4>) lives in sora_melee: its constructor, destructor
+// and members are called there, so this unit defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define FT_EXTEND_PARAM_EX_SETUP_OUT_OF_LINE // BYTES: the REL keeps its own unreferenced setup and destructor copies of the Ex base
+#define FT_EXTEND_PARAM_EX_DTOR_OUT_OF_LINE
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define SO_ARRAY_EXTERNAL_ABSTRACT_CLEAR
+#define SO_ARRAY_EXTERNAL_VECTOR_IS_FULL
+#define FT_FOX_REFLECTOR_INLINE_DTOR // BYTES: the reflector base's destructor is inline in its class (no vtable here)
 #define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_STATUS_KINETIC_SLOT // BYTES: the Landmaster shell's kinetic builder sits a word after its status builder
@@ -72,34 +94,37 @@ extern int g_soValueVariation;
 int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 #pragma dont_inline off
 
+template <u32 T1, u32 NumFloats, u32 T3, u32 NumInts>
+void ftExtendParamAccesserEx<T1, NumFloats, T3, NumInts>::setup(const u8*) { }
+
+template <u32 T1, u32 NumFloats, u32 T3, u32 NumInts>
+ftExtendParamAccesserEx<T1, NumFloats, T3, NumInts>::~ftExtendParamAccesserEx() { }
+
+// BYTES: the original REL keeps both, although nothing references them.
+#pragma force_active on
+template void ftExtendParamAccesserEx<3999, 29, 23999, 12>::setup(const u8*);
+template ftExtendParamAccesserEx<3999, 29, 23999, 12>::~ftExtendParamAccesserEx();
+#pragma force_active off
+
 ftFoxExtendParamAccesser g_ftFoxExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_Fox, ftFox> g_ftClassInfoFox;
 
 // Fox's reflector process: the shared one with Fox's own turn (the reflector turns to the stick like Wolf's).
+// BYTES: all of it is inline, so its functions and vtable are weak copies emitted after the static initializer.
 class ftFoxStatusUniqProcessReflectorImpl : public ftFoxStatusUniqProcessReflector {
 public:
-    ftFoxStatusUniqProcessReflectorImpl();
-    virtual ~ftFoxStatusUniqProcessReflectorImpl();
-    virtual void setTurn(soModuleAccesser* moduleAccesser);
+    ftFoxStatusUniqProcessReflectorImpl() { }
+    virtual ~ftFoxStatusUniqProcessReflectorImpl() { }
+    virtual void setTurn(soModuleAccesser* moduleAccesser) {
+        ftFoxData* data = dynamic_cast<ftFox&>(moduleAccesser->getStageObject()).m_commonData;
+        const soModuleEnumeration& modules = *moduleAccesser->m_enumerationStart;
+        soTurnModule& turn = *static_cast<soTurnModule*>(modules.m_turnModule);
+        turn.set(&data->reflectorTurnData, true, false, modules.m_postureModule->getLr());
+    }
 };
-ftFoxStatusUniqProcessReflectorImpl::ftFoxStatusUniqProcessReflectorImpl() { }
-// The shared base has no out-of-line destructor in any module: it is an empty inline one.
-inline ftFoxStatusUniqProcessReflector::~ftFoxStatusUniqProcessReflector() { }
-ftFoxStatusUniqProcessReflectorImpl::~ftFoxStatusUniqProcessReflectorImpl() { }
 ftFoxStatusUniqProcessReflectorImpl g_ftFoxStatusUniqProcessReflector;
 
-void ftFoxStatusUniqProcessReflectorImpl::setTurn(soModuleAccesser* moduleAccesser) {
-    ftFoxData* data = dynamic_cast<ftFox&>(moduleAccesser->getStageObject()).m_commonData;
-    const soModuleEnumeration& modules = *moduleAccesser->m_enumerationStart;
-    soTurnModule& turn = *static_cast<soTurnModule*>(modules.m_turnModule);
-    turn.set(&data->reflectorTurnData, true, false, modules.m_postureModule->getLr());
-}
-
-// BYTES: the trail's constructor is called out of line (the copy sora_melee owns).
-#pragma dont_inline on
-template soArrayVector<ftFox::PostureInfo, 4>::soArrayVector(s32, const ftFox::PostureInfo&, s32);
-#pragma dont_inline off
 
 ftFox::ftFox(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -552,6 +577,9 @@ bool ftFox::activeArticle2(wnFoxLandMaster* weapon, soModuleAccesser* acc) {
 }
 
 
+#pragma dont_inline on
+ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
+#pragma dont_inline off
 #pragma dont_inline on
 soParamAccesser::~soParamAccesser() { }
 #pragma dont_inline off

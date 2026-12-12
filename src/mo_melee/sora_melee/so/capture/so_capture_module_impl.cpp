@@ -1,6 +1,9 @@
+#define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_CAPTURE_MODULE_IMPL_FULL
 #include <so/capture/so_capture_module_impl.h>
+#include <gf/gf_task.h>
 #include <so/catch/so_catch_module.h>
+#include <so/ground/so_ground_module_impl.h>
 #include <so/link/so_link_module_impl.h>
 #include <so/so_external_value_accesser.h>
 #include <so/so_module_accesser.h>
@@ -547,3 +550,59 @@ extern "C" void fn_27_67250(void* self, u8 value) {
 }
 }
 
+
+bool soCaptureModuleImpl::capture(int taskId, int status, bool constrain) {
+    if (m_moduleAccesser->getLinkModule().link(0, taskId) == true) {
+        soLinkEventCapture event(status);
+        m_moduleAccesser->getLinkModule().sendEventParents(0, event);
+        if (event._0x4 == true) {
+            static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->offCatchFlag();
+            StageObject* parent = dynamic_cast<StageObject*>(gfTask::getTask(taskId));
+            unk2D = event.m_constraint;
+            if (unk2D == true) {
+                m_catchNode = event.m_catchNode;
+            }
+            m_motionOffset = event.m_motionOffset;
+            if (status != -1) {
+                m_moduleAccesser->getStatusModule().changeStatusRequest(status, m_moduleAccesser);
+            }
+            m_sendCutEvent = true;
+            m_isThrown = false;
+            unk31 = false;
+            m_updatePos = true;
+            unk28 = 0.0f;
+            static_cast<soCatchModule*>(soExternalValueAccesser::getCatchModule(parent))->onCatchFlag();
+            if (constrain == true && unk2D == true) {
+                soLinkModule* link = soExternalValueAccesser::getLinkModule(parent);
+                m_moduleAccesser->getLinkModule().setModelConstraintPosOrt(0, m_node1, m_catchNode, 3, true);
+                if (link->isLink(2) == false) {
+                    if (link->link(2, m_moduleAccesser->getStageObject().getTaskId()) == true) {
+                        link->setAttribute(2, soLinkConnection::Attribute_Reference_Parent_Stop, true);
+                    }
+                }
+            }
+            return true;
+        }
+        m_moduleAccesser->getLinkModule().unlink(0);
+    }
+    return false;
+}
+
+bool soCaptureModuleImpl::check(StageObject* target, int a, int b) {
+    if (isCapture() == false) {
+        if (static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->isCatch() == false ||
+            isIgnoreCatching() != false) {
+            if (m_moduleAccesser->getGroundModule().rayCheckTarget(target, false) == false) {
+                int taskId = target->getTaskId();
+                soInstanceManagerFullProperty<soCaptureEventObserver*>* list = getObserverList();
+                for (int i = 0; i < (s32)list->size(); i++) {
+                    if (list->atIndex(i)->notifyEventCaptureStatus(m_moduleAccesser, taskId, a, b) == true) {
+                        m_isReaction = true;
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}

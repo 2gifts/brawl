@@ -3,7 +3,13 @@
 #include <st_gw/gr_gw_scene.h>
 
 struct grGWGuestData { // Name unknown
+#ifdef ST_GW_GUEST_DATA_PLAIN_POS
+    // HYPOTHESIS: the places are plain floats where the stage owns the data: its constructor builds the array
+    // without element constructors.
+    float unk0[8][3];
+#else
     Vec3f unk0[8];
+#endif
     u8 unk60;
     u8 unk61;
 };

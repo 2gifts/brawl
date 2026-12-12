@@ -466,27 +466,15 @@ void stIce::updateScene(float deltaFrame) {
         if (g_gfSceneRoot->m_anmScnRes != NULL) {
             frame = g_gfSceneRoot->m_anmScnRes->GetFrame();
         }
-        u8 scene = m_sceneState;
-        if (scene == 5) {
-            if (3050.0f <= frame) {
-                m_bearState = 5;
-                m_part = 3;
-                void* posData = m_fileData->getData(Data_Type_Model, 100, 0xFFFE);
-                if (posData != NULL) {
-                    nw4r::g3d::ResFile posFile(posData);
-                    m_stagePositions->loadPositionData(&posFile);
-                }
-                updateStagePositions();
-                zoomInCamera();
-                m_sceneState = 6;
-            }
-        } else if (scene < 5) {
-            if (scene == 0) {
-                m_part = 1;
-                m_sceneState = 4;
-            } else if (3 < scene && 1800.0f <= frame) {
-                m_bearState = 0xC;
+        switch (m_sceneState) {
+        case 0:
+            m_part = 1;
+            m_sceneState = 4;
+            break;
+        case 4:
+            if (frame >= 1800.0f) {
                 m_part = 2;
+                m_bearState = 0xC;
                 void* posData = m_fileData->getData(Data_Type_Model, 0x6E, 0xFFFE);
                 if (posData != NULL) {
                     nw4r::g3d::ResFile posFile(posData);
@@ -496,32 +484,48 @@ void stIce::updateScene(float deltaFrame) {
                 zoomOutCamera(280.0f, 320.0f);
                 m_sceneState = 5;
             }
-        } else if (scene == 7) {
+            break;
+        case 5:
+            if (frame >= 3050.0f) {
+                m_part = 3;
+                m_bearState = 5;
+                void* posData = m_fileData->getData(Data_Type_Model, 100, 0xFFFE);
+                if (posData != NULL) {
+                    nw4r::g3d::ResFile posFile(posData);
+                    m_stagePositions->loadPositionData(&posFile);
+                }
+                updateStagePositions();
+                zoomInCamera();
+                m_sceneState = 6;
+            }
+            break;
+        case 6:
+            if (frame >= 5640.0f) {
+                m_part = 4;
+                m_bearState = 0;
+                m_sceneState = 7;
+            } else if (frame >= 5640.0f - data->unk00 && m_warningState == 0xE) {
+                m_warningTimer = data->unk04;
+                m_warningState = 5;
+            }
+            break;
+        case 7:
             if (frame < m_scenePrev) {
                 m_part = 1;
                 m_sceneState = 4;
             }
-        } else if (scene < 7) {
-            if (frame < 5640.0f) {
-                if (5640.0f - data->unk00 <= frame && m_warningState == 0xE) {
-                    m_warningTimer = data->unk04;
-                    m_warningState = 5;
-                }
-            } else {
-                m_part = 4;
-                m_bearState = 0;
-                m_sceneState = 7;
-            }
+            break;
         }
-        if (m_warningState == 5) {
-            float timer = m_warningTimer;
-            m_warningTimer = timer - deltaFrame;
-            if (timer - deltaFrame < 0.0f) {
+        switch (m_warningState) {
+        case 5:
+            m_warningTimer = m_warningTimer - deltaFrame;
+            if (m_warningTimer < 0.0f) {
                 m_warningTimer = 0.0f;
             }
             if (m_warningTimer == 0.0f) {
                 m_warningState = 0xE;
             }
+            break;
         }
         frame = 0.0f;
         if (g_gfSceneRoot->m_anmScnRes != NULL) {
@@ -541,37 +545,47 @@ void stIce::updateTurara(float deltaFrame) {
         if (timer < 0.0f) {
             m_turaraTimer = 0.0f;
         }
-        u8 state = m_turaraState;
-        if (state != 2) {
-            if (state < 2) {
-                if (state == 0) {
-                    float random = randf();
-                    m_turaraTimer = data->icicleInitialMin + (data->icicleInitialMax - data->icicleInitialMin) * random;
-                    m_turaraHP = data->unk38;
-                    m_turaraState = 1;
-                } else if (m_turaraHP == 0.0f) {
-                    m_turaraStateWork = 0xE;
-                    m_turaraState = 0;
-                } else if (m_turaraTimer == 0.0f) {
-                    u8 work = m_turaraStateWork;
-                    if (work == 10) {
-                        m_turaraStateWork = 0xB;
-                        m_turaraState = 3;
-                    } else if (work < 10) {
-                        if (work == 8) {
-                            m_turaraStateWork = 9;
-                        } else if (7 < work) {
-                            m_turaraStateWork = 10;
-                        }
-                    } else if (work == 0xE) {
-                        m_turaraStateWork = 8;
-                    }
-                    float random = randf();
-                    m_turaraTimer = data->icicleRedoMin + (data->icicleRedoMax - data->icicleRedoMin) * random;
+        switch (m_turaraState) {
+        case 0: {
+            float random = randf();
+            float t = (data->icicleInitialMax - data->icicleInitialMin);
+            m_turaraTimer = data->icicleInitialMin + t * random;
+            m_turaraHP = data->unk38;
+            m_turaraState = 1;
+            break;
+        }
+        case 1:
+            if (m_turaraHP == 0.0f) {
+                m_turaraStateWork = 0xE;
+                m_turaraState = 0;
+            } else if (m_turaraTimer == 0.0f) {
+                switch (m_turaraStateWork) {
+                case 0xE:
+                    m_turaraStateWork = 8;
+                    break;
+                case 8:
+                    m_turaraStateWork = 9;
+                    break;
+                case 9:
+                    m_turaraStateWork = 10;
+                    break;
+                case 10:
+                    m_turaraStateWork = 0xB;
+                    m_turaraState = 3;
+                    break;
                 }
-            } else if (state < 4 && m_turaraStateWork == 0xE) {
+                float random = randf();
+                float t = (data->icicleRedoMax - data->icicleRedoMin);
+                m_turaraTimer = data->icicleRedoMin + t * random;
+            }
+            break;
+        case 2:
+            break;
+        case 3:
+            if (m_turaraStateWork == 0xE) {
                 m_turaraState = 0;
             }
+            break;
         }
     }
 }
@@ -585,25 +599,32 @@ void stIce::updateKumo(float deltaFrame) {
         if (timer < 0.0f) {
             m_kumoTimer = 0.0f;
         }
-        u8 state = m_kumoState;
-        if (state == 2) {
+        switch (m_kumoState) {
+        case 0:
+            m_kumoState = 1;
+            break;
+        case 1:
+            if (m_part == 1) {
+                float random = randf();
+                float high = data->cloudPlatformSpawnMax;
+                float low = data->cloudPlatformSpawnMin;
+                m_kumoState = 2;
+                float t = (high - low);
+                m_kumoTimer = low + t * random;
+            }
+            break;
+        case 2:
             if (m_kumoTimer == 0.0f) {
                 m_kumoStateA = 5;
                 m_kumoStateB = 5;
                 m_kumoState = 3;
             }
-        } else if (state < 2) {
-            if (state == 0) {
-                m_kumoState = 1;
-            } else if (m_part == 1) {
-                float random = randf();
-                float high = data->cloudPlatformSpawnMax;
-                float low = data->cloudPlatformSpawnMin;
-                m_kumoState = 2;
-                m_kumoTimer = low + (high - low) * random;
+            break;
+        case 3:
+            if (m_kumoStateA == 0xE && m_kumoStateB == 0xE) {
+                m_kumoState = 0;
             }
-        } else if (state < 4 && m_kumoStateA == 0xE && m_kumoStateB == 0xE) {
-            m_kumoState = 0;
+            break;
         }
     }
 }
@@ -617,28 +638,35 @@ void stIce::updateIce(float deltaFrame) {
         if (timer < 0.0f) {
             m_iceTimer = 0.0f;
         }
-        u8 state = m_iceState;
-        if (state == 2) {
-            if (m_iceTimer == 0.0f) {
-                if (0.5f <= randf()) {
-                    m_iceStateB = 5;
-                } else {
-                    m_iceStateA = 5;
-                }
-                m_iceState = 3;
-            }
-        } else if (state < 2) {
-            if (state == 0) {
-                m_iceState = 1;
-            } else if (m_part == 3) {
+        switch (m_iceState) {
+        case 0:
+            m_iceState = 1;
+            break;
+        case 1:
+            if (m_part == 3) {
                 float random = randf();
                 float high = data->unkBC;
                 float low = data->unkB8;
                 m_iceState = 2;
-                m_iceTimer = low + (high - low) * random;
+                float t = (high - low);
+                m_iceTimer = low + t * random;
             }
-        } else if (state < 4 && m_iceStateA == 0xE && m_iceStateB == 0xE) {
-            m_iceState = 0;
+            break;
+        case 2:
+            if (m_iceTimer == 0.0f) {
+                if (randf() < 0.5f) {
+                    m_iceStateA = 5;
+                } else {
+                    m_iceStateB = 5;
+                }
+                m_iceState = 3;
+            }
+            break;
+        case 3:
+            if (m_iceStateA == 0xE && m_iceStateB == 0xE) {
+                m_iceState = 0;
+            }
+            break;
         }
     }
 }

@@ -160,7 +160,7 @@ bool ipKeyRecorder::endPlay() {
 
 bool ipKeyRecorder::addCallBack(CallBack* callback) {
     bool added = false;
-    for (u32 i = 0; i < 8; ++i) {
+    for (u8 i = 0; i < 8; ++i) {
         if (m_callbacks[i] == NULL) {
             m_callbacks[i] = callback;
             added = true;

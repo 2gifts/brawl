@@ -29,7 +29,7 @@ extern void DWC_Printf(int, const char*, ...);
 extern void fn_8035DAA4(const char* input, char* output, int inlen, int encodingType);
 extern void MATH_CalcSHA1(void* digest, const void* data, u32 dataLength);
 extern int strncmp(const char*, const char*, unsigned long);
-extern int DWCi_EncSessionEncrypt(char* dst, void* hdr, int hdrLen, void* data, u32 size);
+extern int DWCi_EncSessionEncrypt(char* dst, u8* hdr, int hdrLen, void* data, int size);
 extern int DWC_GetGHTTPDataEx(const char* url, int bufferlen, int buffer_clear, void* progress, void* completed, void* param);
 extern int DWC_ProcessGHTTP(void);
 extern int DWC_InitGHTTP(const char*);
@@ -298,3 +298,35 @@ int DWCi_EncSessionProcess(void) {
     return lbl_8048DC08.state;
 }
 
+int DWCi_EncSessionGetAsync(const char* url, int pid, void* data, u32 size, int (*callback)(char*, int)) {
+    u32 hdr[2];
+    char pidStr[12];
+
+    if (lbl_8048DC08.valid != 1) {
+        return 3;
+    }
+    if (lbl_8048DC08.buf) {
+        DWC_Free(8, lbl_8048DC08.buf, 0);
+        lbl_8048DC08.buf = 0;
+    }
+    lbl_8048DC08.buf = DWC_Alloc(8, strlen(lbl_805A0FE0) + strlen(lbl_8048DC08.name) + strlen(url) + strlen("?pid=") +
+                                        strlen(itoa(pid, pidStr, 10)) + strlen("&hash=") + strlen(ZERO_HASH) +
+                                        strlen("&data=") + (((size + 12) / 3) + (((size + 12) % 3 != 0) ? 1 : 0)) * 4 + 1);
+    if (lbl_8048DC08.buf == 0) {
+        return 2;
+    }
+    sprintf(lbl_8048DC08.buf, "%s%s%s?pid=%d&hash=%s&data=", lbl_805A0FE0, lbl_8048DC08.name, url, pid, ZERO_HASH, "");
+    lbl_8048DC08.dataEnd = lbl_8048DC08.buf + strlen(lbl_8048DC08.buf);
+    lbl_8048DC08.hashPos = lbl_8048DC08.dataEnd - strlen("&data=") - strlen(ZERO_HASH);
+    hdr[0] = (((u32)pid << 24) | (((u32)pid << 8) & 0xff0000) | (((u32)pid >> 8) & 0xff00) | ((u32)pid >> 24));
+    hdr[1] = (((u32)size << 24) | (((u32)size << 8) & 0xff0000) | (((u32)size >> 8) & 0xff00) | ((u32)size >> 24));
+    if (DWCi_EncSessionEncrypt(lbl_8048DC08.dataEnd, (u8*)hdr, 8, data, size) == 2) {
+        DWC_Free(8, lbl_8048DC08.buf, 0);
+        lbl_8048DC08.buf = 0;
+        return 2;
+    }
+    *(lbl_8048DC08.hashPos - strlen("&hash=")) = 0;
+    lbl_8048DC08.state = 4;
+    lbl_8048DC08.callback = callback;
+    return 0;
+}

@@ -1,7 +1,13 @@
 #define FT_MODULE_BUILDER
 #define WN_SIMPLE_INLINE_TEAM
 #define SO_NULLABLE_INLINE_CTOR
+#define SO_EFFECT_CONTINUAL_CTOR
+#define SO_EFFECT_TIME_CTOR
+#define SO_OTHER_ANIM_CTOR
+#define SO_EVENT_OBSERVER_DTOR_INLINE
 #define WN_SIMPLE_UNIT
+#define WN_TRANSITION_CTOR_INLINE // BYTES: the motion builder expands the transition setup in its own constructor.
+#define WN_TRANSITION_INFO_BARE // BYTES: the expanded target constructor stores transition-info fields directly.
 #define WN_SIMPLE_COLOR_BLEND_BUILD_CONFIG soColorBlendModuleBuildConfig<-1, 0, soColorBlendModuleImpl>
 #include <ft/ft_fighter_builder.h>
 #include <wn/wn_simple.h>

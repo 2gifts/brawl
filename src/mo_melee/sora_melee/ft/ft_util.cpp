@@ -615,7 +615,7 @@ bool ftUtil::checkCloudThroughOut(soModuleAccesser* acc) {
 }
 
 
-int ftUtil::getItemWaitMotion(soModuleAccesser* acc) {
+int ftUtil::getItemWaitMotion(const soModuleAccesser* acc) {
     switch (acc->getItemManageModule().getHaveItemHoldKind(0)) {
     case itParam::Have_Normal:
     case itParam::Have_Pickup:
@@ -634,7 +634,7 @@ int ftUtil::getItemWaitMotion(soModuleAccesser* acc) {
 }
 
 
-int ftUtil::getItemSquatWaitMotion(soModuleAccesser* acc) {
+int ftUtil::getItemSquatWaitMotion(const soModuleAccesser* acc) {
     switch (acc->getItemManageModule().getHaveItemHoldKind(0)) {
     case itParam::Have_Normal:
     case itParam::Have_Pickup:
@@ -879,7 +879,7 @@ void ftUtil::setShieldSetoffSpeed(soModuleAccesser* acc, float power, float lr) 
 
 // Whether a collision was a hit on the shield of a fighter that can counter with it (Kirby, Peach, Marth, Lucario, Ike).
 // HYPOTHESIS: log fields 0x21 == 2 mark a shield contact and 0x23 a valid collision part.
-bool ftUtil::isCounterShield(soCollisionLog* collisionLog) {
+bool ftUtil::isCounterShield(const soCollisionLog* collisionLog) {
     gfTask* task;
     if (collisionLog->m_kind != 2) {
         return false;

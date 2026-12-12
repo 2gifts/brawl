@@ -14,7 +14,7 @@ public:
     itResourceIdAccesserImpl();
     itResourceIdAccesserImpl(soModuleAccesser* moduleAccesser, u32 modelId, u32 animationId, u32 archiveId);
     virtual ~itResourceIdAccesserImpl() { }
-    virtual u32 getArchiveId();
+    virtual u32 getArchiveId() const;
 
     itKind getItKind();
 };

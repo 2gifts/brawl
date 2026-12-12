@@ -89,7 +89,11 @@ public:
     virtual Vec3f getSpeed3f() const { return m_speed; }
     virtual Vec3f getRotation() const { return Vec3f(0.0f, 0.0f, 0.0f); }
     virtual void resetEnergy(int, const Vec2f& speed, const Vec3f&, soModuleAccesser*);
+#ifdef IT_KINETIC_ENERGY3F_CLEAR_CHAIN // BYTES: the original stores Z, Y then X straight into the member
+    virtual void clearSpeed() { m_speed.m_x = m_speed.m_y = m_speed.m_z = 0.0f; }
+#else
     virtual void clearSpeed() { m_speed = Vec3f(0.0f, 0.0f, 0.0f); }
+#endif
     virtual void clearRotSpeed() { }
     virtual void mulSpeed(Vec3f* speed);
     virtual void mulAccel(Vec3f* accel);
@@ -120,7 +124,11 @@ public:
     virtual Vec3f getRotation() const { return m_speed; }
     virtual void resetEnergy(int, const Vec2f&, const Vec3f& rot, soModuleAccesser*) { m_speed = rot; }
     virtual void clearSpeed() { }
+#ifdef IT_KINETIC_ENERGY3F_CLEAR_CHAIN
+    virtual void clearRotSpeed() { m_speed.m_x = m_speed.m_y = m_speed.m_z = 0.0f; }
+#else
     virtual void clearRotSpeed() { m_speed = Vec3f(0.0f, 0.0f, 0.0f); }
+#endif
     virtual ~itKineticRotEnergy3f() { }
 };
 static_assert(sizeof(itKineticRotEnergy3f) == 0x4C, "Class is wrong size!");

@@ -66,7 +66,7 @@ public:
     };
 
     Heaps::HeapType unk1AC;
-    u32 unk1B0;
+    Heaps::HeapType unk1B0;
     muRecorder* unk1B4;
     s32 unk1B8;
     s32 unk1BC;
@@ -75,24 +75,33 @@ public:
     s32 unk1414;
     s32 unk1418;
     s32 unk141C;
-    u8 unk1420[8];
+    u8 unk1420[4];
+    s32 unk1424;
     s32 unk1428;
-    u8 unk142C[0x16];
+    u8 unk142C[8];
+    float unk1434; // HYPOTHESIS: interpolated scroll position used by the two paging nodes.
+    u8 unk1438[0xA];
     bool unk1442;
     bool unk1443;
-    u8 unk1444[0x1518 - 0x1444];
+    s32 unk1444; // HYPOTHESIS: the remaining page count, clamped after each scroll update.
+    utility::AutoResFile unk1448[4];
     utility::AutoFile unk1518;
     utility::AutoFile unk1530;
     utility::AutoFile unk1548;
-    u8 unk1560[0x20];
+    u8 unk1560[0x14];
+    MuObject* unk1574; // HYPOTHESIS: the model object attached to the scroll group.
+    nw4r::g3d::ScnMdlExpand* unk1578; // HYPOTHESIS: expanded model that holds the moving list object.
+    u8 unk157C[4];
     SaveBox unk1580[4];
-    u8 unk1880[8];
+    nw4r::g3d::ResNode unk1880; // HYPOTHESIS: node that tracks the first page's scroll position.
+    nw4r::g3d::ResNode unk1884; // HYPOTHESIS: node that tracks the last visible page's scroll position.
     std::auto_ptr<MuMsg> unk1888;
     u32 unk188C;
     u32 unk1890;
 
     virtual ~muAdvSaveLoadTask();
     virtual void update();
+    virtual void loadResource();
     virtual void onCheckFinished() = 0;
     virtual void initSlotList(u32 slot) = 0;
     void controllProc();

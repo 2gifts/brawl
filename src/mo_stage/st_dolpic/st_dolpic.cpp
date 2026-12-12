@@ -885,6 +885,7 @@ void stDolpic::updateAshiba1(u8 group, u32 sinking, u32 unk) {
     if (m_ashibaLast != 5) {
         group = m_ashibaLast;
     }
+    cmStageParam* param;
     float base = data->m_baseTime;
     float fade = data->m_fadeTime;
     float timer = m_sceneTimer;
@@ -966,7 +967,7 @@ void stDolpic::updateAshiba1(u8 group, u32 sinking, u32 unk) {
                     plaza->setNodeVisibility(false, 0, "StgDolpic_HideAREA08", false, false);
                     float down;
                     CameraController* camera = CameraController::getInstance();
-                    cmStageParam* param = &camera->m_stageCameraParam;
+                    param = &camera->m_stageCameraParam;
                     if (param != NULL) {
                         float cosine = nw4r::math::CosFIdx(10.666667f);
                         float sine = nw4r::math::SinFIdx(10.666667f);

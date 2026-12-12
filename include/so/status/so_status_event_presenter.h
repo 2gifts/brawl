@@ -7,7 +7,7 @@
 
 class soModuleAccesser;
 
-#if defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT) && !defined(SO_EVENT_OBSERVER_DTOR_INLINE)
 // BYTES: the destructor of this base is an out-of-line function in sora_melee (fighter RELs call it), so the
 // class is specialized with the destructor declared only.
 class soStatusEventObserver;
@@ -53,9 +53,9 @@ public:
     virtual void addObserver(short param1, s8 param2);
 #endif
 #ifdef SO_EVENT_OBSERVER_DEFAULTS_INLINE
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) { } // Opt-in per unit (the Enemy): see so_capture_event_presenter.h
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) { } // Opt-in per unit (the Enemy): see so_capture_event_presenter.h
 #else
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 #endif
 };
 static_assert(sizeof(soStatusEventObserver) == 12, "Class is wrong size!");

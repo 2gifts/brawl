@@ -88,26 +88,10 @@ static MuAnimNameData lbl_80456A58[2] = {
 // mode 1: the boxes of the queue (m_breakQueue) are broken at once, mode 0: the panel comes in first.
 muClearGetTask::muClearGetTask(int mode, tyFigListDataManager* figMng, int decisionPad)
     : gfTask("muClearGetTask", Category_Info, 0xE, 6, true), m_state(0), m_stateFrame(0), m_activePad(g_GameGlobal->m_setRule->m_ctrlNamePlayerNo),
-      m_decisionPad(decisionPad) {
-    m_figMng = figMng;
-    m_row = 0x10;
-    m_column = 2;
-    m_cursorOnGrid = true;
-    m_yesNo = 1;
-    m_scrollRow = 0x10;
-    m_scrolling = false;
-    m_breakCount = 0;
-    m_scrollAngle = 0.0f;
-    m_hammerSel = 0;
-    m_hammerHeld = false;
-    m_unk12D9 = false;
-    m_hammerClosing = false;
-    m_hammerCancelling = false;
-    m_unk12EC = false;
-    m_bgmId = 0;
-    m_fileHandle.m_request = NULL;
-    m_fileImage = NULL;
-    m_mode = mode;
+      m_decisionPad(decisionPad), m_figMng(figMng), m_row(0x10), m_column(2), m_cursorOnGrid(true), m_yesNo(1),
+      m_scrollRow(0x10), m_scrolling(false), m_breakCount(0), m_scrollAngle(0.0f), m_hammerSel(0), m_hammerHeld(false),
+      m_unk12D9(false), m_hammerClosing(false), m_hammerCancelling(false), m_unk12EC(false), m_bgmId(0), m_fileImage(NULL),
+      m_mode(mode) {
     if (m_decisionPad < 0 || m_decisionPad >= 8) {
         m_decisionPad = 0;
     }
@@ -119,9 +103,10 @@ muClearGetTask::muClearGetTask(int mode, tyFigListDataManager* figMng, int decis
     m_hammerPos.m_x = 0.0f;
     m_hammerPos.m_y = 0.0f;
     m_hammerPos.m_z = 8.0f;
-    m_objTask = muObjProcessTask::create(Heaps::MenuInstance);
-    m_objTask->m_objs = m_objs;
-    m_objTask->m_count = ObjNum;
+    muObjProcessTask* objTask = muObjProcessTask::create(Heaps::MenuInstance);
+    m_objTask = objTask;
+    objTask->m_objs = m_objs;
+    objTask->m_count = ObjNum;
     for (int i = 0; i < ObjNum; i++) {
         m_objs[i] = NULL;
     }

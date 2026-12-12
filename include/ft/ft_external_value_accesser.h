@@ -13,6 +13,7 @@ namespace ftExternalValueAccesser {
     soCollisionHitModule* getsoCollisionHitModule(Fighter* fighter);
     soDamageModule* getDamageModule(Fighter* fighter);
     float getWeight(Fighter* fighter);
+    float getReactionCheer(Fighter* fighter);
     Vec3f getHipPos(Fighter* fighter);
     Vec3f getCursorPos(Fighter* fighter);
     int getNoDiscretionFinalCount();

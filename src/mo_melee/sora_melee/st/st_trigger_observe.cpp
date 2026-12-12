@@ -1,3 +1,4 @@
+#define CL_TRIANGLE2D_CTORS
 #include <st/st_trigger_observe.h>
 #include <gf/gf_area.h>
 #include <math.h>
@@ -5,6 +6,9 @@
 #include <st/stage.h>
 #include <types.h>
 #include <cm/cm_camera_controller.h>
+#include <st/st_trigger.h>
+#include <st/st_trigger_actor_common.h>
+#include <st_earth/st_earth.h>
 #include <gm/gm_global.h>
 
 stObsTriggerCameraReactionCB::stObsTriggerCameraReactionCB(bool* flag, Rect2D* area, bool keep)
@@ -227,6 +231,45 @@ void stObsTriggerSquareBeltConveyorCB::setParam(grGimmickPressureAreaData* beltD
     info.m_data._0x1c = 0;
     getAreaID(&info.m_areaId);
     stAreaManager::getInstance()->setBeltParam(&info, m_beltConveyorIndex);
+}
+
+stObsTriggerTriBeltConveyorCB::stObsTriggerTriBeltConveyorCB(bool* flag, stEarthBeltData* beltData)
+    : stObsTriggerArea(flag, false) {
+    beltData->m_areaData.m_group = gfArea::Stage_Group_Space_Movement_Area;
+    clTriangle2D triangle(Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[0].m_x,
+                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[0].m_y),
+                          Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[1].m_x,
+                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[1].m_y),
+                          Vec2f(beltData->m_areaData.m_offsetPos.m_x + beltData->m_points[2].m_x,
+                                beltData->m_areaData.m_offsetPos.m_y + beltData->m_points[2].m_y));
+    createArea(&beltData->m_areaData, triangle);
+    if (beltData->m_triggerData.m_triggerId != 0) {
+        bool isValid;
+        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, &beltData->m_triggerData);
+        if (beltData->m_triggerData.m_isValid) {
+            isValid = true;
+            gfArea* area = getAreaPointer();
+            area->m_isDrawFill = false;
+        } else {
+            isValid = false;
+        }
+        trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerGfAreaValid(isValid, getAreaPointer()));
+        trigger->setUnValidEdgeCallback(new (Heaps::StageInstance) stActTriggerGfAreaValid(!isValid, getAreaPointer()));
+    }
+    stMovementAreaInfoData info;
+    info.m_data.m_gimmickKind = Gimmick::Area_BeltConveyor;
+    info.m_data.m_speed = beltData->m_speed;
+    info.m_data._0xC = 0.0f;
+    info.m_data._0x10 = 0.0f;
+    if (beltData->m_isRight) {
+        info.m_data.m_vector = 0.0f;
+    }
+    if (!beltData->m_isRight) {
+        info.m_data.m_vector = 180.0f;
+    }
+    info.m_data._0x1c = 0;
+    getAreaID(&info.m_areaId);
+    m_beltConveyorIndex = stAreaManager::getInstance()->setBelt(&info);
 }
 
 stObsTriggerTriBeltConveyorCB::~stObsTriggerTriBeltConveyorCB() { }

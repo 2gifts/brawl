@@ -62,7 +62,7 @@ public:
 
 class soCollisionShieldModuleImpl : public soCollisionShieldModule, public soStatusEventObserver, public soAnimCmdEventObserver
 {
-#ifdef FT_MODULE_BUILDER
+#if defined(FT_MODULE_BUILDER) || defined(SO_COLLISION_SHIELD_MODULE_IMPL_CTOR) // the latter: the sora_melee unit defining the constructor
 public:
     soCollisionShieldModuleImpl(soModuleAccesser* acc, int taskId, u8 category, soArray<soCollisionShieldPart>* parts, soArray<soCollisionGroup>* groups, soArray<soCollisionShieldGroup>* shieldGroups, void* presenter, int kind, bool b);
 private:
@@ -128,6 +128,6 @@ public:
 
     virtual bool isObserv(char unk1);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 };
 static_assert(sizeof(soCollisionShieldModuleImpl) == 0x54, "Class is wrong size!");

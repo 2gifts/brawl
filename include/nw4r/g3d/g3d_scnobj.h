@@ -37,6 +37,9 @@ namespace nw4r {
 
             bool GetMtx(ScnObjMtxType type, math::MTX34* pMtx) const;
 
+            // nw4r ScnObj::SetScnObjCallback (inline in the SDK header).
+            void SetScnObjCallback(IScnObjCallback* callback) { m_callback = callback; }
+
             void SetPriorityDrawOpa(int prio);
 
             void SetPriorityDrawXlu(int prio);

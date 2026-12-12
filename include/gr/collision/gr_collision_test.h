@@ -210,7 +210,7 @@ public:
     void calcNewShapeOnTop(grCollisionLineWork* lineWork) __attribute__((never_inline));
 
     // ---- cluster B: 0x8011A944 - 0x8011DE34 (gr_collision_body_b.cpp)
-    int isIgnoreLine(grCollisionLineWork* lineWork) __attribute__((never_inline)); // HYPOTHESIS: return type
+    int isIgnoreLine(const grCollisionLineWork* lineWork) __attribute__((never_inline)); // HYPOTHESIS: return type
     int notifyEventBreakObject(const u8* eventFlags, u32 touchMask) __attribute__((never_inline)); // HYPOTHESIS: parameter types (flags: grCollStatus + 0x6F bits)
     int testAir() __attribute__((never_inline));               // HYPOTHESIS: return type (the grCollStatus touch-flag bit 7, "touching something")
     void testAttached() __attribute__((never_inline));

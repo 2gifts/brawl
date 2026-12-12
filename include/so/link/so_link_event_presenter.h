@@ -16,6 +16,8 @@ struct soLinkEventArgs {
     // HYPOTHESIS: Dedede constructs the shared link event directly.
     friend class ftDedede;
     friend class ftDededeTransactor;
+    // HYPOTHESIS: the Yoshi egg status sends the unlink event directly.
+    friend class ftStatusUniqProcessYoshiEgg;
 #ifdef FT_FIGHTER_FIELDS
     friend class Fighter;
 #endif

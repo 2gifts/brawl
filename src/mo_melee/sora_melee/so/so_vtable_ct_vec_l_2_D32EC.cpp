@@ -1,4 +1,6 @@
 #pragma force_active off
+// BYTES: the element constructor counts with a signed index here.
+#define SO_ARRAY_VECTOR_ELEMENT_CTOR_SIGNED_LOOP
 #include <so/so_array.h>
 #include <new>
 

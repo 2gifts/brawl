@@ -60,7 +60,7 @@ public:
 static_assert(sizeof(IfCoinShooterLabel) == 0x4, "Class is the wrong size!");
 
 // The base of the three label classes: every one is on AutoList<IfCoinShooterLabelImpl> (the list lbl_8049E560, 0xC bytes
-// built by the static initializer fn_801048AC) while it exists. It is 0x18 bytes: the node (next 0, prev 4, list 8),
+// built by the file's static initializer) while it exists. It is 0x18 bytes: the node (next 0, prev 4, list 8),
 // the owner, the state word and the vptr (vtable of the derived class: dtor 0x8, model 0xC, update 0x10, detach 0x14).
 class IfCoinShooterLabelImpl : public utility::AutoList<IfCoinShooterLabelImpl>::Node {
 public:
@@ -164,7 +164,7 @@ public:
     virtual ~IfCoinShooter();                   // 0x80101F88
     static void create();
     static void destroy();
-    bool isQuit();                              // 0x80103CAC HYPOTHESIS: the reward task is waiting for the figure loader to be idle
+    bool isQuit() const;                              // 0x80103CAC HYPOTHESIS: the reward task is waiting for the figure loader to be idle
     bool isLoadFinish();                        // 0x80103C44 the menu is loaded and the reward task and the figure loader are, too
     void start();
     // HYPOTHESIS: delta is added to the coin total (clipped to >= 0); with animate the base model plays its pos-1 animation.

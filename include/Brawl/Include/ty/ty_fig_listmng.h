@@ -10,7 +10,9 @@ struct tyFigListData {
     u8 unk4[0x4];
     const char* name; // relocated pointer to a string at data section start
     u32 unkC;
-    u8 unk10[0x10];
+    u8 unk10[0x4];
+    u32 unk14; // HYPOTHESIS: the message (line) of the name of the figure
+    u8 unk18[0x8];
     s32 series;
     s32 kind;
     Vec3f unk28;

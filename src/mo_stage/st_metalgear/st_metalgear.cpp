@@ -913,7 +913,7 @@ void stMetalgear::endAppear() {
 }
 
 bool stMetalgear::isStartAppearTimming() {
-    return !m_appearStarted;
+    return m_appearStarted == false;
 }
 
 bool stMetalgear::isEventEnd(int param1, int* eventState, int* eventDecision) {

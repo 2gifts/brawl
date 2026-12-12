@@ -13,3 +13,13 @@ void bdcpy(u8 *dst, const u8 *src) {
     dst[5] = src[5];
 }
 
+
+int bdcmp(const u8 *a, const u8 *b) {
+    int i;
+    for (i = 0; i < 6; i++) {
+        if (*a++ != *b++) {
+            return -1;
+        }
+    }
+    return 0;
+}

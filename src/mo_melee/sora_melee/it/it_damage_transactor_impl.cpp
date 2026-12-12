@@ -3,7 +3,7 @@
 #include <it/item.h>
 #include <types.h>
 
-// TODO: onDamageChangeStatusRequest, damageItem, setupDamageStatusNoReaction and the static initializer.
+// TODO: onDamageChangeStatusRequest and setupDamageStatusNoReaction.
 
 // The damage transactor shared by the items: the turn and speed damage questions go to the item itself.
 class itDamageTransactorImpl : public soDamageTransactorActor {
@@ -180,3 +180,6 @@ return 1;
 }
 }
 
+
+// HYPOTHESIS: the shared instance (itDamageTransactorImpl::getInstance) is this file-level object.
+static itDamageTransactorImpl s_instance;

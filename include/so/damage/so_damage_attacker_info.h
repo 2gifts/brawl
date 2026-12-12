@@ -27,7 +27,7 @@ public:
     // NOTE: shadows the BrawlHeaders copy to add the member functions (names from the map).
     void clear();
     void update();
-    void copy(soDamageAttackerInfo* dst);
+    void copy(const soDamageAttackerInfo* dst);
     void set(u32 defenderTaskId, StageObject* attacker);
     void setIndirect(u32 defenderTaskId, StageObject* attacker, StageObject* indirectAttacker);
 };

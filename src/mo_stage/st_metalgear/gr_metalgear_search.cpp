@@ -60,23 +60,19 @@ void grMetalgearSearch::updateArea(float deltaFrame) {
                 int entryIds[9];
                 memset(entryIds, 0, sizeof(entryIds));
                 Rect2D area;
-                area.m_up = m_posGimmickWork[2].m_y - 2.5f;
-                area.m_right = m_posGimmickWork[2].m_x;
-                area.m_left = area.m_right - 17.5f;
-                area.m_right = area.m_right + 17.5f;
-                area.m_down = area.m_up + 17.5f;
-                area.m_up = area.m_up - 17.5f;
+                float y = m_posGimmickWork[2].m_y - 2.5f;
+                float size = 35.0f;
+                float x = m_posGimmickWork[2].m_x;
+                float half = 0.5f * size;
+                area.m_left = x - half;
+                area.m_right = x + half;
+                area.m_up = y + half;
+                area.m_down = y - half;
                 int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, 0, 1);
                 if (0 < count) {
                     int pick = (int)((float)count * randf());
-                    if (pick < 0) {
-                        pick = 0;
-                    }
-                    int last = count - 1;
-                    if (pick < last) {
-                        last = pick;
-                    }
-                    int playerNo = g_ftManager->getPlayerNo(entryIds[last]);
+                    pick = pick > 0 ? pick : 0;
+                    int playerNo = g_ftManager->getPlayerNo(entryIds[pick < count - 1 ? pick : count - 1]);
                     Vec3f pos;
                     if (getPlayerPosition(playerNo, &pos, 0) != 0) {
                         *m_tgtWork = playerNo;

@@ -732,7 +732,12 @@ void stPirates::updateEvent(float deltaFrame) {
                     break;
                 case 1: {
                     float range;
-                    PIRATES_RANDF_RANGE(range, data->unk8C, data->unk88);
+                    float rndValue = randf();
+                    float hiValue = data->unk8C;
+                    float diffValue;
+                    float loValue = data->unk88;
+                    diffValue = hiValue - loValue;
+                    range = loValue + diffValue * rndValue;
                     unk56B = 2;
                     unk1E1 = (u8)(int)(range / 480.0f + 1.0f);
                     unk56C = unk1E1;

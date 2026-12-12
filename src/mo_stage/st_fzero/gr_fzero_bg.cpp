@@ -74,8 +74,8 @@ static inline void grFzeroJointDisable(grCollisionJoint* joint) {
 
 // HYPOTHESIS: the same fsel based clamp helper the glide statuses use.
 static inline float fzeroClamp(float value, float lo, float hi) {
-    value = nw4r::math::FSelect(value - lo, value, lo);
-    return nw4r::math::FSelect(value - hi, hi, value);
+    float t = nw4r::math::FSelect(value - lo, value, lo);
+    return nw4r::math::FSelect(t - hi, hi, t);
 }
 
 void grFzeroBg::update(float deltaFrame) {
@@ -217,9 +217,8 @@ void grFzeroBg::updateSceneMotion(float deltaFrame) {
                 m_seHandle = g_sndSystem->playSE(static_cast<SndID>(0x1c6f), 0, 0, 0, -1);
             }
             if (getMotionFrame(0) >= m_frameLimit - 120.0f) {
-                float hi = 1.0f;
-                float lo = 0.0f;
-                float clamped = fzeroClamp(hi - m_timer / 120.0f, lo, hi);
+                float t = 1.0f - m_timer / 120.0f;
+                float clamped = fzeroClamp(t, 0.0f, 1.0f);
                 float value = 1.0f - nw4r::math::SinIdx((u16)(int)(clamped * 16384.0f));
                 m_motionRate = 1.0f;
                 setMotionFrame(m_frameLimit - value * 120.0f, 0);
@@ -233,11 +232,10 @@ void grFzeroBg::updateSceneMotion(float deltaFrame) {
             break;
         case 4:
             if (getMotionFrame(0) <= 120.0f) {
-                float hi = 1.0f;
-                float lo = 0.0f;
-                float clamped = fzeroClamp(hi - m_timer / 120.0f, lo, hi);
-                m_motionRate = 1.0f;
+                float t = 1.0f - m_timer / 120.0f;
+                float clamped = fzeroClamp(t, 0.0f, 1.0f);
                 float value = 1.0f - nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(clamped * 16384.0f))));
+                m_motionRate = 1.0f;
                 setMotionFrame(value * 120.0f, 0);
                 if (value == 1.0f) {
                     m_phase = 1;
@@ -306,7 +304,9 @@ void grFzeroBg::updateSceneMotion(float deltaFrame) {
         m_joint[6]->m_0x55_3 = false;
     }
 
-    if (getMotionFrame(0) >= m_frameLimit && *m_stateWork == 0) {
+    if (getMotionFrame(0) >= m_frameLimit) {
+        switch (*m_stateWork) {
+        case 0:
         m_unk16C = false;
         switch (m_phase) {
         case 3:
@@ -381,6 +381,7 @@ void grFzeroBg::updateSceneMotion(float deltaFrame) {
                 m_timer = 120.0f;
                 setMotionFrame(0.0f, 0);
             }
+        }
         }
     }
     *m_frameSceneWork = getMotionFrame(0);

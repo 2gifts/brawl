@@ -16,6 +16,8 @@ struct TermFlagBits {
 };
 
 inline s32 TermManager::unkFindIndex(s32 priority) {
+    if (priority <= -1)
+        return m_array->size();
     for (s32 i = 0; i < m_array->size(); i++) {
         s32 current = m_array->at(i).m_10;
         if (current <= -1)
@@ -145,7 +147,7 @@ s32 soInstanceManagerFullPropertyEccentric<soTransitionTerm>::add(soTransitionTe
     }
     s32 idx = m_array->size();
     if (p4 >= 0) {
-        idx = (p4 <= -1) ? m_array->size() : unkFindIndex(p4);
+        idx = unkFindIndex(p4);
         if (idx < 0)
             return -1;
     }

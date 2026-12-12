@@ -82,7 +82,6 @@ class wnDiddyPeanuts;
 class wnDiddyExplosion;
 
 class ftDiddy : public ftFighterBuilder<ftDiddyBuildConfig> {
-    u8 unkTail[0x26870 - sizeof(ftFighterBuilder<ftDiddyBuildConfig>)];
     soArrayContractibleTable<const soStatusData> m_statusDataTable;
     ftData* m_data;
 public:
@@ -100,7 +99,7 @@ public:
     virtual void processFixPosition();
     virtual void onStart(int entryId);
     virtual void processUpdate();
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventOnDamage(soDamage* damage, bool isDamage, soModuleAccesser* moduleAccesser);
 };
 static_assert(sizeof(ftDiddy) == 0x26884, "Class is the wrong size!");

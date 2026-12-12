@@ -73,29 +73,26 @@ void grMarioPastLift::updateMove(float deltaFrame) {
             m_collision->setEnable();
         }
         m_state = 2;
-        break;
-    case 2:
-        break;
-    default:
-        return;
-    }
-    Vec3f dir;
-    dir = m_posWork[1] - m_posWork[0];
-    dir.normalize();
-    float step = data[4] * deltaFrame;
-    dir.m_x *= step;
-    dir.m_y *= step;
-    dir.m_z *= step;
-    float y = m_pos.m_y + dir.m_y;
-    m_pos.m_x = m_posWork[0].m_x;
-    m_pos.m_y = y;
-    m_pos.m_z = m_posWork[0].m_z;
-    if (m_posWork[0].m_y < m_posWork[1].m_y) {
-        if (y > m_posLimit[0].m_y + 10.0f) {
+        // FALL-THROUGH
+    case 2: {
+        Vec3f dir;
+        dir = m_posWork[1] - m_posWork[0];
+        dir.normalize();
+        float step = data[4] * deltaFrame;
+        dir.m_x *= step;
+        dir.m_y *= step;
+        dir.m_z *= step;
+        m_pos.set(m_posWork[0].m_x, m_pos.m_y + dir.m_y, m_posWork[0].m_z);
+        float y = m_pos.m_y;
+        if (m_posWork[0].m_y < m_posWork[1].m_y) {
+            if (y > m_posLimit[0].m_y + 10.0f) {
+                m_state = 0;
+            }
+        } else if (y < m_posLimit[1].m_y - 10.0f) {
             m_state = 0;
         }
-    } else if (y < m_posLimit[1].m_y - 10.0f) {
-        m_state = 0;
+        break;
+    }
     }
 }
 

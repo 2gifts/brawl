@@ -151,51 +151,51 @@ extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* isl
 // Defined before the broad/narrow phase functions so the timer strings land in the target pool order. Collides one step with continuous agents (hkSimulation::collideInternal plus the TOI parts): the
 // events left by a failed step are dropped first (their contact managers told, last first), then the broad and
 // narrow phases run per active island like the discrete version. HYPOTHESIS: the name (collideInternal).
-extern "C" void fn_80326AA0(hkContinuousSimulation* sim, const hkStepInfo& stepInfo) {
+void hkContinuousSimulation::collideInternal(const hkStepInfo& stepInfo) {
     HK_TIMER_BEGIN("Collide");
-    if (sim->m_unk24 != 0) {
-        for (int i = sim->m_toiEvents.getSize() - 1; i >= 0; i--) {
-            hkToiEvent& event = sim->m_toiEvents[i];
+    if (m_unk24 != 0) {
+        for (int i = m_toiEvents.getSize() - 1; i >= 0; i--) {
+            hkToiEvent& event = m_toiEvents[i];
             ((hkContactMgr*)event.unk18)
                 ->removeToi(((hkEntity*)event.unk04[0])->m_collidable, ((hkEntity*)event.unk04[1])->m_collidable,
                             *(hkContactPointMaterial*)&event.unk10);
         }
-        sim->m_toiEvents.m_size = 0;
+        m_toiEvents.m_size = 0;
     }
-    hkWorld* world = sim->m_world;
+    hkWorld* world = m_world;
     world->m_dynamicsStepInfo.m_stepInfo = stepInfo;
-    sim->m_world->m_collisionInput->m_stepInfo = stepInfo;
-    hkSolverInfo& solverInfo = sim->m_world->m_dynamicsStepInfo.m_solverInfo;
+    m_world->m_collisionInput->m_stepInfo = stepInfo;
+    hkSolverInfo& solverInfo = m_world->m_dynamicsStepInfo.m_solverInfo;
     solverInfo.m_unk124 = stepInfo.m_deltaTime * solverInfo.m_unk138;
     solverInfo.m_unk128 = stepInfo.m_invDeltaTime * solverInfo.m_unk12C;
-    sim->m_world->m_lockCount++;
-    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
-        hkArray<hkEntity*>& entities = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i]->m_entities;
-        fn_80326EEC(sim, entities.begin(), entities.getSize(), sim->m_world);
+    m_world->m_lockCount++;
+    for (int i = 0; i < m_world->m_unk28.m_size; i++) {
+        hkArray<hkEntity*>& entities = ((hkSimulationIsland**)m_world->m_unk28.m_data)[i]->m_entities;
+        fn_80326EEC(this, entities.begin(), entities.getSize(), m_world);
         if (hkMemory::getInstance().unk4 == 1) {
-            sim->m_world->unlockAndAttemptToExecutePendingOperations();
+            m_world->unlockAndAttemptToExecutePendingOperations();
             HK_TIMER_END();
             return;
         }
     }
-    sim->m_world->unlockAndAttemptToExecutePendingOperations();
+    m_world->unlockAndAttemptToExecutePendingOperations();
 
-    sim->m_world->m_lockCount++;
-    for (int i = 0; i < sim->m_world->m_unk28.m_size; i++) {
-        hkSimulationIsland* island = ((hkSimulationIsland**)sim->m_world->m_unk28.m_data)[i];
-        fn_8032786C(sim, island, *sim->m_world->m_collisionInput);
+    m_world->m_lockCount++;
+    for (int i = 0; i < m_world->m_unk28.m_size; i++) {
+        hkSimulationIsland* island = ((hkSimulationIsland**)m_world->m_unk28.m_data)[i];
+        fn_8032786C(this, island, *m_world->m_collisionInput);
         if (hkMemory::getInstance().unk4 == 1) {
-            sim->m_world->unlockAndAttemptToExecutePendingOperations();
+            m_world->unlockAndAttemptToExecutePendingOperations();
             HK_TIMER_END();
             return;
         }
-        if (sim->m_world->m_islandPostCollideListeners.m_size != 0) {
+        if (m_world->m_islandPostCollideListeners.m_size != 0) {
             HK_TIMER_BEGIN("IslandPostCollideCb");
-            hkWorldCallbackUtil::fireIslandPostCollideCallback(sim->m_world, island, (void*)&stepInfo);
+            hkWorldCallbackUtil::fireIslandPostCollideCallback(m_world, island, (void*)&stepInfo);
             HK_TIMER_END();
         }
     }
-    sim->m_world->unlockAndAttemptToExecutePendingOperations();
+    m_world->unlockAndAttemptToExecutePendingOperations();
     HK_TIMER_END();
 }
 

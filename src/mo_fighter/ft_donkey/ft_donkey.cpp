@@ -1,4 +1,6 @@
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
@@ -164,11 +166,12 @@ struct ftDonkeyArticleKind : wnArticleKindInfo {
         kind = 0;
         subKind = Fighter_Donkey;
     }
+    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling (the lookup reads the kind through a call)
 };
 
-// HYPOTHESIS: the descriptor keeps the address of its by-value kind argument (the copy lives in the frame of the caller).
+// The descriptor keeps the address of the kind temporary of the caller.
 struct ftDonkeyArticleBuildInfo : wnArticleBuildInfo {
-    ftDonkeyArticleBuildInfo(wnArticleKindInfo kindArg, soHeapModule* heap) {
+    ftDonkeyArticleBuildInfo(const wnArticleKindInfo& kindArg, soHeapModule* heap) {
         kindInfo = &kindArg;
         heapModule = heap;
     }
@@ -176,22 +179,20 @@ struct ftDonkeyArticleBuildInfo : wnArticleBuildInfo {
 
 
 template <class W> struct ftDonkeyArticleTraits;
-#define FT_DONKEY_TRAITS(W, DATA, ID, GETTER) \
+#define FT_DONKEY_TRAITS(W, DATA, ID) \
     template <> struct ftDonkeyArticleTraits<W> { \
         enum { ArticleId = ID }; \
-        static const DATA* getData() { \
-            ftDonkeyArticleDataTag tag; \
-            return static_cast<const DATA*>(g_ftCommonDataAccesser.GETTER(Fighter_Donkey, &tag.m_resourceGroup)); \
-        } \
+        typedef DATA Data; \
     };
 
-FT_DONKEY_TRAITS(wnDonkeyBarrelConga, wnDonkeyBarrelCongaData, 0, getWeaponData<wnDonkeyBarrelCongaData>)
-FT_DONKEY_TRAITS(wnDonkeySoundEffect, wnDonkeySoundEffectData, 1, getWeaponData<wnDonkeySoundEffectData>)
+FT_DONKEY_TRAITS(wnDonkeyBarrelConga, wnDonkeyBarrelCongaData, 0)
+FT_DONKEY_TRAITS(wnDonkeySoundEffect, wnDonkeySoundEffectData, 1)
 
-// Every article of the fighter is built by this constructor from the data of the fighter kind.
+// Every article of the fighter is built by this constructor from the data of the fighter kind; the data lookup is called
+// in the argument list after the descriptor, with a second kind temporary.
 template <class W>
 wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(ftDonkeyArticleTraits<W>::ArticleId, ftDonkeyArticleBuildInfo(ftDonkeyArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), ftDonkeyArticleTraits<W>::getData()) { }
+    m_instance(ftDonkeyArticleTraits<W>::ArticleId, ftDonkeyArticleBuildInfo(ftDonkeyArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), g_ftCommonDataAccesser.getWeaponData<typename ftDonkeyArticleTraits<W>::Data>(ftDonkeyArticleKind().getSubKind(), &ftDonkeyArticleDataTag().m_resourceGroup)) { }
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 
@@ -316,7 +317,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftDonkeyInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftDonkeyInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
 extern "C" {

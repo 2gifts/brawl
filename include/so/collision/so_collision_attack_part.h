@@ -239,7 +239,12 @@ struct soCollisionAttackData {
             Attribute : 5;     // up to 0x1f
             SoundLevel : 2; // up to 0x3
             SoundAttribute : 5;   // up to 0x1f
+#ifdef GR_YAKUMONO_UNIT
+            u32 m_isSetOffOn : 1;
+            u32 m_noSetOffThru : 1;
+#else
             SetOffKind : 2; // up to 0x3
+#endif
             bool : 1;
             bool : 1;
             bool : 1;
@@ -303,6 +308,17 @@ struct soCollisionAttackData {
             unsigned int field_0x3c_2 : 30; // ~up to 0x3fffffff
 #ifndef SO_COLLISION_ATTACK_DATA_PLAIN_BITFIELDS
         };
+#ifdef SO_COLLISION_ATTACK_DATA_SETOFF_BITS
+        // HYPOTHESIS (opt-in, st_utility): the two bits of the set-off kind as separate flags; the stage collision
+        // attribute table fills them one at a time from the damage floor's isSetOffOn and noSetOffThru.
+        struct {
+            u32 : 32;
+            u32 : 7;
+            u32 m_setOffOn : 1;
+            u32 m_setOffThru : 1;
+            u32 : 23;
+        };
+#endif
     };
 #endif
 
@@ -435,6 +451,9 @@ struct soCollisionAttackAbsolute {
 #endif
 };
 
+class soModuleAccesser;
+struct soCollisionShieldPartUnit;
+
 class soCollisionAttackPart {
     friend class soCollisionAttackModuleImpl;
 
@@ -466,5 +485,8 @@ public:
     void resetStatus();
     void setTargetCategory(soCollision::CategoryMask categoryMask);
     void set(newCollision* collision);
+    // HYPOTHESIS: name and parameters (the linker map leaves this one unnamed); modelled on soCollisionSearchPart::update.
+    bool update(float scale, soModuleAccesser* moduleAccesser, soCollisionShieldPartUnit* unit, int situation, u32 lr,
+                Vec3f* startPos, Vec3f* endPos);
 };
 static_assert(sizeof(soCollisionAttackPart) == 0x90, "Class is wrong size!");

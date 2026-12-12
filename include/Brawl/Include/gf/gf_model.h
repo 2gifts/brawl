@@ -27,6 +27,40 @@ public:
 
     gfModelAnimation(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResMdl* resMdl, bool doBind, u32 animIndex, HeapType heapType);
     gfModelAnimation(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResMdl* resMdl, bool doBind, const char* animName, HeapType heapType);
+#ifdef GF_MODEL_ANIMATION_INLINE_DTOR
+    // HYPOTHESIS: the original header has this inline destructor (`delete` of an animation tests the pointer, runs
+    // this body, then frees it). Opt-in: the units written without it spell the body out before `delete`.
+    ~gfModelAnimation() {
+        if (m_anmObjChrRes != NULL) {
+            m_anmObjChrRes->Destroy();
+        }
+        if (m_anmObjVisRes != NULL) {
+            m_anmObjVisRes->Destroy();
+        }
+        if (m_anmObjTexPatRes != NULL) {
+            m_anmObjTexPatRes->Destroy();
+        }
+        if (m_anmObjTexSrtRes != NULL) {
+            m_anmObjTexSrtRes->Destroy();
+        }
+        if (m_anmObjMatClrRes != NULL) {
+            m_anmObjMatClrRes->Destroy();
+        }
+        if (m_anmObjShpRes != NULL) {
+            m_anmObjShpRes->Destroy();
+        }
+        if (m_resFile.ptr() != NULL && (u8)_spacer[0] != 0) {
+            gfHeapManager::free(m_resFile.ptr());
+            m_resFile = nw4r::g3d::ResFile();
+        }
+        m_anmObjChrRes = NULL;
+        m_anmObjVisRes = NULL;
+        m_anmObjTexPatRes = NULL;
+        m_anmObjTexSrtRes = NULL;
+        m_anmObjMatClrRes = NULL;
+        m_anmObjShpRes = NULL;
+    }
+#endif
 
     u32 getFrameCount();
     float getFrame();
@@ -218,5 +252,150 @@ inline void setColorAnim2(u8 animId,nw4r::g3d::ResMdl model, gfModelAnimation* m
     if (animId < modelAnim->m_resFile.GetResAnmClrNumEntries()) {
  //       int instanceSize;
         setColorAnim(animId,model, modelAnim,heap);
+    }
+}
+
+// The same helpers for the callers that keep the animation index as a full 32-bit value (no clrlwi of a u8).
+inline void setVisibilityAnimU32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+        int instanceSize;
+        nw4r::g3d::ResAnmVis anim = modelAnim->m_resFile.GetResAnmVis((u32)animId);
+
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+        if (anim.IsValid())
+        {
+            nw4r::g3d::AnmObjVisRes* anmObj = nw4r::g3d::AnmObjVisRes::Construct(allocator, &instanceSize, anim, model);
+            if (anmObj != NULL)
+            {
+                anmObj->Bind(model);
+
+                if (modelAnim->m_anmObjVisRes != NULL)
+                {
+                    modelAnim->m_anmObjVisRes->Destroy();
+                }
+
+                modelAnim->m_anmObjVisRes = anmObj;
+            }
+        }
+}
+
+inline void setVisibilityAnim2U32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+    if (animId < modelAnim->m_resFile.GetResAnmVisNumEntries()) {
+        setVisibilityAnimU32(animId,model, modelAnim, heap);
+    }
+}
+
+
+inline void setChrAnimU32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+        int instanceSize;
+        nw4r::g3d::ResAnmChr anim = modelAnim->m_resFile.GetResAnmChr((u32)animId);
+
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+        if (anim.IsValid())
+        {
+            nw4r::g3d::AnmObjChrRes* anmObj = nw4r::g3d::AnmObjChrRes::Construct(allocator, &instanceSize, anim, model, false);
+            if (anmObj != NULL)
+            {
+                anmObj->Bind(model);
+
+                if (modelAnim->m_anmObjChrRes != NULL)
+                {
+                    modelAnim->m_anmObjChrRes->Destroy();
+                }
+
+                modelAnim->m_anmObjChrRes = anmObj;
+            }
+        }
+}
+
+inline void setChrAnim2U32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+    if (animId < modelAnim->m_resFile.GetResAnmChrNumEntries()) {
+        setChrAnimU32(animId,model, modelAnim,heap);
+    }
+}
+
+
+inline void setTexPatAnimU32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+        int instanceSize;
+        nw4r::g3d::ResAnmTexPat anim = modelAnim->m_resFile.GetResAnmTexPat((u32)animId);
+
+        if (anim.IsValid())
+        {
+            MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+            nw4r::g3d::AnmObjTexPatRes* anmObj = nw4r::g3d::AnmObjTexPatRes::Construct(allocator, &instanceSize, anim, model, false);
+            if (anmObj != NULL)
+            {
+                anmObj->Bind(model);
+
+                if (modelAnim->m_anmObjTexPatRes != NULL)
+                {
+                    modelAnim->m_anmObjTexPatRes->Destroy();
+                }
+
+                modelAnim->m_anmObjTexPatRes = anmObj;
+            }
+        }
+}
+
+inline void setTexPatAnim2U32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+    if (animId < modelAnim->m_resFile.GetResAnmTexPatNumEntries()) {
+        setTexPatAnimU32(animId,model, modelAnim,heap);
+    }
+}
+
+
+inline void setTexSortAnimU32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+        int instanceSize;
+        nw4r::g3d::ResAnmTexSrt anim = modelAnim->m_resFile.GetResAnmTexSrt((u32)animId);
+
+        if (anim.IsValid())
+        {
+            MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+            nw4r::g3d::AnmObjTexSrtRes* anmObj = nw4r::g3d::AnmObjTexSrtRes::Construct(allocator, &instanceSize, anim, model, false);
+            if (anmObj != NULL)
+            {
+                anmObj->Bind(model);
+
+                if (modelAnim->m_anmObjTexSrtRes != NULL)
+                {
+                    modelAnim->m_anmObjTexSrtRes->Destroy();
+                }
+
+                modelAnim->m_anmObjTexSrtRes = anmObj;
+            }
+        }
+}
+
+inline void setTexSortAnim2U32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+    if (animId < modelAnim->m_resFile.GetResAnmTexSrtNumEntries()) {
+        setTexSortAnimU32(animId,model, modelAnim,heap);
+    }
+}
+
+
+inline void setColorAnimU32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+        int instanceSize;
+        nw4r::g3d::ResAnmClr anim = modelAnim->m_resFile.GetResAnmClr((u32)animId);
+
+        if (anim.IsValid())
+        {
+            MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heap);
+            nw4r::g3d::AnmObjMatClrRes* anmObj = nw4r::g3d::AnmObjMatClrRes::Construct(allocator, &instanceSize, anim, model, false);
+            if (anmObj != NULL)
+            {
+                anmObj->Bind(model);
+
+                if (modelAnim->m_anmObjMatClrRes != NULL)
+                {
+                    modelAnim->m_anmObjMatClrRes->Destroy();
+                }
+
+                modelAnim->m_anmObjMatClrRes = anmObj;
+            }
+        }
+}
+
+inline void setColorAnim2U32(u32 animId,nw4r::g3d::ResMdl model, gfModelAnimation* modelAnim, Heaps::HeapType heap) {
+    if (animId < modelAnim->m_resFile.GetResAnmClrNumEntries()) {
+        setColorAnimU32(animId,model, modelAnim,heap);
     }
 }

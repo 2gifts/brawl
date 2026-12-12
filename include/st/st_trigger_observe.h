@@ -313,6 +313,9 @@ public:
 #endif
 
     void createArea(stGimmickAreaData* areaData, Vec2f pos);
+    // HYPOTHESIS: the triangle overload (unnamed in the map) used by stObsTriggerTriBeltConveyorCB; the triangle
+    // arrives by value.
+    void createArea(stGimmickAreaData* areaData, clTriangle2D triangle);
     void setDefaultGimmickAreaData(stSimpleAreaData* simpleAreaData, stGimmickAreaData* gimmickAreaData);
 };
 static_assert(sizeof(stObsTriggerArea) == 0x3C, "Class is wrong size!");

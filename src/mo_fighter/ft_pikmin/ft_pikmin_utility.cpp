@@ -285,16 +285,13 @@ bool ftPikminUtility::activeArticle1(wnPikminDolfin* article, soModuleAccesser* 
 
 // The Pikmin Chain: the Pikmin held in hand take part, and it starts on the ground only while Olimar stands on it.
 bool ftPikminUtility::activeArticle2(wnPikminChain* article, soModuleAccesser* moduleAccesser) {
+    int founderTaskId;
     ftPikmin& pikmin = dynamic_cast<ftPikmin&>(moduleAccesser->getStageObject());
     soSituationModule& situation = moduleAccesser->getSituationModule();
     soPostureModule& posture = moduleAccesser->getPostureModule();
     soResourceModule& resources = moduleAccesser->getResourceModule();
-    int founderTaskId = moduleAccesser->getStageObject().m_taskId;
-    int holdNum = pikmin.getTroops().getHoldPikminNum();
-    bool onGround = situation.getKind() == 0;
-    float lr = posture.getLr();
-    int team = pikmin.getOwner()->getTeam();
-    int resourceId = resources.getResourceIdAccesser()->getEtcResId();
-    article->activate(founderTaskId, resourceId, team, lr, onGround, holdNum);
+    founderTaskId = moduleAccesser->getStageObject().m_taskId;
+    article->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), pikmin.getOwner()->getTeam(), posture.getLr(),
+                      situation.getKind() == 0, pikmin.getTroops().getHoldPikminNum());
     return true;
 }

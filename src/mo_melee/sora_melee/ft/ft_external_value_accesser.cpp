@@ -19,6 +19,11 @@ float ftExternalValueAccesser::getWeight(Fighter* fighter) {
     return soValueAccesser::getConstantFloat(soExternalValueAccesser::getModuleAccesser(fighter), 0xbe1, 0);
 }
 
+// HYPOTHESIS: the cheer reaction (how strongly the audience reacts to the fighter) is a work float.
+float ftExternalValueAccesser::getReactionCheer(Fighter* fighter) {
+    return soExternalValueAccesser::getModuleAccesser(fighter)->getWorkManageModule().getFloat(0x1100000E);
+}
+
 int ftExternalValueAccesser::getMetroidNodeId() {
     return 0xc9;
 }

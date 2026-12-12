@@ -144,6 +144,15 @@ bool stAreaManager::getMovementArea(u32 areaId, stMovementData* data) {
     return false;
 }
 
+bool stAreaManager::getWater(u32 areaId, stWaterData* data) {
+    u32 index;
+    if (search(m_waterAreas, areaId, &index)) {
+        *data = m_waterAreas[index].m_data;
+        return true;
+    }
+    return false;
+}
+
 bool stAreaManager::getHitPointEffect(u32 areaId, stHitPointEffectData* data) {
     u32 index;
     if (search(m_hitPointEffectAreas, areaId, &index)) {

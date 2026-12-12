@@ -38,7 +38,7 @@ public:
     virtual void changeKinetic(int kineticType, soModuleAccesser* moduleAccesser);
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser);
     virtual void addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed);
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData,
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);
     soKineticMediator* m_mediator; // +0x2c
 };
@@ -59,34 +59,34 @@ public:
     static void changeKineticSub(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub1(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub2(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub3(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub4(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub5(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub3(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub4(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub5(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub6(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub7(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub8(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub9(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub7(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub8(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub9(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub10(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub11(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub11(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub12(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub13(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub14(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub13(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub14(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub15(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub16(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub17(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub16(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub17(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub18(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub19(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub20(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub21(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub22(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub23(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub24(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub23(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub24(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub25(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub26(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub27(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub28(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub29(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub30(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub30(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub31(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub32(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub33(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
@@ -108,10 +108,10 @@ public:
     static void changeKineticSub49(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub50(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub51(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub52(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub53(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub54(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub55(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub52(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub53(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub54(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub55(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub56(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub57(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub58(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
@@ -124,25 +124,25 @@ public:
     static void changeKineticSub65(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub66(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub67(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub68(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub69(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub70(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub71(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub72(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub73(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub74(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub68(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub69(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub70(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub71(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub72(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub73(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub74(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub75(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub76(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub76(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub77(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub78(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub78(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub79(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub80(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub81(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub80(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub81(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void addSpeed(void* speed, void* pools, soModuleAccesser* acc);
     static void addSpeedOutside(int type, void* speed, void* pools, soModuleAccesser* acc);
     // The accesser enumeration at +0xD8 drives outside-energy flags.
     static void enableOutsideEnergy(soModuleAccesser* acc);
-    static void notifyEventChangeStatus(void* a, void* b, void* c, void* d);
+    static void notifyEventChangeStatus(void* a, void* b, const void* c, void* d);
     template <typename E>
     static void updateEnergy(E* energy, soModuleAccesser* acc) {
 #ifdef FT_KINETIC_MEDIATOR_TRANSACTOR
@@ -215,7 +215,7 @@ public:
 #endif
     virtual void addSpeed(void* speed, soModuleAccesser* acc) = 0;
     virtual void addSpeedOutside(int type, void* speed, soModuleAccesser* acc) = 0;
-    virtual void notifyEventChangeStatus(void* a, void* b, void* c, void* d) = 0;
+    virtual void notifyEventChangeStatus(void* a, void* b, const void* c, void* d) = 0;
     virtual int getMediateNum() = 0;
 };
 
@@ -297,6 +297,9 @@ public:
     soLineInvertHierarchy(soModuleAccesser* acc) : Base(acc) { }
 #ifdef FT_POOL_ROOT_NONPOLYMORPHIC
     // With the non-polymorphic root the second level calls this out of line on its own (Mario: no hack needed).
+    ~soLineInvertHierarchy() { }
+#elif defined(FT_POKETRAINER_KINETIC_ENERGY_DTOR_INLINE)
+    // BYTES: the sora_melee Pokemon Trainer pool destructors inline the first-level teardown.
     ~soLineInvertHierarchy() { }
 #else
     // BYTES: the second level calls the first-level teardown out of line.
@@ -588,7 +591,7 @@ public:
 #endif
     virtual void addSpeed(void* speed, soModuleAccesser* acc) { ftKineticTransactor::addSpeed(speed, &m_pools, acc); }
     virtual void addSpeedOutside(int type, void* speed, soModuleAccesser* acc) { ftKineticTransactor::addSpeedOutside(type, speed, &m_pools, acc); }
-    virtual void notifyEventChangeStatus(void* a, void* b, void* c, void* d) { ftKineticTransactor::notifyEventChangeStatus(a, b, c, d); }
+    virtual void notifyEventChangeStatus(void* a, void* b, const void* c, void* d) { ftKineticTransactor::notifyEventChangeStatus(a, b, c, d); }
     virtual int getMediateNum() { return 8; }
 };
 
@@ -642,7 +645,7 @@ public:
 #endif
     virtual void addSpeed(void* speed, soModuleAccesser* acc) { UpdateTransactor::addSpeed(speed, &m_pools, acc); }
     virtual void addSpeedOutside(int type, void* speed, soModuleAccesser* acc) { UpdateTransactor::addSpeedOutside(type, speed, &m_pools, acc); }
-    virtual void notifyEventChangeStatus(void* a, void* b, void* c, void* d) { UpdateTransactor::notifyEventChangeStatus(a, b, c, d); }
+    virtual void notifyEventChangeStatus(void* a, void* b, const void* c, void* d) { UpdateTransactor::notifyEventChangeStatus(a, b, c, d); }
     virtual int getMediateNum() { return 8; }
 };
 

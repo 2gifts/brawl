@@ -65,7 +65,7 @@ public:
     int main(gfPadStatus* pad, char* out, bool allowRandom, bool playSound);
     void close();
 #endif
-    void cursorMain(gfPadStatus* pad);
+    void cursorMain(const gfPadStatus* pad);
     int abButtonMain(gfPadStatus* pad, bool allowRandom);
 #ifdef MU_NAME_CPP
     bool changeLetter(char* out, const char* current);

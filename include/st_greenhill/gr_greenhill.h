@@ -7,7 +7,6 @@
 struct GreenhillGuestData;
 
 // HYPOTHESIS: an unnamed sora_melee function that takes a Yakumono (the original calls it right after a hit).
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 class grGreenhill : public grYakumono {
 protected:

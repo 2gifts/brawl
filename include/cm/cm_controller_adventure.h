@@ -141,7 +141,7 @@ public:
     void calcOtherSubjectEffect();
     void setTargetWeightTable(float* table);
     void correct(Vec2f* pos);
-    void correct_lockzone();
+    void correct_lockzone(Vec2f* pos);
     virtual void update(float);
     virtual void draw();
     void resetTarget();

@@ -1,10 +1,21 @@
 #include <gr/gr_gimmick_motion_path.h>
+#include <gf/gf_model.h>
+#include <gr/gr_visible_production_material_motion.h>
 #include <mt/mt_prng.h>
 #include <sora_adv_stage/gr_adventure_move_ground.h>
+#include <sora_adv_stage/gr_adventure_common.h>
 #include <st/st_trigger.h>
 #include <types.h>
 
-grAdventureMoveGround* grAdventureMoveGround::create(int mdlIndex, const char* taskName) {
+// HYPOTHESIS: the start indices into the two visible-production arrays, as in grAdventureMotionGround.
+// MATCH-ONLY: the zero-initialized ones live in .data in the original, which pools all four.
+#pragma section ".data" ".data"
+__declspec(section ".data") static u32 sSEProductionIndex0 = 0;
+__declspec(section ".data") static u32 sSEProductionIndex1 = 0;
+static u32 sEffectProductionIndex0 = 4;
+static u32 sEffectProductionIndex1 = 4;
+
+grAdventureMoveGround* grAdventureMoveGround::create(s16 mdlIndex, const char* taskName) {
     grAdventureMoveGround* ground = new (Heaps::StageInstance) grAdventureMoveGround(taskName);
     if (ground != NULL) {
         ground->setMdlIndex(mdlIndex);
@@ -94,7 +105,7 @@ namespace jj_272940 {
 extern "C" const unsigned int lbl_27_rodata_44A0[];
 extern "C" const char lbl_27_data_580D0[];
 
-extern "C" void createMoveGroundMotionPath__21grAdventureMoveGroundFv(grGimmick* self, void* archive) {
+extern "C" void createMoveGroundMotionPath__21grAdventureMoveGroundFP9gfArchive(grGimmick* self, void* archive) {
     unsigned int pathInfo[9];
     const unsigned int* defaults = lbl_27_rodata_44A0;
 
@@ -138,3 +149,30 @@ namespace jj_272CEC {
 extern "C" void dbDispInvalidatedByCameraClippingSphere__21grAdventureMoveGroundFv(void) {}
 }
 
+
+
+void grAdventureMoveGround::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
+    grGimmick::startup(data, unk1, layerType);
+    unk150 = static_cast<grAdventureMoveGroundData*>(m_gimmickData);
+    unk150->m_motionPathData.m_motionRatio = unk150->m_motionRatios[advGetDifficultyLevel()];
+    if (m_modelAnims != NULL) {
+        m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
+    }
+    makeCalcuCallback(1, Heaps::StageInstance);
+    setCalcuCallbackRoot(3);
+    createMoveGroundMotionPath(data);
+    createIsValidTrigger(&unk150->m_isValidTrigger);
+    createSoundEffectVisibleProductionForExcel((u32)unk150->m_seProduction0, (u32)&sSEProductionIndex0, (u32)&m_visibleProductions[0]);
+    createSoundEffectVisibleProductionForExcel((u32)unk150->m_seProduction1, (u32)&sSEProductionIndex1, (u32)&m_visibleProductions[10]);
+    createEffectVisibleProductionForExcel(unk150->m_effectProduction0, &sEffectProductionIndex0, &m_visibleProductions[0]);
+    createEffectVisibleProductionForExcel(unk150->m_effectProduction1, &sEffectProductionIndex1, &m_visibleProductions[10]);
+    if (unk150->m_productionFlags & 1) {
+        u32 animIndex = unk150->m_matAnimIndex;
+        m_visibleProductions[9] = grVisibleProductionMaterialMotion::create(m_sceneModels[0], m_modelAnims[0], &animIndex);
+        u32 animIndex2 = unk150->m_matAnimIndex;
+        m_visibleProductions[19] = grVisibleProductionMaterialMotion::create(m_sceneModels[0], m_modelAnims[0], &animIndex2);
+    }
+    if (unk150->m_productionFlags & 2) {
+        createFadeVisibleProduction(unk150->m_matAnimIndex);
+    }
+}

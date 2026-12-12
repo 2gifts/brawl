@@ -1,7 +1,47 @@
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
+#define WN_ZELDA_BUILDER_CTOR_WEAK // the module accesser builder constructor is a weak symbol of this unit
+#define SO_COLLISION_GROUP_ALIGNED // BYTES: the attack builder of this unit places its group array 4-aligned
+#define FT_MODULE_BUILDER
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
+#define WN_PIKACHU_THUNDER_JOLT2_UNIT // the article unit mode of this source (the real class and its builders)
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_STATUS_NO_TAIL
+#define WN_ARTICLE_ANIMCMD_INT // BYTES: the builder vtable takes Weapon's int-index notifyEventAnimCmd thunk, as in the original
+#define FT_REL_LINK_EXTERN
+#define SO_NULLABLE_INLINE_CTOR
 #include <math.h>
-#include <so/so_module_accesser.h>
+#include <wn/wn_module_accesser_builder.h>
 #include <wn/pikachu/wn_pikachu_thunder_jolt2.h>
 #include <wn/wn_class_info_impl.h>
+#include <so/so_module_accesser.h>
+#include <so/status/so_status_module_impl.h>
+#include <so/so_value_accesser.h>
+#include <so/collision/so_collision_log.h>
+#include <so/ground/so_ground_module_impl.h>
+
+// BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
+inline soTeam::~soTeam() { }
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+inline soResourceIdAccesser::~soResourceIdAccesser() { }
+
+wnPikachuThunderJolt2::wnPikachuThunderJolt2(s32 articleId, const wnArticleBuildInfo& info, const wnPikachuThunderJolt2Data* data) :
+    wnWeaponBuilder<wnPikachuThunderJolt2ModuleAccesserBuildConfig>(
+        "PikachuThunderJolt2", articleId, info,
+        wnModuleAccesserBuildData(10, data, info.getHeapModule()->getInstanceHeap(),
+            info.getHeapModule()->getNWModelInstanceHeap(), info.getHeapModule()->getNWMotionInstanceHeap(),
+            static_cast<u8>(data->m_resGroupNo), -1, &g_soParamAccesserNull, 0, 0, 0, 0, 0, 0, 0)),
+    m_param(data->m_param), m_uniqRegular(data->m_param) {
+    soStatusUniqProcess* uniqProcs[1];
+    uniqProcs[0] = &m_uniqRegular;
+    m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 1);
+    Weapon::deactivate(false);
+}
+
+#define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPikachuThunderJolt2ModuleAccesserBuildConfig
+#include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
 
 // Registers the Pikachu thunder jolt 2 article class (kind 10) in the class info table during static initialization.
 wnClassInfoImpl<10, wnPikachuThunderJolt2, wnPikachuThunderJolt2Data> g_wnPikachuThunderJolt2ClassInfo;
@@ -20,180 +60,19 @@ void wnPikachuThunderJolt2::setPosition(Vec3f* position, const Vec2f* direction,
     accesser->getPostureModule().setRot(&rotation, 0);
 }
 
-#include <new>
-#include <so/so_array.h>
-#include <so/collision/so_collision_attack_part.h>
-#include <so/collision/so_collision_attack_module_impl.h>
-// TODO: clean up, give variables real names
-namespace jj_326D30 {
-extern "C" {
-void __dl__FPv(void* p);
-}
-
-extern "C" void* __dt__45wnPikachuThunderJolt2StatusUniqProcessRegularFv(void* p, s32 n) {
-    if (p != nullptr && n > 0) {
-        __dl__FPv(p);
+// HYPOTHESIS: a hit of kind 3 puts the jolt on the hit point, at the ground's depth, facing forward.
+void wnPikachuThunderJolt2::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog,
+                                                               soModuleAccesser* moduleAccesser) {
+    switch (collisionLog->m_kind) {
+    case 3:
+        Vec2f dir(1.0f, 0.0f);
+        Vec3f pos;
+        pos = collisionLog->m_pos;
+        pos.m_z = moduleAccesser->getGroundModule().getZ();
+        dir.m_x *= moduleAccesser->getPostureModule().getLr();
+        setPosition(&pos, &dir, true, moduleAccesser->getPostureModule().getLr());
+        break;
     }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_326D70 {
-extern "C" void* fn_27_326D70(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x7f8;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3278D8 {
-extern "C" void* fn_27_3278D8(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x1b4;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3278E0 {
-
-#pragma use_simple_stdpnew on
-
-struct Bits {
-    unsigned int a : 4;
-    unsigned int b : 2;
-    unsigned int c : 1;
-    unsigned int rest : 25;
-};
-
-class AttackArrayView {
-public:
-    virtual void k0();
-    virtual void k1();
-    virtual void k2();
-    virtual void k3();
-    virtual int k4();
-    virtual void k5();
-    virtual void k6();
-    virtual void k7();
-    virtual void k8();
-    virtual void k9();
-    virtual void k10(soCollisionAttackPart*);
-    virtual void k11();
-    virtual void k12();
-    virtual int k13();
-    virtual int k14();
-    virtual void k15();
-    virtual void k16();
-    virtual void k17();
-    virtual void k18();
-    virtual void k19();
-    virtual void k20();
-    virtual void k21();
-    virtual void k22();
-    virtual void k23();
-    virtual void k24();
-    virtual void k25();
-    virtual void k26();
-    virtual int k27();
-    virtual int k28();
-};
-
-extern "C" {
-extern unsigned char lbl_27_data_3B5B0[];
-extern unsigned char lbl_27_data_46F8[];
-extern unsigned char lbl_27_data_125F0[];
-extern const float lbl_27_rodata_75B0;
-
-void __construct_array(void*, void (*)(void*), void (*)(void*), unsigned long, int);
-void __ct__21soCollisionAttackPartFv(void*);
-void __dt__21soCollisionAttackPartFv(void*, int);
-void __ct__16soCollisionGroupFv(void*);
-void __dt__16soCollisionGroupFv(void*, int);
-int resize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacelbblll(
-    void*, void*, int, int, int, int, int);
-void postInitialize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacell(
-    void*, void*, int);
-}
-
-class AbsoluteArrayStorage {
-    void* table;
-public:
-    AbsoluteArrayStorage() : table(lbl_27_data_125F0) {}
-};
-
-struct PaddedData {
-    char prefix[36];
-    float slipChance;
-    float hitStopFrame;
-    float hitStopDelay;
-    char padding[56];
-
-    PaddedData() {
-        slipChance = lbl_27_rodata_75B0;
-        hitStopFrame = lbl_27_rodata_75B0;
-        hitStopDelay = lbl_27_rodata_75B0;
-    }
-};
-
-extern "C" AttackArrayView* fn_27_3278E0(
-    AttackArrayView* self, soModuleAccesser* accesser, int taskId,
-    gfTask::Category taskCategory, soEventObserverRegistrationDesc* observerDesc) {
-    unsigned char* bytes = reinterpret_cast<unsigned char*>(self);
-    unsigned int* words = reinterpret_cast<unsigned int*>(self);
-
-    {
-        soCollisionAttackPart part(static_cast<soCollision::Category>(0), 0);
-
-        words[0] = reinterpret_cast<unsigned int>(lbl_27_data_3B5B0);
-        words[1] = reinterpret_cast<unsigned int>(lbl_27_data_3B5B0 + 0x48);
-        words[2] &= 0x3fffff;
-
-        __construct_array(
-            bytes + 0xC, __ct__21soCollisionAttackPartFv,
-            reinterpret_cast<void (*)(void*)>(__dt__21soCollisionAttackPartFv),
-            0x90, 2);
-
-        int d, c, b, a;
-        a = self->k28();
-        b = self->k27();
-        c = self->k13();
-        d = self->k14();
-
-        int count =
-            resize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacelbblll(
-                bytes + 4, reinterpret_cast<void*>(2), self->k4(), d, c, b, a);
-
-        for (int i = 0; i < count; ++i) {
-            self->k10(&part);
-        }
-    }
-
-    words[0x12C / 4] = reinterpret_cast<unsigned int>(lbl_27_data_46F8);
-    words[0x130 / 4] = reinterpret_cast<unsigned int>(lbl_27_data_46F8 + 0x48);
-
-    Bits* flags = reinterpret_cast<Bits*>(bytes + 0x134);
-    flags->a = 0;
-    flags->b = 1;
-    flags->c = 0;
-
-    __construct_array(
-        bytes + 0x138, __ct__16soCollisionGroupFv,
-        reinterpret_cast<void (*)(void*)>(__dt__16soCollisionGroupFv), 0x78, 1);
-    postInitialize__23soArrayVectorCalculatorFR26soArrayVectorCalcInterfacell(
-        bytes + 0x130, reinterpret_cast<void*>(1), 1);
-
-    PaddedData x;
-    soArray<soCollisionAttackAbsolute>* absolutes =
-        reinterpret_cast<soArray<soCollisionAttackAbsolute>*>(
-            new (bytes + 0x1B0) AbsoluteArrayStorage);
-
-    new (bytes + 0x1B4) soCollisionAttackModuleImpl(
-        accesser, taskId, static_cast<gfTask::Category>(taskCategory),
-        reinterpret_cast<soArray<soCollisionAttackPart>*>(self),
-        reinterpret_cast<soArray<soCollisionGroup>*>(bytes + 0x12C),
-        absolutes, observerDesc, true);
-
-    return self;
-}
 }
 
 // TODO: clean up, give variables real names

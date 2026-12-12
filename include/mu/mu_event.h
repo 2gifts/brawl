@@ -7,6 +7,7 @@
 #include <memory.h>
 #include <mu/mu_menu_controller.h>
 #include <mu/mu_msg.h>
+#include <mu/mu_name.h>
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_obj.h>
 #include <nw4r/g3d/g3d_resfile.h>
@@ -77,19 +78,20 @@ struct muEventModel {
     u8 m_priority;
 };
 
-// The window that the second player opens to pick a name.
-// HYPOTHESIS: this is a class of the module of the name menus; only the fields the event menu reads are known.
-class muEventNameWnd : public gfTask {
-public:
-    u8 m_unk40[0x5C];
-    int m_unk9C;                // 0x9C
-    u8 m_unkA0[0x348];
-    int m_state;                // 0x3E8
-    int m_value;                // 0x3EC the name that was picked
-    virtual void vf64();
+// The menu where the player picks an event (the events of the Wii version: one fighter fights with a rule) and the level.
+// What each player has on the screen: the model that shows the name, the text of the name.
+struct muEventNameSlot {
+    u8 m_object;
+    int m_msg;
 };
 
-// The menu where the player picks an event (the events of the Wii version: one fighter fights with a rule) and the level.
+// The node of the model where the window of a player is attached, and the same slots.
+struct muEventWndSlot {
+    const char* m_node;
+    u8 m_object;
+    int m_msg;
+};
+
 class muEventTask : public gfTask {
 public:
     enum Step {
@@ -123,7 +125,7 @@ public:
     MuMsg* m_msg;                               // 0x17C0
     int m_arrowDir;                             // 0x17C4 the direction the cursor moved
     int m_level;                                // 0x17C8
-    muEventNameWnd* m_wnds[2];                  // 0x17CC the windows where the players pick a name
+    muNameTask* m_wnds[2];                      // 0x17CC the windows where the players pick a name
     bool m_wndShown[2];                         // 0x17D4
     int m_pad[2];                               // 0x17D8
     int m_name[2];                              // 0x17E0
@@ -133,6 +135,10 @@ public:
     gfArchive* m_archive;                       // 0x17F0
 
     static const muEventModel sModels[13];
+    static const muEventWndSlot sWndSlots[2];
+    static const u32 sNameButtons[4];
+    static const muEventNameSlot sNameSlots[2];
+    static const float sArrowFrames[3];
 
     muEventTask(gfArchive* archive);
     static muEventTask* create(nw4r::g3d::ScnGroup* group, const muEventSetting* setting, gfArchive* archive);

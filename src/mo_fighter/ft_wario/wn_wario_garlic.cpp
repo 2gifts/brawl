@@ -32,3 +32,6 @@ void wnWarioGarlic::activate(int founderTaskId, int resourceId, int team) {
     desc.flag4DBit6 = 0;
     Weapon::activate(&desc);
 }
+
+// TODO(link): the original deduplicated several tiny weak functions that our object still emits as separate fn_ copies,
+// and the destructor chain comes out in a different order.

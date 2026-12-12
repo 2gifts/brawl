@@ -1,4 +1,5 @@
 #include <types.h>
+#define PF2_DRIVER_DEFINES_PDM
 #include <FAT/pf2.h>
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
@@ -510,5 +511,41 @@ s32 fn_803D8C48(Obj *self, s32 a1, u32 offset, u32 length, u32 a4, s32 a5)
     if (result != 0)
         return result;
     return 0;
+}
+
+
+// HYPOTHESIS: the disk manager (lbl_805639C0): partition count, then the partition table at 0x61C.
+typedef struct PF2_PDM_MANAGER {
+    u16 num_partitions;
+    u8 unk2[0x61C - 2];
+    PF2_PDM_PARTITION partition[26];
+} PF2_PDM_MANAGER;
+
+// HYPOTHESIS: the callback slots of a partition hold the insert and eject handlers.
+typedef struct PF2_PDM_MEDIA_CALLBACK {
+    void (*insert)(PF2_PDM_PARTITION* p_part);
+    void (*eject)(PF2_PDM_PARTITION* p_part);
+} PF2_PDM_MEDIA_CALLBACK;
+
+#define pdm_manager (*(PF2_PDM_MANAGER*)lbl_805639C0)
+
+/* fn_803D8E00: pdm_part_set_change_media_state */
+void fn_803D8E00(void* p_disk, int event) {
+    u16 i;
+    PF2_PDM_PARTITION* p_part;
+    PF2_PDM_MEDIA_CALLBACK* p_callback;
+
+    for (i = 0; i < 26; i++) {
+        p_part = &pdm_manager.partition[i];
+        if ((pdm_manager.partition[i].status & 1) && pdm_manager.partition[i].p_disk == p_disk) {
+            p_part->status = pdm_manager.partition[i].status | 2;
+            p_callback = (PF2_PDM_MEDIA_CALLBACK*)&pdm_manager.partition[i].callback;
+            if (event == 0 && p_callback->eject != NULL) {
+                p_callback->eject(p_part);
+            } else if (p_callback->insert != NULL) {
+                p_callback->insert(p_part);
+            }
+        }
+    }
 }
 

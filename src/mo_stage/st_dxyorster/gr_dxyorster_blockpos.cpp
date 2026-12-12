@@ -5,6 +5,7 @@
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module (the stage RELs of the hit objects with a hit module)
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, 9> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
@@ -14,7 +15,6 @@
 #include <yk/yk_normal.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // MATCH-ONLY: a position copied as three words
 struct dxyorsterWords3 {
@@ -176,7 +176,7 @@ bool grDxYorsterBlockPos::setNode() {
 
 // A fighter hit one of the blocks: the stage learns which one from the damage record.
 void grDxYorsterBlockPos::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     if (m_dmgWork != NULL) {
         m_dmgWork[reinterpret_cast<u8*>(damage)[0x35]] = 1;
     }

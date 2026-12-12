@@ -21,7 +21,6 @@
 #include <st_ice/gr_ice_hit.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 // translate a matrix (main, unnamed)
 extern "C" void fn_8003F074(float x, float y, float z, Matrix* matrix);
 
@@ -242,7 +241,7 @@ void grIceBreak::onDamage(int index, soDamage* damage, soDamageAttackerInfo* att
     stIceData* data = static_cast<stIceData*>(getStageData());
     if (data != NULL) {
         float amount = damage->unk4;
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         float hp = m_hp - amount * data->unk10;
         m_hp = hp;
         if (hp < 0.0f) {

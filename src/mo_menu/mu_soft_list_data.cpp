@@ -27,9 +27,10 @@ muSoftListDataManager::muSoftListDataManager() {
 
 // The titles that are no longer new are written back to the save data.
 muSoftListDataManager::~muSoftListDataManager() {
-    int bit = 1;
+    int i;
     u32* flags = g_GameGlobal->m_record->m_softFlags;
-    for (int i = 0; i < SoftMax; i++, bit += 2) {
+    int bit;
+    for (i = 0, bit = 1; i < SoftMax; bit += 2, i++) {
         if (m_new[i] == false) {
             clearSoftFlag(flags, bit);
         }

@@ -56,7 +56,7 @@ public:
     virtual soCameraClipSphere* getClipSphere(u32 index);
     virtual void getSubjectRange(Rect2D* outRange, u32 index);
     virtual Vec3f getSubjectPos(u32 index);
-    virtual float getSubjectOffsetY(u32 index);
+    virtual float getSubjectOffsetY(u32 index) const;
     virtual soCameraSubject* getSubject(u32 index);
     virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index);
     virtual void setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index);

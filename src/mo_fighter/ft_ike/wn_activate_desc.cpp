@@ -148,3 +148,4 @@ extern "C" s32 fn_119_1356C(void) {
 }
 }
 
+wnIkeSwordStatusUniqProcess g_wnIkeSwordStatusUniqProcessUnk3;

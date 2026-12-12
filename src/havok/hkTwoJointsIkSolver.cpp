@@ -99,7 +99,8 @@ hkBool hkTwoJointsIkSolver::solve(const Setup& setup, hkPose& pose) {
 
 #pragma pop
 
-// TODO: clean up (97.03: FPR colouring of the first square root argument and the product temporaries).
+// TODO: clean up (99.09: named half/scale temporaries and the cross product through hoisted locals pick the float
+// registers; the rest is FPR colouring).
 // Out-of-line weak copy (inlined helpers, unlike solve): from.dot3(to) blended towards 1 by the gain, identity
 // when nearly parallel, the flipped rotation when nearly opposite, otherwise half the damped angle around from x to.
 void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from, const hkVector4& to) {
@@ -110,10 +111,18 @@ void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from,
     } else if (dampedDot < -nearlyOne) {
         setFlippedRotation(reinterpret_cast<const hkQuaternion&>(from));
     } else {
-        const hkReal cosHalfTheta = 1.0f / hkVector4_sqrtInverse(0.5f * (1.0f + dampedDot));
+        hkReal half = 0.5f * (1.0f + dampedDot);
+        const hkReal cosHalfTheta = 1.0f / hkVector4_sqrtInverse(half);
         hkQuaternion q;
-        q.m_vec.setCross(from, to);
-        q.m_vec.mul4(0.5f * gain / cosHalfTheta);
+        hkReal cx;
+        hkReal cy;
+        hkReal cz;
+        cx = from.y * to.z - from.z * to.y;
+        cy = from.z * to.x - from.x * to.z;
+        cz = from.x * to.y - from.y * to.x;
+        q.m_vec.set(cx, cy, cz, 0.0f);
+        hkReal scale = 0.5f * gain / cosHalfTheta;
+        q.m_vec.mul4(scale);
         q.m_vec.w = cosHalfTheta;
         // the inlined hkQuaternion::normalize
         hkReal len2 = q.m_vec.x * q.m_vec.x + q.m_vec.y * q.m_vec.y + q.m_vec.z * q.m_vec.z + q.m_vec.w * q.m_vec.w;

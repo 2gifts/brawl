@@ -98,6 +98,9 @@ bool grGimmickLadder::setSleepArea(bool unk1) {
 
 void grGimmickLadder::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) {
     soGimmickLadderEventArgs* args = static_cast<soGimmickLadderEventArgs*>(eventInfo);
+    if (eventInfo->m_kind <= 0x13 || eventInfo->m_kind >= 0x15) {
+        return;
+    }
     switch (eventInfo->m_kind) {
     case Gimmick::Ladder_Event_Get_Info:
         getUpperNode(&args->m_upperNodePos);

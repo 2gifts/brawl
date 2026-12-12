@@ -35,5 +35,19 @@ public:
     bool update(bool cancel);
     int regist(const Key* key);
     void un_regist(int* handle);
+
+    // HYPOTHESIS: inline accessors seen in muAdvSealWinMount::set_preview.
+    bool isLoaded(int handle) const {
+        if (handle < 0 || m_entries[handle].m_tex == NULL) {
+            return false;
+        }
+        return true;
+    }
+    void** getTex(int handle) {
+        if (handle < 0 || !isLoaded(handle) || m_entries[handle].m_tex == NULL) {
+            return NULL;
+        }
+        return &m_entries[handle].m_tex;
+    }
 };
 static_assert(sizeof(muAdvSealTexMgr) == 0x524, "Class is wrong size!");

@@ -5,6 +5,22 @@
 // HYPOTHESIS: the static core manager (gsiGetStaticCore in the SDK).
 GSCoreMgr lbl_805348E0 = { 0 };
 
+// HYPOTHESIS: gsiCoreCancelTask, inlined into gsCoreTaskThink.
+static inline void gsiCoreCancelTaskInl(GSTask* theTask) {
+    GSCoreMgr* aCore = &lbl_805348E0;
+
+    fn_8035D24C(&aCore->mQueueCrit);
+    if (theTask->mIsRunning) {
+        if (!theTask->mIsCanceled) {
+            theTask->mIsCanceled = 1;
+            if (theTask->mCancelFunc) {
+                theTask->mCancelFunc(theTask->mTaskData);
+            }
+        }
+    }
+    fn_8035D250(&aCore->mQueueCrit);
+}
+
 // Function bodies below are derived from https://github.com/jj-link/brawl, where each
 // one was matched in a translation unit of its own; they follow the GameSpy SDK's
 // gsCore.c.
@@ -126,6 +142,91 @@ void gsCoreThink(u32 timeoutMs) {
             if (allTasksDone) {
                 ghttpCleanup();
                 aCore->mIsShuttingDown = 0;
+            }
+        }
+        fn_8035D250(&aCore->mQueueCrit);
+    }
+}
+
+// HYPOTHESIS: results 1 = in progress, 3 = timed out, 4 = finished.
+int gsCoreTaskThink(GSTask* theTask) {
+    GSCoreMgr* aCore = &lbl_805348E0;
+    int aResult = 0;
+    int aCleanup;
+    int i;
+
+    if (theTask == NULL) {
+        return 4;
+    }
+    if (theTask->mIsRunning) {
+        if (theTask->mThinkFunc) {
+            aResult = theTask->mThinkFunc(theTask->mTaskData);
+        }
+    }
+    if (!theTask->mIsCanceled) {
+        if (aResult == 1) {
+            if (theTask->mTimeout != 0) {
+                if (current_time() - theTask->mStartTime > theTask->mTimeout) {
+                    gsiCoreCancelTaskInl(theTask);
+                    if (theTask->mIsCallbackPending) {
+                        theTask->mIsCallbackPending = 0;
+                        if (theTask->mCallbackFunc) {
+                            theTask->mCallbackFunc(theTask->mTaskData, 3);
+                        }
+                    }
+                }
+            }
+            goto done;
+        }
+    }
+    if (aResult != 1) {
+        aCleanup = 1;
+        if (theTask->mIsRunning) {
+            if (theTask->mIsCallbackPending) {
+                theTask->mIsCallbackPending = 0;
+                if (theTask->mCallbackFunc) {
+                    theTask->mCallbackFunc(theTask->mTaskData, aResult);
+                }
+            }
+            theTask->mIsRunning = 0;
+        }
+        if (theTask->mCleanupFunc) {
+            aCleanup = theTask->mCleanupFunc(theTask->mTaskData);
+        }
+        if (aCleanup) {
+            fn_8035D24C(&aCore->mQueueCrit);
+            for (i = 0; i < GSICORE_MAXTASKS; i++) {
+                if (aCore->mTaskArray[i] == theTask) {
+                    aCore->mTaskArray[i] = NULL;
+                    gsifree(theTask);
+                    break;
+                }
+            }
+            fn_8035D250(&aCore->mQueueCrit);
+            return 4;
+        }
+    }
+done:
+    return 1;
+}
+
+// HYPOTHESIS: gsCoreShutdown, kept under its fn_ name for the callers.
+void fn_8035E76C(void) {
+    GSTask* task;
+    GSCoreMgr* aCore = &lbl_805348E0;
+    int i;
+
+    if (aCore->mIsInitialized) {
+        fn_8035D24C(&aCore->mQueueCrit);
+        if (gsiInterlockedDecrement((s32*)aCore) != 0) {
+            fn_8035D250(&aCore->mQueueCrit);
+            return;
+        }
+        aCore->mIsShuttingDown = 1;
+        for (i = 0; i < GSICORE_MAXTASKS; i++) {
+            task = aCore->mTaskArray[i];
+            if (task != NULL) {
+                gsiCoreCancelTaskInl(task);
             }
         }
         fn_8035D250(&aCore->mQueueCrit);

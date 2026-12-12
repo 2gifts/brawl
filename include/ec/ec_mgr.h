@@ -2,6 +2,7 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <gr/collision/gr_collision_handle.h>
 #include <ec/ec_trace_mgr.h>
 #include <ef/ef_id.h>
 #include <gf/gf_task.h>
@@ -11,6 +12,8 @@
 #include <types.h>
 
 class ecMgr;
+struct grCollisionLine;
+class grCollisionJoint;
 class ecScnObjCallback;
 class efEffect;
 class gfArchive;
@@ -83,12 +86,12 @@ public:
             u8 unk5B;
         };
     };
-    u32 unk5C;
-    u16 unk60;
-    u16 unk62;
+    // HYPOTHESIS: handle of the collision the effect is attached to.
+    grCollisionHandle m_groundHandle;
     // HYPOTHESIS: ground line; non-null skips the free model matrix.
-    u32 unk64;
-    u32 unk68;
+    grCollisionLine* unk64;
+    grCollisionJoint* unk68;
+    // HYPOTHESIS: position along the ground line (0 at point 0, 1 at point 1).
     float unk6C;
     // HYPOTHESIS: optional model-matrix callback and its argument.
     void (*unk70)(nw4r::g3d::ScnMdl*, void*);
@@ -113,6 +116,7 @@ public:
     void set_slow_rate(u32);
     void set_mdl_enable_update(bool, s8);
     void set_visible(bool);
+    void set_pos(const Vec3f*);
     void set_rot(const Vec3f*);
     void set_scl(const Vec3f*);
     void set_mdl_texpat(u32);

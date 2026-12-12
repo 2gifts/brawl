@@ -10,6 +10,8 @@
 #define SO_PHOTO_CALL_BACK_EXIT_ARG // itPhotoCallBack reads the photoExit flag, see so/so_photo_call_back.h
 #define FT_MARTH_PHOTO_CALLBACK_NOINLINE // the item callback destructor calls the base destructor out of line
 #define IT_CUSTOMIZER_BOOL_HOOKS // the hooks below return values, see it/item.h
+#define IT_KINETIC_MODULE_IMPL_FULL // the Warp Star calls clearSpeed with the module accesser
+#define IT_SEND_TOUCH_MESSAGE_U8 // the Team Healer switches on the touch result
 #include <it/item.h>
 #include <it/kinetic/it_kinetic_module_impl.h>
 #include <math.h>
@@ -30,7 +32,9 @@
 #include <gm/gm_global.h>
 #include <mt/mt_trig.h>
 #include <gm/gm_common.h>
+#define SO_CATCH_MODULE_CLING_SLOTS // the Gokulin link hook turns off the catch's cut event
 #include <so/catch/so_catch_module.h>
+#include <so/collision/so_collision_catch_module_impl.h>
 #include <mt/mt_prng.h>
 #include <so/event/so_gimmick_event_presenter.h>
 #include <so/so_external_value_accesser.h>
@@ -210,7 +214,7 @@ class itChewingCustomizer : public itCustomizer<itChewingCustomizer> {
 public:
     virtual ~itChewingCustomizer();
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onHave(BaseItem* item, int);
     virtual bool onReflect(BaseItem* item);
@@ -222,7 +226,7 @@ public:
     virtual ~itSmokeScreenCustomizer();
     virtual void onReset(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onReflect(BaseItem* item);
     virtual bool isReferenceControlerHave(BaseItem* item);
@@ -239,7 +243,7 @@ public:
     virtual ~itMetroidCustomizer();
     virtual bool onProcessFixPosition(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onHave(BaseItem* item, int);
     virtual bool isReferenceControlerHave(BaseItem* item);
@@ -362,7 +366,7 @@ class itLinkBombCustomizer : public itCustomizer<itLinkBombCustomizer> {
 public:
     virtual ~itLinkBombCustomizer();
     virtual bool onProcessFixPosition(BaseItem* item);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
 };
 
@@ -408,7 +412,7 @@ class itMoneyCustomizer : public itCustomizer<itMoneyCustomizer> {
 public:
     virtual ~itMoneyCustomizer();
     virtual void onReset(BaseItem* item);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual void onAction(BaseItem* item, u32, float rate);
     virtual bool isSafe(BaseItem* item);
@@ -633,7 +637,7 @@ itBombheiCustomizer::~itBombheiCustomizer() { }
 
 itLinkBombCustomizer::~itLinkBombCustomizer() { }
 
-bool itLinkBombCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) { return true; }
+bool itLinkBombCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) { return true; }
 
 itDevilCustomizer::~itDevilCustomizer() { }
 
@@ -1231,7 +1235,7 @@ void itDragoonSightCustomizer::onDestruct(BaseItem* item) {
 }
 
 // The owner's own coin search is ignored while int work 0x1000000B is positive.
-bool itMoneyCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itMoneyCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     if (collisionLog->m_taskId == static_cast<u32>(item->m_createOwnerTaskId)) {
         if (itWork(item).getInt(0x1000000b) > 0) {
             return false;
@@ -1334,17 +1338,15 @@ bool itFigureCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int s
     if (task == NULL) {
         return false;
     }
-    if (task->m_taskCategory != gfTask::Category_Item) {
+    BaseItem* hit;
+    if (task->m_taskCategory == gfTask::Category_Item && (hit = dynamic_cast<BaseItem*>(task)) != NULL && hit->m_kind == 0x4F) {
+        if (g_Stage != NULL && g_Stage->m_stageKind == Stages::HomeRunContest) {
+            static_cast<stHomerun*>(g_Stage)->entryFigure(item->m_instanceId, item->m_kind, item->m_variation);
+        }
+        item->requestLost();
+    } else {
         return false;
     }
-    BaseItem* hit = dynamic_cast<BaseItem*>(task);
-    if (hit == NULL || hit->m_kind != 0x4F) {
-        return false;
-    }
-    if (g_Stage != NULL && g_Stage->m_stageKind == Stages::HomeRunContest) {
-        static_cast<stHomerun*>(g_Stage)->entryFigure(item->m_instanceId, item->m_kind, item->m_variation);
-    }
-    item->requestLost();
 }
 
 // A fighter caught by the Metroid is held at its Metroid node (any other target at no node).
@@ -1363,7 +1365,7 @@ bool itMetroidCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int 
 }
 
 // Only fighters that are not in status 0x102 can be caught; otherwise the touch flag is cleared.
-bool itMetroidCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itMetroidCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     int taskId = collisionLog->m_taskId;
     soWorkManageModule* work = &itWork(item);
     gfTask* task = gfTask::getTask(taskId);
@@ -1385,7 +1387,8 @@ bool itLinkBombCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int
     if (work->isFlag(0x12000000)) {
         work->offFlag(0x12000000);
         work->offFlag(0x22000005);
-        dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule()).characterBound(item->m_moduleAccesser, true);
+        itKineticModuleImpl& kinetic = dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule());
+        kinetic.characterBound(item->m_moduleAccesser, true);
     }
     return false;
 }
@@ -1462,7 +1465,11 @@ void itSpringCustomizer::onNotifyEventChangeStatus(BaseItem* item, int statusKin
 
 // The spring is pressed (status 8 on the ground, 0xB in the air) and reports its top position.
 void itSpringCustomizer::onNotifyEventGimmick(BaseItem* item, soGimmickEventArgs* eventInfo, int* taskId) {
-    switch (eventInfo->m_kind) {
+    Gimmick::EventKind kind = eventInfo->m_kind;
+    if (kind == Gimmick::Event_Exit || kind <= 0x16 || kind >= 0x1A) {
+        return;
+    }
+    switch (kind) {
     case Gimmick::Spring_Event_On:
         if (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() != 6 &&
             (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() != 8 ||
@@ -1474,12 +1481,8 @@ void itSpringCustomizer::onNotifyEventGimmick(BaseItem* item, soGimmickEventArgs
             }
             item->m_moduleAccesser->getStatusModule().changeStatusRequest(status, item->m_moduleAccesser);
         }
-    case Gimmick::Spring_Event_Shoot:
-    case Gimmick::Spring_Event_Pos:
         static_cast<soGimmickSpringEventArgs*>(eventInfo)->m_topPos =
             item->m_moduleAccesser->getModelModule().getNodeGlobalPosition(4, false);
-        break;
-    case 0x33:
         break;
     }
 }
@@ -1488,17 +1491,18 @@ void itSpringCustomizer::onNotifyEventGimmick(BaseItem* item, soGimmickEventArgs
 // TODO: clean up - MATCH-ONLY: the literals are read through the unit's pool label (46C8: 1, 46D8: -1, 46DC: 0,
 // 4740: -90).
 bool itSpringCustomizer::onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8, Vec3f* searchHitPos) {
+    const float* pool = lbl_27_rodata_46C8;
     if (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() == 6) {
         return false;
     }
     if (itWork(item).isFlag(0x12000001)) {
-        const float* pool = lbl_27_rodata_46C8;
         gfTask* task = gfTask::getTask(searchHitTaskId);
         StageObject* target = task != NULL ? dynamic_cast<StageObject*>(task) : NULL;
         if (target != NULL) {
             Vec3f targetPos = soExternalValueAccesser::getPos(target);
             Vec3f pos = item->getPos();
-            float lr = targetPos.m_x >= pos.m_x ? pool[0] : pool[4];
+            float itemX = pos.m_x;
+            float lr = targetPos.m_x >= itemX ? pool[0] : pool[4];
             item->m_moduleAccesser->getPostureModule().setLr(lr);
             item->m_moduleAccesser->getPostureModule().updateRotYLr();
             Vec3f rot(pool[5], pool[5], pool[30] * lr);
@@ -1690,9 +1694,14 @@ bool itSandbagCustomizer::onDamage(BaseItem* item, int damageStatusKind, soDamag
 // The damage's knockback speed goes into the float work 0x11000000 and the attack power grows with the damage taken.
 bool itSonansCustomizer::onDamage(BaseItem* item, int damageStatusKind, soDamageLog* damageLog) {
     soWorkManageModule* work = &itWork(item);
-    work->getFloat(0x11000000);
+    float speed = work->getFloat(0x11000000);
     float add = damageLog->m_damageAdd * damageLog->m_lr * item->getParamFloat(0x2937);
-    // TODO: clean up - the original also compares |add| with |speed| (an fcmpo whose result is unused); not reproduced.
+    // The speed is only replaced when the new one is larger (the result is not used further).
+    double absolute = fabs(speed);
+    float absSpeed = absolute;
+    if ((float)fabs(add) > absSpeed) {
+        speed = add;
+    }
     work->setFloat(add, 0x11000000);
     float powerMul = item->getParamFloat(0x2936);
     float powerMax = item->getParamFloat(0x293C);
@@ -1748,7 +1757,7 @@ static inline T* itCastTask(u32 taskId) {
 }
 
 // The item ignores its thrower (int work 0x10000000) and the thrower's second team.
-static inline bool itIsOtherTeam(BaseItem* item, soCollisionLog* collisionLog) {
+static inline bool itIsOtherTeam(BaseItem* item, const soCollisionLog* collisionLog) {
     u32 throwerId = itWork(item).getInt(0x10000000);
     if (collisionLog->m_taskId == throwerId) {
         return false;
@@ -1777,11 +1786,11 @@ static inline bool itIsOtherTeam(BaseItem* item, soCollisionLog* collisionLog) {
     return true;
 }
 
-bool itChewingCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itChewingCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     return itIsOtherTeam(item, collisionLog);
 }
 
-bool itSmokeScreenCustomizer::onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog) {
+bool itSmokeScreenCustomizer::onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog) {
     return itIsOtherTeam(item, collisionLog);
 }
 
@@ -1834,7 +1843,7 @@ bool itShadowCustomizer::onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd, s
             int strength = args.getInt(0);
             int frames = args.getInt(1);
             if (!args.m_errorOnValueFetch) {
-                g_ftManager->setSlow(item->m_moduleAccesser->getTeamModule().getTeam()->getNo(), true, strength, frames);
+                ftManager::getInstance()->setSlow(item->m_moduleAccesser->getTeamModule().getTeam()->getNo(), true, strength, frames);
                 return true;
             }
         }
@@ -2045,7 +2054,6 @@ struct itWarpstarLinkEventArgs : public soLinkEventArgs {
 };
 
 // In motion 3 the star flies sideways by the stick (param 0x1D1A) and tells its rider once.
-// TODO: clean up - the kinetic slot 0xC0 call also passes the module accesser (clearSpeed is declared with one argument).
 bool itWarpstarCustomizer::onProcessFixPosition(BaseItem* item) {
     if (!soSlow::getInstance()->isAdjust()) {
         return true;
@@ -2058,8 +2066,9 @@ bool itWarpstarCustomizer::onProcessFixPosition(BaseItem* item) {
     itKineticModuleImpl& kinetic = dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule());
     Vec3f speed(lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0]);
     float speedMul = item->getParamFloat(0x1D1A);
-    speed.m_x = speedMul * controller->getStickX();
-    kinetic.clearSpeed(true);
+    float stick = controller->getStickX();
+    speed.m_x = stick * speedMul;
+    kinetic.clearSpeed(true, item->m_moduleAccesser);
     kinetic.addSpeed(&speed, item->m_moduleAccesser);
     if (!work->isFlag(0x12000000)) {
         itWarpstarLinkEventArgs args;
@@ -2287,9 +2296,10 @@ u32 itSuperScopeCustomizer::onShoot(BaseItem* item, u32 charge, float lr, float)
         if (level >= 0 && level <= 9) {
             int paramIndex = level * 2;
             double speedParam = item->getParamFloat(0x1B8B + paramIndex);
-            Vec3f speed(speedParam * lr, lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0]);
+            Vec3f speed(static_cast<float>(speedParam) * lr, lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0]);
             shot->m_moduleAccesser->getKineticModule().addSpeed(&speed, shot->m_moduleAccesser);
-            shot->m_moduleAccesser->getPostureModule().setScale(item->getParamFloat(0x1B8A + paramIndex));
+            float scale = item->getParamFloat(0x1B8A + paramIndex);
+            shot->m_moduleAccesser->getPostureModule().setScale(scale);
             shot->m_moduleAccesser->getGroundModule().setShapeFlag(static_cast<soGroundShapeImpl::ShapeFlagId>(1), true, 0);
             shot->updateNodeSRT();
             shot->changeMotion(level, false);
@@ -2397,6 +2407,42 @@ void itGokulinCustomizer::onNotifyEventChangeStatus(BaseItem* item, int statusKi
         }
     } else if (moduleAccesser->getLinkModule().isLinked(0) && !itWork(item).isFlag(0x12000002)) {
         itGokulinRelease(moduleAccesser);
+    }
+}
+
+// HYPOTHESIS: the link event (kind 8) that asks the bomb to catch someone; only the fields the bomb writes are named.
+struct itGokulinCatchLinkEventArgs : public soLinkEventArgs {
+    int m_0x8;
+    char _0xC[0x10];
+    bool m_0x1C;
+};
+
+// Link event 8 (asked to catch) grabs the sender unless the bomb already holds someone; events 9 and 0x3D (let go)
+// set flag 0x12000002 and drop to status 0xB while it holds someone.
+void itGokulinCustomizer::onNotifyEventLink(BaseItem* item, void* unk1, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4) {
+    if (unk4 == 0) {
+        itGokulinCatchLinkEventArgs* args = static_cast<itGokulinCatchLinkEventArgs*>(unk1);
+        switch (args->m_eventKind) {
+        case 8:
+            if (!static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->isCatch() &&
+                sender->soGetKind() == StageObject_Fighter) {
+                args->_0x4 = true;
+                args->m_0x1C = true;
+                args->m_0x8 = 0xC;
+                static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->setCatch(-1);
+                static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->setSendCutEvent(false);
+                static_cast<soCollisionCatchModule*>(moduleAccesser->m_enumerationStart->m_collisionCatchModule)->clearAll();
+                item->setTarget(sender->m_taskId);
+            }
+            break;
+        case 9:
+        case 0x3D:
+            if (static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->isCatch()) {
+                itWork(item).onFlag(0x12000002);
+                item->m_moduleAccesser->getStatusModule().changeStatusRequest(0xB, item->m_moduleAccesser);
+            }
+            break;
+        }
     }
 }
 
@@ -2524,10 +2570,10 @@ void itBananaCustomizer::onNotifyEventCollisionAttackCheck(BaseItem* item, int h
     if (pool[4] == lr) {
         angle = pool[3] - angle;
     }
-    float speed = item->getParamFloat(0x1005) + weight * item->getParamFloat(0x1006);
+    weight *= item->getParamFloat(0x1006);
+    float speed = weight + item->getParamFloat(0x1005);
     float speedY = speed * (float)sin(angle);
-    float speedX = speed * (float)cos(angle);
-    Vec3f velocity(speedX, speedY, pool[5]);
+    Vec3f velocity(speed * (float)cos(angle), speedY, pool[5]);
     soWorkManageModule* work = &itWork(item);
     work->onFlag(0x12000000);
     work->setInt(item->getParamInt(0x5E24), 0x1000000b);

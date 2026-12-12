@@ -449,3 +449,33 @@ extern "C" int lbl_805A025C;
 mvMoviePlayer* mvMoviePlayer::getInstance() {
     return reinterpret_cast<mvMoviePlayer*>(lbl_805A025C);
 }
+
+extern "C" double log10(double);
+extern "C" void MIXSetInput(_AXVPB*, int);
+extern "C" void MIXAuxBPreFader(_AXVPB*);
+extern "C" void MIXAuxBPostFader(_AXVPB*);
+
+// HYPOTHESIS: the volume is a percentage; the mixer takes tenths of a decibel.
+void mvMoviePlayer::setVolume(int volume) {
+    _AXVPB* right;
+    _AXVPB* left;
+    THPPlayerGetStreamAXPB(&right, &left);
+    if (volume > 0) {
+        int dB = (int)(10.0 * (20.0 * log10(0.01f * volume)));
+        if (right) {
+            MIXAuxBPostFader(right);
+            MIXSetInput(right, dB);
+        }
+        if (left) {
+            MIXAuxBPostFader(left);
+            MIXSetInput(left, dB);
+        }
+    } else {
+        if (right) {
+            MIXAuxBPreFader(right);
+        }
+        if (left) {
+            MIXAuxBPreFader(left);
+        }
+    }
+}

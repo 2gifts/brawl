@@ -187,6 +187,9 @@ public:
     void setEnableCollisionStatusByClipping(bool enableColl);
     void setVisibilityByClipping(int unk1, u32 sceneModelIndex);
     void updateG3dProcCalcWorldForce();
+#ifdef GR_YAKUMONO_UNIT
+    nw4r::g3d::ScnMdl* getModel(u32 index) { return m_sceneModels[index]; }
+#endif
 };
 static_assert(sizeof(Ground) == 0x9C, "Class is wrong size!");
 

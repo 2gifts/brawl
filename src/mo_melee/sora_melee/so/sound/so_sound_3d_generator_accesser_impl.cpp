@@ -9,7 +9,7 @@ void soSound3dGeneratorAccesser::GeneratorInstance::initialize() {
     m_soundGenerator = NULL;
 }
 
-void soSound3dGeneratorAccesser::allocateInstance(GeneratorInstance* inst, Vec3f* pos) {
+void soSound3dGeneratorAccesser::allocateInstance(GeneratorInstance* inst, const Vec3f* pos) {
     if (inst->m_id == -1) {
         int id = lbl_27_bss_D0.allocateGenerator();
         if (id != -1) {

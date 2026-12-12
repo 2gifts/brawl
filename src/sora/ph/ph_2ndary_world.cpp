@@ -2,6 +2,7 @@
 #include <nw4r/math/math_types.h>
 #include <mt/mt_common.h>
 #include <types.h>
+#include <math.h>
 #include <gf/gf_area_manager.h>
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_collection.h>
@@ -1466,6 +1467,75 @@ extern "C" int fn_8008270C(
 }
 }
 
+// HYPOTHESIS: layout from correctCollisionVertical / correctCollisionLevel (flag 1 when the line misses the circle).
+struct ph2ndaryWorld::CorrectResult {
+    u8 m_failed;   // 0x00
+    Vec2f m_p;     // 0x04
+    u8 m_pValid;   // 0x0C
+    Vec2f m_q;     // 0x10
+    u8 m_qValid;   // 0x18
+};
+
+ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionVertical(const clSegment2D* seg, const clSegment2D* move) {
+    CorrectResult result;
+    result.m_failed = false;
+    result.m_p.m_x = 0.0f;
+    result.m_p.m_y = 0.0f;
+    result.m_pValid = false;
+    result.m_q.m_x = 0.0f;
+    result.m_q.m_y = 0.0f;
+    result.m_qValid = false;
+    f32 dy = (f32)pow(move->m_p0Pos.m_y - move->m_p1Pos.m_y, 2.0);
+    f32 dx = (f32)pow(move->m_p0Pos.m_x - move->m_p1Pos.m_x, 2.0);
+    f32 sx = seg->m_p0Pos.m_x - move->m_p1Pos.m_x;
+    double r = dx + dy;
+    double c = (f32)pow(sx, 2.0) - r;
+    double a = 1.0;
+    f32 b = -2.0f * move->m_p1Pos.m_y;
+    c += (f32)pow(move->m_p1Pos.m_y, 2.0);
+    double disc = pow(b, 2.0) - 4.0 * a * c;
+    if (disc >= 0.0) {
+        result.m_p.m_x = seg->m_p0Pos.m_x;
+        result.m_p.m_y = (-b + sqrt(disc)) / (2.0 * a);
+        result.m_q.m_x = seg->m_p0Pos.m_x;
+        result.m_q.m_y = (-b - sqrt(disc)) / (2.0 * a);
+        result.m_failed = false;
+    } else {
+        result.m_failed = true;
+    }
+    return result;
+}
+
+ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionLevel(const clSegment2D* seg, const clSegment2D* move) {
+    CorrectResult result;
+    result.m_failed = false;
+    result.m_p.m_x = 0.0f;
+    result.m_p.m_y = 0.0f;
+    result.m_pValid = false;
+    result.m_q.m_x = 0.0f;
+    result.m_q.m_y = 0.0f;
+    result.m_qValid = false;
+    f32 dy = (f32)pow(move->m_p0Pos.m_y - move->m_p1Pos.m_y, 2.0);
+    f32 dx = (f32)pow(move->m_p0Pos.m_x - move->m_p1Pos.m_x, 2.0);
+    f32 sy = seg->m_p0Pos.m_y - move->m_p1Pos.m_y;
+    double r = dx + dy;
+    double c = (f32)pow(sy, 2.0) - r;
+    double a = 1.0;
+    f32 b = -2.0f * move->m_p1Pos.m_x;
+    c += (f32)pow(move->m_p1Pos.m_x, 2.0);
+    double disc = pow(b, 2.0) - 4.0 * a * c;
+    if (disc >= 0.0) {
+        result.m_p.m_x = (-b + sqrt(disc)) / (2.0 * a);
+        result.m_p.m_y = seg->m_p0Pos.m_y;
+        result.m_q.m_x = (-b - sqrt(disc)) / (2.0 * a);
+        result.m_q.m_y = seg->m_p0Pos.m_y;
+        result.m_failed = false;
+    } else {
+        result.m_failed = true;
+    }
+    return result;
+}
+
 namespace jj_800879FC {
 
 struct GroundData { u8 pad[0x54]; u8 flags; };
@@ -1511,15 +1581,15 @@ void normalize__5Vec2fFv(Vec2f*);
 int checkIntersect__11clSegment2DFPC11clSegment2DPC11clSegment2D(Segment*, Segment*);
 int checkIntersect__10clCircle2DCFRC11clSegment2D(clCircle2D*, Segment*);
 void fn_8008734C(Hit*, Self*, Segment*, Segment*);
-void fn_800876BC(Hit*, Self*, Segment*, Segment*);
-void fn_8008785C(Hit*, Self*, Segment*, Segment*);
+void correctCollisionVertical__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
+void correctCollisionLevel__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
 void getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(void*, Segment*, void*, int);
 void getPos0__19grCollisionLineWorkCFP5Vec2f(Entry*, Vec2f*);
 void getPos1__19grCollisionLineWorkCFP5Vec2f(Entry*, Vec2f*);
 void getNext__19grCollisionLineWorkCFP19grCollisionLineWork(Entry*, Entry*);
 void getPrev__19grCollisionLineWorkCFP19grCollisionLineWork(Entry*, Entry*);
 Vec2f getNearSegmetPos__19grCollisionLineWorkCFRC5Vec2f(Entry*, Vec2f*);
-Vec2f getNormalVec__19grCollisionLineWorkFv(Entry*);
+Vec2f getNormalVec__19grCollisionLineWorkCFv(Entry*);
 float rsqrtf__Ff(float);
 extern "C" const float lbl_805A1BB8;
 extern "C" const float lbl_805A1BD8;
@@ -1551,9 +1621,9 @@ static inline void setVec(Vec2f& out, float x, float y) {
 #define B(p,o) (*(u8*)((char*)(p)+(o)))
 #define SOLVE(h,s) \
     if ((float)(double)nw4r::ut::Abs((s).m_p0Pos.m_x - (s).m_p1Pos.m_x) < lbl_805A1C24) \
-        fn_800876BC(&(h), self, &(s), &movement); \
+        correctCollisionVertical__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(&(h), self, &(s), &movement); \
     else if ((float)(double)nw4r::ut::Abs((s).m_p0Pos.m_y - (s).m_p1Pos.m_y) < lbl_805A1C24) \
-        fn_8008785C(&(h), self, &(s), &movement); \
+        correctCollisionLevel__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(&(h), self, &(s), &movement); \
     else fn_8008734C(&(h), self, &(s), &movement);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
@@ -1643,7 +1713,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
             if (e->line->under) goto next;
             if (e->line->upper) goto next;
         }
-        Vec2f::copy(normal, getNormalVec__19grCollisionLineWorkFv(e));
+        Vec2f::copy(normal, getNormalVec__19grCollisionLineWorkCFv(e));
         normalize__5Vec2fFv(&normal);
         if (forward.m_x * normal.m_x + forward.m_y * normal.m_y > lbl_805A1BB8) goto next;
         if (!checkIntersect__11clSegment2DFPC11clSegment2DPC11clSegment2D(&segment, &movement)) goto next;
@@ -1660,7 +1730,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
         getPrev__19grCollisionLineWorkCFP19grCollisionLineWork(e,&neighborA);
         getNext__19grCollisionLineWorkCFP19grCollisionLineWork(e,&neighborB);
         if (e->enabled()) {
-            Vec2f::copy(edgeNormal,getNormalVec__19grCollisionLineWorkFv(e));
+            Vec2f::copy(edgeNormal,getNormalVec__19grCollisionLineWorkCFv(e));
             normalize__5Vec2fFv(&edgeNormal);
             getPos0__19grCollisionLineWorkCFP5Vec2f(e,&edgeA);
             getPos1__19grCollisionLineWorkCFP5Vec2f(e,&edgeB);
@@ -1670,7 +1740,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
                 endpointA = getNearSegmetPos__19grCollisionLineWorkCFRC5Vec2f(e,&neighborPointA);
                 Vec2f::copy(towardA,start-endpointA);
                 normalize__5Vec2fFv(&towardA);
-                Vec2f::copy(normalA,getNormalVec__19grCollisionLineWorkFv(&neighborA));
+                Vec2f::copy(normalA,getNormalVec__19grCollisionLineWorkCFv(&neighborA));
                 normalize__5Vec2fFv(&normalA);
                 float dotA = normalA.m_x*towardA.m_x + normalA.m_y*towardA.m_y;
                 float dotB = edgeNormal.m_x*towardA.m_x + edgeNormal.m_y*towardA.m_y;
@@ -1683,7 +1753,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
                 endpointB = getNearSegmetPos__19grCollisionLineWorkCFRC5Vec2f(e,&neighborPointB);
                 Vec2f::copy(towardB,start-endpointB);
                 normalize__5Vec2fFv(&towardB);
-                Vec2f::copy(normalB,getNormalVec__19grCollisionLineWorkFv(&neighborB));
+                Vec2f::copy(normalB,getNormalVec__19grCollisionLineWorkCFv(&neighborB));
                 normalize__5Vec2fFv(&normalB);
                 float dotA = normalB.m_x*towardB.m_x + normalB.m_y*towardB.m_y;
                 float dotB = edgeNormal.m_x*towardB.m_x + edgeNormal.m_y*towardB.m_y;
@@ -1707,7 +1777,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
             if (lengthA < lengthB) {
                 if (!blockedA) { pointA = extendedA; goto second; }
                 if (!neighborA.enabled()) goto second;
-                Vec2f::copy(otherNormalA,getNormalVec__19grCollisionLineWorkFv(&neighborA));
+                Vec2f::copy(otherNormalA,getNormalVec__19grCollisionLineWorkCFv(&neighborA));
                 Vec2f::copy(deltaA,pointA-endpointA);
                 if (otherNormalA.m_x*deltaA.m_x+otherNormalA.m_y*deltaA.m_y < lbl_805A1BB8) {
                     if (!blockedB) pointA = extendedB;
@@ -1725,7 +1795,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
             } else {
                 if (!blockedB) { pointA = extendedB; goto second; }
                 if (!neighborB.enabled()) goto second;
-                Vec2f::copy(otherNormalB,getNormalVec__19grCollisionLineWorkFv(&neighborB));
+                Vec2f::copy(otherNormalB,getNormalVec__19grCollisionLineWorkCFv(&neighborB));
                 Vec2f::copy(deltaB,pointA-endpointB);
                 if (otherNormalB.m_x*deltaB.m_x+otherNormalB.m_y*deltaB.m_y < lbl_805A1BB8) {
                     if (!blockedA) pointA = extendedA;
@@ -1750,7 +1820,7 @@ second:
             if (lengthA < lengthB) {
                 if (!blockedA) { pointB = extendedA; goto adjust; }
                 if (!neighborA.enabled()) goto adjust;
-                Vec2f::copy(otherNormalC,getNormalVec__19grCollisionLineWorkFv(&neighborA));
+                Vec2f::copy(otherNormalC,getNormalVec__19grCollisionLineWorkCFv(&neighborA));
                 Vec2f::copy(deltaC,pointB-endpointA);
                 if (otherNormalC.m_x*deltaC.m_x+otherNormalC.m_y*deltaC.m_y < lbl_805A1BB8) {
                     if (!blockedB) pointB = extendedB;
@@ -1768,7 +1838,7 @@ second:
             } else {
                 if (!blockedB) { pointB = extendedB; goto adjust; }
                 if (!neighborB.enabled()) goto adjust;
-                Vec2f::copy(otherNormalD,getNormalVec__19grCollisionLineWorkFv(&neighborB));
+                Vec2f::copy(otherNormalD,getNormalVec__19grCollisionLineWorkCFv(&neighborB));
                 Vec2f::copy(deltaD,pointB-endpointB);
                 if (otherNormalD.m_x*deltaD.m_x+otherNormalD.m_y*deltaD.m_y < lbl_805A1BB8) {
                     if (!blockedA) pointB = extendedA;

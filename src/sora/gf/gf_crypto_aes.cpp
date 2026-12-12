@@ -12,8 +12,8 @@ struct NETAESContext {
 };
 
 extern "C" {
-// HYPOTHESIS: NETLockCrypto / NETUnlockCrypto (crypto.o), not named yet.
-BOOL fn_8038F430();
+// HYPOTHESIS: fn_8038F4C0 is NETUnlockCrypto (crypto.o), not named yet.
+BOOL NETLockCrypto();
 void fn_8038F4C0();
 // HYPOTHESIS: NETAESCreate / NETAESDelete / NETAESEncrypt / NETAESDecrypt (aes.o), not named yet.
 BOOL fn_8038FD64(NETAESContext* ctx, const void* key, u32 keySize, const void* iv);
@@ -98,7 +98,7 @@ void gfCryptoAES::run() {
     }
     m_dst = gfHeapManager::alloc(m_heap, m_dstSize, 0x20);
     if (m_dst) {
-        while (!fn_8038F430()) {
+        while (!NETLockCrypto()) {
             OSSleepTicks(OS_MSEC_TO_TICKS(1));
         }
         NETAESContext ctx __attribute__((aligned(32)));

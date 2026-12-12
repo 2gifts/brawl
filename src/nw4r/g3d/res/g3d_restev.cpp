@@ -296,12 +296,14 @@ void ResTev::SetNumTevStages(u8 num) {
         ResTevData& r = ref();
 
         if (r.nStages > num) {
-            for (u32 i = num; i < r.nStages; i++) {
+            u32 i;
+
+            for (i = num; i < r.nStages; i++) {
                 GXSetTevOrder(static_cast<GXTevStageID>(i), GX_TEXCOORD_NULL,
                               GX_TEXMAP_NULL, GX_COLOR_NULL);
             }
 
-            for (u32 i = (num + 1) / 2; i < (r.nStages + 1) >> 1; i++) {
+            for (i = (num + 1) / 2; i < (r.nStages + 1U) / 2; i++) {
                 ResTevVariableDL* pVar = &r.dl.dl.var[i];
 
                 detail::ZeroMemory16ByteBlocks(pVar, sizeof(ResTevVariableDL));

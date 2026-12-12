@@ -57,13 +57,10 @@ void grEarthPellet::updatePos(float deltaFrame) {
     stEarthPelletData* pellet = m_pelletData;
     if (pellet != NULL) {
         Matrix mtx = pellet->m_mtx;
-        Matrix offset;
+        Matrix offset(true);
         offset.setTrans(0.0f, -1.0f, 0.0f);
         mtx.mul(&offset, &mtx);
-        Vec3f pos;
-        pos.m_x = mtx.m[0][3];
-        pos.m_y = mtx.m[1][3];
-        pos.m_z = mtx.m[2][3];
+        Vec3f pos = mtx.getTranslation();
         Vec3f rot;
         mtx.getRotate(&rot);
         Vec3f scale;
@@ -71,10 +68,14 @@ void grEarthPellet::updatePos(float deltaFrame) {
         mtx.setIdentity();
         fn_8003F074(&mtx, pos.m_x, pos.m_y, pos.m_z);
         mtx.rot(&rot);
-        if (m_state != 0x13) {
+        switch (m_state) {
+        case 0x13:
+            break;
+        default:
             scale.m_x = 1.0f;
             scale.m_y = 1.0f;
             scale.m_z = 1.0f;
+            break;
         }
         mtx.scale(&scale, &mtx);
         mtx.rotY(3.1415927f);
@@ -239,37 +240,36 @@ void grEarthPellet::updateCallBack(float deltaFrame) {
 
 // The color of the pellet (red, blue or yellow) is set on the material of the model.
 void grEarthPellet::changeColor() {
+    nw4r::g3d::ResMdl model;
     nw4r::g3d::ResMat mat;
     nw4r::g3d::ResMatTevColor tevColor;
-    GXColor color = { 0xFF, 0xFF, 0xFF, 0xFF };
+    GXColor color1 = nw4r::ut::Color(0xFFFFFFFF);
+    GXColor color2 = nw4r::ut::Color(0xFFFFFFFF);
     nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[0];
     if (scnMdl != NULL) {
-        nw4r::g3d::ResMdl model = scnMdl->m_resMdl;
+        model = scnMdl->m_resMdl;
         if (model.IsValid()) {
             mat = model.GetResMat("Pellet00_pellet");
             if (mat.IsValid()) {
                 nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
                 tevColor = access.GetResMatTevColor(false);
                 if (tevColor.IsValid()) {
-                    u8 kind = m_pelletData->m_color;
-                    if (kind == 1) {
-                        color.r = 0x00;
-                        color.g = 0x00;
-                        color.b = 0x80;
-                        color.a = 0xFF;
-                    } else if (kind == 0) {
-                        color.r = 0x80;
-                        color.g = 0x00;
-                        color.b = 0x00;
-                        color.a = 0xFF;
-                    } else if (kind < 3) {
-                        color.r = 0x80;
-                        color.g = 0x64;
-                        color.b = 0x00;
-                        color.a = 0xFF;
+                    switch (m_pelletData->m_color) {
+                    case 0:
+                        color1.r = 0x80; color1.g = 0x00; color1.b = 0x00; color1.a = 0xFF;
+                        color2.r = 0x80; color2.g = 0x00; color2.b = 0x00; color2.a = 0xFF;
+                        break;
+                    case 1:
+                        color1.r = 0x00; color1.g = 0x00; color1.b = 0x80; color1.a = 0xFF;
+                        color2.r = 0x00; color2.g = 0x00; color2.b = 0x80; color2.a = 0xFF;
+                        break;
+                    case 2:
+                        color1.r = 0x80; color1.g = 0x64; color1.b = 0x00; color1.a = 0xFF;
+                        color2.r = 0x80; color2.g = 0x64; color2.b = 0x00; color2.a = 0xFF;
+                        break;
                     }
-                    tevColor.GXSetTevColor(GX_TEVREG1, color);
-                    tevColor.GXSetTevColor(GX_TEVREG2, color);
+                    tevColor.GXSetTevColor(GX_TEVREG0, color1);
+                    tevColor.GXSetTevColor(GX_TEVREG1, color2);
                     tevColor.DCStore(false);
                     mat.DCStore(false);
                 }

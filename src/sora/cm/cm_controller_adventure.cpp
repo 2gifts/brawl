@@ -1,12 +1,22 @@
+#define MT_VEC3F_SCALE_XY_IN_PLACE // BYTES: preserve the adventure subject blend's paired-single register order.
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_controller_adventure.h>
 #include <cm/cm_quake.h>
 #include <math.h>
 #include <types.h>
 
+extern nw4r::ut::LinkList<cmSubject, 0> lbl_8049DEDC;
+extern "C" {
+extern float lbl_805A1F90;
+extern float lbl_805A1FA0;
+extern float lbl_805A1FD8;
+extern float lbl_805A1FBC;
+extern float lbl_805A1FDC;
+}
+
 float lbl_80454DD8[8] = { 0.05f, 0.05f, 0.2f, 0.3f, 0.5f, 1.0f, 0.0f, 0.0f };
 
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
+// HYPOTHESIS: zero-initialized words used by the original static initializer.
 unsigned char lbl_805A0290[0x8] __attribute__((aligned(4))) = { 0 };
 
 // HYPOTHESIS: cmQuake's instance getter (the map's name is unknown); the cm_quake unit defines it under this name.
@@ -50,6 +60,105 @@ void cmAdventureController::setTargetWeightTable(float* table) {
     lbl_80454DD8[3] = f2;
     lbl_80454DD8[4] = f1;
     lbl_80454DD8[5] = f0;
+}
+
+void cmAdventureController::calcOtherSubjectEffect() {
+    gfCamera* camera = &m_cameraManager->m_cameras[0];
+    Vec3f target;
+    target.m_x = camera->m_targetPos.m_x;
+    target.m_y = camera->m_targetPos.m_y;
+    target.m_z = camera->m_targetPos.m_z;
+    Vec3f position = _38;
+    float totalWeight = lbl_805A1FBC;
+    float maxDistance;
+    float minDistance = lbl_805A1FD8;
+    maxDistance = lbl_805A1FDC;
+    Vec3f weightedPosition;
+    Vec3f normalizedPosition;
+
+    for (nw4r::ut::LinkList<cmSubject, 0>::Iterator it = lbl_8049DEDC.GetBeginIter();
+         it != lbl_8049DEDC.GetEndIter(); ++it) {
+        cmSubject* subject = &*it;
+        if (subject->m_isLoupeTarget) {
+            u8 priority = subject->m_advPri;
+            if (priority != 5) {
+                Vec2f delta(target.m_x - subject->m_pos.m_x, target.m_y - subject->m_pos.m_y);
+                float distanceSquared = delta.m_x * delta.m_x + delta.m_y * delta.m_y;
+                double absoluteDistanceSquared = __fabs(distanceSquared);
+                float magnitude = absoluteDistanceSquared;
+                float distance;
+                if (magnitude <= minDistance) distance = lbl_805A1F90;
+                else distance = distanceSquared * rsqrtf(distanceSquared);
+                if (distance > maxDistance) continue;
+                float weight = lbl_80454DD8[priority];
+                totalWeight += weight;
+                Vec3fScale(&weightedPosition, &subject->m_pos, weight);
+                Vec3fAdd(&position, &position, &weightedPosition);
+            }
+        }
+    }
+
+    float reciprocalWeight = lbl_805A1FBC / totalWeight;
+    Vec3fScale(&normalizedPosition, &position, reciprocalWeight);
+    _38 = normalizedPosition;
+    position = normalizedPosition;
+}
+
+void cmAdventureController::correct_lockzone(Vec2f* pos) {
+    float halfScale = lbl_805A1FA0;
+    float halfWidth = halfScale * unk98;
+    float centerX = pos->m_x;
+    float centerY = pos->m_y;
+    float halfHeight = halfScale * unk9C;
+    float left = centerX - halfWidth;
+    Vec2f position;
+    position.m_x = centerX;
+    float bottom = centerY - halfHeight;
+    float top = centerY + halfHeight;
+    position.m_y = centerY;
+    float right = centerX + halfWidth;
+    clAABBox2D viewBounds;
+    viewBounds.m_unk1 = left;
+    viewBounds.m_unk2 = bottom;
+    viewBounds.m_unk3 = right;
+    viewBounds.m_unk4 = top;
+
+    CameraController* controller = CameraController::getInstance();
+    const Rect2D& stageBounds = controller->m_stageCameraBounds;
+    clSegment2D segments[4] = {
+        clSegment2D(Vec2f(stageBounds.m_left, stageBounds.m_up),
+                    Vec2f(stageBounds.m_left, stageBounds.m_down)),
+        clSegment2D(Vec2f(stageBounds.m_left, stageBounds.m_down),
+                    Vec2f(stageBounds.m_right, stageBounds.m_down)),
+        clSegment2D(Vec2f(stageBounds.m_right, stageBounds.m_down),
+                    Vec2f(stageBounds.m_right, stageBounds.m_up)),
+        clSegment2D(Vec2f(stageBounds.m_right, stageBounds.m_up),
+                    Vec2f(stageBounds.m_left, stageBounds.m_up)),
+    };
+
+    Vec2f halfSize(halfWidth, halfHeight);
+    for (int i = 0; i < 4; i++) {
+        clSegment2D& segment = segments[i];
+        if (viewBounds.checkIntersect(segment)) correctSub(segment, position, halfSize);
+    }
+
+    float rightBound = stageBounds.m_right;
+    float horizontalRange;
+    float leftBound = stageBounds.m_left;
+    float halfWidthLimit = unk98;
+    horizontalRange = rightBound - leftBound;
+    if (halfWidthLimit > horizontalRange) {
+        position.m_x = leftBound + lbl_805A1FA0 * horizontalRange;
+    }
+    float topBound = stageBounds.m_up;
+    float verticalRange;
+    float bottomBound = stageBounds.m_down;
+    float halfHeightLimit = unk9C;
+    verticalRange = topBound - bottomBound;
+    if (halfHeightLimit > verticalRange) {
+        position.m_y = bottomBound + lbl_805A1FA0 * verticalRange;
+    }
+    *pos = position;
 }
 
 void cmAdventureController::resetTarget() {

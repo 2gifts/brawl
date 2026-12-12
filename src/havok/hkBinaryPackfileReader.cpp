@@ -394,7 +394,7 @@ hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int s
     if (size == reader->read(buffer, size)) {
         char* data = (char*)buffer;
         int* fix = (int*)(data + h->m_localFixupsOffset);
-        for (int i = 0; i < (h->m_globalFixupsOffset - h->m_localFixupsOffset) / 4; i += 2) {
+        for (int fi = 0; fi < (h->m_globalFixupsOffset - h->m_localFixupsOffset) / 4; fi += 2) {
             if (fix[0] != -1) {
                 *(void**)(data + fix[0]) = data + fix[1];
             }
@@ -403,15 +403,15 @@ hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int s
         {
             hkArray<hkPackfileData::Export> exports;
             h->getExports(buffer, exports);
-            for (int i = 0; i < exports.getSize(); i++) {
-                m_data->addExport(exports[i].m_name, exports[i].m_object);
+            for (int ei = 0; ei < exports.getSize(); ei++) {
+                m_data->addExport(exports[ei].m_name, exports[ei].m_object);
             }
         }
         {
             hkArray<hkPackfileData::Import> imports;
             h->getImports(buffer, imports);
-            for (int i = 0; i < imports.getSize(); i++) {
-                m_data->addImport(imports[i].m_name, imports[i].m_object);
+            for (int ii = 0; ii < imports.getSize(); ii++) {
+                m_data->addImport(imports[ii].m_name, imports[ii].m_object);
             }
         }
         m_sections[sectionIndex] = buffer;

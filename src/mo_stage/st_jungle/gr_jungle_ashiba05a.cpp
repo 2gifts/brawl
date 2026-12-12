@@ -269,7 +269,7 @@ void grJungleAshiba05A::requestActive() {
 void grJungleAshiba05A::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float* data = static_cast<float*>(getStageData());
     if (data != NULL) {
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         if (m_pushes != reinterpret_cast<u8*>(data)[0xC]) {
             requestActive();
         }

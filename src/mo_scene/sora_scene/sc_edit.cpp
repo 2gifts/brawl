@@ -116,7 +116,7 @@ void scEdit::start() {
     stOperatorReadyGo* readyGo = static_cast<stOperatorReadyGo*>(m_operatorReadyGo);
     if (readyGo != NULL) {
         for (int i = 0; i < MAX_PLAYERS; i++) {
-            (&readyGo->unk58)[i] = reinterpret_cast<u32>(m_loaderPlayers[i]);
+            readyGo->m_loaders[i] = static_cast<stLoaderPlayer*>(m_loaderPlayers[i]);
         }
     }
     if (m_stageEvent != NULL) {

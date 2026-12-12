@@ -113,7 +113,12 @@ public:
 // HYPOTHESIS: parameter types.
 class ftPokeTrainerWanderingModule {
 public:
-    u8 m_data[0x60];
+    u8 unk0[0x4];
+    s32 m_state;   // 0x4, HYPOTHESIS: the wandering state preprocessFixPosition switches on (1 and 2 count dead-area frames)
+    u8 m_slot;     // 0x8, HYPOTHESIS: the constructor's argument; replace spreads the trainers by it
+    u8 m_posIndex; // 0x9, HYPOTHESIS: the stage's Pokemon Trainer position (Stage::getPokeTrainerPos)
+    u8 m_flags;    // 0xA, HYPOTHESIS: bit 0 lets the trainer fall out (Situation_Outfield); bits 1 / 2 exempt the side / top-bottom dead areas
+    u8 unkB[0x55];
     ~ftPokeTrainerWanderingModule();
     void replace(u8 index, ftPokeTrainer* trainer, soModuleAccesser* acc);
     void setDirectionTarget(soModuleAccesser* acc);
@@ -122,6 +127,7 @@ public:
     void preprocessFixPosition(ftPokeTrainer* trainer, soModuleAccesser* acc);
     void processFixPosition(ftPokeTrainer* trainer, Fighter* partner, soModuleAccesser* acc);
 };
+static_assert(sizeof(ftPokeTrainerWanderingModule) == 0x60, "wandering module size");
 
 // Pokemon Trainer (fighter kind 0x1C). It is the one fighter that is built into the main melee module: the three
 // Pokemon it hands out are separate fighters (ft_poke_zenigame / fushigisou / lizardon) with their own RELs.
@@ -173,7 +179,7 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
     virtual void notifyEventPokemonStart(int unk1);
     virtual void notifyEventPokemonSpecial(int unk1, int unk2);
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
     virtual void notifyEventPokeTrainerReplace(u8 index);
 
@@ -183,7 +189,7 @@ public:
     void setChange(int changeKind);
     void sendPartnerPosEvents();
     void reqAdvFollowEffect(Vec2f* pos);
-    bool isExistAdvFollowEffect();
+    bool isExistAdvFollowEffect() const;
 };
 static_assert(offsetof(ftPokeTrainer, m_commonData) == 0x7F9C, "m_commonData");
 static_assert(offsetof(ftPokeTrainer, m_entryEventPresenter) == 0x7FA0, "presenter");

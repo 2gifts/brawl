@@ -391,9 +391,10 @@ extern "C" void fn_8010C6C8(IfAdvGauge* gauge, u32 frames) {
         // MATCH-ONLY: the original converts the 60 at run time instead of folding it into the float constant.
         u32 framesPerSecond = 60;
         int hundredths = (int)(100.0f * (float)rest / (float)framesPerSecond);
-        digit = minutes % 10;
-        objects[5]->setFrameTex((minutes - digit) / 10);
-        objects[4]->setFrameTex(digit);
+        // MATCH-ONLY: the minutes digit reuses the loop counter; that keeps the hundredths digit in the same register.
+        index = minutes % 10;
+        objects[5]->setFrameTex((minutes - index) / 10);
+        objects[4]->setFrameTex(index);
         digit = seconds % 10;
         objects[3]->setFrameTex((seconds - digit) / 10);
         objects[2]->setFrameTex(digit);

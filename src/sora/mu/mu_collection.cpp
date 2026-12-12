@@ -815,13 +815,13 @@ void muCollection::processDefault() {
         if (m_io->m_result != 0) {
             CO_RETURN();
         }
-        char* names = reinterpret_cast<char*>(m_io->unkE4);
+        char* names = reinterpret_cast<char*>(m_io->m_listData);
         muRecorder::Data* slot = &drive->m_names;
         slot->reset(names);
         if (!names) {
             CO_RETURN();
         }
-        drive->m_count = m_io->unkE8;
+        drive->m_count = m_io->m_listCount;
         CO_RETURN();
     }
 
@@ -883,7 +883,7 @@ void muCollection::processDefault() {
         } else {
             CO_RETURN();
         }
-        if (m_io->m_result == 0 && (u32)m_io->unkE8 >= 1000) {
+        if (m_io->m_result == 0 && (u32)m_io->m_listCount >= 1000) {
             countText.len = 0;
             muCollMakeLimitText(&countText, muCollGetText(m_msgData, 0x42), muCollGetText(m_msgData, 0x43));
             muCollOpenTextWindow(this, &countText);
@@ -933,8 +933,8 @@ void muCollection::processDefault() {
         if (!match) {
             CO_RETURN();
         }
-        m_summary.m_info.reset(reinterpret_cast<gfCollSummaryCommon*>(m_io->unkE4));
-        m_summary.m_size = m_io->unkE8;
+        m_summary.m_info.reset(reinterpret_cast<gfCollSummaryCommon*>(m_io->m_listData));
+        m_summary.m_size = m_io->m_listCount;
         switch (m_io->unkEC) {
         case 4:
             // HYPOTHESIS: the picture of the summary of a snapshot (the summary object has it at +0x54)
@@ -983,7 +983,7 @@ void muCollection::processDefault() {
             } else {
                 CO_RETURN();
             }
-            if (m_io->m_result != 0 || (u32)m_io->unkE8 < 1000) {
+            if (m_io->m_result != 0 || (u32)m_io->m_listCount < 1000) {
                 CO_FR(FrNew)->overwrite = false;
             }
         }
@@ -1025,9 +1025,9 @@ void muCollection::processDefault() {
             bool found = false;
             gfCollectionIO* io = m_io;
             if (io->m_result == 0) {
-                char* names = reinterpret_cast<char*>(io->unkE4);
+                char* names = reinterpret_cast<char*>(io->m_listData);
                 char* name = CO_FR(FrNew)->name;
-                u32 count = io->unkE8;
+                u32 count = io->m_listCount;
                 char* p = names;
                 for (u32 i = 0; i < count; i++) {
                     if (strcmp(p, name) == 0) {
@@ -1171,8 +1171,8 @@ void muCollection::processDefault() {
             m_loadSize = 0;
             CO_RETURN();
         }
-        m_loadData.reset(reinterpret_cast<void*>(m_io->unkE4));
-        m_loadSize = m_io->unkE8;
+        m_loadData.reset(reinterpret_cast<void*>(m_io->m_listData));
+        m_loadSize = m_io->m_listCount;
         CO_FR(FrLoad)->result = 0;
         CO_RETURN();
     }

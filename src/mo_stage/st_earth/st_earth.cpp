@@ -439,71 +439,75 @@ void stEarth::updateOniyon(float deltaFrame) {
             grEarthLeaf* leafCenter = static_cast<grEarthLeaf*>(getGround(6));
             if (leafCenter != NULL) {
                 grEarthLeaf* leafRight = static_cast<grEarthLeaf*>(getGround(7));
+                if (leafRight != NULL) {
                 stEarthData* data = static_cast<stEarthData*>(m_stageData);
-                if (leafRight != NULL && data != NULL) {
+                if (data != NULL) {
                     switch (m_stateOniyon) {
                     case 0:
                         if (m_firstOniyon == 1) {
-                            float r = randf();
-                            float most = data->unk44;
-                            float least = data->unk40;
+                            m_timerOniyon = data->unk40 + (data->unk44 - data->unk40) * randf();
                             m_firstOniyon = 0;
-                            m_timerOniyon = least + (most - least) * r;
                         } else {
-                            float r = randf();
-                            m_timerOniyon = data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * r;
+                            m_timerOniyon = data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf();
                         }
                         m_stateOniyon = 1;
                         break;
                     case 1:
                         if (m_timerOniyon == 0.0f) {
-                            if (data->unk50 <= randf()) {
+                            if (data->unk50 > randf()) {
+                                m_timerOniyon = (data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf()) / 2.0f;
+                            } else {
+                                u32 leaf;
                                 bool found = false;
                                 float r = randf();
-                                u32 leaf;
-                                if (0.33333334f <= r) {
-                                    if (0.6666667f <= r) {
-                                        leaf = 2;
-                                    } else {
-                                        leaf = 1;
-                                    }
-                                } else {
+                                if (r < 0.33333334f) {
                                     leaf = 0;
+                                } else if (r < 0.6666667f) {
+                                    leaf = 1;
+                                } else {
+                                    leaf = 2;
                                 }
                                 int offset = 0;
-                                for (u32 count = data->maxPellets; count != 0; count--) {
-                                    u8 pelletLeaf = reinterpret_cast<u8*>(m_pelletData)[offset + 9];
-                                    if (pelletLeaf == 1) {
-                                        if (leaf == 1) {
-                                            found = true;
-                                        }
-                                    } else if (pelletLeaf == 0) {
+                                for (u32 i = 0; i != data->maxPellets; i++) {
+                                    switch (reinterpret_cast<u8*>(m_pelletData)[offset + 9]) {
+                                    case 0:
                                         if (leaf == 0) {
                                             found = true;
                                         }
-                                    } else if (pelletLeaf < 3 && leaf == 2) {
-                                        found = true;
+                                        break;
+                                    case 1:
+                                        if (leaf == 1) {
+                                            found = true;
+                                        }
+                                        break;
+                                    case 2:
+                                        if (leaf == 2) {
+                                            found = true;
+                                        }
+                                        break;
                                     }
-                                    if (found) {
+                                    if (found == true) {
                                         break;
                                     }
                                     offset += 0x58;
                                 }
-                                if (found) {
-                                    m_timerOniyon = (data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf()) * 0.5f;
+                                if (found == true) {
+                                    m_timerOniyon = (data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf()) / 2.0f;
                                 } else {
                                     m_colorOniyon = oniyon->selectColor(m_colorOniyon);
                                     m_stateOniyon = 2;
-                                    if (leaf == 1) {
-                                        m_leafOniyon = 1;
-                                    } else if (leaf == 0) {
+                                    switch (leaf) {
+                                    case 0:
                                         m_leafOniyon = 0;
-                                    } else if (leaf < 3) {
+                                        break;
+                                    case 1:
+                                        m_leafOniyon = 1;
+                                        break;
+                                    case 2:
                                         m_leafOniyon = 2;
+                                        break;
                                     }
                                 }
-                            } else {
-                                m_timerOniyon = (data->oniyonIntervalMin + (data->oniyonIntervalMax - data->oniyonIntervalMin) * randf()) * 0.5f;
                             }
                         }
                         break;
@@ -530,11 +534,8 @@ void stEarth::updateOniyon(float deltaFrame) {
                         }
                         oniyon->setPosLeaf(pos.m_x, pos.m_y, pos.m_z);
                         if (oniyon->isLanding() == 1) {
-                            float r = randf();
-                            float most = data->oniyonStayMax;
-                            float least = data->oniyonStayMin;
+                            m_timerOniyon = data->oniyonStayMin + (data->oniyonStayMax - data->oniyonStayMin) * randf();
                             m_stateOniyon = 3;
-                            m_timerOniyon = least + (most - least) * r;
                         }
                         break;
                     }
@@ -573,6 +574,7 @@ void stEarth::updateOniyon(float deltaFrame) {
                         break;
                     }
                 }
+                }
             }
         }
     }
@@ -592,8 +594,8 @@ void grEarthOniyon::setPosLeaf(float x, float y, float z) {
 // turns back (5)). The river runs while it rains.
 void stEarth::updateWeather(float deltaFrame) {
     grEarthSun* sun = static_cast<grEarthSun*>(getGround(1));
-    stEarthData* data = static_cast<stEarthData*>(m_stageData);
-    if (sun != NULL && data != NULL) {
+    stEarthData* data;
+    if (sun != NULL && (data = static_cast<stEarthData*>(m_stageData)) != NULL) {
         m_timerWeather = m_timerWeather - deltaFrame;
         if (m_timerWeather < 0.0f) {
             m_timerWeather = 0.0f;
@@ -603,19 +605,35 @@ void stEarth::updateWeather(float deltaFrame) {
             m_timerSun = 0.0f;
         }
         switch (m_stateWeather) {
+        case 5:
+            if (sun->isChangeWeather()) {
+                m_weather = 3;
+                registScnAnim(static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, 0, 0xFFFE)), m_weather);
+                sun->requestToFine();
+                nw4r::g3d::ResFile scnFile(m_fileData->getData(Data_Type_Scene, 0, 0xFFFE));
+                if (scnFile.IsValid() && scnFile.HasResAnmScn()) {
+                    float len = (int)scnFile.GetResAnmScn(m_weather).ptr()->m_animLength;
+                    m_timerSun = 0.0f;
+                    m_timerWeather = len;
+                }
+                if (m_firstWeather != 1) {
+                    if (m_seHandle >= 0) {
+                        g_sndSystem->stopSE(static_cast<s32>(m_seHandle), 0x3C);
+                    }
+                    m_seHandle = g_sndSystem->playSE(static_cast<SndID>(0x1CD9), 0, 0x3C, 0, -1);
+                }
+                m_stateWeather = 0;
+            }
+            break;
         case 0:
             if (m_timerWeather == 0.0f) {
                 m_weather = 0;
                 registScnAnim(static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, 0, 0xFFFE)), m_weather);
                 if (m_firstWeather == 1) {
-                    float r = randf();
-                    float most = data->rainFirstMax;
-                    float least = data->rainFirstMin;
+                    m_timerWeather = data->rainFirstMin + (data->rainFirstMax - data->rainFirstMin) * randf();
                     m_firstWeather = 0;
-                    m_timerWeather = least + (most - least) * r;
                 } else {
-                    float r = randf();
-                    m_timerWeather = data->rainIntervalMin + (data->rainIntervalMax - data->rainIntervalMin) * r;
+                    m_timerWeather = data->rainIntervalMin + (data->rainIntervalMax - data->rainIntervalMin) * randf();
                 }
                 grEarthStump* stump = static_cast<grEarthStump*>(getGround(3));
                 if (stump == NULL) {
@@ -639,14 +657,11 @@ void stEarth::updateWeather(float deltaFrame) {
             break;
         case 1:
             if (m_timerWeather == 0.0f) {
-                if (randf() > data->unkC4) {
+                if (data->unkC4 > randf()) {
                     m_stateWeather = 2;
                 } else {
-                    float r = randf();
-                    float most = data->rainIntervalMax;
-                    float least = data->rainIntervalMin;
+                    m_timerWeather = data->rainIntervalMin + (data->rainIntervalMax - data->rainIntervalMin) * randf();
                     m_stateWeather = 0;
-                    m_timerWeather = least + (most - least) * r;
                 }
             }
             break;
@@ -657,7 +672,7 @@ void stEarth::updateWeather(float deltaFrame) {
                 sun->requestToRain();
                 nw4r::g3d::ResFile scnFile(m_fileData->getData(Data_Type_Scene, 0, 0xFFFE));
                 if (scnFile.IsValid() && scnFile.HasResAnmScn()) {
-                    m_timerWeather = scnFile.GetResAnmScn(m_weather).ptr()->m_animLength;
+                    m_timerWeather = (int)scnFile.GetResAnmScn(m_weather).ptr()->m_animLength;
                 }
                 m_timerSun = data->unkC8;
                 m_sunOn = 0;
@@ -702,25 +717,6 @@ void stEarth::updateWeather(float deltaFrame) {
                     river->startRiver();
                     m_sunOn = 1;
                 }
-            }
-            break;
-        case 5:
-            if (sun->isChangeWeather()) {
-                m_weather = 3;
-                registScnAnim(static_cast<nw4r::g3d::ResFileData*>(m_fileData->getData(Data_Type_Scene, 0, 0xFFFE)), m_weather);
-                sun->requestToFine();
-                nw4r::g3d::ResFile scnFile(m_fileData->getData(Data_Type_Scene, 0, 0xFFFE));
-                if (scnFile.IsValid() && scnFile.HasResAnmScn()) {
-                    m_timerSun = 0.0f;
-                    m_timerWeather = scnFile.GetResAnmScn(m_weather).ptr()->m_animLength;
-                }
-                if (m_firstWeather != 1) {
-                    if (m_seHandle >= 0) {
-                        g_sndSystem->stopSE(static_cast<s32>(m_seHandle), 0x3C);
-                    }
-                    m_seHandle = g_sndSystem->playSE(static_cast<SndID>(0x1CD9), 0, 0x3C, 0, -1);
-                }
-                m_stateWeather = 0;
             }
             break;
         }
@@ -801,14 +797,10 @@ void stEarth::updatePellet(float deltaFrame) {
         switch (m_statePellet) {
         case 0:
             if (m_firstPellet == 1) {
-                float r = randf();
-                float most = data->pelletFirstMax;
-                float least = data->pelletFirstMin;
+                m_timerPellet = data->pelletFirstMin + (data->pelletFirstMax - data->pelletFirstMin) * randf();
                 m_firstPellet = 0;
-                m_timerPellet = least + (most - least) * r;
             } else {
-                float r = randf();
-                m_timerPellet = data->pelletIntervalMin + (data->pelletIntervalMax - data->pelletIntervalMin) * r;
+                m_timerPellet = data->pelletIntervalMin + (data->pelletIntervalMax - data->pelletIntervalMin) * randf();
             }
             m_statePellet = 1;
             break;
@@ -956,22 +948,25 @@ int stEarth::getCountPelletRideLeaf() {
     if (m_pelletData == NULL) {
         return 0;
     }
-    if (m_stageData != NULL) {
-        int count = 0;
-        for (u8 i = 0; i != static_cast<stEarthData*>(m_stageData)->maxPellets; i++) {
-            if (m_pelletData[i].m_state == 3) {
-                switch (m_pelletData[i].m_leaf) {
-                case 0:
-                case 1:
-                case 2:
-                    count++;
-                    break;
-                }
+    stEarthData* data = static_cast<stEarthData*>(m_stageData);
+    if (data == NULL) {
+        return 0;
+    }
+    int count = 0;
+    u8 i;
+    u8 num = data->maxPellets;
+    for (i = 0; i != num; i++) {
+        if (m_pelletData[i].m_state == 3) {
+            switch (m_pelletData[i].m_leaf) {
+            case 0:
+            case 1:
+            case 2:
+                count++;
+                break;
             }
         }
-        return count;
     }
-    return 0;
+    return count;
 }
 
 // Whether a pellet can be dropped on the stump: it must be far enough from the pellets that lie there already.
@@ -989,11 +984,12 @@ bool stEarth::isEnableSpacePellet(float rate) {
     }
     Vec3f pos;
     stump->getPosPellet(rate, &pos);
-    for (u8 i = 0; i != data->maxPellets; i++) {
+    for (u8 i = 0, count = data->maxPellets; i != count; i++) {
         stEarthPelletData* pellet = &m_pelletData[i];
         if (pellet->m_state == 3) {
-            Vec3f pelletPos = pellet->m_pos;
-            if (__fabsf(pos.m_x - pelletPos.m_x) < data->unk38) {
+            Vec3f pelletPos;
+            pelletPos = pellet->m_pos;
+            if (nw4r::math::FAbs(pos.m_x - pelletPos.m_x) < data->unk38) {
                 return false;
             }
         }

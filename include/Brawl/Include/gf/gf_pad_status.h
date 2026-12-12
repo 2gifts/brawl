@@ -108,7 +108,7 @@ struct gfPadStatus {
 
     void init();
     void clamp();
-    void update(gfPadStatus* previousPad);
+    void update(const gfPadStatus* previousPad);
     bool isButtonAOn();
     bool isButtonAOnEdge();
     bool isButtonAOnRepeat();

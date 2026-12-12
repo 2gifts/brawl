@@ -346,7 +346,7 @@ s32 PFVOL_InitModule(u32 config, void *param)
     return 0;
 }
 
-/* PFVOL_GetVolumeFromDrvChar */
+/* PFVOL_GetVolumeFromDrvChar: PFVOL_GetVolumeFromDrvChar */
 extern s32 VFipf_toupper(s32);
 
 char *PFVOL_GetVolumeFromDrvChar(s8 drv_char)
@@ -359,4 +359,315 @@ char *PFVOL_GetVolumeFromDrvChar(s8 drv_char)
     }
     PF_exitCritical(lbl_805644C0.critical);
     return (char *)lbl_805644C0.volumes[index];
+}
+
+/* PFVOL_CheckForRead / PFVOL_CheckForWrite */
+extern int PFDRV_IsInserted(void *);
+extern int PFDRV_IsUnmountRequested(void *);
+extern int PFDRV_IsMountRequested(void *);
+
+// HYPOTHESIS: unmounts the volume when the driver asked for it.
+static inline void pfvol_unmount_if_requested(char *p_vol)
+{
+    if (PFDRV_IsUnmountRequested(p_vol)) {
+        if (!(*(u16 *)(p_vol + 0x1F8C) & 8)) {
+            PFFILE_FinalizeAllFiles(p_vol);
+            PFDIR_FinalizeAllDirs(p_vol);
+            finish(p_vol, 1);
+            PFDRV_ClearUnmountRequested(p_vol);
+            lbl_805644C0.num_mounted_volumes--;
+        }
+    }
+}
+
+// HYPOTHESIS: mounts the volume the driver asked to mount.
+static inline s32 pfvol_do_requested_mount(char *p_vol)
+{
+    s32 err;
+    if (!(*(u16 *)(p_vol + 0x1F8C) & 8)) {
+        err = fn_803E94E8(p_vol);
+        if (err != 0)
+            return err;
+        *(u16 *)(p_vol + 0x1FAC) &= ~7;
+        PFDRV_ClearUnmountRequested(p_vol);
+        lbl_805644C0.num_mounted_volumes++;
+    }
+    PFDRV_ClearMountRequested(p_vol);
+    return 0;
+}
+
+static inline s32 pfvol_check_media(char *p_vol)
+{
+    s32 err;
+    if (PFDRV_IsInserted(p_vol)) {
+        pfvol_unmount_if_requested(p_vol);
+        if (PFDRV_IsMountRequested(p_vol)) {
+            err = pfvol_do_requested_mount(p_vol);
+            if (err != 0)
+                return err;
+        }
+    } else {
+        pfvol_unmount_if_requested(p_vol);
+        if (PFDRV_IsMountRequested(p_vol))
+            PFDRV_ClearMountRequested(p_vol);
+    }
+    return 0;
+}
+
+static inline s32 pfvol_check_for_read(char *p_vol)
+{
+    s32 err = pfvol_check_media(p_vol);
+    if (err != 0)
+        return err;
+    return (*(u16 *)(p_vol + 0x1F8C) & 8) ? 0 : 9;
+}
+
+s32 PFVOL_CheckForRead(char *p_vol)
+{
+    return pfvol_check_for_read(p_vol);
+}
+
+s32 PFVOL_CheckForWrite(char *p_vol)
+{
+    u16 flags;
+    s32 err = pfvol_check_media(p_vol);
+    if (err != 0)
+        return err;
+    flags = *(u16 *)(p_vol + 0x1F8C);
+    if (!(flags & 8))
+        return 9;
+    return (flags & 2) ? 11 : 0;
+}
+
+/* fn_803EA198: PFVOL_getdev */
+extern s32 PFFAT_CountFreeClusters(char *, u32 *);
+
+// HYPOTHESIS: device information returned by PFVOL_getdev.
+typedef struct PF2_DEV_INF {
+    u32 cls;
+    u32 ecl;
+    u32 bps;
+    u32 spc;
+} PF2_DEV_INF;
+
+// Inlined copy of PFVOL_GetVolumeFromDrvChar, which this file otherwise keeps out of line.
+static inline char *pfvol_get_volume_inl(s8 drv_char)
+{
+    s16 index = VFipf_toupper(drv_char) - 'A';
+    PF_enterCritical(lbl_805644C0.critical);
+    if (index < 0 || index >= 26) {
+        PF_exitCritical(lbl_805644C0.critical);
+        return 0;
+    }
+    PF_exitCritical(lbl_805644C0.critical);
+    return (char *)lbl_805644C0.volumes[index];
+}
+
+s32 fn_803EA198(s8 drv_char, PF2_DEV_INF *dev_inf)
+{
+    char *p_vol;
+    s32 err;
+
+    p_vol = pfvol_get_volume_inl(drv_char);
+    PF_enterCritical(p_vol + 0x1F90);
+    err = pfvol_check_for_read(p_vol);
+    if (err != 0) {
+        PF_exitCritical(p_vol + 0x1F90);
+        lbl_805644C0.last_error = err;
+        *(s32 *)(p_vol + 0x1F80) = err;
+        return err;
+    }
+    dev_inf->bps = *(u16 *)(p_vol + 0);
+    dev_inf->spc = *(u8 *)(p_vol + 6);
+    dev_inf->cls = *(u32 *)(p_vol + 0x34);
+    err = PFFAT_CountFreeClusters(p_vol, &dev_inf->ecl);
+    if (err != 0) {
+        PF_exitCritical(p_vol + 0x1F90);
+        lbl_805644C0.last_error = err;
+        *(s32 *)(p_vol + 0x1F80) = err;
+        return err;
+    }
+    PF_exitCritical(p_vol + 0x1F90);
+    return 0;
+}
+
+/* fn_803EA488: PFVOL_attach */
+extern s32 fn_803ED8BC(void *, void *);
+extern s32 PFDRV_init(char *);
+extern void PFCACHE_SetCache(char *, void *, void *, u16, u16);
+extern void PFCACHE_SetFATBufferSize(char *, u32);
+extern void PFCACHE_SetDataBufferSize(char *, u32);
+
+// HYPOTHESIS: cache setting of a drive table.
+typedef struct PF2_CACHE_SETTING {
+    void *pages;
+    void *buffers;
+    u16 num_fat_pages;
+    u16 num_data_pages;
+    u32 num_fat_buf_size;
+    u32 num_data_buf_size;
+} PF2_CACHE_SETTING;
+
+// HYPOTHESIS: drive table passed to PFVOL_attach.
+typedef struct PF2_DRV_TBL {
+    void *p_part;
+    PF2_CACHE_SETTING *cache;
+    s8 drive;
+    u8 stat;
+} PF2_DRV_TBL;
+
+static inline s32 pfvol_p_attach(char *p_vol, PF2_DRV_TBL *p_drv, s16 vol_idx)
+{
+    s32 err;
+    VFipf_memset(p_vol, 0, 0x1FC8);
+    *(void **)(p_vol + 0x1FBC) = p_drv->p_part;
+    *(s8 *)(p_vol + 0x1F8E) = vol_idx + 'A';
+    fn_803EBA40(p_vol + 0x1F90);
+    *(u32 *)(p_vol + 0x1F74) = 1;
+    *(char **)(p_vol + 0x1F7C) = p_vol + 0x1F78;
+    err = PFDRV_init(p_vol);
+    if (err != 0)
+        return err;
+    PFCACHE_SetCache(p_vol, p_drv->cache->pages, p_drv->cache->buffers, p_drv->cache->num_fat_pages, p_drv->cache->num_data_pages);
+    PFCACHE_SetFATBufferSize(p_vol, p_drv->cache->num_fat_buf_size);
+    PFCACHE_SetDataBufferSize(p_vol, p_drv->cache->num_data_buf_size);
+    return 0;
+}
+
+s32 fn_803EA488(PF2_DRV_TBL *p_drv, void *arg1, void *arg2)
+{
+    s32 vol_idx;
+    char *p_vol;
+    s32 err;
+
+    if (p_drv->cache->num_fat_buf_size == 0)
+        p_drv->cache->num_fat_buf_size = 1;
+    if (p_drv->cache->num_data_buf_size == 0)
+        p_drv->cache->num_data_buf_size = 1;
+    p_drv->stat = 0;
+    p_drv->drive = 0;
+    PF_enterCritical(lbl_805644C0.critical);
+    if (arg1 != 0 && fn_803ED8BC(arg1, arg2) != 0) {
+        PF_exitCritical(lbl_805644C0.critical);
+        lbl_805644C0.last_error = 0x11;
+        return 0x11;
+    }
+    for (vol_idx = 0; vol_idx < 26; vol_idx++) {
+        p_vol = (char *)lbl_805644C0.volumes[vol_idx];
+        if (!(*(u16 *)(p_vol + 0x1F8C) & 1))
+            break;
+    }
+    if (vol_idx < 0 || vol_idx >= 26 || lbl_805644C0.num_attached_drives < 0 || lbl_805644C0.num_attached_drives >= 26) {
+        PF_exitCritical(lbl_805644C0.critical);
+        lbl_805644C0.last_error = 4;
+        return 4;
+    }
+    *(s32 *)(p_vol + 0x38) = -1;
+    *(s32 *)(p_vol + 0x3C) = -1;
+    err = pfvol_p_attach(p_vol, p_drv, vol_idx);
+    if (err != 0) {
+        PF_exitCritical(lbl_805644C0.critical);
+        lbl_805644C0.last_error = err;
+        return err;
+    }
+    *(u16 *)(p_vol + 0x1F8C) |= 1;
+    p_drv->stat |= 1;
+    *(s8 *)(p_vol + 0x1F8E) = vol_idx + 'A';
+    p_drv->drive = vol_idx + 'A';
+    lbl_805644C0.num_attached_drives++;
+    if (PFDRV_IsInserted(p_vol)) {
+        p_drv->stat |= 0x10;
+        err = pfvol_do_requested_mount(p_vol);
+        if (err != 0) {
+            lbl_805644C0.last_error = err;
+            *(s32 *)(p_vol + 0x1F80) = err;
+            PF_exitCritical(lbl_805644C0.critical);
+            return 0;
+        }
+        p_drv->stat |= 2;
+    }
+    PF_exitCritical(lbl_805644C0.critical);
+    return 0;
+}
+
+/* fn_803EA788: PFVOL_mount */
+s32 fn_803EA788(s8 drv_char)
+{
+    char *p_vol;
+    s32 err;
+
+    p_vol = pfvol_get_volume_inl(drv_char);
+    PF_enterCritical(lbl_805644C0.critical);
+    err = pfvol_check_media(p_vol);
+    if (err != 0) {
+        PF_exitCritical(lbl_805644C0.critical);
+        lbl_805644C0.last_error = err;
+        *(s32 *)(p_vol + 0x1F80) = err;
+        return err;
+    }
+    if (!PFDRV_IsInserted(p_vol)) {
+        PF_exitCritical(lbl_805644C0.critical);
+        lbl_805644C0.last_error = 10;
+        *(s32 *)(p_vol + 0x1F80) = 10;
+        return 10;
+    }
+    if (*(u16 *)(p_vol + 0x1F8C) & 8) {
+        PF_exitCritical(lbl_805644C0.critical);
+        return 0;
+    }
+    err = pfvol_do_requested_mount(p_vol);
+    if (err != 0) {
+        PF_exitCritical(lbl_805644C0.critical);
+        lbl_805644C0.last_error = err;
+        *(s32 *)(p_vol + 0x1F80) = err;
+        return err;
+    }
+    PF_exitCritical(lbl_805644C0.critical);
+    return 0;
+}
+
+/* fn_803EAAE4: PFVOL_unmount */
+s32 fn_803EAAE4(s8 drv_char, u32 mode)
+{
+    char *p_vol;
+    s32 result;
+    s32 err;
+
+    result = 0;
+    p_vol = pfvol_get_volume_inl(drv_char);
+    if (!(*(u16 *)(p_vol + 0x1F8C) & 1)) {
+        lbl_805644C0.last_error = 10;
+        return 10;
+    }
+    PF_enterCritical(p_vol + 0x1F90);
+    err = pfvol_check_media(p_vol);
+    if (err != 0) {
+        PF_exitCritical(p_vol + 0x1F90);
+        lbl_805644C0.last_error = err;
+        *(s32 *)(p_vol + 0x1F80) = err;
+        return err;
+    }
+    if (!(*(u16 *)(p_vol + 0x1F8C) & 8)) {
+        PF_exitCritical(p_vol + 0x1F90);
+        return 0;
+    }
+    if (*(s32 *)(p_vol + 0x161C) != 0 || *(s32 *)(p_vol + 0x1620) != 0) {
+        result = 1;
+        lbl_805644C0.last_error = 0x13;
+        *(s32 *)(p_vol + 0x1F80) = 0x13;
+        if (!(mode & 1)) {
+            PF_exitCritical(p_vol + 0x1F90);
+            return 0x13;
+        }
+    }
+    err = fn_803E96F4(p_vol, mode);
+    if (err != 0 && result == 0) {
+        result = 1;
+        lbl_805644C0.last_error = err;
+        *(s32 *)(p_vol + 0x1F80) = err;
+        if (!(mode & 1))
+            result = err;
+    }
+    PF_exitCritical(p_vol + 0x1F90);
+    return result;
 }

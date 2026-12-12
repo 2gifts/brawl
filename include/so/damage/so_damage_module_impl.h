@@ -50,7 +50,7 @@ public:
     virtual float getDamage(u32 damageIndex);
     virtual float getReaction(u32 damageIndex);
     virtual float getPowerMax(u32 damageIndex);
-    virtual bool checkNoReaction(void*);
+    virtual bool checkNoReaction(const void*);
     virtual void setNoReactionModeStatus(float, float, int mode);
     virtual void setNoReactionMode2nd(float, float, int mode);
     virtual void resetNoReactionModeStatus();
@@ -128,7 +128,7 @@ public:
     virtual float getDamage(u32 damageIndex);
     virtual float getReaction(u32 damageIndex);
     virtual float getPowerMax(u32 damageIndex);
-    virtual bool checkNoReaction(void*);
+    virtual bool checkNoReaction(const void*);
     virtual void setNoReactionModeStatus(float, float, int mode);
     virtual void setNoReactionMode2nd(float, float, int mode);
     virtual void resetNoReactionModeStatus();
@@ -176,6 +176,6 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, soCollisionLog*);
     virtual void notifyEventCollisionHit2nd(soCollisionAttackModule*, soCollisionLog*, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool);
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 };
 static_assert(sizeof(soDamageModuleImpl) == 172, "Class is wrong size!");

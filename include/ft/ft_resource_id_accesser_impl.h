@@ -16,21 +16,21 @@ public:
         soResourceIdAccesser(false), m_moduleAccsr(acc) { }
     virtual ~ftResourceIdAccesserImpl() { }
     virtual u32 getTexResId() { return getMdlResId(); }
-    virtual u32 getMdlResId();
-    virtual u32 getAnmResId();
-    virtual u32 getBinResId();
-    virtual u32 getArchiveId() { return 0xFFFFFFFF; }
-    virtual u32 getEtcResId();
+    virtual u32 getMdlResId() const;
+    virtual u32 getAnmResId() const;
+    virtual u32 getBinResId() const;
+    virtual u32 getArchiveId() const { return 0xFFFFFFFF; }
+    virtual u32 getEtcResId() const;
     virtual u32 getMdlArchiveId();
     virtual u32 getTexArchiveId();
-    virtual u32 getAnmArchiveId();
-    virtual u32 getEtcArchiveId();
+    virtual u32 getAnmArchiveId() const;
+    virtual u32 getEtcArchiveId() const;
     virtual u32 getBinArchiveId();
     virtual u32 getKirbyResId(int fighterKind);
 
-    u32 getFinalResId();
-    u32 getEntryResId();
-    u32 getResultResId();
+    u32 getFinalResId() const;
+    u32 getEntryResId() const;
+    u32 getResultResId() const;
 };
 static_assert(sizeof(ftResourceIdAccesserImpl) == 0xC, "Class is the wrong size!");
 

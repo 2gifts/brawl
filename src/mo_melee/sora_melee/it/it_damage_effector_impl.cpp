@@ -2,13 +2,14 @@
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <it/item.h>
+#include <so/so_module_hyp.h>
 #include <types.h>
 
 // HYPOTHESIS: map name soDamageEffectorImpl::reqCommonEffectParam (static); it stays unnamed in sora_melee.
 extern "C" void fn_27_60CDC(float power, float reaction, float lr, float param0, float param1, float param2, float param3, float param4,
                             soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, soCollisionLog* collisionLog);
 
-// TODO: reqShake, reqUniqEffect, reqCommonEffect, reqQuake and the static initializer.
+// TODO: reqUniqEffect, reqCommonEffect and the static initializer.
 
 // The damage effector shared by the items (declared here: include/wn/wn_damage_effector_impl.h has the base class).
 class itDamageEffectorImpl : public soDamageEffectorImpl {
@@ -50,11 +51,28 @@ void itDamageEffectorImpl::reqQuake(float frameReaction, soModuleAccesser* modul
     }
 }
 
+void itDamageEffectorImpl::reqShake(soModuleAccesser* moduleAccesser, int situation, Vec2f* normal, soCollisionAttackData* attackData, int hitStopFrame) {
+    // HYPOTHESIS: items that use shake shake on the ground, with a fixed frame count unless the attack is a paralyze one.
+    if (dynamic_cast<BaseItem&>(moduleAccesser->getStageObject()).isUseShake()) {
+        int kind = situation == 0;
+        if (kind != -1) {
+            int frame;
+            if (attackData->m_attribute == soCollisionAttackData::Attribute_Paralyze) {
+                frame = hitStopFrame;
+            } else {
+                frame = soValueAccesser::getConstantFloat(moduleAccesser, 0x7E6, 0) + hitStopFrame * soValueAccesser::getConstantFloat(moduleAccesser, 0x7E5, 0);
+            }
+            getShakeModule(moduleAccesser).req(kind, frame, situation == 0, normal);
+        }
+    }
+}
+
 void itDamageEffectorImpl::reqStop() { }
 
 void itDamageEffectorImpl::reqDamageEffectParam(float damageAdd, float reaction, soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData) { }
 
 itDamageEffectorImpl::~itDamageEffectorImpl() { }
+
 
 // TODO: clean up, give variables real names
 namespace jj_2B2F3C {

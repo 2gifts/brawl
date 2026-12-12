@@ -74,8 +74,8 @@ gfCollectionIO::gfCollectionIO(Heaps::HeapType heap)
     m_fileName[0] = 0;
     m_request.m_kind = Kind_None;
     unkEC = 0;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     m_dsState = 0;
     m_sdChangeCount = 0;
     m_dsThread = nullptr;
@@ -246,8 +246,8 @@ bool gfCollectionIO::requestNewFileNameVF(int fileType) {
     if (!((g_GameGlobal->getEnableSaveLoad() >> 3) & 1)) {
         m_result = 8;
         m_isReady = true;
-        unkE8 = 0;
-        unkE4 = 0;
+        m_listCount = 0;
+        m_listData = 0;
         return true;
     }
     Request request;
@@ -268,8 +268,8 @@ bool gfCollectionIO::requestNewFileNameVF(int fileType) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -294,8 +294,8 @@ bool gfCollectionIO::requestNewFileNameSD(int fileType) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -305,8 +305,8 @@ bool gfCollectionIO::requestSaveVF(int fileType, const char* fileName, void* dat
     if (!((g_GameGlobal->getEnableSaveLoad() >> 3) & 1)) {
         m_result = 8;
         m_isReady = true;
-        unkE8 = 0;
-        unkE4 = 0;
+        m_listCount = 0;
+        m_listData = 0;
         return true;
     }
     Request request;
@@ -331,8 +331,8 @@ bool gfCollectionIO::requestSaveVF(int fileType, const char* fileName, void* dat
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -361,8 +361,8 @@ bool gfCollectionIO::requestSaveSD(int fileType, const char* fileName, void* dat
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -372,8 +372,8 @@ bool gfCollectionIO::requestLoadVF(int fileType, const char* fileName) {
     if (!((g_GameGlobal->getEnableSaveLoad() >> 3) & 1)) {
         m_result = 8;
         m_isReady = true;
-        unkE8 = 0;
-        unkE4 = 0;
+        m_listCount = 0;
+        m_listData = 0;
         return true;
     }
     Request request;
@@ -395,8 +395,8 @@ bool gfCollectionIO::requestLoadVF(int fileType, const char* fileName) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -422,8 +422,8 @@ bool gfCollectionIO::requestLoadSD(int fileType, const char* fileName) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -433,8 +433,8 @@ bool gfCollectionIO::requestListVF(int fileType) {
     if (!((g_GameGlobal->getEnableSaveLoad() >> 3) & 1)) {
         m_result = 8;
         m_isReady = true;
-        unkE8 = 0;
-        unkE4 = 0;
+        m_listCount = 0;
+        m_listData = 0;
         return true;
     }
     Request request;
@@ -454,8 +454,8 @@ bool gfCollectionIO::requestListVF(int fileType) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -479,8 +479,8 @@ bool gfCollectionIO::requestListSD(int fileType) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -490,8 +490,8 @@ bool gfCollectionIO::requestListCountVF(int fileType) {
     if (!((g_GameGlobal->getEnableSaveLoad() >> 3) & 1)) {
         m_result = 8;
         m_isReady = true;
-        unkE8 = 0;
-        unkE4 = 0;
+        m_listCount = 0;
+        m_listData = 0;
         return true;
     }
     Request request;
@@ -511,8 +511,8 @@ bool gfCollectionIO::requestListCountVF(int fileType) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -536,8 +536,8 @@ bool gfCollectionIO::requestListCountSD(int fileType) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -568,8 +568,8 @@ bool gfCollectionIO::requestSummaryVF(int fileType, const char* fileName) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -595,8 +595,8 @@ bool gfCollectionIO::requestSummarySD(int fileType, const char* fileName) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -627,8 +627,8 @@ bool gfCollectionIO::requestDeleteVF(int fileType, const char* fileName) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;
@@ -654,8 +654,8 @@ bool gfCollectionIO::requestDeleteSD(int fileType, const char* fileName) {
         return false;
     }
     m_isReady = false;
-    unkE4 = 0;
-    unkE8 = 0;
+    m_listData = 0;
+    m_listCount = 0;
     memcpy(&m_request, &request, sizeof(request));
     OSResumeThread(&m_thread->m_thread);
     return true;

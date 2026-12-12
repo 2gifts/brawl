@@ -100,9 +100,10 @@ void grGreenhillBreak::update(float deltaFrame) {
 // Finds the collision joint this object owns the first time it exists.
 void grGreenhillBreak::updateJoint(float deltaFrame) {
     if (m_joint == NULL) {
+        u32 jointNum;
         grCollision* collision = m_collision;
         if (collision != NULL) {
-            u16 jointNum = collision->m_jointLen;
+            jointNum = collision->m_jointLen;
             u32 i;
             grCollisionJoint* joint;
             for (i = 0; i != jointNum; i++) {
@@ -501,7 +502,7 @@ void grGreenhillBreak::setMotion(u32 animId, bool shouldLoop, bool force, float*
 // A fighter hit the piece: the damage wears the piece down, and while it is hit the dust effect is replayed.
 void grGreenhillBreak::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     float damageAdd = damage->unk4;
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
 
     unk170 -= damageAdd;
     if (unk170 < 0.0f) {

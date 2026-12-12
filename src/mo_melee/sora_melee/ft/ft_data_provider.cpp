@@ -622,3 +622,13 @@ extern "C" ftSlotManager* fn_27_144124()
 }
 }
 
+
+// Two header-level records {0xFF, 0} and {0xFF, 1} that every unit of this kind carries (see sc_prize_info).
+// HYPOTHESIS: their type and names; only the values are known.
+struct ftDataProviderEntry {
+    int m_id;
+    int m_flag;
+    ftDataProviderEntry(int id, int flag) : m_id(id), m_flag(flag) { }
+};
+static ftDataProviderEntry s_dataProviderEntry0(0xFF, 0);
+static ftDataProviderEntry s_dataProviderEntry1(0xFF, 1);

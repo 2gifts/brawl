@@ -284,9 +284,9 @@ bool soCollisionHitModuleImpl::isObserv(char unk1) {
     return unk1 == 6;
 }
 
-void soCollisionHitModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void soCollisionHitModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     // HYPOTHESIS: bit 31 of the word at +0xc of the status data keeps the hit state across the status change
-    if (!((soStatusDataView*)statusData)->m_keepHit) {
+    if (!((const soStatusDataView*)statusData)->m_keepHit) {
         resetStatusAll(0);
         setWhole(0, 0);
         setNoTeam(false);
@@ -421,15 +421,15 @@ static inline soCollisionHitGroup& getHitGroup(soArray<soCollisionHitGroup>* gro
     return groups->at(index);
 }
 
-int soCollisionHitModuleImpl::getWhole(u32 collisionHitGroupIndex) {
+int soCollisionHitModuleImpl::getWhole(u32 collisionHitGroupIndex) const {
     return getHitGroup(m_collisionHitGroupArray, collisionHitGroupIndex).getWhole();
 }
 
-int soCollisionHitModuleImpl::getGlobal(u32 collisionHitGroupIndex) {
+int soCollisionHitModuleImpl::getGlobal(u32 collisionHitGroupIndex) const {
     return getHitGroup(m_collisionHitGroupArray, collisionHitGroupIndex).getGlobal();
 }
 
-int soCollisionHitModuleImpl::getInvincibleFrameGlobal(u32 collisionHitGroupIndex) {
+int soCollisionHitModuleImpl::getInvincibleFrameGlobal(u32 collisionHitGroupIndex) const {
     return getHitGroup(m_collisionHitGroupArray, collisionHitGroupIndex).m_invincibleFrameGlobal;
 }
 

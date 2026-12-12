@@ -11,7 +11,7 @@ struct gfMemoryPoolLock {
     OSMutex* m_mutex;
     u8 m_locked : 8;
 
-    gfMemoryPoolLock(gfMemoryPool* pool) : m_mutex(&pool->m_mutex), m_locked(pool->m_useMutex) {
+    gfMemoryPoolLock(OSMutex* mutex, bool locked) : m_mutex(mutex), m_locked(locked) {
         if (m_locked) {
             OSLockMutex(m_mutex);
         }
@@ -67,10 +67,10 @@ static inline void freeChecked(void* ptr) {
                 OSReport("<<This memory block Already free>>\n");
                 OSReport("address: 0x%08x, %s(%d)\n", ptr, block->m_file, block->m_line);
             } else {
-                u32* words = reinterpret_cast<u32*>(reinterpret_cast<u32>(ptr) & ~0xF);
+                u8* dumpAddr = reinterpret_cast<u8*>(reinterpret_cast<u32>(ptr) & ~0xF);
                 OSReport("address: 0x%08x\n", ptr);
                 for (int i = 0; i < 2; i++) {
-                    u32* line = words + i * 4;
+                    u32* line = reinterpret_cast<u32*>(dumpAddr + i * 0x10);
                     OSReport("0x%08x: 0x%08x, 0x%08x, 0x%08x, 0x%08x\n", line, line[0], line[1], line[2], line[3]);
                 }
             }
@@ -120,21 +120,23 @@ gfMemoryPool::gfMemoryPool(const char* heapName, void* heapAddr, size_t size) {
 }
 
 void* gfMemoryPool::alloc(void* heapAddr, size_t size, int align) {
+    gfMemoryPoolLock lock(&static_cast<gfMemoryPool*>(heapAddr)->m_mutex, static_cast<gfMemoryPool*>(heapAddr)->m_useMutex);
+    void* result = NULL;
     gfMemoryPool* pool = static_cast<gfMemoryPool*>(heapAddr);
-    gfMemoryPoolLock lock(pool);
     if (size != 0) {
         if (align < 4) {
             align = 4;
         }
-        gfMemoryPoolBlock* prev = pool->m_blocks;
         u32 mask = ~(align - 1);
         u8 id = pool->m_id;
-        gfMemoryPoolBlock* block = prev->m_next;
+        gfMemoryPoolBlock* block = pool->m_blocks->m_next;
+        gfMemoryPoolBlock* prev = pool->m_blocks;
         for (;;) {
             if (block->m_size >= size + sizeof(gfMemoryPoolBlock)) {
+                gfMemoryPoolBlock* used;
                 u8* end = reinterpret_cast<u8*>(block) + block->m_size;
                 u8* ptr = reinterpret_cast<u8*>(reinterpret_cast<u32>(end - size) & mask);
-                gfMemoryPoolBlock* used = reinterpret_cast<gfMemoryPoolBlock*>(reinterpret_cast<u32>(ptr - sizeof(gfMemoryPoolBlock)) & mask);
+                used = reinterpret_cast<gfMemoryPoolBlock*>(mask & reinterpret_cast<u32>(ptr - sizeof(gfMemoryPoolBlock)));
                 if (used >= block) {
                     if (used == block) {
                         prev->m_next = block->m_next;
@@ -158,7 +160,8 @@ void* gfMemoryPool::alloc(void* heapAddr, size_t size, int align) {
                     pool->m_usage += used->m_size;
                     pool->m_peakUsage = pool->m_peakUsage < pool->m_usage ? pool->m_usage : pool->m_peakUsage;
                     pool->m_peakAllocCount = pool->m_peakAllocCount < pool->m_allocCount ? pool->m_allocCount : pool->m_peakAllocCount;
-                    return ptr;
+                    result = ptr;
+                    goto done;
                 }
             }
             gfMemoryPoolBlock* next = block->m_next;
@@ -206,7 +209,8 @@ void* gfMemoryPool::alloc(void* heapAddr, size_t size, int align) {
         OSReport("<<gfMemoryPool>> alloc failed halt\n");
         PPCHalt();
     }
-    return NULL;
+done:
+    return result;
 }
 
 void* gfMemoryPool::calloc(void* heapAddr, size_t size, int align) {
@@ -268,7 +272,7 @@ void gfMemoryPoolMemAllocatorFree(MEMAllocator* allocator, void* block) {
 }
 
 void gfMemoryPool::free(void* ptr) {
-    gfMemoryPoolLock lock(this);
+    gfMemoryPoolLock lock(&m_mutex, m_useMutex);
     if (ptr != NULL) {
         gfMemoryPoolBlock* next;
         u32 size;

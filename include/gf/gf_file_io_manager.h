@@ -18,15 +18,22 @@ struct gfFileIORequestPool {
 
 class gfFileIOManager {
 public:
-    char _0x0[4];
+    s32 m_state; // HYPOTHESIS: 1 once the manager is running
     gfThread* m_thread;
     gfFileIORequestQueue* m_queue1;
     gfFileIORequestQueue* m_queue2;
     gfFileIORequestPool* m_requestPool; // 0x10
-    char _0x14[2];
-    u16 unk16;
-    char _0x18[0x80];
+    // HYPOTHESIS: sync commands that arrived before their read request.
+    struct SyncCommand {
+        u8 command;
+        u8 unk1;
+        u16 value;
+    };
+    utQueue<SyncCommand, 32> m_syncCommands; // 0x14
     bool unk98 : 1;
+    bool m_isIdle : 1;   // HYPOTHESIS: 0x40, result of update
+    bool unk98_b5 : 1;   // HYPOTHESIS
+    bool unk98_b4 : 1;   // HYPOTHESIS
     u8 unk99[0x3];
 public:
     u32 getNumActiveRequests() { return m_queue1->getSize(); };

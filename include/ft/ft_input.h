@@ -51,6 +51,7 @@ public:
     Input* getInput();
     Input* getInputSub();
     int getType();
+    void setType(s8 type);
     void setCpuType(int cpuType);
     int getCpuType();
     void setCpuRank(s8 rank);

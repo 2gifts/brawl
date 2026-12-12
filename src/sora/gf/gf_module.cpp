@@ -4,6 +4,7 @@
 #include <gf/gf_memory_pool.h>
 #include <revolution/BASE/PPCArch.h>
 #include <revolution/OS/OSError.h>
+#include <revolution/OS/OSLink.h>
 
 struct OSImportInfo {
     u32 id;
@@ -69,6 +70,87 @@ bool gfModuleManager::isLoaded(const char* moduleName) {
 void gfModuleManager::setTempolaryLoadHeap(HeapType heapType) {
     m_loadHeapAddr = gfHeapManager::getHeap(heapType);
     m_loadHeap = heapType;
+}
+
+bool gfModuleManager::destroy(const char* moduleName) {
+    bool result = false;
+    gfModuleInfo* info = m_moduleInfos;
+    for (u32 i = 0; i < 16; i++, info++) {
+        if (strncmp(&info->m_moduleName, moduleName, 0x1F) == 0) {
+            if (info->m_refCount > 1) {
+                info->m_refCount--;
+            } else {
+                info->m_isBufferReady = false;
+                gfModule* module = info->m_module;
+                if (module != NULL) {
+                    if (!((module->m_flags >> 6) & 1)) {
+                        module->m_flags |= 0x40;
+                        reinterpret_cast<void (*)()>(module->m_header->epilogOffset)();
+                    }
+                    if (info->m_isAllocated) {
+                        module = info->m_module;
+                        if (module != NULL) {
+                            OSUnlink(module->m_header);
+                            delete module;
+                        }
+                    }
+                    info->m_module = NULL;
+                }
+                info->m_module = NULL;
+                info->m_heap = NULL;
+                info->m_buffer = 0;
+                info->m_fileHandle = gfFileIOHandle();
+                info->m_image = NULL;
+                info->m_isLinkRequested = false;
+                info->m_isRequested = info->m_isBufferReady = info->m_isLoaded = info->m_flag08 = false;
+                info->m_isAllocated = true;
+                info->m_moduleName = 0;
+                info->m_refCount = 0;
+            }
+            result = true;
+            break;
+        }
+    }
+    return result;
+}
+
+void gfModuleManager::removeModule(const char* moduleName) {
+    gfModuleInfo* info = m_moduleInfos;
+    for (u32 i = 0; i < 16; i++, info++) {
+        if (strncmp(&info->m_moduleName, moduleName, 0x1F) == 0) {
+            if (info->m_refCount > 1) {
+                info->m_refCount--;
+            } else {
+                info->m_isBufferReady = false;
+                gfModule* module = info->m_module;
+                if (module != NULL) {
+                    if (!((module->m_flags >> 6) & 1)) {
+                        module->m_flags |= 0x40;
+                        reinterpret_cast<void (*)()>(module->m_header->epilogOffset)();
+                    }
+                    if (info->m_isAllocated) {
+                        module = info->m_module;
+                        if (module != NULL) {
+                            OSUnlink(module->m_header);
+                            delete module;
+                        }
+                    }
+                    info->m_module = NULL;
+                }
+                info->m_module = NULL;
+                info->m_heap = NULL;
+                info->m_buffer = 0;
+                info->m_fileHandle = gfFileIOHandle();
+                info->m_image = NULL;
+                info->m_isLinkRequested = false;
+                info->m_isRequested = info->m_isBufferReady = info->m_isLoaded = info->m_flag08 = false;
+                info->m_isAllocated = true;
+                info->m_moduleName = 0;
+                info->m_refCount = 0;
+            }
+            break;
+        }
+    }
 }
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
@@ -267,13 +349,13 @@ extern "C" void* fn_80026828(void* output, gfModuleHeader* source) {
 
 // Returns the address of the first executable section (.text): the section table holds absolute addresses once the
 // module is linked (it then lies above the header), offsets from the header before that.
-// NONMATCHING: register allocation of the flag and the address
 u32 gfModuleHeader::getTextSectionAddr() {
-    bool linked = false;
-    u32 offset = sectionInfoOffset;
+    u32 secOffset;
     u32 addr = 0;
-    u32 num = numSections;
+    u32 offset = sectionInfoOffset;
     u32* section;
+    bool linked = false;
+    u32 num = numSections;
     if (reinterpret_cast<u32>(this) < offset) {
         linked = true;
         section = reinterpret_cast<u32*>(offset);
@@ -281,7 +363,7 @@ u32 gfModuleHeader::getTextSectionAddr() {
         section = reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + offset);
     }
     for (u32 i = 0; i < num; i++) {
-        u32 secOffset = section[0];
+        secOffset = section[0];
         if (secOffset & 1) {
             addr = secOffset & ~1;
             if (!linked) {

@@ -212,7 +212,7 @@ void grPlanktonAshibaLeft::onDamage(int index, soDamage* damage, soDamageAttacke
     stPlanktonData* data = static_cast<stPlanktonData*>(getStageData());
     if (data != NULL) {
         float amount = damage->unk4;
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         if (amount != 0.0f) {
             Vec3f next;
             next = getRot();

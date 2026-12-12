@@ -66,7 +66,8 @@ template <typename T>
 bool TextWriterBase<T>::CalcLineRectImpl(Rect* pRect, const T** ppStr,
                                          int len) {
     const T* pStrBegin = *ppStr;
-    const T* pStrEnd = pStrBegin + len;
+    // The shipped code advances by len * 2 even for char strings.
+    const T* pStrEnd = pStrBegin + len * sizeof(wchar_t);
     bool useLimit = mWidthLimit < NW4R_MATH_FLT_MAX;
 
     PrintContext<T> context = {
@@ -132,7 +133,7 @@ bool TextWriterBase<T>::CalcLineRectImpl(Rect* pRect, const T** ppStr,
             x = GetCursorX();
 
             if (oper == TagProcessorType::OPERATION_END_DRAW) {
-                *ppStr += len;
+                *ppStr += len * sizeof(wchar_t);
                 return false;
             }
 

@@ -16,7 +16,6 @@
 #include <st_palutena/st_palutena.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 
 // The grounds make their own model animation (the file comes from the stage) instead of the shared ones: it is built word by

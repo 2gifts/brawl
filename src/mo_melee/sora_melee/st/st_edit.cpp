@@ -1,3 +1,6 @@
+// MATCH-ONLY: the poke trainer start position uses the inline paired-single vector scale and fresh-register subtract.
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SUB_FRESH_REGS
 #include <ai/ai_mgr.h>
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_archive.h>
@@ -1572,6 +1575,28 @@ bool stEdit::createSpringBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
 
 extern u8 lbl_27_data_4B190[4][2];
 
+void stEdit::setPlayerStartRestartPos(float (*pos)[2]) {
+    u32 idx = 0;
+    for (int i = 0; i < 4; i++) {
+        float* p = pos[idx];
+        idx = (idx + (3 - i)) & 3;
+        Vec3f out;
+        out.m_y = 20.0f * p[1] + -19.5f;
+        out.m_x = 20.0f * p[0] + 10.0f;
+        out.m_z = 0.0f;
+        if (p[0] != p[0]) {
+            out.m_x = 0.0f;
+        }
+        if (p[1] != p[1]) {
+            out.m_y = 100.0f;
+        }
+        if ((u32)m_size == 1) {
+            out.m_y += 10.0f;
+        }
+        m_startPos[i] = out;
+    }
+}
+
 void stEdit::initStageBlocks() {
     memset(m_startPos, 0, 0x1A28);
     if (m_itemPos) {
@@ -1767,9 +1792,7 @@ void stEdit::getPokeTrainerStartPos(Vec3f* pos, u32 index) {
     Vec3f a = m_pokeTrainerPos[index * 2];
     Vec3f b = m_pokeTrainerPos[index * 2 + 1];
     float t = (float)index * 0.33333334f;
-    pos->m_x = (b.m_x - a.m_x) * t + a.m_x;
-    pos->m_y = (b.m_y - a.m_y) * t + a.m_y;
-    pos->m_z = (b.m_z - a.m_z) * t + a.m_z;
+    *pos = (b - a) * t + a;
 }
 
 void stEdit::getRandItemPos(Vec3f* pos) {
@@ -1778,16 +1801,13 @@ void stEdit::getRandItemPos(Vec3f* pos) {
         pos->m_y = 0.0f;
         pos->m_x = 0.0f;
     } else {
-        double r = randf();
-        u32 index = (u32)((double)(float)(int)m_itemPosCount * r);
+        float r = randf();
+        int count = m_itemPosCount;
         Vec3f a;
         Vec3f b;
-        getItemPos(&a, &b, index & 0xFF);
-        double t = randf();
-        double u = (float)(1.0 - t);
-        pos->m_x = (float)((double)b.m_x * t + (double)a.m_x * u);
-        pos->m_y = (float)((double)b.m_y * t + (double)a.m_y * u);
-        pos->m_z = (float)((double)b.m_z * t + (double)a.m_z * u);
+        getItemPos(&a, &b, (u8)(int)(count * r));
+        float t = randf();
+        Vec3fBlend(pos, &a, &b, t);
     }
 }
 
@@ -2207,4 +2227,3 @@ extern "C" void fn_27_23087C(void* arg0) {
     } while (i < 4);
 }
 }
-

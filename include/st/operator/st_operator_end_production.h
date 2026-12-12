@@ -19,6 +19,8 @@ public:
     bool unkA4;
 
     stOperatorEndProduction();
+    // HYPOTHESIS: name (the melee scene starts the production through it; it calls stOperator::requestStart).
+    void startOperator();
     virtual void processBegin();
     virtual ~stOperatorEndProduction();
 };

@@ -7,10 +7,19 @@
 
 class MuObject;
 class MuMsg;
-namespace nw4r { namespace g3d { class ScnGroup; } }
+namespace nw4r { namespace g3d { class ScnGroup; class ResFile; } }
 
 class IfCenter {
 public:
+    // HYPOTHESIS: an entry of the model tables of createModel: the models m_models[m_first..m_last) (one when m_last is
+    // not past m_first) are made from the model m_name with the draw priority m_prio.
+    struct ModelNamePrioTbl {
+        const char* m_name;
+        u8 m_first;
+        u8 m_last;
+        u8 m_prio;
+    };
+
     u8 m_timeDisp : 1;  // 0x00 HYPOTHESIS: set by startMelee with a time mode
     u8 unk0_40 : 1;  // 0x00
     u8 unk0_20 : 1; // 0x00
@@ -45,6 +54,7 @@ public:
     void main();
     void dispKumiteKills(int kills);
     virtual ~IfCenter();
+    void createModel(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFile* modeResFile, void* msgData, int mode);
     void setTimePos(int index);
     void removeCenterTime();
     void updateTimeInit();

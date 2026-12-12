@@ -111,60 +111,93 @@ void wnWarioBikeKineticTransactor::changeKinetic(
         wnKineticTransactor::changeKinetic(kineticType, pools, accesser);
         return;
     }
-    if (kineticType > 40) return;
-
-    wnWarioBikeKineticTransactor self = {};
     switch (kineticType) {
-    case 32: self.changeKineticSub(pools, accesser); break;
-    case 33: self.changeKineticSub1(pools, accesser); break;
-    case 34: self.changeKineticSub2(pools, accesser); break;
-    case 35: self.changeKineticSub3(pools, accesser); break;
-    case 36: self.changeKineticSub4(pools, accesser); break;
-    case 37: self.changeKineticSub5(pools, accesser); break;
-    case 38: self.changeKineticSub6(pools, accesser); break;
-    case 39: self.changeKineticSub7(pools, accesser); break;
-    case 40: self.changeKineticSub8(pools, accesser); break;
+    case 32: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub(pools, accesser);
+        break;
+    }
+    case 33: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub1(pools, accesser);
+        break;
+    }
+    case 34: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub2(pools, accesser);
+        break;
+    }
+    case 35: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub3(pools, accesser);
+        break;
+    }
+    case 36: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub4(pools, accesser);
+        break;
+    }
+    case 37: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub5(pools, accesser);
+        break;
+    }
+    case 38: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub6(pools, accesser);
+        break;
+    }
+    case 39: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub7(pools, accesser);
+        break;
+    }
+    case 40: {
+        wnWarioBikeKineticTransactor transactor = {};
+        transactor.changeKineticSub8(pools, accesser);
+        break;
+    }
     }
 }
 
 void wnWarioBikeKineticTransactor::changeKineticSub(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    accesser->getKineticModule().unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float brake = paramAccesser->getParamFloat(accesser, 4004, 0);
+    float target = paramAccesser->getParamFloat(accesser, 4003, 0);
     soKineticEnergyNormal* energy =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    float brake = soValueAccesser::getConstantFloat(accesser, 4004, 0);
-    float target = soValueAccesser::getConstantFloat(accesser, 4003, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f brakeVector(brake, 0.0f);
-    Vec2f targetVector(target, 0.0f);
-    Vec2f::copy(energy->m_accel, zero);
-    Vec2f::copy(energy->m_brake, brakeVector);
-    Vec2f::copy(energy->m_speedTarget, targetVector);
-    Vec2f::copy(energy->m_speedLimit, targetVector);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    energy->m_accel = Vec2f(0.0f, 0.0f);
+    energy->m_brake = Vec2f(brake, 0.0f);
+    energy->m_speedTarget = Vec2f(target, 0.0f);
+    energy->m_speedLimit = Vec2f(target, 0.0f);
     energy->enable();
 }
 
 void wnWarioBikeKineticTransactor::changeKineticSub1(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    soKineticModule& kinetic = accesser->getKineticModule();
+    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
+    kinetic.unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float brake = paramAccesser->getParamFloat(accesser, 4007, 0);
+    float gravityAcceleration = paramAccesser->getParamFloat(accesser, 4009, 0);
+    float target = paramAccesser->getParamFloat(accesser, 4006, 0);
+    float gravitySpeedLimit = paramAccesser->getParamFloat(accesser, 4010, 0);
     soKineticEnergyNormal* normal =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    wnKineticEnergyGravity* gravity =
-        static_cast<wnWarioBikeGravityPool&>(*pools).getSub().getInstanceAt(0);
-    Vec2f speed = accesser->getKineticModule().getSumSpeed(
-        soKineticEnergy::AttributeFlag(1));
-    float brake = soValueAccesser::getConstantFloat(accesser, 4007, 0);
-    float gravityAcceleration = soValueAccesser::getConstantFloat(accesser, 4009, 0);
-    float target = soValueAccesser::getConstantFloat(accesser, 4006, 0);
-    float gravitySpeedLimit = soValueAccesser::getConstantFloat(accesser, 4010, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f brakeVector(brake, 0.0f);
-    Vec2f targetVector(target, 0.0f);
-    Vec2f::copy(normal->m_speed, speed);
-    Vec2f::copy(normal->m_accel, zero);
-    Vec2f::copy(normal->m_brake, brakeVector);
-    Vec2f::copy(normal->m_speedTarget, targetVector);
-    Vec2f::copy(normal->m_speedLimit, targetVector);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    normal->m_speed = Vec2f(speed.m_x, 0.0f);
+    normal->m_accel = Vec2f(0.0f, 0.0f);
+    normal->m_brake = Vec2f(brake, 0.0f);
+    normal->m_speedTarget = Vec2f(target, 0.0f);
+    normal->m_speedLimit = Vec2f(target, 0.0f);
     normal->enable();
-    gravity->m_speedY = speed.m_x;
+    wnKineticEnergyGravity* gravity =
+        static_cast<wnWarioBikeGravityPool&>(*pools).getEnergy(soIntToType<1>());
+    gravity->m_speedY = speed.m_y;
     gravity->m_gravity = -gravityAcceleration;
     gravity->m_speedLimit = gravitySpeedLimit;
     gravity->enable();
@@ -172,75 +205,75 @@ void wnWarioBikeKineticTransactor::changeKineticSub1(
 
 void wnWarioBikeKineticTransactor::changeKineticSub2(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    accesser->getKineticModule().unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float value = paramAccesser->getParamFloat(accesser, 4003, 0);
     soKineticEnergyNormal* energy =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    float value = soValueAccesser::getConstantFloat(accesser, 4003, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f paired(value, value);
-    Vec2f::copy(energy->m_accel, zero);
-    Vec2f::copy(energy->m_brake, zero);
-    Vec2f::copy(energy->m_speedTarget, paired);
-    Vec2f::copy(energy->m_speedLimit, paired);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    energy->m_accel = Vec2f(0.0f, 0.0f);
+    energy->m_brake = Vec2f(0.0f, 0.0f);
+    energy->m_speedTarget = Vec2f(value, value);
+    energy->m_speedLimit = Vec2f(value, value);
     energy->enable();
 }
 
 void wnWarioBikeKineticTransactor::changeKineticSub3(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    accesser->getKineticModule().unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float value = paramAccesser->getParamFloat(accesser, 4027, 0);
+    float limit = paramAccesser->getParamFloat(accesser, 4003, 0);
     soKineticEnergyNormal* energy =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    float value = soValueAccesser::getConstantFloat(accesser, 4027, 0);
-    float limit = soValueAccesser::getConstantFloat(accesser, 4003, 0);
-    Vec2f acceleration(-value, 0.0f);
-    Vec2f brake(value, 0.0f);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f speedLimit(limit, 0.0f);
-    Vec2f::copy(energy->m_accel, acceleration);
-    Vec2f::copy(energy->m_brake, brake);
-    Vec2f::copy(energy->m_speedTarget, zero);
-    Vec2f::copy(energy->m_speedLimit, speedLimit);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    energy->m_accel = Vec2f(-value, 0.0f);
+    energy->m_brake = Vec2f(value, 0.0f);
+    energy->m_speedTarget = Vec2f(0.0f, 0.0f);
+    energy->m_speedLimit = Vec2f(limit, 0.0f);
     energy->enable();
 }
 
 void wnWarioBikeKineticTransactor::changeKineticSub4(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    accesser->getKineticModule().unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float brake = paramAccesser->getParamFloat(accesser, 4028, 0);
+    float limit = paramAccesser->getParamFloat(accesser, 4003, 0);
     soKineticEnergyNormal* energy =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    float brake = soValueAccesser::getConstantFloat(accesser, 4028, 0);
-    float limit = soValueAccesser::getConstantFloat(accesser, 4003, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f brakeVector(brake, 0.0f);
-    Vec2f limitVector(limit, 0.0f);
-    Vec2f::copy(energy->m_accel, zero);
-    Vec2f::copy(energy->m_brake, brakeVector);
-    Vec2f::copy(energy->m_speedTarget, zero);
-    Vec2f::copy(energy->m_speedLimit, limitVector);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    energy->m_accel = Vec2f(0.0f, 0.0f);
+    energy->m_brake = Vec2f(brake, 0.0f);
+    energy->m_speedTarget = Vec2f(0.0f, 0.0f);
+    energy->m_speedLimit = Vec2f(limit, 0.0f);
     energy->enable();
 }
 
 void wnWarioBikeKineticTransactor::changeKineticSub5(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    soKineticModule& kinetic = accesser->getKineticModule();
+    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
+    kinetic.unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float brake = paramAccesser->getParamFloat(accesser, 4029, 0);
+    float gravityAcceleration = paramAccesser->getParamFloat(accesser, 4009, 0);
+    // The original queries parameter 4008 and discards its result.
+    paramAccesser->getParamFloat(accesser, 4008, 0);
+    float limit = paramAccesser->getParamFloat(accesser, 4006, 0);
+    float gravitySpeedLimit = paramAccesser->getParamFloat(accesser, 4010, 0);
     soKineticEnergyNormal* normal =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    wnKineticEnergyGravity* gravity =
-        static_cast<wnWarioBikeGravityPool&>(*pools).getSub().getInstanceAt(0);
-    Vec2f speed = accesser->getKineticModule().getSumSpeed(
-        soKineticEnergy::AttributeFlag(1));
-    float brake = soValueAccesser::getConstantFloat(accesser, 4029, 0);
-    float gravityAcceleration = soValueAccesser::getConstantFloat(accesser, 4009, 0);
-    // HYPOTHESIS: the native queries constant 4008 and discards its result (the function scores lower without the call).
-    soValueAccesser::getConstantFloat(accesser, 4008, 0);
-    float limit = soValueAccesser::getConstantFloat(accesser, 4006, 0);
-    float gravitySpeedLimit = soValueAccesser::getConstantFloat(accesser, 4010, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f brakeVector(brake, 0.0f);
-    Vec2f limitVector(limit, 0.0f);
-    Vec2f::copy(normal->m_speed, speed);
-    Vec2f::copy(normal->m_accel, zero);
-    Vec2f::copy(normal->m_brake, brakeVector);
-    Vec2f::copy(normal->m_speedTarget, zero);
-    Vec2f::copy(normal->m_speedLimit, limitVector);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    normal->m_speed = Vec2f(speed.m_x, 0.0f);
+    normal->m_accel = Vec2f(0.0f, 0.0f);
+    normal->m_brake = Vec2f(brake, 0.0f);
+    normal->m_speedTarget = Vec2f(0.0f, 0.0f);
+    normal->m_speedLimit = Vec2f(limit, 0.0f);
     normal->enable();
-    gravity->m_speedY = speed.m_x;
+    wnKineticEnergyGravity* gravity =
+        static_cast<wnWarioBikeGravityPool&>(*pools).getEnergy(soIntToType<1>());
+    gravity->m_speedY = speed.m_y;
     gravity->m_gravity = -gravityAcceleration;
     gravity->m_speedLimit = gravitySpeedLimit;
     gravity->enable();
@@ -248,45 +281,45 @@ void wnWarioBikeKineticTransactor::changeKineticSub5(
 
 void wnWarioBikeKineticTransactor::changeKineticSub6(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    soKineticModule& kinetic = accesser->getKineticModule();
+    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
+    kinetic.unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float brake = paramAccesser->getParamFloat(accesser, 4028, 0);
+    float target = paramAccesser->getParamFloat(accesser, 4003, 0);
     soKineticEnergyNormal* normal =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    Vec2f speed = accesser->getKineticModule().getSumSpeed(
-        soKineticEnergy::AttributeFlag(1));
-    float brake = soValueAccesser::getConstantFloat(accesser, 4028, 0);
-    float target = soValueAccesser::getConstantFloat(accesser, 4003, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f brakeVector(brake, 0.0f);
-    Vec2f targetVector(target, 0.0f);
-    Vec2f::copy(normal->m_speed, speed);
-    Vec2f::copy(normal->m_accel, zero);
-    Vec2f::copy(normal->m_brake, brakeVector);
-    Vec2f::copy(normal->m_speedTarget, targetVector);
-    Vec2f::copy(normal->m_speedLimit, targetVector);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    normal->m_speed = Vec2f(speed.m_x, 0.0f);
+    normal->m_accel = Vec2f(0.0f, 0.0f);
+    normal->m_brake = Vec2f(brake, 0.0f);
+    normal->m_speedTarget = Vec2f(target, 0.0f);
+    normal->m_speedLimit = Vec2f(target, 0.0f);
     normal->enable();
 }
 
 void wnWarioBikeKineticTransactor::changeKineticSub7(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    soKineticModule& kinetic = accesser->getKineticModule();
+    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
+    kinetic.unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float brake = paramAccesser->getParamFloat(accesser, 4029, 0);
+    float gravityAcceleration = paramAccesser->getParamFloat(accesser, 4009, 0);
+    float target = paramAccesser->getParamFloat(accesser, 4006, 0);
+    float gravitySpeedLimit = paramAccesser->getParamFloat(accesser, 4010, 0);
     soKineticEnergyNormal* normal =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    wnKineticEnergyGravity* gravity =
-        static_cast<wnWarioBikeGravityPool&>(*pools).getSub().getInstanceAt(0);
-    Vec2f speed = accesser->getKineticModule().getSumSpeed(
-        soKineticEnergy::AttributeFlag(1));
-    float brake = soValueAccesser::getConstantFloat(accesser, 4029, 0);
-    float gravityAcceleration = soValueAccesser::getConstantFloat(accesser, 4009, 0);
-    float limit = soValueAccesser::getConstantFloat(accesser, 4006, 0);
-    float gravitySpeedLimit = soValueAccesser::getConstantFloat(accesser, 4010, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f brakeVector(brake, 0.0f);
-    Vec2f limitVector(limit, 0.0f);
-    Vec2f::copy(normal->m_speed, speed);
-    Vec2f::copy(normal->m_accel, zero);
-    Vec2f::copy(normal->m_brake, brakeVector);
-    Vec2f::copy(normal->m_speedTarget, zero);
-    Vec2f::copy(normal->m_speedLimit, limitVector);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    normal->m_speed = Vec2f(speed.m_x, 0.0f);
+    normal->m_accel = Vec2f(0.0f, 0.0f);
+    normal->m_brake = Vec2f(brake, 0.0f);
+    normal->m_speedTarget = Vec2f(target, 0.0f);
+    normal->m_speedLimit = Vec2f(target, 0.0f);
     normal->enable();
-    gravity->m_speedY = speed.m_x;
+    wnKineticEnergyGravity* gravity =
+        static_cast<wnWarioBikeGravityPool&>(*pools).getEnergy(soIntToType<1>());
+    gravity->m_speedY = speed.m_y;
     gravity->m_gravity = -gravityAcceleration;
     gravity->m_speedLimit = gravitySpeedLimit;
     gravity->enable();
@@ -294,26 +327,26 @@ void wnWarioBikeKineticTransactor::changeKineticSub7(
 
 void wnWarioBikeKineticTransactor::changeKineticSub8(
     wnWarioBikeKineticPools* pools, soModuleAccesser* accesser) {
+    soKineticModule& kinetic = accesser->getKineticModule();
+    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1));
+    kinetic.unableEnergyAll();
+    soParamAccesser* paramAccesser =
+        static_cast<soParamAccesser*>(accesser->getWorkManageModule().getParamAccesser());
+    float brake = paramAccesser->getParamFloat(accesser, 4029, 0);
+    float gravityAcceleration = paramAccesser->getParamFloat(accesser, 4009, 0);
+    float limit = paramAccesser->getParamFloat(accesser, 4006, 0);
+    float gravitySpeedLimit = paramAccesser->getParamFloat(accesser, 4010, 0);
     soKineticEnergyNormal* normal =
-        static_cast<wnWarioBikeNormal0Pool&>(*pools).getSub().getInstanceAt(0);
-    wnKineticEnergyGravity* gravity =
-        static_cast<wnWarioBikeGravityPool&>(*pools).getSub().getInstanceAt(0);
-    Vec2f speed = accesser->getKineticModule().getSumSpeed(
-        soKineticEnergy::AttributeFlag(1));
-    float brake = soValueAccesser::getConstantFloat(accesser, 4029, 0);
-    float gravityAcceleration = soValueAccesser::getConstantFloat(accesser, 4009, 0);
-    float limit = soValueAccesser::getConstantFloat(accesser, 4006, 0);
-    float gravitySpeedLimit = soValueAccesser::getConstantFloat(accesser, 4010, 0);
-    Vec2f zero(0.0f, 0.0f);
-    Vec2f brakeVector(brake, 0.0f);
-    Vec2f limitVector(limit, 0.0f);
-    Vec2f::copy(normal->m_speed, speed);
-    Vec2f::copy(normal->m_accel, zero);
-    Vec2f::copy(normal->m_brake, brakeVector);
-    Vec2f::copy(normal->m_speedTarget, zero);
-    Vec2f::copy(normal->m_speedLimit, limitVector);
+        static_cast<wnWarioBikeNormal0Pool&>(*pools).getEnergy(soIntToType<0>());
+    normal->m_speed = Vec2f(speed.m_x, 0.0f);
+    normal->m_accel = Vec2f(0.0f, 0.0f);
+    normal->m_brake = Vec2f(brake, 0.0f);
+    normal->m_speedTarget = Vec2f(0.0f, 0.0f);
+    normal->m_speedLimit = Vec2f(limit, 0.0f);
     normal->enable();
-    gravity->m_speedY = speed.m_x;
+    wnKineticEnergyGravity* gravity =
+        static_cast<wnWarioBikeGravityPool&>(*pools).getEnergy(soIntToType<1>());
+    gravity->m_speedY = speed.m_y;
     gravity->m_gravity = -gravityAcceleration;
     gravity->m_speedLimit = gravitySpeedLimit;
     gravity->enable();
@@ -325,8 +358,9 @@ float wnWarioBikeKineticTransactor::ABS(float value) {
 
 void wnWarioBikeKineticTransactor::updateEnergy1(
     wnKineticEnergyGravity* energy, soModuleAccesser* accesser) {
-    if (energy->isEnable() == true && energy->isSuspend() == false)
-        energy->updateEnergy(accesser);
+    if (!energy->isEnable() || energy->isSuspend() == true)
+        return;
+    energy->updateEnergy(accesser);
 }
 
 
@@ -555,22 +589,6 @@ void wnWarioBike::activate(int founderTaskId, int riderTaskId, int resourceId,
     m_moduleAccesser->getDamageModule().setNoReactionModePerfect(true);
     m_moduleAccesser->getGroundModule().setEventToGround(true, 0);
 }
-
-// The energy pools of the bike's kinetic mediator, innermost first; their destructors call each other out of line.
-#pragma dont_inline on
-template class soKineticEnergyHolder<soKineticEnergyNormal, soTypeListNullType, soKineticEnergyInitInfo<0, 1> >;
-template class soInstancePoolSub<wnWarioBikeNormal0Info, soTypeListNullType>;
-template class soInstancePool<wnWarioBikeNormal0Info, soInstancePoolRoot, soTypeListNullType, 0>;
-template class soLineInvertHierarchy<soTypeList<wnWarioBikeNormal0Info, soTypeListNullType>, soInstancePool, soInstancePoolRoot>;
-template class soKineticEnergyHolder<wnKineticEnergyGravity, soTypeListNullType, soKineticEnergyInitInfo<1, 1> >;
-template class soInstancePoolSub<wnWarioBikeGravityInfo, soTypeListNullType>;
-template class soInstancePool<wnWarioBikeGravityInfo, soLineInvertHierarchy<soTypeList<wnWarioBikeNormal0Info, soTypeListNullType>, soInstancePool, soInstancePoolRoot>, soTypeListNullType, 1>;
-template class soLineInvertHierarchy<soTypeList<wnWarioBikeNormal0Info, soTypeList<wnWarioBikeGravityInfo, soTypeListNullType> >, soInstancePool, soInstancePoolRoot>;
-template class soKineticEnergyHolder<soKineticEnergyNormal, soTypeListNullType, soKineticEnergyInitInfo<2, 1> >;
-template class soInstancePoolSub<wnWarioBikeNormal2Info, soTypeListNullType>;
-template class soInstancePool<wnWarioBikeNormal2Info, soLineInvertHierarchy<soTypeList<wnWarioBikeNormal0Info, soTypeList<wnWarioBikeGravityInfo, soTypeListNullType> >, soInstancePool, soInstancePoolRoot>, soTypeListNullType, 2>;
-template class soLineInvertHierarchy<soTypeList<wnWarioBikeNormal0Info, soTypeList<wnWarioBikeGravityInfo, soTypeList<wnWarioBikeNormal2Info, soTypeListNullType> > >, soInstancePool, soInstancePoolRoot>;
-#pragma dont_inline off
 
 // TODO: clean up, give variables real names
 namespace jj_F3F8 {

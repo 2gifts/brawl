@@ -42,14 +42,12 @@ mo_stage/st_fzero/gr_fzero_ashiba.cpp:
 
 mo_stage/st_fzero/gr_fzero_car.cpp:
 	.text       start:0x00006F70 end:0x0000CAF0
-	.rodata     start:0x00000118 end:0x000001BC
+	.rodata     start:0x00000118 end:0x00000168
 	.data       start:0x00001E00 end:0x000034E0
 
 mo_stage/st_fzero/gr_fzero_wall.cpp:
-	.text       start:0x0000CAF0 end:0x0000D2D4
-
-mo_stage/st_fzero/gr_fzero_attack.cpp:
-	.text       start:0x0000D2D4 end:0x0000E800
+	.text       start:0x0000CAF0 end:0x0000E800
+	.rodata     start:0x00000168 end:0x000001BC
 	.data       start:0x000034E0 end:0x00003C48
 
 mo_stage/mo_stage.cpp:

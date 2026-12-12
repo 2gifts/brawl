@@ -12,12 +12,6 @@
 #endif
 #ifdef FT_POKETRAINER_MAIN_ICE_DODGE_5
 #endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_6
-#endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_7
-#endif
-#ifdef FT_POKETRAINER_MAIN_ICE_DODGE_8
-#endif
 // The trainer's long animation-command override puts an extra Fighter virtual before getOwner.
 #define FT_FIGHTER_ANIMCMD_LONG
 #define FT_POKETRAINER_DISGUISE_PUSH_RANGE
@@ -75,6 +69,10 @@ template void soAnimCmdControlUnitBuilderDisguise<soAnimCmdControlUnitBuildConfi
 #include <st/stage.h>
 #include <types.h>
 #include <so/templates/so_array_value_wnPokeTrainerMBall_BallInfo.h>
+#ifdef FT_POKETRAINER_KINETIC_ENERGY_DTOR_INLINE // BYTES: the kinetic pool destructors of the 384EEC text range inline it
+inline soKineticEnergy::~soKineticEnergy() { }
+inline ftKineticEnergyController::~ftKineticEnergyController() { }
+#endif
 
 #define FT_NOINLINE_SKIP_SHARED_DEFS
 #define FT_BC ftPokeTrainerBuildConfig
@@ -560,7 +558,7 @@ struct ftPokeTrainerLinkEvent : soLinkEventArgs {
     ftPokeTrainerLinkEvent(int kind) : soLinkEventArgs(kind) { }
 };
 
-bool ftPokeTrainer::isExistAdvFollowEffect() {
+bool ftPokeTrainer::isExistAdvFollowEffect() const {
     soModuleAccesser* acc = m_moduleAccesser;
     return acc->getWorkManageModule().getInt(Work_Int_TrainerEffect) != 0;
 }
@@ -591,7 +589,7 @@ inline void ftPokeTrainer::sendPartnerPosEvents() {
 // owner still has more than one Pokemon the entry observers are asked where the next one should appear (and the trainer plays
 // the throw motion), otherwise the trainer just stays in the wait motion. Entering 0x119 re-rolls the idle timer. The camera is
 // only told to frame the trainer in the statuses where the Pokemon is being chosen.
-void ftPokeTrainer::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftPokeTrainer::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     if ((u32)(statusKind - 0x123) <= 1) {
         Vec3f requestPos;
         float requestLr;

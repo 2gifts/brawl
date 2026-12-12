@@ -10,7 +10,14 @@
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
 unsigned char lbl_8049ECF8[0x10] __attribute__((aligned(8))) = { 0 };
-OSMutex lbl_8049ED08 __attribute__((aligned(8)));
+// gfMutex is identified by the global object's registered destructor.
+class gfMutex {
+public:
+    gfMutex() { OSInitMutex(&m_mutex); }
+    ~gfMutex();
+    OSMutex m_mutex;
+};
+gfMutex lbl_8049ED08 __attribute__((aligned(8)));
 
 // HYPOTHESIS: leading .data block; nothing in these functions reads it, but it is the string-pool base.
 char lbl_80461390[0x6C] = "SeBQcoBRMEYxbDhcvtAQ0001079d0000520f10000000069107d7smashbrosxwii";
@@ -68,7 +75,7 @@ bool nteSBS::startupSBS(DWCAccUserData* userData, const char* gameName, const ch
     if (_fInitialized)
         return true;
     {
-        nteSBSLock lock(&lbl_8049ED08);
+        nteSBSLock lock(&lbl_8049ED08.m_mutex);
         if (SBS_Init(gameName, 0x67A, secretKey, userData, param) != 0)
             return false;
         unk49 = true;
@@ -93,7 +100,7 @@ bool nteSBS::finishSBS() {
     }
     OSReport("finishSBS Call SBS_ShutdownAsync()\n");
     {
-        nteSBSLock lock(&lbl_8049ED08);
+        nteSBSLock lock(&lbl_8049ED08.m_mutex);
         unk49 = false;
         SBS_ShutdownAsync();
     }
@@ -112,7 +119,7 @@ bool nteSBS::download(void* buf, int size, DWCDate* date, DWCTime* time) {
     if (isNowInProgress())
         return false;
     {
-        nteSBSLock lock(&lbl_8049ED08);
+        nteSBSLock lock(&lbl_8049ED08.m_mutex);
         if (SBS_GetWatchingDataAsync(buf, size, date, time) != 0) {
             s32 type;
             s32 err;
@@ -149,7 +156,7 @@ bool nteSBS::downloadWinCount(void* out) {
     if (isNowInProgress())
         return false;
     {
-        nteSBSLock lock(&lbl_8049ED08);
+        nteSBSLock lock(&lbl_8049ED08.m_mutex);
         if (SBS_GetWinCountAsync(out) != 0) {
             s32 type;
             s32 err;
@@ -183,7 +190,7 @@ bool nteSBS::downloadWinCount(void* out) {
 void nteSBS::cancel() {
     OSReport("nteSBS::cancel\n");
     if (_fInitialized == true && unk49 == true && isNowInProgress()) {
-        nteSBSLock lock(&lbl_8049ED08);
+        nteSBSLock lock(&lbl_8049ED08.m_mutex);
         OSReport("nteSBS::CancelRequest\n");
         SBS_CancelRequest();
     } else {
@@ -247,7 +254,7 @@ s64 nteSBS::getTime() {
     DWCDate date;
     DWCTime time;
     {
-        nteSBSLock lock(&lbl_8049ED08);
+        nteSBSLock lock(&lbl_8049ED08.m_mutex);
         SBS_GetServerTime(&date, &time);
     }
     return cnvTime(&date, &time);
@@ -271,7 +278,7 @@ bool nteSBS::upload(int kind, const void* data, int size) {
     if (kind == 0)
         battleInfo = unk60;
     {
-        nteSBSLock lock(&lbl_8049ED08);
+        nteSBSLock lock(&lbl_8049ED08.m_mutex);
         if (SBS_PostDataAsync(kind, data, size, battleInfo) != 0) {
             s32 type;
             s32 error;
@@ -336,9 +343,9 @@ extern s32 lbl_805A03EC;
 extern s32 lbl_805A03F0;
 extern s32 lbl_805A03F4;
 extern char lbl_80461390[];
-s32 fn_801DEDC4(OSMutex* m);
-s32 fn_80358CD4(void);
-void fn_803359CC(void);
+
+s32 SBS_Process(void);
+void DWC_ShutdownGHTTP(void);
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
@@ -348,13 +355,13 @@ extern "C" void fn_80152338(Self* self) {
     s32 errorCode;
     if (self->state40 == 1) {
         s32 r28 = 0;
-        if (fn_801DEDC4(&lbl_8049EC30) != 0) {
+        if (OSTryLockMutex(&lbl_8049EC30) != 0) {
             Guard guard;
             Guard* p = &guard;
             p->flag = 1;
             p->mutex = &lbl_8049ED08;
             if (p->flag != 0) OSLockMutex(p->mutex);
-            s32 r30 = fn_80358CD4();
+            s32 r30 = SBS_Process();
             if (p->flag != 0) OSUnlockMutex(p->mutex);
             OSUnlockMutex(&lbl_8049EC30);
 
@@ -363,7 +370,7 @@ extern "C" void fn_80152338(Self* self) {
                 if (r30 == 4) {
                     OSReport(base + 0x16C);
                     OSReport(base + 0x1B4);
-                    fn_803359CC();
+                    DWC_ShutdownGHTTP();
                     self->flag48 = 0;
                     OSReport(base + 0x1E8);
                     break;

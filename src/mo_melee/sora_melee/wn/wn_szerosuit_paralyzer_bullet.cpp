@@ -9,6 +9,7 @@
 #define SO_BUILD_DATA_SLOPE_LIMIT_EXTERNAL // the build data's default slope limit is not emitted here (no 20.0 in the unit's pool)
 #define FT_MODULE_BUILDER
 #define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the weak anim cmd sub builder constructor is emitted after the module builders
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode (wn/zelda/wn_zelda_lighting_bow.h)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -38,6 +39,10 @@ inline soResourceIdAccesser::~soResourceIdAccesser() { }
 // Registers the Zero Suit paralyzer bullet article class (kind 64) in the class info table during static initialization.
 wnClassInfoImpl<64, wnSZerosuitParalyzerBullet, wnSZerosuitParalyzerBulletData> g_wnSZerosuitParalyzerBulletClassInfo;
 
+// BYTES: the original emits the weapon builder destructor right after the article constructor, before the destructors it
+// calls (the explicit instantiation fixes its point of instantiation, as in the Peach Toad unit).
+template wnWeaponBuilder<wnSZerosuitParalyzerBulletModuleAccesserBuildConfig>::~wnWeaponBuilder();
+
 wnSZerosuitParalyzerBullet::wnSZerosuitParalyzerBullet(s32 articleId, const wnArticleBuildInfo& info,
                                                        const wnSZerosuitParalyzerBulletData* data) :
     wnWeaponBuilder<wnSZerosuitParalyzerBulletModuleAccesserBuildConfig>(
@@ -50,14 +55,21 @@ wnSZerosuitParalyzerBullet::wnSZerosuitParalyzerBullet(s32 articleId, const wnAr
     Weapon::deactivate(false);
 }
 
-// The unit keeps the weak constructor of its status builder.
-template soStatusModuleBuilder<wnSZerosuitParalyzerBulletModuleAccesserBuildConfig::StatusModuleBuildConfig>::soStatusModuleBuilder(
-    soModuleAccesser*, const soStatusData*, void*);
-
+// TODO(link): every function is exact and the weak function order matches the original except the status module builder
+// destructor (0x18C): the original emits it right after the weapon builder destructor, here it follows the status constructor.
 inline wnSZerosuitParalyzerBulletParamAccesser::~wnSZerosuitParalyzerBulletParamAccesser() { }
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSZerosuitParalyzerBulletModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+template <>
+wnAnimCmdModuleSubBuilder<wnSZerosuitParalyzerBulletModuleAccesserBuildConfig::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 
 void wnSZerosuitParalyzerBullet::activate(int founderTaskId, int team, const Vec3f& position, bool fullCharge, float lr) {
     wnActivateDesc desc(founderTaskId, 0xFFFF, 0xFFFF, 0xFFFF, -1, -1, 0, 0, position, lr, team, 0, 2, 0x80, 0, 0x35F, 0);

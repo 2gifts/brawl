@@ -272,13 +272,13 @@ int muSnapShotTask::dispThumbnail(MuObject* object, void* summary) {
     return 0;
 }
 
-int muSnapShotTask::getNumPanel(int media) {
+int muSnapShotTask::getNumPanel(int media) const {
     Work* work = getWork();
     u8 extra = work->m_extraPanel;
     return extra + getNumPic(media);
 }
 
-int muSnapShotTask::getNumPic(int media) {
+int muSnapShotTask::getNumPic(int media) const {
     return m_work->m_media[media].m_numPic;
 }
 
@@ -286,7 +286,7 @@ muCollectionFileName muSnapShotTask::getFileHandle(int index) {
     return muCollectionFileName(m_work->m_media[m_work->m_curMedia].m_names, index);
 }
 
-u32 muSnapShotTask::getCurFileID() {
+u32 muSnapShotTask::getCurFileID() const {
     Work* work = getWork();
     u32 count = work->m_extraPanel != 0 ? work->m_numFiles - 1 : work->m_numFiles;
     return count < getNumPic(work->m_curMedia) ? count : 0x80000000;

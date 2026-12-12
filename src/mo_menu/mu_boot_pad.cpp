@@ -32,21 +32,13 @@ static inline u32 isStartPressed(const gfPadStatus* pad) {
 }
 
 bool muBootPad::isPressStartButton() {
-    gfPadStatus* pad = m_pad;
-    for (int i = 0; i < 2; i++) {
-        if (isStartPressed(&pad[0]) == 1) {
+    for (int i = 0; i < 4; i++) {
+        if (isStartPressed(&m_pad[i]) == 1) {
             return true;
         }
-        if (isStartPressed(&pad[4]) == 1) {
+        if (isStartPressed(&m_pad2[i]) == 1) {
             return true;
         }
-        if (isStartPressed(&pad[1]) == 1) {
-            return true;
-        }
-        if (isStartPressed(&pad[5]) == 1) {
-            return true;
-        }
-        pad += 2;
     }
     return false;
 }
@@ -183,21 +175,15 @@ bool muBootPad::isPressBootSkipButton1(const gfPadStatus* pad) {
 
 // Whether any pad pressed one of the buttons of the mask in this frame.
 bool muBootPad::isOnEdge(u32 mask) {
-    gfPadStatus* pad = m_pad;
-    for (int i = 0; i < 2; i++) {
-        if (pad[0].m_buttonsPressedThisFrame.bits & mask) {
+    for (int i = 0; i < 4; i++) {
+        u32 buttons = m_pad[i].m_buttonsPressedThisFrame.bits;
+        if (buttons & mask) {
             return true;
         }
-        if (pad[4].m_buttonsPressedThisFrame.bits & mask) {
+        buttons = m_pad2[i].m_buttonsPressedThisFrame.bits;
+        if (buttons & mask) {
             return true;
         }
-        if (pad[1].m_buttonsPressedThisFrame.bits & mask) {
-            return true;
-        }
-        if (pad[5].m_buttonsPressedThisFrame.bits & mask) {
-            return true;
-        }
-        pad += 2;
     }
     return false;
 }

@@ -3,6 +3,11 @@
 
 #include <mu/adv/mu_adv_saveload.h>
 
+extern "C" {
+extern const char lbl_40_data_17DC0[];
+void loadMenuSound__6muMenuFv();
+}
+
 inline muRecorder::Data::~Data() { reset(0); }
 
 void muAdvSaveLoadTask::update() {
@@ -13,6 +18,25 @@ void muAdvSaveLoadTask::update() {
 
 muAdvSaveLoadTask::SaveBox::SaveBox() {}
 muAdvSaveLoadTask::SaveBox::~SaveBox() {}
+
+void muAdvSaveLoadTask::loadResource() {
+    Heaps::HeapType firstHeap = unk1B0;
+    const char* path = lbl_40_data_17DC0 + 0x50;
+    unk1448[0].request(path, firstHeap, 0);
+    path = lbl_40_data_17DC0 + 0x68;
+    unk1448[1].request(path, unk1B0, 0);
+    path = lbl_40_data_17DC0 + 0x90;
+    unk1448[2].request(path, unk1B0, 0);
+    path = lbl_40_data_17DC0 + 0xB0;
+    unk1448[3].request(path, unk1B0, 0);
+    utility::AutoFile* messageFile = &unk1518;
+    messageFile->request(lbl_40_data_17DC0 + 0xD0, unk1B0, 0);
+    path = lbl_40_data_17DC0 + 0xF0;
+    unk1530.request(path, unk1B0, 0);
+    path = lbl_40_data_17DC0 + 0x10C;
+    unk1548.request(path, unk1B0, 0);
+    loadMenuSound__6muMenuFv();
+}
 
 void muAdvSaveLoadTask::moveScrollCore(int amount) {
     int maximum = unk1BC - 3;
@@ -110,11 +134,6 @@ struct CopiedMatAccess {
     u32 data[13];
 };
 
-struct Model {
-    u8 pad[0xC];
-    void* scn;
-};
-
 extern "C" {
 void __ct__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFPQ34nw4r3g3d6ScnMdlUl(
     void*, void*, u32);
@@ -125,10 +144,10 @@ void GXGetChanMatColor__Q34nw4r3g3d10ResMatChanCF12_GXChannelIDP8_GXColor(void*,
 void GXSetChanMatColor__Q34nw4r3g3d10ResMatChanF12_GXChannelID8_GXColor(void*, u32, GXColor);
 }
 
-extern "C" void fn_40_42DF8(Model* self, u32 index, s32 alpha) {
+extern "C" void fn_40_42DF8(MuObject* self, u32 index, s32 alpha) {
     CopiedMatAccess access;
     __ct__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFPQ34nw4r3g3d6ScnMdlUl(
-        &access, self->scn, index);
+        &access, self->m_scnMdl, index);
     void* channels = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, true);
     u32 channel = 2;
 

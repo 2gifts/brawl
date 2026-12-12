@@ -1,3 +1,5 @@
+#define SO_COLLISION_SHIELD_MODULE_IMPL_CTOR
+#define SO_COLLISION_CTOR_DTOR
 #include <gf/gf_camera.h>
 #include <so/collision/so_collision.h>
 #include <so/collision/so_collision_shield_module_impl.h>
@@ -6,6 +8,24 @@
 #include <types.h>
 
 soCollisionShieldModule::~soCollisionShieldModule() { }
+
+soCollisionShieldModuleImpl::soCollisionShieldModuleImpl(soModuleAccesser* acc, int taskId, u8 category, soArray<soCollisionShieldPart>* parts,
+                                                         soArray<soCollisionGroup>* groups, soArray<soCollisionShieldGroup>* shieldGroups,
+                                                         void* presenter, int kind, bool b) :
+    soStatusEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    soAnimCmdEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), (s8)-1),
+    m_moduleAccesser(acc),
+    m_partArray(parts),
+    _24(0),
+    m_collision(taskId, (gfTask::Category)category, (int)acc->getTeamModule().getTeam(), kind, groups, false) {
+    m_collisionShieldGroupArray = shieldGroups;
+    _4C = static_cast<soCollisionShieldEventObserver*>(presenter);
+    _50 = 0;
+    m_collisionOccurred = 0;
+    _52 = b;
+}
+
+soCollisionShieldModuleImpl::~soCollisionShieldModuleImpl() { }
 
 void soCollisionShieldModuleImpl::clean() {
     for (int i = 0; i < m_collisionShieldGroupArray->size(); i++) {
@@ -143,7 +163,7 @@ void soCollisionShieldModuleImpl::clearAll(u32 collisionShieldGroupIndex) {
     m_collisionShieldGroupArray->at(collisionShieldGroupIndex).clearAll(m_partArray);
 }
 
-void soCollisionShieldModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void soCollisionShieldModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     int num = m_partArray->size();
     for (int i = 0; i < num; i++) {
         if (m_partArray->at(i).m_isActive == 1) {
@@ -386,7 +406,7 @@ extern "C" {
  extern const char __RTTI__6gfTask[];
  void* __dynamic_cast(void*, long, const void*, const void*, long);
  void* getLogList__11soCollisionFUl(void*, int);
- float getPosX__11soCollisionFUl(void*, int);
+ float getPosX__11soCollisionCFUl(void*, int);
  soNullable* getCollisionAttackModule__23soExternalValueAccesserFP11StageObject(void*);
  void* getCollisionSearchModule__23soExternalValueAccesserFP11StageObject(void*);
  Mode* getGlowModule__23soExternalValueAccesserFP11StageObject(void*);
@@ -412,7 +432,7 @@ extern "C" void fn_27_496EC(Self* self) {
       value = ((Mode*)task)->slot26(posture->slot42(entry->arg24, entry->arg27), mode, value);
      }
      v = self->array->slot1(i)->value;
-     float other = getPosX__11soCollisionFUl(self->collection, i);
+     float other = getPosX__11soCollisionCFUl(self->collection, i);
      self->handler->slot1(posture, entry, i, self->access, value, other, v);
     } else {
      self->handler->slot2(getCollisionSearchModule__23soExternalValueAccesserFP11StageObject(task), entry, i, self->access);

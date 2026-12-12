@@ -65,6 +65,8 @@ public:
     static IfMngr* create();
     static void destroy();
     IfMngr();
+    // HYPOTHESIS: the third parameter is unused by the body (the caller passes 1).
+    void loadResourceBody(int type, bool isOnline, int unused, u32 sub);
     bool isLoadResourceFinished();
     void main();
     void startPauseMenu(int arg1, int arg2, int playerNo, bool arg4);

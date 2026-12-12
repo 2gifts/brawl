@@ -31,15 +31,15 @@ void fn_80225570(int idx, float a, float b) {
 }
 
 // TODO: clean up, give variables real names
+// HYPOTHESIS: per-channel KPAD state is 0x528 bytes; 0x520 is a DPD enable flag.
+typedef struct { u8 pad[0x520]; u8 f520; u8 pad2[7]; } KPADChanFlags;
 void fn_80228138(int arg0) {
-    int offset = arg0 * 0x528;
-    ((unsigned char *)lbl_804F9FC0 + offset)[0x520] = 0;
+    ((KPADChanFlags *)lbl_804F9FC0)[arg0].f520 = 0;
 }
 
 // TODO: clean up, give variables real names
 void fn_80228154(int arg0) {
-    int offset = arg0 * 0x528;
-    ((unsigned char *)lbl_804F9FC0 + offset)[0x520] = 1;
+    ((KPADChanFlags *)lbl_804F9FC0)[arg0].f520 = 1;
 }
 
 // TODO: clean up, give variables real names
@@ -722,4 +722,237 @@ void read_kpad_stick(StickChan* p, StickRaw* in) {
             }
         }
     }
+}
+
+/* calc_acc_horizon */
+extern float lbl_8059ED34;
+extern u16 lbl_8059ED38;
+// HYPOTHESIS: layout from the offsets calc_acc_horizon uses
+typedef struct {
+    u8 pad0[0xA8];
+    f32 fA8, fAC;
+    u8 padB0[0x4A4 - 0xB0];
+    f32 accX, accY;
+    u8 pad4AC[0x4B8 - 0x4AC];
+    f32 hx, hy;
+    f32 hx2, hy2;
+    u16 h4C8;
+    u8 pad4CA[0x50C - 0x4CA];
+    f32 f50C;
+} HoriObj;
+void calc_acc_horizon(HoriObj *p) {
+    f32 len = (f32)sqrt(p->accX * p->accX + p->accY * p->accY);
+    f32 vx, vy, x, y, t;
+    if (lbl_805A39E8 == len || len >= lbl_805A3A04) return;
+    vx = p->accX / len;
+    vy = p->accY / len;
+    if (len > lbl_805A39F8) len = lbl_805A3A04 - len;
+    len *= len * lbl_8059ED2C;
+    x = p->hx + len * ((p->fA8 * vx + p->fAC * vy) - p->hx);
+    y = p->hy + len * ((p->fAC * vx - p->fA8 * vy) - p->hy);
+    t = (f32)sqrt(x * x + y * y);
+    if (lbl_805A39E8 == t) return;
+    p->hx = x / t;
+    p->hy = y / t;
+    p->hx2 = p->hx2 + lbl_8059ED34 * (p->hx - p->hx2);
+    p->hy2 = p->hy2 + lbl_8059ED34 * (p->hy - p->hy2);
+    x = p->hx - p->hx2;
+    y = p->hy - p->hy2;
+    if (x * x + y * y <= p->f50C) {
+        if (p->h4C8 != 0) p->h4C8--;
+    } else {
+        p->h4C8 = lbl_8059ED38;
+    }
+}
+
+/* select_2obj_continue */
+extern float lbl_8059ED40;
+extern float lbl_8059ED4C;
+// HYPOTHESIS: layout from the offsets select_2obj_continue uses
+typedef struct { f32 x, y; s8 err; u8 pad[3]; } S2Obj;
+typedef struct { f32 x, y; } S2Vec;
+typedef struct {
+    u8 pad0[0xC4];
+    S2Obj sample[4];
+    S2Obj regular[2];
+    u8 pad10C[0x494 - 0x10C];
+    f32 f494, f498;
+    f32 f49C;
+    u8 pad4A0[0x504 - 0x4A0];
+    f32 f504, f508, f50C, f510, f514;
+} S2Kpad;
+s8 select_2obj_continue(S2Kpad *kp) {
+    S2Obj *op1, *op2, *rp1, *rp2;
+    f32 f1, vs, dx, dy, min = lbl_805A3A04;
+    S2Vec nrm;
+    s8 rev;
+    op1 = kp->sample;
+    do {
+        if (op1->err == 0) {
+            op2 = op1 + 1;
+            do {
+                if (op2->err == 0) {
+                    dx = op2->x - op1->x;
+                    dy = op2->y - op1->y;
+                    f1 = lbl_805A39F8 / (f32)sqrt(dx * dx + dy * dy);
+                    nrm.x = dx * f1;
+                    nrm.y = dy * f1;
+                    f1 *= kp->f510;
+                    if (!(f1 <= kp->f514) && !(f1 >= lbl_8059ED40)) {
+                        f1 -= kp->f49C;
+                        if (f1 < lbl_805A39E8) f1 *= kp->f508;
+                        else f1 *= kp->f504;
+                        if (!(f1 >= lbl_805A39F8)) {
+                            vs = kp->f494 * nrm.x + kp->f498 * nrm.y;
+                            if (vs < lbl_805A39E8) { vs = -vs; rev = 1; }
+                            else rev = 0;
+                            if (!(vs <= lbl_8059ED4C)) {
+                                f1 += (lbl_805A39F8 - vs) / (lbl_805A39F8 - lbl_8059ED4C);
+                                if (f1 < min) {
+                                    min = f1;
+                                    if (rev) { rp1 = op2; rp2 = op1; }
+                                    else { rp1 = op1; rp2 = op2; }
+                                }
+                            }
+                        }
+                    }
+                }
+                ++op2;
+            } while (op2 <= &kp->sample[3]);
+        }
+        ++op1;
+    } while (op1 < &kp->sample[3]);
+    if (lbl_805A3A04 == min) return 0;
+    kp->regular[0] = *rp1;
+    kp->regular[1] = *rp2;
+    return 2;
+}
+
+/* KPADiSamplingCallback */
+// HYPOTHESIS: WPAD prototypes as this unit calls them.
+s32 WPADProbe(s32 chan, s32 *type);
+void WPADRead(s32 chan, void *status);
+u8 WPADGetDataFormat(s32 chan);
+u8 WPADGetSensorBarPosition(void);
+BOOL WPADIsDpdEnabled(s32 chan);
+s32 WPADControlDpd(s32 chan, u32 command, void (*cb)(int, int));
+s32 WPADSetDataFormat(s32 chan, u32 fmt);
+extern const f32 lbl_805A3A40;
+extern const f32 lbl_805A3A44;
+// HYPOTHESIS: per-device-type DPD command and data format, two entries per row.
+extern const u8 lbl_8047E234[][2];
+
+// HYPOTHESIS: per-channel layout from the offsets KPADiSamplingCallback uses.
+typedef struct {
+    u8 pad0[0x36];
+    u8 fmt;
+    u8 pad37;
+} KSRing;
+typedef struct {
+    u8 pad0[0xB8];
+    f32 centerX, centerY;
+    f32 dpdScale;
+    u8 padC4[0x10E - 0xC4];
+    u8 ringIdx;
+    u8 ringCount;
+    KSRing ring[16];
+    u8 pad490[0x4D8 - 0x490];
+    void (*controlCb)(s32, s32);
+    u8 pad4DC[0x518 - 0x4DC];
+    void (*samplingCb)(s32);
+    u8 pad51C[0x51F - 0x51C];
+    u8 dpdBusy;
+    u8 dpdWanted;
+    u8 dpdCommand;
+    u8 cbBusy;
+    u8 cbDone;
+    u8 sensorDirty;
+    u8 sensorUseBar;
+    u8 pad526[2];
+} KSKpad;
+
+static inline void KSCalcDpdScale(KSKpad *kp) {
+    f32 w = lbl_805A39F8;
+    f32 h = lbl_805A3A00;
+    f32 len = (f32)sqrt(w * w + h * h);
+    if (kp->centerX < lbl_805A39E8) w += kp->centerX;
+    else w -= kp->centerX;
+    if (kp->centerY < lbl_805A39E8) h += kp->centerY;
+    else h -= kp->centerY;
+    w = (w < h) ? w : h;
+    kp->dpdScale = len / w;
+}
+
+void KPADiSamplingCallback(s32 chan) {
+    KSKpad *kp = &((KSKpad *)lbl_804F9FC0)[chan];
+    s32 type;
+    u32 dev;
+    u32 idx;
+    KSRing *rp;
+    const u8 *row;
+    u32 cmd;
+
+    if (WPADProbe(chan, &type) != -1) {
+        idx = kp->ringIdx;
+        if (idx >= 16) idx = 0;
+        rp = &kp->ring[idx];
+        WPADRead(chan, rp);
+        rp->fmt = WPADGetDataFormat(chan);
+        kp->ringIdx = idx + 1;
+        if (kp->ringCount < 16) kp->ringCount++;
+
+        if (kp->sensorDirty != 0) {
+            f32 y;
+            if (kp->sensorUseBar != 0) {
+                if (WPADGetSensorBarPosition() == 1) y = lbl_805A3A40;
+                else y = lbl_805A3A44;
+            } else {
+                y = lbl_805A39E8;
+            }
+            kp->centerX = lbl_805A39E8;
+            kp->centerY = -y;
+            KSCalcDpdScale(kp);
+            kp->sensorDirty = 0;
+        }
+
+        switch (type) {
+        case 0:
+        case 0xFB:
+        case 0xFC:
+        case 0xFF:
+            dev = 0;
+            break;
+        case 1:
+            dev = 2;
+            break;
+        case 2:
+            dev = 4;
+            break;
+        default:
+            goto end;
+        }
+        if (kp->dpdWanted != 0) dev++;
+        cmd = WPADIsDpdEnabled(chan) ? kp->dpdCommand : 0;
+        row = lbl_8047E234[dev];
+        if (cmd != row[0]) {
+            if (kp->controlCb != NULL && kp->cbBusy == 0) {
+                kp->cbBusy = 1;
+                kp->controlCb(chan, 0);
+                kp->cbDone = 0;
+            }
+            if (kp->dpdBusy == 0) {
+                kp->dpdBusy = 1;
+                if (WPADControlDpd(chan, row[0], KPADiControlDpdCallback) == 0) {
+                    kp->dpdCommand = row[0];
+                }
+            }
+        } else {
+            cmd = row[1];
+            if (rp->fmt != cmd) {
+                WPADSetDataFormat(chan, cmd);
+            }
+        }
+    }
+end:
+    if (kp->samplingCb != NULL) kp->samplingCb(chan);
 }

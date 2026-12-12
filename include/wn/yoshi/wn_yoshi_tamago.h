@@ -55,7 +55,23 @@ public:
     typedef wnStatusModuleBuildConfig<2, soGeneralWorkBuildConfig<2, 2, 1>, 2,
         soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0> AnimCmdModuleSubBuildConfig;
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
+
+#ifdef WN_ZELDA_LIGHTING_BOW_UNIT // the article unit: the sora_melee module builder layout (wn/zelda/wn_zelda_lighting_bow.h)
+template <>
+class soModuleAccesserBuilder<wnYoshiTamagoModuleAccesserBuildConfig> : public utUnCopyable {
+public:
+    typedef wnYoshiTamagoModuleAccesserBuildConfig BC;
+    WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
+
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    ~soModuleAccesserBuilder();
+    soModuleAccesser* getModuleAccesser();
+};
+#endif
 static_assert(sizeof(wnWeaponBuilder<wnYoshiTamagoModuleAccesserBuildConfig>) == 0x1fb8, "Egg builder extent");
 class wnYoshiTamago : public wnWeaponBuilder<wnYoshiTamagoModuleAccesserBuildConfig> {
     const wnYoshiTamagoParam* m_param;

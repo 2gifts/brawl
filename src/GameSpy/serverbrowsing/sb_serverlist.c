@@ -1612,9 +1612,7 @@ SBError SBSendNatNegotiateCookieToServer(SBServerList* slist, goa_uint32 ip,
 }
 
 static SBError ProcessLanData(SBServerList* slist) {
-#if defined(VERSION_R4QK01)
   __attribute__((aligned(32)))
-#endif
   char indata[1500]; // make sure we have enough room for a large UDP packet
   struct sockaddr_in saddr;
   int saddrlen = sizeof(saddr);

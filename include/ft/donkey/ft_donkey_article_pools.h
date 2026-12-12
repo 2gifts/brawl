@@ -15,6 +15,15 @@
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #include <wn/wn_module_accesser_builder.h>
+// The barrel conga uses five model observers; its teardown calls sora_melee's event unit teardown out of line (the
+// same declaration as wn/wn_simple_builder.h and ft_ganon_article_pools.h).
+template <> class soEventUnitWithWorkArea<soModelEventObserver, 5> : public soEventUnitImpl<soModelEventObserver> {
+    soInstanceManagerFullPropertyVector<soModelEventObserver*, 5> m_observerList;
+public:
+    soEventUnitWithWorkArea(s16 managerId, s16 eventId) : soEventUnitImpl<soModelEventObserver>(managerId, eventId) { }
+    virtual ~soEventUnitWithWorkArea();
+    virtual u32 getObserverNum() const { return m_observerList.size(); }
+};
 #include <wn/donkey/wn_donkey_barrel_conga.h>
 #include <wn/donkey/wn_donkey_sound_effect.h>
 

@@ -974,24 +974,26 @@ void btm_chg_all_acl_pkt_types(BOOLEAN entering_sco)
 		{
 			if (p->in_use && p->restore_pkt_types)
 			{
-				if (BTM_ReadPowerMode(p->remote_addr, &mode) == BTM_SUCCESS
-				    && mode == BTM_PM_STS_SNIFF)
+				if (BTM_ReadPowerMode(p->remote_addr, &mode) == BTM_SUCCESS)
 				{
-					BTM_TRACE(DEBUG, "btm last SCO removed; unsniffing hci hdl 0x%x",
-					          p->hci_handle);
+					if (mode == BTM_PM_STS_SNIFF)
+					{
+						BTM_TRACE(DEBUG, "btm last SCO removed; unsniffing hci hdl 0x%x",
+						          p->hci_handle);
 
-					pm.mode = BTM_PM_MD_ACTIVE;
+						pm.mode = BTM_PM_MD_ACTIVE;
 
-					BTM_SetPowerMode(BTM_PM_SET_ONLY_ID, p->remote_addr, &pm);
-				}
-				else
-				{
-					BTM_TRACE(DEBUG, "btm last SCO removed; hci hdl 0x%x, types 0x%02x",
-					          p->hci_handle, p->pkt_types_mask);
+						BTM_SetPowerMode(BTM_PM_SET_ONLY_ID, p->remote_addr, &pm);
+					}
+					else
+					{
+						BTM_TRACE(DEBUG, "btm last SCO removed; hci hdl 0x%x, types 0x%02x",
+						          p->hci_handle, p->pkt_types_mask);
 
-					btm_set_packet_types_inline(p, p->restore_pkt_types);
+						btm_set_packet_types_inline(p, p->restore_pkt_types);
 
-					p->restore_pkt_types = 0;
+						p->restore_pkt_types = 0;
+					}
 				}
 			}
 		}

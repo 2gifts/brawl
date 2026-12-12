@@ -212,13 +212,12 @@ void muAdvNameTask::initMsg() {
 void muAdvNameTask::dispStr(int player) {
     int count = m_nameCount;
     int base = (player == 0) ? 0 : 5;
-    int rows = 4;
-    if (count < 4) {
-        rows = count;
-    }
+    int rows = count < 4 ? count : 4;
     char buffer[0x15];
+    int line;
+    int i;
     if (m_scroll[player] == 0) {
-        for (int i = -1; i < rows; i++) {
+        for (i = -1; i < rows; i++) {
             if (i == -1) {
                 if (player == 0) {
                     m_msg->setFontType(0, 0);
@@ -235,7 +234,7 @@ void muAdvNameTask::dispStr(int player) {
                 }
             } else {
                 g_GameGlobal->getName(i + m_scroll[player], buffer);
-                int line = i + base + 1;
+                line = i + base + 1;
                 m_msg->setFontType(line, 1);
                 m_msg->setFontColor(line, 0, 0, 0, 0xFF);
                 m_msg->printf(line, buffer);
@@ -251,9 +250,9 @@ void muAdvNameTask::dispStr(int player) {
             }
         }
     } else {
-        for (int i = 0; i < 5; i++) {
+        for (i = 0; i < 5; i++) {
             g_GameGlobal->getName(i + m_scroll[player] - 1, buffer);
-            int line = i + base;
+            line = i + base;
             m_msg->setFontType(line, 1);
             m_msg->setFontColor(line, 0, 0, 0, 0xFF);
             m_msg->printf(line, buffer);
@@ -303,8 +302,9 @@ void muAdvNameTask::controllProc() {
     }
     for (int i = 0; i < 2; i++) {
         if (i != 1 || m_is2P) {
-            buttons[i] = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(&m_players[i].m_controller) + 0x10);
-            g_gfPadSystem->getSysPadStatus(fn_800BA3D8(&m_players[i].m_controller), &pad[i]);
+            buttons[i] = m_players[i].m_controller.m_trigger;
+            int padNo = fn_800BA3D8(&m_players[i].m_controller);
+            g_gfPadSystem->getSysPadStatus(padNo, &pad[i]);
         } else {
             buttons[i] = 0;
             pad[i].init();
@@ -354,71 +354,71 @@ void muAdvNameTask::controllProc() {
                     m_is2P = true;
                     m_step = Step_Appear;
                 }
-            }
-            if (!m_is2P && i == 1) {
-                return;
-            }
-            if ((buttons[i] & 8) != 0) {
-                if (pos[i] > 0) {
-                    pos[i]--;
-                    if (i == 0) {
-                        m_unk2E0 = 1;
-                    } else if (i == 1) {
-                        m_unk2E0 = 0;
-                    }
-                }
-                if (m_cursor[i] == 0) {
-                    if (m_scroll[i] > 0) {
-                        m_scroll[i]--;
-                        g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
-                    }
-                }
-            }
-            if ((buttons[i] & 4) != 0) {
                 if (!m_is2P && i == 1) {
                     return;
                 }
-                int rows = 4;
-                if (m_nameCount < 4) {
-                    rows = m_nameCount;
+                if ((buttons[i] & 8) != 0) {
+                    if (pos[i] > 0) {
+                        pos[i]--;
+                        if (i == 0) {
+                            m_unk2E0 = 1;
+                        } else if (i == 1) {
+                            m_unk2E0 = 0;
+                        }
+                    }
+                    if (m_cursor[i] == 0) {
+                        if (m_scroll[i] > 0) {
+                            m_scroll[i]--;
+                            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+                        }
+                    }
                 }
-                if (pos[i] < rows) {
-                    pos[i]++;
-                    if (i == 0) {
-                        m_unk2E0 = 1;
+                if ((buttons[i] & 4) != 0) {
+                    if (!m_is2P && i == 1) {
+                        return;
+                    }
+                    int rows = 4;
+                    if (m_nameCount < 4) {
+                        rows = m_nameCount;
+                    }
+                    if (pos[i] < rows) {
+                        pos[i]++;
+                        if (i == 0) {
+                            m_unk2E0 = 1;
+                        } else if (i == 1) {
+                            m_unk2E0 = 0;
+                        }
+                    }
+                    if (rows == m_cursor[i]) {
+                        if (m_scroll[i] < m_nameCount - 4) {
+                            m_scroll[i]++;
+                            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+                        }
+                    }
+                }
+                if (m_loaded[1]) {
+                    dispStr(i);
+                }
+                if (pos[i] != m_cursor[i]) {
+                    g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+                    m_cursor[i] = pos[i];
+                }
+                if ((pad[i].m_buttonsPressedThisFrame.bits & 0x100) != 0) {
+                    g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
+                    m_sel[i] = 0;
+                    m_sel2[i] = 0;
+                    m_players[i].m_listState = 1;
+                }
+                if ((pad[i].m_buttonsPressedThisFrame.bits & 0x200) != 0) {
+                    if (!m_is2P) {
+                        g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+                        m_sel[0] = 2;
+                        m_players[0].m_listState = 1;
                     } else if (i == 1) {
-                        m_unk2E0 = 0;
+                        g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+                        m_sel[1] = 2;
+                        m_players[1].m_listState = 1;
                     }
-                }
-                if (rows == m_cursor[i]) {
-                    if (m_scroll[i] < m_nameCount - 4) {
-                        m_scroll[i]++;
-                        g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
-                    }
-                }
-            }
-            if (m_loaded[1]) {
-                dispStr(i);
-            }
-            if (pos[i] != m_cursor[i]) {
-                g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
-                m_cursor[i] = pos[i];
-            }
-            if ((pad[i].m_buttonsPressedThisFrame.bits & 0x100) != 0) {
-                g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
-                m_sel[i] = 0;
-                m_sel2[i] = 0;
-                m_players[i].m_listState = 1;
-            }
-            if ((pad[i].m_buttonsPressedThisFrame.bits & 0x200) != 0) {
-                if (!m_is2P) {
-                    g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
-                    m_sel[0] = 2;
-                    m_players[0].m_listState = 1;
-                } else if (i == 1) {
-                    g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
-                    m_sel[1] = 2;
-                    m_players[1].m_listState = 1;
                 }
             }
             if (m_players[i].m_listState == 3) {
@@ -932,8 +932,10 @@ void muAdvNameTask::mainStepYesNoInit(muAdvNameTask* task) {
 }
 
 int muAdvNameTask::mainStepYesNoMain(muAdvNameTask* task) {
+    int i;
+    MuObject* question;
     MuObject* frame = task->m_objects[0];
-    MuObject* question = task->m_objects[7];
+    question = task->m_objects[7];
     frame->setFrameVisible(1.0f);
     question->changeClrAnimNIf("MenAdvMenu0100_TopN__0");
     question->m_modelAnim->setUpdateRate(1.0f);
@@ -945,7 +947,7 @@ int muAdvNameTask::mainStepYesNoMain(muAdvNameTask* task) {
         question->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
         break;
     }
-    for (int i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++) {
         if (task->m_players[i].m_yesNoState == 1) {
             task->m_players[i].m_yesNoState = 2;
             question->changeNodeAnimNIf("MenAdvMenu0100_TopN__1");

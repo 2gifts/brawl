@@ -60,6 +60,22 @@ namespace nw4r {
                 s32 offset = data->m_toParent;
                 return ResNode(offset != 0 ? reinterpret_cast<u8*>(data) + offset : NULL);
             }
+            ResNode GetChildNode() const {
+                ResNodeData* data = ptr();
+                s32 offset = data->m_toChild;
+                if (offset != 0) {
+                    return ResNode(reinterpret_cast<u8*>(data) + offset);
+                }
+                return ResNode(NULL);
+            }
+            ResNode GetNextSibling() const {
+                ResNodeData* data = ptr();
+                s32 offset = data->m_toNext;
+                if (offset != 0) {
+                    return ResNode(reinterpret_cast<u8*>(data) + offset);
+                }
+                return ResNode(NULL);
+            }
         };
 
     } // namespace g3d

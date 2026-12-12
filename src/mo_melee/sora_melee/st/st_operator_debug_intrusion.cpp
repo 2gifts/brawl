@@ -1,5 +1,14 @@
 #include <types.h>
 
+// HYPOTHESIS: two (value, flag) pairs initialized in the static initializer (the owner of the pairs is not known).
+struct stOperatorDebugIntrusionPair {
+    u32 m_0;
+    u32 m_4;
+    stOperatorDebugIntrusionPair(u32 first, u32 second) : m_0(first), m_4(second) { }
+};
+static stOperatorDebugIntrusionPair g_stOperatorDebugIntrusionPairA(0xff, 0);
+static stOperatorDebugIntrusionPair g_stOperatorDebugIntrusionPairB(0xff, 1);
+
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
 extern "C" {
 

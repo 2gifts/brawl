@@ -60,7 +60,7 @@ void soCollision::clean() {
     cleanCollision(this);
 }
 
-newCollision* soCollision::getCollision(u32 index, u32 groupIndex) {
+newCollision* soCollision::getCollision(u32 index, u32 groupIndex) const {
     return (newCollision*)nw4r::ut::List_GetNth(&getGroup(m_collisionGroupArray, groupIndex).m_collisionList, index);
 }
 
@@ -188,15 +188,18 @@ public:
 };
 
 // Records a hit by another collision's group into this group's past log.
-// NONMATCHING: register assignment of the values read from the other collision.
 void soCollision::addPastLog(soCollision* collision, u32 index, u32 groupIndex) {
-    soCollisionLog* log = soCollisionManagerAllocateLog(getCollisionManager());
-    u8 situation = getGroup(collision->m_collisionGroupArray, index).m_situation;
+    int taskId;
+    int kind;
+    u8 situation;
+    soCollisionLog* log;
+    log = soCollisionManagerAllocateLog(getCollisionManager());
+    situation = getGroup(collision->m_collisionGroupArray, index).m_situation;
     Vec3f zero(0.0f, 0.0f, 0.0f);
-    int kind = collision->m_kind;
-    s8 teamNo = (*(soCollisionTeamView**)&collision->m_indirectTeam)->getTeamNo();
-    u8 taskCategory = ((u8*)collision)[0x10]; // TODO: clean up: the category byte (see the constructor)
-    int taskId = collision->m_taskId;
+    kind = collision->m_kind;
+    const s8 teamNo = (*(soCollisionTeamView**)&collision->m_indirectTeam)->getTeamNo();
+    const u8 taskCategory = ((u8*)collision)[0x10]; // TODO: clean up: the category byte (see the constructor)
+    taskId = collision->m_taskId;
     *(int*)&log->_spacer[8] = getGroup(collision->m_collisionGroupArray, index).m_id; // TODO: clean up: name the group id field
     log->m_taskId = taskId;
     log->m_taskCategory = taskCategory;
@@ -224,7 +227,7 @@ void soCollision::setPosX(float posX, u32 groupIndex) {
     getGroup(m_collisionGroupArray, groupIndex).m_posX = posX;
 }
 
-float soCollision::getPosX(u32 groupIndex) {
+float soCollision::getPosX(u32 groupIndex) const {
     return getGroup(m_collisionGroupArray, groupIndex).m_posX;
 }
 
@@ -343,4 +346,8 @@ void soCollision::addCheckList() {
             }
         }
     }
+}
+
+int soCollision::getKind() {
+    return m_kind;
 }

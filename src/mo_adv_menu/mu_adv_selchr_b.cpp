@@ -560,18 +560,19 @@ void muAdvSelchrBTask::selectMain(int player) {
 // The character that the stick of the controller of the player points to: the one that is closest to the direction of
 // the stick, among the characters that are free for the cursor (the cursor stays when there is none).
 int muAdvSelchrBTask::getNextPos(int player, int pos) {
+    muAdvSelchrBChar* target;
+    int i;
     float best = 0.0f;
     int next = pos;
     int direction = *reinterpret_cast<int*>(reinterpret_cast<u8*>(&m_players[player].m_controller) + 0x94);
     if (direction == 8) {
         return pos;
     }
-    Vec2f dirVec = muMenuController::exchangeDir8ToVec(direction);
-    Vec2f dir(dirVec.m_x, dirVec.m_y);
+    Vec2f dir = muMenuController::exchangeDir8ToVec(direction);
     Vec2f delta;
     Vec2f current = m_chars[pos].getPos();
-    muAdvSelchrBChar* target = m_chars;
-    for (int i = 0; i < m_charCount; i++, target++) {
+    target = m_chars;
+    for (i = 0; i < m_charCount; target++, i++) {
         if (i == pos) {
             continue;
         }

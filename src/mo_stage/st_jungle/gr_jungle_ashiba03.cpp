@@ -207,7 +207,7 @@ void grJungleAshiba03::resetYakumono() {
 
 void grJungleAshiba03::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
     if (m_stateWork != NULL) {
-        fn_27_26399C(m_yakumono);
+        m_yakumono->getDamage();
         if (index == 0) {
             *m_stateWork = 1;
             disableHit(0, 0);

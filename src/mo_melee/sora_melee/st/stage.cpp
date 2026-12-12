@@ -10,6 +10,7 @@
 #include <nw4r/g3d/g3d_anmscn.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/math/math_arithmetic.h>
+#include <nw4r/ut/ut_Color.h>
 #include <st/st_area_manager.h>
 #include <st/stage.h>
 #include <types.h>
@@ -405,7 +406,7 @@ void Stage::setCollision(grCollision* coll) { }
 
 grCollision* Stage::getCollision(int index) {
     grCollisionNodeList::Iterator it = collisionList().GetBeginIter();
-    for (int i = 0; i < index; i++) {
+    for (u32 i = 0; i < index; i++) {
         it++;
     }
     return &*it;
@@ -810,8 +811,7 @@ bool Stage::isEventEnd(int param1, int* eventState, int* eventDecision) {
 }
 
 GXColor Stage::getFinalTechniqColor() {
-    GXColor color = { 0x14, 0x00, 0x04, 0xB8 };
-    return color;
+    return nw4r::ut::Color(0x140004B8);
 }
 
 void Stage::setMotionRatio(float ratio, float frames) {
@@ -865,26 +865,19 @@ void Stage::notifyEventInfoReady() { }
 void Stage::notifyEventInfoGo() { }
 
 // HYPOTHESIS: state 3 is an empty player slot.
-static inline bool isPokemonTrainerSlot(gmPlayerInitData& player) {
-    if (player.m_state != 3) {
-        if (player.m_characterKind == Character_PokeLizardon_Trainer) {
-            return true;
-        }
-        if (player.m_characterKind == Character_PokeZenigame_Trainer) {
-            return true;
-        }
-        if (player.m_characterKind == Character_PokeFushigisou_Trainer) {
-            return true;
-        }
-    }
-    return false;
-}
-
 bool Stage::isPokemonTrainer() {
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
     for (int i = 0; i < 4; i++) {
-        if (isPokemonTrainerSlot(melee->m_playersInitData[i])) {
-            return true;
+        if (melee->m_playersInitData[i].m_state != 3) {
+            if (melee->m_playersInitData[i].m_characterKind == Character_PokeLizardon_Trainer) {
+                return true;
+            }
+            if (melee->m_playersInitData[i].m_characterKind == Character_PokeZenigame_Trainer) {
+                return true;
+            }
+            if (melee->m_playersInitData[i].m_characterKind == Character_PokeFushigisou_Trainer) {
+                return true;
+            }
         }
     }
     return false;
@@ -901,8 +894,7 @@ void Stage::getEnemyPac(gfArchive** brres, gfArchive** param, gfArchive** enmCom
 void Stage::getAdvRadarData(gfArchive**, gfArchive**) { }
 
 stDestroyBossParamCommon Stage::getDestroyBossParamCommon(u32) {
-    stDestroyBossParamCommon param = { 60, 60, 5.0f, 180, 240, 120 };
-    return param;
+    return stDestroyBossParamCommon(60, 60, 5.0f, 180, 240, 120);
 }
 
 void Stage::stAdventureEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId) { }

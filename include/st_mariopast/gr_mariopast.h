@@ -26,7 +26,7 @@ protected:
     float unk154;          // 0x154
 
 public:
-    grMarioPast(const char* taskName);
+    grMarioPast(const char* taskName) __attribute__((never_inline)); // the derived create functions call it out of line
     virtual ~grMarioPast() __attribute__((never_inline)); // the derived destructors call it out of line
     static grMarioPast* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };

@@ -289,18 +289,18 @@ void stPictchat::createObjPict(int index) {
     case 8:
         ground = grPictchatPict008::create(0x50, "StgPictchat00P008L", "grPictchatP008");
         pictID = 8;
-        strcpy(nodeName, "P008");
         stateWork = &m_springFlag[0];
         type = 0;
+        strcpy(nodeName, "P008");
         posSpring = &m_posSpring[0];
         count = 2;
         break;
     case 9:
         ground = grPictchatPict008::create(0x51, "StgPictchat00P008R", "grPictchatP008");
         pictID = 8;
-        strcpy(nodeName, "P008");
         stateWork = &m_springFlag[1];
         type = 1;
+        strcpy(nodeName, "P008");
         posSpring = &m_posSpring[1];
         count = 2;
         break;
@@ -327,16 +327,16 @@ void stPictchat::createObjPict(int index) {
     case 0xE:
         ground = grPictchatPict013::create(0x82, "StgPictchat00P013Missile", "grPictchatP013A");
         pictID = 13;
-        strcpy(nodeName, "P013");
         type = 2;
+        strcpy(nodeName, "P013");
         posBomb = &m_posBomb[0];
         count = 2;
         break;
     case 0xF:
         ground = grPictchatPict013::create(0x82, "StgPictchat00P013Missile", "grPictchatP013B");
         pictID = 13;
-        strcpy(nodeName, "P013");
         type = 3;
+        strcpy(nodeName, "P013");
         posBomb = &m_posBomb[1];
         count = 2;
         break;
@@ -990,12 +990,16 @@ void stPictchat::updatePict(float deltaFrame) {
         case 2:
             if (m_seHandle != -1) {
                 if (g_sndSystem->isPlay(m_seHandle) == 1) {
+                    sndSystem* soundSystem = g_sndSystem;
+                    int soundHandle = m_seHandle;
                     float rate = static_cast<float>(g_gfApplication->m_frameRate) / 60.0f;
-                    float speed = deltaFrame;
+                    float speed;
                     if (rate > 1.0f) {
                         speed = deltaFrame * rate;
+                    } else {
+                        speed = deltaFrame;
                     }
-                    g_sndSystem->setSeqSpeed(m_seHandle, speed);
+                    soundSystem->setSeqSpeed(soundHandle, speed);
                 } else {
                     m_seHandle = -1;
                 }
@@ -1016,33 +1020,9 @@ void stPictchat::updatePict(float deltaFrame) {
 
 // The list of the pictures is the pictures 1 to 27, shuffled.
 void stPictchat::initPictIDList() {
-    m_pictList[0] = 1;
-    m_pictList[1] = 2;
-    m_pictList[2] = 3;
-    m_pictList[3] = 4;
-    m_pictList[4] = 5;
-    m_pictList[5] = 6;
-    m_pictList[6] = 7;
-    m_pictList[7] = 8;
-    m_pictList[8] = 9;
-    m_pictList[9] = 10;
-    m_pictList[10] = 11;
-    m_pictList[11] = 12;
-    m_pictList[12] = 13;
-    m_pictList[13] = 14;
-    m_pictList[14] = 15;
-    m_pictList[15] = 16;
-    m_pictList[16] = 17;
-    m_pictList[17] = 18;
-    m_pictList[18] = 19;
-    m_pictList[19] = 20;
-    m_pictList[20] = 21;
-    m_pictList[21] = 22;
-    m_pictList[22] = 23;
-    m_pictList[23] = 24;
-    m_pictList[24] = 25;
-    m_pictList[25] = 26;
-    m_pictList[26] = 27;
+    for (u32 i = 0; i < 27; i++) {
+        m_pictList[i] = i + 1;
+    }
     u32 count = 27;
     for (u32 i = 0; i < 27; i++) {
         float range = randf();

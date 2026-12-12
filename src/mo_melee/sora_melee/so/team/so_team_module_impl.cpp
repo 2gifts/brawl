@@ -10,7 +10,8 @@
 #include <so/team/so_team_module_impl.h>
 
 // TODO: May be generalizable beyond this file
-static inline s16 getEventManageId(soModuleAccesser* accsr, soEventObserverRegistrationDesc* desc) {
+static inline s16 getEventManageId(soModuleAccesser* accsr, void* regDesc) {
+    soEventObserverRegistrationDesc* desc = static_cast<soEventObserverRegistrationDesc*>(regDesc);
     bool check = desc->checkAnimCmd();
     if (check == true) {
         soEventManager& m = static_cast<soEventManager&>(accsr->getEventManageModule());
@@ -23,7 +24,7 @@ soTeamModuleImpl::soTeamModuleImpl(soTeam* team,
                     soTeam* hitTeam,
                     soTeam* indirectTeam,
                     soModuleAccesser* accsr,
-                    soEventObserverRegistrationDesc* desc) :
+                    void* desc) :
         soTeamEventObserver(0),
         soAnimCmdEventObserver(5, getEventManageId(accsr, desc)),
         m_moduleAccsr(accsr),

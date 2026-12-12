@@ -18,9 +18,6 @@
 extern "C" muAdvStaffRoot* fn_800AFB94(const char* name, int layer, const char* cameraPack);
 extern "C" void allocMsgBuf__5MuMsgFUlUl(MuMsg* msg, u32 size, u32 num);
 extern "C" void setMsgData__5MuMsgFPv(MuMsg* msg, void* data);
-extern "C" void* getMsgData__5MuMsgFUlPi(MuMsg* msg, u32 index, int* length);
-extern "C" void setHScale__5MuMsgFUlf(MuMsg* msg, u32 index, float scale);
-extern "C" void getHScale__5MuMsgFUlf(MuMsg* msg, u32 index, float scale);
 // nw4r::g3d::ScnMdl: set the matrix of a node, and the matrix of a node of a ScnObj
 extern "C" void ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(void* scnMdl, u32 node, const Mtx mtx);
 extern "C" void GetMtx__Q34nw4r3g3d6ScnObjCFQ44nw4r3g3d6ScnObj13ScnObjMtxTypePQ34nw4r4math5MTX34(void* scnObj, int type, Mtx mtx);
@@ -419,11 +416,13 @@ void muAdvStaffrollTask::openMovie() {
 int muAdvStaffrollTask::isLoadingFiles() {
     int loading;
     if (!m_handleModels.isReady()) {
-        loading = 1;
+        loading = true;
     } else if (!m_handleTexts.isReady()) {
-        loading = 1;
+        loading = true;
+    } else if (!m_handleExcel.isReady()) {
+        loading = true;
     } else {
-        loading = m_handleExcel.isReady() == 0;
+        loading = false;
     }
     return loading;
 }
@@ -514,20 +513,20 @@ void muAdvStaffrollTask::createExcelData() {
 void muAdvStaffrollTask::setupExcelParam() {
     m_scrollSpeed = m_init->m_length / static_cast<float>(m_init->m_frameNum);
     int lineY = 0;
-    int offset = 0;
-    for (u32 i = 0; static_cast<int>(i) < m_textNum; i++) {
-        muAdvStaffText* text = &m_textParam[offset / sizeof(muAdvStaffText)];
-        lineY += text->m_lineAdd;
-        Vec3f pos(static_cast<float>(text->m_x), static_cast<float>(text->m_y - lineY), 0.0f);
+    for (int i = 0; i < m_textNum; i++) {
+        lineY += m_textParam[i].m_lineAdd;
+        float x = m_textParam[i].m_x;
+        float y = m_textParam[i].m_y - lineY;
+        Vec3f pos(x, y, 0.0f);
         m_texts[i]->setTrans(&pos);
-        m_textY[i] = -1.0f * pos.m_y;
-        int scaleOffset = m_textParam[offset / sizeof(muAdvStaffText)].m_scaleIndex * 8;
-        float scaleY = *reinterpret_cast<float*>(reinterpret_cast<u8*>(m_scaleParam) + scaleOffset + 4);
-        setHScale__5MuMsgFUlf(m_msg, i, *reinterpret_cast<float*>(reinterpret_cast<u8*>(m_scaleParam) + scaleOffset));
-        getHScale__5MuMsgFUlf(m_msg, i, scaleY);
-        u8* color = m_colorParam + m_textParam[offset / sizeof(muAdvStaffText)].m_colorIndex * 4;
+        m_textY[i] = -1.0f * y;
+        float* scale = &m_scaleParam[m_textParam[i].m_scaleIndex * 2];
+        float scaleY = scale[1];
+        m_msg->setHScale(i, scale[0]);
+        m_msg->getHScale(i, scaleY);
+        u8* color = &m_colorParam[m_textParam[i].m_colorIndex * 4];
         m_msg->setFontColor(i, color[0], color[1], color[2], color[3]);
-        switch (m_textParam[offset / sizeof(muAdvStaffText)].m_align) {
+        switch (m_textParam[i].m_align) {
         case 0:
             m_msg->setAlignMode(i, MuMsg::Align_Center);
             break;
@@ -538,13 +537,13 @@ void muAdvStaffrollTask::setupExcelParam() {
             m_msg->setAlignMode(i, MuMsg::Align_Right);
             break;
         }
+        u32 msgIndex = m_textParam[i].m_msgIndex;
         char buffer[0x100];
         memset(buffer, 0, 0x100);
         int length;
-        void* data = getMsgData__5MuMsgFUlPi(m_msg, m_textParam[offset / sizeof(muAdvStaffText)].m_msgIndex, &length);
+        const char* data = m_msg->getMsgData(msgIndex, &length);
         memcpy(buffer, data, length);
         m_msg->printData(i, buffer, strlen(buffer));
-        offset += sizeof(muAdvStaffText);
     }
     for (int i = 0; i < 2; i++) {
         Vec3f pos(0.0f, -1.0f * m_modelParam[i], 0.0f);

@@ -260,21 +260,20 @@ void rfc_send_msc(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command,
 	p_buf->offset = L2CAP_MIN_OFFSET + RFCOMM_CTRL_FRAME_LEN;
 	p_data = (UINT8 *)(p_buf + 1) + p_buf->offset;
 
-	*p_data++ = RFCOMM_EA | RFCOMM_I_CR(is_command) | RFCOMM_MX_MSC;
-
 	if (break_duration)
 		len = RFCOMM_MX_MSC_LEN_WITH_BREAK;
 	else
 		len = RFCOMM_MX_MSC_LEN_NO_BREAK;
 
+	*p_data++ = RFCOMM_EA | RFCOMM_I_CR(is_command) | RFCOMM_MX_MSC;
 	*p_data++ = RFCOMM_EA | (len << 1);
 
 	*p_data++ = RFCOMM_EA | RFCOMM_CR_MASK | (dlci << RFCOMM_SHIFT_DLCI);
 
 	*p_data++ = RFCOMM_EA
-	            | ((signals & MODEM_SIGNAL_RTSCTS) ? RFCOMM_MSC_RTR : 0)
 	            | ((p_pars->fc) ? RFCOMM_MSC_FC : 0)
 	            | ((signals & MODEM_SIGNAL_DTRDSR) ? RFCOMM_MSC_RTC : 0)
+	            | ((signals & MODEM_SIGNAL_RTSCTS) ? RFCOMM_MSC_RTR : 0)
 	            | ((signals & MODEM_SIGNAL_RI) ? RFCOMM_MSC_IC : 0)
 	            | ((signals & MODEM_SIGNAL_DCD) ? RFCOMM_MSC_DV : 0);
 

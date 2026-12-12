@@ -19,6 +19,9 @@
 #include <gm/gm_global_mode_melee.h>
 #include <gm/gm_global_record.h>
 #include <gr/gr_gimmick.h>
+#include <gr/gr_adventure_motion_ground.h>
+#include <gr/gr_adventure_final.h>
+#include <gr/gr_gimmick_adv_spring.h>
 #include <gr/gr_gimmick_catapult.h>
 #include <gr/gr_gimmick_ladder.h>
 #include <gr/gr_hit_circle_observer.h>
@@ -32,11 +35,40 @@
 #include <snd/snd_system.h>
 #include <so/damage/so_damage_attacker_info.h>
 #include <so/so_external_value_accesser.h>
+#include <sora_adv_stage/gr_adventure_attack_switch.h>
+#include <sora_adv_stage/gr_adventure_attack_switch_once.h>
 #include <sora_adv_stage/gr_adventure_background.h>
+#include <sora_adv_stage/gr_adventure_barrel_cannon.h>
+#include <sora_adv_stage/gr_adventure_block_mng.h>
+#include <sora_adv_stage/gr_adventure_block_sympathetic_manager.h>
+#include <sora_adv_stage/gr_adventure_motion_punch_slider.h>
+#include <sora_adv_stage/gr_adventure_move_circle_attack_ground.h>
+#include <sora_adv_stage/gr_adventure_punch_slider.h>
+#include <sora_adv_stage/gr_adventure_truck.h>
+#include <sora_adv_stage/gr_adventure_break_floor.h>
+#include <sora_adv_stage/gr_adventure_elasticity.h>
+#include <sora_adv_stage/gr_adventure_elevator.h>
+#include <sora_adv_stage/gr_adventure_enemy_creator.h>
+#include <sora_adv_stage/gr_adventure_fallingrock.h>
+#include <sora_adv_stage/gr_adventure_firepillar.h>
+#include <sora_adv_stage/gr_adventure_mine_manager.h>
+#include <sora_adv_stage/gr_adventure_motion_attack_ground.h>
+#include <sora_adv_stage/gr_adventure_move_attack_trigger_once.h>
+#include <sora_adv_stage/gr_adventure_motion_ground_attach.h>
+#include <sora_adv_stage/gr_adventure_move4_ground.h>
+#include <sora_adv_stage/gr_adventure_move_ground.h>
+#include <sora_adv_stage/gr_adventure_ringlift.h>
+#include <sora_adv_stage/gr_adventure_shutter.h>
+#include <sora_adv_stage/gr_adventure_static.h>
+#include <sora_adv_stage/gr_adventure_tikuwa.h>
 #include <sora_adv_stage/gr_adventure_rebirth_pos.h>
+#include <sora_adv_stage/gr_adventure_savepoint.h>
+#include <sora_adv_stage/gr_adventure_warpzone.h>
 #include <sora_adv_stage/st_adventure2.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
+#include <sora_adv_stage/st_adventure_info_emcorps.h>
 #include <sora_adv_stage/st_adventure_info_mediation.h>
+#include <sora_adv_stage/st_adventure_menu_savepoint.h>
 #include <st/st_enemy_id_manager.h>
 #include <st/st_positions.h>
 #include <st/st_trigger.h>
@@ -922,11 +954,820 @@ inline void createGimmickCatapult(stAdventure2* stage, grGimmickCatapultData* da
     stage->stCommonGimmick::createGimmickCatapult(data, stage->m_fileData);
 }
 
+// HYPOTHESIS: layouts of the trigger callbacks defined in st_trigger_actor.cpp; only what the inline constructors store.
+class stActTriggerQuake : public stTriggerCB, public stActTriggerFrameCBZero {
+public:
+    grGimmickQuakeData* unkC;
+
+    stActTriggerQuake(grGimmickQuakeData* data) : unkC(data) { }
+    virtual ~stActTriggerQuake();
+    virtual void userProc();
+};
+
+struct stActTriggerStepJumpBase {
+    u32 unk8;
+
+    stActTriggerStepJumpBase(u32 value) : unk8(value) { }
+};
+
+class stActTriggerStepJump : public stTriggerCB, public stActTriggerStepJumpBase {
+public:
+    stAdventure2* unkC;
+    grAdventureSimpleStepJump* unk10;
+    bool unk14;
+    float unk18;
+    u32 unk1C;
+
+    stActTriggerStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) : stActTriggerStepJumpBase(0x18), unkC(stage), unk10(data), unk14(false), unk18(0.0f) { }
+    virtual ~stActTriggerStepJump();
+    virtual void userProc();
+};
+
+class stActTriggerEffect : public stTriggerCB, public stActTriggerFrameCBZero {
+public:
+    grGimmickEffectData* unkC;
+    bool unk10;
+    float unk14;
+    u32 unk18;
+
+    stActTriggerEffect(grGimmickEffectData* data) : unkC(data), unk10(false), unk14(0.0f), unk18(0) { }
+    virtual ~stActTriggerEffect();
+    virtual void userProc();
+    virtual void updateEnd();
+};
+
+inline void createGimmickEffect(stAdventure2* stage, grGimmickEffectData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x1A), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerEffect(data));
+}
+
+inline void createGimmickQuake(stAdventure2* stage, grGimmickQuakeData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x19), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerQuake(data));
+}
+
+inline void createGimmickStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x18), &data->m_trigger);
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerStepJump(stage, data));
+}
+
+inline void createGimmickTikuwa(stAdventure2* stage, grAdventureTikuwaGroundData* data) {
+    grAdventureTikuwa* ground = grAdventureTikuwa::create(data->m_mdlIndex, "grAdventureTikuwa");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickElasticity(stAdventure2* stage, grAdventureElasticityGroundData* data) {
+    grAdventureElasticity* ground = grAdventureElasticity::create(data->m_mdlIndex, "grAdventureElasticity");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickElevator(stAdventure2* stage, grAdventureElevatorData* data) {
+    grAdventureElevator* ground = grAdventureElevator::create(data->m_mdlIndex, "grAdventureElevator");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickRingLift(stAdventure2* stage, grAdventureRingLiftData* data) {
+    grAdventureRingLift* ground = grAdventureRingLift::create(data->m_mdlIndex, "grAdventureRingLift");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickStaticModel(stAdventure2* stage, grAdventureStaticModelData* data) {
+    grAdventureStaticModel* ground = grAdventureStaticModel::create(data->m_modelDataIndex, "grAdventureStaticModel");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collisionDataIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickSpring(stAdventure2* stage, grGimmickSpringData* data) {
+    grGimmickAdvSpring* ground = grGimmickAdvSpring::create(data->m_mdlIndex, "grGimmickAdvSpring");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickBreakFloor(stAdventure2* stage, grGimmickBreakFloorData* data) {
+    grAdventureBreakFloor* ground = grAdventureBreakFloor::create(data->m_mdlIndex, "grAdventureBreakFloor");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickMotionGroundAttach(stAdventure2* stage, grGimmickMotionGroundAttachData* data) {
+    grAdventureMotionGroundAttach* ground = grAdventureMotionGroundAttach::create(data->m_motionGroundData.m_mdlIndex, "grAdventureMotionGroundAttach");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_motionGroundData.m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickMotionGround(stAdventure2* stage, grGimmickMotionGroundData* data) {
+    grAdventureMotionGround* ground = grAdventureMotionGround::create(data->m_mdlIndex, "grAdventureMotionGround");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickShutter(stAdventure2* stage, grGimmickShutterData* data) {
+    grAdventureShutter* ground = grAdventureShutter::create(data->m_mdlIndex, "grAdventureShutter");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickMove4Ground(stAdventure2* stage, grGimmickMove4GroundData* data) {
+    grAdventureMove4Ground* ground = grAdventureMove4Ground::create(data->m_mdlIndex, "grAdventureMove4Ground");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickMoveGround(stAdventure2* stage, grGimmickMoveGroundData* data) {
+    grAdventureMoveGround* ground = grAdventureMoveGround::create(data->m_mdlIndex, "grAdventureMoveGround");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickKingStatue(stAdventure2* stage, grGimmickKingStatueData* data) {
+    grAdventurKingStatue* ground = grAdventurKingStatue::create(data->m_mdlIndex, "grAdventureKingStatue");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickMoveAttackTriggerOnce(stAdventure2* stage, grGimmickMoveAttackTriggerOnceData* data) {
+    grAdventureMoveAttackTriggerOnce* ground = grAdventureMoveAttackTriggerOnce::create(data->m_mdlIndex, "grAdventureMoveAttackTriggerOnce");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickMine(stAdventure2* stage, grGimmickMineData* data) {
+    grAdventureMineManager* ground = grAdventureMineManager::create(data->m_mdlIndex, "grAdventureMineManager");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    ground->setGimmickData(data);
+    stage->addGround(ground);
+    ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+}
+
+inline void createGimmickFirePillar(stAdventure2* stage, grGimmickFirePillarData* data) {
+    grAdventureFirePillar* ground = grAdventureFirePillar::create(data->m_motionGroundData.m_mdlIndex, "grAdventureFirePillar");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickFallingRock(stAdventure2* stage, grGimmickFallingRockData* data) {
+    grAdventureFallingRock* ground = grAdventureFallingRock::create(data->m_mdlIndex, "grAdventureFallingRock");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickMotionAttackGround(stAdventure2* stage, grGimmickMotionAttackGroundData* data) {
+    grAdventureMotionAttackGround* ground = grAdventureMotionAttackGround::create(data->m_motionGroundData.m_mdlIndex, "grAdventureMotionAttackGround");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickMoveEffectAttackGround(stAdventure2* stage, grGimmickMoveEffectAttackGroundData* data) {
+    grAdventureMoveAttackGround* ground = grAdventureMoveAttackGround::create(data->m_mdlIndex, "grAdventureMoveAttackGround");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        ground->setEffect(data->m_effectId);
+    }
+}
+
+inline void createGimmickMoveAttackGround(stAdventure2* stage, grGimmickMoveAttackGroundData* data) {
+    grAdventureMoveAttackGround* ground = grAdventureMoveAttackGround::create(data->m_mdlIndex, "grAdventureMoveAttackGround");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_attackData.m_power = data->m_attackData.m_damage;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickDoorBoss(stAdventure2* stage, grAdventureDoorBossData* data) {
+    grAdventureDoorBoss* ground = grAdventureDoorBoss::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoorBoss");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickDoorThreePin(stAdventure2* stage, grAdventureDoorThreePinData* data) {
+    grAdventureDoorThreePin* ground = grAdventureDoorThreePin::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoorThreePin");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickDoorBombFactory(stAdventure2* stage, grAdventureDoorBombFactoryData* data) {
+    grAdventureDoorBombFactory* ground = grAdventureDoorBombFactory::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoorBombFactory");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickDoor(stAdventure2* stage, grGimmickDoorData* data) {
+    grAdventureDoor* ground = grAdventureDoor::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoor");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickBarrelCannnonNatural(stAdventure2* stage, grGimmickBarrelCannnonStaticData* data) {
+    grAdventureBarrelCannon* ground = grAdventureBarrelCannon::create(data->m_mdlIndex, 0, "grAdventureBarrelCannon");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickBarrelCannnonPath(stAdventure2* stage, grGimmickBarrelCannnonPathData* data) {
+    grAdventureBarrelCannon* ground = grAdventureBarrelCannon::create(data->m_mdlIndex, 1, "grAdventureBarrelCannon");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickMotionPunchSlider(stAdventure2* stage, grGimmickPunchSliderData* data) {
+    grAdventureMotionPunchSlider* ground = grAdventureMotionPunchSlider::create(data->m_mdlIndex, "grAdventurePunchSlider");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickPunchSlider(stAdventure2* stage, grGimmickPunchSliderData* data) {
+    grAdventurePunchSlider* ground = grAdventurePunchSlider::create(data->m_mdlIndex, "grAdventurePunchSlider");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickTruck(stAdventure2* stage, grGimmickTruckData* data) {
+    grAdventureTruck* ground = grAdventureTruck::create(data->m_mdlIndex, "grAdventureMoveGround");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickMoveCircleAttackGround(stAdventure2* stage, grGimmickMoveCircleAttackGroundData* data) {
+    grAdventureMoveCircleAttackGround* ground = grAdventureMoveCircleAttackGround::create(data->m_mdlIndex, "grAdventureMoveCircleAttackGround");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickBlockSympathetics(stAdventure2* stage, grGimmickSympatheticsBlockData* data) {
+    grAdventureBlockSympatheticManager* ground = grAdventureBlockSympatheticManager::create(data->m_mdlIndex, "grAdventureBlockSympatheticManager");
+    ground->setGimmickData(data);
+    stage->addGround(ground);
+    ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+}
+
+inline void createGimmickBlock(stAdventure2* stage, grGimmickBrokenBlockData* data) {
+    grAdventureBlockMng* ground = grAdventureBlockMng::create(data->m_mdlIndex, 0, "grAdventureBlockPos");
+    ground->setGimmickData(data);
+    stage->addGround(ground);
+    ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+}
+
+inline void createGimmickHitPointEffectArea(stAdventure2* stage, grGimmickHitPointEffectData* data) {
+    stage->stCommonGimmick::createGimmickHitPointEffectArea(data, NULL);
+}
+
+inline void createGimmickWaterArea(stAdventure2* stage, grGimmickWaterData* data) {
+    stage->stCommonGimmick::createGimmickWaterArea(data, NULL);
+}
+
+inline void createGimmickBeltConveyor(stAdventure2* stage, grGimmickBeltConveyorData* data) {
+    stage->createGimmickBeltConveyor2(data, NULL);
+}
+
+inline void createGimmickWind(stAdventure2* stage, grGimmickAdventureWindData* data) {
+    data->m_speed = data->m_difficultySpeeds[GmGetAdventureGameLevel()];
+    stage->createGimmickWind2(data, NULL);
+}
+
+inline void createGimmickFrameTrigger(stAdventure2* stage, grGimmickFrameTriggerData* data) {
+    stage->stCommonGimmick::createGimmickFrameTrigger(data, stage->m_fileData);
+}
+
+inline void createGimmickEnemyCreator(stAdventure2* stage, grAdventureEnemyCreatorData* data) {
+    grAdventureEnemyCreator* ground = grAdventureEnemyCreator::create(data->m_mdlIndex, "grAdventureEnemyCreator");
+    stAdventure2StageParam* param = stage->m_advStageParam;
+    if (param != NULL) {
+        data->m_scaledCount = data->m_baseCount * param->m_enemyCreatorScale[GmGetAdventureGameLevel()];
+    } else {
+        data->m_scaledCount = data->m_baseCount;
+    }
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickFinal(stAdventure2* stage, grGimmickFinalData* data) {
+    grAdventureFinal* ground = grAdventureFinal::create(data->m_mdlIndex, "", "grAdventureFinal");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickNewItemBox(stAdventure2* stage, grGimmickNewItemBlockData* data) {
+    if (adKeepManager::getInstance()->getKeepFlag(data->m_triggerId, data->m_keepKindByte) != 1) {
+        grAdventureNewItemBox* ground = grAdventureNewItemBox::create(data->m_mdlIndex, "grAdventureNewItemBox");
+        g_stTriggerMng->createTrigger(Gimmick::Area_None, &data->m_trigger);
+        if (ground != NULL) {
+            stage->addGround(ground);
+            ground->setGimmickData(data);
+            ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+            u32 collIndex = data->m_collIndex;
+            if (collIndex != 0xFF) {
+                grCollData* collData = new (Heaps::StageInstance) grCollData;
+                if (collData != NULL) {
+                    stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                    stage->setCollision(grCollision::create(stage, collData, ground, 1));
+                }
+                delete collData;
+            }
+        }
+    }
+}
+
+inline void createGimmickAttackSwitchOnce(stAdventure2* stage, grGimmickAttackSwitchData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(2), &data->m_trigger);
+    grAdventureAttackSwitchOnce* ground = grAdventureAttackSwitchOnce::create(data->m_mdlIndex, trigger->getIsValidPtr(), "grAdventureAttackSwitchOnce");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickAttackSwitch(stAdventure2* stage, grGimmickAttackSwitchData* data) {
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(2), &data->m_trigger);
+    grAdventureAttackSwitch* ground = grAdventureAttackSwitch::create(data->m_mdlIndex, trigger->getIsValidPtr(), "grAdventureSwitch");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+        u32 collIndex = data->m_collIndex;
+        if (collIndex != 0xFF) {
+            grCollData* collData = new (Heaps::StageInstance) grCollData;
+            if (collData != NULL) {
+                stage->testCollDataInit(stage->m_fileData, collData, collIndex);
+                stage->setCollision(grCollision::create(stage, collData, ground, 1));
+            }
+            delete collData;
+        }
+    }
+}
+
+inline void createGimmickWarpZone(stAdventure2* stage, grGimmickWarpData* data) {
+    grAdventureWarpZone* ground = grAdventureWarpZone::create(data->m_mdlIndex, "grAdventureWarpZone");
+    Vec3f warpDest(0.0f, 0.0f, 0.0f);
+    ground->setWarpAttrData(&warpDest, 7, true);
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
+inline void createGimmickSavePoint(stAdventure2* stage, grAdventureSavePointData* data) {
+    if (stage->m_savepointMenu == NULL) {
+        stAdventureMenuSavepoint* menu = stAdventureMenuSavepoint::create();
+        stage->m_savepointMenu = menu;
+        menu->m_connectedTask = stage;
+        if (stage->m_attachedTask == NULL) {
+            stage->m_attachedTask = menu;
+        } else {
+            gfTask* last = stage->m_attachedTask;
+            while (last->m_nextTask != NULL) {
+                last = last->m_nextTask;
+            }
+            last->m_nextTask = menu;
+        }
+    }
+    grAdventureSavePoint* ground = grAdventureSavePoint::create(data->m_modelDataIndex, "grAdventureSavePoint");
+    if (ground != NULL) {
+        stage->addGround(ground);
+        ground->setGimmickData(data);
+        ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+}
+
 // Explicit instantiations for createGimmickFunc
-template void stAdventure2::createGimmickFunc<grAdventureChangeCameraPathData, &::createGimmickChangeCameraPath>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureChangeCameraPathData
+, &::createGimmickChangeCameraPath>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickAdventureLadderData, &::createGimmickLadder>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickCameraScroll, &::createGimmickCameraScroll>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grAdventureTruckReactorData, &createGimmickTruckReactor>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grAdventureItemReactorData, &createGimmickItemReactor>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickFrameTriggerData2, &createGimmickFrameTrigger2>(u32, stDataMultiContainer*);
 template void stAdventure2::createGimmickFunc<grGimmickCatapultData, &::createGimmickCatapult>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickQuakeData, &createGimmickQuake>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureSimpleStepJump, &createGimmickStepJump>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickEffectData, &createGimmickEffect>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureTikuwaGroundData, &createGimmickTikuwa>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureElasticityGroundData, &createGimmickElasticity>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureElevatorData, &createGimmickElevator>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureRingLiftData, &createGimmickRingLift>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureStaticModelData, &createGimmickStaticModel>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickSpringData, &createGimmickSpring>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickBreakFloorData, &createGimmickBreakFloor>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMotionGroundAttachData, &createGimmickMotionGroundAttach>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMotionGroundData, &createGimmickMotionGround>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickShutterData, &createGimmickShutter>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMove4GroundData, &createGimmickMove4Ground>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMoveGroundData, &createGimmickMoveGround>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickKingStatueData, &createGimmickKingStatue>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMoveAttackTriggerOnceData, &createGimmickMoveAttackTriggerOnce>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMineData, &createGimmickMine>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickFirePillarData, &createGimmickFirePillar>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickFallingRockData, &createGimmickFallingRock>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMotionAttackGroundData, &createGimmickMotionAttackGround>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMoveEffectAttackGroundData, &createGimmickMoveEffectAttackGround>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMoveAttackGroundData, &createGimmickMoveAttackGround>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureDoorBossData, &createGimmickDoorBoss>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureDoorThreePinData, &createGimmickDoorThreePin>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureDoorBombFactoryData, &createGimmickDoorBombFactory>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickDoorData, &createGimmickDoor>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickBarrelCannnonStaticData, &createGimmickBarrelCannnonNatural>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickBarrelCannnonPathData, &createGimmickBarrelCannnonPath>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickPunchSliderData, &createGimmickMotionPunchSlider>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickPunchSliderData, &createGimmickPunchSlider>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickTruckData, &createGimmickTruck>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickMoveCircleAttackGroundData, &createGimmickMoveCircleAttackGround>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickSympatheticsBlockData, &createGimmickBlockSympathetics>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickBrokenBlockData, &createGimmickBlock>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickHitPointEffectData, &::createGimmickHitPointEffectArea>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickWaterData, &::createGimmickWaterArea>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickBeltConveyorData, &createGimmickBeltConveyor>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickAdventureWindData, &createGimmickWind>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickFrameTriggerData, &::createGimmickFrameTrigger>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureEnemyCreatorData, &createGimmickEnemyCreator>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickFinalData, &createGimmickFinal>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickNewItemBlockData, &createGimmickNewItemBox>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickAttackSwitchData, &createGimmickAttackSwitchOnce>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickAttackSwitchData, &createGimmickAttackSwitch>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grGimmickWarpData, &createGimmickWarpZone>(u32, stDataMultiContainer*);
+template void stAdventure2::createGimmickFunc<grAdventureSavePointData, &createGimmickSavePoint>(u32, stDataMultiContainer*);
+
+void stAdventure2::getFighterStartPos(Vec3f* startPos, int fighterIndex) {
+    Stage::getFighterStartPos(startPos, fighterIndex);
+    grAdventureFighterPos* fighterPos = dynamic_cast<grAdventureFighterPos*>(getGround(1));
+    if (fighterPos != NULL) {
+        if (!fighterPos->getLocaterNodePosition(startPos, m_startPosNodeName)) {
+            return;
+        }
+    }
+}
+
+// HYPOTHESIS: a four-character resource id read from a string literal (the literal stays in .data).
+static inline u32 resMagic(const char* name) { return *reinterpret_cast<const u32*>(name); }
+
+// HYPOTHESIS: an unnamed Stage member in sora_melee stage.o that applies the adventure stage parameters.
+extern "C" void fn_27_22405C(Stage* stage, void* param);
+
+void stAdventure2::initAdventureStageParam(gfArchive* archive) {
+    void* data = archive->getData(Data_Type_Misc, 10, 0xFFFE);
+    if (data != NULL) {
+        if (m_advStageParamContainer != NULL) {
+            return;
+        }
+        m_advStageParamContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
+        if (m_advStageParamContainer->m_filedata->m_MAGIC == resMagic("ADPM")) {
+            m_advStageParam = reinterpret_cast<stAdventure2StageParam*>(m_advStageParamContainer->getData(0));
+        }
+    }
+    if (m_advData->m_flags.m_unk0 == 0 && m_advData->m_flags.m_unk1 == 0) {
+        m_advData->unk61C = 0;
+        if (m_advStageParam != NULL && m_advData != NULL) {
+            m_advData->unk61C = m_advStageParam->m_timeLimitSeconds * 60;
+        }
+    }
+    initSoundParameters();
+    fn_27_22405C(this, m_advStageParam);
+}
+
+// HYPOTHESIS: unnamed function: adKeepManager's item record.
+struct stAdventure2KeepItemEntry {
+    int m_kind;
+    int m_variation;
+    u8 m_count;
+    bool m_keep;
+};
+extern "C" void fn_8015A434(void* keepManager, stAdventure2KeepItemEntry* entry);
+
+void stAdventure2::stAdventureEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId) {
+    // HYPOTHESIS: the trigger record is filled in by the grounds; only its keep kind byte is read here.
+    struct {
+        u16 m_triggerId;
+        u8 m_flags;
+        u8 m_keepKind;
+    } triggerData;
+    triggerData.m_keepKind = stTriggerData::Keep_None;
+    u32 groundNum = getGroundNum();
+    for (u32 i = 0; i < groundNum; i++) {
+        getGround(i)->adventureEventGetItem(genParamId, reinterpret_cast<stTriggerData*>(&triggerData));
+    }
+    g_stTriggerMng->advEventGetItem(genParamId, &triggerData);
+    if (kind == 0x17 || kind == 0x33 || kind == 0xB || kind == 0x46) {
+        stAdventure2KeepItemEntry entry;
+        entry.m_kind = kind;
+        entry.m_variation = itVariation;
+        if (triggerData.m_keepKind == stTriggerData::Keep_Global || kind == 0xB) {
+            entry.m_keep = true;
+        } else {
+            entry.m_keep = false;
+        }
+        fn_8015A434(adKeepManager::getInstance(), &entry);
+    }
+}
+
+
+// HYPOTHESIS: stTriggerMng keeps a table of observers at 0x4C with its count at 0x50; getEntryEnemyCountForEmGen
+// returns how many enemies observer [index] pops at the given level.
+struct stTriggerMngObserverView {
+    u8 _0[0x4C];
+    void** m_observers;
+    u32 m_observerNum;
+};
+
+void stAdventure2::notifyTimmingGameStart() {
+    stAdventureInfoEmCorps* corps = stAdventureInfoMediation::getInstance()->getEmCorps();
+    corps->init();
+    u32 observerNum = reinterpret_cast<stTriggerMngObserverView*>(m_triggerMng)->m_observerNum;
+    u32 popCount = 0;
+    for (u32 i = 0; i < observerNum; i++) {
+        popCount += m_triggerMng->getEntryEnemyCountForEmGen(i, GmGetAdventureGameLevel());
+    }
+    if (m_advData != NULL && m_advData->m_mode == 1) {
+        corps->setEmPopCount(static_cast<u8>(popCount));
+    }
+    if (static_cast<u8>(popCount) == 0 && m_advData != NULL) {
+        if (m_advData->m_mode != 1 && m_advData->m_mode != 2 && m_advData->m_mode != 3) {
+            g_ftManager->unk6c_80 = false;
+        }
+    }
+}
+
+void stAdventure2::initAdventureDropItemParameterCommon(gfArchive* archive) {
+    void* data = archive->getData(Data_Type_Misc, 6, 0xFFFE);
+    if (data != NULL && m_versusDropItemContainer == NULL) {
+        m_versusDropItemContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
+        for (u32 i = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
+            stVersusDropItemParamCommon* param = reinterpret_cast<stVersusDropItemParamCommon*>(m_versusDropItemContainer->getData(i));
+            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
+                m_versusDropItemCount++;
+            }
+        }
+        m_versusDropItems = new (Heaps::StageInstance) stVersusDropItemParamCommon*[m_versusDropItemCount];
+        for (u32 i = 0, count = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
+            stVersusDropItemParamCommon* param = reinterpret_cast<stVersusDropItemParamCommon*>(m_versusDropItemContainer->getData(i));
+            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
+                m_versusDropItems[count++] = param;
+            }
+        }
+    }
+}

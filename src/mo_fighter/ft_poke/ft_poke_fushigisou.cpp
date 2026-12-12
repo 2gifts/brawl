@@ -60,11 +60,11 @@ ftPokeFushigisou::ftPokeFushigisou(s32 entryId,
 
 void ftPokeFushigisou::onActivate() {
     fn_27_368988(&m_stamina, fn_27_112BEC(getOwner()));
-    fn_27_3769FC(&m_eventManage);
+    m_eventManage.activate();
 }
 
 void ftPokeFushigisou::onDeactivate() {
-    fn_27_376A58(&m_eventManage);
+    m_eventManage.deactivate();
 }
 
 void ftPokeFushigisou::onStart(int startKind) {
@@ -124,7 +124,7 @@ bool ftPokeFushigisou::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* mod
     return Fighter::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
 }
 
-void ftPokeFushigisou::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftPokeFushigisou::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     switch (statusKind) {
     case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
     case 0x2d: case 0x30: case 0x33:
@@ -261,7 +261,7 @@ bool ftPokeFushigisou::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
 }
 
 void ftPokeFushigisou::notifyEventPokemonTrainerUpdate() {
-    fn_27_3776C0(&m_eventManage);
+    m_eventManage.notifyEventPokemonTrainerUpdate();
 }
 
 #pragma dont_inline on

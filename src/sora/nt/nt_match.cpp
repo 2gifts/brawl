@@ -8,6 +8,7 @@
 #include <nt/nt_net_report.h>
 #include <nt/nt_offline.h>
 #include <nt/nt_report.h>
+#include <nt/nt_tr.h>
 #include <revolution/OS/OSTime.h>
 #include <string.h>
 #include <types.h>
@@ -1265,7 +1266,7 @@ extern "C" char* lbl_805A0434;
 extern "C" float lbl_805A2B68;
 void newClientCallback__10NtMatchingFiPv(void);
 void fn_80148A94(void);
-void fn_8014B874(void);
+int fn_8014B874(int);
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
@@ -1384,7 +1385,6 @@ namespace jj_80148A94 {
 extern "C" {
 void setMatchingStatus__6NtBaseFi(int);
 void fn_800CFEB8(void*);
-void fn_800D53D4(void*, unsigned char);
 void fn_800D54DC(void*);
 void fn_80143D80(int, unsigned char);
 void broadcastMyShortComment__4NtTrFv(int);
@@ -1514,7 +1514,8 @@ extern "C" void fn_80148A94(int arg0, int arg1, int arg2, int arg3) {
             netReport(base + 0x5C8, newVal, diff, mask);
             int remaining = diff & ~(1 << lbl_8059E742);
             *(int*)((char*)lbl_805A0434 + 0x3404) = newVal;
-            unsigned char* task = (unsigned char*)g_muWifiInterfaceTask;
+            muWifiInterfaceTask* taskObject = g_muWifiInterfaceTask;
+            unsigned char* task = (unsigned char*)taskObject;
             fn_800CFEB8(task);
 
             for (unsigned int j = 0; j < 4; j++) {
@@ -1561,7 +1562,7 @@ extern "C" void fn_80148A94(int arg0, int arg1, int arg2, int arg3) {
                             broadcastMyName__4NtTrFv(lbl_805A03A8);
                             broadcastMyShortComment__4NtTrFv(lbl_805A03A8);
                         } else {
-                            fn_800D53D4(task, (unsigned char)j);
+                            taskObject->sendInitialAIDInfo((unsigned char)j);
                         }
                     }
                 }
@@ -1797,12 +1798,10 @@ void netMinReport__FPCce(const char*, ...);
 void setMatchingStatus__6NtBaseFi(int);
 int getErrorStr__6NtBaseFl(int, int);
 void clearGlobalAIDStatusLive__19muWifiInterfaceTaskFv(int);
-void fn_8014403C(int);
 extern "C" char lbl_8045F7A8[];
 extern "C" int g_muWifiInterfaceTask;
 extern "C" int lbl_805A0390;
 extern "C" int lbl_805A0434;
-extern "C" int lbl_805A03A8;
 extern "C" int lbl_805A03E0;
 extern "C" int lbl_805A03E8;
 extern "C" int lbl_805A03F4;
@@ -1866,8 +1865,60 @@ void setErrorStatus__10NtMatchingFl(int arg0) {
         setMatchingStatus__6NtBaseFi(0xc);
     }
     clearGlobalAIDStatusLive__19muWifiInterfaceTaskFv(taskPtr);
-    fn_8014403C(lbl_805A03A8);
+    lbl_805A03A8->resetAllAID();
 }
 }
 }
 
+
+namespace jj_8014B874 {
+extern "C" {
+int DWC_GetMatchIntValue(int index, const char* key, int defaultValue);
+extern char lbl_8045F7A8[];
+extern char lbl_8059E7A8[5];
+extern char lbl_8059E7B0[5];
+
+int fn_8014B874(int index) {
+    char* base = lbl_8045F7A8;
+    netReport(base + 0x1284, index);
+    int prm1 = DWC_GetMatchIntValue(index, lbl_8059E7A8, -1);
+    int prm2 = DWC_GetMatchIntValue(index, lbl_8059E7B0, -1);
+    int diff = lbl_805A0434->unk3498 - prm1;
+    if (diff < 0) {
+        diff = -diff;
+    }
+    netReport(base + 0x12a8, diff, prm2);
+    if (prm2 >= 0x3C) {
+        netReport(base + 0x12e8, 0x3C);
+        return 0x7FFFFFFF;
+    }
+    if (diff > 0x28) {
+        netReport(base + 0x1324, diff);
+        return 0;
+    }
+    return 0x7FFFFFFF;
+}
+}
+}
+
+extern "C" char lbl_8045FAC8[];
+extern "C" char lbl_8045FAFC[];
+
+void NtMatching::buddyFriendCallback(int index, void* param) {
+    while (lbl_805A03D0 && !lbl_805A0434->unk33CC) {
+        OSSleepTicks(OS_MSEC_TO_TICKS(1));
+    }
+    UnkFriendInfo* info = ntFriendInfo::getInstance()->getFriendInfo();
+    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+    int profileId = DWC_GetGsProfileId(info->unk10, &info->m_friendData[index]);
+    for (u32 i = 0; i < 4; i++) {
+        if (task->getFriendAIDIndexAID((u8)i) < 0) {
+            muWifiAIDInfo* aidInfo = &task->m_aidInfos[(u8)i];
+            if (aidInfo->unk1D8Id == profileId) {
+                task->setFriendFlag((u8)i, index >= 0);
+                netReport(lbl_8045FAC8, (u8)i, index);
+            }
+        }
+    }
+    netReport(lbl_8045FAFC, index);
+}

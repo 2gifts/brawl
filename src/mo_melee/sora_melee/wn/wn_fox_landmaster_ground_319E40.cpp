@@ -95,10 +95,18 @@ float wnFoxLandMasterGroundModuleImpl::getRotateYForGrCollisionMatrix() {
     return 0.0f;
 }
 
-// HYPOTHESIS: the transactor reaches an energy of the pools through an overload selected by an empty soIntToType<pool
-// level> tag (as in wn_pit_ikarus_kinetic_transactor.cpp); the normal energy is the first one.
-static inline soKineticEnergyNormal* getEnergy(wnFoxLandMasterKineticPools* pools, const soIntToType<0>&) {
-    return reinterpret_cast<soKineticEnergyNormal*>(reinterpret_cast<u8*>(pools) + 0x10);
+// HYPOTHESIS: the transactor reaches an energy of the pools through the pool level selected by an empty
+// soIntToType<pool level> tag; the normal energy is the first level (the base of the top one), the gravity the top level.
+typedef soLineInvertHierarchy<soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<0, 1> >,
+                                         soTypeListNullType>,
+                              soInstancePool, soInstancePoolRoot, soTypeListNullType, 0>
+    wnFoxLandMasterNormalPools;
+static inline soKineticEnergyNormal* getEnergy(wnFoxLandMasterKineticPools* pools, const soIntToType<0>& tag) {
+    wnFoxLandMasterNormalPools& normalPools = *pools;
+    return normalPools.getEnergy(tag);
+}
+static inline wnKineticEnergyGravity* getEnergy(wnFoxLandMasterKineticPools* pools, const soIntToType<1>& tag) {
+    return pools->getEnergy(tag);
 }
 
 void wnFoxLandMasterKineticTransactor::changeKinetic(int kineticType, wnFoxLandMasterKineticPools* pools,
@@ -107,6 +115,7 @@ void wnFoxLandMasterKineticTransactor::changeKinetic(int kineticType, wnFoxLandM
         wnKineticTransactor::changeKinetic(kineticType, pools, acc);
         return;
     }
+    // HYPOTHESIS: the modes 0x24 to 0x27 set nothing up, but each keeps its own case (the jump table covers 0x20 to 0x27).
     switch (kineticType) {
     case 0x20: {
         wnFoxLandMasterKineticTransactor empty = {};
@@ -128,12 +137,29 @@ void wnFoxLandMasterKineticTransactor::changeKinetic(int kineticType, wnFoxLandM
         empty.changeKineticSub(static_cast<const wnFoxLandMasterKineticPools*>(pools), acc);
         break;
     }
+    case 0x24: {
+        wnFoxLandMasterKineticTransactor empty = {};
+        break;
+    }
+    case 0x25: {
+        const wnFoxLandMasterKineticTransactor empty = {};
+        break;
+    }
+    case 0x26: {
+        wnFoxLandMasterKineticTransactor empty = {};
+        break;
+    }
+    case 0x27: {
+        const wnFoxLandMasterKineticTransactor empty = {};
+        break;
+    }
     }
 }
 
 void wnFoxLandMasterKineticTransactor::changeKineticSub(wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc) {
-    Vec2f speed = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
-    acc->getKineticModule().unableEnergyAll();
+    soKineticModule& kinetic = acc->getKineticModule();
+    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
+    kinetic.unableEnergyAll();
     soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     params->getParamFloat(acc, 0xFA2, 0);
     float value = params->getParamFloat(acc, 0xFA1, 0);
@@ -142,10 +168,34 @@ void wnFoxLandMasterKineticTransactor::changeKineticSub(wnFoxLandMasterKineticPo
     int dir = speed.m_x < 0.0f ? -1 : 1;
     energy->m_speed = Vec2f(length * dir, 0.0f);
     energy->m_accel = Vec2f(0.0f, 0.0f);
-    energy->m_speedTarget = Vec2f(value, value);
     energy->m_brake = Vec2f(0.0f, 0.0f);
     energy->m_speedLimit = Vec2f(value, value);
+    energy->m_speedTarget = Vec2f(value, value);
     energy->enable();
+}
+
+void wnFoxLandMasterKineticTransactor::changeKineticSub(wnFoxLandMasterKineticPools* pools, soModuleAccesser* acc) const {
+    soKineticModule& kinetic = acc->getKineticModule();
+    Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
+    kinetic.unableEnergyAll();
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
+    float brake = params->getParamFloat(acc, 0xFA5, 0);
+    float limit = params->getParamFloat(acc, 0xFA4, 0);
+    float gravity = params->getParamFloat(acc, 0xFA6, 0);
+    float gravityLimit = params->getParamFloat(acc, 0xFA7, 0);
+    soKineticEnergyNormal* energy = getEnergy(pools, soIntToType<0>());
+    float speedY = speed.m_y;
+    energy->m_speed = Vec2f(speed.m_x, 0.0f);
+    energy->m_accel = Vec2f(0.0f, 0.0f);
+    energy->m_brake = Vec2f(brake, 0.0f);
+    energy->m_speedLimit = Vec2f(limit, 0.0f);
+    energy->m_speedTarget = Vec2f(limit, 0.0f);
+    energy->enable();
+    wnKineticEnergyGravity* fall = getEnergy(pools, soIntToType<1>());
+    fall->m_speedY = speedY;
+    fall->m_gravity = -gravity;
+    fall->m_speedLimit = gravityLimit;
+    fall->enable();
 }
 
 void wnFoxLandMasterKineticTransactor::updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {

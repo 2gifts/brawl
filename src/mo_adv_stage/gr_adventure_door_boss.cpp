@@ -10,11 +10,6 @@
 
 extern stAdventure2* lbl_40_bss_15C;
 
-// stAdventure2 members of sora_adv_stage that have no names yet (the camera of the boss door, the camera position).
-// TODO: clean up - name them.
-extern "C" void fn_40_54F0(stAdventure2* stage, int unk);
-extern "C" void fn_40_55BC(stAdventure2* stage, Vec3f* pos);
-
 // The data of the boss door: the 40 triggers that open it one step each.
 // HYPOTHESIS: the names; the rest of the data is the one of grAdventureDoor.
 struct grGimmickDoorBossData {
@@ -47,7 +42,7 @@ public:
         m_nextFrame = 0.0f;
         m_transparencySettings = 0;
     }
-    static grAdventureDoorBoss* create(int mdlIndex, u32 jumpData, const char* taskName);
+    static grAdventureDoorBoss* create(s16 mdlIndex, u32 jumpData, const char* taskName);
     virtual ~grAdventureDoorBoss();
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
     virtual void processAnim();
@@ -60,7 +55,7 @@ static_assert(sizeof(grAdventureDoorBoss) == 0x1C4, "Class is wrong size!");
 
 grAdventureDoorBoss::~grAdventureDoorBoss() { }
 
-grAdventureDoorBoss* grAdventureDoorBoss::create(int mdlIndex, u32 jumpData, const char* taskName) {
+grAdventureDoorBoss* grAdventureDoorBoss::create(s16 mdlIndex, u32 jumpData, const char* taskName) {
     grAdventureDoorBoss* door = new (Heaps::StageInstance) grAdventureDoorBoss(taskName);
     if (door != NULL) {
         door->setJumpData(jumpData);
@@ -138,7 +133,7 @@ void grAdventureDoorBoss::update(float deltaFrame) {
             m_cameraPos.m_y += m_speedX;
         }
         m_cameraPos.m_z -= m_speedZ;
-        fn_40_55BC(lbl_40_bss_15C, &m_cameraPos);
+        lbl_40_bss_15C->setCameraAdvCameraTarget(&m_cameraPos);
         m_speedX += 0.01f;
         m_speedZ += 0.02f;
     }
@@ -184,7 +179,7 @@ void grAdventureDoorBoss::getNextDoorFrame() {
 }
 
 void grAdventureDoorBoss::openTheDoor() {
-    fn_40_54F0(lbl_40_bss_15C, 0);
+    lbl_40_bss_15C->changeCameraForceTargetMode(false);
     gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
     m_cameraPos.m_x = camera->m_targetPos.m_x;
     m_cameraPos.m_y = camera->m_targetPos.m_y;

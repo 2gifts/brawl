@@ -165,3 +165,17 @@ void fn_8038FEE0(Block *arg0, Block *arg1, const Block *arg2) {
     arg0->d = arg1->d;
 }
 
+
+extern int IOS_Open(const char *, int);
+
+int NETLockCrypto(void) {
+    if (lbl_8059FC38 < 0) {
+        lbl_8059FC38 = IOS_Open("/dev/es", 0);
+        if (lbl_8059FC38 < 0) {
+            OSReport("%s: %s(%d): %s failed\n", "crypto.c", 0x86, __func__);
+            OSReport("ret = %d\n", lbl_8059FC38);
+            OSReport("\n");
+        }
+    }
+    return lbl_8059FC38 >= 0;
+}

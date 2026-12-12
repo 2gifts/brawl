@@ -44,7 +44,7 @@ public:
 
     virtual ~itMoneyCustomizer();
     virtual void onReset(BaseItem* item);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual void onAction(BaseItem* item, u32, float rate);
     virtual bool isSafe(BaseItem* item);
@@ -60,7 +60,7 @@ static_assert(sizeof(itBombheiCustomizer) == 12, "Class is wrong size!");
 class itChewingCustomizer : public itCustomizer<itChewingCustomizer> {
     virtual ~itChewingCustomizer();
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onHave(BaseItem* item, int);
     virtual bool onReflect(BaseItem* item);
@@ -305,7 +305,7 @@ class itSmokeScreenCustomizer : public itCustomizer<itSmokeScreenCustomizer> {
     virtual ~itSmokeScreenCustomizer();
     virtual void onReset(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onReflect(BaseItem* item);
     virtual bool isReferenceControlerHave(BaseItem* item);
@@ -438,7 +438,7 @@ static_assert(sizeof(itDiddyPeanutsCustomizer) == 12, "Class is wrong size!");
 class itLinkBombCustomizer : public itCustomizer<itLinkBombCustomizer> {
     virtual ~itLinkBombCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
 };
 static_assert(sizeof(itLinkBombCustomizer) == 12, "Class is wrong size!");
@@ -545,7 +545,7 @@ class itNintendogsHiCustomizer : public itCustomizer<itNintendogsHiCustomizer> {
     virtual ~itNintendogsHiCustomizer();
     virtual void onProcessFixPosition(BaseItem* item);
     virtual void onNotifyEventChangeStatus(BaseItem* item, int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    virtual bool onNotifyEventCollisionSearch(BaseItem* item, soCollisionLog* collisionLog);
+    virtual bool onNotifyEventCollisionSearch(BaseItem* item, const soCollisionLog* collisionLog);
     virtual bool onNotifyEventCollisionSearchCheck(BaseItem* item, int searchHitTaskId, u8 searchHitCollisionIndex, Vec3f* searchHitPos);
     virtual bool onHave(BaseItem* item, int);
     virtual bool isReferenceControlerHave(BaseItem* item);

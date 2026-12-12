@@ -62,11 +62,11 @@ void grHalberdTarget::updateMotion(float deltaFrame) {
             break;
         case 6: {
             Vec2f zoneMax;
-            Vec2f zoneMin;
-            zoneMin.m_x = m_posWork->m_x - 20.0f;
-            zoneMin.m_y = m_posWork->m_y + 20.0f;
-            zoneMax.m_x = m_posWork->m_x + 20.0f;
-            zoneMax.m_y = m_posWork->m_y - 20.0f;
+            Vec2f zoneMin(m_posWork->m_x - 20.0f, m_posWork->m_y + 20.0f);
+            float maxY = m_posWork->m_y - 20.0f;
+            float maxX = m_posWork->m_x + 20.0f;
+            zoneMax.m_y = maxY;
+            zoneMax.m_x = maxX;
             m_dangerZone = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone, 0, 0);
             if (*m_stateWork == 9) {
                 setMotion(1, 1, 1, &m_motionTimer);

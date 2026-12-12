@@ -2267,3 +2267,70 @@ extern "C" int fn_27_24DF74(unsigned char* p, unsigned int a, unsigned short b) 
 }
 }
 
+// Merges the result of a sudden death into the result of the match before it: the sudden death decides the places
+// among the players (and teams) that were tied for first, the others move down by the number that took part.
+void stOperatorRuleMelee::margeResultInfo(gmResultInfo* normalInfo, gmResultInfo* suddenDeathInfo) {
+    u8 decisionKind = suddenDeathInfo->m_decisionKind;
+    if (decisionKind == 9 || decisionKind == 10) {
+        normalInfo->m_decisionKind = decisionKind;
+    }
+    if (normalInfo->m_unk11 == 0) {
+        normalInfo->m_unk20 = suddenDeathInfo->m_unk20;
+    }
+    if (suddenDeathInfo->m_numWinners > 1) {
+        for (int i = 0; i < MAX_PLAYERS; i++) {
+            if (suddenDeathInfo->m_playersResultInfo[i].m_state != 3) {
+                suddenDeathInfo->m_playersResultInfo[i].m_rank =
+                    normalInfo->m_playersResultInfo[i].m_rank + suddenDeathInfo->m_playersResultInfo[i].m_unkF;
+            }
+        }
+    }
+    if (suddenDeathInfo->m_unk10 > 1) {
+        for (int i = 0; i < 3; i++) {
+            if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
+                suddenDeathInfo->m_teamResultInfo[i].m_rank =
+                    normalInfo->m_teamResultInfo[i].m_rank + suddenDeathInfo->m_teamResultInfo[i].m_unk2D;
+            }
+        }
+    }
+    int numPlayers = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        if (suddenDeathInfo->m_playersResultInfo[i].m_state != 3) {
+            numPlayers++;
+        }
+    }
+    if (!normalInfo->m_isTeams && normalInfo->m_numWinners > 1) {
+        for (int i = 0; i < MAX_PLAYERS; i++) {
+            if (normalInfo->m_playersResultInfo[i].m_state != 3 && normalInfo->m_playersResultInfo[i].m_rank == 0) {
+                if (suddenDeathInfo->m_playersResultInfo[i].m_state == 3) {
+                    normalInfo->m_playersResultInfo[i].m_rank += numPlayers;
+                    normalInfo->m_playersResultInfo[i].m_unkF += numPlayers;
+                } else {
+                    normalInfo->m_playersResultInfo[i].m_rank = suddenDeathInfo->m_playersResultInfo[i].m_rank;
+                    normalInfo->m_playersResultInfo[i].m_unkF = suddenDeathInfo->m_playersResultInfo[i].m_unkF;
+                }
+            }
+        }
+    }
+    int numTeams = 0;
+    for (int i = 0; i < 3; i++) {
+        if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
+            numTeams++;
+        }
+    }
+    if (normalInfo->m_unk10 > 1) {
+        for (int i = 0; i < 3; i++) {
+            if (normalInfo->m_teamResultInfo[i].m_isPlaying && normalInfo->m_teamResultInfo[i].m_rank == 0) {
+                if (suddenDeathInfo->m_teamResultInfo[i].m_isPlaying) {
+                    normalInfo->m_teamResultInfo[i].m_rank = suddenDeathInfo->m_teamResultInfo[i].m_rank;
+                    normalInfo->m_teamResultInfo[i].m_unk2D = suddenDeathInfo->m_teamResultInfo[i].m_unk2D;
+                } else {
+                    normalInfo->m_teamResultInfo[i].m_rank += numTeams;
+                    normalInfo->m_teamResultInfo[i].m_unk2D += numTeams;
+                }
+            }
+        }
+    }
+    OSReport("stOperatorRuleMelee::margeResultInfo( pNormalInfo:%p , pSuddenDeathInfo:%p )
+", normalInfo, suddenDeathInfo);
+}

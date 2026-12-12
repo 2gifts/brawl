@@ -30,7 +30,7 @@ public:
 #else
     virtual void reqUniqEffect(soModuleAccesser* moduleAccesser, int level, soCollisionAttackData* attackData);
 #endif
-    virtual void reqInvincibleEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+    virtual void reqInvincibleEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
     virtual void reqDamageEffectParam(float damageAdd, float reaction, soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData) = 0;
     virtual void reqDamageGroundBeatDownEffect(soModuleAccesser* moduleAccesser, Vec2f* normal);
 #ifdef EM_DAMAGE_EFFECTOR_IMPL_INLINE_SLOTS
@@ -48,7 +48,7 @@ public:
 #endif
     virtual void reqStop();
 #endif
-    virtual void reqTipEffect(soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
+    virtual void reqTipEffect(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog);
 };
 
 class wnDamageEffectorImpl : public soDamageEffectorImpl {

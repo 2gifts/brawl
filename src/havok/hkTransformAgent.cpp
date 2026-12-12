@@ -334,8 +334,11 @@ void hkClosestCdPointCollector::addCdPoint(hkCdPoint* point) {
     ny = cp.m_normal.y;
     nz = cp.m_normal.z;
     nw = cp.m_normal.w;
+    m_point.m_position.x = px;
     const hkCdBody* rootA = point->m_cdBodyA;
-    m_point.m_position.set(px, py, pz, pw);
+    m_point.m_position.y = py;
+    m_point.m_position.z = pz;
+    m_point.m_position.w = pw;
     m_point.m_normal.set(nx, ny, nz, nw);
     for (; rootA->m_parent != 0; rootA = rootA->m_parent) {
     }

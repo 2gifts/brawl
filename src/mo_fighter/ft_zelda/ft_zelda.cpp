@@ -9,6 +9,7 @@
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
 #define FT_TEAM_TYPED_INTERFACE
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: the module's copy of soKineticEnergyNormal::getRotation writes three float zeros
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_reflector_group.h>
 #include <so/so_module_hyp.h>
@@ -94,8 +95,9 @@ struct ftZeldaDeinOffset {
 // Din's Fire starts at the head node of the fighter, moved by the offset of the data record.
 bool ftZelda::activeArticle(wnZeldaDein* weapon, soModuleAccesser* acc) {
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
+    const char* name = "HeadN";
     soModelModule& model = acc->getModelModule();
-    Vec3f pos = model.getNodeGlobalPosition(model.getNodeId("HeadN"), false);
+    Vec3f pos = model.getNodeGlobalPosition(model.getNodeId(name), false);
     const ftZeldaDeinOffset* offset = *reinterpret_cast<const ftZeldaDeinOffset* const*>(reinterpret_cast<const u8*>(g_ftCommonDataAccesser.getData(Fighter_Zelda)) + 0x80);
     pos.m_x += offset->m_x * acc->getPostureModule().getLr();
     pos.m_y += offset->m_y;
@@ -301,7 +303,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftZeldaInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftZeldaInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
 extern "C" {

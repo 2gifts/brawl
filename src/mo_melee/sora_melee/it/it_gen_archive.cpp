@@ -133,7 +133,10 @@ virtual void slot29();
 virtual void slot30();
 virtual u32 slot31(s32*, ItemKey*);
 };
-struct BssLoc { u32 unk0, unk4; };
+struct BssLoc {
+    u32 unk0, unk4;
+    BssLoc(u32 a, u32 b) : unk0(a), unk4(b) { }
+};
 struct BssArc { u32 unk0, unk4, unk8, unkC, unk10, unk14, unk18; };
 struct CallOut { s32 a; u32 pad; ItemKey key; };
 struct FooCtx { s32 unk0; ItemKey key; u32 unkC; u8 unk10, unk11, unk12; void* unk14; };
@@ -141,7 +144,8 @@ extern "C" {
 void* fn_800455E0(void*, u32);
 u32 reqLoad__16utArchiveManagerFPCcQ25Heaps8HeapTypeUliiUlP22utArchiveEventObserverb(void*, s32, s32, s32, s32, s32, s32, void*, s32);
 }
-extern BssLoc lbl_27_bss_7130, lbl_27_bss_7138;
+BssLoc lbl_27_bss_7130(0xFF, 0);
+BssLoc lbl_27_bss_7138(0xFF, 1);
 extern BssArc lbl_27_bss_6A38;
 extern Object_vptr_3c* g_Stage;
 extern char lbl_27_data_790D0[], lbl_805A00C0[];

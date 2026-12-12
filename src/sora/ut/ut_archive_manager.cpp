@@ -375,7 +375,7 @@ void utArchiveManager::cancel(u32 resourceId) {
     }
 }
 
-void* utArchiveManager::getData(u32 resourceId, ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId) {
+void* utArchiveManager::getData(u32 resourceId, ARCNodeType type, int fileIndex, int* size, int groupID, s32 archiveId) const {
     gfArchive* archive = m_database->get(resourceId);
     if (archive != nullptr) {
         if (archiveId == -1) {
@@ -386,12 +386,12 @@ void* utArchiveManager::getData(u32 resourceId, ARCNodeType type, int fileIndex,
     return nullptr;
 }
 
-nw4r::g3d::ResFileData* utArchiveManager::getResFileFromId(s32 p1, ARCNodeType type, u32 p3, u32 p4, u32 p5) {
+nw4r::g3d::ResFileData* utArchiveManager::getResFileFromId(s32 p1, ARCNodeType type, u32 p3, u32 p4, u32 p5) const {
     int size = 0;
     return static_cast<nw4r::g3d::ResFileData*>(getData(p1, type, p3, &size, p4, p5));
 }
 
-void* utArchiveManager::getPublicAddress(u32 paramArcId, const char* nodeName, u16 fileIndex, u32 groupID, u32 endian) {
+void* utArchiveManager::getPublicAddress(u32 paramArcId, const char* nodeName, u16 fileIndex, u32 groupID, u32 endian) const {
     int size = 0;
     u8* data = static_cast<u8*>(getData(paramArcId, Data_Type_Misc, fileIndex, &size, groupID, endian));
     if (data != nullptr) {

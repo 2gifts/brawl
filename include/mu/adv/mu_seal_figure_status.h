@@ -9,7 +9,8 @@ class muSealFigureStatus {
 public:
     // HYPOTHESIS: the sticker parameter record; only the bonus kind and value are read here.
     struct Seal {
-        char _0[0x2C];
+        u32 m_id;           // 0x0 HYPOTHESIS
+        char _4[0x2C - 0x4];
         int m_effKind;      // 0x2C
         float m_effValue;   // 0x30
     };

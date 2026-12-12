@@ -15,6 +15,14 @@ class MuObject;
 struct IfSnapSaveMedia;
 namespace nw4r { namespace g3d { class ScnGroup; } }
 
+// HYPOTHESIS: a message window of the photo mode (read by initMsg): the object and the node of the model that the
+// text is put on, and the kind of the text (1: white with an edge, 2: grey).
+struct IfPhotoMsgSetting {
+    u8 m_object;
+    u8 m_node;
+    u8 m_kind;
+};
+
 class IfPhoto {
 public:
     nw4r::g3d::ScnGroup* m_scnGroup;    // 0x00

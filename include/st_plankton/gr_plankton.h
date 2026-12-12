@@ -20,7 +20,6 @@
 #include <st_plankton/st_plankton.h>
 
 // Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 // the stage that is played (sora_melee .bss)
 extern "C" Stage* lbl_27_bss_5668;
 // Ground::isCollisionStatusOwnerTask (sora_melee): the symbol takes an int pointer (the header declares another type)

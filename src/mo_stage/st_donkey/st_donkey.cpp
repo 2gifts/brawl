@@ -526,55 +526,47 @@ void stDonkey::updateLimit() {
 // Tells the AI where the danger is: the area below Donkey Kong while he stands at his throwing position and the area around
 // the lift end.
 void stDonkey::updateAI(float deltaFrame) {
-    Vec2f zoneMin;
-    Vec2f zoneMax;
     if (m_stateKong == 3) {
-        zoneMin.m_x = m_limitMin.m_x;
-        zoneMin.m_y = m_limitMin.m_y;
-        zoneMax.m_x = m_posGimmick[26].m_x;
-        zoneMax.m_y = m_posGimmick[0].m_y - 30.0f;
+        Vec2f zoneMax;
+        Vec2f zoneMin;
+        float minX;
+        float minY;
+        minY = m_limitMin.m_y;
+        minX = m_limitMin.m_x;
+        zoneMin.m_x = minX;
+        zoneMin.m_y = minY;
+        float maxY = m_posGimmick[0].m_y - 30.0f;
+        float maxX = m_posGimmick[26].m_x;
+        zoneMax.m_x = maxX;
+        zoneMax.m_y = maxY;
         m_dangerZone[0] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[0], false, false);
     } else if (m_dangerZone[0] != -1) {
         g_aiMgr->delDangerZone(m_dangerZone[0]);
         m_dangerZone[0] = -1;
     }
+    Vec2f zoneMax;
+    Vec2f zoneMin;
+    float minY = m_posGimmick[5].m_y + 40.0f;
     zoneMin.m_x = m_posGimmick[5].m_x - 15.0f;
-    zoneMin.m_y = m_posGimmick[5].m_y + 40.0f;
+    zoneMin.m_y = minY;
+    float maxY = m_posGimmick[5].m_y - 20.0f;
     zoneMax.m_x = m_posGimmick[5].m_x + 15.0f;
-    zoneMax.m_y = m_posGimmick[5].m_y - 20.0f;
+    zoneMax.m_y = maxY;
     m_dangerZone[2] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[2], false, false);
 }
 
 // Every item that was taken (state 4) is worth 800 points; the score stops at 999999 and carries the high score.
 void stDonkey::updateScore(float deltaFrame) {
-    if (m_stateItem[0] == 4) {
-        m_stateItem[0] = 5;
-        m_score += 800;
-        if (m_score > 999999) {
-            m_score = 999999;
-        }
-        if (m_hiScore < m_score) {
-            m_hiScore = m_score;
-        }
-    }
-    if (m_stateItem[1] == 4) {
-        m_stateItem[1] = 5;
-        m_score += 800;
-        if (m_score > 999999) {
-            m_score = 999999;
-        }
-        if (m_hiScore < m_score) {
-            m_hiScore = m_score;
-        }
-    }
-    if (m_stateItem[2] == 4) {
-        m_stateItem[2] = 5;
-        m_score += 800;
-        if (m_score > 999999) {
-            m_score = 999999;
-        }
-        if (m_hiScore < m_score) {
-            m_hiScore = m_score;
+    for (int i = 0; i < 3; i++) {
+        if (m_stateItem[i] == 4) {
+            m_stateItem[i] = 5;
+            m_score += 800;
+            if (m_score > 999999) {
+                m_score = 999999;
+            }
+            if (m_hiScore < m_score) {
+                m_hiScore = m_score;
+            }
         }
     }
 }

@@ -31,3 +31,45 @@ struct hkJacobianBuilder {
     static void addLastPosition(const hkVector4* position, const hkVector4* normal, hkVector4* posSum,
                                 hkVector4* normalSum);
 };
+
+// Opt-in inline forms of the builder steps for the units whose image inlines them (hk1dBilateralConstraintBuildJacobian.o).
+// The out-of-line copies stay in hkSimpleContactConstraintInfo.cpp (buildAngularBegin is its weak copy fn_80294DD4,
+// asm-verified against this body). HYPOTHESIS: the local names; HK_REAL_EPSILON is the 1.1920929e-07f constant.
+#ifdef HK_JACOBIAN_BUILDER_INLINE
+#include <havok/hkRotation.h>
+#include <havok/hkVelocityAccumulator.h>
+
+// Angular rows of a two-angular Jacobian: the direction rotated into each body's core frame (negated for body B),
+// and tau over the effective inverse inertia along it in the first row's w.
+inline void hkJacobianBuilder::buildAngularBegin(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
+                                                 const hkVector4& direction, hkJacobianBuilder* jac, hkReal tau) {
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_lastPosition = direction;
+    } else {
+        jac->m_lastPosition._setRotatedDir(*(const hkRotation*)&bodyA->unk50, direction);
+    }
+    if (bodyB->m_matrixIsIdentity) {
+        jac->unk10.setNeg4(direction);
+    } else {
+        hkVector4 neg;
+        neg.setNeg4(direction);
+        jac->unk10._setRotatedDir(*(const hkRotation*)&bodyB->unk50, neg);
+    }
+    hkSimdReal invVirtMass;
+    hkSimdReal eps = 1.1920929e-07f;
+    hkVector4 tmpB;
+    hkVector4 tmpA;
+    tmpA.setMul4(jac->m_lastPosition, jac->m_lastPosition);
+    tmpB.setMul4(jac->unk10, jac->unk10);
+    tmpA.setMul4(tmpA, bodyA->unk30);
+    tmpB.setMul4(tmpB, bodyB->unk30);
+    tmpA.add4(tmpB);
+    invVirtMass = tmpA.x + tmpA.y + tmpA.z;
+    invVirtMass = invVirtMass + eps;
+    jac->m_lastPosition.w = tau / invVirtMass;
+}
+
+inline void hkJacobianBuilder::buildAngularEnd(float a, float b) {
+    unk10.w = a * b;
+}
+#endif

@@ -5,6 +5,7 @@
 #define YK_STAGE_FULL // ... and the ones of the stage RELs that also hold the damage module
 #define SO_COLLISION_GROUP_ALIGNED // soArrayVector<soCollisionGroup, 30> places its elements 4-aligned
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
@@ -18,9 +19,7 @@
 #include <st_dxgreens/gr_dxgreens.h>
 
 // Yakumono::deactivate, Yakumono::clearAttack and Yakumono::getDamage (sora_melee, unnamed)
-extern "C" void fn_27_263464(Yakumono* yakumono);
 extern "C" void fn_27_263750(Yakumono* yakumono);
-extern "C" void fn_27_26399C(Yakumono* yakumono);
 
 // MATCH-ONLY: a flag of the Yakumono the gimmick switches on after creating it
 struct dxgreensYakumonoFlags {
@@ -91,7 +90,7 @@ grDxGreensBlockPos::~grDxGreensBlockPos() {
 
 void grDxGreensBlockPos::preExit() {
     if (m_yakumonoAttack != NULL) {
-        fn_27_263464(m_yakumonoAttack);
+        m_yakumonoAttack->deactivate();
     }
     grYakumono::preExit();
 }
@@ -157,13 +156,13 @@ void grDxGreensBlockPos::updatePos(float deltaFrame) {
         for (u8 column = 0; column < 6; column++) {
             for (u8 row = 0; row < 5; row++) {
                 Vec3f pos;
-                getNodePosition(&pos, 0, m_node[column * 5 + row]);
+                getNodePosition(&pos, 0, m_nodeGrid[column][row]);
                 pos.m_y += 3.75f;
                 Vec3f* dst = &m_posBlock[row + column * 5];
                 dst->m_x = pos.m_x;
                 dst->m_y = pos.m_y;
                 dst->m_z = pos.m_z;
-                m_posX[column * 5 + row] = pos.m_x;
+                m_posXGrid[column][row] = pos.m_x;
             }
         }
         m_posMade = 1;
@@ -311,7 +310,7 @@ void grDxGreensBlockPos::setAttack(u8 column, u8 row) {
 // A fighter hit one of the blocks (the index of the hit sphere tells which one): it breaks, the stage shakes and the hit
 // sphere is switched off.
 void grDxGreensBlockPos::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
-    fn_27_26399C(m_yakumono);
+    m_yakumono->getDamage();
     disableHit(index, 0);
     u8 column;
     u8 row;

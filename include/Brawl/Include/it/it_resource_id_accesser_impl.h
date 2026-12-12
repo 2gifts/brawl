@@ -12,7 +12,7 @@ class itResourceIdAccesserImpl : public soResourceIdAccesserImpl {
 public:
     itResourceIdAccesserImpl();
     virtual ~itResourceIdAccesserImpl() { }
-    virtual u32 getArchiveId();
+    virtual u32 getArchiveId() const;
 
     itKind getItKind();
 };

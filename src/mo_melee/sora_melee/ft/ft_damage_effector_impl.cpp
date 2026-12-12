@@ -1,3 +1,5 @@
+// BYTES: soNullable derives from soNullableInterface here; the static initializer of g_soDamageModuleNullA needs it.
+#define SO_NULLABLE_INTERFACE_BASE
 #include <ft/ft_damage_effector_impl.h>
 #include <ft/ft_common_data_accesser.h>
 #include <so/so_module_accesser.h>

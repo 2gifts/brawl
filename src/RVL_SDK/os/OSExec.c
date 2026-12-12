@@ -149,31 +149,36 @@ static BOOL fn_801D8D34(char *addr, int argc, char **argv) {
 
 // writes the bytes of a utf-16 string out as hex digits
 static BOOL fn_801D8EB4(char *dst, const char *src) {
+    int odd;
+    char* p;
     int k;
 
     if (src != NULL) {
+        p = dst;
         while (src[0] != 0 || src[1] != 0) {
             for (k = 0; k < 4; k++) {
-                int odd = k & 1;
-                int mask = odd ? 0x0F : 0xF0;
-                int n = (src[0] & mask) >> (u8)(odd ? 0 : 4);
+                int mask;
+                int n;
+                odd = k & 1;
+                mask = odd ? 0x0F : 0xF0;
+                n = (src[0] & mask) >> (u8)(odd ? 0 : 4);
 
                 if (n >= 0 && n < 10) {
-                    *dst = '0' + n;
+                    *p = '0' + n;
                 } else if (n >= 10 && n < 16) {
-                    *dst = 'a' + (n - 10);
+                    *p = 'a' + (n - 10);
                 } else {
                     return FALSE;
                 }
 
-                dst++;
+                p++;
                 if (odd) {
                     src++;
                 }
             }
         }
 
-        *dst = 0;
+        *p = 0;
         return TRUE;
     }
 
@@ -682,8 +687,9 @@ static void fn_801D9E10(ESTitleId tid) {
 // starts a title through the es module. argValue and argv go into the nandboot info so the next title can
 // read them back, check turns on the region/company sanity checks.
 static void fn_801D9F2C(ESTitleId tid, u32 argValue, char **argv, BOOL check) {
-    u32 tmdSize = 0;
+    ESTitleId ios;
     ESTmdView *tmd = NULL;
+    u32 tmdSize = 0;
     s32 err;
 
     err = ESP_InitLib();
@@ -707,10 +713,13 @@ static void fn_801D9F2C(ESTitleId tid, u32 argValue, char **argv, BOOL check) {
     }
 
     {
-        u32 contents = 0;
-        u32 views = 0;
+        u32 contents;
+        u32 views;
         BOOL installed;
-        ESTitleId ios = tmd->head.sysVersion;
+
+        views = 0;
+        contents = 0;
+        ios = tmd->head.sysVersion;
 
         if (ESP_GetTicketViews(ios, NULL, &views) != 0 || views != 1) {
             installed = FALSE;

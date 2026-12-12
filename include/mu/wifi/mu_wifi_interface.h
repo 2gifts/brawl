@@ -364,15 +364,26 @@ struct muWifiAIDInfo {
         };
     };
 #else
-    char m_shortComment[0xA0];
-    // HYPOTHESIS: the AID name holds five wide characters as byte pairs.
     union {
-        char unk1D8[0x39];
-        struct { char _pad1D8[8]; u8 unk1E0[0xA]; };
-        struct { char _pad1D8Names[0x12]; u8 unk1EA[3][10]; u8 unk208[3]; };
+        struct {
+            char m_shortComment[0xA0];
+            // HYPOTHESIS: the AID name holds five wide characters as byte pairs.
+            union {
+                char unk1D8[0x39];
+                struct { char _pad1D8[8]; u8 unk1E0[0xA]; };
+                struct { char _pad1D8Names[0x12]; u8 unk1EA[3][10]; u8 unk208[3]; };
+            };
+            s8 m_friendAIDIndex;
+            char unk212[0x6];
+        };
+        struct {
+            char _pad138_ext[0xA0];
+            union {
+                u32 unk1D8Data[2];
+                u64 unk1D8Id;
+            };
+        };
     };
-    s8 m_friendAIDIndex;
-    char unk212[0x6];
 #endif
 };
 static_assert(sizeof(muWifiAIDInfo) == 0x218, "Class is wrong size!");
@@ -482,15 +493,9 @@ public:
         u8 unkA;
         u8 unkB;
         u8 unkC;
-        u16 unkE;
-        u16 unk10;
-        u16 unk12;
-        u16 unk14;
-        u16 unk16;
-        u16 unk18;
-        u16 unk1A;
-        u16 unk1C;
-        u16 unk1E;
+        // HYPOTHESIS: halfword array (noticeEndOfCharSelect fills it as six-byte player entries); its block copy
+        // moves two halfwords at a time.
+        u16 unkE[9];
         u8 unk20;
         u8 unk21;
         u16 unk22;
@@ -573,6 +578,7 @@ public:
     static u32 getBadNameErrorMsgID();
     // HYPOTHESIS: opaque four-byte rule packet and transmission flag.
     void setSelCharGameRule(const void* rule, bool send);
+    void sendInitialAIDInfo(u32 aid);
     void connect(bool);
     // HYPOTHESIS: 1 while the connection runs, then 2 connected, 3 failed, 4 the name was refused; the outputs are
     // the error (an index for getErrorMsgID), the error code and whether a new Wi-Fi user was made.
@@ -588,6 +594,12 @@ public:
     void noticeEndOfCharSelect();
     bool isCancelApprovalCalled(u8* aid, int* player);
     void answerRequestedEntry(bool accepted, u8 aid, int player);
+    // closeParentAID in the map; mangled name unknown.
+    void fn_800D165C();
+    // shuffleItemswitch in the map; mangled name unknown.
+    void fn_800D8AAC();
+    // isReceivedRuleMasterRule in the map; mangled name unknown.
+    bool fn_800D8D60();
     u8 getTeamColor(int index);
     u8 getAssignedTeamColor(int index);
     u8 getAssignedCpuLevel(int index);

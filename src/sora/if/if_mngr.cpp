@@ -145,6 +145,42 @@ IfMngr::IfMngr() {
     g_IfMngr = this;
 }
 
+// HYPOTHESIS: the resource name per type; the other types use "info".
+void IfMngr::loadResourceBody(int type, bool isOnline, int unused, u32 sub) {
+    char path[0x40];
+    const char* name;
+    unk4 = type;
+    unkBC = sub;
+    switch (type) {
+    case 2:
+    case 6:
+    case 9:
+        name = "info_corps";
+        break;
+    case 1:
+        name = "info_homerun";
+        break;
+    case 5:
+        name = "info_training";
+        break;
+    case 7:
+        name = "info_boss_battle";
+        break;
+    default:
+        name = "info";
+        break;
+    }
+    if (type == 0 || type == 5 || type == 1 || type == 4 || type == 7 || type == 9) {
+        sprintf(path, "/info2/%s.pac", name);
+    } else {
+        sprintf(path, "/info2/%s_mg.pac", name);
+    }
+    unkC4 = new (Heaps::InfoResource) gfResourceLoader(false);
+    unkC0 = new (Heaps::InfoResource) gfArchive;
+    unkC4->loadResource(Heaps::InfoResource, path, unkC0, 0);
+    unkA8 = isOnline;
+}
+
 bool IfMngr::isLoadResourceFinished() {
     if (unk0_1 == true) {
         return true;
@@ -792,7 +828,7 @@ extern "C" {
 void* fn_801B3440(void*, int, int);
 void* fn_801AB6CC(void*, int, int);
 void* __ct__8IfCenterFv(void*);
-void fn_800DD6E4(void*, void*, void*, int, int);
+void createModel__8IfCenterFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvi(void*, void*, void*, int, int);
 void setTimePos__8IfCenterFi(void*, int);
 void createPlayerLocator__8IfPlayerFPQ34nw4r3g3d7ResFilei(void*, int);
 void* __ct__8IfPlayerFi(void*, int);
@@ -841,7 +877,7 @@ void fn_800DBF08(char* self, const unsigned char* arg2) {
     }
 
     *(void**)(self + 0x44) = obj;
-    fn_800DD6E4(obj, self + 0x1c, self + 0x20,
+    createModel__8IfCenterFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvi(obj, self + 0x1c, self + 0x20,
                  *(int*)(self + 0x48), lbl_80408580[*(int*)(self + 4)]);
 
     if (*(int*)(self + 4) == 7 ||

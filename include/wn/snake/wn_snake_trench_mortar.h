@@ -20,70 +20,7 @@
 class Vec3f;
 class soArticle;
 
-// HYPOTHESIS: meaning of the parameter block beyond the gravity values the shell constructor reads (+0x18, +0x1C).
-struct wnSnakeTrenchMortarBulletParam {
-    u8 unk0[0x18];
-    float m_gravity;    // +0x18 (negated)
-    float m_speedLimit; // +0x1C
-};
-
-// HYPOTHESIS: the static data block of the shell (same role as the other articles').
-struct wnSnakeTrenchMortarBulletData {
-    s32 m_resGroupNo;
-    u8 unk4[0x30];
-    const wnSnakeTrenchMortarBulletParam* m_param; // +0x34
-};
-
-class wnSnakeTrenchMortarBulletModuleAccesserBuildConfig : public wnCommonBuildConfig {
-public:
-    typedef soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 1, 1, 0, 0, 0, wnInsideEventManageModuleTypes>
-        InsideEventManageModuleBuildConfig;
-    typedef soModelModuleBuildConfig<5, 0, soModelModuleImpl> ModelModuleBuildConfig;
-    typedef soPostureModuleBuildConfig<3, soPostureModuleImpl> PostureModuleBuildConfig;
-    typedef soMotionModuleBuildConfig<2, soMotionModuleImpl, 0, 0, soTransitionModuleBuildConfig<wnMotionTransitionTypeList>,
-                                      soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > MotionModuleBuildConfig;
-    typedef soSituationModuleBuildConfigNull SituationModuleBuildConfig;
-    typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 1, 0, soCollisionAttackModuleImpl, 1, false, true>
-        CollisionAttackModuleBuildConfig;
-    typedef soCollisionHitModuleBuildConfigNull CollisionHitModuleBuildConfig;
-    typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfigWeapon<soCollisionSearchModuleImpl> >
-        CollisionSearchModuleBuilder;
-    typedef soDamageModuleBuildConfigNull DamageModuleBuildConfig;
-    typedef soStopModuleBuildConfigNull StopModuleBuildConfig;
-    typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
-    typedef soVisibilityModuleBuildConfig<soVisibilityModuleImpl, 1> VisibilityModuleBuildConfig;
-    typedef soCameraModuleBuildConfigNoSubject<soCameraModuleSimple> CameraModuleBuildConfig;
-    typedef wnStatusModuleBuildConfig<3, soGeneralWorkBuildConfig<2, 2, 1>, 3, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
-        StatusModuleBuildConfig;
-    typedef soReflectModuleBuildConfig<1, soReflectModuleImpl> ReflectModuleBuildConfig;
-    typedef wnAnimCmdModuleSubBuildConfigDefault<1, 3, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0> AnimCmdModuleSubBuildConfig;
-};
-
-class wnSnakeTrenchMortarBullet : public wnWeaponBuilder<wnSnakeTrenchMortarBulletModuleAccesserBuildConfig>,
-                                  public soCollisionSearchEventObserver {
-public:
-    const wnSnakeTrenchMortarBulletParam* m_param; // +0x21FC
-    u32 unk2200;
-    const wnSnakeTrenchMortarBulletParam* unk2204; // HYPOTHESIS: the parameter block again
-    float unk2208;
-    Vec3f unk220C;
-    wnKineticEnergyGravity m_energyGravity; // +0x2218: kinetic energy 2
-    float unk222C;
-
-    // The constructor lives in the shell's own unit.
-    wnSnakeTrenchMortarBullet(s32 articleId, const wnArticleBuildInfo& info, const wnSnakeTrenchMortarBulletData* data);
-    virtual ~wnSnakeTrenchMortarBullet() { }
-    // HYPOTHESIS: parameter meanings; the mortar's generate hands the founder, the etc resource id, the team, the muzzle
-    // position and direction, and the two floats the mortar keeps (+0x7CE0, +0x7CE4). The body is in the shell's unit.
-    void activate(int founderTaskId, int etcResourceId, int team, Vec3f* pos, Vec3f* dir, float unk1, float unk2);
-    virtual void updateNodeSRT();
-    virtual void processHit();
-    virtual void processCollision();
-    void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
-    bool notifyEventCollisionSearchCheck();
-    virtual bool notifyEventCollisionAttackCheck(u32 flags);
-};
-static_assert(sizeof(wnSnakeTrenchMortarBullet) == 0x2230, "wnSnakeTrenchMortarBullet layout is wrong!");
+#include <wn/snake/wn_snake_trench_mortar_bullet_def.h>
 
 // ---- the shell pool of the mortar --------------------------------------------------------------------------------------
 // The three shells are built in place, one holder each, from the owner's kind pair, heap and the shell data block.

@@ -25,7 +25,12 @@
 // HYPOTHESIS: makes a texture object of a texture resource, and sets the wrap mode of it (main, unnamed)
 extern "C" void fn_8001AA88(GXTexObj* texObj, nw4r::g3d::ResTex* tex);
 extern "C" void Destroy__Q34nw4r3g3d6G3dObjFv(void* obj);
-extern "C" void fn_801F2C58(GXTexObj* texObj, int wrapS, int wrapT);
+extern "C" void GXInitTexObjWrapMode(GXTexObj* obj, GXTexWrapMode wrapS, GXTexWrapMode wrapT);
+
+static inline float planktonClamp(float value, float low, float high) {
+    float result = nw4r::math::FSelect(value - low, value, low);
+    return nw4r::math::FSelect(result - high, high, result);
+}
 
 stClassInfoImpl<Stages::Plankton, stPlankton> stPlankton::bss_loc_14;
 
@@ -110,7 +115,7 @@ void stPlankton::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
                 nw4r::g3d::ResTex tex = stage->getResTex("suimen");
                 GXTexObj texObj;
                 fn_8001AA88(&texObj, &tex);
-                fn_801F2C58(&texObj, 0, 0);
+                GXInitTexObjWrapMode(&texObj, GX_CLAMP, GX_CLAMP);
                 GXLoadTexObj(&texObj, GX_TEXMAP0);
             } else {
                 gfDrawSetVtxPosColorPrimEnvironment();
@@ -121,7 +126,7 @@ void stPlankton::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
             GXSetZCompLoc(1);
             GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
             float width = stage->m_posLimit[1].m_x - stage->m_posLimit[0].m_x;
-            float margin = width * 0.0078125f * 32.0f;
+            float margin = 32.0f * (width / 128.0f);
             float total = width + margin * 2.0f;
             float x;
             GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);
@@ -141,14 +146,13 @@ void stPlankton::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
             GXTexCoord2f32(0.0f, 0.0f);
             GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 0x180);
             stPlanktonWave* wave = stage->m_wave;
-            for (int i = 0; i < 192; i++, wave++) {
+            for (u32 i = 0; i < 192; i++, wave++) {
                 float* height = &wave->m_height;
                 if (height == NULL) {
                     break;
                 }
                 float rate = (float)i / 191.0f;
-                rate = nw4r::math::FSelect(rate - 0.0f, rate, 0.0f);
-                rate = nw4r::math::FSelect(rate - 1.0f, 1.0f, rate);
+                rate = planktonClamp(rate, 0.0f, 1.0f);
                 x = (stage->m_posLimit[0].m_x - margin) + total * rate;
                 GXPosition3f32(x, stage->m_posLimitNow.m_y, 1.0f);
                 GXColor1u32(0xFFFFFFA5);
@@ -225,7 +229,7 @@ void stPlankton::createObj() {
     CameraController* camera = CameraController::getInstance();
     // HYPOTHESIS: flag and factor of the camera (their names are unknown)
     *(reinterpret_cast<u8*>(camera) + 0x44) |= 2;
-    *reinterpret_cast<float*>(reinterpret_cast<u8*>(camera) + 0x190) = 0.87377f;
+    *reinterpret_cast<float*>(reinterpret_cast<u8*>(camera) + 0x190) = 0.87266463f;
     testStageParamInit(m_fileData, 10);
     testStageDataInit(m_fileData, 0x14, 0xF4);
     stDataContainerData* containerData = static_cast<stDataContainerData*>(m_fileData->getData(Data_Type_Misc, 0x15, 0xFFFE));
@@ -305,12 +309,12 @@ void stPlankton::createObjFlower() {
 
 // The ten leaves: every one is a ground of its own with a leaf of the stage's data (its start angle and which way it turns).
 void stPlankton::createObjAshiba(int index) {
+    grPlanktonAshiba* ground;
     stPlanktonData* data = static_cast<stPlanktonData*>(m_stageData);
+    stPlanktonLeaf* leaf;
     if (data == NULL) {
         return;
     }
-    grPlanktonAshiba* ground;
-    stPlanktonLeaf* leaf = NULL;
     switch (index) {
     case 3:
         ground = grPlanktonAshiba::create(2, "StgPlanktonAshibaA", "grPlanktonAshibaA");
@@ -407,7 +411,7 @@ void stPlankton::createObjAshiba(int index) {
 void stPlankton::createObjAshibaLeft() {
     grPlanktonAshibaLeft* ground = grPlanktonAshibaLeft::create(8, "StgPlanktonAshibaLeft", "grPlanktonAshibaLeft");
     if (ground != NULL) {
-        char nodeName[140];
+        char nodeName[128];
         strcpy(nodeName, "AshibaLeft_Loc");
         addGround(ground);
         ground->setTgtNodeTop(nodeName);
@@ -520,10 +524,11 @@ void stPlankton::updateHanenbou(float deltaFrame) {
             } else {
                 u8 low = data->unk6C;
                 float rate = randf();
-                u8 high = data->unk6D;
-                m_hanenbouState = 3;
+                float range = data->unk6D - low;
                 m_hanenbouStep = 0;
-                m_hanenbouCount = (int)((float)low + (float)((int)high - (int)low) * rate);
+                m_hanenbouState = 3;
+                rate = range * rate;
+                m_hanenbouCount = low + rate;
             }
         } else {
             if (m_hanenbouWait == 0.0f) {
@@ -532,6 +537,27 @@ void stPlankton::updateHanenbou(float deltaFrame) {
             }
         }
         break;
+    case 3: {
+        stPlanktonHanenbouPattern* pattern = reinterpret_cast<stPlanktonHanenbouPattern*>(m_container->getData(m_hanenbouKind));
+        m_hanenbouTimer = m_hanenbouTimer + deltaFrame;
+        if (m_hanenbouTimer >= (float)pattern->m_frame[m_hanenbouStep]) {
+            makeHanenbou(data->hanenbouInitialSpeed);
+            bool end = false;
+            u8 step = m_hanenbouStep + 1;
+            m_hanenbouStep = step;
+            if (step != 0 && pattern->m_frame[step] == 0) {
+                end = true;
+            }
+            if (step == 8) {
+                end = true;
+            }
+            if (end == true) {
+                m_hanenbouTimer = pattern->m_wait;
+                m_hanenbouState = 4;
+            }
+        }
+        break;
+    }
     case 4:
         m_hanenbouTimer = m_hanenbouTimer - deltaFrame;
         if (m_hanenbouTimer < 0.0f) {
@@ -548,27 +574,6 @@ void stPlankton::updateHanenbou(float deltaFrame) {
             }
         }
         break;
-    case 3: {
-        stPlanktonHanenbouPattern* pattern = reinterpret_cast<stPlanktonHanenbouPattern*>(m_container->getData(m_hanenbouKind));
-        m_hanenbouTimer = m_hanenbouTimer + deltaFrame;
-        if ((float)pattern->m_frame[m_hanenbouStep] <= m_hanenbouTimer) {
-            makeHanenbou(data->hanenbouInitialSpeed);
-            bool end = false;
-            u8 step = m_hanenbouStep + 1;
-            m_hanenbouStep = step;
-            if (step != 0 && pattern->m_frame[step] == 0) {
-                end = true;
-            }
-            if (step == 8) {
-                end = true;
-            }
-            if (end) {
-                m_hanenbouTimer = pattern->m_wait;
-                m_hanenbouState = 4;
-            }
-        }
-        break;
-    }
     }
 }
 
@@ -672,19 +677,18 @@ void stPlankton::makeHanenbou(float speed) {
 
 // Pushes a wave into the water at x: five points around it (a tent shape).
 void stPlankton::makeWave(float x) {
-    int step = 0;
     float width = m_posLimit[1].m_x - m_posLimit[0].m_x;
-    float margin = width * 0.0078125f * 32.0f;
-    float rate = (margin + (x - m_posLimit[0].m_x)) / (width + margin * 2.0f);
-    rate = nw4r::math::FSelect(rate - 0.0f, rate, 0.0f);
-    rate = nw4r::math::FSelect(rate - 1.0f, 1.0f, rate);
-    int index = (int)(rate * 192.0f) - 2;
-    stPlanktonWave* wave = &m_wave[index];
-    for (int n = 5; n != 0; n--) {
+    float margin = 32.0f * (width / 128.0f);
+    int step = 0;
+    width += margin * 2.0f;
+    float rate = (margin + (x - m_posLimit[0].m_x)) / width;
+    rate = planktonClamp(rate, 0.0f, 1.0f);
+    int index = (int)(rate * 192.0f);
+    index -= 2;
+    for (int n = 0; n < 5; n++) {
         if (index >= 0 && index < 192) {
-            wave->m_prev = (3.0f - (float)fabs((float)step - 2.0f)) * 0.9f * 40.0f;
+            m_wave[index].m_prev = 40.0f * (0.9f * (3.0f - __fabsf((float)step - 2.0f)));
         }
-        wave++;
         index++;
         step++;
     }

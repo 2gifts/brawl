@@ -1,3 +1,6 @@
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
 #include <ef/ef_manager.h>
 #include <ef/ef_particle.h>
 #include <gm/gm_global.h>
@@ -17,7 +20,7 @@ efParticle::EmitterBackup* lbl_805A012C;
 // HYPOTHESIS: untyped placeholders for the rest of this unit's .sbss, sizes and order from the original layout.
 unsigned char lbl_805A0130[0x4] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A0134[0x4] __attribute__((aligned(4))) = { 0 };
-unsigned char lbl_805A0138[0x8] __attribute__((aligned(4))) = { 0 };
+float lbl_805A0138[2] = { 0.0f, 0.0f };
 
 void efParticle::setSlowParam(void* p1, void* p2, void* p3, void* p4) {
     lbl_805A0118[0] = p1;
@@ -122,6 +125,21 @@ void efParticle::updateRootMatrix() {
     }
 }
 
+void efParticle::foreachEmitterBlend(void* emitter, u32 param) {
+    Emitter* em = static_cast<Emitter*>(emitter);
+    EmitterBackup* src = &lbl_805A0128[static_cast<u16>(em->mObjectID)];
+    EmitterBackup* dst = &lbl_805A012C[static_cast<u16>(em->mObjectID)];
+    float t = lbl_805A0138[0];
+    if (em->unkE4 == 1) {
+        em->unk20 |= 2;
+    } else {
+        em->mTranslate = src->m_trans + (dst->m_trans - src->m_trans) * t;
+        em->mRotate = src->m_rot + (dst->m_rot - src->m_rot) * t;
+        em->mScale = src->m_scale + (dst->m_scale - src->m_scale) * t;
+        em->SetMtxDirty();
+    }
+}
+
 void efParticle::foreachEmitterBackup(void* emitter, u32 param) {
     Emitter* em = static_cast<Emitter*>(emitter);
     EmitterBackup* backup = &lbl_805A012C[static_cast<u16>(em->mObjectID)];
@@ -143,7 +161,7 @@ void efParticle::foreachEmitterRestore(void* emitter, u32 param) {
 
 void efParticleCounter::foreachPM(void* particleManager, u32 counter) {
     reinterpret_cast<efParticleCounter*>(counter)->m_count +=
-        static_cast<ParticleManager*>(particleManager)->mNumParticle;
+        static_cast<ParticleManager*>(particleManager)->mParticleList.numObjects;
 }
 
 u32 efParticleCounter::count(Effect* effect) {
@@ -182,7 +200,7 @@ int IsValid__Q34nw4r2ef10HandleBaseCFv(void* p);
 void create__9efManagerFv();
 void ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(void* self, void (*f)(), int a, int b);
 void ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(void* self, void (*f)(), int a, int b);
-void fn_8005D118();
+void foreachEmitterBlend__10efParticleFPvUl();
 void foreachEmitterRestore__10efParticleFPvUl();
 void fn_8005D34C();
 
@@ -236,7 +254,7 @@ void fn_8005CE70(Obj* self) {
                 }
                 self->f54 = self->f54 & 0xFFFFFFEF;
             }
-            ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, fn_8005D118, 0, 0);
+            ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, foreachEmitterBlend__10efParticleFPvUl, 0, 0);
             ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, fn_8005D34C, 0, 1);
             ((Object_vptr_1c*)GetPtr__Q34nw4r2ef10HandleBaseCFv(self->sub))->slot5(r31);
         } else {

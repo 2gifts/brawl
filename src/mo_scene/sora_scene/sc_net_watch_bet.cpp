@@ -8,6 +8,7 @@
 #include <memory.h>
 #include <mu/menu.h>
 #include <mu/mu_menuroot.h>
+#include <sc/sc_net_file_handle.h>
 #include <sr/sr_common.h>
 #include <string.h>
 #include <types.h>
@@ -37,11 +38,6 @@ struct scNetSlotTable {
     int m_words[51];
 };
 
-
-// A file of the menu that is read when the scene starts (the handle is the only thing it holds).
-struct scNetFileHandle : gfFileIOHandle {
-    scNetFileHandle() { m_request = NULL; }
-};
 
 // The scene of the betting of the online watch mode (module sora_scene): reads the files of the menu, makes the scene root and
 // leaves the menu itself to the task of sora_menu_watch.rel.
@@ -126,6 +122,10 @@ void scNetWatchBet::start() {
     CameraController::getInstance()->changeInput(CameraController::MenuFixed);
     m_task = NULL;
     int withPrize = gfSceneManager::getInstance()->m_memoryLayout;
+    // HYPOTHESIS: a negative layout counts as true except for -1.
+    if (withPrize < 0) {
+        withPrize = withPrize != -1;
+    }
     m_files[0].readRequest("/menu/wifi/wifi_watch.brres", Heaps::MenuResource, 0, 0);
     m_files[1].readRequest("/menu/wifi/wifi_count.brres", Heaps::MenuResource, 0, 0);
     m_files[2].readRequest("/menu/cmnwindow/wifi_notice_wnd.brres", Heaps::MenuResource, 0, 0);

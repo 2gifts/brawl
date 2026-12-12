@@ -1,3 +1,11 @@
+// TODO(link): wave 5 test links: with the wn_ness_pk_fire header prelude (SO_PARAM_CUSTOMIZE_IMPL_LATE, ip_null, kinetic energy,
+// team, resource id accesser, team impl, kinetic/article mediator null, param customize headers before the builder header),
+// SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED, SO_ARTICLE_LOG_HELPER_LATE, and the two empty teardowns below turned into weak
+// copies (SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_WEAK, WN_PARAM_ACCESSER_INLINE_DTOR + SO_PARAM_ACCESSER_DTOR_NEVER_INLINE), .data,
+// .rodata and .bss link byte-identical and .text is 8 bytes long: the original's vtable slots for
+// StageObject::adjustParentGroundCollision and StageObject::processGameProc point at the identical empty
+// soResourceIdAccesser::setTexResId / setMdlResId copies of the fighter unit (0x868C, 0x8698), i.e. the linker folded
+// identical code (see wn_ness_pk_star_storm.cpp). Needs an alias at those addresses, not a rename.
 #define SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_NOINLINE
 // BYTES: the native null-input query returns its button mask directly.
 #define IP_INPUT_BUTTON_RAW

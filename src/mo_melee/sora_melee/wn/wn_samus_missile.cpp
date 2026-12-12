@@ -1,3 +1,8 @@
+#define WN_SAMUS_DTOR_OUT_OF_LINE // BYTES: the article destructor sits between activate and getData in the original .text (not in the deferred inline group)
+#define WN_EVENT_UNIT_NULL_CTOR_OWNER // BYTES: the disabled event units' constructors are emitted out of line (weak) right after the inside event constructor
+// TODO(link): this also emits the other disabled event units' constructors as weak copies (+0xC .text in a test link, which
+// shifts everything behind this unit); the explicit specialization it replaced emitted only the one but in the wrong position.
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor is emitted after the module builders, not with the constructor
 #define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
 #define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
 #define WN_ANIMCMD_PRESENTER_LOCAL_STORE // BYTES: the interpreters' presenters keep the looked-up list in a local, as in the Mario fireball
@@ -56,17 +61,11 @@ wnSamusMissile::wnSamusMissile(s32 articleId, const wnArticleBuildInfo& info, co
 
 // The weak builder this unit owns in the link order (the Samus laser units reuse it).
 typedef wnSamusMissileModuleAccesserBuildConfig SmBC;
-// BYTES: the one disabled event unit this unit emits out of line (the Samus bomb unit owns the others); the fireball mode
-// header only declares it, and without auto_inline off the inside event constructor would expand it.
-#pragma push
-#pragma auto_inline off
-template <>
-soEventUnitNull<soCollisionSearchEventObserver>::soEventUnitNull(s16, s16) { }
-#pragma pop
 template soInsideEventManageModuleBuilder<SmBC::InsideEventManageModuleBuildConfig, SmBC::InsideEventManageModuleTypes>::soInsideEventManageModuleBuilder();
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSamusMissileModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+inline wnWeaponBuilder<SmBC>::~wnWeaponBuilder() { }
 
 // HYPOTHESIS: parameter names; the same activation descriptor as the other projectile articles.
 void wnSamusMissile::activate(int founderTaskId, int etcResourceId, int team) {
@@ -97,6 +96,8 @@ void wnSamusMissile::activate(int founderTaskId, int etcResourceId, int team) {
     desc.unk4DHigh = 0;
     Weapon::activate(&desc);
 }
+
+wnSamusMissile::~wnSamusMissile() { }
 
 const wnSamusMissileData* wnSamusMissile::getData() {
     return static_cast<const wnSamusMissileData*>(m_data);

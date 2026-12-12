@@ -6,6 +6,7 @@
 #include <mu/menu.h>
 #include <mu/mu_intro.h>
 #include <mu/mu_menuroot.h>
+#include <sc/sc_net_file_handle.h>
 #include <types.h>
 
 // Who fights in the intro (the scene keeps it for the intro task, which copies it when it starts).
@@ -55,7 +56,8 @@ public:
     Work* m_work;                   // 0x398
     u8 m_isLoaded;                  // 0x39C the camera is read and the intro task runs
     u8 m_rumbleSetting;             // 0x39D
-    gfFileIOHandle m_handle;        // 0x3A0 the camera of the intro map
+    scNetFileHandle m_handle;       // 0x3A0 the camera of the intro map
+
     int m_unk3A4;                   // 0x3A4
     u8 m_unk3A8;                    // 0x3A8
 

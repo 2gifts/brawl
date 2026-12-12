@@ -106,7 +106,7 @@ struct gfPadStatus {
 
     void init();
     void clamp();
-    void update(gfPadStatus* previousPad);
+    void update(const gfPadStatus* previousPad);
     // The A button as 0 or 1. These are integers: a bool return normalizes the bit a second time.
     int isButtonAOn();
     int isButtonAOnEdge();

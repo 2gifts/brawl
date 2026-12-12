@@ -19,7 +19,9 @@ grVillageSky::~grVillageSky() {
 
 void grVillageSky::update(float deltaFrame) {
     grVillage::update(deltaFrame);
+    // MATCH-ONLY: the original keeps a stack frame and a saved `this` around the call; reading the flag and returning gives it
     if (m_isUpdate) {
+        return;
     }
 }
 

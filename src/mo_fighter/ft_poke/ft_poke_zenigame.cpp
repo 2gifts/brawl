@@ -84,11 +84,11 @@ bool fn_27_372724(ftPokeZenigameTransactor* transactor, wnPokeZenigameWater* wea
 
 void ftPokeZenigame::onActivate() {
     fn_27_368988(&m_stamina, fn_27_112BEC(getOwner()));
-    fn_27_3769FC(&m_eventManage);
+    m_eventManage.activate();
 }
 
 void ftPokeZenigame::onDeactivate() {
-    fn_27_376A58(&m_eventManage);
+    m_eventManage.deactivate();
 }
 
 void ftPokeZenigame::onStart(int startKind) {
@@ -161,7 +161,7 @@ bool ftPokeZenigame::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* modul
     return Fighter::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
 }
 
-void ftPokeZenigame::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftPokeZenigame::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     switch (statusKind) {
     case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
     case 0x2d: case 0x30: case 0x33:
@@ -232,7 +232,7 @@ bool ftPokeZenigame::notifyEventPokemonRequestChange(Vec3f* pos, float* lr) {
 }
 
 void ftPokeZenigame::notifyEventPokemonTrainerUpdate() {
-    fn_27_3776C0(&m_eventManage);
+    m_eventManage.notifyEventPokemonTrainerUpdate();
 }
 
 #pragma dont_inline on

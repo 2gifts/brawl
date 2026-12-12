@@ -25,13 +25,6 @@ struct ftSlotKirbyResourceView {
     char _2d[3];
 };
 
-// HYPOTHESIS: the requested resources (an array at +0x178 of records with their flags at +0x4) and the instance count at
-// +0x158.
-struct ftSlotResourceView {
-    u32 m_resId;
-    u32 m_flags;
-};
-
 struct ftSlotView {
     void* m_vtable;
     int m_isRequested; // +0x4
@@ -44,13 +37,12 @@ struct ftSlotView {
     ftSlotKirbyResourceView m_kirbyResources[8]; // +0x310
 };
 
-struct ftSlotResourcesView {
-    char _0[0x178];
-    soArrayVector<ftSlotResourceView, 1> m_resources; // +0x178 (HYPOTHESIS: the capacity is not known)
-};
-
 static inline ftSlotView* getView(ftSlot* slot) {
     return reinterpret_cast<ftSlotView*>(slot);
+}
+
+static inline const ftSlotView* getView(const ftSlot* slot) {
+    return reinterpret_cast<const ftSlotView*>(slot);
 }
 
 // The first loaded resource id of a Kirby copy record (0xFFFF if none).
@@ -147,18 +139,14 @@ bool ftSlot::isReadyKirbyCopyResource(int kind, int state) {
     return true;
 }
 
-static inline const soArray<ftSlotResourceView>& getResources(ftSlot* slot) {
-    return reinterpret_cast<ftSlotResourcesView*>(slot)->m_resources;
-}
-
-bool ftSlot::isLoaded(u32 flags) {
-    for (int i = 0; (u8)i < *(reinterpret_cast<u8*>(this) + 0x158); i++) {
+bool ftSlot::isLoaded(u32 flags) const {
+    for (int i = 0; (u8)i < unk158; i++) {
         if (flags & getView(this)->m_instances[(u8)i].m_flags) {
             return true;
         }
     }
-    for (int i = 0; i < getResources(this).size(); i++) {
-        if (flags & getResources(this).at(i).m_flags) {
+    for (int i = 0; i < m_resources.size(); i++) {
+        if (flags & m_resources.at(i).m_flags) {
             return true;
         }
     }

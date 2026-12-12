@@ -142,6 +142,9 @@ mo_fighter/ft_zelda/wn_sheik_fusin.cpp:
 
 mo_fighter/ft_zelda/wn_sheik_iron_wire.cpp:
 	.text       start:0x00021D04 end:0x00024494
+	.rodata     start:0x000001A0 end:0x000001B0
+	.data       start:0x0000CB60 end:0x0000D108
+	.bss        start:0x000005A0 end:0x00000608
 
 mo_fighter/ft_zelda/wn_sheik_iron_wire_status_uniq_process_had.cpp:
 	.text       start:0x00024494 end:0x00024534

@@ -19,7 +19,7 @@ public:
     // HYPOTHESIS: parameter types after the term and the accesser (a returned word and the general-term cache).
     virtual bool checkEstablish(soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,
                                 soGeneralTermCache* cache) = 0;
-#ifdef SO_TEMPLATE_WEAK_775AC
+#if defined(SO_TEMPLATE_WEAK_775AC) || defined(SO_GENERAL_TERM_DECIDE_MODULE_INLINE_DTOR)
     // Gated: sora_melee's own destructor of soGeneralTermDisideModuleImpl expands this one.
     virtual ~soGeneralTermDecideModule() { }
 #else

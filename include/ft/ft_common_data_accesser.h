@@ -243,7 +243,8 @@ struct ftStatusFlagData {
     u32 unk4_0 : 1; // HYPOTHESIS: Fighter::isHeartSwapEnableCondition rejects status when set
     u32 unk4_1 : 1; // HYPOTHESIS: Fighter::notifyEventChangeStatus sets work flag 0x12000032
     u32 unk4_2 : 1; // HYPOTHESIS: Fighter::setSuperStar rejects status when set
-    u32 : 2;
+    u32 unk4_3 : 1; // HYPOTHESIS: ftAreaGimmickTermSpring::isTerm never ends the spring in these statuses
+    u32 : 1;
     u32 unk4_5 : 1; // HYPOTHESIS: Fighter::notifyEventChangeStatus sets work flag 0x12000031
     u32 unk4_6 : 1; // HYPOTHESIS: Fighter::notifyEventChangeStatus sets work flag 0x12000030
     u32 unk4_7 : 1; // HYPOTHESIS: Fighter::notifyEventChangeStatus applies stick-LR posture update
@@ -268,7 +269,9 @@ struct ftStatusFlagData {
     u32 : 22;
     u32 noTread : 1;
     u32 : 3;
-    u32 : 8;
+    u32 : 3;
+    u32 unk4_3 : 1; // HYPOTHESIS: ftAreaGimmickTermSpring::isTerm never ends the spring in these statuses
+    u32 : 4;
     u32 unk4_8 : 1; // HYPOTHESIS: in these statuses Fighter::processUpdate skips the shield regeneration
     u32 : 9;
     u32 unk4_18 : 1; // HYPOTHESIS: in these statuses Fighter::checkTransitionStatus consults the stop module

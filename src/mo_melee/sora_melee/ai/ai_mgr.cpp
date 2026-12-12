@@ -450,14 +450,13 @@ static inline bool aiIndexValid(s8 index) {
     return valid;
 }
 
-aiStat* aiMgr::get_aiStat(aiChrIdx* idx) {
+aiStat* aiMgr::get_aiStat(const aiChrIdx* idx) {
     aiStat* stat;
-    s8 index = idx->m_idx;
-    if (index >= 0) {
-        if (aiIndexValid(index)) {
-            stat = &g_aiMgr->m_stat[index];
+    if (idx->m_idx >= 0) {
+        if (aiIndexValid(idx->m_idx)) {
+            stat = &g_aiMgr->m_stat[idx->m_idx];
         } else {
-            aiEnemy* enemy = g_aiMgr->m_enemyMgr->getEnemy(index - 14);
+            aiEnemy* enemy = g_aiMgr->m_enemyMgr->getEnemy(idx->m_idx - 14);
             stat = &g_aiMgr->m_stat[14];
             if (g_aiMgr->m_unkA4.m_idx != idx->m_idx - 14 && enemy != NULL) {
                 stat->update_enemy(enemy, idx);

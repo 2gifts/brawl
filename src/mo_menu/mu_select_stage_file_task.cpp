@@ -1,4 +1,7 @@
 #include <gf/gf_collection_io.h>
+#include <gm/gm_global.h>
+#include <revolution/OS.h>
+#include <string.h>
 #include <gf/gf_task.h>
 #include <types.h>
 
@@ -31,20 +34,36 @@ struct muSelectStageFileData {
     int m_state;  // 0x00
     int m_device; // 0x04 the device of the file (0: the NAND, 1: the SD card)
     int m_index;  // 0x08 the index of the file in the list of the device
-    u8 m_unkC[0x58 - 0xC];
+    u8 m_unkC;    // 0x0C HYPOTHESIS: copied from the summary (non-zero or zero)
+    void* m_image;              // 0x10 HYPOTHESIS: the decoded image of the file
+    wchar_t m_name[6];          // 0x14
+    wchar_t m_comment[0x14];    // 0x20
+    u64 m_time;                 // 0x48 the time of the file (the original task is 0x3A0 bytes, so 8-aligned)
+    int m_type;                 // 0x50 the type byte of the summary
+    u8 m_unk54[0x58 - 0x54];
+};
+
+// HYPOTHESIS: the head of the list of one device (the list from getList starts at the revision).
+struct muSelectStageFileListHead {
+    u8 m_flags; // 0x00
+    int m_revision;
+    int m_numFile;
+    muSelectStageFileInfo* m_files;
 };
 
 class muSelectStageFileTask : public gfTask {
 public:
     int m_state;                     // 0x40
     int m_curData;                   // 0x44
-    u8 m_unk48[0x68 - 0x48];
+    muSelectStageFileListHead m_lists[2]; // 0x48 (the listed files of the NAND, then of the SD card)
     gfCollectionIO* m_io;            // 0x68
     u8 m_unk6C[0x70 - 0x6C];
     muSelectStageFileData m_data[9]; // 0x70
     int m_editDevice;                // 0x388
     int m_editIndex;                 // 0x38C
     int m_editState;                 // 0x390
+    u8 m_unk394[4];
+    u8 m_devNotReady;                // 0x398 HYPOTHESIS
 
     void exit();
     int getFileListRevesion(int device);
@@ -56,11 +75,13 @@ public:
     int isDropReady();
     int mainStepDevNotReady();
     void initStepNANDListing();
+    void copyFileData(gfCollSummaryStageEdit* summary, int device, int index, muSelectStageFileData* data);
     void initStepSDListing();
     void deleteAllFileData();
     void cancelAllLoadFileData();
     void initStepLoading();
     void initStepEditDataLoading();
+    int mainStepLoading();
 
     muSelectStageFileList* getList(int device) {
         return (muSelectStageFileList*)((u8*)this + 0x4C) + device;
@@ -132,9 +153,10 @@ void muSelectStageFileTask::deleteAllFileData() {
 }
 
 void muSelectStageFileTask::cancelAllLoadFileData() {
-    for (int i = 1; i < 9; i++) {
-        if (m_data[i].m_state == 1) {
-            m_data[i].m_state = 0;
+    muSelectStageFileData* data = &m_data[1];
+    for (int i = 1; i < 9; i++, data++) {
+        if (data->m_state == 1) {
+            data->m_state = 0;
         }
     }
 }
@@ -149,6 +171,78 @@ void muSelectStageFileTask::initStepLoading() {
     } else {
         m_io->requestSummaryVF(3, name);
     }
+}
+
+// The JPEG decoder of TMCC (tmcc_jpeg_api.c).
+extern "C" int fn_802608BC(void* work, void* data, u32 size, void* out, u32 outSize, u8 type, u8 depth, u32 mode);
+
+void muSelectStageFileTask::copyFileData(gfCollSummaryStageEdit* summary, int device, int index,
+                                         muSelectStageFileData* data) {
+    u8 work[0x1C00];
+    OSCalendarTime time;
+    const char* name = m_lists[device].m_files[index].m_name;
+    int type = summary->m_type;
+    int kind;
+    if (type == 3) {
+        kind = 2;
+    } else if (name[5] == '0' && name[6] == '0') {
+        kind = 1;
+    } else {
+        kind = 0;
+    }
+    switch (kind) {
+    case 2:
+        memset(&time, 0, sizeof(time));
+        g_GameGlobal->getLanguage();
+        time.year = 2008;
+        time.month = 0;
+        time.mday = 1;
+        time.hour = 0;
+        time.min = 0;
+        data->m_time = OSCalendarTimeToTicks(&time);
+        break;
+    case 1:
+        data->m_time = summary->m_time;
+        break;
+    case 0:
+    default:
+        memset(&time, 0, sizeof(time));
+        time.year = (name[3] - '0') * 10 + (name[4] - '0') + 2000;
+        time.month = (name[5] - '0') * 10 + (name[6] - '0') - 1;
+        time.mday = (name[7] - '0') * 10 + (name[8] - '0');
+        time.hour = (name[10] - '0') * 10 + (name[11] - '0');
+        time.min = (name[12] - '0') * 10 + (name[13] - '0');
+        data->m_time = OSCalendarTimeToTicks(&time);
+        break;
+    }
+    if (type == 1) {
+        wchar_t* dst;
+        const wchar_t* src = summary->m_name;
+        dst = data->m_name;
+        wchar_t c;
+        for (int i = 0; (c = *src) != 0 && i < 5; i++) {
+            *dst = c;
+            src++;
+            dst++;
+        }
+        *dst = 0;
+    } else {
+        data->m_name[0] = 0;
+    }
+    wchar_t* dst;
+    const wchar_t* src = summary->m_comment;
+    dst = data->m_comment;
+    wchar_t c;
+    for (int i = 0; (c = *src) != 0 && i < 0x10; i++) {
+        *dst = c;
+        src++;
+        dst++;
+    }
+    *dst = 0;
+    fn_802608BC(work, summary->unk80, summary->m_dataSize, data->m_image, 0x12C00, 6, 1, 0);
+    DCFlushRange(data->m_image, 0x12C00);
+    data->m_unkC = summary->m_unk78 != 0;
+    data->m_type = type;
 }
 
 void muSelectStageFileTask::initStepEditDataLoading() {
@@ -390,3 +484,53 @@ extern "C" s32 MuStageTblAcces_GetForceExistFlag__14MuStageTblPageFv(void) {
 }
 }
 
+
+// HYPOTHESIS: the stage table pages are 8 bytes (kind table pointer, stage count); each kind entry is 4 bytes with the kind first.
+#pragma scheduling on
+namespace jj_85B4 {
+struct StageTblPage {
+    const u16 (*kinds)[2];
+    u8 count;
+};
+extern "C" {
+extern const StageTblPage lbl_11_rodata_280[];
+
+u8 MuStageTblAcces_GetNumStageInPage__14MuStageTblPageFv(int page) {
+    return lbl_11_rodata_280[page].count;
+}
+
+u16 MuStageTblAcces_GetStageKind__14MuStageTblPageFv(int page, int index) {
+    return lbl_11_rodata_280[page].kinds[index][0];
+}
+}
+}
+
+extern "C" int makeFileList__21muSelectStageFileTaskFv(void* self, int type, unsigned int count, const char* strings);
+
+int muSelectStageFileTask::mainStepLoading() {
+    gfCollectionIO* io = m_io;
+    int cur = m_curData;
+    if (!io->m_isReady) {
+        return m_state;
+    }
+    muSelectStageFileData* data = &m_data[cur];
+    int failed = 1;
+    if (io->m_result == 0) {
+        if (io->unkEC == 6) {
+            gfCollSummaryCommon* summary = io->m_summary;
+            copyFileData(static_cast<gfCollSummaryStageEdit*>(summary), data->m_device, data->m_index, data);
+            delete summary;
+            failed = 0;
+        }
+    }
+    if (data->m_state == 5) {
+        data->m_state = 0;
+    } else {
+        int state = 3;
+        if (failed) {
+            state = 4;
+        }
+        data->m_state = state;
+    }
+    return 5;
+}

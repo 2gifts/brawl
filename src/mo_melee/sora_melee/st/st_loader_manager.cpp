@@ -48,8 +48,11 @@ stLoader* stLoaderManager::createLoader(u32 kind) {
     case 12:
         return new (Heaps::System) stLoaderSandBag(2);
     case 13: {
-        void* mem = operator new(0xE4, Heaps::System);
-        return mem != NULL ? fn_27_23AC74(mem) : NULL;
+        stLoader* loader = static_cast<stLoader*>(operator new(0xE4, Heaps::System));
+        if (loader != NULL) {
+            loader = fn_27_23AC74(loader);
+        }
+        return loader;
     }
     case 14:
         return new (Heaps::System) stLoaderStageAdventure;

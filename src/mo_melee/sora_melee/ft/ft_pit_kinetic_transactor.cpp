@@ -1,3 +1,5 @@
+// BYTES: this unit is scheduled (the controller update below orders its prologue and epilogue that way).
+#pragma scheduling on
 #include <ft/builder/ft_builder_kinetic.h>
 #include <ft/ft_kinetic_energy.h>
 #include <ft/ft_kinetic_energy_controller.h>

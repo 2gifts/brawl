@@ -109,10 +109,22 @@ static_assert(sizeof(wnWeaponBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig
 class wnPokeTrainerFinal : public wnWeaponBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig> {
     const wnPokeTrainerFinalParam* m_param;      // +0x1FEC
     wnPokeTrainerFinalParamAccesser m_paramAccesser; // +0x1FF0
-    u8 unk201C[0x2070 - 0x201C]; // HYPOTHESIS: the article's working data, untouched by the constructor
+    // HYPOTHESIS: one entry per Pokemon of the Final Smash, untouched by the constructor.
+    struct PokemonEffect {
+        u32 m_effectHandle; // +0x0
+        float m_frame; // +0x4
+        Vec3f m_offset; // +0x8
+        u32 m_attackIndex; // +0x14 the collision attack index of the Pokemon
+        u32 m_nodeId; // +0x18 the node of that attack
+    };
+    PokemonEffect m_pokemonEffects[3]; // +0x201C
 public:
     wnPokeTrainerFinal(s32 articleId, const wnArticleBuildInfo& info, const wnPokeTrainerFinalData* data);
     virtual ~wnPokeTrainerFinal();
+    void activate(int founderTaskId, int ownerTaskId, int kind, int resourceId, u32 anmResId, int team, const Vec3f* pos, float lr);
+    virtual void onDeactivate();
+    virtual void processUpdate();
     Vec3f getFinalPokemonPos(int index);
+    virtual bool notifyEventCollisionAttackCheck(u32 flags);
 };
 static_assert(sizeof(wnPokeTrainerFinal) == 0x2070, "Final Smash article extent");

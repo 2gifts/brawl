@@ -1,4 +1,5 @@
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
+#define FT_ARTICLE_BUILDER_DTOR_OUTLINE
 #define FT_ARTICLE_MEDIATOR_DTOR_INLINE
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
@@ -37,6 +38,7 @@
 #include <ft/pikmin/ft_pikmin_utility.h>
 #include <ft/pikmin/ft_pikmin_extend_param_accesser.h>
 #include <so/article/so_article_mediator.h>
+#include <wn/wn_module_accesser_builder.h>
 #include <so/so_value_accesser.h>
 #include <so/sound/so_sound_module_impl.h>
 
@@ -189,6 +191,17 @@ wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModule
 template wnSelectedArticleMediator<ftPikminArticleMediator>::~wnSelectedArticleMediator();
 template wnArticleManageModuleBuilder<ftPikminArticleMediator, 10>::~wnArticleManageModuleBuilder();
 template wnArticleManageModuleBuilder<ftPikminArticleMediator, 10>::wnArticleManageModuleBuilder(soModuleAccesser*);
+// The article destructors call these builder teardowns out of line.
+template <class BC>
+soStopModuleBuilder<BC>::~soStopModuleBuilder() { }
+template soStopModuleBuilder<soStopModuleBuildConfig<soStopModuleImpl> >::~soStopModuleBuilder();
+template soStopModuleBuilder<soStopModuleBuildConfig<ftStopModuleImpl> >::~soStopModuleBuilder();
+template <s32 Kind, typename T>
+soReflectModuleBuilder<soReflectModuleBuildConfig<Kind, T> >::~soReflectModuleBuilder() { }
+template soReflectModuleBuilder<soReflectModuleBuildConfig<0, soReflectModuleImpl> >::~soReflectModuleBuilder();
+template <class T>
+soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, -1, T> >::~soEffectModuleBuilder() { }
+template soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, -1, soEffectModuleImpl> >::~soEffectModuleBuilder();
 ftPikminArticleMediator::~ftPikminArticleMediator() { }
 #pragma dont_inline off
 
@@ -340,6 +353,9 @@ void ftPikmin::postStart(int startKind) {
             }
         }
         break;
+    case 4:
+    case 5:
+        break;
     }
 }
 
@@ -487,7 +503,7 @@ void ftPikmin::reduceHideWaitPikmin(int status) {
 // Olimar's status decides what happens to the Pikmin: entering the hold statuses (0x2d, 0x3a, 0x80) hands them the matching
 // Pikmin status, leaving a status that showed them (the second switch) lets them fall back into the line.
 // HYPOTHESIS: all status numbers and the Pikmin status numbers 0xa, 0x12, 0x25, 0x2f, 0x30.
-void ftPikmin::notifyEventChangeStatus(int statusKind, int prevStatusKind, soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+void ftPikmin::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
     switch (statusKind) {
     case 0x2d: {

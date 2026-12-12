@@ -18,7 +18,7 @@ class soModuleAccesser;
 class soShakeTerm {
 public:
     u8 m_isActive : 1;     // 0x0
-    struct {
+    struct Data {
         const Vec2f* unk0; // HYPOTHESIS: the offset table, indexed by the term's step
         int unk4;          // the number of steps
         u8 unk8;           // HYPOTHESIS: the priority (a request with a lower one does not replace the running shake)

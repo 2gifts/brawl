@@ -21,11 +21,19 @@ static inline float clampSpeed(float value, float lo, float hi) {
     return nw4r::math::FSelect(value - hi, hi, value);
 }
 
+// HYPOTHESIS: an inline of the original that resets and enables the gravity energy (1) with the vertical part of `speed`
+// and the controller energy (2) with the horizontal part. Its two zero rotation temporaries and two speed temporaries sit
+// in the reversed stack slots of an inlined body, which the same calls written out at function scope do not give.
+static inline void resetGravityAndControllerEnergy(soModuleAccesser* moduleAccesser, const Vec2f& speed) {
+    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
+    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(speed.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
 void ftKineticTransactor::changeKineticSub1(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 6, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub3(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub3(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCA, 0);
     velocity.m_x = stickScale * moduleAccesser->getControllerModule().getStickX();
@@ -35,7 +43,7 @@ void ftKineticTransactor::changeKineticSub3(bool*, void*, Vec2f* speed, soModule
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub4(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub4(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCA, 0);
     velocity.m_x = stickScale * moduleAccesser->getControllerModule().getStickX();
@@ -45,14 +53,13 @@ void ftKineticTransactor::changeKineticSub4(bool*, void*, Vec2f* speed, soModule
     soKineticUtility::resetEnableEnergy(0, moduleAccesser, 5, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub5(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub5(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(0, moduleAccesser, 8, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub7(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity;
-    velocity.m_x = speed->m_x;
+void ftKineticTransactor::changeKineticSub7(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    Vec2f velocity = *speed;
     float lrScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF1, 0);
     velocity.m_x += lrScale * moduleAccesser->getPostureModule().getLr();
     velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF2, 0);
@@ -60,9 +67,8 @@ void ftKineticTransactor::changeKineticSub7(bool*, void*, Vec2f* speed, soModule
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub8(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity;
-    velocity.m_x = speed->m_x;
+void ftKineticTransactor::changeKineticSub8(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    Vec2f velocity = *speed;
     velocity.m_x = 0.0f;
     float frame = moduleAccesser->getWorkManageModule().getFloat(0x21000004);
     velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBF2, 0) * frame;
@@ -74,27 +80,27 @@ void ftKineticTransactor::changeKineticSub12(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 0, speed, &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub13(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub13(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f clamped = *speed;
     float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xBBD, 0);
     clamped.m_x = clampSpeed(clamped.m_x, -limit, limit);
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 18, &clamped, &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub14(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub14(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     float y = speed->m_y;
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 7, &Vec2f(0.0f, y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 19, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub16(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub16(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec3f rotA(0.0f, 0.0f, 0.0f);
     Vec3f rotB(0.0f, 0.0f, 0.0f);
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, speed->m_y), &rotA);
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 6, &Vec2f(speed->m_x, 0.0f), &rotB);
 }
 
-void ftKineticTransactor::changeKineticSub17(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub17(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 7, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
@@ -119,14 +125,14 @@ void ftKineticTransactor::changeKineticSub22(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(0, moduleAccesser, 2, speed, &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub23(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub23(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f clamped = *speed;
     float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC3, 0);
     clamped.m_x = clampSpeed(clamped.m_x, -limit, limit);
     soKineticUtility::resetEnableEnergy(0, moduleAccesser, 2, &clamped, &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub24(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub24(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f clamped = *speed;
     float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC0, 0);
     clamped.m_x = clampSpeed(clamped.m_x, -limit, limit);
@@ -229,25 +235,25 @@ void ftKineticTransactor::changeKineticSub67(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 15, speed, &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub69(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub69(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 15, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 2, &Vec2f(0.0f, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub71(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub71(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 16, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub72(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub72(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 16, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 3, &Vec2f(0.0f, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub73(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub73(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 16, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub74(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub74(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 4, &Vec2f(0.0f, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
@@ -259,7 +265,7 @@ void ftKineticTransactor::changeKineticSub77(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(0, moduleAccesser, 7, speed, &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub78(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub78(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 22, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
@@ -267,7 +273,7 @@ void ftKineticTransactor::changeKineticSub78(bool*, void*, Vec2f* speed, soModul
 void ftKineticTransactor::changeKineticSub79(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
 }
 
-void ftKineticTransactor::changeKineticSub30(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub30(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(0, moduleAccesser, 4, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
@@ -289,7 +295,7 @@ void ftKineticTransactor::changeKineticSub62(bool*, void*, Vec2f* speed, soModul
     moduleAccesser->getWorkManageModule().onFlag(0x2200000d);
 }
 
-void ftKineticTransactor::changeKineticSub70(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub70(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity(speed->m_x, 0.0f);
     float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xBD5, 0);
     if ((float)__fabs((double)velocity.m_x) > limit) {
@@ -298,13 +304,13 @@ void ftKineticTransactor::changeKineticSub70(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 15, &velocity, &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub76(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub76(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     float scale = moduleAccesser->getWorkManageModule().getFloat(0x21000007);
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 7, &Vec2f(speed->m_x * scale, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 5, &Vec2f(0.0f, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub81(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub81(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     float y = -soValueAccesser::getConstantFloat(moduleAccesser, 0xDA2, 0);
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 6, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
@@ -331,7 +337,7 @@ void ftKineticTransactor::changeKineticSub50(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, soValueAccesser::getConstantFloat(moduleAccesser, 0xC0B, 0)), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub53(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub53(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBD5, 0);
     velocity.m_x = scale * moduleAccesser->getPostureModule().getLr();
@@ -339,7 +345,7 @@ void ftKineticTransactor::changeKineticSub53(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub54(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub54(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xC09, 0);
     velocity.m_x = scale * moduleAccesser->getPostureModule().getLr();
@@ -347,7 +353,7 @@ void ftKineticTransactor::changeKineticSub54(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub55(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub55(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     velocity.m_x *= soValueAccesser::getConstantFloat(moduleAccesser, 0xC94, 0);
     velocity.m_y *= soValueAccesser::getConstantFloat(moduleAccesser, 0xC95, 0);
@@ -362,17 +368,16 @@ void ftKineticTransactor::changeKineticSub58(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, soValueAccesser::getConstantFloat(moduleAccesser, 0xCC7, 0)), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub11(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    Vec2f velocity;
-    velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xC27, 0);
+void ftKineticTransactor::changeKineticSub11(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    float y = soValueAccesser::getConstantFloat(moduleAccesser, 0xC27, 0);
     float stick = moduleAccesser->getControllerModule().getStickX();
-    velocity.m_x = soValueAccesser::getConstantFloat(moduleAccesser, 0xC28, 0) * stick;
-    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, velocity.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
-    soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    float x = soValueAccesser::getConstantFloat(moduleAccesser, 0xC28, 0);
+    Vec2f velocity(x * stick, y);
+    resetGravityAndControllerEnergy(moduleAccesser, velocity);
     moduleAccesser->getKineticModule().getEnergy(4)->disable();
 }
 
-void ftKineticTransactor::changeKineticSub52(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub52(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     float a = soValueAccesser::getConstantFloat(moduleAccesser, 0xBD5, 0);
     float b = soValueAccesser::getConstantFloat(moduleAccesser, 0xC9F, 0);
@@ -383,7 +388,7 @@ void ftKineticTransactor::changeKineticSub52(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(2, moduleAccesser, 0, &Vec2f(velocity.m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub68(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub68(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     velocity.m_x *= soValueAccesser::getConstantFloat(moduleAccesser, 0xD1B, 0);
     float limitX = soValueAccesser::getConstantFloat(moduleAccesser, 0xBD5, 0);
@@ -398,7 +403,7 @@ void ftKineticTransactor::changeKineticSub68(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 2, &Vec2f(0.0f, velocity.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub80(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub80(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soWorkManageModule* workManage = &moduleAccesser->getWorkManageModule();
     float base = soValueAccesser::getConstantFloat(moduleAccesser, 0x7F8, 0);
     float x = workManage->getFloat(0x21000001) * base;
@@ -407,7 +412,7 @@ void ftKineticTransactor::changeKineticSub80(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 0, &Vec2f(x, speed->m_y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
-void ftKineticTransactor::changeKineticSub9(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub9(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC4, 0);
     stickScale = stickScale * moduleAccesser->getControllerModule().getStickX();
@@ -432,7 +437,7 @@ struct ftStatusKineticFlagData {
     u32 : 22;
 };
 
-void ftKineticTransactor::notifyEventChangeStatus(void* a, void* b, void* c, void* d) {
+void ftKineticTransactor::notifyEventChangeStatus(void* a, void* b, const void* c, void* d) {
     soModuleAccesser* moduleAccesser = static_cast<soModuleAccesser*>(d);
     int status = reinterpret_cast<int>(b);
     ftKind kind = static_cast<ftKind>(moduleAccesser->m_stageObject->soGetSubKind());
@@ -561,16 +566,16 @@ namespace jj_15FBC8 {
 extern "C" {
 void changeKineticSub__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub2__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub3__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub3__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub6__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub7__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub8__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub7__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub8__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub12__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub13__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub14__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub13__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub14__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub15__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub16__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub17__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub16__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub17__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub18__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub19__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub20__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
@@ -578,7 +583,7 @@ void changeKineticSub22__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(ch
 void changeKineticSub27__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub28__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub29__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub30__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub30__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub31__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub32__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub33__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
@@ -599,10 +604,10 @@ void changeKineticSub48__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(ch
 void changeKineticSub49__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub50__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub51__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub53__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub52__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub54__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub55__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub53__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub52__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub54__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub55__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub56__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub57__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub58__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
@@ -615,46 +620,46 @@ void changeKineticSub64__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(ch
 void changeKineticSub65__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub66__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub67__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub68__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub69__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub70__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub71__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub72__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub73__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub74__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub68__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub69__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub70__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub71__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub72__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub73__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub74__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub75__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub76__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub76__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub77__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub78__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub78__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub1__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub11__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub11__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub21__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub9__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub9__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub10__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub36__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub79__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub80__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub81__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub80__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub81__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub25__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub26__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub4__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub5__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub23__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub24__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub4__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub5__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub23__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub24__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticImpl__19ftKineticTransactorFiPvP5Vec2fP16soModuleAccesser(unsigned int x, int b, int c, int d) {
  switch(x) {
 case 0: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 1: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub2__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 2: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub3__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 2: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub3__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 3: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub6__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 4: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub7__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 5: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub8__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 4: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub7__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 5: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub8__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 6: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub12__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 7: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub13__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 8: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub14__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 7: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub13__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 8: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub14__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 9: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub15__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 10: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub16__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 11: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub17__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 10: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub16__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 11: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub17__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 12: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub18__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 13: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub19__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 14: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub20__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
@@ -662,7 +667,7 @@ case 15: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub22__19f
 case 16: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub27__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 17: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub28__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 18: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub29__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 19: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub30__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 19: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub30__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 20: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub31__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 21: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub32__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 22: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub33__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
@@ -683,10 +688,10 @@ case 36: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub48__19f
 case 37: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub49__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 38: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub50__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 39: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub51__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 40: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub53__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 41: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub52__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 42: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub54__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 43: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub55__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 40: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub53__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 41: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub52__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 42: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub54__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 43: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub55__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 44: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub56__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 45: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub57__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 46: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub58__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
@@ -699,32 +704,32 @@ case 52: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub64__19f
 case 53: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub65__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 54: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub66__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 55: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub67__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 56: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub68__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 57: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub69__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 58: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub70__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 59: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub71__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 60: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub72__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 61: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub73__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 62: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub74__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 56: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub68__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 57: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub69__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 58: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub70__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 59: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub71__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 60: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub72__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 61: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub73__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 62: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub74__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 63: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub75__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 64: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub76__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 64: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub76__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 65: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub77__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 66: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub78__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 66: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub78__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 67: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub1__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 68: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub11__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 68: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub11__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 69: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub21__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 70: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub9__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 70: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub9__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 71: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub10__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 72: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub36__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 73: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub79__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 74: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub80__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 75: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub81__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 74: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub80__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 75: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub81__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 76: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub25__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 77: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub26__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 78: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub4__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 79: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub5__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 80: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub23__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 81: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub24__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 78: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub4__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 79: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub5__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 80: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub23__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 81: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub24__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
  }
 }
 }

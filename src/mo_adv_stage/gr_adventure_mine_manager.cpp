@@ -1,4 +1,4 @@
-#define MT_VEC3F_IMPLICIT_ASSIGN
+#define MT_VEC3F_SUB_FRESH_REGS
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -14,10 +14,11 @@
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <sora_adv_stage/gr_adventure_mine.h>
 #include <sora_adv_stage/gr_adventure_mine_manager.h>
+#include <sora_adv_stage/st_adventure2.h>
 
 // Matrix::copy (the map name); mt_matrix.cpp defines it by this stand-in name.
 
-grAdventureMineManager* grAdventureMineManager::create(int mdlIndex, const char* taskName) {
+grAdventureMineManager* grAdventureMineManager::create(s16 mdlIndex, const char* taskName) {
     grAdventureMineManager* ground = new (Heaps::StageInstance) grAdventureMineManager(taskName);
     if (ground != NULL) {
         ground->setMdlIndex(mdlIndex);
@@ -166,7 +167,16 @@ void grAdventureMineManager::chSympatheticDetonation() {
                     unk174[j]->getMatrix(&matrixB);
                     Vec3f posB = matrixB.getTranslation();
                     Vec3f diff = posB - posA;
-                    if (diff.length() < reachA + reachB) {
+                    float lengthSquared = diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y);
+                    double absolute = __fabs(lengthSquared);
+                    float magnitude = absolute;
+                    float length;
+                    if (magnitude <= 1.17549435e-38f) {
+                        length = 0.0f;
+                    } else {
+                        length = lengthSquared * rsqrtf(lengthSquared);
+                    }
+                    if (length < reachA + reachB) {
                         if (unk174[j]->unk15C == 0) {
                             unk174[j]->unk15C = 1;
                         }
@@ -177,7 +187,39 @@ void grAdventureMineManager::chSympatheticDetonation() {
     }
 }
 
-void grAdventureMineManager::onInflict(soCollisionLog* collisionLog, u32 unk2, float power) {
+extern stAdventure2* lbl_40_bss_15C;
+
+void grAdventureMineManager::chWarning() {
+    if (unk1AC != NULL) {
+        float reach = unk1AC->unk88;
+        Vec3f fighterPos;
+        if (lbl_40_bss_15C->getFighterPos(0, &fighterPos)) {
+            for (int i = 0; i < unk1A8; i++) {
+                if (unk174[i]->unk15C == 0) {
+                    Vec3f minePos;
+                    minePos = unk174[i]->getPos();
+                    Vec3f diff = fighterPos - minePos;
+                    float lengthSquared = diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y);
+                    double absolute = __fabs(lengthSquared);
+                    float magnitude = absolute;
+                    float length;
+                    if (magnitude <= 1.17549435e-38f) {
+                        length = 0.0f;
+                    } else {
+                        length = lengthSquared * rsqrtf(lengthSquared);
+                    }
+                    if (length <= reach) {
+                        unk174[i]->callWarning();
+                    } else {
+                        unk174[i]->callCancelWarning();
+                    }
+                }
+            }
+        }
+    }
+}
+
+void grAdventureMineManager::onInflict(const soCollisionLog* collisionLog, u32 unk2, float power) {
     grAdventureMine* mine = unk174[collisionLog->m_damageIndex];
     if (mine->unk15C == 0) {
         mine->unk15C = 1;
@@ -320,7 +362,7 @@ public:
     virtual void setTransparency();
     virtual void getTransparencyFlag();
     virtual void fn_40_2FF44();
-    virtual void onInflict__22grAdventureMineManagerFP14soCollisionLogUlf();
+    virtual void onInflict__22grAdventureMineManagerFPC14soCollisionLogUlf();
     virtual void onInflictEach();
     virtual void onGimmickEvent();
     virtual void enableYakumono();
@@ -456,7 +498,7 @@ public:
     virtual void setTransparency();
     virtual void getTransparencyFlag();
     virtual void fn_40_2FF44();
-    virtual void onInflict__22grAdventureMineManagerFP14soCollisionLogUlf();
+    virtual void onInflict__22grAdventureMineManagerFPC14soCollisionLogUlf();
     virtual void onInflictEach();
     virtual void onGimmickEvent();
     virtual void enableYakumono();
@@ -605,7 +647,7 @@ public:
     virtual void setTransparency(unsigned long, unsigned long);
     virtual int getTransparencyFlag();
     virtual void fn_40_2FF44();
-    virtual void onInflict__22grAdventureMineManagerFP14soCollisionLogUlf();
+    virtual void onInflict__22grAdventureMineManagerFPC14soCollisionLogUlf();
     virtual void onInflictEach();
     virtual void onGimmickEvent();
     virtual void enableYakumono();

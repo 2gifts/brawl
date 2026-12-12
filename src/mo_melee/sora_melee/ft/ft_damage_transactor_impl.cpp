@@ -18,9 +18,9 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 
-// HYPOTHESIS: map names soDamageValueAccesser::getConstantStatusKind and Fighter::setFlower; both stay unnamed in sora_melee.
+// HYPOTHESIS: map name soDamageValueAccesser::getConstantStatusKind; it stays unnamed in sora_melee.
 extern "C" int fn_27_61334(soModuleAccesser* moduleAccesser, int statusKind);
-extern "C" void fn_27_1392D4(Fighter* fighter, bool setStatus, float rate, float size, int unk4, bool unk5);
+extern "C" void setFlower__7FighterFbffbb(Fighter* fighter, bool setStatus, float rate, float size, bool unk4, bool unk5);
 
 // HYPOTHESIS: the bit with mask 0x10 of the common status flag word marks statuses without turn damage.
 struct ftStatusTurnFlagData {
@@ -114,7 +114,7 @@ void ftDamageTransactorImpl::addSleepTime(soModuleAccesser* moduleAccesser, soDa
 void ftDamageTransactorImpl::onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage) {
     float rate = soValueAccesser::getConstantFloat(moduleAccesser, 0xD85, 0);
     Fighter& fighter = dynamic_cast<Fighter&>(moduleAccesser->getStageObject());
-    fn_27_1392D4(&fighter, true, rate * damage->m_damageAdd, damage->m_damageAdd, 0, false);
+    setFlower__7FighterFbffbb(&fighter, true, rate * damage->m_damageAdd, damage->m_damageAdd, false, false);
 }
 
 void ftDamageTransactorImpl::onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {

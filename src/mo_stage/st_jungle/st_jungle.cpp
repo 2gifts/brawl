@@ -215,12 +215,11 @@ void stJungle::createObjAshiba(int index) {
     Vec3f* posGimmick;
     Vec3f* posHashigo;
     Matrix* mtx;
+    int collision;
     u8* state;
     u8* enable;
-    int collision;
-    mtx = NULL;
-    state = NULL;
     collision = 0;
+    state = NULL;
     switch (index) {
     case 2:
         ground = grJungleAshiba01::create(7, "StgJungle00LV01", "grJungleAshiba01");
@@ -268,7 +267,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 7:
         ground = grJungleAshiba05::create(12, "StgJungle00LV05", "grJungleAshiba05");
-        posWork = &m_posGimmick[3];
+        posWork = &m_posGimmick[4];
         posGimmick = m_pos2BC;
         posHashigo = m_pos3AC;
         enable = &m_enable[4];
@@ -284,7 +283,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 9:
         ground = grJungleAshiba::create(14, "StgJungle00LV06", "grJungleAshiba06");
-        posWork = &m_posGimmick[4];
+        posWork = &m_posGimmick[5];
         enable = &m_enable[5];
         posGimmick = NULL;
         posHashigo = NULL;
@@ -292,7 +291,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 10:
         ground = grJungleAshiba07::create(15, "StgJungle00LV07", "grJungleAshiba07");
-        posWork = &m_posGimmick[5];
+        posWork = &m_posGimmick[6];
         posGimmick = m_pos2C8;
         posHashigo = &m_pos3AC[2];
         enable = &m_enable[5];
@@ -316,7 +315,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 13:
         ground = grJungleAshiba08::create(18, "StgJungle00LV08", "grJungleAshiba08");
-        posWork = &m_posGimmick[6];
+        posWork = &m_posGimmick[7];
         posGimmick = m_pos2E0;
         state = &m_state[3];
         enable = &m_enable[7];
@@ -334,7 +333,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 15:
         ground = grJungleAshiba09::create(20, "StgJungle00LV09", "grJungleAshiba09");
-        posWork = &m_posGimmick[7];
+        posWork = &m_posGimmick[8];
         posGimmick = m_pos2F8;
         enable = &m_enable[8];
         posHashigo = NULL;
@@ -374,7 +373,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 20:
         ground = grJungleAshiba10::create(22, "StgJungle00LV10", "grJungleAshiba10");
-        posWork = &m_posGimmick[8];
+        posWork = &m_posGimmick[9];
         posGimmick = m_pos328;
         mtx = getMtxN(0);
         state = &m_stateN[0];
@@ -384,7 +383,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 21:
         ground = grJungleAshiba::create(23, "StgJungle00LV11", "grJungleAshiba11");
-        posWork = &m_posGimmick[9];
+        posWork = &m_posGimmick[10];
         enable = &m_enable[10];
         posGimmick = NULL;
         posHashigo = NULL;
@@ -392,7 +391,7 @@ void stJungle::createObjAshiba(int index) {
         break;
     case 22:
         ground = grJungleAshiba12::create(24, "StgJungle00LV12", "grJungleAshiba12");
-        posWork = &m_posGimmick[10];
+        posWork = &m_posGimmick[11];
         posGimmick = m_pos358;
         enable = &m_enable[11];
         posHashigo = NULL;
@@ -402,20 +401,20 @@ void stJungle::createObjAshiba(int index) {
         posWork = m_pos358;
         posGimmick = NULL;
         posHashigo = NULL;
-        enable = NULL;
         collision = 0x2F;
+        enable = NULL;
         break;
     case 24:
         ground = grJungleAshiba12A::create(25, "StgJungle00LV12A", "grJungleAshiba12A_2");
         posWork = &m_pos358[2];
         posGimmick = NULL;
         posHashigo = NULL;
-        enable = NULL;
         collision = 0x2F;
+        enable = NULL;
         break;
     case 25:
         ground = grJungleAshiba::create(26, "StgJungle00LV13", "grJungleAshiba13");
-        posWork = &m_posGimmick[11];
+        posWork = &m_posGimmick[12];
         enable = &m_enable[12];
         posGimmick = NULL;
         posHashigo = NULL;
@@ -426,7 +425,6 @@ void stJungle::createObjAshiba(int index) {
         posWork = NULL;
         posGimmick = NULL;
         posHashigo = NULL;
-        enable = NULL;
         break;
     }
     if (ground != NULL) {

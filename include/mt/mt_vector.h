@@ -85,6 +85,14 @@ public:
         return res;
     }
 
+#ifdef MT_VEC2F_MUL_SCALE
+    // HYPOTHESIS: the weapon articles' vector product scales through the out-of-line scale helper into a local.
+    Vec2f operator*(float c) {
+        Vec2f res;
+        scale(c, &res);
+        return res;
+    }
+#else
     friend Vec2f operator*(const Vec2f& lhs, const float c)
 #ifdef MT_VEC2F_MUL_OUT_OF_LINE
         ; // BYTES: the owning unit calls the weak copy another unit of the REL carries.
@@ -100,6 +108,7 @@ public:
     friend Vec2f operator/(const Vec2f& lhs, float c) {
         return lhs * (1 / c);
     }
+#endif
 
     Vec2f& operator+=(const Vec2f& v) {
         m_x = m_x + v.m_x;
@@ -144,6 +153,9 @@ public:
 #endif
 
     float length()
+#ifdef MT_VEC2F_LENGTH_CONST
+        const
+#endif
 #ifdef MT_VEC2F_LENGTH_OUT_OF_LINE
         ; // BYTES: the owning unit calls the weak copy another unit of the REL carries.
 #else
@@ -304,7 +316,12 @@ public:
                      register const Vec3f* rhs) {
 #ifdef MT_VEC3F_ADD_FRESH_REGS
         // BYTES: separate loaded halves and sums retain the native paired-single lifetimes.
+#ifdef MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+        // BYTES: the same text with the halves declared in operand order (the Big Blue course loop's callback position).
+        register f32 leftXY, rightXY, leftZ, rightZ, resultXY, resultZ;
+#else
         register f32 leftXY, rightZ, rightXY, leftZ, resultXY, resultZ;
+#endif
         // clang-format off
         asm {
             psq_l leftXY, Vec3f.m_x(lhs), 0, 0
@@ -358,7 +375,11 @@ public:
 
     friend void Vec3fSub(register Vec3f* pOut, register const Vec3f* lhs,
                      register const Vec3f* rhs) {
-#if defined(MT_VEC3F_SUB_COMPACT)
+#if defined(MT_VEC3F_SUB_COMPACT) && defined(MT_VEC3F_SUB_COMPACT_ASCENDING)
+        // BYTES: the compact subtract with its variables declared in register order (the kart's distances along
+        // the paths load the left operand into f0 and the right one into f1).
+        register f32 fr0, fr1, fr2;
+#elif defined(MT_VEC3F_SUB_COMPACT)
         register f32 fr1, fr0, fr2;
 #elif defined(MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST)
         // BYTES: the fresh-register subtract with the two differences declared first and the loads in reverse. With
@@ -567,6 +588,14 @@ public:
         return *this * (1 / c);
 #endif
     }
+#if defined(MT_VEC3F_DIV_SCALE) && defined(MT_VEC3F_DIV_CONST)
+    // The same scale for a const vector (the motion module's const getters).
+    Vec3f operator/(const float c) const {
+        Vec3f res;
+        Vec3fScale(&res, this, 1 / c);
+        return res;
+    }
+#endif
 
     Vec3f& operator+=(const Vec3f& v)
 #ifdef MT_VEC3F_OPERATORS_NOINLINE

@@ -292,7 +292,7 @@ soItemManageModuleNull::~soItemManageModuleNull() {  }
 soItemManageModule::~soItemManageModule() { }
 
 int soKineticMediatorNull::getMediateNum() { return 0; }
-void soKineticMediatorNull::notifyEventChangeStatus(void*, void*, void*, void*) { }
+void soKineticMediatorNull::notifyEventChangeStatus(void*, void*, const void*, void*) { }
 void soKineticMediatorNull::addSpeedOutside(int, void*, soModuleAccesser*) { }
 void soKineticMediatorNull::addSpeed(void*, soModuleAccesser*) { }
 void soKineticMediatorNull::postUpdateEnergy() { }
@@ -538,9 +538,9 @@ soAreaEnviromentElementChecker* soAreaModuleNull::getEnviromentElementChecker() 
 soAreaContactLog* soAreaModuleNull::getAreaContactLog(int areaId, int index) { return NULL; }
 u32 soAreaModuleNull::getAreaContactCount(int) { return 0; }
 int soAreaModuleNull::getAreaIndexFromId(int) { return -1; }
-gfArea* soAreaModuleNull::getAreaInstance(u32 index) { return NULL; }
+gfArea* soAreaModuleNull::getAreaInstance(u32 index) const { return NULL; }
 bool soAreaModuleNull::isExistAreaInstance(int) { return false; }
-int soAreaModuleNull::getAreaId(u32 index) { return 0; }
+int soAreaModuleNull::getAreaId(u32 index) const { return 0; }
 void soAreaModuleNull::setAreaDbgColor(u32 index, GXColor) { }
 void soAreaModuleNull::setCenterX0(u32 index, bool) { }
 void soAreaModuleNull::setAreaShapeType(u32 index, soAreaInstance::ShapeType) { }
@@ -1012,7 +1012,7 @@ void soDamageModuleNull::setNoReactionMode(int) { }
 void soDamageModuleNull::resetNoReactionModeStatus() { }
 void soDamageModuleNull::setNoReactionMode2nd(float, float, int) { }
 void soDamageModuleNull::setNoReactionModeStatus(float, float, int) { }
-bool soDamageModuleNull::checkNoReaction(void*) { return false; }
+bool soDamageModuleNull::checkNoReaction(const void*) { return false; }
 float soDamageModuleNull::getPowerMax(u32) { return 0.0f; }
 float soDamageModuleNull::getReaction(u32) { return 0.0f; }
 float soDamageModuleNull::getDamage(u32) { return 0.0f; }
@@ -1135,8 +1135,8 @@ int soCollisionHitModuleNull::getPartSize(u32) { return 0; }
 float soCollisionHitModuleNull::getDurabilityMulFromAttackData(soCollisionAttackData*, u32) { return 0.0f; }
 int soCollisionHitModuleNull::getTotalStatus(u32) { return 0; }
 int soCollisionHitModuleNull::getStatus(u32, u32) { return 0; }
-int soCollisionHitModuleNull::getGlobal(u32) { return 3; }
-int soCollisionHitModuleNull::getInvincibleFrameGlobal(u32) { return 0; }
+int soCollisionHitModuleNull::getGlobal(u32) const { return 3; }
+int soCollisionHitModuleNull::getInvincibleFrameGlobal(u32) const { return 0; }
 void soCollisionHitModuleNull::setInvincibleFrameGlobal(int, bool, u32) { }
 void soCollisionHitModuleNull::cancelInvincibleGlobal(u32) { }
 void soCollisionHitModuleNull::setInvincibleGlobal(u32) { }
@@ -1147,7 +1147,7 @@ void soCollisionHitModuleNull::resetStatusGlobal(u32) { }
 void soCollisionHitModuleNull::update(float, float, float, SituationKind) { }
 void soCollisionHitModuleNull::update(float, float, float, SituationKind, u32) { }
 void soCollisionHitModuleNull::setCheckCatch(bool, u32) { }
-int soCollisionHitModuleNull::getWhole(u32) { return 3; }
+int soCollisionHitModuleNull::getWhole(u32) const { return 3; }
 void soCollisionHitModuleNull::setWhole(int, u32) { }
 void soCollisionHitModuleNull::setStatusAll(int, u32) { }
 void soCollisionHitModuleNull::setStatusNodeDefault(int, int, u32) { }
@@ -1351,19 +1351,19 @@ bool soGroundModuleNull::rayCheck(Vec3f*, Vec3f*, Vec3f*, Vec3f*, bool) { return
 bool soGroundModuleNull::rayCheck(Vec3f*, Vec3f*, bool) { return false; }
 bool soGroundModuleNull::rayCheckTarget(StageObject*, bool) { return false; }
 void soGroundModuleNull::test(u32) { }
-void soGroundModuleNull::getAttackPointBreak(bool*, bool*, bool*, bool*, u32) { }
+void soGroundModuleNull::getAttackPointBreak(bool*, bool*, bool*, bool*, u32) const { }
 void soGroundModuleNull::setAttackPoint(bool, bool, bool, bool, bool, u32) { }
 void soGroundModuleNull::detach(u32) { }
-bool soGroundModuleNull::isAttach(u32) { return false; }
+bool soGroundModuleNull::isAttach(u32) const { return false; }
 void soGroundModuleNull::attach(u8, u32) { }
-bool soGroundModuleNull::isAttachable(int, u32) { return false; }
+bool soGroundModuleNull::isAttachable(int, u32) const { return false; }
 bool soGroundModuleNull::attachGround(u32) { return false; }
 float soGroundModuleNull::getZ() { return 0.0f; }
 void soGroundModuleNull::setZ(float) { }
-bool soGroundModuleNull::isPassableGround(u32) { return false; }
+bool soGroundModuleNull::isPassableGround(u32) const { return false; }
 void soGroundModuleNull::setShapeKind(soGroundShapeImpl::ShapeKind, u32) { }
 void soGroundModuleNull::setShapeSafePos(Vec2f*, u32) { }
-bool soGroundModuleNull::checkShapeFlag(soGroundShapeImpl::ShapeFlagId, u32) { return false; }
+bool soGroundModuleNull::checkShapeFlag(soGroundShapeImpl::ShapeFlagId, u32) const { return false; }
 void soGroundModuleNull::setShapeFlag(soGroundShapeImpl::ShapeFlagId, bool, u32) { }
 void soGroundModuleNull::setOffsetY(float, u32) { }
 void soGroundModuleNull::setOffsetX(float, u32) { }
@@ -1381,46 +1381,46 @@ bool soGroundModuleNull::isCliffOverPos(Vec2f*, u8, u32) { return false; }
 bool soGroundModuleNull::isCliffOver(u8, u32) { return false; }
 float soGroundModuleNull::getDistanceFromUnderGrCol(float, Vec3f*, u8) { return 0.0f; }
 float soGroundModuleNull::getDownFriction(u32) { return 0.0f; }
-bool soGroundModuleNull::getDownCorrectPos(Vec3f*, Vec3f*, u32) { return false; }
+bool soGroundModuleNull::getDownCorrectPos(Vec3f*, Vec3f*, u32) const { return false; }
 Vec2f soGroundModuleNull::getDownMovementSpeed(u32) { return Vec2f(0.0f, 0.0f); }
-float soGroundModuleNull::getWidth(u32) { return 0.0f; }
-Vec2f soGroundModuleNull::getCenterPos(u32) { return Vec2f(0.0f, 0.0f); }
-Vec2f soGroundModuleNull::getRightPos(u32) { return Vec2f(0.0f, 0.0f); }
-Vec2f soGroundModuleNull::getLeftPos(u32) { return Vec2f(0.0f, 0.0f); }
-Vec2f soGroundModuleNull::getDownPos(u32) { return Vec2f(0.0f, 0.0f); }
-Vec2f soGroundModuleNull::getUpPos(u32) { return Vec2f(0.0f, 0.0f); }
+float soGroundModuleNull::getWidth(u32) const { return 0.0f; }
+Vec2f soGroundModuleNull::getCenterPos(u32) const { return Vec2f(0.0f, 0.0f); }
+Vec2f soGroundModuleNull::getRightPos(u32) const { return Vec2f(0.0f, 0.0f); }
+Vec2f soGroundModuleNull::getLeftPos(u32) const { return Vec2f(0.0f, 0.0f); }
+Vec2f soGroundModuleNull::getDownPos(u32) const { return Vec2f(0.0f, 0.0f); }
+Vec2f soGroundModuleNull::getUpPos(u32) const { return Vec2f(0.0f, 0.0f); }
 bool soGroundModuleNull::isSameJoint(int*, int*) { return false; }
-u32 soGroundModuleNull::getCliffId(u32) { return 0; }
-u32 soGroundModuleNull::getUpRightLineId(u32) { return 0; }
-u32 soGroundModuleNull::getUpLeftLineId(u32) { return 0; }
-u32 soGroundModuleNull::getDownRightLineId(u32) { return 0; }
-u32 soGroundModuleNull::getDownLeftLineId(u32) { return 0; }
-u32 soGroundModuleNull::getUpLineId(u32) { return 0; }
-u32 soGroundModuleNull::getLeftLineId(u32) { return 0; }
-u32 soGroundModuleNull::getRightLineId(u32) { return 0; }
-u32 soGroundModuleNull::getDownLineId(u32) { return 0; }
-bool soGroundModuleNull::isOnDynamicCollision(u32) { return false; }
+u32 soGroundModuleNull::getCliffId(u32) const { return 0; }
+u32 soGroundModuleNull::getUpRightLineId(u32) const { return 0; }
+u32 soGroundModuleNull::getUpLeftLineId(u32) const { return 0; }
+u32 soGroundModuleNull::getDownRightLineId(u32) const { return 0; }
+u32 soGroundModuleNull::getDownLeftLineId(u32) const { return 0; }
+u32 soGroundModuleNull::getUpLineId(u32) const { return 0; }
+u32 soGroundModuleNull::getLeftLineId(u32) const { return 0; }
+u32 soGroundModuleNull::getRightLineId(u32) const { return 0; }
+u32 soGroundModuleNull::getDownLineId(u32) const { return 0; }
+bool soGroundModuleNull::isOnDynamicCollision(u32) const { return false; }
 bool soGroundModuleNull::isCrush(float, u32) { return false; }
 bool soGroundModuleNull::isDiveDown(u32) { return true; }
 void soGroundModuleNull::ignoreTouchLine(grCollStatus::TouchMask, u32) { }
 bool soGroundModuleNull::getTouchNextNormal(bool, Vec2f*, grCollStatus::TouchMask, u32) { return false; }
 float soGroundModuleNull::getTouchLineRate(grCollStatus::TouchMask, u32) { return 0.0f; }
 float soGroundModuleNull::getTouchLength(grCollStatus::TouchMask, u32) { return 0.0f; }
-u32 soGroundModuleNull::getTouchCount(u32) { return 0; }
+u32 soGroundModuleNull::getTouchCount(u32) const { return 0; }
 bool soGroundModuleNull::getTouchAttackData(soCollisionAttackData*, int*, int*, u32) { return false; }
 Vec2f soGroundModuleNull::getTouchPos(int, u32) { return Vec2f(0.0f, 0.0f); }
 grCollisionLine::MaterialType soGroundModuleNull::getTouchMaterialType(grCollStatus::TouchMask, u32) { return grCollisionLine::Material_None; }
-int soGroundModuleNull::getTouchFlag(u32) { return 0; }
+int soGroundModuleNull::getTouchFlag(u32) const { return 0; }
 Vec2f soGroundModuleNull::getAttachNormal(u32) { return Vec2f(0.0f, 1.0f); }
 Vec2f soGroundModuleNull::getAttachMovementSpeed(u32) { return Vec2f(0.0f, 0.0f); }
 Vec2f soGroundModuleNull::getTouchSpeed(grCollStatus::TouchMask, u32) { return Vec2f(0.0f, 0.0f); }
 Vec2f soGroundModuleNull::getTouchNormal(int, u32) { return Vec2f(0.0f, 1.0f); }
 bool soGroundModuleNull::isTouch(int, u32) { return false; }
-bool soGroundModuleNull::isMissStepL(u32) { return false; }
-bool soGroundModuleNull::isMissStepR(u32) { return false; }
+bool soGroundModuleNull::isMissStepL(u32) const { return false; }
+bool soGroundModuleNull::isMissStepR(u32) const { return false; }
 bool soGroundModuleNull::isNearCliff(float, float, u32) { return false; }
 bool soGroundModuleNull::isOttotto(float, u32) { return false; }
-grCollStatus* soGroundModuleNull::getCollStatus(u32) { return NULL; }
+grCollStatus* soGroundModuleNull::getCollStatus(u32) const { return NULL; }
 void soGroundModuleNull::setEventToGroundStatus(bool, u32) { }
 void soGroundModuleNull::setEventToGround(bool, u32) { }
 void soGroundModuleNull::setTestDynamicCollision(bool, u32) { }
@@ -1430,27 +1430,27 @@ void soGroundModuleNull::setTestPreMap(bool, u32) { }
 void soGroundModuleNull::setTestCollStopStatus(bool, u32) { }
 void soGroundModuleNull::setTestCollStop(bool, u32) { }
 void soGroundModuleNull::setStGroundForce(u32) { }
-float soGroundModuleNull::getCliffDir(u32) { return 0.0f; }
-Vec3f soGroundModuleNull::getCliffPos(u32) { return Vec3f(0.0f, 0.0f, 0.0f); }
+float soGroundModuleNull::getCliffDir(u32) const { return 0.0f; }
+Vec3f soGroundModuleNull::getCliffPos(u32) const { return Vec3f(0.0f, 0.0f, 0.0f); }
 void soGroundModuleNull::leaveCliff(u32) { }
 void soGroundModuleNull::entryCliff(u32) { }
 void soGroundModuleNull::setCliffTeam(u8, u32) { }
-Vec3f soGroundModuleNull::getCorrectPos(u32) { return Vec3f(0.0f, 0.0f, 0.0f); }
+Vec3f soGroundModuleNull::getCorrectPos(u32) const { return Vec3f(0.0f, 0.0f, 0.0f); }
 bool soGroundModuleNull::isStCliff(u32) { return false; }
 void soGroundModuleNull::setCliffBackRangeXMul(float) { }
 void soGroundModuleNull::selectCliffHangData(u32, u32) { }
 void soGroundModuleNull::setCliffHangData(void*) { }
 void soGroundModuleNull::setCliffCheck(soGroundShapeImpl::CliffCheckKind, u32) { }
 void soGroundModuleNull::setCorrectIgnoreSlope(bool, u32) { }
-bool soGroundModuleNull::isCloudThroughOut(Vec2f*, u32) { return false; }
-bool soGroundModuleNull::isCloudThrough(u32) { return false; }
+bool soGroundModuleNull::isCloudThroughOut(Vec2f*, u32) const { return false; }
+bool soGroundModuleNull::isCloudThrough(u32) const { return false; }
 void soGroundModuleNull::setCloudThrough(bool, u32) { }
 bool soGroundModuleNull::isPassableCheck(u32) { return true; }
 void soGroundModuleNull::setPassableCheck(bool, u32) { }
 void soGroundModuleNull::setExclusiveLineAttr(short, u32) { }
 void soGroundModuleNull::setTargetLineCategory(grCollisionLine::CategoryMask, u32) { }
 void soGroundModuleNull::setCalcLineMove(bool, u32) { }
-soGroundShapeImpl::CorrectKind soGroundModuleNull::getCorrect(u32) { return soGroundShapeImpl::Correct_None; }
+soGroundShapeImpl::CorrectKind soGroundModuleNull::getCorrect(u32) const { return soGroundShapeImpl::Correct_None; }
 void soGroundModuleNull::setCorrect(soGroundShapeImpl::CorrectKind, u32) { }
 bool soGroundModuleNull::isReferenceModelNode() { return false; }
 void soGroundModuleNull::apply() { }
@@ -1479,7 +1479,7 @@ void soCameraModuleNull::setCameraRangeGlobalRect(Rect2D*, soModuleAccesser*, u3
 void soCameraModuleNull::getCameraRangeGlobalRect(Rect2D*, u32) { }
 void soCameraModuleNull::renderDebug() { }
 soCameraSubject* soCameraModuleNull::getSubject(u32) { return NULL; }
-float soCameraModuleNull::getSubjectOffsetY(u32) { return 0.0f; }
+float soCameraModuleNull::getSubjectOffsetY(u32) const { return 0.0f; }
 Vec3f soCameraModuleNull::getSubjectPos(u32) { return Vec3f(0.0f, 0.0f, 0.0f); }
 void soCameraModuleNull::getSubjectRange(Rect2D*, u32) { }
 void soCameraModuleNull::exitRun(u32) { }
@@ -1545,7 +1545,7 @@ void soControllerModuleNull::setRumble(s32, s32, bool, s32) { }
 soController* soControllerModuleNull::getController() { return &g_soControllerNull; }
 float soControllerModuleNull::getClatterThreshold(u32) { return 0.0f; }
 void soControllerModuleNull::endClatter(u32) { }
-float soControllerModuleNull::getClatterTime(u32) { return 0.0f; }
+float soControllerModuleNull::getClatterTime(u32) const { return 0.0f; }
 void soControllerModuleNull::addClatterTime(float, u32) { }
 void soControllerModuleNull::setClatterTime(float, u32) { }
 void soControllerModuleNull::startClatter(float, float, float, u8, u8, u32, bool) { }
@@ -1624,7 +1624,7 @@ void soEventUnitPureNull::eraseObserver(s16, s16) { }
 
 // --- soLinkModuleNull ---
 bool soLinkModuleNull::isNodeGroundCrush(float) { return false; }
-void soLinkModuleNull::getLinkParentCameraInfo(u32, u8*, u8*, u8*) { }
+void soLinkModuleNull::getLinkParentCameraInfo(u32, u8*, u8*, u8*) const { }
 bool soLinkModuleNull::getLinkParentSlowInfo(float* rate, bool* isSkip, int) {
     *rate = 1.0f;
     *isSkip = false;
@@ -1646,7 +1646,7 @@ void soLinkModuleNull::setAttribute(u32, soLinkConnection::Attribute, bool) { }
 void soLinkModuleNull::calcModelConstraintNodeMtx(Matrix*, bool) { }
 bool soLinkModuleNull::setUpModelConstraintTargetMtx() { return false; }
 float soLinkModuleNull::getConstraintModelScale() { return 1.0f; }
-bool soLinkModuleNull::getNodeRotation(u32, u32, Vec3f* rot) {
+bool soLinkModuleNull::getNodeRotation(u32, u32, Vec3f* rot) const {
     rot->m_x = rot->m_y = rot->m_z = 0.0f;
     return false;
 }
@@ -1658,7 +1658,7 @@ void soLinkModuleNull::getModelConstraintTargetNodeWorldMtx(Matrix*, bool) { }
 bool soLinkModuleNull::isModelConstraintMutual() { return false; }
 bool soLinkModuleNull::isModelConstraint() { return false; }
 void soLinkModuleNull::removeModelConstraint(bool) { }
-void soLinkModuleNull::adjustModelConstraintPosture(u16, Vec3f*, Vec3f*) { }
+void soLinkModuleNull::adjustModelConstraintPosture(u16, Vec3f*, const Vec3f*) { }
 void soLinkModuleNull::adjustModelConstraintPosture(Vec3f*, Vec3f*) { }
 u32 soLinkModuleNull::getModelConstraintNo() { return -1; }
 void soLinkModuleNull::setModelConstraintTargetNode(int) { }
@@ -1680,25 +1680,25 @@ void soLinkModuleNull::sendEventParents(s32, soLinkEventArgs&) { }
 StageObject* soLinkModuleNull::searchNode(int) { return NULL; }
 StageObject* soLinkModuleNull::searchParentAttr(soLinkConnection::Attribute) { return NULL; }
 StageObject* soLinkModuleNull::searchParent(int) { return NULL; }
-StageObject* soLinkModuleNull::getParent(u32) { return NULL; }
+StageObject* soLinkModuleNull::getParent(u32) const { return NULL; }
 void soLinkModuleNull::setParentAttackerInfo(u32, StageObject*) { }
 void soLinkModuleNull::setParentHitStopFrame(u32, u32, bool) { }
-bool soLinkModuleNull::correctParent2ndBoth(u32, Vec3f*, float) { return false; }
-u8 soLinkModuleNull::getParentAttachItemVisibility(u32) { return 0; }
-float soLinkModuleNull::getParentWeaponGlowDamageMax(u32) { return 0.0f; }
-float soLinkModuleNull::getParentWeaponGlowDamageMin(u32) { return 0.0f; }
-float soLinkModuleNull::getParentWeaponGlowEff(u32) { return 0.0f; }
+bool soLinkModuleNull::correctParent2ndBoth(u32, Vec3f*, float) const { return false; }
+u8 soLinkModuleNull::getParentAttachItemVisibility(u32) const { return 0; }
+float soLinkModuleNull::getParentWeaponGlowDamageMax(u32) const { return 0.0f; }
+float soLinkModuleNull::getParentWeaponGlowDamageMin(u32) const { return 0.0f; }
+float soLinkModuleNull::getParentWeaponGlowEff(u32) const { return 0.0f; }
 int soLinkModuleNull::getParentGlowAttackAdd(soCollisionAttackData*) { return 0; }
-int soLinkModuleNull::getParentWeaponGlowDefense(u32) { return 0; }
-int soLinkModuleNull::getParentWeaponGlowAttack(u32) { return 0; }
-int soLinkModuleNull::getParentGlowAttack(u32, soCollisionAttackData*) { return 0; }
-bool soLinkModuleNull::isParentGlow(u32) { return false; }
+int soLinkModuleNull::getParentWeaponGlowDefense(u32) const { return 0; }
+int soLinkModuleNull::getParentWeaponGlowAttack(u32) const { return 0; }
+int soLinkModuleNull::getParentGlowAttack(u32, soCollisionAttackData*) const { return 0; }
+bool soLinkModuleNull::isParentGlow(u32) const { return false; }
 void soLinkModuleNull::sendEnvMapNodes(bool) { }
-bool soLinkModuleNull::isParentEffectSyncScale(u32) { return false; }
-int soLinkModuleNull::getParentTexResourceId(u32) { return 0xFFFF; }
-bool soLinkModuleNull::isParentRefFB(u32) { return false; }
-bool soLinkModuleNull::isParentEnableEnvMap(u32) { return false; }
-float soLinkModuleNull::getOwnerAttackPowerMulArticle(u32) { return 1.0f; }
+bool soLinkModuleNull::isParentEffectSyncScale(u32) const { return false; }
+int soLinkModuleNull::getParentTexResourceId(u32) const { return 0xFFFF; }
+bool soLinkModuleNull::isParentRefFB(u32) const { return false; }
+bool soLinkModuleNull::isParentEnableEnvMap(u32) const { return false; }
+float soLinkModuleNull::getOwnerAttackPowerMulArticle(u32) const { return 1.0f; }
 bool soLinkModuleNull::getParentShapeCenterPosTaskId(int, Vec2f*) { return false; }
 Vec2f soLinkModuleNull::getParentShapeCenterPos(u32) { return Vec2f(0.0f, 0.0f); }
 bool soLinkModuleNull::isValidParentShape(u32) { return false; }
@@ -1720,12 +1720,12 @@ Vec3f soLinkModuleNull::getParentModelNodeGlobalPosition(u32, const char*, bool)
 Vec3f soLinkModuleNull::getParentModelNodeGlobalPosition(u32, u32, bool) { return Vec3f(0.0f, 0.0f, 0.0f); }
 void soLinkModuleNull::setConstraint2ndWind(u8) { }
 void soLinkModuleNull::adjustLinkGroundCollision(int, float*) { }
-GXColor soLinkModuleNull::getParentSubColor(u32) {
+GXColor soLinkModuleNull::getParentSubColor(u32) const {
     GXColor c = { 0, 0, 0, 0 };
     return c;
 }
-bool soLinkModuleNull::isParentEnableSubColor(u32) { return false; }
-float soLinkModuleNull::getParentScale(u32) { return 1.0f; }
+bool soLinkModuleNull::isParentEnableSubColor(u32) const { return false; }
+float soLinkModuleNull::getParentScale(u32) const { return 1.0f; }
 float soLinkModuleNull::getLinkScale() { return 1.0f; }
 soController* soLinkModuleNull::getLinkController() { return &g_soControllerNull; }
 bool soLinkModuleNull::chkLinkVisibility() { return true; }
@@ -1745,7 +1745,7 @@ void soLinkModuleNull::unlinkAll() { }
 bool soLinkModuleNull::link(u32, int) { return false; }
 void soLinkModuleNull::deactivate() { }
 void soLinkModuleNull::activate() { }
-s8 soLinkModuleNull::getParentModelLoupeNo(u32) { return s_loupeNo; }
+s8 soLinkModuleNull::getParentModelLoupeNo(u32) const { return s_loupeNo; }
 soLinkModuleNull::~soLinkModuleNull() { }
 
 
@@ -1901,7 +1901,7 @@ void soStatusModuleNull::enableTransitionTermGroup(int) { }
 bool soStatusModuleNull::checkTransition(soModuleAccesser*) { return false; }
 bool soStatusModuleNull::isChanged() { return false; }
 void soStatusModuleNull::startWatchChange() { }
-bool soStatusModuleNull::isCollisionAttackTarget(u32*) { return false; }
+bool soStatusModuleNull::isCollisionAttackTarget(u32*) const { return false; }
 bool soStatusModuleNull::isCollisionAttackOccer() { return false; }
 int soStatusModuleNull::getStatusKind() { return -1; }
 void soStatusModuleNull::leaveStop(soModuleAccesser*, int, bool) { }

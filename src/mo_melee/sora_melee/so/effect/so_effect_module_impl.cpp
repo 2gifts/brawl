@@ -1,3 +1,4 @@
+#define SO_EFFECT_SCREEN_MEMBER
 #define SO_ANIM_CMD_GET_FRAME_TAKES_INDEX
 #define SO_EFFECT_ENUMERATOR_DTOR
 #define SO_EFFECT_ENUMERATOR_OUT_OF_LINE
@@ -1120,4 +1121,8 @@ extern "C" void fn_27_9E900(void*);
 extern "C" void fn_27_9FA3C(void* self) {
     fn_27_9E900(reinterpret_cast<u8*>(self) - 0x38);
 }
+}
+
+soEffectModuleImpl::~soEffectModuleImpl() {
+    deactivate();
 }

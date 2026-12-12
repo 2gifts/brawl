@@ -42,6 +42,7 @@ public:
     virtual void exit();
     void setSimpleSetting();
     void setStageContinueSetting();
+    void setBossStageSetting();
     void updateHiScore(int charKind, int flag, u32 score);
 };
 static_assert(sizeof(sqSingleSimple) == 0x38, "Class is wrong size!");

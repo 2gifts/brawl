@@ -312,7 +312,13 @@ public:
     bool m_0x3_2 : 1;
     bool m_hideDamageGauge : 1;
     bool m_0x3_0 : 1;
+#ifdef GM_MELEE_SCORE_DISPLAY_U8
+    // HYPOTHESIS: stLoaderPlayer::entryInfo reads this bit as a plain unsigned bit field (it normalizes the bit when
+    // it copies it into a bool); a unit opts in to that view.
+    u8 m_scoreDisplay : 1; // 0x04
+#else
     bool m_scoreDisplay : 1; // 0x04
+#endif
     bool m_0x4_6 : 1;
     bool m_0x4_5 : 1;
     bool m_0x4_4 : 1;
@@ -500,7 +506,8 @@ public:
         struct {
             u8 m_0x3C;
             u8 m_padNo;                     // 0x3D HYPOTHESIS: the pad that controls the player, 1-based (0: none); WarioWare reads it
-            char _0x3E;
+            u8 m_0x3E_7 : 1;                // 0x3E HYPOTHESIS: set for a player on a local pad (stGetLocalControllerMask)
+            u8 : 7;
             u8 m_0x3F;                      // the player number it was initialised with
         };
     };

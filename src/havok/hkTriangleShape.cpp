@@ -84,6 +84,7 @@ hkVector4* hkTriangleShape::getCollisionSpheres(hkVector4* out) const {
 // the reverse-declared cross components and the explicit normalize are match-only.
 hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcTriangle");
+    hkReal az, ay, ax;
     hkVector4 edge1;
     edge1.setSub4(m_vertexB, m_vertexA);
     hkVector4 edge2;
@@ -111,7 +112,10 @@ hkBool hkTriangleShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             hkVector4 toB;
             toB.setSub4(m_vertexB, hit);
             hkVector4 sideAB;
-            sideAB.setCrossLegacy(toA, toB);
+            ax = toA.y * toB.z - toA.z * toB.y;
+            ay = toA.z * toB.x - toA.x * toB.z;
+            az = toA.x * toB.y - toA.y * toB.x;
+            sideAB.set(ax, ay, az, 0.0f);
             if (sideAB.dot3(normal) >= tolerance) {
                 hkVector4 toC;
                 toC.setSub4(m_vertexC, hit);

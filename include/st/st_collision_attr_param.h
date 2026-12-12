@@ -42,6 +42,9 @@ public:
     stCollisionAttrParam();
     ~stCollisionAttrParam();
     stCollisionAttrParamSet* getCollisionAttrParamSet(int materialType);
+    // HYPOTHESIS: names. Fills an attack record from the damage-floor record of the given index (and its team).
+    bool getCollisionAttackData(u32 index, soCollisionAttackData* attackData, int* teamNo);
+    void setSoCollisionAttackData(grGimmickDamageFloor* damageFloor, soCollisionAttackData* attackData);
     void setCollisionAttrParamSet(stDataContainerData* data);
     void setCollisionAttackData(grGimmickDamageFloor* attackData);
 };

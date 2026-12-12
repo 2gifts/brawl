@@ -7,7 +7,7 @@
 template <typename T>
 struct hkLocalBuffer {
     T* m_data;  // 0x00
-    int m_size; // 0x04
+    int m_size; // 0x04 (only written in debug builds)
 
     static void* operator new(unsigned long nbytes) {
         return hkMemory::getInstance().allocateChunk(nbytes, 0x15);
@@ -17,7 +17,6 @@ struct hkLocalBuffer {
     }
 
     hkLocalBuffer(int size) {
-        m_size = size;
         m_data = (T*)hkThreadMemory::s_instance->allocateStack(size * sizeof(T));
     }
     ~hkLocalBuffer() {
