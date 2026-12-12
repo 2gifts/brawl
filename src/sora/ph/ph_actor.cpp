@@ -90,6 +90,18 @@ void* fn_80099F14(void* arg0, s32 arg1) {
 }
 }
 
+#include <havok/hkMemory.h>
+
+// Deleting destructor of a Havok object with a trivial destructor: the chunk goes back to the Havok memory system
+// (size from the object's m_memSizeAndFlags, class 0x25).
+// TODO: clean up: the class is not identified.
+extern "C" void* dtor_80099F70(void* p, s32 flags) {
+    if (p != NULL && flags > 0) {
+        hkMemory::s_instance->deallocateChunk(p, *(u16*)((char*)p + 4), 0x25);
+    }
+    return p;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_80099994 {
 

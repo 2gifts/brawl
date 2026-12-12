@@ -11,6 +11,7 @@
 //   0x80080AE4    92  __dt
 #include <ph/ph_container.h>
 
+#include <havok/hkMemory.h>
 #include <havok/hkString.h>
 #include <havok/hkThreadMemory.h>
 
@@ -28,6 +29,16 @@ phContainer::phContainer() {
     unk34 = 0;
     unk38 = 0;
     unk3C = 0;
+}
+
+// Deleting destructor of a Havok object with a trivial destructor: the chunk goes back to the Havok memory system
+// (size from the object's m_memSizeAndFlags, class 0x13).
+// TODO: clean up: the class is not identified.
+extern "C" void* dtor_8008080C(void* p, s32 flags) {
+    if (p != NULL && flags > 0) {
+        hkMemory::s_instance->deallocateChunk(p, *(u16*)((char*)p + 4), 0x13);
+    }
+    return p;
 }
 
 inline phContainerArray::~phContainerArray() {
