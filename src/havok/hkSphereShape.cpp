@@ -93,9 +93,21 @@ hkVector4* hkSphereShape::getCollisionSpheres(hkVector4* out) const {
     return out;
 }
 
+// hkVector4_sqrtInverse with the estimate in a double local, so its frsp gets a register of its own as in the target.
+// TODO: clean up (match-only copy of the hkVector4.h helper).
+static inline hkReal hkSphereShape_sqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
 // Ray against the sphere around the origin: solves |from + t * dir|^2 = r^2 for the first t in [0, hitFraction).
 // A start point far away (B^2 > 1000 A r^2) is first moved onto the closest point of the ray, for precision.
-// TODO: clean up: draft (96.7); the zero constant and the w lanes of from / to are coloured differently.
+// TODO: clean up: draft (96.72); the zero constant and the w lanes of from / to are coloured differently.
 hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& results) const {
     HK_TIMER_BEGIN("rcSphere");
     {
@@ -128,7 +140,7 @@ hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOu
         if (det <= 0.0f) {
             goto rayMissed;
         }
-        hkReal s = 1.0f / hkVector4_sqrtInverse(det);
+        hkReal s = 1.0f / hkSphereShape_sqrtInverse(det);
         hkReal t = -B - s;
         t += offset;
         if (t >= A * results.m_hitFraction) {

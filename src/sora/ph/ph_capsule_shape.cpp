@@ -20,27 +20,33 @@ static inline void phDebugSetMatrix(const nw4r::math::MTX34* m) {}
 static inline void phDebugDrawLine(const nw4r::math::MTX34* view, const float* a, const float* b,
                                    const GXColor* colorA, const GXColor* colorB) {}
 
-static inline void phToMtx34(nw4r::math::MTX34* out, const hkMatrix4& m) {
-    out->_00 = m.m_col0.x;
-    out->_01 = m.m_col1.x;
-    out->_02 = m.m_col2.x;
-    out->_03 = m.m_col3.x;
-    out->_10 = m.m_col0.y;
-    out->_11 = m.m_col1.y;
-    out->_12 = m.m_col2.y;
-    out->_13 = m.m_col3.y;
-    out->_20 = m.m_col0.z;
-    out->_21 = m.m_col1.z;
-    out->_22 = m.m_col2.z;
-    out->_23 = m.m_col3.z;
+// The posture as a 3x4 matrix for the debug drawer, from copies of its columns.
+static inline void phToMtx34(nw4r::math::MTX34* out, const hkMatrix4& in) {
+    hkVector4 c0;
+    c0 = in.m_col0;
+    hkVector4 c1;
+    c1 = in.m_col1;
+    hkVector4 c2;
+    c2 = in.m_col2;
+    hkVector4 c3;
+    c3 = in.m_col3;
+    out->_00 = c0.x;
+    out->_01 = c1.x;
+    out->_02 = c2.x;
+    out->_03 = c3.x;
+    out->_10 = c0.y;
+    out->_11 = c1.y;
+    out->_12 = c2.y;
+    out->_13 = c3.y;
+    out->_20 = c0.z;
+    out->_21 = c1.z;
+    out->_22 = c2.z;
+    out->_23 = c3.z;
 }
 
-#pragma opt_lifetimes off
-#pragma opt_dead_assignments off
 // Debug drawing of the capsule's axis.
-// TODO: clean up: the class and member names (phCapsuleShape::draw) are not recovered; the aligned dummy switches copy
-// propagation off so the posture address stays in a register, and the posture copy m sits right below the camera matrix
-// instead of at the bottom of the frame (stack layout is the only remaining difference).
+// TODO: clean up: the class and member names (phCapsuleShape::draw) are not recovered; the aligned dummy only switches
+// copy propagation off (the posture address stays in a register) and the posture pointer is match-only.
 extern "C" void fn_800962E0(phShape* self) {
     fn_8009616C(self);
     hkRigidBody* body = self->m_rigidBody;
@@ -74,7 +80,6 @@ extern "C" void fn_800962E0(phShape* self) {
     hkVector4 posB;
     float pointA[3];
     float pointB[3];
-    hkMatrix4 m;
     vertexA = capsule->m_vertexA;
     vertexB = capsule->m_vertexB;
     rotation.setIdentity();
@@ -86,8 +91,7 @@ extern "C" void fn_800962E0(phShape* self) {
     localB.set(transformB);
     fn_800960C8(&posture, self);
     const hkMatrix4* p = &posture;
-    m = *p;
-    phToMtx34(&mtx, m);
+    phToMtx34(&mtx, *p);
     phDebugSetMatrix(&mtx);
     worldA.setMul(*p, localA);
     worldB.setMul(*p, localB);

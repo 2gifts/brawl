@@ -9,9 +9,11 @@
 //   0x800997D0    64  isHaveNodeFromhkIndex
 //   0x80099810    20  savedParam
 //   0x80099824    20  applyParam
-//   0x80099838   320  updateInsideStepDir
+//   0x80099838   320  updateInsideStepDir (fn_80099838)
 #include <math.h>
 #include <ph/phIkTwoJointSolver.h>
+#include <havok/hkMatrix4.h>
+#include <havok/hkPose.h>
 
 // HYPOTHESIS: the static zero vector of hkVector4.o (copied there during static initialisation).
 extern hkVector4 lbl_80532550;
@@ -65,4 +67,33 @@ void phIkTwoJointSolver::savedParam() {
 void phIkTwoJointSolver::applyParam() {
     m_param[0] = m_savedParam[0];
     m_param[1] = m_savedParam[1];
+}
+
+// Reciprocal square root (estimate plus one Newton step, +infinity for x <= 0) in the order the ph units use.
+static inline hkReal phIkSqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    hkReal r = (hkReal)__frsqrte(x);
+    return (0.5f * r) * (3.0f - r * (x * r));
+}
+
+// updateInsideStepDir: the y axis of node m_hkIndex[2] in model space, normalized, flipped in mode 1.
+extern "C" void fn_80099838(phIkTwoJointSolver* self, hkPose* pose) {
+    hkMatrix4 matrix;
+    hkReal transform[16];
+    hkArray<hkQsTransform>& modelSpace = pose->accessPoseModelSpace();
+    modelSpace[self->m_hkIndex[2]].get4x4ColumnMajor(transform);
+    matrix.set4x4ColumnMajor(transform);
+    self->m_insideStepDir = matrix.m_col1;
+    hkReal lenSq = self->m_insideStepDir.lengthSquared3();
+    hkReal inv = 0.0f;
+    if (lenSq != inv) { // TODO: clean up: compared with inv (not 0.0f) for the fcmpu operand order
+        inv = phIkSqrtInverse(lenSq);
+    }
+    self->m_insideStepDir.mul4(inv);
+    if (self->m_stepDirMode == 1) {
+        self->m_insideStepDir.setNeg4(self->m_insideStepDir);
+    }
 }

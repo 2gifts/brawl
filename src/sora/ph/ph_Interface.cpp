@@ -32,6 +32,17 @@
 #include <havok/hkThreadMemory.h>
 #include <havok/hkWorld.h>
 #include <havok/hkBaseSystem.h>
+#include <havok/hkCapsuleCapsuleAgent.h>
+#include <havok/hkCapsuleTriangleAgent.h>
+#include <havok/hkConstrainedSystemFilter.h>
+#include <havok/hkGroupFilter.h>
+#include <havok/hkWorldCinfo.h>
+
+// hkWorldCinfo::hkWorldCinfo(), called directly: the world info lives in a raw buffer and is never destroyed.
+extern "C" void __ct__12hkWorldCinfoFv(void* info);
+
+// hkWorld::setCollisionFilter.
+extern "C" void fn_802EFD3C(hkWorld* world, hkCollisionFilter* filter, hkBool runUpdate, int updateMode, int collectionMode);
 
 extern phInterface* lbl_8049DEC8[];
 
@@ -118,11 +129,11 @@ void phInterface::gfMemFree(void* p) {
 
 ph2ndaryController* phInterface::get2ndaryController(void* owner, int a, int b) {
     ph2ndaryController* controller = nullptr;
-    if (s_instance != nullptr) {
-        bool enabled = s_instance->m_flags40[0] && s_instance->m_flags40[3];
+    if (lbl_8049DEC8[0] != nullptr) {
+        u8 enabled = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[3] : 0;
         if (enabled && owner != nullptr) {
             controller = new (Heaps::Physics) ph2ndaryController(owner, a, b);
-            static_cast<hkArray<ph2ndaryController*>*>(&s_instance->m_2ndaryControllers)->pushBack(controller);
+            static_cast<hkArray<ph2ndaryController*>*>(&lbl_8049DEC8[0]->m_2ndaryControllers)->pushBack(controller);
         }
     }
     return controller;
@@ -230,6 +241,38 @@ void phInterface::removeHavokSystem() {
     unk48->removeReference();
     hkBaseSystem::quit();
     m_flags40[7] = 0;
+}
+
+// TODO: clean up: the world info is built in a raw buffer through the ctor symbol because the target never runs
+// ~hkWorldCinfo (the original's dtor is presumably inline and empty; ours is declared out of line in hkWorldCinfo.h).
+// Creates the Havok world on the first frame the physics is enabled: gravity -98 along y, a 2000 broad phase,
+// border objects left alone, the capsule agents and a constrained-system filter over a group filter.
+void phInterface::initialize() {
+    if (m_worldFlag) {
+        for (int i = 0; i < m_2ndaryControllers.m_size; i++) {
+            ((ph2ndaryController**)m_2ndaryControllers.m_data)[i]->processDefault();
+        }
+        if (m_worldFlag && unk54 == NULL) {
+            char buffer[sizeof(hkWorldCinfo)] __attribute__((aligned(16)));
+            __ct__12hkWorldCinfoFv(buffer);
+            ((hkWorldCinfo*)buffer)->setupSolverInfo(hkWorldCinfo::SOLVER_TYPE_4ITERS_MEDIUM);
+            hkVector4 gravity;
+            gravity.set(0.0f, -98.0f, 0.0f, 0.0f);
+            ((hkWorldCinfo*)buffer)->m_gravity = gravity;
+            ((hkWorldCinfo*)buffer)->setBroadPhaseWorldSize(2000.0f);
+            ((hkWorldCinfo*)buffer)->m_broadPhaseBorderBehaviour = hkWorldCinfo::BROADPHASE_BORDER_DO_NOTHING;
+            ((hkWorldCinfo*)buffer)->m_collisionTolerance = 1.0f;
+            unk54 = new hkWorld(*(hkWorldCinfo*)buffer, 40000);
+            hkCapsuleTriangleAgent::registerAgent(unk54->m_collisionDispatcher);
+            hkCapsuleCapsuleAgent::registerAgent(unk54->m_collisionDispatcher);
+            hkConstrainedSystemFilter* systemFilter = new hkConstrainedSystemFilter(nullptr);
+            fn_802EFD3C(unk54, systemFilter, true, 0, 1);
+            systemFilter->removeReference();
+            hkGroupFilter* groupFilter = new hkGroupFilter();
+            fn_802EFD3C(unk54, groupFilter, true, 0, 1);
+            groupFilter->removeReference();
+        }
+    }
 }
 
 void phInterface::processDefault() {

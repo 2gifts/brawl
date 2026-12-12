@@ -227,10 +227,13 @@ void hkConvexVerticesShape::convertVertexIdsToVertices(const u16* ids, int numId
     }
 }
 
-// TODO: clean up: draft (87.7): the target keeps the x products in f28-f31 (one more FPR save) and reloads
-// m_rotatedVertices.m_data after the loop (this stays live, the jump table gets r6); case 15 only pads the jump table.
+// TODO: clean up: draft (90.2; 87.7 without the common subexpression pragma, which is match-only): the target keeps
+// the x products in f27-f31 (one more FPR save) and holds the jump table and the loop registers in other GPRs;
+// case 15 only pads the jump table.
 // Four vertices per step: the dot products of a block go to one vector, and only lanes that beat the best so far
 // are searched (one case per mask of improved lanes; mask bits x=8, y=4, z=2, w=1).
+#pragma push
+#pragma opt_common_subs off
 void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
     hkVector4 bestDot;
     bestDot.setAll(-3.40282e38f);
@@ -321,6 +324,7 @@ void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVe
     out.z = lane[8];
     out.setIntW(bestIndex);
 }
+#pragma pop
 
 static hkStaticTypeInfo hkConvexVerticesShapeTypeInfo("hkConvexVerticesShape", hkConvexVerticesShape::finishLoadedObjecthkConvexVerticesShape, hkConvexVerticesShape::cleanupLoadedObjecthkConvexVerticesShape,
                                       hkConvexVerticesShape::getVtablehkConvexVerticesShape());
