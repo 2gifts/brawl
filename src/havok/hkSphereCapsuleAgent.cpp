@@ -102,6 +102,17 @@ static inline void hkSphereCapsuleAgent_transformPoints(const hkTransform& t, co
 #include <havok/hkCdPoint.h>
 #include <havok/hkProcessCollisionOutput.h>
 
+// TODO: clean up -- hkVector4_sqrtInverse with the estimate kept in its own double register.
+static inline hkReal hkSphereCapsuleAgent_sqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
 // A unit vector perpendicular to in (not normalised here): the smallest lane is cleared and the other two are swapped,
 // one of them negated (Havok's hkVector4Util::calculatePerpendicularVector). The w lane is left as it is.
 static inline void hkSphereCapsuleAgent_calculatePerpendicularVector(const hkVector4& in, hkVector4& out) {
@@ -122,7 +133,7 @@ static inline void hkSphereCapsuleAgent_calculatePerpendicularVector(const hkVec
         min = 2;
     }
     o[min] = 0.0f;
-    out.w = 0.0f;
+    o[3] = 0.0f;
     o[ok1] = in(ok2);
     o[ok2] = -in(ok1);
 }
@@ -144,7 +155,7 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
     hkVector4 aMinusB;
     aMinusB.setSub4(posA, closestPoint);
     hkReal capsRadius = capsB->m_radius;
-    hkReal radiusSum = sphereA->m_radius + capsRadius;
+    hkReal radiusSum = capsRadius + sphereA->m_radius;
     hkReal checkRadius = radiusSum + input.getTolerance();
     hkReal lenSq = aMinusB.lengthSquared3();
     if (lenSq >= checkRadius * checkRadius) {
@@ -152,7 +163,7 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
     }
     hkReal len;
     if (lenSq > 0.0f) {
-        len = 1.0f / hkVector4_sqrtInverse(lenSq);
+        len = 1.0f / hkSphereCapsuleAgent_sqrtInverse(lenSq);
         contact.m_normal = aMinusB;
     } else {
         len = 0.0f;
@@ -160,8 +171,18 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
         dir.setSub4(posB[1], posB[0]);
         hkSphereCapsuleAgent_calculatePerpendicularVector(dir, contact.m_normal);
     }
-    contact.m_normal.normalize3();
-    contact.m_position.setAddMul4(posA, contact.m_normal, capsB->m_radius - len);
+    hkVector4& n = contact.m_normal;
+    hkVector4& m = n;
+    {
+        hkReal nLenSq = m.lengthSquared3();
+        hkReal zero = 0.0f;
+        hkReal inv = zero;
+        if (nLenSq != zero) {
+            inv = hkSphereCapsuleAgent_sqrtInverse(nLenSq);
+        }
+        m.mul4(inv);
+    }
+    contact.m_position.setAddMul4(posA, n, capsB->m_radius - len);
     contact.m_normal.w = len - radiusSum;
     return 1;
 }
