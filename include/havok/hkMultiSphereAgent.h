@@ -86,17 +86,19 @@ struct hkMultiSphereTriangleAgent : hkIterativeLinearCastAgent {
     static hkMultiSphereTriangleAgent* createMultiSphereTriangleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                                                       hkCollisionInput& input, hkContactMgr* contactMgr);
 
+    virtual void processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d);
     virtual void cleanup();
-    virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target); // not written yet
-    virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target); // not written yet
-    static void staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target); // not written yet
-    static void staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target); // not written yet
+    virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) __attribute__((never_inline));
+    virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) __attribute__((never_inline));
+    static void staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) __attribute__((never_inline));
+    static void staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) __attribute__((never_inline));
 };
 
 // HYPOTHESIS: hkSymmetricAgentLinearCast<hkMultiSphereTriangleAgent> (map name).
 struct hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_ : hkMultiSphereTriangleAgent {
     hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_(const hkCdBody& triangleBody, hkContactMgr* contactMgr)
         : hkMultiSphereTriangleAgent(triangleBody, contactMgr) {}
+    virtual void processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d);
     virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target);
     static void staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target);
     virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target);

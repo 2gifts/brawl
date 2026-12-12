@@ -497,6 +497,233 @@ void hkMultiSphereTriangleAgent::cleanup() {
     delete this;
 }
 
+#include <havok/hkCdPoint.h>
+
+#pragma push
+#pragma fp_contract on
+// Havok's hkTransform assignment: all four columns are read before any is written.
+static inline void hkMultiSphereTriangleAgent_copyTransform(hkTransform& out, const hkTransform& t) {
+    hkVector4 c0, c1, c2, tr;
+    c0.x = t.m_rotation.m_col0.x; c0.y = t.m_rotation.m_col0.y; c0.z = t.m_rotation.m_col0.z; c0.w = t.m_rotation.m_col0.w;
+    c1.x = t.m_rotation.m_col1.x; c1.y = t.m_rotation.m_col1.y; c1.z = t.m_rotation.m_col1.z; c1.w = t.m_rotation.m_col1.w;
+    c2.x = t.m_rotation.m_col2.x; c2.y = t.m_rotation.m_col2.y; c2.z = t.m_rotation.m_col2.z; c2.w = t.m_rotation.m_col2.w;
+    tr.x = t.m_translation.x; tr.y = t.m_translation.y; tr.z = t.m_translation.z; tr.w = t.m_translation.w;
+    out.m_rotation.m_col0.x = c0.x; out.m_rotation.m_col0.y = c0.y; out.m_rotation.m_col0.z = c0.z; out.m_rotation.m_col0.w = c0.w;
+    out.m_rotation.m_col1.x = c1.x; out.m_rotation.m_col1.y = c1.y; out.m_rotation.m_col1.z = c1.z; out.m_rotation.m_col1.w = c1.w;
+    out.m_rotation.m_col2.x = c2.x; out.m_rotation.m_col2.y = c2.y; out.m_rotation.m_col2.z = c2.z; out.m_rotation.m_col2.w = c2.w;
+    out.m_translation.x = tr.x; out.m_translation.y = tr.y; out.m_translation.z = tr.z; out.m_translation.w = tr.w;
+}
+
+// Havok's hkVector4Util::transformPoints: out[i] = t * in[i] through a copy of the transform (w cleared).
+// TODO: clean up -- the body of hkVector4::_setTransformedPos written out (the inline call gives other registers).
+static inline void hkMultiSphereTriangleAgent_transformPoints(const hkTransform& t, const hkVector4* in, int n, hkVector4* out) {
+    hkTransform unaliased;
+    hkMultiSphereTriangleAgent_copyTransform(unaliased, t);
+    for (int i = 0; n > 0; n--, i++) {
+        const hkVector4& v = in[i];
+        hkVector4& o = out[i];
+        hkReal vz = v.z;
+        hkReal vy = v.y;
+        hkReal vx = v.x;
+        o.x = unaliased.m_translation.x + (vx * unaliased.m_rotation.m_col0.x + vy * unaliased.m_rotation.m_col1.x + vz * unaliased.m_rotation.m_col2.x);
+        o.y = unaliased.m_translation.y + (vx * unaliased.m_rotation.m_col0.y + vy * unaliased.m_rotation.m_col1.y + vz * unaliased.m_rotation.m_col2.y);
+        o.z = unaliased.m_translation.z + (vx * unaliased.m_rotation.m_col0.z + vy * unaliased.m_rotation.m_col1.z + vz * unaliased.m_rotation.m_col2.z);
+        o.w = 0.0f;
+    }
+}
+
+#pragma pop
+
+// The timer names of the triangle agent are a separate string object (lbl_8040FF18: "TtMultiSphereTriangle", "Et" at
+// 0x16), not part of the unit's string pool. HYPOTHESIS: the original's pooling; the stand-in below matches the code.
+extern "C" const char lbl_8040FF18[];
+
+// Every sphere of A against the triangle B, in world space: a sphere within the tolerance reports the closest point
+// of the triangle (on its surface, the normal pointing to the sphere, w the distance between the surfaces). The agent
+// keeps the triangle cache; the static form builds it on the stack.
+#pragma push
+#pragma fp_contract on
+void hkMultiSphereTriangleAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    HK_MONITOR_TIMER_COMMAND(lbl_8040FF18);
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkCdPoint event;
+    event.m_cdBodyA = &a;
+    event.m_cdBodyB = &b;
+    for (int i = 0; i < numSpheres; i++) {
+        const hkVector4& spherePos = worldSpheres[i];
+        hkReal sphereRadius = localSpheres[i].w;
+        hkSimdReal radiusSum = sphereRadius + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(spherePos, triVertices, *(const hkVector4*)m_closestPointTriangleCache, result);
+        if (result.m_distance < radiusSum + c.getTolerance()) {
+            hkReal triR = triB->m_radius;
+            hkReal d = -result.m_distance + triR;
+            hkReal sep = result.m_distance - radiusSum;
+            event.m_contact.m_position.setAddMul4(spherePos, result.m_hitDirection, d);
+            event.m_contact.m_normal = result.m_hitDirection;
+            event.m_contact.m_normal.w = sep;
+            ((hkCdPointCollector*)target)->addCdPoint(&event);
+        }
+    }
+    HK_MONITOR_TIMER_COMMAND(lbl_8040FF18 + 0x16);
+}
+
+void hkMultiSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    HK_MONITOR_TIMER_COMMAND(lbl_8040FF18);
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkCdPoint event;
+    event.m_cdBodyA = &a;
+    event.m_cdBodyB = &b;
+    u8 cache[16];
+    hkCollideTriangleUtil::setupClosestPointTriangleCache(&triB->m_vertexA, (hkVector4*)cache);
+    for (int i = 0; i < numSpheres; i++) {
+        const hkVector4& spherePos = worldSpheres[i];
+        hkReal sphereRadius = localSpheres[i].w;
+        hkSimdReal radiusSum = sphereRadius + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(spherePos, triVertices, *(const hkVector4*)cache, result);
+        if (result.m_distance < radiusSum + c.getTolerance()) {
+            hkReal triR = triB->m_radius;
+            hkReal d = triR - result.m_distance;
+            hkReal sep = result.m_distance - radiusSum;
+            event.m_contact.m_position.setAddMul4(spherePos, result.m_hitDirection, d);
+            event.m_contact.m_normal = result.m_hitDirection;
+            event.m_contact.m_normal.w = sep;
+            ((hkCdPointCollector*)target)->addCdPoint(&event);
+        }
+    }
+    HK_MONITOR_TIMER_COMMAND(lbl_8040FF18 + 0x16);
+}
+// The pair penetrates when some sphere of A is closer to the triangle B (in world space) than the sum of the radii;
+// the first such sphere reports it. No timer bracket.
+void hkMultiSphereTriangleAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkCdPoint event; // TODO: clean up -- unused; the target keeps its body stores (the query was copied from getClosestPoints)
+    event.m_cdBodyA = &a;
+    event.m_cdBodyB = &b;
+    for (int i = 0; i < numSpheres; i++) {
+        const hkVector4& spherePos = worldSpheres[i];
+        hkReal sphereRadius = localSpheres[i].w;
+        hkSimdReal radiusSum = sphereRadius + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(spherePos, triVertices, *(const hkVector4*)m_closestPointTriangleCache, result);
+        if (result.m_distance < radiusSum) {
+            ((hkCdBodyPairCollector*)target)->addCdBodyPair(a, b);
+            return;
+        }
+    }
+}
+
+void hkMultiSphereTriangleAgent::staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkCdPoint event; // TODO: clean up -- unused; the target keeps its body stores (the query was copied from getClosestPoints)
+    event.m_cdBodyA = &a;
+    event.m_cdBodyB = &b;
+    u8 cache[16];
+    hkCollideTriangleUtil::setupClosestPointTriangleCache(&triB->m_vertexA, (hkVector4*)cache);
+    for (int i = 0; i < numSpheres; i++) {
+        const hkVector4& spherePos = worldSpheres[i];
+        hkReal sphereRadius = localSpheres[i].w;
+        hkSimdReal radiusSum = sphereRadius + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(spherePos, triVertices, *(const hkVector4*)cache, result);
+        if (result.m_distance < radiusSum) {
+            ((hkCdBodyPairCollector*)target)->addCdBodyPair(a, b);
+            return;
+        }
+    }
+}
+
+#include <havok/hkProcessCollisionOutput.h>
+
+// The timer names of processCollision sit in .data/.sdata, outside the unit's string pool (see hkMultiRayConvexAgent.cpp).
+extern "C" char lbl_80486EA0[]; // HYPOTHESIS: "TtMultiSphereTri"
+extern "C" char lbl_8059EF90[3]; // "Et"
+
+// Keeps one contact point per sphere of A while it is within the tolerance of the triangle B: written straight into the
+// output's next free point, registered with the contact manager the first time, and removed once they separate. The
+// spheres are walked forwards while the id index counts down from the last sphere.
+// BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
+#pragma push
+#pragma inline_max_auto_size(2000)
+void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& input, void* out) {
+    HK_MONITOR_TIMER_COMMAND(lbl_80486EA0);
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    const hkVector4* spherePos = worldSpheres;
+    for (int i = numSpheres - 1; i >= 0; localSpheres++, spherePos++, i--) {
+        hkSimdReal radiusSum = localSpheres->w + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(*spherePos, triVertices, *(const hkVector4*)m_closestPointTriangleCache, result);
+        if (result.m_distance < radiusSum + input.getTolerance()) {
+            hkReal triR = triB->m_radius;
+            hkReal d = triR - result.m_distance;
+            hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+            point.m_contact.m_position.setAddMul4(*spherePos, result.m_hitDirection, d);
+            point.m_contact.m_normal = result.m_hitDirection;
+            point.m_contact.m_normal.w = result.m_distance - radiusSum;
+            if (m_contactPointId[i] == 0xFFFF) {
+                m_contactPointId[i] = ((hkContactMgr*)unk8)->addContactPoint(a, b, input, output, 0, point.m_contact);
+            }
+            if (m_contactPointId[i] != 0xFFFF) {
+                output.m_firstFreeContactPoint++;
+                point.m_contactPointId = m_contactPointId[i];
+            }
+        } else if (m_contactPointId[i] != 0xFFFF) {
+            ((hkContactMgr*)unk8)->removeContactPoint(m_contactPointId[i]);
+            m_contactPointId[i] = 0xFFFF;
+        }
+    }
+    HK_MONITOR_TIMER_COMMAND(lbl_8059EF90);
+}
+#pragma pop
+
+void hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
+    hkSymmetricAgent_processCollision<hkMultiSphereTriangleAgent>(this, a, b, c, d);
+}
+
+#pragma pop
+
 // The linear cast with the bodies swapped: the path is negated and each collector is wrapped in one that turns
 // the points back.
 void hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_::staticLinearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* target, void* d) {

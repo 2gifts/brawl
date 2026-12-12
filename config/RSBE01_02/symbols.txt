@@ -12051,13 +12051,13 @@ getClosestPoints__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollis
 staticGetClosestPoints__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BE124; // type:function size:0x6A0
 getPenetrations__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BE7C4; // type:function size:0x598
 staticGetPenetrations__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BED5C; // type:function size:0x5A0
-fn_802BF2FC = .text:0x802BF2FC; // type:function size:0x734
+processCollision__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR23hkProcessCollisionInputPv = .text:0x802BF2FC; // type:function size:0x734
 getPenetrations__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BFA30; // type:function size:0x48
 staticGetPenetrations__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BFA78; // type:function size:0x48
 getClosestPoints__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BFAC0; // type:function size:0x48
 staticGetClosestPoints__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BFB08; // type:function size:0x48
 staticLinearCast__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR26hkLinearCastCollisionInputPvPv = .text:0x802BFB50; // type:function size:0x160
-fn_802BFCB0 = .text:0x802BFCB0; // type:function size:0x880
+processCollision__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR23hkProcessCollisionInputPv = .text:0x802BFCB0; // type:function size:0x880
 updateShapeCollectionFilter__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInput = .text:0x802C0530; // type:function size:0x4
 __dt__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_Fv = .text:0x802C0534; // type:function size:0x5C
 __ct__11hkNullAgentFv = .text:0x802C0590; // type:function size:0x20
