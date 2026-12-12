@@ -12051,7 +12051,7 @@ getClosestPoints__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollis
 staticGetClosestPoints__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BE124; // type:function size:0x6A0
 getPenetrations__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BE7C4; // type:function size:0x598
 staticGetPenetrations__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BED5C; // type:function size:0x5A0
-fn_802BF2FC = .text:0x802BF2FC; // type:function size:0x734
+processCollision__26hkMultiSphereTriangleAgentFRC8hkCdBodyRC8hkCdBodyR23hkProcessCollisionInputPv = .text:0x802BF2FC; // type:function size:0x734
 getPenetrations__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BFA30; // type:function size:0x48
 staticGetPenetrations__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BFA78; // type:function size:0x48
 getClosestPoints__56hkSymmetricAgentLinearCast_26hkMultiSphereTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802BFAC0; // type:function size:0x48

@@ -666,6 +666,54 @@ void hkMultiSphereTriangleAgent::staticGetPenetrations(const hkCdBody& a, const 
     }
 }
 
+#include <havok/hkProcessCollisionOutput.h>
+
+// The timer names of processCollision sit in .data/.sdata, outside the unit's string pool (see hkMultiRayConvexAgent.cpp).
+extern "C" char lbl_80486EA0[]; // HYPOTHESIS: "TtMultiSphereTri"
+extern "C" char lbl_8059EF90[3]; // "Et"
+
+// Keeps one contact point per sphere of A while it is within the tolerance of the triangle B: written straight into the
+// output's next free point, registered with the contact manager the first time, and removed once they separate. The
+// spheres are walked forwards while the id index counts down from the last sphere.
+void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& input, void* out) {
+    HK_MONITOR_TIMER_COMMAND(lbl_80486EA0);
+    const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
+    hkVector4 triVertices[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
+    const hkVector4* localSpheres = msA->m_spheres;
+    int numSpheres = msA->m_numSpheres;
+    hkVector4 worldSpheres[8];
+    hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)a.m_motion, localSpheres, numSpheres, worldSpheres);
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    const hkVector4* spherePos = worldSpheres;
+    for (int i = numSpheres - 1; i >= 0; localSpheres++, spherePos++, i--) {
+        hkSimdReal radiusSum = localSpheres->w + triB->m_radius;
+        hkCollideTriangleUtil::ClosestPointTriangleResult result;
+        hkCollideTriangleUtil::closestPointTriangle(*spherePos, triVertices, *(const hkVector4*)m_closestPointTriangleCache, result);
+        if (result.m_distance < radiusSum + input.getTolerance()) {
+            hkReal triR = triB->m_radius;
+            hkReal d = triR - result.m_distance;
+            hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+            point.m_contact.m_position.setAddMul4(*spherePos, result.m_hitDirection, d);
+            point.m_contact.m_normal = result.m_hitDirection;
+            point.m_contact.m_normal.w = result.m_distance - radiusSum;
+            if (m_contactPointId[i] == 0xFFFF) {
+                m_contactPointId[i] = ((hkContactMgr*)unk8)->addContactPoint(a, b, input, output, 0, point.m_contact);
+            }
+            if (m_contactPointId[i] != 0xFFFF) {
+                output.m_firstFreeContactPoint++;
+                point.m_contactPointId = m_contactPointId[i];
+            }
+        } else if (m_contactPointId[i] != 0xFFFF) {
+            ((hkContactMgr*)unk8)->removeContactPoint(m_contactPointId[i]);
+            m_contactPointId[i] = 0xFFFF;
+        }
+    }
+    HK_MONITOR_TIMER_COMMAND(lbl_8059EF90);
+}
+
 #pragma pop
 
 // The linear cast with the bodies swapped: the path is negated and each collector is wrapped in one that turns
