@@ -58,6 +58,8 @@ void hkMatrix6::sub(const hkMatrix6& other) {
 
 // this = a * b, one block at a time: m[i][j] = a[i][0]*b[0][j] + a[i][1]*b[1][j]
 void hkMatrix6::setMul(const hkMatrix6& a, const hkMatrix6& b) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     hkMatrix3 tmp;
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
