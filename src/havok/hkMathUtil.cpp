@@ -96,7 +96,10 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
     // scale and skew: undo the rotation and what's left over is both
     {
         hkQuaternion rotInvQ;
-        rotInvQ.m_vec.set(-out.m_rotation.m_vec.x, -out.m_rotation.m_vec.y, -out.m_rotation.m_vec.z, out.m_rotation.m_vec.w);
+        rotInvQ.m_vec.x = -out.m_rotation.m_vec.x;
+        rotInvQ.m_vec.y = -out.m_rotation.m_vec.y;
+        rotInvQ.m_vec.z = -out.m_rotation.m_vec.z;
+        rotInvQ.m_vec.w = out.m_rotation.m_vec.w;
         hkRotation rotInvM;
         rotInvM.set(rotInvQ);
 
