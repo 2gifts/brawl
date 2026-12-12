@@ -99,10 +99,21 @@ hkBool hkTwoJointsIkSolver::solve(const Setup& setup, hkPose& pose) {
 
 #pragma pop
 
-// TODO: clean up (99.09: named half/scale temporaries and the cross product through hoisted locals pick the float
-// registers; the rest is FPR colouring).
+// TODO: clean up (99.97: the two +inf stack slots are swapped; named half/scale temporaries, the cross product
+// through hoisted locals and the double frsqrte temporaries pick the float registers).
 // Out-of-line weak copy (inlined helpers, unlike solve): from.dot3(to) blended towards 1 by the gain, identity
 // when nearly parallel, the flipped rotation when nearly opposite, otherwise half the damped angle around from x to.
+// hkVector4_sqrtInverse with the frsqrte result kept in a double first
+static inline hkReal ssrSqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double d = __frsqrte(x);
+    hkReal r = (hkReal)d;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
 void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from, const hkVector4& to) {
     const hkReal dampedDot = 1.0f - gain + gain * (from.x * to.x + from.y * to.y + from.z * to.z);
     const hkReal nearlyOne = 1.0f - 1e-5f;
@@ -112,8 +123,9 @@ void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from,
         setFlippedRotation(reinterpret_cast<const hkQuaternion&>(from));
     } else {
         hkReal half = 0.5f * (1.0f + dampedDot);
-        const hkReal cosHalfTheta = 1.0f / hkVector4_sqrtInverse(half);
+        const hkReal cosHalfTheta = 1.0f / ssrSqrtInverse(half);
         hkQuaternion q;
+        hkReal inv = 0.0f;
         hkReal cx;
         hkReal cy;
         hkReal cz;
@@ -126,9 +138,16 @@ void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from,
         q.m_vec.w = cosHalfTheta;
         // the inlined hkQuaternion::normalize
         hkReal len2 = q.m_vec.x * q.m_vec.x + q.m_vec.y * q.m_vec.y + q.m_vec.z * q.m_vec.z + q.m_vec.w * q.m_vec.w;
-        hkReal inv = 0.0f;
         if (len2 != inv) {
-            inv = hkVector4_sqrtInverse(len2);
+            // the same reciprocal square root, spelled out here (the helper gives other registers)
+            if (len2 <= 0.0f) {
+                u32 bits = 0x7f800000;
+                inv = *(hkReal*)&bits;
+            } else {
+                double d = __frsqrte(len2);
+                hkReal r = (hkReal)d;
+                inv = (0.5f * r) * -(r * (len2 * r) - 3.0f);
+            }
         }
         q.m_vec.x *= inv;
         q.m_vec.y *= inv;
