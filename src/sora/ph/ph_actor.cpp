@@ -33,6 +33,76 @@ hkShapeContainer* hkShape::getContainer() const {
     return NULL;
 }
 
+#include <havok/hkCapsuleShape.h>
+#include <havok/hkInertiaTensorComputer.h>
+#include <havok/hkRigidBodyCinfo.h>
+
+// Body parameters of a capsule (HYPOTHESIS: names from the rigid body info fields they fill).
+struct phCapsuleParam {
+    int m_motionType;       // 0x00
+    hkReal m_position[3];   // 0x04
+    hkReal m_mass;          // 0x10 (<= 0: the inertia of the info's defaults is kept)
+    hkReal m_friction;      // 0x14
+    hkReal m_linearDamping; // 0x18
+    hkReal m_angularDamping; // 0x1C
+};
+
+// phShape's constructor and phCapsuleShape's vtable (the capsule wrapper only replaces the vtable).
+// TODO: clean up: phCapsuleShape is not declared yet, so the constructor is called through its symbol.
+extern "C" void* __ct__7phShapeFi(void* self, hkRigidBodyCinfo* info);
+extern void* lbl_80454AA0[];
+
+// Adds a capsule body (a, b, radius) to the actor and returns its key.
+// TODO: clean up: the coordinates are read into locals z first (the original probably converts through a helper);
+// the aligned dummy only switches copy propagation off (the new entry stays on the stack).
+extern "C" u32 fn_80099B74(phActor* actor, const hkReal* a, const hkReal* b, const hkReal* radius,
+                           const phCapsuleParam* param) {
+    int dummy __attribute__((aligned(16))) = 0;
+    hkVector4 vertexA;
+    hkReal az = a[2];
+    hkReal ay = a[1];
+    hkReal ax = a[0];
+    vertexA.set(ax, ay, az, 0.0f);
+    hkVector4 vertexB;
+    hkReal bz = b[2];
+    hkReal by = b[1];
+    hkReal bx = b[0];
+    vertexB.set(bx, by, bz, 0.0f);
+    hkCapsuleShape* capsule = new hkCapsuleShape(vertexA, vertexB, *radius);
+    hkMassProperties massProperties;
+    hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(vertexA, vertexB, *radius, param->m_mass,
+                                                                massProperties);
+    hkRigidBodyCinfo info;
+    info.m_shape = capsule;
+    info.m_motionType = (hkMotion::MotionType)param->m_motionType;
+    info.m_restitution = 1.0f;
+    hkReal pz = param->m_position[2];
+    hkReal py = param->m_position[1];
+    hkReal px = param->m_position[0];
+    info.m_position.set(px, py, pz, 0.0f);
+    if (param->m_mass > 0.0f) {
+        info.m_inertiaTensor = massProperties.m_inertiaTensor;
+        info.m_centerOfMass = massProperties.m_centerOfMass;
+        info.m_mass = massProperties.m_mass;
+    }
+    info.m_friction = param->m_friction;
+    info.m_linearDamping = param->m_linearDamping;
+    info.m_angularDamping = param->m_angularDamping;
+    phShape* shape = (phShape*)operator new(8, Heaps::Physics);
+    if (shape != NULL) {
+        __ct__7phShapeFi(shape, &info);
+        ((void**)shape)[1] = lbl_80454AA0;
+    }
+    phActorEntry entry;
+    entry.m_key = actor->unkC;
+    entry.m_shape = shape;
+    ((hkArray<phActorEntry>*)actor)->pushBack(entry);
+    u32 key = entry.m_key;
+    actor->unkC++;
+    capsule->removeReference();
+    return key;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_80099EB8 {
 class SoHeapAllocator {
