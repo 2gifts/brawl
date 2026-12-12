@@ -4,7 +4,7 @@
 //   0x800986A8     4  init
 //   0x800986AC   576  update (fn_800986AC)
 //   0x800988EC  1320  updateToeInsideCurve (fn_800988EC)
-//   0x80098E14  2336  updateToeCurve
+//   0x80098E14  2336  updateToeCurve (fn_80098E14)
 //   0x80099734   156  setSolverParamData
 //   0x800997D0    64  isHaveNodeFromhkIndex
 //   0x80099810    20  savedParam
@@ -236,6 +236,79 @@ extern "C" void fn_800988EC(phIkTwoJointSolver* self, hkPose* pose) {
     setup.m_fwdLS = forward;
     setup.m_eyePositionLS = eye;
     setup.m_limitAngle = self->m_param[0];
+    hkLookAtIkSolver::solve(setup, target, self->unk38, *endBone);
+}
+
+// TODO: clean up: 99.44: the toe direction's normalization keeps its factor in f0 (target f12) through the cross
+// products; the second copy through translation reproduces a dead stack store of the target.
+// updateToeCurve: pulls the toe target down when it is out of reach, then turns the end node so that its forward
+// axis points at the toe node.
+extern "C" void fn_80098E14(phIkTwoJointSolver* self, hkPose* pose) {
+    hkQsTransform endTransform;
+    hkLookAtIkSolver::Setup setup;
+    hkQsTransform local;
+    hkQsTransform pointTransform;
+    hkQsTransform inverse;
+    hkVector4 middle;
+    hkVector4 end;
+    hkVector4 toe;
+    hkVector4 diff;
+    hkVector4 base;
+    hkVector4 offset;
+    hkVector4 eye;
+    hkVector4 legDir;
+    hkVector4 toeDir;
+    hkVector4 side;
+    hkVector4 up;
+    hkVector4 target;
+    hkVector4 forward;
+    hkVector4 toePosition;
+    hkVector4 translation;
+
+    hkArray<hkQsTransform>& modelSpace = pose->accessPoseModelSpace();
+    // TODO: clean up: the set-up block is reached through a cast until the solver header embeds SetupInfo.
+    phIkTwoJointSolver::SetupInfo& info = *(phIkTwoJointSolver::SetupInfo*)((char*)self + 0x10);
+    middle = modelSpace[self->m_hkIndex[1]].m_translation;
+    end = modelSpace[self->m_hkIndex[2]].m_translation;
+    toe = modelSpace[self->m_hkIndex[3]].m_translation;
+    base.set(info.unk40.x, self->m_stressRef[1], info.unk40.z, 0.0f);
+    diff.setSub4(info.unk40, base);
+    hkReal distance = 1.0f / phIkSqrtInverseD(diff.lengthSquared3());
+    self->unk05 = 1;
+    if (distance >= self->m_param68[1]) {
+        info.unk40.y -= distance - self->m_param68[1];
+        self->unk05 = 0;
+    }
+    offset.setSub4(info.unk40, end);
+    hkQsTransform* endBone = pose->accessBoneModelSpace(self->m_hkIndex[2], 1);
+    if (!self->m_useStepDir) {
+        legDir.setSub4(middle, end);
+        phIkNormalize3(legDir);
+        toeDir.setSub4(toe, end);
+        phIkNormalize3(toeDir);
+        side.setCrossLegacy(toeDir, legDir);
+        phIkNormalize3(side);
+        up.setCrossLegacy(legDir, side);
+        phIkNormalize3(up);
+        eye = up;
+    } else {
+        eye.setSub4(toe, end);
+        phIkNormalize3D(eye);
+    }
+    target.setAdd4(end, offset);
+    toePosition = modelSpace[self->m_hkIndex[3]].m_translation;
+    endTransform = modelSpace[self->m_hkIndex[2]];
+    inverse.setInverse(endTransform);
+    pointTransform.m_translation = toePosition;
+    pointTransform.m_rotation = lbl_80532500;
+    pointTransform.m_scale.set(1.0f, 1.0f, 1.0f, 1.0f);
+    local.setMul(inverse, pointTransform);
+    translation = local.m_translation;
+    forward = translation;
+    phIkNormalize3(forward);
+    setup.m_fwdLS = forward;
+    setup.m_eyePositionLS = eye;
+    setup.m_limitAngle = self->m_param[1];
     hkLookAtIkSolver::solve(setup, target, self->unk38, *endBone);
 }
 
