@@ -1852,3 +1852,11 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   (`q.x = -p.x; q.y = -p.y; ...`), not `set(-p.x, ...)` / `setNeg3` (decompose4x4ColTransform, QsTransform::setInverse).
   **MED**
 - **ICE on ft_poke_trainer.o from a subst drive:** run ninja from the long path of the worktree; it builds there. **LOW**
+- **Havok agent transform loops (`li r0,3; mtctr; lfsx/stfsux`):** write `for (int i = 0; n > 0; n--, i++)` with
+  `const hkVector4& v = in[i]; hkVector4& o = out[i];` (v first), read v.z/v.y/v.x into locals, and pass the input as
+  a named pointer local. An hkSimdReal local in the function turns copy propagation off, which keeps the constant-count
+  loop counted instead of unrolled. Per-iteration `const hkVector4& p = worldSpheres[i];` gives the kept pointer register.
+  Write the contact normal as a full copy then `.w = sep`. **MED**
+- **Agent processCollision inlined into the symmetric one:** `#pragma inline_max_auto_size(2000)` push/pop around the
+  plain processCollision, with `__attribute__((never_inline))` on getClosestPoints decls so the wrappers stay calls;
+  timer names in other objects go through `extern "C"` labels. **MED**
