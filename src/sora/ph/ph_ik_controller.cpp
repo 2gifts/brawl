@@ -18,6 +18,25 @@
 #include <ph/phIkController.h>
 #include <ph/phIkTwoJointSolver.h>
 
+// TODO: clean up: the solver's set-up block (0x10..0x70, phIkTwoJointSolver::SetupInfo) is reached through this
+// copy type and a cast until the solver header embeds SetupInfo with these member types (separate shorts and
+// vectors: the setters copy the block in and out member by member).
+struct phIkSetupCopy {
+    s32 a;
+    s16 b0;
+    s16 b1;
+    s16 b2;
+    s16 b3;
+    hkVector4 v10;
+    hkVector4 v20;
+    hkVector4 v30;
+    hkVector4 v40;
+    hkVector4 v50;
+};
+static inline phIkSetupCopy& phIkSetup(phIkTwoJointSolver* solver) {
+    return *(phIkSetupCopy*)((char*)solver + 0x10);
+}
+
 void phIkController::setEnable(int idx, bool enable) {
     m_solvers[idx]->m_enable = enable;
 }
@@ -87,6 +106,7 @@ struct Obj { char pad[0x10]; S s; };
 struct Mgr { char pad[8]; Obj** objs; };
 
 // TODO: clean up, give variables real names
+// setGain
 extern "C" void fn_80098188(Mgr* m, int i, float v) {
     Obj* o = m->objs[i];
     S tmp = o->s;
@@ -482,3 +502,34 @@ extern "C" void setToeAngle__14phIkControllerFif(Mgr* m, int i, float v) {
 }
 }
 
+
+// setHeelPoint
+extern "C" void fn_80097C94(phIkController* self, int idx, const f32* pos) {
+    phIkTwoJointSolver* solver = self->m_solvers[idx];
+    phIkSetupCopy info = phIkSetup(solver);
+    hkReal z = pos[2];
+    hkReal y = pos[1];
+    hkReal x = pos[0];
+    info.v30 = hkVector4(x, y, z, 0.0f);
+    phIkSetup(solver) = info;
+}
+
+// setToePoint
+extern "C" void fn_80097E94(phIkController* self, int idx, const f32* pos) {
+    phIkTwoJointSolver* solver = self->m_solvers[idx];
+    phIkSetupCopy info = phIkSetup(solver);
+    hkReal z = pos[2];
+    hkReal y = pos[1];
+    hkReal x = pos[0];
+    info.v40 = hkVector4(x, y, z, 0.0f);
+    phIkSetup(solver) = info;
+}
+
+// setGain
+extern "C" void fn_80098188(phIkController* self, int idx, float gain) {
+    phIkTwoJointSolver* solver = self->m_solvers[idx];
+    phIkSetupCopy info = phIkSetup(solver);
+    info.v20.z = gain;
+    info.v20.w = gain;
+    phIkSetup(solver) = info;
+}
