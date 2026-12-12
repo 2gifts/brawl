@@ -2,13 +2,9 @@
 #include <havok/hkIostream.h>
 #include <havok/hkError.h>
 
-hkStructureLayout::LayoutRules hkStructureLayout::HostLayoutRules = {4, hkBool(false), 1, 1};
+const hkStructureLayout::LayoutRules hkStructureLayout::HostLayoutRules = {4, hkBool(false), 1, 1};
 
-hkStructureLayout::hkStructureLayout() {
-    m_rules.m_bytesInPointer = HostLayoutRules.m_bytesInPointer;
-    m_rules.m_littleEndian = HostLayoutRules.m_littleEndian;
-    m_rules.m_reusePaddingOptimization = HostLayoutRules.m_reusePaddingOptimization;
-    m_rules.m_emptyBaseClassOptimization = HostLayoutRules.m_emptyBaseClassOptimization;
+hkStructureLayout::hkStructureLayout() : m_rules(HostLayoutRules) {
 }
 
 static int computeMemberSize(const hkClassMember& m, const hkStructureLayout::LayoutRules& rules, int type) {
