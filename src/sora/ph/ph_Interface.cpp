@@ -118,11 +118,11 @@ void phInterface::gfMemFree(void* p) {
 
 ph2ndaryController* phInterface::get2ndaryController(void* owner, int a, int b) {
     ph2ndaryController* controller = nullptr;
-    if (s_instance != nullptr) {
-        bool enabled = s_instance->m_flags40[0] && s_instance->m_flags40[3];
+    if (lbl_8049DEC8[0] != nullptr) {
+        u8 enabled = lbl_8049DEC8[0]->m_flags40[0] ? lbl_8049DEC8[0]->m_flags40[3] : 0;
         if (enabled && owner != nullptr) {
             controller = new (Heaps::Physics) ph2ndaryController(owner, a, b);
-            static_cast<hkArray<ph2ndaryController*>*>(&s_instance->m_2ndaryControllers)->pushBack(controller);
+            static_cast<hkArray<ph2ndaryController*>*>(&lbl_8049DEC8[0]->m_2ndaryControllers)->pushBack(controller);
         }
     }
     return controller;
