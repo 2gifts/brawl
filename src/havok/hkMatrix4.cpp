@@ -14,10 +14,6 @@ static inline void swapf(hkReal& a, hkReal& b) {
     b = t;
 }
 
-static inline hkReal dot4(const hkVector4& a, const hkVector4& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-}
-
 // m(r, c) with the usual column-major layout: column c, lane r
 static inline hkReal& at(hkMatrix4& m, int r, int c) { return (&(&m.m_col0)[c].x)[r]; }
 
@@ -34,16 +30,18 @@ void hkMatrix4::transpose() {
 
 // this = a * b. a gets transposed into a copy so each result is just a column dot a column
 void hkMatrix4::setMul(const hkMatrix4& a, const hkMatrix4& b) {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    // TODO: clean up (98.7: register numbering; the aligned local only switches copy propagation off, as in the original).
     int dummy __attribute__((aligned(16))) = 0;
     hkMatrix4 aTrans = a;
     aTrans.transpose();
 
     hkMatrix4& result = *this;
-
     for (int c = 0; c < 4; c++) {
         for (int r = 0; r < 4; r++) {
-            at(result, r, c) = dot4((&aTrans.m_col0)[r], (&b.m_col0)[c]);
+            const hkVector4& av = (&aTrans.m_col0)[r];
+            const hkVector4& bv = (&b.m_col0)[c];
+            hkReal* rc = &(&result.m_col0)[c].x;
+            rc[r] = av.x * bv.x + av.y * bv.y + av.z * bv.z + av.w * bv.w;
         }
     }
 }
