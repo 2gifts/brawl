@@ -4,13 +4,15 @@
 
 #include <havok/hkShape.h>
 
-// TODO: clean up: draft (97.2): the target forms the identity address in r0 before freeing r4.
+// TODO: clean up (the aligned local only switches copy propagation off, so the identity address stays in a register).
 // The corner of the local AABB on the side of the direction, projected on it.
 hkReal hkShape::getMaximumProjection(const hkVector4& direction) const {
+    int dummy __attribute__((aligned(16))) = 0;
     hkTransform identity;
-    identity.setIdentity();
+    hkTransform* t = &identity;
+    t->setIdentity();
     hkAabb aabb;
-    getAabb(identity, 0.0f, aabb);
+    getAabb(*t, 0.0f, aabb);
     hkReal h = 0.5f;
     hkVector4 half;
     hkVector4 center;
