@@ -33,7 +33,9 @@ public:
     u8 m_enable;       // 0x01, written by phIkController::setEnable
     u8 unk02[0x02];    // 0x02
     u8 m_inReach;      // 0x04, cleared by update when the target is farther than the leg reaches (HYPOTHESIS)
-    u8 unk05[0x0B];    // 0x05
+    u8 unk05;          // 0x05
+    u8 m_useStepDir;   // 0x06, nonzero: updateToeInsideCurve takes m_insideStepDir as is (HYPOTHESIS: name)
+    u8 unk07[0x09];    // 0x07
     s32 m_stepDirMode; // 0x10, 1 flips the inside step direction (HYPOTHESIS: name)
     s16 m_hkIndex[4];  // 0x14, Havok node indices (HYPOTHESIS: the four nodes this solver drives)
     u8 unk1C[0x14];    // 0x1C

@@ -3,7 +3,7 @@
 //   0x800985D8   208  init
 //   0x800986A8     4  init
 //   0x800986AC   576  update (fn_800986AC)
-//   0x800988EC  1320  updateToeInsideCurve
+//   0x800988EC  1320  updateToeInsideCurve (fn_800988EC)
 //   0x80098E14  2336  updateToeCurve
 //   0x80099734   156  setSolverParamData
 //   0x800997D0    64  isHaveNodeFromhkIndex
@@ -146,6 +146,97 @@ extern "C" void fn_800986AC(phIkTwoJointSolver* self, hkPose* pose) {
     setup.m_secondJointIkGain = self->unk3C;
     setup.m_endTargetMS = info.unk30;
     hkTwoJointsIkSolver::solve(setup, *pose);
+}
+
+// Interface of the Havok look-at IK solver (hkLookAtIkSolver.o, not decompiled yet; no header exists).
+struct hkLookAtIkSolver {
+    struct Setup {
+        hkVector4 m_fwdLS;          // 0x00
+        hkVector4 m_eyePositionLS;  // 0x10
+        hkReal m_limitAngle;        // 0x20
+    };
+    static hkBool solve(const Setup& setup, const hkVector4& targetMS, hkReal gain, hkQsTransform& boneModelSpace);
+};
+
+// HYPOTHESIS: the static identity quaternion (bss, filled during static initialisation).
+extern hkQuaternion lbl_80532500;
+
+static inline void phIkNormalize3(hkVector4& v) {
+    hkReal lenSq = v.lengthSquared3();
+    hkReal inv = 0.0f;
+    if (lenSq != inv) {
+        inv = phIkSqrtInverse(lenSq);
+    }
+    v.mul4(inv);
+}
+
+static inline void phIkNormalize3D(hkVector4& v) {
+    hkReal lenSq = v.lengthSquared3();
+    hkReal inv = 0.0f;
+    if (lenSq != inv) {
+        inv = phIkSqrtInverseD(lenSq);
+    }
+    v.mul4(inv);
+}
+
+// TODO: clean up: 99.86: the eye normalization keeps its squared length in f4 (target f3); the second
+// assignment of eye and the copy through translation reproduce dead stack stores of the target.
+// updateToeInsideCurve: turns the end node towards the point one unit along its y axis, seen from the node.
+extern "C" void fn_800988EC(phIkTwoJointSolver* self, hkPose* pose) {
+    hkQsTransform endTransform;
+    hkMatrix4 matrix;
+    hkLookAtIkSolver::Setup setup;
+    hkReal m[16];
+    hkQsTransform local;
+    hkQsTransform pointTransform;
+    hkQsTransform inverse;
+    hkVector4 middle;
+    hkVector4 end;
+    hkVector4 forward;
+    hkVector4 point;
+    hkVector4 eye;
+    hkVector4 target;
+    hkVector4 translation;
+
+    hkArray<hkQsTransform>& modelSpace = pose->accessPoseModelSpace();
+    hkQsTransform* endBone = pose->accessBoneModelSpace(self->m_hkIndex[2], 1);
+    middle = modelSpace[self->m_hkIndex[1]].m_translation;
+    end = modelSpace[self->m_hkIndex[2]].m_translation;
+    endTransform = modelSpace[self->m_hkIndex[2]];
+    endTransform.get4x4ColumnMajor(m);
+    matrix.set4x4ColumnMajor(m);
+    point = matrix.m_col1;
+    hkReal lenSq = point.lengthSquared3();
+    hkReal inv = 0.0f;
+    if (lenSq != inv) {
+        inv = phIkSqrtInverse(lenSq);
+    }
+    point.mul4(inv);
+    point.add4(end);
+    inverse.setInverse(endTransform);
+    pointTransform.m_translation = point;
+    pointTransform.m_rotation = lbl_80532500;
+    pointTransform.m_scale.set(1.0f, 1.0f, 1.0f, 1.0f);
+    local.setMul(inverse, pointTransform);
+    translation = local.m_translation;
+    forward = translation;
+    phIkNormalize3(forward);
+    if (self->m_stepDirMode == 1) {
+        forward.setNeg4(forward);
+    }
+    if (!self->m_useStepDir) {
+        eye.setSub4(middle, end);
+        phIkNormalize3D(eye);
+    } else {
+        eye = self->m_insideStepDir;
+    }
+    eye = self->m_insideStepDir;
+    target = end;
+    target.add4(self->m_normal);
+    setup.m_fwdLS = forward;
+    setup.m_eyePositionLS = eye;
+    setup.m_limitAngle = self->m_param[0];
+    hkLookAtIkSolver::solve(setup, target, self->unk38, *endBone);
 }
 
 // updateInsideStepDir: the y axis of node m_hkIndex[2] in model space, normalized, flipped in mode 1.
