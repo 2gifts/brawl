@@ -99,6 +99,116 @@ static inline void hkSphereCapsuleAgent_transformPoints(const hkTransform& t, co
     }
 }
 
+#include <havok/hkCdPoint.h>
+#include <havok/hkProcessCollisionOutput.h>
+
+// TODO: clean up -- hkVector4_sqrtInverse with the estimate kept in its own double register.
+static inline hkReal hkSphereCapsuleAgent_sqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double e = __frsqrte(x);
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
+// A unit vector perpendicular to in (not normalised here): the smallest lane is cleared and the other two are swapped,
+// one of them negated (Havok's hkVector4Util::calculatePerpendicularVector). The w lane is left as it is.
+static inline void hkSphereCapsuleAgent_calculatePerpendicularVector(const hkVector4& in, hkVector4& out) {
+    int min = 0;
+    int ok1 = 1;
+    int ok2 = 2;
+    hkReal* o = &out.x;
+    hkReal a0 = (hkReal)fabs(in.x);
+    hkReal a1 = (hkReal)fabs(in.y);
+    hkReal a2 = (hkReal)fabs(in.z);
+    if (a1 < a0) {
+        a0 = a1;
+        ok1 = 0;
+        min = 1;
+    }
+    if (a2 < a0) {
+        ok2 = min;
+        min = 2;
+    }
+    o[min] = 0.0f;
+    o[3] = 0.0f;
+    o[ok1] = in(ok2);
+    o[ok2] = -in(ok1);
+}
+
+// Closest point of the capsule (B) to the sphere (A), when the surfaces are within the tolerance: the point is on the
+// capsule's surface, the normal points to the sphere and its w holds the distance between the surfaces. A sphere centre
+// on the capsule's segment takes any direction perpendicular to the segment.
+static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input,
+                                                      hkContactPoint& contact) {
+    const hkSphereShape* sphereA = (const hkSphereShape*)bodyA.getShape();
+    const hkCapsuleShape* capsB = (const hkCapsuleShape*)bodyB.getShape();
+    const hkTransform& tB = bodyB.getTransform();
+    const hkVector4& posA = bodyA.getTransform().m_translation;
+    hkVector4 posB[2];
+    hkSphereCapsuleAgent_transformPoints(tB, &capsB->m_vertexA, 2, posB);
+
+    hkVector4 closestPoint;
+    hkCollideTriangleUtil::closestPointLineSeg(posA, posB[0], posB[1], closestPoint);
+    hkVector4 aMinusB;
+    aMinusB.setSub4(posA, closestPoint);
+    hkReal capsRadius = capsB->m_radius;
+    hkReal radiusSum = capsRadius + sphereA->m_radius;
+    hkReal checkRadius = radiusSum + input.getTolerance();
+    hkReal lenSq = aMinusB.lengthSquared3();
+    if (lenSq >= checkRadius * checkRadius) {
+        return 0;
+    }
+    hkReal len;
+    if (lenSq > 0.0f) {
+        len = 1.0f / hkSphereCapsuleAgent_sqrtInverse(lenSq);
+        contact.m_normal = aMinusB;
+    } else {
+        len = 0.0f;
+        hkVector4 dir;
+        dir.setSub4(posB[1], posB[0]);
+        hkSphereCapsuleAgent_calculatePerpendicularVector(dir, contact.m_normal);
+    }
+    hkVector4& n = contact.m_normal;
+    hkVector4& m = n;
+    {
+        hkReal nLenSq = m.lengthSquared3();
+        hkReal zero = 0.0f;
+        hkReal inv = zero;
+        if (nLenSq != zero) {
+            inv = hkSphereCapsuleAgent_sqrtInverse(nLenSq);
+        }
+        m.mul4(inv);
+    }
+    contact.m_position.setAddMul4(posA, n, capsB->m_radius - len);
+    contact.m_normal.w = len - radiusSum;
+    return 1;
+}
+
+void hkSphereCapsuleAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
+    HK_TIMER_BEGIN("SphereCapsule");
+    hkCdPoint event;
+    event.m_cdBodyA = &bodyA;
+    event.m_cdBodyB = &bodyB;
+    if (hkSphereCapsuleAgent_getClosestPoint(bodyA, bodyB, input, event.m_contact) != 0) {
+        ((hkCdPointCollector*)collector)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
+}
+
+void hkSphereCapsuleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
+    HK_TIMER_BEGIN("SphereCapsule");
+    hkCdPoint event;
+    event.m_cdBodyA = &bodyA;
+    event.m_cdBodyB = &bodyB;
+    if (hkSphereCapsuleAgent_getClosestPoint(bodyA, bodyB, input, event.m_contact) != 0) {
+        ((hkCdPointCollector*)collector)->addCdPoint(&event);
+    }
+    HK_TIMER_END();
+}
+
 // The pair penetrates when the sphere centre is closer to the capsule's segment (in world space) than the sum of
 // the radii.
 void hkSphereCapsuleAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
@@ -128,6 +238,35 @@ void hkSphereCapsuleAgent::staticGetPenetrations(const hkCdBody& bodyA, const hk
 void hkSphereCapsuleAgent::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
     staticGetPenetrations(unk0, unk1, unk2, unk3);
 }
+
+// The timer names of processCollision sit in .data/.sdata, outside the unit's string pool (see hkMultiRayConvexAgent.cpp).
+extern "C" char lbl_804870A0[]; // "TtSphereCapsule"
+extern "C" char lbl_8059EF98[3]; // "Et"
+
+// Keeps one contact point while the sphere is within the tolerance of the capsule: written straight into the output's
+// next free point, registered with the contact manager the first time, and removed again once they separate.
+// BYTES: the symmetric processCollision inlines this whole body (the unit's auto-inline limit is raised for it).
+#pragma push
+#pragma inline_max_auto_size(2000)
+void hkSphereCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
+    HK_MONITOR_TIMER_COMMAND(lbl_804870A0);
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+    if (hkSphereCapsuleAgent_getClosestPoint(bodyA, bodyB, input, point.m_contact) != 0) {
+        if (unkC == 0xFFFF) {
+            unkC = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
+        }
+        if (unkC != 0xFFFF) {
+            point.m_contactPointId = unkC;
+            output.m_firstFreeContactPoint++;
+        }
+    } else if (unkC != 0xFFFF) {
+        ((hkContactMgr*)unk8)->removeContactPoint(unkC);
+        unkC = 0xFFFF;
+    }
+    HK_MONITOR_TIMER_COMMAND(lbl_8059EF98);
+}
+#pragma pop
 
 // Symmetric wrappers: the shapes are swapped and the collector is replaced by a flipping collector on the stack.
 void hkSymmetricAgentLinearCast_20hkSphereCapsuleAgent_::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2, void* unk3) {
@@ -168,4 +307,10 @@ void hkSymmetricAgentLinearCast_20hkSphereCapsuleAgent_::staticLinearCast(const 
     } else {
         hkIterativeLinearCastAgent::staticLinearCast(b, a, flippedInput, &flipped, 0);
     }
+}
+
+#include <havok/hkSymmetricAgentProcessCollision.h>
+
+void hkSymmetricAgentLinearCast_20hkSphereCapsuleAgent_::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
+    hkSymmetricAgent_processCollision<hkSphereCapsuleAgent>(this, a, b, c, d);
 }
