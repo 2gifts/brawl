@@ -1813,3 +1813,24 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **Open puzzles:** typeB getting the lowest saved register in static getClosestPoints/linearCast loops (ShapeCollection,
   MultiSphere); hkArray.h expandAt unroll guard (`clrrwi.`) and pushBack/expandOne loading capacity before size
   (lane C's file); hkConvexListBody ctor order (a permutation gives staticGetClosestPoints 96.5 but breaks 3 exact users). **LOW**
+- **Address kept in a register across calls:** an aligned dummy (`int dummy __attribute__((aligned(16))) = 0;`, switches
+  copy propagation off) plus a pointer local (`const hkMatrix4* p = &posture;`) made hkShape::getMaximumProjection and
+  ph_capsule fn_800962E0 exact. The same dummy keeps a pushed-back struct entry on the stack (ph_actor fn_80099B74,
+  ph_ik_controller fn_80096FB0) and materialises `bool` results of inlines (`neg; or; srwi.`) where the target has them.
+  **HIGH**
+- **Stack classes:** locals > 16 bytes are placed apart from the <= 16 byte ones; within a class the first declared
+  gets the highest offset. Declare everything at the top in the target's order (read it off the frame offsets);
+  copying a matrix through four `hkVector4` column locals puts them in the small class (ph_capsule). **HIGH**
+- **frsqrte with its own register:** `double e = __frsqrte(x); hkReal r = (hkReal)e;` gives `frsqrte f1; frsp f3, f1`
+  (ph_math fn_8009BA40 exact); the plain `(hkReal)__frsqrte(x)` gives `frsqrte f3; frsp f3, f3`. Pick per call site.
+  **MED**
+- **Member-wise struct copies (lha / lfs per field):** the struct needs separate s16 members (an s16 array copies with
+  lhz) and hkVector4 members, and a user copy constructor `T(const T& o) { *this = o; }` when it is passed by value
+  (ph_ik_controller setters, createIKSolverInit). Partial write-backs in the target are MWCC's own. **MED**
+- **fcmpu operand order:** `hkReal inv = 0.0f; if (lenSq != inv)` gives `fcmpu lenSq, zero`; `0.0f != lenSq` and
+  `lenSq != 0.0f` both give the swapped order here (ph_ik_two_joint_solver fn_80099838). **MED**
+- **Objects never destroyed in the target:** build them in a raw aligned buffer through the ctor symbol
+  (phInterface::initialize: hkWorldCinfo without ~hkWorldCinfo). **LOW**
+- **ICE workaround (local only):** MWCC ICE on ft_poke_trainer.o from K: is path-dependent; compiling those two objects
+  from a synced copy in another directory works. Run `ninja build.ninja` before patching build.ninja, or ninja
+  regenerates it and drops the patch. **LOW**

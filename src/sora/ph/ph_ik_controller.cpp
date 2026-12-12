@@ -5,7 +5,7 @@
 //   0x80096774   600  __dt
 //   0x800969CC    20  setEnable
 //   0x800969E0  1488  calacCallBackTimingCForIKCharacter
-//   0x80096FB0  2112  createIKSolverInit
+//   0x80096FB0  2112  createIKSolverInit (fn_80096FB0)
 //   0x800977F0  1188  updatePose
 //   0x80097C94   512  setHeelPoint
 //   0x80097E94   512  setToePoint
@@ -17,6 +17,11 @@
 //   0x80098588    80  setSolverParamData
 #include <ph/phIkController.h>
 #include <ph/phIkTwoJointSolver.h>
+#include <havok/hkArray.h>
+#include <havok/hkSkeleton.h>
+#include <havok/hkString.h>
+#include <nw4r/g3d/g3d_resmdl.h>
+#include <sr/sr_common.h>
 
 // TODO: clean up: the solver's set-up block (0x10..0x70, phIkTwoJointSolver::SetupInfo) is reached through this
 // copy type and a cast until the solver header embeds SetupInfo with these member types (separate shorts and
@@ -32,6 +37,9 @@ struct phIkSetupCopy {
     hkVector4 v30;
     hkVector4 v40;
     hkVector4 v50;
+
+    phIkSetupCopy() {}
+    phIkSetupCopy(const phIkSetupCopy& other) { *this = other; }
 };
 static inline phIkSetupCopy& phIkSetup(phIkTwoJointSolver* solver) {
     return *(phIkSetupCopy*)((char*)solver + 0x10);
@@ -525,11 +533,146 @@ extern "C" void fn_80097E94(phIkController* self, int idx, const f32* pos) {
     phIkSetup(solver) = info;
 }
 
-// setGain
-extern "C" void fn_80098188(phIkController* self, int idx, float gain) {
-    phIkTwoJointSolver* solver = self->m_solvers[idx];
-    phIkSetupCopy info = phIkSetup(solver);
-    info.v20.z = gain;
-    info.v20.w = gain;
-    phIkSetup(solver) = info;
+// Havok skeleton utilities (hkSkeletonUtils.o, lane C; declared here until a header exists).
+struct hkSkeletonUtils {
+    static s16 findBoneWithName(const hkSkeleton& skeleton, const char* name,
+                                    int (*compare)(const char*, const char*));
+    static void getDescendants(const hkSkeleton& skeleton, s16 bone, hkArray<s16>& descendants);
+};
+
+// HYPOTHESIS: hkString's shared empty representation (bss).
+extern hkString::Rep lbl_80532470;
+
+// hkString with its inline constructor from a C string and its inline destructor.
+struct phIkString : hkString {
+    bool startsWith(const char* prefix) const {
+        hkBool result = beginsWith(prefix);
+        return result.m_bool != 0;
+    }
+
+    phIkString(const char* s) {
+        if (s != NULL) {
+            int length = hkString::strLen(s);
+            hkString::Rep* rep = hkString::Rep::create(length);
+            m_string = (char*)rep + sizeof(hkString::Rep);
+            hkString::memCpy(m_string, s, length + 1);
+        } else {
+            m_string = (char*)&lbl_80532470 + sizeof(hkString::Rep);
+            lbl_80532470.unk8++;
+        }
+    }
+    ~phIkString() {
+        hkString::Rep* rep = (hkString::Rep*)(m_string - sizeof(hkString::Rep));
+        if (--rep->unk8 < 0) {
+            hkString::Rep::freeMemory(rep);
+        }
+    }
+};
+
+// Owner of the Havok skeleton (HYPOTHESIS: the phContainer the controller's constructor creates).
+struct phIkSkeletonOwner {
+    u8 unk00[0x30];
+    hkSkeleton* m_skeleton; // 0x30
+};
+
+// Entry of the controller's node table (0x14): a Havok bone and the matching model matrix id.
+struct phIkNodeEntry {
+    s16 m_hkIndex;
+    u32 m_mtxId;
+
+    phIkNodeEntry(s16 hkIndex, u32 mtxId) {
+        m_hkIndex = hkIndex;
+        m_mtxId = mtxId;
+    }
+};
+
+static inline void phIkSolverConstruct(phIkTwoJointSolver* solver, phIkSetupCopy setup) {
+    solver->unk00 = 0;
+    solver->m_enable = 0;
+    solver->unk02[0] = 1;
+    solver->unk02[1] = 1;
+    solver->m_inReach = 1;
+    solver->unk05 = 1;
+    solver->m_useStepDir = 0;
+    phIkSetup(solver) = setup;
+    ((phIkTwoJointSolver::SetupInfo*)((char*)solver + 0x70))->init();
+    solver->m_normal = hkVector4(0.0f, 1.0f, 0.0f, 0.0f);
+    *(hkVector4*)solver->m_stressRef = hkVector4(0.0f, 0.0f, 0.0f, 0.0f);
+    solver->m_insideStepDir = hkVector4(0.0f, 0.0f, 0.0f, 0.0f);
+    solver->m_reachScale = 1.0f;
+    hkArrayBase* array = (hkArrayBase*)((char*)solver + 0x114);
+    array->m_data = NULL;
+    array->m_size = 0;
+    array->m_capacityAndFlags = hkArrayBase::DONT_DEALLOCATE_FLAG;
+}
+
+// TODO: clean up: 97.36: the callee-saved registers are coloured differently (names 2 and 3, the flag, the model
+// and the string lengths); the aligned dummy keeps the node entry on the stack as in the target.
+// createIKSolverInit: a two-joint solver over the four named bones; returns its index.
+extern "C" int fn_80096FB0(phIkController* self, const char* name0, const char* name1, const char* name2,
+                           const char* name3, nw4r::g3d::ResMdl model, int useStepDir) {
+    int dummy __attribute__((aligned(16))) = 0;
+    phIkTwoJointSolver::SetupInfo info;
+    info.init();
+    info.unk04[0] = hkSkeletonUtils::findBoneWithName(*((phIkSkeletonOwner*)self->unk04)->m_skeleton, name0, NULL);
+    info.unk04[1] = hkSkeletonUtils::findBoneWithName(*((phIkSkeletonOwner*)self->unk04)->m_skeleton, name1, NULL);
+    info.unk04[2] = hkSkeletonUtils::findBoneWithName(*((phIkSkeletonOwner*)self->unk04)->m_skeleton, name2, NULL);
+    info.unk04[3] = hkSkeletonUtils::findBoneWithName(*((phIkSkeletonOwner*)self->unk04)->m_skeleton, name3, NULL);
+    phIkString string0(name0);
+    phIkString string1(name1);
+    phIkString string2(name2);
+    phIkString string3(name3);
+    bool all = false;
+    bool three = false;
+    bool two = false;
+    if (string0.startsWith("L") && string1.startsWith("L")) {
+        two = true;
+    }
+    if (two && string2.startsWith("L")) {
+        three = true;
+    }
+    if (three && string3.startsWith("L")) {
+        all = true;
+    }
+    if (all) {
+        info.unk00 = 0;
+    } else {
+        all = false;
+        three = false;
+        two = false;
+        if (string0.startsWith("R") && string1.startsWith("R")) {
+            two = true;
+        }
+        if (two && string2.startsWith("R")) {
+            three = true;
+        }
+        if (three && string3.startsWith("R")) {
+            all = true;
+        }
+        if (all) {
+            info.unk00 = 1;
+        }
+    }
+    {
+        hkArray<s16> descendants;
+        s16 root = info.unk04[0];
+        descendants.pushBack(root);
+        hkSkeletonUtils::getDescendants(*((phIkSkeletonOwner*)self->unk04)->m_skeleton, root, descendants);
+        for (int i = 0; i < descendants.getSize(); i++) {
+            hkSkeleton* sk = ((phIkSkeletonOwner*)self->unk04)->m_skeleton;
+            nw4r::g3d::ResNode node = model.GetResNode(*(const char**)sk->m_bones[descendants[i]]);
+            nw4r::g3d::ResNode mtxNode = model.GetResNode((u32)(node.IsValid() ? node.ptr()->m_nodeIndex : 0));
+            u32 mtxId = mtxNode.IsValid() ? mtxNode.ptr()->m_id : 0;
+            phIkNodeEntry entry(descendants[i], mtxId);
+            ((hkArray<phIkNodeEntry>*)&self->unk14)->pushBack(entry);
+        }
+    }
+    phIkTwoJointSolver* solver = (phIkTwoJointSolver*)operator new(0x120, Heaps::Physics);
+    if (solver != NULL) {
+        phIkSolverConstruct(solver, *(phIkSetupCopy*)&info);
+    }
+    hkArray<phIkTwoJointSolver*>& solvers = *(hkArray<phIkTwoJointSolver*>*)&self->m_solvers;
+    solvers.pushBack(solver);
+    solver->m_useStepDir = useStepDir != 0;
+    return solvers.indexOf(solver);
 }
