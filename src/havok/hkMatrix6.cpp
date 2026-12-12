@@ -28,10 +28,12 @@ static inline void addBlock(hkMatrix3& a, const hkMatrix3& b) {
 
 // out = m * v on xyz, w gets zeroed (the asm stores a 0.0f constant there)
 static inline void setMul3(hkVector4& out, const hkMatrix3& m, const hkVector4& v) {
+    // TODO: clean up (85.4: FPR numbering; the aligned local only switches copy propagation off).
+    int dummy __attribute__((aligned(16))) = 0;
     const float* e = &m.m_col0.x;
-    out.x = e[0] * v.x + e[4] * v.y + e[8] * v.z;
-    out.y = e[1] * v.x + e[5] * v.y + e[9] * v.z;
-    out.z = e[2] * v.x + e[6] * v.y + e[10] * v.z;
+    out.x = v.x * e[0] + v.y * e[4] + v.z * e[8];
+    out.y = v.x * e[1] + v.y * e[5] + v.z * e[9];
+    out.z = v.x * e[2] + v.y * e[6] + v.z * e[10];
     out.w = 0.0f;
 }
 
@@ -49,19 +51,6 @@ static inline void addMul4(hkVector4& dst, hkReal r, const hkVector4& src) {
     dst.w += r * src.w;
 }
 
-static inline void zeroBlock(hkMatrix3& m) {
-    for (int i = 0; i < 12; i++) {
-        (&m.m_col0.x)[i] = 0.0f;
-    }
-}
-
-static inline void identityBlock(hkMatrix3& m) {
-    zeroBlock(m);
-    m.m_col0.x = 1.0f;
-    m.m_col1.y = 1.0f;
-    m.m_col2.z = 1.0f;
-}
-
 void hkMatrix6::sub(const hkMatrix6& other) {
     subBlock(m_m[0][0], other.m_m[0][0]);
     subBlock(m_m[0][1], other.m_m[0][1]);
@@ -71,6 +60,8 @@ void hkMatrix6::sub(const hkMatrix6& other) {
 
 // this = a * b, one block at a time: m[i][j] = a[i][0]*b[0][j] + a[i][1]*b[1][j]
 void hkMatrix6::setMul(const hkMatrix6& a, const hkMatrix6& b) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     hkMatrix3 tmp;
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
@@ -84,33 +75,45 @@ void hkMatrix6::setMul(const hkMatrix6& a, const hkMatrix6& b) {
 // gauss-jordan on the columns: scale a column so its diagonal is 1, then use it to wipe that row out
 // of every other column. do the same moves on the identity and you end up with the inverse.
 // there is no check for a zero diagonal in the asm, so none here
+// the identity, block by block (the zero temporaries of the four blocks sit on the stack in this order)
+static inline void setIdentity6(hkMatrix6& m) {
+    m.m_m[0][0].setIdentity();
+    m.m_m[0][1].setZero();
+    m.m_m[1][0].setZero();
+    m.m_m[1][1].setIdentity();
+}
+
 void hkMatrix6::setInvert(const hkMatrix6& tmpIn) {
+    // TODO: clean up (95.2: register numbering in the loops; the frame is 0x10 bigger). The aligned local only
+    // switches copy propagation off, which keeps the row bases and indices in registers as in the original.
+    int dummy __attribute__((aligned(16))) = 0;
     hkMatrix6& out = *this;
     hkMatrix6 in = tmpIn;
+    hkMatrix3* in0 = in.m_m[0];
+    hkMatrix3* in1 = in.m_m[1];
+    hkMatrix3* out0 = out.m_m[0];
+    hkMatrix3* out1 = out.m_m[1];
 
-    identityBlock(out.m_m[0][0]);
-    zeroBlock(out.m_m[0][1]);
-    zeroBlock(out.m_m[1][0]);
-    identityBlock(out.m_m[1][1]);
+    setIdentity6(out);
 
     for (int row2 = 0; row2 < 2; row2++) {
         for (int row3 = 0; row3 < 3; row3++) {
-            hkReal multiplier = 1.0f / (&in.m_m[row2][row2].m_col0.x)[row3 * 4 + row3];
+            hkReal multiplier = 1.0f / (&cols(in.m_m[row2][row2])[row3].x)[row3];
 
-            cols(in.m_m[0][row2])[row3].mul4(multiplier);
-            cols(in.m_m[1][row2])[row3].mul4(multiplier);
-            cols(out.m_m[0][row2])[row3].mul4(multiplier);
-            cols(out.m_m[1][row2])[row3].mul4(multiplier);
+            cols(in0[row2])[row3].mul4(multiplier);
+            cols(in1[row2])[row3].mul4(multiplier);
+            cols(out0[row2])[row3].mul4(multiplier);
+            cols(out1[row2])[row3].mul4(multiplier);
 
             for (int col2 = 0; col2 < 2; col2++) {
                 for (int col3 = 0; col3 < 3; col3++) {
                     if (col2 != row2 || col3 != row3) {
-                        hkReal m = -(&in.m_m[row2][col2].m_col0.x)[col3 * 4 + row3];
+                        hkReal m = -(&cols(in.m_m[row2][col2])[col3].x)[row3];
 
-                        addMul4(cols(in.m_m[0][col2])[col3], m, cols(in.m_m[0][row2])[row3]);
-                        addMul4(cols(in.m_m[1][col2])[col3], m, cols(in.m_m[1][row2])[row3]);
-                        addMul4(cols(out.m_m[0][col2])[col3], m, cols(out.m_m[0][row2])[row3]);
-                        addMul4(cols(out.m_m[1][col2])[col3], m, cols(out.m_m[1][row2])[row3]);
+                        addMul4(cols(in0[col2])[col3], m, cols(in0[row2])[row3]);
+                        addMul4(cols(in1[col2])[col3], m, cols(in1[row2])[row3]);
+                        addMul4(cols(out0[col2])[col3], m, cols(out0[row2])[row3]);
+                        addMul4(cols(out1[col2])[col3], m, cols(out1[row2])[row3]);
                     }
                 }
             }

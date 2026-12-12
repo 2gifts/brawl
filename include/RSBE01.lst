@@ -7915,6 +7915,7 @@ CC008000:WGPIPE
 802843A8:hkMatrix6SetMulV
 80284614:hkMatrix6SetTranspose
 80284670:hkMatrix6SetInvert
+80284674:setInvert__9hkMatrix6FRC9hkMatrix6
 80284DB0:get4x4ColumnMajor__13hkQsTransformCFPf
 80284F2C:set4x4ColumnMajor__13hkQsTransformFPCf
 80284FEC:setInverse__13hkQsTransformFRC13hkQsTransform
@@ -11966,6 +11967,7 @@ CC008000:WGPIPE
 80486358:__vt__12hkScratchpad
 80486368:__vt__27hkSingleton<12hkScratchpad>
 80486378:__vt__13hkStackTracer
+80486388:__vt__14hkThreadMemory
 80486400:__vt__16hkNgcSystemClock
 80486418:__vt__13hkSystemClock
 80486430:__vt__28hkSingleton<13hkSystemClock>

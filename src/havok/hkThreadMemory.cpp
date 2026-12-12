@@ -1,6 +1,8 @@
 #include <havok/hkThreadMemory.h>
 
 static inline int getRow(int size) {
+    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
+    int dummy __attribute__((aligned(16))) = 0;
     int row;
     if (size <= 8) {
         row = 1;
@@ -59,15 +61,16 @@ hkThreadMemory::hkThreadMemory(hkMemory* memory, int maxFreeListSize) {
         m_freeList[i] = 0;
         m_numFree[i] = 0;
     }
-    for (int size = 0; size < 0x201; size++) {
-        int row = getRow(size);
-        m_sizeToRow[size] = row;
-        m_rowToSize[row] = size;
+    int i;
+    for (i = 0; i < 0x201; i++) {
+        int row = getRow(i);
+        m_sizeToRow[i] = row;
+        m_rowToSize[row] = i;
     }
-    for (int k = 0; k < 8; k++) {
-        int size = (k + 1) << 10;
+    for (i = 0; i < 8; i++) {
+        int size = (i + 1) << 10;
         int row = getRow(size);
-        m_largeSizeToRow[k] = row;
+        m_largeSizeToRow[i] = row;
         m_rowToSize[row] = size;
     }
 }
