@@ -72,9 +72,9 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
     float frictionTauD;
     float tauD;
     float motorFactor;
-    float rhs4[4];
-    V rhs8;
     V rhs9;
+    V rhs8;
+    V rhs4;
     dt = info.m_unk124;
     tauD = dt * info.m_dampDivTau;
     frictionTauD = dt * info.m_dampDivFrictionTau;
@@ -123,14 +123,14 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             break;
         }
         case 4: {
-            jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, rhs4, tauD, iterD);
+            jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, &rhs4.x, tauD, iterD);
             jac += 0x60;
             schema += 8;
             ((Result*)results)->m_impulse = temps[0];
-            ((Result*)results)->m_rhs = rhs4[0];
+            ((Result*)results)->m_rhs = rhs4.x;
             results += stride;
             ((Result*)results)->m_impulse = temps[1];
-            ((Result*)results)->m_rhs = rhs4[1];
+            ((Result*)results)->m_rhs = rhs4.y;
             results += stride;
             temps += 2;
             break;
@@ -669,10 +669,7 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             count++;
             L l;
             float v = rowVelocity(l, accA, accB, (const J*)jac);
-            if (v > 0.0f) {
-                v = 0.0f;
-            }
-            out[0] = v;
+            out[0] = (0.0f < v) ? 0.0f : v;
             out++;
             jac += 0x30;
             schema += schemaSize(schema);
@@ -685,16 +682,10 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             count += 2;
             L l0;
             float v0 = rowVelocity(l0, accA, accB, (const J*)jac);
-            if (v0 > 0.0f) {
-                v0 = 0.0f;
-            }
-            out[0] = v0;
+            out[0] = (0.0f < v0) ? 0.0f : v0;
             L l1;
             float v1 = rowVelocity(l1, accA, accB, (const J*)jac + 1);
-            if (v1 > 0.0f) {
-                v1 = 0.0f;
-            }
-            out[1] = v1;
+            out[1] = (0.0f < v1) ? 0.0f : v1;
             out += 2;
             jac += 0x60;
             schema += schemaSize(schema);
