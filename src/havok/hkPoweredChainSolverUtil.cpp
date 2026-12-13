@@ -695,3 +695,64 @@ extern "C" void fn_80291284(int row, hkPoweredChainLinearRow* linear, hkPoweredC
         }
     }
 }
+
+// One Jacobian pair of the powered chain (the angular parts of the two bodies). HYPOTHESIS: roles.
+struct hkPoweredChainVelocityJacobian {
+    hkVector4 m_angularA; // 0x00
+    hkVector4 m_angularB; // 0x10
+};
+// The chain solver's working data. HYPOTHESIS: names; only the members read here.
+struct hkPoweredChainRestoreInfo {
+    const hkVelocityAccumulator* m_bodyInfo;          // 0x00 HYPOTHESIS: the scale at 0x40 is the inverse dt
+    u8 unk04[0x10];                                   // 0x04
+    const hkPoweredChainVelocityJacobian* m_jacobians; // 0x14
+    const int* m_accumulatorOffsets;                  // 0x18
+    const char* m_accumulators;                       // 0x1c
+    u8 unk20[4];                                      // 0x20
+    hkPoweredChainMotorInput_80292B24* m_motors;      // 0x24
+};
+
+// hkPoweredChain_RestoreVelocityValue (map name): the velocity value of one motor axis rebuilt from the bodies'
+// velocities (the angular velocity minus the frame velocity at 0x50) projected on the axis's Jacobians.
+// TODO: clean up: raw member layouts.
+extern "C" void fn_80292B78(int row, int channel, const hkPoweredChainRestoreInfo* info,
+                            hkPoweredChainMotorOutput_80292B24* output) {
+    const hkVelocityAccumulator* accA =
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row]);
+    const hkVelocityAccumulator* accB =
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
+    const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
+    const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
+    // TODO: clean up: declared in the target's stack order.
+    hkVector4 sum;
+    hkVector4 velProjB;
+    hkVector4 velProjA;
+    hkVector4 velB;
+    hkVector4 velA;
+    hkVector4 vel;
+    hkVector4 projB;
+    hkVector4 projA;
+    hkVector4 diffB;
+    hkVector4 diffA;
+    hkVector4 diff;
+
+    diffA.setSub4(accA->m_angularVel, accA->unk50);
+    diffB.setSub4(accB->m_angularVel, accB->unk50);
+    projA.setMul4(diffA, jac.m_angularA);
+    projB.setMul4(diffB, jac.m_angularB);
+    hkReal e = motor.e;
+    hkReal d = motor.d;
+
+    velA = accA->unk50;
+    velB = accB->unk50;
+    velProjA.setMul4(velA, jac.m_angularA);
+    velProjB.setMul4(velB, jac.m_angularB);
+    vel.setAdd4(velProjA, velProjB);
+    vel.mul4(d * info->m_bodyInfo->unk40.x);
+
+    diff.setAdd4(projA, projB);
+    diff.mul4(e);
+
+    sum.setAdd4(vel, diff);
+    output[row].values[channel] = d * jac.m_angularB.w - (sum.z + (sum.x + sum.y));
+}
