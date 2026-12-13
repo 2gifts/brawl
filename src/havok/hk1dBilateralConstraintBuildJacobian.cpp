@@ -128,17 +128,46 @@ void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const
 
 static inline void hk1dLinearBilateralImpl(const hk1dLinearBilateralInfo& info, const hkConstraintQueryIn& in,
                                            hkConstraintQueryOut& out) {
-    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hkJacobianSchema* schema = out.m_jacobianSchemas;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_pivotA, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    // TODO: clean up: hk1Lin2AngSetJacobian and hk1Lin2AngGetDiag written out, so that all vector temporaries
+    // are locals of this inline function (that gives the target's stack slot order).
+    const hkVector4& dof = info.m_constrainedDofW;
+    hkReal tau = in.m_tau;
+    jac->m_linear0 = dof;
+    hkVector4 relA;
+    relA.setSub4(info.m_pivotA, bodyA->unk40);
+    hkVector4 relB;
+    relB.setSub4(info.m_pivotA, bodyB->unk40);
+    hkVector4 crossA;
+    crossA.setCross(relA, dof);
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = crossA;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
+    }
+    hkVector4 crossB;
+    crossB.setCross(dof, relB);
+    if (bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1] = crossB;
+    } else {
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
+    }
     // TODO: clean up: an unused pivot difference (pivotA - pivotA) the target computes and spills.
     hkVector4 unused;
+    hkVector4 a;
+    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    hkVector4 b;
+    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    hkSimdReal diag = a.z + (a.x + a.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
     unused.setSub4(info.m_pivotA, info.m_pivotA);
-    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
-    jac->m_angular[0].w = in.m_tau / diag;
+    jac->m_angular[0].w = tau / diag;
     hkVector4 sep;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
     jac->m_linear0.w = sep.dot3(info.m_constrainedDofW) * in.m_contactRhsScale;
