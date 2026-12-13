@@ -920,10 +920,6 @@ static inline void optimizeCapacity(hkInplaceArray<T, N>& array) {
     }
 }
 
-// hkSimulationIsland's connectivity check (fn_802EA2D0, isFullyConnected in hkSimulationIsland.o): fills the union
-// find with the island's entity graph and reports whether it is one group.
-extern "C" hkBool fn_802EA2D0(hkSimulationIsland* island, hkUnionFind& checkConnectivity);
-
 // The island an agent entry belongs to: the first body's island, or the second one's when the first is fixed.
 static inline hkSimulationIsland* islandOfAgentEntry(hkAgentNnEntry* entry) {
     hkLinkedCollidable* collA = entry->m_collidable[0];
@@ -952,7 +948,7 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
         int numEntities = island->m_entities.getSize();
         hkLocalArray<int> entityInfo(numEntities);
         hkUnionFind checkConnectivity(entityInfo, island->m_entities.getSize());
-        if (fn_802EA2D0(island, checkConnectivity)) {
+        if (island->isFullyConnected(checkConnectivity)) {
             continue;
         }
         numEntities = island->m_entities.getSize();
@@ -962,7 +958,9 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
         int sizeOfFirstIsland = sizeOfIslands[0];
 
         hkInplaceArray<hkSimulationIsland*, 32> newIslands;
-        u8 wasActive = island->m_flags27.m_active;
+        // TODO: clean up (match-only: the flag bits are copied into the hkBool unnormalised, as the target keeps them)
+        hkBool wasActive;
+        wasActive.m_bool = island->m_flags27.m_active;
         newIslands.pushBackUnchecked(island);
         for (int g = 1; g < sizeOfIslands.getSize(); g++) {
             hkSimulationIsland* newIsland = new hkSimulationIsland(world);
@@ -970,7 +968,7 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
             newIsland->m_flags.m_stateD = active;
             islands.pushBack(newIsland);
             newIsland->m_storageIndex = islands.getSize() - 1;
-            if (active && !(char)wasActive) {
+            if (active && wasActive == false) {
                 hkWorldOperationUtil::markIslandInactive(world, newIsland);
             }
             newIslands.pushBack(newIsland);

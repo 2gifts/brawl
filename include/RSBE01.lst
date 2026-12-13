@@ -9520,6 +9520,10 @@ CC008000:WGPIPE
 80328C78:__dt__16hkArray<6hkBool>Fv
 80328D04:__dt__21hkLocalArray<6hkBool>Fv
 80328DC0:__dt__29hkInplaceArray<P8hkEntity,64>Fv
+8032B668:__dt__43hkInplaceArray<22hkConstraintSchemaInfo,64>Fv
+8032B6FC:__dt__24hkLocalArray<P8hkEntity>Fv
+8032B7B8:__dt__42hkInplaceArray<P20hkConstraintInstance,64>Fv
+8032B848:__dt__43hkInplaceArray<22hkConstraintSchemaInfo,32>Fv
 8032B8DC:insertAt__19hkArray<P8hkEntity>FiRC19hkArray<P8hkEntity>
 8032BB7C:insertAt__19hkArray<P8hkEntity>FiRCP8hkEntity
 8032BBDC:__sinit_\hkContinuousSimulation_cpp

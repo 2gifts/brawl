@@ -270,6 +270,8 @@ struct Item { char pad[0x28]; Pair* pair; };
 struct Entry { Item* item; int x; float y; };
 struct Array { Entry* entries; int count; };
 // TODO: cleanup (shape from jj-link/brawl fn_80329E20)
+// never_inline: hkLs_localizedSolveToi calls it.
+extern "C" void fn_80329E20(Array* self, int* out, int n) __attribute__((never_inline));
 extern "C" void fn_80329E20(Array* self, int* out, int n) {
     Entry* e;
     for (int i = self->count - n; i < self->count; i++) {
@@ -680,7 +682,7 @@ static inline void hkSolverInfo_setTauAndDamping(hkSolverInfo& info, hkReal tau,
     info.m_invIntegrateVelocityFactor.setAll(info.m_dampDivTau);
 }
 
-// hkLs_localizedSolveToi (map name): solves the bodies touched by the event locally; non-zero when it gave up.
+// hkLs_localizedSolveToi (map name, defined below): solves the bodies touched by the event locally; 1 when nothing moved.
 // HYPOTHESIS: the parameter types.
 extern "C" int fn_8032A4F4(hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
                            hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
@@ -861,6 +863,8 @@ template <typename T> inline void swap(T& a, T& b) {
     b = t;
 }
 
+// never_inline: hkLs_localizedSolveToi calls it.
+extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) __attribute__((never_inline));
 extern "C" void fn_80329F48(Array* self, int* out, hkArray<u8>* entityState) {
     Entry* e;
     for (int i = *out; i < self->count; i++) {
@@ -881,6 +885,8 @@ struct hkLsSolverState {
 
 // hkLs_setAccumulatorVelocities: copies each entity's velocities into its solver accumulator; the angular velocity
 // is rotated into the accumulator's frame unless that frame is the identity. HYPOTHESIS: the parameter types.
+// never_inline: hkLs_localizedSolveToi calls it.
+extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities) __attribute__((never_inline));
 extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities) {
     for (int i = 0; i < entities.getSize(); i++) {
         hkEntity* entity = entities[i];
@@ -1227,4 +1233,248 @@ extern "C" void fn_80328E50(void* world, const hkToiEvent& event, hkReal rotateN
             toBeActivated.pushBackUnchecked(body[0]);
         }
     }
+}
+
+#include <havok/hkWorldAgentUtil.h>
+#include <havok/hkSolver.h>
+
+// One entry per constraint handed to the solver (12 bytes; same declaration as in hkConstraintSolverSetup.cpp).
+struct hkConstraintSchemaInfo {
+    hkConstraintInstance* m_constraint; // 0x00
+    void* m_schema;                     // 0x04
+    hkReal m_allowedPenetrationDepth;   // 0x08
+};
+
+// The two answers of the TOI resource manager the local solver asks (slots 0x14 and 0x18; 2 means give up and back
+// step the island). HYPOTHESIS: the parameter (the violated constraints) and the return type; the header declares
+// the slots after the map names, without parameters.
+struct hkLsToiResourceMgrView : hkReferencedObject {
+    virtual int slot10();
+    virtual int cannotSolve(hkArray<hkConstraintSchemaInfo>& violatedConstraints); // 0x14
+    virtual int resourcesDepleted();                                               // 0x18
+};
+
+// hkSolver's solve over the regions of the solver resources (hkSolver.o). HYPOTHESIS: the parameter types.
+extern "C" void fn_802987AC(const hkSolverInfo* info, char* a, char* b, char* c, char* d);
+// hkConstraintSolverSetup::internalIsMemoryOkForNewAccumulators (hkConstraintSolverSetup.o).
+extern "C" hkBool fn_802E09D8(hkConstraintSolverResources& s, hkEntity** entities, int numEntities);
+// hkConstraintSolverSetup.o: resets the solver's result region (1: keep the current results). HYPOTHESIS: the role.
+extern "C" void fn_802E0D84(hkConstraintSolverResources& s, int arg);
+
+// hkLs_toiCheckFinalValidityOfCriticalConstraints (fn_8032A36C, above, declared there with other types): whether
+// the forced constraints hold; the violated ones are appended to the last argument when given.
+typedef hkBool (*hkLs_toiCheckFinalValidityFunc)(hkConstraintSolverResources* s,
+                                                 hkArray<hkConstraintSchemaInfo>* constraintStatus,
+                                                 hkProcessCollisionInput* input,
+                                                 hkArray<hkConstraintSchemaInfo>* violatedConstraints);
+#define hkLs_toiCheckFinalValidityOfCriticalConstraints ((hkLs_toiCheckFinalValidityFunc)jj_fn_8032A36C::fn_8032A36C)
+
+// Puts the transform of the motion state at the end of its swept transform.
+static inline void hkLs_setTransformAtT1(hkMotionState& ms) {
+    ms.m_transform.m_rotation.set(ms.m_sweptTransform.m_rotation1);
+    hkVector4 centerShift;
+    centerShift._setRotatedDir(ms.m_transform.m_rotation, ms.m_sweptTransform.m_centerOfMassLocal);
+    ms.m_transform.m_translation.setSub4(ms.m_sweptTransform.m_centerOfMass1, centerShift);
+}
+
+// hkLs_localizedSolveToi (map name): the contact manager of the event picks the bodies to activate; when it picks
+// none the two bodies are put at the end of the step and 1 is returned. Otherwise the system to solve grows round
+// by round (entities and constraints touched by the activated bodies, checked against the resource limits) and is
+// solved; the forced constraints are solved again until they hold. The bodies that moved are integrated over the
+// rest of the step and returned in activatedEntities. Gives up (backsteps the whole island, 0) when the resource
+// manager says so. HYPOTHESIS: the parameter types and the state values (2: picked, 1: touched, 8: activated).
+// TODO: draft (98.9%: register numbers in the round loop).
+extern "C" int fn_8032A4F4(hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
+                           hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
+                           hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState) {
+    hkInplaceArray<hkConstraintSchemaInfo, 64> constraintStatus;
+    hkEntity* firstActivated[2];
+    int numCheckedConstraints = 0;
+    hkSimulationIsland* island;
+    if (((hkEntity*)event.unk04[0])->isFixed() == false) {
+        island = ((hkEntity*)event.unk04[0])->m_simulationIsland;
+    } else {
+        island = ((hkEntity*)event.unk04[1])->m_simulationIsland;
+    }
+
+    HK_TIMER_SPLIT_LIST("2BodyCollide");
+    hkLocalArray<hkEntity*> entities(island->m_entities.getSize());
+    // TODO: clean up (match-only: the const view keeps the test from sharing the entity load with the push)
+    if (((hkEntity*)((const hkToiEvent&)event).unk04[0])->isFixed() == false) {
+        entities.pushBackUnchecked((hkEntity*)event.unk04[0]);
+        hkMotionState& ms = ((hkEntity*)event.unk04[0])->m_motion.m_motionState;
+        hkSweptTransformUtil::lerp2(ms.m_sweptTransform, event.unk00, ms.m_transform);
+        entityState[((hkEntity*)event.unk04[0])->m_storageIndex] = 2;
+    }
+    if (((hkEntity*)((const hkToiEvent&)event).unk04[1])->isFixed() == false) {
+        entities.pushBackUnchecked((hkEntity*)event.unk04[1]);
+        hkMotionState& ms = ((hkEntity*)event.unk04[1])->m_motion.m_motionState;
+        hkSweptTransformUtil::lerp2(ms.m_sweptTransform, event.unk00, ms.m_transform);
+        entityState[((hkEntity*)event.unk04[1])->m_storageIndex] = 2;
+    }
+
+    hkInplaceArray<hkEntity*, 64> toBeActivated;
+    ((hkContactMgr*)event.unk18)->processToi(&event, world->m_toiCollisionResponseRotateNormal, &toBeActivated);
+    if (toBeActivated.getSize() == 0) {
+        if (((hkEntity*)event.unk04[0])->isFixed() == false) {
+            hkLs_setTransformAtT1(((hkEntity*)event.unk04[0])->m_motion.m_motionState);
+        }
+        if (((hkEntity*)event.unk04[1])->isFixed() == false) {
+            hkLs_setTransformAtT1(((hkEntity*)event.unk04[1])->m_motion.m_motionState);
+        }
+        return 1;
+    }
+
+    firstActivated[0] = toBeActivated[0];
+    firstActivated[1] = toBeActivated.getSize() > 1 ? toBeActivated[1] : 0;
+
+    hkSolver::hkSolveUpload();
+    hkConstraintSolverSetup::internalAddAccumulators(solverResources, entities.begin(), entities.getSize());
+
+    hkInplaceArray<hkEntity*, 64> newEntities;
+    int numRounds = toiResources.unk10;
+    hkInplaceArray<hkConstraintInstance*, 64> newConstraints;
+    hkBool firstRound = true;
+    for (; numRounds > 0; numRounds--) {
+        do {
+            HK_TIMER_SPLIT_LIST("ExpandSystem");
+            newConstraints.clear();
+            newEntities.clear();
+            int firstUnchecked = numCheckedConstraints;
+            if (firstRound == false) {
+                if (firstUnchecked >= constraintStatus.getSize()) {
+                    break;
+                }
+                toBeActivated.clear();
+                fn_8032961C((hkLsToiContext*)&solverResources, (int)world->m_collisionInput,
+                            (hkArray<hkLsConstraintEntry>&)constraintStatus, &firstUnchecked, toiResources.unk00,
+                            (hkArray<u8>*)&entityState, entities, toBeActivated);
+                if (toBeActivated.getSize() == 0) {
+                    break;
+                }
+            }
+            fn_80329A50(*world->m_collisionInput, toiResources.unk00, toBeActivated, (hkArray<u8>*)&entityState,
+                        newEntities, newConstraints, event.unk00);
+            firstRound = false;
+
+            HK_TIMER_SPLIT_LIST("buildAcc+Jac");
+            // TODO: clean up (match-only: four flags, each set when the check before it passed)
+            int tooMuch = 1;
+            int tooMany = 1;
+            int tooMany2 = 1;
+            int tooMany3 = 1;
+            if (fn_802E09D8(solverResources, newEntities.begin(), newEntities.getSize())) {
+                if (hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(
+                        solverResources, newConstraints.begin(), newConstraints.getSize())) {
+                    tooMuch = 0;
+                }
+            }
+            if (!tooMuch && toiResources.unk0C >= constraintStatus.getSize() + newConstraints.getSize()) {
+                tooMany = 0;
+            }
+            if (!tooMany && toiResources.unk04 >= activatedEntities.getSize() + entities.getSize() + newEntities.getSize()) {
+                tooMany2 = 0;
+            }
+            if (!tooMany2 && toiResources.unk08 >= activatedEntities.getSize() + toBeActivated.getSize()) {
+                tooMany3 = 0;
+            }
+            if (tooMany3) {
+                for (int i = 0; i < toBeActivated.getSize(); i++) {
+                    entityState[toBeActivated[i]->m_storageIndex] = 2;
+                }
+                for (int i = 0; i < newEntities.getSize(); i++) {
+                    entityState[newEntities[i]->m_storageIndex] = 1;
+                }
+                if (((hkLsToiResourceMgrView*)toiResourceMgr)->resourcesDepleted() != 2) {
+                    break;
+                }
+                HK_TIMER_SPLIT_LIST("Backstep");
+                fn_8032A0EC(island, (hkArray<u8>*)&entityState, activatedEntities, event.unk00);
+                HK_TIMER_SPLIT_LIST("InvalidTIMs");
+                for (int i = 0; i < activatedEntities.getSize(); i++) {
+                    hkWorldAgentUtil::invalidateTim(activatedEntities[i], *world->m_collisionInput);
+                }
+                activatedEntities.clear();
+                return 0;
+            }
+
+            hkConstraintSolverSetup::internalAddAccumulators(solverResources, newEntities.begin(),
+                                                             newEntities.getSize());
+            hkConstraintSolverSetup::internalAddJacobianElements(solverResources, newConstraints.begin(),
+                                                                 newConstraints.getSize(), constraintStatus);
+            numCheckedConstraints = firstUnchecked;
+            for (int i = 0; i < entities.getSize(); i++) {
+                if (entityState[entities[i]->m_storageIndex] == 8) {
+                    entities.removeAt(i);
+                    i--;
+                }
+            }
+            activatedEntities.insertAt(activatedEntities.getSize(), toBeActivated);
+            entities.reserveSmart(entities.getSize() + newEntities.getSize());
+            for (int i = 0; i < newEntities.getSize(); i++) {
+                if ((hkMotion::MotionType)newEntities[i]->getMotion()->m_type != hkMotion::MOTION_KEYFRAMED) {
+                    entities.pushBackUnchecked(newEntities[i]);
+                }
+            }
+            jj_fn_80329E20::fn_80329E20((jj_fn_80329E20::Array*)&constraintStatus, &numCheckedConstraints,
+                                        newConstraints.getSize());
+            fn_80329F48_types::fn_80329F48((fn_80329F48_types::Array*)&constraintStatus, &numCheckedConstraints,
+                                           (hkArray<u8>*)&entityState);
+            fn_802E0D84(solverResources, 1);
+        } while (newConstraints.getSize() != 0 || newEntities.getSize() != 0);
+        HK_TIMER_SPLIT_LIST("Solver");
+        fn_802E0D84(solverResources, 0);
+    }
+
+    HK_TIMER_SPLIT_LIST("ForcedConstr");
+    if (solverResources.m_region5Begin != solverResources.m_region5Cursor) {
+        fn_8032A008((hkLsSolverState*)&solverResources, entities);
+        hkBool ok = hkLs_toiCheckFinalValidityOfCriticalConstraints(&solverResources, &constraintStatus, world->m_collisionInput, 0);
+        if (ok == false) {
+            int n = toiResources.unk14;
+            while (ok == false && --n >= 0) {
+                fn_802987AC(solverResources.m_solverInfo, solverResources.m_region5Begin,
+                            solverResources.m_region0Begin, solverResources.m_region2Begin,
+                            solverResources.m_region3Begin);
+                fn_8032A008((hkLsSolverState*)&solverResources, entities);
+                ok = hkLs_toiCheckFinalValidityOfCriticalConstraints(&solverResources, &constraintStatus, world->m_collisionInput, 0);
+            }
+            if (ok == false) {
+                hkInplaceArray<hkConstraintSchemaInfo, 32> violated;
+                hkLs_toiCheckFinalValidityOfCriticalConstraints(&solverResources, &constraintStatus, world->m_collisionInput, &violated);
+                if (((hkLsToiResourceMgrView*)toiResourceMgr)->cannotSolve(violated) == 2) {
+                    HK_TIMER_SPLIT_LIST("Backstep");
+                    fn_8032A0EC(island, (hkArray<u8>*)&entityState, activatedEntities, event.unk00);
+                    HK_TIMER_SPLIT_LIST("InvalidTims");
+                    for (int i = 0; i < activatedEntities.getSize(); i++) {
+                        hkWorldAgentUtil::invalidateTim(activatedEntities[i], *world->m_collisionInput);
+                    }
+                    activatedEntities.clear();
+                    return 0;
+                }
+            }
+        }
+    }
+
+    if (activatedEntities.getSize() == 0) {
+        activatedEntities.insertAt(0, firstActivated[0]);
+        entityState[activatedEntities[0]->m_storageIndex] = 8;
+        if (firstActivated[1]) {
+            activatedEntities.insertAt(1, firstActivated[1]);
+            entityState[activatedEntities[1]->m_storageIndex] = 8;
+        }
+    }
+
+    HK_TIMER_SPLIT_LIST("IntegMotions");
+    for (int i = 0; i < activatedEntities.getSize(); i++) {
+        hkSweptTransformUtil::backStepMotionState(event.unk00, activatedEntities[i]->m_motion.m_motionState);
+    }
+    ((hkConstraintSolverSetup*)solverResources.m_stepInfo)
+        ->oneStepIntegrate(activatedEntities.begin(), activatedEntities.getSize(), (u8*)solverResources.m_region0Begin);
+    jj_fn_8032A22C::fn_8032A22C((jj_fn_8032A22C::Container*)island, (jj_fn_8032A22C::Flags*)&entityState);
+    HK_TIMER_SPLIT_LIST("InvalidTims");
+    for (int i = 0; i < activatedEntities.getSize(); i++) {
+        hkWorldAgentUtil::invalidateTim(activatedEntities[i], *world->m_collisionInput);
+    }
+    return 0;
 }
