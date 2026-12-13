@@ -311,8 +311,8 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
                 temps += *(int*)(schema + 4) * 3;
             }
             int n = *(int*)(schema + 4);
-            schema += schemaSize(schema);
             jac = jac + n * 3 * 0x30 + n * 0x90 + (n + 1) * 0x10;
+            schema += schemaSize(schema);
             break;
         }
         case 24: {
@@ -408,8 +408,8 @@ struct L { V angularA, linear, angularB; };
 
 // Map name hkSolverExport__integrateRhsPair: integrateRhs for two consecutive 1Lin2Ang rows.
 static inline float integrateRow(L& l, const B* a, const B* b, const J* j, float fa, float fb) {
-    l.angularA.x = a->angular.x * j->angularA.x;
     l.angularA.y = a->angular.y * j->angularA.y;
+    l.angularA.x = a->angular.x * j->angularA.x;
     l.angularA.z = a->angular.z * j->angularA.z;
     l.angularA.w = a->angular.w * j->angularA.w;
     l.linear.x = a->linear.x - b->linear.x;
@@ -467,12 +467,12 @@ extern "C" float fn_802A0088(const B* a, const B* b, const J* j, float fa, float
     l.angularA.x = a->angular.x * j->angularA.x;
     l.angularA.y = a->angular.y * j->angularA.y;
     l.angularA.z = a->angular.z * j->angularA.z;
-    l.angularA.w = a->angular.w * j->angularA.w;
     l.linear.x *= j->linear.x;
+    l.angularA.w = a->angular.w * j->angularA.w;
     l.linear.y *= j->linear.y;
     l.linear.z *= j->linear.z;
-    l.linear.w *= j->linear.w;
     l.angularA.x += l.angularB.x;
+    l.linear.w *= j->linear.w;
     l.angularA.y += l.angularB.y;
     l.angularA.z += l.angularB.z;
     l.angularA.w += l.angularB.w;
@@ -498,8 +498,8 @@ extern "C" float fn_802A021C(const B* a, const B* b, const J* j, float fa, float
     V sum;
     V tb;
     sum.x = a->angular.x * j->angularA.x;
-    sum.y = a->angular.y * j->angularA.y;
     sum.z = a->angular.z * j->angularA.z;
+    sum.y = a->angular.y * j->angularA.y;
     sum.w = a->angular.w * j->angularA.w;
     tb.x = b->angular.x * j->angularB.x;
     tb.y = b->angular.y * j->angularB.y;

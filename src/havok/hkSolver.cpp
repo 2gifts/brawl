@@ -1262,8 +1262,8 @@ static inline void hkSolver_linearDotRef(hkVector4& out, const hkVector4& la, co
     hkVector4 d;
     hkVector4 pa;
     hkVector4 pb;
-    d.setSub4(la, lb);
     pa.setMul4(aa, jac[1]);
+    d.setSub4(la, lb);
     pb.setMul4(ab, jac[2]);
     d.setMul4(d, jac[0]);
     pa.add4(pb);
