@@ -31,7 +31,9 @@ struct hkThreadMemory {
 
     // Bytes the stack area can still hand out, less 16 for the rounding of a request.
     // HYPOTHESIS: the name and the reason for the 16 (hkSimulation::integrate compares its memory need with it).
-    int getAvailableStackSize() const { return (int)(m_stackEnd - m_stackTop) - 16; }
+    // HYPOTHESIS: not const; a const method kept MWCC from sharing the stack loads with the inlined allocateStack in
+    // hkConstraintSolverSetup::solve (the target loads top/end once).
+    int getAvailableStackSize() { return (int)(m_stackEnd - m_stackTop) - 16; }
 
     void addReference();
     void removeReference();
