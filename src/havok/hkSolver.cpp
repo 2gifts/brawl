@@ -1549,8 +1549,8 @@ extern "C" void fn_80297B4C(const hkSolverInfo& info, hkSolverStepTemp& temp, u8
 static inline void hkSolver_angularDot(hkVector4& out, hkVector4 sa, hkVector4 sb, const hkVector4* angular) {
     hkVector4 qa;
     hkVector4 qb;
-    qb.setMul4(sb, angular[1]);
     qa.setMul4(sa, angular[0]);
+    qb.setMul4(sb, angular[1]);
     out.setAdd4(qa, qb);
 }
 
