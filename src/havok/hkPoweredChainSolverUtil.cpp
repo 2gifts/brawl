@@ -926,3 +926,180 @@ extern "C" void fn_80290594(const hkPoweredChainBuildJacobianParams* params, con
     out.m_jacobians = (hkJacobianElement*)((char*)(hkJacobianElement*)out.m_jacobians + matrixSize + (n + 1) * 32 + n * 32);
     out.m_jacobianSchemas = (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas + (schema->m_tag & 0xffff));
 }
+
+// hkPoweredChain_ScanAndEnableMotors (map name): walks the chain from the last constraint down, rebuilding each
+// constraint's velocity from the LU blocks (the transposed off-diagonal block of the constraint before it, or the
+// identity at the first one, and the 0x240 / 0x300 blocks times the two following velocities). Every motor axis
+// held at a limit (state 1 = minimum, 3 = maximum) whose velocity has come back inside the limit's velocity
+// value is a candidate; the one farthest inside is enabled again (state 0).
+// HYPOTHESIS: the block and state meanings. TODO: clean up: give the chain and its blocks real structs.
+namespace hkPoweredChainScanEnable {
+struct Vec8 {
+    hkVector4 m_lin;
+    hkVector4 m_ang;
+} __attribute__((aligned(16)));
+struct M3 {
+    hkVector4 m_col0;
+    hkVector4 m_col1;
+    hkVector4 m_col2;
+    M3() {}
+    void setZero() {
+        hkVector4 zero;
+        zero.setZero4();
+        m_col0 = zero;
+        m_col1 = zero;
+        m_col2 = zero;
+    }
+    void setIdentity() {
+        setZero();
+        hkReal one = 1.0f;
+        m_col0.x = one;
+        m_col1.y = one;
+        m_col2.z = one;
+    }
+};
+struct M6 {
+    M3 m_m[4];
+    M6() {}
+};
+struct Entry {
+    u8 unk000[0x180];
+    hkMatrix6 m_block180; // 0x180
+    hkMatrix6 m_block240; // 0x240
+    hkMatrix6 m_block300; // 0x300
+};
+struct Chain {
+    const hkVelocityAccumulator* m_bodyInfo;           // 0x00
+    int m_numConstraints;                              // 0x04
+    u8 unk08[0x14 - 0x08];                             // 0x08
+    const hkPoweredChainVelocityJacobian* m_jacobians; // 0x14
+    const int* m_accumulatorOffsets;                   // 0x18
+    const char* m_accumulators;                        // 0x1c
+    Entry* m_entries;                                  // 0x20
+    hkPoweredChainMotorInput_80292B24* m_motors;       // 0x24
+    Vec8* m_velocities;                                // 0x28 (entry i + 1 belongs to constraint i)
+};
+
+// The motor axis' velocity value, as hkPoweredChain_RestoreVelocityValue computes it.
+static inline hkReal velocityValue(int row, int channel, const Chain* info) {
+    const hkVelocityAccumulator* accA =
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row]);
+    const hkVelocityAccumulator* accB =
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
+    const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
+    const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
+    hkVector4 sum;
+    hkVector4 velProjB;
+    hkVector4 velProjA;
+    hkVector4 velB;
+    hkVector4 velA;
+    hkVector4 vel;
+    hkVector4 projB;
+    hkVector4 projA;
+    hkVector4 diffB;
+    hkVector4 diffA;
+    hkVector4 diff;
+
+    diffA.setSub4(accA->m_angularVel, accA->unk50);
+    diffB.setSub4(accB->m_angularVel, accB->unk50);
+    projA.setMul4(diffA, jac.m_angularA);
+    projB.setMul4(diffB, jac.m_angularB);
+    hkReal e = motor.e;
+    hkReal d = motor.d;
+
+    velA = accA->unk50;
+    velB = accB->unk50;
+    velProjA.setMul4(velA, jac.m_angularA);
+    velProjB.setMul4(velB, jac.m_angularB);
+    vel.setAdd4(velProjA, velProjB);
+    vel.mul4(d * info->m_bodyInfo->unk40.x);
+
+    diff.setAdd4(projA, projB);
+    diff.mul4(e);
+
+    sum.setAdd4(vel, diff);
+    return d * jac.m_angularB.w - (sum.z + (sum.x + sum.y));
+}
+
+extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
+    hkReal best = 0.0f;
+    int bestConstraint = -1;
+    int bestAxis = -1;
+    const Vec8* velocities = chain->m_velocities + 1;
+    Vec8 next2;
+    Vec8 next;
+    Vec8 cur;
+    next2.m_lin.setZero4();
+    next2.m_ang.setZero4();
+    next.m_lin.setZero4();
+    next.m_ang.setZero4();
+    cur.m_lin.setZero4();
+    cur.m_ang.setZero4();
+    {
+        Vec8 prod;
+        hkMatrix6SetMulV(*(hkVector8*)&prod, chain->m_entries[chain->m_numConstraints - 1].m_block180,
+                         *(const hkVector8*)&cur);
+        const Vec8& vel = velocities[chain->m_numConstraints - 1];
+        cur.m_lin.setSub4(vel.m_lin, prod.m_lin);
+        cur.m_ang.setSub4(vel.m_ang, prod.m_ang);
+    }
+    for (int i = chain->m_numConstraints - 1; i >= 0; i--) {
+        int prev = i - 1;
+        next2 = next;
+        next = cur;
+        // TODO: clean up: the target sign-extends the index as a short.
+        Entry* prevEntry = &chain->m_entries[(short)prev];
+        if (prev >= 0) {
+            Vec8 prod;
+            hkMatrix6SetMulV(*(hkVector8*)&prod, prevEntry->m_block180, *(const hkVector8*)&cur);
+            const Vec8& vel = velocities[prev];
+            cur.m_lin.setSub4(vel.m_lin, prod.m_lin);
+            cur.m_ang.setSub4(vel.m_ang, prod.m_ang);
+        } else {
+            cur.m_lin.setZero4();
+            cur.m_ang.setZero4();
+        }
+        M6 m;
+        if (prev >= 0) {
+            hkMatrix6SetTranspose(*(hkMatrix6*)&m, prevEntry->m_block300);
+        } else {
+            m.m_m[0].setIdentity();
+            m.m_m[1].setZero();
+            m.m_m[2].setZero();
+            m.m_m[3].setIdentity();
+        }
+        Vec8 sum;
+        Vec8 prod;
+        hkMatrix6SetMulV(*(hkVector8*)&sum, *(const hkMatrix6*)&m, *(const hkVector8*)&cur);
+        hkMatrix6SetMulV(*(hkVector8*)&prod, prevEntry[1].m_block240, *(const hkVector8*)&next);
+        sum.m_lin.add4(prod.m_lin);
+        sum.m_ang.add4(prod.m_ang);
+        hkMatrix6SetMulV(*(hkVector8*)&prod, prevEntry[1].m_block300, *(const hkVector8*)&next2);
+        sum.m_lin.add4(prod.m_lin);
+        sum.m_ang.add4(prod.m_ang);
+        for (int j = 0; j < 3; j++) {
+            int state = ((int)chain->m_motors[i].flags >> (j * 2)) & 3;
+            if (state == 3 || state == 1) {
+                hkReal value = velocityValue(i, j, chain);
+                hkReal v = (&sum.m_ang.x)[j];
+                if ((state == 3 && v <= value) || (state == 1 && v >= value)) {
+                    hkReal d = __fabs(v - value);
+                    if (d > best) {
+                        best = d;
+                        bestConstraint = i;
+                        bestAxis = j;
+                    }
+                }
+            }
+        }
+    }
+    if (bestConstraint >= 0) {
+        hkPoweredChainMotorInput_80292B24* motor = &chain->m_motors[bestConstraint];
+        int state = 0;
+        int shift = bestAxis * 2;
+        motor->flags = (u8)((motor->flags & (u8)~(3 << shift)) | (u8)((state & 3) << shift));
+        *constraintOut = bestConstraint;
+        *axisOut = bestAxis;
+    }
+}
+} // namespace hkPoweredChainScanEnable
