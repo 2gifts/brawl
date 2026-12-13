@@ -53,8 +53,8 @@ static inline void hkCapsuleTriangleAgent3_calcContacts(const hkCdBody& bodyA, c
     hkVector4 triPoints[3];
     const hkVector4* triVerts = &triB->m_vertexA;
     hkVector4Util_transformPoints(bodyB.getTransform(), triVerts, 3, triPoints);
-    hkReal rA = capsA->m_radius;
     hkReal rB = triB->m_radius;
+    hkReal rA = capsA->m_radius;
     hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, cache, HK_REAL_MAX, searchManifold, points);
 }
 
@@ -125,9 +125,24 @@ void hkCapsuleTriangleAgent3::destroy(hkAgentEntry* entry, void* agentData, hkCo
 // The separating normal is the normal of the closer of the two contacts.
 void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentData, hkVector4& separatingNormalOut) {
     hkCapsuleTriangleAgent3Data* data = (hkCapsuleTriangleAgent3Data*)agentData;
-    hkContactPoint points[2];
-    hkCapsuleTriangleAgent3_calcContacts(*input.m_bodyA, *input.m_bodyB, data->m_triangleCache, 0, points);
-    if (points[0].m_normal.w < points[1].m_normal.w) {
+    hkContactPoint points[3];
+    const hkCdBody& bodyA = *input.m_bodyA; const hkCdBody& bodyB = *input.m_bodyB;
+    int dummy __attribute__((aligned(16))) = 0;
+    const hkTransform& tA = bodyA.getTransform();
+    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
+    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
+    hkVector4 capsPoints[2];
+    hkVector4Util_transformPoints(tA, &capsA->m_vertexA, 2, capsPoints);
+    hkVector4 triPoints[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkVector4Util_transformPoints(bodyB.getTransform(), triVerts, 3, triPoints);
+    hkReal rB = triB->m_radius;
+    hkReal rA = capsA->m_radius;
+    hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, data->m_triangleCache, HK_REAL_MAX, 0, points);
+
+    hkReal d0 = points[0].m_normal.w;
+    hkReal d1 = points[1].m_normal.w;
+    if (d0 < d1) {
         separatingNormalOut = points[0].m_normal;
     } else {
         separatingNormalOut = points[1].m_normal;
@@ -144,9 +159,23 @@ void* hkCapsuleTriangleAgent3::process(const hkAgent3ProcessInput& input, hkAgen
     hkCapsuleTriangleAgent3Data* data = (hkCapsuleTriangleAgent3Data*)agentData;
     int numPoints = 0;
     hkContactPoint points[3];
-    hkCapsuleTriangleAgent3_calcContacts(*input.m_bodyA, *input.m_bodyB, data->m_triangleCache, 1, points);
+    const hkCdBody& bodyA = *input.m_bodyA; const hkCdBody& bodyB = *input.m_bodyB;
+    int dummy __attribute__((aligned(16))) = 0;
+    const hkTransform& tA = bodyA.getTransform();
+    const hkCapsuleShape* capsA = (const hkCapsuleShape*)bodyA.getShape();
+    const hkTriangleShape* triB = (const hkTriangleShape*)bodyB.getShape();
+    hkVector4 capsPoints[2];
+    hkVector4Util_transformPoints(tA, &capsA->m_vertexA, 2, capsPoints);
+    hkVector4 triPoints[3];
+    const hkVector4* triVerts = &triB->m_vertexA;
+    hkVector4Util_transformPoints(bodyB.getTransform(), triVerts, 3, triPoints);
+    hkReal rA = capsA->m_radius;
+    hkReal rB = triB->m_radius;
+    hkCollideCapsuleUtilCapsVsTri(capsPoints, rA, triPoints, rB, data->m_triangleCache, HK_REAL_MAX, 1, points);
     int closest;
-    if (points[0].m_normal.w < points[1].m_normal.w) {
+    hkReal d0 = points[0].m_normal.w;
+    hkReal d1 = points[1].m_normal.w;
+    if (d0 < d1) {
         *separatingNormal = points[0].m_normal;
         closest = 0;
     } else {
@@ -174,8 +203,10 @@ void* hkCapsuleTriangleAgent3::process(const hkAgent3ProcessInput& input, hkAgen
             ADD_POINT:
                 hkProcessCdPoint& point = *output.m_firstFreeContactPoint++;
                 numPoints++;
-                point.m_contact.m_position = points[i].m_position;
-                point.m_contact.m_normal = points[i].m_normal;
+                const hkVector4& pos = points[i].m_position;
+                const hkVector4& nrm = points[i].m_normal;
+                point.m_contact.m_position = pos;
+                point.m_contact.m_normal = nrm;
                 point.m_contactPointId = id;
                 if (i == closest && output.m_potentialContacts) {
                     *output.m_potentialContacts->m_firstFreeRepresentativeContact++ = &point;
