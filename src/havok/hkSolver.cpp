@@ -1718,8 +1718,8 @@ extern "C" void fn_8029C5D4(const hkSolverInfo& info, void* temp, void* unk, hkV
     db.y *= j2.y;
     db.z *= j2.z;
     a->m_linearVel.x += la.x;
-    db.w *= j2.w;
     a->m_linearVel.y += la.y;
+    db.w *= j2.w;
     a->m_linearVel.z += la.z;
     b->m_linearVel.x -= lb.x;
     b->m_linearVel.y -= lb.y;
