@@ -97,13 +97,20 @@ struct hkBoxBoxCollisionDetection {
     int checkIntersection(const hkVector4& tolerance);
     void setvdProj(const hkRotation& bRa, int i, int j, hkVector4& out);
     int findClosestPoint(hkBoxBoxManifold& manifold, hkFeatureContactPoint& fcp, hkFeaturePointCache& cache);
-    int addPoint(hkBoxBoxManifold& manifold, hkFeaturePointCache& cache, hkFeatureContactPoint& fcp);
+    // Adds the closest-feature point to the manifold and to the contact manager (inline: the tryToAddPoint* functions
+    // and addAdditionalEdgeHelper expand it; calcManifold calls the out-of-line copy).
+    int addPoint(hkBoxBoxManifold& manifold, const hkFeaturePointCache& cache, hkFeatureContactPoint& fcp);
     void findAdditionalManifoldPoints(hkBoxBoxManifold& manifold, hkFeatureContactPoint fcp);
+    // Vertex-face tests of the manifold refresh and the face point search (inline). HYPOTHESIS: the names.
+    hkBool checkPointFaceA(hkFeaturePointCache& cache, int featureA, int featureB);
+    hkBool checkPointFaceB(hkFeaturePointCache& cache, int featureA, int featureB);
     void tryToAddPointFaceA(hkBoxBoxManifold& manifold, hkFeatureContactPoint fcp, u16 planeMask, hkReal minDist);
     void tryToAddPointFaceB(hkBoxBoxManifold& manifold, hkFeatureContactPoint fcp, u16 planeMask, hkReal minDist);
     void tryToAddPointOnEdge(hkBoxBoxManifold& manifold, int edgeA, int edgeB, int nextA, int nextB,
                              const hkVector4& normalA, const hkVector4& normalB, hkReal minDist);
-    void addAdditionalEdgeHelper(hkBoxBoxManifold& manifold, hkFeatureContactPoint& fcp, hkReal minDist);
+    // Adds the edge-edge point of fcp's two edges (inlines addPoint). BYTES: never inlined into tryToAddPointOnEdge.
+    void addAdditionalEdgeHelper(hkBoxBoxManifold& manifold, hkFeatureContactPoint& fcp, hkReal minDist)
+        __attribute__((never_inline));
     hkBool calculateClosestPoint(hkContactPoint& contact);
     hkBool isValidEdgeEdge(hkFeaturePointCache& cache);
     void checkCompleteness(hkBoxBoxManifold& manifold, int planeMaskA, int planeMaskB);
