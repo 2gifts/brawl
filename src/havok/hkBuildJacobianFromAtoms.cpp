@@ -161,24 +161,6 @@ struct hk1dAngularLimitSchemaData {
 // The angular limit row: both angular parts from the limited axis, the limits and the current angle scaled by
 // the negative rhs factor. Inlined into hk1dAngularLimitBuildJacobian; _hk1dAngularLimitBuildJacobian is its
 // out-of-line copy.
-// The angular limit row's helpers (their temporaries get the target's stack slots and schedule).
-// HYPOTHESIS: Havok's split; hkAngLimitDiagBA is hkGetAngularDiag with the B product first.
-static inline void hkAngLimitSetNegRotated(hkVector4& dst, const hkVelocityAccumulator* body, const hkVector4& dof) {
-    hkVector4 neg;
-    neg.setNeg4(dof);
-    dst._setRotatedDir(hkCoreFromWorld(body), neg);
-}
-static inline hkSimdReal hkAngLimitDiagBA(const hkVector4& angA, const hkVector4& angB, const hkVelocityAccumulator* bodyA,
-                                       const hkVelocityAccumulator* bodyB) {
-    hkVector4 b;
-    b.setMul4(angB, angB);
-    hkVector4 a;
-    a.setMul4(angA, angA);
-    a.setMul4(a, bodyA->unk30);
-    b.setMul4(b, bodyB->unk30);
-    a.add4(b);
-    return a.z + (a.x + a.y);
-}
 static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
                                          hkConstraintQueryOut& out) {
     hk2AngJacobianRow* jac = (hk2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
@@ -194,9 +176,9 @@ static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const
     if (bodyB->m_matrixIsIdentity) {
         jac->m_angular[1].setNeg4(info.m_constrainedDofW);
     } else {
-        hkAngLimitSetNegRotated(jac->m_angular[1], bodyB, info.m_constrainedDofW);
+        hkSetNegRotatedDir(jac->m_angular[1], bodyB, info.m_constrainedDofW);
     }
-    hkSimdReal diag = hkAngLimitDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
     jac->getInvJacDiag() = tau / diag;
     hkReal factor = -in.m_builderParam;
     schema->m_tag = 0x0B0A0010;

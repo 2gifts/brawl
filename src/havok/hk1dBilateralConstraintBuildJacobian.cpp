@@ -107,12 +107,10 @@ void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const
         if (bodyB->m_matrixIsIdentity) {
             jac->m_angular[1].setNeg4(*dof);
         } else {
-            hkVector4 neg;
-            neg.setNeg4(*dof);
-            jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
+            hkSetNegRotatedDir(jac->m_angular[1], bodyB, *dof);
         }
         dof++;
-        hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+        hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
         jac->getInvJacDiag() = 1.0f / diag;
         schema->m_tag = 0x0A0A000C;
         schema->m_maxFrictionTorque = info.m_maxFrictionTorque * in.unk04;

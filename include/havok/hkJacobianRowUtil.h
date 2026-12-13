@@ -33,6 +33,27 @@ static inline hkSimdReal hkGetAngularDiag(const hkVector4& angA, const hkVector4
     return a.z + (a.x + a.y);
 }
 
+// The same diagonal with the B product formed first, as the angular limit and angular friction rows inline it
+// (the temporaries' stack slots and schedule follow). HYPOTHESIS: a separate Havok inline.
+static inline hkSimdReal hkGetAngularDiagBA(const hkVector4& angA, const hkVector4& angB,
+                                            const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB) {
+    hkVector4 b;
+    b.setMul4(angB, angB);
+    hkVector4 a;
+    a.setMul4(angA, angA);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    return a.z + (a.x + a.y);
+}
+
+// dst = the negated direction rotated into the body's core frame.
+static inline void hkSetNegRotatedDir(hkVector4& dst, const hkVelocityAccumulator* body, const hkVector4& dir) {
+    hkVector4 neg;
+    neg.setNeg4(dir);
+    dst._setRotatedDir(hkCoreFromWorld(body), neg);
+}
+
 // One-linear two-angular Jacobian row (0x30 bytes): the linear part (w: the right-hand side), the angular parts
 // of body A (w: the inverse of the Jacobian diagonal) and body B (w: the diagonal). HYPOTHESIS: member names
 // (Havok 4 hk1Lin2AngJacobian).
