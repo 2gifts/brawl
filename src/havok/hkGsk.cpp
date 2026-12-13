@@ -634,8 +634,137 @@ extern "C" int fn_803198C8(hkGsk* gsk, const hkConvexShape* shapeA, const hkConv
 }
 #pragma pop
 
+// fn_80319134 (map name processEdgeTriangle): the simplex is an edge of one body (edge[0..1], partners at 4..5) and
+// a triangle of the other (triangle[0..2], partners at 4..6). Returns 1 when the edge pierces the triangle (the
+// bodies overlap), 0 when the edge shrinks to a vertex (dimEdge drops; sign goes to the side flag at 0x170 in the
+// second form), 2 when the triangle shrinks to the edge closest to the edge (dimTriangle drops). flag selects the
+// form: with it the triangle's own normal decides, without it the solver's plane (0x120) and the edge distances
+// that fn_8031866C left at 0x160.
+// TODO: clean up: fn_ name and the raw solver offsets.
+// TODO: clean up: local swap helper (its temporaries take the lowest stack slots, as in the target).
+static inline void hkGsk_swapVector(hkVector4& a, hkVector4& b) {
+    hkVector4 t = a;
+    a = b;
+    b = t;
+}
+
 extern "C" int fn_80319134(hkGsk* gsk, hkVector4* edge, hkVector4* triangle, int* dimEdge, int* dimTriangle,
-                           const hkBool& flag, int sign);
+                           const hkBool& flag, int sign) {
+    int dummy __attribute__((aligned(16))) = 0; // TODO: clean up (match-only: keeps the hkBool test materialised)
+    if (flag) {
+        hkVector4 e1;
+        e1.setSub4(triangle[1], triangle[2]);
+        hkVector4 e0;
+        e0.setSub4(triangle[0], triangle[2]);
+        hkVector4 normal;
+        normal.setCross(e1, e0);
+        hkVector4 dA;
+        dA.setSub4(edge[0], triangle[0]);
+        hkVector4 dB;
+        dB.setSub4(edge[1], triangle[0]);
+        hkReal distB = normal.dot3(dB);
+        hkReal distA = normal.dot3(dA);
+        int sideA = (distA < 0.0f) ? 8 : 0;
+        int sideB = (distB < 0.0f) ? 8 : 0;
+        hkVector4 p;
+        hkVector4 dir;
+        if (sideA == sideB) {
+            goto sameSide;
+        }
+        {
+            hkReal t = distA / (distA - distB);
+            hkVector4* pp = &p;
+            pp->setInterpolate4(edge[0], edge[1], t);
+            if (fn_8031866C(gsk, pp, triangle, 0) == 14) {
+                return 1;
+            }
+        }
+    lineSeg:
+        dir.setSub4(edge[1], edge[0]);
+        hkCollideTriangleUtil::ClosestLineSegLineSegResult r1;
+        hkCollideTriangleUtil::ClosestLineSegLineSegResult r0;
+        hkCollideTriangleUtil::closestLineSegLineSeg(edge[0], dir, triangle[2], e1, r1);
+        hkCollideTriangleUtil::closestLineSegLineSeg(edge[0], dir, triangle[2], e0, r0);
+        int k = r1.m_distanceSquared > r0.m_distanceSquared;
+        triangle[k] = triangle[2];
+        triangle[k + 4] = triangle[6];
+        (*dimTriangle)--;
+        return 2;
+    sameSide:
+        // TODO: clean up: the goto layout is match-only.
+        if ((hkReal)fabs(distA) > (hkReal)fabs(distB)) {
+            hkGsk_swapVector(edge[0], edge[1]);
+            hkGsk_swapVector(edge[4], edge[5]);
+        }
+        if (fn_8031866C(gsk, edge, triangle, 8) != 14) {
+            goto lineSeg;
+        }
+        (*dimEdge)--;
+        return 0;
+    }
+
+    hkVector4 oldDots;
+    hkVector4 d1;
+    d1.setSub4(edge[1], triangle[0]);
+    hkVector4 d0;
+    d0.setSub4(edge[0], triangle[0]);
+    hkReal dist1 = gsk->vectorAt(0x120).dot3(d1);
+    hkReal dist0 = gsk->vectorAt(0x120).dot3(d0);
+    oldDots = gsk->vectorAt(0x160);
+    if (((dist0 * dist1) < 0.0f ? 8 : 0) != 0) {
+        hkReal t = dist0 / (dist0 - dist1);
+        hkVector4 p;
+        hkVector4* pp = &p;
+        pp->setInterpolate4(edge[0], edge[1], t);
+        if (fn_8031866C(gsk, pp, triangle, 0) == 14) {
+            return 1;
+        }
+    }
+    int mask = fn_8031866C(gsk, &edge[1], triangle, 0);
+    if (mask == 14) {
+        (*dimEdge)--;
+        edge[0] = edge[1];
+        edge[4] = edge[5];
+        *(int*)(gsk->unk120 + 0x50) = sign;
+        return 0;
+    }
+    const hkVector4& dots = gsk->vectorAt(0x160);
+    if (mask == 6) {
+        goto drop0;
+    } else if (mask == 10) {
+        goto drop1;
+    } else if (mask == 12) {
+        goto keep;
+    } else if (mask == 8) {
+        if (!((dots.y - oldDots.y) * oldDots.z > (dots.z - oldDots.z) * oldDots.y)) {
+            goto drop1;
+        }
+        goto keep;
+    } else if (mask == 4) {
+        if (!((dots.z - oldDots.z) * oldDots.x > (dots.x - oldDots.x) * oldDots.z)) {
+            goto keep;
+        }
+        goto drop0;
+    } else if (mask == 2) {
+        if ((dots.x - oldDots.x) * oldDots.y > (dots.y - oldDots.y) * oldDots.x) {
+            goto drop1;
+        }
+    }
+drop0:
+    (*dimTriangle)--;
+    triangle[0] = triangle[2];
+    triangle[4] = triangle[6];
+    return 2;
+drop1:
+    (*dimTriangle)--;
+    triangle[1] = triangle[2];
+    triangle[5] = triangle[6];
+    return 2;
+keep:
+    (*dimTriangle)--;
+    return 2;
+}
+
 
 #pragma push
 #pragma dont_inline on
@@ -843,6 +972,105 @@ done:
 
 
 
+// fn_8031B0F4 (map name handlePenetration): the simplex is padded to a tetrahedron (repeating vertices, or 3 points
+// when one side is a triangle and the other a vertex), the penetration depth search runs on it, and the simplex the
+// search leaves (vertex ids in w; equal ids are folded) becomes the new closest feature. HYPOTHESIS: the name.
+// TODO: clean up: fn_ name, raw w ids.
+extern "C" int fn_8031EB28(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkTransform& aTb,
+                           hkVector4* verticesA, hkVector4* verticesB, hkVector4* points, hkReal epsilon,
+                           int* numPoints, void* out);
+#define HKGSK_ID(v) (*(const int*)&(v).w)
+
+extern "C" void fn_8031B0F4(hkGsk* gsk, const hkConvexShape* shapeA, const hkConvexShape* shapeB,
+                            const hkTransform* aTb) {
+    int dummy __attribute__((aligned(16))) = 0; // TODO: clean up (match-only: copy propagation off)
+    int numPoints = 4;
+    if (gsk->m_dimB >= 3) {
+        if (gsk->m_dimB > 3) {
+            gsk->m_verticesA[3] = gsk->m_verticesA[0];
+        } else if (gsk->m_dimA > 1) {
+            gsk->m_verticesA[3] = gsk->m_verticesA[1];
+            gsk->m_verticesB[3] = gsk->m_verticesB[0];
+            gsk->unkA0[3] = gsk->unkA0[0];
+        } else {
+            numPoints = 3;
+        }
+        gsk->m_verticesA[1] = gsk->m_verticesA[0];
+        gsk->m_verticesA[2] = gsk->m_verticesA[0];
+    } else if (gsk->m_dimA >= 3) {
+        if (gsk->m_dimA > 3) {
+            gsk->m_verticesB[3] = gsk->m_verticesB[0];
+            gsk->unkA0[3] = gsk->unkA0[0];
+        } else if (gsk->m_dimB > 1) {
+            gsk->m_verticesA[3] = gsk->m_verticesA[0];
+            gsk->m_verticesB[3] = gsk->m_verticesB[1];
+            gsk->unkA0[3] = gsk->unkA0[1];
+        } else {
+            numPoints = 3;
+        }
+        gsk->m_verticesB[1] = gsk->m_verticesB[0];
+        gsk->unkA0[1] = gsk->unkA0[0];
+        gsk->m_verticesB[2] = gsk->m_verticesB[0];
+        gsk->unkA0[2] = gsk->unkA0[0];
+    } else {
+        numPoints = 1;
+    }
+
+    hkVector4 points[4];
+    for (int i = 0; i < numPoints; i++) {
+        points[i].setSub4(gsk->m_verticesA[i], gsk->unkA0[i]);
+    }
+    hkGskClosestDistance out;
+    fn_8031EB28(shapeA, shapeB, *aTb, gsk->m_verticesA, gsk->m_verticesB, points, 1e-4f, &numPoints, &out);
+
+    if (numPoints == 1) {
+        gsk->m_dimB = 1;
+        gsk->m_dimA = 1;
+    } else {
+        gsk->m_dimB = 3;
+        gsk->m_dimA = 3;
+        if (HKGSK_ID(gsk->m_verticesA[1]) == HKGSK_ID(gsk->m_verticesA[2])) {
+            gsk->m_dimA = 2;
+        } else if (HKGSK_ID(gsk->m_verticesA[0]) == HKGSK_ID(gsk->m_verticesA[2])) {
+            gsk->m_dimA = 2;
+        }
+        if (gsk->m_dimA >= 2 && HKGSK_ID(gsk->m_verticesA[0]) == HKGSK_ID(gsk->m_verticesA[1])) {
+            gsk->m_dimA--;
+            gsk->m_verticesA[0] = gsk->m_verticesA[gsk->m_dimA];
+        }
+        if (HKGSK_ID(gsk->m_verticesB[2]) == HKGSK_ID(gsk->m_verticesB[1])) {
+            gsk->m_dimB--;
+        } else if (HKGSK_ID(gsk->m_verticesB[2]) == HKGSK_ID(gsk->m_verticesB[0])) {
+            gsk->m_dimB--;
+        }
+        if (gsk->m_dimB >= 2 && HKGSK_ID(gsk->m_verticesB[0]) == HKGSK_ID(gsk->m_verticesB[1])) {
+            gsk->m_dimB--;
+            gsk->m_verticesB[0] = gsk->m_verticesB[gsk->m_dimB];
+        }
+        hkTransform t = *aTb;
+        hkTransform t2 = t; // TODO: clean up (match-only second copy)
+        int nB = gsk->m_dimB;
+        for (int i = 0; i < nB; i++) {
+            gsk->unkA0[i]._setTransformedPos(t2, gsk->m_verticesB[i]);
+        }
+        if (gsk->m_dimA + gsk->m_dimB > 4) {
+            gsk->reduceDimensionExtended();
+        }
+        if (gsk->m_dimA == 2 && gsk->m_dimB == 2) {
+            hkVector4 dirA;
+            dirA.setSub4(gsk->m_verticesA[1], gsk->m_verticesA[0]);
+            hkVector4 dirB;
+            dirB.setSub4(gsk->unkA0[1], gsk->unkA0[0]);
+            hkCollideTriangleUtil::closestLineSegLineSeg(
+                gsk->m_verticesA[0], dirA, gsk->unkA0[0], dirB,
+                *(hkCollideTriangleUtil::ClosestLineSegLineSegResult*)(gsk->unk120 + 0x10));
+        }
+    }
+    HKGSK_PLANE(gsk) = out.m_normal;
+    gsk->unk14 = 1;
+}
+#undef HKGSK_ID
+
 // A vertex of one body inside the other's triangle becomes the whole simplex of that body; otherwise the closest
 // pair of edges is kept (the vertex of each triangle not on that edge is dropped).
 // BYTES: the best distance is an hkSimdReal (copy propagation off: the loops keep the index and its byte offset
@@ -896,5 +1124,138 @@ void hkGsk::reduceDimensionExtended() {
         int k = hkCollideTriangleUtil::getPrevModulo3(bestB);
         m_verticesB[k] = m_verticesB[m_dimB];
         unkA0[k] = unkA0[m_dimB];
+    }
+}
+
+// fn_8031BDA0 (map name hkGskRecalcContactInternal): the contact (position on A's side and the normal with the
+// distance in w) of the closest feature pair, keyed like reduceDimension by (dimA << 3) | dimB. A vertex pair takes
+// the plane when the pair is nearly along it; edge pairs use the cross product of the edges unless they are nearly
+// parallel; a triangle uses its own normal, turned to the plane's side. HYPOTHESIS: the parameter names.
+// TODO: clean up: fn_ name; the triangle normal and sign flips are spelled out lane-wise for the match.
+extern "C" void fn_8031BDA0(hkVector4* verticesA, hkVector4* verticesB, int dimA, int dimB,
+                            const hkVector4& plane, hkVector4& position, hkVector4& normal) {
+    // TODO: clean up: one declaration block for all cases (the image's stack slot order).
+    hkCollideTriangleUtil::ClosestLineSegLineSegResult result;
+    hkVector4 d10;
+    hkVector4 d17;
+    hkVector4 d11;
+    hkVector4 eB2;
+    hkVector4 eB1;
+    hkVector4 eB0;
+    hkVector4 d25;
+    hkVector4 eA2;
+    hkVector4 eA1;
+    hkVector4 eA0;
+    hkVector4 d18;
+    hkVector4 sum;
+    hkVector4 sqB;
+    hkVector4 sqA;
+    hkVector4 dB;
+    hkVector4 dA;
+    switch ((dimA << 3) | dimB) {
+    case 9: {
+        normal.setSub4(verticesA[0], verticesB[0]);
+        hkReal dot = plane.dot3(normal);
+        hkReal len2 = normal.lengthSquared3();
+        hkReal dist;
+        if (1000.0f * dot < len2) {
+            dist = normal.dot3(plane);
+            normal = plane;
+        } else {
+            dist = normal.length3();
+            normal.mul4(1.0f / dist);
+        }
+        normal.w = dist;
+        position = verticesA[0];
+        break;
+    }
+    case 10: {
+        d10.setSub4(verticesA[0], verticesB[0]);
+        normal = plane;
+        normal.w = plane.dot3(d10);
+        position = verticesA[0];
+        break;
+    }
+    case 17: {
+        d17.setSub4(verticesB[0], verticesA[0]);
+        normal = plane;
+        hkReal dist = plane.dot3(d17);
+        position = verticesB[0];
+        position.subMul4(dist, normal);
+        normal.w = -dist;
+        break;
+    }
+    case 11: {
+        eB0.setSub4(verticesB[2], verticesB[1]);
+        eB1.setSub4(verticesB[0], verticesB[2]);
+        eB2.setSub4(verticesB[1], verticesB[0]);
+        normal.setCross(eB0, eB1);
+        hkReal len2 = normal.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (len2 != 0.0f) {
+            inv = hkVector4_sqrtInverse(len2);
+        }
+        if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
+            normal.setNeg4(normal);
+        }
+        normal.mul4(inv);
+        d11.setSub4(verticesB[0], verticesA[0]);
+        hkReal dist = d11.dot3(normal);
+        position = verticesB[0];
+        position.subMul4(dist, normal);
+        normal.w = -dist;
+        break;
+    }
+    case 25: {
+        eA0.setSub4(verticesA[2], verticesA[1]);
+        eA1.setSub4(verticesA[0], verticesA[2]);
+        eA2.setSub4(verticesA[1], verticesA[0]);
+        normal.setCross(eA0, eA1);
+        hkReal len2 = normal.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (len2 != 0.0f) {
+            inv = hkVector4_sqrtInverse(len2);
+        }
+        if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
+            normal.setNeg4(normal);
+        }
+        normal.mul4(inv);
+        d25.setSub4(verticesA[0], verticesB[0]);
+        hkReal dist = d25.dot3(normal);
+        position = verticesA[0];
+        normal.w = dist;
+        break;
+    }
+    case 18: {
+        dA.setSub4(verticesA[1], verticesA[0]);
+        dB.setSub4(verticesB[1], verticesB[0]);
+        hkCollideTriangleUtil::closestLineSegLineSeg(verticesA[0], dA, verticesB[0], dB, result);
+        normal.setCross(dA, dB);
+        hkReal len2 = normal.lengthSquared3();
+        sqA.setMul4(dA, dA);
+        sqB.setMul4(dB, dB);
+        sum.setAdd4(sqA, sqB);
+        hkReal total = sum.x + sum.y + sum.z;
+        if (0.001f * len2 > total * total) {
+            if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
+                normal.setNeg4(normal);
+            }
+            hkReal nLen2 = normal.lengthSquared3();
+            hkReal nInv = 0.0f;
+            if (nLen2 != 0.0f) {
+                nInv = hkVector4_sqrtInverse(nLen2);
+            }
+            normal.mul4(nInv);
+        } else {
+            normal = plane;
+        }
+        d18.setSub4(verticesA[0], verticesB[0]);
+        position = result.m_closestPointA;
+        normal.w = d18.dot3(normal);
+        break;
+    }
+    case 0:
+    default:
+        break;
     }
 }
