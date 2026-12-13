@@ -608,8 +608,8 @@ extern "C" void fn_802DCE20(hkGenericConstraintData* data, const int** commands,
                             hkGenericConstraintDataScheme* scheme, hkGenericConstraintDataParameters* params,
                             const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
     hk1dAngularLimitInfo info;
-    info.m_tau = 0.5f;
     int axis = *++(*commands);
+    info.m_tau = 0.5f;
     hkVector4 axisA = (&params->m_basisAw.m_col0)[axis];
     hkVector4 axisB = (&params->m_basisBw.m_col0)[axis];
     info.m_constrainedDofW.setCross(axisA, axisB);
