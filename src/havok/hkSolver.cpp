@@ -435,14 +435,14 @@ extern "C" void fn_8029D090(const hkSolverInfo& info, void* temp, hkReal* fr, hk
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, const hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
-extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, void* schema, void* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, const void* schema, void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029E1A8(const hkSolverInfo& info, void* schema, void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, void* accumulators, void* schema,
                             hkJacobianElement* jac, hkReal* sum);
 extern "C" void fn_80297758(const hkSolverInfo& info, hkSolverStepTemp& temp, u8* accumulators,
-                            const hkJacobianBallSocketChainSchema* schema, hkJacobianElement* element,
+                            hkJacobianBallSocketChainSchema* schema, hkJacobianElement* element,
                             hkReal* impulses);
 extern "C" void fn_80297B4C(const hkSolverInfo& info, hkSolverStepTemp& temp, u8* accumulators,
                             const hkJacobianPoweredChainSchema* schema, hkJacobianElement* element,
@@ -1365,7 +1365,7 @@ extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, vo
 #pragma push
 #pragma dont_inline on
 extern "C" void fn_80297758(const hkSolverInfo& info, hkSolverStepTemp& temp, u8* accumulators,
-                            const hkJacobianBallSocketChainSchema* schema, hkJacobianElement* element,
+                            hkJacobianBallSocketChainSchema* schema, hkJacobianElement* element,
                             hkReal* impulses) {
     int n = schema->m_numChains;
     const hkVector4* jac = (const hkVector4*)element->as1Lin2Ang();
@@ -2130,7 +2130,7 @@ extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, co
 // Map name hkSolver__solveLinearMotor (HYPOTHESIS: matched by shape): the linear counterpart of solveAngularMotor
 // (same schema layout): the target velocity moves the rhs, the impulse is clamped to the motor's range.
 // TODO: clean up (draft).
-extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, void* schemaData, void* jacobian,
+extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, const void* schemaData, void* jacobian,
                             hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     hkSolverMotorSchema* schema = (hkSolverMotorSchema*)schemaData;
     hkVector4* jac = (hkVector4*)jacobian;

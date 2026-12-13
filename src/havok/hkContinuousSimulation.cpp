@@ -562,7 +562,7 @@ struct hkContinuousCollisionOutput : hkProcessCollisionData {
     hkContinuousCollisionOutput() { m_toi.m_time = HK_REAL_MAX; }
 };
 extern "C" void fn_8032786C(hkContinuousSimulation* sim, hkSimulationIsland* island, hkProcessCollisionInput& input) {
-    HK_TIMER_BEGIN("NarrowPhaseTOI");
+    HK_TIMER_BEGIN("NarrowPhase");
     hkContinuousCollisionOutput output;
     hkAgentNnTrack& track = island->m_agentTrack;
     for (int s = 0; s < track.m_sectors.m_size;) {
@@ -684,7 +684,7 @@ static inline void hkSolverInfo_setTauAndDamping(hkSolverInfo& info, hkReal tau,
 
 // hkLs_localizedSolveToi (map name, defined below): solves the bodies touched by the event locally; 1 when nothing moved.
 // HYPOTHESIS: the parameter types.
-extern "C" int fn_8032A4F4(hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
+extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
                            hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
                            hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState);
 
@@ -1284,7 +1284,7 @@ static inline void hkLs_setTransformAtT1(hkMotionState& ms) {
 // rest of the step and returned in activatedEntities. Gives up (backsteps the whole island, 0) when the resource
 // manager says so. HYPOTHESIS: the parameter types and the state values (2: picked, 1: touched, 8: activated).
 // TODO: draft (98.9%: register numbers in the round loop).
-extern "C" int fn_8032A4F4(hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
+extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
                            hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
                            hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState) {
     hkInplaceArray<hkConstraintSchemaInfo, 64> constraintStatus;
@@ -1332,6 +1332,10 @@ extern "C" int fn_8032A4F4(hkToiResources& toiResources, hkConstraintSolverResou
     hkConstraintSolverSetup::internalAddAccumulators(solverResources, entities.begin(), entities.getSize());
 
     hkInplaceArray<hkEntity*, 64> newEntities;
+    int tooMany3;
+    int tooMany2;
+    int tooMany;
+    int tooMuch;
     int numRounds = toiResources.unk10;
     hkInplaceArray<hkConstraintInstance*, 64> newConstraints;
     hkBool firstRound = true;
@@ -1359,10 +1363,10 @@ extern "C" int fn_8032A4F4(hkToiResources& toiResources, hkConstraintSolverResou
 
             HK_TIMER_SPLIT_LIST("buildAcc+Jac");
             // TODO: clean up (match-only: four flags, each set when the check before it passed)
-            int tooMuch = 1;
-            int tooMany = 1;
-            int tooMany2 = 1;
-            int tooMany3 = 1;
+            tooMany3 = 1;
+            tooMany2 = 1;
+            tooMany = 1;
+            tooMuch = 1;
             if (fn_802E09D8(solverResources, newEntities.begin(), newEntities.getSize())) {
                 if (hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(
                         solverResources, newConstraints.begin(), newConstraints.getSize())) {
