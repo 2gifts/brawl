@@ -119,13 +119,15 @@ struct hkCollisionDispatcher : hkReferencedObject {
     };
     hkArray<ShapeInheritance> m_shapeInheritance; // 0x1C18, released by the destructor
     void* m_buffers[4]; // 0x1C24..0x1C30 lookup buffers from the memory allocator; released by disableDebugging
-    u8 m_unk1C34[0x1C3C - 0x1C34]; // 0x1C34 not recovered (hkWorld's constructor allocates 0x1C3C bytes)
+    // HYPOTHESIS: the names (Havok's hkCollisionDispatcher; set from the init info by initCollisionQualityInfo).
+    hkReal m_expectedMaxLinearVelocity; // 0x1C34
+    hkReal m_expectedMinPsiDeltaTime;   // 0x1C38
 
     // Creation function of a table entry (hkAgentFuncs::create).
     typedef hkCollisionAgent* (*CreateFunc)(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& input,
                                             hkContactMgr* mgr);
 
-    // fn_802CB910 (hkWorld's constructor passes hkNullAgent::createNullAgent and its default contact manager factory).
+    // hkWorld's constructor passes hkNullAgent::createNullAgent and its default contact manager factory).
     hkCollisionDispatcher(CreateFunc defaultCreationFunction, hkContactMgrFactory* defaultContactMgrFactory);
     virtual ~hkCollisionDispatcher();
 
@@ -144,7 +146,7 @@ struct hkCollisionDispatcher : hkReferencedObject {
         hkBool m_enableNegativeManifoldTims;                  // 0x19
         hkBool m_enableNegativeToleranceToCreateNon4dContacts; // 0x1A
     };
-    // fn_802CCB1C: fills m_collisionQualityInfo
+    // Fills m_collisionQualityInfo and the quality index table.
     void initCollisionQualityInfo(InitCollisionQualityInfo& input);
 
     // Creates the agent registered for the shape types of the pair; the predictive table when the input asks for it.
