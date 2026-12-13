@@ -365,3 +365,213 @@ void hkCollisionDispatcher::registerAgent3(hkAgent3Funcs& funcs, int typeA, int 
     }
     m_numAgent3Funcs++;
 }
+
+// TODO: clean up -- the quality copies are made member by member in the image (float loads and stores, the values just
+// set stay in registers), not as a block copy.
+static inline void hkCollisionQualityInfo_copy(hkCollisionQualityInfo& d, const hkCollisionQualityInfo& s) {
+    d.unk0[0] = s.unk0[0];
+    d.unk0[1] = s.unk0[1];
+    d.unk0[2] = s.unk0[2];
+    d.unk0[3] = s.unk0[3];
+    d.unk10 = s.unk10;
+    d.unk14[0] = s.unk14[0];
+    d.unk14[1] = s.unk14[1];
+    d.unk14[2] = s.unk14[2];
+    d.unk14[3] = s.unk14[3];
+    d.unk14[4] = s.unk14[4];
+    d.unk14[5] = s.unk14[5];
+    d.unk14[6] = s.unk14[6];
+    d.unk14[7] = s.unk14[7];
+    d.unk14[8] = s.unk14[8];
+    d.unk38 = s.unk38;
+}
+
+// The default contact manager factory goes into every response type pair (one reference each); every shape type can
+// be treated as itself; the agent tables start out with the default creation functions.
+hkCollisionDispatcher::hkCollisionDispatcher(CreateFunc defaultCreationFunction,
+                                             hkContactMgrFactory* defaultContactMgrFactory)
+    : unk8((int)defaultCreationFunction) {
+    m_buffers[0] = 0;
+    m_buffers[1] = 0;
+    m_buffers[2] = 0;
+    m_buffers[3] = 0;
+    m_flagA = 0;
+    m_enableChecks = true;
+    m_numAgent3Funcs = 0;
+    for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < 8; j++) {
+            m_contactMgrFactory[i][j] = defaultContactMgrFactory;
+            if (defaultContactMgrFactory != 0) {
+                defaultContactMgrFactory->addReference();
+            }
+        }
+    }
+    for (int i = 0; i < 32; i++) {
+        m_hasAlternateType[i] = 1 << i;
+    }
+    jj_802CB64C::fn_802CB64C((jj_802CB64C::Obj*)this);
+    m_agentEntrySize = 0x80;
+    m_agentSectorSize = 0x200;
+    m_flagB = 0;
+}
+
+// Quality 1 (the default) keeps and creates contacts within the collision tolerance (optionally a negative manifold
+// tim / create distance from the gravity drop over the minimum step) and runs without continuous physics; qualities
+// 2..5 start as copies of it. With continuous collision detection, qualities 2, 3 and 4 get time-of-impact settings
+// (separations scaled by the expected maximum velocity) and their constraint priorities. The quality index table
+// pairs the object quality types.
+// TODO: clean up -- the setting values are kept in locals (copy propagation is off in the image: every product of two
+// constants is computed at run time).
+void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& input) {
+    int dummy __attribute__((aligned(16))) = 0;
+    m_expectedMinPsiDeltaTime = input.m_minDeltaTime;
+    m_expectedMaxLinearVelocity = input.m_maxLinearVelocity;
+    hkReal gravityDistance = input.m_minDeltaTime * (0.5f * input.m_gravityLength * input.m_minDeltaTime);
+
+    hkCollisionQualityInfo& sq = m_collisionQualityInfo[1];
+    sq.unk0[0] = input.m_collisionTolerance;
+    sq.unk0[1] = input.m_collisionTolerance;
+    sq.unk0[3] = input.m_collisionTolerance;
+    if (input.m_enableNegativeManifoldTims.m_bool) {
+        sq.unk0[3] = -2.0f * gravityDistance;
+    }
+    sq.unk0[2] = input.m_collisionTolerance;
+    if (input.m_enableNegativeToleranceToCreateNon4dContacts.m_bool) {
+        sq.unk0[2] = -1.0f * gravityDistance;
+    }
+    {
+        hkReal unlimited = -1e20f;
+        hkReal sep = 0.05f * unlimited;
+        sep = __fabs(sep);
+        sq.unk14[7] = 3.40282e38f; // HK_REAL_MAX
+        sq.unk10 = false;
+        sq.unk38 = input.m_defaultConstraintPriority;
+        sq.unk14[0] = 0.5f * unlimited;
+        sq.unk14[1] = 0.5f * unlimited;
+        sq.unk14[4] = 0.1f * unlimited;
+        sq.unk14[5] = 0.1f * unlimited;
+        sq.unk14[6] = sep;
+        sq.unk14[2] = 1.0f;
+        sq.unk14[3] = 1.0f;
+        sq.unk14[8] = 1.0f;
+    }
+    hkCollisionQualityInfo_copy(m_collisionQualityInfo[5], sq);
+    hkCollisionQualityInfo_copy(m_collisionQualityInfo[2], sq);
+    hkCollisionQualityInfo_copy(m_collisionQualityInfo[3], sq);
+    hkCollisionQualityInfo_copy(m_collisionQualityInfo[4], sq);
+    m_collisionQualityInfo[5].unk0[3] = input.m_collisionTolerance;
+    m_collisionQualityInfo[5].unk0[1] = input.m_collisionTolerance;
+    m_collisionQualityInfo[5].unk0[2] = input.m_collisionTolerance;
+
+    if (input.m_wantContinuousCollisionDetection.m_bool) {
+        hkCollisionQualityInfo& q = m_collisionQualityInfo[2];
+        hkReal minSeparation = -0.6f;
+        hkReal minExtraSeparation = -0.2f;
+        hkReal toiSeparation = -0.3f;
+        hkReal toiExtraSeparation = -0.14f;
+        q.unk14[0] = minSeparation;
+        q.unk14[1] = minExtraSeparation;
+        q.unk14[4] = toiSeparation;
+        q.unk14[5] = toiExtraSeparation;
+        q.unk14[6] = -0.3f * toiExtraSeparation;
+        q.unk14[7] = -1.0f * minExtraSeparation;
+        q.unk14[2] = 5.0f / input.m_maxLinearVelocity;
+        q.unk14[3] = 0.005f / input.m_maxLinearVelocity;
+        q.unk14[8] = (-2.0f * minExtraSeparation) / input.m_maxLinearVelocity;
+        q.unk38 = input.m_toiConstraintPriority;
+        q.unk10 = true;
+    }
+    if (input.m_wantContinuousCollisionDetection.m_bool) {
+        hkCollisionQualityInfo& q = m_collisionQualityInfo[3];
+        hkReal minSeparation = -0.5f;
+        hkReal minExtraSeparation = -0.16666667f;
+        hkReal toiSeparation = -0.25f;
+        hkReal toiExtraSeparation = -0.11666667f;
+        q.unk14[0] = minSeparation;
+        q.unk14[1] = minExtraSeparation;
+        q.unk14[4] = toiSeparation;
+        q.unk14[5] = toiExtraSeparation;
+        q.unk14[6] = -0.3f * toiExtraSeparation;
+        q.unk14[7] = -1.0f * minExtraSeparation;
+        q.unk14[2] = 5.0f / input.m_maxLinearVelocity;
+        q.unk14[3] = 0.005f / input.m_maxLinearVelocity;
+        q.unk14[8] = q.unk14[7] / input.m_maxLinearVelocity;
+        q.unk38 = input.m_toiHigherConstraintPriority;
+        q.unk10 = true;
+    }
+    m_collisionQualityInfo[4].unk0[0] = input.m_collisionTolerance;
+    if (input.m_wantContinuousCollisionDetection.m_bool) {
+        hkCollisionQualityInfo& q = m_collisionQualityInfo[4];
+        hkReal minSeparation = -0.4f;
+        hkReal minExtraSeparation = -0.031578947f;
+        hkReal toiSeparation = -0.2f;
+        hkReal toiExtraSeparation = -0.022105264f;
+        q.unk14[0] = minSeparation;
+        q.unk14[1] = minExtraSeparation;
+        q.unk14[4] = toiSeparation;
+        q.unk14[5] = toiExtraSeparation;
+        q.unk14[6] = -0.3f * toiExtraSeparation;
+        q.unk14[7] = -1.0f * minExtraSeparation;
+        q.unk14[2] = 5.0f / input.m_maxLinearVelocity;
+        q.unk14[3] = 0.005f / input.m_maxLinearVelocity;
+        q.unk14[8] = q.unk14[7] / input.m_maxLinearVelocity;
+        q.unk38 = input.m_toiForcedConstraintPriority;
+        q.unk10 = true;
+    }
+
+    {
+        s8* index = &m_collisionQualityIndex[0][0];
+        for (int i = 0; i < 9 * 9; i++) {
+            index[i] = 1;
+        }
+    }
+    m_collisionQualityIndex[1][1] = 0;
+    m_collisionQualityIndex[1][2] = 0;
+    m_collisionQualityIndex[1][8] = 2;
+    m_collisionQualityIndex[1][3] = 1;
+    m_collisionQualityIndex[1][4] = 3;
+    m_collisionQualityIndex[1][5] = 4;
+    m_collisionQualityIndex[1][6] = 3;
+    m_collisionQualityIndex[2][1] = 0;
+    m_collisionQualityIndex[2][2] = 0;
+    m_collisionQualityIndex[2][8] = 2;
+    m_collisionQualityIndex[2][3] = 1;
+    m_collisionQualityIndex[2][4] = 2;
+    m_collisionQualityIndex[2][5] = 2;
+    m_collisionQualityIndex[2][6] = 2;
+    m_collisionQualityIndex[8][1] = 2;
+    m_collisionQualityIndex[8][2] = 2;
+    m_collisionQualityIndex[8][8] = 2;
+    m_collisionQualityIndex[8][3] = 1;
+    m_collisionQualityIndex[8][4] = 2;
+    m_collisionQualityIndex[8][5] = 2;
+    m_collisionQualityIndex[8][6] = 2;
+    m_collisionQualityIndex[3][1] = 1;
+    m_collisionQualityIndex[3][2] = 1;
+    m_collisionQualityIndex[3][8] = 1;
+    m_collisionQualityIndex[3][3] = 1;
+    m_collisionQualityIndex[3][4] = 1;
+    m_collisionQualityIndex[3][5] = 1;
+    m_collisionQualityIndex[3][6] = 2;
+    m_collisionQualityIndex[4][1] = 3;
+    m_collisionQualityIndex[4][2] = 2;
+    m_collisionQualityIndex[4][8] = 2;
+    m_collisionQualityIndex[4][3] = 1;
+    m_collisionQualityIndex[4][4] = 1;
+    m_collisionQualityIndex[4][5] = 2;
+    m_collisionQualityIndex[4][6] = 2;
+    m_collisionQualityIndex[5][1] = 4;
+    m_collisionQualityIndex[5][2] = 2;
+    m_collisionQualityIndex[5][8] = 2;
+    m_collisionQualityIndex[5][3] = 1;
+    m_collisionQualityIndex[5][4] = 2;
+    m_collisionQualityIndex[5][5] = 2;
+    m_collisionQualityIndex[5][6] = 2;
+    m_collisionQualityIndex[6][1] = 3;
+    m_collisionQualityIndex[6][2] = 2;
+    m_collisionQualityIndex[6][8] = 2;
+    m_collisionQualityIndex[6][3] = 2;
+    m_collisionQualityIndex[6][4] = 2;
+    m_collisionQualityIndex[6][5] = 2;
+    m_collisionQualityIndex[6][6] = 2;
+}
