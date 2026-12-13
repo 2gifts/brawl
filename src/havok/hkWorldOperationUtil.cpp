@@ -920,6 +920,36 @@ static inline void optimizeCapacity(hkInplaceArray<T, N>& array) {
     }
 }
 
+static inline void hkWorldOperationUtil_subConstraintInfo(hkSimulationIsland* island, hkConstraintInstance* constraint,
+                                                          hkConstraintInfo& info) {
+    island->m_unk1C--;
+    info.m_maxSizeOfJacobians = island->m_constraintInfo.m_maxSizeOfJacobians;
+    island->m_constraintInfo.m_sizeOfJacobians -= info.m_sizeOfJacobians;
+    island->m_constraintInfo.m_sizeOfSchemas -= info.m_sizeOfSchemas;
+    island->m_constraintInfo.m_numSolverResults -= info.m_numSolverResults;
+    hkConstraintInternal* internal = (hkConstraintInternal*)constraint->m_internal;
+    if (internal != NULL) {
+        u16 n = internal->m_unk18;
+        u16 s = internal->m_unk16;
+        u16 j = internal->m_unk14;
+        internal->m_unk18 = n - info.m_numSolverResults;
+        internal->m_unk14 = j - info.m_sizeOfJacobians;
+        internal->m_unk16 = s - info.m_sizeOfSchemas;
+    }
+}
+static inline void hkWorldOperationUtil_addConstraintInfo(hkSimulationIsland* island, hkConstraintInstance* constraint,
+                                                          const hkConstraintInfo& info) {
+    island->m_constraintInfo.add(info);
+    hkConstraintInternal* internal = (hkConstraintInternal*)constraint->m_internal;
+    if (internal != NULL) {
+        u16 n = internal->m_unk18;
+        u16 s = internal->m_unk16;
+        u16 j = internal->m_unk14;
+        internal->m_unk18 = n + info.m_numSolverResults;
+        internal->m_unk14 = j + info.m_sizeOfJacobians;
+        internal->m_unk16 = s + info.m_sizeOfSchemas;
+    }
+}
 // The island an agent entry belongs to: the first body's island, or the second one's when the first is fixed.
 static inline hkSimulationIsland* islandOfAgentEntry(hkAgentNnEntry* entry) {
     hkLinkedCollidable* collA = entry->m_collidable[0];
@@ -994,27 +1024,10 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
                         info.m_sizeOfJacobians = ci->m_unk14;
                         info.m_sizeOfSchemas = ci->m_unk16;
                         info.m_numSolverResults = ci->m_unk18;
-                        island->m_unk1C--;
-                        island->m_constraintInfo.m_sizeOfJacobians -= info.m_sizeOfJacobians;
-                        island->m_constraintInfo.m_sizeOfSchemas -= info.m_sizeOfSchemas;
-                        island->m_constraintInfo.m_numSolverResults -= info.m_numSolverResults;
-                        info.m_maxSizeOfJacobians = island->m_constraintInfo.m_maxSizeOfJacobians;
-                        hkConstraintInternal* internal =
-                            (hkConstraintInternal*)((hkConstraintInstance*)ci->m_unk00)->m_internal;
-                        if (internal != NULL) {
-                            internal->m_unk14 -= info.m_sizeOfJacobians;
-                            internal->m_unk16 -= info.m_sizeOfSchemas;
-                            internal->m_unk18 -= info.m_numSolverResults;
-                        }
+                        hkWorldOperationUtil_subConstraintInfo(island, (hkConstraintInstance*)ci->m_unk00, info);
                         newIsland->m_unk1C++;
                         ((hkConstraintInstance*)ci->m_unk00)->m_owner = newIsland;
-                        newIsland->m_constraintInfo.add(info);
-                        internal = (hkConstraintInternal*)((hkConstraintInstance*)ci->m_unk00)->m_internal;
-                        if (internal != NULL) {
-                            internal->m_unk14 += info.m_sizeOfJacobians;
-                            internal->m_unk16 += info.m_sizeOfSchemas;
-                            internal->m_unk18 += info.m_numSolverResults;
-                        }
+                        hkWorldOperationUtil_addConstraintInfo(newIsland, (hkConstraintInstance*)ci->m_unk00, info);
                     }
                 }
             }
@@ -1028,7 +1041,7 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
             island->m_actions.m_size = 0;
             for (int a = 0; a < numActions; a++) {
                 hkAction* action = oldActions[a];
-                if (action == NULL) {
+                if (action == (hkAction*)0U) {
                     continue;
                 }
                 hkSimulationIsland* newIsland = NULL;

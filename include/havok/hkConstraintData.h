@@ -17,6 +17,9 @@ struct hkConstraintRuntimeInfo {
 
 // Solver size summary of a constraint (0x10 bytes). Layout and names from main.dol's hkConstraintInfoClass;
 // the modifier atoms add their schema and Jacobian sizes to it (hkConstraintAtom.cpp).
+// HYPOTHESIS: Havok's integer max (hkMath::max2); through a function the island split keeps the new maximum in a
+// register between the two updates of add(), as the target does (the inline ternaries reloaded it).
+static inline int hkConstraintInfo_max(int a, int b) { return a > b ? a : b; }
 struct hkConstraintInfo {
     int m_maxSizeOfJacobians; // 0x00
     int m_sizeOfJacobians;    // 0x04
@@ -39,10 +42,8 @@ struct hkConstraintInfo {
 
     // Adds another summary: the largest Jacobian block also covers the other's total size.
     void add(const hkConstraintInfo& delta) {
-        m_maxSizeOfJacobians =
-            m_maxSizeOfJacobians > delta.m_maxSizeOfJacobians ? m_maxSizeOfJacobians : delta.m_maxSizeOfJacobians;
-        m_maxSizeOfJacobians =
-            m_maxSizeOfJacobians > delta.m_sizeOfJacobians ? m_maxSizeOfJacobians : delta.m_sizeOfJacobians;
+        m_maxSizeOfJacobians = hkConstraintInfo_max(m_maxSizeOfJacobians, delta.m_maxSizeOfJacobians);
+        m_maxSizeOfJacobians = hkConstraintInfo_max(m_maxSizeOfJacobians, delta.m_sizeOfJacobians);
         m_sizeOfJacobians += delta.m_sizeOfJacobians;
         m_sizeOfSchemas += delta.m_sizeOfSchemas;
         m_numSolverResults += delta.m_numSolverResults;
