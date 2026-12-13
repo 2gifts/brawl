@@ -26,6 +26,8 @@
 #include <havok/hkSweptTransformUtil.h>
 #include <havok/hkMonitorStream.h>
 #include <havok/hkCdPoint.h>
+#include <havok/hkProcessCollisionOutput.h>
+#include <havok/hkMemory.h>
 
 typedef void (*hkAgent3UpdateFilterFunc)(hkAgentNnEntry* entry, void* agentData, hkLinkedCollidable* collA,
                                          hkLinkedCollidable* collB, const hkCollisionInput& input);
@@ -355,6 +357,23 @@ extern "C" hkAgentNnEntry* fn_802FF684(hkAgentNnTrack& track, hkAgentNnEntry* en
 }
 #pragma pop
 
+// Monitor value command (8 bytes: the "Mi" name and the value). HYPOTHESIS: the Havok macro name.
+struct hkAgentNnMonitorValueCommand {
+    const char* m_name; // 0x00
+    hkReal m_value;     // 0x04
+};
+#define HK_MONITOR_ADD_VALUE(NAME, VALUE)                                                    \
+    {                                                                                        \
+        hkMonitorStream& mStream = hkMonitorStream::getInstance();                           \
+        char* limit = mStream.unkC;                                                          \
+        if (hkBool(mStream.unk4 < limit)) {                                                  \
+            hkAgentNnMonitorValueCommand* h = (hkAgentNnMonitorValueCommand*)mStream.unk4;   \
+            h->m_name = "Mi" NAME;                                                           \
+            h->m_value = VALUE;                                                              \
+            mStream.unk4 = (char*)(h + 1);                                                   \
+        }                                                                                    \
+    }
+
 typedef void* (*hkAgent3ProcessFunc)(const hkAgent3ProcessInput& input, hkAgentNnEntry* entry, void* agentData,
                                      hkVector4* separatingNormal, hkProcessCollisionOutput& output);
 typedef void (*hkAgent3SepNormalFunc)(const hkAgent3Input& input, void* agentData, hkVector4& separatingNormalOut);
@@ -479,6 +498,152 @@ static inline void hkAgentNnMachine_processAgentImpl(hkAgentNnEntry* entry, cons
 void hkAgentNnMachine_ProcessAgent(hkAgentNnEntry* entry, const hkProcessCollisionInput& input,
                                    hkProcessCollisionOutput& output) {
     hkAgentNnMachine_processAgentImpl(entry, input, output);
+}
+
+
+// Runs every agent entry of the track (the switch of ProcessAgent, written out again) and hands the new contact points
+// of each entry to its contact manager. Stops when the step ran the heap dry; otherwise reports the number of
+// entries whose separating plane kept the pair apart.
+// NONMATCHING (draft): the image constructs the output inline (an empty loop over its contact points).
+void hkAgentNnMachine_ProcessTrack(hkSimulationIsland* island, hkAgentNnTrack& track,
+                                   const hkProcessCollisionInput& input) {
+    hkProcessCollisionOutput output;
+    int numTim = 0;
+    int sectorOffset = 0;
+    int sectorIndex = 0;
+    while (sectorIndex < track.m_sectors.m_size) {
+        hkAgentNnEntry* entry = *(hkAgentNnEntry**)((char*)track.m_sectors.m_data + sectorOffset);
+        sectorIndex++;
+        sectorOffset += sizeof(hkAgentNnSector*);
+        hkAgentNnEntry* end;
+        if (sectorIndex == track.m_sectors.m_size) {
+            end = (hkAgentNnEntry*)hkAddByteOffset((void*)entry, track.m_bytesUsedInLastSector);
+        } else {
+            end = (hkAgentNnEntry*)hkAddByteOffset((void*)entry, track.m_sectorSize);
+        }
+        for (; entry < end; entry = (hkAgentNnEntry*)hkAddByteOffset((void*)entry, entry->m_size)) {
+            hkLinkedCollidable* collA = entry->m_collidable[0];
+            hkLinkedCollidable* collB = entry->m_collidable[1];
+            output.reset();
+            switch (entry->m_streamCommand) {
+            case HK_AGENT_STREAM_CALL_AGENT: {
+                hkCollisionAgent* agent = *(hkCollisionAgent**)&entry->unk4;
+                agent->processCollision(*entry->m_collidable[0], *entry->m_collidable[1], (hkProcessCollisionInput&)input,
+                                        &output);
+                break;
+            }
+            case HK_AGENT_STREAM_CALL: {
+                hkAgent3ProcessInput in3;
+                in3.m_bodyA = entry->m_collidable[0];
+                in3.m_bodyB = entry->m_collidable[1];
+                in3.m_contactMgr = entry->m_contactMgr;
+                in3.m_input = &input;
+                const hkMotionState* msA = in3.m_bodyA->getMotionState();
+                const hkMotionState* msB = in3.m_bodyB->getMotionState();
+                hkSweptTransformUtil::calcTimInfo(*msA, *msB, input.m_stepInfo.m_deltaTime, in3.m_linearTimInfo);
+                in3.m_aTb.setMulInverseMul(msA->m_transform, msB->m_transform);
+                hkAgent3ProcessFunc func = (hkAgent3ProcessFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_processFunc;
+                func(in3, entry, hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET), NULL, output);
+                break;
+            }
+            case HK_AGENT_STREAM_CALL_WITH_TIM: {
+                hkAgentNnTimEntry* timEntry = (hkAgentNnTimEntry*)entry;
+                void* agentData = hkAddByteOffset((void*)entry, HK_AGENT_DATA_OFFSET_WITH_TIM);
+                hkAgent3ProcessInput in3;
+                in3.m_bodyA = entry->m_collidable[0];
+                in3.m_bodyB = entry->m_collidable[1];
+                in3.m_contactMgr = entry->m_contactMgr;
+                in3.m_input = &input;
+                const hkMotionState* msA = in3.m_bodyA->getMotionState();
+                const hkMotionState* msB = in3.m_bodyB->getMotionState();
+                hkSweptTransformUtil::calcTimInfo(*msA, *msB, input.m_stepInfo.m_deltaTime, in3.m_linearTimInfo);
+                hkReal distAtT1;
+                if (timEntry->m_timeOfSeparatingNormal != input.m_stepInfo.m_startTime) {
+                    if (!input.m_collisionQualityInfo->unk10) {
+                        timEntry->m_timeOfSeparatingNormal = input.m_stepInfo.m_endTime;
+                        distAtT1 = -HK_REAL_MAX;
+                        timEntry->m_separatingNormal.z = 0.0f;
+                        timEntry->m_separatingNormal.y = 0.0f;
+                        timEntry->m_separatingNormal.x = 0.0f;
+                        timEntry->m_separatingNormal.w = distAtT1;
+                        goto PROCESS_AT_T1;
+                    }
+                    HK_TIMER_BEGIN("recalcT0");
+                    {
+                        hkAgent3Input in3t0;
+                        hkCdBody bodyA;
+                        hkCdBody bodyB;
+                        hkTransform tA;
+                        hkTransform tB;
+                        hkSweptTransformUtil::lerp2(in3.m_bodyA->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tA);
+                        hkSweptTransformUtil::lerp2(in3.m_bodyB->getMotionState()->m_sweptTransform, in3.m_input->m_stepInfo.m_startTime, tB);
+                        in3t0.m_bodyA = &bodyA;
+                        in3t0.m_bodyB = &bodyB;
+                        in3t0.m_input = in3.m_input;
+                        in3t0.m_contactMgr = in3.m_contactMgr;
+                        bodyA.m_shape = in3.m_bodyA->m_shape;
+                        bodyA.m_shapeKey = in3.m_bodyA->m_shapeKey;
+                        new (&bodyA) hkCdBody(in3.m_bodyA, &tA);
+                        bodyB.m_shape = in3.m_bodyB->m_shape;
+                        bodyB.m_shapeKey = in3.m_bodyB->m_shapeKey;
+                        new (&bodyB) hkCdBody(in3.m_bodyB, &tB);
+                        in3t0.m_aTb.setMulInverseMul(tA, tB);
+                        hkAgent3SepNormalFunc func =
+                            (hkAgent3SepNormalFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormalFunc;
+                        func(in3t0, agentData, timEntry->m_separatingNormal);
+                    }
+                    HK_TIMER_END();
+                }
+                timEntry->m_timeOfSeparatingNormal = input.m_stepInfo.m_endTime;
+                distAtT1 = timEntry->m_separatingNormal.w -
+                           (in3.m_linearTimInfo.x * timEntry->m_separatingNormal.x +
+                            in3.m_linearTimInfo.y * timEntry->m_separatingNormal.y +
+                            in3.m_linearTimInfo.z * timEntry->m_separatingNormal.z + in3.m_linearTimInfo.w);
+                if (distAtT1 >= input.getTolerance()) {
+                    timEntry->m_separatingNormal.w = distAtT1;
+                    if (entry->m_numContactPoints) {
+                        hkAgent3CleanupFunc func =
+                            (hkAgent3CleanupFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_cleanupFunc;
+                        func(entry, agentData, entry->m_contactMgr);
+                    }
+                    numTim++;
+                    break;
+                }
+            PROCESS_AT_T1:
+                in3.m_distAtT1 = distAtT1;
+                in3.m_aTb.setMulInverseMul(msA->m_transform, msB->m_transform);
+                hkAgent3ProcessFunc func = (hkAgent3ProcessFunc)input.m_dispatcher->m_agent3Func[entry->m_agentType].m_processFunc;
+                func(in3, entry, agentData, &timEntry->m_separatingNormal, output);
+                break;
+            }
+            // TODO: clean up (the no-op statements keep the empty cases apart, which gets the jump table)
+            case HK_AGENT_STREAM_NULL:
+                entry = entry;
+                break;
+            case HK_AGENT_STREAM_END:
+                entry = entry;
+                break;
+            case HK_AGENT_STREAM_CALL_FLIP:
+                entry = entry;
+                break;
+            case HK_AGENT_STREAM_CALL_WITH_TIM_FLIP:
+                entry = entry;
+                break;
+            default:
+                break;
+            }
+            if (hkMemory::getAvailableMemory() == 0) {
+                hkMemory::getInstance().unk4 = 1;
+            }
+            if (hkMemory::getInstance().unk4 == 1) {
+                return;
+            }
+            if (output.isEmpty() == false) {
+                entry->m_contactMgr->processContact(*collA, *collB, input, output);
+            }
+        }
+    }
+    HK_MONITOR_ADD_VALUE("numTim", (hkReal)numTim);
 }
 
 // The agent entry of the pair, found in the collision entries of whichever collidable has fewer.
