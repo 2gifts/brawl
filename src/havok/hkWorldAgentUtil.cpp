@@ -472,8 +472,8 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
     {
         hkEntity* entityA = intern->m_entities[0];
         hkEntity* entityB = intern->m_entities[1];
-        int bothMovable = entityA->isFixed() == false && entityB->isFixed() == false;
-        int needMerge = bothMovable && entityA->m_simulationIsland != entityB->m_simulationIsland;
+        bool needMerge = bool(entityA->isFixed() == false && entityB->isFixed() == false) &&
+                         entityA->m_simulationIsland != entityB->m_simulationIsland;
         if (needMerge) {
             hkWorldOperationUtil::mergeIslands(entityA->m_world, entityA, entityB);
         }
