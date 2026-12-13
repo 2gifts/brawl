@@ -1239,7 +1239,7 @@ extern "C" void fn_80297498(hkReal impulse, const hkVector4* jac, hkVelocityAccu
     *sum += impulse;
 }
 
-extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                              const hkSolverInfo& info, hkReal tau, hkReal damping);
 
 // J . (vA - vB) of one linear row, the velocities taken by value.
@@ -1256,11 +1256,25 @@ static inline void hkSolver_linearDot(hkVector4& out, hkVector4 la, hkVector4 aa
     out.setAdd4(pa, d);
 }
 
+// The same dot product with the velocities taken by reference (the linear motor reads them in place).
+static inline void hkSolver_linearDotRef(hkVector4& out, const hkVector4& la, const hkVector4& aa,
+                                         const hkVector4& lb, const hkVector4& ab, const hkVector4* jac) {
+    hkVector4 d;
+    hkVector4 pa;
+    hkVector4 pb;
+    d.setSub4(la, lb);
+    pa.setMul4(aa, jac[1]);
+    pb.setMul4(ab, jac[2]);
+    d.setMul4(d, jac[0]);
+    pa.add4(pb);
+    out.setAdd4(pa, d);
+}
+
 // Map name hkSolver__getLinearDv0UserTau (HYPOTHESIS: matched by shape): velocity error of one linear chain row,
 // the current step's part scaled by the damping plus the summed part scaled by tau and the solver's factor.
 // HYPOTHESIS: the roles of tau / damping (they come from the chain schema).
 // TODO: clean up (draft).
-static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                                                const hkSolverInfo& info, hkReal tau, hkReal damping) {
     hkVector4 v;
     hkVector4 va;
@@ -1290,7 +1304,7 @@ static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, hkVelocityA
     return tau * jac[0].w - ((r.x + r.y) + r.z);
 }
 
-extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                              const hkSolverInfo& info, hkReal tau, hkReal damping) {
     return hkSolver_linearDv0UserTau(jac, a, b, info, tau, damping);
 }
@@ -2157,7 +2171,7 @@ extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, const void* sc
     v.setAdd4(pa1, d1);
 
     hkVector4 s;
-    hkSolver_linearDot(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
+    hkSolver_linearDotRef(s, a->unk40, a->unk50, b->unk40, b->unk50, jac);
     s.mul4(tau * info.m_invIntegrateVelocityFactor.x);
     v.mul4(damping);
     hkVector4 r;
