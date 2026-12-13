@@ -23,7 +23,6 @@
 #define HK_GSK_OUTLINE_CTOR
 #include <havok/hkGsk.h>
 #include <havok/hkConvexShape.h>
-#include <havok/hk4dGskVertexCollidePointsInput.h>
 #include <havok/hk4dGskVertexCollidePointsOutput.h>
 
 hkGsk::hkGsk() {
@@ -50,7 +49,6 @@ void hkGsk::checkForChangesAndUpdateCache(void* arg) {
     }
 }
 
-hk4dGskVertexCollidePointsInput::hk4dGskVertexCollidePointsInput() {}
 
 // Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
 // instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
@@ -119,12 +117,18 @@ extern "C" void fn_803151F4(const hkMotionState& msA, const hkMotionState& msB, 
 #include <havok/hkCdBody.h>
 #include <havok/hkStepInfo.h>
 #include <havok/hkCollisionInput.h>
+#include <havok/hkCollisionDispatcher.h>
+#include <havok/hkMonitorStream.h>
+#include <havok/hkMath.h>
+#include <havok/hkSweptTransformUtil.h>
+#include <havok/hkRotation.h>
+#include <havok/hkTransform.h>
 #include <havok/hkSphereRepShape.h>
 
 // Input of the continuous GSK point collision (hk4dGskCollidePInput, the name from the map's
 // hk4dGskCollPInputInitialize). HYPOTHESIS: the member names; 0x20..0x3F, 0x44..0x4F and the vectors at 0x60/0x70
 // are filled by the caller (hk4dGskCollideCalcToi, not decompiled yet).
-struct hk4dGskCollidePInput {
+struct hk4dGskVertexCollidePointsInput {
     const hkMotionState* m_motionA;   // 0x00
     const hkMotionState* m_motionB;   // 0x04
     hkVector4* m_vertices;            // 0x08 collision spheres of A (thread memory stack)
@@ -133,13 +137,21 @@ struct hk4dGskCollidePInput {
     hkReal m_radiusSum;               // 0x14
     hkReal m_maxAngularMotion;        // 0x18
     hkReal m_invMaxAngularMotion;     // 0x1C
-    u8 unk20[0x40 - 0x20];
+    hkVector4 unk20;                  // 0x20
+    hkVector4 unk30;                  // 0x30
     const hkStepInfo* m_stepInfo;     // 0x40
-    u8 unk44[0x50 - 0x44];
+    hkReal m_maxLinearSpeed;          // 0x44
+    u8 unk48[0x50 - 0x48];
     hkVector4 m_linearTimInfo;        // 0x50
     hkVector4 m_deltaAngleA;          // 0x60
     hkVector4 m_deltaAngleB;          // 0x70
+    hkReal m_startTime;               // 0x80
+
+    hk4dGskVertexCollidePointsInput();
 };
+typedef hk4dGskVertexCollidePointsInput hk4dGskCollidePInput;
+
+hk4dGskVertexCollidePointsInput::hk4dGskVertexCollidePointsInput() {}
 
 // Fills the input of the continuous GSK point collision from the agent3 process input: the motions, the summed
 // convex radii, the linear time of impact info, A's collision spheres (on the thread memory stack) and the
@@ -296,8 +308,37 @@ extern float lbl_805A4660;
 
 struct Vec { float x, y, z, w; } __attribute__((aligned(16)));
 struct Plane { float value; float unk4; float unk8; float unkC; float tolerance; };
-struct Result { char pad[0xc0]; Vec normal; Vec point; Vec unkE0; Vec unkF0; Vec unk100; } __attribute__((aligned(16)));
+struct Result { hkTransform transformA; hkTransform transformB; hkTransform bToA; hkVector4 normal; hkVector4 point; hkVector4 unkE0; hkVector4 unkF0; hkVector4 unk100; } __attribute__((aligned(16)));
 extern "C" void fn_803130EC(void*, Result*, float);
+// hk4dGskCollideInitMatrices (map name): both bodies' transforms at the time, B in A's space, the plane (normal and
+// point, from B's local data) in A's space, and the linear and angular motion terms of B relative to A in A's frame.
+// HYPOTHESIS: the meaning of the result vectors (behaviour only).
+// TODO: clean up: draft (66.5%) from the asm; the target forwards the rotation copy and angle vectors with 16 frsp.
+extern "C" void fn_803130EC(void* obj, Result* r, float t) {
+    hk4dGskCollidePInput* in = (hk4dGskCollidePInput*)obj;
+    const hkStepInfo* si = in->m_stepInfo;
+    float tAddOn = t * si->m_deltaTime;
+    hkSweptTransformUtil::lerp2Ha(in->m_motionA->m_sweptTransform, si->m_startTime, tAddOn, r->transformA);
+    hkSweptTransformUtil::lerp2Ha(in->m_motionB->m_sweptTransform, si->m_startTime, tAddOn, r->transformB);
+    r->bToA.setMulInverseMul(r->transformA, r->transformB);
+    r->normal.setRotatedDir(r->bToA.getRotation(), in->unk20);
+    r->point.setTransformedPos(r->bToA, in->unk30);
+    hkTransform tA = r->transformA;
+    const hkRotation& rotA = tA.getRotation();
+    hkVector4 angA;
+    angA._setRotatedInverseDir(rotA, in->m_deltaAngleA);
+    hkVector4 angB;
+    angB._setRotatedInverseDir(rotA, in->m_deltaAngleB);
+    r->unkF0.setSub4(angB, angA);
+    r->unk100.setTransformedPos(r->bToA, in->m_motionB->m_sweptTransform.m_centerOfMassLocal);
+    hkVector4 arm;
+    arm.setSub4(r->unk100, in->m_motionA->m_sweptTransform.m_centerOfMassLocal);
+    hkVector4 c;
+    c.setCross(arm, angA);
+    r->unkE0.setRotatedInverseDir(r->transformA.getRotation(), in->m_linearTimInfo);
+    r->unkE0.setSub4(r->unkE0, c);
+}
+
 
 extern "C" float fn_80313520(void* obj, Plane* plane, Vec* point, float* out, float a, float b, float va, float vb) {
     float one, upper, lower, negTolerance, result, tolerance;
@@ -493,3 +534,139 @@ extern "C" hkReal fn_80313C90(hkReal time, const hkMotionState& msA, const hkMot
     }
     return velocity;
 }
+
+// hk4dGskCollideCalcToi (map name; called as hk4dGskCollideCalcToi from the predictive GSK agents): conservative
+// advancement of the pair over the rest of the step along the separating normal; the vertex/plane pass refines the
+// step when the angular motion dominates. Compiled without inlining (every accessor is called out of line).
+// HYPOTHESIS: the local names; fn_80314614 (hk4dGskCalcToiFinal) reports the time of impact.
+struct hk4dGskTolerances {
+    hkReal m_toiSeparation;          // 0x00
+    hkReal m_minSeparation;          // 0x04
+    hkReal m_minSafeDeltaTime;       // 0x08
+    hkReal m_toiAccuracy;            // 0x0C
+    hkReal m_maxPenetration;         // 0x10
+};
+extern "C" void fn_80314614(const hkAgent3ProcessInput& in, hk4dGskTolerances& tol, hkGsk& gsk, int gskStatus,
+                            hkVector4& lastNormal, hkVector4* angularMotion, void* output, hkReal tPrev, hkReal t,
+                            hkReal dist);
+extern "C" void fn_802915BC(hkBool* self, unsigned char value);
+void hkBoolAssign(hkBool* b, bool v);
+namespace jj_80313520 {
+extern "C" void fn_80313794(PointsInput* in, Plane* plane, float* out);
+}
+
+
+#pragma push
+#pragma dont_inline on
+// TODO: clean up: draft from the asm (raw casts for the point collision input and the plane)
+extern "C" void fn_80313FB4(const hkAgent3ProcessInput& in, hkReal allowedPenetrationDepth, hkReal minSeparation,
+                            hkReal toiSeparation, hkGskCache& cache, hkVector4& separatingNormal, void* output) {
+    const hkCollisionQualityInfo* qi = in.m_input->m_collisionQualityInfo;
+    hk4dGskTolerances tol;
+    tol.m_minSeparation = minSeparation;
+    tol.m_toiSeparation = toiSeparation;
+    tol.m_maxPenetration = qi->unk14[6] * allowedPenetrationDepth;
+    tol.m_minSafeDeltaTime =
+        in.m_input->m_stepInfo.m_invDeltaTime *
+        hkMath::max2f(qi->unk14[2] * allowedPenetrationDepth, qi->unk14[3]);
+    tol.m_toiAccuracy = qi->unk14[8];
+    if (tol.m_maxPenetration > 1.1920929e-07f) {
+        if (tol.m_minSafeDeltaTime > 1.1920929e-07f) {
+        }
+    }
+    const hkConvexShape* shapeA = (const hkConvexShape*)in.m_bodyA->getShape();
+    const hkConvexShape* shapeB = (const hkConvexShape*)in.m_bodyB->getShape();
+    const hkMotionState* msA = in.m_bodyA->getMotionState();
+    const hkMotionState* msB = in.m_bodyB->getMotionState();
+    hk4dGskVertexCollidePointsInput pin;
+    pin.m_vertices = 0;
+    // TODO: clean up: raw storage so no default constructor is called (the target calls hkBool(bool) out of line)
+    char pointsChecked[1];
+    fn_802915BC((hkBool*)pointsChecked, false);
+    char normalUpdated[1];
+    fn_802915BC((hkBool*)normalUpdated, false);
+    jj_fn_803144D4::fn_803144D4((const jj_fn_803144D4::Data*)msA, (const jj_fn_803144D4::Data*)msB,
+                                &pin.m_deltaAngleA.x, &pin.m_deltaAngleB.x, in.m_input->m_stepInfo.m_deltaTime);
+    int numIter = 0;
+    hkGsk gsk;
+    gsk.init(shapeA, shapeB, cache);
+    hkVector4 lastNormal;
+    hkReal dist = separatingNormal(3);
+    hkReal t = 0.0f;
+    hkReal tPrev = t;
+    int gskStatus = 1;
+    for (;;) {
+        if (separatingNormal(3) <= tol.m_toiSeparation + tol.m_maxPenetration) {
+            fn_80314614(in, tol, gsk, gskStatus, lastNormal, &pin.m_deltaAngleA, output, tPrev, t, dist);
+            break;
+        }
+        hkReal remaining = 1.0f - t;
+        tPrev = remaining;
+        if (remaining <= 0.0f) {
+            break;
+        }
+        hkReal linVel;
+        hkReal angVel;
+        fn_803151F4(*msA, *msB, separatingNormal, in.m_linearTimInfo, &pin.m_deltaAngleA, linVel, angVel);
+        dist = linVel + angVel;
+        if (dist <= 0.0f) {
+            break;
+        }
+        if (separatingNormal(3) - dist * remaining > tol.m_minSeparation) {
+            break;
+        }
+        hkReal step = (separatingNormal(3) - tol.m_minSeparation) / dist;
+        if (step < 0.2f && !*(hkBool*)pointsChecked && *(hkBool*)normalUpdated && 10.0f * linVel < angVel) {
+            if (pin.m_vertices == 0) {
+                fn_80315378(in, *(hk4dGskCollidePInput*)&pin);
+            }
+            pin.m_startTime = t;
+            pin.m_maxLinearSpeed = dist;
+            hk4dGskVertexCollidePointsOutput pout;
+            jj_80313520::fn_80313794((jj_80313520::PointsInput*)&pin, (jj_80313520::Plane*)&tol, &pout.unk0);
+            hkReal pstep = pout.unk0 - t;
+            if (pstep < 2.0f * step) {
+                hkBoolAssign((hkBool*)pointsChecked, true);
+            } else {
+                step = pstep;
+            }
+        }
+        if (t + step >= 1.0f) {
+            break;
+        }
+        tPrev = t;
+        t = hkMath::min2(t + hkMath::max2f(tol.m_minSafeDeltaTime, step), 1.0f);
+        lastNormal = separatingNormal;
+        dist = separatingNormal(3);
+        const hkProcessCollisionInput* input = in.m_input;
+        hkReal tAddOn = t * input->m_stepInfo.m_deltaTime;
+        hkTransform tA;
+        hkSweptTransformUtil::lerp2Ha(*(const hkSweptTransform*)fn_80313514((char*)msA), input->m_stepInfo.m_startTime, tAddOn, tA);
+        hkTransform tB;
+        hkSweptTransformUtil::lerp2Ha(*(const hkSweptTransform*)fn_80313514((char*)msB), input->m_stepInfo.m_startTime, tAddOn, tB);
+        numIter++;
+        jj_fn_803154E4::fn_803154E4((jj_fn_803154E4::Matrix*)&tA, (jj_fn_803154E4::Matrix*)&tB, (jj_fn_803154E4::Vec4*)shapeA,
+                                    (jj_fn_803154E4::Vec4*)shapeB, (jj_fn_803154E4::State*)&gsk,
+                                    (jj_fn_803154E4::Vec4*)&separatingNormal, (jj_fn_803154E4::Vec4*)&pin.unk30);
+        gskStatus = gsk.unk14;
+        hkBoolAssign((hkBool*)normalUpdated, true);
+        pin.unk20._setRotatedInverseDir(*(const hkRotation*)fn_8031351C(&tB), separatingNormal);
+    }
+    if (pin.m_vertices) {
+        jj_fn_8031574C::fn_8031574C((u32)pin.m_vertices);
+    }
+    hkMonitorStream& mStream = hkMonitorStream::getInstance();
+    hkBool avail = mStream.memoryAvailable();
+    if (avail) {
+        struct AddValueCommand {
+            const char* m_format;
+            float m_value;
+        };
+        AddValueCommand* h = (AddValueCommand*)mStream.getEnd();
+        h->m_format = "MinumIter";
+        h->m_value = (float)numIter;
+        mStream.setEnd((char*)(h + 1));
+    }
+    gsk.checkForChangesAndUpdateCache(&cache);
+}
+#pragma pop
