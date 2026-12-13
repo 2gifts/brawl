@@ -756,3 +756,98 @@ extern "C" void fn_80292B78(int row, int channel, const hkPoweredChainRestoreInf
     sum.setAdd4(vel, diff);
     output[row].values[channel] = d * jac.m_angularB.w - (sum.z + (sum.x + sum.y));
 }
+
+// hkPoweredChain_ComputeConstraintMatrix_DiagonalAtRow (map name): the 6x6 block of one chain link with itself.
+// The linear (upper left) and angular (lower right) 3x3 blocks are symmetric and built from the upper triangle;
+// their diagonals are scaled by cfm[1] / cfm[3] and offset by cfm[0] / cfm[2]. The lower left block couples the
+// angular rows with the linear rows' angular parts, and the upper right block is its transpose.
+// TODO: clean up: raw float views of the blocks.
+extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow* linear,
+                            hkPoweredChainAngularRow* angular, int* accumulatorOffsets, char* accumulators,
+                            hkMatrix6& out) {
+    hkVector4* col = (hkVector4*)&out;
+    for (int i = 0; i < 3; i++) {
+        hkPoweredChainLinearRow& li = linear[row * 3 + i];
+        hkPoweredChainAngularRow& ai = angular[row * 3 + i];
+        for (int j = i; j < 3; j++) {
+            hkVelocityAccumulator* accA = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
+            hkVelocityAccumulator* accB = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
+            {
+                hkPoweredChainLinearRow& lj = linear[row * 3 + j];
+                hkVector4 lin;
+                lin.setMul4(li.m_linear, lj.m_linear);
+                hkVector4 angA;
+                angA.setMul4(li.m_angularA, lj.m_angularA);
+                hkVector4 angB;
+                angB.setMul4(li.m_angularB, lj.m_angularB);
+                hkVector4 invMassA;
+                invMassA.setAll(accA->unk30.w);
+                hkVector4 invMassB;
+                invMassB.setAll(accB->unk30.w);
+                hkVector4 linA;
+                linA.setMul4(invMassA, lin);
+                hkVector4 linB;
+                linB.setMul4(invMassB, lin);
+                linA.add4(linB);
+                hkPoweredChain_mul4(angA, accA->unk30);
+                hkPoweredChain_mul4(angB, accB->unk30);
+                angA.add4(angB);
+                angA.add4(linA);
+                hkReal v = hkPoweredChain_horizontalAdd3(angA);
+                ((hkReal*)&col[j])[i] = v;
+                ((hkReal*)&col[i])[j] = v;
+            }
+            {
+                hkPoweredChainAngularRow& aj = angular[row * 3 + j];
+                hkVector4 angA;
+                angA.setMul4(ai.m_angularA, aj.m_angularA);
+                hkVector4 angB;
+                angB.setMul4(ai.m_angularB, aj.m_angularB);
+                hkPoweredChain_mul4(angA, accA->unk30);
+                hkPoweredChain_mul4(angB, accB->unk30);
+                angA.add4(angB);
+                hkReal v = hkPoweredChain_horizontalAdd3(angA);
+                ((hkReal*)&col[j + 9])[i] = v;
+                ((hkReal*)&col[i + 9])[j] = v;
+            }
+        }
+        ((hkReal*)&col[i])[i] *= cfm[1];
+        ((hkReal*)&col[i + 9])[i] *= cfm[3];
+        ((hkReal*)&col[i])[i] += cfm[0];
+        ((hkReal*)&col[i + 9])[i] += cfm[2];
+    }
+
+    for (int i = 0; i < 3; i++) {
+        hkPoweredChainAngularRow& ai = angular[row * 3 + i];
+        for (int j = 0; j < 3; j++) {
+            hkPoweredChainLinearRow& lj = linear[row * 3 + j];
+            hkVelocityAccumulator* accA = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
+            hkVelocityAccumulator* accB = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
+            hkVector4 angA;
+            angA.setMul4(ai.m_angularA, lj.m_angularA);
+            hkVector4 angB;
+            angB.setMul4(ai.m_angularB, lj.m_angularB);
+            hkPoweredChain_mul4(angA, accA->unk30);
+            hkPoweredChain_mul4(angB, accB->unk30);
+            angA.add4(angB);
+            ((hkReal*)&col[j + 6])[i] = hkPoweredChain_horizontalAdd3(angA);
+        }
+    }
+
+    // The upper right block: the transpose of the lower left one (fourth lanes cleared).
+    hkReal* d = (hkReal*)&col[3];
+    const hkReal* s = (const hkReal*)&col[6];
+    hkReal zero = 0.0f;
+    d[0] = s[0];
+    d[5] = s[5];
+    d[10] = s[10];
+    d[3] = zero;
+    d[7] = zero;
+    d[11] = zero;
+    d[1] = s[4];
+    d[4] = s[1];
+    d[2] = s[8];
+    d[8] = s[2];
+    d[6] = s[9];
+    d[9] = s[6];
+}
