@@ -163,10 +163,10 @@ void hkConvexListConvexShape::getSupportingVertex(const hkVector4& direction, hk
     for (int i = 0; i < m_numChildren; i++) {
         hkVector4 support;
         m_childInfo[i].m_shape->getSupportingVertex(direction, support);
-        hkReal dot = support.dot3(direction);
+        hkSimdReal dot = support.dot3(direction);
         if (dot > maxDot) {
-            maxDot = dot;
             out = support;
+            maxDot = dot;
             best = i;
         }
     }
