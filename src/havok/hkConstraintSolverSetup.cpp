@@ -343,10 +343,11 @@ static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* c
     in.m_transformA = (const hkTransform*)((char*)entityA + 0xB0);
     in.m_transformB = (const hkTransform*)((char*)entityB + 0xB0);
     in.unk40 = HK_CI_CONSTRAINT(ci);
-    in.unk44 = (void*)ci->m_unk20;
+    void* u20 = (void*)ci->m_unk20;
+    in.unk44 = u20;
     in.m_accumulatorAOffset = entityA->m_solverData;
     in.m_accumulatorBOffset = entityB->m_solverData;
-    in.unk50 = (void*)ci->m_unk20;
+    in.unk50 = u20;
     void* atoms = (void*)ci->m_unk0C;
     int atomsSize = ci->m_unk10;
     if (hkBool(*(u16*)atoms == 0x16)) {
@@ -363,7 +364,7 @@ static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* c
 // HYPOTHESIS: the parameter meanings (values is the constraint query input), the region names.
 // TODO: clean up (draft).
 void hkConstraintSolverSetup::solve(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
-                                    const hkSolverStepValues& values, hkSimulationIsland* island, hkEntity** entities,
+                                    hkSolverStepValues& values, hkSimulationIsland* island, hkEntity** entities,
                                     int numEntities) {
     HK_TIMER_BEGIN_LIST("solver", "memory");
     hkConstraintQueryIn& in = *(hkConstraintQueryIn*)&values;
@@ -413,7 +414,11 @@ allocTemps:
         fixed->m_linearVel.setZero4();
         fixed->m_angularVel.setZero4();
         fixed->unk40.setZero4();
-        ((hkMatrix3*)&fixed->unk50)->setZero();
+        hkVector4 zero;
+        zero.setZero4();
+        ((hkMatrix3*)&fixed->unk50)->m_col0 = zero;
+        ((hkMatrix3*)&fixed->unk50)->m_col1 = zero;
+        ((hkMatrix3*)&fixed->unk50)->m_col2 = zero;
         for (int i = 0; i < numEntities; i++) {
             hkEntity* entity = entities[i];
             u32 offset = (i + 1) * sizeof(hkVelocityAccumulator);
@@ -430,12 +435,13 @@ allocTemps:
 
     {
         HK_TIMER_SPLIT_LIST("BuildJac");
-        hkInplaceArray<hkConstraintInternal*, 256> lateConstraints;
         hkConstraintQueryOut out;
         out.m_jacobians = (hkJacobianElement*)jacobians;
         out.m_jacobiansBase = (hkJacobianElement*)jacobians;
         out.m_jacobianSchemas = (hkJacobianSchema*)schemas;
-        for (hkEntity** e = entities; e < entities + numEntities; e++) {
+        hkInplaceArray<hkConstraintInternal*, 256> lateConstraints;
+        hkEntity** eEnd = entities + numEntities;
+        for (hkEntity** e = entities; e < eEnd; e++) {
             hkConstraintInternal* ci = (*e)->m_constraintsMaster.begin();
             hkConstraintInternal* ciEnd = ci + (*e)->m_constraintsMaster.getSize();
             for (; ci < ciEnd; ci++) {
@@ -506,7 +512,7 @@ overflow:
         buffer2 = (char*)hkThreadMemory::s_instance->allocateStack(size);
         jacobianBuffer2 = buffer2;
         base = buffer2 + extra;
-        jacobiansEnd = bufferEnd - maxJac;
+        jacobiansEnd = bufferEnd - island->m_constraintInfo.m_maxSizeOfJacobians;
         bufferEnd = buffer2 + size;
         goto allocTemps;
     }
