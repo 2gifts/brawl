@@ -17,4 +17,7 @@ struct hkPredGskfAgent : hkGskfAgent {
     // HYPOTHESIS: the input is unused (as in hkGskfAgent::createGskfAgent).
     static hkGskBaseAgent* createPredGskfAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
                                                hkContactMgr* contactMgr);
+
+    virtual void processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input,
+                                  void* output);
 };

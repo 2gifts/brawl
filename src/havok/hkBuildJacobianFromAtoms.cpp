@@ -129,8 +129,8 @@ static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const 
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     const hkVector4* axis = &lbl_804864F0.m_col0;
     for (int i = 0; i < 3; i++) {
-        hk1Lin2AngSetJacobian(jac, pivotA, pivotB, *axis, bodyA, bodyB);
-        hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+        HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, *axis, bodyA, bodyB, setCrossLegacy);
+        HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
         jac->m_angular[1].w = diag;
         jac->m_angular[0].w = in.m_tau / diag;
         hkVector4 sep;
@@ -176,11 +176,9 @@ static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const
     if (bodyB->m_matrixIsIdentity) {
         jac->m_angular[1].setNeg4(info.m_constrainedDofW);
     } else {
-        hkVector4 neg;
-        neg.setNeg4(info.m_constrainedDofW);
-        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
+        hkSetNegRotatedDir(jac->m_angular[1], bodyB, info.m_constrainedDofW);
     }
-    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
     jac->getInvJacDiag() = tau / diag;
     hkReal factor = -in.m_builderParam;
     schema->m_tag = 0x0B0A0010;
@@ -510,7 +508,7 @@ int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQu
         hkVector4 zeroErrorAxisB = hkRotation_columnAt(baseB, zeroErrorAxisBOffset);
         hkVector4 constrainedDofB = (&baseB.m_col0)[m_limitAxis];
         hkVector4 perpZeroErrorAxisB;
-        perpZeroErrorAxisB.setCross(zeroErrorAxisB, constrainedDofB);
+        perpZeroErrorAxisB.setCrossLegacy(zeroErrorAxisB, constrainedDofB);
         info.m_tau = m_angularLimitsTauFactor * in.unk38;
         info.m_constrainedDofW = constrainedDofA;
         info.m_min = m_minAngle;
@@ -628,8 +626,8 @@ static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisB, const hkVec
     }
     hkRotation basis;
     basis.m_col0 = twistAxis;
-    basis.m_col1.setCross(twistAxis, refB);
-    basis.m_col2.setCross(basis.m_col1, twistAxis);
+    basis.m_col1.setCrossLegacy(twistAxis, refB);
+    basis.m_col2.setCrossLegacy(basis.m_col1, twistAxis);
     hkReal cosAngle = basis.m_col1.dot3(refOther);
     hkReal sinAngle = basis.m_col2.dot3(refOther);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
@@ -970,8 +968,8 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
 // Twist limit: the twist angle around the half-way axis of the two twist axes, measured from B's reference axis
 // projected into the plane perpendicular to that axis. The tau is scaled down by the squared cosine of the half
 // angle between the twist axes. HYPOTHESIS: the original name keeps the map's spelling ("bulid").
-// TODO: clean up: draft; the target reloads the axis from the stack after the atan2 call (ours keeps axis.x in
-// f30 across it), which shifts the FPR colouring of the frame products.
+// TODO: clean up: draft; the constrained axis is copied back from the frame after the atan2 call (the target
+// reloads it from the stack) and the frame columns use the set() form of the cross product.
 int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
                                                                 const hkRotation& baseB, hk1dAngularLimitInfo& info,
                                                                 hkConstraintQueryOut& out) const {
@@ -996,11 +994,11 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     }
     hkRotation frame;
     frame.m_col0 = axis;
-    frame.m_col1.setCross(axis, refAxisB);
-    frame.m_col2.setCross(frame.m_col1, axis);
+    frame.m_col1.setCrossLegacy(axis, refAxisB);
+    frame.m_col2.setCrossLegacy(frame.m_col1, axis);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(frame.m_col1.dot3(refAxisA), frame.m_col2.dot3(refAxisA));
     info.m_computedAngle = angle;
-    info.m_constrainedDofW = axis;
+    info.m_constrainedDofW = frame.m_col0;
     hkReal c = cosHalfAngle;
     info.m_tau = c * (c * (m_angularLimitsTauFactor * in.unk38));
     return 0;
