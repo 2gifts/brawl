@@ -3171,6 +3171,7 @@ havok/hkAabbClass.cpp:
 
 havok/hkMotionState.cpp:
 	.text       start:0x80281FB0 end:0x80282040
+	.sdata2     start:0x805A3CC8 end:0x805A3CD0
 
 havok/hkMotionStateClass.cpp:
 	.text       start:0x80282040 end:0x802820A4
@@ -3204,6 +3205,7 @@ havok/hkQuaternion.cpp:
 
 havok/hkRotation.cpp:
 	.text       start:0x80285A6C end:0x80285CCC
+	.sdata2     start:0x805A3D48 end:0x805A3D50
 
 havok/hkSweptTransform.cpp:
 	.text       start:0x80285CCC end:0x80285D40
@@ -3220,10 +3222,13 @@ havok/hkSweptTransformUtil.cpp:
 
 havok/hkTransform.cpp:
 	.text       start:0x802871F4 end:0x802878F0
+	.sdata2     start:0x805A3D80 end:0x805A3D88
 
 havok/hkVector4.cpp:
 	.text       start:0x802878F0 end:0x80287B04
 	.ctors      start:0x80406614 end:0x80406618
+	.bss        start:0x80532540 end:0x80532560
+	.sdata2     start:0x805A3D88 end:0x805A3D90
 
 havok/hkBuildJacobianFromAtoms.cpp:
 	extab       start:0x800064E0 end:0x800065C0
@@ -4360,6 +4365,9 @@ havok/hkRootLevelContainerClass.cpp:
 havok/hkStructureLayout.cpp:
 	.text       start:0x80333750 end:0x803340B8
 	.ctors      start:0x804067BC end:0x804067C0
+	.rodata     start:0x80415668 end:0x804156C0
+	.data       start:0x80489020 end:0x80489098
+	.sdata      start:0x8059F048 end:0x8059F050
 
 havok/hkVtableClassRegistry.cpp:
 	.text       start:0x803340B8 end:0x8033413C

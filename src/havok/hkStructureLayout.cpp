@@ -7,7 +7,7 @@ const hkStructureLayout::LayoutRules hkStructureLayout::HostLayoutRules = {4, hk
 hkStructureLayout::hkStructureLayout() : m_rules(HostLayoutRules) {
 }
 
-static int computeMemberSize(const hkClassMember& m, const hkStructureLayout::LayoutRules& rules, int type) {
+int computeMemberSize(const hkClassMember& m, const hkStructureLayout::LayoutRules& rules, int type) {
     int size = 0;
     switch (type) {
     case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10:

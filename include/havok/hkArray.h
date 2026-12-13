@@ -31,8 +31,9 @@ struct hkArrayUtil {
 
 // Element-wise copy from the last element down (insertAt moves the tail up with it). HYPOTHESIS: a helper (Havok's
 // hkArrayUtil::_copyBackwards or similar); as a helper insertAt scores higher than with the loops written out.
+// BYTES: the const count lets the unrolled loop's overflow check reuse the start index register (insertAt).
 template <typename T>
-static inline void hkArray_copyBackwards(T* dst, const T* src, int n) {
+static inline void hkArray_copyBackwards(T* dst, const T* src, const int n) {
     for (int i = n - 1; i >= 0; i--) {
         dst[i] = src[i];
     }
@@ -250,12 +251,8 @@ void hkArray<T>::insertAt(int i, const hkArray<T>& other) {
     int newSize = n + m_size;
     int numToMove = m_size - i;
     reserve(newSize);
-    T* src = (T*)m_data + i;
-    T* dst = src + n;
-    hkArray_copyBackwards<T>(dst, src, numToMove);
-    const T* from = (const T*)other.m_data;
-    T* to = (T*)m_data + i;
-    hkArray_copyBackwards<T>(to, from, n);
+    hkArray_copyBackwards<T>((T*)m_data + i + n, (T*)m_data + i, numToMove);
+    hkArray_copyBackwards<T>((T*)m_data + i, (const T*)other.m_data, n);
     m_size = newSize;
 }
 
