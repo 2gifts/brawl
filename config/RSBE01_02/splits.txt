@@ -3290,6 +3290,7 @@ havok/hkSolverTimeDate.cpp:
 	extab       start:0x800067D0 end:0x800067D8
 	extabindex  start:0x80009BC8 end:0x80009BD4
 	.text       start:0x802A0B88 end:0x802A0BCC
+	.sdata2     start:0x805A3EA8 end:0x805A3EB0
 
 havok/hkVehicleFrictionSolver.cpp:
 	extab       start:0x800067D8 end:0x800067E0
@@ -3617,6 +3618,7 @@ havok/hkShape.cpp:
 	extab       start:0x8000854C end:0x80008554
 	extabindex  start:0x8000B344 end:0x8000B350
 	.text       start:0x802D4AB4 end:0x802D4C7C
+	.sdata2     start:0x805A4128 end:0x805A4138
 
 havok/hkShapeClass.cpp:
 	extab       start:0x80008554 end:0x8000855C
@@ -3644,6 +3646,8 @@ havok/hkShapeType.cpp:
 	extab       start:0x8000857C end:0x80008584
 	extabindex  start:0x8000B38C end:0x8000B398
 	.text       start:0x802D4EC0 end:0x802D51F4
+	.rodata     start:0x80410A40 end:0x80410C88
+	.data       start:0x80487608 end:0x80487688
 
 havok/hkMeshShape.cpp:
 	extab       start:0x80008584 end:0x800085D4
@@ -3850,6 +3854,7 @@ havok/hkRigidBody.cpp:
 
 havok/hkRigidBodyCinfo.cpp:
 	.text       start:0x802E3604 end:0x802E3724
+	.sdata2     start:0x805A4370 end:0x805A4390
 
 havok/hkRigidBodyClass.cpp:
 	.text       start:0x802E3724 end:0x802E3780
