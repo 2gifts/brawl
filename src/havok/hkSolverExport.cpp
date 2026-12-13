@@ -669,10 +669,7 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             count++;
             L l;
             float v = rowVelocity(l, accA, accB, (const J*)jac);
-            if (v > 0.0f) {
-                v = 0.0f;
-            }
-            out[0] = v;
+            out[0] = (0.0f < v) ? 0.0f : v;
             out++;
             jac += 0x30;
             schema += schemaSize(schema);
@@ -685,16 +682,10 @@ extern "C" int fn_802A04EC(const void* info, char* header, char* accumulators, c
             count += 2;
             L l0;
             float v0 = rowVelocity(l0, accA, accB, (const J*)jac);
-            if (v0 > 0.0f) {
-                v0 = 0.0f;
-            }
-            out[0] = v0;
+            out[0] = (0.0f < v0) ? 0.0f : v0;
             L l1;
             float v1 = rowVelocity(l1, accA, accB, (const J*)jac + 1);
-            if (v1 > 0.0f) {
-                v1 = 0.0f;
-            }
-            out[1] = v1;
+            out[1] = (0.0f < v1) ? 0.0f : v1;
             out += 2;
             jac += 0x60;
             schema += schemaSize(schema);
