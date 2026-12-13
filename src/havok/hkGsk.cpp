@@ -634,6 +634,213 @@ extern "C" int fn_803198C8(hkGsk* gsk, const hkConvexShape* shapeA, const hkConv
 }
 #pragma pop
 
+extern "C" int fn_80319134(hkGsk* gsk, hkVector4* edge, hkVector4* triangle, int* dimEdge, int* dimTriangle,
+                           const hkBool& flag, int sign);
+
+#pragma push
+#pragma dont_inline on
+// Signed edge of fn_8031866C's mask (negative: a vertex region, -8 + vertex).
+static const s8 s_gskEdgeFromMask[16] = {-1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1};
+
+// fn_8031A180 (map name reduceDimension): reduces the simplex pair (A's dimA vertices at 0x20 with B's in A's frame at
+// 0xA0) to the closest feature pair and sets the plane (0x120) towards it. Each simplex shape (dimA, dimB) has its
+// case; the cases that drop vertices go on with the smaller shape. Returns 1 when the shape is not handled (or the
+// origin is inside), 0 otherwise (0x174 keeps dimB).
+// TODO: clean up: fn_ name; the B-side vertices are hkCdVertex (their copies go through fn_8031AAA0), the plane and
+// the side flag are raw offsets.
+extern "C" int fn_8031A180(hkGsk* gsk) {
+    HKGSK_SIDE(gsk) = 0;
+    for (;;) {
+        switch ((gsk->m_dimA << 3) | gsk->m_dimB) {
+        case 9:
+            HKGSK_PLANE(gsk).setSub4(gsk->m_verticesA[0], gsk->unkA0[0]);
+            goto done;
+        case 10:
+        case10:
+            fn_8031A7CC(gsk->m_verticesA[0], gsk->unkA0, &gsk->m_dimB, HKGSK_PLANE(gsk), 8);
+            goto done;
+        case 17:
+        case17:
+            fn_8031A7CC(gsk->unkA0[0], gsk->m_verticesA, &gsk->m_dimA, HKGSK_PLANE(gsk), -8);
+            goto done;
+        case 11:
+        case11: {
+            int mask = fn_8031866C(gsk, &gsk->m_verticesA[0], gsk->unkA0, 8);
+            if (mask == 14) {
+                goto done;
+            }
+            int e = s_gskEdgeFromMask[mask];
+            if (e < 0) {
+                e += 8;
+                if (e > 3) {
+                    e = 1;
+                }
+                gsk->m_dimB--;
+                gsk->unkA0[e] = gsk->unkA0[2];
+                fn_8031AAA0((float*)&gsk->m_verticesB[e], (const float*)&gsk->m_verticesB[2]);
+                goto case10;
+            }
+            int a = lbl_805A47DC[e];
+            int b = lbl_805A47DC[e + 2];
+            hkVector4 d0;
+            d0.setSub4(gsk->m_verticesA[0], gsk->unkA0[e]);
+            hkVector4 d1;
+            d1.setSub4(gsk->unkA0[a], gsk->unkA0[e]);
+            hkVector4 d2;
+            d2.setSub4(gsk->unkA0[b], gsk->unkA0[e]);
+            if (fn_80318BB4(d0.dot3(d1))) {
+                gsk->m_dimB = 2;
+                gsk->unkA0[a] = gsk->unkA0[2];
+                fn_8031AAA0((float*)&gsk->m_verticesB[a], (const float*)&gsk->m_verticesB[2]);
+            } else {
+                gsk->m_dimB = 2;
+                gsk->unkA0[b] = gsk->unkA0[2];
+                fn_8031AAA0((float*)&gsk->m_verticesB[b], (const float*)&gsk->m_verticesB[2]);
+                continue;
+            }
+            if (fn_80318BB4(d0.dot3(d2))) {
+                if (b == gsk->m_dimB) {
+                    b = a;
+                }
+                gsk->m_dimB--;
+                gsk->unkA0[b] = gsk->unkA0[gsk->m_dimB];
+                fn_8031AAA0((float*)&gsk->m_verticesB[b], (const float*)&gsk->m_verticesB[gsk->m_dimB]);
+            }
+            continue;
+        }
+        case 25:
+        case25: {
+            int mask = fn_8031866C(gsk, &gsk->unkA0[0], gsk->m_verticesA, -8);
+            if (mask == 14) {
+                goto done;
+            }
+            int e = s_gskEdgeFromMask[mask];
+            if (e < 0) {
+                e += 8;
+                if (e > 3) {
+                    e = 1;
+                }
+                gsk->m_dimA--;
+                fn_8031AAA0((float*)&gsk->m_verticesA[e], (const float*)&gsk->m_verticesA[2]);
+                goto case17;
+            }
+            int a = lbl_805A47DC[e];
+            int b = lbl_805A47DC[e + 2];
+            hkVector4 d0;
+            d0.setSub4(gsk->unkA0[0], gsk->m_verticesA[e]);
+            hkVector4 d1;
+            d1.setSub4(gsk->m_verticesA[a], gsk->m_verticesA[e]);
+            hkVector4 d2;
+            d2.setSub4(gsk->m_verticesA[b], gsk->m_verticesA[e]);
+            if (fn_80318BB4(d0.dot3(d1))) {
+                gsk->m_dimA = 2;
+                fn_8031AAA0((float*)&gsk->m_verticesA[a], (const float*)&gsk->m_verticesA[2]);
+            } else {
+                gsk->m_dimA = 2;
+                fn_8031AAA0((float*)&gsk->m_verticesA[b], (const float*)&gsk->m_verticesA[2]);
+                continue;
+            }
+            if (fn_80318BB4(d0.dot3(d2))) {
+                if (b == gsk->m_dimA) {
+                    b = a;
+                }
+                gsk->m_dimA--;
+                fn_8031AAA0((float*)&gsk->m_verticesA[b], (const float*)&gsk->m_verticesA[gsk->m_dimA]);
+            }
+            continue;
+        }
+        case 19: {
+            int result = fn_80319134(gsk, gsk->m_verticesA, gsk->unkA0, &gsk->m_dimA, &gsk->m_dimB,
+                                     hkBool(*(int*)(gsk->unk120 + 0x54) == 2), 8);
+            switch (result) {
+            case 1:
+                goto fail;
+            case 2:
+                goto case18;
+            case 0:
+            default:
+                goto done;
+            }
+        }
+        case 26: {
+            int result = fn_80319134(gsk, gsk->unkA0, gsk->m_verticesA, &gsk->m_dimB, &gsk->m_dimA,
+                                     hkBool(*(int*)(gsk->unk120 + 0x54) == 2), -8);
+            switch (result) {
+            case 1:
+                goto fail;
+            case 2:
+                break;
+            case 0:
+            default:
+                goto done;
+            }
+        }
+        case 18:
+        case18: {
+            hkVector4 edgeA;
+            edgeA.setSub4(gsk->m_verticesA[1], gsk->m_verticesA[0]);
+            hkVector4 edgeB;
+            edgeB.setSub4(gsk->unkA0[1], gsk->unkA0[0]);
+            int result = hkCollideTriangleUtil::closestLineSegLineSeg(
+                gsk->m_verticesA[0], edgeA, gsk->unkA0[0], edgeB,
+                *(hkCollideTriangleUtil::ClosestLineSegLineSegResult*)(gsk->unk120 + 0x10));
+            if (result == 0) {
+                HKGSK_PLANE(gsk).setCross(edgeA, edgeB);
+                hkVector4 d;
+                d.setSub4(gsk->m_verticesA[0], gsk->unkA0[0]);
+                if (fn_80318BB4(HKGSK_PLANE(gsk).dot3(d))) {
+                    HKGSK_PLANE(gsk).setNeg4(HKGSK_PLANE(gsk));
+                }
+                goto done;
+            }
+            if (result & 1) {
+                fn_8031AAA0((float*)&gsk->m_verticesA[0], (const float*)&gsk->m_verticesA[1]);
+                gsk->m_dimA = 1;
+            } else if (result & 2) {
+                gsk->m_dimA = 1;
+            }
+            if (result & 4) {
+                gsk->unkA0[0] = gsk->unkA0[1];
+                fn_8031AAA0((float*)&gsk->m_verticesB[0], (const float*)&gsk->m_verticesB[1]);
+                gsk->m_dimB = 1;
+            } else if (result & 8) {
+                gsk->m_dimB = 1;
+            }
+            continue;
+        }
+        case 12: {
+            int i = fn_80318BD8(gsk->m_verticesA[0], gsk->unkA0, 1.0f);
+            if (i < 0) {
+                goto fail;
+            }
+            gsk->m_dimB--;
+            gsk->unkA0[i] = gsk->unkA0[3];
+            fn_8031AAA0((float*)&gsk->m_verticesB[i], (const float*)&gsk->m_verticesB[3]);
+            goto case11;
+        }
+        case 33: {
+            int i = fn_80318BD8(gsk->unkA0[0], gsk->m_verticesA, -1.0f);
+            if (i < 0) {
+                goto fail;
+            }
+            gsk->m_dimA--;
+            fn_8031AAA0((float*)&gsk->m_verticesA[i], (const float*)&gsk->m_verticesA[3]);
+            goto case25;
+        }
+        case 0:
+        default:
+            goto fail;
+        }
+    }
+fail:
+    return 1;
+done:
+    *(int*)(gsk->unk120 + 0x54) = gsk->m_dimB;
+    return 0;
+}
+#pragma pop
+
+
 
 
 // A vertex of one body inside the other's triangle becomes the whole simplex of that body; otherwise the closest
