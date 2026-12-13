@@ -249,23 +249,21 @@ extern "C" void fn_803009A4(Object_vptr_0* sa, Input* input, Pair* pair) {
 #include <havok/hkVector4Util.h>
 
 // Havok's hkVector4Util::transformPoints (in place here): out[i] = t * in[i] through a copy of the transform.
-static inline void hkGskManifold_transformPoints(const hkTransform& t, const hkVector4* in, int n, hkVector4* out) {
+static inline void hkGskManifold_transformPoints(const hkTransform& t, hkVector4* v, int n) {
     hkTransform unaliased;
     hkVector4Util_copyTransform(unaliased, t);
     for (int i = 0; i < n; i++) {
-        const hkVector4& v = in[i];
-        hkVector4& o = out[i];
-        hkReal z = v.z;
-        hkReal y = v.y;
-        hkReal x = v.x;
-        o.x = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
-        o.y = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
-        o.z = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
-        o.w = 0.0f;
+        hkReal z = v[i].z;
+        hkReal y = v[i].y;
+        hkReal x = v[i].x;
+        v[i].x = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
+        v[i].y = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
+        v[i].z = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
+        v[i].w = 0.0f;
     }
 }
 
-// TODO: clean up (draft, 86%): the image addresses the vertex loops by index (lfsx) where this version steps
+// TODO: clean up (draft, 87%): the image addresses the vertex loops by index (lfsx) where this version steps
 // pointers, and reads the tolerance through a rounding copy.
 // Fills the work data of a manifold check: the radii, the tolerance and the largest distance a point pair may have,
 // the separating normal, and the manifold's vertices of both bodies in world space.
@@ -285,9 +283,9 @@ void hkGskManifold_init(const hkGskManifold& manifold, const hkVector4& separati
     if (numPoints) {
         const u16* vertexIds = (const u16*)((const u8*)&manifold + 4 + numPoints * 8);
         shapeA->convertVertexIdsToVertices(vertexIds, manifold.m_countA, work.m_vertices);
-        hkGskManifold_transformPoints(bodyA.getTransform(), work.m_vertices, manifold.m_countA, work.m_vertices);
+        hkGskManifold_transformPoints(bodyA.getTransform(), work.m_vertices, manifold.m_countA);
         hkVector4* verticesB = &work.m_vertices[manifold.m_countA];
         shapeB->convertVertexIdsToVertices(vertexIds + manifold.m_countA, manifold.m_countB, verticesB);
-        hkGskManifold_transformPoints(bodyB.getTransform(), verticesB, manifold.m_countB, verticesB);
+        hkGskManifold_transformPoints(bodyB.getTransform(), verticesB, manifold.m_countB);
     }
 }
