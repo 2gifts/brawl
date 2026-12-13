@@ -74,7 +74,7 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
     float motorFactor;
     V rhs9;
     V rhs8;
-    float rhs4[4];
+    V rhs4;
     dt = info.m_unk124;
     tauD = dt * info.m_dampDivTau;
     frictionTauD = dt * info.m_dampDivFrictionTau;
@@ -123,14 +123,14 @@ extern "C" void fn_8029F334(const SolverInfo& info, char* schema, char* accumula
             break;
         }
         case 4: {
-            jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, rhs4, tauD, iterD);
+            jj_8029FD38::fn_8029FD38(EXP_A, EXP_B, (const jj_8029FD38::J*)jac, &rhs4.x, tauD, iterD);
             jac += 0x60;
             schema += 8;
             ((Result*)results)->m_impulse = temps[0];
-            ((Result*)results)->m_rhs = rhs4[0];
+            ((Result*)results)->m_rhs = rhs4.x;
             results += stride;
             ((Result*)results)->m_impulse = temps[1];
-            ((Result*)results)->m_rhs = rhs4[1];
+            ((Result*)results)->m_rhs = rhs4.y;
             results += stride;
             temps += 2;
             break;
