@@ -634,7 +634,7 @@ hkProcessCollisionOutput::hkProcessCollisionOutput() {
 // Moves the entities back to the simulation time, re-integrates them over the current step and collides them again
 // (broad phase, then the narrow phase with fresh time-of-impact information). Queued while the world is locked.
 void hkSimulation::reintegrateAndRecollideEntities(hkEntity** entities, int numEntities, hkWorld* world) {
-    if (world->m_lockCount != 0) {
+    if (world->areCriticalOperationsLocked()) {
         hkWorldOperation::BatchOperation op;
         op.m_type = hkWorldOperation::ENTITY_BATCH_REINTEGRATE_AND_RECOLLIDE;
         op.m_objects = (void**)entities;
@@ -643,11 +643,12 @@ void hkSimulation::reintegrateAndRecollideEntities(hkEntity** entities, int numE
         return;
     }
     world->lockCriticalOperations();
-    hkStepInfo stepInfo(world->m_simulation->m_unk10, world->m_simulation->m_unk14);
+    hkSimulation* sim = world->m_simulation;
+    hkStepInfo stepInfo(sim->m_unk10, sim->m_unk14);
     world->m_collisionInput->m_stepInfo = stepInfo;
     for (int i = 0; i < numEntities; i++) {
-        hkSweptTransformUtil::backStepMotionState(world->m_simulation->m_unk10,
-                                                  entities[i]->m_motion.m_motionState);
+        hkEntity* e = entities[i];
+        hkSweptTransformUtil::backStepMotionState(world->m_simulation->m_unk10, e->m_motion.m_motionState);
     }
     hkRigidMotionUtil::hkRigidMotionUtilStep(stepInfo, entities, numEntities, HK_OFFSET_OF(hkEntity, m_motion));
     collideEntitiesBroadPhaseDiscrete(entities, numEntities, world);

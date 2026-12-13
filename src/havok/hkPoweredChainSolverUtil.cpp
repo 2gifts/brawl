@@ -1103,3 +1103,129 @@ extern "C" void fn_80293304(Chain* chain, int* constraintOut, int* axisOut) {
     }
 }
 } // namespace hkPoweredChainScanEnable
+
+// hkPoweredChain_CalculateVelocities (map name): for every link and axis, the velocity values of the linear rows
+// (from both bodies' linear and angular velocities, with the chain's tau at 0x08 and damping at 0x0C) and of the
+// angular motor rows (as hkPoweredChain_RestoreVelocityValue computes them); the w lanes are cleared.
+// HYPOTHESIS: the tau / damping roles. TODO: clean up: raw layouts.
+namespace hkPoweredChainCalculateVelocities {
+struct Info {
+    const hkVelocityAccumulator* m_bodyInfo;           // 0x00
+    int m_numConstraints;                              // 0x04
+    hkReal m_tau;                                      // 0x08
+    hkReal m_damping;                                  // 0x0C
+    const hkPoweredChainLinearRow* m_linear;           // 0x10
+    const hkPoweredChainVelocityJacobian* m_angular;   // 0x14
+    const int* m_accumulatorOffsets;                   // 0x18
+    const char* m_accumulators;                        // 0x1c
+    u8 unk20[4];                                       // 0x20
+    hkPoweredChainMotorInput_80292B24* m_motors;       // 0x24
+};
+struct Output {
+    hkReal m_linear[4];
+    hkReal m_angular[4];
+};
+
+extern "C" void fn_8029225C(const Info* info, Output* out) {
+    const hkPoweredChainLinearRow* linear = info->m_linear;
+    const hkPoweredChainVelocityJacobian* angular = info->m_angular;
+    for (int row = 0; row < info->m_numConstraints; row++) {
+        const hkVelocityAccumulator* accA =
+            (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row]);
+        const hkVelocityAccumulator* accB =
+            (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
+        for (int ch = 0; ch < 3; ch++) {
+            {
+                const hkPoweredChainLinearRow& jac = linear[ch];
+                // TODO: clean up: declared in the target's stack order.
+                hkVector4 sum;
+                hkVector4 velProjB;
+                hkVector4 velProjA;
+                hkVector4 velLin;
+                hkVector4 linB;
+                hkVector4 linA;
+                hkVector4 velB;
+                hkVector4 velA;
+                hkVector4 vel;
+                hkVector4 projB;
+                hkVector4 projA;
+                hkVector4 diffLin;
+                hkVector4 diffB;
+                hkVector4 diffLinB;
+                hkVector4 diffA;
+                hkVector4 diffLinA;
+                hkVector4 diff;
+
+                diffLinA.setSub4(accA->m_linearVel, accA->unk40);
+                diffA.setSub4(accA->m_angularVel, accA->unk50);
+                diffLinB.setSub4(accB->m_linearVel, accB->unk40);
+                diffB.setSub4(accB->m_angularVel, accB->unk50);
+                diffLin.setSub4(diffLinA, diffLinB);
+                projA.setMul4(diffA, jac.m_angularA);
+                projB.setMul4(diffB, jac.m_angularB);
+                projA.add4(projB);
+                hkPoweredChain_mul4(diffLin, jac.m_linear);
+                hkReal tau = info->m_tau;
+                hkReal damping = info->m_damping;
+
+                velA = accA->unk50;
+                velB = accB->unk50;
+                linA = accA->unk40;
+                linB = accB->unk40;
+                velLin.setSub4(linA, linB);
+                hkPoweredChain_mul4(velLin, jac.m_linear);
+                velProjA.setMul4(velA, jac.m_angularA);
+                velProjB.setMul4(velB, jac.m_angularB);
+                velProjA.add4(velProjB);
+                vel.setAdd4(velProjA, velLin);
+                vel.mul4(tau * info->m_bodyInfo->unk40.x);
+
+                diff.setAdd4(projA, diffLin);
+                diff.mul4(damping);
+
+                sum.setAdd4(vel, diff);
+                out[row].m_linear[ch] = tau * jac.m_linear.w - (sum.z + (sum.x + sum.y));
+            }
+            {
+                const hkPoweredChainVelocityJacobian& jac = angular[ch];
+                const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[ch];
+                hkVector4 sum;
+                hkVector4 velProjB;
+                hkVector4 velProjA;
+                hkVector4 velB;
+                hkVector4 velA;
+                hkVector4 vel;
+                hkVector4 projB;
+                hkVector4 projA;
+                hkVector4 diffB;
+                hkVector4 diffA;
+                hkVector4 diff;
+
+                diffA.setSub4(accA->m_angularVel, accA->unk50);
+                diffB.setSub4(accB->m_angularVel, accB->unk50);
+                projA.setMul4(diffA, jac.m_angularA);
+                projB.setMul4(diffB, jac.m_angularB);
+                hkReal e = motor.e;
+                hkReal d = motor.d;
+
+                velA = accA->unk50;
+                velB = accB->unk50;
+                velProjA.setMul4(velA, jac.m_angularA);
+                velProjB.setMul4(velB, jac.m_angularB);
+                vel.setAdd4(velProjA, velProjB);
+                vel.mul4(d * info->m_bodyInfo->unk40.x);
+
+                diff.setAdd4(projA, projB);
+                diff.mul4(e);
+
+                sum.setAdd4(vel, diff);
+                out[row].m_angular[ch] = d * jac.m_angularB.w - (sum.z + (sum.x + sum.y));
+            }
+        }
+        out[row].m_linear[3] = 0.0f;
+        out[row].m_angular[3] = 0.0f;
+        linear += 3;
+        angular += 3;
+    }
+}
+} // namespace hkPoweredChainCalculateVelocities

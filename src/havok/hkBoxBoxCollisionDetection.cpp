@@ -52,7 +52,7 @@ void hkBoxBoxUtils::cmpAllGT3(const hkVector4& a, const hkReal& b, int& out) {
     out = (a.x > b || a.y > b || a.z > b) ? 1 : 0;
 }
 
-void hkBoxBoxUtils::selectIfGT3(hkVector4& dst, const hkReal& value, const hkVector4& cond, const hkReal& threshold) {
+inline void hkBoxBoxUtils::selectIfGT3(hkVector4& dst, const hkReal& value, const hkVector4& cond, const hkReal& threshold) {
     dst.x = (cond.x > threshold) ? value : dst.x;
     dst.y = (cond.y > threshold) ? value : dst.y;
     dst.z = (cond.z > threshold) ? value : dst.z;
@@ -465,6 +465,152 @@ void hkBoxBoxCollisionDetection::checkManifoldNormalConsistency(hkBoxBoxManifold
         manifold.m_manifoldNormalB._setRotatedInverseDir(m_aTb.getRotation(), manifold.m_manifoldNormal);
         manifold.m_manifoldNormalValid = true;
     }
+}
+
+// .sdata epsilons of the support vertex search (not this unit's data).
+extern "C" hkReal lbl_8059F020; // 1e-5
+extern "C" hkReal lbl_8059F024; // 0
+extern "C" hkReal lbl_8059F028; // -1e-5
+extern "C" hkReal lbl_8059F02C; // 0
+
+// Picks the axis of largest separation (up to 8 times): a face of A (0..2) gives B's support vertex, a face of B
+// (4..6) A's, an edge pair (8 and above) the two edges. Returns 1 when the feature pair is already in the manifold,
+// 2 when the feature pair is valid (fcp and cache filled), 0 when no axis gave one.
+int hkBoxBoxCollisionDetection::findClosestPoint(hkBoxBoxManifold& manifold, hkFeatureContactPoint& fcp,
+                                                 hkFeaturePointCache& cache) {
+    // TODO: clean up (aligned dummy disables copy propagation to match codegen)
+    int dummy __attribute__((aligned(16))) = 0;
+    for (int iter = 8; iter > 0; iter--) {
+        hkReal best = m_sepDist[0](0);
+        unsigned int idx = 0;
+        for (int i = 0; i < 5; i++) {
+            if (m_sepDist[i](0) > best) {
+                idx = i * 4;
+                best = m_sepDist[i](0);
+            }
+            if (m_sepDist[i](1) > best) {
+                idx = i * 4 + 1;
+                best = m_sepDist[i](1);
+            }
+            if (m_sepDist[i](2) > best) {
+                idx = i * 4 + 2;
+                best = m_sepDist[i](2);
+            }
+        }
+
+        if (idx <= 2) {
+            fcp.m_featureIdA = idx;
+            cache.m_featureIndex = idx;
+            hkVector4 eps;
+            hkVector4 axis;
+            axis.set(m_aTb.getRotation().getColumn(0)(idx), m_aTb.getRotation().getColumn(1)(idx),
+                     m_aTb.getRotation().getColumn(2)(idx), 0.0f);
+            if (m_dinA(idx) < 0.0f) {
+                cache.m_normalScale = -1.0f;
+                cache.unk10 = m_radiusB;
+            } else {
+                cache.m_normalScale = 1.0f;
+                cache.unk10.setNeg4(m_radiusB);
+            }
+            eps.setAll(-1e-5f);
+            hkBoxBoxUtils::selectIfGT3(eps, lbl_8059F020, m_dinB, lbl_8059F024);
+            eps.mul4(cache.m_normalScale);
+            axis.add4(eps);
+            cache.unk10.setFlipSign4(cache.unk10, axis);
+            cache.unk0._setTransformedPos(m_aTb, cache.unk10);
+            fcp.m_featureIdB = cache.unk10.calcFaceFeatureBitSetFromAxisMap(cache.m_normalScale);
+            if (hasFeaturePair(manifold, fcp)) {
+                return 1;
+            }
+            hkVector4 absA;
+            absA.setAbs4(cache.unk0);
+            hkBool inside;
+            if ((absA.compareLessThan4(m_radiusPlusTolA) & 0xe) == 0xe) {
+                int a = cache.m_featureIndex;
+                cache.m_distance = cache.m_normalScale * cache.unk0(a) - m_radiusA(a);
+                inside = true;
+            } else {
+                inside = false;
+            }
+            if (inside) {
+                return 2;
+            }
+        } else if (idx <= 6) {
+            int b = idx - 4;
+            fcp.m_featureIdA = idx;
+            cache.m_featureIndex = b + 4;
+            hkVector4 eps;
+            hkVector4 axis = m_aTb.getRotation().getColumn(b);
+            if (m_dinB(b) < 0.0f) {
+                cache.m_normalScale = -1.0f;
+                cache.unk0.setNeg4(m_radiusA);
+            } else {
+                cache.m_normalScale = 1.0f;
+                cache.unk0 = m_radiusA;
+            }
+            eps.setAll(1e-5f);
+            hkBoxBoxUtils::selectIfGT3(eps, lbl_8059F028, m_dinA, lbl_8059F02C);
+            eps.mul4(-cache.m_normalScale);
+            axis.add4(eps);
+            cache.unk0.setFlipSign4(cache.unk0, axis);
+            cache.unk10._setTransformedInversePos(m_aTb, cache.unk0);
+            fcp.m_featureIdB = cache.unk0.calcFaceFeatureBitSetFromAxisMap(cache.m_normalScale);
+            if (hasFeaturePair(manifold, fcp)) {
+                return 1;
+            }
+            hkVector4 absB;
+            absB.setAbs4(cache.unk10);
+            hkBool inside;
+            if ((absB.compareLessThan4(m_radiusPlusTolB) & 0xe) == 0xe) {
+                int a = cache.m_featureIndex - 4;
+                cache.m_distance = -cache.m_normalScale * cache.unk10(a) - m_radiusB(a);
+                inside = true;
+            } else {
+                inside = false;
+            }
+            if (inside) {
+                return 2;
+            }
+        } else {
+            unsigned int e = idx - 8;
+            hkVector4 nB;
+            hkVector4 n;
+            hkVector4 edgeB;
+            hkVector4 edgeA;
+            edgeA.setZero4();
+            edgeA(e >> 2) = 1.0f;
+            cache.m_featureIndex = e >> 2;
+            cache.m_featureIndexB = e & 3;
+            edgeB = m_aTb.getRotation().getColumn(e & 3);
+            n.setCross(edgeA, edgeB);
+            if (n.dot3(m_dinA) < 0.0f) {
+                n.setNeg4(n);
+            }
+            nB._setRotatedInverseDir(m_aTb.getRotation(), n);
+            cache.unk0 = n;
+            cache.unk10 = nB;
+            hkVector4 signB;
+            hkVector4 signA;
+            signA = cache.unk0;
+            signB = cache.unk10;
+            signA(cache.m_featureIndex) = 1.0f;
+            signB(cache.m_featureIndexB) = 1.0f;
+            int maskA = signA.compareLessThanZero4();
+            int maskB = signB.compareLessThanZero4();
+            fcp.m_featureIdA = (cache.m_featureIndex | 0x10) | ((maskA & 0xe) << 4);
+            fcp.m_featureIdB = cache.m_featureIndexB + (((maskB & 0xe) ^ 0xe) << 4);
+            cache.m_featureIndex = fcp.m_featureIdA;
+            cache.m_featureIndexB = fcp.m_featureIdB;
+            if (hasFeaturePair(manifold, fcp)) {
+                return 1;
+            }
+            if (isValidEdgeEdge(cache)) {
+                return 2;
+            }
+        }
+        m_sepDist[idx >> 2](idx & 3) = -3.40282e38f;
+    }
+    return 0;
 }
 
 // The vertex featureB of B against the face axis featureA (0..2) of A: fills cache with the vertex in both frames, the

@@ -1432,15 +1432,15 @@ extern "C" void fn_8028D18C(const hkMassChangerModifierConstraintAtom* atom, con
 // surface velocity that is tangent to the first contact normal, adds it to body A's velocity while the child
 // atoms are built and announces it to the solver with add-velocity schemas (added, then removed).
 // TODO: clean up: member signature once the handler table caller is decompiled.
-extern "C" void fn_8028D5D0(const hkMovingSurfaceModifierConstraintAtom* atom, const hkConstraintQueryIn& in,
+extern "C" void fn_8028D5D0(const hkMovingSurfaceModifierConstraintAtom* atom, hkConstraintQueryIn& in,
                             const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
     hkTransformCopyQuad vel;
     hkTransformCopy_getQuad(vel, atom->m_velocity);
+    hkSimpleContactConstraintAtom* contact = (hkSimpleContactConstraintAtom*)atom->m_child;
     hkConstraintAtom* child = atom->m_child;
     int childSize = atom->m_childSize;
-    hkSimpleContactConstraintAtom* contact = (hkSimpleContactConstraintAtom*)child;
-    // TODO: clean up: the target copies member by member (one load and store at a time), not with a word loop.
-    hkConstraintQueryIn local __attribute__((aligned(16))) = in;
+    hkConstraintQueryIn local __attribute__((aligned(16)));
+    hkCopyQueryIn(local, in);
     out.m_jacobianSchemas = (hkJacobianSchema*)((u8*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
     hkInitHeader(in, contact->getContactPointProperties(), sizeof(hkContactPointProperties), out);
     hkVector4 tangent;
@@ -1449,12 +1449,13 @@ extern "C" void fn_8028D5D0(const hkMovingSurfaceModifierConstraintAtom* atom, c
     const hkVector4& v = *(const hkVector4*)&vel;
     const hkVector4& n = *(const hkVector4*)&normal;
     hkReal dot = n.dot3(v);
-    tangent.x = -(v.x - dot * n.x);
-    tangent.y = -(v.y - dot * n.y);
-    tangent.z = -(v.z - dot * n.z);
-    tangent.w = -(v.w - dot * n.w);
-    hkAddVelocityBuildJacobian(tangent, local, out);
     hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA;
+    tangent.x = v.x - dot * n.x;
+    tangent.y = v.y - dot * n.y;
+    tangent.z = v.z - dot * n.z;
+    tangent.w = v.w - dot * n.w;
+    tangent.setNeg4(tangent);
+    hkAddVelocityBuildJacobian(tangent, local, out);
     hkTransformCopyQuad saved;
     hkTransformCopy_getQuad(saved, bodyA->m_linearVel);
     bodyA->m_linearVel.add4(tangent);

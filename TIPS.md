@@ -1860,3 +1860,21 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
 - **Agent processCollision inlined into the symmetric one:** `#pragma inline_max_auto_size(2000)` push/pop around the
   plain processCollision, with `__attribute__((never_inline))` on getClosestPoints decls so the wrappers stay calls;
   timer names in other objects go through `extern "C"` labels. **MED**
+
+## Session 2026-12-12 B9 (lane B: solver/world)
+- **MWCC treats memory reached through a `const T*` / `const T&` PARAMETER as never written by stores through other
+  pointers:** loads through it are scheduled above unrelated stores and stay in registers across them, and stores
+  through a cast of it (`(T&)param`) do not force reloads elsewhere. A non-const parameter keeps every load after the
+  preceding stores. Check the target: Jacobian / input values kept in registers across velocity or output stores mean
+  a const parameter (hkSolver rows +3..+22 from `const void* jac`); strict load/store order with reloads after each
+  store means the parameter is not const (hkConstraintSolverSetup::solve 86 -> 97 after dropping the const of the
+  query input it writes). It only applies to parameters (a local `const T*` copy does nothing); an inline helper's
+  const reference parameter counts too (island split: add(const hkConstraintInfo&) kept the summary in registers). **HIGH**
+- **A const method in a shared inline can block CSE with a non-const inline of the same object:** a const
+  getAvailableStackSize next to allocateStack reloaded m_stackTop/m_stackEnd; non-const shares the loads. **MED**
+- **Stack slot of an inline's temporaries:** the hkVector4 temp inside an inlined setZero is placed after all user
+  locals; spelling the zero vector as a user local in the caller gave the target's frame. **MED**
+- **`ptr == (T*)0U` compares against a register holding zero (`cmplw rX, rZero`)** where `== NULL` gives `cmpwi`; the
+  register-zero form also moves the hoisted `li 0` (island split). **LOW**
+- **Ternary max in an inline:** an `int max(int, int)` function in hkConstraintInfo::add kept the new maximum in a
+  register between its two updates (the inline ternaries reloaded the member). **LOW**
