@@ -1342,8 +1342,20 @@ struct hkWorldMemoryEntry {
     int m_unk3C;       // 0x3C (scaled by 128)
 };
 
-// The "TtPendingOps" name is the last string of the unit pool in the target (after the constructor's version-check
-// strings and the getClosestPoints/getPenetrations list names); until those are written its offset differs.
+// getClosestPoints and getPenetrations are dead-stripped from the game, but their timer names stay in the unit's
+// string pool ahead of "PendingOps". These stand-ins only put the names there.
+// MATCH-ONLY: the real queries (collidable against the broad phase, narrow phase per pair) are not written.
+// TODO: clean up (write the real queries).
+void hkWorld_getClosestPointsTimers() {
+    HK_TIMER_BEGIN_LIST("hkWorld::getClosestPoints", "narrowphase");
+    HK_TIMER_END_LIST();
+}
+
+void hkWorld_getPenetrationsTimers() {
+    HK_TIMER_BEGIN_LIST("hkWorld::getPenetrations", "narrowphase");
+    HK_TIMER_END_LIST();
+}
+
 void hkWorld::internal_executePendingOperations() {
     HK_TIMER_BEGIN("PendingOps");
     m_pendingOperationsCount = 0;
