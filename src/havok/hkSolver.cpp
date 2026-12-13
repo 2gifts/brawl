@@ -411,15 +411,15 @@ extern "C" bool fn_8029F0C8(int product);
 
 // Row solvers dispatched by the stepper (map names hkSolver__solve*); the 1d rows get the solver temp and the schema,
 // the contact / friction / pulley rows only the schema. The last argument is the stepper's delayed result.
-extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, hkVector4* jac, hkVelocityAccumulator* a,
+extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, const hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_80299C10(const hkSolverInfo& info, void* schema, void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
-extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schema, void* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schema, const void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
-extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schema, void* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schema, const void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
-extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector8* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, const hkVector8* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029B914(const hkSolverInfo& info, void* temp, void* schema, void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
@@ -429,11 +429,11 @@ extern "C" void fn_8029C33C(const hkSolverInfo& info, void* temp, void* unk, hkV
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029C5D4(const hkSolverInfo& info, void* temp, void* unk, hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
-extern "C" void fn_8029C9AC(const hkSolverInfo& info, void* temp, void* schema, void* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029C9AC(const hkSolverInfo& info, void* temp, void* schema, const void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029D090(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
-extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector4* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, const hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
 extern "C" void fn_8029DA5C(const hkSolverInfo& info, void* temp, void* schema, void* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed);
@@ -1722,7 +1722,7 @@ extern "C" void fn_8029C5D4(const hkSolverInfo& info, void* temp, void* unk, hkV
 // Map name hkSolver__solve1dBilateralUserTau (HYPOTHESIS: matched by shape): one linear+angular row with the
 // schema's own tau / damping; the velocity error is getLinearDv0UserTau's, applied like applyImpulse.
 // TODO: clean up (draft).
-extern "C" void fn_8029C9AC(const hkSolverInfo& info, void* temp, void* schemaData, void* jacobian,
+extern "C" void fn_8029C9AC(const hkSolverInfo& info, void* temp, void* schemaData, const void* jacobian,
                             hkVelocityAccumulator* a, hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     const hkReal* schema = (const hkReal*)schemaData;
     const hkVector4* jac = (const hkVector4*)jacobian;
@@ -1836,7 +1836,7 @@ extern "C" void fn_8029D090(const hkSolverInfo& info, void* temp, hkReal* fr, hk
 }
 
 // Map name hkSolver__solve1dAngFriction: solve1dAngular with the impulse clamped to fr[2]; the clamp factor goes to fr[1].
-extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector8* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, const hkVector8* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     const hkVector4* angular = (const hkVector4*)jac->m_v;
     hkVector4 pb;
@@ -2006,7 +2006,7 @@ extern "C" void fn_80299C10(const hkSolverInfo& info, void* schemaData, void* ja
 // row at 0x60; all three impulses are clamped together to the schema's maximum (0x0C, scale kept at 0x10), the
 // angular one is then scaled by the schema float at 0x18.
 // TODO: clean up (draft).
-extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, void* jacobian, hkVelocityAccumulator* a,
+extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, const void* jacobian, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     hkReal* schema = (hkReal*)schemaData;
     const hkVector4* jac = (const hkVector4*)jacobian;
@@ -2070,7 +2070,7 @@ extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, void* ja
 // off-diagonal term (0x08); the impulse pair is clamped to the circle of the schema's maximum (0x0C), the scale is
 // kept at 0x10.
 // TODO: clean up (draft).
-extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, void* jacobian, hkVelocityAccumulator* a,
+extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, const void* jacobian, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     hkReal* schema = (hkReal*)schemaData;
     const hkVector4* jac = (const hkVector4*)jacobian;
@@ -2111,7 +2111,7 @@ extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, void* ja
 
 
 // Map name hkSolver__solve1dLinLimits: a bilateral row pushed only while the velocity error leaves [fr[1], fr[2]].
-extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, hkVector4* jac, hkVelocityAccumulator* a,
+extern "C" void fn_8029D468(const hkSolverInfo& info, void* temp, hkReal* fr, const hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     const hkVector4& j0 = jac[0];
     const hkVector4& j1 = jac[1];
@@ -2256,7 +2256,7 @@ extern "C" void fn_8029E1A8(const hkSolverInfo& info, void* schema, void* jacobi
 }
 
 // Map name hkSolver__solveSingleContact: a non-penetration row; only a positive velocity error is corrected.
-extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, hkVector4* jac, hkVelocityAccumulator* a,
+extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, const hkVector4* jac, hkVelocityAccumulator* a,
                             hkVelocityAccumulator* b, hkReal* sum, int* delayed) {
     const hkVector4& j0 = jac[0];
     const hkVector4& j1 = jac[1];
