@@ -77,9 +77,9 @@ void hkGskfAgent::createZombie(u16 key) {
 #include <havok/hkMotionState.h>
 #include <havok/hkSweptTransformUtil.h>
 
-// The collision without the separating-normal shortcut (not decompiled yet).
+// The collision without the separating-normal shortcut (defined below, called out of line).
 extern "C" void fn_802B2AA4(hkGskfAgent* agent, const hkCdBody& bodyA, const hkCdBody& bodyB,
-                            hkProcessCollisionInput& input, void* output);
+                            hkProcessCollisionInput& input, void* output) __attribute__((never_inline));
 
 // TODO: clean up: draft; the target schedules the time of impact info lanes w first with fewer saved FPRs.
 // Time of impact shortcut: while the separating normal is from another step, the distance it keeps is reduced by the
@@ -105,4 +105,21 @@ void hkGskfAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB,
     fn_802B2AA4(this, bodyA, bodyB, input, output);
 END:
     HK_TIMER_END_LIST();
+}
+
+#include <havok/hkGskAgentUtil.h>
+
+// The collision without the separating-normal shortcut: the agent3 GSK collision on the agent's own cache, separating
+// normal and manifold (no agent entry, so no potential contacts). HYPOTHESIS: Havok's processCollisionNoTim.
+extern "C" void fn_802B2AA4(hkGskfAgent* agent, const hkCdBody& bodyA, const hkCdBody& bodyB,
+                            hkProcessCollisionInput& input, void* output) {
+    hkAgent3ProcessInput in3;
+    in3.m_bodyA = &bodyA;
+    in3.m_bodyB = &bodyB;
+    in3.m_contactMgr = (hkContactMgr*)agent->unk8;
+    in3.m_input = &input;
+    in3.m_aTb.setMulInverseMul(bodyA.getTransform(), bodyB.getTransform());
+    hkGskAgentUtil_processCollisionNoTimInline(in3, NULL, NULL, *(hkGskCache*)((u8*)agent + 0xC),
+                                               *(hkGskManifold*)((u8*)agent + 0x30), *(hkVector4*)((u8*)agent + 0x20),
+                                               *(hkProcessCollisionOutput*)output);
 }
