@@ -1126,3 +1126,131 @@ void hkGsk::reduceDimensionExtended() {
         unkA0[k] = unkA0[m_dimB];
     }
 }
+
+// fn_8031BDA0 (map name hkGskRecalcContactInternal): the contact (position on A's side and the normal with the
+// distance in w) of the closest feature pair, keyed like reduceDimension by (dimA << 3) | dimB. A vertex pair takes
+// the plane when the pair is nearly along it; edge pairs use the cross product of the edges unless they are nearly
+// parallel; a triangle uses its own normal, turned to the plane's side. HYPOTHESIS: the parameter names.
+// TODO: clean up: fn_ name; the triangle normal and sign flips are spelled out lane-wise for the match.
+extern "C" void fn_8031BDA0(const hkVector4* verticesA, const hkVector4* verticesB, int dimA, int dimB,
+                            const hkVector4& plane, hkVector4& position, hkVector4& normal) {
+    // TODO: clean up: one declaration block for all cases (the image's stack slot order).
+    hkCollideTriangleUtil::ClosestLineSegLineSegResult result;
+    hkVector4 d10;
+    hkVector4 d17;
+    hkVector4 d11;
+    hkVector4 eB2;
+    hkVector4 eB1;
+    hkVector4 eB0;
+    hkVector4 d25;
+    hkVector4 eA2;
+    hkVector4 eA1;
+    hkVector4 eA0;
+    hkVector4 d18;
+    hkVector4 sum;
+    hkVector4 sqB;
+    hkVector4 sqA;
+    hkVector4 dB;
+    hkVector4 dA;
+    switch ((dimA << 3) | dimB) {
+    case 9: {
+        normal.setSub4(verticesA[0], verticesB[0]);
+        hkReal dot = plane.dot3(normal);
+        hkReal len2 = normal.lengthSquared3();
+        hkReal dist;
+        if (1000.0f * dot < len2) {
+            dist = normal.dot3(plane);
+            normal = plane;
+        } else {
+            dist = normal.length3();
+            normal.mul4(1.0f / dist);
+        }
+        normal.w = dist;
+        position = verticesA[0];
+        break;
+    }
+    case 10: {
+        d10.setSub4(verticesA[0], verticesB[0]);
+        normal = plane;
+        normal.w = plane.dot3(d10);
+        position = verticesA[0];
+        break;
+    }
+    case 17: {
+        d17.setSub4(verticesB[0], verticesA[0]);
+        normal = plane;
+        hkReal dist = plane.dot3(d17);
+        position = verticesB[0];
+        position.addMul4(-dist, normal);
+        normal.w = -dist;
+        break;
+    }
+    case 11: {
+        eB0.setSub4(verticesB[2], verticesB[1]);
+        eB1.setSub4(verticesB[0], verticesB[2]);
+        eB2.setSub4(verticesB[1], verticesB[0]);
+        normal.setCross(eB0, eB1);
+        hkReal len2 = normal.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (0.0f != len2) {
+            inv = hkVector4_sqrtInverse(len2);
+        }
+        if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
+            normal.setNeg4(normal);
+        }
+        normal.mul4(inv);
+        d11.setSub4(verticesB[0], verticesA[0]);
+        hkReal dist = d11.dot3(normal);
+        position = verticesB[0];
+        position.addMul4(-dist, normal);
+        normal.w = -dist;
+        break;
+    }
+    case 25: {
+        eA0.setSub4(verticesA[2], verticesA[1]);
+        eA1.setSub4(verticesA[0], verticesA[2]);
+        eA2.setSub4(verticesA[1], verticesA[0]);
+        normal.setCross(eA0, eA1);
+        hkReal len2 = normal.lengthSquared3();
+        hkReal inv = 0.0f;
+        if (0.0f != len2) {
+            inv = hkVector4_sqrtInverse(len2);
+        }
+        if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
+            normal.setNeg4(normal);
+        }
+        normal.mul4(inv);
+        d25.setSub4(verticesA[0], verticesB[0]);
+        hkReal dist = d25.dot3(normal);
+        position = verticesA[0];
+        normal.w = dist;
+        break;
+    }
+    case 18: {
+        dA.setSub4(verticesA[1], verticesA[0]);
+        dB.setSub4(verticesB[1], verticesB[0]);
+        hkCollideTriangleUtil::closestLineSegLineSeg(verticesA[0], dA, verticesB[0], dB, result);
+        normal.setCross(dA, dB);
+        hkReal len2 = normal.lengthSquared3();
+        sqA.setMul4(dA, dA);
+        sqB.setMul4(dB, dB);
+        sum.setAdd4(sqA, sqB);
+        hkReal total = sum.x + sum.y + sum.z;
+        if (0.001f * len2 > total * total) {
+            if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
+                normal.setNeg4(normal);
+            }
+            normal.normalize3();
+        } else {
+            normal = plane;
+        }
+        d18.setSub4(verticesA[0], verticesB[0]);
+        position = result.m_closestPointA;
+        normal.w = d18.dot3(normal);
+        break;
+    }
+    case 0:
+    default:
+        break;
+    }
+}
