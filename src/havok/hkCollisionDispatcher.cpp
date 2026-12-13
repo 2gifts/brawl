@@ -465,10 +465,10 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
 
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[2];
-        hkReal minSeparation = -0.6f;
         hkReal minExtraSeparation = -0.2f;
-        hkReal toiSeparation = -0.3f;
         hkReal toiExtraSeparation = -0.14f;
+        hkReal toiSeparation = -0.3f;
+        hkReal minSeparation = -0.6f;
         q.unk14[0] = minSeparation;
         q.unk14[1] = minExtraSeparation;
         q.unk14[4] = toiSeparation;
@@ -483,10 +483,10 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     }
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[3];
-        hkReal minSeparation = -0.5f;
         hkReal minExtraSeparation = -0.16666667f;
-        hkReal toiSeparation = -0.25f;
         hkReal toiExtraSeparation = -0.11666667f;
+        hkReal toiSeparation = -0.25f;
+        hkReal minSeparation = -0.5f;
         q.unk14[0] = minSeparation;
         q.unk14[1] = minExtraSeparation;
         q.unk14[4] = toiSeparation;
@@ -502,10 +502,10 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     m_collisionQualityInfo[4].unk0[0] = input.m_collisionTolerance;
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[4];
-        hkReal minSeparation = -0.4f;
         hkReal minExtraSeparation = -0.031578947f;
-        hkReal toiSeparation = -0.2f;
         hkReal toiExtraSeparation = -0.022105264f;
+        hkReal toiSeparation = -0.2f;
+        hkReal minSeparation = -0.4f;
         q.unk14[0] = minSeparation;
         q.unk14[1] = minExtraSeparation;
         q.unk14[4] = toiSeparation;
@@ -520,9 +520,12 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     }
 
     {
-        s8* index = &m_collisionQualityIndex[0][0];
-        for (int i = 0; i < 9 * 9; i++) {
-            index[i] = 1;
+        s8* row = m_collisionQualityIndex[0];
+        for (int i = 0; i < 9; i++) {
+            for (int j = 0; j < 9; j++) {
+                row[j] = 1;
+            }
+            row += 9;
         }
     }
     m_collisionQualityIndex[1][1] = 0;
