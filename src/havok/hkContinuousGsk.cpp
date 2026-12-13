@@ -341,3 +341,49 @@ extern "C" float fn_80313520(void* obj, Plane* plane, Vec* point, float* out, fl
 }
 }
 
+// hk4dGskCalcPointVelocityAssumingAngularVelError (map name): the speed at which point closes along normal at time,
+// from the relative linear velocity and both bodies' angular velocities; the angular part is scaled by 1.2 in the
+// pessimistic direction (multiplied when it closes, divided when it separates).
+// HYPOTHESIS: the parameter names and meaning (behaviour only).
+// TODO: clean up: draft (76.5%): register allocation and scheduling only (the target keeps 9 FPRs, this 10).
+extern "C" hkReal fn_80313C90(hkReal time, const hkMotionState& msA, const hkMotionState& msB, const hkVector4& point,
+                              const hkVector4& normal, const hkVector4& linearVelocity,
+                              const hkVector4* angularVelocity) {
+    hkVector4 negLinear;
+    negLinear.setNeg4(linearVelocity);
+    hkReal velocity;
+    {
+        hkVector4 comA;
+        const hkSweptTransform& st = msA.m_sweptTransform;
+        comA.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1,
+                             st.m_centerOfMass1.w * (time - st.m_centerOfMass0.w));
+        hkVector4 armA;
+        armA.setSub4(point, comA);
+        hkVector4 velA;
+        velA.setCross(angularVelocity[0], armA);
+        hkReal projA = velA.dot3(normal);
+        velocity = negLinear.dot3(normal);
+        if (projA <= 0.0f) {
+            velocity += 1.2f * projA;
+        } else {
+            velocity += projA / 1.2f;
+        }
+    }
+    {
+        hkVector4 comB;
+        const hkSweptTransform& st = msB.m_sweptTransform;
+        comB.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1,
+                             st.m_centerOfMass1.w * (time - st.m_centerOfMass0.w));
+        hkVector4 armB;
+        armB.setSub4(point, comB);
+        hkVector4 velB;
+        velB.setCross(angularVelocity[1], armB);
+        hkReal projB = velB.dot3(normal);
+        if (projB >= 0.0f) {
+            velocity -= 1.2f * projB;
+        } else {
+            velocity -= projB / 1.2f;
+        }
+    }
+    return velocity;
+}
