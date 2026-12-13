@@ -281,6 +281,14 @@ extern "C" const char lbl_80410050[];
 // level less specialized. Types that can be treated as typeA or typeB (m_shapeInheritance) are registered first, one
 // level deeper. With a buffer, every entry remembers the pair and depth that wrote it; with checks enabled an entry
 // written from a deeper (more specialized) registration is reported before it is overwritten.
+// The pair and depth that last wrote a table entry (one per entry of a debug buffer, 32x32 of them).
+// HYPOTHESIS: the names.
+struct hkCollisionDispatcherDebugEntry {
+    s8 m_typeA;
+    s8 m_typeB;
+    s8 m_depth;
+};
+
 void hkCollisionDispatcher::internalRegisterCollisionAgent(u8* table, int value, int typeA, int typeB, int typeA2,
                                                            int typeB2, void* buffer, int depth) {
     m_flagA = 1;
@@ -297,9 +305,9 @@ void hkCollisionDispatcher::internalRegisterCollisionAgent(u8* table, int value,
             }
         }
     }
+    int startB = typeB;
     int startA = typeA;
     int endA = typeA + 1;
-    int startB = typeB;
     int endB = typeB + 1;
     if (typeA == -1) {
         endA = 32;
@@ -311,22 +319,23 @@ void hkCollisionDispatcher::internalRegisterCollisionAgent(u8* table, int value,
         endB = 32;
         depth++;
     }
+    u8 (*rows)[32] = (u8 (*)[32])table;
+    hkCollisionDispatcherDebugEntry (*dbg)[32] = (hkCollisionDispatcherDebugEntry (*)[32])buffer;
     for (int a = startA; a < endA; a++) {
-        u8* tableEntry = &table[a * 32 + startB];
-        s8* entry = (s8*)buffer + (a * 32 + startB) * 3;
-        for (int b = startB; b < endB; b++, tableEntry++, entry += 3) {
-            *tableEntry = value;
+        for (int b = startB; b < endB; b++) {
+            rows[a][b] = value;
+            hkCollisionDispatcherDebugEntry& entry = dbg[a][b];
             if (buffer != 0) {
-                if (m_enableChecks && depth > entry[2]) {
-                    const char* oldA = hkGetShapeTypeName(entry[0]);
-                    const char* oldB = hkGetShapeTypeName(entry[1]);
+                if (m_enableChecks && depth > entry.m_depth) {
+                    const char* oldA = hkGetShapeTypeName(entry.m_typeA);
+                    const char* oldB = hkGetShapeTypeName(entry.m_typeB);
                     const char* newA = hkGetShapeTypeName(typeA);
                     char text[1024];
                     hkString::snprintf(text, 1000, lbl_80410050, newA, hkGetShapeTypeName(typeB), oldA, oldB);
                 }
-                entry[2] = depth;
-                entry[0] = typeA2;
-                entry[1] = typeB2;
+                entry.m_depth = depth;
+                entry.m_typeA = typeA2;
+                entry.m_typeB = typeB2;
             }
         }
     }
