@@ -972,6 +972,105 @@ done:
 
 
 
+// fn_8031B0F4 (map name handlePenetration): the simplex is padded to a tetrahedron (repeating vertices, or 3 points
+// when one side is a triangle and the other a vertex), the penetration depth search runs on it, and the simplex the
+// search leaves (vertex ids in w; equal ids are folded) becomes the new closest feature. HYPOTHESIS: the name.
+// TODO: clean up: fn_ name, raw w ids.
+extern "C" int fn_8031EB28(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkTransform& aTb,
+                           hkVector4* verticesA, hkVector4* verticesB, hkVector4* points, hkReal epsilon,
+                           int* numPoints, void* out);
+#define HKGSK_ID(v) (*(const int*)&(v).w)
+
+extern "C" void fn_8031B0F4(hkGsk* gsk, const hkConvexShape* shapeA, const hkConvexShape* shapeB,
+                            const hkTransform* aTb) {
+    int dummy __attribute__((aligned(16))) = 0; // TODO: clean up (match-only: copy propagation off)
+    int numPoints = 4;
+    if (gsk->m_dimB >= 3) {
+        if (gsk->m_dimB > 3) {
+            gsk->m_verticesA[3] = gsk->m_verticesA[0];
+        } else if (gsk->m_dimA > 1) {
+            gsk->m_verticesA[3] = gsk->m_verticesA[1];
+            gsk->m_verticesB[3] = gsk->m_verticesB[0];
+            gsk->unkA0[3] = gsk->unkA0[0];
+        } else {
+            numPoints = 3;
+        }
+        gsk->m_verticesA[1] = gsk->m_verticesA[0];
+        gsk->m_verticesA[2] = gsk->m_verticesA[0];
+    } else if (gsk->m_dimA >= 3) {
+        if (gsk->m_dimA > 3) {
+            gsk->m_verticesB[3] = gsk->m_verticesB[0];
+            gsk->unkA0[3] = gsk->unkA0[0];
+        } else if (gsk->m_dimB > 1) {
+            gsk->m_verticesA[3] = gsk->m_verticesA[0];
+            gsk->m_verticesB[3] = gsk->m_verticesB[1];
+            gsk->unkA0[3] = gsk->unkA0[1];
+        } else {
+            numPoints = 3;
+        }
+        gsk->m_verticesB[1] = gsk->m_verticesB[0];
+        gsk->unkA0[1] = gsk->unkA0[0];
+        gsk->m_verticesB[2] = gsk->m_verticesB[0];
+        gsk->unkA0[2] = gsk->unkA0[0];
+    } else {
+        numPoints = 1;
+    }
+
+    hkVector4 points[4];
+    for (int i = 0; i < numPoints; i++) {
+        points[i].setSub4(gsk->m_verticesA[i], gsk->unkA0[i]);
+    }
+    hkGskClosestDistance out;
+    fn_8031EB28(shapeA, shapeB, *aTb, gsk->m_verticesA, gsk->m_verticesB, points, 1e-4f, &numPoints, &out);
+
+    if (numPoints == 1) {
+        gsk->m_dimB = 1;
+        gsk->m_dimA = 1;
+    } else {
+        gsk->m_dimB = 3;
+        gsk->m_dimA = 3;
+        if (HKGSK_ID(gsk->m_verticesA[1]) == HKGSK_ID(gsk->m_verticesA[2])) {
+            gsk->m_dimA = 2;
+        } else if (HKGSK_ID(gsk->m_verticesA[0]) == HKGSK_ID(gsk->m_verticesA[2])) {
+            gsk->m_dimA = 2;
+        }
+        if (gsk->m_dimA >= 2 && HKGSK_ID(gsk->m_verticesA[0]) == HKGSK_ID(gsk->m_verticesA[1])) {
+            gsk->m_dimA--;
+            gsk->m_verticesA[0] = gsk->m_verticesA[gsk->m_dimA];
+        }
+        if (HKGSK_ID(gsk->m_verticesB[2]) == HKGSK_ID(gsk->m_verticesB[1])) {
+            gsk->m_dimB--;
+        } else if (HKGSK_ID(gsk->m_verticesB[2]) == HKGSK_ID(gsk->m_verticesB[0])) {
+            gsk->m_dimB--;
+        }
+        if (gsk->m_dimB >= 2 && HKGSK_ID(gsk->m_verticesB[0]) == HKGSK_ID(gsk->m_verticesB[1])) {
+            gsk->m_dimB--;
+            gsk->m_verticesB[0] = gsk->m_verticesB[gsk->m_dimB];
+        }
+        hkTransform t = *aTb;
+        hkTransform t2 = t; // TODO: clean up (match-only second copy)
+        int nB = gsk->m_dimB;
+        for (int i = 0; i < nB; i++) {
+            gsk->unkA0[i]._setTransformedPos(t2, gsk->m_verticesB[i]);
+        }
+        if (gsk->m_dimA + gsk->m_dimB > 4) {
+            gsk->reduceDimensionExtended();
+        }
+        if (gsk->m_dimA == 2 && gsk->m_dimB == 2) {
+            hkVector4 dirA;
+            dirA.setSub4(gsk->m_verticesA[1], gsk->m_verticesA[0]);
+            hkVector4 dirB;
+            dirB.setSub4(gsk->unkA0[1], gsk->unkA0[0]);
+            hkCollideTriangleUtil::closestLineSegLineSeg(
+                gsk->m_verticesA[0], dirA, gsk->unkA0[0], dirB,
+                *(hkCollideTriangleUtil::ClosestLineSegLineSegResult*)(gsk->unk120 + 0x10));
+        }
+    }
+    HKGSK_PLANE(gsk) = out.m_normal;
+    gsk->unk14 = 1;
+}
+#undef HKGSK_ID
+
 // A vertex of one body inside the other's triangle becomes the whole simplex of that body; otherwise the closest
 // pair of edges is kept (the vertex of each triangle not on that edge is dropped).
 // BYTES: the best distance is an hkSimdReal (copy propagation off: the loops keep the index and its byte offset
