@@ -248,46 +248,18 @@ extern "C" void fn_803009A4(Object_vptr_0* sa, Input* input, Pair* pair) {
 
 #include <havok/hkVector4Util.h>
 
-// Havok's hkVector4Util::transformPoints (in place here): out[i] = t * in[i] through a copy of the transform.
-static inline void hkGskManifold_transformPoints(const hkTransform& t, const hkVector4* in, int n, hkVector4* out) {
-    hkTransform unaliased;
-    hkVector4Util_copyTransform(unaliased, t);
-    for (int i = 0; i < n; i++) {
-        const hkVector4& v = in[i];
-        hkVector4& o = out[i];
-        hkReal z = v.z;
-        hkReal y = v.y;
-        hkReal x = v.x;
-        o.x = unaliased.m_translation.x + (x * unaliased.m_rotation.m_col0.x + y * unaliased.m_rotation.m_col1.x + z * unaliased.m_rotation.m_col2.x);
-        o.y = unaliased.m_translation.y + (x * unaliased.m_rotation.m_col0.y + y * unaliased.m_rotation.m_col1.y + z * unaliased.m_rotation.m_col2.y);
-        o.z = unaliased.m_translation.z + (x * unaliased.m_rotation.m_col0.z + y * unaliased.m_rotation.m_col1.z + z * unaliased.m_rotation.m_col2.z);
-        o.w = 0.0f;
-    }
-}
+#include <havok/hkGskAgentUtil.h>
 
-// TODO: clean up (draft, 86%): the image addresses the vertex loops by index (lfsx) where this version steps
-// pointers, and reads the tolerance through a rounding copy.
-// Fills the work data of a manifold check: the radii, the tolerance and the largest distance a point pair may have,
-// the separating normal, and the manifold's vertices of both bodies in world space.
+// Fills the work data of a manifold check (see hkGskManifold_initInline).
+// TODO: clean up (draft, 89%): register and scheduling differences around the vertex transforms.
 void hkGskManifold_init(const hkGskManifold& manifold, const hkVector4& separatingNormal, const hkCdBody& bodyA,
                         const hkCdBody& bodyB, hkReal tolerance, hkGskManifoldWork& work) {
-    work.unk110[2] = tolerance;
-    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.getShape();
-    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.getShape();
-    hkReal radiusA = shapeA->m_radius;
-    hkReal radiusB = shapeB->m_radius;
-    work.unk110[0] = radiusA;
-    work.unk110[1] = radiusB;
-    hkReal maxDist = radiusB + (work.unk110[2] + radiusA);
-    work.m_maxDistanceSquared = maxDist * maxDist;
-    work.m_separatingNormal = separatingNormal;
-    int numPoints = manifold.m_countC;
-    if (numPoints) {
-        const u16* vertexIds = (const u16*)((const u8*)&manifold + 4 + numPoints * 8);
-        shapeA->convertVertexIdsToVertices(vertexIds, manifold.m_countA, work.m_vertices);
-        hkGskManifold_transformPoints(bodyA.getTransform(), work.m_vertices, manifold.m_countA, work.m_vertices);
-        hkVector4* verticesB = &work.m_vertices[manifold.m_countA];
-        shapeB->convertVertexIdsToVertices(vertexIds + manifold.m_countA, manifold.m_countB, verticesB);
-        hkGskManifold_transformPoints(bodyB.getTransform(), verticesB, manifold.m_countB, verticesB);
-    }
+    hkGskManifold_initInline(manifold, separatingNormal, bodyA, bodyB, tolerance, work);
+}
+
+// NONMATCHING (draft, 95%): register choice in the inlined manifold init.
+void hkGskAgentUtil_processCollisionNoTim(const hkAgent3ProcessInput& input, hkAgentEntry* entry, void* agentData,
+                                          hkGskCache& gskCache, hkGskManifold& gskManifold,
+                                          const hkVector4& separatingNormal, hkProcessCollisionOutput& output) {
+    hkGskAgentUtil_processCollisionNoTimInline(input, entry, agentData, gskCache, gskManifold, separatingNormal, output);
 }
