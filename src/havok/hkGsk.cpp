@@ -1132,7 +1132,7 @@ void hkGsk::reduceDimensionExtended() {
 // the plane when the pair is nearly along it; edge pairs use the cross product of the edges unless they are nearly
 // parallel; a triangle uses its own normal, turned to the plane's side. HYPOTHESIS: the parameter names.
 // TODO: clean up: fn_ name; the triangle normal and sign flips are spelled out lane-wise for the match.
-extern "C" void fn_8031BDA0(const hkVector4* verticesA, const hkVector4* verticesB, int dimA, int dimB,
+extern "C" void fn_8031BDA0(hkVector4* verticesA, hkVector4* verticesB, int dimA, int dimB,
                             const hkVector4& plane, hkVector4& position, hkVector4& normal) {
     // TODO: clean up: one declaration block for all cases (the image's stack slot order).
     hkCollideTriangleUtil::ClosestLineSegLineSegResult result;
@@ -1181,7 +1181,7 @@ extern "C" void fn_8031BDA0(const hkVector4* verticesA, const hkVector4* vertice
         normal = plane;
         hkReal dist = plane.dot3(d17);
         position = verticesB[0];
-        position.addMul4(-dist, normal);
+        position.subMul4(dist, normal);
         normal.w = -dist;
         break;
     }
@@ -1192,7 +1192,7 @@ extern "C" void fn_8031BDA0(const hkVector4* verticesA, const hkVector4* vertice
         normal.setCross(eB0, eB1);
         hkReal len2 = normal.lengthSquared3();
         hkReal inv = 0.0f;
-        if (0.0f != len2) {
+        if (len2 != 0.0f) {
             inv = hkVector4_sqrtInverse(len2);
         }
         if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
@@ -1202,7 +1202,7 @@ extern "C" void fn_8031BDA0(const hkVector4* verticesA, const hkVector4* vertice
         d11.setSub4(verticesB[0], verticesA[0]);
         hkReal dist = d11.dot3(normal);
         position = verticesB[0];
-        position.addMul4(-dist, normal);
+        position.subMul4(dist, normal);
         normal.w = -dist;
         break;
     }
@@ -1213,7 +1213,7 @@ extern "C" void fn_8031BDA0(const hkVector4* verticesA, const hkVector4* vertice
         normal.setCross(eA0, eA1);
         hkReal len2 = normal.lengthSquared3();
         hkReal inv = 0.0f;
-        if (0.0f != len2) {
+        if (len2 != 0.0f) {
             inv = hkVector4_sqrtInverse(len2);
         }
         if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
@@ -1240,7 +1240,12 @@ extern "C" void fn_8031BDA0(const hkVector4* verticesA, const hkVector4* vertice
             if (((normal.dot3(plane) < 0.0f) ? 8 : 0) != 0) {
                 normal.setNeg4(normal);
             }
-            normal.normalize3();
+            hkReal nLen2 = normal.lengthSquared3();
+            hkReal nInv = 0.0f;
+            if (nLen2 != 0.0f) {
+                nInv = hkVector4_sqrtInverse(nLen2);
+            }
+            normal.mul4(nInv);
         } else {
             normal = plane;
         }
