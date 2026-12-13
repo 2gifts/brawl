@@ -4,10 +4,13 @@
 #include <havok/hkConstraintAtom.h>
 #include <havok/hkConstraintData.h>
 #include <havok/hkMemory.h>
+#include <havok/hkVector4.h>
 
-// Element of the chain array (32 bytes; the dtor deallocates capacity * 0x20 bytes).
+// Element of the chain array (32 bytes; the dtor deallocates capacity * 0x20 bytes): the link's pivots in the
+// frames of its two bodies.
 struct hkBallSocketChainElement {
-    u8 unk00[0x20];
+    hkVector4 m_pivotInA; // 0x00
+    hkVector4 m_pivotInB; // 0x10
 };
 
 // Ball-and-socket chain constraint data. The array at 0x18 is the chain: its m_size (0x1C) is the chain
@@ -16,7 +19,11 @@ struct hkBallSocketChainElement {
 struct hkBallSocketChainData : hkConstraintData {
     hkBridgeConstraintAtom m_bridgeAtom;      // 0x0C
     hkArray<hkBallSocketChainElement> m_chain; // 0x18
-    u8 m_unk24[0x1C];                         // 0x24 (not yet identified)
+    hkReal m_tau;                             // 0x24 HYPOTHESIS: names of 0x24-0x30 (the chain builder's parameters)
+    hkReal m_damping;                         // 0x28
+    hkReal m_cfm;                             // 0x2C
+    hkReal m_maxErrorDistance;                // 0x30 handed to the stabilized ball-socket rows
+    u8 m_unk34[0xC];                          // 0x34
 
     HK_DECLARE_REF_ALLOCATOR(0x2A)
 
