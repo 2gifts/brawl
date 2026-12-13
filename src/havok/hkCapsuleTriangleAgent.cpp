@@ -263,9 +263,36 @@ void hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_::staticLinearCast(cons
 
 #include <havok/hkSymmetricAgentProcessCollision.h>
 
+// The contact seen from the other body: the point moves along the normal by the distance and the normal flips.
+static inline void hkCapsuleTriangleAgent_flipContact(hkContactPoint& contact) {
+    hkVector4 dist;
+    dist.setAll(contact.m_normal.w);
+    contact.m_position.x += contact.m_normal.x * dist.x;
+    contact.m_position.y += contact.m_normal.y * dist.y;
+    contact.m_position.z += contact.m_normal.z * dist.z;
+    contact.m_position.w += contact.m_normal.w * dist.w;
+    contact.m_normal.x = -contact.m_normal.x;
+    contact.m_normal.y = -contact.m_normal.y;
+    contact.m_normal.z = -contact.m_normal.z;
+}
+
 // BYTES: hkCapsuleTriangleAgent::processCollision is inlined here (the unit's auto-inline limit is raised for it).
+// TODO: clean up -- hkSymmetricAgent_processCollision written out in place: one inline level less gives the image's
+// stack slot order.
 void hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
-    hkSymmetricAgent_processCollision<hkCapsuleTriangleAgent>(this, a, b, c, d);
+    hkProcessCollisionOutput* output = (hkProcessCollisionOutput*)d;
+    hkProcessCdPoint* cp = output->m_firstFreeContactPoint;
+    hkReal toiTime = output->m_toi.m_time;
+    hkCapsuleTriangleAgent::processCollision(b, a, c, d);
+    for (; cp < output->m_firstFreeContactPoint; cp++) {
+        hkCapsuleTriangleAgent_flipContact(cp->m_contact);
+    }
+    if (toiTime != output->m_toi.m_time) {
+        output->m_toi.m_contact.m_normal.x = -output->m_toi.m_contact.m_normal.x;
+        output->m_toi.m_contact.m_normal.y = -output->m_toi.m_contact.m_normal.y;
+        output->m_toi.m_contact.m_normal.z = -output->m_toi.m_contact.m_normal.z;
+        output->m_toi.m_gskCache.flip();
+    }
 }
 
 void hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_::updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b,
