@@ -318,7 +318,7 @@ void hkSimulation::collideInternal(const hkStepInfo& stepInfo) {
 // BYTES: an inline function; its timer literals are its own weak objects ("TtSingleObj" in .data, "Et" in .sdata).
 // HYPOTHESIS: the name; the motion offset is hkEntity::m_motion.
 inline void integrateIsland(hkSimulationIsland* island, hkWorldDynamicsStepInfo& info,
-                            const hkSolverStepValues& values) {
+                            hkSolverStepValues& values) {
     if (island->m_constraintInfo.m_sizeOfJacobians == 0) {
         HK_TIMER_BEGIN("SingleObj");
         hkRigidMotionUtil::hkRigidMotionUtilApplyForcesAndStep(info.m_stepInfo, info.m_solverInfo.m_unk20,

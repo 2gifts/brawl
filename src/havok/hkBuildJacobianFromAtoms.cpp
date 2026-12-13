@@ -702,6 +702,140 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
     }
 }
 
+// Pulley input: the bodies' rope attachments and the fixed pulley pivots in world space. HYPOTHESIS: names.
+struct hkPulleyJacobianInfo {
+    hkVector4 m_pivotA;          // 0x00
+    hkVector4 m_pivotB;          // 0x10
+    hkVector4 m_fixedPivotA;     // 0x20
+    hkVector4 m_fixedPivotB;     // 0x30
+    hkReal m_ropeLength;         // 0x40
+    hkReal m_leverageOnBodyB;    // 0x44
+};
+
+// Pulley row (0x40 bytes): the rope directions at A and (scaled by the leverage) at B, then the angular parts.
+// The w lanes hold the right-hand side (0x0C) and the inverse of the Jacobian diagonal (0x2C).
+// HYPOTHESIS: member names (Havok 4 hk2Lin2AngJacobian?).
+struct hkPulleyJacobianRow {
+    hkVector4 m_linear[2];  // 0x00
+    hkVector4 m_angular[2]; // 0x20
+};
+
+// normalize3 comparing the squared length against the zero that becomes the result (as hkLookAtIkSolver).
+static inline void hkPulleyNormalize3(hkVector4& v) {
+    hkReal lenSq = v.lengthSquared3();
+    hkReal inv = 0.0f;
+    if (lenSq != inv) {
+        inv = hkVector4_sqrtInverse(lenSq);
+    }
+    v.mul4(inv);
+}
+
+// hkPulleyConstraintAtom builder: one row keeping lenA + leverage * lenB equal to the rope length, where lenA runs
+// from body A's pivot (baseA's translation) to the fixed pivot A and lenB from the fixed pivot B to body B's pivot.
+// TODO: clean up: C++ linkage (the atom-list builder calls it by this label); the work struct s (bodies, pivots,
+// rope directions, fixed pivots, rope length, leverage, step factors) mirrors the target's stack frame (0xB0..0x12C),
+// the separate info copy its 0x130 block. Remaining diffs are register allocation (the target needs no spill).
+extern "C" void fn_8028C680(const hkPulleyConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkTransform& baseA, const hkTransform& baseB, hkConstraintQueryOut& out) {
+    hkPulleyJacobianInfo info;
+    info.m_pivotA = baseA.m_translation;
+    info.m_pivotB = baseB.m_translation;
+    info.m_fixedPivotA = atom->m_fixedPivotAinWorld;
+    info.m_fixedPivotB = atom->m_fixedPivotBinWorld;
+    info.m_ropeLength = atom->m_ropeLength;
+    info.m_leverageOnBodyB = atom->m_leverageOnBodyB;
+    struct {
+        const hkVelocityAccumulator* m_bodyA;
+        const hkVelocityAccumulator* m_bodyB;
+        hkVector4 m_pivotA;
+        hkVector4 m_pivotB;
+        hkVector4 m_ropeDirA;
+        hkVector4 m_ropeDirB;
+        hkVector4 m_fixedPivotA;
+        hkVector4 m_fixedPivotB;
+        hkReal m_ropeLength;
+        hkReal m_leverageOnBodyB;
+        hkReal m_rhsFactor;
+        hkReal m_tau;
+    } s __attribute__((aligned(16)));
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+
+    s.m_ropeDirA.setSub4(info.m_fixedPivotA, info.m_pivotA);
+    s.m_ropeDirB.setSub4(info.m_pivotB, info.m_fixedPivotB);
+    if (s.m_ropeDirA.lengthSquared3() > 1.1920929e-07f) {
+        hkPulleyNormalize3(s.m_ropeDirA);
+    } else {
+        s.m_ropeDirA = hkTransform::getIdentity().getColumn(0);
+    }
+    if (s.m_ropeDirB.lengthSquared3() > 1.1920929e-07f) {
+        hkPulleyNormalize3(s.m_ropeDirB);
+    } else {
+        s.m_ropeDirB.setNeg4(hkTransform::getIdentity().getColumn(0));
+    }
+    hkPulleyJacobianRow* jac = (hkPulleyJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    jac->m_linear[0] = s.m_ropeDirA;
+    hkVector4 ropeDirB;
+    ropeDirB.setMul4(s.m_ropeDirB, info.m_leverageOnBodyB);
+    jac->m_linear[1] = ropeDirB;
+
+    s.m_bodyA = bodyA;
+    s.m_bodyB = bodyB;
+    s.m_pivotA = info.m_pivotA;
+    s.m_pivotB = info.m_pivotB;
+    s.m_fixedPivotA = info.m_fixedPivotA;
+    s.m_fixedPivotB = info.m_fixedPivotB;
+    s.m_ropeLength = info.m_ropeLength;
+    s.m_leverageOnBodyB = info.m_leverageOnBodyB;
+    s.m_rhsFactor = in.m_builderParam;
+    s.m_tau = in.m_tau;
+
+    hkVector4 relA;
+    relA.setSub4(s.m_pivotA, s.m_bodyA->unk40);
+    hkVector4 relB;
+    relB.setSub4(s.m_pivotB, s.m_bodyB->unk40);
+    hkVector4 crossA;
+    crossA.setCross(relA, s.m_ropeDirA);
+    if (s.m_bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = crossA;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(s.m_bodyA), crossA);
+    }
+    hkVector4 crossB;
+    crossB.setCross(ropeDirB, relB);
+    if (s.m_bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1] = crossB;
+    } else {
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(s.m_bodyB), crossB);
+    }
+
+    hkVector4 a;
+    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    hkVector4 b;
+    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    a.setMul4(a, s.m_bodyA->unk30);
+    b.setMul4(b, s.m_bodyB->unk30);
+    a.add4(b);
+    hkReal diag = a.z + (a.x + a.y) +
+                  (1.1920929e-07f + (s.m_bodyA->unk30.w + s.m_leverageOnBodyB * s.m_leverageOnBodyB * s.m_bodyB->unk30.w));
+    jac->m_angular[0].w = s.m_tau / diag;
+
+    hkVector4 ropeA;
+    ropeA.setSub4(s.m_fixedPivotA, s.m_pivotA);
+    hkVector4 ropeB;
+    ropeB.setSub4(s.m_pivotB, s.m_fixedPivotB);
+    hkReal lenA = ropeA.length3();
+    hkReal lenB = ropeB.length3();
+    jac->m_linear[0].w = (lenA + s.m_leverageOnBodyB * lenB - s.m_ropeLength) * s.m_rhsFactor;
+
+    jac++;
+    *(u32*)schema = 0x120B000C;
+    schema = (hkJacobianSchema*)((char*)schema + 12);
+    out.m_jacobians = (hkJacobianElement*)jac;
+    out.m_jacobianSchemas = schema;
+}
+
 int hkLinSoftConstraintAtom::numSolverResults() const {
     return 1;
 }

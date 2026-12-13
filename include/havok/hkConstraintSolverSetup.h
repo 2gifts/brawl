@@ -82,7 +82,9 @@ struct hkConstraintSolverSetup {
     static void initializeSolverState(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
                                       const hkConstraintQueryIn& constraintQueryIn, char* buffer, int bufferSize,
                                       hkConstraintSolverResources& s);
-    // Solves and integrates the entities of one island (map name). HYPOTHESIS: the parameter types.
-    static void solve(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo, const hkSolverStepValues& values,
+    // Solves and integrates the entities of one island (map name). HYPOTHESIS: the parameter types. values is not
+    // const: solve writes the body/constraint fields of the query input it overlays, and the target reloads after
+    // those stores (a const reference let MWCC schedule the loads above them: 86 -> 97).
+    static void solve(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo, hkSolverStepValues& values,
                       hkSimulationIsland* island, hkEntity** entities, int numEntities);
 };
