@@ -74,7 +74,8 @@ extern "C" void fn_8029211C(unsigned char* flags, signed char* both, float (*a)[
     if (*flags != 0) {
         float one = lbl_805A3E08;
         float zero = lbl_805A3E00;
-        for (int i = 0; i < 3; ++i) {
+        float* row = a[9];
+        for (int i = 0; i < 3; ++i, row += 4) {
             if ((*flags >> (i << 1)) & 3) {
                 signed char b0 = *both; // read before the stores, as in the target
                 // TODO: clean up: byte-offset column pointers (the target keeps i * 4 as an index).
@@ -85,7 +86,7 @@ extern "C" void fn_8029211C(unsigned char* flags, signed char* both, float (*a)[
                 pa[36] = zero;
                 pa[40] = zero;
                 pa[44] = zero;
-                a[9 + i][i] = one;
+                row[i] = one;
                 if (b0) {
                     float* pb = (float*)((char*)b + i * 4);
                     pb[24] = zero;
