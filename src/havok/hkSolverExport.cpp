@@ -468,8 +468,8 @@ extern "C" float fn_802A0088(const B* a, const B* b, const J* j, float fa, float
     l.angularA.y = a->angular.y * j->angularA.y;
     l.angularA.z = a->angular.z * j->angularA.z;
     l.linear.x *= j->linear.x;
-    l.angularA.w = a->angular.w * j->angularA.w;
     l.linear.y *= j->linear.y;
+    l.angularA.w = a->angular.w * j->angularA.w;
     l.linear.z *= j->linear.z;
     l.angularA.x += l.angularB.x;
     l.angularA.y += l.angularB.y;
