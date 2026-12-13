@@ -968,8 +968,8 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
 // Twist limit: the twist angle around the half-way axis of the two twist axes, measured from B's reference axis
 // projected into the plane perpendicular to that axis. The tau is scaled down by the squared cosine of the half
 // angle between the twist axes. HYPOTHESIS: the original name keeps the map's spelling ("bulid").
-// TODO: clean up: draft; the target reloads the axis from the stack after the atan2 call (ours keeps axis.x in
-// f30 across it), which shifts the FPR colouring of the frame products.
+// TODO: clean up: draft; the constrained axis is copied back from the frame after the atan2 call (the target
+// reloads it from the stack) and the frame columns use the set() form of the cross product.
 int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
                                                                 const hkRotation& baseB, hk1dAngularLimitInfo& info,
                                                                 hkConstraintQueryOut& out) const {
@@ -994,11 +994,11 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     }
     hkRotation frame;
     frame.m_col0 = axis;
-    frame.m_col1.setCross(axis, refAxisB);
-    frame.m_col2.setCross(frame.m_col1, axis);
+    frame.m_col1.setCrossLegacy(axis, refAxisB);
+    frame.m_col2.setCrossLegacy(frame.m_col1, axis);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(frame.m_col1.dot3(refAxisA), frame.m_col2.dot3(refAxisA));
     info.m_computedAngle = angle;
-    info.m_constrainedDofW = axis;
+    info.m_constrainedDofW = frame.m_col0;
     hkReal c = cosHalfAngle;
     info.m_tau = c * (c * (m_angularLimitsTauFactor * in.unk38));
     return 0;
