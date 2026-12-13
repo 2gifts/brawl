@@ -44,6 +44,8 @@
 #include <havok/hkCollisionAgent.h>
 #include <havok/hkCollisionDispatcher.h>
 #include <havok/hkCollisionInput.h>
+#include <havok/hkConstraintSolverSetup.h>
+#include <havok/hkString.h>
 #include <havok/hkVelocityAccumulator.h>
 #include <havok/hkAgent1nTrack.h>
 #include <havok/hkRotation.h>
@@ -642,6 +644,207 @@ void hkContinuousSimulation::removeToiEventsOfEntities(hkEntity** entities, int 
     }
 }
 #pragma pop
+
+// Stack scratch buffer of n elements (8 bytes; only the pointer is written). Its deleting destructor is the weak
+// copy at 0x803115AC (hk3AxisSweep.o). HYPOTHESIS: the name (Havok's hkLocalBuffer) and the second word.
+template <typename T>
+struct hkLocalBuffer {
+    static void operator delete(void* p, unsigned long nbytes) {
+        hkMemory::getInstance().deallocateChunk(p, nbytes, 0x15);
+    }
+    hkLocalBuffer(int n) {
+        m_p = (T*)hkThreadMemory::s_instance->allocateStack(n * sizeof(T));
+    }
+    ~hkLocalBuffer() {
+        hkThreadMemory::s_instance->deallocateStack(m_p);
+    }
+    T& operator[](int i) { return m_p[i]; }
+    T* begin() { return m_p; }
+    T* m_p;      // 0x00
+    int m_unk04; // 0x04 HYPOTHESIS: the size (not written in this build)
+};
+
+extern "C" bool fn_8029F0C8(int product);
+
+// TODO: clean up: hkSolverInfo::setTauAndDamping with the stores in this function's target order (the constants
+// fold through the inline's parameters). HYPOTHESIS: Havok's own order; hkWorld's constructor uses the member.
+static inline void hkSolverInfo_setTauAndDamping(hkSolverInfo& info, hkReal tau, hkReal damping) {
+    info.m_unk04 = tau;
+    info.m_frictionTau = 0.5f * tau;
+    info.m_unk08 = damping;
+    info.m_dampDivTau = damping / tau;
+    info.m_dampDivFrictionTau = damping / info.m_frictionTau;
+    info.m_unk54 = tau / damping;
+    info.m_unk5C = info.m_frictionTau / damping;
+    info.m_integrateVelocityFactor.setAll(info.m_unk54);
+    info.m_invIntegrateVelocityFactor.setAll(info.m_dampDivTau);
+}
+
+// hkLs_localizedSolveToi (map name): solves the bodies touched by the event locally; non-zero when it gave up.
+// HYPOTHESIS: the parameter types.
+extern "C" int fn_8032A4F4(hkToiResources& toiResources, hkConstraintSolverResources& solverResources,
+                           hkToiEvent& event, hkToiResourceMgr* toiResourceMgr, hkWorld* world,
+                           hkArray<hkEntity*>& activatedEntities, hkLocalBuffer<u8>& entityState);
+
+// Steps the world through one time-of-impact event: the bodies of the event's island are solved locally with a
+// one-step solver (tau 0.5, damping 1.4), the events of the bodies that moved are dropped, and the moved bodies are
+// collided again (continuous broad and narrow phase over their collision entries) up to the current time.
+// HYPOTHESIS: the entity state value 8 marks a body moved by the local solver (fn_80329F48 tests the same value).
+// TODO: draft.
+void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkReal physicsDeltaTime) {
+    if (!(bool)s_hkContinuousSimulation_unk) {
+        s_hkContinuousSimulation_unk = fn_8029F0C8(3);
+        if (!(bool)s_hkContinuousSimulation_unk) {
+            return;
+        }
+    }
+    hkToiResources toiResources;
+    toiResources.unk00 = 2;
+    toiResources.unk04 = 1000;
+    toiResources.unk08 = 1000;
+    toiResources.unk0C = 1000;
+    toiResources.unk10 = 4;
+    toiResources.unk14 = 4;
+    toiResources.m_stackBlock = 0;
+    toiResources.m_stackBlockSize = 0;
+    if (m_toiResourceMgr->beginToiAndSetupResources(&event, &m_toiEvents, toiResources) == HK_FAILURE) {
+        return;
+    }
+    world->m_lockCount++;
+
+    hkStepInfo stepInfo;
+    stepInfo.m_startTime = event.unk00;
+    stepInfo.m_endTime = world->m_simulation->m_unk14;
+    stepInfo.m_deltaTime = stepInfo.m_endTime - stepInfo.m_startTime;
+    stepInfo.m_invDeltaTime = 1.0f / stepInfo.m_deltaTime;
+
+    hkSolverInfo solverInfo = world->m_dynamicsStepInfo.m_solverInfo;
+    solverInfo.m_unk12C = 1;
+    solverInfo.m_unk130 = 1;
+    solverInfo.m_unk138 = 1.0f;
+    solverInfo.m_unk124 = physicsDeltaTime;
+    solverInfo.m_unk128 = 1.0f / physicsDeltaTime;
+    solverInfo.m_unk10.setZero4();
+    solverInfo.m_unk20.setZero4();
+    hkSolverInfo_setTauAndDamping(solverInfo, 0.5f, 1.4f);
+
+    hkSolverStepValues values;
+    {
+        hkSolverInfo& si = solverInfo;
+        values.m_unk00 = si.m_unk124;
+        values.m_unk04 = si.m_unk124 * si.m_unk130;
+        values.m_unk08 = si.m_unk128;
+        values.m_unk14 = si.m_unk138;
+        values.m_unk18 = si.m_unk138 * si.m_unk134;
+        values.m_unk38 = si.m_unk04;
+        values.m_unk3C = si.m_unk08;
+        values.m_unk1C = si.m_unk54 * si.m_unk128;
+        values.m_unk20 = si.m_unk08;
+        values.m_unk24 = si.m_unk5C * si.m_unk128;
+        values.m_deltaTime = stepInfo.m_deltaTime;
+        values.m_invDeltaTime = stepInfo.m_invDeltaTime;
+    }
+    hkConstraintSolverResources solverResources;
+    hkConstraintSolverSetup::initializeSolverState(stepInfo, solverInfo, (const hkConstraintQueryIn&)values,
+                                                   toiResources.m_stackBlock, toiResources.m_stackBlockSize,
+                                                   solverResources);
+
+    HK_TIMER_BEGIN_LIST("TOI", "SolveToi");
+    hkEntity* entityA = (hkEntity*)event.unk04[0];
+    hkSimulationIsland* island;
+    if (!entityA->isFixed()) {
+        island = entityA->m_simulationIsland;
+    } else {
+        island = ((hkEntity*)event.unk04[1])->m_simulationIsland;
+    }
+    {
+    int numIslandEntities = island->m_entities.getSize();
+    hkLocalBuffer<u8> entityState(numIslandEntities);
+    hkString::memSet(entityState.begin(), 0, numIslandEntities);
+    hkInplaceArray<hkEntity*, 64> activatedEntities;
+
+    int result = fn_8032A4F4(toiResources, solverResources, event, m_toiResourceMgr, world, activatedEntities,
+                             entityState);
+    ((hkConstraintSolverSetup*)&solverResources)->shutdownSolver();
+    {
+        hkEntity* entityB = (hkEntity*)event.unk04[1];
+        hkEntity* entityA = (hkEntity*)event.unk04[0];
+        ((hkContactMgr*)event.unk18)
+            ->removeToi(entityA->m_collidable, entityB->m_collidable, *(hkContactPointMaterial*)&event.unk10);
+    }
+
+    if (result == 0) {
+        HK_TIMER_SPLIT_LIST("EvtCleanup");
+        for (int i = m_toiEvents.getSize() - 1; i >= 0; i--) {
+            hkToiEvent& ev = m_toiEvents[i];
+            hkEntity* a = (hkEntity*)ev.unk04[0];
+            hkEntity* b;
+            if ((a->m_simulationIsland == island && entityState[a->m_storageIndex] == 8) ||
+                ((b = (hkEntity*)ev.unk04[1])->m_simulationIsland == island && entityState[b->m_storageIndex] == 8)) {
+                hkToiEvent& e = m_toiEvents[i];
+                ((hkContactMgr*)e.unk18)
+                    ->removeToi(((hkEntity*)e.unk04[0])->m_collidable, ((hkEntity*)e.unk04[1])->m_collidable,
+                                *(hkContactPointMaterial*)&e.unk10);
+                m_toiEvents.removeAt(i);
+            }
+        }
+
+        HK_TIMER_SPLIT_LIST("Collide");
+        hkStepInfo collideStepInfo(event.unk00, m_unk14);
+        world->m_collisionInput->m_stepInfo = collideStepInfo;
+        int numActivated = activatedEntities.getSize();
+        hkProcessCollisionInput* input = world->m_collisionInput;
+        hkEntity** activated = activatedEntities.begin();
+        if (numActivated != 0) {
+            fn_80326EEC(this, activated, numActivated, world);
+            if (hkMemory::getInstance().unk4 != 1) {
+                hkSimulationIsland* activatedIsland = activated[0]->m_simulationIsland;
+                int n = activatedIsland->m_entities.getSize();
+                hkLocalArray<hkBool> entityDone(n);
+                entityDone.m_size = n;
+                hkString::memSet(entityDone.begin(), 0, n);
+                hkContinuousCollisionOutput output;
+                for (int i = 0; i < numActivated; i++) {
+                    hkEntity* entity = activated[i];
+                    entityDone[entity->m_storageIndex] = true;
+                    hkArray<hkLinkedCollidable::CollisionEntry>& entries = entity->m_collidable.m_collisionEntries;
+                    for (int j = 0; j < entries.getSize(); j++) {
+                        hkLinkedCollidable::CollisionEntry& ce = entries[j];
+                        hkEntity* partner = (hkEntity*)((char*)ce.m_partner + ce.m_partner->m_ownerOffset);
+                        if (partner->m_simulationIsland == activatedIsland &&
+                            entityDone[partner->m_storageIndex]) {
+                            continue;
+                        }
+                        hkAgentNnEntry* entry = ce.m_agentEntry;
+                        output.reset();
+                        input->m_collisionQualityInfo =
+                            &input->m_dispatcher->m_collisionQualityInfo[entry->m_collisionQualityIndex];
+                        input->m_createPredictiveAgents = input->m_collisionQualityInfo->unk10;
+                        hkAgentNnMachine_ProcessAgent(entry, *input, (hkProcessCollisionOutput&)output);
+                        if (hkMemory::getAvailableMemory() == 0) {
+                            hkMemory::getInstance().unk4 = 1;
+                        }
+                        if (hkMemory::getInstance().unk4 == 1) {
+                            goto done;
+                        }
+                        if (output.isEmpty() == false) {
+                            entry->m_contactMgr->processContact(*entry->m_collidable[0], *entry->m_collidable[1],
+                                                                *input, (hkProcessCollisionOutput&)output);
+                        }
+                        if (hkBool(output.m_toi.m_time != HK_REAL_MAX)) {
+                            addToiEvent((hkProcessCollisionOutput&)output, *entry);
+                        }
+                    }
+                }
+            }
+        }
+    }
+done:;
+    }
+    m_toiResourceMgr->endToiAndFreeResources(&event, &m_toiEvents, toiResources);
+    world->unlockAndAttemptToExecutePendingOperations();
+    HK_TIMER_END_LIST();
+}
 
 namespace fn_80329F48_types {
 struct BodyPair { char pad[4]; hkEntity* a; hkEntity* b; };
