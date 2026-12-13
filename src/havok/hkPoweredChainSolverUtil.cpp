@@ -615,3 +615,83 @@ extern "C" void fn_802915C4(int start, int n, u8* lu, Entry* entries) {
     }
 }
 }
+
+// hkPoweredChain_ComputeConstraintMatrix_NextOffDiagonalAtRow (map name): the 6x6 coupling block between constraint
+// `row` and constraint row + 1 through their shared body (the accumulator of body row + 1): for every pair of rows
+// (i of this constraint, j of the next), the products of the Jacobian parts that act on the shared body, weighted
+// by its inverse inertia and mass. Linear rows (0x30: linear, angular A, angular B) give block (0, 0), angular rows
+// (0x20: angular A, angular B) block (1, 1), mixed pairs the off-diagonal blocks.
+// HYPOTHESIS: the row layouts and the member names.
+// TODO: clean up: C++ linkage (the matrix builder calls it by this label).
+#include <havok/hkVelocityAccumulator.h>
+#include <havok/hkMatrix6.h>
+
+struct hkPoweredChainLinearRow {
+    hkVector4 m_linear;   // 0x00
+    hkVector4 m_angularA; // 0x10
+    hkVector4 m_angularB; // 0x20
+};
+
+struct hkPoweredChainAngularRow {
+    hkVector4 m_angularA; // 0x00
+    hkVector4 m_angularB; // 0x10
+};
+
+// Lane-wise product in place (the inline form of hkVector4::mul4(const hkVector4&)).
+static inline void hkPoweredChain_mul4(hkVector4& v, const hkVector4& a) {
+    v.x *= a.x;
+    v.y *= a.y;
+    v.z *= a.z;
+    v.w *= a.w;
+}
+
+static inline hkReal hkPoweredChain_horizontalAdd3(const hkVector4& v) {
+    return v.z + (v.x + v.y);
+}
+
+extern "C" void fn_80291284(int row, hkPoweredChainLinearRow* linear, hkPoweredChainAngularRow* angular,
+                            int* accumulatorOffsets, char* accumulators, hkMatrix6& out) {
+    // TODO: clean up: the entries are written through float pointers (every store may alias the inputs).
+    for (int i = 0; i < 3; i++) {
+        hkPoweredChainLinearRow& li = linear[row * 3 + i];
+        hkPoweredChainAngularRow& ai = angular[row * 3 + i];
+        for (int j = 0; j < 3; j++) {
+            hkVelocityAccumulator* acc =
+                (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
+            hkPoweredChainLinearRow& lj = linear[row * 3 + j + 3];
+            hkPoweredChainAngularRow& aj = angular[row * 3 + j + 3];
+            hkVector4* col = &((hkVector4*)&out)[j];
+            {
+                hkVector4 lin;
+                lin.setMul4(li.m_linear, lj.m_linear);
+                hkVector4 ang;
+                ang.setMul4(li.m_angularB, lj.m_angularA);
+                hkVector4 invMass;
+                invMass.setAll(acc->unk30.w);
+                hkVector4 linW;
+                linW.setMul4(invMass, lin);
+                hkPoweredChain_mul4(ang, acc->unk30);
+                ang.sub4(linW);
+                ((hkReal*)&col[0])[i] = hkPoweredChain_horizontalAdd3(ang);
+            }
+            {
+                hkVector4 ang;
+                ang.setMul4(ai.m_angularB, aj.m_angularA);
+                hkPoweredChain_mul4(ang, acc->unk30);
+                ((hkReal*)&col[9])[i] = hkPoweredChain_horizontalAdd3(ang);
+            }
+            {
+                hkVector4 ang;
+                ang.setMul4(li.m_angularB, aj.m_angularA);
+                hkPoweredChain_mul4(ang, acc->unk30);
+                ((hkReal*)&col[3])[i] = hkPoweredChain_horizontalAdd3(ang);
+            }
+            {
+                hkVector4 ang;
+                ang.setMul4(ai.m_angularB, lj.m_angularA);
+                hkPoweredChain_mul4(ang, acc->unk30);
+                ((hkReal*)&col[6])[i] = hkPoweredChain_horizontalAdd3(ang);
+            }
+        }
+    }
+}
