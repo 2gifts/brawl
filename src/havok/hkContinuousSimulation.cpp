@@ -752,7 +752,7 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
     HK_TIMER_BEGIN_LIST("TOI", "SolveToi");
     hkEntity* entityA = (hkEntity*)event.unk04[0];
     hkSimulationIsland* island;
-    if (!entityA->isFixed()) {
+    if (entityA->isFixed() == false) {
         island = entityA->m_simulationIsland;
     } else {
         island = ((hkEntity*)event.unk04[1])->m_simulationIsland;
@@ -782,19 +782,20 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
             if ((a->m_simulationIsland == island && entityState[a->m_storageIndex] == 8) ||
                 ((b = (hkEntity*)ev.unk04[1])->m_simulationIsland == island && entityState[b->m_storageIndex] == 8)) {
                 hkToiEvent& e = m_toiEvents[i];
+                hkEntity* entityB = (hkEntity*)e.unk04[1];
+                hkEntity* entityA = (hkEntity*)e.unk04[0];
                 ((hkContactMgr*)e.unk18)
-                    ->removeToi(((hkEntity*)e.unk04[0])->m_collidable, ((hkEntity*)e.unk04[1])->m_collidable,
-                                *(hkContactPointMaterial*)&e.unk10);
-                m_toiEvents.removeAt(i);
+                    ->removeToi(entityA->m_collidable, entityB->m_collidable, *(hkContactPointMaterial*)&e.unk10);
+                m_toiEvents[i] = m_toiEvents[--m_toiEvents.m_size];
             }
         }
 
         HK_TIMER_SPLIT_LIST("Collide");
         hkStepInfo collideStepInfo(event.unk00, m_unk14);
         world->m_collisionInput->m_stepInfo = collideStepInfo;
+        hkEntity** activated = activatedEntities.begin();
         int numActivated = activatedEntities.getSize();
         hkProcessCollisionInput* input = world->m_collisionInput;
-        hkEntity** activated = activatedEntities.begin();
         if (numActivated != 0) {
             fn_80326EEC(this, activated, numActivated, world);
             if (hkMemory::getInstance().unk4 != 1) {
