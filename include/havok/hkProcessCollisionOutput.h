@@ -4,6 +4,8 @@
 #include <havok/hkGskCache.h>
 #include <havok/hkCdPoint.h>
 
+struct hkAgentEntry;
+
 // Contact point written by an agent's processCollision (0x30 bytes, the stride of the symmetric wrappers' loop).
 // HYPOTHESIS: the name; only m_contact is touched by the code written so far.
 struct hkProcessCdPoint {
@@ -33,8 +35,14 @@ struct hkProcessCollisionData {
 
     // Potential contacts (0x3050). HYPOTHESIS: the names; the agent3 process functions append the first of the
     // points they just added to the representative list at 0x04.
+    // A contact point added before its id is known (the id is committed later through the agent's commitPotential).
+    struct ContactRef {
+        hkProcessCdPoint* m_contactPoint; // 0x00
+        hkAgentEntry* m_agentEntry;       // 0x04
+        void* m_agentData;                // 0x08
+    };
     struct PotentialInfo {
-        hkProcessCdPoint* m_firstFreePotentialContact;       // 0x00
+        ContactRef* m_firstFreePotentialContact;             // 0x00
         hkProcessCdPoint** m_firstFreeRepresentativeContact; // 0x04
     };
 
