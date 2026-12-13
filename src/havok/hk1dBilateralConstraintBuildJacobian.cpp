@@ -275,14 +275,14 @@ extern "C" void fn_8028F1A8(const hkVector4& pivotA, const hkVector4& pivotB, co
         hkVector4 newPivotB;
         newPivotB.setInterpolate4(bodyB->unk40, pivotB, s);
 
+        hkVector4 sep;
+        sep.setSub4(newPivotB, newPivotA);
         const hkVector4* axis = &lbl_804864F0.m_col0;
         for (int i = 0; i < 3; i++) {
             hk1Lin2AngSetJacobian(jac, newPivotA, newPivotB, *axis, bodyA, bodyB);
             hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
             jac->m_angular[1].w = diag;
             jac->m_angular[0].w = in.m_tau / diag;
-            hkVector4 sep;
-            sep.setSub4(newPivotB, newPivotA);
             jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
             axis++;
             jac++;
