@@ -33,6 +33,27 @@ static inline hkSimdReal hkGetAngularDiag(const hkVector4& angA, const hkVector4
     return a.z + (a.x + a.y);
 }
 
+// The same diagonal with the B product formed first, as the angular limit and angular friction rows inline it
+// (the temporaries' stack slots and schedule follow). HYPOTHESIS: a separate Havok inline.
+static inline hkSimdReal hkGetAngularDiagBA(const hkVector4& angA, const hkVector4& angB,
+                                            const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB) {
+    hkVector4 b;
+    b.setMul4(angB, angB);
+    hkVector4 a;
+    a.setMul4(angA, angA);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    return a.z + (a.x + a.y);
+}
+
+// dst = the negated direction rotated into the body's core frame.
+static inline void hkSetNegRotatedDir(hkVector4& dst, const hkVelocityAccumulator* body, const hkVector4& dir) {
+    hkVector4 neg;
+    neg.setNeg4(dir);
+    dst._setRotatedDir(hkCoreFromWorld(body), neg);
+}
+
 // One-linear two-angular Jacobian row (0x30 bytes): the linear part (w: the right-hand side), the angular parts
 // of body A (w: the inverse of the Jacobian diagonal) and body B (w: the diagonal). HYPOTHESIS: member names
 // (Havok 4 hk1Lin2AngJacobian).
@@ -82,22 +103,23 @@ static inline hkSimdReal hk1Lin2AngGetDiag(const hk1Lin2AngJacobianRow* jac, con
 
 // TODO: clean up: macro forms of hk1Lin2AngSetJacobian / hk1Lin2AngGetDiag. The linear builders keep these
 // temporaries as locals of an inline builder body, which gives the target's ascending stack slots (locals of a
-// doubly inlined helper come out in the other order).
-#define HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB)                                    \
+// doubly inlined helper come out in the other order). crossAFn picks the cross product form of the first angular
+// part (setCross or the set() form setCrossLegacy); the second always uses the set() form.
+#define HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB, crossAFn)                          \
     (jac)->m_linear0 = (dof);                                                                             \
     hkVector4 relA;                                                                                       \
     relA.setSub4((pivotA), (bodyA)->unk40);                                                               \
     hkVector4 relB;                                                                                       \
     relB.setSub4((pivotB), (bodyB)->unk40);                                                               \
     hkVector4 crossA;                                                                                     \
-    crossA.setCross(relA, (dof));                                                                         \
+    crossA.crossAFn(relA, (dof));                                                                         \
     if ((bodyA)->m_matrixIsIdentity) {                                                                    \
         (jac)->m_angular[0] = crossA;                                                                     \
     } else {                                                                                              \
         (jac)->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);                               \
     }                                                                                                     \
     hkVector4 crossB;                                                                                     \
-    crossB.setCross((dof), relB);                                                                         \
+    crossB.setCrossLegacy((dof), relB);                                                                         \
     if ((bodyB)->m_matrixIsIdentity) {                                                                    \
         (jac)->m_angular[1] = crossB;                                                                     \
     } else {                                                                                              \
