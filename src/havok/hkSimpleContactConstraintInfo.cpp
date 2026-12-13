@@ -38,6 +38,7 @@
 //   0x80295098   108  length3
 //   0x80295104     4  exitBuilder
 
+#define HK_JACOBIAN_BUILDER_INLINE
 #include <havok/hkSimpleContactConstraintInfo.h>
 #include <havok/hkSimpleContactConstraintAtom.h>
 #include <havok/hkContactPoint.h>
@@ -284,10 +285,6 @@ void hkJacobian3dFrictionSchema::initAngular(float f) {
 
 void hkJacobianBuilder::mulInvJacDiag(float s) {
     m_lastPosition.w = s * m_lastPosition.w;
-}
-
-void hkJacobianBuilder::buildAngularEnd(float a, float b) {
-    unk10.w = a * b;
 }
 
 void hkJacobianBuilder::buildLinearEnd(float a, float b) {

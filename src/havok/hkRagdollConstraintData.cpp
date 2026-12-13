@@ -34,6 +34,7 @@ const void* hkRagdollConstraintData::getVtablehkRagdollConstraintData() {
 #pragma pop
 
 hkRagdollConstraintData::~hkRagdollConstraintData() {
+    int dummy __attribute__((aligned(16))) = 0;
     for (int i = 0; i < 3; i++) {
         if (m_motors[i]) {
             ((hkReferencedObject*)m_motors[i])->removeReference();

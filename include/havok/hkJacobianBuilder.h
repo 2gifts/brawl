@@ -16,7 +16,8 @@ struct hkJacobianBuilder {
     static void initBuilder(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB, hkReal invDeltaTime);
     static void exitBuilder();
     static void copyJacRegToJac1Reg();
-    // Out-of-line copies in hkSimpleContactConstraintInfo.o, not written yet (0x802943E4, 0x80294924, 0x80294DD4).
+    // Out-of-line (weak) copies in hkSimpleContactConstraintInfo.o: buildLinearBegin 0x802943E4, getInvJac01Optimized
+    // 0x80294924 (fn_80294924), buildAngularBegin 0x80294DD4; the first and last come from the inline bodies below.
     static void buildLinearBegin(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
                                  const hkVector4& position, const hkVector4& direction, hkJacobianBuilder* jac,
                                  hkReal tau);
@@ -38,6 +39,7 @@ struct hkJacobianBuilder {
 #ifdef HK_JACOBIAN_BUILDER_INLINE
 #include <havok/hkRotation.h>
 #include <havok/hkVelocityAccumulator.h>
+#include <havok/hkJacobianRowUtil.h>
 
 // Angular rows of a two-angular Jacobian: the direction rotated into each body's core frame (negated for body B),
 // and tau over the effective inverse inertia along it in the first row's w.
@@ -67,6 +69,43 @@ inline void hkJacobianBuilder::buildAngularBegin(const hkVelocityAccumulator* bo
     invVirtMass = tmpA.x + tmpA.y + tmpA.z;
     invVirtMass = invVirtMass + eps;
     jac->m_lastPosition.w = tau / invVirtMass;
+}
+
+// One-linear two-angular row through one point: the direction, the lever arms crossed with it in the bodies' core
+// frames, the diagonal in the second angular part's w and tau over it in the first's.
+inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bodyA, const hkVelocityAccumulator* bodyB,
+                                                const hkVector4& position, const hkVector4& direction,
+                                                hkJacobianBuilder* jac, hkReal tau) {
+    hk1Lin2AngJacobianRow* row = (hk1Lin2AngJacobianRow*)jac;
+    hkVector4 a;
+    hkVector4 b;
+    hkVector4 crossB;
+    hkVector4 crossA;
+    hkVector4 relB;
+    hkVector4 relA;
+    relA.setSub4(position, bodyA->unk40);
+    relB.setSub4(position, bodyB->unk40);
+    row->m_linear0 = direction;
+    crossA.setCross(relA, direction);
+    if (bodyA->m_matrixIsIdentity) {
+        row->m_angular[0] = crossA;
+    } else {
+        row->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
+    }
+    crossB.setCross(direction, relB);
+    if (bodyB->m_matrixIsIdentity) {
+        row->m_angular[1] = crossB;
+    } else {
+        row->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);
+    }
+    a.setMul4(row->m_angular[0], row->m_angular[0]);
+    b.setMul4(row->m_angular[1], row->m_angular[1]);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    hkSimdReal diag = a.z + (a.x + a.y) + (1.1920929e-07f + (bodyA->unk30.w + bodyB->unk30.w));
+    row->m_angular[1].w = diag;
+    row->m_angular[0].w = tau / diag;
 }
 
 inline void hkJacobianBuilder::buildAngularEnd(float a, float b) {
