@@ -295,8 +295,8 @@ extern float lbl_805A465C;
 extern float lbl_805A4660;
 
 struct Vec { float x, y, z, w; } __attribute__((aligned(16)));
-struct Plane { float value; char pad[12]; float tolerance; };
-struct Result { char pad[0xc0]; Vec normal; Vec point; char rest[0x30]; } __attribute__((aligned(16)));
+struct Plane { float value; float unk4; float unk8; float unkC; float tolerance; };
+struct Result { char pad[0xc0]; Vec normal; Vec point; Vec unkE0; Vec unkF0; Vec unk100; } __attribute__((aligned(16)));
 extern "C" void fn_803130EC(void*, Result*, float);
 
 extern "C" float fn_80313520(void* obj, Plane* plane, Vec* point, float* out, float a, float b, float va, float vb) {
@@ -339,5 +339,157 @@ extern "C" float fn_80313520(void* obj, Plane* plane, Vec* point, float* out, fl
     if (result < *out) *out = result;
     return result;
 }
+
+// hk4dGskCollidePointsWithPlane (map name): conservative advancement of A's vertices against the plane over the step.
+// HYPOTHESIS: the input fields beyond those named in hk4dGskCollidePInput (0x44 a distance per time, 0x80 the start
+// time) and the plane's 0x4 / 0x8 bounds; the vertex w lanes keep each vertex's last distance.
+struct PointsInput {
+    char pad0[8];
+    Vec* vertices;           // 0x08
+    int numVertices;         // 0x0C
+    char pad10[8];
+    float maxAngularMotion;  // 0x18
+    float invAngularMotion;  // 0x1C
+    char pad20[0x24];
+    float maxLinearSpeed;    // 0x44
+    char pad48[0x38];
+    float startTime;         // 0x80
+};
+
+static inline float sqrtInl(float x) { return 1.0f / hkVector4_sqrtInverse(x); }
+
+// TODO: clean up: draft (72.8%) from the asm; the target keeps one fewer vector temp and its sqrt numerator in f0.
+extern "C" void fn_80313794(PointsInput* in, Plane* plane, float* out) {
+    hk4dGskVertexCollidePointsOutput output;
+    float t = in->startTime;
+    float tPrev = t;
+    for (;;) {
+        Result r;
+        fn_803130EC(in, &r, t);
+        float dt = output.unk0 - t;
+        float linTol = dt * in->maxLinearSpeed;
+        float newT = output.unk0;
+        Vec* v = in->vertices;
+        Vec* keep = v;
+        for (int i = in->numVertices - 1; i >= 0; i--, v++) {
+            Vec d;
+            d.x = v->x - r.point.x;
+            d.y = v->y - r.point.y;
+            d.z = v->z - r.point.z;
+            d.w = v->w - r.point.w;
+            float dist = r.normal.w + (r.normal.x * d.x + r.normal.y * d.y + r.normal.z * d.z);
+            if (dist > linTol + plane->value) {
+                continue;
+            }
+            Vec a;
+            a.x = v->x - r.unk100.x;
+            a.y = v->y - r.unk100.y;
+            a.z = v->z - r.unk100.z;
+            a.w = v->w - r.unk100.w;
+            Vec c;
+            c.x = a.y * r.unkF0.z - a.z * r.unkF0.y;
+            c.y = a.z * r.unkF0.x - a.x * r.unkF0.z;
+            c.z = a.x * r.unkF0.y - a.y * r.unkF0.x;
+            c.w = 0.0f;
+            Vec e;
+            e.x = c.x - r.unkE0.x;
+            e.y = c.y - r.unkE0.y;
+            e.z = c.z - r.unkE0.z;
+            e.w = c.w - r.unkE0.w;
+            float vel = r.normal.x * e.x + r.normal.y * e.y + r.normal.z * e.z;
+            if (vel * dt + (dist - plane->value) > in->maxAngularMotion * (0.5f * dt * dt)) {
+                continue;
+            }
+            if (dist < plane->value) {
+                output.unk0 = fn_80313520(in, plane, v, out, tPrev, t, v->w, dist);
+                continue;
+            }
+            Vec old = *v;
+            *v = *keep;
+            keep->x = old.x;
+            keep->y = old.y;
+            keep->z = old.z;
+            keep->w = dist;
+            keep++;
+            float s0 = 2.0f * (dist - plane->unk4) * in->invAngularMotion;
+            if (s0 > dt * dt) {
+                continue;
+            }
+            float s1 = 2.0f * (plane->value - plane->unk4) * in->invAngularMotion;
+            float root0 = sqrtInl(s0);
+            float step;
+            if (vel >= 0.0f) {
+                step = 2.0f * (vel * in->invAngularMotion) + root0;
+            } else {
+                step = -vel * in->invAngularMotion;
+                if (step <= root0) {
+                    step = root0;
+                }
+            }
+            if (step > dt) {
+                continue;
+            }
+            float next = step + sqrtInl(s1);
+            if (next <= plane->unk8) {
+                next = plane->unk8;
+            }
+            next = t + next;
+            if (newT >= next) {
+                newT = next;
+            }
+        }
+        if (t > output.unk0 || (t == newT && t >= output.unk0)) {
+            break;
+        }
+        tPrev = t;
+        t = newT;
+    }
+}
 }
 
+// hk4dGskCalcPointVelocityAssumingAngularVelError (map name): the speed at which point closes along normal at time,
+// from the relative linear velocity and both bodies' angular velocities; the angular part is scaled by 1.2 in the
+// pessimistic direction (multiplied when it closes, divided when it separates).
+// HYPOTHESIS: the parameter names and meaning (behaviour only).
+// TODO: clean up: draft (76.5%): register allocation and scheduling only (the target keeps 9 FPRs, this 10).
+extern "C" hkReal fn_80313C90(hkReal time, const hkMotionState& msA, const hkMotionState& msB, const hkVector4& point,
+                              const hkVector4& normal, const hkVector4& linearVelocity,
+                              const hkVector4* angularVelocity) {
+    hkVector4 negLinear;
+    negLinear.setNeg4(linearVelocity);
+    hkReal velocity;
+    {
+        hkVector4 comA;
+        const hkSweptTransform& st = msA.m_sweptTransform;
+        comA.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1,
+                             st.m_centerOfMass1.w * (time - st.m_centerOfMass0.w));
+        hkVector4 armA;
+        armA.setSub4(point, comA);
+        hkVector4 velA;
+        velA.setCross(angularVelocity[0], armA);
+        hkReal projA = velA.dot3(normal);
+        velocity = negLinear.dot3(normal);
+        if (projA <= 0.0f) {
+            velocity += 1.2f * projA;
+        } else {
+            velocity += projA / 1.2f;
+        }
+    }
+    {
+        hkVector4 comB;
+        const hkSweptTransform& st = msB.m_sweptTransform;
+        comB.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1,
+                             st.m_centerOfMass1.w * (time - st.m_centerOfMass0.w));
+        hkVector4 armB;
+        armB.setSub4(point, comB);
+        hkVector4 velB;
+        velB.setCross(angularVelocity[1], armB);
+        hkReal projB = velB.dot3(normal);
+        if (projB >= 0.0f) {
+            velocity -= 1.2f * projB;
+        } else {
+            velocity -= projB / 1.2f;
+        }
+    }
+    return velocity;
+}
