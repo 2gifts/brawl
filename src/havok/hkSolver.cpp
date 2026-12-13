@@ -1239,7 +1239,7 @@ extern "C" void fn_80297498(hkReal impulse, const hkVector4* jac, hkVelocityAccu
     *sum += impulse;
 }
 
-extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                              const hkSolverInfo& info, hkReal tau, hkReal damping);
 
 // J . (vA - vB) of one linear row, the velocities taken by value.
@@ -1260,7 +1260,7 @@ static inline void hkSolver_linearDot(hkVector4& out, hkVector4 la, hkVector4 aa
 // the current step's part scaled by the damping plus the summed part scaled by tau and the solver's factor.
 // HYPOTHESIS: the roles of tau / damping (they come from the chain schema).
 // TODO: clean up (draft).
-static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                                                const hkSolverInfo& info, hkReal tau, hkReal damping) {
     hkVector4 v;
     hkVector4 va;
@@ -1290,7 +1290,7 @@ static inline hkReal hkSolver_linearDv0UserTau(const hkVector4* jac, hkVelocityA
     return tau * jac[0].w - ((r.x + r.y) + r.z);
 }
 
-extern "C" float fn_80296EF0(const hkVector4* jac, hkVelocityAccumulator* a, hkVelocityAccumulator* b,
+extern "C" float fn_80296EF0(const hkVector4* jac, const hkVelocityAccumulator* a, const hkVelocityAccumulator* b,
                              const hkSolverInfo& info, hkReal tau, hkReal damping) {
     return hkSolver_linearDv0UserTau(jac, a, b, info, tau, damping);
 }
