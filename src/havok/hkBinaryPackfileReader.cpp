@@ -569,8 +569,18 @@ void hkPackfileObjectUpdateTracker::replaceObject(void* oldObject, void* newObje
 
 void hkPackfileObjectUpdateTracker::addChunk(void* p, int nbytes, int cl) {
     hkPackfileData* d = m_packfileData;
-    hkPackfileData::Allocation a = {p, nbytes, cl};
-    d->m_allocations.pushBack(a);
+    hkPackfileData::Allocation a;
+    a.m_pointer = p;
+    a.m_size = nbytes;
+    a.m_class = cl;
+    // TODO: clean up: pushBack spelled out (the target bumps the size before the element address is formed); the
+    // target also keeps the class id of the local in its stack slot across the reserve call (not reproduced).
+    if (d->m_allocations.m_size == d->m_allocations.getCapacity()) {
+        hkArrayUtil::_reserveMore(&d->m_allocations, sizeof(hkPackfileData::Allocation));
+    }
+    hkPackfileData::Allocation* e = (hkPackfileData::Allocation*)d->m_allocations.m_data + d->m_allocations.m_size;
+    d->m_allocations.m_size++;
+    *e = a;
 }
 
 void hkPackfileObjectUpdateTracker::addAllocation(void* p) {
