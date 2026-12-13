@@ -411,8 +411,8 @@ static inline float integrateRow(L& l, const B* a, const B* b, const J* j, float
     l.angularA.y = a->angular.y * j->angularA.y;
     l.angularA.x = a->angular.x * j->angularA.x;
     l.angularA.z = a->angular.z * j->angularA.z;
-    l.angularA.w = a->angular.w * j->angularA.w;
     l.linear.x = a->linear.x - b->linear.x;
+    l.angularA.w = a->angular.w * j->angularA.w;
     l.linear.y = a->linear.y - b->linear.y;
     l.linear.z = a->linear.z - b->linear.z;
     l.linear.w = a->linear.w - b->linear.w;
@@ -472,8 +472,8 @@ extern "C" float fn_802A0088(const B* a, const B* b, const J* j, float fa, float
     l.linear.y *= j->linear.y;
     l.linear.z *= j->linear.z;
     l.angularA.x += l.angularB.x;
-    l.linear.w *= j->linear.w;
     l.angularA.y += l.angularB.y;
+    l.linear.w *= j->linear.w;
     l.angularA.z += l.angularB.z;
     l.angularA.w += l.angularB.w;
     l.angularA.x += l.linear.x;
