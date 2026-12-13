@@ -1084,18 +1084,17 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
         } else {
             hkCollisionDispatcher* dispatcher = world->m_collisionDispatcher;
             hkAgentNnTrack oldTrack(dispatcher->m_agentEntrySize, dispatcher->m_agentSectorSize);
-            hkAgentNnTrack& track = island->m_agentTrack;
-            if (track.m_sectors.getSize() == 1) {
-                oldTrack.m_sectors.begin()[0] = track.m_sectors.begin()[0];
+            if (island->m_agentTrack.m_sectors.getSize() == 1) {
+                oldTrack.m_sectors.begin()[0] = island->m_agentTrack.m_sectors.begin()[0];
                 oldTrack.m_sectors.m_size = 1;
-                track.m_sectors.m_size = 0;
-            } else if (track.m_sectors.getSize() > 1) {
+                island->m_agentTrack.m_sectors.m_size = 0;
+            } else if (island->m_agentTrack.m_sectors.getSize() > 1) {
                 reserveExactly(oldTrack.m_sectors, 2);
-                fn_802FB210((int*)&oldTrack.m_sectors, (int*)&track.m_sectors);
+                fn_802FB210((int*)&oldTrack.m_sectors, (int*)&island->m_agentTrack.m_sectors);
             }
             int bytesUsed = oldTrack.m_bytesUsedInLastSector;
-            oldTrack.m_bytesUsedInLastSector = track.m_bytesUsedInLastSector;
-            track.m_bytesUsedInLastSector = bytesUsed;
+            oldTrack.m_bytesUsedInLastSector = island->m_agentTrack.m_bytesUsedInLastSector;
+            island->m_agentTrack.m_bytesUsedInLastSector = bytesUsed;
             for (int s = 0; s < oldTrack.m_sectors.getSize(); s++) {
                 hkAgentNnSector* sector = oldTrack.getSector(s);
                 hkAgentNnEntry* entry = (hkAgentNnEntry*)sector;
