@@ -129,8 +129,8 @@ static inline void hkBallSocketBuildJacobianBody(const hkVector4& pivotA, const 
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
     const hkVector4* axis = &lbl_804864F0.m_col0;
     for (int i = 0; i < 3; i++) {
-        hk1Lin2AngSetJacobian(jac, pivotA, pivotB, *axis, bodyA, bodyB);
-        hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+        HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, *axis, bodyA, bodyB, setCrossLegacy);
+        HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
         jac->m_angular[1].w = diag;
         jac->m_angular[0].w = in.m_tau / diag;
         hkVector4 sep;
