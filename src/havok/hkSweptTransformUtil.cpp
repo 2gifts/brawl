@@ -69,7 +69,30 @@ static inline void lerp2Quat(const hkSweptTransform& st, hkReal t, hkQuaternion&
         hkReal len2 = out.m_vec.lengthSquared4();
         hkReal r = 0.75f - 0.125f * len2;
         r = r * (1.5f - 0.5f * len2 * r * r);
-        out.m_vec.setMul4(out.m_vec, r);
+        out.m_vec.mul4(r);
+    }
+
+    if (t < 0.5f) {
+        hkReal t2 = 2.0f * t;
+        setInterpolate4(out.m_vec, rot0, out.m_vec, t2);
+    } else {
+        setInterpolate4(out.m_vec, out.m_vec, rot1, 2.0f * t - 1.0f);
+    }
+    hkReal len2 = out.m_vec.lengthSquared4();
+    out.m_vec.mul4(sqrtInverse(len2));
+}
+
+// TODO: clean up: same as lerp2Quat with the 2t product folded into the interpolation weight; backStepMotionState
+// matches better this way (the target saves one more FPR there), the other callers better with the t2 local.
+static inline void lerp2QuatBackStep(const hkSweptTransform& st, hkReal t, hkQuaternion& out) {
+    hkVector4 rot0 = st.m_rotation0.m_vec;
+    hkVector4 rot1 = st.m_rotation1.m_vec;
+    {
+        out.m_vec.setAdd4(rot0, rot1);
+        hkReal len2 = out.m_vec.lengthSquared4();
+        hkReal r = 0.75f - 0.125f * len2;
+        r = r * (1.5f - 0.5f * len2 * r * r);
+        out.m_vec.mul4(r);
     }
 
     if (t < 0.5f) {
@@ -118,7 +141,8 @@ void hkSweptTransformUtil::backStepMotionState(hkReal time, hkMotionState& ms) {
     hkReal t = getInterpolationValue(st, time);
     t = (t > 1.1920929e-07f) ? t : 1.1920929e-07f;
 
-    lerp2Quat(st, t, st.m_rotation1);
+    hkQuaternion& rot1 = st.m_rotation1;
+    lerp2QuatBackStep(st, t, rot1);
     hkReal newInvDeltaTime = getInvDeltaTime(st) / t;
 
     setInterpolate4(st.m_centerOfMass1, st.m_centerOfMass0, st.m_centerOfMass1, t);
@@ -135,7 +159,8 @@ void hkSweptTransformUtil::freezeMotionState(hkReal time, hkMotionState& ms) {
     time = (time > getBaseTime(st)) ? time : getBaseTime(st);
     hkReal t = getInterpolationValue(st, time);
 
-    lerp2Quat(st, t, st.m_rotation1);
+    hkQuaternion& rot1 = st.m_rotation1;
+    lerp2Quat(st, t, rot1);
     st.m_rotation0 = st.m_rotation1;
 
     setInterpolate4(st.m_centerOfMass1, st.m_centerOfMass0, st.m_centerOfMass1, t);
@@ -167,8 +192,10 @@ void hkSweptTransformUtil::warpTo(const hkVector4& position, const hkQuaternion&
 
     hkReal baseTime = st.m_centerOfMass0.w;
 
+    // TODO: clean up: two setAdd4 calls instead of a copy match the target better; the target still keeps the
+    // dead w-lane stores of both centers (not reproduced).
     st.m_centerOfMass0.setAdd4(position, centerShift);
-    st.m_centerOfMass1 = st.m_centerOfMass0;
+    st.m_centerOfMass1.setAdd4(position, centerShift);
 
     st.m_centerOfMass0.w = baseTime;
     st.m_centerOfMass1.w = 0.0f;  // invDeltaTime
