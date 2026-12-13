@@ -1855,8 +1855,8 @@ extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, co
     const hkVector4* angular = (const hkVector4*)jac->m_v;
     hkVector4 pb;
     hkVector4 pa;
-    pa.setMul4(a->m_angularVel, angular[0]);
     pb.setMul4(b->m_angularVel, angular[1]);
+    pa.setMul4(a->m_angularVel, angular[0]);
     pa.add4(pb);
     hkReal impulse = angular[0].w * (angular[1].w - ((pa.x + pa.y) + pa.z));
     hkReal maxImpulse = fr[2];
