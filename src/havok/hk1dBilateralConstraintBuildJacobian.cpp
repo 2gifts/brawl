@@ -240,3 +240,55 @@ void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo& info, const hkConst
     out.m_jacobians = (hkJacobianElement*)(jac + 1);
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
 }
+
+// The ball-socket builder of hkBuildJacobianFromAtoms.o (three linear rows along the world axes).
+extern "C" void fn_80287B04(const hkVector4& pivotA, const hkVector4& pivotB, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out);
+extern hkMatrix3 lbl_804864F0; // HYPOTHESIS: the identity matrix (hkMathUtil.cpp)
+
+static inline hkReal hkStabilizedSqrt(hkReal x) {
+    return 1.0f / hkVector4_sqrtInverse(x);
+}
+
+// hkStabilizedBallSocketConstraintBuildJacobian (map name): the ball-socket rows; when the pivots are further apart
+// than maxAllowedErrorDistance (scaled like the rhs), the rows are rebuilt with both pivots pulled towards their
+// bodies' centers of mass by the fourth root of the overshoot ratio, and the rhs values are scaled by that root.
+// TODO: clean up: C++ linkage (the chain constraint datas call it by this label).
+extern "C" void fn_8028F1A8(const hkVector4& pivotA, const hkVector4& pivotB, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out, hkReal maxAllowedErrorDistance) {
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    fn_80287B04(pivotA, pivotB, in, out);
+
+    hkVector4 rhs;
+    rhs.x = jac[0].m_linear0.w;
+    rhs.y = jac[1].m_linear0.w;
+    rhs.z = jac[2].m_linear0.w;
+    hkReal length = rhs.length3();
+    hkReal maxLength = maxAllowedErrorDistance * in.m_contactRhsScale;
+    if (length > maxLength) {
+        hkReal factor = maxLength / length;
+        hkReal s = hkStabilizedSqrt(hkStabilizedSqrt(factor));
+        hkVector4 newPivotA;
+        newPivotA.setInterpolate4(bodyA->unk40, pivotA, s);
+        hkVector4 newPivotB;
+        newPivotB.setInterpolate4(bodyB->unk40, pivotB, s);
+
+        const hkVector4* axis = &lbl_804864F0.m_col0;
+        for (int i = 0; i < 3; i++) {
+            hk1Lin2AngSetJacobian(jac, newPivotA, newPivotB, *axis, bodyA, bodyB);
+            hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+            jac->m_angular[1].w = diag;
+            jac->m_angular[0].w = in.m_tau / diag;
+            hkVector4 sep;
+            sep.setSub4(newPivotB, newPivotA);
+            jac->m_linear0.w = in.m_contactRhsScale * sep.dot3(*axis);
+            axis++;
+            jac++;
+        }
+        jac[-3].m_linear0.w = s * rhs.x;
+        jac[-2].m_linear0.w = s * rhs.y;
+        jac[-1].m_linear0.w = s * rhs.z;
+    }
+}
