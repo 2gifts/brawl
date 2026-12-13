@@ -327,6 +327,137 @@ void hkHeightFieldAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody&
     HK_TIMER_END_LIST();
 }
 
+#include <havok/hkProcessCollisionOutput.h>
+
+// The timer names of processCollision are not in the unit's string pool. TODO: clean up -- string literals once the
+// unit's .data is split.
+extern "C" const char lbl_80486C98[]; // "LtHeightField"
+extern "C" const char lbl_8059EF80[6]; // "StbTA"
+extern "C" const char lbl_80486C88[]; // "StgetSpheres"
+extern "C" const char lbl_80486C7C[]; // "Stcollide"
+extern "C" const char lbl_80486C70[]; // "Stexamine"
+extern "C" const char lbl_8059EF7C[3]; // "lt"
+
+#pragma push
+#pragma inline_max_auto_size(2000)
+// One contact point per collision sphere of the convex body: a sphere within the tolerance of the height field keeps
+// (or gets) a contact point, a sphere outside it loses its point.
+void hkHeightFieldAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input,
+                                          void* out) {
+    // TODO: clean up -- the list begin written out with the extern names (end read before limit) and the
+    // declared-first timer forms below give the image's registers in both copies of this body.
+    {
+        char* end;
+        char* limit;
+        hkMonitorStream* mStream;
+        mStream = &hkMonitorStream::getInstance();
+        limit = mStream->unkC;
+        end = mStream->unk4;
+        if (hkBool(end < limit)) {
+            hkMonitorStream::TimerBeginListCommand* h = (hkMonitorStream::TimerBeginListCommand*)end;
+            h->m_name = lbl_80486C98;
+            h->m_firstSplitName = lbl_8059EF80;
+            h->m_time = hkMonitorStream_getTicks();
+            mStream->unk4 = (char*)(h + 1);
+        }
+    }
+    hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
+    const hkSphereRepShape* csA = (const hkSphereRepShape*)bodyA.getShape();
+    const hkHeightFieldShape* hfB = (const hkHeightFieldShape*)bodyB.getShape();
+
+    hkTransform bTa;
+    bTa.setMulInverseMul(bodyB.getTransform(), bodyA.getTransform());
+
+    int numSpheres = m_contactPointId.getSize();
+    hkVector4* sphereBuffer = (hkVector4*)hkThreadMemory::s_instance->allocateStack(numSpheres * sizeof(hkVector4));
+
+    u16* cpId = m_contactPointId.begin();
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_80486C88);
+    const hkVector4* spheres = csA->getCollisionSpheres(sphereBuffer);
+    hkHeightFieldAgent_transformSpheres(bTa, spheres, numSpheres, sphereBuffer);
+
+    hkVector4* collideOut = (hkVector4*)hkThreadMemory::s_instance->allocateStack(numSpheres * sizeof(hkVector4));
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_80486C7C);
+    hkHeightFieldCollideSpheresInput in;
+    in.m_spheres = sphereBuffer;
+    in.m_numSpheres = numSpheres;
+    in.m_tolerance = input.getTolerance();
+    hfB->collideSpheres(in, collideOut);
+
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_80486C70);
+    {
+        hkReal tolerance = input.getTolerance();
+        const hkVector4* o = collideOut;
+        const hkVector4* sphere = sphereBuffer;
+        for (int i = numSpheres - 1; i >= 0; i--) {
+            if ((*o)(3) > tolerance) {
+                if (*cpId != 0xFFFF) {
+                    ((hkContactMgr*)unk8)->removeContactPoint(*cpId);
+                    *cpId = 0xFFFF;
+                }
+            } else {
+                hkProcessCdPoint& point = *output.m_firstFreeContactPoint;
+                hkVector4 cpPos;
+                cpPos.setAddMul4(*sphere, *o, -(*sphere)(3));
+                point.m_contact.m_position._setTransformedPos(bodyB.getTransform(), cpPos);
+                point.m_contact.m_normal._setRotatedDir(bodyB.getTransform().getRotation(), *o);
+                point.m_contact.m_normal.w = o->w;
+                // TODO: clean up -- the new id is tested as returned (the image does not reload it).
+                if (*cpId == 0xFFFF) {
+                    u16 id = ((hkContactMgr*)unk8)->addContactPoint(bodyA, bodyB, input, output, 0, point.m_contact);
+                    *cpId = id;
+                    if (id != 0xFFFF) {
+                        output.m_firstFreeContactPoint++;
+                    }
+                } else {
+                    output.m_firstFreeContactPoint++;
+                }
+                point.m_contactPointId = *cpId;
+            }
+            sphere++;
+            o++;
+            cpId++;
+        }
+    }
+    hkThreadMemory::s_instance->deallocateStack(collideOut);
+    hkThreadMemory::s_instance->deallocateStack(sphereBuffer);
+    HK_MONITOR_TIMER_COMMAND_DECL(lbl_8059EF7C);
+}
+#pragma pop
+
+#include <havok/hkSymmetricAgentProcessCollision.h>
+
+// Moves a flipped contact point to the other body's surface and turns its normal around.
+static inline void hkHeightFieldAgent_flipContact(hkContactPoint& c) {
+    hkVector4 dist;
+    dist.setAll(c.m_normal.w);
+    c.m_position.x += c.m_normal.x * dist.x;
+    c.m_position.y += c.m_normal.y * dist.y;
+    c.m_position.z += c.m_normal.z * dist.z;
+    c.m_position.w += c.m_normal.w * dist.w;
+    c.m_normal.x = -c.m_normal.x;
+    c.m_normal.y = -c.m_normal.y;
+    c.m_normal.z = -c.m_normal.z;
+}
+
+// NONMATCHING: the time-of-impact block, as in every symmetric agent (see hkSymmetricAgentProcessCollision.h).
+void hkSymmetricAgentLinearCast_18hkHeightFieldAgent::processCollision(const hkCdBody& a, const hkCdBody& b,
+                                                                       hkProcessCollisionInput& c, void* d) {
+    hkProcessCollisionOutput* output = (hkProcessCollisionOutput*)d;
+    hkProcessCdPoint* cp = output->m_firstFreeContactPoint;
+    hkReal toiTime = output->m_toi.m_time;
+    hkHeightFieldAgent::processCollision(b, a, c, d);
+    for (; cp < output->m_firstFreeContactPoint; cp++) {
+        hkHeightFieldAgent_flipContact(cp->m_contact);
+    }
+    if (toiTime != output->m_toi.m_time) {
+        output->m_toi.m_contact.m_normal.x = -output->m_toi.m_contact.m_normal.x;
+        output->m_toi.m_contact.m_normal.y = -output->m_toi.m_contact.m_normal.y;
+        output->m_toi.m_contact.m_normal.z = -output->m_toi.m_contact.m_normal.z;
+        output->m_toi.m_gskCache.flip();
+    }
+}
+
 #pragma dont_inline on
 void hkHeightFieldAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
     staticGetPenetrations(a, b, c, target);
