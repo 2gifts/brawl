@@ -1443,19 +1443,19 @@ extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolve
                 fn_8032A008((hkLsSolverState*)&solverResources, entities);
                 ok = hkLs_toiCheckFinalValidityOfCriticalConstraints(&solverResources, &constraintStatus, world->m_collisionInput, 0);
             }
-            if (ok == false) {
-                hkInplaceArray<hkConstraintSchemaInfo, 32> violated;
-                hkLs_toiCheckFinalValidityOfCriticalConstraints(&solverResources, &constraintStatus, world->m_collisionInput, &violated);
-                if (((hkLsToiResourceMgrView*)toiResourceMgr)->cannotSolve(violated) == 2) {
-                    HK_TIMER_SPLIT_LIST("Backstep");
-                    fn_8032A0EC(island, (hkArray<u8>*)&entityState, activatedEntities, event.unk00);
-                    HK_TIMER_SPLIT_LIST("InvalidTims");
-                    for (int i = 0; i < activatedEntities.getSize(); i++) {
-                        hkWorldAgentUtil::invalidateTim(activatedEntities[i], *world->m_collisionInput);
-                    }
-                    activatedEntities.clear();
-                    return 0;
+        }
+        if (ok == false) {
+            hkInplaceArray<hkConstraintSchemaInfo, 32> violated;
+            hkLs_toiCheckFinalValidityOfCriticalConstraints(&solverResources, &constraintStatus, world->m_collisionInput, &violated);
+            if (((hkLsToiResourceMgrView*)toiResourceMgr)->cannotSolve(violated) == 2) {
+                HK_TIMER_SPLIT_LIST("Backstep");
+                fn_8032A0EC(island, (hkArray<u8>*)&entityState, activatedEntities, event.unk00);
+                HK_TIMER_SPLIT_LIST("InvalidTims");
+                for (int i = 0; i < activatedEntities.getSize(); i++) {
+                    hkWorldAgentUtil::invalidateTim(activatedEntities[i], *world->m_collisionInput);
                 }
+                activatedEntities.clear();
+                return 0;
             }
         }
     }
