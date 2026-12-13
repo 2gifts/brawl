@@ -74,6 +74,17 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
     hkMatrix3 diagonal;
     hkMatrix3 prevScaled;
     hkMatrix3 prevOffDiagonal;
+    hkVector4 offLin;
+    hkVector4 offAng;
+    hkVector4 offInvMass;
+    hkVector4 offLinW;
+    hkVector4 linB;
+    hkVector4 linA;
+    hkVector4 invMassB;
+    hkVector4 invMassA;
+    hkVector4 angB;
+    hkVector4 angA;
+    hkVector4 lin;
     prevOffDiagonal.setZero();
     prevScaled.setZero();
 
@@ -85,19 +96,12 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
                 const hkVelocityAccumulator* accA = (const hkVelocityAccumulator*)(accumulators + offsets[i]);
                 const hkVelocityAccumulator* accB = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
                 const hkChainJacobianRow& rb = rows[i * 3 + b];
-                hkVector4 lin;
                 lin.setMul4(ra.m_linear, rb.m_linear);
-                hkVector4 angA;
                 angA.setMul4(ra.m_angularA, rb.m_angularA);
-                hkVector4 angB;
                 angB.setMul4(ra.m_angularB, rb.m_angularB);
-                hkVector4 invMassA;
                 invMassA.setAll(accA->unk30.w);
-                hkVector4 invMassB;
                 invMassB.setAll(accB->unk30.w);
-                hkVector4 linA;
                 linA.setMul4(invMassA, lin);
-                hkVector4 linB;
                 linB.setMul4(invMassB, lin);
                 linA.add4(linB);
                 hkChain_mul4(angA, accA->unk30);
@@ -119,17 +123,13 @@ extern "C" void fn_8028FBC8(int numConstraints, const int* accumulatorOffsets, c
                 for (int b = 0; b < 3; b++) {
                     const hkVelocityAccumulator* acc = (const hkVelocityAccumulator*)(accumulators + offsets[i + 1]);
                     const hkChainJacobianRow& rb = rows[i * 3 + b + 3];
-                    hkVector4 lin;
-                    lin.setMul4(ra.m_linear, rb.m_linear);
-                    hkVector4 ang;
-                    ang.setMul4(ra.m_angularB, rb.m_angularA);
-                    hkVector4 invMass;
-                    invMass.setAll(acc->unk30.w);
-                    hkVector4 linW;
-                    linW.setMul4(invMass, lin);
-                    hkChain_mul4(ang, acc->unk30);
-                    ang.sub4(linW);
-                    ((hkReal*)&offCol[b])[a] = hkChain_horizontalAdd3(ang);
+                    offLin.setMul4(ra.m_linear, rb.m_linear);
+                    offAng.setMul4(ra.m_angularB, rb.m_angularA);
+                    offInvMass.setAll(acc->unk30.w);
+                    offLinW.setMul4(offInvMass, offLin);
+                    hkChain_mul4(offAng, acc->unk30);
+                    offAng.sub4(offLinW);
+                    ((hkReal*)&offCol[b])[a] = hkChain_horizontalAdd3(offAng);
                 }
             }
         } else {
