@@ -217,6 +217,8 @@ void hkCapsuleTriangleAgent::staticGetPenetrations(const hkCdBody& bodyA, const 
     HK_MONITOR_TIMER_COMMAND(lbl_8040FC30 + 0xf);
 }
 
+#pragma push
+#pragma inline_max_auto_size(2000)
 // Keeps up to three contact points (the capsule's axis and its two ends against the triangle): each is registered
 // with the contact manager while it is within the tolerance and removed again once it leaves it.
 void hkCapsuleTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, hkProcessCollisionInput& input, void* out) {
@@ -245,6 +247,7 @@ void hkCapsuleTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdB
     }
     HK_MONITOR_TIMER_COMMAND(lbl_8059EF68);
 }
+#pragma pop
 
 // Symmetric wrappers: the shapes are swapped and the collector is replaced by a flipping collector on the stack.
 void hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_::getPenetrations(const hkCdBody& unk0, const hkCdBody& unk1, hkCollisionInput& unk2,
@@ -288,8 +291,12 @@ void hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_::staticLinearCast(cons
     }
 }
 
-// Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
-// instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
-// hkSymmetricAgentLinearCast<hkCapsuleTriangleAgent>::updateShapeCollectionFilter (empty)
-// TODO: cleanup (shape from jj-link/brawl fn_802AEDFC)
-extern "C" void fn_802AEDFC(void) {}
+#include <havok/hkSymmetricAgentProcessCollision.h>
+
+// BYTES: hkCapsuleTriangleAgent::processCollision is inlined here (the unit's auto-inline limit is raised for it).
+void hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& c, void* d) {
+    hkSymmetricAgent_processCollision<hkCapsuleTriangleAgent>(this, a, b, c, d);
+}
+
+void hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_::updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b,
+                                                                                      hkCollisionInput& c) {}

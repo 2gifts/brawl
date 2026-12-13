@@ -11869,8 +11869,8 @@ staticGetPenetrations__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC
 getClosestPoints__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AE468; // type:function size:0x48
 staticGetClosestPoints__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AE4B0; // type:function size:0x48
 staticLinearCast__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR26hkLinearCastCollisionInputPvPv = .text:0x802AE4F8; // type:function size:0x160
-fn_802AE658 = .text:0x802AE658; // type:function size:0x7A4
-fn_802AEDFC = .text:0x802AEDFC; // type:function size:0x4
+processCollision__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR23hkProcessCollisionInputPv = .text:0x802AE658; // type:function size:0x7A4
+updateShapeCollectionFilter__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInput = .text:0x802AEDFC; // type:function size:0x4
 __dt__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_Fv = .text:0x802AEE00; // type:function size:0x5C
 getSupportingVertex__23hkConvexListConvexShapeCFRC9hkVector4R9hkVector4 = .text:0x802AEE5C; // type:function size:0x104
 convertVertexIdsToVertices__23hkConvexListConvexShapeCFPCUsiP9hkVector4 = .text:0x802AEF60; // type:function size:0x98
