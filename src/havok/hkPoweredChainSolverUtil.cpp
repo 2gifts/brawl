@@ -695,3 +695,234 @@ extern "C" void fn_80291284(int row, hkPoweredChainLinearRow* linear, hkPoweredC
         }
     }
 }
+
+// One Jacobian pair of the powered chain (the angular parts of the two bodies). HYPOTHESIS: roles.
+struct hkPoweredChainVelocityJacobian {
+    hkVector4 m_angularA; // 0x00
+    hkVector4 m_angularB; // 0x10
+};
+// The chain solver's working data. HYPOTHESIS: names; only the members read here.
+struct hkPoweredChainRestoreInfo {
+    const hkVelocityAccumulator* m_bodyInfo;          // 0x00 HYPOTHESIS: the scale at 0x40 is the inverse dt
+    u8 unk04[0x10];                                   // 0x04
+    const hkPoweredChainVelocityJacobian* m_jacobians; // 0x14
+    const int* m_accumulatorOffsets;                  // 0x18
+    const char* m_accumulators;                       // 0x1c
+    u8 unk20[4];                                      // 0x20
+    hkPoweredChainMotorInput_80292B24* m_motors;      // 0x24
+};
+
+// hkPoweredChain_RestoreVelocityValue (map name): the velocity value of one motor axis rebuilt from the bodies'
+// velocities (the angular velocity minus the frame velocity at 0x50) projected on the axis's Jacobians.
+// TODO: clean up: raw member layouts.
+extern "C" void fn_80292B78(int row, int channel, const hkPoweredChainRestoreInfo* info,
+                            hkPoweredChainMotorOutput_80292B24* output) {
+    const hkVelocityAccumulator* accA =
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row]);
+    const hkVelocityAccumulator* accB =
+        (const hkVelocityAccumulator*)(info->m_accumulators + info->m_accumulatorOffsets[row + 1]);
+    const hkPoweredChainVelocityJacobian& jac = info->m_jacobians[row * 3 + channel];
+    const hkPoweredChainMotorEntry_80292B24& motor = info->m_motors[row].entries[channel];
+    // TODO: clean up: declared in the target's stack order.
+    hkVector4 sum;
+    hkVector4 velProjB;
+    hkVector4 velProjA;
+    hkVector4 velB;
+    hkVector4 velA;
+    hkVector4 vel;
+    hkVector4 projB;
+    hkVector4 projA;
+    hkVector4 diffB;
+    hkVector4 diffA;
+    hkVector4 diff;
+
+    diffA.setSub4(accA->m_angularVel, accA->unk50);
+    diffB.setSub4(accB->m_angularVel, accB->unk50);
+    projA.setMul4(diffA, jac.m_angularA);
+    projB.setMul4(diffB, jac.m_angularB);
+    hkReal e = motor.e;
+    hkReal d = motor.d;
+
+    velA = accA->unk50;
+    velB = accB->unk50;
+    velProjA.setMul4(velA, jac.m_angularA);
+    velProjB.setMul4(velB, jac.m_angularB);
+    vel.setAdd4(velProjA, velProjB);
+    vel.mul4(d * info->m_bodyInfo->unk40.x);
+
+    diff.setAdd4(projA, projB);
+    diff.mul4(e);
+
+    sum.setAdd4(vel, diff);
+    output[row].values[channel] = d * jac.m_angularB.w - (sum.z + (sum.x + sum.y));
+}
+
+// hkPoweredChain_ComputeConstraintMatrix_DiagonalAtRow (map name): the 6x6 block of one chain link with itself.
+// The linear (upper left) and angular (lower right) 3x3 blocks are symmetric and built from the upper triangle;
+// their diagonals are scaled by cfm[1] / cfm[3] and offset by cfm[0] / cfm[2]. The lower left block couples the
+// angular rows with the linear rows' angular parts, and the upper right block is its transpose.
+// TODO: clean up: raw float views of the blocks.
+extern "C" void fn_80290BE4(int row, const hkReal* cfm, hkPoweredChainLinearRow* linear,
+                            hkPoweredChainAngularRow* angular, int* accumulatorOffsets, char* accumulators,
+                            hkMatrix6& out) {
+    hkVector4* col = (hkVector4*)&out;
+    for (int i = 0; i < 3; i++) {
+        hkPoweredChainLinearRow& li = linear[row * 3 + i];
+        hkPoweredChainAngularRow& ai = angular[row * 3 + i];
+        for (int j = i; j < 3; j++) {
+            hkVelocityAccumulator* accA = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
+            hkVelocityAccumulator* accB = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
+            {
+                hkPoweredChainLinearRow& lj = linear[row * 3 + j];
+                hkVector4 lin;
+                lin.setMul4(li.m_linear, lj.m_linear);
+                hkVector4 angA;
+                angA.setMul4(li.m_angularA, lj.m_angularA);
+                hkVector4 angB;
+                angB.setMul4(li.m_angularB, lj.m_angularB);
+                hkVector4 invMassA;
+                invMassA.setAll(accA->unk30.w);
+                hkVector4 invMassB;
+                invMassB.setAll(accB->unk30.w);
+                hkVector4 linA;
+                linA.setMul4(invMassA, lin);
+                hkVector4 linB;
+                linB.setMul4(invMassB, lin);
+                linA.add4(linB);
+                hkPoweredChain_mul4(angA, accA->unk30);
+                hkPoweredChain_mul4(angB, accB->unk30);
+                angA.add4(angB);
+                angA.add4(linA);
+                hkReal v = hkPoweredChain_horizontalAdd3(angA);
+                ((hkReal*)&col[j])[i] = v;
+                ((hkReal*)&col[i])[j] = v;
+            }
+            {
+                hkPoweredChainAngularRow& aj = angular[row * 3 + j];
+                hkVector4 angA;
+                angA.setMul4(ai.m_angularA, aj.m_angularA);
+                hkVector4 angB;
+                angB.setMul4(ai.m_angularB, aj.m_angularB);
+                hkPoweredChain_mul4(angA, accA->unk30);
+                hkPoweredChain_mul4(angB, accB->unk30);
+                angA.add4(angB);
+                hkReal v = hkPoweredChain_horizontalAdd3(angA);
+                ((hkReal*)&col[j + 9])[i] = v;
+                ((hkReal*)&col[i + 9])[j] = v;
+            }
+        }
+        ((hkReal*)&col[i])[i] *= cfm[1];
+        ((hkReal*)&col[i + 9])[i] *= cfm[3];
+        ((hkReal*)&col[i])[i] += cfm[0];
+        ((hkReal*)&col[i + 9])[i] += cfm[2];
+    }
+
+    for (int i = 0; i < 3; i++) {
+        hkPoweredChainAngularRow& ai = angular[row * 3 + i];
+        for (int j = 0; j < 3; j++) {
+            hkPoweredChainLinearRow& lj = linear[row * 3 + j];
+            hkVelocityAccumulator* accA = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row]);
+            hkVelocityAccumulator* accB = (hkVelocityAccumulator*)(accumulators + accumulatorOffsets[row + 1]);
+            hkVector4 angA;
+            angA.setMul4(ai.m_angularA, lj.m_angularA);
+            hkVector4 angB;
+            angB.setMul4(ai.m_angularB, lj.m_angularB);
+            hkPoweredChain_mul4(angA, accA->unk30);
+            hkPoweredChain_mul4(angB, accB->unk30);
+            angA.add4(angB);
+            ((hkReal*)&col[j + 6])[i] = hkPoweredChain_horizontalAdd3(angA);
+        }
+    }
+
+    // The upper right block: the transpose of the lower left one (fourth lanes cleared).
+    hkReal* d = (hkReal*)&col[3];
+    const hkReal* s = (const hkReal*)&col[6];
+    hkReal zero = 0.0f;
+    d[0] = s[0];
+    d[5] = s[5];
+    d[10] = s[10];
+    d[3] = zero;
+    d[7] = zero;
+    d[11] = zero;
+    d[1] = s[4];
+    d[4] = s[1];
+    d[2] = s[8];
+    d[8] = s[2];
+    d[6] = s[9];
+    d[9] = s[6];
+}
+
+#include <havok/hkConstraintQueryIn.h>
+
+// One motor setup of the chain as the schema stores it (copied member-wise: the flags byte, then the entries).
+struct hkPoweredChainMotorSetup {
+    u8 m_flags;                                      // 0x00
+    hkPoweredChainMotorEntry_80292B24 m_entries[3];  // 0x04
+};
+
+// The powered chain's build input. HYPOTHESIS: names; only the members read here.
+struct hkPoweredChainBuildJacobianParams {
+    int m_numConstraints;                 // 0x00
+    hkReal unk04;                         // 0x04
+    hkReal unk08;                         // 0x08
+    hkReal m_cfm[4];                      // 0x0c
+    const int* m_accumulatorOffsets;      // 0x1c (numConstraints + 1)
+    char* m_accumulators;                 // 0x20
+    const hkPoweredChainMotorSetup* m_motors; // 0x24
+    hkReal unk28;                         // 0x28
+    u32 unk2C;                            // 0x2c
+    hkPoweredChainLinearRow* m_rows;      // 0x30 the linear rows, then the angular rows
+};
+
+// The schema the chain writes (tag 0x18, 0x08, then its size), followed by the accumulator offsets and the motors.
+struct hkPoweredChainSchema {
+    u32 m_tag;                 // 0x00
+    u32 unk04;                 // 0x04
+    int m_numConstraints;      // 0x08
+    hkReal unk0C;              // 0x0c
+    hkReal unk10;              // 0x10
+    hkReal unk14;              // 0x14
+    int m_accumulatorOffsets[1]; // 0x18
+};
+
+// hkPoweredChainBuildJacobian (map name): writes the chain's schema (offsets and motor setups copied in), then
+// builds the constraint matrices and their LU decomposition into the Jacobian buffer and advances both buffers.
+// TODO: clean up: C linkage, and the LU builder is called with a ninth (stack) argument its definition lacks.
+extern "C" void fn_80290594(const hkPoweredChainBuildJacobianParams* params, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    int n = params->m_numConstraints;
+    hkPoweredChainSchema* schema = (hkPoweredChainSchema*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    schema->m_numConstraints = n;
+    schema->unk10 = params->unk04;
+    schema->unk14 = params->unk08;
+    schema->unk04 = params->unk2C;
+    schema->m_tag = 0x18080000 | ((n + 1) * 4 + n * sizeof(hkPoweredChainMotorSetup) + 0x18);
+    const int* srcOffsets = params->m_accumulatorOffsets;
+    {
+        int numOffsets = n + 1;
+        int* dst = schema->m_accumulatorOffsets;
+        for (int i = 0; i < numOffsets; i++) {
+            *dst++ = *srcOffsets++;
+        }
+    }
+    {
+        const hkPoweredChainMotorSetup* srcMotors = params->m_motors;
+        hkPoweredChainMotorSetup* dst =
+            (hkPoweredChainMotorSetup*)(schema->m_accumulatorOffsets + schema->m_numConstraints + 1);
+        for (int i = 0; i < n; i++) {
+            *dst++ = *srcMotors++;
+        }
+    }
+    schema->unk0C = params->unk28;
+    schema->unk04 = params->unk2C;
+
+    int matrixSize = n * 0x3c0;
+    ((void (*)(int, const hkReal*, const hkPoweredChainMotorSetup*, hkPoweredChainLinearRow*,
+               hkPoweredChainLinearRow*, int*, char*, hkJacobianElement*, int))hkPoweredChainBuildMatrixAndLu::fn_8029098C)(
+        params->m_numConstraints, params->m_cfm, params->m_motors, params->m_rows,
+        params->m_rows + schema->m_numConstraints * 3, schema->m_accumulatorOffsets, params->m_accumulators,
+        out.m_jacobians, matrixSize);
+
+    out.m_jacobians = (hkJacobianElement*)((char*)(hkJacobianElement*)out.m_jacobians + matrixSize + (n + 1) * 32 + n * 32);
+    out.m_jacobianSchemas = (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas + (schema->m_tag & 0xffff));
+}
