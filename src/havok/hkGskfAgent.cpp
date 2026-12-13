@@ -81,6 +81,24 @@ void hkGskfAgent::createZombie(u16 key) {
 extern "C" void fn_802B2AA4(hkGskfAgent* agent, const hkCdBody& bodyA, const hkCdBody& bodyB,
                             hkProcessCollisionInput& input, void* output) __attribute__((never_inline));
 
+// TODO: clean up: a copy of hkSweptTransformUtil::calcTimInfo with the products through set() (w lane first) and the
+// step factors in the other order; the header form is proven exact by its out-of-line copy in hkBvTreeAgent.o but
+// schedules worse here (76.8 vs 86.2).
+static inline void gskfCalcTimInfo(const hkMotionState& ms0, const hkMotionState& ms1, hkReal deltaTime,
+                                   hkVector4& timInfo) {
+    const hkSweptTransform& st0 = ms0.m_sweptTransform;
+    const hkSweptTransform& st1 = ms1.m_sweptTransform;
+    hkVector4 diff0;
+    diff0.setSub4(st0.m_centerOfMass0, st0.m_centerOfMass1);
+    hkVector4 diff1;
+    diff1.setSub4(st1.m_centerOfMass1, st1.m_centerOfMass0);
+    hkReal f1 = deltaTime * st1.m_centerOfMass1.w;
+    hkReal f0 = deltaTime * st0.m_centerOfMass1.w;
+    timInfo.set(f0 * diff0.x + f1 * diff1.x, f0 * diff0.y + f1 * diff1.y, f0 * diff0.z + f1 * diff1.z,
+                f0 * diff0.w + f1 * diff1.w);
+    timInfo.w = f0 * ms0.m_deltaAngle.w * ms0.m_objectRadius + f1 * ms1.m_deltaAngle.w * ms1.m_objectRadius;
+}
+
 // TODO: clean up: draft; the target schedules the time of impact info lanes w first with fewer saved FPRs.
 // Time of impact shortcut: while the separating normal is from another step, the distance it keeps is reduced by the
 // worst case motion of the pair; the full collision runs only once that distance is within the tolerance.
@@ -90,8 +108,8 @@ void hkGskfAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB,
     hkVector4& separatingNormal = *(hkVector4*)&unk20;
     if (unk18 != input.m_stepInfo.m_startTime) {
         hkVector4 timInfo;
-        hkSweptTransformUtil::calcTimInfo(*(const hkMotionState*)bodyA.m_motion, *(const hkMotionState*)bodyB.m_motion,
-                                          input.m_stepInfo.m_deltaTime, timInfo);
+        gskfCalcTimInfo(*(const hkMotionState*)bodyA.m_motion, *(const hkMotionState*)bodyB.m_motion,
+                        input.m_stepInfo.m_deltaTime, timInfo);
         if (separatingNormal.w > input.getTolerance()) {
             separatingNormal.w -= timInfo.x * separatingNormal.x + timInfo.y * separatingNormal.y +
                                   timInfo.z * separatingNormal.z + timInfo.w;
