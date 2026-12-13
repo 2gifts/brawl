@@ -1878,3 +1878,27 @@ Method used for `soModelModuleImpl` (sora_melee 0x77DC-0xE268, `include/so/model
   register-zero form also moves the hoisted `li 0` (island split). **LOW**
 - **Ternary max in an inline:** an `int max(int, int)` function in hkConstraintInfo::add kept the new maximum in a
   register between its two updates (the inline ternaries reloaded the member). **LOW**
+- **Reading a member through a const accessor makes MWCC load it again later.** `world->m_lockCount != 0` let the
+  following `m_lockCount++` reuse the compared value; `world->areCriticalOperationsLocked()` (a const method)
+  gave the target's second `lwz` (reintegrateAndRecollideEntities 95.6 -> 99.7). Same family as the const
+  parameter rule above: memory read through a const `this` counts as not written by the caller. **MED**
+- **An inline helper's const pointer parameters change the caller.** Making getLinearDv0UserTau take
+  `const hkVelocityAccumulator*` moved the stiff spring chain from 52.0 to 58.5 (the inlined reads stay in
+  registers across the stores). **MED**
+- **`(0.0f < v) ? 0.0f : v` is the clamp the solver export uses** (`fcmpo v, zero; bge` around one `fmr` into the
+  zero register); `if (v > 0) v = 0`, `v < 0 ? v : 0` and the `>=` forms all compare the other way. fn_802A04EC
+  97.6 -> 98.0 (now register-only). **MED**
+- **Two `li rX, 0` flag initialisations next to each other before an `&&` chain** come from one expression:
+  `bool doMerge = bool(!isFixed(a) && !isFixed(b)) && a->island != b->island;` (executeAllPending 99.53 -> 99.78,
+  addConstraint 97.4 -> 98.0). Two separate flag variables put the second `li` later. **MED**
+- **Check the unit's string pool when a function is 100% in objdiff but not exact in the report.** A timer name
+  that is one word too long ("NarrowPhaseTOI" vs "NarrowPhase") shifts every later `@stringBase0` offset; the
+  timer strings of dead-stripped functions also stay in the pool (hkWorld keeps "hkWorld::getClosestPoints",
+  "narrowphase", "hkWorld::getPenetrations" ahead of "PendingOps": an unused stand-in with the same timer calls
+  restores the offsets). **HIGH**
+- **A test after a loop that the compiler threads straight past** (`if (!ok) { retry loop; if (!ok) {...} }`): the
+  target's first branch goes to the second test, so the second `if (ok == false)` is after the retry block, not
+  inside it (fn_8032A4F4 exact). **MED**
+- **Locals that only hold a value for one call: dropping the local can fix the load order.** internalAddJacobianElements
+  95.3 -> 98.1 by reading `ci->m_unk04`/`m_unk08` at each use instead of through entityA/entityB locals and by
+  writing expandOne out (the target stores the first member before forming the element address). **LOW**

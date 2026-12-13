@@ -363,8 +363,8 @@ void hkSolver::applyAngularImpulse(hkReal impulse, hkVector8* jac, hkVelocityAcc
     hkVector4 db;
     da.setMul4(impulse, a->unk30);
     db.setMul4(impulse, b->unk30);
-    da.setMul4(da, angular[0]);
     db.setMul4(db, angular[1]);
+    da.setMul4(da, angular[0]);
     a->m_angularVel.x += da.x;
     a->m_angularVel.y += da.y;
     a->m_angularVel.z += da.z;
@@ -1707,8 +1707,8 @@ extern "C" void fn_8029C5D4(const hkSolverInfo& info, void* temp, void* unk, hkV
     paa.add4(pl);
     hkReal impulse = (j0.w - ((paa.x + paa.y) + paa.z)) * j1.w;
     da.setMul4(impulse, a->unk30);
-    db.setMul4(impulse, b->unk30);
     la.setMul4(da.w, j0);
+    db.setMul4(impulse, b->unk30);
     lb.setMul4(db.w, j0);
     da.x *= j1.x;
     da.y *= j1.y;
@@ -1855,8 +1855,8 @@ extern "C" void fn_8029B6A4(const hkSolverInfo& info, void* temp, hkReal* fr, co
     const hkVector4* angular = (const hkVector4*)jac->m_v;
     hkVector4 pb;
     hkVector4 pa;
-    pa.setMul4(a->m_angularVel, angular[0]);
     pb.setMul4(b->m_angularVel, angular[1]);
+    pa.setMul4(a->m_angularVel, angular[0]);
     pa.add4(pb);
     hkReal impulse = angular[0].w * (angular[1].w - ((pa.x + pa.y) + pa.z));
     hkReal maxImpulse = fr[2];
@@ -1977,8 +1977,8 @@ extern "C" void fn_80299C10(const hkSolverInfo& info, void* schemaData, const vo
     hkVector4 pl1;
     pl1.setSub4(a->m_linearVel, b->m_linearVel);
     pl1.setMul4(pl1, jb[0]);
-    paa1.setMul4(a->m_angularVel, jb[1]);
     pbb1.setMul4(b->m_angularVel, jb[2]);
+    paa1.setMul4(a->m_angularVel, jb[1]);
     paa1.add4(pbb1);
     paa1.add4(pl1);
     hkVector4 rhs;
@@ -2038,8 +2038,8 @@ extern "C" void fn_8029A6C0(const hkSolverInfo& info, void* schemaData, const vo
     rhs.y = jac[3].w - ((paa1.x + paa1.y) + paa1.z);
     hkVector4 pa2;
     hkVector4 pb2;
-    pa2.setMul4(a->m_angularVel, jac[6]);
     pb2.setMul4(b->m_angularVel, jac[7]);
+    pa2.setMul4(a->m_angularVel, jac[6]);
     pa2.add4(pb2);
     hkReal i0 = rhs.y * schema[2] + rhs.x * jac[2].w;
     hkReal i1 = rhs.x * schema[2] + rhs.y * jac[5].w;
