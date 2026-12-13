@@ -262,8 +262,8 @@ static inline void hkSolver_mul3(hkVector4& out, const hkMatrix3& m, const hkVec
     hkReal vy = v.y;
     hkReal vz = v.z;
     out.x = vx * m.m_col0.x + vy * m.m_col1.x + vz * m.m_col2.x;
-    out.y = vx * m.m_col0.y + vy * m.m_col1.y + vz * m.m_col2.y;
     out.z = vx * m.m_col0.z + vy * m.m_col1.z + vz * m.m_col2.z;
+    out.y = vx * m.m_col0.y + vy * m.m_col1.y + vz * m.m_col2.y;
     out.w = 0.0f;
 }
 
@@ -465,8 +465,8 @@ extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u
     hkJacobianElement* jac;
     hkVelocityAccumulator* a;
     hkVelocityAccumulator* b;
-    temp.m_step = 0;
     temp.m_firstFactor = 0.0f;
+    temp.m_step = 0;
     goto header;
     for (;;) {
         switch (HK_SCHEMA(schema)->getSchemaType()) {
@@ -1357,8 +1357,8 @@ extern "C" void fn_8029673C(const hkSolverInfo& info, hkSolverStepTemp& temp, vo
     hkReal* t = (hkReal*)((u8*)lu + n * 0xC + 4);
     t[-1] = 0.0f;
     for (int i = 0; i < n; i++) {
-        hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);
         hkVelocityAccumulator* b = (hkVelocityAccumulator*)offsets[i + 1].getAccumulator((u8*)accumulators);
+        hkVelocityAccumulator* a = (hkVelocityAccumulator*)offsets[i].getAccumulator((u8*)accumulators);
         hkReal dv = hkSolver_linearDv0UserTau(jac + i * 3, a, b, info, schema->m_tau, schema->m_damping);
         t[i] = (dv - lu[i * 3] * t[i - 1]) / lu[i * 3 + 1];
     }
@@ -1717,8 +1717,8 @@ extern "C" void fn_8029C5D4(const hkSolverInfo& info, void* temp, void* unk, hkV
     db.x *= j2.x;
     db.y *= j2.y;
     db.z *= j2.z;
-    db.w *= j2.w;
     a->m_linearVel.x += la.x;
+    db.w *= j2.w;
     a->m_linearVel.y += la.y;
     a->m_linearVel.z += la.z;
     b->m_linearVel.x -= lb.x;
@@ -1984,8 +1984,8 @@ extern "C" void fn_80299C10(const hkSolverInfo& info, void* schemaData, const vo
     hkVector4 rhs;
     rhs.x = ja[0].w - ((paa0.x + paa0.y) + paa0.z);
     rhs.y = jb[0].w - ((paa1.x + paa1.y) + paa1.z);
-    hkReal x0 = rhs.x * ja[2].w + rhs.y * schema[1];
     hkReal x1 = rhs.y * jb[2].w + rhs.x * schema[1];
+    hkReal x0 = rhs.x * ja[2].w + rhs.y * schema[1];
     if (x0 > 0.0f) {
         if (x1 > 0.0f) {
             hkSolver_apply1Lin2AngImpulse2(x0, ja, a, b, sum);
@@ -2098,8 +2098,8 @@ extern "C" void fn_8029AF94(const hkSolverInfo& info, void* schemaData, const vo
     paa1.add4(pbb1);
     paa1.add4(pl1);
     hkVector4 rhs;
-    rhs.x = jac[0].w - ((paa0.x + paa0.y) + paa0.z);
     rhs.y = jac[3].w - ((paa1.x + paa1.y) + paa1.z);
+    rhs.x = jac[0].w - ((paa0.x + paa0.y) + paa0.z);
     hkReal i0 = rhs.y * schema[2] + rhs.x * jac[2].w;
     hkReal i1 = rhs.x * schema[2] + rhs.y * jac[5].w;
     hkReal max2 = schema[3] * schema[3];

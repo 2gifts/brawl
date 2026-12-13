@@ -416,8 +416,8 @@ static inline float integrateRow(L& l, const B* a, const B* b, const J* j, float
     l.linear.y = a->linear.y - b->linear.y;
     l.linear.z = a->linear.z - b->linear.z;
     l.linear.w = a->linear.w - b->linear.w;
-    l.angularB.x = b->angular.x * j->angularB.x;
     l.angularB.y = b->angular.y * j->angularB.y;
+    l.angularB.x = b->angular.x * j->angularB.x;
     l.angularB.z = b->angular.z * j->angularB.z;
     l.angularB.w = b->angular.w * j->angularB.w;
     l.linear.x *= j->linear.x;
