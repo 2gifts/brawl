@@ -1615,6 +1615,7 @@ config.libs = [
             Object(Matching, "havok/hkLinkedCollidableClass.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkBroadPhaseHandleClass.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkPhysicsDataClass.cpp"),
+            Object(Matching, "havok/hkClassRegistryLookup.cpp"),
             Object(Matching, "havok/hkAnimationBindingClass.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkAnnotationTrackClass.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkSkeletalAnimationClass.cpp", extra_cflags=["-Cpp_exceptions on"]),
