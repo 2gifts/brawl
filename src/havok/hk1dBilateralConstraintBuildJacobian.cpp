@@ -128,17 +128,19 @@ void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const
 
 static inline void hk1dLinearBilateralImpl(const hk1dLinearBilateralInfo& info, const hkConstraintQueryIn& in,
                                            hkConstraintQueryOut& out) {
-    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hkJacobianSchema* schema = out.m_jacobianSchemas;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_pivotA, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hkJacobianSchema* schema = out.m_jacobianSchemas;
+    const hkVector4& dof = info.m_constrainedDofW;
+    hkReal tau = in.m_tau;
+    HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotA, dof, bodyA, bodyB);
     // TODO: clean up: an unused pivot difference (pivotA - pivotA) the target computes and spills.
     hkVector4 unused;
+    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
     unused.setSub4(info.m_pivotA, info.m_pivotA);
-    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
-    jac->m_angular[0].w = in.m_tau / diag;
+    jac->m_angular[0].w = tau / diag;
     hkVector4 sep;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
     jac->m_linear0.w = sep.dot3(info.m_constrainedDofW) * in.m_contactRhsScale;
@@ -155,15 +157,16 @@ struct hk1dLinearFrictionSchemaData {
 };
 
 // hk1dLinearFrictionBuildJacobian (map name). TODO: clean up: rename once the callers use the C++ declaration.
-extern "C" void fn_8028E080(const hk1dLinearFrictionInfo& info, const hkConstraintQueryIn& in,
+static inline void hk1dLinearFrictionImpl(const hk1dLinearFrictionInfo& info, const hkConstraintQueryIn& in,
                             hkConstraintQueryOut& out) {
     hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivot, info.m_pivot, info.m_constrainedDofW, bodyA, bodyB);
-    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
+    hkReal tau = in.m_tau;
+    HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivot, info.m_pivot, info.m_constrainedDofW, bodyA, bodyB);
+    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
-    jac->m_angular[0].w = in.m_tau / diag;
+    jac->m_angular[0].w = tau / diag;
     hk1dLinearFrictionSchemaData* schema = (hk1dLinearFrictionSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     schema->m_tag = 0x0709000C;
     schema->m_maxFrictionForce = info.m_maxFrictionForce * in.unk04;
@@ -171,6 +174,11 @@ extern "C" void fn_8028E080(const hk1dLinearFrictionInfo& info, const hkConstrai
     out.m_jacobians = (hkJacobianElement*)(jac + 1);
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
     jac->m_linear0.w = ((const hkSolverResults*)info.m_solverResults)->m_internalSolverData * in.m_contactRhsScale;
+}
+
+extern "C" void fn_8028E080(const hk1dLinearFrictionInfo& info, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    hk1dLinearFrictionImpl(info, in, out);
 }
 
 void hk1dLinearBilateralConstraintBuildJacobian(const hk1dLinearBilateralInfo& info, const hkConstraintQueryIn& in,
@@ -193,15 +201,15 @@ struct hk1dLinearUserTauSchemaData {
 
 // hk1dLinearBilateralConstraintUserTauBuildJacobian (map name). TODO: clean up: rename once the caller uses the
 // C++ declaration.
-extern "C" void fn_8028E8E8(const hk1dLinearBilateralUserTauInfo& info, const hkConstraintQueryIn& in,
+static inline void hk1dLinearBilateralUserTauImpl(const hk1dLinearBilateralUserTauInfo& info, const hkConstraintQueryIn& in,
                             hkConstraintQueryOut& out) {
-    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
-    hk1dLinearUserTauSchemaData* schema = (hk1dLinearUserTauSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    hk1dLinearUserTauSchemaData* schema = (hk1dLinearUserTauSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
+    HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB);
+    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
     hkVector4 sep;
-    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = in.m_tau / diag;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
@@ -213,6 +221,11 @@ extern "C" void fn_8028E8E8(const hk1dLinearBilateralUserTauInfo& info, const hk
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
 }
 
+extern "C" void fn_8028E8E8(const hk1dLinearBilateralUserTauInfo& info, const hkConstraintQueryIn& in,
+                            hkConstraintQueryOut& out) {
+    hk1dLinearBilateralUserTauImpl(info, in, out);
+}
+
 // Schema of the linear limit row (0x0C bytes). HYPOTHESIS: member names.
 struct hk1dLinearLimitSchemaData {
     u32 m_tag;     // 0x00
@@ -220,14 +233,14 @@ struct hk1dLinearLimitSchemaData {
     hkReal m_max;  // 0x08
 };
 
-void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo& info, const hkConstraintQueryIn& in,
+static inline void hk1dLinearLimitImpl(const hk1dLinearLimitInfo& info, const hkConstraintQueryIn& in,
                                   hkConstraintQueryOut& out) {
-    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
     const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    hk1Lin2AngSetJacobian(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB);
+    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)(hkJacobianElement*)out.m_jacobians;
+    HK_1LIN2ANG_SET_JACOBIAN(jac, info.m_pivotA, info.m_pivotB, info.m_constrainedDofW, bodyA, bodyB);
+    HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB);
     hkVector4 sep;
-    hkSimdReal diag = hk1Lin2AngGetDiag(jac, bodyA, bodyB);
     jac->m_angular[1].w = diag;
     jac->m_angular[0].w = in.m_tau / diag;
     sep.setSub4(info.m_pivotB, info.m_pivotA);
@@ -239,6 +252,11 @@ void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo& info, const hkConst
     schema->m_max = info.m_max * -factor;
     out.m_jacobians = (hkJacobianElement*)(jac + 1);
     out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
+}
+
+void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo& info, const hkConstraintQueryIn& in,
+                                  hkConstraintQueryOut& out) {
+    hk1dLinearLimitImpl(info, in, out);
 }
 
 // The ball-socket builder of hkBuildJacobianFromAtoms.o (three linear rows along the world axes).

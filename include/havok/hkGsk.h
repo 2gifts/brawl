@@ -55,6 +55,7 @@ struct hkGsk {
     void convertFeatureToClosestDistance(const hkVector4& plane, hkGskClosestDistance& out) const;
     // Vector stored at a byte offset of the solver state (the vertex arrays are not laid out yet).
     const hkVector4& vectorAt(int offset) const { return *(const hkVector4*)((const char*)this + offset); }
+    hkVector4& vectorAt(int offset) { return *(hkVector4*)((char*)this + offset); }
     // HYPOTHESIS: exports the cache when the feature-change flag is set (tail call to exitAndExportCacheImpl).
     void checkForChangesAndUpdateCache(void* arg);
     // HYPOTHESIS: argument not identified; passed through unchanged by checkForChangesAndUpdateCache.
