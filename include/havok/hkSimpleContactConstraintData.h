@@ -13,6 +13,18 @@ struct hkConstraintInstance;
 // Maps contact point ids to point indices in the atom (0xFF = free id). The wrapper adds the third destructor level
 // the target's inlined destructor shows (three null-check branches). HYPOTHESIS: name.
 struct hkDynamicsCpIdMgr {
+    // Gives the point index a free id (the highest free one) or a new id at the end.
+    inline int newId(int index) {
+        for (int i = m_values.m_size - 1; i >= 0; i--) {
+            if (m_values[i] == 0xFF) {
+                m_values[i] = index;
+                return i;
+            }
+        }
+        m_values.pushBack(index);
+        return m_values.m_size - 1;
+    }
+
     hkInplaceArray<u8, 8> m_values; // 0x00
 };
 

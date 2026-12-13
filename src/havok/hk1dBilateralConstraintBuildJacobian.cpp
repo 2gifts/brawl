@@ -97,8 +97,8 @@ void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const
     const hkVector4* dof = info.m_constrainedDofW;
     const hkSolverResults* results = (const hkSolverResults*)info.m_solverResults;
     for (int i = info.m_numFriction - 1; i >= 0; i--) {
-        const hkVelocityAccumulator* bodyA = in.m_bodyA;
         const hkVelocityAccumulator* bodyB = in.m_bodyB;
+        const hkVelocityAccumulator* bodyA = in.m_bodyA;
         if (bodyA->m_matrixIsIdentity) {
             jac->m_angular[0] = *dof;
         } else {

@@ -74,7 +74,8 @@ extern "C" void fn_8029211C(unsigned char* flags, signed char* both, float (*a)[
     if (*flags != 0) {
         float one = lbl_805A3E08;
         float zero = lbl_805A3E00;
-        for (int i = 0; i < 3; ++i) {
+        float* row = a[9];
+        for (int i = 0; i < 3; ++i, row += 4) {
             if ((*flags >> (i << 1)) & 3) {
                 signed char b0 = *both; // read before the stores, as in the target
                 // TODO: clean up: byte-offset column pointers (the target keeps i * 4 as an index).
@@ -85,7 +86,7 @@ extern "C" void fn_8029211C(unsigned char* flags, signed char* both, float (*a)[
                 pa[36] = zero;
                 pa[40] = zero;
                 pa[44] = zero;
-                a[9 + i][i] = one;
+                row[i] = one;
                 if (b0) {
                     float* pb = (float*)((char*)b + i * 4);
                     pb[24] = zero;
@@ -649,6 +650,32 @@ static inline hkReal hkPoweredChain_horizontalAdd3(const hkVector4& v) {
     return v.z + (v.x + v.y);
 }
 
+// The off-diagonal entries of one pair of rows (each block was an inline call: its temporaries get the target's
+// stack slots). HYPOTHESIS: Havok's helper split.
+static inline hkReal hkPoweredChain_linearOffDiagonal(const hkPoweredChainLinearRow& li,
+                                                      const hkPoweredChainLinearRow& lj,
+                                                      const hkVelocityAccumulator* acc) {
+    hkVector4 lin;
+    lin.setMul4(li.m_linear, lj.m_linear);
+    hkVector4 ang;
+    ang.setMul4(li.m_angularB, lj.m_angularA);
+    hkVector4 invMass;
+    invMass.setAll(acc->unk30.w);
+    hkVector4 linW;
+    linW.setMul4(invMass, lin);
+    hkPoweredChain_mul4(ang, acc->unk30);
+    ang.sub4(linW);
+    return hkPoweredChain_horizontalAdd3(ang);
+}
+
+static inline hkReal hkPoweredChain_angularOffDiagonal(const hkVector4& a, const hkVector4& b,
+                                                       const hkVelocityAccumulator* acc) {
+    hkVector4 ang;
+    ang.setMul4(a, b);
+    hkPoweredChain_mul4(ang, acc->unk30);
+    return hkPoweredChain_horizontalAdd3(ang);
+}
+
 extern "C" void fn_80291284(int row, hkPoweredChainLinearRow* linear, hkPoweredChainAngularRow* angular,
                             int* accumulatorOffsets, char* accumulators, hkMatrix6& out) {
     // TODO: clean up: the entries are written through float pointers (every store may alias the inputs).
@@ -661,37 +688,10 @@ extern "C" void fn_80291284(int row, hkPoweredChainLinearRow* linear, hkPoweredC
             hkPoweredChainLinearRow& lj = linear[row * 3 + j + 3];
             hkPoweredChainAngularRow& aj = angular[row * 3 + j + 3];
             hkVector4* col = &((hkVector4*)&out)[j];
-            {
-                hkVector4 lin;
-                lin.setMul4(li.m_linear, lj.m_linear);
-                hkVector4 ang;
-                ang.setMul4(li.m_angularB, lj.m_angularA);
-                hkVector4 invMass;
-                invMass.setAll(acc->unk30.w);
-                hkVector4 linW;
-                linW.setMul4(invMass, lin);
-                hkPoweredChain_mul4(ang, acc->unk30);
-                ang.sub4(linW);
-                ((hkReal*)&col[0])[i] = hkPoweredChain_horizontalAdd3(ang);
-            }
-            {
-                hkVector4 ang;
-                ang.setMul4(ai.m_angularB, aj.m_angularA);
-                hkPoweredChain_mul4(ang, acc->unk30);
-                ((hkReal*)&col[9])[i] = hkPoweredChain_horizontalAdd3(ang);
-            }
-            {
-                hkVector4 ang;
-                ang.setMul4(li.m_angularB, aj.m_angularA);
-                hkPoweredChain_mul4(ang, acc->unk30);
-                ((hkReal*)&col[3])[i] = hkPoweredChain_horizontalAdd3(ang);
-            }
-            {
-                hkVector4 ang;
-                ang.setMul4(ai.m_angularB, lj.m_angularA);
-                hkPoweredChain_mul4(ang, acc->unk30);
-                ((hkReal*)&col[6])[i] = hkPoweredChain_horizontalAdd3(ang);
-            }
+            ((hkReal*)&col[0])[i] = hkPoweredChain_linearOffDiagonal(li, lj, acc);
+            ((hkReal*)&col[9])[i] = hkPoweredChain_angularOffDiagonal(ai.m_angularB, aj.m_angularA, acc);
+            ((hkReal*)&col[3])[i] = hkPoweredChain_angularOffDiagonal(li.m_angularB, aj.m_angularA, acc);
+            ((hkReal*)&col[6])[i] = hkPoweredChain_angularOffDiagonal(ai.m_angularB, lj.m_angularA, acc);
         }
     }
 }

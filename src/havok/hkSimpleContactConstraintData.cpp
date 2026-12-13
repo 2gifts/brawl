@@ -106,23 +106,19 @@ int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, 
         extra.m_numSolverResults = 1;
     }
     MARK_ISLANDS_FOR_WRITE();
-    delta.m_sizeOfJacobians = extra.m_sizeOfJacobians + 0x30;
-    delta.m_sizeOfSchemas = extra.m_sizeOfSchemas + 4;
-    delta.m_numSolverResults = extra.m_numSolverResults + 1;
+    delta.m_sizeOfJacobians = extra.m_sizeOfJacobians;
+    delta.m_sizeOfSchemas = extra.m_sizeOfSchemas;
+    delta.m_numSolverResults = extra.m_numSolverResults;
+    delta.m_sizeOfJacobians += 0x30;
+    delta.m_sizeOfSchemas += 4;
+    delta.m_numSolverResults += 1;
     addConstraintInfo(m_constraint, delta);
 
     if (oldAtom != m_atom) {
         fn_802F58CC(m_constraint, oldAtom, m_atom, m_atom->m_sizeOfAllAtoms);
     }
 
-    for (int i = m_idMgrA.m_values.m_size - 1; i >= 0; i--) {
-        if (m_idMgrA.m_values[i] == 0xFF) {
-            m_idMgrA.m_values[i] = index;
-            return (u16)i;
-        }
-    }
-    m_idMgrA.m_values.pushBack(index);
-    return (u16)(m_idMgrA.m_values.m_size - 1);
+    return (u16)m_idMgrA.newId(index);
 }
 
 void hkSimpleContactConstraintData::freeContactPoint(u16 id) {
