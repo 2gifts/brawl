@@ -508,7 +508,7 @@ int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQu
         hkVector4 zeroErrorAxisB = hkRotation_columnAt(baseB, zeroErrorAxisBOffset);
         hkVector4 constrainedDofB = (&baseB.m_col0)[m_limitAxis];
         hkVector4 perpZeroErrorAxisB;
-        perpZeroErrorAxisB.setCross(zeroErrorAxisB, constrainedDofB);
+        perpZeroErrorAxisB.setCrossLegacy(zeroErrorAxisB, constrainedDofB);
         info.m_tau = m_angularLimitsTauFactor * in.unk38;
         info.m_constrainedDofW = constrainedDofA;
         info.m_min = m_minAngle;
@@ -626,8 +626,8 @@ static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisB, const hkVec
     }
     hkRotation basis;
     basis.m_col0 = twistAxis;
-    basis.m_col1.setCross(twistAxis, refB);
-    basis.m_col2.setCross(basis.m_col1, twistAxis);
+    basis.m_col1.setCrossLegacy(twistAxis, refB);
+    basis.m_col2.setCrossLegacy(basis.m_col1, twistAxis);
     hkReal cosAngle = basis.m_col1.dot3(refOther);
     hkReal sinAngle = basis.m_col2.dot3(refOther);
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
