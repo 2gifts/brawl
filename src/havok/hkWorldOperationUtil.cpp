@@ -885,15 +885,17 @@ hkSimulationIsland* hkWorldOperationUtil::internalMergeTwoIslands(hkWorld* world
     delete islandB;
 
     // sort the big island to the front
-    if (islandA->m_flags.m_stateD && islandA->m_storageIndex != 0) {
-        hkArray<hkSimulationIsland*>& activeIslands = *(hkArray<hkSimulationIsland*>*)&world->m_unk28;
-        hkSimulationIsland* first = activeIslands[0];
-        if (islandA->m_entities.getSize() > first->m_entities.getSize()) {
-            int oldIndex = islandA->m_storageIndex;
-            islandA->m_storageIndex = 0;
-            first->m_storageIndex = oldIndex;
-            activeIslands[0] = islandA;
-            activeIslands[oldIndex] = first;
+    if (islandA->m_flags.m_stateD) {
+        int oldIndex = islandA->m_storageIndex;
+        if (oldIndex != 0) {
+            hkArray<hkSimulationIsland*>& activeIslands = *(hkArray<hkSimulationIsland*>*)&world->m_unk28;
+            hkSimulationIsland* first = activeIslands[0];
+            if (islandA->m_entities.getSize() > first->m_entities.getSize()) {
+                islandA->m_storageIndex = 0;
+                first->m_storageIndex = oldIndex;
+                activeIslands[0] = islandA;
+                activeIslands[oldIndex] = first;
+            }
         }
     }
 
