@@ -4136,6 +4136,9 @@ havok/hkPhysicsDataClass.cpp:
 	.bss        start:0x80533310 end:0x80533338
 	.sdata2     start:0x805A4878 end:0x805A4880
 
+havok/hkClassRegistryLookup.cpp:
+	.text       start:0x8032D494 end:0x8032D4B0
+
 havok/hkAnimationBindingClass.cpp:
 	extab       start:0x80009130 end:0x80009138
 	extabindex  start:0x8000BF98 end:0x8000BFA4

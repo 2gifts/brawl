@@ -15,6 +15,7 @@ struct hkStringMap {
     hkBool isValid(int it) const { return m_impl.isValid(it); }
     const char* getKey(int it) const { return m_impl.getKey(it); }
     hkUlong getValue(int it) const { return m_impl.getValue(it); }
+    V getWithDefault(const char* key, V def) const { return (V)m_impl.getWithDefault(key, (hkUlong)def); }
     hkResult get(const char* key, V* out) const {
         hkUlong v;
         if (m_impl.get(key, &v) == HK_SUCCESS) {

@@ -13497,7 +13497,7 @@ combineMassProperties__23hkInertiaTensorComputerFRC24hkArray<13hkMassElement>R16
 shiftInertiaToCom__23hkInertiaTensorComputerFR9hkVector4fR9hkMatrix3 = .text:0x8032D2D4; // type:function size:0xAC
 shiftInertiaFromCom__23hkInertiaTensorComputerFR9hkVector4fR9hkMatrix3 = .text:0x8032D380; // type:function size:0xAC
 __sinit_\hkPhysicsDataClass_cpp = .text:0x8032D42C; // type:function size:0x68 scope:local
-fn_8032D494 = .text:0x8032D494; // type:function size:0xC
+getClassByName__19hkClassNameRegistryCFPCc = .text:0x8032D494; // type:function size:0xC
 getClassFromVirtualInstance__21hkVtableClassRegistryCFPCv = .text:0x8032D4A0; // type:function size:0x10
 __sinit_\hkAnimationBindingClass_cpp = .text:0x8032D4B0; // type:function size:0x74 scope:local
 __sinit_\hkAnnotationTrackClass_cpp = .text:0x8032D524; // type:function size:0xBC scope:local
