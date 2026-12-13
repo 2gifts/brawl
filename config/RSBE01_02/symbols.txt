@@ -11859,11 +11859,11 @@ createTriangleCapsuleAgent__22hkCapsuleTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hk
 __dt__22hkCapsuleTriangleAgentFv = .text:0x802AC498; // type:function size:0x5C
 createCapsuleTriangleAgent__22hkCapsuleTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputP12hkContactMgr = .text:0x802AC4F4; // type:function size:0xB0
 cleanup__22hkCapsuleTriangleAgentFv = .text:0x802AC5A4; // type:function size:0x90
-fn_802AC634 = .text:0x802AC634; // type:function size:0x610
-fn_802ACC44 = .text:0x802ACC44; // type:function size:0x634
-fn_802AD278 = .text:0x802AD278; // type:function size:0x578
-fn_802AD7F0 = .text:0x802AD7F0; // type:function size:0x590
-fn_802ADD80 = .text:0x802ADD80; // type:function size:0x658
+getClosestPoints__22hkCapsuleTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AC634; // type:function size:0x610
+staticGetClosestPoints__22hkCapsuleTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802ACC44; // type:function size:0x634
+getPenetrations__22hkCapsuleTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AD278; // type:function size:0x578
+staticGetPenetrations__22hkCapsuleTriangleAgentFRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AD7F0; // type:function size:0x590
+processCollision__22hkCapsuleTriangleAgentFRC8hkCdBodyRC8hkCdBodyR23hkProcessCollisionInputPv = .text:0x802ADD80; // type:function size:0x658
 getPenetrations__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AE3D8; // type:function size:0x48
 staticGetPenetrations__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AE420; // type:function size:0x48
 getClosestPoints__52hkSymmetricAgentLinearCast_22hkCapsuleTriangleAgent_FRC8hkCdBodyRC8hkCdBodyR16hkCollisionInputPv = .text:0x802AE468; // type:function size:0x48
