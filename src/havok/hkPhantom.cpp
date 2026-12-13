@@ -167,9 +167,11 @@ void hkPhantomBroadPhaseListener::addCollisionPair(hkBroadPhaseHandlePair* pair)
         hkCollidable* collidableB = collidableOfHandle(pair->m_b);
         ownerOfCollidable(collidableA)->addOverlappingCollidable(collidableB);
     }
-    if (pair->m_b->m_type == HK_BROAD_PHASE_PHANTOM_ID) {
-        hkCollidable* collidableB = collidableOfHandle(pair->m_b);
+    // TODO: clean up (match-only: the const view of the pair keeps the type test from sharing the m_b load
+    // with the body, which reloads both handles as the target does)
+    if (((const hkBroadPhaseHandlePair*)pair)->m_b->m_type == HK_BROAD_PHASE_PHANTOM_ID) {
         hkCollidable* collidableA = collidableOfHandle(pair->m_a);
+        hkCollidable* collidableB = collidableOfHandle(pair->m_b);
         ownerOfCollidable(collidableB)->addOverlappingCollidable(collidableA);
     }
 }
@@ -180,9 +182,11 @@ void hkPhantomBroadPhaseListener::removeCollisionPair(hkBroadPhaseHandlePair* pa
         hkCollidable* collidableB = collidableOfHandle(pair->m_b);
         ownerOfCollidable(collidableA)->removeOverlappingCollidable(collidableB);
     }
-    if (pair->m_b->m_type == HK_BROAD_PHASE_PHANTOM_ID) {
-        hkCollidable* collidableB = collidableOfHandle(pair->m_b);
+    // TODO: clean up (match-only: the const view of the pair keeps the type test from sharing the m_b load
+    // with the body, which reloads both handles as the target does)
+    if (((const hkBroadPhaseHandlePair*)pair)->m_b->m_type == HK_BROAD_PHASE_PHANTOM_ID) {
         hkCollidable* collidableA = collidableOfHandle(pair->m_a);
+        hkCollidable* collidableB = collidableOfHandle(pair->m_b);
         ownerOfCollidable(collidableB)->removeOverlappingCollidable(collidableA);
     }
 }

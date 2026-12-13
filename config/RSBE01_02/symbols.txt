@@ -13425,10 +13425,10 @@ processAgentCollideContinuous__22hkContinuousSimulationFP14hkAgentNnEntryR23hkPr
 addToiEvent__22hkContinuousSimulationFRC24hkProcessCollisionOutputRC14hkAgentNnEntry = .text:0x80327CDC; // type:function size:0x110
 removeToiEventsOfEntities__22hkContinuousSimulationFPP8hkEntityi = .text:0x80327DEC; // type:function size:0x1F4
 removeToiEventsOfEntity__22hkContinuousSimulationFP8hkEntity = .text:0x80327FE0; // type:function size:0x144
-fn_80328124 = .text:0x80328124; // type:function size:0xB54
-__dt__19hkArray<P8hkEntity>Fv = .text:0x80328C78; // type:function size:0x8C scope:local
-dtor_80328D04 = .text:0x80328D04; // type:function size:0xBC
-dtor_80328DC0 = .text:0x80328DC0; // type:function size:0x90
+simulateToi__22hkContinuousSimulationFP7hkWorldR10hkToiEventf = .text:0x80328124; // type:function size:0xB54
+__dt__16hkArray<6hkBool>Fv = .text:0x80328C78; // type:function size:0x8C
+__dt__21hkLocalArray<6hkBool>Fv = .text:0x80328D04; // type:function size:0xBC
+__dt__29hkInplaceArray<P8hkEntity,64>Fv = .text:0x80328DC0; // type:function size:0x90
 fn_80328E50 = .text:0x80328E50; // type:function size:0x4CC
 fn_8032931C = .text:0x8032931C; // type:function size:0x294
 fn_803295B0 = .text:0x803295B0; // type:function size:0x6C

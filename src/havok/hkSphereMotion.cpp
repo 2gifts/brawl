@@ -95,14 +95,14 @@ void hkSphereMotion::getInertiaInvWorld(hkMatrix3& out) const {
 
 // The torque about the center of mass (point - centerOfMass) x impulse is applied to the angular velocity.
 void hkSphereMotion::applyPointImpulse(const hkVector4& impulse, const hkVector4& point) {
-    hkVector4 r;
-    r.setSub4(point, m_motionState.m_sweptTransform.m_centerOfMass1);
-    hkVector4 torque;
-    torque.setCrossLegacy(r, impulse);
     m_linearVelocity.x = m_linearVelocity.x + m_inertiaAndMassInv.w * impulse.x;
     m_linearVelocity.y = m_linearVelocity.y + m_inertiaAndMassInv.w * impulse.y;
     m_linearVelocity.z = m_linearVelocity.z + m_inertiaAndMassInv.w * impulse.z;
     m_linearVelocity.w = m_linearVelocity.w + m_inertiaAndMassInv.w * impulse.w;
+    hkVector4 r;
+    r.setSub4(point, m_motionState.m_sweptTransform.m_centerOfMass1);
+    hkVector4 torque;
+    torque.setCrossLegacy(r, impulse);
     m_angularVelocity.x = m_angularVelocity.x + m_inertiaAndMassInv.x * torque.x;
     m_angularVelocity.y = m_angularVelocity.y + m_inertiaAndMassInv.y * torque.y;
     m_angularVelocity.z = m_angularVelocity.z + m_inertiaAndMassInv.z * torque.z;
