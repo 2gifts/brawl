@@ -126,39 +126,6 @@ void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo& info, const
     out.m_jacobianSchemas = (hkJacobianSchema*)schema;
 }
 
-// TODO: clean up: macro forms of hk1Lin2AngSetJacobian / hk1Lin2AngGetDiag (hkJacobianRowUtil.h). The linear
-// builders keep these temporaries as locals of an inline builder body, which gives the target's ascending stack
-// slots (locals of a doubly inlined helper come out in the other order).
-#define HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB)                                    \
-    (jac)->m_linear0 = (dof);                                                                             \
-    hkVector4 relA;                                                                                       \
-    relA.setSub4((pivotA), (bodyA)->unk40);                                                               \
-    hkVector4 relB;                                                                                       \
-    relB.setSub4((pivotB), (bodyB)->unk40);                                                               \
-    hkVector4 crossA;                                                                                     \
-    crossA.setCross(relA, (dof));                                                                         \
-    if ((bodyA)->m_matrixIsIdentity) {                                                                    \
-        (jac)->m_angular[0] = crossA;                                                                     \
-    } else {                                                                                              \
-        (jac)->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);                               \
-    }                                                                                                     \
-    hkVector4 crossB;                                                                                     \
-    crossB.setCross((dof), relB);                                                                         \
-    if ((bodyB)->m_matrixIsIdentity) {                                                                    \
-        (jac)->m_angular[1] = crossB;                                                                     \
-    } else {                                                                                              \
-        (jac)->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), crossB);                               \
-    }
-#define HK_1LIN2ANG_GET_DIAG(diag, jac, bodyA, bodyB)                                                       \
-    hkVector4 diagA;                                                                                      \
-    diagA.setMul4((jac)->m_angular[0], (jac)->m_angular[0]);                                              \
-    hkVector4 diagB;                                                                                      \
-    diagB.setMul4((jac)->m_angular[1], (jac)->m_angular[1]);                                              \
-    diagA.setMul4(diagA, (bodyA)->unk30);                                                                 \
-    diagB.setMul4(diagB, (bodyB)->unk30);                                                                 \
-    diagA.add4(diagB);                                                                                    \
-    hkSimdReal diag = diagA.z + (diagA.x + diagA.y) + (1.1920929e-07f + ((bodyA)->unk30.w + (bodyB)->unk30.w));
-
 static inline void hk1dLinearBilateralImpl(const hk1dLinearBilateralInfo& info, const hkConstraintQueryIn& in,
                                            hkConstraintQueryOut& out) {
     const hkVelocityAccumulator* bodyA = in.m_bodyA;
