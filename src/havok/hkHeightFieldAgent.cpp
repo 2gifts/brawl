@@ -125,10 +125,14 @@ struct hkHeightFieldCollideSpheresInput {
     hkReal m_tolerance;   // 0x08
 };
 
-// The height field shape (only the slot used here). collideSpheres writes one hkVector4 per sphere: the surface
-// normal with the signed distance in w.
+struct hkHeightFieldSphereCastInput;
+
+// The height field shape (only the slots used here). collideSpheres writes one hkVector4 per sphere: the surface
+// normal with the signed distance in w. castSphere sweeps one sphere along a ray.
 struct hkHeightFieldShape : hkShape {
     virtual void collideSpheres(const hkHeightFieldCollideSpheresInput& input, hkVector4* outputArray) const; // 0x28
+    virtual void castSphere(const hkHeightFieldSphereCastInput& input, const hkCdBody& body,
+                            hkShapeRayCastCollector& collector) const; // 0x2C
 };
 
 // Havok's hkVector4Util::transformSpheres: out[i] = t * in[i] with the radius (w) kept.
@@ -244,6 +248,81 @@ void hkHeightFieldAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkC
         }
     }
     hkThreadMemory::s_instance->deallocateStack(output);
+    hkThreadMemory::s_instance->deallocateStack(sphereBuffer);
+    HK_TIMER_END_LIST();
+}
+
+// The ray input of hkHeightFieldShape::castSphere: a ray with the sphere radius and the allowed extra penetration.
+// HYPOTHESIS: the names.
+struct hkHeightFieldSphereCastInput : hkShapeRayCastInput {
+    hkReal m_radius;                // 0x28
+    hkReal m_maxExtraPenetration;   // 0x2C
+};
+
+
+void hkHeightFieldAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB, hkLinearCastCollisionInput& input,
+                                          void* target, void* startTarget) {
+    HK_TIMER_BEGIN_LIST("HeightField", "ClosestPoints");
+    if (startTarget != 0) {
+        staticGetClosestPoints(bodyA, bodyB, input, startTarget);
+    }
+    HK_TIMER_SPLIT_LIST("GetSpheres");
+    const hkSphereRepShape* csA = (const hkSphereRepShape*)bodyA.getShape();
+    const hkHeightFieldShape* hfB = (const hkHeightFieldShape*)bodyB.getShape();
+
+    hkTransform bTa;
+    bTa.setMulInverseMul(bodyB.getTransform(), bodyA.getTransform());
+
+    hkCollisionSpheresInfo info;
+    csA->getCollisionSpheresInfo(&info);
+    int numSpheres = info.m_numSpheres;
+    hkVector4* sphereBuffer = (hkVector4*)hkThreadMemory::s_instance->allocateStack(numSpheres * sizeof(hkVector4));
+
+    hkVector4 pathLocal;
+    pathLocal._setRotatedInverseDir(bodyB.getTransform().getRotation(), input.m_path);
+    const hkVector4* spheres = csA->getCollisionSpheres(sphereBuffer);
+
+    HK_TIMER_SPLIT_LIST("CastSpheres");
+    hkHeightFieldSphereCastInput ray;
+    // TODO: clean up -- the pointer keeps the input's address in a register as in the image.
+    hkHeightFieldSphereCastInput* rayPtr = &ray;
+    ray.unk20 = 0;
+    ray.unk24 = 0;
+    ray.m_maxExtraPenetration = input.unk20;
+
+    hkHeightFieldRayForwardingCollector rayCollector;
+    rayCollector.m_earlyOutHitFraction = 1.0f;
+    rayCollector.m_path = input.m_path;
+    rayCollector.m_convexBody = &bodyA;
+    rayCollector.m_collector = (hkCdPointCollector*)target;
+
+    // TODO: clean up -- both transforms written out (load orders for the image's registers).
+    for (int i = 0; i < numSpheres; i++) {
+        {
+            hkReal z = spheres->z;
+            hkReal x = spheres->x;
+            hkReal y = spheres->y;
+            ray.m_from.x = bTa.m_translation.x + (x * bTa.m_rotation.m_col0.x + y * bTa.m_rotation.m_col1.x + z * bTa.m_rotation.m_col2.x);
+            ray.m_from.y = bTa.m_translation.y + (x * bTa.m_rotation.m_col0.y + y * bTa.m_rotation.m_col1.y + z * bTa.m_rotation.m_col2.y);
+            ray.m_from.z = bTa.m_translation.z + (x * bTa.m_rotation.m_col0.z + y * bTa.m_rotation.m_col1.z + z * bTa.m_rotation.m_col2.z);
+            ray.m_from.w = 0.0f;
+        }
+        ray.m_radius = spheres->w;
+        ray.m_to.setAdd4(ray.m_from, pathLocal);
+        {
+            hkReal z = spheres->z;
+            hkReal y = spheres->y;
+            hkReal x = spheres->x;
+            const hkTransform& tr = bodyA.getTransform();
+            rayCollector.m_currentFrom.x = tr.m_translation.x + (x * tr.m_rotation.m_col0.x + y * tr.m_rotation.m_col1.x + z * tr.m_rotation.m_col2.x);
+            rayCollector.m_currentFrom.y = tr.m_translation.y + (x * tr.m_rotation.m_col0.y + y * tr.m_rotation.m_col1.y + z * tr.m_rotation.m_col2.y);
+            rayCollector.m_currentFrom.z = tr.m_translation.z + (x * tr.m_rotation.m_col0.z + y * tr.m_rotation.m_col1.z + z * tr.m_rotation.m_col2.z);
+            rayCollector.m_currentFrom.w = 0.0f;
+        }
+        rayCollector.m_currentRadius = spheres->w;
+        hfB->castSphere(*rayPtr, bodyB, rayCollector);
+        spheres++;
+    }
     hkThreadMemory::s_instance->deallocateStack(sphereBuffer);
     HK_TIMER_END_LIST();
 }
