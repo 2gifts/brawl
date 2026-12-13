@@ -979,3 +979,162 @@ extern "C" int fn_8031E6FC(Util* util, void* out) {
     }
 }
 } // namespace hkGskCache_calculatePenetrationDepth
+
+#include <havok/hkUnionFind.h>
+#include <havok/hkContactPoint.h>
+// fn_8031ED68 (map name calculatePenetrationDepths): the expanding polytope search run for one shape A against up
+// to two shapes B at once. Each B gets a job (penetration util + simplex + polytope); jobs whose GSK already
+// separates them are dropped; the remaining polytopes are expanded in lock step along a shared direction
+// (fn_80320E7C), and each job's contact point is written in world space.
+namespace hkGskCache_calculatePenetrationDepths {
+#pragma fp_contract on
+using hkGskCache_hkCalculatePenetrationDepth::hkConvexPenetrationUtil;
+struct Vertex {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_vertexA; // 0x10
+    hkVector4 m_vertexB; // 0x20
+    int unk30;           // 0x30
+    u8 pad34[0xC];
+};
+struct Face {
+    hkVector4 m_normal; // 0x00
+};
+// HYPOTHESIS: the names; only the fields read here are laid out.
+struct Polytope {
+    u8 unk0[0x8];
+    int m_numVertices;     // 0x08
+    int unkC;              // 0x0C
+    u8 unk10[0x20 - 0x10];
+    Vertex m_vertices[55]; // 0x20
+};
+// One job per shape B (0x3000 bytes).
+struct Job {
+    hkConvexPenetrationUtil m_util; // 0x00
+    hkVector4 m_verticesA[4];       // 0x70
+    hkVector4 m_verticesB[4];       // 0xB0
+    hkVector4 m_points[4];          // 0xF0
+    int m_numPoints;                // 0x130
+    const hkConvexShape* m_shapeB;  // 0x134
+    hkContactPoint* m_out;          // 0x138
+    u8 pad13C[0x140 - 0x13C];
+    Polytope m_polytope;            // 0x140
+    u8 pad[0x2FF0 - 0x140 - sizeof(Polytope)];
+    Face* m_best;                   // 0x2FF0
+    u8 pad2FF4[0xC];
+};
+struct DepthOut {
+    hkVector4 m_point;   // 0x00
+    hkVector4 m_pointA;  // 0x10
+    hkVector4 m_pointB;  // 0x20
+};
+extern "C" int fn_8031DEE0(hkConvexPenetrationUtil* util, void* out, int* result);
+extern "C" void fn_80320840(Polytope* polytope);
+extern "C" void fn_8031D730(hkConvexPenetrationUtil* util, const hkVector4& dir, Vertex& out);
+extern "C" int fn_8031D9AC(hkConvexPenetrationUtil* util, Polytope* polytope, Face* face, Vertex* vertex,
+                           int* result);
+extern "C" void fn_8031DBD8(hkConvexPenetrationUtil* util, Polytope* polytope, Face* face, DepthOut* out);
+extern "C" void fn_80320E7C(Polytope* a, Polytope* b, hkVector4* dir, Face** bestA, Face** bestB);
+
+// The penetration util's constructor body, run on the job's storage (no placement-new null check).
+static inline void initUtil(hkConvexPenetrationUtil& u, const hkConvexShape* shapeA, const hkConvexShape* shapeB,
+                            const hkTransform& aTb, hkReal epsilon, hkVector4* verticesA, hkVector4* verticesB,
+                            hkVector4* points, int* numPoints) {
+    u.m_aTb = aTb;
+    u.m_shapeA = shapeA;
+    u.m_shapeB = shapeB;
+    u.m_epsilon.x = epsilon;
+    u.m_epsilon.y = epsilon;
+    u.m_epsilon.z = epsilon;
+    u.m_epsilon.w = epsilon;
+    u.m_epsilonSq = epsilon * epsilon;
+    u.m_verticesA = verticesA;
+    u.m_verticesB = verticesB;
+    u.unk5C = 0;
+    u.m_points = points;
+    u.m_numPoints = numPoints;
+}
+
+// TODO: clean up: draft; raw layout structs for the jobs; callees keep their fn_ names.
+extern "C" int fn_8031ED68(const hkTransform& transform, const hkConvexShape* shapeA, const hkConvexShape** shapesB,
+                           int numShapes, const hkTransform& aTb, hkContactPoint** outs) {
+    hkLocalBuffer<Job> jobs(numShapes);
+    int numJobs = 0;
+    for (int i = 0; i < numShapes; i++) {
+        Job* job = &jobs[numJobs];
+        job->m_shapeB = shapesB[i];
+        job->m_out = outs[i];
+        job->m_numPoints = 0;
+        initUtil(job->m_util, shapeA, shapesB[i], aTb, 0.0001f, job->m_verticesA, job->m_verticesB, job->m_points,
+                 &job->m_numPoints);
+        u8 scratch[0x40];
+        int result;
+        if (fn_8031DEE0(&job->m_util, scratch, &result) == 1) {
+            numShapes--;
+        } else {
+            job->m_polytope.m_numVertices = 4;
+            const hkVector4* verticesA = job->m_verticesA;
+            const hkVector4* verticesB = job->m_verticesB;
+            const hkVector4* points = job->m_points;
+            Vertex* v = job->m_polytope.m_vertices;
+            numJobs++;
+            for (int k = 0; k < 4; k++) {
+                v->m_vertexA = *verticesA;
+                v->m_vertexB = *verticesB;
+                v->m_point = *points;
+                v->unk30 = 0;
+                verticesA++;
+                verticesB++;
+                points++;
+                v++;
+            }
+            fn_80320840(&job->m_polytope);
+            job->m_polytope.unkC = 0;
+        }
+    }
+    if (numShapes > 2) {
+        numShapes = 2;
+    }
+    if (numShapes < 2) {
+        return 1;
+    }
+    int results[2];
+    results[0] = 0;
+    results[1] = 0;
+    hkVector4 dir;
+    int expanded;
+    do {
+        fn_80320E7C(&jobs[0].m_polytope, &jobs[1].m_polytope, &dir, &jobs[0].m_best, &jobs[1].m_best);
+        expanded = 0;
+        for (int k = 0; k < numShapes; k++) {
+            Job* job = &jobs[k];
+            if (results[k] == 2 || !hkBool(job->m_polytope.m_numVertices < 55)) {
+                continue;
+            }
+            Vertex* vertex = &job->m_polytope.m_vertices[job->m_polytope.m_numVertices++];
+            vertex->unk30 = 0;
+            fn_8031D730(&job->m_util, job->m_best->m_normal, *vertex);
+            if (fn_8031D9AC(&job->m_util, &job->m_polytope, job->m_best, vertex, &results[k]) == 1) {
+                if (results[k] == 3) {
+                    return 1;
+                }
+            } else {
+                expanded = 1;
+            }
+        }
+    } while (expanded);
+    hkVector4 negDir;
+    negDir.setNeg4(dir);
+    hkSimdReal distance = negDir.w - shapeA->m_radius;
+    for (int k = 0; k < numShapes; k++) {
+        Job* job = &jobs[k];
+        DepthOut out;
+        fn_8031DBD8(&job->m_util, &job->m_polytope, job->m_best, &out);
+        job->m_out->m_normal._setRotatedDir(transform.getRotation(), negDir);
+        hkVector4 position;
+        position._setTransformedPos(transform, out.m_pointA);
+        job->m_out->m_position = position;
+        job->m_out->m_normal.w = distance - job->m_shapeB->m_radius;
+    }
+    return 0;
+}
+} // namespace hkGskCache_calculatePenetrationDepths
