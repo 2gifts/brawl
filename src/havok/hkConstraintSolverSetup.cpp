@@ -146,12 +146,10 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
     for (; cur < end; cur++) {
         hkConstraintInstance* c = *cur;
         ci = (hkConstraintInternal*)c->m_internal;
+        motions[0] = &((hkEntity*)ci->m_unk04)->m_motion;
+        motions[1] = &((hkEntity*)ci->m_unk08)->m_motion;
         int area = (u8)c->m_priority == 4;
-        hkEntity* entityA = (hkEntity*)ci->m_unk04;
-        hkEntity* entityB = (hkEntity*)ci->m_unk08;
-        motions[0] = &entityA->m_motion;
-        motions[1] = &entityB->m_motion;
-        in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + entityA->m_solverData);
+        in.m_bodyA = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk04)->m_solverData);
         in.m_bodyB = (const hkVelocityAccumulator*)(s.m_region0Begin + ((hkEntity*)ci->m_unk08)->m_solverData);
         {
             const hkVector4* velA = (const hkVector4*)(s.m_region1Begin + (((hkEntity*)ci->m_unk04)->m_solverData /
@@ -172,7 +170,12 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
         in.unk50 = (void*)((hkConstraintInternal*)c->m_internal)->m_unk20;
         out.m_jacobiansBase = (hkJacobianElement*)s.m_region2Begin;
 
-        hkConstraintSchemaInfo& info = constraintStatusWriteBackArray.expandOne();
+        // TODO: clean up (expandOne written out: the target stores the constraint before forming the entry address).
+        if (constraintStatusWriteBackArray.m_size == constraintStatusWriteBackArray.getCapacity()) {
+            hkArrayUtil::_reserveMore(&constraintStatusWriteBackArray, sizeof(hkConstraintSchemaInfo));
+        }
+        int idx = constraintStatusWriteBackArray.m_size++;
+        hkConstraintSchemaInfo& info = ((hkConstraintSchemaInfo*)constraintStatusWriteBackArray.m_data)[idx];
         char** results = &s.m_region4Cursor + area * 4;
         info.m_constraint = c;
         info.m_schema = *results;

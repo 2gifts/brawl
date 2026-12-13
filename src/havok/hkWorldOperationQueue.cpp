@@ -320,8 +320,8 @@ void hkWorldOperationQueue::executeAllPending() {
                     hkEntity* b = merge.m_entities[1];
                     if (b->m_world == m_world) {
                         // a body may have gotten pinned since this was queued, then the merge is just skipped
-                        bool bothMovable = !bool(isFixed(a)) && !bool(isFixed(b));
-                        bool doMerge = bothMovable && a->m_simulationIsland != b->m_simulationIsland;
+                        bool doMerge = bool(!bool(isFixed(a)) && !bool(isFixed(b))) &&
+                                       a->m_simulationIsland != b->m_simulationIsland;
                         if (doMerge) {
                             hkWorldOperationUtil::mergeIslands(a->m_world, a, b);
                         }

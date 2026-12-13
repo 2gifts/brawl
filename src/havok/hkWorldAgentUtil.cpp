@@ -458,22 +458,22 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
     ((hkConstraintDataInfoView*)constraint->m_data)->getConstraintInfo(info);
 
     hkConstraintInternalView tmpInternal;
-    hkConstraintInternalView* intern = &tmpInternal;
     {
-        intern->m_constraint = constraint;
-        intern->m_entities[0] = constraint->m_entities[0];
-        intern->m_entities[1] = constraint->m_entities[1];
+        tmpInternal.m_constraint = constraint;
+        tmpInternal.m_entities[0] = constraint->m_entities[0];
+        tmpInternal.m_entities[1] = constraint->m_entities[1];
         hkModifierConstraintAtom* modifiers = constraint->m_constraintModifiers;
-        intern->m_atoms = modifiers ? modifiers : info.m_atoms;
-        intern->m_atomsSize = modifiers ? modifiers->m_modifierAtomSize : (u16)info.m_sizeOfAllAtoms;
-        intern->m_priority.m_storage = constraint->m_priority;
+        tmpInternal.m_atoms = modifiers ? modifiers : info.m_atoms;
+        tmpInternal.m_atomsSize = modifiers ? modifiers->m_modifierAtomSize : (u16)info.m_sizeOfAllAtoms;
+        tmpInternal.m_priority.m_storage = constraint->m_priority;
     }
+    hkConstraintInternalView* intern = &tmpInternal;
 
     {
         hkEntity* entityA = intern->m_entities[0];
         hkEntity* entityB = intern->m_entities[1];
-        int bothMovable = entityA->isFixed() == false && entityB->isFixed() == false;
-        int needMerge = bothMovable && entityA->m_simulationIsland != entityB->m_simulationIsland;
+        bool needMerge = bool(entityA->isFixed() == false && entityB->isFixed() == false) &&
+                         entityA->m_simulationIsland != entityB->m_simulationIsland;
         if (needMerge) {
             hkWorldOperationUtil::mergeIslands(entityA->m_world, entityA, entityB);
         }
