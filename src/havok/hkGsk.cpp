@@ -634,8 +634,137 @@ extern "C" int fn_803198C8(hkGsk* gsk, const hkConvexShape* shapeA, const hkConv
 }
 #pragma pop
 
+// fn_80319134 (map name processEdgeTriangle): the simplex is an edge of one body (edge[0..1], partners at 4..5) and
+// a triangle of the other (triangle[0..2], partners at 4..6). Returns 1 when the edge pierces the triangle (the
+// bodies overlap), 0 when the edge shrinks to a vertex (dimEdge drops; sign goes to the side flag at 0x170 in the
+// second form), 2 when the triangle shrinks to the edge closest to the edge (dimTriangle drops). flag selects the
+// form: with it the triangle's own normal decides, without it the solver's plane (0x120) and the edge distances
+// that fn_8031866C left at 0x160.
+// TODO: clean up: fn_ name and the raw solver offsets.
+// TODO: clean up: local swap helper (its temporaries take the lowest stack slots, as in the target).
+static inline void hkGsk_swapVector(hkVector4& a, hkVector4& b) {
+    hkVector4 t = a;
+    a = b;
+    b = t;
+}
+
 extern "C" int fn_80319134(hkGsk* gsk, hkVector4* edge, hkVector4* triangle, int* dimEdge, int* dimTriangle,
-                           const hkBool& flag, int sign);
+                           const hkBool& flag, int sign) {
+    int dummy __attribute__((aligned(16))) = 0; // TODO: clean up (match-only: keeps the hkBool test materialised)
+    if (flag) {
+        hkVector4 e1;
+        e1.setSub4(triangle[1], triangle[2]);
+        hkVector4 e0;
+        e0.setSub4(triangle[0], triangle[2]);
+        hkVector4 normal;
+        normal.setCross(e1, e0);
+        hkVector4 dA;
+        dA.setSub4(edge[0], triangle[0]);
+        hkVector4 dB;
+        dB.setSub4(edge[1], triangle[0]);
+        hkReal distB = normal.dot3(dB);
+        hkReal distA = normal.dot3(dA);
+        int sideA = (distA < 0.0f) ? 8 : 0;
+        int sideB = (distB < 0.0f) ? 8 : 0;
+        hkVector4 p;
+        hkVector4 dir;
+        if (sideA == sideB) {
+            goto sameSide;
+        }
+        {
+            hkReal t = distA / (distA - distB);
+            hkVector4* pp = &p;
+            pp->setInterpolate4(edge[0], edge[1], t);
+            if (fn_8031866C(gsk, pp, triangle, 0) == 14) {
+                return 1;
+            }
+        }
+    lineSeg:
+        dir.setSub4(edge[1], edge[0]);
+        hkCollideTriangleUtil::ClosestLineSegLineSegResult r1;
+        hkCollideTriangleUtil::ClosestLineSegLineSegResult r0;
+        hkCollideTriangleUtil::closestLineSegLineSeg(edge[0], dir, triangle[2], e1, r1);
+        hkCollideTriangleUtil::closestLineSegLineSeg(edge[0], dir, triangle[2], e0, r0);
+        int k = r1.m_distanceSquared > r0.m_distanceSquared;
+        triangle[k] = triangle[2];
+        triangle[k + 4] = triangle[6];
+        (*dimTriangle)--;
+        return 2;
+    sameSide:
+        // TODO: clean up: the goto layout is match-only.
+        if ((hkReal)fabs(distA) > (hkReal)fabs(distB)) {
+            hkGsk_swapVector(edge[0], edge[1]);
+            hkGsk_swapVector(edge[4], edge[5]);
+        }
+        if (fn_8031866C(gsk, edge, triangle, 8) != 14) {
+            goto lineSeg;
+        }
+        (*dimEdge)--;
+        return 0;
+    }
+
+    hkVector4 oldDots;
+    hkVector4 d1;
+    d1.setSub4(edge[1], triangle[0]);
+    hkVector4 d0;
+    d0.setSub4(edge[0], triangle[0]);
+    hkReal dist1 = gsk->vectorAt(0x120).dot3(d1);
+    hkReal dist0 = gsk->vectorAt(0x120).dot3(d0);
+    oldDots = gsk->vectorAt(0x160);
+    if (((dist0 * dist1) < 0.0f ? 8 : 0) != 0) {
+        hkReal t = dist0 / (dist0 - dist1);
+        hkVector4 p;
+        hkVector4* pp = &p;
+        pp->setInterpolate4(edge[0], edge[1], t);
+        if (fn_8031866C(gsk, pp, triangle, 0) == 14) {
+            return 1;
+        }
+    }
+    int mask = fn_8031866C(gsk, &edge[1], triangle, 0);
+    if (mask == 14) {
+        (*dimEdge)--;
+        edge[0] = edge[1];
+        edge[4] = edge[5];
+        *(int*)(gsk->unk120 + 0x50) = sign;
+        return 0;
+    }
+    const hkVector4& dots = gsk->vectorAt(0x160);
+    if (mask == 6) {
+        goto drop0;
+    } else if (mask == 10) {
+        goto drop1;
+    } else if (mask == 12) {
+        goto keep;
+    } else if (mask == 8) {
+        if (!((dots.y - oldDots.y) * oldDots.z > (dots.z - oldDots.z) * oldDots.y)) {
+            goto drop1;
+        }
+        goto keep;
+    } else if (mask == 4) {
+        if (!((dots.z - oldDots.z) * oldDots.x > (dots.x - oldDots.x) * oldDots.z)) {
+            goto keep;
+        }
+        goto drop0;
+    } else if (mask == 2) {
+        if ((dots.x - oldDots.x) * oldDots.y > (dots.y - oldDots.y) * oldDots.x) {
+            goto drop1;
+        }
+    }
+drop0:
+    (*dimTriangle)--;
+    triangle[0] = triangle[2];
+    triangle[4] = triangle[6];
+    return 2;
+drop1:
+    (*dimTriangle)--;
+    triangle[1] = triangle[2];
+    triangle[5] = triangle[6];
+    return 2;
+keep:
+    (*dimTriangle)--;
+    return 2;
+}
+
 
 #pragma push
 #pragma dont_inline on
