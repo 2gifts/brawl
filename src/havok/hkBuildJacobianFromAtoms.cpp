@@ -206,6 +206,40 @@ extern "C" void fn_802883C8(const hk1dAngularLimitInfo& info, const hkConstraint
 
 // hk1dAngularVelocityMotorBeginJacobian (map name): the angular parts of a motor row from the motor axis; the
 // inverse of the Jacobian diagonal also goes to the motor input. TODO: clean up: C++ linkage.
+// The body of hk1dAngularVelocityMotorBeginJacobian (inlined into the angular motor builders). TODO: clean up: the
+// out-of-line copy below repeats it (calling the inline from there scores lower).
+static inline void hk1dAngularVelocityMotorBeginJacobianBody(const hkVector4& axis, const hkConstraintQueryIn& in,
+                                                             hkJacobianElement* jacElem,
+                                                             hkConstraintMotorInput* motorInput) {
+    hk2AngJacobianRow* jac = (hk2AngJacobianRow*)jacElem;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    if (bodyA->m_matrixIsIdentity) {
+        jac->m_angular[0] = axis;
+    } else {
+        jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), axis);
+    }
+    if (bodyB->m_matrixIsIdentity) {
+        jac->m_angular[1].setNeg4(axis);
+    } else {
+        hkVector4 neg;
+        neg.setNeg4(axis);
+        jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
+    }
+    hkReal eps = 1.1920929e-07f;
+    hkVector4 a;
+    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    hkVector4 b;
+    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    hkSimdReal diag = a.z + (a.x + a.y) + eps;
+    hkReal invDiag = 1.0f / diag;
+    jac->getInvJacDiag() = invDiag;
+    motorInput->unk00 = invDiag;
+}
+
 extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in, hkJacobianElement* jacElem,
                             hkConstraintMotorInput* motorInput) {
     hk2AngJacobianRow* jac = (hk2AngJacobianRow*)jacElem;
@@ -234,8 +268,11 @@ extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in
 // stores because hk1dAngularVelocityMotorInfo has a mutable member).
 void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& info, const hkConstraintQueryIn& in,
                                             hkConstraintQueryOut& out) {
-    hkJacobianMotorSchemaData* schema = (hkJacobianMotorSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
-    hkReal* jac = (hkReal*)(hkJacobianElement*)out.m_jacobians;
+    // TODO: clean up: declared before they are assigned for the image's register order.
+    hkJacobianMotorSchemaData* schema;
+    hkReal* jac;
+    jac = (hkReal*)(hkJacobianElement*)out.m_jacobians;
+    schema = (hkJacobianMotorSchemaData*)(hkJacobianSchema*)out.m_jacobianSchemas;
     hkReal s = in.unk04;
     schema->m_tau = info.m_tauFactor * s;
     schema->m_damping = info.m_dampFactor * s;
@@ -245,8 +282,8 @@ void hk1dAngularVelocityMotorCommitJacobian(const hk1dAngularVelocityMotorInfo& 
     schema->m_one = 1.0f;
     schema->m_tag = 0x050A001C;
     jac[7] = info.m_rhsFactor * in.m_builderParam;
-    out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
     out.m_jacobians = (hkJacobianElement*)(jac + 8);
+    out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
 }
 
 // Overwrites the rhs (word 3) of the row `rowsBack` rows (0x30 bytes each) behind the Jacobian cursor.
@@ -506,6 +543,65 @@ void hkAngFrictionConstraintAtom::buildJacobianFromAngFrictionAtom(const hkConst
         hk1dAngularFrictionBuildJacobian(info, in, out);
     } else {
         hkSkipSolverResults(m_numFrictionAxes, out);
+    }
+}
+
+// The index triples (axis, next, after next) of the three rotation axes. HYPOTHESIS: a local table in the original.
+struct hkAxisPermutationTable {
+    int m_index[9];
+};
+extern "C" const hkAxisPermutationTable lbl_8040F964;
+
+// hkAngMotorConstraintAtom builder: the current angle around the motor axis (B's next axis against A's, wound
+// towards the angle of the corresponding angular limit), then one motor row driven by the constraint motor.
+// The runtime keeps the initialized flag and the previous target angle at the atom's offsets.
+// TODO: clean up: C++ linkage (the atom-list builder calls it by this label).
+extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstraintQueryIn& in,
+                            const hkRotation& baseA, const hkRotation& baseB, hkConstraintQueryOut& out) {
+    int previousTargetAngleOffset = atom->m_previousTargetAngleOffset;
+    char* runtime = (char*)(void*)in.unk44;
+    int initializedOffset = atom->m_initializedOffset;
+    hkConstraintMotor* motor = atom->m_motor;
+    if (motor && atom->m_isEnabled) {
+        hkAxisPermutationTable perm = lbl_8040F964;
+        int axis = atom->m_motorAxis;
+        const hkVector4& motorAxisB = baseB.getColumn(axis);
+        const hkVector4& zeroErrorAxisA = baseA.getColumn(perm.m_index[axis * 3 + 1]);
+        const hkVector4& zeroErrorAxisB = baseB.getColumn(perm.m_index[axis * 3 + 2]);
+        hkVector4 perpZeroErrorAxisB;
+        perpZeroErrorAxisB.setCross(zeroErrorAxisB, motorAxisB);
+        hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
+        hkReal sinAngle = perpZeroErrorAxisB.dot3(zeroErrorAxisA);
+        hkReal currentAngle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
+        if (atom->m_correspondingAngLimitSolverResultOffset) {
+            hkReal limitAngle = -1.0f * ((const hkReal*)(runtime + atom->m_correspondingAngLimitSolverResultOffset))[1];
+            while (limitAngle - currentAngle > 3.1415927f) {
+                currentAngle += 6.2831855f;
+            }
+            while (currentAngle - limitAngle > 3.1415927f) {
+                currentAngle -= 6.2831855f;
+            }
+        }
+        if (!*(u8*)(runtime + initializedOffset)) {
+            *(hkReal*)(runtime + previousTargetAngleOffset) = currentAngle;
+        }
+        hkConstraintMotorInput motorIn;
+        motorIn.m_lastResults.m_impulseApplied = 0.0f;
+        motorIn.m_lastResults.m_internalSolverData = 0.0f;
+        hk1dAngularVelocityMotorBeginJacobianBody(baseA.getColumn(atom->m_motorAxis), in, out.m_jacobians, &motorIn);
+        motorIn.m_stepInfo = &in;
+        motorIn.m_lastResults = *(const hkSolverResults*)(void*)in.unk44;
+        motorIn.m_deltaTarget = atom->m_targetAngle - *(hkReal*)(runtime + previousTargetAngleOffset);
+        motorIn.m_positionError = *(hkReal*)(runtime + previousTargetAngleOffset) - currentAngle;
+        hk1dAngularVelocityMotorInfo info;
+        ((hkMotorBuildJacobian*)motor)->hkCalcMotorData((const u8*)&motorIn, (float*)&info);
+        hk1dAngularVelocityMotorCommitJacobian(info, in, out);
+        if (*(hkReal*)(runtime + previousTargetAngleOffset) != atom->m_targetAngle || !*(u8*)(runtime + initializedOffset)) {
+            *(hkReal*)(runtime + previousTargetAngleOffset) = atom->m_targetAngle;
+            *(u8*)(runtime + initializedOffset) = 1;
+        }
+    } else {
+        hkSkipSolverResults(1, out);
     }
 }
 
