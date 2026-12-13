@@ -1124,7 +1124,7 @@ extern "C" int fn_8031ED68(const hkTransform& transform, const hkConvexShape* sh
     } while (expanded);
     hkVector4 negDir;
     negDir.setNeg4(dir);
-    hkSimdReal distance = negDir.w - shapeA->m_radius;
+    hkSimdReal distance = -dir.w - shapeA->m_radius;
     for (int k = 0; k < numShapes; k++) {
         Job* job = &jobs[k];
         DepthOut out;
