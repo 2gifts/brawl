@@ -23,11 +23,19 @@ struct ftArticleBuildInfo : wnArticleBuildInfo {
 // Data lookup and the descriptor each receive their own owner-kind snapshot.
 // MATCH-ONLY: keep both in the specialization's initializer expression; moving
 // the lookup into a traits method changes MWCC's temporary lifetimes.
+#ifdef WN_ARTICLE_POOL_INSTANCE_NAMES
+// The holders under the original's name (wn/wn_article_pool.h): the unit defines FT_ARTICLE_KIND_INFO, its pools' kind info.
+#define FT_DEFINE_ARTICLE_HOLDER_IMPL(INLINE, WEAPON, ID, OWNER_KIND, DATA_EXPR) \
+    template <> \
+    INLINE wnInstanceHolder<WEAPON, FT_ARTICLE_KIND_INFO, soIntToType<ID> >::wnInstanceHolder(soModuleAccesser* acc) : \
+        m_instance(ID, ftArticleBuildInfo(OWNER_KIND(), &acc->getHeapModule()), DATA_EXPR) { }
+#else
 #define FT_DEFINE_ARTICLE_HOLDER_IMPL(INLINE, WEAPON, ID, OWNER_KIND, DATA_EXPR) \
     template <> \
     INLINE wnArticleHolder<WEAPON>::wnArticleHolder(soModuleAccesser* acc) : \
         soInstancePoolRoot(acc), \
         m_instance(ID, ftArticleBuildInfo(OWNER_KIND(), &acc->getHeapModule()), DATA_EXPR) { }
+#endif
 
 #define FT_DEFINE_ARTICLE_HOLDER(INLINE, WEAPON, DATA, ID, OWNER_KIND, GETTER) \
     FT_DEFINE_ARTICLE_HOLDER_IMPL(INLINE, WEAPON, ID, OWNER_KIND, \

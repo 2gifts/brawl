@@ -2,7 +2,7 @@
 
 // The articles Wolf owns and the mediator that hands them out: the blaster, its bullets (five), the Phantasm afterimages
 // (two) and the Landmaster (Final Smash). The pools are chained base first (see include/wn/wn_article_pool.h).
-// HYPOTHESIS: all class names.
+// HYPOTHESIS: the type names below the mediator's (the pool lists, levels and kind info follow the RTTI strings).
 
 #include <wn/wn_article_pool.h>
 #include <wn/wn_article_build_info.h>
@@ -83,19 +83,60 @@ public:
 #include <wn/wolf/wn_wolf_blaster.h>
 #include <wn/fox/wn_fox_land_master.h>
 
-typedef wnArticleHierarchy<wnFoxLandMaster, 1, soInstancePoolRoot> ftWolfLandMasterPool;
-typedef wnArticleHierarchy<wnWolfIllusion, 2, ftWolfLandMasterPool> ftWolfIllusionPool;
-typedef wnArticleHierarchy<wnWolfBlasterBullet, 5, ftWolfIllusionPool> ftWolfBulletPool;
-typedef wnArticleHierarchy<wnWolfBlaster, 1, ftWolfBulletPool> ftWolfBlasterPool;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id (0 blaster,
+// 1 bullets, 2 afterimages, 3 Landmaster) over the kind info of Wolf (category 0, its fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Wolf> ftWolfArticleKindInfo;
+typedef soInstancePoolInfo<wnWolfBlaster, 1, wnInstanceHolder, soIntToType<0> > ftWolfBlasterInfo;
+typedef soInstancePoolInfo<wnWolfBlasterBullet, 5, wnInstanceHolder, soIntToType<1> > ftWolfBulletInfo;
+typedef soInstancePoolInfo<wnWolfIllusion, 2, wnInstanceHolder, soIntToType<2> > ftWolfIllusionInfo;
+typedef soInstancePoolInfo<wnFoxLandMaster, 1, wnInstanceHolder, soIntToType<3> > ftWolfLandMasterInfo;
+WN_INSTANCE_POOL_SUB_END(wnWolfBlaster, 0, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfBlaster, 1, 0, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB_END(wnWolfBlasterBullet, 1, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfBlasterBullet, 1, 1, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfBlasterBullet, 2, 1, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfBlasterBullet, 3, 1, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfBlasterBullet, 4, 1, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfBlasterBullet, 5, 1, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB_END(wnWolfIllusion, 2, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfIllusion, 1, 2, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnWolfIllusion, 2, 2, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB_END(wnFoxLandMaster, 3, ftWolfArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFoxLandMaster, 1, 3, ftWolfArticleKindInfo)
+typedef soTypeList<ftWolfLandMasterInfo, soTypeListNullType> ftWolfArticleList3;
+typedef soTypeList<ftWolfIllusionInfo, ftWolfArticleList3> ftWolfArticleList2;
+typedef soTypeList<ftWolfBulletInfo, ftWolfArticleList2> ftWolfArticleList1;
+typedef soTypeList<ftWolfBlasterInfo, ftWolfArticleList1> ftWolfArticleList;
 
-class ftWolfArticleMediator : public soArticleMediator {
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftWolfArticleList3, soInstancePool, soInstancePoolRoot, ftWolfArticleKindInfo, 3> ftWolfLandMasterPool;
+typedef soLineHierarchy<ftWolfArticleList2, soInstancePool, soInstancePoolRoot, ftWolfArticleKindInfo, 2> ftWolfIllusionPool;
+typedef soLineHierarchy<ftWolfArticleList1, soInstancePool, soInstancePoolRoot, ftWolfArticleKindInfo, 1> ftWolfBulletPool;
+typedef soLineHierarchy<ftWolfArticleList, soInstancePool, soInstancePoolRoot, ftWolfArticleKindInfo, 0> ftWolfBlasterPool;
+typedef soInstancePool<ftWolfBlasterInfo, ftWolfBulletPool, ftWolfArticleKindInfo, 0> ftWolfBlasterLevel;
+typedef soInstancePool<ftWolfBulletInfo, ftWolfIllusionPool, ftWolfArticleKindInfo, 1> ftWolfBulletLevel;
+typedef soInstancePool<ftWolfIllusionInfo, ftWolfLandMasterPool, ftWolfArticleKindInfo, 2> ftWolfIllusionLevel;
+typedef soInstancePool<ftWolfLandMasterInfo, soInstancePoolRoot, ftWolfArticleKindInfo, 3> ftWolfLandMasterLevel;
+
+// Every article is founded by Wolf.
+class ftWolf;
+typedef soArticleMediatorAssignmentInfo<ftWolf, soArticleMediatorAssignmentNull> ftWolfArticleAssignment;
+typedef soTypeList<ftWolfArticleAssignment, soTypeList<ftWolfArticleAssignment, soTypeList<ftWolfArticleAssignment,
+    soTypeList<ftWolfArticleAssignment, soTypeListNullType> > > > ftWolfArticleAssignmentList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+template <>
+class soArticleMediatorImpl<ftWolfArticleList, ftWolfArticleAssignmentList, ftWolfArticleKindInfo, soTypeListNullType>
+    : public soArticleMediator {
     ftWolfBlasterPool m_pools;
     u8 m_autoRecycle;
     // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
     WN_ARTICLE_SLOT_FRIENDS
 public:
-    ftWolfArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftWolfArticleMediator();
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl();
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
     virtual s32 getMediateNum();
@@ -105,6 +146,8 @@ public:
     virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
     virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftWolfArticleList, ftWolfArticleAssignmentList, ftWolfArticleKindInfo, soTypeListNullType>
+    ftWolfArticleMediator;
 
 // The lists of the module live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 5);

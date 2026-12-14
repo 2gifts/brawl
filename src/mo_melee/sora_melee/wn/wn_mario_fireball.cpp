@@ -12,6 +12,8 @@
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: activate copies the Vec3f position as an aggregate (word moves), see mt_vector.h
 #define FT_REL_LINK_EXTERN
 #define SO_NULLABLE_INLINE_CTOR
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the weak anim cmd sub builder constructor is emitted after the module builders, right before the article destructor
+#define WN_WEAPON_BUILDER_DTOR_EXTERN // BYTES: the builder destructor follows the sub builder constructor, not the article constructor
 #define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
 #define WN_ANIMCMD_PRESENTER_LOCAL_STORE // BYTES: the interpreters' presenters keep the looked-up list in a local (98.3% vs 97.2%)
 #define WN_ANIMCMD_STACK_PTR // BYTES: the interpreter stacks stay in a saved register across getManageId (ft_builder_animcmd.h)
@@ -196,6 +198,16 @@ inline soModuleAccesserBuilder<wnMarioFireballModuleAccesserBuildConfig>::~soMod
 #pragma inline_max_size(10000)
 #pragma inline_max_total_size(20000)
 #pragma inline_depth(8)
+template <>
+wnAnimCmdModuleSubBuilder<wnMarioFireballModuleAccesserBuildConfig::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
+inline wnWeaponBuilder<wnMarioFireballModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
 wnMarioFireball::~wnMarioFireball() { }
 #pragma pop
 

@@ -1,5 +1,3 @@
-// TODO(match): the original's param-customize builder destructor is a long (0x60) form under a truncated map name that
-// calls the soParamAccesser destructor; the compact copy with the full name already lives elsewhere in the REL.
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -9,6 +7,10 @@
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC2F_SCALE_NOINLINE
+#include <ft/builder/ft_dol_instances.h>
+#include <so/kinetic/so_kinetic_energy.h>
+// The two-energy unit vector of the kinetic module's manager is a sora_melee instance: the manager's destructor calls it.
+FT_DOL_ARRAY_VECTOR(soInstanceUnitFullProperty<soKineticEnergy*>, 2);
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/lucas/wn_lucas_pk_star_storm.h>
 #include <wn/wn_activate_desc.h>
@@ -21,10 +23,6 @@ wnLucasPKStarStorm::wnLucasPKStarStorm(s32 articleId, const wnArticleBuildInfo& 
                                   0, 0, 0, 0, 0, 0, 0)),
     m_param(data->m_param), m_paramAccesser(data->m_param) {
     Weapon::deactivate(false);
-}
-
-bool wnLucasPKStarStorm::notifyEventCollisionAttackCheck(u32 flags) {
-    return false;
 }
 
 // The star starts at the given position and angle (in radians): it moves along the diagonal the angle gives (a downward vector
@@ -101,4 +99,8 @@ void wnLucasPKStarStorm::activate(int founderTaskId, int team, Vec3f* pos, float
     rot.m_y = 0.0f;
     rot.m_z = 0.0f;
     posture.setRot(&rot, 0);
+}
+
+bool wnLucasPKStarStorm::notifyEventCollisionAttackCheck(u32 flags) {
+    return false;
 }

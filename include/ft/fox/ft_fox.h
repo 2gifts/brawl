@@ -87,7 +87,9 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
-    virtual ~ftFox();
+    // BYTES: inline; the original emits this destructor among the vtable's weak copies, and the destructor tree of the
+    // builder right after the constructor (where the constructor's vtable reference first reaches it).
+    virtual ~ftFox() { }
     virtual void processUpdate();
     virtual void onStart(int param);
     virtual void processFixPosition();

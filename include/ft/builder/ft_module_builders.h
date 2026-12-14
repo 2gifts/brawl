@@ -601,7 +601,10 @@ public:
             m_instances[i].initialize();
         }
     }
-#if defined(FT_SOUND_GENERATOR_DTOR_INLINE)
+#if defined(FT_BUILDER_HELPERS_WEAK)
+    // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
+    virtual ~ftSound3dGeneratorAccesserImpl() __attribute__((never_inline)) { }
+#elif defined(FT_SOUND_GENERATOR_DTOR_INLINE)
     // sora_melee inlines this empty teardown into the sound-module builder.
     virtual ~ftSound3dGeneratorAccesserImpl() { }
 #else

@@ -43,7 +43,10 @@ public:
     virtual int getIndirectNo() const { return m_indirectTeamNo; }
     virtual void setIndirectNo(int num) { m_indirectTeamNo = num; }
 #else
-#if defined(FT_TEAM_INLINE_DTOR)
+#if defined(FT_BUILDER_HELPERS_WEAK)
+    // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
+    virtual ~ftTeamIndirect() __attribute__((never_inline)) { }
+#elif defined(FT_TEAM_INLINE_DTOR)
     // The trainer's team builder inlines both team destructors.
     virtual ~ftTeamIndirect() { }
 #elif defined(FT_TEAM_TYPED_INTERFACE)

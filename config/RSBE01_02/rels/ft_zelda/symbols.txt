@@ -981,8 +981,8 @@ __dt__240soMotionModuleBuilder<214soMotionModuleBuildConfig<3,18soMotionModuleIm
 __dt__180soInsideEventManageModuleBuilder<110soInsideEventManageModuleBuildConfig<16,32,4,2,4,4,4,5,2,4,4,4,4,4,1,1,0,0,0,30wnInsideEventManageModuleTypes>,30wnInsideEventManageModuleTypes>Fv = .text:0x00023DF4; // type:function size:0x12C
 __dt__28wnSheikIronWireParamAccesserFv = .text:0x00023F20; // type:function size:0x60
 activate__15wnSheikIronWireFiiifb = .text:0x00023F80; // type:function size:0x26C
-getHeapSlotNo__25soModuleAccesserBuildDataCFv = .text:0x000241EC; // type:function size:0x8
-fn_104_241F4 = .text:0x000241F4; // type:function size:0x15C
+notifyEventCollisionAttackCheck__15wnSheikIronWireFUl = .text:0x000241EC; // type:function size:0x8
+updateNodeSRT__15wnSheikIronWireFv = .text:0x000241F4; // type:function size:0x15C
 getParamFloat__41wnExtendParamAccesser<3999,6,23999,0,0,0>FP16soModuleAccesserll = .text:0x00024350; // type:function size:0x20
 getParamInt__41wnExtendParamAccesser<3999,6,23999,0,0,0>FP16soModuleAccesserll = .text:0x00024370; // type:function size:0x20
 getParamIndefinite__41wnExtendParamAccesser<3999,6,23999,0,0,0>FP16soModuleAccesserll = .text:0x00024390; // type:function size:0x18
@@ -991,10 +991,10 @@ deactivateDescendantForce__59wnWeaponBuilder<40wnSheikIronWireModuleAccesserBuil
 @144@__dt__59wnWeaponBuilder<40wnSheikIronWireModuleAccesserBuildConfig>Fv = .text:0x0002445C; // type:function size:0x8
 @136@__dt__59wnWeaponBuilder<40wnSheikIronWireModuleAccesserBuildConfig>Fv = .text:0x00024464; // type:function size:0x8
 @64@__dt__15wnSheikIronWireFv = .text:0x0002446C; // type:function size:0x8
-fn_104_24474 = .text:0x00024474; // type:function size:0x8
+@112@notifyEventCollisionAttackCheck__15wnSheikIronWireFUl = .text:0x00024474; // type:function size:0x8
 @144@__dt__15wnSheikIronWireFv = .text:0x0002447C; // type:function size:0x8
 @136@deactivateDescendantForce__59wnWeaponBuilder<40wnSheikIronWireModuleAccesserBuildConfig>Fv = .text:0x00024484; // type:function size:0x8
-fn_104_2448C = .text:0x0002448C; // type:function size:0x8
+@136@__dt__15wnSheikIronWireFv = .text:0x0002448C; // type:function size:0x8
 initStatus__35wnSheikIronWireStatusUniqProcessHadFP16soModuleAccesser = .text:0x00024494; // type:function size:0x4
 execStatus__35wnSheikIronWireStatusUniqProcessHadFP16soModuleAccesser = .text:0x00024498; // type:function size:0x4
 __dt__35wnSheikIronWireStatusUniqProcessHadFv = .text:0x0002449C; // type:function size:0x40

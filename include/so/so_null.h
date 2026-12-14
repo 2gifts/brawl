@@ -31,7 +31,7 @@ class soNullable {
 #endif
 public:
     soNullable() { m_isNull = false; }
-#if defined(SO_BUILDER_HELPERS_WEAK)
+#if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_BUILDER_HELPERS_WEAK)
     // BYTES: the Enemy unit calls its own weak copy of this constructor (never_inline keeps the call).
     soNullable(bool isNull) __attribute__((never_inline)) { m_isNull = isNull; }
 #elif defined(FT_MODULE_BUILDER) && !defined(SO_NULLABLE_INLINE_CTOR)

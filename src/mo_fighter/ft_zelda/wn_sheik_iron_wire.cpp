@@ -79,19 +79,15 @@ void wnSheikIronWire::activate(int founderTaskId, int archiveId, int team, float
     m_moduleAccesser->getWorkManageModule().setFlag(fromAir, 0x12000003);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_241F4 {
+// The wire never asks to be checked against attack collisions.
+bool wnSheikIronWire::notifyEventCollisionAttackCheck(u32 flags) {
+    return false;
+}
 
-struct ZeldaModuleOwner {
-    unsigned char prefix[0x60];
-    soModuleAccesser* accesser;
-};
-
-extern "C" void __as__5Vec3fFRC5Vec3f(Vec3f* dst, const Vec3f* src);
-extern "C" void updateNodeSRT__11StageObjectFv(void* object);
-
-extern "C" void fn_104_241F4(ZeldaModuleOwner* object) {
-    soModuleAccesser* accesser = object->accesser;
+// While the wire hangs from the fighter (link 3) and is flagged as attached, its root node follows the parent's model
+// node instead of the posture; otherwise the default posture-driven placement applies.
+void wnSheikIronWire::updateNodeSRT() {
+    soModuleAccesser* accesser = m_moduleAccesser;
     if (accesser->getLinkModule().isLink(3) &&
         accesser->getWorkManageModule().isFlag(0x12000003)) {
         float scale = accesser->getPostureModule().getScale();
@@ -101,32 +97,13 @@ extern "C" void fn_104_241F4(ZeldaModuleOwner* object) {
         Vec3f position;
         u32 zero = 0;
         Vec3f rawPosition = accesser->getLinkModule().getParentModelNodeGlobalPosition(3, zero, false);
-        __as__5Vec3fFRC5Vec3f(&position, &rawPosition);
+        position = rawPosition;
         Vec3f rawRotation = accesser->getLinkModule().getParentRot(3);
-        __as__5Vec3fFRC5Vec3f(&rotation, &rawRotation);
+        rotation = rawRotation;
         rotation.m_y += accesser->getPostureModule().getRotYLr();
         accesser->getModelModule().setNodeSRT(0, &nodeScale, &rotation, &position);
     } else {
-        updateNodeSRT__11StageObjectFv(object);
+        StageObject::updateNodeSRT();
     }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_24474 {
-extern "C" void getHeapSlotNo__25soModuleAccesserBuildDataCFv(void*);
-
-extern "C" void fn_104_24474(void* self) {
-    getHeapSlotNo__25soModuleAccesserBuildDataCFv(reinterpret_cast<u8*>(self) - 0x70);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2448C {
-extern "C" void __dt__15wnSheikIronWireFv(void*);
-
-extern "C" void fn_104_2448C(void* self) {
-    __dt__15wnSheikIronWireFv(reinterpret_cast<u8*>(self) - 0x88);
-}
 }
 

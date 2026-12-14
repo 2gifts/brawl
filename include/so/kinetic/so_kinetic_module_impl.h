@@ -55,7 +55,11 @@ public:
     // module calls it with these two arguments.
     soKineticModuleImpl(soModuleAccesser* acc, soInstanceManagerFullProperty<soKineticEnergy*>* energies);
 #endif
-#if (defined(WN_ARTICLE_NATIVE_BUILDERS) && !defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE)) || defined(FT_KINETIC_IMPL_DTOR_INLINE) // opt-in: a fighter unit that links the articles inline but keeps this out of line; FT_KINETIC_IMPL_DTOR_INLINE: a fighter REL without its own copy
+#if defined(SO_KINETIC_MODULE_IMPL_DTOR_WEAK)
+    // Opt-in (Fox, Falco, Wolf): a weak out-of-line copy in the fighter unit, and no vtable there (the original's .data
+    // has no soKineticModuleImpl RTTI; its copy sits among the weak functions). BYTES: never_inline keeps the call.
+    virtual ~soKineticModuleImpl() __attribute__((never_inline)) { }
+#elif (defined(WN_ARTICLE_NATIVE_BUILDERS) && !defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE)) || defined(FT_KINETIC_IMPL_DTOR_INLINE) // opt-in: a fighter unit that links the articles inline but keeps this out of line; FT_KINETIC_IMPL_DTOR_INLINE: a fighter REL without its own copy
 
     ~soKineticModuleImpl() { }
 #elif defined(FT_MODULE_BUILDER)

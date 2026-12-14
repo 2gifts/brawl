@@ -1,3 +1,13 @@
+// TODO(link): every function is exact, but the unit does not link byte-identical yet. Every section has the original's
+// size (.rodata and .bss the same bytes); what remains is the order of .text (and of the .data that follows it).
+// The original emits the constructor first, then the destructor tree of the builder in depth-first order (the inline
+// ~ftFalco gives that order now; FT_BUILDER_HELPERS_WEAK makes the builder helpers weak copies inside it), then the
+// builder constructors, the members and the vtables' weak copies (the ExtendParam accesser first; HYPOTHESIS: its setup and
+// destructor call the Ex copies, which the original emits right after each). Still before the constructor here: the
+// soAnimCmdEventObserver destructor (the observer keeper of ft_builder_noinline.h), the soStatusModuleImpl
+// destructor, getValueVariation and the Ex copies; still out of place: the transition and article pool teardown and
+// the pools' getInstanceAt copies.
+// See the TODO at the top of ft_fox.cpp (the same source).
 // BYTES: the trail's vector (soArrayVector<ftFalco::PostureInfo, 4>) lives in sora_melee: its constructor, destructor
 // and members are called there, so this unit defines none of them (no weak copies, no vtables).
 #define SO_ARRAY_VECTOR_PRIMARY_EXTERN
@@ -15,7 +25,17 @@
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_FALCO_ARTICLE_POOLS
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftFalcoArticleKindInfo
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_FROM_VEC3_CTOR_NOINLINE
@@ -134,8 +154,6 @@ ftFalco::ftFalco(s32 entryId,
     m_moduleAccesser->getCollisionReflectorModule().add(reinterpret_cast<soCollisionReflectorGroupData*>(&reflectorGroup), 2);
     m_moduleAccesser->getCollisionReflectorModule().setStatus(0, 0, 2);
 }
-
-ftFalco::~ftFalco() { }
 
 void ftFalco::processUpdate() {
     Fighter::processUpdate();
@@ -311,7 +329,7 @@ extern "C" void* fn_27_148620(const ftCommonDataAccesser* accesser, s32 subKind,
 // list, after the descriptor. The blaster and the Landmaster holders are spliced into the article manage builder; the
 // bullet and the afterimage holders also exist out of line (weak copies).
 #define FT_FALCO_ARTICLE_HOLDER(SPEC, W, ID, DATA_LOOKUP) \
-    template <> SPEC wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc), \
+    template <> SPEC wnInstanceHolder<W, ftFalcoArticleKindInfo, soIntToType<ID> >::wnInstanceHolder(soModuleAccesser* acc) : \
         m_instance(ID, ftFalcoArticleBuildInfo(ftFalcoArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), \
                    DATA_LOOKUP(ftFalcoArticleKind().getSubKind(), &ftFalcoArticleDataTag().get().m_resourceGroup)) { }
 
@@ -329,14 +347,21 @@ FT_FALCO_ARTICLE_HOLDER(inline, wnFoxLandMaster, 3, FT_FALCO_LAND_MASTER_DATA)
 
 // The native ownership chain calls these destructors out of line.
 #pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnFalcoBlaster>::~wnArticleHolder();
-template wnArticleHolder<wnFalcoBlasterBullet>::~wnArticleHolder();
-template wnArticleHolder<wnFalcoIllusion>::~wnArticleHolder();
-template wnArticleHolder<wnFoxLandMaster>::~wnArticleHolder();
+template <class T, class KindInfo, class Id>
+wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoBlaster, 1, wnInstanceHolder, soIntToType<0> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoBlasterBullet, 5, wnInstanceHolder, soIntToType<1> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoBlasterBullet, 4, wnInstanceHolder, soIntToType<1> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoBlasterBullet, 3, wnInstanceHolder, soIntToType<1> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoBlasterBullet, 2, wnInstanceHolder, soIntToType<1> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoBlasterBullet, 1, wnInstanceHolder, soIntToType<1> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoIllusion, 2, wnInstanceHolder, soIntToType<2> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFalcoIllusion, 1, wnInstanceHolder, soIntToType<2> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxLandMaster, 1, wnInstanceHolder, soIntToType<3> >, ftFalcoArticleKindInfo>::~soInstancePoolSub() { }
+template wnInstanceHolder<wnFalcoBlaster, ftFalcoArticleKindInfo, soIntToType<0> >::~wnInstanceHolder();
+template wnInstanceHolder<wnFalcoBlasterBullet, ftFalcoArticleKindInfo, soIntToType<1> >::~wnInstanceHolder();
+template wnInstanceHolder<wnFalcoIllusion, ftFalcoArticleKindInfo, soIntToType<2> >::~wnInstanceHolder();
+template wnInstanceHolder<wnFoxLandMaster, ftFalcoArticleKindInfo, soIntToType<3> >::~wnInstanceHolder();
 template <class Mediator>
 wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
 template <class Mediator, int N>
@@ -347,7 +372,7 @@ wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModule
 template wnSelectedArticleMediator<ftFalcoArticleMediator>::~wnSelectedArticleMediator();
 template wnArticleManageModuleBuilder<ftFalcoArticleMediator, 5>::~wnArticleManageModuleBuilder();
 template wnArticleManageModuleBuilder<ftFalcoArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftFalcoArticleMediator::~ftFalcoArticleMediator() { }
+ftFalcoArticleMediator::~soArticleMediatorImpl() { }
 // The article destructors call these builder teardowns out of line.
 template <class BC>
 soStopModuleBuilder<BC>::~soStopModuleBuilder() { }
@@ -368,13 +393,13 @@ void ftFalcoArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enab
 // ---- the article mediator -------------------------------------------------------------------------------------------
 // Slots: 0 blaster, 1 blaster bullet, 2 Phantasm afterimage, 3 Landmaster (the rest are unused).
 
-#define FT_FALCO_POOL_BLASTER_BASE static_cast<wnArticlePool<wnFalcoBlaster, 1, ftFalcoBulletPool>&>(m_pools)
+#define FT_FALCO_POOL_BLASTER_BASE static_cast<ftFalcoBlasterLevel&>(m_pools)
 #define FT_FALCO_POOL_BLASTER FT_FALCO_POOL_BLASTER_BASE.getSub()
-#define FT_FALCO_POOL_BULLET_BASE static_cast<wnArticlePool<wnFalcoBlasterBullet, 5, ftFalcoIllusionPool>&>(m_pools)
+#define FT_FALCO_POOL_BULLET_BASE static_cast<ftFalcoBulletLevel&>(m_pools)
 #define FT_FALCO_POOL_BULLET FT_FALCO_POOL_BULLET_BASE.getSub()
-#define FT_FALCO_POOL_ILLUSION_BASE static_cast<wnArticlePool<wnFalcoIllusion, 2, ftFalcoLandMasterPool>&>(m_pools)
+#define FT_FALCO_POOL_ILLUSION_BASE static_cast<ftFalcoIllusionLevel&>(m_pools)
 #define FT_FALCO_POOL_ILLUSION FT_FALCO_POOL_ILLUSION_BASE.getSub()
-#define FT_FALCO_POOL_LAND_MASTER_BASE static_cast<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot>&>(m_pools)
+#define FT_FALCO_POOL_LAND_MASTER_BASE static_cast<ftFalcoLandMasterLevel&>(m_pools)
 #define FT_FALCO_POOL_LAND_MASTER FT_FALCO_POOL_LAND_MASTER_BASE.getSub()
 
 #define FT_FALCO_UNUSED_SLOTS(value) \
@@ -448,10 +473,10 @@ struct ftFalcoActiveCounter {
 
 s32 ftFalcoArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
     switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnFalcoBlaster, 1, ftFalcoBulletPool>, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnFalcoBlasterBullet, 5, ftFalcoIllusionPool>, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnFalcoIllusion, 2, ftFalcoLandMasterPool>, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotActiveNum<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot>, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotActiveNum<ftFalcoBlasterLevel, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotActiveNum<ftFalcoBulletLevel, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotActiveNum<ftFalcoIllusionLevel, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotActiveNum<ftFalcoLandMasterLevel, ftFalcoActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
     FT_FALCO_UNUSED_SLOTS(0)
     default: return 0;
     }
@@ -459,10 +484,10 @@ s32 ftFalcoArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
 
 bool ftFalcoArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
     switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnFalcoBlaster, 1, ftFalcoBulletPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnFalcoBlasterBullet, 5, ftFalcoIllusionPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnFalcoIllusion, 2, ftFalcoLandMasterPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotIsGeneratable<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotIsGeneratable<ftFalcoBlasterLevel >(this, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotIsGeneratable<ftFalcoBulletLevel >(this, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotIsGeneratable<ftFalcoIllusionLevel >(this, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotIsGeneratable<ftFalcoLandMasterLevel >(this, WN_ARTICLE_SLOT_TAGS);
     FT_FALCO_UNUSED_SLOTS(false)
     default: return false;
     }
@@ -470,10 +495,10 @@ bool ftFalcoArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
 
 soArticle* ftFalcoArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
     switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFalcoBlaster> >(static_cast<wnArticlePool<wnFalcoBlaster, 1, ftFalcoBulletPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFalcoBlasterBullet> >(static_cast<wnArticlePool<wnFalcoBlasterBullet, 5, ftFalcoIllusionPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFalcoIllusion> >(static_cast<wnArticlePool<wnFalcoIllusion, 2, ftFalcoLandMasterPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFoxLandMaster> >(static_cast<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFalcoBlaster> >(static_cast<ftFalcoBlasterLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFalcoBlasterBullet> >(static_cast<ftFalcoBulletLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFalcoIllusion> >(static_cast<ftFalcoIllusionLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftFalcoArticleActivator<wnFoxLandMaster> >(static_cast<ftFalcoLandMasterLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
     FT_FALCO_UNUSED_SLOTS(wnGetNullArticle())
     default: return wnGetNullArticle();
     }
@@ -543,9 +568,6 @@ ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
 #pragma dont_inline off
 #pragma dont_inline on
 soParamAccesser::~soParamAccesser() { }
-#pragma dont_inline off
-#pragma dont_inline on
-soTeam::~soTeam() { }
 #pragma dont_inline off
 #pragma dont_inline on
 soResourceIdAccesser::~soResourceIdAccesser() { }

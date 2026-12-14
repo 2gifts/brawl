@@ -4,6 +4,10 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 
+
+// TODO(link): the exact functions do not link: ours emits weak helpers (soArrayFixed/soArrayContractible/soArray destructors
+// and the isNull stubs) that the original linker folded into one identical copy (identical-code folding), so .text grows
+// and every later relocation shifts. Needs the linker-folding technique (family B), not a source change.
 #include <ai/ai_mgr.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_model.h>
