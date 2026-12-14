@@ -1,6 +1,7 @@
 #define IP_INPUT_BUTTON_RAW
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
+#define WN_PIKMIN_STATUS_JAG_DTOR
 #define WN_WEAPON_NO_COMMON_ENERGIES
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -55,6 +56,26 @@ public:
 #include <so/so_type_list.h>
 #include <wn/wn_activate_desc.h>
 #include <types.h>
+
+// The article builder only forward-declares ftKineticMediatorImpl. This unit still emits its
+// updateEnergy2; the body is the triple enable/suspend test from the original.
+class ftKineticMediatorImpl {
+public:
+    void updateEnergy2(soArray<soKineticEnergy**>* energies, soModuleAccesser* acc);
+};
+
+void ftKineticMediatorImpl::updateEnergy2(soArray<soKineticEnergy**>* energies, soModuleAccesser* acc) {
+    for (int i = 0; i < energies->size(); i++) {
+        soKineticEnergy* energy = **&energies->at(i);
+        if (energy->isEnable() != false && energy->isSuspend() != true) {
+            if (energy->isEnable() == true && energy->isSuspend() == false) {
+                if (energy->isEnable() == true && energy->isSuspend() == false) {
+                    energy->updateEnergy(acc);
+                }
+            }
+        }
+    }
+}
 
 // Work variable ids of the article. HYPOTHESIS: names follow how the native code uses each variable.
 enum {

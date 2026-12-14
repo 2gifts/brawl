@@ -61,6 +61,30 @@ public:
     }
 };
 
+#ifdef WN_PIKMIN_STATUS_JAG_DTOR
+// MATCH-ONLY: this article's status-term array destructor is its own function and calls the
+// line-hierarchy destructor. Both stay out of line so the call targets match the original.
+template <>
+class soLineHierarchy<soTypeList<soIntToType<16>, soTypeListNullType>, soArrayPool,
+                      soArrayPoolRoot<soInstanceUnitFullProperty<soTransitionTerm> > > :
+    public soArrayPool<soIntToType<16>, soArrayPoolRoot<soInstanceUnitFullProperty<soTransitionTerm> > > {
+public:
+    ~soLineHierarchy() __attribute__((never_inline)) { }
+};
+
+template <>
+class soJagArray<soInstanceUnitFullProperty<soTransitionTerm>, soTypeList<soIntToType<16>, soTypeListNullType> > :
+    public soLineHierarchy<soTypeList<soIntToType<16>, soTypeListNullType>, soArrayPool,
+                           soArrayPoolRoot<soInstanceUnitFullProperty<soTransitionTerm> > > {
+public:
+    enum { Length = 1 };
+    soArray<soInstanceUnitFullProperty<soTransitionTerm> >* getArrayAt(int index) {
+        return this->getArray(index, (int)Length);
+    }
+    ~soJagArray() __attribute__((never_inline)) { }
+};
+#endif
+
 template <class TL>
 class soTransitionModuleBuildConfig {
 public:
