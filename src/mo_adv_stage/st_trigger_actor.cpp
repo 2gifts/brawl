@@ -344,7 +344,7 @@ void stActTriggerScrollLockOff::updateEnd() {
         case 1:
         case 8:
             if (!m_isStarted && !m_stage->m_unk1B8) {
-                if (reinterpret_cast<efScreenHandle*>(&m_fillHandle)->isValid()) {
+                if (m_fillScreenHandle.isValid()) {
                     u8 step = m_step;
                     float frames = m_frames[step];
                     stActTriggerFillHandle handle = { m_fillHandle };
@@ -380,7 +380,7 @@ void stActTriggerScrollLockOff::updateEnd() {
         case 4:
         case 6:
             if (!m_isStarted && !m_stage->m_unk1B8) {
-                if (reinterpret_cast<efScreenHandle*>(&m_fillHandle)->isValid()) {
+                if (m_fillScreenHandle.isValid()) {
                     stActTriggerFillHandle handle = { m_fillHandle };
                     cancelFill__8efScreenFP14efScreenHandlef(g_efScreen, handle, c[28]);
                     m_fillHandle = -1;
@@ -398,7 +398,7 @@ void stActTriggerScrollLockOff::updateEnd() {
         case 3:
         case 5:
             if (!m_isStarted && !m_stage->m_unk1B8) {
-                if (reinterpret_cast<efScreenHandle*>(&m_fillHandle)->isValid()) {
+                if (m_fillScreenHandle.isValid()) {
                     stActTriggerFillHandle handle = { m_fillHandle };
                     GXColor color = m_colors[m_step];
                     requestFill__8efScreenF14efScreenHandlefP8_GXColor(g_efScreen, handle, &color, c[28]);

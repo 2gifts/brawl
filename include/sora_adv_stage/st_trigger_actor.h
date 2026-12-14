@@ -5,6 +5,7 @@
 
 #include <GX.h>
 #include <StaticAssert.h>
+#include <ef/ef_screen_handle.h>
 #include <gr/gr_gimmick.h>
 #include <it/it_gen_archive.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
@@ -134,7 +135,10 @@ public:
     u8 m_step;                 // 0x19
     u8 m_isStarted;            // 0x1A
     u8 m_isEnd;                // 0x1B
-    s8 m_fillHandle;           // 0x1C efScreenHandle
+    union {
+        s8 m_fillHandle;
+        efScreenHandle m_fillScreenHandle;
+    }; // 0x1C efScreenHandle
     GXColor m_colors[5];       // 0x1D
     float m_frames[5];         // 0x34
 
