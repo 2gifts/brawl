@@ -21,6 +21,7 @@ struct ftLucarioSpecialSLinkEvent : soLinkEventArgs {
 
 class ftLucarioStatusUniqProcessSpecialS : public soStatusUniqProcess {
 public:
+    ftLucarioStatusUniqProcessSpecialS() { } // BYTES: explicit constructor, as in the REL's first status unit (emission order)
     virtual ~ftLucarioStatusUniqProcessSpecialS() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
@@ -29,6 +30,7 @@ public:
 
 class ftLucarioStatusUniqProcessSpecialSThrow : public soStatusUniqProcess {
 public:
+    ftLucarioStatusUniqProcessSpecialSThrow() { }
     virtual ~ftLucarioStatusUniqProcessSpecialSThrow() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
@@ -72,7 +74,8 @@ void ftLucarioStatusUniqProcessSpecialSThrow::exitStatus(soModuleAccesser* modul
 
 bool ftLucarioStatusUniqProcessSpecialSThrow::checkDamage(soModuleAccesser* moduleAccesser, void*) {
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000011)) {
-        return false;
+        // BYTES: the original calls the base's defaults here (it emits the weak copy ahead of the vtable batches).
+        return soStatusUniqProcess::checkDamage(moduleAccesser, 0);
     }
     return getCatchModule(moduleAccesser)->checkDamage();
 }

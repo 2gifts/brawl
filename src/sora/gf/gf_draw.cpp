@@ -1,9 +1,11 @@
 #include <gf/gf_heap_manager.h>
 #include <revolution/GX.h>
+#include <gf/gf_camera.h>
+#include <mt/mt_vector.h>
 #include <types.h>
 
 // HYPOTHESIS: the table of the effect resources that fn_8001ABE4 allocates and fn_8001AC98 frees.
-static void* s_effectTable;
+void* g_effectTable;
 
 // Sets up the GX state for drawing plain colored primitives: vertex position and color, no texture, no lighting, alpha blending.
 void gfDrawSetVtxPosColorPrimEnvironment() {
@@ -77,6 +79,31 @@ void gfDrawSetVtxPosColorTexPrimEnvironment() {
     color.g = 0;
     color.r = 0;
     GXSetFog(GX_FOG_NONE, color, 0.0f, 10000.0f, 1.0f, 10000.0f);
+}
+
+// Resets the eight hardware lights to one grey light far up-right of the origin, pointing down along (-1, -1, -1).
+void gfDrawResetLight() {
+    GXLightObj light;
+    GXColor color;
+    color.a = 0x80;
+    color.b = 0x80;
+    color.g = 0x80;
+    color.r = 0x80;
+    GXInitLightColor(&light, color);
+    GXInitLightPos(&light, 1.0f, 100.0f, 1.0f);
+    Vec3f dir(-1.0f, -1.0f, -1.0f);
+    dir.normalize();
+    GXInitLightDir(&light, dir.m_x, dir.m_y, dir.m_z);
+    GXInitLightSpot(&light, 44.9f, GX_SP_OFF);
+    GXInitLightDistAttn(&light, 100.0f, 0.5f, GX_DA_OFF);
+    GXLoadLightObjImm(&light, GX_LIGHT0);
+    GXLoadLightObjImm(&light, GX_LIGHT1);
+    GXLoadLightObjImm(&light, GX_LIGHT2);
+    GXLoadLightObjImm(&light, GX_LIGHT3);
+    GXLoadLightObjImm(&light, GX_LIGHT4);
+    GXLoadLightObjImm(&light, GX_LIGHT5);
+    GXLoadLightObjImm(&light, GX_LIGHT6);
+    GXLoadLightObjImm(&light, GX_LIGHT7);
 }
 
 // TODO: clean up, give variables real names
@@ -177,6 +204,10 @@ extern "C" void fn_8001AA88(void *arg0, const Resource **source) {
 }
 }
 
+void gfDrawSetupCoord2D() {
+    gfCameraManager::getManager()->getCamera(4)->setGX();
+}
+
 // TODO: clean up, give variables real names
 namespace jj_8001ABE4 {
 extern "C" void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(int, unsigned long);
@@ -221,15 +252,15 @@ extern "C" void* fn_8001ABE4(u16 count) {
         h->init(count, entries);
     }
 
-    s_effectTable = h;
+    g_effectTable = h;
     return h;
 }
 }
 
 // TODO: clean up, give variables real names
 extern "C" void fn_8001AC98(int unused, void* arg1) {
-    gfHeapManager::free(s_effectTable);
-    s_effectTable = 0;
+    gfHeapManager::free(g_effectTable);
+    g_effectTable = 0;
 }
 
 namespace jj_8001ACC4 {
@@ -365,38 +396,4 @@ extern "C" void fn_8001AE1C(Header* h, const char* name) {
         hp->active = hp->active - 1;
     }
 }
-}
-
-#include <gf/gf_camera.h>
-
-void gfDrawSetupCoord2D() {
-    gfCameraManager::getManager()->getCamera(4)->setGX();
-}
-
-#include <mt/mt_vector.h>
-#include <revolution/GX.h>
-
-// Resets the eight hardware lights to one grey light far up-right of the origin, pointing down along (-1, -1, -1).
-void gfDrawResetLight() {
-    GXLightObj light;
-    GXColor color;
-    color.a = 0x80;
-    color.b = 0x80;
-    color.g = 0x80;
-    color.r = 0x80;
-    GXInitLightColor(&light, color);
-    GXInitLightPos(&light, 1.0f, 100.0f, 1.0f);
-    Vec3f dir(-1.0f, -1.0f, -1.0f);
-    dir.normalize();
-    GXInitLightDir(&light, dir.m_x, dir.m_y, dir.m_z);
-    GXInitLightSpot(&light, 44.9f, GX_SP_OFF);
-    GXInitLightDistAttn(&light, 100.0f, 0.5f, GX_DA_OFF);
-    GXLoadLightObjImm(&light, GX_LIGHT0);
-    GXLoadLightObjImm(&light, GX_LIGHT1);
-    GXLoadLightObjImm(&light, GX_LIGHT2);
-    GXLoadLightObjImm(&light, GX_LIGHT3);
-    GXLoadLightObjImm(&light, GX_LIGHT4);
-    GXLoadLightObjImm(&light, GX_LIGHT5);
-    GXLoadLightObjImm(&light, GX_LIGHT6);
-    GXLoadLightObjImm(&light, GX_LIGHT7);
 }

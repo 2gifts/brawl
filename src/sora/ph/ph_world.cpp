@@ -20,13 +20,13 @@ phWorld::phWorld() {
 phWorld::~phWorld() {
 }
 
-void phWorld::stepTime(hkReal dt) {
-    m_hkWorld->stepDeltaTime(dt);
-}
-
 inline void hkWorldCinfo::operator delete(void* p) {
     hkMemory::s_instance->deallocateChunk(p, static_cast<hkWorldCinfo*>(p)->m_memSizeAndFlags, 0x13);
 }
 
 hkWorldCinfo::~hkWorldCinfo() {
+}
+
+void phWorld::stepTime(hkReal dt) {
+    m_hkWorld->stepDeltaTime(dt);
 }

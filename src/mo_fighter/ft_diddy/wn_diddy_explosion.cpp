@@ -1,3 +1,6 @@
+#define WN_KINETIC_MANAGER_INSTANTIATED // BYTES: the kinetic manager destructor comes out after the mediator's (landing W2 kinetic-manager)
+#define WN_STATUS_HOLDER_INSTANTIATED // BYTES: the status holder destructor comes out after the general work builder's (landing W2 kinetic-manager)
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -40,5 +43,3 @@ void wnDiddyExplosion::activate(int founderTaskId, int team, float lr, Vec3f* po
 
 void wnDiddyExplosion::onDeactivate() { }
 
-// TODO(link): needs SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED plus the builder RTTI renames in ft_diddy symbols.txt
-// (lbl_115_data_6F28, lbl_115_data_2B28), and two destructor pairs are still emitted swapped.

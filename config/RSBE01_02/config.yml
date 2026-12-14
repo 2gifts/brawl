@@ -352,7 +352,7 @@ modules:
   hash: a1f3c02410fbf64281d28528091494292a7e9a2a
   splits: config/RSBE01_02/rels/st_gw/splits.txt
   symbols: config/RSBE01_02/rels/st_gw/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__4stGWFv, HomeBtnIcon]
 - object: files/module/st_emblem.rel
   hash: fb2ff7f1b949ee36289fc8433a6becc83c9ecb68
   splits: config/RSBE01_02/rels/st_emblem/splits.txt

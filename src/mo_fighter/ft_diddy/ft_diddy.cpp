@@ -30,7 +30,7 @@
 extern soStatusUniqProcess g_ftDiddyStatusUniqProcessSpecialSCling;
 extern soStatusUniqProcess g_ftDiddyStatusUniqProcessSpecialBanana;
 extern "C" {
-extern soStatusUniqProcess lbl_115_bss_284;
+extern soStatusUniqProcess g_ftDiddyStatusUniqProcessSpecialPopGun;
 extern soStatusUniqProcess lbl_115_bss_254;
 extern soStatusUniqProcess lbl_115_bss_2B4;
 extern soStatusUniqProcess lbl_115_bss_324;
@@ -57,15 +57,15 @@ ftDiddy::ftDiddy(s32 entryId,
     m_data(g_ftCommonDataAccesser.getData(Fighter_Diddy)) {
     // Register the status processes in action order.
     soStatusUniqProcess* processes[29] = {0};
-    processes[0] = &lbl_115_bss_284;
+    processes[0] = &g_ftDiddyStatusUniqProcessSpecialPopGun;
     processes[1] = &lbl_115_bss_254;
     processes[2] = &lbl_115_bss_2B4;
     processes[3] = &g_ftDiddyStatusUniqProcessSpecialBanana;
     processes[4] = &lbl_115_bss_324;
-    processes[5] = &lbl_115_bss_284;
-    processes[6] = &lbl_115_bss_284;
-    processes[7] = &lbl_115_bss_284;
-    processes[8] = &lbl_115_bss_284;
+    processes[5] = &g_ftDiddyStatusUniqProcessSpecialPopGun;
+    processes[6] = &g_ftDiddyStatusUniqProcessSpecialPopGun;
+    processes[7] = &g_ftDiddyStatusUniqProcessSpecialPopGun;
+    processes[8] = &g_ftDiddyStatusUniqProcessSpecialPopGun;
     processes[9] = &lbl_115_bss_254;
     processes[10] = &lbl_115_bss_264;
     processes[12] = &g_ftDiddyStatusUniqProcessSpecialSCling;

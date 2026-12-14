@@ -14,39 +14,6 @@ void ftAudienceManager::initialize() {
     g_ftAudienceManager = new (Heaps::System) ftAudienceManager;
 }
 
-void ftAudienceManager::deactivate() {
-    m_audience->deactivate();
-    m_audience = &m_audienceNull;
-}
-
-void ftAudienceNull::checkCheerDefeat(int entryId) { }
-
-bool ftAudienceNull::checkTumultFallSpecial(float, int entryId) {
-    return false;
-}
-
-bool ftAudienceNull::checkTumultLanding(float, float, int entryId) {
-    return false;
-}
-
-bool ftAudienceNull::checkTumultRange(float) {
-    return false;
-}
-
-void ftAudienceNull::checkCheer(float, int entryId1, int entryId2) { }
-
-void ftAudienceNull::reqCallFgmStopCheer() { }
-
-float ftAudienceNull::correctCheerReaction(float reaction, float) {
-    return reaction;
-}
-
-void ftAudienceNull::reqHandclapDead(float, bool) { }
-
-void ftAudienceNull::deactivate() { }
-
-void ftAudienceNull::activate() { }
-
 // TODO: clean up, give variables real names
 namespace jj_10FBD0 {
 class soBase {
@@ -83,3 +50,35 @@ void activate__17ftAudienceManagerFv(Obj* p, s32 mode) {
 }
 }
 
+void ftAudienceManager::deactivate() {
+    m_audience->deactivate();
+    m_audience = &m_audienceNull;
+}
+
+void ftAudienceNull::checkCheerDefeat(int entryId) { }
+
+bool ftAudienceNull::checkTumultFallSpecial(float, int entryId) {
+    return false;
+}
+
+bool ftAudienceNull::checkTumultLanding(float, float, int entryId) {
+    return false;
+}
+
+bool ftAudienceNull::checkTumultRange(float) {
+    return false;
+}
+
+void ftAudienceNull::checkCheer(float, int entryId1, int entryId2) { }
+
+void ftAudienceNull::reqCallFgmStopCheer() { }
+
+float ftAudienceNull::correctCheerReaction(float reaction, float) {
+    return reaction;
+}
+
+void ftAudienceNull::reqHandclapDead(float, bool) { }
+
+void ftAudienceNull::deactivate() { }
+
+void ftAudienceNull::activate() { }

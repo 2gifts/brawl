@@ -1,3 +1,4 @@
+#define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input: .data was 0x20 short without it)
 #define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the original soArrayFixed leaves isNull pure (its vtable slot is 0 in the array vtables)
 // TODO(link): every function is exact; the test link differs only in the ORDER of the weak template functions. The original emits
 // soCollisionAttackPart::soCollisionAttackPart(), clTarget's constructor/destructor, soArrayFixed<soCollisionAttackPart>::isEmpty()

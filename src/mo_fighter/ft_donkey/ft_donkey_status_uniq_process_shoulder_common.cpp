@@ -119,7 +119,19 @@ public:
 
 void ftDonkeyStatusUniqProcessShoulderCommon::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
     int value = -1;
+    // The statuses 0x120-0x129 (the carry statuses) keep the catch and leave without the capture reset.
     switch (nextStatus) {
+    case 0x120:
+    case 0x121:
+    case 0x122:
+    case 0x123:
+    case 0x124:
+    case 0x125:
+    case 0x126:
+    case 0x127:
+    case 0x128:
+    case 0x129:
+        break;
     case 0x12a:
         value = 0x1e0;
         break;
@@ -133,16 +145,14 @@ void ftDonkeyStatusUniqProcessShoulderCommon::exitStatus(soModuleAccesser* modul
         value = 0x1e3;
         break;
     default:
-        if (nextStatus >= 0x120 && nextStatus < 0x12a) {
-            return;
-        }
         reinterpret_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->catchCut(false, false);
+        reinterpret_cast<ftDonkeyCaptureModuleStub*>(moduleAccesser->m_enumerationStart->m_captureModule)->unk68(0);
         break;
     }
     if (value != -1) {
         moduleAccesser->getWorkManageModule().setInt(value, 0x20000000);
+        reinterpret_cast<ftDonkeyCaptureModuleStub*>(moduleAccesser->m_enumerationStart->m_captureModule)->unk68(0);
     }
-    reinterpret_cast<ftDonkeyCaptureModuleStub*>(moduleAccesser->m_enumerationStart->m_captureModule)->unk68(0);
 }
 
 bool ftDonkeyStatusUniqProcessShoulderCommon::checkDamage(soModuleAccesser* moduleAccesser, void* data) {

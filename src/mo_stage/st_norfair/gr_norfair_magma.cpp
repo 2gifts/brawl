@@ -1,3 +1,4 @@
+#define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input)
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -5,9 +6,11 @@
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 
 
-// TODO(link): the exact functions do not link: ours emits weak helpers (soArrayFixed/soArrayContractible/soArray destructors
-// and the isNull stubs) that the original linker folded into one identical copy (identical-code folding), so .text grows
-// and every later relocation shifts. Needs the linker-folding technique (family B), not a source change.
+// TODO(link): every function is exact and the linked .text/.data sizes equal the original's (the Input vtable comes with
+// IP_NULL_INPUT_CONT_NO). What differs is the ORDER: in .text the inline virtuals of soArrayVector<soCollisionAttackPart, 18>
+// (ours emits size() first, the original dtor, getTopIndex, ... size, atFastAbstractSub, setSize) and in .data the Yakumono/
+// StageObject/IpNull RTTI group (original: between the ykNoHitNormal vtable and this class's vtable; ours: after it, with the
+// soArrayVector vtables before it).
 #include <ai/ai_mgr.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_model.h>

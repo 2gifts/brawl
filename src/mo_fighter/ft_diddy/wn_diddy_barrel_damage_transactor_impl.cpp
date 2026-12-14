@@ -6,14 +6,20 @@
 #include <so/damage/so_damage_value_accesser.h>
 
 extern "C" {
-extern char lbl_115_data_A800[];
 extern const float lbl_115_rodata_138;
 extern const float lbl_115_rodata_13C;
 }
 
+// The damage value parameters of the barrel (the unit's only initialized data, ahead of its vtable).
+// HYPOTHESIS: a table of 22 words; most entries look like status kinds, the meaning of each slot is unknown.
+static s32 s_damageValueParam[22] = {
+    -1, 0x4A, 0x4D, 0x54, 0x45, 0x46, 0xC7, 0x44, 0x43, 0x89, 0x8A,
+    0x5C, 0x5D, 0x5E, 0x5F, 0xCA, 0x0E, 0, 1, 4, 0xF0, 0x50,
+};
+
 int wnDiddyBarrelDamageTransactorImpl::getDamageValueParam(soModuleAccesser*) {
     // HYPOTHESIS: the formal return type is pointer-sized; the pointed-to type is unresolved.
-    return (int)lbl_115_data_A800;
+    return (int)s_damageValueParam;
 }
 
 bool wnDiddyBarrelDamageTransactorImpl::onDamageChangeStatusRequest(

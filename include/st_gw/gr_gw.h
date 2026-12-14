@@ -22,8 +22,8 @@ public:
     virtual void updateScaleBase(float deltaFrame);
     virtual void updateCallBack(float deltaFrame);
     virtual void setMotion(u32 index, bool loop, bool force, float* frameCount);
-    virtual void setSceneIDWork(u8* scene);
-    virtual void setSceneID(u8 scene);
+    virtual void setSceneIDWork(u8* scene) { m_sceneIdWork = scene; }
+    virtual void setSceneID(u8 scene) { m_sceneId = scene; }
 
     static grGW* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };

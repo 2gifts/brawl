@@ -15,14 +15,14 @@ mo_fighter/ft_samus/ft_samus.cpp:
 	.text       start:0x00000070 end:0x0000EE1C
 	.ctors      start:0x00000000 end:0x00000004
 	.rodata     start:0x00000000 end:0x00000028
-	.data       start:0x00000000 end:0x0000993C
+	.data       start:0x00000000 end:0x000098A8
 	.bss        start:0x00000008 end:0x000001C0
 
 mo_fighter/ft_samus/ft_samus_status_uniq_process_special_screw_attack.cpp:
 	.text       start:0x0000EE1C end:0x0000F574
 	.ctors      start:0x00000004 end:0x00000008
 	.rodata     start:0x00000028 end:0x00000030
-	.data       start:0x0000993C end:0x000099D0
+	.data       start:0x000098A8 end:0x000099D0
 	.bss        start:0x000001C0 end:0x000001D0
 
 mo_fighter/ft_samus/ft_samus_status_uniq_process_special_lw.cpp:
@@ -43,14 +43,14 @@ mo_fighter/ft_samus/ft_samus_status_uniq_process_final.cpp:
 	.text       start:0x00011170 end:0x00011C78
 	.ctors      start:0x00000010 end:0x00000014
 	.rodata     start:0x00000048 end:0x00000058
-	.data       start:0x00009B40 end:0x00009BBC
+	.data       start:0x00009B40 end:0x00009BB8
 	.bss        start:0x00000200 end:0x00000210
 
 mo_fighter/ft_samus/ft_szerosuit.cpp:
 	.text       start:0x00011C78 end:0x00019D68
 	.ctors      start:0x00000014 end:0x00000018
 	.rodata     start:0x00000058 end:0x00000068
-	.data       start:0x00009BBC end:0x0000C5D8
+	.data       start:0x00009BB8 end:0x0000C5D8
 	.bss        start:0x00000210 end:0x00000300
 
 mo_fighter/ft_samus/ft_szerosuit_status_uniq_process_special_lw.cpp:

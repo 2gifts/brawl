@@ -1,3 +1,7 @@
+// BYTES: the original's ftWarioMan derives from its builder (its RTTI hierarchy lists ftFighterBuilder<ftWarioManBuildConfig>),
+// and the status classes come ahead of the fighter view so that the cast-target RTTI blocks precede the vtable.
+#define FT_WARIO_MAN_BUILDER_BASE
+#define FT_WARIO_SPECIAL_S_CLASSES_FIRST
 #define FT_WARIO_SPECIAL_S_EXPLICIT_CTOR
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/wario/ft_wario_status_uniq_process_special_s.h>
@@ -7,10 +11,6 @@
 #include <so/article/so_generate_article_manage_module.h>
 #include <so/so_external_value_accesser.h>
 #include <it/item.h>
-// TODO(W1): all functions are exact, the weak base-process defaults are in the original order, and the class tables match,
-// but the unit cannot be linked yet: the original .data starts at 0x640C (4 mod 8) while mwcc gives this object an
-// 8-aligned .data, so the link inserts 4 bytes and shifts everything after it (dtk warns "expected 8, but starts at 4"
-// for this split). The base initStatus default also lands after the constructor instead of right after the destructor.
 void ftWarioStatusUniqProcessSpecialS::initStatus(soModuleAccesser* a) {
     // BYTES: keep the native declaration order for module registers.
     const soModuleEnumeration* modules = a->m_enumerationStart;

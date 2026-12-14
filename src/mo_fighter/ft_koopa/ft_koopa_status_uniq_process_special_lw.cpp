@@ -1,5 +1,24 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #define MT_VEC3F_CTOR_NOINLINE // BYTES: every zero rotation passed to resetEnergy goes through the out-of-line constructor
+// BYTES: the status classes are defined ahead of the energy headers: the original emits the RTTI of the dynamic_cast
+// target (the motion energy) before the status vtables.
+class soModuleAccesser;
+#include <so/status/so_status_uniq_process.h>
+class ftKoopaStatusUniqProcessSpecialLwG : public soStatusUniqProcess {
+public:
+    virtual ~ftKoopaStatusUniqProcessSpecialLwG() { }
+    virtual void initStatus(soModuleAccesser*);
+    virtual void execStatus(soModuleAccesser*);
+};
+
+class ftKoopaStatusUniqProcessSpecialLwA : public soStatusUniqProcess {
+public:
+    virtual ~ftKoopaStatusUniqProcessSpecialLwA() { }
+    virtual void initStatus(soModuleAccesser*);
+    virtual void execStatus(soModuleAccesser*);
+    virtual void execFixPos(soModuleAccesser*);
+};
+
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_kinetic_energy.h>
 #include <so/ground/so_ground_module_impl.h>
@@ -39,21 +58,6 @@ static void initStatusCommon(soModuleAccesser* moduleAccesser) {
         work.offFlag(0x22000012);
     }
 }
-
-class ftKoopaStatusUniqProcessSpecialLwG : public soStatusUniqProcess {
-public:
-    virtual ~ftKoopaStatusUniqProcessSpecialLwG() { }
-    virtual void initStatus(soModuleAccesser*);
-    virtual void execStatus(soModuleAccesser*);
-};
-
-class ftKoopaStatusUniqProcessSpecialLwA : public soStatusUniqProcess {
-public:
-    virtual ~ftKoopaStatusUniqProcessSpecialLwA() { }
-    virtual void initStatus(soModuleAccesser*);
-    virtual void execStatus(soModuleAccesser*);
-    virtual void execFixPos(soModuleAccesser*);
-};
 
 void ftKoopaStatusUniqProcessSpecialLwG::initStatus(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();

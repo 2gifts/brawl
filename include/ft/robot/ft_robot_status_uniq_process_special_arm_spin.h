@@ -8,6 +8,10 @@ class soModuleAccesser;
 // The same process serves the ground status (0x113, windup) and the air/spin status (0x117).
 class ftRobotStatusUniqProcessSpecialArmSpin : public soStatusUniqProcess {
 public:
+    // The constructor and destructor written in the class place the shared soStatusUniqProcess virtuals (this is the
+    // REL's first status unit) right after this class's destructor, ahead of the static initializer.
+    ftRobotStatusUniqProcessSpecialArmSpin() { }
+    virtual ~ftRobotStatusUniqProcessSpecialArmSpin() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
     virtual void execStatus(soModuleAccesser* moduleAccesser);

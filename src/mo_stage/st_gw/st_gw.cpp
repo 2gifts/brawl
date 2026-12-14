@@ -228,54 +228,6 @@ void stGW::createObjScene(int index) {
     }
 }
 
-void grGW::setSceneIDWork(u8* scene) {
-    m_sceneIdWork = scene;
-}
-
-void grGW::setSceneID(u8 scene) {
-    m_sceneId = scene;
-}
-
-void grGWScene::setFrameWork(float* frame) {
-    m_frameWork = frame;
-}
-
-void grGWScene::setEventWork(u8* event) {
-    m_eventWork = event;
-}
-
-void grGWScene::setPosGimmickWork(Vec3f* positions) {
-    m_posGimmickWork = positions;
-}
-
-void grGWScene::setCtrlStepWork(u8* control) {
-    m_ctrlStepWork = control;
-}
-
-void grGWScene::setTblStepAcc(stDataMultiContainer* table) {
-    m_tblStep = table;
-}
-
-void grGWSceneFire::setStepManhoreWork(u8* step) {
-    m_stepManhoreWork = step;
-}
-
-void grGWSceneFire::setTypeManhoreWork(u8* type) {
-    m_typeManhoreWork = type;
-}
-
-void grGWSceneFire::setPosDiverWork(Vec3f* pos) {
-    m_posDiverWork = pos;
-}
-
-void grGWSceneFire::setTypeDiverWork(u8* type) {
-    m_typeDiverWork = type;
-}
-
-void grGWSceneFire::setPosLimitWork(Vec3f* limit) {
-    m_posLimitWork = limit;
-}
-
 // The alarm clock of a scene.
 void stGW::createObjAlarm(int index) {
     grGWAlarm* ground;

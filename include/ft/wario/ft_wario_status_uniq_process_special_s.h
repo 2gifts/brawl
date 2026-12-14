@@ -1,7 +1,9 @@
 #pragma once
 #include <so/status/so_status_module_impl.h>
 #include <so/link/so_link_event_presenter.h>
+#ifndef FT_WARIO_SPECIAL_S_CLASSES_FIRST
 #include <ft/wario/ft_wario.h>
+#endif
 
 #include <wn/wario/wn_wario_bike_link_event.h>
 
@@ -48,3 +50,8 @@ public:
     virtual ~ftWarioStatusUniqProcessSpecialSDown() {}
     virtual void initStatus(soModuleAccesser*);
 };
+#ifdef FT_WARIO_SPECIAL_S_CLASSES_FIRST
+// BYTES: the status classes come ahead of the fighter view: the original emits the RTTI of the dynamic_cast targets
+// (ftWarioMan and its builder) before the status vtable.
+#include <ft/wario/ft_wario.h>
+#endif

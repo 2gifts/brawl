@@ -93,7 +93,7 @@ sora/gf/gf_boot_task.cpp:
 
 sora/gf/gf_camera.cpp:
 	.text       start:0x80018610 end:0x8001A3A4
-	.sbss       start:0x8059FFC0 end:0x8059FFD0
+	.sbss       start:0x8059FFC0 end:0x8059FFC8
 	.sdata2     start:0x805A13F8 end:0x805A1460
 
 sora/gf/gf_camera_controller.cpp:
@@ -109,6 +109,7 @@ sora/gf/gf_decomp.cpp:
 
 sora/gf/gf_draw.cpp:
 	.text       start:0x8001A5C0 end:0x8001AF08
+	.sbss       start:0x8059FFC8 end:0x8059FFD0
 	.sdata2     start:0x805A1460 end:0x805A1480
 
 sora/gf/gf_error_manager.cpp:
@@ -657,6 +658,7 @@ sora/ph/ph_shape.cpp:
 
 sora/ph/ph_capsule_shape.cpp:
 	.text       start:0x800962E0 end:0x80096690
+	.sdata2     start:0x805A1D18 end:0x805A1D28
 
 sora/ph/ph_ik_solver.cpp:
 	.text       start:0x80096690 end:0x800966EC
@@ -1463,6 +1465,7 @@ nw4r/ef/ef_handle.cpp:
 
 nw4r/ef/ef_emitterform.cpp:
 	.text       start:0x8016FC34 end:0x80170224
+	.sdata2     start:0x805A2D78 end:0x805A2DB0
 
 nw4r/ef/ef_creationqueue.cpp:
 	.text       start:0x80170224 end:0x801704DC
@@ -1473,24 +1476,38 @@ nw4r/ef/emform/ef_emform.cpp:
 
 nw4r/ef/emform/ef_point.cpp:
 	.text       start:0x80170594 end:0x801708E8
+	.data       start:0x804653F8 end:0x80465408
+	.sdata2     start:0x805A2DB0 end:0x805A2DE0
 
 nw4r/ef/emform/ef_line.cpp:
 	.text       start:0x801708E8 end:0x80170C84
+	.data       start:0x80465408 end:0x80465418
+	.sdata2     start:0x805A2DE0 end:0x805A2E08
 
 nw4r/ef/emform/ef_disc.cpp:
 	.text       start:0x80170C84 end:0x801711AC
+	.data       start:0x80465418 end:0x80465428
+	.sdata2     start:0x805A2E08 end:0x805A2E50
 
 nw4r/ef/emform/ef_sphere.cpp:
 	.text       start:0x801711AC end:0x80171AA0
+	.data       start:0x80465428 end:0x80465438
+	.sdata2     start:0x805A2E50 end:0x805A2E98
 
 nw4r/ef/emform/ef_cylinder.cpp:
 	.text       start:0x80171AA0 end:0x80172254
+	.data       start:0x80465438 end:0x80465448
+	.sdata2     start:0x805A2E98 end:0x805A2EE0
 
 nw4r/ef/emform/ef_torus.cpp:
 	.text       start:0x80172254 end:0x801728F4
+	.data       start:0x80465448 end:0x80465458
+	.sdata2     start:0x805A2EE0 end:0x805A2F28
 
 nw4r/ef/emform/ef_cube.cpp:
 	.text       start:0x801728F4 end:0x80174434
+	.data       start:0x80465458 end:0x80465468
+	.sdata2     start:0x805A2F28 end:0x805A2F60
 
 nw4r/ef/drawstrategy/ef_drawstrategybuilder.cpp:
 	.text       start:0x80174434 end:0x801747D8
@@ -4649,17 +4666,20 @@ GameSpy/qr2/qr2regkeys.c:
 
 GameSpy/ghttp/ghttpBuffer.c:
 	.text       start:0x8037B37C end:0x8037BD4C
-	.sdata      start:0x8059FA40 end:0x8059FA58
+	.sdata      start:0x8059FA40 end:0x8059FA50
 
 GameSpy/ghttp/ghttpCallbacks.c:
 	.text       start:0x8037BD4C end:0x8037BE6C
 
 GameSpy/ghttp/ghttpCommon.c:
 	.text       start:0x8037BE6C end:0x8037C2DC
+	.sdata      start:0x8059FA50 end:0x8059FA58
+	.sbss       start:0x805A1060 end:0x805A1068
 
 GameSpy/ghttp/ghttpConnection.c:
 	.text       start:0x8037C2DC end:0x8037CA28
 	.data       start:0x804905E8 end:0x804905F8
+	.sbss       start:0x805A1068 end:0x805A1078
 
 GameSpy/ghttp/ghttpEncryption.c:
 	.text       start:0x8037CA28 end:0x8037E7F4
@@ -4670,11 +4690,13 @@ GameSpy/ghttp/ghttpEncryption.c:
 GameSpy/ghttp/ghttpMain.c:
 	.text       start:0x8037E7F4 end:0x8037F078
 	.data       start:0x80490670 end:0x80490690
+	.sbss       start:0x805A1078 end:0x805A1080
 
 GameSpy/ghttp/ghttpPost.c:
 	.text       start:0x8037F078 end:0x803809F4
 	.data       start:0x80490690 end:0x804908D0
 	.sdata      start:0x8059FA78 end:0x8059FA98
+	.sbss       start:0x805A1080 end:0x805A1098
 	.sdata2     start:0x805A49A0 end:0x805A49A8
 
 GameSpy/ghttp/ghttpProcess.c:

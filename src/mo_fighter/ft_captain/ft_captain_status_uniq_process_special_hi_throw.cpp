@@ -31,31 +31,3 @@ void ftCaptainStatusUniqProcessSpecialHiThrow::initStatus(soModuleAccesser* modu
 }
 
 ftCaptainStatusUniqProcessSpecialHiThrow g_ftCaptainStatusUniqProcessSpecialHiThrow;
-
-// Names are corroborated by the map and the shared target-work callers.
-class ftCaptainFinalSubRoutine {
-public:
-    // HYPOTHESIS: setup/cleanup return void; their callers consume no result.
-    static void init_target_work();
-    static bool check_status_transition(soModuleAccesser* moduleAccesser, int nextStatus);
-    static void free_target_work();
-};
-
-class ftCaptainStatusUniqProcessFinalStart : public soStatusUniqProcess {
-public:
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
-};
-
-void ftCaptainStatusUniqProcessFinalStart::initStatus(soModuleAccesser* moduleAccesser) {
-    soWorkManageModule& workManageModule = moduleAccesser->getWorkManageModule();
-    workManageModule.offFlag(0x22000010);
-    workManageModule.setInt(0, 0x20000000);
-    ftCaptainFinalSubRoutine::init_target_work();
-}
-
-void ftCaptainStatusUniqProcessFinalStart::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
-    if (!ftCaptainFinalSubRoutine::check_status_transition(moduleAccesser, nextStatus)) {
-        ftCaptainFinalSubRoutine::free_target_work();
-    }
-}

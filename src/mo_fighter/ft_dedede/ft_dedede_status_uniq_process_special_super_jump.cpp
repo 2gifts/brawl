@@ -1,16 +1,11 @@
+#define FT_KINETIC_ENERGY_CONTROLLER_LAST
 // BYTES: this unit owns the out-of-line copies of the soStatusUniqProcess default virtuals that the other Dedede status
 // units (and the Jet Hammer vtable) refer to.
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
-// TODO(W6): all 18 functions are exact and the .text of this unit links byte-identical (with the out-of-line base copies
-// below in the original order), but it stays NonMatching: the original unit's .data carve starts at 0x84E4 (4 mod 8) while
-// our compiled .data section is 8-aligned (weak kinetic-energy RTTI objects), so the linker pads the section and every
-// RTTI name string of the following units lands 4 bytes off. Needs a 4-aligned .data (or a carve that starts 8-aligned).
-#include <ft/ft_kinetic_energy.h>
-#include <so/status/so_status_module_impl.h>
-#include <so/so_module_accesser.h>
-#include <so/so_value_accesser.h>
-#include <types.h>
-
+// BYTES: the status class is defined ahead of the energy headers (and the controller RTTI block comes last): the
+// original emits the RTTI of the dynamic_cast targets before the status vtable, so the unit's .data starts with them.
+class soModuleAccesser;
+#include <so/status/so_status_uniq_process.h>
 class ftDededeStatusUniqProcessSpecialSuperJump : public soStatusUniqProcess {
 public:
     virtual ~ftDededeStatusUniqProcessSpecialSuperJump();
@@ -19,6 +14,13 @@ public:
     virtual void execStop(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int);
 };
+
+#include <ft/ft_kinetic_energy.h>
+#include <so/status/so_status_module_impl.h>
+#include <so/so_module_accesser.h>
+#include <so/so_value_accesser.h>
+#include <types.h>
+
 
 void ftDededeStatusUniqProcessSpecialSuperJump::initStatus(soModuleAccesser* moduleAccesser) {
     ftKineticEnergyController& controller = dynamic_cast<ftKineticEnergyController&>(*moduleAccesser->getKineticModule().getEnergy(2));

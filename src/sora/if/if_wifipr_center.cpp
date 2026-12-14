@@ -66,6 +66,9 @@ void IfWifiprCenter::createModel(nw4r::g3d::ResFile* res, void* msgData) {
     msg->getMessage()->setBufField34(1, 7);
 }
 
+// TODO: clean up, give variables real names
+extern "C" void fn_800FD448(void) {}
+
 void IfWifiprCenter::startMelee(nw4r::g3d::ScnGroup* group) {
     group->Insert(group->sceneItemsCount, m_object->m_sceneModel);
 }
@@ -81,9 +84,6 @@ void IfWifiprCenter::dispMsg(int msgId) {
 void IfWifiprCenter::startBeginMeleeAnim() {
     m_object->changeAnimN(1, 0x10, true, false);
 }
-
-// TODO: clean up, give variables real names
-extern "C" void fn_800FD448(void) {}
 
 extern "C" void isClrAnimFinished__8MuObjectFv(void*);
 

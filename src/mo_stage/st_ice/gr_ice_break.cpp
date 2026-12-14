@@ -1,3 +1,8 @@
+// TODO(link): every function is exact. A test link of this unit alone has the original's .text size (with the two macros below)
+// but .data 0x1C0 bigger and .bss 0x10 smaller. HYPOTHESIS: the weak hit-object data (ykNormal<> vtable, soArrayVector instances,
+// soDamage helpers) belongs to another unit's split in the original; which of gr_ice_break/turara/yama owns it is not settled.
+#define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input)
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL (see so_damage_transactor_actor.h)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define SO_DAMAGE_STAGE_CTOR_OUT_OF_LINE
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
@@ -153,16 +158,15 @@ void grIceBreak::updateShake(float deltaFrame) {
         m_shakeTimer = 0.0f;
     }
     if (m_shakeTimer > 0.0f) {
-        u32 frame = (u32)m_shakeTimer;
-        if ((float)(frame % 3) == 0.0f) {
+        if ((float)((u32)m_shakeTimer % 3) == 0.0f) {
             float sine;
             float cosine;
             float angle = randf() * 360.0f;
             mtSinCosf(angle * 0.017453292f, &sine, &cosine);
             float scale = randf() * 0.8f + 0.5f;
             m_shake.m_x = scale * cosine;
-            m_shake.m_z = 0.0f;
             m_shake.m_y = scale * sine;
+            m_shake.m_z = 0.0f;
         }
     } else {
         m_shake.m_x = 0.0f;

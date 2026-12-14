@@ -48,10 +48,10 @@ public:
     virtual void selectStepManhoreDetails();
     virtual void clearStepManhore();
     virtual bool isRemoveItem(int itemId);
-    virtual void setStepManhoreWork(u8* step);
-    virtual void setTypeManhoreWork(u8* type);
-    virtual void setPosDiverWork(Vec3f* pos);
-    virtual void setTypeDiverWork(u8* type);
-    virtual void setPosLimitWork(Vec3f* limit);
+    virtual void setStepManhoreWork(u8* step) { m_stepManhoreWork = step; }
+    virtual void setTypeManhoreWork(u8* type) { m_typeManhoreWork = type; }
+    virtual void setPosDiverWork(Vec3f* pos) { m_posDiverWork = pos; }
+    virtual void setTypeDiverWork(u8* type) { m_typeDiverWork = type; }
+    virtual void setPosLimitWork(Vec3f* limit) { m_posLimitWork = limit; }
 };
 static_assert(sizeof(grGWSceneFire) == 0x1DC, "Class is wrong size!");

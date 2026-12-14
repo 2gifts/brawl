@@ -27,7 +27,16 @@ public:
     virtual void processUpdate();
     static bool activeArticle(class wnWarioGarlic*, soModuleAccesser*);
 };
+#ifdef FT_WARIO_MAN_BUILDER_BASE
+// BYTES: the original's ftWarioMan derives from its builder (the RTTI hierarchy lists ftFighterBuilder<ftWarioManBuildConfig>
+// ahead of Fighter); this empty stand-in gives the status units the same hierarchy without the builder headers.
+class ftWarioManBuildConfig;
+template <class BC>
+class ftFighterBuilder : public Fighter { };
+class ftWarioMan : public ftFighterBuilder<ftWarioManBuildConfig> {
+#else
 class ftWarioMan : public Fighter {
+#endif
     u8 unk194[0xB24C - sizeof(Fighter)];
 public:
     ftWarioManExtendParamAccesser* m_extendParam; // 0xB24C

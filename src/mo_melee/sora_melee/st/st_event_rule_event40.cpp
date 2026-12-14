@@ -7,10 +7,6 @@ stEventRuleEvent40::stEventRuleEvent40() : stEventRule(1) { }
 
 stEventRuleEvent40::~stEventRuleEvent40() { }
 
-bool stEventRuleEvent40::chechEventRule() {
-    return false;
-}
-
 // TODO: clean up, give variables real names
 namespace jj_25DC60 {
 typedef unsigned char u8;
@@ -116,8 +112,8 @@ struct Self {
 extern "C" {
 extern Obj* g_Stage;
 extern void* g_ftManager;
-int isValidEntryId__9ftManagerFi(void*, int);
-void* getOwner__9ftManagerFi(void*, int);
+int isValidEntryId__9ftManagerCFi(void*, int);
+void* getOwner__9ftManagerCFi(void*, int);
 void setStockCount__7ftOwnerFi(void*, void*);
 }
 
@@ -132,8 +128,8 @@ extern "C" u8 notifyEventDead__18stEventRuleEvent40FiUl(Self* arg0, int arg1, in
             return arg0->b4;
         }
 
-        if (isValidEntryId__9ftManagerFi(g_ftManager, arg1)) {
-            void* owner = getOwner__9ftManagerFi(g_ftManager, arg1);
+        if (isValidEntryId__9ftManagerCFi(g_ftManager, arg1)) {
+            void* owner = getOwner__9ftManagerCFi(g_ftManager, arg1);
             setStockCount__7ftOwnerFi(owner, 0);
         }
         return 0;
@@ -143,3 +139,6 @@ extern "C" u8 notifyEventDead__18stEventRuleEvent40FiUl(Self* arg0, int arg1, in
 }
 }
 
+bool stEventRuleEvent40::chechEventRule() {
+    return false;
+}

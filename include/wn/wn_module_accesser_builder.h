@@ -130,8 +130,10 @@ public:
     ~soArraySelectHolder() { }
     soArrayVector<soStatusUniqProcess*, 1>* get() { return &m_array; }
 };
-#ifdef WN_ARTICLE_NATIVE_BUILDERS
-// These article builders use the singleton null-array type in their status holder.
+#if defined(WN_ARTICLE_NATIVE_BUILDERS) && !defined(WN_STATUS_HOLDER_INSTANTIATED)
+// These article builders use the singleton null-array type in their status holder. (WN_STATUS_HOLDER_INSTANTIATED
+// takes the primary soArraySelectHolder template instead: same layout, but its weak destructor is emitted after the
+// general-work builder's, as an instantiated template rather than a full specialization.)
 template <>
 class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 1>, soSingletonHolder<soArrayNull<soStatusUniqProcess*> > > {
 public:
@@ -211,8 +213,11 @@ public:
 #endif
 
 // Instance managers constructed in sora_melee.
-#define WN_DOL_INSTANCE_MANAGER(T, C)                                                                  \
-    template <>                                                                                        \
+#define WN_DOL_INSTANCE_MANAGER(T, C) WN_DOL_INSTANCE_MANAGER_HEAD(template <>, T, C)
+// A partial specialization (template <int>) is an instantiated template, not a full specialization; MWCC emits the
+// weak destructor of an instantiated member later than that of a full specialization.
+#define WN_DOL_INSTANCE_MANAGER_HEAD(HEAD, T, C)                                                       \
+    HEAD                                                                                               \
     class soInstanceManagerFullPropertyVector<T, C> : public soInstanceManagerFullProperty<T> {        \
         soArrayVector<soInstanceUnitFullProperty<T>, C> m_arrayVector;                                 \
         bool m_unk1;                                                                                   \
@@ -239,7 +244,14 @@ public:
 
 WN_DOL_INSTANCE_MANAGER(soAnimCmdControlUnit, 6);
 typedef soKineticEnergy* wnKineticEnergyPtr;
+#ifdef WN_KINETIC_MANAGER_INSTANTIATED
+// BYTES: the kinetic energy manager is an instantiated template in these units: its weak destructor follows the
+// mediator's (soKineticModuleBuilder tears down module, manager, mediator; the original emits mediator first).
+template <int C>
+WN_DOL_INSTANCE_MANAGER_HEAD(, wnKineticEnergyPtr, C);
+#else
 WN_DOL_INSTANCE_MANAGER(wnKineticEnergyPtr, 8);
+#endif
 WN_DOL_INSTANCE_MANAGER(wnKineticEnergyPtr, 2);
 #endif
 

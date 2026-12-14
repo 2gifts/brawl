@@ -1,4 +1,5 @@
 // This is the first status unit of the REL, so it emits the shared soStatusUniqProcess inline virtuals (and their dtor).
+#define FT_KINETIC_ENERGY_CONTROLLER_LAST // BYTES: the controller RTTI comes out ahead of the gravity RTTI (as Luigi's transactor)
 #include <ft/robot/ft_robot_status_uniq_process_special_arm_spin.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_kinetic_energy.h>
