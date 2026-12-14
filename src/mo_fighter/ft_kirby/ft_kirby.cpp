@@ -34,6 +34,17 @@
 #define FT_WEAK_KEPT_OBSERVERS
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftKirbyBuildConfig
+
+// The null IK array's empty virtuals are local blr copies (the constructor and destructor stay in sora_melee).
+void soArrayNull<soPhysicsIKHandle>::shift() { }
+void soArrayNull<soPhysicsIKHandle>::pop() { }
+void soArrayNull<soPhysicsIKHandle>::clear() { }
+void soArrayNull<soPhysicsIKHandle>::unshift(const soPhysicsIKHandle&) { }
+void soArrayNull<soPhysicsIKHandle>::push(const soPhysicsIKHandle&) { }
+void soArrayNull<soPhysicsIKHandle>::insert(s32, const soPhysicsIKHandle&) { }
+void soArrayNull<soPhysicsIKHandle>::erase(s32) { }
+void soArrayNull<soPhysicsIKHandle>::set(s32, const soPhysicsIKHandle&, s32) { }
+
 #include <ft/builder/ft_builder_noinline.h>
 #include <ft/builder/ft_builder_article.h>
 
@@ -619,7 +630,7 @@ void ftKirby::copyCancel(soModuleAccesser* moduleAccesser, bool effect) {
     m_copyAbility.changeCopyAbility(-1, manager->getPlayerNo(entryId), getOwner()->getSpycloak(), isCopyStatus());
     if (effect) {
         moduleAccesser->getWorkManageModule().setInt(2, 0x1000004b);
-        soGenerateArticleManageModule* generator = &moduleAccesser->getGenerateArticleManageModule();
+        soGenerateArticleManageModule* const generator = &moduleAccesser->getGenerateArticleManageModule();
         soArticle* article = generator->generate(2, NULL, false);
         if (article->isNull() == false) {
             generator->entry(article);
@@ -981,14 +992,9 @@ FT_KIRBY_WEAPON_HOLDER(wnKirbyHammer, wnKirbyHammerData, 0, getWeaponData0)
 #pragma dont_inline on
 template <class Mediator>
 soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
 template soSelectInstanceHolder<ftKirbyArticleMediator, soArticleMediatorNull>::~soSelectInstanceHolder();
-template soGenerateArticleManageModuleBuilder<ftKirbyArticleMediator, 12>::~soGenerateArticleManageModuleBuilder();
-template soGenerateArticleManageModuleBuilder<ftKirbyArticleMediator, 12>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
+// MATCH-ONLY: these are the REL's ftOpaqueGenerateArticleManageModuleBuilder<76144, 5> symbols.
+ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby>::~ftOpaqueGenerateArticleManageModuleBuilder() { }
 template <class PoolList, class Founder>
 soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
 template soArticleMediatorImpl<ftKirbyArticleList, ftKirby>::~soArticleMediatorImpl();
@@ -1022,6 +1028,9 @@ template wnInstanceHolder<wnSimple, soKindInfoGeneric<0, 5>, soIntToType<10> >::
 template class soInstancePoolSub<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<10> >, soKindInfoGeneric<0, 5> >;
 template class soInstancePool<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<10> >, soInstancePoolRoot, soKindInfoGeneric<0, 5>, 10>;
 #pragma dont_inline off
+// Inlining stays on inside the constructor (dont_inline would suppress the pool constructors the REL inlines here).
+ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby>::ftOpaqueGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
+    m_articles(0), m_observers(12, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
 // The simple article's teardown is a copy in each fighter that pools one. Weak until the animcmd sub-builder
 // teardown matches the original: this copy destroys that builder in one call and runs long.
 __declspec(weak) wnSimple::~wnSimple() { }

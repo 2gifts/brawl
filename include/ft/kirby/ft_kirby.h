@@ -97,7 +97,8 @@ typedef soItemManageModuleBuildConfigCaps<7, 4, soItemManageModuleImpl> ftKirbyI
 // unit builds the real pools; the other units of the REL see an opaque block of the same size.
 #ifdef FT_KIRBY_ARTICLE_POOLS
 #include <ft/kirby/ft_kirby_article_pools.h>
-typedef ftKirbyArticleManageModuleBuilder ftKirbyGenerateArticleManageModuleBuilder;
+// The fighter unit's constructor and destructor are the opaque template symbols (other units see the byte-array primary).
+typedef ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby> ftKirbyGenerateArticleManageModuleBuilder;
 #else
 typedef ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby> ftKirbyGenerateArticleManageModuleBuilder;
 #endif
