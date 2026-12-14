@@ -1,17 +1,28 @@
+#include <types.h>
+
+class soModuleAccesser;
+
+#include <so/status/so_status_uniq_process.h>
+
+// BYTES: defined ahead of the other headers; vtables and RTTI come out in reverse order of class definition, and the
+// original has the kinetic energy RTTI ahead of this vtable.
+class ftDonkeyStatusUniqProcessSpecialS : public soStatusUniqProcess {
+public:
+    // BYTES: the explicit constructor makes the original emit soStatusUniqProcess's overridden virtual copies ahead of the
+    // static initializer.
+    ftDonkeyStatusUniqProcessSpecialS() { }
+    virtual ~ftDonkeyStatusUniqProcessSpecialS() { }
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
+    virtual void execStatus(soModuleAccesser* moduleAccesser);
+};
+
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_kinetic_energy.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <so/status/so_status_module_impl.h>
 #include <mt/mt_vector.h>
-#include <types.h>
 
-class ftDonkeyStatusUniqProcessSpecialS : public soStatusUniqProcess {
-public:
-    virtual ~ftDonkeyStatusUniqProcessSpecialS() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-};
 
 void ftDonkeyStatusUniqProcessSpecialS::initStatus(soModuleAccesser* moduleAccesser) {
     soSituationModule* situation = moduleAccesser->m_enumerationStart->m_situationModule;

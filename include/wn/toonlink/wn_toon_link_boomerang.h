@@ -7,7 +7,13 @@
 #include <wn/wn_extend_param_accesser.h>
 
 FT_DOL_ARRAY_VECTOR(soInterpolation<Vec3f>, 2);
+#ifdef WN_BOOMERANG_LAZY_STATUS_HOLDER
+// The article unit itself uses the class template's holder (instantiated on use, which places its destructor after the
+// transition builder's), with the size-word vector constructor.
+SO_DECLARE_STATUS_PROC_VECTOR(4, (s32));
+#else
 WN_STATUS_PROC_VECTOR_ARG_CTOR(4);
+#endif
 
 // The parameter block of the boomerang (14 float and 7 int parameters, ids 4000.. and 24000..).
 // HYPOTHESIS: meanings; the layout follows the pointer table the constructor builds.

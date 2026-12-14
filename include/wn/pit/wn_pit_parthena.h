@@ -42,6 +42,18 @@ public:
     virtual ~wnPitParthenaParamAccesser() { }
 };
 
+// The pool of ten Ikarus articles under the template names of the original (wn/wn_article_pool_lazy.h; the RTTI names
+// soArticleMediatorImpl<soTypeList<soInstancePoolInfo<wnPitIkarus, 10, wnInstanceHolder, soIntToType<0>>, ...>, ...,
+// soKindInfoGeneric<2, 126>, soTypeListNullType> and its pool levels are in the unit's data).
+class wnPitParthena;
+FT_DOL_ARRAY_VECTOR(soArticle*, 1);
+#ifdef WN_PIT_PARTHENA_LAZY_POOLS
+#include <wn/wn_article_pool_lazy.h>
+WN_ARTICLE_POOL_LAZY(wnPitParthena, wnPitIkarus, 10, wnPitParthena, 126);
+#ifdef WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE // the fighter unit expands the pool teardown (wn/wn_article_pool_lazy.h)
+inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 1, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+#endif
+#else
 // HYPOTHESIS: source wrapper name for soArticleMediatorImpl<soTypeList<soInstancePoolInfo<wnPitIkarus, 10, wnInstanceHolder<...> > > >
 // (certain from the map names: ten Ikarus holders).
 typedef wnArticleHierarchy<wnPitIkarus, 10, soInstancePoolRoot> wnPitParthenaIkarusPool;
@@ -61,8 +73,8 @@ public:
     virtual s32 getActiveNum(soModuleAccesser*, s32 articleId);
     virtual bool isGeneratable(soModuleAccesser*, s32 articleId);
 };
-FT_DOL_ARRAY_VECTOR(soArticle*, 1);
 typedef wnArticleManageModuleBuilder<wnPitParthenaMediator, 1> wnPitParthenaArticleManageModuleBuilder;
+#endif
 
 // Module typedefs certain from the weak destructor map names: status <2, work <3,2,1>, 2>, motion <3, Impl, 0, 1>,
 // visibility <Impl, 1>, anim command sub <1,2,0,0, 1,3,0,0, 1,3,0,0, 1,3,0,0>; the null modules (ground, posture, hit,

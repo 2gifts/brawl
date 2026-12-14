@@ -28,6 +28,10 @@ public:
 
 // The cape follows Mario without its own movement energies. Keep the selection
 // specific to this config so the fighter can own other article types as well.
+// The article unit itself (WN_MARIO_MANTLE_GENERIC_BUILDER) instantiates the class template with
+// WN_WEAPON_NO_COMMON_ENERGIES, the same class: as a template its teardown tree is emitted from the top (wnWeaponBuilder
+// first), as in the original.
+#ifndef WN_MARIO_MANTLE_GENERIC_BUILDER
 template <>
 class wnWeaponBuilder<wnMarioMantleModuleAccesserBuildConfig> : public Weapon {
 protected:
@@ -43,6 +47,7 @@ public:
     virtual ~wnWeaponBuilder() { }
     virtual void deactivateDescendantForce() { wnDeactivateArticleDescendants(m_modules.m_generateArticleBuilder); }
 };
+#endif
 
 class wnMarioMantle : public wnWeaponBuilder<wnMarioMantleModuleAccesserBuildConfig> {
 public:

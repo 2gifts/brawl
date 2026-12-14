@@ -59,8 +59,9 @@ public:
     virtual void createObj();
     virtual void update(float deltaFrame);
     virtual void notifyEventInfoGo();
-    virtual bool isBamperVector() { return true; }
+    // The order of these two declarations decides the order the weak bodies are emitted in (the vtable slots come from the base).
     virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x14000496); }
+    virtual bool isBamperVector() { return true; }
 
     virtual void createObjBg(int index);
     virtual void createObjAshiba(int index);

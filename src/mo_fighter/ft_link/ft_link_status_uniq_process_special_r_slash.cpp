@@ -6,7 +6,7 @@ class soModuleAccesser;
 
 class ftLinkStatusUniqProcessSpecialRSlash : public soStatusUniqProcess {
 public:
-    virtual ~ftLinkStatusUniqProcessSpecialRSlash() { }
+    virtual ~ftLinkStatusUniqProcessSpecialRSlash();
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
 };
@@ -27,6 +27,8 @@ void soStatusUniqProcess::execFixPosCounter(soModuleAccesser*) {}
 void soStatusUniqProcess::execMapCorrection(soModuleAccesser*) {}
 void soStatusUniqProcess::execStop(soModuleAccesser*) {}
 void soStatusUniqProcess::exitStatus(soModuleAccesser*, int) {}
+// The destructor sits between the shared defaults (as in ft_gamewatch_status_uniq_process_special_s.cpp).
+ftLinkStatusUniqProcessSpecialRSlash::~ftLinkStatusUniqProcessSpecialRSlash() { }
 void soStatusUniqProcess::execStatus(soModuleAccesser*) {}
 
 ftLinkStatusUniqProcessSpecialRSlash g_ftLinkStatusUniqProcessSpecialRSlash;

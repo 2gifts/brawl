@@ -825,10 +825,19 @@ public:
 
 
 // Team of an article: the team number from the build data, both team views are plain soTeamImpl.
+#ifdef WN_TEAM_MODULE_BUILDER_PARTIAL
+// BYTES: as a partial specialization its members are instantiated on use, which places the out-of-line soTeamImpl
+// constructor and destructor after the posture builder's teardown (boomerang order).
+template <class T>
+class soTeamModuleBuilder<soTeamModuleBuildConfig<T, soTeamModuleImpl> > {
+    T m_team;
+    T m_teamIndirect;
+#else
 template <>
 class soTeamModuleBuilder<soTeamModuleBuildConfig<soTeamImpl, soTeamModuleImpl> > {
     soTeamImpl m_team;
     soTeamImpl m_teamIndirect;
+#endif
     soTeamModuleImpl m_module;
 public:
     soTeamModuleBuilder(s32 team, soModuleAccesser* acc)

@@ -122,11 +122,11 @@ void stPirates::createObj() {
     createObjCannon(15);
     createObjBomb(16);
     createObjAground(17);
-    createObjShip(18);
-    createObjShipRipple(19);
+    createObjLionKing(18);
+    createObjSling(19);
     createObjRain(20);
-    createObjLionKing(21);
-    createObjSling(22);
+    createObjShip(21);
+    createObjShipRipple(22);
     createObjDrop(23);
     createObjDrop(24);
     createObjDrop(25);
@@ -182,17 +182,17 @@ void stPirates::createObjEnkei(int index) {
     switch (index) {
     case 3:
         ground = grPiratesEnkei::create(7, "StgPirates00Ea", "grPiratesCloud1");
-        angleDelta = -1.15f;
+        angleDelta = -0.01875f;
         work = mtx(5);
         break;
     case 2:
         ground = grPiratesEnkei::create(8, "StgPirates00Eb", "grPiratesCloud2");
-        angleDelta = -1.0083333f;
+        angleDelta = -0.008333334f;
         work = mtx(5);
         break;
     case 4:
         ground = grPiratesEnkei::create(9, "StgPirates00Ec", "grPiratesIsland");
-        angleDelta = -1.15f;
+        angleDelta = -0.01875f;
         work = mtx(5);
         break;
     }
@@ -567,7 +567,7 @@ void stPirates::update(float deltaFrame) {
         m_sceneTimer += 480.0f;
     }
     if (m_isDevil == 1) {
-        setCameraLimitRange(-240.0f, 240.0f, 170.5f, -20.0f);
+        setCameraLimitRange(-240.0f, 240.0f, 170.0f, -20.0f);
     } else {
         resetCameraLimitRange();
     }
@@ -944,10 +944,7 @@ void stPirates::updateEventBomb(float deltaFrame) {
                 Vec3f normal;
                 float width = m_posLimit[1].m_x - m_posLimit[0].m_x;
                 Vec3f seaPos = mtx(6)->getTranslation();
-                float rnd = randf();
-                float full = 0.7f * width;
-                float half = 0.35f * width;
-                start.m_x = -half + full * rnd;
+                start.m_x = -(width * 0.35f) + (0.7f * width) * randf();
                 if (start.m_x > -40.0f && start.m_x < 40.0f) {
                     start.m_y = 20.0f;
                 } else {
@@ -958,8 +955,7 @@ void stPirates::updateEventBomb(float deltaFrame) {
                 dir.m_y = -500.0f;
                 dir.m_z = 0.0f;
                 if (!stRayCheck(&start, &dir, &hit, &normal, true, NULL, false, 1) || normal.m_y <= 0.0f) {
-                    unk5D4.m_x = start.m_x;
-                    unk5D4.m_y = start.m_y;
+                    unk5D4 = start;
                     unk5D4.m_y = seaPos.m_y;
                     unk5D4.m_z = 0.0f;
                 } else {

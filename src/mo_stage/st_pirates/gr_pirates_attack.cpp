@@ -1,4 +1,5 @@
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
+#define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #include <gr/gr_calc_world_callback.h>
 #include <st_pirates/gr_pirates_attack.h>

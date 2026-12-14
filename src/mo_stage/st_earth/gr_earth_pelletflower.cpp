@@ -1,3 +1,7 @@
+#define YK_STAGE_GETINPUT_EXTERN // BYTES: the unit calls the first definer's weak StageObject::getInput (and its destructor-chain node) instead of defining one; opt-in, see so/stageobject.h
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
+#define SO_ARRAY_VECTOR_STAGE_ORDER // BYTES: ... in the order the stage RELs emit them, see so_array.h
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL (see so_damage_transactor_actor.h)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
@@ -15,9 +19,21 @@
 #include <types.h>
 #include <yk/yk_normal.h>
 
+// MATCH-ONLY: the original completes soArrayVector<soCollisionHitPart, 2> before the grEarthPelletFlower class (its vtable and RTTI come
+// out after the ground's); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
+enum { kHitPartsBeforeStage = sizeof(soArrayVector<soCollisionHitPart, 2>) };
 #include <st_earth/gr_earth.h>
 #include <st_earth/gr_earth_anim.h>
 #include <st_earth/gr_earth_hit.h>
+
+grEarthPelletFlower* grEarthPelletFlower::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grEarthPelletFlower* ground = new (Heaps::StageInstance) grEarthPelletFlower(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grEarthPelletFlower::grEarthPelletFlower(const char* taskName) : grEarth(taskName), m_snd() {
     m_motion = 6;
@@ -37,15 +53,6 @@ grEarthPelletFlower::grEarthPelletFlower(const char* taskName) : grEarth(taskNam
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     callback->m_nodeCallbackDatas[0].m_flags |= 2;
-}
-
-grEarthPelletFlower* grEarthPelletFlower::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grEarthPelletFlower* ground = new (Heaps::StageInstance) grEarthPelletFlower(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grEarthPelletFlower::~grEarthPelletFlower() {

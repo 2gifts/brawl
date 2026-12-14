@@ -116,7 +116,7 @@ void ftLinkKineticTransactor::changeKineticSub1(void* pools, Vec2f* prevSpeed, s
     objective = ftLinkStatusUniqProcessFinalDash::getObjectivePos(moduleAccesser);
     Vec3f diff;
     diff = objective - posture.getPos();
-    if (diff.length() > 1.0f) {
+    if (diff.length() > FLT_EPSILON) { // the native constant is FLT_EPSILON (relocated rodata), not 1.0f
         diff.normalize();
         Vec3fScale(&diff, &diff, soValueAccesser::getConstantFloat(moduleAccesser, 0xFAE, 0));
     }

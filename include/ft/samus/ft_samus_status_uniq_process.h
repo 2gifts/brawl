@@ -161,6 +161,11 @@ struct ftSamusSpecialSStatus {
 // Screw Attack.
 class ftSamusStatusUniqProcessSpecialHi : public soStatusUniqProcess {
 public:
+#ifdef FT_SAMUS_SPECIAL_HI_EXPLICIT_CTOR
+    // BYTES: the explicit constructor makes the original emit soStatusUniqProcess's overridden virtual copies ahead of the
+    // static initializer (opt-in: the unit that owns those copies).
+    ftSamusStatusUniqProcessSpecialHi() { }
+#endif
     virtual ~ftSamusStatusUniqProcessSpecialHi() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int);

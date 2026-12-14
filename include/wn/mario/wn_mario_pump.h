@@ -25,6 +25,16 @@ public:
     virtual ~wnMarioPumpParamAccesser() { }
 };
 
+// The pool of twelve water articles of the F.L.U.D.D. under the template names of the original (wn/wn_article_pool_lazy.h).
+class wnMarioPump;
+#ifdef WN_MARIO_PUMP_LAZY_POOLS
+#include <wn/wn_article_pool_lazy.h>
+FT_DOL_ARRAY_VECTOR(soArticle*, 1);
+WN_ARTICLE_POOL_LAZY(wnMarioPump, wnMarioPumpWater, 12, wnMarioPump, 2);
+#ifdef WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE // the fighter unit expands the pool teardown (wn/wn_article_pool_lazy.h)
+inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 1, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+#endif
+#else
 // HYPOTHESIS: source wrapper names. The native mediator owns one pool of 12 water articles.
 typedef wnArticleHierarchy<wnMarioPumpWater, 12, soInstancePoolRoot> wnMarioPumpWaterPool;
 class wnMarioPumpMediator : public soArticleMediator {
@@ -45,6 +55,7 @@ public:
 };
 FT_DOL_ARRAY_VECTOR(soArticle*, 1);
 typedef wnArticleManageModuleBuilder<wnMarioPumpMediator, 1> wnMarioPumpArticleManageModuleBuilder;
+#endif
 
 // The null kinetic selection follows this status module without the tail word
 // used by the status builders that precede an owned kinetic module.
@@ -59,7 +70,14 @@ class soStatusModuleBuilder<wnMarioPumpStatusBuildConfig> {
     soArrayQueueImpl<soArrayVector<s32, 1> > m_requests;
     soStatusModuleImpl m_module;
 public:
+#ifdef WN_MARIO_PUMP_LAZY_POOLS
+    // BYTES: a member template, so that its constants (the queue's initial value) are emitted when the article constructor
+    // expands it, not when this class is parsed.
+    template <class StatusData>
+    soStatusModuleBuilder(soModuleAccesser* acc, const StatusData* data, void* preCheck) :
+#else
     soStatusModuleBuilder(soModuleAccesser* acc, const soStatusData* data, void* preCheck) :
+#endif
         m_statusTable(data, 3), m_generalWork(), m_transition(), m_processes(), m_requests(-1),
         m_module(acc, &m_statusTable, m_processes.get(), m_generalWork.getModule(), m_transition.getModule(), &m_requests,
                  preCheck, 3, 1) { }
@@ -92,6 +110,9 @@ public:
 
 // F.L.U.D.D. follows Mario and owns no movement energies. Keep this specialization
 // local to its config so the water articles in the same unit retain their energies.
+// The pump unit itself is built without the common energies (WN_WEAPON_NO_COMMON_ENERGIES): there the generic template
+// gives this layout, with its members instantiated at the end of the unit as in the original.
+#ifndef WN_WEAPON_NO_COMMON_ENERGIES
 template <>
 class wnWeaponBuilder<wnMarioPumpModuleAccesserBuildConfig> : public Weapon {
 protected:
@@ -99,14 +120,23 @@ protected:
     // HYPOTHESIS: trailing alignment of the animation-command storage, as in the no-common-energies builder.
     u32 m_modulesPad;
 public:
+#ifdef WN_MARIO_PUMP_LAZY_POOLS
+    // BYTES: a member template, as the other weapon builders: its body (the module builders and their constants) is only
+    // instantiated by the article constructor, after the name string of that constructor.
+    template <class BuildData>
+    wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const BuildData& bd,
+                    bool weaponFlag = true) :
+#else
     wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd,
                     bool weaponFlag = true) :
+#endif
         Weapon(name, bd.m_kind, bd.m_data, articleId, &info, m_modules.getModuleAccesser(), weaponFlag), m_modules(this, bd) {
         Weapon::initialize();
     }
     virtual ~wnWeaponBuilder() { }
     virtual void deactivateDescendantForce() { wnDeactivateArticleDescendants(m_modules.m_generateArticleBuilder); }
 };
+#endif
 
 class wnMarioPump : public wnWeaponBuilder<wnMarioPumpModuleAccesserBuildConfig> {
     const wnMarioPumpParam* m_param;

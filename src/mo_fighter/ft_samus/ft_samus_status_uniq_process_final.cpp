@@ -134,6 +134,8 @@ void ftSamusStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser)
     }
 }
 
+static float absValue(float value) { return __fabsf(value); }
+
 void ftSamusStatusUniqProcessFinal::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
     int statusKind = moduleAccesser->getStatusModule().getStatusKind();
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
@@ -221,6 +223,5 @@ void ftSamusStatusUniqProcessFinal::exitStatus(soModuleAccesser* moduleAccesser,
     }
 }
 
-static float absValue(float value) { return __fabsf(value); }
 
 ftSamusStatusUniqProcessFinal g_ftSamusStatusUniqProcessFinal;

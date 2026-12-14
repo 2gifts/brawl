@@ -1,12 +1,29 @@
 #define IP_INPUT_BUTTON_RAW
 #define IP_NULL_STICK_ZERO_FIELDS // BYTES: native IpNull::getStick* store the two zero fields inline (Vec2f ctor is out of line here)
 #define WN_WEAPON_BUILDER
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE // BYTES: this article owns the weak copy of the empty accesser base destructor (as wn_diddy_barrel.cpp)
+#define FT_LINK_BOOMERANG_DTOR_EXTERNAL // the destructor is defined out of line here, after the constructor
 #define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_TEAM_MODULE_BUILDER_PARTIAL // the team builder is instantiated on use (wn/wn_module_accesser_builder.h)
+#define WN_BOOMERANG_LAZY_STATUS_HOLDER
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_ARTICLE_LOG_HELPER_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED // weak copies of the energy updates come out in reverse (as wn_pit_parthena.cpp)
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
 #define FT_REL_LINK_EXTERN
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
+// BYTES: the weak virtuals of the builder parts come out in reverse order of class definition; the original defines
+// these six in this order, ahead of the builder headers.
+#include <so/team/so_team_impl.h>
+#include <ip/ip_null.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/link/wn_link_boomerang.h>
 #include <wn/wn_activate_desc.h>
@@ -34,6 +51,9 @@ wnLinkBoomerang::wnLinkBoomerang(s32 articleId, const wnArticleBuildInfo& info, 
     m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 4);
     Weapon::deactivate(false);
 }
+
+// Out of line: its inline callees (the module builder teardowns) are emitted right before it, after the constructor.
+wnLinkBoomerang::~wnLinkBoomerang() { }
 
 void wnLinkBoomerang::activate(int founderTaskId, int resourceId, int team) {
     Vec3f position(0.0f, 0.0f, 0.0f);
@@ -213,8 +233,3 @@ bool wnLinkBoomerang::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, 
     }
     return false;
 }
-
-// BYTES: the native unit carries a weak out-of-line copy of the base accesser destructor.
-#pragma dont_inline on
-soParamAccesser::~soParamAccesser() { }
-#pragma dont_inline off

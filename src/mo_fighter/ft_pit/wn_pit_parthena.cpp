@@ -4,6 +4,9 @@
 #define MT_VEC3F_ASSIGN_NOINLINE // BYTES: updateNodeSRT calls the out-of-line __as__5Vec3f; activate copies through the desc ctor
 #ifdef WN_PIT_IKARUS_FULL_BUILDER
 #define FT_POOL_ROOT_NONPOLYMORPHIC
+#define WN_PIT_PARTHENA_LAZY_POOLS // the pool and mediator under the original template names (wn/wn_article_pool_lazy.h)
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED // the weak null mediator updates come out in reverse (so/kinetic/so_kinetic_mediator_null.h)
+#define WN_ARTICLE_POOL_LAZY_OWN_POOL // the generic kinetic mediator's pool level has no search (wn/wn_article_pool_lazy.h)
 #define WN_WEAPON_BUILDER
 // BYTES: the two-status uniq-process vector is built with its size argument (li r4, 0), as in wn_pit_ikarus.cpp.
 #define WN_STATUS_PROC_VECTOR2_DEFAULT_CTOR
@@ -13,7 +16,12 @@
 #define FT_REL_LINK_EXTERN
 #define MT_VEC3F_CTOR_NOINLINE
 #define WN_KINETIC_GENERIC_BUILDER
+// HYPOTHESIS: ft_builder_transition.h declares a 3-parameter soLineHierarchy (the transition term pools); the pool
+// hierarchy of the mediator needs the 5-parameter one under the same name (wn/wn_article_pool_lazy.h), so the builders
+// see it renamed (as in wn_mario_pump.cpp).
+#define soLineHierarchy soLineHierarchyOfArrayPool
 #include <wn/wn_module_accesser_builder.h>
+#undef soLineHierarchy
 WN_STATUS_PROC_VECTOR_ARG_CTOR(2);
 #endif
 #include <types.h>
@@ -26,6 +34,21 @@ WN_STATUS_PROC_VECTOR_ARG_CTOR(2);
 #include <so/team/so_team.h>
 
 #ifdef WN_PIT_IKARUS_FULL_BUILDER
+#pragma dont_inline on
+// The holder teardown (its weak copy calls the article destructor out of line).
+template <> inline wnInstanceHolder<wnPitIkarus, wnPitParthenaKindInfo, soIntToType<0> >::~wnInstanceHolder() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 1, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 2, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 3, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 4, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 5, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 6, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 7, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 8, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 9, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnPitIkarus, 10, wnInstanceHolder, soIntToType<0> >, wnPitParthenaKindInfo>::~soInstancePoolSub() { }
+#pragma dont_inline off
+
 wnPitParthena::wnPitParthena(s32 articleId, const wnArticleBuildInfo& info, const wnPitParthenaData* data) :
     wnWeaponBuilder<wnPitParthenaModuleAccesserBuildConfig>(
         "PitParthena", articleId, info,
@@ -65,56 +88,20 @@ struct wnPitIkarusDataArgs {
 
 // One pooled Ikarus (map: wnInstanceHolder<wnPitIkarus, soKindInfoGeneric<2, 126>, soIntToType<0> > ctor): built with the
 // owner's kind info and heap module and Pit's Ikarus weapon data.
+
 template <>
-wnArticleHolder<wnPitIkarus>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
+inline wnInstanceHolder<wnPitIkarus, wnPitParthenaKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(0, wnPitIkarusArgs(ownerView(acc)->kindInfo, &acc->getHeapModule()).info,
                static_cast<const wnPitIkarusData*>(fn_27_149194(
                    &g_ftCommonDataAccesser, ownerSubKind(acc), &wnPitIkarusDataArgs().resourceGroup))) { }
-
-#pragma dont_inline on
-template <class W> wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N> wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnPitIkarus>::~wnArticleHolder();
-template wnArticleSubPool<wnPitIkarus, 1>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 2>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 3>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 4>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 5>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 6>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 7>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 8>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 9>::~wnArticleSubPool();
-template wnArticleSubPool<wnPitIkarus, 10>::~wnArticleSubPool();
-template <class M> wnSelectedArticleMediator<M>::~wnSelectedArticleMediator() { }
-template <class M, int N> wnArticleManageModuleBuilder<M, N>::~wnArticleManageModuleBuilder() { }
-template wnSelectedArticleMediator<wnPitParthenaMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<wnPitParthenaMediator, 1>::~wnArticleManageModuleBuilder();
-template wnPitIkarus* wnArticleSubPool<wnPitIkarus, 10>::getInstanceAt(s32);
-#pragma dont_inline off
 #endif
-
-bool wnPitParthena::activeArticle(wnPitIkarus* weapon, soModuleAccesser* acc) {
-    Vec3f position = acc->getPostureModule().getPos();
-    float radius = soValueAccesser::getConstantFloat(acc, 4001, 0);
-    float angle = 6.2831855f * randf();
-    position.m_x = radius * (float)cos(angle);
-    position.m_y = radius * (float)sin(angle);
-    position.m_z *= soValueAccesser::getConstantFloat(acc, 4002, 0);
-    soTeamModule& team = acc->getTeamModule();
-    soResourceModule& resources = acc->getResourceModule();
-    u32 founderTaskId = acc->getStageObject().m_taskId;
-    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getBinResId(),
-                     team.getTeam()->getNo(), position, angle,
-                     acc->getWorkManageModule().getFloat(0x11000001));
-    return false;
-}
 
 // HYPOTHESIS: the army appears at kirifuda point 6 of the stage, scaled by the kirifuda scale of that point.
 void wnPitParthena::activate(int founderTaskId, int resourceId, int team, float scale) {
     Vec3f position;
     g_Stage->getKirifudaPos(&position, 6);
     // HYPOTHESIS: the original descriptor ctor leaves unk38/unk3C to the caller (they are stored after the flags).
-    wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, position, 1.0f, team, 0, 0, 0, 0,
+    wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, position, 0.0f, team, 0, 0, 0, 0,
                         0x35F, 0);
     desc.flagsHigh = 1;
     desc.flagsMidHigh = 0;
@@ -134,6 +121,22 @@ void wnPitParthena::activate(int founderTaskId, int resourceId, int team, float 
     m_moduleAccesser->getStatusModule().changeStatusForce(0, m_moduleAccesser);
 }
 
+bool wnPitParthena::activeArticle(wnPitIkarus* weapon, soModuleAccesser* acc) {
+    Vec3f position = acc->getPostureModule().getPos();
+    float radius = soValueAccesser::getConstantFloat(acc, 4001, 0);
+    float angle = 6.2831855f * randf();
+    position.m_x = radius * (float)cos(angle);
+    position.m_y = radius * (float)sin(angle);
+    position.m_z *= soValueAccesser::getConstantFloat(acc, 4002, 0);
+    soTeamModule& team = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    u32 founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getBinResId(),
+                     team.getTeam()->getNo(), position, angle,
+                     acc->getWorkManageModule().getFloat(0x11000001));
+    return false;
+}
+
 void wnPitParthena::updateNodeSRT() {
     soModuleAccesser* acc = m_moduleAccesser;
     float value = acc->getPostureModule().getScale();
@@ -147,57 +150,3 @@ void wnPitParthena::updateNodeSRT() {
     rotation = acc->getPostureModule().getRot(0);
     acc->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
 }
-
-#ifdef WN_PIT_IKARUS_FULL_BUILDER
-// The pool activates the Ikarus through its owner.
-struct wnPitParthenaActivator {
-    static bool activate(wnPitIkarus* weapon, soModuleAccesser* acc) { return wnPitParthena::activeArticle(weapon, acc); }
-};
-
-soArticle* wnPitParthenaMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<wnPitParthenaActivator>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-bool wnPitParthenaMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnPitIkarus, 10, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(false)
-    default: return false;
-    }
-}
-s32 wnPitParthenaMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnPitIkarus, 10, soInstancePoolRoot>, wnArticleSlotCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-s32 wnPitParthenaMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(10, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-bool wnPitParthenaMediator::shoot(soModuleAccesser*, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnPitIkarus>(article, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(true)
-    default: return false;
-    }
-}
-void wnPitParthenaMediator::deactivate() {
-    for (s32 i = 0; i < 10; ++i) {
-        if (!static_cast<soArticle&>(*m_pools.getSub().getInstanceAt(i)).setDeactivateDescendant()) return;
-    }
-}
-s32 wnPitParthenaMediator::getMediateNum() { return 1; }
-void wnPitParthenaMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-#endif
-
-// TODO(link): even with the wn_ness_pk_fire header prelude (tried outside the tree), MWCC emits this unit's
-// switch jumptables ahead of the vtables in .data, while the original keeps them at the end of the unit's .data.
-// The 4-byte -1 word and the name string also come out in a different order.

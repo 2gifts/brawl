@@ -15,12 +15,6 @@
 inline soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rate, u8 a, u8 b, bool c, u8 d) :
     m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) {}
 
-// BYTES: weak copy of the Normal energy setter that the originals call out of line.
-void soKineticEnergyNormal::setStableSpeed(Vec2f* speed) {
-    m_speedTarget.m_x = speed->m_x;
-    m_speedTarget.m_y = speed->m_y;
-}
-
 // Switches the four basic energies (motion, gravity, controller, stop) off.
 static void unableKinetics(soModuleAccesser* moduleAccesser) __attribute__((never_inline));
 static void unableKinetics(soModuleAccesser* moduleAccesser) {
@@ -66,7 +60,7 @@ static void initCommon(soModuleAccesser* moduleAccesser) {
             float startFrame;
             if (moduleAccesser->getStatusModule().getPrevStatusKind(0) == 0x12) {
                 work.onFlag(ftSamusWork::SpecialLw_GoAir);
-                startFrame = 20.0f;
+                startFrame = 3.0f;
             } else {
                 startFrame = 0.0f;
             }
@@ -89,6 +83,12 @@ static void initCommon(soModuleAccesser* moduleAccesser) {
         gravity.resetEnergy(0, Vec2f(0.0f, sumSpeed.m_y), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
         gravity.enable();
     }
+}
+
+// BYTES: weak copy of the Normal energy setter that the originals call out of line.
+void soKineticEnergyNormal::setStableSpeed(Vec2f* speed) {
+    m_speedTarget.m_x = speed->m_x;
+    m_speedTarget.m_y = speed->m_y;
 }
 
 void ftSamusStatusUniqProcessSpecialGroundLw::initStatus(soModuleAccesser* moduleAccesser) {

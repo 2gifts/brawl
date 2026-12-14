@@ -7,6 +7,11 @@
 
 class ftWarioStatusUniqProcessSpecialS : public soStatusUniqProcess {
 public:
+#ifdef FT_WARIO_SPECIAL_S_EXPLICIT_CTOR
+    // BYTES: the explicit constructor makes the original emit soStatusUniqProcess's overridden virtual copies ahead of the
+    // static initializer (opt-in: the unit that owns those copies).
+    ftWarioStatusUniqProcessSpecialS() { }
+#endif
     virtual ~ftWarioStatusUniqProcessSpecialS() {}
     virtual void initStatus(soModuleAccesser*);
 };

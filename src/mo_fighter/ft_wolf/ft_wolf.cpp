@@ -4,9 +4,10 @@
 // ~ftWolf gives that order now; FT_BUILDER_HELPERS_WEAK makes the builder helpers weak copies inside it), then the
 // builder constructors, the members and the vtables' weak copies (the ExtendParam accesser first; HYPOTHESIS: its setup and
 // destructor call the Ex copies, which the original emits right after each). Still before the constructor here: the
-// soAnimCmdEventObserver destructor (the observer keeper of ft_builder_noinline.h), the soStatusModuleImpl
-// destructor, getValueVariation and the Ex copies; still out of place: the transition and article pool teardown and
-// the pools' getInstanceAt copies.
+// soAnimCmdEventObserver destructor (the observer keeper of ft_builder_noinline.h), getValueVariation and the Ex
+// copies; still out of place: the transition and article pool teardown and the pools' getInstanceAt copies. The article
+// teardown order needs the article manage builder in its class (WN_ARTICLE_MANAGE_BUILDER_IN_CLASS, wn/wn_article_pool.h,
+// pending a landing) and the teardown helpers as weak copies (FT_TEARDOWN_DTORS_WEAK, pending a landing).
 // See the TODO at the top of ft_fox.cpp (the same source).
 #define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
 // BYTES: the trail's vector (soArrayVector<ftWolf::PostureInfo, 4>) lives in sora_melee: its constructor, destructor
@@ -89,7 +90,7 @@ inline soDamageEventObserver::~soDamageEventObserver() { }
 template soArrayVector<s32, 8>::~soArrayVector();
 #endif
 #pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
 
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
@@ -170,16 +171,16 @@ ftWolf::ftWolf(s32 entryId,
     getPhysicsModule(m_moduleAccesser).unk6C(0x14);
 }
 
-void ftWolf::processUpdate() {
-    Fighter::processUpdate();
-    unk1CC89 = 0;
-    unk1CC88 = 0;
-}
-
 // The trail of positions is emptied when a stock starts.
 void ftWolf::onStart(int param) {
     m_postureTrail.getArray()->clear();
     Fighter::onStart(param);
+}
+
+void ftWolf::processUpdate() {
+    Fighter::processUpdate();
+    unk1CC89 = 0;
+    unk1CC88 = 0;
 }
 
 // While the Phantasm is running (status 0x113) the fighter records its position and rotation every frame (not during a hit pause
@@ -197,6 +198,52 @@ void ftWolf::processFixPosition() {
         }
         m_postureTrail.getArray()->unshift(sample);
     }
+}
+
+// ---- the activators of the articles ---------------------------------------------------------------------------------
+
+// The blaster article starts through the transactor with the model and the texture resource of the fighter.
+bool ftWolf::activeArticle(wnWolfBlaster* weapon, soModuleAccesser* acc) {
+    soResourceModule& resources = acc->getResourceModule();
+    u32 texResId = resources.getResourceIdAccesser()->getTexResId();
+    u32 mdlResId = resources.getResourceIdAccesser()->getMdlResId();
+    return ftWolfTransactor::getInstance()->activeArticle1(weapon, acc, mdlResId, texResId, true, false);
+}
+
+// BYTES: the native function addresses the local static's guard, object and destructor registration separately
+// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
+// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
+#pragma pool_data off
+ftWolfTransactor* ftWolfTransactor::getInstance() {
+    static ftWolfTransactor instance;
+    return &instance;
+}
+#pragma pool_data reset
+
+// The Phantasm afterimage: it starts with the situation and facing of the fighter and a flag that tells it whether an earlier
+// afterimage already ran (the work int 0x20000003 counts them).
+bool ftWolf::activeArticle1(wnWolfIllusion* weapon, soModuleAccesser* acc) {
+    int count = acc->getWorkManageModule().getInt(0x20000003);
+    bool followUp = count != 0 ? true : false;
+    soSituationModule& situation = acc->getSituationModule();
+    soTeamModule& teamModule = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    int founderTaskId = acc->getStageObject().m_taskId;
+    float lr = acc->getPostureModule().getLr();
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), teamModule.getTeam()->getNo(), situation.getKind(), lr, followUp);
+    acc->getWorkManageModule().setInt(count + 1, 0x20000003);
+    return false;
+}
+
+// The Landmaster of the Final Smash: it starts at the fighter and takes it along (link 6).
+bool ftWolf::activeArticle2(wnFoxLandMaster* weapon, soModuleAccesser* acc) {
+    soPostureModule* const posture = &acc->getPostureModule();
+    soTeamModule& teamModule = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    int founderTaskId = wnOwnerTaskId(&acc->getStageObject());
+    weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(), teamModule.getTeam()->getNo(), &posture->getPos(), posture->getLr(), soValueAccesser::getConstantFloat(acc, 0xdb2, 0), 0x1f);
+    acc->getLinkModule().link(6, weapon->m_taskId);
+    return true;
 }
 
 // HYPOTHESIS: the view of the link events this fighter answers: the kind, a flag, and for the trail query (0x455) the index of
@@ -520,53 +567,6 @@ bool ftWolfArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
     default: return false;
     }
 }
-
-// BYTES: the native function addresses the local static's guard, object and destructor registration separately
-// instead of from one pooled BSS base. The setting is per function: unit-wide it breaks the pooled constructor and
-// __sinit, and an in-class inline definition makes the static weak and moves it to the end of .bss.
-#pragma pool_data off
-ftWolfTransactor* ftWolfTransactor::getInstance() {
-    static ftWolfTransactor instance;
-    return &instance;
-}
-#pragma pool_data reset
-
-// ---- the activators of the articles ---------------------------------------------------------------------------------
-
-// The blaster article starts through the transactor with the model and the texture resource of the fighter.
-bool ftWolf::activeArticle(wnWolfBlaster* weapon, soModuleAccesser* acc) {
-    soResourceModule& resources = acc->getResourceModule();
-    u32 texResId = resources.getResourceIdAccesser()->getTexResId();
-    u32 mdlResId = resources.getResourceIdAccesser()->getMdlResId();
-    return ftWolfTransactor::getInstance()->activeArticle1(weapon, acc, mdlResId, texResId, true, false);
-}
-
-// The Phantasm afterimage: it starts with the situation and facing of the fighter and a flag that tells it whether an earlier
-// afterimage already ran (the work int 0x20000003 counts them).
-bool ftWolf::activeArticle1(wnWolfIllusion* weapon, soModuleAccesser* acc) {
-    int count = acc->getWorkManageModule().getInt(0x20000003);
-    bool followUp = count != 0 ? true : false;
-    soSituationModule& situation = acc->getSituationModule();
-    soTeamModule& teamModule = acc->getTeamModule();
-    soResourceModule& resources = acc->getResourceModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    float lr = acc->getPostureModule().getLr();
-    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), teamModule.getTeam()->getNo(), situation.getKind(), lr, followUp);
-    acc->getWorkManageModule().setInt(count + 1, 0x20000003);
-    return false;
-}
-
-// The Landmaster of the Final Smash: it starts at the fighter and takes it along (link 6).
-bool ftWolf::activeArticle2(wnFoxLandMaster* weapon, soModuleAccesser* acc) {
-    soPostureModule* const posture = &acc->getPostureModule();
-    soTeamModule& teamModule = acc->getTeamModule();
-    soResourceModule& resources = acc->getResourceModule();
-    int founderTaskId = wnOwnerTaskId(&acc->getStageObject());
-    weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(), teamModule.getTeam()->getNo(), &posture->getPos(), posture->getLr(), soValueAccesser::getConstantFloat(acc, 0xdb2, 0), 0x1f);
-    acc->getLinkModule().link(6, weapon->m_taskId);
-    return true;
-}
-
 
 
 #pragma dont_inline on

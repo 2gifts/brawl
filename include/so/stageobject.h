@@ -75,7 +75,7 @@ public:
     // TODO: Verify params?
     virtual void updatePosture(bool);
     virtual void processFixPositionPreAnimCmd();
-#if defined(YK_STAGE_FULL) || defined(WN_WEAPON_BUILDER)
+#if (defined(YK_STAGE_FULL) && !defined(YK_STAGE_GETINPUT_EXTERN)) || defined(WN_WEAPON_BUILDER) // YK_STAGE_GETINPUT_EXTERN (opt-in): a stage unit that is not the first definer of the weak getInput leaves it undefined
     virtual Input* getInput() {
         static IpNull sNullInput;
         return &sNullInput;

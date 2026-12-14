@@ -56,14 +56,14 @@ int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 // HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
 extern "C" {
 extern soStatusUniqProcess lbl_27_bss_73CC;
-extern soStatusUniqProcess lbl_93_bss_16C;
-extern soStatusUniqProcess lbl_93_bss_14C;
-extern soStatusUniqProcess lbl_93_bss_17C;
-extern soStatusUniqProcess lbl_93_bss_18C;
-extern soStatusUniqProcess lbl_93_bss_15C;
-extern soStatusUniqProcess lbl_93_bss_19C;
-extern soStatusUniqProcess lbl_93_bss_1AC;
-extern soStatusUniqProcess lbl_93_bss_1BC;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessSpecialBoomerang;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessSpecialRSlash;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessSpecialBomb;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessFinal;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessSpecialRSlashEnd;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessFinalDash;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessFinalCombo;
+extern soStatusUniqProcess g_ftToonLinkStatusUniqProcessWait;
 }
 
 ftToonLinkExtendParamAccesser g_ftToonLinkExtendParamAccesser;
@@ -84,16 +84,16 @@ ftToonLink::ftToonLink(s32 entryId,
     // Register the status processes in action order; entries without a process stay empty.
     soStatusUniqProcess* processes[10] = {0};
     processes[0] = &lbl_27_bss_73CC;
-    processes[1] = &lbl_93_bss_16C;
-    processes[2] = &lbl_93_bss_14C;
-    processes[3] = &lbl_93_bss_17C;
-    processes[4] = &lbl_93_bss_18C;
-    processes[6] = &lbl_93_bss_15C;
-    processes[8] = &lbl_93_bss_19C;
-    processes[9] = &lbl_93_bss_1AC;
+    processes[1] = &g_ftToonLinkStatusUniqProcessSpecialBoomerang;
+    processes[2] = &g_ftToonLinkStatusUniqProcessSpecialRSlash;
+    processes[3] = &g_ftToonLinkStatusUniqProcessSpecialBomb;
+    processes[4] = &g_ftToonLinkStatusUniqProcessFinal;
+    processes[6] = &g_ftToonLinkStatusUniqProcessSpecialRSlashEnd;
+    processes[8] = &g_ftToonLinkStatusUniqProcessFinalDash;
+    processes[9] = &g_ftToonLinkStatusUniqProcessFinalCombo;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 10);
-    m_moduleAccesser->getStatusModule().setUniqProc(0, &lbl_93_bss_1BC);
-    m_moduleAccesser->getStatusModule().setUniqProc(0x12, &lbl_93_bss_1BC);
+    m_moduleAccesser->getStatusModule().setUniqProc(0, &g_ftToonLinkStatusUniqProcessWait);
+    m_moduleAccesser->getStatusModule().setUniqProc(0x12, &g_ftToonLinkStatusUniqProcessWait);
     m_moduleAccesser->getCollisionShieldModule().add(&static_cast<ftToonLinkData*>(m_data)->shieldGroup, 1);
     m_moduleAccesser->getCollisionShieldModule().setTargetProperty(1, 1);
 }

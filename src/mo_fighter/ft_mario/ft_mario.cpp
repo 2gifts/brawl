@@ -1,3 +1,4 @@
+#define SO_TEAM_DTOR_WEAK // the unit owns the weak soTeam destructor that the team teardowns (and the cape) call
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define WN_STATUS_PROC_ARG_HOLDER_DTOR_NOINLINE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
@@ -6,6 +7,11 @@
 #define WN_WEAPON_BUILDER // The fighter owns complete article types.
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_MARIO_ARTICLE_POOLS
+// F.L.U.D.D.'s water pool under the original template names (wn/wn_article_pool_lazy.h): this unit owns its holder
+// teardown. The array chain keeps the name soLineHierarchy here, so the pool level takes another C++ name (not emitted).
+#define WN_MARIO_PUMP_LAZY_POOLS
+#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy
+#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
 #define FT_POOL_ROOT_NONPOLYMORPHIC // the pool root has no vptr (see ft/builder/ft_builder_kinetic.h)
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE // the instance manager base teardown is a call (so/so_instance_manager.h)
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE

@@ -1,6 +1,26 @@
 // Snake's Cypher Hang status: hang under the Cypher with the gravity and air control of the Cypher's parameters.
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define MT_VEC3F_CTOR_NOINLINE
+#define FT_KINETIC_ENERGY_CONTROLLER_LAST
+#include <types.h>
+
+class soModuleAccesser;
+
+#include <so/status/so_status_uniq_process.h>
+
+// BYTES: defined ahead of the other headers; vtables and RTTI come out in reverse order of class definition, and the
+// original has the kinetic energy RTTI ahead of this vtable.
+class ftSnakeStatusUniqProcessCypherHang : public soStatusUniqProcess {
+public:
+    // BYTES: the explicit constructor makes the original emit soStatusUniqProcess's overridden virtual copies ahead of the
+    // static initializer.
+    ftSnakeStatusUniqProcessCypherHang() { }
+    virtual ~ftSnakeStatusUniqProcessCypherHang() {}
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
+    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
+    virtual void execStatus(soModuleAccesser* moduleAccesser);
+};
+
 #include <ft/fighter.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_kinetic_energy.h>
@@ -10,14 +30,6 @@
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
 #include <wn/snake/wn_snake_cypher_data.h>
-
-class ftSnakeStatusUniqProcessCypherHang : public soStatusUniqProcess {
-public:
-    virtual ~ftSnakeStatusUniqProcessCypherHang() {}
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-};
 
 // The data lookup's out-parameter pair, as in ft_snake.cpp: the getter receives the second flag.
 struct ftSnakeArticleDataTag {

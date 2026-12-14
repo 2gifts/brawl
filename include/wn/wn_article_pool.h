@@ -20,7 +20,11 @@ struct soKindInfoGeneric { };
 template <class T, class KindInfo, class Id>
 class wnInstanceHolder {
 public:
+#ifdef WN_ARTICLE_MANAGE_BUILDER_IN_CLASS
+    virtual ~wnInstanceHolder() { }
+#else
     virtual ~wnInstanceHolder();
+#endif
 private:
     T m_instance;
 public:
@@ -427,7 +431,11 @@ class wnSelectedArticleMediator {
     Mediator m_mediator;
 public:
     wnSelectedArticleMediator(soModuleAccesser* acc) : m_mediator(acc) { }
+#ifdef WN_ARTICLE_MANAGE_BUILDER_IN_CLASS
+    ~wnSelectedArticleMediator() { }
+#else
     ~wnSelectedArticleMediator();
+#endif
     soArticleMediator* getMediator() { return &m_mediator; }
 };
 #endif
@@ -445,14 +453,20 @@ class wnArticleManageModuleBuilder {
 #endif
     soGenerateArticleManageModuleImpl m_module;
 public:
-#ifdef WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
+#if defined(WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE) && !defined(WN_ARTICLE_MANAGE_BUILDER_IN_CLASS)
     // The fighter builders call this constructor (the article units splice it in): it is defined in the fighter unit.
     wnArticleManageModuleBuilder(soModuleAccesser* acc);
 #else
     wnArticleManageModuleBuilder(soModuleAccesser* acc) :
         m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
 #endif
+#ifdef WN_ARTICLE_MANAGE_BUILDER_IN_CLASS
+    // WN_ARTICLE_MANAGE_BUILDER_IN_CLASS (opt-in, Falco): constructor and destructor in the class, so MWCC emits the
+    // teardown of the whole article tree inside the fighter builder's destructor tree (depth first), as the original does.
+    ~wnArticleManageModuleBuilder() { }
+#else
     ~wnArticleManageModuleBuilder();
+#endif
     void* getModule() { return &m_module; }
     soArticleMediator* getMediator() { return m_mediator.getMediator(); }
 };

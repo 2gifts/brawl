@@ -103,10 +103,6 @@ void wnLinkHookshot::activate(int founderTaskId, int resourceId, int team, float
     wnLassoGetAltStatus(m_moduleAccesser)->unkA4Int(6);
 }
 
-struct wnLinkHookshotActivator {
-    static bool activate(wnSimple* weapon, soModuleAccesser* acc) { return wnLinkHookshot::activeArticle(weapon, acc); }
-};
-
 bool wnLinkHookshot::activeArticle(wnSimple* article, soModuleAccesser* acc) {
     soResourceModule& resources = acc->getResourceModule();
     s32 founderTaskId = acc->getStageObject().m_taskId;
@@ -116,105 +112,5 @@ bool wnLinkHookshot::activeArticle(wnSimple* article, soModuleAccesser* acc) {
     return true;
 }
 
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-template <int S, int L>
-inline soArticle* soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::generateSlot(soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
-    soArticleDeactivateChecker checker;
-    wnSimple* weapon = m_pools.find(checker, soIntToType<0>());
-    if (weapon == NULL) {
-        weapon = static_cast<wnSimple*>(checker.getCandidate());
-        if (weapon == NULL) {
-            return wnGetNullArticle();
-        }
-        weapon->deactivateArticle();
-    }
-    if (wnLinkHookshotActivator::activate(weapon, acc) == true) {
-        return &static_cast<soArticle&>(*weapon);
-    }
-    return wnGetNullArticle();
-}
-
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-template <int S, int L>
-inline bool soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::isGeneratableSlot(const soIntToType<S>&, const soIntToType<L>&) {
-    bool allActive;
-    s32 i;
-    for (i = 0; i < 1; ++i) {
-        if (static_cast<soArticle&>(*m_pools.getSub().getInstanceAt(i)).isActiveArticle() == false) {
-            allActive = false;
-            goto done;
-        }
-    }
-    allActive = true;
-done:
-    return allActive == false;
-}
-
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-template <int S, int L>
-inline s32 soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::getActiveNumSlot(const soIntToType<S>&, const soIntToType<L>&) {
-    wnArticleSlotCounter counter;
-    counter.m_isActive = wnArticleIsActive;
-    counter.m_activeNum = 0;
-    counter.m_inactiveNum = 0;
-    for (s32 i = 0; i < 1; ++i) {
-        wnArticleSlotCounter* c = &counter;
-        if (c->m_isActive(&static_cast<soArticle&>(*m_pools.getSub().getInstanceAt(i))) == true) {
-            ++c->m_activeNum;
-        } else {
-            ++c->m_inactiveNum;
-        }
-    }
-    return counter.m_activeNum;
-}
-
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-soArticle* soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return generateSlot(acc, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-bool soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return isGeneratableSlot(WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(false)
-    default: return false;
-    }
-}
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-s32 soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return getActiveNumSlot(WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-s32 soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-bool soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::shoot(soModuleAccesser*, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnSimple>(article, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(true)
-    default: return false;
-    }
-}
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-void soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        if (!static_cast<soArticle&>(*m_pools.getSub().getInstanceAt(i)).setDeactivateDescendant()) return;
-    }
-}
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-s32 soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::getMediateNum() { return 1; }
-template <class PoolTL, class AssignTL, class KindInfo, class Extra>
-void soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
+// The mediator members are the class template ones (wn/wn_article_pool_lazy.h); the pool activates the claw tip
+// through its founder (wnLinkHookshot::activeArticle).

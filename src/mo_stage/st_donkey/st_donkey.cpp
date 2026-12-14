@@ -16,6 +16,10 @@
 
 stClassInfoImpl<Stages::Donkey, stDonkey> stDonkey::bss_loc_14;
 
+stDonkey* stDonkey::create() {
+    return new (Heaps::StageInstance) stDonkey;
+}
+
 stDonkey::stDonkey() : stMelee("stDonkey", Stages::Donkey) {
     memset(m_posGimmick, 0, sizeof(m_posGimmick));
     memset(&m_limitMin, 0, 0x18);
@@ -37,10 +41,6 @@ stDonkey::stDonkey() : stMelee("stDonkey", Stages::Donkey) {
     m_dangerZone[0] = -1;
     m_dangerZone[1] = -1;
     m_dangerZone[2] = -1;
-}
-
-stDonkey* stDonkey::create() {
-    return new (Heaps::StageInstance) stDonkey;
 }
 
 stDonkey::~stDonkey() {

@@ -31,6 +31,9 @@ mo_fighter/ft_zelda/ft_zelda_status_uniq_process_special_hi.cpp:
 mo_fighter/ft_zelda/ft_zelda_status_uniq_process_special_hi2.cpp:
 	.text       start:0x0000E32C end:0x0000EA5C
 	.ctors      start:0x0000000C end:0x00000010
+	.rodata     start:0x00000020 end:0x00000050
+	.data       start:0x00007338 end:0x000073B0
+	.bss        start:0x000001A8 end:0x000001B8
 
 mo_fighter/ft_zelda/ft_zelda_status_uniq_process_special_hi3.cpp:
 	.text       start:0x0000EA5C end:0x0000EEC8
@@ -49,13 +52,19 @@ mo_fighter/ft_zelda/ft_zelda_status_uniq_process_special_lw.cpp:
 mo_fighter/ft_zelda/ft_zelda_status_uniq_process_final.cpp:
 	.text       start:0x0000F104 end:0x0000FA0C
 	.ctors      start:0x00000018 end:0x0000001C
+	.data       start:0x000074A0 end:0x00007518
+	.bss        start:0x000001D8 end:0x000001E8
 
 mo_fighter/ft_zelda/ft_zelda_cut_in_transactor_final.cpp:
 	.text       start:0x0000FA0C end:0x0000FF60
 	.ctors      start:0x0000001C end:0x00000020
+	.rodata     start:0x00000070 end:0x00000090
+	.data       start:0x00007518 end:0x000077F8
+	.bss        start:0x000001E8 end:0x000001F8
 
 mo_fighter/ft_zelda/wn_zelda_dein.cpp:
 	.text       start:0x0000FF60 end:0x00013408
+	.rodata     start:0x00000090 end:0x000000A8
 
 mo_fighter/ft_zelda/wn_zelda_dein_status_uniq_process_move.cpp:
 	.text       start:0x00013408 end:0x0001377C

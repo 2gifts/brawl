@@ -5,6 +5,15 @@
 
 #include <st_pictchat/gr_pictchat.h>
 
+grPictchatLadder* grPictchatLadder::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grPictchatLadder* ground = new (Heaps::StageInstance) grPictchatLadder(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 // The ladder of the picture: it has the area of a ladder only while the picture is there (the stage says so with a flag).
 grPictchatLadder::grPictchatLadder(const char* taskName) : grGimmickLadder(taskName) {
     m_state = 0;
@@ -21,15 +30,6 @@ grPictchatLadder::grPictchatLadder(const char* taskName) : grGimmickLadder(taskN
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     setupMelee();
-}
-
-grPictchatLadder* grPictchatLadder::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grPictchatLadder* ground = new (Heaps::StageInstance) grPictchatLadder(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grPictchatLadder::~grPictchatLadder() {

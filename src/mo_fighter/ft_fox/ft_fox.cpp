@@ -4,9 +4,10 @@
 // ~ftFox gives that order now; FT_BUILDER_HELPERS_WEAK makes the builder helpers weak copies inside it), then the
 // builder constructors, the members and the vtables' weak copies (the ExtendParam accesser first; HYPOTHESIS: its setup and
 // destructor call the Ex copies, which the original emits right after each). Still before the constructor here: the
-// soAnimCmdEventObserver destructor (the observer keeper of ft_builder_noinline.h), the soStatusModuleImpl
-// destructor, getValueVariation and the Ex copies; still out of place: the transition and article pool teardown and
-// the pools' getInstanceAt copies.
+// soAnimCmdEventObserver destructor (the observer keeper of ft_builder_noinline.h), getValueVariation and the Ex
+// copies; still out of place: the transition and article pool teardown and the pools' getInstanceAt copies. The article
+// teardown order needs the article manage builder in its class (WN_ARTICLE_MANAGE_BUILDER_IN_CLASS, wn/wn_article_pool.h,
+// pending a landing) and the teardown helpers as weak copies (FT_TEARDOWN_DTORS_WEAK, pending a landing).
 // BYTES: the trail's vector (soArrayVector<ftFox::PostureInfo, 4>) lives in sora_melee: its constructor, destructor
 // and members are called there, so this unit defines none of them (no weak copies, no vtables).
 #define SO_ARRAY_VECTOR_PRIMARY_EXTERN
@@ -92,7 +93,7 @@ inline soDamageEventObserver::~soDamageEventObserver() { }
 template soArrayVector<s32, 8>::~soArrayVector();
 #endif
 #pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
 
 // ftManager::setParamPattern selects the shared parameter-table variation.
 extern int g_soValueVariation;
@@ -175,16 +176,16 @@ ftFox::ftFox(s32 entryId,
     getPhysicsModule(m_moduleAccesser).unk6C(0x15);
 }
 
-void ftFox::processUpdate() {
-    Fighter::processUpdate();
-    unk1CD45 = 0;
-    unk1CD44 = 0;
-}
-
 // The trail of positions is emptied when a stock starts.
 void ftFox::onStart(int param) {
     m_postureTrail.getArray()->clear();
     Fighter::onStart(param);
+    unk1CD45 = 0;
+    unk1CD44 = 0;
+}
+
+void ftFox::processUpdate() {
+    Fighter::processUpdate();
     unk1CD45 = 0;
     unk1CD44 = 0;
 }
@@ -204,6 +205,43 @@ void ftFox::processFixPosition() {
         }
         m_postureTrail.getArray()->unshift(sample);
     }
+}
+
+// ---- the activators of the articles ---------------------------------------------------------------------------------
+
+// The blaster article starts through the transactor with the model and the texture resource of the fighter.
+bool ftFox::activeArticle(wnFoxBlaster* weapon, soModuleAccesser* acc) {
+    soResourceModule& resources = acc->getResourceModule();
+    u32 texResId = resources.getResourceIdAccesser()->getTexResId();
+    u32 mdlResId = resources.getResourceIdAccesser()->getMdlResId();
+    return soSingletonHolder<ftFoxTransactor>::getInstance()->activeArticle1(weapon, acc, mdlResId, texResId, true, false);
+}
+
+
+// The Phantasm afterimage: it starts with the situation and facing of the fighter and a flag that tells it whether an earlier
+// afterimage already ran (the work int 0x20000003 counts them).
+bool ftFox::activeArticle1(wnFoxIllusion* weapon, soModuleAccesser* acc) {
+    int count = acc->getWorkManageModule().getInt(0x20000003);
+    bool followUp = count != 0 ? true : false;
+    soSituationModule& situation = acc->getSituationModule();
+    soTeamModule& teamModule = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    int founderTaskId = acc->getStageObject().m_taskId;
+    float lr = acc->getPostureModule().getLr();
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), teamModule.getTeam()->getNo(), situation.getKind(), lr, followUp);
+    acc->getWorkManageModule().setInt(count + 1, 0x20000003);
+    return false;
+}
+
+// The Landmaster of the Final Smash: it starts at the fighter and takes it along (link 6).
+bool ftFox::activeArticle2(wnFoxLandMaster* weapon, soModuleAccesser* acc) {
+    soPostureModule* const posture = &acc->getPostureModule();
+    soTeamModule& teamModule = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    int founderTaskId = wnOwnerTaskId(&acc->getStageObject());
+    weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(), teamModule.getTeam()->getNo(), &posture->getPos(), posture->getLr(), soValueAccesser::getConstantFloat(acc, 0xdb2, 0), 0x1f);
+    acc->getLinkModule().link(6, weapon->m_taskId);
+    return true;
 }
 
 // HYPOTHESIS: the view of the link events this fighter answers: the kind, a flag, and for the trail query (0x455) the index of
@@ -541,52 +579,11 @@ bool ftFoxArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
     }
 }
 
-// BYTES: the native singleton getter of the transactor is out of line (map: soSingletonHolder<ftFoxTransactor>::getInstance).
-#pragma dont_inline on
-template ftFoxTransactor* soSingletonHolder<ftFoxTransactor>::getInstance();
-#pragma dont_inline off
 
 inline bool ftFoxArticleActivator<wnFoxBlasterBullet>::activate(wnFoxBlasterBullet* weapon, soModuleAccesser* acc) {
     u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
     return soSingletonHolder<ftFoxTransactor>::getInstance()->activeArticle2(weapon, acc, 0x3f, etcResId, 0x7000A);
 }
-
-// ---- the activators of the articles ---------------------------------------------------------------------------------
-
-// The blaster article starts through the transactor with the model and the texture resource of the fighter.
-bool ftFox::activeArticle(wnFoxBlaster* weapon, soModuleAccesser* acc) {
-    soResourceModule& resources = acc->getResourceModule();
-    u32 texResId = resources.getResourceIdAccesser()->getTexResId();
-    u32 mdlResId = resources.getResourceIdAccesser()->getMdlResId();
-    return soSingletonHolder<ftFoxTransactor>::getInstance()->activeArticle1(weapon, acc, mdlResId, texResId, true, false);
-}
-
-// The Phantasm afterimage: it starts with the situation and facing of the fighter and a flag that tells it whether an earlier
-// afterimage already ran (the work int 0x20000003 counts them).
-bool ftFox::activeArticle1(wnFoxIllusion* weapon, soModuleAccesser* acc) {
-    int count = acc->getWorkManageModule().getInt(0x20000003);
-    bool followUp = count != 0 ? true : false;
-    soSituationModule& situation = acc->getSituationModule();
-    soTeamModule& teamModule = acc->getTeamModule();
-    soResourceModule& resources = acc->getResourceModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    float lr = acc->getPostureModule().getLr();
-    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), teamModule.getTeam()->getNo(), situation.getKind(), lr, followUp);
-    acc->getWorkManageModule().setInt(count + 1, 0x20000003);
-    return false;
-}
-
-// The Landmaster of the Final Smash: it starts at the fighter and takes it along (link 6).
-bool ftFox::activeArticle2(wnFoxLandMaster* weapon, soModuleAccesser* acc) {
-    soPostureModule* const posture = &acc->getPostureModule();
-    soTeamModule& teamModule = acc->getTeamModule();
-    soResourceModule& resources = acc->getResourceModule();
-    int founderTaskId = wnOwnerTaskId(&acc->getStageObject());
-    weapon->activate(founderTaskId, dynamic_cast<ftResourceIdAccesserImpl&>(*resources.getResourceIdAccesser()).getFinalResId(), teamModule.getTeam()->getNo(), &posture->getPos(), posture->getLr(), soValueAccesser::getConstantFloat(acc, 0xdb2, 0), 0x1f);
-    acc->getLinkModule().link(6, weapon->m_taskId);
-    return true;
-}
-
 
 #pragma dont_inline on
 ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }

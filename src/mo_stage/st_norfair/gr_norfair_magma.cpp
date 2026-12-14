@@ -20,6 +20,9 @@
 #include <types.h>
 #include <yk/yk_no_hit_normal.h>
 
+// MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 18> before the grNorfairMagma class (its vtable and RTTI come
+// out after the ground's); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
+enum { kAttackPartsBeforeStage = sizeof(soArrayVector<soCollisionAttackPart, 18>) };
 #include <st_norfair/gr_norfair.h>
 
 

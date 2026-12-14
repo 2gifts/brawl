@@ -3,6 +3,7 @@
 #include <gr/gr_pirates.h>
 #include <gr/collision/gr_collision_joint.h>
 #include <mt/mt_matrix.h>
+#include <st_pirates/gr_pirates_work.h>
 #include <snd/snd_3d_generator.h>
 
 class grPiratesSling : public grPirates {
@@ -24,7 +25,7 @@ class grPiratesSling : public grPirates {
     u8 m_yakumonoInitialized;          // 0x174
     u8 m_attackEnabled;                // 0x175
     u8 unk176[2];
-    u32 unk178;
+    grPiratesAttackWork* m_work;       // 0x178
     snd3DGenerator m_sndGenerator;     // 0x17C
     s32 m_soundHandle;                 // 0x184
     u32 unk188;

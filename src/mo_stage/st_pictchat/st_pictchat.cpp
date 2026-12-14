@@ -723,6 +723,50 @@ void stPictchat::createObjSpring() {
     }
 }
 
+// The wind of the breath (P014): a trigger with the area of the whole picture, put to sleep until the picture is drawn.
+static inline void pictchatSetPos(Vec3f* pos, float x, float y, float z) {
+    pos->m_x = x;
+    pos->m_y = y;
+    pos->m_z = z;
+}
+
+static inline void pictchatSetArea(stGimmickAreaData* area, float offsetX, float offsetY, float rangeX, float rangeY) {
+    area->m_offsetPos.m_x = offsetX;
+    area->m_offsetPos.m_y = offsetY;
+    area->m_range.m_x = rangeX;
+    area->m_range.m_y = rangeY;
+}
+
+void stPictchat::createObjWind() {
+    m_windData = new (Heaps::StageInstance) grGimmickWindData;
+    if (m_windData != NULL) {
+        memset(m_windData, 0, sizeof(grGimmickWindData));
+        pictchatSetPos(&m_windData->m_pos, 0.0f, 36.0f, 0.0f);
+        m_windData->m_speed = 0.5f;
+        m_windData->m_vector = 200.0f;
+        pictchatSetArea(&m_windData->m_areaData, 0.0f, 0.0f, 200.0f, 80.0f);
+        m_triggerWind = g_stTriggerMng->createTrigger(Gimmick::Area_Wind, -1);
+        m_triggerWind->setWindTrigger(m_windData);
+        grGimmickWindData2nd wind;
+        memset(&wind, 0, sizeof(grGimmickWindData2nd));
+        wind.m_pos.m_x = 0.0f;
+        wind.m_pos.m_y = 36.0f;
+        wind.m_pos.m_z = 0.0f;
+        wind.m_speed = 0.5f;
+        wind.m_vector = 195.0f;
+        wind.m_60 = 20.0f;
+        wind.m_64 = 1.5f;
+        wind.m_72 = 80;
+        wind.m_68 = 0.0f;
+        wind.m_areaData.m_offsetPos.m_x = 0.0f;
+        wind.m_areaData.m_offsetPos.m_y = 0.0f;
+        wind.m_areaData.m_range.m_x = 200.0f;
+        wind.m_areaData.m_range.m_y = 80.0f;
+        m_triggerWind->setWindParam(&wind, 1);
+        m_triggerWind->setAreaSleep(true);
+    }
+}
+
 void stPictchat::createObjSpring1(int index) {
     grPictchatSpring* ground;
     Vec3f* pos;
@@ -776,50 +820,6 @@ void grPictchatSpring::setFlgWork(u8* flgWork) {
 }
 
 
-// The wind of the breath (P014): a trigger with the area of the whole picture, put to sleep until the picture is drawn.
-static inline void pictchatSetPos(Vec3f* pos, float x, float y, float z) {
-    pos->m_x = x;
-    pos->m_y = y;
-    pos->m_z = z;
-}
-
-static inline void pictchatSetArea(stGimmickAreaData* area, float offsetX, float offsetY, float rangeX, float rangeY) {
-    area->m_offsetPos.m_x = offsetX;
-    area->m_offsetPos.m_y = offsetY;
-    area->m_range.m_x = rangeX;
-    area->m_range.m_y = rangeY;
-}
-
-void stPictchat::createObjWind() {
-    m_windData = new (Heaps::StageInstance) grGimmickWindData;
-    if (m_windData != NULL) {
-        memset(m_windData, 0, sizeof(grGimmickWindData));
-        pictchatSetPos(&m_windData->m_pos, 0.0f, 36.0f, 0.0f);
-        m_windData->m_speed = 0.5f;
-        m_windData->m_vector = 200.0f;
-        pictchatSetArea(&m_windData->m_areaData, 0.0f, 0.0f, 200.0f, 80.0f);
-        m_triggerWind = g_stTriggerMng->createTrigger(Gimmick::Area_Wind, -1);
-        m_triggerWind->setWindTrigger(m_windData);
-        grGimmickWindData2nd wind;
-        memset(&wind, 0, sizeof(grGimmickWindData2nd));
-        wind.m_pos.m_x = 0.0f;
-        wind.m_pos.m_y = 36.0f;
-        wind.m_pos.m_z = 0.0f;
-        wind.m_speed = 0.5f;
-        wind.m_vector = 195.0f;
-        wind.m_60 = 20.0f;
-        wind.m_64 = 1.5f;
-        wind.m_72 = 80;
-        wind.m_68 = 0.0f;
-        wind.m_areaData.m_offsetPos.m_x = 0.0f;
-        wind.m_areaData.m_offsetPos.m_y = 0.0f;
-        wind.m_areaData.m_range.m_x = 200.0f;
-        wind.m_areaData.m_range.m_y = 80.0f;
-        m_triggerWind->setWindParam(&wind, 1);
-        m_triggerWind->setAreaSleep(true);
-    }
-}
-
 // The pictures of the stage: every ten ids of the stage data file hold the table of one picture (the table of the collision).
 #define STPICTCHAT_LOAD_TBL(i, id)                                                                 \
     {                                                                                              \
@@ -828,38 +828,6 @@ void stPictchat::createObjWind() {
             m_tblPict[i] = stDataMultiContainer::create(tbl, Heaps::StageInstance);                \
         }                                                                                          \
     }
-
-void stPictchat::initStageDataTbl() {
-    if (m_fileData != NULL) {
-    STPICTCHAT_LOAD_TBL(0, 0xA)
-    STPICTCHAT_LOAD_TBL(1, 0x14)
-    STPICTCHAT_LOAD_TBL(2, 0x1E)
-    STPICTCHAT_LOAD_TBL(3, 0x28)
-    STPICTCHAT_LOAD_TBL(4, 0x32)
-    STPICTCHAT_LOAD_TBL(5, 0x3C)
-    STPICTCHAT_LOAD_TBL(6, 0x46)
-    STPICTCHAT_LOAD_TBL(7, 0x50)
-    STPICTCHAT_LOAD_TBL(8, 0x5A)
-    STPICTCHAT_LOAD_TBL(9, 0x64)
-    STPICTCHAT_LOAD_TBL(10, 0x6E)
-    STPICTCHAT_LOAD_TBL(11, 0x78)
-    STPICTCHAT_LOAD_TBL(12, 0x82)
-    STPICTCHAT_LOAD_TBL(13, 0x8C)
-    STPICTCHAT_LOAD_TBL(14, 0x96)
-    STPICTCHAT_LOAD_TBL(15, 0xA0)
-    STPICTCHAT_LOAD_TBL(16, 0xAA)
-    STPICTCHAT_LOAD_TBL(17, 0xB4)
-    STPICTCHAT_LOAD_TBL(18, 0xBE)
-    STPICTCHAT_LOAD_TBL(19, 0xC8)
-    STPICTCHAT_LOAD_TBL(20, 0xD2)
-    STPICTCHAT_LOAD_TBL(21, 0xDC)
-    STPICTCHAT_LOAD_TBL(22, 0xE6)
-    STPICTCHAT_LOAD_TBL(23, 0xF0)
-    STPICTCHAT_LOAD_TBL(24, 0xFA)
-    STPICTCHAT_LOAD_TBL(25, 0x104)
-    STPICTCHAT_LOAD_TBL(26, 0x10E)
-    }
-}
 
 void stPictchat::update(float deltaFrame) {
     updatePict(deltaFrame);
@@ -1015,6 +983,38 @@ void stPictchat::updatePict(float deltaFrame) {
             }
             break;
         }
+    }
+}
+
+void stPictchat::initStageDataTbl() {
+    if (m_fileData != NULL) {
+    STPICTCHAT_LOAD_TBL(0, 0xA)
+    STPICTCHAT_LOAD_TBL(1, 0x14)
+    STPICTCHAT_LOAD_TBL(2, 0x1E)
+    STPICTCHAT_LOAD_TBL(3, 0x28)
+    STPICTCHAT_LOAD_TBL(4, 0x32)
+    STPICTCHAT_LOAD_TBL(5, 0x3C)
+    STPICTCHAT_LOAD_TBL(6, 0x46)
+    STPICTCHAT_LOAD_TBL(7, 0x50)
+    STPICTCHAT_LOAD_TBL(8, 0x5A)
+    STPICTCHAT_LOAD_TBL(9, 0x64)
+    STPICTCHAT_LOAD_TBL(10, 0x6E)
+    STPICTCHAT_LOAD_TBL(11, 0x78)
+    STPICTCHAT_LOAD_TBL(12, 0x82)
+    STPICTCHAT_LOAD_TBL(13, 0x8C)
+    STPICTCHAT_LOAD_TBL(14, 0x96)
+    STPICTCHAT_LOAD_TBL(15, 0xA0)
+    STPICTCHAT_LOAD_TBL(16, 0xAA)
+    STPICTCHAT_LOAD_TBL(17, 0xB4)
+    STPICTCHAT_LOAD_TBL(18, 0xBE)
+    STPICTCHAT_LOAD_TBL(19, 0xC8)
+    STPICTCHAT_LOAD_TBL(20, 0xD2)
+    STPICTCHAT_LOAD_TBL(21, 0xDC)
+    STPICTCHAT_LOAD_TBL(22, 0xE6)
+    STPICTCHAT_LOAD_TBL(23, 0xF0)
+    STPICTCHAT_LOAD_TBL(24, 0xFA)
+    STPICTCHAT_LOAD_TBL(25, 0x104)
+    STPICTCHAT_LOAD_TBL(26, 0x10E)
     }
 }
 

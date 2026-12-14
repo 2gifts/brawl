@@ -97,10 +97,6 @@ void ftRobotStatusUniqProcessSpecialArmSpin::initStatus(soModuleAccesser* module
     }
 }
 
-void ftRobotStatusUniqProcessSpecialArmSpin::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
-    moduleAccesser->getPostureModule().initRot();
-}
-
 void ftRobotStatusUniqProcessSpecialArmSpin::execStatus(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
     switch (moduleAccesser->getStatusModule().getStatusKind()) {
@@ -243,6 +239,10 @@ void ftRobotStatusUniqProcessSpecialArmSpin::execStop(soModuleAccesser* moduleAc
     rot.m_x = moduleAccesser->getWorkManageModule().getFloat(0x21000009);
     rot.m_y = moduleAccesser->getWorkManageModule().getFloat(0x21000007);
     moduleAccesser->getModelModule().setNodeRotate(node, &rot);
+}
+
+void ftRobotStatusUniqProcessSpecialArmSpin::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
+    moduleAccesser->getPostureModule().initRot();
 }
 
 void ftRobotStatusUniqProcessSpecialArmSpin::setEventCollisionAttack(soModuleAccesser* moduleAccesser) {

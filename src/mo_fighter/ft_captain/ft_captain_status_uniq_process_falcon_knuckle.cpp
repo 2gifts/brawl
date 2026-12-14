@@ -9,6 +9,9 @@ static void soModuleAccesser__set_landing_frame(soModuleAccesser* moduleAccesser
 
 class ftCaptainStatusUniqProcessFalconKnuckle : public soStatusUniqProcess {
 public:
+    // BYTES: the explicit constructor makes the original emit soStatusUniqProcess's overridden virtual copies ahead of the
+    // static initializer.
+    ftCaptainStatusUniqProcessFalconKnuckle() { }
     virtual ~ftCaptainStatusUniqProcessFalconKnuckle() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
@@ -50,13 +53,18 @@ void ftCaptainStatusUniqProcessFalconKnuckle::exitStatus(soModuleAccesser* modul
     }
 }
 
+static void soModuleAccesser__set_landing_frame(soModuleAccesser* moduleAccesser, float value) {
+    moduleAccesser->getWorkManageModule().setFloat(value, 0x11000000);
+    moduleAccesser->getWorkManageModule().onFlag(0x12000003);
+}
+
 void ftCaptainStatusUniqProcessFalconKnuckle::transitionToFall(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().getInt(0x20000000) == 0) {
-        soKineticEnergyNormal& energy = dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(1));
+        ftKineticEnergyGravity& energy = dynamic_cast<ftKineticEnergyGravity&>(*moduleAccesser->getKineticModule().getEnergy(1));
         float a = soValueAccesser::getConstantFloat(moduleAccesser, 0xfa6, 0);
         float b = soValueAccesser::getConstantFloat(moduleAccesser, 0xfa7, 0);
-        energy.m_accel.m_x = -a;
-        energy.m_speedTarget.m_y = b;
+        energy.m_gravity = -a;
+        energy.unk1C = b;
     }
 }
 
@@ -67,9 +75,5 @@ void ftCaptainStatusUniqProcessFalconKnuckle::checkHitValidFlag(soModuleAccesser
     }
 }
 
-static void soModuleAccesser__set_landing_frame(soModuleAccesser* moduleAccesser, float value) {
-    moduleAccesser->getWorkManageModule().setFloat(value, 0x11000000);
-    moduleAccesser->getWorkManageModule().onFlag(0x12000003);
-}
 
 ftCaptainStatusUniqProcessFalconKnuckle g_ftCaptainStatusUniqProcessFalconKnuckle;
