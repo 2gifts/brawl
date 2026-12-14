@@ -13,6 +13,7 @@ class soArticle;
 class soModuleAccesser;
 class soCollisionLog;
 class soCollisionAttackModule;
+class soDamage;
 class soStatusData;
 class soEventUnit;
 
@@ -143,9 +144,14 @@ public:
     virtual bool shootArticle(soArticle* article, soModuleAccesser* moduleAccesser);
     void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind);
     void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY);
     bool notifyEventCollisionShieldCheck();
     void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     bool notifyEventCollisionSearchCheck();
+    void notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+    bool notifyEventCollisionAttackCheck(u32 flags);
+    void notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser);
+    void notifyArticleEventEject(int articleId, int event, int* article);
     void processUpdate();
     void processCollision();
     void processFixPosition();

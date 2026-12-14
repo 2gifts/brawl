@@ -167,15 +167,19 @@ public:
     void changeCopyAbility(int copyKind, int playerNo, bool spycloak, int unk);
     void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind);
     void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
-    void notifyEventCollisionShield();
+    void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY);
     bool notifyEventCollisionShieldCheck();
+#ifdef FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
+    void notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+#else
     void notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
-    bool notifyEventCollisionAttackCheck();
-    void notifyEventOnDamage();
+#endif
+    bool notifyEventCollisionAttackCheck(u32 flags);
+    void notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser);
     void processUpdate();
     void processCollision();
     void processFixPosition();
-    void notifyArticleEventEject();
+    void notifyArticleEventEject(int unk1, int unk2, int* unk3);
     void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     bool notifyEventCollisionSearchCheck();
     void prepareCopyAbility(int copyKind);
@@ -221,7 +225,11 @@ public:
     virtual void processUpdate();
     virtual bool isObserv(char kind);
     virtual void notifyArticleEventEject(int unk1, int unk2, int* unk3);
+#ifdef FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
+    virtual void notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+#else
     virtual void notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+#endif
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
     virtual void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);

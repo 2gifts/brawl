@@ -1,3 +1,4 @@
+#define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_TEAM_TYPED_INTERFACE
@@ -453,16 +454,16 @@ void ftKirby::processCollision() {
 bool ftKirby::isObserv(char kind) { return kind == 12; }
 
 void ftKirby::notifyArticleEventEject(int unk1, int unk2, int* unk3) {
-    m_copyAbility.notifyArticleEventEject();
+    m_copyAbility.notifyArticleEventEject(unk1, unk2, unk3);
     StageObject::notifyArticleEventEject(unk1, unk2, unk3);
 }
 
-void ftKirby::notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
-    m_copyAbility.notifyEventCollisionAttackFighter(collisionLog, moduleAccesser);
+void ftKirby::notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    m_copyAbility.notifyEventCollisionAttackFighter(power, collisionLog, moduleAccesser);
 }
 
 bool ftKirby::notifyEventCollisionAttackCheck(u32 flags) {
-    if (m_copyAbility.notifyEventCollisionAttackCheck() == true) {
+    if (m_copyAbility.notifyEventCollisionAttackCheck(flags) == true) {
         return true;
     }
     return Fighter::notifyEventCollisionAttackCheck(flags);
@@ -470,7 +471,7 @@ bool ftKirby::notifyEventCollisionAttackCheck(u32 flags) {
 
 void ftKirby::notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
     if (collisionLog != NULL) {
-        m_copyAbility.notifyEventCollisionShield();
+        m_copyAbility.notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY);
     }
     Fighter::notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
 }
@@ -506,7 +507,7 @@ bool ftKirby::notifyEventCollisionReflectorCheck() {
 }
 
 void ftKirby::notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser) {
-    m_copyAbility.notifyEventOnDamage();
+    m_copyAbility.notifyEventOnDamage(damage, reaction, moduleAccesser);
     if (!moduleAccesser->getLinkModule().isLink(0) &&
         (*reinterpret_cast<const u32*>(reinterpret_cast<const u8*>(&damage->m_attackData) + 0x30) & 0x1f) != soCollisionAttackData::Attribute_Turn) {
         if (reaction) {
