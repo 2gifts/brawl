@@ -1,4 +1,4 @@
-#define WN_KINETIC_MANAGER_INSTANTIATED // BYTES: the kinetic manager destructor comes out after the mediator's (landing W2 kinetic-manager)
+#define WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD // BYTES: the kinetic manager destructor comes out after the mediator's (landing W2 kinetic-manager)
 #define IP_INPUT_BUTTON_RAW
 #define IP_NULL_STICK_ZERO_FIELDS // BYTES: native IpNull::getStick* store the two zero fields inline (Vec2f ctor is out of line here)
 #define WN_WEAPON_BUILDER
