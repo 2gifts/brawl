@@ -144,6 +144,25 @@ public:
     soArticleMediator* getMediator() { return &m_mediator; }
 };
 
+// The article pointer array's constructor and destructor live in sora_melee (the builder calls them).
+FT_DOL_ARRAY_VECTOR(soArticle*, 12);
+
+// The fighter REL names this builder ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby>.
+// Other units see the byte-array primary; this unit's specialization has the real members.
+template <>
+class ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby> {
+    soArrayVector<soArticle*, 12> m_articles;
+    soArrayVector<soArticleEventObserver, 12> m_observers;
+    soSelectInstanceHolder<ftKirbyArticleMediator, soArticleMediatorNull> m_mediator;
+    soGenerateArticleManageModuleImpl m_module;
+public:
+    // never_inline keeps this out of the fighter constructor without turning inlining off inside it.
+    ftOpaqueGenerateArticleManageModuleBuilder(soModuleAccesser* acc) __attribute__((never_inline));
+    ~ftOpaqueGenerateArticleManageModuleBuilder();
+    void* getModule() { return &m_module; }
+    soArticleMediator* getMediator() { return m_mediator.getMediator(); }
+};
+
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder<Mediator, N>. The article list has room for 12.
 template <class Mediator, int N>
 class soGenerateArticleManageModuleBuilder {
@@ -157,8 +176,6 @@ public:
     void* getModule() { return &m_module; }
     soArticleMediator* getMediator() { return m_mediator.getMediator(); }
 };
-
-FT_DOL_ARRAY_VECTOR(soArticle*, 12);
 
 typedef soGenerateArticleManageModuleBuilder<ftKirbyArticleMediator, 12> ftKirbyArticleManageModuleBuilder;
 static_assert(sizeof(soArrayVector<soArticle*, 12>) == 0x3C, "Kirby article pointer array is the wrong size");

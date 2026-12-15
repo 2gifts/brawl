@@ -751,6 +751,9 @@ void muButtonTask::openDlg(int kind, int msg) {
     m_work->m_msg->printIndex(0x17, msg, NULL);
 }
 
+// MATCH-ONLY: declared here, defined with the original pool label before the mask tables.
+extern const float lbl_2_rodata_14B8;
+
 // Moves the cursor of the restore or store dialog with right (no) and left (yes).
 static inline void moveDlgCursor(muButtonTask* task, u32 pressed) {
     float frame;
@@ -775,7 +778,7 @@ static inline void moveDlgCursor(muButtonTask* task, u32 pressed) {
             frame = 0.0f;
             break;
         case 3:
-            frame = 3.0f;
+            frame = lbl_2_rodata_14B8;
             break;
         }
         MuObject* dlg = task->m_work->m_objs[25];
@@ -811,6 +814,14 @@ void muButtonTask::printExplByButtonCursor(int cursor) {
     }
     m_work->m_msg->printIndex(1, msg, NULL);
 }
+
+// MATCH-ONLY: the unit's literal pool is not reproduced by the later literals. These are the original's
+// data labels (3.0f, the 2^52 bias, then 30.0f and 37.0f) so the steps load the same offsets.
+// A one-element array is loaded from that displacement; a lone float is copied into the pool.
+extern const float lbl_2_rodata_14B8 = 3.0f;
+extern const double lbl_2_rodata_14C0 = 4503599627370496.0;
+extern const float lbl_2_rodata_14C8[1] = { 30.0f };
+extern const float lbl_2_rodata_14CC[1] = { 37.0f };
 
 const u32 muButtonTask::sGcMasks[11] = {
     0x40, 0x20, 0x10, 0x800, 0x400, 0x100, 0x200, 0x40000, 0x8, 0x3, 0x4,
@@ -1378,9 +1389,9 @@ void muButtonTask::initStepButtonLeave(muButtonTask* task) {
     task->m_work->m_isListOpen = false;
     const PadInfo* info = &sPadInfos[padKind];
     MuObject* pad = task->m_work->m_objs[info->m_padObj];
-    pad->setFrameVisible(30.0f);
-    pad->setFrameNode(30.0f);
-    pad->setFrameTexSrt(30.0f);
+    pad->setFrameVisible(lbl_2_rodata_14C8[0]);
+    pad->setFrameNode(lbl_2_rodata_14C8[0]);
+    pad->setFrameTexSrt(lbl_2_rodata_14C8[0]);
     pad->m_modelAnim->m_anmObjVisRes->SetUpdateRate(1.0f);
     pad->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
     pad->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(1.0f);
@@ -1393,10 +1404,10 @@ void muButtonTask::mainStepButtonLeave(muButtonTask* task) {
     const PadInfo* info = &sPadInfos[task->m_work->m_padKind];
     MuObject* padObj = task->m_work->m_objs[info->m_padObj];
     bool done;
-    if (padObj->m_modelAnim->m_anmObjChrRes->GetFrame() >= 37.0f || isAnyPushed(task)) {
-        padObj->setFrameVisible(37.0f);
-        padObj->setFrameNode(37.0f);
-        padObj->setFrameTexSrt(37.0f);
+    if (padObj->m_modelAnim->m_anmObjChrRes->GetFrame() >= lbl_2_rodata_14CC[0] || isAnyPushed(task)) {
+        padObj->setFrameVisible(lbl_2_rodata_14CC[0]);
+        padObj->setFrameNode(lbl_2_rodata_14CC[0]);
+        padObj->setFrameTexSrt(lbl_2_rodata_14CC[0]);
         padObj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
         padObj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
         padObj->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(0.0f);
@@ -1514,9 +1525,9 @@ void muButtonTask::initStepToPractice(muButtonTask* task) {
     task->m_work->m_isListOpen = false;
     const PadInfo* info = &sPadInfos[padKind];
     MuObject* pad = task->m_work->m_objs[info->m_padObj];
-    pad->setFrameVisible(30.0f);
-    pad->setFrameNode(30.0f);
-    pad->setFrameTexSrt(30.0f);
+    pad->setFrameVisible(lbl_2_rodata_14C8[0]);
+    pad->setFrameNode(lbl_2_rodata_14C8[0]);
+    pad->setFrameTexSrt(lbl_2_rodata_14C8[0]);
     pad->m_modelAnim->m_anmObjVisRes->SetUpdateRate(1.0f);
     pad->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
     pad->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(1.0f);
@@ -1528,10 +1539,10 @@ void muButtonTask::mainStepToPractice(muButtonTask* task) {
     const PadInfo* info = &sPadInfos[task->m_work->m_padKind];
     MuObject* padObj = task->m_work->m_objs[info->m_padObj];
     bool done;
-    if (padObj->m_modelAnim->m_anmObjChrRes->GetFrame() >= 37.0f || isAnyPushed(task)) {
-        padObj->setFrameVisible(37.0f);
-        padObj->setFrameNode(37.0f);
-        padObj->setFrameTexSrt(37.0f);
+    if (padObj->m_modelAnim->m_anmObjChrRes->GetFrame() >= lbl_2_rodata_14CC[0] || isAnyPushed(task)) {
+        padObj->setFrameVisible(lbl_2_rodata_14CC[0]);
+        padObj->setFrameNode(lbl_2_rodata_14CC[0]);
+        padObj->setFrameTexSrt(lbl_2_rodata_14CC[0]);
         padObj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
         padObj->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
         padObj->m_modelAnim->m_anmObjTexSrtRes->SetUpdateRate(0.0f);
@@ -1639,7 +1650,7 @@ void muButtonTask::initStepExit(muButtonTask* task) {
     color.r = color.g = color.b = 0;
     color.a = 0xFF;
     GXColor black = color;
-    g_efScreen->requestFill(30.0f, 7, 0x80, &black);
+    g_efScreen->requestFill(lbl_2_rodata_14C8[0], 7, 0x80, &black);
 }
 
 void muButtonTask::mainStepExit(muButtonTask* task) {

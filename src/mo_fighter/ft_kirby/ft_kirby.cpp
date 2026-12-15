@@ -1,3 +1,4 @@
+#define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_TEAM_TYPED_INTERFACE
@@ -33,6 +34,17 @@
 #define FT_WEAK_KEPT_OBSERVERS
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftKirbyBuildConfig
+
+// The null IK array's empty virtuals are local blr copies (the constructor and destructor stay in sora_melee).
+void soArrayNull<soPhysicsIKHandle>::shift() { }
+void soArrayNull<soPhysicsIKHandle>::pop() { }
+void soArrayNull<soPhysicsIKHandle>::clear() { }
+void soArrayNull<soPhysicsIKHandle>::unshift(const soPhysicsIKHandle&) { }
+void soArrayNull<soPhysicsIKHandle>::push(const soPhysicsIKHandle&) { }
+void soArrayNull<soPhysicsIKHandle>::insert(s32, const soPhysicsIKHandle&) { }
+void soArrayNull<soPhysicsIKHandle>::erase(s32) { }
+void soArrayNull<soPhysicsIKHandle>::set(s32, const soPhysicsIKHandle&, s32) { }
+
 #include <ft/builder/ft_builder_noinline.h>
 #include <ft/builder/ft_builder_article.h>
 
@@ -453,16 +465,16 @@ void ftKirby::processCollision() {
 bool ftKirby::isObserv(char kind) { return kind == 12; }
 
 void ftKirby::notifyArticleEventEject(int unk1, int unk2, int* unk3) {
-    m_copyAbility.notifyArticleEventEject();
+    m_copyAbility.notifyArticleEventEject(unk1, unk2, unk3);
     StageObject::notifyArticleEventEject(unk1, unk2, unk3);
 }
 
-void ftKirby::notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
-    m_copyAbility.notifyEventCollisionAttackFighter(collisionLog, moduleAccesser);
+void ftKirby::notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    m_copyAbility.notifyEventCollisionAttackFighter(power, collisionLog, moduleAccesser);
 }
 
 bool ftKirby::notifyEventCollisionAttackCheck(u32 flags) {
-    if (m_copyAbility.notifyEventCollisionAttackCheck() == true) {
+    if (m_copyAbility.notifyEventCollisionAttackCheck(flags) == true) {
         return true;
     }
     return Fighter::notifyEventCollisionAttackCheck(flags);
@@ -470,7 +482,7 @@ bool ftKirby::notifyEventCollisionAttackCheck(u32 flags) {
 
 void ftKirby::notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
     if (collisionLog != NULL) {
-        m_copyAbility.notifyEventCollisionShield();
+        m_copyAbility.notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY);
     }
     Fighter::notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
 }
@@ -506,7 +518,7 @@ bool ftKirby::notifyEventCollisionReflectorCheck() {
 }
 
 void ftKirby::notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser) {
-    m_copyAbility.notifyEventOnDamage();
+    m_copyAbility.notifyEventOnDamage(damage, reaction, moduleAccesser);
     if (!moduleAccesser->getLinkModule().isLink(0) &&
         (*reinterpret_cast<const u32*>(reinterpret_cast<const u8*>(&damage->m_attackData) + 0x30) & 0x1f) != soCollisionAttackData::Attribute_Turn) {
         if (reaction) {
@@ -618,7 +630,7 @@ void ftKirby::copyCancel(soModuleAccesser* moduleAccesser, bool effect) {
     m_copyAbility.changeCopyAbility(-1, manager->getPlayerNo(entryId), getOwner()->getSpycloak(), isCopyStatus());
     if (effect) {
         moduleAccesser->getWorkManageModule().setInt(2, 0x1000004b);
-        soGenerateArticleManageModule* generator = &moduleAccesser->getGenerateArticleManageModule();
+        soGenerateArticleManageModule* const generator = &moduleAccesser->getGenerateArticleManageModule();
         soArticle* article = generator->generate(2, NULL, false);
         if (article->isNull() == false) {
             generator->entry(article);
@@ -980,14 +992,9 @@ FT_KIRBY_WEAPON_HOLDER(wnKirbyHammer, wnKirbyHammerData, 0, getWeaponData0)
 #pragma dont_inline on
 template <class Mediator>
 soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
 template soSelectInstanceHolder<ftKirbyArticleMediator, soArticleMediatorNull>::~soSelectInstanceHolder();
-template soGenerateArticleManageModuleBuilder<ftKirbyArticleMediator, 12>::~soGenerateArticleManageModuleBuilder();
-template soGenerateArticleManageModuleBuilder<ftKirbyArticleMediator, 12>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
+// MATCH-ONLY: these are the REL's ftOpaqueGenerateArticleManageModuleBuilder<76144, 5> symbols.
+ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby>::~ftOpaqueGenerateArticleManageModuleBuilder() { }
 template <class PoolList, class Founder>
 soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
 template soArticleMediatorImpl<ftKirbyArticleList, ftKirby>::~soArticleMediatorImpl();
@@ -1021,6 +1028,9 @@ template wnInstanceHolder<wnSimple, soKindInfoGeneric<0, 5>, soIntToType<10> >::
 template class soInstancePoolSub<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<10> >, soKindInfoGeneric<0, 5> >;
 template class soInstancePool<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<10> >, soInstancePoolRoot, soKindInfoGeneric<0, 5>, 10>;
 #pragma dont_inline off
+// Inlining stays on inside the constructor (dont_inline would suppress the pool constructors the REL inlines here).
+ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby>::ftOpaqueGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
+    m_articles(0), m_observers(12, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
 // The simple article's teardown is a copy in each fighter that pools one. Weak until the animcmd sub-builder
 // teardown matches the original: this copy destroys that builder in one call and runs long.
 __declspec(weak) wnSimple::~wnSimple() { }

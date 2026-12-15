@@ -1,3 +1,6 @@
+#define FT_KIRBY_COPY_SHIELD_ARGS
+#define FT_KIRBY_COPY_EJECT_ARGS
+#define FT_KIRBY_COPY_ATTACK_POWER
 #define FT_KIRBY_COPY_ABILITY_MODULE_RESOURCE_ACCESSER
 #define FT_EVENT_UNIT_INSTANCE_ASSIGN
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
@@ -227,6 +230,13 @@ void ftKirbyCopyAbilityModule::notifyEventChangeStatus(int statusKind, int prevS
     }
 }
 
+void ftKirbyCopyAbilityModule::notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY) {
+    ftTransactor* process = getCopyAbilityProcess();
+    if (process != 0) {
+        process->unk8(attackModule, power, collisionLog, groupIndex, posX, posY, m_moduleAccesser);
+    }
+}
+
 bool ftKirbyCopyAbilityModule::notifyEventCollisionShieldCheck() {
     ftTransactor* process = getCopyAbilityProcess();
     if (process != 0) {
@@ -250,6 +260,28 @@ bool ftKirbyCopyAbilityModule::notifyEventCollisionSearchCheck() {
     return false;
 }
 
+void ftKirbyCopyAbilityModule::notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    ftTransactor* process = getCopyAbilityProcess();
+    if (process != 0) {
+        process->notifyEventCollisionAttackFighter(power, collisionLog, moduleAccesser);
+    }
+}
+
+bool ftKirbyCopyAbilityModule::notifyEventCollisionAttackCheck(u32 flags) {
+    ftTransactor* process = getCopyAbilityProcess();
+    if (process != 0) {
+        return process->notifyEventCollisionAttackCheck(flags, m_moduleAccesser);
+    }
+    return false;
+}
+
+void ftKirbyCopyAbilityModule::notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser) {
+    ftTransactor* process = getCopyAbilityProcess();
+    if (process != 0) {
+        process->notifyEventOnDamage(damage, reaction, moduleAccesser);
+    }
+}
+
 void ftKirbyCopyAbilityModule::processUpdate() {
     ftTransactor* process = getCopyAbilityProcess();
     if (process != 0) {
@@ -268,6 +300,13 @@ void ftKirbyCopyAbilityModule::processFixPosition() {
     ftTransactor* process = getCopyAbilityProcess();
     if (process != 0) {
         process->processFixPosition(m_moduleAccesser);
+    }
+}
+
+void ftKirbyCopyAbilityModule::notifyArticleEventEject(int articleId, int event, int* article) {
+    ftTransactor* process = getCopyAbilityProcess();
+    if (process != 0) {
+        process->unk14(articleId, event, article, m_moduleAccesser);
     }
 }
 
