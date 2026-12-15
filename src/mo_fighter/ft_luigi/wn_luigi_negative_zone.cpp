@@ -1,12 +1,8 @@
-// TODO(link): wave 5 test links: with the wn_ness_pk_fire header prelude (SO_PARAM_CUSTOMIZE_IMPL_LATE, ip_null, kinetic energy,
-// team, resource id accesser, team impl, kinetic/article mediator null, param customize headers before the builder header),
-// SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED, SO_ARTICLE_LOG_HELPER_LATE, and the two empty teardowns below turned into weak
-// copies (SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_WEAK, WN_PARAM_ACCESSER_INLINE_DTOR + SO_PARAM_ACCESSER_DTOR_NEVER_INLINE), .data,
-// .rodata and .bss link byte-identical and .text is 8 bytes long: the original's vtable slots for
-// StageObject::adjustParentGroundCollision and StageObject::processGameProc point at the identical empty
-// soResourceIdAccesser::setTexResId / setMdlResId copies of the fighter unit (0x868C, 0x8698), i.e. the linker folded
-// identical code (see wn_ness_pk_star_storm.cpp). Needs an alias at those addresses, not a rename.
-#define SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_NOINLINE
+// BYTES: the empty teardowns of the sound generator accesser and of the parameter accesser interface are weak copies
+// emitted in this unit's destructor chain.
+#define SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_WEAK
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE
 // BYTES: the native null-input query returns its button mask directly.
 #define IP_INPUT_BUTTON_RAW
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
@@ -18,6 +14,20 @@
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
+// BYTES: link order. MWCC emits the weak vtables (and with them their inline virtual functions) in reverse order of the
+// class definitions; these headers come first, in the order the original defines the classes (as in wn_ness_pk_fire).
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
+#define SO_ARTICLE_LOG_HELPER_LATE
+#include <ip/ip_null.h>
+#include <so/kinetic/so_kinetic_energy.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/luigi/wn_luigi_negative_zone.h>
 #include <wn/wn_activate_desc.h>
@@ -29,13 +39,11 @@
 #include <so/posture/so_posture_module_simple.h>
 #include <so/model/so_model_module_impl.h>
 
-// This article owns these empty interface teardowns.
-#pragma push
-#pragma dont_inline off
-soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
-#pragma dont_inline on
-soParamAccesser::~soParamAccesser() { }
-#pragma pop
+// TODO(link): every section links byte-identical and all relocations agree except one: the area builder's call to the
+//   sora_melee contact-log vector constructor (capacity 7, 0x1993F8). The call passes a zero size (li r4,0), which is the
+//   (s32) constructor our object calls, but sora_melee/symbols.txt names that address with the default constructor (Fv);
+//   the capacity-4 copy at 0x1992F4 with identical code is already named Fl. The rename is a sora_melee change (not
+//   owned here); with it applied in a scratch split this unit links clean.
 
 // The status unique process of the end of the Negative Zone (wn_luigi_negative_zone_status_uniq_process_end.cpp).
 extern soStatusUniqProcess g_wnLuigiNegativeZoneStatusUniqProcessEnd;

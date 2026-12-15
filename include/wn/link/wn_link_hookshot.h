@@ -54,6 +54,160 @@ public:
 // The hookshot owns one simple article (the claw tip), as Jigglypuff's costume accessory does.
 // HYPOTHESIS: the original pool classes are soInstancePool / soLineHierarchy / soArticleMediatorImpl ... over a type list;
 // these copies of the generic pool of wn/wn_article_pool.h carry a name that contains the original template name.
+// WN_LINK_HOOKSHOT_REAL_POOLS (opt-in, src/mo_fighter/ft_link/wn_link_hookshot.cpp): the pools under the template names of
+// the original, read from the RTTI name strings of the unit (ft_link .data 0x9518..0x9964):
+//   soArticleMediatorImpl<soTypeList<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<0>>, soTypeListNullType>,
+//     soTypeList<soArticleMediatorAssignmentInfo<wnLinkHookshot, soArticleMediatorAssignmentNull>, soTypeListNullType>,
+//     soKindInfoGeneric<2, 110>, soTypeListNullType>
+//   soLineHierarchy<..., soInstancePool, soInstancePoolRoot, soKindInfoGeneric<2, 110>, 0>
+//   soInstancePool<soInstancePoolInfo<...>, soInstancePoolRoot, soKindInfoGeneric<2, 110>, 0>
+//   soInstancePoolSub<soInstancePoolInfo<...>, soKindInfoGeneric<2, 110>>
+//   wnInstanceHolder<wnSimple, soKindInfoGeneric<2, 110>, soIntToType<0>>
+// The mediator's members are out-of-line members of a class template, so the compiler instantiates them after the vtable
+// batch: their switch jump tables then land after the unit's RTTI records, as in the original (the invented
+// non-template classes below compile the members in place and put the tables before the vtables).
+#ifdef WN_LINK_HOOKSHOT_REAL_POOLS
+typedef soKindInfoGeneric<2, 110> wnLinkHookshotKindInfo;
+typedef soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, soIntToType<0> > wnLinkHookshotPoolInfo;
+typedef soTypeList<wnLinkHookshotPoolInfo, soTypeListNullType> wnLinkHookshotPoolList;
+
+template <>
+class wnInstanceHolder<wnSimple, wnLinkHookshotKindInfo, soIntToType<0> > {
+public:
+    virtual ~wnInstanceHolder() { }
+private:
+    wnSimple m_instance;
+public:
+    wnInstanceHolder(soModuleAccesser* acc);
+    wnSimple* getInstance() { return &m_instance; }
+    wnSimple* getEnergy() { return &m_instance; }
+};
+
+// The single-instance sub pool: the vtable, the empty tail (one word) and the holder.
+// Written as a partial specialization over the pool entry so that its members are instantiated lazily, like the original's.
+template <class E, template <class, class, class> class H, class Init>
+class soInstancePoolSub<soInstancePoolInfo<E, 1, H, Init>, wnLinkHookshotKindInfo> {
+public:
+    virtual ~soInstancePoolSub() { }
+private:
+    u32 m_terminal;
+    H<E, wnLinkHookshotKindInfo, Init> m_holder;
+public:
+    soInstancePoolSub(soModuleAccesser* acc) : m_holder(acc) { }
+    E* getInstanceAt(s32 index) {
+        if (index == 0) {
+            return m_holder.getInstance();
+        }
+        return NULL;
+    }
+    template <class Predicate>
+    E* find(Predicate& predicate) {
+        if (predicate(&static_cast<soArticle&>(*m_holder.getInstance())) == true) {
+            return m_holder.getInstance();
+        }
+        return NULL;
+    }
+    template <class Predicate, int L>
+    E* find(Predicate& predicate, const soIntToType<L>&) { return find(predicate); }
+};
+
+template <>
+class soInstancePool<wnLinkHookshotPoolInfo, soInstancePoolRoot, wnLinkHookshotKindInfo, 0> : public soInstancePoolRoot {
+public:
+    typedef soInstancePoolSub<wnLinkHookshotPoolInfo, wnLinkHookshotKindInfo> SubType;
+    virtual ~soInstancePool() { }
+private:
+    SubType m_sub;
+public:
+    soInstancePool(soModuleAccesser* acc) : soInstancePoolRoot(acc), m_sub(acc) { }
+    SubType& getSub() { return m_sub; }
+    template <class Predicate, int L>
+    wnSimple* find(Predicate& predicate, const soIntToType<L>& tag) { return m_sub.find(predicate, tag); }
+};
+
+// HYPOTHESIS: ft_builder_transition.h gives the name soLineHierarchy to a 3-parameter template (the transition term
+// pools); both cannot be declared in one unit, so the unit renames that one while it includes the builders.
+template <class TL, template <class, class, class, int> class Unit, class Root, class KindInfo, int Depth>
+class soLineHierarchy;
+template <class H, template <class, class, class, int> class Unit, class Root, class KindInfo, int Depth>
+class soLineHierarchy<soTypeList<H, soTypeListNullType>, Unit, Root, KindInfo, Depth> : public Unit<H, Root, KindInfo, Depth> {
+public:
+    soLineHierarchy(soModuleAccesser* acc) : Unit<H, Root, KindInfo, Depth>(acc) { }
+    ~soLineHierarchy() { }
+};
+
+template <class PoolTL, class AssignTL, class KindInfo, class Extra>
+class soArticleMediatorImpl : public soArticleMediator {
+public:
+    typedef soLineHierarchy<PoolTL, soInstancePool, soInstancePoolRoot, KindInfo, 0> PoolHierarchy;
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
+    virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
+    virtual s32 getMediateNum();
+    virtual void setAutoRecycle(bool enabled);
+private:
+    // HYPOTHESIS: the switch of each virtual hands slot 0 to a member overloaded on two empty soIntToType tags.
+    template <int S, int L>
+    inline soArticle* generateSlot(soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&);
+    template <int S, int L>
+    inline bool isGeneratableSlot(const soIntToType<S>&, const soIntToType<L>&);
+    template <int S, int L>
+    inline s32 getActiveNumSlot(const soIntToType<S>&, const soIntToType<L>&);
+    PoolHierarchy m_pools;
+    bool m_autoRecycle;
+};
+
+struct soArticleMediatorAssignmentNull { };
+template <class Founder, class ShootAssignment>
+struct soArticleMediatorAssignmentInfo {
+    typedef Founder FounderType;
+};
+class wnLinkHookshot;
+typedef soArticleMediatorImpl<wnLinkHookshotPoolList,
+                              soTypeList<soArticleMediatorAssignmentInfo<wnLinkHookshot, soArticleMediatorAssignmentNull>, soTypeListNullType>,
+                              wnLinkHookshotKindInfo, soTypeListNullType>
+    wnLinkHookshotArticleMediator;
+
+template <class Mediator>
+class soGenerateArticleManageModuleBuildConfig {
+public:
+    typedef Mediator MediatorType;
+    enum { ArticleCount = 1 };
+};
+template <>
+class soSelectInstanceHolder<wnLinkHookshotArticleMediator, soArticleMediatorNull> {
+    wnLinkHookshotArticleMediator m_mediator;
+public:
+    soSelectInstanceHolder(soModuleAccesser* acc) : m_mediator(acc) { }
+    ~soSelectInstanceHolder() { }
+    soArticleMediator* getMediator() { return &m_mediator; }
+};
+FT_DOL_ARRAY_VECTOR(soArticle*, 1);
+template <class BC>
+class soGenerateArticleManageModuleBuilder;
+template <class Mediator>
+class soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfig<Mediator> > {
+    typedef soGenerateArticleManageModuleBuildConfig<Mediator> BC;
+    soArrayVector<soArticle*, BC::ArticleCount> m_articles;
+    soArrayVector<soArticleEventObserver, BC::ArticleCount> m_observers;
+    soSelectInstanceHolder<Mediator, soArticleMediatorNull> m_mediator;
+    soGenerateArticleManageModuleImpl m_module;
+public:
+    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
+        m_articles(0), m_observers(BC::ArticleCount, 0), m_mediator(acc),
+        m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
+    ~soGenerateArticleManageModuleBuilder() { }
+    void* getModule() { return &m_module; }
+    soArticleMediator* getMediator() { return m_mediator.getMediator(); }
+};
+typedef soGenerateArticleManageModuleBuildConfig<wnLinkHookshotArticleMediator> wnLinkHookshotArticleBuildConfig;
+typedef soGenerateArticleManageModuleBuilder<wnLinkHookshotArticleBuildConfig> wnLinkHookshotArticleManageModuleBuilder;
+#else
 class wnInstanceHolderHookshot : public soInstancePoolRoot {
 public:
 #ifdef FT_LINK_HOOKSHOT_DTOR_OUT_OF_LINE
@@ -150,6 +304,7 @@ public:
     soArticleMediator* getMediator() { return m_mediator.getMediator(); }
 };
 typedef soGenerateArticleManageModuleBuilderHookshot wnLinkHookshotArticleManageModuleBuilder;
+#endif
 
 class wnLinkHookshotModuleAccesserBuildConfig : public wnCommonBuildConfig {
 public:

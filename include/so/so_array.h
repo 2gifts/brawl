@@ -1020,6 +1020,23 @@ public:
     // class like the other members: the instance's vtable is then requested when the pending template functions
     // are generated, after the first data batch.
     virtual ~soArrayVector();
+#ifdef SO_ARRAY_VECTOR_STAGE_ORDER
+    // BYTES: the stage RELs emit the weak copies of the hit-object arrays in this order (accessors the destructor path
+    // needs first, then the rest), which differs from the order of the other native units. Opt-in with
+    // SO_ARRAY_VECTOR_NATIVE; the vtable layout comes from the bases and is the same.
+    virtual s32 getTopIndex() const;
+    virtual s32 getLastIndex() const;
+    virtual bool isFull() const;
+    virtual s32 capacity() const;
+    virtual void setTopIndex(s32 topIndex);
+    virtual void setLastIndex(s32 lastIndex);
+    virtual T& getArrayValueConst(s32 index);
+    virtual void onFull();
+    virtual void offFull();
+    virtual s32 size() const;
+    virtual T& atFastAbstractSub(s32 index) const;
+    virtual void setSize(s32 size);
+#else
     virtual s32 getTopIndex() const;
     virtual void setTopIndex(s32 topIndex);
     virtual s32 getLastIndex() const;
@@ -1032,6 +1049,7 @@ public:
     virtual s32 size() const;
     virtual T& atFastAbstractSub(s32 index) const;
     virtual void setSize(s32 size);
+#endif
 
     soArrayVector();
 #else

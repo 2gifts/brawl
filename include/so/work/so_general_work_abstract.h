@@ -10,7 +10,7 @@ public:
     soGeneralWorkAbstract();
     // MATCH-ONLY: ctor of the fighter builders' work areas (not null); inlined into soGeneralWorkSimple's ctor.
     soGeneralWorkAbstract(bool isNull) : soNullable(isNull) { }
-#if defined(SO_BUILDER_HELPERS_WEAK)
+#if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_BUILDER_HELPERS_WEAK)
     ~soGeneralWorkAbstract() __attribute__((never_inline)) { } // BYTES: a weak copy of the Enemy unit
 #elif defined(FT_GENERAL_WORK_ABSTRACT_DTOR_INLINE)
     // sora_melee inlines this empty base into the work builder.

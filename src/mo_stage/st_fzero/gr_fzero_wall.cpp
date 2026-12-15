@@ -1,10 +1,20 @@
 // grFzeroWall and grFzeroAttack are ONE translation unit in the original (shared .rodata pool from 0x168, .text 0xCAF0..0xE800,
 // .data 0x34E0..0x3C48); grFzeroCar is the unit before (pool 0x118..0x168).
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
+#define SO_ARRAY_VECTOR_STAGE_ORDER // BYTES: ... in the order the stage RELs emit them, see so_array.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
+#define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
-#include <st_fzero/gr_fzero.h>
+
+// TODO(link): the .text/.data layout and relocations now agree with the original (the weak array copies, vtable and RTTI order);
+// the unit still does not link because updateYakumonoFloor is 96.8%: the original computes the floor edge `b - a` with the z
+// subtract ahead of the xy one and loads both Vec3f operands in a different order, which no Vec3fSub variant reproduces.
 #include <gr/gr_calc_world_callback.h>
 #include <yk/yk_no_hit_normal.h>
+// MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 2> before the grFzeroAttack/grFzeroWall classes (their vtables and RTTI come
+// out before it); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
+enum { kAttackPartsBeforeStage = sizeof(soArrayVector<soCollisionAttackPart, 2>) };
+#include <st_fzero/gr_fzero.h>
 #include <math.h>
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/math/math_triangular.h>
@@ -146,6 +156,15 @@ void grFzeroWall::setMotion(u32 animId, bool shouldLoop, bool force, float* fram
     }
 }
 
+grFzeroAttack* grFzeroAttack::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grFzeroAttack* ground = new (Heaps::StageInstance) grFzeroAttack(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grFzeroAttack::grFzeroAttack(const char* taskName) : grFzero(taskName) {
     m_stateWork = NULL;
     m_stateWallWork = NULL;
@@ -171,15 +190,6 @@ grFzeroAttack::grFzeroAttack(const char* taskName) : grFzero(taskName) {
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     callback->m_nodeCallbackDatas[0].m_flags |= 2;
-}
-
-grFzeroAttack* grFzeroAttack::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grFzeroAttack* ground = new (Heaps::StageInstance) grFzeroAttack(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grFzeroAttack::~grFzeroAttack() {
@@ -230,8 +240,14 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
         return;
     }
 
-    Vec3f a(m_mtxGimmickWork[22].m[0][3], m_mtxGimmickWork[22].m[1][3], 0.0f);
-    Vec3f b(m_mtxGimmickWork[23].m[0][3], m_mtxGimmickWork[23].m[1][3], 0.0f);
+    Vec3f a;
+    a.m_x = m_mtxGimmickWork[22].m[0][3];
+    a.m_y = m_mtxGimmickWork[22].m[1][3];
+    a.m_z = 0.0f;
+    Vec3f b;
+    b.m_x = m_mtxGimmickWork[23].m[0][3];
+    b.m_y = m_mtxGimmickWork[23].m[1][3];
+    b.m_z = 0.0f;
     Vec3f d;
     d = b - a;
 

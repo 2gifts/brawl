@@ -29,8 +29,10 @@ public:
     T* getEnergy() { return &m_instance; }
 };
 
+#ifndef WN_ARTICLE_POOL_INSTANCE_NAMES // there the fighter unit defines it (out of line, see below)
 template <class T, class KindInfo, class Id>
 wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
+#endif
 
 // One article instance, preceded by the vtable of the holder. The destructors of the holder and of the sub pools are
 // declared before their members: when the root is non-polymorphic (FT_POOL_ROOT_NONPOLYMORPHIC) MWCC places the vptr
@@ -124,6 +126,96 @@ public:
     virtual ~wnArticleHierarchy() __attribute__((never_inline)) { }
 #endif
 };
+
+#ifdef WN_ARTICLE_POOL_INSTANCE_NAMES
+// WN_ARTICLE_POOL_INSTANCE_NAMES (opt-in): the same pools under the class names of the original's RTTI (Fox, Falco and
+// Wolf). A level is soInstancePool<soInstancePoolInfo<W, N, wnInstanceHolder, soIntToType<Id> >, Parent, KindInfo,
+// Index> over soInstancePoolSub<Info, KindInfo> (N holders wnInstanceHolder<W, KindInfo, soIntToType<Id> >), chained by
+// soLineHierarchy<type list, soInstancePool, soInstancePoolRoot, KindInfo, Index>, the first entry outermost. Same
+// layout and code as the wnArticle* classes above; the sub pools and holders have no base (their RTTI lists none).
+// The unit needs SO_ARRAY_LINE_HIERARCHY_RENAMED (ft/builder/ft_builder_transition.h).
+// The sub pools are explicit specializations, one per article and count (WN_INSTANCE_POOL_SUB below): MWCC cannot order
+// a partial specialization for them against the fighter energies' one-instance form (ft/builder/ft_builder_kinetic.h).
+// Sub pool N owns sub pool N - 1 and the holder of instance N; WN_INSTANCE_POOL_SUB_END is the end of the chain.
+#define WN_INSTANCE_POOL_SUB_END(W, ID, KIND_INFO)                                                                      \
+    template <>                                                                                                         \
+    class soInstancePoolSub<soInstancePoolInfo<W, 0, wnInstanceHolder, soIntToType<ID> >, KIND_INFO> {                  \
+        u32 m_terminal;                                                                                                 \
+    public:                                                                                                             \
+        soInstancePoolSub(soModuleAccesser*) { }                                                                        \
+        W* getInstanceAt(s32) { return NULL; }                                                                          \
+        template <class Predicate>                                                                                      \
+        W* find(Predicate&) { return NULL; }                                                                            \
+    };
+#define WN_INSTANCE_POOL_SUB(W, N, ID, KIND_INFO)                                                                       \
+    template <>                                                                                                         \
+    class soInstancePoolSub<soInstancePoolInfo<W, N, wnInstanceHolder, soIntToType<ID> >, KIND_INFO> {                  \
+    public:                                                                                                             \
+        virtual ~soInstancePoolSub();                                                                                   \
+    private:                                                                                                            \
+        soInstancePoolSub<soInstancePoolInfo<W, N - 1, wnInstanceHolder, soIntToType<ID> >, KIND_INFO> m_next;          \
+        wnInstanceHolder<W, KIND_INFO, soIntToType<ID> > m_holder;                                                      \
+    public:                                                                                                             \
+        soInstancePoolSub(soModuleAccesser* acc) : m_next(acc), m_holder(acc) { }                                       \
+        W* getInstanceAt(s32 index) {                                                                                   \
+            if (index == N - 1) {                                                                                       \
+                return m_holder.getEnergy();                                                                            \
+            }                                                                                                           \
+            return m_next.getInstanceAt(index);                                                                         \
+        }                                                                                                               \
+        template <class Predicate>                                                                                      \
+        W* find(Predicate& predicate) {                                                                                 \
+            if (predicate(&static_cast<soArticle&>(*m_holder.getEnergy())) == true) {                                   \
+                return m_holder.getEnergy();                                                                            \
+            }                                                                                                           \
+            return m_next.find(predicate);                                                                              \
+        }                                                                                                               \
+    };
+
+template <class W, int N, template <typename, typename, typename> class H, int Id, class Parent, class KindInfo, int Index>
+class soInstancePool<soInstancePoolInfo<W, N, H, soIntToType<Id> >, Parent, KindInfo, Index> : public Parent {
+public:
+    // The root is non-polymorphic (FT_POOL_ROOT_NONPOLYMORPHIC); the first pool owns its vptr, declared before m_sub.
+    virtual ~soInstancePool() { }
+private:
+    soInstancePoolSub<soInstancePoolInfo<W, N, H, soIntToType<Id> >, KindInfo> m_sub;
+public:
+    typedef W Article;
+    enum { Num = N };
+    soInstancePool(soModuleAccesser* acc) : Parent(acc), m_sub(acc) { }
+    soInstancePoolSub<soInstancePoolInfo<W, N, H, soIntToType<Id> >, KindInfo>& getSub() { return m_sub; }
+    template <class Predicate>
+    W* find(Predicate& predicate) { return m_sub.find(predicate); }
+    template <class Predicate, int L>
+    W* find(Predicate& predicate, const soIntToType<L>&) { return m_sub.find(predicate); }
+};
+
+template <class TL, template <class, class, class, int> class Unit, class Root, class KindInfo, int Index>
+class soLineHierarchy;
+
+template <class H, class T, template <class, class, class, int> class Unit, class Root, class KindInfo, int Index>
+class soLineHierarchy<soTypeList<H, T>, Unit, Root, KindInfo, Index>
+    : public Unit<H, soLineHierarchy<T, Unit, Root, KindInfo, Index + 1>, KindInfo, Index> {
+public:
+    soLineHierarchy(soModuleAccesser* acc) : Unit<H, soLineHierarchy<T, Unit, Root, KindInfo, Index + 1>, KindInfo, Index>(acc) { }
+    virtual ~soLineHierarchy() { }
+};
+
+template <class H, template <class, class, class, int> class Unit, class Root, class KindInfo, int Index>
+class soLineHierarchy<soTypeList<H, soTypeListNullType>, Unit, Root, KindInfo, Index> : public Unit<H, Root, KindInfo, Index> {
+public:
+    soLineHierarchy(soModuleAccesser* acc) : Unit<H, Root, KindInfo, Index>(acc) { }
+    // With the non-polymorphic root the second level calls this out of line on its own.
+    virtual ~soLineHierarchy() { }
+};
+
+// The founder of the articles of a pool (the shoot assignment is unused by the fighters).
+struct soArticleMediatorAssignmentNull { };
+template <class Founder, class ShootAssignment>
+struct soArticleMediatorAssignmentInfo {
+    typedef Founder FounderType;
+};
+#endif
 
 // Dispatch over the 17 article slots of a mediator: slots without an article answer with the neutral value. R.O.B. spells
 // the unused cases out one by one; this macro is the same list.

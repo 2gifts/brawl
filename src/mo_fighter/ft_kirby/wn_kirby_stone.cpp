@@ -14,8 +14,6 @@
 #include <ft/ft_common_data_accesser.h>
 #include <revolution/OS/OSError.h>
 
-extern char lbl_96_data_DA3C[8];
-
 wnKirbyStone::wnKirbyStone(s32 articleId, const wnArticleBuildInfo& info, const wnKirbyStoneData* data) :
     wnWeaponBuilder<wnKirbyStoneModuleAccesserBuildConfig>(
         "KirbyStone", articleId, info,
@@ -28,7 +26,7 @@ wnKirbyStone::wnKirbyStone(s32 articleId, const wnArticleBuildInfo& info, const 
 
 void wnKirbyStone::activate(int founderTaskId, int resourceId, int team, int kind) {
     if (kind < 0 || kind >= 5) {
-        OSReport(lbl_96_data_DA3C, kind);
+        OSReport("kind:%d", kind);
     }
     const wnKirbyStoneData* data = static_cast<const wnKirbyStoneData*>(g_ftCommonDataAccesser.getKirbyStoneData());
     __typeof__(data->unk38[0]) form = data->unk38[kind];
@@ -73,5 +71,3 @@ void wnKirbyStone::updateNodeSRT() {
     moduleAccesser->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
 }
 
-// TODO(link): the original linker folded identical module-builder destructors into one copy, and the
-// getTaskId__6WeaponFv placement differs. Symbol renames cannot fix the folding; it needs aliases.

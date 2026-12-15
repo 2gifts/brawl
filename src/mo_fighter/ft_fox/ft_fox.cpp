@@ -1,16 +1,12 @@
-// TODO(link): every function is exact, but the unit does not link byte-identical yet. The linked REL carries the
-// original's function set (after the symbols.txt renames of the folded names) except seven tiny weak copies the
-// original linker folded into an identical function of another name (getParamIndefinite, the soArticleOperator
-// destructor, the 4-byte observer callbacks). What remains is order: the original emits the constructor first, then
-// the destructor tree of ftFighterBuilder<ftFoxBuildConfig> in
-// depth-first order (reached through its vtable), then the out-of-line builder constructors in call order (the
-// soNullable, soTransitionModuleImpl and soGeneralWorkSimple constructors among them), then the members, then the
-// vtable-referenced weak copies (~ftFox is an inline destructor emitted there), __sinit and the reflector process.
-// ft_builder_noinline.h emits its definitions before the constructor instead; marking the builder constructors
-// __attribute__((never_inline)) instead of instantiating them explicitly keeps them exact and moves them after the
-// constructor, but the destructor tree still follows the constructor's own vtable references (one builder at a time),
-// and .data keeps extra vtables (soKineticModuleImpl, soGeneralWorkAbstract, soStatusUniqProcess, the observers)
-// that the original does not emit.
+// TODO(link): every function is exact, but the unit does not link byte-identical yet. Every section has the original's
+// size (.rodata and .bss the same bytes); what remains is the order of .text (and of the .data that follows it).
+// The original emits the constructor first, then the destructor tree of the builder in depth-first order (the inline
+// ~ftFox gives that order now; FT_BUILDER_HELPERS_WEAK makes the builder helpers weak copies inside it), then the
+// builder constructors, the members and the vtables' weak copies (the ExtendParam accesser first; HYPOTHESIS: its setup and
+// destructor call the Ex copies, which the original emits right after each). Still before the constructor here: the
+// soAnimCmdEventObserver destructor (the observer keeper of ft_builder_noinline.h), the soStatusModuleImpl
+// destructor, getValueVariation and the Ex copies; still out of place: the transition and article pool teardown and
+// the pools' getInstanceAt copies.
 // BYTES: the trail's vector (soArrayVector<ftFox::PostureInfo, 4>) lives in sora_melee: its constructor, destructor
 // and members are called there, so this unit defines none of them (no weak copies, no vtables).
 #define SO_ARRAY_VECTOR_PRIMARY_EXTERN
@@ -27,7 +23,17 @@
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
 #define FT_FOX_ARTICLE_POOLS
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_TEAM_DTOR_WEAK
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK
+#define FT_ARTICLE_KIND_INFO ftFoxArticleKindInfo
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_FROM_VEC3_CTOR_NOINLINE
@@ -168,8 +174,6 @@ ftFox::ftFox(s32 entryId,
     getPhysicsModule(m_moduleAccesser).unk54(0);
     getPhysicsModule(m_moduleAccesser).unk6C(0x15);
 }
-
-ftFox::~ftFox() { }
 
 void ftFox::processUpdate() {
     Fighter::processUpdate();
@@ -353,7 +357,7 @@ extern "C" void* fn_27_148414(const ftCommonDataAccesser* accesser, s32 subKind,
 // list, after the descriptor. The blaster and the Landmaster holders are spliced into the article manage builder; the
 // bullet and the afterimage holders also exist out of line (weak copies).
 #define FT_FOX_ARTICLE_HOLDER(SPEC, W, ID, DATA_LOOKUP) \
-    template <> SPEC wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc), \
+    template <> SPEC wnInstanceHolder<W, ftFoxArticleKindInfo, soIntToType<ID> >::wnInstanceHolder(soModuleAccesser* acc) : \
         m_instance(ID, ftFoxArticleBuildInfo(ftFoxArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), \
                    DATA_LOOKUP(ftFoxArticleKind().getSubKind(), &ftFoxArticleDataTag().get().m_resourceGroup)) { }
 
@@ -371,14 +375,21 @@ FT_FOX_ARTICLE_HOLDER(inline, wnFoxLandMaster, 3, FT_FOX_LAND_MASTER_DATA)
 
 // The native ownership chain calls these destructors out of line.
 #pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnFoxBlaster>::~wnArticleHolder();
-template wnArticleHolder<wnFoxBlasterBullet>::~wnArticleHolder();
-template wnArticleHolder<wnFoxIllusion>::~wnArticleHolder();
-template wnArticleHolder<wnFoxLandMaster>::~wnArticleHolder();
+template <class T, class KindInfo, class Id>
+wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxBlaster, 1, wnInstanceHolder, soIntToType<0> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxBlasterBullet, 5, wnInstanceHolder, soIntToType<1> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxBlasterBullet, 4, wnInstanceHolder, soIntToType<1> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxBlasterBullet, 3, wnInstanceHolder, soIntToType<1> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxBlasterBullet, 2, wnInstanceHolder, soIntToType<1> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxBlasterBullet, 1, wnInstanceHolder, soIntToType<1> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxIllusion, 2, wnInstanceHolder, soIntToType<2> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxIllusion, 1, wnInstanceHolder, soIntToType<2> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnFoxLandMaster, 1, wnInstanceHolder, soIntToType<3> >, ftFoxArticleKindInfo>::~soInstancePoolSub() { }
+template wnInstanceHolder<wnFoxBlaster, ftFoxArticleKindInfo, soIntToType<0> >::~wnInstanceHolder();
+template wnInstanceHolder<wnFoxBlasterBullet, ftFoxArticleKindInfo, soIntToType<1> >::~wnInstanceHolder();
+template wnInstanceHolder<wnFoxIllusion, ftFoxArticleKindInfo, soIntToType<2> >::~wnInstanceHolder();
+template wnInstanceHolder<wnFoxLandMaster, ftFoxArticleKindInfo, soIntToType<3> >::~wnInstanceHolder();
 template <class Mediator>
 wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
 template <class Mediator, int N>
@@ -389,7 +400,7 @@ wnArticleManageModuleBuilder<Mediator, N>::wnArticleManageModuleBuilder(soModule
 template wnSelectedArticleMediator<ftFoxArticleMediator>::~wnSelectedArticleMediator();
 template wnArticleManageModuleBuilder<ftFoxArticleMediator, 5>::~wnArticleManageModuleBuilder();
 template wnArticleManageModuleBuilder<ftFoxArticleMediator, 5>::wnArticleManageModuleBuilder(soModuleAccesser*);
-ftFoxArticleMediator::~ftFoxArticleMediator() { }
+ftFoxArticleMediator::~soArticleMediatorImpl() { }
 // The article destructors call these builder teardowns out of line.
 template <class BC>
 soStopModuleBuilder<BC>::~soStopModuleBuilder() { }
@@ -410,13 +421,13 @@ void ftFoxArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enable
 // ---- the article mediator -------------------------------------------------------------------------------------------
 // Slots: 0 blaster, 1 blaster bullet, 2 Phantasm afterimage, 3 Landmaster (the rest are unused).
 
-#define FT_FOX_POOL_BLASTER_BASE static_cast<wnArticlePool<wnFoxBlaster, 1, ftFoxBulletPool>&>(m_pools)
+#define FT_FOX_POOL_BLASTER_BASE static_cast<ftFoxBlasterLevel&>(m_pools)
 #define FT_FOX_POOL_BLASTER FT_FOX_POOL_BLASTER_BASE.getSub()
-#define FT_FOX_POOL_BULLET_BASE static_cast<wnArticlePool<wnFoxBlasterBullet, 5, ftFoxIllusionPool>&>(m_pools)
+#define FT_FOX_POOL_BULLET_BASE static_cast<ftFoxBulletLevel&>(m_pools)
 #define FT_FOX_POOL_BULLET FT_FOX_POOL_BULLET_BASE.getSub()
-#define FT_FOX_POOL_ILLUSION_BASE static_cast<wnArticlePool<wnFoxIllusion, 2, ftFoxLandMasterPool>&>(m_pools)
+#define FT_FOX_POOL_ILLUSION_BASE static_cast<ftFoxIllusionLevel&>(m_pools)
 #define FT_FOX_POOL_ILLUSION FT_FOX_POOL_ILLUSION_BASE.getSub()
-#define FT_FOX_POOL_LAND_MASTER_BASE static_cast<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot>&>(m_pools)
+#define FT_FOX_POOL_LAND_MASTER_BASE static_cast<ftFoxLandMasterLevel&>(m_pools)
 #define FT_FOX_POOL_LAND_MASTER FT_FOX_POOL_LAND_MASTER_BASE.getSub()
 
 #define FT_FOX_UNUSED_SLOTS(value) \
@@ -487,10 +498,10 @@ struct ftFoxActiveCounter {
 
 s32 ftFoxArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
     switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnFoxBlaster, 1, ftFoxBulletPool>, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotActiveNum<wnArticlePool<wnFoxBlasterBullet, 5, ftFoxIllusionPool>, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotActiveNum<wnArticlePool<wnFoxIllusion, 2, ftFoxLandMasterPool>, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotActiveNum<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot>, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotActiveNum<ftFoxBlasterLevel, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotActiveNum<ftFoxBulletLevel, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotActiveNum<ftFoxIllusionLevel, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotActiveNum<ftFoxLandMasterLevel, ftFoxActiveCounter>(this, WN_ARTICLE_SLOT_TAGS);
     FT_FOX_UNUSED_SLOTS(0)
     default: return 0;
     }
@@ -498,10 +509,10 @@ s32 ftFoxArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
 
 bool ftFoxArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
     switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnFoxBlaster, 1, ftFoxBulletPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotIsGeneratable<wnArticlePool<wnFoxBlasterBullet, 5, ftFoxIllusionPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotIsGeneratable<wnArticlePool<wnFoxIllusion, 2, ftFoxLandMasterPool> >(this, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotIsGeneratable<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotIsGeneratable<ftFoxBlasterLevel >(this, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotIsGeneratable<ftFoxBulletLevel >(this, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotIsGeneratable<ftFoxIllusionLevel >(this, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotIsGeneratable<ftFoxLandMasterLevel >(this, WN_ARTICLE_SLOT_TAGS);
     FT_FOX_UNUSED_SLOTS(false)
     default: return false;
     }
@@ -509,10 +520,10 @@ bool ftFoxArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
 
 soArticle* ftFoxArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
     switch (articleId) {
-    case 0: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxBlaster> >(static_cast<wnArticlePool<wnFoxBlaster, 1, ftFoxBulletPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 1: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxBlasterBullet> >(static_cast<wnArticlePool<wnFoxBlasterBullet, 5, ftFoxIllusionPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 2: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxIllusion> >(static_cast<wnArticlePool<wnFoxIllusion, 2, ftFoxLandMasterPool>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    case 3: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxLandMaster> >(static_cast<wnArticlePool<wnFoxLandMaster, 1, soInstancePoolRoot>&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 0: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxBlaster> >(static_cast<ftFoxBlasterLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 1: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxBlasterBullet> >(static_cast<ftFoxBulletLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 2: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxIllusion> >(static_cast<ftFoxIllusionLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    case 3: return wnArticleSlotGenerate<ftFoxArticleActivator<wnFoxLandMaster> >(static_cast<ftFoxLandMasterLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
     FT_FOX_UNUSED_SLOTS(wnGetNullArticle())
     default: return wnGetNullArticle();
     }
@@ -582,9 +593,6 @@ ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
 #pragma dont_inline off
 #pragma dont_inline on
 soParamAccesser::~soParamAccesser() { }
-#pragma dont_inline off
-#pragma dont_inline on
-soTeam::~soTeam() { }
 #pragma dont_inline off
 #pragma dont_inline on
 soResourceIdAccesser::~soResourceIdAccesser() { }

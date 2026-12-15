@@ -37,23 +37,32 @@ public:
     }
 };
 
+// SO_ARRAY_LINE_HIERARCHY_RENAMED (opt-in): the unit also holds instance pools, whose RTTI names the five-argument
+// soLineHierarchy<type list, soInstancePool, soInstancePoolRoot, kind info, index> (wn/wn_article_pool.h); one C++ name
+// cannot carry both argument lists, so this array chain (non-polymorphic, no RTTI) takes another name there.
+// HYPOTHESIS: the array chain's original spelling is not known (no RTTI); soLineHierarchy is the project's guess.
+#ifdef SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define SO_ARRAY_LINE_HIERARCHY soArrayLineHierarchy
+#else
+#define SO_ARRAY_LINE_HIERARCHY soLineHierarchy
+#endif
 template <class TL, template <class, class> class Unit, class Root>
-class soLineHierarchy;
+class SO_ARRAY_LINE_HIERARCHY;
 
 template <class H, class T, template <class, class> class Unit, class Root>
-class soLineHierarchy<soTypeList<H, T>, Unit, Root> : public Unit<H, soLineHierarchy<T, Unit, Root> > {
+class SO_ARRAY_LINE_HIERARCHY<soTypeList<H, T>, Unit, Root> : public Unit<H, SO_ARRAY_LINE_HIERARCHY<T, Unit, Root> > {
 public:
-    ~soLineHierarchy() { }
+    ~SO_ARRAY_LINE_HIERARCHY() { }
 };
 
 template <class H, template <class, class> class Unit, class Root>
-class soLineHierarchy<soTypeList<H, soTypeListNullType>, Unit, Root> : public Unit<H, Root> {
+class SO_ARRAY_LINE_HIERARCHY<soTypeList<H, soTypeListNullType>, Unit, Root> : public Unit<H, Root> {
 public:
-    ~soLineHierarchy() { }
+    ~SO_ARRAY_LINE_HIERARCHY() { }
 };
 
 template <class T, class TL>
-class soJagArray : public soLineHierarchy<TL, soArrayPool, soArrayPoolRoot<T> > {
+class soJagArray : public SO_ARRAY_LINE_HIERARCHY<TL, soArrayPool, soArrayPoolRoot<T> > {
 public:
     enum { Length = soTypeListLength<TL>::value };
     soArray<T>* getArrayAt(int index) {

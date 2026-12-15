@@ -134,7 +134,10 @@ static_assert(sizeof(ftStatusUniqProcessGimmickBarrel) == 0x18, "Class is the wr
 class ftStatusGimmickUniqProcessPool : public soNullable {
 public:
     ftStatusGimmickUniqProcessPool(bool isNull) : soNullable(isNull) { }
-#if defined(FT_GIMMICK_POOL_INLINE_DTOR)
+#if defined(FT_BUILDER_HELPERS_WEAK)
+    // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
+    virtual ~ftStatusGimmickUniqProcessPool() __attribute__((never_inline)) { }
+#elif defined(FT_GIMMICK_POOL_INLINE_DTOR)
     // sora_melee inlines this empty base into the null pool (the REL copies call it).
     virtual ~ftStatusGimmickUniqProcessPool() { }
 #elif defined(FT_MODULE_BUILDER)

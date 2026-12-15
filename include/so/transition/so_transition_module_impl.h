@@ -103,7 +103,7 @@ public:
         m_unitId = -1;
         _unk08 = 0;
     }
-#ifdef SO_BUILDER_HELPERS_WEAK
+#if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_BUILDER_HELPERS_WEAK)
     ~soTransitionInfo() __attribute__((never_inline)) { } // BYTES: a weak copy of the Enemy unit
 #elif defined(WN_MARIO_FIREBALL_UNIT)
     ~soTransitionInfo() { }
@@ -234,7 +234,11 @@ public:
     soTransitionInfo m_transitionInfo;
 #if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
     // inlined into the builders
-#ifdef WN_TRANSITION_CTOR_INLINE
+#if defined(FT_BUILDER_HELPERS_WEAK)
+    // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
+    soTransitionModuleImpl(soArray<soTransitionTermGroup>* groups) __attribute__((never_inline)) :
+        m_transitionTermGroupArray(groups), m_groupID(0), m_transitionInfo(true) { }
+#elif defined(WN_TRANSITION_CTOR_INLINE)
     // BYTES: units whose builder expands the transition setup need these field stores in the owning constructor.
     soTransitionModuleImpl(soArray<soTransitionTermGroup>* groups) :
         m_transitionTermGroupArray(groups), m_groupID(0), m_transitionInfo() { }

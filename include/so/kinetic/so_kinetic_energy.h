@@ -112,7 +112,10 @@ public:
     virtual void onConsiderGroundFriction();
     virtual void offConsiderGroundFriction();
 #endif
-#if defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)
+#if defined(FT_BUILDER_HELPERS_WEAK)
+    // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
+    virtual ~soKineticEnergy() __attribute__((never_inline)) { }
+#elif defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)
     virtual ~soKineticEnergy(); // BYTES: out of line in the fighter RELs (ft_builder_noinline.h)
 #elif defined(SO_KINETIC_ENERGY_DTOR_NEVER_INLINE)
     // BYTES: the enemy kinetic units call this destructor out of line (a weak copy of the module unit).

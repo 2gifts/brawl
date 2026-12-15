@@ -11,9 +11,11 @@
 #endif
 
 #ifndef FT_NOINLINE_SKIP_SHARED_DEFS // units that were compiled next to the one holding these definitions skip them
+#ifndef FT_BUILDER_HELPERS_WEAK
 // BYTES: the REL calls the module constructor out of line (it must be compiled outside of the dont_inline region)
 soTransitionModuleImpl::soTransitionModuleImpl(soArray<soTransitionTermGroup>* groups) :
     m_transitionTermGroupArray(groups), m_groupID(0), m_transitionInfo(true) { }
+#endif
 
 // MATCH-ONLY: the original REL emits the vtables of these observers (their addObserver is a REL function); the code that
 // needs them is not reconstructed yet, so keep them alive with a dummy user.
@@ -37,6 +39,7 @@ void ftKeepObserverVtables(s16 id) {
 }
 #endif
 
+#ifndef FT_BUILDER_HELPERS_WEAK
 #pragma dont_inline on
 #ifndef FT_GIMMICK_POOL_INLINE_DTOR
 ftStatusGimmickUniqProcessPool::~ftStatusGimmickUniqProcessPool() { }
@@ -44,7 +47,7 @@ ftStatusGimmickUniqProcessPool::~ftStatusGimmickUniqProcessPool() { }
 #ifdef FT_MARTH_RUNTIME_HELPERS
 #pragma dont_inline off
 #endif
-#if (!defined(WN_ARTICLE_NATIVE_BUILDERS) || defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE)) && !defined(FT_KINETIC_IMPL_DTOR_INLINE) // the article builders (defined together in the fighter unit) define it inline
+#if (!defined(WN_ARTICLE_NATIVE_BUILDERS) || defined(FT_KINETIC_IMPL_DTOR_OUT_OF_LINE)) && !defined(FT_KINETIC_IMPL_DTOR_INLINE) && !defined(SO_KINETIC_MODULE_IMPL_DTOR_WEAK) // the article builders (defined together in the fighter unit) define it inline
 
 soKineticModuleImpl::~soKineticModuleImpl() { }
 #endif
@@ -93,6 +96,7 @@ soGeneralWorkSimple::soGeneralWorkSimple(s32* ints, u32 numInts, float* floats, 
     soGeneralWorkAbstract(false), m_intWorks(ints), m_intWorkSize(numInts), m_floatWorks(floats), m_floatWorkSize(numFloats),
     m_flagWorks(flags), m_flagWorkSize(numFlags) { }
 #endif
+#endif // FT_BUILDER_HELPERS_WEAK
 #endif
 
 #pragma dont_inline on

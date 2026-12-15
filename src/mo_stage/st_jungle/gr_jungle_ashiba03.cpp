@@ -5,6 +5,13 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 
+
+// TODO(link): every function is exact but the unit does not link. The original emits the weak hit-object farm in a different
+// order: after setHit only the destructors of soCollisionAttackAbsolute and soDamageTransactorNull are flushed, the
+// constructors (soCollisionAttackPart, soCollisionHitPart, clTarget, soDamage) and the soArrayFixed helpers come with the
+// ykNormal destructor chain at the end of the unit, and in .data the Yakumono/StageObject/IpNull RTTI group sits between
+// the ykNormal vtable and this class's vtable with every soArrayVector instance after it. The Matching stage units
+// (Norfair door, Kart, Greenhill check) get the early order; whatever makes this one different is still open.
 #include <ef/ef_id.h>
 #include <memory.h>
 #include <mt/mt_trig.h>

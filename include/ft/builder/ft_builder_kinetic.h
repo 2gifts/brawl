@@ -525,11 +525,29 @@ FT_KINETIC_POOL(ftKineticPoolJostle, 7, ftKineticPoolGround);
 #define FT_KINETIC_SUB(L) static_cast<ftKineticPool##L##Pool&>(m_pools).getSub()
 
 
+// FT_KINETIC_MEDIATOR_TEMPLATE_NAME (opt-in): the fighter mediator under the original's name (RTTI of Fox, Falco and
+// Wolf): soKineticMediatorImpl over the eight energies with ftKineticTransactor for the changes, the updates and the
+// speeds (the class template of the articles' mediator, wn/wn_kinetic_mediator.h; this is its fighter specialization).
+#ifdef FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+template <typename List, typename Transactors>
+class soKineticMediatorImpl;
+template <typename Change, typename Update, typename Speed, typename Helper>
+struct soKineticTransactorInfo;
+typedef soKineticTransactorInfo<ftKineticTransactor, ftKineticTransactor, ftKineticTransactor, ftKineticTransactHelper>
+    ftKineticTransactorInfo;
+typedef soKineticMediatorImpl<ftKineticEnergyList, ftKineticTransactorInfo> ftKineticMediatorImpl;
+template <>
+class soKineticMediatorImpl<ftKineticEnergyList, ftKineticTransactorInfo> : public soKineticMediator {
+#define FT_KINETIC_MEDIATOR_CLASS soKineticMediatorImpl
+#else
 class ftKineticMediatorImpl : public soKineticMediator {
+#define FT_KINETIC_MEDIATOR_CLASS ftKineticMediatorImpl
+#endif
     ftKineticPoolJostle m_pools; // +0x4
 public:
-    ftKineticMediatorImpl(soModuleAccesser* acc) : m_pools(acc) { }
-    ~ftKineticMediatorImpl() { }
+    FT_KINETIC_MEDIATOR_CLASS(soModuleAccesser* acc) : m_pools(acc) { }
+    ~FT_KINETIC_MEDIATOR_CLASS() { }
+#undef FT_KINETIC_MEDIATOR_CLASS
 
 #define FT_KINETIC_CLEAR(L)                                                                                               for (int i = 0; i < 1; i++) {                                                                                             soKineticTransactHelper::checkClearSpeed(FT_KINETIC_SUB(L).getInstanceAt(i));                                      }
     virtual void changeKinetic(int mode, soModuleAccesser* acc) {

@@ -1,3 +1,4 @@
+#define YK_STAGE_NO_BIND_TAIL // BYTES: the original soDamageTransactorNull vtable of this REL has no isBindStatus/isBuryStatus/isSpeedDamage slots
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -7,6 +8,9 @@
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies it member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
+
+// TODO(link): updateYakumono is 99.45 percent, and the weak soArrayFixed isNull stubs and soArray destructors are
+// folded by the original linker (identical-code folding), so .text is 0x3C and .data 0x40 away from the original.
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 #include <string.h>

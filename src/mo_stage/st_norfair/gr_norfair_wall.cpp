@@ -1,3 +1,5 @@
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
+#define SO_ARRAY_VECTOR_STAGE_ORDER // BYTES: ... in the order the stage RELs emit them, see so_array.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define YK_DATA_INLINE_CTOR // the ykData / ykDataGroup constructors are inline in this REL
@@ -16,7 +18,19 @@
 #include <types.h>
 #include <yk/yk_no_hit_normal.h>
 
+// MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 5> before the grNorfairWall class (its vtable and RTTI come
+// out after the ground's); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
+enum { kAttackPartsBeforeStage = sizeof(soArrayVector<soCollisionAttackPart, 5>) };
 #include <st_norfair/gr_norfair.h>
+
+grNorfairWall* grNorfairWall::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grNorfairWall* ground = new (Heaps::StageInstance) grNorfairWall(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grNorfairWall::grNorfairWall(const char* taskName) : grNorfair(taskName), m_snd(), m_subject(0, 1) {
     m_posLimitWork = NULL;
@@ -42,15 +56,6 @@ grNorfairWall::grNorfairWall(const char* taskName) : grNorfair(taskName), m_snd(
     m_subject.clear();
     m_dangerZone = -1;
     m_subject.m_state = 1;
-}
-
-grNorfairWall* grNorfairWall::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grNorfairWall* ground = new (Heaps::StageInstance) grNorfairWall(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grNorfairWall::~grNorfairWall() {

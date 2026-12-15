@@ -2,7 +2,7 @@
 
 // The articles Falco owns and the mediator that hands them out: the blaster, its bullets (five), the Phantasm afterimages
 // (two) and the Landmaster (Final Smash). The pools are chained base first (see include/wn/wn_article_pool.h).
-// HYPOTHESIS: all class names.
+// HYPOTHESIS: the type names below the mediator's (the pool lists, levels and kind info follow the RTTI strings).
 
 #include <wn/wn_article_pool.h>
 #include <wn/wn_article_build_info.h>
@@ -93,19 +93,60 @@ FT_FALCO_INLINE_ATTACK_BUILDER(1)
 #include <wn/fox/wn_fox_land_master.h>
 static_assert(sizeof(wnFalcoIllusion) == 0x1FA0, "Falco Illusion layout is wrong!");
 
-typedef wnArticleHierarchy<wnFoxLandMaster, 1, soInstancePoolRoot> ftFalcoLandMasterPool;
-typedef wnArticleHierarchy<wnFalcoIllusion, 2, ftFalcoLandMasterPool> ftFalcoIllusionPool;
-typedef wnArticleHierarchy<wnFalcoBlasterBullet, 5, ftFalcoIllusionPool> ftFalcoBulletPool;
-typedef wnArticleHierarchy<wnFalcoBlaster, 1, ftFalcoBulletPool> ftFalcoBlasterPool;
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id (0 blaster,
+// 1 bullets, 2 afterimages, 3 Landmaster) over the kind info of Falco (category 0, its fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Falco> ftFalcoArticleKindInfo;
+typedef soInstancePoolInfo<wnFalcoBlaster, 1, wnInstanceHolder, soIntToType<0> > ftFalcoBlasterInfo;
+typedef soInstancePoolInfo<wnFalcoBlasterBullet, 5, wnInstanceHolder, soIntToType<1> > ftFalcoBulletInfo;
+typedef soInstancePoolInfo<wnFalcoIllusion, 2, wnInstanceHolder, soIntToType<2> > ftFalcoIllusionInfo;
+typedef soInstancePoolInfo<wnFoxLandMaster, 1, wnInstanceHolder, soIntToType<3> > ftFalcoLandMasterInfo;
+WN_INSTANCE_POOL_SUB_END(wnFalcoBlaster, 0, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoBlaster, 1, 0, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB_END(wnFalcoBlasterBullet, 1, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoBlasterBullet, 1, 1, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoBlasterBullet, 2, 1, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoBlasterBullet, 3, 1, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoBlasterBullet, 4, 1, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoBlasterBullet, 5, 1, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB_END(wnFalcoIllusion, 2, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoIllusion, 1, 2, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFalcoIllusion, 2, 2, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB_END(wnFoxLandMaster, 3, ftFalcoArticleKindInfo)
+WN_INSTANCE_POOL_SUB(wnFoxLandMaster, 1, 3, ftFalcoArticleKindInfo)
+typedef soTypeList<ftFalcoLandMasterInfo, soTypeListNullType> ftFalcoArticleList3;
+typedef soTypeList<ftFalcoIllusionInfo, ftFalcoArticleList3> ftFalcoArticleList2;
+typedef soTypeList<ftFalcoBulletInfo, ftFalcoArticleList2> ftFalcoArticleList1;
+typedef soTypeList<ftFalcoBlasterInfo, ftFalcoArticleList1> ftFalcoArticleList;
 
-class ftFalcoArticleMediator : public soArticleMediator {
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftFalcoArticleList3, soInstancePool, soInstancePoolRoot, ftFalcoArticleKindInfo, 3> ftFalcoLandMasterPool;
+typedef soLineHierarchy<ftFalcoArticleList2, soInstancePool, soInstancePoolRoot, ftFalcoArticleKindInfo, 2> ftFalcoIllusionPool;
+typedef soLineHierarchy<ftFalcoArticleList1, soInstancePool, soInstancePoolRoot, ftFalcoArticleKindInfo, 1> ftFalcoBulletPool;
+typedef soLineHierarchy<ftFalcoArticleList, soInstancePool, soInstancePoolRoot, ftFalcoArticleKindInfo, 0> ftFalcoBlasterPool;
+typedef soInstancePool<ftFalcoBlasterInfo, ftFalcoBulletPool, ftFalcoArticleKindInfo, 0> ftFalcoBlasterLevel;
+typedef soInstancePool<ftFalcoBulletInfo, ftFalcoIllusionPool, ftFalcoArticleKindInfo, 1> ftFalcoBulletLevel;
+typedef soInstancePool<ftFalcoIllusionInfo, ftFalcoLandMasterPool, ftFalcoArticleKindInfo, 2> ftFalcoIllusionLevel;
+typedef soInstancePool<ftFalcoLandMasterInfo, soInstancePoolRoot, ftFalcoArticleKindInfo, 3> ftFalcoLandMasterLevel;
+
+// Every article is founded by Falco.
+class ftFalco;
+typedef soArticleMediatorAssignmentInfo<ftFalco, soArticleMediatorAssignmentNull> ftFalcoArticleAssignment;
+typedef soTypeList<ftFalcoArticleAssignment, soTypeList<ftFalcoArticleAssignment, soTypeList<ftFalcoArticleAssignment,
+    soTypeList<ftFalcoArticleAssignment, soTypeListNullType> > > > ftFalcoArticleAssignmentList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+template <>
+class soArticleMediatorImpl<ftFalcoArticleList, ftFalcoArticleAssignmentList, ftFalcoArticleKindInfo, soTypeListNullType>
+    : public soArticleMediator {
     ftFalcoBlasterPool m_pools;
     u8 m_autoRecycle;
     // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
     WN_ARTICLE_SLOT_FRIENDS
 public:
-    ftFalcoArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftFalcoArticleMediator();
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl();
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
     virtual s32 getMediateNum();
@@ -115,6 +156,8 @@ public:
     virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
     virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftFalcoArticleList, ftFalcoArticleAssignmentList, ftFalcoArticleKindInfo, soTypeListNullType>
+    ftFalcoArticleMediator;
 
 // The lists of the module live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 5);

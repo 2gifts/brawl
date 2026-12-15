@@ -9,7 +9,11 @@ class soTeam : public soNullable {
 public:
     soTeam() { }
     soTeam(bool isNull) : soNullable(isNull) { }
-#if (defined(FT_TEAM_TYPED_INTERFACE) || defined(WN_WEAPON_BUILDER)) && !defined(FT_TEAM_INLINE_DTOR)
+#if defined(SO_TEAM_DTOR_WEAK)
+    // Opt-in (Fox, Falco, Wolf): a weak out-of-line copy in the fighter unit, and no vtable there (the original's .data
+    // has no soTeam RTTI; its copy sits among the weak functions). BYTES: never_inline keeps the out-of-line call.
+    virtual ~soTeam() __attribute__((never_inline)) { }
+#elif (defined(FT_TEAM_TYPED_INTERFACE) || defined(WN_WEAPON_BUILDER)) && !defined(FT_TEAM_INLINE_DTOR)
     virtual ~soTeam();
 #elif defined(SO_TEAM_DTOR_OUT_OF_LINE)
     // Opt-in per unit (the Enemy): soTeamImpl's destructor calls this one, a 0x40-byte weak copy of the unit.
