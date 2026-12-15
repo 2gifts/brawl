@@ -1,10 +1,12 @@
 #define FT_SAMUS_SPECIAL_HI_EXPLICIT_CTOR
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
+// BYTES: the status class comes ahead of the energy headers: the original emits the RTTI of the dynamic_cast targets
+// (gravity, controller) before the status vtable.
+#include <ft/samus/ft_samus_status_uniq_process.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_kinetic_energy.h>
 #include <ft/ft_kinetic_energy_controller.h>
-#include <ft/samus/ft_samus_status_uniq_process.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
 #include <types.h>

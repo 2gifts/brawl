@@ -1989,4 +1989,4 @@ lbl_122_bss_4B4 = .bss:0x000004B4; // type:object size:0xC
 lbl_122_bss_4C0 = .bss:0x000004C0; // type:object size:0xC
 lbl_122_bss_4CC = .bss:0x000004CC; // type:object size:0xC
 lbl_122_bss_4D8 = .bss:0x000004D8; // type:object size:0xC
-lbl_122_bss_4E4 = .bss:0x000004E4; // type:object size:0x4
+g_wnSnakeNikitaMissileStatusUniqProcessFly = .bss:0x000004E4; // type:object size:0x4

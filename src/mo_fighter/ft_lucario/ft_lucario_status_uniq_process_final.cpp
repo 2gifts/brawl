@@ -1,8 +1,8 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
-// BYTES: the Aura Storm statuses call the out-of-line Vec3f constructor and assignment, and this unit owns the weak Vec3f scale.
+// BYTES: the Aura Storm statuses call the out-of-line Vec3f constructor and assignment, and this unit owns the weak Vec3f scale
+// (defined after camera, where the original's copy sits).
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
-#define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_ADD_NATIVE_ORDER // BYTES: the paired-single sum leaves its result in the right operand registers here (mt_vector.h)
 #include <cm/cm_camera_controller.h>
 #include <so/camera/so_camera_module_impl.h>
@@ -225,6 +225,13 @@ void camera(soModuleAccesser* moduleAccesser) {
     offset.m_y = height * ratio;
     offset.m_z = 0.0f;
     cameraModule.addCameraRangeOffset(&offset, 0);
+}
+
+// MATCH-ONLY: same body as the header's MT_VEC3F_MUL_INLINE form, defined here so the weak copy lands after camera.
+inline Vec3f Vec3f::operator*(const float c) const {
+    Vec3f result;
+    Vec3fScale(&result, this, c);
+    return result;
 }
 
 ftLucarioStatusUniqProcessFinal g_ftLucarioStatusUniqProcessFinal;

@@ -1,3 +1,17 @@
+class soModuleAccesser;
+#include <so/status/so_status_uniq_process.h>
+
+// The class is defined ahead of the energy headers: class definition order decides the order of the RTTI the unit
+// emits (the controller's RTTI, a dynamic_cast target, comes before this class's vtable in the original).
+class ftDiddyStatusUniqProcessSpecialBarrelJetDamage : public soStatusUniqProcess {
+public:
+    virtual ~ftDiddyStatusUniqProcessSpecialBarrelJetDamage() { }
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
+    virtual void execStatus(soModuleAccesser* moduleAccesser);
+    virtual void execStop(soModuleAccesser* moduleAccesser);
+    virtual void exitStatus(soModuleAccesser* moduleAccesser, int);
+};
+
 #include <ft/ft_kinetic_energy.h>
 #include <ft/ft_kinetic_energy_controller.h>
 #include <so/kinetic/so_kinetic_module_impl.h>
@@ -7,15 +21,6 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
-
-class ftDiddyStatusUniqProcessSpecialBarrelJetDamage : public soStatusUniqProcess {
-public:
-    virtual ~ftDiddyStatusUniqProcessSpecialBarrelJetDamage() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStop(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int);
-};
 
 void ftDiddyStatusUniqProcessSpecialBarrelJetDamage::initStatus(soModuleAccesser* moduleAccesser) {
     moduleAccesser->getWorkManageModule().onFlag(0x1200003d);

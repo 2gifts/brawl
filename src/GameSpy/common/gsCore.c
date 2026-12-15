@@ -63,91 +63,6 @@ void fn_8035E390(void) {
     }
 }
 
-// TODO: clean up, give variables real names
-int fn_8035E848(void) {
-    GSCoreMgr* aCore = &lbl_805348E0;
-
-    int result;
-
-    if (aCore->mIsShuttingDown) {
-        return 1;
-    }
-    result = 0;
-    if (aCore->mRefCount == 0) {
-        result = 2;
-    }
-    return result;
-}
-
-// TODO: clean up, give variables real names
-void fn_8035E87C(GSTask* task, u32 timeoutMs) {
-    GSCoreMgr* aCore = &lbl_805348E0;
-    int aTaskSlot = -1;
-    int i;
-
-    task->mIsCallbackPending = 1;
-    task->mIsStarted = 1;
-    task->mIsRunning = 1;
-    task->mTimeout = timeoutMs;
-    task->mStartTime = current_time();
-    if (task->mExecuteFunc) {
-        task->mExecuteFunc(task->mTaskData);
-    }
-    fn_8035D24C(&aCore->mQueueCrit);
-    for (i = 0; i < GSICORE_MAXTASKS; i++) {
-        if (aCore->mTaskArray[i] == NULL) {
-            aTaskSlot = i;
-            break;
-        }
-    }
-    aCore->mTaskArray[aTaskSlot] = task;
-    fn_8035D250(&aCore->mQueueCrit);
-}
-
-// TODO: clean up, give variables real names
-GSTask* fn_8035EA18(void) {
-    GSTask* aTask;
-
-    aTask = gsimalloc(sizeof(GSTask));
-    if (aTask == NULL) {
-        return NULL;
-    }
-    memset(aTask, 0, sizeof(GSTask));
-    aTask->mAutoThink = 1;
-    return aTask;
-}
-
-void gsCoreThink(u32 timeoutMs) {
-    GSCoreMgr* aCore = &lbl_805348E0;
-    u32 startTime;
-    int i;
-    int allTasksDone = 1;
-
-    if (aCore->mIsInitialized) {
-        fn_8035D24C(&aCore->mQueueCrit);
-        startTime = current_time();
-        for (i = 0; i < GSICORE_MAXTASKS; i++) {
-            GSTask* task = aCore->mTaskArray[i];
-            if (task != NULL) {
-                allTasksDone = 0;
-                if (task->mAutoThink == 1) {
-                    gsCoreTaskThink(task);
-                }
-            }
-            if (timeoutMs != 0 && current_time() - startTime > timeoutMs) {
-                break;
-            }
-        }
-        if (aCore->mIsShuttingDown) {
-            if (allTasksDone) {
-                ghttpCleanup();
-                aCore->mIsShuttingDown = 0;
-            }
-        }
-        fn_8035D250(&aCore->mQueueCrit);
-    }
-}
-
 // HYPOTHESIS: results 1 = in progress, 3 = timed out, 4 = finished.
 int gsCoreTaskThink(GSTask* theTask) {
     GSCoreMgr* aCore = &lbl_805348E0;
@@ -210,6 +125,37 @@ done:
     return 1;
 }
 
+void gsCoreThink(u32 timeoutMs) {
+    GSCoreMgr* aCore = &lbl_805348E0;
+    u32 startTime;
+    int i;
+    int allTasksDone = 1;
+
+    if (aCore->mIsInitialized) {
+        fn_8035D24C(&aCore->mQueueCrit);
+        startTime = current_time();
+        for (i = 0; i < GSICORE_MAXTASKS; i++) {
+            GSTask* task = aCore->mTaskArray[i];
+            if (task != NULL) {
+                allTasksDone = 0;
+                if (task->mAutoThink == 1) {
+                    gsCoreTaskThink(task);
+                }
+            }
+            if (timeoutMs != 0 && current_time() - startTime > timeoutMs) {
+                break;
+            }
+        }
+        if (aCore->mIsShuttingDown) {
+            if (allTasksDone) {
+                ghttpCleanup();
+                aCore->mIsShuttingDown = 0;
+            }
+        }
+        fn_8035D250(&aCore->mQueueCrit);
+    }
+}
+
 // HYPOTHESIS: gsCoreShutdown, kept under its fn_ name for the callers.
 void fn_8035E76C(void) {
     GSTask* task;
@@ -231,4 +177,58 @@ void fn_8035E76C(void) {
         }
         fn_8035D250(&aCore->mQueueCrit);
     }
+}
+
+// TODO: clean up, give variables real names
+int fn_8035E848(void) {
+    GSCoreMgr* aCore = &lbl_805348E0;
+
+    int result;
+
+    if (aCore->mIsShuttingDown) {
+        return 1;
+    }
+    result = 0;
+    if (aCore->mRefCount == 0) {
+        result = 2;
+    }
+    return result;
+}
+
+// TODO: clean up, give variables real names
+void fn_8035E87C(GSTask* task, u32 timeoutMs) {
+    GSCoreMgr* aCore = &lbl_805348E0;
+    int aTaskSlot = -1;
+    int i;
+
+    task->mIsCallbackPending = 1;
+    task->mIsStarted = 1;
+    task->mIsRunning = 1;
+    task->mTimeout = timeoutMs;
+    task->mStartTime = current_time();
+    if (task->mExecuteFunc) {
+        task->mExecuteFunc(task->mTaskData);
+    }
+    fn_8035D24C(&aCore->mQueueCrit);
+    for (i = 0; i < GSICORE_MAXTASKS; i++) {
+        if (aCore->mTaskArray[i] == NULL) {
+            aTaskSlot = i;
+            break;
+        }
+    }
+    aCore->mTaskArray[aTaskSlot] = task;
+    fn_8035D250(&aCore->mQueueCrit);
+}
+
+// TODO: clean up, give variables real names
+GSTask* fn_8035EA18(void) {
+    GSTask* aTask;
+
+    aTask = gsimalloc(sizeof(GSTask));
+    if (aTask == NULL) {
+        return NULL;
+    }
+    memset(aTask, 0, sizeof(GSTask));
+    aTask->mAutoThink = 1;
+    return aTask;
 }

@@ -13,323 +13,6 @@ extern "C" {
 extern "C" int lbl_8045D908[4];
 int fn_80110190(int*, int*, int*);
 
-// TODO: clean up, give variables real names
-int fn_80110310(int* a, int* b) {
-    return fn_80110190(a, b, (int*)&lbl_8045D908);
-}
-}
-}
-
-namespace jj_8011031C {
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_8011031C(void* arg0) {
-    if (arg0 == 0) return;
-
-    u8* p = (u8*)arg0;
-    if (p[1] != 0) {
-        p[0x18] = 0x78;
-        *(u16*)(p + 0xC) = 0;
-        return;
-    }
-
-    unsigned val = p[0x1C];
-    if ((val >> 5) & 1) return;
-
-    u16 hw = *(u16*)(p + 0xC);
-    if (hw == 0) return;
-
-    p[0x1C] = (u8)(val | 0x20);
-}
-}
-
-namespace jj_8010FF20 {
-extern "C" {
-void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
-extern "C" int lbl_8045D908[4];
-extern "C" void* g_gfPadSystem;
-
-struct gfPadStatus {
-    unsigned int _0x0;
-    unsigned int _0x4;
-    unsigned int _0x8;
-    unsigned int m_buttonsPressedThisFrame;
-    unsigned int _0x10;
-    unsigned int _0x14;
-    unsigned int _0x18;
-    unsigned int _0x1c;
-    unsigned int _0x20;
-    unsigned int _0x24;
-    unsigned int _0x28;
-    unsigned int _0x2c;
-    unsigned int _0x30;
-    unsigned int _0x34;
-    unsigned int _0x38;
-    unsigned int m_controllerType;
-};
-
-// TODO: clean up, give variables real names
-int fn_8010FF20(unsigned int mask) {
-    int i = 0;
-    while (i < 8) {
-        if (mask & (1 << i)) {
-            gfPadStatus status;
-            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, &status);
-            if (status.m_buttonsPressedThisFrame & lbl_8045D908[status.m_controllerType])
-                return 1;
-        }
-        i++;
-    }
-    return 0;
-}
-}
-}
-
-namespace jj_8010FFBC {
-extern "C" void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
-extern "C" void* g_gfPadSystem;
-extern "C" u32 lbl_8045D918[];
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" s32 fn_8010FFBC(s32 arg0) {
-    u8 buf[0x40];
-    s32 i;
-    for (i = 0; i < 8; i++) {
-        if (arg0 & (1 << i)) {
-            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, buf);
-            if (*(u32*)(buf + 0x0C) & lbl_8045D918[*(u32*)(buf + 0x3C)]) {
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-}
-
-namespace jj_80110058 {
-extern "C" {
-void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
-extern "C" void* g_gfPadSystem;
-extern "C" unsigned int lbl_8045D928[];
-}
-
-struct PadStatusLocal {
-    char pad0[0xC];
-    unsigned int buttons;
-    char pad1[0x2C];
-    unsigned int index;
-};
-
-// TODO: clean up, give variables real names
-extern "C" s32 fn_80110058(s32 arg0) {
-    PadStatusLocal st;
-    s32 i;
-
-    for (i = 0; i < 8; i++) {
-        if (arg0 & (1 << i)) {
-            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, &st);
-            if (st.buttons & lbl_8045D928[st.index]) {
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-}
-
-namespace jj_801100F4 {
-
-extern "C" {
-
-extern "C" s32 lbl_8045D938[4];
-
-// TODO: clean up, give variables real names
-s32 fn_801100F4(s32 mask) {
-    gfPadStatus sp8;
-    for (s32 i = 0; i < 8; i++) {
-        if (mask & (1 << i)) {
-            g_gfPadSystem->getSysPadStatus(i, &sp8);
-            if (sp8.m_buttonsPressedThisFrame.bits & lbl_8045D938[sp8.m_controllerType]) {
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-
-}
-}
-
-namespace jj_80110368 {
-extern "C" void* g_GameGlobal;
-extern "C" int fn_8004D9A8(void* p, int i);
-extern "C" void* getGlobalRecordMenuDatap__10GameGlobalFv(void* global);
-
-struct Flags1B {
-    unsigned char f7 : 1;
-    unsigned char f6 : 1;
-    unsigned char rest : 6;
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80110368(unsigned char* p) {
-    if (p != 0) {
-        if (p[1] != 0 || !((p[0x3E] >> 7) & 1) || p[0x3D] == 0) {
-            p[0x1B] = (unsigned char)(p[0x1B] & ~0x40);
-            return;
-        }
-        if (p[0x18] != 0x78) {
-            int v = fn_8004D9A8(g_GameGlobal, p[0x18]);
-            ((Flags1B*)(p + 0x1B))->f6 = (unsigned char)v;
-            return;
-        }
-        {
-            unsigned char* base =
-                (unsigned char*)getGlobalRecordMenuDatap__10GameGlobalFv(g_GameGlobal);
-            unsigned char idx = p[0x3D];
-            int v = base[idx + 0xF];
-            ((Flags1B*)(p + 0x1B))->f6 = (unsigned char)v;
-        }
-    }
-}
-}
-
-namespace jj_80110410 {
-
-
-extern "C" void maskMotor__11gfPadSystemFUs(gfPadSystem*, unsigned int);
-
-static inline unsigned int getMask(unsigned char* p) {
-    unsigned int mask = 0;
-
-    for (int i = 0; i < 4; ++i) {
-        if ((p[0xB3 + i * 0x5C] >> 6) & 1) {
-            unsigned int port = p[0xD5 + i * 0x5C];
-            if (port != 0) {
-                mask |= 1U << (port - 1);
-            }
-        }
-    }
-
-    return mask;
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_80110410(unsigned char* p) {
-    if (p != 0) {
-        maskMotor__11gfPadSystemFUs(g_gfPadSystem, getMask(p) ^ 0xFF);
-    } else {
-        maskMotor__11gfPadSystemFUs(g_gfPadSystem, 0xFF);
-    }
-}
-}
-
-namespace jj_80110190 {
-
-// TODO: clean up, give variables real names
-extern "C" s32 fn_80110190(s32* arg0, s32* arg1, s32* arg2) {
-    gfPadStatus status;
-    s32 i;
-    u8* p;
-    s32 idx;
-    s32 j;
-
-    *arg0 = -1;
-    *arg1 = -1;
-    i = 0;
-    while (i < 8) {
-        g_gfPadSystem->getSysPadStatus(i, &status);
-        if (status.m_buttonsPressedThisFrame.bits & arg2[status.m_controllerType]) {
-            *arg0 = i;
-            break;
-        }
-        i++;
-    }
-    idx = *arg0;
-    if (idx < 0) {
-        return 0;
-    }
-    j = 0;
-    p = (u8*)g_GameGlobal->m_modeMelee;
-    while (j < 4) {
-        u32 base = 0x99 + j * 0x5C;
-        if (p[base] == 0 && ((p[base + 0x3D] >> 7) & 1) && idx == p[base + 0x3C] - 1) {
-            *arg1 = j;
-            break;
-        }
-        j++;
-    }
-    return 1;
-}
-}
-
-namespace jj_8011058C {
-
-
-extern "C" int fn_8004D9A8(GameGlobal*, int);
-extern "C" void fn_801104C4(void*);
-extern "C" void maskMotor__11gfPadSystemFUs(gfPadSystem*, unsigned int);
-
-struct Entry {
-    unsigned char pad[0x1b];
-    unsigned char a : 1;
-    unsigned char enabled : 1;
-    unsigned char rest : 6;
-    unsigned char pad2[0x21];
-    unsigned char port;
-    unsigned char active;
-    unsigned char pad3[0x1d];
-};
-
-static inline unsigned int getMask(Entry* p)
-{
-    unsigned int mask = 0;
-
-#pragma unroll 4
-    for (int i = 0; i < 4; i++) {
-        if (p[i].enabled && p[i].port)
-            mask |= 1 << (p[i].port - 1);
-    }
-
-    return mask;
-}
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_8011058C(unsigned char* self)
-{
-    Entry* d;
-    unsigned char* c;
-    int i;
-    unsigned char* original = self;
-    Entry* base = (Entry*)(self + 0x98);
-
-    d = base;
-    i = 0;
-    c = self;
-    do {
-        if (d != 0) {
-            if (c[0x99] != 0 || !((d->active >> 7) & 1) || c[0xd5] == 0) {
-                d->enabled = 0;
-            } else if (c[0xb0] != 0x78) {
-                d->enabled = fn_8004D9A8(g_GameGlobal, c[0xb0]);
-            } else {
-                unsigned char* rec =
-                    (unsigned char*)g_GameGlobal->getGlobalRecordMenuDatap();
-                d->enabled = rec[c[0xd5] + 0xf];
-            }
-        }
-        i++;
-        d++;
-        c += 0x5c;
-    } while (i < 4);
-
-    if (original)
-        maskMotor__11gfPadSystemFUs(g_gfPadSystem, getMask(base) ^ 0xff);
-    else
-        maskMotor__11gfPadSystemFUs(g_gfPadSystem, 0xff);
-
-    fn_801104C4(original);
-}
-}
 
 namespace jj_8010F960 {
 
@@ -536,6 +219,254 @@ extern "C" void fn_8010F960(s32 kind, u8* mode, s32* id, s32 force) {
 }
 }
 
+namespace jj_8010FF20 {
+extern "C" {
+void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
+extern "C" int lbl_8045D908[4];
+extern "C" void* g_gfPadSystem;
+
+struct gfPadStatus {
+    unsigned int _0x0;
+    unsigned int _0x4;
+    unsigned int _0x8;
+    unsigned int m_buttonsPressedThisFrame;
+    unsigned int _0x10;
+    unsigned int _0x14;
+    unsigned int _0x18;
+    unsigned int _0x1c;
+    unsigned int _0x20;
+    unsigned int _0x24;
+    unsigned int _0x28;
+    unsigned int _0x2c;
+    unsigned int _0x30;
+    unsigned int _0x34;
+    unsigned int _0x38;
+    unsigned int m_controllerType;
+};
+
+// TODO: clean up, give variables real names
+int fn_8010FF20(unsigned int mask) {
+    int i = 0;
+    while (i < 8) {
+        if (mask & (1 << i)) {
+            gfPadStatus status;
+            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, &status);
+            if (status.m_buttonsPressedThisFrame & lbl_8045D908[status.m_controllerType])
+                return 1;
+        }
+        i++;
+    }
+    return 0;
+}
+}
+}
+
+namespace jj_8010FFBC {
+extern "C" void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
+extern "C" void* g_gfPadSystem;
+extern "C" u32 lbl_8045D918[];
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" s32 fn_8010FFBC(s32 arg0) {
+    u8 buf[0x40];
+    s32 i;
+    for (i = 0; i < 8; i++) {
+        if (arg0 & (1 << i)) {
+            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, buf);
+            if (*(u32*)(buf + 0x0C) & lbl_8045D918[*(u32*)(buf + 0x3C)]) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+}
+
+namespace jj_80110058 {
+extern "C" {
+void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void*, int, void*);
+extern "C" void* g_gfPadSystem;
+extern "C" unsigned int lbl_8045D928[];
+}
+
+struct PadStatusLocal {
+    char pad0[0xC];
+    unsigned int buttons;
+    char pad1[0x2C];
+    unsigned int index;
+};
+
+// TODO: clean up, give variables real names
+extern "C" s32 fn_80110058(s32 arg0) {
+    PadStatusLocal st;
+    s32 i;
+
+    for (i = 0; i < 8; i++) {
+        if (arg0 & (1 << i)) {
+            getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, i, &st);
+            if (st.buttons & lbl_8045D928[st.index]) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+}
+
+namespace jj_801100F4 {
+
+extern "C" {
+
+extern "C" s32 lbl_8045D938[4];
+
+// TODO: clean up, give variables real names
+s32 fn_801100F4(s32 mask) {
+    gfPadStatus sp8;
+    for (s32 i = 0; i < 8; i++) {
+        if (mask & (1 << i)) {
+            g_gfPadSystem->getSysPadStatus(i, &sp8);
+            if (sp8.m_buttonsPressedThisFrame.bits & lbl_8045D938[sp8.m_controllerType]) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+}
+}
+
+namespace jj_80110190 {
+
+// TODO: clean up, give variables real names
+extern "C" s32 fn_80110190(s32* arg0, s32* arg1, s32* arg2) {
+    gfPadStatus status;
+    s32 i;
+    u8* p;
+    s32 idx;
+    s32 j;
+
+    *arg0 = -1;
+    *arg1 = -1;
+    i = 0;
+    while (i < 8) {
+        g_gfPadSystem->getSysPadStatus(i, &status);
+        if (status.m_buttonsPressedThisFrame.bits & arg2[status.m_controllerType]) {
+            *arg0 = i;
+            break;
+        }
+        i++;
+    }
+    idx = *arg0;
+    if (idx < 0) {
+        return 0;
+    }
+    j = 0;
+    p = (u8*)g_GameGlobal->m_modeMelee;
+    while (j < 4) {
+        u32 base = 0x99 + j * 0x5C;
+        if (p[base] == 0 && ((p[base + 0x3D] >> 7) & 1) && idx == p[base + 0x3C] - 1) {
+            *arg1 = j;
+            break;
+        }
+        j++;
+    }
+    return 1;
+}
+}
+// TODO: clean up, give variables real names
+int fn_80110310(int* a, int* b) {
+    return fn_80110190(a, b, (int*)&lbl_8045D908);
+}
+}
+}
+
+namespace jj_8011031C {
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_8011031C(void* arg0) {
+    if (arg0 == 0) return;
+
+    u8* p = (u8*)arg0;
+    if (p[1] != 0) {
+        p[0x18] = 0x78;
+        *(u16*)(p + 0xC) = 0;
+        return;
+    }
+
+    unsigned val = p[0x1C];
+    if ((val >> 5) & 1) return;
+
+    u16 hw = *(u16*)(p + 0xC);
+    if (hw == 0) return;
+
+    p[0x1C] = (u8)(val | 0x20);
+}
+}
+
+namespace jj_80110368 {
+extern "C" void* g_GameGlobal;
+extern "C" int fn_8004D9A8(void* p, int i);
+extern "C" void* getGlobalRecordMenuDatap__10GameGlobalFv(void* global);
+
+struct Flags1B {
+    unsigned char f7 : 1;
+    unsigned char f6 : 1;
+    unsigned char rest : 6;
+};
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_80110368(unsigned char* p) {
+    if (p != 0) {
+        if (p[1] != 0 || !((p[0x3E] >> 7) & 1) || p[0x3D] == 0) {
+            p[0x1B] = (unsigned char)(p[0x1B] & ~0x40);
+            return;
+        }
+        if (p[0x18] != 0x78) {
+            int v = fn_8004D9A8(g_GameGlobal, p[0x18]);
+            ((Flags1B*)(p + 0x1B))->f6 = (unsigned char)v;
+            return;
+        }
+        {
+            unsigned char* base =
+                (unsigned char*)getGlobalRecordMenuDatap__10GameGlobalFv(g_GameGlobal);
+            unsigned char idx = p[0x3D];
+            int v = base[idx + 0xF];
+            ((Flags1B*)(p + 0x1B))->f6 = (unsigned char)v;
+        }
+    }
+}
+}
+
+namespace jj_80110410 {
+
+
+extern "C" void maskMotor__11gfPadSystemFUs(gfPadSystem*, unsigned int);
+
+static inline unsigned int getMask(unsigned char* p) {
+    unsigned int mask = 0;
+
+    for (int i = 0; i < 4; ++i) {
+        if ((p[0xB3 + i * 0x5C] >> 6) & 1) {
+            unsigned int port = p[0xD5 + i * 0x5C];
+            if (port != 0) {
+                mask |= 1U << (port - 1);
+            }
+        }
+    }
+
+    return mask;
+}
+
+// TODO: clean up, give variables real names
+extern "C" void fn_80110410(unsigned char* p) {
+    if (p != 0) {
+        maskMotor__11gfPadSystemFUs(g_gfPadSystem, getMask(p) ^ 0xFF);
+    } else {
+        maskMotor__11gfPadSystemFUs(g_gfPadSystem, 0xFF);
+    }
+}
+}
+
 // TODO: clean up, give variables real names
 namespace jj_801104C4 {
 extern "C" {
@@ -593,6 +524,75 @@ void stSetBottonConfig__FP17gmGlobalModeMelee(void* arg0) {
     createPadNo2PlayerNoTable__11ipPadConfigFv(getInstance__11ipPadConfigFv());
 }
 
+}
+}
+
+namespace jj_8011058C {
+
+
+extern "C" int fn_8004D9A8(GameGlobal*, int);
+extern "C" void fn_801104C4(void*);
+extern "C" void maskMotor__11gfPadSystemFUs(gfPadSystem*, unsigned int);
+
+struct Entry {
+    unsigned char pad[0x1b];
+    unsigned char a : 1;
+    unsigned char enabled : 1;
+    unsigned char rest : 6;
+    unsigned char pad2[0x21];
+    unsigned char port;
+    unsigned char active;
+    unsigned char pad3[0x1d];
+};
+
+static inline unsigned int getMask(Entry* p)
+{
+    unsigned int mask = 0;
+
+#pragma unroll 4
+    for (int i = 0; i < 4; i++) {
+        if (p[i].enabled && p[i].port)
+            mask |= 1 << (p[i].port - 1);
+    }
+
+    return mask;
+}
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_8011058C(unsigned char* self)
+{
+    Entry* d;
+    unsigned char* c;
+    int i;
+    unsigned char* original = self;
+    Entry* base = (Entry*)(self + 0x98);
+
+    d = base;
+    i = 0;
+    c = self;
+    do {
+        if (d != 0) {
+            if (c[0x99] != 0 || !((d->active >> 7) & 1) || c[0xd5] == 0) {
+                d->enabled = 0;
+            } else if (c[0xb0] != 0x78) {
+                d->enabled = fn_8004D9A8(g_GameGlobal, c[0xb0]);
+            } else {
+                unsigned char* rec =
+                    (unsigned char*)g_GameGlobal->getGlobalRecordMenuDatap();
+                d->enabled = rec[c[0xd5] + 0xf];
+            }
+        }
+        i++;
+        d++;
+        c += 0x5c;
+    } while (i < 4);
+
+    if (original)
+        maskMotor__11gfPadSystemFUs(g_gfPadSystem, getMask(base) ^ 0xff);
+    else
+        maskMotor__11gfPadSystemFUs(g_gfPadSystem, 0xff);
+
+    fn_801104C4(original);
 }
 }
 

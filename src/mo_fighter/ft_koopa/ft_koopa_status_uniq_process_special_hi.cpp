@@ -1,6 +1,27 @@
 // This unit is the first of the module to need the shared soStatusUniqProcess virtuals, so it emits them.
 #define MT_VEC2F_ASSIGN_NOINLINE // BYTES: the original assigns the clamped target speeds through the out-of-line operator=
 #define MT_VEC3F_CTOR_NOINLINE // BYTES: every zero rotation passed to resetEnergy goes through the out-of-line constructor
+// BYTES: the status classes are defined ahead of the energy headers: the original emits the RTTI of the dynamic_cast
+// targets (gravity, controller) before the status vtables.
+class soModuleAccesser;
+#include <so/status/so_status_uniq_process.h>
+class ftKoopaStatusUniqProcessSpecialHiG : public soStatusUniqProcess {
+public:
+    ftKoopaStatusUniqProcessSpecialHiG() { } // BYTES: explicit constructor, as in the REL's first status unit (emission order)
+    virtual ~ftKoopaStatusUniqProcessSpecialHiG() { }
+    virtual void initStatus(soModuleAccesser*);
+    virtual void execStatus(soModuleAccesser*);
+};
+
+class ftKoopaStatusUniqProcessSpecialHiA : public soStatusUniqProcess {
+public:
+    ftKoopaStatusUniqProcessSpecialHiA() { } // BYTES: explicit constructor, as in the REL's first status unit (emission order)
+    virtual ~ftKoopaStatusUniqProcessSpecialHiA() { }
+    virtual void initStatus(soModuleAccesser*);
+    virtual void execStatus(soModuleAccesser*);
+    virtual void exitStatus(soModuleAccesser*, int);
+};
+
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_kinetic_energy.h>
 #include <ft/ft_kinetic_energy_controller.h>
@@ -66,21 +87,6 @@ static void initStatusCommon(soModuleAccesser* moduleAccesser) {
         controller.enable();
     }
 }
-
-class ftKoopaStatusUniqProcessSpecialHiG : public soStatusUniqProcess {
-public:
-    virtual ~ftKoopaStatusUniqProcessSpecialHiG() { }
-    virtual void initStatus(soModuleAccesser*);
-    virtual void execStatus(soModuleAccesser*);
-};
-
-class ftKoopaStatusUniqProcessSpecialHiA : public soStatusUniqProcess {
-public:
-    virtual ~ftKoopaStatusUniqProcessSpecialHiA() { }
-    virtual void initStatus(soModuleAccesser*);
-    virtual void execStatus(soModuleAccesser*);
-    virtual void exitStatus(soModuleAccesser*, int);
-};
 
 void ftKoopaStatusUniqProcessSpecialHiG::initStatus(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();

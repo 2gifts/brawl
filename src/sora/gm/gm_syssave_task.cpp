@@ -18,56 +18,32 @@ struct gmSysSaveObj {
     u8 unk10;
 };
 
-gmSysSave* gmSysSave::create(Heaps::HeapType heap) {
-    g_GameGlobal->m_appData->_0x0[0x28] |= 0x20;
+#include <sr/sr_common.h>
+// TODO: clean up, give variables real names
+namespace jj_8005A0E4 {
+
+extern "C" void __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
+extern "C" char lbl_8042E8A8[];
+extern "C" char lbl_8042E8FC[];
+extern "C" int lbl_8059CE48;
+extern "C" gfTask* lbl_805A00F0;
+extern "C" gfTask* lbl_805A00F4;
+
+extern "C" gfTask* create__13gmSysSaveTaskFi(int heap) {
+    if (lbl_805A00F4) return 0;
+    ((unsigned char*)g_GameGlobal->m_appData)[0x28] |= 0x20;
     lbl_8059CE48 = heap;
-    gmSysSaveObj* obj = new (heap) gmSysSaveObj;
-    if (obj != NULL) {
-        obj->unk0 = NULL;
-        obj->unk4 = &lbl_8042E8D8;
-        obj->unk8 = -1;
-        obj->unkC = 0;
-        obj->unk10 = 0;
+    gfTask* t = (gfTask*)operator new(0x48, (Heaps::HeapType)heap);
+    if (t) {
+        __ct__6gfTaskFPCcQ26gfTask8Categoryiib(t, lbl_8042E8A8, 0, 14, 6, true);
+        *(char**)((char*)t + 0x3c) = lbl_8042E8FC;
+        *(int*)((char*)t + 0x40) = -1;
+        *(int*)((char*)t + 0x44) = 0;
+        lbl_805A00F0 = t;
     }
-    lbl_805A00FC = (gmSysSave*) obj;
-    obj->unk8 = 0;
-    obj->unkC = 0;
-    return lbl_805A00FC;
-}
-
-// TODO: clean up, give variables real names
-extern "C" u8 fn_8005A744(void* self) {
-    return *reinterpret_cast<u8*>(reinterpret_cast<u8*>(self) + 0x10);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8005A228 {
-extern "C" void fn_8005A228(int* p)
-{
-    p[0x40 / 4] = 0;
-    p[0x44 / 4] = 0;
-}
-}
-
-namespace jj_8005A6E8 {
-extern "C" void __dl__FPv(void*);
-
-extern "C" char lbl_8042E8D8[];
-extern "C" void* g_GameGlobal;
-extern "C" int lbl_805A00FC;
-
-// TODO: clean up, give variables real names
-extern "C" void fn_8005A6E8(void) {
-    void* temp_r3 = (void*)lbl_805A00FC;
-
-    if (temp_r3 != 0) {
-        ((int*)temp_r3)[1] = (int)lbl_8042E8D8;
-        lbl_805A00FC = 0;
-        unsigned char* appData = (unsigned char*)*(int*)g_GameGlobal;
-        appData[0x28] &= ~0x20;
-        __dl__FPv(temp_r3);
-    }
-    lbl_805A00FC = 0;
+    lbl_805A00F4 = t;
+    t->init();
+    return lbl_805A00F4;
 }
 }
 
@@ -106,6 +82,15 @@ extern "C" Task* fn_8005A1A4(Task* p, int flag) {
         }
     }
     return p;
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_8005A228 {
+extern "C" void fn_8005A228(int* p)
+{
+    p[0x40 / 4] = 0;
+    p[0x44 / 4] = 0;
 }
 }
 
@@ -167,6 +152,23 @@ extern "C" void fn_8005A238(gfTask* t) {
         break;
     }
 }
+}
+
+gmSysSave* gmSysSave::create(Heaps::HeapType heap) {
+    g_GameGlobal->m_appData->_0x0[0x28] |= 0x20;
+    lbl_8059CE48 = heap;
+    gmSysSaveObj* obj = new (heap) gmSysSaveObj;
+    if (obj != NULL) {
+        obj->unk0 = NULL;
+        obj->unk4 = &lbl_8042E8D8;
+        obj->unk8 = -1;
+        obj->unkC = 0;
+        obj->unk10 = 0;
+    }
+    lbl_805A00FC = (gmSysSave*) obj;
+    obj->unk8 = 0;
+    obj->unkC = 0;
+    return lbl_805A00FC;
 }
 
 namespace jj_8005A470 {
@@ -291,32 +293,30 @@ extern "C" void fn_8005A470(Arg* arg) {
 }
 }
 
-#include <sr/sr_common.h>
+namespace jj_8005A6E8 {
+extern "C" void __dl__FPv(void*);
+
+extern "C" char lbl_8042E8D8[];
+extern "C" void* g_GameGlobal;
+extern "C" int lbl_805A00FC;
+
 // TODO: clean up, give variables real names
-namespace jj_8005A0E4 {
+extern "C" void fn_8005A6E8(void) {
+    void* temp_r3 = (void*)lbl_805A00FC;
 
-extern "C" void __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
-extern "C" char lbl_8042E8A8[];
-extern "C" char lbl_8042E8FC[];
-extern "C" int lbl_8059CE48;
-extern "C" gfTask* lbl_805A00F0;
-extern "C" gfTask* lbl_805A00F4;
-
-extern "C" gfTask* create__13gmSysSaveTaskFi(int heap) {
-    if (lbl_805A00F4) return 0;
-    ((unsigned char*)g_GameGlobal->m_appData)[0x28] |= 0x20;
-    lbl_8059CE48 = heap;
-    gfTask* t = (gfTask*)operator new(0x48, (Heaps::HeapType)heap);
-    if (t) {
-        __ct__6gfTaskFPCcQ26gfTask8Categoryiib(t, lbl_8042E8A8, 0, 14, 6, true);
-        *(char**)((char*)t + 0x3c) = lbl_8042E8FC;
-        *(int*)((char*)t + 0x40) = -1;
-        *(int*)((char*)t + 0x44) = 0;
-        lbl_805A00F0 = t;
+    if (temp_r3 != 0) {
+        ((int*)temp_r3)[1] = (int)lbl_8042E8D8;
+        lbl_805A00FC = 0;
+        unsigned char* appData = (unsigned char*)*(int*)g_GameGlobal;
+        appData[0x28] &= ~0x20;
+        __dl__FPv(temp_r3);
     }
-    lbl_805A00F4 = t;
-    t->init();
-    return lbl_805A00F4;
+    lbl_805A00FC = 0;
 }
+}
+
+// TODO: clean up, give variables real names
+extern "C" u8 fn_8005A744(void* self) {
+    return *reinterpret_cast<u8*>(reinterpret_cast<u8*>(self) + 0x10);
 }
 

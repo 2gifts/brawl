@@ -36,6 +36,7 @@
 class ftCaptainStatusUniqProcessFinalStart : public soStatusUniqProcess {
 public:
     virtual ~ftCaptainStatusUniqProcessFinalStart() { }
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
     // Called by ftCaptain's collision attack events while the start status runs (map names).
     void notifyEventCollisionAttackFighter(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
@@ -79,6 +80,20 @@ public:
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
 };
+
+// The start status clears the ride flag and sets up the target table; it hands the table back on any other exit.
+void ftCaptainStatusUniqProcessFinalStart::initStatus(soModuleAccesser* moduleAccesser) {
+    soWorkManageModule& workManageModule = moduleAccesser->getWorkManageModule();
+    workManageModule.offFlag(0x22000010);
+    workManageModule.setInt(0, 0x20000000);
+    ftCaptainFinalSubRoutine::init_target_work();
+}
+
+void ftCaptainStatusUniqProcessFinalStart::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
+    if (!ftCaptainFinalSubRoutine::check_status_transition(moduleAccesser, nextStatus)) {
+        ftCaptainFinalSubRoutine::free_target_work();
+    }
+}
 
 // A fighter the Blue Falcon hits (unless it is under damage lock or invincible) joins the target table.
 void ftCaptainStatusUniqProcessFinalStart::notifyEventCollisionAttackFighter(float power, const soCollisionLog* collisionLog,
@@ -399,7 +414,7 @@ void ftCaptainStatusUniqProcessFinalEnd::exitStatus(soModuleAccesser* moduleAcce
 // sender. Its vtable has the size of a status process's.
 class ftCaptainStatusUniqProcessFinalMessageHandler : public soStatusUniqProcess {
 public:
-    virtual ~ftCaptainStatusUniqProcessFinalMessageHandler() { }
+    virtual ~ftCaptainStatusUniqProcessFinalMessageHandler();
     static void linkMessageProcedure(soLinkEventArgs* message, soModuleAccesser* moduleAccesser, StageObject* sender, int unk);
     static void update(soModuleAccesser* moduleAccesser);
 };
@@ -427,6 +442,9 @@ void ftCaptainStatusUniqProcessFinalMessageHandler::update(soModuleAccesser* mod
         g_Stage->clearShadow();
     }
 }
+
+// BYTES: the destructor is the class's key function in the original (strong vtable and destructor right after update).
+ftCaptainStatusUniqProcessFinalMessageHandler::~ftCaptainStatusUniqProcessFinalMessageHandler() { }
 
 ftCaptainStatusUniqProcessFinalStart g_ftCaptainStatusUniqProcessFinalStart;
 ftCaptainStatusUniqProcessFinalRide g_ftCaptainStatusUniqProcessFinalRide;

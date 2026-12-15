@@ -642,7 +642,7 @@ void* __ct__22cmMeleeFixedControllerFv(void*);
 void* __ct__16cmDemoControllerFv(void*);
 extern "C" char lbl_8059DC20;
 extern "C" char lbl_80454BF0[];
-extern "C" char lbl_80454E70[];
+extern "C" char __vt__21cmAnimationController[];
 extern "C" cmStageParam lbl_80455078;
 extern "C" cmStageParamPaused lbl_804550B8;
 extern "C" cmStageParamFixed lbl_80455108;
@@ -746,7 +746,7 @@ extern "C" gfTask* __ct__16CameraControllerFv(gfTask* self) {
     p = operator new(0x24, Heaps::System);
     if (p) {
         *(s32*)p = 0;
-        *(void**)((char*)p + 4) = lbl_80454E70;
+        *(void**)((char*)p + 4) = __vt__21cmAnimationController;
         *(s32*)((char*)p + 8) = 0;
         *(s32*)((char*)p + 0xC) = 0;
         *(s32*)((char*)p + 0x10) = 0;

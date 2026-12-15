@@ -1,3 +1,9 @@
+// TODO(link): every function is exact and the linked sizes of all sections equal the original's. What differs is the ORDER of
+// the weak helpers: the original flushes only the destructors of soCollisionAttackAbsolute and soDamageTransactorNull after
+// setHit and emits the element constructors (soCollisionAttackPart, soCollisionHitPart, clTarget, soDamage) and the soArrayFixed
+// helpers later with the ykNormal<> destructor chain; in .data the Yakumono/StageObject/IpNull RTTI group sits between the ykNormal
+// vtable and the vtable of this class, with every soArrayVector instance after it. Same open question as grJungleAshiba08.
+#define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input)
 #define YK_STAGE_NO_BIND_TAIL // BYTES: the vtable of soDamageTransactorNull stops at checkDownDamage in this REL (see so_damage_transactor_actor.h)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
@@ -19,6 +25,16 @@
 
 #include <st_norfair/gr_norfair.h>
 #include <st_norfair/gr_norfair_anim.h>
+
+grNorfairDoor* grNorfairDoor::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grNorfairDoor* ground = new (Heaps::StageInstance) grNorfairDoor(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    ground->setupMelee();
+    return ground;
+}
 
 grNorfairDoor::grNorfairDoor(const char* taskName) : grNorfair(taskName), m_snd() {
     m_posWork = NULL;
@@ -42,16 +58,6 @@ grNorfairDoor::grNorfairDoor(const char* taskName) : grNorfair(taskName), m_snd(
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     callback->m_nodeCallbackDatas[0].m_flags |= 4;
-}
-
-grNorfairDoor* grNorfairDoor::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grNorfairDoor* ground = new (Heaps::StageInstance) grNorfairDoor(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    ground->setupMelee();
-    return ground;
 }
 
 grNorfairDoor::~grNorfairDoor() {
@@ -94,17 +100,6 @@ void grNorfairDoor::updateYakumono(float deltaFrame) {
             m_hasHit = 1;
         }
     }
-}
-
-void grNorfairDoor::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
-    m_yakumono->getDamage();
-    setMotion(0, false, false, &m_frameCount);
-    setEnableCollisionStatus(false);
-    disableHit(0, 0);
-    disableHit(1, 0);
-    *m_stateWork = 6;
-    m_snd.playSE(static_cast<SndID>(0x1BCC), 0, 0, -1);
-    m_snd.setPos(&m_posWork[*m_posIndex]);
 }
 
 // The door opens when the event of the zone (the wave, event 4) comes and closes again after it. A hit opens it at once.
@@ -338,3 +333,15 @@ void grNorfairDoor::setHit() {
 // TODO: clean up - this only reproduces the loop of the inlined soArrayVectorAbstract<soCollisionAttackPart>::set without its guard;
 // find where the original sets this (it is the state of the optimizer when the weak functions are compiled).
 #pragma opt_loop_invariants off
+
+// BYTES: the original defines it inline (weak), after the other members: it is emitted behind setHit with the weak virtuals.
+inline void grNorfairDoor::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
+    m_yakumono->getDamage();
+    setMotion(0, false, false, &m_frameCount);
+    setEnableCollisionStatus(false);
+    disableHit(0, 0);
+    disableHit(1, 0);
+    *m_stateWork = 6;
+    m_snd.playSE(static_cast<SndID>(0x1BCC), 0, 0, -1);
+    m_snd.setPos(&m_posWork[*m_posIndex]);
+}

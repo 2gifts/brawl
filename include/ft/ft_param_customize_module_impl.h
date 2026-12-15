@@ -9,7 +9,7 @@
 
 class soModuleAccesser;
 
-class ftParamCustomizeModuleImpl : soParamCustomizeModuleImpl {
+class ftParamCustomizeModuleImpl : public soParamCustomizeModuleImpl {
     u8 unk10[0x4];
 protected:
     soModuleAccesser* m_moduleAccsr;

@@ -9,7 +9,9 @@
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
 
-
+// TODO(link): the unit's .data/.bss/.rodata carves are in place (wave 8) and every section links byte-identical except
+// execFixPos at 99.92%: the original loads the attack flag word through r0 (`lwz r0; rlwinm r4,r0,0,23,16`) where ours
+// loads into r4 (`unk20_17 = 0`); moving the assignment around the other attack fields (5 positions) does not change it.
 
 void ftMetaknightStatusUniqProcessFinalEnd::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000011)) {

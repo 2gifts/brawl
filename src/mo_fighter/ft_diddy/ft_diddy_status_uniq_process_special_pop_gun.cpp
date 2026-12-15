@@ -17,7 +17,8 @@ static itGenSheetKind g_unkItemSheet0(Stages::srStageKind(0xff), 0);
 static itGenSheetKind g_unkItemSheet1(Stages::srStageKind(0xff), 1);
 
 // ABS<float> (map name); its weak copy in this unit keeps the shared stand-in name.
-extern "C" float fn_115_E59C(float value);
+// MATCH-ONLY: never_inline; the original calls its out-of-line copy (as ft_kirby_status_uniq_process_final.cpp).
+extern "C" float fn_115_E59C(float value) __attribute__((never_inline));
 
 class ftDiddyStatusUniqProcessSpecialPopGun : public soStatusUniqProcess {
 public:
@@ -113,6 +114,11 @@ void ftDiddyStatusUniqProcessSpecialPopGun::execFixPos(soModuleAccesser* moduleA
         break;
     }
 }
+// The weak ABS<f> copy follows its first caller, execFixPos.
+extern "C" float fn_115_E59C(float value) {
+    return __fabsf(value);
+}
+
 void ftDiddyStatusUniqProcessSpecialPopGun::execStop(soModuleAccesser* moduleAccesser) {}
 void ftDiddyStatusUniqProcessSpecialPopGun::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
     int status = g_ftKirbyCopyAbilityIdConverter.convCorrectToOrigId(
@@ -134,13 +140,3 @@ void ftDiddyStatusUniqProcessSpecialPopGun::exitStatus(soModuleAccesser* moduleA
 }
 
 ftDiddyStatusUniqProcessSpecialPopGun g_ftDiddyStatusUniqProcessSpecialPopGun;
-
-#include <cmath>
-// TODO: clean up, give variables real names
-namespace jj_E59C {
-
-extern "C" float fn_115_E59C(float value) {
-    return __fabsf(value);
-}
-}
-

@@ -27,10 +27,10 @@ public:
     virtual void updateEvent(float deltaFrame);
     virtual void selectStep();
     virtual void clearStep();
-    virtual void setFrameWork(float* frame);
-    virtual void setEventWork(u8* event);
-    virtual void setPosGimmickWork(Vec3f* positions);
-    virtual void setCtrlStepWork(u8* control);
-    virtual void setTblStepAcc(stDataMultiContainer* table);
+    virtual void setFrameWork(float* frame) { m_frameWork = frame; }
+    virtual void setEventWork(u8* event) { m_eventWork = event; }
+    virtual void setPosGimmickWork(Vec3f* positions) { m_posGimmickWork = positions; }
+    virtual void setCtrlStepWork(u8* control) { m_ctrlStepWork = control; }
+    virtual void setTblStepAcc(stDataMultiContainer* table) { m_tblStep = table; }
 };
 static_assert(sizeof(grGWScene) == 0x194, "Class is wrong size!");

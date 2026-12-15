@@ -12,6 +12,10 @@
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
 
+// TODO(link): the unit's .data/.bss/.rodata carves are in place (wave 8). Two things keep it off the link: execFixPos
+// (99.33%) allocates r30/r31 the other way round (the original keeps the module accesser in r30 and the 0x20000000
+// high part in r31), and the original's .rodata has a fourth pool word (1.4e-45f, the pool of a weak function the
+// linker dropped) after 1.0f, 360.0f and 0.0f that our object does not emit.
 
 class ftMetaknightStatusUniqProcessFinalAttackGallery : public soStatusUniqProcess {
 public:

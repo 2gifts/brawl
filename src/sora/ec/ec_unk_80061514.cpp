@@ -1190,7 +1190,7 @@ void __dl__FPv(void*);
 void __dt__9gfArchiveFv(void*, int);
 void fn_8001AE1C(void*, char*);
 int sprintf(char*, const char*, ...);
-extern void* lbl_8059FFC8;
+extern void* g_effectTable;
 extern char lbl_8059DAE8;
 
 struct ArchiveData {
@@ -1205,7 +1205,7 @@ struct ArchiveData {
 void release__10ecResourceFb(ArchiveData* self, int flag) {
     void* archive = self->f00;
     if (archive != 0) {
-        void* heap = lbl_8059FFC8;
+        void* heap = g_effectTable;
         if (heap != 0) {
             void* result = ((gfArchive*)archive)->getData(Data_Type_Misc, 1, 0xFFFE);
             ((gfArchive*)self->f00)->getData(Data_Type_Misc, 2, 0xFFFE);

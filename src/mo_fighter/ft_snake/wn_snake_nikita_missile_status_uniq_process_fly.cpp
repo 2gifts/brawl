@@ -1,6 +1,7 @@
 // BYTES: the original calls the out-of-line Vec2f assignment (__as__5Vec2fFRC5Vec2f) for every energy-vector store.
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
+#define WN_SNAKE_NIKITA_MISSILE_FLY_INLINE
 #include <wn/snake/wn_snake_nikita_missile_status_uniq_process_fly.h>
 #include <wn/snake/so_kinetic_energy_local_normal.h>
 #include <so/so_module_accesser.h>
@@ -14,10 +15,6 @@ extern const float TURN_SE_MIN_ANGLE = 5.0f;
 
 wnSnakeNikitaMissileStatusUniqProcessFly g_wnSnakeNikitaMissileStatusUniqProcessFly;
 
-
-wnSnakeNikitaMissileStatusUniqProcessFly::wnSnakeNikitaMissileStatusUniqProcessFly() {}
-
-wnSnakeNikitaMissileStatusUniqProcessFly::~wnSnakeNikitaMissileStatusUniqProcessFly() {}
 
 void wnSnakeNikitaMissileStatusUniqProcessFly::initStatus(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();

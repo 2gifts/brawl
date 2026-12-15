@@ -25,8 +25,6 @@
 #include <types.h>
 
 #include <ft/koopa/ft_koopa_special_s.h>
-ftKoopaLinkEventFlyingSlam::ftKoopaLinkEventFlyingSlam(int kind, int arg, bool flag) :
-    soLinkEventArgs(kind), unk8(arg), unkC(-1), unk10(-1), unk14(-1), unk18(1.0f), unk1C(flag) { }
 
 
 // Switches the four kinetic energies of the fighter off (each status file of the module has its own static copy).
@@ -97,6 +95,10 @@ void ftKoopaStatusUniqProcessSpecialSSquat::exitStatus(soModuleAccesser* moduleA
         moduleAccesser->getWorkManageModule().offFlag(0x22000011);
     }
 }
+
+// The constructor sits between Squat's exitStatus and checkDamage in the original's text.
+ftKoopaLinkEventFlyingSlam::ftKoopaLinkEventFlyingSlam(int kind, int arg, bool flag) :
+    soLinkEventArgs(kind), unk8(arg), unkC(-1), unk10(-1), unk14(-1), unk18(1.0f), unk1C(flag) { }
 
 bool ftKoopaStatusUniqProcessSpecialSSquat::checkDamage(soModuleAccesser* moduleAccesser, void*) {
     if (moduleAccesser->getLinkModule().isLink(0) == true) {

@@ -2,6 +2,8 @@
 // BYTES: Extreme Speed calls the out-of-line Vec2f assignment.
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define MT_VEC3F_CTOR_NOINLINE
+// BYTES: the weak Vec2f::length and dotProduct sit after the rush's execFixPos in the original: declared first, defined there.
+#define MT_VEC2F_LENGTH_OUT_OF_LINE
 #define MT_VEC2F_COPY_MEMBERWISE // BYTES: Vec2f::copy moves the two floats one by one in this unit (speed_mul_energy)
 #include <ft/lucario/ft_lucario.h>
 #include <ft/ft_kinetic_energy.h>
@@ -68,9 +70,7 @@ void speed_mul_energy(soKineticModule* kineticModule, int energy, float x, float
 extern ftLucarioStatusUniqProcessSpecialHiRush g_ftLucarioStatusUniqProcessSpecialHiRush;
 
 // The map name is Vec2f::dotProduct; the symbol keeps the free-function spelling it has in symbols.txt.
-inline float dotProduct(Vec2f* a, Vec2f* b) {
-    return a->m_x * b->m_x + a->m_y * b->m_y;
-}
+inline float dotProduct(Vec2f* a, Vec2f* b);
 
 
 // The status the rush leaves for is kept in work int 0x20000001 while the flag 0x22000014 is set.
@@ -348,6 +348,21 @@ void ftLucarioStatusUniqProcessSpecialHiRush::execFixPos(soModuleAccesser* modul
         check_dir(1, false, 0.0f, moduleAccesser);
     }
     changeNextStatus(moduleAccesser);
+}
+
+// BYTES: same body as the header's Vec2f::length, defined here so the weak copy follows the rush's execFixPos.
+inline float Vec2f::length() {
+    float lengthSquared = this->lengthSq();
+    // MATCH-ONLY: retain the original fabs double temporary and frsp at
+    // conversion. The ordered <= comparison also preserves NaN behavior.
+    double absolute = __fabs(lengthSquared);
+    float magnitude = absolute;
+    if (magnitude <= 1.17549435e-38f) return 0.0f;
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
+inline float dotProduct(Vec2f* a, Vec2f* b) {
+    return a->m_x * b->m_x + a->m_y * b->m_y;
 }
 
 void ftLucarioStatusUniqProcessSpecialHiRushEnd::initStatus(soModuleAccesser* moduleAccesser) {

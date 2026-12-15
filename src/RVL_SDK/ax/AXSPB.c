@@ -264,8 +264,6 @@ void __AXDepopVoice(AXPB* pb) {
     __AXSpbAux3 += pb->rmtDpop.aAux3;
 }
 
-
-
 void* memcpy(void* dst, const void* src, unsigned long n);
 
 typedef struct _AXITD {
@@ -289,6 +287,10 @@ extern u32 lbl_80478160[];
 #define __AXMixCycles lbl_804780E0
 extern u32 lbl_804780E0[];
 #define __AXRmtMixCycles lbl_80478160
+
+s32 __AXGetNumVoices(void) {
+    return __AXNumVoices;
+}
 
 #define AX_PRIORITY_MAX 31
 #define AX_PRIORITY_FREE 0
@@ -606,8 +608,4 @@ void __AXSyncPBs(u32 baseCycles) {
 
 AXPB* __AXGetPBs(void) {
     return __AXPB;
-}
-
-s32 __AXGetNumVoices(void) {
-    return __AXNumVoices;
 }

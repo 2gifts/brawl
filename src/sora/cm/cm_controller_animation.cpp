@@ -44,17 +44,7 @@ void cmAnimationController::releaseScnAnmRes() {
 }
 
 // TODO: clean up, give variables real names
-extern "C" void GetResAnmCameraNumEntries__Q34nw4r3g3d9ResAnmScnCFv(void*);
-
-extern "C" void fn_800A6590(void* self) {
-    GetResAnmCameraNumEntries__Q34nw4r3g3d9ResAnmScnCFv(reinterpret_cast<u8*>(self) + 0x20);
-}
-
-// TODO: clean up, give variables real names
 namespace jj_800A63A0 {
-
-extern unsigned char lbl_805A2010[8];
-extern float lbl_805A2018;
 
 class P {
 public:
@@ -105,8 +95,14 @@ s32 GetCamera__Q34nw4r3g3d7ScnRootFi(void*, s32);
 void SetCurrentCamera__Q34nw4r3g3d7ScnRootFi(void*, s32);
 void CalcWorld__Q34nw4r3g3d7ScnRootFv(void*);
 
+}
+}
+
+using namespace jj_800A63A0;
+
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800A63A0(Self* self, float f) {
+void cmAnimationController::update(float f) {
+    Self* self = reinterpret_cast<Self*>(this);
     gfCamera* t = self->m0;
     if (self->m20 == 1) {
         return;
@@ -130,7 +126,7 @@ void fn_800A63A0(Self* self, float f) {
             u16 v = p->m30;
             float r = self->m10->slot6(p);
             float vf = (float)(s32)v;
-            float s = lbl_805A2018 + r;
+            float s = 1.0f + r;
             if (s >= vf) {
                 self->m20 = 1;
             }
@@ -159,6 +155,11 @@ void fn_800A63A0(Self* self, float f) {
         self->m20 = 1;
     }
 }
-}
+
+// TODO: clean up, give variables real names
+extern "C" void GetResAnmCameraNumEntries__Q34nw4r3g3d9ResAnmScnCFv(void*);
+
+extern "C" void fn_800A6590(void* self) {
+    GetResAnmCameraNumEntries__Q34nw4r3g3d9ResAnmScnCFv(reinterpret_cast<u8*>(self) + 0x20);
 }
 
