@@ -83,13 +83,13 @@ void grPlanktonBg::updateArea(float deltaFrame) {
                     if (node != NULL) {
                         node->m_count = 5.0f;
                     }
-                } else if (-1.0 <= positions[i].m_z && positions[i].m_z <= 1.0) {
+                } else if (-1.0f <= positions[i].m_z && positions[i].m_z <= 1.0f) {
                     grPlanktonListNode* node = new (Heaps::StageInstance) grPlanktonListNode;
                     if (node != NULL) {
                         node->m_id = ids[i];
                         node->m_count = 5.0f;
                         m_list.Insert(m_list.GetEndIter(), node);
-                        stPlankton* stage = static_cast<stPlankton*>(lbl_27_bss_5668);
+                        stPlankton* stage = static_cast<stPlankton*>(g_Stage);
                         if (stage == NULL) {
                             break;
                         }

@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_NOINLINE // BYTES: the node offsets call the REL's out-of-line Vec3f::operator-
 #define WN_WEAPON_NO_COMMON_ENERGIES
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -20,6 +21,9 @@
 #include <st/stage.h>
 #include <so/so_slow.h>
 #include <so/so_module_hyp.h>
+
+// TODO(link): every function is exact (wave 9), but the unit has no .rodata/.data/.bss carves yet and its linked .text
+// is 0x368 bytes shorter than the original's (testlink wave 9: weak functions the original keeps in this unit).
 
 // MATCH-ONLY: the unit's rodata starts with this word (HYPOTHESIS: the remains of a constant of an unreconstructed function).
 #pragma force_active on
@@ -89,6 +93,20 @@ void wnPopoIceBerg::activate(int founderTaskId, int resourceId, int team, const 
     m_moduleAccesser->getGenerateArticleManageModule().removeExist(4, 0);
     soArticle* article = m_moduleAccesser->getLinkModule().generateArticleLinkParents(3, 4, m_moduleAccesser);
     m_moduleAccesser->getGenerateArticleManageModule().entry(article);
+}
+
+// The berg's root takes the scale kept in work floats 0x11000001 (x and z) and 0x11000002 (y) with the posture's
+// position and rotation (the same shape as wnPopoIceBergWind::updateNodeSRT).
+void wnPopoIceBerg::updateNodeSRT() {
+    // MATCH-ONLY: the three scale reads spell the same accesser three ways (member, local, StageObject member) to
+    // reproduce the original's reloads of the accesser between the calls; one spelling loads it once.
+    soModuleAccesser* acc = m_moduleAccesser;
+    Vec3f scale(m_moduleAccesser->getWorkManageModule().getFloat(0x11000001), acc->getWorkManageModule().getFloat(0x11000002),
+                static_cast<StageObject*>(this)->m_moduleAccesser->getWorkManageModule().getFloat(0x11000001));
+    // MATCH-ONLY: passes the addresses of the getters' returned temporaries (not valid C++, MWCC accepts it). Evaluated
+    // right to left, the position takes the lower stack slot and the accesser's register is reused; named locals for
+    // the rotation and position reach 99.36% (wave 9).
+    acc->getModelModule().setNodeSRT(0, &scale, &acc->getPostureModule().getRot(0), &acc->getPostureModule().getPos());
 }
 
 void wnPopoIceBerg::processFixPosition() {
@@ -167,6 +185,25 @@ void wnPopoIceBerg::syncCapsuleSRT(u32 index) {
         m_moduleAccesser->getWorkManageModule().getFloat(0x11000001);
         m_moduleAccesser->getWorkManageModule().getFloat(0x11000002);
     }
+}
+
+// The wind's activation (ft_iceclimber/wn_popo_ice_berg_wind.cpp; the map has no name for it).
+extern "C" void fn_105_2096C(wnPopoIceBergWind* wind, int founderTaskId, int team, float lr, const Vec3f* capsuleOffset,
+                             const Vec3f* attackOffset2, const Vec3f* attackOffset1, float scaleX, float scaleY);
+
+// Starts the berg's wind article at the berg's scale, with its capsule and attack offsets taken from the berg's nodes
+// 7, 8 and 5 relative to its top (node 9).
+bool wnPopoIceBerg::activeArticle(wnPopoIceBergWind* wind, soModuleAccesser* acc) {
+    float scaleX = acc->getWorkManageModule().getFloat(0x11000001);
+    float scaleY = acc->getWorkManageModule().getFloat(0x11000002);
+    Vec3f top = acc->getModelModule().getNodeGlobalPosition(9, false);
+    Vec3f bottom = acc->getModelModule().getNodeGlobalPosition(7, false);
+    Vec3f capsuleOffset = bottom - top;
+    Vec3f attackOffset2 = acc->getModelModule().getNodeGlobalPosition(8, false) - top;
+    Vec3f attackOffset1 = acc->getModelModule().getNodeGlobalPosition(5, false) - top;
+    fn_105_2096C(wind, acc->getStageObject().getTaskId(), acc->getTeamModule().getTeam()->getNo(),
+                 acc->getPostureModule().getLr(), &capsuleOffset, &attackOffset2, &attackOffset1, scaleX, scaleY);
+    return true;
 }
 
 void wnPopoIceBergKineticTransactor::changeKinetic(int kineticType, wnPopoIceBergKineticPools* pools, soModuleAccesser* acc) {

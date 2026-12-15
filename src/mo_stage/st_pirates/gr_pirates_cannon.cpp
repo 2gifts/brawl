@@ -118,7 +118,8 @@ void grPiratesCannon::updateCannon(float deltaFrame) {
                     unk184 = 0.0f;
                     float rnd = randf();
                     unk18C = 0.0f;
-                    unk188 = (-12.0f + 24.0f * rnd) * 0.017453292f;
+                    float angle = -12.0f + 24.0f * rnd;
+                    unk188 = angle * 0.017453292f;
                     m_timer = data->unk6C;
                     unk1A8 = 1;
                 }
@@ -188,9 +189,9 @@ void grPiratesCannon::updateCallBack(float deltaFrame) {
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
             if (m_mtxWork != NULL) {
-                Vec3f scale(1.1764706f, 1.1764706f, 1.1764706f);
+                Vec3f scale(1.1764705f, 1.1764705f, 1.1764705f);
                 Matrix mtx = *m_mtxWork;
-                mtx.rotY(unk1A0 * 0.017453292f);
+                mtx.rotY(0.017453292f * unk1A0);
                 mtx.scale(&scale, &mtx);
                 calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix = mtx;
             }

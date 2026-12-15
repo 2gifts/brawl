@@ -6,6 +6,7 @@
 #define FT_REL_LINK_EXTERN
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC2F_CTOR_NOINLINE
+#define IP_NULL_STICK_ZERO_FIELDS // BYTES: the null input sticks store two zero floats inline (the unit keeps Vec2f's constructor out of line)
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/popo/wn_popo_blizzard.h>
 #include <wn/wn_activate_desc.h>
@@ -67,8 +68,9 @@ void wnPopoBlizzard::activate(int founderTaskId, int team, const Vec3f* position
     if (energy != NULL) {
         float minAngle = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA2, 0);
         float maxAngle = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA3, 0);
+        float angle;
         float range = maxAngle - minAngle;
-        float angle = minAngle + randf() * range;
+        angle = minAngle + randf() * range;
         float side = lr < 0.0f ? -1 : 1;
         angle = angle * side;
         angle = 0.017453292f * angle - 1.5707964f;

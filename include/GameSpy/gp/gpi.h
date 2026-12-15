@@ -21,14 +21,10 @@ typedef struct GPIBuffer {
     int pos;       // 0xC
 } GPIBuffer;
 
-// the Presence availability result (__GSIACResult)
-extern int lbl_805A1048;
 // "Out of memory."-style error strings of gpiBuffer.c
 extern char lbl_8048ED80[];
 extern char lbl_8048ED90[];
 
-int fn_8035DA30(int low, int high);                                               // Util_RandInt
-void fn_8035DAA4(const char* input, char* output, int inlen, int encodingType);   // B64Encode
 
 GPResult gpInitialize(GPConnection* connection);                                    // gpInitialize
 GPResult gpiInitialize(GPConnection* connection);                                    // gpiInitialize

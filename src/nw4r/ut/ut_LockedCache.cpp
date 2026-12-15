@@ -92,6 +92,22 @@ void LoadBlocks(void* pDst, void* pSrc, u32 blocks) {
     LCLoadBlocks(pDst, pSrc, blocks);
 }
 
+} // namespace LC
+} // namespace ut
+} // namespace nw4r
+
+// TODO: this is LC::LoadData (map slot between LoadBlocks and StoreBlocks); callers (gf_scn_mdl_mod.cpp) still use
+// the fn_ name, so it stays an extern "C" stand-in placed in address order.
+extern "C" void LCLoadData(void);
+
+extern "C" void fn_8015D8B8(void) {
+    LCLoadData();
+}
+
+namespace nw4r {
+namespace ut {
+namespace LC {
+
 void StoreBlocks(void* pDst, void* pSrc, u32 blocks) {
     LCStoreBlocks(pDst, pSrc, blocks);
 }
@@ -103,11 +119,4 @@ void StoreData(void* pDst, void* pSrc, u32 size) {
 } // namespace LC
 } // namespace ut
 } // namespace nw4r
-
-// TODO: clean up, give variables real names
-extern "C" void LCLoadData(void);
-
-extern "C" void fn_8015D8B8(void) {
-    LCLoadData();
-}
 

@@ -6,8 +6,8 @@
 
 static s32 IpcNumUnIssuedReqs;
 static s32 IpcNumPendingReqs;
-static void *IpcReqPtrArray[IPC_PROF_SLOTS];
 static s32 IpcFdArray[IPC_PROF_SLOTS];
+static void *IpcReqPtrArray[IPC_PROF_SLOTS];
 
 void IPCiProfInit(void) {
     s32 i;

@@ -1361,22 +1361,29 @@ nw4r/ut/ut_CharStrmReader.cpp:
 
 nw4r/ut/ut_TagProcessorBase.cpp:
 	.text       start:0x8015C528 end:0x8015CBF8
+	.data       start:0x80464580 end:0x804645A8
+	.sdata2     start:0x805A2BB0 end:0x805A2BB8
 
 nw4r/ut/ut_IOStream.cpp:
 	.text       start:0x8015CBF8 end:0x8015CC38
 	.ctors      start:0x8040657C end:0x80406580
+	.sbss       start:0x805A0478 end:0x805A0480
 
 nw4r/ut/ut_FileStream.cpp:
 	.text       start:0x8015CC38 end:0x8015CDA8
 	.ctors      start:0x80406580 end:0x80406584
+	.sbss       start:0x805A0480 end:0x805A0488
 
 nw4r/ut/ut_DvdFileStream.cpp:
 	.text       start:0x8015CDA8 end:0x8015D36C
 	.ctors      start:0x80406584 end:0x80406588
+	.data       start:0x804645A8 end:0x80464610
+	.sbss       start:0x805A0488 end:0x805A0490
 
 nw4r/ut/ut_DvdLockedFileStream.cpp:
 	.text       start:0x8015D36C end:0x8015D72C
 	.ctors      start:0x80406588 end:0x8040658C
+	.data       start:0x80464610 end:0x80464678
 	.bss        start:0x8049ED58 end:0x8049ED70
 	.sbss       start:0x805A0490 end:0x805A0498
 
@@ -1391,9 +1398,12 @@ nw4r/ut/ut_Font.cpp:
 
 nw4r/ut/ut_RomFont.cpp:
 	.text       start:0x8015D984 end:0x8015DF8C
+	.data       start:0x804646A8 end:0x80464710
+	.sdata      start:0x8059E868 end:0x8059E870
 
 nw4r/ut/ut_ResFontBase.cpp:
 	.text       start:0x8015DF8C end:0x8015E5EC
+	.data       start:0x80464710 end:0x804647D0
 
 nw4r/ut/ut_ResFont.cpp:
 	.text       start:0x8015E5EC end:0x8015E8F4
@@ -1402,11 +1412,14 @@ nw4r/ut/ut_ResFont.cpp:
 nw4r/ut/ut_CharWriter.cpp:
 	.text       start:0x8015E8F4 end:0x8016017C
 	.bss        start:0x8049ED90 end:0x8049EDB0
+	.sbss       start:0x805A04A8 end:0x805A04B0
+	.sdata2     start:0x805A2BB8 end:0x805A2BD8
 
 nw4r/ut/ut_TextWriterBase.cpp:
 	.text       start:0x8016017C end:0x80162188
 	.ctors      start:0x80406590 end:0x80406594
 	.bss        start:0x8049EDB0 end:0x8049EDC8
+	.sdata2     start:0x805A2BD8 end:0x805A2BF0
 
 nw4r/math/math_arithmetic.cpp:
 	.text       start:0x80162188 end:0x801622C4
@@ -1429,28 +1442,40 @@ nw4r/math/math_geometry.cpp:
 
 nw4r/ef/ef_draworder.cpp:
 	.text       start:0x801638D0 end:0x801639DC
+	.data       start:0x80465240 end:0x80465258
 
 nw4r/ef/ef_effect.cpp:
 	.text       start:0x801639DC end:0x80164738
+	.data       start:0x80465258 end:0x80465278
+	.sdata2     start:0x805A2C68 end:0x805A2C70
 
 nw4r/ef/ef_effectsystem.cpp:
 	.text       start:0x80164738 end:0x80164D20
 	.ctors      start:0x80406594 end:0x80406598
+	.data       start:0x80465278 end:0x804652C0
 	.bss        start:0x8049EDC8 end:0x804A3E40
+	.sdata      start:0x8059E870 end:0x8059E880
+	.sbss       start:0x805A04C0 end:0x805A04D0
 
 nw4r/ef/ef_emitter.cpp:
 	.text       start:0x80164D20 end:0x80166EFC
+	.data       start:0x804652C0 end:0x804652E8
+	.sdata2     start:0x805A2C70 end:0x805A2CA8
 
 nw4r/ef/ef_animcurve.cpp:
 	.text       start:0x80166EFC end:0x8016B680
 
 nw4r/ef/ef_particle.cpp:
 	.text       start:0x8016B680 end:0x8016C418
+	.data       start:0x804652E8 end:0x80465300
+	.sdata2     start:0x805A2CE0 end:0x805A2D28
 
 nw4r/ef/ef_particlemanager.cpp:
 	.text       start:0x8016C418 end:0x8016E4E8
 	.ctors      start:0x80406598 end:0x8040659C
+	.data       start:0x80465300 end:0x804653C0
 	.bss        start:0x804A3E40 end:0x804A3E70
+	.sdata2     start:0x805A2D28 end:0x805A2D60
 
 nw4r/ef/ef_resource.cpp:
 	.text       start:0x8016E4E8 end:0x8016F198
@@ -1459,6 +1484,7 @@ nw4r/ef/ef_resource.cpp:
 
 nw4r/ef/ef_util.cpp:
 	.text       start:0x8016F198 end:0x8016FB7C
+	.sdata2     start:0x805A2D60 end:0x805A2D78
 
 nw4r/ef/ef_handle.cpp:
 	.text       start:0x8016FB7C end:0x8016FC34
@@ -1473,6 +1499,8 @@ nw4r/ef/ef_creationqueue.cpp:
 nw4r/ef/emform/ef_emform.cpp:
 	.text       start:0x801704DC end:0x80170594
 	.ctors      start:0x804065A0 end:0x804065A4
+	.data       start:0x804653C0 end:0x804653F8
+	.sbss       start:0x805A04D0 end:0x805A04F0
 
 nw4r/ef/emform/ef_point.cpp:
 	.text       start:0x80170594 end:0x801708E8
@@ -1511,70 +1539,117 @@ nw4r/ef/emform/ef_cube.cpp:
 
 nw4r/ef/drawstrategy/ef_drawstrategybuilder.cpp:
 	.text       start:0x80174434 end:0x801747D8
+	.data       start:0x80465468 end:0x80465490
 	.bss        start:0x804A3E90 end:0x804A4408
+	.sbss       start:0x805A04F0 end:0x805A04F8
 
 nw4r/ef/drawstrategy/ef_drawstrategyimpl.cpp:
 	.text       start:0x801747D8 end:0x80176444
 	.ctors      start:0x804065A4 end:0x804065A8
+	.data       start:0x80465490 end:0x804654A8
+	.sdata2     start:0x805A2F60 end:0x805A2F90
 
 nw4r/ef/drawstrategy/ef_drawbillboardstrategy.cpp:
 	.text       start:0x80176444 end:0x801783F0
+	.data       start:0x804654A8 end:0x804654C8
+	.sdata      start:0x8059E880 end:0x8059E8A0
+	.sdata2     start:0x805A2F90 end:0x805A2FC0
 
 nw4r/ef/drawstrategy/ef_drawdirectionalstrategy.cpp:
 	.text       start:0x801783F0 end:0x8017A4A4
+	.rodata     start:0x8040A7D8 end:0x8040A838
+	.data       start:0x804654C8 end:0x80465500
+	.sdata      start:0x8059E8A0 end:0x8059E8C0
+	.sdata2     start:0x805A2FC0 end:0x805A2FF0
 
 nw4r/ef/drawstrategy/ef_drawfreestrategy.cpp:
 	.text       start:0x8017A4A4 end:0x8017AC30
+	.rodata     start:0x8040A838 end:0x8040A898
+	.data       start:0x80465500 end:0x80465518
+	.sdata      start:0x8059E8C0 end:0x8059E8C8
+	.sdata2     start:0x805A2FF0 end:0x805A3018
 
 nw4r/ef/drawstrategy/ef_drawlinestrategy.cpp:
 	.text       start:0x8017AC30 end:0x8017B10C
+	.data       start:0x80465518 end:0x80465530
+	.sdata      start:0x8059E8C8 end:0x8059E8D0
+	.sdata2     start:0x805A3018 end:0x805A3028
 
 nw4r/ef/drawstrategy/ef_drawpointstrategy.cpp:
 	.text       start:0x8017B10C end:0x8017B400
+	.data       start:0x80465530 end:0x80465548
+	.sdata      start:0x8059E8D0 end:0x8059E8D8
+	.sdata2     start:0x805A3028 end:0x805A3038
 
 nw4r/ef/drawstrategy/ef_drawstripestrategy.cpp:
 	.text       start:0x8017B400 end:0x8017E24C
 
 nw4r/ef/drawstrategy/ef_drawsmoothstripestrategy.cpp:
 	.text       start:0x8017E24C end:0x80182760
+	.data       start:0x804655E8 end:0x80465688
+	.sdata2     start:0x805A3070 end:0x805A30B0
 
 nw4r/lyt/lyt_pane.cpp:
 	.text       start:0x80182760 end:0x80183634
 	.ctors      start:0x804065A8 end:0x804065AC
+	.data       start:0x80465688 end:0x804656F0
+	.sbss       start:0x805A0500 end:0x805A0508
+	.sdata2     start:0x805A30B0 end:0x805A30D0
 
 nw4r/lyt/lyt_group.cpp:
 	.text       start:0x80183634 end:0x80183958
+	.data       start:0x804656F0 end:0x80465700
 
 nw4r/lyt/lyt_layout.cpp:
 	.text       start:0x80183958 end:0x801845C8
+	.data       start:0x80465700 end:0x80465738
+	.sbss       start:0x805A0508 end:0x805A0510
+	.sdata2     start:0x805A30D0 end:0x805A30D8
 
 nw4r/lyt/lyt_picture.cpp:
 	.text       start:0x801845C8 end:0x80184AF0
 	.ctors      start:0x804065AC end:0x804065B0
+	.data       start:0x80465738 end:0x804657A0
+	.sbss       start:0x805A0510 end:0x805A0518
+	.sdata2     start:0x805A30D8 end:0x805A30E0
 
 nw4r/lyt/lyt_textBox.cpp:
 	.text       start:0x80184AF0 end:0x801856C8
 	.ctors      start:0x804065B0 end:0x804065B4
+	.data       start:0x804657A0 end:0x80465818
+	.sbss       start:0x805A0518 end:0x805A0520
+	.sdata2     start:0x805A30E0 end:0x805A30F8
 
 nw4r/lyt/lyt_window.cpp:
 	.text       start:0x801856C8 end:0x80187D00
 	.ctors      start:0x804065B4 end:0x804065B8
+	.data       start:0x80465818 end:0x804658D0
+	.sbss       start:0x805A0520 end:0x805A0528
+	.sdata2     start:0x805A30F8 end:0x805A3110
 
 nw4r/lyt/lyt_bounding.cpp:
 	.text       start:0x80187D00 end:0x80187DAC
 	.ctors      start:0x804065B8 end:0x804065BC
+	.data       start:0x804658D0 end:0x80465938
+	.sbss       start:0x805A0528 end:0x805A0530
 
 nw4r/lyt/lyt_material.cpp:
 	.text       start:0x80187DAC end:0x8018AD5C
+	.data       start:0x80465938 end:0x804659A0
 
 nw4r/lyt/lyt_texMap.cpp:
 	.text       start:0x8018AD5C end:0x8018B05C
+	.sdata2     start:0x805A3130 end:0x805A3148
 
 nw4r/lyt/lyt_drawInfo.cpp:
 	.text       start:0x8018B05C end:0x8018B110
+	.data       start:0x804659A0 end:0x804659B0
+	.sdata2     start:0x805A3148 end:0x805A3150
 
 nw4r/lyt/lyt_animation.cpp:
 	.text       start:0x8018B110 end:0x8018BCB0
+	.data       start:0x804659B0 end:0x804659D0
+	.sdata2     start:0x805A3150 end:0x805A3170
 
 nw4r/lyt/lyt_resourceAccessor.cpp:
 	.text       start:0x8018BCB0 end:0x8018BD08
@@ -1582,10 +1657,14 @@ nw4r/lyt/lyt_resourceAccessor.cpp:
 
 nw4r/lyt/lyt_arcResourceAccessor.cpp:
 	.text       start:0x8018BD08 end:0x8018C0E8
+	.data       start:0x804659E8 end:0x80465A00
+	.sdata      start:0x8059E8D8 end:0x8059E8E0
 
 nw4r/lyt/lyt_common.cpp:
 	.text       start:0x8018C0E8 end:0x8018CBF4
 	.bss        start:0x804A4498 end:0x804A44C0
+	.sbss       start:0x805A0530 end:0x805A0538
+	.sdata2     start:0x805A3170 end:0x805A3178
 
 nw4r/g3d/res/g3d_rescommon.cpp:
 	.text       start:0x8018CBF4 end:0x8018CD84
@@ -1740,6 +1819,8 @@ nw4r/g3d/g3d_state.cpp:
 	.rodata     start:0x8040AA88 end:0x8040AAB8
 	.data       start:0x804661F8 end:0x80466210
 	.bss        start:0x804A44C0 end:0x804A9A80
+	.sdata      start:0x8059E8E8 end:0x8059E8F0
+	.sbss       start:0x805A0538 end:0x805A0558
 	.sdata2     start:0x805A3318 end:0x805A3340
 
 nw4r/g3d/g3d_draw1mat1shp.cpp:
@@ -1765,6 +1846,7 @@ nw4r/g3d/g3d_calcworld.cpp:
 
 nw4r/g3d/g3d_draw.cpp:
 	.text       start:0x801A56F0 end:0x801A7550
+	.sdata      start:0x8059E900 end:0x8059E908
 	.sdata2     start:0x805A3350 end:0x805A3360
 
 nw4r/g3d/g3d_camera.cpp:
@@ -1794,18 +1876,21 @@ nw4r/g3d/g3d_scnobj.cpp:
 	.text       start:0x801AAA70 end:0x801AC370
 	.rodata     start:0x8040AB80 end:0x8040ABB0
 	.data       start:0x80466220 end:0x804662E8
+	.sbss       start:0x805A0558 end:0x805A0560
 	.sdata2     start:0x805A33E0 end:0x805A33E8
 
 nw4r/g3d/g3d_scnroot.cpp:
 	.text       start:0x801AC370 end:0x801ADEF8
 	.rodata     start:0x8040ABB0 end:0x8040ABC0
 	.data       start:0x804662E8 end:0x80466358
+	.sdata      start:0x8059E908 end:0x8059E918
 	.sdata2     start:0x805A33E8 end:0x805A33F0
 
 nw4r/g3d/g3d_scnmdlsmpl.cpp:
 	.text       start:0x801ADEF8 end:0x801AFF4C
 	.rodata     start:0x8040ABC0 end:0x8040ABD8
 	.data       start:0x80466358 end:0x804663C8
+	.sdata      start:0x8059E918 end:0x8059E930
 	.sdata2     start:0x805A33F0 end:0x805A33F8
 
 nw4r/g3d/g3d_scnmdl.cpp:
@@ -1816,7 +1901,6 @@ nw4r/g3d/g3d_scnmdl.cpp:
 nw4r/g3d/g3d_scnchoice.cpp:
 	.text       start:0x801B3440 end:0x801B3CBC
 	.data       start:0x80466410 end:0x80466450
-	.sbss       start:0x805A0558 end:0x805A0560
 
 nw4r/g3d/g3d_scngroupex_unk.cpp:
 	.text       start:0x801B3CBC end:0x801B4AF4
@@ -1857,73 +1941,108 @@ nw4r/g3d/g3d_calcvtx.cpp:
 nw4r/snd/snd_AxManager.cpp:
 	.text       start:0x801B72E0 end:0x801B8818
 	.bss        start:0x804C1A80 end:0x804C1C80
+	.sbss       start:0x805A0560 end:0x805A0568
+	.sdata2     start:0x805A3440 end:0x805A3458
 
 nw4r/snd/snd_AxVoice.cpp:
 	.text       start:0x801B8818 end:0x801BB188
+	.sdata2     start:0x805A3458 end:0x805A3478
 
 nw4r/snd/snd_AxVoiceManager.cpp:
 	.text       start:0x801BB188 end:0x801BBBC0
 	.bss        start:0x804C1C80 end:0x804C1CB8
+	.sbss       start:0x805A0568 end:0x805A0570
 
 nw4r/snd/snd_AxfxImpl.cpp:
 	.text       start:0x801BBBC0 end:0x801BBD30
+	.sbss       start:0x805A0570 end:0x805A0578
 
 nw4r/snd/snd_Bank.cpp:
 	.text       start:0x801BBD30 end:0x801BBF58
+	.sdata2     start:0x805A3478 end:0x805A3498
 
 nw4r/snd/snd_BankFile.cpp:
 	.text       start:0x801BBF58 end:0x801BC360
+	.sdata2     start:0x805A3498 end:0x805A34A0
 
 nw4r/snd/snd_BasicPlayer.cpp:
 	.text       start:0x801BC360 end:0x801BC4C0
+	.data       start:0x804665B8 end:0x804665E0
+	.sdata2     start:0x805A34A0 end:0x805A34A8
 
 nw4r/snd/snd_BasicSound.cpp:
 	.text       start:0x801BC4C0 end:0x801BD6A0
 	.ctors      start:0x804065C0 end:0x804065C4
+	.data       start:0x804665E0 end:0x80466650
+	.sbss       start:0x805A0578 end:0x805A0580
+	.sdata2     start:0x805A34A8 end:0x805A34B8
 
 nw4r/snd/snd_Channel.cpp:
 	.text       start:0x801BD6A0 end:0x801BE7BC
 	.bss        start:0x804C1CB8 end:0x804C1CE8
+	.sbss       start:0x805A0580 end:0x805A0588
+	.sdata2     start:0x805A34B8 end:0x805A34E0
 
 nw4r/snd/snd_DisposeCallbackManager.cpp:
 	.text       start:0x801BE7BC end:0x801BEB4C
 	.bss        start:0x804C1CE8 end:0x804C1D00
+	.sbss       start:0x805A0588 end:0x805A0590
 
 nw4r/snd/snd_DvdSoundArchive.cpp:
 	.text       start:0x801BEB4C end:0x801BF0FC
+	.data       start:0x80466650 end:0x804666D8
+	.sbss       start:0x805A0590 end:0x805A0598
+	.sbss2      start:0x805A5138 end:0x805A5140
 
 nw4r/snd/snd_EnvGenerator.cpp:
 	.text       start:0x801BF0FC end:0x801BF440
+	.rodata     start:0x8040AC30 end:0x8040AF30
+	.sdata2     start:0x805A34E0 end:0x805A3510
 
 nw4r/snd/snd_ExternalSoundPlayer.cpp:
 	.text       start:0x801BF440 end:0x801BF698
+	.sdata2     start:0x805A3510 end:0x805A3518
 
 nw4r/snd/snd_FrameHeap.cpp:
 	.text       start:0x801BF698 end:0x801BFF68
 
 nw4r/snd/snd_FxDelay.cpp:
 	.text       start:0x801BFF68 end:0x801C03DC
+	.rodata     start:0x8040AF30 end:0x8040AF40
+	.data       start:0x804666D8 end:0x804666F8
+	.sdata2     start:0x805A3518 end:0x805A3520
 
 nw4r/snd/snd_FxReverbHi.cpp:
 	.text       start:0x801C03DC end:0x801C07F8
+	.rodata     start:0x8040AF40 end:0x8040AF58
+	.data       start:0x804666F8 end:0x80466718
+	.sdata2     start:0x805A3520 end:0x805A3530
 
 nw4r/snd/snd_InstancePool.cpp:
 	.text       start:0x801C07F8 end:0x801C0AB0
 
 nw4r/snd/snd_Lfo.cpp:
 	.text       start:0x801C0AB0 end:0x801C0CA0
+	.rodata     start:0x8040AF58 end:0x8040AF80
+	.sdata2     start:0x805A3530 end:0x805A3560
 
 nw4r/snd/snd_MemorySoundArchive.cpp:
 	.text       start:0x801C0CA0 end:0x801C10CC
+	.data       start:0x80466718 end:0x80466798
 
 nw4r/snd/snd_MidiSeqPlayer.cpp:
 	.text       start:0x801C10CC end:0x801C1120
 
 nw4r/snd/snd_MmlParser.cpp:
 	.text       start:0x801C1120 end:0x801C200C
+	.data       start:0x80466798 end:0x804669C8
+	.sdata      start:0x8059E960 end:0x8059E970
+	.sbss       start:0x805A0598 end:0x805A05A0
+	.sdata2     start:0x805A3560 end:0x805A3580
 
 nw4r/snd/snd_MmlSeqTrack.cpp:
 	.text       start:0x801C200C end:0x801C20CC
+	.data       start:0x804669C8 end:0x804669D8
 
 nw4r/snd/snd_MmlSeqTrackAllocator.cpp:
 	.text       start:0x801C20CC end:0x801C21F8
@@ -1937,56 +2056,76 @@ nw4r/snd/snd_RemoteSpeaker.cpp:
 nw4r/snd/snd_RemoteSpeakerManager.cpp:
 	.text       start:0x801C2C04 end:0x801C2E84
 	.bss        start:0x804C1D00 end:0x804C1FD8
+	.sbss       start:0x805A05A0 end:0x805A05A8
 
 nw4r/snd/snd_SeqFile.cpp:
 	.text       start:0x801C2E84 end:0x801C2F00
 
 nw4r/snd/snd_SeqPlayer.cpp:
 	.text       start:0x801C2F00 end:0x801C427C
+	.data       start:0x804669D8 end:0x80466A58
 	.bss        start:0x804C1FD8 end:0x804C2000
+	.sdata2     start:0x805A3580 end:0x805A3598
 
 nw4r/snd/snd_SeqSound.cpp:
 	.text       start:0x801C427C end:0x801C49C0
 	.ctors      start:0x804065C4 end:0x804065C8
+	.data       start:0x80466A58 end:0x80466AE0
+	.sbss       start:0x805A05A8 end:0x805A05B0
 
 nw4r/snd/snd_SeqSoundHandle.cpp:
 	.text       start:0x801C49C0 end:0x801C4B00
 
 nw4r/snd/snd_SeqTrack.cpp:
 	.text       start:0x801C4B00 end:0x801C5D08
+	.rodata     start:0x8040AF80 end:0x8040AFA8
+	.data       start:0x80466AE0 end:0x80466AF0
+	.sdata2     start:0x805A3598 end:0x805A35C8
 
 nw4r/snd/snd_Sound3DActor.cpp:
 	.text       start:0x801C5D08 end:0x801C60AC
+	.rodata     start:0x8040AFA8 end:0x8040AFC0
+	.data       start:0x80466AF0 end:0x80466B18
 
 nw4r/snd/snd_Sound3DListener.cpp:
 	.text       start:0x801C60AC end:0x801C60C0
+	.sdata2     start:0x805A35C8 end:0x805A35D0
 
 nw4r/snd/snd_Sound3DManager.cpp:
 	.text       start:0x801C60C0 end:0x801C6AF4
+	.data       start:0x80466B18 end:0x80466B58
+	.sbss       start:0x805A05B0 end:0x805A05ED
+	.sdata2     start:0x805A35D0 end:0x805A3620
 
 nw4r/snd/snd_SoundActor.cpp:
 	.text       start:0x801C6AF4 end:0x801C6B14
 
 nw4r/snd/snd_SoundArchive.cpp:
 	.text       start:0x801C6B14 end:0x801C710C
+	.data       start:0x80466B58 end:0x80466B78
 
 nw4r/snd/snd_SoundArchiveFile.cpp:
 	.text       start:0x801C710C end:0x801C8104
+	.sbss       start:0x805A05F0 end:0x805A05F8
 
 nw4r/snd/snd_SoundArchiveLoader.cpp:
 	.text       start:0x801C8104 end:0x801C8754
 
 nw4r/snd/snd_SoundArchivePlayer.cpp:
 	.text       start:0x801C8754 end:0x801CA720
+	.data       start:0x80466B78 end:0x80466BD8
+	.sdata2     start:0x805A3620 end:0x805A3630
 
 nw4r/snd/snd_SoundHandle.cpp:
 	.text       start:0x801CA720 end:0x801CA838
 
 nw4r/snd/snd_SoundHeap.cpp:
 	.text       start:0x801CA838 end:0x801CAB04
+	.data       start:0x80466BD8 end:0x80466BE8
 
 nw4r/snd/snd_SoundPlayer.cpp:
 	.text       start:0x801CAB04 end:0x801CBFB0
+	.sdata2     start:0x805A3630 end:0x805A3638
 
 nw4r/snd/snd_SoundStartable.cpp:
 	.text       start:0x801CBFB0 end:0x801CC034
@@ -1994,11 +2133,15 @@ nw4r/snd/snd_SoundStartable.cpp:
 nw4r/snd/snd_SoundSystem.cpp:
 	.text       start:0x801CC034 end:0x801CC2E4
 	.ctors      start:0x804065C8 end:0x804065CC
+	.data       start:0x80466BE8 end:0x80466C30
 	.bss        start:0x804C2000 end:0x804D8CB0
+	.sdata      start:0x8059E970 end:0x8059E978
+	.sbss       start:0x805A05F8 end:0x805A0600
 
 nw4r/snd/snd_SoundThread.cpp:
 	.text       start:0x801CC2E4 end:0x801CC9D8
 	.bss        start:0x804D8CB0 end:0x804D9060
+	.sbss       start:0x805A0600 end:0x805A0608
 
 nw4r/snd/snd_StrmChannel.cpp:
 	.text       start:0x801CC9D8 end:0x801CCBF8
@@ -2008,11 +2151,16 @@ nw4r/snd/snd_StrmFile.cpp:
 
 nw4r/snd/snd_StrmPlayer.cpp:
 	.text       start:0x801CD1C4 end:0x801CF664
+	.data       start:0x80466C30 end:0x80466CA8
 	.bss        start:0x804D9060 end:0x804DD098
+	.sbss       start:0x805A0608 end:0x805A0610
+	.sdata2     start:0x805A3638 end:0x805A3640
 
 nw4r/snd/snd_StrmSound.cpp:
 	.text       start:0x801CF664 end:0x801CF99C
 	.ctors      start:0x804065CC end:0x804065D0
+	.data       start:0x80466CA8 end:0x80466D18
+	.sbss       start:0x805A0610 end:0x805A0618
 
 nw4r/snd/snd_StrmSoundHandle.cpp:
 	.text       start:0x801CF99C end:0x801CF9D4
@@ -2023,19 +2171,27 @@ nw4r/snd/snd_Task.cpp:
 nw4r/snd/snd_TaskManager.cpp:
 	.text       start:0x801CFA14 end:0x801D0180
 	.bss        start:0x804DD098 end:0x804DD0E0
+	.sbss       start:0x805A0618 end:0x805A0620
 
 nw4r/snd/snd_TaskThread.cpp:
 	.text       start:0x801D0180 end:0x801D039C
 
 nw4r/snd/snd_Voice.cpp:
 	.text       start:0x801D039C end:0x801D2AD0
+	.data       start:0x80466D18 end:0x80466D50
+	.sdata2     start:0x805A3640 end:0x805A3678
 
 nw4r/snd/snd_VoiceManager.cpp:
 	.text       start:0x801D2AD0 end:0x801D3258
 	.bss        start:0x804DD0E0 end:0x804DD120
+	.sbss       start:0x805A0620 end:0x805A0628
 
 nw4r/snd/snd_Util.cpp:
 	.text       start:0x801D3258 end:0x801D36BC
+	.rodata     start:0x8040AFC0 end:0x8040D410
+	.data       start:0x80466D50 end:0x80466D60
+	.sdata      start:0x8059E978 end:0x8059E980
+	.sdata2     start:0x805A3678 end:0x805A36C0
 
 nw4r/snd/snd_WaveFile.cpp:
 	.text       start:0x801D36BC end:0x801D38FC
@@ -2043,15 +2199,20 @@ nw4r/snd/snd_WaveFile.cpp:
 nw4r/snd/snd_WaveSound.cpp:
 	.text       start:0x801D38FC end:0x801D3C54
 	.ctors      start:0x804065D0 end:0x804065D4
+	.data       start:0x80466D60 end:0x80466DD0
+	.sbss       start:0x805A0628 end:0x805A0630
 
 nw4r/snd/snd_WaveSoundHandle.cpp:
 	.text       start:0x801D3C54 end:0x801D3C8C
 
 nw4r/snd/snd_WsdFile.cpp:
 	.text       start:0x801D3C8C end:0x801D3FD4
+	.sdata2     start:0x805A36C0 end:0x805A36C8
 
 nw4r/snd/snd_WsdPlayer.cpp:
 	.text       start:0x801D3FD4 end:0x801D4FDC
+	.data       start:0x80466DD0 end:0x80466E30
+	.sdata2     start:0x805A36C8 end:0x805A36F0
 
 nw4r/snd/snd_adpcm.cpp:
 	.text       start:0x801D4FDC end:0x801D5068
@@ -4404,19 +4565,26 @@ havok/hkVersionUtil.cpp:
 
 DWC/dwc_base64.c:
 	.text       start:0x80334DE4 end:0x8033514C
-	.sdata      start:0x8059F058 end:0x8059F070
+	.data       start:0x804890A8 end:0x804890F0
+	.sdata      start:0x8059F058 end:0x8059F060
 
 DWC/dwcerror.c:
 	.text       start:0x8033514C end:0x80335264
+	.data       start:0x804890F0 end:0x80489148
+	.sbss       start:0x805A0F48 end:0x805A0F50
 
 DWC/dwcinit.c:
 	.text       start:0x80335264 end:0x80335384
+	.data       start:0x80489148 end:0x804891A8
+	.sdata      start:0x8059F060 end:0x8059F068
 
 DWC/dwcmemfunc.c:
 	.text       start:0x80335384 end:0x80335630
 
 DWC/dwcreport.c:
 	.text       start:0x80335630 end:0x80335988
+	.data       start:0x804891A8 end:0x80489310
+	.sdata      start:0x8059F068 end:0x8059F070
 
 DWC/dwc_ghttp.c:
 	.text       start:0x80335988 end:0x803362EC
@@ -4463,19 +4631,22 @@ DWC/dwctransport.c:
 
 DWC/dwci_np_util.c:
 	.text       start:0x8034F020 end:0x8034F7A8
+	.data       start:0x8048D240 end:0x8048D2F0
 	.bss        start:0x80534008 end:0x80534030
+	.sdata      start:0x8059F1B8 end:0x8059F1C0
+	.sbss       start:0x805A0FB8 end:0x805A0FC8
 
 DWC/dwci_np_math.c:
 	.text       start:0x8034F7A8 end:0x80350BBC
 
 DWC/dwc_cf.c:
 	.text       start:0x80350BBC end:0x80350C0C
-	.sbss       start:0x805A0FB8 end:0x805A0FD0
+	.sbss       start:0x805A0FC8 end:0x805A0FD0
 
 DWC/dwc_account.c:
 	.text       start:0x80350C0C end:0x80352040
-	.data       start:0x8048D240 end:0x8048D400
-	.sdata      start:0x8059F1B8 end:0x8059F1C8
+	.data       start:0x8048D2F0 end:0x8048D400
+	.sdata      start:0x8059F1C0 end:0x8059F1C8
 
 DWC/dwc_auth_interface.c:
 	.text       start:0x80352040 end:0x8035423C
@@ -4641,7 +4812,7 @@ GameSpy/gt2/gt2Main.c:
 
 GameSpy/gt2/gt2Message.c:
 	.text       start:0x80374C30 end:0x80377D34
-	.bss        start:0x80534A40 end:0x80535A40
+	.bss        start:0x80534A40 end:0x80535A40 align:32
 	.sdata      start:0x8059F980 end:0x8059F990
 
 GameSpy/gt2/gt2Socket.c:
@@ -4656,7 +4827,7 @@ GameSpy/gt2/gt2Utility.c:
 GameSpy/qr2/qr2.c:
 	.text       start:0x80378BB4 end:0x8037B354
 	.data       start:0x8048FBE0 end:0x80490110
-	.bss        start:0x80535A80 end:0x80535BE0
+	.bss        start:0x80535A80 end:0x80535BE0 align:32
 	.sdata      start:0x8059F9A8 end:0x8059F9D8
 	.sbss       start:0x805A1058 end:0x805A1060
 	.sdata2     start:0x805A4998 end:0x805A49A0
@@ -4720,14 +4891,14 @@ GameSpy/gstats/gstats.c:
 GameSpy/natneg/NATify.c:
 	.text       start:0x80385558 end:0x80385CC4
 	.bss        start:0x80535FE0 end:0x80536220
-	.sdata      start:0x8059FB58 end:0x8059FB70
+	.sdata      start:0x8059FB58 end:0x8059FB68
 	.sbss       start:0x805A10D0 end:0x805A10F0
 
 GameSpy/natneg/natneg.c:
 	.text       start:0x80385CC4 end:0x80387608
 	.data       start:0x80490BF8 end:0x80490D18
 	.bss        start:0x80536220 end:0x80536500
-	.sdata      start:0x8059FB70 end:0x8059FB82
+	.sdata      start:0x8059FB68 end:0x8059FB82
 	.sbss       start:0x805A10F0 end:0x805A1120
 
 GameSpy/serverbrowsing/sb_crypt.c:
@@ -4765,7 +4936,7 @@ GameSpy/sake/sake.c:
 
 RVL_SDK/net/ncdsystem.c:
 	.text       start:0x8038E3F0 end:0x8038EC6C
-	.data       start:0x80491298 end:0x80491340
+	.data       start:0x80491250 end:0x80491340
 	.bss        start:0x80536580 end:0x805365E0
 	.sdata      start:0x8059FC28 end:0x8059FC30
 	.sbss       start:0x805A1138 end:0x805A1140
@@ -4906,7 +5077,7 @@ RVL_SDK/so/so.c:
 
 RVL_SDK/ssl/ssl.c:
 	.text       start:0x803A88D4 end:0x803A962C
-	.data       start:0x80492710 end:0x80492720
+	.data       start:0x804926C8 end:0x80492720
 	.bss        start:0x805376C0 end:0x8053A6E0
 	.sdata      start:0x8059FE20 end:0x8059FE28
 	.sbss       start:0x805A11F8 end:0x805A1200

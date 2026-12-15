@@ -187,7 +187,6 @@ extern u8 lbl_80490638[0x31];       // SSL MAC pad 2
 extern u8 lbl_8059FA6C[4];          // SSL record content type
 
 // platform helpers
-int fn_8035D364(const char* hostname, void** handle);      // gsiStartResolvingHostname
 void SetReceiveBufferSize(int s, int size);                         // SetReceiveBufferSize
 
 // MSL stdio of this build (ftell comes from <stdio.h>)

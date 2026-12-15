@@ -51,6 +51,11 @@ GHTTPBool ghttpSetRequestEncryptionEngine(GHTTPRequest request,
 #include "../common/gsRC4.h"
 #include "../md5.h"
 
+// RC4-128 with MD5 is the only cipher suite the client offers.
+const gsSSLCipherSuiteDesc gsSSLCipherSuites[GS_SSL_NUM_CIPHER_SUITES] = {{0x0004, 16, 16, 0}};
+// DER body of the rsaEncryption OID (1.2.840.113549.1.1.1)
+const unsigned char gsSslRsaOid[9] = {0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01};
+
 // Processor for SSL state messages (transparent to application)
 static GHIEncryptionResult
 ghiEncryptorProcessSSLHandshake(struct GHIConnection* connection,

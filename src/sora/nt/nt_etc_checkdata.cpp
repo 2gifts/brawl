@@ -145,6 +145,8 @@ struct nteDLFileEntry {
     u32 m_size;
 };
 
+// TODO(link): the unit also owns the 0x34-byte vtable at 0x804620C4 (RTTI off) of the task class whose process/virtual
+// functions are fn_8015741C and its neighbours; the class is not reconstructed yet, so the unit's .data carve cannot match.
 // TODO: clean up, give variables real names
 namespace jj_8015741C {
 
@@ -159,12 +161,9 @@ int finishND__5nteNDFPv(void*, void*);
 int download__5nteNDFPvPCcPCcPCc(void*, void*, const char*, const char*, const char*);
 }
 
+extern "C" {
 extern unsigned char lbl_80423690[];
-extern char lbl_804620B0[];
-extern char lbl_8059E818[5];
-extern char lbl_8059E820[8];
-extern char lbl_8059E828[1];
-extern char lbl_8059E82C[6];
+}
 
 #define TICKS ((*(u32*)0x800000F8 / 4) / 1000)
 #define EXPIRED (!(self->timeout == 0 ? true : OSGetTime() <= start + self->timeout * TICKS))
@@ -243,7 +242,7 @@ extern "C" void fn_8015741C(Task* self) {
     }
 
     if (!startupND__5nteNDFPvPCcPCc(self->handler, taskBase(self),
-                     lbl_8059E818, lbl_804620B0))
+                     "RSBJ", "LeNKXTpZy9Y48swJ"))
         goto finish;
 
     self->busy = 0;
@@ -259,7 +258,7 @@ extern "C" void fn_8015741C(Task* self) {
         self->mode = 1;
         self->done = 0;
         if (!download__5nteNDFPvPCcPCcPCc(self->handler, taskBase(self),
-                         lbl_8059E820, lbl_8059E828, lbl_8059E828))
+                         "setting", "", ""))
             goto disconnect;
 
         while (!self->done) {
@@ -276,7 +275,7 @@ extern "C" void fn_8015741C(Task* self) {
         self->mode = 2;
         self->done = 0;
         if (!download__5nteNDFPvPCcPCcPCc(self->handler, taskBase(self),
-                         lbl_8059E82C, lbl_8059E828, lbl_8059E828))
+                         "deliv", "", ""))
             goto disconnect;
 
         while (!self->done) {

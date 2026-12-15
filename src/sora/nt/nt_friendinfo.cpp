@@ -18,6 +18,10 @@ public:
 };
 gfMutex lbl_8049ECA0 __attribute__((aligned(8)));
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
+// TODO(link): the unit is built with -RTTI off (configure.py extra_cflags) and its .sbss carve must start at 0x805A0448
+// (splits.txt) so that s_savingCount and the pointer below are the unit's two sbss words; both are needed before it
+// can be linked as Matching.
+int ntFriendInfoSave::s_savingCount;
 ntFriendInfo* lbl_805A044C __attribute__((aligned(4))) = 0;
 
 
@@ -144,24 +148,6 @@ void ntFriendInfoSave::processDefault() {
     }
 }
 
-void ntFriendInfo::setSaveData(const void* data, u32 size) {
-    unk8 = true;
-    if (size >= 0x2804) {
-        memcpy(unk0, data, 0x2804);
-        if (unk0->unk0_0 == 0x2804) {
-            u16 crc = unk0->unk2;
-            unk0->unk2 = 0;
-            if (crc == NETCalcCRC16((const char*)unk0, 0x2804)) unk8 = false;
-        }
-    }
-    if (unk8) memset(unk0, 0, 0x2804);
-    unk9 = true;
-}
-
-bool ntFriendInfo::isValid(const DWCAccUserData* data) {
-    return DWC_CheckUserData(data) == 1;
-}
-
 
 // HYPOTHESIS: the save data is aligned to 32 bytes.
 static inline void alignSize32(u32* size) {
@@ -191,36 +177,6 @@ bool ntFriendInfo::isSaveNeeded() {
 
 u32 ntFriendInfo::getSaveSize() {
     return 0x2804;
-}
-
-// TODO: clean up, give variables real names
-extern "C" void fn_8014C960() {
-}
-
-void ntFriendInfo::lock() {
-    OSLockMutex(&lbl_8049ECA0.m_mutex);
-}
-
-// TODO: clean up, give variables real names
-void ntFriendInfo::unlock() {
-    OSUnlockMutex(&lbl_8049ECA0.m_mutex);
-}
-
-// TODO: clean up, give variables real names
-ntFriendInfo* ntFriendInfo::getInstance() {
-    if (lbl_805A044C == 0) {
-        ntFriendInfo* info = new ((Heaps::HeapType)0x2D) ntFriendInfo;
-        if (info != 0) {
-            info->unk4 = 0x2804;
-            alignSize32(&info->unk4);
-            info->unk0 = (UnkFriendInfo*)gfHeapManager::alloc((Heaps::HeapType)0x2D, info->unk4);
-            memset(info->unk0, 0, info->unk4);
-            info->unk8 = false;
-            info->unk9 = false;
-        }
-        lbl_805A044C = info;
-    }
-    return lbl_805A044C;
 }
 
 // TODO: clean up, give variables real names
@@ -258,8 +214,39 @@ bool ntFriendInfo::getSaveHeader(void** data) {
     return result;
 }
 
+// TODO: clean up, give variables real names
+ntFriendInfo* ntFriendInfo::getInstance() {
+    if (lbl_805A044C == 0) {
+        ntFriendInfo* info = new ((Heaps::HeapType)0x2D) ntFriendInfo;
+        if (info != 0) {
+            info->unk4 = 0x2804;
+            alignSize32(&info->unk4);
+            info->unk0 = (UnkFriendInfo*)gfHeapManager::alloc((Heaps::HeapType)0x2D, info->unk4);
+            memset(info->unk0, 0, info->unk4);
+            info->unk8 = false;
+            info->unk9 = false;
+        }
+        lbl_805A044C = info;
+    }
+    return lbl_805A044C;
+}
+
+// TODO: clean up, give variables real names
+extern "C" void fn_8014C960() {
+}
+
+void ntFriendInfo::lock() {
+    OSLockMutex(&lbl_8049ECA0.m_mutex);
+}
+
+// TODO: clean up, give variables real names
+void ntFriendInfo::unlock() {
+    OSUnlockMutex(&lbl_8049ECA0.m_mutex);
+}
+
 // HYPOTHESIS: true when the data was changed since it was saved.
-bool ntFriendInfo::isModified() {
+// BYTES: inline in the original (the target has no out-of-line copy), every use is expanded in place.
+inline bool ntFriendInfo::isModified() {
     bool modified;
     if (unk0 == 0) {
         modified = false;
@@ -291,6 +278,20 @@ bool ntFriendInfo::getSaveData(void** data, int* size) {
     return true;
 }
 
+void ntFriendInfo::setSaveData(const void* data, u32 size) {
+    unk8 = true;
+    if (size >= 0x2804) {
+        memcpy(unk0, data, 0x2804);
+        if (unk0->unk0_0 == 0x2804) {
+            u16 crc = unk0->unk2;
+            unk0->unk2 = 0;
+            if (crc == NETCalcCRC16((const char*)unk0, 0x2804)) unk8 = false;
+        }
+    }
+    if (unk8) memset(unk0, 0, 0x2804);
+    unk9 = true;
+}
+
 void ntFriendInfo::setDirtyFlag(bool dirty) {
     unk8 = dirty;
 }
@@ -304,6 +305,10 @@ UnkFriendInfo* ntFriendInfo::getFriendInfo() {
 
 DWCAccUserData* ntFriendInfo::getUserData() {
     return (DWCAccUserData*)unk0->unk10;
+}
+
+bool ntFriendInfo::isValid(const DWCAccUserData* data) {
+    return DWC_CheckUserData(data) == 1;
 }
 
 bool ntFriendInfo::resetData() {

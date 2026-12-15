@@ -26,7 +26,7 @@ typedef struct DWCiEncSession {
 DWCiEncSession lbl_8048DC08 = { 2 };
 
 extern void DWC_Printf(int, const char*, ...);
-extern void fn_8035DAA4(const char* input, char* output, int inlen, int encodingType);
+extern void B64Encode(const char* input, char* output, int inlen, int encodingType);
 extern void MATH_CalcSHA1(void* digest, const void* data, u32 dataLength);
 extern int strncmp(const char*, const char*, unsigned long);
 extern int DWCi_EncSessionEncrypt(char* dst, u8* hdr, int hdrLen, void* data, int size);
@@ -110,7 +110,7 @@ int DWCi_EncSessionValidateResponse(char* resp, int len) {
         return 0;
     }
     memcpy(buf, lbl_8048DC08.key, 0x14);
-    fn_8035DAA4(resp, buf + 0x14, len - strlen(ZERO_HASH), 2);
+    B64Encode(resp, buf + 0x14, len - strlen(ZERO_HASH), 2);
     memcpy(buf + 0x14 + B64LEN(len - strlen(ZERO_HASH)), lbl_8048DC08.key, 0x14);
     MATH_CalcSHA1(digest, buf, B64LEN(len - strlen(ZERO_HASH)) + 0x28);
     DWC_Free(8, buf, 0);

@@ -4,21 +4,16 @@
 #include <ph/ph_world.h>
 #include <ph/ph_actor.h>
 
-class csElementInterface {
+class csElement {
 public:
-    virtual ~csElementInterface() { }
-};
-
-class csElement : public csElementInterface {
-public:
-    u8 m_isActive; // 0x04
-
     csElement();
     csElement(int group);
     virtual ~csElement();
     virtual void beginOperation() = 0;
     virtual void afterOperation() = 0;
     virtual void debugDraw() = 0;
+
+    u8 m_isActive; // 0x04
 };
 
 class csWorld : public csElement, public phWorld {
@@ -83,8 +78,10 @@ public:
     virtual ~csArticle();
     virtual void beginOperation();
     virtual void afterOperation();
-    virtual void debugDraw();
-    virtual void applyDestroy();
+    // BYTES: defined in the class: in the original they are weak functions that follow the hkEntityListener/phCollisionEvent
+    // callbacks in .text (an out-of-line definition would put them right after afterOperation).
+    virtual void debugDraw() { draw(); }
+    virtual void applyDestroy() { }
 };
 
 csArticle::csArticle() {
@@ -102,11 +99,4 @@ void csArticle::beginOperation() {
 void csArticle::afterOperation() {
     lbl_20_bss_8->m_module->m_world->m_hkWorld->lock();
     lbl_20_bss_8->m_module->m_world->m_hkWorld->unlock();
-}
-
-void csArticle::applyDestroy() {
-}
-
-void csArticle::debugDraw() {
-    draw();
 }

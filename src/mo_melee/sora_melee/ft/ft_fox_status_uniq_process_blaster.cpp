@@ -6,5 +6,5 @@
 ftFoxStatusUniqProcessBlaster g_ftFoxStatusUniqProcessBlaster;
 
 void ftFoxStatusUniqProcessBlaster::initStatus(soModuleAccesser* moduleAccesser) { }
-void ftFoxStatusUniqProcessBlaster::exitStatus(soModuleAccesser* moduleAccesser, int) { }
 void ftFoxStatusUniqProcessBlaster::execStatus(soModuleAccesser* moduleAccesser) { }
+void ftFoxStatusUniqProcessBlaster::exitStatus(soModuleAccesser* moduleAccesser, int) { }

@@ -973,7 +973,7 @@ void stDolpic::updateAshiba1(u8 group, u32 sinking, u32 unk) {
                         float sine = nw4r::math::SinFIdx(10.666667f);
                         down = -36.0f - param->m_verticalRotationFactor * (sine / cosine) * 0.25f;
                     }
-                    setCameraLimitRange(-90.0f, 160.0f, 90.0f, down);
+                    setCameraLimitRange(-180.0f, 160.0f, 180.0f, down);
                     break;
                 }
                 case 0x18:

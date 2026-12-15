@@ -6,7 +6,7 @@
 
 namespace {
 
-NW4R_LIB_VERSION(SND, "Jun  8 2007", "11:17:15", "0x4199_60831");
+NW4R_LIB_VERSION(SND, "Dec 11 2007", "12:59:33", "0x4199_60831");
 
 static bool sInitialized = false;
 

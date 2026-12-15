@@ -1,4 +1,11 @@
 #define SO_SOUND_3D_GENERATOR_ACCESSER_FULL
+// TODO(landing L12/sound_ctor): WN_EM_SIMPLE_UNIT is borrowed only to expose the constructor declaration that
+// so/sound/so_sound_module_impl.h keeps behind FT_MODULE_BUILDER / WN_EM_SIMPLE_UNIT; switch to SO_SOUND_MODULE_IMPL_UNIT
+// once the header landing is applied.
+#define WN_EM_SIMPLE_UNIT
+#define SO_SITUATION_OBSERVER_CTOR_INLINE
+#define SO_EVENT_OBSERVER_DTOR_EXTERN
+#include <so/so_module_accesser.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_system.h>
 #include <so/collision/so_collision_attack_part.h>
@@ -49,6 +56,46 @@ static const SndID s_damageSEs[29][4] = {
     {(SndID)0xE75, (SndID)0xE75, (SndID)0xE75, (SndID)0xE75},
     {(SndID)0xCC, (SndID)0xCD, (SndID)0xCE, (SndID)0xCF},
 };
+
+// The collision hit observer registers only when the hit module is real and the descriptor asks for it; the situation
+// observer only when the second flag is set and the descriptor asks for it.
+static inline bool usesHitObserver(soModuleAccesser* moduleAccesser, soEventObserverRegistrationDesc* registrationDesc) {
+    bool use = false;
+    if (moduleAccesser->getCollisionHitModule().isNull() == false) {
+        if (registrationDesc->checkCollisionHit() == true) {
+            use = true;
+        }
+    }
+    return use;
+}
+
+static inline bool usesSituationObserver(bool flag, soEventObserverRegistrationDesc* registrationDesc) {
+    bool use = false;
+    if (flag == true) {
+        if (registrationDesc->checkSituation() == true) {
+            use = true;
+        }
+    }
+    return use;
+}
+
+soSoundModuleImpl::soSoundModuleImpl(soModuleAccesser* moduleAccesser, soSound3dGeneratorAccesser* generatorAccesser, soSoundIdExchanger* idExchanger, bool playHitSEFlag, bool situationFlag, soEventObserverRegistrationDesc* registrationDesc)
+    : soStatusEventObserver(registrationDesc->checkStatus() == true ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
+      soAnimCmdEventObserver(registrationDesc->checkAnimCmd() == true ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
+      soCollisionHitEventObserver(usesHitObserver(moduleAccesser, registrationDesc) ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
+      soSituationEventObserver(usesSituationObserver(situationFlag, registrationDesc) ? static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId() : (s16)-1, (s8)-1),
+      m_seGroupId(g_sndSystem->unk6E8 = (u16)(g_sndSystem->unk6E8 + 1)),
+      m_statusSEGroupId(g_sndSystem->unk6E8 = (u16)(g_sndSystem->unk6E8 + 1)),
+      m_soundGeneratorAccesser(generatorAccesser),
+      m_moduleAccesser(moduleAccesser),
+      m_soundIdExchanger(idExchanger) {
+    m_sndID = (SndID)-1;
+    m_soundIdData = 0;
+    m_sePitch = 1.0f;
+    m_checkSoundGroup = -1;
+    m_playHitSEFlag = playHitSEFlag;
+    m_generatorStatus = 0;
+}
 
 soSoundModule::~soSoundModule() { }
 
@@ -847,3 +894,9 @@ extern "C" void fn_27_57C68(void* self) {
 }
 }
 
+
+template <class T>
+soEventObserver<T>::~soEventObserver() {
+    removeObserver(m_manageID);
+}
+template soEventObserver<soSituationEventObserver>::~soEventObserver();

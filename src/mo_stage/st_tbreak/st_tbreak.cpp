@@ -376,15 +376,21 @@ void stTargetBreak::createObj() {
         springData->m_pos.m_y = 0.0f;
         springData->m_rot = 0.0f;
         springData->m_bounce = 5.0f;
-        springData->m_mdlIndex = level->m_spring;
+        u8 mdlIndex = level->m_spring;
+        springData->m_mdlIndex = mdlIndex;
         springData->m_collIndex = level->m_unk20[0];
+        gfArchive* fileData = m_fileData;
         grGimmickTargetBreakSpring* spring = new (Heaps::StageInstance) grGimmickTargetBreakSpring("TBSprintg");
-        spring->setMdlIndex(level->m_spring);
+        if (spring != NULL) {
+            spring->setMdlIndex(mdlIndex);
+        }
         m_spring = spring;
-        addGround(spring);
-        spring->setGimmickData(springData);
-        spring->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
-        createGimmickCollision(springData->m_collIndex, spring, m_fileData);
+        if (spring != NULL) {
+            addGround(spring);
+        }
+        m_spring->setGimmickData(springData);
+        m_spring->startup(fileData, 0, gfSceneRoot::Layer_Ground);
+        createGimmickCollision(springData->m_collIndex, m_spring, fileData);
     }
 
     // The last level has a moving block.
@@ -633,7 +639,7 @@ void grTargetBreak::onDamage(int index, soDamage* damage, soDamageAttackerInfo* 
     m_hitPointInfo->m_lastPlayerHit = -1;
     m_hitPointInfo->m_lastDamageTaken = damage->m_damageAdd;
     m_hitPointInfo->m_lastSide = damage->m_lr;
-    *reinterpret_cast<Vec3f*>(reinterpret_cast<u8*>(m_hitPointInfo) + 0x18) = damage->m_pos;
-    *reinterpret_cast<Vec2f*>(reinterpret_cast<u8*>(m_hitPointInfo) + 0x30) = damage->m_speed;
+    m_hitPointInfo->m_hitPos = damage->m_pos;
+    m_hitPointInfo->m_lastSpeed = damage->m_speed;
     m_isHit = true;
 }

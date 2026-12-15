@@ -99,3 +99,11 @@ extern "C" void fn_126_88EC(float* p) {
     p[1] = 0.0f;
     p[2] = 0.0f;
 }
+
+// TODO(link): with #define FT_REL_LINK_EXTERN in all four units the REL text shrinks from 2.8x to 1.0x the original (0x10178 vs
+// 0xF8B0) once the 280-entry anim cmd vector is declared as sora_melee's whole class (FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 280)
+// needs a guard around the 280 constructor specialization in ft/builder/ft_dol_array_list.h; patch saved in the wave 9 L7 scratch).
+// It costs this unit the exact soArrayFixed<soInstanceUnit<soEventUnit*>> destructor (the original keeps a weak copy of it; neither an
+// explicit specialization nor an explicit instantiation emitted it), so it is not applied. Then open: the Fv/Fl constructor names
+// of the 280-entry vectors (sora_melee symbols), the order of the weak copies (the explicit helper definitions here come before the
+// constructor), the Ex accesser setup/destructor (config.yml force_active) and .data (0x420 short).

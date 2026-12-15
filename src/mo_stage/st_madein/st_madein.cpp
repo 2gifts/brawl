@@ -2048,12 +2048,12 @@ bool stMadein::updateKudake(float deltaFrame) {
                 if (index < 0) {
                     index = 0;
                 }
-                u8& state = m_unk99D[i];
                 if (randf() > chance[index]) {
-                    state = 1;
+                    m_unk99D[i] = 1;
                 } else {
-                    state = 0;
+                    m_unk99D[i] = 0;
                 }
+                u8& state = m_unk99D[i];
                 MADEIN(0x65)->getNodePosition(&pos, 0, i + 1);
                 MADEIN(i + 0x66)->setPos(&pos);
                 MADEIN(i + 0x66)->setMotion(state);

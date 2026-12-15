@@ -999,7 +999,7 @@ void stHomerun::updateFigure(float deltaFrame) {
                 m_figureX[slot] = (float)position + maxDist * (float)m_figureRound;
                 // a spot that is closer than 100 feet to another one is dropped
                 for (u32 other = 0; other < 3; other++) {
-                    if (slot != other && __fabsf(m_figureX[slot] - m_figureX[other]) < gap) {
+                    if (other != slot && __fabsf(m_figureX[slot] - m_figureX[other]) < gap) {
                         m_figureX[slot] = 0.0f;
                         break;
                     }
@@ -1016,9 +1016,11 @@ void stHomerun::updateFigure(float deltaFrame) {
     case 1:
         m_figurePhase = 2;
         // FALL-THROUGH
-    case 2:
-        for (u8 i = 0; i != 3; i++) {
+    case 2: {
+        u8 i = 0;
+        while (i != 3) {
             if (m_figureId[i] == 0) {
+                i++;
                 continue;
             }
             itManager* items = itManager::getInstance();
@@ -1030,12 +1032,14 @@ void stHomerun::updateFigure(float deltaFrame) {
                 Vec3f pos;
                 pos = item->getPos();
                 if (pos.m_x < m_posLimit[0].m_x - 112.5f) {
-                    item->deactivate();
+                    item->remove();
                     m_figureId[i] = 0;
                 }
             }
+            i++;
         }
         break;
+    }
     }
 }
 
@@ -1099,16 +1103,15 @@ void stHomerun::fixposFigure() {
     switch (m_figurePhase) {
     case 2: {
         float feet = 3.28084f;
-        if (m_dist < 50.0f * feet) {
-            return;
-        }
-        if (m_dist > 2000.0f * feet) {
+        if (m_dist < 50.0f * feet || m_dist > 2000.0f * feet) {
             return;
         }
         u8 done = 0;
-        for (u8 i = 0; i != 3; i++) {
+        u8 i = 0;
+        while (i != 3) {
             if (m_figureX[i] == 0.0f) {
                 done++;
+                i++;
                 continue;
             }
             if (m_figureX[i] < m_dist + 100.0f * feet) {
@@ -1145,6 +1148,7 @@ void stHomerun::fixposFigure() {
                     m_figureId[2] = item->m_instanceId;
                 }
             }
+            i++;
         }
         if (done == 3) {
             m_figurePhase = 0;

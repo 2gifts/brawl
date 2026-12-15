@@ -1,6 +1,8 @@
 #include "revolution/ipc.h"
 #include "revolution/os.h"
 
+const char* __NCDVersion = "<< RVL_SDK - NCD \trelease build: Jun 28 2007 18:29:29 (0x4199_60831) >>";
+
 #define PACKED __attribute__((packed))
 #define ALIGN(x) __attribute__((aligned(x)))
 #define NULL 0
@@ -246,7 +248,6 @@ unsigned char lbl_805A113C[0x4] __attribute__((aligned(4))) = { 0 };
 #define ncdCommonVector ((IPCIOVector*)lbl_805365C0)
 #define ncdInitialized (*(u32*)lbl_805A1138)
 #define ncdCommonBuffer (*(NCDConfig**)lbl_805A113C)
-extern const char* __NCDVersion;
 
 void LockRight(void);
 NCDErr ExecConfigCommand(const char* name, NCDConfig* config, u32 command);

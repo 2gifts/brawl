@@ -6,7 +6,7 @@ void fn_8038FD6C(void) {}
 extern void NCDiGetWirelessMacAddress(void);
 
 // TODO: clean up, give variables real names
-void fn_80390010(void) {
+void NETGetWirelessMacAddress(void) {
     NCDiGetWirelessMacAddress();
 }
 

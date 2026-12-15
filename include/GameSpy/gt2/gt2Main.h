@@ -152,7 +152,6 @@ void gti2CloseAllConnectionsHardMap(void* elem, void* clientData);              
 void gt2CloseAllConnectionsHard(GTI2Socket* socket);                                                // gti2CloseAllConnectionsHard
 int gt2GetIncomingBufferFreeSpace(GTI2Connection* connection);                                         // incoming buffer free space
 int gt2GetOutgoingBufferFreeSpace(GTI2Connection* connection);                                         // outgoing buffer free space
-GTBool fn_80376DF4(GTI2Socket* socket);                                              // gti2ReceiveMessages
 GTBool gti2HandleConnectionReset(GTI2Socket* socket, u32 ip, u16 port);                            // gti2HandleConnectionReset
 GTBool gti2BeginReliableMessage(GTI2Connection* connection, int type, int size, GTBool* closed);  // gti2BeginReliableMessage
 GTBool gti2SendReject(GTI2Connection* connection, const GTByte* message, int len);      // gti2SendReliableMessage

@@ -1,4 +1,5 @@
-// TODO: notifyEventAnimCmd (the stop anim cmds) is not decompiled yet.
+#include <ac/ac_anim_cmd_impl.h>
+#include <so/so_value_accesser.h>
 #include <so/stop/so_stop_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/so_world.h>
@@ -181,6 +182,53 @@ void soStopModuleImpl::update() {
 
 bool soStopModuleImpl::isObserv(char group) {
     return group == 0x1C;
+}
+
+// The stop anim commands: type 0 sets the hit stop frames (frame count, then a flag), type 1 an "other" stop of the
+// given frame count. A frame count is an int argument or a work value index.
+bool soStopModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3) {
+    s8 group = acmd->getGroup();
+    if (!isObserv(group)) {
+        return false;
+    }
+    if (acmd->getType() <= -1 || acmd->getType() >= 2) {
+        return false;
+    }
+    switch (acmd->getType()) {
+    case 0: {
+        if (acmd->getArgNum() < 2 || acmd->getArgNum() > 2) {
+            return true;
+        }
+        soArrayContractibleTable<const acCmdArgConv> argList = acmd->getArgList();
+        int duration;
+        if (acGetCmdArg(argList, 0).getArgType() == 0) {
+            duration = acGetCmdArg(argList, 0).getIntData();
+        } else if (acGetCmdArg(argList, 0).getArgType() == 5) {
+            duration = soValueAccesser::getValueInt(moduleAccesser, acGetCmdArg(argList, 0).getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        setHitStopFrame(duration, acGetCmdArg(argList, 1).getBoolData());
+        return true;
+    }
+    case 1: {
+        if (acmd->getArgNum() < 1 || acmd->getArgNum() > 1) {
+            return true;
+        }
+        soArrayContractibleTable<const acCmdArgConv> argList = acmd->getArgList();
+        int duration;
+        if (acGetCmdArg(argList, 0).getArgType() == 0) {
+            duration = acGetCmdArg(argList, 0).getIntData();
+        } else if (acGetCmdArg(argList, 0).getArgType() == 5) {
+            duration = soValueAccesser::getValueInt(moduleAccesser, acGetCmdArg(argList, 0).getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        setOtherStop(duration);
+        return true;
+    }
+    }
+    return false;
 }
 
 s32 soStopModuleImpl::getHitStopFrame() {

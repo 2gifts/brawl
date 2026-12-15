@@ -6,8 +6,10 @@
 
 class sqNetFriendKumite : public gfSequence {
 public:
-    s32 unk8;
-    u8 unkC[0x8];
+    s32 unk8; // the state of the step machine of setNext
+    s32 m_afterState; // HYPOTHESIS: the state that follows the scene that setNext has started
+    u8 m_memoryLayout; // HYPOTHESIS: the memory layout that the next scene is started with
+    u8 pad11[3];
 
     static sqNetFriendKumite* create();
     sqNetFriendKumite(const char* name) : gfSequence(name), unk8(0) { }

@@ -1,3 +1,5 @@
+#define MT_VEC2F_MUL_OUT_OF_LINE // BYTES: the vector scale is the out-of-line Vec2f operator* after execFixPosCounter
+#define MT_VEC2F_LENGTH_SQ_OUT_OF_LINE // BYTES: the squared length is the weak out-of-line Vec2f::lengthSq after execFixPosCounter
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/lucas/ft_lucas_status_uniq_process_special_hi.h>
 #include <ft/ft_common_data_accesser.h>
@@ -5,35 +7,57 @@
 #include <so/so_module_accesser.h>
 #include <so/link/so_link_module_impl.h>
 #include <so/so_kinetic_energy_normal.h>
+#include <so/stageobject.h>
 #include <math.h>
 
-struct ftLucasSpecialHiAttackParam { u8 unk00[0x18]; float launchSpeed; };
-struct ftLucasAttackCommonParamData { u8 unk00[0x84]; ftLucasSpecialHiAttackParam* specialHi; };
+// The up-special extend parameters of Lucas (extendParam[2] of his fighter data).
+// HYPOTHESIS: names from how the flight uses them.
+struct ftLucasSpecialHiParam {
+    u8 unk00[0x18];
+    float launchSpeed; // +0x18
+    u8 unk1C[0x4];
+    float hitSpeedLoss; // +0x20, subtracted from the flight speed when the attack hits
+    u8 unk24[0x4];
+    float maxTurnAngle; // +0x28, degrees past 90 the flight may turn along a surface
+};
+
+extern "C" float fn_114_C4CC(float x); // the REL's 8-byte absolute value helper (ft_lucas.cpp)
 
 void ftLucasStatusUniqProcessSpecialHiAttack::initStatus(soModuleAccesser* a) {
     soWorkManageModule& work = a->getWorkManageModule();
     soSituationModule& situation = a->getSituationModule();
     soKineticModule& kinetic = a->getKineticModule();
-    soGroundModule& ground = a->getGroundModule();
     soPostureModule& posture = a->getPostureModule();
-    ftLucasSpecialHiAttackParam* param = reinterpret_cast<ftLucasAttackCommonParamData*>(
-        g_ftCommonDataAccesser.getData(Fighter_Lucas))->specialHi;
-    float speed = param->launchSpeed;
+    soGroundModule& ground = a->getGroundModule();
+    soModelModule& model = a->getModelModule();
+    const ftLucasSpecialHiParam* param =
+        static_cast<const ftLucasSpecialHiParam*>(g_ftCommonDataAccesser.getData(Fighter_Lucas)->extendParam[2]);
+    float lr = posture.getLr();
     float angle = work.getFloat(0x21000004);
-    soKineticEnergyNormal& flight = dynamic_cast<soKineticEnergyNormal&>(*kinetic.getEnergy(3));
+    Vec2f speed;
     if (work.isFlag(0x22000011)) {
         ground.setCorrect(static_cast<soGroundShapeImpl::CorrectKind>(5), 0);
         situation.setKind(Situation_Air, false);
-        flight.m_speed = Vec2f(speed * cosf(angle), speed * sinf(angle));
-        ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(*kinetic.getEnergy(1));
-        gravity.m_speedY = 0.0f;
+        speed.m_x = lr * (param->launchSpeed * cosf(angle));
+        speed.m_y = param->launchSpeed * sinf(angle);
     } else {
         ground.setCorrect(static_cast<soGroundShapeImpl::CorrectKind>(1), 0);
         situation.setKind(Situation_Ground, false);
-        flight.m_speed = Vec2f(speed * posture.getLr(), 0.0f);
+        speed.m_x = param->launchSpeed * lr;
+        speed.m_y = 0.0f;
     }
-    kinetic.changeKinetic(situation.getKind() == Situation_Ground ? 0x67 : 0x68, a);
-    posture.updateRotYLr();
+    ftKineticEnergyStop& flight = dynamic_cast<ftKineticEnergyStop&>(*kinetic.getEnergy(3));
+    ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(*kinetic.getEnergy(1));
+    flight.m_speed = speed;
+    gravity.m_speedY = 0.0f;
+    if (situation.getKind() == Situation_Ground) {
+        kinetic.changeKinetic(0x67, a);
+    } else {
+        kinetic.changeKinetic(0x68, a);
+    }
+    float rotation = atan2f(speed.m_y, speed.m_x * lr);
+    model.setNodeRotateZ(3, 57.29578f * rotation);
+    a->getStageObject().updateNodeSRT();
 }
 void ftLucasStatusUniqProcessSpecialHiAttack::execStatus(soModuleAccesser* a) {
     soKineticModule& kinetic = a->getKineticModule();
@@ -46,67 +70,49 @@ void ftLucasStatusUniqProcessSpecialHiAttack::execStatus(soModuleAccesser* a) {
 void ftLucasStatusUniqProcessSpecialHiAttack::execStop(soModuleAccesser* a) {
     execStatus(a);
 }
-void ftLucasStatusUniqProcessSpecialHiAttack::exitStatus(soModuleAccesser* a, int nextStatus) {
-    soPostureModule& posture = a->getPostureModule();
-    soWorkManageModule& work = a->getWorkManageModule();
-    soKineticModule& kinetic = a->getKineticModule();
-    Vec3f zero(0.0f, 0.0f, 0.0f);
-    posture.setRot(&zero, 3);
-    if (nextStatus == 0x11e || nextStatus == 0x11b) {
-        Vec2f speed = dynamic_cast<soKineticEnergyNormal&>(*kinetic.getEnergy(3)).getSpeed();
-        float angle = atan2f(speed.m_y, speed.m_x * posture.getLr());
-        if (nextStatus == 0x11b) angle = 1.57079637f - angle;
-        work.setFloat(angle, 0x21000004);
-        work.setFloat(fabsf(angle * 0.1f), 0x21000006);
-    } else {
-        Vec3f zeroPos(0.0f, 0.0f, 0.0f);
-        posture.setRot(&zeroPos, 0);
-    }
+static inline void reflectVec(Vec2f& out, const Vec2f& v, const Vec2f& n) {
+    float dot = n.m_x * v.m_x + n.m_y * v.m_y;
+    out = v - n * 2.0f * dot;
 }
-ftLucasStatusUniqProcessSpecialHiAttack::~ftLucasStatusUniqProcessSpecialHiAttack() {}
-ftLucasStatusUniqProcessSpecialHiAttack g_ftLucasStatusUniqProcessSpecialHiAttack;
 
+static inline void reflectSpeed(Vec2f& speed, const Vec2f& n) {
+    reflectVec(speed, speed, n);
+}
+
+// Turns the flight along the ground and walls: a surface too steep to follow ends the attack (status 0x4a), one the
+// flight can follow bends its speed along it, a hard hit bounces it off (0x11d), and an attack hit loses speed.
 void ftLucasStatusUniqProcessSpecialHiAttack::execFixPosCounter(soModuleAccesser* a) {
-    soLinkModule& link = a->getLinkModule();
-    if (link.getParent(6) == 0) return;
     soWorkManageModule& work = a->getWorkManageModule();
     soSituationModule& situation = a->getSituationModule();
     soKineticModule& kinetic = a->getKineticModule();
     soStatusModule& status = a->getStatusModule();
-    soGroundModule& ground = a->getGroundModule();
     soPostureModule& posture = a->getPostureModule();
-    soKineticEnergyNormal& flight = dynamic_cast<soKineticEnergyNormal&>(*kinetic.getEnergy(3));
-
-    u8* data = reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Lucas));
-    u8* param = *reinterpret_cast<u8**>(data + 0x84);
-    float maxAngle = *reinterpret_cast<float*>(param + 0x28);
-    float turnLimit = (maxAngle + 90.0f) * 0.017453292f;
-
-    Vec2f velocity = flight.getSpeed();
-    float speedSq = velocity.m_x * velocity.m_x + velocity.m_y * velocity.m_y;
-    float speed = speedSq > 1.0e-4f ? sqrtf(speedSq) : 0.0f;
-    Vec2f direction = velocity;
-    if (speed != 0.0f) {
-        direction.m_x /= speed;
-        direction.m_y /= speed;
-    }
+    soGroundModule& ground = a->getGroundModule();
+    const ftLucasSpecialHiParam* param =
+        static_cast<const ftLucasSpecialHiParam*>(g_ftCommonDataAccesser.getData(Fighter_Lucas)->extendParam[2]);
+    ftKineticEnergyStop& flight = dynamic_cast<ftKineticEnergyStop&>(*kinetic.getEnergy(3));
+    u32 touch = 0;
+    Vec2f speed = flight.getSpeed();
+    Vec2f direction;
+    direction.normalize(&speed);
+    Vec2f normal;
 
     if (situation.isSituationChanged()) {
         if (situation.getKind() == Situation_Ground) {
-            Vec2f normal = ground.getTouchNormal(static_cast<grCollStatus::TouchMask>(8), 0);
-            float normalAngle = atan2f(normal.m_y, normal.m_x);
-            float velocityAngle = atan2f(direction.m_y, direction.m_x);
-            float difference = fabsf(atan2f(
-                sinf(velocityAngle - normalAngle), cosf(velocityAngle - normalAngle)));
-            if (difference > turnLimit) {
+            normal = ground.getTouchNormal(8, 0);
+            if (direction.angle(&normal) > 0.017453292f * (90.0f + param->maxTurnAngle)) {
                 status.changeStatusRequest(0x4a, a);
                 return;
             }
             ground.setCorrect(static_cast<soGroundShapeImpl::CorrectKind>(1), 0);
             kinetic.changeKinetic(0x67, a);
         } else {
-            if (ground.isTouch(static_cast<grCollStatus::TouchMask>(4), 0) ||
-                ground.isTouch(static_cast<grCollStatus::TouchMask>(2), 0)) {
+            if (ground.isTouch(4, 0)) {
+                touch = 4;
+            } else if (ground.isTouch(2, 0)) {
+                touch = 2;
+            }
+            if (touch != 0) {
                 status.changeStatusRequest(0x11b, a);
                 return;
             }
@@ -116,100 +122,126 @@ void ftLucasStatusUniqProcessSpecialHiAttack::execFixPosCounter(soModuleAccesser
     }
 
     if (situation.getKind() == Situation_Ground) {
-        int touchMask = 0;
-        if (ground.isTouch(static_cast<grCollStatus::TouchMask>(1), 0)) touchMask = 1;
-        else if (ground.isTouch(static_cast<grCollStatus::TouchMask>(4), 0)) touchMask = 4;
-        else if (ground.isTouch(static_cast<grCollStatus::TouchMask>(2), 0)) touchMask = 2;
-        if (touchMask != 0) {
+        if (ground.isTouch(1, 0)) {
+            touch = 1;
+        } else if (ground.isTouch(4, 0)) {
+            touch = 4;
+        } else if (ground.isTouch(2, 0)) {
+            touch = 2;
+        }
+        if (touch != 0) {
             status.changeStatusRequest(0x4a, a);
         } else {
-            Vec2f normal = ground.getTouchNormal(static_cast<grCollStatus::TouchMask>(8), 0);
-            float baseAngle = atan2f(normal.m_y, normal.m_x) - 1.57079637f;
-            Vec2f adjusted = direction;
-            adjusted.rot(baseAngle, &adjusted);
-            flight.m_speed = Vec2f(speed * adjusted.m_x, speed * adjusted.m_y);
+            normal = ground.getTouchNormal(8, 0);
+            float slope = atan2f(normal.m_y, normal.m_x) - 1.5707964f;
+            float lengthSq = speed.lengthSq();
+            float length = lengthSq * rsqrtf(lengthSq);
+            speed.m_x = length * (speed.m_x < 0.0f ? -1 : 1);
+            speed.m_y = 0.0f;
+            speed.rot(slope, &speed);
+            flight.m_speed.m_x = speed.m_x;
+            flight.m_speed.m_y = speed.m_y;
         }
     } else {
-        int touchMask = 0;
-        if (ground.isTouch(static_cast<grCollStatus::TouchMask>(1), 0)) touchMask = 1;
-        else if (ground.isTouch(static_cast<grCollStatus::TouchMask>(4), 0)) touchMask = 4;
-        else if (ground.isTouch(static_cast<grCollStatus::TouchMask>(2), 0)) touchMask = 2;
-        if (touchMask != 0) {
-            Vec2f normal = ground.getTouchNormal(
-                static_cast<grCollStatus::TouchMask>(touchMask), 0);
-            float normalLength = sqrtf(normal.m_x * normal.m_x + normal.m_y * normal.m_y);
-            if (normalLength > 0.0001f) {
-                normal.m_x /= normalLength;
-                normal.m_y /= normalLength;
-            }
-            float dot = direction.m_x * normal.m_x + direction.m_y * normal.m_y;
-            if (dot > 1.0f) dot = 1.0f;
-            if (dot < -1.0f) dot = -1.0f;
-            float difference = acosf(dot);
-            if (difference > turnLimit) {
-                Vec2f reflected = direction;
-                float projection = 2.0f * dot;
-                reflected.m_x -= projection * normal.m_x;
-                reflected.m_y -= projection * normal.m_y;
-                flight.m_speed = Vec2f(reflected.m_x * speed, reflected.m_y * speed);
+        if (ground.isTouch(1, 0)) {
+            touch = 1;
+            normal = ground.getTouchNormal(1, 0);
+        } else if (ground.isTouch(4, 0)) {
+            touch = 4;
+            normal = ground.getTouchNormal(4, 0);
+        } else if (ground.isTouch(2, 0)) {
+            touch = 2;
+            normal = ground.getTouchNormal(2, 0);
+        }
+        if (touch != 0) {
+            if (direction.angle(&normal) > 0.017453292f * (90.0f + param->maxTurnAngle)) {
+                reflectSpeed(speed, normal);
+                flight.m_speed = speed;
                 status.changeStatusRequest(0x11d, a);
-            } else if (touchMask == 4 || touchMask == 2) {
-                float angle = atan2f(normal.m_y, normal.m_x);
-                float currentAngle = work.getFloat(0x21000004);
-                while (angle < 0.0f) angle += 6.28318548f;
-                while (angle > 6.28318548f) angle -= 6.28318548f;
-                while (currentAngle < 0.0f) currentAngle += 6.28318548f;
-                while (currentAngle > 6.28318548f) currentAngle -= 6.28318548f;
-                if (touchMask == 4) {
-                    float oppositeAngle = currentAngle + 3.14159274f;
-                    while (oppositeAngle < 0.0f) oppositeAngle += 6.28318548f;
-                    while (oppositeAngle > 6.28318548f) oppositeAngle -= 6.28318548f;
-                    angle += oppositeAngle - angle >= 0.0f ? -1.57079637f : 1.57079637f;
+            } else if (touch == 4 || touch == 2) {
+                float surface = atan2f(normal.m_y, normal.m_x);
+                while (surface < 0.0f) surface += 6.2831855f;
+                while (surface > 6.2831855f) surface -= 6.2831855f;
+                float angle = work.getFloat(0x21000004);
+                while (angle < 0.0f) angle += 6.2831855f;
+                while (angle > 6.2831855f) angle -= 6.2831855f;
+                if (touch == 4) {
+                    float opposite = 3.1415927f + angle;
+                    while (opposite < 0.0f) opposite += 6.2831855f;
+                    while (opposite > 6.2831855f) opposite -= 6.2831855f;
+                    if (opposite - surface < 0.0f) {
+                        surface += 1.5707964f;
+                    } else {
+                        surface -= 1.5707964f;
+                    }
                 } else {
-                    float oppositeAngle = angle + 3.14159274f;
-                    while (oppositeAngle < 0.0f) oppositeAngle += 6.28318548f;
-                    while (oppositeAngle > 6.28318548f) oppositeAngle -= 6.28318548f;
-                    angle += currentAngle - oppositeAngle >= 0.0f ? -1.57079637f : 1.57079637f;
+                    float opposite = 3.1415927f + surface;
+                    while (opposite < 0.0f) opposite += 6.2831855f;
+                    while (opposite > 6.2831855f) opposite -= 6.2831855f;
+                    if (angle - opposite < 0.0f) {
+                        surface += 1.5707964f;
+                    } else {
+                        surface -= 1.5707964f;
+                    }
                 }
-                Vec2f adjusted = direction;
-                adjusted.rot(angle - currentAngle, &adjusted);
-                flight.m_speed = Vec2f(adjusted.m_x * speed, adjusted.m_y * speed);
-                work.setFloat(currentAngle, 0x21000004);
+                speed.rot(surface - angle, &speed);
+                flight.m_speed = speed;
                 kinetic.changeKinetic(0x68, a);
+                work.setFloat(angle, 0x21000004);
             }
         }
     }
 
     if (status.isCollisionAttackOccer()) {
-        velocity = flight.getSpeed();
-        speedSq = velocity.m_x * velocity.m_x + velocity.m_y * velocity.m_y;
-        speed = speedSq > 1.1754944e-38f ? sqrtf(speedSq) : 0.0f;
-        float adjustedSpeed = speed - *reinterpret_cast<float*>(param + 0x20);
-        if (adjustedSpeed < 1.0e-4f) adjustedSpeed = 1.0e-4f;
-        float lr = posture.getLr();
-        float angle = atan2f(velocity.m_y, velocity.m_x * lr);
-        flight.m_speed = Vec2f(adjustedSpeed * cosf(angle) * lr, adjustedSpeed * sinf(angle));
+        Vec2f hitSpeed = flight.getSpeed();
+        float hitLength = hitSpeed.length();
+        float angle = atan2f(hitSpeed.m_y, hitSpeed.m_x * posture.getLr());
+        hitLength -= param->hitSpeedLoss;
+        if (hitLength < 0.0001f) {
+            hitLength = 0.0001f;
+        }
+        hitSpeed.m_x = hitLength * cosf(angle) * posture.getLr();
+        hitSpeed.m_y = hitLength * sinf(angle);
+        flight.m_speed = hitSpeed;
     }
-
 }
 
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-float fn_114_1201C(float* v) { return v[0] * v[0] + v[1] * v[1]; }
-} // extern "C"
-
-// TODO: clean up, give variables real names
-namespace jj_12034 {
-extern "C" struct Vec2 {
-    float x;
-    float y;
-};
-
-extern "C" Vec2 __ml__FRC5Vec2ff(const Vec2* v, float s) {
-    Vec2 result;
-    result.x = v->x * s;
-    result.y = v->y * s;
-    return result;
+// The header's out-of-line vector helpers; the original emits them here, after execFixPosCounter.
+float Vec2f::lengthSq() {
+    return m_x * m_x + m_y * m_y;
 }
+
+Vec2f operator*(const Vec2f& lhs, const float c) {
+    Vec2f res;
+    res.m_x = lhs.m_x * c;
+    res.m_y = lhs.m_y * c;
+    return res;
 }
+
+// Leaving the flight into the bounce (0x11e) or the wall hit (0x11b) hands its angle and a spin from it to the next
+// status; any other exit straightens the fighter again.
+void ftLucasStatusUniqProcessSpecialHiAttack::exitStatus(soModuleAccesser* a, int nextStatus) {
+    a->getModelModule().setNodeRotateZ(3, 0.0f);
+    if (nextStatus == 0x11e) {
+        Vec2f speed = dynamic_cast<ftKineticEnergyStop&>(*a->getKineticModule().getEnergy(3)).getSpeed();
+        float angle = atan2f(speed.m_y, speed.m_x * a->getPostureModule().getLr());
+        float spin = fn_114_C4CC(0.1f * angle);
+        a->getWorkManageModule().setFloat(angle, 0x21000004);
+        a->getWorkManageModule().setFloat(spin, 0x21000006);
+    } else if (nextStatus == 0x11b) {
+        Vec2f speed = dynamic_cast<ftKineticEnergyStop&>(*a->getKineticModule().getEnergy(3)).getSpeed();
+        float angle = 1.5707964f - atan2f(speed.m_y, speed.m_x * a->getPostureModule().getLr());
+        float spin = fn_114_C4CC(0.1f * angle);
+        a->getWorkManageModule().setFloat(angle, 0x21000004);
+        a->getWorkManageModule().setFloat(spin, 0x21000006);
+    } else {
+        soPostureModule& posture = a->getPostureModule();
+        Vec3f zero(0.0f, 0.0f, 0.0f);
+        posture.setRot(&zero, 0);
+    }
+}
+ftLucasStatusUniqProcessSpecialHiAttack::~ftLucasStatusUniqProcessSpecialHiAttack() {}
+ftLucasStatusUniqProcessSpecialHiAttack g_ftLucasStatusUniqProcessSpecialHiAttack;
+
+
 

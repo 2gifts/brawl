@@ -1,65 +1,12 @@
 // MATCH-ONLY: keeps the original local order of the checks in soEventObserver::addObserverSub.
 #define SO_EVENT_OBSERVER_CHECK_ORDER
 #define SO_COLLISION_ATTACK_OBSERVER_DTOR
+// BYTES: the observer destructor is declared out of line here; its soCollisionAttackEventObserver instance is defined
+// at the end of the file, as the original emits it after fn_27_64874.
+#define SO_EVENT_OBSERVER_DTOR_EXTERN
 #include <so/reflect/so_reflect_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
-
-soReflectModule::~soReflectModule() { }
-
-soReflectModuleImpl::~soReflectModuleImpl() { }
-
-void soReflectModuleImpl::activate() {
-    resetInfo();
-}
-
-void soReflectModuleImpl::initInfo() {
-    m_taskId = -1;
-    unk3C = 0;
-}
-
-void soReflectModuleImpl::resetInfo() {
-    m_taskId = -1;
-    m_attackMul = 1.0f;
-    m_speedMul = 1.0f;
-    m_lifeMul = 0.0f;
-    m_count = 0;
-    m_noSpeedMul = false;
-}
-
-bool soReflectModuleImpl::isReflect() {
-    return m_taskId != -1;
-}
-
-void soReflectModuleImpl::setNoSpeedMul(bool noSpeedMul) {
-    m_noSpeedMul = noSpeedMul;
-}
-
-float soReflectModuleImpl::getLifeMul() {
-    return m_lifeMul;
-}
-
-float soReflectModuleImpl::getSpeedMul() {
-    return m_speedMul;
-}
-
-void soReflectModuleImpl::setAttackMul(float attackMul) {
-    m_attackMul = attackMul;
-}
-
-float soReflectModuleImpl::getAttackMul() {
-    return m_attackMul;
-}
-
-int soReflectModuleImpl::getTeam() {
-    return m_team;
-}
-
-int soReflectModuleImpl::getTaskId() {
-    return m_taskId;
-}
-
-void soReflectModuleImpl::deactivate() { }
 
 #include <gf/gf_task.h>
 #include <gf/gf_task_scheduler.h>
@@ -161,6 +108,10 @@ extern "C" MainObject* __ct__19soReflectModuleImplFP16soModuleAccesseri(
 }
 }
 
+soReflectModule::~soReflectModule() { }
+
+soCollisionAttackEventObserver::~soCollisionAttackEventObserver() { }
+
 // TODO: clean up, give variables real names
 namespace jj_63E00 {
 extern "C" {
@@ -215,6 +166,30 @@ extern "C" Obj* __dt__30soCollisionSearchEventObserverFv(Obj* p, s32 flag) {
     }
     return p;
 }
+}
+
+soReflectModuleImpl::~soReflectModuleImpl() { }
+
+void soReflectModuleImpl::activate() {
+    resetInfo();
+}
+
+void soReflectModuleImpl::initInfo() {
+    m_taskId = -1;
+    unk3C = 0;
+}
+
+void soReflectModuleImpl::resetInfo() {
+    m_taskId = -1;
+    m_attackMul = 1.0f;
+    m_speedMul = 1.0f;
+    m_lifeMul = 0.0f;
+    m_count = 0;
+    m_noSpeedMul = false;
+}
+
+bool soReflectModuleImpl::isReflect() {
+    return m_taskId != -1;
 }
 
 // TODO: clean up, give variables real names
@@ -547,8 +522,6 @@ void soCollisionAttackEventObserver::addObserver(short manageId, s8 p2) {
     addObserverSub(manageId, this, p2);
 }
 
-soCollisionAttackEventObserver::~soCollisionAttackEventObserver() { }
-
 template class soEventObserver<soCollisionAttackEventObserver>;
 
 // TODO: clean up, give variables real names
@@ -639,6 +612,36 @@ extern "C" void addObserver__30soCollisionSearchEventObserverFsSc(Self* self, s3
 }
 }
 
+void soReflectModuleImpl::setNoSpeedMul(bool noSpeedMul) {
+    m_noSpeedMul = noSpeedMul;
+}
+
+float soReflectModuleImpl::getLifeMul() {
+    return m_lifeMul;
+}
+
+float soReflectModuleImpl::getSpeedMul() {
+    return m_speedMul;
+}
+
+void soReflectModuleImpl::setAttackMul(float attackMul) {
+    m_attackMul = attackMul;
+}
+
+float soReflectModuleImpl::getAttackMul() {
+    return m_attackMul;
+}
+
+int soReflectModuleImpl::getTeam() {
+    return m_team;
+}
+
+int soReflectModuleImpl::getTaskId() {
+    return m_taskId;
+}
+
+void soReflectModuleImpl::deactivate() { }
+
 // TODO: clean up, give variables real names
 namespace jj_64874 {
 extern "C" {
@@ -693,3 +696,15 @@ extern "C" fn27Obj* fn_27_64874(fn27Obj* p, s32 flag) {
 }
 }
 
+
+// TODO(link): the original emits this member and the destructor below as ordinary (global) functions in this order
+// after fn_27_64874; here they are weak copies in the other order, followed by a weak soNullable::isNull the original
+// does not keep, and the thunks and the unit's weak/global flags still have to be settled in symbols.txt.
+template <>
+void soEventObserver<soCollisionSearchEventObserver>::addObserver(s16, s8) { }
+
+template <class T>
+soEventObserver<T>::~soEventObserver() {
+    removeObserver(m_manageID);
+}
+template soEventObserver<soCollisionAttackEventObserver>::~soEventObserver();

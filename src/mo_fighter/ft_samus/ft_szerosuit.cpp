@@ -1,3 +1,4 @@
+#define FT_REL_LINK_EXTERN // BYTES: the fighter RELs call the sora_melee instance manager and event unit functions (no weak copies here)
 #define FT_SZEROSUIT_ARTICLE_DTORS
 #define FT_ANIMCMD_UNIT_DTOR_OUTLINE
 #define FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE
@@ -589,3 +590,10 @@ bool ftSZerosuit::shootArticle(wnSZerosuitArmor* weapon, soModuleAccesser* acc) 
     acc->getWorkManageModule().setInt(index + 1, 0x10000040);
     return false;
 }
+
+// BYTES: the REL keeps the empty setup and the destructor of the accesser base class although nothing references them.
+template class ftExtendParamAccesserEx<3999, 13, 23999, 1>;
+
+// TODO(link): with FT_REL_LINK_EXTERN the text has the original's size and symbol set (the Ex accesser setup and destructor need
+// config.yml force_active entries) and the first 0x1370b bytes are identical. Open: the order of the builder destructor tree and
+// the article teardown (see ft_gkoopa.cpp), and the RTTI names of the article pools (.data is 0xD40 short).

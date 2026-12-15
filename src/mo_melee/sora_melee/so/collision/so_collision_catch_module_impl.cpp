@@ -19,8 +19,8 @@
 #include <types.h>
 
 // TODO: clean up: soCollisionCatchPart's own methods are still unnamed in so_collision_catch_part.cpp.
-extern "C" u32 fn_27_4AEBC(soCollisionCatchPart* part, soModelModule* modelModule, newCollision* collision, Vec3f* start, Vec3f* end, float scale);
-extern "C" void fn_27_4AFE4(soCollisionCatchPart* part, soModelModule* modelModule, newCollision* collision, float scale);
+extern "C" bool fn_27_4AEBC(soCollisionCatchPart* part, soModelModule* modelModule, newCollision* collision, Vec3f* start, Vec3f* end, float scale);
+extern "C" bool fn_27_4AFE4(soCollisionCatchPart* part, soModelModule* modelModule, newCollision* collision, float scale);
 extern "C" void fn_27_4B088(soCollisionCatchPart* part, soModelModule* modelModule, newCollision* collision, float scale);
 extern "C" void fn_27_4B0E8(soCollisionCatchPart* part, nw4r::math::_MTX34* view, newCollision* collision);
 

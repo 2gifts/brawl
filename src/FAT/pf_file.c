@@ -103,9 +103,9 @@ typedef struct PF2_ENT_ITER_L {
 extern int PFPATH_SplitPath(PF_STR* path, PF_STR* dir_path, PF_STR* filename);
 extern int PFENT_ITER_GetEntryOfPath(PF2_ENT_ITER_L* iter, PF2_DIR_ENT* ent, PF2_VOLUME* vol, PF_STR* path, u32 no_look_last_token);
 extern int PFENT_RemoveEntry(PF2_DIR_ENT* ent, PF2_ENT_ITER_L* iter);
-extern int fn_803DDB2C(PF2_DIR_ENT* p_ent, u32 is_archive);  // PFENT_updateEntry
+extern int PFENT_updateEntry(PF2_DIR_ENT* p_ent, u32 is_archive);  // PFENT_updateEntry
 extern int fn_803E7E14(s8* short_name, PF_STR* p_filename);  // PFPATH_parseShortName
-extern void fn_803E8D5C(s8* short_name, s32 index);          // PFPATH_AdjustExtShortName
+extern void PFPATH_AdjustExtShortName(s8* short_name, s32 index);          // PFPATH_AdjustExtShortName
 extern s32 PFENT_AdjustSFN(PF2_DIR_ENT* p_ent, s8* p_short_name);
 extern void PFENT_storeLFNEntryFieldsToBuf(u8* buf, PF2_DIR_ENT* p_ent, u8 ord, u8 sum, u32 is_last);
 extern s32 PFPATH_transformInUnicode(u16* dst, const s8* src);
@@ -151,143 +151,11 @@ static inline void PFFILE_Cursor_SetPosition(PF2_FILE* p_file, u32 pos) {
     PFFILE_Cursor_Recalc(p_file);
 }
 
-void PFFILE_Cursor_MoveToEnd(PF2_FILE* p_file) {
-    PF2_VOLUME* p_vol;
+// TODO: clean up, give variables real names
+extern int PFVOL_InitModule(void);
 
-    p_file->cursor.position = p_file->p_sfd->dir_entry.file_size;
-    if (p_file == NULL) {
-        p_vol = NULL;
-    } else {
-        p_vol = p_file->p_sfd->dir_entry.p_vol;
-    }
-    p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
-    p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
-}
-
-void PFFILE_FinalizeAllFiles(PF2_VOLUME* p_vol) {
-    u16 i;
-    PF2_SFD* p_sfd;
-
-    for (i = 0; i < 5; i++) {
-        p_sfd = &p_vol->sfds[i];
-        p_sfd->stat = 0;
-        PFFAT_FinalizeFFD(&p_sfd->ffd);
-    }
-    p_vol->ufds[0].stat &= ~1;
-    p_vol->ufds[1].stat &= ~1;
-    p_vol->ufds[2].stat &= ~1;
-    p_vol->ufds[3].stat &= ~1;
-    p_vol->ufds[4].stat &= ~1;
-    p_vol->num_opened_files = 0;
-}
-
-int PFFILE_p_fread(PF2_VOLUME* p_vol, u8* p_buf, u32 size, u32 count, PF2_FILE* p_file, u32* p_count_read) {
-    u32 size_read;
-    int err;
-
-    size_read = 0;
-    *p_count_read = 0;
-    if ((p_file->open_mode & 8) == 0 && ((p_file->open_mode & 1) != 0 || (p_file->open_mode & 4) != 0)) {
-        return 10;
-    }
-    if ((p_file->p_sfd->lock.mode & 3) != 0 && p_file->lock_count == 0) {
-        return 25;
-    }
-    if (p_file->cursor.position >= p_file->p_sfd->dir_entry.file_size) {
-        return 28;
-    }
-    err = PFFILE_Cursor_Read(p_file, p_buf, size * count, &size_read);
-    *p_count_read = size_read / size;
-    if (err != 0) {
-        return err;
-    }
-    return 0;
-}
-
-int PFFILE_remove(PF_STR* p_path_str) {
-    PF2_VOLUME* p_vol;
-    int err;
-
-    p_vol = PFPATH_GetVolumeFromPath(p_path_str);
-    PF_enterCritical(&p_vol->critical);
-    err = PFVOL_CheckForWrite(p_vol);
-    if (err != 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-        return err;
-    }
-    p_vol->unk1644 = 0;
-    err = PFFILE_p_remove(p_vol, p_path_str);
-    if (err != 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-        return err;
-    }
-    err = PFCACHE_FlushFATCache(p_vol);
-    if (err != 0) {
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-    }
-    PF_exitCritical(&p_vol->critical);
-    return err;
-}
-
-int PFFILE_fopen(PF_STR* p_path_str, s32 mode, PF2_FILE** pp_file) {
-    PF2_VOLUME* p_vol;
-    int err;
-
-    *pp_file = NULL;
-    p_vol = PFPATH_GetVolumeFromPath(p_path_str);
-    PF_enterCritical(&p_vol->critical);
-    err = PFVOL_CheckForWrite(p_vol);
-    if (err != 0 && (err != 11 || mode != 2)) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-        return err;
-    }
-    err = PFFILE_p_fopen(p_vol, p_path_str, mode, pp_file);
-    if (err != 0) {
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-    } else {
-        p_vol->num_opened_files++;
-    }
-    PF_exitCritical(&p_vol->critical);
-    return err;
-}
-
-void PFFILE_Cursor_MoveToClusterEnd(PF2_FILE* p_file, u32 size) {
-    PF2_VOLUME* p_vol;
-    u32 num_alloc_clusters;
-
-    if (p_file == NULL) {
-        p_vol = NULL;
-    } else {
-        p_vol = p_file->p_sfd->dir_entry.p_vol;
-    }
-    PFFAT_CountAllocatedClusters(&p_file->p_sfd->ffd, size, &num_alloc_clusters);
-    if (num_alloc_clusters > (0xFFFFFFFF >> (p_vol->bpb.log2_bytes_per_sector + p_vol->bpb.log2_sectors_per_cluster))) {
-        p_file->cursor.position = 0xFFFFFFFF;
-        if (p_file == NULL) {
-            p_vol = NULL;
-        } else {
-            p_vol = p_file->p_sfd->dir_entry.p_vol;
-        }
-        p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
-        p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
-    } else {
-        p_file->cursor.position = num_alloc_clusters << (p_vol->bpb.log2_bytes_per_sector + p_vol->bpb.log2_sectors_per_cluster);
-        if (p_file == NULL) {
-            p_vol = NULL;
-        } else {
-            p_vol = p_file->p_sfd->dir_entry.p_vol;
-        }
-        p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
-        p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
-    }
+int fn_803E3610(void) {
+    return PFVOL_InitModule();
 }
 
 u32 PFFILE_Cursor_AdvanceToRead(PF2_FILE* p_file, u32 n, u32 sector) {
@@ -328,104 +196,6 @@ u32 PFFILE_Cursor_AdvanceToRead(PF2_FILE* p_file, u32 n, u32 sector) {
     p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol_end->bpb.bytes_per_sector - 1);
     PFCLUSTER_UpdateLastAccessCluster((PF_FILE*)p_file, new_sector);
     return ok;
-}
-
-int fn_803E5A50(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_read) {
-    int err;
-    PF2_VOLUME* p_vol;
-    u32 size_read;
-
-    *count_read = 0;
-    p_vol = (file == NULL) ? NULL : file->p_sfd->dir_entry.p_vol;
-    PF_enterCritical(&p_vol->critical);
-    err = PFVOL_CheckForRead(p_vol);
-    if (err != 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-        return err;
-    }
-    if ((file->p_sfd->stat & 1) == 0 || (file->p_sfd->stat & 2) == 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = 0x26;
-        p_vol->last_error = 0x26;
-        return 0x26;
-    }
-    p_vol->unk1644 = (s32)file;
-    err = PFFILE_p_fread(p_vol, (u8*)buf, size, count, file, &size_read);
-    *count_read = size_read;
-    p_vol->unk1644 = 0;
-    if (err != 0) {
-        lbl_805644C0.last_error = err;
-        file->p_sfd->ffd_p_vol->last_error = err;
-        file->last_error = err;
-    }
-    PF_exitCritical(&p_vol->critical);
-    return err;
-}
-
-int fn_803E5B8C(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_written) {
-    int err;
-    PF2_VOLUME* p_vol;
-    u32 size_written;
-
-    *count_written = 0;
-    p_vol = (file == NULL) ? NULL : file->p_sfd->dir_entry.p_vol;
-    PF_enterCritical(&p_vol->critical);
-    err = PFVOL_CheckForWrite(p_vol);
-    if (err != 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-        return err;
-    }
-    if ((file->p_sfd->stat & 1) == 0 || (file->p_sfd->stat & 2) == 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = 0x26;
-        p_vol->last_error = 0x26;
-        return 0x26;
-    }
-    p_vol->unk1644 = (s32)file;
-    err = PFFILE_p_fwrite(p_vol, (u8*)buf, size, count, file, &size_written);
-    *count_written = size_written;
-    p_vol->unk1644 = 0;
-    if (err != 0) {
-        lbl_805644C0.last_error = err;
-        file->p_sfd->ffd_p_vol->last_error = err;
-        file->last_error = err;
-    }
-    if (size_written != 0) {
-        PFENT_getcurrentDateTimeForEnt((s16*)&file->p_sfd->dir_entry.modify_date, (s16*)&file->p_sfd->dir_entry.modify_time);
-        file->p_sfd->dir_entry.access_date = file->p_sfd->dir_entry.modify_date;
-        file->p_sfd->stat |= 4;
-    }
-    PF_exitCritical(&p_vol->critical);
-    return err;
-}
-
-static inline u32 PFFILE_Cursor_AdvanceToWrite(PF2_FILE* p_file, u32 n, u32 sector) {
-    PF2_VOLUME* p_vol;
-    u32 wk_sector;
-
-    if (p_file == 0) {
-        p_vol = 0;
-    } else {
-        p_vol = p_file->p_sfd->dir_entry.p_vol;
-    }
-    wk_sector = sector + ((p_file->cursor.offset_in_sector + n) >> p_vol->bpb.log2_bytes_per_sector);
-    if (((p_vol->bpb.bytes_per_sector - 1) & (p_file->cursor.offset_in_sector + n)) != 0) {
-        p_file->cursor.sector = sector + ((p_file->cursor.offset_in_sector + n) >> p_vol->bpb.log2_bytes_per_sector);
-    } else {
-        p_file->cursor.sector = -1;
-    }
-    p_file->cursor.position += n;
-    if (p_file->cursor.position > p_file->p_sfd->dir_entry.file_size) {
-        p_file->p_sfd->dir_entry.file_size = p_file->cursor.position;
-    }
-
-    PFFILE_Cursor_Recalc(p_file);
-    PFCLUSTER_UpdateLastAccessCluster((PF_FILE*)p_file, wk_sector);
-    return 1;
 }
 
 int PFFILE_Cursor_ReadHeadSector(PF2_FILE* p_file, u8* p_buf, u32 size, u32* p_size_read) {
@@ -602,6 +372,31 @@ int PFFILE_Cursor_Read(PF2_FILE* p_file, u8* p_buf, u32 size, u32* p_size_read) 
     *p_size_read += num_read;
     if (err != 0) return err;
     return 0;
+}
+
+static inline u32 PFFILE_Cursor_AdvanceToWrite(PF2_FILE* p_file, u32 n, u32 sector) {
+    PF2_VOLUME* p_vol;
+    u32 wk_sector;
+
+    if (p_file == 0) {
+        p_vol = 0;
+    } else {
+        p_vol = p_file->p_sfd->dir_entry.p_vol;
+    }
+    wk_sector = sector + ((p_file->cursor.offset_in_sector + n) >> p_vol->bpb.log2_bytes_per_sector);
+    if (((p_vol->bpb.bytes_per_sector - 1) & (p_file->cursor.offset_in_sector + n)) != 0) {
+        p_file->cursor.sector = sector + ((p_file->cursor.offset_in_sector + n) >> p_vol->bpb.log2_bytes_per_sector);
+    } else {
+        p_file->cursor.sector = -1;
+    }
+    p_file->cursor.position += n;
+    if (p_file->cursor.position > p_file->p_sfd->dir_entry.file_size) {
+        p_file->p_sfd->dir_entry.file_size = p_file->cursor.position;
+    }
+
+    PFFILE_Cursor_Recalc(p_file);
+    PFCLUSTER_UpdateLastAccessCluster((PF_FILE*)p_file, wk_sector);
+    return 1;
 }
 
 int PFFILE_Cursor_WriteHeadSector(PF2_FILE* p_file, u8* p_buf, u32 size, u32* p_size_write) {
@@ -795,6 +590,50 @@ int PFFILE_Cursor_Write(PF2_FILE* p_file, u8* p_buf, u32 size, u32* p_size_write
     return 0;
 }
 
+void PFFILE_Cursor_MoveToEnd(PF2_FILE* p_file) {
+    PF2_VOLUME* p_vol;
+
+    p_file->cursor.position = p_file->p_sfd->dir_entry.file_size;
+    if (p_file == NULL) {
+        p_vol = NULL;
+    } else {
+        p_vol = p_file->p_sfd->dir_entry.p_vol;
+    }
+    p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
+    p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
+}
+
+void PFFILE_Cursor_MoveToClusterEnd(PF2_FILE* p_file, u32 size) {
+    PF2_VOLUME* p_vol;
+    u32 num_alloc_clusters;
+
+    if (p_file == NULL) {
+        p_vol = NULL;
+    } else {
+        p_vol = p_file->p_sfd->dir_entry.p_vol;
+    }
+    PFFAT_CountAllocatedClusters(&p_file->p_sfd->ffd, size, &num_alloc_clusters);
+    if (num_alloc_clusters > (0xFFFFFFFF >> (p_vol->bpb.log2_bytes_per_sector + p_vol->bpb.log2_sectors_per_cluster))) {
+        p_file->cursor.position = 0xFFFFFFFF;
+        if (p_file == NULL) {
+            p_vol = NULL;
+        } else {
+            p_vol = p_file->p_sfd->dir_entry.p_vol;
+        }
+        p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
+        p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
+    } else {
+        p_file->cursor.position = num_alloc_clusters << (p_vol->bpb.log2_bytes_per_sector + p_vol->bpb.log2_sectors_per_cluster);
+        if (p_file == NULL) {
+            p_vol = NULL;
+        } else {
+            p_vol = p_file->p_sfd->dir_entry.p_vol;
+        }
+        p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
+        p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
+    }
+}
+
 PF2_SFD* PFFILE_GetSFD(PF2_VOLUME* p_vol, PF2_DIR_ENT* p_ent) {
     u32 i;
     u32 sfd_num;
@@ -845,259 +684,6 @@ PF2_SFD* PFFILE_GetSFD(PF2_VOLUME* p_vol, PF2_DIR_ENT* p_ent) {
     }
 
     return p_first_free_SFD;
-}
-
-static inline int PFFILE_IsOpened(PF2_DIR_ENT* p_ent) {
-    PF2_SFD* p_sfd = p_ent->p_vol->sfds;
-    int i;
-
-    for (i = 0; i < 5; i++, p_sfd++) {
-        if ((p_sfd->stat & 1) && (p_sfd->stat & 2) && p_ent->p_vol == p_sfd->dir_entry.p_vol &&
-            p_ent->entry_sector == p_sfd->dir_entry.entry_sector && p_ent->entry_offset == p_sfd->dir_entry.entry_offset) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-int PFFILE_p_remove(PF2_VOLUME* p_vol, PF_STR* p_path_str) {
-    PF_STR dir_path;
-    PF_STR filename;
-    PF2_ENT_ITER_L iter;
-    PF2_DIR_ENT ent;
-    PF_FAT_HINT hint;
-    u32 start_cluster;
-    int err;
-    int opened;
-
-    err = PFPATH_SplitPath(p_path_str, &dir_path, &filename);
-    if (err != 0) {
-        return err;
-    }
-    err = PFENT_ITER_GetEntryOfPath(&iter, &ent, p_vol, p_path_str, 0);
-    if (err != 0) {
-        return err;
-    }
-    hint = *iter.ffd.p_hint;
-    if ((ent.attr & 0x19) != 0) {
-        return 11;
-    }
-    opened = PFFILE_IsOpened(&ent);
-    if (opened != 0) {
-        return 0x13;
-    }
-    start_cluster = ent.start_cluster;
-    iter.ffd.p_hint = &hint;
-    err = PFENT_RemoveEntry(&ent, &iter);
-    if (err != 0) {
-        return err;
-    }
-    return PFFAT_FreeChain(&iter.ffd, start_cluster, -1, ent.file_size);
-}
-
-int PFFILE_p_fwrite(PF2_VOLUME* p_vol, u8* p_buf, u32 size, u32 count, PF2_FILE* p_file, u32* p_count_written) {
-    u32 append_size;
-    PF_CACHE_PAGE* p_page;
-    u32 is_hit;
-    u32 size_written;
-    s32 err;
-
-    size_written = 0;
-    *p_count_written = 0;
-    if ((p_file->open_mode & 8) == 0 && (p_file->open_mode & 2) != 0) {
-        return 10;
-    }
-    if ((p_file->p_sfd->lock.mode & 3) != 0 && ((p_file->p_sfd->lock.mode & 1) != 0 || (p_file->p_sfd->lock.mode & 2) != 0 && !p_file->lock_count)) {
-        return 25;
-    }
-
-    if ((p_file->open_mode & 4) != 0) {
-        p_file->cursor.position = p_file->p_sfd->dir_entry.file_size;
-        PFFILE_Cursor_Recalc(p_file);
-    }
-
-    if (p_file->cursor.position > p_file->p_sfd->dir_entry.file_size) {
-        append_size = p_file->cursor.position - p_file->p_sfd->dir_entry.file_size;
-        p_file->cursor.position = p_file->p_sfd->dir_entry.file_size;
-        p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
-        p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
-        err = PFCACHE_AllocateDataPage((PF_VOLUME*)p_vol, -1, &p_page, &is_hit);
-        if (err != 0) {
-            return err;
-        }
-        VFipf_memset(p_page->p_buf, 0, p_vol->bpb.bytes_per_sector);
-        while (append_size) {
-            if (append_size > p_vol->bpb.bytes_per_sector) {
-                err = PFFILE_Cursor_Write(p_file, p_page->p_buf, p_vol->bpb.bytes_per_sector, &size_written);
-                if (err != 0) {
-                    return err;
-                }
-            } else {
-                err = PFFILE_Cursor_Write(p_file, p_page->p_buf, append_size, &size_written);
-                if (err != 0) {
-                    return err;
-                }
-                break;
-            }
-            append_size -= p_vol->bpb.bytes_per_sector;
-        }
-        PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
-    }
-    err = PFFILE_Cursor_Write(p_file, p_buf, size * count, &size_written);
-    *p_count_written = size_written / size;
-    if (err != 0) {
-        return err;
-    }
-    return 0;
-}
-
-int PFFILE_fseek(PF2_FILE* p_file, s32 lOffset, s32 nOrigin) {
-    PF2_VOLUME* p_vol;
-    s32 err;
-    u32 file_io;
-    u32 wk_offset;
-
-    p_vol = (p_file == NULL) ? NULL : p_file->p_sfd->dir_entry.p_vol;
-    PF_enterCritical(&p_vol->critical);
-    err = PFVOL_CheckForRead(p_vol);
-    if (err != 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-        return err;
-    }
-    if ((p_file->p_sfd->stat & 1) == 0 || (p_file->p_sfd->stat & 2) == 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = 0x26;
-        p_vol->last_error = 0x26;
-        return 0x26;
-    }
-    switch (nOrigin) {
-        case 1:
-            file_io = p_file->cursor.position;
-            break;
-        case 0:
-            file_io = 0;
-            break;
-        case 2:
-            file_io = p_file->p_sfd->dir_entry.file_size;
-            break;
-        default:
-            PF_exitCritical(&p_vol->critical);
-            lbl_805644C0.last_error = 10;
-            p_file->p_sfd->ffd_p_vol->last_error = 10;
-            p_file->last_error = 10;
-            return 10;
-    }
-
-    if (lOffset & 0x80000000) {
-        wk_offset = ((~lOffset) & 0x7FFFFFFF) + 1;
-        if (file_io < wk_offset) {
-            PF_exitCritical(&p_vol->critical);
-            lbl_805644C0.last_error = 10;
-            p_file->p_sfd->ffd_p_vol->last_error = 10;
-            p_file->last_error = 10;
-            return 10;
-        }
-        file_io -= wk_offset;
-    } else {
-        if (((u32)lOffset) > (0xFFFFFFFF - file_io)) {
-            PF_exitCritical(&p_vol->critical);
-            lbl_805644C0.last_error = 0x25;
-            p_file->p_sfd->ffd_p_vol->last_error = 0x25;
-            p_file->last_error = 0x25;
-            return 0x25;
-        }
-        file_io += lOffset;
-    }
-    p_file->cursor.sector = -1;
-    p_file->cursor.position = 0;
-    PFFILE_Cursor_Recalc(p_file);
-    p_file->cursor.position = file_io;
-    PFFILE_Cursor_Recalc(p_file);
-    PF_exitCritical(&p_vol->critical);
-    return err;
-}
-
-int PFFILE_fclose(PF2_FILE* p_file) {
-    PF2_VOLUME* p_vol;
-    s32 err;
-    s32 ret;
-
-    ret = 0;
-    p_vol = (p_file == NULL) ? NULL : p_file->p_sfd->dir_entry.p_vol;
-    PF_enterCritical(&p_vol->critical);
-    err = PFVOL_CheckForWrite(p_vol);
-    if (err != 0 && (err != 11 || p_file->open_mode != 2)) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = err;
-        p_vol->last_error = err;
-        return err;
-    }
-    if ((p_file->p_sfd->stat & 1) == 0 || (p_file->p_sfd->stat & 2) == 0) {
-        PF_exitCritical(&p_vol->critical);
-        lbl_805644C0.last_error = 10;
-        p_vol->last_error = 10;
-        return 10;
-    }
-    p_vol->unk1644 = (s32)p_file;
-
-    if (p_file->p_sfd->num_handlers - 1 <= 0 && (p_file->p_sfd->dir_entry.attr & 0x19) == 0 && (err & 0xB) == 0 && ((p_file->p_sfd->stat & 4) || (p_vol->file_config & 1) != 1)) {
-        ret = fn_803DDB2C(&p_file->p_sfd->dir_entry, 1);
-    }
-
-    if (p_file->lock_count > 0) {
-        if (p_file->p_sfd->lock.mode & 1) {
-            p_file->p_sfd->lock.count -= p_file->lock_count;
-            p_file->lock_count = 0;
-            if (p_file->p_sfd->lock.count == 0) {
-                fn_803EBB58((PF_FILE*)p_file);
-            }
-            p_file->p_sfd->lock.mode &= ~3;
-        } else if (p_file->p_sfd->lock.owner != (PF_FILE*)p_file) {
-            ret = 25;
-        } else {
-            p_file->p_sfd->lock.count = 0;
-            p_file->lock_count = 0;
-            p_file->p_sfd->lock.owner = NULL;
-            fn_803EBB58((PF_FILE*)p_file);
-            p_file->p_sfd->lock.mode &= ~3;
-        }
-    }
-
-    if (ret) {
-        lbl_805644C0.last_error = ret;
-        p_file->p_sfd->ffd_p_vol->last_error = ret;
-        p_file->last_error = ret;
-    } else {
-        if (p_vol->cache_mode & 2) {
-            ret = PFCACHE_FlushFATCache(p_vol);
-            if (ret) {
-                lbl_805644C0.last_error = ret;
-                p_file->p_sfd->ffd_p_vol->last_error = ret;
-                p_file->last_error = ret;
-            } else {
-                ret = PFCACHE_FlushDataCacheSpecific(p_vol, p_file);
-                if (ret) {
-                    lbl_805644C0.last_error = ret;
-                    p_file->p_sfd->ffd_p_vol->last_error = ret;
-                    p_file->last_error = ret;
-                }
-            }
-        }
-        if (ret == 0) {
-            if (!--p_file->p_sfd->num_handlers) {
-                p_file->p_sfd->stat &= ~1u;
-                p_file->p_sfd->ffd.cluster_link.buffer = 0;
-            }
-            p_file->stat &= ~1u;
-            p_vol->num_opened_files--;
-        }
-    }
-
-    p_vol->unk1644 = 0;
-    PF_exitCritical(&p_vol->critical);
-    return ret;
 }
 
 int PFFILE_createEmptyFile(PF2_VOLUME* p_vol, PF2_DIR_ENT* p_file_ent, PF_STR* p_filename) {
@@ -1175,7 +761,7 @@ int PFFILE_createEmptyFile(PF2_VOLUME* p_vol, PF2_DIR_ENT* p_file_ent, PF_STR* p
         }
 
         if ((lbl_805644C0.flags & 2) == 2) {
-            fn_803E8D5C(p_file_ent->short_name, pozIdx);
+            PFPATH_AdjustExtShortName(p_file_ent->short_name, pozIdx);
         }
 
         p_file_ent->num_entry_LFNs = num_entry_LFNs;
@@ -1211,7 +797,55 @@ int PFFILE_createEmptyFile(PF2_VOLUME* p_vol, PF2_DIR_ENT* p_file_ent, PF_STR* p
         p_file_ent->start_cluster = 0;
     }
 
-    return fn_803DDB2C(p_file_ent, 1);
+    return PFENT_updateEntry(p_file_ent, 1);
+}
+
+static inline int PFFILE_IsOpened(PF2_DIR_ENT* p_ent) {
+    PF2_SFD* p_sfd = p_ent->p_vol->sfds;
+    int i;
+
+    for (i = 0; i < 5; i++, p_sfd++) {
+        if ((p_sfd->stat & 1) && (p_sfd->stat & 2) && p_ent->p_vol == p_sfd->dir_entry.p_vol &&
+            p_ent->entry_sector == p_sfd->dir_entry.entry_sector && p_ent->entry_offset == p_sfd->dir_entry.entry_offset) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int PFFILE_p_remove(PF2_VOLUME* p_vol, PF_STR* p_path_str) {
+    PF_STR dir_path;
+    PF_STR filename;
+    PF2_ENT_ITER_L iter;
+    PF2_DIR_ENT ent;
+    PF_FAT_HINT hint;
+    u32 start_cluster;
+    int err;
+    int opened;
+
+    err = PFPATH_SplitPath(p_path_str, &dir_path, &filename);
+    if (err != 0) {
+        return err;
+    }
+    err = PFENT_ITER_GetEntryOfPath(&iter, &ent, p_vol, p_path_str, 0);
+    if (err != 0) {
+        return err;
+    }
+    hint = *iter.ffd.p_hint;
+    if ((ent.attr & 0x19) != 0) {
+        return 11;
+    }
+    opened = PFFILE_IsOpened(&ent);
+    if (opened != 0) {
+        return 0x13;
+    }
+    start_cluster = ent.start_cluster;
+    iter.ffd.p_hint = &hint;
+    err = PFENT_RemoveEntry(&ent, &iter);
+    if (err != 0) {
+        return err;
+    }
+    return PFFAT_FreeChain(&iter.ffd, start_cluster, -1, ent.file_size);
 }
 
 static inline PF2_FILE* PFFILE_GetFreeUFD(PF2_VOLUME* p_vol) {
@@ -1352,10 +986,376 @@ int PFFILE_p_fopen(PF2_VOLUME* p_vol, PF_STR* p_path_str, s32 mode, PF2_FILE** p
     return 0;
 }
 
-// TODO: clean up, give variables real names
-extern int PFVOL_InitModule(void);
+int PFFILE_p_fread(PF2_VOLUME* p_vol, u8* p_buf, u32 size, u32 count, PF2_FILE* p_file, u32* p_count_read) {
+    u32 size_read;
+    int err;
 
-int fn_803E3610(void) {
-    return PFVOL_InitModule();
+    size_read = 0;
+    *p_count_read = 0;
+    if ((p_file->open_mode & 8) == 0 && ((p_file->open_mode & 1) != 0 || (p_file->open_mode & 4) != 0)) {
+        return 10;
+    }
+    if ((p_file->p_sfd->lock.mode & 3) != 0 && p_file->lock_count == 0) {
+        return 25;
+    }
+    if (p_file->cursor.position >= p_file->p_sfd->dir_entry.file_size) {
+        return 28;
+    }
+    err = PFFILE_Cursor_Read(p_file, p_buf, size * count, &size_read);
+    *p_count_read = size_read / size;
+    if (err != 0) {
+        return err;
+    }
+    return 0;
+}
+
+int PFFILE_p_fwrite(PF2_VOLUME* p_vol, u8* p_buf, u32 size, u32 count, PF2_FILE* p_file, u32* p_count_written) {
+    u32 append_size;
+    PF_CACHE_PAGE* p_page;
+    u32 is_hit;
+    u32 size_written;
+    s32 err;
+
+    size_written = 0;
+    *p_count_written = 0;
+    if ((p_file->open_mode & 8) == 0 && (p_file->open_mode & 2) != 0) {
+        return 10;
+    }
+    if ((p_file->p_sfd->lock.mode & 3) != 0 && ((p_file->p_sfd->lock.mode & 1) != 0 || (p_file->p_sfd->lock.mode & 2) != 0 && !p_file->lock_count)) {
+        return 25;
+    }
+
+    if ((p_file->open_mode & 4) != 0) {
+        p_file->cursor.position = p_file->p_sfd->dir_entry.file_size;
+        PFFILE_Cursor_Recalc(p_file);
+    }
+
+    if (p_file->cursor.position > p_file->p_sfd->dir_entry.file_size) {
+        append_size = p_file->cursor.position - p_file->p_sfd->dir_entry.file_size;
+        p_file->cursor.position = p_file->p_sfd->dir_entry.file_size;
+        p_file->cursor.file_sector_index = p_file->cursor.position >> p_vol->bpb.log2_bytes_per_sector;
+        p_file->cursor.offset_in_sector = p_file->cursor.position & (p_vol->bpb.bytes_per_sector - 1);
+        err = PFCACHE_AllocateDataPage((PF_VOLUME*)p_vol, -1, &p_page, &is_hit);
+        if (err != 0) {
+            return err;
+        }
+        VFipf_memset(p_page->p_buf, 0, p_vol->bpb.bytes_per_sector);
+        while (append_size) {
+            if (append_size > p_vol->bpb.bytes_per_sector) {
+                err = PFFILE_Cursor_Write(p_file, p_page->p_buf, p_vol->bpb.bytes_per_sector, &size_written);
+                if (err != 0) {
+                    return err;
+                }
+            } else {
+                err = PFFILE_Cursor_Write(p_file, p_page->p_buf, append_size, &size_written);
+                if (err != 0) {
+                    return err;
+                }
+                break;
+            }
+            append_size -= p_vol->bpb.bytes_per_sector;
+        }
+        PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+    }
+    err = PFFILE_Cursor_Write(p_file, p_buf, size * count, &size_written);
+    *p_count_written = size_written / size;
+    if (err != 0) {
+        return err;
+    }
+    return 0;
+}
+
+void PFFILE_FinalizeAllFiles(PF2_VOLUME* p_vol) {
+    u16 i;
+    PF2_SFD* p_sfd;
+
+    for (i = 0; i < 5; i++) {
+        p_sfd = &p_vol->sfds[i];
+        p_sfd->stat = 0;
+        PFFAT_FinalizeFFD(&p_sfd->ffd);
+    }
+    p_vol->ufds[0].stat &= ~1;
+    p_vol->ufds[1].stat &= ~1;
+    p_vol->ufds[2].stat &= ~1;
+    p_vol->ufds[3].stat &= ~1;
+    p_vol->ufds[4].stat &= ~1;
+    p_vol->num_opened_files = 0;
+}
+
+int PFFILE_remove(PF_STR* p_path_str) {
+    PF2_VOLUME* p_vol;
+    int err;
+
+    p_vol = PFPATH_GetVolumeFromPath(p_path_str);
+    PF_enterCritical(&p_vol->critical);
+    err = PFVOL_CheckForWrite(p_vol);
+    if (err != 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+        return err;
+    }
+    p_vol->unk1644 = 0;
+    err = PFFILE_p_remove(p_vol, p_path_str);
+    if (err != 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+        return err;
+    }
+    err = PFCACHE_FlushFATCache(p_vol);
+    if (err != 0) {
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+    }
+    PF_exitCritical(&p_vol->critical);
+    return err;
+}
+
+int PFFILE_fopen(PF_STR* p_path_str, s32 mode, PF2_FILE** pp_file) {
+    PF2_VOLUME* p_vol;
+    int err;
+
+    *pp_file = NULL;
+    p_vol = PFPATH_GetVolumeFromPath(p_path_str);
+    PF_enterCritical(&p_vol->critical);
+    err = PFVOL_CheckForWrite(p_vol);
+    if (err != 0 && (err != 11 || mode != 2)) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+        return err;
+    }
+    err = PFFILE_p_fopen(p_vol, p_path_str, mode, pp_file);
+    if (err != 0) {
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+    } else {
+        p_vol->num_opened_files++;
+    }
+    PF_exitCritical(&p_vol->critical);
+    return err;
+}
+
+int PFFILE_fclose(PF2_FILE* p_file) {
+    PF2_VOLUME* p_vol;
+    s32 err;
+    s32 ret;
+
+    ret = 0;
+    p_vol = (p_file == NULL) ? NULL : p_file->p_sfd->dir_entry.p_vol;
+    PF_enterCritical(&p_vol->critical);
+    err = PFVOL_CheckForWrite(p_vol);
+    if (err != 0 && (err != 11 || p_file->open_mode != 2)) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+        return err;
+    }
+    if ((p_file->p_sfd->stat & 1) == 0 || (p_file->p_sfd->stat & 2) == 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = 10;
+        p_vol->last_error = 10;
+        return 10;
+    }
+    p_vol->unk1644 = (s32)p_file;
+
+    if (p_file->p_sfd->num_handlers - 1 <= 0 && (p_file->p_sfd->dir_entry.attr & 0x19) == 0 && (err & 0xB) == 0 && ((p_file->p_sfd->stat & 4) || (p_vol->file_config & 1) != 1)) {
+        ret = PFENT_updateEntry(&p_file->p_sfd->dir_entry, 1);
+    }
+
+    if (p_file->lock_count > 0) {
+        if (p_file->p_sfd->lock.mode & 1) {
+            p_file->p_sfd->lock.count -= p_file->lock_count;
+            p_file->lock_count = 0;
+            if (p_file->p_sfd->lock.count == 0) {
+                fn_803EBB58((PF_FILE*)p_file);
+            }
+            p_file->p_sfd->lock.mode &= ~3;
+        } else if (p_file->p_sfd->lock.owner != (PF_FILE*)p_file) {
+            ret = 25;
+        } else {
+            p_file->p_sfd->lock.count = 0;
+            p_file->lock_count = 0;
+            p_file->p_sfd->lock.owner = NULL;
+            fn_803EBB58((PF_FILE*)p_file);
+            p_file->p_sfd->lock.mode &= ~3;
+        }
+    }
+
+    if (ret) {
+        lbl_805644C0.last_error = ret;
+        p_file->p_sfd->ffd_p_vol->last_error = ret;
+        p_file->last_error = ret;
+    } else {
+        if (p_vol->cache_mode & 2) {
+            ret = PFCACHE_FlushFATCache(p_vol);
+            if (ret) {
+                lbl_805644C0.last_error = ret;
+                p_file->p_sfd->ffd_p_vol->last_error = ret;
+                p_file->last_error = ret;
+            } else {
+                ret = PFCACHE_FlushDataCacheSpecific(p_vol, p_file);
+                if (ret) {
+                    lbl_805644C0.last_error = ret;
+                    p_file->p_sfd->ffd_p_vol->last_error = ret;
+                    p_file->last_error = ret;
+                }
+            }
+        }
+        if (ret == 0) {
+            if (!--p_file->p_sfd->num_handlers) {
+                p_file->p_sfd->stat &= ~1u;
+                p_file->p_sfd->ffd.cluster_link.buffer = 0;
+            }
+            p_file->stat &= ~1u;
+            p_vol->num_opened_files--;
+        }
+    }
+
+    p_vol->unk1644 = 0;
+    PF_exitCritical(&p_vol->critical);
+    return ret;
+}
+
+int fn_803E5A50(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_read) {
+    int err;
+    PF2_VOLUME* p_vol;
+    u32 size_read;
+
+    *count_read = 0;
+    p_vol = (file == NULL) ? NULL : file->p_sfd->dir_entry.p_vol;
+    PF_enterCritical(&p_vol->critical);
+    err = PFVOL_CheckForRead(p_vol);
+    if (err != 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+        return err;
+    }
+    if ((file->p_sfd->stat & 1) == 0 || (file->p_sfd->stat & 2) == 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = 0x26;
+        p_vol->last_error = 0x26;
+        return 0x26;
+    }
+    p_vol->unk1644 = (s32)file;
+    err = PFFILE_p_fread(p_vol, (u8*)buf, size, count, file, &size_read);
+    *count_read = size_read;
+    p_vol->unk1644 = 0;
+    if (err != 0) {
+        lbl_805644C0.last_error = err;
+        file->p_sfd->ffd_p_vol->last_error = err;
+        file->last_error = err;
+    }
+    PF_exitCritical(&p_vol->critical);
+    return err;
+}
+
+int fn_803E5B8C(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_written) {
+    int err;
+    PF2_VOLUME* p_vol;
+    u32 size_written;
+
+    *count_written = 0;
+    p_vol = (file == NULL) ? NULL : file->p_sfd->dir_entry.p_vol;
+    PF_enterCritical(&p_vol->critical);
+    err = PFVOL_CheckForWrite(p_vol);
+    if (err != 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+        return err;
+    }
+    if ((file->p_sfd->stat & 1) == 0 || (file->p_sfd->stat & 2) == 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = 0x26;
+        p_vol->last_error = 0x26;
+        return 0x26;
+    }
+    p_vol->unk1644 = (s32)file;
+    err = PFFILE_p_fwrite(p_vol, (u8*)buf, size, count, file, &size_written);
+    *count_written = size_written;
+    p_vol->unk1644 = 0;
+    if (err != 0) {
+        lbl_805644C0.last_error = err;
+        file->p_sfd->ffd_p_vol->last_error = err;
+        file->last_error = err;
+    }
+    if (size_written != 0) {
+        PFENT_getcurrentDateTimeForEnt((s16*)&file->p_sfd->dir_entry.modify_date, (s16*)&file->p_sfd->dir_entry.modify_time);
+        file->p_sfd->dir_entry.access_date = file->p_sfd->dir_entry.modify_date;
+        file->p_sfd->stat |= 4;
+    }
+    PF_exitCritical(&p_vol->critical);
+    return err;
+}
+
+int PFFILE_fseek(PF2_FILE* p_file, s32 lOffset, s32 nOrigin) {
+    PF2_VOLUME* p_vol;
+    s32 err;
+    u32 file_io;
+    u32 wk_offset;
+
+    p_vol = (p_file == NULL) ? NULL : p_file->p_sfd->dir_entry.p_vol;
+    PF_enterCritical(&p_vol->critical);
+    err = PFVOL_CheckForRead(p_vol);
+    if (err != 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = err;
+        p_vol->last_error = err;
+        return err;
+    }
+    if ((p_file->p_sfd->stat & 1) == 0 || (p_file->p_sfd->stat & 2) == 0) {
+        PF_exitCritical(&p_vol->critical);
+        lbl_805644C0.last_error = 0x26;
+        p_vol->last_error = 0x26;
+        return 0x26;
+    }
+    switch (nOrigin) {
+        case 1:
+            file_io = p_file->cursor.position;
+            break;
+        case 0:
+            file_io = 0;
+            break;
+        case 2:
+            file_io = p_file->p_sfd->dir_entry.file_size;
+            break;
+        default:
+            PF_exitCritical(&p_vol->critical);
+            lbl_805644C0.last_error = 10;
+            p_file->p_sfd->ffd_p_vol->last_error = 10;
+            p_file->last_error = 10;
+            return 10;
+    }
+
+    if (lOffset & 0x80000000) {
+        wk_offset = ((~lOffset) & 0x7FFFFFFF) + 1;
+        if (file_io < wk_offset) {
+            PF_exitCritical(&p_vol->critical);
+            lbl_805644C0.last_error = 10;
+            p_file->p_sfd->ffd_p_vol->last_error = 10;
+            p_file->last_error = 10;
+            return 10;
+        }
+        file_io -= wk_offset;
+    } else {
+        if (((u32)lOffset) > (0xFFFFFFFF - file_io)) {
+            PF_exitCritical(&p_vol->critical);
+            lbl_805644C0.last_error = 0x25;
+            p_file->p_sfd->ffd_p_vol->last_error = 0x25;
+            p_file->last_error = 0x25;
+            return 0x25;
+        }
+        file_io += lOffset;
+    }
+    p_file->cursor.sector = -1;
+    p_file->cursor.position = 0;
+    PFFILE_Cursor_Recalc(p_file);
+    p_file->cursor.position = file_io;
+    PFFILE_Cursor_Recalc(p_file);
+    PF_exitCritical(&p_vol->critical);
+    return err;
 }
 

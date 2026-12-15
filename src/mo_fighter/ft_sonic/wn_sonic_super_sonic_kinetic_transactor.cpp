@@ -1,6 +1,9 @@
 // MATCH-ONLY: built without FT_MODULE_BUILDER (configure.py): the module-builder header layouts change the inlined soKineticEnergy destructors here.
 // MATCH-ONLY: native final-move updates call the scalar Vec2 assignment.
 #define MT_VEC2F_ASSIGN_NOINLINE
+// BYTES: the energy reset expands soKineticEnergyNormal's five-vector constructor (and the base one) inline, which the
+// header does only under this switch.
+#define FT_KINETIC_STOP_IMPLEMENTATION
 #include <wn/sonic/wn_sonic_super_sonic_kinetic_transactor.h>
 #include <wn/wn_kinetic_transactor.h>
 #include <so/so_module_accesser.h>
@@ -68,11 +71,10 @@ void wnSonicSuperSonicKineticTransactor::changeKineticFinalMoveCommon(
     acc->getKineticModule().unableEnergyAll();
 
     soKineticEnergyNormal* normalEnergy = getEnergy(pools, soIntToType<0>());
-    {
-        soKineticEnergyNormal setup;
-        setup.enable();
-        *normalEnergy = setup;
-    }
+    // TODO(match): 82.75%; the original reloads the new energy from its stack copy for the assignment, ours forwards
+    // the vector words in registers, and its getSumSpeed result takes a different stack slot.
+    *normalEnergy = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                          Vec2f(-1.0f, -1.0f), false, false);
 
     if (acc->getKineticModule().getKineticType() == 0x20 ||
         acc->getKineticModule().getKineticType() == 0x21) {

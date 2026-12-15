@@ -170,8 +170,7 @@ void stHeal::update(float deltaFrame) {
                 goto retryHearts;
             }
             for (int i = 0; i < 5; i++) {
-                u32 mask = 1 << i;
-                if (corps->m_heartMask & mask) {
+                if (corps->m_heartMask & (1 << i)) {
                     Matrix mtx(true);
                     if (m_mainGround->getNodeMatrix(&mtx, 0, m_heartNode[i])) {
                         BaseItem* item = itManager::getInstance()->createItem(Item_Heart, 1);
@@ -182,7 +181,7 @@ void stHeal::update(float deltaFrame) {
                             item->setVanishMode(false);
                             m_heartItemId[i] = item->m_instanceId;
                         } else {
-                            corps->m_heartMask &= ~mask;
+                            corps->m_heartMask &= ~(1 << i);
                         }
                     }
                 }
@@ -205,8 +204,8 @@ void stHeal::update(float deltaFrame) {
             for (int i = 0; i < corps->m_figureCount; i++) {
                 Matrix mtx(true);
                 if (m_mainGround->getNodeMatrix(&mtx, 0, m_figureNode[i])) {
-                    u16 figureId = stOperatorRule::exchangeGmCharacterKind2FigureId((gmCharacterKind)corps->m_playersInitData[i].m_characterKind);
-                    BaseItem* item = itManager::getInstance()->createItem(Item_Figure, figureId);
+                    BaseItem* item = itManager::getInstance()->createItem(
+                        Item_Figure, (u16)stOperatorRule::exchangeGmCharacterKind2FigureId((gmCharacterKind)corps->m_playersInitData[i].m_characterKind));
                     if (item != NULL) {
                         item->action(1, 1.0f);
                         Vec3f pos = mtx.getTranslation();

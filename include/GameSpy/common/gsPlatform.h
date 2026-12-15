@@ -56,7 +56,7 @@ typedef struct gs_ip_addr_entry {
     u8 bcastAddr[4];  // 0x8
 } gs_ip_addr_entry;
 
-gs_hostent* fn_8035C788(const char* name);  // gethostbyname
+gs_hostent* gethostbyname(const char* name);
 gs_hostent* getlocalhost(void);
 
 // MSL's strcasecmp; this build's MSL headers do not declare it.
@@ -131,7 +131,7 @@ int CanSendOnSocket(int sock);
 u32 gsiInterlockedIncrement(u32* value);
 s32 gsiInterlockedDecrement(s32* value);
 void gsiTimeInSec(s64* t);
-int fn_8035D560(GSIThreadID* thread);            // gsiCleanupThread
+int gsiGetResolvedIP(GSIThreadID* thread);
 u32 current_time(void);                           // current_time
 void msleep(u32 msec);
 void Util_RandSeed(int seed);

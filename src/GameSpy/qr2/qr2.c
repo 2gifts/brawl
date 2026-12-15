@@ -435,11 +435,8 @@ void qr2_think(qr2_t qrec) {
 
 /* qr2_check_queries: Processes any waiting queries */
 void qr2_check_queries(qr2_t qrec) {
-#if defined(VERSION_R4QK01)
-  static char indata[INBUF_LEN] POST_ALIGN(32);
-#else
-  static char indata[INBUF_LEN]; // 256 byte input buffer
-#endif
+  // BYTES: the original aligns this 256 byte input buffer to 32 (the SDK's VERSION_R4QK01 branch), while the rest of this file follows the default branch.
+  static char indata[INBUF_LEN] __attribute__((aligned(32)));
   struct sockaddr_in saddr;
   int error;
 

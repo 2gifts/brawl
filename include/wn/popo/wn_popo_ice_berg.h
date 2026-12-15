@@ -147,6 +147,7 @@ public:
     wnPopoIceBerg(s32 articleId, const wnArticleBuildInfo& info, const wnPopoIceBergData* data);
     virtual ~wnPopoIceBerg() { }
     void activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, int heap);
+    virtual void updateNodeSRT();
     virtual void processFixPosition();
     virtual void onDeactivate();
     virtual bool notifyEventCollisionAttackCheck(u32 flags);

@@ -10,6 +10,8 @@ quick_analysis: true # Faster reruns after full analysis
 # linker drops them unless the symbols are kept alive explicitly.
 force_active:
 - __init_cpp_exceptions_reference
+- fn_801C1050
+- playSentence__17sndDoubutsugoTaskFPs
 - __fini_cpp_exceptions_reference
 - create__12hkScratchpadFv
 - create__13hkSystemClockFv

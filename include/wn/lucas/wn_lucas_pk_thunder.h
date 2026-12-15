@@ -11,7 +11,7 @@
 
 // The parameter block of the bolt: five floats (ids 4000..).
 struct wnLucasPKThunderParam {
-    float unk0;
+    s32 unk0;              // the one int parameter (id 24000)
     float m_speed;         // +4: speed of the head
     float m_startAngleMul; // +8: factor of the angle (degrees) the head starts with
     float m_aimTolerance;  // +0xC: distance to the aim on both axes below which the head stops steering
@@ -25,14 +25,16 @@ struct wnLucasPKThunderData {
     const wnLucasPKThunderParam* m_param; // +0x34
 };
 
-class wnLucasPKThunderParamAccesser : public wnExtendParamAccesser<3999, 5, 23999, 0, 0, 0> {
+// Unlike Ness's (five floats), Lucas's accesser has four floats and one int: the map names the int query of
+// wnExtendParamAccesser<3999,4,23999,1,0,0> in this REL, and the constructor stores the int pointer after the float table.
+class wnLucasPKThunderParamAccesser : public wnExtendParamAccesser<3999, 4, 23999, 1, 0, 0> {
 public:
-    wnLucasPKThunderParamAccesser(const wnLucasPKThunderParam* param) : wnExtendParamAccesser<3999, 5, 23999, 0, 0, 0>(79) {
-        m_floats[0] = &param->unk0;
-        m_floats[1] = &param->m_speed;
-        m_floats[2] = &param->m_startAngleMul;
-        m_floats[3] = &param->m_aimTolerance;
-        m_floats[4] = &param->m_turnRate;
+    wnLucasPKThunderParamAccesser(const wnLucasPKThunderParam* param) : wnExtendParamAccesser<3999, 4, 23999, 1, 0, 0>(79) {
+        m_floats[0] = &param->m_speed;
+        m_floats[1] = &param->m_startAngleMul;
+        m_floats[2] = &param->m_aimTolerance;
+        m_floats[3] = &param->m_turnRate;
+        m_ints[0] = &param->unk0;
     }
     virtual ~wnLucasPKThunderParamAccesser() { }
 };

@@ -633,14 +633,14 @@ static char* sRandomNamesEn[150] = {
 };
 
 // The names that a player cannot give: the names of the computer players and of the guests.
-extern char* sJpCpuName;
-extern char* sJpPlayerNames[5];
-extern char* sJpGuestPrefix;
-extern char* sJpCpuPrefix;
-extern char* sEnCpuName;
-extern char* sEnPlayerNames[5];
-extern char* sEnNoPrefix;
-extern char* sEnCpuPrefix;
+char* sJpCpuName = "\357\274\243\357\274\260";
+char* sJpPlayerNames[5] = {"\357\274\221\357\274\260", "\357\274\222\357\274\260", "\357\274\223\357\274\260", "\357\274\224\357\274\260", 0};
+char* sJpGuestPrefix = "\343\202\262\343\202\271\343\203\210";
+char* sJpCpuPrefix = "\357\274\243\357\274\260\343\200\200";
+char* sEnCpuName = "\357\274\243\357\274\260\357\274\265";
+char* sEnPlayerNames[5] = {"\357\274\260\357\274\221", "\357\274\260\357\274\222", "\357\274\260\357\274\223", "\357\274\260\357\274\224", 0};
+char* sEnNoPrefix = "\357\274\256\357\274\257\357\274\216";
+char* sEnCpuPrefix = "\357\274\243\357\274\260\357\274\265";
 
 // How many pairs of the mark key there are, and how many random names there are in Japanese and in the other languages (defined in
 // mu_name_letter_table.cpp, so they are loaded here).
@@ -1224,6 +1224,8 @@ int MuSelctChrNameEntry::decideButtonProc(gfPadStatus* pad, bool allowRandom) {
 }
 
 // Whether the name can be used: the names of the computer players, of the guests and of the players cannot.
+// BYTES: the name tables are read through one address each, not through one pooled base (they are defined above in this unit).
+#pragma pool_data off
 bool MuSelctChrNameEntry::isNameValid(const char* name) {
     char* cpuName;
     char** playerNames;
@@ -1257,6 +1259,7 @@ bool MuSelctChrNameEntry::isNameValid(const char* name) {
     }
     return true;
 }
+#pragma pool_data reset
 
 // Whether the name is not the prefix followed by a number (as full-width digits) between min and max.
 bool MuSelctChrNameEntry::isNameValidNumeric(const char* name, const char* prefix, int digits, int min, int max) {
@@ -1283,14 +1286,4 @@ bool MuSelctChrNameEntry::isNameValidNumeric(const char* name, const char* prefi
     }
     return true;
 }
-
-
-char* sJpCpuName = "\357\274\243\357\274\260";
-char* sJpPlayerNames[5] = {"\357\274\221\357\274\260", "\357\274\222\357\274\260", "\357\274\223\357\274\260", "\357\274\224\357\274\260", 0};
-char* sJpGuestPrefix = "\343\202\262\343\202\271\343\203\210";
-char* sJpCpuPrefix = "\357\274\243\357\274\260\343\200\200";
-char* sEnCpuName = "\357\274\243\357\274\260\357\274\265";
-char* sEnPlayerNames[5] = {"\357\274\260\357\274\221", "\357\274\260\357\274\222", "\357\274\260\357\274\223", "\357\274\260\357\274\224", 0};
-char* sEnNoPrefix = "\357\274\256\357\274\257\357\274\216";
-char* sEnCpuPrefix = "\357\274\243\357\274\260\357\274\265";
 

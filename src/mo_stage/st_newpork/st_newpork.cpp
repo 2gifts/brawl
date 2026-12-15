@@ -1,3 +1,4 @@
+#define GR_MADEIN_NAMED_FLAGS // BYTES: the stage sets the hit category through the single flag bits (an or on the flag byte)
 #include <ai/ai_mgr.h>
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>

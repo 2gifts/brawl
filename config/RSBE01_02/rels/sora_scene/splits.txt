@@ -32,6 +32,7 @@ mo_scene/sora_scene/sc_memory_change.cpp:
 
 mo_scene/sora_scene/sc_intro.cpp:
 	.text       start:0x00004EB4 end:0x000052AC
+	.data       start:0x000006D8 end:0x000007E8
 
 mo_scene/sora_scene/sc_ending.cpp:
 	.text       start:0x000052AC end:0x000061A4

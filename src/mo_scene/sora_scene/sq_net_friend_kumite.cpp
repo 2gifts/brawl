@@ -1,3 +1,4 @@
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
 #include <sq/sq_net_friend_kumite.h>
@@ -14,27 +15,15 @@ void sqNetFriendKumite::start() {
     g_GameGlobal->initSelCharData();
 }
 
-void sqNetFriendKumite::exit() { }
-
 #include <mu/wifi/mu_wifi_interface.h>
 // TODO: clean up, give variables real names
 namespace jj_38AB0 {
 
 
-struct SceneSeq {
-    char pad[8];
-    int state;
-    int sub;
-    unsigned char flag;
-};
-
 extern "C" {
-extern char lbl_1_data_8F38[];
 
-void setNextScene__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void setNextSequence__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void fn_1_38E98(SceneSeq*);
-void fn_1_390F8(SceneSeq*);
+void fn_1_38E98(sqNetFriendKumite*);
+void fn_1_390F8(sqNetFriendKumite*);
 void fn_1_3964C();
 void fn_1_3D2D8();
 void fn_1_3D450();
@@ -43,8 +32,12 @@ void gmAddOnlineFriendTimeCount__FUl(unsigned int);
 void fn_800CCEC4(void*, int);
 }
 
-extern "C" void fn_1_38AB0(SceneSeq* self) {
-    const char* base = lbl_1_data_8F38;
+}
+
+// The step machine of the sequence: the scene it runs next is chosen by the state in unk8 (the sub state and the
+// scene flag follow it).
+void sqNetFriendKumite::setNext() {
+    using namespace jj_38AB0;
     char* p18;
     gfSceneManager* mgr = gfSceneManager::getInstance();
     int again = 1;
@@ -53,100 +46,100 @@ extern "C" void fn_1_38AB0(SceneSeq* self) {
         unsigned char c3 = 3U;
         unsigned char c3e = 0x3EU;
         again = 0;
-        switch (self->state) {
+        switch (unk8) {
         default:
-            self->state = 0;
+            unk8 = 0;
             again = 1;
             break;
         case 0:
-            self->state = 1;
+            unk8 = 1;
             again = 1;
-            self->sub = 3;
-            self->flag = 0xD;
+            m_afterState = 3;
+            m_memoryLayout = 0xD;
             break;
         case 1:
-            setNextScene__14gfSceneManagerFv(mgr, base + 0x14, self->flag);
-            self->state = 2;
+            mgr->setNextScene("scMemoryChange", m_memoryLayout);
+            unk8 = 2;
             break;
         case 2:
             again = 1;
-            self->state = self->sub;
+            unk8 = m_afterState;
             break;
         case 3: {
             fn_1_3D2D8();
-            setNextScene__14gfSceneManagerFv(mgr, base + 0x24, 0);
+            mgr->setNextScene("scSelctCharacter", 0);
             *(unsigned char*)(*(char**)((char*)g_GameGlobal + 0x10) + 8) = 1;
             *(unsigned char*)(*(char**)((char*)g_GameGlobal + 0x10) + 4) = 0xD;
             p18 = *(char**)((char*)g_GameGlobal + 0x10);
             *p18 = gmGetMenuDecisionPad__Fv(g_GameGlobal) + 1;
-            self->state = 4;
+            unk8 = 4;
             break;
         }
         case 4:
             switch (*(int*)((char*)mgr + 0x284)) {
             case 0:
-                self->state = 0xB;
+                unk8 = 0xB;
                 break;
             case 2:
-                self->state = 0xC;
+                unk8 = 0xC;
                 break;
             case 1:
-                self->state = 5;
+                unk8 = 5;
                 break;
             }
             again = 1;
             break;
         case 5:
             if ((s32)g_muWifiInterfaceTask == 0) {
-                self->state = 0xC;
+                unk8 = 0xC;
                 again = 1;
             } else {
-                fn_1_38E98(self);
-                self->state = 1;
+                fn_1_38E98(this);
+                unk8 = 1;
                 again = 1;
-                self->sub = 6;
-                self->flag = 8;
+                m_afterState = 6;
+                m_memoryLayout = 8;
             }
             break;
         case 6:
-            setNextScene__14gfSceneManagerFv(mgr, base + 0x38, 0);
-            self->state = 7;
+            mgr->setNextScene("scMelee", 0);
+            unk8 = 7;
             break;
         case 7:
             switch (*(int*)((char*)mgr + 0x284)) {
             case 2:
             default:
-                self->state = 8;
+                unk8 = 8;
                 break;
             case 3:
-                self->sub = 0xB;
+                m_afterState = 0xB;
                 break;
             case 4:
-                self->sub = 0xC;
+                m_afterState = 0xC;
                 break;
             case 5:
-                self->sub = 0xB;
+                m_afterState = 0xB;
                 break;
             case 6:
-                self->sub = 0xC;
+                m_afterState = 0xC;
                 break;
             }
-            if (self->state != 8) {
-                self->state = 1;
-                self->flag = 2;
+            if (unk8 != 8) {
+                unk8 = 1;
+                m_memoryLayout = 2;
             }
             again = 1;
             break;
         case 8:
-            fn_1_390F8(self);
-            self->state = 1;
+            fn_1_390F8(this);
+            unk8 = 1;
             again = 1;
-            self->sub = 9;
-            self->flag = 9;
+            m_afterState = 9;
+            m_memoryLayout = 9;
             break;
         case 9:
-            setNextScene__14gfSceneManagerFv(mgr, base + 0x38, 0);
-            self->state = 0xA;
+            mgr->setNextScene("scMelee", 0);
+            unk8 = 0xA;
             break;
         case 10: {
             gmAddOnlineFriendTimeCount__FUl(
@@ -162,42 +155,43 @@ extern "C" void fn_1_38AB0(SceneSeq* self) {
             switch (*(int*)((char*)mgr + 0x284)) {
             case 2:
             default:
-                self->state = 0;
+                unk8 = 0;
                 break;
             case 3:
-                self->sub = 0xB;
+                m_afterState = 0xB;
                 break;
             case 4:
-                self->sub = 0xC;
+                m_afterState = 0xC;
                 break;
             case 5:
-                self->sub = 0xB;
+                m_afterState = 0xB;
                 break;
             case 6:
-                self->sub = 0xC;
+                m_afterState = 0xC;
                 break;
             }
-            if (self->state != 0) {
-                self->state = 1;
-                self->flag = 2;
+            if (unk8 != 0) {
+                unk8 = 1;
+                m_memoryLayout = 2;
             }
             again = 1;
             break;
         }
         case 11:
             fn_800CCEC4((void*)g_muWifiInterfaceTask, 0);
-            setNextSequence__14gfSceneManagerFv(mgr, base + 0x40, 0x19);
-            self->state = 0xD;
+            mgr->setNextSequence("sqMenuMain", 0x19);
+            unk8 = 0xD;
             break;
         case 12:
             fn_1_3D450();
-            setNextSequence__14gfSceneManagerFv(mgr, base + 0x40, 0x23);
-            self->state = 0xD;
+            mgr->setNextSequence("sqMenuMain", 0x23);
+            unk8 = 0xD;
             break;
         }
     }
 }
-}
+
+void sqNetFriendKumite::exit() { }
 
 // Sets the melee data up for the friend Kumite fight against a friend (the first fighter is the local player, the other six
 // are not used): the stage, the melee flags and the name of the player.
@@ -339,7 +333,6 @@ struct HighFlag { u8 a:1; u8 b:7; };
 struct Pair { u32 a, b; };
 extern "C" {
 extern int g_muWifiInterfaceTask;
-extern char lbl_1_data_8FB8[], lbl_1_data_8FD8[];
 void gmInitGlobalModeMelee__FP17gmGlobalModeMelee(void*);
 int getAssignedKumiteType__19muWifiInterfaceTaskFv(int);
 u8* takeItemSwitch__19muWifiInterfaceTaskFPSc(int, u8*);
@@ -430,12 +423,12 @@ extern "C" void fn_1_390F8() {
             u8 v=getAssignedPlayerKind__19muWifiInterfaceTaskFi(task,i);
             cursor[0x99]=v;
             if (v==5) {
-                OSReport(lbl_1_data_8FB8,i,v);
+                OSReport("_player[%d].pKind %d invalid.\n",i,v);
                 cursor[0x99]=3;
             } else if (v==3) {
-                OSReport(lbl_1_data_8FB8,i,v);
+                OSReport("_player[%d].pKind %d invalid.\n",i,v);
             } else {
-                OSReport(lbl_1_data_8FD8,i,cursor[0x99],fn_800CB8F0(task,i));
+                OSReport("_player[%d].pKind %d   infoArea[%d] valid.\n",i,cursor[0x99],fn_800CB8F0(task,i));
                 cursor[0x98]=fn_800CB4AC(task,i);
                 u8 color=fn_800CB568(task,i);
                 int kind=exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(cursor[0x98]);

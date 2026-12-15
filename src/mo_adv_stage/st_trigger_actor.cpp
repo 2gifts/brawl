@@ -429,7 +429,7 @@ struct CastObject : Base4 {
 };
 
 extern "C" {
-extern u8 lbl_40_data_11A0[];
+extern u8 __vt__11stTriggerCB[];
 extern u8 __RTTI__11stTriggerCB[];
 extern u8 __RTTI__10gfCallBack[];
 
@@ -440,7 +440,7 @@ void* fn_40_EC34(u8* self, int deleting)
 {
     if (self) {
         if (self) {
-            *reinterpret_cast<void**>(self + 4) = lbl_40_data_11A0;
+            *reinterpret_cast<void**>(self + 4) = __vt__11stTriggerCB;
             if (__dynamic_cast(*reinterpret_cast<void**>(self), 4,
                                __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0)) {
                 delete static_cast<CastObject*>(
@@ -1211,7 +1211,7 @@ struct CastTarget : Base4 {
 
 extern "C" {
 extern u8 lbl_40_data_1FC0[];
-extern u8 lbl_40_data_11A0[];
+extern u8 __vt__11stTriggerCB[];
 extern u8 __RTTI__11stTriggerCB[];
 extern u8 __RTTI__10gfCallBack[];
 extern void* g_gfSceneRoot;
@@ -1258,7 +1258,7 @@ void* fn_40_FC3C(u8* self, int deleting)
         __dt__16stScnObjCallBackFv(self + 0x30, -1, scene);
 
         if (self) {
-            *reinterpret_cast<void**>(self + 4) = lbl_40_data_11A0;
+            *reinterpret_cast<void**>(self + 4) = __vt__11stTriggerCB;
             if (__dynamic_cast(*reinterpret_cast<void**>(self), 4,
                                __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0)) {
                 CastTarget* target = static_cast<CastTarget*>(
@@ -1509,7 +1509,7 @@ namespace jj_10B70 {
 typedef unsigned char u8;
 extern "C" void __dl__FPv(void*);
 extern "C" void* __dynamic_cast(void*, long, const void*, const void*, short);
-extern "C" u8 lbl_40_data_11A0[];
+extern "C" u8 __vt__11stTriggerCB[];
 extern "C" u8 __RTTI__11stTriggerCB[];
 extern "C" u8 __RTTI__10gfCallBack[];
 
@@ -1527,7 +1527,7 @@ extern "C" void* __dt__25stActTriggerGimmickStatusFv(u8* self, int deleting)
 {
     if (self) {
         if (self) {
-            *reinterpret_cast<void**>(self + 4) = lbl_40_data_11A0;
+            *reinterpret_cast<void**>(self + 4) = __vt__11stTriggerCB;
             void* p = __dynamic_cast(*reinterpret_cast<void**>(self), 4, __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0);
             if (p) {
                 void* q = __dynamic_cast(*reinterpret_cast<void**>(self), 4, __RTTI__11stTriggerCB, __RTTI__10gfCallBack, 0);

@@ -34,7 +34,8 @@ int DWC_Base64Encode(const char* src, u32 srclen, char* dst, u32 dstlen) {
     copySize = remain < 3 ? remain : 3;
 
     memset(work, 0, sizeof(work));
-    DWCi_Np_CpuCopy8(srcPos, work, copySize);
+    // BYTES: the original calls DWCi_Np_CPUCopyFast here (the header's DWCi_Np_CpuCopy8 resolves to memcpy in this build).
+    DWCi_Np_CPUCopyFast(work, srcPos, copySize);
 
     dstPos[0] = sBase64EncodeAlphabet[work[0] >> 2];
     if (encodeCount >= 2)

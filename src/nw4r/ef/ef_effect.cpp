@@ -299,6 +299,17 @@ void Effect::Draw(const DrawInfo& rInfo) {
     mDrawOrderFunc->Draw(this, rInfo);
 }
 
+} // namespace ef
+} // namespace nw4r
+
+// TODO: clean up, give variables real names (placed in address order: between Effect::Draw and GetNumEmitter)
+extern "C" u32 fn_801643C8(void* self) {
+    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x24);
+}
+
+namespace nw4r {
+namespace ef {
+
 u16 Effect::GetNumEmitter() const {
     return UtlistSize(&mActivityList.mActiveList);
 }
@@ -378,9 +389,4 @@ void Effect::SetRootMtx(const math::MTX34& rMtx) {
 
 } // namespace ef
 } // namespace nw4r
-
-// TODO: clean up, give variables real names
-extern "C" u32 fn_801643C8(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x24);
-}
 

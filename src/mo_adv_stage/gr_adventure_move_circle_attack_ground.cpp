@@ -74,11 +74,6 @@ void grAdventureMoveCircleAttackGround::notifyEventOnTrigger(int flag) {
 
 grAdventureMoveCircleAttackGround::~grAdventureMoveCircleAttackGround() { }
 
-// TODO(link): the 15 functions are exact except the data-pool offsets of __sinit (they are right once the link is). The test
-// link matches .text and .rodata, but .data is 0x40 bytes short from 0x8AFA on: the original unit's base list references the
-// RTTI of grHitCircleSubject and grHitCircleSubjectAbstract in gr_adventure_block_pos_sympathetic.o (lbl_40_data_5EE8 and
-// lbl_40_data_5F18 there) while it still keeps its own copies of their name strings and lists; ours keeps none of that.
-// Naming those two symbols as __RTTI__ nodes in symbols.txt did not change the result.
 void grAdventureMoveCircleAttackGround::notifyEventOffTrigger(int flag) { }
 
 void grAdventureMoveCircleAttackGround::notifyHitCircle(void* circle) { }

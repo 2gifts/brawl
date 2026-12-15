@@ -1,3 +1,4 @@
+#define ST_ADVENTURE2_IMPL // opt-in: the stTriggerCB vtable carries the three update slots (see include/st/st_trigger.h)
 #define MT_VEC3F_ADD_NATIVE_ORDER // MATCH-ONLY: the vector adds reuse the right operand registers for the sum.
 #include <gf/gf_camera.h>
 #include <gr/ground.h>
@@ -40,10 +41,8 @@ struct stSoundInfo {
 static_assert(sizeof(stSoundInfo) == 0x20, "Class is wrong size!");
 
 // HYPOTHESIS: unk8 is initialized by a non-virtual base, before the derived vtable store.
-// TODO(link): the test link of this unit matches in .text, .rodata and in the size of .data, but the RTTI chain differs: the
-// original has no "stActTriggerSoundKind" in the RTTI of stActTriggerSound (only stTriggerCB and its bases) and its vtable at
-// 0x2E44 uses stTriggerCB's own updateFixPosition, so the base that stores unk8 = 0xB
-// before the vtable is not a class of its own; the string literal was also wrong (the original text is English).
+// BYTES: the class below is a private base of stActTriggerSound: MWCC leaves private bases out of the RTTI base list, and the
+// original's list holds only stTriggerCB and gfCallBack.
 class stActTriggerSoundKind {
 public:
     u32 unk8;
@@ -52,7 +51,7 @@ public:
 };
 
 // A trigger that starts its sounds one after another and keeps their positions up to date.
-class stActTriggerSound : public stTriggerCB, public stActTriggerSoundKind {
+class stActTriggerSound : public stTriggerCB, private stActTriggerSoundKind {
 public:
     u32 m_count;
     stSoundInfo* m_infos;

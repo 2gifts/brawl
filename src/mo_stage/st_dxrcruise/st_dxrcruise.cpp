@@ -497,16 +497,16 @@ void stDxCruise::updateAI(float deltaFrame) {
         cornerB.m_x = camera->unk15C;
         cornerB.m_y = camera->unk164;
         cornerB.m_z = 0.0f;
-        float frame = ground->getMotionFrame(0);
         Vec2f zoneMax;
+        float frame = ground->getMotionFrame(0);
         Vec2f zoneMin;
         if (frame > 1800.0f && frame < 2450.0f) {
             float t = stCruiseClamp(0.0f, 1.0f, (frame - 1800.0f) / 400.0f);
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMax.m_x = cornerB.m_x;
             zoneMax.m_y = cornerB.m_y;
-            zoneMin.m_y = cornerB.m_y + 0.5f * (cornerA.m_y - cornerB.m_y);
             zoneMin.m_x = cornerB.m_x - s * (0.4f * (cornerB.m_x - cornerA.m_x));
+            zoneMin.m_y = cornerB.m_y + 0.5f * (cornerA.m_y - cornerB.m_y);
             m_dangerZone[0] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[0], false, false);
         } else if (m_dangerZone[0] != -1) {
             g_aiMgr->delDangerZone(m_dangerZone[0]);
@@ -517,40 +517,40 @@ void stDxCruise::updateAI(float deltaFrame) {
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMin.m_x = cornerA.m_x;
             zoneMax.m_y = cornerB.m_y;
-            zoneMin.m_y = cornerA.m_y;
             zoneMax.m_x = cornerA.m_x + s * (0.2f * (cornerB.m_x - cornerA.m_x));
+            zoneMin.m_y = cornerA.m_y;
             m_dangerZone[1] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[1], false, false);
         } else if (frame >= 3000.0f && frame < 4100.0f) {
             float t = stCruiseClamp(0.0f, 1.0f, 1.0f - (frame - 3000.0f) / 1000.0f);
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMin.m_x = cornerA.m_x;
             zoneMin.m_y = cornerA.m_y;
-            zoneMax.m_y = cornerB.m_y;
             zoneMax.m_x = cornerA.m_x + (0.1f + 0.1f * s) * (cornerB.m_x - cornerA.m_x);
+            zoneMax.m_y = cornerB.m_y;
             m_dangerZone[1] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[1], false, false);
         } else if (frame >= 4100.0f && frame < 4400.0f) {
             float t = stCruiseClamp(0.0f, 1.0f, 1.0f - (frame - 4100.0f) / 100.0f);
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMin.m_x = cornerA.m_x;
             zoneMin.m_y = cornerA.m_y;
-            zoneMax.m_y = cornerB.m_y;
             zoneMax.m_x = cornerA.m_x + s * (0.1f * (cornerB.m_x - cornerA.m_x));
+            zoneMax.m_y = cornerB.m_y;
             m_dangerZone[1] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[1], false, false);
         } else if (frame >= 4400.0f && frame < 5200.0f) {
             float t = stCruiseClamp(0.0f, 1.0f, (frame - 4400.0f) / 300.0f);
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMin.m_x = cornerA.m_x;
             zoneMin.m_y = cornerA.m_y;
+            zoneMax.m_x = cornerA.m_x + s * (0.2f * (cornerB.m_x - cornerA.m_x));
             zoneMax.m_y = cornerB.m_y;
-            zoneMax.m_x = cornerA.m_x + (0.2f + 0.1f * s) * (cornerB.m_x - cornerA.m_x);
             m_dangerZone[1] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[1], false, false);
         } else if (frame >= 5200.0f && frame < 7000.0f) {
             float t = stCruiseClamp(0.0f, 1.0f, (frame - 5200.0f) / 100.0f);
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMin.m_x = cornerA.m_x;
             zoneMin.m_y = cornerA.m_y;
-            zoneMax.m_y = cornerB.m_y;
             zoneMax.m_x = cornerA.m_x + (0.2f + 0.1f * s) * (cornerB.m_x - cornerA.m_x);
+            zoneMax.m_y = cornerB.m_y;
             m_dangerZone[1] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[1], false, false);
         } else if (m_dangerZone[1] != -1) {
             g_aiMgr->delDangerZone(m_dangerZone[1]);
@@ -560,16 +560,16 @@ void stDxCruise::updateAI(float deltaFrame) {
             float t = stCruiseClamp(0.0f, 1.0f, (frame - 2000.0f) / 500.0f);
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMin.m_x = cornerA.m_x;
-            zoneMax.m_x = cornerB.m_x;
             zoneMax.m_y = cornerB.m_y;
+            zoneMax.m_x = cornerB.m_x;
             zoneMin.m_y = cornerB.m_y + s * (0.3f * (cornerA.m_y - cornerB.m_y));
             m_dangerZone[2] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[2], false, false);
         } else if (frame >= 3000.0f && frame < 3600.0f) {
             float t = stCruiseClamp(0.0f, 1.0f, 1.0f - (frame - 3000.0f) / 150.0f);
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
             zoneMin.m_x = cornerA.m_x;
-            zoneMax.m_x = cornerB.m_x;
             zoneMax.m_y = cornerB.m_y;
+            zoneMax.m_x = cornerB.m_x;
             zoneMin.m_y = cornerB.m_y + s * (0.3f * (cornerA.m_y - cornerB.m_y));
             m_dangerZone[2] = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone[2], false, false);
         } else if (frame > 6800.0f && frame < 6970.0f) {
@@ -613,20 +613,22 @@ void stDxCruise::Seasaw() {
                     dir = -1;
                 }
                 m_seesawDir = dir;
-                m_seesawSpeed = 0.5f * dir;
+                m_seesawSpeed = 0.5f * m_seesawDir;
                 if (remainder <= 0.2f) {
                     m_seesawState = 0;
                     m_seesawSpeed = 0.0f;
                 }
             } else if (m_weightLeft < m_weightRight) {
+                float weightDiff = m_weightRight - m_weightLeft;
                 m_seesawDir = 1.0f;
-                m_seesawSpeed = 0.3f * (m_weightRight - m_weightLeft);
+                m_seesawSpeed = 0.3f * weightDiff;
                 if (m_seesawSpeed >= 3.0f) {
                     m_seesawSpeed = 3.0f;
                 }
             } else {
                 m_seesawDir = -1.0f;
-                m_seesawSpeed = -0.3f * (m_weightLeft - m_weightRight);
+                float weightDiff = m_weightLeft - m_weightRight;
+                m_seesawSpeed = -0.3f * weightDiff;
                 if (m_seesawSpeed <= -3.0f) {
                     m_seesawSpeed = -3.0f;
                 }
@@ -642,7 +644,7 @@ void stDxCruise::Seasaw() {
                         dir = -1;
                     }
                     m_seesawDir = dir;
-                    m_seesawSpeed = 0.5f * dir;
+                    m_seesawSpeed = 0.5f * m_seesawDir;
                     if (remainder <= 0.2f) {
                         m_seesawState = 0;
                         m_seesawSpeed = 0.0f;
@@ -653,7 +655,9 @@ void stDxCruise::Seasaw() {
             } else {
                 m_settleFrames--;
                 m_seesawSpeed = m_seesawSpeed + 0.008f * -m_seesawDir;
-                if (__fabsf(m_seesawSpeed) <= 0.008f) {
+                // MATCH-ONLY: the magnitude goes through a local so the fabs result takes the original's register.
+                float speedMag = __fabsf(m_seesawSpeed);
+                if (speedMag <= 0.008f) {
                     m_seesawSpeed = 0.0f;
                 }
             }
