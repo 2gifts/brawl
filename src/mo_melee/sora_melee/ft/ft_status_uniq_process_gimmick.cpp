@@ -1,3 +1,4 @@
+#define YK_STAGE_FULL
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #define SO_GIMMICK_EVENT_PRESENTER_INLINE
 #include <ft/ft_status_uniq_process_gimmick.h>

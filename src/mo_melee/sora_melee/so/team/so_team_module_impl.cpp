@@ -9,6 +9,9 @@
 #include <so/stageobject.h>
 #include <so/team/so_team_module_impl.h>
 
+// MATCH-ONLY: the team module implementation unit expands the empty interface destructor in place.
+inline soTeamModule::~soTeamModule() { }
+
 // TODO: May be generalizable beyond this file
 static inline s16 getEventManageId(soModuleAccesser* accsr, void* regDesc) {
     soEventObserverRegistrationDesc* desc = static_cast<soEventObserverRegistrationDesc*>(regDesc);

@@ -1,4 +1,5 @@
 #define SO_EVENT_UNIT_NULL_OUTLINE_DTOR
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: updateNodeSRT's ball and particle offsets take four fresh registers
 #define WN_POKE_TRAINER_M_BALL_UNIT // gates the Mario fireball size checks in wn/mario/wn_mario_fireball.h
 #define FT_POKETRAINER_MOTION_DTOR // the Poke Ball keeps its own out-of-line motion builder teardown (wn_module_accesser_builder.h)
 #define WN_ANIMCMD_RESET_MODE_BOX // BYTES: word-aligned reset-mode temporaries (frame size of the anim cmd sub builder)
@@ -34,6 +35,7 @@
 #include <gf/gf_task_scheduler.h>
 #include <memory.h>
 #include <so/so_slow.h>
+#include <so/so_value_accesser.h>
 #include <so/effect/so_effect_module_impl.h>
 
 // BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
@@ -87,5 +89,36 @@ void wnPokeTrainerMBall::onDeactivate() {
     if (effectHandle != 0) {
         acc->getEffectModule().remove(effectHandle);
         acc->getWorkManageModule().setInt(0, 0x10000009);
+    }
+}
+
+void wnPokeTrainerMBall::updateNodeSRT() {
+    soModuleAccesser* acc = m_moduleAccesser;
+    Vec3f pos = acc->getPostureModule().getPos();
+    Vec3f rot = acc->getPostureModule().getRot(0);
+    float scale = acc->getPostureModule().getScale();
+    Vec3f scaleVec(scale, scale, scale);
+    acc->getModelModule().setNodeSRT(0, &scaleVec, &rot, &pos);
+    float ballScale = soValueAccesser::getConstantFloat(acc, 0xFA0, 0);
+    Vec3f ballScaleVec(ballScale, ballScale, ballScale);
+    acc->getModelModule().setNodeScale(0xE, &ballScaleVec);
+    acc->getModelModule().setNodeScale(0x10, &ballScaleVec);
+    Vec3f lrRot(0.0f, acc->getPostureModule().getRotYLr(), 0.0f);
+    acc->getModelModule().setNodeRotate(0xA, &lrRot);
+    for (int i = 0; i < m_ballInfos.size(); i++) {
+        Vec3f translate = m_ballInfos.at(i).unk18 - pos;
+        u32 translateNode = m_ballInfos.at(i).unk34;
+        acc->getModelModule().setNodeTranslate(translateNode, &translate);
+        BallInfo& rotateInfo = m_ballInfos.at(i);
+        u32 rotateNode = m_ballInfos.at(i).unk30;
+        acc->getModelModule().setNodeRotate(rotateNode, &rotateInfo.unk24);
+    }
+    for (int i = 0; i < m_particleInfos.size(); i++) {
+        Vec3f translate = m_particleInfos.at(i).unkc - pos;
+        u32 translateNode = m_particleInfos.at(i).unk38;
+        acc->getModelModule().setNodeTranslate(translateNode, &translate);
+        ParticleInfo& rotateInfo = m_particleInfos.at(i);
+        u32 rotateNode = m_particleInfos.at(i).unk38;
+        acc->getModelModule().setNodeRotate(rotateNode, &rotateInfo.unk18);
     }
 }

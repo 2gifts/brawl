@@ -1,3 +1,4 @@
+#define FT_ARTICLE_MEDIATOR_DTOR_INLINE
 // TODO: clean up - MATCH-ONLY (compiler workaround): unused names dodging the MWCC internal compiler error (CTemplateTools.c)
 // in this unit and the wrapper units that include it; change the count if the ICE returns.
 #ifdef FT_POKETRAINER_MAIN_ICE_DODGE_0
