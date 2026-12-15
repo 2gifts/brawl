@@ -102,19 +102,6 @@ void ftFoxStatusUniqProcessFinal::initStatus(soModuleAccesser* moduleAccesser) {
     moduleAccesser->getCameraModule().setDemoDistScaleMul(4.0f, 0);
 }
 
-// Status kinds 0x116 and up are remapped when the stage object reports subkind 0x13 (+3); the article-manage
-// view then gets a call unless the status lands on one of the final-kind values.
-void ftFoxStatusUniqProcessFinal::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
-    int curStatus = ftFoxFinalStatus(moduleAccesser, moduleAccesser->getStatusModule().getStatusKind());
-    if (curStatus != 0x11f) {
-        int nextKind = ftFoxFinalStatus(moduleAccesser, nextStatus);
-        if (nextKind != 0x11d && nextKind != 0x11e && nextKind != 0x11f) {
-            reinterpret_cast<ftFoxFinalArticleManageView&>(*moduleAccesser->m_enumerationStart->m_generateArticleManageModule)
-                .unk48(3, 0);
-        }
-    }
-}
-
 // While the landmaster is dropping (0x11d), reaching the upper camera limit starts the ride; during the ride (0x11e) the
 // fighter follows the model node of the landmaster it is linked to.
 void ftFoxStatusUniqProcessFinal::execFixPos(soModuleAccesser* moduleAccesser) {
@@ -148,6 +135,19 @@ void ftFoxStatusUniqProcessFinal::execFixPos(soModuleAccesser* moduleAccesser) {
             posture.setPos(&nodePos);
             posture.setLr(lr);
             posture.updateRotYLr();
+        }
+    }
+}
+
+// Status kinds 0x116 and up are remapped when the stage object reports subkind 0x13 (+3); the article-manage
+// view then gets a call unless the status lands on one of the final-kind values.
+void ftFoxStatusUniqProcessFinal::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
+    int curStatus = ftFoxFinalStatus(moduleAccesser, moduleAccesser->getStatusModule().getStatusKind());
+    if (curStatus != 0x11f) {
+        int nextKind = ftFoxFinalStatus(moduleAccesser, nextStatus);
+        if (nextKind != 0x11d && nextKind != 0x11e && nextKind != 0x11f) {
+            reinterpret_cast<ftFoxFinalArticleManageView&>(*moduleAccesser->m_enumerationStart->m_generateArticleManageModule)
+                .unk48(3, 0);
         }
     }
 }

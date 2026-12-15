@@ -222,6 +222,40 @@ bool ScnObj::SetMtx(ScnObjMtxType type, const math::MTX34* pMtx) {
     return false;
 }
 
+} // namespace g3d
+} // namespace nw4r
+
+// TODO: clean up, give variables real names
+namespace jj_801AAF04 {
+extern "C" {
+
+void PSMTXCopy(int, char*);
+void PSMTXIdentity(char*);
+
+int ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(char* arg0, unsigned arg1, int arg2) {
+    if (arg1 < 3) {
+        if (arg2 != 0) {
+            if (arg1 == 0) {
+                *(int*)(arg0 + 0xCC) &= 0x7FFFFFFF;
+            }
+            PSMTXCopy(arg2, arg0 + arg1 * 0x30 + 0xC);
+        } else {
+            if (arg1 == 0) {
+                *(int*)(arg0 + 0xCC) |= 0x80000000;
+            }
+            PSMTXIdentity(arg0 + arg1 * 0x30 + 0xC);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+}
+}
+
+namespace nw4r {
+namespace g3d {
+
 bool ScnObj::GetMtx(ScnObjMtxType type, math::MTX34* pMtx) const {
     if (pMtx != NULL && static_cast<u32>(type) < MTX_TYPE_MAX) {
         math::MTX34Copy(pMtx, &mMtxArray[type]);
@@ -294,6 +328,51 @@ void ScnObj::EnableScnObjCallbackExecOp(ExecOp op) {
 void ScnObj::DisableScnObjCallbackExecOp(ExecOp op) {
     mCallbackExecOpMask &= ~static_cast<u16>(op);
 }
+
+} // namespace g3d
+} // namespace nw4r
+
+// Free helpers. The original emits these as global functions; the names are
+// the map symbols and are not swapped by intent: the 0xD8 byte is mCallbackTiming
+// and the 0xDA halfword is mCallbackExecOpMask, as declared in the class.
+void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* pObj, u32 flag) {
+    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
+        pObj->mCallbackTiming |= nw4r::g3d::ScnObj::CALLBACK_TIMING_A;
+    }
+
+    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_B) {
+        pObj->mCallbackTiming |= nw4r::g3d::ScnObj::CALLBACK_TIMING_B;
+    }
+
+    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_C) {
+        pObj->mCallbackTiming |= nw4r::g3d::ScnObj::CALLBACK_TIMING_C;
+    }
+}
+
+void ScnObj_DisableCallbackExecOp(nw4r::g3d::ScnObj* pObj, u32 flag) {
+    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
+        pObj->mCallbackTiming &= ~nw4r::g3d::ScnObj::CALLBACK_TIMING_A;
+    }
+
+    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_B) {
+        pObj->mCallbackTiming &= ~nw4r::g3d::ScnObj::CALLBACK_TIMING_B;
+    }
+
+    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_C) {
+        pObj->mCallbackTiming &= ~nw4r::g3d::ScnObj::CALLBACK_TIMING_C;
+    }
+}
+
+void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* pObj, u32 flag) {
+    pObj->mCallbackExecOpMask |= static_cast<u16>(flag);
+}
+
+void ScnObj_DisableCallbackTiming(nw4r::g3d::ScnObj* pObj, u32 flag) {
+    pObj->mCallbackExecOpMask &= ~static_cast<u16>(flag);
+}
+
+namespace nw4r {
+namespace g3d {
 
 bool ScnObj::SetBoundingVolume(ScnObjBoundingVolumeType type,
                                const math::AABB* pAABB) {
@@ -472,6 +551,44 @@ ScnGroup* ScnGroup::Construct(MEMAllocator* pAllocator, u32* pSize,
 
     return pGroup;
 }
+
+} // namespace g3d
+} // namespace nw4r
+
+// TODO: clean up, give variables real names
+namespace jj_801AB6CC {
+extern "C" void* MEMAllocFromAllocator(void* owner, unsigned int size);
+extern "C" void __ct__Q34nw4r3g3d6ScnObjFP12MEMAllocator(void* obj, void* owner);
+extern "C" char __vt__Q34nw4r3g3d8ScnGroup[];
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void* fn_801AB6CC(void* owner, unsigned int* outSize, unsigned int count) {
+    unsigned int size = (count * 4 + 0xEB) & ~3;
+    char* result = 0;
+
+    if (outSize != 0) {
+        *outSize = size;
+    }
+    if (owner != 0) {
+        result = (char*)MEMAllocFromAllocator(owner, size);
+        if (result == 0) {
+            return 0;
+        }
+        if (result != 0) {
+            __ct__Q34nw4r3g3d6ScnObjFP12MEMAllocator(result, owner);
+            *(char**)(result + 0x0) = __vt__Q34nw4r3g3d8ScnGroup;
+            *(char**)(result + 0xDC) = result + 0xE8;
+            *(unsigned int*)(result + 0xE0) = count;
+            *(unsigned int*)(result + 0xE4) = 0;
+            *(unsigned int*)(result + 0xCC) = *(unsigned int*)(result + 0xCC) | 0x60000000;
+        }
+    }
+    return result;
+}
+}
+
+namespace nw4r {
+namespace g3d {
 
 ScnObj::ForEachResult ScnGroup::ForEach(ForEachFunc pFunc, void* pInfo,
                                         bool postOrder) {
@@ -705,103 +822,3 @@ ScnGroup::~ScnGroup() {
 
 } // namespace g3d
 } // namespace nw4r
-
-// Free helpers. The original emits these as global functions; the names are
-// the map symbols and are not swapped by intent: the 0xD8 byte is mCallbackTiming
-// and the 0xDA halfword is mCallbackExecOpMask, as declared in the class.
-void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* pObj, u32 flag) {
-    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
-        pObj->mCallbackTiming |= nw4r::g3d::ScnObj::CALLBACK_TIMING_A;
-    }
-
-    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_B) {
-        pObj->mCallbackTiming |= nw4r::g3d::ScnObj::CALLBACK_TIMING_B;
-    }
-
-    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_C) {
-        pObj->mCallbackTiming |= nw4r::g3d::ScnObj::CALLBACK_TIMING_C;
-    }
-}
-
-void ScnObj_DisableCallbackExecOp(nw4r::g3d::ScnObj* pObj, u32 flag) {
-    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
-        pObj->mCallbackTiming &= ~nw4r::g3d::ScnObj::CALLBACK_TIMING_A;
-    }
-
-    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_B) {
-        pObj->mCallbackTiming &= ~nw4r::g3d::ScnObj::CALLBACK_TIMING_B;
-    }
-
-    if (flag & nw4r::g3d::ScnObj::CALLBACK_TIMING_C) {
-        pObj->mCallbackTiming &= ~nw4r::g3d::ScnObj::CALLBACK_TIMING_C;
-    }
-}
-
-void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* pObj, u32 flag) {
-    pObj->mCallbackExecOpMask |= static_cast<u16>(flag);
-}
-
-void ScnObj_DisableCallbackTiming(nw4r::g3d::ScnObj* pObj, u32 flag) {
-    pObj->mCallbackExecOpMask &= ~static_cast<u16>(flag);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_801AB6CC {
-extern "C" void* MEMAllocFromAllocator(void* owner, unsigned int size);
-extern "C" void __ct__Q34nw4r3g3d6ScnObjFP12MEMAllocator(void* obj, void* owner);
-extern "C" char __vt__Q34nw4r3g3d8ScnGroup[];
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void* fn_801AB6CC(void* owner, unsigned int* outSize, unsigned int count) {
-    unsigned int size = (count * 4 + 0xEB) & ~3;
-    char* result = 0;
-
-    if (outSize != 0) {
-        *outSize = size;
-    }
-    if (owner != 0) {
-        result = (char*)MEMAllocFromAllocator(owner, size);
-        if (result == 0) {
-            return 0;
-        }
-        if (result != 0) {
-            __ct__Q34nw4r3g3d6ScnObjFP12MEMAllocator(result, owner);
-            *(char**)(result + 0x0) = __vt__Q34nw4r3g3d8ScnGroup;
-            *(char**)(result + 0xDC) = result + 0xE8;
-            *(unsigned int*)(result + 0xE0) = count;
-            *(unsigned int*)(result + 0xE4) = 0;
-            *(unsigned int*)(result + 0xCC) = *(unsigned int*)(result + 0xCC) | 0x60000000;
-        }
-    }
-    return result;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_801AAF04 {
-extern "C" {
-
-void PSMTXCopy(int, char*);
-void PSMTXIdentity(char*);
-
-int ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(char* arg0, unsigned arg1, int arg2) {
-    if (arg1 < 3) {
-        if (arg2 != 0) {
-            if (arg1 == 0) {
-                *(int*)(arg0 + 0xCC) &= 0x7FFFFFFF;
-            }
-            PSMTXCopy(arg2, arg0 + arg1 * 0x30 + 0xC);
-        } else {
-            if (arg1 == 0) {
-                *(int*)(arg0 + 0xCC) |= 0x80000000;
-            }
-            PSMTXIdentity(arg0 + arg1 * 0x30 + 0xC);
-        }
-        return 1;
-    }
-    return 0;
-}
-
-}
-}
-

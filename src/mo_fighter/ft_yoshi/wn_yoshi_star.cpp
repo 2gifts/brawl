@@ -5,6 +5,13 @@
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
 #define FT_REL_LINK_EXTERN
+// BYTES: the null helpers and accessors are defined in this order (weak copies come out in reverse definition order).
+#include <ip/ip_null.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/yoshi/wn_yoshi_star_build.h>
 #include <wn/wn_activate_desc.h>
@@ -86,15 +93,6 @@ int fn_95_172B4(u8* p) { return *(int*)(p + 0x28); }
 int fn_95_17414(u8* p) { return *(int*)(p + 0xb8); }
 } // extern "C"
 
-// TODO: clean up, give variables real names
-namespace jj_1796C {
-extern "C" void fn_95_35E4(void*);
-
-extern "C" void fn_95_1796C(void* self) {
-    fn_95_35E4(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
 void operator delete(void*);
 // TODO: clean up, give variables real names
 namespace jj_16D78 {
@@ -114,3 +112,10 @@ extern "C" void* fn_95_16D78(void* object, short deleting) {
 }
 }
 
+
+// TODO(link): every section has the original's size and every relocation target name matches (testlink, wave 9). What is left
+// is the order of the weak copies: the original emits the vtable groups of soParamCustomizeModuleImpl, soArticleMediatorNull,
+// soKineticMediatorNull, soTeamImpl, soResourceIdAccesserImpl, Input and IpNull in that order (reverse definition order), but here
+// soParamCustomizeModuleImpl is defined inside the include chain of so/kinetic/so_kinetic_mediator_null.h (so/so_module_accesser.h),
+// so it can not be defined after the mediators; and the Weapon thunk @136@updateLogAttackInfo comes out last instead of third
+// (declaration order in wn/weapon.h, shared). The .data order follows the same groups.

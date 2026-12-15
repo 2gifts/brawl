@@ -3179,7 +3179,7 @@ void HomeButton::fadeout_sound(f32 gain) {
 namespace jj_8026FAE4 {
 extern "C" {
 void OSCancelAlarm(void*);
-void* __dt__Q34nw4r2ut4RectFv(void*, int);
+void* __dt__Q34nw4r3lyt8DrawInfoFv(void*, int);
 void MEMFreeToAllocator(void*, void*);
 void* __dt__Q210homebutton10ControllerFv(void*, int);
 void __dl__FPv(void*);
@@ -3279,7 +3279,7 @@ extern "C" void* __dt__Q210homebutton10HomeButtonFv(void* self, int arg1) {
             }
         }
         OSCancelAlarm(s + 0x598);
-        __dt__Q34nw4r2ut4RectFv(s + 0x208, -1);
+        __dt__Q34nw4r3lyt8DrawInfoFv(s + 0x208, -1);
         if (arg1 > 0) {
             __dl__FPv(s);
         }

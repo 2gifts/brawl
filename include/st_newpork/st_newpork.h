@@ -78,7 +78,16 @@ public:
     bool wasHit() { return m_isHit; }
     void clearHit() { m_isHit = false; }
     float getLastDamage() { return m_hitPointInfo->m_lastDamageTaken; }
-    void setHitCategory(HitCategory category) { m_hitCategory = (HitCategory)(m_hitCategory | category); }
+    // BYTES: st_newpork.cpp defines GR_MADEIN_NAMED_FLAGS (include/gr/gr_madein.h): the original sets the category with a
+    // single `ori` on the flag byte (hitWall = 0x4, hitEnemy = 0x8); the two-bit enum field is a read-modify-write of a word.
+    void setHitCategory(HitCategory category) {
+        if (category & Hit_Category_Wall) {
+            m_hitWall = true;
+        }
+        if (category & Hit_Category_Enemy) {
+            m_hitEnemy = true;
+        }
+    }
     // The Chimera's four attack slots: a slot's flag is set while a fighter is hit by it.
     bool isAttackSlotHit(int slot) { return reinterpret_cast<u8*>(m_attackInfo)[0x1C + slot] != 0; }
 

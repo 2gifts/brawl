@@ -15,7 +15,7 @@ char lbl_80536500[SAKE_MAX_URL_LENGTH] = { 0 };
 int fn_8038D394(SAKE* sakePtr) {
     SAKE sake;
 
-    if (lbl_805A1048 != 1) {
+    if (__GSIACResult != 1) {
         return 1;
     }
     if (fn_8035E848() != 0) {

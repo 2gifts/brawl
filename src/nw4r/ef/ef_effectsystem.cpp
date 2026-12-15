@@ -5,7 +5,7 @@
 
 namespace {
 
-NW4R_LIB_VERSION(EF, "Jun  8 2007", "11:16:29", "0x4199_60831");
+NW4R_LIB_VERSION(EF, "Dec 11 2007", "12:59:00", "0x4199_60831");
 
 } // namespace
 

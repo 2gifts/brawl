@@ -51,7 +51,7 @@ void* DWCi_GsRealloc(void* allocation, u32 size) {
     if (allocation != NULL) {
         DWCAllocationHeader* header = (DWCAllocationHeader*)allocation - 1;
         u32 previousSize = header->size;
-        u32 copySize = size < previousSize ? size : previousSize;
+        u32 copySize = previousSize > size ? size : previousSize;
         DWCi_Np_CPUCopyFast(replacement, allocation, copySize);
         DWC_Free(9, allocation, previousSize);
     }

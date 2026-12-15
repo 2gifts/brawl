@@ -4,10 +4,9 @@
 #include <st/loader/st_loader_sand_bag.h>
 #include <types.h>
 
-// HYPOTHESIS: stLoader::isEntity (sora_melee 0x23AC10, map) and IfPlayer::appear/disappear (main.dol, map); their
-// names belong to other units, so they stay stand-ins here.
+// HYPOTHESIS: IfPlayer::appear (main.dol 0x800E08A0, map); symbols.txt still names it fn_800E08A0, so it stays a
+// stand-in here.
 extern "C" void fn_800E08A0(IfPlayer* player, stLoaderSandBagAppearInfo* info, u8 unk);
-extern "C" void fn_800E1384(IfPlayer* player);
 
 static stLoaderSandBagMarker sMarkerA(0xFF, 0);
 static stLoaderSandBagMarker sMarkerB(0xFF, 1);
@@ -94,7 +93,7 @@ void stLoaderSandBag::entryInfo(bool) {
 void stLoaderSandBag::removeEntity() {
     if (itManager::getInstance() != NULL && m_item != NULL && isLoad() && isEntity()) {
         if (unk64 == true && g_IfMngr != NULL) {
-            fn_800E1384(g_IfMngr->m_ifPlayers[m_playerId]);
+            g_IfMngr->m_ifPlayers[m_playerId]->disappear();
         }
         stLoader::removeEntity();
         m_item = NULL;

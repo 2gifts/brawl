@@ -141,62 +141,6 @@ void scNetWatchBet::start() {
     muMenu::loadMenuSound();
 }
 
-s32 scNetWatchBet::exit() {
-    g_gfApplication->unkD0.startKeepScreen();
-    if (m_task != NULL) {
-        m_task->exit();
-        m_task = NULL;
-    }
-    if (m_root != NULL) {
-        m_root->exit();
-        m_root = NULL;
-    }
-    if (m_buf360 != NULL) {
-        gfHeapManager::free(m_buf360);
-        m_buf360 = NULL;
-    }
-    if (m_buf370 != NULL) {
-        gfHeapManager::free(m_buf370);
-        m_buf370 = NULL;
-    }
-    if (m_buf364 != NULL) {
-        gfHeapManager::free(m_buf364);
-        m_buf364 = NULL;
-    }
-    if (m_buf368 != NULL) {
-        gfHeapManager::free(m_buf368);
-        m_buf368 = NULL;
-    }
-    if (m_buf380 != NULL) {
-        gfHeapManager::free(m_buf380);
-        m_buf380 = NULL;
-    }
-    if (m_buf36C != NULL) {
-        gfHeapManager::free(m_buf36C);
-        m_buf36C = NULL;
-    }
-    if (m_buf374 != NULL) {
-        operator delete(m_buf374);
-        m_buf374 = NULL;
-    }
-    if (m_buf378 != NULL) {
-        operator delete(m_buf378);
-        m_buf378 = NULL;
-    }
-    if (m_buf384 != NULL) {
-        operator delete(m_buf384);
-        m_buf384 = NULL;
-    }
-    if (m_buf37C != NULL) {
-        operator delete(m_buf37C);
-        m_buf37C = NULL;
-    }
-    for (int i = 0; i < 10; i++) {
-        m_files[i].cancelRequest();
-    }
-    return 0;
-}
-
 #include <nw4r/g3d/g3d_resfile.h>
 // TODO: clean up, give variables real names
 namespace jj_BF1C {
@@ -423,3 +367,59 @@ s32 scNetWatchBet::process() {
     return 0;
 }
 #undef TASK_INT
+
+s32 scNetWatchBet::exit() {
+    g_gfApplication->unkD0.startKeepScreen();
+    if (m_task != NULL) {
+        m_task->exit();
+        m_task = NULL;
+    }
+    if (m_root != NULL) {
+        m_root->exit();
+        m_root = NULL;
+    }
+    if (m_buf360 != NULL) {
+        gfHeapManager::free(m_buf360);
+        m_buf360 = NULL;
+    }
+    if (m_buf370 != NULL) {
+        gfHeapManager::free(m_buf370);
+        m_buf370 = NULL;
+    }
+    if (m_buf364 != NULL) {
+        gfHeapManager::free(m_buf364);
+        m_buf364 = NULL;
+    }
+    if (m_buf368 != NULL) {
+        gfHeapManager::free(m_buf368);
+        m_buf368 = NULL;
+    }
+    if (m_buf380 != NULL) {
+        gfHeapManager::free(m_buf380);
+        m_buf380 = NULL;
+    }
+    if (m_buf36C != NULL) {
+        gfHeapManager::free(m_buf36C);
+        m_buf36C = NULL;
+    }
+    if (m_buf374 != NULL) {
+        operator delete(m_buf374);
+        m_buf374 = NULL;
+    }
+    if (m_buf378 != NULL) {
+        operator delete(m_buf378);
+        m_buf378 = NULL;
+    }
+    if (m_buf384 != NULL) {
+        operator delete(m_buf384);
+        m_buf384 = NULL;
+    }
+    if (m_buf37C != NULL) {
+        operator delete(m_buf37C);
+        m_buf37C = NULL;
+    }
+    for (int i = 0; i < 10; i++) {
+        m_files[i].cancelRequest();
+    }
+    return 0;
+}

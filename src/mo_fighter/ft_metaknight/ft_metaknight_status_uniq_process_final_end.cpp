@@ -9,10 +9,6 @@
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
 
-// TODO(link): the unit's .data/.bss/.rodata carves are in place (wave 8) and every section links byte-identical except
-// execFixPos at 99.92%: the original loads the attack flag word through r0 (`lwz r0; rlwinm r4,r0,0,23,16`) where ours
-// loads into r4 (`unk20_17 = 0`); moving the assignment around the other attack fields (5 positions) does not change it.
-
 void ftMetaknightStatusUniqProcessFinalEnd::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000011)) {
         moduleAccesser->getWorkManageModule().offFlag(0x22000011);
@@ -21,6 +17,10 @@ void ftMetaknightStatusUniqProcessFinalEnd::execFixPos(soModuleAccesser* moduleA
         attack.m_slipChance = 1.0f;
         attack.m_hitStopFrame = 1.0f;
         attack.m_hitStopDelay = 1.0f;
+        // MATCH-ONLY: the original clears two adjacent flag fields here, m_region and the unnamed bit after it (two
+        // clears load the flag word through r0, one clear loads it into r4). The shared header leaves that bit unnamed,
+        // so the second clear goes through unk20_17, which covers both.
+        attack.m_region = 0;
         attack.unk20_17 = 0;
         attack.m_power = data->m_power;
         attack.m_vector = data->m_vector;

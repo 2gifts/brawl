@@ -35,7 +35,6 @@
 // itManager::lotCreateItem (sora_melee, unnamed)
 extern "C" void fn_27_2AA7AC(itManager* manager, ItemKind kind, int lotId, Vec3f* pos, int a, int b, int c);
 // the stage that is played (sora_melee .bss)
-extern "C" Stage* lbl_27_bss_5668;
 // Matrix::setTrans (main, unnamed)
 extern "C" void fn_8003F03C(Matrix* mtx, float x, float y, float z);
 // HYPOTHESIS: makes a texture object of a texture resource, and sets the wrap mode of it (main, unnamed)
@@ -508,7 +507,7 @@ inline void grMarioPastBlockPosLite::makeItem(stMarioPastBlockDt* block) {
         break;
     }
     ItemKind kind;
-    kind.m_kind = static_cast<itKind>(*reinterpret_cast<int*>(reinterpret_cast<u8*>(lbl_27_bss_5668) + 0x44));
+    kind.m_kind = static_cast<itKind>(g_Stage->m_stageKind);
     kind.m_variation = 0;
     fn_27_2AA7AC(itManager::getInstance(), kind, lotId, &pos, -1, -1, -1);
 }

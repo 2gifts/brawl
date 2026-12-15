@@ -10,7 +10,7 @@ void G3DState_Invalidate(u32 flag);
 
 namespace {
 
-NW4R_LIB_VERSION(G3D, "Jun  8 2007", "11:16:25", "0x4199_60831");
+NW4R_LIB_VERSION(G3D, "Dec 11 2007", "12:58:57", "0x4199_60831");
 
 } // namespace
 

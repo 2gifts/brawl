@@ -89,6 +89,13 @@ bool FxReverbHi::SetParam(const ReverbHiParam& rParam) {
     return success;
 }
 
+// TODO: clean up, give variables real names
+namespace jj_801C07AC {
+extern "C" void* GetParam__Q34nw4r3snd10FxReverbHiCFv(void* self) {
+    return reinterpret_cast<u8*>(self) + 0x18;
+}
+}
+
 void FxReverbHi::UpdateBuffer(int channels, void** ppBuffer, u32 size,
                               SampleFormat format, f32 sampleRate,
                               OutputMode mode) {
@@ -108,11 +115,3 @@ void FxReverbHi::UpdateBuffer(int channels, void** ppBuffer, u32 size,
 
 } // namespace snd
 } // namespace nw4r
-
-// TODO: clean up, give variables real names
-namespace jj_801C07AC {
-extern "C" void* GetParam__Q34nw4r3snd10FxReverbHiCFv(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x18;
-}
-}
-

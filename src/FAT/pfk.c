@@ -5,12 +5,6 @@
 #include <FAT/pf2.h>
 
 // pfk diagnostics
-extern char lbl_804930A0[0x2D];
-extern char lbl_804930D0[0x23];
-extern char lbl_804930F4[0x32];
-extern char lbl_80493128[0x32];
-extern char lbl_8049315C[0x2F];
-extern char lbl_8049318C[0x33];
 
 // Function bodies below are derived from https://github.com/jj-link/brawl, where each
 // one was matched in a translation unit of its own.
@@ -20,12 +14,12 @@ int fn_803EC27C(u32* context) {
     OSThread* thread;
 
     if (context == NULL) {
-        OSReport(lbl_804930A0);
+        OSReport("prfile2:ERR pfk_get_task_id() invalid param\n");
         return -2;
     }
     thread = OSGetCurrentThread();
     if (thread == NULL) {
-        OSReport(lbl_804930D0);
+        OSReport("INFO failed to OSGetCurrentThread\n");
         *context = 0;
         return -3;
     }
@@ -39,7 +33,7 @@ s32 fn_803EC2F8(PFK_SEMAPHORE_INFO* info) {
     OSSemaphore* sem;
 
     if (info == NULL || (sem = info->sem) == NULL || info->initial > info->max) {
-        OSReport(lbl_804930F4);
+        OSReport("prfile2:ERR pfk_create_semaphore() Invalid Param\n");
         return 0;
     }
     OSInitSemaphore(sem, info->max);
@@ -54,7 +48,7 @@ s32 fn_803EC2F8(PFK_SEMAPHORE_INFO* info) {
 // TODO: clean up, give variables real names
 int fn_803EC394(s32 resource) {
     if (resource == 0) {
-        OSReport(lbl_80493128);
+        OSReport("prfile2:ERR pfk_delete_semaphore() Invalid Param\n");
         return -2;
     }
     return 0;
@@ -63,7 +57,7 @@ int fn_803EC394(s32 resource) {
 // TODO: clean up, give variables real names
 int fn_803EC3D4(s32 resource) {
     if (resource == 0) {
-        OSReport(lbl_8049315C);
+        OSReport("prfile2:ERR pfk_get_semaphore() Invalid Param\n");
         return -2;
     }
     OSWaitSemaphore((OSSemaphore*)resource);
@@ -73,7 +67,7 @@ int fn_803EC3D4(s32 resource) {
 // TODO: clean up, give variables real names
 int fn_803EC418(s32 resource) {
     if (resource == 0) {
-        OSReport(lbl_8049318C);
+        OSReport("prfile2:ERR pfk_release_semaphore() Invalid Param\n");
         return -2;
     }
     OSSignalSemaphore((OSSemaphore*)resource);

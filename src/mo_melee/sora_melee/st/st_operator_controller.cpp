@@ -13,29 +13,6 @@ stOperatorController::~stOperatorController() { }
 
 void stOperatorController::processBegin() { }
 
-void stOperatorController::stopController() {
-    ipSwitch::getInstance()->stopPadRec();
-    ipSwitch::getInstance()->stopPadPlay();
-}
-
-void stOperatorController::setMeleeProcessCounter(u16 count) {
-    ipSwitch::getInstance()->m_keyRecorder->setMeleeInitialProcessCount(count);
-}
-
-u16 stOperatorController::getMeleeProcessCounter() {
-    return ipSwitch::getInstance()->m_keyRecorder->getMeleeInitialProcessCount();
-}
-
-bool stOperatorController::isPlaying() {
-    bool isPlaying = true;
-    if (ipSwitch::getInstance()->m_keyRecorder->m_mode != ipKeyRecorder::Playing &&
-        !ipSwitch::getInstance()->m_flags.unk7)
-    {
-        isPlaying = false;
-    }
-    return isPlaying;
-}
-
 void stOperatorController::startController() {
     stSetBottonConfig(g_GameGlobal->m_modeMelee);
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
@@ -88,6 +65,11 @@ void stOperatorController::startController() {
     }
 }
 
+void stOperatorController::stopController() {
+    ipSwitch::getInstance()->stopPadRec();
+    ipSwitch::getInstance()->stopPadPlay();
+}
+
 void stOperatorController::setControllerSource() {
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
     bool isHomerunVersus = false;
@@ -132,4 +114,22 @@ void stOperatorController::setControllerSource() {
             ipSwitch::getInstance()->startPadRec(chunk);
         }
     }
+}
+
+void stOperatorController::setMeleeProcessCounter(u16 count) {
+    ipSwitch::getInstance()->m_keyRecorder->setMeleeInitialProcessCount(count);
+}
+
+u16 stOperatorController::getMeleeProcessCounter() {
+    return ipSwitch::getInstance()->m_keyRecorder->getMeleeInitialProcessCount();
+}
+
+bool stOperatorController::isPlaying() {
+    bool isPlaying = true;
+    if (ipSwitch::getInstance()->m_keyRecorder->m_mode != ipKeyRecorder::Playing &&
+        !ipSwitch::getInstance()->m_flags.unk7)
+    {
+        isPlaying = false;
+    }
+    return isPlaying;
 }

@@ -107,9 +107,8 @@ void gfTaskScheduler::updateStatusPre() {
 void gfTaskScheduler::process(bool p1) {
     UnkTaskRequest* req;
     u32 count;
-    s32 k;
+    gfTask** list;
     s32 i;
-    gfTask* task;
     updateStatusPre();
     unk0_1 = 1;
     // loop over ProcessTypes?
@@ -118,7 +117,7 @@ void gfTaskScheduler::process(bool p1) {
         // UBFIX: logic depends on shift overflow?
         if (!unk8 || !(1 << i)) {
             // loop over task priority levels?
-            gfTask** list = unk14;
+            list = unk14;
             for (s32 j = 0; j < unk14Size; j++, list++) {
                 gfTask* curr = *list;
                 unk6 = j;
@@ -157,8 +156,8 @@ void gfTaskScheduler::process(bool p1) {
     count = m_numPendingPrioUpdates;
     if (count) {
         req = m_pendingPrioUpdates;
-        for (k = 0; k < count; req++, k++) {
-            task = getTaskById(req->m_category, req->m_taskId);
+        for (s32 k = 0; k < count; req++, k++) {
+            gfTask* task = getTaskById(req->m_category, req->m_taskId);
             if (task) {
                 if (!task->unk2C_b0) {
                     req->m_task->unk30 = req->m_priority;

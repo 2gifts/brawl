@@ -58,8 +58,8 @@ muAdvNameTask::muAdvNameTask()
     : gfTask("muAdvName", Category_Menu, 0xF, 8, true), m_choice(0), m_wait(0), m_pad0(0), m_is2P(false), m_resFile(static_cast<void*>(NULL)),
       m_unk164(0), m_step(Step_Load), m_stepPrev(Step_Count) {
     m_started = false;
-    m_unk351 = false;
     m_resFile = nw4r::g3d::ResFile(static_cast<void*>(NULL));
+    m_unk351 = false;
     m_unk164 = 0;
     m_msg = NULL;
     m_objects[0] = NULL;

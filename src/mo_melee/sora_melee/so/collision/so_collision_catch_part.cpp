@@ -1,29 +1,17 @@
+// BYTES: both position scales (fn_27_4AEBC, fn_27_4AFE4) take the fresh-register Vec3fScale whose registers are allocated
+// z first. MT_VEC3F_SCALE_Z_FIRST (include/mt/mt_vector.h, landing L12/scale_z_first) selects that order; until the
+// landing is applied the scales come out in the default fresh order and the two functions differ in register names only.
+#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_SCALE_Z_FIRST
+#define MT_VEC3F_IMPLICIT_ASSIGN // the catch offset copies move the components as words
 #include <so/collision/so_collision_shield_part.h>
 #include <so/collision/templates/so_collision_catch_part.h>
 
-void soCollisionCatchPart::reset() {
-    unk0 = 0;
-}
-
-void soCollisionCatchPart::set(const soCollisionCatchData* data, soCollisionShieldPartUnit* unit) {
-    m_data.m_offset0 = data->m_offset0;
-    m_data.m_offset1 = data->m_offset1;
-    m_data.m_offset2 = data->m_offset2;
-    m_data.m_size = data->m_size;
-    m_data.unk10 = data->unk10;
-    m_data.unk14 = data->unk14;
-    unk0 = 1;
-    clTarget& target0 = m_targets.at(0);
-    target0.m_4 = 2;
-    clTarget& target1 = m_targets.at(1);
-    target1.m_4 = (m_data.unk10 >> 4) & 0x3FF;
-    clTarget& target2 = m_targets.at(2);
-    target2.m_4 = (m_data.unk10 >> 1) & 7;
-    clTarget& target3 = m_targets.at(3);
-    target3.m_4 = m_data.unk14_0;
-    clTarget& target4 = m_targets.at(4);
-    target4.m_4 = 1;
-    unit->m_targetArray = &m_targets;
+class soModelModule;
+class newCollision;
+namespace soCollisionUtil {
+    void renewCollision(soModelModule* model, newCollision* collision, int shape, u32 nodeId, const Vec3f* offset0,
+                        const Vec3f* offset1);
 }
 
 // TODO: clean up, give variables real names
@@ -96,6 +84,70 @@ extern "C" void* __dt__20soCollisionCatchPartFv(char* self, int flag) {
     }
     return self;
 }
+}
+
+void soCollisionCatchPart::reset() {
+    unk0 = 0;
+}
+
+void soCollisionCatchPart::set(const soCollisionCatchData* data, soCollisionShieldPartUnit* unit) {
+    m_data.m_offset0 = data->m_offset0;
+    m_data.m_offset1 = data->m_offset1;
+    m_data.m_offset2 = data->m_offset2;
+    m_data.m_size = data->m_size;
+    m_data.unk10 = data->unk10;
+    m_data.unk14 = data->unk14;
+    unk0 = 1;
+    clTarget& target0 = m_targets.at(0);
+    target0.m_4 = 2;
+    clTarget& target1 = m_targets.at(1);
+    target1.m_4 = (m_data.unk10 >> 4) & 0x3FF;
+    clTarget& target2 = m_targets.at(2);
+    target2.m_4 = (m_data.unk10 >> 1) & 7;
+    clTarget& target3 = m_targets.at(3);
+    target3.m_4 = m_data.unk14_0;
+    clTarget& target4 = m_targets.at(4);
+    target4.m_4 = 1;
+    unit->m_targetArray = &m_targets;
+}
+
+// BYTES: the offset words are copied as words (MT_VEC3F_IMPLICIT_ASSIGN) out of the data's u32 view, as the original does.
+// HYPOTHESIS: names (the linker map leaves these two unnamed). Same shape as soCollisionSearchPart::update and
+// initPos: the part places its shape either at explicit start/end positions or at the model node plus the offset.
+extern "C" bool fn_27_4AEBC(soCollisionCatchPart* part, soModuleAccesser* moduleAccesser, soCollisionShieldPartUnit* unit,
+                            Vec3f* startPos, Vec3f* endPos, float scale) {
+    if (part->unk0 != 0) {
+        float size = part->m_data.m_size;
+        if (!part->m_data.unk14_5 && !part->m_data.unk14_4) {
+            size *= scale;
+        }
+        if (startPos != NULL) {
+            fn_27_55BB8(unit, part->m_data.unk14_5, part->unk0 == 1, startPos, endPos, size);
+        } else {
+            Vec3f offset = *reinterpret_cast<const Vec3f*>(&part->m_data.m_offset0);
+            if (!part->m_data.unk14_5 && !part->m_data.unk14_4) {
+                Vec3fScale(&offset, &offset, scale);
+            }
+            soCollisionUtil::updateCollision(moduleAccesser, unit, part->m_data.unk14_5, part->unk0 == 1, part->m_data.m_nodeIndex,
+                                             &offset, NULL, 0, true, size, 1.0f);
+        }
+        unit->m_isUpdated = true;
+        part->unk0 = 2;
+        return true;
+    }
+    return false;
+}
+
+extern "C" bool fn_27_4AFE4(soCollisionCatchPart* part, soModelModule* modelModule, newCollision* collision, float scale) {
+    if (part->unk0 != 0) {
+        Vec3f offset = *reinterpret_cast<const Vec3f*>(&part->m_data.m_offset0);
+        if (!part->m_data.unk14_5 && !part->m_data.unk14_4) {
+            Vec3fScale(&offset, &offset, 1.0f / scale);
+        }
+        soCollisionUtil::renewCollision(modelModule, collision, part->m_data.unk14_5, part->m_data.m_nodeIndex, &offset, NULL);
+        return true;
+    }
+    return false;
 }
 
 // TODO: clean up, give variables real names

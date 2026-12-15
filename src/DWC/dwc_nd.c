@@ -329,14 +329,14 @@ int DWCi_NdSetAttr(const char* attr0, const char* attr1, const char* attr2) {
 }
 
 // TODO: clean up, give variables real names
-// HYPOTHESIS: the map names the target at this address DWCi_Auth_AbortAuthentication; the call passes three arguments.
-extern void DWCi_Auth_AbortAuthentication(int, void *, void *);
+// HYPOTHESIS: the target is the three-argument wrapper of DWCi_Auth_StartAuthentication at this address.
+extern void fn_80352260(int, void *, void *);
 void* DWC_Alloc(int, unsigned long);
 
 // TODO: clean up, give variables real names
 void fn_8035874C(int arg0, int arg1) {
     lbl_805A1030[0] = (void*)arg1;
-    DWCi_Auth_AbortAuthentication(arg0, (void*)DWC_Alloc, (void*)DWC_Free);
+    fn_80352260(arg0, (void*)DWC_Alloc, (void*)DWC_Free);
 }
 
 // TODO: clean up, give variables real names

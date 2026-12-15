@@ -21,11 +21,6 @@
 
 #include <st_dxzebes/st_dxzebes.h>
 
-// Unnamed helpers of other modules the stage calls directly.
-// efScreen: ends a fill requested with requestFill (HYPOTHESIS: fades it out over `frames`).
-// Stage: HYPOTHESIS: true while the stage is the active one (not the one used for the menu preview).
-extern "C" int fn_27_2249E0(Stage* stage);
-
 // The frames the acid stays at one level before it moves to the next one (see grZebesWaterProc): the base, a spare,
 // the random extra and the height the level is around. A line of zeros ends the table. HYPOTHESIS: names follow their
 // use in grZebesWaterInit.
@@ -312,7 +307,7 @@ void stDxZebes::createObj() {
     Vec3f platformPos(10.7f, 10.7f, -150.0f);
     m_cameraFloor = platformPos.m_x;
     ZEBES_GROUND(0xF)->setPos(&platformPos);
-    if (fn_27_2249E0(this) == 0) {
+    if (!isPokemonTrainer()) {
         ZEBES_GROUND(0xF)->endEntity();
     }
     initCameraParam();
@@ -396,19 +391,18 @@ void stDxZebes::update(float deltaFrame) {
 
     // The cells follow their ground models; a cell that was hit pops.
     for (int i = 0; i < 20; i++) {
-        stDxZebesCell* cell = &m_cells[i];
         Vec3f scale;
         Vec3f pos;
-        pos.m_x = cell->m_x;
-        pos.m_y = cell->m_y;
+        pos.m_x = m_cells[i].m_x;
+        pos.m_y = m_cells[i].m_y;
         pos.m_z = 0.0f;
-        float size = 0.85f * cell->m_size;
+        float size = 0.85f * m_cells[i].m_size;
         scale.m_x = size;
         scale.m_y = size;
         scale.m_z = size;
-        cell->m_ground->setScale(&scale);
-        cell->m_ground->setPos(&pos);
-        if (cell->m_ground->isHit() == 1 && cell->m_state == 1 && i != 0 && i != 6) {
+        m_cells[i].m_ground->setScale(&scale);
+        m_cells[i].m_ground->setPos(&pos);
+        if (m_cells[i].m_ground->isHit() == 1 && m_cells[i].m_state == 1 && i != 0 && i != 6) {
             m_cells[i].m_state = 2;
             m_cellDelay = 120;
             m_cells[i].m_targetSize = 0.001f;
@@ -418,17 +412,18 @@ void stDxZebes::update(float deltaFrame) {
     }
 
     // The shafts take the damage the grounds were hit with.
-    for (int i = 0; i < 2; i++) {
+    for (u32 i = 0; i < 2; i++) {
         if (ZEBES_GROUND(0xC + i)->isHit()) {
             u8* hitInfo = *reinterpret_cast<u8**>(reinterpret_cast<u8*>(ZEBES_GROUND(0xC + i)) + 0x160);
-            float hitX = *reinterpret_cast<float*>(hitInfo + 0x30);
-            float hitY = *reinterpret_cast<float*>(hitInfo + 0x34);
+            Vec2f hitSpeed;
+            hitSpeed.m_x = *reinterpret_cast<float*>(hitInfo + 0x30);
+            hitSpeed.m_y = *reinterpret_cast<float*>(hitInfo + 0x34);
             u8* hitInfo2 = *reinterpret_cast<u8**>(reinterpret_cast<u8*>(ZEBES_GROUND(0xC + i)) + 0x160);
             m_shaft[i].m_strength += *reinterpret_cast<float*>(hitInfo2 + 0x28);
-            if (hitX > 0.0f) {
-                m_shaft[i].m_velocity = 0.5f + hitX;
+            if (hitSpeed.m_x > 0.0f) {
+                m_shaft[i].m_velocity = 0.5f + hitSpeed.m_x;
             } else {
-                m_shaft[i].m_velocity = -0.5f + hitX;
+                m_shaft[i].m_velocity = -0.5f + hitSpeed.m_x;
             }
         }
     }
@@ -460,7 +455,7 @@ void stDxZebes::update(float deltaFrame) {
     }
     CameraController::getInstance()->setCameraRange(&range);
 
-    if (fn_27_2249E0(this) == 1) {
+    if (isPokemonTrainer() == true) {
         if (getAcidHeight() > m_cameraFloor - 30.0f) {
             m_cameraFloor = 30.0f + getAcidHeight();
         } else {
@@ -624,16 +619,15 @@ bool stDxZebes::grZebesCellUpdate() {
 
     // The chain: every link is pulled towards its neighbours.
     for (int i = 0; i < 7; i++) {
-        stDxZebesCell* cell = &m_cells[i];
-        if (cell->m_state == 1 || cell->m_state == 4) {
+        if (m_cells[i].m_state == 1 || m_cells[i].m_state == 4) {
             int links = 0;
             if (i != 0 && i != 6) {
                 float pullX = 0.0f;
                 float pullY = 0.0f;
                 stDxZebesCell* previous = &m_cells[i - 1];
                 if (previous->m_state != 0) {
-                    float dx = previous->m_x - cell->m_x;
-                    float dy = previous->m_y - cell->m_y;
+                    float dx = previous->m_x - m_cells[i].m_x;
+                    float dy = previous->m_y - m_cells[i].m_y;
                     float distance = mtSqrtf(dx * dx + dy * dy);
                     if (distance > 3.5f) {
                         float directionX = dx / distance;
@@ -649,8 +643,8 @@ bool stDxZebes::grZebesCellUpdate() {
                 }
                 stDxZebesCell* next = &m_cells[i + 1];
                 if (next->m_state != 0) {
-                    float dx = next->m_x - cell->m_x;
-                    float dy = next->m_y - cell->m_y;
+                    float dx = next->m_x - m_cells[i].m_x;
+                    float dy = next->m_y - m_cells[i].m_y;
                     float distance = mtSqrtf(dx * dx + dy * dy);
                     if (distance > 3.5f) {
                         float directionX = dx / distance;
@@ -664,11 +658,11 @@ bool stDxZebes::grZebesCellUpdate() {
                     }
                     links++;
                 }
-                cell->m_x += pullX;
-                cell->m_y += pullY;
-                if (cell->m_state != 4 && links != 2) {
-                    cell->m_state = 3;
-                    cell->m_timer = randi(60) + 10;
+                m_cells[i].m_x += pullX;
+                m_cells[i].m_y += pullY;
+                if (m_cells[i].m_state != 4 && links != 2) {
+                    m_cells[i].m_state = 3;
+                    m_cells[i].m_timer = randi(60) + 10;
                 }
             }
         }
@@ -730,46 +724,45 @@ bool stDxZebes::grZebesCellUpdate() {
 
     // Move the cells, keep them inside the box and slow them down.
     for (int i = 0; i < 20; i++) {
-        stDxZebesCell* cell = &m_cells[i];
-        if (cell->m_state != 0) {
+        if (m_cells[i].m_state != 0) {
             if (i == 0) {
-                cell->m_velX = 0.0f;
-                cell->m_velY = 0.0f;
-                cell->m_x = m_bounds[2].m_x;
-                cell->m_y = m_bounds[2].m_y;
+                m_cells[i].m_velX = 0.0f;
+                m_cells[i].m_velY = 0.0f;
+                m_cells[i].m_x = m_bounds[2].m_x;
+                m_cells[i].m_y = m_bounds[2].m_y;
             } else if (i == 6) {
-                cell->m_velX = 0.0f;
-                cell->m_velY = 0.0f;
-                cell->m_x = m_bounds[3].m_x;
-                cell->m_y = m_bounds[3].m_y;
+                m_cells[i].m_velX = 0.0f;
+                m_cells[i].m_velY = 0.0f;
+                m_cells[i].m_x = m_bounds[3].m_x;
+                m_cells[i].m_y = m_bounds[3].m_y;
             } else {
-                float newY = cell->m_y + cell->m_velY;
-                float newX = cell->m_x + cell->m_velX;
+                float newY = m_cells[i].m_y + m_cells[i].m_velY;
+                float newX = m_cells[i].m_x + m_cells[i].m_velX;
                 if (newY < m_bounds[0].m_y && newX < m_bounds[0].m_x) {
-                    if (cell->m_y >= m_bounds[0].m_y) {
+                    if (m_cells[i].m_y >= m_bounds[0].m_y) {
                         newY = m_bounds[0].m_y;
-                    } else if (cell->m_x >= m_bounds[0].m_x) {
+                    } else if (m_cells[i].m_x >= m_bounds[0].m_x) {
                         newX = m_bounds[0].m_x;
                     }
                 }
                 if (newY < m_bounds[1].m_y && newX > m_bounds[1].m_x) {
-                    if (cell->m_y >= m_bounds[1].m_y) {
+                    if (m_cells[i].m_y >= m_bounds[1].m_y) {
                         newY = m_bounds[1].m_y;
-                    } else if (cell->m_x <= m_bounds[1].m_x) {
+                    } else if (m_cells[i].m_x <= m_bounds[1].m_x) {
                         newX = m_bounds[1].m_x;
                     }
                 }
-                cell->m_x = newX;
-                cell->m_y = newY;
-                if (cell->m_velX > 1.2f) {
-                    cell->m_velX = 1.2f;
-                } else if (cell->m_velX < -1.2f) {
-                    cell->m_velX = -1.2f;
+                m_cells[i].m_x = newX;
+                m_cells[i].m_y = newY;
+                if (m_cells[i].m_velX > 1.2f) {
+                    m_cells[i].m_velX = 1.2f;
+                } else if (m_cells[i].m_velX < -1.2f) {
+                    m_cells[i].m_velX = -1.2f;
                 }
-                if (cell->m_velY > 1.2f) {
-                    cell->m_velY = 1.2f;
-                } else if (cell->m_velY < -1.2f) {
-                    cell->m_velY = -1.2f;
+                if (m_cells[i].m_velY > 1.2f) {
+                    m_cells[i].m_velY = 1.2f;
+                } else if (m_cells[i].m_velY < -1.2f) {
+                    m_cells[i].m_velY = -1.2f;
                 }
             }
         }
@@ -1207,10 +1200,9 @@ void stDxZebes::grZebesMapProc() {
             top[i] = -9999.0f;
         }
         for (int i = 0; i < 20; i++) {
-            stDxZebesCell* cell = &m_cells[i];
-            if (cell->m_state == 1) {
-                float relative = cell->m_x - m_bounds[0].m_x;
-                float surface = cell->m_y + 1.8f * cell->m_size;
+            if (m_cells[i].m_state == 1) {
+                float relative = m_cells[i].m_x - m_bounds[0].m_x;
+                float surface = m_cells[i].m_y + 1.8f * m_cells[i].m_size;
                 float lower = relative - 0.9f;
                 float upper = 0.9f + relative;
                 int bucket = (int)(0.5f + lower / cellWidth);
@@ -1303,9 +1295,10 @@ int stDxZebes::grWEUpdate(float height, stDxZebesAcidLine* line, Vec3f* offset) 
         source += 2;
         destination += 2;
     }
-    for (int i = 0; i < line->m_count; i++) {
-        Vec3f* a = &line->m_points[i * 2];
-        Vec3f* b = &line->m_points[i * 2 + 1];
+    Vec3f* points = line->m_points;
+    for (int i = 0; i < line->m_count; i++, points += 2) {
+        Vec3f* a = &points[0];
+        Vec3f* b = &points[1];
         if (!((a->m_y > height && b->m_y > height) || (a->m_y < height && b->m_y < height))) {
             Vec3f pos;
             float delta = b->m_y - a->m_y;

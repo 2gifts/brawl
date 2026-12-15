@@ -24,7 +24,6 @@
 // cmSetQuakeScale (main, unnamed)
 extern "C" void fn_8009E090(float scale);
 // the stage that is played (sora_melee .bss)
-extern "C" Stage* lbl_27_bss_5668;
 
 // A row of the table of the events (the file of the stage).
 struct stNorfairEventRow {
@@ -757,7 +756,7 @@ void stNorfair::updateEvent(float deltaFrame) {
                     dropPos.m_y = m_posZone[m_zoneIndex].m_y + 10.0f;
                     dropPos.m_z = m_posZone[m_zoneIndex].m_z;
                     ItemKind kind;
-                    kind.m_kind = static_cast<itKind>(*reinterpret_cast<int*>(reinterpret_cast<u8*>(lbl_27_bss_5668) + 0x44));
+                    kind.m_kind = static_cast<itKind>(g_Stage->m_stageKind);
                     kind.m_variation = 0;
                     itManager::getInstance()->lotCreateItem(reinterpret_cast<itGenSheetKind&>(kind), static_cast<itGenId>(1), &dropPos, -1, -1, static_cast<itKind>(-1));
                 }

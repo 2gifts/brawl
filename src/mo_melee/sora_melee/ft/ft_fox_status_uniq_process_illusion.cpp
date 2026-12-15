@@ -14,7 +14,6 @@ void ftKineticEnergyDisableAndClear(int index, soModuleAccesser* moduleAccesser)
 ftFoxStatusUniqProcessIllusion g_ftFoxStatusUniqProcessIllusion;
 
 void ftFoxStatusUniqProcessIllusion::initStatus(soModuleAccesser* moduleAccesser) { }
-void ftFoxStatusUniqProcessIllusion::exitStatus(soModuleAccesser* moduleAccesser, int) { }
 
 // Sets the kinetic energies up for the phase the animation just entered.
 void ftFoxStatusUniqProcessIllusion::stepChanged(soModuleAccesser* moduleAccesser) {
@@ -111,3 +110,5 @@ void ftFoxStatusUniqProcessIllusion::execStatus(soModuleAccesser* moduleAccesser
         break;
     }
 }
+
+void ftFoxStatusUniqProcessIllusion::exitStatus(soModuleAccesser* moduleAccesser, int) { }

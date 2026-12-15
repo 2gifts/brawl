@@ -75,8 +75,6 @@ extern SBServer lbl_805A1128;
 // the shared reference string table (g_SBRefStrList)
 extern HashTable lbl_805A1120;
 
-// the availability result (__GSIACResult)
-extern int lbl_805A1048;
 
 
 int FIFORemove(SBServerFIFO* fifo, SBServer server);                              // FIFORemove

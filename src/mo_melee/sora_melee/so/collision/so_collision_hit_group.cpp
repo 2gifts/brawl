@@ -1,5 +1,7 @@
 #include <so/collision/so_collision_hit_group.h>
 #include <so/collision/so_collision_hit_part.h>
+#include <so/collision/so_collision_shield_part.h>
+#include <so/model/so_model_module_simple.h>
 #include <types.h>
 
 soCollisionHitGroup::soCollisionHitGroup() {
@@ -361,6 +363,72 @@ struct A { char pad[4]; short off; };
 extern "C" unsigned int fn_27_42348(const A* a, const B* b, int i) {
     return b->get(a->off + i).b;
 }
+}
+
+// HYPOTHESIS: name and parameters (the linker map leaves this one unnamed). It is the group's per-frame update: it
+// stores the pose, re-initialises the logs and updates every part. The fourth argument is the model module, which
+// the part updates take where their declaration says soModuleAccesser; the collision primitive goes where it says
+// soCollisionShieldPartUnit (HYPOTHESIS: both declarations are loose, as in soCollisionHitGroup::reset above).
+void soCollisionUpdateGroupSituation(soCollision* collision, float posX, float posY, u32 groupIndex, u8 situation);
+
+// HYPOTHESIS: the larger of the whole-group status and the global status (fn_27_428E0 below is the same body).
+static inline int soCollisionHitGroupTotalStatus(soCollisionHitGroup* group) {
+    int total = 0;
+    int whole = group->m_whole;
+    if (whole > total) {
+        total = whole;
+    }
+    int global = group->m_global;
+    if (global > total) {
+        total = global;
+    }
+    return total;
+}
+
+extern "C" bool fn_27_4238C(soCollisionHitGroup* group, soCollision* collision, soArray<soCollisionHitPart>* parts,
+                            soModelModule* modelModule, float posX, float scale, float lr, SituationKind situationKind) {
+    group->m_posX = posX;
+    group->m_scale = scale;
+    group->m_situationKind = situationKind;
+    group->m_lr = lr;
+    if (group->m_index != -1) {
+        int status = soCollisionHitGroupTotalStatus(group);
+        collision->initLog(group->m_index);
+        if (status != 3) {
+            soCollision::Situation situation = soCollision::getSituation(group->m_situationKind);
+            bool updated = false;
+            if (group->m_partSize > 1) {
+                u32 nodes[200];
+                int numNodes = 0;
+                u32* node = nodes;
+                for (int i = 0; i < group->m_partSize; i++) {
+                    u32 nodeIndex = parts->at(group->m_partStart + i).getNodeIndex();
+                    if (nodeIndex != 0xFFFFFFFF) {
+                        *node++ = nodeIndex;
+                        numNodes++;
+                    }
+                }
+                if (numNodes > 0) {
+                    modelModule->setUpMtx(nodes, numNodes);
+                }
+            }
+            for (int i = 0; i < group->m_partSize; i++) {
+                soCollisionHitPart& part = parts->at(group->m_partStart + i);
+                if (part.update(reinterpret_cast<soModuleAccesser*>(modelModule), reinterpret_cast<soCollisionShieldPartUnit*>(collision->getCollision(i, group->m_index)), status, situation,
+                                group->m_globalOffset, group->m_multiSituation, group->m_scale) == true) {
+                    updated = true;
+                }
+            }
+            soCollisionUpdateGroupSituation(collision, group->m_posX, lr, group->m_index, status == 1);
+            return updated;
+        }
+    }
+    return false;
+}
+
+// HYPOTHESIS: name (the linker map leaves it unnamed); soCollisionHitModuleImpl::getTotalStatus returns it.
+extern "C" int fn_27_428E0(soCollisionHitGroup* group) {
+    return soCollisionHitGroupTotalStatus(group);
 }
 
 // TODO: clean up, give variables real names

@@ -183,21 +183,22 @@ void grJungleS::updateShake(float deltaFrame) {
     if (m_shakeTimer <= 0.0f) {
         m_shakeTimer = 0.0f;
     }
-    if (m_shakeTimer <= 0.0f) {
+    if (m_shakeTimer > 0.0f) {
+        float phase = static_cast<float>(static_cast<u32>(m_shakeTimer) % 3);
+        if (phase == 0.0f) {
+            float sine;
+            float cosine;
+            float angle = 90.0f; // BYTES: the original multiplies the degrees by 0.017453292f at run time (a literal product folds)
+            mtSinCosf(angle * 0.017453292f, &sine, &cosine);
+            float scale = 0.8f * randf() + 0.5f;
+            m_shake.m_x = scale * cosine;
+            m_shake.m_y = scale * sine;
+            m_shake.m_z = 0.0f;
+        }
+    } else {
         m_shake.m_x = 0.0f;
         m_shake.m_y = 0.0f;
         m_shake.m_z = 0.0f;
-    } else {
-        u32 remainder = static_cast<u32>(m_shakeTimer) % 3;
-        if (static_cast<float>(remainder) == 0.0f) {
-            float sine;
-            float cosine;
-            mtSinCosf(90.0f * 0.017453292f, &sine, &cosine);
-            float scale = 0.8f * randf() + 0.5f;
-            m_shake.m_x = scale * cosine;
-            m_shake.m_z = 0.0f;
-            m_shake.m_y = scale * sine;
-        }
     }
 }
 

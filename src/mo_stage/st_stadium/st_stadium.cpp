@@ -1099,9 +1099,11 @@ void stStadium::updateVisionScreenPos() {
         float height = screenB.m_y - screenA.m_y;
         width = psMax(width, 0.08f);
         height = psMax(height, 0.08f);
-        float aspect = 1.0f;
+        float aspect;
         if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
             aspect = 4.0f / 3.0f;
+        } else {
+            aspect = 1.0f;
         }
         if (width / height > 11.0f / 7.0f) {
             height = width * aspect / (11.0f / 7.0f);

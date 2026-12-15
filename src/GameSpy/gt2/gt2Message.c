@@ -1164,13 +1164,8 @@ GT2Bool gti2ReceiveMessages(GT2Socket socket)
     int addressLen;
 
 // avoid overflowing stack
-#if defined(VERSION_R4QK01)
-    static char buffer[GTI2_STACK_RECV_BUFFER_SIZE] POST_ALIGN(32);
-#elif (GTI2_STACK_RECV_BUFFER_SIZE > 1600)
-    static char buffer[GTI2_STACK_RECV_BUFFER_SIZE];
-#else
-    char buffer[GTI2_STACK_RECV_BUFFER_SIZE];
-#endif
+// BYTES: the original receives into a 4096-byte static buffer aligned to 32 (the SDK's VERSION_R4QK01 branch), while the rest of this file follows the default branch.
+    static char buffer[4096] __attribute__((aligned(32)));
 
 #ifdef GSI_ADHOC
     if (socket->protocolType == GTI2AdHocProtocol)

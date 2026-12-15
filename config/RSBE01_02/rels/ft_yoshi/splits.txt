@@ -145,6 +145,8 @@ mo_fighter/ft_yoshi/ft_yoshi_kinetic_transactor.cpp:
 mo_fighter/ft_yoshi/wn_yoshi_star.cpp:
 	.text       start:0x00015174 end:0x00017974
 	.rodata     start:0x00000128 end:0x00000138
+	.data       start:0x00008640 end:0x00008F50
+	.bss        start:0x00000460 end:0x00000508
 
 mo_fighter/ft_yoshi/wn_yoshi_wing.cpp:
 	.text       start:0x00017974 end:0x00019A88

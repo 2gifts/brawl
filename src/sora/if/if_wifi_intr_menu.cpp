@@ -91,7 +91,7 @@ struct State {
 };
 extern "C" void fn_800B9984(void*);
 extern "C" int fn_800BA3D8(void*);
-extern "C" void fn_800B5854(void*, int, int, int, int);
+extern "C" void changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
 extern "C" const unsigned char lbl_805A2700[8];
 extern "C" unsigned int lbl_804090E0[];
 
@@ -144,7 +144,7 @@ extern "C" int fn_800FBFDC(State* self) {
   } else if (flags & 8) next = old - 1;
   if (next != old) {
    self->selection = next;
-   fn_800B5854(self->object, next, 16, 1, 0);
+   changeAnimN__8MuObjectFiUlbb(self->object, next, 16, 1, 0);
    g_sndSystem->playSE((SndID)0, -1, 0, 0, -1);
   }
  }

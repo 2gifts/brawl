@@ -6,7 +6,6 @@
 #define FT_REL_LINK_EXTERN
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
-#define MT_VEC2F_ASSIGN_NOINLINE
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/kirby/wn_kirby_starmissile.h>
 #include <wn/wn_activate_desc.h>
@@ -225,6 +224,17 @@ void wnKirbyStarmissileStatusUniqProcess::execStop(soModuleAccesser* moduleAcces
 }
 
 // TODO(match): 93%; still differs from the original in register allocation.
+// HYPOTHESIS: the bounce reflects the speed through two inline levels (the frame lists the reflection's temporaries
+// below the others, as MWCC does for a twice-inlined body; Lucas's PK Thunder flight has the same shape).
+static inline void reflectVec(Vec2f& out, const Vec2f& v, const Vec2f& n) {
+    float dot = n.m_x * v.m_x + n.m_y * v.m_y;
+    out = v - n * 2.0f * dot;
+}
+
+static inline void reflectSpeed(Vec2f& speed, const Vec2f& n) {
+    reflectVec(speed, speed, n);
+}
+
 void wnKirbyStarmissileStatusUniqProcess::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().getInt(0x20000001) != 2) {
         int power = moduleAccesser->getWorkManageModule().getInt(0x20000000);
@@ -239,10 +249,11 @@ void wnKirbyStarmissileStatusUniqProcess::execFixPos(soModuleAccesser* moduleAcc
         Vec2f speed = prevSpeed;
         Vec2f normal = moduleAccesser->getGroundModule().getTouchNormal(0xff, 0);
         if (normal.length()) {
-            float dot = normal.m_x * speed.m_x + normal.m_y * speed.m_y;
-            speed = speed - normal * 2.0f * dot;
+            reflectSpeed(speed, normal);
             wnKineticEnergyNormal& energy = dynamic_cast<wnKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(0));
-            energy.m_speed = speed;
+            // TODO(match): 96%; the original expands this constructor and assignment inline (temporary at 0x2C, frsp
+            // stores) where MWCC calls both here, and its frame is 16 bytes larger.
+            energy.m_speed = Vec2f(speed.m_x, speed.m_y);
             if (prevSpeed.m_x * speed.m_x + prevSpeed.m_y * speed.m_y < 0.0f) {
                 soLinkEventStarShot event(0x1a);
                 event.m_lr = normal.m_x < 0.0f ? -1 : 1;

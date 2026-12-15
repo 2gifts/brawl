@@ -331,36 +331,8 @@ int IsPrivateIP(u32* addr) {
     return 0;
 }
 
-int Util_RandInt(int low, int high) {
-    u32 range = high - low;
-    u32 seed;
-    u32 hi;
-    u32 lo;
-    u32 a;
-    u32 b;
-
-    if (range == 0) {
-        return low;
-    }
-    seed = lbl_8059F598;
-    hi = seed >> 16;
-    lo = seed & 0xFFFF;
-    a = hi * 16807;
-    b = lo * 16807;
-    seed = b + ((a & 0x7FFF) << 16);
-    if (seed > 0x7FFFFFFF) {
-        seed = (seed & 0x7FFFFFFF) + 1;
-    }
-    seed += a >> 15;
-    if (seed > 0x7FFFFFFF) {
-        seed = (seed & 0x7FFFFFFF) + 1;
-    }
-    lbl_8059F598 = seed;
-    return low + seed % range;
-}
-
 // TODO: clean up, give variables real names
-int fn_8035D560(GSIThreadID* thread) {
+int gsiGetResolvedIP(GSIThreadID* thread) {
     GSIThread copy;
     int result;
 
@@ -466,11 +438,11 @@ void fn_8035D250(GSICriticalSection* theCrit) {
 // TODO: clean up, give variables real names
 void fn_8035D254(GSICriticalSection* theCrit) {}
 
-void fn_8035D770(void) {
+void current_time_hires(void) {
 }
 
 // TODO: clean up, give variables real names
-s32 fn_8035DA30(s32 arg0, s32 arg1) {
+s32 Util_RandInt(s32 arg0, s32 arg1) {
     u32 value, product;
     u16 high;
     u32 range;
@@ -513,7 +485,7 @@ static inline void readChunk(u8 *src, u8 *buf, s32 len) {
     }
 }
 // TODO: clean up, give variables real names
-void fn_8035DAA4(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
+void B64Encode(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     u8 *table;
     u8 *start;
     u8 *lim;
@@ -629,7 +601,7 @@ void gsiResolveHostnameThread(GSIResolveHostnameInfo* info) {
         initialized = 1;
     }
     OSLockMutex(&hostnameCritSec);
-    host = fn_8035C788(info->mHostname);
+    host = gethostbyname(info->mHostname);
     if (host != NULL) {
         info->mIP = inet_addr(SOInetNtoA(*(gs_in_addr*)host->h_addr_list[0]));
     } else {
@@ -661,7 +633,7 @@ typedef struct Context {
 #define lbl_80534638 (*(Allocator*)&lbl_80534638)
 
 // TODO: clean up, give variables real names
-int fn_8035D364(const char *name, Context **out)
+int gsiStartResolvingHostname(const char *name, Context **out)
 {
     Context *p;
     char *copy;

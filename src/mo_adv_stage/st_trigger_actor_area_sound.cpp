@@ -1,3 +1,4 @@
+#define ST_ADVENTURE2_IMPL // opt-in: the stTriggerCB vtable carries the three update slots (see include/st/st_trigger.h)
 #include <gf/gf_camera.h>
 #include <snd/snd_3d_generator.h>
 #include <st/stage.h>
@@ -23,6 +24,8 @@ struct stTriggerSoundAreaData {
 };
 
 // HYPOTHESIS: unk8 is initialized by a non-virtual base, before the derived vtable store.
+// BYTES: private base of stActTriggerAreaSound: MWCC leaves private bases out of the RTTI base list, and the original's list
+// holds only stTriggerCB and gfCallBack.
 class stActTriggerSoundKind {
 public:
     u32 unk8;
@@ -31,7 +34,7 @@ public:
 };
 
 // A sound that plays while the listener (the camera) is inside the rectangle of the trigger area.
-class stActTriggerAreaSound : public stTriggerCB, public stActTriggerSoundKind {
+class stActTriggerAreaSound : public stTriggerCB, private stActTriggerSoundKind {
 public:
     stTriggerSoundAreaData* m_data;
     snd3DGenerator m_snd;

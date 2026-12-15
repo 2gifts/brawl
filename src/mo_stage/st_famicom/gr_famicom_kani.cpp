@@ -369,7 +369,7 @@ void grFamicomKani::requestMove() {
         dst->m_x = src->m_x;
         dst->m_y = src->m_y;
         dst->m_z = src->m_z;
-        m_enemyData[m_index].m_pos.m_y = m_enemyData[m_index].m_pos.m_y - 6.9f;
+        m_enemyData[m_index].m_pos.m_y = m_enemyData[m_index].m_pos.m_y - 6.8999996f;
         m_enemyData[m_index].m_pos.m_z = m_enemyData[m_index].m_pos.m_z - 15.0f;
         m_enemyData[m_index].m_dir = 1;
         Vec3f* speed = &m_enemyData[m_index].m_speed;
@@ -382,7 +382,7 @@ void grFamicomKani::requestMove() {
         dst->m_x = src->m_x;
         dst->m_y = src->m_y;
         dst->m_z = src->m_z;
-        m_enemyData[m_index].m_pos.m_y = m_enemyData[m_index].m_pos.m_y - 6.9f;
+        m_enemyData[m_index].m_pos.m_y = m_enemyData[m_index].m_pos.m_y - 6.8999996f;
         m_enemyData[m_index].m_pos.m_z = m_enemyData[m_index].m_pos.m_z - 15.0f;
         m_enemyData[m_index].m_dir = 0;
         Vec3f* speed = &m_enemyData[m_index].m_speed;

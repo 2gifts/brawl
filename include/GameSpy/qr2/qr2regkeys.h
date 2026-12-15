@@ -11,7 +11,7 @@ extern "C" {
 #define MAX_REGISTERED_KEYS 254
 
 // qr2_registered_key_list: the key name of every registered key id
-extern const char* lbl_804901F0[MAX_REGISTERED_KEYS];
+extern const char* qr2_registered_key_list[MAX_REGISTERED_KEYS];
 
 void fn_8037B354(int keyid, const char* key);  // qr2_register_key
 

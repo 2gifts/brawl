@@ -50,6 +50,7 @@ void rfc_send_sabme(tRFC_MCB *p_mcb, UINT8 dlci)
 	rfc_check_send_cmd(p_mcb, p_buf);
 }
 
+
 void rfc_send_ua(tRFC_MCB *p_mcb, UINT8 dlci)
 {
 	BT_HDR *p_buf;
@@ -71,6 +72,7 @@ void rfc_send_ua(tRFC_MCB *p_mcb, UINT8 dlci)
 
 	rfc_check_send_cmd(p_mcb, p_buf);
 }
+
 
 void rfc_send_dm(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN pf)
 {
@@ -94,6 +96,7 @@ void rfc_send_dm(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN pf)
 	rfc_check_send_cmd(p_mcb, p_buf);
 }
 
+
 void rfc_send_disc(tRFC_MCB *p_mcb, UINT8 dlci)
 {
 	BT_HDR *p_buf;
@@ -115,6 +118,7 @@ void rfc_send_disc(tRFC_MCB *p_mcb, UINT8 dlci)
 
 	rfc_check_send_cmd(p_mcb, p_buf);
 }
+
 
 void rfc_send_buf_uih(tRFC_MCB *p_mcb, UINT8 dlci, BT_HDR *p_buf)
 {
@@ -173,6 +177,7 @@ void rfc_send_buf_uih(tRFC_MCB *p_mcb, UINT8 dlci, BT_HDR *p_buf)
 		L2CA_DataWrite(p_mcb->lcid, p_buf);
 }
 
+
 void rfc_send_pn(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command, UINT16 mtu,
                  UINT8 cl, UINT8 k)
 {
@@ -207,6 +212,7 @@ void rfc_send_pn(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command, UINT16 mtu,
 	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }
 
+
 void rfc_send_fcon(tRFC_MCB *p_mcb, BOOLEAN is_command)
 {
 	BT_HDR *p_buf;
@@ -226,6 +232,7 @@ void rfc_send_fcon(tRFC_MCB *p_mcb, BOOLEAN is_command)
 	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }
 
+
 void rfc_send_fcoff(tRFC_MCB *p_mcb, BOOLEAN is_command)
 {
 	BT_HDR *p_buf;
@@ -244,6 +251,7 @@ void rfc_send_fcoff(tRFC_MCB *p_mcb, BOOLEAN is_command)
 
 	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }
+
 
 void rfc_send_msc(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command,
                   tPORT_CTRL *p_pars)
@@ -288,6 +296,7 @@ void rfc_send_msc(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command,
 	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }
 
+
 void rfc_send_rls(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command, UINT8 status)
 {
 	BT_HDR *p_buf;
@@ -310,29 +319,6 @@ void rfc_send_rls(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command, UINT8 status)
 	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }
 
-// HYPOTHESIS: the linker drops this one, so there's no standalone copy to
-// compare against; the body is whatever rfc_process_mx_message inlines
-void rfc_send_nsc(tRFC_MCB *p_mcb)
-{
-	BT_HDR *p_buf;
-	UINT8 *p_data;
-	if ((p_buf = (BT_HDR *)GKI_getpoolbuf(RFCOMM_CMD_POOL_ID)) == NULL)
-		return;
-
-	p_buf->offset = L2CAP_MIN_OFFSET + RFCOMM_CTRL_FRAME_LEN;
-	p_data = (UINT8 *)(p_buf + 1) + p_buf->offset;
-
-	*p_data++ = RFCOMM_EA | RFCOMM_I_CR(FALSE) | RFCOMM_MX_NSC;
-	*p_data++ = RFCOMM_EA | (RFCOMM_MX_NSC_LEN << 1);
-
-	*p_data = rfc_cb.rfc.rx_frame.ea
-	          | (rfc_cb.rfc.rx_frame.cr << RFCOMM_SHIFT_CR)
-	          | rfc_cb.rfc.rx_frame.type;
-
-	p_buf->len = RFCOMM_MX_NSC_LEN + 2;
-
-	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
-}
 
 void rfc_send_rpn(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command,
                   tPORT_STATE *p_pars, UINT16 mask)
@@ -376,6 +362,7 @@ void rfc_send_rpn(tRFC_MCB *p_mcb, UINT8 dlci, BOOLEAN is_command,
 	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }
 
+
 void rfc_send_test(tRFC_MCB *p_mcb, BOOLEAN is_command, BT_HDR *p_buf)
 {
 	UINT8 *p_data;
@@ -404,6 +391,7 @@ void rfc_send_test(tRFC_MCB *p_mcb, BOOLEAN is_command, BT_HDR *p_buf)
 	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }
 
+
 void rfc_send_credit(tRFC_MCB *p_mcb, UINT8 dlci, UINT8 credit)
 {
 	BT_HDR *p_buf;
@@ -426,6 +414,7 @@ void rfc_send_credit(tRFC_MCB *p_mcb, UINT8 dlci, UINT8 credit)
 
 	rfc_check_send_cmd(p_mcb, p_buf);
 }
+
 
 UINT8 rfc_parse_data(tRFC_MCB *p_mcb, MX_FRAME *p_frame, BT_HDR *p_buf)
 {
@@ -547,6 +536,7 @@ UINT8 rfc_parse_data(tRFC_MCB *p_mcb, MX_FRAME *p_frame, BT_HDR *p_buf)
 
 	return RFC_EVENT_BAD_FRAME;
 }
+
 
 void rfc_process_mx_message(tRFC_MCB *p_mcb, BT_HDR *p_buf)
 {
@@ -770,4 +760,28 @@ void rfc_process_mx_message(tRFC_MCB *p_mcb, BT_HDR *p_buf)
 
 	if (is_command)
 		rfc_send_nsc(p_mcb);
+}
+
+// HYPOTHESIS: the linker drops this one, so there's no standalone copy to
+// compare against; the body is whatever rfc_process_mx_message inlines
+void rfc_send_nsc(tRFC_MCB *p_mcb)
+{
+	BT_HDR *p_buf;
+	UINT8 *p_data;
+	if ((p_buf = (BT_HDR *)GKI_getpoolbuf(RFCOMM_CMD_POOL_ID)) == NULL)
+		return;
+
+	p_buf->offset = L2CAP_MIN_OFFSET + RFCOMM_CTRL_FRAME_LEN;
+	p_data = (UINT8 *)(p_buf + 1) + p_buf->offset;
+
+	*p_data++ = RFCOMM_EA | RFCOMM_I_CR(FALSE) | RFCOMM_MX_NSC;
+	*p_data++ = RFCOMM_EA | (RFCOMM_MX_NSC_LEN << 1);
+
+	*p_data = rfc_cb.rfc.rx_frame.ea
+	          | (rfc_cb.rfc.rx_frame.cr << RFCOMM_SHIFT_CR)
+	          | rfc_cb.rfc.rx_frame.type;
+
+	p_buf->len = RFCOMM_MX_NSC_LEN + 2;
+
+	rfc_send_buf_uih(p_mcb, RFCOMM_MX_DLCI, p_buf);
 }

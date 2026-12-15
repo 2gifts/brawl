@@ -58,10 +58,6 @@ muProcItemSwitch::muProcItemSwitch(MuObject** objs, nw4r::g3d::G3dObj** mdls, vo
     m_startIsCancel = true;
 }
 
-muProcItemSwitch::~muProcItemSwitch() {
-    delete m_msg;
-}
-
 void muProcItemSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
     m_group = group;
     m_unk664 = 0;
@@ -362,4 +358,8 @@ void muProcItemSwitch::setCursor(bool changed) {
 
 void muProcItemSwitch::playSE_CursorMove() {
     g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+}
+
+muProcItemSwitch::~muProcItemSwitch() {
+    delete m_msg;
 }

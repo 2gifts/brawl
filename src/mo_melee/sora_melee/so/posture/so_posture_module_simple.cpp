@@ -146,3 +146,18 @@ float fn_27_25470(const fn_27_25470Outer* self) {
 }
 
 
+
+// HYPOTHESIS: name and meaning (the linker map leaves this one unnamed): moves the position by the vector rewind() keeps
+// (the position change of the last frame) scaled by the argument. The view class only reaches the protected members.
+class soPostureModuleSimpleStep : public soPostureModuleSimple {
+public:
+    void step(float scale) {
+        Vec3f delta;
+        Vec3fScale(&delta, &_48, scale);
+        Vec3fAdd(&m_pos, &m_pos, &delta);
+    }
+};
+
+extern "C" void fn_27_254BC(soPostureModuleSimpleStep* self, float scale) {
+    self->step(scale);
+}

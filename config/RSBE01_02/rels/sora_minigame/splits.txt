@@ -13,6 +13,7 @@ global_destructor_chain.c:
 
 mo_minigame/sora_minigame/cs_element.cpp:
 	.text       start:0x00000070 end:0x0000018C
+	.data       start:0x00000000 end:0x00000038
 
 mo_minigame/sora_minigame/cs_module.cpp:
 	.text       start:0x0000018C end:0x00000930
@@ -22,6 +23,7 @@ mo_minigame/sora_minigame/cs_world.cpp:
 
 mo_minigame/sora_minigame/cs_article.cpp:
 	.text       start:0x00002CF4 end:0x00002EF8
+	.data       start:0x00000118 end:0x00000230
 
 mo_minigame/sora_minigame/cs_figure.cpp:
 	.text       start:0x00002EF8 end:0x00006DF4

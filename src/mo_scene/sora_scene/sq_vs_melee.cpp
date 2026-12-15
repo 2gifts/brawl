@@ -77,7 +77,7 @@ void sqVsMelee::setNext() {
             break;
         case 4:
             fn_1_3D2D8();
-            unk14->setNextScene("scSelectCharacter", 0);
+            unk14->setNextScene("scSelctCharacter", 0);
             unk8 = 5;
             break;
         case 5:

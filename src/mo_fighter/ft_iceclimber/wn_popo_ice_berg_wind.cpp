@@ -35,7 +35,8 @@ bool wnPopoIceBergWind::notifyEventCollisionAttackCheck(u32 flags) {
 
 // The wind is scaled by the two work floats set on activation (x and z from the first one) and is placed on node 9 of
 // the ice berg weapon that owns it, raised by the constant 4000 times the vertical scale.
-// BYTES: the three scale reads go through three spellings of the module accesser.
+// MATCH-ONLY: the three scale reads spell the same accesser three ways (member, local, StageObject member) to reproduce
+// the original's reloads of the accesser between the calls.
 void wnPopoIceBergWind::updateNodeSRT() {
     soModuleAccesser* acc = m_moduleAccesser;
     Vec3f scale(m_moduleAccesser->getWorkManageModule().getFloat(0x11000001), acc->getWorkManageModule().getFloat(0x11000002),

@@ -12,10 +12,9 @@
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
 
-// TODO(link): the unit's .data/.bss/.rodata carves are in place (wave 8). Two things keep it off the link: execFixPos
-// (99.33%) allocates r30/r31 the other way round (the original keeps the module accesser in r30 and the 0x20000000
-// high part in r31), and the original's .rodata has a fourth pool word (1.4e-45f, the pool of a weak function the
-// linker dropped) after 1.0f, 360.0f and 0.0f that our object does not emit.
+// TODO(link): every function is exact and the unit's .data/.bss/.rodata carves are in place; only the .rodata differs:
+// the original's pool has a fourth word (0x00000001, 1.4e-45f, the pool of a weak function the linker dropped) after
+// 1.0f, 360.0f and 0.0f that our object does not emit (testlink wave 9: every other section and all relocations same).
 
 class ftMetaknightStatusUniqProcessFinalAttackGallery : public soStatusUniqProcess {
 public:
@@ -57,6 +56,10 @@ void ftMetaknightStatusUniqProcessFinalAttackGallery::execFixPos(soModuleAccesse
             attack.m_slipChance = 1.0f;
             attack.m_hitStopFrame = 1.0f;
             attack.m_hitStopDelay = 1.0f;
+            // MATCH-ONLY: the original clears two adjacent flag fields here, m_region and the unnamed bit after it (two
+            // clears load the flag word through r0, one clear loads it into r4). The shared header leaves that bit
+            // unnamed, so the second clear goes through unk20_17, which covers both.
+            attack.m_region = 0;
             attack.unk20_17 = 0;
             attack.m_power = data->m_power;
             attack.m_vector = data->m_vector;

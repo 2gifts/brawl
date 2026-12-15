@@ -1,6 +1,7 @@
 #include <types.h>
 #include <FAT/pf2.h>
 s32 pdm_part_get_driver_error_code(void* p_part);
+s32 pdm_part_logical_read(void* p_part, u8* buf, u32 lsector, u32 num_sector, u16 bps, u32* p_num_success);
 int pdm_part_unmount(void* p_part, u32 mode);
 int pdm_part_register_callback(void* p_part, PDM_CALLBACKS* callbacks);
 int pdm_part_init(void* p_part);
@@ -80,70 +81,9 @@ struct PDM_CALLBACKS {
     void (*eject)(u32);
 };
 
-u32 PFDRV_IsInserted(PF2_VOLUME* p_vol) {
-    return (p_vol->flags >> 2) & 1;
-}
-
-u32 PFDRV_IsMountRequested(PF2_VOLUME* p_vol) {
-    return (p_vol->flags >> 4) & 1;
-}
-
-u32 PFDRV_IsUnmountRequested(PF2_VOLUME* p_vol) {
-    return (p_vol->flags >> 5) & 1;
-}
-
-void PFDRV_ClearMountRequested(PF2_VOLUME* p_vol) {
-    p_vol->flags &= ~0x10;
-}
-
-void PFDRV_ClearUnmountRequested(PF2_VOLUME* p_vol) {
-    p_vol->flags &= ~0x20;
-}
-
 void PFDRV_LoadVolumeLabelFromBuf(PF2_VOLUME* p_vol, u8* buf) {
     VFipf_memcpy(p_vol->label, buf, 11);
     p_vol->label[11] = 0;
-}
-
-// Function bodies below are derived from https://github.com/jj-link/brawl, where each
-// one was matched in a translation unit of its own.
-
-int pdm_open_disk(PF2_VOLUME* p_vol, u32* p_result) {
-    int err;
-
-    *p_result = 0;
-    err = fn_803D79B0(p_vol);
-    if (err != 0) {
-        return err;
-    }
-    return 0;
-}
-
-int pdm_open_partition(PF2_VOLUME* p_vol, const u8* param, u32* p_result) {
-    int err;
-
-    *p_result = 0;
-    err = fn_803D8878(p_vol, param);
-    if (err != 0) {
-        return err;
-    }
-    return 0;
-}
-
-int PFDRV_unmount(PF2_VOLUME* p_vol, u32 mode) {
-    int err;
-
-    err = pdm_part_unmount(p_vol->p_part, mode == 1);
-    if (err != 0) {
-        if (err == 0x15) {
-            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
-            lbl_805644C0.last_error = code;
-            p_vol->last_error = code;
-            return 0x1000;
-        }
-        return -1;
-    }
-    return 0;
 }
 
 void PFDRV_MediaEject(u32 part) {
@@ -159,6 +99,49 @@ void PFDRV_MediaEject(u32 part) {
         }
     }
 }
+
+// TODO: clean up, give variables real names
+/* jj_803D6D0C */
+#define lbl_805644C0 ((char*)&lbl_805644C0)
+static inline void mark(char *p, u32 arg0) {
+    if (*(u32 *)(p + 0x1FBC) == arg0)
+        *(u16 *)(p + 0x1F8C) |= 0x14;
+}
+// TODO: clean up, give variables real names
+void PFDRV_MediaInsert(u32 arg0) {
+    char *p;
+    int i;
+    p = lbl_805644C0 + 0xA0;
+    for (i = 0; i < 26; i++) {
+        mark(p, arg0);
+        p += 0x1FC8;
+    }
+}
+#undef lbl_805644C0
+
+
+u32 PFDRV_IsInserted(PF2_VOLUME* p_vol) {
+    return (p_vol->flags >> 2) & 1;
+}
+
+u32 PFDRV_IsMountRequested(PF2_VOLUME* p_vol) {
+    return (p_vol->flags >> 4) & 1;
+}
+
+void PFDRV_ClearMountRequested(PF2_VOLUME* p_vol) {
+    p_vol->flags &= ~0x10;
+}
+
+u32 PFDRV_IsUnmountRequested(PF2_VOLUME* p_vol) {
+    return (p_vol->flags >> 5) & 1;
+}
+
+void PFDRV_ClearUnmountRequested(PF2_VOLUME* p_vol) {
+    p_vol->flags &= ~0x20;
+}
+
+int fn_803D7418(PF2_VOLUME* p_vol, u8* buf);
+s32 pdm_part_is_boot_sector(const u8* buf);
 
 int PFDRV_init(PF2_VOLUME* p_vol) {
     PDM_CALLBACKS callbacks;
@@ -183,220 +166,11 @@ int PFDRV_init(PF2_VOLUME* p_vol) {
     return 0;
 }
 
-void pdm_bpb_CalcBPBFields(PF2_BPB* p_bpb) {
-    u16 bps = p_bpb->bytes_per_sector;
-    u16 spc;
-    s32 root_sectors;
-    u32 data_start;
-    u32 clusters;
-
-    for (p_bpb->sector_shift = 0; (bps >>= 1) != 0; p_bpb->sector_shift++) {
-    }
-    spc = p_bpb->sectors_per_cluster;
-    for (p_bpb->cluster_shift = 0; (spc >>= 1) != 0; p_bpb->cluster_shift++) {
-    }
-    root_sectors = (p_bpb->bytes_per_sector + (p_bpb->root_entries << 5) - 1) >> p_bpb->sector_shift;
-    p_bpb->root_dir_sectors = root_sectors;
-    data_start = p_bpb->num_fats * p_bpb->fat_size + ((u16)root_sectors + p_bpb->reserved_sectors);
-    p_bpb->data_start = data_start;
-    clusters = (p_bpb->total_sectors - data_start) >> p_bpb->cluster_shift;
-    p_bpb->num_clusters = clusters;
-    if (clusters < 0xFF5) {
-        p_bpb->fat_type = 0;
-        p_bpb->root_start = p_bpb->reserved_sectors + p_bpb->num_fats * p_bpb->fat_size;
-    } else if (clusters < 0xFFF5) {
-        p_bpb->fat_type = 1;
-        p_bpb->root_start = p_bpb->reserved_sectors + p_bpb->num_fats * p_bpb->fat_size;
-    } else {
-        p_bpb->fat_type = 2;
-        p_bpb->root_start = 0;
-    }
-}
-
-int pdm_bpb_InitVolumeWithFSINFOSector(PF2_BPB* p_bpb, u8* buf, u32* p_free_count, u32* p_next_free) {
-    u32* words = (u32*)buf;
-    u32 lead_sig;
-    u32 struct_sig;
-    u32 trail_sig;
-    u32 free_count;
-    u32 next_free;
-    u32 raw;
-
-    *p_free_count = 0xFFFFFFFF;
-    *p_next_free = 0xFFFFFFFF;
-    raw = words[0];
-    lead_sig = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
-    if (lead_sig == 0x41615252) {
-        raw = words[0x79];
-        struct_sig = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
-        if (struct_sig == 0x61417272) {
-            raw = words[0x7F];
-            trail_sig = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
-            if (trail_sig == 0xAA550000) {
-                raw = words[0x7A];
-                free_count = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
-                raw = words[0x7B];
-                next_free = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
-                if (free_count >= 2 && free_count < p_bpb->num_clusters + 2) {
-                    *p_free_count = free_count;
-                }
-                if (next_free >= 2 && next_free < p_bpb->num_clusters + 2) {
-                    *p_next_free = next_free;
-                }
-            }
-        }
-    }
-    return 0;
-}
-
-// TODO: clean up, give variables real names
-extern s32 pdm_disk_init_disk_manager(void);
-
-// HYPOTHESIS: the volume layer initializer (FAInit passes two null arguments, both unused).
-s32 fn_803D72BC(void* config, void* param) {
-    return pdm_disk_init_disk_manager();
-}
-
-// TODO: clean up, give variables real names
-extern int fn_803D8AFC(int);
-extern int fn_803D899C(int);
-
-int fn_803D7168(char *arg0) {
-    int result;
-
-    result = fn_803D8AFC(*(int *)(arg0 + 0x1FBC));
-    if (result != 0) {
-        if (result == 0x15) {
-            int t = fn_803D899C(*(int *)(arg0 + 0x1FBC));
-            *(int *)((char*)&lbl_805644C0 + 0x44) = t;
-            *(int *)(arg0 + 0x1F84) = t;
-            return 0x1000;
-        }
-        return -1;
-    }
-    return 0;
-}
-
-extern int fn_803D8B64(int, int, unsigned int, unsigned int, unsigned short, int);
-extern int fn_803D899C(int);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-int fn_803D71D4(char *arg0, int a, unsigned int offset, unsigned int length, int last) {
-    int result;
-
-    result = fn_803D8B64(*(int *)(arg0 + 0x1FBC), a, offset, length, *(unsigned short *)arg0, last);
-    if (result != 0) {
-        if (result == 0x15) {
-            int t = fn_803D899C(*(int *)(arg0 + 0x1FBC));
-            *(int *)((char*)&lbl_805644C0 + 0x44) = t;
-            *(int *)(arg0 + 0x1F84) = t;
-            return 0x1000;
-        }
-        return -1;
-    }
-    return 0;
-}
-
-extern int fn_803D8C48(void* p_part, const u8* buf, u32 sector, u32 num_sectors, u16 bytes_per_sector, u32* p_num_success);
-
-int PFDRV_lwrite(PF2_VOLUME* p_vol, const u8* buf, u32 sector, u32 num_sectors, u32* p_num_success) {
-    int err;
-
-    err = fn_803D8C48(p_vol->p_part, buf, sector, num_sectors, p_vol->bytes_per_sector, p_num_success);
-    if (err != 0) {
-        if (err == 0x15) {
-            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
-            lbl_805644C0.last_error = code;
-            p_vol->last_error = code;
-            return 0x1000;
-        }
-        return -1;
-    }
-    return 0;
-}
-
-// HYPOTHESIS: reads a little-endian u16 from a boot sector field that may be unaligned
-static inline u16 pdm_bpb_load_u16(const u8* p, const u16* p_aligned) {
-    u16 v;
-
-    if ((u32)p & 1) {
-        return p[0] | (p[1] << 8);
-    }
-    v = *p_aligned;
-    return (u16)(((v >> 8) & 0xFF) | ((v << 8) & 0xFF00));
-}
-
-static inline u32 pdm_bpb_load_u32(const u8* p) {
-    u32 raw = *(const u32*)p;
-
-    return (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
-}
-
-s32 pdm_part_is_boot_sector(const u8* buf);
-
-int fn_803D7418(PF2_VOLUME* p_vol, u8* buf) {
-    u32 total_sectors16;
-    int result;
-    u32 fat_size16;
-    u32 fs_version;
-
-    result = 0;
-    if (pdm_part_is_boot_sector(buf) == 0) {
-        result = 3;
-    } else {
-        p_vol->bpb.bytes_per_sector = pdm_bpb_load_u16(buf + 0xB, (const u16*)(buf + 0xC));
-        p_vol->bpb.sectors_per_cluster = buf[0xD];
-        p_vol->bpb.reserved_sectors = pdm_bpb_load_u16(buf + 0xE, (const u16*)(buf + 0xE));
-        p_vol->bpb.num_fats = buf[0x10];
-        p_vol->bpb.root_entries = pdm_bpb_load_u16(buf + 0x11, (const u16*)(buf + 0x12));
-        p_vol->media = buf[0x15];
-        total_sectors16 = pdm_bpb_load_u16(buf + 0x13, (const u16*)(buf + 0x14));
-        p_vol->bpb.total_sectors = (total_sectors16 == 0) ? pdm_bpb_load_u32(buf + 0x20) : total_sectors16;
-        fat_size16 = pdm_bpb_load_u16(buf + 0x16, (const u16*)(buf + 0x16));
-        p_vol->bpb.fat_size = (fat_size16 == 0) ? pdm_bpb_load_u32(buf + 0x24) : fat_size16;
-        pdm_bpb_CalcBPBFields(&p_vol->bpb);
-        switch (p_vol->bpb.fat_type) {
-        case 0:
-        case 1:
-            if (fat_size16 == 0) {
-                result = 4;
-            }
-            break;
-        case 2:
-            if (total_sectors16 != 0 || fat_size16 != 0) {
-                result = 4;
-            }
-            fs_version = pdm_bpb_load_u16(buf + 0x2A, (const u16*)(buf + 0x2A));
-            p_vol->ext_flags = pdm_bpb_load_u16(buf + 0x28, (const u16*)(buf + 0x28));
-            p_vol->root_dir_cluster = pdm_bpb_load_u32(buf + 0x2C);
-            p_vol->fs_info_sector = pdm_bpb_load_u16(buf + 0x30, (const u16*)(buf + 0x30));
-            p_vol->backup_boot_sector = pdm_bpb_load_u16(buf + 0x32, (const u16*)(buf + 0x32));
-            p_vol->bpb.root_start = p_vol->bpb.data_start + ((p_vol->root_dir_cluster - 2) << p_vol->bpb.cluster_shift);
-            if (fs_version != 0) {
-                result = 4;
-            }
-            break;
-        default:
-            result = 4;
-            break;
-        }
-        if (p_vol->ext_flags & 0x80) {
-            p_vol->num_active_fats = 1;
-            p_vol->active_fat_sector = p_vol->bpb.reserved_sectors + (p_vol->ext_flags & 7) * p_vol->bpb.fat_size;
-        } else {
-            p_vol->num_active_fats = p_vol->bpb.num_fats;
-            p_vol->active_fat_sector = p_vol->bpb.reserved_sectors;
-        }
-    }
-    return result;
-}
-
 s32 pdm_part_mount(void* p_part);
 s32 fn_803D89A4(void* p_part, PDM_DISK_INFO* p_info);
-s32 pdm_part_logical_read(void* p_part, u8* buf, u32 lsector, u32 num_sector, u16 bps, u32* p_num_success);
 int pdm_bpb_InitVolumeWithFSINFOSector(PF2_BPB* p_bpb, u8* buf, u32* p_free_count, u32* p_next_free);
 
-int fn_803D6E5C(PF2_VOLUME* p_vol) {
+int PFDRV_mount(PF2_VOLUME* p_vol) {
     PDM_DISK_INFO info;
     u32 is_hit;
     PF_CACHE_PAGE* p_page;
@@ -477,22 +251,241 @@ int fn_803D6E5C(PF2_VOLUME* p_vol) {
     return 0;
 }
 
-// TODO: clean up, give variables real names
-/* jj_803D6D0C */
-#define lbl_805644C0 ((char*)&lbl_805644C0)
-static inline void mark(char *p, u32 arg0) {
-    if (*(u32 *)(p + 0x1FBC) == arg0)
-        *(u16 *)(p + 0x1F8C) |= 0x14;
+int PFDRV_unmount(PF2_VOLUME* p_vol, u32 mode) {
+    int err;
+
+    err = pdm_part_unmount(p_vol->p_part, mode == 1);
+    if (err != 0) {
+        if (err == 0x15) {
+            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
+            lbl_805644C0.last_error = code;
+            p_vol->last_error = code;
+            return 0x1000;
+        }
+        return -1;
+    }
+    return 0;
 }
+
 // TODO: clean up, give variables real names
-void PFDRV_MediaInsert(u32 arg0) {
-    char *p;
-    int i;
-    p = lbl_805644C0 + 0xA0;
-    for (i = 0; i < 26; i++) {
-        mark(p, arg0);
-        p += 0x1FC8;
+extern int pdm_part_format(void* p_part);
+
+int PFDRV_format(char *arg0) {
+    int result;
+
+    result = pdm_part_format(*(void **)(arg0 + 0x1FBC));
+    if (result != 0) {
+        if (result == 0x15) {
+            int t = pdm_part_get_driver_error_code(*(void **)(arg0 + 0x1FBC));
+            *(int *)((char*)&lbl_805644C0 + 0x44) = t;
+            *(int *)(arg0 + 0x1F84) = t;
+            return 0x1000;
+        }
+        return -1;
+    }
+    return 0;
+}
+
+int PFDRV_lread(PF2_VOLUME* p_vol, u8* buf, u32 sector, u32 num_sectors, u32* p_num_success) {
+    int err;
+
+    err = pdm_part_logical_read(p_vol->p_part, buf, sector, num_sectors, p_vol->bytes_per_sector, p_num_success);
+    if (err != 0) {
+        if (err == 0x15) {
+            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
+            lbl_805644C0.last_error = code;
+            p_vol->last_error = code;
+            return 0x1000;
+        }
+        return -1;
+    }
+    return 0;
+}
+
+extern int pdm_part_logical_write(void* p_part, const u8* buf, u32 sector, u32 num_sectors, u16 bytes_per_sector, u32* p_num_success);
+
+int PFDRV_lwrite(PF2_VOLUME* p_vol, const u8* buf, u32 sector, u32 num_sectors, u32* p_num_success) {
+    int err;
+
+    err = pdm_part_logical_write(p_vol->p_part, buf, sector, num_sectors, p_vol->bytes_per_sector, p_num_success);
+    if (err != 0) {
+        if (err == 0x15) {
+            s32 code = pdm_part_get_driver_error_code(p_vol->p_part);
+            lbl_805644C0.last_error = code;
+            p_vol->last_error = code;
+            return 0x1000;
+        }
+        return -1;
+    }
+    return 0;
+}
+
+// TODO: clean up, give variables real names
+extern s32 pdm_disk_init_disk_manager(void);
+
+// HYPOTHESIS: the volume layer initializer (FAInit passes two null arguments, both unused).
+s32 fn_803D72BC(void* config, void* param) {
+    return pdm_disk_init_disk_manager();
+}
+
+int pdm_open_disk(PF2_VOLUME* p_vol, u32* p_result) {
+    int err;
+
+    *p_result = 0;
+    err = fn_803D79B0(p_vol);
+    if (err != 0) {
+        return err;
+    }
+    return 0;
+}
+
+int pdm_open_partition(PF2_VOLUME* p_vol, const u8* param, u32* p_result) {
+    int err;
+
+    *p_result = 0;
+    err = fn_803D8878(p_vol, param);
+    if (err != 0) {
+        return err;
+    }
+    return 0;
+}
+
+void pdm_bpb_CalcBPBFields(PF2_BPB* p_bpb) {
+    u16 bps = p_bpb->bytes_per_sector;
+    u16 spc;
+    s32 root_sectors;
+    u32 data_start;
+    u32 clusters;
+
+    for (p_bpb->sector_shift = 0; (bps >>= 1) != 0; p_bpb->sector_shift++) {
+    }
+    spc = p_bpb->sectors_per_cluster;
+    for (p_bpb->cluster_shift = 0; (spc >>= 1) != 0; p_bpb->cluster_shift++) {
+    }
+    root_sectors = (p_bpb->bytes_per_sector + (p_bpb->root_entries << 5) - 1) >> p_bpb->sector_shift;
+    p_bpb->root_dir_sectors = root_sectors;
+    data_start = p_bpb->num_fats * p_bpb->fat_size + ((u16)root_sectors + p_bpb->reserved_sectors);
+    p_bpb->data_start = data_start;
+    clusters = (p_bpb->total_sectors - data_start) >> p_bpb->cluster_shift;
+    p_bpb->num_clusters = clusters;
+    if (clusters < 0xFF5) {
+        p_bpb->fat_type = 0;
+        p_bpb->root_start = p_bpb->reserved_sectors + p_bpb->num_fats * p_bpb->fat_size;
+    } else if (clusters < 0xFFF5) {
+        p_bpb->fat_type = 1;
+        p_bpb->root_start = p_bpb->reserved_sectors + p_bpb->num_fats * p_bpb->fat_size;
+    } else {
+        p_bpb->fat_type = 2;
+        p_bpb->root_start = 0;
     }
 }
-#undef lbl_805644C0
 
+// HYPOTHESIS: reads a little-endian u16 from a boot sector field that may be unaligned
+static inline u16 pdm_bpb_load_u16(const u8* p, const u16* p_aligned) {
+    u16 v;
+
+    if ((u32)p & 1) {
+        return p[0] | (p[1] << 8);
+    }
+    v = *p_aligned;
+    return (u16)(((v >> 8) & 0xFF) | ((v << 8) & 0xFF00));
+}
+
+static inline u32 pdm_bpb_load_u32(const u8* p) {
+    u32 raw = *(const u32*)p;
+
+    return (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
+}
+
+int fn_803D7418(PF2_VOLUME* p_vol, u8* buf) {
+    u32 total_sectors16;
+    int result;
+    u32 fat_size16;
+    u32 fs_version;
+
+    result = 0;
+    if (pdm_part_is_boot_sector(buf) == 0) {
+        result = 3;
+    } else {
+        p_vol->bpb.bytes_per_sector = pdm_bpb_load_u16(buf + 0xB, (const u16*)(buf + 0xC));
+        p_vol->bpb.sectors_per_cluster = buf[0xD];
+        p_vol->bpb.reserved_sectors = pdm_bpb_load_u16(buf + 0xE, (const u16*)(buf + 0xE));
+        p_vol->bpb.num_fats = buf[0x10];
+        p_vol->bpb.root_entries = pdm_bpb_load_u16(buf + 0x11, (const u16*)(buf + 0x12));
+        p_vol->media = buf[0x15];
+        total_sectors16 = pdm_bpb_load_u16(buf + 0x13, (const u16*)(buf + 0x14));
+        p_vol->bpb.total_sectors = (total_sectors16 == 0) ? pdm_bpb_load_u32(buf + 0x20) : total_sectors16;
+        fat_size16 = pdm_bpb_load_u16(buf + 0x16, (const u16*)(buf + 0x16));
+        p_vol->bpb.fat_size = (fat_size16 == 0) ? pdm_bpb_load_u32(buf + 0x24) : fat_size16;
+        pdm_bpb_CalcBPBFields(&p_vol->bpb);
+        switch (p_vol->bpb.fat_type) {
+        case 0:
+        case 1:
+            if (fat_size16 == 0) {
+                result = 4;
+            }
+            break;
+        case 2:
+            if (total_sectors16 != 0 || fat_size16 != 0) {
+                result = 4;
+            }
+            fs_version = pdm_bpb_load_u16(buf + 0x2A, (const u16*)(buf + 0x2A));
+            p_vol->ext_flags = pdm_bpb_load_u16(buf + 0x28, (const u16*)(buf + 0x28));
+            p_vol->root_dir_cluster = pdm_bpb_load_u32(buf + 0x2C);
+            p_vol->fs_info_sector = pdm_bpb_load_u16(buf + 0x30, (const u16*)(buf + 0x30));
+            p_vol->backup_boot_sector = pdm_bpb_load_u16(buf + 0x32, (const u16*)(buf + 0x32));
+            p_vol->bpb.root_start = p_vol->bpb.data_start + ((p_vol->root_dir_cluster - 2) << p_vol->bpb.cluster_shift);
+            if (fs_version != 0) {
+                result = 4;
+            }
+            break;
+        default:
+            result = 4;
+            break;
+        }
+        if (p_vol->ext_flags & 0x80) {
+            p_vol->num_active_fats = 1;
+            p_vol->active_fat_sector = p_vol->bpb.reserved_sectors + (p_vol->ext_flags & 7) * p_vol->bpb.fat_size;
+        } else {
+            p_vol->num_active_fats = p_vol->bpb.num_fats;
+            p_vol->active_fat_sector = p_vol->bpb.reserved_sectors;
+        }
+    }
+    return result;
+}
+
+int pdm_bpb_InitVolumeWithFSINFOSector(PF2_BPB* p_bpb, u8* buf, u32* p_free_count, u32* p_next_free) {
+    u32* words = (u32*)buf;
+    u32 lead_sig;
+    u32 struct_sig;
+    u32 trail_sig;
+    u32 free_count;
+    u32 next_free;
+    u32 raw;
+
+    *p_free_count = 0xFFFFFFFF;
+    *p_next_free = 0xFFFFFFFF;
+    raw = words[0];
+    lead_sig = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
+    if (lead_sig == 0x41615252) {
+        raw = words[0x79];
+        struct_sig = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
+        if (struct_sig == 0x61417272) {
+            raw = words[0x7F];
+            trail_sig = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
+            if (trail_sig == 0xAA550000) {
+                raw = words[0x7A];
+                free_count = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
+                raw = words[0x7B];
+                next_free = (raw >> 24) | ((raw >> 8) & 0xFF00) | ((raw << 8) & 0xFF0000) | (raw << 24);
+                if (free_count >= 2 && free_count < p_bpb->num_clusters + 2) {
+                    *p_free_count = free_count;
+                }
+                if (next_free >= 2 && next_free < p_bpb->num_clusters + 2) {
+                    *p_next_free = next_free;
+                }
+            }
+        }
+    }
+    return 0;
+}

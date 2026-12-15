@@ -62,7 +62,7 @@ __static_assert(sizeof(SAKEInternal) == 0x4C, "SAKEInternal");
 __static_assert(sizeof(SAKEIRequestInfo) == 0x24, "SAKEIRequestInfo");
 
 // the Sake availability result (__GSIACResult) and the SOAP url buffer
-extern int lbl_805A1048;
+extern int __GSIACResult;
 extern char lbl_80536500[SAKE_MAX_URL_LENGTH];
 // SOAP namespace table and names
 extern const char* lbl_8059FBE0[2];

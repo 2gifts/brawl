@@ -348,8 +348,8 @@ Peek Alloc Counter:   %8d
 Peek Usage        : 0x%08x
 
 ", m_allocCount, m_peakAllocCount, m_peakUsage);
-    int count = 0;
     gfMemoryPoolBlock* block = blocks;
+    int count = 0;
     for (;;) {
         if (block->m_size == 0) {
             block = block->m_next;

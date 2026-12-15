@@ -492,7 +492,7 @@ s32 pdm_disk_physical_write(PF2_PDM_DISK* p_disk, const u8* buf, u32 psector, u3
 extern u32 fn_803D87AC(Obj *, u32, u32);
 
 // TODO: clean up, give variables real names
-s32 fn_803D8C48(Obj *self, s32 a1, u32 offset, u32 length, u32 a4, s32 a5)
+s32 pdm_part_logical_write(Obj *self, s32 a1, u32 offset, u32 length, u32 a4, s32 a5)
 {
     s32 result;
     u32 end;

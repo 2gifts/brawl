@@ -116,9 +116,9 @@ void muProcStageSwitch::init(nw4r::g3d::ScnGroup* group, int from) {
     m_listMask = 0;
     m_notListMask = 0;
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x55]->m_sceneModel, "pos00");
-    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x56]->m_sceneModel, "pos05");
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x56]->m_sceneModel, "pos50");
     if (m_showRandom) {
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x80]->m_sceneModel, "pos07");
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(m_mdls[5], m_objs[0x80]->m_sceneModel, "pos70");
     }
     group->Insert(group->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(m_mdls[5]));
     m_panel->changeProcess1(0x20, 0);

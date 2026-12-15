@@ -1,3 +1,4 @@
+#define FT_REL_LINK_EXTERN // BYTES: the fighter RELs call the sora_melee instance manager and event unit functions (no weak copies here)
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
@@ -33,6 +34,7 @@ inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
 
 #undef WN_ARTICLE_NATIVE_BUILDERS
 #define FT_BC ftGKoopaBuildConfig
+#define FT_NOINLINE_SKIP_SHARED_DEFS // the shared out of line helpers are ft_koopa.cpp's (the first unit of the REL)
 #include <ft/builder/ft_builder_noinline.h>
 
 template <class T> T (CLAMP)(T value, T minimum, T maximum);
@@ -444,3 +446,16 @@ bool ftGKoopaArticleMediator::shoot(soModuleAccesser* acc, soArticle* article) {
     default: return false;
     }
 }
+
+// BYTES: the REL keeps the empty setup and the destructor of the accesser base class although nothing references them.
+template class ftExtendParamAccesserEx<3999, 46, 23999, 10>;
+
+// TODO(link): the unit links; the text has the original's size and symbol set once config.yml force_active keeps
+// setup__41ftExtendParamAccesserEx<3999,46,23999,10>FPCUc and __dt__41ftExtendParamAccesserEx<3999,46,23999,10>Fv (found with a
+// patched ldscript; the dead weak copies are otherwise stripped). The destructor tree after the constructor matches
+// (inline ~ftGKoopa). Open: (1) the article teardown order (needs the destructors of wnArticleManageModuleBuilder,
+// wnSelectedArticleMediator, wnArticleHolder/SubPool and ftGKoopaArticleMediator in their classes: a wn/wn_article_pool.h
+// opt-in, saved as a landing candidate in the wave 9 L7 scratch), (2) the original's RTTI names for the pools
+// (soArticleMediatorImpl, soLineHierarchy, soInstancePool, soInstancePoolSub, wnInstanceHolder as in ft_fox.cpp): .data is
+// 0x3A0 short, (3) sora_melee names the soArrayVector<..,292> constructors Fv although the callers pass a zero (see the lane report),
+// (4) the g_ftGKoopaStatusUniqProcess* instances are still unnamed.

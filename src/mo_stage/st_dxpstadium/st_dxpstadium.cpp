@@ -30,10 +30,6 @@
 stClassInfoImpl<Stages::DxPStadium, stDxPStadium> stDxPStadium::bss_loc_14;
 
 
-static inline void stDxPStadiumSetShort(s16* dst, s16 value) {
-    *dst = value;
-}
-
 static inline void stDxPStadiumParentEffect(const char* nodeName, u32 handle, Ground* ground) {
     g_ecMgr->setParent(handle, ground->m_sceneModels[0], nodeName, false);
 }
@@ -136,14 +132,12 @@ void stDxPStadium::createObj() {
     stadiumVision(this)->m_unk17C = visionValue;
     visionValue = 15.0f;
     stadiumVision(this)->m_unk180 = visionValue;
-    stDxPStadiumSetShort(&stadiumVision(this)->m_unk190, -0x55);
-    stDxPStadiumSetShort(&stadiumVision(this)->m_unk192, 0x55);
-    grStadiumVision* vision = stadiumVision(this);
-    s16 visionShort = -0x37;
-    stDxPStadiumSetShort(&vision->m_unk194, visionShort);
-    stDxPStadiumSetShort(&vision->m_unk196, visionShort);
-    stDxPStadiumSetShort(&stadiumVision(this)->m_unk19A, -0xF);
-    stDxPStadiumSetShort(&stadiumVision(this)->m_unk19C, -5);
+    stadiumVision(this)->m_unk190 = -0x55;
+    stadiumVision(this)->m_unk192 = 0x55;
+    stadiumVision(this)->m_unk194 = -0x37;
+    stadiumVision(this)->m_unk196 = -0x37;
+    stadiumVision(this)->m_unk19A = -0xF;
+    stadiumVision(this)->m_unk19C = -5;
     visionValue = 0.5f;
     stadiumVision(this)->m_unk184 = visionValue;
     float visionSource = stadiumVision(this)->m_unk180;
@@ -858,9 +852,11 @@ void stDxPStadium::updateVisionRect() {
         float height = screenB.m_y - screenA.m_y;
         width = psMax(width, 0.08f);
         height = psMax(height, 0.08f);
-        float aspect = 1.0f;
+        float aspect;
         if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
             aspect = 4.0f / 3.0f;
+        } else {
+            aspect = 1.0f;
         }
         if (width / height > 11.0f / 7.0f) {
             height = width * aspect / (11.0f / 7.0f);

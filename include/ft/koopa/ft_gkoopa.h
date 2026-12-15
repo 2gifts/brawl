@@ -84,6 +84,9 @@ public:
              Heaps::HeapType instHeap,
              Heaps::HeapType nwModelInstHeap,
              Heaps::HeapType nwMotionInstHeap);
+    // BYTES: inline; the original emits the destructor tree of the builder right after the constructor (where the
+    // constructor's vtable reference first reaches it) and this destructor among the vtable's weak copies.
+    virtual ~ftGKoopa() { }
     virtual void onStart(int startKind);
     virtual void onDeadEnd();
     virtual void toKnockOut();
@@ -94,8 +97,8 @@ public:
     virtual void change(void* work, int startKind);
     virtual void setupChangeSucceedWork(void* work);
     virtual bool isHeartSwapEnableCondition() { return false; }
-    virtual bool setMetal(bool setStatus, float health, int unk3) { return false; }
     virtual u32 getChangeSucceedOption() { return 0x7fa3; }
+    virtual bool setMetal(bool setStatus, float health, int unk3) { return false; }
     // The hook the article mediator calls to start the breath (HYPOTHESIS: the name follows the module map).
     static bool activeArticle(wnGKoopaBreath* weapon, soModuleAccesser* acc);
 };

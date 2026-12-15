@@ -26,8 +26,7 @@ extern "C" f32 lbl_805A28F4;
 extern "C" f32 lbl_805A28F8;
 extern "C" f32 lbl_805A28FC;
 extern "C" f32 lbl_805A2900;
-s32 fn_8007923C(void*, s32, s32, s32);
-void fn_801E1D80(s64, OSCalendarTime*);
+s32 setBgmId__16sndBgmRateSystemFiUli(void*, s32, s32, s32);
 f32 randf__Fv();
 }
 
@@ -56,7 +55,7 @@ extern "C" void fn_8010F960(s32 kind, u8* mode, s32* id, s32 force) {
         for (s32 i = 0; i < 0x33; i++) {
             if (kind == (s32)lbl_8045D8A0[i * 2]) {
                 u8 k = lbl_8045D8A0[i * 2 + 1];
-                s32 r = fn_8007923C(lbl_805A01D8, k, 0, 0);
+                s32 r = setBgmId__16sndBgmRateSystemFiUli(lbl_805A01D8, k, 0, 0);
                 if (r >= 0) {
                     *id = (k << 24) | r;
                 }
@@ -119,7 +118,7 @@ extern "C" void fn_8010F960(s32 kind, u8* mode, s32* id, s32 force) {
                 sub = 5;
                 break;
             }
-            s32 r = fn_8007923C(lbl_805A01D8, sub, 0, 0);
+            s32 r = setBgmId__16sndBgmRateSystemFiUli(lbl_805A01D8, sub, 0, 0);
             if (r >= 0) {
                 *id = (sub << 24) | r;
             }
@@ -133,7 +132,7 @@ extern "C" void fn_8010F960(s32 kind, u8* mode, s32* id, s32 force) {
             break;
         }
         OSCalendarTime cal;
-        fn_801E1D80(OSGetTime(), &cal);
+        OSTicksToCalendarTime(OSGetTime(), &cal);
         s32 hour = cal.hour;
         s32 min = cal.min;
         s32 wday = cal.wday;
@@ -405,7 +404,7 @@ extern "C" void fn_8011031C(void* arg0) {
 
 namespace jj_80110368 {
 extern "C" void* g_GameGlobal;
-extern "C" int fn_8004D9A8(void* p, int i);
+extern "C" int getNameRumbleSwitch__10GameGlobalFi(void* p, int i);
 extern "C" void* getGlobalRecordMenuDatap__10GameGlobalFv(void* global);
 
 struct Flags1B {
@@ -422,7 +421,7 @@ extern "C" void fn_80110368(unsigned char* p) {
             return;
         }
         if (p[0x18] != 0x78) {
-            int v = fn_8004D9A8(g_GameGlobal, p[0x18]);
+            int v = getNameRumbleSwitch__10GameGlobalFi(g_GameGlobal, p[0x18]);
             ((Flags1B*)(p + 0x1B))->f6 = (unsigned char)v;
             return;
         }
@@ -530,8 +529,8 @@ void stSetBottonConfig__FP17gmGlobalModeMelee(void* arg0) {
 namespace jj_8011058C {
 
 
-extern "C" int fn_8004D9A8(GameGlobal*, int);
-extern "C" void fn_801104C4(void*);
+extern "C" int getNameRumbleSwitch__10GameGlobalFi(GameGlobal*, int);
+extern "C" void stSetBottonConfig__FP17gmGlobalModeMelee(void*);
 extern "C" void maskMotor__11gfPadSystemFUs(gfPadSystem*, unsigned int);
 
 struct Entry {
@@ -575,7 +574,7 @@ extern "C" void fn_8011058C(unsigned char* self)
             if (c[0x99] != 0 || !((d->active >> 7) & 1) || c[0xd5] == 0) {
                 d->enabled = 0;
             } else if (c[0xb0] != 0x78) {
-                d->enabled = fn_8004D9A8(g_GameGlobal, c[0xb0]);
+                d->enabled = getNameRumbleSwitch__10GameGlobalFi(g_GameGlobal, c[0xb0]);
             } else {
                 unsigned char* rec =
                     (unsigned char*)g_GameGlobal->getGlobalRecordMenuDatap();
@@ -592,7 +591,7 @@ extern "C" void fn_8011058C(unsigned char* self)
     else
         maskMotor__11gfPadSystemFUs(g_gfPadSystem, 0xff);
 
-    fn_801104C4(original);
+    stSetBottonConfig__FP17gmGlobalModeMelee(original);
 }
 }
 

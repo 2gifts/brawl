@@ -188,7 +188,7 @@ __dt__632soInstancePool<74soInstancePoolInfo<14wnKirbyCookHat,1,16wnInstanceHold
 __dt__11wnKirbyNabeFv = .text:0x0000817C; // type:function size:0x2E4
 __dt__24soKineticEnergyRotNormalFv = .text:0x00008460; // type:function size:0x5C
 __dt__15soKineticEnergyFv = .text:0x000084BC; // type:function size:0x40
-__dt__33soArrayContractible<10soItemInfo>Fv = .text:0x000084FC; // type:function size:0x40
+__dt__21soKineticMediatorNullFv = .text:0x000084FC; // type:function size:0x40
 __dt__19wnKineticModuleImplFv = .text:0x0000853C; // type:function size:0x6C
 __dt__73wnInstanceHolder<11wnKirbyNabe,22soKindInfoGeneric<0,5>,14soIntToType<4>>Fv = .text:0x000085A8; // type:function size:0x60
 __dt__117soInstancePoolSub<71soInstancePoolInfo<11wnKirbyNabe,1,16wnInstanceHolder,14soIntToType<4>>,22soKindInfoGeneric<0,5>>Fv = .text:0x00008608; // type:function size:0x60
@@ -1169,7 +1169,7 @@ __dt__63wnModuleAccesserBuilder<36wnKirbyNabeModuleAccesserBuildConfig>Fv = .tex
 __dt__98wnAnimCmdModuleSubBuilder<69wnAnimCmdModuleSubBuildConfigDefault<1,6,0,0,1,6,0,0,1,6,0,0,1,6,0,0>>Fv = .text:0x0002C85C; // type:function size:0x90
 __dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<0,1,6,0,0,0,0,8>>Fv = .text:0x0002C8EC; // type:function size:0x8C
 __dt__63soModuleAccesserBuilder<36wnKirbyNabeModuleAccesserBuildConfig>Fv = .text:0x0002C978; // type:function size:0x180
-__dt__83soKineticModuleBuilder<57wnKineticModuleBuildConfigCap<21soKineticMediatorNull,12>>Fv = .text:0x0002CAF8; // type:function size:0x78
+__dt__107soKineticModuleBuilder<81wnKineticModuleBuildConfigSized<19wnKineticModuleImpl,21soKineticMediatorNull,12>>Fv = .text:0x0002CAF8; // type:function size:0x78
 __dt__175soStatusModuleBuilder<149wnStatusModuleBuildConfig<6,31soGeneralWorkBuildConfig<1,2,4>,6,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<6>,18soTypeListNullType>>>>Fv = .text:0x0002CB70; // type:function size:0x9C
 __dt__123soArraySelectHolder<1,39soArrayVector<P19soStatusUniqProcess,6>,56soSingletonHolder<35soArrayNull<P19soStatusUniqProcess>>>Fv = .text:0x0002CC0C; // type:function size:0x5C
 __dt__55soGeneralWorkBuilder<31soGeneralWorkBuildConfig<1,2,4>>Fv = .text:0x0002CC68; // type:function size:0x60
