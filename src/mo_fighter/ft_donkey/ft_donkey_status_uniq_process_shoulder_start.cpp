@@ -92,7 +92,15 @@ public:
     virtual void unk80(int, int, int);
 };
 
-class ftDonkeyStatusUniqProcessShoulderStart : public soStatusUniqProcess {
+// Base class defined in the shoulder-common TU; its members are out of line there.
+class ftDonkeyStatusUniqProcessShoulderCommon : public soStatusUniqProcess {
+public:
+    virtual ~ftDonkeyStatusUniqProcessShoulderCommon() { }
+    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
+    virtual bool checkDamage(soModuleAccesser* moduleAccesser, void* data);
+};
+
+class ftDonkeyStatusUniqProcessShoulderStart : public ftDonkeyStatusUniqProcessShoulderCommon {
 public:
     virtual ~ftDonkeyStatusUniqProcessShoulderStart() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);

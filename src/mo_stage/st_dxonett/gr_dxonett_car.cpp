@@ -1,3 +1,4 @@
+#define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the original soArrayFixed leaves isNull pure (its vtable slot is 0 in the array vtables)
 #define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #define MT_VEC3F_ADD_FRESH_REGS // ... and so do the sums, with the halves in operand order
 #define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER

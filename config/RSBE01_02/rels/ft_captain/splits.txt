@@ -14,20 +14,27 @@ global_destructor_chain.c:
 mo_fighter/ft_captain/ft_captain.cpp:
 	.text       start:0x00000070 end:0x0000C9A4
 	.ctors      start:0x00000000 end:0x00000004
-	.rodata     start:0x00000000 end:0x00000028
-	.data       start:0x00000000 end:0x00006480
-	.bss        start:0x00000008 end:0x000001B8
+	.rodata     start:0x00000000 end:0x00000018
+	.data       start:0x00000000 end:0x000061E0
+	.bss        start:0x00000008 end:0x00000188
 
 mo_fighter/ft_captain/ft_captain_kinetic_transactor.cpp:
 	.text       start:0x0000C9A4 end:0x0000D028
+	.rodata     start:0x00000018 end:0x00000020
+	.data       start:0x000061E0 end:0x000062A0
 
 mo_fighter/ft_captain/ft_captain_status_uniq_process_falcon_knuckle.cpp:
 	.text       start:0x0000D028 end:0x0000D488
 	.ctors      start:0x00000004 end:0x00000008
+	.data       start:0x000062A0 end:0x00006338
+	.bss        start:0x00000188 end:0x00000198
 
 mo_fighter/ft_captain/ft_captain_status_uniq_process_falcon_kick.cpp:
 	.text       start:0x0000D488 end:0x0000DB04
 	.ctors      start:0x00000008 end:0x0000000C
+	.rodata     start:0x00000020 end:0x00000028
+	.data       start:0x00006338 end:0x00006480
+	.bss        start:0x00000198 end:0x000001B8
 
 mo_fighter/ft_captain/ft_captain_status_uniq_process_special_hi.cpp:
 	.text       start:0x0000DB04 end:0x0000DC78

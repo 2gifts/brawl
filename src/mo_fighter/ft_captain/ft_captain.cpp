@@ -84,8 +84,8 @@ extern "C" {
 extern soStatusUniqProcess lbl_27_bss_7CDC;
 extern soStatusUniqProcess lbl_27_bss_7CEC;
 extern soStatusUniqProcess lbl_100_bss_194;
-extern soStatusUniqProcess lbl_100_bss_1A4;
-extern soStatusUniqProcess lbl_100_bss_1B4;
+extern soStatusUniqProcess g_ftCaptainStatusUniqProcessFalconKick;
+extern soStatusUniqProcess g_ftCaptainStatusUniqProcessFalconKickEnd;
 extern soStatusUniqProcess lbl_100_bss_1C4;
 extern soStatusUniqProcess lbl_100_bss_1D4;
 extern soStatusUniqProcess lbl_100_bss_1E4;
@@ -112,13 +112,13 @@ ftCaptain::ftCaptain(s32 entryId,
     processes[0] = &lbl_27_bss_7CDC;
     processes[1] = &lbl_100_bss_194;
     processes[2] = &lbl_100_bss_1C4;
-    processes[3] = &lbl_100_bss_1A4;
+    processes[3] = &g_ftCaptainStatusUniqProcessFalconKick;
     processes[4] = &lbl_100_bss_1F4;
     processes[5] = &lbl_27_bss_7CEC;
     processes[6] = &lbl_100_bss_194;
     processes[7] = &lbl_100_bss_1D4;
     processes[8] = &lbl_100_bss_1E4;
-    processes[9] = &lbl_100_bss_1B4;
+    processes[9] = &g_ftCaptainStatusUniqProcessFalconKickEnd;
     processes[11] = &lbl_100_bss_204;
     processes[12] = &lbl_100_bss_214;
     processes[13] = &lbl_100_bss_224;
@@ -176,7 +176,7 @@ void ftCaptain::notifyEventCollisionAttack(float power, const soCollisionLog* co
         g_ftCaptainStatusUniqProcessFalconKnuckle.checkHitValidFlag(moduleAccesser);
         break;
     case 0x115:
-        reinterpret_cast<ftCaptainStatusUniqProcessFalconKick*>(&lbl_100_bss_1A4)->setEventCollisionAttack(moduleAccesser);
+        reinterpret_cast<ftCaptainStatusUniqProcessFalconKick*>(&g_ftCaptainStatusUniqProcessFalconKick)->setEventCollisionAttack(moduleAccesser);
         break;
     case 0x116:
         reinterpret_cast<ftCaptainStatusUniqProcessFinalStart*>(&lbl_100_bss_1F4)->notifyEventCollisionAttackFighter(power, collisionLog, moduleAccesser);

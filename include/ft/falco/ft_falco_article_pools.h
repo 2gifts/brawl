@@ -137,24 +137,29 @@ typedef soTypeList<ftFalcoArticleAssignment, soTypeList<ftFalcoArticleAssignment
 template <class PoolList, class AssignmentList, class KindInfo, class Extra>
 class soArticleMediatorImpl;
 
-template <>
-class soArticleMediatorImpl<ftFalcoArticleList, ftFalcoArticleAssignmentList, ftFalcoArticleKindInfo, soTypeListNullType>
-    : public soArticleMediator {
+// The mediator of Falco's lists (a partial specialization: its out-of-class members are instantiated at the end of the
+// unit, with the vtables, as the original's order shows).
+#define FT_FALCO_ARTICLE_MEDIATOR(Extra) \
+    soArticleMediatorImpl<ftFalcoArticleList, ftFalcoArticleAssignmentList, ftFalcoArticleKindInfo, Extra>
+template <class Extra>
+class FT_FALCO_ARTICLE_MEDIATOR(Extra) : public soArticleMediator {
+public: // HYPOTHESIS: the slot helpers (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain directly
     ftFalcoBlasterPool m_pools;
     u8 m_autoRecycle;
     // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
     WN_ARTICLE_SLOT_FRIENDS
 public:
     soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~soArticleMediatorImpl();
+    virtual ~soArticleMediatorImpl() { }
+    // BYTES, link order: MWCC instantiates these members at the end of the unit in this order.
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
 typedef soArticleMediatorImpl<ftFalcoArticleList, ftFalcoArticleAssignmentList, ftFalcoArticleKindInfo, soTypeListNullType>
     ftFalcoArticleMediator;

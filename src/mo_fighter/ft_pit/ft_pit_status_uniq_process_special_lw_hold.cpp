@@ -3,8 +3,9 @@
 #include <so/so_value_accesser.h>
 #include <types.h>
 
-// Writable float global defined in ft_pit.cpp (module data offset 0x6A48), value 25.0; its name is not recovered.
-extern float g_ftPitUnk6A48;
+// Writable float (module data offset 0x6A48, the first word of this unit's .data), value 25.0; its name is not
+// recovered. HYPOTHESIS: a file-scope global of this unit (no other unit of the REL reads it).
+float g_ftPitUnk6A48 = 25.0f;
 
 class ftPitStatusUniqProcessSpecialLwHold : public soStatusUniqProcess {
 public:
@@ -38,10 +39,6 @@ void ftPitStatusUniqProcessSpecialLwHold::execStatus(soModuleAccesser* moduleAcc
     updateShield(moduleAccesser);
 }
 
-void ftPitStatusUniqProcessSpecialLwHold::execStop(soModuleAccesser* moduleAccesser) {
-    updateShield(moduleAccesser);
-}
-
 void ftPitStatusUniqProcessSpecialLwHold::updateShield(soModuleAccesser* moduleAccesser) {
     float radius = soValueAccesser::getConstantFloat(moduleAccesser, 0xfba, 0);
     Vec3f scale;
@@ -49,6 +46,10 @@ void ftPitStatusUniqProcessSpecialLwHold::updateShield(soModuleAccesser* moduleA
     scale.m_z = 1.0f;
     scale.m_y = 1.0f;
     moduleAccesser->getModelModule().setNodeScale(0x2e, &scale);
+}
+
+void ftPitStatusUniqProcessSpecialLwHold::execStop(soModuleAccesser* moduleAccesser) {
+    updateShield(moduleAccesser);
 }
 
 ftPitStatusUniqProcessSpecialLwHold g_ftPitStatusUniqProcessSpecialLwHold;

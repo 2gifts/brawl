@@ -1,3 +1,4 @@
+#define FT_GANON_HI_CLING_EXPLICIT_CTOR
 #include <ft/ft_status_uniq_process_catch_pull.h>
 #include <ft/ganon/ft_ganon_status_uniq_process_special_hi.h>
 #include <so/so_module_accesser.h>

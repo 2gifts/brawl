@@ -1,14 +1,21 @@
+#define SO_CONTROLLER_LINK_REF_INLINE_DTOR // BYTES: the controller builder destructor leaves a weak copy of the module destructor here; its vtable stays with the first out-of-line virtual
 #define FT_POOL_ROOT_NONPOLYMORPHIC
-// MATCH-ONLY: native references the module data and singleton guards separately.
-#pragma pool_data off
+#define WN_MARIO_PUMP_LAZY_POOLS // the pool and mediator under the original template names (wn/wn_article_pool_lazy.h)
+#define WN_CONTROLLER_NULL_ARRAYS_FN // BYTES: .bss order, the clatter singleton precedes the controller one (as Super Sonic)
 #define WN_WEAPON_BUILDER
+#define WN_WEAPON_NO_COMMON_ENERGIES // F.L.U.D.D. has no movement energies (its water articles keep theirs, wn_mario_pump_water.h)
 #define WN_ARTICLE_NATIVE_BUILDERS
 // The contained water articles inline their empty kinetic-base teardown in this unit.
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
 #define FT_REL_LINK_EXTERN
+// HYPOTHESIS: ft_builder_transition.h declares a 3-parameter soLineHierarchy (the transition term pools); the pool
+// hierarchy of the mediator needs the 5-parameter one under the same name (wn/wn_article_pool_lazy.h), so the builders
+// see it renamed (as in src/mo_melee/sora_melee/wn/wn_peach_kinopio.cpp).
+#define soLineHierarchy soLineHierarchyOfArrayPool
 #include <wn/wn_module_accesser_builder.h>
+#undef soLineHierarchy
 FT_DOL_ARRAY_VECTOR(soModelNodeSetUp, 1);
 #include <wn/mario/wn_mario_pump.h>
 #include <wn/wn_activate_desc.h>
@@ -20,6 +27,37 @@ FT_DOL_ARRAY_VECTOR(soModelNodeSetUp, 1);
 inline soKineticEnergy::~soKineticEnergy() { }
 
 extern soStatusUniqProcess g_wnMarioPumpStatusUniqProcessShoot;
+
+#pragma dont_inline on
+// The holder teardown (its weak copy follows the twelfth sub pool's and calls the article destructor out of line).
+template <> inline wnInstanceHolder<wnMarioPumpWater, wnMarioPumpKindInfo, soIntToType<0> >::~wnInstanceHolder() { }
+inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 1, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 2, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 3, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 4, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 5, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 6, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 7, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 8, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 9, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 10, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 11, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+template <> inline soInstancePoolSub<soInstancePoolInfo<wnMarioPumpWater, 12, wnInstanceHolder, soIntToType<0> >, wnMarioPumpKindInfo>::~soInstancePoolSub() { }
+#pragma dont_inline off
+
+wnMarioPump::wnMarioPump(s32 articleId, const wnArticleBuildInfo& info, const wnMarioPumpData* data) :
+    wnWeaponBuilder<wnMarioPumpModuleAccesserBuildConfig>(
+        "MarioPump", articleId, info,
+        wnModuleAccesserBuildData(2, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
+                                  info.getHeapModule()->getNWMotionInstanceHeap(), 3, -1, &m_paramAccesser,
+                                  0, 0, 0, 0, 0, 0, 0)), m_param(data->m_param), m_paramAccesser(data->m_param) {
+    soStatusUniqProcess* processes[3];
+    processes[0] = 0;
+    processes[2] = 0;
+    processes[1] = &g_wnMarioPumpStatusUniqProcessShoot;
+    m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 3);
+    Weapon::deactivate(false);
+}
 
 // Owner-kind words copied from wnArticleBuildInfo by Weapon construction.
 // HYPOTHESIS: original view spelling; the two words at C4/C8 are verified by construction and this holder.
@@ -46,7 +84,7 @@ struct wnMarioPumpWaterDataArgs {
 };
 
 template <>
-wnArticleHolder<wnMarioPumpWater>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
+inline wnInstanceHolder<wnMarioPumpWater, wnMarioPumpKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(0,
         wnMarioPumpWaterArgs(
             reinterpret_cast<wnMarioPumpOwnerKindView*>(&dynamic_cast<Weapon&>(acc->getStageObject()))->kindInfo,
@@ -55,53 +93,13 @@ wnArticleHolder<wnMarioPumpWater>::wnArticleHolder(soModuleAccesser* acc) : soIn
                     &wnMarioPumpWaterDataArgs().get().resourceGroup)) { }
 
 
-#pragma dont_inline on
-inline soControllerModuleLinkRef::~soControllerModuleLinkRef() { }
-template <class W> wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N> wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnMarioPumpWater>::~wnArticleHolder();
-template wnArticleSubPool<wnMarioPumpWater, 1>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 2>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 3>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 4>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 5>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 6>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 7>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 8>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 9>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 10>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 11>::~wnArticleSubPool();
-template wnArticleSubPool<wnMarioPumpWater, 12>::~wnArticleSubPool();
-template <class M> wnSelectedArticleMediator<M>::~wnSelectedArticleMediator() { }
-template <class M, int N> wnArticleManageModuleBuilder<M, N>::~wnArticleManageModuleBuilder() { }
-template wnSelectedArticleMediator<wnMarioPumpMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<wnMarioPumpMediator, 1>::~wnArticleManageModuleBuilder();
-template wnMarioPumpWater* wnArticleSubPool<wnMarioPumpWater, 12>::getInstanceAt(s32);
-#pragma dont_inline off
-
-wnMarioPump::wnMarioPump(s32 articleId, const wnArticleBuildInfo& info, const wnMarioPumpData* data) :
-    wnWeaponBuilder<wnMarioPumpModuleAccesserBuildConfig>(
-        "MarioPump", articleId, info,
-        wnModuleAccesserBuildData(2, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
-                                  info.getHeapModule()->getNWMotionInstanceHeap(), 3, -1, &m_paramAccesser,
-                                  0, 0, 0, 0, 0, 0, 0)), m_param(data->m_param), m_paramAccesser(data->m_param) {
-    soStatusUniqProcess* processes[3];
-    processes[0] = 0;
-    processes[2] = 0;
-    processes[1] = &g_wnMarioPumpStatusUniqProcessShoot;
-    m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 3);
-    Weapon::deactivate(false);
-}
-
-extern f32 lbl_91_rodata_40;
-
 void wnMarioPump::activate(int founderTaskId, int modelResourceId, int team, int etcResourceId) {
     Vec3f origin;
-    origin.m_x = lbl_91_rodata_40;
-    origin.m_y = lbl_91_rodata_40;
-    origin.m_z = lbl_91_rodata_40;
+    origin.m_x = 0.0f;
+    origin.m_y = 0.0f;
+    origin.m_z = 0.0f;
     wnActivateDesc desc(founderTaskId, modelResourceId, modelResourceId, modelResourceId, -1, -1, 0, 0, origin,
-                        lbl_91_rodata_40, team, 0, 2, 0x80, 0, 0x35F, 0);
+                        0.0f, team, 0, 2, 0x80, 0, 0x35F, 0);
     desc.flagsHighPair = 3;
     desc.flagsMidPair = 0;
     desc.flagsBit3 = 1;
@@ -118,8 +116,6 @@ void wnMarioPump::setCharge(float charge) {
 }
 
 // Spray leaves node 7 along its Z axis, with randomized vertical muzzle spread.
-#pragma push
-#pragma pool_data on
 // HYPOTHESIS: original helper boundary/name for the pump's shot-input snapshot.
 static inline void activateWaterShot(wnMarioPumpWater* water, soModuleAccesser* acc, Vec3f& position, Vec3f& launchDirection) {
     int ownerTaskId;
@@ -156,56 +152,3 @@ bool wnMarioPump::activeArticle(wnMarioPumpWater* water, soModuleAccesser* acc) 
     return false;
 }
 
-#pragma pop
-
-s32 wnMarioPumpMediator::getMediateNum() { return 1; }
-void wnMarioPumpMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-s32 wnMarioPumpMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(12, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-void wnMarioPumpMediator::deactivate() {
-    for (s32 i = 0; i < 12; ++i) {
-        if (!static_cast<soArticle&>(*m_pools.getSub().getInstanceAt(i)).setDeactivateDescendant()) return;
-    }
-}
-s32 wnMarioPumpMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnMarioPumpWater, 12, soInstancePoolRoot>, wnArticleSlotCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-bool wnMarioPumpMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnMarioPumpWater, 12, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(false)
-    default: return false;
-    }
-}
-
-// The pool activates the article through its owner.
-struct wnMarioPumpActivator {
-    static bool activate(wnMarioPumpWater* weapon, soModuleAccesser* acc) { return wnMarioPump::activeArticle(weapon, acc); }
-};
-
-soArticle* wnMarioPumpMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<wnMarioPumpActivator>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-bool wnMarioPumpMediator::shoot(soModuleAccesser*, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnMarioPumpWater>(article, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(true)
-    default: return false;
-    }
-}
-
-// TODO(link): even with the wn_ness_pk_fire header prelude (tried outside the tree), MWCC emits this unit's
-// switch jumptables ahead of the vtables in .data, while the original keeps them at the end of the unit's .data.

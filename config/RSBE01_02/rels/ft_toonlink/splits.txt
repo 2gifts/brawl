@@ -14,12 +14,14 @@ global_destructor_chain.c:
 mo_fighter/ft_toonlink/ft_toonlink.cpp:
 	.text       start:0x00000070 end:0x0000ECC4
 	.ctors      start:0x00000000 end:0x00000004
-	.rodata     start:0x00000000 end:0x00000040
-	.data       start:0x00000000 end:0x000081B8
+	.rodata     start:0x00000000 end:0x00000030
+	.data       start:0x00000000 end:0x00008168
 	.bss        start:0x00000008 end:0x00000140
 
 mo_fighter/ft_toonlink/ft_toonlink_kinetic_transactor.cpp:
 	.text       start:0x0000ECC4 end:0x0000F224
+	.rodata     start:0x00000030 end:0x00000040
+	.data       start:0x00008168 end:0x000081B8
 
 mo_fighter/ft_toonlink/ft_toonlink_status_uniq_process_special_r_slash.cpp:
 	.text       start:0x0000F224 end:0x0000F300
@@ -62,6 +64,9 @@ mo_fighter/ft_toonlink/ft_toonlink_status_uniq_process_wait.cpp:
 
 mo_fighter/ft_toonlink/wn_toon_link_boomerang.cpp:
 	.text       start:0x000110D0 end:0x00014B80
+	.rodata     start:0x00000078 end:0x000000A0
+	.data       start:0x000086E8 end:0x00009008
+	.bss        start:0x000001C0 end:0x00000268
 
 mo_fighter/ft_toonlink/wn_toon_link_boomerang_status_uniq_process_haved.cpp:
 	.text       start:0x00014B80 end:0x00014C68

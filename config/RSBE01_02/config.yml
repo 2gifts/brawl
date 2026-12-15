@@ -287,7 +287,7 @@ modules:
   hash: 1a190609184122d1446bd2e0e5d6a55a6f25929b
   splits: config/RSBE01_02/rels/st_donkey/splits.txt
   symbols: config/RSBE01_02/rels/st_donkey/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__8stDonkeyFv, HomeBtnIcon]
 - object: files/module/st_jungle.rel
   hash: a924c53c6aac5f1f794e0e9935430535b8dc0e2c
   splits: config/RSBE01_02/rels/st_jungle/splits.txt
@@ -297,7 +297,7 @@ modules:
   hash: 4e77bb3c9396c79b2adb1f56fa79abd2dd5c5a0c
   splits: config/RSBE01_02/rels/st_pirates/splits.txt
   symbols: config/RSBE01_02/rels/st_pirates/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stPiratesFv, HomeBtnIcon]
 - object: files/module/st_oldin.rel
   hash: 905f78be9ff518c881f446ef8c9d667252db0782
   splits: config/RSBE01_02/rels/st_oldin/splits.txt
@@ -402,7 +402,7 @@ modules:
   hash: 90899f1122cdf5c10f2aed3ad7718c094c59ebe3
   splits: config/RSBE01_02/rels/st_pictchat/splits.txt
   symbols: config/RSBE01_02/rels/st_pictchat/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__10stPictchatFv, HomeBtnIcon]
 - object: files/module/st_plankton.rel
   hash: 3b72ff4cbccaa788478bc3af515335ad17f9bc98
   splits: config/RSBE01_02/rels/st_plankton/splits.txt

@@ -23,32 +23,6 @@ void ftCaptainStatusUniqProcessFalconKick::execStatus(soModuleAccesser* moduleAc
 }
 
 
-void ftCaptainStatusUniqProcessFalconKick::setEventCollisionAttack(soModuleAccesser* moduleAccesser) {
-    soWorkManageModule& workManage = moduleAccesser->getWorkManageModule();
-    soStatusModule& status = moduleAccesser->getStatusModule();
-    int variant = workManage.getInt(0x20000000);
-    moduleAccesser->getSituationModule().getKind();
-    switch (status.getStatusKind()) {
-    case 0x115:
-        if (variant == 0) {
-            int frame = workManage.getInt(0x20000001);
-            if (frame >= 1) {
-                float* param = ftCaptain::getFalconKickParam();
-                float posture = workManage.getFloat(0x21000004);
-                float speed = posture * param[1];
-                ftKineticEnergyMotion& motion =
-                    dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
-                motion.m_speedMul = speed;
-                workManage.setFloat(speed, 0x21000004);
-                workManage.setInt(frame - 1, 0x20000001);
-            }
-        }
-        break;
-    case 0x11b:
-        break;
-    }
-}
-
 void ftCaptainStatusUniqProcessFalconKickEnd::initStatus(soModuleAccesser* moduleAccesser) {
     int situation = moduleAccesser->getSituationModule().getKind();
     soKineticModule& kinetic = moduleAccesser->getKineticModule();
@@ -95,6 +69,32 @@ void soModuleAccesser::set_special_brake_coefficient(u32 airId, u32 groundId) {
     brake.m_y = 0.0f;
     energy.m_brake.m_x = brake.m_x;
     energy.m_brake.m_y = brake.m_y;
+}
+
+void ftCaptainStatusUniqProcessFalconKick::setEventCollisionAttack(soModuleAccesser* moduleAccesser) {
+    soWorkManageModule& workManage = moduleAccesser->getWorkManageModule();
+    soStatusModule& status = moduleAccesser->getStatusModule();
+    int variant = workManage.getInt(0x20000000);
+    moduleAccesser->getSituationModule().getKind();
+    switch (status.getStatusKind()) {
+    case 0x115:
+        if (variant == 0) {
+            int frame = workManage.getInt(0x20000001);
+            if (frame >= 1) {
+                float* param = ftCaptain::getFalconKickParam();
+                float posture = workManage.getFloat(0x21000004);
+                float speed = posture * param[1];
+                ftKineticEnergyMotion& motion =
+                    dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
+                motion.m_speedMul = speed;
+                workManage.setFloat(speed, 0x21000004);
+                workManage.setInt(frame - 1, 0x20000001);
+            }
+        }
+        break;
+    case 0x11b:
+        break;
+    }
 }
 
 ftCaptainStatusUniqProcessFalconKick g_ftCaptainStatusUniqProcessFalconKick;

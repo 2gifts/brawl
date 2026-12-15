@@ -11,7 +11,7 @@ public:
 };
 
 void ftCaptainStatusUniqProcessSpecialHi::exitStatus(soModuleAccesser* moduleAccesser, int) {
-    soKineticEnergyNormal& motion = dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(0));
+    ftKineticEnergyMotion& motion = dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
     float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xbd0, 0);
     Vec2f speed = motion.getSpeed();
     if (speed.m_y < -limit) {

@@ -7,12 +7,6 @@
 #include <so/so_value_accesser.h>
 #include <types.h>
 
-// BYTES: the unit carries its own weak copy of the Normal energy brake setter.
-void soKineticEnergyNormal::setBrake(Vec2f* brake) {
-    m_brake.m_x = brake->m_x;
-    m_brake.m_y = brake->m_y;
-}
-
 // Switches the four basic energies (motion, gravity, controller, stop) off (each unit has its own copy of this helper).
 static void unableKineticsS(soModuleAccesser* moduleAccesser) __attribute__((never_inline));
 static void unableKineticsS(soModuleAccesser* moduleAccesser) {
@@ -20,6 +14,12 @@ static void unableKineticsS(soModuleAccesser* moduleAccesser) {
     moduleAccesser->getKineticModule().getEnergy(1)->disable();
     moduleAccesser->getKineticModule().getEnergy(2)->disable();
     moduleAccesser->getKineticModule().getEnergy(3)->disable();
+}
+
+// BYTES: the unit carries its own weak copy of the Normal energy brake setter.
+void soKineticEnergyNormal::setBrake(Vec2f* brake) {
+    m_brake.m_x = brake->m_x;
+    m_brake.m_y = brake->m_y;
 }
 
 // Charge Shot: the horizontal speed is kept; the move starts on the ground (status 0x122/0x124) or in the air (0x123/0x125).

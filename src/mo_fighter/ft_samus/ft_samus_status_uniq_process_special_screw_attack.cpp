@@ -1,3 +1,4 @@
+#define FT_SAMUS_SPECIAL_HI_EXPLICIT_CTOR
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/ft_common_data_accesser.h>
@@ -75,7 +76,8 @@ void ftSamusStatusUniqProcessSpecialHi::exitStatus(soModuleAccesser* moduleAcces
     moduleAccesser->getWorkManageModule().setFloat(controlRatio, ftSamusWork::SpecialHi_ExitControlXRatio);
 }
 
-// Shared virtual defaults are emitted in their original function order.
+// Shared virtual defaults are emitted in their original function order; the three the unit overrides stay inline and follow the
+// destructor.
 bool soStatusUniqProcess::checkTransitionPrecede(soModuleAccesser*, void*, int) { return true; }
 void soStatusUniqProcess::leaveStop(soModuleAccesser*, int, bool) {}
 bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) { return false; }
@@ -86,8 +88,8 @@ void soStatusUniqProcess::execFixPos(soModuleAccesser*) {}
 void soStatusUniqProcess::execFixPosCounter(soModuleAccesser*) {}
 void soStatusUniqProcess::execMapCorrection(soModuleAccesser*) {}
 void soStatusUniqProcess::execStop(soModuleAccesser*) {}
-void soStatusUniqProcess::execStatus(soModuleAccesser*) {}
-void soStatusUniqProcess::exitStatus(soModuleAccesser*, int) {}
-void soStatusUniqProcess::initStatus(soModuleAccesser*) {}
+inline void soStatusUniqProcess::execStatus(soModuleAccesser*) {}
+inline void soStatusUniqProcess::exitStatus(soModuleAccesser*, int) {}
+inline void soStatusUniqProcess::initStatus(soModuleAccesser*) {}
 
 ftSamusStatusUniqProcessSpecialHi g_ftSamusStatusUniqProcessSpecialHi;

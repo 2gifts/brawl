@@ -1,12 +1,5 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <so/status/so_status_module_impl.h>
-#include <ft/fighter.h>
-#include <ft/ft_owner.h>
-#include <it/item.h>
-#include <so/article/so_article.h>
-#include <so/article/so_generate_article_manage_module.h>
-#include <so/item/so_item_manage_module_impl.h>
-#include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 
 class soModuleAccesser;
@@ -17,6 +10,16 @@ public:
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
 };
+
+// The other classes are declared after the status class: the RTTI of the casts (and of their bases) comes out ahead
+// of its vtable.
+#include <it/item.h>
+#include <ft/fighter.h>
+#include <ft/ft_owner.h>
+#include <so/article/so_article.h>
+#include <so/article/so_generate_article_manage_module.h>
+#include <so/item/so_item_manage_module_impl.h>
+#include <so/work/so_work_manage_module_impl.h>
 
 void ftLinkStatusUniqProcessSpecialBomb::initStatus(soModuleAccesser*) { }
 

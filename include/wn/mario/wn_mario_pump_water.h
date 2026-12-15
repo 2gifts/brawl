@@ -87,6 +87,11 @@ public:
     typedef soGeneralWorkBuildConfig<6, 2, 1> GeneralWorkBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 3, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0> AnimCmdModuleSubBuildConfig;
 };
+#ifdef WN_WEAPON_NO_COMMON_ENERGIES
+// The F.L.U.D.D. unit, built without the common energies, owns the water's teardown: the water's builder keeps them.
+#include <wn/wn_weapon_builder_common_energies.h>
+WN_WEAPON_BUILDER_COMMON_ENERGIES(wnMarioPumpWaterModuleAccesserBuildConfig);
+#endif
 class wnMarioPumpWater : public wnWeaponBuilder<wnMarioPumpWaterModuleAccesserBuildConfig> {
 public:
     const wnMarioPumpWaterParam* m_param;

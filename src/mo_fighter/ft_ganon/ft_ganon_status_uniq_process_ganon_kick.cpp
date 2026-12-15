@@ -70,14 +70,14 @@ void ftGanonStatusUniqProcessGanonKickEnd::exitStatus(soModuleAccesser* moduleAc
 // the common one.
 static void setEndBrake(soModuleAccesser* moduleAccesser, int groundParamId, int commonParamId) {
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-    ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*moduleAccesser->getKineticModule().getEnergy(3));
+    soKineticEnergyNormal& stop = dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(3));
     float brake;
     if (work.isFlag(0x22000010)) {
         brake = soValueAccesser::getConstantFloat(moduleAccesser, groundParamId, 0);
     } else {
         brake = soValueAccesser::getConstantFloat(moduleAccesser, commonParamId, 0);
     }
-    stop.soKineticEnergyNormal::setBrake(&Vec2f(brake, 0.0f));
+    stop.setBrake(&Vec2f(brake, 0.0f));
 }
 
 void ftGanonStatusUniqProcessGanonKick::onHit(soModuleAccesser* moduleAccesser) {

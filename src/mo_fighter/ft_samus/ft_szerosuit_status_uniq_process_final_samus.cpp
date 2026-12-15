@@ -15,16 +15,6 @@ public:
 
 ftSZerosuitStatusUniqProcessFinalSamus g_ftSZerosuitStatusUniqProcessFinalSamus;
 
-void ftSZerosuitStatusUniqProcessFinalSamus::exitStatus(soModuleAccesser* moduleAccesser, int) {
-    soGenerateArticleManageModule& articles =
-        *static_cast<soGenerateArticleManageModule*>(moduleAccesser->m_enumerationStart->m_generateArticleManageModule);
-    if (articles.isExist(3)) {
-        moduleAccesser->getWorkManageModule().setInt(0, 0x10000040);
-        // HYPOTHESIS: article 3 is the Samus article; shoot it with selector 0
-        articles.shoot(3, 0, true);
-    }
-}
-
 void ftSZerosuitStatusUniqProcessFinalSamus::execFixPosCounter(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& workManage = moduleAccesser->getWorkManageModule();
     if (workManage.isFlag(0x22000014)) {
@@ -32,6 +22,16 @@ void ftSZerosuitStatusUniqProcessFinalSamus::execFixPosCounter(soModuleAccesser*
         workManage.setInt(0, 0x10000040);
         soGenerateArticleManageModule& articles =
             *static_cast<soGenerateArticleManageModule*>(moduleAccesser->m_enumerationStart->m_generateArticleManageModule);
+        articles.shoot(3, 0, true);
+    }
+}
+
+void ftSZerosuitStatusUniqProcessFinalSamus::exitStatus(soModuleAccesser* moduleAccesser, int) {
+    soGenerateArticleManageModule& articles =
+        *static_cast<soGenerateArticleManageModule*>(moduleAccesser->m_enumerationStart->m_generateArticleManageModule);
+    if (articles.isExist(3)) {
+        moduleAccesser->getWorkManageModule().setInt(0, 0x10000040);
+        // HYPOTHESIS: article 3 is the Samus article; shoot it with selector 0
         articles.shoot(3, 0, true);
     }
 }

@@ -1,3 +1,5 @@
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
+#define SO_ARRAY_VECTOR_STAGE_ORDER // BYTES: ... in the order the stage RELs emit them, see so_array.h
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
@@ -13,14 +15,19 @@
 #include <yk/yk_no_hit_normal.h>
 
 #include <st_gw/gr_gw_item.h>
+// MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 1> before the grGWLionKeeper class (its vtable and RTTI come
+// out after the ground's); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
+enum { kAttackPartsBeforeStage = sizeof(soArrayVector<soCollisionAttackPart, 1>) };
 #include <st_gw/gr_gw_lion_keeper.h>
 
-// TODO(link): the original unit has no .ctors/.bss of its own: the two markers are the statics at .bss 0x18/0x20 (symbols
-// sMarkerA/sMarkerB, inside the gr_gw_scene_fire range), so the gw grounds that use them are one translation unit and
-// these per-file statics (extra __sinit, .bss +0x10, .ctors +4 in the test link) cannot link. The ykNoHitNormal<..6,1,0..>
-// vtable is also 0x110 in the original (ours 0x10C): one vtable slot is still missing from the header.
-static grGWMarker sMarkerA(0xFF, 0);
-static grGWMarker sMarkerB(0xFF, 1);
+grGWLionKeeper* grGWLionKeeper::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grGWLionKeeper* ground = new (Heaps::StageInstance) grGWLionKeeper(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grGWLionKeeper::grGWLionKeeper(const char* taskName) : grGW(taskName), m_snd() {
     m_posWork = NULL;
@@ -37,15 +44,6 @@ grGWLionKeeper::grGWLionKeeper(const char* taskName) : grGW(taskName), m_snd() {
         return;
     }
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
-}
-
-grGWLionKeeper* grGWLionKeeper::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grGWLionKeeper* ground = new (Heaps::StageInstance) grGWLionKeeper(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grGWLionKeeper::~grGWLionKeeper() {

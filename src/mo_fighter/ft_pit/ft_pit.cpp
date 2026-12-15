@@ -11,6 +11,13 @@
 #define WN_WEAPON_BUILDER // the fighter owns the complete bow and arrow types (their weak teardowns are emitted here)
 #define WN_PIT_BOW_FULL_BUILDER
 #define WN_PIT_IKARUS_FULL_BUILDER // the fighter owns the complete Ikarus type (its holder teardown is emitted here)
+// The Ikarus pool of the Final Smash under the original template names (wn/wn_article_pool_lazy.h): this unit owns its
+// holder teardown. The array chain keeps the name soLineHierarchy here, so the pool level takes another C++ name (not
+// emitted); the generic kinetic pool has no search, so the article pool level has its own form.
+#define WN_PIT_PARTHENA_LAZY_POOLS
+#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy
+#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
+#define WN_ARTICLE_POOL_LAZY_OWN_POOL
 #define WN_KINETIC_GENERIC_IN_FIGHTER_TU
 #define WN_KINETIC_GENERIC_BUILDER
 #define WN_KINETIC_GRAVITY_INLINE_DTOR // BYTES: the Ikarus holder teardown expands the gravity energy teardown

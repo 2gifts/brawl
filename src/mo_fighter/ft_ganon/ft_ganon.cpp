@@ -65,9 +65,9 @@ extern soStatusUniqProcess lbl_109_bss_174;
 extern soStatusUniqProcess lbl_109_bss_184;
 extern soStatusUniqProcess lbl_109_bss_194;
 extern soStatusUniqProcess lbl_109_bss_1A4;
-extern soStatusUniqProcess lbl_109_bss_1D4;
-extern soStatusUniqProcess lbl_109_bss_1E4;
-extern soStatusUniqProcess lbl_109_bss_1F4;
+extern soStatusUniqProcess g_ftGanonStatusUniqProcessFinalStart;
+extern soStatusUniqProcess g_ftGanonStatusUniqProcessFinalAttack;
+extern soStatusUniqProcess g_ftGanonStatusUniqProcessFinalEnd;
 }
 
 ftGanon::ftGanon(s32 entryId,
@@ -85,7 +85,7 @@ ftGanon::ftGanon(s32 entryId,
     processes[0] = &lbl_27_bss_8004;
     processes[1] = &lbl_109_bss_164;
     processes[3] = &g_ftGanonStatusUniqProcessGanonKick;
-    processes[4] = &lbl_109_bss_1D4;
+    processes[4] = &g_ftGanonStatusUniqProcessFinalStart;
     processes[5] = &lbl_27_bss_8014;
     processes[6] = &lbl_109_bss_174;
     processes[7] = &lbl_109_bss_184;
@@ -94,8 +94,8 @@ ftGanon::ftGanon(s32 entryId,
     processes[10] = &lbl_109_bss_144;
     processes[11] = &lbl_109_bss_154;
     processes[13] = &g_ftGanonStatusUniqProcessGanonKickEnd;
-    processes[14] = &lbl_109_bss_1E4;
-    processes[15] = &lbl_109_bss_1F4;
+    processes[14] = &g_ftGanonStatusUniqProcessFinalAttack;
+    processes[15] = &g_ftGanonStatusUniqProcessFinalEnd;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 16);
 }
 

@@ -29,7 +29,7 @@ void ftDonkeyStatusUniqProcessSpecialLwLoop::execFixPosCounter(soModuleAccesser*
                     Vec3f hitPosition = position;
                     Vec3f direction;
                     direction.m_x = 0.0f;
-                    direction.m_y = -100.0f;
+                    direction.m_y = -2.0f;
                     direction.m_z = 0.0f;
                     hitPosition.m_x += offset;
                     if (!ground.getDownCorrectPos(&hitPosition, &direction, 0)) {
@@ -37,7 +37,7 @@ void ftDonkeyStatusUniqProcessSpecialLwLoop::execFixPosCounter(soModuleAccesser*
                         hitPosition.m_y = position.m_y;
                         hitPosition.m_z = position.m_z;
                     }
-                    hitPosition.m_y += 1.0f;
+                    hitPosition.m_y += 2.0f;
                     Vec3fSub(&hitPosition, &hitPosition, &position);
                     Vec3f hitOffset;
                     hitOffset.m_x = hitPosition.m_z;

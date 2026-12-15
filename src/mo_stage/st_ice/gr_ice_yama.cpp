@@ -1,3 +1,4 @@
+#define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the original soArrayFixed leaves isNull pure (its vtable slot is 0 in the array vtables)
 // TODO(link): every function is exact; the test link differs only in the ORDER of the weak template functions. The original emits
 // soCollisionAttackPart::soCollisionAttackPart(), clTarget's constructor/destructor, soArrayFixed<soCollisionAttackPart>::isEmpty()
 // and soArrayNull<soCollisionAttackAbsolute>'s destructor after the ykNoHitNormal<> members (we emit them right after setHit, as
@@ -27,6 +28,15 @@
 #include <yk/yk_no_hit_normal.h>
 
 #include <st_ice/gr_ice.h>
+
+grIceYama* grIceYama::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grIceYama* ground = new (Heaps::StageInstance) grIceYama(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grIceYama::grIceYama(const char* taskName) : grIce(taskName), m_snd() {
     m_unk158 = 0;
@@ -67,15 +77,6 @@ grIceYama::grIceYama(const char* taskName) : grIce(taskName), m_snd() {
     m_seHandleB = -1;
     m_seState = 0xE;
     m_seTimer = 0.0f;
-}
-
-grIceYama* grIceYama::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grIceYama* ground = new (Heaps::StageInstance) grIceYama(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grIceYama::~grIceYama() {

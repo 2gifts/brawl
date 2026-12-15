@@ -34,6 +34,9 @@ mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_s.cpp:
 mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_s_partner.cpp:
 	.text       start:0x00013730 end:0x00013E78
 	.ctors      start:0x0000000C end:0x00000010
+	.rodata     start:0x00000040 end:0x00000050
+	.data       start:0x00008058 end:0x000080D8
+	.bss        start:0x00000290 end:0x000002A0
 
 mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_hi.cpp:
 	.text       start:0x00013E78 end:0x00014478
@@ -45,6 +48,9 @@ mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_hi.cpp:
 mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_hi_partner.cpp:
 	.text       start:0x00014478 end:0x00014974
 	.ctors      start:0x00000014 end:0x00000018
+	.rodata     start:0x00000058 end:0x00000060
+	.data       start:0x00008150 end:0x000081D0
+	.bss        start:0x000002B0 end:0x000002C0
 
 mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_hi_cliff_pull_partner.cpp:
 	.text       start:0x00014974 end:0x00014BE8
@@ -62,6 +68,9 @@ mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_final.cpp:
 mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_final_partner.cpp:
 	.text       start:0x00015050 end:0x000157AC
 	.ctors      start:0x00000020 end:0x00000024
+	.rodata     start:0x00000068 end:0x00000070
+	.data       start:0x000082D0 end:0x00008348
+	.bss        start:0x000002E0 end:0x000002F0
 
 mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_lw.cpp:
 	.text       start:0x000157AC end:0x00015BC4
@@ -105,6 +114,7 @@ mo_fighter/ft_iceclimber/wn_popo_rubber_status_uniq_process_common.cpp:
 
 mo_fighter/ft_iceclimber/wn_popo_ice_berg_wind.cpp:
 	.text       start:0x0001EE8C end:0x000210B0
+	.rodata     start:0x00000128 end:0x00000138
 
 mo_fighter/mo_fighter.cpp:
 	.text       start:0x000210B0 end:0x0002114C

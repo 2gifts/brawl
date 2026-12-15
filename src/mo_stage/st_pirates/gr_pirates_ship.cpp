@@ -16,6 +16,15 @@
 #include <st_pirates/gr_pirates_util.h>
 #include <yk/yk_no_hit_normal.h>
 
+grPiratesShip* grPiratesShip::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grPiratesShip* ground = new (Heaps::StageInstance) grPiratesShip(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
+
 grPiratesShip::grPiratesShip(const char* taskName) : grPirates(taskName) {
     m_state = 0;
     m_timer = 0.0f;
@@ -43,15 +52,6 @@ grPiratesShip::grPiratesShip(const char* taskName) : grPirates(taskName) {
     unk198 = 0;
     unk19C = 0;
     unk1A0 = 0;
-}
-
-grPiratesShip* grPiratesShip::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grPiratesShip* ground = new (Heaps::StageInstance) grPiratesShip(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grPiratesShip::~grPiratesShip() {

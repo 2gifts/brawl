@@ -1,3 +1,4 @@
+#define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <so/status/so_status_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/so_value_accesser.h>
@@ -8,7 +9,7 @@
 // HYPOTHESIS: work floats 0x21000004 (node angle) and 0x21000005 (angle step); node 0x48 receives the rotation.
 class ftPitStatusUniqProcessSpecialSRevolve : public soStatusUniqProcess {
 public:
-    virtual ~ftPitStatusUniqProcessSpecialSRevolve() { }
+    virtual ~ftPitStatusUniqProcessSpecialSRevolve();
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
     virtual void execStop(soModuleAccesser* moduleAccesser);
@@ -57,3 +58,20 @@ void ftPitStatusUniqProcessSpecialSRevolve::updateAngle(soModuleAccesser* module
 void ftPitStatusUniqProcessSpecialSRevolve::execStop(soModuleAccesser* moduleAccesser) {
     updateAngle(moduleAccesser);
 }
+
+// Shared virtual defaults are emitted in their original function order (this is the first unit of the REL that needs
+// them), with the destructor between them (as in ft_gamewatch_status_uniq_process_special_s.cpp).
+bool soStatusUniqProcess::checkTransitionPrecede(soModuleAccesser*, void*, int) { return true; }
+void soStatusUniqProcess::leaveStop(soModuleAccesser*, int, bool) {}
+bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) { return false; }
+void soStatusUniqProcess::checkAttack(soModuleAccesser*, void*, float) {}
+bool soStatusUniqProcess::checkDamage(soModuleAccesser*, void*) { return false; }
+void soStatusUniqProcess::execFixCamera(soModuleAccesser*) {}
+void soStatusUniqProcess::execFixPos(soModuleAccesser*) {}
+void soStatusUniqProcess::execFixPosCounter(soModuleAccesser*) {}
+void soStatusUniqProcess::execMapCorrection(soModuleAccesser*) {}
+void soStatusUniqProcess::exitStatus(soModuleAccesser*, int) {}
+ftPitStatusUniqProcessSpecialSRevolve::~ftPitStatusUniqProcessSpecialSRevolve() { }
+void soStatusUniqProcess::execStop(soModuleAccesser*) {}
+void soStatusUniqProcess::execStatus(soModuleAccesser*) {}
+void soStatusUniqProcess::initStatus(soModuleAccesser*) {}

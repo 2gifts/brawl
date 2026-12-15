@@ -6,6 +6,15 @@
 
 #include <st_ice/gr_ice.h>
 
+grIceIce* grIceIce::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grIceIce* ground = new (Heaps::StageInstance) grIceIce(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grIceIce::grIceIce(const char* taskName) : grIce(taskName), m_snd() {
     m_mtxWork = NULL;
     m_mtxGimmickWork = NULL;
@@ -25,15 +34,6 @@ grIceIce::grIceIce(const char* taskName) : grIce(taskName), m_snd() {
     callback->m_numNodeCallbackData = 1;
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
-}
-
-grIceIce* grIceIce::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grIceIce* ground = new (Heaps::StageInstance) grIceIce(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grIceIce::~grIceIce() {

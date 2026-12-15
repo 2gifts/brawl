@@ -6,6 +6,9 @@
 
 class ftMetaknightStatusUniqProcessSpecialSRush : public soStatusUniqProcess {
 public:
+    // BYTES: the explicit constructor makes the original emit soStatusUniqProcess's overridden virtual copies ahead of the
+    // static initializer.
+    ftMetaknightStatusUniqProcessSpecialSRush() { }
     virtual ~ftMetaknightStatusUniqProcessSpecialSRush() { }
     virtual void execStatus(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int);

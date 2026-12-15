@@ -1,3 +1,4 @@
+#define FT_KINETIC_ENERGY_CONTROLLER_LAST
 #define FT_KINETIC_MEDIATOR_POST_UPDATE // the mediator hands postUpdateEnergy to the transactor
 #define MT_VEC3F_CTOR_NOINLINE
 #include <ft/builder/ft_dol_array_list.h>

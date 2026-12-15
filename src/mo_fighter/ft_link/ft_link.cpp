@@ -56,14 +56,14 @@ int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 // HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
 extern "C" {
 extern soStatusUniqProcess lbl_27_bss_73CC;
-extern soStatusUniqProcess lbl_93_bss_16C;
-extern soStatusUniqProcess lbl_93_bss_14C;
-extern soStatusUniqProcess lbl_93_bss_17C;
-extern soStatusUniqProcess lbl_93_bss_18C;
-extern soStatusUniqProcess lbl_93_bss_15C;
-extern soStatusUniqProcess lbl_93_bss_19C;
-extern soStatusUniqProcess lbl_93_bss_1AC;
-extern soStatusUniqProcess lbl_93_bss_1BC;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessSpecialBoomerang;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessSpecialRSlash;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessSpecialBomb;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessFinal;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessSpecialRSlashEnd;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessFinalDash;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessFinalCombo;
+extern soStatusUniqProcess g_ftLinkStatusUniqProcessWait;
 }
 
 ftLinkExtendParamAccesser g_ftLinkExtendParamAccesser;
@@ -84,16 +84,16 @@ ftLink::ftLink(s32 entryId,
     // Register the status processes in action order; entries without a process stay empty.
     soStatusUniqProcess* processes[10] = {0};
     processes[0] = &lbl_27_bss_73CC;
-    processes[1] = &lbl_93_bss_16C;
-    processes[2] = &lbl_93_bss_14C;
-    processes[3] = &lbl_93_bss_17C;
-    processes[4] = &lbl_93_bss_18C;
-    processes[6] = &lbl_93_bss_15C;
-    processes[8] = &lbl_93_bss_19C;
-    processes[9] = &lbl_93_bss_1AC;
+    processes[1] = &g_ftLinkStatusUniqProcessSpecialBoomerang;
+    processes[2] = &g_ftLinkStatusUniqProcessSpecialRSlash;
+    processes[3] = &g_ftLinkStatusUniqProcessSpecialBomb;
+    processes[4] = &g_ftLinkStatusUniqProcessFinal;
+    processes[6] = &g_ftLinkStatusUniqProcessSpecialRSlashEnd;
+    processes[8] = &g_ftLinkStatusUniqProcessFinalDash;
+    processes[9] = &g_ftLinkStatusUniqProcessFinalCombo;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 10);
-    m_moduleAccesser->getStatusModule().setUniqProc(0, &lbl_93_bss_1BC);
-    m_moduleAccesser->getStatusModule().setUniqProc(0x12, &lbl_93_bss_1BC);
+    m_moduleAccesser->getStatusModule().setUniqProc(0, &g_ftLinkStatusUniqProcessWait);
+    m_moduleAccesser->getStatusModule().setUniqProc(0x12, &g_ftLinkStatusUniqProcessWait);
     m_moduleAccesser->getCollisionShieldModule().add(&static_cast<ftLinkData*>(m_data)->shieldGroup, 1);
     m_moduleAccesser->getCollisionShieldModule().setTargetProperty(1, 1);
 }

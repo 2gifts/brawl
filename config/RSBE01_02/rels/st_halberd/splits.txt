@@ -51,13 +51,13 @@ mo_stage/st_halberd/gr_halberd_cannon.cpp:
 mo_stage/st_halberd/gr_halberd_laser.cpp:
 	.text       start:0x0000885C end:0x0000D16C
 	.rodata     start:0x00000260 end:0x000002A8
-	.data       start:0x00001858 end:0x000027D8
+	.data       start:0x00001858 end:0x000027B0
 	.bss        start:0x00000018 end:0x00000128
 
 mo_stage/st_halberd/gr_halberd_target.cpp:
 	.text       start:0x0000D16C end:0x0000DB58
 	.rodata     start:0x000002A8 end:0x000002C0
-	.data       start:0x000027D8 end:0x00002A00
+	.data       start:0x000027B0 end:0x00002A00
 
 mo_stage/st_halberd/gr_halberd_hero2hou.cpp:
 	.text       start:0x0000DB58 end:0x0000EC30
