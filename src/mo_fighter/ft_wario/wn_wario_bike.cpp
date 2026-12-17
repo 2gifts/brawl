@@ -27,6 +27,18 @@
 #include <so/so_value_accesser.h>
 #include <wn/wario/wn_wario_bike_status_uniq_process.h>
 #include <it/it_manager.h>
+#include <ft/wario/ft_wario_unk8.h>
+
+// MATCH-ONLY: the gravity pool's forEach calls wnWarioBikeKineticTransactor::updateEnergy1.
+// The normal pools keep wnKineticTransactor::updateEnergy<soKineticEnergyNormal>.
+template <>
+inline void wnKineticTransactor::updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    wnWarioBikeKineticTransactor::updateEnergy1(energy, acc);
+}
+
+// HYPOTHESIS: shared-header records; see ft_wario_unk8.h. Keep native initialization order.
+static ftWarioUnk8 s_unkTag0(0xff, 0);
+static ftWarioUnk8 s_unkTag1(0xff, 1);
 
 wnWarioBikeParamAccesser::wnWarioBikeParamAccesser(const wnWarioBikeParam* param) :
     wnExtendParamAccesser<3999, 34, 23999, 5, 0, 0>(0x60) {
@@ -697,20 +709,6 @@ extern "C" void* getInstanceAt__21ftPurinArticleSubPoolFl(void* object, int inde
         return static_cast<char*>(object) + 0x0c;
     }
     return 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_138C8 {
-extern "C" s32 fn_110_138C8(void) {
-    return 0x0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_13978 {
-extern "C" s32 fn_110_13978(void) {
-    return 0x0;
 }
 }
 

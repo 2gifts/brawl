@@ -395,13 +395,12 @@ void ftKirbySpecialLw_CheckNextNormal(soModuleAccesser* moduleAccesser) {
     soGroundModule& ground = moduleAccesser->getGroundModule();
     soPostureModule& posture = moduleAccesser->getPostureModule();
     ftKirbyWorkStone* stone = getWorkStone(moduleAccesser);
-    pos = posture.getPos();
+    Vec3f curPos = posture.getPos();
+    pos = curPos;
     Vec2f normal = ground.getTouchNormal(8, 0);
-    float x = normal.m_x;
-    float y = normal.m_y;
-    stone->m_current.m_normal.set(x, y, 0.0f);
+    stone->m_current.m_normal.set(normal.m_x, normal.m_y, 0.0f);
     soPostureModule& facing = moduleAccesser->getPostureModule();
-    float angle = atan2(x, y);
+    float angle = atan2f(stone->m_current.m_normal.m_x, stone->m_current.m_normal.m_y);
     stone->m_current.m_angle = angle * facing.getLr();
     if (0.0f != stone->m_current.m_normal.m_x) {
         float height = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb6, 0);

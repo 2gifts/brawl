@@ -131,9 +131,9 @@ struct grGimmickAdventureWindData : public grGimmickWindData {
 // a second path model for the rebirth position; the trigger starts the scroll.
 struct grGimmickCameraScroll {
     grGimmickMotionPathData m_motionPathData; // 0x0
-    u8 _8[0x4];
+    stTriggerData m_endTrigger;               // 0x8 HYPOTHESIS: set when the forced scroll ends
     stTriggerData m_trigger;                  // 0xC
-    u8 _10[0x4];
+    float m_delay;                            // 0x10 HYPOTHESIS: frames before the forced scroll starts
     float m_difficultyRatios[15];             // 0x14
 };
 
@@ -202,41 +202,8 @@ struct grDefaultTrigger : public stSimpleAreaData {
     stTriggerData m_trigger; // 0x14
 };
 
-// HYPOTHESIS: stActTriggerCreateItem reads the position and generator id and sets m_getTrigger when the item is picked
-// up; m_createTrigger is the one whose valid callback creates the item, m_isRespawn re-arms it.
-struct grGimmickItem {
-    Vec2f m_pos;                   // 0x0
-    u32 m_genId;                   // 0x8
-    stTriggerData m_getTrigger;    // 0xC
-    stTriggerData m_createTrigger; // 0x10
-    bool m_isRespawn;              // 0x14
-};
-
-struct grGimmickFixedItem {
-    u8 _0[0x10];
-    stTriggerData m_trigger; // 0x10
-};
-
-// HYPOTHESIS: the two bytes index the scene (lighting) data used when the trigger turns valid and when it turns invalid.
-struct grGimmickChangeSceneData {
-    u8 m_validSceneIndex;   // 0x0
-    u8 m_unValidSceneIndex; // 0x1
-    u8 _2[0x16];
-    stTriggerData m_trigger; // 0x18
-};
-
-// HYPOTHESIS: two motion paths (the camera position and its target) followed by the trigger.
-struct grGimmickCameraDemo {
-    grGimmickMotionPathData m_posPathData;    // 0x0
-    grGimmickMotionPathData m_targetPathData; // 0x8
-    u8 _10[0x4];
-    stTriggerData m_trigger; // 0x14
-};
-
-struct grGimmickLockZone {
-    u8 _0[0x10];
-    stTriggerData m_trigger; // 0x10
-};
+// grGimmickItem, grGimmickFixedItem, grGimmickChangeSceneData, grGimmickCameraDemo and grGimmickLockZone are in
+// sora_adv_stage/st_trigger_actor.h.
 
 // HYPOTHESIS: a trigger turned valid when the listed triggers are (stTrigger::setPluralTrigger reads the rest).
 struct grAdventurePluralTriggerData {

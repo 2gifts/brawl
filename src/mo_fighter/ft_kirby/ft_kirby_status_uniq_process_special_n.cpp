@@ -14,7 +14,10 @@
 
 // HYPOTHESIS: maps a copy ability (fighter kind) to the status Kirby enters when he is given that ability by a thrown fighter
 // (a table of the main unit); -1 when there is none.
-extern "C" int fn_96_1DD84(int kind);
+class ftKirbyCopyAbilityModule {
+public:
+    static int getCopyTopStatusKind(int copyKind);
+};
 
 static ftKirbyUnk8 g_ftKirbyUnk8A(0xff, 0);
 static ftKirbyUnk8 g_ftKirbyUnk8B(0xff, 1);
@@ -52,7 +55,7 @@ void ftKirbyStatusUniqProcessSpecialN::initStatus(soModuleAccesser* moduleAccess
     if (work.isFlag(0x12000042)) {
         int kind = work.getInt(0x10000048);
         if (kind != -1) {
-            int status = fn_96_1DD84(kind);
+            int status = ftKirbyCopyAbilityModule::getCopyTopStatusKind(kind);
             if (status != -1) {
                 moduleAccesser->getAreaModule().enableArea(9, false, -1);
                 moduleAccesser->getStatusModule().changeStatusRequest(status, moduleAccesser);

@@ -4,6 +4,9 @@
 // into the Dedede star-missile status.
 
 #include <wn/wn_weapon_builder.h>
+#ifdef WN_DEDEDE_STARMISSILE_UNIT // the article unit: the sora_melee unit mode of the module accesser builder (wn/zelda/wn_zelda_lighting_bow.h)
+#include <wn/zelda/wn_zelda_lighting_bow.h>
+#endif
 
 // The parameter block of the article. HYPOTHESIS: meaning of the fields.
 struct wnDededeStarmissileParam {
@@ -49,10 +52,28 @@ public:
     typedef soDamageModuleBuildConfigNull DamageModuleBuildConfig;
     typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
     typedef soVisibilityModuleBuildConfig<soVisibilityModuleSimple, 1> VisibilityModuleBuildConfig;
-    typedef wnStatusModuleBuildConfig<1, soGeneralWorkBuildConfig<2, 2, 1>, 1, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
+    typedef wnStatusModuleBuildConfig<1, soGeneralWorkBuildConfig<1, 3, 1>, 1, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0> AnimCmdModuleSubBuildConfig;
+#ifdef WN_DEDEDE_STARMISSILE_UNIT
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
+
+#ifdef WN_DEDEDE_STARMISSILE_UNIT
+// The article's own unit: the generic builder's member layout, spelled out so that the constructor can be defined by
+// hand (wn/zelda/wn_zelda_lighting_bow_builder_ctor.h).
+template <>
+class soModuleAccesserBuilder<wnDededeStarmissileModuleAccesserBuildConfig> : public utUnCopyable {
+public:
+    typedef wnDededeStarmissileModuleAccesserBuildConfig BC;
+    WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
+
+    __declspec(weak) soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    ~soModuleAccesserBuilder();
+    soModuleAccesser* getModuleAccesser();
+};
+#endif
 
 class wnDededeStarmissile : public wnWeaponBuilder<wnDededeStarmissileModuleAccesserBuildConfig> {
     const wnDededeStarmissileParam* m_param; // +0x1FB4

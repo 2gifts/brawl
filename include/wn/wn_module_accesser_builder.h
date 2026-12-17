@@ -244,7 +244,9 @@ public:
 
 WN_DOL_INSTANCE_MANAGER(soAnimCmdControlUnit, 6);
 typedef soKineticEnergy* wnKineticEnergyPtr;
-#ifdef WN_KINETIC_MANAGER_INSTANTIATED
+// TODO: clean up - MATCH-ONLY (compiler workaround): this macro name's length dodges the MWCC internal compiler error
+// (CTemplateTools.c) in ft_poke_trainer*.cpp, both on Windows and on the server CI (84 chars; 81-84 pass on both).
+#ifdef WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD
 // BYTES: the kinetic energy manager is an instantiated template in these units: its weak destructor follows the
 // mediator's (soKineticModuleBuilder tears down module, manager, mediator; the original emits mediator first).
 template <int C>
@@ -772,7 +774,7 @@ class soMotionModuleBuilder<soMotionModuleBuildConfig<DataNum, T, 0, 1, Transiti
     soArraySelectHolder<1, soArrayVector<soOtherAnim, 1>, soSingletonHolder<soArrayNull<soOtherAnim> > > m_otherAnims;
     soSingletonHolder<soArrayNull<soTransitionTermPack> > m_termPacks;
     soSingletonHolder<soArrayNull<u32> > m_u32s;
-#if defined(FT_POKETRAINER_MOTION_DTOR) && !defined(WN_POKE_TRAINER_M_BALL_UNIT)
+#if defined(FT_POKETRAINER_MOTION_DTOR) && !defined(WN_POKE_TRAINER_M_BALL_UNIT) && !defined(WN_POKE_TRAINER_FINAL_UNIT)
     // The weapon teardown never destroys this table. A real soArrayContractibleTable would emit that call.
     u32 m_motionDataPad[4];
 #else
@@ -783,7 +785,7 @@ class soMotionModuleBuilder<soMotionModuleBuildConfig<DataNum, T, 0, 1, Transiti
 public:
     soMotionModuleBuilder(soModuleAccesser* acc, void* motionData) :
         m_transitionBuilder(), m_otherAnims(1, 0),
-#if defined(FT_POKETRAINER_MOTION_DTOR) && !defined(WN_POKE_TRAINER_M_BALL_UNIT)
+#if defined(FT_POKETRAINER_MOTION_DTOR) && !defined(WN_POKE_TRAINER_M_BALL_UNIT) && !defined(WN_POKE_TRAINER_FINAL_UNIT)
         m_module(acc, (soArrayContractibleTable<soMotionDataConst>*)m_motionDataPad, m_transitionBuilder.getModule(),
 #else
         m_motionData((const soMotionData*)motionData, DataNum),
@@ -1260,7 +1262,7 @@ class soArrayPool<soIntToType<4>, soArrayPoolRoot<soInstanceUnitFullProperty<soT
     soArrayVector<soInstanceUnitFullProperty<soTransitionTerm>, 1> m_array;
 public:
     enum { Depth = 1 };
-#ifdef WN_POKE_TRAINER_M_BALL_UNIT // the Poke Ball unit default-constructs the term array
+#if defined(WN_POKE_TRAINER_M_BALL_UNIT) || defined(WN_POKE_TRAINER_FINAL_UNIT) // the Poke Ball and Final Smash units default-construct the term array
     soArrayPool() : m_array() { }
 #else
     soArrayPool() : m_array(0) { }
@@ -1273,7 +1275,7 @@ public:
     }
 };
 
-#ifndef WN_POKE_TRAINER_M_BALL_UNIT // the Poke Ball unit builds the generic transition module over the one-term arrays
+#if !defined(WN_POKE_TRAINER_M_BALL_UNIT) && !defined(WN_POKE_TRAINER_FINAL_UNIT) // the Poke Ball and Final Smash units build the generic transition module over the one-term arrays
 template <>
 class soTransitionModuleBuilder<soTransitionModuleBuildConfig<wnMotionTransitionTypeList> > {
     soArrayVector<soTransitionTermGroup, 1> m_groups;

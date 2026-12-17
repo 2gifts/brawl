@@ -68,6 +68,21 @@
 #include <so/article/so_article_mediator_null.h>
 #include <so/null/so_kinetic_mediator_null.h>
 
+// MATCH-ONLY: no linker-map name. Bodies are the original instructions (return 1, return 0, or empty).
+extern "C" int fn_27_7B8DC() { return 1; }
+extern "C" void fn_27_7B8E4() { }
+extern "C" int fn_27_7B900() { return 0; }
+extern "C" void fn_27_7B91C() { }
+extern "C" int fn_27_7B920() { return 0; }
+extern "C" void fn_27_7C280() { }
+extern "C" void fn_27_7C284() { }
+extern "C" void fn_27_7C288() { }
+extern "C" void fn_27_7C28C() { }
+extern "C" void fn_27_7C298() { }
+extern "C" void fn_27_7C29C() { }
+extern "C" void fn_27_7FAEC() { }
+extern "C" void fn_27_7FAF0() { }
+
 int soSoundIdExchangerNull::getLandingId(int landingId, soModuleAccesser* moduleAccesser) { return landingId; }
 int soSoundIdExchangerNull::getStepId(int stepId, soModuleAccesser* moduleAccesser) { return stepId; }
 SndID soSoundIdExchangerNull::getId(SndID sndID, soModuleAccesser* moduleAccesser) { return sndID; }

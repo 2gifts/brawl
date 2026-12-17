@@ -73,6 +73,7 @@
 #include <sora_adv_stage/st_adventure2.h>
 #include <sora_adv_stage/st_trigger_actor_data.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
+#include <sora_adv_stage/st_trigger_actor.h>
 #include <sora_adv_stage/st_adventure_info_emcorps.h>
 #include <sora_adv_stage/st_adventure_info_mediation.h>
 #include <sora_adv_stage/st_adventure_menu_savepoint.h>
@@ -519,29 +520,6 @@ void stAdventure2::getScrollLockPoketrainerPos(Vec3f* outPos, int index) {
     outPos->m_y = trans->m_y;
     outPos->m_z = trans->m_z;
 }
-
-struct stActTriggerStepJumpBase {
-    u32 unk8;
-
-    stActTriggerStepJumpBase(u32 value) : unk8(value) { }
-};
-
-// HYPOTHESIS: the constructor is inline (createGimmickCameraScroll stores the fields).
-class stActTriggerForceScrollOn : public stTriggerCB, public stActTriggerStepJumpBase {
-public:
-    stAdventure2* m_stage;                 // 0xC
-    grGimmickMotionPath* m_scrollPath;     // 0x10
-    grGimmickMotionPath* m_rebirthPosPath; // 0x14
-    grGimmickCameraScroll* m_data;         // 0x18
-    bool m_isStarted;                      // 0x1C
-
-    stActTriggerForceScrollOn(stAdventure2* stage, grGimmickMotionPath* scrollPath, grGimmickMotionPath* rebirthPosPath, grGimmickCameraScroll* data)
-        : stActTriggerStepJumpBase(0x15), m_stage(stage), m_scrollPath(scrollPath), m_rebirthPosPath(rebirthPosPath), m_data(data), m_isStarted(false) { }
-    virtual ~stActTriggerForceScrollOn();
-    virtual void userProc();
-    virtual void updateBegin();
-    virtual void updateEnd();
-};
 
 grGimmickMotionPath* stAdventure2::createGimmickCameraScroll(grGimmickCameraScroll* data) {
     grGimmickMotionPath* rebirthPosPath = NULL;
@@ -1923,42 +1901,6 @@ inline void createGimmickCatapult(stAdventure2* stage, grGimmickCatapultData* da
     stage->stCommonGimmick::createGimmickCatapult(data, stage->m_fileData);
 }
 
-// HYPOTHESIS: layouts of the trigger callbacks defined in st_trigger_actor.cpp; only what the inline constructors store.
-class stActTriggerQuake : public stTriggerCB, public stActTriggerFrameCBZero {
-public:
-    grGimmickQuakeData* unkC;
-
-    stActTriggerQuake(grGimmickQuakeData* data) : unkC(data) { }
-    virtual ~stActTriggerQuake();
-    virtual void userProc();
-};
-
-class stActTriggerStepJump : public stTriggerCB, public stActTriggerStepJumpBase {
-public:
-    stAdventure2* unkC;
-    grAdventureSimpleStepJump* unk10;
-    bool unk14;
-    float unk18;
-    u32 unk1C;
-
-    stActTriggerStepJump(stAdventure2* stage, grAdventureSimpleStepJump* data) : stActTriggerStepJumpBase(0x18), unkC(stage), unk10(data), unk14(false), unk18(0.0f) { }
-    virtual ~stActTriggerStepJump();
-    virtual void userProc();
-};
-
-class stActTriggerEffect : public stTriggerCB, public stActTriggerFrameCBZero {
-public:
-    grGimmickEffectData* unkC;
-    bool unk10;
-    float unk14;
-    u32 unk18;
-
-    stActTriggerEffect(grGimmickEffectData* data) : unkC(data), unk10(false), unk14(0.0f), unk18(0) { }
-    virtual ~stActTriggerEffect();
-    virtual void userProc();
-    virtual void updateEnd();
-};
-
 inline void createGimmickEffect(stAdventure2* stage, grGimmickEffectData* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x1A), &data->m_trigger);
     trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerEffect(data));
@@ -1976,28 +1918,6 @@ inline void createGimmickStepJump(stAdventure2* stage, grAdventureSimpleStepJump
 
 // HYPOTHESIS: trigger callbacks whose constructors are out of line in st_trigger_actor.cpp; the members are what those
 // constructors store, the sizes are what the creators allocate.
-class stActTriggerCreateItem : public stTriggerCB, public stActTriggerFrameCBZero {
-public:
-    int m_state;            // 0xC
-    grGimmickItem* m_data;  // 0x10
-    bool m_isRespawn;       // 0x14
-
-    stActTriggerCreateItem(grGimmickItem* data);
-    virtual ~stActTriggerCreateItem();
-    virtual void userProc();
-    virtual void updateBegin();
-};
-
-class stActTriggerCreateFixedItem : public stTriggerCB, public stActTriggerFrameCBZero {
-public:
-    itGenSheetKind m_sheetKind;     // 0xC
-    grGimmickFixedItem* m_data;     // 0x14
-
-    stActTriggerCreateFixedItem(itGenSheetKind sheetKind, grGimmickFixedItem* data);
-    virtual ~stActTriggerCreateFixedItem();
-    virtual void userProc();
-};
-
 class stActTriggerChangeScene : public stTriggerCB, public stActTriggerFrameCBZero {
 public:
     u8 unkC[0x48];
@@ -2005,32 +1925,6 @@ public:
     stActTriggerChangeScene(void* sceneData, grGimmickChangeSceneData* data, bool isValidEdge);
     virtual ~stActTriggerChangeScene();
     virtual void userProc();
-};
-
-class stActTriggerScrollLockOn : public stTriggerCB, public stActTriggerFrameCBZero {
-public:
-    u8 unkC[0x14];
-
-    stActTriggerScrollLockOn(stAdventure2* stage, grGimmickLockZone* data, bool isCameraLock);
-    virtual ~stActTriggerScrollLockOn();
-    virtual void userProc();
-};
-
-// HYPOTHESIS: the constructor is inline (the creator stores the fields); the frame base holds 0x15.
-class stActTriggerCameraDemo : public stTriggerCB, public stActTriggerStepJumpBase {
-public:
-    stAdventure2* m_stage;               // 0xC
-    grGimmickMotionPath* m_posPath;      // 0x10
-    grGimmickMotionPath* m_targetPath;   // 0x14
-    grGimmickCameraDemo* m_data;         // 0x18
-    bool m_isStarted;                    // 0x1C
-
-    stActTriggerCameraDemo(stAdventure2* stage, grGimmickMotionPath* posPath, grGimmickMotionPath* targetPath, grGimmickCameraDemo* data)
-        : stActTriggerStepJumpBase(0x15), m_stage(stage), m_posPath(posPath), m_targetPath(targetPath), m_data(data), m_isStarted(false) { }
-    virtual ~stActTriggerCameraDemo();
-    virtual void userProc();
-    virtual void updateBegin();
-    virtual void updateEnd();
 };
 
 inline void createGimmickDefaultCameraAreaTrigger(stAdventure2* stage, grDefaultTrigger* data) {
@@ -2047,7 +1941,7 @@ inline void createGimmickCreateFixedItem(stAdventure2* stage, grGimmickFixedItem
 }
 
 inline void createGimmickCreateItem(stAdventure2* stage, grGimmickItem* data) {
-    stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, &data->m_createTrigger);
+    stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, &data->m_trigger);
     g_stTriggerMng->createTrigger(Gimmick::Area_None, &data->m_getTrigger);
     trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerCreateItem(data));
 }
@@ -2055,9 +1949,9 @@ inline void createGimmickCreateItem(stAdventure2* stage, grGimmickItem* data) {
 inline void createGimmickChangeScene(stAdventure2* stage, grGimmickChangeSceneData* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x17), &data->m_trigger);
     trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerChangeScene(
-        stage->m_fileData->getData(Data_Type_Scene, data->m_validSceneIndex, 0xFFFE), data, true));
+        stage->m_fileData->getData(Data_Type_Scene, data->m_onAnmIndex, 0xFFFE), data, true));
     trigger->setUnValidEdgeCallback(new (Heaps::StageInstance) stActTriggerChangeScene(
-        stage->m_fileData->getData(Data_Type_Scene, data->m_unValidSceneIndex, 0xFFFE), data, false));
+        stage->m_fileData->getData(Data_Type_Scene, data->m_offAnmIndex, 0xFFFE), data, false));
 }
 
 inline void createGimmickSecondaryWind(stAdventure2* stage, grGimmickWindData2nd* data) {
@@ -2074,13 +1968,13 @@ inline void createGimmickSecondaryWind(stAdventure2* stage, grGimmickWindData2nd
 
 inline void createGimmickCameraDemo(stAdventure2* stage, grGimmickCameraDemo* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xA), &data->m_trigger);
-    grGimmickMotionPath* posPath = grGimmickMotionPath::create(data->m_posPathData.m_mdlIndex, "path_locator", "grGimmickCameraDemoPath");
-    grGimmickMotionPath* targetPath = grGimmickMotionPath::create(data->m_targetPathData.m_mdlIndex, "path_locator", "grGimmickCameraDemoPath");
+    grGimmickMotionPath* posPath = grGimmickMotionPath::create(data->m_cameraPath.m_mdlIndex, "path_locator", "grGimmickCameraDemoPath");
+    grGimmickMotionPath* targetPath = grGimmickMotionPath::create(data->m_targetPath.m_mdlIndex, "path_locator", "grGimmickCameraDemoPath");
     stage->addGround(posPath);
     stage->addGround(targetPath);
     g_ftManager->setFighterOperationStatusAll(0);
-    posPath->setGimmickData(&data->m_posPathData);
-    targetPath->setGimmickData(&data->m_targetPathData);
+    posPath->setGimmickData(&data->m_cameraPath);
+    targetPath->setGimmickData(&data->m_targetPath);
     posPath->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
     targetPath->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
     trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerCameraDemo(stage, posPath, targetPath, data));
