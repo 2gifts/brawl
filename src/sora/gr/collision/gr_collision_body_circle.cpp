@@ -7,7 +7,11 @@
 #include <mt/mt_common.h>
 #include <types.h>
 
-extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end, void* segment, float* rate);
+// Map names: testMoveCircleToSeg / testMoveCircleToCircle (still fn_ names in symbols.txt).
+extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end,
+                           const clSegment2D* segment, float* rate);
+extern "C" int fn_80132938(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end, const Vec2f* point,
+                           float* rate);
 
 grCollisionTestCircle::grCollisionTestCircle(grCollStatus* status) : grCollisionTest(status) {
     m_unk2bc = &m_shape1;
@@ -115,6 +119,51 @@ static inline float vecDot(const Vec2f& lhs, const Vec2f& rhs) {
 
 static inline float vecLengthSq(const Vec2f& v) {
     return v.m_x * v.m_x + v.m_y * v.m_y;
+}
+
+// HYPOTHESIS: the first rate in [0, 1] at which the circle, moving linearly from start to end, touches the segment
+// from its normal side; past either end of the segment it falls back to the circle-to-point test with that end.
+// Stores the rate, the touched point (m_unk370) and the circle center at the touch (m_unk378); returns 1 on a hit.
+extern "C" int fn_80132468(grCollisionTestCircle* test, const clCircle2D* start, const clCircle2D* end,
+                           const clSegment2D* segment, float* rate) {
+    Vec2f dir = segment->m_p1Pos - segment->m_p0Pos;
+    Vec2f move = end->getCenterPos() - start->getCenterPos();
+    Vec2f startPos = start->getCenterPos();
+    float length = dir.length();
+    Vec2f normal(-dir.m_y, dir.m_x);
+    dir.normalize();
+    normal.normalize();
+    float dist = vecDot(normal, startPos - segment->m_p0Pos);
+    if (dist < 0.0f) {
+        return 0;
+    }
+    float approach = vecDot(normal, move);
+    if (approach > 0.0f) {
+        return 0;
+    }
+    int hit = 0;
+    float t = (dist - start->m_radius) / ((end->m_radius + -approach) - start->m_radius);
+    if (0.0f <= t && t <= 1.0f) {
+        Vec2f rel = startPos + move * t - segment->m_p0Pos;
+        float along = vecDot(rel, dir);
+        if (along > length) {
+            hit = fn_80132938(test, start, end, &segment->m_p1Pos, rate);
+            test->m_unk370 = segment->m_p1Pos;
+            test->m_unk378 = startPos + move * *rate;
+        } else if (along < 0.0f) {
+            hit = fn_80132938(test, start, end, &segment->m_p0Pos, rate);
+            test->m_unk370 = segment->m_p0Pos;
+            test->m_unk378 = startPos + move * *rate;
+        } else {
+            hit = 1;
+            Vec2f center = startPos + move * t;
+            *rate = t;
+            float depth = -vecDot(rel, normal);
+            test->m_unk378 = center;
+            test->m_unk370 = center + normal * depth;
+        }
+    }
+    return hit;
 }
 
 // HYPOTHESIS: solves for the first rate in [0, 1] at which the circle, its center and radius moving linearly from

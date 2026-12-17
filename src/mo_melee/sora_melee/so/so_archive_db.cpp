@@ -9,8 +9,6 @@ u32 reqLoad__16utArchiveManagerFPCcQ25Heaps8HeapTypeUliiUlP22utArchiveEventObser
                 utArchiveEventObserver* observer, bool async);
 // utArchiveManager::addNoManageArchive
 u32 fn_8004570C(utArchiveManager* manager, void* data, int size, Heaps::HeapType heap);
-// utArchiveManager::process
-void fn_800457F4(utArchiveManager* manager);
 // utArchiveManager::unload
 void fn_80045E64(utArchiveManager* manager, u32 resourceId);
 // utArchiveManager::cancel
@@ -77,7 +75,7 @@ void soArchiveDb::Processer::processBegin() {
     utArchiveManager** manager = lbl_27_bss_120;
     do {
         if (*manager != nullptr) {
-            fn_800457F4(*manager);
+            (*manager)->process();
         }
         ++index;
         ++manager;

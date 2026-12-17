@@ -35,6 +35,41 @@ bool ftValueAccesser::isControllerValueCore(soModuleAccesser* moduleAccesser, u3
 
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
+#include <so/so_module_accesser.h>
+#include <so/work/so_work_manage_module_impl.h>
+#include <so/kinetic/so_kinetic_module_impl.h>
+#include <so/motion/so_motion_module_impl.h>
+#include <so/posture/so_posture_module_simple.h>
+#include <so/controller/so_controller_module_impl.h>
+#include <so/status/so_status_module_impl.h>
+#include <so/item/so_item_manage_module_impl.h>
+#include <ft/ft_common_data_accesser.h>
+#include <math.h>
+
+// HYPOTHESIS: one row per item throw motion (motion kind - 0xFE), read by ftValueAccesser for
+// Var_Float_Throw_Item_Speed / _Angle / _Power.
+struct ftThrowItemParam {
+    float speed;
+    float angle;
+    float power;
+};
+
+// HYPOTHESIS: item swing motion rates, one row per swing item and one column per swing status
+// (Var_Float_Item_Swing_Motion_Rate).
+struct ftSwingItemMotionRate {
+    float rates[5];
+};
+
+// Workaround (not a byte requirement): ftCommonDataAccesser's 0x20/0x24 words are the throw-item and swing-item tables, but
+// naming them in include/ft/ft_common_data_accesser.h trips MWCC ICE 10424 in the Poke Trainer
+// units (any edit there does), so they are read from the header's unk20 bytes here.
+static inline ftThrowItemParam* getThrowItemParams() {
+    return reinterpret_cast<ftThrowItemParam* const*>(g_ftCommonData.dataCommon->unk20)[0];
+}
+static inline ftSwingItemMotionRate* getSwingItemMotionRates() {
+    return reinterpret_cast<ftSwingItemMotionRate* const*>(g_ftCommonData.dataCommon->unk20)[1];
+}
+
 // TODO: clean up, give variables real names
 namespace jj_149E5C {
 enum ftKind {
@@ -103,6 +138,163 @@ extern "C" ftExtendParamAccesser* fn_27_149E5C(void*, ModuleAccessor accessor) {
 }
 }
 
+// The length of a 2D speed (the squared length is the fabs-guarded rsqrtf idiom of Vec2f::length).
+static inline float ftValueSpeedLength(Vec2f speed) {
+    float lengthSquared = speed.m_x * speed.m_x + speed.m_y * speed.m_y;
+    double absolute = __fabs(lengthSquared);
+    float magnitude = absolute;
+    if (magnitude <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
+float ftValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+    s32 kind = id;
+    if (kind <= 999) {
+        return soValueAccesser::getVariableFloatCore(moduleAccesser, id, index);
+    }
+    switch (kind) {
+    case Var_Float_Controller_Stick_X:
+        return moduleAccesser->getControllerModule().getStickX();
+    case Var_Float_Controller_Stick_X_Lr:
+        return moduleAccesser->getControllerModule().getStickX() * moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Controller_Stick_X_Lr_Rv:
+        return moduleAccesser->getControllerModule().getStickX() * -moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Controller_Stick_X_Abs: {
+        double absolute = fabs(moduleAccesser->getControllerModule().getStickX());
+        return absolute;
+    }
+    case Var_Float_Controller_Stick_X_Rv:
+        return -moduleAccesser->getControllerModule().getStickX();
+    // HYPOTHESIS: 1015 and 1016 (unnamed in the enum) scale the stick by the fighter float work 0x21000004.
+    case 1015:
+        return moduleAccesser->getControllerModule().getStickX() * moduleAccesser->getWorkManageModule().getFloat(0x21000004);
+    case 1016:
+        return moduleAccesser->getControllerModule().getStickX() * -moduleAccesser->getWorkManageModule().getFloat(0x21000004);
+    case Var_Float_Controller_Stick_X_Kinetic_Sum_Speed_Lr:
+        return moduleAccesser->getControllerModule().getStickX() *
+               (moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x > 0.0f ? 1.0f : -1.0f);
+    case Var_Float_Controller_Stick_Y:
+        return moduleAccesser->getControllerModule().getStickY();
+    case Var_Float_Controller_Stick_Y_Abs: {
+        double absolute = fabs(moduleAccesser->getControllerModule().getStickY());
+        return absolute;
+    }
+    case Var_Float_Controller_Stick_Y_Rv:
+        return -moduleAccesser->getControllerModule().getStickY();
+    case Var_Float_Controller_Stick_Dir:
+        return moduleAccesser->getControllerModule().getStickDir();
+    case Var_Float_Controller_Stick_Prev_X:
+        return moduleAccesser->getControllerModule().getStickPrevX();
+    case Var_Float_Controller_Stick_Prev_X_Lr:
+        return moduleAccesser->getControllerModule().getStickPrevX() * moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Controller_Stick_Prev_X_Lr_Rv:
+        return moduleAccesser->getControllerModule().getStickPrevX() * -moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Controller_Stick_Prev_X_Abs: {
+        double absolute = fabs(moduleAccesser->getControllerModule().getStickPrevX());
+        return absolute;
+    }
+    case Var_Float_Controller_Stick_Prev_Y:
+        return moduleAccesser->getControllerModule().getStickPrevY();
+    case Var_Float_Controller_Stick_Prev_Y_Abs: {
+        double absolute = fabs(moduleAccesser->getControllerModule().getStickPrevY());
+        return absolute;
+    }
+    case Var_Float_Controller_Stick_Prev_Y_Rv:
+        return -moduleAccesser->getControllerModule().getStickPrevY();
+    case Var_Float_Kinetic_Sum_Speed:
+        return ftValueSpeedLength(moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)));
+    case Var_Float_Kinetic_Sum_Speed_X:
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
+    case Var_Float_Kinetic_Sum_Speed_Y:
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
+    case Var_Float_Motion_Trans_Move_Speed_X:
+        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_z * moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Motion_Trans_Move_Speed_Y:
+        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_y;
+    case Var_Float_Kinetic_Energy_Damage_Speed:
+        return ftValueSpeedLength(moduleAccesser->getKineticModule().getEnergy(4)->getSpeed());
+    case Var_Float_Kinetic_Energy_Damage_Speed_X:
+        return moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_x;
+    case Var_Float_Kinetic_Energy_Damage_Speed_X_Rv:
+        return -moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_x;
+    case Var_Float_Kinetic_Energy_Damage_Speed_Y:
+        return moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_y;
+    case Var_Float_Kinetic_Energy_Damage_Speed_Y_Rv:
+        return -moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_y;
+    case Var_Float_Throw_Item_Speed: {
+        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser->getMotionModule().getKind() - 0xFE];
+        return param->speed * soValueAccesser::getConstantFloat(moduleAccesser, 0xBF9) *
+               (moduleAccesser->getPostureModule().getLr() * moduleAccesser->getWorkManageModule().getFloat(0x21000004));
+    }
+    case Var_Float_Throw_Item_Angle: {
+        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser->getMotionModule().getKind() - 0xFE];
+        return param->angle * (moduleAccesser->getPostureModule().getLr() * moduleAccesser->getWorkManageModule().getFloat(0x21000004));
+    }
+    case Var_Float_Throw_Item_Power: {
+        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser->getMotionModule().getKind() - 0xFE];
+        return param->power * soValueAccesser::getConstantFloat(moduleAccesser, 0xBFA);
+    }
+    case Var_Float_Item_Pickup_Light_Range:
+        return soValueAccesser::getConstantFloat(moduleAccesser, 0xBBB) * soValueAccesser::getConstantFloat(moduleAccesser, 0xD7F);
+    case Var_Float_Tread_Jump_Speed_Y: {
+        float speedY = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5);
+        int count = moduleAccesser->getWorkManageModule().getInt(0x10000005);
+        if (count > 0) {
+            Vec2f speed = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
+            speedY += speed.m_y * soValueAccesser::getConstantFloat(moduleAccesser, 0xC46);
+            speedY *= (float)pow(soValueAccesser::getConstantFloat(moduleAccesser, 0xC9A), (float)(count + 1));
+        }
+        return speedY;
+    }
+    case Var_Float_Item_Swing_Motion_Rate: {
+        // HYPOTHESIS: the rows are the swing items and the columns the swing statuses; other kinds leave the
+        // indices unset, as in the original.
+        int item;
+        int column;
+        switch (moduleAccesser->getItemManageModule().getHaveItemKind(0)) {
+        case 4:
+            item = 0;
+            break;
+        case 0x21:
+            item = 1;
+            break;
+        case 0x3A:
+            item = 3;
+            break;
+        case 0x2E:
+            item = 4;
+            break;
+        case 0x1F:
+            item = 2;
+            break;
+        }
+        switch (moduleAccesser->getStatusModule().getStatusKind()) {
+        case 0x9E:
+            column = 0;
+            break;
+        case 0x9F:
+            column = 1;
+            break;
+        case 0xA0:
+        case 0xA1:
+            column = 2;
+            break;
+        case 0xA3:
+            column = 4;
+            break;
+        }
+        return getSwingItemMotionRates()[item].rates[column];
+    }
+    case Var_Float_Motion_Frame:
+        return moduleAccesser->getMotionModule().getFrame();
+    case Var_Float_Motion_Rate:
+        return moduleAccesser->getMotionModule().getRate();
+    }
+    return 0.0f;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_14A8B8 {
 class Obj {
@@ -169,7 +361,6 @@ public:
 extern ftManager* g_ftManager;
 extern char lbl_27_data_2BDE0[];
 extern char lbl_27_data_350[];
-extern float lbl_27_rodata_18B8;
 
 extern "C" {
 int getVariableIntCore__15soValueAccesserFP16soModuleAccesserUlUl(void);
@@ -265,7 +456,7 @@ extern "C" int fn_27_14A8B8(void* a, void* self, int id) {
         }
     case 0x521B: {
         Obj* c = objAt(subOf(self), 0x0c);
-        if (lbl_27_rodata_18B8 == c->s9()) {
+        if (1.0f == c->s9()) {
             int r = (signed char)objAt(subOf(self), 0x5c)->s24();
             if (r > 0) {
                 return (unsigned char)objAt(subOf(self), 0x5c)->s23();
@@ -281,7 +472,7 @@ extern "C" int fn_27_14A8B8(void* a, void* self, int id) {
     }
     case 0x521C: {
         Obj* c = objAt(subOf(self), 0x0c);
-        if (lbl_27_rodata_18B8 == c->s9()) {
+        if (1.0f == c->s9()) {
             int r = (signed char)objAt(subOf(self), 0x5c)->s24();
             if (r < 0) {
                 return (unsigned char)objAt(subOf(self), 0x5c)->s23();
@@ -297,7 +488,7 @@ extern "C" int fn_27_14A8B8(void* a, void* self, int id) {
     }
     case 0x521D: {
         Obj* c = objAt(subOf(self), 0x0c);
-        if (lbl_27_rodata_18B8 == c->s9()) {
+        if (1.0f == c->s9()) {
             int r = (signed char)objAt(subOf(self), 0x5c)->s30();
             if (r < 0) {
                 return (unsigned char)objAt(subOf(self), 0x5c)->s29();
@@ -353,7 +544,6 @@ struct FtManagerFlags6E {
  unsigned char b0:1; unsigned char b1:1; unsigned char b2:1; unsigned char b3:1;
 };
 extern "C" {
- extern const float lbl_27_rodata_18C0;
  extern int g_soValueVariation;
  float getConstantFloatCore__15soValueAccesserFP16soModuleAccesserUlUl(void*, void*, int);
  float setDamageRatio__7ftOwnerFv(void*);
@@ -378,7 +568,7 @@ extern "C" float fn_27_14B0BC(void* p1, void* p2, int p3, int p4) {
    case 0xDAF: return setAttackReactionMul__7ftOwnerFv(g_ftManager->getOwner(id));
    case 0xDB0: { ftManager* mgr = g_ftManager; float f = setDamageReactionMul__7ftOwnerFv(mgr->getOwner(id)); float r = getAttackReactionMulSeal__7ftOwnerFv(mgr->getOwner(id)); r *= f; return r; }
    case 0xDB1: { ftManager* mgr = g_ftManager; float f = getSpecialGlowAttack__7ftOwnerFv(mgr->getOwner(id)); float r = getDamageReactionMulSeal__7ftOwnerFv(mgr->getOwner(id)); r *= f; return r; }
-   case 0xDB2: { ftManager* mgr = g_ftManager; if ((bool)((FtManagerFlags6E*)mgr)->b3 == true) return getAutoHandi__7ftOwnerFv(mgr->getOwner(id)); return lbl_27_rodata_18C0; }
+   case 0xDB2: { ftManager* mgr = g_ftManager; if ((bool)((FtManagerFlags6E*)mgr)->b3 == true) return getAutoHandi__7ftOwnerFv(mgr->getOwner(id)); return 0.0f; }
    case 0xDB3: return getSlipMul__7ftOwnerFv(g_ftManager->getOwner(id));
    case 0xDB4: return getResultWinRotY__7ftOwnerFv(g_ftManager->getOwner(id));
    }
@@ -391,7 +581,7 @@ extern "C" float fn_27_14B0BC(void* p1, void* p2, int p3, int p4) {
   }
   return getParamCommonFloat__20ftCommonDataAccesserCFUlUl(&g_ftCommonDataAccesser, g_soValueVariation);
  }
- return lbl_27_rodata_18C0;
+ return 0.0f;
 }
 }
 

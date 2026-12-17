@@ -7,7 +7,9 @@
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_anmscn.h>
 #include <nw4r/g3d/g3d_camera.h>
+#include <nw4r/g3d/g3d_resmat.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
+#include <revolution/GX.h>
 #include <nw4r/g3d/g3d_scnroot.h>
 #include <sr/sr_common.h>
 #include <types.h>
@@ -28,6 +30,22 @@ public:
 extern "C" void storeDefault__19cmMenuPadControllerFv(cmMenuPadController* controller);
 // HYPOTHESIS: MenuRoot::overwriteMatAlpha() (map name; the shared nw4r header lacks the material access it needs).
 extern "C" void fn_800B05A0(MenuRoot* root);
+
+// The channel (color / alpha) settings of a material: main.dol has them, the shared g3d header does not (same
+// declaration as mu_adv_telop.cpp).
+namespace nw4r {
+namespace g3d {
+struct ResChanData;
+class ResMatChan : public ResCommon<ResChanData> {
+public:
+    inline ResMatChan() : ResCommon() { }
+    bool GXGetChanMatColor(GXChannelID id, GXColor* color) const;
+    void GXSetChanMatColor(GXChannelID id, GXColor color);
+};
+}  // namespace g3d
+}  // namespace nw4r
+// ScnMdl::CopiedMatAccess::GetResMatChan(bool)
+extern "C" nw4r::g3d::ResMatChan GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(nw4r::g3d::ScnMdl::CopiedMatAccess* access, bool markDirty);
 void G3DState_Invalidate(u32 flags);
 
 
@@ -226,6 +244,42 @@ extern "C" void fn_800B04AC(MenuRoot* root) {
         if (node->m_value == 0) {
             nw4r::g3d::ScnMdl::CopiedVisAccess access(node->m_object->m_scnMdl, node->m_index);
             access.SetVisibility(false);
+        }
+    }
+}
+
+// HYPOTHESIS: MenuRoot::overwriteMatAlpha() (map name; kept fn_ like its visibility twin above).
+// Scales the alpha channel of a material by an overwrite value (0xFF leaves it alone).
+// The other channels of the written color are zero (an alpha channel ignores them).
+static inline void scaleMatAlpha(MuObject* object, u32 index, u8 alpha) {
+    GXColor color;
+    nw4r::g3d::ScnMdl::CopiedMatAccess readAccess(object->m_scnMdl, index);
+    nw4r::g3d::ResMatChan readChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&readAccess, true);
+    readChan.GXGetChanMatColor(GX_ALPHA0, &color);
+    GXColor scaled = {0, 0, 0, 0};
+    scaled.a = (color.a * alpha) / 0xFF;
+    nw4r::g3d::ScnMdl::CopiedMatAccess writeAccess(object->m_scnMdl, index);
+    nw4r::g3d::ResMatChan writeChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&writeAccess, true);
+    writeChan.GXSetChanMatColor(GX_ALPHA0, scaled);
+}
+
+extern "C" void fn_800B05A0(MenuRoot* root) {
+    u32 j;
+    if (root->m_objects != NULL) {
+        for (u32 i = 0; i < root->m_objectCount; i++) {
+            MuObject* object = root->m_objects[i];
+            if (object != NULL && object->m_alpha != 0xFF) {
+                u8 alpha = object->m_alpha;
+                u32 count = object->m_resMdl.GetResMatNumEntries();
+                for (j = 0; j < count; j++) {
+                    scaleMatAlpha(object, j, alpha);
+                }
+            }
+        }
+    }
+    for (MenuRoot::OverwriteNode* node = root->m_matAlphaList; node != NULL; node = node->m_next) {
+        if (node->m_value != 0xFF) {
+            scaleMatAlpha(node->m_object, node->m_index, node->m_value);
         }
     }
 }

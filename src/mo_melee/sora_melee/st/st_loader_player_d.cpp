@@ -143,7 +143,6 @@ extern scMeleeCurrentBootParam lbl_1_bss_1738;
 
 // HYPOTHESIS: an IfPlayer method that sets up the HUD entry before the fighter appears (main.dol 0x800E0DCC, unnamed
 // in the map); it takes the same appear info as IfPlayer::appear (fn_800E08A0, see st_loader_sand_bag.cpp).
-extern "C" void fn_800E0DCC(IfPlayer* player, stLoaderSandBagAppearInfo* info);
 
 void stLoaderPlayer::entryInfoBefore() {
     if (m_globalModeMelee->m_meleeInitData.m_gameMode == 0x1f) {
@@ -180,11 +179,10 @@ void stLoaderPlayer::entryInfoBefore() {
         (meleeInitData->m_gameMode != 0x12 || meleeInitData->m_isHomerunSingle || meleeInitData->m_isHomerunCombi)) {
         info.unk40 = 1;
     }
-    fn_800E0DCC(g_IfMngr->m_ifPlayers[initData->m_playerId], &info);
+    g_IfMngr->m_ifPlayers[initData->m_playerId]->makeTexture(reinterpret_cast<IfPlayerAppearInfo*>(&info));
 }
 
 // HYPOTHESIS: IfPlayer::appear (main.dol 0x800E08A0); see st_loader_sand_bag.cpp.
-extern "C" void fn_800E08A0(IfPlayer* player, stLoaderSandBagAppearInfo* info, u8 unk);
 
 void stLoaderPlayer::entryInfo(bool useStock) {
     if (m_globalModeMelee->m_meleeInitData.m_gameMode == 0x1f) {
@@ -278,7 +276,7 @@ void stLoaderPlayer::entryInfo(bool useStock) {
         if (m_globalModeMelee->m_meleeInitData.m_gameMode == 7 && initData->m_isSpycloak) {
             info.unk0 = 2;
         }
-        fn_800E08A0(g_IfMngr->m_ifPlayers[initData->m_playerId], &info, g_IfMngr->unkA8);
+        g_IfMngr->m_ifPlayers[initData->m_playerId]->appear(reinterpret_cast<IfPlayerAppearInfo*>(&info), g_IfMngr->unkA8);
         if (m_globalModeMelee->m_meleeInitData.m_hideDamageGauge == 1) {
             g_IfMngr->m_ifPlayers[g_IfMngr->unk68[initData->m_playerId]]->setDamageState(4);
         }
@@ -312,6 +310,6 @@ void stLoaderPlayer::entryInfo(bool useStock) {
         info.unk1C = initData->m_stockCount < 0 ? (s8)0 : initData->m_stockCount;
         info.m_teamNo = (u8)initData->m_teamNo;
         info.m_name = initData->m_name[0] != 0 ? initData->m_name : NULL;
-        fn_800E08A0(g_IfAdvMngr->m_players[m_playerId], &info, 0);
+        g_IfAdvMngr->m_players[m_playerId]->appear(reinterpret_cast<IfPlayerAppearInfo*>(&info), 0);
     }
 }

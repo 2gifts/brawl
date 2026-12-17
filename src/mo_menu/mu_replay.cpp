@@ -25,7 +25,7 @@ struct nteSection {
 };
 extern "C" void fn_80153488(nteSection* section);
 extern "C" void fn_80153504(nteSection* section, int index);
-extern "C" muReplayData* fn_80153818(nteSection* section, Heaps::HeapType heap);
+extern "C" muReplayData* extractData__10nteSectionFQ25Heaps8HeapType(nteSection* section, Heaps::HeapType heap);
 extern "C" void fn_80153498(nteSection* section, int flags);
 // muMenu::exchange... functions (the arguments after the first one are not set by the caller)
 extern "C" int exchangeSrStageKindToMuStageKind__6muMenuFiii(int stageKind);
@@ -310,7 +310,7 @@ void muReplayTask::setMelee() {
     int index = m_work->m_unk1CF0;
     fn_80153488(&section);
     fn_80153504(&section, index);
-    muReplayData* data = fn_80153818(&section, Heaps::MenuResource);
+    muReplayData* data = extractData__10nteSectionFQ25Heaps8HeapType(&section, Heaps::MenuResource);
     if (data != NULL) {
         void* buffer = static_cast<u8*>(data->m_data) + 0x34;
         int size = data->m_size;

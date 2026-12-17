@@ -6,7 +6,6 @@
 
 // HYPOTHESIS: IfPlayer::appear (main.dol 0x800E08A0, map); symbols.txt still names it fn_800E08A0, so it stays a
 // stand-in here.
-extern "C" void fn_800E08A0(IfPlayer* player, stLoaderSandBagAppearInfo* info, u8 unk);
 
 static stLoaderSandBagMarker sMarkerA(0xFF, 0);
 static stLoaderSandBagMarker sMarkerB(0xFF, 1);
@@ -85,7 +84,7 @@ void stLoaderSandBag::entryInfo(bool) {
         info.m_teamNo = (u8)initData->m_teamNo;
         info.unk0 = 1;
         if (g_IfMngr != NULL) {
-            fn_800E08A0(g_IfMngr->m_ifPlayers[m_playerId], &info, reinterpret_cast<u8*>(g_IfMngr)[0xA8]);
+            g_IfMngr->m_ifPlayers[m_playerId]->appear(reinterpret_cast<IfPlayerAppearInfo*>(&info), reinterpret_cast<u8*>(g_IfMngr)[0xA8]);
         }
     }
 }

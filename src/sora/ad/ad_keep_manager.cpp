@@ -672,7 +672,7 @@ extern "C" int fprintf(FILE* file, const char* format, ...);
 extern "C" u8 __files[];
 // BYTES: the allocation failure message is the copy in gf_3d_scene's .data, not a string of this unit.
 extern const char lbl_80420714[];
-extern "C" u32 fn_80051858();
+u32 gmLotCD();
 extern "C" void gmResetBGMIDUseEnable__FUl(u32 id);
 
 static inline FILE* adStderr() {
@@ -791,7 +791,7 @@ extern "C" void fn_8015AAA4(adKeepManager* keepManager) {
     for (u32 i = 0; i < keepManager->m_gotRareItemNum; i++) {
         if (keepManager->m_gotRareItems[i].unk0 == 11) {
             for (u32 j = 0; j < keepManager->m_gotRareItems[i].unk8; j++) {
-                u32 bgmId = fn_80051858();
+                u32 bgmId = gmLotCD();
                 bgmIds.push_back(bgmId);
                 gmSetBGMIDUseEnable__FUl(bgmId);
             }

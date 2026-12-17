@@ -2,6 +2,7 @@
 #include <gf/gf_task.h>
 #include <nt/etc/nt_etc_dwc.h>
 #include <nt/etc/nt_etc_so.h>
+#include <nt/nt_etc_sbs.h>
 #include <revolution/DWC/dwc_init.h>
 #include <revolution/DWC/dwc_error.h>
 #include <revolution/DWC/dwc_main.h>
@@ -46,7 +47,7 @@ void nteDWC::notifyDoneSOProc(nteSODone::NotifType notifType, s32 code) {
             nteSO::showError(code);
             s32 err = -NETGetStartupErrorCode(code);
             if (unk60)
-                unk60->func0(err);
+                unk60->showSOError(err);
             break;
     }
 }
@@ -116,7 +117,7 @@ void nteDWC::processDefault() {
                 if (unk64) {
                     if (nType < 0)
                         nType = -nType;
-                    unk64->notifyDoneSOProc(nteSODone::NotifType(nType), err);
+                    unk64->showError(nType, err);
                 }
                 DWC_ClearError();
             }
@@ -127,7 +128,7 @@ void nteDWC::processDefault() {
     OSUnlockMutex(&m_mutex);
 }
 
-s64 nteDWC::getTime() const {
+s64 nteDWC::getTime() {
     s64 ticks = 0;
     DWCDate date;
     DWCTime time;
@@ -157,7 +158,7 @@ void nteDWC::callbackLogin(s32 p1, s32 _unused, void* p3) {
             if (dwc->unk64) {
                 if (nType < 0)
                     nType = -nType;
-                dwc->unk64->notifyDoneSOProc(nteSODone::NotifType(nType), err);
+                dwc->unk64->showError(nType, err);
             }
             DWC_ClearError();
         }

@@ -30,7 +30,7 @@ struct Rodata3FF0 { float zero, one, half; };
 extern "C" {
 extern const Rodata3FF0 lbl_27_rodata_3FF0;
 extern Stage* g_Stage;
-void fn_27_247518(void*);
+void processBegin__23stOperatorDropItemMeleeFv(void*);
 int isItemSwitch__9itManagerFi(itManager*, int);
 int isExclusiveSpecialItem__9itManagerFib(itManager*, int, int);
 BaseItem* createBaseItem__9itManagerFP5Vec3fP5Vec3ff6itKindUliiP16soResourceModuleUciiii(itManager*, Vec3f*, Vec3f*, float, itKind, u32, int, int, soResourceModule*, u8, int, int, int, int);
@@ -76,7 +76,7 @@ extern "C" void fn_27_2479A0(unsigned char* self) {
                 }
             }
         }
-        fn_27_247518(self);
+        processBegin__23stOperatorDropItemMeleeFv(self);
     }
 }
 }

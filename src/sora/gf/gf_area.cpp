@@ -121,9 +121,11 @@ bool gfAreaRectangle::testIntersectShape(gfArea* other) {
     case Shape_Circle: {
         gfAreaCircle* circle = static_cast<gfAreaCircle*>(other);
         clCircle2D shape;
-        shape.m_centerPos.m_x = circle->m_circle.m_centerPos.m_x + circle->m_pos.m_x;
-        shape.m_centerPos.m_y = circle->m_circle.m_centerPos.m_y + circle->m_pos.m_y;
+        float x = circle->m_circle.m_centerPos.m_x + circle->m_pos.m_x;
+        float y = circle->m_circle.m_centerPos.m_y + circle->m_pos.m_y;
         shape.m_radius = circle->m_circle.m_radius;
+        shape.m_centerPos.m_x = x;
+        shape.m_centerPos.m_y = y;
         result = m_aabBox.checkIntersect2(shape);
         break;
     }
@@ -140,7 +142,10 @@ void gfAreaRectangle::debugDrawImp() {
         if (m_isDrawFill) {
             m_aabBox.draw(m_debugColor, 1.0f, true);
         } else {
-            m_aabBox.draw(lbl_8059FF8C, 1.0f, false);
+            // BYTES: the original passes the colour as the word of ToU32 (lwz/stw), not as four byte copies.
+            union { u32 rgba; GXColor color; } outline;
+            outline.rgba = lbl_8059FF8C.ToU32();
+            m_aabBox.draw(outline.color, 1.0f, false);
         }
     }
 }
@@ -338,4 +343,3 @@ s32 fn_800113C0(s32 arg0, s32 arg1)
 }
 }
 }
-

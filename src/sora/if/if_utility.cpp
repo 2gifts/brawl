@@ -2,6 +2,10 @@
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_keep_fb.h>
 #include <gf/gf_task.h>
+#include <ef/ef_screen.h>
+#include <gm/gm_global.h>
+#include <gf/gf_pad_system.h>
+#include <gf/gf_pad_status.h>
 #include <ut/ut_list.h>
 #include <GX.h>
 #include <gf/gf_application.h>
@@ -78,6 +82,42 @@ utility::DepthClearer::~DepthClearer() {
     g_gfSceneRoot->setClearDepthBufferState(unk0, false);
 }
 
+float utility::adjustStick(int stick, float low, float high) {
+    float value = 0.0078125f * stick;
+    float magnitude = __fabsf(value);
+    float speed = high;
+    if (magnitude < 0.1f) {
+        speed = 0.0f;
+    } else if (magnitude > 0.7f) {
+        if (value < 0.0f) {
+            speed = -speed;
+        }
+    } else {
+        float ramp = (magnitude - 0.1f) / 0.6f;
+        float weighted = ramp * 0.25f;
+        float blend = weighted / (weighted + (1.0f - ramp));
+        float result = low * (1.0f - blend) + speed * blend;
+        float sign = 1.0f;
+        if (value < 0.0f) {
+            sign = -1.0f;
+        }
+        speed = result * sign;
+    }
+    return speed;
+}
+
+inline utility::FadeOutTask::FadeOutTask()
+    : gfTask("FadeOutTask", Category_Menu, 0x10, 0xD, true), unk40(0x20), m_fillHandle(0xFF) {
+    unk2C_b1 = false;
+    GXColor black = { 0, 0, 0, 255 };
+    u32 handle = g_efScreen->requestFill(30.0f, 8, 0, &black);
+    m_fillHandle = handle >> 24;
+}
+
+utility::FadeOutTask* utility::FadeOutTask::create(Heaps::HeapType heap) {
+    return new (heap) FadeOutTask;
+}
+
 void utility::FadeOutTask::processDefault() {
     --unk40;
 }
@@ -94,11 +134,17 @@ void utility::AutoFile::clear() {
     }
 }
 
+void utility::AutoFile::request(const char* path, Heaps::HeapType heap, int unk) {
+    clear();
+    m_isRequested = true;
+    m_handle.readRequest(path, heap, unk, 0);
+}
+
 utility::StandardTask::StandardTask(const char* name, Heaps::HeapType resHeap)
     : gfTask(name, Category_Menu, 0xF, 8, true), m_unk40(0), m_unk42_7(true), m_unk42_6(false), m_unk42_5(false),
       m_resHeap(resHeap) {
-    m_cameraPath[0] = 0;
-    strcat(m_cameraPath, "/menu/defaultcamera/CharacterSelect");
+    m_cameraPath.m_str[0] = 0;
+    strcat(m_cameraPath.m_str, "/menu/defaultcamera/CharacterSelect");
 }
 
 utility::StandardMenu::StandardMenu(const char* name, int pads, Heaps::HeapType resHeap) : StandardTask(name, resHeap) {
@@ -134,15 +180,13 @@ extern "C" unsigned int fn_800FB828(const unsigned int *object)
 
 namespace jj_800FB554 {
 extern "C" void fn_800B9984(void*);
-extern "C" int fn_800FAD8C(void*);
-extern "C" void fn_800FB098(void*);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void fn_800FB554(unsigned char* self)
 {
     fn_800B9984(self + 0x100);
-    *(int*)(self + 0x1a8) = fn_800FAD8C(self + 0x100);
-    fn_800FB098(self);
+    *(int*)(self + 0x1a8) = utility::getMenuKey(reinterpret_cast<muMenuController*>(self + 0x100));
+    reinterpret_cast<utility::StandardTask*>(self)->utility::StandardTask::processDefault();
 }
 }
 
@@ -324,29 +368,122 @@ void* fn_800FB8BC(void* self, int arg1) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800FAC58 {
-extern "C" {
-bool isReady__14gfFileIOHandleCFv(const void*);
-void* getBuffer__14gfFileIOHandleCFv(const void*);
-void free__13gfHeapManagerFPv(void*);
-void cancelRequest__14gfFileIOHandleFv(void*);
-void release__14gfFileIOHandleFv(void*);
-void readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(void* self, const char* name, int heap, int a, int b);
-}
 
-extern "C" void request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(unsigned char* self, const char* name, int heap, int a) {
-    if (self[0x14]) {
-        if (isReady__14gfFileIOHandleCFv(self + 0x10)) {
-            free__13gfHeapManagerFPv(getBuffer__14gfFileIOHandleCFv(self + 0x10));
-        } else {
-            cancelRequest__14gfFileIOHandleFv(self + 0x10);
+
+// HYPOTHESIS: one menu key: the three combinations (GameCube pad, Wii Remote, Nunchuk) that press it, and whether the
+// key looks at the repeating press instead of the plain press. A combination is the set of buttons that must be
+// held outside of the mask and the mask of the buttons that may press it.
+struct MenuKeyCombo {
+    u32 m_buttons;
+    u32 m_mask;
+};
+
+struct MenuKeyEntry {
+    u8 m_useRepeat;
+    MenuKeyCombo m_combo[3];
+};
+
+static MenuKeyEntry sMenuKeys[9] = {
+    { 0, { { 0x00000000, 0x00101000 }, { 0x00000000, 0x00101000 }, { 0x00000000, 0x00101000 } } },
+    { 0, { { 0x00000000, 0x00000100 }, { 0x00000000, 0x00020100 }, { 0x00000000, 0x00200100 } } },
+    { 0, { { 0x00000000, 0x00000200 }, { 0x00000000, 0x00010200 }, { 0x00000000, 0x00400200 } } },
+    { 1, { { 0x00000000, 0x00000840 }, { 0x00400040, 0x00010200 }, { 0x00000000, 0x00010000 } } },
+    { 1, { { 0x00000000, 0x00000420 }, { 0x00400040, 0x00020100 }, { 0x00000000, 0x00020000 } } },
+    { 1, { { 0x00000000, 0x00000800 }, { 0x00400040, 0x00010200 }, { 0x00000000, 0x00010000 } } },
+    { 1, { { 0x00000000, 0x00000400 }, { 0x00400040, 0x00020100 }, { 0x00000000, 0x00020000 } } },
+    { 1, { { 0x00000000, 0x00000040 }, { 0x00000000, 0x00000000 }, { 0x00000000, 0x00000000 } } },
+    { 1, { { 0x00000000, 0x00000020 }, { 0x00000000, 0x00000000 }, { 0x00000000, 0x00000000 } } },
+};
+
+u32 utility::getMenuKey(muMenuController* controller) {
+    u8 pads = controller->unk4;
+    u32 keys = 0;
+    for (int pad = 0; pad < 8; pad++) {
+        if (pads & (1 << pad)) {
+            gfPadStatus status;
+            g_gfPadSystem->getSysPadStatus(pad, &status);
+            u32 bit = 1;
+            const MenuKeyEntry* entry = sMenuKeys;
+            for (int i = 0; i < 9; i++) {
+                const MenuKeyCombo* combo;
+                switch (status.m_controllerType) {
+                case gfPadType::NUNCHUK:
+                    combo = &entry->m_combo[2];
+                    break;
+                case gfPadType::WIIMOTE:
+                    combo = &entry->m_combo[1];
+                    break;
+                default:
+                    combo = &entry->m_combo[0];
+                    break;
+                }
+                u32 pressed = status.m_buttonsPressedThisFrame.bits;
+                if (entry->m_useRepeat) {
+                    pressed = status.m_buttonsPressedThisFrame2.bits;
+                }
+                u32 outside = ~combo->m_mask;
+                if (combo->m_buttons == (status.m_buttonsCurrentFrame2.bits & outside) && pressed != 0 &&
+                    (pressed & outside) == 0) {
+                    keys |= bit;
+                }
+                bit <<= 1;
+                entry++;
+            }
         }
-        release__14gfFileIOHandleFv(self + 0x10);
-        self[0x14] = 0;
     }
-    self[0x14] = 1;
-    readRequest__14gfFileIOHandleFPCcQ25Heaps8HeapTypeii(self + 0x10, name, heap, a, 0);
-}
+    if (controller->m_subRepeat & 0x5) {
+        keys |= 0x80;
+    } else if (controller->m_subRepeat & 0xA) {
+        keys |= 0x100;
+    }
+    return keys;
 }
 
+// The state is the upper half of the word at 0x40: 0x147 loads the resources, 0x14f waits for them and builds the
+// menu, 0x166 runs it.
+void utility::StandardTask::processDefault() {
+    switch (m_unk40) {
+    case 0:
+        m_unk40 = 0x147;
+    case 0x147:
+        if (!preLoad()) {
+            return;
+        }
+        if (m_resHeap != Heaps::Invalid && m_cameraRes.ptr() == NULL) {
+            Path path = m_cameraPath;
+            const char* suffix = ".brres";
+            if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
+                suffix = "Wide.brres";
+            }
+            strcat(path.m_str, suffix);
+            m_cameraRes.request(path.m_str, m_resHeap, 0);
+        } else {
+            m_cameraRes.unlink();
+        }
+        loadResource();
+        m_unk40 = 0x14F;
+        break;
+    case 0x14F:
+        if (!Loader::isLoadFinish()) {
+            return;
+        }
+        if (!checkLoadFinish()) {
+            return;
+        }
+        setupScene();
+        createModel();
+        m_unk42_6 = true;
+        update();
+        if (m_unk42_5) {
+            g_gfApplication->unkD0.endKeepScreen();
+        }
+        m_unk40 = 0x166;
+        break;
+    case 0x166:
+        update();
+        break;
+    }
+    if (m_unk42_7) {
+        g_gfSceneRoot->layerUpdateFrame(8);
+    }
+}

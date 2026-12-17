@@ -36,11 +36,12 @@ nw4r::g3d::ResTexObjData* CopiedMatAccess_GetResTexObj(nw4r::g3d::ScnMdl::Copied
 extern "C" void GXGetTexObjAll(const GXTexObj* obj, void** image, u16* w, u16* h, GXTexFmt* fmt, GXTexWrapMode* wrapS, GXTexWrapMode* wrapT, GXBool* mipmap);
 
 extern "C" {
-void fn_801B0A28();
+nw4r::g3d::ScnMdl* fn_801B0A28(u8*, MEMAllocator*, nw4r::g3d::ResMdl, nw4r::math::MTX34*, u32*, nw4r::math::MTX34*,
+                                         nw4r::math::MTX33*, nw4r::math::MTX34*, int, int,
+                                         nw4r::g3d::DrawResMdlReplacement*, u32*, int);
 gfModelAnimation* __ct__16gfModelAnimationFd(void* self, nw4r::g3d::ResFile* file, nw4r::g3d::ResMdl* mdl, bool doBind, int animIndex, Heaps::HeapType heap);
 gfModelAnimation* __ct1__16gfModelAnimationFd(void* self, nw4r::g3d::ResFile* file, nw4r::g3d::ResMdl* mdl, bool doBind, const char* animName, Heaps::HeapType heap);
 }
-nw4r::g3d::ScnMdl* ScnMdl_Construct(MEMAllocator* allocator, u32* size, nw4r::g3d::ResMdl mdl, u32 bufferOption, int nView, void (*callback)());
 
 extern "C" {
 bool GetTexObjCIParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP11_GXCITexFmtPfPfPUc(nw4r::g3d::ResTex* tex, void** image, u16* w, u16* h, GXTexFmt* fmt, f32* minLod, f32* maxLod, GXBool* mipmap);
@@ -260,7 +261,7 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int d
         flags = 0;
     }
     u32 size;
-    nw4r::g3d::ScnMdl* scnMdl = ScnMdl_Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
+    nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
     if (drawPriority != 0) {
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);
@@ -303,7 +304,7 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, int node, int drawPriority, 
         flags = 0;
     }
     u32 size;
-    nw4r::g3d::ScnMdl* scnMdl = ScnMdl_Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
+    nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
     if (drawPriority != 0) {
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);
@@ -411,7 +412,7 @@ void MuObject::initFromFile(const char* path, int drawPriority, int node, nw4r::
     m_resMdl = m_resFile.GetResMdl(node);
     u32 flags = getScnMdlBufferFlags(&m_resFile);
     u32 size;
-    nw4r::g3d::ScnMdl* scnMdl = ScnMdl_Construct(allocator, &size, m_resMdl, flags | 0x10b, 1, fn_801B0A28);
+    nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags | 0x10b, 1, fn_801B0A28);
     if (drawPriority != 0) {
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);
@@ -433,7 +434,7 @@ void MuObject::initFromObject(MuObject* src, int drawPriority, int node, Heaps::
     m_resMdl = src->m_resMdl;
     u32 flags = getScnMdlBufferFlags(&m_resFile);
     u32 size;
-    nw4r::g3d::ScnMdl* scnMdl = ScnMdl_Construct(allocator, &size, m_resMdl, flags | 0x10b, 1, fn_801B0A28);
+    nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags | 0x10b, 1, fn_801B0A28);
     if (drawPriority != 0) {
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);

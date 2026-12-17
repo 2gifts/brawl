@@ -53,6 +53,13 @@ public:
     void startMelee(nw4r::g3d::ScnGroup* group, int mode, bool flag, int time, nw4r::g3d::ScnGroup* timeGroup);
     void main();
     void dispKumiteKills(int kills);
+    // HYPOTHESIS: one stock icon of the corps (the Subspace Emissary fighters that remain): fighter kind and costume.
+    struct CorpsEntry {
+        s32 m_kind;
+        u8 m_costume;
+        u8 unk5[3];
+    };
+    void dispCorps(const CorpsEntry* corps, int count, nw4r::g3d::ResFile* res);
     virtual ~IfCenter();
     void createModel(nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFile* modeResFile, void* msgData, int mode);
     void setTimePos(int index);

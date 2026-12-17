@@ -32,7 +32,11 @@ struct ipReplayHeader {
     u16 stageSize;
     ipReplayChunk chunks[4];
     u16 initialProcessCount;
-    u8 unk372[0x16];
+    u8 unk372[0xE];
+    // HYPOTHESIS: the two upload rates nteWatching::_judgeUpload stores (match evaluation, then the final rate).
+    u8 m_uploadJudgeRate; // 0x380
+    u8 m_uploadRate;      // 0x381
+    u8 unk382[6];
 };
 
 class ipKeyRecorder {

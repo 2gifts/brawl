@@ -11,8 +11,9 @@
 #include <types.h>
 
 extern "C" void fn_8003F074(Matrix* mtx, float x, float y, float z);
-extern "C" void fn_801B0A28();
-nw4r::g3d::ScnMdl* ScnMdl_Construct(MEMAllocator* allocator, u32* size, nw4r::g3d::ResMdl mdl, u32 bufferOption, int nView, void (*callback)());
+extern "C" nw4r::g3d::ScnMdl* fn_801B0A28(u8*, MEMAllocator*, nw4r::g3d::ResMdl, nw4r::math::MTX34*, u32*, nw4r::math::MTX34*,
+                                         nw4r::math::MTX33*, nw4r::math::MTX34*, int, int,
+                                         nw4r::g3d::DrawResMdlReplacement*, u32*, int);
 extern IfCoinShooter* lbl_805A0310;
 void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl* scnMdl, u32 node, const Matrix* mtx);
 
@@ -234,7 +235,7 @@ void csFigure::setFigureModel() {
     nw4r::g3d::ResMdl resMdl = resFile.GetResMdl(0);
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
     u32 size;
-    m_unk28 = ScnMdl_Construct(allocator, &size, resMdl, 0, 1, fn_801B0A28);
+    m_unk28 = nw4r::g3d::ScnMdl::Construct(allocator, &size, resMdl, 0, 1, fn_801B0A28);
     nw4r::g3d::ResMat resMat = resMdl.GetResMat(0);
     resMat.Bind(resFile);
     if (m_unk2C == NULL) {
@@ -243,7 +244,7 @@ void csFigure::setFigureModel() {
         resFile.Bind();
         resMdl = resFile.GetResMdl(0);
         u32 standSize;
-        m_unk2C = ScnMdl_Construct(allocator, &standSize, resMdl, 0, 1, fn_801B0A28);
+        m_unk2C = nw4r::g3d::ScnMdl::Construct(allocator, &standSize, resMdl, 0, 1, fn_801B0A28);
         resMat = resMdl.GetResMat(0);
         resMat.Bind(resFile);
     }

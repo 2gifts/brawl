@@ -9,6 +9,7 @@ class phIkController {
 public:
     ~phIkController();
     void setEnable(int idx, bool enable);
+    void setNormal(int idx, const f32* normal);
     void setStressReferencePoint(int idx, const f32* pos);
     void resetToeAngle(int idx);
     void setToeAngle(int idx, float angle);

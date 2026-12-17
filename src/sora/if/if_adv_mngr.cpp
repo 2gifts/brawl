@@ -49,9 +49,7 @@ void destroyModel__10IfAdvPauseFv(IfAdvPause* pause);
 nw4r::g3d::ScnChoice* fn_801B3440(MEMAllocator* allocator, u32* size, int capacity);
 nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, int capacity);
 void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(nw4r::g3d::ResAnmScn* self, nw4r::g3d::ResAnmScn* anm);
-void fn_800E023C(IfPlayer* player, int arg1, int arg2, nw4r::g3d::ResFile* resFile1, nw4r::g3d::ResFile* resFile2);
 void main__8IfPlayerFv(IfPlayer* player);
-void fn_800E26B8(IfPlayer* player);
 void fn_8010C004(nw4r::g3d::ScnGroup* group);
 void fn_8010BDCC(IfAdvGauge* gauge);
 void fn_8010C6C8(IfAdvGauge* gauge, s32 value);
@@ -417,7 +415,7 @@ void IfAdvMngr::createModel() {
     for (i = 0; i < m_numPlayer; i++) {
         IfPlayer* player = new (Heaps::InfoInstance) IfPlayer(i);
         m_players[i] = player;
-        fn_800E023C(player, 0, 0, &unk14, &unk2C);
+        player->createModel(0, 0, &unk14, &unk2C);
     }
     m_center = new (Heaps::InfoInstance) IfCenter;
     m_center->createModel(&unk14, &unk34, NULL, 5);
@@ -665,7 +663,7 @@ void IfAdvMngr::renderPre() {
     IfPlayer::loupeRenderPreInit();
     for (int i = 0; i < 7; i++) {
         if (m_players[i]) {
-            fn_800E26B8(m_players[i]);
+            m_players[i]->portriteRenderMain();
             m_players[i]->loupeRenderPre();
         }
     }

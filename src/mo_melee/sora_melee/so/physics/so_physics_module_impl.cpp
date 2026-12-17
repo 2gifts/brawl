@@ -18,7 +18,7 @@ extern "C" void fn_80095990(ph2ndaryController* controller, const int* winding);
 extern "C" void fn_800969E0(phIkController* controller, Matrix* worldMtx);
 extern "C" void fn_80097C94(phIkController* controller, int idx, const f32* pos);
 extern "C" void fn_80097E94(phIkController* controller, int idx, const f32* pos);
-extern "C" void fn_80098094(phIkController* controller, int idx, const f32* normal);
+extern "C" void setNormal__14phIkControllerFiPCf(phIkController* controller, int idx, const f32* normal);
 extern "C" void fn_80098188(phIkController* controller, int idx, float weight);
 extern "C" u32 fn_80096FB0(phIkController* controller, const char* name0, const char* name1, const char* name2, const char* name3, nw4r::g3d::ResMdl* resMdl, int flag);
 extern "C" phIkController* fn_8009B238(void* data);
@@ -762,7 +762,7 @@ void soPhysicsModuleImpl::setUpMtxIK() {
                 if (*(float*)&m_ikHandles->at(i).unk10.unk0 != 0.0f ||
                     *(float*)&m_ikHandles->at(i).unk10.unk4 != 0.0f ||
                     *(float*)&m_ikHandles->at(i).unk18 != 0.0f) {
-                    fn_80098094(unk30, m_ikHandles->at(i).unk0, (f32*)&m_ikHandles->at(i).unk10);
+                    setNormal__14phIkControllerFiPCf(unk30, m_ikHandles->at(i).unk0, (f32*)&m_ikHandles->at(i).unk10);
                 }
                 any = true;
             }

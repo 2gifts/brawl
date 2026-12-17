@@ -306,7 +306,7 @@ extern "C" {
 int OSIsThreadTerminated(void* thread);
 void OSResumeThread(void* thread);
 void* resetGotDeliveryDataBits__9nteGlobalFv(void);
-u64 getTime__6nteDWCCFv(void* self);
+u64 getTime__6nteDWCFv(void* self);
 void setServerTime__9nteGlobalFx(void);
 s8 isEnable__14gfSysRecorder2Fi(s32 arg);
 u64 getLastDownload__9nteGlobalFv(void);
@@ -343,7 +343,7 @@ extern "C" s32 fn_801578C4(void* self) {
     if (*(s32*)(p + 0x354) != 0) {
         return 0;
     }
-    t = getTime__6nteDWCCFv(resetGotDeliveryDataBits__9nteGlobalFv());
+    t = getTime__6nteDWCFv(resetGotDeliveryDataBits__9nteGlobalFv());
     if (t == 0) {
         return 0;
     }
@@ -509,7 +509,7 @@ void fn_80153488(void* arg0);
 void* getSectionData_Direct__7nteFileFPUcUl(int arg0, u8 arg1);
 void fn_80153498(void* arg0, int arg1);
 int fn_80153504(void* arg0, int arg1);
-void* fn_80153818(void* arg0, int arg1);
+void* extractData__10nteSectionFQ25Heaps8HeapType(void* arg0, int arg1);
 void fn_80152FA4(void);
 u64 getTime__9nteGlobalFPb(int arg0);
 void OSTicksToCalendarTime(u64 arg0, void* arg1);
@@ -542,7 +542,7 @@ extern "C" int _reflectSetting__12nteCheckDataFPvUl(void* self, int arg1) {
         return 0;
     }
 
-    Obj* obj = (Obj*)fn_80153818(entry, *(int*)((char*)self + 0x350));
+    Obj* obj = (Obj*)extractData__10nteSectionFQ25Heaps8HeapType(entry, *(int*)((char*)self + 0x350));
     if (obj == 0) {
         fn_80153498(entry, -1);
         return 0;

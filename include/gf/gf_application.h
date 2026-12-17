@@ -41,6 +41,18 @@ public:
             u8 : 7;
         };
         struct {
+            u8 _padFlagsED[0x5];
+            u8 : 3;
+            // HYPOTHESIS: a copy of gfErrorManager::m_isSuspended, refreshed every frame in frameStartInit.
+            u8 m_errorSuspended : 1;
+            u8 : 3;
+            u8 : 1; // bit 0 of 0xED: set while no pause bit is requested (read by gameProc, not drafted)
+            u8 : 1;
+            // HYPOTHESIS: cleared in frameStartInit while unkEE_80 is set (the rumble is paused) and set otherwise.
+            u8 m_unkEE_40 : 1;
+            u8 : 6;
+        };
+        struct {
             u8 _padE8[0x4];
             u32 m_pauseState : 5; // HYPOTHESIS: the pause bits above this field's neighbor; IfCoinShooter::update tests it for non-zero
             // HYPOTHESIS: one requested-pause bit per index.
@@ -88,6 +100,8 @@ public:
     void setPause(int value, int index);
     void clearPause();
     void setSkipLowEffect(u8 level);
+    // HYPOTHESIS: name from the sora map (gfApplication::frameStartInit).
+    void frameStartInit();
 
     inline static gfApplication* getInstance() { return g_gfApplication; }
 };

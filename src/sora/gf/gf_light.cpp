@@ -1,4 +1,7 @@
+// BYTES: fn_8002503C copies its vectors with the implicit word-wise assignment (existing mt_vector.h opt-in).
+#define MT_VEC2F_IMPLICIT_ASSIGN
 #include <types.h>
+#include <math.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_camera.h>
 #include <gf/gf_loupe.h>
@@ -10,7 +13,6 @@
 
 extern "C" void GXInitTexObjWrapMode(GXTexObj* obj, GXTexWrapMode wrapS, GXTexWrapMode wrapT);
 extern "C" void fn_8001AA88(GXTexObj* texObj, nw4r::g3d::ResTex tex);
-extern "C" void fn_8002503C(clSegment2D* segment, Vec2f* out, float width, float height);
 extern nw4r::ut::LinkList<cmSubject, 0> lbl_8049DEDC;
 
 // HYPOTHESIS: the background texture object, the per-loupe states and the 4x4 RGBA8 colour grabs.
@@ -90,6 +92,38 @@ void gfLoupe::setup() {
             }
         }
     }
+}
+
+// HYPOTHESIS: where the line through the segment leaves the screen rectangle (0, 0) - (width, height), measured from
+// the first end point; written to out. A (nearly) vertical line leaves through the middle of the top or bottom edge.
+extern "C" void fn_8002503C(clSegment2D* segment, Vec2f* out, float width, float height) {
+    Vec2f origin = segment->m_p0Pos;
+    Vec2f dir = segment->m_p1Pos - segment->m_p0Pos;
+    // BYTES: the original takes the absolute value as a double (fabs) and rounds it back to float.
+    float absDx = __fabs(dir.m_x);
+    if (absDx < 0.01f) {
+        out->m_x = 0.5f * width;
+        out->m_y = dir.m_y < 0.0f ? 0.0f : height;
+        return;
+    }
+    float t;
+    if (dir.m_x > 0.0f) {
+        t = (width - origin.m_x) / dir.m_x;
+    } else {
+        t = -origin.m_x / dir.m_x;
+    }
+    *out = origin + dir * t;
+    if (out->m_y >= 0.0f && out->m_y < height) {
+        return;
+    }
+    // MATCH-ONLY: the original recomputes the direction here; the first one was folded into the horizontal case.
+    Vec2f dir2 = segment->m_p1Pos - segment->m_p0Pos;
+    if (dir2.m_y > 0.0f) {
+        t = (height - origin.m_y) / dir2.m_y;
+    } else {
+        t = -origin.m_y / dir2.m_y;
+    }
+    *out = origin + dir2 * t;
 }
 
 void gfLoupe::grabLoupeBGColor() {

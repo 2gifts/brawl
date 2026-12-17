@@ -4,7 +4,9 @@
 #include <gf/gf_task.h>
 #include <types.h>
 
-struct DWCAccUserData;
+// The account user data is DWC's DWCstAccUserData: nteContribution::run passes ntFriendInfo::getUserData() to startupSBS.
+struct DWCstAccUserData;
+typedef struct DWCstAccUserData DWCAccUserData;
 struct DWCDate;
 struct DWCTime;
 

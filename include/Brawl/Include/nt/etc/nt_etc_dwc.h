@@ -6,16 +6,25 @@
 #include <revolution/OS/OSMutex.h>
 #include <types.h>
 
+class nteWatchingErrorProc;
+
+// HYPOTHESIS (class name): the owner's SO startup error callback; nteDWC::notifyDoneSOProc passes it the negated
+// NET startup error. The method name showSOError is from the map (nteContribution::showSOError)
+// (nteContribution implements it).
+class nteDWCStartupErrorProc {
+public:
+    virtual void showSOError(s32 code) = 0;
+};
+
 class nteDWC : public gfTask, public nteSODone {
-    // TODO: ID this class
-    struct Unk60Class {
-        virtual void func0(s32 p1);
-    };
+    // The owners (nteContribution) install their callbacks directly.
+    friend class nteContribution;
 
     OSMutex m_mutex;
     u32 m_loggedIn;
-    Unk60Class* unk60;
-    nteSODone* unk64; // TODO: confirm type
+    nteDWCStartupErrorProc* unk60;
+    // The DWC error callback, called with (error code, error type) like nteSBS's.
+    nteWatchingErrorProc* unk64;
     bool m_initialized;
     u32 unk6C; // TODO: it's an index into a URL table
     nteSO m_socketHandler;
@@ -33,7 +42,9 @@ public:
     bool login(s32 p1, s32 p2, s32 p3, s32 p4);
     bool logout();
     bool isOnline() const;
-    s64 getTime() const;
+    bool isInitialized() const { return m_initialized; }
+    // Static: nteContribution::run and nteCheckData call it without an object.
+    static s64 getTime();
 
     static void* AllocEx(int heap, size_t size, int align);
     static void FreeEx(int heap, void*, int unused = 0);

@@ -49,7 +49,15 @@ public:
     Rect2D m_range;
     Rect2D m_60;
     Rect2D m_76;
-    char _92[40];
+    union {
+        char _92[40];
+        struct {
+            char _5C[0x10];
+            float unk6C; // HYPOTHESIS: the camera distance of the subject (cmDemoController::setTargetType)
+            float unk70;
+            Rect2D unk74; // HYPOTHESIS: the view range of the subject (cmDemoController::setTargetType copies it)
+        };
+    };
 
     // HYPOTHESIS: the two arguments are a kind and a flag (the stages pass 0 and 1).
     cmSubject(int kind, int flag);

@@ -433,3 +433,19 @@ void gfMii::_clearZBuffer() {
     GXSetCopyFilter(mode->aa, const_cast<u8 (*)[2]>(mode->sample_pattern), TRUE, const_cast<u8*>(mode->vfilter));
 }
 
+void gfMii::_capture(int index, u16* texture) {
+    u16* red = static_cast<u16*>(unk70) + index * 0x1000;
+    u16* green = static_cast<u16*>(unk74) + index * 0x1000;
+    u16* blue = static_cast<u16*>(unk78) + index * 0x1000;
+    for (u16 y = 0; y < 64; y++) {
+        for (u16 x = 0; x < 64; x++) {
+            u16 tile = (y / 4) * 16 + x / 4;
+            u16 offset = tile * 16 + (y % 4) * 4 + x % 4;
+            u16 pixel = (red[y * 64 + x] << 8) & 0xF800;
+            pixel |= (green[y * 64 + x] << 3) & 0x07E0;
+            pixel |= (blue[y * 64 + x] >> 3) & 0x001F;
+            texture[offset] = pixel;
+        }
+    }
+    DCStoreRange(texture, 0x2000);
+}

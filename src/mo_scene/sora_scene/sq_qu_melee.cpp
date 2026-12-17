@@ -22,7 +22,7 @@ void sqQuMelee::start() {
     g_GameGlobal->m_setRule->m_handicap = 0;
 }
 
-extern "C" void fn_80053704(int, int);
+void gmMeleeDest(bool isStamina, bool isOnline);
 extern "C" void fn_1_3D2D8();
 extern "C" void fn_1_24860(void*, int);
 
@@ -153,7 +153,7 @@ void sqQuMelee::setNext() {
             if (melee->m_meleeInitData.m_gameRule == 1) {
                 result->m_stockCount = g_GameGlobal->m_setRule->m_stockCount;
             }
-            fn_80053704(0, 0);
+            gmMeleeDest(false, false);
             m_state = 1;
             repeat = 1;
             m_nextState = 16;

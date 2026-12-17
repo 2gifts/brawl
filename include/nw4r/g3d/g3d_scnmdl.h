@@ -9,12 +9,12 @@
 #include <nw4r/g3d/g3d_resmat.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
 
+struct MEMAllocator;
+
 namespace nw4r {
     namespace g3d {
 
-#ifdef GF_SCN_MDL_MOD_CTOR
         struct DrawResMdlReplacement;
-#endif
         // TODO ScnMdlSimple and all subsequent classes
         class ScnMdl : public ScnMdlSimple {
         private:
@@ -59,6 +59,16 @@ namespace nw4r {
             virtual ~ScnMdl();
 
             static ScnMdl* Construct(void* memAllocator, int x, int y, void* scnModel);
+
+            // Same as include/ogws/nw4r/g3d/g3d_scnmdl.h: this revision builds the model through a callback
+            // (ScnMdl::NewScnMdl or a derived class's New function).
+            typedef ScnMdl* (*NewFunc)(u8* pBuffer, MEMAllocator* pAllocator, ResMdl mdl, math::MTX34* pWorldMtxArray,
+                                       u32* pWorldMtxAttribArray, math::MTX34* pViewPosMtxArray,
+                                       math::MTX33* pViewNrmMtxArray, math::MTX34* pViewTexMtxArray, int numView,
+                                       int numViewMtx, DrawResMdlReplacement* pReplacement, u32* pMatBufferDirtyFlag,
+                                       int unk);
+            static ScnMdl* Construct(MEMAllocator* pAllocator, u32* pSize, ResMdl mdl, u32 bufferOption, int numView,
+                                     NewFunc pNew);
             static void Pushback(void* thing, void* thing2, const char* str); // PushBack/[nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3]/(g3d_scnmdlexpand.o)
         };
     }

@@ -576,7 +576,11 @@ ScnMdl* ScnMdl::Construct(MEMAllocator* pAllocator, u32* pSize, ResMdl mdl,
         // clang-format off
         DrawResMdlReplacement replacement;
 
-        replacement.unk0 = (bufferOption & (1 << 24)) == 0;
+        // HYPOTHESIS: bit 24 of bufferOption is a flag passed through to the replacement and the constructor.
+        replacement.unk0 = 0;
+        if (!(bufferOption & (1 << 24))) {
+            replacement.unk0 |= 1;
+        }
         
         replacement.visArray              = visSize               != 0 ? reinterpret_cast<u8*>(pBuffer + visOfs)                                : NULL;
         replacement.texObjDataArray       = resTexObjSize         != 0 ? reinterpret_cast<ResTexObjData*>(pBuffer + resTexObjOfs)               : NULL;
@@ -687,6 +691,11 @@ ScnMdl* ScnMdl::Construct(MEMAllocator* pAllocator, u32* pSize, ResMdl mdl,
             }
         }
 
+        int ctorOption = 0;
+        if (bufferOption & (1 << 24)) {
+            ctorOption |= 1;
+        }
+
         // clang-format off
         pScnMdl = pNew(
             pBuffer,
@@ -701,7 +710,7 @@ ScnMdl* ScnMdl::Construct(MEMAllocator* pAllocator, u32* pSize, ResMdl mdl,
             viewMtxNum,
             &replacement,
             reinterpret_cast<u32*>(pBuffer + matBufferDirtyFlagOfs),
-            (bufferOption & (1 << 24)) != 0);
+            ctorOption);
         // clang-format off
 
         pScnMdl->InitBuffer();

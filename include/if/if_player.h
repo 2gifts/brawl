@@ -228,7 +228,8 @@ public:
     // HYPOTHESIS: parameter types come from register use; callers are IfAdvMngr::renderPre.
     static void portriteRenderMainFastInit(Rect2D* rects, int* count, int max);
     void portriteRenderMainFast(Rect2D* rects, int count);
-    static int isCollideRect(Rect2D* a, Rect2D* b);
+    // BYTES: never_inline keeps the native out-of-line call in portriteRenderMain.
+    static int isCollideRect(Rect2D* a, Rect2D* b) __attribute__((never_inline));
     static void loupeRenderPreInit();
     void loupeRenderPre();
     static void stockFaceAbsentInit(int index, IfPlayer* player);
@@ -247,7 +248,8 @@ public:
     void resetDragoonParts();
     // Cluster D (damage states, dragoon parts, arrows, head cursor, apeal comment balloon).
     // The state functions are plain callbacks of the table at 0x80408840 (init, main, post), `this` first.
-    static void overwriteAMatAlphaMul(MuObject* object, const char* materialName, int alpha);
+    // BYTES: never_inline keeps the native out-of-line calls in portriteRenderMain.
+    static void overwriteAMatAlphaMul(MuObject* object, const char* materialName, int alpha) __attribute__((never_inline));
     void setScoreVary(int delta);
     void damageMain();
     void setDamageState(int state);

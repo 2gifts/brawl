@@ -440,13 +440,13 @@ void fn_80153498(void*, int);
 int fn_80153504(void*, int);
 void fn_80153610(void*, void*, u64, int, int, int);
 int fn_80153810(void*);
-SwitchObject* fn_80153818(void*, int);
+SwitchObject* extractData__10nteSectionFQ25Heaps8HeapType(void*, int);
 int getStateType__10nteSectionFv(void*);
 u64 getCreated__10nteSectionFv(void*);
 void* getSize__10nteSectionFv(void*);
 void __ct__7nteFileFQ25Heaps8HeapType(void*, int);
 void __dt__7nteFileFv(void*, int);
-void fn_80153EC4(void*, void*);
+void makeFile__7nteFileFPUc(void*, void*);
 int getDataFileSize__7nteFileFv(void*);
 int addSection__7nteFileFP14nteSectionData(void*, int);
 s16 fn_8014E708(void*);
@@ -475,7 +475,7 @@ extern "C" void* makeAttachData__20muCollectXchgWndTaskFv(void*, s16* outId, int
         fn_80153498(source, -1);
         return 0;
     }
-    object = fn_80153818(source, 0x2B);
+    object = extractData__10nteSectionFQ25Heaps8HeapType(source, 0x2B);
     switch (object->type) {
     case 1:
         {
@@ -513,7 +513,7 @@ extern "C" void* makeAttachData__20muCollectXchgWndTaskFv(void*, s16* outId, int
     addSection__7nteFileFP14nteSectionData(writer, fn_80153810(target));
     size = getDataFileSize__7nteFileFv(writer);
     object = (SwitchObject*)gfHeapManager::alloc((Heaps::HeapType)0x2B, size, 0x20);
-    fn_80153EC4(writer, object);
+    makeFile__7nteFileFPUc(writer, object);
     *outId = id;
     *outSize = size;
     *outType = input;

@@ -18,6 +18,6 @@ public:
     void fill(int index, int frames, const _GXColor& color, int layer, int priority);
     void clear(int index, int frames);
     void clearAll();
-    void notifyEventAnimCmd(const acAnimCmd* cmd, soModuleAccesser* accessor);
+    bool notifyEventAnimCmd(const acAnimCmd* cmd, soModuleAccesser* accessor);
 };
 static_assert(sizeof(soEffectScreen) == 4, "Class is wrong size!");

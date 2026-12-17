@@ -5,6 +5,7 @@
 #include <so/collision/so_collision_shield_module_impl.h>
 #include <so/collision/so_collision_shield_part.h>
 #include <so/so_module_accesser.h>
+#include <ac/ac_anim_cmd_impl.h>
 #include <types.h>
 
 soCollisionShieldModule::~soCollisionShieldModule() { }
@@ -169,6 +170,134 @@ void soCollisionShieldModuleImpl::notifyEventChangeStatus(int statusKind, int pr
         if (m_partArray->at(i).m_isActive == 1) {
             m_partArray->at(i).m_isActive = 0;
         }
+    }
+}
+
+// Shield anim cmds (group 6). The first argument names the collision kind the command is for; a command for another
+// kind is not handled. The last argument, when present, is the shield group index.
+bool soCollisionShieldModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
+    s8 group = acmd->getGroup();
+    if (!isObserv(group)) {
+        return false;
+    }
+    if (acmd->getType() <= -1 || acmd->getType() >= 0x30) {
+        return false;
+    }
+    soArrayContractibleTable<const acCmdArgConv> argList = acmd->getArgList();
+    if (argList.isEmpty() == true || acGetCmdArg(argList, 0).getArgType() != 0 ||
+        acGetCmdArg(argList, 0).getIntData() != m_collision.getKind()) {
+        return false;
+    }
+    acShiftCmdArg(argList);
+    switch (acmd->getType()) {
+    case 0x17:
+    case 0x18: {
+        u32 partIndex = acGetCmdArg(argList, 0).getIntData();
+        acShiftCmdArg(argList);
+        u32 groupIndex = 0;
+        if (!argList.isEmpty()) {
+            groupIndex = acGetCmdArg(argList, 0).getIntData();
+            acShiftCmdArg(argList);
+        }
+        // HYPOTHESIS: type 0x17 turns the part's status on, 0x18 off.
+        setStatus(partIndex, acmd->getType() != 0x18, groupIndex);
+        return true;
+    }
+    case 0x1c: {
+        int isFront = acGetCmdArg(argList, 0).getIntData();
+        acShiftCmdArg(argList);
+        u32 groupIndex = 0;
+        if (!argList.isEmpty()) {
+            groupIndex = acGetCmdArg(argList, 0).getIntData();
+            acShiftCmdArg(argList);
+        }
+        setFront(isFront != 0, groupIndex);
+        return true;
+    }
+    case 0x1d: {
+        int isHop = acGetCmdArg(argList, 0).getIntData();
+        acShiftCmdArg(argList);
+        int hopAngle = 0;
+        if (!argList.isEmpty()) {
+            hopAngle = acGetCmdArg(argList, 0).getIntData();
+            acShiftCmdArg(argList);
+        }
+        // HYPOTHESIS: the second argument is the hop angle in degrees; the command always targets group 0.
+        setHop(hopAngle, isHop != 0, 0);
+        return true;
+    }
+    case 0x1e: {
+        int isTurn = acGetCmdArg(argList, 0).getIntData();
+        acShiftCmdArg(argList);
+        u32 groupIndex = 0;
+        if (!argList.isEmpty()) {
+            groupIndex = acGetCmdArg(argList, 0).getIntData();
+            acShiftCmdArg(argList);
+        }
+        setTurn(isTurn != 0, groupIndex);
+        return true;
+    }
+    case 0x1f:
+        clearAll();
+        return true;
+    case 0x20:
+    case 0x24: {
+        soCollisionReflectorData reflectorData;
+        reflectorData.m_isNoMBall = false;
+        reflectorData.m_header[0] = 0;
+        reflectorData.m_header[1] = 0;
+        reflectorData.m_attackMul = 0.0f;
+        reflectorData.m_speedMul = 0.0f;
+        reflectorData.m_attackLimit = 0.0f;
+        reflectorData.m_lifeMul = 0.0f;
+        soCollisionShieldData shieldData;
+        u32 partIndex = acGetCmdArg(argList, 0).getIntData();
+        acShiftCmdArg(argList);
+        shieldData.m_nodeIndex = acGetCmdArg(argList, 0).getIntData();
+        acShiftCmdArg(argList);
+        shieldData.m_size = acGetCmdArg(argList, 0).getFloatData();
+        acShiftCmdArg(argList);
+        shieldData.setOffset(0, acGetCmdArg(argList, 0).getFloatData());
+        acShiftCmdArg(argList);
+        shieldData.setOffset(1, acGetCmdArg(argList, 0).getFloatData());
+        acShiftCmdArg(argList);
+        shieldData.setOffset(2, acGetCmdArg(argList, 0).getFloatData());
+        acShiftCmdArg(argList);
+        shieldData.setOffset(3, acGetCmdArg(argList, 0).getFloatData());
+        acShiftCmdArg(argList);
+        shieldData.setOffset(4, acGetCmdArg(argList, 0).getFloatData());
+        acShiftCmdArg(argList);
+        shieldData.setOffset(5, acGetCmdArg(argList, 0).getFloatData());
+        acShiftCmdArg(argList);
+        shieldData.m_shapeType = true;
+        if (acmd->getType() == 0x24) {
+            reflectorData.m_attackMul = acGetCmdArg(argList, 0).getFloatData();
+            acShiftCmdArg(argList);
+            reflectorData.m_speedMul = acGetCmdArg(argList, 0).getFloatData();
+            acShiftCmdArg(argList);
+            reflectorData.m_attackLimit = acGetCmdArg(argList, 0).getFloatData();
+            acShiftCmdArg(argList);
+            if (acGetCmdArg(argList, 0).getIntData() != 0) {
+                reflectorData.m_isNoMBall = true;
+            }
+            acShiftCmdArg(argList);
+            reflectorData.m_lifeMul = acGetCmdArg(argList, 0).getFloatData();
+            acShiftCmdArg(argList);
+        }
+        u32 groupIndex = 0;
+        if (!argList.isEmpty()) {
+            groupIndex = acGetCmdArg(argList, 0).getIntData();
+            acShiftCmdArg(argList);
+        }
+        set(partIndex, &shieldData, groupIndex);
+        if (acmd->getType() == 0x24) {
+            setReflectorData(&reflectorData, groupIndex);
+        }
+        setStatus(partIndex, 1, groupIndex);
+        return true;
+    }
+    default:
+        return false;
     }
 }
 
@@ -455,10 +584,10 @@ extern "C" void fn_27_4AC28(void* self) {
 
 // TODO: clean up, give variables real names
 namespace jj_4AC30 {
-extern "C" void fn_27_49C60(void*);
-
-extern "C" void fn_27_4AC30(void* self) {
-    fn_27_49C60(reinterpret_cast<u8*>(self) - 0x10);
+// The soAnimCmdEventObserver entry of notifyEventAnimCmd (the observer base is at +0x10).
+extern "C" void fn_27_4AC30(void* self, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
+    reinterpret_cast<soCollisionShieldModuleImpl*>(reinterpret_cast<u8*>(self) - 0x10)
+        ->soCollisionShieldModuleImpl::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
 }
 }
 

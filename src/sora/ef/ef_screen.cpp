@@ -233,10 +233,23 @@ struct Data {
     Color target;
     Color color;
 };
+// HYPOTHESIS: a flash (type 0) uses the same words as a fill's Data for its cycle count, its period and one color
+// (requestFlash).
+struct FlashData {
+    unsigned short cycles;
+    char pad[2];
+    float duration;
+    float time;
+    float period;
+    Color color;
+};
 struct Entry {
     unsigned char unk0; unsigned char active : 8; unsigned char unk2 : 8; unsigned char group, unk4, type;
     char pad[2];
-    Data data;
+    union {
+        Data data;
+        FlashData flash;
+    };
 };
 struct Self {
     Group groups[9];
@@ -387,6 +400,55 @@ extern "C" void reset__8efScreenFv(Screen* self) {
         self->entries[i].b6 = 0;
     }
 }
+}
+
+// Starts a flash of the layer: cycles pulses of the color over frames; returns the slot handle in the top byte (-1
+// when every slot is busy).
+int efScreen::requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* color) {
+    using namespace jj_8005D7D8;
+    Self* self = reinterpret_cast<Self*>(this);
+    const Color* flashColor = reinterpret_cast<const Color*>(color);
+    Entry* found = NULL;
+    Entry* entry = self->entries;
+    for (int i = 0; i < 10; entry++, i++) {
+        if (entry->active == 0) {
+            entry->group = layer;
+            Group* entryGroup = &self->groups[layer];
+            for (int j = 0; j < 16; j++) {
+                if (entryGroup->slots[j] == -1) {
+                    entryGroup->slots[j] = i;
+                    entryGroup->count++;
+                    break;
+                }
+            }
+            found = entry;
+            break;
+        }
+    }
+    int index = -1;
+    if (found != NULL) {
+        index = found - self->entries;
+        found->type = 0;
+        found->unk4 = alpha;
+        found->active = 1;
+        FlashData* flash = &found->flash;
+        flash->cycles = cycles;
+        flash->time = 0.0f;
+        flash->duration = frames;
+        flash->period = frames / cycles;
+        flash->color = *flashColor;
+        s8 slotId = index;
+        Group* flashGroup = &self->groups[layer];
+        for (int j = 0; j < 16; j++) {
+            if (flashGroup->slots[j] == -1) {
+                flashGroup->slots[j] = slotId;
+                flashGroup->count++;
+                break;
+            }
+        }
+    }
+    // BYTES: the one-byte efScreenHandle is returned in the top byte of r3, as in requestFill.
+    return index << 24;
 }
 
 // Starts a fill of the layer that fades in to the color over frames; returns the slot handle in the top byte (-1 when

@@ -92,7 +92,7 @@ extern "C" {
     int isJustGameFrame__10GameGlobalCFv(void*);
     int isEntryFighter__27stOperatorAppearanceFighterFi(void*, int);
     int fn_27_23AC10(void*);
-    void fn_8009F8B4(void*);
+    void resetInternalCameraParam__14cmAIControllerFv(void*);
     void render__17gfKeepFrameBufferFv(void*);
 }
 
@@ -194,7 +194,7 @@ extern "C" void fn_27_244974(State* self) {
     }
 
     render__17gfKeepFrameBufferFv((char*)g_gfApplication + 0xD0);
-    fn_8009F8B4(g_cmAIController);
+    resetInternalCameraParam__14cmAIControllerFv(g_cmAIController);
     ((FloatHolder*)((GameGlobal*)g_GameGlobal)->unk44)->value = lbl_27_rodata_3EF8;
     self->flag1B5 = 1;
     if (self->unk90 != 0) {

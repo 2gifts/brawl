@@ -5,9 +5,11 @@
 
 #include <StaticAssert.h>
 #include <revolution/OS/OSTime.h>
+#include <gf/gf_heap_manager.h>
 #include <gf/gf_task.h>
 #include <mu/mu_collection.h>
 #include <sr/sr_common.h>
+#include <string.h>
 #include <types.h>
 
 class MuObject;
@@ -33,6 +35,21 @@ public:
     nteFileDataPhoto(Heaps::HeapType heap);
     virtual ~nteFileDataPhoto();
     void setData(void* data, u32 size);
+
+    // Replaces the buffer with a copy of a whole data block (0x34-byte header plus payload); used by
+    // nteSection::extractData.
+    void setBuffer(const void* data, u32 size) {
+        if (unkC_ptr != NULL) {
+            gfHeapManager::free(unkC_ptr);
+        }
+        unkC_ptr = static_cast<u8*>(gfHeapManager::alloc(unk4, size, 32));
+        if (unkC_ptr != NULL) {
+            memcpy(unkC_ptr, data, size);
+            unk10 = size - 0x34;
+        } else {
+            unk10 = 0;
+        }
+    }
     union {
         u8 unkC[0x8];
         struct {
@@ -55,6 +72,7 @@ struct nteSection {
     s64 getCreated();
     u64 getWiiId();
     bool setOwnState(s64 created, u32 state);
+    void* extractData(Heaps::HeapType heap);
 };
 static_assert(sizeof(nteSection) == 8, "Class is the wrong size!");
 

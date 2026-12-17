@@ -12,7 +12,6 @@
 // yet).
 extern "C" void fn_80030FA4(gfSysRecorder2* recorder);
 extern "C" void fn_8003186C(gfSysRecorder2* recorder);
-extern "C" void fn_80032B64(gfSysRecorder2* recorder);
 extern "C" u32 NETCalcCRC32(const u8* data, u32 len);
 extern "C" s32 DVDCancelAll();
 
@@ -148,7 +147,7 @@ void gfSysRecorder2::update() {
         }
         break;
     case 4:
-        fn_80032B64(this);
+        _processLoad();
         break;
     }
 }
@@ -225,6 +224,66 @@ bool gfSysRecorder2::requestRenew(Heaps::HeapType heap, int kind) {
     lbl_804953A0.m_canReturn = false;
     g_gfShutdownManager.unkC = false;
     return true;
+}
+
+// HYPOTHESIS: the NAND works in blocks of 16 KiB and the file system keeps its table in units of eight blocks.
+static inline u16 blocksOf(u32 bytes) {
+    return (bytes + 0x3FFF) >> 14;
+}
+
+static inline u16 tableUnits(u16 blocks) {
+    u16 units = blocks / 8;
+    if (blocks % 8) {
+        units++;
+    }
+    return units;
+}
+
+void gfSysRecorder2::getRequire(int kind, int* files, int* blocks, bool noExtra) {
+    u32 systemSize = GameGlobal::getSaveDataSize() + 4;
+    if (systemSize & 0x1F) {
+        systemSize += 0x20 - (systemSize & 0x1F);
+    }
+    u32 adventureSize = (GameGlobal::getAdventureSaveDataSize() + 4) * 0x33;
+    if (adventureSize & 0x1F) {
+        adventureSize += 0x20 - (adventureSize & 0x1F);
+    }
+    u32 systemBlocks = blocksOf(systemSize);
+    u32 adventureBlocks = blocksOf(adventureSize);
+    u16 used = systemBlocks * 2 + adventureBlocks * 2 + 2;
+    u32 freeBytes = (0x400 - (u16)(used + 3)) << 14;
+    u32 extraBytes = noExtra ? 0 : 0x10;
+    int extraFiles = noExtra ? 0 : 1;
+    switch (kind) {
+    case 8:
+        *files = extraFiles + 8;
+        *blocks = tableUnits(adventureBlocks * 2 + systemBlocks * 2 + blocksOf(freeBytes) + blocksOf(extraBytes) + 4);
+        break;
+    case 7:
+        *files = extraFiles + 6;
+        *blocks = tableUnits(blocksOf(extraBytes) + ((u16)systemBlocks + (u16)adventureBlocks + 1) * 2);
+        break;
+    case 0:
+        *files = extraFiles + 2;
+        *blocks = tableUnits(blocksOf(extraBytes) + systemBlocks * 2);
+        break;
+    case 1:
+        *files = 2;
+        *blocks = tableUnits(adventureBlocks * 2);
+        break;
+    case 2:
+        *files = 2;
+        *blocks = 1;
+        break;
+    case 3:
+        *files = 1;
+        *blocks = tableUnits(blocksOf(freeBytes));
+        break;
+    case 4:
+        *files = 1;
+        *blocks = 1;
+        break;
+    }
 }
 
 void* gfSysRecorder2::getBuffer(int kind) {
@@ -393,6 +452,128 @@ void gfSysRecorder2::_processSave() {
 // HYPOTHESIS: the saved data ends with the CRC-32 of the rest.
 static inline void setCRC(void* data, u32 size) {
     *reinterpret_cast<u32*>(static_cast<u8*>(data) + (size - 4)) = NETCalcCRC32(static_cast<const u8*>(data), size - 4);
+}
+
+void gfSysRecorder2::_processLoad() {
+    switch (m_step) {
+    case 0: {
+        gfSysRecorder2FileInfo* info = getFileInfo(m_kind);
+        if (!info) {
+            m_busy = 0;
+            m_result = 3;
+            break;
+        }
+        int copy = m_unk100;
+        char path[0x98];
+        strcpy(path, "nand:/");
+        strcat(path, info->m_name);
+        if (info->m_unk12) {
+            strcat(path, lbl_80422FD4[copy]);
+        }
+        int kind = m_kind;
+        u32 size = 0;
+        int offset = 0;
+        if (kind == 0) {
+            u32 dataSize = GameGlobal::getSaveDataSize();
+            kind = m_kind;
+            size = 0;
+            if (kind == 0 || kind == 2) {
+                size = dataSize + 4;
+                if (size & 0x1F) {
+                    size += 0x20 - (size & 0x1F);
+                }
+            } else if (kind == 1) {
+                size = (dataSize + 4) * 0x33;
+                if (size & 0x1F) {
+                    size += 0x20 - (size & 0x1F);
+                }
+            }
+        } else if (kind == 2) {
+            size = 0;
+            if (kind == 0 || kind == 2) {
+                size = 0x2820;
+            } else if (kind == 1) {
+                size = 0x7F9A0;
+            }
+        } else if (kind == 1) {
+            size = GameGlobal::getAdventureSaveDataSize() + 4;
+            offset = size * m_index;
+        }
+        if (size == 0) {
+            m_busy = 0;
+            m_result = 3;
+        } else {
+            m_handle.readRequest(path, m_requestHeap, size, offset);
+            m_step = 1;
+        }
+        break;
+    }
+    case 1:
+        if (m_handle.isReady()) {
+            if (m_handle.getReturnStatus() == 0) {
+                int kind = m_kind;
+                u32 size = 0;
+                if (kind == 0) {
+                    u32 dataSize = GameGlobal::getSaveDataSize();
+                    int sizeKind = m_kind;
+                    size = 0;
+                    if (sizeKind == 0 || sizeKind == 2) {
+                        size = dataSize + 4;
+                        if (size & 0x1F) {
+                            size += 0x20 - (size & 0x1F);
+                        }
+                    } else if (sizeKind == 1) {
+                        size = (dataSize + 4) * 0x33;
+                        if (size & 0x1F) {
+                            size += 0x20 - (size & 0x1F);
+                        }
+                    }
+                } else if (kind == 2) {
+                    size = 0;
+                    if (kind == 0 || kind == 2) {
+                        size = 0x2820;
+                    } else if (kind == 1) {
+                        size = 0x7F9A0;
+                    }
+                } else if (kind == 1) {
+                    size = GameGlobal::getAdventureSaveDataSize() + 4;
+                }
+                u32 loaded = m_handle.getSize();
+                u8* buffer = static_cast<u8*>(m_handle.getBuffer());
+                bool corrupt = true;
+                if (size <= loaded) {
+                    u32 stored = *reinterpret_cast<u32*>(buffer + size - 4);
+                    corrupt = NETCalcCRC32(buffer, size - 4) != stored;
+                }
+                if (corrupt) {
+                    gfHeapManager::free(m_handle.getBuffer());
+                    m_step = 2;
+                } else {
+                    m_busy = 0;
+                    m_result = 0;
+                    if (kind == 0 && !GameGlobal::checkSaveData(buffer)) {
+                        m_busy = 0;
+                        m_result = 3;
+                        gfHeapManager::free(m_handle.getBuffer());
+                    }
+                }
+            } else {
+                m_step = 2;
+            }
+        }
+        break;
+    case 2: {
+        gfSysRecorder2FileInfo* info = getFileInfo(m_kind);
+        if (!info->m_unk12 || m_unk100 != 0) {
+            m_busy = 0;
+            m_result = 3;
+        } else {
+            m_unk100 = 1;
+            m_step = 0;
+        }
+        break;
+    }
+    }
 }
 
 bool gfSysRecorder2::_save(int kind, u32 index) {

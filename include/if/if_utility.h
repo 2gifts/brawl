@@ -29,6 +29,14 @@ extern utLoaderList lbl_8049E550;
 
 namespace utility {
 
+// HYPOTHESIS: maps a stick axis value (a signed byte) to a speed: no speed inside the dead zone, the full speed
+// (negated for a negative axis) past the end of the ramp, a blend of the two speeds on the ramp.
+float adjustStick(int stick, float low, float high);
+
+// HYPOTHESIS: collects the menu keys of the pads that the controller listens to (bit 0..8 from the table of button
+// combinations, bit 7 and 8 from the auto-repeating sub stick directions).
+u32 getMenuKey(muMenuController* controller);
+
 // A node of a list that knows the list it is on. The class names are from the RTTI of the menu module.
 template <class T>
 class List {
@@ -129,10 +137,15 @@ public:
     }
 };
 
+// HYPOTHESIS: a path of up to 0x80 characters that is copied by value (StandardTask::processDefault copies it).
+struct Path {
+    char m_str[0x81];
+};
+
 class StandardTask : public gfTask {
 public:
     // HYPOTHESIS: the fields of StandardTask are known only from its constructor (inline in StandardMenu's).
-    u32 m_unk40 : 16;
+    s32 m_unk40 : 16;               // the state, see processDefault
     u8 m_unk42_7 : 1;               // set by the constructor
     u8 m_unk42_6 : 1;
     u8 m_unk42_5 : 1;               // set by muVCTrialTask
@@ -140,7 +153,7 @@ public:
     u8 m_unk42_0 : 3;
     Heaps::HeapType m_resHeap;      // 0x44 the heap of the files of the menu
     AutoResFile m_cameraRes;        // 0x48 the default camera
-    char m_cameraPath[0x84];        // 0x7C
+    Path m_cameraPath;              // 0x7C
 
     StandardTask(const char* name, Heaps::HeapType resHeap);
     virtual void processDefault();
@@ -169,8 +182,10 @@ public:
 class FadeOutTask : public gfTask {
 public:
     int unk40;
-    efScreenHandle unk44;
+    // The handle of the screen fill (a byte; efScreen::requestFill returns it in the top byte).
+    u8 m_fillHandle;
     // HYPOTHESIS: the names of create and isEnd.
+    FadeOutTask();
     static FadeOutTask* create(Heaps::HeapType heap);
     virtual void processDefault();
     virtual ~FadeOutTask();

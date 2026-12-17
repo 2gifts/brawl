@@ -419,6 +419,58 @@ extern "C" void fn_27_61860(Object* object, unsigned int a,
 }
 }
 
+namespace {
+
+// BYTES: the transactor's reaction slots (0x70 getReactionSub, 0x74 getReactionMul) carry only the accesser in the
+// map's names, but the damage module passes the attack data, the damage index and the hit index as well, and the
+// fighter transactor forwards the attack data to ftUtil::getReactionMul. This view gives those two slots the
+// signature the callers use; the shared soDamageTransactor header keeps the map's names.
+class soDamageTransactorReactionView {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
+    virtual void slot24();
+    virtual void slot25();
+    virtual float getReactionSub(soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+    virtual float getReactionMul(soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+};
+
+} // namespace
+
+float soDamageModuleActor::getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) {
+    float mul = 1.0f;
+    if (attackData->m_attribute == m_reactionMulAttribute0) {
+        mul *= m_reactionMul0;
+    } else if (attackData->m_attribute == m_reactionMulAttribute1) {
+        mul *= m_reactionMul1;
+    }
+    soDamageTransactorReactionView* transactor = reinterpret_cast<soDamageTransactorReactionView*>(getTransactor());
+    mul *= transactor->getReactionMul(m_moduleAccesser, attackData, damageIndex, hitIndex);
+    return mul;
+}
+
 // TODO(wave10): getReactionMul (fn_27_618DC) needs the transactor's real 4-argument signature in so_damage_transactor_actor.h (landing).
 
 // TODO: clean up, give variables real names

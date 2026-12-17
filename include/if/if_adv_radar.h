@@ -27,6 +27,18 @@ struct IfAdvRadarScale {
     float m_depth;
 };
 
+// HYPOTHESIS: one point of the radar map lines (the table at IfAdvRadar::unk3E8 has a size per point in unk3EC, so the
+// points are reached through that stride): the id, the position and flags (draw joins points that have the flags).
+struct IfAdvRadarPoint {
+    u16 m_id;
+    u8 unk2[6];
+    Vec2f m_pos;         // 0x08
+    u8 unk10[4];
+    u8 m_flag80 : 1; // 0x14
+    u8 m_flag40 : 1;
+    u8 m_flags : 6;
+};
+
 class IfAdvRadar {
 public:
     IfAdvRadar(IfAdvRadarData* data, int mode);
@@ -39,6 +51,8 @@ public:
     void show();
     void hide();
     void setPlayerPos(int player, Vec3f* pos);
+    // HYPOTHESIS: the name is from the map (IfAdvRadar::draw); it draws the map lines with GX.
+    void draw();
 
     // HYPOTHESIS: fields follow constructor stores and player-model accesses.
     void* unk0;

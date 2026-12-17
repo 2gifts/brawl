@@ -580,6 +580,51 @@ void ph2ndary2Controller::setUndispNode(nw4r::g3d::ScnMdl* scnMdl) {
     }
 }
 
+void ph2ndaryController::setWeaponFallWire() {
+    nw4r::math::MTX34 identity;
+    PSMTXIdentity(identity);
+    m_lines[0]->unk16C = identity;
+    nw4r::math::MTX34 base = m_lines[0]->unkDC;
+    nw4r::math::VEC3 diff = m_lines[0]->unk34 - m_lines[0]->unk40;
+    Vec3f dir(diff.x, diff.y, diff.z);
+    dir.normalize();
+    for (int i = 1; i < (int)(m_lines.getSize() - unk43); i++) {
+        f32 length = m_lines[i]->unk80;
+        m_lines[i]->unk40 = m_lines[i - 1]->unk34;
+        m_lines[i]->unk34 = m_lines[i]->unk40 + nw4r::math::VEC3(dir.m_x, dir.m_y, dir.m_z) * length;
+        nw4r::math::VEC3 trans = m_lines[i]->unk40 - m_lines[0]->unk40;
+        nw4r::math::MTX34 mtx;
+        PSMTXTransApply(base, mtx, trans.x, trans.y, trans.z);
+        m_lines[i]->unkDC = mtx;
+        nw4r::math::MTX34 prev = m_lines[i - 1]->unkDC;
+        nw4r::math::MTX34 inverse;
+        PSMTXInverse(prev, inverse);
+        nw4r::math::MTX34 own = m_lines[i]->unkDC;
+        PSMTXConcat(inverse, own, mtx);
+        m_lines[i]->unk16C = mtx;
+    }
+    unk42 = m_lines.getSize();
+    unk43 = m_lines.getSize();
+}
+
+void ph2ndaryController::setPower(int index, const nw4r::math::VEC3* power) {
+    nw4r::math::VEC3 p = *power;
+    for (int i = index; i >= 0; i--) {
+        ph2ndaryLine* line = m_lines[i];
+        line->unk1C8 += p;
+        p *= line->unk1D4;
+    }
+    p.x = power->x;
+    p.y = power->y;
+    p.z = power->z;
+    p *= m_lines[index]->unk1D4;
+    for (int i = index + 1; i < m_lines.getSize(); i++) {
+        ph2ndaryLine* line = m_lines[i];
+        line->unk1C8 += p;
+        p *= line->unk1D4;
+    }
+}
+
 void ph2ndaryController::initNode(nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
     if (unk20) {
         if (!unk0F) {
@@ -686,8 +731,6 @@ struct Self {
     u8 unkA;
 };
 
-extern "C" void fn_8009A8EC(Obj*, Obj*);
-extern "C" void fn_8009ACA0(Obj*, Obj*);
 extern "C" float lbl_805A1C98;
 extern "C" float lbl_805A1C9C;
 
@@ -695,7 +738,7 @@ extern "C" float lbl_805A1C9C;
 extern "C" void fn_8008AD64(Self* self) {
     if (self->unk8 == 0) {
         if (self->unkA == 0) {
-            fn_8009A8EC(self->a, self->b);
+            phInterface::copy2ndaryMatrix((ph2ndaryController*)self->a, (ph2ndaryController*)self->b);
             float lo = lbl_805A1C98;
             float hi = lbl_805A1C9C;
             for (int i = 0; i < self->b->count; i++) {
@@ -703,13 +746,13 @@ extern "C" void fn_8008AD64(Self* self) {
                     ((float)i * (hi - lo)) / (float)self->b->count;
             }
         } else {
-            fn_8009ACA0(self->a, self->b);
+            phInterface::copy2ndaryMatrix2((ph2ndaryController*)self->a, (ph2ndaryController*)self->b);
         }
         self->b->unk54 = 1;
     } else if (self->unkA == 0) {
-        fn_8009A8EC(self->b, self->a);
+        phInterface::copy2ndaryMatrix((ph2ndaryController*)self->b, (ph2ndaryController*)self->a);
     } else {
-        fn_8009ACA0(self->b, self->a);
+        phInterface::copy2ndaryMatrix2((ph2ndaryController*)self->b, (ph2ndaryController*)self->a);
     }
     self->unk8 ^= 1;
     self->a->unkC = 0;
@@ -916,7 +959,6 @@ extern "C" {
 void* addConstraintArray__13ph2ndaryWorldFPvPCUc(void* mgr, Self* self, char* name);
 void initCallBack__18ph2ndaryControllerFPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdl(Self* self, Entry* arr, u32* p);
 void fn_80086694(void* mgr, Vec3* v, char* name, Obj* o, f32 a, f32 b);
-s32 fn_800867E8(void* mgr, Obj* o, u8 b, f32* out, f32 a, f32 c);
 s32 fn_80086AC0(void* mgr, Obj* o, u8 b);
 ResNodeData* GetResNode__Q34nw4r3g3d6ResMdlCFUl(const nw4r::g3d::ResMdl* mdl, u32 idx);
 }
@@ -987,7 +1029,7 @@ extern "C" void fn_8008EB3C(Self* self, Entry* arr, nw4r::g3d::ResMdl* mdl) {
         f32 q = s3 * lbl_805A1C98;
         self->objs[i]->v58.x = self->objs[i]->v58.x - q;
         Obj* o = self->objs[i];
-        s32 r29 = fn_800867E8(mgr, o, self->b5B, sp40, q, lbl_805A1C98);
+        s32 r29 = ((ph2ndaryWorld*)mgr)->checkCollisionHit((ph2ndaryLine*)o, self->b5B, (Vec2f*)sp40);
         s32 r3 = fn_80086AC0(mgr, o, self->b40);
         if (r29 != 0) r3 = 1;
         if (r29 != 0) {
@@ -1266,7 +1308,7 @@ struct Context {
 extern "C" {
 void fn_8008AD64(Context*);
 void fn_80091F28(Object*);
-void fn_80091AFC(Object*);
+
 int getWeaponLineCount__18ph2ndaryControllerFv(Object*);
 void fn_80095990(Object*, int*);
 void PSMTXIdentity(void*);
@@ -1389,7 +1431,7 @@ extern "C" void fn_8008F3E0(Context* self, int mode) {
             if ((int)self->a->state == 5) {
                 fn_8008AD64(self);
             } else {
-                fn_80091AFC(self->a);
+                ((ph2ndaryController*)self->a)->setWeaponFallWire();
                 fn_80091F28(self->a);
                 self->a->state = 10;
                 if (self->b) self->b->state = 5;

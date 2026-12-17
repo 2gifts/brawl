@@ -21,6 +21,8 @@ class gfModelAnimation;
 namespace nw4r { namespace g3d { class ScnGroup; class ResFile; } }
 class ecScnObjCallback {
 public:
+    // Takes over obj's scene callback slot and turns its callbacks off (the same steps as the destructor).
+    ecScnObjCallback(nw4r::g3d::ScnObj* obj);
     virtual ~ecScnObjCallback();
     // HYPOTHESIS: parameter type from boolean condition check in SetCallbackCondition.
     void SetCallbackCondition(bool);
@@ -31,17 +33,21 @@ class ecResource {
 public:
     // HYPOTHESIS: resource storage types follow word accesses and null checks.
     gfArchive* unk0;
-    void* unk4;
-    void* unk8;
+    nw4r::g3d::ResFile* unk4; // the model files, one per model slot (regist)
+    nw4r::g3d::ResFile* unk8; // the texture file the model files are bound to (regist)
     // HYPOTHESIS: rows of effect data begin 0x10 bytes into this table.
     struct {
-        u8 unk0[0x10];
+        u8 unk0[4];
+        u16 m_rowCount;      // rows walked by regist
+        u16 m_modelFileCount; // model slots allocated by regist
+        u8 unk8[8];
         struct {
-            s16 unk0;
-            s16 unk2;
-            u32 unk4;
-            u32 unk8;
-            u32 unkC;
+            s16 unk0; // model archive file index, -1 for none (regist)
+            s16 unk2; // model slot (regist)
+            u32 unk4; // offset of the particle set name in this table, 0 for none (ecEffectWork::start)
+            u32 unk8; // offset of the model record in this table, 0 for none (ecEffectWork::start)
+            u8 m_flags; // bit 0x80: start sets work flag 0x4000
+            u8 unkD[3];
         } unk10[1];
     }* unkC;
     u32 unk10;
@@ -98,9 +104,17 @@ public:
     void* unk74;
     u32 unk78;
     u32 unk7C;
-    u32 unk80;
+    // HYPOTHESIS: the nesting depth of an effect parented to another effect's model (ecMgr::setParent copies the
+    // parent's and adds one, saturating at 255).
+    u8 unk80;
+    u8 unk81[3];
 
     ecEffectWork();
+    // HYPOTHESIS: parameter types from the stores (ecMgr's setEffect caller passes them through).
+    void start(u32 handle, u32 mask, ecResource* resource, u32 index, const Vec3f* pos, const Vec3f* rot,
+               const Vec3f* scale, nw4r::g3d::ScnGroup* group, nw4r::g3d::ScnMdl* model,
+               gfModelAnimation* animation, ecScnObjCallback* callback, s32 delay, bool flat, bool screen,
+               bool noFog);
     void update_odd(float frames);
     void renew_attach();
     void render();
@@ -115,6 +129,9 @@ public:
     void set_delay(int);
     void set_slow_rate(u32);
     void set_mdl_enable_update(bool, s8);
+    // HYPOTHESIS: kinds is a bit mask (bit 0 chr ... bit 5 shape); int, as the old stand-in had it (ecMgr::setMdlAnmIdx
+    // passes its s8 without the sign extension MWCC adds for s8, char and int alike, so the type is unresolved).
+    void set_mdl_anm_idx(u32 index, int kinds);
     void set_visible(bool);
     void set_pos(const Vec3f*);
     void set_rot(const Vec3f*);
@@ -122,6 +139,7 @@ public:
     void set_mdl_texpat(u32);
     void set_mdl_frame(float, s8);
     void set_mdl_calc_mtx(void (*)(nw4r::g3d::ScnMdl*, void*), void*);
+    void set_ground_attach(grCollisionLineWork* lineWork);
     void change_mdl_tex(const char*, const char*, nw4r::g3d::ResFile*, int);
 };
 static_assert(sizeof(ecEffectWork) == 0x84, "ecEffectWork size");

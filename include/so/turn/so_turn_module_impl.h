@@ -42,6 +42,7 @@ public:
     virtual void activate();
     virtual void set(const soTurnData* data, bool changeLr, bool isExtern, float lr);
     virtual void end();
+    virtual void update(bool active);
     virtual bool isTurn() { return m_state != 0; }
     virtual bool isExtern() { return m_isExtern; }
     virtual float getRY() { return m_rotY; }

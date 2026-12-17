@@ -47,7 +47,7 @@ public:
     static int unmountSD(gfFileIORequest* request);
     static int readDir(gfFileIORequest* request);
     static int readDirNAND(gfFileIORequest* request);
-    static int readDirVFSub(gfFileIORequest* request);
+    static int readDirVFSub(const char* path, gfFileIORequest* request);
     static int checkFreeSize(gfFileIORequest* request);
     static FS_TYPE checkFSType(const char* filepath);
     static int checkFile(const char* filepath);

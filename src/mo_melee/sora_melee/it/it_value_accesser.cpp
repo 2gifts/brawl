@@ -3,6 +3,15 @@
 #include <it/it_value_accesser.h>
 #include <it/item.h>
 #include <types.h>
+#include <so/so_module_accesser.h>
+#include <so/so_world.h>
+#include <so/work/so_work_manage_module_impl.h>
+#include <so/kinetic/so_kinetic_module_impl.h>
+#include <so/motion/so_motion_module_impl.h>
+#include <so/damage/so_damage_module_impl.h>
+#include <so/posture/so_posture_module_simple.h>
+#include <it/kinetic/it_kinetic_module_impl.h>
+#include <math.h>
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
 extern "C" {
@@ -12,6 +21,137 @@ extern "C" {
 itValueAccesser::itValueAccesser() : soValueAccesser(4) { }
 
 itValueAccesser::~itValueAccesser() { }
+
+// The length of a vector with z squared added last, as the target distance is measured.
+static inline float itValueLength(const Vec3f& v) {
+    float lengthSquared = v.m_z * v.m_z + (v.m_x * v.m_x + v.m_y * v.m_y);
+    double absolute = __fabs(lengthSquared);
+    float magnitude = absolute;
+    if (magnitude <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
+// Ids below 1000 are the common ones. The target position is the one the item's AI keeps in its float work
+// (0x11000007, 0x11000008).
+float itValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+    s32 kind = id;
+    if (kind <= 999) {
+        return soValueAccesser::getVariableFloatCore(moduleAccesser, id, index);
+    }
+    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    switch (kind) {
+    case Var_Float_Kinetic_Energy_AI_Move_Speed_X:
+        return moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_x;
+    case Var_Float_Kinetic_Energy_AI_Move_Speed_Y: {
+        float speedY = moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_y;
+        if (moduleAccesser->getKineticModule().getEnergy(2)->isEnable()) {
+            speedY += moduleAccesser->getKineticModule().getEnergy(2)->getSpeed().m_y;
+        }
+        return speedY;
+    }
+    case Var_Float_Kinetic_Sum_Speed:
+    {
+        soKineticModule& kinetic = moduleAccesser->getKineticModule();
+        return kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1)).length();
+    }
+    case Var_Float_Kinetic_Sum_Speed_X:
+    {
+        soKineticModule& kinetic = moduleAccesser->getKineticModule();
+        return kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
+    }
+    case Var_Float_Kinetic_Sum_Speed_Y:
+    {
+        soKineticModule& kinetic = moduleAccesser->getKineticModule();
+        return kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
+    }
+    case Var_Float_Motion_Trans_Move_Speed_X:
+        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_z * moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Motion_Trans_Move_Speed_Y:
+        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_y;
+    case Var_Float_Target_Dist: {
+        Vec3f dist = moduleAccesser->getPostureModule().getPos();
+        dist.m_x -= work.getFloat(0x11000007);
+        dist.m_y -= work.getFloat(0x11000008);
+        dist.m_z = 0.0f;
+        return itValueLength(dist);
+    }
+    case Var_Float_Target_Dist_X_Abs: {
+        float posX = moduleAccesser->getPostureModule().getPos().m_x;
+        double distX = fabs(work.getFloat(0x11000007) - posX);
+        return distX;
+    }
+    case Var_Float_Target_Dist_Y_Abs: {
+        float posY = moduleAccesser->getPostureModule().getPos().m_y;
+        double distY = fabs(work.getFloat(0x11000008) - posY);
+        return distY;
+    }
+    case Var_Float_Target_Dist_X: {
+        soPostureModule& posture = moduleAccesser->getPostureModule();
+        float posX = posture.getPos().m_x;
+        float distX = work.getFloat(0x11000007) - posX;
+        float lr = posture.getLr();
+        return lr * distX;
+    }
+    case Var_Float_Target_Dist_Y: {
+        float posY = moduleAccesser->getPostureModule().getPos().m_y;
+        return work.getFloat(0x11000008) - posY;
+    }
+    case Var_Float_Target_Dist_X_Norm:
+    case Var_Float_Target_Dist_Y_Norm:
+    case Var_Float_Target_Dist_Z_Norm: {
+        float targetY = work.getFloat(0x11000008);
+        Vec3f dir(work.getFloat(0x11000007), targetY, 0.0f);
+        // BYTES: the position is a temporary in the call (its stack slot follows the source order of the temporaries).
+        Vec3fSub(&dir, &dir, &moduleAccesser->getPostureModule().getPos());
+        dir.normalize();
+        if (kind == Var_Float_Target_Dist_X_Norm) {
+            return dir.m_x;
+        } else if (kind == Var_Float_Target_Dist_Y_Norm) {
+            return dir.m_y;
+        }
+        return dir.m_z;
+    }
+    case Var_Float_Kinetic_Energy_AI_Rot_X:
+        return moduleAccesser->getKineticModule().getEnergy(5)->getRotation().m_x;
+    case Var_Float_Kinetic_Energy_AI_Rot_Y:
+        return moduleAccesser->getKineticModule().getEnergy(5)->getRotation().m_y;
+    case Var_Float_Kinetic_Energy_AI_Rot_Z:
+        return moduleAccesser->getKineticModule().getEnergy(5)->getRotation().m_z;
+    case Var_Float_Damage_Log_Lr:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_lr;
+    case Var_Float_Damage_Log_Speed_Lr:
+        if (moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_x < 0.0f) {
+            return -1.0f;
+        }
+        if (moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_x > 0.0f) {
+            return 1.0f;
+        }
+        return -moduleAccesser->getDamageModule().getDamageLog()->m_lr;
+    case Var_Float_Damage_Log_Reaction:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_reaction;
+    case Var_Float_Damage_Log_Angle:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_angle;
+    case Var_Float_Damage_Log_Frame:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_frame;
+    case Var_Float_Damage_Log_Speed_X:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_x;
+    case Var_Float_Damage_Log_Speed_Y:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_speed.m_y;
+    case Var_Float_Damage_Log_Damage_Add:
+        return moduleAccesser->getDamageModule().getDamageLog()->m_damageAdd;
+    case Var_Float_Kinetic_Slope_Angle:
+        return dynamic_cast<itKineticModuleImpl&>(moduleAccesser->getKineticModule()).getSlopeAngle(moduleAccesser, 8);
+    case Var_Float_World_Scale_Pos_Z:
+        // HYPOTHESIS: soWorld's third word is the world scale.
+        if (g_soWorld->m_8 < 0.1f) {
+            return -1.0f;
+        }
+        return -10.0f;
+    }
+    return 0.0f;
+}
 
 extern itExtendParamAccesser lbl_27_bss_71DC;
 extern const float lbl_27_rodata_5FD8[6];

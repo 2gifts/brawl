@@ -11,7 +11,14 @@
 //   0x80080AE4    92  __dt
 #include <ph/ph_container.h>
 
+#include <havok/hkBinaryPackfileReader.h>
+#include <havok/hkClass.h>
+#include <havok/hkError.h>
+#include <havok/hkIostream.h>
 #include <havok/hkMemory.h>
+#include <havok/hkPhysicsSystem.h>
+#include <havok/hkRegistry.h>
+#include <havok/hkVersion.h>
 #include <havok/hkString.h>
 #include <havok/hkThreadMemory.h>
 
@@ -25,10 +32,54 @@ phContainer::phContainer() {
     m_arrayC.m_data = NULL;
     m_arrayC.m_size = 0;
     m_arrayC.m_capacityAndFlags = 0x80000000;
-    unk30 = 0;
-    unk34 = 0;
-    unk38 = 0;
-    unk3C = 0;
+    m_skeleton = NULL;
+    m_skeletonMapper = NULL;
+    m_skeletonMapper2 = NULL;
+    m_ragdollInstance = NULL;
+}
+
+extern const hkClass hkRootLevelContainerClass;
+extern const hkClass hkPhysicsDataClass;
+extern const hkClass hkAnimationContainerClass;
+extern const hkClass hkSkeletonMapperClass;
+extern const hkClass hkRagdollInstanceClass;
+
+void phContainer::applyData(const void* data) {
+    hkBinaryPackfileReader* reader = new hkBinaryPackfileReader();
+    phStreamReader* streamReader = new phStreamReader(data);
+    hkIstream stream(streamReader);
+    reader->loadEntireFile(stream.m_streamReader);
+    if (hkVersionUtil::updateToCurrentVersion(*reader, hkVersionRegistry::getInstance()) != HK_SUCCESS) {
+        char buf[0x200];
+        hkOstream os(buf, 0x200, hkBool(true));
+        os << "Couldn't update version, skipping.\n";
+        hkError::getInstance().message(1, 0, buf, "ph_container.cpp", 47);
+    }
+    unk4 = reader->getPackfileData();
+    unk4->addReference();
+    hkRootLevelContainer* root = (hkRootLevelContainer*)reader->getContents(hkRootLevelContainerClass.getName());
+    m_physicsData = (phPhysicsData*)root->findObjectByType(hkPhysicsDataClass.getName());
+    delete reader;
+    phPhysicsData* physicsData = m_physicsData;
+    if (physicsData != NULL) {
+        m_arrayA.copy(physicsData->m_systems);
+        // HYPOTHESIS: meant to collect every system; each pass overwrites the arrays, so the last system's are kept.
+        for (int i = 0; i < m_arrayA.m_size; i++) {
+            m_arrayB.copy(((hkPhysicsSystem**)m_arrayA.m_data)[i]->m_rigidBodies);
+            m_arrayC.copy(((hkPhysicsSystem**)m_arrayA.m_data)[i]->m_constraints);
+        }
+    }
+    m_animationContainer = (phAnimationContainer*)root->findObjectByType(hkAnimationContainerClass.getName());
+    if (m_animationContainer != NULL) {
+        m_skeleton = m_animationContainer->m_skeletons[0];
+    }
+    void* mapper = root->findObjectByType(hkSkeletonMapperClass.getName());
+    if (mapper != NULL) {
+        m_skeletonMapper = mapper;
+        m_skeletonMapper2 = root->findObjectByType(hkSkeletonMapperClass.getName(), mapper);
+    }
+    m_ragdollInstance = root->findObjectByType(hkRagdollInstanceClass.getName());
+    streamReader->removeReference();
 }
 
 // Deleting destructor of a Havok object with a trivial destructor: the chunk goes back to the Havok memory system

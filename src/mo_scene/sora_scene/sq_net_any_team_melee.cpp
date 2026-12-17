@@ -30,7 +30,7 @@ void gmRuleBackupForNet__Fv();
 int gmGetMenuDecisionPad__Fv();
 void gmRuleResetForNet__Fv();
 void gmAddOnlineAnybodyTimeCount__FUl(unsigned int);
-void fn_80053704(int, int);
+void gmMeleeDest__Fbb(bool isStamina, bool isOnline);
 void fn_800CCEC4(int, int);
 void dropInstance__18nteUpdateEvaluatorFv();
 void fn_1_3D2D8();
@@ -157,7 +157,7 @@ void fn_1_3B754(char* self) {
             p[0x16] = 0;
             if (((Flags*)(p + 8))->rule == 1)
                 *(int*)(q + 8) = ((unsigned char*)g_GameGlobal->m_setRule)[4];
-            fn_80053704(0, 1);
+            gmMeleeDest__Fbb(false, true);
             gmAddOnlineAnybodyTimeCount__FUl(*(unsigned int*)(q + 0x1384) / 60);
             *(int*)(self + 8) = 14;
             cont = 1;

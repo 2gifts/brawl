@@ -10,7 +10,6 @@
 extern "C" {
 void fn_800DBD3C(IfMngr* mngr);
 void fn_800DBF08(IfMngr* mngr, gmGlobalModeMelee* melee);
-void fn_800DC57C(IfMngr* mngr, gmGlobalModeMelee* melee);
 void fn_800DC2E0(IfMngr* mngr);
 }
 
@@ -73,7 +72,7 @@ void stLoaderInfo::entryEntity() {
     }
     if (g_HeapInfos[Heaps::InfoInstance].m_name != NULL) {
         fn_800DBF08(g_IfMngr, m_globalModeMelee);
-        fn_800DC57C(g_IfMngr, m_globalModeMelee);
+        g_IfMngr->startMelee(m_globalModeMelee);
         if (getCharacterKind(&m_globalModeMelee->m_playersInitData[1]) == Character_Boss_MasterHand) {
             m_globalModeMelee->m_playersInitData[1].m_state = 3;
         }

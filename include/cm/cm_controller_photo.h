@@ -71,6 +71,7 @@ public:
     virtual void update(float deltaFrame);
     void updateShot();
     void updateMoveFig();
+    void getMoveRange(Rect2D* range);
     void updateLockPlayerNo(bool* seamless, int* playerNo, const unk14_t* control);
     void updateLockFigNo(bool* seamless, int* figNo, const unk14_t* control);
     void setFigPosList(int figNo, const Vec3f* position);

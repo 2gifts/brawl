@@ -2748,7 +2748,6 @@ extern "C" const float lbl_805A23C0;
 extern "C" const float lbl_805A23F0;
 extern "C" const double lbl_805A23B8;
 void setFrameTexSrt__8MuObjectFf(MuObject* obj, float f);
-void fn_800E5318(Self* self, s32 v);
 }
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
@@ -2783,7 +2782,7 @@ extern "C" void fn_800E5174(Self* self, s32 arg1) {
             }
             break;
         case 2:
-            fn_800E5318(self, self->f1C);
+            reinterpret_cast<IfPlayer*>(self)->setHeadCursorDamageHP(self->f1C);
             f31 = lbl_805A23F0;
             break;
         }
@@ -2820,7 +2819,6 @@ extern "C" const f32 lbl_805A23B0;
 extern "C" const f32 lbl_805A23C0;
 extern "C" const f32 lbl_805A23F0;
 extern "C" const u8 lbl_805A23E8[8];
-void fn_800E5318(void*);
 void setDamageNumColor__8IfPlayerFUli(void*, u32, s32);
 void PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjUl(void*, void*, int);
 void setTrans__8MuObjectFP5Vec3f(MuObject*, const f32*);
@@ -2860,7 +2858,7 @@ extern "C" void fn_800E1588(Self* self, u32 arg1, s32 arg2, s32 arg3) {
 
     self->unk1C = arg1;
     if (self->state354 == 2) {
-        fn_800E5318(self);
+        reinterpret_cast<IfPlayer*>(self)->setHeadCursorDamageHP(arg1);
     }
     if ((self->state14 != 2 && self->state14 != 4) || arg3 != 0) {
         {

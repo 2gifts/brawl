@@ -9,6 +9,31 @@
 // parameters of grCollision::getJoint / getLine are probably not u16; the stand-ins keep the symbols of the members.
 extern "C" grCollisionJoint* getJoint__11grCollisionFUl(grCollision* collision, u32 index);
 extern "C" grCollisionLine* getLine__11grCollisionFUs(grCollision* collision, u32 index);
+// grCollision::getLineId; symbols.txt still names it fn_80111C70 (gr_collision.cpp defines it under that name).
+extern "C" u32 fn_80111C70(grCollision* collision, grCollisionLine* line);
+
+// BYTES: the line bounds here keep each difference in the register of its result (the mt_ps_minmax helpers use two).
+static inline float lineMin(register float a, register float b) {
+    register float result;
+    // clang-format off
+    asm {
+        ps_sub result, a, b
+        ps_sel result, result, b, a
+    }
+    // clang-format on
+    return result;
+}
+
+static inline float lineMax(register float a, register float b) {
+    register float result;
+    // clang-format off
+    asm {
+        ps_sub result, a, b
+        ps_sel result, result, a, b
+    }
+    // clang-format on
+    return result;
+}
 
 grCollisionRaycheck::grCollisionRaycheck() {
     m_unk10 = 0;
@@ -30,8 +55,8 @@ static inline void calcHitPos(grCollisionRaycheck* check, clRay2D* ray) {
 void grCollisionRaycheck::raycheckSub(grCollision* collision) {
     clSegment2D raySegment;
     ((clRay2D*)&m_rayPos)->getSegment(raySegment);
-    u16 categoryBits = m_unk12 << 4;
     u32 jointLen = collision->m_jointLen;
+    u16 categoryBits = m_unk12 << 4;
     for (u32 i = 0; i < jointLen; i++) {
         grCollisionJoint* joint = getJoint__11grCollisionFUl(collision, i);
         if (joint->m_0x54_6 && joint->m_aabBox.checkIntersect(raySegment)) {
@@ -50,10 +75,10 @@ void grCollisionRaycheck::raycheckSub(grCollision* collision) {
                 }
                 clSegment2D segment;
                 collision->getSegment(&segment, line);
-                float minY = psMin(segment.m_p0Pos.m_y, segment.m_p1Pos.m_y);
-                float maxY = psMax(segment.m_p0Pos.m_y, segment.m_p1Pos.m_y);
-                float maxX = psMax(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);
-                float minX = psMin(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);
+                float maxY = lineMax(segment.m_p0Pos.m_y, segment.m_p1Pos.m_y);
+                float minY = lineMin(segment.m_p0Pos.m_y, segment.m_p1Pos.m_y);
+                float maxX = lineMax(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);
+                float minX = lineMin(segment.m_p0Pos.m_x, segment.m_p1Pos.m_x);
                 // the box of the ray must meet the box of the line
                 if (m_aabb.m_unk4 < minY || m_aabb.m_unk2 > maxY || m_aabb.m_unk3 < minX || m_aabb.m_unk1 > maxX) {
                     continue;
@@ -66,18 +91,12 @@ void grCollisionRaycheck::raycheckSub(grCollision* collision) {
                 if (!(rate < m_unk14)) {
                     continue;
                 }
-                bool accept;
+                bool accept = false;
                 if (m_unk40 != 0) {
                     accept = true;
                 } else {
                     // only lines that face the ray count: the ray runs against the normal of the line
-                    accept = false;
-                    Vec2f direction;
-                    direction.m_x = segment.m_p1Pos.m_x - segment.m_p0Pos.m_x;
-                    direction.m_y = segment.m_p1Pos.m_y - segment.m_p0Pos.m_y;
-                    Vec2f lineNormal;
-                    lineNormal.m_x = -direction.m_y;
-                    lineNormal.m_y = direction.m_x;
+                    Vec2f lineNormal = segment.getNormal();
                     if (m_rayVec.m_x * lineNormal.m_x + m_rayVec.m_y * lineNormal.m_y < 0.0f) {
                         accept = true;
                     }
@@ -86,7 +105,7 @@ void grCollisionRaycheck::raycheckSub(grCollision* collision) {
                     m_unk14 = rate;
                     m_hitNormal.m_x = normal.m_x;
                     m_hitNormal.m_y = normal.m_y;
-                    m_unk3C = collision->getLineId(line);
+                    m_unk3C = fn_80111C70(collision, line);
                     m_hit = 1;
                 }
             }
@@ -135,8 +154,7 @@ u8 grCollisionRaycheck::raycheck1(clRay2D* ray, grCollision* collision) {
 namespace jj_8013848C {
 extern "C" {
 void getAABBox__7clRay2DCFR10clAABBox2D(void*, void*, u32, u32, u32);
-void fn_801380BC(void*, void*);
-extern f32 lbl_805A2A80;
+void raycheckSub__19grCollisionRaycheckFP11grCollision(void*, void*);
 
 struct Vec2f {
     union {
@@ -175,14 +193,14 @@ u8 fn_8013848C(void* arg0, void* arg1, const u8* arg2) {
         w1 = a1[1];
         w2 = a1[2];
         w3 = a1[3];
-        val = lbl_805A2A80;
+        val = 1.0f;
         o->w[0] = w0;
         o->w[1] = w1;
         o->w[2] = w2;
         o->w[3] = w3;
         o->val = val;
         getAABBox__7clRay2DCFR10clAABBox2D(arg1, arg0, w2, w1, w0);
-        fn_801380BC(arg0, (void*)arg2);
+        raycheckSub__19grCollisionRaycheckFP11grCollision(arg0, (void*)arg2);
         if (o->flag == 1) {
             f32 scale = o->val;
             prod.x = seg->b.x * scale;

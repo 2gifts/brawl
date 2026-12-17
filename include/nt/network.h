@@ -150,8 +150,9 @@ public:
     char _pad164[4];
     NtBufferMutex m_unk168;
     char _pad194[0x20];
+    // HYPOTHESIS: smoothed round-trip time in ticks (fn_80140C84) and its last change.
     u32 m_unk1B4;
-    u32 m_unk1B8;
+    s32 m_unk1B8;
     char _pad1BC[0x1C];
     // HYPOTHESIS: packed state word at 0x1D8.
     union {
@@ -203,7 +204,15 @@ public:
     f32 m_unk224;
     f32 m_unk228;
     NtBufferWork m_ringBuffer;
-    char _pad250[0x200];
+    // HYPOTHESIS: a pending gfFileIOManager sync: the consoles that reported it (one bit per AID), its round and id
+    // (fn_80142CB8 releases it through gfFileIOManager::syncCallback once every active console has reported).
+    struct FileSyncEntry {
+        u8 m_mask;
+        u8 m_round;
+        u16 m_id;
+        u32 m_unk4;
+    };
+    FileSyncEntry m_fileSyncs[0x40];
     SyncRequestNode* m_head;
     SyncRequestNode* m_tail;
     SyncRequestNode* m_freeList;

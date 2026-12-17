@@ -1,5 +1,6 @@
 #include <gf/gf_pad_system.h>
 #include <cm/cm_controller_fig_disp1.h>
+#include <gf/gf_camera.h>
 #include <gf/gf_pad_status.h>
 #include <math.h>
 #include <mt/mt_trig.h>
@@ -175,3 +176,55 @@ void cmFigDisp1Controller::getControl(Control* output, cmFigDisp1Controller* sel
     }
 }
 
+
+// HYPOTHESIS: the unknown floats are the pose of the figure display camera: the centre (unk8, unkC, unk10), the
+// pitch and yaw (unk14, unk18) with their limits, and the field of view (unk1C) with its limits (unk30, unk34).
+// unk3C tells whether the field of view shrank (1), grew (2) or stayed (0) in this frame.
+void cmFigDisp1Controller::update(float) {
+    Control input;
+    Control control;
+    getControl(&control, this);
+    input = control;
+    if (input.buttonMask & 4) {
+        setCamParamByObjWidth(unk38);
+    }
+    float fov = unk1C;
+    float scale = fov / 0.2617994f;
+    float pitch = unk14 + scale * (input.y * 0.008726646f);
+    float yaw = unk18 + scale * (-input.x * 0.008726646f);
+    pitch = nw4r::math::FSelect(pitch - unk28, pitch, unk28);
+    yaw = nw4r::math::FSelect(yaw - unk20, yaw, unk20);
+    unk14 = nw4r::math::FSelect(pitch - unk2C, unk2C, pitch);
+    unk18 = nw4r::math::FSelect(yaw - unk24, unk24, yaw);
+    if (input.buttonMask & 1) {
+        unk1C = fov - scale * 0.0034906585f;
+        if (unk1C < unk30) {
+            unk1C = unk30;
+        }
+    }
+    if (input.buttonMask & 2) {
+        unk1C = unk1C + scale * 0.0034906585f;
+        if (unk1C > unk34) {
+            unk1C = unk34;
+        }
+    }
+    if (unk1C == fov) {
+        unk3C = 0;
+    } else if (unk1C < fov) {
+        unk3C = 1;
+    } else {
+        unk3C = 2;
+    }
+    gfCamera* camera = &m_cameraManager->m_cameras[0];
+    camera->unkD0 = unk1C;
+    camera->m_centerPos.m_x = unk8;
+    camera->m_centerPos.m_y = unkC;
+    camera->m_centerPos.m_z = unk10;
+    camera->m_rot.m_x = unk14;
+    camera->m_rot.m_y = unk18;
+    camera->m_rot.m_z = 0.0f;
+    camera->unkCC = 10.0f;
+    camera->unkFA.m_mask |= 0xC0;
+    camera->m_transformFlag.m_mask = 0xE2;
+    camera->calc();
+}

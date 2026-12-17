@@ -3,6 +3,7 @@
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_model.h>
 #include <if/if_center.h>
+#include <mu/menu.h>
 #include <mu/mu_msg.h>
 #include <mu/mu_object.h>
 #include <nw4r/g3d/g3d_scngroup.h>
@@ -358,16 +359,16 @@ void IfCenter::centerCompleteInit(IfCenter* center) {
 }
 
 s32 IfCenter::centerCompleteMain(IfCenter* center) {
-    bool finished;
-    if (center->m_models[16]->isAnimFinished()) {
-        finished = true;
-    } else {
-        finished = false;
+    s32 next;
+    switch (center->m_models[16]->isAnimFinished()) {
+    case 0:
+        next = 5;
+        break;
+    default:
+        next = 0;
+        break;
     }
-    if (!finished) {
-        return 5;
-    }
-    return 0;
+    return next;
 }
 
 void IfCenter::centerSuddenDeathInit(IfCenter* center) {
@@ -432,12 +433,16 @@ void IfCenter::centerFailureInit(IfCenter* center) {
 }
 
 s32 IfCenter::centerFailureMain(IfCenter* center) {
+    s32 next;
     switch (center->m_models[19]->isAnimFinished()) {
     case 0:
-        return 8;
+        next = 8;
+        break;
     default:
-        return 0;
+        next = 0;
+        break;
     }
+    return next;
 }
 
 void IfCenter::centerSuccessInit(IfCenter* center) {
@@ -449,9 +454,14 @@ void IfCenter::centerSuccessInit(IfCenter* center) {
 }
 
 s32 IfCenter::centerSuccessMain(IfCenter* center) {
-    s32 next = 9;
-    if (center->m_models[20]->isAnimFinished()) {
+    s32 next;
+    switch (center->m_models[20]->isAnimFinished()) {
+    case 0:
+        next = 9;
+        break;
+    default:
         next = 0;
+        break;
     }
     return next;
 }
@@ -500,6 +510,36 @@ s32 IfCenter::centerGoalMain(IfCenter* center) {
         return 11;
     }
     return 0;
+}
+
+// HYPOTHESIS: the stock lookup of muMenu (fn_800AF904 in mu_menu.cpp): how many costumes a fighter kind has.
+extern "C" int fn_800AF904(int kind);
+
+void IfCenter::dispCorps(const CorpsEntry* corps, int count, nw4r::g3d::ResFile* res) {
+    nw4r::g3d::ScnMdlExpand* group = static_cast<nw4r::g3d::ScnMdlExpand*>(m_expands[2]);
+    while (group->sceneItemsCount != 0) {
+        if (group->sceneItemsCount != 0) {
+            group->Remove(group->sceneItemsCount - 1);
+        }
+    }
+    m_group->Remove(group);
+    for (int i = 0; i < count && i < 50; i++) {
+        int kind = corps[i].m_kind;
+        int texture = (int)(float)(muMenu::exchangeGmCharacterKind2Something(kind) * 10 + 1);
+        int limit = fn_800AF904(kind);
+        int costume = corps[i].m_costume;
+        if (costume >= limit) {
+            costume = 0;
+        }
+        char texName[16];
+        sprintf(texName, "InfStc.%03d", texture + costume);
+        MuObject* obj = m_models[25 + i];
+        obj->changeMaterialTex(obj->m_resMdl.GetResMat("lambert124").ref().m_id, texName, res);
+        char nodeName[8];
+        sprintf(nodeName, "pos%02d", i);
+        group->PushBack(obj->m_sceneModel, nodeName);
+    }
+    m_group->Insert(m_group->sceneItemsCount, group);
 }
 
 void IfCenter::eraseCorps() {

@@ -8,6 +8,7 @@
 #include <types.h>
 
 extern "C" u32 NETCalcCRC32(const void* data, u32 len);
+extern "C" void CXUncompressLZ(const void* src, void* dst);
 
 
 u8 nteSection::getDataType() {
@@ -716,3 +717,113 @@ extern "C" void fn_80152FA4(Obj* arg0) {
 }
 }
 
+// Same header test as setSection: the 0xDB marker, valid data and state types, a size under 512 KiB and the CRC
+// (computed with the CRC field set to 0xDEADBEEF, as setOwnState and createSection write it).
+static inline bool isValidSectionData(nteSectionData* data) {
+    if (data == NULL) {
+        return false;
+    }
+    if (data->unk17 != 0xDB) {
+        return false;
+    }
+    if (data->m_dataType >= 4) {
+        return false;
+    }
+    if (data->m_stateType >= 4) {
+        return false;
+    }
+    u32 size = data->m_dataSize;
+    if (size >= 0x80000) {
+        return false;
+    }
+    u32 crc = data->m_crc;
+    data->m_crc = 0xDEADBEEF;
+    u32 calc = NETCalcCRC32(data, size + sizeof(nteSectionData));
+    data->m_crc = crc;
+    return crc == calc;
+}
+
+// Checks the section, decompresses its payload if it is stored LZ-compressed (unk18 is the uncompressed size,
+// m_dataSize the stored size) and builds the data object for its type.
+void* nteSection::extractData(Heaps::HeapType heap) {
+    if (!isValidSectionData(m_data)) {
+        return NULL;
+    }
+
+    bool srcAllocated = false;
+    bool dataAllocated = false;
+    u32 storedSize = m_data->m_dataSize;
+    u32 size = m_data->unk18;
+    u8* src;
+    u8* data;
+    if (storedSize == size) {
+        data = reinterpret_cast<u8*>(m_data + 1);
+    } else {
+        src = reinterpret_cast<u8*>(m_data + 1);
+        // CXUncompressLZ needs a 4-byte aligned source.
+        if (reinterpret_cast<u32>(src) & 3) {
+            src = static_cast<u8*>(gfHeapManager::alloc(heap, storedSize, 32));
+            if (src != NULL) {
+                memcpy(src, m_data + 1, storedSize);
+                srcAllocated = true;
+            } else {
+                return NULL;
+            }
+        }
+        data = static_cast<u8*>(gfHeapManager::alloc(heap, size, 32));
+        if (data != NULL) {
+            dataAllocated = true;
+            CXUncompressLZ(src, data);
+        } else {
+            if (srcAllocated) {
+                gfHeapManager::free(src);
+            }
+            return NULL;
+        }
+    }
+
+    void* result = NULL;
+    switch (m_data->m_dataType) {
+    case 0:
+        if (size == 0x63) {
+            nteFileDataSetting* setting = new (heap) nteFileDataSetting(heap);
+            result = setting;
+            if (data != NULL) {
+                setting->setBuffer(data);
+            }
+        }
+        break;
+    case 1: {
+        nteFileDataPhoto* photo = new (heap) nteFileDataPhoto(heap);
+        result = photo;
+        if (data != NULL && size >= 0x34) {
+            photo->setBuffer(data, size);
+        }
+        break;
+    }
+    case 2: {
+        nteFileDataReplay* replay = new (heap) nteFileDataReplay(heap);
+        result = replay;
+        if (data != NULL && size >= 0x34) {
+            replay->setBuffer(data, size);
+        }
+        break;
+    }
+    case 3: {
+        nteFileDataStage* stage = new (heap) nteFileDataStage(heap);
+        result = stage;
+        if (data != NULL && size >= 0x34) {
+            stage->setBuffer(data, size);
+        }
+        break;
+    }
+    }
+
+    if (dataAllocated) {
+        gfHeapManager::free(data);
+    }
+    if (srcAllocated) {
+        gfHeapManager::free(src);
+    }
+    return result;
+}

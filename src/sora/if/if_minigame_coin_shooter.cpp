@@ -114,8 +114,7 @@ static_assert(sizeof(IfCoinShooterLabelCounter) == 0x50, "Class is the wrong siz
 
 }
 
-// HYPOTHESIS: stand-ins: IfRewardListTask::isLoadFinish, and srReportLessMastar (a report printf, fn_80101810).
-extern "C" bool fn_800FA740(IfRewardListTask* task);
+// HYPOTHESIS: stand-in: srReportLessMastar (a report printf, fn_80101810).
 extern "C" void fn_80101810(...);
 
 namespace {
@@ -276,7 +275,7 @@ struct IfCoinShooterTexSize {
 // The HUD takes requests only when its models, the reward task and the figure loader are loaded.
 static inline bool isHudLoaded(IfCoinShooter* shooter) {
     bool loaded = false;
-    if (shooter->m_unk42_6 && fn_800FA740(shooter->m_rewardTask.get()) && IfFigureLoader::getInstance()->isLoadFinish()) {
+    if (shooter->m_unk42_6 && shooter->m_rewardTask.get()->isLoadFinish() && IfFigureLoader::getInstance()->isLoadFinish()) {
         loaded = true;
     }
     return loaded;
@@ -419,7 +418,6 @@ static inline IfCoinShooterName<65> getAnimName(MuObject* object, int no) {
 
 // HYPOTHESIS: stand-ins of main.dol functions of the reward list task (IfRewardListTask, the pause menu with the
 // trophies / stickers; the same functions that muAdvResultTask calls): isLoadFinish() and add(id, count, ...).
-extern "C" bool fn_800FA740(IfRewardListTask* task);
 // srReportLessMastar(fmt, ...): the error report of the minigame (a no-op in the retail build).
 extern "C" void fn_80101810(...);
 
@@ -653,7 +651,7 @@ IfCoinShooter::IfCoinShooter()
     g_gfApplication->m_114.add(this);
     unk2C_b1 = false;
     g_gfSceneRoot->setClearDepthBufferState(gfSceneRoot::Layer_Info, true);
-    setPath(m_cameraPath, "/menu/defaultcamera/FigureList");
+    setPath(m_cameraPath.m_str, "/menu/defaultcamera/FigureList");
     // HYPOTHESIS: unk44 is the root of the menu (Info layer) scene; its fogs are reset so that no stage fog stays.
     nw4r::g3d::ScnRoot* scnRoot = g_gfSceneRoot->unk44;
     for (int i = 0;; i++) {
@@ -695,7 +693,6 @@ void IfCoinShooter::loadResource() {
 
 // HYPOTHESIS: data and helpers that part A owns (.bss / .sbss of the unit) and stand-ins for the callees of other units.
 extern IfCoinShooter* lbl_805A0310;                        // the HUD instance
-extern "C" bool fn_800FA740(IfRewardListTask* task);       // IfRewardListTask::isLoadFinish
 // IfRewardListTask::create: the parameters of the notice (see IfCoinShooterRewardParam) and the heaps of the task and its files
 struct IfCoinShooterRewardParam {
     nw4r::g3d::ResFile m_infoRes;       // 0x00 the HUD resource (info_coin_shooter)
@@ -839,7 +836,7 @@ void IfCoinShooterLabelImpl::update() {
 
 bool IfCoinShooter::isLoadFinish() {
     bool loaded = false;
-    if (m_unk42_6 && fn_800FA740(m_rewardTask.get()) && IfFigureLoader::getInstance()->isLoadFinish()) {
+    if (m_unk42_6 && m_rewardTask.get()->isLoadFinish() && IfFigureLoader::getInstance()->isLoadFinish()) {
         loaded = true;
     }
     return loaded;

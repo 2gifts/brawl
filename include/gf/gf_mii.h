@@ -224,5 +224,8 @@ public:
     void _drawBGTile_Pre(Mtx mtx);
     void _clearZBuffer();
     u16 _renderTexture(gfMiiModelArray* models, gfMiiTextureArray* textures, u16 count);
+    // HYPOTHESIS: map name gfMii::_capture (sole caller _renderTexture); packs the three 8-bit colour planes of the capture
+    // number index (unk70, unk74, unk78) into one 64x64 RGB565 texture in the 4x4 tile order of the GX.
+    void _capture(int index, u16* texture);
 };
 static_assert(sizeof(gfMii) == 0x16C, "Class is the wrong size!");

@@ -49,6 +49,7 @@ extern "C" char lbl_8059C570;
 extern "C" char lbl_8059C57C;
 extern "C" char lbl_8059C58C;
 extern "C" char lbl_8059C598;
+extern char lbl_8059C590[2];
 extern "C" char lbl_8059C5B0;
 
 // HYPOTHESIS: gfMutex (name from the map) wraps one OSMutex
@@ -807,6 +808,70 @@ copied:
     return result;
 }
 
+int gfFileIO::readSDFile(gfFileIORequest* request) {
+    gfFileIOLock lock(&lbl_80494910.m_mutex);
+    FAStat stat;
+    char path[0x80];
+    bool isOpen;
+    int result;
+    void* heap = const_cast<void*>(request->m_heap);
+    char* filepath = request->m_pFilepath;
+    int offset = request->m_offset;
+    isOpen = false;
+    result = 1;
+    strcpy(path, &lbl_8059C598);
+    if (*filepath == '/') {
+        path[2] = 0;
+    }
+    strncat(path, filepath, 0x80);
+    FAHandle* file = FAFopen(path, lbl_8059C590);
+    if (file) {
+        isOpen = true;
+        if (FAFstat(path, &stat) != 0) {
+            FAErrnum();
+            result = 1;
+        } else {
+            u32 length = stat.filesize;
+            if (length == 0) {
+                result = 1;
+            } else if (offset != 0 && FAFseek(file, offset, 0) != 0) {
+                FAErrnum();
+                result = 1;
+            } else {
+                u32 size = (length + 31) & ~31;
+                if (size != 0) {
+                    void* buffer = gfMemoryPool::alloc(heap, size, 0x20);
+                    if (buffer == NULL) {
+                        OSReport(lbl_80421198[2], &lbl_8059C59C, filepath, size);
+                        result = 4;
+                    } else {
+                        u32 bytesRead = FAFread(buffer, 1, length, file);
+                        result = bytesRead;
+                        if (bytesRead >= length) {
+                            OSReport(lbl_80421198[0], &lbl_8059C59C, filepath, bytesRead, buffer,
+                                     g_GameGlobal ? (int)g_GameGlobal->getGameFrame() : 0);
+                            request->m_readLen = length;
+                            request->m_dest = buffer;
+                            result = 0;
+                        } else {
+                            OSReport(lbl_80421198[3], &lbl_8059C59C, filepath);
+                            gfHeapManager::free(buffer);
+                            result = 2;
+                            gfErrorCheck::check();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (isOpen) {
+        FAFclose(file);
+    } else {
+        OSReport(lbl_80421198[1], &lbl_8059C59C, filepath);
+    }
+    return result;
+}
+
 int gfFileIO::writeVFFile(gfFileIORequest* request) {
     gfFileIOLock lock(&lbl_80494910.m_mutex);
     char path[0x80];
@@ -931,6 +996,68 @@ int gfFileIO::readDirNAND(gfFileIORequest* request) {
     }
     return result;
 }
+
+// HYPOTHESIS: lists the VF directory `path` into request->m_dest as one name per line (a name list of 128 bytes per
+// entry); the name of the map is openNANDTmpFile.
+int gfFileIO::readDirVFSub(const char* path, gfFileIORequest* request) {
+    FAEntryInfo info;
+    int result = 5;
+    int status = VFFileSearchFirst(&info, path, 0x40);
+    if (status != 0) {
+        gfNandErrorCheck(status, 0);
+        OSReport("NAND Create Dir: (%s)\n", path);
+    } else {
+        int count = 1;
+        while (status == 0) {
+            status = VFFileSearchNext(&info);
+            if (status != 0) {
+                gfNandErrorCheck(status, 0);
+                OSReport("NAND Create Dir: (%s)\n", path);
+                break;
+            }
+            count++;
+        }
+        u32 size = count << 7;
+        if (size != 0) {
+            char* names = static_cast<char*>(gfMemoryPool::alloc(const_cast<void*>(request->m_heap), size, 0x20));
+            if (names == NULL) {
+                OSReport(lbl_80421198[2], &lbl_8059C594, request->m_pFilepath, size);
+                result = 4;
+            } else {
+                request->m_dest = names;
+                status = VFFileSearchFirst(&info, path, 0x40);
+                if (status != 0) {
+                    gfNandErrorCheck(status, 0);
+                    OSReport("VF Read Dir: (%s)", path);
+                } else {
+                    const char* name = info.name[0] != 0 ? info.name : info.shortname;
+                    u32 length = strlen(name);
+                    strcpy(names, name);
+                    names += length;
+                    *names = '\n';
+                    names++;
+                    while (status == 0) {
+                        status = VFFileSearchNext(&info);
+                        if (status != 0) {
+                            gfVFErrorCheck(status);
+                            OSReport("NAND Create Dir: (%s)\n", path);
+                            break;
+                        }
+                        name = info.name[0] != 0 ? info.name : info.shortname;
+                        length = strlen(name);
+                        strcpy(names, name);
+                        names += length;
+                        *names = '\n';
+                        names++;
+                    }
+                    result = 0;
+                }
+            }
+        }
+    }
+    return result;
+}
+
 
 
 // HYPOTHESIS: checkFile(path) builds a bare request on the stack (no constructor run) with only the cached flags cleared
@@ -2650,4 +2777,165 @@ copied:
         }
     }
     return size;
+}
+
+// Copies the DVD file `request->m_pFilepath` (the language variant when there is one) into a NAND cache file, in
+// chunks of request->m_readLen bytes read into request->m_dest.
+int gfFileIO::copyToNANDCache(gfFileIORequest* request) {
+    gfFileIOLock lock(&lbl_80494910.m_mutex);
+    NANDFileInfo nandInfo;
+    DVDFileInfo dvdInfo;
+    char localized[0x80];
+    int result = 1;
+    bool dvdOpened = false;
+    bool nandOpened = false;
+    OSReport("gfFielIO copy file : %s\n", request->m_pFilepath);
+    char* filepath = request->m_pFilepath;
+    u32 total = strlen(filepath);
+    int length = total;
+    const char* end = filepath + total;
+    for (u32 i = total; i != 0; i--) {
+        if (*end == '.') {
+            strncpy(localized, filepath, length);
+            localized[length] = 0;
+            strcat(localized, lbl_804211C0[lbl_8059C530]);
+            strcat(localized, filepath + length);
+            goto localizedDone;
+        }
+        end--;
+        length--;
+    }
+    strncpy(localized, filepath, 0x80);
+    strcat(localized, lbl_8059C56C);
+localizedDone:
+    bool opened = false;
+    s32 entry = DVDConvertPathToEntrynum(localized);
+    if (entry < 0) {
+        entry = DVDConvertPathToEntrynum(filepath);
+    }
+    if (entry != -1 && DVDFastOpen(entry, &dvdInfo) == 1) {
+        opened = true;
+    }
+    if (opened) {
+        dvdOpened = true;
+        // The cache file opener (fn_8002035C) still takes its path and info pointers as ints in its draft.
+        if (jj_8002035C::fn_8002035C(reinterpret_cast<int>(request->m_pFilepath), reinterpret_cast<int>(&nandInfo)) != 0) {
+            nandOpened = true;
+            void* buffer = request->m_dest;
+            int offset = 0;
+            u32 chunk = request->m_readLen;
+            u32 remaining;
+            for (remaining = (dvdInfo.size + 31) & ~31; (int)remaining > 0; remaining -= chunk) {
+                if ((int)remaining < (int)chunk) {
+                    chunk = remaining;
+                }
+                if (DVDReadPrio(&dvdInfo, buffer, chunk, offset, 2) < 0) {
+                    OSReport("read error \n");
+                    break;
+                }
+                int status;
+                bool retry;
+                do {
+                    status = NANDWrite(&nandInfo, buffer, chunk);
+                    retry = false;
+                    if ((u32)(status + 3) <= 1) {
+                        OSSleepTicks((u64)((OS_BUS_CLOCK_SPEED / 4) / 1000) << 4);
+                        retry = true;
+                    } else if (status != -12) {
+                        gfNandErrorCheck(status, 0);
+                    }
+                } while (retry);
+                if (status < 0) {
+                    OSReport("write error \n");
+                    break;
+                }
+                offset += chunk;
+            }
+            if (remaining == 0) {
+                result = 0;
+            }
+        }
+    }
+    if (dvdOpened) {
+        DVDClose(&dvdInfo);
+    }
+    if (nandOpened) {
+        NANDClose(&nandInfo);
+    }
+    return result;
+}
+
+// Writes request->m_dest (m_readLen bytes) to the NAND file named by the request, creating it when it does not exist.
+int gfFileIO::writeNANDFile(gfFileIORequest* request) {
+    gfFileIOLock lock(&lbl_80494910.m_mutex);
+    NANDFileInfo info;
+    char path[0x80];
+    char home[0x80];
+    char* filepath = request->m_pFilepath;
+    bool opened = false;
+    u32 length = request->m_readLen;
+    int result = 1;
+    int offset = request->m_offset;
+    void* buffer = request->m_dest;
+    path[0] = 0;
+    if (strncmp(filepath, &lbl_8059C57C, 4) == 0) {
+        strcat(path, filepath);
+    } else {
+        NANDGetHomeDir(home);
+        strncpy(path, home, 0x40);
+        strcat(path, filepath);
+    }
+    s32 status;
+    do {
+        status = NANDOpen(path, &info, 2);
+    } while (jj_8001C5D4::retryNAND(status));
+    if (status != 0) {
+        do {
+            status = NANDCreate(path, 0x34, 0);
+        } while (jj_8001C5D4::retryNAND(status));
+        if (status != 0) {
+            OSReport("NAND Open Failed: (%d)", status);
+            goto closeFile;
+        }
+        do {
+            status = NANDOpen(path, &info, 2);
+        } while (jj_8001C5D4::retryNAND(status));
+        if (status != 0) {
+            OSReport("NAND Open Failed: (%d)", status);
+            goto closeFile;
+        }
+    }
+    status = 0;
+    opened = true;
+    if (offset != 0) {
+        do {
+            status = NANDSeek(&info, offset, NAND_SEEK_BEG);
+        } while (jj_8001C5D4::retryNAND(status));
+        if (status < 0) {
+            OSReport("gfNANDSeek() ret=%d\n", status);
+            gfNandErrorCheck(status, 1);
+        }
+    }
+    u32 written;
+    do {
+        written = NANDWrite(&info, request->m_dest, request->m_readLen);
+    } while (jj_8001C5D4::retryNAND(written));
+    if (written < request->m_readLen) {
+        OSReport(lbl_80421198[7], &lbl_8059C584, filepath);
+        OSReport("> Return Status:%d\n", status);
+        result = 3;
+        request->m_readLen = length;
+    } else {
+        OSReport(lbl_80421198[4], &lbl_8059C584, filepath, length, buffer);
+        result = 0;
+    }
+closeFile:
+    if (opened) {
+        do {
+            status = NANDClose(&info);
+        } while (jj_8001C5D4::retryNAND(status));
+    } else {
+        OSReport(lbl_80421198[5], &lbl_8059C584, filepath);
+    }
+    return result;
 }
