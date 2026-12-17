@@ -57,7 +57,8 @@ struct stTriggerData {
     };
 
     unsigned short m_triggerId;
-#ifdef ST_TRIGGER_IMPL
+// ST_TRIGGER_DATA_BYTE_VIEW: opt-in for other units whose code also reads the keep kind with a plain byte load.
+#if defined(ST_TRIGGER_IMPL) || defined(ST_TRIGGER_DATA_BYTE_VIEW)
     // st_trigger.o reads this as byte fields (the struct is copied as halfwords).
     u8 _padding : 7;
     u8 m_isValid : 1;

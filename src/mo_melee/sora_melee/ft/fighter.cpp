@@ -2467,7 +2467,7 @@ public:
 
 extern "C" void notifyOutsideEventEntryEnd__23ftOutsideEventPresenterFv(void*);
 extern "C" u32 getRebirthXlu__7ftOwnerFv(void*);
-extern "C" s32 fn_27_112AF0(void*);
+extern "C" s32 lotSealItem__7ftOwnerFv(void*);
 extern "C" int getConstantInt__15soValueAccesserFP16soModuleAccesserUlUl(void*, u32, u32);
 extern "C" const float lbl_27_rodata_1048;
 extern "C" const float lbl_27_rodata_104C;
@@ -2545,7 +2545,7 @@ extern "C" void start__7FighterFP5Vec3fffib(
             }
 
             if (((POwner*)owner)->s1() == 0) {
-                int value = fn_27_112AF0(owner);
+                int value = lotSealItem__7ftOwnerFv(owner);
                 if (value != -1) {
                     ((PA8*)D.pA8)->s6(value, 0, 0, 0);
                 }

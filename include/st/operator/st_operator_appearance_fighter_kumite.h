@@ -5,7 +5,7 @@
 
 class stOperatorAppearanceFighterKumite : public stOperatorAppearanceFighter {
 public:
-    void* unk1B8;
+    int unk1B8; // HYPOTHESIS: countdown (set to 2 by startAppearance)
 
     stOperatorAppearanceFighterKumite(u8 arg);
     virtual ~stOperatorAppearanceFighterKumite();

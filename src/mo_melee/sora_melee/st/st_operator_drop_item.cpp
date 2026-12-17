@@ -1,6 +1,16 @@
+// IT_GEN_SHEET_KIND_INLINE_CTOR: processBegin builds the item sheet inline (no out-of-line constructor call).
+#define IT_GEN_SHEET_KIND_INLINE_CTOR
+#include <ec/ec_mgr.h>
+#include <gm/gm_global.h>
+#include <it/it_gen_archive.h>
+#include <it/it_manager.h>
 #include <mt/mt_prng.h>
 #include <st/operator/st_operator_drop_item.h>
+#include <st/stage.h>
 #include <types.h>
+
+// HYPOTHESIS: the item manager instance pointer, tested for NULL before the item manager is used.
+extern itManager* g_ftItemEnabled;
 
 stOperatorDropItemMelee::~stOperatorDropItemMelee() { }
 
@@ -66,6 +76,51 @@ extern "C" Obj* __ct__23stOperatorDropItemMeleeFPCc(Obj* self, const char* name)
 }
 }
 
+
+void stOperatorDropItemMelee::processBegin() {
+    if (m_isPause != true && m_isExit != true && m_state != 0) {
+        m_framesElapsedItemDrop += g_GameGlobal->getGameFrameDelta();
+        m_framesElapsed += g_GameGlobal->getGameFrameDelta();
+        if (g_ftItemEnabled != NULL) {
+            itManager::getInstance()->m_frameCount = m_framesElapsed;
+        }
+        if (!m_isSuddenDeath) {
+            switch (m_state) {
+                case 1:
+                    if (m_condition->m_meleeInitData.m_itemFrequency != 0 && m_framesElapsedItemDrop >= m_framesRequiredItemDrop) {
+                        m_state = 3;
+                    }
+                    break;
+                case 3:
+                    if (g_Stage != NULL && g_ftItemEnabled != NULL && g_Stage->getIteamDropStatus()) {
+                        g_Stage->getRandItemPos(&m_posItemDrop);
+                        itGenSheetKind sheet(static_cast<Stages::srStageKind>(m_condition->m_meleeInitData.m_stageKind), 0);
+                        if (itManager::getInstance()->lotCreateItem(sheet, static_cast<itGenId>(10000), &m_posItemDrop, -1, -1,
+                                                                    static_cast<itKind>(-1)) == 3) {
+                            g_ecMgr->setEffect(static_cast<EfID>(0x37), &m_posItemDrop);
+                        }
+                        m_state = 1;
+                        float frames[3][2] = {{1200.0f, 1500.0f}, {500.0f, 800.0f}, {300.0f, 500.0f}};
+                        m_framesElapsedItemDrop = 0.0f;
+                        m_framesRequiredItemDrop =
+                            frames[m_frequency][0] + (frames[m_frequency][1] - frames[m_frequency][0]) * randf();
+                    }
+                    break;
+            }
+        } else if (m_framesElapsedStartBombDrop >= FRAMES_REQUIRED_START_BOMB_DROP) {
+            m_framesElapsedBombDrop += g_GameGlobal->getGameFrameDelta();
+            if (m_framesElapsedBombDrop >= 30.0f) {
+                Vec3f pos;
+                g_Stage->getRandItemPos(&pos);
+                itManager::getInstance()->createItem(&pos, 1.0f, Item_Bombhei, 1);
+                g_ecMgr->setEffect(static_cast<EfID>(0x37), &pos);
+                m_framesElapsedBombDrop = 0.0f;
+            }
+        } else {
+            m_framesElapsedStartBombDrop += g_GameGlobal->getGameFrameDelta();
+        }
+    }
+}
 
 // HYPOTHESIS: two constructed pairs (kind, variant) used by the item drops.
 struct DropPair {

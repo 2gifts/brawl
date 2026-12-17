@@ -6,6 +6,8 @@
 #define FT_KIRBY_ARTICLE_POOLS
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define FT_POOL_ROOT_NONPOLYMORPHIC
+// BYTES: Kirby's native callback preserves and forwards the damage power (Meta Knight's unit does the same).
+#define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_reflector_group.h>

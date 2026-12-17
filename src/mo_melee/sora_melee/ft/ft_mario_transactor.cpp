@@ -39,24 +39,24 @@ bool ftMarioTransactor::activeArticle1(wnMarioFireball* weapon, soModuleAccesser
 
 // TODO: clean up, give variables real names
 namespace jj_2D9304 {
-extern "C" void unk17__25ftKirbyCopyAbilityProcessFP16soModuleAccesser(void) {}
+extern "C" void notifyEventOnDamage__25ftKirbyCopyAbilityProcessFP8soDamagebP16soModuleAccesser(void) {}
 }
 
 // TODO: clean up, give variables real names
 namespace jj_2D9308 {
-extern "C" s32 unk16__25ftKirbyCopyAbilityProcessFP16soModuleAccesser(void) {
+extern "C" s32 notifyEventCollisionAttackCheck__25ftKirbyCopyAbilityProcessFUlP16soModuleAccesser(void) {
     return 0x0;
 }
 }
 
 // TODO: clean up, give variables real names
 namespace jj_2D9310 {
-extern "C" void unk15__25ftKirbyCopyAbilityProcessFP16soModuleAccesser(void) {}
+extern "C" void notifyEventCollisionAttackFighter__25ftKirbyCopyAbilityProcessFfP14soCollisionLogP16soModuleAccesser(void) {}
 }
 
 // TODO: clean up, give variables real names
 namespace jj_2D9314 {
-extern "C" void unk14__25ftKirbyCopyAbilityProcessFP16soModuleAccesser(void) {}
+extern "C" void notifyArticleEventEject__25ftKirbyCopyAbilityProcessFiiPiP16soModuleAccesser(void) {}
 }
 
 // TODO: clean up, give variables real names

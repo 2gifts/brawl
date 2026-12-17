@@ -48,6 +48,13 @@ struct cmStageParamPaused {
     float m_rotXMax;
     Vec3f m_centerPos;
     cmStageParamPausedOffsetRange m_offsetRange;
+#ifdef ST_ADVENTURE2_IMPL
+    union {
+        char _60[16];
+        float m_60[4]; // written as floats by stAdventure2::setPauseCameraParam
+    };
+#else
     char _60[16];
+#endif
 };
 static_assert(sizeof(cmStageParamPaused) == 76, "Class is wrong size!");

@@ -27,15 +27,97 @@ u16* VFipf_w_strcpy(u16* dst, const u16* src);
 s32 VFipf_w_strncmp(const u16* s1, const u16* s2, u32 length);
 void PF_enterCritical(void* unk);
 void PF_exitCritical(void* unk);
-int PFSTR_StrNCmp(PF_STR* p_str, const s8* s, u32 a, u32 b, u32 c);
+s32 PFSTR_StrNCmp(PF_STR* p_str, const s8* s, u32 target, s16 offset, u16 num);
 u32 fn_803E72B4(const s8* file_name, PF_STR* p_pattern, u32 is_long_name);
+
+extern s8 lbl_8059FEE0;
+extern s8 lbl_8059FEE4;
+void VFiPFSTR_SetCodeMode(PF_STR* p_str, u32 code_mode);
+void PFSTR_MoveStrPos(PF_STR* p_str, s16 num_s8);
+s32 fn_803E6EA0(struct PF_STR* p_str, u32 wildcard);
+
+// PFPATH_DoSplitPath: splits a path into its directory part (up to the last separator) and its last token.
+// TODO(wave10): 88%, the original copies PF_STR as an lfd pair and numbers the saved parameter registers differently.
+int fn_803E5F58(PF_STR* p_path, PF_STR* p_dir_path, PF_STR* p_filename, u32 wildcard) {
+    s8* p;
+    s8* p_tail_prev;
+    u32 code_mode;
+    PF_STR token;
+    PF_STR token_prev;
+    s32 err;
+
+    code_mode = VFiPFSTR_GetCodeMode(p_path);
+    VFiPFSTR_SetCodeMode(p_dir_path, code_mode);
+    VFiPFSTR_SetCodeMode(p_filename, code_mode);
+
+    p_dir_path->p_head = NULL;
+    if (p_filename != NULL) {
+        p_filename->p_head = NULL;
+    }
+
+    if (PFSTR_StrNCmp(p_path, &lbl_8059FEE0, 1, 1, 1) == 0) {
+        PFSTR_MoveStrPos(p_path, 2);
+    }
+
+    p = (s8*)p_path->p_head;
+    token.p_head = p;
+    token.p_tail = p;
+    token.code_mode = code_mode;
+    err = fn_803E6EA0(&token, wildcard);
+
+    switch (err) { case 0: break; default: return err; }
+
+    if (token.p_head != NULL && (u16)fn_803D68B8(&token) == 0) {
+        return 2;
+    }
+
+    if (p_path->p_tail < token.p_tail) {
+        return 2;
+    }
+
+    token_prev = token;
+
+    while (1) {
+        if (PFSTR_StrNCmp(&token, &lbl_8059FEE4, 2, 0, 1) == 0) {
+            p = (s8*)token_prev.p_tail;
+            break;
+        }
+
+        err = fn_803E6EA0(&token, wildcard);
+        switch (err) { case 0: break; default: return err; }
+
+        if ((u16)fn_803D68B8(&token) == 0) {
+            return 2;
+        }
+
+        if (p_path->p_tail < token.p_tail) {
+            break;
+        }
+
+        if (token.p_head == NULL) {
+            break;
+        }
+
+        p_tail_prev = (s8*)token_prev.p_tail;
+        p = p_tail_prev;
+        token_prev = token;
+    }
+
+    p_dir_path->p_head = p_path->p_head;
+    p_dir_path->p_tail = p;
+    if (p_filename != NULL) {
+        *p_filename = token_prev;
+    }
+
+    return 0;
+}
 
 int PFPATH_cmpNameUni(int a, int b) {
     return fn_803E72B4((const s8*)a, (PF_STR*)b, 1) == 0;
 }
 
 int PFPATH_SplitPath(PF2_STR* path, PF2_STR* dir_path, PF2_STR* filename) {
-    return fn_803E5F58(path, dir_path, filename, 0);
+    return fn_803E5F58((PF_STR*)path, (PF_STR*)dir_path, (PF_STR*)filename, 0);
 }
 
 int PFPATH_cmpTailSFN(const char* sfn_name, const char* pattern) {
@@ -43,7 +125,7 @@ int PFPATH_cmpTailSFN(const char* sfn_name, const char* pattern) {
 }
 
 int PFPATH_SplitPathPattern(PF2_STR* path, PF2_STR* dir_path, PF2_STR* filename) {
-    return fn_803E5F58(path, dir_path, filename, 1);
+    return fn_803E5F58((PF_STR*)path, (PF_STR*)dir_path, (PF_STR*)filename, 1);
 }
 
 void PFPATH_InitTokenOfPath(PF_STR* p_str, s8* path, u32 code_mode) {

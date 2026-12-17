@@ -1,6 +1,24 @@
+#define SO_TARGET_SEARCH_RAY_CHECK_CACHE_REAL
+#define MT_VEC3F_SUB_FRESH_REGS
 #include <so/so_module_accesser.h>
 #include <so/so_target_search_module_impl.h>
+#include <math.h>
 #include <types.h>
+
+// BYTES: the ray check expands the vector length in place (the shared definition stays out of line).
+inline float Vec3f::lengthSq() const {
+    return m_z * m_z + (m_x * m_x + m_y * m_y);
+}
+
+inline float Vec3f::length() {
+    float lengthSquared = lengthSq();
+    double absolute = __fabs(lengthSquared);
+    float magnitude = absolute;
+    if (magnitude <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
 
 soTargetSearchModuleImpl::soTargetSearchModuleImpl(soModuleAccesser* moduleAccesser, emTargetSearchUnit* units, void* params,
                                                    int unitNum, soArray<soTargetSearchRayCheckCache>* rayCheckCacheArray) :
@@ -413,6 +431,57 @@ public:
 extern "C" void fn_27_AA000(fn27Outer* self) {
     self->m_inner->vf8();
 }
+}
+
+// HYPOTHESIS: the cache holds the last ray (start, end) of a kind/flag pair with its hit position and normal; a
+// query within 0.1 units of both end points returns the stored hit.
+static inline bool isRayCacheHit(soTargetSearchRayCheckCache& cache, const Vec3f* start, const Vec3f* end, Vec3f* hitPos,
+                                 Vec3f* hitNormal, u8 kind, u8 flag) {
+    if (cache.unk31 != flag) {
+        return false;
+    }
+    if (cache.unk30 != kind) {
+        return false;
+    }
+    if ((cache.unk0 - *start).length() > 0.1f) {
+        return false;
+    }
+    if ((cache.unkc - *end).length() > 0.1f) {
+        return false;
+    }
+    *hitPos = cache.unk18;
+    *hitNormal = cache.unk24;
+    return true;
+}
+
+bool soTargetSearchModuleImpl::rayCheckCacheCheck(const Vec3f* start, const Vec3f* end, Vec3f* hitPos, Vec3f* hitNormal, u8 kind,
+                                                  u8 flag) {
+    if (m_rayCheckCacheArray->size() <= 0) {
+        return false;
+    }
+    for (s32 i = 0; i < m_rayCheckCacheArray->size(); i++) {
+        if (isRayCacheHit(m_rayCheckCacheArray->at(i), start, end, hitPos, hitNormal, kind, flag) == true) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void soTargetSearchModuleImpl::rayCheckCacheSet(const Vec3f* start, const Vec3f* end, const Vec3f* hitPos, const Vec3f* hitNormal,
+                                                u8 kind, u8 flag) {
+    s32 capacity = m_rayCheckCacheArray->capacity();
+    s32 size = m_rayCheckCacheArray->size();
+    if (capacity <= size) {
+        m_rayCheckCacheArray->shift();
+    }
+    soTargetSearchRayCheckCache cache;
+    cache.unk0 = *start;
+    cache.unkc = *end;
+    cache.unk18 = *hitPos;
+    cache.unk24 = *hitNormal;
+    cache.unk30 = kind;
+    cache.unk31 = flag;
+    m_rayCheckCacheArray->push(cache);
 }
 
 // TODO: clean up, give variables real names

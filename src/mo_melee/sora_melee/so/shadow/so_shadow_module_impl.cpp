@@ -1,4 +1,6 @@
+#include <ac/ac_anim_cmd_impl.h>
 #include <so/so_module_accesser.h>
+#include <so/so_value_accesser.h>
 #include <so/shadow/so_shadow_module_impl.h>
 #include <st/stage.h>
 #include <types.h>
@@ -121,7 +123,7 @@ void soShadowModuleImpl::update() {
     getScalingFactor(&matrix, &scale);
     float sizeScale = 0.5f * (scale.m_x + scale.m_z);
     u32 shadowObject = 0;
-    float size = 1.0f;
+    float size = 10.0f; // HYPOTHESIS: the original pool holds 10.0 where the initial size is loaded
     switch (mode) {
     case 0:
         shadowObject = (u32)m_moduleAccesser->getModelModule().getScnMdl(true);
@@ -151,6 +153,38 @@ void soShadowModuleImpl::update() {
         shadow->addShadowObject(shadowObject, &shadowPosition, size,
             (u32)ground.getGrCollision(), yOffset, groundPokemon);
     }
+}
+
+bool soShadowModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
+    s8 group = acmd->getGroup();
+    if (!isObserv(group)) {
+        return false;
+    }
+    if (acmd->getType() <= -1 || acmd->getType() >= 3) {
+        return false;
+    }
+    switch (acmd->getType()) {
+    case 1:
+        setActiveStatus(false);
+        return true;
+    case 0:
+        setActiveStatus(true);
+        return true;
+    case 2: {
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        float size;
+        if (acGetCmdArg(args, 0).getArgType() == 5) {
+            size = soValueAccesser::getValueFloat(moduleAccesser, acGetCmdArg(args, 0).getValueIndexData(), 0);
+        } else if (acGetCmdArg(args, 0).getArgType() != 1) {
+            return true;
+        } else {
+            size = acGetCmdArg(args, 0).getFloatData();
+        }
+        setSize(size);
+        return true;
+    }
+    }
+    return false;
 }
 
 // TODO: clean up, give variables real names

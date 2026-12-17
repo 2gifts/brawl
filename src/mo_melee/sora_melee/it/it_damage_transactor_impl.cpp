@@ -1,9 +1,13 @@
+#define MT_VEC2F_MEMBER_COPY // MATCH-ONLY: see mt_vector.h.
 #include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_util_actor.h>
+#include <so/damage/so_damage_module_impl.h>
+#include <so/so_value_accesser.h>
 #include <so/so_module_accesser.h>
 #include <it/item.h>
 #include <types.h>
 
-// TODO: onDamageChangeStatusRequest and setupDamageStatusNoReaction.
+// TODO: onDamageChangeStatusRequest.
 
 // The damage transactor shared by the items: the turn and speed damage questions go to the item itself.
 class itDamageTransactorImpl : public soDamageTransactorActor {
@@ -75,6 +79,59 @@ bool itDamageTransactorImpl::isApplyTurnDamage(soModuleAccesser* moduleAccesser)
 
 bool itDamageTransactorImpl::isSpeedDamage(soModuleAccesser* moduleAccesser) {
     return getItem(moduleAccesser).isUseSpeedDamage();
+}
+
+
+// An item hit without reaction: the effect level, the stop frames, then a fake status log of its own kind (flat
+// ground normal, no direction) goes to damageItem without telling the item.
+// TODO(wave10): 68%. The original keeps this/accesser/damage/log/hit stop in r26-r30 in that order and the facing in f31, the frame in f30; the flag bit stores group differently.
+void itDamageTransactorImpl::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+    float frame = damage->m_reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2002, 0);
+    int level = soDamageUtilActor::getDamageLevel(moduleAccesser, frame);
+    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, level, &damage->m_attackData);
+    int hitStopFrame = soDamageUtilActor::calcHitStopFrame(moduleAccesser, damage->m_powerMax, 1.0f, damage->m_reaction, &damage->m_attackData, 0);
+    if (hitStopFrame > 0) {
+        moduleAccesser->getStopModule().setHitStopFrame(hitStopFrame, true);
+    }
+    if (moduleAccesser->getSituationModule().getKind() == 0) {
+        moduleAccesser->getDamageModule().clearAttackerInfo();
+    }
+    float lr = damage->m_lr;
+    Vec2f speed;
+    Vec2f groundNormalCopy;
+    Vec2f groundNormal;
+    groundNormal.m_x = 0.0f;
+    groundNormal.m_y = 1.0f;
+    Vec2f::copy(groundNormalCopy, groundNormal);
+    speed.m_x = 0.0f;
+    speed.m_y = 0.0f;
+    int height = getDamageHeight(moduleAccesser, damage->m_collisionLog.m_damageIndex);
+    damageLog->m_isSituationGround = false;
+    damageLog->m_isDamageAir = false;
+    damageLog->m_unk26 = false;
+    damageLog->m_isCollisionAbsolute = damage->m_collisionLog.m_isAbsolute;
+    damageLog->m_isMeteor = false;
+    damageLog->m_isAttackDirect = damage->m_attackData.m_isDirect;
+    damageLog->m_isVector365 = damage->m_attackData.m_vector == 365;
+    damageLog->m_reaction = damage->m_reaction;
+    damageLog->m_level = soDamage::Level_FlyRoll;
+    damageLog->m_height = height;
+    damageLog->m_speed.m_x = speed.m_x;
+    damageLog->m_speed.m_y = speed.m_y;
+    damageLog->m_angle = 0.0f;
+    damageLog->m_lr = lr;
+    damageLog->m_frame = frame;
+    damageLog->m_hitStopFrame = hitStopFrame;
+    damageLog->m_attribute = (soCollisionAttackData::Attribute)damage->m_attackData.m_attribute;
+    damageLog->m_damageAdd = damage->m_damageAdd;
+    damageLog->m_attackerTeamNo = damage->m_collisionLog.m_teamNo;
+    damageLog->m_hitStopDelay = damage->m_attackData.m_hitStopDelay;
+    damageLog->m_groundTouchNormal.m_x = groundNormalCopy.m_x;
+    damageLog->m_groundTouchNormal.m_y = groundNormalCopy.m_y;
+    damageLog->m_attackerTaskId = damage->m_collisionLog.m_taskId;
+    damageLog->m_attackerTeamOwnerId = damage->m_attackerTeamOwnerId;
+    damageLog->m_attackerTaskCategory = (gfTask::Category)damage->m_collisionLog.m_taskCategory;
+    damageItem(getDamageStatusKind(moduleAccesser), moduleAccesser, damageLog, false);
 }
 
 itDamageTransactorImpl::~itDamageTransactorImpl() { }

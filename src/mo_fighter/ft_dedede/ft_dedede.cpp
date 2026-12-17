@@ -14,6 +14,9 @@
 #include <so/so_value_accesser.h>
 #include <ft/dedede/ft_dedede_transactor.h>
 #include <ft/ft_kinetic_energy_controller.h>
+#include <st/stage.h>
+#include <ft/ft_owner.h>
+#include <mt/mt_prng.h>
 #include <so/so_value_accesser.h>
 
 #define FT_BC ftDededeBuildConfig
@@ -180,6 +183,51 @@ bool ftDedede::activeArticle(wnDededeStar* weapon, soModuleAccesser* acc) {
     int team = acc->getTeamModule().getTeam()->getNo();
     weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), team, &pos, flip, 1.0f, 20.0f);
     return false;
+}
+
+// HYPOTHESIS: the follower (a Waddle Dee) is generated at a random item position, or at the model's origin offset by the
+// parameters when the work flag 0x22000012 is set; the flag 0x1200003d marks that the generation was requested and
+// is cleared here. The follower faces left half of the time.
+// TODO(wave10): 99.10%. The unit's constant pool holds 20.0 before 0.0 in the original (both activeArticle functions read
+// 0.0 at +0xC), and the saved registers are numbered one higher (r24..r31).
+bool ftDedede::activeArticle2(wnDededeFollower* weapon, soModuleAccesser* acc) {
+    Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
+    if (acc->getWorkManageModule().isFlag(0x1200003d)) {
+        int kind = acc->getWorkManageModule().getInt(0x20000006);
+        Vec3f pos(0.0f, 0.0f, 0.0f);
+        if (acc->getWorkManageModule().isFlag(0x22000012)) {
+            Vec3f offset(0.0f, 0.0f, 0.0f);
+            if (acc->getSituationModule().getKind() == 2) {
+                offset.m_y = soValueAccesser::getConstantFloat(acc, 0xfc8, 0);
+                offset.m_z = soValueAccesser::getConstantFloat(acc, 0xfc7, 0) * acc->getPostureModule().getLr();
+            } else {
+                offset.m_y = soValueAccesser::getConstantFloat(acc, 0xfc6, 0);
+                offset.m_z = soValueAccesser::getConstantFloat(acc, 0xfc5, 0) * acc->getPostureModule().getLr();
+            }
+            pos = acc->getModelModule().getNodeGlobalPosition(0, &offset, true, false);
+        } else {
+            g_Stage->getRandItemPos(&pos);
+        }
+        float dir = 1.0f;
+        if (randf() < 0.5f) {
+            dir = -1.0f;
+        }
+        acc->getWorkManageModule().offFlag(0x1200003d);
+        soResourceModule& resources = acc->getResourceModule();
+        int founderTaskId = fighter.m_taskId;
+        int team = fighter.getOwner()->getTeam();
+        weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), team, &pos, dir, kind, true);
+        return true;
+    } else {
+        int kind = acc->getWorkManageModule().getInt(0x20000000);
+        soResourceModule& resources = acc->getResourceModule();
+        int founderTaskId = fighter.m_taskId;
+        // BYTES: the original passes the constructor's returned pointer of an unnamed zero vector.
+        Vec3f* pos = &Vec3f(0.0f, 0.0f, 0.0f);
+        int team = fighter.getOwner()->getTeam();
+        weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(), team, pos, 0.0f, kind, false);
+    }
+    return true;
 }
 
 // The follower is thrown from the model node "RHaveN" at the depth of the ground; the work flag 0x22000014 scales the
@@ -477,7 +525,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftDededeInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftDededeInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // Destructors whose bodies are empty; the compiler emits the deleting variants.
 #pragma dont_inline on

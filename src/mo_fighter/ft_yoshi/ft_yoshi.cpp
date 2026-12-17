@@ -1059,6 +1059,9 @@ extern "C" void* fn_95_9988(Object9988* self, Arg9988* arg) {
 }
 }
 
+// TODO(wave10): fn_95_9A1C (wnInstanceHolder<wnYoshiTamago> ctor) is not drafted: the template constructor evaluates the data lookup
+// before the build info, the native one after it.
+
 // TODO: clean up, give variables real names
 namespace jj_9AB0 {
 extern "C" {

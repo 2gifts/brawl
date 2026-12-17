@@ -270,6 +270,39 @@ void wnDededeFollowerStatusUniqProcessFinal::execStop(soModuleAccesser* moduleAc
     }
 }
 
+void wnDededeFollowerStatusUniqProcessFinal::execFixPos(soModuleAccesser* moduleAccesser) {
+    if (moduleAccesser->getWorkManageModule().getInt(0x20000004) != 2) {
+        if (moduleAccesser->getStatusModule().getStatusKind() == 0x17) {
+            if (moduleAccesser->getWorkManageModule().getFloat(0x21000001) <= 0.0f) {
+                moduleAccesser->getWorkManageModule().onFlag(0x2200000B);
+                moduleAccesser->getStatusModule().changeStatusRequest(0x15, moduleAccesser);
+            }
+        }
+        if (moduleAccesser->getGroundModule().isTouch(grCollStatus::TouchMask(6), 0)) {
+            switch (moduleAccesser->getStatusModule().getStatusKind()) {
+            case 0x12:
+                moduleAccesser->getStatusModule().changeStatusRequest(0x13, moduleAccesser);
+                moduleAccesser->getWorkManageModule().addInt(1, 0x20000002);
+                break;
+            case 0x14:
+                moduleAccesser->getWorkManageModule().onFlag(0x22000007);
+                break;
+            }
+            if (moduleAccesser->getStatusModule().getStatusKind() != 0x12) {
+                soKineticEnergyNormal& energy = dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(0));
+                energy.m_speed = Vec2f(0.0f, energy.getSpeed().m_y);
+            }
+            moduleAccesser->getWorkManageModule().onFlag(0x22000009);
+            moduleAccesser->getWorkManageModule().subInt(1, 0x20000006);
+            if (moduleAccesser->getWorkManageModule().getInt(0x20000006) <= 0) {
+                moduleAccesser->getWorkManageModule().onFlag(0x22000004);
+            }
+        }
+    } else if (moduleAccesser->getPostureModule().getLr() == -1.0f) {
+        moduleAccesser->getModelModule().setNodeRotateY(4, 180.0f);
+    }
+}
+
 void wnDededeFollowerStatusUniqProcessFinal::exitStatus(soModuleAccesser* moduleAccesser, int nextStatus) {
     if (moduleAccesser->getStatusModule().getStatusKind() != 0x14) {
         moduleAccesser->getWorkManageModule().offFlag(0x22000007);

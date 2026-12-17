@@ -16,7 +16,9 @@
 #include <types.h>
 
 class grAdventureRebirthPos;
+class grGimmickMotionPath;
 class stAdventureVersusItemDrop;
+class gfAreaRectangle;
 class stAdventureMenuSavepoint;
 struct grAdventureChangeCameraPathData;
 struct grGimmickAdventureLadderData;
@@ -40,8 +42,38 @@ struct stAdventure2BgmEntry {
 static_assert(sizeof(stAdventure2BgmEntry) == 0x10, "Class is wrong size!");
 
 // HYPOTHESIS: parameter block at stAdventure2 + 0x1C0.
+struct stAdventure2TargetWeightData {
+    u8 _0[0x8];
+    float m_weights[1]; // 0x8
+};
+
 struct stAdventure2StageParam {
-    u8 _0[0x7C];
+    // HYPOTHESIS: camera parameters read by changeCamearaAdventureMode (0x4-0x18) and changeAdvCamearaMeleeMode
+    // (0x1C-0x20); copied into cmAdventureController::_DC, its zoom (fn_800A5990) and _E8-_F4.
+    u8 _0[0x4];
+    float m_advCameraDC;         // 0x4
+    float m_advCameraZoom;       // 0x8
+    Rect2D m_advCameraRect;      // 0xC
+    float m_meleeCameraDC;       // 0x1C
+    float m_meleeCameraZoom;     // 0x20
+    u8 _24[0x10];
+    // HYPOTHESIS: the pause camera (setPauseCameraParam): angle and zooms, the rotation limits and the last block.
+    float m_pausedAngle;         // 0x34
+    float m_pausedZoomIn;        // 0x38
+    float m_pausedZoomDefault;   // 0x3C
+    float m_pausedZoomOut;       // 0x40
+    float m_pausedRotYMin;       // 0x44
+    float m_pausedRotYMax;       // 0x48
+    float m_pausedRotXMin;       // 0x4C
+    float m_pausedRotXMax;       // 0x50
+    float m_paused60[4];         // 0x54: copied to cmStageParamPaused::_60
+    // HYPOTHESIS: the stage camera (initCameraParam); the two angles are in degrees.
+    float m_cameraAngle48;       // 0x64: becomes cmStageParam::m_48
+    float m_verticalRotationFactor;   // 0x68
+    float m_horizontalRotationFactor; // 0x6C
+    float m_cameraAngle2C;       // 0x70: becomes cmStageParam::m_fighterBubbleBufferMultiplier
+    float m_minZ;                // 0x74
+    float m_maxZ;                // 0x78
     float m_pokeTrainerPosZ;       // 0x7C
     u8 m_gimmickDamageScale[15];   // 0x80
     u8 _8F[0xF];
@@ -63,7 +95,9 @@ static_assert(sizeof(grAdvRebirthPosData) == 0x18, "Class is wrong size!");
 struct grAdventureChangeCameraPathData {
     u8 m_pathIndex;
     u8 _1[3];
-    u16 m_triggerId; // 0x4 (2-byte aligned copy matching lhz/sth in createGimmickChangeCameraPath)
+    // BYTES: kept as plain fields: an stTriggerData member changes the record's implicit copy in
+    // createGimmickChangeCameraPath (2-byte aligned lhz/sth copy in the original).
+    u16 m_triggerId; // 0x4
     u8 m_triggerFlag;
     u8 m_triggerKeep;
 };
@@ -76,6 +110,8 @@ struct grGimmickNodeVisibilityData {
     char m_nodeName[0x20]; // 0x4
     SndID m_sndId;      // 0x24
     EfID m_efId;        // 0x28
+    // BYTES: kept as plain fields: an stTriggerData member makes the record's implicit copy (stActTriggerCreteGimmick)
+    // member-wise instead of the original's word copy.
     u16 m_triggerId;    // 0x2C
     u8 m_triggerFlag;   // 0x2E
     u8 m_keepKindByte;  // 0x2F
@@ -89,16 +125,20 @@ public:
     u8 _1B9[3];
     stDataMultiContainer* m_advStageParamContainer; // 0x1BC
     stAdventure2StageParam* m_advStageParam; // 0x1C0
-    u8 _1C4[0xC];
+    stDataMultiContainer* m_targetWeightContainer; // 0x1C4 HYPOTHESIS: holds m_targetWeightData (clearHeap frees both together)
+    // HYPOTHESIS: a record whose float table at +8 goes to cmAdventureController::setTargetWeightTable.
+    stAdventure2TargetWeightData* m_targetWeightData; // 0x1C8
+    stDataMultiContainer* m_bgmContainer;    // 0x1CC HYPOTHESIS: holds m_bgmTable (clearHeap frees both together)
     stAdventure2BgmEntry* m_bgmTable;        // 0x1D0
     u32 m_bgmCount;                          // 0x1D4
     stDataContainer* m_destroyBossParamContainer; // 0x1D8
-    u8 _1DC[0x8];
+    void* m_destroyBossParams;               // 0x1DC HYPOTHESIS: cleared with m_destroyBossParamContainer
+    u8 _1E0[0x4];
     stDataMultiContainer* m_versusDropItemContainer; // 0x1E4
     stVersusDropItemParamCommon** m_versusDropItems; // 0x1E8
     u32 m_versusDropItemCount;               // 0x1EC
-    gfArchive* m_itemPacArchives[12];        // 0x1F0
-    gfArchive* m_enemyFigureArchive;         // 0x220
+    // Indexed by resource id - 11; clearHeap frees all 13. Index 12 is the enemy figure pack (getItemPacEnemyFigure).
+    gfArchive* m_itemPacArchives[13];        // 0x1F0
     gfArchive* m_figureArchives[25];         // 0x224
     gfArchive* m_enemyArchives[162];         // 0x288
     gfArchive* m_enmCommonArchive;           // 0x510
@@ -123,15 +163,18 @@ public:
             bool m_flag550_7 : 1;
         };
     };                                       // 0x550
-    u8 _551[3];
+    bool m_isPlayerCameraSet;                // 0x551 HYPOTHESIS: set by processAnim once player 0's fighter is placed
+    u8 _552[2];
     // 0x554, five rows of four floats indexed by background layer: x scale, y scale, x/y/z offset
     const float* m_backGroundParams;         // 0x554
     stDataMultiContainer* m_enemyCreatorContainer; // 0x558
-    u8 _55C[0x4];
+    int m_sndGroupId;                        // 0x55C HYPOTHESIS: a sound group freed by clearHeap (-1: none)
     Vec3f m_rebirthPos;                      // 0x560
     Vec3f m_unk56C;                          // 0x56C
     grAdventureRebirthPos* m_rebirthPosGimmick; // 0x578
-    u8 _57C[0x4];
+    // HYPOTHESIS: a gfArea subclass without its own destructor (clearHeap runs ~gfArea, then operator delete); the
+    // rectangle is a guess.
+    gfAreaRectangle* m_area;                 // 0x57C
     int m_pokeTrainerPointNum;               // 0x580
     Vec2f* m_pokeTrainerPointData;           // 0x584
     itGenSheetKind m_itemGenSheetKind;       // 0x588
@@ -205,10 +248,14 @@ public:
     bool setGimmickNodeVisibility(grGimmickNodeVisibilityData& data, Vec3f* outPos) __attribute__((never_inline));
     void changeGimmickCameraPath(grAdventureChangeCameraPathData& data);
     void setRebirthPos(const grAdvRebirthPosData& data);
+    void createRebirthPosSetArea();
     void setRebirthPosForForceScroll(Vec3f* pos);
     void changeCamearaMeleeMode(u32 index);
     void changeAdvCamearaMeleeMode(u32 index);
     void changeCamearaAdventureMode();
+    // MATCH-ONLY: the game calls this out of line from entryLocalData and appearanceFighterLocal; the draft would be
+    // auto-inlined there.
+    void resetCameraTarget() __attribute__((never_inline));
     void changeCameraForceTargetMode(bool unk);
     void setCameraAdvCameraTarget(Vec3f* pos);
     void setDemoCameraParam(Vec3f* pos, Vec3f* target);
@@ -224,13 +271,23 @@ public:
     int getAttackFighterNo(u32 taskId);
     void notifyEntryDoor();
     void initForGameMode();
+    void initStagePositionData();
+    void entryGimmick();
+    void setPauseCameraParam();
+    // HYPOTHESIS: the position type (it is handed to cmAdventureController's target warp).
+    void setCameraCompulsorilyModed(Vec2f* pos);
+    // HYPOTHESIS: parameter types from the warp zone caller (destination node name, second player warped too).
+    void setFighterWarp(const char* nodeName, bool isSecondWarped);
+    // HYPOTHESIS: the flag keeps the enemy, item and figure managers (they are torn down when it is false).
+    void clearHeap(bool keepManagers);
+    void setGimmick(stDataMultiContainer* container);
     void initAdventureDropItemParameterCommon(gfArchive* archive);
     void applyAdventureJumpTable(void* data, int size);
     void unResistCameraSubjectOnPositionCenter();
     void notifyScrollLockStart();
     void notifyScrollLockEnd();
 
-    void createGimmickCameraScroll(grGimmickCameraScroll* data);
+    grGimmickMotionPath* createGimmickCameraScroll(grGimmickCameraScroll* data);
 
     template <class T, void (*Fn)(stAdventure2*, T*)>
     void createGimmickFunc(u32 resId, stDataMultiContainer* container);

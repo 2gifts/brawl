@@ -1,9 +1,11 @@
+#define WN_MARIO_FIREBALL_UNIT // BYTES: the unit inlines the efScreenHandle constructor (the opt-in that enables it in ef_screen_handle.h)
 #include <so/effect/so_effect_screen_manager.h>
 #include <types.h>
 
-// TODO: the constructor (screen handle and interpreter stack setup).
-
 soEffectScreenManager* g_soEffectScreenManager;
+
+soEffectScreenManager::soEffectScreenManager() :
+    gfTask("EffectScreen", Category_Effect, 0xB, 0xD, true), m_handles(1), m_screen(&m_handles), m_interpreter(&m_stack, &m_screen) { }
 
 soEffectScreenManager::~soEffectScreenManager() {
     g_soEffectScreenManager = NULL;

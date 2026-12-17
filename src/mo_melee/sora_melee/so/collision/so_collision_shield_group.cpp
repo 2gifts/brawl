@@ -22,6 +22,66 @@ void soCollisionShieldGroup::init() {
     unk8 = 0.0f;
 }
 
+// BYTES: the group data as add reads it. The header's four-bit flag field is four one-bit group flags (front, hop, turn,
+// no hop from the top bit down) that the original extracts from one loaded word, so the view keeps the word whole. A
+// reflector group carries its reflector values inline right after the shield set (the header's pointer member is not read).
+struct soCollisionShieldGroupDataFlags {
+    soSet<soCollisionShieldData> m_shieldDataSet;
+    u32 m_flagsWord;
+};
+
+// TODO(wave10): 92%/88%. One mr/lwz scheduling swap remains in each add.
+int soCollisionShieldGroup::add(soCollision* collision, soArray<soCollisionShieldPart>* parts, soCollisionShieldGroupData* data, u32 groupIndex, u32 partStart) {
+    soCollisionShieldGroupDataFlags* group = reinterpret_cast<soCollisionShieldGroupDataFlags*>(data);
+    int shieldNum = group->m_shieldDataSet.m_size;
+    int i;
+    soCollisionShieldData* shield;
+    u32 flags = group->m_flagsWord; // MATCH-ONLY: one word load, the bit fields of the header reload it per flag
+    m_isFront = (flags >> 31) & 1;
+    m_isHop = (flags >> 30) & 1;
+    m_isTurn = (flags >> 29) & 1;
+    m_isNoHop = (flags >> 28) & 1;
+    shield = group->m_shieldDataSet.m_elements;
+    for (i = 0; i < shieldNum; i++) {
+        collision->allocateCollision(i, shield->m_shapeType, groupIndex);
+        parts->at(partStart + i).setData(shield);
+        shield++;
+    }
+    m_partStart = partStart;
+    m_partSize = i;
+    unk0 = groupIndex;
+    return i;
+}
+
+int soCollisionShieldGroup::add(soCollision* collision, soArray<soCollisionShieldPart>* parts, soCollisionReflectorGroupData* data, u32 groupIndex, u32 partStart) {
+    soCollisionReflectorData* reflector = reinterpret_cast<soCollisionReflectorData*>(data);
+    float lifeMul, attackLimit, speedMul, attackMul;
+    u32 noMBall = reflector->m_isNoMBall;
+    attackMul = reflector->m_attackMul;
+    speedMul = reflector->m_speedMul;
+    attackLimit = reflector->m_attackLimit;
+    lifeMul = reflector->m_lifeMul;
+    int shieldNum;
+    int i;
+    soCollisionShieldData* shield;
+    m_attackMul = attackMul;
+    m_speedMul = speedMul;
+    m_attackLimit = attackLimit;
+    m_lifeMul = lifeMul;
+    m_isNoMBall = noMBall;
+    shieldNum = data->m_shieldDataSet.m_size;
+    shield = data->m_shieldDataSet.m_elements;
+    for (i = 0; i < shieldNum; i++) {
+        collision->allocateCollision(i, shield->m_shapeType, groupIndex);
+        parts->at(partStart + i).setData(shield);
+        shield++;
+    }
+    m_partStart = partStart;
+    m_partSize = i;
+    unk0 = groupIndex;
+    return i;
+}
+
 void soCollisionShieldGroup::set(soArray<soCollisionShieldPart>* parts, u32 index, soCollisionShieldData* data) {
     parts->at(m_partStart + index).setData(data);
 }

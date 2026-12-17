@@ -10,8 +10,15 @@
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
 gsPlatformData lbl_80534638 = { 0 };
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
-unsigned char lbl_805A1038[0x4] __attribute__((aligned(4))) = { 0 };
+// HYPOTHESIS: names. The host cache of gethostbyname: a 31-slot open-addressing table (quadratic probing) of
+// resolved hosts, keyed by name; a host entry as the SO library returns it plus the cached name.
+typedef struct GSIHostCacheEntry {
+    gs_hostent host;  // 0x0
+    char* key;        // 0x10
+} GSIHostCacheEntry;
+
+// HYPOTHESIS: the host cache of gethostbyname (.sbss placeholder, size and order from the original layout).
+GSIHostCacheEntry** lbl_805A1038 = NULL;
 // HYPOTHESIS: getlocalhost's empty alias list.
 char* lbl_805A103C = NULL;
 
@@ -381,9 +388,9 @@ char* _strlwr(char* str) {
 }
 
 void B64InitEncodeStream(B64StreamData* stream, int data, int length, int type) {
-    stream->unk0 = data;
-    stream->unk4 = length;
-    stream->unk8 = type;
+    stream->input = (const u8*)data;
+    stream->len = length;
+    stream->encodingType = type;
 }
 
 void msleep(u32 msec) {
@@ -527,6 +534,54 @@ void B64Encode(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     }
 }
 
+// TODO(wave10): 99%, the register numbering of the hand-inlined 3-byte chunk copy (src/counter) differs.
+int B64EncodeStream(B64StreamData* stream, char* output) {
+    u8* table;
+    u8 buf[3];
+    int i;
+    int len = stream->len;
+    if (len <= 0) {
+        return 0;
+    }
+    switch (stream->encodingType) {
+    case 1: table = lbl_805A4984; break;
+    case 2: table = lbl_805A4988; break;
+    default: table = lbl_805A4980; break;
+    }
+    {
+        int n = (len < 3) ? len : 3;
+        const u8* src = stream->input;
+        int j;
+        for (j = 0; j < n; j++) {
+            buf[j] = src[j];
+        }
+        for (; j < 3; j++) {
+            buf[j] = 0;
+        }
+    }
+    output[0] = buf[0] >> 2;
+    output[1] = ((buf[1] >> 4) | ((buf[0] & 3) << 4)) & 0x3F;
+    output[2] = ((buf[2] >> 6) | ((buf[1] & 0xF) << 2)) & 0x3F;
+    output[3] = buf[2] & 0x3F;
+    stream->input += 3;
+    stream->len -= 3;
+    for (i = 0; i < 4; i++) {
+        u8 c = output[i];
+        if ((s8)c <= 0x19) output[i] = c + 0x41;
+        else if ((s8)c <= 0x33) output[i] = c + 0x47;
+        else if ((s8)c <= 0x3D) output[i] = c - 4;
+        else if ((s8)c == 0x3E) output[i] = table[0];
+        else if ((s8)c == 0x3F) output[i] = table[1];
+    }
+    if (stream->len < 0) {
+        output[3] = table[2];
+        if (stream->len == -2) {
+            output[2] = table[2];
+        }
+    }
+    return 1;
+}
+
 // TODO: clean up, give variables real names
 /* jj_8035D720 */
 void SocketStartUp(void) {}
@@ -561,6 +616,95 @@ int SetSendBufferSize(int s, int value) {
     result = SOSetSockOpt(s, 0xFFFF, 0x1001, &tmp, 4);
     result = (result >= 0) ? result : (lbl_805A1044 = result, -1);
     return result != -1;
+}
+
+#define GSI_HOST_CACHE_SLOTS 31
+
+extern gs_hostent* SOGetHostByName(const char* name);
+extern char lbl_8059F590[6];  // "clear"
+
+// TODO(wave10): 97%, register numbering of the loop variables and the slot*4 temporary after SOGetHostByName differs.
+gs_hostent* gethostbyname(const char* name) {
+    GSIHostCacheEntry** cache;
+    gs_hostent* host;
+    int slot;
+    u32 hash;
+    u32 i;
+    u32 j;
+    u32 len;
+    int count;
+
+    if (strncmp(lbl_8059F590, name, strlen(lbl_8059F590)) == 0) {
+        if (lbl_805A1038 != NULL) {
+            for (i = 0; i < GSI_HOST_CACHE_SLOTS; i++) {
+                if (lbl_805A1038[i] != NULL) {
+                    for (j = 0; lbl_805A1038[i]->host.h_addr_list[j] != NULL; j++) {
+                        gsifree(lbl_805A1038[i]->host.h_addr_list[j]);
+                    }
+                    gsifree(lbl_805A1038[i]->host.h_addr_list[j]);
+                    gsifree(lbl_805A1038[i]->host.h_addr_list);
+                    gsifree(lbl_805A1038[i]->key);
+                    gsifree(lbl_805A1038[i]);
+                }
+            }
+            gsifree(lbl_805A1038);
+            lbl_805A1038 = NULL;
+        }
+        return NULL;
+    }
+    if (lbl_805A1038 == NULL) {
+        lbl_805A1038 = gsimalloc(GSI_HOST_CACHE_SLOTS * sizeof(GSIHostCacheEntry*));
+        memset(lbl_805A1038, 0, GSI_HOST_CACHE_SLOTS * sizeof(GSIHostCacheEntry*));
+    }
+
+    hash = 0;
+    len = strlen(name);
+    for (i = 0; i < len; i++) {
+        hash += (signed char)name[i] << ((i & 7) * 4);
+    }
+    cache = lbl_805A1038;
+    slot = hash % GSI_HOST_CACHE_SLOTS;
+    for (i = 0; i < 15; i++) {
+        GSIHostCacheEntry* entry = cache[(slot + i * i) % GSI_HOST_CACHE_SLOTS];
+        if (entry != NULL && strcmp(entry->key, name) == 0) {
+            return &entry->host;
+        }
+    }
+    if (cache[slot] != NULL) {
+        for (i = 1; i < 15; i++) {
+            int probe = (slot + i * i) % GSI_HOST_CACHE_SLOTS;
+            if (cache[probe] == NULL) {
+                slot = probe;
+                break;
+            }
+        }
+        if (i == 15) {
+            return SOGetHostByName(name);
+        }
+    }
+
+    host = SOGetHostByName(name);
+    if (host == NULL) {
+        return NULL;
+    }
+    cache[slot] = gsimalloc(sizeof(GSIHostCacheEntry));
+    count = 0;
+    while (host->h_addr_list[count] != NULL) {
+        count++;
+    }
+    cache[slot]->host.h_addrtype = 2;
+    cache[slot]->host.h_length = host->h_length;
+    cache[slot]->host.h_name = NULL;
+    cache[slot]->host.h_aliases = NULL;
+    cache[slot]->host.h_addr_list = gsimalloc((count + 1) * sizeof(char*));
+    for (i = 0; host->h_addr_list[i] != NULL; i++) {
+        cache[slot]->host.h_addr_list[i] = gsimalloc(host->h_length);
+        memcpy(cache[slot]->host.h_addr_list[i], host->h_addr_list[i], host->h_length);
+    }
+    cache[slot]->host.h_addr_list[i] = NULL;
+    cache[slot]->key = gsimalloc(strlen(name) + 1);
+    strcpy(cache[slot]->key, name);
+    return host;
 }
 
 // the SDK's getlocalhost for the Wii: a host entry listing the interface addresses

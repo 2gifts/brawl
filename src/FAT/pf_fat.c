@@ -1103,6 +1103,51 @@ s32 PFFAT_FindClusterLink(PF_FFD* p_ffd, u32 chain_index, u32* p_cluster, u32* i
     return 0;
 }
 
+// PFFAT_GetSector (was fn_803E12B4): the sector of a file sector index. Same as VFiPFFAT_GetSector of the VF copy (fat.c),
+// without the sector count output; the FA build divides by the BPB sizes instead of shifting.
+s32 PFFAT_GetSector(PF_FFD* p_ffd, u32 file_sector_index, u32 mode, u32 size, u32* p_sector) {
+    u32 cluster;
+    PF_VOLUME* p_vol;
+    u32 fat_type;
+    u32 num_sector;
+    u32 chain_index;
+    s32 err;
+
+    p_vol = p_ffd->p_vol;
+    fat_type = p_vol->bpb.fat_type;
+    if (*p_ffd->p_start_cluster == 1 && fat_type <= 1) {
+        if (file_sector_index >= p_vol->bpb.num_root_dir_sectors) {
+            *p_sector = 0xFFFFFFFF;
+            err = 0;
+        } else {
+            *p_sector = p_vol->bpb.first_root_dir_sector + file_sector_index;
+            err = 0;
+        }
+        if (err != 0) return err;
+        return 0;
+    }
+    chain_index = file_sector_index >> p_vol->bpb.log2_sectors_per_cluster;
+    if (mode == 2) {
+        num_sector = size / p_vol->bpb.bytes_per_sector + (size % p_vol->bpb.bytes_per_sector != 0);
+        // TODO: clean up - PFFAT_GetClusterAllocated is still written over a placeholder Context view of the FFD.
+        err = PFFAT_GetClusterAllocated((Context*)p_ffd, chain_index,
+                                        num_sector / p_vol->bpb.sectors_per_cluster +
+                                            (num_sector % p_vol->bpb.sectors_per_cluster != 0),
+                                        &cluster);
+        if (err != 0) return err;
+    } else {
+        err = PFFAT_GetClusterSpecified(p_ffd, chain_index, mode, &cluster);
+        if (err != 0) return err;
+    }
+    if (cluster == 0xFFFFFFFF) {
+        *p_sector = 0xFFFFFFFF;
+        return 0;
+    }
+    *p_sector = p_vol->bpb.first_data_sector + ((cluster - 2) << p_vol->bpb.log2_sectors_per_cluster) +
+                (file_sector_index & (p_vol->bpb.sectors_per_cluster - 1));
+    return 0;
+}
+
 static inline s32 pffat_specify_cluster(PF_FFD* p_ffd, u32 chain_index, u32 may_allocate, u32* p_cluster) {
     u32 locate_start;
     u32 locate_end;

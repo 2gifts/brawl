@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <gm/gm_common.h>
+#include <ty/ty_seal_listmng.h>
+#include <ms/ms_message.h>
 
 extern "C" int exchangeMuSelchkindToMuCharKind__6muMenuFiii(int selchKind);
 extern "C" int getInfoMsgID__6muMenuFiii(int info);
@@ -223,6 +225,85 @@ void muPrizeWndTask::openWnd(int index) {
         g_sndSystem->stopBGM(0);
         g_sndSystem->playBGM(entry.unk4, 0, true);
     }
+}
+
+extern const char lbl_80456F38[]; // "Figure_dammy_Mat"
+
+void muPrizeWndTask::setWndFigurePrize(int index) {
+    u32 line;
+    u16 figId = prizeList[index].unk8_id;
+    muPrizeWndTask7TexLoadFv& figTex = unk234[index];
+    MuObject* figObj = unk40[2];
+    nw4r::g3d::ScnMdlExpand* group = unk54[0];
+    char texName[0x20];
+    static_cast<tyFigListDataManager*>(unk228)->getBilTexNameFigId(figId, texName);
+    figObj->changeMaterialTex(figObj->m_resMdl.GetResMat(lbl_80456F38).ref().m_id, texName, &figTex.unk4);
+    group->PushBack(unk40[1]->m_sceneModel, lbl_8059E100);
+    group->PushBack(figObj->m_sceneModel, lbl_8059E100);
+    nw4r::g3d::ResTex texture = static_cast<const nw4r::g3d::ResFile&>(figTex.unk4).GetResTex(texName);
+    Vec2f texSize;
+    texSize.m_x = 0.1f * (float)texture.ref().m_width;
+    texSize.m_y = 0.1f * (float)texture.ref().m_height;
+    tyFigListData* figData = static_cast<tyFigListDataManager*>(unk228)->getFigDataId(figId);
+    const float* placement = reinterpret_cast<const float*>(figData->unk50); // HYPOTHESIS: offset (x, y) then scale (x, y)
+    Vec2f scale(placement[2], placement[3]);
+    Vec3f rotate(scale.m_x * texSize.m_x, texSize.m_y * scale.m_y, 1.0f);
+    figObj->setRotate(&rotate);
+    Vec2f offset(placement[0], placement[1]);
+    Vec3f trans(offset.m_x, offset.m_y, 0.0f);
+    figObj->setTrans(&trans);
+    line = figData->unk14;
+    void* message = unk230;
+    int size;
+    u32 textLength;
+    char* text;
+    char buffer[0x400];
+    text = const_cast<char*>(unk5C->getMsgData(0x75, &size));
+    memcpy(buffer, text, size);
+    int pos = size;
+    Message::getPrintIndexData(message, line, &text, &textLength);
+    memcpy(buffer + pos, text, textLength);
+    pos += textLength;
+    text = const_cast<char*>(unk5C->getMsgData(0x76, &size));
+    memcpy(buffer + pos, text, size);
+    pos += size;
+    buffer[pos] = 0;
+    unk5C->printData(0, buffer, pos + 1);
+    unk40[0]->setFrameVisible(2.0f);
+}
+
+extern const char lbl_80456F4C[]; // "Seal_dammy_Mat"
+
+void muPrizeWndTask::setWndSealPrize(int index) {
+    u32 line;
+    u16 sealId = prizeList[index].unk8_id;
+    muPrizeWndTask7TexLoadFv& sealTex = unk2C4[index];
+    MuObject* sealObj = unk40[3];
+    nw4r::g3d::ScnMdlExpand* group = unk54[0];
+    sealObj->changeMaterialTex(lbl_80456F4C, 0, &sealTex.unk4);
+    group->PushBack(sealObj->m_sceneModel, lbl_8059E100);
+    nw4r::g3d::ResTex texture = static_cast<const nw4r::g3d::ResFile&>(sealTex.unk4).GetResTex(0);
+    Vec3f rotate(0.1f * (float)texture.ref().m_width, 0.1f * (float)texture.ref().m_height, 1.0f);
+    sealObj->setRotate(&rotate);
+    void* sealData = static_cast<tySealListDataManager*>(unk2B8)->getSealDataId(sealId);
+    line = static_cast<__typeof__(static_cast<tySealListDataManager*>(unk2B8)->unk0)>(sealData)->unkC;
+    void* message = unk2C0;
+    int size;
+    u32 textLength;
+    char* text;
+    char buffer[0x400];
+    text = const_cast<char*>(unk5C->getMsgData(0x77, &size));
+    memcpy(buffer, text, size);
+    int pos = size;
+    Message::getPrintIndexData(message, line, &text, &textLength);
+    memcpy(buffer + pos, text, textLength);
+    pos += textLength;
+    text = const_cast<char*>(unk5C->getMsgData(0x78, &size));
+    memcpy(buffer + pos, text, size);
+    pos += size;
+    buffer[pos] = 0;
+    unk5C->printData(0, buffer, pos + 1);
+    unk40[0]->setFrameVisible(1.0f);
 }
 
 // TODO: clean up, give variables real names

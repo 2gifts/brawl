@@ -443,7 +443,7 @@ getInstanceAt__140soInstancePoolSub<98soInstancePoolInfo<19ftKineticEnergyStop,1
 forEachHolderModuleAccesser<61soKineticUpdateEnergyHolderHelper<24ftSonicKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F61soKineticUpdateEnergyHolderHelper<24ftSonicKineticTransactor>P16soModuleAccesser_i = .text:0x0000EC9C; // type:function size:0x90
 forEachHolderModuleAccesser<61soKineticUpdateEnergyHolderHelper<24ftSonicKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F61soKineticUpdateEnergyHolderHelper<24ftSonicKineticTransactor>P16soModuleAccesser_i = .text:0x0000ED2C; // type:function size:0x8
 __ct__61soKineticUpdateEnergyHolderHelper<24ftSonicKineticTransactor>FRC61soKineticUpdateEnergyHolderHelper<24ftSonicKineticTransactor> = .text:0x0000ED34; // type:function size:0xC
-fn_123_ED40 = .text:0x0000ED40; // type:function size:0x64
+__sinit_\ft_sonic_cpp = .text:0x0000ED40; // type:function size:0x64
 __ct__26ftSonicExtendParamAccesserFv = .text:0x0000EDA4; // type:function size:0x48
 __ct__28ftClassInfoImpl<47,7ftSonic>Fv = .text:0x0000EDEC; // type:function size:0x58
 __dt__28ftClassInfoImpl<47,7ftSonic>Fv = .text:0x0000EE44; // type:function size:0x84

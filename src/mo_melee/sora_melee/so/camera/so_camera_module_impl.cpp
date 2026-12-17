@@ -3,6 +3,9 @@
 #include <so/so_heap_module.h>
 #include <so/so_module_accesser.h>
 #include <st/stage.h>
+#include <gf/gf_camera.h>
+#include <mt/mt_matrix.h>
+#include <so/model/so_model_module_impl.h>
 
 soCameraModuleImpl::soCameraModuleImpl(soModuleAccesser* acc, soArray<soCameraSubject>* subjects, soSet<soCameraRange>* rangeSet,
                                        soSet<soCameraClipSphere>* clipSet, soEventObserverRegistrationDesc* regDesc) :
@@ -914,6 +917,51 @@ extern "C" void fn_27_B3968(Work* __restrict work, const void* value, unsigned i
     FlagArray* flags = work->flags;
     getCameraRangeGlobalRect__15soCameraSubjectFP6Rect2D(flags->at(index), value);
 }
+}
+
+void getScalingFactor(Matrix* matrix, Vec3f* scale);
+
+// BYTES: the clip sphere as renderDebugClip reads it (the sora_melee view of the header keeps it opaque).
+struct soCameraClipSphereView {
+    int m_nodeId;
+    Vec3f m_offset;
+    float m_radius;
+};
+
+// Walks the clip spheres and works out each one's world center and scaled radius for the debug draw; the drawing itself
+// is gone from the retail build, which leaves the calculation.
+// TODO(wave10): 91%. The original orders the offset, center, scaling, sphere and matrix locals the other way round on the stack.
+void soCameraModuleImpl::renderDebugClip() {
+    if (m_cameraClipSphereSet != NULL && m_cameraClipSphereSet->m_elements != NULL && m_cameraClipSphereSet->m_size != 0) {
+        gfCameraManager::getManager();
+        for (u32 i = 0; i < m_cameraClipSphereSet->m_size; i++) {
+            soCameraClipSphereView* sphere = reinterpret_cast<soCameraClipSphereView*>(m_cameraClipSphereSet->m_elements) + i;
+            Vec3f offset(sphere->m_offset.m_x, sphere->m_offset.m_y, sphere->m_offset.m_z);
+            Vec3f center = m_moduleAccesser->getModelModule().getNodeGlobalPosition(sphere->m_nodeId, &offset, false, false);
+            float radius = sphere->m_radius;
+            nw4r::math::MTX34 nodeMtx; // BYTES: the original keeps the matrix without running Matrix's constructor
+            m_moduleAccesser->getModelModule().getNodeGlobalMtx(sphere->m_nodeId, reinterpret_cast<Matrix*>(&nodeMtx), false);
+            Vec3f scaling;
+            getScalingFactor(reinterpret_cast<Matrix*>(&nodeMtx), &scaling);
+            float lengthSquared = scaling.m_z * scaling.m_z + scaling.m_x * scaling.m_x + scaling.m_y * scaling.m_y;
+            // MATCH-ONLY: the length of the scaling vector expanded in place with the original fabs double temporary.
+            double absolute = __fabs(lengthSquared);
+            float magnitude = absolute;
+            float scale;
+            if (magnitude <= 1.17549435e-38f) {
+                scale = 0.0f;
+            } else {
+                scale = lengthSquared * rsqrtf(lengthSquared);
+            }
+            radius = radius * scale;
+            if (radius < 0.00001f) {
+                radius = 0.00001f;
+            }
+            gfCamera::ClipSphere clipSphere;
+            clipSphere.center = center;
+            clipSphere.radius = radius;
+        }
+    }
 }
 
 // TODO: clean up, give variables real names

@@ -11,10 +11,12 @@
 
 class soDamageModuleActor : public soDamageModuleImpl {
 public:
-    int unkAC;               // 0xAC: the constructor stores 0x18 here and at 0xB4
-    int unkB0;               // 0xB0
-    int unkB4;               // 0xB4
-    int unkB8;               // 0xB8
+    // HYPOTHESIS: two (attack attribute, reaction multiplier) pairs; getReactionMul scales the reaction of hits with that
+    // attribute. The constructor stores 0x18 (Attribute_Flinchless) into both attribute words.
+    u32 m_reactionMulAttribute0;  // 0xAC
+    float m_reactionMul0;         // 0xB0
+    u32 m_reactionMulAttribute1;  // 0xB4
+    float m_reactionMul1;         // 0xB8
     soDamageLog m_damageLog; // 0xBC
 
     soDamageModuleActor(soModuleAccesser* moduleAccesser, soArray<soDamage>* damageArray, void* effector, void* transactor, soEventObserverRegistrationDesc* registrationDesc);

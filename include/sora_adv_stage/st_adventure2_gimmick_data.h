@@ -52,14 +52,7 @@ struct grGimmickNewItemBlockData {
     u8 m_mdlIndex;           // 0x2C
     u8 m_collIndex;          // 0x2D
     u8 _2E[0x16];
-    union {
-        stTriggerData m_trigger; // 0x44
-        struct {
-            u16 m_triggerId;
-            u8 m_triggerFlag;
-            u8 m_keepKindByte;
-        };
-    };
+    stTriggerData m_trigger; // 0x44
 };
 
 struct grGimmickKingStatueData {
@@ -134,25 +127,20 @@ struct grGimmickAdventureWindData : public grGimmickWindData {
     float m_difficultySpeeds[15]; // 0x40
 };
 
+// HYPOTHESIS: the forced scroll path (its motion ratio replaced by the per-difficulty ratio) and, when m_7 is set,
+// a second path model for the rebirth position; the trigger starts the scroll.
 struct grGimmickCameraScroll {
-    u8 _0[4];
-    u8 _4[4];
-    stTriggerData m_endTrigger; // 0x8 HYPOTHESIS: set when the forced scroll ends
-    u8 _C[4];
-    float m_delay;              // 0x10 HYPOTHESIS: frames before the forced scroll starts
+    grGimmickMotionPathData m_motionPathData; // 0x0
+    stTriggerData m_endTrigger;               // 0x8 HYPOTHESIS: set when the forced scroll ends
+    stTriggerData m_trigger;                  // 0xC
+    float m_delay;                            // 0x10 HYPOTHESIS: frames before the forced scroll starts
+    float m_difficultyRatios[15];             // 0x14
 };
 
 struct grAdventureItemReactorData : public stGimmickAreaData {
     Vec2f m_pos;             // 0x28
     u8 _30[4];
-    union {
-        stTriggerData m_trigger; // 0x34
-        struct {
-            u16 m_triggerId;
-            u8 m_triggerFlag;
-            u8 m_keepKindByte;
-        };
-    };
+    stTriggerData m_trigger; // 0x34
 };
 
 struct grGimmickEffectData {
@@ -206,4 +194,18 @@ struct grGimmickBarrelCannnonStaticData {
 struct grGimmickBarrelCannnonPathData {
     u8 _0[0xCC];
     u8 m_mdlIndex; // 0xCC
+};
+
+// HYPOTHESIS: an area rectangle followed by the trigger; stTrigger::setAreaTrigger and setCameraTrigger read the area
+// part, the creators pass the trigger at 0x14 to stTriggerMng::createTrigger.
+struct grDefaultTrigger : public stSimpleAreaData {
+    stTriggerData m_trigger; // 0x14
+};
+
+// grGimmickItem, grGimmickFixedItem, grGimmickChangeSceneData, grGimmickCameraDemo and grGimmickLockZone are in
+// sora_adv_stage/st_trigger_actor.h.
+
+// HYPOTHESIS: a trigger turned valid when the listed triggers are (stTrigger::setPluralTrigger reads the rest).
+struct grAdventurePluralTriggerData {
+    stTriggerData m_trigger; // 0x0
 };

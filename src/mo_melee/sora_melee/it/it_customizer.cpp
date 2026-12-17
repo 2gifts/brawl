@@ -495,6 +495,52 @@ public:
     virtual bool onNotifyEventAnimCmd(BaseItem* item, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 };
 
+void itResetsanCustomizer::getFighterKind(int* kind1, const char** str1, const wchar_t** wstr1, int* kind2,
+                                          const char** str2, const wchar_t** wstr2) {
+    *kind1 = -1;
+    *kind2 = -1;
+    *str1 = NULL;
+    *str2 = NULL;
+    *wstr1 = NULL;
+    *wstr2 = NULL;
+    ftManager* manager = g_ftManager;
+    Fighter* fighters[4];
+    Fighter** cursor = fighters;
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
+        int entryId = manager->getEntryId(i);
+        if (manager->isValidEntryId(entryId)) {
+            Fighter* fighter = manager->getFighter(entryId, -1);
+            if (fighter != NULL) {
+                *cursor = fighter;
+                cursor++;
+                count++;
+            }
+        }
+    }
+    gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
+    if (count > 0 && mode != NULL) {
+        int pick = randi(count);
+        Fighter* fighter = fighters[pick];
+        *kind1 = fighter->getFtKind();
+        *str1 = manager->getFighterName(fighter->m_entryId);
+        const wchar_t* name = mode->m_playersInitData[manager->getPlayerNo(fighter->m_entryId)].m_name;
+        if (name[0] != 0) {
+            *wstr1 = name;
+        }
+        fighters[pick] = fighters[count - 1];
+        if (count - 1 > 0) {
+            fighter = fighters[randi(count - 1)];
+            *kind2 = fighter->getFtKind();
+            *str2 = manager->getFighterName(fighter->m_entryId);
+            name = mode->m_playersInitData[manager->getPlayerNo(fighter->m_entryId)].m_name;
+            if (name[0] != 0) {
+                *wstr2 = name;
+            }
+        }
+    }
+}
+
 itResetsanCustomizer::~itResetsanCustomizer() { }
 
 void itResetsanCustomizer::onReset(BaseItem* item) { item->m_moduleAccesser->getJostleModule().unk44(9); }

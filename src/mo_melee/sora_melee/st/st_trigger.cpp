@@ -1,8 +1,10 @@
 #define ST_TRIGGER_IMPL
 #include <sora_adv_stage/st_adventure2.h>
+#include <sora_adv_stage/st_adventure2_gimmick_data.h>
 #include <st/st_trigger.h>
 #include <ad/ad_keep_manager.h>
 #include <gm/gm_global.h>
+#include <mt/mt_ps_minmax.h>
 #include <st/stage.h>
 #include <string.h>
 #include <types.h>
@@ -242,6 +244,49 @@ void stTriggerMng::checkGimmickInfofromAreaID(u32 areaId, stTriggerGimmickInfo* 
     }
 }
 
+// HYPOTHESIS: the original compiler inlined createTrigger(AreaKind, stTriggerData*) into setTriggerFlag; this repeats its
+// body because our compiler keeps the member call.
+static inline stTrigger* createTriggerInline(stTriggerMng* manager, Gimmick::AreaKind gimmickKind,
+                                             stTriggerData* triggerData) {
+    stTrigger* trigger = NULL;
+    int triggerId = triggerData->m_triggerId;
+    if (triggerId != -1) {
+        trigger = manager->getAdvTriggerFromID(triggerId, triggerData->m_keepKind);
+    }
+    if (trigger == NULL) {
+        trigger = new (Heaps::StageInstance) stTrigger(gimmickKind);
+        trigger->m_id = triggerId;
+        trigger->m_keepKind = triggerData->m_keepKind;
+        utListNode* tail;
+        for (tail = manager->m_triggerList.getHead(); tail != NULL; tail = tail->m_next) {
+        }
+        manager->m_triggerList.addTail(trigger);
+    }
+    if (triggerId == 0 && !trigger->m_isLockValid) {
+        trigger->m_isValid = true;
+    }
+    return trigger;
+}
+
+void stTriggerMng::setTriggerFlag(stTriggerData* triggerData) {
+    if (triggerData->m_triggerId != 0) {
+        stTrigger* trigger = getAdvTriggerFromID(triggerData);
+        if (trigger == NULL) {
+            if (static_cast<u8>(triggerData->m_keepKind - 1) > 1) {
+                return;
+            }
+            trigger = createTriggerInline(this, Gimmick::Area_None, triggerData);
+        }
+        if (triggerData->m_isValid) {
+            if (!trigger->m_isLockValid) {
+                trigger->m_isValid = true;
+            }
+        } else if (!trigger->m_isLockValid) {
+            trigger->m_isValid = false;
+        }
+    }
+}
+
 bool stTriggerMng::getTriggerFlag(stTriggerData* triggerData, bool defaultFlag) {
     if (triggerData->m_triggerId != 0) {
         return getAdvTriggerFromID(triggerData->m_triggerId, triggerData->m_keepKind)->m_isValid;
@@ -322,6 +367,26 @@ int stTriggerMng::enemyCreateMessage(int kindId, void* desc, int index) {
         }
     }
     return 0;
+}
+
+// HYPOTHESIS: the enemy info carries the same (id, keep kind) pair as a stTriggerData; the original compares it with an
+// inline helper that takes the key by value.
+static inline bool isSameEnemyKey(stTriggerEnemyInfo* info, stTriggerData key) {
+    if (info->m_kindId == key.m_triggerId && info->unk7F == key.m_keepKind) {
+        return true;
+    }
+    return false;
+}
+
+stTriggerEnemyCreator* stTriggerMng::getEnemyGenerator(stTriggerData* key) {
+    for (u32 i = 0; i < m_enemyCreateNum; i++) {
+        if (m_enemyCreateList[i]->m_info != NULL) {
+            if (isSameEnemyKey(m_enemyCreateList[i]->m_info, *key)) {
+                return m_enemyCreateList[i];
+            }
+        }
+    }
+    return NULL;
 }
 
 void stTriggerMng::unValidItemCreate(int genId) {
@@ -645,6 +710,26 @@ void stTrigger::setTruckAreaTrigger(stSimpleAreaData* areaData) {
 
 void stTrigger::setFrameTrigger(float frame) {
     stObsTriggerFrameCB* cb = new (Heaps::StageInstance) stObsTriggerFrameCB(&m_isValid, frame);
+    if (m_obsTriggerCB != nullptr) {
+        delete m_obsTriggerCB;
+    }
+    m_obsTriggerCB = cb;
+}
+
+void stTrigger::setCameraTrigger(grDefaultTrigger* data) {
+    // HYPOTHESIS: the two corners are first copied into a Rect2D (second corner first), then ordered into the area.
+    Rect2D area;
+    Rect2D corners;
+    corners.m_left = data->m_pos2.m_x;
+    corners.m_right = data->m_pos2.m_y;
+    corners.m_up = data->m_pos1.m_x;
+    corners.m_down = data->m_pos1.m_y;
+    area.m_right = psMin(corners.m_down, corners.m_right);
+    area.m_down = psMax(corners.m_down, corners.m_right);
+    area.m_left = psMin(corners.m_up, corners.m_left);
+    area.m_up = psMax(corners.m_up, corners.m_left);
+    stObsTriggerCameraReactionCB* cb =
+        new (Heaps::StageInstance) stObsTriggerCameraReactionCB(&m_isValid, &area, static_cast<u8>(data->_1[0]));
     if (m_obsTriggerCB != nullptr) {
         delete m_obsTriggerCB;
     }

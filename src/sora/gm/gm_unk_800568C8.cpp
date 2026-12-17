@@ -274,6 +274,121 @@ bool checkTraining(int condition) {
     return satisfied;
 }
 
+// checkSystem (gm_hide_lib.o): whether the condition of a clear-get entry that depends on the system records is
+// satisfied (BGMs, play time, distance walked/swum, figures, seals, stages and fighter unlock flags).
+// TODO(wave10): instruction-exact; the rodata anchor offsets differ until the unit defines its local arrays instead of extern stand-ins.
+extern "C" int fn_8005925C(int condition) {
+    bool satisfied = false;
+    switch (condition) {
+    case 89:
+        if (gmCountHideBGMOpend() >= 50) satisfied = true;
+        break;
+    case 1:
+        if (gmCountHideBGMOpend() >= 75) satisfied = true;
+        break;
+    case 126:
+        if (gmCountHideBGMOpend() >= 102) satisfied = true;
+        break;
+    case 83:
+        if (*g_GameGlobal->getGlobalRecordWorkingTimeDatap() >= 36000) satisfied = true;
+        break;
+    case 107: {
+        u32 distance = 0;
+        for (int character = 0; character < 35; ++character) {
+            distance += g_GameGlobal->getGlobalRecordCharaNumDatap(character)->m_diagram.m_walkDistance;
+        }
+        if ((double)distance / 3.04788 >= 30000.0) satisfied = true;
+        break;
+    }
+    case 30: {
+        u32 distance = 0;
+        for (int character = 0; character < 35; ++character) {
+            distance += g_GameGlobal->getGlobalRecordCharaNumDatap(character)->m_diagram.m_swimDistance;
+        }
+        if ((double)distance / 3.04788 >= 300.0) satisfied = true;
+        break;
+    }
+    case 25: {
+        const int stages[10] = {0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2f, 0x31, 0x32, 0x30, 0x2e};
+        satisfied = true;
+        for (int index = 0; index < 10; ++index) {
+            if (!gmCheckSrStageKind((srStageKind)stages[index])) {
+                satisfied = false;
+                break;
+            }
+        }
+        break;
+    }
+    case 125:
+        if ((u32)gmGetKindCountFigureExist() >= 500) satisfied = true;
+        break;
+    case 100: {
+        const u16 figuresA[40] = {0x1, 0x3, 0x5, 0x7, 0x2f, 0x9, 0xb, 0xd, 0xf, 0x11, 0x13, 0x15, 0x17, 0x19, 0x1b, 0x1d, 0x1f, 0x21, 0x23, 0x25, 0x27, 0x29, 0x2b, 0x2d, 0x31, 0x3d, 0x3f, 0x43, 0x45, 0x47, 0x49, 0x4b, 0x4d, 0x4f, 0x53, 0x55, 0x57, 0x59, 0x5b, 0x41};
+        satisfied = true;
+        for (int index = 0; index < 40; ++index) {
+            if (!gmCheckExistFigure(figuresA[index])) {
+                satisfied = false;
+                break;
+            }
+        }
+        break;
+    }
+    case 59: {
+        const u16 figuresB[37] = {0x5d, 0x5e, 0x5f, 0x60, 0x72, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x25e, 0x6b, 0x6c, 0x6d, 0x25f, 0x6e, 0x6f, 0x70, 0x71, 0x73, 0x261, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x262, 0x274, 0x260, 0x7a, 0x7b};
+        satisfied = true;
+        for (int index = 0; index < 37; ++index) {
+            if (!gmCheckExistFigure(figuresB[index])) {
+                satisfied = false;
+                break;
+            }
+        }
+        break;
+    }
+    case 48:
+        if ((u32)gmGetKindCountSealExist() >= 200) satisfied = true;
+        break;
+    case 54:
+        if ((u32)gmGetKindCountSealExist() >= 500) satisfied = true;
+        break;
+    case 3: {
+        u32 maximum = gmGetSealMaxCount();
+        if ((u32)gmGetKindCountSealExist() >= maximum) satisfied = true;
+        break;
+    }
+    case 92: {
+        u32 opened = 0;
+        if ((*(u32*)g_GameGlobal->getHideEtcAppFlag() >> 6 & 1) == 1) ++opened;
+        if ((*(u32*)g_GameGlobal->getHideEtcAppFlag() >> 8 & 1) == 1) ++opened;
+        if ((*(u32*)g_GameGlobal->getHideEtcAppFlag() >> 10 & 1) == 1) ++opened;
+        if ((*(u32*)g_GameGlobal->getHideEtcAppFlag() >> 12 & 1) == 1) ++opened;
+        if ((*(u32*)g_GameGlobal->getHideEtcAppFlag() >> 14 & 1) == 1) ++opened;
+        if (opened >= 5) satisfied = true;
+        break;
+    }
+    case 64:
+        satisfied = true;
+        for (int fighter = 0; fighter < 14; ++fighter) {
+            int bit = fighter * 3 + 1;
+            u32* flags = g_GameGlobal->getCharaAppFlag();
+            if (!(flags[bit / 32] & (1 << (bit % 32)))) {
+                satisfied = false;
+                break;
+            }
+        }
+        break;
+    case 102:
+        if ((g_GameGlobal->getCharaAppFlag()[0] >> 31) == 1) satisfied = true;
+        break;
+    case 32:
+        if ((g_GameGlobal->getCharaAppFlag()[1] >> 5 & 1) == 1) satisfied = true;
+        break;
+    case 51:
+        if ((g_GameGlobal->getCharaAppFlag()[0] >> 28 & 1) == 1) satisfied = true;
+        break;
+    }
+    return satisfied;
+}
+
 bool checkInfo_advFigure(int condition) {
     bool satisfied = false;
     switch (condition) {
@@ -1353,6 +1468,544 @@ void gmCheckClearGetCondition() {
                 }
                 if (satisfied) {
                     setClearGetterOpen(index);
+                    opened = true;
+                }
+            }
+        }
+        if (!opened) {
+            break;
+        }
+    }
+}
+}
+
+namespace {
+// HYPOTHESIS: names. Opens the entries of the info list (InfoAppFlagData, two bits each) whose unlock condition is met: fighter and
+// stage unlock bits, melee counts, assist figures, the hide-menu flags, figure/seal/BGM counts. Like the clear-get pass, it repeats
+// up to three times while an entry opens, because opening one can satisfy another.
+extern "C" s32 fn_800596EC(s32 condition);
+extern "C" s32 fn_80059890(s32 condition);
+extern "C" s32 fn_80059C00(s32 condition);
+extern "C" s32 fn_80059F94(s32 condition);
+
+// TODO(wave10): 99%, the word-offset temporary of the flag test is numbered r27 instead of r21.
+void gmCheckInfoCondition() {
+    u32* infoFlags = (u32*)g_GameGlobal->getInfoAppFlag();
+    u32* charaFlags = g_GameGlobal->getCharaAppFlag();
+    u32* stageFlags = g_GameGlobal->getStageAppFlag();
+    u32 meleeCount = gmGetVsMeleeTotalCount();
+    for (int pass = 0; pass < 3; pass++) {
+        bool opened = false;
+        for (int index = 0; index < 128; index++) {
+            int bit = index * 2;
+            if (!(infoFlags[bit / 32] & (1 << (bit % 32)))) {
+                bool satisfied = false;
+                switch (index) {
+            case 0:
+                if ((charaFlags[0] >> 1 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 1:
+                if ((charaFlags[0] >> 4 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 2:
+                if ((charaFlags[0] >> 7 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 3:
+                if ((charaFlags[0] >> 10 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 4:
+                if ((charaFlags[0] >> 13 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 5:
+                if ((charaFlags[0] >> 16 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 6:
+                if ((charaFlags[0] >> 19 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 7:
+                if ((charaFlags[0] >> 22 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 8:
+                if ((charaFlags[0] >> 25 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 9:
+                if ((charaFlags[0] >> 28 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 10:
+                if ((charaFlags[0] >> 31) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 11:
+                if ((charaFlags[1] >> 2 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 12:
+                if ((charaFlags[1] >> 5 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 13:
+                if ((charaFlags[1] >> 8 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 14:
+                if ((stageFlags[0] >> 0 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 15:
+                if ((stageFlags[0] >> 1 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 16:
+                if ((stageFlags[0] >> 2 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 17:
+                if ((stageFlags[0] >> 3 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 18:
+                if ((stageFlags[0] >> 4 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 19:
+                if ((stageFlags[0] >> 5 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 20:
+                if ((stageFlags[0] >> 6 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 21:
+                if ((stageFlags[0] >> 7 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 22:
+                if ((stageFlags[0] >> 8 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 23:
+                if ((stageFlags[0] >> 9 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 24:
+                if ((stageFlags[0] >> 10 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 25:
+                if ((stageFlags[0] >> 11 & 1) == 1) {
+                    satisfied = true;
+                }
+                break;
+            case 26:
+            case 98:
+                satisfied = true;
+                for (int fighter = 0; fighter < 14; ++fighter) {
+                    int bit = fighter * 3 + 1;
+                    u32* flags = g_GameGlobal->getCharaAppFlag();
+                    if (!(flags[bit / 32] & (1 << (bit % 32)))) {
+                        satisfied = false;
+                        break;
+                    }
+                }
+                if (satisfied == true) {
+                    g_GameGlobal->unlockHideMenuAllstar();
+                }
+                break;
+            case 27: {
+                bool bossBeaten = false;
+                bool classicCleared = false;
+                if (g_GameGlobal->m_record->m_unk804_31) {
+                    gmSetBGMIDUseEnable(0x2713);
+                    gmSetBGMIDUseEnable(0x2825);
+                    gmSetBGMIDUseEnable(0x2822);
+                    gmSetBGMIDUseEnable(0x282c);
+                    gmSetBGMIDUseEnable(0x282d);
+                    bossBeaten = true;
+                }
+                for (int character = 0; character < 35; ++character) {
+                    if (g_GameGlobal->getGlobalRecordCharaNumDatap(character)->unk9C_b10) {
+                        classicCleared = true;
+                        break;
+                    }
+                }
+                if (bossBeaten == true && classicCleared == true) {
+                    satisfied = true;
+                    g_GameGlobal->unlockHideMenuBossBattle();
+                    gmSetBGMIDUseEnable(0x270a);
+                }
+                break;
+            }
+            case 29:
+            case 99:
+                satisfied = true;
+                for (int stage = 0; stage < 12; ++stage) {
+                    u32* flags = g_GameGlobal->getStageAppFlag();
+                    if (!(flags[stage / 32] & (1 << (stage % 32)))) {
+                        satisfied = false;
+                        break;
+                    }
+                }
+                if (index == 29 && satisfied == true) {
+                    if (g_GameGlobal->checkHideMenuAdditionalRule() == true) {
+                        g_GameGlobal->unlockHideMenuRandomStageSW();
+                    } else {
+                        satisfied = false;
+                    }
+                }
+                break;
+            case 28:
+                if (*g_GameGlobal->getGlobalRecordKillTotalCountDatap() >= 200) {
+                    g_GameGlobal->unlockHideMenuAdditionalRule();
+                    satisfied = true;
+                }
+                break;
+            case 33:
+                if (meleeCount >= 100) {
+                    satisfied = true;
+                    *g_GameGlobal->getAssistAppFlag() |= 1;
+                }
+                break;
+            case 34:
+                if (meleeCount >= 200) {
+                    satisfied = true;
+                    *g_GameGlobal->getAssistAppFlag() |= 2;
+                }
+                break;
+            case 35:
+                if (meleeCount >= 300) {
+                    satisfied = true;
+                    *g_GameGlobal->getAssistAppFlag() |= 4;
+                }
+                break;
+            case 36:
+                if (gmCountHideBGMOpend() >= 25) {
+                    satisfied = true;
+                    *g_GameGlobal->getAssistAppFlag() |= 8;
+                }
+                break;
+            case 37:
+                if ((g_GameGlobal->getCharaAppFlag()[0] >> 19 & 1) == 1) {
+                    satisfied = true;
+                    *g_GameGlobal->getAssistAppFlag() |= 16;
+                }
+                break;
+            case 38:
+                if ((g_GameGlobal->getCharaAppFlag()[0] >> 31) == 1) {
+                    satisfied = true;
+                    *g_GameGlobal->getAssistAppFlag() |= 32;
+                }
+                break;
+            case 109:
+                if (meleeCount >= 100) {
+                    satisfied = true;
+                }
+                break;
+            case 110:
+                if (meleeCount >= 1000) {
+                    satisfied = true;
+                }
+                break;
+            case 111:
+                if (meleeCount >= 10000) {
+                    satisfied = true;
+                }
+                break;
+            case 112:
+                if (meleeCount >= 50000) {
+                    satisfied = true;
+                }
+                break;
+            case 113:
+                if (meleeCount >= 100000) {
+                    satisfied = true;
+                }
+                break;
+            case 114:
+                if (meleeCount >= 1000000) {
+                    satisfied = true;
+                }
+                break;
+            case 116:
+                if (meleeCount >= 4999) {
+                    satisfied = true;
+                }
+                break;
+            case 39:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x1) {
+                    satisfied = true;
+                }
+                break;
+            case 40:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x4) {
+                    satisfied = true;
+                }
+                break;
+            case 41:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x10) {
+                    satisfied = true;
+                }
+                break;
+            case 46:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x40) {
+                    satisfied = true;
+                }
+                break;
+            case 45:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x100) {
+                    satisfied = true;
+                }
+                break;
+            case 42:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x400) {
+                    satisfied = true;
+                }
+                break;
+            case 44:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x1000) {
+                    satisfied = true;
+                }
+                break;
+            case 43:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x4000) {
+                    satisfied = true;
+                }
+                break;
+            case 106: {
+                int opened = 0;
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x40) ++opened;
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x100) ++opened;
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x400) ++opened;
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x1000) ++opened;
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x4000) ++opened;
+                if (opened >= 5) {
+                    satisfied = true;
+                }
+                break;
+            }
+            case 47:
+            case 48:
+            case 50:
+            case 51:
+            case 52:
+            case 53:
+            case 54:
+            case 55:
+            case 56:
+            case 57:
+            case 107:
+                if (fn_800596EC(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 60:
+                if ((u32)gmGetKindCountFigureExist() >= 100) {
+                    satisfied = true;
+                }
+                break;
+            case 61:
+                if ((u32)gmGetKindCountFigureExist() >= 200) {
+                    satisfied = true;
+                }
+                break;
+            case 62:
+                if ((u32)gmGetKindCountFigureExist() >= 300) {
+                    satisfied = true;
+                }
+                break;
+            case 63:
+                if ((u32)gmGetKindCountFigureExist() >= 400) {
+                    satisfied = true;
+                }
+                break;
+            case 64:
+                if ((u32)gmGetKindCountFigureExist() >= 500) {
+                    satisfied = true;
+                }
+                break;
+            case 65:
+                if ((u32)gmGetKindCountSealExist() >= 100) {
+                    satisfied = true;
+                }
+                break;
+            case 66:
+                if ((u32)gmGetKindCountSealExist() >= 200) {
+                    satisfied = true;
+                }
+                break;
+            case 67:
+                if ((u32)gmGetKindCountSealExist() >= 300) {
+                    satisfied = true;
+                }
+                break;
+            case 68:
+                if ((u32)gmGetKindCountSealExist() >= 400) {
+                    satisfied = true;
+                }
+                break;
+            case 69:
+                if ((u32)gmGetKindCountSealExist() >= 500) {
+                    satisfied = true;
+                }
+                break;
+            case 70:
+                if ((u32)gmGetKindCountSealExist() >= 600) {
+                    satisfied = true;
+                }
+                break;
+            case 75:
+            case 76:
+            case 78:
+            case 79:
+            case 80:
+            case 81:
+            case 82:
+            case 83:
+            case 84:
+            case 85:
+            case 86:
+            case 87:
+            case 88:
+            case 89:
+            case 90:
+            case 92:
+            case 93:
+            case 94:
+            case 95:
+            case 96:
+            case 97:
+                if (fn_80059890(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 58:
+            case 59:
+                if (checkInfo_advFigure(index) == 1U) {
+                    satisfied = true;
+                }
+                break;
+            case 101:
+                satisfied = true;
+                for (int slot = 0; slot < 6; ++slot) {
+                    u32* flags = g_GameGlobal->getAssistAppFlag();
+                    if (!(flags[slot / 32] & (1 << (slot % 32)))) {
+                        satisfied = false;
+                        break;
+                    }
+                }
+                break;
+            case 102: {
+                u32 maximum = gmGetFigMaxCount();
+                if ((u32)gmGetKindCountFigureExist() >= maximum) {
+                    satisfied = true;
+                }
+                break;
+            }
+            case 103: {
+                u32 maximum = gmGetSealMaxCount();
+                if ((u32)gmGetKindCountSealExist() >= maximum) {
+                    satisfied = true;
+                }
+                break;
+            }
+            case 104:
+                if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x1) {
+                    if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x4) {
+                        if (*(u32*)g_GameGlobal->getHideEtcAppFlag() & 0x10) {
+                            satisfied = true;
+                        }
+                    }
+                }
+                break;
+            case 72:
+                if (gmCountBGMOpend() >= 150) {
+                    satisfied = true;
+                }
+                break;
+            case 73:
+                if (gmCountBGMOpend() >= 200) {
+                    satisfied = true;
+                }
+                break;
+            case 74:
+                if (gmCountBGMOpend() >= 250) {
+                    satisfied = true;
+                }
+                break;
+            case 105:
+                if (gmCountBGMOpend() >= 258) {
+                    satisfied = true;
+                }
+                break;
+            case 108:
+                if (g_GameGlobal->m_record->m_unk804_31) {
+                    satisfied = true;
+                    for (int fighter = 0; fighter < 14; ++fighter) {
+                        int bit = fighter * 3 + 1;
+                        u32* flags = g_GameGlobal->getCharaAppFlag();
+                        if (!(flags[bit / 32] & (1 << (bit % 32)))) {
+                            satisfied = false;
+                            break;
+                        }
+                    }
+                }
+                break;
+            case 117:
+            case 118:
+            case 119:
+            case 120:
+            case 121:
+            case 122:
+            case 123:
+                if (fn_80059C00(index)) {
+                    satisfied = true;
+                }
+                break;
+            case 124:
+            case 125:
+            case 126:
+            case 127:
+                if (fn_80059F94(index)) {
+                    satisfied = true;
+                }
+                break;
+                }
+                if (satisfied) {
+                    infoFlags[bit / 32] |= 1 << (bit % 32);
                     opened = true;
                 }
             }

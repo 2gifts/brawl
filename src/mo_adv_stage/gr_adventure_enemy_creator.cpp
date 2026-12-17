@@ -63,7 +63,7 @@ extern "C" {
 extern stTriggerMng* g_stTriggerMng;
 bool getTriggerFlag__12stTriggerMngFP13stTriggerDatab(stTriggerMng*, stTriggerData*, bool);
 void setFrame__19grGimmickMotionPathFf(void*, float);
-void* fn_27_2332C0(stTriggerMng*, void*);
+void* getEnemyGenerator__12stTriggerMngFP13stTriggerData(stTriggerMng*, void*);
 
 void fn_40_36630(void* self) {
     char* s = (char*)self;
@@ -81,7 +81,7 @@ void fn_40_36630(void* self) {
         setFrame__19grGimmickMotionPathFf(*(void**)(s + 0xCC), (float)*(unsigned int*)(*(char**)(s + 0xCC) + 0x160));
         ((Obj*)*(void**)(s + 0xCC))->restart();
     }
-    *(void**)(s + 0x174) = fn_27_2332C0(g_stTriggerMng, *(char**)(s + 0x160) + 0xA0);
+    *(void**)(s + 0x174) = getEnemyGenerator__12stTriggerMngFP13stTriggerData(g_stTriggerMng, *(char**)(s + 0x160) + 0xA0);
 }
 }
 }

@@ -34,6 +34,14 @@
 #include <so/status/so_status_module_impl.h>
 #include <gf/gf_task_scheduler.h>
 #include <memory.h>
+#include <gf/gf_camera.h>
+#include <cm/cm_camera_controller.h>
+#include <cm/cm_controller_ai.h>
+#include <gm/gm_global.h>
+#include <so/motion/so_motion_change_param.h>
+#include <so/motion/so_motion_module_impl.h>
+#include <so/effect/so_effect_module_impl.h>
+#include <so/link/so_link_module_impl.h>
 
 // BYTES: the empty base destructors that sora_melee always expands (they have no out-of-line copy there).
 inline soTeam::~soTeam() { }
@@ -59,6 +67,70 @@ wnSnakeRgb6Sight::wnSnakeRgb6Sight(s32 articleId, const wnArticleBuildInfo& info
 #define WN_ZELDA_BUILDER_CTOR_WEAK
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSnakeRgb6SightModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+
+// The grenade launcher sight takes the scene's first camera when a widescreen player aims: the sight model shows
+// an other-animation layer.
+// TODO(wave10): 87%. The original also keeps six dead stack stores of the first camera viewport floats (frame 0x120), which shift the register allocation.
+void wnSnakeRgb6Sight::activate(int founderTaskId, int finalResourceId, int team) {
+    wnActivateDesc desc(founderTaskId, finalResourceId, finalResourceId, finalResourceId, -1, -1, 0, 0, Vec3f(0.0f, 0.0f, 0.0f), 0.0f,
+                        team, 0, 0, 0x80, 0, 0x35F, 0);
+    desc.flagsHigh = 1;
+    desc.flagsMidHigh = 0;
+    desc.flagsMidLow = 1;
+    desc.flagsLow = 0;
+    desc.unk4DHigh = 0;
+    desc.unk38 = 7;
+    Weapon::activate(&desc);
+    m_moduleAccesser->getModelModule().setScaleZ(1.0f);
+    m_moduleAccesser->getEffectModule().ignoreScaleZ(true);
+    m_moduleAccesser->getLinkModule().setAttribute(3, static_cast<soLinkConnection::Attribute>(4), true);
+    gfCameraManager* cameraManager = gfCameraManager::getManager() != NULL ? gfCameraManager::getManager() : NULL;
+    if (cameraManager != NULL) {
+        soMotionChangeParam motion;
+        motion.m_kind = 0;
+        motion.m_frame = 0.0f;
+        motion.m_rate = 1.0f;
+        motion._12 = 0;
+        motion._13 = 0;
+        motion._14 = 0;
+        motion._15 = 0;
+        m_moduleAccesser->getMotionModule().changeMotion(&motion);
+        if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen == true) {
+            m_moduleAccesser->getMotionModule().addOtherAnim(1, 1, false, 0.0f, 1.0f);
+            m_moduleAccesser->getMotionModule().setOtherAnimRate(1, 0.0f);
+            m_moduleAccesser->getMotionModule().setOtherAnimFrame(1.0f, 1);
+        }
+    }
+}
+
+// Places the sight on screen: the aim point (work floats 0x11000001/0x11000002, relative to the camera target) is
+// projected through the scene camera and the screen offset from the viewport centre scaled into the sight's
+// model space.
+// HYPOTHESIS: node 2 is the sight's cursor node; 0.125 and 0.113 the screen-to-model scales.
+void wnSnakeRgb6Sight::processFixPosition() {
+    Weapon::processFixPosition();
+    if (g_cmAIController == NULL) {
+        return;
+    }
+    gfCamera* camera = CameraController::getInstance()->getCameraInternal();
+    if (camera == NULL) {
+        return;
+    }
+    float viewport[6] = {camera->m_viewportX,      camera->m_viewportY,    camera->m_viewportWidth,
+                         camera->m_viewportHeight, camera->m_viewportNear, camera->m_viewportFar};
+    Vec3f aim(m_moduleAccesser->getWorkManageModule().getFloat(0x11000001),
+              m_moduleAccesser->getWorkManageModule().getFloat(0x11000002), 0.0f);
+    Vec3f target(0.0f, 0.0f, 0.0f);
+    target.m_x = camera->m_targetPos.m_x;
+    target.m_y = camera->m_targetPos.m_y;
+    target.m_z = camera->m_targetPos.m_z;
+    Vec3fAdd(&aim, &aim, &target);
+    Vec2f screen(0.0f, 0.0f);
+    camera->calcProjection3Dto2D(&aim, &screen);
+    screen.m_x = 0.125f * (screen.m_x - viewport[2] * 0.5f);
+    screen.m_y = 0.113f * -(screen.m_y - viewport[3] * 0.5f);
+    m_moduleAccesser->getModelModule().setNodeTranslate(2, &Vec3f(screen.m_x, screen.m_y, 0.0f));
+}
 
 void wnSnakeRgb6Sight::renderDebug() {
     StageObject::renderDebug();

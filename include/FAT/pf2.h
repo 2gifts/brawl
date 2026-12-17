@@ -98,8 +98,8 @@ s32 PFCACHE_FlushDataCacheSpecific(PF2_VOLUME* p_vol, void* signature);
 int PFDIR_mkdir(PF_STR* p_path);
 s32 PFENT_findEntryPos(PF_FFD* p_ffd, PF2_DIR_ENT* p_ent, u32 index, PF2_STR* pattern, u8 attr_required, u8 attr_unwanted, u32* p_lpos, u32* p_ppos);
 s32 PFENT_allocateEntryPos(PF2_DIR_ENT* p_ent, u8 num_entries, PF_FFD* p_ffd, u32* p_next_chain, PF2_STR* p_filename, u32* p_pos);
-int fn_803DE800(PF2_ENT_ITER* iter, PF2_DIR_ENT* ent, PF2_VOLUME* vol, PF2_STR* path, u32 wildcard, u32 no_look_last_token);
-u32 fn_803E12B4(PF_FFD* p_ffd, u32 index, u32 mode, u32 size, u32* p_cluster);  // PFFAT_GetClusterInChain
+int fn_803DE800(PF2_ENT_ITER* iter, PF2_DIR_ENT* ent, PF2_VOLUME* vol, PF_STR* path, u32 wildcard, u32 no_look_last_token);
+s32 PFFAT_GetSector(PF_FFD* p_ffd, u32 file_sector_index, u32 mode, u32 size, u32* p_sector);  // was fn_803E12B4
 u32 PFFAT_GetSectorSpecified(PF_FFD* p_ffd, u32 index, u32 may_allocate, u32* p_cluster);
 int PFFAT_GetSectorAllocated(PF_FFD* p_ffd, u32 index, u32 size, u32* p_cluster);
 void PFFAT_InitHint(PF_FAT_HINT* p_hint);
@@ -127,7 +127,7 @@ int PFFILE_fclose(PF2_FILE* file);
 int fn_803E5A50(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_read);   // PFFILE_fread
 int fn_803E5B8C(void* buf, u32 size, u32 count, PF2_FILE* file, u32* count_written);  // PFFILE_fwrite
 int PFFILE_fseek(PF2_FILE* file, s32 offset, s32 origin);
-int fn_803E5F58(PF2_STR* path, PF2_STR* dir_path, PF2_STR* filename, u32 wildcard);  // PFPATH_DoSplitPath
+int fn_803E5F58(PF_STR* path, PF_STR* dir_path, PF_STR* filename, u32 wildcard);  // PFPATH_DoSplitPath
 int fn_803EA188(void);                                       // PFVOL_errnum
 int fn_803EA198(s8 drv_char);                                // PFVOL_format
 int fn_803EA788(s8 drv_char);                                // PFVOL_detach
@@ -181,9 +181,9 @@ s32 PFENT_GetRootDir(PF2_VOLUME* p_vol, PF2_DIR_ENT* p_ent);
 s32 PFENT_ITER_IteratorInitialize(PF2_ENT_ITER* p_iter, u32 index_start_from);
 s32 PFENT_RecalcEntryIterator(PF2_ENT_ITER* p_iter, u32 may_allocate);
 s32 PFENT_MakeRootDir(PF2_VOLUME* p_vol);
-s32 PFENT_ITER_FindEntry(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, PF_STR* p_path, u32 wildcard, u32 no_look_last_token, u32* p_pos);
-s32 PFENT_ITER_DoFindEntry(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, PF_STR* p_path, u32 wildcard, u32 no_look_last_token, u32* p_pos);
-int PFSTR_StrNCmp(PF_STR* p_str, const s8* s, u32 a, u32 b, u32 c);
+s32 PFENT_ITER_FindEntry(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, PF_STR* p_path, u8 wildcard, u8 no_look_last_token, u32* p_pos);
+s32 PFENT_ITER_DoFindEntry(PF2_ENT_ITER* p_iter, PF2_DIR_ENT* p_ent, PF_STR* p_path, u8 attr_required, u8 attr_unwanted, u32* p_is_found);
+s32 PFSTR_StrNCmp(PF_STR* p_str, const s8* s, u32 target, s16 offset, u16 num);
 s32 PFVOL_GetCurrentDir(PF2_VOLUME* p_vol, PF2_DIR_ENT* p_ent);
 s32 PFFAT_MakeRootDir(PF2_VOLUME* p_vol);
 s32 PFCACHE_AllocateDataPage(PF_VOLUME* p_vol, u32 sector, PF_CACHE_PAGE** pp_page, u32* p_is_hit);

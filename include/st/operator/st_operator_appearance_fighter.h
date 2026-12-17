@@ -13,12 +13,17 @@ public:
     Vec3f unk5C;
     float unk68;
     float unk6C;
-    char _70[4];
+    float unk70; // HYPOTHESIS: the camera distance the stage parameters give (startAppearance copies it to the camera)
     void* unk74[7];
     void* unk90;
     u8 unk94;
     u8 unk95;
-    char _96[0x188 - 0x96];
+    char _96[0x128 - 0x96];
+    Vec3f m_startPos[4]; // 0x128: HYPOTHESIS: the stage start position of each entered fighter (startAppearance)
+    Vec3f unk158;        // HYPOTHESIS: camera target of the appearance shot
+    Vec3f unk164;        // HYPOTHESIS: camera position of the appearance shot
+    char _170[0xC];
+    Vec3f unk17C;       // HYPOTHESIS: the middle of the fighters' start positions
     float unk188;
     char _18C[4];
     u32 unk190;

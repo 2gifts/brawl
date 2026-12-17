@@ -335,7 +335,7 @@ struct Player {
     u8 state;
     u8 playerId;
     u8 playerNo;
-    u8 stock;
+    s8 stock;
     u8 colorFile;
     u8 color;
     u8 controller;
@@ -354,7 +354,9 @@ struct Mode {
     u8 flagTop : 3;
     u8 count : 3;
     u8 flagLow : 2;
-    u8 padA[0x5E];
+    u8 flagsA_high : 7;
+    u8 flagsA_low : 1;
+    u8 padB[0x5D];
     int selection;
     int other;
     u8 pad70[0x28];
@@ -462,6 +464,71 @@ void fn_1_39F9C(Scene* self) {
     mode->selection = self->selection;
     mode->other = self->other;
     mode->count = 2;
+}
+
+// Sets up the four player slots from the wifi room (the practice room: every player is taken as it is).
+void fn_1_3A1A8(Scene*) {
+    u32 color;
+    Mode* mode = g_GameGlobal->mode;
+    Mode* cursor;
+    u8* nameIndex;
+    u16* name;
+    Flags* flags;
+    Wifi* wifi = g_muWifiInterfaceTask;
+    int i = 0;
+    int tmp;
+
+    cursor = mode;
+    nameIndex = &mode->players[0].nameIndex;
+    name = mode->players[0].name;
+    flags = &mode->players[0].flags;
+
+    do {
+        cursor->players[0].state = getAssignedPlayerKind__19muWifiInterfaceTaskFi(wifi, i);
+        if (cursor->players[0].state == 0) {
+            cursor->players[0].character = fn_800CB4AC(wifi, i);
+            cursor->players[0].team = 0;
+            color = fn_800CB568(wifi, i);
+            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(cursor->players[0].character);
+            int file;
+
+            if (kind == 0x28) {
+                file = 0;
+            } else {
+                file = getFighterColorFileNo__6muMenuFii(kind, color);
+            }
+
+            cursor->players[0].colorFile = file;
+            cursor->players[0].color = fn_800CB568(wifi, i);
+            cursor->players[0].playerId = fn_800CB8F0(wifi, i);
+            cursor->players[0].startPoint = i;
+            cursor->players[0].controller = getAssignedPlayerContNum__19muWifiInterfaceTaskFi(wifi, i);
+            cursor->players[0].stock = -1;
+            getLocalPlayersOnamae__19muWifiInterfaceTaskFiPwPUc(wifi, fn_800CB8F0(wifi, i), name, nameIndex);
+
+            if (cursor->players[0].name[0] == 0) {
+                int index = getPlayerArea__19muWifiInterfaceTaskFiPUc(wifi, fn_800CB8F0(wifi, i), &tmp);
+                getAIDName__19muWifiInterfaceTaskFUlPw(wifi, (u8)index, name);
+            }
+
+            if (cursor->players[0].name[0] == 0) {
+                flags->enabled = 0;
+            } else {
+                flags->enabled = 1;
+            }
+        } else {
+            cursor->players[0].startPoint = 0;
+        }
+
+        i++;
+        cursor = (Mode*)((u8*)cursor + sizeof(Player));
+        nameIndex += sizeof(Player);
+        name = (u16*)((u8*)name + sizeof(Player));
+        flags = (Flags*)((u8*)flags + sizeof(Player));
+    } while (i < 4);
+
+    mode->flagsA_low = 0;
+    mode->count = 3;
 }
 }
 }

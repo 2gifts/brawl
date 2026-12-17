@@ -6,9 +6,28 @@
 class adSealInfoResult;
 
 // HYPOTHESIS: per-step flag record; the step id comes first, the rest is unknown.
+// HYPOTHESIS: one saved state record of a step (stAdventure2::entryGimmick): a kind (0x30 for grounds), the
+// object index and two words handed to Ground::setInitializeInfo.
+struct adKeepStepFlagEntry {
+    struct Value {
+        u32 m_0;
+        u32 m_4;
+    };
+    s32 m_kind;     // 0x0
+    u32 m_index;    // 0x4
+    Value m_value;  // 0x8
+};
+
 struct adKeepStepFlag {
     u32 m_stepId;
-    u8 unk4[0x104];
+    union {
+        u8 unk4[0x104];
+        struct {
+            u16 m_entryNum;                      // 0x4
+            u8 _6[2];
+            adKeepStepFlagEntry m_entries[0x10]; // 0x8
+        };
+    };
 };
 static_assert(sizeof(adKeepStepFlag) == 0x108, "Class is the wrong size!");
 

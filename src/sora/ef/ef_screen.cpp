@@ -7,6 +7,9 @@
 #include <ef/ef_screen.h>
 #include <ef/ef_screen_handle.h>
 #include <sr/sr_common.h>
+#include <mt/mt_ps_minmax.h>
+#include <nw4r/math/math_arithmetic.h>
+#include <revolution/OS/OSFastCast.h>
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
 efScreen* g_efScreen = 0;
@@ -222,15 +225,16 @@ public:
 };
 struct Group { unsigned char count; signed char slots[16]; };
 struct Data {
-    unsigned char flag;
+    unsigned char flag : 8;
     char pad[3];
     float duration;
     float time;
-    char pad2[8];
+    Color start; // HYPOTHESIS: fills fade the drawn color from start to target (fn_8005DA68)
+    Color target;
     Color color;
 };
 struct Entry {
-    unsigned char unk0; unsigned char active : 8; unsigned char unk2, group, unk4, type;
+    unsigned char unk0; unsigned char active : 8; unsigned char unk2 : 8; unsigned char group, unk4, type;
     char pad[2];
     Data data;
 };
@@ -244,6 +248,37 @@ struct Self {
 extern "C" void fn_8005DA68(Self*, Data*);
 extern "C" void fn_8005DE38(Self*, unsigned char, int);
 extern "C" float lbl_805A1918;
+
+// HYPOTHESIS: an fsel clamp like the other units' (st_mansion's mansionClamp).
+static inline float colorClamp(float value, float lo, float hi) {
+    value = nw4r::math::FSelect(value - lo, value, lo);
+    return nw4r::math::FSelect(value - hi, hi, value);
+}
+
+// Sets the drawn color of a fill to its fade from start to target at time / duration.
+extern "C" void fn_8005DA68(Self* self, Data* data) {
+    Color color;
+    float duration = data->duration;
+    float time = data->time;
+    if (duration > 0.0f) {
+        float rate = psMin(time / duration, 1.0f);
+        float r = data->start.r + rate * (data->target.r - data->start.r);
+        float g = data->start.g + rate * (data->target.g - data->start.g);
+        float b = data->start.b + rate * (data->target.b - data->start.b);
+        float a = data->start.a + rate * (data->target.a - data->start.a);
+        r = colorClamp(r, 0.0f, 255.0f);
+        g = colorClamp(g, 0.0f, 255.0f);
+        b = colorClamp(b, 0.0f, 255.0f);
+        a = colorClamp(a, 0.0f, 255.0f);
+        OSf32tou8(&r, &color.r);
+        OSf32tou8(&g, &color.g);
+        OSf32tou8(&b, &color.b);
+        OSf32tou8(&a, &color.a);
+    } else {
+        color = data->target;
+    }
+    data->color = color;
+}
 
 // TODO: clean up, give variables real names
 extern "C" void fn_8005D7D8(Self* self, float delta) {
@@ -352,6 +387,64 @@ extern "C" void reset__8efScreenFv(Screen* self) {
         self->entries[i].b6 = 0;
     }
 }
+}
+
+// Starts a fill of the layer that fades in to the color over frames; returns the slot handle in the top byte (-1 when
+// every slot is busy). The layer's camera controller is told the color when this is the layer's first fill.
+int efScreen::requestFill(float frames, int layer, int priority, GXColor* color) {
+    using namespace jj_8005D7D8;
+    Self* self = reinterpret_cast<Self*>(this);
+    const Color* fillColor = reinterpret_cast<const Color*>(color);
+    Entry* found = NULL;
+    Entry* entry = self->entries;
+    for (int i = 0; i < 10; entry++, i++) {
+        if (entry->active == 0) {
+            entry->group = layer;
+            Group* entryGroup = &self->groups[layer];
+            for (int j = 0; j < 16; j++) {
+                if (entryGroup->slots[j] == -1) {
+                    entryGroup->slots[j] = i;
+                    entryGroup->count++;
+                    break;
+                }
+            }
+            found = entry;
+            break;
+        }
+    }
+    int index = -1;
+    if (found != NULL) {
+        index = found - self->entries;
+        found->type = 2;
+        found->unk2 = 0;
+        found->active = 1;
+        found->unk4 = priority;
+        Data* data = &found->data;
+        data->flag = 0;
+        data->time = 0.0f;
+        data->duration = frames;
+        data->start = *fillColor;
+        data->color = *fillColor;
+        data->start.a = 0;
+        data->target = *fillColor;
+        s8 slotId = index;
+        Group* fillGroup = &self->groups[layer];
+        for (int j = 0; j < 16; j++) {
+            if (fillGroup->slots[j] == -1) {
+                fillGroup->slots[j] = slotId;
+                fillGroup->count++;
+                break;
+            }
+        }
+        u8 group = found->group;
+        if (self->counts[group] == 0 && self->controller != NULL && group == self->controller->id) {
+            self->controller->slot0(0, data->color);
+        }
+        self->counts[group]++;
+        fn_8005DA68(self, data);
+    }
+    // BYTES: the one-byte efScreenHandle is returned in the top byte of r3 (callers shift it down, see st_croll).
+    return index << 24;
 }
 
 // TODO: clean up, give variables real names

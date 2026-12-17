@@ -1,4 +1,5 @@
 #define GR_YAKUMONO_UNIT
+#define SO_COLLISION_ATTACK_DATA_SETOFF_BITS
 #define SO_DAMAGE_USER_DTOR
 #define YK_STAGE_INLINE
 #define SO_COLLISION_GROUP_ALIGNED
@@ -196,6 +197,49 @@ void grYakumono::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) { }
 
 void grYakumono::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grGimmick::startup(data, unk1, layerType);
+}
+
+s8 grYakumono::getPlayerNumber(int* unk1) {
+    int taskId = *unk1;
+    ftManager* manager = ftManager::getInstance();
+    int entryId = manager->getEntryIdFromTaskId(taskId, NULL);
+    if (entryId == -1) {
+        return -1;
+    }
+    int playerNo = manager->getPlayerNo(entryId);
+    s8 result = -1;
+    if (playerNo < 4) {
+        result = playerNo;
+    }
+    return result;
+}
+
+bool grYakumono::isSubFighter(int* unk1) {
+    ftManager* manager = ftManager::getInstance();
+    int entryId = manager->getEntryIdFromTaskId(*unk1, NULL);
+    if (entryId == -1) {
+        return false;
+    }
+    Fighter* subFighter = manager->getSubFighter(entryId);
+    if (subFighter == NULL) {
+        return false;
+    }
+    return *unk1 == subFighter->m_taskId;
+}
+
+int grYakumono::getPlayerNumber(grCollStatus* collStatus) {
+    int taskId = gfTask::getTask(collStatus->m_taskId)->m_taskId;
+    ftManager* manager = ftManager::getInstance();
+    int entryId = manager->getEntryIdFromTaskId(taskId, NULL);
+    if (entryId == -1) {
+        return -1;
+    }
+    int playerNo = manager->getPlayerNo(entryId);
+    s8 result = -1;
+    if (playerNo < 4) {
+        result = playerNo;
+    }
+    return result;
 }
 
 void grYakumono::setValid(u32 unk1) {
@@ -447,6 +491,98 @@ void grYakumono::setAttackSize(int index, float size) {
 
 void grYakumono::setAttackTargetCategory(int index, soCollision::CategoryMask categoryMask) {
     m_yakumono->setAttackTargetCategory(index, categoryMask);
+}
+
+void grYakumono::setAttackGimmickDetails(soCollisionAttackData* attackData, float size, float tripRate,
+                                          float hitstopMultiplier, float sdiMultiplier, int power, Vec3f* offsetPos,
+                                          int vector, int reactionEffect, int reactionFix, int reactionAdd,
+                                          u32 nodeIndex, soCollision::CategoryMask collisionCategoryMask,
+                                          soCollision::SituationMask collisionSituationMask, bool unk1,
+                                          soCollision::PartMask collisionPartMask,
+                                          soCollisionAttackData::Attribute attribute,
+                                          soCollisionAttackData::SoundLevel soundLevel,
+                                          soCollisionAttackData::SoundAttribute soundAttr, bool isClankable, bool unk2,
+                                          bool unk3, bool isShieldable, bool isReflectable, bool isAbsorbable,
+                                          u32 addedShieldDamage, u32 detectionRate, bool unk5, bool ignoreInvincibility,
+                                          bool ignoreIntangibility, soCollisionAttackData::LrCheck lrCheck, bool unk6,
+                                          bool unk7, bool disableHitstop, bool disableHitGfx, bool disableFlinch,
+                                          soCollisionAttackData::Region region, bool isShapeCapsule) {
+    if (attackData != NULL) {
+        attackData->m_power = power;
+        attackData->m_offsetPos = *offsetPos;
+        attackData->m_size = size;
+        attackData->m_vector = vector;
+        attackData->m_reactionEffect = reactionEffect;
+        attackData->m_reactionFix = reactionFix;
+        attackData->m_reactionAdd = reactionAdd;
+        attackData->m_slipChance = tripRate;
+        attackData->m_hitStopFrame = hitstopMultiplier;
+        attackData->m_hitStopDelay = sdiMultiplier;
+        attackData->m_nodeIndex = nodeIndex;
+        attackData->m_targetCategory = collisionCategoryMask;
+        attackData->m_targetSituation = collisionSituationMask;
+        attackData->m_targetLr = unk1;
+        attackData->m_targetPart = collisionPartMask;
+        attackData->m_attribute = attribute;
+        attackData->m_soundLevel = soundLevel;
+        attackData->m_soundAttribute = soundAttr;
+        attackData->m_setOffOn = isClankable;
+        attackData->m_setOffThru = unk2;
+        attackData->m_noScale = unk3;
+        attackData->m_isShieldable = isShieldable;
+        attackData->m_isReflectable = isReflectable;
+        attackData->m_isAbsorbable = isAbsorbable;
+        attackData->m_subShield = addedShieldDamage;
+        attackData->m_serialHitFrame = detectionRate;
+        attackData->m_isDirect = unk5;
+        attackData->m_isInvalidInvincible = ignoreInvincibility;
+        attackData->m_isInvalidXlu = ignoreIntangibility;
+        attackData->m_lrCheck = lrCheck;
+        attackData->m_isCatch = unk6;
+        attackData->m_noTeam = unk7;
+        attackData->m_noHitStop = disableHitstop;
+        attackData->m_noEffect = disableHitGfx;
+        attackData->m_noTransaction = disableFlinch;
+        attackData->m_region = region;
+        attackData->m_shapeType = isShapeCapsule;
+    }
+}
+
+// HYPOTHESIS: the three arguments are really soDamage*, soDamageAttackerInfo* and the gimmick's hit record (callers cast
+// them to u32); isEnableAttackAttribute likewise takes the addresses of two attribute words.
+bool grYakumono::isEnableAttackPersonAttacked(u32 unk1, u32 unk2, u32 unk3) {
+    soDamage* damage = reinterpret_cast<soDamage*>(unk1);
+    soDamageAttackerInfo* attackerInfo = reinterpret_cast<soDamageAttackerInfo*>(unk2);
+    soCollisionHitData::Simple* hit = reinterpret_cast<soCollisionHitData::Simple*>(unk3);
+    u8 noTargetFlag = hit->m_noTargetFlag;
+    switch (attackerInfo->m_directSoKind) {
+        case StageObject_Fighter:
+            if (noTargetFlag & 1) {
+                return false;
+            }
+            break;
+        case StageObject_Weapon:
+            // a weapon's indirect hit (not a direct attack) is refused by flag 8
+            if (!damage->m_attackData.m_isDirect && (noTargetFlag & 8)) {
+                return false;
+            }
+            break;
+        case StageObject_Enemy:
+            if (noTargetFlag & 2) {
+                return false;
+            }
+            break;
+        case StageObject_Yakumono:
+            if (noTargetFlag & 4) {
+                return false;
+            }
+            break;
+        default:
+            break;
+    }
+    u32 damageAttribute = damage->m_attackData.m_attribute;
+    u32 hitAttribute = hit->m_attribute;
+    return isEnableAttackAttribute(reinterpret_cast<u32>(&damageAttribute), reinterpret_cast<u32>(&hitAttribute));
 }
 
 bool grYakumono::isEnableAttackAttribute(u32 unk1, u32 unk2) {

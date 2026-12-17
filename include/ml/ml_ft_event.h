@@ -67,6 +67,7 @@ static_assert(sizeof(mlFtEvent) == 0x3C, "Class is wrong size!");
 
 class mlFtEventResult : public mlFtEvent {
 public:
+    static mlFtEventResult* create();
     virtual ~mlFtEventResult();
     virtual void notifyEventResultWin(int entryId, int winAnim);
     virtual bool isInfoManager();

@@ -158,6 +158,10 @@ public:
     u8 m_state;                          // 0x1C
     float m_frame;                       // 0x20
 
+    // The constructor is inline: createGimmickCameraScroll stores the fields.
+    stActTriggerForceScrollOn(stAdventure2* stage, grGimmickMotionPath* path, grGimmickMotionPath* rebirthPath,
+                              grGimmickCameraScroll* data) :
+        stActTriggerKind(0x15), m_stage(stage), m_path(path), m_rebirthPath(rebirthPath), m_data(data), m_state(0) { }
     virtual ~stActTriggerForceScrollOn();
     virtual void userProc();
     virtual void updateBegin();

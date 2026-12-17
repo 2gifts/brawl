@@ -52,6 +52,10 @@ public:
     void setBossDeathDisp(int index);
     void setBossMoveDispFlag(bool flag);
     bool addStockSmb();
+    // HYPOTHESIS: parameter and return types (stAdventure2::entryLocalData passes a slot value and true, and removes
+    // stock until 0x3E comes back).
+    void addStock(int value, bool flag);
+    int removeStock(int arg1, int arg2);
     bool addCorps();
     bool removeCorps();
     // HYPOTHESIS: bool parameters (callers pass a keep-manager flag and a comparison result).

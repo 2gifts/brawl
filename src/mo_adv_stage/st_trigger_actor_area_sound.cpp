@@ -3,54 +3,9 @@
 #include <snd/snd_3d_generator.h>
 #include <st/stage.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
+#include <sora_adv_stage/st_trigger_actor_data.h>
 #include <st/st_trigger.h>
 #include <types.h>
-
-// HYPOTHESIS: the data record of a sound area trigger (the sound id, the rectangle the sound is heard in and the timings in
-// frames); the fields are named by how the trigger callback uses them.
-struct stTriggerSoundAreaData {
-    SndID m_sndId;
-    float m_posX;
-    float m_posY;
-    float m_halfWidth;
-    float m_halfHeight;
-    u16 m_beginDelay;
-    u16 m_playDuration;
-    u16 m_startOption;
-    u16 m_stopOption;
-    char _1c[4];
-    u16 m_repeatDelay;
-    u8 m_unk22;
-};
-
-// HYPOTHESIS: unk8 is initialized by a non-virtual base, before the derived vtable store.
-// BYTES: private base of stActTriggerAreaSound: MWCC leaves private bases out of the RTTI base list, and the original's list
-// holds only stTriggerCB and gfCallBack.
-class stActTriggerSoundKind {
-public:
-    u32 unk8;
-
-    stActTriggerSoundKind() : unk8(0xb) { }
-};
-
-// A sound that plays while the listener (the camera) is inside the rectangle of the trigger area.
-class stActTriggerAreaSound : public stTriggerCB, private stActTriggerSoundKind {
-public:
-    stTriggerSoundAreaData* m_data;
-    snd3DGenerator m_snd;
-    u8 m_state;
-    float m_timer;
-    int m_handle;
-    bool m_inArea;
-
-    stActTriggerAreaSound(stTriggerSoundAreaData* data);
-    virtual ~stActTriggerAreaSound();
-    virtual void userProc();
-    virtual void updateEnd();
-    void getSoundActorPosition(Vec3f* out);
-    void playSound();
-    void stopSound();
-};
 
 stActTriggerAreaSound::stActTriggerAreaSound(stTriggerSoundAreaData* data) {
     m_state = 0;

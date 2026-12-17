@@ -46,6 +46,14 @@ void soAnimCmdModuleImpl::interpretCmd(s32 id, soModuleAccesser* moduleAccesser,
     }
 }
 
+s32 soAnimCmdModuleImpl::registInterpreter(soAnimCmdControlUnit& unit, const soAttributeFlag& attr) {
+    soAttributeFlag flag = attr;
+    soAnimCmdInterpreter* interpreter = unit.m_animCmdInterpreter;
+    s32 id = m_animCmdThreads->add(unit, interpreter->m_kind, flag, -1);
+    m_animCmdThreads->at(id).m_animCmdInterpreter->m_kind = id;
+    return id;
+}
+
 void soAnimCmdModuleImpl::resetInterpreter(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser, s32 index, bool keepFrame, float frame) {
     soAnimCmdAddressPackConv empty;
     if (attr.m_mask == -1) {
@@ -140,6 +148,33 @@ void soAnimCmdModuleImpl::resetInterpreter(const soAttributeFlag& attr, const ac
     }
 }
 
+void soAnimCmdModuleImpl::resetInterpreter(const soArray<soAnimCmdAddressPackConv>* packs, soModuleAccesser* moduleAccesser, const soAttributeFlag& attr) {
+    if (packs->size() > 0) {
+        if (attr.m_mask == -1) {
+            s32 size = m_animCmdThreads->size();
+            for (s32 i = 0; i < size; i++) {
+                const soAnimCmdAddressPackConv& pack = packs->at(i);
+                m_animCmdThreads->atIndex(i).m_animCmdInterpreter->resetInterpreter(pack, moduleAccesser, 0.0f);
+            }
+        } else {
+            soArrayVector<soAnimCmdControlUnit*, 20> arr;
+            m_animCmdThreads->getAttributeArray(attr, arr);
+            s32 packNum = packs->size();
+            s32 arrNum = arr.size();
+            s32 i;
+            for (i = 0; i < packNum; i++) {
+                arr.at(i)->m_animCmdInterpreter->resetInterpreter(packs->at(i), moduleAccesser, 0.0f);
+            }
+            if (arrNum - packNum > 0) {
+                s32 end = packNum + (arrNum - packNum);
+                for (; i < end; i++) {
+                    arr.at(i)->m_animCmdInterpreter->resetInterpreter(static_cast<const acAnimCmdConv*>(nullptr), moduleAccesser, 1, 0.0f);
+                }
+            }
+        }
+    }
+}
+
 void soAnimCmdModuleImpl::setAddressPackList(s32 id, soAnimCmdAddressPackArraySeparate* list) {
     soAnimCmdControlUnit* unit = getControlUnit(id);
     if (unit != nullptr) {
@@ -159,6 +194,22 @@ void soAnimCmdModuleImpl::stopInterpreter(const soAttributeFlag& attr, soModuleA
         s32 size = arr.size();
         for (s32 i = 0; i < size; i++) {
             arr.at(i)->m_animCmdInterpreter->resetInterpreter(static_cast<const acAnimCmdConv*>(nullptr), moduleAccesser, 1, 0.0f);
+        }
+    }
+}
+
+void soAnimCmdModuleImpl::skipNextMotionGroup(const soAttributeFlag& attr, soModuleAccesser* moduleAccesser) {
+    if (attr.m_mask == -1) {
+        s32 size = m_animCmdThreads->size();
+        for (s32 i = 0; i < size; i++) {
+            m_animCmdThreads->atIndex(i).m_animCmdInterpreter->skipNextMotionGroup(moduleAccesser);
+        }
+    } else {
+        soArrayVector<soAnimCmdControlUnit*, 20> arr;
+        m_animCmdThreads->getAttributeArray(attr, arr);
+        s32 size = arr.size();
+        for (s32 i = 0; i < size; i++) {
+            arr.at(i)->m_animCmdInterpreter->skipNextMotionGroup(moduleAccesser);
         }
     }
 }

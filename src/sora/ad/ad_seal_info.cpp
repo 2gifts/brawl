@@ -9,6 +9,20 @@ const u8 lbl_80409798[48] = {
     25, 25, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 0, 0, 0, 0
 };
 
+// adSealInfoResult::adSealInfoResult() (no name in the map): src/sora/ad/ad_keep_manager.cpp calls it by this stand-in name.
+// TODO(wave10): 96%, the row counter and row pointer registers are numbered differently.
+extern "C" adSealInfoResult* fn_8015B0E0(adSealInfoResult* self) {
+    self->unk0 = NULL;
+    for (u32 fighter = 0; fighter < 35; ++fighter) {
+        for (u32 seal = 0; seal < 40; ++seal) {
+            self->unk4[fighter][seal].unk0 = -1;
+            self->unk4[fighter][seal].unk8 = 0.0f;
+            self->unk4[fighter][seal].unkC = 0.0f;
+        }
+    }
+    return self;
+}
+
 adSealInfoResult::~adSealInfoResult() {
     if (unk0) {
         delete unk0;

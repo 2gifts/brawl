@@ -33,6 +33,7 @@ void cmMenuPadController::init() {
     camera->unkD0 = unk24;
 }
 
+// TODO(wave10): the original stores the int-to-float high words of both tilt conversions at the top of the function.
 void cmMenuPadController::update(float) {
     gfCamera* camera = &m_cameraManager->m_cameras[0];
     if (!unk10) {
@@ -42,7 +43,8 @@ void cmMenuPadController::update(float) {
     g_gfPadSystem->getSysPadStatus(0, &status);
     g_gfPadSystem->getSysPadStatus(0, &status);
     int i;
-    s8 maxX, maxY, minX, minY;
+    // BYTES: the extrema are kept as raw bytes and compared as signed (the original copies the loaded byte, not its extension).
+    u8 maxX, maxY, minX, minY;
     maxX = 0;
     minX = 0;
     maxY = 0;
@@ -50,21 +52,21 @@ void cmMenuPadController::update(float) {
     for (i = 0; i < 8; i++) {
         g_gfPadSystem->getSysPadStatus(i, &status);
         if (status.m_error == 0) {
-            if (maxX < status.m_subStickX) {
+            if ((s8)maxX < (s8)status.m_subStickX) {
                 maxX = status.m_subStickX;
             }
-            if (minX > status.m_subStickX) {
+            if ((s8)minX > (s8)status.m_subStickX) {
                 minX = status.m_subStickX;
             }
-            if (maxY < status.m_subStickY) {
+            if ((s8)maxY < (s8)status.m_subStickY) {
                 maxY = status.m_subStickY;
             }
-            if (minY > status.m_subStickY) {
+            if ((s8)minY > (s8)status.m_subStickY) {
                 minY = status.m_subStickY;
             }
         }
     }
-    int x = maxX + minX;
+    int x = (s8)maxX + (s8)minX;
     x = x > -77 ? x : -77;
     x = x < 77 ? x : 77;
     int absX = x < 0 ? -x : x;
@@ -77,7 +79,7 @@ void cmMenuPadController::update(float) {
     } else {
         tiltX = 0.0f;
     }
-    int y = maxY + minY;
+    int y = (s8)maxY + (s8)minY;
     y = y > -77 ? y : -77;
     y = y < 77 ? y : 77;
     int absY = y < 0 ? -y : y;

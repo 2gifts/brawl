@@ -1,3 +1,4 @@
+#define GR_COLL_DATA_BUILD_FIELDS
 #include <ec/ec_mgr.h>
 #include <ef/ef_screen.h>
 #include <ft/ft_external_value_accesser.h>
@@ -10,6 +11,10 @@
 #include <st/st_melee.h>
 #include <st/st_trigger.h>
 #include <types.h>
+#include <math.h>
+#include <mt/mt_vector.h>
+#include <nw4r/math/math_triangular.h>
+#include <string.h>
 #include <gf/gf_camera.h>
 #include <cm/cm_controller_ai.h>
 
@@ -44,6 +49,153 @@ void stMelee::setGravityNormal() {
 void stMelee::setGravityHalf() {
     g_soWorld->m_gravityUp = 0.5f;
     g_soWorld->m_gravityDown = 0.5f;
+}
+
+float rsqrtf(float);
+
+static inline bool isSmall(float value) {
+    double absolute = __fabs(value);
+    float magnitude = absolute;
+    bool result = false;
+    if (magnitude < 0.00001f) {
+        result = true;
+    }
+    return result;
+}
+
+// A vector all of whose components are under 0.00001 in size.
+static inline bool isNearZero(Vec3f& v) {
+    bool result = false;
+    if (isSmall(v.m_x) && isSmall(v.m_y) && isSmall(v.m_z)) {
+        result = true;
+    }
+    return result;
+}
+
+// HYPOTHESIS: the vector is turned into its length with the reciprocal square root, zero for a vector of nothing.
+static inline float vecLength(Vec3f& v) {
+    float lengthSq = v.m_z * v.m_z + (v.m_x * v.m_x + v.m_y * v.m_y);
+    double absolute = __fabs(lengthSq);
+    float magnitude = absolute;
+    if (magnitude <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSq * rsqrtf(lengthSq);
+}
+
+// Moves a point from "from" towards "to" by the fraction t (limited to 0..1), eased by the kind: 1 follows a sine and 2 a
+// cosine over a quarter turn (the keyframes of the Home-Run Contest stage call this by its address).
+extern "C" void fn_27_239BDC(stMelee* stage, Vec3f* out, Vec3f* from, Vec3f* to, float t, u8 ease) {
+    if (out != NULL && from != NULL && to != NULL) {
+        if (t < 0.0f) {
+            t = 0.0f;
+        }
+        if (t > 1.0f) {
+            t = 1.0f;
+        }
+        Vec3f delta;
+        delta = *to - *from;
+        if (isNearZero(delta) != true) {
+            switch (ease) {
+            case 1:
+                t = nw4r::math::SinIdx(nw4r::math::F32ToU16(t * 16384.0f));
+                break;
+            case 2:
+                t = nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32(nw4r::math::F32ToU16(t * 16384.0f))));
+                break;
+            }
+            float length = vecLength(delta);
+            delta.normalize();
+            delta.scale(length * t);
+        }
+        *out = *from + delta;
+    }
+}
+
+// Builds the collision data of a chain of points laid out 10 units apart along x (one line between each pair of points, the
+// last one closing the loop when the work is closed), with a single joint that covers all of it.
+void stMelee::initCollData_fromCollWork(grCollData* collData, stCollisionWork* collisionWork, const char* name1,
+                                        const char* name2, u16 unk) {
+    if (collData != NULL && collisionWork != NULL && collisionWork->m_vtxLen != 0) {
+        u16 vtxNum = collisionWork->m_vtxLen;
+        float minX, maxX, minY, maxY;
+        minX = maxX = minY = maxY = 0.0f;
+        u16 lineNum = vtxNum - 1;
+        if (collisionWork->m_isClosed == true) {
+            lineNum = vtxNum;
+        }
+        collisionWork->m_vtxDatas = new (Heaps::StageResource) grCollData::VtxData[vtxNum];
+        collisionWork->m_lineDatas = new (Heaps::StageResource) grCollData::LineData[lineNum];
+        collisionWork->m_jointDatas = new (Heaps::StageResource) grCollData::JointData[1];
+        memset(collisionWork->m_vtxDatas, 0, collisionWork->m_vtxLen * sizeof(grCollData::VtxData));
+        memset(collisionWork->m_lineDatas, 0, lineNum * sizeof(grCollData::LineData));
+        memset(collisionWork->m_jointDatas, 0, sizeof(grCollData::JointData));
+        grCollData::VtxData* prev = NULL;
+        for (u16 i = 0; i != collisionWork->m_vtxLen; i++) {
+            grCollData::VtxData* vtx = &collisionWork->m_vtxDatas[i];
+            if (i != 0 && prev != NULL) {
+                vtx->m_pos.m_x = prev->m_pos.m_x + 10.0f;
+                vtx->m_pos.m_y = prev->m_pos.m_y;
+            }
+            if (vtx->m_pos.m_x < minX) {
+                minX = vtx->m_pos.m_x;
+            }
+            if (vtx->m_pos.m_x > maxX) {
+                maxX = vtx->m_pos.m_x;
+            }
+            if (vtx->m_pos.m_y < minY) {
+                minY = vtx->m_pos.m_y;
+            }
+            if (vtx->m_pos.m_y > maxY) {
+                maxY = vtx->m_pos.m_y;
+            }
+            prev = vtx;
+        }
+        for (u16 i = 0; i != lineNum; i++) {
+            grCollData::LineData* line = &collisionWork->m_lineDatas[i];
+            line->m_pointX = i;
+            line->m_pointY = i + 1;
+            line->m_prevLine = i - 1;
+            line->m_nextLine = i + 1;
+            if (i == 0) {
+                if (collisionWork->m_isClosed == true) {
+                    line->m_prevLine = lineNum - 1;
+                } else {
+                    line->m_prevLine = -1;
+                }
+            }
+            if (i == lineNum - 1) {
+                if (collisionWork->m_isClosed == true) {
+                    line->m_pointY = 0;
+                    line->m_nextLine = 0;
+                } else {
+                    line->m_nextLine = -1;
+                }
+            }
+            line->m_unk8 = -1;
+            line->m_unkA = -1;
+            line->m_flags = 1;
+            line->m_kind = unk;
+        }
+        grCollData::JointData* joint = collisionWork->m_jointDatas;
+        joint->m_lineStart = 0;
+        joint->m_lineLen = lineNum;
+        joint->m_aabBox.m_unk1 = 0.0f;
+        joint->m_aabBox.m_unk2 = 0.0f;
+        joint->m_aabBox.m_unk3 = 1.0f;
+        joint->m_aabBox.m_unk4 = 1.0f;
+        joint->m_vtxStart = 0;
+        joint->m_vtxLen = collisionWork->m_vtxLen;
+        strcpy(joint->m_mdlName, name1);
+        strcpy(joint->m_nodeName, name2);
+        collData->m_vtxLen = collisionWork->m_vtxLen;
+        collData->m_lineLen = lineNum;
+        collData->m_jointLen = 1;
+        collData->m_unk1 = 0;
+        collData->m_vtxDatas = collisionWork->m_vtxDatas;
+        collData->m_lineDatas = collisionWork->m_lineDatas;
+        collData->m_jointDatas = collisionWork->m_jointDatas;
+    }
 }
 
 grCollision* stMelee::createCollisionSelf(stCollisionWork* collisionWork, Ground* ground, const char* name1, const char* name2, u16 unk) {

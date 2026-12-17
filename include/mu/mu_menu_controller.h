@@ -16,6 +16,14 @@ extern "C" void fn_800B9984(muMenuController* controller);
 
 class muMenuController {
 public:
+    // HYPOTHESIS: the auto-repeat state of one direction: the repeat stage (0..3), the frames since the last repeat and the
+    // repeats in the stage; the stages are timed by a table of byte pairs in the data of the main.dol.
+    struct RepeatCounter {
+        int unk0;
+        u8 unk4;
+        u8 unk5;
+        u8 unk6[2];
+    };
     void init(int pad);
     static int exchangeButton2Dir8(u32 buttons);
     static int getButtonPushedControllerID(u32 buttons);
@@ -32,7 +40,10 @@ public:
     union {
         char _unk0[0x8];
         struct {
-            u8 unk0[4];
+            union {
+                u8 unk0[4];
+                u32 m_initFlag; // HYPOTHESIS: set to 1 by init
+            };
             u8 unk4; // HYPOTHESIS: mask of the pads selected by this controller.
             u8 unk5[3];
         };
@@ -43,21 +54,36 @@ public:
     union {
         char _unk14[0x94];
         struct {
-            u8 unk14[0x18];
-            struct {
-                int unk0;
-                u8 unk4;
-                u8 unk5;
-                u8 unk6[2];
-            } unk2C[3][4];
-            u8 unk8C[0xC];
-            struct {
-                int unk0;
-                u8 unk4;
-                u8 unk5;
-                u8 unk6[2];
-            } unk98;
-            u8 unkA0[8];
+            union {
+                u8 unk14[0x18];
+                struct {
+                    u32 m_subHeld;      // 0x14 HYPOTHESIS: the sub stick as direction buttons: held, newly pressed, auto-repeating
+                    u32 m_subPressed;   // 0x18
+                    u32 m_subRepeat;    // 0x1C
+                    u32 m_stickHeld;    // 0x20 the buttons with the main stick but without the D-pad check: held, pressed, repeating
+                    u32 m_stickPressed; // 0x24
+                    u32 m_stickRepeat;  // 0x28
+                };
+            };
+            RepeatCounter unk2C[3][4];
+            union {
+                u8 unk8C[0xC];
+                struct {
+                    u32 m_prevDir;   // 0x8C the Dir8 direction of the last update (8 = none)
+                    u32 m_newDir;    // 0x90 the direction when it changed
+                    u32 m_repeatDir; // 0x94 the direction when it auto-repeats
+                };
+            };
+            RepeatCounter unk98;
+            union {
+                u8 unkA0[8];
+                struct {
+                    u8 unkA0_0;
+                    u8 unkA0_1;
+                    u8 _padA2[2];
+                    u32 unkA4;
+                };
+            };
         };
     };
 

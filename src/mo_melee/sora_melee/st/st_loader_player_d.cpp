@@ -20,7 +20,6 @@
 
 // TODO: clean up - placeholder fn_ names: the ftManager method at 0x10995C (takes the entry id) and the report format
 // of the unit (its data is not split yet).
-extern "C" void fn_27_10995C(ftManager* manager, int entryId, int);
 extern "C" const char lbl_27_data_4D330[];
 
 // TODO: clean up - placeholder fn_ name; the entity removal: records the current fighter number, appends the items the
@@ -53,7 +52,7 @@ extern "C" void fn_27_23E45C(stLoaderPlayer* loader) {
         if (playerResult->m_characterKind != g_ftManager->getResultFighterGmKind(loader->m_entryId)) {
             playerResult->m_characterKind = g_ftManager->getResultFighterGmKind(loader->m_entryId);
         }
-        fn_27_10995C(g_ftManager, loader->m_entryId, 0);
+        g_ftManager->removeEntry(loader->m_entryId, 0);
         loader->m_entryId = -1;
     }
     loader->stLoader::removeEntity();

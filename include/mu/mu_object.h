@@ -116,6 +116,7 @@ public:
     Vec3f getObjScale();
 
     void setObjRotate(const Vec3f* rot);
+    void setRotate(Vec3f* rot);
     void getRotate(Vec3f* rot, const char* name);
     void setRotate(const char* name, Vec3f* rot);
 

@@ -620,6 +620,7 @@ mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter.cpp:
 
 mo_melee/sora_melee/so/so_anim_cmd_module_impl_711E4.cpp:
 	.text       start:0x000711E4 end:0x000714A4
+	.data       start:0x00008238 end:0x00008368
 
 mo_melee/sora_melee/so/so_instance_unit_full_property_soAnimCmdControlUnit_part1.cpp:
 	.text       start:0x000714A4 end:0x000714B0
@@ -1672,6 +1673,9 @@ mo_melee/sora_melee/so/effect/so_effect_screen.cpp:
 
 mo_melee/sora_melee/so/effect/so_effect_screen_manager.cpp:
 	.text       start:0x000A068C end:0x000A0C34
+	.rodata     start:0x00000CC0 end:0x00000CD0
+	.data       start:0x00015028 end:0x000150C8
+	.bss        start:0x00002B78 end:0x00002B80
 
 mo_melee/sora_melee/so/so_array_vector_destructor_efScreenHandle_1.cpp:
 	.text       start:0x000A0C34 end:0x000A0C74

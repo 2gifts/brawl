@@ -44,7 +44,8 @@ public:
     void setDlgDWCErrorCode(int code);
     void openJoinFriendDlg(const wchar_t* name);
 
-    u8 unk0[0x8];
+    u8 m_resLoaded : 1; // set once the files below are loaded
+    u8 unk1[7];
     nw4r::g3d::ResFile unk8;
     nw4r::g3d::ResFile unkC;
     nw4r::g3d::ResFile unk10;
@@ -72,9 +73,22 @@ public:
         };
     };
     u8 unk50;
-    u8 unk51[0x17];
+    u8 unk51[3];
+    // 0x54: the handles of info_wifi_practice, wifi_notice_wnd, the info camera and the two message files.
+    // BYTES: kept as plain words; the original builds the array with __construct_array over the weak handle constructor
+    // and destructor of this unit (fn_800FC3D8 / fn_800FC3E4), not over the gfFileIOHandle members.
+    u32 m_files[5];
 };
 static_assert(sizeof(IfWifiprMngr) == 0x68, "Class is the wrong size!");
+
+IfWifiprMngr* g_IfWifiprMngr = NULL;
+
+// BYTES: the handle array of IfWifiprMngr seen with its real element type and named like the entries the loader reads;
+// the class itself keeps plain words (see m_files), the compiler's own array construction would call other weak copies.
+struct IfWifiprMngrHandles {
+    u8 pad[0x54];
+    gfFileIOHandle practice, noticeWnd, infoCamera, wifiprMessages, commonMessages;
+};
 
 // muWifiCntWndTask::create (the map name); if_vs_result_task.cpp calls it by this stand-in name.
 extern "C" muWifiCntWndTask* fn_800DA15C(int kind, nw4r::g3d::ResFile* resFile, nw4r::g3d::ScnMdlExpand* expand, const char* node,
@@ -91,19 +105,250 @@ extern gfSceneRoot* g_gfSceneRoot;
 namespace nw4r { namespace g3d { class ScnMdlExpand; } }
 extern nw4r::g3d::ScnMdlExpand* lbl_805A030C;
 
-void IfWifiprMngr::main() {
-    fn_800FD448(unk18);
-    for (s32 i = 0; i < 7; i++) {
-        fn_800FD8E0(unk1C[i]);
+// the file handle array is built by the compiler's array constructor over the weak handle constructor and destructor
+extern "C" void* __construct_array(void* ptr, void* (*ctor)(void*), void* (*dtor)(void*, short), unsigned long size, unsigned long count);
+extern "C" void fn_800FC3D8(int* p);
+extern "C" void* fn_800FC3E4(void* p, int n);
+extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
+
+// the buffer of a finished read, or NULL when the read failed (status 0x15); the handle is released
+static inline void* takeReadBuffer(gfFileIOHandle* handle) {
+    void* buffer;
+    if (handle->getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = handle->getBuffer();
+        handle->release();
     }
-    if (unk38->unk1C != 0 && fn_800FBFDC() == 4) {
-        unk50 = 1;
-    }
-    g_gfSceneRoot->layerUpdateFrame(8);
+    return buffer;
 }
+
+
+// TODO: clean up, give variables real names
+extern "C" void dispMsg__14IfWifiprCenterFi(void*);
+
+extern "C" void fn_800DA9CC(void*);
+
+extern "C" void startBeginMeleeAnim__14IfWifiprCenterFv(void*);
+
+extern "C" void fn_800FD508(void*);
+
+extern "C" void endMenu__14IfWifiIntrMenuFv(void*);
 
 IfWifiprMngr* IfWifiprMngr::create() {
     return new (Heaps::InfoInstance) IfWifiprMngr();
+}
+
+namespace jj_800FC290 {
+extern "C" {
+
+void fn_800FC840(void*);
+void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
+void fn_800FC3E4(void*);
+void __destroy_arr(void*, void (*)(void*), unsigned long, unsigned long);
+void __dl__FPv(void*);
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+void fn_800FC290(void) {
+    void* p = g_IfWifiprMngr;
+    if (p != 0) {
+        fn_800FC840(p);
+        Destroy__Q34nw4r3g3d6G3dObjFv(*(void**)((char*)p + 0x14));
+        *(void**)((char*)p + 0x14) = 0;
+        __destroy_arr((char*)p + 0x54, fn_800FC3E4, 4, 5);
+        __dl__FPv(p);
+    }
+    g_IfWifiprMngr = 0;
+}
+
+}
+}
+
+IfWifiprMngr::IfWifiprMngr() {
+    unk8 = nw4r::g3d::ResFile();
+    m_resLoaded = 0;
+    unkC = nw4r::g3d::ResFile();
+    unk10 = nw4r::g3d::ResFile();
+    unk14 = NULL;
+    unk18 = 0;
+    unk38 = NULL;
+    m_task = NULL;
+    m_cntWnd = NULL;
+    m_notice = NULL;
+    unk48 = NULL;
+    unk4C = NULL;
+    unk50 = 0;
+    __construct_array(m_files, (void* (*)(void*))fn_800FC3D8, (void* (*)(void*, short))fn_800FC3E4, 4, 5);
+    unk8 = nw4r::g3d::ResFile();
+    unkC = nw4r::g3d::ResFile();
+    unk10 = nw4r::g3d::ResFile();
+    unk14 = fn_801AB6CC(gfHeapManager::getMEMAllocator((Heaps::HeapType)0x28), NULL, 4);
+    for (s32 i = 0; i < 7; i++) {
+        m_players[i] = NULL;
+    }
+    g_IfWifiprMngr = this;
+}
+
+// TODO: clean up, give variables real names
+namespace jj_800FC3D8 {
+extern "C" {
+void fn_800FC3D8(int *p) {
+    *p = 0;
+}
+}
+}
+
+namespace jj_800FC3E4 {
+extern "C" {
+void __dt__14gfFileIOHandleFv(void* p, int flag);
+void __dl__FPv(void* p);
+
+// TODO: clean up, give variables real names
+void* fn_800FC3E4(void* p, int n) {
+    if (p) {
+        __dt__14gfFileIOHandleFv(p, 0);
+        if (n > 0) {
+            __dl__FPv(p);
+        }
+    }
+    return p;
+}
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_800FC43C {
+struct FileHolder { u8 flags; u8 pad[7]; void* res8; void* resC; void* res10; u8 pad14[0x34]; void* p48; void* p4C; u8 pad50[4]; gfFileIOHandle h54,h58,h5c,h60,h64; };
+extern "C" { void fn_800FC43C(FileHolder*, int); }
+#pragma push
+#pragma opt_propagation off
+#pragma opt_lifetimes off
+// TODO: clean up, give variables real names
+void fn_800FC43C(FileHolder* self, int arg1) {
+    u32 sp10, spC;
+    self->h54.read("/info/info_wifi_practice.brres", (HeapType)9, arg1);
+    self->h58.read("/info/cmnwindow/wifi_notice_wnd.brres", (HeapType)9, arg1);
+    u8* rec = (u8*)g_GameGlobal->getGlobalRecordMenuDatap();
+    gfFileIOHandle* h5c = &self->h5c;
+    const char* name = ((rec[0x28] >> 7) & 1) ? "/info/defaultcamera/InfoWide.brres" : "/info/defaultcamera/Info.brres";
+    h5c->read(name, (HeapType)9, arg1);
+    self->h60.read("/menu/msg/wifipr_info.msbin", (HeapType)9, arg1);
+    self->h64.read("/menu/msg/wifi_common.msbin", (HeapType)9, arg1);
+    if (arg1 == 0) {
+        u32 sp8 = 0, r31;
+        if(self->h54.getReturnStatus()==0x15) r31=0;
+        else {r31=(u32)self->h54.getBuffer();self->h54.release();}
+        if(r31){sp8=r31;nw4r::g3d::ResFile::Init(&sp8);} self->res8=(void*)sp8;
+        spC=0;
+        if(self->h58.getReturnStatus()==0x15)r31=0;
+        else{r31=(u32)self->h58.getBuffer();self->h58.release();}
+        if(r31){spC=r31;nw4r::g3d::ResFile::Init(&spC);} self->resC=(void*)spC;
+        sp10=0;
+        if(self->h5c.getReturnStatus()==0x15)r31=0;
+        else{r31=(u32)self->h5c.getBuffer();self->h5c.release();}
+        if(r31){sp10=r31;nw4r::g3d::ResFile::Init(&sp10);} self->res10=(void*)sp10;
+        if(self->h60.getReturnStatus()==0x15)r31=0;
+        else{r31=(u32)self->h60.getBuffer();self->h60.release();} self->p48=(void*)r31;
+        if(self->h64.getReturnStatus()==0x15)r31=0;
+        else{r31=(u32)self->h64.getBuffer();self->h64.release();} self->p4C=(void*)r31;
+        self->flags|=0x80;
+    }
+}
+#pragma pop
+}
+
+// HYPOTHESIS: true once all five files are read (the reads are started by fn_800FC43C); the first success hands the
+// buffers over to the manager.
+extern "C" bool fn_800FC660(IfWifiprMngr* self) {
+    IfWifiprMngrHandles* files = reinterpret_cast<IfWifiprMngrHandles*>(self);
+    if (self->m_resLoaded == 1) {
+        return true;
+    }
+    for (s32 i = 0; i < 5; i++) {
+        if (!(&files->practice)[i].isReady()) {
+            return false;
+        }
+    }
+    void* infoCameraData;
+    void* noticeWndData;
+    void* practiceData;
+    void* buffer;
+    practiceData = NULL;
+    buffer = takeReadBuffer(&files->practice);
+    if (buffer != NULL) {
+        practiceData = buffer;
+        nw4r::g3d::ResFile::Init(&practiceData);
+    }
+    self->unk8 = nw4r::g3d::ResFile(practiceData);
+    noticeWndData = NULL;
+    buffer = takeReadBuffer(&files->noticeWnd);
+    if (buffer != NULL) {
+        noticeWndData = buffer;
+        nw4r::g3d::ResFile::Init(&noticeWndData);
+    }
+    self->unkC = nw4r::g3d::ResFile(noticeWndData);
+    infoCameraData = NULL;
+    buffer = takeReadBuffer(&files->infoCamera);
+    if (buffer != NULL) {
+        infoCameraData = buffer;
+        nw4r::g3d::ResFile::Init(&infoCameraData);
+    }
+    self->unk10 = nw4r::g3d::ResFile(infoCameraData);
+    self->unk48 = takeReadBuffer(&files->wifiprMessages);
+    self->unk4C = takeReadBuffer(&files->commonMessages);
+    self->m_resLoaded = 1;
+    return true;
+}
+
+// TODO: clean up, give variables real names
+namespace jj_800FC840 {
+typedef unsigned char u8;
+
+struct Flags {
+    unsigned char b0 : 1;
+    unsigned char b1 : 1;
+    unsigned char b2 : 1;
+    unsigned char b3 : 1;
+    unsigned char b4 : 1;
+    unsigned char b5 : 1;
+    unsigned char b6 : 1;
+    unsigned char b7 : 1;
+};
+
+extern "C" {
+void cancelRequest__14gfFileIOHandleFv(void*);
+void free__13gfHeapManagerFPv(void*);
+
+void fn_800FC840(void* self)
+{
+    u8* p = reinterpret_cast<u8*>(self);
+    if (*reinterpret_cast<void**>(p + 0x8)) {
+        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x8));
+        *reinterpret_cast<void**>(p + 0x8) = 0;
+    }
+    if (*reinterpret_cast<void**>(p + 0xC)) {
+        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0xC));
+        *reinterpret_cast<void**>(p + 0xC) = 0;
+    }
+    if (*reinterpret_cast<void**>(p + 0x10)) {
+        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x10));
+        *reinterpret_cast<void**>(p + 0x10) = 0;
+    }
+    if (*reinterpret_cast<void**>(p + 0x48)) {
+        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x48));
+        *reinterpret_cast<void**>(p + 0x48) = 0;
+    }
+    if (*reinterpret_cast<void**>(p + 0x4C)) {
+        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x4C));
+        *reinterpret_cast<void**>(p + 0x4C) = 0;
+    }
+    u8* cursor = p + 0x54;
+    for (int i = 0; i < 5; ++i, cursor += 4) {
+        cancelRequest__14gfFileIOHandleFv(cursor);
+    }
+    reinterpret_cast<Flags*>(p)->b0 = 0;
+}
+}
 }
 
 void IfWifiprMngr::createModel() {
@@ -163,6 +408,45 @@ void IfWifiprMngr::startMelee() {
     unk50 = 0;
 }
 
+void IfWifiprMngr::main() {
+    fn_800FD448(unk18);
+    for (s32 i = 0; i < 7; i++) {
+        fn_800FD8E0(unk1C[i]);
+    }
+    if (unk38->unk1C != 0 && fn_800FBFDC() == 4) {
+        unk50 = 1;
+    }
+    g_gfSceneRoot->layerUpdateFrame(8);
+}
+
+extern "C" void fn_800FCC7C(void* self) {
+    dispMsg__14IfWifiprCenterFi(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x18));
+}
+
+namespace jj_800FCC84 {
+struct Inner {
+    int a;
+    int b;
+    int c;
+    int d;
+};
+
+struct Outer {
+    int a;
+    int b;
+    int c;
+    int d;
+    int e;
+    int f;
+    Inner* g;
+};
+
+// TODO: clean up, give variables real names
+extern "C" int fn_800FCC84(Outer* o) {
+    return o->g->d;
+}
+}
+
 void IfWifiprMngr::setPlayerWiFiStateNone(int playerNo) {
     m_players[playerNo]->setWifiDispState(0);
 }
@@ -212,6 +496,21 @@ void IfWifiprMngr::setCntWndStyle(int style) {
         digits = 2;
     }
     m_cntWnd->setWndStyle(wndStyle, digits);
+}
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_800FCDF8(void* self) {
+    fn_800DA9CC(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x40));
+}
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_800FCE00(void* self) {
+    startBeginMeleeAnim__14IfWifiprCenterFv(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x18));
+}
+
+// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
+extern "C" void fn_800FCE08(void* self) {
+    fn_800FD508(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x18));
 }
 
 void IfWifiprMngr::openDlg(int useSecondMsg, int msgId, int kind) {
@@ -279,78 +578,6 @@ void IfWifiprMngr::openJoinFriendDlg(const wchar_t* name) {
     m_notice->setNoButtonLabel(unk4C, 0x22);
 }
 
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
-unsigned char lbl_805A02F8[0x8] __attribute__((aligned(4))) = { 0 };
-unsigned char g_IfWifiprMngr[0x8] __attribute__((aligned(4))) = { 0 };
-
-// TODO: clean up, give variables real names
-extern "C" void dispMsg__14IfWifiprCenterFi(void*);
-
-extern "C" void fn_800FCC7C(void* self) {
-    dispMsg__14IfWifiprCenterFi(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x18));
-}
-
-extern "C" void fn_800DA9CC(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800FCDF8(void* self) {
-    fn_800DA9CC(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x40));
-}
-
-extern "C" void startBeginMeleeAnim__14IfWifiprCenterFv(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800FCE00(void* self) {
-    startBeginMeleeAnim__14IfWifiprCenterFv(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x18));
-}
-
-extern "C" void fn_800FD508(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800FCE08(void* self) {
-    fn_800FD508(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x18));
-}
-
-extern "C" void endMenu__14IfWifiIntrMenuFv(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800FD108(void* self) {
-    endMenu__14IfWifiIntrMenuFv(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x38));
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800FC3D8 {
-extern "C" {
-void fn_800FC3D8(int *p) {
-    *p = 0;
-}
-}
-}
-
-namespace jj_800FCC84 {
-struct Inner {
-    int a;
-    int b;
-    int c;
-    int d;
-};
-
-struct Outer {
-    int a;
-    int b;
-    int c;
-    int d;
-    int e;
-    int f;
-    Inner* g;
-};
-
-// TODO: clean up, give variables real names
-extern "C" int fn_800FCC84(Outer* o) {
-    return o->g->d;
-}
-}
-
 namespace jj_800FD0F0 {
 extern "C" void startMenu__14IfWifiIntrMenuFii(void*, void*, int);
 
@@ -367,139 +594,8 @@ extern "C" unsigned char fn_800FD0FC(void *arg0) {
 }
 }
 
-namespace jj_800FC3E4 {
-extern "C" {
-void __dt__14gfFileIOHandleFv(void* p, int flag);
-void __dl__FPv(void* p);
-
-// TODO: clean up, give variables real names
-void* fn_800FC3E4(void* p, int n) {
-    if (p) {
-        __dt__14gfFileIOHandleFv(p, 0);
-        if (n > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
-}
-
-namespace jj_800FC290 {
-extern "C" {
-
-extern void* g_IfWifiprMngr;
-void fn_800FC840(void*);
-void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
-void fn_800FC3E4(void*);
-void __destroy_arr(void*, void (*)(void*), unsigned long, unsigned long);
-void __dl__FPv(void*);
-
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void fn_800FC290(void) {
-    void* p = g_IfWifiprMngr;
-    if (p != 0) {
-        fn_800FC840(p);
-        Destroy__Q34nw4r3g3d6G3dObjFv(*(void**)((char*)p + 0x14));
-        *(void**)((char*)p + 0x14) = 0;
-        __destroy_arr((char*)p + 0x54, fn_800FC3E4, 4, 5);
-        __dl__FPv(p);
-    }
-    g_IfWifiprMngr = 0;
-}
-
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800FC43C {
-struct FileHolder { u8 flags; u8 pad[7]; void* res8; void* resC; void* res10; u8 pad14[0x34]; void* p48; void* p4C; u8 pad50[4]; gfFileIOHandle h54,h58,h5c,h60,h64; };
-extern "C" { void fn_800FC43C(FileHolder*, int); }
-#pragma push
-#pragma opt_propagation off
-#pragma opt_lifetimes off
-// TODO: clean up, give variables real names
-void fn_800FC43C(FileHolder* self, int arg1) {
-    u32 sp10, spC;
-    self->h54.read("/info/info_wifi_practice.brres", (HeapType)9, arg1);
-    self->h58.read("/info/cmnwindow/wifi_notice_wnd.brres", (HeapType)9, arg1);
-    u8* rec = (u8*)g_GameGlobal->getGlobalRecordMenuDatap();
-    gfFileIOHandle* h5c = &self->h5c;
-    const char* name = ((rec[0x28] >> 7) & 1) ? "/info/defaultcamera/InfoWide.brres" : "/info/defaultcamera/Info.brres";
-    h5c->read(name, (HeapType)9, arg1);
-    self->h60.read("/menu/msg/wifipr_info.msbin", (HeapType)9, arg1);
-    self->h64.read("/menu/msg/wifi_common.msbin", (HeapType)9, arg1);
-    if (arg1 == 0) {
-        u32 sp8 = 0, r31;
-        if(self->h54.getReturnStatus()==0x15) r31=0;
-        else {r31=(u32)self->h54.getBuffer();self->h54.release();}
-        if(r31){sp8=r31;nw4r::g3d::ResFile::Init(&sp8);} self->res8=(void*)sp8;
-        spC=0;
-        if(self->h58.getReturnStatus()==0x15)r31=0;
-        else{r31=(u32)self->h58.getBuffer();self->h58.release();}
-        if(r31){spC=r31;nw4r::g3d::ResFile::Init(&spC);} self->resC=(void*)spC;
-        sp10=0;
-        if(self->h5c.getReturnStatus()==0x15)r31=0;
-        else{r31=(u32)self->h5c.getBuffer();self->h5c.release();}
-        if(r31){sp10=r31;nw4r::g3d::ResFile::Init(&sp10);} self->res10=(void*)sp10;
-        if(self->h60.getReturnStatus()==0x15)r31=0;
-        else{r31=(u32)self->h60.getBuffer();self->h60.release();} self->p48=(void*)r31;
-        if(self->h64.getReturnStatus()==0x15)r31=0;
-        else{r31=(u32)self->h64.getBuffer();self->h64.release();} self->p4C=(void*)r31;
-        self->flags|=0x80;
-    }
-}
-#pragma pop
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800FC840 {
-typedef unsigned char u8;
-
-struct Flags {
-    unsigned char b0 : 1;
-    unsigned char b1 : 1;
-    unsigned char b2 : 1;
-    unsigned char b3 : 1;
-    unsigned char b4 : 1;
-    unsigned char b5 : 1;
-    unsigned char b6 : 1;
-    unsigned char b7 : 1;
-};
-
-extern "C" {
-void cancelRequest__14gfFileIOHandleFv(void*);
-void free__13gfHeapManagerFPv(void*);
-
-void fn_800FC840(void* self)
-{
-    u8* p = reinterpret_cast<u8*>(self);
-    if (*reinterpret_cast<void**>(p + 0x8)) {
-        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x8));
-        *reinterpret_cast<void**>(p + 0x8) = 0;
-    }
-    if (*reinterpret_cast<void**>(p + 0xC)) {
-        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0xC));
-        *reinterpret_cast<void**>(p + 0xC) = 0;
-    }
-    if (*reinterpret_cast<void**>(p + 0x10)) {
-        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x10));
-        *reinterpret_cast<void**>(p + 0x10) = 0;
-    }
-    if (*reinterpret_cast<void**>(p + 0x48)) {
-        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x48));
-        *reinterpret_cast<void**>(p + 0x48) = 0;
-    }
-    if (*reinterpret_cast<void**>(p + 0x4C)) {
-        free__13gfHeapManagerFPv(*reinterpret_cast<void**>(p + 0x4C));
-        *reinterpret_cast<void**>(p + 0x4C) = 0;
-    }
-    u8* cursor = p + 0x54;
-    for (int i = 0; i < 5; ++i, cursor += 4) {
-        cancelRequest__14gfFileIOHandleFv(cursor);
-    }
-    reinterpret_cast<Flags*>(p)->b0 = 0;
-}
-}
+extern "C" void fn_800FD108(void* self) {
+    endMenu__14IfWifiIntrMenuFv(*reinterpret_cast<void**>(reinterpret_cast<u8*>(self) + 0x38));
 }
 

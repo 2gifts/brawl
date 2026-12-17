@@ -7,6 +7,9 @@
 #include <types.h>
 
 namespace nw4r {
+    namespace math {
+        struct VEC3;
+    }
     namespace g3d {
         struct ResAnmChrData {
             u8 _spacer[0x14];
@@ -16,10 +19,12 @@ namespace nw4r {
             u16 _pad1E;
             s32 m_loopMode; // HYPOTHESIS: 1 = looping
         };
+        class ChrAnmResult; // the per-bone result of an animation (include/nw4r/g3d/g3d_calcworld.h)
         class ResAnmChr : public ResCommon<ResAnmChrData> {
         public:
             inline ResAnmChr() : ResCommon() {}
             inline ResAnmChr(void* data) : ResCommon(data) {}
+            void GetAnmResult(ChrAnmResult* pResult, u32 id, float frame) const;
         };
         static_assert(sizeof(ResAnmChr) == 4, "Class is wrong size!");
 

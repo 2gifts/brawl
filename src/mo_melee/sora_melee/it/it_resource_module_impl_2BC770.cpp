@@ -45,3 +45,48 @@ void* soResourceModuleRef::getBinFile(u32 binResId, u16 fileIndex, s32 archiveId
     unk24->setGroupNo(prevGroup, 0xff);
     return file;
 }
+
+nw4r::g3d::ResFile soResourceModuleRef::getAnmFile(u16 fileIndex, u32 anmResId, u32 p3) {
+    u32 prevGroup = unk24->getGroupNo(0);
+    soResourceModule* target = unk24;
+    u32 group = getGroupNo(0);
+    target->setGroupNo(group, 0xff);
+    if (anmResId == 0xffff) {
+        soResourceModule* impl = &unkC;
+        anmResId = impl->getResourceIdAccesser()->getAnmResId();
+    }
+    if (unk24 != &unkC) {
+        p3 = 1;
+    }
+    nw4r::g3d::ResFile file = unk24->getAnmFile(fileIndex, anmResId, p3);
+    unk24->setGroupNo(prevGroup, 0xff);
+    return file;
+}
+
+nw4r::g3d::ResFile soResourceModuleRef::getMdlFile(u16 fileIndex, u32 mdlResId) {
+    u32 prevGroup = unk24->getGroupNo(0);
+    soResourceModule* target = unk24;
+    u32 group = getGroupNo(0);
+    target->setGroupNo(group, 0xff);
+    if (mdlResId == 0xffff) {
+        soResourceModule* impl = &unkC;
+        mdlResId = impl->getResourceIdAccesser()->getMdlResId();
+    }
+    nw4r::g3d::ResFile file = unk24->getMdlFile(fileIndex, mdlResId);
+    unk24->setGroupNo(prevGroup, 0xff);
+    return file;
+}
+
+nw4r::g3d::ResFile soResourceModuleRef::getTexFile(u16 fileIndex, u32 texResId) {
+    u32 prevGroup = unk24->getGroupNo(0);
+    soResourceModule* target = unk24;
+    u32 group = getGroupNo(0);
+    target->setGroupNo(group, 0xff);
+    if (texResId == 0xffff) {
+        soResourceModule* impl = &unkC;
+        texResId = impl->getResourceIdAccesser()->getTexResId();
+    }
+    nw4r::g3d::ResFile file = unk24->getTexFile(fileIndex, texResId);
+    unk24->setGroupNo(prevGroup, 0xff);
+    return file;
+}

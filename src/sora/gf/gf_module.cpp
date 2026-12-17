@@ -300,6 +300,124 @@ void fn_80026CBC(s32 arg0) {
 }
 }
 
+// HYPOTHESIS: inline lookups of the request path (no copies are emitted): the slot holding a module and the first
+// free slot, -1 when there is none.
+static inline int findModuleInfo(gfModuleManager* manager, gfModuleInfo* infos, const char* moduleName) {
+    const char* name = &manager->m_moduleInfos[0].m_moduleName;
+    gfModuleInfo* info = infos;
+    for (int i = 0; i < 16; i++, info++, name += sizeof(gfModuleInfo)) {
+        if (info->m_isBufferReady && strcmp(name, moduleName) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static inline int findFreeModuleInfo(gfModuleInfo* infos) {
+    gfModuleInfo* info = infos;
+    for (int i = 0; i < 16; info++, i++) {
+        if (!info->m_isBufferReady) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Finds the slot of a module (or takes a free one) and starts reading "dvd:/module/<name>" for the first request.
+void gfModuleManager::loadModuleRequest(LoadRequestResult* result, gfModuleManager* manager, const char* moduleName,
+                                        HeapType heapType, bool link, bool cached) {
+    void* heap = gfHeapManager::getHeap(heapType);
+    gfModuleInfo* info;
+    gfModuleInfo* infos = manager->m_moduleInfos;
+    int index = findModuleInfo(manager, infos, moduleName);
+    if (index != -1) {
+        info = &manager->m_moduleInfos[index];
+    } else {
+        info = &manager->m_moduleInfos[findFreeModuleInfo(infos)];
+        info->m_module = NULL;
+        info->m_heap = NULL;
+        info->m_buffer = 0;
+        info->m_fileHandle = gfFileIOHandle();
+        info->m_isLinkRequested = false;
+        info->m_isRequested = info->m_isBufferReady = info->m_isLoaded = info->m_flag08 = false;
+        info->m_isAllocated = true;
+        info->m_moduleName = 0;
+        info->m_image = NULL;
+        info->m_heap = NULL;
+        info->m_isRequested = true;
+        info->m_isBufferReady = true;
+        info->m_refCount = 0;
+        strncpy(&info->m_moduleName, moduleName, 0x1F);
+    }
+    if (++info->m_refCount == 1) {
+        char path[0x40];
+        strcpy(path, "dvd:/module/");
+        strncat(path, moduleName, 0x20);
+        info->m_heap = heap;
+        info->m_isLinkRequested = link;
+        if (cached) {
+            info->m_fileHandle.readRequestCached(path, manager->m_loadHeap, 0, 0);
+        } else {
+            info->m_fileHandle.readRequest(path, manager->m_loadHeap, 0, 0);
+        }
+    }
+    result->_0 = info;
+}
+
+// Like loadModuleRequest, but the module image is already in memory: the first request links it at once and runs its
+// prolog.
+void gfModuleManager::loadModuleRequestOnImage(const char* moduleName, HeapType heapType, gfModuleHeader* moduleHeader,
+                                               int* nodeSize) {
+    void* heap = gfHeapManager::getHeap(heapType);
+    gfModuleInfo* infos = m_moduleInfos;
+    gfModuleInfo* info;
+    int index = findModuleInfo(this, infos, moduleName);
+    if (index != -1) {
+        info = &m_moduleInfos[index];
+    } else {
+        info = &m_moduleInfos[findFreeModuleInfo(infos)];
+        info->m_module = NULL;
+        info->m_heap = NULL;
+        info->m_buffer = 0;
+        info->m_fileHandle = gfFileIOHandle();
+        info->m_isLinkRequested = false;
+        info->m_isRequested = info->m_isBufferReady = info->m_isLoaded = info->m_flag08 = false;
+        info->m_isAllocated = true;
+        info->m_moduleName = 0;
+        info->m_image = NULL;
+        info->m_heap = NULL;
+        info->m_isRequested = true;
+        info->m_isBufferReady = true;
+        info->m_refCount = 0;
+        strncpy(&info->m_moduleName, moduleName, 0x1F);
+    }
+    if (++info->m_refCount == 1) {
+        // HYPOTHESIS: the path is built as in loadModuleRequest but nothing reads it here.
+        char path[0x40];
+        strcpy(path, "dvd:/module/");
+        strncat(path, moduleName, 0x20);
+        info->m_heap = heap;
+        info->m_isLinkRequested = true;
+        info->m_isBufferReady = true;
+        info->m_buffer = reinterpret_cast<int>(moduleHeader);
+        info->m_size = reinterpret_cast<int>(nodeSize);
+        info->m_isLoaded = true;
+        if (info->m_image == NULL) {
+            info->m_module = gfModule::create(info->m_heap, moduleHeader, info->m_size);
+            info->m_isAllocated = true;
+        } else {
+            info->m_module = static_cast<gfModule*>(jj_80026CBC::fn_80026828(info->m_image, moduleHeader, info->m_size));
+            info->m_isAllocated = false;
+        }
+        gfModule* module = info->m_module;
+        if (!((u8)module->m_flags >> 7 & 1)) {
+            module->m_flags |= 0x80;
+            reinterpret_cast<void (*)()>(module->m_header->prologOffset)();
+        }
+        info->m_buffer = 0;
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_80026828 {
 

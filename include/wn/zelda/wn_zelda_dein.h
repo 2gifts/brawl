@@ -20,7 +20,7 @@ class wnZeldaDeinMediator : public soArticleMediator {
     u8 m_autoRecycle;
 public:
     wnZeldaDeinMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_autoRecycle(false) { }
-    virtual ~wnZeldaDeinMediator();
+    virtual ~wnZeldaDeinMediator() { } // the article unit expands it into its builder holder; no out-of-line definition exists in src
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
     virtual s32 getMediateNum();
