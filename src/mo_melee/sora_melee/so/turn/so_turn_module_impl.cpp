@@ -3,6 +3,9 @@
 #include <so/so_module_accesser.h>
 #include <so/posture/so_posture_module_simple.h>
 #include <types.h>
+#include <so/damage/so_damage_module_impl.h>
+#include <so/event/so_event_system.h>
+#include <math.h>
 
 void soTurnModuleImpl::activate() {
     end();
@@ -106,6 +109,73 @@ extern "C" void* fn_27_69644(void* ptr, int size) {
         __dl__FPv(ptr);
     return ptr;
 }
+}
+
+// Steps the turn one frame: the y rotation follows the turn data, the facing is reversed once the rotation passes
+// 90 degrees (or at the end), and the turn observers are told of the new facing.
+void soTurnModuleImpl::update(bool active) {
+    if (!isTurn()) {
+        return;
+    }
+    Vec3f rot = m_moduleAccesser->getPostureModule().getRot(0);
+    if (active == true) {
+    float lr = m_moduleAccesser->getPostureModule().getLr();
+    float angle = m_turnData->angles[unk24];
+    m_rotY = angle;
+    unk24++;
+    if (m_state == 1 && (float)fabs(angle) >= 90.0f) {
+        m_state = 2;
+        if (m_changeLr == true && !m_moduleAccesser->getPostureModule().isRotYLrDifferentInnerLr()) {
+            m_moduleAccesser->getPostureModule().setLr(-lr);
+            m_lrReversed = true;
+            soInstanceManagerFullProperty<soTurnEventObserver*>* list = getObserverList();
+            int count = list->size();
+            for (int i = 0; i < count; i++) {
+                list->atIndex(i)->notifyEventTurn(m_lr, -lr, m_moduleAccesser);
+            }
+        }
+    }
+    // BYTES: the frame index and the end frame are compared signed.
+    if ((int)unk24 >= (int)m_turnData->endFrame) {
+        m_state = 0;
+        m_rotY = 0.0f;
+        m_moduleAccesser->getPostureModule().updateRotYLr();
+        if (m_changeLr == true && m_lrReversed == false) {
+            m_moduleAccesser->getPostureModule().setLr(-lr);
+            soInstanceManagerFullProperty<soTurnEventObserver*>* list = getObserverList();
+            int count = list->size();
+            for (int i = 0; i < count; i++) {
+                list->atIndex(i)->notifyEventTurn(m_lr, -lr, m_moduleAccesser);
+            }
+        }
+        m_moduleAccesser->getDamageModule().leaveTurnDamage();
+    }
+    float rotY = m_rotY;
+    if (m_omitIntermediate == true) {
+        if (m_state == 1) {
+            rotY = 0.0f;
+        } else if (m_state == 2) {
+            rotY = 180.0f;
+        }
+    }
+    rot.m_y = rotY;
+    unk30 = m_rotY;
+    m_moduleAccesser->getPostureModule().setRot(&rot, 0);
+    if (m_state == 0) {
+        m_moduleAccesser->getPostureModule().fixRot();
+    }
+    } else {
+        float rotY = unk30;
+        if (m_omitIntermediate == true) {
+            if (m_state == 1) {
+                rotY = 0.0f;
+            } else if (m_state == 2) {
+                rotY = 180.0f;
+            }
+        }
+        rot.m_y = rotY;
+        m_moduleAccesser->getPostureModule().setRot(&rot, 0);
+    }
 }
 
 // TODO: clean up, give variables real names

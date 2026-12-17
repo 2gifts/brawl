@@ -3,6 +3,7 @@
 #include <nt/nt_net_report.h>
 #include <nt/nt_report.h>
 #include <gf/gf_heap_manager.h>
+#include <gf/gf_file_io_manager.h>
 #include <string.h>
 #include <nt/nt_offline.h>
 #include <mu/wifi/mu_wifi_interface.h>
@@ -159,6 +160,63 @@ extern "C" void fn_80142BF0(NetBuf* buf, int value) {
     int next = buf->tail + 1;
     buf->tail = next % buf->cap;
     netReport__FPCce(lbl_8045E648, value, buf->cap, next);
+}
+}
+
+namespace jj_80142CB8 {
+extern "C" char lbl_8045E018[];
+extern "C" u8 lbl_8059E742;
+extern "C" char lbl_8059E720[7];
+extern "C" char lbl_8059E728[4];
+extern "C" void netReport__FPCce(const char*, ...);
+
+// Records that console aid reached file sync id. When every active console (m_unk12) has reported the oldest open
+// round of id, the sync is released (gfFileIOManager::syncCallback) and the entry cleared; otherwise a new round opens.
+extern "C" void fn_80142CB8(NtShared* self, u32 aid, u16 id, u32 arg, int frame) {
+    char* messages = lbl_8045E018;
+    u8 bit = 1 << aid;
+    u8 lastRound = 0;
+    u8 openRound = 0xFF;
+    int open = -1;
+    NtShared::FileSyncEntry* entry = self->m_fileSyncs;
+    for (int i = 0; i < 0x40; i++, entry++) {
+        if (entry->m_mask != 0 && entry->m_id == id) {
+            if (entry->m_mask & bit) {
+                if (lastRound < entry->m_round) {
+                    lastRound = entry->m_round;
+                }
+            } else if (openRound > entry->m_round) {
+                openRound = entry->m_round;
+                open = i;
+            }
+        }
+    }
+    if (open >= 0) {
+        NtShared::FileSyncEntry* sync = &self->m_fileSyncs[open];
+        sync->m_mask |= bit;
+        if ((self->m_unk12 & sync->m_mask) == self->m_unk12) {
+            netReport__FPCce(messages + 0x650, sync->m_id, sync->m_round, frame);
+            gfFileIOManager::syncCallback(0, sync->m_id);
+            sync->m_mask = 0;
+            sync->m_round = 0;
+            sync->m_id = 0;
+            sync->m_unk4 = 0;
+        }
+    } else {
+        entry = self->m_fileSyncs;
+        for (int i = 0; i < 0x40; i++, entry++) {
+            if (entry->m_mask == 0) {
+                entry->m_id = id;
+                entry->m_round = lastRound + 1;
+                entry->m_mask = bit;
+                entry->m_unk4 = arg;
+                netReport__FPCce(messages + 0x678, id, entry->m_round, frame, aid,
+                                 aid == lbl_8059E742 ? lbl_8059E720 : lbl_8059E728);
+                return;
+            }
+        }
+        netReport__FPCce(messages + 0x6B0);
+    }
 }
 }
 
@@ -604,11 +662,183 @@ extern "C" void fn_8014044C(Obj* obj) {
 }
 }
 
+namespace jj_80140C84 {
+extern "C" u8 lbl_8059E742;
+extern "C" const f32 lbl_805A2AC8; // 0.0f
+extern "C" const f32 lbl_805A2ACC; // 1.0f
+extern "C" const f32 lbl_805A2B20; // 1.4f
+extern "C" const f32 lbl_805A2B24; // 0.1f
+extern "C" const f32 lbl_805A2B28; // 1000.0f / 3.0f
+
+// HYPOTHESIS: NtShared::ntCalcSRTT. Smooths m_unk1B4 toward the largest round-trip time of the other active consoles
+// with the factor m_unk210 (ten times slower after a jump of more than 40%), caps it at 333 ms and keeps the change.
+extern "C" void fn_80140C84(NtShared* self) {
+    f32 maxTime = lbl_805A2AC8;
+    f32 smoothing = self->m_unk210;
+    for (u8 i = 0; i < 4; i++) {
+        if (i != lbl_8059E742 && self->m_peers[i].m_active != 0 && maxTime < self->m_peers[i].m_roundTripTime) {
+            maxTime = self->m_peers[i].m_roundTripTime;
+        }
+    }
+    f32 previous = self->m_unk1B4;
+    if (self->m_unk1B4 == 0) {
+        self->m_unk1B4 = maxTime;
+    } else {
+        if (lbl_805A2B20 * self->m_unk1B4 < (u32)maxTime) {
+            smoothing *= lbl_805A2B24;
+        }
+        self->m_unk1B4 = smoothing * maxTime + (lbl_805A2ACC - smoothing) * self->m_unk1B4;
+    }
+    u32 msTicks = OS_TIME_SPEED / 1000;
+    if (self->m_unk1B4 > (u32)(lbl_805A2B28 * msTicks)) {
+        self->m_unk1B4 = lbl_805A2B28 * msTicks;
+    }
+    self->m_unk1B8 = self->m_unk1B4 - previous;
+}
+}
+
+namespace jj_80140EBC {
+extern "C" u8 lbl_8059E742;
+extern "C" u8 lbl_805A0418[8];
+extern "C" u8 lbl_805A0409;
+extern "C" int lbl_805A03E8;
+extern "C" void setErrorStatus__10NtMatchingFl(int); // NtMatching::setErrorStatus (nt_match.h is not included here)
+
+// HYPOTHESIS: NtShared::ntCmdRequestSync. Sends the sync command packet (m_unk168's buffer) to every other active
+// console. Without reuseTail a node is taken from the free list and put at the head; otherwise the tail is resent.
+extern "C" int fn_80140EBC(NtShared* self, int reuseTail) {
+    NtShared::SyncRequestNode* node;
+    if (!reuseTail) {
+        node = self->m_freeList;
+        if (node == NULL) {
+            node = NULL;
+        } else {
+            self->m_freeList = node->m_next;
+            node->m_next = NULL;
+            node->m_previous = NULL;
+            self->m_requestCount++;
+            if (self->m_head != NULL) {
+                self->m_head->m_previous = node;
+                node->m_next = self->m_head;
+            }
+            self->m_head = node;
+            if (self->m_tail == NULL) {
+                self->m_tail = node;
+            }
+        }
+    } else {
+        node = self->m_tail;
+    }
+    if (node == NULL) {
+        if (lbl_805A03E8 == 0) {
+            setErrorStatus__10NtMatchingFl(10);
+        }
+        return 0;
+    }
+    NtShared::SyncCommandPacket* packet = static_cast<NtShared::SyncCommandPacket*>(self->m_unk168.m_buf);
+    packet->m_byte0 = 8;
+    packet->m_byte1 = 0xF8;
+    packet->m_byte2.m_bits.m_low = 0;
+    packet->m_byte3 = 0x18;
+    packet->m_byte2.m_bits.m_flags = 3;
+    u16 seq = self->m_syncSequence;
+    packet->m_bytes4To19[0] = seq >> 8;
+    packet->m_bytes4To19[1] = seq;
+    packet->m_bytes4To19[2] = 0;
+    packet->m_bytes4To19[3] = 0;
+    packet->m_bytes4To19[4] = 0;
+    packet->m_bytes4To19[5] = 0;
+    packet->m_bytes4To19[6] = lbl_805A0418[1];
+    packet->m_bytes4To19[7] = lbl_805A0418[3];
+    packet->m_bytes4To19[8] = lbl_805A0418[5];
+    packet->m_bytes4To19[9] = lbl_805A0418[7];
+    packet->m_bytes4To19[10] = lbl_805A0409;
+    packet->m_unk14 = self->m_unk204;
+    NtShared::SyncPeer* peer = self->m_peers;
+    for (u8 i = 0; i < 4; i++, peer++) {
+        if (!reuseTail) {
+            node->m_players[i].m_mask = 0;
+        }
+        if (i != lbl_8059E742 && peer->m_active != 0) {
+            NtBuffer* queue = &self->m_unk58[i];
+            if ((int)(queue->m_size - queue->unk8) >= 0x18) {
+                memcpy(static_cast<u8*>(queue->m_buf) + queue->unk8, packet, 0x18);
+                queue->unk8 += 0x18;
+            }
+        }
+    }
+    node->m_players[lbl_8059E742].m_mask = 1;
+    node->m_players[lbl_8059E742].m_priority = 1;
+    node->m_command = 3;
+    node->m_sequence = self->m_syncSequence;
+    // HYPOTHESIS: the result is always 0.
+    return 0;
+}
+}
+
+namespace jj_80141474 {
+extern "C" u8 lbl_8059E742;
+
+// HYPOTHESIS: NtShared::ntDeleteSession. Releases a sent request node (command 4) once every other active console
+// has answered it: the newest released sequence is kept in m_unk148, the node is cleared, unlinked and returned to
+// the free list. Returns whether it was released.
+extern "C" int fn_80141474(NtShared* self, NtShared::SyncRequestNode* node) {
+    if (node->m_command != 4) {
+        return 0;
+    }
+    if (node->m_active == 0) {
+        return 0;
+    }
+    NtShared::SyncRequestNode::PlayerRequest* players = node->m_players;
+    for (u8 i = 0; i < 4; i++) {
+        if (i != lbl_8059E742 && self->m_peers[i].m_active != 0 && players[i].m_priority == 0) {
+            return 0;
+        }
+    }
+    if ((s16)(node->m_sequence - self->m_unk148) > 0) {
+        self->m_unk148 = node->m_sequence;
+    }
+    node->m_active = 0;
+    node->m_priority = 0;
+    node->m_command = 0;
+    for (u8 i = 0; i < 4; i++) {
+        node->m_players[i].m_mask = 0;
+        node->m_players[i].m_priority = 0;
+        node->m_players[i].m_state = 0;
+        node->m_players[i].m_result = 0;
+        node->m_players[i].m_data = 0;
+        node->m_players[i].m_unkA = 0;
+        node->m_players[i].m_unkC = 0;
+        node->m_players[i].m_unk10 = 0;
+    }
+    if (node->m_previous != NULL) {
+        node->m_previous->m_next = node->m_next;
+    }
+    if (node->m_next != NULL) {
+        node->m_next->m_previous = node->m_previous;
+    }
+    if (self->m_tail == node) {
+        self->m_tail = node->m_previous;
+    }
+    if (self->m_head == node) {
+        self->m_head = node->m_next;
+    }
+    node->m_command = 0;
+    node->m_next = self->m_freeList;
+    node->m_previous = NULL;
+    self->m_freeList = node;
+    if (self->m_requestCount != 0) {
+        self->m_requestCount--;
+    }
+    return 1;
+}
+}
+
 namespace jj_80141814 {
 extern "C" {
 void netReport__FPCce(const char*, ...);
 void netMinReport__FPCce(const char*, ...);
-void fn_80140EBC(void*, int);
+int fn_80140EBC(void*, int);
 void closeAID__4NtTrFUc(int, int);
 void setErrorStatus__10NtMatchingFl(int);
 extern "C" unsigned char lbl_8059E742;
@@ -1789,7 +2019,7 @@ extern "C" {
 void netReport__FPCce(const char*, ...);
 void netMinReport__FPCce(const char*, ...);
 void fn_8013E470(State*, u16, int);
-void fn_80140EBC(State*, int);
+int fn_80140EBC(State*, int);
 int fn_80141814(State*);
 void initPlayerLive__19muWifiInterfaceTaskFv(void*);
 void fn_800CEDDC(void*);

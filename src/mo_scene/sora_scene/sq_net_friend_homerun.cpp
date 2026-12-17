@@ -1,5 +1,11 @@
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
+#include <gf/gf_application.h>
 #include <gf/gf_scene.h>
 #include <gm/gm_global.h>
+#include <gm/gm_common.h>
+#include <st/loader/st_loader_manager.h>
+#include <mu/menu.h>
+#include <mu/wifi/mu_wifi_interface.h>
 #include <sq/sq_net_friend_homerun.h>
 #include <sr/sr_common.h>
 #include <types.h>
@@ -14,14 +20,10 @@ void sqNetFriendHomerun::start() {
     g_GameGlobal->initSelCharData();
 }
 
-void sqNetFriendHomerun::exit() { }
-
-// TODO: clean up, give variables real names
+// The step machine of the sequence: the scene it runs next is chosen by the state in unk8 (the sub state and the
+// scene flag follow it).
 namespace jj_39780 {
 extern "C" {
-extern const char lbl_1_data_9068[];
-extern char* g_gfApplication;
-extern int g_muWifiInterfaceTask;
 void fn_1_3D2D8();
 void fn_1_3D450();
 void fn_1_39BB0(char*);
@@ -29,71 +31,73 @@ void fn_1_39DF0(char*);
 void fn_1_39F9C(char*);
 int gmGetMenuDecisionPad__Fv();
 void gmAddOnlineFriendTimeCount__FUl(unsigned int);
-void* getAssignedMeleeRule__19muWifiInterfaceTaskFv(int);
-void fn_800CCEC4(int, int);
-void fn_800CFE1C(int);
-void setNextScene__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void setNextSequence__14gfSceneManagerFv(gfSceneManager*, const char*, int);
-void fn_1_39780(char* self) {
-    const char* str = lbl_1_data_9068;
+void* getAssignedMeleeRule__19muWifiInterfaceTaskFv(muWifiInterfaceTask*);
+void fn_800CCEC4(muWifiInterfaceTask*, int);
+void fn_800CFE1C(muWifiInterfaceTask*);
+}
+}
+
+void sqNetFriendHomerun::setNext() {
+    using namespace jj_39780;
+    char* self = (char*)this;
     char* p;
     gfSceneManager* mgr = gfSceneManager::getInstance();
     int cont = 1;
     while (cont) {
         cont = 0;
-        switch (*(unsigned int*)(self + 8)) {
+        switch (unk8) {
         default:
-            *(int*)(self + 8) = 9;
-            *(int*)(self + 0xC) = 1;
-            *(unsigned char*)(self + 0x10) = 13;
+            unk8 = 9;
+            m_afterState = 1;
+            m_memoryLayout = 13;
             cont = 1;
             break;
         case 1:
             fn_1_3D2D8();
-            g_gfApplication[0x110] = 0;
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x14, 0);
+            g_gfApplication->unk110[0] = 0;
+            mgr->setNextScene("scSelctCharacter", 0);
             *(unsigned char*)(*(char**)((char*)g_GameGlobal + 0x10) + 8) = 1;
             *(unsigned char*)(*(char**)((char*)g_GameGlobal + 0x10) + 4) = 14;
             p = *(char**)((char*)g_GameGlobal + 0x10);
             *(unsigned char*)p = gmGetMenuDecisionPad__Fv() + 1;
-            *(int*)(self + 8) = 2;
+            unk8 = 2;
             break;
         case 2:
             switch (*(int*)((char*)mgr + 0x284)) {
-            case 0: *(int*)(self + 8) = 0xB; break;
-            case 2: *(int*)(self + 8) = 0xC; break;
-            case 1: *(int*)(self + 8) = 3; break;
+            case 0: unk8 = 0xB; break;
+            case 2: unk8 = 0xC; break;
+            case 1: unk8 = 3; break;
             }
             cont = 1;
             break;
         case 3:
             if (g_muWifiInterfaceTask == 0) {
-                *(int*)(self + 8) = 0xC;
+                unk8 = 0xC;
                 cont = 1;
             } else {
                 fn_1_39BB0(self);
-                *(int*)(self + 8) = 9;
+                unk8 = 9;
                 cont = 1;
-                *(int*)(self + 0xC) = 4;
-                *(unsigned char*)(self + 0x10) = 8;
+                m_afterState = 4;
+                m_memoryLayout = 8;
             }
             break;
         case 4:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x28, 0);
-            *(int*)(self + 8) = 5;
+            mgr->setNextScene("scMelee", 0);
+            unk8 = 5;
             break;
         case 5:
             switch (*(int*)((char*)mgr + 0x284)) {
             case 2:
-            default: *(int*)(self + 8) = 6; break;
-            case 3: *(int*)(self + 0xC) = 0xB; break;
-            case 4: *(int*)(self + 0xC) = 0xC; break;
-            case 5: *(int*)(self + 0xC) = 0xB; break;
-            case 6: *(int*)(self + 0xC) = 0xC; break;
+            default: unk8 = 6; break;
+            case 3: m_afterState = 0xB; break;
+            case 4: m_afterState = 0xC; break;
+            case 5: m_afterState = 0xB; break;
+            case 6: m_afterState = 0xC; break;
             }
-            if (*(int*)(self + 8) != 6) {
-                *(int*)(self + 8) = 9;
-                *(unsigned char*)(self + 0x10) = 2;
+            if (unk8 != 6) {
+                unk8 = 9;
+                m_memoryLayout = 2;
             }
             cont = 1;
             break;
@@ -103,91 +107,151 @@ void fn_1_39780(char* self) {
                 unsigned char v = *((unsigned char*)getAssignedMeleeRule__19muWifiInterfaceTaskFv(g_muWifiInterfaceTask) + 0xA);
                 *(unsigned char*)(*(char**)((char*)g_GameGlobal + 0x10) + 1) = v;
             }
-            *(int*)(self + 8) = 9;
-            *(int*)(self + 0xC) = 7;
-            *(unsigned char*)(self + 0x10) = 10;
+            unk8 = 9;
+            m_afterState = 7;
+            m_memoryLayout = 10;
             cont = 1;
             break;
         case 7:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x28, 0);
-            *(int*)(self + 8) = 8;
+            mgr->setNextScene("scMelee", 0);
+            unk8 = 8;
             break;
         case 8:
             gmAddOnlineFriendTimeCount__FUl(*(unsigned int*)(*(char**)((char*)g_GameGlobal + 0x18) + 0x1384) / 60);
             switch (*(int*)((char*)mgr + 0x284)) {
             default:
                 fn_1_39DF0(self);
-                *(int*)(self + 8) = 7;
+                unk8 = 7;
                 break;
             case 1:
                 if (*(unsigned char*)(*(char**)((char*)g_GameGlobal + 0x18) + 0x1378) == 9) {
-                    *(int*)(self + 0xC) = 1;
-                    *(unsigned char*)(self + 0x10) = 13;
-                    *(int*)(self + 8) = 9;
+                    m_afterState = 1;
+                    m_memoryLayout = 13;
+                    unk8 = 9;
                 } else {
-                    int n = *(int*)(self + 0x14) + 1;
-                    *(int*)(self + 0x14) = n;
-                    if (*(unsigned char*)(self + 0x11) == 0 && *(unsigned char*)(self + 0x12) == 0 && *(int*)(self + 0x18) > n) goto retry;
-                    if (*(unsigned char*)(self + 0x11) != 0 || *(unsigned char*)(self + 0x12) != 0 || *(int*)(self + 0x1C) >= 1) goto quit;
-                    *(int*)(self + 0x14) = 0;
-                    *(int*)(self + 0x1C) = *(int*)(self + 0x1C) + 1;
+                    int n = unk14 + 1;
+                    unk14 = n;
+                    if (unk11 == 0 && unk12 == 0 && unk18 > n) goto retry;
+                    if (unk11 != 0 || unk12 != 0 || unk1C >= 1) goto quit;
+                    unk14 = 0;
+                    unk1C = unk1C + 1;
                     goto retry;
                 quit:
-                    *(int*)(self + 0xC) = 1;
-                    *(unsigned char*)(self + 0x10) = 13;
-                    *(int*)(self + 8) = 9;
+                    m_afterState = 1;
+                    m_memoryLayout = 13;
+                    unk8 = 9;
                     break;
                 retry:
-                    *(int*)(self + 8) = 7;
+                    unk8 = 7;
                     fn_1_39F9C(self);
                     fn_800CFE1C(g_muWifiInterfaceTask);
                 }
                 break;
             case 3:
-                *(int*)(self + 0xC) = 0xB;
-                *(unsigned char*)(self + 0x10) = 2;
-                *(int*)(self + 8) = 9;
+                m_afterState = 0xB;
+                m_memoryLayout = 2;
+                unk8 = 9;
                 break;
             case 4:
-                *(int*)(self + 0xC) = 0xC;
-                *(unsigned char*)(self + 0x10) = 2;
-                *(int*)(self + 8) = 9;
+                m_afterState = 0xC;
+                m_memoryLayout = 2;
+                unk8 = 9;
                 break;
             case 5:
-                *(int*)(self + 0xC) = 0xB;
-                *(unsigned char*)(self + 0x10) = 2;
-                *(int*)(self + 8) = 9;
+                m_afterState = 0xB;
+                m_memoryLayout = 2;
+                unk8 = 9;
                 break;
             case 6:
-                *(int*)(self + 0xC) = 0xC;
-                *(unsigned char*)(self + 0x10) = 2;
-                *(int*)(self + 8) = 9;
+                m_afterState = 0xC;
+                m_memoryLayout = 2;
+                unk8 = 9;
                 break;
             }
             cont = 1;
             break;
         case 9:
-            setNextScene__14gfSceneManagerFv(mgr, str + 0x30, *(unsigned char*)(self + 0x10));
-            *(int*)(self + 8) = 10;
+            mgr->setNextScene("scMemoryChange", m_memoryLayout);
+            unk8 = 10;
             break;
         case 10:
             cont = 1;
-            *(int*)(self + 8) = *(int*)(self + 0xC);
+            unk8 = m_afterState;
             break;
         case 11:
             fn_800CCEC4(g_muWifiInterfaceTask, 0);
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x40, 0x1A);
-            *(int*)(self + 8) = 13;
+            mgr->setNextSequence("sqMenuMain", 0x1A);
+            unk8 = 13;
             break;
         case 12:
             fn_1_3D450();
-            setNextSequence__14gfSceneManagerFv(mgr, str + 0x40, 0x23);
-            *(int*)(self + 8) = 13;
+            mgr->setNextSequence("sqMenuMain", 0x23);
+            unk8 = 13;
             break;
         }
     }
 }
-}
+
+void sqNetFriendHomerun::exit() { }
+
+// Sets the melee data up for the friend Home-Run Contest (the first fighter is the local player, the other six are not
+// used): the stage, the melee flags and the name of the player. Same setup as the friend Kumite one.
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
+extern "C" u8 fn_1_383C0();
+extern "C" void fn_8010F960(u16, void*, void*, int);
+
+extern "C" void fn_1_39BB0(char*) {
+    gmGlobalModeMelee* mode = g_GameGlobal->m_modeMelee;
+    gmSelCharData* sel = g_GameGlobal->m_selCharData;
+    g_GameGlobal->getGlobalRecordMenuDatap();
+    gmInitGlobalModeMelee(mode);
+    gmMeleeInitData& init = mode->m_meleeInitData;
+    init.m_gameMode = 0x13;
+    init.m_stageKind = 0x37;
+    init.m_gameRule = 0;
+    init.m_timeLimitFrames = 0;
+    init.m_isTeams = false;
+    init.m_damageRatio = 1.0f;
+    init.m_0x3_2 = false;
+    init.m_itSwitch.m_item.m_mask = 0;
+    init.m_itSwitch.m_pokemon.m_mask = 0;
+    init.m_itSwitch.m_assist.m_mask = 0;
+    init.m_itemFrequency = 0;
+    gmPlayerInitData* player = mode->m_playersInitData;
+    gmPlayerInitData* source = sel->m_playersInitData;
+    wchar_t* name = player->m_name;
+    for (int i = 0; i < 7; i++, player++, source++, name += 0x2E) {
+        if (i == 0) {
+            player->m_characterKind = source->m_characterKind;
+            player->m_state = source->m_state;
+            player->m_teamNo = source->m_teamNo;
+            u8 color = source->m_colorFileNo;
+            int kind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(player->m_characterKind);
+            int file;
+            if (kind == 0x28) file = 0;
+            else file = muMenu::getFighterColorFileNo(kind, color);
+            player->m_colorFileNo = file;
+            player->m_colorNo = source->m_colorFileNo;
+            player->m_nameIndex = source->m_nameIndex;
+            player->m_controllerNo = source->m_controllerNo;
+            player->m_stockCount = -1;
+            if (player->m_state == 0 && name[0] == 0) {
+                muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+                u8 aid = fn_1_383C0();
+                if (aid == 0xff) aid = 4;
+                wifi->getAIDName(aid, name);
+            }
+            if (name[0] == 0) player->m_0x1C_5 = 0;
+            else player->m_0x1C_5 = 1;
+            if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] |= 4;
+            if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] &= ~8;
+        } else {
+            player->m_state = 3;
+            if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] &= ~4;
+            if (g_stLoaderManager->m_loaderPlayers[i]) g_stLoaderManager->m_loaderPlayers[i]->_0x5b[2] |= 8;
+        }
+    }
+    fn_8010F960(init.m_stageKind, &init.m_subStageKind, &init.unk54, 0);
 }
 
 // TODO: clean up, give variables real names

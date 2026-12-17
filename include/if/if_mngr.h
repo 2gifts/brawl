@@ -9,6 +9,7 @@
 namespace nw4r { namespace g3d { class ScnGroup; class ScnObj; class ScnChoice; } }
 
 class gfArchive;
+class gmGlobalModeMelee;
 class gfResourceLoader;
 class gfTask;
 class muNoticeWndTask;
@@ -22,9 +23,10 @@ public:
     u8 unk0_1 : 1;
     u8 unk1[0x3];
     int unk4;
-    u32 unk8;
-    u32 unkC;
-    u32 unk10;
+    // HYPOTHESIS: scene groups (startMelee hands them to the HUD parts and adds the second and third to the info layer).
+    nw4r::g3d::ScnGroup* m_hudGroup;
+    nw4r::g3d::ScnGroup* m_photoGroup;
+    nw4r::g3d::ScnGroup* m_timeGroup;
     nw4r::g3d::ScnGroup* m_game2DGroup;
     nw4r::g3d::ScnChoice* unk18;
     // HYPOTHESIS: resource file data, passed to the HUD tasks as nw4r::g3d::ResFile.
@@ -45,8 +47,8 @@ public:
     void* m_ifAdvBoss;
     u32 unk98;
     gfTask* unk9C;
-    u32 unkA0;
-    u32 unkA4;
+    gfTask* m_mainTask;
+    gfTask* m_animTask;
     u8 unkA8;
     bool m_isPauseMenuActive;
     int unkAC;
@@ -69,6 +71,7 @@ public:
     void loadResourceBody(int type, bool isOnline, int unused, u32 sub);
     bool isLoadResourceFinished();
     void main();
+    void startMelee(gmGlobalModeMelee* melee);
     void startPauseMenu(int arg1, int arg2, int playerNo, bool arg4);
     void exitPauseMenu();
     void startIntrMenu(int padNo, int kind);

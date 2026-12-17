@@ -138,19 +138,12 @@ struct gmAdvDataView {
     char _4938[0x20];
 };
 
-// The range fills of the Adventure save data constructor. The bounds are parameters, so the compiler builds the unrolled
-// loop with its run-time count check.
+// The range fills of the Adventure save data constructor (the slots and the flags). The bounds are parameters, so the
+// compiler builds the unrolled loop with its run-time count check.
 static inline void initSlotRange(AdvSlotView* first, AdvSlotView* last) {
     for (AdvSlotView* p = first; p < last; p++) {
         p->m_id = -1;
         p->m_value = 0xFF;
-    }
-}
-
-static inline void initPairRange(AdvPairView* first, AdvPairView* last) {
-    for (AdvPairView* p = first; p < last; p++) {
-        p->m_a = sAdvDefaultCreate;
-        p->m_b = sAdvDefaultCreate;
     }
 }
 
@@ -170,7 +163,10 @@ struct gmAdvDataInit : gmAdvDataView {
         for (int i = 0; i < 4; i++) {
             m_head[i] = sAdvDefaultCreate;
         }
-        initPairRange(&m_pairs[0], &m_pairs[10]);
+        for (int i = 0; i < 10; i++) {
+            m_pairs[i].m_a = sAdvDefaultCreate;
+            m_pairs[i].m_b = sAdvDefaultCreate;
+        }
         unk48F8 = 0;
         m_flags[0].m_flag = 0;
         m_flags[0].m_id = -1;

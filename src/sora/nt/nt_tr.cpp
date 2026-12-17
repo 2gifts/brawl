@@ -658,3 +658,37 @@ extern "C" void fn_80145D38(Object* self) {
 }
 }
 
+extern "C" int lbl_805A03E8;
+
+// HYPOTHESIS: whether the transport is idle (nothing queued for any other console, no pending broadcast or request);
+// always true while lbl_805A03E8 is set. Called as fn_8014592C(lbl_805A03A8) by muWifiInterfaceTask.
+extern "C" bool fn_8014592C(NtTr* self) {
+    if (lbl_805A03E8 != 0) {
+        return true;
+    }
+    if (!self->isSendQueueEmpty()) {
+        return false;
+    }
+    if (self->unk18 != 0) {
+        return false;
+    }
+    if (self->unk34 != 0) {
+        return false;
+    }
+    if (self->unk1C != 0) {
+        return false;
+    }
+    if (self->unk3EBits.unk3E_b5) {
+        return false;
+    }
+    if (self->unk3EBits.unk3E_b3) {
+        return false;
+    }
+    if (self->unk3EBits.unk3E_b2) {
+        return false;
+    }
+    if (self->unk3EBits.unk3E_b6) {
+        return false;
+    }
+    return !self->unk3EBits.unk3E_b7;
+}

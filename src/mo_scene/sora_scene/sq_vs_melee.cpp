@@ -17,7 +17,7 @@ struct SelStageFighter {
     int m_controller;
 };
 
-extern "C" void fn_80053704(int, int);
+void gmMeleeDest(bool isStamina, bool isOnline);
 extern "C" int fn_8005541C();
 extern "C" void fn_80056E68();
 extern "C" void fn_1_3D2D8();
@@ -152,7 +152,7 @@ void sqVsMelee::setNext() {
             if (melee->m_meleeInitData.m_gameRule == 1) {
                 result->m_stockCount = g_GameGlobal->m_setRule->m_stockCount;
             }
-            fn_80053704(0, 0);
+            gmMeleeDest(false, false);
             unk8 = 1;
             repeat = 1;
             unkC = 12;

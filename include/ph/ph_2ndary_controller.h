@@ -34,6 +34,12 @@ public:
     void setLastVelocity(const Vec3f* velocity, int lineIndex, u8 a); // HYPOTHESIS: parameter types
     void setWeaponType(int type); // HYPOTHESIS: int parameter
     void set2Vector(const Vec3f* first, const Vec3f* second); // HYPOTHESIS: pointer parameters
+    // Adds power to line index and, scaled by each line's inertia factor (unk1D4) step by step, to the lines before it
+    // and after it.
+    void setPower(int index, const nw4r::math::VEC3* power);
+    // Lays the weapon lines out straight along the first line's direction (each line at its own length from the
+    // previous one) and rebuilds their matrices; then all lines count as active.
+    void setWeaponFallWire();
     void resetWinding();
     void setAwake(bool awake, u32 lineId); // HYPOTHESIS: parameter types
     void setSleep(bool sleep);

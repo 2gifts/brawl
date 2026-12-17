@@ -586,7 +586,10 @@ extern const float lbl_119_rodata_20;
 void __as__5Vec3fFRC5Vec3f(Vec3f*, const Vec3f&);
 Vec3f getFinalTargetPosBaseWork__5ftIkeFP16soModuleAccesser(soModuleAccesser*);
 float fn_119_7C5C(float);
-void fn_119_12ED0(void*, Vec3f*, float, Vec3f*, Vec3f*, float, int);
+// wnIkeSword::toShoot(start, middle, end, frames, lr, angle).
+// MATCH-ONLY: declared with the argument order of the call (self, start, lr, middle, end, angle, frames) instead of the
+// member's; the register assignment is the same, and only this order gives the original scheduling of the float moves.
+void toShoot__10wnIkeSwordFP5Vec3fP5Vec3fP5Vec3fiff(void*, Vec3f*, float, Vec3f*, Vec3f*, float, int);
 }
 
 extern "C" int shootArticle__5ftIkeFP10wnIkeSwordP16soModuleAccesser(void* self, soModuleAccesser* accesser) {
@@ -625,7 +628,7 @@ extern "C" int shootArticle__5ftIkeFP10wnIkeSwordP16soModuleAccesser(void* self,
     middle.m_z = start.m_z;
     float value = soValueAccesser::getConstantFloat(accesser, 0xfce, 0);
     int id = soValueAccesser::getConstantInt(accesser, 0x5dc9, 0);
-    fn_119_12ED0(self, &start, scale, &middle, &end, value, id);
+    toShoot__10wnIkeSwordFP5Vec3fP5Vec3fP5Vec3fiff(self, &start, scale, &middle, &end, value, id);
     return 1;
 }
 }

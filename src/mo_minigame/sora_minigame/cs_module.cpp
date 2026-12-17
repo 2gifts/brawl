@@ -108,6 +108,29 @@ csModule::~csModule() {
     OSReport("destruct module \n");
 }
 
+bool csModule::entryElement(csElement* element, const int& group) {
+    csElementEntry entry;
+    entry.m_element = element;
+    entry.m_group = group;
+    // Elements are kept in descending group order: the entry goes in front of the first element whose group is not above it.
+    for (int i = 0; i < m_elements.getSize(); i++) {
+        if (m_elements[i].m_group <= group) {
+            // BYTES: the original compiled insertAt inline here; the shared hkArray::insertAt is never_inline.
+            hkArray<csElementEntry> single(&entry, 1, 1);
+            int count = single.m_size;
+            int numToMove = m_elements.m_size - i;
+            int newSize = count + m_elements.m_size;
+            m_elements.reserve(newSize);
+            hkArray_copyBackwards<csElementEntry>(m_elements.begin() + i + count, m_elements.begin() + i, numToMove);
+            hkArray_copyBackwards<csElementEntry>(m_elements.begin() + i, single.begin(), count);
+            m_elements.m_size = newSize;
+            return true;
+        }
+    }
+    m_elements.pushBack(entry);
+    return true;
+}
+
 csElement* csModule::getElement(const int& index) {
     if (m_elements.getSize() > index) {
         return m_elements[index].m_element;

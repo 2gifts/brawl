@@ -15,7 +15,7 @@
 // (module sora_menu_collect_viewer) Its functions have no names in the map of the module (the names here are made of the
 // address of the function).
 // something of the save data that the window asks about (HYPOTHESIS: if the contribution is already made)
-extern "C" int fn_80154DF8();
+extern "C" int isInfinityContribute__15nteContributionFv();
 
 // The window of the collection viewer that sends a collection to the server that the other players download it from
 // (module sora_menu_collect_viewer). A step machine like the one of muWifiCnctWndTask: each state has a function for
@@ -117,7 +117,7 @@ muCollectCntrbWndTask::muCollectCntrbWndTask()
 }
 
 extern "C" void free__13gfHeapManagerFPv(void*);
-extern "C" void fn_80154420(void*, int);
+extern "C" void __dt__15nteContributionFv(void*, int);
 // Empty function of main.dol that sits among those of ntFriendInfo (what it is the destructor of is unknown).
 extern "C" void fn_8014C960();
 
@@ -129,7 +129,7 @@ muCollectCntrbWndTask::~muCollectCntrbWndTask() {
         free__13gfHeapManagerFPv(reinterpret_cast<void*>(m_unk14C));
     }
     if (m_contribution) {
-        fn_80154420(m_contribution, 1);
+        __dt__15nteContributionFv(m_contribution, 1);
     }
     if (m_msg) {
         delete m_msg;
@@ -170,7 +170,7 @@ public:
 extern "C" {
 void fn_6_AB48(Menu*, Entry*, int, void*, int, int);
 void fn_6_AC44(Menu*, void*, int, int);
-void* fn_801542C4(void*, int);
+void* __ct__15nteContributionFQ25Heaps8HeapType(void*, int);
 void fn_800B96E8(void*, int);
 void changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
 void fn_80153488(void*);
@@ -209,7 +209,7 @@ extern "C" void fn_6_A6BC(Menu* self, char* context, void* a2, void* a3, void* a
     fn_6_AB48(self, (Entry*)sWaitModel, 1, a4, offset, 0x2b);
     fn_6_AC44(self, a5, 0x2a, 0x2b);
     void* p = operator new(0x390, (Heaps::HeapType)0x2a);
-    if (p) p = fn_801542C4(p, 0x2b);
+    if (p) p = __ct__15nteContributionFQ25Heaps8HeapType(p, 0x2b);
     self->manager = p;
     fn_800B96E8((char*)self + 0x80, 0xf0);
     Object* obj1 = self->objects[1];
@@ -287,11 +287,11 @@ void fn_80153498(void*, int);
 void fn_80153504(void*, int);
 void __ct__7nteFileFQ25Heaps8HeapType(void*, int);
 void __dt__7nteFileFv(void*, int);
-void fn_80153EC4(void*, void*);
+void makeFile__7nteFileFPUc(void*, void*);
 void addSection__7nteFileFP14nteSectionData(void*, int);
 int getDataFileSize__7nteFileFv(void*);
 int fn_80153810(void*);
-Obj* fn_80153818(void*, int);
+Obj* extractData__10nteSectionFQ25Heaps8HeapType(void*, int);
 u64 getCreated__10nteSectionFv(void*);
 void fn_80153610(void*, void*, u64, int, int, int);
 }
@@ -309,7 +309,7 @@ extern "C" void* fn_6_A970(void* unused, int* out1, int* out2,
     fn_80153488(target);
     __ct__7nteFileFQ25Heaps8HeapType(writer, 0x2B);
     fn_80153504(source, owner->value);
-    obj = fn_80153818(source, 0x2B);
+    obj = extractData__10nteSectionFQ25Heaps8HeapType(source, 0x2B);
 
     switch (obj->type) {
     case 1:
@@ -336,7 +336,7 @@ extern "C" void* fn_6_A970(void* unused, int* out1, int* out2,
     addSection__7nteFileFP14nteSectionData(writer, fn_80153810(target));
     size = getDataFileSize__7nteFileFv(writer);
     res = gfHeapManager::alloc((Heaps::HeapType)0x2B, size, 0x20);
-    fn_80153EC4(writer, res);
+    makeFile__7nteFileFPUc(writer, res);
     *out1 = size;
     *out2 = (int)arg5;
     __dt__7nteFileFv(writer, -1);
@@ -921,7 +921,7 @@ int muCollectCntrbWndTask::fn_B7CC() {
 }
 
 void muCollectCntrbWndTask::fn_B820() {
-    int msgId = 0x11 + (fn_80154DF8() != 0);
+    int msgId = 0x11 + (isInfinityContribute__15nteContributionFv() != 0);
     m_wnd = fn_800BEEB8(1, m_msg->getBinary(), msgId, m_resFile, m_scnGroup, m_priority + 7, 0, 0x2A, 0x2B, 0, 0, 0xF0);
 }
 

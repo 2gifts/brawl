@@ -42,7 +42,10 @@ public:
     u32 m_unk18;                    // 0x18
     MuAnimIdxData* m_animIdxData;   // 0x1C the animation that was set by setAnimIdx (cleared to force it again)
     MuAnimNameData* m_animNameData; // 0x20 the animation that was set by setAnimName (cleared to force it again)
-    char unk2[0x18];
+    char unk2[0x10];
+    u32 m_baseNode;                 // 0x34 (-1 until a node is chosen)
+    u8 m_alpha;                     // 0x38 material alpha scale, 0xFF by default (MenuRoot overwrites the alpha with it)
+    char unk2b[3];
     Vec3f m_trans;                  // 0x3C HYPOTHESIS: the position that setTrans puts the model at
     char unk3[0x14];
 

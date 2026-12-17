@@ -16,6 +16,7 @@
 //   0x80098578    16  resetToeAngle
 //   0x80098588    80  setSolverParamData
 #include <ph/phIkController.h>
+#include <ph/ph_container.h>
 #include <ph/phIkTwoJointSolver.h>
 #include <havok/hkArray.h>
 #include <havok/hkSkeleton.h>
@@ -69,7 +70,6 @@ void phIkController::setSolverParamData(int idx, const f32* data) {
 namespace jj_800966EC {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
 extern "C" void* __ct__11phContainerFv(void*);
-extern "C" void fn_80080118(void*, int);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void* fn_800966EC(void* self, int arg) {
@@ -87,7 +87,7 @@ extern "C" void* fn_800966EC(void* self, int arg) {
         p = __ct__11phContainerFv(p);
     }
     *(void**)((char*)self + 0x4) = p;
-    fn_80080118(p, arg);
+    ((phContainer*)p)->applyData((const void*)arg);
     return self;
 }
 }
@@ -531,6 +531,15 @@ extern "C" void fn_80097E94(phIkController* self, int idx, const f32* pos) {
     hkReal x = pos[0];
     info.v40 = hkVector4(x, y, z, 0.0f);
     phIkSetup(solver) = info;
+}
+
+// Sets the solver's ground normal (w kept) and scales it to unit length.
+void phIkController::setNormal(int idx, const f32* normal) {
+    phIkTwoJointSolver* solver = m_solvers[idx];
+    solver->m_normal.x = normal[0];
+    solver->m_normal.y = normal[1];
+    solver->m_normal.z = normal[2];
+    solver->m_normal.normalize3();
 }
 
 // Havok skeleton utilities (hkSkeletonUtils.o, lane C; declared here until a header exists).

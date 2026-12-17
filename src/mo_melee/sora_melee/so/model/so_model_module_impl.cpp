@@ -52,8 +52,12 @@ extern "C" void fn_800479A8(nw4r::g3d::ScnMdl* mdl, s8* flags);
 extern "C" void fn_80047560(nw4r::g3d::ScnMdl* mdl); // HYPOTHESIS: computes the skinning matrices of the model
 extern "C" bool fn_80047C0C(s8* flags, u32 nodeId);
 extern "C" void fn_8004765C(nw4r::g3d::ScnMdl* shadowMdl, nw4r::g3d::ScnMdl* mdl, void* shadowNode, u32 numNodes);
-extern "C" void fn_80047FCC();
-extern "C" void fn_801B0A28();
+extern "C" nw4r::g3d::ScnMdl* fn_80047FCC(u8*, MEMAllocator*, nw4r::g3d::ResMdl, nw4r::math::MTX34*, u32*, nw4r::math::MTX34*,
+                                         nw4r::math::MTX33*, nw4r::math::MTX34*, int, int,
+                                         nw4r::g3d::DrawResMdlReplacement*, u32*, int);
+extern "C" nw4r::g3d::ScnMdl* fn_801B0A28(u8*, MEMAllocator*, nw4r::g3d::ResMdl, nw4r::math::MTX34*, u32*, nw4r::math::MTX34*,
+                                         nw4r::math::MTX33*, nw4r::math::MTX34*, int, int,
+                                         nw4r::g3d::DrawResMdlReplacement*, u32*, int);
 extern "C" void fn_8001A194(int, const Vec3f* axes, const Vec3f* pos); // HYPOTHESIS: debug axis render
 extern "C" void* fn_8018D310(const nw4r::g3d::ResFile* resFile, const char* name); // ResPltt lookup (st_croll.cpp)
 extern "C" void* fn_801AFF94(nw4r::g3d::ScnMdl::CopiedMatAccess* acc, bool);
@@ -62,8 +66,6 @@ extern "C" bool fn_80192A44(const nw4r::g3d::ResTex* tex, void** data, u16* widt
                             float* maxLod, u8* mipmap);
 extern "C" bool fn_80192B00(const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, int* format, float* minLod,
                             float* maxLod, u8* mipmap);
-nw4r::g3d::ScnMdl* ScnMdl_Construct(MEMAllocator* allocator, u32* size, nw4r::g3d::ResMdl mdl, u32 bufferOption, int nView,
-                                    void (*callback)());
 nw4r::g3d::ResTexObj CopiedMatAccess_GetResTexObj(nw4r::g3d::ScnMdl::CopiedMatAccess* acc, bool);
 void getScalingFactor(Matrix* matrix, Vec3f* scale);
 
@@ -171,7 +173,7 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
                 MEMAllocator* allocator =
                     gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWModelInstanceHeap());
                 u32 size = 0;
-                nw4r::g3d::ScnMdl* shadowScnMdl = ScnMdl_Construct(allocator, &size, shadowMdl, 0x40, 1, fn_801B0A28);
+                nw4r::g3d::ScnMdl* shadowScnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, shadowMdl, 0x40, 1, fn_801B0A28);
                 shadowScnMdl->m_callback = &m_scnObjCallback;
                 soModelModuleScnObjCallback::SetCallbackCondition(shadowScnMdl);
                 m_shadowScnMdl = shadowScnMdl;
@@ -193,7 +195,7 @@ void soModelModuleImpl::constructInstance(gfSceneRoot::LayerType lt, u32 flags, 
             MEMAllocator* allocator =
                 gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWModelInstanceHeap());
             u32 size = 0;
-            nw4r::g3d::ScnMdl* scnMdl = ScnMdl_Construct(allocator, &size, defaultMdl, 0, 1, fn_801B0A28);
+            nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, defaultMdl, 0, 1, fn_801B0A28);
             g_gfSceneRoot->add(lt, scnMdl);
             scnMdl->m_calcWorldCallBack = reinterpret_cast<nw4r::g3d::ICalcWorldCallBack*>(&m_calcWorldCallback); // the g3d header names the interface ICalcWorldCallBack, the so/model shadow ICalcWorldCallback
             soModelModuleCalcWorldCallback::SetCallbackCondition(scnMdl);
@@ -391,7 +393,7 @@ void soModelModuleImpl::constructScnMdl(soResourceModule* resource, gfSceneRoot:
     }
 
     u32 size = 0;
-    nw4r::g3d::ScnMdl* scnMdl = ScnMdl_Construct(allocator, &size, mdl, flags, 1, fn_80047FCC);
+    nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, mdl, flags, 1, fn_80047FCC);
     unkC0 = 1;
     g_gfSceneRoot->add(lt, scnMdl);
     scnMdl->m_calcWorldCallBack = reinterpret_cast<nw4r::g3d::ICalcWorldCallBack*>(&m_calcWorldCallback); // the g3d header names the interface ICalcWorldCallBack, the so/model shadow ICalcWorldCallback

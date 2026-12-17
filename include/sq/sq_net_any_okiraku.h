@@ -6,10 +6,11 @@
 
 class sqNetAnyOkiraku : public gfSequence {
 public:
-    s32 unk8;
-    s32 unkC;
-    u8 unk10;
-    u8 unk11[0x3];
+    s32 unk8;            // the state of the step machine of setNext
+    s32 m_afterState;    // HYPOTHESIS: the state that follows the scene that setNext has started
+    u8 unk10;            // the "online" flag of the application, saved by start and restored by exit
+    u8 m_memoryLayout;   // HYPOTHESIS: the memory layout that the next scene is started with
+    u8 unk12[0x2];
 
     static sqNetAnyOkiraku* create();
     sqNetAnyOkiraku(const char* name) : gfSequence(name), unk8(0) { }

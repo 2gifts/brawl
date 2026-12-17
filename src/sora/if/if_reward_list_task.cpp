@@ -331,7 +331,6 @@ namespace jj_800F9A14 {
 
 extern "C" {
 gfPadStatus fn_800B9F90(void* a, int flag);
-f32 fn_800FAAC8(int stickY, f32 lo, f32 hi);
 }
 
 extern const f32 lbl_805A2678;
@@ -427,7 +426,7 @@ extern "C" int fn_800F9A14(Self* self) {
         } else if (in.m_buttonsCurrentFrame2.bits & 4) {
             speed = lbl_805A2688;
         } else {
-            speed = fn_800FAAC8(in.m_stickY, lbl_805A2678, lbl_805A2680);
+            speed = utility::adjustStick(in.m_stickY, lbl_805A2678, lbl_805A2680);
         }
         f32 old = self->m_fc;
         f32 next = old + lbl_805A268C * speed;
@@ -646,6 +645,18 @@ void IfRewardListTask::show() {
 }
 
 // HYPOTHESIS: how many things a list holds.
+bool IfRewardListTask::isLoadFinish() {
+    bool sealLoaded = false;
+    if (unk101 && unk3A0->isLoadFinish()) {
+        sealLoaded = true;
+    }
+    bool figureLoaded = false;
+    if (sealLoaded && unk39C->isLoadFinish()) {
+        figureLoaded = true;
+    }
+    return figureLoaded;
+}
+
 static inline int getNum(const IfRewardListTask::Entry* list, const u16* count) {
     int num = 0;
     for (u32 i = 0; i < *count; i++) {

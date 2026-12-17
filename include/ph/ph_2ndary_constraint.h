@@ -28,7 +28,9 @@ struct ph2ndaryLine {
     nw4r::math::VEC3 unk28;         // 0x28, root position written by updateMatrixForMotion
     nw4r::math::VEC3 unk34;         // 0x34, tip position written by updateMatrixForMyPosture
     nw4r::math::VEC3 unk40;         // 0x40, root position written by updateMatrixForMyPosture
-    u8 unk4C[0x80 - 0x4C];          // 0x4C
+    nw4r::math::VEC3 unk4C;         // 0x4C, HYPOTHESIS: previous tip position (the jj Node view in ph_2ndary_world.cpp)
+    nw4r::math::VEC3 unk58;         // 0x58, HYPOTHESIS: previous root position (checkCollisionHit's lower bound)
+    u8 unk64[0x80 - 0x64];          // 0x64
     f32 unk80;                      // 0x80, offset of the tip along the local x axis
     f32 unk84;                      // 0x84, tip-to-root distance written by the matrix updates
     u8 unk88[0x90 - 0x88];          // 0x88
@@ -36,7 +38,9 @@ struct ph2ndaryLine {
     f32 unkB0;                      // 0xB0 HYPOTHESIS: 0.0f marks a line that ph2ndaryController::initCallBack records
     u8 unkB4[0xDC - 0xB4];          // 0xB4
     nw4r::math::MTX34 unkDC;        // 0xDC, own posture matrix used by updateMatrixForMyPosture
-    u8 unk10C[0x1A0 - 0x10C];       // 0x10C
+    u8 unk10C[0x16C - 0x10C];       // 0x10C
+    nw4r::math::MTX34 unk16C;       // 0x16C, matrix relative to the previous line (setWeaponFallWire)
+    u8 unk19C[0x1A0 - 0x19C];       // 0x19C
     u32 m_id;                       // 0x1A0, line id matched by setAwake
     u8 unk1A4[0x1A8 - 0x1A4];       // 0x1A4
     u8 unk1A8;                      // 0x1A8 HYPOTHESIS: flag read by ph2ndaryController::initCallBack

@@ -1,5 +1,10 @@
+// BYTES: the view offset scales its two directions in paired singles, as the camera controllers of this unit family do.
+#define MT_VEC3F_MUL_INLINE
 #include <cm/cm_controller_fighter_target.h>
 #include <cm/cm_subject.h>
+#include <gf/gf_camera.h>
+#include <mt/mt_matrix.h>
+#include <mt/mt_ps_minmax.h>
 #include <nw4r/ut.h>
 #include <gf/gf_pad_system.h>
 #include <types.h>
@@ -71,4 +76,108 @@ void cmFighterTargetController::resetTarget() {
     gfCamera* camera = m_cameraManager->m_cameras;
     camera->unkCC = unk10[m_targetIndex].unk1C;
     camera->unkFA.m_mask |= 0x80;
+}
+
+extern "C" void fn_8003EA9C(Matrix*, float);
+
+// HYPOTHESIS: a debug camera that follows one fighter subject: the D-pad cycles through the subjects, the stick turns
+// the view around the subject, pans it (R held with the stick) or zooms (L held with the stick); R and Z together reset.
+void cmFighterTargetController::update(float) {
+    gfPadStatus status;
+    gfPadStatus extra;
+    for (int padNum = 0; padNum < 4; padNum++) {
+        g_gfPadSystem->getDebugPadStatus(padNum, &status);
+        status.clamp();
+        if ((status.m_buttonsPressedThisFrame.bits & 4) != 0 && (status.m_buttonsCurrentFrame2.bits & 0x400) == 0 &&
+            (status.m_buttonsCurrentFrame2.bits & 0x800) == 0 && status.m_subStickY == 0 && status.m_subStickX == 0) {
+            u32 count = 0;
+            m_targetIndex++;
+            nw4r::ut::LinkList<cmSubject, 0>* list = &lbl_8049DEDC;
+            if (!list->IsEmpty()) {
+                for (nw4r::ut::LinkList<cmSubject, 0>::Iterator it = list->GetBeginIter(); it != list->GetEndIter(); ++it) {
+                    if ((u8)(it->m_stateB + 0xFE) <= 1) {
+                        count++;
+                    }
+                }
+            }
+            if (m_targetIndex >= count) {
+                m_targetIndex = 0;
+            }
+            break;
+        }
+    }
+    if ((s32)unk8 == 1) {
+        g_gfPadSystem->getDebugPadStatus(3, &extra);
+        extra.clamp();
+    }
+    cmFighterTargetControllerWork* slot = &unk10[m_targetIndex];
+    Matrix rotation(true);
+    Vec3f direction;
+    Vec3f up;
+    Vec3f offset;
+    Vec3f right;
+    Vec3f center = getFighterPos();
+    Vec3f forward;
+    gfCamera* camera = m_cameraManager->m_cameras;
+    float scale = 0.4f * unk90;
+    up.m_x = 0.0f;
+    up.m_y = 1.0f;
+    up.m_z = 0.0f;
+    forward.m_x = 0.0f;
+    forward.m_y = 0.0f;
+    forward.m_z = -1.0f;
+    rotation.setRotateY(slot->unk14.m_y);
+    fn_8003EA9C(&rotation, slot->unk14.m_x);
+    rotation.mulVec(&forward, &direction);
+    right.m_x = direction.m_y * up.m_z - direction.m_z * up.m_y;
+    right.m_y = direction.m_z * up.m_x - direction.m_x * up.m_z;
+    right.m_z = direction.m_x * up.m_y - direction.m_y * up.m_x;
+    right.normalize();
+    up.m_x = right.m_y * direction.m_z - right.m_z * direction.m_y;
+    up.m_y = right.m_z * direction.m_x - right.m_x * direction.m_z;
+    up.m_z = right.m_x * direction.m_y - right.m_y * direction.m_x;
+    up.normalize();
+    for (int padNum = 0; padNum < 4; padNum++) {
+        g_gfPadSystem->getDebugPadStatus(padNum, &status);
+        status.clamp();
+        if ((s32)unk8 == 1) {
+            if (extra.m_stickX != 0) {
+                status.m_subStickX = extra.m_stickX;
+            }
+            if (extra.m_stickY != 0) {
+                status.m_subStickY = extra.m_stickY;
+            }
+        }
+        if ((status.m_buttonsCurrentFrame2.bits & 0x20) != 0 && (status.m_buttonsPressedThisFrame.bits & 0x10) != 0) {
+            slot->unk0 = center;
+            slot->unkC.m_y = 0.0f;
+            slot->unkC.m_x = 0.0f;
+            slot->unk14.m_y = 0.0f;
+            slot->unk14.m_x = 0.0f;
+        } else if ((status.m_buttonsCurrentFrame2.bits & 1) != 0) {
+            slot->unk1C = slot->unk1C * (1.0f - 0.001f * (float)status.m_subStickY * scale);
+        } else if ((status.m_buttonsCurrentFrame2.bits & 2) != 0) {
+            float zoom = psMax(slot->unk1C / 100.0f, 1.0f);
+            slot->unkC.m_x += 0.1f * (float)status.m_subStickX * (scale * zoom);
+            slot->unkC.m_y += 0.05f * (float)status.m_subStickY * (scale * zoom);
+        } else {
+            Vec2f delta(0.1f * (float)-status.m_subStickY * scale, 0.1f * (float)status.m_subStickX * scale);
+            slot->unk14 += delta * 0.02f * scale;
+        }
+    }
+    const Vec3f& scaledUp = up * slot->unkC.m_y;
+    const Vec3f& scaled = right * slot->unkC.m_x;
+    offset = scaledUp;
+    Vec3fAdd(&offset, &offset, &scaled);
+    slot->unk0 = center + offset;
+    camera->m_targetPos.m_x = slot->unk0.m_x;
+    camera->m_targetPos.m_y = slot->unk0.m_y;
+    camera->m_targetPos.m_z = slot->unk0.m_z;
+    camera->unkFA.m_mask |= 2;
+    camera->m_rot.m_x = slot->unk14.m_x;
+    camera->m_rot.m_y = slot->unk14.m_y;
+    camera->unkCC = slot->unk1C;
+    camera->unkFA.m_mask |= 0x82;
+    camera->m_transformFlag.m_mask = 0xE1;
+    camera->calc();
 }

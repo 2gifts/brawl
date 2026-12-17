@@ -21,7 +21,6 @@ extern "C" muStageEditSelectTask* fn_5_1210C(scEditSelect* scene);
 // The nteSection functions of main.dol (constructor, setSection, extractData, destructor), as in mu_replay.cpp.
 extern "C" void fn_80153488(nteSection* section);
 extern "C" void fn_80153504(nteSection* section, int index);
-extern "C" muReplayData* fn_80153818(nteSection* section, Heaps::HeapType heap);
 extern "C" void fn_80153498(nteSection* section, int flags);
 
 scEditSelect* scEditSelect::create() {
@@ -66,7 +65,7 @@ s32 scEditSelect::exit() {
         nteSection section;
         fn_80153488(&section);
         fn_80153504(&section, task->m_work->m_unk1CF0);
-        data = fn_80153818(&section, Heaps::MenuResource);
+        data = static_cast<muReplayData*>(section.extractData(Heaps::MenuResource));
         if (data != NULL) {
             memcpy(editData, static_cast<u8*>(data->m_data) + 0x34, 0x2470);
             memcpy(editData->m_unk2470, static_cast<u8*>(data->m_data) + 0xA, 0x2C);

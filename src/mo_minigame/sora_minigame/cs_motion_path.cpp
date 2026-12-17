@@ -8,9 +8,9 @@
 #include <ph/ph_actor.h>
 
 void getScalingFactor(Matrix* matrix, Vec3f* scale);
-nw4r::g3d::ScnMdl* ScnMdl_Construct(MEMAllocator* allocator, u32* size, nw4r::g3d::ResMdl mdl, u32 bufferOption, int nView,
-                                    void (*callback)());
-extern "C" void fn_801B0A28();
+extern "C" nw4r::g3d::ScnMdl* fn_801B0A28(u8*, MEMAllocator*, nw4r::g3d::ResMdl, nw4r::math::MTX34*, u32*, nw4r::math::MTX34*,
+                                         nw4r::math::MTX33*, nw4r::math::MTX34*, int, int,
+                                         nw4r::g3d::DrawResMdlReplacement*, u32*, int);
 
 // The coin shooter element base (sora_minigame cs_element.cpp, linked): it has no base class (the original's
 // csMotionPath RTTI lists csElement without one).
@@ -278,7 +278,7 @@ void csMotionPath::loadPathData(nw4r::g3d::ResFileData* resFileData, int index) 
     } else {
         resMdl = resFile.GetResMdl(1);
     }
-    scnMdl = ScnMdl_Construct(allocator, &size, resMdl, 0, 1, fn_801B0A28);
+    scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, resMdl, 0, 1, fn_801B0A28);
     gfModelAnimation* modelAnim = new (Heaps::MenuInstance) gfModelAnimation(&nw4r::g3d::ResFile(resFile), &nw4r::g3d::ResMdl(resMdl), true, (u32)index % 10, Heaps::MenuInstance);
     modelAnim->_spacer[0] = 0;
     gfModelAnimation::bind(scnMdl, modelAnim);

@@ -24,7 +24,7 @@ static_assert(sizeof(soCollisionShieldData) == 0x20, "Class is wrong size!");
 
 // HYPOTHESIS: layout read by soCollisionShieldGroup::setReflectorData; the first 8 bytes are not read there.
 struct soCollisionReflectorData {
-    char _0[0x8];
+    u32 m_header[2]; // HYPOTHESIS: two words the shield anim cmd clears; setReflectorData does not read them
     float m_attackMul;
     float m_speedMul;
     float m_attackLimit;

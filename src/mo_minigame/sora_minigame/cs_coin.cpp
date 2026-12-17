@@ -9,8 +9,6 @@
 #include <ph/ph_world.h>
 #include <ph/ph_actor.h>
 
-nw4r::g3d::ScnMdl* ScnMdl_Construct(MEMAllocator* allocator, u32* size, nw4r::g3d::ResMdl mdl, u32 bufferOption, int nView,
-                                    void (*callback)());
 extern "C" void fn_801B0A28();
 
 class csElementInterface {

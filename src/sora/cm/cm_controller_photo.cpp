@@ -1,9 +1,12 @@
+// BYTES: updateMoveFig scales its step vectors in paired singles.
+#define MT_VEC3F_MUL_INLINE
 #include <cm/cm_stage_param.h>
 #include <nw4r/math/math_arithmetic.h>
 #include <gf/gf_pad_system.h>
 #include <cm/cm_controller_photo.h>
 #include <gf/gf_pad_status.h>
 #include <mt/mt_vector.h>
+#include <mt/mt_common.h>
 #include <string.h>
 #include <types.h>
 #include <cm/cm_camera_controller.h>
@@ -85,6 +88,138 @@ cmPhotoController::unk14_t cmPhotoController::getControl(const gfPadStatus* pad,
         getOrbitControlWithMenu(pad, &control.unkC);
     }
     return control;
+}
+
+// HYPOTHESIS: the direction pad as a full tilt of one axis (right and up positive).
+static inline void getDpadTilt(u32 buttons, s8* x, s8* y) {
+    *x = 0;
+    *y = 0;
+    if (buttons & GF_PAD_BUTTON_BIT_DPAD_RIGHT) *x = 127;
+    if (buttons & GF_PAD_BUTTON_BIT_DPAD_LEFT) *x = -127;
+    if (buttons & GF_PAD_BUTTON_BIT_DPAD_DOWN) *y = -127;
+    if (buttons & GF_PAD_BUTTON_BIT_DPAD_UP) *y = 127;
+}
+
+static inline s8 clampTilt(int value) {
+    int low = -128;
+    if (value > -128) low = value;
+    int high = 127;
+    if (low < 127) high = low;
+    return (s8)high;
+}
+
+// HYPOTHESIS: a tilt beyond the dead zone of 30 as a fraction of the 97 that remain.
+static inline float tiltToUnit(s8 tilt) {
+    int value = tilt;
+    int sign = value >> 31;
+    int magnitude = ((sign ^ value) - sign) - 30;
+    if (magnitude > 0) {
+        float unit = (float)magnitude / 97.0f;
+        if (tilt < 0) unit = -unit;
+        return unit;
+    }
+    return 0.0f;
+}
+
+// HYPOTHESIS: the movement of the tracked target: the direction pad (or the sub stick on the GameCube-style
+// controllers) and, once the camera has settled (state 2), the stick on top.
+void cmPhotoController::getTrackingControl(const gfPadStatus* pad, Vec2f* control)
+{
+    s8 x;
+    s8 y;
+    switch (pad->m_controllerType) {
+    case gfPadType::GCC: {
+        getDpadTilt(pad->m_buttonsCurrentFrame2.bits, &x, &y);
+        if (x == 0 && y == 0) {
+            x = pad->m_subStickX;
+            y = pad->m_subStickY;
+        }
+        if (unk8_0 == 2) {
+            x = clampTilt(x + pad->m_stickX);
+            y = clampTilt(y + pad->m_stickY);
+        }
+        break;
+    }
+    case gfPadType::WII_CLASSIC: {
+        getDpadTilt(pad->m_buttonsCurrentFrame2.bits, &x, &y);
+        if (x == 0 && y == 0) {
+            x = pad->m_subStickX;
+            y = pad->m_subStickY;
+        }
+        if (unk8_0 == 2) {
+            x = clampTilt(x + pad->m_stickX);
+            y = clampTilt(y + pad->m_stickY);
+        }
+        break;
+    }
+    case gfPadType::WIIMOTE: {
+        u32 buttons = pad->m_buttonsCurrentFrame2.bits;
+        if (buttons & GF_PAD_BUTTON_BIT_A) {
+            getDpadTilt(buttons, &x, &y);
+        } else if (unk8_0 == 2) {
+            getDpadTilt(buttons, &x, &y);
+        } else {
+            x = 0;
+            y = 0;
+        }
+        break;
+    }
+    case gfPadType::NUNCHUK: {
+        getDpadTilt(pad->m_buttonsCurrentFrame2.bits, &x, &y);
+        if (unk8_0 == 2) {
+            x = clampTilt(x + pad->m_stickX);
+            y = clampTilt(y + pad->m_stickY);
+        }
+        break;
+    }
+    }
+    control->m_x = tiltToUnit(x);
+    control->m_y = tiltToUnit(y);
+}
+
+// HYPOTHESIS: the figure move mode: the camera glides to the shared target position, the fixed angles and the fixed
+// distance, by 30% of the remaining way per frame and snapping when closer than 0.1.
+void cmPhotoController::updateMoveFig()
+{
+    gfCamera* camera = m_cameraManager->m_cameras;
+    float distance = 250.0f;
+    camera->unkD0 = 0.2617994f;
+    Vec3f target(unk64_0, 0.0f, unk68);
+    Vec3f position(camera->m_targetPos.m_x, camera->m_targetPos.m_y, camera->m_targetPos.m_z);
+    Vec3f delta;
+    delta = target - position;
+    float lengthSq = delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z;
+    float length = lengthSq * rsqrtf(lengthSq);
+    if (length < 0.1f) {
+        position = target;
+    } else {
+        position = position + delta * 0.3f;
+    }
+    camera->m_targetPos = position;
+    camera->unkFA.m_mask |= 2;
+    Vec2f rotation(camera->m_rot.m_x, camera->m_rot.m_y);
+    Vec2f rotationTarget(-1.553343f, 0.0f);
+    Vec2f rotationDelta;
+    rotationDelta = rotationTarget - rotation;
+    float rotationLengthSq = rotationDelta.m_x * rotationDelta.m_x + rotationDelta.m_y * rotationDelta.m_y;
+    float rotationLength = rotationLengthSq * rsqrtf(rotationLengthSq);
+    if (rotationLength < 0.1f) {
+        rotation = rotationTarget;
+    } else {
+        rotation = rotation + rotationDelta * 0.3f;
+    }
+    float remaining = distance - camera->unkCC;
+    if (remaining >= 0.1f) {
+        distance = camera->unkCC + remaining * 0.3f;
+    }
+    camera->m_targetPos = position;
+    camera->m_rot.m_x = rotation.m_x;
+    camera->m_rot.m_y = rotation.m_y;
+    camera->unkCC = distance;
+    camera->m_rot.m_z = 0.0f;
+    camera->unkFA.m_mask |= 0xC2;
+    camera->m_transformFlag.m_mask = 0xE1;
+    camera->calc();
 }
 
 void cmPhotoController::update(float deltaFrame)
@@ -575,6 +710,58 @@ void fn_800A6E78(Output* out, Input* in) {
     }
 }
 }
+
+extern "C" double tan(double);
+
+// HYPOTHESIS: the sora map names this cmPhotoController::getMoveRange: the rectangle that the target of the photo camera
+// may move in, from the stage camera limits (narrowed by the view of the camera when the mode parameters agree).
+void cmPhotoController::getMoveRange(Rect2D* range)
+{
+    if (unk8_0 == 0 || unk8_0 == 2) {
+        CameraController* controller = CameraController::getInstance();
+        Rect2D bounds;
+        __memcpy(&bounds, &controller->m_stageCameraBounds, sizeof(bounds));
+        jj_800A6E78::Output mode;
+        jj_800A6E78::fn_800A6E78(&mode, reinterpret_cast<jj_800A6E78::Input*>(this));
+        if (mode.f40 == mode.f4c) {
+            gfCamera* camera = m_cameraManager->m_cameras;
+            float tangent = (float)tan(camera->unkD0 * 0.5f);
+            float viewHeight = tangent * unk28_0.unk14;
+            float viewWidth = tangent * camera->m_aspect * unk28_0.unk14;
+            float halfWidth = (bounds.m_right - bounds.m_left) * 0.5f;
+            float halfHeight = (bounds.m_up - bounds.m_down) * 0.5f;
+            if (viewWidth - halfWidth < 0.0f) {
+                halfWidth = viewWidth;
+            }
+            if (viewHeight - halfHeight < 0.0f) {
+                halfHeight = viewHeight;
+            }
+            bounds.m_left += halfWidth;
+            bounds.m_down += halfHeight;
+            bounds.m_right -= halfWidth;
+            bounds.m_up -= halfHeight;
+        } else {
+            float centerX = (bounds.m_right + bounds.m_left) * 0.5f;
+            float centerY = (bounds.m_up + bounds.m_down) * 0.5f;
+            bounds.m_right = (bounds.m_right - bounds.m_left) * 0.5f * 0.5f;
+            bounds.m_up = (bounds.m_up - bounds.m_down) * 0.5f * 0.5f;
+            bounds.m_left = centerX - bounds.m_right;
+            bounds.m_down = centerY - bounds.m_up;
+            bounds.m_right = centerX + bounds.m_right;
+            bounds.m_up = centerY + bounds.m_up;
+        }
+        range->m_right = bounds.m_right;
+        range->m_left = bounds.m_left;
+        range->m_up = bounds.m_up;
+        range->m_down = bounds.m_down;
+    } else {
+        range->m_left = -40.0f;
+        range->m_right = 40.0f;
+        range->m_up = 33.0f;
+        range->m_down = 3.4f;
+    }
+}
+
 }
 
 #include <gf/gf_camera.h>

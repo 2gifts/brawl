@@ -14,7 +14,6 @@
 extern "C" muEndCameraTask* fn_800AFBFC(const char* name, int heap, gfArchive* archive, int unk);
 // GameGlobal::setSystemData(data): applies the loaded system data.
 // HYPOTHESIS: the name; it is called after the load of the system data.
-extern "C" void fn_8004EB20(GameGlobal* global, void* data);
 // nw4r::g3d::ResFile::Release()
 extern "C" void Release__Q34nw4r3g3d7ResFileFv(nw4r::g3d::ResFile* resFile);
 
@@ -482,7 +481,7 @@ void muBootNandTask::processDefault() {
         break;
     case 0x3A:
         if (m_recorder->m_result == 0) {
-            fn_8004EB20(g_GameGlobal, m_recorder->m_handle.getBuffer());
+            g_GameGlobal->setSaveData(m_recorder->m_handle.getBuffer());
             gfHeapManager::free(m_recorder->m_handle.getBuffer());
             m_step = 0x3D;
         } else {

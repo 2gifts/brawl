@@ -1,4 +1,5 @@
 #include <types.h>
+#include <if/if_utility.h>
 
 #include <gf/gf_pad_system.h>
 #include <mu/mu_object.h>
@@ -173,7 +174,6 @@ namespace jj_507C {
 extern "C" {
 extern void clamp__11gfPadStatusFv(gfPadStatus* status);
 extern void fn_800B9984(void* arg);
-extern int fn_800FAD8C(void* arg);
 }
 
 extern gfPadSystem* g_gfPadSystem;
@@ -215,7 +215,7 @@ extern "C" u32 calcSelectPad__14tyFigTableTaskFv(Self* self) {
     if (buttons2 & 0x2)
         result |= 0x20;
 
-    int ret = fn_800FAD8C(&self->sub);
+    int ret = utility::getMenuKey(reinterpret_cast<muMenuController*>(&self->sub));
     if (ret & 0x1)
         result |= 0x1000;
     if (ret & 0x2)

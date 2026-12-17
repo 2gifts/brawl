@@ -1,10 +1,13 @@
 #include <revolution/DVD/dvd.h>
+#include <revolution/DVD/dvdfs.h>
 #include <revolution/OS/OSMessage.h>
 #include <mv/mv_THPAudioDecode.h>
 #include <mv/mv_THPDraw.h>
 #include <mv/mv_THPPlayer.h>
 #include <mv/mv_THPRead.h>
 #include <mv/mv_THPVideoDecode.h>
+#include <revolution/AX/AXAlloc.h>
+#include <revolution/AX/AXPB.h>
 #include <revolution/AX/AXVPB.h>
 #include <revolution/GX/GXMisc.h>
 #include <revolution/OS/OSCache.h>
@@ -22,7 +25,10 @@ union {
     void* unk0;
     struct {
         s32 unk0;
-        u8 unk4[0x79C];
+        u8 unk4[0x1C];
+        s16 unk20;
+        s16 unk22;
+        u8 unk24[0x77C];
         OSMessageQueue unk7A0;
         OSMessageQueue unk7C0;
         OSMessage unk7E0[2];
@@ -33,9 +39,11 @@ union {
         u32 unk800;
         u32 unk804;
         u64 unk808[5];
-        u32 unk830;
+        s32 unk830;
         s32 unk834;
-        u8 unk838[0x10];
+        u32 unk838;
+        u32 unk83C;
+        u64 unk840;
         u64 unk848;
     } *unk0Typed;
 } lbl_805A01F8[2] = { 0 };
@@ -165,6 +173,49 @@ void THPPlayerDrawDone() {
             PushFreeTextureSet(texture);
         }
     }
+}
+
+u32 GetAudioSample(s16* right, s16* left, u32 count, s32* status) {
+    if (g_thpObject.curAudioBuffer == NULL) {
+        g_thpObject.curAudioBuffer = (THPAudioBuffer*)PopDecodedAudioBuffer(0);
+        if (g_thpObject.curAudioBuffer == NULL) {
+            *status = 2;
+            return 0;
+        }
+    }
+    u32 sample = g_thpObject.curAudioBuffer->validSample;
+    if (sample != 0) {
+        if (sample >= count) {
+            sample = count;
+        }
+        s16* src = g_thpObject.curAudioBuffer->curPtr;
+        int i;
+        if (left == NULL) {
+            for (i = 0; i < sample; i++) {
+                *right = src[1];
+                right++;
+                src += 2;
+            }
+        } else {
+            for (i = 0; i < sample; i++) {
+                *left = src[0];
+                left++;
+                *right = src[1];
+                right++;
+                src += 2;
+            }
+        }
+        g_thpObject.curAudioBuffer->validSample -= sample;
+        g_thpObject.curAudioBuffer->curPtr = src;
+        if (g_thpObject.curAudioBuffer->validSample == 0) {
+            PushFreeAudioBuffer(g_thpObject.curAudioBuffer);
+            g_thpObject.curAudioBuffer = NULL;
+            *status = 1;
+        } else {
+            *status = 0;
+        }
+    }
+    return sample;
 }
 
 void FillStreamBuffer(s16* right, s16* left, u32 count) {
@@ -512,10 +563,323 @@ extern "C" void fn_8007CB98(int arg) {
 }
 
 void PrepareReady(bool flag) {
-    OSSendMessage(&lbl_805A01F8[0].unk0Typed->unk7A0, (OSMessage)flag, 1); // 1 = OS_MESSAGE_BLOCK
+    OSSendMessage(&lbl_805A01F8[0].unk0Typed->unk7A0, (OSMessage)flag, 1); // 1 = 1
 }
 
 #define THP_ROUNDUP32(x) (((u32)(x) + 31) & ~31)
+
+// HYPOTHESIS: the SDK's THPPlayerSetBuffer (the sora map names it mvTHPPlayer__THPPlayerSetBuffer): lays the read
+// buffers (or the movie data of an on-memory THP), the three texture sets and the audio buffers out in the given memory.
+BOOL THPPlayerSetBuffer(u8* buffer) {
+    u8* ptr;
+    if (g_thpObject.unkA0 != 0 && g_thpObject.unkA4 == 0) {
+        if (g_thpObject.unkB0 != 0) {
+            g_thpObject.unkB4 = (u32*)buffer;
+            ptr = buffer + g_thpObject.unk58;
+        } else {
+            u32 readSize = THP_ROUNDUP32(g_thpObject.unk44);
+            g_thpObject.unkF0[0][0] = (u32)buffer;
+            ptr = buffer + readSize;
+            g_thpObject.unkF0[1][0] = (u32)ptr;
+            ptr += readSize;
+            g_thpObject.unkF0[2][0] = (u32)ptr;
+            ptr += readSize;
+            g_thpObject.unkF0[3][0] = (u32)ptr;
+            ptr += readSize;
+            g_thpObject.unkF0[4][0] = (u32)ptr;
+            ptr += readSize;
+            g_thpObject.unkF0[5][0] = (u32)ptr;
+            ptr += readSize;
+        }
+        u32 pixels = g_thpObject.unk80Width * g_thpObject.unk84;
+        u32 ySize = THP_ROUNDUP32(pixels);
+        u32 uvSize = THP_ROUNDUP32(pixels / 4);
+        THPTextureSet* texture = g_thpObject.unk138;
+        for (u32 i = 0; i < 3; i++, texture++) {
+            texture->ytexture = ptr;
+            DCInvalidateRange(ptr, ySize);
+            ptr += ySize;
+            texture->utexture = ptr;
+            DCInvalidateRange(ptr, uvSize);
+            ptr += uvSize;
+            texture->vtexture = ptr;
+            DCInvalidateRange(ptr, uvSize);
+            ptr += uvSize;
+        }
+        if (g_thpObject.unkA7Flag != 0) {
+            u32 audioSize = THP_ROUNDUP32(g_thpObject.unk48 * 4);
+            THPAudioBuffer* audio = g_thpObject.unk168;
+            for (u32 i = 0; i < 6; i++, audio++) {
+                audio->buffer = (s16*)ptr;
+                audio->curPtr = (s16*)ptr;
+                audio->validSample = 0;
+                ptr += audioSize;
+            }
+            lbl_805A01F8[0].unk0Typed->unk800 = (u32)ptr;
+            u32 streamSize = THP_ROUNDUP32((u32)(0.5f + (float)(g_thpObject.unk90 * 0x28) / 1000.0f)) * 2;
+            ptr += streamSize;
+            if (g_thpObject.unk8C == 2) {
+                lbl_805A01F8[0].unk0Typed->unk804 = (u32)ptr;
+                ptr += streamSize;
+            }
+        }
+        g_thpObject.unk9C = ptr;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// HYPOTHESIS: the SDK's THPPlayerPrepare (the sora map names it mvTHPPlayer__THPPlayerPrepare): reads the frame
+// table entry of the start frame, starts the decode (and read) threads and waits until their first buffers are ready.
+// The flag 1 of OSReceiveMessage below is OS_MESSAGE_BLOCK.
+bool CreateReadThread(s32 prio);
+// HYPOTHESIS: the retrace callback PlayControl (the sora map), defined above under its address name.
+extern "C" void fn_8007CB98(int arg);
+
+BOOL THPPlayerPrepare(s32 frame, s32 flag, s32 audioTrack) {
+    if (g_thpObject.unkA0 != 0 && g_thpObject.unkA4 == 0) {
+        if (frame > 0) {
+            if (g_thpObject.unk60 == 0) {
+                return FALSE;
+            }
+            if (g_thpObject.unk50 > (u32)frame) {
+                s32 status = DVDReadPrio(&g_thpObject.m_fInfo, &lbl_805A01F8[0].unk0Typed->unk20, 0x20,
+                                         g_thpObject.unk60 + (frame - 1) * 4, 2);
+                if (status < 0) {
+                    return FALSE;
+                }
+                g_thpObject.unkB8 = g_thpObject.unk64 + lbl_805A01F8[0].unk0Typed->unk20;
+                g_thpObject.unkC0 = frame;
+                g_thpObject.unkBC = lbl_805A01F8[0].unk0Typed->unk22 - lbl_805A01F8[0].unk0Typed->unk20;
+            } else {
+                return FALSE;
+            }
+        } else {
+            g_thpObject.unkB8 = g_thpObject.unk64;
+            g_thpObject.unkBC = g_thpObject.unk54;
+            g_thpObject.unkC0 = frame;
+        }
+        if (g_thpObject.unkA7Flag != 0) {
+            if (audioTrack < 0 || (u32)audioTrack >= g_thpObject.unk98) {
+                return FALSE;
+            }
+            g_thpObject.unkDC = audioTrack;
+        }
+        g_thpObject.unkA6 = flag;
+        g_thpObject.unkD8 = 0;
+        if (g_thpObject.unkB0 != 0) {
+            s32 status = DVDReadPrio(&g_thpObject.m_fInfo, g_thpObject.unkB4, g_thpObject.unk58, g_thpObject.unk64, 2);
+            if (status < 0) {
+                return FALSE;
+            }
+            void* movieData = (void*)((u8*)g_thpObject.unkB4 + g_thpObject.unkB8 - g_thpObject.unk64);
+            CreateVideoDecodeThread(0x14, movieData);
+            if (g_thpObject.unkA7Flag != 0) {
+                CreateAudioDecodeThread(0xC, movieData);
+            }
+        } else {
+            CreateVideoDecodeThread(0x14, NULL);
+            if (g_thpObject.unkA7Flag != 0) {
+                CreateAudioDecodeThread(0xC, NULL);
+            }
+            CreateReadThread(8);
+        }
+        g_thpObject.unkE0 = -1;
+        g_thpObject.unkE4 = 0;
+        InitAllMessageQueue();
+        VideoDecodeThreadStart();
+        if (g_thpObject.unkA7Flag != 0) {
+            AudioDecodeThreadStart();
+        }
+        if (g_thpObject.unkB0 == 0) {
+            ReadThreadStart();
+        }
+        bool ready;
+        OSMessage second;
+        OSMessage first;
+        if (g_thpObject.unkA7Flag != 0) {
+            OSReceiveMessage(&lbl_805A01F8[0].unk0Typed->unk7A0, &first, 1);
+            OSReceiveMessage(&lbl_805A01F8[0].unk0Typed->unk7A0, &second, 1);
+            if (first != NULL && second != NULL) {
+                ready = true;
+            } else {
+                ready = false;
+            }
+        } else {
+            OSReceiveMessage(&lbl_805A01F8[0].unk0Typed->unk7A0, &first, 1);
+            if (first != NULL) {
+                ready = true;
+            } else {
+                ready = false;
+            }
+        }
+        if (!ready) {
+            return FALSE;
+        }
+        g_thpObject.unkA4 = 1;
+        g_thpObject.unkA5 = 0;
+        g_thpObject.unkE8 = NULL;
+        g_thpObject.curAudioBuffer = NULL;
+        if (g_thpObject.unkA7Flag != 0) {
+            StreamInit();
+        }
+        lbl_805A01F8[0].unk0Typed->unk7F4 = (u32)VISetPostRetraceCallback(reinterpret_cast<VIRetraceCallback>(fn_8007CB98)); // HYPOTHESIS: the callback is declared with an int parameter above
+        return TRUE;
+    }
+    return FALSE;
+}
+
+extern "C" void AXSetVoiceSrcType(_AXVPB* vpb, u32 type);
+extern "C" void AXSetVoiceSrcRatio(_AXVPB* vpb, f32 ratio);
+extern "C" void MIXInitChannel(_AXVPB* vpb, u32 mode, int input, int auxA, int auxB, int auxC, int pan, int span, int fader);
+extern "C" void MIXReleaseChannel(_AXVPB* vpb);
+
+// HYPOTHESIS: the sora map names this mvTHPPlayer__StreamInit. Acquires the AX voice (two for stereo) that plays the audio
+// of the movie, points them at the looping PCM16 stream buffers and fills those once.
+BOOL StreamInit() {
+    AXPBADDR addr;
+    u32 sampleBytes = THP_ROUNDUP32((u32)(0.5f + (float)(g_thpObject.unk90 * 0x28) / 1000.0f)) * 2;
+    lbl_805A01F8[0].unk0Typed->unk7F8Typed = AXAcquireVoice(0x1F, NULL, 0);
+    if (lbl_805A01F8[0].unk0Typed->unk7F8Typed == NULL) {
+        return FALSE;
+    }
+    if (g_thpObject.unk8C == 2) {
+        MIXInitChannel(lbl_805A01F8[0].unk0Typed->unk7F8Typed, 0, 0, -0x388, -0x388, -0x388, 0, 0x7F, 0);
+    } else {
+        MIXInitChannel(lbl_805A01F8[0].unk0Typed->unk7F8Typed, 0, 0, -0x388, -0x388, -0x388, 0x40, 0x7F, 0);
+    }
+    u32 start = lbl_805A01F8[0].unk0Typed->unk800 + 0x80000000;
+    u32 end = ((start + sampleBytes) >> 1) - 1;
+    addr.loopFlag = 1;
+    addr.format = 10;
+    addr.loopAddressHi = start >> 17;
+    addr.loopAddressLo = (start >> 1) & 0xFFFF;
+    addr.endAddressHi = end >> 16;
+    addr.endAddressLo = end;
+    addr.currentAddressHi = start >> 17;
+    addr.currentAddressLo = (start >> 1) & 0xFFFF;
+    AXSetVoiceAddr(lbl_805A01F8[0].unk0Typed->unk7F8Typed, &addr);
+    if (g_thpObject.unk90 == 32000) {
+        AXSetVoiceSrcType(lbl_805A01F8[0].unk0Typed->unk7F8Typed, 0);
+    } else {
+        AXSetVoiceSrcType(lbl_805A01F8[0].unk0Typed->unk7F8Typed, 3);
+        AXSetVoiceSrcRatio(lbl_805A01F8[0].unk0Typed->unk7F8Typed, (f32)((f64)g_thpObject.unk90 / 32000.0));
+    }
+    if (g_thpObject.unk8C == 2) {
+        lbl_805A01F8[0].unk0Typed->unk7FCTyped = AXAcquireVoice(0x1F, NULL, 0);
+        if (lbl_805A01F8[0].unk0Typed->unk7FCTyped == NULL) {
+            MIXReleaseChannel(lbl_805A01F8[0].unk0Typed->unk7F8Typed);
+            AXFreeVoice(lbl_805A01F8[0].unk0Typed->unk7F8Typed);
+            lbl_805A01F8[0].unk0Typed->unk7F8Typed = NULL;
+            return FALSE;
+        }
+        MIXInitChannel(lbl_805A01F8[0].unk0Typed->unk7FCTyped, 0, 0, -0x388, -0x388, -0x388, 0x7F, 0x7F, 0);
+        start = lbl_805A01F8[0].unk0Typed->unk804 + 0x80000000;
+        end = ((start + sampleBytes) >> 1) - 1;
+        addr.loopFlag = 1;
+        addr.format = 10;
+        addr.loopAddressHi = start >> 17;
+        addr.loopAddressLo = (start >> 1) & 0xFFFF;
+        addr.endAddressHi = end >> 16;
+        addr.endAddressLo = end;
+        addr.currentAddressHi = start >> 17;
+        addr.currentAddressLo = (start >> 1) & 0xFFFF;
+        AXSetVoiceAddr(lbl_805A01F8[0].unk0Typed->unk7FCTyped, &addr);
+        if (g_thpObject.unk90 == 32000) {
+            AXSetVoiceSrcType(lbl_805A01F8[0].unk0Typed->unk7FCTyped, 0);
+        } else {
+            AXSetVoiceSrcType(lbl_805A01F8[0].unk0Typed->unk7FCTyped, 3);
+            AXSetVoiceSrcRatio(lbl_805A01F8[0].unk0Typed->unk7FCTyped, (f32)((f64)g_thpObject.unk90 / 32000.0));
+        }
+    }
+    lbl_805A01F8[0].unk0Typed->unk830 = 0;
+    lbl_805A01F8[0].unk0Typed->unk834 = 0;
+    lbl_805A01F8[0].unk0Typed->unk840 = 0;
+    lbl_805A01F8[0].unk0Typed->unk848 = 0;
+    if (g_thpObject.unk8C == 2) {
+        FillStreamBuffer((s16*)lbl_805A01F8[0].unk0Typed->unk800, (s16*)lbl_805A01F8[0].unk0Typed->unk804, sampleBytes / 2);
+        DCFlushRange((void*)lbl_805A01F8[0].unk0Typed->unk800, sampleBytes);
+        DCFlushRange((void*)lbl_805A01F8[0].unk0Typed->unk804, sampleBytes);
+    } else {
+        FillStreamBuffer((s16*)lbl_805A01F8[0].unk0Typed->unk800, NULL, sampleBytes / 2);
+        DCFlushRange((void*)lbl_805A01F8[0].unk0Typed->unk800, sampleBytes);
+    }
+    lbl_805A01F8[0].unk0Typed->unk838 = (lbl_805A01F8[0].unk0Typed->unk800 + 0x80000000) >> 1;
+    return TRUE;
+}
+
+// HYPOTHESIS: the sora map names the AX stream callback of the player THPPlayerStreamUpdate: it measures how far the
+// voice has played through the looping stream buffer, retires the time stamps that have been passed and refills the
+// half of the buffer that the voice has left.
+void THPPlayerStreamUpdate() {
+    __typeof__(lbl_805A01F8[0].unk0Typed) work = lbl_805A01F8[0].unk0Typed;
+    if (work != NULL && work->unk0 != 0) {
+        int hasVoice = 0;
+        int playing = g_thpObject.unkA5 == 2;
+        if (work->unk7F8 != 0 || work->unk7FC != 0) {
+            hasVoice = 1;
+        }
+        if (playing & hasVoice) {
+            u32 aligned = THP_ROUNDUP32((u32)(0.5f + (float)(g_thpObject.unk90 * 0x28) / 1000.0f));
+            _AXVPB* voice = lbl_805A01F8[0].unk0Typed->unk7F8Typed;
+            u32 current = (voice->pb.addr.currentAddressHi << 16) | voice->pb.addr.currentAddressLo;
+            u32 last = lbl_805A01F8[0].unk0Typed->unk838;
+            u32 played;
+            if (current >= last) {
+                played = current - last;
+            } else {
+                u32 start = (work->unk800 + 0x80000000) >> 1;
+                played = (start + aligned - last) + (current - start);
+            }
+            work->unk840 += played;
+            u64 total = work->unk840;
+            work = lbl_805A01F8[0].unk0Typed;
+            while (work->unk830 != work->unk834) {
+                if (total < work->unk808[work->unk830]) {
+                    break;
+                }
+                work->unk830++;
+                if (lbl_805A01F8[0].unk0Typed->unk830 >= 5) {
+                    lbl_805A01F8[0].unk0Typed->unk830 = 0;
+                }
+                g_thpObject.unkE4++;
+                work = lbl_805A01F8[0].unk0Typed;
+            }
+            work = lbl_805A01F8[0].unk0Typed;
+            u32 half = aligned / 2;
+            u32 start = (work->unk800 + 0x80000000) >> 1;
+            u32 middle = start + half;
+            if (current < work->unk838) {
+                u32 wrapped = THP_ROUNDUP32((u32)(0.5f + (float)(g_thpObject.unk90 * 0x28) / 1000.0f));
+                u32 samples = wrapped / 2;
+                s16* left = (s16*)(work->unk800 + wrapped);
+                s16* right = (s16*)(work->unk804 + wrapped);
+                if (g_thpObject.unk8C == 2) {
+                    FillStreamBuffer(left, right, samples);
+                    DCFlushRange(left, samples * 2);
+                    DCFlushRange(right, samples * 2);
+                } else {
+                    FillStreamBuffer(left, NULL, samples);
+                    DCFlushRange(left, samples * 2);
+                }
+            }
+            if (current >= middle && lbl_805A01F8[0].unk0Typed->unk838 < middle) {
+                u32 samples = THP_ROUNDUP32((u32)(0.5f + (float)(g_thpObject.unk90 * 0x28) / 1000.0f)) / 2;
+                s16* left = (s16*)lbl_805A01F8[0].unk0Typed->unk800;
+                s16* right = (s16*)lbl_805A01F8[0].unk0Typed->unk804;
+                if (g_thpObject.unk8C == 2) {
+                    FillStreamBuffer(left, right, samples);
+                    DCFlushRange(left, samples * 2);
+                    DCFlushRange(right, samples * 2);
+                } else {
+                    FillStreamBuffer(left, NULL, samples);
+                    DCFlushRange(left, samples * 2);
+                }
+            }
+            lbl_805A01F8[0].unk0Typed->unk838 = current;
+        }
+    }
+}
 
 u32 THPPlayerCalcNeedMemory() {
     u32 size;

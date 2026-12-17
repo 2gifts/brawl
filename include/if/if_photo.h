@@ -64,6 +64,11 @@ public:
     bool haveRetryHelp();
     bool haveResetHelp();
     bool getSaveEnable(IfSnapSaveMedia* media, u32 size);
+    // HYPOTHESIS: names from the map (IfPhoto::isTriggerPushed, checkReset, checkRetry); the parameter is the trigger.
+    // BYTES: never_inline keeps the native out-of-line calls of the camera step (the bodies are small enough to inline).
+    bool isTriggerPushed(int trigger) __attribute__((never_inline));
+    bool checkReset() __attribute__((never_inline));
+    bool checkRetry() __attribute__((never_inline));
     void photoStepSnapSaveInit();
     s32 photoStepSnapSaveMain();
 

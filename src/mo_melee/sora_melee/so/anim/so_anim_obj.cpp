@@ -316,3 +316,23 @@ void destroy__9soAnimObjFv(u8* self) {
 }
 }
 
+// Advances the animation by its rate times the frame step: a looping animation wraps past the end, another one stops
+// there, and a reversed one plays from the end backwards.
+void soAnimObj::updateFrame(float rate) {
+    if (m_emptyFlag) {
+        return;
+    }
+    m_animFrame += m_rate * rate;
+    if (m_animFrame >= getEndFrame()) {
+        if (m_loopFlag == true) {
+            m_animFrame -= getEndFrame();
+        } else {
+            m_animFrame = getEndFrame();
+        }
+    }
+    if (!m_reverseFlag) {
+        setFrame(m_animFrame);
+    } else {
+        setFrame(getEndFrame() - m_animFrame);
+    }
+}

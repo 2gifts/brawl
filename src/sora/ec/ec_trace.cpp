@@ -1,5 +1,8 @@
 #include <types.h>
+// BYTES: create_new_seg2 (fn_800685A4) scales with the inline paired-single Vec3f::operator*.
+#define MT_VEC3F_MUL_INLINE
 #include <mt/mt_vector.h>
+#include <nw4r/math/math_arithmetic.h>
 #include <mt/mt_matrix.h>
 #include <nw4r/ut/ut_Color.h>
 #include <revolution/GX/GXVert.h>
@@ -56,8 +59,9 @@ struct ecTrace {
     Vec3f unk4C;
     Vec3f unk58;
     Vec3f unk64;
-    s8 unk70;
-    u8 unk71[0x7];
+    s8 unk70; // HYPOTHESIS: also the number of sides of the tube draw_tube builds (read unsigned there)
+    u8 unk71[0x3];
+    f32 unk74; // HYPOTHESIS: texture width of the tube (split evenly between the sides)
     f32 unk78;
     u32 unk7C;
     u32 unk80;
@@ -98,6 +102,13 @@ struct ecTrace {
     void update_odd(f32 p1);
     void set_vtx(const Vec3f* pos1, const Vec3f* pos2, f32 frame, f32 len, f32 texV0, f32 texV1);
     void make_vtx(tag_TraceBuf* a, tag_TraceBuf* b, f32* angle, s32 div, f32 frame, f32 len);
+    // HYPOTHESIS: parameter roles from the register use (positions: one per division, local: the two tube points
+    // around the origin, angles: start and end x/y/z rotations).
+    void make_vtx_tube(const Vec3f* positions, const Vec3f* local, u32 div, Vec3f* origin, const Vec3f* rotations,
+                       f32 frame, f32 texV0, f32 texV1, f32 len);
+    // HYPOTHESIS: parameter roles from the register use; draws one side of the tube from the point at index backwards.
+    void draw_tube(const f32* angles, const Vec3f* rotations, s32 side, const Vec3f* positions, s32 index, s32 count,
+                   f32 frame, f32 len);
     // HYPOTHESIS: the shared point update of update_just and update_odd.
     inline void setPoint(s32 idx) {
         Vec3f* p4;
@@ -382,6 +393,81 @@ void ecTrace::make_vtx(tag_TraceBuf* a, tag_TraceBuf* b, f32* angle, s32 div, f3
     }
 }
 
+// HYPOTHESIS: Matrix::rotX (map name; unnamed in symbols.txt).
+extern "C" void fn_8003EA9C(Matrix* mtx, float angle);
+
+void ecTrace::make_vtx_tube(const Vec3f* positions, const Vec3f* local, u32 div, Vec3f* origin, const Vec3f* rotations,
+                            f32 frame, f32 texV0, f32 texV1, f32 len) {
+    tag_TraceBuf buf[15];
+    f32 span = 1.0f;
+
+    if (frame < 0.0f) {
+        span = 1.0f + frame;
+        frame = 0.0f;
+    } else if (frame > len - 1.0f) {
+        if (frame > len) {
+            frame = len;
+        }
+        span = len - frame;
+    }
+    Matrix mtx(true);
+    mtx.setRotateY(rotations[0].m_y);
+    fn_8003EA9C(&mtx, rotations[0].m_x);
+    mtx.rotY(rotations[0].m_z);
+    Vec3f p0;
+    Vec3f p1;
+    mtx.mulPos(&local[0], &p0);
+    mtx.mulPos(&local[1], &p1);
+    set_vtx(&(p0 + *origin), &(p1 + *origin), frame, len, texV0, texV1);
+    if (div != 0 && div <= 15) {
+        f32 step = 1.0f / (f32)(div + 1);
+        Vec3f from = rotations[0];
+        Vec3f to = rotations[1];
+        // Each start angle half a turn or more away from its end angle is wrapped by a full turn (short way round).
+        Vec3f diff = from - to;
+        if (__fabs(diff.m_x) >= 3.1415927f) {
+            if (from.m_x < to.m_x) {
+                from.m_x += 6.2831855f;
+            } else {
+                from.m_x -= 6.2831855f;
+            }
+        }
+        if (__fabs(diff.m_y) >= 3.1415927f) {
+            if (from.m_y < to.m_y) {
+                from.m_y += 6.2831855f;
+            } else {
+                from.m_y -= 6.2831855f;
+            }
+        }
+        if (__fabs(diff.m_z) >= 3.1415927f) {
+            if (from.m_z < to.m_z) {
+                from.m_z += 6.2831855f;
+            } else {
+                from.m_z -= 6.2831855f;
+            }
+        }
+        f32 fromX = from.m_x;
+        f32 fromY = from.m_y;
+        f32 fromZ = from.m_z;
+        f32 toX = to.m_x;
+        f32 toY = to.m_y;
+        f32 toZ = to.m_z;
+        tag_TraceBuf* p = buf;
+        for (u32 i = 0; i < div; i++) {
+            f32 t = step * (span * (f32)(s32)(i + 1));
+            f32 u = 1.0f - t;
+            mtx.setTrans(positions[i].m_x, positions[i].m_y, positions[i].m_z);
+            mtx.rotY(fromY * u + toY * t);
+            fn_8003EA9C(&mtx, fromX * u + toX * t);
+            mtx.rotY(fromZ * u + toZ * t);
+            mtx.mulPos(&local[0], &p->a);
+            mtx.mulPos(&local[1], &p->b);
+            set_vtx(&p->a, &p->b, frame + t, len, texV0, texV1);
+            p++;
+        }
+    }
+}
+
 void ecTrace::set_vtx(const Vec3f* pos1, const Vec3f* pos2, f32 frame, f32 len, f32 texV0, f32 texV1) {
     f32 rate = 1.0f - frame / len;
     nw4r::ut::Color color;
@@ -405,6 +491,151 @@ void ecTrace::set_vtx(const Vec3f* pos1, const Vec3f* pos2, f32 frame, f32 len, 
     color.a = (unk38Color.a * rate + unk3CColor.a * (1.0f - rate)) * unk14;
     GXColor1u32(color);
     GXTexCoord2f32(rate, texV0);
+}
+
+// HYPOTHESIS: the inline vector length of this unit (0 below FLT_MIN, else lengthSq * rsqrtf(lengthSq)).
+static inline float traceLength(const Vec3f& v) {
+    float lengthSquared = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
+    if ((float)__fabs(lengthSquared) <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
+// Map name: tag_TraceBuf::create_new_seg2 (out is the new segment). Builds the segment halfway between a and b: their
+// midpoints, pushed out along the halfway direction onto the arc that bends a's direction into b's. angle is the
+// angle between the two directions when the caller knows it (NULL: computed here).
+extern "C" void fn_800685A4(tag_TraceBuf* out, tag_TraceBuf* a, tag_TraceBuf* b, f32* angle) {
+    Vec3f dirA = a->b - a->a;
+    Vec3f dirB = b->b - b->a;
+    float theta;
+    if (angle != NULL) {
+        theta = *angle;
+    } else {
+        theta = 0.0f;
+        float lengthProduct = (dirA.m_x * dirA.m_x + dirA.m_y * dirA.m_y + dirA.m_z * dirA.m_z) *
+                              (dirB.m_x * dirB.m_x + dirB.m_y * dirB.m_y + dirB.m_z * dirB.m_z);
+        if (lengthProduct != 0.0f) {
+            float dot = dirA.m_x * dirB.m_x + dirA.m_y * dirB.m_y + dirA.m_z * dirB.m_z;
+            float cosine = dot * rsqrtf(lengthProduct);
+            cosine = nw4r::math::FSelect(cosine - -1.0f, cosine, -1.0f);
+            cosine = nw4r::math::FSelect(cosine - 1.0f, 1.0f, cosine);
+            theta = acos(cosine);
+        }
+    }
+    float half = theta * 0.5f;
+    if (__fabs(half) <= 0.001f) {
+        out->a = a->a * 0.5f + b->a * 0.5f;
+        out->b = a->b * 0.5f + b->b * 0.5f;
+    } else {
+        Vec3f dir;
+        dirA.slerp(&dirB, &dir, 0.5f);
+        dir.normalize();
+        float radius = 0.5f * traceLength(b->a - a->a) / (float)sin(half);
+        float bulge = radius - radius * (float)cos(half);
+        out->a = (a->a + b->a) * 0.5f;
+        out->a += dir * bulge;
+        radius = 0.5f * traceLength(b->b - a->b) / (float)sin(half);
+        bulge = radius - radius * (float)cos(half);
+        out->b = (a->b + b->b) * 0.5f;
+        out->b += dir * bulge;
+    }
+}
+
+// Map name: tag_TraceBuf::create_new_seg2_test. create_new_seg2 generalised to the point at rate (0: a, 1: b) instead
+// of halfway; renderXlu calls it.
+extern "C" void fn_80068A0C(tag_TraceBuf* out, tag_TraceBuf* a, tag_TraceBuf* b, f32* angle, f32 rate) {
+    Vec3f dirA = a->b - a->a;
+    Vec3f dirB = b->b - b->a;
+    float theta;
+    if (angle != NULL) {
+        theta = *angle;
+    } else {
+        theta = 0.0f;
+        float lengthProduct = (dirA.m_x * dirA.m_x + dirA.m_y * dirA.m_y + dirA.m_z * dirA.m_z) *
+                              (dirB.m_x * dirB.m_x + dirB.m_y * dirB.m_y + dirB.m_z * dirB.m_z);
+        if (lengthProduct != 0.0f) {
+            float dot = dirA.m_x * dirB.m_x + dirA.m_y * dirB.m_y + dirA.m_z * dirB.m_z;
+            float cosine = dot * rsqrtf(lengthProduct);
+            cosine = nw4r::math::FSelect(cosine - -1.0f, cosine, -1.0f);
+            cosine = nw4r::math::FSelect(cosine - 1.0f, 1.0f, cosine);
+            theta = acos(cosine);
+        }
+    }
+    float half = theta * (1.0f - rate);
+    if (__fabs(half) <= 0.001f) {
+        out->a = a->a * (1.0f - rate) + b->a * rate;
+        out->b = a->b * (1.0f - rate) + b->b * rate;
+    } else {
+        Vec3f dir;
+        dirA.slerp(&dirB, &dir, rate);
+        dir.normalize();
+        float radius = rate * traceLength(b->a - a->a) / (float)sin(half);
+        float bulge = radius - radius * (float)cos(half);
+        out->a = a->a * (1.0f - rate) + b->a * rate;
+        out->a += dir * bulge;
+        radius = rate * traceLength(b->b - a->b) / (float)sin(half);
+        bulge = radius - radius * (float)cos(half);
+        out->b = a->b * (1.0f - rate) + b->b * rate;
+        out->b += dir * bulge;
+    }
+}
+
+// HYPOTHESIS: how finely a trace segment is subdivided for its bend angle.
+static inline s32 traceTubeDivisions(f32 angle) {
+    if (angle < 0.049087387f) {
+        return 0;
+    } else if (angle < 0.09817477f) {
+        return 1;
+    } else if (angle < 0.19634955f) {
+        return 3;
+    } else if (angle < 0.3926991f) {
+        return 7;
+    }
+    return 15;
+}
+
+void ecTrace::draw_tube(const f32* angles, const Vec3f* rotations, s32 side, const Vec3f* positions, s32 index, s32 count,
+                        f32 frame, f32 len) {
+    f32 width = unk74 / (f32)(u8)unk70;
+    f32 texV0 = (f32)(side + 1) * width;
+    f32 texV1 = width * (f32)side;
+    f32 sin0 = sin((f32)side * 3.1415927f * (2.0f / (f32)(u8)unk70));
+    f32 cos0 = cos((f32)side * 3.1415927f * (2.0f / (f32)(u8)unk70));
+    f32 sin1 = sin((f32)(side + 1) * 3.1415927f * (2.0f / (f32)(u8)unk70));
+    f32 cos1 = cos((f32)(side + 1) * 3.1415927f * (2.0f / (f32)(u8)unk70));
+    Vec3f edge0(sin0, 0.0f, cos0);
+    Vec3f edge1(sin1, 0.0f, cos1);
+    // HYPOTHESIS: the per-point array holds the trace's segments.
+    tag_TraceBuf* seg = (tag_TraceBuf*)&unk0[index];
+    tag_TraceBuf local;
+    s32 i;
+    for (i = 0; index >= 0 && i < count; i++) {
+        f32 segLen = traceLength(seg->b - seg->a);
+        local.a = edge0 * segLen;
+        local.b = edge1 * segLen;
+        s32 div = traceTubeDivisions(*angles);
+        make_vtx_tube(positions, &local.a, div, &seg->a, rotations, (f32)i + frame, texV0, texV1, len);
+        rotations++;
+        seg--;
+        index--;
+        positions += div;
+        angles++;
+    }
+    if (index < 0) {
+        seg = (tag_TraceBuf*)&unk0[unk8 - 1];
+        for (; i < count; i++) {
+            f32 segLen = traceLength(seg->b - seg->a);
+            local.a = edge0 * segLen;
+            local.b = edge1 * segLen;
+            s32 div = traceTubeDivisions(*angles);
+            make_vtx_tube(positions, &local.a, div, &seg->a, rotations, (f32)i + frame, texV0, texV1, len);
+            rotations++;
+            seg--;
+            positions += div;
+            angles++;
+        }
+    }
 }
 
 // TODO: clean up, give variables real names

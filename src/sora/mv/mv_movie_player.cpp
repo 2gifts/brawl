@@ -210,8 +210,6 @@ struct MovieTiming {
     u32 unkC;
 };
 
-extern "C" void fn_8007C61C(u32, u32, u32);
-
 // TODO: clean up, give variables real names
 void mvMoviePlayer::prepare(int unk) {
     if (lbl_805A0214 != 0) {
@@ -223,7 +221,7 @@ void mvMoviePlayer::prepare(int unk) {
         } else {
             remainder = 0;
         }
-        fn_8007C61C(0, unk, remainder);
+        THPPlayerPrepare(0, unk, remainder);
     }
 }
 

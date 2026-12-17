@@ -50,7 +50,7 @@ extern int lbl_27_data_545A0[];
 extern void* g_GameGlobal;
 extern void* g_ftManager;
 extern void* g_aiMgr;
-void fn_800AAAD8(void* self, int kind);
+void setTargetType__16cmDemoControllerFi(void* self, int kind);
 int getEntryId__9ftManagerFi(void* self, int a);
 bool isCpuActive__9ftManagerCFi(void* self, unsigned int id);
 int getCpuRank__5aiMgrFi(void* p, int id);
@@ -91,7 +91,7 @@ extern "C" int chechEventRule__21stEventRuleDemoCameraFv(void* p) {
                 s->unk10 = 0;
             }
         }
-        fn_800AAAD8(CAM_STATE(), 0);
+        setTargetType__16cmDemoControllerFi(CAM_STATE(), 0);
         self->unk14 = 0xF0;
         goto L37C;
     L2F8:
@@ -114,7 +114,7 @@ extern "C" int chechEventRule__21stEventRuleDemoCameraFv(void* p) {
         if (self->unk14 > 0) {
             goto L2F8;
         }
-        fn_800AAAD8(CAM_STATE(), self->unk18);
+        setTargetType__16cmDemoControllerFi(CAM_STATE(), self->unk18);
         self->unk14 = 0x12C;
         goto L440;
     L3A4:
@@ -140,7 +140,7 @@ extern "C" int chechEventRule__21stEventRuleDemoCameraFv(void* p) {
         if (self->unk14 > 0) {
             goto L3A4;
         }
-        fn_800AAAD8(CAM_STATE(), self->unk1C);
+        setTargetType__16cmDemoControllerFi(CAM_STATE(), self->unk1C);
         self->unk14 = 0x12C;
         goto L504;
     L468:
@@ -166,7 +166,7 @@ extern "C" int chechEventRule__21stEventRuleDemoCameraFv(void* p) {
         if (self->unk14 > 0) {
             goto L468;
         }
-        fn_800AAAD8(CAM_STATE(), 0);
+        setTargetType__16cmDemoControllerFi(CAM_STATE(), 0);
         self->unk14 = 0xB4;
         goto L5B0;
     L52C:

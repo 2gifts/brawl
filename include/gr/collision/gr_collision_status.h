@@ -73,7 +73,9 @@ public:
     // 20
     Vec2f m_prevDownPos; // the down corner of the previous shape (measured when the shape is replaced)
     Vec2f m_unk1C; // role: reference point the cliff candidates are measured from (grCollisionTest::updateCliffInfo, testCliffCheck) (cluster C)
-    char _spacer2c[16];
+    char _spacer24[8];
+    float m_unk2C; // HYPOTHESIS: reset to 0 with m_unk30 = 1 by resetStatus
+    float m_unk30;
     // 52
     Vec2f m_cliffPos;
     Vec2f m_cliffRangeA; // setCliffRange: the first point
@@ -103,14 +105,19 @@ public:
     // 111
     u8 m_unk6F; // role: break-object event mask, bit 7 up / 6 down / 5 left / 4 right (grCollisionTest::testAir -> notifyEventBreakObject) (cluster B)
     // 112
-    bool m_attackPointBreak0 : 1;
-    bool m_attackPointBreak1 : 1;
-    bool m_attackPointBreak2 : 1;
-    bool m_attackPointBreak3 : 1;
-    bool : 1;
-    bool : 1;
-    bool : 1;
-    bool : 1;
+    union {
+        struct {
+            bool m_attackPointBreak0 : 1;
+            bool m_attackPointBreak1 : 1;
+            bool m_attackPointBreak2 : 1;
+            bool m_attackPointBreak3 : 1;
+            bool : 1;
+            bool : 1;
+            bool : 1;
+            bool : 1;
+        };
+        u8 m_attackPointBreakBits; // all of them at once (resetStatus clears the byte)
+    };
     // 113
     bool m_enabled : 1;
     bool : 1;
@@ -121,8 +128,8 @@ public:
     bool : 1;
     bool m_isCalcLineMove : 1;
     // 114
-    bool : 1;
-    bool : 1;
+    bool m_unk72_0 : 1; // cleared by resetStatus
+    bool m_unk72_1 : 1; // cleared by resetStatus
     bool m_cliffStop : 1;
     bool : 1;
     bool m_testCollStop : 1;
@@ -139,7 +146,9 @@ public:
     bool m_testDynamicCollision : 1;
     bool : 1;
 
-    char _116[1];
+    // 116
+    bool m_unk74_0 : 1; // cleared by resetStatus
+    u8 : 7;
 
     // 117
 
@@ -158,7 +167,8 @@ public:
     };
 
     // 118
-    char _spacer6[6];
+    char _spacer76[2];
+    float m_unk78; // HYPOTHESIS: reset to 1 by resetStatus
     // 124
     u32 m_unk124 : 8; // HYPOTHESIS: update pass, 0 before and 1 during map correction (grCollisionManager)
     u32 m_unk125 : 8;
@@ -198,7 +208,8 @@ public:
     void getShape(clRhombus2D* out);
     void getPos(Vec2f*);
     u32 getTouchLineId(TouchId touchId);
-    bool isOttotto(float f, int dir);
+    bool isOttotto(float dist, int dir);
+    void getOttottoRecoveryPos(Vec3f* out, float dist);
     // The number of touched sides: a plain word counter (no narrowing before the return).
     u32 getTouchCount();
     bool getDownCorrectPos(Vec3f* a, Vec3f* b);

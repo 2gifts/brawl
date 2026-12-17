@@ -885,7 +885,6 @@ struct Object {
 };
 
 extern "C" int checkIntersect1__10clAABBox2DCFRC10clAABBox2D(Box*, Box*);
-extern "C" void fn_80111458(Object*, Item*, Item*);
 
 // TODO: clean up, give variables real names
 inline void run(Object* arg) {
@@ -913,7 +912,7 @@ inline void run(Object* arg) {
                 b = (Item*)((u8*)self->items + innerOffset);
                 if (((b->flags >> 6) & 1) && (b->flags & 1) &&
                     checkIntersect1__10clAABBox2DCFRC10clAABBox2D(&box, &b->box)) {
-                    fn_80111458(self, a, b);
+                    ((grCollision*)self)->updateLinkVirtual2((grCollisionJoint*)a, (grCollisionJoint*)b);
                 }
             }
         }
@@ -952,7 +951,6 @@ struct Object {
 };
 
 extern "C" int checkIntersect1__10clAABBox2DCFRC10clAABBox2D(Box*, Box*);
-extern "C" void fn_80111458(Object*, Item*, Item*);
 
 // TODO: clean up, give variables real names
 extern "C" void fn_8011135C(void* arg0, void* arg1) {
@@ -982,7 +980,7 @@ extern "C" void fn_8011135C(void* arg0, void* arg1) {
                     a = (Item*)((u8*)self->items + innerOffset);
                     if (((a->flags >> 6) & 1) && (a->flags & 1) &&
                         checkIntersect1__10clAABBox2DCFRC10clAABBox2D(&a->box, boxB)) {
-                        fn_80111458(self, a, b);
+                        ((grCollision*)self)->updateLinkVirtual2((grCollisionJoint*)a, (grCollisionJoint*)b);
                     }
                     innerOffset += 0x60;
                     j++;

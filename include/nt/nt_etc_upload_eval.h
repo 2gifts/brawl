@@ -14,6 +14,10 @@ public:
     void DamagePostProcess();
     void notifyEventOnDamage(int playerNo, u32 hp);
     void notifyEventBeat(int playerNo1, int playerNo2);
+    // HYPOTHESIS: the evaluation terms nteWatching::_judgeUpload adds (unk4, unkC) and subtracts (unk10).
+    int getUnk4() const { return unk4; }
+    int getUnkC() const { return unkC; }
+    int getUnk10() const { return unk10; }
 
 private:
     u32 unk0;

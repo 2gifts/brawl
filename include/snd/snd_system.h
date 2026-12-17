@@ -103,15 +103,19 @@ public:
     struct sndHeapGroup {
         s32 m_level;
         u32 m_groupId;
-        u32 _8;
-        u32 _C;
+        // HYPOTHESIS: the handle returned by reserveNextHeapLevel: byte 1 is the entry's index, byte 2 the heap slot, byte 3
+        // the number of groups already loaded in that slot (a stack level of its frame heap).
+        s32 m_handle;
+        u32 m_size;
         u8 m_isLoaded;
-        char _11[3];
+        u8 m_index; // 0x11 the entry's own index, byte 1 of its handle
+        char _12[2];
     };
     sndHeapGroup m_groups[30];
     nw4r::snd::SoundHeap m_heapArr[0xC];
-    char _468[0xC];
-    nw4r::snd::SoundHeap* m_heapAddresses[0xC];
+    // HYPOTHESIS: the heap slot (0x1C: none yet) taken by the fighter (3), and by the two overflow users (12, 22).
+    s32 m_levelOwner[3];
+    void* m_heapAddresses[0xC];
     u32 m_heapMaxSizeArr[0xC];
     u32 m_heapCurrSizeArr[0xC];
 
@@ -123,11 +127,12 @@ public:
     //   reserveNextHeapLevel__10sndHeapSysFl10SndGroupIDl 8007A5EC, saveState__10sndHeapSysF10SndGroupIDl 8007A78C,
     //   reserveFreeGroup__10sndHeapSysFv 8007A79C, freeGroup__10sndHeapSysFl 8007AA48, isLoaded__10sndHeapSysF10SndGroupID 8007AB34
     nw4r::snd::SoundMemoryAllocatable* getHeapP(s32 slot);
-    s32 getUseHeapId(int heapLevel, SndGroupID groupId, s32 size);
+    s32 getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size);
     s32 reserveNextHeapLevel(s32 slot, SndGroupID groupId, s32 size);
     void saveState(SndGroupID groupId, s32 slot);
-    void reserveFreeGroup();
-    void freeGroup(int heapLevel);
+    // HYPOTHESIS: both take the handle of reserveNextHeapLevel and the caller's slot argument (0x1B: every dynamic heap).
+    void reserveFreeGroup(s32 handle, s32 slot);
+    void freeGroup(s32 handle, s32 slot);
     s32 isLoaded(SndGroupID groupId);
     int findFreeLevel();
 };

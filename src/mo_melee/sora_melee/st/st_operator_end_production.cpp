@@ -43,8 +43,7 @@ void stOperatorEndProduction::processBegin() {
     }
 }
 
-// The demo camera controller's target and start setup (still unnamed in the map).
-extern "C" void fn_800AAAD8(cmDemoController* controller, int type);
+// The start setup of the demo camera controller (setTargetType is a member in cm_controller_demo.h).
 extern "C" void fn_800AB2E8(cmDemoController* controller, u32 playerNo, int targetPlayerNo, float frame, float rotX,
                             float rotY, float zoom);
 
@@ -75,7 +74,7 @@ void stOperatorEndProduction::startOperator() {
         }
     }
     CameraController::getInstance()->changeInput(CameraController::Demo);
-    fn_800AAAD8(static_cast<cmDemoController*>(CameraController::getInstance()->m_demoController), 9);
+    static_cast<cmDemoController*>(CameraController::getInstance()->m_demoController)->setTargetType(9);
     float zoom = 2.0f;
     int rotX = randi(25) - 10;
     int rotY = (randi(30) + 25) * -1;

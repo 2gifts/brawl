@@ -12,7 +12,6 @@ class IfPlayer;
 extern "C" void fn_80107848(IfAdvMngr* mngr, stAdventureInfoDisp disp);
 extern "C" void fn_801077D8(IfAdvMngr* mngr, stAdventureInfoDisp disp);
 extern "C" void fn_800DCEA8(IfMngr* mngr, stAdventureInfoDisp disp);
-extern "C" void fn_800E08A0(IfPlayer* player, stLoaderSandBagAppearInfo* info, u8 unk);
 
 void stAdventureInfoContact::sendToBossInfo(const stAdventureInfoIconParam& param, bool isStamina) {
     if (g_IfAdvMngr != NULL) {
@@ -43,7 +42,7 @@ void stAdventureInfoContact::sendToBossInfo(const stAdventureInfoIconParam& para
                 info.m_characterKind = 0x3C;
                 info.unkC = 1;
                 info.unk1C = 0;
-                fn_800E08A0(g_IfMngr->m_ifPlayers[1], &info, g_IfMngr->unkA8);
+                g_IfMngr->m_ifPlayers[1]->appear(reinterpret_cast<IfPlayerAppearInfo*>(&info), g_IfMngr->unkA8);
                 m_isBossAppear[0] = true;
             } else if (param.m_disp.m_index == 0 && ifMngr->m_ifPlayers[1] != NULL) {
                 g_IfMngr->m_ifPlayers[g_IfMngr->unk68[1]]->updateDamageHP(info.m_damage, 0);
@@ -52,7 +51,7 @@ void stAdventureInfoContact::sendToBossInfo(const stAdventureInfoIconParam& para
                 info.m_characterKind = 0x3D;
                 info.unkC = 2;
                 info.unk1C = 0;
-                fn_800E08A0(g_IfMngr->m_ifPlayers[2], &info, g_IfMngr->unkA8);
+                g_IfMngr->m_ifPlayers[2]->appear(reinterpret_cast<IfPlayerAppearInfo*>(&info), g_IfMngr->unkA8);
                 m_isBossAppear[1] = true;
             } else if (param.m_disp.m_index == 1 && g_IfMngr->m_ifPlayers[2] != NULL) {
                 g_IfMngr->m_ifPlayers[g_IfMngr->unk68[2]]->updateDamageHP(info.m_damage, 0);

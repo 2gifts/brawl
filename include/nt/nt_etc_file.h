@@ -1,6 +1,8 @@
 #pragma once
 
+#include <gf/gf_heap_manager.h>
 #include <sr/sr_common.h>
+#include <string.h>
 #include <types.h>
 
 // HYPOTHESIS: the 0x20-byte header at the front of a section buffer.
@@ -51,14 +53,49 @@ public:
 
     nteFileDataStage(Heaps::HeapType heap);
     void setData(void* data, u32 size);
+
+    // Replaces the buffer with a copy of a whole data block (0x34-byte header plus payload); used by
+    // nteSection::extractData.
+    void setBuffer(const void* data, u32 size) {
+        if (unkC != NULL) {
+            gfHeapManager::free(unkC);
+        }
+        unkC = static_cast<u8*>(gfHeapManager::alloc(unk4, size, 32));
+        if (unkC != NULL) {
+            memcpy(unkC, data, size);
+            unk10 = size - 0x34;
+        } else {
+            unk10 = 0;
+        }
+    }
 };
 
 class nteFileDataSetting {
 public:
     u32 unk0;
     Heaps::HeapType unk4;
+    nteFileDataSetting(Heaps::HeapType heap) {
+        unkC = NULL;
+        unk10 = 0;
+        unk0 = 0;
+        unk4 = heap;
+    }
     virtual ~nteFileDataSetting();
     void* unkC;
+    u32 unk10; // HYPOTHESIS: buffer size (nteSection::extractData sets it to the 0x63-byte setting size)
+
+    // Copies the 0x63-byte setting block (used by nteSection::extractData).
+    void setBuffer(const void* data) {
+        if (unkC == NULL) {
+            unkC = gfHeapManager::alloc(unk4, 0x63, 32);
+        }
+        if (unkC != NULL) {
+            memcpy(unkC, data, 0x63);
+            unk10 = 0x63;
+        } else {
+            unk10 = 0;
+        }
+    }
 };
 
 // HYPOTHESIS: the replay data object, same layout as nteFileDataStage.
@@ -72,4 +109,19 @@ public:
 
     nteFileDataReplay(Heaps::HeapType heap);
     void setData(void* data, u32 size);
+
+    // Replaces the buffer with a copy of a whole data block (0x34-byte header plus payload); used by
+    // nteSection::extractData.
+    void setBuffer(const void* data, u32 size) {
+        if (unkC != NULL) {
+            gfHeapManager::free(unkC);
+        }
+        unkC = static_cast<u8*>(gfHeapManager::alloc(unk4, size, 32));
+        if (unkC != NULL) {
+            memcpy(unkC, data, size);
+            unk10 = size - 0x34;
+        } else {
+            unk10 = 0;
+        }
+    }
 };

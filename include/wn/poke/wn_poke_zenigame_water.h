@@ -122,6 +122,8 @@ class wnPokeZenigameWater : public wnWeaponBuilder<wnPokeZenigameWaterModuleAcce
     wnPokeZenigameWaterParamAccesser m_paramAccesser; // +0x1648
 public:
     wnPokeZenigameWater(s32 articleId, const wnArticleBuildInfo& info, const wnPokeZenigameWaterData* data);
+    void activate(int founderTaskId, int resourceId, int team, Vec3f* pos, Vec3f* dir, float lr,
+                  float chargeRatio);
     virtual ~wnPokeZenigameWater() { }
     virtual void updateNodeSRT();
     virtual bool notifyEventCollisionAttackCheck(u32 flags);

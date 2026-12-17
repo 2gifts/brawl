@@ -29,7 +29,7 @@ extern void DWC_Printf(int, const char*, ...);
 extern void B64Encode(const char* input, char* output, int inlen, int encodingType);
 extern void MATH_CalcSHA1(void* digest, const void* data, u32 dataLength);
 extern int strncmp(const char*, const char*, unsigned long);
-extern int DWCi_EncSessionEncrypt(char* dst, u8* hdr, int hdrLen, void* data, int size);
+extern int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* data, int size);
 extern int DWC_GetGHTTPDataEx(const char* url, int bufferlen, int buffer_clear, void* progress, void* completed, void* param);
 extern int DWC_ProcessGHTTP(void);
 extern int DWC_InitGHTTP(const char*);
@@ -53,9 +53,10 @@ int DWCi_EncSessionValidateResponse(char* resp, int len);
 void DWCi_EncSessionProgressCallback(void);
 void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param);
 
-// HYPOTHESIS: unused sbss/state placeholders from the original layout.
+// HYPOTHESIS: unused sbss placeholder from the original layout.
 const char* lbl_805A0FE0 = 0;
-unsigned char lbl_805A0FE4[0x4] __attribute__((aligned(4))) = { 0 };
+// Scrambler state of DWCi_EncSessionEncrypt (linear congruential, constants a/b/c of the session).
+u32 lbl_805A0FE4 = 0;
 
 s32 DWCi_EncValidateKey(void* arg0, void* arg1, s32 arg2, s32 arg3, u32 arg4, s32 arg5) {
     s32 i;
@@ -195,36 +196,42 @@ void DWCi_EncSessionCompleteCallback(char* buf, int len, int result, void* param
     }
 }
 
-void DWCi_EncSessionCancel(void) {
-    int val = lbl_8048DC08.handle;
-    if (val >= 0) {
-        DWC_CancelGHTTPRequest(val);
-    }
-    lbl_8048DC08.state = 0;
-}
+// Builds "checksum ^ d" + header + data, scrambles everything after the checksum with the session's
+// linear congruential generator (seeded from the checksum) and writes it base64-encoded to dst.
+int DWCi_EncSessionEncrypt(char* dst, const u8* hdr, int hdrLen, const void* data, int size) {
+    int len = size + hdrLen;
+    u32 bufLen = len + 4;
+    u8* buf;
+    u32 sum = 0;
+    int i;
 
-void DWCi_EncSessionShutdown(void) {
-    int a;
-    int c;
-    a = (int)lbl_8048DC08.buf;
-    if (a) {
-        DWC_Free(8, (void*)a, 0);
-        lbl_8048DC08.buf = 0;
+    buf = (u8*)DWC_Alloc(8, bufLen);
+    if (buf == NULL) {
+        return 2;
     }
-    c = (int)lbl_8048DC08.resp;
-    if (c) {
-        DWCi_GsFree((void*)c);
-        lbl_8048DC08.respLen = 0;
-        lbl_8048DC08.resp = 0;
+    for (i = 0; i < hdrLen; i++) {
+        buf[4 + i] = hdr[i];
     }
-    DWC_ShutdownGHTTP();
-    lbl_8048DC08.state = 2;
-    lbl_8048DC08.flag = 0;
-}
-
-char* DWCi_EncSessionGetResponse(int* len) {
-    *len = lbl_8048DC08.resultLen;
-    return lbl_8048DC08.result;
+    for (i = 0; i < size; i++) {
+        (buf + hdrLen)[4 + i] = ((const u8*)data)[i];
+    }
+    for (i = 0; i < len; i++) {
+        sum += buf[4 + i];
+    }
+    lbl_805A0FE4 = sum | (sum << 16);
+    for (i = 0; i < len; i++) {
+        lbl_805A0FE4 = (lbl_8048DC08.a * lbl_805A0FE4 + lbl_8048DC08.b) % lbl_8048DC08.c;
+        buf[4 + i] ^= (u8)(lbl_805A0FE4 >> 16);
+    }
+    sum ^= lbl_8048DC08.d;
+    buf[0] = sum >> 24;
+    buf[1] = sum >> 16;
+    buf[2] = sum >> 8;
+    buf[3] = sum;
+    B64Encode((char*)buf, dst, bufLen, 2);
+    DWC_Free(8, buf, 0);
+    dst[B64LEN(bufLen)] = 0;
+    return 0;
 }
 
 static const char* sUrl;
@@ -296,6 +303,38 @@ int DWCi_EncSessionProcess(void) {
         break;
     }
     return lbl_8048DC08.state;
+}
+
+void DWCi_EncSessionCancel(void) {
+    int val = lbl_8048DC08.handle;
+    if (val >= 0) {
+        DWC_CancelGHTTPRequest(val);
+    }
+    lbl_8048DC08.state = 0;
+}
+
+void DWCi_EncSessionShutdown(void) {
+    int a;
+    int c;
+    a = (int)lbl_8048DC08.buf;
+    if (a) {
+        DWC_Free(8, (void*)a, 0);
+        lbl_8048DC08.buf = 0;
+    }
+    c = (int)lbl_8048DC08.resp;
+    if (c) {
+        DWCi_GsFree((void*)c);
+        lbl_8048DC08.respLen = 0;
+        lbl_8048DC08.resp = 0;
+    }
+    DWC_ShutdownGHTTP();
+    lbl_8048DC08.state = 2;
+    lbl_8048DC08.flag = 0;
+}
+
+char* DWCi_EncSessionGetResponse(int* len) {
+    *len = lbl_8048DC08.resultLen;
+    return lbl_8048DC08.result;
 }
 
 int DWCi_EncSessionGetAsync(const char* url, int pid, void* data, u32 size, int (*callback)(char*, int)) {

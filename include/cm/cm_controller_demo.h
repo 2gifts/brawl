@@ -13,9 +13,11 @@ public:
     u8 unk10;
     float unk14;
     float unk18;
-    char _1C[4];
+    float unk1C; // HYPOTHESIS: the camera distance set by setTargetType
     Rect2D unk20;
-    char _30[0x18];
+    Rect2D unk30;
+    float unk40;
+    float unk44;
     float unk48;
     s32 unk4C;
     s32 unk50;

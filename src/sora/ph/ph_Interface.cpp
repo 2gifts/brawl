@@ -27,6 +27,7 @@
 
 #include <ph/ph2ndaryWorld.h>
 #include <ph/ph_Interface.h>
+#include <ph/ph_2ndary_constraint.h>
 #include <gf/gf_heap_manager.h>
 #include <revolution/OS/OSError.h>
 #include <havok/hkThreadMemory.h>
@@ -148,6 +149,108 @@ ph2ndary2Controller* phInterface::get2ndary2Controller(void* a, void* b) {
         }
     }
     return controller;
+}
+
+extern u8 lbl_8059DC1C;
+
+void phInterface::copy2ndaryMatrix(ph2ndaryController* from, ph2ndaryController* to) {
+    // HYPOTHESIS: two scratch matrices that the shipped code initialises and never reads.
+    nw4r::math::MTX34 zero;
+    nw4r::math::MTX34Zero(&zero);
+    nw4r::math::MTX34 identity;
+    PSMTXIdentity(identity);
+    nw4r::math::VEC3 zeroVec(0.0f, 0.0f, 0.0f);
+    int count = from->m_lines.getSize();
+    u8 fromCopied = from->unk55;
+    u8 toCopied = to->unk55;
+    for (int i = 0; i < count; i++) {
+        int j = count - 1 - i;
+        nw4r::math::MTX34 mtx = from->m_lines[i]->unkDC;
+        to->m_lines[j]->unkDC = mtx;
+        nw4r::math::VEC3 root = from->m_lines[i]->unk40;
+        nw4r::math::VEC3 tip = from->m_lines[i]->unk34;
+        to->m_lines[j]->unk34 = root;
+        to->m_lines[j]->unk40 = tip;
+        to->m_lines[j]->unk4C = root;
+        to->m_lines[j]->unk58 = tip;
+        to->m_lines[j]->unk28 = tip;
+        to->m_lines[j]->unk1D8 = zeroVec;
+        to->m_lines[j]->unk1C8 = zeroVec;
+    }
+    if (!fromCopied && !toCopied) {
+        to->unk55 = 1;
+    }
+    to->m_lines[0]->unkB0 = 0.0f;
+    to->unk42 = from->unk43;
+    to->unk43 = from->unk43;
+    from->unk57 = 5;
+    if (!to->unk20 && lbl_8059DC1C) {
+        to->unk0E = 1;
+    }
+    to->unk20 = lbl_8059DC1C;
+    to->unk0E = 0;
+    to->m_active = 1;
+    to->unk57 = 6;
+}
+
+extern u8 lbl_8059DC1D;
+
+// HYPOTHESIS: by-value matrix accessors of the line (the copies they leave behind show in copy2ndaryMatrix2).
+static inline nw4r::math::MTX34 getLineMatrix(const ph2ndaryLine* line) {
+    return line->unkDC;
+}
+static inline void setLineMatrix(ph2ndaryLine* line, nw4r::math::MTX34 mtx) {
+    line->unkDC = mtx;
+}
+static inline nw4r::math::MTX34 getLineLocalMatrix(const ph2ndaryLine* line) {
+    return line->unk16C;
+}
+static inline void setLineLocalMatrix(ph2ndaryLine* line, nw4r::math::MTX34 mtx) {
+    line->unk16C = mtx;
+}
+
+// Like copy2ndaryMatrix, for lines that keep their relative matrices (unk16C): copies the posture of from's lines in
+// reverse order into to, swapping each line's tip and root.
+void phInterface::copy2ndaryMatrix2(ph2ndaryController* from, ph2ndaryController* to) {
+    // HYPOTHESIS: a scratch matrix that the shipped code initialises and never reads.
+    nw4r::math::MTX34 zero;
+    nw4r::math::MTX34Zero(&zero);
+    nw4r::math::MTX34 identity;
+    PSMTXIdentity(identity);
+    int count = from->m_lines.getSize();
+    u8 fromCopied = from->unk55;
+    u8 toCopied = to->unk55;
+    for (int i = 0; i < count; i++) {
+        int j = count - 1 - i;
+        setLineMatrix(to->m_lines[j], getLineMatrix(from->m_lines[i]));
+        if (i == 0) {
+            setLineLocalMatrix(to->m_lines[0], identity);
+        } else if (i == count - 1) {
+            setLineMatrix(to->m_lines[1], getLineMatrix(to->m_lines[0]));
+        } else {
+            setLineLocalMatrix(to->m_lines[count - i], getLineLocalMatrix(from->m_lines[i]));
+        }
+        nw4r::math::VEC3 root = from->m_lines[i]->unk40;
+        nw4r::math::VEC3 tip = from->m_lines[i]->unk34;
+        to->m_lines[j]->unk34 = root;
+        to->m_lines[j]->unk40 = tip;
+        to->m_lines[j]->unk28 = tip;
+    }
+    if (!fromCopied && !toCopied) {
+        to->unk55 = 1;
+    }
+    to->m_lines[0]->unkB0 = 0.0f;
+    from->unk57 = 5;
+    u8 limit = from->unk43;
+    if (!to->unk20 && lbl_8059DC1D) {
+        to->unk0E = 1;
+    }
+    to->unk20 = lbl_8059DC1D;
+    to->unk0E = 0;
+    to->m_active = 1;
+    to->unk42 = limit;
+    to->unk43 = limit;
+    to->unk57 = 6;
 }
 
 hkArray<ph2ndaryController*>* phInterface::getArray2ndaryController() {

@@ -32,7 +32,7 @@ void sqToMelee::start() {
 }
 
 
-extern "C" void fn_80053704(int, int);
+void gmMeleeDest(bool isStamina, bool isOnline);
 extern "C" void fn_1_23270(void*);
 
 // The sequence of the tournament (and of the other team melee variants): rule, entry, stage select and the melee itself.
@@ -202,7 +202,7 @@ void sqToMelee::setNext() {
             if (melee->m_meleeInitData.m_gameRule == 1) {
                 result->m_stockCount = g_GameGlobal->m_setRule->m_stockCount;
             }
-            fn_80053704(0, 0);
+            gmMeleeDest(false, false);
             m_state = 1;
             repeat = 1;
             m_nextState = 17;

@@ -8,6 +8,11 @@ class clSegment2D;
 class gfArea;
 class grCollCollection;
 struct ph2ndaryLine;
+namespace nw4r {
+namespace math {
+struct VEC3;
+}
+}
 
 // Secondary-motion world (map class ph2ndaryWorld). Offsets come from the asm of
 // src/sora/ph/ph_2ndary_world.cpp. Field names are HYPOTHESIS; unkNN marks fields not yet seen in the asm.
@@ -24,8 +29,15 @@ public:
 
     // HYPOTHESIS: body of one wind area record (the kind halfword is compared against 12 and 13).
     struct WindEntry {
-        u16 m_kind;     // 0x00
-        u8 _02[0x1E];   // 0x02
+        u16 m_kind;        // 0x00, 13 with m_angle 361 blows away from the area centre (getNodeWindArray)
+        u8 _02[2];         // 0x02
+        f32 m_strength;    // 0x04
+        f32 m_angle;       // 0x08, degrees (361: radial)
+        f32 m_period;      // 0x0C, gust period in frames (HYPOTHESIS: 1000 / 300 / 120.01 mean steady wind)
+        f32 m_gust;        // 0x10, gust strength (HYPOTHESIS)
+        f32 m_radialScale; // 0x14, added strength per unit of distance from the centre (radial wind)
+        u8 _18[4];         // 0x18
+        s32 m_turbulence;  // 0x1C, 0..100 (HYPOTHESIS: percent of random variation)
     };
     // HYPOTHESIS: one record of the stage wind table (stride 0x24).
     struct WindElement {
@@ -39,12 +51,25 @@ public:
     f32 getSamusRandomAccel(f32 a, f32 b, f32 c);
     // HYPOTHESIS: parameter types from the register use.
     void getWindArray();
+    // Adds the wind of the wind areas around the line's root to its tip position, unless the strongest wind is zero.
+    void setNodeWindArray(ph2ndaryLine* line);
+    // True when the segment from the line's root (raised by 1) down to its tip crosses a collision line of the
+    // collection whose sides are selected by mode (1: left/right walls, 2: floors, 4: ceilings); hitPos gets the crossing.
+    s32 checkCollisionHit(ph2ndaryLine* line, u8 mode, Vec2f* hitPos);
+    // Moves the line after to (to + 1) by the offset between the tip positions of lines to and from: its matrix and
+    // positions become those of the line after from, shifted by that offset (map name: same zelda).
+    // BYTES: the original keeps it out of line in operationExecute (same file); this form is auto-inlined otherwise.
+    void sameZelda(int from, int to, hkArray<ph2ndaryLine*>* lines) __attribute__((never_inline));
+    // HYPOTHESIS: returns the strength of area's wind (entry) at line and writes its vector to wind; not decompiled.
+    f32 getNodeWindArray(ph2ndaryLine* line, gfArea* area, WindEntry* entry, nw4r::math::VEC3* wind);
     u32 isCollisionBetweenPoints(const Vec2f* from, const Vec2f* to);
     // HYPOTHESIS: crossings of the circle swept by move (centre move->m_p1Pos through move->m_p0Pos) with the
     // vertical / horizontal line through seg; returned by value, defined in ph_2ndary_world.cpp.
     struct CorrectResult;
     CorrectResult correctCollisionVertical(const clSegment2D* seg, const clSegment2D* move);
     CorrectResult correctCollisionLevel(const clSegment2D* seg, const clSegment2D* move);
+    // Same for a sloped seg: crossings of that circle with the line through seg, each flagged when it lies in seg's box.
+    CorrectResult correctCollisionSlope(const clSegment2D* seg, const clSegment2D* move);
     // HYPOTHESIS: argument types inferred from forwarding and gravity register use.
     void operationAwakeExecute(ph2ndaryLine* line, ph2ndaryLine* body, const f32* gravity,
                                int flag1, int flag2, int flag3, int flag4,

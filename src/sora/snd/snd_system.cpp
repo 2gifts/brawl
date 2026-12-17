@@ -41,12 +41,8 @@ void AXQuit(void);
 
 // HYPOTHESIS: sndHeapSys / sndLoadThread / sndBgmRateSystem members that are still unnamed in the symbols.
 extern "C" bool isLoaded__10sndHeapSysF10SndGroupID(sndHeapSys* heap, SndGroupID groupId);
-extern "C" s32 fn_8007A324(sndHeapSys* heap, int heapLevel, SndGroupID groupId, s32 size);
-extern "C" s32 fn_8007A5EC(sndHeapSys* heap, s32 slot, SndGroupID groupId, s32 size);
 extern "C" nw4r::snd::SoundMemoryAllocatable* getHeapP__10sndHeapSysFl(sndHeapSys* heap, s32 slot);
 extern "C" void saveState__10sndHeapSysF10SndGroupIDl(sndHeapSys* heap, SndGroupID groupId, s32 slot);
-extern "C" void fn_8007A79C(sndHeapSys* heap);
-extern "C" void fn_8007AA48(sndHeapSys* heap, int heapLevel);
 extern "C" void fn_80079AA4(sndLoadThread* loadThread, SndGroupID groupId, s32 slot, s32 result);
 extern "C" void fn_80078648(void* bgmRateSystem);
 extern void* lbl_805A01D8;
@@ -362,11 +358,11 @@ int sndSystem::loadSoundGroup(SndGroupID sndGroupId, int heapLevel, bool isReque
     if (isLoaded__10sndHeapSysF10SndGroupID(m_sndHeapSys, sndGroupId) != 0) {
         return -1;
     }
-    slot = fn_8007A324(m_sndHeapSys, heapLevel, sndGroupId, size);
+    slot = m_sndHeapSys->getUseHeapId(heapLevel, sndGroupId, size);
     if (slot == 0x1C) {
         return -2;
     }
-    result = fn_8007A5EC(m_sndHeapSys, slot, sndGroupId, size);
+    result = m_sndHeapSys->reserveNextHeapLevel(slot, sndGroupId, size);
     if (result == -1) {
         return -2;
     }
@@ -381,7 +377,7 @@ int sndSystem::loadSoundGroup(SndGroupID sndGroupId, int heapLevel, bool isReque
 
 void sndSystem::freeGroup(int heapLevel, int slot) {
     if (heapLevel >= 0 && m_sndHeapSys != NULL) {
-        fn_8007A79C(m_sndHeapSys);
+        m_sndHeapSys->reserveFreeGroup(heapLevel, slot);
         m_loadThread->addFreeGroup(heapLevel, slot);
     }
 }
@@ -413,9 +409,9 @@ void sndSystem::loadGroupThread(SndGroupID sndGroupId, int slot) {
     saveState__10sndHeapSysF10SndGroupIDl(m_sndHeapSys, sndGroupId, slot);
 }
 
-void sndSystem::freeGroupThread(int heapLevel, int) {
+void sndSystem::freeGroupThread(int heapLevel, int slot) {
     if (heapLevel >= 0 && m_sndHeapSys != NULL) {
-        fn_8007AA48(m_sndHeapSys, heapLevel);
+        m_sndHeapSys->freeGroup(heapLevel, slot);
     }
 }
 
@@ -1551,87 +1547,86 @@ bool sndSystem::isSeLoaded(u32 sndID, u32 groupId) {
         }
         return m_loadThread->isFinish((SndGroupID)0x1D);
     }
-    if (sndID >= 0x1AA9 && sndID <= 0x1B48) {
-        int group = 0x2A;
-        if (sndID >= 0x1B45) {
-            group = 0x44;
-        } else if (sndID >= 0x1B41) {
-            group = 0x4B;
-        } else if (sndID >= 0x1B3D) {
-            group = 0x4A;
-        } else if (sndID >= 0x1B35) {
-            group = 0x49;
-        } else if (sndID >= 0x1B31) {
-            group = 0x48;
-        } else if (sndID >= 0x1B2D) {
-            group = 0x47;
-        } else if (sndID >= 0x1B29) {
-            group = 0x46;
-        } else if (sndID >= 0x1B25) {
-            group = 0x45;
-        } else if (sndID >= 0x1B21) {
-            group = 0x44;
-        } else if (sndID >= 0x1B1D) {
-            group = 0x47;
-        } else if (sndID >= 0x1B19) {
-            group = 0x43;
-        } else if (sndID >= 0x1B15) {
-            group = 0x42;
-        } else if (sndID >= 0x1B11) {
-            group = 0x41;
-        } else if (sndID >= 0x1B0D) {
-            group = 0x41;
-        } else if (sndID >= 0x1B09) {
-            group = 0x41;
-        } else if (sndID >= 0x1B05) {
-            group = 0x40;
-        } else if (sndID >= 0x1B01) {
-            group = 0x3F;
-        } else if (sndID >= 0x1AFD) {
-            group = 0x3E;
-        } else if (sndID >= 0x1AF9) {
-            group = 0x3D;
-        } else if (sndID >= 0x1AF5) {
-            group = 0x3C;
-        } else if (sndID >= 0x1AF1) {
-            group = 0x3B;
-        } else if (sndID >= 0x1AED) {
-            group = 0x3A;
-        } else if (sndID >= 0x1AE9) {
-            group = 0x39;
-        } else if (sndID >= 0x1AE5) {
-            group = 0x38;
-        } else if (sndID >= 0x1AE1) {
-            group = 0x37;
-        } else if (sndID >= 0x1ADD) {
-            group = 0x36;
-        } else if (sndID >= 0x1AD9) {
-            group = 0x35;
-        } else if (sndID >= 0x1AD5) {
-            group = 0x34;
-        } else if (sndID >= 0x1AD1) {
-            group = 0x33;
-        } else if (sndID >= 0x1ACD) {
-            group = 0x32;
-        } else if (sndID >= 0x1AC5) {
-            group = 0x31;
-        } else if (sndID >= 0x1AC1) {
-            group = 0x30;
-        } else if (sndID >= 0x1ABD) {
-            group = 0x2F;
-        } else if (sndID >= 0x1AB9) {
-            group = 0x2E;
-        } else if (sndID >= 0x1AB5) {
-            group = 0x2D;
-        } else if (sndID >= 0x1AB1) {
-            group = 0x2C;
-        } else if (sndID >= 0x1AAD) {
-            group = 0x2B;
-        }
-        return m_loadThread->isFinish((SndGroupID)group);
-    } else {
+    if (sndID < 0x1AA9 || sndID > 0x1B48) {
         return true;
     }
+    int group = 0x2A;
+    if (sndID >= 0x1B45) {
+        group = 0x44;
+    } else if (sndID >= 0x1B41) {
+        group = 0x4B;
+    } else if (sndID >= 0x1B3D) {
+        group = 0x4A;
+    } else if (sndID >= 0x1B35) {
+        group = 0x49;
+    } else if (sndID >= 0x1B31) {
+        group = 0x48;
+    } else if (sndID >= 0x1B2D) {
+        group = 0x47;
+    } else if (sndID >= 0x1B29) {
+        group = 0x46;
+    } else if (sndID >= 0x1B25) {
+        group = 0x45;
+    } else if (sndID >= 0x1B21) {
+        group = 0x44;
+    } else if (sndID >= 0x1B1D) {
+        group = 0x47;
+    } else if (sndID >= 0x1B19) {
+        group = 0x43;
+    } else if (sndID >= 0x1B15) {
+        group = 0x42;
+    } else if (sndID >= 0x1B11) {
+        group = 0x41;
+    } else if (sndID >= 0x1B0D) {
+        group = 0x41;
+    } else if (sndID >= 0x1B09) {
+        group = 0x41;
+    } else if (sndID >= 0x1B05) {
+        group = 0x40;
+    } else if (sndID >= 0x1B01) {
+        group = 0x3F;
+    } else if (sndID >= 0x1AFD) {
+        group = 0x3E;
+    } else if (sndID >= 0x1AF9) {
+        group = 0x3D;
+    } else if (sndID >= 0x1AF5) {
+        group = 0x3C;
+    } else if (sndID >= 0x1AF1) {
+        group = 0x3B;
+    } else if (sndID >= 0x1AED) {
+        group = 0x3A;
+    } else if (sndID >= 0x1AE9) {
+        group = 0x39;
+    } else if (sndID >= 0x1AE5) {
+        group = 0x38;
+    } else if (sndID >= 0x1AE1) {
+        group = 0x37;
+    } else if (sndID >= 0x1ADD) {
+        group = 0x36;
+    } else if (sndID >= 0x1AD9) {
+        group = 0x35;
+    } else if (sndID >= 0x1AD5) {
+        group = 0x34;
+    } else if (sndID >= 0x1AD1) {
+        group = 0x33;
+    } else if (sndID >= 0x1ACD) {
+        group = 0x32;
+    } else if (sndID >= 0x1AC5) {
+        group = 0x31;
+    } else if (sndID >= 0x1AC1) {
+        group = 0x30;
+    } else if (sndID >= 0x1ABD) {
+        group = 0x2F;
+    } else if (sndID >= 0x1AB9) {
+        group = 0x2E;
+    } else if (sndID >= 0x1AB5) {
+        group = 0x2D;
+    } else if (sndID >= 0x1AB1) {
+        group = 0x2C;
+    } else if (sndID >= 0x1AAD) {
+        group = 0x2B;
+    }
+    return m_loadThread->isFinish((SndGroupID)group);
 }
 
 // Index in the queue of waiting voices (m_seQueue) for a queued sound: kind 1 always takes the head, kind 2 sounds

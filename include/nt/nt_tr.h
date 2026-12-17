@@ -50,7 +50,8 @@ public:
             u8 unk3E_b6 : 1;
             u8 unk3E_b5 : 1;
             u8 unk3E_b4 : 1;
-            u8 unk3E_b2 : 2;
+            u8 unk3E_b3 : 1;
+            u8 unk3E_b2 : 1;
             u8 unk3E_b1 : 1;
             u8 unk3E_b0 : 1;
         } unk3EBits;

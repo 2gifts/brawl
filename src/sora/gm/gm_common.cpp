@@ -2109,16 +2109,49 @@ int gmRetKetsuPlayerFromResult(gmResultInfo* result) {
 // diagram page getters of the menu (muDiagGet...); gmPlayerResultInfo names its source tallies after them.
 static_assert(sizeof(gmDiagramResult) == 0x50, "Class is wrong size!");
 
-// Adds the result of one player (index) to its diagram block.
-void gmAddDiagramResultCommon(gmResultInfo* result, int index, gmDiagramResult* diagram) {
+// BYTES: the 16-bit saturating add as the name statistics code inlines it: the sum goes through an int and the
+// clamp is chosen after the overflow test, so the stored value is narrowed once.
+static inline void addSaturated16(u16* dst, u16 add) {
+    s32 current = *dst;
+    bool overflow = true;
+    if (current <= 0xFFFF - add) {
+        overflow = false;
+    }
+    *dst = overflow ? 0xFFFF : (u16)(current + add);
+}
+
+// BYTES: the 32-bit saturating adds of the diagram code: one tests the sum against the full range of the type, the other
+// against a limit; both pick the clamp after the overflow test.
+static inline void addSaturated32Full(u32* dst, u32 add) {
+    bool overflow = true;
+    if (*dst <= 0xFFFFFFFF - add) {
+        overflow = false;
+    }
+    *dst = overflow ? 0xFFFFFFFF : *dst + add;
+}
+
+static inline void addSaturated32(u32* dst, u32 add, u32 max) {
+    bool overflow = false;
+    if (add > max || *dst > max - add) {
+        overflow = true;
+    }
+    *dst = overflow ? max : *dst + add;
+}
+
+// gmResultInfo::gmRetKetsuPlayerFromResult (the sora map), defined further down under its address name: the player of the final blow.
+extern "C" int fn_80054034(void* p);
+
+// Adds the result of one player (index) to its diagram block. HYPOTHESIS: this is gmResultInfo::gmAddDiagramResultCommon
+// (the sora map); it is called under its address name until the symbol is renamed.
+extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* diagram) {
     gmPlayerResultInfo* player = &result->m_playersResultInfo[index];
 
-    addMaxCheck(&diagram->m_suicide, player->m_suicideCount, 0xFFFF);
-    addMaxCheck(&diagram->m_totalBeat, player->m_totalBeat, 0xFFFFFFFF);
-    addMaxCheck(&diagram->m_totalFall, player->m_totalFall, 0xFFFFFFFF);
-    addMaxCheck(&diagram->m_giveDamage, player->m_giveDamage, 99999999);
-    addMaxCheck(&diagram->m_takeDamage, player->m_takeDamage, 99999999);
-    addMaxCheck(&diagram->m_recoverDamage, player->m_recoverDamage, 99999999);
+    addSaturated16(&diagram->m_suicide, player->m_suicideCount);
+    addSaturated32Full(&diagram->m_totalBeat, player->m_totalBeat);
+    addSaturated32Full(&diagram->m_totalFall, player->m_totalFall);
+    addSaturated32(&diagram->m_giveDamage, player->m_giveDamage, 99999999);
+    addSaturated32(&diagram->m_takeDamage, player->m_takeDamage, 99999999);
+    addSaturated32(&diagram->m_recoverDamage, player->m_recoverDamage, 99999999);
 
     u32 maxDamage = player->m_maxDamage;
     if (diagram->m_maxDamage < maxDamage) {
@@ -2181,23 +2214,23 @@ void gmAddDiagramResultCommon(gmResultInfo* result, int index, gmDiagramResult* 
         }
     }
 
-    if (gmRetKetsuPlayerFromResult(result) == index) {
+    if (fn_80054034(result) == index) {
         addMaxCheck(&diagram->m_ketsuNum, 1, 0xFFFF);
     }
 
-    addMaxCheck(&diagram->m_playTime, result->m_framesElapsed / 60, 359999999);
-    addMaxCheck(&diagram->m_walkDistance, player->m_walkDistance, 99999999);
-    addMaxCheck(&diagram->m_jumpDistance, player->m_jumpDistance, 99999999);
-    addMaxCheck(&diagram->m_fallDistance, player->m_fallDistance, 99999999);
-    addMaxCheck(&diagram->m_blowDistance, player->m_blowDistance, 99999999);
-    addMaxCheck(&diagram->m_swimDistance, player->m_swimDistance, 99999999);
-    addMaxCheck(&diagram->m_swimFall, player->m_swimFall, 99999999);
-    addMaxCheck(&diagram->m_fallButtocks, player->m_fallButtocks, 99999999);
+    addMaxCheck(&diagram->m_playTime, (u32)result->m_framesElapsed / 60, 359999999);
+    addSaturated32(&diagram->m_walkDistance, player->m_walkDistance, 99999999);
+    addSaturated32(&diagram->m_jumpDistance, player->m_jumpDistance, 99999999);
+    addSaturated32(&diagram->m_fallDistance, player->m_fallDistance, 99999999);
+    addSaturated32(&diagram->m_blowDistance, player->m_blowDistance, 99999999);
+    addSaturated32(&diagram->m_swimDistance, player->m_swimDistance, 99999999);
+    addSaturated32(&diagram->m_swimFall, player->m_swimFall, 99999999);
+    addSaturated32(&diagram->m_fallButtocks, player->m_fallButtocks, 99999999);
 
     if (result->m_gameRule == Game_Rule_Coin) {
-        addMaxCheck(&diagram->m_getCoin, player->m_pickupCoins, 99999999);
-        addMaxCheck(&diagram->m_makeDropCoin, player->m_makeDropCoin, 99999999);
-        addMaxCheck(&diagram->m_dropCoin, player->m_lostCoins, 99999999);
+        addSaturated32(&diagram->m_getCoin, player->m_pickupCoins, 99999999);
+        addSaturated32(&diagram->m_makeDropCoin, player->m_makeDropCoin, 99999999);
+        addSaturated32(&diagram->m_dropCoin, player->m_lostCoins, 99999999);
     }
 }
 
@@ -2230,13 +2263,13 @@ void gmAddDiagramResultChara(gmResultInfo* result) {
             }
             addMaxCheck(&chara->m_fallCount, other->m_playerBeatCounts[i], 0xFFFF);
         }
-        gmAddDiagramResultCommon(result, i, &chara->m_diagram);
+        fn_800548D0(result, i, &chara->m_diagram);
     }
 }
 
 // Same for the name tags: the NameData u16 pair at 0x0 and 0x2 are the beat counts, the block at 0x4 is the
 // diagram, and the table at 0x54 holds the seconds played per character.
-void gmAddDiagramResultName(gmResultInfo* result) {
+extern "C" void fn_800551C8(gmResultInfo* result) {
     for (int i = 0; i < 4; i++) {
         gmPlayerResultInfo* player = &result->m_playersResultInfo[i];
         if (player->m_state != 0) {
@@ -2257,14 +2290,15 @@ void gmAddDiagramResultName(gmResultInfo* result) {
                 continue;
             }
             if (result->m_isTeams != 1 || player->m_teamNo != other->m_teamNo) {
-                addMaxCheck(&name->m_beatTotal, player->m_playerBeatCounts[j], 0xFFFF);
+                addSaturated16(&name->m_beatTotal, player->m_playerBeatCounts[j]);
             }
-            addMaxCheck(&name->m_fallTotal, other->m_playerBeatCounts[i], 0xFFFF);
+            addSaturated16(&name->m_fallTotal, other->m_playerBeatCounts[i]);
         }
-        u32 seconds = result->m_framesElapsed / 60;
+        u32 seconds = (u32)result->m_framesElapsed / 60;
         u8 charaIndex = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(player->m_characterKind);
-        addMaxCheck(&name->m_charPlayTime[charaIndex], seconds, 359999999);
-        gmAddDiagramResultCommon(result, i, &name->m_diagram);
+        u32* playTime = &name->m_charPlayTime[charaIndex];
+        addMaxCheck(playTime, seconds, 359999999);
+        fn_800548D0(result, i, &name->m_diagram);
     }
 }
 
@@ -2709,13 +2743,27 @@ extern unsigned char lbl_805A00E8[1];
 // HYPOTHESIS: the figure table is sorted by rarity class: the first counts[0] + counts[1] entries are not drawn by
 // the lottery, then come the classes of the draw order in turn, each with counts[class] figures. The sticker table
 // is grouped by sticker set; within a set class 4 (empty) comes first, then the classes in draw order (-1 skips a
-// slot). NOTE: the original reaches these tables as fixed offsets of the figure table (+0x9B8, +0xA58 for
-// figures; +0x440 sticker table, +0x9DC, +0xA80 for stickers), i.e. it addresses them through one base register;
-// declaring them separately as here does not reproduce that and keeps the two lotteries from matching.
+// slot). The original reaches these tables as fixed offsets of the figure table (+0x9B8, +0xA58 for
+// figures; +0x440 sticker table, +0x9DC, +0xA80 for stickers), i.e. through one base register; the two lotteries
+// therefore read them through the gmCollectionTables view below, while the other users keep the separate declarations.
 extern const int lbl_8042DB38[9];
 extern const int lbl_8042DBD8[6];
 extern const int lbl_8042DB5C[5][5];
 extern const int lbl_8042DC00[6];
+
+// The tables of the two lotteries as one block that starts at the figure table (the original addresses all of them
+// as offsets of one base register, which separate declarations do not give).
+struct gmCollectionTables {
+    gmCollectionData figures[0x220];  // 0x000
+    gmCollectionData stickers[0x2BC]; // 0x440
+    int figureCounts[9];              // 0x9B8
+    int stickerCounts[5][5];          // 0x9DC
+    u16 figureRarity[12];             // 0xA40
+    int figureOrder[6];               // 0xA58
+    int unkA70[4];                    // 0xA70
+    int stickerOrder[6];              // 0xA80
+};
+static_assert(sizeof(gmCollectionTables) == 0xA98, "Class is wrong size!");
 
 // BYTES: gm_data_collection.o was its own translation unit in the original, so gm_lib.o calls these out of line.
 #pragma push
@@ -2736,22 +2784,26 @@ u16 gmCheckFigureRarityToCollection(u32 id) {
     return lbl_8042DBC0[rarity];
 }
 
-// Draws a figure at random among the rarity classes selected in the bit mask (bit i = i-th class in draw order).
-u16 gmLotFigureToCollection(u32 rarityMask) {
+// gmdatacollection::gmLotFigureToCollection (the sora map). Draws a figure at random among the rarity classes selected
+// in the bit mask (bit i = i-th class in draw order).
+extern "C" u16 fn_8005630C(u8 rarityMask) {
+    const gmCollectionTables* tables = reinterpret_cast<const gmCollectionTables*>(lbl_8042D180);
     if (lbl_805A00E8[0] == 0) {
         return 0;
     }
+    const int* counts = tables->figureCounts;
+    const int* order = tables->figureOrder;
     int total = 0;
     for (int i = 0; i < 6; i++) {
         if (rarityMask & (1 << i)) {
-            total += lbl_8042DB38[lbl_8042DBD8[i]];
+            total += counts[order[i]];
         }
     }
     int pick = randi(total);
-    int index = lbl_8042DB38[0] + lbl_8042DB38[1];
+    int index = counts[0] + counts[1];
     int sum = 0;
     for (int i = 0; i < 6; i++) {
-        int count = lbl_8042DB38[lbl_8042DBD8[i]];
+        int count = counts[order[i]];
         if (rarityMask & (1 << i)) {
             if (sum + count > pick) {
                 break;
@@ -2760,21 +2812,24 @@ u16 gmLotFigureToCollection(u32 rarityMask) {
         }
         index += count;
     }
-    return lbl_8042D180[index + (pick - sum)].m_id;
+    return tables->figures[index + (pick - sum)].m_id;
 }
 
-// Same for stickers. HYPOTHESIS: the second argument is the 1-based column of the count table (the caller in
-// gmLotSealToBitset passes rarity + 1).
-u16 gmLotSealToCollection(u32 rarityMask, int column1) {
+// gmdatacollection::gmLotSealToCollection (the sora map). Same for stickers. HYPOTHESIS: the second argument is the
+// 1-based column of the count table (the caller in gmLotSealToBitset passes rarity + 1).
+extern "C" u16 fn_80056518(u8 rarityMask, u8 column1) {
+    const gmCollectionTables* tables = reinterpret_cast<const gmCollectionTables*>(lbl_8042D180);
     if (lbl_805A00E8[0] == 0) {
         return 0;
     }
+    const int (*counts)[5] = tables->stickerCounts;
+    const int* order = tables->stickerOrder;
     int column = column1 - 1;
     int total = 0;
     for (int i = 0; i < 6; i++) {
-        int rarity = lbl_8042DC00[i];
+        int rarity = order[i];
         if (rarity != -1 && (rarityMask & (1 << i))) {
-            total += lbl_8042DB5C[rarity][column];
+            total += counts[rarity][column];
         }
     }
     int pick = randi(total);
@@ -2784,17 +2839,17 @@ u16 gmLotSealToCollection(u32 rarityMask, int column1) {
             break;
         }
         for (int r = 0; r < 5; r++) {
-            index += lbl_8042DB5C[r][s];
+            index += counts[r][s];
         }
     }
-    index += lbl_8042DB5C[4][column];
+    index += counts[4][column];
     int sum = 0;
     for (int i = 0; i < 6; i++) {
-        int rarity = lbl_8042DC00[i];
+        int rarity = order[i];
         if (rarity == -1) {
             continue;
         }
-        int count = lbl_8042DB5C[rarity][column];
+        int count = counts[rarity][column];
         if (rarityMask & (1 << i)) {
             if (sum + count > pick) {
                 break;
@@ -2803,7 +2858,7 @@ u16 gmLotSealToCollection(u32 rarityMask, int column1) {
         }
         index += count;
     }
-    return lbl_8042D5C0[index + (pick - sum)].m_id;
+    return tables->stickers[index + (pick - sum)].m_id;
 }
 
 int gmFig_Id2Index(int id) {
@@ -3548,7 +3603,6 @@ namespace jj_80055058 {
 extern "C" {
 u32 exchangeGmCharacterKindToMuCharKind__6muMenuFiii(s32 a);
 void* getGlobalRecordCharaNumDatap__10GameGlobalFi(void* g, s32 kind);
-void fn_800548D0(void* a, s32 b, void* p);
 extern void* g_GameGlobal;
 }
 
@@ -3592,7 +3646,7 @@ extern "C" void fn_80055058(u8* a) {
                 f += 0x2ac;
                 q += 2;
             }
-            fn_800548D0(a, oi, g + 0x48);
+            fn_800548D0(reinterpret_cast<gmResultInfo*>(a), oi, reinterpret_cast<gmDiagramResult*>(g + 0x48));
         }
         e += 0x2ac;
         off += 2;

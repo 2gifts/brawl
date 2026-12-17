@@ -67,7 +67,7 @@ struct UnkTHPClass {
     u32 unkE0;
     u32 unkE4;
     THPTextureSet* unkE8;
-    u32 unkEC;
+    THPAudioBuffer* curAudioBuffer; // the decoded audio buffer being consumed (SDK THPPlayer.c)
     u32 unkF0[6][3];
     THPTextureSet unk138[3];
     THPAudioBuffer unk168[6];
@@ -112,5 +112,8 @@ s32 THPPlayerGetState();
 BOOL THPPlayerClose();
 BOOL THPPlayerPause();
 BOOL THPPlayerPlay();
+BOOL StreamInit();
 void StreamReInit();
+BOOL THPPlayerPrepare(s32 frame, s32 flag, s32 audioTrack);
+BOOL THPPlayerSetBuffer(u8* buffer);
 u32 THPPlayerCalcNeedMemory();

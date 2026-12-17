@@ -1,42 +1,178 @@
+#include <gf/gf_heap_manager.h>
 #include <nt/nt_etc_nd.h>
 #include <nt/nt_net_report.h>
+#include <revolution/DWC/dwc_error.h>
 #include <revolution/OS/OSHardware.h>
 #include <types.h>
 
-extern char lbl_80461108[0x1FC];
-extern char lbl_80461304[0x48];
+extern "C" {
+int DWC_NdInitAsync(const char*, const char*);
+int DWC_NdCleanupAsync();
+int DWC_NdSetAttr(const char*, const char*, const char*);
+int DWC_NdGetFileListNumAsync(int* count);
+int DWC_NdGetFileListAsync(DWCNdFileInfo* files, int offset, int count);
+int DWC_NdGetFileAsync(DWCNdFileInfo* file, void* buffer, u32 bufferSize);
+int DWC_NdCancelAsync();
+int DWC_NdGetProgress(s32* received, s32* total);
+// HYPOTHESIS: the DWC Nd state poll (DWC_NdProcess-like); 2 = busy, 1/3 = done, 0/4 = error.
+int fn_80355EFC();
+}
 
-extern "C" int DWC_NdInitAsync(const char*, const char*);
-extern "C" int DWC_NdCleanupAsync();
-extern "C" int DWC_NdSetAttr(const char*, const char*, const char*);
+// Shared net error state, defined in nt_base.cpp.
+extern s32 lbl_805A03EC;
+extern s32 lbl_805A03F0;
+extern s32 lbl_805A03F4;
+extern u8 lbl_805A03F8;
+
+// DWC error code that only means the request was cancelled.
+static const s32 NdErrorCancelled = -0x7940;
+// Number of file list entries fetched by a download request.
+static const int NdFileListMax = 20;
 
 nteND::nteND(bool arg) {
-    unk340 = 0;
-    unk344 = 0;
-    unk348 = 0;
-    unk34C = false;
-    unk34D = false;
-    unk34E = true;
-    unk350 = 0;
+    m_request = Request_None;
+    m_progressReceived = 0;
+    m_progressTotal = 0;
+    m_cancelRequested = false;
+    m_isStarted = false;
+    m_isRunning = true;
+    m_listener = NULL;
     unk358 = arg;
 }
 
 nteND::~nteND() {
-    unk34E = false;
+    m_isRunning = false;
     bool isTerminated;
     while (isTerminated = OSIsThreadTerminated(&m_thread) == true, !isTerminated) {
         OSResumeThread(&m_thread);
         OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 15);
     }
-    netReport(lbl_80461108);
+    netReport("nteND : Terminated\n");
 }
 
-bool nteND::startupND(void* arg, const char* arg2, const char* arg3) {
-    if (unk34D)
+void nteND::run() {
+    while (m_isRunning) {
+        int error = 0;
+        u32 size = 0;
+        DWCNdFileInfo* files = NULL;
+        int request = Request_None;
+
+        switch (m_request) {
+        case Request_Startup:
+            request = Request_Startup;
+            if (_processAsync()) {
+                m_isStarted = true;
+            } else {
+                _errorMonitor();
+                if (DWC_NdCleanupAsync()) {
+                    _processAsync();
+                } else {
+                    _errorMonitor();
+                }
+                error = -1;
+            }
+            break;
+        case Request_Finish:
+            request = Request_Finish;
+            if (_processAsync()) {
+                m_isStarted = false;
+            } else {
+                _errorMonitor();
+                error = -1;
+            }
+            break;
+        case Request_Download: {
+            request = Request_Download;
+            int fileCount = 0;
+            if (!DWC_NdGetFileListNumAsync(&fileCount)) {
+                netReport("FALSE  nteND:run() PROC_DOWNLOAD (DWC_NdGetFileListNumAsync()==false)\n");
+                _errorMonitor();
+                error = -1;
+                break;
+            }
+            if (!_processAsync()) {
+                netReport("FALSE  nteND:run() PROC_DOWNLOAD (_processAsync()==false (1))\n");
+                _errorMonitor();
+                error = -1;
+                break;
+            }
+            if (fileCount == 0) {
+                netReport("nteND : 読込みファイルが０\n");
+                error = 71;
+                break;
+            }
+            files = static_cast<DWCNdFileInfo*>(
+                gfHeapManager::alloc(Heaps::Network, sizeof(DWCNdFileInfo) * NdFileListMax, 0x20));
+            if (files == NULL) {
+                netReport("FALSE  nteND:run() PROC_DOWNLOAD (gfMemAlloc()==NULL)\n");
+                error = -1;
+                break;
+            }
+            if (!DWC_NdGetFileListAsync(files, 0, NdFileListMax)) {
+                netReport("FALSE  nteND:run() PROC_DOWNLOAD (DWC_NdGetFileListAsync()==false)\n");
+                _errorMonitor();
+                error = -1;
+                break;
+            }
+            if (!_processAsync()) {
+                netReport("FALSE  nteND:run() PROC_DOWNLOAD (_processAsync()==false (2))\n");
+                _errorMonitor();
+                error = -1;
+                break;
+            }
+            void* buffer = NULL;
+            u32 bufferSize = 0;
+            int index = static_cast<nteNDListener*>(m_listener)->selectFile(files, fileCount, &buffer, &bufferSize);
+            if (index < 0 || index >= fileCount) {
+                netReport("nteND : ダウンロードしたいファイルがない!\n");
+                error = 714;
+                break;
+            }
+            if (buffer == NULL || files[index].size > bufferSize) {
+                netReport("nteND : バッファが足りない!\n");
+                error = 4971;
+                break;
+            }
+            DWCNdFileInfo* file = &files[index];
+            if (!DWC_NdGetFileAsync(file, buffer, bufferSize)) {
+                _errorMonitor();
+                error = -1;
+                break;
+            }
+            if (!_processAsync()) {
+                _errorMonitor();
+                error = -1;
+                break;
+            }
+            size = file->size;
+            break;
+        }
+        }
+
+        m_request = Request_None;
+        if (files != NULL) {
+            gfHeapManager::free(files);
+        }
+        if (request != Request_None && m_listener != NULL) {
+            static_cast<nteNDListener*>(m_listener)->onRequestEnd(request, error, size);
+            m_listener = NULL;
+        }
+        if (!m_isRunning) {
+            break;
+        }
+        netReport("nteND : suspend\n");
+        OSSuspendThread(&m_thread);
+        netReport("nteND : wakeup\n");
+    }
+    netReport("nteND :run_exit\n");
+}
+
+bool nteND::startupND(void* listener, const char* arg2, const char* arg3) {
+    if (m_isStarted)
         return true;
-    if (!arg)
+    if (!listener)
         return false;
-    if (!unk34E)
+    if (!m_isRunning)
         return false;
     while (!isIdle()) {
         OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 15);
@@ -45,16 +181,16 @@ bool nteND::startupND(void* arg, const char* arg2, const char* arg3) {
         _errorMonitor();
         return false;
     }
-    unk350 = arg;
-    unk340 = 1;
+    m_listener = listener;
+    m_request = Request_Startup;
     OSResumeThread(&m_thread);
     return true;
 }
 
-bool nteND::finishND(void* arg) {
-    if (!arg)
+bool nteND::finishND(void* listener) {
+    if (!listener)
         return false;
-    if (!unk34E)
+    if (!m_isRunning)
         return false;
     while (!isIdle()) {
         OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 15);
@@ -63,153 +199,104 @@ bool nteND::finishND(void* arg) {
         _errorMonitor();
         return false;
     }
-    unk350 = arg;
-    unk340 = 2;
+    m_listener = listener;
+    m_request = Request_Finish;
     OSResumeThread(&m_thread);
     return true;
 }
 
-bool nteND::download(void* arg, const char* arg2, const char* arg3, const char* arg4) {
-    if (!arg)
+bool nteND::download(void* listener, const char* arg2, const char* arg3, const char* arg4) {
+    if (!listener)
         return false;
-    if (!unk34E)
+    if (!m_isRunning)
         return false;
     while (!isIdle()) {
         OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 15);
     }
     if (!DWC_NdSetAttr(arg2, arg3, arg4)) {
-        netReport(lbl_80461304);
+        netReport("FALSE  nteND:download() キャンセルしました (DWC_NdSetAttr()==false)\n");
         _errorMonitor();
         return false;
     }
-    unk34C = false;
-    unk350 = arg;
-    unk340 = 3;
-    unk344 = 0;
-    unk348 = 0;
+    m_cancelRequested = false;
+    m_listener = listener;
+    m_request = Request_Download;
+    m_progressReceived = 0;
+    m_progressTotal = 0;
     OSResumeThread(&m_thread);
     return true;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_80151904 {
-typedef unsigned int u32;
-typedef long long s64;
-
-extern "C" {
-int fn_80355EFC();
-int DWC_NdCancelAsync();
-int DWC_NdGetProgress(int*, int*);
-void OSSleepTicks(s64);
-}
-
-struct Context {
-    unsigned char pad[0x340];
-    int state;
-    int value1;
-    int value2;
-    unsigned char flag34C;
-    unsigned char pad34D;
-    unsigned char flag34E;
-};
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" int fn_80151904(Context* self) {
-    int a;
-    int b;
-
+// BYTES: the original calls _processAsync out of line from run(); -ipa file would inline it.
+#pragma push
+#pragma dont_inline on
+bool nteND::_processAsync() {
     do {
         switch (fn_80355EFC()) {
         case 0:
         case 4:
-            return 0;
+            return false;
         case 1:
         case 3:
-            return 1;
+            return true;
         case 2:
-            if (self->state == 3) {
-                if (self->flag34C) {
-                    if (DWC_NdCancelAsync() == 0)
-                        return 0;
+            if (m_request == Request_Download) {
+                if (m_cancelRequested) {
+                    if (!DWC_NdCancelAsync())
+                        return false;
                 } else {
-                    if (DWC_NdGetProgress(&a, &b)) {
-                        self->value1 = a;
-                        self->value2 = b;
+                    s32 received;
+                    s32 total;
+                    if (DWC_NdGetProgress(&received, &total)) {
+                        m_progressReceived = received;
+                        m_progressTotal = total;
                     }
                 }
             }
             break;
         }
+        OSSleepTicks((s64)((OS_BUS_CLOCK_SPEED / 4) / 1000) * 15);
+    } while (m_isRunning);
 
-        OSSleepTicks(15 * (s64)((*(u32*)0x800000F8 / 4) / 1000));
-    } while (self->flag34E);
-
-    return 0;
+    return false;
 }
-}
+#pragma pop
 
-#include <revolution/DWC/dwc_error.h>
-// TODO: clean up, give variables real names
-namespace jj_80151A0C {
-
-struct Callback {
-    virtual void f0(s32, s32);
-};
-
-struct Self {
-    unsigned char pad_00[0x344];
-    s32 a344;
-    s32 a348;
-    unsigned char pad_34c[8];
-    Callback* callback354;
-    u8 flag358;
-};
-
-extern "C" {
-extern char lbl_8046134C[0x1C];
-extern s32 lbl_805A03EC;
-extern s32 lbl_805A03F0;
-extern s32 lbl_805A03F4;
-extern u8 lbl_805A03F8;
-void netReport__FPCce(const char*, ...);
-}
-
-extern "C" s32 _errorMonitor__5nteNDFv(Self* self) {
-    s32 errCode;
-    s32 errType;
+bool nteND::_errorMonitor() {
+    s32 errorCode;
+    s32 errorType;
     s32 result = 0;
 
-    if (self->flag358 != 0) {
+    if (unk358) {
         result = lbl_805A03EC;
-        errCode = -lbl_805A03F0;
-        errType = lbl_805A03F4;
-        if (lbl_805A03F8 != 0) {
+        errorCode = -lbl_805A03F0;
+        errorType = lbl_805A03F4;
+        if (lbl_805A03F8) {
             lbl_805A03F8 = 0;
-            self->a344 = 0;
-            self->a348 = 0;
-            netReport__FPCce(lbl_8046134C);
-            return 1;
+            m_progressReceived = 0;
+            m_progressTotal = 0;
+            // BYTES: the original string ends in a literal "n" (no newline).
+            netReport("nteND : キャンセルしましたn");
+            return true;
         }
     }
     if (result == 0)
-        result = DWC_GetLastErrorEx(&errCode, &errType);
+        result = DWC_GetLastErrorEx(&errorCode, &errorType);
     if (result == 0)
-        return 1;
-    if (errCode == -0x7940) {
-        self->a344 = 0;
-        self->a348 = 0;
-        netReport__FPCce(lbl_8046134C);
+        return true;
+    if (errorCode == NdErrorCancelled) {
+        m_progressReceived = 0;
+        m_progressTotal = 0;
+        netReport("nteND : キャンセルしましたn");
         DWC_ClearError();
-        return 1;
+        return true;
     }
-    if (self->callback354 != 0) {
-        if (errCode < 0)
-            errCode = -errCode;
-        self->callback354->f0(errCode, errType);
+    if (m_errorListener != NULL) {
+        if (errorCode < 0)
+            errorCode = -errorCode;
+        m_errorListener->onError(errorCode, errorType);
     }
-    if (self->flag358 == 0)
+    if (!unk358)
         DWC_ClearError();
-    return 0;
+    return false;
 }
-}
-

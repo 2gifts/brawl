@@ -25,7 +25,6 @@ extern "C" void fn_800AD87C(void* manager, int flag);
 // The list of names that the screen shows: create(description, heap, heap), add(...), show() and isLoadFinish()
 struct muAdvResultListDesc;
 extern "C" IfRewardListTask* fn_800F7CCC(muAdvResultListDesc* desc, int heap, int heap2);
-extern "C" bool fn_800FA740(IfRewardListTask* disp);
 // The scene module: the loader of the pack (load(heap, path, archive, size) and isLoaded()); deleting it frees the resource
 extern "C" void fn_1_3C68(scResourceLoader* loader, int heap, const char* path, gfArchive* archive, int size);
 // gfSceneRoot::layerUpdateFrame(layer), gfSceneRoot::removeInfoCamResAnm() and gfSceneRoot::setInfoCamResAnm(animation)
@@ -366,7 +365,7 @@ void muAdvResultTask::mainStepLoadInit2(muAdvResultTask* task) {
 
 // When the list of names is ready it is put into the scene with the panel, the lists and the texts.
 int muAdvResultTask::mainStepLoadMain2(muAdvResultTask* task) {
-    if (!fn_800FA740(task->m_listDisp)) {
+    if (!task->m_listDisp->isLoadFinish()) {
         return task->m_step;
     }
     MuObject* object = task->m_objects[0];

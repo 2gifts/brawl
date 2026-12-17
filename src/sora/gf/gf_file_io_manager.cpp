@@ -4,6 +4,14 @@
 #include <revolution/OS/OSMutex.h>
 #include <types.h>
 #include <new>
+#include <gf/gf_heap_manager.h>
+#include <revolution/DVD/dvdfatal.h>
+#include <revolution/NAND/NANDCore.h>
+#include <revolution/OS/OSThread.h>
+#include <revolution/VF/d_vf.h>
+
+extern "C" void fn_8001BBB8();
+extern "C" s32 VFInitEx(void* buffer, u32 size);
 
 // HYPOTHESIS: name; the replay key recorder notifies this object of sync commands.
 static gfFileIOReplayCallback s_replayCallback;
@@ -14,6 +22,28 @@ int gfFileIOReplayCallback::notify_SyncCommand(u8 command, u16 value) {
     }
     g_gfFileIOManager->callback(command, value);
     return 1;
+}
+
+gfFileIOManager::gfFileIOManager() : m_state(0), m_thread(NULL), m_queue1(NULL), m_requestPool(NULL) {
+    unk98 = false;
+    m_isIdle = false;
+    unk98_b5 = false;
+    unk98_b4 = true;
+    g_gfFileIOManager = this;
+    char homeDir[0x40];
+    NANDGetHomeDir(homeDir);
+    fn_8001BBB8();
+    if (VFIsAvailable() == 0) {
+        VFInitEx(gfHeapManager::alloc(Heaps::SystemFW, 0x4000), 0x4000);
+    }
+    m_requestPool = new (Heaps::SystemFW) gfFileIORequestPool;
+    m_queue1 = new (Heaps::SystemFW) gfFileIORequestQueue;
+    m_queue2 = new (Heaps::SystemFW) gfFileIORequestQueue;
+    m_thread = new (Heaps::SystemFW) gfFileIOThread;
+    m_thread->resume();
+    unk98_b5 = true;
+    DVDSetAutoFatalMessaging(FALSE);
+    m_state = 1;
 }
 
 gfFileIOManager* gfFileIOManager::create() {
@@ -79,6 +109,39 @@ void gfFileIOManager::setSyncMode(bool enable) {
             }
         }
         OSUnlockMutex(&m_queue2->m_mtx);
+    }
+}
+
+// A sync command from the replay recorder: marks the pending read request with the matching checksum as released, or
+// queues the command when no such request exists yet.
+void gfFileIOManager::callback(u8 command, u16 value) {
+    bool found = false;
+    OSLockMutex(&m_queue1->m_mtx);
+    u16 count1 = m_queue1->m_queue->getCount();
+    for (u32 i = 0; i < count1; i++) {
+        gfFileIORequest* req = m_queue1->m_queue->get(i);
+        if (req->m_kind == gfFileIORequest::Read && req->unk17_b1 && req->m_crc16 == value) {
+            req->unk17_b0 = 1;
+            found = true;
+            break;
+        }
+    }
+    OSUnlockMutex(&m_queue1->m_mtx);
+    if (!found) {
+        OSLockMutex(&m_queue2->m_mtx);
+        u16 count2 = m_queue2->m_queue->getCount();
+        for (u32 i = 0; i < count2; i++) {
+            gfFileIORequest* req = m_queue2->m_queue->get(i);
+            if (req->m_kind == gfFileIORequest::Read && req->unk17_b1 && req->m_crc16 == value) {
+                req->unk17_b0 = 1;
+                found = true;
+                break;
+            }
+        }
+        OSUnlockMutex(&m_queue2->m_mtx);
+        if (!found && m_syncCommands.hasSpace()) {
+            m_syncCommands.push(command, value);
+        }
     }
 }
 

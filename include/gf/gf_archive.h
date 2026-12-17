@@ -151,6 +151,8 @@ public:
     bool enumEffectResourceId(int unk1, u32* unk2);
     bool isExistEffect();
     void setupEntry(gfArchiveEntryArray* array, gfArchiveFileHeader* header);
+    // HYPOTHESIS: map name gfArchive::readFileRequestWithCheck (fn_80015530); heap is a pool pointer for the file image.
+    bool readFileRequestWithCheck(const char* path, void* heap, int cached);
     bool cancelRequest();
     bool isCanceled();
     int getReturnStatus();

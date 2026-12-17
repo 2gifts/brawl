@@ -34,8 +34,9 @@ public:
     hkArray<ph2ndaryController*>* getArray2ndaryController();
     hkArray<phIKController*>* getArrayIKController();
 
-    void copy2ndaryMatrix(int a, int b, int c);
-    void copy2ndaryMatrix2(int a, int b, int c);
+    // Copies the lines of from into to in reverse order (tip and root swapped) and marks to as freshly copied.
+    static void copy2ndaryMatrix(ph2ndaryController* from, ph2ndaryController* to);
+    static void copy2ndaryMatrix2(ph2ndaryController* from, ph2ndaryController* to);
 
     ph2ndaryWorld* create2ndaryWorld();
     void delete2ndaryWorld();

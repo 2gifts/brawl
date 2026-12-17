@@ -1,5 +1,6 @@
 #define MU_WIFI_NETCOND_OUTLINE
 #define MU_WIFI_INTERFACE_TASK_INTERNAL
+#define MU_SELCHAR_UNIT_DECLS
 #include <types.h>
 
 #include <mu/wifi/mu_wifi_interface.h>
@@ -17,6 +18,7 @@
 #include <nt/nt_etc_global.h>
 #include <ip/ip_switch.h>
 #include <gm/gm_global.h>
+#include <gm/gm_common.h>
 #include <mt/mt_prng.h>
 
 extern u32 g_NtAIDBitmap;
@@ -105,7 +107,7 @@ s32 muWifiInterfaceTask::exchangeDWCErrorCode(u32 arg0) {
 }
 
 extern "C" void fn_80146574(Network* network);
-extern "C" void fn_800CCF30(muWifiInterfaceTask* self, int arg1, int arg2, int arg3, int arg4);
+extern "C" bool fn_800CCF30(muWifiInterfaceTask* self, int arg1, int arg2, int arg3, int arg4);
 extern "C" bool fn_8014592C(void* tr);
 extern "C" u64 fn_80052250();
 
@@ -686,6 +688,90 @@ u8 muWifiInterfaceTask::getAssignedStageKind(u8* substage, u32* music) {
     *music = info->unk110;
     netReport(lbl_80457AB0, info->unk10C, *substage, *music);
     return info->unk10C;
+}
+
+// BYTES: the report strings of the functions below are addressed as `texts + offset` from the base of the text table
+// (lbl_80457158) held in a local: the original keeps that base in one register for the whole function.
+// The slot of an assigned player in the parent's info (NULL without a parent or before the assignment arrived).
+static inline u8* findAssignedPlayerSlot(muWifiInterfaceTask* task, const char* texts, int index) {
+    muWifiAIDInfo* info;
+    u8 aid = Network::getParentAID();
+    if (aid == 0xFF) {
+        info = NULL;
+    } else {
+        info = &task->m_aidInfos[aid];
+    }
+    u8* slot;
+    if (info == NULL) {
+        netReport(texts + 0x8F0);
+        slot = NULL;
+    } else if (!((info->unk78_b3 >> 2) & 1)) {
+        netReport(texts + 0x91C);
+        slot = NULL;
+    } else {
+        slot = &info->unkE4[index].unk0;
+    }
+    return slot;
+}
+
+static inline u8 getAssignedPlayerKindAt(muWifiInterfaceTask* task, const char* texts, int index) {
+    u8* slot = findAssignedPlayerSlot(task, texts, index);
+    if (slot == NULL) {
+        return 3;
+    }
+    return *slot;
+}
+
+// HYPOTHESIS: muWifiInterfaceTask::getAssignedPlayerAreaNo (map name; kept fn_ because sq_net_* call it through the symbol).
+// The player area (0 to 3) of an assigned player, 4 when none is left, -1 for a computer or an empty slot.
+extern "C" int fn_800CB8F0(muWifiInterfaceTask* self, int index) {
+    const char* texts = lbl_80457158;
+    int area;
+    switch (getAssignedPlayerKindAt(self, texts, index)) {
+    case 0: {
+        u8* slot = findAssignedPlayerSlot(self, texts, index);
+        area = 0;
+        if (slot[1] != self->m_playerAreas[0].m_aid || slot[2] != self->m_playerAreas[0].m_localPlayer) {
+            area = 1;
+            if (slot[1] != self->m_playerAreas[1].m_aid || slot[2] != self->m_playerAreas[1].m_localPlayer) {
+                area = 2;
+                if (slot[1] != self->m_playerAreas[2].m_aid || slot[2] != self->m_playerAreas[2].m_localPlayer) {
+                    area = 3;
+                    if (slot[1] != self->m_playerAreas[3].m_aid || slot[2] != self->m_playerAreas[3].m_localPlayer) {
+                        area = 4;
+                    }
+                }
+            }
+        }
+        if (area >= 4) {
+            netReport(texts + 0x98C, index);
+            area = -1;
+        }
+        break;
+    }
+    case 1: {
+        int humansBefore = 0;
+        for (int i = 0; i < index; i++) {
+            if (getAssignedPlayerKindAt(self, texts, i) == 1) {
+                humansBefore++;
+            }
+        }
+        area = 0;
+        if (((!((self->unkFC9 >> 1) & 1) && self->m_playerAreas[0].unk4_b24 == 1) || humansBefore-- > 0)
+            && ((area = 1, !((self->unkFC9 >> 1) & 1) && self->m_playerAreas[1].unk4_b24 == 1) || humansBefore-- > 0)
+            && ((area = 2, !((self->unkFC9 >> 1) & 1) && self->m_playerAreas[2].unk4_b24 == 1) || humansBefore-- > 0)
+            && ((area = 3, !((self->unkFC9 >> 1) & 1) && self->m_playerAreas[3].unk4_b24 == 1) || humansBefore > 0)) {
+            area = 4;
+        }
+        break;
+    }
+    default:
+    case 2:
+    case 3:
+        area = -1;
+        break;
+    }
+    return area;
 }
 
 void muWifiInterfaceTask::clearGlobalAIDStatusLive() {
@@ -1289,7 +1375,7 @@ u32 muWifiInterfaceTask::setGlobalRandSeed() {
 }
 
 // muWifiInterfaceTask::startMatchingCommon (the map name); src/sora/mu/mu_wifi_interface_task.cpp calls it by this stand-in name.
-extern "C" void fn_800CCF30(muWifiInterfaceTask* self, int arg1, int arg2, int arg3, int arg4);
+extern "C" bool fn_800CCF30(muWifiInterfaceTask* self, int arg1, int arg2, int arg3, int arg4);
 
 extern const char lbl_80457DC8[0x30];
 
@@ -1578,7 +1664,100 @@ extern "C" u8 fn_800CB568(muWifiInterfaceTask* self, int index) {
 
 extern "C" void fn_8010F960(u8 stage, u8* arg1, u8* arg2, int arg3);
 extern "C" void fn_80145B98(NtTr* tr, int arg1);
-extern "C" void fn_800D0AE0(muWifiInterfaceTask* self);
+extern "C" bool fn_800D0AE0(muWifiInterfaceTask* self);
+extern "C" void fn_800D0398(muWifiInterfaceTask* self);
+
+extern "C" void netMinReport__FPCce(const char* fmt, ...);
+
+// HYPOTHESIS: muWifiInterfaceTask::assignTeamBattleAnybody (map name; its caller assignPlayerNo is not recovered).
+// Picks the team colors of an anybody team battle: the two strongest and weakest players (by winning percentage) are
+// split up, then one of the three splits is chosen and mirrored at random.
+extern "C" void fn_800C9014(muWifiInterfaceTask* self, int isFinal) {
+    const char* texts = lbl_80457158;
+    // The three ways to split four players into two teams, one row per split (a set flag is the first team).
+    u8 splits[12] = {1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1};
+    u8 parentAid = Network::getParentAID();
+    muWifiAIDInfo* parent;
+    if (parentAid == 0xFF) {
+        parent = NULL;
+    } else {
+        parent = &self->m_aidInfos[parentAid];
+    }
+    if (isFinal == 0 || self->unkFD5 == 4) {
+        if (parent != NULL) {
+            int sameTeamAsFirst = 1;
+            if (parent->unkE4[0].unk5 == parent->unkE4[1].unk5) {
+                sameTeamAsFirst = 2;
+            }
+            if (parent->unkE4[0].unk5 == parent->unkE4[2].unk5) {
+                sameTeamAsFirst++;
+            }
+            if (parent->unkE4[0].unk5 == parent->unkE4[3].unk5) {
+                sameTeamAsFirst++;
+            }
+            if (sameTeamAsFirst == 4) {
+                self->unkFCA_b0 = 0;
+            }
+        }
+        if (!self->unkFCA_b0) {
+            if (isFinal != 0) {
+                netReport(texts + 0x460);
+                netMinReport__FPCce(texts + 0x490);
+            } else {
+                netReport(texts + 0x4A8);
+                netMinReport__FPCce(texts + 0x4D4);
+            }
+            if (self->unkFCA_b7) {
+                self->unkFCA_b7 = 0;
+                netReport(texts + 0x4E8);
+                int weakestRate = 999;
+                int strongestRate = 0;
+                int weakest = 0;
+                int strongest = 0;
+                for (u8 aid = 0; aid < 4; aid++) {
+                    int rate = self->m_aidInfos[aid].unk54;
+                    if (weakestRate > rate) {
+                        weakest = aid;
+                        weakestRate = rate;
+                    }
+                    if (strongestRate < rate) {
+                        strongest = aid;
+                        strongestRate = rate;
+                    }
+                }
+                int low = weakest;
+                int high = strongest;
+                if (low > high) {
+                    low = strongest;
+                    high = weakest;
+                }
+                if ((low == 0 && high == 1) || (low == 2 && high == 3)) {
+                    self->unkFD1 = 0;
+                } else if ((low == 0 && high == 2) || (low == 1 && high == 3)) {
+                    self->unkFD1 = 1;
+                } else if ((low == 0 && high == 3) || (low == 1 && high == 2)) {
+                    self->unkFD1 = 2;
+                } else {
+                    self->unkFD1 = (s32)(3.0f * lbl_805A0420.randf());
+                }
+            }
+            int step = (s32)(2.0f * lbl_805A0420.randf());
+            if (step == 0) {
+                step = -1;
+            }
+            self->unkFD1 = (step + self->unkFD1 + 3) % 3;
+            lbl_805A0420.randf();
+            int row = self->unkFD1 * 4;
+            parent->unkE4[0].unk5 = !splits[row];
+            parent->unkE4[1].unk5 = !splits[row + 1];
+            parent->unkE4[2].unk5 = !splits[row + 2];
+            parent->unkE4[3].unk5 = !splits[row + 3];
+            self->unkFCA_b0 = 1;
+            netReport(texts + 0x510, parent->unkE4[0].unk5, parent->unkE4[1].unk5, parent->unkE4[2].unk5,
+                      parent->unkE4[3].unk5);
+        }
+    }
+}
 
 // HYPOTHESIS: the low bit of the byte at 0x56 of the AID info marks the stage as not yet sent.
 struct FlagByte {
@@ -1757,9 +1936,430 @@ int muWifiInterfaceTask::getConnectResult(int* errorIndex, int* errorCode, bool*
     return 2;
 }
 
+// HYPOTHESIS: muWifiInterfaceTask::noticeUpdatePlayerRankingList (map name; kept fn_, scMelee::process calls it by the symbol).
+// Picks the rule master (the human player with the best ranking value), tells everyone when this node is the parent and
+// counts a finished game in the friend save data.
+extern "C" void fn_800D9558(muWifiInterfaceTask* self) {
+    const char* texts = lbl_80457158;
+    u8 bestRank = 0;
+    u8 masterAid = Network::getMyAID();
+    if (masterAid == 0xFF) {
+        masterAid = 4;
+    }
+    for (int i = 0; i < 4; i++) {
+        if (getAssignedPlayerKindAt(self, texts, i) == 0) {
+            u8 rank = self->unkFDC[3 + i];
+            if (bestRank < rank) {
+                u8* slot = findAssignedPlayerSlot(self, texts, i);
+                bestRank = rank;
+                if (slot == NULL) {
+                    masterAid = 0xFF;
+                } else {
+                    masterAid = slot[1];
+                }
+            }
+        }
+    }
+    self->unkFDC[2] = masterAid;
+    if (NtBase::isParent()) {
+        u8 aid = Network::getMyAID();
+        if (aid == 0xFF) {
+            aid = 4;
+        }
+        muWifiAIDInfo* own = &self->m_aidInfos[aid];
+        u8 newMaster;
+        if ((((u8*)texts)[self->unk6CData * 8] >> 5) & 1) {
+            newMaster = self->unkFDC[2];
+            if (newMaster >= 4) {
+                newMaster = Network::getMyAID();
+                if (newMaster == 0xFF) {
+                    newMaster = 4;
+                }
+            }
+        } else {
+            newMaster = Network::getMyAID();
+            if (newMaster == 0xFF) {
+                newMaster = 4;
+            }
+        }
+        netReport(texts + 0x18B8, own->unk79Data, newMaster);
+        own->unk79Data = newMaster;
+        aid = Network::getMyAID();
+        if (aid == 0xFF) {
+            aid = 4;
+        }
+        self->m_aidInfos[aid].unk56_b0_1 = 0;
+        fn_800D0AE0(self);
+        fn_80145B98(lbl_805A03A8, 0xFE);
+    }
+    if (self->unk6CData == 5 || self->unk6CData == 7) {
+        UnkFriendInfo* played = ntFriendInfo::getInstance()->unk0;
+        UnkFriendInfo* won = ntFriendInfo::getInstance()->unk0;
+        for (int i = 0; i < 4; i++) {
+            if (getAssignedPlayerKindAt(self, texts, i) == 0) {
+                u8* slot = findAssignedPlayerSlot(self, texts, i);
+                s8 slotAid;
+                if (slot == NULL) {
+                    slotAid = -1;
+                } else {
+                    slotAid = slot[1];
+                }
+                s8 myAid = Network::getMyAID();
+                if (myAid == -1) {
+                    myAid = 4;
+                }
+                if (slotAid == myAid) {
+                    if (played->unk8 != -1) {
+                        played->unk8++;
+                        if (self->unkFDC[3 + i] == 0 && won->unkC != -1) {
+                            won->unkC++;
+                        }
+                    }
+                    ntFriendInfo::getInstance()->setDirtyFlag(true);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: muWifiInterfaceTask::testMatchingFriendGroupInfo (map name; handleRecvBroadcast calls it by the symbol).
+// Checks the group info that the parent of a friend match sent: when every live player agrees, the match is accepted
+// (state 2), or the group is split up (6, and 7 when the parent's game mode differs or too few players take part).
+extern "C" void fn_800D55E8(muWifiInterfaceTask* self) {
+    const char* texts = lbl_80457158;
+    if (self->unkFCC_b24 == 1 && !NtBase::isParent()) {
+        u8 parentAid = Network::getParentAID();
+        muWifiAIDInfo* parent;
+        if (parentAid == 0xFF) {
+            parent = NULL;
+        } else {
+            parent = &self->m_aidInfos[parentAid];
+        }
+        if (parent != NULL && parent->unk210_b7) {
+            if (parent->unk7B_8 != self->unk6CData) {
+                netReport(texts + 0x1BE0);
+                netReport(texts + 0x1C24, parent->unk7B_8, self->unk6CData);
+                self->unkFCC_b24 = 7;
+            } else {
+                u32 liveBits = 0;
+                u32 flagBits = 0;
+                u32 myAid = Network::getMyAID();
+                if ((myAid & 0xFF) == 0xFF) {
+                    myAid = 4;
+                }
+                for (u32 aid = 0; aid < 4; aid++) {
+                    if ((aid & 0xFF) != (myAid & 0xFF)) {
+                        bool live = false;
+                        if ((aid & 0xFF) < 4) {
+                            live = self->getSafeParentAIDInfo()->unk68[aid & 0xFF] == 1;
+                        }
+                        if (live) {
+                            liveBits |= 1 << (aid & 0xFF);
+                            flagBits |= self->m_aidInfos[aid & 0xFF].unk210_b7 << (aid & 0xFF);
+                        }
+                    }
+                }
+                if (liveBits == flagBits) {
+                    u8 count = 0;
+                    for (u8 node = 0; node < 4; node++) {
+                        for (int slot = 0; slot < 3; slot++) {
+                            if (parent->unk84[node][slot].unk0_b24 != 0) {
+                                count = count + 1;
+                            }
+                        }
+                    }
+                    for (u8 node = 0; node < 4; node++) {
+                        u32 own = Network::getMyAID();
+                        if ((own & 0xFF) == 0xFF) {
+                            own = 4;
+                        }
+                        if (node != (own & 0xFF) && (u8)(parent->unk68[node] - 2) <= 1) {
+                            count = count + 1;
+                        }
+                    }
+                    netReport(texts + 0x1C50, count);
+                    if (count < ((u8*)texts)[self->unk6CData * 8 + 1]) {
+                        u8 ownAid = Network::getMyAID();
+                        if (ownAid == 0xFF) {
+                            ownAid = 4;
+                        }
+                        u32 readyBits = 0;
+                        bool allAgree = true;
+                        u8 ownReady = self->m_aidInfos[ownAid].unk59_b4;
+                        for (u8 aid = 0; aid < 4; aid++) {
+                            if (aid != (myAid & 0xFF)) {
+                                bool live = false;
+                                if (aid < 4) {
+                                    live = self->getSafeParentAIDInfo()->unk68[aid] == 1;
+                                }
+                                if (live) {
+                                    muWifiAIDInfo* info = &self->m_aidInfos[aid];
+                                    readyBits |= info->unk56_b4 << aid;
+                                    if (((info->unk59_b4 >> (myAid & 0x3F)) & 1) == 0) {
+                                        netReport(texts + 0x1CD8);
+                                        allAgree = false;
+                                    }
+                                    if ((ownReady & (1 << aid)) == 0) {
+                                        netReport(texts + 0x1D08, myAid & 0xFF);
+                                        allAgree = false;
+                                    }
+                                }
+                            }
+                        }
+                        if (readyBits == 0 || allAgree) {
+                            self->unkFCC_b24 = 2;
+                        } else {
+                            netReport(texts + 0x1D38);
+                            self->unkFCC_b24 = 6;
+                        }
+                    } else {
+                        netReport(texts + 0x1C98);
+                        self->unkFCC_b24 = 7;
+                    }
+                }
+            }
+        }
+    }
+}
+
 extern const char lbl_8045879C[0x30];
 
-// HYPOTHESIS: setContinueNextGame either ends the matching or flags the own AID as ready for the next game.
+extern "C" void fn_800C856C(muWifiInterfaceTask* self, int flag);
+
+// HYPOTHESIS: muWifiInterfaceTask::resetShareInfo (map name; kept fn_ like its neighbours).
+// Resets the shared state of the own AID and the player areas, then shuffles a new global random seed for everyone.
+extern "C" void fn_800CFA64(muWifiInterfaceTask* self) {
+    const char* texts = lbl_80457158;
+    u8 myAid = Network::getMyAID();
+    if (myAid == 0xFF) {
+        myAid = 4;
+    }
+    muWifiAIDInfo* own = &self->m_aidInfos[myAid];
+    own->unk52 = 0xFF;
+    own->unk56_b6 = 0;
+    own->unk56_b2_2 = 0;
+    own->unk56_b5 = 0;
+    own->unk58_b4 = 0;
+    own->unk5A = 0;
+    own->unk54 = lbl_805A0434->calcWinningPercentage();
+    self->m_aidInfos[0].unk78_b6 = 0;
+    self->m_aidInfos[1].unk78_b6 = 0;
+    self->m_aidInfos[2].unk78_b6 = 0;
+    self->m_aidInfos[3].unk78_b6 = 0;
+    for (int i = 0; i < 4; i++) {
+        muWifiPlayerArea* area = &self->m_playerAreas[i];
+        if (area->unk5_b7) {
+            area->m_aid = 0xFF;
+            area->m_localPlayer = 0;
+            area->unk4_b24 = 0;
+            area->unk2[0] = 0;
+            area->unk2[1] = 0;
+            area->unk5_b7 = 0;
+        }
+    }
+    for (u8 aid = 0; aid < 4; aid++) {
+        muWifiAIDInfo* info = &self->m_aidInfos[aid];
+        bool live = false;
+        if (aid < 4) {
+            live = self->getSafeParentAIDInfo()->unk68[aid] == 1;
+        }
+        if (live) {
+            netReport(texts + 0x10B0, aid, info->unk55, (s8)info->unk38Slots[0].unk2, (s8)info->unk52, info->unk56_b6,
+                      info->unk5A, self->m_limitTime / 60);
+        }
+    }
+    u8 parentAid = Network::getParentAID();
+    muWifiAIDInfo* parent;
+    if (parentAid == 0xFF) {
+        parent = NULL;
+    } else {
+        parent = &self->m_aidInfos[parentAid];
+    }
+    if (parent != NULL) {
+        for (u8 node = 0; node < 4; node++) {
+            if (parent->unk68[node] == 1) {
+                netReport(texts + 0x10D8, node, (s8)parent->unk84[node][0].unk2);
+            }
+        }
+    }
+    lbl_805A0420.init(OSGetTick());
+    u32 seed = lbl_805A0420.generate();
+    srand(seed);
+    srandi(seed);
+    netReport(texts + 0xF5C, seed);
+    myAid = Network::getMyAID();
+    if (myAid == 0xFF) {
+        myAid = 4;
+    }
+    own = &self->m_aidInfos[myAid];
+    own->unk130[0] = seed >> 24;
+    own->unk130[1] = seed >> 16;
+    own->unk130[2] = seed >> 8;
+    own->unk130[3] = seed;
+    if (NtBase::isParent()) {
+        self->m_aidInfos[(u8)Network::getParentAID()].unk210_b6 = 1;
+    }
+    fn_800D0398(self);
+    myAid = Network::getMyAID();
+    if (myAid == 0xFF) {
+        myAid = 4;
+    }
+    self->m_aidInfos[myAid].unk56_b0_1 = 1;
+    fn_800D0AE0(self);
+    fn_80145B98(lbl_805A03A8, 0xFE);
+}
+
+// HYPOTHESIS: muWifiInterfaceTask::pickupGlobalItems (map name; kept fn_ like its callers).
+// Takes over the player states the parent broadcast into the own AID info and reports every change.
+extern "C" bool fn_800D0AE0(muWifiInterfaceTask* self) {
+    const char* texts = lbl_80457158;
+    u8 myAid = Network::getMyAID();
+    if (myAid == 0xFF) {
+        myAid = 4;
+    }
+    muWifiAIDInfo* own = &self->m_aidInfos[myAid];
+    u8 aid = Network::getMyAID();
+    if (aid == 0xFF) {
+        aid = 4;
+    }
+    if (aid != 4) {
+        if (!NtBase::isParent()) {
+            return false;
+        }
+        own->unk78_b7 = 1;
+    }
+    aid = Network::getMyAID();
+    if (aid == 0xFF) {
+        aid = 4;
+    }
+    if (aid < 4) {
+        self->getSafeParentAIDInfo()->unk68[aid] = 1;
+    }
+    for (u8 node = 0; node < 4; node++) {
+        muWifiAIDInfo* info = &self->m_aidInfos[node];
+        for (int slot = 0; slot < 3; slot++) {
+            if (info->unk38Slots[slot].unk0_b24 < 2) {
+                if (info->unk38Slots[slot].unk0_b24 == 0 && own->unk84[node][slot].unk0_b24 != 0) {
+                    netReport(texts + 0x13D0, node, slot);
+                }
+                if (info->unk38Slots[slot].unk0_b24 == 1 && own->unk84[node][slot].unk0_b24 != 1) {
+                    netReport(texts + 0x1410, node, slot);
+                }
+                own->unk84[node][slot].unk0_word = info->unk38Slots[slot].unk0_word;
+                own->unk84[node][slot].m_teamColor = info->unk38Slots[slot].m_teamColor;
+                own->unk84[node][slot].unk6 = info->unk38Slots[slot].unk6;
+            }
+        }
+    }
+    u8 parentAid = Network::getParentAID();
+    muWifiAIDInfo* parent;
+    if (parentAid == 0xFF) {
+        parent = NULL;
+    } else {
+        parent = &self->m_aidInfos[parentAid];
+    }
+    if (parent == NULL) {
+        aid = Network::getMyAID();
+        if (aid == 0xFF) {
+            aid = 4;
+        }
+        parent = &self->m_aidInfos[aid];
+    }
+    u8 candidate = parent->unk79Data;
+    bool live = false;
+    if (candidate < 4) {
+        live = self->getSafeParentAIDInfo()->unk68[candidate] == 1;
+    }
+    u32 assigned = 0xFF;
+    if (live) {
+        assigned = parent->unk79Data;
+    }
+    if (assigned != 0xFF) {
+        muWifiAIDInfo* source = &self->m_aidInfos[assigned];
+        own->unk7DData[0] = source->unk64[0];
+        own->unk7DData[1] = source->unk64[1];
+        own->unk7DData[2] = source->unk64[2];
+        own->unk7DData[3] = source->unk64[3];
+    }
+    if (self->unkFCA_b1) {
+        self->unkFCA_b1 = 0;
+        netReport(texts + 0x1450);
+        fn_800C856C(self, 1);
+    }
+    return true;
+}
+
+// Sets the live flag of a player (HYPOTHESIS: a live-wait broadcast of the node `aid`) in the parent's AID info.
+// HYPOTHESIS: muWifiInterfaceTask::setAIDStatusLiveWait (map name; kept fn_ like its neighbours).
+// Once enough players are ready (or the own node is flagged), the player is marked as not waiting; otherwise as waiting.
+extern "C" void fn_800D1314(muWifiInterfaceTask* self, u32 aid) {
+    const char* texts = lbl_80457158;
+    if ((self->unkFC9 >> 3) & 1) {
+        fn_800D0398(self);
+        u8 myAid = Network::getMyAID();
+        if (myAid == 0xFF) {
+            myAid = 4;
+        }
+        self->m_aidInfos[myAid].unk56_b0_1 = 0;
+        fn_800D0AE0(self);
+        fn_80145B98(lbl_805A03A8, 0xFE);
+    } else {
+        u8 myAid = Network::getMyAID();
+        if (myAid == 0xFF) {
+            myAid = 4;
+        }
+        muWifiAIDInfo* own = &self->m_aidInfos[myAid];
+        int ready = 0;
+        for (u8 node = 0; node < 4; node++) {
+            for (int slot = 0; slot < 3; slot++) {
+                if (own->unk84[node][slot].unk0_b24 != 0) {
+                    ready++;
+                }
+            }
+        }
+        u8 needed = ((u8*)texts)[self->unk6CData * 8 + 1];
+        if (needed <= ready) {
+            netReport(texts + 0x14C4);
+        }
+        bool ownFlag = (own->unk78_b3 >> 1) & 1;
+        if (ownFlag) {
+            netReport(texts + 0x14FC);
+        }
+        if (ownFlag || needed <= ready) {
+            Network::getParentAID();
+            if (aid < 4) {
+                self->getSafeParentAIDInfo()->unk68[aid] = 0;
+            }
+            netReport(texts + 0x149C, aid);
+            fn_800D0398(self);
+            myAid = Network::getMyAID();
+            if (myAid == 0xFF) {
+                myAid = 4;
+            }
+            self->m_aidInfos[myAid].unk56_b0_1 = 0;
+            fn_800D0AE0(self);
+            fn_80145B98(lbl_805A03A8, 0xFE);
+            netReport(texts + 0x154C, aid);
+        } else {
+            Network::getParentAID();
+            if (aid < 4) {
+                self->getSafeParentAIDInfo()->unk68[aid] = 1;
+            }
+            netReport(texts + 0x1474, aid);
+            fn_800D0398(self);
+            myAid = Network::getMyAID();
+            if (myAid == 0xFF) {
+                myAid = 4;
+            }
+            self->m_aidInfos[myAid].unk56_b0_1 = 0;
+            fn_800D0AE0(self);
+            fn_80145B98(lbl_805A03A8, 0xFE);
+            netReport(texts + 0x1524, aid);
+        }
+    }
+}
+
 extern "C" void fn_800D1ADC(muWifiInterfaceTask* self, bool next) {
     if (!next) {
         // HYPOTHESIS: the original passes the result register of disconnectAll on to clearAppErrorStatus.
@@ -2219,6 +2819,94 @@ extern "C" void fn_800CC440(muWifiInterfaceTask* self) {
 
 extern const char lbl_80459830[];
 extern const char lbl_8045986C[];
+
+extern const char lbl_80459818[];
+
+// HYPOTHESIS: the six-byte player entry of the rule packet (see Unk1000Rule::unkE); the field meaning follows the
+// source fields in the select screen data.
+struct RulePlayerEntry {
+    u8 cpuRank;
+    u8 characterKind;
+    u8 colorFileNo;
+    u8 teamNo;
+    u16 handicap;
+};
+
+// Takes the finished character selection over: the rule packet (current and cached copy) is built from the select
+// screen rule and players, and the own AID info learns the players' teams.
+void muWifiInterfaceTask::noticeEndOfCharSelect() {
+    fn_800D78C0(this);
+    gmSetRule* setRule = g_GameGlobal->m_setRule;
+    gmSelCharData* selChar = g_GameGlobal->m_selCharData;
+    Unk1000Rule* current = &unk1000[1];
+    memset(current, 0, sizeof(Unk1000Rule));
+    current->unk1 = 0;
+    current->unk2 = 2;
+    current->unk3 = 2;
+    current->unk4 = 0;
+    current->unk5 = 10;
+    current->unk6 = 1;
+    current->unk7 = 0;
+    current->unk9 = 0;
+    current->unk8 = 0;
+    current->unkC = 0;
+    current->unkA = 0;
+    unk1000[0] = unk1000[1];
+    current->unk1 = setRule->m_ruleByte;
+    current->unk2 = setRule->m_timeMinutes;
+    current->unk3 = setRule->m_stockCount;
+    current->unk4 = setRule->m_handicap;
+    current->unk5 = setRule->m_damageRatio;
+    current->unk6 = setRule->m_stockTimeMinutes;
+    current->unk7 = setRule->m_isTeamAttack;
+    current->unk8 = setRule->m_showScoreDisplay;
+    current->unk9 = setRule->m_showDamageGauge;
+    current->unk0 = selChar->unk33;
+    current->unkA = selChar->_0[1];
+    current->unkB = selChar->_0[2];
+    unk1000[0] = unk1000[1];
+    u8 myAid = Network::getMyAID();
+    if (myAid == 0xFF) {
+        myAid = 4;
+    }
+    muWifiAIDInfo* own = &m_aidInfos[myAid];
+    own->unk3 = current->unk1;
+    current->unkC = 0;
+    RulePlayerEntry* entry = (RulePlayerEntry*)current->unkE;
+    for (int i = 0; i < 4; i++) {
+        gmPlayerInitData* player = &selChar->m_playersInitData[i];
+        if (player->m_state == 1) {
+            current->unkC++;
+            entry->cpuRank = player->m_cpuRank;
+            entry->characterKind = player->m_characterKind;
+            entry->colorFileNo = player->m_colorFileNo;
+            entry->teamNo = player->m_teamNo;
+            entry->handicap = player->m_handicap;
+            entry++;
+        }
+        m_playerAreas[i].unk2[0] = player->m_controllerNo;
+        netReport(lbl_80459818, i, (u8)player->m_controllerNo);
+    }
+    own->unk50 = gmGetRecFigureRareBit();
+    own->unk51 = gmGetRecSealRareBit();
+    for (int i = 0; i < 4; i++) {
+        gmPlayerInitData* player = &selChar->m_playersInitData[i];
+        u8 areaAid = m_playerAreas[i].m_aid;
+        u8 areaPlayer = m_playerAreas[i].m_localPlayer;
+        if (!m_playerAreas[i].unk5_b7) {
+            u8 aid = Network::getMyAID();
+            if (aid == 0xFF) {
+                aid = 4;
+            }
+            if (areaAid == aid) {
+                muWifiAIDInfo::UnkPlayerSlot* slot = &own->unk38Slots[areaPlayer];
+                slot->unk3 = player->m_colorFileNo;
+                slot->m_teamColor = player->m_teamNo;
+                slot->unk6 = player->m_handicap;
+            }
+        }
+    }
+}
 
 // HYPOTHESIS: the own node stores two item masks at offset 0x18 and a signed appearance at offset 2.
 extern "C" void fn_800D88E0(muWifiInterfaceTask* self, const u64* items, s8 appearance) {
@@ -4809,6 +5497,338 @@ void muWifiInterfaceTask::reOpenMatching() {
         }
         break;
     default:
+        break;
+    }
+}
+
+extern "C" u8 lbl_805A0414;
+
+// Same as MU_WIFI_PUT_STATUS, with the format string taken from the text table (restartMatching keeps the table in a register).
+#define MU_WIFI_PUT_STATUS_AT(task, texts, statusVal)                           \
+    do {                                                                        \
+        UnkFriendInfo* fi = ntFriendInfo::getInstance()->unk0;                  \
+        fi->unk450[0x127] = (statusVal);                                        \
+        g_Network.m_userData->unk0[0x33F4] = 1;                                 \
+        netReport((texts) + 0x114, (statusVal));                                \
+        netMinReport__FPCce((texts) + 0x114, (statusVal));                      \
+        if (NtBase::isParent()) {                                               \
+            muWifiAIDInfo* info = muWifiGetParentAIDInfo((task));               \
+            if (info != NULL) {                                                 \
+                info->unk7C_b27 = (statusVal);                                  \
+                muWifiSendAIDInfo((task), false, 0xFE);                         \
+            }                                                                   \
+        }                                                                       \
+    } while (0)
+
+extern "C" int fn_80146718(void* network, int type, int maxNodes, int extra);
+extern "C" void fn_801466AC(void* network);
+
+// HYPOTHESIS: muWifiInterfaceTask::startMatchingCommon (map name; the startMatching* wrappers above call it by this stand-in).
+// Starts a matching of the given kind (type 1 anybody, 2 host, 3 client) for the rule in `mode`: resets the shared state,
+// shuffles the global random seed, flags the own AID info and tells the others which Wi-Fi status is running.
+// HYPOTHESIS: one 8-byte entry per mode in the text table (lbl_80457158): two flag bits, then the Wi-Fi status of a
+// host/anybody match and the one of a client match (6-bit signed fields).
+struct MuWifiModeEntry {
+    u8 keepsInfo : 1;     // 0x80, copied to bit 7 of unkFC9
+    u8 isHostMode : 1;    // 0x40, copied to bit 3 of unkFC9
+    u8 pad0 : 6;
+    u8 pad1;
+    s8 hostStatus : 6;
+    u8 pad2 : 2;
+    u8 pad3;
+    s32 clientStatus : 6;
+    u32 pad4 : 26;
+};
+
+// HYPOTHESIS: the mode flags of the task (unkFC9): bit 7 comes from the mode table, bit 3 too.
+struct MuWifiModeFlags {
+    u8 bit7 : 1;
+    u8 bit6 : 1;
+    u8 bit5 : 1;
+    u8 bit4 : 1;
+    u8 bit3 : 1;
+    u8 low : 3;
+};
+
+extern "C" bool fn_800CCF30(muWifiInterfaceTask* self, int maxNodes, int mode, int type, int extra) {
+    const char* texts = lbl_80457158;
+    Network* network = &g_Network;
+    if (gUnk805a03d8 != 3) {
+        netReport(texts + 0xF24, gUnk805a03d8);
+        NtMatching::setErrorStatus(0xD);
+    } else {
+        fn_801466AC(network);
+        fn_800CF22C(self);
+        u8 myAid = Network::getMyAID();
+        if (myAid == 0xFF) {
+            myAid = 4;
+        }
+        muWifiAIDInfo* own = &self->m_aidInfos[myAid];
+        lbl_805A0420.init(OSGetTick());
+        u32 seed = lbl_805A0420.generate();
+        srand(seed);
+        srandi(seed);
+        netReport(texts + 0xF5C, seed);
+        myAid = Network::getMyAID();
+        if (myAid == 0xFF) {
+            myAid = 4;
+        }
+        muWifiAIDInfo* seeded = &self->m_aidInfos[myAid];
+        seeded->unk130[0] = seed >> 24;
+        seeded->unk130[1] = seed >> 16;
+        seeded->unk130[2] = seed >> 8;
+        seeded->unk130[3] = seed;
+        if (NtBase::isParent()) {
+            self->m_aidInfos[(u8)Network::getParentAID()].unk210_b6 = 1;
+        }
+        self->unk6CData = mode;
+        own->unk7B_8 = mode;
+        MuWifiModeEntry* entry = &((MuWifiModeEntry*)texts)[self->unk6CData];
+        MuWifiModeFlags* modeFlags = (MuWifiModeFlags*)&self->unkFC9;
+        modeFlags->bit3 = entry->isHostMode;
+        self->unkFD8 = 0xFF;
+        modeFlags->bit7 = entry->keepsInfo;
+        modeFlags->bit6 = 0;
+        modeFlags->bit5 = 0;
+        modeFlags->bit4 = 0;
+        self->unkFCA_b7 = 1;
+        self->unkFCA_b6 = 0;
+        self->unkFCA_b5 = 0;
+        self->unkFCA_b2 = 1;
+        self->unkFCA_b1 = 0;
+        self->unkFCA_b0 = 0;
+        if (type == 2) {
+            own->unk78_b7 = 1;
+        }
+        int rule = 1;
+        if (!modeFlags->bit7) {
+            memset(own->unk1E0, 0, 10);
+            memset(own->unk1EA, 0, 0x1E);
+            memset(own->unk208, 0x78, 3);
+            memset(self->m_aidInfos[muWifiGetMyAIDClamped()].m_shortComment, 0, 0xA0);
+        }
+        if (type == 1) {
+            fn_80146718(network, 1, maxNodes, -1);
+            self->unkFCC_b24 = 1;
+            rule = entry->hostStatus;
+        } else if (type == 2) {
+            fn_80146718(network, 2, maxNodes, -1);
+            self->unkFCA_b5 = 1;
+            rule = entry->hostStatus;
+            self->unkFCC_b24 = 4;
+        } else if (type == 3) {
+            netReport(texts + 0xF80, extra);
+            self->unkFD8 = extra;
+            fn_80146718(network, 3, maxNodes, extra);
+            self->unkFCC_b24 = 1;
+            rule = entry->clientStatus;
+            own->unk38Slots[0].unk0_b24 = 0;
+        }
+        u8 areaAid = Network::getMyAID();
+        if (areaAid == 0xFF) {
+            areaAid = 4;
+        }
+        self->m_playerAreas[0].m_aid = areaAid;
+        self->m_playerAreas[0].m_localPlayer = 0;
+        self->m_playerAreas[0].unk4_b24 = 1;
+        self->m_playerAreas[0].unk2[1] = 0;
+        ntFriendInfo::getInstance()->unk0->unk450[0x128] = 1;
+        MU_WIFI_PUT_STATUS_AT(self, texts, rule);
+    }
+    return true;
+}
+
+// HYPOTHESIS: the approval records at 0x6C of the AID info: three entries of (AID, local player, flag), see requestApproval.
+struct MuWifiApprovalRecord {
+    u8 aid;
+    u8 localPlayer;
+    u8 flag;
+};
+
+// Drops a node that closed (or was lost) from every table of the shared state; the parent re-assigns the player
+// numbers and, in the Wi-Fi lobby, asks the others to suspend the matching.
+void muWifiInterfaceTask::closeAIDWifi(int closingAid) {
+    u32 aid = closingAid;
+    const char* texts = lbl_80457158;
+    muWifiAIDInfo* closing = &m_aidInfos[aid];
+    closing->unk210_b7 = 0;
+    closing->unk210_b6 = 0;
+    unkFCA_b0 = 0;
+    for (int node = 0; node < 4; node++) {
+        muWifiAIDInfo* safe = muWifiGetSafeParentAIDInfo(this);
+        if (safe->unkE4[node].unk1Data == aid) {
+            safe->unkE4[node].unk0 = 3;
+        }
+    }
+    if (aid == muWifiGetMyAIDClamped()) {
+        fn_800CF770(this, aid);
+        netReport(texts + 0x1830);
+    } else {
+        if (aid == Network::getParentAID()) {
+            fn_800D165C();
+        } else {
+            fn_800CF770(this, aid);
+        }
+        muWifiAIDInfo* parent = muWifiGetParentAIDInfo(this);
+        if (parent != NULL) {
+            bool matchingLobby = false;
+            parent->unk68[aid] = 0;
+            if (g_Network.unk34->unkA8 == 6 && g_Network.unk34->unk1E0 == 0) {
+                matchingLobby = true;
+            }
+            if (matchingLobby) {
+                for (int node = 0; node < 4; node++) {
+                    if (aid == parent->unkE4[node].unk1Data) {
+                        parent->unkE4[node].unk1Data = 0xFF;
+                        m_playerLive[node] = 0xFF;
+                        m_playerLiveTime[node] = 0;
+                    }
+                }
+            }
+            muWifiAIDInfo* own = &m_aidInfos[muWifiGetMyAIDClamped()];
+            if (own->unk60[0] == aid) {
+                own->unk5C = 0;
+                own->unk60[0] = 0xFF;
+                own->unk60[1] = 0;
+                own->unk60[2] = 0;
+            }
+            own->unk59_b4 = own->unk59_b4 & ~(1 << aid);
+            MuWifiApprovalRecord* records = (MuWifiApprovalRecord*)((u8*)parent + 0x6C);
+            for (int node = 0; node < 4; node++) {
+                if (aid == records[node].aid) {
+                    netReport(texts + 0x1858, aid, records[node].localPlayer);
+                    muWifiAIDInfo* current = muWifiGetParentAIDInfo(this);
+                    MuWifiApprovalRecord* currentRecords = (MuWifiApprovalRecord*)((u8*)current + 0x6C);
+                    netReport(texts + 0x1804, node);
+                    for (int i = node; i < 2; i++) {
+                        currentRecords[i] = currentRecords[i + 1];
+                    }
+                    currentRecords[2].aid = 0xFF;
+                    currentRecords[2].localPlayer = 0;
+                    currentRecords[2].flag = 0;
+                }
+            }
+            for (int area = 0; area < 4; area++) {
+                if (aid == m_playerAreas[area].m_aid) {
+                    muWifiClearPlayerArea(&m_playerAreas[area]);
+                }
+            }
+            for (int slot = 0; slot < 3; slot++) {
+                own->unk84[aid][slot].unk0_b24 = 0;
+                own->unk84[aid][slot].unk1 = 0;
+                own->unk84[aid][slot].unk2 = 0x3E;
+                own->unk84[aid][slot].unk3 = 0;
+                own->unk84[aid][slot].m_teamColor = 0;
+                own->unk84[aid][slot].unk6 = 0;
+            }
+            if (NtBase::isParent() && _getNetworkErrorLevel() == 0) {
+                muWifiAIDInfo* master = &m_aidInfos[muWifiGetMyAIDClamped()];
+                if (master->unk79Data == aid) {
+                    master->unk79Data = 0xFF;
+                    netReport(texts + 0x1898);
+                    unkFC9 |= 0x40;
+                }
+                fn_800C856C(this, 1);
+                Network::getParentAID();
+                if ((u32)aid < 4) {
+                    muWifiGetSafeParentAIDInfo(this)->unk68[aid] = 0;
+                }
+                netReport(texts + 0x149C, aid);
+                fn_800D0398(this);
+                muWifiSendAIDInfo(this, false, 0xFE);
+                if (lbl_805A0414 < 2) {
+                    muWifiAIDInfo* safe = muWifiGetSafeParentAIDInfo(this);
+                    if (safe->unk78_b4 && safe->unk55 != 4 && ipSwitch::getInstance()->m_source != 1 && NtBase::isParent()) {
+                        muWifiGetParentAIDInfo(this)->unk78_b4 = 0;
+                        muWifiSendAIDInfo(this, false, 0xFE);
+                        u8 liveBits = 0;
+                        if (muWifiGetParentAIDInfo(this) != NULL) {
+                            for (u32 node = 0; node < 4; node++) {
+                                if ((s8)muWifiGetSafeParentAIDInfo(this)->unk68[node & 0xFF] == 1) {
+                                    liveBits = liveBits | (1 << (node & 0xFF));
+                                }
+                            }
+                        }
+                        u8 parentAid = Network::getParentAID();
+                        netReport(texts + 0xE8, parentAid);
+                        union {
+                            u8 u;
+                            bool b;
+                        } liveBitmap;
+                        liveBitmap.u = liveBits;
+                        lbl_805A0434->requestSuspendMatching(false, liveBitmap.b);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: muWifiInterfaceTask::restartMatching (map name; muSelCharTask_initProc calls it by the symbol).
+// Starts the matching again after a game: resets the shared info, lets the parent ask the others to suspend and publishes
+// the wifi status for the rule that was played.
+extern "C" void fn_800CE3F4(muWifiInterfaceTask* self) {
+    const char* texts = lbl_80457158;
+    self->m_limitTime = self->unk1050Data * 60;
+    netReport(texts + 0x1050);
+    fn_800CFA64(self);
+    self->unkFC9 &= 0x8F;
+    self->unkFCA_b5 = 0;
+    self->unkFCA_b0 = 0;
+    if (NtBase::isParent()) {
+        if (NtBase::isParent()) {
+            muWifiGetParentAIDInfo(self)->unk78_b4 = 0;
+            muWifiSendAIDInfo(self, false, 0xFE);
+            u8 liveBits = 0;
+            muWifiAIDInfo* parent = muWifiGetParentAIDInfo(self);
+            if (parent != NULL) {
+                for (u32 node = 0; node < 4; node++) {
+                    if ((s8)self->getSafeParentAIDInfo()->unk68[node & 0xFF] == 1) {
+                        liveBits = liveBits | (1 << (node & 0xFF));
+                    }
+                }
+            }
+            u8 parentAid = Network::getParentAID();
+            netReport(texts + 0xE8, parentAid);
+            union {
+                u8 u;
+                bool b;
+            } liveBitmap;
+            liveBitmap.u = liveBits;
+            lbl_805A0434->requestSuspendMatching(false, liveBitmap.b);
+        }
+    }
+    switch (self->unk6CData) {
+    case 5:
+        MU_WIFI_PUT_STATUS_AT(self, texts, 0xC);
+        break;
+    case 0:
+        if (self->unkFD6 < 4) {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 0x13);
+        } else {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 3);
+        }
+        break;
+    case 1:
+        if (self->unkFD6 < 2) {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 0x14);
+        } else {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 4);
+        }
+        break;
+    case 7:
+        if (self->unkFD6 < 4) {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 0xE);
+        } else {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 10);
+        }
+        break;
+    case 2:
+        if (self->unkFD6 < 2) {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 0x15);
+        } else {
+            MU_WIFI_PUT_STATUS_AT(self, texts, 5);
+        }
         break;
     }
 }

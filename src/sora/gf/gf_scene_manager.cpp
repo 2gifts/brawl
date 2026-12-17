@@ -41,6 +41,40 @@ void gfSceneManager::changeNextScene() {
 // HYPOTHESIS: singleton instance pointer; the original .sbss object is 8 bytes, the second word is unused here.
 gfSceneManager* lbl_805A0060[2] = { 0 };
 
+gfSceneManager::gfSceneManager() {
+    m_prevScene = NULL;
+    m_currentScene = NULL;
+    m_nextScene = NULL;
+    m_prevSequence = NULL;
+    m_currentSequence = NULL;
+    m_nextSequence = NULL;
+    m_sceneCount = 0;
+    m_sequenceCount = 0;
+    m_flag278_7 = true;
+    m_isSceneStarted = false;
+    m_startedScene = NULL;
+    m_memoryLayout = 0;
+    unk1 = 0;
+    processStep = 0;
+    unk28C = 0;
+    LoadModuleEntry* entry = m_loadModules;
+    do {
+        entry->m_name = NULL;
+        entry->m_sceneName = NULL;
+        entry->m_flag = false;
+        entry->m_state = 0;
+        entry++;
+    } while (entry < m_loadModules + 11);
+    m_loadModuleStep = 0;
+    unk31C = 0;
+    for (int i = 0; i < 100; i++) {
+        m_scenes[i] = NULL;
+    }
+    for (int i = 0; i < 50; i++) {
+        m_sequences[i] = NULL;
+    }
+}
+
 gfSceneManager* gfSceneManager::create() {
     if (lbl_805A0060[0] == NULL) {
         lbl_805A0060[0] = new (Heaps::SystemFW) gfSceneManager();

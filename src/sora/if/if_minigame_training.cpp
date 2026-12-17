@@ -21,9 +21,9 @@ extern "C" void setBufField34__7MessageFii(Message* message, int index, int valu
 // the message of the name of a menu item kind, and the item kind to generate.
 extern "C" u32 fn_800AFA04(int kind);
 extern "C" int fn_800AFA1C(int kind);
-// HYPOTHESIS: cmDemoController::setTargetType (0x800AAAD8, still fn_).
+// cmDemoController::setTargetType, declared through its mangled name because this unit has its own view of the class.
 class cmDemoController;
-extern "C" void fn_800AAAD8(cmDemoController* controller, int type);
+extern "C" void setTargetType__16cmDemoControllerFi(cmDemoController* controller, int type);
 
 // HYPOTHESIS: the screen range of the demo camera; offsets from setCameraType.
 struct IfMinigameTrainingCameraRange {
@@ -273,7 +273,7 @@ void IfMinigameTraining::setCameraType(int type) {
     cmDemoController* demo = reinterpret_cast<cmDemoController*>(camera->m_demoController);
     if (type == CameraType_Menu || type == CameraType_Follow) {
         camera->changeInput(CameraController::Demo);
-        fn_800AAAD8(demo, unk2F8 + 5);
+        setTargetType__16cmDemoControllerFi(demo, unk2F8 + 5);
     } else {
         camera->changeInput(CameraController::AI);
     }

@@ -87,10 +87,11 @@ bool grCollCollection::addSegment(grCollision* collision) {
                             continue;
                         }
                         {
-                            bool hit = false;
+                            bool hit;
                             if (!segmentsDiffer(segment.m_segment, trace)) {
                                 hit = m_aabb.checkIntersect(segment.m_segment);
                             } else {
+                                hit = false;
                                 clAABBox2D sweep;
                                 clAABBox2D traceBox;
                                 segmentBounds(&segment.m_segment, (Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3);

@@ -22,13 +22,15 @@ class gfBootTask : public gfTask {
 public:
     // HYPOTHESIS: a pair of file handles with two cleared 8-bit fields.
     struct HandlePair {
-        u32 unk0 : 8;
+        s32 unk0 : 8;
         gfFileIOHandle m_handle4;
         gfFileIOHandle m_handle8;
         u32 unkC : 8;
         u32 unk10;
 
         HandlePair() : unk0(0), unkC(0), unk10(0) { }
+        // HYPOTHESIS: map name gfBootLoadCommonResource::proc (fn_800182A4).
+        void proc();
     };
 
     u8 unk40_b7 : 1;

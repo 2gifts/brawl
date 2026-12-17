@@ -27,6 +27,49 @@ void grCollStatus::setStAir() {
     }
 }
 
+// Puts the status back to its initial state: no touched line, no cliff, the step and cloud flags cleared.
+void grCollStatus::resetStatus() {
+    m_unk6C = 0;
+    m_unk6D = 0;
+    m_setting = Setting_Air;
+    m_unk9 = 2;
+    m_unkA = 2;
+    m_unkB = 1;
+    m_unkC = 2;
+    m_cliffSide = 2;
+    m_unk124 = 1;
+    m_unk125 = 0;
+    m_unk78 = 1.0f;
+    m_unk2C = 0.0f;
+    m_unk30 = 1.0f;
+    m_cliffCheckSides = 0;
+    m_attackPointBreakBits = 0;
+    m_cliffRangeA.m_y = 0.0f;
+    m_cliffRangeA.m_x = 0.0f;
+    m_cliffRangeB.m_y = 0.0f;
+    m_cliffRangeB.m_x = 0.0f;
+    m_cliffRangeEndY = 0.0f;
+    m_cliffRangeLen = 0.0f;
+    m_cliffDir = 1;
+    m_unk6F = 0;
+    m_touchBits = 0;
+    m_unk72_0 = false;
+    m_unk72_1 = false;
+    m_cliffStop = false;
+    m_missStepR = false;
+    m_missStepL = false;
+    m_isCloudThrough = false;
+    m_isCloudThroughOut = false;
+    m_attackPointFlag = false;
+    m_isCorrectIgnoreSlope = false;
+    m_unk74_0 = false;
+    m_isPassableGround = false;
+    m_cliffCheckOn = false;
+    m_exclusiveLineAttr = 0;
+    m_unk6C = 0;
+    m_unk6D = 0;
+}
+
 void grCollStatus::setStCliff() {
     m_setting = Setting_Cliff;
 }
@@ -877,6 +920,69 @@ extern "C" void create__12grCollStatusFiQ212grCollStatus7Settingi(Heaps::HeapTyp
 }
 
 
+// The normal of each side when its touched line is too short to give one: up, left, right, down.
+static float s_defaultTouchNormals[4][2] = {
+    {0.0f, -1.0f},
+    {1.0f, 0.0f},
+    {-1.0f, 0.0f},
+    {0.0f, 1.0f},
+};
+
+// The unit normal of the touched line on one side (a corner keeps the normal test() stored); for 0xFF the sum of all
+// touched sides' normals, normalized. False when nothing is touched.
+bool grCollStatus::getTouchLineNormal(TouchId touchId, Vec2f* out) {
+    if (touchId == 0xFF) {
+        Vec2f normal(0.0f, 0.0f);
+        *out = Vec2f(0.0f, 0.0f);
+        if (getTouchLineNormal(Touch_Up, &normal) == true) {
+            *out += normal;
+        }
+        if (getTouchLineNormal(Touch_Left, &normal) == true) {
+            *out += normal;
+        }
+        if (getTouchLineNormal(Touch_Right, &normal) == true) {
+            *out += normal;
+        }
+        if (getTouchLineNormal(Touch_Down, &normal) == true) {
+            *out += normal;
+        }
+        if (getTouchLineNormal(Touch_Up_Left, &normal) == true) {
+            *out += normal;
+        }
+        if (getTouchLineNormal(Touch_Down_Left, &normal) == true) {
+            *out += normal;
+        }
+        if (getTouchLineNormal(Touch_Up_Right, &normal) == true) {
+            *out += normal;
+        }
+        if (getTouchLineNormal(Touch_Down_Right, &normal) == true) {
+            *out += normal;
+        }
+        if (out->length() == 0.0f) {
+            return false;
+        }
+        out->normalize();
+        return true;
+    } else if (isTouch(touchId)) {
+        if (touchId < Touch_Up_Left) {
+            grCollisionLineWork* work = &m_collLineWorkArray[touchId];
+            grCollSegmentEx segment;
+            work->m_collision->getSegment(&segment, work->m_collisionLine, 0);
+            if ((segment.m_segment.m_p1Pos - segment.m_segment.m_p0Pos).length() > 0.1f) {
+                *out = segment.m_segment.getNormal();
+                out->normalize();
+            } else {
+                out->m_x = s_defaultTouchNormals[touchId][0];
+                out->m_y = s_defaultTouchNormals[touchId][1];
+            }
+        } else {
+            *out = m_180[touchId - Touch_Up_Left];
+        }
+        return true;
+    }
+    return false;
+}
+
 // getLineSpeed in the map: the movement of the touched line under the matching shape corner.
 // HYPOTHESIS: the same check as grCollisionLineWork::isValid with the result flag declared first.
 extern "C" bool fn_80135FA0(grCollStatus* status, grCollStatus::TouchId touchId, Vec2f* out) {
@@ -976,5 +1082,323 @@ extern "C" void fn_801373E8(grCollStatus* status, const clAABBox2D* box) {
             continue;
         }
         i++;
+    }
+}
+
+// The point of the floor under pos: when pos is beyond an end of the touched floor line, the search follows the
+// linked floor lines (one way at most, ending if both ways were tried); true when pos was projected onto a line, false
+// when it was clamped to an end. normal receives the floor normal (up when there is no floor line).
+bool grCollStatus::getDownCorrectPos(Vec3f* pos, Vec3f* normal) {
+    bool projected = false;
+    grCollisionLineWork* work = &m_collLineWorkArray[Touch_Down];
+    grCollisionLineWork candidate;
+    grCollisionLineWork linked;
+    normal->m_x = 0.0f;
+    normal->m_y = 1.0f;
+    normal->m_z = 0.0f;
+    if (!grCollStatusIsValidWork(*work) || !work->m_collisionLine->m_isUnder) {
+        return false;
+    }
+    u32 triedSides = 0;
+    grCollSegmentEx segment;
+    grCollSegmentEx linkedSegment;
+    while (true) {
+        if (triedSides == 3) {
+            return false;
+        }
+        work->m_collision->getSegment(&segment, work->m_collisionLine, 0);
+        if (segment.m_segment.m_p0Pos.m_x <= pos->m_x && pos->m_x <= segment.m_segment.m_p1Pos.m_x) {
+            Vec2f onLine(pos->m_x, pos->m_y);
+            segment.m_segment.projectionX(onLine, onLine);
+            projected = true;
+            *pos = Vec3f(onLine.m_x, onLine.m_y, 0.0f);
+            break;
+        }
+        if (pos->m_x < segment.m_segment.m_p0Pos.m_x) {
+            triedSides |= 1;
+            if (work->getPrev(&candidate) && grCollStatusIsMovingWork(candidate) && candidate.m_collisionLine->m_isUnder) {
+                candidate.m_collision->getSegment(&linkedSegment, candidate.m_collisionLine, 0);
+                if (linkedSegment.m_segment.m_p0Pos.m_x < linkedSegment.m_segment.m_p1Pos.m_x &&
+                    pos->m_x <= linkedSegment.m_segment.m_p1Pos.m_x) {
+                    linked = candidate;
+                    work = &linked;
+                    continue;
+                }
+            }
+            *pos = Vec3f(segment.m_segment.m_p0Pos.m_x, segment.m_segment.m_p0Pos.m_y, 0.0f);
+            break;
+        }
+        if (segment.m_segment.m_p1Pos.m_x < pos->m_x) {
+            triedSides |= 2;
+            if (work->getNext(&candidate) && grCollStatusIsMovingWork(candidate) && candidate.m_collisionLine->m_isUnder) {
+                candidate.m_collision->getSegment(&linkedSegment, candidate.m_collisionLine, 0);
+                if (linkedSegment.m_segment.m_p0Pos.m_x < linkedSegment.m_segment.m_p1Pos.m_x &&
+                    linkedSegment.m_segment.m_p0Pos.m_x <= pos->m_x) {
+                    linked = candidate;
+                    work = &linked;
+                    continue;
+                }
+            }
+            *pos = Vec3f(segment.m_segment.m_p1Pos.m_x, segment.m_segment.m_p1Pos.m_y, 0.0f);
+        }
+        break;
+    }
+    if (grCollStatusHasAllWork(*work)) {
+        Vec2f lineNormal = segment.m_segment.getNormal();
+        lineNormal.normalize();
+        *normal = Vec3f(lineNormal.m_x, lineNormal.m_y, 0.0f);
+    }
+    return projected;
+}
+
+// True when the shape reaches past the end of the floor it stands on: following the linked floor lines to the right
+// (side 1) or left (side 0) or both (3), a line without a floor neighbour is found before one ends beyond the shape's
+// corner. The left walk starts from the touched line again but keeps the segment the right walk ended on.
+bool grCollStatus::isCliffOver(int side) {
+    Vec2f leftPos;
+    Vec2f rightPos;
+    rightPos = m_currentCollShape->getRightPos();
+    leftPos = m_currentCollShape->getLeftPos();
+    grCollisionLineWork work;
+    grCollisionLineWork next;
+    if (grCollStatusIsValidWork(m_collLineWorkArray[Touch_Down])) {
+        grCollSegmentEx segment;
+        m_collLineWorkArray[Touch_Down].m_collision->getSegment(&segment, m_collLineWorkArray[Touch_Down].m_collisionLine, 0);
+        work = m_collLineWorkArray[Touch_Down];
+        if (side == 1 || side == 3) {
+            while (true) {
+                if (rightPos.m_x < segment.m_segment.m_p1Pos.m_x) {
+                    break;
+                }
+                if (work.getNext(&next) && next.m_collisionLine->m_isUnder) {
+                    next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                    work = next;
+                } else {
+                    return true;
+                }
+            }
+        }
+        if (side == 0 || side == 3) {
+            work = m_collLineWorkArray[Touch_Down];
+            while (true) {
+                if (segment.m_segment.m_p0Pos.m_x < leftPos.m_x) {
+                    break;
+                }
+                if (work.getPrev(&next) && next.m_collisionLine->m_isUnder) {
+                    next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                    work = next;
+                } else {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// isCliffOver with the shape moved so that its center is at pos.
+bool grCollStatus::isCliffOverPos(Vec2f pos, int side) {
+    grCollisionLineWork work;
+    grCollisionLineWork next;
+    Vec2f offset;
+    offset = pos - m_currentCollShape->getCenterPos();
+    Vec2f leftPos;
+    Vec2f rightPos;
+    rightPos = m_currentCollShape->getRightPos() + offset;
+    leftPos = m_currentCollShape->getLeftPos() + offset;
+    if (grCollStatusIsValidWork(m_collLineWorkArray[Touch_Down])) {
+        grCollSegmentEx segment;
+        m_collLineWorkArray[Touch_Down].m_collision->getSegment(&segment, m_collLineWorkArray[Touch_Down].m_collisionLine, 0);
+        work = m_collLineWorkArray[Touch_Down];
+        if (side == 1 || side == 3) {
+            while (true) {
+                if (rightPos.m_x < segment.m_segment.m_p1Pos.m_x) {
+                    break;
+                }
+                if (work.getNext(&next) && next.m_collisionLine->m_isUnder) {
+                    next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                    work = next;
+                } else {
+                    return true;
+                }
+            }
+        }
+        if (side == 0 || side == 3) {
+            work = m_collLineWorkArray[Touch_Down];
+            while (true) {
+                if (segment.m_segment.m_p0Pos.m_x < leftPos.m_x) {
+                    break;
+                }
+                if (work.getPrev(&next) && next.m_collisionLine->m_isUnder) {
+                    next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                    work = next;
+                } else {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// HYPOTHESIS: a test of the work's line (as grCollStatusIsSameLine) against a line kept aside.
+static inline bool grCollStatusIsLine(const grCollisionLineWork& work, const grCollisionLine* line) {
+    bool same = false;
+    if (work.m_collisionLine == line) {
+        same = true;
+    }
+    return same;
+}
+
+// HYPOTHESIS: grCollStatusIsMovingWork with the three pointers checked under one flag.
+static inline bool grCollStatusIsMovingWorkAll(const grCollisionLineWork& work) {
+    if (grCollStatusHasAllWork(work) && work.m_collisionJoint->m_0x54_4 && work.m_collision->m_isEnabled) {
+        return true;
+    }
+    return false;
+}
+
+// True when the shape stands within dist of a floor edge in direction dir (1 right, 0 left) that ends in a drop or
+// a wall/ceiling line: the floor lines of the same attribute are followed (100 at most) until one ends farther than
+// dist from the down corner or the walk comes back to the touched line.
+bool grCollStatus::isOttotto(float dist, int dir) {
+    grCollisionLine* startLine = m_collLineWorkArray[Touch_Down].m_collisionLine;
+    bool result = false;
+    grCollisionLineWork work = m_collLineWorkArray[Touch_Down];
+    grCollisionLineWork next;
+    if (grCollStatusIsMovingWorkAll(work)) {
+        Vec2f downPos = m_currentCollShape->getDownPos();
+        grCollSegmentEx segment;
+        work.m_collision->getSegment(&segment, work.m_collisionLine, 0);
+        u32 count = 0;
+        if (dir == 1 && !m_touchRight) {
+            while (true) {
+                if (++count > 100 || segment.m_segment.m_p1Pos.m_x - downPos.m_x > dist) {
+                    return false;
+                }
+                if (!work.getNextSameAttr(&next)) {
+                    break;
+                }
+                next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                if (grCollStatusIsLine(next, startLine)) {
+                    return false;
+                }
+                work = next;
+            }
+            if (!work.getNext(&next)) {
+                result = true;
+            } else if (next.m_collisionLine->m_isLeft || next.m_collisionLine->m_isUpper) {
+                result = true;
+            }
+        } else if (dir == 0 && !m_touchLeft) {
+            while (true) {
+                if (++count > 100 || downPos.m_x - segment.m_segment.m_p0Pos.m_x > dist) {
+                    return false;
+                }
+                if (!work.getPrevSameAttr(&next)) {
+                    break;
+                }
+                next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                if (grCollStatusIsLine(next, startLine)) {
+                    return false;
+                }
+                work = next;
+            }
+            if (!work.getPrev(&next)) {
+                result = true;
+            } else if (next.m_collisionLine->m_isRight || next.m_collisionLine->m_isUpper) {
+                result = true;
+            }
+        }
+    }
+    return result;
+}
+
+// The position a teetering shape is put back at: its down corner, moved onto the floor dist inside the edge it
+// teeters over (m_unk9: 1 right, 0 left) when that edge ends in a drop (or a wall line on that side).
+void grCollStatus::getOttottoRecoveryPos(Vec3f* out, float dist) {
+    grCollisionLine* startLine = m_collLineWorkArray[Touch_Down].m_collisionLine;
+    bool atEdge = false;
+    grCollisionLineWork work = m_collLineWorkArray[Touch_Down];
+    grCollisionLineWork next;
+    if (grCollStatusHasAllWork(work)) {
+        Vec2f downPos = m_currentCollShape->getDownPos();
+        out->m_x = downPos.m_x;
+        out->m_y = downPos.m_y;
+        out->m_z = 0.0f;
+        grCollSegmentEx segment;
+        work.m_collision->getSegment(&segment, work.m_collisionLine, 0);
+        u32 count = 0;
+        if (m_unk9 == 1) {
+            while (true) {
+                if (++count > 100) {
+                    return;
+                }
+                if (segment.m_segment.m_p1Pos.m_x - out->m_x > dist) {
+                    return;
+                }
+                if (!work.getNextSameAttr(&next)) {
+                    break;
+                }
+                next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                if (grCollStatusIsLine(next, startLine)) {
+                    return;
+                }
+                work = next;
+            }
+            if (!work.getNext(&next)) {
+                atEdge = true;
+            } else if (next.m_collisionLine->m_isLeft) {
+                atEdge = true;
+            }
+            if (atEdge) {
+                work.m_collision->getSegment(&segment, work.m_collisionLine, 0);
+                Vec2f pos;
+                pos.m_x = segment.m_segment.m_p1Pos.m_x - dist;
+                if (segment.m_segment.m_p0Pos.m_x < pos.m_x) {
+                    pos.m_y = out->m_y;
+                    Vec2f onLine;
+                    segment.m_segment.projectionX(pos, onLine);
+                    out->m_x = onLine.m_x;
+                    out->m_y = onLine.m_y;
+                    out->m_z = 0.0f;
+                }
+            }
+        } else if (m_unk9 == 0) {
+            while (true) {
+                if (++count > 100) {
+                    return;
+                }
+                if (out->m_x - segment.m_segment.m_p0Pos.m_x > dist) {
+                    return;
+                }
+                if (!work.getPrevSameAttr(&next)) {
+                    break;
+                }
+                next.m_collision->getSegment(&segment, next.m_collisionLine, 0);
+                if (grCollStatusIsLine(next, startLine)) {
+                    return;
+                }
+                work = next;
+            }
+            if (!work.getPrev(&next)) {
+                atEdge = true;
+            } else if (next.m_collisionLine->m_isRight) {
+                atEdge = true;
+            }
+            if (atEdge) {
+                work.m_collision->getSegment(&segment, work.m_collisionLine, 0);
+                Vec2f pos;
+                pos.m_x = segment.m_segment.m_p0Pos.m_x + dist;
+                if (pos.m_x < segment.m_segment.m_p1Pos.m_x) {
+                    pos.m_y = out->m_y;
+                    Vec2f onLine;
+                    segment.m_segment.projectionX(pos, onLine);
+                    out->m_x = onLine.m_x;
+                    out->m_y = onLine.m_y;
+                    out->m_z = 0.0f;
+                }
+            }
+        }
     }
 }

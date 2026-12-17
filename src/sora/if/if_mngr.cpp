@@ -1,5 +1,8 @@
 #include <gf/gf_heap_manager.h>
 #include <gm/gm_global.h>
+#include <gm/gm_global_mode_melee.h>
+#include <gf/gf_3d_scene.h>
+#include <if/if_wifi_intr_menu.h>
 #include <gf/gf_resource_loader.h>
 #include <gf/gf_task.h>
 #include <if/if_center.h>
@@ -21,9 +24,11 @@
 
 namespace nw4r {
 namespace g3d {
-class ScnChoice : public G3dObj {
+class ScnChoice : public ScnGroup {
 public:
     bool SetChoice(int idx);
+    // BYTES: the stub ScnGroup has no ScnObj base, but Insert takes the group as a scene object.
+    void InsertGroup(int idx, ScnGroup* group) { Insert(idx, reinterpret_cast<ScnObj*>(group)); }
 };
 } // namespace g3d
 } // namespace nw4r
@@ -34,6 +39,7 @@ struct IfPhoto {
     int unk70;
     void exitPause();
     void main();
+    void startMelee(nw4r::g3d::ScnGroup* group);
 };
 
 struct IfAdvBoss {
@@ -45,6 +51,7 @@ struct IfAdvBoss {
     u8 unk3A[2];
     int unk3C;
     int unk40;
+    static void startScene(nw4r::g3d::ScnGroup* group);
 };
 
 // HYPOTHESIS: the third display flag of IfPlayer, which the BrawlHeaders class does not declare.
@@ -56,12 +63,14 @@ struct IfPlayerFlags {
 
 class ifTask : public gfTask {
 public:
+    ifTask() : gfTask("IfTask", Category_Info, 0x10, 9, true) { }
     virtual void processDefault();
     virtual void renderPre();
 };
 
 class ifAnimTask : public gfTask {
 public:
+    ifAnimTask() : gfTask("IfAnimTask", Category_Info, 0x10, 9, true) { }
     virtual void processDefault();
 };
 
@@ -107,9 +116,9 @@ IfMngr::IfMngr() {
     unk0_0 = true;
     unk0_1 = false;
     unk4 = 0;
-    unk8 = 0;
-    unkC = 0;
-    unk10 = 0;
+    m_hudGroup = NULL;
+    m_photoGroup = NULL;
+    m_timeGroup = NULL;
     m_game2DGroup = NULL;
     unk18 = NULL;
     m_ifCenter = NULL;
@@ -126,8 +135,8 @@ IfMngr::IfMngr() {
     m_ifAdvBoss = NULL;
     unk98 = 0;
     unk9C = NULL;
-    unkA0 = 0;
-    unkA4 = 0;
+    m_mainTask = NULL;
+    m_animTask = NULL;
     unkA8 = 0;
     m_isPauseMenuActive = false;
     unkAC = 0;
@@ -191,6 +200,61 @@ bool IfMngr::isLoadResourceFinished() {
     fn_800DBB10(this);
     unk0_1 = true;
     return true;
+}
+
+void IfMngr::startMelee(gmGlobalModeMelee* melee) {
+    gmMeleeInitData* init = &melee->m_meleeInitData;
+    unk0_0 = false;
+    for (int i = 0; i < 7; i++) {
+        unk68[i] = i;
+    }
+    int mode;
+    if (init->m_gameMode == 6 && init->m_0x1_0) {
+        mode = 2;
+    } else if (init->m_0x2_7) {
+        if (init->m_0x1_0) {
+            mode = 2;
+        } else {
+            mode = 1;
+        }
+    } else {
+        mode = 0;
+    }
+    reinterpret_cast<IfCenter*>(m_ifCenter)->startMelee(m_hudGroup, mode, static_cast<int>(init->m_0x2_1), init->m_timeLimitFrames, m_timeGroup);
+    IfPlayer::startMelee(m_hudGroup);
+    if (m_ifWifiIntrMenu != NULL) {
+        static_cast<IfWifiIntrMenu*>(m_ifWifiIntrMenu)->startMelee(m_hudGroup);
+    }
+    if (m_ifMinigameHomerun != NULL) {
+        static_cast<IfMinigameHomerun*>(m_ifMinigameHomerun)->startMelee(m_hudGroup);
+    }
+    if (m_ifMinigameTraining != NULL) {
+        static_cast<IfMinigameTraining*>(m_ifMinigameTraining)->startMelee(m_hudGroup);
+    }
+    if (m_ifAdvBoss != NULL) {
+        IfAdvBoss::startScene(m_hudGroup);
+    }
+    unk18->InsertGroup(0, m_hudGroup);
+    if (m_ifPhoto != NULL) {
+        static_cast<IfPhoto*>(m_ifPhoto)->startMelee(m_photoGroup);
+        unk18->InsertGroup(1, m_photoGroup);
+    }
+    unk18->SetChoice(0);
+    g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(unk18));
+    if (m_timeGroup != NULL) {
+        g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_timeGroup));
+    }
+    g_gfSceneRoot->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_game2DGroup));
+    ifTask* task = new (Heaps::InfoInstance) ifTask;
+    task->init();
+    task->unk2C_b1 = false;
+    m_mainTask = task;
+    ifAnimTask* animTask = new (Heaps::InfoInstance) ifAnimTask;
+    animTask->init();
+    animTask->unk2C_b1 = true;
+    m_animTask = animTask;
+    m_isPauseMenuActive = false;
+    unkAC = 0;
 }
 
 void IfMngr::main() {
@@ -279,7 +343,7 @@ void IfMngr::openDlg(int arg1, int msgId, int arg3) {
         unkB0->exit();
         unkB0 = NULL;
     }
-    unkB0 = fn_800BEEB8(kind, msgData, msgId, reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[8]), reinterpret_cast<void*>(unk8), 0x60, 0, Heaps::MenuInstance,
+    unkB0 = fn_800BEEB8(kind, msgData, msgId, reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[8]), m_hudGroup, 0x60, 0, Heaps::MenuInstance,
                         Heaps::MenuInstance, 1, 1, 0xF0);
 }
 
@@ -449,7 +513,7 @@ bool IfMngr::saveReplay() {
     u32 size;
     ipSwitch::getInstance()->m_keyRecorder->getBufferData(&buffer, &size);
     unkB8->setData(buffer, size);
-    unk9C = fn_800F18C4(reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[5]), reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[8]), unk90, unk8, 0x60, unkB8, 0, Heaps::MenuInstance, Heaps::MenuInstance,
+    unk9C = fn_800F18C4(reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[5]), reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[8]), unk90, reinterpret_cast<u32>(m_hudGroup), 0x60, unkB8, 0, Heaps::MenuInstance, Heaps::MenuInstance,
                         Heaps::MenuInstance);
     return true;
 }
@@ -832,7 +896,6 @@ void createModel__8IfCenterFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvi(void*, v
 void setTimePos__8IfCenterFi(void*, int);
 void createPlayerLocator__8IfPlayerFPQ34nw4r3g3d7ResFilei(void*, int);
 void* __ct__8IfPlayerFi(void*, int);
-void fn_800E023C(void*, unsigned char, int, void*, void*);
 void* __ct__7IfPhotoFv(void*);
 void createModel__7IfPhotoFPQ34nw4r3g3d7ResFilePQ34nw4r3g3d7ResFilePvPQ34nw4r3g3d7ResFileUl(void*, void*, void*, int, void*, int);
 void* __ct__17IfMinigameHomerunFv(void*);
@@ -913,8 +976,8 @@ void fn_800DBF08(char* self, const unsigned char* arg2) {
         unsigned char flags = arg2[9];
         *(void**)(p + 0x4c) = obj2;
         unsigned char value = arg2[0x13];
-        fn_800E023C(obj2, (flags >> 5) & 7, value,
-                    self + 0x1c, self + 0x24);
+        static_cast<IfPlayer*>(obj2)->createModel((flags >> 5) & 7, value, reinterpret_cast<nw4r::g3d::ResFile*>(self + 0x1c),
+                                                  reinterpret_cast<nw4r::g3d::ResFile*>(self + 0x24));
         p += 4;
     }
 
@@ -1113,14 +1176,8 @@ extern "C" void fn_800DBD3C(Obj800DBD3C* p) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_800DCDDC {
-typedef struct { unsigned char pad[0x24]; unsigned char unk24[0x20]; void* unk44; } S;
-
-extern "C" void fn_800DF298(void* a, int b, int c, void* d);
-
-extern "C" void dispCorps__6IfMngrFPCvi(S* arg0, int b, int c) {
-    fn_800DF298(arg0->unk44, b, c, arg0->unk24);
-}
+void IfMngr::dispCorps(const void* corps, int count) {
+    static_cast<IfCenter*>(m_ifCenter)->dispCorps(static_cast<const IfCenter::CorpsEntry*>(corps), count,
+                                                  reinterpret_cast<nw4r::g3d::ResFile*>(&unk1C[2]));
 }
 

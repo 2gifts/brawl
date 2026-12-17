@@ -47,6 +47,8 @@ public:
     void updateScroll();
     void show();
     void add(u32 id, int num, Entry* list, u32 max, u16* count, const char* title);
+    // HYPOTHESIS: true once the message and the sticker and trophy lists are loaded (map name IfRewardListTask::isLoadFinish).
+    bool isLoadFinish();
 
     u32 unk40;
     u32 unk44;

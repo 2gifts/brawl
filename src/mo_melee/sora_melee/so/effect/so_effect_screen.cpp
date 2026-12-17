@@ -2,6 +2,7 @@
 #include <ef/ef_screen_handle.h>
 #include <so/effect/so_effect_screen.h>
 #include <so/so_array.h>
+#include <so/so_value_accesser.h>
 #include <types.h>
 
 soEffectScreen::soEffectScreen(soArray<efScreenHandle>* handles) : m_handles(handles) { }
@@ -51,4 +52,46 @@ void soEffectScreen::clearAll() {
             m_handles->at(index).unk0 = -1;
         }
     }
+}
+
+// Screen fill anim cmds: type 0x17 fills (index, frames, r, g, b, a, [layer = 6], [priority = 0x80]; the frame count
+// may be a value-accesser variable), type 0x18 clears (index, frames).
+bool soEffectScreen::notifyEventAnimCmd(const acAnimCmd* constCmd, soModuleAccesser* accessor) {
+    // HYPOTHESIS: the original acAnimCmd getters are const; ours are not, so the const parameter is cast away.
+    acAnimCmd* cmd = const_cast<acAnimCmd*>(constCmd);
+    switch (cmd->getType()) {
+    case 0x17: {
+        soArrayContractibleTable<const acCmdArgConv> args = cmd->getArgList();
+        int index = acGetCmdArg(args, 0).getIntData();
+        int frames;
+        if (acGetCmdArg(args, 1).getArgType() == 5) {
+            frames = soValueAccesser::getValueInt(accessor, acGetCmdArg(args, 1).getValueIndexData(), 0);
+        } else {
+            frames = acGetCmdArg(args, 1).getIntData();
+        }
+        GXColor color;
+        color.r = acGetCmdArg(args, 2).getIntData();
+        color.g = acGetCmdArg(args, 3).getIntData();
+        color.b = acGetCmdArg(args, 4).getIntData();
+        color.a = acGetCmdArg(args, 5).getIntData();
+        int layer = 6;
+        if (cmd->getArgNum() > 6) {
+            layer = acGetCmdArg(args, 6).getIntData();
+        }
+        int priority = 0x80;
+        if (cmd->getArgNum() > 7) {
+            priority = acGetCmdArg(args, 7).getIntData();
+        }
+        fill(index, frames, color, layer, priority);
+        return true;
+    }
+    case 0x18: {
+        soArrayContractibleTable<const acCmdArgConv> args = cmd->getArgList();
+        int index = acGetCmdArg(args, 0).getIntData();
+        int frames = acGetCmdArg(args, 1).getIntData();
+        clear(index, frames);
+        return true;
+    }
+    }
+    return false;
 }

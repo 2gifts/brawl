@@ -96,6 +96,8 @@ class itKineticModuleImpl : public soKineticModuleImpl, public soStatusEventObse
 #endif
 
 public:
+    // HYPOTHESIS: name and parameters from itValueAccesser::getVariableFloatCore (Var_Float 1024), which reads the slope angle under the item.
+    float getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute);
     using soKineticModuleImpl::addSpeed;
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser);
     // HYPOTHESIS: the argument is the item's task-related int at +0x60 (only BaseItem::updateLifeTime calls it).

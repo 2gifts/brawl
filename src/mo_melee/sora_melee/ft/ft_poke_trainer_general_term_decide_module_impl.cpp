@@ -12,40 +12,6 @@ extern "C" {
 
 
 
-bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
-    int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
-    u32* returnWord, soGeneralTermCache* cache)
-{
-    if (moduleAccesser->getWorkManageModule().getInt(0x10000045) <= 0 &&
-        moduleAccesser->getWorkManageModule().isFlag(0x12000040) &&
-        moduleAccesser->getWorkManageModule().isFlag(0x12000041) != true) {
-        float distance;
-        float remaining;
-        float direction;
-        double distanceWide = fabs(moduleAccesser->getWorkManageModule().getFloat(0x1100001B));
-        distance = distanceWide;
-        if (distance > moduleAccesser->getWorkManageModule().getFloat(0x11000020)) {
-            direction = moduleAccesser->getWorkManageModule().getFloat(0x11000016) < 0.0f
-                ? -1.0f : 1.0f;
-            float facing = -1.0f == moduleAccesser->getWorkManageModule().getFloat(0x1100001F)
-                ? -1.0f : 1.0f;
-            if (direction == facing) {
-                double remainingWide = fabs(moduleAccesser->getWorkManageModule().getFloat(0x1100001E));
-                remaining = remainingWide;
-                if (remaining < soValueAccesser::getConstantFloat(moduleAccesser, 0xFA5, 0)) {
-                    return false;
-                }
-                float cliffDistance = soValueAccesser::getConstantFloat(moduleAccesser, 0xFA5, 0);
-                if (moduleAccesser->getGroundModule().isNearCliff(direction, cliffDistance, 0) == true) {
-                    return false;
-                }
-            }
-            return true;
-        }
-    }
-    return false;
-}
-
 #include <nw4r/math/math_arithmetic.h>
 // TODO: clean up, give variables real names
 namespace jj_387034 {
@@ -120,6 +86,41 @@ extern "C" int fn_27_387034(void* self, int id, int arg, soModuleAccesser* acces
  }
 }
 }
+
+bool ftPokeTrainerGeneralTermDecideModuleImpl::checkEstablishSub(
+    int termId, soGeneralTerm* term, soModuleAccesser* moduleAccesser,
+    u32* returnWord, soGeneralTermCache* cache)
+{
+    if (moduleAccesser->getWorkManageModule().getInt(0x10000045) <= 0 &&
+        moduleAccesser->getWorkManageModule().isFlag(0x12000040) &&
+        moduleAccesser->getWorkManageModule().isFlag(0x12000041) != true) {
+        float distance;
+        float remaining;
+        float direction;
+        double distanceWide = fabs(moduleAccesser->getWorkManageModule().getFloat(0x1100001B));
+        distance = distanceWide;
+        if (distance > moduleAccesser->getWorkManageModule().getFloat(0x11000020)) {
+            direction = moduleAccesser->getWorkManageModule().getFloat(0x11000016) < 0.0f
+                ? -1.0f : 1.0f;
+            float facing = -1.0f == moduleAccesser->getWorkManageModule().getFloat(0x1100001F)
+                ? -1.0f : 1.0f;
+            if (direction == facing) {
+                double remainingWide = fabs(moduleAccesser->getWorkManageModule().getFloat(0x1100001E));
+                remaining = remainingWide;
+                if (remaining < soValueAccesser::getConstantFloat(moduleAccesser, 0xFA5, 0)) {
+                    return false;
+                }
+                float cliffDistance = soValueAccesser::getConstantFloat(moduleAccesser, 0xFA5, 0);
+                if (moduleAccesser->getGroundModule().isNearCliff(direction, cliffDistance, 0) == true) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 
 // HYPOTHESIS: the unit's one shared instance (the null general term decide module of the Pokemon Trainer's fighters).
 static ftPokeTrainerGeneralTermDecideModuleImpl s_ftPokeTrainerGeneralTermDecideModuleNull;

@@ -2,10 +2,13 @@
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
 #include <ec/ec_trace_mgr.h>
 #include <ec/ec_mgr.h>
+#include <gf/gf_copyefb.h>
+#include <gm/gm_global.h>
 #include <gf/gf_heap_manager.h>
 #include <revolution/MTX/mtx.h>
 #include <sr/sr_common.h>
 #include <types.h>
+#include <string.h>
 
 // ecMgr::loadResource (the map name); st_loader_stage.cpp calls it by this stand-in name.
 extern "C" void fn_8005EA4C(ecMgr* mgr, int resourceId, void* data, u32 size, int unk1, int unk2);
@@ -62,6 +65,187 @@ void ecMgr::create(u32 count, u32 resources, u32 limit) {
     if (!g_ecMgr) {
         g_ecMgr = new (Heaps::Effect) ecMgr(count, resources, limit);
     }
+}
+
+// names of the effect resources, by resource ID
+static const char* s_effectResourceNames[] = {
+    "SYSTEM", "F_MARIO", "F_DONKEY", "F_LINK", "F_SAMUS", "F_YOSHI", "F_KIRBY", "F_FOX", "F_PIKACHU", "F_LUIGI",
+    "F_CAPTAIN", "F_NESS", "F_KOOPA", "F_PEACH", "F_ZELDA", "F_SHEIK", "F_POPO", "F_NANA", "F_MARTH", "F_GAMEWATCH",
+    "F_FALCO", "F_GANON", "F_WARIO", "F_METAKNIGHT", "F_PIT", "F_SZEROSUIT", "F_PIKMIN", "F_LUCAS", "F_DIDDY",
+    "F_POKETRAINER", "F_POKELIZARDON", "F_POKEZENIGAME", "F_POKEFUSHIGISOU", "F_DEDEDE", "F_LUCARIO", "F_IKE",
+    "F_ROBOT", "F_PRA_MAI", "F_PURIN", "F_MEWTWO", "F_ROY", "F_DR_MARIO", "F_TOONLINK", "F_TOON_ZELDA",
+    "F_TOON_SHEIK", "F_WOLF", "F_DIXIE", "F_SNAKE", "F_SONIC", "F_GKOOPA", "STG_BATTLE_FIELD", "STG_FINAL",
+    "STG_DOLPIC", "STG_MANSION", "STG_MARIOPAST", "STG_KART", "STG_DONKEY", "STG_JUNGLE", "STG_PIRATES", "",
+    "STG_NORFAIR", "STG_ORPHEON", "STG_CRAYON", "STG_HALBERD", "", "", "", "", "STG_STARFOX", "STG_STADIUM",
+    "STG_TENGAN", "STG_FZERO", "STG_ICE", "STG_GW", "STG_EMBLEM", "STG_EMBLEM_00", "STG_EMBLEM_01", "STG_MADEIN",
+    "STG_EARTH", "STG_PALUTENA", "STG_FAMICOM", "STG_NEWPORK", "STG_VILLAGE", "STG_METALGEAR", "STG_GREENHILL",
+    "STG_PICTCHAT", "STG_PLANKTON", "", "", "", "STG_DXSHRINE", "STG_DXYORSTER", "STG_DXGARDEN", "STG_DXONETT",
+    "STG_DXGREENS", "STG_DXPSTADIUM", "STG_DXRCRUISE", "STG_DXCORNERIA", "STG_DXBIGBLUE", "STG_DXZEBES", "STG_OLDIN",
+    "STG_HOMERUN", "STG_STAGEEDIT", "AdvCloud", "AdvJungle", "AdvRiver", "AdvGrass", "AdvZoo", "AdvFortress",
+    "AdvLakeside", "AdvCave", "AdvRuinfront", "AdvRuin", "AdvWild", "AdvCliff", "AdvHalberdOut", "AdvHalberdIn",
+    "AdvAncientOut", "AdvFactory", "AdvDimension", "AdvStadium", "AdvHalberdSide", "AdvStore", "AdvFlyingPlate",
+    "AdvEscape", "E_kuribo", "E_patapata", "E_hammerbros", "E_killer", "E_met", "E_karon", "E_dekakuribo", "E_blowm",
+    "E_ploum", "E_gal", "E_galthunder", "E_galfire", "E_galice", "E_melorin", "E_popperam", "E_whauel", "E_bitan",
+    "E_mechcannon", "E_mizuo", "E_roada", "E_bombhead", "E_blossa", "E_gyraan", "E_bucyulus", "E_tautau", "E_bubot",
+    "E_flows", "E_aroaros", "E_botron", "E_jyakeel", "E_dyeburn", "E_torista", "E_wiiems", "E_ghamgha", "E_kyan",
+    "E_pacci", "E_faulong", "E_deathpod", "E_byushi", "E_spar", "E_kokkon", "E_jdus", "E_arrians", "E_mite",
+    "E_shelly", "E_ngagog", "E_gunnatter", "E_cymal", "E_teckin", "E_cataguard", "E_siralamos", "E_boobas", "E_arman",
+    "E_prim", "E_waddledee", "E_waddledoo", "E_bladeknight", "E_brontoburt", "E_robo", "E_bonkers", "E_bosspackun",
+    "E_rayquaza", "E_porkystatue", "E_porky", "E_galleom", "E_ridley", "E_duon", "E_metaridley", "E_taboo",
+    "E_masterhand", "E_crazyhand", "E_falconflyer", "AST_jugem", "AST_goroh", "AST_joe", "AST_waluigi",
+    "AST_resetsan", "AST_nintendogs", "AST_cyborg", "AST_shadow", "AST_excitebike", "AST_devil", "AST_hmbros",
+    "AST_metroid", "AST_ast_ridley", "AST_wright", "AST_stafy", "AST_tingle", "AST_katana", "AST_lin",
+    "AST_customrobo", "AST_littlemac", "AST_tank", "AST_jeff", "AST_heririn", "AST_barbara", "AST_robin", "AST_saki",
+    "AST_kururi", "FinMario", "FinDonkey", "FinLink", "FinToonLink", "FinSamus", "FinYoshi", "FinKirby", "FinFox",
+    "FinPikachu", "FinLuigi", "FinCaptain", "FinNess", "FinKoopa", "FinPeach", "FinZelda", "FinIceclimber",
+    "FinMarth", "FinGamewatch", "FinGanon", "FinWario", "FinMetaknight", "FinPit", "FinSZerosuit", "FinPikmin",
+    "FinLucas", "FinDiddy", "FinPokeTrainer", "FinDedede", "FinLucario", "FinIke", "FinRobot", "FinPurin", "FinWolf",
+    "FinSnake", "FinSonic", "SYS_ADV", "SYS_POKEMON", "KbMario", "KbDonkey", "KbLink", "KbSamus", "KbYoshi", "KbFox",
+    "KbPikachu", "KbLuigi", "KbCaptain", "KbNess", "KbKoopa", "KbPeach", "KbZelda", "KbSheik", "KbPopo", "KbMarth",
+    "KbGamewatch", "KbFalco", "KbGanon", "KbWario", "KbMetaknight", "KbPit", "KbSzerosuit", "KbPikmin", "KbLucas",
+    "KbDiddy", "KbPokelizardon", "KbPokezenigame", "KbPokefushigisou", "KbDedede", "KbLucario", "KbIke", "KbRobot",
+    "KbPurin", "KbToonlink", "KbWolf", "KbSnake", "KbSonic", "STG_TARGET", "WARIOMAN", "ZAKOBOY", "ZAKOGIRL",
+    "ZAKOCHILD", "ZAKOBALL", "coinshooter", "cleargetter", "chararoll", "MU_SEAL", "MU_SLDISPLAY", "MU_NOTICE",
+};
+
+// fighter part of an "ef_<name>" resource name: IDs 1-0x31, then 0x12C-0x130
+static const char* s_fighterNames[] = {
+    "mario", "donkey", "link", "samus", "yoshi", "kirby", "fox", "pikachu", "luigi", "captain", "ness", "koopa",
+    "peach", "zelda", "sheik", "popo", "nana", "marth", "gamewatch", "falco", "ganon", "wario", "metaknight", "pit",
+    "szerosuit", "pikmin", "lucas", "diddy", "poketrainer", "pokelizardon", "pokezenigame", "pokefushigisou",
+    "dedede", "lucario", "ike", "robot", "pra_mai", "purin", "mewtwo", "roy", "dr_mario", "toonlink", "toon_zelda",
+    "toon_sheik", "wolf", "dixie", "snake", "sonic", "gkoopa", "warioman", "zakoboy", "zakogirl", "zakochild",
+    "zakoball",
+};
+
+// stage part of "ef_Stg<name>": IDs 0x32-0x67
+static const char* s_stageNames[] = {
+    "BattleField", "Final", "Dolpic", "Mansion", "MarioPast", "Kart", "Donkey", "Jungle", "Pirates", "", "Norfair",
+    "Orpheon", "Crayon", "Halberd", "", "", "", "", "Starfox", "Stadium", "Tengan", "Fzero", "Ice", "Gw", "Emblem",
+    "Emblem00", "Emblem01", "Madein", "Earth", "Palutena", "Famicom", "Newpork", "Village", "Metalgear", "Greenhill",
+    "Pictchat", "Plankton", "", "", "", "DxShrine", "DxYorster", "DxGarden", "DxOnett", "DxGreens", "DxPStadium",
+    "DxRCruise", "DxCorneria", "DxBigBlue", "DxZebes", "Oldin", "Homerun", "Stageedit", "Target",
+};
+
+// Subspace stage part of "ef_Adv<name>": IDs 0x67-0x7C
+static const char* s_advStageNames[] = {
+    "Cloud", "Jungle", "River", "Grass", "Zoo", "Fortress", "Lakeside", "Cave", "Ruinfront", "Ruin", "Wild", "Cliff",
+    "HalberdOut", "HalberdIn", "AncientOut", "Factory", "Dimension", "Stadium", "HalberdSide", "Store", "FlyingPlate",
+    "Escape",
+};
+
+// Subspace enemy part of "ef_<name>": IDs 0x7D-0xC4
+static const char* s_enemyNames[] = {
+    "kuribo", "patapata", "hammerbros", "killer", "met", "karon", "dekakuribo", "blowm", "ploum", "gal", "galthunder",
+    "galfire", "galice", "melorin", "popperam", "whauel", "bitan", "mechcannon", "mizuo", "roada", "bombhead",
+    "blossa", "gyraan", "bucyulus", "tautau", "bubot", "flows", "aroaros", "botron", "jyakeel", "dyeburn", "torista",
+    "wiiems", "ghamgha", "kyan", "pacci", "faulong", "deathpod", "byushi", "spar", "kokkon", "jdus", "arrians",
+    "mite", "shelly", "ngagog", "gunnatter", "cymal", "teckin", "cataguard", "siralamos", "boobas", "arman", "prim",
+    "waddledee", "waddledoo", "bladeknight", "brontoburt", "robo", "bonkers", "bosspackun", "rayquaza", "porkystatue",
+    "porky", "galleom", "ridley", "duon", "metaridley", "taboo", "masterhand", "crazyhand", "falconflyer",
+};
+
+// assist trophy part of "ef_<name>": IDs 0xC5-0xDF
+static const char* s_assistNames[] = {
+    "jugem", "goroh", "joe", "waluigi", "resetsan", "nintendogs", "cyborg", "shadow", "excitebike", "devil", "hmbros",
+    "metroid", "ast_ridley", "wright", "stafy", "tingle", "katana", "lin", "customrobo", "littlemac", "tank", "jeff",
+    "heririn", "barbara", "robin", "saki", "kururi",
+};
+
+// Maps an effect resource name to its resource ID: the menu and Target Smash names, then "ef_Stg<stage>",
+// "ef_Adv<stage>", "ef_common", "ef_advcommon", "ef_pokemon" and "ef_<fighter, enemy, assist trophy, Final Smash,
+// Kirby hat or item name>"; 0x137 when it is unknown.
+u32 ecMgr::searchResourceID(char* name) {
+    int id = 0x137;
+    if (strcmp(name, "mu_seal") == 0) {
+        id = 0x134;
+    } else if (strcmp(name, "mu_sldisplay") == 0) {
+        id = 0x135;
+    } else if (strcmp(name, "mu_notice") == 0) {
+        id = 0x136;
+    } else if (strcmp(name, "ef_StgTarget") == 0) {
+        id = 0x12B;
+    } else if (name[0] == 'e' && name[1] == 'f' && name[2] == '_') {
+        if (name[3] == 'S' && name[4] == 't' && name[5] == 'g') {
+            for (u32 i = 0; i < sizeof(s_stageNames) / sizeof(s_stageNames[0]); i++) {
+                if (strcmp(name + 6, s_stageNames[i]) == 0) {
+                    id = i + 0x32;
+                    break;
+                }
+            }
+        }
+        if (name[3] == 'A' && name[4] == 'd' && name[5] == 'v') {
+            for (u32 i = 0; i < sizeof(s_advStageNames) / sizeof(s_advStageNames[0]); i++) {
+                if (strcmp(name + 6, s_advStageNames[i]) == 0) {
+                    id = i + 0x67;
+                    break;
+                }
+            }
+        } else if (strcmp(name + 3, "common") == 0) {
+            id = 0;
+        } else if (strcmp(name + 3, "advcommon") == 0) {
+            id = 0x103;
+        } else if (strcmp(name + 3, "pokemon") == 0) {
+            id = 0x104;
+        } else {
+            int i;
+            for (i = 0; i < 0x31; i++) {
+                if (strcmp(name + 3, s_fighterNames[i]) == 0) {
+                    id = i + 1;
+                    break;
+                }
+            }
+            if (id >= 0x137) {
+                for (; i < sizeof(s_fighterNames) / sizeof(s_fighterNames[0]); i++) {
+                    if (strcmp(name + 3, s_fighterNames[i]) == 0) {
+                        id = i + 0xFB;
+                        break;
+                    }
+                }
+            }
+            if (id >= 0x137) {
+                for (u32 i = 0; i < sizeof(s_enemyNames) / sizeof(s_enemyNames[0]); i++) {
+                    if (strcmp(name + 3, s_enemyNames[i]) == 0) {
+                        id = i + 0x7D;
+                        break;
+                    }
+                }
+            }
+            if (id >= 0x137) {
+                for (u32 i = 0; i < sizeof(s_assistNames) / sizeof(s_assistNames[0]); i++) {
+                    if (strcmp(name + 3, s_assistNames[i]) == 0) {
+                        id = i + 0xC5;
+                        break;
+                    }
+                }
+            }
+            if (id >= 0x137) {
+                for (int i = 0xE0; i <= 0x102; i++) {
+                    if (strcmp(name + 3, s_effectResourceNames[i]) == 0) {
+                        id = i;
+                        break;
+                    }
+                }
+            }
+            if (id >= 0x137) {
+                for (int i = 0x105; i <= 0x12A; i++) {
+                    if (strcmp(name + 3, s_effectResourceNames[i]) == 0) {
+                        id = i;
+                        break;
+                    }
+                }
+            }
+            if (id >= 0x137) {
+                for (int i = 0x131; i <= 0x133; i++) {
+                    if (strcmp(name + 3, s_effectResourceNames[i]) == 0) {
+                        id = i;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    return id;
 }
 
 void ecMgr::registResource(char* name, void* data, int size, int flag) {
@@ -401,6 +585,78 @@ workFound:
     }
 }
 
+void ecMgr::setMdlAnmIdx(u32 handleId, u32 anmIdx, s8 anmKind) {
+    ecEffectWork* work;
+    if (handleId && unk6C) {
+        if (lbl_805A0164 && lbl_805A0164->unk7C == handleId) {
+            work = lbl_805A0164;
+            goto workFound;
+        } else {
+            ecEffectWork* current = &unk60[unk70];
+            for (u32 index = unk70; index <= unk74; ++index, ++current) {
+                if (current->unk7C == handleId) {
+                    lbl_805A0164 = current;
+                    work = current;
+                    goto workFound;
+                }
+            }
+        }
+    }
+    work = 0;
+workFound:
+    if (work) {
+        work->set_mdl_anm_idx(anmIdx, anmKind);
+    }
+}
+
+void ecMgr::setMdlEnableUpdate(u32 handleId, bool enable, s8 anmKind) {
+    ecEffectWork* work;
+    if (handleId && unk6C) {
+        if (lbl_805A0164 && lbl_805A0164->unk7C == handleId) {
+            work = lbl_805A0164;
+            goto workFound;
+        } else {
+            ecEffectWork* current = &unk60[unk70];
+            for (u32 index = unk70; index <= unk74; ++index, ++current) {
+                if (current->unk7C == handleId) {
+                    lbl_805A0164 = current;
+                    work = current;
+                    goto workFound;
+                }
+            }
+        }
+    }
+    work = 0;
+workFound:
+    if (work) {
+        work->set_mdl_enable_update(enable, anmKind);
+    }
+}
+
+void ecMgr::setMdlFrame(u32 handleId, float frame, s8 anmKind) {
+    ecEffectWork* work;
+    if (handleId && unk6C) {
+        if (lbl_805A0164 && lbl_805A0164->unk7C == handleId) {
+            work = lbl_805A0164;
+            goto workFound;
+        } else {
+            ecEffectWork* current = &unk60[unk70];
+            for (u32 index = unk70; index <= unk74; ++index, ++current) {
+                if (current->unk7C == handleId) {
+                    lbl_805A0164 = current;
+                    work = current;
+                    goto workFound;
+                }
+            }
+        }
+    }
+    work = 0;
+workFound:
+    if (work) {
+        work->set_mdl_frame(frame, anmKind);
+    }
+}
+
 void ecMgr::setSlowRate(u32 handleId, u32 rate) {
     ecEffectWork* work;
     if (handleId && unk6C) {
@@ -424,8 +680,6 @@ workFound:
         work->set_slow_rate(rate);
     }
 }
-
-extern "C" void fn_80062D08(ecEffectWork* work, grCollisionLineWork* lineWork);
 
 void ecMgr::endEffect(u32 handleId) {
     ecEffectWork* work;
@@ -471,7 +725,7 @@ void ecMgr::setGroundAttach(u32 handleId, grCollisionLineWork* lineWork) {
     work = 0;
 workFound:
     if (work) {
-        fn_80062D08(work, lineWork);
+        work->set_ground_attach(lineWork);
     }
 }
 
@@ -488,6 +742,30 @@ void ecMgr::endEffectGroup(u32 group, u32 mask) {
                 work->end(false, false);
             }
         }
+    }
+}
+
+void ecMgr::killEffect(u32 handleId, u32 immediate, u32 release) {
+    ecEffectWork* work;
+    if (handleId && unk6C) {
+        if (lbl_805A0164 && lbl_805A0164->unk7C == handleId) {
+            work = lbl_805A0164;
+            goto workFound;
+        } else {
+            ecEffectWork* current = &unk60[unk70];
+            for (u32 index = unk70; index <= unk74; ++index, ++current) {
+                if (current->unk7C == handleId) {
+                    lbl_805A0164 = current;
+                    work = current;
+                    goto workFound;
+                }
+            }
+        }
+    }
+    work = 0;
+workFound:
+    if (work) {
+        work->end(immediate, release);
     }
 }
 
@@ -618,6 +896,79 @@ workFound:
     }
 }
 
+// Parents the effect childHandle to the model of the effect parentHandle (node nodeName); the parent's model then
+// stops taking a matrix callback, and the child's nesting depth becomes the parent's plus one.
+void ecMgr::setParent(u32 childHandle, u32 parentHandle, const char* nodeName, bool flag) {
+    ecEffectWork* child;
+    if (childHandle && unk6C) {
+        if (lbl_805A0164 && lbl_805A0164->unk7C == childHandle) {
+            child = lbl_805A0164;
+            goto childFound;
+        } else {
+            ecEffectWork* current = &unk60[unk70];
+            for (u32 index = unk70; index <= unk74; ++index, ++current) {
+                if (current->unk7C == childHandle) {
+                    lbl_805A0164 = current;
+                    child = current;
+                    goto childFound;
+                }
+            }
+        }
+    }
+    child = 0;
+childFound:
+    ecEffectWork* parent;
+    if (parentHandle && unk6C) {
+        if (lbl_805A0164 && lbl_805A0164->unk7C == parentHandle) {
+            parent = lbl_805A0164;
+            goto parentFound;
+        } else {
+            ecEffectWork* current = &unk60[unk70];
+            for (u32 index = unk70; index <= unk74; ++index, ++current) {
+                if (current->unk7C == parentHandle) {
+                    lbl_805A0164 = current;
+                    parent = current;
+                    goto parentFound;
+                }
+            }
+        }
+    }
+    parent = 0;
+parentFound:
+    ecEffectWork* modelOwner;
+    if (parentHandle && unk6C) {
+        if (lbl_805A0164 && lbl_805A0164->unk7C == parentHandle) {
+            modelOwner = lbl_805A0164;
+            goto modelOwnerFound;
+        } else {
+            ecEffectWork* current = &unk60[unk70];
+            for (u32 index = unk70; index <= unk74; ++index, ++current) {
+                if (current->unk7C == parentHandle) {
+                    lbl_805A0164 = current;
+                    modelOwner = current;
+                    goto modelOwnerFound;
+                }
+            }
+        }
+    }
+    modelOwner = 0;
+modelOwnerFound:
+    nw4r::g3d::ScnMdl* model;
+    if (modelOwner == NULL) {
+        model = NULL;
+    } else {
+        model = modelOwner->unk44;
+    }
+    if (child && parent && model) {
+        child->set_parent(model, nodeName, flag);
+        parent->set_mdl_calc_mtx(NULL, NULL);
+        child->unk80 = parent->unk80;
+        if (child->unk80 < 0xFF) {
+            child->unk80++;
+        }
+    }
+}
+
 // HYPOTHESIS: ecMgr::changeMdlTex under its stand-in name, forwarding to the effect work.
 extern "C" void fn_8006097C(ecMgr* mgr, u32 handleId, const char* a, const char* b, nw4r::g3d::ResFile* file, int flag) {
     ecEffectWork* work;
@@ -690,7 +1041,7 @@ void ecMgr::setGroundAttach(u32 handleId, soGroundModule* groundModule) {
     work = 0;
 workFound:
     if (work) {
-        fn_80062D08(work, getTouchLineWork__12grCollStatusFQ212grCollStatus7TouchId(groundModule->getCollStatus(0), 3));
+        work->set_ground_attach(getTouchLineWork__12grCollStatusFQ212grCollStatus7TouchId(groundModule->getCollStatus(0), 3));
     }
 }
 
@@ -799,6 +1150,110 @@ done:
     }
     return false;
 }
+}
+
+namespace jj_8005F56C {
+struct Manager;
+extern "C" u8 fn_8005F56C(Manager* self, int group, u32* low, u32* high, f32 value);
+}
+
+// HYPOTHESIS: the effect-library texture lookup, declared here as in OGWS nw4r/ef (ef_resource.h, ef_res_texture.h),
+// which this tree does not carry.
+namespace nw4r {
+namespace ef {
+struct TextureData {
+    char* name;
+    u16 width;
+    u16 height;
+    u32 dataSize;
+    u8 format;
+    u8 tlutFormat;
+    u16 tlutEntries;
+    u32 tlutSize;
+    u8 mipmap;
+    u8 min_filt;
+    u8 mag_filt;
+    u8 reserved[1];
+    void* texture;
+};
+struct TextureProject;
+class ResTexture {
+public:
+    TextureData* mData;
+    explicit ResTexture(TextureData* data = NULL) : mData(data) {}
+    ResTexture(const ResTexture& other) : mData(other.mData) {}
+    TextureData* ptr() { return mData; }
+};
+class Resource {
+public:
+    static Resource* GetInstance();
+    ResTexture FindTexture(const char* name, TextureProject* project) const;
+};
+} // namespace ef
+} // namespace nw4r
+
+// HYPOTHESIS: missing from the OpenRVL GXTexture.h; declared as gf_3d_scene.cpp does.
+extern "C" void* GXGetTexObjData(const GXTexObj* obj);
+
+// ecMgr::processEffect (gfTask override; name from the sora map): updates the live effects depth by depth (an
+// effect parented to another one updates after it), then the traces; on a just frame it also points the "FB"
+// effect texture at the frame-buffer copy once.
+extern "C" void fn_8005F338(ecMgr* self) {
+    float frameDelta = g_GameGlobal->getGameFrameDelta();
+    bool isJust = g_GameGlobal->isJustGameFrame();
+    if (self->unk6C) {
+        int depth = 0;
+        if (isJust) {
+            u32 low = self->unk64;
+            u32 high = 0;
+            do {
+                depth = jj_8005F56C::fn_8005F56C((jj_8005F56C::Manager*)self, depth, &low, &high, frameDelta);
+            } while (depth);
+            self->unk70 = low >= self->unk64 ? 0 : low;
+            self->unk74 = high;
+        } else {
+            do {
+                u32 index = self->unk70;
+                u8 nextDepth = 0;
+                ecEffectWork* work = &self->unk60[index];
+                for (; index <= self->unk74; index++, work++) {
+                    if (work->unk7C) {
+                        if (depth != work->unk80) {
+                            if (depth < work->unk80 && !nextDepth) {
+                                nextDepth = work->unk80;
+                            }
+                        } else {
+                            work->update_odd(frameDelta);
+                        }
+                    }
+                }
+                depth = nextDepth;
+            } while (depth);
+        }
+    }
+    if (!isJust) {
+        self->m_traceMgr.update_odd(frameDelta);
+    } else {
+        self->m_traceMgr.update_just();
+        if (!lbl_805A0168[0]) {
+            GXTexObj texObj;
+            bool valid = gfCopyEFBMgr::getInstance()->isValid(1);
+            if (valid == true) {
+                texObj = *gfCopyEFBMgr::getInstance()->getCopyEFBTex(1);
+            }
+            if (valid) {
+                nw4r::ef::ResTexture tex = nw4r::ef::Resource::GetInstance()->FindTexture("FB", NULL);
+                if (tex.ptr()) {
+                    tex.ptr()->format = GXGetTexObjFmt(&texObj);
+                    tex.ptr()->width = GXGetTexObjWidth(&texObj);
+                    tex.ptr()->height = GXGetTexObjHeight(&texObj);
+                    tex.ptr()->texture = GXGetTexObjData(&texObj);
+                    lbl_805A0168[0] = 1;
+                }
+            }
+        }
+    }
+    lbl_805A0164 = 0;
 }
 
 namespace jj_800607C8 {
@@ -1551,7 +2006,7 @@ struct Record {
 
 struct Owner {
     char pad0[0x43];
-    u8 mode;
+    bool mode; // HYPOTHESIS: a flag (passed unconverted to ecEffectWork::start as its last bool)
     char pad44[0xc];
     int value50;
     int value54;
@@ -1584,8 +2039,6 @@ extern "C" void end__12ecEffectWorkFbb(Record*, int, int);
 extern "C" void set_mdl_texpat__12ecEffectWorkFUl(Record*, int);
 extern "C" void fn_80064398(Entry*, int*, int*, int*, int*, int, int, int,
                             int, int, int, int, int);
-extern "C" void fn_80061514(Record*, u32, u32, Entry*, u16, int, int, int,
-                            int, int, int, int, int, bool, bool, int);
 
 static inline u32 dataCount(Data* data)
 {
@@ -1709,9 +2162,11 @@ extern "C" u32 setEffect__5ecMgrF4EfIDUlPC5Vec3fPC5Vec3fPC5Vec3f(Owner* self, in
     if (id > 0x1340000 && id < 0x1360002)
         x4 = -1;
 
-    fn_80061514(record, self->serial, self->masks[self->index], entry, index,
-                a, b, c, self->value54, x3, x2, x1, x4,
-                self->value54 == self->value50, self->enabled != 0, self->mode);
+    ((ecEffectWork*)record)->start(self->serial, self->masks[self->index], (ecResource*)entry, index,
+                                   (const Vec3f*)a, (const Vec3f*)b, (const Vec3f*)c,
+                                   (nw4r::g3d::ScnGroup*)self->value54, (nw4r::g3d::ScnMdl*)x3,
+                                   (gfModelAnimation*)x2, (ecScnObjCallback*)x1, x4,
+                                   self->value54 == self->value50, self->enabled != 0, self->mode);
 
     if (id > 0x1340000 && id < 0x1360002)
         set_mdl_texpat__12ecEffectWorkFUl(record, 0);

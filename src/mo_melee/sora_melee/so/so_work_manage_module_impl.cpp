@@ -1,5 +1,8 @@
 #include <mt/mt_prng.h>
 #include <so/work/so_work_manage_module_impl.h>
+#include <ac/ac_anim_cmd_impl.h>
+#include <so/so_value_accesser.h>
+#include <stdlib.h>
 
 // A work variable ID packs which general work holds it (top nibble) and the variable number (low 24 bits).
 // Flag IDs address a single bit: the low 8 bits are the bit number, 32 bits to a word.
@@ -111,6 +114,224 @@ u32 soWorkManageModuleImpl::turnOffFlag(u32 index) {
 
 void soWorkManageModuleImpl::clearAll(u32 index) {
     m_generalWorks[index]->clearWorkAll();
+}
+
+// Work variable anim cmds (group 0x12). An integer or float argument is a literal or a value-accesser variable;
+// the target variable is the value index of the next argument. Types: 0 set, 1 add, 2 sub, 13 mul, 14 div,
+// 17 set the absolute value (int); 3 inc, 4 dec; 5 random int; 6 set, 7 add, 8 sub, 15 mul, 16 div, 18 set the
+// absolute value (float); 9 random float; 10 on, 11 off (flag); 12 clear the third general work.
+bool soWorkManageModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
+    s8 group = acmd->getGroup();
+    if (!isObserv(group)) {
+        return false;
+    }
+    if (acmd->getType() <= -1 || acmd->getType() >= 0x13) {
+        return false;
+    }
+    switch (acmd->getType()) {
+    case 0:
+    case 1:
+    case 2:
+    case 13:
+    case 14:
+    case 17: {
+        acCmdArg valueArg;
+        if (!acmd->getArg(&valueArg, 0)) {
+            return true;
+        }
+        int value;
+        if (valueArg.getArgType() == 0) {
+            value = valueArg.getIntData();
+        } else if (valueArg.getArgType() == 5) {
+            value = soValueAccesser::getValueInt(moduleAccesser, valueArg.getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        u32 index = 0;
+        acCmdArg indexArg;
+        if (!acmd->getArg(&indexArg, 1)) {
+            return true;
+        }
+        if (indexArg.getArgType() != 0) {
+            if (indexArg.getArgType() == 5) {
+                index = indexArg.getValueIndexData();
+            } else {
+                return true;
+            }
+        }
+        if (acmd->getType() == 0) {
+            setInt(value, index);
+        } else if (acmd->getType() == 1) {
+            addInt(value, index);
+        } else if (acmd->getType() == 2) {
+            subInt(value, index);
+        } else if (acmd->getType() == 13) {
+            WORK_OF(index)->mulIntWork(value, WORK_VAR(index));
+        } else if (acmd->getType() == 14) {
+            WORK_OF(index)->divIntWork(value, WORK_VAR(index));
+        } else {
+            setInt(abs(value), index);
+        }
+        return true;
+    }
+    case 3:
+    case 4: {
+        u32 index = 0;
+        acCmdArg indexArg;
+        if (!acmd->getArg(&indexArg, 0)) {
+            return true;
+        }
+        if (indexArg.getArgType() != 0) {
+            if (indexArg.getArgType() == 5) {
+                index = indexArg.getValueIndexData();
+            } else {
+                return true;
+            }
+        }
+        if (acmd->getType() == 3) {
+            incInt(index);
+        } else {
+            decInt(index);
+        }
+        return true;
+    }
+    case 6:
+    case 7:
+    case 8:
+    case 15:
+    case 16:
+    case 18: {
+        acCmdArg valueArg;
+        if (!acmd->getArg(&valueArg, 0)) {
+            return true;
+        }
+        float value;
+        if (valueArg.getArgType() == 1) {
+            value = valueArg.getFloatData();
+        } else if (valueArg.getArgType() == 5) {
+            value = soValueAccesser::getValueFloat(moduleAccesser, valueArg.getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        u32 index = 0;
+        acCmdArg indexArg;
+        if (!acmd->getArg(&indexArg, 1)) {
+            return true;
+        }
+        if (indexArg.getArgType() != 0) {
+            if (indexArg.getArgType() == 5) {
+                index = indexArg.getValueIndexData();
+            } else {
+                return true;
+            }
+        }
+        if (acmd->getType() == 6) {
+            setFloat(value, index);
+        } else if (acmd->getType() == 7) {
+            addFloat(value, index);
+        } else if (acmd->getType() == 8) {
+            subFloat(value, index);
+        } else if (acmd->getType() == 15) {
+            WORK_OF(index)->mulFloatWork(value, WORK_VAR(index));
+        } else if (acmd->getType() == 16) {
+            WORK_OF(index)->divFloatWork(value, WORK_VAR(index));
+        } else {
+            if (value < 0.0f) {
+                value = -value;
+            }
+            setFloat(value, index);
+        }
+        return true;
+    }
+    case 10:
+    case 11: {
+        // HYPOTHESIS: a literal (type 0) flag argument leaves the index unset, as in the original.
+        u32 index;
+        acCmdArg indexArg;
+        if (!acmd->getArg(&indexArg, 0)) {
+            return true;
+        }
+        if (indexArg.getArgType() != 0) {
+            if (indexArg.getArgType() == 5) {
+                index = indexArg.getValueIndexData();
+            } else {
+                return true;
+            }
+        }
+        if (acmd->getType() == 10) {
+            onFlag(index);
+        } else {
+            offFlag(index);
+        }
+        return true;
+    }
+    case 5: {
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        int minValue;
+        if (acGetCmdArg(args, 0).getArgType() == 0) {
+            minValue = acGetCmdArg(args, 0).getIntData();
+        } else if (acGetCmdArg(args, 0).getArgType() == 5) {
+            minValue = soValueAccesser::getValueInt(moduleAccesser, acGetCmdArg(args, 0).getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        int maxValue;
+        // MATCH-ONLY: the original reads the second argument once more without using it (one extra list lookup).
+        acGetCmdArg(args, 1);
+        if (acGetCmdArg(args, 1).getArgType() == 0) {
+            maxValue = acGetCmdArg(args, 1).getIntData();
+        } else if (acGetCmdArg(args, 1).getArgType() == 5) {
+            maxValue = soValueAccesser::getValueInt(moduleAccesser, acGetCmdArg(args, 1).getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        u32 index = 0;
+        acCmdArg indexArg = acGetCmdArg(args, 2);
+        if (indexArg.getArgType() != 0) {
+            if (indexArg.getArgType() == 5) {
+                index = indexArg.getValueIndexData();
+            } else {
+                return true;
+            }
+        }
+        rndInt(minValue, maxValue, index);
+        return true;
+    }
+    case 9: {
+        soArrayContractibleTable<const acCmdArgConv> args = acmd->getArgList();
+        float minValue;
+        if (acGetCmdArg(args, 0).getArgType() == 1) {
+            minValue = acGetCmdArg(args, 0).getFloatData();
+        } else if (acGetCmdArg(args, 0).getArgType() == 5) {
+            minValue = soValueAccesser::getValueFloat(moduleAccesser, acGetCmdArg(args, 0).getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        float maxValue;
+        if (acGetCmdArg(args, 1).getArgType() == 1) {
+            maxValue = acGetCmdArg(args, 1).getFloatData();
+        } else if (acGetCmdArg(args, 1).getArgType() == 5) {
+            maxValue = soValueAccesser::getValueFloat(moduleAccesser, acGetCmdArg(args, 1).getValueIndexData(), 0);
+        } else {
+            return true;
+        }
+        u32 index = 0;
+        acCmdArg indexArg = acGetCmdArg(args, 2);
+        if (indexArg.getArgType() != 0) {
+            if (indexArg.getArgType() == 5) {
+                index = indexArg.getValueIndexData();
+            } else {
+                return true;
+            }
+        }
+        rndFloat(minValue, maxValue, index);
+        return true;
+    }
+    case 12:
+        clearAll(2);
+        return true;
+    }
+    return false;
 }
 
 // The module listens for anim cmd type 0x12 (work variable commands).
@@ -259,10 +480,10 @@ extern "C" Obj* __dt__22soWorkManageModuleImplFv(Obj* p, s32 flag) {
 
 // TODO: clean up, give variables real names
 namespace jj_A34C4 {
-extern "C" void fn_27_A23B4(void*);
-
-extern "C" void fn_27_A34C4(void* self) {
-    fn_27_A23B4(reinterpret_cast<u8*>(self) - 0x10);
+// The soAnimCmdEventObserver entry of notifyEventAnimCmd (the observer base is at +0x10).
+extern "C" void fn_27_A34C4(void* self, acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
+    reinterpret_cast<soWorkManageModuleImpl*>(reinterpret_cast<u8*>(self) - 0x10)
+        ->soWorkManageModuleImpl::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
 }
 }
 

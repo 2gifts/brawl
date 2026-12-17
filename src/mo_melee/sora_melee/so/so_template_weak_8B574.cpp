@@ -40,6 +40,116 @@ soValueAccesser::~soValueAccesser() {
     s_valueAccessers[m_variation] = NULL;
 }
 
+// BYTES: the camera range cases compare the id signed (as isControllerValueCore does).
+// The order of the cases is the original's (position z right after y, the ground speed before the camera ranges).
+float soValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 p3) {
+    s32 kind = id;
+    switch (kind) {
+    case Var_Float_Motion_Frame:
+        return moduleAccesser->getMotionModule().getFrame();
+    case Var_Float_Motion_End_Frame:
+        return moduleAccesser->getMotionModule().getEndFrame();
+    case Var_Float_Damage:
+        return moduleAccesser->getDamageModule().getDamage(0);
+    case Var_Float_Posture_Pos_X:
+        return moduleAccesser->getPostureModule().getPos().m_x;
+    case Var_Float_Posture_Pos_Y:
+        return moduleAccesser->getPostureModule().getPos().m_y;
+    case Var_Float_Posture_Pos_Z:
+        return moduleAccesser->getPostureModule().getPos().m_z;
+    case Var_Float_Posture_Rot_X:
+        return moduleAccesser->getPostureModule().getRot(0).m_x;
+    case Var_Float_Posture_Rot_Y:
+        return moduleAccesser->getPostureModule().getRot(0).m_y + moduleAccesser->getPostureModule().getRotYLr();
+    case Var_Float_Posture_Rot_Z:
+        return moduleAccesser->getPostureModule().getRot(0).m_z;
+    case Var_Float_Posture_Lr:
+        return moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Posture_Lr_Rv:
+        return -moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Motion_Other_1_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimFrame(0);
+    case Var_Float_Motion_Other_2_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimFrame(1);
+    case Var_Float_Motion_Other_3_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimFrame(2);
+    case Var_Float_Motion_Other_4_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimFrame(3);
+    case Var_Float_Motion_Other_5_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimFrame(4);
+    case Var_Float_Motion_Other_1_End_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(0);
+    case Var_Float_Motion_Other_2_End_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(1);
+    case Var_Float_Motion_Other_3_End_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(2);
+    case Var_Float_Motion_Other_4_End_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(3);
+    case Var_Float_Motion_Other_5_End_Frame:
+        return moduleAccesser->getMotionModule().getOtherAnimEndFrame(4);
+    case Var_Float_Posture_Scale:
+        return moduleAccesser->getPostureModule().getScale();
+    case Var_Float_Kinetic_Sum_Speed_X:
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
+    case Var_Float_Kinetic_Sum_Speed_Y:
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
+    case Var_Float_Motion_Rate:
+        return moduleAccesser->getMotionModule().getRate();
+    case Var_Float_Controller_Stick_X:
+        return moduleAccesser->getControllerModule().getStickX() * moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Controller_Stick_X_Rv:
+        return moduleAccesser->getControllerModule().getStickX() * -moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Kinetic_Sum_Speed_X_Abs:
+        return fabs(moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x);
+    case Var_Float_Kinetic_Sum_Speed_X_Lr:
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x * moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Kinetic_Sum_Speed_X_Lr_Rv:
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x * -moduleAccesser->getPostureModule().getLr();
+    case Var_Float_Ground_Down_Movement_Speed:
+        return moduleAccesser->getGroundModule().getDownMovementSpeed(0).m_y;
+    case Var_Float_Camera_Range_Up:
+    case Var_Float_Camera_Range_Down:
+    case Var_Float_Camera_Range_Right:
+    case Var_Float_Camera_Range_Left: {
+        CameraController* cameraController = CameraController::getInstance();
+        switch (kind) {
+        case Var_Float_Camera_Range_Up:
+            return cameraController->m_stageCameraBounds.m_up;
+        case Var_Float_Camera_Range_Down:
+            return cameraController->m_stageCameraBounds.m_down;
+        case Var_Float_Camera_Range_Right:
+            return cameraController->m_stageCameraBounds.m_right;
+        case Var_Float_Camera_Range_Left:
+            return cameraController->m_stageCameraBounds.m_left;
+        }
+        break;
+    }
+    case Var_Float_Dead_Range_Up:
+    case Var_Float_Dead_Range_Down:
+    case Var_Float_Dead_Range_Right:
+    case Var_Float_Dead_Range_Left: {
+        // HYPOTHESIS: unk158..unk164 are the dead range (left, right, up, down) next to the camera bounds.
+        CameraController* cameraController = CameraController::getInstance();
+        switch (kind) {
+        case Var_Float_Dead_Range_Up:
+            return cameraController->unk160;
+        case Var_Float_Dead_Range_Down:
+            return cameraController->unk164;
+        case Var_Float_Dead_Range_Right:
+            return cameraController->unk15C;
+        case Var_Float_Dead_Range_Left:
+            return cameraController->unk158;
+        }
+        break;
+    }
+    case Var_Float_Damage_Reaction:
+        return moduleAccesser->getDamageModule().getReaction(0);
+    case Var_Float_Ground_Down_Friction:
+        return moduleAccesser->getGroundModule().getDownFriction(0);
+    }
+    return 0.0f;
+}
+
 // HYPOTHESIS: the last status transition holds the group and unit ids.
 struct soStatusLastTransition {
     s32 m_groupId;

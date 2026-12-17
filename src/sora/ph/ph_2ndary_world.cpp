@@ -1,5 +1,6 @@
 #include <nw4r/ut/ut_algorithm.h>
 #include <nw4r/math/math_types.h>
+#include <nw4r/math/math_arithmetic.h>
 #include <mt/mt_common.h>
 #include <types.h>
 #include <math.h>
@@ -8,7 +9,9 @@
 #include <gr/collision/gr_collision_collection.h>
 #include <gr/collision/gr_collision_test_types.h>
 #include <mt/mt_coll2d.h>
+#include <ph/ph_2ndary_constraint.h>
 #include <mt/mt_prng.h>
+#include <mt/mt_trig.h>
 #include <mt/mt_vector.h>
 #include <ph/ph2ndaryWorld.h>
 #include <gf/gf_slow_manager.h>
@@ -249,6 +252,222 @@ void ph2ndaryWorld::getWindArray() {
         unk14 = 0;
     } else {
         unk14 = 1;
+    }
+}
+
+// Same test as the one in gr_collision_body.cpp: false for an infinity or NaN.
+static inline int isFinite(float f) {
+    int res = 1;
+    u32 i;
+    __memcpy(&i, &f, 4);
+    if ((i >> 23 & 0xFF) == 0xFF)
+        res = 0;
+    return res;
+}
+
+s32 ph2ndaryWorld::checkCollisionHit(ph2ndaryLine* line, u8 mode, Vec2f* hitPos) {
+    s32 hit = 0;
+    Vec2f root(line->unk40.x, line->unk40.y + 1.0f);
+    Vec2f tip(line->unk34.x, line->unk34.y);
+    Vec2f prevRoot(line->unk58.x, line->unk58.y + 1.0f);
+    if (!(isFinite(root.m_x) && isFinite(root.m_y))) {
+        return 0;
+    }
+    if (!(isFinite(tip.m_x) && isFinite(tip.m_y))) {
+        return 0;
+    }
+    if (tip.m_y >= prevRoot.m_y) {
+        return 0;
+    }
+    if (tip.m_y >= root.m_y) {
+        return 0;
+    }
+    Vec2f dir = tip - root;
+    // HYPOTHESIS: the length of the path is computed and never used (only the rsqrtf call is left).
+    float lengthSq = dir.m_x * dir.m_x + dir.m_y * dir.m_y;
+    float magnitude = __fabs(lengthSq);
+    float length = magnitude <= 1.17549435e-38f ? 0.0f : lengthSq * rsqrtf(lengthSq);
+    grCollSegmentEx path;
+    path.m_segment.m_p0Pos = root;
+    path.m_segment.m_p1Pos = tip;
+    path.m_unk10 = 0;
+    for (u32 i = 0; i < unk10->m_lineWorks.m_num; i++) {
+        grCollisionLineWork* work = &unk10->m_lineWorks.m_works[i];
+        if (work->m_collisionLine->m_isTargetOther || !work->m_collisionJoint->m_0x54_6) {
+            continue;
+        }
+        grCollSegmentEx segment;
+        work->m_collision->getSegment(&segment, work->m_collisionLine, 0);
+        if (clSegment2D::checkIntersect2(&segment.m_segment, &path.m_segment, hitPos)) {
+            if ((mode & 1) && (work->m_collisionLine->m_isLeft || work->m_collisionLine->m_isRight)) {
+                hit = 1;
+                break;
+            }
+            if ((mode & 2) && work->m_collisionLine->m_isUnder) {
+                hit = 1;
+                break;
+            }
+            if ((mode & 4) && work->m_collisionLine->m_isUpper) {
+                hit = 1;
+                break;
+            }
+        }
+    }
+    return hit;
+}
+
+// Wind of area (described by entry) at the line's tip: the blow direction (fixed angle, or away from the area centre)
+// with a periodic gust and random turbulence, divided by the line's weight; returns the wind strength.
+f32 ph2ndaryWorld::getNodeWindArray(ph2ndaryLine* line, gfArea* area, WindEntry* entry, nw4r::math::VEC3* wind) {
+    f32 angle = 0.0f;
+    nw4r::math::VEC3 dir;
+    dir.z = 0.0f;
+    bool radial = false;
+    f32 strength = angle;
+    if (entry->m_kind == 13 && entry->m_angle == 361.0f) {
+        radial = true;
+        dir.x = line->unk34.x - (area->m_aabBox.m_unk1 + area->m_aabBox.m_unk3) * 0.5f;
+        dir.y = line->unk34.y - (area->m_aabBox.m_unk2 + area->m_aabBox.m_unk4) * 0.5f;
+        strength = PSVECMag(dir);
+        if (strength != 0.0f) {
+            PSVECNormalize(dir, dir);
+        }
+        strength = entry->m_strength + strength * entry->m_radialScale;
+        if (strength < 0.0f) {
+            strength = 0.0f;
+        }
+    }
+    if (!radial) {
+        strength = entry->m_strength;
+        angle = entry->m_angle * 0.017453292f;
+    }
+    s32 turbulence = entry->m_turbulence;
+    strength *= 6.0f;
+    f32 period = entry->m_period;
+    f32 gust = entry->m_gust;
+    if (turbulence > 100) {
+        turbulence = 100;
+    } else if (turbulence < 0) {
+        turbulence = 0;
+    }
+    if (!radial) {
+        dir.x = mtCosf(angle);
+        dir.y = mtSinf(angle);
+    }
+    dir *= strength;
+    u32 frame = g_GameGlobal->getGameFrameForPhysics();
+    f32 slowPhase = 0.0f;
+    u32 phase = 0;
+    f32 gustPhase = slowPhase;
+    if (period >= 1.0f) {
+        u32 start = unk5C;
+        phase = frame - start;
+        s32 offset = __abs((s32)(line->unk34.x + line->unk34.y));
+        if (phase < (u32)(period * unk58) && start <= frame) {
+            u32 length = (u32)(period * unk58);
+            phase = (phase + (offset * length) / (u32)(s32)(gust * 80.0f)) % (u32)period;
+        } else {
+            f32 r = randf();
+            s32 low = 100 - turbulence;
+            unk58 = (unk58 + period * 0.02f * r) - period * 0.01f;
+            if ((f32)low * 0.01f > unk58) {
+                unk58 = (f32)low * 0.01f;
+            } else {
+                s32 high = turbulence + 100;
+                if ((f32)high * 0.01f < unk58) {
+                    unk58 = (f32)high * 0.01f;
+                }
+            }
+            unk5C = frame;
+            phase = 0;
+        }
+        gust *= unk58;
+        gustPhase = (f32)((phase * 360) / (u32)(period * unk58)) * 0.017453292f;
+        // HYPOTHESIS: a third, unused cycle (its conversions survive, the rest was dropped).
+        u32 unusedCycle = (frame % (u32)(period * 3.7f)) * 360 / (u32)(period * 3.7f);
+        slowPhase = (f32)(((frame % (u32)(period * 2.3f)) * 360) / (u32)(period * 2.3f)) * 0.017453292f;
+    }
+    if (period == 1000.0f) {
+        unk68 = 1;
+    } else if (period == 300.0f) {
+        unk68 = 1;
+    } else if (period == 120.01f) {
+        unk68 = 1;
+    } else if (unk64 + phase % 10 <= frame - unk60 || frame < unk60) {
+        unk60 = frame;
+        if (!unk68) {
+            unk64 = randi((s32)period * 3);
+            unk68 = 1;
+        } else {
+            f32 r = randf();
+            unk64 = randi((s32)((1.0f - (r * 1.0f) * (r * 1.0f)) * period * 0.5f)) + 4;
+            unk68 = 0;
+        }
+    }
+    if (!unk68) {
+        strength += gust;
+        wind->x = 0.0f;
+        wind->y = 0.0f;
+        wind->z = 0.0f;
+    } else {
+        f32 cos = mtCosf(gustPhase);
+        f32 sin = mtSinf(gustPhase);
+        f32 swell = mtCosf(slowPhase);
+        f32 blow = gust * (swell * 0.25f + 1.0f);
+        nw4r::math::VEC3 gustVec(cos, sin, 0.0f);
+        gustVec *= blow;
+        if ((frame & 1) == 0) {
+            nw4r::math::VEC3 jitter;
+            if (turbulence < 2) {
+                jitter.x = 0.0f;
+                jitter.y = 0.0f;
+            } else {
+                s32 r = randi(turbulence * turbulence);
+                s32 row = r / turbulence;
+                jitter.x = (f32)(row % turbulence - turbulence / 2);
+                jitter.y = (f32)(r % turbulence - turbulence / 2);
+            }
+            jitter.z = 0.0f;
+            jitter *= 1.0f / 34.0f;
+            dir = dir + gustVec + jitter;
+        } else {
+            dir = dir + gustVec;
+        }
+        if (line->unkB0 == 0.0f) {
+            dir *= 0.2f;
+        } else {
+            dir *= 1.0f / line->unkB0;
+        }
+        strength += gust;
+        *wind = dir * m_unk48;
+    }
+    return strength;
+}
+
+void ph2ndaryWorld::setNodeWindArray(ph2ndaryLine* line) {
+    if (unk14 && line->unkB0 != 0.0f) {
+        Vec3f root(line->unk40.x, line->unk40.y, line->unk40.z);
+        float x = root.m_x;
+        float y = root.m_y;
+        float strongest = 0.0f;
+        bool noWind = false;
+        nw4r::math::VEC3 sum(0.0f, 0.0f, 0.0f);
+        for (int i = 0; i < unk2C.m_size; i++) {
+            gfArea* area = ((gfArea**)unk2C.m_data)[i];
+            if (area->m_aabBox.m_unk1 <= x && x <= area->m_aabBox.m_unk3 && area->m_aabBox.m_unk2 <= y &&
+                y <= area->m_aabBox.m_unk4) {
+                nw4r::math::VEC3 wind;
+                float strength = getNodeWindArray(line, area, ((WindEntry**)unk20.m_data)[i], &wind);
+                if (strength > strongest) {
+                    strongest = strength;
+                    noWind = 0.0f == wind.x * wind.x + wind.y * wind.y + wind.z * wind.z;
+                }
+                sum += wind;
+            }
+        }
+        if (!noWind) {
+            line->unk34 += sum;
+        }
     }
 }
 
@@ -690,6 +909,104 @@ extern "C" void fn_8008A3CC(void* arg0, Node* node) {
 }
 }
 
+// Map name: ph2ndaryWorld::operationExecuteSleep. Rebuilds the local matrices of the sleeping line tree first when
+// asked, then poses the tree from mtx; both recursive helpers are inlined here.
+namespace jj_80089CAC {
+using namespace nw4r::math;
+using jj_8008A3CC::Node;
+using jj_8008A3CC::Link;
+using jj_8008A3CC::PSMTXInverse;
+using jj_8008A3CC::PSMTXConcat;
+// TODO: clean up, give variables real names. The two recursive helpers (fn_8008A3CC, fn_8008A750) appear here
+// expanded three levels deep, as in their own bodies.
+extern "C" void fn_80089CAC(void* self, Node* node, const MTX34* mtx, int createLocalSpace) {
+    Node* child;
+    Node* grand;
+    int i, j, k;
+    int offI, offJ, offK;
+    if (createLocalSpace) {
+        if (node->parent != 0) {
+            MTX34 parent = node->parent->parent->matrix;
+            MTX34 inverse;
+            PSMTXInverse(&parent, &inverse);
+            MTX34 combined;
+            PSMTXConcat(&inverse, &node->matrix, &combined);
+            node->world = combined;
+        }
+        i = 0;
+        offI = 0;
+        for (; i < node->childCount; offI += 4, ++i) {
+            child = (*(Link**)((char*)node->children + offI))->child;
+            if (child->parent != 0) {
+                MTX34 combined;
+                MTX34 inverse;
+                MTX34 parent = child->parent->parent->matrix;
+                PSMTXInverse(&parent, &inverse);
+                PSMTXConcat(&inverse, &child->matrix, &combined);
+                child->world = combined;
+            }
+            j = 0;
+            offJ = 0;
+            for (; j < child->childCount; offJ += 4, ++j) {
+                grand = (*(Link**)((char*)child->children + offJ))->child;
+                if (grand->parent != 0) {
+                    MTX34 combined;
+                    MTX34 inverse;
+                    MTX34 parent = grand->parent->parent->matrix;
+                    PSMTXInverse(&parent, &inverse);
+                    PSMTXConcat(&inverse, &grand->matrix, &combined);
+                    grand->world = combined;
+                }
+                k = 0;
+                offK = 0;
+                for (; k < grand->childCount; offK += 4, ++k) {
+                    jj_8008A3CC::fn_8008A3CC(self, (*(Link**)((char*)grand->children + offK))->child);
+                }
+            }
+        }
+    }
+    MTX34 input = *mtx;
+    if (node->parent)
+        PSMTXConcat(&input, &node->world, &node->matrix);
+    else
+        node->matrix = input;
+    i = 0;
+    offI = 0;
+    for (; i < node->childCount; offI += 4, ++i) {
+        Link* link = *(Link**)((char*)node->children + offI);
+        if (link) {
+            child = link->child;
+            MTX34 m = node->matrix;
+            if (child->parent)
+                PSMTXConcat(&m, &child->world, &child->matrix);
+            else
+                child->matrix = m;
+            j = 0;
+            offJ = 0;
+            for (; j < child->childCount; offJ += 4, ++j) {
+                Link* link2 = *(Link**)((char*)child->children + offJ);
+                if (link2) {
+                    grand = link2->child;
+                    MTX34 m2 = child->matrix;
+                    if (grand->parent)
+                        PSMTXConcat(&m2, &grand->world, &grand->matrix);
+                    else
+                        grand->matrix = m2;
+                    k = 0;
+                    offK = 0;
+                    for (; k < grand->childCount; offK += 4, ++k) {
+                        Link* link3 = *(Link**)((char*)grand->children + offK);
+                        if (link3) {
+                            jj_8008A750::fn_8008A750(self, (jj_8008A750::Node*)link3->child, grand->matrix);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+}
+
 // TODO: clean up, give variables real names
 namespace jj_80084524 {
 using namespace nw4r::math;
@@ -830,8 +1147,6 @@ void PSMTXConcat(const MTX34*, const MTX34*, MTX34*);
 void getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(const MTX34*, MTX34*, MTX34*);
 float PSVECMag(const VEC3*);
 void PSVECNormalize(const VEC3*, VEC3*);
-void fn_800893F0(Context*, Node*);
-int fn_800867E8(Context*, Node*, unsigned char, VEC2*);
 int fn_800879FC(Context*, Node*, unsigned int, int);
 void updateMatrixForMyPosture__12ph2ndaryLineFv(Node*);
 extern "C" const float lbl_805A1BB8;
@@ -866,7 +1181,7 @@ extern "C" int fn_80084AD8(Context* self, Node* node, int unused,
             VEC3 delta = target - node->anchor;
             node->anchor += delta;
             if (mode != 3)
-                fn_800893F0(self, node);
+                ((ph2ndaryWorld*)self)->setNodeWindArray((ph2ndaryLine*)node); // ph2ndaryWorld::setNodeWindArray
             VEC3 acceleration;
             if (mode == 1 || mode == 3)
                 acceleration = VEC3(lbl_805A1BB8, lbl_805A1BB8, lbl_805A1BB8);
@@ -889,7 +1204,7 @@ extern "C" int fn_80084AD8(Context* self, Node* node, int unused,
                     node->anchor.x += lbl_805A1BBC;
                     node->oldAnchor.x += lbl_805A1BBC;
                 }
-                hit = fn_800867E8(self, node, a, &contact);
+                hit = ((ph2ndaryWorld*)self)->checkCollisionHit((ph2ndaryLine*)node, a, (Vec2f*)&contact);
                 if (direction.x >= lbl_805A1BB8) {
                     node->position.x -= lbl_805A1C0C;
                     node->anchor.x += lbl_805A1BBC;
@@ -1251,7 +1566,6 @@ int fn_80084AD8(Manager*, Entry*, Entry*, int, int, unsigned char, int, int,
                 unsigned char, unsigned char, unsigned char);
 int operationGravity__13ph2ndaryWorldFP12ph2ndaryLineP12ph2ndaryLinePCfiiiiUcUcUcUc(Manager*, Entry*, Entry*, int, int, unsigned char, int, int,
                 unsigned char, unsigned char, unsigned char, unsigned char);
-void fn_80082FDC(Manager*, int, int, EntryList*);
 void fn_800831AC(Manager*, int, int, EntryList*);
 void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, unsigned int, int);
 extern "C" void* lbl_805A0EC8;
@@ -1386,28 +1700,28 @@ extern "C" int fn_8008270C(
             if (kind == 1) {
                 for (int j = 0; j < list->count; ++j) {
                     if (list->entries[j]->kind == 2) {
-                        fn_80082FDC(self, i, j, list);
+                        ((ph2ndaryWorld*)self)->sameZelda(i, j, (hkArray<ph2ndaryLine*>*)list);
                         break;
                     }
                 }
             } else if (kind == 3) {
                 for (int j = 0; j < list->count; ++j) {
                     if (list->entries[j]->kind == 4) {
-                        fn_80082FDC(self, i, j, list);
+                        ((ph2ndaryWorld*)self)->sameZelda(i, j, (hkArray<ph2ndaryLine*>*)list);
                         break;
                     }
                 }
             } else if (kind == 5) {
                 for (int j = 0; j < list->count; ++j) {
                     if (list->entries[j]->kind == 6) {
-                        fn_80082FDC(self, i, j, list);
+                        ((ph2ndaryWorld*)self)->sameZelda(i, j, (hkArray<ph2ndaryLine*>*)list);
                         break;
                     }
                 }
             } else if (kind == 7) {
                 for (int j = 0; j < list->count; ++j) {
                     if (list->entries[j]->kind == 8) {
-                        fn_80082FDC(self, i, j, list);
+                        ((ph2ndaryWorld*)self)->sameZelda(i, j, (hkArray<ph2ndaryLine*>*)list);
                         break;
                     }
                 }
@@ -1536,6 +1850,75 @@ ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionLevel(const clSegmen
     return result;
 }
 
+// HYPOTHESIS: an inline box test (pos within the box spanned by the segment's ends), written once per crossing.
+static inline bool isInSegmentBox(const clSegment2D* seg, const Vec2f& pos) {
+    float x1 = seg->m_p1Pos.m_x;
+    float x0 = seg->m_p0Pos.m_x;
+    float y1 = seg->m_p1Pos.m_y;
+    float y0 = seg->m_p0Pos.m_y;
+    float minX = nw4r::math::FSelect(x0 - x1, x1, x0);
+    float minY = nw4r::math::FSelect(y0 - y1, y1, y0);
+    float maxX = nw4r::math::FSelect(x0 - x1, x0, x1);
+    float maxY = nw4r::math::FSelect(y0 - y1, y0, y1);
+    if (minX <= pos.m_x && pos.m_x <= maxX && minY <= pos.m_y && pos.m_y <= maxY) {
+        return true;
+    }
+    return false;
+}
+
+ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionSlope(const clSegment2D* seg, const clSegment2D* move) {
+    CorrectResult result;
+    result.m_failed = false;
+    result.m_p.m_x = 0.0f;
+    result.m_p.m_y = 0.0f;
+    result.m_pValid = false;
+    result.m_q.m_x = 0.0f;
+    result.m_q.m_y = 0.0f;
+    result.m_qValid = false;
+    Vec2f left = seg->m_p0Pos.m_x <= seg->m_p1Pos.m_x ? seg->m_p0Pos : seg->m_p1Pos;
+    Vec2f right = seg->m_p0Pos.m_x <= seg->m_p1Pos.m_x ? seg->m_p1Pos : seg->m_p0Pos;
+    double centerY = move->m_p1Pos.m_y;
+    double centerX = move->m_p1Pos.m_x;
+    double fromX = move->m_p0Pos.m_x;
+    double rightX = right.m_x;
+    double rightY = right.m_y;
+    double leftX = left.m_x;
+    double leftY = left.m_y;
+    double dy2 = pow(move->m_p0Pos.m_y - centerY, 2.0);
+    double dx2 = pow(fromX - centerX, 2.0);
+    double r = dx2 + dy2;
+    double slope = (rightY - leftY) / ((rightX - leftX) + 0.0001f);
+    double intercept = rightY + -slope * rightX;
+    double offset = intercept - centerY;
+    double a = 1.0 + pow(slope, 2.0);
+    double b = -2.0 * centerX + 2.0 * offset * slope;
+    double c = (pow(centerX, 2.0) + pow(offset, 2.0)) - r;
+    double disc = pow(b, 2.0) - 4.0 * a * c;
+    if (disc >= 0.0) {
+        result.m_p.m_x = (-b + sqrt(disc)) / (2.0 * a);
+        result.m_p.m_y = intercept + slope * result.m_p.m_x;
+        result.m_q.m_x = (-b - sqrt(disc)) / (2.0 * a);
+        result.m_q.m_y = intercept + slope * result.m_q.m_x;
+        result.m_pValid = isInSegmentBox(seg, result.m_p);
+        result.m_qValid = isInSegmentBox(seg, result.m_q);
+        result.m_failed = false;
+    } else {
+        result.m_failed = true;
+    }
+    return result;
+}
+
+void ph2ndaryWorld::sameZelda(int from, int to, hkArray<ph2ndaryLine*>* lines) {
+    nw4r::math::VEC3 fromTip = (*lines)[from]->unk34;
+    nw4r::math::VEC3 toTip = (*lines)[to]->unk34;
+    nw4r::math::VEC3 offset = toTip - fromTip;
+    nw4r::math::MTX34 mtx;
+    PSMTXTransApply((*lines)[from + 1]->unkDC, mtx, offset.x, offset.y, offset.z);
+    (*lines)[to + 1]->unkDC = mtx;
+    (*lines)[to + 1]->unk34 = (*lines)[from + 1]->unk34 + offset;
+    (*lines)[to + 1]->unk40 = (*lines)[from + 1]->unk40 + offset;
+}
+
 namespace jj_800879FC {
 
 struct GroundData { u8 pad[0x54]; u8 flags; };
@@ -1580,7 +1963,7 @@ extern "C" {
 void normalize__5Vec2fFv(Vec2f*);
 int checkIntersect__11clSegment2DFPC11clSegment2DPC11clSegment2D(Segment*, Segment*);
 int checkIntersect__10clCircle2DCFRC11clSegment2D(clCircle2D*, Segment*);
-void fn_8008734C(Hit*, Self*, Segment*, Segment*);
+void correctCollisionSlope__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
 void correctCollisionVertical__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
 void correctCollisionLevel__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
 void getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(void*, Segment*, void*, int);
@@ -1624,7 +2007,7 @@ static inline void setVec(Vec2f& out, float x, float y) {
         correctCollisionVertical__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(&(h), self, &(s), &movement); \
     else if ((float)(double)nw4r::ut::Abs((s).m_p0Pos.m_y - (s).m_p1Pos.m_y) < lbl_805A1C24) \
         correctCollisionLevel__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(&(h), self, &(s), &movement); \
-    else fn_8008734C(&(h), self, &(s), &movement);
+    else correctCollisionSlope__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(&(h), self, &(s), &movement);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
@@ -2014,8 +2397,6 @@ void fn_8009BC34(MTX34*, VEC3, const f32&);
 void PSVECNormalize(const VEC3*, VEC3*);
 f32 PSVECMag(const VEC3*);
 void PSVECCrossProduct(const VEC3*, const VEC3*, VEC3*);
-void fn_800893F0(Context*, Node*);
-s32 fn_800867E8(Context*, Node*, u8, VEC2*);
 s32 fn_800879FC(Context*, Node*, u8, s32);
 void fn_80088FB8(Context*, Node*, s32);
 void updateMatrix__12ph2ndaryLineFPCQ34nw4r4math5MTX34PQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(Node*, const MTX34*, VEC3*, VEC3*);
@@ -2128,7 +2509,7 @@ extern "C" s32 operationGravity__13ph2ndaryWorldFP12ph2ndaryLineP12ph2ndaryLineP
                 node->disturbance = node->disturbance - adjustment;
                 node->anchor.y += node->disturbance;
             }
-            fn_800893F0(self, node);
+            ((ph2ndaryWorld*)self)->setNodeWindArray((ph2ndaryLine*)node); // ph2ndaryWorld::setNodeWindArray
             bool limited = f32(fabs(node->gravityThreshold)) >= lbl_805A1C18;
             if (!limited) {
                 node->position += VEC3(lbl_805A1BB8, lbl_805A1BEC, lbl_805A1BB8) *
@@ -2143,7 +2524,7 @@ extern "C" s32 operationGravity__13ph2ndaryWorldFP12ph2ndaryLineP12ph2ndaryLineP
             if (constrain &&
                 (node->childCount == 0 ||
                  (node->childCount != 0 && node->children[0]->child->kind != 0)))
-                hit = fn_800867E8(self, node, collisionMode, &contact);
+                hit = ((ph2ndaryWorld*)self)->checkCollisionHit((ph2ndaryLine*)node, collisionMode, (Vec2f*)&contact);
             moved = fn_800879FC(self, node, constrain, 0);
             if (!suppressMovement) {
                 if (hit) moved = 1;

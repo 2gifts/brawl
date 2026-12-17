@@ -151,6 +151,26 @@ gfPadStatus IfPhoto::getPadStatus() {
     return status;
 }
 
+// HYPOTHESIS: the buttons (gfPadButtons bits) of the two snap triggers per controller kind (the last kind has none).
+extern const u32 lbl_80408BE8[4][2];
+// The buttons that must be held together for the reset and for the retry request, per controller kind.
+extern const u32 lbl_80408C28[4];
+extern const u32 lbl_80408C38[4];
+
+bool IfPhoto::isTriggerPushed(int trigger) {
+    u32 mask;
+    int type = getPadStatus().m_controllerType;
+    if (type == 4) {
+        mask = 0;
+    } else {
+        mask = lbl_80408BE8[type][trigger];
+    }
+    if (mask == 0) {
+        return false;
+    }
+    return (getPadStatus().m_buttonsPressedThisFrame.bits & mask) != 0;
+}
+
 void IfPhoto::removeAllObj() {
     nw4r::g3d::ScnGroup* group = m_scnGroup;
     while (group->sceneItemsCount != 0) {
@@ -179,6 +199,28 @@ bool IfPhoto::getSaveEnable(IfSnapSaveMedia* media, u32 size) {
         enable = true;
     }
     return enable;
+}
+
+bool IfPhoto::checkReset() {
+    gfPadStatus status = getPadStatus();
+    int type = status.m_controllerType;
+    if (type == 4) {
+        return false;
+    }
+    u32 mask = lbl_80408C28[type];
+    gfPadStatus pad = getPadStatus();
+    return (pad.m_buttonsCurrentFrame2.bits & mask) == mask;
+}
+
+bool IfPhoto::checkRetry() {
+    gfPadStatus status = getPadStatus();
+    int type = status.m_controllerType;
+    if (type == 4) {
+        return false;
+    }
+    u32 mask = lbl_80408C38[type];
+    gfPadStatus pad = getPadStatus();
+    return (pad.m_buttonsCurrentFrame2.bits & mask) != 0;
 }
 
 void IfPhoto::photoStepSnapSaveInit() {
@@ -381,11 +423,8 @@ void* fn_800F1750(void*);
 void* __dynamic_cast(void*, int, void*, void*, int);
 void updateControl__17cmPhotoControllerFPC11gfPadStatusb(void*, Raw*, int);
 int haveResetHelp__7IfPhotoFv(void*);
-int fn_800F0A2C(void*);
 int haveRetryHelp__7IfPhotoFv(void*);
-int fn_800F0CD8(void*);
 int fn_800F1758(Raw*);
-int fn_800F0308(void*, int);
 void fn_800F05CC(void*, bool);
 int getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(void*, int*, int);
 void clearControl__17cmPhotoControllerFv(void*);
@@ -411,11 +450,11 @@ extern "C" int fn_800F14C0(Self* self) {
         updateControl__17cmPhotoControllerFPC11gfPadStatusb(camera, &pad, 0);
     }
     if (--self->delay < 0) {
-        if (haveResetHelp__7IfPhotoFv(self) && fn_800F0A2C(self)) {
+        if (haveResetHelp__7IfPhotoFv(self) && reinterpret_cast<IfPhoto*>(self)->checkReset()) {
             self->state = 3;
             return self->result;
         }
-        if (haveRetryHelp__7IfPhotoFv(self) && fn_800F0CD8(self)) {
+        if (haveRetryHelp__7IfPhotoFv(self) && reinterpret_cast<IfPhoto*>(self)->checkRetry()) {
             self->state = 4;
             return self->result;
         }
@@ -424,11 +463,11 @@ extern "C" int fn_800F14C0(Self* self) {
             return self->result;
         }
         if (haveSnapHelp__7IfPhotoFv(self)) {
-            if (fn_800F0308(self, 1)) {
+            if (reinterpret_cast<IfPhoto*>(self)->isTriggerPushed(1)) {
                 self->toggle = !self->toggle;
                 fn_800F05CC(self, self->toggle);
             }
-            if ((getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(self, self->a, 1) || getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(self, self->b, 1)) && fn_800F0308(self, 0)) {
+            if ((getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(self, self->a, 1) || getSaveEnable__7IfPhotoFP15IfSnapSaveMediaUl(self, self->b, 1)) && reinterpret_cast<IfPhoto*>(self)->isTriggerPushed(0)) {
                 if (camera) clearControl__17cmPhotoControllerFv(camera);
                 fn_800F1774()->playSE((SndID)4, -1, 0, 0, -1);
                 OSReport(lbl_8045B7E8);

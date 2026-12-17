@@ -1,6 +1,12 @@
 #include <gf/gf_heap_manager.h>
 #include <revolution/GX/GXInit.h>
 #include <gf/gf_application.h>
+#include <gf/gf_archive_manager.h>
+#include <gf/gf_error_manager.h>
+#include <gf/gf_pad_system.h>
+#include <gf/gf_rumble.h>
+#include <gf/gf_shutdown_manager.h>
+#include <revolution/GX.h>
 #include <types.h>
 
 extern "C" {
@@ -10,8 +16,6 @@ void fn_801F4880(s32 a);
 void fn_80016F8C(gfApplication* self);
 void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht);
 void GXSetViewport(f32 x, f32 y, f32 wd, f32 ht, f32 nearZ, f32 farZ);
-void GXSetClipMode(u32 mode);
-void GXSetCullMode(u32 mode);
 void VISetBlack(BOOL black);
 void VIFlush();
 void VIWaitForRetrace();
@@ -56,13 +60,52 @@ void gfApplication::mainLoop() {
     GXSetScissor(0, 0, self->unk8C, self->unk8E);
     GXSetViewport(lbl_805A13C8, lbl_805A13C8, (f32)self->unk8C, (f32)self->unk8E, lbl_805A13C8, lbl_805A13DC);
     fn_801F4880(0);
-    GXSetClipMode(0);
-    GXSetCullMode(0);
+    GXSetClipMode(GX_CLIP_ENABLE);
+    GXSetCullMode(GX_CULL_NONE);
     fn_80016F8C(this);
 }
 
 // HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
 unsigned char lbl_80494890[0x10] __attribute__((aligned(8))) = { 0 };
+
+namespace nw4r {
+namespace g3d {
+void G3dReset();
+} // namespace g3d
+} // namespace nw4r
+
+// HYPOTHESIS: the singleton of gfErrorManager (stored by gfApplication::init).
+extern gfErrorManager* lbl_8059FFB0;
+
+void gfApplication::frameStartInit() {
+    nw4r::g3d::G3dReset();
+    GXInvalidateVtxCache();
+    GXInvalidateTexAll();
+    gfPadSystem* padSystem = g_gfPadSystem;
+    gfRumble* rumble = padSystem->m_gfRumble;
+    if (unkEE_80) {
+        m_unkEE_40 = false;
+        padSystem->m_flags34.f0 = 1;
+        if (rumble) {
+            rumble->HSD_PadRumblePauseAll();
+        }
+        for (int pad = 0; pad < 8; pad++) {
+            padSystem->stopMotor(pad);
+        }
+    } else {
+        m_unkEE_40 = true;
+        padSystem->m_flags34.f0 = 0;
+        if (rumble) {
+            rumble->HSD_PadRumbleActiveAll();
+        }
+    }
+    m_errorSuspended = false;
+    if (lbl_8059FFB0 && lbl_8059FFB0->m_isSuspended) {
+        m_errorSuspended = true;
+    }
+    g_gfShutdownManager.update();
+    g_gfArchiveManager->update();
+}
 
 void gfApplication::setPause(int value, int index) {
     m_pauseFlags = (m_pauseFlags & ~(1 << index)) | (value << index);

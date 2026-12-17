@@ -39,7 +39,6 @@ gfArchiveString fn_80014480(const char* path);
 u32 fn_80014ED4(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset);
 u32 fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 u32 fn_8001583C(gfArchive* archive);
-u32 fn_8001588C(gfArchive* archive);
 }
 
 utArchiveManager::utArchiveManager(u32 taskCount) : m_database(nullptr), m_taskCount(taskCount) {
@@ -289,7 +288,7 @@ void utArchiveManager::process() {
     task = static_cast<LoadTask*>(m_cancelList.m_head);
     while (task != nullptr) {
         LoadTask* next = static_cast<LoadTask*>(task->m_next);
-        if (task->m_archive->unk9 == true || fn_8001588C(task->m_archive) == 1) {
+        if (task->m_archive->unk9 == true || task->m_archive->isCanceled() == 1) {
             releaseTask(task);
         }
         task = next;
