@@ -14,10 +14,16 @@ public:
     // HYPOTHESIS: frees the memory of the HOME Menu (the Wi-Fi interface needs it); false while it cannot.
     bool releaseResource();
     void userProc();
+    // Fades the game sound out (state 1-3) and back in (state 4-5) around the HOME Menu (map name).
+    void loadResourceCore();
     bool returnStatus();
 
     // HYPOTHESIS: remaining layout and bitfield meanings are unclassified.
-    u8 unk0[0xAC];
+    u8 unk0[0x9C];
+    s32 unk9C; // HYPOTHESIS: nonzero blocks the HOME Menu (setBan)
+    u32 m_fadeStartTick; // 0xA0 OSGetTick() when the volume fade of loadResourceCore started
+    float m_bgmVolume;   // 0xA4 sndSystem BGM volume saved when the HOME Menu opens
+    float m_seVolume;    // 0xA8 sndSystem SE volume saved when the HOME Menu opens
     u32 unkAC; // HYPOTHESIS: a gfFileIOHandle (only its destructor uses it)
     union {
         struct {
@@ -33,8 +39,14 @@ public:
             u8 unkB1Lo : 4;
             u8 unkB2[2];
         };
+        struct {
+            u32 : 13;
+            u32 m_banFlags : 7; // one bit per reason the HOME Menu is banned (setBan)
+            u32 : 12;
+        } unkB0Ban;
     };
-    u8 unkB4[0x10];
+    s32 unkB4; // HYPOTHESIS: a frame countdown (nonzero blocks the HOME Menu in setBan)
+    u8 unkB8[0xC];
 };
 // TODO size assertion
 

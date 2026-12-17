@@ -1,4 +1,5 @@
 #define FT_MODULE_BUILDER
+#include <em/em_switch_decide_module_impl.h>
 #include <em/term/em_general_term_decide_module_impl.h>
 #include <mt/mt_prng.h>
 #include <so/anim/so_anim_cmd_module_impl.h>
@@ -53,6 +54,25 @@ bool soAnimCmdInterpreter::dispatchCmdIf(const acAnimCmd* cmd) {
     // HYPOTHESIS: the term is the argument list, as transition commands cast the same table.
     soGeneralTerm term(*(soGeneralTerm*)&const_cast<acAnimCmd*>(cmd)->getArgList());
     return decider->checkEstablish(&term, m_moduleAccesser, &resultWord, 0);
+}
+
+// A switch command: its first argument (an int) names the switch kind, and the module's switch decider picks the
+// case from the remaining arguments. No accesser, no arguments or a non-int first argument select case 0.
+s32 soAnimCmdInterpreter::dispatchCmdSwitch(const acAnimCmd* cmd) const {
+    if (m_moduleAccesser == nullptr) {
+        return 0;
+    }
+    if (cmd->getArgNum() <= 0) {
+        return 0;
+    }
+    soArrayContractibleTable<const acCmdArgConv> args = const_cast<acAnimCmd*>(cmd)->getArgList();
+    acCmdArg kindArg = acGetCmdArg(args, 0);
+    if (kindArg.getArgType() != 0) {
+        return 0;
+    }
+    acShiftCmdArg(args);
+    soSwitchDecideModule* decider = static_cast<soSwitchDecideModule*>(m_moduleAccesser->m_enumerationStart->m_switchDecideModule);
+    return decider->decideSwitch(kindArg.getIntData(), &args, m_moduleAccesser);
 }
 
 bool soAnimCmdInterpreter::isBreakInterpret() {

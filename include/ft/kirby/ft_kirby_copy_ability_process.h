@@ -5,10 +5,11 @@
 class soModuleAccesser;
 class soCollisionLog;
 class soCollisionAttackModule;
+class soDamage;
 
 // Primary base of the Yoshi and Wario transactors, verified by their RTTI and the
 // default functions in its vtable. Only the hooks used here are reconstructed;
-// HYPOTHESIS: argument types on the unused unk slots retain the old interface
+// HYPOTHESIS: argument types on the remaining unk slots retain the old interface
 // view until their callers are audited. Do not call those slots through this view.
 class ftKirbyCopyAbilityProcess {
 public:
@@ -26,8 +27,9 @@ public:
     virtual bool unk11(soModuleAccesser* moduleAccesser);
     virtual bool activeArticle(class soArticle* article, soModuleAccesser* moduleAccesser);
     virtual bool shootArticle(class soArticle* article, soModuleAccesser* moduleAccesser);
-    virtual void unk14(soModuleAccesser* moduleAccesser);
-    virtual void unk15(soModuleAccesser* moduleAccesser);
-    virtual bool unk16(soModuleAccesser* moduleAccesser);
-    virtual void unk17(soModuleAccesser* moduleAccesser);
+    // Slots 14-17 are named and typed from ftKirbyCopyAbilityModule's forwarders (they pass these arguments through).
+    virtual void notifyArticleEventEject(int unk1, int unk2, int* unk3, soModuleAccesser* moduleAccesser); // slot 14
+    virtual void notifyEventCollisionAttackFighter(float power, soCollisionLog* log, soModuleAccesser* moduleAccesser); // slot 15
+    virtual bool notifyEventCollisionAttackCheck(u32 flags, soModuleAccesser* moduleAccesser); // slot 16
+    virtual void notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser); // slot 17
 };

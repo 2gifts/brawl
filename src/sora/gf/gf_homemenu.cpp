@@ -14,6 +14,10 @@
 #include <nw4r/snd/snd_RemoteSpeaker.h>
 #include <nw4r/snd/snd_RemoteSpeakerManager.h>
 #include <revolution/MEM/mem_allocator.h>
+#include <gf/gf_pad_system.h>
+#include <nw4r/math/math_arithmetic.h>
+#include <revolution/OS/OSAlarm.h>
+#include <snd/snd_system.h>
 #include <types.h>
 
 extern "C" void HBMStartBlackOut();
@@ -150,7 +154,8 @@ struct gfHomeMenuPathString {
     }
 };
 gfHomeMenuPathString lbl_804953D0 __attribute__((aligned(8))) = lbl_80423380;
-unsigned char lbl_80495418[0xc0] __attribute__((aligned(8))) = { 0 };
+// The speaker alarms of the four remotes (gfHomeMenu constructor and loadResourceCore).
+OSAlarm lbl_80495418[4];
 unsigned char lbl_804954D8[0x8] __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_804954E0[0xf4] __attribute__((aligned(8))) = { 0 };
 unsigned char lbl_804955D4[0x1] __attribute__((aligned(4))) = { 0 };
@@ -351,7 +356,6 @@ extern "C" int fn_8003798C(Self* self) {
 namespace jj_80036C5C {
 
 extern "C" {
-void fn_80036ED0(void* self);
 void fn_8003718C(void* self);
 void fn_80037244(void* self);
 void pause__9sndSystemFb(void* snd, int arg);
@@ -409,7 +413,7 @@ cd4:
             var_r4 = 1;
         }
         lbl_804955D4[0] = (u8)var_r4;
-        fn_80036ED0(arg0);
+        reinterpret_cast<gfHomeMenu*>(arg0)->loadResourceCore();
 
         var_r3 = 0;
         if (((self[0xB1] >> 4) & 1) || *(s32*)(self + 0x9C) != 0) {
@@ -462,6 +466,75 @@ cd4:
         lbl_804955D5[0] = var_r4_4;
     }
 }
+}
+
+// HYPOTHESIS: fsel clamp helpers (the zero and one bounds are loaded as parameters, so these are not written in place).
+static inline float homeMenuAtLeast(float value, float low) {
+    return nw4r::math::FSelect(low - value, low, value);
+}
+
+static inline float homeMenuAtMost(float value, float high) {
+    return nw4r::math::FSelect(high - value, value, high);
+}
+
+// HYPOTHESIS: an inline helper (the same loop is in both directions of the fade): restarts the remote speakers and
+// their alarms.
+static inline void homeMenuSetupSpeakers() {
+    for (int i = 0; i < 4; i++) {
+        nw4r::snd::detail::RemoteSpeakerManager::GetInstance().GetRemoteSpeaker(i).Setup(NULL);
+        OSCreateAlarm(&lbl_80495418[i]);
+        OSSetAlarmUserData(&lbl_80495418[i], (void*)i);
+    }
+}
+
+void gfHomeMenu::loadResourceCore() {
+    sndSystem* snd = g_sndSystem;
+    switch (unk9C) {
+    case 1:
+        m_bgmVolume = snd->m_bgmVolume;
+        m_seVolume = snd->unk70C;
+        snd->startHBMState();
+        homeMenuSetupSpeakers();
+        m_fadeStartTick = OSGetTick();
+        unk9C = 2;
+        break;
+    case 2: {
+        float fade = OS_TICKS_TO_MSEC(OSGetTick() - m_fadeStartTick) / 300.0f;
+        float volume = homeMenuAtLeast(1.0f - fade, 0.0f);
+        sndSystem* sys = g_sndSystem;
+        float bgmVolume = volume * m_bgmVolume;
+        float seVolume = volume * m_seVolume;
+        sys->setBGMVol(true, bgmVolume);
+        sys->setSEVol(true, seVolume);
+        if (volume <= 0.0f) {
+            unk9C = 3;
+        }
+        g_gfPadSystem->stopMotorAllForce();
+        break;
+    }
+    case 3:
+        unk9C = 0;
+        break;
+    case 4:
+        snd->endHBMState();
+        homeMenuSetupSpeakers();
+        m_fadeStartTick = OSGetTick();
+        unk9C = 5;
+        break;
+    case 5: {
+        float fade = OS_TICKS_TO_MSEC(OSGetTick() - m_fadeStartTick) / 300.0f;
+        float volume = homeMenuAtMost(fade, 1.0f);
+        sndSystem* sys = g_sndSystem;
+        float bgmVolume = volume * m_bgmVolume;
+        float seVolume = volume * m_seVolume;
+        sys->setBGMVol(true, bgmVolume);
+        sys->setSEVol(true, seVolume);
+        if (volume >= 1.0f) {
+            unk9C = 0;
+        }
+        break;
+    }
+    }
 }
 
 namespace jj_80037244 {
@@ -989,6 +1062,15 @@ bool gfHomeMenu::releaseResource() {
     if (self->unk98 != 0) {
         gfHeapManager::free(self->unk98);
         self->unk98 = 0;
+    }
+    return true;
+}
+
+// Sets or clears one reason that bans the HOME Menu; returns whether the HOME Menu may open now.
+bool gfHomeMenu::setBan(u32 isBanned, u32 reason) {
+    unkB0Ban.m_banFlags = (unkB0Ban.m_banFlags & ~(1 << reason)) | (isBanned << reason);
+    if (isBanned != 0) {
+        return unkB4 == 0 && !unkB1_10 && unk9C == 0;
     }
     return true;
 }

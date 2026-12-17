@@ -5,6 +5,8 @@
 class soModelModule;
 class newCollision;
 class Vec3f;
+class soModuleAccesser;
+struct soCollisionShieldPartUnit;
 
 class soCollisionUtil {
 public:

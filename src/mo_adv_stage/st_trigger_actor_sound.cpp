@@ -9,74 +9,10 @@
 #include <sr/sr_common.h>
 #include <st/stage.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
+#include <sora_adv_stage/st_trigger_actor_data.h>
 #include <st/st_trigger.h>
 #include <string.h>
 #include <types.h>
-
-// HYPOTHESIS: one sound record of a sound trigger (0x50 bytes): the sound id, whether it follows the camera, its offset
-// and the name of the node the sound is attached to.
-struct stTriggerSoundData {
-    SndID m_sndId;
-    u8 m_unk4;
-    u8 m_unk5;
-    u8 m_followCamera;
-    char _7[9];
-    Vec3f m_offset;
-    char m_nodeName[0x34];
-};
-static_assert(sizeof(stTriggerSoundData) == 0x50, "Class is wrong size!");
-
-// The play state of one sound of the trigger.
-struct stSoundInfo {
-    u8 m_isPlaying;
-    char _1[3];
-    SndID m_sndId;
-    int m_handle;
-    int m_state;
-    float m_timer;
-    Vec3f m_pos;
-
-    stSoundInfo() { }
-};
-static_assert(sizeof(stSoundInfo) == 0x20, "Class is wrong size!");
-
-// HYPOTHESIS: unk8 is initialized by a non-virtual base, before the derived vtable store.
-// BYTES: the class below is a private base of stActTriggerSound: MWCC leaves private bases out of the RTTI base list, and the
-// original's list holds only stTriggerCB and gfCallBack.
-class stActTriggerSoundKind {
-public:
-    u32 unk8;
-
-    stActTriggerSoundKind() : unk8(0xb) { }
-};
-
-// A trigger that starts its sounds one after another and keeps their positions up to date.
-class stActTriggerSound : public stTriggerCB, private stActTriggerSoundKind {
-public:
-    u32 m_count;
-    stSoundInfo* m_infos;
-    stTriggerSoundData* m_data;
-    int m_param;
-    int m_playCount;
-    Ground* m_ground;
-    bool m_active;
-    snd3DGenerator* m_snd;
-
-    stActTriggerSound(stTriggerSoundData* data, int param);
-    virtual ~stActTriggerSound();
-    virtual void userProc();
-    virtual void updateBegin();
-    virtual void updateEnd();
-    void updatePos(int index);
-    int findFreeInfo() {
-        for (u32 i = 0; i < m_count; i++) {
-            if (m_infos[i].m_isPlaying == 0) {
-                return i;
-            }
-        }
-        return -1;
-    }
-};
 
 // The report of the original lost its text in the release build.
 static void srReportLessMastar(const char* format, ...);

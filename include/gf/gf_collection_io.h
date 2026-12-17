@@ -27,6 +27,8 @@ static_assert(sizeof(gfCollectionIO_DSThread) == 0x348, "Class is the wrong size
 
 class gfCIOPermitRebootCallback : public gfReturnStatusCallback {
 public:
+    gfCIOPermitRebootCallback() : m_canReturn(true) { }
+
     bool m_canReturn; // 0x08
 
     virtual bool returnStatus() const;

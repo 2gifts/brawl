@@ -468,7 +468,6 @@ void testBuilder() {
     soInsideEventManageModuleBuilder<ftSonicInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftSonicInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 #include <so/work/so_general_work_simple.h>
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).

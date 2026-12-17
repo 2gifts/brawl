@@ -23,11 +23,8 @@ extern "C" int fn_8004D9E8(GameGlobal* global);
 // MuMsg::endPrint is not in the BrawlHeaders MuMsg.
 // HYPOTHESIS: the original passes a message index (0) to endPrint.
 extern "C" void endPrint__5MuMsgFv(MuMsg* msg, u32 msgIndex);
-// IfSmashAppearTask::initMsg, destroyModel, processDefault and setScript (map names; initMsg needs the private
-// Message of MuMsg, the others are not exact yet)
+// IfSmashAppearTask::initMsg (map name; it needs the private Message of MuMsg)
 extern "C" void fn_800F5084(IfSmashAppearTask* task, void* msgData, IfSmashAppearTask::MsgData* data);
-extern "C" void fn_800F5284(IfSmashAppearTask* task);
-extern "C" void fn_800F5344(IfSmashAppearTask* task);
 
 // The model name of a ResMdl, read as mu_object.cpp does (ResMdlData is opaque in the headers).
 static inline const char* ResMdl_GetName(nw4r::g3d::ResMdl& mdl) {
@@ -85,7 +82,7 @@ IfSmashAppearTask::IfSmashAppearTask(const char* name, gfArchive* archive, bool 
 // MATCH-ONLY: inline, so the subclass destructors expand the base destructor as the original does.
 inline IfSmashAppearTask::~IfSmashAppearTask() {
     if (m_scnGroup != NULL) {
-        fn_800F5284(this);
+        destroyModel();
         m_scnGroup->Destroy();
         m_isInGameGroup = false;
         if (m_sndGroup >= 0) {
@@ -125,6 +122,125 @@ void IfSmashAppearTask::createModel(ModelData* data, s32 count) {
             m_objects[entry->m_object].m_object->changeAnimN(entry->m_nodeName);
             m_objects[entry->m_object].m_object->m_modelAnim->setUpdateRate(0.0f);
         }
+    }
+}
+
+// Destroys the message window and the models of createModel (map name, sora main.dol).
+void IfSmashAppearTask::destroyModel() {
+    if (unkE4 != NULL) {
+        unkE4->Destroy();
+        unkE4 = NULL;
+    }
+    if (m_msg != NULL) {
+        m_msg->detachMuObject(m_objects[0].m_object);
+        delete m_msg;
+        m_msg = NULL;
+    }
+    for (int i = 0; i < 9; i++) {
+        if (m_objects[i].m_object != NULL) {
+            delete m_objects[i].m_object;
+            m_objects[i].m_object = NULL;
+            m_objects[i].m_isInGroup = false;
+        }
+    }
+}
+
+// Runs the conversation state machine (map name, sora main.dol): 1 waits for the voice group, 2 plays the opening
+// animation, 3 starts the next script step, 4 waits for the message and its voice, 5 asks onEndMessage, 6 plays the
+// closing animation and 7 waits for the script time before 8 (done).
+void IfSmashAppearTask::processDefault() {
+    if (m_isRemoved) {
+        return;
+    }
+    bool countFrame = true;
+    bool paused = g_gfApplication->m_pauseState != 0;
+    if (m_scnGroup != NULL) {
+        if (paused) {
+            if (m_isInGameGroup) {
+                nw4r::g3d::ScnGroup* group = g_IfMngr->m_game2DGroup;
+                if (group != NULL) {
+                    group->Remove(m_scnGroup);
+                }
+                m_isInGameGroup = false;
+            }
+        } else if (!m_isInGameGroup) {
+            nw4r::g3d::ScnGroup* group = g_IfMngr->m_game2DGroup;
+            group->Insert(group->sceneItemsCount, m_scnGroup);
+            m_isInGameGroup = true;
+        }
+    }
+    if (paused || g_gfApplication->unkEE_80) {
+        return;
+    }
+    if (m_stepCount > 0 && m_state != 0 && m_state != 8) {
+        unk410 += getRate();
+    }
+    if (unk420 > 0.0f) {
+        unk420 -= getRate();
+        if (unk420 < 0.0f) {
+            unk420 = 0.0f;
+        }
+    }
+    if (m_state == 7 && (m_stepCount <= 0 || unk410 >= unk40C)) {
+        m_state = 8;
+        m_stateFrame = 0;
+    }
+    if (m_state == 1) {
+        bool ready;
+        if (m_sndGroupId == -1) {
+            ready = true;
+        } else {
+            ready = unk420 <= 0.001f;
+        }
+        if (ready) {
+            m_state = 2;
+            m_stateFrame = 0;
+            onOpen();
+        }
+    }
+    if (m_state == 2 && (m_objects[0].m_object->isNodeAnimFinished() || m_objects[0].m_object->getNodeAnimName() == NULL)) {
+        m_state = 3;
+        m_stateFrame = 0;
+        onLoop();
+    }
+    if (m_state == 3) {
+        if (m_stepCount > 0 && unk408 >= -1 && unk408 + 1 < m_stepCount) {
+            if (onBeginMessage()) {
+                unk408++;
+                if (m_steps[unk408].m_msgIndex >= 0) {
+                    setMessage(m_steps[unk408].m_msgIndex, m_steps[unk408].m_face, 0, 0, 0);
+                    if (m_steps[unk408].m_se >= 0) {
+                        m_seHandle = g_sndSystem->playSE((SndID)m_steps[unk408].m_se, -1, 0, 0, m_sndGroupId);
+                    }
+                    m_state = 4;
+                    m_stateFrame = 0;
+                } else {
+                    stop(0);
+                }
+            }
+        } else {
+            stop(0);
+        }
+    }
+    if (m_state == 4 && m_msgIndex >= 0 && m_msg != NULL && !unkF8 && (m_msg->isEndDelayPrint(0) || !m_delayPrint) &&
+        (m_seHandle < 0 || !g_sndSystem->isPlay(m_seHandle)) && --unkFC < 0) {
+        unkFC = 0;
+        unkF8 = 1;
+        m_state = 5;
+        m_stateFrame = 0;
+    }
+    if (m_state == 5 && onEndMessage()) {
+        m_state = 3;
+        m_stateFrame = 0;
+        countFrame = false;
+    }
+    if (m_state == 6 && m_objects[0].m_object->isNodeAnimFinished()) {
+        m_state = 7;
+        m_stateFrame = 0;
+        stop(0);
+    }
+    if (countFrame && m_state != 0 && m_state != 8) {
+        m_stateFrame++;
     }
 }
 
@@ -362,7 +478,7 @@ void IfFoxSmashAppearTask::start(s32 id) {
 }
 
 void IfFoxSmashAppearTask::processDefault() {
-    fn_800F5344(this);
+    IfSmashAppearTask::processDefault();
     if (m_state == 2 && (int)m_objects[0].m_object->m_modelAnim->getFrame() == 0x2C) {
         g_sndSystem->playSE((SndID)0xEA, -1, 0, 0, -1);
     }
@@ -597,7 +713,7 @@ void IfSnakeSmashAppearTask::stop(s32 immediate) {
 }
 
 void IfSnakeSmashAppearTask::processDefault() {
-    fn_800F5344(this);
+    IfSmashAppearTask::processDefault();
     if (m_state == 2) {
         int frame = m_objects[0].m_object->m_modelAnim->getFrame();
         if (frame == 0x66) {

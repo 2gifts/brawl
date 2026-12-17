@@ -10,7 +10,9 @@ public:
     // HYPOTHESIS: anonymous record layout from the 0x64-byte stride and member loads.
     struct {
         u32 unk0;
-        u8 unk4[0x18];
+        u8 unk4[8];
+        u32 unkC; // HYPOTHESIS: the line of the sticker's text in the message data
+        u8 unk10[0xC];
         u32 unk1C;
         u32 unk20;
         u8 unk24[5];

@@ -1,5 +1,7 @@
 #include <ef/ef_effect.h>
 #include <ef/ef_manager.h>
+#include <nw4r/g3d/g3d_scnmdlsmpl.h>
+#include <string.h>
 #include <types.h>
 
 float lbl_805A0100;
@@ -75,6 +77,74 @@ void efEffect::getWorldMatrix(Matrix* out) {
     }
     if (unkD_b5) {
         (*out)(2, 3) *= 0.07f;
+    }
+}
+
+extern "C" unsigned char lbl_8040ABC0[0x18];
+extern "C" unsigned char lbl_8040AC08[0x18];
+// nw4r::g3d::ScnObj::GetMtx (the map name; no declaration in the local headers)
+extern "C" bool GetMtx__Q34nw4r3g3d6ScnObjCFQ44nw4r3g3d6ScnObj13ScnObjMtxTypePQ34nw4r4math5MTX34(const nw4r::g3d::ScnObj* self, int type, Matrix* out);
+
+// BYTES: the release build keeps the evaluation of these checks although their results are not used.
+static inline int isFinite(float f) {
+    int res = 1;
+    u32 i;
+    __memcpy(&i, &f, 4);
+    if ((i >> 23 & 0xFF) == 0xFF)
+        res = 0;
+    return res;
+}
+
+static inline void checkMatrixFinite(Matrix* m) {
+    float* row = &(*m)(0, 0);
+    for (int i = 0; i < 9; i += 3, row += 4) {
+        for (int col = 0; col < 4; col++) {
+            float f = row[col];
+            if ((float)__fabs(f) > 100000000.0f || !isFinite(f)) {
+                return;
+            }
+        }
+    }
+}
+
+// The world matrix of the parent the effect hangs on: the identity without a parent, else the matrix of the model
+// node the effect is attached to (or the parent's own world matrix).
+void efEffect::getParentWorldMatrix(Matrix* out) {
+    bool valid = false;
+    nw4r::g3d::ScnObj* parent = m_parent;
+    if (parent == NULL) {
+        out->setIdentity();
+    } else {
+        bool isSimple = false;
+        if (parent != NULL) {
+            int* typeObj = (int*)lbl_8040ABC0;
+            if (parent->IsDerivedFrom((int*)&typeObj)) {
+                isSimple = true;
+            }
+        }
+        nw4r::g3d::ScnMdlSimple* simple = isSimple ? (nw4r::g3d::ScnMdlSimple*)parent : NULL;
+        if (simple != NULL) {
+            valid = simple->GetScnMtxPos(out, nw4r::g3d::ScnObj::MTX_WORLD, m_nodeIndex);
+        } else {
+            bool isModel = false;
+            parent = m_parent;
+            if (parent != NULL) {
+                int* typeObj = (int*)lbl_8040AC08;
+                if (parent->IsDerivedFrom((int*)&typeObj)) {
+                    isModel = true;
+                }
+            }
+            nw4r::g3d::ScnObj* model = isModel ? parent : NULL;
+            if (model != NULL) {
+                nw4r::g3d::ScnMdlSimple* inner = *reinterpret_cast<nw4r::g3d::ScnMdlSimple**>(reinterpret_cast<u8*>(model) + 0xE8);
+                valid = inner->GetScnMtxPos(out, nw4r::g3d::ScnObj::MTX_WORLD, m_nodeIndex);
+            } else {
+                valid = GetMtx__Q34nw4r3g3d6ScnObjCFQ44nw4r3g3d6ScnObj13ScnObjMtxTypePQ34nw4r4math5MTX34(m_parent, nw4r::g3d::ScnObj::MTX_WORLD, out);
+            }
+        }
+    }
+    if (valid) {
+        checkMatrixFinite(out);
     }
 }
 

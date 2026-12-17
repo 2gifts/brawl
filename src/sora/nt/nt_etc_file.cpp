@@ -7,7 +7,8 @@
 #include <string.h>
 #include <types.h>
 
-extern "C" u32 NETCalcCRC32(const void* data, u32 len);
+extern "C" u32 NETCalcCRC32(const void* data, u32 len);
+
 
 u8 nteSection::getDataType() {
     nteSectionData* data = m_data;
@@ -63,6 +64,60 @@ nteFile::~nteFile() {
             gfHeapManager::free(m_entries[i].m_data);
             m_entries[i].m_data = NULL;
         }
+    }
+}
+
+// HYPOTHESIS: the 8-byte header of a file made by makeFile (getSections_Direct reads the count at offset 4).
+struct nteFileHeader {
+    u32 m_initialCode;
+    u8 m_sectionCount;
+    u8 unk5;
+    u8 unk6;
+    u8 unk7;
+};
+
+// HYPOTHESIS: one entry of the section table after the header (getSectionData_Direct reads offset, size and CRC).
+struct nteFileSectionInfo {
+    u32 m_offset;
+    u32 m_size;
+    u32 m_crc;
+};
+
+// Writes the header, the section table and the sections into buffer (getDataFileSize bytes), then the CRC of each
+// section (map name nteFile::makeFile).
+void nteFile::makeFile(u8* buffer) {
+    nteFileHeader header;
+    header.m_initialCode = srGetAppInitialCode();
+    header.m_sectionCount = m_count;
+    header.unk5 = 0;
+    header.unk6 = 0;
+    header.unk7 = 0;
+    memcpy(buffer, &header, sizeof(header));
+
+    nteFileSectionInfo infos[5];
+    u8* dst = buffer + sizeof(nteFileHeader);
+    u32 offset = m_count * sizeof(nteFileSectionInfo) + sizeof(nteFileHeader);
+    for (int i = 0; i < (int)m_count; i++) {
+        infos[i].m_offset = offset;
+        u32 size = m_entries[i].m_dataSize + sizeof(nteSectionData);
+        infos[i].m_size = size;
+        offset += size;
+        infos[i].m_crc = 0;
+    }
+    memcpy(dst, infos, m_count * sizeof(nteFileSectionInfo));
+    dst += m_count * sizeof(nteFileSectionInfo);
+    for (int i = 0; i < (int)m_count; i++) {
+        memcpy(dst, m_entries[i].m_header, sizeof(nteSectionData));
+        u32 size = m_entries[i].m_dataSize;
+        dst += sizeof(nteSectionData);
+        memcpy(dst, m_entries[i].m_data, size);
+        dst += size;
+    }
+
+    for (int i = 0; i < (int)m_count; i++) {
+        nteFileSectionInfo* info =
+            reinterpret_cast<nteFileSectionInfo*>(buffer + sizeof(nteFileHeader) + i * sizeof(nteFileSectionInfo));
+        info->m_crc = NETCalcCRC32(buffer + info->m_offset, info->m_size);
     }
 }
 
@@ -269,7 +324,8 @@ void nteFileDataReplay::setData(void* data, u32 size) {
         memcpy(unkC + 0x34, data, size);
     }
 }
-
+
+
 
 // TODO: clean up, give variables real names
 extern "C" u32 fn_80153810(void* self) {

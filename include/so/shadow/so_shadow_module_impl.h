@@ -51,12 +51,15 @@ public:
     virtual void setIgnoreMode(int);
     virtual bool isDispProjection();
 
-    // statusEventObserver
-    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
-
+    // BYTES: the primary vtable lists the observer overrides in this order (isObserv, notifyEventAnimCmd,
+    // notifyEventChangeStatus, notifyEventDestructInstance), which is what the animation command handler's own
+    // isObserv call indexes.
     // animCmdEventObserver
     virtual bool isObserv(char unk1);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
+
+    // statusEventObserver
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
 
     // modelEventObserver
     virtual void notifyEventDestructInstance(soModuleAccesser* moduleAccesser);

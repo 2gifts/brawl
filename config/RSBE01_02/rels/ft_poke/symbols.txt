@@ -545,9 +545,9 @@ __dt__70wnModuleAccesserBuilder<43wnPokeLizardonRockModuleAccesserBuildConfig>Fv
 __dt__74wnAnimCmdModuleSubBuilder<45wnPokeLizardonRockAnimCmdModuleSubBuildConfig>Fv = .text:0x0000F748; // type:function size:0x90
 __dt__75soAnimCmdControlUnitBuilderUniq<40soAnimCmdControlUnitBuildConfigUniq<4,1>>Fv = .text:0x0000F7D8; // type:function size:0x6C
 __dt__133soArraySelectHolder<1,44soArrayVector<25acCmdInterpreterStackData,1>,61soSingletonHolder<40soArrayNull<25acCmdInterpreterStackData>>>Fv = .text:0x0000F844; // type:function size:0x5C
-fn_116_F8A0 = .text:0x0000F8A0; // type:function size:0x8C
-fn_116_F92C = .text:0x0000F92C; // type:function size:0x8C
-fn_116_F9B8 = .text:0x0000F9B8; // type:function size:0x8C
+__dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<3,2,5,0,0,1,0,2>>Fv = .text:0x0000F8A0; // type:function size:0x8C
+__dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<2,2,5,0,0,1,0,2>>Fv = .text:0x0000F92C; // type:function size:0x8C
+__dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<1,2,5,0,0,1,0,2>>Fv = .text:0x0000F9B8; // type:function size:0x8C
 __dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<0,1,5,0,0,0,0,3>>Fv = .text:0x0000FA44; // type:function size:0x8C
 __dt__133soArraySelectHolder<1,44soArrayVector<25acCmdInterpreterStackData,3>,61soSingletonHolder<40soArrayNull<25acCmdInterpreterStackData>>>Fv = .text:0x0000FAD0; // type:function size:0x5C
 __dt__70soModuleAccesserBuilder<43wnPokeLizardonRockModuleAccesserBuildConfig>Fv = .text:0x0000FB2C; // type:function size:0x18C
@@ -719,9 +719,9 @@ __ct__23wnPokeLizardonRockStoneFlRC18wnArticleBuildInfoPC27wnPokeLizardonRockSto
 __dt__67wnWeaponBuilder<48wnPokeLizardonRockStoneModuleAccesserBuildConfig>Fv = .text:0x00012D84; // type:function size:0x88
 __dt__75wnModuleAccesserBuilder<48wnPokeLizardonRockStoneModuleAccesserBuildConfig>Fv = .text:0x00012E0C; // type:function size:0x70
 __dt__73wnAnimCmdModuleSubBuilder<44wnPokeLizardonRockStoneAnimCmdSubBuildConfig>Fv = .text:0x00012E7C; // type:function size:0x90
-fn_116_12F0C = .text:0x00012F0C; // type:function size:0x8C
-fn_116_12F98 = .text:0x00012F98; // type:function size:0x8C
-fn_116_13024 = .text:0x00013024; // type:function size:0x8C
+__dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<3,2,2,0,0,1,0,2>>Fv = .text:0x00012F0C; // type:function size:0x8C
+__dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<2,2,2,0,0,1,0,2>>Fv = .text:0x00012F98; // type:function size:0x8C
+__dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<1,2,2,0,0,1,0,2>>Fv = .text:0x00013024; // type:function size:0x8C
 __dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<0,1,2,0,0,0,0,0>>Fv = .text:0x000130B0; // type:function size:0x80
 __dt__75soModuleAccesserBuilder<48wnPokeLizardonRockStoneModuleAccesserBuildConfig>Fv = .text:0x00013130; // type:function size:0x180
 __dt__55soGeneralWorkBuilder<31soGeneralWorkBuildConfig<9,7,1>>Fv = .text:0x000132B0; // type:function size:0x60
@@ -1011,7 +1011,7 @@ __dt__70wnWeaponBuilder<51wnPokeFushigisouLeafCutterModuleAccesserBuildConfig>Fv
 __dt__78wnModuleAccesserBuilder<51wnPokeFushigisouLeafCutterModuleAccesserBuildConfig>Fv = .text:0x00022DA0; // type:function size:0x70
 __dt__76wnAnimCmdModuleSubBuilder<47wnPokeFushigisouLeafCutterAnimCmdSubBuildConfig>Fv = .text:0x00022E10; // type:function size:0x90
 __dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<0,1,2,0,0,0,0,1>>Fv = .text:0x00022EA0; // type:function size:0x8C
-fn_116_22F2C = .text:0x00022F2C; // type:function size:0x180
+__dt__78soModuleAccesserBuilder<51wnPokeFushigisouLeafCutterModuleAccesserBuildConfig>Fv = .text:0x00022F2C; // type:function size:0x180
 __dt__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<10,10,1>>Fv = .text:0x000230AC; // type:function size:0x60
 fn_116_2310C = .text:0x0002310C; // type:function size:0x84
 __dt__123soArraySelectHolder<1,39soArrayVector<P19soStatusUniqProcess,2>,56soSingletonHolder<35soArrayNull<P19soStatusUniqProcess>>>Fv = .text:0x00023190; // type:function size:0x5C

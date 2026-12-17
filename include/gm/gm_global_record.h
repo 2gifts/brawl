@@ -635,10 +635,23 @@ struct gmAdvData {
     float m_unk2A8;              // 0x2A8
     u16 m_mapFlags;              // 0x2AC: the parts of the map that are shown
     char _2AE[6];
-    u8 unk2B4;                   // 0x2B4
-    u8 unk2B5;
-    char _2B6[3];
-    u8 unk2B9[0x27];             // 0x2B9
+    // HYPOTHESIS: the list of fighters the adventure lets the second player take turns with (stAdventure2::
+    // startFighterEvent copies the whole block, then picks m_kinds[m_index] and advances m_index).
+    struct CharList {
+        u8 m_num;          // 0x0
+        u8 m_index;        // 0x1
+        char _2[3];
+        u8 m_kinds[0x27];  // 0x5
+    };
+    union {
+        struct {
+            u8 unk2B4;                   // 0x2B4
+            u8 unk2B5;
+            char _2B6[3];
+            u8 unk2B9[0x27];             // 0x2B9
+        };
+        CharList m_charList;             // 0x2B4
+    };
     Slot m_slots[99];            // 0x2E0
     union {
         char _5F8[2];
@@ -658,7 +671,7 @@ struct gmAdvData {
     union {
         char _605[7];
         struct {
-            char _605b;
+            u8 unk605;
             u8 unk606_7 : 1;
             u8 unk606_6 : 1;
             u8 unk606_5 : 1;
@@ -677,22 +690,49 @@ struct gmAdvData {
     };
     u32 unk60C;                  // 0x60C
 #ifdef ST_ADVENTURE2_IMPL
-    char _610[0x8];
+    union {
+        char _610[0x8];
+        struct {
+            u32 m_playFrames;      // 0x610 HYPOTHESIS: frames of this play session (adAutoSave::init adds to it; saved as m_advTimeCount)
+            u32 m_playFramesTotal; // 0x614 HYPOTHESIS: the same count with the time between the two stamps (saved as m_advTimeTotal)
+        };
+    };
     u32 unk618;                  // 0x618
 #else
-    char _610[0xC];
+    union {
+        char _610[0xC];
+        struct {
+            u32 m_playFrames;      // 0x610 HYPOTHESIS: frames of this play session (adAutoSave::init adds to it; saved as m_advTimeCount)
+            u32 m_playFramesTotal; // 0x614 HYPOTHESIS: the same count with the time between the two stamps (saved as m_advTimeTotal)
+            u32 _618;
+        };
+    };
 #endif
     u32 unk61C;                  // 0x61C
     int m_itemGenKind;           // 0x620: the item generator sheet of the stage
     s32 unk624;
     u32 unk628;
     u32 unk62C;
-    char _630[0x20];
+    char m_nextStartPosNodeName[0x20]; // 0x630 HYPOTHESIS: copied by stAdventure2::changeStep from the jump record
     u32 m_globalFlags[0x20];     // 0x650
-    char _6D0[0x41C8];
+    union {
+        char _6D0[0x41C8];
+        // HYPOTHESIS: one bit per adventure step (adventureStaticData index), set once the step was cleared
+        // (adKeepManager::setMapPointClearPercent counts them).
+        s8 m_stepClearBits[0x21]; // 0x6D0
+    };
     u32 unk4898[24];             // 0x4898: four words, then ten pairs (GameGlobal's constructor)
     u32 unk48F8;                 // 0x48F8
-    char _48FC[0x14];
+    union {
+        char _48FC[0x14];
+        struct {
+            u32 _48FC_pad;
+            u32 m_playTicksHi;      // 0x4900 HYPOTHESIS: 64-bit tick counters, high word first (adAutoSave::init)
+            u32 m_playTicksLo;      // 0x4904
+            u32 m_totalTicksHi;     // 0x4908
+            u32 m_totalTicksLo;     // 0x490C
+        };
+    };
     u32 unk4910;                 // 0x4910 (the saved data ends here)
     bool m_isNanaDead[2];        // 0x4914: per player
     u8 unk4916;                  // 0x4916: subtracted from the difficulty level
@@ -704,6 +744,14 @@ struct gmAdvData {
     Flags m_flags;               // 0x4924
     char _4925[3];
     PadInfo m_padInfo[2];        // 0x4928
-    char _4938[0x20];
+    union {
+        char _4938[0x20];
+        struct {
+            u32 m_playStampHi;      // 0x4938 HYPOTHESIS: OSGetTime stamps of the last update (high word first)
+            u32 m_playStampLo;      // 0x493C
+            u32 m_totalStampHi;     // 0x4940
+            u32 m_totalStampLo;     // 0x4944
+        };
+    };
 };
 static_assert(sizeof(gmAdvData) == 0x4958, "Class is wrong size!");

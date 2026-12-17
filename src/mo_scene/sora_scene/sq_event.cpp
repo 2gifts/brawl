@@ -476,3 +476,104 @@ void setupData(u8* data, u32 size) {
     }
 }
 }
+
+#include <gm/gm_global_corps.h>
+#include <sq/sq_lib.h>
+#include <mu/menu.h>
+
+extern "C" int lbl_1_bss_1A60;
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int kind);
+
+// sqEvent::setupFighterColor (sora_scene.map): moves the players' colors off the ones the event fighters use, recolors
+// the corps fighters the same way, and gives every player without a start point the first free one.
+extern "C" void fn_1_33C08(void* self) {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    // BYTES: the whole byte at 0x08 of the melee init data (play mode bit and event id) is compared with 20.
+    if (reinterpret_cast<u8*>(&melee->m_meleeInitData)[8] != 20) {
+        for (int i = lbl_1_bss_1A60; i < 4; i++) {
+            if (melee->m_playersInitData[i].m_state == 1) {
+                // BYTES: the color numbers are read as unsigned bytes here (lbz without extsb).
+                int color = sqGetPatchInfoColor(static_cast<gmCharacterKind>(melee->m_playersInitData[i].m_characterKind),
+                                                static_cast<u8>(melee->m_playersInitData[i].m_colorNo), i);
+                if (color != static_cast<u8>(melee->m_playersInitData[i].m_colorNo)) {
+                    melee->m_playersInitData[i].m_colorNo = color;
+                    int selKind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(melee->m_playersInitData[i].m_characterKind);
+                    melee->m_playersInitData[i].m_colorFileNo =
+                        selKind == 0x28 ? 0 : muMenu::getFighterColorFileNo(selKind, color);
+                }
+            }
+        }
+    }
+    if (melee->m_meleeInitData.m_corpsKind == 4) {
+        gmGlobalCorps* corps = g_GameGlobal->m_corps;
+        gmPlayerCorpsInitData* fighter = corps->m_playersInitData;
+        for (int i = 0; i < corps->m_numFightersToBeat; fighter++, i++) {
+            fighter->m_costumeId = sqGetPatchInfoColor(static_cast<gmCharacterKind>(fighter->m_characterKind), fighter->m_costumeId, -1);
+        }
+    }
+    int i;
+    u32 usedPoints = 0;
+    for (i = lbl_1_bss_1A60; i < 4; i++) {
+        s8 point = melee->m_playersInitData[i].m_startPointIdx;
+        if (point >= 0) {
+            usedPoints |= 1 << point;
+        }
+    }
+    for (i = lbl_1_bss_1A60; i < 4; i++) {
+        if (melee->m_playersInitData[i].m_startPointIdx < 0) {
+            for (int point = 0; point < 4; point++) {
+                u32 bit = 1 << point;
+                if (!(usedPoints & bit)) {
+                    melee->m_playersInitData[i].m_startPointIdx = point;
+                    usedPoints |= bit;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+#include <gm/gm_result_info.h>
+#include <gm/gm_set_rule.h>
+
+// sq_event.cpp's setupChallenger (sora_scene.map): in a two-player event the challenger is the player with the best
+// rank; on a tie the second rank byte decides. The chosen player's init data becomes the challenger's.
+extern "C" void fn_1_33EDC() {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    gmResultInfo* result = g_GameGlobal->m_resultInfo;
+    int challenger = 0;
+    if (lbl_1_bss_1A60 == 2) {
+        int bestRank = -1;
+        int bestSecond = -1;
+        challenger = -1;
+        for (int i = 0; i < 2; i++) {
+            if (melee->m_playersInitData[i].m_state == 0) {
+                if (bestRank == -1 || bestRank > result->m_playersResultInfo[i].m_rank) {
+                    bestRank = result->m_playersResultInfo[i].m_rank;
+                }
+                // HYPOTHESIS: the second value is compared against the rank, not against itself (the compare reuses
+                // the rank byte).
+                if (bestSecond == -1 || bestSecond > result->m_playersResultInfo[i].m_rank) {
+                    bestSecond = result->m_playersResultInfo[i].m_unkF;
+                }
+            }
+        }
+        int tied = 0;
+        for (int i = 0; i < 4; i++) {
+            if (melee->m_playersInitData[i].m_state == 0 && bestRank == result->m_playersResultInfo[i].m_rank) {
+                challenger = i;
+                tied++;
+            }
+        }
+        if (tied >= 2) {
+            for (int i = 0; i < 4; i++) {
+                if (melee->m_playersInitData[i].m_state == 0 && bestSecond == result->m_playersResultInfo[i].m_unkF) {
+                    challenger = i;
+                    break;
+                }
+            }
+        }
+    }
+    *g_GameGlobal->unkC = melee->m_playersInitData[challenger];
+    g_GameGlobal->m_setRule->m_ctrlNamePlayerNo = melee->m_playersInitData[challenger].m_controllerNo - 1;
+}

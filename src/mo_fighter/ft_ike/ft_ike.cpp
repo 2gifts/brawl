@@ -26,6 +26,7 @@
 #include <it/it_gen_archive.h>
 #include <so/so_external_value_accesser.h>
 #include <ft/ft_external_value_accesser.h>
+#include <st/stage.h>
 
 soLinkEventIkeFinal::soLinkEventIkeFinal(int eventKind, int unk8)
     : soLinkEventArgs(eventKind), unk8(unk8), unkC(-1), unk10(0), unk14(0.0f) {
@@ -493,6 +494,35 @@ void ftIke::setFinalTargetPosBaseWork(soModuleAccesser* moduleAccesser, const Ve
 Vec3f ftIke::getFinalTargetPosBaseWork(soModuleAccesser* moduleAccesser) {
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
     return Vec3f(work.getFloat(0x2100000c), work.getFloat(0x2100000d), work.getFloat(0x2100000e));
+}
+
+// HYPOTHESIS: Ike's final smash target base is the stage's cut-in (kirifuda) position nearest to the fighter on the stages
+// that have two of them (indexes 3 and 4), else the stage's cut-in position 1. The height is always that of position 1.
+Vec3f ftIke::getFinalTargetPosBase(soModuleAccesser* moduleAccesser) {
+    Vec3f fighterPos = moduleAccesser->getModelModule().getNodeGlobalPosition(0, false);
+    Vec3f result;
+    if (g_Stage->m_stageKind == 0x33 || g_Stage->m_stageKind == 0x23 || g_Stage->m_stageKind == 0x2a) {
+        Vec3f posA;
+        Vec3f posB;
+        g_Stage->getKirifudaPos(&posA, 3);
+        g_Stage->getKirifudaPos(&posB, 4);
+        Vec3f diffA;
+        posA.sub(&fighterPos, &diffA);
+        float distA = diffA.length();
+        Vec3f diffB;
+        posB.sub(&fighterPos, &diffB);
+        float distB = diffB.length();
+        if (distA < distB) {
+            result = posA;
+        } else {
+            result = posB;
+        }
+        g_Stage->getKirifudaPos(&posA, 1);
+        result.m_y = posA.m_y;
+    } else {
+        g_Stage->getKirifudaPos(&result, 1);
+    }
+    return result;
 }
 
 bool ftIke::notifyEventCollisionSearchCheck() {

@@ -591,6 +591,23 @@ extern "C" void fn_27_275FEC(Vec3f* dst, const Vec3f* src) {
 }
 }
 
+extern "C" const float lbl_27_rodata_4524;
+
+void grMadein::createAttackPointNormal(soCollisionAttackData* attackData) {
+    typedef soCollisionAttackData Data;
+    AttackInfo* info = m_attackInfo;
+    int power = m_attackPower;
+    setAttackGimmickDetails(attackData, info->m_size, lbl_27_rodata_4524, lbl_27_rodata_4524,
+                            lbl_27_rodata_4524, power, &info->m_offsetPos, 361, 100, 0, 70, 0,
+                            soCollision::CATEGORY_MASK_ALL, soCollision::SITUATION_MASK_ALL, false,
+                            soCollision::PART_MASK_ALL, Data::Attribute_Normal, Data::Sound_Level_Small,
+                            Data::Sound_Attribute_None, false, false, false, true, false, false, 0, 60, false, false,
+                            false, Data::Lr_Check_Pos, false, false, false, false, false, Data::Region_None, true);
+    attackData->m_reactionEffect = 50;
+    attackData->m_reactionFix = 0;
+    attackData->m_reactionAdd = 70;
+}
+
 // TODO: clean up, give variables real names
 namespace jj_278720 {
 extern "C" void* memset(void*, int, unsigned long);

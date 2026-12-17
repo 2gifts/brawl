@@ -8,6 +8,7 @@
 #include <ml/ml_ft_event.h>
 #include <nt/nt_etc_upload_eval.h>
 #include <revolution/OS/OSError.h>
+#include <sr/sr_common.h>
 #include <so/damage/so_damage.h>
 #include <st/operator/st_operator_info.h>
 #include <st/operator/st_operator_rule.h>
@@ -210,6 +211,14 @@ void mlFtEvent::notifyEventSuicide(int entryId) {
         return;
     }
     g_Stage->endAppear();
+}
+
+mlFtEvent* mlFtEvent::create() {
+    return new (Heaps::StageInstance) mlFtEvent();
+}
+
+mlFtEventResult* mlFtEventResult::create() {
+    return new (Heaps::StageInstance) mlFtEventResult();
 }
 
 bool mlFtEvent::isInfoManager() {

@@ -14,6 +14,7 @@ class soModuleAccesser;
 class soCollisionLog;
 class soCollisionAttackModule;
 class soStatusData;
+class soDamage;
 class soEventUnit;
 
 // The article units of the dynamic article mediator (the code is in sora_melee: so_article_dynamic_unit.o).
@@ -53,12 +54,11 @@ static_assert(sizeof(soArticleDynamicGroup) == 8, "soArticleDynamicGroup is the 
 // Hands the copy ability's articles out (so_article_dynamic_mediator.o).
 // HYPOTHESIS: the virtual order is fitted to the slots the copy ability module calls (slot 6 deactivate, slot 11
 // setAutoRecycle); the others are only placed.
-class soArticleActivateTransactor;
-class soArticleOperateTransactor;
+class soArticleTransactor;
 class wnArticleList;
 class soArticleDynamicMediator {
 public:
-    soArticleDynamicMediator(soArrayVector<soArticleDynamicGroup, 7>* groups);
+    soArticleDynamicMediator(soArrayVectorAbstract<soArticleDynamicGroup>* groups);
     virtual ~soArticleDynamicMediator();
     virtual void unk1();
     virtual void unk2();
@@ -77,18 +77,22 @@ public:
     void disposeGroup(int groupId);
     wnArticleList* getArticleArray(int groupId, int articleId);
     bool hasGroup(int groupId);
-    void setActivateTransactor(soArticleActivateTransactor& transactor);
-    void setOperateTransactor(soArticleOperateTransactor& transactor);
+    void setActivateTransactor(soArticleTransactor* transactor);
+    void setOperateTransactor(soArticleTransactor* transactor);
     int getArrayNum();
     int getGroupId(int index);
 };
 
+// HYPOTHESIS: the common base of the two interfaces; the mediator's setters take it (setActivateTransactor and
+// setOperateTransactor are both named with a soArticleTransactor pointer).
+class soArticleTransactor { };
+
 // The two interfaces the copy ability module implements for the mediator.
-class soArticleActivateTransactor {
+class soArticleActivateTransactor : public soArticleTransactor {
 public:
     virtual bool activeArticle(soArticle* article, soModuleAccesser* moduleAccesser);
 };
-class soArticleOperateTransactor {
+class soArticleOperateTransactor : public soArticleTransactor {
 public:
     virtual bool shootArticle(soArticle* article, soModuleAccesser* moduleAccesser);
     virtual void unk1();
@@ -143,7 +147,12 @@ public:
     virtual bool shootArticle(soArticle* article, soModuleAccesser* moduleAccesser);
     void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind);
     void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    void notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+    void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY);
     bool notifyEventCollisionShieldCheck();
+    void notifyArticleEventEject(int unk1, int unk2, int* unk3);
+    bool notifyEventCollisionAttackCheck(u32 flags);
+    void notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser);
     void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     bool notifyEventCollisionSearchCheck();
     void processUpdate();

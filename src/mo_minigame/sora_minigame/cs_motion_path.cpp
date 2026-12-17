@@ -12,21 +12,18 @@ nw4r::g3d::ScnMdl* ScnMdl_Construct(MEMAllocator* allocator, u32* size, nw4r::g3
                                     void (*callback)());
 extern "C" void fn_801B0A28();
 
-class csElementInterface {
+// The coin shooter element base (sora_minigame cs_element.cpp, linked): it has no base class (the original's
+// csMotionPath RTTI lists csElement without one).
+class csElement {
 public:
-    virtual ~csElementInterface() { }
-};
-
-class csElement : public csElementInterface {
-public:
-    u8 m_isActive; // 0x04
-
     csElement();
     csElement(int group);
     virtual ~csElement();
     virtual void beginOperation() = 0;
     virtual void afterOperation() = 0;
     virtual void debugDraw() = 0;
+
+    u8 m_isActive; // 0x04 (the vtable pointer comes first because the virtuals are declared before the member)
 };
 
 struct hkContactPointAddedEvent;
@@ -200,6 +197,32 @@ void csMotionPath::setFrameModelAnim() {
     setTRS();
 }
 
+// HYPOTHESIS: an inline radian-to-degree conversion with 180/pi rounded from double precision (0x42652EE1); mt_trig.h's
+// mtConvRadToDeg rounds through the float M_PI (0x42652EE0), which other units (em_weapon_util) carry instead.
+static inline float radToDeg(float rad) {
+    return rad * 57.29578f;
+}
+
+void csMotionPath::setTRS() {
+    nw4r::g3d::ScnMdl* model = m_sceneModels[0];
+    if (model) {
+        Matrix matrix(true);
+        if (model->GetScnMtxPos(&matrix, nw4r::g3d::ScnObj::MTX_WORLD, m_nodeIndex + 1)) {
+            Vec3f position = matrix.getTranslation();
+            Vec3f rotation;
+            Vec3f scale;
+            matrix.getRotate(&rotation);
+            getScalingFactor(&matrix, &scale);
+            rotation.m_x = radToDeg(rotation.m_x);
+            rotation.m_y = radToDeg(rotation.m_y);
+            rotation.m_z = radToDeg(rotation.m_z);
+            m_pos = position;
+            m_rot = rotation;
+            m_scale = scale;
+        }
+    }
+}
+
 bool csMotionPath::isMoveEnd() {
     return false;
 }
@@ -240,22 +263,6 @@ void csMotionPath::applyDestroy() {
     }
 }
 
-void csMotionPath::createAttachMotionPath() {
-    m_frameCount = m_modelAnims[0]->getFrameCount();
-    startMove();
-}
-
-void csMotionPath::clearFrame() {
-    m_state = 0;
-    m_frame = 0.0f;
-    m_frameSpeed = 0.0f;
-    setFrameModelAnim();
-}
-
-int csMotionPath::getModelCount() {
-    return 1;
-}
-
 void csMotionPath::loadPathData(nw4r::g3d::ResFileData* resFileData, int index) {
     nw4r::g3d::ScnMdl* scnMdl;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
@@ -277,4 +284,20 @@ void csMotionPath::loadPathData(nw4r::g3d::ResFileData* resFileData, int index) 
     gfModelAnimation::bind(scnMdl, modelAnim);
     m_sceneModels[0] = scnMdl;
     m_modelAnims[0] = modelAnim;
+}
+
+void csMotionPath::createAttachMotionPath() {
+    m_frameCount = m_modelAnims[0]->getFrameCount();
+    startMove();
+}
+
+void csMotionPath::clearFrame() {
+    m_state = 0;
+    m_frame = 0.0f;
+    m_frameSpeed = 0.0f;
+    setFrameModelAnim();
+}
+
+int csMotionPath::getModelCount() {
+    return 1;
 }

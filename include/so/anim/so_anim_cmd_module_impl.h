@@ -218,7 +218,11 @@ public:
     virtual void getCmdAddressPack(soArray<soAnimCmdAddressPackConv>* outArr, s32 index, const soAttributeFlag& attr); // 0x44
     virtual void setAddressPackList(s32 id, soAnimCmdAddressPackArraySeparate* list); // 0x48
     virtual u32 getInterpreterNum(); // 0x4C
+#ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
+    virtual ~soAnimCmdModule(); // 0x50: the carved unit owns the out-of-line (weak) copy
+#else
     virtual ~soAnimCmdModule() { } // 0x50
+#endif
 #ifdef SO_ANIM_CMD_MODULE_IMPL_CARVED
     virtual void activate(soModuleAccesser* moduleAccesser) = 0;
     virtual void deactivate(soModuleAccesser* moduleAccesser) = 0;

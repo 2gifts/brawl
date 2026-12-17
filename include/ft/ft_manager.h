@@ -415,6 +415,7 @@ public:
     bool isReadySlot(int slotIndex) const;
     bool isReadyRemoveSlot(int slotIndex) const;
     bool removeSlot(int slotIndex);
+    void removeEntry(u32 entryId, u32 removeSlotToo);
 
     inline bool hasHitPoint(int entryId) {
         return getOwner(entryId)->getHitPointMax() != 0;

@@ -13,7 +13,7 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 
-extern "C" void fn_27_136F78(Fighter* fighter);
+extern "C" void dropDragoonAll__7FighterFv(Fighter* fighter);
 extern "C" u32 fn_27_111F4C(ftOwner* owner);
 extern "C" void fn_27_112E54(ftOwner* owner, bool on);
 
@@ -66,7 +66,7 @@ void ftStatusUniqProcessRebirth::execFixPos(soModuleAccesser* moduleAccesser) {
             int frame = moduleAccesser->getWorkManageModule().getInt(0x20000000);
             int length = moduleAccesser->getWorkManageModule().getInt(0x20000001);
             if (frame > length / 2) {
-                fn_27_136F78(&dynamic_cast<Fighter&>(*moduleAccesser->m_stageObject));
+                dropDragoonAll__7FighterFv(&dynamic_cast<Fighter&>(*moduleAccesser->m_stageObject));
                 moduleAccesser->getWorkManageModule().onFlag(0x22000012);
             }
         }

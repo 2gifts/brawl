@@ -67,9 +67,9 @@ static inline bool segmentsDiffer(const clSegment2D& a, const clSegment2D& b) {
 // Adds the line works of the collision's lines that the query box meets: the line must be allowed by the category mask,
 // not carry an excluded attribute, be at least a minimum long and the box must touch the area it swept this frame.
 bool grCollCollection::addSegment(grCollision* collision) {
-    u16 categoryBits = m_unk12 << 4;
-    u32 jointLen = collision->m_jointLen;
     u32 jointLineId = 0;
+    u32 jointLen = collision->m_jointLen;
+    u16 categoryBits = m_unk12 << 4;
     for (u32 i = 0; i < jointLen; i++, jointLineId += 0x10000) {
         grCollisionJoint* joint = getJoint__11grCollisionFUl(collision, i);
         if (joint->m_0x54_6 && joint->m_0x54_4) {
@@ -92,11 +92,10 @@ bool grCollCollection::addSegment(grCollision* collision) {
                                 hit = m_aabb.checkIntersect(segment.m_segment);
                             } else {
                                 clAABBox2D sweep;
-                                Vec2f traceHi;
-                                Vec2f traceLo;
+                                clAABBox2D traceBox;
                                 segmentBounds(&segment.m_segment, (Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3);
-                                segmentBounds(&trace, &traceLo, &traceHi);
-                                mergeBounds((Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3, &traceLo, &traceHi);
+                                segmentBounds(&trace, (Vec2f*)&traceBox, (Vec2f*)&traceBox.m_unk3);
+                                mergeBounds((Vec2f*)&sweep, (Vec2f*)&sweep.m_unk3, (Vec2f*)&traceBox, (Vec2f*)&traceBox.m_unk3);
                                 if (m_aabb.checkIntersect1(sweep)) {
                                     hit = true;
                                 }

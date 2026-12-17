@@ -152,3 +152,44 @@ extern "C" void fn_27_B1D18(float *p1, const float *p2)
 }
 }
 
+// Sets the camera range from a global rectangle: the sides become distances from the owner's position (less the
+// scaled range offset), in the owner's unscaled units; facing left mirrors the horizontal sides.
+void soCameraSubject::setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser) {
+    Vec3f pos = moduleAccesser->getPostureModule().getPos();
+    float lr = moduleAccesser->getPostureModule().getLr();
+    float scale = moduleAccesser->getPostureModule().getScale();
+    if (scale <= 0.0f) {
+        return;
+    }
+    float offsetX = m_offset.m_x * scale;
+    float offsetY = m_offset.m_y;
+    float up = range->m_up;
+    float down = range->m_down;
+    float left = (range->m_right - pos.m_x - offsetX) / scale;
+    m_range.m_range.m_left = left;
+    float right = (range->m_left - pos.m_x - offsetX) / scale;
+    m_range.m_range.m_right = right;
+    m_range.m_range.m_up = (up - pos.m_y - scale * (offsetY + m_rangeData->unk0)) / scale;
+    m_range.m_range.m_down = (down - pos.m_y - scale * (offsetY + m_rangeData->unk0)) / scale;
+    if (lr < 0.0f) {
+        m_range.m_range.m_right = -left;
+        m_range.m_range.m_left = -right;
+    }
+}
+
+// Moves the range offset so that the range is centred on the centre of a global rectangle.
+void soCameraSubject::setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser) {
+    Vec3f prevOffset = m_offset;
+    float scale = moduleAccesser->getPostureModule().getScale();
+    if (scale <= 0.0f) {
+        return;
+    }
+    Vec3f pos = moduleAccesser->getPostureModule().getPos();
+    float centerX = (range->m_right + range->m_left) * 0.5f;
+    float centerY = (range->m_up + range->m_down) * 0.5f;
+    m_offset.m_x = (centerX - pos.m_x) / scale;
+    m_offset.m_y = (centerY - pos.m_y - m_rangeData->unk0 * scale) / scale;
+    // MATCH-ONLY: the original adds the previous offset to the new one with a paired-single add and stores the sum to a
+    // stack slot nothing reads; without this line the function is 14 instructions shorter.
+    Vec3f sum = m_offset + prevOffset;
+}

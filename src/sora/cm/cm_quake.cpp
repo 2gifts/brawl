@@ -1,4 +1,6 @@
 #include <sr/sr_common.h>
+#define NW4R_G3D_CHR_ANM_RESULT_FIELDS
+#include <nw4r/g3d/g3d_calcworld.h>
 #include <cm/cm_quake.h>
 #include <gf/gf_heap_manager.h>
 #include <nw4r/g3d/g3d_resfile.h>
@@ -100,6 +102,63 @@ void cmQuake::reqQuake(Amplitude amplitude, Vec3f* offset) {
             float z = offset->m_z;
             unk2C[index].unk4 = y;
             unk2C[index].unk8 = z;
+        }
+    }
+}
+
+// cmQuake's per-frame update (no name in the map; src/sora/cm/cm_camera_controller.cpp calls it by this stand-in name):
+// moves the requests of this frame to the history, then plays the longest requested amplitude from its animation.
+// TODO(wave10): 89.6%, the frame wrap picks other float registers.
+extern "C" void fn_8009D744(cmQuake* self, float delta) {
+    // BYTES: the history array directly follows the current one; the original walks both off one pointer.
+    cmQuake::Request* current = self->unk2C;
+    for (int index = 0; index < 16; ++index, ++current) {
+        current[16] = *current;
+        current->unkC = 0;
+    }
+    u32 requested = self->unk270 & 0x1F;
+    if (requested == 0) {
+        self->unk10_0 = 0;
+        return;
+    }
+    int strongest = 0;
+    for (u32 rest = requested >> 1; rest != 0 && strongest < 5; rest >>= 1) {
+        ++strongest;
+    }
+    self->unk10_0 = strongest + 1;
+    float frame = self->m_frames[strongest];
+    if (strongest == 0) {
+        frame = self->unk26C;
+    }
+    if (self->unk22C != NULL) {
+        nw4r::g3d::ChrAnmResult result;
+        Vec3f translate;
+        // BYTES: unk230 holds the ResAnmChr data pointers, which is what the one-pointer ResAnmChr wraps.
+        reinterpret_cast<nw4r::g3d::ResAnmChr*>(&self->unk230[strongest])->GetAnmResult(&result, 0, frame);
+        result.GetTranslate(reinterpret_cast<nw4r::math::VEC3*>(&translate));
+        self->unk0 = translate.m_x;
+        self->unk4 = translate.m_y;
+        if (strongest == 1) {
+            self->unk0 *= 0.5f;
+            self->unk4 *= 0.5f;
+        }
+    }
+    if (requested & 1) {
+        self->unk26C += delta;
+        float loop = self->unk26C;
+        if (loop >= self->unk244[0]) {
+            loop -= self->unk244[0];
+        }
+        self->unk26C = loop;
+    }
+    for (int index = 0; requested != 0 && index < 5; requested >>= 1, ++index) {
+        if (requested & 1) {
+            float next = delta + self->m_frames[index];
+            if (next >= self->unk244[index]) {
+                self->unk270 &= ~(1 << index);
+                next = 0.0f;
+            }
+            self->m_frames[index] = next;
         }
     }
 }

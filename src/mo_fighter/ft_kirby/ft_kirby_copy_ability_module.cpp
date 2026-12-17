@@ -3,6 +3,7 @@
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
 #include <ft/builder/ft_builder_animcmd.h>
 #include <ft/kirby/ft_kirby_copy_ability_module.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_resource_id_accesser_impl.h>
 #include <so/so_heap_module.h>
@@ -123,8 +124,8 @@ ftKirbyCopyAbilityModule::ftKirbyCopyAbilityModule(soModuleAccesser* moduleAcces
     }
     m_moduleAccesser->getGenerateArticleManageModule().setDynamicArticleMediator(reinterpret_cast<soArticleMediator*>(&m_mediator));
     m_mediator.setAutoRecycle(true);
-    m_mediator.setActivateTransactor(*this);
-    m_mediator.setOperateTransactor(*this);
+    m_mediator.setActivateTransactor(&static_cast<soArticleActivateTransactor&>(*this));
+    m_mediator.setOperateTransactor(&static_cast<soArticleOperateTransactor&>(*this));
 }
 
 ftKirbyCopyAbilityModule::~ftKirbyCopyAbilityModule() {
@@ -227,6 +228,21 @@ void ftKirbyCopyAbilityModule::notifyEventChangeStatus(int statusKind, int prevS
     }
 }
 
+namespace {
+// BYTES: the copy ability processes derive from ftTransactor or from ftKirbyCopyAbilityProcess, which share the vtable
+// layout; the hooks with the collision arguments are typed on the latter.
+inline ftKirbyCopyAbilityProcess* asProcess(ftTransactor* process) {
+    return reinterpret_cast<ftKirbyCopyAbilityProcess*>(process);
+}
+} // namespace
+
+void ftKirbyCopyAbilityModule::notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY) {
+    ftKirbyCopyAbilityProcess* process = asProcess(getCopyAbilityProcess());
+    if (process != 0) {
+        process->notifyEventCollisionShield(attackModule, power, collisionLog, groupIndex, posX, posY, m_moduleAccesser);
+    }
+}
+
 bool ftKirbyCopyAbilityModule::notifyEventCollisionShieldCheck() {
     ftTransactor* process = getCopyAbilityProcess();
     if (process != 0) {
@@ -250,6 +266,28 @@ bool ftKirbyCopyAbilityModule::notifyEventCollisionSearchCheck() {
     return false;
 }
 
+void ftKirbyCopyAbilityModule::notifyEventCollisionAttackFighter(float power, soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    ftKirbyCopyAbilityProcess* process = asProcess(getCopyAbilityProcess());
+    if (process != 0) {
+        process->notifyEventCollisionAttackFighter(power, collisionLog, moduleAccesser);
+    }
+}
+
+bool ftKirbyCopyAbilityModule::notifyEventCollisionAttackCheck(u32 flags) {
+    ftKirbyCopyAbilityProcess* process = asProcess(getCopyAbilityProcess());
+    if (process != 0) {
+        return process->notifyEventCollisionAttackCheck(flags, m_moduleAccesser);
+    }
+    return false;
+}
+
+void ftKirbyCopyAbilityModule::notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser) {
+    ftKirbyCopyAbilityProcess* process = asProcess(getCopyAbilityProcess());
+    if (process != 0) {
+        process->notifyEventOnDamage(damage, reaction, moduleAccesser);
+    }
+}
+
 void ftKirbyCopyAbilityModule::processUpdate() {
     ftTransactor* process = getCopyAbilityProcess();
     if (process != 0) {
@@ -268,6 +306,13 @@ void ftKirbyCopyAbilityModule::processFixPosition() {
     ftTransactor* process = getCopyAbilityProcess();
     if (process != 0) {
         process->processFixPosition(m_moduleAccesser);
+    }
+}
+
+void ftKirbyCopyAbilityModule::notifyArticleEventEject(int unk1, int unk2, int* unk3) {
+    ftKirbyCopyAbilityProcess* process = asProcess(getCopyAbilityProcess());
+    if (process != 0) {
+        process->notifyArticleEventEject(unk1, unk2, unk3, m_moduleAccesser);
     }
 }
 

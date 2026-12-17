@@ -27,8 +27,8 @@ public:
 #ifdef ST_ADVENTURE2_IMPL
     union {
         struct {
-            u32 unk8_mode : 8;
-            u32 unk9_mode : 8;
+            s32 unk8_mode : 8; // signed: stAdventure2::initCameraParam tests unk9_mode with srawi
+            s32 unk9_mode : 8;
         };
         struct {
             char _8[3];

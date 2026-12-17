@@ -10,6 +10,7 @@
 #include <nw4r/g3d/g3d_anmscn.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/math/math_arithmetic.h>
+#include <nw4r/snd/snd_AxManager.h>
 #include <nw4r/ut/ut_Color.h>
 #include <st/st_area_manager.h>
 #include <st/stage.h>
@@ -416,6 +417,42 @@ u32 Stage::getCollisionNum() {
     return collisionList().GetSize();
 }
 
+// HYPOTHESIS: a leftover debug walk over every joint of every collision (the results are not used).
+void Stage::debugCollision() {
+    u32 collisionNum = getCollisionNum();
+    for (u32 i = 0; i != collisionNum; i++) {
+        grCollision* collision = getCollision(i);
+        if (collision != NULL) {
+            u16 jointNum = collision->m_jointLen;
+            for (u32 j = 0; j != jointNum; j++) {
+                collision->getJoint(j);
+            }
+        }
+    }
+}
+
+// The sound listener looks along the default direction from the origin (the same reset as sndSystem::init) with the
+// listener distances of the stage, and the aux bus effects are cleared.
+static inline void resetSoundListener() {
+    nw4r::math::VEC3 eye(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 direction(nw4r::math::SinFIdx(0.0f), 0.0f, -nw4r::math::CosFIdx(0.0f));
+    nw4r::math::VEC3 target = eye + direction;
+    nw4r::math::MTX34 matrix;
+    nw4r::math::MTX34LookAt(&matrix, &eye, &up, &target);
+    g_sndSystem->m_3DListener.SetMatrix(matrix);
+    g_sndSystem->m_3DListener.SetInteriorSize(50.0f);
+    g_sndSystem->m_3DListener.SetMaxVolumeDistance(60.0f);
+    g_sndSystem->m_3DListener.SetUnitDistance(150.0f);
+    sndSystem* snd = g_sndSystem;
+    nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
+    snd->m_effectFlags = 0;
+}
+
+void Stage::initSoundParameters() {
+    resetSoundListener();
+}
+
 bool Stage::registScnAnim(nw4r::g3d::ResFileData* data, u32 index) {
     bool result = false;
     nw4r::g3d::ResFile file(data);
@@ -512,6 +549,18 @@ bool Stage::stageParamChange(u32 index) {
         }
     }
     return false;
+}
+
+void Stage::testStageParamInit(gfArchive* archive, int fileIndex) {
+    stDataContainerData* data = static_cast<stDataContainerData*>(archive->getData(Data_Type_Misc, fileIndex, 0xFFFE));
+    initSoundParameters();
+    if (data != NULL) {
+        m_stageParamContainer = stDataMultiContainer::create(data, Heaps::StageInstance);
+        if (isBlock(m_stageParamContainer, "STPM")) {
+            m_stageParam = reinterpret_cast<stParam*>(m_stageParamContainer->getData(0));
+        }
+        setSoundParameters(m_stageParam);
+    }
 }
 
 void Stage::testStageDataInit(gfArchive* archive, int fileIndex, int unk2) {
@@ -696,6 +745,20 @@ void Stage::loadStageAttrParam(gfArchive* filedata, int fileIndex) {
     if (data != NULL) {
         m_collisionAttrParam.setCollisionAttrParamSet(data);
     }
+}
+
+// HYPOTHESIS: the array holds (damage, reaction effect, reaction fix, reaction add, index, team number), the rest of the
+// damage floor is a fixed template (vector 361, air and ground, 60 serial hit frames).
+void Stage::setStageAttackData(int* attackData) {
+    grGimmickDamageFloor damageFloor = {
+        {static_cast<float>(attackData[0]), Vec3f(0.0f, 0.0f, 0.0f), 0.0f, 361, attackData[1], attackData[2],
+         attackData[3], {0, 0, 0, 0}, soCollisionAttackData::Attribute_Normal, false, false, true, true, 0.0f, 0.0f,
+         0.0f, 60, soCollisionAttackData::Sound_Level_Small, soCollisionAttackData::Sound_Attribute_None, false,
+         soCollision::Shape_Sphere, {0, 0}, {{0, 0}}, 0, 0},
+        {0, 0, 0, 0},
+        attackData[4],
+        attackData[5]};
+    m_collisionAttrParam.setCollisionAttackData(&damageFloor);
 }
 
 void Stage::setStageAttackData(grGimmickDamageFloor* attackData, u32 index) {
@@ -1023,6 +1086,103 @@ int StSeUtil::playSe(int sndId, float pan) {
 // HYPOTHESIS: grPokeTrainer's trivial setters are emitted in this object
 void grPokeTrainer::setPosWork(Vec3f* posWork) { m_posWork = posWork; }
 void grPokeTrainer::setPosDstWork(Vec3f* posDstWork) { m_posDstWork = posDstWork; }
+
+// HYPOTHESIS: unk4 holds the sound sequences (a UnkStruct array per index), unk1C the frame of the previous call. A sound
+// of the sequence is flagged when the frame range (start unk8, end unkC of its UnkStruct) was entered or passed since the
+// previous frame: 1 for a sound without an end (played once), 2 for one with an end (kept playing, stopped when it leaves).
+void StSeUtil::SeSeq::playFrame(s32 unk2, float frame) {
+    for (size_t i = 0; i < unk10; i++) {
+        unkC[i].unk8 = 0;
+    }
+    float previous = unk1C;
+    if (previous != frame && unk2 >= 0 && unk2 < unk8) {
+        UnkStruct2* entry = &unk4[unk2];
+        if (entry->unk8 != 0) {
+            UnkStruct* sound = entry->unk0;
+            size_t soundNum = entry->unk4;
+            for (size_t j = 0; j < soundNum; j++, sound++) {
+                size_t slot = entry->unk8[j];
+                if (slot != -1) {
+                    float start = sound->unk8;
+                    float end = sound->unkC;
+                    previous = unk1C;
+                    s32 flags;
+                    if (end == 0.0f) {
+                        int crossed = 0;
+                        if (previous <= frame) {
+                            if (previous < start && start <= frame) {
+                                crossed = 1;
+                            }
+                        } else if (previous < start || start <= frame) {
+                            crossed = 1;
+                        }
+                        flags = (crossed != 0);
+                    } else {
+                        int inside = 0;
+                        if (previous <= frame) {
+                            if ((previous < start && start <= frame) || (previous < end && end <= frame) ||
+                                (start < previous && previous < end) || (start <= frame && frame <= end)) {
+                                inside = 1;
+                            }
+                        } else if ((start < previous && previous < end) || (start <= frame && frame <= end)) {
+                            inside = 1;
+                        }
+                        flags = 0;
+                        if (inside != 0) {
+                            flags = 2;
+                        }
+                    }
+                    if (flags != 0) {
+                        unkC[slot].unk8 |= flags;
+                        unkC[slot].unkC = sound;
+                    }
+                }
+            }
+        }
+    }
+    UnkStruct3* slot = unkC;
+    for (size_t i = 0; i < unk10; i++, slot++) {
+        s32 handle = slot->unk4;
+        if (handle != -1) {
+            if (slot->unk8 == 0) {
+                if (m_sndGenerator != NULL) {
+                    m_sndGenerator->stopSE(handle, 20);
+                    slot->unk4 = -1;
+                } else if (handle != -1) {
+                    g_sndSystem->stopSE(handle, 20);
+                    slot->unk4 = -1;
+                }
+            }
+        } else if (slot->unk8 & 2) {
+            if (m_sndGenerator != NULL) {
+                slot->unk4 = m_sndGenerator->playSE(slot->id, -1, 0, -1);
+            } else {
+                float pan = slot->unkC->unk4;
+                if (handle == -1) {
+                    slot->unk4 = g_sndSystem->prepareSE(slot->id, -1, -1);
+                    if (slot->unk4 != -1) {
+                        g_sndSystem->setPan(slot->unk4, pan);
+                        g_sndSystem->startSE(slot->unk4, 0, 0);
+                    }
+                } else {
+                    g_sndSystem->setPan(slot->unk4, pan);
+                }
+            }
+        } else if (slot->unk8 & 1) {
+            if (m_sndGenerator != NULL) {
+                m_sndGenerator->playSE(slot->id, -1, 0, -1);
+            } else {
+                float pan = slot->unkC->unk4;
+                s32 playing = g_sndSystem->prepareSE(slot->id, -1, -1);
+                if (playing != -1) {
+                    g_sndSystem->setPan(playing, pan);
+                    g_sndSystem->startSE(playing, 0, 0);
+                }
+            }
+        }
+    }
+    unk1C = frame;
+}
 
 // HYPOTHESIS: the three-argument playFrame stores unk1C and tail-calls the two-argument one
 void StSeUtil::SeSeq::playFrame(s32 unk2, float frame, float unk1) {

@@ -17,9 +17,9 @@ void* lbl_805A0118[2];
 void* lbl_805A0120[2];
 efParticle::EmitterBackup* lbl_805A0128;
 efParticle::EmitterBackup* lbl_805A012C;
-// HYPOTHESIS: untyped placeholders for the rest of this unit's .sbss, sizes and order from the original layout.
-unsigned char lbl_805A0130[0x4] __attribute__((aligned(4))) = { 0 };
-unsigned char lbl_805A0134[0x4] __attribute__((aligned(4))) = { 0 };
+// HYPOTHESIS: the particle blend source and destination records (set with lbl_805A0128 / lbl_805A012C).
+efParticle::ParticleBackup* lbl_805A0130;
+efParticle::ParticleBackup* lbl_805A0134;
 float lbl_805A0138[2] = { 0.0f, 0.0f };
 
 void efParticle::setSlowParam(void* p1, void* p2, void* p3, void* p4) {
@@ -159,6 +159,41 @@ void efParticle::foreachEmitterRestore(void* emitter, u32 param) {
     em->SetMtxDirty();
 }
 
+// Blends (param 0), restores (1) or backs up (other) the position of every particle of a particle manager, as the
+// foreachEmitter callbacks above do for the emitters.
+void efParticle::foreachParticleManager(void* particleManager, u32 param) {
+    nw4r::ut::List* list = &static_cast<ParticleManager*>(particleManager)->mParticleList;
+    if (param == 0) {
+        for (Particle* particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, NULL)); particle != NULL;
+             particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, particle))) {
+            ParticleBackup* src = &lbl_805A0130[static_cast<u16>(particle->mObjectID)];
+            ParticleBackup* dst = &lbl_805A0134[static_cast<u16>(particle->mObjectID)];
+            float t = lbl_805A0138[0];
+            if (particle->unkDC == 1) {
+                particle->unk30 = 0.0f;
+            } else {
+                Vec3f diff = dst->m_trans - src->m_trans;
+                Vec3f scaled = diff * t;
+                particle->mTranslate = src->m_trans + scaled;
+            }
+        }
+    } else if (param == 1) {
+        for (Particle* particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, NULL)); particle != NULL;
+             particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, particle))) {
+            ParticleBackup* backup = &lbl_805A0134[static_cast<u16>(particle->mObjectID)];
+            particle->mTranslate = backup->m_trans;
+            particle->unk30 = backup->unkC;
+        }
+    } else {
+        for (Particle* particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, NULL)); particle != NULL;
+             particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, particle))) {
+            ParticleBackup* backup = &lbl_805A0134[static_cast<u16>(particle->mObjectID)];
+            backup->m_trans = particle->mTranslate;
+            backup->unkC = particle->unk30;
+        }
+    }
+}
+
 void efParticleCounter::foreachPM(void* particleManager, u32 counter) {
     reinterpret_cast<efParticleCounter*>(counter)->m_count +=
         static_cast<ParticleManager*>(particleManager)->mParticleList.numObjects;
@@ -202,7 +237,6 @@ void ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(void* self, void (*f)(), int 
 void ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(void* self, void (*f)(), int a, int b);
 void foreachEmitterBlend__10efParticleFPvUl();
 void foreachEmitterRestore__10efParticleFPvUl();
-void fn_8005D34C();
 
 extern void* lbl_805A0110;
 extern int lbl_805A0118[2];
@@ -255,7 +289,7 @@ void fn_8005CE70(Obj* self) {
                 self->f54 = self->f54 & 0xFFFFFFEF;
             }
             ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, foreachEmitterBlend__10efParticleFPvUl, 0, 0);
-            ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, fn_8005D34C, 0, 1);
+            ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30, reinterpret_cast<void (*)()>(&efParticle::foreachParticleManager), 0, 1);
             ((Object_vptr_1c*)GetPtr__Q34nw4r2ef10HandleBaseCFv(self->sub))->slot5(r31);
         } else {
             ((Object_vptr_1c*)GetPtr__Q34nw4r2ef10HandleBaseCFv(self->sub))->slot5(r31);
@@ -276,7 +310,7 @@ void fn_8005CE70(Obj* self) {
             self->f54 = self->f54 & 0xFFFFFFEF;
         }
         ForeachEmitter__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30b, foreachEmitterRestore__10efParticleFPvUl, 1, 1);
-        ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30b, fn_8005D34C, 1, 1);
+        ForeachParticleManager__Q34nw4r2ef6EffectFPFPvUl_vUlb(r30b, reinterpret_cast<void (*)()>(&efParticle::foreachParticleManager), 1, 1);
     }
 }
 }

@@ -101,11 +101,11 @@ typedef struct GSIThreadID {
     GSIThread mThread;  // 0x10
 } GSIThreadID;
 
-// HYPOTHESIS: the base64 encode stream starts with three words.
+// Matches the upstream GameSpy B64StreamData (input, len, encodingType).
 typedef struct B64StreamData {
-    int unk0;
-    int unk4;
-    int unk8;
+    const u8* input;
+    int len;
+    int encodingType;
 } B64StreamData;
 
 int socket(int domain, int type, int protocol);
@@ -124,6 +124,7 @@ int GetSendBufferSize(int sock);
 char* goastrdup(const char* str);
 char* _strlwr(char* str);
 void B64InitEncodeStream(B64StreamData* stream, int data, int length, int type);
+int B64EncodeStream(B64StreamData* stream, char* output);
 int GOAGetLastError(int s);                          // GOAGetLastError
 int fn_8035C660(int s, int* readFlag, int* writeFlag, int* exceptFlag);  // GSISocketSelect
 int CanReceiveOnSocket(int sock);

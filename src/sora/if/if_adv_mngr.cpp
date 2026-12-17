@@ -1,3 +1,4 @@
+#define MT_VEC3F_ADD_FRESH_REGS
 #include <types.h>
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_archive.h>
@@ -266,9 +267,9 @@ void IfFigureLoader::adjustModel(u32 id, MuObject* model, MuObject* base) {
     model->getRotate(&rot, "transN");
     Vec3f scale;
     model->getAnimScale(&scale, "transN");
-    pos += Vec3f(data->unk28.m_x, data->unk28.m_y, data->unk28.m_z);
+    Vec3fAdd(&pos, &pos, &Vec3f(data->unk28.m_x, data->unk28.m_y, data->unk28.m_z));
     model->setPos(&pos, "transN");
-    rot += Vec3f(0.0f, data->unk3C, 0.0f);
+    Vec3fAdd(&rot, &rot, &Vec3f(0.0f, data->unk3C, 0.0f));
     model->setScale("transN", &rot);
     float s = data->unk34;
     scale = Vec3f(scale.m_x * s, scale.m_y * s, scale.m_z * s);

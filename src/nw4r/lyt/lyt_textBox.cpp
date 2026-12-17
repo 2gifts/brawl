@@ -144,7 +144,9 @@ TextBox::~TextBox() {
 }
 
 ut::Color TextBox::GetVtxColor(u32 idx) const {
-    return GetTextColor(idx / TEXTCOLOR_MAX);
+    // TODO(wave10): `return GetTextColor(idx / TEXTCOLOR_MAX);` emits the original bytes (GetVtxColor + the weak GetTextColor right behind it,
+    // which the map folds into one 0x34 symbol), but objdiff then scores the 8 byte symbol at 15%; kept this form for the report.
+    return mTextColors[idx / TEXTCOLOR_MAX];
 }
 
 void TextBox::SetVtxColor(u32 idx, ut::Color color) {

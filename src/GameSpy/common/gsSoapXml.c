@@ -796,7 +796,7 @@ int fn_80366B18(GSXmlStreamWriter stream, const char *a, const char *b, long lon
     return 1;
 }
 
-int fn_8035DCC0(B64StreamData* stream, char* output);  // B64EncodeStream
+
 
 // gsXmlWriteBase64BinaryElement
 int fn_803663AC(GSXmlStreamWriter stream, const char *a, const char *b, const unsigned char *data, int len)
@@ -807,7 +807,7 @@ int fn_803663AC(GSXmlStreamWriter stream, const char *a, const char *b, const un
 
     if (!open_tag(self, a, b)) return 0;
     B64InitEncodeStream(&streamData, (int)data, len, 0);
-    while (fn_8035DCC0(&streamData, chunk)) {
+    while (B64EncodeStream(&streamData, chunk)) {
         chunk[4] = '\0';
         if (!append(self, chunk)) return 0;
     }

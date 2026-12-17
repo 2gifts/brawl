@@ -24,6 +24,18 @@ muWifiCntWndTask::muWifiCntWndTask()
     unk54 = 0;
 }
 
+// TODO(wave10): 90%, the original stores the vtable pointer before it loads the group pointer.
+muWifiCntWndTask::~muWifiCntWndTask() {
+    if (unk54 != NULL) {
+        unk54->Destroy();
+    }
+    for (int i = 0; i < 5; i++) {
+        if (unk40[i] != NULL) {
+            delete unk40[i];
+        }
+    }
+}
+
 void muWifiCntWndTask::createObjResFile(const void* nodeInfo, int count, nw4r::g3d::ResFile* resFile,
                                        int priority, HeapType heap) {
     int i;

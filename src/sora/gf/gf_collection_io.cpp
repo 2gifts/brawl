@@ -1,3 +1,6 @@
+// BYTES: the static init stores the gfReturnStatusCallback vtable before the derived one, so the base class needs
+// its inline constructor; MU_NAME_CPP is the existing opt-in for it in gf_system_callback.h.
+#define MU_NAME_CPP
 #include <gf/gf_file_io_handle.h>
 #include <string.h>
 #include <cstring>
@@ -23,15 +26,32 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
 extern "C" int fn_8003C4E4(gfCollectionIO* io, gfCollectionIO::Request* request, gfFileIOHandle* handle, bool wait);
 extern "C" int fn_8003C934(gfCollectionIO* io, gfCollectionIO::Request* request);
 
-// HYPOTHESIS: data names are the split's labels; the mutexes are gfMutex objects in the original.
+// gfMutex (name from the map) wraps one OSMutex; identified by the destructor the static init registers.
+class gfMutex {
+public:
+    gfMutex() { OSInitMutex(&m_mutex); }
+    ~gfMutex();
+
+    OSMutex m_mutex;
+};
+
+// HYPOTHESIS: the table of live gfCollectionIO objects (the constructor and destructor fill and clear it); the
+// static init clears it with memset, so it has a constructor.
+struct gfCollectionIOTable {
+    gfCollectionIOTable() { memset(m_ios, 0, sizeof(m_ios)); }
+
+    gfCollectionIO* m_ios[10];
+};
+
+// HYPOTHESIS: data names are the split's labels.
 gfCIOPermitRebootCallback lbl_804976D8;
-OSMutex lbl_804976F0;
-OSMutex lbl_80497718;
-OSMutex lbl_80497740;
-OSMutex lbl_80497768;
-gfCollectionIO* lbl_80497780[10];
-OSMutex* lbl_8059C6D4 = &lbl_804976F0;
-OSMutex* lbl_8059C6D8 = &lbl_80497718;
+gfMutex lbl_804976F0;
+gfMutex lbl_80497718;
+gfMutex lbl_80497740;
+gfMutex lbl_80497768;
+gfCollectionIOTable lbl_80497780;
+OSMutex* lbl_8059C6D4 = &lbl_804976F0.m_mutex;
+OSMutex* lbl_8059C6D8 = &lbl_80497718.m_mutex;
 u16 lbl_805A00A8;
 u16 lbl_805A00AA;
 const char* lbl_80423550[] = { "", "al", "rp", "st" };
@@ -45,8 +65,8 @@ u8 lbl_80423690[0x10] = { 0, 0, 0, 0, 0, 0, 0, 1 };
 // HYPOTHESIS: the gfFileIO::SDMountStatus parameter is unused.
 extern "C" void fn_80038890(int status) {
     for (u16 i = 0; i < 10; i++) {
-        if (lbl_80497780[i]) {
-            lbl_80497780[i]->m_sdChangeCount++;
+        if (lbl_80497780.m_ios[i]) {
+            lbl_80497780.m_ios[i]->m_sdChangeCount++;
             return;
         }
     }
@@ -54,7 +74,7 @@ extern "C" void fn_80038890(int status) {
 
 void gfCollectionIO_DSThread::run() {
     if (m_owner) {
-        OSLockMutex(&lbl_80497740);
+        OSLockMutex(&lbl_80497740.m_mutex);
         {
             gfFileIOHandle handle;
             fn_8003C4E4(m_owner, nullptr, &handle, true);
@@ -62,7 +82,7 @@ void gfCollectionIO_DSThread::run() {
                 OSSleepTicks(OS_MSEC_TO_TICKS(1));
             }
         }
-        OSUnlockMutex(&lbl_80497740);
+        OSUnlockMutex(&lbl_80497740.m_mutex);
     }
 }
 
@@ -81,9 +101,9 @@ gfCollectionIO::gfCollectionIO(Heaps::HeapType heap)
     m_dsThread = nullptr;
     int i;
     gfCollectionIO** slot;
-    for (i = 0, slot = lbl_80497780; i < 10; slot++, i++) {
+    for (i = 0, slot = lbl_80497780.m_ios; i < 10; slot++, i++) {
         if (!*slot) {
-            lbl_80497780[i] = this;
+            lbl_80497780.m_ios[i] = this;
             break;
         }
     }
@@ -96,8 +116,8 @@ gfCollectionIO::gfCollectionIO(Heaps::HeapType heap)
 // inline bool accessor would; the comma form does the same inside the wait loops.
 gfCollectionIO::~gfCollectionIO() {
     for (int i = 0; i < 10; i++) {
-        if (lbl_80497780[i] == this) {
-            lbl_80497780[i] = nullptr;
+        if (lbl_80497780.m_ios[i] == this) {
+            lbl_80497780.m_ios[i] = nullptr;
             break;
         }
     }
@@ -148,7 +168,7 @@ gfCollectionIO::~gfCollectionIO() {
 }
 
 void gfCollectionIO::run() {
-    OSLockMutex(&lbl_80497740);
+    OSLockMutex(&lbl_80497740.m_mutex);
     while (!m_handle.isReady()) {
         OSSleepTicks(OS_MSEC_TO_TICKS(1));
     }
@@ -187,7 +207,7 @@ void gfCollectionIO::run() {
         OSSleepTicks(OS_MSEC_TO_TICKS(1));
     }
     m_isReady = true;
-    OSUnlockMutex(&lbl_80497740);
+    OSUnlockMutex(&lbl_80497740.m_mutex);
 }
 
 void gfCollectionIO::processDefault() {
@@ -881,7 +901,6 @@ void __dt__11gfCryptoESPFv(void*, int);
 int fn_8003C4E4(void*, int, int, int);
 int sprintf(char*, const char*, ...);
 }
-extern "C" OSMutex lbl_80497768;
 extern "C" OSMutex* lbl_8059C6D4;
 extern "C" OSMutex* lbl_8059C6D8;
 extern "C" u16 lbl_805A00A8;
@@ -912,7 +931,7 @@ extern "C" int fn_8003A6F0(u8* self, Args* arg) {
     char buf[0x40];
     char thread[0x371];
 
-    if (locked != 0) OSLockMutex(&lbl_80497768);
+    if (locked != 0) OSLockMutex(&lbl_80497768.m_mutex);
     vf = 0;
     sd = 0;
     if (arg->mode == 0) {
@@ -1066,7 +1085,7 @@ cleanup:
         }
         OSUnlockMutex(lbl_8059C6D8);
     }
-    if (locked != 0) OSUnlockMutex(&lbl_80497768);
+    if (locked != 0) OSUnlockMutex(&lbl_80497768.m_mutex);
     return result;
 }
 }
@@ -1084,7 +1103,6 @@ void fn_80153498(void*, int);
 int fn_80153504(void*, void*);
 int getDataType__10nteSectionFv(void*);
 }
-extern "C" OSMutex lbl_80497768;
 extern "C" OSMutex* lbl_8059C6D4;
 extern "C" OSMutex* lbl_8059C6D8;
 extern "C" u16 lbl_805A00A8;
@@ -1109,7 +1127,7 @@ extern "C" int fn_8003AD48(u8* self, Args* arg) {
 
     *(int*)(self + 0xEC) = 0;
     locked = arg->mode != 0;
-    if (locked) OSLockMutex(&lbl_80497768);
+    if (locked) OSLockMutex(&lbl_80497768.m_mutex);
     vf = 0;
     sd = 0;
     if (arg->mode == 0) {
@@ -1299,7 +1317,7 @@ cleanup:
         }
         OSUnlockMutex(lbl_8059C6D8);
     }
-    if (locked) OSUnlockMutex(&lbl_80497768);
+    if (locked) OSUnlockMutex(&lbl_80497768.m_mutex);
     return result;
 }
 }
@@ -1311,7 +1329,6 @@ extern "C" {
 void fn_8003B420(void*);
 int getCollectionVFName__14gfSysRecorder2FPc(char*);
 }
-extern "C" OSMutex lbl_80497768;
 extern "C" OSMutex* lbl_8059C6D4;
 extern "C" OSMutex* lbl_8059C6D8;
 extern "C" u16 lbl_805A00A8;
@@ -1330,7 +1347,7 @@ extern "C" int fn_8003B760(u8* self, Args* arg) {
     int result = 4;
     fn_8003B420(self);
     bool locked = arg->mode != 0;
-    if (locked) OSLockMutex(&lbl_80497768);
+    if (locked) OSLockMutex(&lbl_80497768.m_mutex);
     int vf = 0;
     int sd = 0;
     if (arg->mode == 0) {
@@ -1443,7 +1460,7 @@ cleanup:
         }
         OSUnlockMutex(lbl_8059C6D8);
     }
-    if (locked) OSUnlockMutex(&lbl_80497768);
+    if (locked) OSUnlockMutex(&lbl_80497768.m_mutex);
     return result;
 }
 }
@@ -1455,7 +1472,6 @@ extern "C" {
 void fn_8003B420(void*);
 int getCollectionVFName__14gfSysRecorder2FPc(char*);
 }
-extern "C" OSMutex lbl_80497768;
 extern "C" OSMutex* lbl_8059C6D4;
 extern "C" OSMutex* lbl_8059C6D8;
 extern "C" u16 lbl_805A00A8;
@@ -1478,7 +1494,7 @@ extern "C" int fn_8003BBDC(u8* self, Args* arg) {
 
     fn_8003B420(self);
     locked = arg->mode != 0;
-    if (locked) OSLockMutex(&lbl_80497768);
+    if (locked) OSLockMutex(&lbl_80497768.m_mutex);
     vf = 0;
     sd = 0;
     if (arg->mode == 0) {
@@ -1580,7 +1596,7 @@ cleanup:
         }
         OSUnlockMutex(lbl_8059C6D8);
     }
-    if (locked) OSUnlockMutex(&lbl_80497768);
+    if (locked) OSUnlockMutex(&lbl_80497768.m_mutex);
     return result;
 }
 }
@@ -1598,7 +1614,6 @@ int checkSDWriteProtected__8gfFileIOFv(void);
 extern "C" void* g_GameGlobal;
 extern "C" OSMutex* lbl_8059C6D4;
 extern "C" OSMutex* lbl_8059C6D8;
-extern "C" OSMutex lbl_80497768;
 extern "C" u16 lbl_805A00A8;
 extern "C" u16 lbl_805A00AA;
 extern "C" char lbl_8059C714;
@@ -1672,7 +1687,7 @@ vf_inc:
     if (checkSDInserted__8gfFileIOFv() != 0) {
         if (lbl_80423690.unk4 != (state = 0) || mode == 1) {
             s32 ok2;
-            OSLockMutex(&lbl_80497768);
+            OSLockMutex(&lbl_80497768.m_mutex);
             OSLockMutex(lbl_8059C6D8);
             if (lbl_805A00AA == 0 && ((gfFileIOHandle*)(self + 0x48))->mountSD()) {
                 while (!((gfFileIOHandle*)(self + 0x48))->isReady()) {
@@ -1717,7 +1732,7 @@ sd_inc:
             } else {
                 state = 3;
             }
-            OSUnlockMutex(&lbl_80497768);
+            OSUnlockMutex(&lbl_80497768.m_mutex);
         }
     }
     if (lbl_80423690.unk4 != state || mode == 1) {
@@ -1736,7 +1751,6 @@ extern "C" {
 int getCollectionVFName__14gfSysRecorder2FPc(char*);
 int fn_8003C4E4(void*, int, int, int);
 }
-extern "C" OSMutex lbl_80497768;
 extern "C" OSMutex* lbl_8059C6D4;
 extern "C" OSMutex* lbl_8059C6D8;
 extern "C" u16 lbl_805A00A8;
@@ -1777,7 +1791,7 @@ vf_inc:
         strcpy(path, lbl_8059C6DC);
         strcat(path, lbl_80423560[index]);
     } else {
-        OSLockMutex(&lbl_80497768);
+        OSLockMutex(&lbl_80497768.m_mutex);
         OSLockMutex(lbl_8059C6D8);
         int ok;
         if (lbl_805A00AA == 0 && ((gfFileIOHandle*)(self + 0x48))->mountSD()) {
@@ -1797,7 +1811,7 @@ sd_inc:
             ok = 1;
         }
         if (ok == 0) {
-            OSUnlockMutex(&lbl_80497768);
+            OSUnlockMutex(&lbl_80497768.m_mutex);
             return 7;
         }
         int index = arg->index;
@@ -1843,7 +1857,7 @@ sd_inc:
             }
         }
         OSUnlockMutex(lbl_8059C6D8);
-        OSUnlockMutex(&lbl_80497768);
+        OSUnlockMutex(&lbl_80497768.m_mutex);
     }
     return result;
 }

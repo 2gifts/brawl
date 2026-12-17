@@ -9,6 +9,9 @@
 #include <so/slow/so_slow_module_simple.h>
 #include <so/so_module_accesser.h>
 #include <so/work/so_work_manage_module_impl.h>
+#include <gf/gf_heap_manager.h>
+#include <so/so_heap_module.h>
+#include <so/model/so_model_module_simple.h>
 
 namespace {
 
@@ -169,6 +172,32 @@ void soMotionModuleImpl::setKindOffset(int kindOffset) {
     dataAccesserView(this)->kindOffset = kindOffset;
 }
 
+void soMotionModuleImpl::notifyEventConstructInstance(bool isFirst, soModuleAccesser*) {
+    if (isFirst == true) {
+        MEMAllocator* allocator = gfHeapManager::getMEMAllocator(m_moduleAccesser->getHeapModule().getNWMotionInstanceHeap());
+        void* modelResource = m_moduleAccesser->getModelModule().getScnMdl()->m_resMdl.ptr();
+        s32 childNum = m_partialAnims->size() + 2;
+        u32 size = 0;
+        m_anmObjChrBlend = nw4r::g3d::AnmObjChrBlend::Construct(allocator, &size, nw4r::g3d::ResMdl(modelResource), childNum);
+    }
+    // HYPOTHESIS: the byte at 0x16c (the first of _spacer5) says the motion resource file has to be bound again.
+    if (static_cast<u8>(_spacer5[0]) == 1) {
+        nw4r::g3d::ResFile resFile = reinterpret_cast<MotionResFileVtableView*>(this)->getResFileData(0, 0);
+        if (resFile.IsValid()) {
+            resFile.Release();
+            nw4r::g3d::ResFile::Init(&resFile);
+            resFile.Bind();
+            if (!motionFlags(this)->onlyChr && resFile.HasResAnmTexPat() == true) {
+                nw4r::g3d::ResFile texPatFile = m_moduleAccesser->getResourceModule().getTexFile(0, 0xFFFF);
+                if (texPatFile.IsValid()) {
+                    nw4r::g3d::ResFile::Init(&texPatFile);
+                    resFile.Bind(texPatFile);
+                }
+            }
+        }
+    }
+}
+
 void soMotionModuleImpl::notifyEventDestructInstance(soModuleAccesser*) {
     clearAnim();
     if (anmObjChrBlend(this) != NULL) {
@@ -240,6 +269,10 @@ void soMotionModuleImpl::setShareAdjustNode(float val, void* ptr) {
 
 int soMotionModuleImpl::getNum() {
     return dataAccesserView(this)->data->size();
+}
+
+int soMotionModuleImpl::getPartialKind(int index) const {
+    return m_partialAnims->at(index).m_kind;
 }
 
 int soMotionModuleImpl::getPartialSize() {

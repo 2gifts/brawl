@@ -4,8 +4,8 @@
 
 soDamageModuleActor::soDamageModuleActor(soModuleAccesser* moduleAccesser, soArray<soDamage>* damageArray, void* effector, void* transactor, soEventObserverRegistrationDesc* registrationDesc)
     : soDamageModuleImpl(moduleAccesser, damageArray, static_cast<soDamageEffector*>(effector), static_cast<soDamageTransactor*>(transactor), registrationDesc) {
-    unkAC = 0x18;
-    unkB4 = 0x18;
+    m_reactionMulAttribute0 = 0x18;
+    m_reactionMulAttribute1 = 0x18;
 }
 
 soDamageModuleActor::~soDamageModuleActor() { }
@@ -418,6 +418,8 @@ extern "C" void fn_27_61860(Object* object, unsigned int a,
     object->getTarget()->invoke(object->value, a, b, c);
 }
 }
+
+// TODO(wave10): getReactionMul (fn_27_618DC) needs the transactor's real 4-argument signature in so_damage_transactor_actor.h (landing).
 
 // TODO: clean up, give variables real names
 namespace jj_619B0 {

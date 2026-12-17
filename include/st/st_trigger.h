@@ -11,6 +11,8 @@
 
 class stTriggerCB;
 struct stEarthBeltData;
+struct grDefaultTrigger;
+struct grAdventurePluralTriggerData;
 
 class stTrigger : public utListNode {
 #ifdef ST_TRIGGER_IMPL
@@ -89,6 +91,14 @@ public:
     void setBeltConveyorParam(grGimmickBeltConveyorData* belt);
     //void setBeltConveyorParam(grGimmickTriBeltConveyorData* belt);
     void setWaterParam(grGimmickWaterData* water);
+    // HYPOTHESIS: parameter types from the sora_adv_stage createGimmickFunc callers (map names setAreaTrigger,
+    // setCameraTrigger, setPluralTrigger, setWindTrigger1); return values unused there.
+    void setAreaTrigger(grDefaultTrigger* data);
+    // HYPOTHESIS: an area trigger on the rectangle from min to max (map name setSquareTrigger).
+    void setSquareTrigger(Vec2f* min, Vec2f* max, bool flag);
+    void setCameraTrigger(grDefaultTrigger* data);
+    void setPluralTrigger(grAdventurePluralTriggerData* data);
+    void setWindTrigger(grGimmickWindData2nd* data);
 #ifdef ST_ADVENTURE2_IMPL
     bool* getIsValidPtr() { return &m_isValid; }
 #endif
@@ -146,6 +156,7 @@ struct stTriggerEnemyCreateDesc;
 
 class stTriggerMng : public gfTask {
 #ifdef ST_TRIGGER_IMPL
+public: // the unit's inline helpers read the trigger list
     utList m_triggerList;
     // HYPOTHESIS: pointer arrays of 0x80 enemy creators and 0x40 item creators, registered by the stage.
     stTriggerEnemyCreator** m_enemyCreateList;
@@ -153,6 +164,12 @@ class stTriggerMng : public gfTask {
     stTriggerItemCreator** m_itemCreateList;
     u32 m_itemCreateNum;
     int unk5C;
+    bool m_isActive;
+    char _spacer61[3];
+#elif defined(ST_ADVENTURE2_IMPL)
+public: // stAdventure2::changeStep clears m_isActive
+    utList m_triggerList;
+    char _spacer4C[0x14];
     bool m_isActive;
     char _spacer61[3];
 #else

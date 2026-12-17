@@ -22,7 +22,10 @@ public:
 struct muPrizeWndEntry {
     int unk0;
     int unk4;
-    int unk8;
+    union {
+        int unk8;
+        u16 unk8_id; // the trophy / sticker id of a figure or sticker prize
+    };
     union {
         u8 unkC;
         u32 unkC_word;
@@ -51,7 +54,7 @@ public:
     void* unk224;
     void* unk228;
     int unk22C;
-    int unk230;
+    void* unk230; // HYPOTHESIS: the message data of the figure texts
     muPrizeWndTask7TexLoadFv unk234[16];
     bool unk2B4;
     void* unk2B8;

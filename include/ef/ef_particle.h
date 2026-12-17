@@ -24,6 +24,12 @@ public:
         u32 unk24;      // 0x24
     };
 
+    // HYPOTHESIS: type name; one record per particle object ID in the lbl_805A0130 / lbl_805A0134 buffers.
+    struct ParticleBackup {
+        Vec3f m_trans; // 0x00
+        float unkC;    // 0x0C the particle's unk30
+    };
+
     static efParticle* create(const char* name, u8 group);
     efParticle(const char* name, u8 group);
     virtual ~efParticle();

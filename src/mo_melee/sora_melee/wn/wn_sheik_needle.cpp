@@ -32,6 +32,7 @@
 #include <wn/wn_class_info_impl.h>
 #include <so/so_module_accesser.h>
 #include <wn/wn_kinetic_energy_normal.h>
+#include <so/so_kinetic_energy_rot_normal.h>
 #include <mt/mt_prng.h>
 #include <math.h>
 
@@ -90,6 +91,46 @@ void wnSheikNeedle::updateNodeSRT() {
 }
 
 template class wnExtendParamAccesser<3999, 2, 23999, 2, 0, 0>;
+
+// Throws the needle: a flagged throw only requests status 1; otherwise the needle flies at constant speed along
+// a fixed angle (steeper in the air) mirrored by the facing, and is rotated to point along its flight path.
+// HYPOTHESIS: situation 2 is the air; status 1 is the drop status and status 0 the move status (the order the
+// constructor registers their unique processes).
+void wnSheikNeedle::activate(int founderTaskId, int resourceId, int team, const Vec3f* pos, bool flag, int situation, float lr) {
+    wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, *pos, lr, team, 0, 2, 0x80, 0,
+                        0x35F, 0);
+    desc.flagsHigh = 1;
+    desc.flagsMidHigh = 0;
+    desc.flagsMidLow = 1;
+    desc.flagsLow = 0;
+    desc.flag4DBit7 = 0;
+    desc.flag4DBit6 = 0;
+    Weapon::activate(&desc);
+    soKineticModule& kinetic = m_moduleAccesser->getKineticModule();
+    soPostureModule& posture = m_moduleAccesser->getPostureModule();
+    soStatusModule& status = m_moduleAccesser->getStatusModule();
+    m_moduleAccesser->getGroundModule().setTestCollStop(true, 0);
+    if (flag) {
+        status.changeStatusRequest(1, m_moduleAccesser);
+        return;
+    }
+    wnKineticEnergyNormal& movement = dynamic_cast<wnKineticEnergyNormal&>(*kinetic.getEnergy(0));
+    soKineticEnergyRotNormal& rotation = dynamic_cast<soKineticEnergyRotNormal&>(*kinetic.getEnergy(1));
+    float angle = 1.5707964f + lr * (situation == 2 ? 2.3561945f : 1.5707964f);
+    Vec2f speed;
+    speed.m_x = -m_param->unkC * (float)cos(angle);
+    speed.m_y = m_param->unkC * (float)sin(angle);
+    movement.m_speed = speed;
+    movement.m_accel = Vec2f(0.0f, 0.0f);
+    movement.m_speedTarget = speed;
+    movement.m_speedLimit = speed;
+    movement.enable();
+    rotation.m_rotSpeed = Vec3f(0.0f, 0.0f, 0.0f);
+    rotation.enable();
+    float flightAngle = (float)atan2(speed.m_y, 3.0f * speed.m_x);
+    posture.setRot(&Vec3f(57.29578f * (-lr * flightAngle), 0.0f, 0.0f), 0);
+    status.changeStatusRequest(0, m_moduleAccesser);
+}
 
 bool wnSheikNeedle::notifyEventCollisionAttackCheck(u32 flags) {
     if (flags & 3) {
@@ -182,76 +223,3 @@ extern "C" void* fn_27_33EC90(void* self) {
     return reinterpret_cast<u8*>(self) + 0xb8;
 }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_3414F8 {
-extern "C" void fn_27_33D590(void*);
-
-extern "C" void fn_27_3414F8(void* self) {
-    fn_27_33D590(reinterpret_cast<u8*>(self) - 0x40);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_341500 {
-extern "C" void fn_27_33D590(void*);
-
-extern "C" void fn_27_341500(void* self) {
-    fn_27_33D590(reinterpret_cast<u8*>(self) - 0x90);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_341508 {
-extern "C" void fn_27_33D590(void*);
-
-extern "C" void fn_27_341508(void* self) {
-    fn_27_33D590(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_341510 {
-extern "C" void __dt__13wnSheikNeedleFv(void*);
-
-extern "C" void fn_27_341510(void* self) {
-    __dt__13wnSheikNeedleFv(reinterpret_cast<u8*>(self) - 0x40);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_341518 {
-extern "C" void notifyEventCollisionAttackCheck__13wnSheikNeedleFUl(void*);
-
-extern "C" void fn_27_341518(void* self) {
-    notifyEventCollisionAttackCheck__13wnSheikNeedleFUl(reinterpret_cast<u8*>(self) - 0x70);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_341520 {
-extern "C" void __dt__13wnSheikNeedleFv(void*);
-
-extern "C" void fn_27_341520(void* self) {
-    __dt__13wnSheikNeedleFv(reinterpret_cast<u8*>(self) - 0x90);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_341528 {
-extern "C" void fn_27_341280(void*);
-
-extern "C" void fn_27_341528(void* self) {
-    fn_27_341280(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_341530 {
-extern "C" void __dt__13wnSheikNeedleFv(void*);
-
-extern "C" void fn_27_341530(void* self) {
-    __dt__13wnSheikNeedleFv(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-

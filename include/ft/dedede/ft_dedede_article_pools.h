@@ -61,6 +61,7 @@ class wnDededeFollower : public Weapon {
 public:
     wnDededeFollower(s32 articleId, const wnArticleBuildInfo& info, const wnDededeFollowerData* data);
     virtual ~wnDededeFollower();
+    void activate(int founderTaskId, int resourceId, int team, Vec3f* pos, float lr, int kind, bool isFinal);
     void toShoot(Vec3f* pos, float lr, float unk1, float unk2, bool unk3);
     static bool activeArticle(wnDededeWaddledooBeam* weapon, soModuleAccesser* acc);
 };

@@ -35,6 +35,14 @@ soSituationModule::~soSituationModule() { }
 
 soSituationModuleImpl::~soSituationModuleImpl() { }
 
+void soSituationModuleImpl::activate() {
+    m_kind = Situation_Outfield;
+    m_prevKind = Situation_Outfield;
+    m_lastKind = Situation_Outfield;
+    m_isFixed = false;
+    m_isKeepAir = false;
+}
+
 void soSituationModuleImpl::deactivate() {
     m_kind = Situation_Outfield;
 }

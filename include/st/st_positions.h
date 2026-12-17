@@ -38,6 +38,8 @@ public:
     float* getKirifudaPos(u32, Vec3f* pos);
     void getCameraCenter(Vec3f* pos);
     void loadPositionData(nw4r::g3d::ResFile* resFile);
+    void initAdv(bool flag); // HYPOTHESIS: parameter (map name stPositions::initAdv)
+    void getCollisionRange(Rect2D* range); // HYPOTHESIS: parameter (map name), the result is not used
     void getItemPos(u32 index, Vec3f* pos, Vec3f* safePos);
     void getRandItemPos(Vec3f* pos);
     void getPlayerStartPos(int index, Vec3f* pos);

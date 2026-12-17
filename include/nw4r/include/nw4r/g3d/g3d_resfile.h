@@ -71,7 +71,9 @@ namespace nw4r {
             ResAnmScn GetResAnmScn(int index);
 
             ResTex GetResTex(int index);
+            ResTex GetResTex(int index) const;
             ResTex GetResTex(const char* name);
+            ResTex GetResTex(const char* name) const;
             
             bool HasResTex();
             bool HasResAnmChr();

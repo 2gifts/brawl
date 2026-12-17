@@ -52,14 +52,7 @@ struct grGimmickNewItemBlockData {
     u8 m_mdlIndex;           // 0x2C
     u8 m_collIndex;          // 0x2D
     u8 _2E[0x16];
-    union {
-        stTriggerData m_trigger; // 0x44
-        struct {
-            u16 m_triggerId;
-            u8 m_triggerFlag;
-            u8 m_keepKindByte;
-        };
-    };
+    stTriggerData m_trigger; // 0x44
 };
 
 struct grGimmickKingStatueData {
@@ -134,21 +127,20 @@ struct grGimmickAdventureWindData : public grGimmickWindData {
     float m_difficultySpeeds[15]; // 0x40
 };
 
+// HYPOTHESIS: the forced scroll path (its motion ratio replaced by the per-difficulty ratio) and, when m_7 is set,
+// a second path model for the rebirth position; the trigger starts the scroll.
 struct grGimmickCameraScroll {
-    u8 _0[4];
+    grGimmickMotionPathData m_motionPathData; // 0x0
+    u8 _8[0x4];
+    stTriggerData m_trigger;                  // 0xC
+    u8 _10[0x4];
+    float m_difficultyRatios[15];             // 0x14
 };
 
 struct grAdventureItemReactorData : public stGimmickAreaData {
     Vec2f m_pos;             // 0x28
     u8 _30[4];
-    union {
-        stTriggerData m_trigger; // 0x34
-        struct {
-            u16 m_triggerId;
-            u8 m_triggerFlag;
-            u8 m_keepKindByte;
-        };
-    };
+    stTriggerData m_trigger; // 0x34
 };
 
 struct grGimmickEffectData {
@@ -202,4 +194,51 @@ struct grGimmickBarrelCannnonStaticData {
 struct grGimmickBarrelCannnonPathData {
     u8 _0[0xCC];
     u8 m_mdlIndex; // 0xCC
+};
+
+// HYPOTHESIS: an area rectangle followed by the trigger; stTrigger::setAreaTrigger and setCameraTrigger read the area
+// part, the creators pass the trigger at 0x14 to stTriggerMng::createTrigger.
+struct grDefaultTrigger : public stSimpleAreaData {
+    stTriggerData m_trigger; // 0x14
+};
+
+// HYPOTHESIS: stActTriggerCreateItem reads the position and generator id and sets m_getTrigger when the item is picked
+// up; m_createTrigger is the one whose valid callback creates the item, m_isRespawn re-arms it.
+struct grGimmickItem {
+    Vec2f m_pos;                   // 0x0
+    u32 m_genId;                   // 0x8
+    stTriggerData m_getTrigger;    // 0xC
+    stTriggerData m_createTrigger; // 0x10
+    bool m_isRespawn;              // 0x14
+};
+
+struct grGimmickFixedItem {
+    u8 _0[0x10];
+    stTriggerData m_trigger; // 0x10
+};
+
+// HYPOTHESIS: the two bytes index the scene (lighting) data used when the trigger turns valid and when it turns invalid.
+struct grGimmickChangeSceneData {
+    u8 m_validSceneIndex;   // 0x0
+    u8 m_unValidSceneIndex; // 0x1
+    u8 _2[0x16];
+    stTriggerData m_trigger; // 0x18
+};
+
+// HYPOTHESIS: two motion paths (the camera position and its target) followed by the trigger.
+struct grGimmickCameraDemo {
+    grGimmickMotionPathData m_posPathData;    // 0x0
+    grGimmickMotionPathData m_targetPathData; // 0x8
+    u8 _10[0x4];
+    stTriggerData m_trigger; // 0x14
+};
+
+struct grGimmickLockZone {
+    u8 _0[0x10];
+    stTriggerData m_trigger; // 0x10
+};
+
+// HYPOTHESIS: a trigger turned valid when the listed triggers are (stTrigger::setPluralTrigger reads the rest).
+struct grAdventurePluralTriggerData {
+    stTriggerData m_trigger; // 0x0
 };

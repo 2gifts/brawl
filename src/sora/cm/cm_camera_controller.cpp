@@ -11,6 +11,8 @@
 #include <cm/cm_controller_tech.h>
 #include <gf/gf_camera.h>
 #include <sr/sr_common.h>
+#include <mt/mt_coll2d.h>
+#include <mt/mt_ps_minmax.h>
 
 extern "C" void fn_800A6BF0(gfCameraController* controller);
 extern "C" void fn_800A6B78(gfCameraController* controller);
@@ -121,6 +123,41 @@ gfCameraController* CameraController::getCameraController(Kind kind)
     }
 }
 #pragma dont_inline reset
+
+extern "C" double tan(double);
+
+// HYPOTHESIS: true when the rectangle overlaps the world area the first camera sees at its target distance.
+// TODO(wave10): 89%, register numbers of the constants and the size temporaries differ.
+bool CameraController::isIntersect(const Rect2D* area)
+{
+    bool intersects = false;
+    gfCameraManager* manager = gfCameraManager::getManager();
+    if (manager != NULL) {
+        gfCamera* camera = &manager->m_cameras[0];
+        Vec3f center;
+        center.m_x = camera->m_targetPos.m_x;
+        center.m_y = camera->m_targetPos.m_y;
+        center.m_z = camera->m_targetPos.m_z;
+        float distance = camera->unkCC;
+        float range = distance * (float)tan(camera->unkD0);
+        clAABBox2D view;
+        Vec2f size;
+        Vec2f lo;
+        Vec2f hi;
+        size.m_x = 2.0f * range;
+        size.m_y = size.m_x / camera->m_aspect;
+        lo.m_x = center.m_x - size.m_x * 0.5f;
+        lo.m_y = center.m_y - size.m_y * 0.5f;
+        hi.m_x = center.m_x + size.m_x * 0.5f;
+        hi.m_y = center.m_y + size.m_y * 0.5f;
+        view.m_unk1 = psMin(lo.m_x, hi.m_x);
+        view.m_unk2 = psMin(lo.m_y, hi.m_y);
+        view.m_unk4 = psMax(lo.m_y, hi.m_y);
+        view.m_unk3 = psMax(lo.m_x, hi.m_x);
+        intersects = view.checkIntersect1(*reinterpret_cast<const clAABBox2D*>(area));
+    }
+    return intersects;
+}
 
 gfCamera* CameraController::getCameraInternal()
 {

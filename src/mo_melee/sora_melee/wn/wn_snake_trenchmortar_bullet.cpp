@@ -1,3 +1,4 @@
+#define MT_VEC3F_MUL_INLINE // MATCH-ONLY: activate scales the muzzle offset with the inline paired-single multiply.
 #define WN_SNAKE_TRENCHMORTAR_BULLET_UNIT // the shell's own unit: the real class and its builders
 #define WN_ANIMCMD_RESET_MODE_BOX
 #define WN_ANIMCMD_STACK_PTR
@@ -37,6 +38,8 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <memory.h>
+#include <mt/mt_prng.h>
+#include <so/so_kinetic_energy_rot_normal.h>
 
 inline soTeam::~soTeam() { }
 inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
@@ -61,6 +64,52 @@ wnSnakeTrenchMortarBullet::wnSnakeTrenchMortarBullet(s32 articleId, const wnArti
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnSnakeTrenchMortarBulletModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+
+// A shell leaves the muzzle: it starts at the muzzle plus the parameter offset (mirrored with the facing), takes a
+// random horizontal speed and a vertical speed blended between the two parameter ends by the mortar's charge value, and
+// spins on its own.
+// TODO(wave10): 92%. The original keeps a dead stack copy of the muzzle position and needs one saved register less.
+void wnSnakeTrenchMortarBullet::activate(int founderTaskId, int etcResourceId, int team, Vec3f* pos, Vec3f* dir, float lr, float charge) {
+    unk220C = *dir;
+    unk222C = charge;
+    Vec3f muzzle = *pos;
+    wnActivateDesc desc(founderTaskId, etcResourceId, etcResourceId, etcResourceId, -1, -1, 0, 0, muzzle, lr, team, 0, 2, 0x80, 0, 0x35F, 0);
+    desc.flagsHigh = 1;
+    desc.flagsMidHigh = 0;
+    desc.flagsMidLow = 1;
+    desc.flagsLow = 0;
+    desc.unk4DHigh = 0;
+    Weapon::activate(&desc);
+    Vec3f offset(m_param->m_offsetX, m_param->m_offsetY, m_param->m_offsetZ);
+    if (lr < 0.0f) {
+        offset.m_x = -offset.m_x;
+    }
+    float scale = m_moduleAccesser->getPostureModule().getScale();
+    Vec3fScale(&offset, &offset, scale);
+    Vec3f start = *pos + offset;
+    m_moduleAccesser->getPostureModule().setPos(&start);
+    m_moduleAccesser->getWorkManageModule().setInt(m_param->m_life, 0x10000005);
+    m_moduleAccesser->getStatusModule().changeStatusForce(0, m_moduleAccesser);
+    wnKineticEnergyNormal* normal = dynamic_cast<wnKineticEnergyNormal*>(m_moduleAccesser->getKineticModule().getEnergy(0));
+    wnKineticEnergyGravity* gravity = dynamic_cast<wnKineticEnergyGravity*>(m_moduleAccesser->getKineticModule().getEnergy(2));
+    if (normal != NULL && gravity != NULL) {
+        Vec2f speed(randaf() * m_param->m_speedRand, 0.0f);
+        normal->m_speed = speed;
+        gravity->m_speedY = (1.0f - unk222C) * m_param->m_speedA + unk222C * m_param->m_speedB;
+        gravity->enable();
+    }
+    soKineticEnergyRotNormal* rotation = dynamic_cast<soKineticEnergyRotNormal*>(m_moduleAccesser->getKineticModule().getEnergy(1));
+    if (rotation != NULL) {
+        rotation->m_rotSpeed = Vec3f(0.0f, 0.0f, m_param->m_rotSpeed);
+        rotation->m_speedTarget = Vec3f(0.0f, 0.0f, 0.0f);
+        rotation->m_brake = Vec3f(0.0f, 0.0f, m_param->m_rotBrake);
+    }
+    m_moduleAccesser->getPostureModule().setRot(&unk220C, 2);
+    Vec3f rot = m_moduleAccesser->getPostureModule().getRot(0);
+    rot.m_z = rot.m_z + 90.0f * randf();
+    m_moduleAccesser->getPostureModule().setRot(&rot, 0);
+    updateNodeSRT();
+}
 
 void wnSnakeTrenchMortarBullet::updateNodeSRT() {
     float scale = m_moduleAccesser->getPostureModule().getScale();

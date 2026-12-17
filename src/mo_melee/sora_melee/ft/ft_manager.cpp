@@ -1435,6 +1435,29 @@ int fn_27_109760(char* self, char* a) {
 }
 }
 
+extern "C" void fn_27_1135B4(ftEntry* entry); // ftEntry::preExit (name from the map, not yet in symbols)
+extern "C" void fn_27_1137D4(ftEntry* entry); // ftEntry::exit
+extern const char lbl_27_data_26100[]; // "ftManager::removeEntry : EntryId:%08x \n"
+
+// HYPOTHESIS: the entry leaves the slot (one entry less on it, flag byte 0x10 marks it) and, if asked, the slot itself is
+// removed; the manager then waits for the drawing to finish.
+void ftManager::removeEntry(u32 entryId, u32 removeSlotToo) {
+    ftEntry* entry = m_entryManager->getEntity(entryId);
+    fn_27_1135B4(entry);
+    ftOutsideEventPresenter presenter(m_eventManageModule.getManageId(), entryId);
+    presenter.notifyOutsideEventRemoveEntry();
+    ftSlot& slot = g_ftSlotManager->m_slots[entry->m_slotIndex];
+    slot.m_isUnused = 0x10;
+    slot._0x159[0] -= 1;
+    if (removeSlotToo == 1) {
+        g_ftSlotManager->removeSlot(entry->m_slotIndex);
+    }
+    fn_27_1137D4(entry);
+    m_isWaitingDraw = true;
+    unk6b = 0x10;
+    OSReport(lbl_27_data_26100, entryId);
+}
+
 // TODO: clean up, give variables real names
 namespace jj_10C488 {
 extern "C" void fn_27_10C488(void) {}

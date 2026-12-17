@@ -1,13 +1,82 @@
+#include <gf/gf_camera.h>
+#include <gm/gm_global.h>
+#include <mt/mt_ps_minmax.h>
 #include <st/operator/st_operator_appearance_fighter_kumite.h>
+#include <st/stage.h>
 #include <types.h>
 
 stOperatorAppearanceFighterKumite::stOperatorAppearanceFighterKumite(u8 arg) {
     unk1B6 = arg;
-    unk1B8 = NULL;
+    unk1B8 = 0;
     unk1B5 = false;
 }
 
 stOperatorAppearanceFighterKumite::~stOperatorAppearanceFighterKumite() { }
+
+// The kumite appearance: with the fighters entered, the camera takes a shot of the middle of their start positions.
+// TODO(wave10): 92%. The original keeps camera/melee/stage pointers in r28/r27/r26 and copies each ps_sel result through fmr.
+void stOperatorAppearanceFighterKumite::startAppearance() {
+    m_state = 6;
+    if (unk1B6 != 0) {
+        unk1B8 = 2;
+    }
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    if (melee->m_meleeInitData.m_stageKind != 0x3D) {
+        gfCamera* camera = &gfCameraManager::getManager()->m_cameras[0];
+        float minY = 999999.0f;
+        float maxY = -999999.0f;
+        float minX = minY;
+        float maxX = maxY;
+        bool found = false;
+        if (camera == NULL) {
+            return;
+        }
+        if (g_Stage != NULL) {
+            unk70 = g_Stage->m_cameraParam1->m_48;
+            for (int i = 0; i < 4; i++) {
+                if (isEntryFighter(i)) {
+                    g_Stage->getFighterStartPos(&m_startPos[i], melee->m_playersInitData[i].m_startPointIdx);
+                    found = true;
+                    minY = psMin(m_startPos[i].m_y, minY);
+                    maxY = psMax(m_startPos[i].m_y, maxY);
+                    minX = psMin(m_startPos[i].m_x, minX);
+                    maxX = psMax(m_startPos[i].m_x, maxX);
+                }
+            }
+        }
+        if (found == true) {
+            unk17C.m_z = 0.0f;
+            unk17C.m_x = minX + (maxX - minX) * 0.5f;
+            unk17C.m_y = minY + (maxY - minY) * 0.5f;
+        } else {
+            unk17C.m_x = 0.0f;
+            unk17C.m_y = 0.0f;
+            unk17C.m_z = 0.0f;
+        }
+        unk158.m_x = unk17C.m_x;
+        unk158.m_y = unk17C.m_y;
+        unk158.m_z = 0.0f;
+        unk164.m_x = unk17C.m_x;
+        unk164.m_y = unk17C.m_y + unk50.m_y;
+        unk164.m_z = unk50.m_z;
+        camera->m_transformFlag.m_mask = 0x43;
+        camera->m_centerPos.m_x = unk164.m_x;
+        camera->m_centerPos.m_y = unk164.m_y;
+        camera->m_centerPos.m_z = unk164.m_z;
+        camera->m_targetPos.m_x = unk158.m_x;
+        camera->m_targetPos.m_y = unk158.m_y;
+        camera->m_targetPos.m_z = unk158.m_z;
+        camera->m_rot.m_z = 0.0f;
+        camera->unkFA.m_mask |= 0x42;
+        camera->m_fovScale = 1.0f;
+        camera->unkD0 = unk70;
+        camera->calc();
+    }
+    u16 stageKind = g_GameGlobal->m_modeMelee->m_meleeInitData.m_stageKind;
+    if (stageKind == 5 || stageKind == 8 || stageKind == 0xE) {
+        g_GameGlobal->m_stageData->m_motionRatio = 0.1f;
+    }
+}
 
 bool stOperatorAppearanceFighterKumite::isEnd() {
     return unk1B5;

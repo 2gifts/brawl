@@ -1,4 +1,5 @@
 #include <ad/ad_keep_manager.h>
+#include <ad/ad_static_data.h>
 #include <cstring>
 #include <gm/gm_global.h>
 #include <memory.h>
@@ -80,6 +81,68 @@ adKeepStepFlag* adKeepManager::getStepFlag(u32 stepId) {
 
 void adKeepManager::resetGlobalFlag() {
     memcpy(m_globalFlags, getAdvData()->m_globalFlags, 0x80);
+}
+
+// HYPOTHESIS: per map point, two ranges of global flags that count towards its completion and the weight of the point
+// in the whole adventure.
+struct adMapPointFlagRange {
+    u16 m_firstNum;
+    u16 m_firstStart;
+    u16 m_secondNum;
+    u16 m_secondStart;
+    float m_weight;
+};
+extern adMapPointFlagRange lbl_804629C8[34];
+
+// Counts the cleared steps and set flags of a map point, stores its percentage and marks it complete when everything is
+// done; returns the point's share of the whole adventure.
+float adKeepManager::setMapPointClearPercent(u32 index, s32 stepId, s32* clearNum, s32* totalNum) {
+    *clearNum = 0;
+    *totalNum = 1;
+    if (getAdvData()->m_levels[index].m_kind >= 3) {
+        (*clearNum)++;
+    }
+    u32 stepNum = adventureStaticData::getAllStepNum();
+    for (u32 i = 0; i < stepNum; i++) {
+        if (index == adventureStaticData::s_adventureStaticData[i].unk4) {
+            s32 stepBit = 1 << (i & 7);
+            u32 stepByte = i >> 3;
+            (*totalNum)++;
+            if (stepBit & getAdvData()->m_stepClearBits[stepByte]) {
+                (*clearNum)++;
+            }
+        }
+    }
+    u32 num = lbl_804629C8[index].m_firstNum;
+    u32 start = lbl_804629C8[index].m_firstStart;
+    *totalNum += num;
+    for (u32 i = 0; i < num; i++) {
+        if (getAdvData()->m_globalFlags[(start + i) >> 5] & (1 << ((start + i) & 0x1F))) {
+            (*clearNum)++;
+        }
+    }
+    num = lbl_804629C8[index].m_secondNum;
+    start = lbl_804629C8[index].m_secondStart;
+    *totalNum += num;
+    for (u32 i = 0; i < num; i++) {
+        u32 id = start + i;
+        u32 word = id >> 5;
+        u32 bit = id & 0x1F;
+        // HYPOTHESIS: flag 25 is read from flag 977 instead.
+        if (id == 25) {
+            word = 30;
+            bit = 17;
+        }
+        if (getAdvData()->m_globalFlags[word] & (1 << bit)) {
+            (*clearNum)++;
+        }
+    }
+    // BYTES: the counts convert and compare as unsigned (no sign flip before the int-to-float conversion, cmplw).
+    getAdvData()->m_levels[index].m_unk10 = 100.0f * ((float)(u32)*clearNum / (float)(u32)*totalNum);
+    if ((u32)*clearNum == (u32)*totalNum) {
+        getAdvData()->m_levels[index].m_kind = 4;
+    }
+    return lbl_804629C8[index].m_weight * ((float)(u32)*clearNum / (float)(u32)*totalNum);
 }
 
 void adKeepManager::setStageFlag(u32 id, bool on) {
@@ -295,6 +358,44 @@ void adKeepManager::useReturnMapTiming() {
 }
 
 void adKeepManager::useGameEndingTiming() {}
+
+// HYPOTHESIS: flags 0x100-0x11F describe the boss battle: the even ones from 0x100 mark which boss is fought, 0x117-0x119
+// the third of the adventure (index below 3, below 6, else) and 0x11A-0x11C the bosses at index 3, 6 and 9.
+void adKeepManager::useBossBattleStart(int index, int flagId) {
+    if (index == 0) {
+        for (u32 id = 0x100; id < 0x120; id++) {
+            setGlobalFlag(id, false);
+        }
+    }
+    for (u32 id = 0x100; id < 0x114; id += 2) {
+        if (id == flagId) {
+            setGlobalFlag(id, true);
+        } else {
+            setGlobalFlag(id, false);
+        }
+    }
+    setGlobalFlag(0x117, false);
+    setGlobalFlag(0x118, false);
+    setGlobalFlag(0x119, false);
+    if (index < 3) {
+        setGlobalFlag(0x117, true);
+    } else if (index < 6) {
+        setGlobalFlag(0x118, true);
+    } else {
+        setGlobalFlag(0x119, true);
+    }
+    setGlobalFlag(0x11A, false);
+    setGlobalFlag(0x11B, false);
+    setGlobalFlag(0x11C, false);
+    if (index == 3) {
+        setGlobalFlag(0x11A, true);
+    } else if (index == 6) {
+        setGlobalFlag(0x11B, true);
+    } else if (index == 9) {
+        setGlobalFlag(0x11C, true);
+    }
+    resetGlobalFlag(0, 0x400);
+}
 
 void adKeepManager::useBossBattleEnd() {
     for (u32 id = 0x100; id < 0x120; id++) {
@@ -563,3 +664,155 @@ extern "C" void fn_8015A7DC(Obj* self, f32 step) {
 }
 }
 
+struct _FILE;
+typedef struct _FILE FILE;
+extern "C" void abort();
+extern "C" int fprintf(FILE* file, const char* format, ...);
+// HYPOTHESIS: stderr is the third entry of the MSL __files table (0x50 bytes per FILE), as in gf_3d_scene.cpp.
+extern "C" u8 __files[];
+// BYTES: the allocation failure message is the copy in gf_3d_scene's .data, not a string of this unit.
+extern const char lbl_80420714[];
+extern "C" u32 fn_80051858();
+extern "C" void gmResetBGMIDUseEnable__FUl(u32 id);
+
+static inline FILE* adStderr() {
+    return reinterpret_cast<FILE*>(__files + 0xA0);
+}
+
+// HYPOTHESIS: an inlined MSL std::vector<u32> of BGM ids (data, size, capacity), the same shape as gf_3d_scene's
+// shadow texture list.
+static inline const u32& adBgmListMax(const u32& a, const u32& b) {
+    return a < b ? b : a;
+}
+
+// HYPOTHESIS: the temporary buffer the growth path builds before swapping it into the list.
+struct adBgmListBuffer {
+    u32* m_data;
+    u32 m_count;
+    u32 m_capacity;
+    u32* m_capacityRef;
+    u32 m_offset;
+    adBgmListBuffer(u32* capacityRef) : m_data(NULL), m_count(0), m_capacity(0), m_capacityRef(capacityRef), m_offset(0) { }
+    ~adBgmListBuffer() {
+        if (m_data != NULL) {
+            m_count = 0;
+            operator delete(m_data);
+        }
+    }
+};
+
+class adBgmIdList;
+static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId);
+
+class adBgmIdList {
+public:
+    adBgmIdList() : m_data(NULL), m_size(0), m_capacity(0) { }
+    ~adBgmIdList() {
+        if (m_data != NULL) {
+            m_size -= m_size;
+            operator delete(m_data);
+        }
+    }
+    void push_back(u32 bgmId) {
+        if (m_size < m_capacity) {
+            m_size = m_size + 1;
+            m_data[m_size - 1] = bgmId;
+        } else {
+            adBgmListGrow(this, bgmId);
+        }
+    }
+    u32* m_data;
+    u32 m_size;
+    u32 m_capacity;
+};
+
+// HYPOTHESIS: MSL vector growth: 60 percent below 0x15555555 elements, 50 percent below 0x2AAAAAAA, else the
+// maximum of 0x3FFFFFFF.
+static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
+    u32 oldCapacity = list->m_capacity;
+    u32 maxGrow = 0x3FFFFFFF - oldCapacity;
+    if (maxGrow < 1) {
+        fprintf(adStderr(), "vector length error");
+        abort();
+    }
+    adBgmListBuffer buffer(&list->m_capacity);
+    u32 growFast;
+    u32 growSlow;
+    u32 needed = list->m_size + 1 - list->m_capacity;
+    if (needed > maxGrow) {
+        fprintf(adStderr(), "vector length error");
+        abort();
+    }
+    u32 newCapacity;
+    if (oldCapacity < 0x15555555) {
+        growFast = (oldCapacity + 1) * 3 / 5;
+        newCapacity = oldCapacity + adBgmListMax(growFast, needed);
+    } else if (oldCapacity < 0x2AAAAAAA) {
+        growSlow = (oldCapacity + 1) / 2;
+        newCapacity = oldCapacity + adBgmListMax(growSlow, needed);
+    } else {
+        newCapacity = 0x3FFFFFFF;
+    }
+    if (newCapacity > 0x3FFFFFFF) {
+        fprintf(adStderr(), "vector length error");
+        abort();
+    }
+    u32* newData = static_cast<u32*>(operator new(newCapacity * 4));
+    if (newData == NULL) {
+        fprintf(adStderr(), lbl_80420714);
+        abort();
+    }
+    buffer.m_offset = list->m_size;
+    buffer.m_capacity = newCapacity;
+    *(newData + list->m_size + buffer.m_count) = bgmId;
+    buffer.m_data = newData;
+    buffer.m_count++;
+    u32* begin = list->m_data;
+    u32 oldCount = (begin + list->m_size) - begin;
+    buffer.m_offset = list->m_size - oldCount;
+    memcpy(newData + buffer.m_offset, begin, oldCount * 4);
+    memset(begin, 0, oldCount * 4);
+    u32 addedCount = buffer.m_count;
+    u32* oldData = list->m_data;
+    u32 oldCapacityValue = list->m_capacity;
+    u32 bufferCapacity = buffer.m_capacity;
+    list->m_data = newData;
+    list->m_capacity = bufferCapacity;
+    buffer.m_capacity = oldCapacityValue;
+    buffer.m_data = oldData;
+    list->m_size = addedCount + oldCount;
+    buffer.m_count = 0;
+}
+
+// HYPOTHESIS: rerolls the kind-11 rare items that were got (CDs): each one becomes a newly drawn BGM id, and they are
+// added back as new entries.
+extern "C" void fn_8015AAA4(adKeepManager* keepManager) {
+    adBgmIdList bgmIds;
+    for (u32 i = 0; i < keepManager->m_gotRareItemNum; i++) {
+        if (keepManager->m_gotRareItems[i].unk0 == 11) {
+            for (u32 j = 0; j < keepManager->m_gotRareItems[i].unk8; j++) {
+                u32 bgmId = fn_80051858();
+                bgmIds.push_back(bgmId);
+                gmSetBGMIDUseEnable__FUl(bgmId);
+            }
+        }
+    }
+    for (u32 i = 0; i < bgmIds.m_size; i++) {
+        gmResetBGMIDUseEnable__FUl(bgmIds.m_data[i]);
+    }
+    u32 keptNum = 0;
+    for (u32 i = 0; i < keepManager->m_gotRareItemNum; i++) {
+        if (keepManager->m_gotRareItems[i].unk0 != 11) {
+            keepManager->m_gotRareItems[keptNum++] = keepManager->m_gotRareItems[i];
+        }
+    }
+    keepManager->m_gotRareItemNum = keptNum;
+    for (u32 i = 0; i < bgmIds.m_size; i++) {
+        jj_8015A434::Entry entry;
+        entry.kind = 11;
+        entry.value = bgmIds.m_data[i];
+        entry.keep = true;
+        entry.count = 1;
+        fn_8015A434(keepManager, &entry);
+    }
+}

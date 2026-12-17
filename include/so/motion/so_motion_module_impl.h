@@ -92,7 +92,7 @@ public:
     virtual void detachPartialAnimChr(u32, bool);
     virtual void attachPartialAnimChr(u32);
     virtual int getPartialSize();
-    virtual int getPartialKind(int);
+    virtual int getPartialKind(int) SO_MOTION_GETTER_CONST;
 #ifdef SO_MOTION_PARTIAL_INDEX_FIRST
     virtual void setPartialRate(int part, float rate);
 #else
@@ -328,7 +328,7 @@ public:
     virtual void detachPartialAnimChr(u32, bool);
     virtual void attachPartialAnimChr(u32);
     virtual int getPartialSize();
-    virtual int getPartialKind(int);
+    virtual int getPartialKind(int) SO_MOTION_GETTER_CONST;
 #ifdef SO_MOTION_PARTIAL_INDEX_FIRST
     virtual void setPartialRate(int part, float rate);
 #else

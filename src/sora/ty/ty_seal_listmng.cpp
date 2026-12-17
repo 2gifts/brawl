@@ -1,6 +1,8 @@
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>
 #include <string.h>
+#include <mt/mt_coll2d.h>
+#include <mt/mt_ps_minmax.h>
 #include <ty/ty_seal_listmng.h>
 #include <ut/ut_relocate.h>
 #include <types.h>
@@ -122,6 +124,47 @@ void* tySealListDataManager::getSealDataId(u32 id) {
         }
     }
     return NULL;
+}
+
+// The product of the cross products of two vectors with a direction; it is not positive when they lie on opposite
+// sides of the direction's line (or on it).
+static inline float sideProduct(Vec2f dir, Vec2f v1, Vec2f v2) {
+    return (v1.m_x * dir.m_y - v1.m_y * dir.m_x) * (v2.m_x * dir.m_y - v2.m_y * dir.m_x);
+}
+
+// True when a segment of the first polyline crosses a segment of the second one.
+// TODO(wave10): 66%, the original keeps the second segment's four floats in saved registers through the crossing tests (ours reloads them from the stack) and its frame is 0x20 bigger.
+bool isCross(Vec2f* first, u32 firstCount, Vec2f* second, u32 secondCount) {
+    for (u32 i = 0; i < firstCount - 1; i++) {
+        clSegment2D a;
+        a.m_p0Pos = first[i];
+        a.m_p1Pos = first[i + 1];
+        for (u32 j = 0; j < secondCount - 1; j++) {
+            clSegment2D b;
+            b.m_p0Pos = second[j];
+            b.m_p1Pos = second[j + 1];
+            if (psMin(a.m_p0Pos.m_x, a.m_p1Pos.m_x) > psMax(b.m_p0Pos.m_x, b.m_p1Pos.m_x)) {
+                continue;
+            }
+            if (psMin(a.m_p0Pos.m_y, a.m_p1Pos.m_y) > psMax(b.m_p0Pos.m_y, b.m_p1Pos.m_y)) {
+                continue;
+            }
+            if (psMin(b.m_p0Pos.m_x, b.m_p1Pos.m_x) > psMax(a.m_p0Pos.m_x, a.m_p1Pos.m_x)) {
+                continue;
+            }
+            if (psMin(b.m_p0Pos.m_y, b.m_p1Pos.m_y) > psMax(a.m_p0Pos.m_y, a.m_p1Pos.m_y)) {
+                continue;
+            }
+            if (sideProduct(a.m_p1Pos - a.m_p0Pos, b.m_p0Pos - a.m_p0Pos, b.m_p1Pos - a.m_p0Pos) > 0.0f) {
+                continue;
+            }
+            if (sideProduct(b.m_p1Pos - b.m_p0Pos, a.m_p0Pos - b.m_p0Pos, a.m_p1Pos - b.m_p0Pos) > 0.0f) {
+                continue;
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 bool isPuttingOn(Vec2f* first, u32 firstCount, Vec2f* second, u32 secondCount, bool both) {

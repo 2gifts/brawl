@@ -1,4 +1,6 @@
 #include <types.h>
+#include <so/kinetic/so_kinetic_module_impl.h>
+#include <so/so_module_accesser.h>
 #include <wn/wn_value_accesser.h>
 
 // Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
@@ -89,6 +91,28 @@ struct soOuter {
 extern "C" void fn_27_1DC970(void* unused, soOuter* obj) {
     return obj->m_mid->m_inner->f23();
 }
+}
+
+// BYTES: the original compares the id signed, like emValueAccesser's cores.
+// HYPOTHESIS: ids 1000..1002 are the kinetic sum-speed length and its x and y components, as in the fighter and enemy
+// accessers (Var_Float_Kinetic_Sum_Speed, _X, _Y); the weapons ask the kinetic module with the attribute flag 1.
+float wnValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 p3) {
+    s32 kind = id;
+    if (kind <= 999) {
+        return soValueAccesser::getVariableFloatCore(moduleAccesser, id, p3);
+    }
+    switch (kind) {
+    case 1000: {
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).length();
+    }
+    case 1001: {
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
+    }
+    case 1002: {
+        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
+    }
+    }
+    return 0.0f;
 }
 
 // TODO: clean up, give variables real names

@@ -8,6 +8,8 @@
 #include <so/so_module_accesser.h>
 #include <types.h>
 
+soAnimCmdModule::~soAnimCmdModule() { }
+
 void soAnimCmdModuleImpl::activate(soModuleAccesser* moduleAccesser) {
     soAnimCmdModuleImpl::stopInterpreterAll(moduleAccesser);
 }

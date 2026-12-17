@@ -7,6 +7,11 @@
 
 // Slope module: tilts the fighter's top (and left/right/part) joints to the angle of the ground it stands on.
 
+// TODO(wave10): 86%. The original destroys the status parameter array through the element destructor (fn_27_ACEE4,
+// so soSlopeStatusParam has an inline empty destructor) and expands the empty soSlopeModule destructor; both are inline
+// in the original header (shared header change, not done here).
+soSlopeModuleImpl::~soSlopeModuleImpl() { }
+
 // Resets the module: no slope status, no queued change, flat ground.
 void soSlopeModuleImpl::activate() {
     setStatus(0, 0, false);
