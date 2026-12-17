@@ -28,6 +28,7 @@ public:
     u8 m_step;             // 0xC
     bool m_flag;           // 0xD
     Vec2f m_offset;        // 0x10
+    soShakeTerm();
     virtual ~soShakeTerm();
 };
 static_assert(sizeof(soShakeTerm) == 0x1C, "Class is wrong size!");
