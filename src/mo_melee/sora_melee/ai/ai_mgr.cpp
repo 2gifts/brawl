@@ -31,6 +31,12 @@
 extern "C" {
 // aiMgr readiness flag: -1 while the AI is disabled, 0.. once the floor information has been prepared
 extern s8 lbl_27_data_47BF8;
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the constants are read from the original's
+// data labels.
+extern const float lbl_27_rodata_2B80[];
+extern const float lbl_27_rodata_2BA4[55];
+extern const float lbl_27_rodata_2CE8;
+extern const float lbl_27_rodata_2CEC;
 }
 
 // HYPOTHESIS: debug timings of aiMgr::processBegin (weapon pass, floor blocks, weapon/enemy update, fighter stats).
@@ -873,18 +879,20 @@ bool AiClBlock::chk_fl_danger(int team) {
 // blocks dangerous to the team get a small weight. HYPOTHESIS: the name; get_via_blk_team falls back to it when it has
 // no goal block.
 AiClBlock* aiMgr::get_random_block(AiClBlock* exclude, int team) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
+    const float* const c = lbl_27_rodata_2B80;
     AiClBlock* block = m_blocks;
-    float total = 0.0f;
+    float total = c[2];
     for (int i = 0; i < m_numBlocks; i++, block++) {
         if ((block->m_flags & 2) && block != exclude) {
             if (block->m_flags & 0x1000) {
                 if (team < 0) {
-                    total += 0.0001f;
+                    total += c[20];
                 }
             } else if (block->chk_fl_danger(team)) {
-                total += 0.01f;
+                total += c[9];
             } else {
-                total += 1.0f;
+                total += c[21];
             }
         }
     }
@@ -894,14 +902,14 @@ AiClBlock* aiMgr::get_random_block(AiClBlock* exclude, int team) {
         if ((block->m_flags & 2) && block != exclude) {
             if (block->m_flags & 0x1000) {
                 if (team < 0) {
-                    total -= 0.0001f;
+                    total -= c[20];
                 }
             } else if (block->chk_fl_danger(team)) {
-                total -= 0.01f;
+                total -= c[9];
             } else {
-                total -= 1.0f;
+                total -= c[21];
             }
-            if (total <= 0.0f) {
+            if (total <= c[2]) {
                 break;
             }
         }
@@ -916,14 +924,29 @@ static inline float aiDistance(Vec2f* from, Vec2f* to) {
     return disp.length();
 }
 
+// MATCH-ONLY: aiDistance with Vec2f::length spelled out so that its constants are read through the literal pool's
+// label c.
+static inline float aiDistance(Vec2f* from, Vec2f* to, const float* c) {
+    Vec2f disp;
+    from->sub(to, &disp);
+    float lengthSquared = disp.lengthSq();
+    double absolute = __fabs(lengthSquared);
+    float magnitude = absolute;
+    if (magnitude <= c[28]) {
+        return c[2];
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
 // BYTES: the original has this function before get_random_block; it follows it here so that the literal pool
 // keeps get_random_block's offsets while the unit is incomplete.
 // For every block: the block itself (NULL when it is not usable), the end of the block nearest to the centre of goal and
 // its distance (goal itself gets its centre and 0). HYPOTHESIS: the name; get_via_blk_team and the block route search
 // call it right after picking their goal block.
 void aiMgr::get_blk_goal_dist(AiClBlock** blocks, Vec2f* points, float* dists, AiClBlock* goal) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
     AiClBlock* block = m_blocks;
-    Vec2f center = (goal->m_edgeL + goal->m_edgeR) * 0.5f;
+    Vec2f center = (goal->m_edgeL + goal->m_edgeR) * lbl_27_rodata_2B80[33];
     for (int i = 0; i < m_numBlocks; i++, block++) {
         if (!(block->m_flags & 2)) {
             blocks[i] = NULL;
@@ -931,13 +954,13 @@ void aiMgr::get_blk_goal_dist(AiClBlock** blocks, Vec2f* points, float* dists, A
         }
         blocks[i] = block;
         if (block == goal) {
-            points[i].m_x = 0.5f * (block->m_edgeL.m_x + block->m_edgeR.m_x);
-            points[i].m_y = 0.5f * (block->m_edgeL.m_y + block->m_edgeR.m_y);
-            dists[i] = 0.0f;
+            points[i].m_x = lbl_27_rodata_2B80[33] * (block->m_edgeL.m_x + block->m_edgeR.m_x);
+            points[i].m_y = lbl_27_rodata_2B80[33] * (block->m_edgeL.m_y + block->m_edgeR.m_y);
+            dists[i] = lbl_27_rodata_2B80[2];
             continue;
         }
-        float distL = aiDistance(&block->m_edgeL, &center);
-        float distR = aiDistance(&block->m_edgeR, &center);
+        float distL = aiDistance(&block->m_edgeL, &center, lbl_27_rodata_2B80);
+        float distR = aiDistance(&block->m_edgeR, &center, lbl_27_rodata_2B80);
         if (distL < distR) {
             points[i] = block->m_edgeL;
             dists[i] = distL;
@@ -949,18 +972,19 @@ void aiMgr::get_blk_goal_dist(AiClBlock** blocks, Vec2f* points, float* dists, A
 }
 
 AiClBlock* aiMgr::get_top_block(int team) {
-    int count = m_numBlocks;
+    // MATCH-ONLY: the constants are read through the literal pool's label.
     AiClBlock* block = m_blocks;
-    float best = -99999.9f;
+    int count = m_numBlocks;
+    float best = lbl_27_rodata_2B80[0];
     AiClBlock* result = NULL;
     for (int i = 0; i < count; i++, block++) {
         u32 flags = block->m_flags;
         float value = block->m_top;
-        if ((flags & 2) != 0 && !(value > 100.0f)) {
+        if ((flags & 2) != 0 && !(value > lbl_27_rodata_2B80[69])) {
             if ((flags & 0x10000) != 0) {
-                value -= 10000000.0f;
+                value -= lbl_27_rodata_2B80[82];
             } else if ((flags & 0x1000) != 0) {
-                value -= 100000.0f;
+                value -= lbl_27_rodata_2B80[83];
             } else {
                 bool danger;
                 if ((flags & 0x800) != 0 && (team < 0 || team >= 8 || (block->m_teamMask & (1 << team)) != 0)) {
@@ -969,7 +993,7 @@ AiClBlock* aiMgr::get_top_block(int team) {
                     danger = false;
                 }
                 if (danger) {
-                    value -= 1000.0f;
+                    value -= lbl_27_rodata_2B80[84];
                 }
             }
             if (best < value) {
@@ -982,18 +1006,19 @@ AiClBlock* aiMgr::get_top_block(int team) {
 }
 
 AiClBlock* aiMgr::get_right_block(int team) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
     int count = m_numBlocks;
     AiClBlock* block = m_blocks;
-    float best = -99999.9f;
+    float best = lbl_27_rodata_2B80[0];
     AiClBlock* result = NULL;
     for (int i = 0; i < count; i++, block++) {
         u32 flags = block->m_flags;
         float value = block->m_edgeL.m_x;
-        if ((flags & 2) != 0 && !(value > 100.0f)) {
+        if ((flags & 2) != 0 && !(value > lbl_27_rodata_2B80[69])) {
             if ((flags & 0x10000) != 0) {
-                value -= 10000000.0f;
+                value -= lbl_27_rodata_2B80[82];
             } else if ((flags & 0x1000) != 0) {
-                value -= 100000.0f;
+                value -= lbl_27_rodata_2B80[83];
             } else {
                 bool danger;
                 if ((flags & 0x800) != 0 && (team < 0 || team >= 8 || (block->m_teamMask & (1 << team)) != 0)) {
@@ -1002,7 +1027,7 @@ AiClBlock* aiMgr::get_right_block(int team) {
                     danger = false;
                 }
                 if (danger) {
-                    value -= 1000.0f;
+                    value -= lbl_27_rodata_2B80[84];
                 }
             }
             if (best < value) {
@@ -1015,27 +1040,27 @@ AiClBlock* aiMgr::get_right_block(int team) {
 }
 
 AiClBlock* aiMgr::get_center_block(int team) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
+    int count = m_numBlocks;
     AiClBlock* block = m_blocks;
     AiClBlock* result = NULL;
-    float best = 9999979520.0f;
-    int count = m_numBlocks;
+    float best = lbl_27_rodata_2B80[64];
     for (int i = 0; i < count; i++, block++) {
         u32 flags = block->m_flags;
         if ((flags & 2) != 0) {
-            Vec2f center = (block->m_edgeL + block->m_edgeR) * 0.5f;
-            float centerY = center.m_y - 20.0f;
-            float score = center.m_x * center.m_x + centerY * centerY;
-            if (block->m_edgeL.m_x > 0.0f || block->m_edgeR.m_x < 0.0f) {
-                score += 100.0f;
+            Vec2f center = (block->m_edgeL + block->m_edgeR) * lbl_27_rodata_2B80[33];
+            center.m_y -= lbl_27_rodata_2B80[22];
+            float score = center.m_x * center.m_x + center.m_y * center.m_y;
+            if (block->m_edgeL.m_x > lbl_27_rodata_2B80[2] || block->m_edgeR.m_x < lbl_27_rodata_2B80[2]) {
+                score += lbl_27_rodata_2B80[69];
             }
-            if (block->m_top < m_areaBottom + 40.0f
-                || m_areaTop - 40.0f < block->m_bottom) {
-                score += 10000.0f;
+            if (block->m_top < lbl_27_rodata_2B80[19] + m_areaBottom || block->m_bottom > m_areaTop - lbl_27_rodata_2B80[19]) {
+                score += lbl_27_rodata_2B80[56];
             }
             if ((flags & 0x10000) != 0) {
-                score += 10000000.0f;
+                score += lbl_27_rodata_2B80[82];
             } else if ((flags & 0x1000) != 0) {
-                score += 100000.0f;
+                score += lbl_27_rodata_2B80[83];
             } else {
                 bool danger;
                 if ((flags & 0x800) != 0 && (team < 0 || team >= 8 || (block->m_teamMask & (1 << team)) != 0)) {
@@ -1044,7 +1069,7 @@ AiClBlock* aiMgr::get_center_block(int team) {
                     danger = false;
                 }
                 if (danger) {
-                    score += 1000.0f;
+                    score += lbl_27_rodata_2B80[84];
                 }
             }
             if (best > score) {
@@ -1064,8 +1089,8 @@ bool aiMgr::search_ladder(AiClBlock* block, AiClBlock* target, float width, floa
     proc.m_block = block;
     proc.m_target = target;
     proc.m_numAreas = 0;
-    proc.m_width = 1.1f * width;
-    proc.m_height = 0.9f * height;
+    proc.m_width = lbl_27_rodata_2CE8 * width;
+    proc.m_height = lbl_27_rodata_2CEC * height;
     lbl_8059FF90->forEachArea(&proc, gfArea::Stage_Group_Gimmick_Ladder);
     int num = proc.m_numAreas;
     if (num > 0) {
@@ -1091,7 +1116,7 @@ bool aiMgr::chkUnderFloor(float slope, Vec2f* pos) {
     for (int i = 0; i < count; i++, block++) {
         if ((block->m_flags & 2) != 0 && !(block->m_top > pos->m_y)) {
             if (block->m_edgeL.m_x > pos->m_x) {
-                if (slope > 0.01f) {
+                if (slope > lbl_27_rodata_2BA4[0]) {
                     if (pos->m_y - block->m_edgeL.m_y > (block->m_edgeL.m_x - pos->m_x) / slope) {
                         return true;
                     }
@@ -1099,7 +1124,7 @@ bool aiMgr::chkUnderFloor(float slope, Vec2f* pos) {
                     return true;
                 }
             } else if (block->m_edgeR.m_x < pos->m_x) {
-                if (slope > 0.01f) {
+                if (slope > lbl_27_rodata_2BA4[0]) {
                     if (pos->m_y - block->m_edgeR.m_y > (pos->m_x - block->m_edgeR.m_x) / slope) {
                         return true;
                     }
@@ -1210,11 +1235,13 @@ AiClBlock* aiMgr::get_via_blk(AiClBlock* from, int goal, float x, Vec2f* points,
 // HYPOTHESIS: goal and bestOut are ints in the original's signature (the map's mangled name); the callers pass a
 // block and the address of an AiClBlock* in them.
 AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team, Vec2f* points, int numPoints, int bestOut, float f1, float f2, float distWeight) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
     AiClBlock** block;
     float* dist;
     Vec2f* goalPoint;
     int i;
     bool reachable;
+    const float* const pool = lbl_27_rodata_2B80;
     AiClBlock** blocks = (AiClBlock**)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(AiClBlock*));
     float* dists = (float*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(float));
     Vec2f* goalPoints = (Vec2f*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(Vec2f));
@@ -1249,7 +1276,7 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
                 *block = NULL;
                 continue;
             }
-            if (*dist < 0.1f && distWeight >= 0.0f) {
+            if (*dist < pool[27] && distWeight >= pool[2]) {
                 AiClBlock* via = *block;
                 if (blocks != NULL) {
                     gfHeapManager::free(blocks);
@@ -1263,7 +1290,7 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
                 return via;
             }
         }
-        float best = 10000000.0f;
+        float best = pool[82];
         block = blocks;
         dist = dists;
         goalPoint = goalPoints;
@@ -1275,18 +1302,18 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
             if (points != NULL) {
                 Vec2f* point = points;
                 for (int j = 0; j < numPoints; point++, j++) {
-                    score += distWeight * aiDistance(point, goalPoint);
+                    score += distWeight * aiDistance(point, goalPoint, pool);
                 }
             }
             if ((*block)->m_flags & 0x10000) {
-                score += 10000000.0f;
+                score += pool[82];
             } else if ((*block)->m_flags & 0x1000) {
-                score += 100000.0f;
+                score += pool[83];
             } else if ((*block)->chk_fl_danger(team)) {
-                score += 1000.0f;
+                score += pool[84];
             }
             if ((*block)->m_flags & 0x20) {
-                score += 50.0f;
+                score += pool[8];
             }
             if (best > score) {
                 best = score;
@@ -1306,8 +1333,8 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
     }
     AiClBlock* via = from;
     AiClBlock* bestBlock = from;
-    float best = 10000000.0f;
-    float bestScore = 10000000.0f;
+    float best = pool[82];
+    float bestScore = pool[82];
     block = blocks;
     dist = dists;
     goalPoint = goalPoints;
@@ -1320,25 +1347,25 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
         if (*block != from) {
             reachable = chk_goto_blk(from, *block, team, x, f1, f2);
         }
-        if (reachable && score < 0.1f && distWeight >= 0.0f) {
+        if (reachable && score < pool[27] && distWeight >= pool[2]) {
             via = *block;
             break;
         }
         if (points != NULL) {
             Vec2f* point = points;
             for (int j = 0; j < numPoints; point++, j++) {
-                score += distWeight * aiDistance(point, goalPoint);
+                score += distWeight * aiDistance(point, goalPoint, pool);
             }
         }
         if ((*block)->m_flags & 0x20) {
-            score += 50.0f;
+            score += pool[8];
         }
         if ((*block)->m_flags & 0x10000) {
-            score += 10000000.0f;
+            score += pool[82];
         } else if ((*block)->m_flags & 0x1000) {
-            score += 100000.0f;
+            score += pool[83];
         } else if ((*block)->chk_fl_danger(team)) {
-            score += 1000.0f;
+            score += pool[84];
         }
         if (reachable && best > score) {
             best = score;
@@ -1367,6 +1394,8 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
 // hazard, dangerous and pass-through blocks. Returns from when the tables cannot be allocated.
 // HYPOTHESIS: the parameter names; f1 and f2 are passed on to get_via_blk2_core after pos's x.
 AiClBlock* aiMgr::get_via_blk2_team(AiClBlock* from, Vec2f* pos, AiClBlock* goal, int team, float f1, float f2, float distWeight) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
+    const float* pool = lbl_27_rodata_2B80;
     AiClBlock** blocks = (AiClBlock**)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(AiClBlock*));
     float* dists = (float*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(float));
     Vec2f* points = (Vec2f*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(Vec2f));
@@ -1399,16 +1428,16 @@ AiClBlock* aiMgr::get_via_blk2_team(AiClBlock* from, Vec2f* pos, AiClBlock* goal
             continue;
         }
         Vec2f p = *pos;
-        *dist += distWeight * aiDistance(&p, point);
+        *dist += distWeight * aiDistance(&p, point, pool);
         if ((*block)->m_flags & 0x10000) {
-            *dist += 10000000.0f;
+            *dist += pool[82];
         } else if ((*block)->m_flags & 0x1000) {
-            *dist += 100000.0f;
+            *dist += pool[83];
         } else if ((*block)->chk_fl_danger(team)) {
-            *dist += 1000.0f;
+            *dist += pool[84];
         }
         if ((*block)->m_flags & 0x20) {
-            *dist += 50.0f;
+            *dist += pool[8];
         }
     }
     block = blocks;
@@ -1524,11 +1553,11 @@ bool aiChkJointCross(tag_AiClJointList* list, tag_AiClJointList* other, const Ve
         if (left.m_y < min->m_y && right.m_y < min->m_y) {
             continue;
         }
-        if (__fabsf(left.m_y - right.m_y) < 0.01f) {
+        if (__fabsf(left.m_y - right.m_y) < lbl_27_rodata_2BA4[0]) {
             if (left.m_y < min->m_y || left.m_y > max->m_y) {
                 continue;
             }
-        } else if (__fabsf(left.m_x - right.m_x) < 0.01f) {
+        } else if (__fabsf(left.m_x - right.m_x) < lbl_27_rodata_2BA4[0]) {
             if (left.m_x < min->m_x || left.m_x > max->m_x) {
                 continue;
             }
@@ -1568,13 +1597,15 @@ bool aiMgr::chk_cl_cross(Vec2f* from, Vec2f* to, u32 mask, Vec2f* hitPos, AiClBl
 // Whether the segments a-b and c-d cross; the crossing point goes to cross when given.
 // HYPOTHESIS: the name; a free function of the unit (the callers pass the points in r3-r6, no aiMgr).
 bool aiChkSegmentCross(const Vec2f* a, const Vec2f* b, const Vec2f* c, const Vec2f* d, Vec2f* cross) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
+    const float* const pool = lbl_27_rodata_2B80;
     float det = (c->m_x - d->m_x) * (a->m_y - b->m_y) - (a->m_x - b->m_x) * (c->m_y - d->m_y);
     float num = (a->m_x - b->m_x) * (d->m_y - b->m_y) - (d->m_x - b->m_x) * (a->m_y - b->m_y);
-    if (__fabsf(det) < 0.00001f) {
+    if (__fabsf(det) < pool[65]) {
         return false;
     }
     float t = num / det;
-    if (t < 0.0f || t > 1.0f) {
+    if (t < pool[2] || t > pool[21]) {
         return false;
     }
     float s;
@@ -1583,12 +1614,12 @@ bool aiChkSegmentCross(const Vec2f* a, const Vec2f* b, const Vec2f* c, const Vec
     } else {
         s = (t * (c->m_y - d->m_y) + (d->m_y - b->m_y)) / (a->m_y - b->m_y);
     }
-    if (s < 0.0f || s > 1.0f) {
+    if (s < pool[2] || s > pool[21]) {
         return false;
     }
     if (cross != NULL) {
-        cross->m_x = a->m_x * s + b->m_x * (1.0f - s);
-        cross->m_y = a->m_y * s + b->m_y * (1.0f - s);
+        cross->m_x = a->m_x * s + b->m_x * (pool[21] - s);
+        cross->m_y = a->m_y * s + b->m_y * (pool[21] - s);
     }
     return true;
 }
@@ -1726,6 +1757,8 @@ void aiMgr::setAdventureMd(u32 md) {
 // Keeps a ladder that touches both blocks and from which the near edge of the target can be reached without
 // crossing other collisions.
 bool chkAreaProc::exec(gfArea* area) {
+    // MATCH-ONLY: the constants are read through the literal pool's label.
+    const float* const pool = lbl_27_rodata_2B80;
     if (m_numAreas < 16) {
         clAABBox2D* box = &area->m_aabBox;
         clAABBox2D targetBox;
@@ -1738,15 +1771,15 @@ bool chkAreaProc::exec(gfArea* area) {
             if (box->checkIntersect1(blockBox)) {
                 Vec2f to;
                 Vec2f from;
-                from.m_x = 0.5f * (box->m_unk1 + box->m_unk3);
-                if (from.m_x > 0.5f * (m_target->m_edgeL.m_x + m_target->m_edgeR.m_x)) {
+                from.m_x = pool[33] * (box->m_unk1 + box->m_unk3);
+                if (from.m_x > pool[33] * (m_target->m_edgeL.m_x + m_target->m_edgeR.m_x)) {
                     to = m_target->m_edgeR;
-                    to.m_x += 1.0f;
+                    to.m_x += pool[21];
                 } else {
                     to = m_target->m_edgeL;
-                    to.m_x -= 1.0f;
+                    to.m_x -= pool[21];
                 }
-                to.m_y += 3.0f;
+                to.m_y += pool[86];
                 if (to.m_y < box->m_unk2) {
                     from.m_y = box->m_unk2;
                 } else if (to.m_y > box->m_unk4) {
@@ -1757,7 +1790,7 @@ bool chkAreaProc::exec(gfArea* area) {
                 // A ladder whose straight path is blocked still counts when the target edge is close enough to be
                 // reached with one step across and one step up.
                 if (!aiChkCross(from, to, m_block) ||
-                    (__fabsf(to.m_x - from.m_x) < 0.5f * m_width && to.m_y - from.m_y < 0.8f * m_height &&
+                    (__fabsf(to.m_x - from.m_x) < pool[33] * m_width && to.m_y - from.m_y < pool[77] * m_height &&
                      !aiChkCross(from, Vec2f(to.m_x, from.m_y), m_block) &&
                      !aiChkCross(Vec2f(to.m_x, from.m_y), to, m_block)))
                 {
