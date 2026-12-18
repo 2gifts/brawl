@@ -1,15 +1,15 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
 class soModuleAccesser;
 class soCollisionLog;
 
-// Sonic's per-fighter helper singleton (the code is in sora_melee): Kirby's copy ball article and its effect visibility,
-// and the spin hooks.
-class ftSonicTransactor : public ftTransactor {
+// Sonic's per-fighter helper singleton (the code is in sora_melee; its vtable and RTTI name ftKirbyCopyAbilityProcess as
+// the base): Kirby's copy ball article and its effect visibility, and the spin hooks.
+class ftSonicTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftSonicTransactor();
     virtual ~ftSonicTransactor();

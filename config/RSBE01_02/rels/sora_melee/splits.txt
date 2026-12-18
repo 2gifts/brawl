@@ -14681,9 +14681,13 @@ mo_melee/sora_melee/ft/ft_snake_status_uniq_process_grenade.cpp:
 
 mo_melee/sora_melee/ft/ft_snake_transactor.cpp:
 	.text       start:0x003BAEF0 end:0x003BB610
+	.rodata     start:0x00008030 end:0x00008040
+	.data       start:0x000A1E60 end:0x000A1ED8
 
 mo_melee/sora_melee/ft/ft_sonic_transactor.cpp:
 	.text       start:0x003BB610 end:0x003BBC90
+	.rodata     start:0x00008040 end:0x00008048
+	.data       start:0x000A1ED8 end:0x000A1F50
 
 mo_melee/sora_melee/so/so_template_weak_3BBC90.cpp:
 	.text       start:0x003BBC90 end:0x003BE670

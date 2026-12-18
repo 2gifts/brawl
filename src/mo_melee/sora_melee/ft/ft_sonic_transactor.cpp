@@ -1,3 +1,4 @@
+#define FT_KIRBY_ARTICLE_POOLS
 #include <so/work/so_work_manage_module_impl.h>
 #include <so/posture/so_posture_module_impl.h>
 #include <so/collision/so_collision_log.h>
@@ -15,9 +16,8 @@
 #include <so/stageobject.h>
 #include <so/status/so_status_module_impl.h>
 #include <so/so_module_accesser.h>
+#include <wn/wn_simple_info.h>
 #include <wn/wn_weapon_builder.h>
-
-struct wnSimpleData;
 
 // The simple article (wn/wn_simple.h needs the builder chain): the members this unit uses.
 class wnSimple : public Weapon {
@@ -28,30 +28,27 @@ public:
 };
 
 
-// ftData::unk64 (declared only for the Kirby units) points at Kirby's table of simple-article data, 0x38-byte entries.
-struct ftKirbySimpleDataEntry {
-    u8 unk0[0x38];
-};
-static inline const ftKirbySimpleDataEntry* getKirbySimpleDataTable() {
-    return **reinterpret_cast<ftKirbySimpleDataEntry** const*>(&g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk58[0xC]);
-}
-
 ftSonicTransactor::ftSonicTransactor() { }
 ftSonicTransactor::~ftSonicTransactor() { }
 
 // Kirby's copy curls up with simple article 0xd (entry 12 of Kirby's simple-article data).
 bool ftSonicTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
+    // BYTES: the three values are declared first and assigned in the branch; that fixes the saved-register order (as in
+    // the Meta Knight transactor).
+    int founderTaskId;
+    wnSimple* ball;
+    soResourceModule* resource;
     if (article->getArticleId() == 0xd) {
-        wnSimple* ball = dynamic_cast<wnSimple*>(article);
+        ball = dynamic_cast<wnSimple*>(article);
         if (ball == NULL) {
             return false;
         }
         Vec3f zero(0.0f, 0.0f, 0.0f);
-        int founderTaskId = acc->getStageObject().m_taskId;
-        soResourceModule& resource = acc->getResourceModule();
-        const ftKirbySimpleDataEntry* table = getKirbySimpleDataTable();
-        u32 resId = dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getKirbyResId(Fighter_Sonic);
-        ball->activate(founderTaskId, resId, reinterpret_cast<const wnSimpleData*>(&table[12]), false, false, zero,
+        resource = &acc->getResourceModule();
+        founderTaskId = acc->getStageObject().m_taskId;
+        ball->activate(founderTaskId,
+            dynamic_cast<ftResourceIdAccesserImpl&>(*resource->getResourceIdAccesser()).getKirbyResId(Fighter_Sonic),
+            &(*g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk64)[12], false, false, zero,
             0xffff, 0xffff, 0, false, false, -1, 0, true, 2, 0, false);
         return true;
     }

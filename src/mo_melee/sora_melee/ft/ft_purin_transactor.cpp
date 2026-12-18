@@ -10,7 +10,7 @@ ftPurinTransactor::ftPurinTransactor() { }
 ftPurinTransactor::~ftPurinTransactor() { }
 
 // Rolling (statuses 0x119-0x11a): hitting a fighter sets work flag 0x22000012.
-void ftPurinTransactor::notifyEventCollisionAttackFighter(soCollisionLog* log, soModuleAccesser* moduleAccesser) {
+void ftPurinTransactor::notifyEventCollisionAttackFighter(float power, soCollisionLog* log, soModuleAccesser* moduleAccesser) {
     switch (g_ftKirbyCopyAbilityIdConverter.convCorrectToOrigId(0, moduleAccesser->getStatusModule().getStatusKind(), moduleAccesser, true)) {
     case 0x119:
     case 0x11a:
