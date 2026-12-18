@@ -26,12 +26,17 @@
 #define SO_PARAM_CUSTOMIZE_IMPL_LATE
 #define SO_ARTICLE_LOG_HELPER_LATE
 #include <ip/ip_null.h>
+#include <so/kinetic/so_kinetic_energy.h>
 #include <ft/builder/ft_dol_array_list.h>
 #include <so/team/so_team.h>
 #include <so/resource/so_resource_id_accesser.h>
 #include <so/team/so_team_impl.h>
 #include <so/article/so_article_mediator_null.h>
 #include <so/param/so_param_customize_module_impl.h>
+// BYTES: link order, the weapon builder template is declared ahead of the parameter accesser template (the template
+// members are emitted last declared first).
+template <class BuildConfig> class wnWeaponBuilder;
+#include <wn/wario/wn_wario_bike_param.h>
 #include <wn/wn_module_accesser_builder.h>
 // These vectors are built by their sora_melee constructors.
 WN_STATUS_PROC_VECTOR_ARG_CTOR(19);
@@ -54,61 +59,14 @@ FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 4);
 #include <wn/wario/wn_wario_bike_status_uniq_process.h>
 #include <it/it_manager.h>
 #include <ft/wario/ft_wario_unk8.h>
+#include <so/kinetic/so_kinetic_energy_null.h>
 
-// The bike emits the weak teardown of its link-reference controller and of its gravity energy (its pool lives in
-// the bike builder).
+// The bike emits the weak teardown of its link-reference controller.
 inline soControllerModuleLinkRef::~soControllerModuleLinkRef() { }
-inline wnKineticEnergyGravity::~wnKineticEnergyGravity() { }
 
 // HYPOTHESIS: shared-header records; see ft_wario_unk8.h. Keep native initialization order.
 static ftWarioUnk8 s_unkTag0(0xff, 0);
 static ftWarioUnk8 s_unkTag1(0xff, 1);
-
-wnWarioBikeParamAccesser::wnWarioBikeParamAccesser(const wnWarioBikeParam* param) :
-    wnExtendParamAccesser<3999, 34, 23999, 5, 0, 0>(0x60) {
-    const u8* p = reinterpret_cast<const u8*>(param);
-    // HYPOTHESIS: the float table follows the parameter block's offsets (0x00-0x28 by 4, 0x30-0x6C by 4, then 0x78, 0x84-0x98).
-    // BYTES: the original stores each table entry directly (no loop).
-    m_floats[0] = reinterpret_cast<const float*>(p + 0x0);
-    m_floats[1] = reinterpret_cast<const float*>(p + 0x4);
-    m_floats[2] = reinterpret_cast<const float*>(p + 0x8);
-    m_floats[3] = reinterpret_cast<const float*>(p + 0xC);
-    m_floats[4] = reinterpret_cast<const float*>(p + 0x10);
-    m_floats[5] = reinterpret_cast<const float*>(p + 0x14);
-    m_floats[6] = reinterpret_cast<const float*>(p + 0x18);
-    m_floats[7] = reinterpret_cast<const float*>(p + 0x1C);
-    m_floats[8] = reinterpret_cast<const float*>(p + 0x20);
-    m_floats[9] = reinterpret_cast<const float*>(p + 0x24);
-    m_floats[10] = reinterpret_cast<const float*>(p + 0x28);
-    m_floats[11] = reinterpret_cast<const float*>(p + 0x30);
-    m_floats[12] = reinterpret_cast<const float*>(p + 0x34);
-    m_floats[13] = reinterpret_cast<const float*>(p + 0x38);
-    m_floats[14] = reinterpret_cast<const float*>(p + 0x3C);
-    m_floats[15] = reinterpret_cast<const float*>(p + 0x40);
-    m_floats[16] = reinterpret_cast<const float*>(p + 0x44);
-    m_floats[17] = reinterpret_cast<const float*>(p + 0x48);
-    m_floats[18] = reinterpret_cast<const float*>(p + 0x4C);
-    m_floats[19] = reinterpret_cast<const float*>(p + 0x50);
-    m_floats[20] = reinterpret_cast<const float*>(p + 0x54);
-    m_floats[21] = reinterpret_cast<const float*>(p + 0x58);
-    m_floats[22] = reinterpret_cast<const float*>(p + 0x5C);
-    m_floats[23] = reinterpret_cast<const float*>(p + 0x60);
-    m_floats[24] = reinterpret_cast<const float*>(p + 0x64);
-    m_floats[25] = reinterpret_cast<const float*>(p + 0x68);
-    m_floats[26] = reinterpret_cast<const float*>(p + 0x6C);
-    m_floats[27] = reinterpret_cast<const float*>(p + 0x78);
-    m_floats[28] = reinterpret_cast<const float*>(p + 0x84);
-    m_floats[29] = reinterpret_cast<const float*>(p + 0x88);
-    m_floats[30] = reinterpret_cast<const float*>(p + 0x8C);
-    m_floats[31] = reinterpret_cast<const float*>(p + 0x90);
-    m_floats[32] = reinterpret_cast<const float*>(p + 0x94);
-    m_floats[33] = reinterpret_cast<const float*>(p + 0x98);
-    m_ints[0] = reinterpret_cast<const s32*>(p + 0x2C);
-    m_ints[1] = reinterpret_cast<const s32*>(p + 0x70);
-    m_ints[2] = reinterpret_cast<const s32*>(p + 0x74);
-    m_ints[3] = reinterpret_cast<const s32*>(p + 0x7C);
-    m_ints[4] = reinterpret_cast<const s32*>(p + 0x80);
-}
 
 #pragma dont_inline on // BYTES: the native constructor calls its helpers out of line
 wnWarioBike::wnWarioBike(s32 articleId, const wnArticleBuildInfo& info, const wnWarioBikeData* data) :
@@ -141,6 +99,55 @@ wnWarioBike::wnWarioBike(s32 articleId, const wnArticleBuildInfo& info, const wn
 }
 #pragma dont_inline off
 
+// Link 5 identifies the rider selected by side-special entry. When a bike item
+// is reclaimed, this can be its previous rider rather than its new founder.
+void wnWarioBike::activate(int founderTaskId, int riderTaskId, int resourceId,
+                           int team, Vec3f* position, float lr) {
+    wnActivateDesc desc;
+    desc.founderTaskId = founderTaskId;
+    desc.resourceId = resourceId;
+    desc.unk8 = resourceId;
+    desc.unkC = resourceId;
+    desc.unk10 = -1;
+    desc.unk14 = -1;
+    desc.unk18 = 0;
+    desc.unk1C = 0;
+    desc.pos = *position;
+    desc.lr = lr;
+    desc.team = team;
+    desc.life = 0;
+    desc.unk38 = 2;
+    desc.unk3C = 0x80;
+    desc.unk40 = 0;
+    desc.unk48 = 0;
+    desc.flagsHighPair = 3;
+    desc.flagsMidPair = 0;
+    desc.flagsBit3 = 1;
+    desc.flagsLow = 0;
+    desc.unk4DHigh = 0;
+    desc.flag4DBit7 = true;
+    desc.unk44 = 0x50;
+    Weapon::activate(&desc);
+
+    soLinkModule& link = m_moduleAccesser->getLinkModule();
+    link.setAttribute(3, static_cast<soLinkConnection::Attribute>(3), false);
+    link.setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Unknown_4, true);
+    link.setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Stop, true);
+    link.setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Shake, true);
+    link.setAttribute(3, static_cast<soLinkConnection::Attribute>(15), true);
+    m_moduleAccesser->getWorkManageModule().onFlag(0x12000000);
+    m_moduleAccesser->getWorkManageModule().setInt(resourceId, 0x10000006);
+    m_moduleAccesser->getWorkManageModule().setInt(*static_cast<const int*>(m_data) + 1, 0x10000005);
+    m_moduleAccesser->getKineticModule().unableEnergyAll();
+
+    int taskId = m_taskId;
+    ftWarioBikeTaskEvent event(0x45C, taskId);
+    link.link(5, riderTaskId);
+    link.sendEventParents(5, event);
+    m_moduleAccesser->getDamageModule().setNoReactionModePerfect(true);
+    m_moduleAccesser->getGroundModule().setEventToGround(true, 0);
+}
+
 void wnWarioBike::processUpdate() {
     if (m_moduleAccesser->getWorkManageModule().isFlag(0x2200000B)) {
         m_moduleAccesser->getWorkManageModule().offFlag(0x2200000B);
@@ -153,26 +160,6 @@ void wnWarioBike::processUpdate() {
         m_moduleAccesser->getPostureModule().getLr(), 0x21000008);
 }
 
-bool wnWarioBike::notifyEventCollisionAttackCheck(u32 flags) {
-    (void)flags;
-    int count = m_moduleAccesser->getWorkManageModule().getInt(0x10000007);
-    if (count > 0) {
-        struct CollisionAttackEvent : soLinkEventArgs {
-            int m_count;
-            u8 m_unk0C;
-
-            explicit CollisionAttackEvent(int value)
-                : soLinkEventArgs(2115), m_count(value), m_unk0C(0) {}
-        } event(count);
-
-        m_moduleAccesser->getLinkModule().sendEventParents(3, event);
-        m_moduleAccesser->getStopModule().setHitStopFrame(count, false);
-        m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000007);
-    }
-    return false;
-}
-
-// Rider events govern release, throws, and the transfer of the bike's speed.
 void wnWarioBike::notifyEventLink(soLinkEventArgs* eventInfo,
                                   soModuleAccesser* accesser,
                                   StageObject* other, int unk4) {
@@ -309,53 +296,28 @@ void wnWarioBike::notifyEventCollisionAttack(float power, const soCollisionLog* 
     work.setInt(pending, 0x10000007);
 }
 
+bool wnWarioBike::notifyEventCollisionAttackCheck(u32 flags) {
+    (void)flags;
+    int count = m_moduleAccesser->getWorkManageModule().getInt(0x10000007);
+    if (count > 0) {
+        struct CollisionAttackEvent : soLinkEventArgs {
+            int m_count;
+            u8 m_unk0C;
 
-// Link 5 identifies the rider selected by side-special entry. When a bike item
-// is reclaimed, this can be its previous rider rather than its new founder.
-void wnWarioBike::activate(int founderTaskId, int riderTaskId, int resourceId,
-                           int team, Vec3f* position, float lr) {
-    wnActivateDesc desc;
-    desc.founderTaskId = founderTaskId;
-    desc.resourceId = resourceId;
-    desc.unk8 = resourceId;
-    desc.unkC = resourceId;
-    desc.unk10 = -1;
-    desc.unk14 = -1;
-    desc.unk18 = 0;
-    desc.unk1C = 0;
-    desc.pos = *position;
-    desc.lr = lr;
-    desc.team = team;
-    desc.life = 0;
-    desc.unk38 = 2;
-    desc.unk3C = 0x80;
-    desc.unk40 = 0;
-    desc.unk48 = 0;
-    desc.flagsHighPair = 3;
-    desc.flagsMidPair = 0;
-    desc.flagsBit3 = 1;
-    desc.flagsLow = 0;
-    desc.unk4DHigh = 0;
-    desc.flag4DBit7 = true;
-    desc.unk44 = 0x50;
-    Weapon::activate(&desc);
+            explicit CollisionAttackEvent(int value)
+                : soLinkEventArgs(2115), m_count(value), m_unk0C(0) {}
+        } event(count);
 
-    soLinkModule& link = m_moduleAccesser->getLinkModule();
-    link.setAttribute(3, static_cast<soLinkConnection::Attribute>(3), false);
-    link.setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Unknown_4, true);
-    link.setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Stop, true);
-    link.setAttribute(3, soLinkConnection::Attribute_Reference_Parent_Shake, true);
-    link.setAttribute(3, static_cast<soLinkConnection::Attribute>(15), true);
-    m_moduleAccesser->getWorkManageModule().onFlag(0x12000000);
-    m_moduleAccesser->getWorkManageModule().setInt(resourceId, 0x10000006);
-    m_moduleAccesser->getWorkManageModule().setInt(*static_cast<const int*>(m_data) + 1, 0x10000005);
-    m_moduleAccesser->getKineticModule().unableEnergyAll();
-
-    int taskId = m_taskId;
-    ftWarioBikeTaskEvent event(0x45C, taskId);
-    link.link(5, riderTaskId);
-    link.sendEventParents(5, event);
-    m_moduleAccesser->getDamageModule().setNoReactionModePerfect(true);
-    m_moduleAccesser->getGroundModule().setEventToGround(true, 0);
+        m_moduleAccesser->getLinkModule().sendEventParents(3, event);
+        m_moduleAccesser->getStopModule().setHitStopFrame(count, false);
+        m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000007);
+    }
+    return false;
 }
 
+// Rider events govern release, throws, and the transfer of the bike's speed.
+
+// The gravity energy's weak teardown is emitted here too (its pool lives in the bike builder). BYTES: link order, the
+// class's weak vtable is created where this body is parsed, last in the unit, and so leads the weak virtual functions
+// (it claims the kinetic energy base's friction switches).
+inline wnKineticEnergyGravity::~wnKineticEnergyGravity() { }
