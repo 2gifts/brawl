@@ -57,6 +57,12 @@ public:
 };
 static_assert(sizeof(soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 11>) == 0xD0, "Class is wrong size!");
 
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN
+// A unit whose original calls sora_melee's copy of the assignment and emits none of its own (the Pikmin article).
+#define FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T) soArrayContractibleTable& operator=(const soArrayContractibleTable& other);
+#else
+#define FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T)
+#endif
 // MATCH-ONLY: soArrayContractibleTable<T> instances whose constructor and destructor are in sora_melee.
 #define FT_DOL_CONTRACTIBLE_TABLE(T)                                                           \
     template <>                                                                                \
@@ -66,6 +72,7 @@ static_assert(sizeof(soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 1
         s32 m_size;                                                                            \
     public:                                                                                    \
         soArrayContractibleTable();                                                                    soArrayContractibleTable(T* elements, s32 size);                                       \
+        FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T)                                                    \
         virtual ~soArrayContractibleTable();                                                   \
         virtual T& at(s32 index);                                                              \
         virtual const T& at(s32 index) const;                                                  \

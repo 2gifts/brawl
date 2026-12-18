@@ -47,6 +47,30 @@ struct wnPikminPikminParamParticular {
 };
 static_assert(sizeof(wnPikminPikminParamParticular) == 0x74, "Pikmin per-colour parameter extent");
 
+#ifdef WN_PIKMIN_ARTICLE_UNIT
+// The per-colour table is the parameter accesser unit's instance: the article unit calls that unit's copy of the
+// destructor and emits no copy of the class, so its members are declared only.
+template <>
+class soArrayContractibleTable<const wnPikminPikminParamParticular>
+    : public soArrayContractible<const wnPikminPikminParamParticular>,
+      public soConnectable<soArrayContractibleTable<const wnPikminPikminParamParticular> > {
+    const wnPikminPikminParamParticular* m_elements;
+    s32 m_size;
+
+public:
+    soArrayContractibleTable(const wnPikminPikminParamParticular* elmnts, s32 size);
+    virtual ~soArrayContractibleTable();
+    virtual const wnPikminPikminParamParticular& at(s32 index);
+    virtual const wnPikminPikminParamParticular& at(s32 index) const;
+    virtual void shift();
+    virtual void pop();
+    virtual void clear();
+    virtual s32 size() const;
+    bool isNull() const;
+    virtual const wnPikminPikminParamParticular& atSub(s32 index) const;
+};
+#endif
+
 class wnPikminPikminParamAccesser : public wnExtendParamAccesser<3999, 65, 23999, 11, 0, 0> {
     const soArrayContractibleTable<const wnPikminPikminParamParticular> m_particular; // +0x158
     // The per-colour entries are read through the array interface (the queries call `at` through the vtable and
@@ -215,9 +239,9 @@ typedef soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyH
         soTypeList<soInstancePoolInfo<soKineticEnergyJostle, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<4, 4> >,
         soTypeList<soInstancePoolInfo<soKineticEnergyStop, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<5, 2> >,
         soTypeListNullType> > > > > > wnPikminPikminKineticEnergyTypeList;
-// The destructors are spelled with wnKineticTransactor. The pool walk uses the Pikmin transactor
-// (WN_KINETIC_UPDATE_TRANSACTOR in this unit).
-typedef soKineticTransactorInfo<wnPikminPikminKineticTransactor, wnKineticTransactor, wnPikminPikminKineticTransactor,
+// The Pikmin transactor changes the kinetic, updates the energies and adds the speeds (the RTTI name of the mediator
+// spells all three).
+typedef soKineticTransactorInfo<wnPikminPikminKineticTransactor, wnPikminPikminKineticTransactor, wnPikminPikminKineticTransactor,
                                 soKineticTransactHelper>
     wnPikminPikminKineticTransactorInfo;
 
@@ -301,6 +325,31 @@ public:
     T* getModule() { return &m_catchModule; }
 };
 
+#ifdef WN_PIKMIN_ARTICLE_UNIT
+template <typename T> class soArrayContractibleNull;
+template <typename T> class soSingletonConcrete;
+// The holder of the second command table of thread 0. The fighter unit of the module has the copy of its destructor
+// and the builder's destructor calls it by name, so it is declared only here.
+// HYPOTHESIS: the last template argument; the link map cuts the name after `soSingletonConcrete<42so` and
+// soArrayContractibleNull<const acAnimCmdConv*> is the sora_melee class of that length.
+template <>
+class soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
+                             soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > {
+public:
+    soArrayContractibleTable<const acAnimCmdConv*> m_instance;
+    soSelectInstanceHolder(const acAnimCmdConv** elements, s32 size) : m_instance(elements, size) { }
+    ~soSelectInstanceHolder();
+};
+typedef soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
+                               soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > wnPikminAnimCmdSecondTable;
+#else
+// The other units of the module only need the extent.
+struct wnPikminAnimCmdSecondTable {
+    soArrayContractibleTable<const acAnimCmdConv*> m_instance;
+    wnPikminAnimCmdSecondTable(const acAnimCmdConv** elements, s32 size) : m_instance(elements, size) { }
+};
+#endif
+
 // Thread 0 is soAnimCmdControlUnitBuildConfig<0, 1, 52, 52, 0, 0, 0, 8>, but it keeps two command tables
 // (the second behind a holder with one more word). HYPOTHESIS: the shared builder's single table is not this thread.
 template <>
@@ -308,7 +357,7 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 52, 52, 
     typedef soArrayContractibleTable<const acAnimCmdConv*> TableT;
     typedef soArrayVector<acCmdInterpreterStackData, 8> StackT;
     soAnimCmdFirstMember<TableT> m_table;                                                                 // +0
-    TableT m_table2;                                                                                      // +0x10
+    wnPikminAnimCmdSecondTable m_table2;                                                                  // +0x10
     u32 unk20;                                                                                            // +0x20
     soArraySelectHolder<1, StackT, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > > m_stack; // +0x24
     soAnimCmdAddressPackArraySeparate m_pack;                                                             // +0xD0
@@ -316,7 +365,7 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 52, 52, 
 public:
     soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2) :
         m_table((const acAnimCmdConv**)data0, 0x34), m_table2((const acAnimCmdConv**)data1, 0x34), m_stack(),
-        m_pack(&m_table.m_member, &m_table2, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull),
+        m_pack(&m_table.m_member, &m_table2.m_instance, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull),
         m_interpreter(ftGetManageId(acc), &m_stack.m_array, 0, 0, 1.0f, ftAddressOf((u8)0)) {
         soAttributeFlag attr(1);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };

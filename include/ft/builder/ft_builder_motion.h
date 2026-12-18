@@ -69,7 +69,15 @@ public:
     enum { MotionDataNum = DataNum, PartialAnimNum = PartialNum, OtherAnimNum = OtherNum };
 };
 
+#ifdef SO_SELECT_INSTANCE_HOLDER_SELECT_ARG
+// A unit that names an instance by its whole argument list (the Pikmin article): the select flag comes first in the
+// link map's names of the instances.
+#define SO_SELECT_INSTANCE_HOLDER(V, Null) soSelectInstanceHolder<1, V, Null >
+template <int Select, typename V, typename Null>
+#else
+#define SO_SELECT_INSTANCE_HOLDER(V, Null) soSelectInstanceHolder<V, Null >
 template <typename V, typename Null>
+#endif
 class soSelectInstanceHolder {
 public:
     V m_array;
@@ -87,7 +95,7 @@ class soMotionModuleBuilder {
     soTransitionModuleBuilder<typename BC::TransitionBuildConfig> m_transitionBuilder;                                             // +0
     soArraySelectHolder<1, PartialAnimsT, soSingletonHolder<soArrayNull<soPartialAnim> > > m_partialAnims;                         // +0xC4
     soArraySelectHolder<1, OtherAnimsT, soSingletonHolder<soArrayNull<soOtherAnim> > > m_otherAnims;                               // +0x160
-    soSelectInstanceHolder<TermPacksT, soSingletonHolder<soArrayNull<soTransitionTermPack> > > m_termPacks;                        // +0x198
+    SO_SELECT_INSTANCE_HOLDER(TermPacksT, soSingletonHolder<soArrayNull<soTransitionTermPack> >) m_termPacks;                        // +0x198
 #ifdef FT_POKETRAINER_MOTION
     // The trainer's motion module passes the shared null u32 array instead of five owned slots.
     soSingletonHolder<soArrayNull<u32> > m_u32s;

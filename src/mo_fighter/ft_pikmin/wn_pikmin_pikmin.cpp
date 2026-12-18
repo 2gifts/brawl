@@ -2,6 +2,11 @@
 #define IP_NULL_STICK_ZERO_FIELDS
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
+#define WN_PIKMIN_ARTICLE_UNIT
+#define SO_SELECT_INSTANCE_HOLDER_SELECT_ARG
+#define SO_ARTICLE_LOG_HELPER_LATE // the Weapon thunk of updateLogAttackInfo follows the vtable order here
+#define SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN
+#define WN_MOTION_TRANSITION_BUILDER_DTOR_EXTERN // BYTES: the fighter unit has the module's copy of the motion transition teardown
 #define SO_COLLISION_SEARCH_BUILDER_BYTE_CATEGORY
 #define SO_COLLISION_SEARCH_OBSERVER_INLINE // the handler slot is pure and the default check is a weak copy here
 #define SO_EVENT_OBSERVER_CTOR_EXTERN
@@ -14,6 +19,7 @@
 #define WN_ACCESSER_BUILDER_CTOR_ATTR __attribute__((never_inline))
 #define WN_PIKMIN_STATUS_JAG_DTOR
 #define WN_WEAPON_NO_COMMON_ENERGIES
+#define WN_DAMAGE_ACTOR_INTERFACE // the null damage transactor has the article interface (no bind, bury and speed queries)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -29,8 +35,6 @@
 #define WN_KINETIC_NORMAL_EXTERN
 #define WN_KINETIC_NO_FIGHTER_ENERGIES // BYTES: link order, the normal energy destructor follows the base constructor in the pool chain
 #define WN_KINETIC_NORMAL_HOLDER_DEFAULT
-// Destructor spelling stays wnKineticTransactor. This is the transactor the pool forEach calls.
-#define WN_KINETIC_UPDATE_TRANSACTOR wnPikminPikminKineticTransactor
 #define WN_EXTEND_PARAM_ACCESSER_NOINLINE
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
@@ -47,9 +51,9 @@
 #include <ip/ip_null.h>
 #include <so/kinetic/so_kinetic_energy.h>
 #include <so/damage/so_damage_event_presenter.h>
+#include <so/team/so_team.h>
 #include <so/resource/so_resource_id_accesser.h>
 #include <ft/builder/ft_dol_array_list.h>
-#include <so/team/so_team.h>
 #include <so/situation/so_situation_event_presenter.h>
 #include <so/team/so_team_impl.h>
 #include <so/damage/so_damage_transactor_null.h>

@@ -1290,7 +1290,12 @@ public:
             groups->push(group);
         }
     }
+#ifdef WN_MOTION_TRANSITION_BUILDER_DTOR_EXTERN
+    // Opt-in (Pikmin article): the module keeps the fighter unit's copy of this destructor; the article unit only calls it.
+    ~soTransitionModuleBuilder();
+#else
     ~soTransitionModuleBuilder() { }
+#endif
     soTransitionModule* getModule() { return (soTransitionModule*)m_moduleBytes; }
 };
 #endif
