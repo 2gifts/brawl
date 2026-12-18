@@ -706,35 +706,32 @@ void wnPikminPikmin::notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAc
         }
     }
     u32 hit = 0;
-    if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x17 && damage->m_powerMax > 0.0f) {
-        float lotRate = damage->m_powerMax / (float)soValueAccesser::getConstantInt(m_moduleAccesser, 0x5DC6, 0);
-        if (soUtilityLotService::lotRate(lotRate) != 0) {
-            m_moduleAccesser->getStatusModule().changeStatusRequest(0x18, m_moduleAccesser);
-            hit = 1;
-            goto applied;
-        }
-    }
-    if (damage->m_powerMax <= 0.0f) {
+    if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x17 && damage->m_powerMax > 0.0f &&
+        soUtilityLotService::lotRate(damage->m_powerMax / (float)soValueAccesser::getConstantInt(m_moduleAccesser, 0x5DC6, 0)) != 0) {
+        m_moduleAccesser->getStatusModule().changeStatusRequest(0x18, m_moduleAccesser);
+        hit = 1;
+    } else if (damage->m_powerMax <= 0.0f) {
         if (m_moduleAccesser->getLinkModule().isModelConstraint() == 0) {
             hit = 1;
         }
     } else {
         hit = 1;
         m_moduleAccesser->getStatusModule().changeStatusRequest(0x31, m_moduleAccesser);
-        m_moduleAccesser->getWorkManageModule().setInt((int)(damage->m_reaction * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFD7, 0)), 0x20000000);
+        float flyFrame = damage->m_reaction * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFD7, 0);
+        m_moduleAccesser->getWorkManageModule().setInt((int)flyFrame, 0x20000000);
         if (damage->m_reaction > 0.0f) {
             int frames = soStopModuleImpl::calcHitStopFrame(damage->m_powerMax, s_hitStopRate, s_hitStopBase, 1.0f, s_hitStopMax);
             m_moduleAccesser->getStopModule().setHitStopFrame(frames, true);
         }
     }
-applied:
     if (hit == 1) {
         float angle;
         int vector = damage->m_attackData.m_vector;
+        float degrees = (float)vector;
         if (vector == 0x169) {
             angle = 0.017453292f * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFBE, 0);
         } else {
-            angle = 0.017453292f * (float)vector;
+            angle = 0.017453292f * degrees;
         }
         Vec2f speed;
         speed.m_x = 0.0f;
@@ -743,7 +740,8 @@ applied:
             speed = damage->m_speed;
         } else {
             float magnitude = damage->m_reaction * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFD6, 0);
-            speed.m_x = -damage->m_lr * (magnitude * (float)cos(angle));
+            float c = cos(angle);
+            speed.m_x = -damage->m_lr * (magnitude * c);
             speed.m_y = magnitude * (float)sin(angle);
         }
         soKineticEnergyStop* energy = dynamic_cast<soKineticEnergyStop*>(m_moduleAccesser->getKineticModule().getEnergy(5));
