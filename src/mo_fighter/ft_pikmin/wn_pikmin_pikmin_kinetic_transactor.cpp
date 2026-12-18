@@ -1,67 +1,21 @@
-#define IP_INPUT_BUTTON_RAW
-#define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
-#define WN_PIKMIN_STATUS_JAG_DTOR
-#define WN_WEAPON_NO_COMMON_ENERGIES
 #define WN_WEAPON_BUILDER
-#define WN_ARTICLE_NATIVE_BUILDERS
-#define WN_SHARED_ARRAYS_1
-#define FT_REL_LINK_EXTERN
-#define WN_BUILD_DATA_INLINE_QUERIES
-#define WN_ARTICLE_ANIMCMD_INT
 #define WN_KINETIC_GENERIC_BUILDER
-// Destructor spelling stays wnKineticTransactor. This is the transactor the pool forEach calls.
-#define WN_KINETIC_UPDATE_TRANSACTOR wnPikminPikminKineticTransactor
-#define WN_EXTEND_PARAM_ACCESSER_NOINLINE
-#define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
-#define MT_VEC2F_SUB_NOINLINE
 #define MT_VEC2F_PIKMIN_HELPERS
-#define MT_VEC2F_LENGTH_INLINE_SQ
-#define MT_VEC3F_FROM_VEC2_CTOR_NOINLINE
-#define SO_SLOW_GET_INSTANCE_OUT_OF_LINE
-#include <so/so_array.h>
-struct acAnimCmdConv;
-// MATCH-ONLY: isEmpty is declared here and defined at the end of the file, because the table's vtable is sora_melee's
-// and would not emit it from the class body. Spelled before the builders instantiate this class.
-template <>
-class soArrayFixed<const acAnimCmdConv*> : public soNullableInterface {
-public:
-    virtual bool isNull() const { return false; }
-    virtual const acAnimCmdConv*& at(s32 index) = 0;
-    virtual const acAnimCmdConv* const& at(s32 index) const = 0;
-    virtual s32 size() const = 0;
-    virtual bool isEmpty() const;
-    virtual ~soArrayFixed() { }
-};
 #include <wn/wn_module_accesser_builder.h>
-#include <ft/ft_external_value_accesser.h>
-#include <so/so_module_accesser.h>
-#include <so/so_slow.h>
-#include <so/so_utility_lot_service.h>
-#include <so/stop/so_stop_module_impl.h>
-#include <math.h>
-#include <so/so_value_accesser.h>
-#include <so/catch/so_catch_module.h>
-#include <so/team/so_team.h>
 #include <wn/pikmin/wn_pikmin_pikmin.h>
-#include <wn/pikmin/wn_pikmin_pikmin_module_accesser_build_data.h>
 #include <wn/pikmin/wn_pikmin_pikmin_kinetic_transactor.h>
-#include <so/so_kinetic_energy_normal.h>
-#include <so/so_kinetic_utility.h>
-#include <wn/wn_kinetic_energy_gravity.h>
-#include <ft/ft_kinetic_energy.h>
-#include <wn/wn_kinetic_transactor.h>
-#include <so/so_type_list.h>
-#include <wn/wn_activate_desc.h>
-#include <types.h>
 #include <wn/pikmin/wn_pikmin_pikmin_work.h>
+#include <math.h>
+#include <mt/mt_vector.h>
+#include <so/so_kinetic_utility.h>
+#include <so/so_module_accesser.h>
+#include <so/so_value_accesser.h>
+#include <wn/wn_kinetic_transactor.h>
 
-// ---------------------------------------------------------------------------------------------------------------
-// Kinetic transactor of the Pikmin article. The energy pools are an opaque block: the normal energy sits at +0x10,
-// the gravity energy at +0x50 and the wind and ground-movement energies further up (HYPOTHESIS: offsets follow the
-// pool type list of the mediator).
-// ---------------------------------------------------------------------------------------------------------------
+// The kinetic transactor of the Pikmin article: its own unit after the article (its float literals start a new pool).
+
 // HYPOTHESIS: the energy of the mediator's instance pool is reached through the getEnergy overload of its pool level,
 // selected by an empty soIntToType<pool level> tag; the value-initialized tag is the zero byte stored before the lookup.
 // Each level hides the getEnergy of the levels under it, so the lookup goes to the level's own class (a base of the pools).
@@ -77,24 +31,6 @@ static inline typename wnPikminPikminKineticPoolLevel<N>::Energy* getEnergy(void
     typename wnPikminPikminKineticPoolLevel<N>::Type* pool = static_cast<wnPikminPikminKineticPools*>(pools);
     return pool->getEnergy(level);
 }
-#define PK_PARAMS(acc) (static_cast<soParamAccesser*>((acc)->getWorkManageModule().getParamAccesser()))
-#define PK_VEC2(name, x, y) \
-    Vec2f name;             \
-    name.m_x = (x);         \
-    name.m_y = (y)
-// The native code rebuilds the normal energy from its five default vectors before it fills in the sub-mode values.
-#define PK_RESET_NORMAL(normal)                                                                      \
-    {                                                                                                \
-        soKineticEnergyNormal fresh(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f),      \
-                                    Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), false, false);         \
-        *(normal) = fresh;                                                                           \
-    }
-#define PK_RESET_GRAVITY(gravity)                                \
-    {                                                            \
-        wnKineticEnergyGravity fresh(0.0f, 0.0f, -1.0f);         \
-        *(gravity) = fresh;                                      \
-    }
-
 static inline double fabsDouble(double x) { return __fabs(x); }
 static inline float fabsFloat(float x) { return fabsDouble(x); }
 
@@ -334,7 +270,7 @@ void wnPikminPikminKineticTransactor::changeKinetic(int mode, void* pools, soMod
 void wnPikminPikminKineticTransactor::changeKineticSub(void* pools, soModuleAccesser* acc) {
     soKineticEnergyNormal* normal;
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     float speedX = params->getParamFloat(acc, 0xFAA, 0);
     if (acc->getWorkManageModule().isFlag(0x22000000) == true) {
         speedX = params->getParamFloat(acc, 0xFAC, 0);
@@ -343,7 +279,8 @@ void wnPikminPikminKineticTransactor::changeKineticSub(void* pools, soModuleAcce
         speedX = -speedX;
     }
     normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->m_speed = Vec2f(speedX, 0.0f);
     normal->enable();
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
@@ -357,7 +294,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub1(void* pools, soModuleAcc
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal;
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     normal = getEnergy(pools, soIntToType<0>());
     normal->m_unk30 = true;
     normal->onConsiderGroundFriction();
@@ -406,7 +343,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub2(void* pools, soModuleAcc
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal;
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     float limit = params->getParamFloat(acc, 0xFCE, 0);
     if (current.length() < limit) {
         if (current.isZero() == true) {
@@ -435,9 +372,10 @@ void wnPikminPikminKineticTransactor::changeKineticSub3(void* pools, soModuleAcc
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal;
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->m_speed = current;
     normal->m_speedTarget = Vec2f(0.0f, 0.0f);
     normal->m_brake = Vec2f(params->getParamFloat(acc, 0xFC8, 0), 0.0f);
@@ -449,7 +387,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub3(void* pools, soModuleAcc
 void wnPikminPikminKineticTransactor::changeKineticSub4(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
-    PK_PARAMS(acc);
+    acc->getWorkManageModule().getParamAccesser(); // fetched and not used (the virtual call is in the native code)
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
     normal->m_unk30 = true;
     normal->onConsiderGroundFriction();
@@ -469,7 +407,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub5(void* pools, soModuleAcc
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal;
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     normal = getEnergy(pools, soIntToType<0>());
     normal->m_unk30 = true;
     normal->onConsiderGroundFriction();
@@ -490,7 +428,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub5(void* pools, soModuleAcc
 void wnPikminPikminKineticTransactor::changeKineticSub6(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
     normal->m_speed = Vec2f(current.m_x, 0.0f);
     normal->m_speedTarget = Vec2f(params->getParamFloat(acc, 0xFC7, 0), 0.0f);
@@ -506,7 +444,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub6(void* pools, soModuleAcc
 
 void wnPikminPikminKineticTransactor::changeKineticSub7(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
     gravity->m_speedY = 0.0f;
     gravity->m_gravity = -params->getParamFloat(acc, 0xFD4, 0);
@@ -517,7 +455,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub7(void* pools, soModuleAcc
 void wnPikminPikminKineticTransactor::changeKineticSub8(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
     gravity->m_speedY = current.m_y;
     gravity->m_gravity = -params->getParamFloat(acc, 0xFD4, 0);
@@ -528,7 +466,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub8(void* pools, soModuleAcc
 void wnPikminPikminKineticTransactor::changeKineticSub9(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
     normal->m_speed = Vec2f(current.m_x, 0.0f);
     normal->m_speedTarget = Vec2f(wnPikminPikminKineticTransactor::getStableSpeed(acc), 0.0f);
@@ -552,14 +490,16 @@ void wnPikminPikminKineticTransactor::changeKineticSub10(void* pools, soModuleAc
 void wnPikminPikminKineticTransactor::changeKineticSub11(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->enable();
 }
 
 void wnPikminPikminKineticTransactor::changeKineticSub12(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->enable();
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
     gravity->m_speedY = 3.0f;
@@ -570,7 +510,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub12(void* pools, soModuleAc
 
 void wnPikminPikminKineticTransactor::changeKineticSub13(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
     float speedX = params->getParamFloat(acc, 0xFAE, 0);
     if (acc->getPostureModule().getLr() < 0.0f) {
@@ -597,7 +537,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub13(void* pools, soModuleAc
 
 void wnPikminPikminKineticTransactor::changeKineticSub14(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
     normal->enable();
     float size = acc->getPostureModule().getScale();
@@ -619,13 +559,14 @@ void wnPikminPikminKineticTransactor::changeKineticSub14(void* pools, soModuleAc
 void wnPikminPikminKineticTransactor::changeKineticSub15(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->enable();
 }
 
 void wnPikminPikminKineticTransactor::changeKineticSub16(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     Vec2f launch(params->getParamFloat(acc, 0xFD9, 0), params->getParamFloat(acc, 0xFDB, 0));
     if (acc->getWorkManageModule().isFlag(0x22000000) == true) {
         launch.m_x = launch.m_x * params->getParamFloat(acc, 0xFB8, 0);
@@ -645,7 +586,8 @@ void wnPikminPikminKineticTransactor::changeKineticSub16(void* pools, soModuleAc
         }
     }
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->m_speed = Vec2f(launch.m_x, 0.0f);
     normal->m_speedLimit = Vec2f(params->getParamFloat(acc, 0xFDA, 0), -1.0f);
     normal->enable();
@@ -667,10 +609,11 @@ static inline void pkSetSpeedLimit(soKineticEnergyNormal* normal, const Vec2f& l
 void wnPikminPikminKineticTransactor::changeKineticSub17(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     // The one-byte soIntToType tag is stored before the pool lookup; a bare offset has no tag.
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->m_speed = current;
     normal->m_speedTarget = Vec2f(0.0f, 0.0f);
     pkSetBrake(normal, Vec2f(params->getParamFloat(acc, 0xFC8, 0), params->getParamFloat(acc, 0xFC8, 0)));
@@ -681,9 +624,10 @@ void wnPikminPikminKineticTransactor::changeKineticSub17(void* pools, soModuleAc
 void wnPikminPikminKineticTransactor::changeKineticSub18(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal;
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     float speedX = params->getParamFloat(acc, 0xFDC, 0);
     speedX = speedX * acc->getPostureModule().getScale();
     if (acc->getPostureModule().getLr() < 0.0f) {
@@ -710,9 +654,10 @@ void wnPikminPikminKineticTransactor::changeKineticSub18(void* pools, soModuleAc
 void wnPikminPikminKineticTransactor::changeKineticSub19(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal;
-    soParamAccesser* params = PK_PARAMS(acc);
+    soParamAccesser* params = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser());
     normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     float speedX = params->getParamFloat(acc, 0xFD8, 0);
     if (acc->getPostureModule().getLr() >= 0.0f) {
         speedX = -speedX;
@@ -724,7 +669,8 @@ void wnPikminPikminKineticTransactor::changeKineticSub19(void* pools, soModuleAc
 void wnPikminPikminKineticTransactor::changeKineticSub20(void* pools, soModuleAccesser* acc) {
     acc->getKineticModule().unableEnergyAll();
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     float speedX = soValueAccesser::getConstantFloat(acc, 0xFB9, 0);
     if (acc->getPostureModule().getLr() < 0.0f) {
         speedX = -speedX;
@@ -745,7 +691,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub21(void* pools, soModuleAc
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
     normal->offConsiderGroundFriction();
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
-    PK_RESET_GRAVITY(gravity);
+    *gravity = wnKineticEnergyGravity(0.0f, 0.0f, -1.0f);
     gravity->m_speedY = current.m_y;
 }
 
@@ -765,7 +711,7 @@ void wnPikminPikminKineticTransactor::changeKineticSub22(void* pools, soModuleAc
     normal->m_speedLimit = Vec2f(limitValue, limitValue);
     normal->enable();
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
-    PK_RESET_GRAVITY(gravity);
+    *gravity = wnKineticEnergyGravity(0.0f, 0.0f, -1.0f);
     gravity->m_speedLimit = limitValue;
     gravity->m_speedY = current.m_y;
 }
@@ -774,7 +720,8 @@ void wnPikminPikminKineticTransactor::changeKineticSub23(void* pools, soModuleAc
     acc->getKineticModule().unableEnergyAll();
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->m_unk30 = false;
     normal->offConsiderGroundFriction();
     normal->m_speed = Vec2f(current.m_x, 0.0f);
@@ -785,13 +732,14 @@ void wnPikminPikminKineticTransactor::changeKineticSub24(void* pools, soModuleAc
     acc->getKineticModule().unableEnergyAll();
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-    PK_RESET_NORMAL(normal);
+    *normal = soKineticEnergyNormal(Vec2f(0.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(-1.0f, -1.0f), Vec2f(0.0f, 0.0f),
+                                    Vec2f(-1.0f, -1.0f), false, false);
     normal->m_unk30 = false;
     normal->offConsiderGroundFriction();
     normal->m_speed = Vec2f(current.m_x, 0.0f);
     normal->enable();
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
-    PK_RESET_GRAVITY(gravity);
+    *gravity = wnKineticEnergyGravity(0.0f, 0.0f, -1.0f);
     gravity->m_gravity = -soValueAccesser::getConstantFloat(acc, 0xFD4, 0);
     gravity->m_speedLimit = soValueAccesser::getConstantFloat(acc, 0xFD5, 0);
     gravity->m_speedY = current.m_y;
@@ -930,8 +878,7 @@ void wnPikminPikminKineticTransactor::updateEnergy3(soKineticEnergyNormal* energ
     }
 }
 
-// The map names this overload updateEnergy, so the updateEnergy4 spelling cannot pair. Weak, so it is not a
-// strong extra while the body is still a few bytes short of that overload.
+// Kinetic type 0x24: flies to the target position kept in the work floats.
 void wnPikminPikminKineticTransactor::updateEnergy4(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
     soPostureModule& posture = acc->getPostureModule();
     Vec2f pos(posture.getPos().m_x, posture.getPos().m_y);
@@ -1239,38 +1186,4 @@ float wnPikminPikminKineticTransactor::getAccel(soModuleAccesser* acc) {
         result = result * soValueAccesser::getConstantFloat(acc, 0xFA9, 0);
     }
     return result;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1E58C {
-typedef unsigned int u32;
-typedef unsigned long long u64;
-
-typedef struct
-{
-    float x;
-    float y;
-} Vec2;
-
-extern "C" u64 fn_113_1E58C(Vec2 *v)
-{
-    union
-    {
-        struct
-        {
-            float x;
-            float y;
-        } f;
-        struct
-        {
-            u32 a;
-            u32 b;
-        } w;
-        u64 q;
-    } out;
-
-    out.f.x = -v->x;
-    out.f.y = -v->y;
-    return out.q;
-}
 }
