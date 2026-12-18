@@ -95,35 +95,29 @@ const float wnPikminPikmin::s_hitStopRate = 0.3846154f;
 const float wnPikminPikmin::s_hitStopBase = 5.0f;
 const float wnPikminPikmin::s_hitStopMax = 30.0f;
 
-// MATCH-ONLY: the native code expands these two status tests at every use and keeps the result in a bool. MWCC does not
-// inline a function with a switch once it has more than one caller, so they are macros that declare the bool.
 // The status kinds 0x1e, 0x1f and 0x2c are the dying statuses (HYPOTHESIS).
-#define PIKMIN_STATUS_DYING(result, status) \
-    bool result;                            \
-    switch (status) {                       \
-    case 0x1E:                              \
-    case 0x1F:                              \
-    case 0x2C:                              \
-        result = true;                      \
-        break;                              \
-    default:                                \
-        result = false;                     \
-        break;                              \
+static inline bool wnPikminIsDyingStatus(int status) {
+    switch (status) {
+    case 0x1E:
+    case 0x1F:
+    case 0x2C:
+        return true;
+    default:
+        return false;
     }
+}
 
 // The status kinds 0x2b to 0x2d are the statuses a chain holds the article in (HYPOTHESIS).
-#define PIKMIN_STATUS_CHAINED(result, status) \
-    bool result;                              \
-    switch (status) {                         \
-    case 0x2B:                                \
-    case 0x2C:                                \
-    case 0x2D:                                \
-        result = true;                        \
-        break;                                \
-    default:                                  \
-        result = false;                       \
-        break;                                \
+static inline bool wnPikminIsChainedStatus(int status) {
+    switch (status) {
+    case 0x2B:
+    case 0x2C:
+    case 0x2D:
+        return true;
+    default:
+        return false;
     }
+}
 
 // The module's weak copy of the situation observer's default.
 inline void soSituationEventObserver::notifyEventChangeSituation(SituationKind, SituationKind, soModuleAccesser*) { }
@@ -336,10 +330,10 @@ void wnPikminPikmin::processUpdate() {
 void wnPikminPikmin::processHit() {
     Weapon::processHit();
     int status = m_moduleAccesser->getStatusModule().getStatusKind();
-    PIKMIN_STATUS_CHAINED(chained, status);
+    bool chained = wnPikminIsChainedStatus(status);
     if (chained == true) {
         if (m_moduleAccesser->getGroundModule().isTouch(grCollStatus::TOUCH_MASK_DOWN, 0) == true) {
-            PIKMIN_STATUS_DYING(dying, status);
+            bool dying = wnPikminIsDyingStatus(status);
             if (dying == false) {
                 if (m_moduleAccesser->getAreaModule().isEnableArea(0) != 0) {
                     if (m_moduleAccesser->getAreaModule().getEnviromentElementChecker()->isWater() != 0) {
@@ -404,7 +398,7 @@ bool wnPikminPikmin::isLiberty() {
 
 bool wnPikminPikmin::isEnableHold() {
     int status = m_moduleAccesser->getStatusModule().getStatusKind();
-    PIKMIN_STATUS_DYING(dying, status);
+    bool dying = wnPikminIsDyingStatus(status);
     if (dying == true) {
         return false;
     }
@@ -579,25 +573,23 @@ int wnPikminPikmin::getVariation() {
     return m_moduleAccesser->getWorkManageModule().getInt(Work_Int_Variation);
 }
 
+static inline float wnPikminParamFloat(soModuleAccesser* acc, int id) {
+    return static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, id, 0);
+}
+
 bool wnPikminPikmin::isEnableSort() {
     int status = m_moduleAccesser->getStatusModule().getStatusKind();
-    PIKMIN_STATUS_DYING(dying, status);
+    bool dying = wnPikminIsDyingStatus(status);
     if (dying == true) {
         return false;
     }
     if (isAutonomy() == true || isLiberty() == true) {
         Vec2f diff = getTargetDiffVec();
         int normal = mtIsNormal(diff.m_x) && mtIsNormal(diff.m_y);
-        if (normal != 0) {
-            soModuleAccesser* acc = m_moduleAccesser;
-            float limit = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFBC, 0);
-            if (!(diff.length() > limit)) {
-                goto checkStatus;
-            }
+        if (normal == 0 || diff.length() > wnPikminParamFloat(m_moduleAccesser, 0xFBC)) {
+            return false;
         }
-        return false;
     }
-checkStatus:
     bool result;
     switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
     case 0x10:
@@ -618,7 +610,7 @@ checkStatus:
 bool wnPikminPikmin::isNeedSortRepond() {
     bool result;
     int status = m_moduleAccesser->getStatusModule().getStatusKind();
-    PIKMIN_STATUS_DYING(dying, status);
+    bool dying = wnPikminIsDyingStatus(status);
     if (dying == true) {
         result = false;
     } else {
@@ -670,11 +662,11 @@ bool wnPikminPikmin::isAutonomy() {
 }
 
 bool wnPikminPikmin::isEnableDrownTrigger(int status) {
-    PIKMIN_STATUS_DYING(dying, status);
+    bool dying = wnPikminIsDyingStatus(status);
     if (dying == true) {
         return false;
     }
-    PIKMIN_STATUS_CHAINED(chained, status);
+    bool chained = wnPikminIsChainedStatus(status);
     if (chained == true) {
         return false;
     }
@@ -845,7 +837,7 @@ void wnPikminPikmin::notifyEventLink(soLinkEventArgs* args, soModuleAccesser* mo
             break;
         case 2: {
             int status = m_moduleAccesser->getStatusModule().getStatusKind();
-            PIKMIN_STATUS_DYING(dying, status);
+            bool dying = wnPikminIsDyingStatus(status);
             if (!dying) {
                 m_moduleAccesser->getStatusModule().changeStatusRequest(0x1F, m_moduleAccesser);
             }
@@ -1057,7 +1049,7 @@ bool wnPikminPikmin::notifyEventCollisionSearchCheck() {
 
 bool wnPikminPikmin::isAcceptDamage(soDamage* damage) {
     int status = m_moduleAccesser->getStatusModule().getStatusKind();
-    PIKMIN_STATUS_DYING(dying, status);
+    bool dying = wnPikminIsDyingStatus(status);
     bool result;
     if (dying == true) {
         result = false;
@@ -1257,6 +1249,8 @@ void wnPikminPikmin::updateAutonomy() {
                 m_moduleAccesser->getWorkManageModule().onFlag(Work_Flag_Autonomy);
                 m_moduleAccesser->getWorkManageModule().setInt(soValueAccesser::getConstantInt(m_moduleAccesser, 24000, 0), Work_Int_AutonomyFrame);
                 updateHitStatus();
+                // BYTES: an `else if` on the second flag test in place of this jump (tried with the helper and with
+                // the read in place, 10 forms) keeps the work module of the frame store above in r28, not r29.
                 goto checkTimer;
             }
         }
@@ -1286,7 +1280,7 @@ checkTimer:
     int sub = soValueAccesser::getConstantInt(acc, 0x5DC1, 0);
     float threshold = (float)(total - sub);
     if (isAutonomy() == true) {
-        PIKMIN_STATUS_DYING(dying, status);
+        bool dying = wnPikminIsDyingStatus(status);
         if (!dying) {
             if (threshold == (float)m_moduleAccesser->getWorkManageModule().getInt(Work_Int_AutonomyFrame)) {
                 m_moduleAccesser->getEffectModule().reqCommon(0, 0.0f);
