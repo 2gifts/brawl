@@ -113,6 +113,9 @@ static inline soKineticEnergy* pkGetEnergy(void* pools, const soIntToType<5>&) {
         *(gravity) = fresh;                                      \
     }
 
+static inline double fabsDouble(double x) { return __fabs(x); }
+static inline float fabsFloat(float x) { return fabsDouble(x); }
+
 const float wnPikminPikminKineticTransactor::s_unk0 = 1.0f;
 const float wnPikminPikminKineticTransactor::s_unk1 = 0.1f;
 
@@ -1136,6 +1139,7 @@ void wnPikminPikminKineticTransactor::updateEnergy8(soKineticEnergyNormal* energ
 }
 
 void wnPikminPikminKineticTransactor::updateEnergy9(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
+    float direction;
     float posX = acc->getPostureModule().getPos().m_x;
     float dx = acc->getWorkManageModule().getFloat(Work_Float_TargetPosX) - posX;
     if (dx == 0.0f) {
@@ -1147,11 +1151,11 @@ void wnPikminPikminKineticTransactor::updateEnergy9(soKineticEnergyNormal* energ
         } else {
             sign = 1;
         }
-        float direction = (float)sign;
+        direction = (float)sign;
         float accel = wnPikminPikminKineticTransactor::getAccel(acc);
         energy->m_accel = PK_V2(accel * direction, 0.0f);
         energy->updateEnergy(acc);
-        if (__fabs(dx) < __fabs(energy->getSpeed().m_x)) {
+        if (fabsFloat(energy->getSpeed().m_x) > fabsFloat(dx)) {
             energy->m_speed = PK_V2(dx, 0.0f);
         }
     }
@@ -1195,26 +1199,19 @@ void wnPikminPikminKineticTransactor::updateEnergy(wnKineticEnergyGravity* energ
 
 // sora_melee: the area manager singleton, its constructor and getWater.
 #include <st/st_area_manager.h>
-extern stAreaManager* lbl_27_bss_5780;
-
-static inline double fabsDouble(double x) { return __fabs(x); }
-static inline float fabsFloat(float x) { return fabsDouble(x); }
-
-static inline float pkSign(float value) {
-    int sign;
-    if (value < 0.0f) {
-        sign = -1;
-    } else {
-        sign = 1;
-    }
-    return (float)sign;
-}
 
 void wnPikminPikminKineticTransactor::updateEnergy12(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    float direction;
     float posY = acc->getPostureModule().getPos().m_y;
     float dy = acc->getWorkManageModule().getFloat(Work_Float_TargetPosY) - posY;
     if (acc->getWorkManageModule().getInt(Work_Int_OwnerConditionFollow) == 6) {
-        float direction = pkSign(dy);
+        int sign;
+        if (dy < 0.0f) {
+            sign = -1;
+        } else {
+            sign = 1;
+        }
+        direction = (float)sign;
         float accel = wnPikminPikminKineticTransactor::getAccel(acc);
         energy->m_gravity = accel * direction;
         energy->updateEnergy(acc);
