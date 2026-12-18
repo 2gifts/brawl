@@ -3,7 +3,7 @@
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
 #define SO_COLLISION_SEARCH_BUILDER_BYTE_CATEGORY
-#define SO_COLLISION_SEARCH_OBSERVER_INLINE_CTOR
+#define SO_COLLISION_SEARCH_OBSERVER_INLINE // the handler slot is pure and the default check is a weak copy here
 #define SO_EVENT_OBSERVER_CTOR_EXTERN
 #define SO_ANIM_CMD_UNK44_ARGS
 #define SO_SITUATION_OBSERVER_CTOR_INLINE
@@ -33,6 +33,25 @@
 #define MT_VEC2F_LENGTH_INLINE_SQ
 #define MT_VEC3F_FROM_VEC2_CTOR_NOINLINE
 #define SO_SLOW_GET_INSTANCE_OUT_OF_LINE
+#define SO_DAMAGE_EVENT_OBSERVER_WEAK_NOTIFY
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_ENERGY_ABSTRACT // the base vtable and its friction switches are weak copies here
+// Link order: the weak virtual functions of the plain classes follow their vtables, and the vtables come out in the
+// reverse of the order in which these classes are first seen.
+#include <ip/ip_null.h>
+#include <so/kinetic/so_kinetic_energy.h>
+#include <so/damage/so_damage_event_presenter.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <ft/builder/ft_dol_array_list.h>
+#include <so/team/so_team.h>
+#include <so/situation/so_situation_event_presenter.h>
+#include <so/team/so_team_impl.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/damage/so_damage_effector_null.h>
+#include <so/kinetic/so_kinetic_energy_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/collision/so_collision_search_event_presenter.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <so/so_array.h>
 struct acAnimCmdConv;
 #include <wn/wn_module_accesser_builder.h>
@@ -100,6 +119,9 @@ const float wnPikminPikmin::s_hitStopMax = 30.0f;
 // HYPOTHESIS: the attack attribute is the low five bits of the word at 0x30 of the attack data (the bit field is
 // signed in the header, the native code masks).
 #define PIKMIN_ATTACK_ATTRIBUTE(damage) (((u32*)&(damage)->m_attackData)[0xC] & 0x1F)
+
+// The module's weak copy of the situation observer's default.
+inline void soSituationEventObserver::notifyEventChangeSituation(SituationKind, SituationKind, soModuleAccesser*) { }
 
 // True unless the float is infinity or a NaN (its exponent bits are all ones). A weak helper of the math library:
 // five modules have a copy, each right after its first caller.
@@ -313,6 +335,7 @@ void wnPikminPikmin::activate(float lr, int variation, Vec3f* pos, int founderTa
 }
 
 void wnPikminPikmin::onDeactivate() {
+    Weapon::onDeactivate();
     PIKMIN_CATCH()->catchCut(false, false);
     if (isActive() == 1) {
         unRefLogGroup();
@@ -1315,24 +1338,3 @@ void wnPikminPikmin::updatePosture(bool flag) {
 }
 
 // The observer bases keep an empty default in this object. The article overrides the ones it handles.
-void soDamageEventObserver::notifyEventAddDamage(soDamage*, soModuleAccesser*) { }
-
-void soDamageEventObserver::notifyEventOnDamage(soDamage*, bool, soModuleAccesser*) { }
-
-void soSituationEventObserver::notifyEventChangeSituation(SituationKind, SituationKind, soModuleAccesser*) { }
-
-bool soCollisionSearchEventObserver::notifyEventCollisionSearchCheck() {
-    return false;
-}
-
-#include <so/so_enable.h>
-#include <so/kinetic/so_kinetic_module_impl.h>
-// TODO: clean up, give variables real names
-namespace jj_1BEA4 {
-extern "C" void fn_113_1BEA4(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1BEA8 {
-extern "C" void fn_113_1BEA8(void) {}
-}
