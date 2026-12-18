@@ -5,7 +5,6 @@
 #define WN_DAMAGE_ACTOR_INTERFACE
 #define WN_DAMAGE_EFFECTOR_NULL_EXTERN
 #define SO_KINETIC_ENERGY_ABSTRACT // the base vtable (empty pure slots) and its friction switches are weak copies here
-#define SO_BUILDER_HELPERS_WEAK
 #define IP_INPUT_BUTTON_RAW // BYTES: IpNull::getButton returns the raw button mask (8 bytes, not a struct copy)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define MT_VEC2F_ASSIGN_NOINLINE // BYTES: the native code calls Vec2f's assignment out of line
