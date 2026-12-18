@@ -12,7 +12,6 @@
 #define SO_KINETIC_ENERGY_ABSTRACT // the base vtable (empty pure slots) and its friction switches are weak copies here
 #define IP_INPUT_BUTTON_RAW // BYTES: IpNull::getButton returns the raw button mask (8 bytes, not a struct copy)
 #define MT_VEC2F_MUL_NOINLINE // BYTES: the unit owns the weak copy of the Vec2f product and calls it
-#define MT_VEC2F_ASSIGN_NOINLINE // BYTES: the native code calls Vec2f's assignment out of line
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
@@ -282,6 +281,24 @@ void wnDededeFollower::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAcces
     Weapon::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4);
 }
 
+// HYPOTHESIS: a sign helper of the original source (each sign is converted to float before the next is computed).
+static inline float signOf(float value) {
+    return value < 0.0f ? -1 : 1;
+}
+
+// HYPOTHESIS: small vector helpers of the original source, the ones the Link boomerang's bounce uses: the stack slots
+// of notifyEventAnimCmd list the reflection's temporaries as a helper inlined through a second helper gives them.
+// Mirrors v on a surface with unit normal n, given the dot product of the two.
+static inline void reflect(Vec2f& v, const Vec2f& n, float dot) {
+    v = v - (n * 2.0f) * dot;
+}
+
+// Mirrors v on a surface with unit normal n.
+static inline void reflect(Vec2f& v, const Vec2f& n) {
+    float dot = n.m_x * v.m_x + n.m_y * v.m_y;
+    ::reflect(v, n, dot);
+}
+
 bool wnDededeFollower::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, int index) {
     if (Weapon::notifyEventAnimCmd(cmd, acc, index)) {
         return true;
@@ -305,14 +322,14 @@ bool wnDededeFollower::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc,
             Vec2f touch = acc->getGroundModule().getTouchNormal(static_cast<grCollStatus::TouchMask>(0xff), 0);
             float lr = acc->getPostureModule().getLr();
             speed.m_y = gravity.getSpeed().m_y;
-            float dot = touch.m_x * speed.m_x + touch.m_y * speed.m_y;
-            speed = speed - (touch * 2.0f) * dot;
+            ::reflect(speed, touch);
             if (getModuleAccesser()->getWorkManageModule().isFlag(0x22000005) &&
                 !acc->getWorkManageModule().isFlag(0x2200000C)) {
-                speed.m_x = m_common[2].unk50 * lr;
-                speed.m_y = m_common[2].unk28;
+                const wnParamDededeFollowerCommon* common = &m_common[2];
+                    speed.m_x = common->unk50 * lr;
+                speed.m_y = common->unk28;
                 acc->getWorkManageModule().onFlag(0x2200000C);
-            } else if ((before.m_x < 0.0f ? -1 : 1) * (float)(speed.m_x < 0.0f ? -1 : 1) < 0.0f) {
+            } else if (signOf(speed.m_x) * signOf(before.m_x) < 0.0f) {
                 acc->getPostureModule().setLr(-1.0f * lr);
                 acc->getPostureModule().updateRotYLr();
                 acc->getStageObject().updateNodeSRT();
