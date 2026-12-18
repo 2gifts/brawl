@@ -12,6 +12,11 @@ class wnPikminPikminKineticTransactor {
     u8 unk0;
 
 public:
+    // Constants the unit defines ahead of its code. HYPOTHESIS: their meaning is unknown (no code in the module reads
+    // them; the float literals the code uses follow them in the pool).
+    static const float s_unk0;
+    static const float s_unk1;
+
     static void addSpeed(float* speed, void* pools, soModuleAccesser* moduleAccesser);
     static void addSpeedOutside(int type, float* speed, void* pools, soModuleAccesser* moduleAccesser);
     static void changeKinetic(int mode, void* pools, soModuleAccesser* moduleAccesser);

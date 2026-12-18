@@ -113,30 +113,13 @@ static inline soKineticEnergy* pkGetEnergy(void* pools, const soIntToType<5>&) {
         *(gravity) = fresh;                                      \
     }
 
-#pragma dont_inline on
-static bool mtIsZero(float value) {
-    bool result = false;
-    double magnitude = __fabs(value);
-    value = magnitude;
-    if (value < 0.00001f) result = true;
-    return result;
-}
-static bool isZero(Vec2f* vec) {
-    bool result = false;
-    if (mtIsZero(vec->m_x) && mtIsZero(vec->m_y)) result = true;
-    return result;
-}
-static Vec2f negate(Vec2f* vec) {
-    Vec2f result;
-    result.m_x = -vec->m_x;
-    result.m_y = -vec->m_y;
-    return result;
-}
-static void scale(Vec2f* vec, float factor) {
-    vec->m_x = vec->m_x * factor;
-    vec->m_y = vec->m_y * factor;
-}
-#pragma dont_inline reset
+const float wnPikminPikminKineticTransactor::s_unk0 = 1.0f;
+const float wnPikminPikminKineticTransactor::s_unk1 = 0.1f;
+
+static bool mtIsZero(float value);
+static bool isZero(Vec2f* vec);
+static Vec2f negate(Vec2f* vec);
+static void scale(Vec2f* vec, float factor);
 
 static inline void pkSetSpeed(soKineticEnergyNormal* normal, const Vec2f& speed) {
     normal->m_speed = speed;
@@ -428,6 +411,31 @@ void wnPikminPikminKineticTransactor::changeKineticSub1(void* pools, soModuleAcc
     normal->m_accel = PK_V2(accelX, 0.0f);
     normal->enable();
 }
+
+#pragma dont_inline on
+static bool isZero(Vec2f* vec) {
+    bool result = false;
+    if (mtIsZero(vec->m_x) && mtIsZero(vec->m_y)) result = true;
+    return result;
+}
+static bool mtIsZero(float value) {
+    bool result = false;
+    double magnitude = __fabs(value);
+    value = magnitude;
+    if (value < 0.00001f) result = true;
+    return result;
+}
+static Vec2f negate(Vec2f* vec) {
+    Vec2f result;
+    result.m_x = -vec->m_x;
+    result.m_y = -vec->m_y;
+    return result;
+}
+static void scale(Vec2f* vec, float factor) {
+    vec->m_x = vec->m_x * factor;
+    vec->m_y = vec->m_y * factor;
+}
+#pragma dont_inline reset
 
 void wnPikminPikminKineticTransactor::changeKineticSub2(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
@@ -831,49 +839,67 @@ void wnPikminPikminKineticTransactor::changeKineticSub24(void* pools, soModuleAc
     gravity->enable();
 }
 
-float wnPikminPikminKineticTransactor::getStableSpeed(soModuleAccesser* acc) {
-    float result;
-    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
-        result = soValueAccesser::getConstantFloat(acc, 0xFCB, 0);
-    } else {
-        result = soValueAccesser::getConstantFloat(acc, 0xFC7, 0);
+// HYPOTHESIS: every sub-update is reached through an inline step that value-initializes one more empty object before the
+// empty transactor it calls the sub-update on (the two zero bytes the native code stores before each call, the
+// transactor in the higher slot). The step of gravity kind 0x35 is nested one level deeper and holds three.
+#define PK_UPDATE_STEP(name, Energy, sub)                                  \
+    static inline void name(Energy* energy, soModuleAccesser* acc) {      \
+        wnPikminPikminKineticTransactor unused = {};                      \
+        wnPikminPikminKineticTransactor empty = {};                       \
+        empty.sub(energy, acc);                                           \
     }
-    return result;
-}
-
-float wnPikminPikminKineticTransactor::getBrake(soModuleAccesser* acc) {
-    float result;
-    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
-        result = soValueAccesser::getConstantFloat(acc, 0xFCC, 0);
-    } else {
-        result = soValueAccesser::getConstantFloat(acc, 0xFC8, 0);
+PK_UPDATE_STEP(pkUpdateNormal1, soKineticEnergyNormal, updateEnergy1)
+PK_UPDATE_STEP(pkUpdateNormal2, soKineticEnergyNormal, updateEnergy2)
+PK_UPDATE_STEP(pkUpdateNormal3, soKineticEnergyNormal, updateEnergy3)
+PK_UPDATE_STEP(pkUpdateNormal4, soKineticEnergyNormal, updateEnergy4)
+PK_UPDATE_STEP(pkUpdateNormal5, soKineticEnergyNormal, updateEnergy5)
+PK_UPDATE_STEP(pkUpdateNormal6, soKineticEnergyNormal, updateEnergy6)
+PK_UPDATE_STEP(pkUpdateNormal7, soKineticEnergyNormal, updateEnergy7)
+PK_UPDATE_STEP(pkUpdateNormal8, soKineticEnergyNormal, updateEnergy8)
+PK_UPDATE_STEP(pkUpdateNormal9, soKineticEnergyNormal, updateEnergy9)
+PK_UPDATE_STEP(pkUpdateNormal10, soKineticEnergyNormal, updateEnergy10)
+void wnPikminPikminKineticTransactor::updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
+    if (!energy->isEnable() || energy->isSuspend() == true) {
+        return;
     }
-    return result;
-}
-
-float wnPikminPikminKineticTransactor::getLimitSpeed(soModuleAccesser* acc) {
-    float result;
-    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
-        result = soValueAccesser::getConstantFloat(acc, 0xFCD, 0);
-    } else {
-        result = soValueAccesser::getConstantFloat(acc, 0xFC9, 0);
+    switch (acc->getKineticModule().getKineticType()) {
+    case 0x21:
+        pkUpdateNormal1(energy, acc);
+        break;
+    case 0x25:
+        pkUpdateNormal2(energy, acc);
+        break;
+    case 0x22:
+        pkUpdateNormal3(energy, acc);
+        break;
+    case 0x23:
+        pkUpdateNormal4(energy, acc);
+        break;
+    case 0x27:
+    case 0x28:
+    case 0x29:
+        pkUpdateNormal5(energy, acc);
+        break;
+    case 0x2A:
+    case 0x30:
+        pkUpdateNormal6(energy, acc);
+        break;
+    case 0x2D:
+        pkUpdateNormal7(energy, acc);
+        break;
+    case 0x32:
+        pkUpdateNormal8(energy, acc);
+        break;
+    case 0x35:
+        pkUpdateNormal9(energy, acc);
+        break;
+    case 0x2C:
+        pkUpdateNormal10(energy, acc);
+        break;
+    default:
+        energy->updateEnergy(acc);
+        break;
     }
-    return result;
-}
-
-float wnPikminPikminKineticTransactor::getAccel(soModuleAccesser* acc) {
-    float result;
-    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
-        result = soValueAccesser::getConstantFloat(acc, 0xFCA, 0);
-    } else {
-        result = soValueAccesser::getConstantFloat(acc, 0xFC6, 0);
-    }
-    if (acc->getWorkManageModule().getInt(Work_Int_BloomStage) == 1) {
-        result = result * soValueAccesser::getConstantFloat(acc, 0xFA8, 0);
-    } else if (acc->getWorkManageModule().getInt(Work_Int_BloomStage) == 2) {
-        result = result * soValueAccesser::getConstantFloat(acc, 0xFA9, 0);
-    }
-    return result;
 }
 
 void wnPikminPikminKineticTransactor::updateEnergy1(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
@@ -942,146 +968,6 @@ void wnPikminPikminKineticTransactor::updateEnergy3(soKineticEnergyNormal* energ
             scale(&dir, mtSqrtf(distSq) * 0.05f);
             energy->m_speed = dir;
         }
-    }
-}
-
-void wnPikminPikminKineticTransactor::updateEnergy8(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
-    soPostureModule& posture = acc->getPostureModule();
-    Vec2f pos(posture.getPos().m_x, posture.getPos().m_y);
-    soWorkManageModule& work = acc->getWorkManageModule();
-    Vec2f diff = Vec2f(work.getFloat(Work_Float_TargetPosX), work.getFloat(Work_Float_TargetPosY)) - pos;
-    float distSq = diff.lengthSq();
-    if (distSq == 0.0f) {
-        energy->m_speed = PK_V2(0.0f, 0.0f);
-    } else {
-        energy->updateEnergy(acc);
-        if (energy->getSpeed().lengthSq() > distSq) {
-            Vec2f dir = energy->getSpeed();
-            dir.normalize();
-            scale(&dir, mtSqrtf(distSq));
-            energy->m_speed = dir;
-        }
-    }
-}
-
-void wnPikminPikminKineticTransactor::updateEnergy9(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
-    float posX = acc->getPostureModule().getPos().m_x;
-    float dx = acc->getWorkManageModule().getFloat(Work_Float_TargetPosX) - posX;
-    if (dx == 0.0f) {
-        energy->m_speed = PK_V2(0.0f, 0.0f);
-    } else {
-        int sign;
-        if (dx < 0.0f) {
-            sign = -1;
-        } else {
-            sign = 1;
-        }
-        float direction = (float)sign;
-        float accel = wnPikminPikminKineticTransactor::getAccel(acc);
-        energy->m_accel = PK_V2(accel * direction, 0.0f);
-        energy->updateEnergy(acc);
-        if (__fabs(dx) < __fabs(energy->getSpeed().m_x)) {
-            energy->m_speed = PK_V2(dx, 0.0f);
-        }
-    }
-}
-
-void wnPikminPikminKineticTransactor::updateEnergy10(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
-    if (acc->getWorkManageModule().getInt(0x20000000) >= 0) {
-        float speed = 0.1f;
-        if ((acc->getWorkManageModule().getInt(Work_Int_OwnerSlot) & 0x10) == 0) {
-            speed *= -1.0f;
-        }
-        energy->m_speed = PK_V2(speed, 0.0f);
-    } else {
-        energy->m_speed = PK_V2(0.0f, 0.0f);
-    }
-    energy->updateEnergy(acc);
-}
-
-// HYPOTHESIS: every sub-update is reached through an inline step that value-initializes one more empty object before the
-// empty transactor it calls the sub-update on (the two zero bytes the native code stores before each call, the
-// transactor in the higher slot). The step of gravity kind 0x35 is nested one level deeper and holds three.
-#define PK_UPDATE_STEP(name, Energy, sub)                                  \
-    static inline void name(Energy* energy, soModuleAccesser* acc) {      \
-        wnPikminPikminKineticTransactor unused = {};                      \
-        wnPikminPikminKineticTransactor empty = {};                       \
-        empty.sub(energy, acc);                                           \
-    }
-PK_UPDATE_STEP(pkUpdateGravitySwim, wnKineticEnergyGravity, updateEnergy12)
-static inline void pkUpdateGravitySwimInner(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
-    wnPikminPikminKineticTransactor first = {};
-    wnPikminPikminKineticTransactor second = {};
-    wnPikminPikminKineticTransactor empty = {};
-    empty.updateEnergy12(energy, acc);
-}
-static inline void pkUpdateGravitySwimFast(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
-    pkUpdateGravitySwimInner(energy, acc);
-}
-void wnPikminPikminKineticTransactor::updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
-    if (!energy->isEnable() || energy->isSuspend() == true) {
-        return;
-    }
-    if (acc->getKineticModule().getKineticType() == 0x34) {
-        pkUpdateGravitySwim(energy, acc);
-    } else if (acc->getKineticModule().getKineticType() == 0x35) {
-        pkUpdateGravitySwimFast(energy, acc);
-    } else {
-        energy->updateEnergy(acc);
-    }
-}
-
-PK_UPDATE_STEP(pkUpdateNormal1, soKineticEnergyNormal, updateEnergy1)
-PK_UPDATE_STEP(pkUpdateNormal2, soKineticEnergyNormal, updateEnergy2)
-PK_UPDATE_STEP(pkUpdateNormal3, soKineticEnergyNormal, updateEnergy3)
-PK_UPDATE_STEP(pkUpdateNormal4, soKineticEnergyNormal, updateEnergy4)
-PK_UPDATE_STEP(pkUpdateNormal5, soKineticEnergyNormal, updateEnergy5)
-PK_UPDATE_STEP(pkUpdateNormal6, soKineticEnergyNormal, updateEnergy6)
-PK_UPDATE_STEP(pkUpdateNormal7, soKineticEnergyNormal, updateEnergy7)
-PK_UPDATE_STEP(pkUpdateNormal8, soKineticEnergyNormal, updateEnergy8)
-PK_UPDATE_STEP(pkUpdateNormal9, soKineticEnergyNormal, updateEnergy9)
-PK_UPDATE_STEP(pkUpdateNormal10, soKineticEnergyNormal, updateEnergy10)
-void wnPikminPikminKineticTransactor::updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
-    if (!energy->isEnable() || energy->isSuspend() == true) {
-        return;
-    }
-    switch (acc->getKineticModule().getKineticType()) {
-    case 0x21:
-        pkUpdateNormal1(energy, acc);
-        break;
-    case 0x25:
-        pkUpdateNormal2(energy, acc);
-        break;
-    case 0x22:
-        pkUpdateNormal3(energy, acc);
-        break;
-    case 0x23:
-        pkUpdateNormal4(energy, acc);
-        break;
-    case 0x27:
-    case 0x28:
-    case 0x29:
-        pkUpdateNormal5(energy, acc);
-        break;
-    case 0x2A:
-    case 0x30:
-        pkUpdateNormal6(energy, acc);
-        break;
-    case 0x2D:
-        pkUpdateNormal7(energy, acc);
-        break;
-    case 0x32:
-        pkUpdateNormal8(energy, acc);
-        break;
-    case 0x35:
-        pkUpdateNormal9(energy, acc);
-        break;
-    case 0x2C:
-        pkUpdateNormal10(energy, acc);
-        break;
-    default:
-        energy->updateEnergy(acc);
-        break;
     }
 }
 
@@ -1230,6 +1116,83 @@ void wnPikminPikminKineticTransactor::updateEnergy7(soKineticEnergyNormal* energ
     energy->updateEnergy(acc);
 }
 
+void wnPikminPikminKineticTransactor::updateEnergy8(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
+    soPostureModule& posture = acc->getPostureModule();
+    Vec2f pos(posture.getPos().m_x, posture.getPos().m_y);
+    soWorkManageModule& work = acc->getWorkManageModule();
+    Vec2f diff = Vec2f(work.getFloat(Work_Float_TargetPosX), work.getFloat(Work_Float_TargetPosY)) - pos;
+    float distSq = diff.lengthSq();
+    if (distSq == 0.0f) {
+        energy->m_speed = PK_V2(0.0f, 0.0f);
+    } else {
+        energy->updateEnergy(acc);
+        if (energy->getSpeed().lengthSq() > distSq) {
+            Vec2f dir = energy->getSpeed();
+            dir.normalize();
+            scale(&dir, mtSqrtf(distSq));
+            energy->m_speed = dir;
+        }
+    }
+}
+
+void wnPikminPikminKineticTransactor::updateEnergy9(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
+    float posX = acc->getPostureModule().getPos().m_x;
+    float dx = acc->getWorkManageModule().getFloat(Work_Float_TargetPosX) - posX;
+    if (dx == 0.0f) {
+        energy->m_speed = PK_V2(0.0f, 0.0f);
+    } else {
+        int sign;
+        if (dx < 0.0f) {
+            sign = -1;
+        } else {
+            sign = 1;
+        }
+        float direction = (float)sign;
+        float accel = wnPikminPikminKineticTransactor::getAccel(acc);
+        energy->m_accel = PK_V2(accel * direction, 0.0f);
+        energy->updateEnergy(acc);
+        if (__fabs(dx) < __fabs(energy->getSpeed().m_x)) {
+            energy->m_speed = PK_V2(dx, 0.0f);
+        }
+    }
+}
+
+void wnPikminPikminKineticTransactor::updateEnergy10(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
+    if (acc->getWorkManageModule().getInt(0x20000000) >= 0) {
+        float speed = 0.1f;
+        if ((acc->getWorkManageModule().getInt(Work_Int_OwnerSlot) & 0x10) == 0) {
+            speed *= -1.0f;
+        }
+        energy->m_speed = PK_V2(speed, 0.0f);
+    } else {
+        energy->m_speed = PK_V2(0.0f, 0.0f);
+    }
+    energy->updateEnergy(acc);
+}
+
+PK_UPDATE_STEP(pkUpdateGravitySwim, wnKineticEnergyGravity, updateEnergy12)
+static inline void pkUpdateGravitySwimInner(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    wnPikminPikminKineticTransactor first = {};
+    wnPikminPikminKineticTransactor second = {};
+    wnPikminPikminKineticTransactor empty = {};
+    empty.updateEnergy12(energy, acc);
+}
+static inline void pkUpdateGravitySwimFast(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    pkUpdateGravitySwimInner(energy, acc);
+}
+void wnPikminPikminKineticTransactor::updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    if (!energy->isEnable() || energy->isSuspend() == true) {
+        return;
+    }
+    if (acc->getKineticModule().getKineticType() == 0x34) {
+        pkUpdateGravitySwim(energy, acc);
+    } else if (acc->getKineticModule().getKineticType() == 0x35) {
+        pkUpdateGravitySwimFast(energy, acc);
+    } else {
+        energy->updateEnergy(acc);
+    }
+}
+
 // sora_melee: the area manager singleton, its constructor and getWater.
 #include <st/st_area_manager.h>
 extern stAreaManager* lbl_27_bss_5780;
@@ -1277,6 +1240,51 @@ void wnPikminPikminKineticTransactor::updateEnergy12(wnKineticEnergyGravity* ene
             energy->m_speedY = 0.0f;
         }
     }
+}
+
+float wnPikminPikminKineticTransactor::getStableSpeed(soModuleAccesser* acc) {
+    float result;
+    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
+        result = soValueAccesser::getConstantFloat(acc, 0xFCB, 0);
+    } else {
+        result = soValueAccesser::getConstantFloat(acc, 0xFC7, 0);
+    }
+    return result;
+}
+
+float wnPikminPikminKineticTransactor::getBrake(soModuleAccesser* acc) {
+    float result;
+    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
+        result = soValueAccesser::getConstantFloat(acc, 0xFCC, 0);
+    } else {
+        result = soValueAccesser::getConstantFloat(acc, 0xFC8, 0);
+    }
+    return result;
+}
+
+float wnPikminPikminKineticTransactor::getLimitSpeed(soModuleAccesser* acc) {
+    float result;
+    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
+        result = soValueAccesser::getConstantFloat(acc, 0xFCD, 0);
+    } else {
+        result = soValueAccesser::getConstantFloat(acc, 0xFC9, 0);
+    }
+    return result;
+}
+
+float wnPikminPikminKineticTransactor::getAccel(soModuleAccesser* acc) {
+    float result;
+    if (acc->getWorkManageModule().isFlag(0x12000003) == true) {
+        result = soValueAccesser::getConstantFloat(acc, 0xFCA, 0);
+    } else {
+        result = soValueAccesser::getConstantFloat(acc, 0xFC6, 0);
+    }
+    if (acc->getWorkManageModule().getInt(Work_Int_BloomStage) == 1) {
+        result = result * soValueAccesser::getConstantFloat(acc, 0xFA8, 0);
+    } else if (acc->getWorkManageModule().getInt(Work_Int_BloomStage) == 2) {
+        result = result * soValueAccesser::getConstantFloat(acc, 0xFA9, 0);
+    }
+    return result;
 }
 
 // TODO: clean up, give variables real names
