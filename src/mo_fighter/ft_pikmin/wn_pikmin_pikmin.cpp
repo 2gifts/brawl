@@ -1,4 +1,5 @@
 #define IP_INPUT_BUTTON_RAW
+#define IP_NULL_STICK_ZERO_FIELDS
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
 #define WN_PIKMIN_STATUS_JAG_DTOR
@@ -52,6 +53,10 @@ class ftKineticMediatorImpl {
 public:
     void updateEnergy2(soArray<soKineticEnergy**>* energies, soModuleAccesser* acc);
 };
+
+const float wnPikminPikmin::s_hitStopRate = 0.3846154f;
+const float wnPikminPikmin::s_hitStopBase = 5.0f;
+const float wnPikminPikmin::s_hitStopMax = 30.0f;
 
 void ftKineticMediatorImpl::updateEnergy2(soArray<soKineticEnergy**>* energies, soModuleAccesser* acc) {
     for (int i = 0; i < energies->size(); i++) {
@@ -402,10 +407,10 @@ static bool mtIsNormal(float value) {
 }
 
 __declspec(weak) Vec2f wnPikminPikmin::getTargetDiffVec() {
-    Vec2f current(m_moduleAccesser->getPostureModule().getPos().m_x, m_moduleAccesser->getPostureModule().getPos().m_y);
-    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+    Vec2f current(getModuleAccesser()->getPostureModule().getPos().m_x, getModuleAccesser()->getPostureModule().getPos().m_y);
     // A temporary keeps the constructor's return register as the left operand of the subtraction.
-    return Vec2f(work.getFloat(Work_Float_TargetPosX), work.getFloat(Work_Float_TargetPosY)) - current;
+    return Vec2f(getModuleAccesser()->getWorkManageModule().getFloat(Work_Float_TargetPosX),
+                 getModuleAccesser()->getWorkManageModule().getFloat(Work_Float_TargetPosY)) - current;
 }
 
 bool wnPikminPikmin::isEnableHold() {
@@ -515,11 +520,11 @@ void wnPikminPikmin::linkOwner(int unk, int ownerTaskId) {
 void wnPikminPikmin::setOwnerInfo(wnPikminPikminOwnerInfo* owner, wnPikminPikminOwnerInfo* follow) {
     setOwnerPos((Vec2f*)&owner->unk0);
     setOwnerConditionCurrent((int)owner->unkc.unkc >> 27);
-    setOwnerLrCurrent(owner->unk8);
+    setOwnerLrCurrent(owner->getLr());
     setTargetPos((Vec2f*)&follow->unk0);
-    setOwnerLrFollow(follow->unk8);
+    setOwnerLrFollow(follow->getLr());
     setOwnerConditionFollow((int)follow->unkc.unkc >> 27);
-    m_moduleAccesser->getWorkManageModule().setInt(follow->unkc.bytes.unkd, Work_Int_OwnerSlot);
+    m_moduleAccesser->getWorkManageModule().setInt(follow->getSlot(), Work_Int_OwnerSlot);
 }
 
 void wnPikminPikmin::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
@@ -660,8 +665,10 @@ void wnPikminPikmin::notifyEventCollisionSearch(soCollisionLog* collisionLog, so
             }
         } else if (collisionLog->m_kind != 2) {
             if (collisionLog->m_taskCategory == 10) {
-                if (collisionLog->m_teamNo != m_moduleAccesser->getTeamModule().getTeam()->getNo() &&
-                    (m_moduleAccesser->getLinkModule().isModelConstraint() != 1 ||
+                if (collisionLog->m_teamNo == m_moduleAccesser->getTeamModule().getTeam()->getNo()) {
+                    return;
+                }
+                if ((m_moduleAccesser->getLinkModule().isModelConstraint() != 1 ||
                      (u32)collisionLog->m_taskId != m_moduleAccesser->getLinkModule().getParentTaskId(3)) &&
                     gfTask::getTask(collisionLog->m_taskId) != NULL) {
                     m_moduleAccesser->getWorkManageModule().setInt(collisionLog->m_taskId, 0x20000000);
@@ -1082,7 +1089,7 @@ void wnPikminPikmin::notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAc
         m_moduleAccesser->getStatusModule().changeStatusRequest(0x31, m_moduleAccesser);
         m_moduleAccesser->getWorkManageModule().setInt((int)(damage->m_reaction * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFD7, 0)), 0x20000000);
         if (damage->m_reaction > 0.0f) {
-            int frames = soStopModuleImpl::calcHitStopFrame(damage->m_powerMax, 0.3846154f, 5.0f, 1.0f, 30.0f);
+            int frames = soStopModuleImpl::calcHitStopFrame(damage->m_powerMax, s_hitStopRate, s_hitStopBase, 1.0f, s_hitStopMax);
             m_moduleAccesser->getStopModule().setHitStopFrame(frames, true);
         }
     }

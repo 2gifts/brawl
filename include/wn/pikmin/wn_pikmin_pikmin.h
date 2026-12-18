@@ -392,6 +392,12 @@ class wnPikminPikmin : public wnWeaponBuilder<wnPikminPikminModuleAccesserBuildC
                        public soCollisionSearchEventObserver,
                        public soSituationEventObserver {
 public:
+    // The unit's constant pool opens with these three, unread: the hit stop call in notifyEventOnDamage uses its own
+    // copies of the values. HYPOTHESIS: the names (the arguments of soStopModuleImpl::calcHitStopFrame they feed).
+    static const float s_hitStopRate;
+    static const float s_hitStopBase;
+    static const float s_hitStopMax;
+
     const wnPikminPikminData* m_data;     // 0x313C
     const void* m_waitAnimTable;          // 0x3140
     const wnPikminPikminParam* m_param;   // 0x3144
