@@ -2,6 +2,7 @@
 #define IP_NULL_STICK_ZERO_FIELDS
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
+#define SO_COLLISION_SEARCH_BUILDER_BYTE_CATEGORY
 #define WN_BUILD_CONFIG_DECIDE_MODULES
 // BYTES: the original object has the article builder constructor as a function of its own; with every sora_melee
 // vector declared, MWCC would expand it in the weapon builder's constructor.
