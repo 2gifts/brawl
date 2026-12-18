@@ -1242,21 +1242,18 @@ void wnPikminPikmin::updateAutonomy() {
     Vec2f diff = getTargetDiffVec();
     bool normal = mtIsNormal(diff.m_x) && mtIsNormal(diff.m_y);
     if (normal == 1) {
-        if (m_moduleAccesser->getWorkManageModule().isFlag(Work_Flag_Autonomy) == false) {
-            soModuleAccesser* acc = m_moduleAccesser;
-            float limit = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFA2, 0);
-            if (diff.length() >= limit) {
-                m_moduleAccesser->getWorkManageModule().onFlag(Work_Flag_Autonomy);
-                m_moduleAccesser->getWorkManageModule().setInt(soValueAccesser::getConstantInt(m_moduleAccesser, 24000, 0), Work_Int_AutonomyFrame);
-                updateHitStatus();
-                // BYTES: an `else if` on the second flag test in place of this jump (tried with the helper and with
-                // the read in place, 10 forms) keeps the work module of the frame store above in r28, not r29.
-                goto checkTimer;
-            }
-        }
-        if (m_moduleAccesser->getWorkManageModule().isFlag(Work_Flag_Autonomy) == true) {
-            soModuleAccesser* acc = m_moduleAccesser;
-            float limit = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFA3, 0);
+        // BYTES: the accesser of the first range test is a local of this function, set inside the condition. Read
+        // through wnPikminParamFloat it is numbered above the work module of the frame store below, which then
+        // takes r28 instead of r29 (register graph).
+        soModuleAccesser* acc;
+        if (m_moduleAccesser->getWorkManageModule().isFlag(Work_Flag_Autonomy) == false &&
+            (acc = m_moduleAccesser, diff.length() >= static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFA2, 0))) {
+            m_moduleAccesser->getWorkManageModule().onFlag(Work_Flag_Autonomy);
+            m_moduleAccesser->getWorkManageModule().setInt(soValueAccesser::getConstantInt(m_moduleAccesser, 24000, 0), Work_Int_AutonomyFrame);
+            updateHitStatus();
+        } else if (m_moduleAccesser->getWorkManageModule().isFlag(Work_Flag_Autonomy) == true) {
+            soModuleAccesser* nearAcc = m_moduleAccesser;
+            float limit = static_cast<soParamAccesser*>(nearAcc->getWorkManageModule().getParamAccesser())->getParamFloat(nearAcc, 0xFA3, 0);
             if (diff.length() <= limit) {
                 m_moduleAccesser->getWorkManageModule().offFlag(Work_Flag_Autonomy);
                 updateHitStatus();
@@ -1264,7 +1261,6 @@ void wnPikminPikmin::updateAutonomy() {
             }
         }
     }
-checkTimer:
     if (m_moduleAccesser->getWorkManageModule().isFlag(Work_Flag_Autonomy) == true) {
         if (m_moduleAccesser->getStatusModule().getStatusKind() != 0x1E) {
             if (m_moduleAccesser->getStatusModule().getStatusKind() != 0x1F) {
