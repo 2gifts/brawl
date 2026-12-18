@@ -5,7 +5,7 @@
 // HYPOTHESIS: Gyro status processes share the standard status-process base.
 class wnRobotGyroStatusUniqProcessHold : public soStatusUniqProcess {
 public:
-    virtual ~wnRobotGyroStatusUniqProcessHold();
+    virtual ~wnRobotGyroStatusUniqProcessHold() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
@@ -13,14 +13,14 @@ public:
 
 class wnRobotGyroStatusUniqProcessMove : public soStatusUniqProcess {
 public:
-    virtual ~wnRobotGyroStatusUniqProcessMove();
+    virtual ~wnRobotGyroStatusUniqProcessMove() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
 };
 
 class wnRobotGyroStatusUniqProcessStop : public soStatusUniqProcess {
 public:
-    virtual ~wnRobotGyroStatusUniqProcessStop();
+    virtual ~wnRobotGyroStatusUniqProcessStop() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);
 };
