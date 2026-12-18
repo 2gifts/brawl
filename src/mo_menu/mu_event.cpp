@@ -55,22 +55,6 @@ static const muEventTask::StepFunc sStepFuncs[muEventTask::Step_Count] = {
     {muEventTask::mainStepDecidedInit, muEventTask::mainStepDecidedMain},
 };
 
-const muEventModel muEventTask::sModels[13] = {
-    {"MenEventBg_TopN", 0, 0, 0x10},
-    {"MenEvent0000_TopN", 1, 1, 0x12},
-    {"MenEvent0001_TopN", 2, 2, 0x11},
-    {"MenEvent0002_TopN", 3, 0xE, 0x11},
-    {"MenEvent0003_TopN", 0xE, 0xE, 0x11},
-    {"MenEvent0003_TopN", 0xF, 0xF, 0x11},
-    {"MenEvent0004_TopN", 0x10, 0x10, 0x16},
-    {"MenEvent0010_TopN", 0x11, 0x51, 0x14},
-    {"MenEvent0011_TopN", 0x51, 0x51, 0x15},
-    {"MenEvent0020_TopN", 0x52, 0x52, 0x13},
-    {"MenEvent0021_TopN", 0x53, 0x53, 0x13},
-    {"MenEvent0012_TopN", 0x54, 0x54, 0x13},
-    {"MenEvent0040_TopN", 0x55, 0x55, 0x13},
-};
-
 muEventTask* muEventTask::create(nw4r::g3d::ScnGroup* group, const muEventSetting* setting, gfArchive* archive) {
     muEventTask* task = new (Heaps::MenuInstance) muEventTask(archive);
     task->initProc(group, setting);
@@ -106,6 +90,22 @@ muEventTask::muEventTask(gfArchive* archive)
     m_wndShown[0] = false;
     m_wndShown[1] = false;
 }
+
+const muEventModel muEventTask::sModels[13] = {
+    {"MenEventBg_TopN", 0, 0, 0x10},
+    {"MenEvent0000_TopN", 1, 1, 0x12},
+    {"MenEvent0001_TopN", 2, 2, 0x11},
+    {"MenEvent0002_TopN", 3, 0xE, 0x11},
+    {"MenEvent0003_TopN", 0xE, 0xE, 0x11},
+    {"MenEvent0003_TopN", 0xF, 0xF, 0x11},
+    {"MenEvent0004_TopN", 0x10, 0x10, 0x16},
+    {"MenEvent0010_TopN", 0x11, 0x51, 0x14},
+    {"MenEvent0011_TopN", 0x51, 0x51, 0x15},
+    {"MenEvent0020_TopN", 0x52, 0x52, 0x13},
+    {"MenEvent0021_TopN", 0x53, 0x53, 0x13},
+    {"MenEvent0012_TopN", 0x54, 0x54, 0x13},
+    {"MenEvent0040_TopN", 0x55, 0x55, 0x13},
+};
 
 muEventTask::~muEventTask() {
     for (int i = 0; i < 2; i++) {
@@ -391,13 +391,13 @@ void muEventTask::processDefault() {
     }
     if (static_cast<u32>(m_step - 2) <= 1) {
         int count = m_mode == 0 ? 1 : 2;
-        bool picking = false;
+        run = false;
         for (i = 0; i < count; i++) {
             if (nameSelectMainPlayer(i)) {
-                picking = true;
+                run = true;
             }
         }
-        if (picking) {
+        if (run) {
             run = false;
         }
     }
