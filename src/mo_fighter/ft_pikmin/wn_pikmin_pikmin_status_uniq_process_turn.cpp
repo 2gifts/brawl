@@ -2,12 +2,7 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
-
-class wnPikminPikminStatusUniqProcessTurn : public soStatusUniqProcess {
-public:
-    virtual ~wnPikminPikminStatusUniqProcessTurn() { }
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-};
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 
 wnPikminPikminStatusUniqProcessTurn g_wnPikminPikminStatusUniqProcessTurn;
 

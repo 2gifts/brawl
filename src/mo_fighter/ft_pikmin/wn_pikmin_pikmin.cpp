@@ -3,6 +3,8 @@
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
 #define WN_PIKMIN_ARTICLE_UNIT
+#define SO_JOSTLE_MODULE_SET_PRIORITY_ARG
+#define SO_CATCH_MODULE_CLING_SLOTS
 #define SO_SELECT_INSTANCE_HOLDER_SELECT_ARG
 #define SO_ARTICLE_LOG_HELPER_LATE // the Weapon thunk of updateLogAttackInfo follows the vtable order here
 #define SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN
@@ -86,6 +88,7 @@ struct acAnimCmdConv;
 #include <so/so_type_list.h>
 #include <wn/wn_activate_desc.h>
 #include <types.h>
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 #include <wn/pikmin/wn_pikmin_pikmin_work.h>
 
 const float wnPikminPikmin::s_hitStopRate = 0.3846154f;
@@ -122,15 +125,6 @@ const float wnPikminPikmin::s_hitStopMax = 30.0f;
         break;                                \
     }
 
-// MATCH-ONLY: the native callers expand wnPikminPikmin::getParamFloat in place (MWCC at -O2,s keeps it a call).
-#define PIKMIN_PARAM_FLOAT(var, id)                                                                                  \
-    soModuleAccesser* var##Acc = m_moduleAccesser;                                                                 \
-    float var = ((soParamAccesser*)var##Acc->getWorkManageModule().getParamAccesser())->getParamFloat(var##Acc, id, 0)
-
-// HYPOTHESIS: the attack attribute is the low five bits of the word at 0x30 of the attack data (the bit field is
-// signed in the header, the native code masks).
-#define PIKMIN_ATTACK_ATTRIBUTE(damage) (((u32*)&(damage)->m_attackData)[0xC] & 0x1F)
-
 // The module's weak copy of the situation observer's default.
 inline void soSituationEventObserver::notifyEventChangeSituation(SituationKind, SituationKind, soModuleAccesser*) { }
 
@@ -145,61 +139,14 @@ inline bool mtIsNormal(float value) {
     return result;
 }
 
-// MATCH-ONLY: soCatchModule in the shared header stops at catchCut; the article also calls a later virtual (slot 14).
-class wnPikminCatchModuleView {
-public:
-    virtual ~wnPikminCatchModuleView() { }
-    virtual void activate();
-    virtual void deactivate();
-    virtual void setNodes(int, int, float);
-    virtual void initInfo();
-    virtual void setCatch(int taskId);
-    virtual bool isCatch();
-    virtual void onCatchFlag();
-    virtual void offCatchFlag();
-    virtual void catchCut(bool, bool);
-    virtual void unk10();
-    virtual void unk11();
-    virtual void unk12();
-    virtual void unk13();
-    virtual void unk14(int);
-};
-
-#define PIKMIN_CATCH() ((wnPikminCatchModuleView*)m_moduleAccesser->m_enumerationStart->m_catchModule)
 
 // sora_melee instances the article's builders call (declared only).
 
 extern char lbl_27_bss_8B4[];
 extern char lbl_27_bss_DAC[];
-extern char g_wnPikminPikminStatusUniqProcessTurn[];
-extern char g_wnPikminPikminStatusUniqProcessGroundFollow[];
-extern char g_wnPikminPikminStatusUniqProcessAirFollow[];
-extern char g_wnPikminPikminStatusUniqProcessJump[];
-extern char g_wnPikminPikminStatusUniqProcessSpecialSCling[];
-extern char g_wnPikminPikminStatusUniqProcessSpecialLwComp[];
-extern char g_wnPikminPikminStatusUniqProcessCatchCommon[];
-extern char g_wnPikminPikminStatusUniqProcessWaterFollow[];
 
 typedef void (soAnimCmdModule::*PikminSetAddressPackFn)(int, soAnimCmdAddressPackArraySeparate*);
 
-// The article's jostle slot. The interface's set-priority virtual takes the priority in the second argument; the
-// declared unk44 has none, so the call is spelled through a view with the same vtable.
-class wnPikminJostleView : public soNull, public soNullable {
-public:
-    virtual ~wnPikminJostleView();
-    virtual void unk10();
-    virtual void setByte47(u8);
-    virtual void setByte46(int);
-    virtual void setByte48(bool);
-    virtual void setByte4B(u8);
-    virtual void setByte4A(bool);
-    virtual void unk30();
-    virtual float getSpeedX();
-    virtual void unk38();
-    virtual float getPosZ();
-    virtual void unk40();
-    virtual void setPriority(int priority);
-};
 
 
 wnPikminPikmin::wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, const wnPikminPikminData* data) :
@@ -228,19 +175,19 @@ wnPikminPikmin::wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, co
     m_moduleAccesser->getCollisionHitModule().add((soSet<soCollisionHitData>*)data->m_hitData, 0);
     soStatusUniqProcess* uniqProcs[0x34];
     uniqProcs[0] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[1] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessTurn;
+    uniqProcs[1] = &g_wnPikminPikminStatusUniqProcessTurn;
     uniqProcs[2] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[3] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[4] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[5] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[6] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessGroundFollow;
+    uniqProcs[6] = &g_wnPikminPikminStatusUniqProcessGroundFollow;
     uniqProcs[7] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[8] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessAirFollow;
+    uniqProcs[8] = &g_wnPikminPikminStatusUniqProcessAirFollow;
     uniqProcs[9] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[10] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[11] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[12] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessJump;
-    uniqProcs[13] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessJump;
+    uniqProcs[12] = &g_wnPikminPikminStatusUniqProcessJump;
+    uniqProcs[13] = &g_wnPikminPikminStatusUniqProcessJump;
     uniqProcs[14] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[15] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[16] = (soStatusUniqProcess*)lbl_27_bss_DAC;
@@ -250,10 +197,10 @@ wnPikminPikmin::wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, co
     uniqProcs[20] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[21] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[22] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[23] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessSpecialSCling;
+    uniqProcs[23] = &g_wnPikminPikminStatusUniqProcessSpecialSCling;
     uniqProcs[24] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[25] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[26] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessSpecialLwComp;
+    uniqProcs[26] = &g_wnPikminPikminStatusUniqProcessSpecialLwComp;
     uniqProcs[27] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[28] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[29] = (soStatusUniqProcess*)lbl_27_bss_DAC;
@@ -261,18 +208,18 @@ wnPikminPikmin::wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, co
     uniqProcs[31] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[32] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[33] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[34] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessCatchCommon;
-    uniqProcs[35] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessCatchCommon;
+    uniqProcs[34] = &g_wnPikminPikminStatusUniqProcessCatchCommon;
+    uniqProcs[35] = &g_wnPikminPikminStatusUniqProcessCatchCommon;
     uniqProcs[36] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[37] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessCatchCommon;
-    uniqProcs[38] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessCatchCommon;
-    uniqProcs[39] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessCatchCommon;
-    uniqProcs[40] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessCatchCommon;
-    uniqProcs[41] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessCatchCommon;
+    uniqProcs[37] = &g_wnPikminPikminStatusUniqProcessCatchCommon;
+    uniqProcs[38] = &g_wnPikminPikminStatusUniqProcessCatchCommon;
+    uniqProcs[39] = &g_wnPikminPikminStatusUniqProcessCatchCommon;
+    uniqProcs[40] = &g_wnPikminPikminStatusUniqProcessCatchCommon;
+    uniqProcs[41] = &g_wnPikminPikminStatusUniqProcessCatchCommon;
     uniqProcs[42] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[43] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[44] = (soStatusUniqProcess*)lbl_27_bss_DAC;
-    uniqProcs[45] = (soStatusUniqProcess*)g_wnPikminPikminStatusUniqProcessWaterFollow;
+    uniqProcs[45] = &g_wnPikminPikminStatusUniqProcessWaterFollow;
     uniqProcs[46] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[47] = (soStatusUniqProcess*)lbl_27_bss_DAC;
     uniqProcs[48] = (soStatusUniqProcess*)lbl_27_bss_DAC;
@@ -347,7 +294,7 @@ void wnPikminPikmin::activate(float lr, int variation, Vec3f* pos, int founderTa
 
 void wnPikminPikmin::onDeactivate() {
     Weapon::onDeactivate();
-    PIKMIN_CATCH()->catchCut(false, false);
+    static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->catchCut(false, false);
     if (isActive() == 1) {
         unRefLogGroup();
     }
@@ -478,7 +425,8 @@ bool wnPikminPikmin::isEnableHold() {
     int normal = mtIsNormal(diff.m_x) && mtIsNormal(diff.m_y);
     bool enable = normal == 1;
     if (enable) {
-        PIKMIN_PARAM_FLOAT(limit, 0xFAD);
+        soModuleAccesser* acc = m_moduleAccesser;
+        float limit = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFAD, 0);
         enable = diff.length() <= limit;
     }
     return enable;
@@ -641,7 +589,8 @@ bool wnPikminPikmin::isEnableSort() {
         Vec2f diff = getTargetDiffVec();
         int normal = mtIsNormal(diff.m_x) && mtIsNormal(diff.m_y);
         if (normal != 0) {
-            PIKMIN_PARAM_FLOAT(limit, 0xFBC);
+            soModuleAccesser* acc = m_moduleAccesser;
+            float limit = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFBC, 0);
             if (!(diff.length() > limit)) {
                 goto checkStatus;
             }
@@ -848,7 +797,7 @@ void wnPikminPikmin::notifyEventLink(soLinkEventArgs* args, soModuleAccesser* mo
         }
         return;
     case 9:
-        PIKMIN_CATCH()->unk14(0);
+        static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->setSendCutEvent(false);
         if (m_moduleAccesser->getGroundModule().isTouch(grCollStatus::TOUCH_MASK_DOWN, 0) == false) {
             m_moduleAccesser->getStatusModule().changeStatusRequest(10, m_moduleAccesser);
         } else if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x22 ||
@@ -884,7 +833,7 @@ void wnPikminPikmin::notifyEventLink(soLinkEventArgs* args, soModuleAccesser* mo
     if (sender->soGetKind() == 0 && sender->soGetSubKind() == 0x19 && unk4 == 1) {
         switch (args->m_eventKind) {
         case 0x457:
-            PIKMIN_CATCH()->catchCut(false, false);
+            static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->catchCut(false, false);
             if (m_moduleAccesser->getGroundModule().isTouch(grCollStatus::TOUCH_MASK_DOWN, 0) == false) {
                 m_moduleAccesser->getStatusModule().changeStatusRequest(10, m_moduleAccesser);
             } else if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x22 ||
@@ -1112,13 +1061,13 @@ bool wnPikminPikmin::isAcceptDamage(soDamage* damage) {
     bool result;
     if (dying == true) {
         result = false;
-    } else if (PIKMIN_ATTACK_ATTRIBUTE(damage) == soCollisionAttackData::Attribute_Flower) {
+    } else if (damage->m_attackData.m_attribute == soCollisionAttackData::Attribute_Flower) {
         result = false;
-    } else if (getVariation() == 0 && PIKMIN_ATTACK_ATTRIBUTE(damage) == soCollisionAttackData::Attribute_Fire) {
+    } else if (getVariation() == 0 && damage->m_attackData.m_attribute == soCollisionAttackData::Attribute_Fire) {
         result = false;
-    } else if (getVariation() == 1 && PIKMIN_ATTACK_ATTRIBUTE(damage) == soCollisionAttackData::Attribute_Electric) {
+    } else if (getVariation() == 1 && damage->m_attackData.m_attribute == soCollisionAttackData::Attribute_Electric) {
         result = false;
-    } else if (getVariation() == 2 && PIKMIN_ATTACK_ATTRIBUTE(damage) == soCollisionAttackData::Attribute_Water) {
+    } else if (getVariation() == 2 && damage->m_attackData.m_attribute == soCollisionAttackData::Attribute_Water) {
         result = false;
     } else {
         result = true;
@@ -1223,7 +1172,7 @@ void wnPikminPikmin::changeStatus(int statusKind) {
 }
 
 void wnPikminPikmin::setJostlePriority(int priority) {
-    reinterpret_cast<wnPikminJostleView*>(&m_moduleAccesser->getJostleModule())->setPriority(priority);
+    m_moduleAccesser->getJostleModule().unk44(priority);
 }
 
 void wnPikminPikmin::setVisible(u8 visible) {
@@ -1302,7 +1251,8 @@ void wnPikminPikmin::updateAutonomy() {
     bool normal = mtIsNormal(diff.m_x) && mtIsNormal(diff.m_y);
     if (normal == 1) {
         if (m_moduleAccesser->getWorkManageModule().isFlag(Work_Flag_Autonomy) == false) {
-            PIKMIN_PARAM_FLOAT(limit, 0xFA2);
+            soModuleAccesser* acc = m_moduleAccesser;
+            float limit = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFA2, 0);
             if (diff.length() >= limit) {
                 m_moduleAccesser->getWorkManageModule().onFlag(Work_Flag_Autonomy);
                 m_moduleAccesser->getWorkManageModule().setInt(soValueAccesser::getConstantInt(m_moduleAccesser, 24000, 0), Work_Int_AutonomyFrame);
@@ -1311,7 +1261,8 @@ void wnPikminPikmin::updateAutonomy() {
             }
         }
         if (m_moduleAccesser->getWorkManageModule().isFlag(Work_Flag_Autonomy) == true) {
-            PIKMIN_PARAM_FLOAT(limit, 0xFA3);
+            soModuleAccesser* acc = m_moduleAccesser;
+            float limit = static_cast<soParamAccesser*>(acc->getWorkManageModule().getParamAccesser())->getParamFloat(acc, 0xFA3, 0);
             if (diff.length() <= limit) {
                 m_moduleAccesser->getWorkManageModule().offFlag(Work_Flag_Autonomy);
                 updateHitStatus();

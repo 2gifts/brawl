@@ -7,14 +7,7 @@
 #include <so/status/so_status_module_impl.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
-
-// HYPOTHESIS: the status of a Pikmin article that has been called back by Olimar (Special Lw): on exit the Pikmin is put at
-// the position of the fighter whose task id is kept in the work int 0x10000000, and its kinetic energies are reset.
-class wnPikminPikminStatusUniqProcessSpecialLwComp : public soStatusUniqProcess {
-public:
-    virtual ~wnPikminPikminStatusUniqProcessSpecialLwComp() { }
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int);
-};
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 
 wnPikminPikminStatusUniqProcessSpecialLwComp g_wnPikminPikminStatusUniqProcessSpecialLwComp;
 

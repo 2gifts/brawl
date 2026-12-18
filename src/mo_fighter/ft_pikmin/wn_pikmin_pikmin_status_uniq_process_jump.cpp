@@ -4,12 +4,7 @@
 #include <so/so_value_accesser.h>
 #include <types.h>
 #include <wn/pikmin/wn_pikmin_pikmin_utility.h>
-
-class wnPikminPikminStatusUniqProcessJump : public soStatusUniqProcess {
-public:
-    virtual ~wnPikminPikminStatusUniqProcessJump() { }
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-};
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 
 wnPikminPikminStatusUniqProcessJump g_wnPikminPikminStatusUniqProcessJump;
 

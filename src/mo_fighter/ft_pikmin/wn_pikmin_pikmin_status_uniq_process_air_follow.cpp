@@ -5,14 +5,7 @@
 #include <types.h>
 #include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process_follow_common.h>
 #include <wn/pikmin/wn_pikmin_pikmin_utility.h>
-
-class wnPikminPikminStatusUniqProcessAirFollow : public wnPikminPikminStatusUniqProcessFollowCommon {
-public:
-    virtual ~wnPikminPikminStatusUniqProcessAirFollow() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execFixPosCounter(soModuleAccesser* moduleAccesser);
-};
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 
 wnPikminPikminStatusUniqProcessAirFollow g_wnPikminPikminStatusUniqProcessAirFollow;
 
