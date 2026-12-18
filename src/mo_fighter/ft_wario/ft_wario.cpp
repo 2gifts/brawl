@@ -436,8 +436,6 @@ template class soArticleMediatorImpl<ftWarioArticleList, ftWario>;
 extern "C" {
 
 // Empty virtual overrides and default observers.
-void fn_110_9464() {}
-void fn_110_9470() {}
 void fn_110_94B0() {}
 void fn_110_94B4() {}
 void fn_110_9544() {}
@@ -520,17 +518,15 @@ void fn_110_B918(u8* p) { *(u8*)(p + 0x31) = 1; }
 void* fn_110_1E6C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_1F08(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_22C4(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_110_2304(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_110_3A60(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+void* __dt__15soParamAccesserFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_3D64(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_3E14(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_40EC(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_41B4(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_110_451C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_110_4804(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_110_4844(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+void* __dt__6soTeamFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+void* __dt__20soResourceIdAccesserFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_4FB4(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_110_4FF4(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+void* __dt__17soArticleMediatorFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_5034(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_110_5074(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 
@@ -557,7 +553,7 @@ void* fn_110_408C(void* p, s16 flags) {
 }
 void* fn_110_6620(void* p, s16 flags) {
     if (p != 0) {
-        fn_110_451C(p, 0);
+        __dt__6soTeamFv(p, 0);
         if (flags > 0) { ::operator delete(p); }
     }
     return p;

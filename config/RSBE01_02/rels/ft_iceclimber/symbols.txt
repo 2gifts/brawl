@@ -884,7 +884,7 @@ __ct__56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>F22soKineticAttr
 updateEnergy<21soKineticEnergyNormal>__19wnKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser_v = .text:0x0001C360; // type:function size:0x38
 getInstanceAt__21ftPurinArticleSubPoolFl = .text:0x0001C398; // type:function size:0x18
 forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>F56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>P16soModuleAccesser_i = .text:0x0001C3B0; // type:function size:0x90
-forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>>__126soInstancePoolSubNull<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>>F56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>P16soModuleAccesser_i = .text:0x0001C440; // type:function size:0x8
+forEachHolderModuleAccesser<56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyNormal>F56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>P16soModuleAccesser_i = .text:0x0001C440; // type:function size:0x8
 __ct__56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor>FRC56soKineticUpdateEnergyHolderHelper<19wnKineticTransactor> = .text:0x0001C448; // type:function size:0xC
 @64@__dt__57wnWeaponBuilder<38wnPopoIceBergModuleAccesserBuildConfig>Fv = .text:0x0001C454; // type:function size:0x8
 @144@__dt__57wnWeaponBuilder<38wnPopoIceBergModuleAccesserBuildConfig>Fv = .text:0x0001C45C; // type:function size:0x8

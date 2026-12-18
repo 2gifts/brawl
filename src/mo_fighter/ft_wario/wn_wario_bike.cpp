@@ -1,3 +1,5 @@
+#define WN_CONTROLLER_NULL_ARRAYS_FN // BYTES: .bss order, the clatter singleton precedes the controller one (as Super Sonic)
+#define SO_CONTROLLER_LINK_REF_INLINE_DTOR // BYTES: the controller builder destructor leaves a weak copy of the module destructor here; its vtable stays with sora_melee
 #define WN_WARIO_BIKE_GENERIC_BUILDER // this unit instantiates the generic weapon builder template (see the header)
 #define WN_WEAPON_BUILDER
 #define WN_WEAPON_NO_COMMON_ENERGIES // the bike builder holds no common energies (its mediator owns all three)
@@ -59,9 +61,6 @@ FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 4);
 #include <it/it_manager.h>
 #include <ft/wario/ft_wario_unk8.h>
 #include <so/kinetic/so_kinetic_energy_null.h>
-
-// The bike emits the weak teardown of its link-reference controller.
-inline soControllerModuleLinkRef::~soControllerModuleLinkRef() { }
 
 // HYPOTHESIS: shared-header records; see ft_wario_unk8.h. Keep native initialization order.
 static ftWarioUnk8 s_unkTag0(0xff, 0);

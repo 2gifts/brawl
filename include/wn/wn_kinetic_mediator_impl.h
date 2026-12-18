@@ -37,7 +37,9 @@ public:
 
 // With WN_KINETIC_GENERIC_IN_FIGHTER_TU the fighter pool templates (ft_builder_kinetic.h) carry these members instead.
 #ifndef WN_KINETIC_GENERIC_IN_FIGHTER_TU
-template <typename Info>
+// The terminator is keyed by the energy class alone, as in the fighter pools (link map: soInstancePoolSubNull_22wnKineticEnergyGravity_):
+// two pools of one energy class share it (the Wario bike's two soKineticEnergyNormal pools keep one copy).
+template <typename Energy>
 class soInstancePoolSubNull {
 public:
     template <typename Helper>
@@ -50,7 +52,7 @@ class soInstancePoolSub {
 public:
     virtual ~soInstancePoolSub() { }
 private:
-    soInstancePoolSubNull<Info> m_next;
+    soInstancePoolSubNull<typename Info::Type> m_next;
     Holder m_holder;
 public:
     soInstancePoolSub(soModuleAccesser* acc) : m_holder(acc) { }
