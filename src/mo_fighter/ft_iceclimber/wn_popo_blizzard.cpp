@@ -1,4 +1,5 @@
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#define IP_INPUT_BUTTON_RAW
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -7,6 +8,22 @@
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC2F_CTOR_NOINLINE
 #define IP_NULL_STICK_ZERO_FIELDS // BYTES: the null input sticks store two zero floats inline (the unit keeps Vec2f's constructor out of line)
+// BYTES: link order. MWCC emits the weak vtables (and with them the batches of their inline virtual functions) in reverse
+// order of the class definitions, and the overriders of one class in reverse declaration order. These headers come
+// first, in the order the original defines the classes; the three opt-in macros move what the shared headers would
+// otherwise define earlier.
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
+#define SO_ARTICLE_LOG_HELPER_LATE
+#include <ip/ip_null.h>
+#include <so/kinetic/so_kinetic_energy.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/popo/wn_popo_blizzard.h>
 #include <wn/wn_activate_desc.h>
@@ -21,7 +38,7 @@
 
 wnPopoBlizzard::wnPopoBlizzard(s32 articleId, const wnArticleBuildInfo& info, const wnPopoBlizzardData* data) :
     wnWeaponBuilder<wnPopoBlizzardModuleAccesserBuildConfig>(
-        "wnPopoBlizzard", articleId, info,
+        "PopoBlizzard", articleId, info,
         wnModuleAccesserBuildData(0x65, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),

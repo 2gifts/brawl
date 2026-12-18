@@ -1971,7 +1971,7 @@ config.libs = [
         "cflags": cflags_fighter,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_fighter/ft_iceclimber/wn_popo_blizzard.cpp"),
+            Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_blizzard.cpp"),
             Object(NonMatching, "mo_fighter/ft_iceclimber/wn_popo_ice_berg.cpp"),
             Object(NonMatching, "mo_fighter/ft_iceclimber/wn_popo_rubber.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_rubber_status_uniq_process_common.cpp"),
