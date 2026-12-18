@@ -3,6 +3,7 @@
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
 #define SO_COLLISION_SEARCH_BUILDER_BYTE_CATEGORY
+#define SO_CONTROLLER_CLATTER_S8
 #define WN_BUILD_CONFIG_DECIDE_MODULES
 // BYTES: the original object has the article builder constructor as a function of its own; with every sora_melee
 // vector declared, MWCC would expand it in the weapon builder's constructor.
@@ -981,12 +982,14 @@ bool wnPikminPikmin::notifyEventCollisionSearchCheck() {
             m_moduleAccesser->getWorkManageModule().offFlag(0x22000001);
             m_moduleAccesser->getWorkManageModule().setInt(-1, 0x20000000);
             m_moduleAccesser->getWorkManageModule().setInt(0, 0x20000001);
-            Vec2f sum = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
-            bool falling = sum.m_y < 0.0f;
-            Vec2f accelMul(1.0f, 1.0f);
+            // The original tests the falling direction and never uses the result (the compare is still in the code).
+            float fallDir = 1.0f;
+            if (m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y < 0.0f) {
+                fallDir = -1.0f;
+            }
             result = reflectRequest(&Vec2f(-m_moduleAccesser->getReflectModule().getSpeedMul(),
                                            soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFBB, 0)),
-                                    &accelMul);
+                                    &Vec2f(1.0f, 1.0f));
         } else if (m_moduleAccesser->getWorkManageModule().getInt(0x20000000) == -1) {
             result = false;
         } else {
@@ -997,8 +1000,9 @@ bool wnPikminPikmin::notifyEventCollisionSearchCheck() {
                 result = false;
             } else {
                 soModuleAccesser* acc2 = m_moduleAccesser;
-                int nodeId = ftExternalValueAccesser::getNodeIdFromHitNo(acc2->getWorkManageModule().getInt(0x20000001));
-                acc2->getLinkModule().setModelConstraintPosOrt(3, 0, nodeId, 3, true);
+                soWorkManageModule& work2 = acc2->getWorkManageModule();
+                soLinkModule& link2 = acc2->getLinkModule();
+                link2.setModelConstraintPosOrt(3, 0, ftExternalValueAccesser::getNodeIdFromHitNo(work2.getInt(0x20000001)), 3, true);
                 m_moduleAccesser->getLinkModule().setAttribute(3, soLinkConnection::Attribute(4), true);
                 float base = (float)soValueAccesser::getConstantInt(m_moduleAccesser, 0x5DC3, 0);
                 float remain = base - m_moduleAccesser->getLinkModule().getParentDamage(3);
