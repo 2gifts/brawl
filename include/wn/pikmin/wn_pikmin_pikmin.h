@@ -116,6 +116,27 @@ enum wnPikminPikminStatus {
 };
 
 enum soCollisionHitStatus { soCollisionHitStatus_Unk0 };
+// The article's hit status table is the sora_melee instance: the fighter module calls its constructor and destructor
+// and emits no copy of the class, so its members are declared only.
+template <>
+class soArrayContractibleTable<const soCollisionHitStatus>
+    : public soArrayContractible<const soCollisionHitStatus>,
+      public soConnectable<soArrayContractibleTable<const soCollisionHitStatus> > {
+    const soCollisionHitStatus* m_elements;
+    s32 m_size;
+
+public:
+    soArrayContractibleTable(const soCollisionHitStatus* elmnts, s32 size);
+    virtual ~soArrayContractibleTable();
+    virtual const soCollisionHitStatus& at(s32 index);
+    virtual const soCollisionHitStatus& at(s32 index) const;
+    virtual void shift();
+    virtual void pop();
+    virtual void clear();
+    virtual s32 size() const;
+    bool isNull() const;
+    virtual const soCollisionHitStatus& atSub(s32 index) const;
+};
 
 // Kinetic energy 5 of the article (sora_melee, so_kinetic_energy_stop.cpp): it only slows the article down and is
 // pushed by hits.
@@ -439,7 +460,7 @@ public:
     soAnimCmdAddressPackArraySeparate m_animCmdPack1;               // 0x32EC
     soArrayContractibleTable<const acAnimCmdConv*> m_animCmdTable2; // 0x3308
     soAnimCmdAddressPackArraySeparate m_animCmdPack2;               // 0x3318
-    soArrayContractibleTable<soCollisionHitStatus> m_hitStatusTable; // 0x3334
+    soArrayContractibleTable<const soCollisionHitStatus> m_hitStatusTable; // 0x3334
 
 #ifdef WN_PIKMIN_FULL_BUILDER
     wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, const wnPikminPikminData* data);
