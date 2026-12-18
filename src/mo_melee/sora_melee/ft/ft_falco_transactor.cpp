@@ -1,22 +1,19 @@
+#define FT_MODULE_BUILDER
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define FT_REL_LINK_EXTERN
 #include <StaticAssert.h>
 #include <ft/falco/ft_falco_transactor.h>
-#include <ft/ft_entry.h>
-#include <ft/ft_resource_id_accesser_impl.h>
-#include <math.h>
-#include <so/so_module_accesser.h>
-#include <so/team/so_team.h>
-#include <so/team/so_team_module_impl.h>
+#include <wn/wn_module_accesser_builder.h>
 #include <wn/falco/wn_falco_blaster.h>
 #include <wn/falco/wn_falco_blaster_bullet.h>
+#include <ft/ft_entry.h>
+#include <ft/ft_resource_id_accesser_impl.h>
+#include <so/so_module_accesser.h>
+#include <math.h>
 
 ftFalcoTransactor::ftFalcoTransactor() { }
 ftFalcoTransactor::~ftFalcoTransactor() { }
-
-bool ftFalcoTransactor::activeArticle1(wnFalcoBlaster* weapon, soModuleAccesser* acc, u32 mdlResId, u32 texResId, bool unk1, bool unk2) {
-    int founderTaskId = acc->getStageObject().m_taskId;
-    weapon->activate(founderTaskId, mdlResId, texResId, unk1, unk2, acc->getTeamModule().getTeam()->getNo());
-    return true;
-}
 
 // The blaster is article 0xd and its bullet 0xe; both use Falco's Kirby resource id.
 bool ftFalcoTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
@@ -36,6 +33,12 @@ bool ftFalcoTransactor::activeArticle(soArticle* article, soModuleAccesser* acc)
         return false;
     }
 }
+bool ftFalcoTransactor::activeArticle1(wnFalcoBlaster* weapon, soModuleAccesser* acc, u32 mdlResId, u32 texResId, bool unk1, bool unk2) {
+    int founderTaskId = acc->getStageObject().m_taskId;
+    weapon->activate(founderTaskId, mdlResId, texResId, unk1, unk2, acc->getTeamModule().getTeam()->getNo());
+    return true;
+}
+
 // Same as Fox's: fires a bullet from the blaster node. In status 0x3c the muzzle offset is aimed from the node (mode 1, the angle follows
 // the offset); otherwise the air or ground muzzle offset and the fixed shot angle are used.
 bool ftFalcoTransactor::activeArticle2(wnFalcoBlasterBullet* weapon, soModuleAccesser* acc, int nodeId, u32 etcResId, u32 effectId) {

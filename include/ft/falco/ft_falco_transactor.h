@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -8,8 +8,9 @@ class soModuleAccesser;
 class wnFalcoBlaster;
 class wnFalcoBlasterBullet;
 
-// Falco's per-fighter helper (the code is in sora_melee): starts the blaster article. Fox and Wolf have their own copies.
-class ftFalcoTransactor : public ftTransactor {
+// Falco's per-fighter helper (the code is in sora_melee; its vtable and RTTI name ftKirbyCopyAbilityProcess as the base):
+// starts the blaster article. Fox and Wolf have their own copies.
+class ftFalcoTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftFalcoTransactor();
     virtual ~ftFalcoTransactor();
