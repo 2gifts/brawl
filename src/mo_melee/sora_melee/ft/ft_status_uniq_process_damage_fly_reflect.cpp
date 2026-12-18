@@ -63,13 +63,13 @@ class ftStatusUniqProcessDamageFlyReflect : public ftStatusUniqProcessDamageFly 
 public:
     ftStatusUniqProcessDamageFlyReflect() { }
     virtual ~ftStatusUniqProcessDamageFlyReflect() { }
-    virtual void initNormalDamage(soModuleAccesser* moduleAccesser);
-    virtual void execNormalDamage(soModuleAccesser* moduleAccesser);
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
+    virtual void execStatus(soModuleAccesser* moduleAccesser);
 };
 
 ftStatusUniqProcessDamageFlyReflect g_ftStatusUniqProcessDamageFlyReflect;
 
-void ftStatusUniqProcessDamageFlyReflect::initNormalDamage(soModuleAccesser* moduleAccesser) {
+void ftStatusUniqProcessDamageFlyReflect::initStatus(soModuleAccesser* moduleAccesser) {
     int statusKind = moduleAccesser->getStatusModule().getStatusKind();
     ftStatusUniqProcessDamageFly::initNormalDamageCommon(moduleAccesser);
     switch (statusKind) {
@@ -199,7 +199,7 @@ void ftStatusUniqProcessDamageFlyReflect::initNormalDamage(soModuleAccesser* mod
     }
 }
 
-void ftStatusUniqProcessDamageFlyReflect::execNormalDamage(soModuleAccesser* moduleAccesser) {
+void ftStatusUniqProcessDamageFlyReflect::execStatus(soModuleAccesser* moduleAccesser) {
     ftStatusUniqProcessDamageFly::execNormalDamageCommon(moduleAccesser);
     float timer = moduleAccesser->getWorkManageModule().getFloat(0x21000008);
     if (timer > 0.0f) {
