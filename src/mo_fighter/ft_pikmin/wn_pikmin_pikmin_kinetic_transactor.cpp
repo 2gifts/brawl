@@ -1197,43 +1197,43 @@ void wnPikminPikminKineticTransactor::updateEnergy(wnKineticEnergyGravity* energ
 #include <st/st_area_manager.h>
 extern stAreaManager* lbl_27_bss_5780;
 
+static inline double fabsDouble(double x) { return __fabs(x); }
+static inline float fabsFloat(float x) { return fabsDouble(x); }
+
+static inline float pkSign(float value) {
+    int sign;
+    if (value < 0.0f) {
+        sign = -1;
+    } else {
+        sign = 1;
+    }
+    return (float)sign;
+}
+
 void wnPikminPikminKineticTransactor::updateEnergy12(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
     float posY = acc->getPostureModule().getPos().m_y;
     float dy = acc->getWorkManageModule().getFloat(Work_Float_TargetPosY) - posY;
     if (acc->getWorkManageModule().getInt(Work_Int_OwnerConditionFollow) == 6) {
-        int sign;
-        if (dy < 0.0f) {
-            sign = -1;
-        } else {
-            sign = 1;
-        }
-        float direction = (float)sign;
+        float direction = pkSign(dy);
         float accel = wnPikminPikminKineticTransactor::getAccel(acc);
         energy->m_gravity = accel * direction;
         energy->updateEnergy(acc);
-        double absDy = __fabs(dy);
-        if ((float)absDy < (float)__fabs(energy->getSpeed().m_y)) {
+        if (fabsFloat(energy->getSpeed().m_y) > fabsFloat(dy)) {
             energy->m_speedY = dy;
         }
     } else {
-        stAreaManager* manager = lbl_27_bss_5780;
-        if (lbl_27_bss_5780 == NULL) {
-            manager = new (Heaps::System) stAreaManager();
-        }
-        lbl_27_bss_5780 = manager;
-        manager = lbl_27_bss_5780;
         stWaterData water;
-        if (manager->getWater(acc->getWorkManageModule().getInt(0x20000002), &water) == 1) {
+        if (stAreaManager::getInstance()->getWater(acc->getWorkManageModule().getInt(0x20000002), &water) == 1) {
             energy->m_gravity = 0.0f;
             Vec3f waterPos = acc->getPostureModule().getPos();
             float up = 0.0f;
             float down = 0.0f;
             float width = 0.0f;
             acc->getGroundModule().getRhombus(&up, &down, &width, 0);
-            energy->m_speedY = ((water.m_swimHeight + ((down - up) * 0.5f - 0.1f)) - waterPos.m_y) * 0.25f;
+            float halfHeight = (down - up) / 2.0f;
+            energy->m_speedY = ((water.m_swimHeight + (halfHeight - 0.1f)) - waterPos.m_y) * 0.25f;
             if (water.m_currentSpeed != 0.0f) {
-                Vec3f push(water.m_currentSpeed, 0.0f, 0.0f);
-                acc->getKineticModule().addSpeedOutside(soKineticEnergy::Outside_Wind, &push);
+                acc->getKineticModule().addSpeedOutside(soKineticEnergy::Outside_Wind, &Vec3f(water.m_currentSpeed, 0.0f, 0.0f));
             }
             energy->updateEnergy(acc);
         } else {
