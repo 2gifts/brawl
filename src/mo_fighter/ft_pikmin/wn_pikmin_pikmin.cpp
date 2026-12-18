@@ -101,8 +101,9 @@ const float wnPikminPikmin::s_hitStopMax = 30.0f;
 // signed in the header, the native code masks).
 #define PIKMIN_ATTACK_ATTRIBUTE(damage) (((u32*)&(damage)->m_attackData)[0xC] & 0x1F)
 
-// HYPOTHESIS: true unless the float is infinity or a NaN (its exponent bits are all ones).
-static bool mtIsNormal(float value) {
+// True unless the float is infinity or a NaN (its exponent bits are all ones). A weak helper of the math library:
+// five modules have a copy, each right after its first caller.
+inline bool mtIsNormal(float value) {
     bool result = true;
     u32 bits = *(u32*)&value;
     if (((bits >> 23) & 0xFF) == 0xFF) {
