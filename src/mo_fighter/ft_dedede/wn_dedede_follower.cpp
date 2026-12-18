@@ -7,6 +7,7 @@
 #define WN_DAMAGE_ACTOR_TAIL_IN_IMPL // the follower declares onHealDamage ahead of its damage-stop callback
 #define WN_DAMAGE_EFFECTOR_NULL_EXTERN
 #define SO_SOUND_3D_GENERATOR_ACCESSER_DTOR_WEAK // this article owns the weak copy of the sound accesser destructor
+#define SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN // BYTES: activate calls sora_melee's copy of the table assignment
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE // this article owns the weak copy of the empty accesser base destructor
 #define SO_KINETIC_ENERGY_ABSTRACT // the base vtable (empty pure slots) and its friction switches are weak copies here
@@ -113,11 +114,12 @@ wnDededeFollower::wnDededeFollower(s32 articleId, const wnArticleBuildInfo& info
 }
 #pragma dont_inline reset
 
-// HYPOTHESIS: the shared null address list of the animation command packs (a sora_melee object) behind the unit's own
-// out-of-line accessor (the link map places it between the builder teardown and the follower's destructor).
+// The shared null address list of the animation command packs (sora_melee's soArrayFixedNull singleton object) behind
+// the unit's own out-of-line accessor (the link map places it between the builder teardown and the follower's destructor).
+extern char lbl_27_bss_8B4[];
 template <>
 soArrayFixedNull<const acAnimCmdConv*>* soSingletonConcrete<soArrayFixedNull<const acAnimCmdConv*> >::getInstance() {
-    return (soArrayFixedNull<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull;
+    return (soArrayFixedNull<const acAnimCmdConv*>*)lbl_27_bss_8B4;
 }
 
 wnDededeFollower::~wnDededeFollower() { }

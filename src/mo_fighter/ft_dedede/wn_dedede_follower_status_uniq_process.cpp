@@ -11,22 +11,22 @@
 void wnDededeFollowerStatusUniqProcess::initStatus(soModuleAccesser* moduleAccesser) {
     soParamAccesser* params = (soParamAccesser*)moduleAccesser->getWorkManageModule().getParamAccesser();
     switch (moduleAccesser->getStatusModule().getStatusKind()) {
-    case 0: {
+    case 0:
         moduleAccesser->getWorkManageModule().setFloat(0.0f, 0x21000004);
+    case 1: {
         int count = params->getParamInt(moduleAccesser, 0x5DC8, 0) + randi(params->getParamInt(moduleAccesser, 0x5DC9, 0));
         setChangeStatusCount(moduleAccesser, count);
         break;
     }
-    case 1:
-        moduleAccesser->getPostureModule().reverseLr();
-        break;
     case 6:
-        moduleAccesser->getWorkManageModule().offFlag(0x22000003);
+        moduleAccesser->getPostureModule().reverseLr();
         break;
     case 11:
     case 14:
-        moduleAccesser->getWorkManageModule().setInt(0, 0x20000009);
+        moduleAccesser->getWorkManageModule().offFlag(0x22000003);
+        break;
     case 17:
+        moduleAccesser->getWorkManageModule().setInt(0, 0x20000009);
         moduleAccesser->getWorkManageModule().offFlag(0x2200000E);
         moduleAccesser->getWorkManageModule().setFloat(params->getParamFloat(moduleAccesser, 0xFA6, 0), 0x21000009);
         moduleAccesser->getWorkManageModule().setFloat(params->getParamFloat(moduleAccesser, 0xFA7, 0), 0x2100000A);
