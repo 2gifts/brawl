@@ -46,5 +46,5 @@ public:
 
     static float ABS(float) __attribute__((never_inline));
     static void updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* accesser);
-    static void updateEnergy1(wnKineticEnergyGravity* energy, soModuleAccesser* accesser);
+    static void updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* accesser);
 };

@@ -353,7 +353,7 @@ float wnWarioBikeKineticTransactor::ABS(float value) {
     return __fabsf(value);
 }
 
-void wnWarioBikeKineticTransactor::updateEnergy1(
+void wnWarioBikeKineticTransactor::updateEnergy(
     wnKineticEnergyGravity* energy, soModuleAccesser* accesser) {
     if (!energy->isEnable() || energy->isSuspend() == true)
         return;

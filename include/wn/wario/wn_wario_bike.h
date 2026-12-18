@@ -54,6 +54,7 @@ public:
 #else
 #include <wn/wn_extend_param_accesser.h>
 #include <wn/wn_kinetic_mediator_impl.h>
+#include <wn/wn_kinetic_mediator.h>
 #include <wn/wn_damage_transactor_actor.h>
 #include <so/controller/so_controller_module_link_ref.h>
 #include <wn/wario/wn_wario_bike_kinetic_transactor.h>
@@ -77,7 +78,7 @@ public:
 typedef soTypeList<wnWarioBikeNormal0Info,
         soTypeList<wnWarioBikeGravityInfo,
         soTypeList<wnWarioBikeNormal2Info, soTypeListNullType> > > wnWarioBikeKineticEnergyTypeList;
-typedef soKineticTransactorInfo<wnWarioBikeKineticTransactor, wnKineticTransactor,
+typedef soKineticTransactorInfo<wnWarioBikeKineticTransactor, wnWarioBikeKineticTransactor,
                                 wnKineticTransactor, soKineticTransactHelper>
     wnWarioBikeKineticTransactorInfo;
 

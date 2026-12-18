@@ -1,20 +1,37 @@
-// TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
-#define SO_BUILDER_HELPERS_WEAK
-#define IP_INPUT_BUTTON_RAW
-#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
-// MATCH-ONLY: retain native vector assignment calls.
-#define MT_VEC2F_ASSIGN_NOINLINE
+#define WN_WARIO_BIKE_GENERIC_BUILDER // this unit instantiates the generic weapon builder template (see the header)
 #define WN_WEAPON_BUILDER
-#define WN_WARIO_BIKE_GENERIC_BUILDER // this unit instantiates the generic weapon builder template
 #define WN_WEAPON_NO_COMMON_ENERGIES // the bike builder holds no common energies (its mediator owns all three)
 #define WN_WEAPON_BUILDER_CTOR_NO_FLAG
+#define WN_DAMAGE_ACTOR_INTERFACE
 #define WN_DAMAGE_EFFECTOR_NULL_EXTERN
+#define SO_KINETIC_ENERGY_ABSTRACT // the base vtable (empty pure slots) and its friction switches are weak copies here
+#define SO_BUILDER_HELPERS_WEAK
+#define IP_INPUT_BUTTON_RAW // BYTES: IpNull::getButton returns the raw button mask (8 bytes, not a struct copy)
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
+#define MT_VEC2F_ASSIGN_NOINLINE // BYTES: the native code calls Vec2f's assignment out of line
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
-#define WN_KINETIC_GENERIC_BUILDER
-#define WN_DAMAGE_ACTOR_INTERFACE
 #define FT_REL_LINK_EXTERN
+#define WN_KINETIC_GENERIC_BUILDER
+#define WN_KINETIC_UPDATE_HELPER // BYTES: the mediator's updateEnergy passes soKineticUpdateEnergyHelper down the pools
+#define WN_KINETIC_POOL_SUB_LOOPS // BYTES: link order, the per-energy update loop belongs to the sub-pool
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED // BYTES: link order, every pool level forwards clearSpeed itself
+#define WN_KINETIC_MEDIATOR_LATE // BYTES: link order, the mediator template is declared after the accesser and builder templates
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR // BYTES: the upper pool levels have no destructor of their own
+#define WN_KINETIC_MEDIATOR_OUT_OF_CLASS // BYTES: link order, the mediator and its pools are instantiated at the end of the unit
+#define WN_BUILD_DATA_INLINE_DTOR // BYTES: the build data temporary's weak destructor comes right after getHeapModule
+// BYTES: link order. MWCC emits the weak vtables (and with them their inline virtual functions) in reverse order of the
+// class definitions; these headers come first, in the order the original defines the classes (as in the Ikarus).
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_ARTICLE_LOG_HELPER_LATE
+#include <ip/ip_null.h>
+#include <ft/builder/ft_dol_array_list.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 // These vectors are built by their sora_melee constructors.
 WN_STATUS_PROC_VECTOR_ARG_CTOR(19);
@@ -38,12 +55,10 @@ FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 4);
 #include <it/it_manager.h>
 #include <ft/wario/ft_wario_unk8.h>
 
-// MATCH-ONLY: the gravity pool's forEach calls wnWarioBikeKineticTransactor::updateEnergy1.
-// The normal pools keep wnKineticTransactor::updateEnergy<soKineticEnergyNormal>.
-template <>
-inline void wnKineticTransactor::updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
-    wnWarioBikeKineticTransactor::updateEnergy1(energy, acc);
-}
+// The bike emits the weak teardown of its link-reference controller and of its gravity energy (its pool lives in
+// the bike builder).
+inline soControllerModuleLinkRef::~soControllerModuleLinkRef() { }
+inline wnKineticEnergyGravity::~wnKineticEnergyGravity() { }
 
 // HYPOTHESIS: shared-header records; see ft_wario_unk8.h. Keep native initialization order.
 static ftWarioUnk8 s_unkTag0(0xff, 0);
@@ -294,14 +309,6 @@ void wnWarioBike::notifyEventCollisionAttack(float power, const soCollisionLog* 
     work.setInt(pending, 0x10000007);
 }
 
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-void* fn_110_102F8(u8* p) { return *(void**)(*(u8**)(p + 0xd8) + 0x70); }
-int fn_110_10304(u8* p) { return *(int*)(p + 0x60); }
-int fn_110_12900(u8* p) { return *(int*)(p + 0xC0); }
-int fn_110_12908(u8* p) { return *(int*)(p + 0x28); }
-int fn_110_12A84(u8* p) { return *(int*)(p + 0xb8); }
-} // extern "C"
 
 // Link 5 identifies the rider selected by side-special entry. When a bike item
 // is reclaimed, this can be its previous rider rather than its new founder.
@@ -352,130 +359,3 @@ void wnWarioBike::activate(int founderTaskId, int riderTaskId, int resourceId,
     m_moduleAccesser->getGroundModule().setEventToGround(true, 0);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_F3F8 {
-extern "C" u32 fn_110_F3F8(void* self) {
-    return *reinterpret_cast<u32*>(reinterpret_cast<u8*>(self) + 0x4);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_FC44 {
-extern "C" {
-void* __dt__22soControllerModuleImplFv(void*, short);
-void __dl__FPv(void*);
-void* fn_110_FC44(void* self, short flags);
-}
-
-void* fn_110_FC44(void* self, short flags) {
-    if (self != 0) {
-        __dt__22soControllerModuleImplFv(self, static_cast<short>(0));
-        if (flags > 0) {
-            __dl__FPv(self);
-        }
-    }
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_128F8 {
-extern "C" void fn_110_128F8(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_128FC {
-extern "C" void fn_110_128FC(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12A74 {
-extern "C" void fn_110_12A74(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12A78 {
-extern "C" void fn_110_12A78(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12A7C {
-extern "C" void fn_110_12A7C(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12A80 {
-extern "C" void fn_110_12A80(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_12C04 {
-extern "C" s32 fn_110_12C04(void) {
-    return -0x1;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_13154 {
-extern "C" void* __dt__15soKineticEnergyFv(void*, short);
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_110_13154(void* p, short n) {
-    if (p != 0) {
-        __dt__15soKineticEnergyFv(p, 0);
-        if (n > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_137D0 {
-extern "C" void fn_110_14BF8(void* a, void* b);
-
-struct Flags {
-    unsigned char pad[5];
-    unsigned char f : 1;
-    unsigned char g : 7;
-    unsigned char h;
-};
-
-extern "C" int fn_110_137D0(void* a, void* b, void* c) {
-    Flags* p = (Flags*)b;
-    bool flag = p->f;
-    if (flag == true && p->h == 0) {
-        fn_110_14BF8(b, c);
-    }
-    return 1;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_13820 {
-extern "C" void* getInstanceAt__21ftPurinArticleSubPoolFl(void* object, int index) {
-    if (index == 0) {
-        return static_cast<char*>(object) + 0x0c;
-    }
-    return 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_13B08 {
-extern "C" void setAttackPowerMulPattern__6WeaponFf(void*);
-
-extern "C" void fn_110_13B08(void* self) {
-    setAttackPowerMulPattern__6WeaponFf(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_13B10 {
-extern "C" void getActiveGlobalFrame__6WeaponFv(void*);
-
-extern "C" void fn_110_13B10(void* self) {
-    getActiveGlobalFrame__6WeaponFv(reinterpret_cast<u8*>(self) - 0x88);
-}
-}
