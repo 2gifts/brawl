@@ -363,14 +363,9 @@ class wnAnimCmdModuleSubBuilder<wnPikminAnimCmdModuleSubBuildConfig> {
     soAnimCmdControlUnitBuilderUniq<BC::Unit4Config> m_unit4;
     soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<5, 16, 1, 0, 0, 1, 0, 8> > m_unit5;
 public:
-    // BYTES: a function of its own in the original object (as in the shared builder's standalone flavours).
-    wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd) __attribute__((never_inline)) :
-        m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
-        m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
-        m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
-        m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
-        m_unit4(acc),
-        m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
+    // A function of its own in the original object, emitted after the module accesser builder's constructor: the
+    // article unit defines it right after the article constructor.
+    wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd);
     ~wnAnimCmdModuleSubBuilder() { }
 };
 

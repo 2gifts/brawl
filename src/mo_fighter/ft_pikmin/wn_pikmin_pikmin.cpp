@@ -250,6 +250,14 @@ wnPikminPikmin::wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, co
     Weapon::deactivate(false);
 }
 
+wnAnimCmdModuleSubBuilder<wnPikminAnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(soModuleAccesser* acc,
+                                                                                      const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)), m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
+
 void wnPikminPikmin::activate(float lr, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, int initStatus,
                               float pullOutMotionRate, bool pullOut, int ownerTeam, float attackPowerMulScale) {
     wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, variation, 0, *pos, lr, team, 0, 2,
