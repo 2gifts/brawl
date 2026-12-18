@@ -21,6 +21,10 @@ static const float FIRE_PI_HALF = 1.57079637f;
 static const float FIRE_DEGREES_FULL = 360.0f;
 static const float FIRE_RAD_TO_DEG = 57.2957802f;
 
+// The float absolute value, as the standard library writes it.
+static inline double fabsDouble(double x) { return __fabs(x); }
+static inline float fabsFloat(float x) { return fabsDouble(x); }
+
 void ftFoxStatusUniqProcessFire::initStatus(soModuleAccesser* moduleAccesser) {
     switch (moduleAccesser->getStatusModule().getStatusKind()) {
     case 0x114: {
@@ -44,7 +48,7 @@ void ftFoxStatusUniqProcessFire::initStatus(soModuleAccesser* moduleAccesser) {
         float angle = FIRE_PI_HALF;
         float speed = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb4, 0);
         float stickMin = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0);
-        float absStickX = fabs(stickX);
+        float absStickX = fabsFloat(stickX);
         float turnThreshold = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb2, 0);
         if (absStickX > turnThreshold) {
             moduleAccesser->getPostureModule().setStickLR(0.0f);
@@ -55,9 +59,8 @@ void ftFoxStatusUniqProcessFire::initStatus(soModuleAccesser* moduleAccesser) {
         if (moduleAccesser->getSituationModule().getKind() == 0) {
             Vec2f groundNormal = moduleAccesser->getGroundModule().getTouchNormal(8, 0);
             bool leaveGround = true;
-            if (!((float)fabs(stickX) + (float)fabs(stickY) < stickMin)) {
-                Vec2f stick(stickX, stickY);
-                if (groundNormal.angle(&stick) >= FIRE_PI_HALF) {
+            if (!(fabsFloat(stickX) + fabsFloat(stickY) < stickMin)) {
+                if (groundNormal.angle(&Vec2f(stickX, stickY)) >= FIRE_PI_HALF) {
                     leaveGround = false;
                 }
             }
@@ -72,7 +75,7 @@ void ftFoxStatusUniqProcessFire::initStatus(soModuleAccesser* moduleAccesser) {
             }
         }
         if (moduleAccesser->getSituationModule().getKind() == 2) {
-            if ((float)fabs(stickX) + (float)fabs(stickY) >= stickMin) {
+            if (fabsFloat(stickX) + fabsFloat(stickY) >= stickMin) {
                 angle = atan2(stickY, stickX * lr);
             }
             velocity.m_x = lr * (speed * (float)cos(angle));
@@ -99,23 +102,13 @@ void ftFoxStatusUniqProcessFire::initStatus(soModuleAccesser* moduleAccesser) {
     case 0x119: {
         // Landing slide: the speed is kept along the ground and a spark is shown at the contact point.
         soKineticEnergyNormal& stop = dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(3));
-        Vec2f speed = stop.getSpeed();
-        float lengthSq = speed.m_x * speed.m_x + speed.m_y * speed.m_y;
-        float length;
-        if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
-            length = 0.0f;
-        } else {
-            length = lengthSq * rsqrtf(lengthSq);
-        }
-        float signedLength = length * moduleAccesser->getPostureModule().getLr();
+        float signedLength = stop.getSpeed().length() * moduleAccesser->getPostureModule().getLr();
         stop.m_speed = Vec2f(signedLength * soValueAccesser::getConstantFloat(moduleAccesser, 0xfb8, 0), 0.0f);
         Vec2f contact;
         Vec2f normal;
         if (ftUtil::getAirGroundTouchInfo(moduleAccesser, &contact, &normal)) {
             float rotZ = atan2(-normal.m_x, normal.m_y);
-            Vec3f rot(0.0f, 0.0f, rotZ);
-            Vec3f pos(contact.m_x, contact.m_y, 0.0f);
-            moduleAccesser->getEffectModule().req(static_cast<EfID>(9), &pos, &rot, 1.0f, 0, -1);
+            moduleAccesser->getEffectModule().req(static_cast<EfID>(9), &Vec3f(contact.m_x, contact.m_y, 0.0f), &Vec3f(0.0f, 0.0f, rotZ), 1.0f, 0, -1);
         }
         break;
     }
