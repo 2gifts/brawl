@@ -3,7 +3,9 @@
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
 #define WN_BUILD_CONFIG_DECIDE_MODULES
-#define WN_ACCESSER_BUILDER_CTOR_STANDALONE
+// BYTES: the original object has the article builder constructor as a function of its own; with every sora_melee
+// vector declared, MWCC would expand it in the weapon builder's constructor.
+#define WN_ACCESSER_BUILDER_CTOR_ATTR __attribute__((never_inline))
 #define WN_PIKMIN_STATUS_JAG_DTOR
 #define WN_WEAPON_NO_COMMON_ENERGIES
 #define WN_WEAPON_BUILDER
