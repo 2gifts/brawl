@@ -116,8 +116,31 @@ mo_fighter/ft_dedede/wn_dedede_jethammer_status_uniq_process.cpp:
 	.bss        start:0x00000470 end:0x00000480
 
 mo_fighter/ft_dedede/wn_dedede_follower.cpp:
-	.text       start:0x0001C984 end:0x00023E68
-	.ctors      start:0x00000034 end:0x00000040
+	.text       start:0x0001C984 end:0x0002205C
+	.rodata     start:0x00000108 end:0x00000128
+	.data       start:0x0000A158 end:0x0000C390
+	.bss        start:0x00000480 end:0x000004E8
+
+mo_fighter/ft_dedede/wn_dedede_follower_status_uniq_process.cpp:
+	.text       start:0x0002205C end:0x00022F4C
+	.ctors      start:0x00000034 end:0x00000038
+	.rodata     start:0x00000128 end:0x00000140
+	.data       start:0x0000C390 end:0x0000C408
+	.bss        start:0x000004E8 end:0x000004F8
+
+mo_fighter/ft_dedede/wn_dedede_follower_status_uniq_process_final.cpp:
+	.text       start:0x00022F4C end:0x00023B44
+	.ctors      start:0x00000038 end:0x0000003C
+	.rodata     start:0x00000140 end:0x00000150
+	.data       start:0x0000C408 end:0x0000C488
+	.bss        start:0x000004F8 end:0x00000508
+
+mo_fighter/ft_dedede/wn_dedede_follower_damage_transactor_impl.cpp:
+	.text       start:0x00023B44 end:0x00023E68
+	.ctors      start:0x0000003C end:0x00000040
+	.rodata     start:0x00000150 end:0x00000158
+	.data       start:0x0000C488 end:0x0000C608
+	.bss        start:0x00000508 end:0x00000518
 
 mo_fighter/mo_fighter.cpp:
 	.text       start:0x00023E68 end:0x00023F04

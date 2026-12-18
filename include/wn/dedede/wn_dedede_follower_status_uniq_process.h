@@ -20,6 +20,7 @@ public:
     void setChangeStatusCount(soModuleAccesser* moduleAccesser, int count);
 };
 extern wnDededeFollowerStatusUniqProcess g_wnDededeFollowerStatusUniqProcess;
+inline wnDededeFollowerStatusUniqProcess* wnDededeFollowerStatusUniqProcess::getInstance() { return &g_wnDededeFollowerStatusUniqProcess; }
 
 class wnDededeFollowerStatusUniqProcessFinal : public soStatusUniqProcess {
 public:
@@ -34,3 +35,4 @@ public:
     void checkJump(soModuleAccesser* moduleAccesser);
 };
 extern wnDededeFollowerStatusUniqProcessFinal g_wnDededeFollowerStatusUniqProcessFinal;
+inline wnDededeFollowerStatusUniqProcessFinal* wnDededeFollowerStatusUniqProcessFinal::getInstance() { return &g_wnDededeFollowerStatusUniqProcessFinal; }

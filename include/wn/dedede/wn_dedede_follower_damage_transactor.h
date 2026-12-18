@@ -2,12 +2,11 @@
 
 #include <wn/wn_damage_transactor_actor.h>
 
-extern "C" {
-extern char lbl_117_data_C488[];
-}
 
 class wnDededeFollowerDamageTransactorImpl : public wnDamageTransactorActor {
 public:
+    // BYTES: the module initializer calls the constructor out of line.
+    wnDededeFollowerDamageTransactorImpl() __attribute__((never_inline)) { }
     virtual ~wnDededeFollowerDamageTransactorImpl() __attribute__((never_inline)) { }
     // HYPOTHESIS: the native return register is pointer-sized; its pointed-to parameter type is unresolved.
     virtual int getDamageValueParam(soModuleAccesser*);
@@ -28,6 +27,9 @@ public:
     virtual bool isCheckGroundDamage(soModuleAccesser*);
     virtual void onGroundDamageAfter(soModuleAccesser*);
     virtual bool onCompositionDamageSpeed(soModuleAccesser*, soDamage*, Vec2f*, int);
+    // The follower's own slot ahead of the damage-stop callback (name from the link map).
+    // HYPOTHESIS: the parameter list; the body only returns false.
+    virtual bool onHealDamage(soModuleAccesser*) { return false; }
     virtual float getReactionSub(soModuleAccesser*) { return 0.0f; }
     virtual float getReactionMul(soModuleAccesser*) { return 1.0f; }
     virtual float getDamageMul(soModuleAccesser*) { return 1.0f; }

@@ -7,6 +7,9 @@
 #endif
 #include <so/damage/so_damage_transactor_actor.h>
 
+// WN_DAMAGE_ACTOR_TAIL_IN_IMPL (opt-in): the concrete transactor declares the tail slots itself. Dedede's follower
+// has one more slot (onHealDamage in the link map) AHEAD of its damage-stop callback, so that callback cannot be a
+// slot of this class there.
 // HYPOTHESIS: unused formal parameters retain the canonical actor declarations;
 // the native table establishes method order and class identity.
 class wnDamageTransactorActor : public soDamageTransactor {
@@ -21,6 +24,8 @@ public:
     virtual float getDamageForReaction(float damage, soModuleAccesser*) { return damage; }
     virtual bool checkNoReaction(soModuleAccesser*, soDamage*) { return false; }
     virtual int checkDownDamage(float, float, soModuleAccesser*) { return 0; }
+#ifndef WN_DAMAGE_ACTOR_TAIL_IN_IMPL
     virtual void onLeaveDamageStop(soModuleAccesser*) = 0;
+#endif
 };
 static_assert(sizeof(wnDamageTransactorActor) == 4, "Article damage actor extent");
