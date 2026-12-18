@@ -15,8 +15,6 @@
 #define WN_KINETIC_UPDATE_TRANSACTOR wnPikminPikminKineticTransactor
 #define WN_EXTEND_PARAM_ACCESSER_NOINLINE
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
-#define MT_VEC2F_CTOR_NOINLINE
-#define MT_VEC2F_CTOR_OUT_OF_LINE
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
 #define MT_VEC2F_SUB_NOINLINE
 #define MT_VEC2F_LENGTH_INLINE_SQ
@@ -47,30 +45,9 @@ struct acAnimCmdConv;
 #include <types.h>
 #include <wn/pikmin/wn_pikmin_pikmin_work.h>
 
-// The article builder only forward-declares ftKineticMediatorImpl. This unit still emits its
-// updateEnergy2; the body is the triple enable/suspend test from the original.
-class ftKineticMediatorImpl {
-public:
-    void updateEnergy2(soArray<soKineticEnergy**>* energies, soModuleAccesser* acc);
-};
-
 const float wnPikminPikmin::s_hitStopRate = 0.3846154f;
 const float wnPikminPikmin::s_hitStopBase = 5.0f;
 const float wnPikminPikmin::s_hitStopMax = 30.0f;
-
-void ftKineticMediatorImpl::updateEnergy2(soArray<soKineticEnergy**>* energies, soModuleAccesser* acc) {
-    for (int i = 0; i < energies->size(); i++) {
-        soKineticEnergy* energy = **&energies->at(i);
-        if (energy->isEnable() != false && energy->isSuspend() != true) {
-            if (energy->isEnable() == true && energy->isSuspend() == false) {
-                if (energy->isEnable() == true && energy->isSuspend() == false) {
-                    energy->updateEnergy(acc);
-                }
-            }
-        }
-    }
-}
-
 
 // MATCH-ONLY: the native code expands these two status tests at every use and keeps the result in a bool. MWCC does not
 // inline a function with a switch once it has more than one caller, so they are macros that declare the bool.
@@ -686,21 +663,19 @@ bool wnPikminPikmin::notifyEventCollisionSearchCheck() {
             m_moduleAccesser->getWorkManageModule().offFlag(0x22000001);
             m_moduleAccesser->getWorkManageModule().setInt(-1, 0x20000000);
             m_moduleAccesser->getWorkManageModule().setInt(0, 0x20000001);
-            bool falling = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y < 0.0f;
-            Vec2f accelMul;
-            accelMul.m_x = 1.0f;
-            accelMul.m_y = 1.0f;
-            float speedY = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFBB, 0);
-            Vec2f speedMul(-m_moduleAccesser->getReflectModule().getSpeedMul(), speedY);
-            result = reflectRequest(&speedMul, &accelMul);
+            Vec2f sum = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
+            bool falling = sum.m_y < 0.0f;
+            Vec2f accelMul(1.0f, 1.0f);
+            result = reflectRequest(&Vec2f(-m_moduleAccesser->getReflectModule().getSpeedMul(),
+                                           soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFBB, 0)),
+                                    &accelMul);
         } else if (m_moduleAccesser->getWorkManageModule().getInt(0x20000000) == -1) {
             result = false;
         } else {
             if (m_moduleAccesser->getLinkModule().isLink(3) == true) {
                 m_moduleAccesser->getLinkModule().unlink(3);
             }
-            soModuleAccesser* acc = m_moduleAccesser;
-            if (acc->getLinkModule().link(3, acc->getWorkManageModule().getInt(0x20000000)) == false) {
+            if (m_moduleAccesser->getLinkModule().link(3, m_moduleAccesser->getWorkManageModule().getInt(0x20000000)) == false) {
                 result = false;
             } else {
                 soModuleAccesser* acc2 = m_moduleAccesser;
@@ -773,7 +748,7 @@ void wnPikminPikmin::processFixPosition() {
         if (m_moduleAccesser->getStopModule().isStop() == false) {
             switch (m_moduleAccesser->getStatusModule().getStatusKind()) {
             case 7:
-                Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
+                const Vec3f& pos = m_moduleAccesser->getPostureModule().getPos();
                 Vec2f current(pos.m_x, pos.m_y);
                 Vec2f diff = Vec2f(getModuleAccesser()->getWorkManageModule().getFloat(Work_Float_TargetPosX),
                                    getModuleAccesser()->getWorkManageModule().getFloat(Work_Float_TargetPosY)) -
@@ -1304,14 +1279,3 @@ extern "C" void fn_113_1BEA4(void) {}
 namespace jj_1BEA8 {
 extern "C" void fn_113_1BEA8(void) {}
 }
-
-// TODO: clean up, give variables real names
-namespace jj_1CFE4 {
-extern "C" void* getInstanceAt__21ftPurinArticleSubPoolFl(void* object, int index) {
-    if (index == 0) {
-        return static_cast<char*>(object) + 0x0c;
-    }
-    return 0;
-}
-}
-

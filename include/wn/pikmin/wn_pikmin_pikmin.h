@@ -117,10 +117,15 @@ enum wnPikminPikminStatus {
 
 enum soCollisionHitStatus { soCollisionHitStatus_Unk0 };
 
-// HYPOTHESIS: kinetic energy 5 of the article; it only slows the article down and is pushed by hits.
+// Kinetic energy 5 of the article (sora_melee, so_kinetic_energy_stop.cpp): it only slows the article down and is
+// pushed by hits.
 class soKineticEnergyStop : public soKineticEnergyNormal {
 public:
+    soKineticEnergyStop();
+    virtual void updateEnergy(soModuleAccesser* moduleAccesser);
+    virtual ~soKineticEnergyStop();
     void setStopSpeed(float speed);
+    float m_stopSpeed; // 0x34
 };
 
 #ifdef WN_PIKMIN_FULL_BUILDER
@@ -136,6 +141,9 @@ public:
 #define WN_PIKMIN_ATTACK_PART_ARRAY_3
 FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 3);
 #endif
+// More sora_melee instances the builders call (declared only).
+FT_DOL_ARRAY_VECTOR(soControllerClatter, 1);
+FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 52);
 
 // The controller of the Pikmin reads its owner's controller through the link (one controller and one clatter slot).
 // HYPOTHESIS: same builder as Snake's C4 charge.
@@ -162,7 +170,6 @@ class soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, 5, T> > :
     soArraySelectHolder<1, soArrayVector<efScreenHandle, 1>, ScreenNullHolder> m_screens;
     soArrayVector<u32, 1> m_u32s;
     T m_effectModule;
-    u32 unk18C; // HYPOTHESIS: a trailing word of the original's builder (its extent is 4 more than the module's end)
 public:
     soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
                           soEventObserverRegistrationDesc* regDesc) :
