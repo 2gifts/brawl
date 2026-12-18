@@ -1,15 +1,37 @@
+#define FT_MODULE_BUILDER
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define FT_REL_LINK_EXTERN
 #include <StaticAssert.h>
-#include <ft/ft_entry.h>
-#include <ft/ft_resource_id_accesser_impl.h>
 #include <ft/wolf/ft_wolf_transactor.h>
-#include <so/so_module_accesser.h>
-#include <so/team/so_team.h>
-#include <so/team/so_team_module_impl.h>
+#include <wn/wn_module_accesser_builder.h>
 #include <wn/wolf/wn_wolf_blaster.h>
 #include <wn/wolf/wn_wolf_blaster_bullet.h>
+#include <ft/ft_entry.h>
+#include <ft/ft_resource_id_accesser_impl.h>
+#include <so/so_module_accesser.h>
 
 ftWolfTransactor::ftWolfTransactor() { }
 ftWolfTransactor::~ftWolfTransactor() { }
+
+// The blaster is article 0xd and its bullet 0xe; both use Wolf's Kirby resource id.
+bool ftWolfTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
+    switch (article->getArticleId()) {
+    case 0xd: {
+        wnWolfBlaster* blaster = dynamic_cast<wnWolfBlaster*>(article);
+        ftResourceIdAccesserImpl& resources = dynamic_cast<ftResourceIdAccesserImpl&>(*acc->getResourceModule().getResourceIdAccesser());
+        u32 resId = resources.getKirbyResId(Fighter_Wolf);
+        return activeArticle1(blaster, acc, resId, resId, true, true);
+    }
+    case 0xe: {
+        wnWolfBlasterBullet* bullet = dynamic_cast<wnWolfBlasterBullet*>(article);
+        ftResourceIdAccesserImpl& resources = dynamic_cast<ftResourceIdAccesserImpl&>(*acc->getResourceModule().getResourceIdAccesser());
+        return activeArticle2(bullet, acc, 0x1b8, resources.getKirbyResId(Fighter_Wolf), 0x1280001);
+    }
+    default:
+        return false;
+    }
+}
 
 bool ftWolfTransactor::activeArticle1(wnWolfBlaster* weapon, soModuleAccesser* acc, u32 mdlResId, u32 texResId, bool unk1, bool unk2) {
     weapon->activate(acc->getStageObject().getTaskId(), mdlResId, texResId, unk1, unk2, acc->getTeamModule().getTeam()->getNo());
@@ -37,23 +59,4 @@ bool ftWolfTransactor::activeArticle2(wnWolfBlasterBullet* weapon, soModuleAcces
                          acc->getConstantFloatKirby(0xfa4));
     }
     return false;
-}
-
-// The blaster is article 0xd and its bullet 0xe; both use Wolf's Kirby resource id.
-bool ftWolfTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
-    switch (article->getArticleId()) {
-    case 0xd: {
-        wnWolfBlaster* blaster = dynamic_cast<wnWolfBlaster*>(article);
-        ftResourceIdAccesserImpl& resources = dynamic_cast<ftResourceIdAccesserImpl&>(*acc->getResourceModule().getResourceIdAccesser());
-        u32 resId = resources.getKirbyResId(Fighter_Wolf);
-        return activeArticle1(blaster, acc, resId, resId, true, true);
-    }
-    case 0xe: {
-        wnWolfBlasterBullet* bullet = dynamic_cast<wnWolfBlasterBullet*>(article);
-        ftResourceIdAccesserImpl& resources = dynamic_cast<ftResourceIdAccesserImpl&>(*acc->getResourceModule().getResourceIdAccesser());
-        return activeArticle2(bullet, acc, 0x1b8, resources.getKirbyResId(Fighter_Wolf), 0x1280001);
-    }
-    default:
-        return false;
-    }
 }
