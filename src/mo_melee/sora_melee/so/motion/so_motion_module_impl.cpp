@@ -14,6 +14,7 @@
 #include <so/resource/so_resource_module_impl.h>
 #include <so/so_common_data_accesser.h>
 #include <so/so_heap_module.h>
+#include <so/slow/so_slow_module_simple.h>
 #include <so/so_module_accesser.h>
 #include <so/model/so_model_module_simple.h>
 #include <so/posture/so_posture_module_simple.h>
@@ -101,6 +102,44 @@ soMotionModule::~soMotionModule() {}
 
 void soMotionModuleImpl::setData(void* data) {
     m_dataAccesser.setData(static_cast<soSet<const soMotionData>*>(data));
+}
+void soMotionModuleImpl::updateFrame(float rate) {
+    rate *= m_moduleAccesser->getSlowModule().getRate();
+    m_mainAnim.updateFrame(rate);
+    if (m_anmObjChrBlend != NULL) {
+        int size = m_partialAnims->size();
+        soPartialAnim* partial;
+        for (int i = 0; i < size; i++) {
+            partial = &m_partialAnims->at(i);
+            if (partial->m_kind != -1) partial->m_anim.updateFrame(rate);
+            if (partial->m_secondaryKind != -1) partial->m_secondaryAnim.updateFrame(rate);
+        }
+        if (m_secondaryKind != -1) {
+            float weight = m_weight;
+            m_secondaryAnim.updateFrame(rate);
+            if (motionFlags(this)->unk357_1 == 1) {
+                weight += m_weightRate;
+            } else {
+                weight += m_weightRate * rate;
+            }
+            if (weight > 1.0f) {
+                weight = 1.0f;
+            } else if (weight < 0.0f) {
+                weight = 0.0f;
+            }
+            setWeight(weight);
+        }
+    }
+    int size = m_otherAnims->size();
+    for (int i = 0; i < size; i++) {
+        soOtherAnim& other = m_otherAnims->at(i);
+        if (other.m_kind != -1) other.m_anim.updateFrame(rate);
+    }
+    if (m_mainAnim.m_anmChrRes) m_moduleAccesser->m_enumerationStart->m_modelModule->clearSetUpMtx();
+    m_otherAnim.setFrame(m_mainAnim.m_animFrame);
+    unk356_4 = false;
+    motionFlags(this)->postModeMain = 0;
+    motionFlags(this)->postModePartial = 0;
 }
 int soMotionModuleImpl::getKind() { return m_kind; }
 float soMotionModuleImpl::getRate() { return m_mainAnim.m_rate; }
