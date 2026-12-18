@@ -329,8 +329,9 @@ void itKineticEnergy3f::reflectAccel(const Vec3f& normal) {
 }
 
 void itKineticEnergyGravity::updateEnergy(soModuleAccesser*) {
+    float stableSpeed = m_stableSpeed;
     m_speed += m_accel * g_soWorld->m_gravityUp;
-    float stableSpeed = m_stableSpeed * g_soWorld->m_gravityDown;
+    stableSpeed = stableSpeed * g_soWorld->m_gravityDown;
     if (stableSpeed < 0.0f) {
         stableSpeed = 0.0f;
     }

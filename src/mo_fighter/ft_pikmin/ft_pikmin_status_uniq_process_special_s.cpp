@@ -72,9 +72,8 @@ void ftPikminStatusUniqProcessSpecialS::execFixPos(soModuleAccesser* moduleAcces
             float scale = moduleAccesser->getPostureModule().getScale();
             offset.m_x *= scale;
             offset.m_y *= scale;
-            Vec2f spot = nodePos + offset;
             troops = m_troops;
-            troops->syncPos(troops->getHoldPikminTop(), &spot);
+            troops->syncPos(troops->getHoldPikminTop(), &(nodePos + offset));
             m_troops->getHoldPikminTop()->changeStatus(0x15);
             troops = m_troops;
             troops->updateNodeSRT(troops->getHoldPikminTop());
