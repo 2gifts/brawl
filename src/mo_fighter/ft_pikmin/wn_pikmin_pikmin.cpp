@@ -27,6 +27,7 @@
 #define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR // BYTES: the upper pool levels have no destructor of their own
 #define WN_KINETIC_MEDIATOR_OUT_OF_CLASS // BYTES: link order, the mediator and its pools are instantiated at the end of the unit
 #define WN_KINETIC_NORMAL_EXTERN
+#define WN_KINETIC_NO_FIGHTER_ENERGIES // BYTES: link order, the normal energy destructor follows the base constructor in the pool chain
 #define WN_KINETIC_NORMAL_HOLDER_DEFAULT
 // Destructor spelling stays wnKineticTransactor. This is the transactor the pool forEach calls.
 #define WN_KINETIC_UPDATE_TRANSACTOR wnPikminPikminKineticTransactor
@@ -39,6 +40,7 @@
 #define SO_SLOW_GET_INSTANCE_OUT_OF_LINE
 #define SO_DAMAGE_EVENT_OBSERVER_WEAK_NOTIFY
 #define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_ARTICLE_MEDIATOR_FORWARD_DECLS // BYTES: link order, the null mediator is seen before the collision search observer
 #define SO_KINETIC_ENERGY_ABSTRACT // the base vtable and its friction switches are weak copies here
 // Link order: the weak virtual functions of the plain classes follow their vtables, and the vtables come out in the
 // reverse of the order in which these classes are first seen.

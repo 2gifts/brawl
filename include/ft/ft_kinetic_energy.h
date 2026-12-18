@@ -9,6 +9,9 @@
 // Only the members that the REL code touches directly are modelled; the rest of the
 // classes live in sora_melee.
 
+// WN_KINETIC_NO_FIGHTER_ENERGIES (opt-in, see ft_builder_kinetic.h): an article unit that needs the shared wind, ground
+// movement and jostle energies below still does not see the fighter energies (link order of the normal destructor).
+#ifndef WN_KINETIC_NO_FIGHTER_ENERGIES
 // Converts animation translation into planar fighter velocity.
 class ftKineticEnergyMotion : public soKineticEnergyNormal {
 public:
@@ -94,6 +97,7 @@ public:
     s32 m_limitMode;
 };
 static_assert(sizeof(ftKineticEnergyGravity) == 0x28, "Gravity energy extent");
+#endif
 
 class soKineticEnergyWindNormal : public soKineticEnergyNormal {
 public:
