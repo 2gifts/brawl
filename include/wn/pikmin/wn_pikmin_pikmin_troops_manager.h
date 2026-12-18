@@ -43,7 +43,7 @@ public:
     void setPowerMulStatus(wnPikminPikmin* pikmin, float power);
     void sortPikmin();
     void onStatusFlag(wnPikminPikmin* pikmin, u32 flag);
-    void setStatusFloat(wnPikminPikmin* pikmin, float value, u32 index);
+    void setStatusFloat(wnPikminPikmin* pikmin, u32 index, float value);
     void onInstanceFlag(wnPikminPikmin* pikmin, u32 flag);
     bool isMakeBloodAll();
     int getCatchKind(wnPikminPikmin* pikmin);
