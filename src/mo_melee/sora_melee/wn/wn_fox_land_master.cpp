@@ -1,3 +1,5 @@
+#define SO_ARTICLE_EVENT_OBSERVER_FULL // MATCH-ONLY: the builder constructor expands the full observer list constructor
+#define WN_FOX_LAND_MASTER_EFSCREEN // MATCH-ONLY: the effect module builder inlines the efScreenHandle constructor
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
 #define SO_STATUS_KINETIC_SLOT
 #define WN_FOX_LAND_MASTER_SHELL_FULL

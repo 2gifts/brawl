@@ -79,7 +79,37 @@ struct wnFoxLandMasterParam {
 
 WN_STATUS_PROC_VECTOR_ARG_CTOR(10);
 FT_DOL_ARRAY_VECTOR(soArticle*, 2);
+#if defined(SO_ARTICLE_EVENT_OBSERVER_FULL) && defined(WN_FOX_LAND_MASTER_UNIT)
+// BYTES: the builder constructor expands the two-entry observer list constructor: __construct_array over 16 byte
+// observers (the full class, SO_ARTICLE_EVENT_OBSERVER_FULL) and postInitialize.
+template <>
+class soArrayVector<soArticleEventObserver, 2> : public soArrayVectorAbstract<soArticleEventObserver> {
+    s32 m_topIndex : sizeof(bit_width<2>) + 1;
+    s32 m_lastIndex : sizeof(bit_width<2>) + 1;
+    s32 m_size : sizeof(bit_width<2>) + 1;
+    u32 m_isFull : 1;
+    soArticleEventObserver m_elements[2];
+public:
+    soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+        soArrayVectorCalculator::postInitialize(*this, size, 2);
+    }
+    virtual s32 size() const;
+    virtual ~soArrayVector() { }
+    virtual s32 capacity() const;
+    virtual bool isFull() const;
+    virtual soArticleEventObserver& atFastAbstractSub(s32 index) const;
+    virtual soArticleEventObserver& getArrayValueConst(s32 index);
+    virtual s32 getTopIndex() const;
+    virtual s32 getLastIndex() const;
+    virtual void setSize(s32 size);
+    virtual void setTopIndex(s32 topIndex);
+    virtual void setLastIndex(s32 lastIndex);
+    virtual void onFull();
+    virtual void offFull();
+};
+#else
 WN_ARTICLE_EVENT_OBSERVER_VECTOR(2);
+#endif
 #ifdef WN_FOX_LAND_MASTER_UNIT // the fighter units declare this array themselves
 FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 4);
 #endif
@@ -213,14 +243,14 @@ public:
     wnFoxLandMasterShell* getEnergy() { return &m_instance; }
 private:
     static wnArticleBuildInfo shellInfo(soModuleAccesser* acc) {
-        Weapon* owner = dynamic_cast<Weapon*>(acc->m_stageObject);
+        Weapon* owner = &dynamic_cast<Weapon&>(*acc->m_stageObject);
         wnArticleBuildInfo info;
         info.kindInfo = reinterpret_cast<const wnArticleKindInfo*>(reinterpret_cast<u8*>(owner) + 0xC4);
         info.heapModule = static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule);
         return info;
     }
     static const wnFoxLandMasterShellData* shellData(soModuleAccesser* acc) {
-        Weapon* owner = dynamic_cast<Weapon*>(acc->m_stageObject);
+        Weapon* owner = &dynamic_cast<Weapon&>(*acc->m_stageObject);
         bool resourceGroup = false;
         return g_ftCommonDataAccesser.getWeaponData<wnFoxLandMasterShellData>(
             *reinterpret_cast<const s32*>(reinterpret_cast<u8*>(owner) + 0xC8), &resourceGroup);
