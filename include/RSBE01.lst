@@ -39590,6 +39590,8 @@ CC008000:WGPIPE
 27,5,79170:__vt__22itDamageTransactorImpl
 27,5,79238:__RTTI__22itDamageTransactorImpl
 27,5,79620:__RTTI__20itKineticRotEnergy3f
+27,5,79668:__RTTI__17itKineticEnergy3f
+27,5,796F8:__RTTI__24itKineticEnergyInterface
 27,5,7A048:__RTTI__24itResourceIdAccesserImpl
 27,5,7A0C0:__RTTI__20itResourceModuleImpl
 27,5,7A238:__vt__24itSwitchDecideModuleImpl

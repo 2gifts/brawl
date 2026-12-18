@@ -87,8 +87,15 @@ public:
     virtual void updateEnergy(soModuleAccesser* moduleAccesser);
     virtual Vec2f getSpeed() const { return Vec2f(m_speed.m_x, m_speed.m_y); }
     virtual Vec3f getSpeed3f() const { return m_speed; }
+    // Declared ahead of getRotation: the original emits this inline after it (inlines come out last declared first).
+    virtual void resetEnergy(int, const Vec2f& speed, const Vec3f&, soModuleAccesser*) {
+        float y;
+        float x = speed.m_x;
+        y = speed.m_y;
+        m_speed.m_x = x;
+        m_speed.m_y = y;
+    }
     virtual Vec3f getRotation() const { return Vec3f(0.0f, 0.0f, 0.0f); }
-    virtual void resetEnergy(int, const Vec2f& speed, const Vec3f&, soModuleAccesser*);
 #ifdef IT_KINETIC_ENERGY3F_CLEAR_CHAIN // BYTES: the original stores Z, Y then X straight into the member
     virtual void clearSpeed() { m_speed.m_x = m_speed.m_y = m_speed.m_z = 0.0f; }
 #else
@@ -138,9 +145,10 @@ public:
     virtual void updateEnergy(soModuleAccesser* moduleAccesser);
     virtual Vec2f getSpeed() const { return Vec2f(0.0f, m_speed); }
     virtual Vec3f getRotation() const { return Vec3f(0.0f, 0.0f, 0.0f); }
-    virtual void resetEnergy(int, const Vec2f& speed, const Vec3f&, soModuleAccesser*) { m_speed = speed.m_y; }
     virtual void clearSpeed() { m_speed = 0.0f; }
     virtual void clearRotSpeed() { }
+    // Declared after clearRotSpeed: the original emits the resetEnergy inlines ahead of it.
+    virtual void resetEnergy(int, const Vec2f& speed, const Vec3f&, soModuleAccesser*) { m_speed = speed.m_y; }
     virtual void mulSpeed(Vec3f* speed);
     virtual void mulAccel(Vec3f* accel);
     virtual void reflectSpeed(const Vec3f& normal);

@@ -394,11 +394,3 @@ void itKineticEnergyGravity::reflectAccel(const Vec3f& normal) {
     m_accel = v.m_y;
 }
 
-void itKineticEnergy3f::resetEnergy(int, const Vec2f& speed, const Vec3f&, soModuleAccesser*) {
-    float y;
-    float x = speed.m_x;
-    y = speed.m_y;
-    m_speed.m_x = x;
-    m_speed.m_y = y;
-}
-
