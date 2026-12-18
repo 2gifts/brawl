@@ -3,7 +3,8 @@
 #include <ft/robot/ft_robot_article_info.h>
 #include <wn/robot/wn_robot_gyro_status_uniq_process.h>
 
-#ifdef WN_WEAPON_BUILDER
+// The article's own unit builds the complete class (it defines WN_ROBOT_GYRO_BUILDER).
+#ifdef WN_ROBOT_GYRO_BUILDER
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/robot/wn_robot_article_data.h>
 
@@ -37,7 +38,7 @@ class wnRobotGyro : public wnWeaponBuilder<wnRobotGyroModuleAccesserBuildConfig>
     const void* m_param; // 0x202C
 public:
     wnRobotGyro(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data);
-    virtual ~wnRobotGyro() { }
+    virtual ~wnRobotGyro();
     virtual void onDeactivate();
     virtual void updateNodeSRT();
     virtual void notifyEventLink(soLinkEventArgs*, soModuleAccesser*, StageObject*, int);

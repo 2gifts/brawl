@@ -1,12 +1,14 @@
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define WN_WEAPON_BUILDER
+#define WN_ROBOT_FINAL_BEAM_BUILDER
 #define WN_ARTICLE_ANIMCMD_INT
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define FT_REL_LINK_EXTERN
 #define IP_INPUT_BUTTON_RAW // BYTES: IpNull returns its one-word button mask directly.
 #include <wn/wn_module_accesser_builder.h>
-WN_STATUS_PROC_VECTOR_ARG_CTOR(4);
+// The status process holder is the class template's (instantiated on use: its destructor follows the general work builder's).
+SO_DECLARE_STATUS_PROC_VECTOR(4, (s32));
 #include <wn/robot/wn_robot_final_beam.h>
 #include <ft/robot/ft_robot_link_event.h>
 #include <memory.h>

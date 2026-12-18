@@ -695,9 +695,17 @@ public:
 ////////////////////////////////////////
 
 // Parameter customization: the plain module (no per-fighter customization).
+#ifdef WN_PARAM_CUSTOMIZE_BUILDER_PARTIAL
+// BYTES: as a partial specialization its members are instantiated on use, which places the module's weak destructors
+// right before this builder's teardown (R.O.B. Gyro order).
+template <class T>
+class soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<T> > {
+    T m_paramCustomizeModule;
+#else
 template <>
 class soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<soParamCustomizeModuleImpl> > {
     soParamCustomizeModuleImpl m_paramCustomizeModule;
+#endif
 public:
     soParamCustomizeModuleBuilder(soModuleAccesser*) { }
 #ifdef FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE

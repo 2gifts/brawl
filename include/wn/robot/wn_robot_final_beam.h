@@ -2,7 +2,8 @@
 #include <wn/weapon.h>
 #include <ft/robot/ft_robot_article_info.h>
 
-#ifdef WN_WEAPON_BUILDER
+// The article's own unit builds the complete class (it defines WN_ROBOT_FINAL_BEAM_BUILDER).
+#ifdef WN_ROBOT_FINAL_BEAM_BUILDER
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/robot/wn_robot_article_data.h>
 

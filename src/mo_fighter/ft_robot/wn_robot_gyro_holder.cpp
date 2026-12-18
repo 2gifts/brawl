@@ -1,8 +1,10 @@
+#define SO_BUILD_DATA_SLOPE_LIMIT_EXTERNAL // BYTES: this unit emits no getSlopeAngleLimit copy (its 20.0f is absent from the unit's .rodata)
 #define WN_STATUS_NO_TAIL // the null kinetic builder follows the status builder directly
 #define WN_WEAPON_NO_COMMON_ENERGIES // the holder has no kinetic module of its own
 #define WN_WEAPON_BUILDER_CTOR_NO_FLAG
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define WN_WEAPON_BUILDER
+#define WN_ROBOT_GYRO_HOLDER_BUILDER
 #define WN_ARTICLE_ANIMCMD_INT
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
