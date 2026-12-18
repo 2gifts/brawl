@@ -1380,8 +1380,13 @@ inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, 
         (void*)g_soDebugModuleNull,
         (soAnimCmdModule*)m_animCmdBuilder.getModule(),
         (soStatusModule*)m_statusBuilder.getModule(),
+#ifdef WN_BUILD_CONFIG_DECIDE_MODULES // opt-in (Pikmin): the build configuration names the article's own decide modules
+        BC::getGeneralTermDecideModule(),
+        BC::getSwitchDecideModule(),
+#else
         (void*)lbl_27_bss_170, // HYPOTHESIS: the articles' null general term decide module
         (void*)lbl_27_bss_188, // HYPOTHESIS: the articles' null switch decide module
+#endif
         (soKineticModule*)m_kineticBuilder.getModule(),
         (soEventManageModule*)unk194.getModule(),
         (void*)m_generateArticleBuilder.getModule(),

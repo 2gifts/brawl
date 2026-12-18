@@ -142,8 +142,11 @@ public:
 FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 3);
 #endif
 // More sora_melee instances the builders call (declared only).
+FT_DOL_ARRAY_VECTOR(soControllerImpl, 1);
 FT_DOL_ARRAY_VECTOR(soControllerClatter, 1);
-FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 52);
+FT_DOL_ARRAY_VECTOR(soAreaContactLog, 4);
+// The status process vector's sora_melee constructor takes an unused zero word.
+WN_STATUS_PROC_VECTOR_ARG_CTOR(52);
 
 // The controller of the Pikmin reads its owner's controller through the link (one controller and one clatter slot).
 // HYPOTHESIS: same builder as Snake's C4 charge.
@@ -267,10 +270,10 @@ class soCollisionCatchModuleBuilder<wnCollisionCatchModuleBuildConfigOnePart<T> 
     soArrayVector<soCollisionCatchPart, 1> m_parts;
     T m_catchModule;
 public:
-    soCollisionCatchModuleBuilder(soModuleAccesser* acc, int taskId, gfTask::Category category,
+    soCollisionCatchModuleBuilder(soModuleAccesser* acc, int taskId, u8 category,
                                   soEventObserverRegistrationDesc* regDesc) :
         m_parts(1, soCollisionCatchPart(soCollision::Category_Fighter), 0),
-        m_catchModule(acc, taskId, category, &m_parts, regDesc, 1, 1) { }
+        m_catchModule(acc, taskId, category, &m_parts, regDesc, false, true) { }
     T* getModule() { return &m_catchModule; }
 };
 
@@ -339,7 +342,8 @@ class wnAnimCmdModuleSubBuilder<wnPikminAnimCmdModuleSubBuildConfig> {
     soAnimCmdControlUnitBuilderUniq<BC::Unit4Config> m_unit4;
     soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<5, 16, 1, 0, 0, 1, 0, 8> > m_unit5;
 public:
-    wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    // BYTES: a function of its own in the original object (as in the shared builder's standalone flavours).
+    wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd) __attribute__((never_inline)) :
         m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
         m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
         m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
@@ -349,7 +353,22 @@ public:
     ~wnAnimCmdModuleSubBuilder() { }
 };
 
+// The article's own damage effector and decide modules (defined in their own units).
+class wnPikminPikminDamageEffectorImpl;
+class wnPikminPikminGeneralTermDecideModuleImpl;
+class wnPikminPikminSwitchDecideModuleImpl;
+extern wnPikminPikminDamageEffectorImpl g_wnPikminPikminDamageEffectorImpl;
+extern wnPikminPikminGeneralTermDecideModuleImpl lbl_113_bss_1DC;
+extern wnPikminPikminSwitchDecideModuleImpl g_wnPikminPikminSwitchDecideModuleImpl;
+// HYPOTHESIS: the map names the effector class itself as the damage configuration's last argument; how the original
+// builder reached the instance is unknown. The effector class is complete only in its own unit, hence the cast.
+struct wnPikminPikminDamageEffectorInstance {
+    static soDamageEffector* getInstance() { return reinterpret_cast<soDamageEffector*>(&g_wnPikminPikminDamageEffectorImpl); }
+};
+
 struct wnPikminPikminModuleAccesserBuildConfig : wnCommonBuildConfig {
+    static void* getGeneralTermDecideModule() { return &lbl_113_bss_1DC; }
+    static void* getSwitchDecideModule() { return &g_wnPikminPikminSwitchDecideModuleImpl; }
     typedef soKineticModuleBuildConfig<soKineticModuleGenericImpl,
                                        soKineticMediatorImpl<wnPikminPikminKineticEnergyTypeList, wnPikminPikminKineticTransactorInfo> >
         KineticModuleBuildConfig;
@@ -366,7 +385,7 @@ struct wnPikminPikminModuleAccesserBuildConfig : wnCommonBuildConfig {
     typedef soCatchModuleBuildConfig<1, soCatchModuleImpl> CatchModuleBuildConfig;
     typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > CollisionSearchModuleBuilder;
     typedef wnDamageModuleBuildConfig<soDamageModuleImpl, 1, soSingletonHolder<soDamageTransactorNull>,
-                                      soSingletonHolder<soDamageEffectorNull> >
+                                      wnPikminPikminDamageEffectorInstance>
         DamageModuleBuildConfig;
     typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
     typedef soVisibilityModuleBuildConfig<soVisibilityModuleImpl, 1> VisibilityModuleBuildConfig;

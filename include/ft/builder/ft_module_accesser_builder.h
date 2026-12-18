@@ -349,7 +349,13 @@ public:
     }
 
     // The article (weapon) construction from its build data; defined in wn/wn_module_accesser_builder.h.
+#ifdef WN_ACCESSER_BUILDER_CTOR_STANDALONE
+    // BYTES (opt-in): the unit's original object has this constructor as a function of its own; with every sora_melee
+    // vector declared, MWCC would expand it in the article builder's constructor.
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd) __attribute__((never_inline));
+#else
     soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+#endif
 
     ~soModuleAccesserBuilder() { }
     soModuleAccesser* getModuleAccesser() { return &m_moduleAccsr; }
