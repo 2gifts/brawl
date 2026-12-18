@@ -1,3 +1,4 @@
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_ANIMCMD_INT
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -13,12 +14,6 @@ WN_STATUS_PROC_VECTOR_ARG_CTOR(4);
 #include <wn/wn_activate_desc.h>
 #include <so/so_value_accesser.h>
 #include <so/so_module_accesser.h>
-
-// Shared transition tables remain imported from the original data owner.
-// HYPOTHESIS: table names and source grouping; the receiver indexes three
-// pairs by current state, or one pair when the configured volley count is two.
-extern const s32 lbl_120_rodata_A0[3][2];
-extern const s32 lbl_120_rodata_B8[2];
 
 wnRobotFinalBeam::wnRobotFinalBeam(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data)
     : wnWeaponBuilder<wnRobotFinalBeamModuleAccesserBuildConfig>(
@@ -48,8 +43,7 @@ void wnRobotFinalBeam::activate(s32 founderTaskId, u32 resourceId, s32 team,
     desc.unk14 = -1;
     desc.unk18 = 0;
     desc.unk1C = 0;
-    // MATCH-ONLY: activation copies position with integer moves.
-    __memcpy(&desc.pos, position, sizeof(Vec3f));
+    desc.pos = *position;
     desc.lr = lr;
     desc.team = team;
     desc.life = 0;
@@ -98,13 +92,12 @@ void wnRobotFinalBeam::notifyEventLink(soLinkEventArgs* event, soModuleAccesser*
             int current = acc->getStatusModule().getStatusKind();
             int next = 0;
             if (acc->getWorkManageModule().getInt(0x20000000) > 2) {
-                s32 transitions[3][2];
-                __memcpy(transitions, lbl_120_rodata_A0, sizeof(transitions));
+                // The two volleys that may follow each of the three volley statuses.
+                s32 transitions[3][2] = { { 1, 2 }, { 0, 2 }, { 0, 1 } };
                 s32 random = randi(2);
                 next = transitions[current][random];
             } else if (acc->getWorkManageModule().getInt(0x20000000) > 1) {
-                s32 transitions[2];
-                __memcpy(transitions, lbl_120_rodata_B8, sizeof(transitions));
+                s32 transitions[2] = { 0, 1 };
                 next = transitions[randi(2)];
             }
             static_cast<ftRobotFinalLinkEvent*>(event)->result = next;

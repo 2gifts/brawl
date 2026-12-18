@@ -1,6 +1,7 @@
 #define WN_STATUS_NO_TAIL // the null kinetic builder follows the status builder directly
 #define WN_WEAPON_NO_COMMON_ENERGIES // the holder has no kinetic module of its own
 #define WN_WEAPON_BUILDER_CTOR_NO_FLAG
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_ANIMCMD_INT
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -43,8 +44,7 @@ void wnRobotGyroHolder::activate(s32 founderTaskId, u32 resourceId, s32 team,
     desc.unk14 = -1;
     desc.unk18 = 0;
     desc.unk1C = 0;
-    // MATCH-ONLY: activation copies position with integer moves.
-    __memcpy(&desc.pos, &position, sizeof(Vec3f));
+    desc.pos = position;
     desc.lr = lr;
     desc.team = team;
     desc.life = 0;
