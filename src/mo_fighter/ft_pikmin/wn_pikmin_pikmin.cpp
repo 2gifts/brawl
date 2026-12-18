@@ -740,29 +740,29 @@ void wnPikminPikmin::notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAc
         return;
     }
     if (damage->m_damageAdd > 0.0f) {
-        m_moduleAccesser->getWorkManageModule().subInt((int)damage->m_damageAdd, Work_Int_Life);
-        if (m_moduleAccesser->getWorkManageModule().getInt(Work_Int_Life) <= 0) {
+        getModuleAccesser()->getWorkManageModule().subInt((int)damage->m_damageAdd, Work_Int_Life);
+        if (getModuleAccesser()->getWorkManageModule().getInt(Work_Int_Life) <= 0) {
             m_moduleAccesser->getStatusModule().changeStatusRequest(0x1E, m_moduleAccesser);
             return;
         }
     }
     u32 hit = 0;
-    if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x17 && damage->m_powerMax > 0.0f &&
+    if (getModuleAccesser()->getStatusModule().getStatusKind() == 0x17 && damage->m_powerMax > 0.0f &&
         soUtilityLotService::lotRate(damage->m_powerMax / (float)soValueAccesser::getConstantInt(m_moduleAccesser, 0x5DC6, 0)) != 0) {
         m_moduleAccesser->getStatusModule().changeStatusRequest(0x18, m_moduleAccesser);
         hit = 1;
     } else if (damage->m_powerMax <= 0.0f) {
-        if (m_moduleAccesser->getLinkModule().isModelConstraint() == 0) {
+        if (getModuleAccesser()->getLinkModule().isModelConstraint() == 0) {
             hit = 1;
         }
     } else {
         hit = 1;
         m_moduleAccesser->getStatusModule().changeStatusRequest(0x31, m_moduleAccesser);
         float flyFrame = damage->m_reaction * soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFD7, 0);
-        m_moduleAccesser->getWorkManageModule().setInt((int)flyFrame, 0x20000000);
+        getModuleAccesser()->getWorkManageModule().setInt((int)flyFrame, 0x20000000);
         if (damage->m_reaction > 0.0f) {
             int frames = soStopModuleImpl::calcHitStopFrame(damage->m_powerMax, s_hitStopRate, s_hitStopBase, 1.0f, s_hitStopMax);
-            m_moduleAccesser->getStopModule().setHitStopFrame(frames, true);
+            getModuleAccesser()->getStopModule().setHitStopFrame(frames, true);
         }
     }
     if (hit == 1) {
@@ -785,7 +785,7 @@ void wnPikminPikmin::notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAc
             speed.m_x = -damage->m_lr * (magnitude * c);
             speed.m_y = magnitude * (float)sin(angle);
         }
-        soKineticEnergyStop* energy = dynamic_cast<soKineticEnergyStop*>(m_moduleAccesser->getKineticModule().getEnergy(5));
+        soKineticEnergyStop* energy = dynamic_cast<soKineticEnergyStop*>(getModuleAccesser()->getKineticModule().getEnergy(5));
         if (energy != NULL) {
             energy->m_speed = speed;
         }
