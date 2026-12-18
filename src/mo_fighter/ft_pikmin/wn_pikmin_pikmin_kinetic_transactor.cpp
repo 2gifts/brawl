@@ -16,6 +16,7 @@
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
 #define MT_VEC2F_SUB_NOINLINE
+#define MT_VEC2F_PIKMIN_HELPERS
 #define MT_VEC2F_LENGTH_INLINE_SQ
 #define MT_VEC3F_FROM_VEC2_CTOR_NOINLINE
 #define SO_SLOW_GET_INSTANCE_OUT_OF_LINE
@@ -61,16 +62,6 @@ public:
 // the gravity energy at +0x50 and the wind and ground-movement energies further up (HYPOTHESIS: offsets follow the
 // pool type list of the mediator).
 // ---------------------------------------------------------------------------------------------------------------
-// MATCH-ONLY: the native code builds expression temporaries of Vec2f with inlined stores, while its named vectors
-// call the out-of-line Vec2f constructor; this layout-identical temporary reproduces the inlined form.
-struct PkVec2Temp {
-    float m_x;
-    float m_y;
-    PkVec2Temp(float x, float y) : m_x(x), m_y(y) { }
-};
-// Named vector with the inlined construction; use PK_V2_REF(name) to read it as a Vec2f.
-#define PK_V2_LOCAL(name, x, y) PkVec2Temp name##Storage((x), (y))
-#define PK_V2_REF(name) reinterpret_cast<Vec2f&>(name##Storage)
 // HYPOTHESIS: the energy of the mediator's instance pool is reached through the getEnergy overload of its pool level,
 // selected by an empty soIntToType<pool level> tag; the value-initialized tag is the zero byte stored before the lookup.
 // Each level hides the getEnergy of the levels under it, so the lookup goes to the level's own class (a base of the pools).
@@ -110,10 +101,6 @@ static inline float fabsFloat(float x) { return fabsDouble(x); }
 const float wnPikminPikminKineticTransactor::s_unk0 = 1.0f;
 const float wnPikminPikminKineticTransactor::s_unk1 = 0.1f;
 
-static bool mtIsZero(float value);
-static bool isZero(Vec2f* vec);
-static Vec2f negate(Vec2f* vec);
-static void scale(Vec2f* vec, float factor);
 
 static inline void pkSetSpeed(soKineticEnergyNormal* normal, const Vec2f& speed) {
     normal->m_speed = speed;
@@ -382,16 +369,16 @@ void wnPikminPikminKineticTransactor::changeKineticSub1(void* pools, soModuleAcc
         if (lr * ownerLr >= 0.0f) {
             float limit = params->getParamFloat(acc, 0xFCE, 0);
             if (current.length() < limit) {
-                if (isZero(&current) == true) {
+                if (current.isZero() == true) {
                     current.m_x = 1.0f;
                     current.m_y = 0.0f;
                     if (acc->getPostureModule().getLr() < 0.0f) {
-                        current = negate(&current);
+                        current = -current;
                     }
                 } else {
                     current.normalize();
                 }
-                scale(&current, params->getParamFloat(acc, 0xFCE, 0));
+                current.scale(params->getParamFloat(acc, 0xFCE, 0));
             }
         }
     }
@@ -407,30 +394,13 @@ void wnPikminPikminKineticTransactor::changeKineticSub1(void* pools, soModuleAcc
     normal->enable();
 }
 
-#pragma dont_inline on
-static bool isZero(Vec2f* vec) {
-    bool result = false;
-    if (mtIsZero(vec->m_x) && mtIsZero(vec->m_y)) result = true;
-    return result;
-}
-static bool mtIsZero(float value) {
+bool mtIsZero(float value) {
     bool result = false;
     double magnitude = __fabs(value);
     value = magnitude;
     if (value < 0.00001f) result = true;
     return result;
 }
-static Vec2f negate(Vec2f* vec) {
-    Vec2f result;
-    result.m_x = -vec->m_x;
-    result.m_y = -vec->m_y;
-    return result;
-}
-static void scale(Vec2f* vec, float factor) {
-    vec->m_x = vec->m_x * factor;
-    vec->m_y = vec->m_y * factor;
-}
-#pragma dont_inline reset
 
 void wnPikminPikminKineticTransactor::changeKineticSub2(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
@@ -439,13 +409,13 @@ void wnPikminPikminKineticTransactor::changeKineticSub2(void* pools, soModuleAcc
     soParamAccesser* params = PK_PARAMS(acc);
     float limit = params->getParamFloat(acc, 0xFCE, 0);
     if (current.length() < limit) {
-        if (isZero(&current) == true) {
+        if (current.isZero() == true) {
             current.m_x = 1.0f;
             current.m_y = 0.0f;
         } else {
             current.normalize();
         }
-        scale(&current, params->getParamFloat(acc, 0xFCE, 0));
+        current.scale(params->getParamFloat(acc, 0xFCE, 0));
     }
     normal = getEnergy(pools, soIntToType<0>());
     normal->m_unk30 = false;
@@ -904,7 +874,7 @@ void wnPikminPikminKineticTransactor::updateEnergy1(soKineticEnergyNormal* energ
         if (energy->getSpeed().lengthSq() > distSq) {
             Vec2f dir = energy->getSpeed();
             dir.normalize();
-            scale(&dir, mtSqrtf(distSq));
+            dir.scale(mtSqrtf(distSq));
             energy->m_speed = dir;
         }
     }
@@ -932,7 +902,7 @@ void wnPikminPikminKineticTransactor::updateEnergy2(soKineticEnergyNormal* energ
         if (energy->getSpeed().lengthSq() > distSq) {
             Vec2f dir = energy->getSpeed();
             dir.normalize();
-            scale(&dir, mtSqrtf(distSq));
+            dir.scale(mtSqrtf(distSq));
             energy->m_speed = dir;
         }
     }
@@ -954,7 +924,7 @@ void wnPikminPikminKineticTransactor::updateEnergy3(soKineticEnergyNormal* energ
         if (energy->m_speedTarget.lengthSq() > distSq) {
             Vec2f dir = energy->getSpeed();
             dir.normalize();
-            scale(&dir, mtSqrtf(distSq) * 0.05f);
+            dir.scale(mtSqrtf(distSq) * 0.05f);
             energy->m_speed = dir;
         }
     }
@@ -994,12 +964,12 @@ void wnPikminPikminKineticTransactor::updateEnergy4(soKineticEnergyNormal* energ
                 if (speedSq != 0.0f) {
                     Vec2f dir = diff;
                     dir.normalize();
-                    scale(&dir, mtSqrtf(speedSq));
+                    dir.scale(mtSqrtf(speedSq));
                     energy->m_speed = dir;
                 }
                 Vec2f accelDir = diff;
                 accelDir.normalize();
-                scale(&accelDir, soValueAccesser::getConstantFloat(acc, 0xFC6, 0));
+                accelDir.scale(soValueAccesser::getConstantFloat(acc, 0xFC6, 0));
                 energy->m_accel = accelDir;
             } else {
                 energy->m_speed = Vec2f(0.0f, 0.0f);
@@ -1012,7 +982,7 @@ void wnPikminPikminKineticTransactor::updateEnergy4(soKineticEnergyNormal* energ
             if (speed.lengthSq() > distSq) {
                 Vec2f dir = energy->getSpeed();
                 dir.normalize();
-                scale(&dir, mtSqrtf(distSq));
+                dir.scale(mtSqrtf(distSq));
                 if (dir.m_y < 0.0f) {
                     dir.m_y *= 1.1f;
                 }
@@ -1044,16 +1014,16 @@ void wnPikminPikminKineticTransactor::updateEnergy5(soKineticEnergyNormal* energ
         } else {
             energy->m_speedTarget = Vec2f((dx / range) * soValueAccesser::getConstantFloat(acc, 0xFC7, 0), 0.0f);
         }
-        PK_V2_LOCAL(accel, soValueAccesser::getConstantFloat(acc, 0xFC6, 0), 0.0f);
+        Vec2f accel(soValueAccesser::getConstantFloat(acc, 0xFC6, 0), 0.0f);
         if (diff.m_x < 0.0f) {
-            PK_V2_REF(accel) = negate(&PK_V2_REF(accel));
+            accel = -accel;
         }
-        energy->m_accel = PK_V2_REF(accel);
+        energy->m_accel = accel;
         energy->updateEnergy(acc);
         Vec2f speed = energy->getSpeed();
         if (speed.lengthSq() > dx * dx) {
             speed.normalize();
-            scale(&speed, dx);
+            speed.scale(dx);
             energy->m_speed = speed;
         }
     }
@@ -1074,7 +1044,7 @@ void wnPikminPikminKineticTransactor::updateEnergy6(soKineticEnergyNormal* energ
         }
         if (count > 1) {
             diff.normalize();
-            scale(&diff, dist / (float)count);
+            diff.scale(dist / (float)count);
         }
         energy->m_speed = diff;
     }
@@ -1119,7 +1089,7 @@ void wnPikminPikminKineticTransactor::updateEnergy8(soKineticEnergyNormal* energ
         if (energy->getSpeed().lengthSq() > distSq) {
             Vec2f dir = energy->getSpeed();
             dir.normalize();
-            scale(&dir, mtSqrtf(distSq));
+            dir.scale(mtSqrtf(distSq));
             energy->m_speed = dir;
         }
     }
