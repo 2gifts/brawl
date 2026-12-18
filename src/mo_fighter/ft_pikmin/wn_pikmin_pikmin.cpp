@@ -290,16 +290,16 @@ void wnPikminPikmin::activate(float lr, int variation, Vec3f* pos, int founderTa
     m_moduleAccesser->getWorkManageModule().setFloat(0.0f, Work_Float_TargetPosY);
     m_moduleAccesser->getWorkManageModule().offFlag(Work_Flag_Autonomy);
     m_moduleAccesser->getWorkManageModule().setInt(soValueAccesser::getConstantInt(m_moduleAccesser, 0x5DC9, 0), Work_Int_Life);
-    m_moduleAccesser->getWorkManageModule().setInt(-1, Work_Int_AttackLogGroup);
-    m_moduleAccesser->getLinkModule().setAnmFileTransactorLinkNo(3);
-    soKineticEnergyStop* energy = dynamic_cast<soKineticEnergyStop*>(m_moduleAccesser->getKineticModule().getEnergy(5));
+    getModuleAccesser()->getWorkManageModule().setInt(-1, Work_Int_AttackLogGroup);
+    getModuleAccesser()->getLinkModule().setAnmFileTransactorLinkNo(3);
+    soKineticEnergyStop* energy = dynamic_cast<soKineticEnergyStop*>(getModuleAccesser()->getKineticModule().getEnergy(5));
     energy->setStopSpeed(soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFBF, 0));
     energy->enable();
-    m_moduleAccesser->getWorkManageModule().setInt(ownerTeam, Work_Int_OwnerTeam);
-    m_moduleAccesser->getTeamModule().set2nd(ownerTeam);
-    m_moduleAccesser->getTeamModule().setHit2nd(ownerTeam);
-    m_moduleAccesser->getParamCustomizeModule().setAttackPowerMulScale(attackPowerMulScale);
-    m_moduleAccesser->getWorkManageModule().offFlag(Work_Flag_Chain);
+    getModuleAccesser()->getWorkManageModule().setInt(ownerTeam, Work_Int_OwnerTeam);
+    getModuleAccesser()->getTeamModule().set2nd(ownerTeam);
+    getModuleAccesser()->getTeamModule().setHit2nd(ownerTeam);
+    getModuleAccesser()->getParamCustomizeModule().setAttackPowerMulScale(attackPowerMulScale);
+    getModuleAccesser()->getWorkManageModule().offFlag(Work_Flag_Chain);
 }
 
 void wnPikminPikmin::onDeactivate() {
