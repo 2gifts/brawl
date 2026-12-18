@@ -21,6 +21,7 @@
 #define WN_BUILD_DATA_INLINE_QUERIES
 #define WN_ARTICLE_ANIMCMD_INT
 #define WN_KINETIC_GENERIC_BUILDER
+#define WN_KINETIC_MEDIATOR_OUT_OF_CLASS // BYTES: link order, the mediator and its pools are instantiated at the end of the unit
 #define WN_KINETIC_NORMAL_EXTERN
 #define WN_KINETIC_NORMAL_HOLDER_DEFAULT
 // Destructor spelling stays wnKineticTransactor. This is the transactor the pool forEach calls.
