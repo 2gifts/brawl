@@ -140,10 +140,7 @@ public:
 #endif
         Parent::template updateEnergy<T>(acc);
     }
-    template <typename Helper> void updateEnergy1(const Helper& helper, soModuleAccesser* acc) {
-        m_sub.forEachHolderModuleAccesser(helper, acc);
-        Parent::updateEnergy1(helper, acc);
-    }
+    // BYTES: link order, declared ahead of updateEnergy1 (per pool level the original emits what this loop needs first).
 #ifdef WN_KINETIC_UPDATE_HELPER
     template <typename Helper> bool forEach(Helper helper, soModuleAccesser* acc) {
         for (int i = 0; i < Info::Count; i++) {
@@ -153,6 +150,10 @@ public:
         return Parent::forEach(helper, acc);
     }
 #endif
+    template <typename Helper> void updateEnergy1(const Helper& helper, soModuleAccesser* acc) {
+        m_sub.forEachHolderModuleAccesser(helper, acc);
+        Parent::updateEnergy1(helper, acc);
+    }
 };
 #endif
 
