@@ -1160,7 +1160,8 @@ void wnPikminPikmin::setOwnerInfo(wnPikminPikminOwnerInfo* owner, wnPikminPikmin
     setTargetPos((Vec2f*)&follow->unk0);
     setOwnerLrFollow(follow->getLr());
     setOwnerConditionFollow((int)follow->unkc.unkc >> 27);
-    m_moduleAccesser->getWorkManageModule().setInt(follow->getSlot(), Work_Int_OwnerSlot);
+    u8 slot = follow->getSlot();
+    m_moduleAccesser->getWorkManageModule().setInt(slot, Work_Int_OwnerSlot);
 }
 
 void wnPikminPikmin::processFixPosition() {
