@@ -16563,6 +16563,7 @@ CC008000:WGPIPE
 27,1,14068:activate__18soMotionModuleImplFv
 27,1,140C0:deactivate__18soMotionModuleImplFv
 27,1,1412C:setData__18soMotionModuleImplFPv
+27,1,14134:updateFrame__18soMotionModuleImplFf
 27,1,14A20:getKind__18soMotionModuleImplFv
 27,1,14A28:getRate__18soMotionModuleImplFv
 27,1,14A30:setRate__18soMotionModuleImplFf
@@ -17299,18 +17300,8 @@ CC008000:WGPIPE
 27,1,4182C:update__18soCollisionHitPartFP16soModuleAccesserP25soCollisionShieldPartUnitiUlUlUlf
 27,1,41968:getNodeIndex__18soCollisionHitPartFv
 27,1,41988:__dt__26soArrayVector<8clTarget,6>Fv
-27,1,419F0:getTopIndex__26soArrayVector<8clTarget,6>CFv
-27,1,419FC:setTopIndex__26soArrayVector<8clTarget,6>Fl
-27,1,41A0C:getLastIndex__26soArrayVector<8clTarget,6>CFv
-27,1,41A1C:setLastIndex__26soArrayVector<8clTarget,6>Fl
-27,1,41A2C:getArrayValueConst__26soArrayVector<8clTarget,6>Fl
-27,1,41A3C:onFull__26soArrayVector<8clTarget,6>Fv
-27,1,41A4C:offFull__26soArrayVector<8clTarget,6>Fv
-27,1,41A5C:isFull__26soArrayVector<8clTarget,6>CFv
 27,1,41A68:capacity__26soArrayVector<8clTarget,6>CFv
-27,1,41A70:size__26soArrayVector<8clTarget,6>CFv
 27,1,41A80:atFastAbstractSub__26soArrayVector<8clTarget,6>CFl
-27,1,41AA8:setSize__26soArrayVector<8clTarget,6>Fl
 27,1,41AE0:__ct__19soCollisionHitGroupFv
 27,1,41B00:__dt__19soCollisionHitGroupFv
 27,1,41B40:reset__19soCollisionHitGroupFP11soCollisionP29soArray<18soCollisionHitPart>fff13SituationKind
@@ -35206,6 +35197,7 @@ CC008000:WGPIPE
 27,1,29A274:onConstruct__18itFigureCustomizerFP8BaseItem
 27,1,29A278:onReset__18itFigureCustomizerFP8BaseItem
 27,1,29A314:onDestruct__18itFigureCustomizerFP8BaseItem
+27,1,29A624:onProcessFixPosition__18itFigureCustomizerFP8BaseItem
 27,1,29A868:onNotifyEventCollisionSearchCheck__18itFigureCustomizerFP8BaseItemiUcP5Vec3f
 27,1,29A934:onAction__18itFigureCustomizerFP8BaseItemUlf
 27,1,29AA20:onConstruct__24itNintendogsHiCustomizerFP8BaseItem
@@ -35252,7 +35244,9 @@ CC008000:WGPIPE
 27,1,29CB98:onProcessFixPosition__20itWarpstarCustomizerFP8BaseItem
 27,1,29CD7C:onAction__19itHarisenCustomizerFP8BaseItemUlf
 27,1,29CF28:onReset__21itCurryShotCustomizerFP8BaseItem
+27,1,29CF7C:onThrowAttack__21itCurryShotCustomizerFP8BaseItemfPfP5Vec3fP5Vec3fPfPb
 27,1,29D100:onUpdateKinetic__21itCurryShotCustomizerFP8BaseItem
+27,1,29D104:onAction__18itHammerCustomizerFP8BaseItemUlf
 27,1,29D3A4:onAction__24itGoldenHammerCustomizerFP8BaseItemUlf
 27,1,29D454:onHave__24itGoldenHammerCustomizerFP8BaseItemi
 27,1,29D4C4:onNotifyEventCollisionAttackCheck__24itGoldenHammerCustomizerFP8BaseItemi
@@ -35273,6 +35267,7 @@ CC008000:WGPIPE
 27,1,29E758:onEnumFighter__19itGokulinCustomizerFP8BaseItemP7Fighter
 27,1,29E760:onNotifyEventLink__19itGokulinCustomizerFP8BaseItemPvP16soModuleAccesserP11StageObjecti
 27,1,29E8F0:onNotifyEventChangeStatus__19itGokulinCustomizerFP8BaseItemiiP12soStatusDataP16soModuleAccesser
+27,1,29EAC0:onProcessFixPosition__19itGokulinCustomizerFP8BaseItem
 27,1,29ED60:onProcessUpdate__19itHeririnCustomizerFP8BaseItem
 27,1,29ED64:onReset__17itMoneyCustomizerFP8BaseItem
 27,1,29EDF0:onAction__17itMoneyCustomizerFP8BaseItemUlf
@@ -65772,6 +65767,7 @@ CC008000:WGPIPE
 96,1,1E1E8:isFull__29soArrayVector<P9soArticle,24>CFv
 96,1,1E1F4:capacity__29soArrayVector<P9soArticle,24>CFv
 96,1,1E1FC:size__29soArrayVector<P9soArticle,24>CFv
+96,1,1E20C:atFastAbstractSub__29soArrayVector<P9soArticle,24>CFl
 96,1,1E234:setSize__29soArrayVector<P9soArticle,24>Fl
 96,1,1E244:getTopIndex__39soArrayVector<20soArticleDynamicUnit,4>CFv
 96,1,1E250:setTopIndex__39soArrayVector<20soArticleDynamicUnit,4>Fl
@@ -73887,6 +73883,7 @@ CC008000:WGPIPE
 105,1,AB18:setLoupe__6ftPopoFb
 105,1,AB30:setLoupeDamage__6ftPopoFb
 105,1,AB48:isModelSwapColor__6ftPopoFi
+105,1,AB74:onActivate__6ftPopoFv
 105,1,AF48:onActivate__7FighterFv
 105,1,AF4C:isActive__11StageObjectFv
 105,1,AF54:getOwner__6ftPopoFv
@@ -73903,6 +73900,7 @@ CC008000:WGPIPE
 105,1,C1C0:__ct__5Vec3fFfff
 105,1,C1D0:activeArticle2__6ftPopoFP12wnPopoRubberP16soModuleAccesser
 105,1,C29C:isEnableCoupleTech__6ftPopoFi
+105,1,C3D4:updatePosture__6ftPopoFb
 105,1,CBC8:__mi__5Vec3fFRC5Vec3f
 105,1,CBEC:lengthSq__5Vec3fCFv
 105,1,CC10:analyzeSeal__6ftPopoFPv
