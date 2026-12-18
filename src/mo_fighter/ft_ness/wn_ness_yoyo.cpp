@@ -1,5 +1,3 @@
-// TODO(match): the original's param-customize builder destructor is a long (0x60) form under a truncated map name that
-// calls the soParamAccesser destructor; the compact copy with the full name already lives elsewhere in the REL.
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -21,8 +19,9 @@
 #include <wn/wn_activate_desc.h>
 #include <wn/wn_lasso_status_view.h>
 
-// HYPOTHESIS: a data word of the REL (the node or color the string model is attached with).
-extern u32 lbl_101_data_B5D0;
+// The unit's first data word: "none" (-1), read from memory when the string model is attached. HYPOTHESIS: the name, and that
+// it stands for a missing node id.
+u32 g_wnNessYoyoNoNodeId = 0xFFFFFFFF;
 
 extern soStatusUniqProcess g_wnNessYoyoStatusUniqProcessShot;
 extern soStatusUniqProcess g_wnNessYoyoStatusUniqProcessShotFall;
@@ -62,7 +61,7 @@ void wnNessYoyo::activate(int founderTaskId, int kind, int team, bool flag) {
     desc.flag4DBit6 = 0;
     Weapon::activate(&desc);
     wnLassoAltStatusView* alt = wnLassoGetAltStatus(m_moduleAccesser);
-    u32 nodeId = lbl_101_data_B5D0;
+    u32 nodeId = g_wnNessYoyoNoNodeId;
     int noValue = 0;
     alt->unk18Attach(m_moduleAccesser->getResourceModule().getResourceIdAccesser()->getBinResId(), noValue, nodeId, 0, nodeId, 0, noValue, -1);
     alt->unkDCFloat(m_moduleAccesser->getPostureModule().getScale());

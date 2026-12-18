@@ -126,6 +126,9 @@ mo_fighter/ft_ness/wn_ness_pk_star_storm.cpp:
 
 mo_fighter/ft_ness/wn_ness_yoyo.cpp:
 	.text       start:0x0001EABC end:0x00020CF4
+	.rodata     start:0x00000148 end:0x00000158
+	.data       start:0x0000B5D0 end:0x0000BB70
+	.bss        start:0x00000498 end:0x00000500
 
 mo_fighter/ft_ness/wn_ness_yoyo_status_uniq_process_shot.cpp:
 	.text       start:0x00020CF4 end:0x00020E54
@@ -136,6 +139,9 @@ mo_fighter/ft_ness/wn_ness_yoyo_status_uniq_process_shot.cpp:
 mo_fighter/ft_ness/wn_ness_yoyo_status_uniq_process_shot_fall.cpp:
 	.text       start:0x00020E54 end:0x00021738
 	.ctors      start:0x0000003C end:0x00000040
+	.rodata     start:0x00000158 end:0x00000168
+	.data       start:0x0000BBE8 end:0x0000BC60
+	.bss        start:0x00000510 end:0x00000520
 
 mo_fighter/ft_ness/wn_ness_yoyo_head.cpp:
 	.text       start:0x00021738 end:0x00023E40
