@@ -962,16 +962,15 @@ void wnPikminPikmin::notifyEventCollisionSearch(soCollisionLog* collisionLog, so
                 m_moduleAccesser->getWorkManageModule().onFlag(0x22000001);
             }
         } else if (collisionLog->m_kind != 2) {
-            if (collisionLog->m_taskCategory == 10) {
-                if (collisionLog->m_teamNo == m_moduleAccesser->getTeamModule().getTeam()->getNo()) {
-                    return;
-                }
-                if ((m_moduleAccesser->getLinkModule().isModelConstraint() != 1 ||
-                     (u32)collisionLog->m_taskId != m_moduleAccesser->getLinkModule().getParentTaskId(3)) &&
-                    gfTask::getTask(collisionLog->m_taskId) != NULL) {
-                    m_moduleAccesser->getWorkManageModule().setInt(collisionLog->m_taskId, 0x20000000);
-                    m_moduleAccesser->getWorkManageModule().setInt(collisionLog->m_collsionIndex, 0x20000001);
-                }
+            if (collisionLog->m_taskCategory != 10 ||
+                collisionLog->m_teamNo == m_moduleAccesser->getTeamModule().getTeam()->getNo()) {
+                return;
+            }
+            if ((m_moduleAccesser->getLinkModule().isModelConstraint() != 1 ||
+                 (u32)collisionLog->m_taskId != m_moduleAccesser->getLinkModule().getParentTaskId(3)) &&
+                gfTask::getTask(collisionLog->m_taskId) != NULL) {
+                m_moduleAccesser->getWorkManageModule().setInt(collisionLog->m_taskId, 0x20000000);
+                m_moduleAccesser->getWorkManageModule().setInt(collisionLog->m_collsionIndex, 0x20000001);
             }
         }
     }
