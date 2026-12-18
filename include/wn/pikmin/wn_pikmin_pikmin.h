@@ -445,8 +445,8 @@ public:
     wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, const wnPikminPikminData* data);
     virtual ~wnPikminPikmin() { }
 #endif
-    void activate(float lr, float unk2, float unk3, int unk18, Vec3f* pos, int founderTaskId, int resourceId, int team,
-                  int initStatus, bool unk10, int unk11);
+    void activate(float lr, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, int initStatus,
+                  float pullOutMotionRate, bool pullOut, int ownerTeam, float attackPowerMulScale);
     virtual void onDeactivate();
     virtual void processUpdate();
     virtual void processHit();

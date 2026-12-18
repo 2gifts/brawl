@@ -724,7 +724,7 @@ __ct__66soModuleAccesserBuilder<39wnPikminPikminModuleAccesserBuildConfig>FP11St
 __ct__10soTeamImplFi = .text:0x00016DF4; // type:function size:0x58
 __dt__22soDamageTransactorNullFv = .text:0x00016E4C; // type:function size:0x40
 __ct__100wnAnimCmdModuleSubBuilder<71wnAnimCmdModuleSubBuildConfigDefault<1,52,52,0,1,0,0,0,1,0,0,0,1,0,0,0>>FP16soModuleAccesserRC25soModuleAccesserBuildData = .text:0x00016E8C; // type:function size:0x59C
-activate__14wnPikminPikminFfffiP5Vec3fiiiibi = .text:0x00017428; // type:function size:0x5AC
+activate__14wnPikminPikminFfiP5Vec3fiiiifbif = .text:0x00017428; // type:function size:0x5AC
 onDeactivate__14wnPikminPikminFv = .text:0x000179D4; // type:function size:0x208
 onDeactivate__6WeaponFv = .text:0x00017BDC; // type:function size:0x4
 processUpdate__14wnPikminPikminFv = .text:0x00017BE0; // type:function size:0x13C

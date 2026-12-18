@@ -44,8 +44,8 @@ class wnPikminPikmin : public Weapon {
 public:
     wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, const wnPikminPikminData* data);
     virtual ~wnPikminPikmin();
-    void activate(float lr, float unk2, float unk3, int unk18, Vec3f* pos, int founderTaskId, int resourceId, int team,
-                  int initStatus, bool unk10, int unk11);
+    void activate(float lr, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, int initStatus,
+                  float pullOutMotionRate, bool pullOut, int ownerTeam, float attackPowerMulScale);
     void onStatusFlag(u32 flag);
 };
 static_assert(sizeof(wnPikminPikmin) == 0x3344, "wnPikminPikmin layout is wrong!");

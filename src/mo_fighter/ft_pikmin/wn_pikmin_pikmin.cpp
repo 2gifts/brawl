@@ -207,8 +207,8 @@ wnPikminPikmin::wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, co
     Weapon::deactivate(false);
 }
 
-void wnPikminPikmin::activate(float lr, float unk2, float unk3, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team,
-                              int initStatus, bool unk10, int unk11) {
+void wnPikminPikmin::activate(float lr, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, int initStatus,
+                              float pullOutMotionRate, bool pullOut, int ownerTeam, float attackPowerMulScale) {
     wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, variation, 0, *pos, lr, team, 0, 2,
                         0x80, 0, 0x35F, 0);
     desc.flagsHigh = 1;
@@ -236,8 +236,8 @@ void wnPikminPikmin::activate(float lr, float unk2, float unk3, int variation, V
     }
     m_moduleAccesser->getStatusModule().changeStatusForce(initStatus, m_moduleAccesser);
     if (initStatus == 3) {
-        m_moduleAccesser->getWorkManageModule().setFloat(unk2, 0x21000000);
-        if (unk10 == 1) {
+        m_moduleAccesser->getWorkManageModule().setFloat(pullOutMotionRate, 0x21000000);
+        if (pullOut == 1) {
             m_moduleAccesser->getWorkManageModule().onFlag(0x22000000);
         }
     }
@@ -254,10 +254,10 @@ void wnPikminPikmin::activate(float lr, float unk2, float unk3, int variation, V
     soKineticEnergyStop* energy = dynamic_cast<soKineticEnergyStop*>(m_moduleAccesser->getKineticModule().getEnergy(5));
     energy->setStopSpeed(soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFBF, 0));
     energy->enable();
-    m_moduleAccesser->getWorkManageModule().setInt(unk11, Work_Int_OwnerTeam);
-    m_moduleAccesser->getTeamModule().set2nd(unk11);
-    m_moduleAccesser->getTeamModule().setHit2nd(unk11);
-    m_moduleAccesser->getParamCustomizeModule().setAttackPowerMulPattern(unk3);
+    m_moduleAccesser->getWorkManageModule().setInt(ownerTeam, Work_Int_OwnerTeam);
+    m_moduleAccesser->getTeamModule().set2nd(ownerTeam);
+    m_moduleAccesser->getTeamModule().setHit2nd(ownerTeam);
+    m_moduleAccesser->getParamCustomizeModule().setAttackPowerMulScale(attackPowerMulScale);
     m_moduleAccesser->getWorkManageModule().offFlag(Work_Flag_Chain);
 }
 
