@@ -999,97 +999,86 @@ void wnPikminPikminKineticTransactor::updateEnergy10(soKineticEnergyNormal* ener
     energy->updateEnergy(acc);
 }
 
-__declspec(weak) void wnPikminPikminKineticTransactor::updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
-    // MATCH-ONLY: a bare enable test is the bit extract. An empty true-branch keeps the suspend test as
-    // compare, branch-over, then branch-to-exit.
-    if (energy->isEnable()) {
-        if (energy->isSuspend() == true) {
-        } else if (acc->getKineticModule().getKineticType() == 0x34) {
-            wnPikminPikminKineticTransactor empty = {};
-            volatile u8 unk15 = 0; // MATCH-ONLY: native clears this unused local byte.
-            empty.updateEnergy12(energy, acc);
-        } else if (acc->getKineticModule().getKineticType() == 0x35) {
-            volatile u8 unk17 = 0; // MATCH-ONLY: native clears this unused local byte.
-            volatile u8 unk16 = 0; // MATCH-ONLY: native clears this unused local byte.
-            wnPikminPikminKineticTransactor empty = {};
-            empty.updateEnergy12(energy, acc);
-        } else {
-            energy->updateEnergy(acc);
-        }
+// HYPOTHESIS: every sub-update is reached through an inline step that value-initializes one more empty object before the
+// empty transactor it calls the sub-update on (the two zero bytes the native code stores before each call, the
+// transactor in the higher slot). The step of gravity kind 0x35 is nested one level deeper and holds three.
+#define PK_UPDATE_STEP(name, Energy, sub)                                  \
+    static inline void name(Energy* energy, soModuleAccesser* acc) {      \
+        wnPikminPikminKineticTransactor unused = {};                      \
+        wnPikminPikminKineticTransactor empty = {};                       \
+        empty.sub(energy, acc);                                           \
+    }
+PK_UPDATE_STEP(pkUpdateGravitySwim, wnKineticEnergyGravity, updateEnergy12)
+static inline void pkUpdateGravitySwimInner(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    wnPikminPikminKineticTransactor first = {};
+    wnPikminPikminKineticTransactor second = {};
+    wnPikminPikminKineticTransactor empty = {};
+    empty.updateEnergy12(energy, acc);
+}
+static inline void pkUpdateGravitySwimFast(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    pkUpdateGravitySwimInner(energy, acc);
+}
+void wnPikminPikminKineticTransactor::updateEnergy(wnKineticEnergyGravity* energy, soModuleAccesser* acc) {
+    if (!energy->isEnable() || energy->isSuspend() == true) {
+        return;
+    }
+    if (acc->getKineticModule().getKineticType() == 0x34) {
+        pkUpdateGravitySwim(energy, acc);
+    } else if (acc->getKineticModule().getKineticType() == 0x35) {
+        pkUpdateGravitySwimFast(energy, acc);
+    } else {
+        energy->updateEnergy(acc);
     }
 }
 
-__declspec(weak) void wnPikminPikminKineticTransactor::updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
-    // MATCH-ONLY: empty true-branch on suspend, same shape as the gravity overload. Case bodies follow
-    // the native call order.
-    if (!energy->isEnable()) {
+PK_UPDATE_STEP(pkUpdateNormal1, soKineticEnergyNormal, updateEnergy1)
+PK_UPDATE_STEP(pkUpdateNormal2, soKineticEnergyNormal, updateEnergy2)
+PK_UPDATE_STEP(pkUpdateNormal3, soKineticEnergyNormal, updateEnergy3)
+PK_UPDATE_STEP(pkUpdateNormal4, soKineticEnergyNormal, updateEnergy4)
+PK_UPDATE_STEP(pkUpdateNormal5, soKineticEnergyNormal, updateEnergy5)
+PK_UPDATE_STEP(pkUpdateNormal6, soKineticEnergyNormal, updateEnergy6)
+PK_UPDATE_STEP(pkUpdateNormal7, soKineticEnergyNormal, updateEnergy7)
+PK_UPDATE_STEP(pkUpdateNormal8, soKineticEnergyNormal, updateEnergy8)
+PK_UPDATE_STEP(pkUpdateNormal9, soKineticEnergyNormal, updateEnergy9)
+PK_UPDATE_STEP(pkUpdateNormal10, soKineticEnergyNormal, updateEnergy10)
+void wnPikminPikminKineticTransactor::updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
+    if (!energy->isEnable() || energy->isSuspend() == true) {
         return;
     }
-    if (energy->isSuspend() == true) {
-    } else switch (acc->getKineticModule().getKineticType()) {
-    case 0x21: {
-        volatile u8 unk16 = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy1(energy, acc);
+    switch (acc->getKineticModule().getKineticType()) {
+    case 0x21:
+        pkUpdateNormal1(energy, acc);
         break;
-    }
-    case 0x25: {
-        volatile u8 unk18 = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy2(energy, acc);
+    case 0x25:
+        pkUpdateNormal2(energy, acc);
         break;
-    }
-    case 0x22: {
-        volatile u8 unk1A = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy3(energy, acc);
+    case 0x22:
+        pkUpdateNormal3(energy, acc);
         break;
-    }
-    case 0x23: {
-        volatile u8 unk1C = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy4(energy, acc);
+    case 0x23:
+        pkUpdateNormal4(energy, acc);
         break;
-    }
     case 0x27:
     case 0x28:
-    case 0x29: {
-        volatile u8 unk1E = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy5(energy, acc);
+    case 0x29:
+        pkUpdateNormal5(energy, acc);
         break;
-    }
     case 0x2A:
-    case 0x30: {
-        volatile u8 unk20 = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy6(energy, acc);
+    case 0x30:
+        pkUpdateNormal6(energy, acc);
         break;
-    }
-    case 0x2D: {
-        volatile u8 unk22 = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy7(energy, acc);
+    case 0x2D:
+        pkUpdateNormal7(energy, acc);
         break;
-    }
-    case 0x32: {
-        volatile u8 unk24 = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy8(energy, acc);
+    case 0x32:
+        pkUpdateNormal8(energy, acc);
         break;
-    }
-    case 0x35: {
-        volatile u8 unk26 = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy9(energy, acc);
+    case 0x35:
+        pkUpdateNormal9(energy, acc);
         break;
-    }
-    case 0x2C: {
-        volatile u8 unk28 = 0; // MATCH-ONLY: native clears this unused local byte.
-        wnPikminPikminKineticTransactor empty = {};
-        empty.updateEnergy10(energy, acc);
+    case 0x2C:
+        pkUpdateNormal10(energy, acc);
         break;
-    }
     default:
         energy->updateEnergy(acc);
         break;
@@ -1098,7 +1087,7 @@ __declspec(weak) void wnPikminPikminKineticTransactor::updateEnergy(soKineticEne
 
 // The map names this overload updateEnergy, so the updateEnergy4 spelling cannot pair. Weak, so it is not a
 // strong extra while the body is still a few bytes short of that overload.
-__declspec(weak) void wnPikminPikminKineticTransactor::updateEnergy4(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
+void wnPikminPikminKineticTransactor::updateEnergy4(soKineticEnergyNormal* energy, soModuleAccesser* acc) {
     soPostureModule& posture = acc->getPostureModule();
     Vec2f pos(posture.getPos().m_x, posture.getPos().m_y);
     soWorkManageModule& work = acc->getWorkManageModule();
@@ -1323,240 +1312,3 @@ extern "C" u64 fn_113_1E58C(Vec2 *v)
     return out.q;
 }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_20B38 {
-
-extern "C" void updateEnergy1__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void updateEnergy2__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void updateEnergy3__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void fn_113_21334(s8*, void*, void*);
-extern "C" void updateEnergy5__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void updateEnergy6__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void updateEnergy7__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void updateEnergy8__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void updateEnergy9__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-extern "C" void updateEnergy10__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(s8*, void*, void*);
-
-struct PikminProcessEntry {
-    virtual void slot0();
-    virtual void update(soModuleAccesser*);
-    unsigned char reserved;
-    soEnable enabled;
-    unsigned char suspended;
-};
-
-struct State {
-    s8 a;
-    s8 b;
-};
-
-extern "C" void fn_113_20B38(PikminProcessEntry* entry, soModuleAccesser* accesser) {
-    if (!entry->enabled.isEnable() || entry->suspended == 1) {
-        return;
-    }
-    switch (accesser->getKineticModule().getKineticType()) {
-            case 0x21: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy1__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x25: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy2__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x22: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy3__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x23: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                fn_113_21334(&state.b, entry, accesser);
-                break;
-            }
-            case 0x27:
-            case 0x28:
-            case 0x29: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy5__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x2A:
-            case 0x30: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy6__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x2D: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy7__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x32: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy8__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x35: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy9__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            case 0x2C: {
-                State state;
-                state.a = 0;
-                state.b = 0;
-                updateEnergy10__31wnPikminPikminKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser(&state.b, entry, accesser);
-                break;
-            }
-            default:
-                entry->update(accesser);
-                break;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_21334 {
-struct Vec2 { float x, y; };
-struct Vec3 { float x, y, z; };
-union U { unsigned long long r; Vec2 v; };
-
-struct PosMod {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual Vec3 getPos();
-};
-struct WorkMod {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual unsigned int getInt(unsigned int);
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
-    virtual void v9(); virtual void v10(); virtual void v11();
-    virtual float getFloat(unsigned int);
-};
-struct Mods { char pad[0xc]; PosMod* pos; char pad2[0x64 - 0x10]; WorkMod* work; };
-struct Acc { char pad[0xd8]; Mods* mods; };
-struct Obj {
-    virtual void v0();
-    virtual void update(Acc*);
-    virtual unsigned long long get();
-    int pad0;
-    Vec2 a, b, c, pad, d;
-};
-
-extern "C" {
-extern const float lbl_113_rodata_88[];
-Vec2* __ct__5Vec2fFff(Vec2*, float, float);
-unsigned long long __mi__FRC5Vec2fRC5Vec2f(const Vec2*, const Vec2*);
-float lengthSq__5Vec2fFv(const Vec2*);
-void __as__5Vec2fFRC5Vec2f(Vec2*, const Vec2*);
-float getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(Acc*, unsigned long, unsigned long);
-void normalize__5Vec2fFv(Vec2*);
-void scale__FP5Vec2ff(Vec2*, float);
-}
-float mtSqrtf(float);
-
-extern "C" void fn_113_21334(void*, Obj* obj, Acc* acc) {
-    const float* c = lbl_113_rodata_88;
-    Vec2 pos;
-    U diff;
-    U n;
-    U n2;
-    U sv;
-    U nl;
-    PosMod* pm = acc->mods->pos;
-    __ct__5Vec2fFff(&pos, pm->getPos().x, pm->getPos().y);
-    WorkMod* w = acc->mods->work;
-    float ty = w->getFloat(0x11000005);
-    U r;
-    Vec2 tgt;
-    r.r = __mi__FRC5Vec2fRC5Vec2f(__ct__5Vec2fFff(&tgt, w->getFloat(0x11000004), ty), &pos);
-    diff = r;
-    float len = lengthSq__5Vec2fFv(&diff.v);
-    if (c[2] == len) {
-        Vec2 z; z.x = c[2]; z.y = c[2];
-        __as__5Vec2fFRC5Vec2f(&obj->a, &z);
-        return;
-    }
-    unsigned int flags = acc->mods->work->getInt(0x10000011);
-    unsigned int f4 = flags & 4;
-    if (f4 || (flags & 8)) {
-        __as__5Vec2fFRC5Vec2f(&obj->a, &diff.v);
-        Vec2 z; z.x = c[2]; z.y = c[2];
-        __as__5Vec2fFRC5Vec2f(&obj->b, &z);
-        if (f4) {
-            float f = getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(acc, 0xfc7, 0);
-            Vec2 v; v.x = f; v.y = f;
-            __as__5Vec2fFRC5Vec2f(&obj->c, &v);
-            f = getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(acc, 0xfc9, 0);
-            Vec2 v2; v2.x = f; v2.y = f;
-            __as__5Vec2fFRC5Vec2f(&obj->d, &v2);
-        } else {
-            Vec2 v; v.x = c[3]; v.y = c[3];
-            __as__5Vec2fFRC5Vec2f(&obj->c, &v);
-            Vec2 v2; v2.x = c[3]; v2.y = c[3];
-            __as__5Vec2fFRC5Vec2f(&obj->d, &v2);
-        }
-    } else if (c[2] != len) {
-        float f = getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(acc, 0xfc7, 0);
-        Vec2 v; v.x = f; v.y = f;
-        __as__5Vec2fFRC5Vec2f(&obj->c, &v);
-        f = getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(acc, 0xfc9, 0);
-        Vec2 v2; v2.x = f; v2.y = f;
-        __as__5Vec2fFRC5Vec2f(&obj->d, &v2);
-        U s;
-        s.r = obj->get();
-        float sl = lengthSq__5Vec2fFv(&s.v);
-        if (c[2] != sl) {
-            n = diff;
-            normalize__5Vec2fFv(&n.v);
-            scale__FP5Vec2ff(&n.v, mtSqrtf(sl));
-            __as__5Vec2fFRC5Vec2f(&obj->a, &n.v);
-        }
-        n2 = diff;
-        normalize__5Vec2fFv(&n2.v);
-        scale__FP5Vec2ff(&n2.v, getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(acc, 0xfc6, 0));
-        __as__5Vec2fFRC5Vec2f(&obj->b, &n2.v);
-    } else {
-        Vec2 z; z.x = c[2]; z.y = c[2];
-        __as__5Vec2fFRC5Vec2f(&obj->a, &z);
-        Vec2 z2; z2.x = c[2]; z2.y = c[2];
-        __as__5Vec2fFRC5Vec2f(&obj->b, &z2);
-    }
-    obj->update(acc);
-    if (c[2] != len) {
-        U s;
-        s.r = obj->get();
-        sv = s;
-        if (lengthSq__5Vec2fFv(&sv.v) > len) {
-            U s2;
-            s2.r = obj->get();
-            nl = s2;
-            normalize__5Vec2fFv(&nl.v);
-            scale__FP5Vec2ff(&nl.v, mtSqrtf(len));
-            if (nl.v.y < c[2]) nl.v.y *= c[13];
-            __as__5Vec2fFRC5Vec2f(&obj->a, &nl.v);
-        }
-    }
-}
-}
-
