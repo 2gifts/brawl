@@ -162,8 +162,13 @@ class wnPopoIceBerg;
 class wnPopoRubber;
 class wnPopoIceBergWind;
 
+#ifdef FT_POPO_ARTICLE_POOLS
+static_assert(sizeof(ftFighterBuilder<ftPopoBuildConfig>) == 0x1FE38, "Class is wrong size!");
+#endif
 class ftPopo : public ftFighterBuilder<ftPopoBuildConfig> {
+#ifndef FT_POPO_ARTICLE_POOLS
     u8 unkTail[0x1FE38 - sizeof(ftFighterBuilder<ftPopoBuildConfig>)];
+#endif
     soArrayContractibleTable<const soStatusData> m_statusDataTable;
     ftData* m_data;
     bool m_isPartner; // HYPOTHESIS: set for the second fighter of the pair (fighter number 1), whose input and owner are the sub ones
@@ -173,6 +178,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftPopo();
     virtual void processUpdate();
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void postCreate();
@@ -182,6 +188,7 @@ public:
     virtual void setLoupe(bool enable);
     virtual void setLoupeDamage(bool enable);
     virtual void onActivate();
+    virtual void updatePosture(bool update);
     virtual ftOwner* getOwner();
     virtual Fighter* getPartner();
     virtual Input* getInput();
