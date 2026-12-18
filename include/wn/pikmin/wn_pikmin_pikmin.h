@@ -299,9 +299,9 @@ public:
         m_transitionBuilder(), m_otherAnims(1, 0),
         m_motionData((const soMotionData*)motionData, DataNum), m_cacheBuilder(),
         m_module(acc, &m_motionData, m_transitionBuilder.getModule(),
-                 soSingletonHolder<soArrayNull<soPartialAnim> >::getInstance(), m_otherAnims.get(),
+                 soGetArrayNull<soPartialAnim>(), m_otherAnims.get(),
                  (soArray<soTransitionTermPack>*)lbl_27_bss_9BC,
-                 soSingletonHolder<soArrayNull<u32> >::getInstance(),
+                 soGetArrayNull<u32>(),
                  static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), false,
                  (soMotionAnimObjCacheModule*)&m_cacheBuilder.m_module) {
         acc->getModelModule().isNull();
@@ -527,9 +527,9 @@ public:
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void changeStatus(int statusKind);
     virtual void linkOwner(int, int);
-    virtual void notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionSearchCheck();
+    virtual void notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
 
     void setOwnerPos(Vec2f* pos);

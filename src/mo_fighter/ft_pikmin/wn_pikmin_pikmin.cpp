@@ -19,6 +19,7 @@
 #define WN_ACCESSER_BUILDER_CTOR_ATTR __attribute__((never_inline))
 #define WN_PIKMIN_STATUS_JAG_DTOR
 #define WN_WEAPON_NO_COMMON_ENERGIES
+#define WN_DAMAGE_TRANSACTOR_NULL_ACCESSOR // BYTES: .bss order, the null transactor record precedes the null mediator's
 #define WN_DAMAGE_ACTOR_INTERFACE // the null damage transactor has the article interface (no bind, bury and speed queries)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
