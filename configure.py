@@ -2254,6 +2254,8 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin.cpp"),
+            Object(NonMatching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_kinetic_transactor.cpp"),
+            Object(NonMatching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_param_accesser.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_switch_decide_module_impl.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_general_term_decide_module_impl.cpp"),
             Object(NonMatching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_module_accesser_build_data.cpp"),

@@ -71,7 +71,16 @@ mo_fighter/ft_pikmin/ft_pikmin_status_uniq_process_catch_wait.cpp:
 	.data       start:0x00007428 end:0x00007520
 
 mo_fighter/ft_pikmin/wn_pikmin_pikmin.cpp:
-	.text       start:0x00013F4C end:0x00023140
+	.text       start:0x00013F4C end:0x0001D6A0
+	.rodata     start:0x00000050 end:0x00000088
+
+mo_fighter/ft_pikmin/wn_pikmin_pikmin_kinetic_transactor.cpp:
+	.text       start:0x0001D6A0 end:0x000227EC
+	.rodata     start:0x00000088 end:0x000000D0
+
+mo_fighter/ft_pikmin/wn_pikmin_pikmin_param_accesser.cpp:
+	.text       start:0x000227EC end:0x00023140
+	.rodata     start:0x000000D0 end:0x000000D8
 
 mo_fighter/ft_pikmin/wn_pikmin_pikmin_switch_decide_module_impl.cpp:
 	.text       start:0x00023140 end:0x00023340
