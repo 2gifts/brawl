@@ -140,35 +140,34 @@ void wnPikminPikminKineticTransactor::addSpeed(float* speed, void* pools, soModu
     }
 }
 
+// HYPOTHESIS: an inline of the ground movement energy in the original (its outside speed and rotation inputs): the zero
+// rotation is still added (fadds), which a literal "+= 0.0f" would fold away.
+static inline void addGroundMovementOutside(soKineticEnergyGroundMovement* energy, const Vec2f& speed, float rotation) {
+    energy->m_outsideSpeed += speed;
+    energy->m_rotation += rotation;
+}
+
 void wnPikminPikminKineticTransactor::addSpeedOutside(int type, float* speed, void* pools, soModuleAccesser* acc) {
-    u8* poolBytes = static_cast<u8*>(pools);
     switch (type) {
     case soKineticEnergy::Outside_Movement_Ground: {
-        Vec2f result;
-        result.m_x = 0.0f;
-        result.m_y = 0.0f;
-        if (acc->getSituationModule().getKind() == 0) {
+        Vec2f result(0.0f, 0.0f);
+        switch (acc->getSituationModule().getKind()) {
+        case 0: {
             Vec2f normal = acc->getGroundModule().getTouchNormal(8, 0);
-            Vec2f along;
-            along.m_x = speed[0];
-            along.m_y = 0.0f;
-            result = soKineticUtility::projectionNormalFollow(along, normal);
+            result = soKineticUtility::projectionNormalFollow(Vec2f(speed[0], 0.0f), normal);
+            break;
+        }
         }
         if (result.m_x != 0.0f || result.m_y != 0.0f) {
             soKineticEnergyGroundMovement* ground = pkGetEnergy(pools, soIntToType<2>());
-            ground->m_outsideSpeed += result;
-            ground->m_rotation = ground->m_rotation + 0.0f;
+            addGroundMovementOutside(ground, result, 0.0f);
             ground->enable();
         }
         break;
     }
     case soKineticEnergy::Outside_Wind: {
-        Vec2f delta;
-        delta.m_x = 0.0f;
-        delta.m_y = 0.0f;
-        Vec2f brake;
-        brake.m_x = 0.0f;
-        brake.m_y = 0.0f;
+        Vec2f delta(0.0f, 0.0f);
+        Vec2f brake(0.0f, 0.0f);
         switch (acc->getSituationModule().getKind()) {
         case 0:
             delta.m_x = speed[0];
@@ -192,6 +191,9 @@ void wnPikminPikminKineticTransactor::addSpeedOutside(int type, float* speed, vo
         }
         break;
     }
+    // The Pikmin takes no push from attacks: the case is there (its jump is in the native code) and does nothing.
+    case soKineticEnergy::Outside_Attack:
+        break;
     }
 }
 
@@ -990,10 +992,7 @@ void wnPikminPikminKineticTransactor::updateEnergy4(soKineticEnergyNormal* energ
                 energy->m_speedLimit = Vec2f(-1.0f, -1.0f);
             }
         } else {
-            if (distSq == 0.0f) {
-                energy->m_speed = Vec2f(0.0f, 0.0f);
-                energy->m_accel = Vec2f(0.0f, 0.0f);
-            } else {
+            if (distSq != 0.0f) {
                 float targetValue = soValueAccesser::getConstantFloat(acc, 0xFC7, 0);
                 energy->m_speedTarget = Vec2f(targetValue, targetValue);
                 float limitValue = soValueAccesser::getConstantFloat(acc, 0xFC9, 0);
@@ -1009,16 +1008,20 @@ void wnPikminPikminKineticTransactor::updateEnergy4(soKineticEnergyNormal* energ
                 accelDir.normalize();
                 scale(&accelDir, soValueAccesser::getConstantFloat(acc, 0xFC6, 0));
                 energy->m_accel = accelDir;
+            } else {
+                energy->m_speed = Vec2f(0.0f, 0.0f);
+                energy->m_accel = Vec2f(0.0f, 0.0f);
             }
         }
         energy->updateEnergy(acc);
         if (distSq != 0.0f) {
-            if (energy->getSpeed().lengthSq() > distSq) {
+            Vec2f speed = energy->getSpeed();
+            if (speed.lengthSq() > distSq) {
                 Vec2f dir = energy->getSpeed();
                 dir.normalize();
                 scale(&dir, mtSqrtf(distSq));
                 if (dir.m_y < 0.0f) {
-                    dir.m_y = dir.m_y * 1.1f;
+                    dir.m_y *= 1.1f;
                 }
                 energy->m_speed = dir;
             }
