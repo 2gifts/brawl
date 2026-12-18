@@ -95,7 +95,11 @@ public:
     // setCameraTrigger, setPluralTrigger, setWindTrigger1); return values unused there.
     void setAreaTrigger(grDefaultTrigger* data);
     // HYPOTHESIS: an area trigger on the rectangle from min to max (map name setSquareTrigger).
+#ifdef ST_ADVENTURE2_IMPL // MATCH-ONLY: st_adventure2 passes copies of both corners
+    void setSquareTrigger(Vec2f min, Vec2f max, bool flag);
+#else
     void setSquareTrigger(Vec2f* min, Vec2f* max, bool flag);
+#endif
     void setCameraTrigger(grDefaultTrigger* data);
     void setPluralTrigger(grAdventurePluralTriggerData* data);
     void setWindTrigger(grGimmickWindData2nd* data);

@@ -249,7 +249,6 @@ extern "C" {
 void* getInstance__9emManagerFv();
 void removeEnemyAll__9emManagerFv(void*);
 void changeCamearaMeleeMode__12stAdventure2FUl(void* self, u8 id);
-void fn_40_51F4(void* self, u8 id);
 void fn_40_7CAC(void* self);
 void setParamPattern__9ftManagerFi(void* self, s32 val);
 void* getAdvTriggerFromID__12stTriggerMngFP13stTriggerData(void* self, void* key);
@@ -272,7 +271,7 @@ void fn_40_E914(StageMgr* self) {
     if (self->unk15 == 0) {
         changeCamearaMeleeMode__12stAdventure2FUl(self->unkC, self->unk10->b4);
     } else {
-        fn_40_51F4(self->unkC, self->unk10->b4);
+        ((stAdventure2*)self->unkC)->changeAdvCamearaMeleeMode(self->unk10->b4);
     }
     self->unkC->slot115(0);
     if (self->unk10->b6 != 0) {

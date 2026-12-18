@@ -133,7 +133,7 @@ public:
     void enableHitCircle(bool isEnable, u8 groupIndex); // HYPOTHESIS: parameter types
     void setPos(Vec2f* pos, u8 groupIndex, int team, u32 id); // HYPOTHESIS: parameter types
 #ifdef ST_ADVENTURE2_IMPL
-    static void remove();
+    static void remove() __attribute__((never_inline)); // MATCH-ONLY: the original calls its weak copy
 #endif
 };
 static_assert(sizeof(grHitCircleObserver) == 0x54, "Class is wrong size!");

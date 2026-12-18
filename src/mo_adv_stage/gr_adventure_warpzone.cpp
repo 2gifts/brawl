@@ -9,10 +9,8 @@
 #include <sora_adv_stage/st_adventure2.h>
 #include <st/stage.h>
 
-// HYPOTHESIS: the running stAdventure2 instance (sora_adv_stage bss) and two of its members (map names, parameter
-// types unknown): stAdventure2::setFighterStartDamage, setFighterWarp.
+// HYPOTHESIS: the running stAdventure2 instance (sora_adv_stage bss).
 extern "C" stAdventure2* lbl_40_bss_15C;
-extern "C" void fn_40_5814(stAdventure2* stage, void* warpDest, u8 isSecondWarped);
 
 grAdventureWarpZone* grAdventureWarpZone::create(s16 mdlIndex, const char* taskName) {
     grAdventureWarpZone* ground = new (Heaps::StageInstance) grAdventureWarpZone(taskName);
@@ -63,7 +61,7 @@ void grAdventureWarpZone::processFixPosition() {
     case 2:
         if (m_frameCount >= 60.0f) {
             // HYPOTHESIS: the warp destination at +0x30 of the warp data
-            fn_40_5814(lbl_40_bss_15C, reinterpret_cast<u8*>(m_warpData) + 0x30, m_isSecondWarped);
+            lbl_40_bss_15C->setFighterWarp(((const char*)(m_warpData)) + 0x30, m_isSecondWarped);
             m_state = 0;
             m_frameCount = 0.0f;
             if (g_Stage != NULL) {
