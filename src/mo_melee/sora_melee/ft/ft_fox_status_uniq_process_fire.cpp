@@ -115,24 +115,6 @@ void ftFoxStatusUniqProcessFire::initStatus(soModuleAccesser* moduleAccesser) {
     }
 }
 
-void ftFoxStatusUniqProcessFire::exitStatus(soModuleAccesser* moduleAccesser, int) {
-    switch (moduleAccesser->getStatusModule().getStatusKind()) {
-    case 0x118:
-        break;
-    case 0x117:
-    case 0x119:
-        if (moduleAccesser->getSituationModule().getKind() == 2) {
-            // Leaving the flight in the air starts the special fall.
-            int frames = soValueAccesser::getConstantInt(moduleAccesser, 0x5dc8, 0);
-            moduleAccesser->getWorkManageModule().setFloat((float)frames, 0x11000000);
-            float fallSpeed = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb9, 0);
-            moduleAccesser->getWorkManageModule().setFloat(fallSpeed, 0x11000001);
-            moduleAccesser->getWorkManageModule().onFlag(0x12000003);
-        }
-        break;
-    }
-}
-
 void ftFoxStatusUniqProcessFire::execStatus(soModuleAccesser* moduleAccesser) {
     switch (moduleAccesser->getStatusModule().getStatusKind()) {
     case 0x114:
@@ -197,6 +179,24 @@ void ftFoxStatusUniqProcessFire::execFixPos(soModuleAccesser* moduleAccesser) {
             if (angle >= 0.0174532924f * (90.0f + soValueAccesser::getConstantFloat(moduleAccesser, 0xfb7, 0))) {
                 moduleAccesser->getStatusModule().changeStatusRequest(0x119, moduleAccesser);
             }
+        }
+        break;
+    }
+}
+
+void ftFoxStatusUniqProcessFire::exitStatus(soModuleAccesser* moduleAccesser, int) {
+    switch (moduleAccesser->getStatusModule().getStatusKind()) {
+    case 0x118:
+        break;
+    case 0x117:
+    case 0x119:
+        if (moduleAccesser->getSituationModule().getKind() == 2) {
+            // Leaving the flight in the air starts the special fall.
+            int frames = soValueAccesser::getConstantInt(moduleAccesser, 0x5dc8, 0);
+            moduleAccesser->getWorkManageModule().setFloat((float)frames, 0x11000000);
+            float fallSpeed = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb9, 0);
+            moduleAccesser->getWorkManageModule().setFloat(fallSpeed, 0x11000001);
+            moduleAccesser->getWorkManageModule().onFlag(0x12000003);
         }
         break;
     }
