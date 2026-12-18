@@ -2278,7 +2278,7 @@ config.libs = [
             Object(NonMatching, "mo_fighter/ft_pikmin/ft_pikmin_utility.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/ft_pikmin_status_uniq_process_throw.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/ft_pikmin_status_uniq_process_smash_attack.cpp"),
-            Object(NonMatching, "mo_fighter/ft_pikmin/ft_pikmin_status_uniq_process_special_s.cpp"),
+            Object(Matching, "mo_fighter/ft_pikmin/ft_pikmin_status_uniq_process_special_s.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/ft_pikmin_kinetic_transactor.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/ft_pikmin_status_uniq_process_attack_air.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/ft_pikmin_status_uniq_process_attack_s4.cpp"),

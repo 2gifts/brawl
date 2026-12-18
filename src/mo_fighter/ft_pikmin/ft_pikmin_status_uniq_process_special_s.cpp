@@ -2,9 +2,13 @@
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+// BYTES: this unit owns the weak copies of soArrayVector<Vec2f, 1> and the soArrayVectorCalcInterface RTTI; the macro
+// selects the member order and constructor placement they need (see so/so_array.h).
+#define SO_ARRAY_VECTOR_NATIVE
 #define FT_PIKMIN_ARTICLE_POOLS
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#include <ft/pikmin/ft_pikmin_status_uniq_process_special_s.h>
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/fighter.h>
 #include <ft/pikmin/ft_pikmin.h>
