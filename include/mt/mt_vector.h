@@ -12,7 +12,15 @@ class Vec3f;
 // copy construction then goes through the base's aggregate word copy (lwz/stw), which most units show, while the
 // user assignment below copies the two floats.
 #ifdef MT_VEC2F_PIKMIN_HELPERS
-bool mtIsZero(float value); // defined by the unit that opts in
+// The link maps of ft_pikmin, and two more fighter modules, name this weak helper right after Vec2f::isZero, its caller.
+// BYTES: never_inline keeps the call.
+inline bool mtIsZero(float value) __attribute__((never_inline)) {
+    bool result = false;
+    double magnitude = __fabs(value);
+    value = magnitude;
+    if (value < 0.00001f) result = true;
+    return result;
+}
 #endif
 
 struct Vec2fPlainBase {

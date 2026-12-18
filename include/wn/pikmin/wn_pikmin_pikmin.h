@@ -49,6 +49,9 @@ static_assert(sizeof(wnPikminPikminParamParticular) == 0x74, "Pikmin per-colour 
 
 class wnPikminPikminParamAccesser : public wnExtendParamAccesser<3999, 65, 23999, 11, 0, 0> {
     const soArrayContractibleTable<const wnPikminPikminParamParticular> m_particular; // +0x158
+    // The per-colour entries are read through the array interface (the queries call `at` through the vtable and
+    // do not instantiate the table's own copy early).
+    const soArrayFixed<const wnPikminPikminParamParticular>& getParticular() const { return m_particular; }
 public:
     wnPikminPikminParamAccesser(const wnPikminPikminParam* param, const wnPikminPikminParamParticular* particular);
     virtual ~wnPikminPikminParamAccesser() { }

@@ -331,14 +331,6 @@ void wnPikminPikminKineticTransactor::changeKineticSub1(void* pools, soModuleAcc
     normal->enable();
 }
 
-bool mtIsZero(float value) {
-    bool result = false;
-    double magnitude = __fabs(value);
-    value = magnitude;
-    if (value < 0.00001f) result = true;
-    return result;
-}
-
 void wnPikminPikminKineticTransactor::changeKineticSub2(void* pools, soModuleAccesser* acc) {
     Vec2f current = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
     acc->getKineticModule().unableEnergyAll();

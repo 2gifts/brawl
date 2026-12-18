@@ -1,5 +1,13 @@
+#include <types.h>
+
+// The accesser template is declared before the array templates: the compiler emits the pending members of class
+// templates last-declared-first, and the native unit has the table's destructors before the accesser's
+// getParamIndefinite.
+template <s32 FloatBase, s32 NumFloats, s32 IntBase, s32 NumInts, s32 IndefiniteBase, s32 NumIndefinites>
+class wnExtendParamAccesser;
+
 #define WN_EXTEND_PARAM_ACCESSER_NOINLINE
-#define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
+#define SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
 #define SO_NULLABLE_INLINE_CTOR
 #include <wn/pikmin/wn_pikmin_pikmin.h>
 #include <so/so_module_accesser.h>
@@ -67,85 +75,85 @@ float wnPikminPikminParamAccesser::getParamFloat(soModuleAccesser* acc, s32 id, 
         u32 variation = acc->getWorkManageModule().getInt(Work_Int_Variation);
         switch (id) {
         case 0xFC6:
-            result = m_particular.at(variation).unk4;
+            result = getParticular().at(variation).unk4;
             break;
         case 0xFC7:
-            result = m_particular.at(variation).unk8;
+            result = getParticular().at(variation).unk8;
             break;
         case 0xFC8:
-            result = m_particular.at(variation).unkC;
+            result = getParticular().at(variation).unkC;
             break;
         case 0xFC9:
-            result = m_particular.at(variation).unk10;
+            result = getParticular().at(variation).unk10;
             break;
         case 0xFCA:
-            result = m_particular.at(variation).unk14;
+            result = getParticular().at(variation).unk14;
             break;
         case 0xFCB:
-            result = m_particular.at(variation).unk18;
+            result = getParticular().at(variation).unk18;
             break;
         case 0xFCC:
-            result = m_particular.at(variation).unk1C;
+            result = getParticular().at(variation).unk1C;
             break;
         case 0xFCD:
-            result = m_particular.at(variation).unk20;
+            result = getParticular().at(variation).unk20;
             break;
         case 0xFCE:
-            result = m_particular.at(variation).unk24;
+            result = getParticular().at(variation).unk24;
             break;
         case 0xFCF:
-            result = m_particular.at(variation).unk28;
+            result = getParticular().at(variation).unk28;
             break;
         case 0xFD0:
-            result = m_particular.at(variation).unk2C;
+            result = getParticular().at(variation).unk2C;
             break;
         case 0xFD1:
-            result = m_particular.at(variation).unk30;
+            result = getParticular().at(variation).unk30;
             break;
         case 0xFD2:
-            result = m_particular.at(variation).unk34;
+            result = getParticular().at(variation).unk34;
             break;
         case 0xFD3:
-            result = m_particular.at(variation).unk38;
+            result = getParticular().at(variation).unk38;
             break;
         case 0xFD4:
-            result = m_particular.at(variation).unk3C;
+            result = getParticular().at(variation).unk3C;
             break;
         case 0xFD5:
-            result = m_particular.at(variation).unk40;
+            result = getParticular().at(variation).unk40;
             break;
         case 0xFD6:
-            result = m_particular.at(variation).unk44;
+            result = getParticular().at(variation).unk44;
             break;
         case 0xFD7:
-            result = m_particular.at(variation).unk48;
+            result = getParticular().at(variation).unk48;
             break;
         case 0xFD8:
-            result = m_particular.at(variation).unk50;
+            result = getParticular().at(variation).unk50;
             break;
         case 0xFD9:
-            result = m_particular.at(variation).unk54;
+            result = getParticular().at(variation).unk54;
             break;
         case 0xFDA:
-            result = m_particular.at(variation).unk58;
+            result = getParticular().at(variation).unk58;
             break;
         case 0xFDB:
-            result = m_particular.at(variation).unk5C;
+            result = getParticular().at(variation).unk5C;
             break;
         case 0xFDC:
-            result = m_particular.at(variation).unk60;
+            result = getParticular().at(variation).unk60;
             break;
         case 0xFDD:
-            result = m_particular.at(variation).unk64;
+            result = getParticular().at(variation).unk64;
             break;
         case 0xFDE:
-            result = m_particular.at(variation).unk68;
+            result = getParticular().at(variation).unk68;
             break;
         case 0xFDF:
-            result = m_particular.at(variation).unk6C;
+            result = getParticular().at(variation).unk6C;
             break;
         case 0xFE0:
-            result = m_particular.at(variation).unk70;
+            result = getParticular().at(variation).unk70;
             break;
         default:
             result = 0.0f;
@@ -163,10 +171,10 @@ s32 wnPikminPikminParamAccesser::getParamInt(soModuleAccesser* acc, s32 id, s32 
         u32 variation = acc->getWorkManageModule().getInt(Work_Int_Variation);
         switch (id) {
         case 0x5DC9:
-            result = m_particular.at(variation).unk0;
+            result = getParticular().at(variation).unk0;
             break;
         case 0x5DCA:
-            result = m_particular.at(variation).unk4C;
+            result = getParticular().at(variation).unk4C;
             break;
         default:
             result = 0;

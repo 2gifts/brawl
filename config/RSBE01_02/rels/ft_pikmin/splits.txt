@@ -77,10 +77,12 @@ mo_fighter/ft_pikmin/wn_pikmin_pikmin.cpp:
 mo_fighter/ft_pikmin/wn_pikmin_pikmin_kinetic_transactor.cpp:
 	.text       start:0x0001D6A0 end:0x000227EC
 	.rodata     start:0x00000088 end:0x000000D0
+	.data       start:0x0000A708 end:0x0000A7C8
 
 mo_fighter/ft_pikmin/wn_pikmin_pikmin_param_accesser.cpp:
 	.text       start:0x000227EC end:0x00023140
 	.rodata     start:0x000000D0 end:0x000000D8
+	.data       start:0x0000A7C8 end:0x0000AA80
 
 mo_fighter/ft_pikmin/wn_pikmin_pikmin_switch_decide_module_impl.cpp:
 	.text       start:0x00023140 end:0x00023340
