@@ -695,9 +695,17 @@ public:
 ////////////////////////////////////////
 
 // Parameter customization: the plain module (no per-fighter customization).
+#ifdef WN_PARAM_CUSTOMIZE_BUILDER_PARTIAL
+// BYTES: as a partial specialization its members are instantiated on use, which places the out-of-line module
+// destructors after the inside event builder's teardown (Diddy barrel order).
+template <class M>
+class soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<M> > {
+    M m_paramCustomizeModule;
+#else
 template <>
 class soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<soParamCustomizeModuleImpl> > {
     soParamCustomizeModuleImpl m_paramCustomizeModule;
+#endif
 public:
     soParamCustomizeModuleBuilder(soModuleAccesser*) { }
 #ifdef FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE

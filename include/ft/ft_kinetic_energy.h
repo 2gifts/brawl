@@ -10,10 +10,13 @@
 // classes live in sora_melee.
 
 // Converts animation translation into planar fighter velocity.
+// FT_KINETIC_NORMAL_FAMILY_DTORS_EXTERN (opt-in, an article unit that owns the weak copy of soKineticEnergyNormal's
+// destructor): the energies derived from it are declared without inline destructor bodies. BYTES, link order: a parsed
+// inline destructor of a derived class claims the base destructor's place in the weak-function walk (Diddy barrel).
 class ftKineticEnergyMotion : public soKineticEnergyNormal {
 public:
     ftKineticEnergyMotion(); // sora_melee
-#ifdef FT_KINETIC_MOTION_IMPLEMENTATION
+#if defined(FT_KINETIC_NORMAL_FAMILY_DTORS_EXTERN) || defined(FT_KINETIC_MOTION_IMPLEMENTATION)
     virtual ~ftKineticEnergyMotion();
 #elif defined(FT_MODULE_BUILDER)
     virtual ~ftKineticEnergyMotion() { }
@@ -39,7 +42,7 @@ static_assert(sizeof(ftKineticEnergyMotion) == 0x50, "Motion energy extent");
 class ftKineticEnergyStop : public soKineticEnergyNormal {
 public:
     ftKineticEnergyStop(); // sora_melee
-#ifdef FT_KINETIC_STOP_IMPLEMENTATION
+#if defined(FT_KINETIC_NORMAL_FAMILY_DTORS_EXTERN) || defined(FT_KINETIC_STOP_IMPLEMENTATION)
     virtual ~ftKineticEnergyStop();
 #elif defined(FT_MODULE_BUILDER)
     virtual ~ftKineticEnergyStop() { }
@@ -98,7 +101,7 @@ static_assert(sizeof(ftKineticEnergyGravity) == 0x28, "Gravity energy extent");
 class soKineticEnergyWindNormal : public soKineticEnergyNormal {
 public:
     soKineticEnergyWindNormal();
-#ifdef SO_KINETIC_WIND_IMPLEMENTATION
+#if defined(FT_KINETIC_NORMAL_FAMILY_DTORS_EXTERN) || defined(SO_KINETIC_WIND_IMPLEMENTATION)
     virtual ~soKineticEnergyWindNormal();
 #elif defined(FT_MODULE_BUILDER)
     virtual ~soKineticEnergyWindNormal() { }

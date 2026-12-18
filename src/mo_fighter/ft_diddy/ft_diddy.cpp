@@ -201,7 +201,7 @@ bool ftDiddy::activeArticle1(wnDiddyBarrel* weapon, soModuleAccesser* acc) {
     }
     int founderTaskId = acc->getStageObject().m_taskId;
     weapon->activate(founderTaskId, acc->getResourceModule().getResourceIdAccesser()->getEtcResId(),
-                     acc->getTeamModule().getTeam()->getNo(), &pos, &speed, unk5, lr, rot);
+                     acc->getTeamModule().getTeam()->getNo(), lr, &pos, &speed, rot, unk5);
     return false;
 }
 
