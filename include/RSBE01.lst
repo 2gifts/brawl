@@ -28090,7 +28090,7 @@ CC008000:WGPIPE
 27,1,1935B4:setAngleWallNormal__6ftUtilFP16soModuleAccesserf
 27,1,193768:isBodyUp__6ftUtilFP16soModuleAccesser
 27,1,19397C:adjustWall__6ftUtilFP16soModuleAccesserfffi
-27,1,193C20:adjustCeil__6ftUtilFP16soModuleAccesserbf
+27,1,193C20:adjustCeil__6ftUtilFP16soModuleAccesserfb
 27,1,193E0C:isSlip__6ftUtilFfP16soModuleAccesseri
 27,1,194230:isSlipDamage__6ftUtilFfP16soModuleAccesseri
 27,1,194390:getStickXRate__6ftUtilFP16soModuleAccesserfP5Vec2f

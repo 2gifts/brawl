@@ -195,7 +195,7 @@ void ftStatusUniqProcessPassive::initStatus(soModuleAccesser* moduleAccesser) {
         param._14 = 0;
         param._15 = 0;
         moduleAccesser->getMotionModule().changeMotionRequest(&param);
-        ftUtil::adjustCeil(moduleAccesser, true, moduleAccesser->getPostureModule().getLr());
+        ftUtil::adjustCeil(moduleAccesser, moduleAccesser->getPostureModule().getLr(), true);
         moduleAccesser->getControllerModule().setRumble(0xd, 0, false, -1);
         Vec2f touchNormal(0.0f, 1.0f);
         Vec2f touchPos;
@@ -231,7 +231,7 @@ void ftStatusUniqProcessPassive::initStatus(soModuleAccesser* moduleAccesser) {
         param._14 = 0;
         param._15 = 0;
         moduleAccesser->getMotionModule().changeMotionRequest(&param);
-        ftUtil::adjustCeil(moduleAccesser, true, moduleAccesser->getPostureModule().getLr());
+        ftUtil::adjustCeil(moduleAccesser, moduleAccesser->getPostureModule().getLr(), true);
         break;
     }
     case 0x6a:
