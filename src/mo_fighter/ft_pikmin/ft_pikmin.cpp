@@ -6,6 +6,7 @@
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_TEAM_TYPED_INTERFACE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
+#define SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR // BYTES: the article sound builder teardown at 0x3004 expands the empty generator teardown
 #define FT_PIKMIN_OWNER_INFO_DTOR
 #define MT_VEC2F_FROM_VEC3_CTOR_NOINLINE
 #define MT_VEC2F_SUB_NOINLINE
@@ -1307,19 +1308,6 @@ extern "C" float getSlopeAngleLimit__25soModuleAccesserBuildDataCFv() { return l
 
 void operator delete(void*);
 // TODO: clean up, give variables real names
-namespace jj_3004 {
-extern "C" void* __dt__17soSoundModuleImplFv(void*, short);
-
-extern "C" void* fn_113_3004(void* object, short deleting) {
-    if (object != 0) {
-        __dt__17soSoundModuleImplFv(static_cast<unsigned char*>(object) + 0xC, -1);
-        if (deleting > 0) {
-            operator delete(object);
-        }
-    }
-    return object;
-}
-}
 
 // TODO: clean up, give variables real names
 namespace jj_E4A4 {
