@@ -8,8 +8,10 @@
 #include <math.h>
 
 
-// MATCH-ONLY: keep the pitch vector transient while retaining the native
-// out-of-line construction of the wheel-probe axis and effect arguments.
+// BYTES: the pitch vector is filled by member stores (every other Vec3f of the unit is built by the out-of-line
+// constructor) and its stack slot lies below all locals of execMapCorrection, the place of an inline helper's local.
+// A constructor temporary, a local of the function and a local in a block give other slots or a constructor call.
+// HYPOTHESIS: the helper's name.
 static inline void setBikePitch(soPostureModule& posture, float angle) {
     Vec3f rotation;
     rotation.m_x = -angle;
@@ -25,8 +27,7 @@ void wnWarioBikeStatusUniqProcessUtility::execStatus(soModuleAccesser* a) {
     float speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(-1)).length();
     float phase17 = work.getFloat(0x21000004);
     float phase11 = work.getFloat(0x21000005);
-    // MATCH-ONLY: both paths assign step17 before use; retain the original
-    // zero literal at the start of this translation unit's constant pool.
+    // BYTES: the unread 0.0f that opens the unit's constant pool is this initialiser (both paths assign step17).
     float step17 = 0.0f;
     if (work.isFlag(0x22000004)) {
         step17 = 360.0f * speed /

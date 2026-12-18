@@ -62,6 +62,9 @@ FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 4);
 #include <ft/wario/ft_wario_unk8.h>
 #include <so/kinetic/so_kinetic_energy_null.h>
 
+// The gravity energy's weak teardown is emitted in this unit (its pool lives in the bike builder).
+inline wnKineticEnergyGravity::~wnKineticEnergyGravity() { }
+
 // HYPOTHESIS: shared-header records; see ft_wario_unk8.h. Keep native initialization order.
 static ftWarioUnk8 s_unkTag0(0xff, 0);
 static ftWarioUnk8 s_unkTag1(0xff, 1);
@@ -312,10 +315,3 @@ bool wnWarioBike::notifyEventCollisionAttackCheck(u32 flags) {
     }
     return false;
 }
-
-// Rider events govern release, throws, and the transfer of the bike's speed.
-
-// The gravity energy's weak teardown is emitted here too (its pool lives in the bike builder). BYTES: link order, the
-// class's weak vtable is created where this body is parsed, last in the unit, and so leads the weak virtual functions
-// (it claims the kinetic energy base's friction switches).
-inline wnKineticEnergyGravity::~wnKineticEnergyGravity() { }

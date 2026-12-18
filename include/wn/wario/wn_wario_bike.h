@@ -78,6 +78,8 @@ struct wnWarioBikeModuleAccesserBuildConfig : wnCommonBuildConfig {
 };
 
 // WN_WARIO_BIKE_GENERIC_BUILDER (opt-in, the article unit): the unit instantiates the generic weapon builder template.
+// The explicit specialization below is what ft_wario.cpp (not finished, FT_WARIO_ARTICLE_POOLS) and the status units
+// still read; it goes away when ft_wario.cpp builds its articles from the generic template.
 #ifndef WN_WARIO_BIKE_GENERIC_BUILDER
 template <>
 class wnWeaponBuilder<wnWarioBikeModuleAccesserBuildConfig> : public Weapon {
