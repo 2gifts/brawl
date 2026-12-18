@@ -156,6 +156,9 @@ public:
 #include <wn/wn_kinetic_energy_gravity.h>
 #include <wn/wn_kinetic_transactor.h>
 #include <ft/ft_kinetic_energy.h>
+#ifdef WN_KINETIC_MEDIATOR_LATE // BYTES: link order, the mediator template follows the accesser and builder templates
+#include <wn/wn_kinetic_mediator.h>
+#endif
 
 // sora_melee instance the attack builder calls (declared only).
 #ifndef WN_PIKMIN_ATTACK_PART_ARRAY_3
