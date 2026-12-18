@@ -409,13 +409,14 @@ const void* wnPikminPikmin::getWaitAnimTable() {
     return m_waitAnimTable;
 }
 
+// The simple link events are temporaries in the original (their stack slots come after the named locals); the cast
+// lets one bind to the non-const reference parameter.
 void wnPikminPikmin::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
     Weapon::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
     switch (statusKind) {
     case 0x1E:
     case 0x2C: {
-        wnPikminLinkEvent event(2);
-        m_moduleAccesser->getLinkModule().sendEventParents(1, event);
+        m_moduleAccesser->getLinkModule().sendEventParents(1, static_cast<soLinkEventArgs&>(wnPikminLinkEvent(2)));
         detachConstraint(false);
         return;
     }
@@ -466,8 +467,7 @@ void wnPikminPikmin::notifyEventChangeStatus(int statusKind, int prevStatusKind,
         break;
     }
     case 0x33: {
-        wnPikminLinkEvent event(0x45C);
-        m_moduleAccesser->getLinkModule().sendEventParents(1, event);
+        m_moduleAccesser->getLinkModule().sendEventParents(1, static_cast<soLinkEventArgs&>(wnPikminLinkEvent(0x45C)));
         break;
     }
     case 0x22:
@@ -486,8 +486,7 @@ void wnPikminPikmin::notifyEventChangeStatus(int statusKind, int prevStatusKind,
     switch (prevStatusKind) {
     case 0x21:
         if (statusKind != 0x22) {
-            wnPikminLinkEvent event(0x456);
-            m_moduleAccesser->getLinkModule().sendEventParents(3, event);
+            m_moduleAccesser->getLinkModule().sendEventParents(3, static_cast<soLinkEventArgs&>(wnPikminLinkEvent(0x456)));
         }
         break;
     case 0x22:
@@ -496,8 +495,7 @@ void wnPikminPikmin::notifyEventChangeStatus(int statusKind, int prevStatusKind,
             m_moduleAccesser->getWorkManageModule().offFlag(0x22000001);
             m_moduleAccesser->getWorkManageModule().offFlag(0x22000002);
             m_moduleAccesser->getWorkManageModule().offFlag(0x22000003);
-            wnPikminLinkEvent event(0x455);
-            m_moduleAccesser->getLinkModule().sendEventParents(3, event);
+            m_moduleAccesser->getLinkModule().sendEventParents(3, static_cast<soLinkEventArgs&>(wnPikminLinkEvent(0x455)));
         }
         break;
     case 0x2F:
