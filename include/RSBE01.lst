@@ -78481,7 +78481,7 @@ CC008000:WGPIPE
 110,1,FCA0:__dt__71soLinkModuleBuilder<48soLinkModuleBuildConfigCap<6,16soLinkModuleImpl>>Fv
 110,1,FD0C:__dt__175soDamageModuleBuilder<149wnDamageModuleBuildConfig<19soDamageModuleActor,1,52soSingletonHolder<31wnWarioBikeDamageTransactorImpl>,41soSingletonHolder<20soDamageEffectorNull>>>Fv
 110,1,FD80:__dt__103soCollisionHitModuleBuilder<72soCollisionHitModuleBuildConfig<0,4,1,24soCollisionHitModuleImpl,1023,1>>Fv
-110,1,FE04:__dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,4,1,27soCollisionAttackModuleImpl,1,1,1>>Fv
+110,1,FE04:__dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,4,1,27soCollisionAttackModuleImpl,1,0,1>>Fv
 110,1,FE88:__dt__10soTeamImplFv
 110,1,FEE4:__dt__241soMotionModuleBuilder<215soMotionModuleBuildConfig<22,18soMotionModuleImpl,0,0,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv
 110,1,FF5C:__dt__24soResourceIdAccesserImplFv

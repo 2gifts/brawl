@@ -57,3 +57,11 @@ public:
 #undef WN_WARIO_BIKE_INLINE
 #undef WN_WARIO_BIKE_UNCOPYABLE
 static_assert(sizeof(wnWarioBikeDamageTransactorImpl) == 4, "Class is wrong size!");
+
+// The article builder passes the instance that wn_wario_bike_damage_transactor.cpp defines.
+extern wnWarioBikeDamageTransactorImpl s_warioBikeDamageTransactor;
+template <typename T> class soSingletonHolder;
+template <> class soSingletonHolder<wnWarioBikeDamageTransactorImpl> {
+public:
+    static wnWarioBikeDamageTransactorImpl* getInstance() { return &s_warioBikeDamageTransactor; }
+};

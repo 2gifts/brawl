@@ -95,7 +95,7 @@ struct wnWarioBikeModuleAccesserBuildConfig : wnCommonBuildConfig {
                                       soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> >
         MotionModuleBuildConfig;
     // HYPOTHESIS: the trailing arguments of the attack module configuration.
-    typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 4, 1, soCollisionAttackModuleImpl, 1, true, true>
+    typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 4, 1, soCollisionAttackModuleImpl, 1, false, true>
         CollisionAttackModuleBuildConfig;
     typedef soCollisionHitModuleBuildConfig<soCollision::Category_Fighter, 4, 1, soCollisionHitModuleImpl, 0x3ff, true>
         CollisionHitModuleBuildConfig;
@@ -117,6 +117,8 @@ struct wnWarioBikeModuleAccesserBuildConfig : wnCommonBuildConfig {
     typedef soColorBlendModuleBuildConfig<-1, 0, soColorBlendModuleImpl> ColorBlendModuleBuildConfig;
 };
 
+// WN_WARIO_BIKE_GENERIC_BUILDER (opt-in, the article unit): the unit instantiates the generic weapon builder template.
+#ifndef WN_WARIO_BIKE_GENERIC_BUILDER
 template <>
 class wnWeaponBuilder<wnWarioBikeModuleAccesserBuildConfig> : public Weapon {
 protected:
@@ -139,6 +141,7 @@ public:
         soSingletonHolder<soArticleMediatorNull>::getInstance()->deactivate();
     }
 };
+#endif
 #endif
 
 // Proved prefix only: complete allocation size remains HYPOTHESIS.

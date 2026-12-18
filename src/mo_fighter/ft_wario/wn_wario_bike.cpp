@@ -5,6 +5,10 @@
 // MATCH-ONLY: retain native vector assignment calls.
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define WN_WEAPON_BUILDER
+#define WN_WARIO_BIKE_GENERIC_BUILDER // this unit instantiates the generic weapon builder template
+#define WN_WEAPON_NO_COMMON_ENERGIES // the bike builder holds no common energies (its mediator owns all three)
+#define WN_WEAPON_BUILDER_CTOR_NO_FLAG
+#define WN_DAMAGE_EFFECTOR_NULL_EXTERN
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
@@ -12,6 +16,11 @@
 #define WN_DAMAGE_ACTOR_INTERFACE
 #define FT_REL_LINK_EXTERN
 #include <wn/wn_module_accesser_builder.h>
+// These vectors are built by their sora_melee constructors.
+WN_STATUS_PROC_VECTOR_ARG_CTOR(19);
+FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 4);
+FT_DOL_ARRAY_VECTOR(soCollisionAttackAbsolute, 1);
+FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 4);
 #include <wn/wario/wn_wario_bike_kinetic_transactor.h>
 #include <wn/wario/wn_wario_bike.h>
 #include <so/stop/so_stop_module_impl.h>
