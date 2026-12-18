@@ -1,6 +1,7 @@
-#define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #define MT_VEC3F_LENGTH_SQ_PLAIN
 #include <ft/ft_status_uniq_process_captain_final_target.h>
+// The original defined the gravity energy ahead of soKineticEnergyNormal (type-info order in .data).
+#include <ft/ft_kinetic_energy_gravity.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_kinetic_energy.h>
 #include <mt/mt_prng.h>
