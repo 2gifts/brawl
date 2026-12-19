@@ -23,12 +23,6 @@
 #include <st_famicom/gr_famicom.h>
 #include <st_famicom/gr_famicom_anim.h>
 
-// MATCH-ONLY: a flag byte of a line of a collision joint (the top bit makes it a line without ledge)
-struct famicomLineView {
-    u8 _pad[0x10];
-    u8 m_flags;
-};
-
 grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() {
     m_posWork = NULL;
     m_blink = 0.0f;
@@ -178,20 +172,21 @@ void grFamicomPow::updateColl(float deltaFrame) {
             grCollData::VtxData* vtx = joint->m_vtxDatas;
             if (vtx != NULL) {
                 joint->m_0x49 = 3;
-                famicomLineView* line = reinterpret_cast<famicomLineView*>(joint->getLine(1));
+                grCollisionLine* line = joint->getLine(1);
                 if (line != NULL) {
-                    line->m_flags |= 0x80;
+                    line->m_noAttach = true;
                 }
-                line = reinterpret_cast<famicomLineView*>(joint->getLine(3));
+                line = joint->getLine(3);
                 if (line != NULL) {
-                    line->m_flags |= 0x80;
+                    line->m_noAttach = true;
                 }
-                u16 bottom;
                 for (u16 i = 0; i < 2; i++) {
+                    u16 bottom;
                     Vec3f pos;
                     getNodePosition(&pos, 0, m_nodeColl[i]);
-                    vtx[i].m_pos.m_x = pos.m_x;
-                    vtx[i].m_pos.m_y = pos.m_y;
+                    grCollData::VtxData* top = &vtx[i];
+                    top->m_pos.m_x = pos.m_x;
+                    top->m_pos.m_y = pos.m_y;
                     if (i == 0) {
                         bottom = 3;
                     }
@@ -213,9 +208,9 @@ void grFamicomPow::updateColl(float deltaFrame) {
                         scale = 0.001f;
                         break;
                     }
-                    float eleven = 11.0f;
-                    vtx[bottom].m_pos.m_x = pos.m_x;
-                    vtx[bottom].m_pos.m_y = pos.m_y - (float)((double)eleven * (double)scale);
+                    // The bottom vertex is counted from this top vertex: vertex 3 under vertex 0, vertex 2 under vertex 1.
+                    top[bottom].m_pos.m_x = pos.m_x;
+                    top[bottom].m_pos.m_y = pos.m_y - 11.0f * scale;
                 }
             }
         }
