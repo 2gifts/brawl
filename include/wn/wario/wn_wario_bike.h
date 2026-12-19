@@ -1,45 +1,8 @@
 #pragma once
 #include <wn/wn_weapon_builder.h>
 #include <types.h>
+#include <wn/wario/wn_wario_bike_param.h>
 
-// Proved parameter prefix: accessor10054 indexes fields through offset98.
-// Complete backing allocation extent remains unreconstructed; no sizeof use.
-// Named fields line up (offset, size and use) with the published Wario bike parameter table; the rest await
-// parameter setup/accessor reconstruction. HYPOTHESIS: the names are descriptive, not the original's. Offsets are verified.
-struct wnWarioBikeParam {
-    u8 unk0[0xC];
-    float groundTopSpeed;
-    u8 unk10[0x4];
-    float unk14;
-    float airTopSpeed;
-    u8 unk1C[0x4];
-    float unk20;
-    u8 unk24[0xC];
-    float damageGrowth;
-    float unk34;
-    u8 unk38[0x8];
-    float unk40;
-    float unk44;
-    float unk48;
-    float airRotationSpeed;
-    float landingBounceHeight;
-    float unk54;
-    u8 unk58[0x4];
-    float maxWheelieAngle;
-    float wheelieRotateRate;
-    float unk64;
-    float unk68;
-    float unk6C;
-    int slowFallOffFrames;
-    u8 unk74[0x8];
-    int turnFallChance;
-    int unk80;
-    u8 unk84[0x8];
-    float unk8C;
-    float unk90;
-    float unk94;
-    float unk98;
-};
 
 // RTTI5FB4 and constructor10318 establish the primary Weapon builder base.
 struct wnWarioBikeModuleAccesserBuildConfig;
@@ -53,7 +16,9 @@ public:
 };
 #else
 #include <wn/wn_extend_param_accesser.h>
+
 #include <wn/wn_kinetic_mediator_impl.h>
+#include <wn/wn_kinetic_mediator.h>
 #include <wn/wn_damage_transactor_actor.h>
 #include <so/controller/so_controller_module_link_ref.h>
 #include <wn/wario/wn_wario_bike_kinetic_transactor.h>
@@ -68,16 +33,11 @@ struct wnWarioBikeData {
     const void* m_hitData;           // +0x38, the hit data set
 };
 
-class wnWarioBikeParamAccesser : public wnExtendParamAccesser<3999, 34, 23999, 5, 0, 0> {
-public:
-    explicit wnWarioBikeParamAccesser(const wnWarioBikeParam* param) __attribute__((never_inline));
-    virtual ~wnWarioBikeParamAccesser() { }
-};
 
 typedef soTypeList<wnWarioBikeNormal0Info,
         soTypeList<wnWarioBikeGravityInfo,
         soTypeList<wnWarioBikeNormal2Info, soTypeListNullType> > > wnWarioBikeKineticEnergyTypeList;
-typedef soKineticTransactorInfo<wnWarioBikeKineticTransactor, wnKineticTransactor,
+typedef soKineticTransactorInfo<wnWarioBikeKineticTransactor, wnWarioBikeKineticTransactor,
                                 wnKineticTransactor, soKineticTransactHelper>
     wnWarioBikeKineticTransactorInfo;
 
@@ -95,7 +55,7 @@ struct wnWarioBikeModuleAccesserBuildConfig : wnCommonBuildConfig {
                                       soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> >
         MotionModuleBuildConfig;
     // HYPOTHESIS: the trailing arguments of the attack module configuration.
-    typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 4, 1, soCollisionAttackModuleImpl, 1, true, true>
+    typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 4, 1, soCollisionAttackModuleImpl, 1, false, true>
         CollisionAttackModuleBuildConfig;
     typedef soCollisionHitModuleBuildConfig<soCollision::Category_Fighter, 4, 1, soCollisionHitModuleImpl, 0x3ff, true>
         CollisionHitModuleBuildConfig;
@@ -117,6 +77,10 @@ struct wnWarioBikeModuleAccesserBuildConfig : wnCommonBuildConfig {
     typedef soColorBlendModuleBuildConfig<-1, 0, soColorBlendModuleImpl> ColorBlendModuleBuildConfig;
 };
 
+// WN_WARIO_BIKE_GENERIC_BUILDER (opt-in, the article unit): the unit instantiates the generic weapon builder template.
+// The explicit specialization below is what ft_wario.cpp (not finished, FT_WARIO_ARTICLE_POOLS) and the status units
+// still read; it goes away when ft_wario.cpp builds its articles from the generic template.
+#ifndef WN_WARIO_BIKE_GENERIC_BUILDER
 template <>
 class wnWeaponBuilder<wnWarioBikeModuleAccesserBuildConfig> : public Weapon {
 protected:
@@ -140,6 +104,7 @@ public:
     }
 };
 #endif
+#endif
 
 // Proved prefix only: complete allocation size remains HYPOTHESIS.
 // ConstructorF17C stores the same parameter pointer passed to the accessor at2984.
@@ -148,6 +113,7 @@ class wnWarioBike : public wnWeaponBuilder<wnWarioBikeModuleAccesserBuildConfig>
 public:
 #ifdef WN_WEAPON_BUILDER
     wnWarioBike(s32 articleId, const wnArticleBuildInfo& info, const wnWarioBikeData* data);
+    virtual ~wnWarioBike() { }
 #endif
     void activate(int founderTaskId, int riderTaskId, int resourceId, int team, Vec3f* position, float lr);
     virtual void processUpdate();

@@ -8,8 +8,10 @@
 #include <math.h>
 
 
-// MATCH-ONLY: keep the pitch vector transient while retaining the native
-// out-of-line construction of the wheel-probe axis and effect arguments.
+// BYTES: the pitch vector is filled by member stores (every other Vec3f of the unit is built by the out-of-line
+// constructor) and its stack slot lies below all locals of execMapCorrection, the place of an inline helper's local.
+// A constructor temporary, a local of the function and a local in a block give other slots or a constructor call.
+// HYPOTHESIS: the helper's name.
 static inline void setBikePitch(soPostureModule& posture, float angle) {
     Vec3f rotation;
     rotation.m_x = -angle;
@@ -25,8 +27,7 @@ void wnWarioBikeStatusUniqProcessUtility::execStatus(soModuleAccesser* a) {
     float speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(-1)).length();
     float phase17 = work.getFloat(0x21000004);
     float phase11 = work.getFloat(0x21000005);
-    // MATCH-ONLY: both paths assign step17 before use; retain the original
-    // zero literal at the start of this translation unit's constant pool.
+    // BYTES: the unread 0.0f that opens the unit's constant pool is this initialiser (both paths assign step17).
     float step17 = 0.0f;
     if (work.isFlag(0x22000004)) {
         step17 = 360.0f * speed /
@@ -96,19 +97,10 @@ void wnWarioBikeStatusUniqProcessUtility::execMapCorrection(soModuleAccesser* a)
     node11.rot(&axis, difference, &rotated11);
     Vec3f probe17 = pos + rotated17;
     Vec3f probe11 = pos + rotated11;
-    float projectedRadius;
     float cosine = wnWarioBikeKineticTransactor::ABS((float)cos(0.017453292f * angle));
     if (wnWarioBikeKineticTransactor::ABS(cosine) < 1.1920929e-7f) cosine = 1.0f;
-    soPostureModule& radiusPosture17 = a->getPostureModule();
-    float radius17 = 2.4f * radiusPosture17.getScale();
-    projectedRadius = radius17 / cosine;
-    radius17 = 2.4f * radiusPosture17.getScale();
-    float extent17 = 0.1f + (radius17 + projectedRadius);
-    soPostureModule& radiusPosture11 = a->getPostureModule();
-    float radius11 = 5.5f * radiusPosture11.getScale();
-    projectedRadius = radius11 / cosine;
-    radius11 = 5.5f * radiusPosture11.getScale();
-    float extent11 = 0.1f + (radius11 + projectedRadius);
+    float extent17 = 0.1f + (2.4f * a->getPostureModule().getScale() + 2.4f * a->getPostureModule().getScale() / cosine);
+    float extent11 = 0.1f + (5.5f * a->getPostureModule().getScale() + 5.5f * a->getPostureModule().getScale() / cosine);
     extent17 += wnWarioBikeKineticTransactor::ABS(rotated17.m_y - node17.m_y);
     extent11 += wnWarioBikeKineticTransactor::ABS(rotated11.m_y - node11.m_y);
     Vec3f down(0.0f, -1000.0f, 0.0f);
@@ -152,10 +144,12 @@ void wnWarioBikeStatusUniqProcessUtility::execMapCorrection(soModuleAccesser* a)
     // Flag 2 marks a transition between no support contacts and any support
     // contact. Drive consumes it for the one-time launch check; bits 4-6 below
     // store this frame's two wheel probes and ground touch for the next frame.
-    if (!work.isFlag(0x22000004) && !work.isFlag(0x22000005) && !work.isFlag(0x22000006)) {
-        if (contact17 || contact11 || touch) work.onFlag(0x22000002);
-    } else if (work.isFlag(0x22000004) || work.isFlag(0x22000005) || work.isFlag(0x22000006)) {
-        if (!contact17 && !contact11 && !touch) work.onFlag(0x22000002);
+    if (!work.isFlag(0x22000004) && !work.isFlag(0x22000005) && !work.isFlag(0x22000006) &&
+        (contact17 || contact11 || touch)) {
+        work.onFlag(0x22000002);
+    } else if ((work.isFlag(0x22000004) || work.isFlag(0x22000005) || work.isFlag(0x22000006)) &&
+               !contact17 && !contact11 && !touch) {
+        work.onFlag(0x22000002);
     }
     work.setFlag(contact17, 0x22000004);
     work.setFlag(contact11, 0x22000005);

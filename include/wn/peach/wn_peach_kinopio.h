@@ -51,7 +51,7 @@ class soInstancePoolSub<wnPeachKinopioSporeKineticEnergyPoolInfo, soTypeListNull
 public:
     virtual ~soInstancePoolSub() { }
 private:
-    soInstancePoolSubNull<Info> m_next;
+    soInstancePoolSubNull<Info::Type> m_next;
     Holder m_holder;
 public:
     soInstancePoolSub(soModuleAccesser* acc) : m_holder(acc) { }

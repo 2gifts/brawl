@@ -117,6 +117,9 @@ public:
     }
 #else
     friend Vec2f operator*(const Vec2f& lhs, const float c)
+#ifdef MT_VEC2F_MUL_NOINLINE
+        __attribute__((never_inline)) // BYTES: the unit owns the weak copy and calls it (Wario bike kinetic transactor).
+#endif
 #ifdef MT_VEC2F_MUL_OUT_OF_LINE
         ; // BYTES: the owning unit calls the weak copy another unit of the REL carries.
 #else
@@ -178,6 +181,9 @@ public:
     float length()
 #ifdef MT_VEC2F_LENGTH_CONST
         const
+#endif
+#ifdef MT_VEC2F_LENGTH_NOINLINE
+        __attribute__((never_inline)) // BYTES: the unit owns the weak copy and calls it (Wario bike kinetic transactor).
 #endif
 #ifdef MT_VEC2F_LENGTH_OUT_OF_LINE
         ; // BYTES: the owning unit calls the weak copy another unit of the REL carries.

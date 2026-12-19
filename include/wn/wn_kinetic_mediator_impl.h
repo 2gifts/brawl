@@ -37,7 +37,9 @@ public:
 
 // With WN_KINETIC_GENERIC_IN_FIGHTER_TU the fighter pool templates (ft_builder_kinetic.h) carry these members instead.
 #ifndef WN_KINETIC_GENERIC_IN_FIGHTER_TU
-template <typename Info>
+// The terminator is keyed by the energy class alone, as in the fighter pools (link map: soInstancePoolSubNull_22wnKineticEnergyGravity_):
+// two pools of one energy class share it (the Wario bike's two soKineticEnergyNormal pools keep one copy).
+template <typename Energy>
 class soInstancePoolSubNull {
 public:
     template <typename Helper>
@@ -50,7 +52,7 @@ class soInstancePoolSub {
 public:
     virtual ~soInstancePoolSub() { }
 private:
-    soInstancePoolSubNull<Info> m_next;
+    soInstancePoolSubNull<typename Info::Type> m_next;
     Holder m_holder;
 public:
     soInstancePoolSub(soModuleAccesser* acc) : m_holder(acc) { }
@@ -140,10 +142,7 @@ public:
 #endif
         Parent::template updateEnergy<T>(acc);
     }
-    template <typename Helper> void updateEnergy1(const Helper& helper, soModuleAccesser* acc) {
-        m_sub.forEachHolderModuleAccesser(helper, acc);
-        Parent::updateEnergy1(helper, acc);
-    }
+    // BYTES: link order, declared ahead of updateEnergy1 (per pool level the original emits what this loop needs first).
 #ifdef WN_KINETIC_UPDATE_HELPER
     template <typename Helper> bool forEach(Helper helper, soModuleAccesser* acc) {
         for (int i = 0; i < Info::Count; i++) {
@@ -153,6 +152,10 @@ public:
         return Parent::forEach(helper, acc);
     }
 #endif
+    template <typename Helper> void updateEnergy1(const Helper& helper, soModuleAccesser* acc) {
+        m_sub.forEachHolderModuleAccesser(helper, acc);
+        Parent::updateEnergy1(helper, acc);
+    }
 };
 #endif
 
