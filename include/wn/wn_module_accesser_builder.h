@@ -695,16 +695,6 @@ public:
 ////////////////////////////////////////
 
 // Parameter customization: the plain module (no per-fighter customization).
-#ifdef WN_PARAM_CUSTOMIZE_BUILDER_TEMPLATE
-// BYTES: a template (partial specialization), so its implicit destructor and the module destructors it calls are only
-// generated with the article destructor, not with the constructor.
-template <typename M>
-class soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<M> > {
-    M m_paramCustomizeModule;
-public:
-    soParamCustomizeModuleBuilder(soModuleAccesser*) { }
-};
-#else
 template <>
 class soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<soParamCustomizeModuleImpl> > {
     soParamCustomizeModuleImpl m_paramCustomizeModule;
@@ -717,7 +707,6 @@ public:
     soParamCustomizeModule* getModule() { return &m_paramCustomizeModule; }
 #endif
 };
-#endif
 
 // A motion module without transitions uses the shared null transition module of sora_melee.
 struct soTransitionModuleBuildConfigNull { };
