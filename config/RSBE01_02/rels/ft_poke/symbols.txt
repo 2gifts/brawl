@@ -725,7 +725,7 @@ __dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<1,2,2,0,0,
 __dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<0,1,2,0,0,0,0,0>>Fv = .text:0x000130B0; // type:function size:0x80
 __dt__75soModuleAccesserBuilder<48wnPokeLizardonRockStoneModuleAccesserBuildConfig>Fv = .text:0x00013130; // type:function size:0x180
 __dt__55soGeneralWorkBuilder<31soGeneralWorkBuildConfig<9,7,1>>Fv = .text:0x000132B0; // type:function size:0x60
-__dt__122soStatusModuleBuilder<97wnStatusModuleBuildConfig<2,28soGeneralWorkBuildConfigNull,2,33soTransitionModuleBuildConfigNull>>Fv = .text:0x00013310; // type:function size:0x78
+__dt__134soStatusModuleBuilder<108wnStatusModuleBuildConfigUniqCount<2,28soGeneralWorkBuildConfigNull,2,33soTransitionModuleBuildConfigNull,0>>Fv = .text:0x00013310; // type:function size:0x78
 __dt__86soVisibilityModuleBuilder<57soVisibilityModuleBuildConfig<22soVisibilityModuleImpl,1>>Fv = .text:0x00013388; // type:function size:0x5C
 __dt__191soMotionModuleBuilder<165soMotionModuleBuildConfig<2,18soMotionModuleImpl,0,0,33soTransitionModuleBuildConfigNull,73soMotionAnimObjCacheModuleBuildConfig<0,30soMotionAnimObjCacheModuleNull>>>Fv = .text:0x000133E4; // type:function size:0x6C
 __dt__222soInsideEventManageModuleBuilder<131soInsideEventManageModuleBuildConfig<11,18,0,1,0,0,4,4,1,0,1,0,0,0,0,0,0,7,0,51wnPokeLizardonRockStoneInsideEventManageModuleTypes>,51wnPokeLizardonRockStoneInsideEventManageModuleTypes>Fv = .text:0x00013450; // type:function size:0xCC
@@ -1013,9 +1013,9 @@ __dt__76wnAnimCmdModuleSubBuilder<47wnPokeFushigisouLeafCutterAnimCmdSubBuildCon
 __dt__79soAnimCmdControlUnitBuilder<48soAnimCmdControlUnitBuildConfig<0,1,2,0,0,0,0,1>>Fv = .text:0x00022EA0; // type:function size:0x8C
 __dt__78soModuleAccesserBuilder<51wnPokeFushigisouLeafCutterModuleAccesserBuildConfig>Fv = .text:0x00022F2C; // type:function size:0x180
 __dt__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<10,10,1>>Fv = .text:0x000230AC; // type:function size:0x60
-fn_116_2310C = .text:0x0002310C; // type:function size:0x84
+__dt__122soStatusModuleBuilder<97wnStatusModuleBuildConfig<2,28soGeneralWorkBuildConfigNull,2,33soTransitionModuleBuildConfigNull>>Fv = .text:0x0002310C; // type:function size:0x84
 __dt__123soArraySelectHolder<1,39soArrayVector<P19soStatusUniqProcess,2>,56soSingletonHolder<35soArrayNull<P19soStatusUniqProcess>>>Fv = .text:0x00023190; // type:function size:0x5C
-fn_116_231EC = .text:0x000231EC; // type:function size:0x60
+__dt__39wnPokeFushigisouLeafCutterParamAccesserFv = .text:0x000231EC; // type:function size:0x60
 activate__26wnPokeFushigisouLeafCutterFiiiP5Vec3ffff = .text:0x0002324C; // type:function size:0x2E8
 updateNodeSRT__26wnPokeFushigisouLeafCutterFv = .text:0x00023534; // type:function size:0x1A0
 notifyEventAnimCmd__26wnPokeFushigisouLeafCutterFP9acAnimCmdP16soModuleAccesseri = .text:0x000236D4; // type:function size:0x350

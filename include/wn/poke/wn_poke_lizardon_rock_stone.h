@@ -56,7 +56,17 @@ public:
 #include <wn/wn_effect_module_builder_null_arrays.h>
 
 // HYPOTHESIS: the status module owns no unique process list (it hands in the null array), no work bank and no transitions.
-typedef wnStatusModuleBuildConfig<2, soGeneralWorkBuildConfigNull, 2, soTransitionModuleBuildConfigNull> wnPokeLizardonRockStoneStatusBuildConfig;
+// The original's config also carries the unique process count: the stone's status builder is another instantiation than
+// the leaf cutter's (same kinds, data and transitions, but a two-entry process list), with its own weak destructor.
+template <s32 StatusKinds, typename GeneralWorkConfig, s32 StatusDataCount, typename TransitionConfig, s32 UniqProcCount>
+class wnStatusModuleBuildConfigUniqCount {
+public:
+    enum { StatusKindCap = StatusKinds, DataCount = StatusDataCount, UniqProcCap = UniqProcCount };
+    typedef GeneralWorkConfig GeneralWorkBuildConfig;
+    typedef TransitionConfig TransitionBuildConfig;
+};
+typedef wnStatusModuleBuildConfigUniqCount<2, soGeneralWorkBuildConfigNull, 2, soTransitionModuleBuildConfigNull, 0>
+    wnPokeLizardonRockStoneStatusBuildConfig;
 template <>
 class soStatusModuleBuilder<wnPokeLizardonRockStoneStatusBuildConfig> {
     typedef wnPokeLizardonRockStoneStatusBuildConfig BC;
@@ -75,7 +85,7 @@ public:
         m_uniqProcs(),
         m_changeRequests(-1),
         m_module(acc, &m_statusTable, (soArray<soStatusUniqProcess*>*)soSingletonHolder<soArrayNull<soStatusUniqProcess*> >::getInstance(),
-                 m_generalWorkBuilder.getModule(), m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, 0, 1) { }
+                 m_generalWorkBuilder.getModule(), m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, BC::UniqProcCap, 1) { }
     // The status count handed in is that of the uniq process list, and the null list holds none.
     soStatusModule* getModule() { return &m_module; }
 };
