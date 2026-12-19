@@ -1,3 +1,7 @@
+#define FT_FIGHTER_ANIMCMD_LONG // Fighter::notifyEventAnimCmd(long) and its @72@ thunk fill the StageObject slot (native vtable)
+#define FT_NO_OBSERVER_VTABLE_KEEPER // the original REL defines neither observer vtable
+#define WN_WEAPON_ANIMCMD_LONG // likewise for Weapon (deactivateArticle stays at 0x1F8)
+#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK // the original .data has no soKineticModuleImpl vtable
 #define WN_WEAPON_BUILDER // The fighter owns the complete Mantle article type.
 #define WN_PARAM_CUSTOMIZE_INLINE_DTOR
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
@@ -83,15 +87,13 @@ soArticleMediator::~soArticleMediator() { }
 ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
 #pragma dont_inline off
 
-// HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
-extern "C" {
-extern soStatusUniqProcess lbl_27_bss_80A4;
-extern soStatusUniqProcess lbl_111_bss_184;
-extern soStatusUniqProcess lbl_111_bss_194;
-extern soStatusUniqProcess lbl_111_bss_1C4;
-extern soStatusUniqProcess lbl_111_bss_1B4;
-extern soStatusUniqProcess lbl_111_bss_1A4;
-}
+// The status process instances (the neutral special's in sora_melee, the others in this module's status units),
+// seen here through their common base (the final end process is declared in its header).
+extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessSpecialNSpin;
+extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessSpecialSRush;
+extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessSpecialSEnd;
+extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessFinalHitWait;
+extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessFinalAttackGallery;
 
 ftMetaknightExtendParamAccesser g_ftMetaknightExtendParamAccesser;
 
@@ -109,12 +111,12 @@ ftMetaknight::ftMetaknight(s32 entryId,
     m_data(g_ftCommonDataAccesser.getData(Fighter_MetaKnight)) {
     // Register the status processes in action order.
     soStatusUniqProcess* processes[16] = {0};
-    processes[5] = &lbl_27_bss_80A4;
-    processes[7] = &lbl_111_bss_184;
-    processes[8] = &lbl_111_bss_194;
-    processes[13] = &lbl_111_bss_1C4;
-    processes[14] = &lbl_111_bss_1B4;
-    processes[15] = &lbl_111_bss_1A4;
+    processes[5] = &g_ftMetaknightStatusUniqProcessSpecialNSpin;
+    processes[7] = &g_ftMetaknightStatusUniqProcessSpecialSRush;
+    processes[8] = &g_ftMetaknightStatusUniqProcessSpecialSEnd;
+    processes[13] = &g_ftMetaknightStatusUniqProcessFinalHitWait;
+    processes[14] = &g_ftMetaknightStatusUniqProcessFinalEnd;
+    processes[15] = &g_ftMetaknightStatusUniqProcessFinalAttackGallery;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 16);
 }
 

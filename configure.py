@@ -2178,7 +2178,10 @@ config.libs = [
             Object(NonMatching, "mo_fighter/ft_metaknight/ft_metaknight_status_uniq_process_final_attack_gallery.cpp"),
             Object(Matching, "mo_fighter/ft_metaknight/ft_metaknight_status_uniq_process_final_end.cpp"),
             Object(Matching, "mo_fighter/ft_metaknight/ft_metaknight_status_uniq_process_final_hit_wait.cpp"),
-            Object(NonMatching, "mo_fighter/ft_metaknight/ft_metaknight.cpp"),
+            # Links with -DFT_REL_LINK_EXTERN (0 unresolved symbols once sora_melee names __ct__36soArrayVector<PC13acAnimCmdConv,290>
+            # with its Fl signature) and the linked function set equals the native one but for 3 functions, but MWCC emits the
+            # functions in a different order (200 of 451 in native order: the explicit builder instantiations come first).
+            Object(NonMatching, "mo_fighter/ft_metaknight/ft_metaknight.cpp", extra_cflags=["-DFT_REL_LINK_EXTERN"]),
         ],
     },
     {
