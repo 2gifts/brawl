@@ -312,7 +312,7 @@ void wnPikminPikminTroopsManager::onStatusFlag(wnPikminPikmin* pikmin, u32 flag)
     pikmin->onStatusFlag(flag);
 }
 
-void wnPikminPikminTroopsManager::setStatusFloat(wnPikminPikmin* pikmin, u32 index, float value) {
+void wnPikminPikminTroopsManager::setStatusFloat(wnPikminPikmin* pikmin, float value, u32 index) {
     pikmin->setStatusFloat(value, index);
 }
 

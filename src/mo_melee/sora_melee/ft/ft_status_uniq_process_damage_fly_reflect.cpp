@@ -162,7 +162,7 @@ void ftStatusUniqProcessDamageFlyReflect::initNormalDamage(soModuleAccesser* mod
         param._14 = 0;
         param._15 = 0;
         moduleAccesser->getMotionModule().changeMotionRequest(&param);
-        ftUtil::adjustCeil(moduleAccesser, speed.m_x < 0.0f ? -1.0f : 1.0f, false);
+        ftUtil::adjustCeil(moduleAccesser, false, speed.m_x < 0.0f ? -1.0f : 1.0f);
         float cooldown = soValueAccesser::getConstantFloat(moduleAccesser, 0xcd6, 0);
         moduleAccesser->getWorkManageModule().setFloat(cooldown, 0x21000008);
         moduleAccesser->getWorkManageModule().setInt(3, 0x20000001);

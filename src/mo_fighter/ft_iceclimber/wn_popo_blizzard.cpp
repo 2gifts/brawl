@@ -29,15 +29,8 @@ wnPopoBlizzard::wnPopoBlizzard(s32 articleId, const wnArticleBuildInfo& info, co
     Weapon::deactivate(false);
 }
 
-// HYPOTHESIS: original inline helper. Gives the energy a vertical acceleration only.
-static inline void setFallAccel(wnKineticEnergyNormal* energy, float accel) {
-    Vec2f accelVec;
-    accelVec.m_x = 0.0f;
-    accelVec.m_y = accel;
-    energy->m_accel = accelVec;
-}
-
 void wnPopoBlizzard::activate(int founderTaskId, int team, const Vec3f* position, float lr) {
+    Vec2f accelVec;
     wnActivateDesc desc;
     desc.founderTaskId = founderTaskId;
     desc.resourceId = 0xFFFF;
@@ -74,7 +67,10 @@ void wnPopoBlizzard::activate(int founderTaskId, int team, const Vec3f* position
     wnKineticEnergyNormal* energy = dynamic_cast<wnKineticEnergyNormal*>(m_moduleAccesser->getKineticModule().getEnergy(0));
     if (energy != NULL) {
         float minAngle = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA2, 0);
-        float angle = minAngle + randf() * (soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA3, 0) - minAngle);
+        float maxAngle = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA3, 0);
+        float angle;
+        float range = maxAngle - minAngle;
+        angle = minAngle + randf() * range;
         float side = lr < 0.0f ? -1 : 1;
         angle = angle * side;
         angle = 0.017453292f * angle - 1.5707964f;
@@ -85,12 +81,14 @@ void wnPopoBlizzard::activate(int founderTaskId, int team, const Vec3f* position
             angle -= 6.2831855f;
         }
         float speed = soValueAccesser::getConstantFloat(m_moduleAccesser, 4000, 0);
-        soModuleAccesser* accesser = getModuleAccesser();
-        float sine = sinf(angle);
-        float cosine = cosf(angle);
+        soModuleAccesser* accesser = m_moduleAccesser;
+        float sine = sin(angle);
+        float cosine = cos(angle);
         energy->resetEnergy(0, Vec2f(speed * cosine, speed * sine), Vec3f(0.0f, 0.0f, 0.0f), accesser);
         float accel = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xFA1, 0);
-        setFallAccel(energy, accel);
+        accelVec.m_x = 0.0f;
+        accelVec.m_y = accel;
+        energy->m_accel = accelVec;
         energy->enable();
     }
 }

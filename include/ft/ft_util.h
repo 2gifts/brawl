@@ -83,7 +83,7 @@ public:
 
     // Ceiling correction restores the supplied facing before adjusting contact.
     // HYPOTHESIS: formal bool/float order is inferred from callers; their register classes are verified.
-    static void adjustCeil(soModuleAccesser*, float, bool);
+    static void adjustCeil(soModuleAccesser*, bool, float);
 
     // Rotates the model node 0x12E around the X axis.
     static void setXAngle(soModuleAccesser* acc, float angle);

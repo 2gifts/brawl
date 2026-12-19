@@ -34,11 +34,6 @@ void ftPikminStatusUniqProcessSpecialS::initStatus(soModuleAccesser* moduleAcces
 
 void ftPikminStatusUniqProcessSpecialS::execStatus(soModuleAccesser*) { }
 
-// HYPOTHESIS: original inline helper. Moves the held Pikmin (the first of the hold line) to a spot.
-static inline void syncHoldPikminPos(wnPikminPikminTroopsManager* troops, Vec2f* pos) {
-    troops->syncPos(troops->getHoldPikminTop(), pos);
-}
-
 void ftPikminStatusUniqProcessSpecialS::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000010) == true) {
         moduleAccesser->getWorkManageModule().offFlag(0x22000010);
@@ -61,7 +56,7 @@ void ftPikminStatusUniqProcessSpecialS::execFixPos(soModuleAccesser* moduleAcces
                     slope = atan2f(normal.m_x, normal.m_y);
                     if (slope != 0.0f) {
                         troops = m_troops;
-                        troops->setStatusFloat(troops->getHoldPikminTop(), 0x21000000, slope);
+                        troops->setStatusFloat(troops->getHoldPikminTop(), slope, 0x21000000);
                     }
                 }
             }
@@ -77,7 +72,9 @@ void ftPikminStatusUniqProcessSpecialS::execFixPos(soModuleAccesser* moduleAcces
             float scale = moduleAccesser->getPostureModule().getScale();
             offset.m_x *= scale;
             offset.m_y *= scale;
-            syncHoldPikminPos(m_troops, &(nodePos + offset));
+            Vec2f spot = nodePos + offset;
+            troops = m_troops;
+            troops->syncPos(troops->getHoldPikminTop(), &spot);
             m_troops->getHoldPikminTop()->changeStatus(0x15);
             troops = m_troops;
             troops->updateNodeSRT(troops->getHoldPikminTop());

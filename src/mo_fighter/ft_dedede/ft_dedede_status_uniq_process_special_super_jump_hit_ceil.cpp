@@ -31,7 +31,7 @@ void ftDededeStatusUniqProcessSpecialSuperJumpHitCeil::initStatus(soModuleAccess
     change._14 = 0;
     change._15 = 0;
     moduleAccesser->getMotionModule().changeMotionRequest(&change);
-    ftUtil::adjustCeil(moduleAccesser, moduleAccesser->getPostureModule().getLr(), true);
+    ftUtil::adjustCeil(moduleAccesser, true, moduleAccesser->getPostureModule().getLr());
     setTurnTransN(moduleAccesser);
     moduleAccesser->getKineticModule().getEnergy(0)->disable();
 }
