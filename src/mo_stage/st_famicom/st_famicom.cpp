@@ -467,22 +467,23 @@ void stFamicom::updateBall(float deltaFrame) {
             if (m_ballTimer > 0.0f) {
                 break;
             }
-            u32 index;
+            u8 index;
+            u32 count;
             bool found = false;
-            for (index = 0; index < 4; index++) {
+            for (index = 0, count = 4; index < count; index++) {
                 if (m_landingStock[index] > data->unk5C) {
                     found = true;
                     break;
                 }
             }
             if (found == false) {
-                for (index = 0; index < 4; index++) {
+                for (index = 0, count = 4; index < count; index++) {
                     if (m_landingWork[index] > m_ballWait) {
                         break;
                     }
                 }
             }
-            if (index == 4) {
+            if (index == count) {
                 break;
             }
             switch (index) {
@@ -522,9 +523,8 @@ void stFamicom::updateBall(float deltaFrame) {
         }
         case 2:
             if (m_ballKind == 0xD && m_ballKindPrev == 0xD) {
-                float random = randf();
+                m_ballWait = data->unk50 + (data->unk54 - data->unk50) * randf();
                 m_ballState = 1;
-                m_ballWait = data->unk50 + (data->unk54 - data->unk50) * random;
             }
             break;
         }
