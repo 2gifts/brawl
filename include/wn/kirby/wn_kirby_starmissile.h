@@ -69,9 +69,8 @@ public:
     virtual void onDeactivate() { }
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
-    // MATCH-ONLY: the status process was its own original object (wn_kirby_starmissile_status_uniq_process.o) and calls
-    // this out of line.
-    const wnKirbyStarmissileData* getData() __attribute__((never_inline));
+    // Defined in the article unit; the status process unit calls it out of line.
+    const wnKirbyStarmissileData* getData();
     // HYPOTHESIS: parameter names beyond the position, facing and mode. Mode 0 flies straight, mode 1 along an angle, mode 2 is
     // the stationary star.
     void activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, float unk, int unk2, int mode);

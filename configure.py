@@ -2017,7 +2017,7 @@ config.libs = [
             Object(NonMatching, "mo_fighter/ft_kirby/wn_kirby_starmissile.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_starmissile_status_uniq_process.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_stone.cpp"),
-            Object(NonMatching, "mo_fighter/ft_kirby/wn_kirby_nabe.cpp"),
+            Object(Matching, "mo_fighter/ft_kirby/wn_kirby_nabe.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_nabe_status_uniq_process.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/wn_kirby_cook_hat.cpp"),
             Object(Matching, "mo_fighter/ft_kirby/ft_kirby_status_uniq_process_final_cutter.cpp"),
