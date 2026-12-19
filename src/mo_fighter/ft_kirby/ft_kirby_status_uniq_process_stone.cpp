@@ -209,7 +209,7 @@ void ftKirbyStatusUniqProcessStoneStart::exitStatus(soModuleAccesser* moduleAcce
 void set_visibility(soModuleAccesser* moduleAccesser, u8 stoneVisible) {
     soVisibilityModule& visibility = moduleAccesser->getVisibilityModule();
     soGenerateArticleManageModule& article = moduleAccesser->getGenerateArticleManageModule();
-    u8 kirbyVisible = !stoneVisible;
+    bool kirbyVisible = !stoneVisible;
     if (article.isExist(3)) {
         article.setVisibilityWhole(3, stoneVisible, 0);
     }
