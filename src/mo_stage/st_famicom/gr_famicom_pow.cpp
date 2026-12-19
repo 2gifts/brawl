@@ -1,4 +1,3 @@
-#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -24,14 +23,11 @@
 #include <st_famicom/gr_famicom.h>
 #include <st_famicom/gr_famicom_anim.h>
 
-grFamicomPow* grFamicomPow::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grFamicomPow* ground = new (Heaps::StageInstance) grFamicomPow(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
-}
+// MATCH-ONLY: a flag byte of a line of a collision joint (the top bit makes it a line without ledge)
+struct famicomLineView {
+    u8 _pad[0x10];
+    u8 m_flags;
+};
 
 grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() {
     m_posWork = NULL;
@@ -57,13 +53,22 @@ grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() 
     callback->m_nodeCallbackDatas[0].m_flags |= 4;
 }
 
+grFamicomPow* grFamicomPow::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grFamicomPow* ground = new (Heaps::StageInstance) grFamicomPow(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grFamicomPow::~grFamicomPow() {
     if (m_hitData != NULL) {
-        delete m_hitData;
+        delete[] reinterpret_cast<u8*>(m_hitData); // BYTES: raw storage (no array cookie), see setHit
     }
     m_hitData = NULL;
     if (m_hitSimple != NULL) {
-        delete m_hitSimple;
+        delete[] reinterpret_cast<u8*>(m_hitSimple);
     }
     m_hitSimple = NULL;
     if (m_hitSet != NULL) {
@@ -173,21 +178,20 @@ void grFamicomPow::updateColl(float deltaFrame) {
             grCollData::VtxData* vtx = joint->m_vtxDatas;
             if (vtx != NULL) {
                 joint->m_0x49 = 3;
-                grCollisionLine* line = joint->getLine(1);
+                famicomLineView* line = reinterpret_cast<famicomLineView*>(joint->getLine(1));
                 if (line != NULL) {
-                    line->m_noAttach = true;
+                    line->m_flags |= 0x80;
                 }
-                line = joint->getLine(3);
+                line = reinterpret_cast<famicomLineView*>(joint->getLine(3));
                 if (line != NULL) {
-                    line->m_noAttach = true;
+                    line->m_flags |= 0x80;
                 }
+                u16 bottom;
                 for (u16 i = 0; i < 2; i++) {
-                    u16 bottom;
                     Vec3f pos;
                     getNodePosition(&pos, 0, m_nodeColl[i]);
-                    grCollData::VtxData* top = &vtx[i];
-                    top->m_pos.m_x = pos.m_x;
-                    top->m_pos.m_y = pos.m_y;
+                    vtx[i].m_pos.m_x = pos.m_x;
+                    vtx[i].m_pos.m_y = pos.m_y;
                     if (i == 0) {
                         bottom = 3;
                     }
@@ -209,9 +213,9 @@ void grFamicomPow::updateColl(float deltaFrame) {
                         scale = 0.001f;
                         break;
                     }
-                    // The bottom vertex is counted from this top vertex: vertex 3 under vertex 0, vertex 2 under vertex 1.
-                    top[bottom].m_pos.m_x = pos.m_x;
-                    top[bottom].m_pos.m_y = pos.m_y - 11.0f * scale;
+                    float eleven = 11.0f;
+                    vtx[bottom].m_pos.m_x = pos.m_x;
+                    vtx[bottom].m_pos.m_y = pos.m_y - (float)((double)eleven * (double)scale);
                 }
             }
         }
@@ -267,8 +271,10 @@ void grFamicomPow::updateCallBack(float deltaFrame) {
 
 // The hit object of the block: a hit module with one hit sphere (size 6) and a damage module that reports the hits to onDamage.
 void grFamicomPow::setHit() {
-    m_hitData = new (Heaps::StageInstance) soCollisionHitData;
-    m_hitSimple = new (Heaps::StageInstance) soCollisionHitData::Simple;
+    // BYTES: raw storage (no element construction, no array cookie). grEarthPelletFlower and grGWChefEtc
+    // array-construct the same types, so this unit's original allocated untyped bytes.
+    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData)]);
+    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple)]);
     m_hitSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
     m_data = new (Heaps::StageInstance) ykData;
