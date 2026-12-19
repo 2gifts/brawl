@@ -2030,7 +2030,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_kirby/ft_kirby_status_uniq_process_special_n_drink.cpp"),
             Object(NonMatching, "mo_fighter/ft_kirby/ft_kirby_status_uniq_process_final.cpp"),
             Object(NonMatching, "mo_fighter/ft_kirby/ft_kirby.cpp"),
-            Object(NonMatching, "mo_fighter/ft_kirby/ft_kirby_status_uniq_process_stone.cpp"),
+            Object(Matching, "mo_fighter/ft_kirby/ft_kirby_status_uniq_process_stone.cpp"),
             Object(NonMatching, "mo_fighter/ft_kirby/ft_kirby_copy_ability_module.cpp"),
         ],
     },

@@ -107,6 +107,14 @@ void ftKirbySpecialLw_CheckNextNormal(soModuleAccesser* moduleAccesser);
 void ftKirbySpecialLw_ClearNormalBuffer(soModuleAccesser* moduleAccesser);
 void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser);
 
+// The lazy singleton getter: each REL that keeps collision log groups carries its own weak copy.
+inline soCollisionManager* soCollisionManager::getInstance() {
+    if (::g_soCollisionManager == NULL) {
+        ::g_soCollisionManager = new (Heaps::System) soCollisionManager;
+    }
+    return ::g_soCollisionManager;
+}
+
 // The stone's attack gets its own collision log group (work int 0x20000005).
 void ftKirbyStatusUniqProcessStoneStart::initStatus(soModuleAccesser* moduleAccesser) {
     dynamic_cast<ftKirby&>(moduleAccesser->getStageObject()).decisionStoneMetamorphosis();
@@ -450,6 +458,10 @@ void ftKirbySpecialLw_ClearNormalBuffer(soModuleAccesser* moduleAccesser) {
 }
 
 // Logs this frame's normal and averages the log; every time the logged slope changes sides (or flattens) the slide slows.
+// MSL's float fabs shape (double fabs, then the float result): the fabs stays in a scratch register.
+static inline double fabsDouble(double x) { return __fabs(x); }
+static inline float fabsFloat(float x) { return fabsDouble(x); }
+
 void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
     int i;
     ftKirbyWorkStone* stone = getWorkStone(moduleAccesser);
@@ -457,7 +469,10 @@ void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
         memcpy(&stone->m_log[i], &stone->m_log[i - 1], sizeof(ftKirbyStoneNormal));
         memcpy(&stone->m_average[i], &stone->m_average[i - 1], sizeof(ftKirbyStoneNormal));
     }
-    stone->m_log[0] = stone->m_current;
+    // BYTES: the normal is copied as words (an aggregate copy), the angle as a float; this unit's Vec3f has the float
+    // operator= (out-of-line __as__5Vec3f calls in CheckNextNormal and execFixPos), so it cannot be an assignment.
+    __memcpy(&stone->m_log[0].m_normal, &stone->m_current.m_normal, sizeof(Vec3f));
+    stone->m_log[0].m_angle = stone->m_current.m_angle;
     stone->m_average[0].m_normal.m_x = 0.0f;
     stone->m_average[0].m_normal.m_y = 0.0f;
     stone->m_average[0].m_normal.m_z = 0.0f;
@@ -470,10 +485,10 @@ void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
     stone->m_average[0].m_angle *= 0.25f;
     stone->m_slideRate = 1.0f;
     for (i = 3; i > 0; i--) {
-        float a = fabs(stone->m_log[i].m_angle);
+        float a = fabsFloat(stone->m_log[i].m_angle);
         if (a > soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
             for (int j = i; j >= 0; j--) {
-                float b = fabs(stone->m_log[j].m_angle);
+                float b = fabsFloat(stone->m_log[j].m_angle);
                 if (b <= soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
                     stone->m_slideRate = 0.9f;
                     i = j = -1;
@@ -500,25 +515,3 @@ void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
 ftKirbyStatusUniqProcessStoneStart g_ftKirbyStatusUniqProcessStoneStart;
 ftKirbyStatusUniqProcessStoneStone g_ftKirbyStatusUniqProcessStoneStone;
 ftKirbyStatusUniqProcessStoneEnd g_ftKirbyStatusUniqProcessStoneEnd;
-
-#include <sr/sr_common.h>
-// TODO: clean up, give variables real names
-namespace jj_14454 {
-
-extern "C" {
-extern void* g_soCollisionManager;
-void* __ct__18soCollisionManagerFv(void* manager);
-
-void* getInstance__18soCollisionManagerFv() {
-    if (!g_soCollisionManager) {
-        void* manager = operator new(0x1508, Heaps::System);
-        if (manager) {
-            manager = __ct__18soCollisionManagerFv(manager);
-        }
-        g_soCollisionManager = manager;
-    }
-    return g_soCollisionManager;
-}
-}
-}
-
