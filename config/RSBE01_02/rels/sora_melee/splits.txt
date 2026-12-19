@@ -13889,7 +13889,7 @@ mo_melee/sora_melee/ft/ft_captain_status_uniq_process_falcon_punch.cpp:
 mo_melee/sora_melee/ft/ft_ness_transactor.cpp:
 	.text       start:0x003295D8 end:0x0032996C
 	.rodata     start:0x000075D8 end:0x000075E0
-	.data       start:0x00088050 end:0x000880C8
+	.data       start:0x00087EE0 end:0x000880C8
 
 mo_melee/sora_melee/ft/ft_ness_kinetic_transactor.cpp:
 	.text       start:0x0032996C end:0x0032A1EC
