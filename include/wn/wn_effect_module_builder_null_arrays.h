@@ -2,7 +2,8 @@
 
 #include <wn/wn_weapon_builder.h>
 
-// An effect module with no continual or screen arrays of its own (the null singletons are handed in).
+// An effect module with no continual or screen arrays of its own (the null singletons are handed in). The native .bss has
+// the three singleton records last fetched first (soGetArrayNull instantiates them after the constructor, last first).
 // HYPOTHESIS: source spelling of the selection; the only member left is the word list.
 template <typename T>
 class soEffectModuleBuilder<wnEffectModuleBuildConfig<0, 0, 0, 1, -1, T> > {
@@ -13,8 +14,7 @@ public:
     soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
                           soEventObserverRegistrationDesc* regDesc) :
         m_u32s(1, 0, 0),
-        m_effectModule(acc, soSingletonHolder<soArrayNull<soEffectContinual> >::getInstance(), nodeData, &m_u32s,
-                       soSingletonHolder<soArrayNull<soEffectTime> >::getInstance(), emitData, regDesc, commonData, -1,
-                       screenData, soSingletonHolder<soArrayNull<efScreenHandle> >::getInstance()) { }
+        m_effectModule(acc, soGetArrayNull<soEffectContinual>(), nodeData, &m_u32s, soGetArrayNull<soEffectTime>(), emitData,
+                       regDesc, commonData, -1, screenData, soGetArrayNull<efScreenHandle>()) { }
     T* getModule() { return &m_effectModule; }
 };
