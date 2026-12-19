@@ -40,6 +40,16 @@ struct grCrayonSetView {
     u32 m_size;
 };
 
+// HYPOTHESIS: two static objects of the original (the constants {0xFF, 0} and {0xFF, 1}; nothing refers to them in this
+// file, they only make the static initializer of the file).
+struct grCrayonYakumonoHMarker {
+    int m_a;
+    int m_b;
+    grCrayonYakumonoHMarker(int a, int b) : m_a(a), m_b(b) { }
+};
+static grCrayonYakumonoHMarker sMarkerA(0xFF, 0);
+static grCrayonYakumonoHMarker sMarkerB(0xFF, 1);
+
 // The angles (degrees) that a shy guy of the falling group can turn to (0, 45, -45, 90 or -90).
 static s32 sHeihoAngle[16] = { 0, 0, 0, 0, 0, 0, 45, 45, 45, -45, -45, -45, 90, 90, -90, -90 };
 
@@ -77,15 +87,6 @@ static grCrayonSetView sHitSet = { &sHitSimple, 1 };
 // How many frames the turn of a shy guy takes.
 static float sTurnFrames = 15.0f;
 
-// HYPOTHESIS: two static objects of the original (the constants {0xFF, 0} and {0xFF, 1}; nothing refers to them in this
-// file, they only make the static initializer of the file).
-struct grCrayonYakumonoHMarker {
-    int m_a;
-    int m_b;
-    grCrayonYakumonoHMarker(int a, int b) : m_a(a), m_b(b) { }
-};
-static grCrayonYakumonoHMarker sMarkerA(0xFF, 0);
-static grCrayonYakumonoHMarker sMarkerB(0xFF, 1);
 
 static inline float grCrayonHeihoWaitFrames() { return randf() * 150.0f + 30.0f; }
 grCrayonYakumonoH* grCrayonYakumonoH::create(int mdlIndex, const char* taskName) {
