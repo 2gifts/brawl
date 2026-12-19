@@ -354,12 +354,14 @@ public:
 };
 static_assert(sizeof(grFzeroCar) == 0x184, "grFzeroCar layout");
 
+// MSL's float fabs shape: a double abs inlined through a float one.
+static inline double fzeroFabsDouble(double x) { return __fabs(x); }
+static inline float fzeroFabsFloat(float x) { return fzeroFabsDouble(x); }
+
 // HYPOTHESIS: an inline helper of the original (a tolerance test used by both the stage and its cars).
 static inline bool fzeroIsNearZero(float value) {
     bool result = false;
-    double d = fabs(value);
-    float a = d;
-    if (a < 1e-5f) {
+    if (fzeroFabsFloat(value) < 1e-5f) {
         result = true;
     }
     return result;
