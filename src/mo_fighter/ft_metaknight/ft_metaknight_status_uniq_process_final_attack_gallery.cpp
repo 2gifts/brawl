@@ -12,10 +12,6 @@
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
 
-// TODO(link): every function is exact and the unit's .data/.bss/.rodata carves are in place; only the .rodata differs:
-// the original's pool has a fourth word (0x00000001, 1.4e-45f, the pool of a weak function the linker dropped) after
-// 1.0f, 360.0f and 0.0f that our object does not emit (testlink wave 9: every other section and all relocations same).
-
 class ftMetaknightStatusUniqProcessFinalAttackGallery : public soStatusUniqProcess {
 public:
     virtual ~ftMetaknightStatusUniqProcessFinalAttackGallery() { }
@@ -108,7 +104,10 @@ void ftMetaknightStatusUniqProcessFinalAttackGallery::attackGallery(Fighter* tar
         }
     }
     if (canHit == true) {
-        int hitTarget = ftExternalValueAccesser::getHitTarget(target, 1);
+        // The kind is a const local: MWCC folds it to an immediate but still emits the object at the end of the unit's
+        // .rodata, which is the int 1 there that no code reads.
+        const int hitTargetKind = 1;
+        int hitTarget = ftExternalValueAccesser::getHitTarget(target, hitTargetKind);
         moduleAccesser->getCollisionAttackModule().hitAbsolute(index, &moduleAccesser->getPostureModule().getPos(), target->m_taskId, 0, hitTarget);
     }
     Vec3f prevPos = soExternalValueAccesser::getPrevRoughPos(target);
