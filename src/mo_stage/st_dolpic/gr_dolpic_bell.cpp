@@ -21,6 +21,8 @@ grDolpicBellScnObjCallBack::grDolpicBellScnObjCallBack() {
     m_rot.m_z = 0.0f;
 }
 
+grDolpicBellScnObjCallBack::~grDolpicBellScnObjCallBack() { }
+
 void grDolpicBellScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object) {
     ScnObj_EnableCallbackTiming(object, 1);
     ScnObj_EnableCallbackExecOp(object, 2);

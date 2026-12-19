@@ -118,7 +118,7 @@ public:
     Vec3f m_pos; // 0x10 position
 
     grDolpicBellScnObjCallBack();
-    virtual ~grDolpicBellScnObjCallBack() { }
+    virtual ~grDolpicBellScnObjCallBack();
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info);
     virtual void SetCallBackCondition(nw4r::g3d::ScnObj* object);
     virtual void setPos(float x, float y, float z) {
@@ -157,7 +157,7 @@ public:
     Vec3f m_pos; // 0x10
 
     grDolpicShineScnObjCallBack();
-    virtual ~grDolpicShineScnObjCallBack() { }
+    virtual ~grDolpicShineScnObjCallBack();
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info);
     virtual void SetCallBackCondition(nw4r::g3d::ScnObj* object);
     virtual void setPos(float x, float y, float z) {

@@ -20,6 +20,8 @@ grDolpicShineScnObjCallBack::grDolpicShineScnObjCallBack() {
     m_rot.m_z = 0.0f;
 }
 
+grDolpicShineScnObjCallBack::~grDolpicShineScnObjCallBack() { }
+
 void grDolpicShineScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object) {
     ScnObj_EnableCallbackTiming(object, 1);
     ScnObj_EnableCallbackExecOp(object, 2);
