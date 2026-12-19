@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -9,7 +9,7 @@ class wnPokeLizardonBreath;
 
 // Lizardon's per-fighter helper (the code is in sora_melee): starts the flame breath and keeps its two flame gauges
 // (work floats 0x11000017 and 0x11000016) topped up while the breath is not in use.
-class ftPokeLizardonTransactor : public ftTransactor {
+class ftPokeLizardonTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftPokeLizardonTransactor();
     virtual ~ftPokeLizardonTransactor();

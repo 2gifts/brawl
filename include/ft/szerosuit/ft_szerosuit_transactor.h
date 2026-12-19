@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -10,7 +10,7 @@ class wnSZerosuitParalyzerBullet;
 
 // Zero Suit Samus's per-fighter helper as sora_melee defines it (the fighter unit keeps its own view in
 // ft/szerosuit/ft_szerosuit.h): the paralyzer and its bullet, and the whip simple article of Kirby's copy.
-class ftSZerosuitTransactor : public ftTransactor {
+class ftSZerosuitTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftSZerosuitTransactor();
     virtual ~ftSZerosuitTransactor();

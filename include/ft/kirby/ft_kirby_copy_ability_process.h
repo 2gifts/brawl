@@ -27,7 +27,7 @@ public:
     virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) { } // slot 8
     virtual bool notifyEventCollisionShieldCheck(soModuleAccesser* moduleAccesser) { return false; } // slot 9
     virtual void notifyEventCollisionSearch(soCollisionLog* log, soModuleAccesser* moduleAccesser) { }
-    virtual bool unk11(soModuleAccesser* moduleAccesser) { return false; }
+    virtual bool notifyEventCollisionSearchCheck(soModuleAccesser* moduleAccesser) { return false; } // slot 11, named from the map
     virtual bool activeArticle(class soArticle* article, soModuleAccesser* moduleAccesser) { return false; }
     virtual bool shootArticle(class soArticle* article, soModuleAccesser* moduleAccesser) { return false; }
     // Slots 14-17 are named and typed from ftKirbyCopyAbilityModule's forwarders (they pass these arguments through).

@@ -23358,7 +23358,7 @@ notifyEventCollisionAttackCheck__25ftKirbyCopyAbilityProcessFUlP16soModuleAccess
 notifyEventCollisionAttackFighter__25ftKirbyCopyAbilityProcessFfP14soCollisionLogP16soModuleAccesser = .text:0x002D9310; // type:function size:0x4
 notifyArticleEventEject__25ftKirbyCopyAbilityProcessFiiP16soModuleAccesserP16soModuleAccesser = .text:0x002D9314; // type:function size:0x4
 shootArticle__25ftKirbyCopyAbilityProcessFP9soArticleP16soModuleAccesser = .text:0x002D9318; // type:function size:0x8
-unk11__25ftKirbyCopyAbilityProcessFP16soModuleAccesser = .text:0x002D9320; // type:function size:0x8
+notifyEventCollisionSearchCheck__25ftKirbyCopyAbilityProcessFP16soModuleAccesser = .text:0x002D9320; // type:function size:0x8
 notifyEventCollisionSearch__25ftKirbyCopyAbilityProcessFP14soCollisionLogP16soModuleAccesser = .text:0x002D9328; // type:function size:0x4
 notifyEventCollisionShieldCheck__25ftKirbyCopyAbilityProcessFP16soModuleAccesser = .text:0x002D932C; // type:function size:0x8
 notifyEventCollisionShield__25ftKirbyCopyAbilityProcessFP23soCollisionAttackModulefP14soCollisionLogiffP16soModuleAccesser = .text:0x002D9334; // type:function size:0x4
