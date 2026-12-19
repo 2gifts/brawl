@@ -565,24 +565,34 @@ void stDxBigBlue::updateBg(float deltaFrame) {
                     d.m_z *= scale;
                     unk214 = d.m_y;
                 }
-                unk214 = unk214 - data->unk78 * deltaFrame;
-                m_posBgPrev = m_posBg;
-                m_posBg.m_y = m_posBg.m_y - unk214 * deltaFrame;
+                float v = unk214 - data->unk78 * deltaFrame;
+                m_posBgPrev.m_x = m_posBg.m_x;
+                m_posBgPrev.m_y = m_posBg.m_y;
+                unk214 = v;
+                m_posBgPrev.m_z = m_posBg.m_z;
+                m_posBg.m_y = m_posBg.m_y - v * deltaFrame;
             } else {
                 if (unk218 == 1) {
                     float y = m_posBg.m_y;
-                    unk214 = unk214 - data->unk78 * deltaFrame;
-                    m_posBgPrev = m_posBg;
-                    m_posBg.m_y = m_posBg.m_y - unk214 * deltaFrame;
-                    if (data->unk00 < hit.m_y + (m_posBg.m_y - y)) {
+                    float v = unk214 - data->unk78 * deltaFrame;
+                    m_posBgPrev.m_x = m_posBg.m_x;
+                    m_posBgPrev.m_y = y;
+                    unk214 = v;
+                    float newY = m_posBg.m_y - v * deltaFrame;
+                    m_posBgPrev.m_z = m_posBg.m_z;
+                    m_posBg.m_y = newY;
+                    if (data->unk00 < hit.m_y + (newY - y)) {
                         unk218 = 0;
                         m_posBg.m_y = y + (data->unk00 - hit.m_y);
                     }
                 } else {
                     float y = m_posBg.m_y;
-                    m_posBgPrev = m_posBg;
-                    m_posBg.m_y = m_posBg.m_y + (data->unk00 - hit.m_y);
-                    if (m_posBg.m_y - y > 20.0f) {
+                    m_posBgPrev.m_x = m_posBg.m_x;
+                    m_posBgPrev.m_y = y;
+                    m_posBgPrev.m_z = m_posBg.m_z;
+                    float newY = m_posBg.m_y + (data->unk00 - hit.m_y);
+                    m_posBg.m_y = newY;
+                    if (newY - y > 20.0f) {
                         unk214 = 0.0f;
                         unk218 = 1;
                         m_posBg.m_y = y;
