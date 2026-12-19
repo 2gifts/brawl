@@ -27,7 +27,7 @@
 
 wnKirbyNabe::wnKirbyNabe(s32 articleId, const wnArticleBuildInfo& info, const wnKirbyNabeData* data) :
     wnWeaponBuilder<wnKirbyNabeModuleAccesserBuildConfig>(
-        "wnKirbyNabe", articleId, info,
+        "KirbyNabe", articleId, info,
         wnModuleAccesserBuildData(0x91, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &g_soParamAccesserNull,
                                   0, 0, 0, 0, 0, 0, 0)) {
