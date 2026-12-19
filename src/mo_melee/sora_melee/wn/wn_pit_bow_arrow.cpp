@@ -77,7 +77,7 @@ void wnPitBowArrow::activate(int founderTaskId, int resourceId, int team) {
     m_moduleAccesser->getGroundModule().setOffsetY(m_param->unk20, 0);
 }
 
-void wnPitBowArrow::toFly(bool charged, int chargeFrame, float lr) {
+void wnPitBowArrow::toFly(float lr, bool charged, int chargeFrame) {
     Vec3f pos = m_moduleAccesser->getModelModule().getNodeGlobalPosition(getData()->m_nockNodeNo, false);
     pos.m_z = m_moduleAccesser->getGroundModule().getZ();
     m_moduleAccesser->getPostureModule().init(&pos, lr);

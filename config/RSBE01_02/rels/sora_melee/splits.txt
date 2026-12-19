@@ -14168,6 +14168,7 @@ mo_melee/sora_melee/ft/ft_metaknight_transactor.cpp:
 
 mo_melee/sora_melee/ft/ft_pit_transactor.cpp:
 	.text       start:0x0035A264 end:0x0035A6FC
+	.data       start:0x0008F6E8 end:0x0008FA30
 
 mo_melee/sora_melee/ft/ft_pit_kinetic_transactor.cpp:
 	.text       start:0x0035A6FC end:0x0035AD08

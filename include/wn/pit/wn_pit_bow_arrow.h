@@ -83,7 +83,8 @@ public:
     void activate(int founderTaskId, int resourceId, int team);
     const wnPitBowArrowData* getData() { return static_cast<const wnPitBowArrowData*>(m_data); }
     // HYPOTHESIS: parameter names; the charge flag picks the launch angle and goes to work flag 0x12000003.
-    void toFly(bool charged, int chargeFrame, float lr);
+    // The facing comes first: Pit's transactor evaluates it last, as the leftmost argument (like wnLinkBowArrow::toFly).
+    void toFly(float lr, bool charged, int chargeFrame);
     virtual void updateNodeSRT();
     virtual bool reflect();
     virtual bool hop();
@@ -103,7 +104,8 @@ public:
     void activate(int founderTaskId, int resourceId, int team);
     const wnPitBowArrowData* getData() { return static_cast<const wnPitBowArrowData*>(m_data); }
     // HYPOTHESIS: parameter names; the charge flag picks the launch angle and goes to work flag 0x12000003.
-    void toFly(bool charged, int chargeFrame, float lr);
+    // The facing comes first: Pit's transactor evaluates it last, as the leftmost argument (like wnLinkBowArrow::toFly).
+    void toFly(float lr, bool charged, int chargeFrame);
     virtual void updateNodeSRT();
     virtual bool reflect();
     virtual bool hop();
