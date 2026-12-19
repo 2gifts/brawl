@@ -6,6 +6,7 @@
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/g3d/g3d_resmdl.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
+#include <nw4r/math/math_types.h>
 #include <snd/snd_3d_generator.h>
 #include <yk/yakumono.h>
 
@@ -100,11 +101,13 @@ class grCrayonYakumono : public grYakumono {
 };
 static_assert(sizeof(grCrayonYakumono) == 0x15C, "Class is wrong size!");
 
-struct UnkHeihoStruct {
-    float x;
-    float y;
-
-    UnkHeihoStruct(float p1, float p2) : x(p1), y(p2) { }
+// A point of the shy guy paths: the same shape as nw4r::math::VEC2 (a plain x/y record under a class that sets it in the
+// constructor body), so a copy of a constructed one moves the two words.
+struct UnkHeihoStruct : nw4r::math::_VEC2 {
+    UnkHeihoStruct(float p1, float p2) {
+        x = p1;
+        y = p2;
+    }
     UnkHeihoStruct() { }
 };
 

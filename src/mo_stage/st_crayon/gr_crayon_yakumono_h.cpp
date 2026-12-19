@@ -40,6 +40,16 @@ struct grCrayonSetView {
     u32 m_size;
 };
 
+// HYPOTHESIS: two static objects of the original (the constants {0xFF, 0} and {0xFF, 1}; nothing refers to them in this
+// file, they only make the static initializer of the file).
+struct grCrayonYakumonoHMarker {
+    int m_a;
+    int m_b;
+    grCrayonYakumonoHMarker(int a, int b) : m_a(a), m_b(b) { }
+};
+static grCrayonYakumonoHMarker sMarkerA(0xFF, 0);
+static grCrayonYakumonoHMarker sMarkerB(0xFF, 1);
+
 // The angles (degrees) that a shy guy of the falling group can turn to (0, 45, -45, 90 or -90).
 static s32 sHeihoAngle[16] = { 0, 0, 0, 0, 0, 0, 45, 45, 45, -45, -45, -45, 90, 90, -90, -90 };
 
@@ -77,16 +87,8 @@ static grCrayonSetView sHitSet = { &sHitSimple, 1 };
 // How many frames the turn of a shy guy takes.
 static float sTurnFrames = 15.0f;
 
-// HYPOTHESIS: two static objects of the original (the constants {0xFF, 0} and {0xFF, 1}; nothing refers to them in this
-// file, they only make the static initializer of the file).
-struct grCrayonYakumonoHMarker {
-    int m_a;
-    int m_b;
-    grCrayonYakumonoHMarker(int a, int b) : m_a(a), m_b(b) { }
-};
-static grCrayonYakumonoHMarker sMarkerA(0xFF, 0);
-static grCrayonYakumonoHMarker sMarkerB(0xFF, 1);
 
+static inline float grCrayonHeihoWaitFrames() { return randf() * 150.0f + 30.0f; }
 grCrayonYakumonoH* grCrayonYakumonoH::create(int mdlIndex, const char* taskName) {
     grCrayonYakumonoH* ground = new (Heaps::StageInstance) grCrayonYakumonoH(taskName);
     if (ground != NULL) {
@@ -187,6 +189,8 @@ void grCrayonYakumonoH::update(float deltaFrame) {
     grCrayonYakumono::update(deltaFrame);
     switch (unk16C) {
     case 0:
+        // BYTES: the waiting state keeps a statement of its own: the original has the dead `b` of a non-empty case body
+        (void)deltaFrame;
         break;
     case 1:
         progMotion_1(deltaFrame);
@@ -347,17 +351,19 @@ void grCrayonYakumonoH::progMotion_1(float deltaFrame) {
 void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
     if (callback != NULL) {
+        // BYTES: the swing (0.2) is the first literal of the original's pool for this function, before the period
+        float swing = 0.2f;
         float period = 60.0f;
         switch (unk184) {
         case 0: {
             InitializeHeihoParam();
             callback->m_nodeCallbackDatas->m_pos.m_x = unk170;
             callback->m_nodeCallbackDatas->m_pos.m_y = unk174;
-            float r = randf();
+            float r = grCrayonHeihoWaitFrames();
             unk18C = 0.0f;
             unk190 = 0.0f;
             unk184 = 2;
-            unk180 = r * 150.0f + 30.0f;
+            unk180 = r;
             break;
         }
         case 1: {
@@ -389,11 +395,11 @@ void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
                 unk184 = 0;
             } else {
                 if (unk18C >= period) {
-                    Vec2f where = Vec2f(callback->m_nodeCallbackDatas->m_pos.m_x, callback->m_nodeCallbackDatas->m_pos.m_y);
+                    nw4r::math::_VEC2 where = UnkHeihoStruct(callback->m_nodeCallbackDatas->m_pos.m_x, callback->m_nodeCallbackDatas->m_pos.m_y);
                     float r = randf();
                     s32 base = sHeihoAngle[static_cast<s32>(r * 16.0f)];
-                    s32 move = GetMoveVector(&where.m_x);
-                    unk194 = static_cast<float>(base + move) * 6.2831855f / 360.0f;
+                    s32 move = GetMoveVector(&where.x);
+                    unk194 = static_cast<float>(move + base) * 6.2831855f / 360.0f;
                     float px = callback->m_nodeCallbackDatas->m_pos.m_x;
                     if (px < 100.0f && px > -100.0f) {
                         float py = callback->m_nodeCallbackDatas->m_pos.m_y;
@@ -404,10 +410,10 @@ void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
                     }
                     float c = static_cast<float>(cos(unk194));
                     turnToMove(c);
-                    float r3 = randf();
+                    float r3 = grCrayonHeihoWaitFrames();
                     unk18C = 0.0f;
                     unk184 = 1;
-                    unk180 = r3 * 150.0f + 30.0f;
+                    unk180 = r3;
                 }
             }
             break;
@@ -422,10 +428,10 @@ void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
             } else {
                 if (unk18C >= period) {
                     unk194 = 1.5707964f;
-                    float r = randf();
+                    float r = grCrayonHeihoWaitFrames();
                     unk18C = 0.0f;
                     unk184 = 1;
-                    unk180 = r * 150.0f + 30.0f;
+                    unk180 = r;
                 }
             }
             break;
@@ -453,7 +459,7 @@ void grCrayonYakumonoH::progMotion_10(float deltaFrame) {
         case 1: {
             callback->m_nodeCallbackDatas->m_pos.m_x += unk178.m_x * deltaFrame;
             float square = static_cast<float>(pow(unk18C, 2.0));
-            float s = static_cast<float>(sin(unk164));
+            float s = sinf(unk164);
             callback->m_nodeCallbackDatas->m_pos.m_y = unk174 + deltaFrame * (unk18C * (unk168 * s) - square * 0.05f);
             callback->m_nodeCallbackDatas->m_rot.m_z += 30.0f;
             if (callback->m_nodeCallbackDatas->m_pos.m_y < -100.0f) {
@@ -570,12 +576,13 @@ void grCrayonYakumonoH::ReleaseHeihoParam() {
             unk1B8.stopSE(unk1C0, 0);
             unk1C0 = -1;
         }
+        itManager* items;
         s32 itemId = unk1AC;
         unk1B0 = 0;
         unk1AC = 0;
         unk1B1 = 0;
         if (itemId != 0) {
-            itManager* items = itManager::getInstance();
+            items = itManager::getInstance();
             if (items != NULL) {
                 BaseItem* item = items->getItemFromInstanceId(itemId);
                 if (item != NULL) {
@@ -633,17 +640,21 @@ void grCrayonYakumonoH::onDamage(int index, soDamage* damage, soDamageAttackerIn
 
 // The direction (a multiple of 45 degrees) in which a point leaves the middle of the stage: the point is made a unit vector
 // and the angle of it is rounded to the nearest multiple of 45 degrees.
+static inline double fabsDouble(double x) { return __fabs(x); }
+static inline float fabsFloat(float x) { return fabsDouble(x); }
 static s32 GetMoveVector(float* point) {
+    // BYTES: an unread 6.0 (the size of the hit sphere) sits in the original's pool before this function's literals
+    float size = 6.0f;
     Vec2f* v = reinterpret_cast<Vec2f*>(point);
     v->normalize();
-    float angle = static_cast<float>(acos(-v->m_x));
+    float angle = acosf(-v->m_x);
     if (v->m_y > 0.0f) {
         angle = -angle;
     }
     s32 index = static_cast<s32>(4.0f * angle / 3.1415927f);
-    float diff0 = static_cast<float>(fabs(3.1415927f * static_cast<float>(index) * 0.25f - angle));
-    float diff1 = static_cast<float>(fabs(3.1415927f * static_cast<float>(index + 1) * 0.25f - angle));
-    float diffm1 = static_cast<float>(fabs(3.1415927f * static_cast<float>(index - 1) * 0.25f - angle));
+    float diff0 = fabsFloat(3.1415927f * static_cast<float>(index) / 4.0f - angle);
+    float diff1 = fabsFloat(3.1415927f * static_cast<float>(index + 1) / 4.0f - angle);
+    float diffm1 = fabsFloat(3.1415927f * static_cast<float>(index - 1) / 4.0f - angle);
     if (diff0 < diff1 && diff0 < diffm1) {
         return index * 45;
     }
