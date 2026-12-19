@@ -5,6 +5,8 @@
 
 #include <so/so_type_list.h>
 
+// Every kinetic mode case hands its update a value-initialized soIntToType<mode> tag (the zero byte each case stores),
+// as in ft_sonic.h / ft_peach_kinetic_transactor.h. The modes without an update of their own run the energy unchanged.
 template <int Mode, typename Energy> struct ftMetaknightEnergyModeUpdate;
 
 class ftMetaknightKineticTransactor {
@@ -93,8 +95,12 @@ FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyController, 0x65, updateEnergySub2)
 FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyMotion, 0x68, updateEnergySub3);
 FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyController, 0x6a, updateEnergySub4);
 
-template <> struct ftMetaknightEnergyModeUpdate<0x6b, ftKineticEnergyMotion> {
-    static void update(ftKineticEnergyMotion* energy, const soIntToType<0x6b>& tag, soModuleAccesser* acc) {
-        ftMetaknightKineticTransactor::updateEnergySub5(energy, (bool*)&tag, acc);
-    }
-};
+// Mode 0x6b of the motion energy calls its update straight from the case with a fresh tag (one inline level, as
+// Peach's updateEnergySub calls).
+// BYTES: the tag is passed where the declared parameter is a bool*: HYPOTHESIS the native updateEnergySub..Sub5 take
+// `const soIntToType<mode>&` like Peach's and Sonic's (that form compiles to the same bytes); their sora_melee names
+// (unit ft_metaknight_kinetic_transactor, ...Pb...) are unverified guesses and are kept here.
+template <>
+inline void ftMetaknightKineticTransactor::updateMode<0x6b, ftKineticEnergyMotion>(ftKineticEnergyMotion* energy, soModuleAccesser* acc) {
+    updateEnergySub5(energy, (bool*)&soIntToType<0x6b>(), acc);
+}
