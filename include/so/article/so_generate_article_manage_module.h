@@ -6,6 +6,15 @@
 #include <so/link/so_link_event_presenter.h>
 #include <StaticAssert.h>
 class soArticle;
+// The whole-visibility flag: map names carry no parameter types, so u8 is a guess. Units whose callers pass a bool
+// argument through unchanged (no clrlwi before the virtual call) opt in to bool.
+#ifndef SO_VISIBILITY_WHOLE_ARG
+#ifdef SO_VISIBILITY_WHOLE_BOOL
+#define SO_VISIBILITY_WHOLE_ARG bool
+#else
+#define SO_VISIBILITY_WHOLE_ARG u8
+#endif
+#endif
 class soModuleAccesser;
 class soArticleMediator;
 class soArticleEventObserver;
@@ -32,7 +41,7 @@ public:
     virtual void setFrame(int articleId, float);
     virtual void setRate(int articleId, float);
     virtual void changeStatus(int articleId, int statusKind, int selector);
-    virtual void setVisibilityWhole(int articleId, u8, int selector);
+    virtual void setVisibilityWhole(int articleId, SO_VISIBILITY_WHOLE_ARG, int selector);
     virtual void set2nd(int articleId, u8, int selector);
     virtual void setSituationKind(int articleId, SituationKind);
     virtual void entry(soArticle*);
@@ -79,7 +88,7 @@ public:
     virtual void remove(int articleId, int selector);
     virtual void changeStatus(int articleId, int statusKind, int selector);
     virtual soArticle* generate(int articleId, void* logAttackInfo, bool);
-    virtual void setVisibilityWhole(int articleId, u8, int selector);
+    virtual void setVisibilityWhole(int articleId, SO_VISIBILITY_WHOLE_ARG, int selector);
     virtual void set2nd(int articleId, u8, int selector);
     virtual void removeExistTaskId(int taskId);
     virtual void eject(int taskId);

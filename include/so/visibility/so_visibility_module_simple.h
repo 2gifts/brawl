@@ -8,6 +8,15 @@
 #include <types.h>
 
 class soModuleAccesser;
+// The whole-visibility flag: map names carry no parameter types, so u8 is a guess. Units whose callers pass a bool
+// argument through unchanged (no clrlwi before the virtual call) opt in to bool.
+#ifndef SO_VISIBILITY_WHOLE_ARG
+#ifdef SO_VISIBILITY_WHOLE_BOOL
+#define SO_VISIBILITY_WHOLE_ARG bool
+#else
+#define SO_VISIBILITY_WHOLE_ARG u8
+#endif
+#endif
 
 class soVisibilityModule {
 public:
@@ -18,7 +27,7 @@ public:
     virtual void setDefaultAll() = 0;
     virtual void update() = 0;
     virtual void hideAll() = 0;
-    virtual void setWhole(u8) = 0;
+    virtual void setWhole(SO_VISIBILITY_WHOLE_ARG) = 0;
     virtual u8 getWhole() = 0;
     virtual bool isVisible() = 0;
     virtual int get(u32) = 0;
@@ -40,7 +49,7 @@ public:
     virtual void setDefaultAll();
     virtual void update();
     virtual void hideAll();
-    virtual void setWhole(u8);
+    virtual void setWhole(SO_VISIBILITY_WHOLE_ARG);
     virtual u8 getWhole();
     virtual bool isVisible();
     virtual int get(u32);
