@@ -15,6 +15,15 @@
 template <int Category, int Kind>
 struct soKindInfoGeneric { };
 
+// WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS (opt-in): the destructors of the pools under the original template names
+// (wn/wn_article_pool_lazy.h: holder, sub pools, pool, hierarchy, mediator) are in their classes and never inlined, so
+// MWCC emits them depth first in the destructor tree of the builder (as WN_ARTICLE_POOL_DTOR_IN_CLASS does for the
+// selected mediator and manage builder below).
+#ifdef WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS
+#define WN_ARTICLE_POOL_LAZY_DTOR_ATTR __attribute__((never_inline))
+#else
+#define WN_ARTICLE_POOL_LAZY_DTOR_ATTR
+#endif
 // The holder of one article in soInstancePoolSub<soInstancePoolInfo<T, 1, wnInstanceHolder, soIntToType<Id> >, KindInfo>
 // (the article counterpart of soKineticEnergyHolder): the vtable of the holder followed by the article.
 template <class T, class KindInfo, class Id>
@@ -22,6 +31,8 @@ class wnInstanceHolder {
 public:
 #ifdef WN_ARTICLE_MANAGE_BUILDER_IN_CLASS
     virtual ~wnInstanceHolder() { }
+#elif defined(WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS)
+    virtual ~wnInstanceHolder() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { }
 #else
     virtual ~wnInstanceHolder();
 #endif
@@ -33,7 +44,7 @@ public:
     T* getEnergy() { return &m_instance; }
 };
 
-#ifndef WN_ARTICLE_POOL_INSTANCE_NAMES // there the fighter unit defines it (out of line, see below)
+#if !defined(WN_ARTICLE_POOL_INSTANCE_NAMES) && !defined(WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS) // there the fighter unit defines it (out of line, see below)
 template <class T, class KindInfo, class Id>
 wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
 #endif
@@ -44,12 +55,7 @@ wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
 template <class W>
 class wnArticleHolder : public soInstancePoolRoot {
 public:
-#ifdef WN_ARTICLE_POOL_DTOR_IN_CLASS
-    // WN_ARTICLE_POOL_DTOR_IN_CLASS (opt-in): in the class, emitted depth first in the destructor tree; never inlined.
-    virtual ~wnArticleHolder() __attribute__((never_inline)) { }
-#else
     virtual ~wnArticleHolder();
-#endif
 private:
     W m_instance;
 public:
@@ -61,28 +67,18 @@ public:
 template <class W, int N>
 class wnArticleSubPool : public soInstancePoolRoot {
 public:
-#ifdef WN_ARTICLE_POOL_DTOR_IN_CLASS
-    // WN_ARTICLE_POOL_DTOR_IN_CLASS (opt-in): in the class, emitted depth first in the destructor tree; never inlined.
-    virtual ~wnArticleSubPool() __attribute__((never_inline)) { }
-#else
     virtual ~wnArticleSubPool();
-#endif
 private:
     wnArticleSubPool<W, N - 1> m_next;
     wnArticleHolder<W> m_holder;
 public:
     wnArticleSubPool(soModuleAccesser* acc) : soInstancePoolRoot(acc), m_next(acc), m_holder(acc) { }
-#ifdef WN_ARTICLE_SUBPOOL_GET_OUT_OF_CLASS
-    // WN_ARTICLE_SUBPOOL_GET_OUT_OF_CLASS (opt-in): defined after the class, so MWCC emits it in the template sweep.
-    W* getInstanceAt(s32 index);
-#else
     W* getInstanceAt(s32 index) {
         if (index == N - 1) {
             return m_holder.getInstance();
         }
         return m_next.getInstanceAt(index);
     }
-#endif
     // HYPOTHESIS: source name of the native newest-first predicate traversal.
     template <class Predicate>
     W* find(Predicate& predicate) {
@@ -92,16 +88,6 @@ public:
         return m_next.find(predicate);
     }
 };
-
-#ifdef WN_ARTICLE_SUBPOOL_GET_OUT_OF_CLASS
-template <class W, int N>
-W* wnArticleSubPool<W, N>::getInstanceAt(s32 index) {
-    if (index == N - 1) {
-        return m_holder.getInstance();
-    }
-    return m_next.getInstanceAt(index);
-}
-#endif
 
 template <class W>
 class wnArticleSubPool<W, 0> {
@@ -205,7 +191,7 @@ template <class W, int N, template <typename, typename, typename> class H, int I
 class soInstancePool<soInstancePoolInfo<W, N, H, soIntToType<Id> >, Parent, KindInfo, Index> : public Parent {
 public:
     // The root is non-polymorphic (FT_POOL_ROOT_NONPOLYMORPHIC); the first pool owns its vptr, declared before m_sub.
-    virtual ~soInstancePool() { }
+    virtual ~soInstancePool() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { }
 private:
     soInstancePoolSub<soInstancePoolInfo<W, N, H, soIntToType<Id> >, KindInfo> m_sub;
 public:

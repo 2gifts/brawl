@@ -2,6 +2,11 @@
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_KINETIC_IMPL_DTOR_OUT_OF_LINE
 #define FT_LUCAS_ARTICLES_FULL
+// PK Thunder's bolt pool under the original template names (wn/wn_article_pool_lazy.h): this unit owns its holder
+// teardown. The array chain keeps the name soLineHierarchy here, so the pool level takes another C++ name (not emitted).
+#define WN_LUCAS_PK_THUNDER_LAZY_POOLS
+#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy
+#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
 #define WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
 #define SO_CONTROLLER_LINK_REF_INLINE_DTOR
 #define WN_WEAPON_BUILDER

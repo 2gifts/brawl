@@ -40,6 +40,15 @@ public:
 };
 
 // The mediator with the pool of the six trailing bolts.
+#ifdef WN_LUCAS_PK_THUNDER_LAZY_POOLS
+// Under the template names of the original (wn/wn_article_pool_lazy.h), read from the RTTI name strings of the unit:
+// soArticleMediatorImpl<soTypeList<soInstancePoolInfo<wnLucasPKThunderChild, 6, wnInstanceHolder, soIntToType<0>>, ...>,
+// soTypeList<soArticleMediatorAssignmentInfo<wnLucasPKThunder, ...>, ...>, soKindInfoGeneric<2, 79>, soTypeListNullType>.
+class wnLucasPKThunder;
+#include <wn/wn_article_pool_lazy.h>
+WN_ARTICLE_POOL_LAZY(wnLucasPKThunderLazy, wnLucasPKThunderChild, 6, wnLucasPKThunder, 79);
+typedef wnLucasPKThunderLazyMediator wnLucasPKThunderMediator;
+#else
 typedef wnArticleHierarchy<wnLucasPKThunderChild, 6, soInstancePoolRoot> wnLucasPKThunderChildPool;
 // The hierarchy emits its destructor first so that it can inline the (implicit) one of the pool.
 template wnArticleHierarchy<wnLucasPKThunderChild, 6, soInstancePoolRoot>::~wnArticleHierarchy();
@@ -59,6 +68,8 @@ public:
     virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
     virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+
+#endif
 
 // The list of the articles of the module lives in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 6);
