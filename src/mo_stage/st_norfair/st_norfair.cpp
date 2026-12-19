@@ -39,7 +39,7 @@ struct stNorfairEventRow {
 // The damage ground of the wave: it burns (power 18) and knocks the fighter away with the base knockback of the number given.
 #define NORFAIR_WAVE_ATTACK(index, reactionAddArg)                                              \
     madein = NORFAIR_MADEIN(index);                                                              \
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(madein) + 0x174) = 14;                         \
+    madein->setAttackPower(14);                                                                  \
     madein->setAttack(5.0f, &offset);                                                            \
     madein->setAttackPreset(grMadein::Attack_Overwrite);                                         \
     attackData = madein->getOverwriteAttackData();                                               \
@@ -57,15 +57,15 @@ struct stNorfairEventRow {
     attackData->m_targetSituation = soCollision::SITUATION_MASK_ALL;                                                                 \
     attackData->m_targetCategory = soCollision::CATEGORY_MASK_ALL;                                                              \
     attackData->m_targetLr = 0;                                                                        \
-    attackData->m_targetPart = soCollision::PART_MASK_ALL;                                                                    \
     attackData->m_setOffKind = soCollisionAttackData::SetOff_Off;                                                                      \
     attackData->m_noScale = 0;                                                                         \
+    attackData->m_isDirect = 0;                                                                        \
     attackData->m_soundLevel = soCollisionAttackData::Sound_Level_Large;                               \
     attackData->m_soundAttribute = soCollisionAttackData::Sound_Attribute_None;                        \
+    attackData->m_targetPart = soCollision::PART_MASK_ALL;                                                                    \
     attackData->m_isShieldable = 1;                                                                    \
     attackData->m_isReflectable = 0;                                                                   \
     attackData->m_isAbsorbable = 0;                                                                    \
-    attackData->m_isDirect = 0;                                                                        \
     attackData->m_serialHitFrame = 60;                                                                 \
     attackData->m_isInvalidInvincible = 0;                                                             \
     attackData->m_isInvalidXlu = 0;                                                                    \
@@ -146,11 +146,11 @@ bool stNorfair::loading() {
 
 // Every damage ground (fire from the lava, and the waves) is a madein ground without a model: only its attack matters.
 #define NORFAIR_DAMAGE_GROUND(name)                                                              \
-    ground = grMadein::create(9, "", name, Heaps::StageInstance);                               \
-    addGround(ground);                                                                           \
-    ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);                                   \
-    ground->setStageData(m_stageData);                                                           \
-    if (ground != NULL) {
+    madein = grMadein::create(9, "", name, Heaps::StageInstance);                               \
+    addGround(madein);                                                                           \
+    madein->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);                                   \
+    madein->setStageData(m_stageData);                                                           \
+    if (madein != NULL) {
 
 // A fire from the lava: it burns (power 10) and sends the fighter up.
 #define NORFAIR_FIRE_ATTACK(index, fireSize)                                                     \
@@ -181,10 +181,10 @@ void stNorfair::createObj() {
     createObjWall(7);
     createObjWall(8);
     createObjWave(9);
-    grMadein* ground;
     grMadein* madein;
     soCollisionAttackData* attackData;
     Vec3f offset;
+    // Every damage ground opens a block that closes at the end of the function: when one is missing, the rest is skipped.
     {
         NORFAIR_DAMAGE_GROUND("dmg1")
         NORFAIR_DAMAGE_GROUND("dmg2")
@@ -248,7 +248,8 @@ void stNorfair::createObj() {
         m_posAshiba[4].m_z = 50.0f;
         for (int i = 0; i < 5; i++) {
             m_eventAttack[i].set(30.0f, 600.0f);
-            Vec3f pos = m_posAshiba[i];
+            Vec3f pos;
+            pos = m_posAshiba[i];
             switch (i) {
             case 0:
                 pos.m_y = 70.0f;
@@ -282,7 +283,7 @@ void stNorfair::createObj() {
             m_eventCount = 0;
         }
     }
-    }}}}}}}}}
+    } } } } } } } } } // the nine NORFAIR_DAMAGE_GROUND blocks
 }
 
 void stNorfair::createObjBg(int index) {
@@ -481,7 +482,7 @@ void stNorfair::update(float deltaFrame) {
     updateLimit();
     updateEvent(deltaFrame);
     CameraController* camera = CameraController::getInstance();
-    Rect2D range = *reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
+    Rect2D range = camera->m_stageCameraBounds;
     if (m_cameraInit == 1) {
         m_cameraBottom = range.m_down;
         m_cameraInit = 0;

@@ -143,6 +143,10 @@ public:
             this->getOverwriteAttackData();
         }
     }
+    // The power that createAttackPointNormal gives the normal attack.
+    inline void setAttackPower(int power) {
+        this->m_attackPower = power;
+    }
     inline int getLanderTaskId() {
         return this->m_landerTaskId;
     };
