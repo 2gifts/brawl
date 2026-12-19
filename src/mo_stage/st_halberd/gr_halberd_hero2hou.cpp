@@ -73,7 +73,11 @@ static inline bool grHalberdIsZero(float x) {
     return zero;
 }
 static inline bool grHalberdIsZero(const Vec3f& v) {
-    return grHalberdIsZero(v.m_x) && grHalberdIsZero(v.m_y) && grHalberdIsZero(v.m_z);
+    bool zero = false;
+    if (grHalberdIsZero(v.m_x) && grHalberdIsZero(v.m_y) && grHalberdIsZero(v.m_z)) {
+        zero = true;
+    }
+    return zero;
 }
 
 // The rear gun: it opens (2), pops up (5), turns towards the target (6), fires (8) and closes again.
@@ -144,12 +148,12 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     m_rotStart.m_x = m_rot.m_x;
                     m_rotStart.m_y = m_rot.m_y;
                     m_rotStart.m_z = m_rot.m_z;
-                    Matrix* shot = &m_mtxGimmickWork[9];
+                    Matrix* shot = &m_mtxGimmickWork[8];
                     Vec3f shotPos(shot->m[0][3], shot->m[1][3], shot->m[2][3]);
                     Vec3f targetPos(m_posTgtWork->m_x, m_posTgtWork->m_y, m_posTgtWork->m_z);
                     Vec3f diff;
                     diff = targetPos - shotPos;
-                    float length = grHalberdIsZero(diff) ? 0.0f : grHalberdLength(diff.m_x, diff.m_y, diff.m_z);
+                    float length = grHalberdIsZero(diff) == true ? 0.0f : grHalberdLength(diff.m_x, diff.m_y, diff.m_z);
                     targetPos.m_y = shotPos.m_y + length * 0.5f;
                     diff = targetPos - shotPos;
                     diff.normalize();
