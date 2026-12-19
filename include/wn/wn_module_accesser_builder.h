@@ -245,9 +245,9 @@ public:
 WN_DOL_INSTANCE_MANAGER(soAnimCmdControlUnit, 6);
 typedef soKineticEnergy* wnKineticEnergyPtr;
 // TODO: clean up - MATCH-ONLY (compiler workaround): this macro name's length dodges the MWCC internal compiler error
-// (CTemplateTools.c) in ft_poke_trainer*.cpp, both on Windows and on the server CI (160 chars; a 2026-12-19 scan of lengths 60-165 over all ft_poke_trainer*.cpp objects
-// passed on both only for 157-164; the earlier 109-116 window moved after the 2026-12-19 PR batch).
-#ifdef WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI_AND_ON_LINUX_SERVER_CI_BOTH_SCANNED_2026_12_19
+// (CTemplateTools.c) in ft_poke_trainer*.cpp, both on Windows and on the server CI (177 chars; after PRs #1245-#1248 a scan of lengths 100-220 over all ft_poke_trainer*.cpp objects
+// passed on both only for 141-148 and 174-180; earlier windows were 109-116 and 157-164).
+#ifdef WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI_AND_ON_LINUX_SERVER_CI_BOTH_SCANNED_2026_12_19_AFTER_PR_1245_48
 // BYTES: the kinetic energy manager is an instantiated template in these units: its weak destructor follows the
 // mediator's (soKineticModuleBuilder tears down module, manager, mediator; the original emits mediator first).
 template <int C>
