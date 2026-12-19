@@ -8069,7 +8069,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_gw/gr_gw_fire_etc.cpp"),
             Object(Matching, "mo_stage/st_gw/st_gw.cpp"),
             Object(Matching, "mo_stage/st_gw/gr_gw.cpp"),
-            Object(NonMatching, "mo_stage/st_gw/gr_gw_scene_fire.cpp"),
+            Object(Matching, "mo_stage/st_gw/gr_gw_scene_fire.cpp"),
             Object(Matching, "mo_stage/st_gw/gr_gw_alarm.cpp"),
             Object(Matching, "mo_stage/st_gw/gr_gw_step.cpp"),
             Object(NonMatching, "mo_stage/st_gw/gr_gw_chef_etc.cpp"),

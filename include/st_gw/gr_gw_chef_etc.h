@@ -50,6 +50,8 @@ protected:
     int m_dangerZone[4];            // 0x294 the danger zones of the AI (one for every pan)
 
 public:
+    // The nodes read as one flat list: three per chef (body and two hands), index chef * 3 + part.
+    u32 getNodeChef(u32 index) const { return (&m_nodeChef[0][0])[index]; }
     static grGWChefEtc* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
     grGWChefEtc(const char* taskName);
     virtual ~grGWChefEtc();
@@ -69,5 +71,6 @@ public:
     virtual void selectPosChef();
     virtual bool isTurnMeal(u32 index);
     virtual void setPosLimitWork(Vec3f* limit);
+    void setDangerZoneMeal(u8 index);
 };
 static_assert(sizeof(grGWChefEtc) == 0x2A4, "Class is wrong size!");
