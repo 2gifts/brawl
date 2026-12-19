@@ -30,7 +30,7 @@ class wnDiddyBarrel : public Weapon {
 public:
     wnDiddyBarrel(s32 articleId, const wnArticleBuildInfo& info, const wnDiddyBarrelData* data);
     virtual ~wnDiddyBarrel();
-    void activate(int founderTaskId, int resourceId, int team, Vec3f* pos, Vec2f* speed, bool unk5, float lr, float rot);
+    void activate(int founderTaskId, int resourceId, int team, float lr, Vec3f* pos, Vec2f* speed, float rot, bool unk5);
     void shoot(Vec3f* pos, Vec2f* speed, float lr, float rot, float angle, bool unk5);
 };
 static_assert(sizeof(wnDiddyBarrel) == 0x25F0, "wnDiddyBarrel layout is wrong!");

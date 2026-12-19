@@ -10,8 +10,6 @@
 #include <wn/wn_kinetic_transactor.h>
 #include <so/so_type_list.h>
 
-extern const float lbl_115_rodata_E8;
-
 // HYPOTHESIS: the transactor reaches an energy of the barrel's instance pools (wnDiddyBarrel's energy type list) through
 // an overload selected by an empty soIntToType<pool level> tag; the value-initialized one-byte tag temporary is the zero
 // byte stored before each lookup (as in wn_pikmin_pikmin.cpp).
@@ -37,12 +35,12 @@ void wnDiddyBarrelKineticTransactor::addSpeedOutside(
 
     switch (type) {
     case soKineticEnergy::Outside_Wind: {
-        Vec2f delta(lbl_115_rodata_E8, lbl_115_rodata_E8);
-        Vec2f brake(lbl_115_rodata_E8, lbl_115_rodata_E8);
+        Vec2f delta(0.0f, 0.0f);
+        Vec2f brake(0.0f, 0.0f);
         delta.m_x = speed->m_x;
         delta.m_y += speed->m_y;
         brake.m_x = paramAccesser->getParamFloat(moduleAccesser, 0xFA9, 0);
-        if (lbl_115_rodata_E8 != delta.m_x || lbl_115_rodata_E8 != delta.m_y) {
+        if (0.0f != delta.m_x || 0.0f != delta.m_y) {
             soKineticEnergyWindNormal* wind = getEnergy(pools, soIntToType<4>());
             wind->m_windSpeed.m_x += delta.m_x;
             wind->m_windSpeed.m_y += delta.m_y;
@@ -54,7 +52,7 @@ void wnDiddyBarrelKineticTransactor::addSpeedOutside(
     }
 
     case soKineticEnergy::Outside_Attack: {
-        Vec2f speedToAdd(lbl_115_rodata_E8, lbl_115_rodata_E8);
+        Vec2f speedToAdd(0.0f, 0.0f);
         SituationKind situation = moduleAccesser->getSituationModule().getKind();
         switch (situation) {
         case Situation_Ground:
@@ -66,14 +64,14 @@ void wnDiddyBarrelKineticTransactor::addSpeedOutside(
             break;
         }
 
-        if (lbl_115_rodata_E8 != speedToAdd.m_x) {
+        if (0.0f != speedToAdd.m_x) {
             soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
-            Vec2f combined(speed->m_x + normal->getSpeed().m_x, lbl_115_rodata_E8);
+            Vec2f combined(speed->m_x + normal->getSpeed().m_x, 0.0f);
             normal->m_speed = combined;
             normal->enable();
         }
 
-        if (lbl_115_rodata_E8 != speedToAdd.m_y) {
+        if (0.0f != speedToAdd.m_y) {
             wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
             gravity->m_speedY = speedToAdd.m_y + gravity->getSpeed().m_y;
             gravity->enable();
@@ -118,7 +116,7 @@ void wnDiddyBarrelKineticTransactor::changeKineticSub(
         moduleAccesser->getWorkManageModule().getParamAccesser());
     soKineticEnergyNormal* normal = getEnergy(pools, soIntToType<0>());
     Vec2f initialSpeed(
-        moduleAccesser->getWorkManageModule().getFloat(0x21000004), lbl_115_rodata_E8);
+        moduleAccesser->getWorkManageModule().getFloat(0x21000004), 0.0f);
     normal->m_speed = initialSpeed;
     normal->enable();
     wnKineticEnergyGravity* gravity = getEnergy(pools, soIntToType<1>());
