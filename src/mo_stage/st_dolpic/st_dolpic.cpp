@@ -999,6 +999,10 @@ static inline float dolpicClamp(float value, float lo, float hi) {
 }
 
 // Vec3f::length() inlined (the original inlines it here)
+static inline grCollisionJoint* dolpicJoint(grCollision* collision, u32 i) {
+    return collision->getJoint(i);
+}
+
 static inline float dolpicLength(const Vec3f& v) {
     float lengthSq = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
     if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
@@ -1231,16 +1235,17 @@ void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
         u32 i = 0;
         u16 count = collision->m_jointLen;
         while (i != count) {
-            grCollisionJoint* joint = collision->getJoint(i);
+            grCollisionJoint* joint = dolpicJoint(collision, i);
             if (joint == NULL) {
                 break;
             }
             dolpicVertex vertex;
-            float lowered;
-            u16 vertexCount = joint->m_vtxLen;
-            for (u16 j = 0; j < vertexCount; j++) {
+            Vec2f lowered;
+            u16 j = 0;
+            for (u32 n = joint->m_vtxLen; n > 0; n--) {
                 vertex = *reinterpret_cast<dolpicVertex*>(&joint->m_vtxDatas[j]);
-                lowered = *reinterpret_cast<float*>(&vertex.m_y) - length;
+                lowered.m_y = *reinterpret_cast<float*>(&vertex.m_y) - length;
+                j++;
             }
             joint->m_0x55_3 = enable;
             collisionMtx()->setIdentity();
