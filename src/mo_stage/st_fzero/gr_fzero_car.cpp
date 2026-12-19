@@ -1,4 +1,3 @@
-#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the car callback's position delta colours the fresh-register subtract
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define YK_STAGE_FULL // the hit objects of this REL also hold the observers of the stage object (their stubs are emitted with them)
@@ -229,12 +228,15 @@ void grFzeroCar::updateCallBack(float deltaFrame) {
             }
             if (m_carData != NULL && m_carData->m_mtx != NULL) {
                 Matrix* mtx = m_carData->m_mtx;
+                bool same = false;
                 calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix = *mtx;
                 Matrix* node = &calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix;
-                Vec3f pos = node->getTranslation();
+                Vec3f pos(node->m[0][3], node->m[1][3], node->m[2][3]);
                 Vec3f diff;
                 diff = pos - m_carData->m_pos;
-                bool same = fzeroIsNearZero(diff);
+                if (fzeroIsNearZero(diff.m_x) && fzeroIsNearZero(diff.m_y) && fzeroIsNearZero(diff.m_z)) {
+                    same = true;
+                }
                 if (same == true && deltaFrame != 0.0f) {
                     if (m_isVisible == true) {
                         setVisibility(0);

@@ -1,4 +1,3 @@
-#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the floor ends' delta colours the fresh-register subtract
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_archive.h>
 #include <gm/gm_global.h>
@@ -647,10 +646,8 @@ void stFzero::updateFloor(float deltaFrame) {
         return;
     }
 
-    Vec3f a = mtx(22)->getTranslation();
-    Vec3f b = mtx(23)->getTranslation();
-    a.m_z = 0.0f;
-    b.m_z = 0.0f;
+    Vec3f a(mtx(22)->m[0][3], mtx(22)->m[1][3], 0.0f);
+    Vec3f b(mtx(23)->m[0][3], mtx(23)->m[1][3], 0.0f);
     Vec3f diff;
     diff = b - a;
     bool same = false;
@@ -695,7 +692,7 @@ void stFzero::updateFloor(float deltaFrame) {
         }
         break;
     default:
-        if (a.m_y < m_limitMax.m_y || b.m_y < m_limitMax.m_y) {
+        if (b.m_y < m_limitMax.m_y || a.m_y < m_limitMax.m_y) {
             if (m_floorCollision->m_isEnabled == true) {
                 m_floorCollision->setDisable();
             }
