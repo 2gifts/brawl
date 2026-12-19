@@ -9,13 +9,22 @@ void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl* mdl, u32 nodeId, const Matrix* mtx);
 void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* pObj, u32 flag);
 void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* pObj, u32 flag);
 
+// Out of line: create inlines its body, and the REL link drops this unreferenced copy but keeps its 0.0, which is why
+// 0.0 opens the unit's literal pool.
+grDolpicShineScnObjCallBack::grDolpicShineScnObjCallBack() {
+    m_pos.m_x = 0.0f;
+    m_pos.m_y = 0.0f;
+    m_pos.m_z = 0.0f;
+    m_rot.m_x = 0.0f;
+    m_rot.m_y = 0.0f;
+    m_rot.m_z = 0.0f;
+}
+
 void grDolpicShineScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object) {
     ScnObj_EnableCallbackTiming(object, 1);
     ScnObj_EnableCallbackExecOp(object, 2);
 }
 
-// TODO(match): 93%. The original loads m_rot z, y, x for the three scaled arguments (we load x, y, z) and keeps the object pointer
-// copy after the timing tests; a switch(timing) with case 2 was tried and scores lower.
 // Turns the model's node 1 about the point m_pos by m_rot (degrees).
 void grDolpicShineScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info) {
     if (object != NULL) {

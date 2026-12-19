@@ -10,6 +10,17 @@ void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl* mdl, u32 nodeId, const Matrix* mtx);
 void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* pObj, u32 flag);
 void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* pObj, u32 flag);
 
+// Out of line: create inlines its body, and the REL link drops this unreferenced copy but keeps its 0.0, which is why
+// 0.0 opens the unit's literal pool.
+grDolpicBellScnObjCallBack::grDolpicBellScnObjCallBack() {
+    m_pos.m_x = 0.0f;
+    m_pos.m_y = 0.0f;
+    m_pos.m_z = 0.0f;
+    m_rot.m_x = 0.0f;
+    m_rot.m_y = 0.0f;
+    m_rot.m_z = 0.0f;
+}
+
 void grDolpicBellScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object) {
     ScnObj_EnableCallbackTiming(object, 1);
     ScnObj_EnableCallbackExecOp(object, 2);
@@ -18,7 +29,6 @@ void grDolpicBellScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object)
 // Turns the model's node 1 about the point m_pos by m_rot (degrees).
 void grDolpicBellScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info) {
     if (object != NULL) {
-        float unused = 0.0f;
         switch (timing) {
         case 1:
             break;
@@ -88,10 +98,7 @@ void grDolpicBell::updateActive(float deltaFrame) {
         break;
     case 1:
         if (m_type == 1) {
-            float offset = randf() * 0.5f;
-            float frame = getMotionFrame(0) * 0.25f;
-            setMotionFrame(frame + offset, 0);
-
+            setMotionFrame(getMotionFrame(0) * 0.25f + randf() * 0.5f, 0);
         }
         m_state = 3;
         break;
@@ -100,8 +107,6 @@ void grDolpicBell::updateActive(float deltaFrame) {
     case 3:
         break;
     }
-
-
 }
 
 // Radians to degrees (the node callback turns the model in degrees).
