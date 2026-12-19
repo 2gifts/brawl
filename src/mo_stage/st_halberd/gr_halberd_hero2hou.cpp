@@ -149,8 +149,14 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     m_rotStart.m_y = m_rot.m_y;
                     m_rotStart.m_z = m_rot.m_z;
                     Matrix* shot = &m_mtxGimmickWork[8];
-                    Vec3f shotPos(shot->m[0][3], shot->m[1][3], shot->m[2][3]);
-                    Vec3f targetPos(m_posTgtWork->m_x, m_posTgtWork->m_y, m_posTgtWork->m_z);
+                    Vec3f shotPos;
+                    shotPos.m_x = shot->m[0][3];
+                    shotPos.m_y = shot->m[1][3];
+                    shotPos.m_z = shot->m[2][3];
+                    Vec3f targetPos;
+                    targetPos.m_x = m_posTgtWork->m_x;
+                    targetPos.m_y = m_posTgtWork->m_y;
+                    targetPos.m_z = m_posTgtWork->m_z;
                     Vec3f diff;
                     diff = targetPos - shotPos;
                     float length = grHalberdIsZero(diff) == true ? 0.0f : grHalberdLength(diff.m_x, diff.m_y, diff.m_z);
