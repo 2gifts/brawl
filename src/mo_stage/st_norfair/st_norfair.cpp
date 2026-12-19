@@ -1,3 +1,5 @@
+// IT_GEN_SHEET_KIND_INLINE_CTOR: updateEvent builds the item sheet inline (no out-of-line constructor call).
+#define IT_GEN_SHEET_KIND_INLINE_CTOR
 #include <ai/ai_mgr.h>
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_quake.h>
@@ -37,7 +39,7 @@ struct stNorfairEventRow {
 // The damage ground of the wave: it burns (power 18) and knocks the fighter away with the base knockback of the number given.
 #define NORFAIR_WAVE_ATTACK(index, reactionAddArg)                                              \
     madein = NORFAIR_MADEIN(index);                                                              \
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(madein) + 0x174) = 14;                         \
+    madein->setAttackPower(14);                                                                  \
     madein->setAttack(5.0f, &offset);                                                            \
     madein->setAttackPreset(grMadein::Attack_Overwrite);                                         \
     attackData = madein->getOverwriteAttackData();                                               \
@@ -47,24 +49,24 @@ struct stNorfairEventRow {
     attackData->m_power = 18;                                                                    \
     attackData->m_vector = 80;                                                                   \
     attackData->m_nodeIndex = 0;                                                                 \
-    attackData->m_attribute = soCollisionAttackData::Attribute_Fire;                                   \
-    attackData->m_targetSituation = soCollision::SITUATION_MASK_ALL;                                                                 \
     attackData->m_size = 5.0f;                                                                   \
-    attackData->m_targetCategory = soCollision::CATEGORY_MASK_ALL;                                                              \
-    attackData->m_targetLr = 0;                                                                        \
-    attackData->m_targetPart = soCollision::PART_MASK_ALL;                                                                    \
     attackData->m_offsetPos.m_x = offset.m_x;                                                    \
     attackData->m_offsetPos.m_y = offset.m_y;                                                    \
     attackData->m_offsetPos.m_z = offset.m_z;                                                    \
+    attackData->m_attribute = soCollisionAttackData::Attribute_Fire;                                   \
+    attackData->m_targetSituation = soCollision::SITUATION_MASK_ALL;                                                                 \
+    attackData->m_targetCategory = soCollision::CATEGORY_MASK_ALL;                                                              \
+    attackData->m_targetLr = 0;                                                                        \
     attackData->m_setOffKind = soCollisionAttackData::SetOff_Off;                                                                      \
     attackData->m_noScale = 0;                                                                         \
+    attackData->m_isDirect = 0;                                                                        \
     attackData->m_soundLevel = soCollisionAttackData::Sound_Level_Large;                               \
     attackData->m_soundAttribute = soCollisionAttackData::Sound_Attribute_None;                        \
+    attackData->m_targetPart = soCollision::PART_MASK_ALL;                                                                    \
     attackData->m_isShieldable = 1;                                                                    \
     attackData->m_isReflectable = 0;                                                                   \
     attackData->m_isAbsorbable = 0;                                                                    \
     attackData->m_serialHitFrame = 60;                                                                 \
-    attackData->m_isDirect = 0;                                                                        \
     attackData->m_isInvalidInvincible = 0;                                                             \
     attackData->m_isInvalidXlu = 0;                                                                    \
     attackData->m_lrCheck = soCollisionAttackData::Lr_Check_Lr;                                        \
@@ -144,11 +146,11 @@ bool stNorfair::loading() {
 
 // Every damage ground (fire from the lava, and the waves) is a madein ground without a model: only its attack matters.
 #define NORFAIR_DAMAGE_GROUND(name)                                                              \
-    ground = grMadein::create(9, "", name, Heaps::StageInstance);                               \
-    addGround(ground);                                                                           \
-    ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);                                   \
-    ground->setStageData(m_stageData);                                                           \
-    if (ground != NULL) {
+    madein = grMadein::create(9, "", name, Heaps::StageInstance);                               \
+    addGround(madein);                                                                           \
+    madein->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);                                   \
+    madein->setStageData(m_stageData);                                                           \
+    if (madein != NULL) {
 
 // A fire from the lava: it burns (power 10) and sends the fighter up.
 #define NORFAIR_FIRE_ATTACK(index, fireSize)                                                     \
@@ -179,10 +181,10 @@ void stNorfair::createObj() {
     createObjWall(7);
     createObjWall(8);
     createObjWave(9);
-    grMadein* ground;
     grMadein* madein;
     soCollisionAttackData* attackData;
     Vec3f offset;
+    // Every damage ground opens a block that closes at the end of the function: when one is missing, the rest is skipped.
     {
         NORFAIR_DAMAGE_GROUND("dmg1")
         NORFAIR_DAMAGE_GROUND("dmg2")
@@ -247,8 +249,7 @@ void stNorfair::createObj() {
         for (int i = 0; i < 5; i++) {
             m_eventAttack[i].set(30.0f, 600.0f);
             Vec3f pos;
-            pos.m_x = m_posAshiba[i].m_x;
-            pos.m_y = m_posAshiba[i].m_y;
+            pos = m_posAshiba[i];
             switch (i) {
             case 0:
                 pos.m_y = 70.0f;
@@ -282,7 +283,7 @@ void stNorfair::createObj() {
             m_eventCount = 0;
         }
     }
-    }}}}}}}}}
+    } } } } } } } } } // the nine NORFAIR_DAMAGE_GROUND blocks
 }
 
 void stNorfair::createObjBg(int index) {
@@ -481,7 +482,7 @@ void stNorfair::update(float deltaFrame) {
     updateLimit();
     updateEvent(deltaFrame);
     CameraController* camera = CameraController::getInstance();
-    Rect2D range = *reinterpret_cast<Rect2D*>(reinterpret_cast<u8*>(camera) + 0x148);
+    Rect2D range = camera->m_stageCameraBounds;
     if (m_cameraInit == 1) {
         m_cameraBottom = range.m_down;
         m_cameraInit = 0;
@@ -514,12 +515,10 @@ void stNorfair::updateLimit() {
 // (the same event twice is less likely) and runs it. The five fires run their own sequence on their own.
 void stNorfair::updateEvent(float deltaFrame) {
     Vec3f pos;
-    Vec2f zoneB;
-    Vec2f zoneA;
+    Vec2f zone[2];
     Vec3f playerPos;
     Vec3f dropPos;
     Vec3f quakePos2;
-    Vec3f quakePos;
     stNorfairData* data = static_cast<stNorfairData*>(m_stageData);
     if (data == NULL) {
         return;
@@ -534,9 +533,8 @@ void stNorfair::updateEvent(float deltaFrame) {
     }
     switch (m_eventWait) {
     case 0: {
-        float r = randf();
+        m_eventTimerTarget += row->m_waitMin + (row->m_waitMax - row->m_waitMin) * randf();
         m_eventWait = 1;
-        m_eventTimerTarget = m_eventTimerTarget + (row->m_waitMin + (row->m_waitMax - row->m_waitMin) * r);
         break;
     }
     case 1:
@@ -576,25 +574,22 @@ void stNorfair::updateEvent(float deltaFrame) {
                     chance4 = chance4 * data->unk00;
                     break;
                 }
-                float total = chance4 + chance3 + chance1 + chance2;
-                float p1 = chance1 / total;
-                float p2 = chance2 / total;
-                float p3 = chance3 / total;
-                float p4 = chance4 / total;
+                float total = chance1 + chance2 + chance3 + chance4;
+                chance1 /= total;
+                chance2 /= total;
+                chance3 /= total;
+                chance4 /= total;
                 float r = randf();
-                if (r < p1) {
+                if (r < chance1) {
                     m_eventKind = 1;
-                } else if (r < (float)(p1 + p2)) {
+                } else if (r < chance1 + chance2) {
                     m_eventKind = 2;
+                } else if (r < chance1 + chance2 + chance3) {
+                    m_eventKind = 3;
+                } else if (r < chance1 + chance2 + chance3 + chance4) {
+                    m_eventKind = 4;
                 } else {
-                    float sum = (float)(p3 + (float)(p1 + p2));
-                    if (r < sum) {
-                        m_eventKind = 3;
-                    } else if (r < (float)(p4 + sum)) {
-                        m_eventKind = 4;
-                    } else {
-                        m_eventKind = 0;
-                    }
+                    m_eventKind = 0;
                 }
                 m_lastEventKind = m_eventKind;
                 m_eventCount = m_eventCount + 1;
@@ -664,17 +659,17 @@ void stNorfair::updateEvent(float deltaFrame) {
                 m_eventAttack[i].m_manualFramesLeft = 0.0f;
                 g_sndSystem->playSE(static_cast<SndID>(0x1BC7), 0, 0, 0, -1);
                 pos = NORFAIR_MADEIN(i + 10)->getPos();
-                zoneA.m_x = pos.m_x - 30.0f;
-                zoneA.m_y = pos.m_y + 50.0f;
-                zoneB.m_x = pos.m_x + 30.0f;
-                zoneB.m_y = pos.m_y - 100.0f;
-                m_dangerZone[i] = g_aiMgr->setDangerZone(&zoneA, &zoneB, m_dangerZone[i], false, false);
+                zone[0].m_x = pos.m_x - 30.0f;
+                zone[0].m_y = pos.m_y + 50.0f;
+                zone[1].m_x = pos.m_x + 30.0f;
+                zone[1].m_y = pos.m_y - 100.0f;
+                m_dangerZone[i] = g_aiMgr->setDangerZone(&zone[0], &zone[1], m_dangerZone[i], false, false);
                 break;
             }
             case 1: {
                 float frames = m_eventAttack[i].m_manualFramesLeft;
                 m_eventAttack[i].m_manualFramesLeft = frames + deltaFrame;
-                if (135.0f < frames + deltaFrame) {
+                if (frames + deltaFrame > 135.0f) {
                     m_eventAttack[i].m_manualFramesLeft = 0.0f;
                     m_eventAttack[i].setPhase(2);
                     NORFAIR_MADEIN(i + 10)->startEntity();
@@ -684,7 +679,7 @@ void stNorfair::updateEvent(float deltaFrame) {
             case 2: {
                 float frames = m_eventAttack[i].m_manualFramesLeft;
                 m_eventAttack[i].m_manualFramesLeft = frames + deltaFrame;
-                if (70.0f < frames + deltaFrame) {
+                if (frames + deltaFrame > 70.0f) {
                     m_eventAttack[i].end();
                     NORFAIR_MADEIN(i + 10)->endEntity();
                     if (m_dangerZone[i] != -1) {
@@ -697,24 +692,65 @@ void stNorfair::updateEvent(float deltaFrame) {
             }
         }
     }
-    if (m_eventKind != 4 && m_eventKind < 4 && m_eventKind != 0) {
+    switch (m_eventKind) {
+    case 4:
+        break;
+    case 1:
+    case 2:
+    case 3:
         m_eventQuake.update(deltaFrame);
         if (m_eventQuake.isEvent()) {
             if (m_eventQuake.isReadyEnd() == 1) {
                 cmRemoveQuake(1);
                 m_eventQuake.end();
-            } else if (100.0f <= m_eventQuake.m_framesElapsed) {
-                quakePos.m_x = 0.0f;
-                quakePos.m_y = 0.0f;
-                quakePos.m_z = 0.0f;
-                cmReqQuake(cmQuake::Amplitude_Middle, &quakePos);
+            } else if (m_eventQuake.m_framesElapsed >= 100.0f) {
+                cmReqQuake(cmQuake::Amplitude_Middle, &Vec3f(0.0f, 0.0f, 0.0f));
             }
         }
+        break;
     }
     m_eventBg.update(deltaFrame);
     m_eventWave.update(deltaFrame);
     if (m_eventWave.isEvent()) {
         switch (m_eventWave.getPhase()) {
+        case 0: {
+            quakePos2.m_x = 0.0f;
+            quakePos2.m_y = 0.0f;
+            quakePos2.m_z = 0.0f;
+            cmReqQuake(cmQuake::Amplitude_Middle, &quakePos2);
+            fn_8009E090(1.0f);
+            m_eventWave.m_manualFramesLeft = m_eventWave.m_manualFramesLeft + deltaFrame;
+            if (g_GameGlobal->isPrevJustGameFrame() == 1 && m_eventWave.m_manualFramesLeft >= 420.0f) {
+                int i;
+                bool anyIn = false;
+                for (i = 0; i < 4; i++) {
+                    if (getPlayerPosition(i, &playerPos) == 1) {
+                        if (m_zoneIn[i] == 1) {
+                            if (m_trainerEvent == 1 && i == 0) {
+                                m_eventResult = 1;
+                            }
+                            anyIn = true;
+                        } else if (!(playerPos.m_y >= 100.0f)) {
+                            int index = i + 15;
+                            NORFAIR_MADEIN(index)->startEntity();
+                            NORFAIR_MADEIN(index)->setPos(&playerPos);
+                        }
+                    }
+                }
+                if (g_GameGlobal->m_modeMelee != NULL && g_GameGlobal->m_modeMelee->m_meleeInitData.m_itemFrequency == 0) {
+                    anyIn = false;
+                }
+                if (anyIn == true) {
+                    dropPos = m_posZone[m_zoneIndex];
+                    dropPos.m_y += 10.0f;
+                    itManager* itemManager = itManager::getInstance();
+                    itemManager->lotCreateItem(itGenSheetKind(g_Stage->m_stageKind, 0), static_cast<itGenId>(1), &dropPos, -1, -1, static_cast<itKind>(-1));
+                }
+                m_eventWave.setPhase(1);
+                m_bgState = 3;
+            }
+            break;
+        }
         case 1:
             for (int i = 0; i < 4; i++) {
                 grMadein* madein = NORFAIR_MADEIN(i + 15);
@@ -724,47 +760,6 @@ void stNorfair::updateEvent(float deltaFrame) {
             }
             m_eventWave.end();
             break;
-        case 0: {
-            quakePos2.m_x = 0.0f;
-            quakePos2.m_y = 0.0f;
-            quakePos2.m_z = 0.0f;
-            cmReqQuake(cmQuake::Amplitude_Middle, &quakePos2);
-            fn_8009E090(1.0f);
-            m_eventWave.m_manualFramesLeft = m_eventWave.m_manualFramesLeft + deltaFrame;
-            if (g_GameGlobal->isPrevJustGameFrame() == 1 && 420.0f <= m_eventWave.m_manualFramesLeft) {
-                bool anyIn = false;
-                for (int i = 0; i < 4; i++) {
-                    if (getPlayerPosition(i, &playerPos) == 1) {
-                        if (m_zoneIn[i] == 1) {
-                            if (m_trainerEvent == 1 && i == 0) {
-                                m_eventResult = 1;
-                            }
-                            anyIn = true;
-                        } else if (playerPos.m_y < 100.0f) {
-                            NORFAIR_MADEIN(i + 15)->startEntity();
-                            NORFAIR_MADEIN(i + 15)->setPos(&playerPos);
-                        }
-                    }
-                }
-                // BYTES: this unit reads the item frequency unsigned (lbz without extsb); the village, crayon and Mario Bros. units read
-                // it signed, so the stages disagree on its signedness and the cast keeps this unit's load.
-                if (g_GameGlobal->m_modeMelee != NULL && (u8)g_GameGlobal->m_modeMelee->m_meleeInitData.m_itemFrequency == 0) {
-                    anyIn = false;
-                }
-                if (anyIn) {
-                    dropPos.m_x = m_posZone[m_zoneIndex].m_x;
-                    dropPos.m_y = m_posZone[m_zoneIndex].m_y + 10.0f;
-                    dropPos.m_z = m_posZone[m_zoneIndex].m_z;
-                    ItemKind kind;
-                    kind.m_kind = static_cast<itKind>(g_Stage->m_stageKind);
-                    kind.m_variation = 0;
-                    itManager::getInstance()->lotCreateItem(reinterpret_cast<itGenSheetKind&>(kind), static_cast<itGenId>(1), &dropPos, -1, -1, static_cast<itKind>(-1));
-                }
-                m_eventWave.setPhase(1);
-                m_bgState = 3;
-            }
-            break;
-        }
         }
     }
     if (m_eventBg.isEvent() && m_eventKind == 0) {
@@ -779,7 +774,7 @@ void stNorfair::updateEvent(float deltaFrame) {
         if (g_gfSceneRoot->m_anmScnRes != NULL) {
             frame = g_gfSceneRoot->m_anmScnRes->GetFrame();
         }
-        if (60.0f <= frame) {
+        if (frame >= 60.0f) {
             g_gfSceneRoot->setCurrentFrame(60.0f);
             m_bgState = 2;
         }
@@ -848,6 +843,3 @@ float stNorfair::getMagmaHeight() {
     return m_posMagma.m_y;
 }
 
-GXColor stNorfair::getFinalTechniqColor() {
-    return nw4r::ut::Color(0x1400047D);
-}

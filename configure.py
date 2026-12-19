@@ -8267,7 +8267,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_norfair/st_norfair.cpp"),
+            Object(Matching, "mo_stage/st_norfair/st_norfair.cpp"),
             Object(Matching, "mo_stage/st_norfair/gr_norfair.cpp"),
             Object(Matching, "mo_stage/st_norfair/gr_norfair_bg.cpp"),
             Object(NonMatching, "mo_stage/st_norfair/gr_norfair_door.cpp"),

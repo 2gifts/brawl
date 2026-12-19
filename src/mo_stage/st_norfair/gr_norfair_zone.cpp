@@ -65,34 +65,14 @@ void grNorfairZone::update(float deltaFrame) {
 
 // A fighter in the zone is told to the stage (and stays in it for five frames after he left the area).
 void grNorfairZone::updateArea(float deltaFrame) {
-    float zero = 0.0f;
-    m_inTimer[0] = m_inTimer[0] - deltaFrame;
-    if (m_inTimer[0] < zero) {
-        m_inTimer[0] = zero;
-    }
-    if (zero == m_inTimer[0]) {
-        m_inOutWork[0] = 0;
-    }
-    m_inTimer[1] = m_inTimer[1] - deltaFrame;
-    if (m_inTimer[1] < zero) {
-        m_inTimer[1] = zero;
-    }
-    if (zero == m_inTimer[1]) {
-        m_inOutWork[1] = 0;
-    }
-    m_inTimer[2] = m_inTimer[2] - deltaFrame;
-    if (m_inTimer[2] < zero) {
-        m_inTimer[2] = zero;
-    }
-    if (zero == m_inTimer[2]) {
-        m_inOutWork[2] = 0;
-    }
-    m_inTimer[3] = m_inTimer[3] - deltaFrame;
-    if (m_inTimer[3] < zero) {
-        m_inTimer[3] = zero;
-    }
-    if (zero == m_inTimer[3]) {
-        m_inOutWork[3] = 0;
+    for (u8 i = 0; i < 4; i++) {
+        m_inTimer[i] = m_inTimer[i] - deltaFrame;
+        if (m_inTimer[i] < 0.0f) {
+            m_inTimer[i] = 0.0f;
+        }
+        if (0.0f == m_inTimer[i]) {
+            m_inOutWork[i] = 0;
+        }
     }
     switch (m_state) {
     case 7: {
@@ -101,12 +81,13 @@ void grNorfairZone::updateArea(float deltaFrame) {
         memset(entryIds, 0, sizeof(entryIds));
         memset(positions, 0, sizeof(positions));
         Vec3f* zonePos = &m_posWork[*m_posIndex];
+        float centerX = zonePos->m_x;
         float centerY = 10.0f + zonePos->m_y;
         float width = 35.0f;
         float height = 20.0f;
         Rect2D area;
-        area.m_left = zonePos->m_x - 0.5f * width;
-        area.m_right = zonePos->m_x + 0.5f * width;
+        area.m_left = centerX - 0.5f * width;
+        area.m_right = centerX + 0.5f * width;
         area.m_up = centerY + 0.5f * height;
         area.m_down = centerY - 0.5f * height;
         int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, positions, 1);

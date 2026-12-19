@@ -7,6 +7,7 @@
 #include <st_tengan/gr_tengan_event.h>
 #include <memory.h>
 #include <mt/mt_vector.h>
+#include <nw4r/ut/ut_Color.h>
 #include <st/st_class_info.h>
 #include <st/st_data_container.h>
 #include <st/st_melee.h>
@@ -109,7 +110,7 @@ public:
     virtual bool loading();
     virtual void createObj();
     virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
-    virtual GXColor getFinalTechniqColor();
+    virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x1400047D); }
     virtual bool isBamperVector() { return true; }
     virtual int getZoneState();
     virtual void getZonePos(Vec3f* pos);
