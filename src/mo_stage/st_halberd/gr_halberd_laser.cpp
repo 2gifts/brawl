@@ -65,7 +65,8 @@ void grHalberdLaser::update(float deltaFrame) {
 // shot (a bigger one) is made 2 frames before the beam goes out. The AI is told where the beam hits.
 void grHalberdLaser::updateYakumono(float deltaFrame) {
     if (m_yakumonoMade == 1) {
-        if (m_motion == 1) {
+        switch (m_motion) {
+        case 1: {
             float elapsed = m_length - m_timer2;
             if (elapsed > 137.0f) {
                 disableAttack(0);
@@ -80,19 +81,20 @@ void grHalberdLaser::updateYakumono(float deltaFrame) {
                 setAttackFinal();
             } else if (elapsed > 10.0f) {
                 setAttack();
-                Vec3f pos(m_mtxWork->m[0][3], m_mtxWork->m[1][3], m_mtxWork->m[2][3]);
+                Vec3f pos = m_mtxWork->getTranslation();
                 pos = *m_posTgtWork - pos;
                 float length = grHalberdLength(pos.m_z, pos.m_x, pos.m_y);
-                float side = 0.0f;
-                float front = 1.0f;
-                pos.m_x = side * length;
-                pos.m_y = side * length;
-                pos.m_z = front * length;
+                pos.m_x = 0.0f;
+                pos.m_y = 0.0f;
+                pos.m_z = 1.0f;
+                pos.scale(length);
                 m_mtxWork->mulPos(&pos, &pos);
                 Vec2f zoneMin(pos.m_x - 20.0f, pos.m_y + 20.0f);
                 Vec2f zoneMax(pos.m_x + 20.0f, pos.m_y - 20.0f);
                 m_dangerZone = g_aiMgr->setDangerZone(&zoneMin, &zoneMax, m_dangerZone, 0, 0);
             }
+            break;
+        }
         }
     } else {
         setHit();
