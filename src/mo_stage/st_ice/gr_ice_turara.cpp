@@ -173,6 +173,16 @@ void grIceTurara::updateActive(float deltaFrame) {
     }
 }
 
+// Scales the three angles in place (radians to degrees here); the original reads all three first and writes y first.
+static inline void scaleRot(Vec3f* rot, float scale) {
+    float x = rot->m_x;
+    float y = rot->m_y;
+    float z = rot->m_z;
+    rot->m_y = scale * y;
+    rot->m_x = scale * x;
+    rot->m_z = scale * z;
+}
+
 void grIceTurara::updateCallBack(float deltaFrame) {
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
@@ -206,9 +216,7 @@ void grIceTurara::updateCallBack(float deltaFrame) {
                     m_pos.m_y = y;
                     m_pos.m_z = z;
                     mtx->getRotate(&m_rot);
-                    m_rot.m_x *= 57.29578f;
-                    m_rot.m_y *= 57.29578f;
-                    m_rot.m_z *= 57.29578f;
+                    scaleRot(&m_rot, 57.29578f);
                     break;
                 }
                 }
