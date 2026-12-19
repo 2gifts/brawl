@@ -7916,7 +7916,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_dxonett/st_dxonett.cpp"),
             Object(Matching, "mo_stage/st_dxonett/gr_dxonett.cpp"),
             Object(NonMatching, "mo_stage/st_dxonett/gr_dxonett_ashiba.cpp"),
-            Object(NonMatching, "mo_stage/st_dxonett/gr_dxonett_car.cpp"),
+            Object(Matching, "mo_stage/st_dxonett/gr_dxonett_car.cpp"),
             Object(Matching, "mo_stage/st_dxonett/gr_dxonett_kanban.cpp"),
         ],
     },
