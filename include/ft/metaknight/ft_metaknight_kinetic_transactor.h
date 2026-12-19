@@ -3,16 +3,23 @@
 #include <ft/ft_kinetic_energy.h>
 #include <so/so_module_accesser.h>
 
-#include <so/so_type_list.h>
-
-// Every kinetic mode case hands its update a value-initialized soIntToType<mode> tag (the zero byte each case stores),
-// as in ft_sonic.h / ft_peach_kinetic_transactor.h. The modes without an update of their own run the energy unchanged.
+// HYPOTHESIS: name of the inline type/mode selection layer. The native calls
+// specialize three energy types; all other combinations update the energy normally.
 template <int Mode, typename Energy> struct ftMetaknightEnergyModeUpdate;
 
 class ftMetaknightKineticTransactor {
+    // MATCH-ONLY: retain the native write even when a generic mode hook ignores its result.
+    static void initializeResult(bool* result) {
+        volatile bool* storage = result;
+        *storage = false;
+    }
+
+    // MATCH-ONLY: native mode hooks retain an otherwise unused false result.
     template <int Mode, typename Energy>
     static void updateMode(Energy* energy, soModuleAccesser* acc) {
-        ftMetaknightEnergyModeUpdate<Mode, Energy>::update(energy, soIntToType<Mode>(), acc);
+        bool result;
+        initializeResult(&result);
+        ftMetaknightEnergyModeUpdate<Mode, Energy>::update(energy, &result, acc);
     }
 
 public:
@@ -24,6 +31,7 @@ public:
     static void updateEnergySub4(ftKineticEnergyController*, bool*, soModuleAccesser*);
     static void updateEnergySub5(ftKineticEnergyMotion*, bool*, soModuleAccesser*);
 
+    // MATCH-ONLY: updateMode retains the native dead result slots.
     template <typename Energy>
     static void updateEnergy(Energy* energy, soModuleAccesser* moduleAccesser) {
         if (moduleAccesser->getKineticModule().getKineticType() <= 0x63) {
@@ -75,31 +83,48 @@ public:
 
 template <int Mode, typename Energy>
 struct ftMetaknightEnergyModeUpdate {
-    static void update(Energy* energy, const soIntToType<Mode>&, soModuleAccesser* moduleAccesser) {
+    static void update(Energy* energy, bool*, soModuleAccesser* moduleAccesser) {
         energy->updateEnergy(moduleAccesser);
     }
 };
 
-#define FT_METAKNIGHT_KINETIC_SPECIAL(E, Mode, Fn)                                       \
-    template <>                                                                          \
-    struct ftMetaknightEnergyModeUpdate<Mode, E> {                                       \
-        static void update(E* energy, const soIntToType<Mode>&, soModuleAccesser* acc) { \
-            bool handled = false;                                                        \
-            ftMetaknightKineticTransactor::Fn(energy, &handled, acc);                    \
-        }                                                                                \
+template <> struct ftMetaknightEnergyModeUpdate<0x65, ftKineticEnergyGravity> {
+    static void update(ftKineticEnergyGravity* energy, bool* result, soModuleAccesser* moduleAccesser) {
+        bool handled = false;
+        ftMetaknightKineticTransactor::updateEnergySub(energy, &handled, moduleAccesser);
     }
-FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyGravity, 0x65, updateEnergySub);
-FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyController, 0x64, updateEnergySub1);
-FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyController, 0x65, updateEnergySub2);
-FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyMotion, 0x68, updateEnergySub3);
-FT_METAKNIGHT_KINETIC_SPECIAL(ftKineticEnergyController, 0x6a, updateEnergySub4);
+};
 
-// Mode 0x6b of the motion energy calls its update straight from the case with a fresh tag (one inline level, as
-// Peach's updateEnergySub calls).
-// BYTES: the tag is passed where the declared parameter is a bool*: HYPOTHESIS the native updateEnergySub..Sub5 take
-// `const soIntToType<mode>&` like Peach's and Sonic's (that form compiles to the same bytes); their sora_melee names
-// (unit ft_metaknight_kinetic_transactor, ...Pb...) are unverified guesses and are kept here.
-template <>
-inline void ftMetaknightKineticTransactor::updateMode<0x6b, ftKineticEnergyMotion>(ftKineticEnergyMotion* energy, soModuleAccesser* acc) {
-    updateEnergySub5(energy, (bool*)&soIntToType<0x6b>(), acc);
-}
+template <> struct ftMetaknightEnergyModeUpdate<0x64, ftKineticEnergyController> {
+    static void update(ftKineticEnergyController* energy, bool* result, soModuleAccesser* moduleAccesser) {
+        bool handled = false;
+        ftMetaknightKineticTransactor::updateEnergySub1(energy, &handled, moduleAccesser);
+    }
+};
+
+template <> struct ftMetaknightEnergyModeUpdate<0x65, ftKineticEnergyController> {
+    static void update(ftKineticEnergyController* energy, bool* result, soModuleAccesser* moduleAccesser) {
+        bool handled = false;
+        ftMetaknightKineticTransactor::updateEnergySub2(energy, &handled, moduleAccesser);
+    }
+};
+
+template <> struct ftMetaknightEnergyModeUpdate<0x68, ftKineticEnergyMotion> {
+    static void update(ftKineticEnergyMotion* energy, bool* result, soModuleAccesser* moduleAccesser) {
+        bool handled = false;
+        ftMetaknightKineticTransactor::updateEnergySub3(energy, &handled, moduleAccesser);
+    }
+};
+
+template <> struct ftMetaknightEnergyModeUpdate<0x6a, ftKineticEnergyController> {
+    static void update(ftKineticEnergyController* energy, bool* result, soModuleAccesser* moduleAccesser) {
+        bool handled = false;
+        ftMetaknightKineticTransactor::updateEnergySub4(energy, &handled, moduleAccesser);
+    }
+};
+
+template <> struct ftMetaknightEnergyModeUpdate<0x6b, ftKineticEnergyMotion> {
+    static void update(ftKineticEnergyMotion* energy, bool* result, soModuleAccesser* moduleAccesser) {
+        ftMetaknightKineticTransactor::updateEnergySub5(energy, result, moduleAccesser);
+    }
+};

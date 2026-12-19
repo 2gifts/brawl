@@ -1,7 +1,3 @@
-#define FT_FIGHTER_ANIMCMD_LONG // Fighter::notifyEventAnimCmd(long) and its @72@ thunk fill the StageObject slot (native vtable)
-#define FT_NO_OBSERVER_VTABLE_KEEPER // the original REL defines neither observer vtable
-#define WN_WEAPON_ANIMCMD_LONG // likewise for Weapon (deactivateArticle stays at 0x1F8)
-#define SO_KINETIC_MODULE_IMPL_DTOR_WEAK // the original .data has no soKineticModuleImpl vtable
 #define WN_WEAPON_BUILDER // The fighter owns the complete Mantle article type.
 #define WN_PARAM_CUSTOMIZE_INLINE_DTOR
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
@@ -83,17 +79,16 @@ soResourceIdAccesser::~soResourceIdAccesser() { }
 #pragma dont_inline off
 ftKineticEnergyController::~ftKineticEnergyController() { }
 soArticleMediator::~soArticleMediator() { }
-#pragma dont_inline on
-ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
-#pragma dont_inline off
 
-// The status process instances (the neutral special's in sora_melee, the others in this module's status units),
-// seen here through their common base (the final end process is declared in its header).
-extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessSpecialNSpin;
-extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessSpecialSRush;
-extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessSpecialSEnd;
-extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessFinalHitWait;
-extern soStatusUniqProcess g_ftMetaknightStatusUniqProcessFinalAttackGallery;
+// HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
+extern "C" {
+extern soStatusUniqProcess lbl_27_bss_80A4;
+extern soStatusUniqProcess lbl_111_bss_184;
+extern soStatusUniqProcess lbl_111_bss_194;
+extern soStatusUniqProcess lbl_111_bss_1C4;
+extern soStatusUniqProcess lbl_111_bss_1B4;
+extern soStatusUniqProcess lbl_111_bss_1A4;
+}
 
 ftMetaknightExtendParamAccesser g_ftMetaknightExtendParamAccesser;
 
@@ -111,12 +106,12 @@ ftMetaknight::ftMetaknight(s32 entryId,
     m_data(g_ftCommonDataAccesser.getData(Fighter_MetaKnight)) {
     // Register the status processes in action order.
     soStatusUniqProcess* processes[16] = {0};
-    processes[5] = &g_ftMetaknightStatusUniqProcessSpecialNSpin;
-    processes[7] = &g_ftMetaknightStatusUniqProcessSpecialSRush;
-    processes[8] = &g_ftMetaknightStatusUniqProcessSpecialSEnd;
-    processes[13] = &g_ftMetaknightStatusUniqProcessFinalHitWait;
-    processes[14] = &g_ftMetaknightStatusUniqProcessFinalEnd;
-    processes[15] = &g_ftMetaknightStatusUniqProcessFinalAttackGallery;
+    processes[5] = &lbl_27_bss_80A4;
+    processes[7] = &lbl_111_bss_184;
+    processes[8] = &lbl_111_bss_194;
+    processes[13] = &lbl_111_bss_1C4;
+    processes[14] = &lbl_111_bss_1B4;
+    processes[15] = &lbl_111_bss_1A4;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 16);
 }
 
@@ -255,10 +250,9 @@ void ftMetaknightArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle =
 // The Mantle starts at the stage object of the fighter with its team and the model and texture resources.
 bool ftMetaknight::activeArticle(wnMetaknightMantle* weapon, soModuleAccesser* acc) {
     Fighter& fighter = dynamic_cast<Fighter&>(acc->getStageObject());
-    int founderTaskId;
-    soResourceModule* const resources = &acc->getResourceModule();
-    founderTaskId = acc->getStageObject().m_taskId;
-    weapon->activate(founderTaskId, resources->getResourceIdAccesser()->getMdlResId(), resources->getResourceIdAccesser()->getTexResId(), fighter.getOwner()->getTeam());
+    int founderTaskId = acc->getStageObject().m_taskId;
+    soResourceModule& resources = acc->getResourceModule();
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getMdlResId(), resources.getResourceIdAccesser()->getTexResId(), fighter.getOwner()->getTeam());
     return true;
 }
 
@@ -324,8 +318,53 @@ bool ftMetaknightArticleMediator::shoot(soModuleAccesser* acc, soArticle* articl
     }
 }
 
-// ftManager::setParamPattern selects the shared parameter-table variation (same global as ft_captain.cpp).
+// Virtual-slot view used only to emit virtual tail calls; the slots are never defined in this unit.
+struct ftMetaknightVirtualSlots {
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+};
+
+// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
+extern "C" {
+
+// soValueAccesser::getValueVariation (same global as ft_marth.cpp)
 extern int g_soValueVariation;
-#pragma dont_inline on
-int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-#pragma dont_inline off
+int fn_111_8CC8() { return g_soValueVariation; }
+
+// soArticle::checkActivate: virtual slot 20 tail call.
+void fn_111_9874(void* p) { return ((ftMetaknightVirtualSlots*)p)->slot20(); }
+
+u8 fn_111_5F38(u8* p) { return *(u8*)(p + 0x4); }
+void fn_111_8650() {}
+void fn_111_8654() {}
+void fn_111_8658() {}
+int fn_111_87CC(u8* p) { return *(int*)(p + 0x20); }
+int fn_111_88A8(u8* p) { return *(int*)(p + 0x18); }
+void fn_111_A5EC() {}
+void fn_111_AE98() {}
+
+}
+
+// Leaf functions shared with other fighter modules (same module-map names and bodies).
+extern "C" {
+u8* fn_111_BB28(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
+} // extern "C"
