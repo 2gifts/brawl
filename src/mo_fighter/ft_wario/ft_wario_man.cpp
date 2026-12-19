@@ -5,6 +5,7 @@ template <typename BC> class ftFighterBuilder;
 template <class PoolList, class Founder> class soArticleMediatorImpl;
 template <typename Transactor, typename UpdateTransactor> class ftKineticMediatorImplT;
 #define FT_POOL_ROOT_NONPOLYMORPHIC
+#define FT_DOL_ARRAY_305_WHOLE
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_FIGHTER_ANIMCMD_LONG
@@ -34,7 +35,10 @@ template <typename Transactor, typename UpdateTransactor> class ftKineticMediato
 #include <ft/wario/ft_wario_man_builder.h>
 #include <so/so_kinetic_utility.h>
 #include <ft/wario/ft_wario_common.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/wario/ft_wario_man_extend_param_accesser.h>
+#pragma force_active reset
 #include <ft/wario/ft_wario_transactor.h>
 #include <ft/wario/ft_wario_unk8.h>
 #include <ft/ft_common_data_accesser.h>

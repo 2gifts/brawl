@@ -109,8 +109,10 @@ soArrayVector<ftAnimCmdConvPtr, 295>::soArrayVector(s32 size);
 #endif
 template <>
 soArrayVector<ftAnimCmdConvPtr, 314>::soArrayVector(s32 size);
+#ifndef FT_DOL_ARRAY_305_WHOLE // ft_wario_man takes the whole 305-entry anim cmd class from sora_melee (declared below)
 template <>
 soArrayVector<ftAnimCmdConvPtr, 305>::soArrayVector(s32 size);
+#endif
 #endif
 // Only the capacities whose REL takes the whole class (constructor and destructors) from sora_melee; the other
 // capacities keep their destructors in the REL, so declaring them here would drop those functions.
@@ -146,6 +148,13 @@ FT_DOL_ARRAY_VECTOR(soCollisionShieldPart, 9);
 FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 295);
 #ifdef FT_DOL_ARRAY_295_WHOLE
 FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 295);
+#endif
+
+// ft_wario_man (its REL keeps no copy of these classes: the vectors live in sora_melee)
+#ifdef FT_DOL_ARRAY_305_WHOLE
+FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 305);
+FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 305);
+FT_DOL_ARRAY_VECTOR(soLinkConnection, 9);
 #endif
 
 FT_DOL_ARRAY_VECTOR(soCollisionSearchPart, 2);
