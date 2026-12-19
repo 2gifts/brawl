@@ -490,13 +490,11 @@ void grKartKart::updateMoveSide(float deltaFrame) {
         toEnd = path[3] - kart->m_pos;
         toStart.normalize();
         toEnd.normalize();
-        float z = toStart.m_z;
-        float angleStart = 1.40625f * nw4r::math::Atan2FIdx(toStart.m_x, z);
+        float angleStart = nw4r::math::Atan2Deg(toStart.m_x, toStart.m_z);
         if (angleStart < 0.0f) {
             angleStart += 360.0f;
         }
-        z = toEnd.m_z;
-        float angleEnd = 1.40625f * nw4r::math::Atan2FIdx(toEnd.m_x, z);
+        float angleEnd = nw4r::math::Atan2Deg(toEnd.m_x, toEnd.m_z);
         if (angleEnd < 0.0f) {
             angleEnd += 360.0f;
         }
