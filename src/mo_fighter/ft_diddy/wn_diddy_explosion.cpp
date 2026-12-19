@@ -1,4 +1,4 @@
-#define WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI // BYTES: the kinetic manager destructor comes out after the mediator's (landing W2 kinetic-manager)
+#define WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI_AND_ON_LINUX_SERVER_CI_BOTH_SCANNED_2026_12_19 // BYTES: the kinetic manager destructor comes out after the mediator's (landing W2 kinetic-manager)
 #define WN_STATUS_HOLDER_INSTANTIATED // BYTES: the status holder destructor comes out after the general work builder's (landing W2 kinetic-manager)
 #define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
 #define WN_WEAPON_BUILDER
