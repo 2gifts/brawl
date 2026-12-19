@@ -19,11 +19,6 @@
 #include <st_jungle/gr_jungle.h>
 #include <st_jungle/st_jungle.h>
 
-// MATCH-ONLY: the first word of the AI camera controller after its base holds flags of which only the top byte is used here.
-static inline u32* jungleCameraFlags() {
-    return reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_cmAIController) + 8);
-}
-
 // TODO: clean up: bitfield view of the same word of the AI camera controller (its top byte is set as a field).
 struct stJungleCameraFlagBits {
     u32 m_top : 8;
@@ -88,7 +83,7 @@ stJungle::stJungle() : stMelee("stJungle", Stages::Jungle) {
 
 stJungle::~stJungle() {
     if (g_cmAIController != NULL) {
-        *jungleCameraFlags() = *jungleCameraFlags() & 0xFFFFFF;
+        g_cmAIController->unk8 = 0;
     }
     if (m_ladderData != NULL) {
         // MATCH-ONLY: the array is freed as raw bytes, so delete[] emits no element-count cookie adjustment
