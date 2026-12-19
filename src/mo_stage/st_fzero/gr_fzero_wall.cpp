@@ -1,3 +1,5 @@
+#define MT_VEC3F_ADD_FRESH_REGS // BYTES: the floor midpoint sum colours the fresh-register add
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the floor ends' delta colours the fresh-register subtract
 // grFzeroWall and grFzeroAttack are ONE translation unit in the original (shared .rodata pool from 0x168, .text 0xCAF0..0xE800,
 // .data 0x34E0..0x3C48); grFzeroCar is the unit before (pool 0x118..0x168).
 #define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
@@ -240,22 +242,15 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
         return;
     }
 
-    Vec3f a;
-    a.m_x = m_mtxGimmickWork[22].m[0][3];
-    a.m_y = m_mtxGimmickWork[22].m[1][3];
+    Vec3f a = m_mtxGimmickWork[22].getTranslation();
+    Vec3f b = m_mtxGimmickWork[23].getTranslation();
     a.m_z = 0.0f;
-    Vec3f b;
-    b.m_x = m_mtxGimmickWork[23].m[0][3];
-    b.m_y = m_mtxGimmickWork[23].m[1][3];
     b.m_z = 0.0f;
     Vec3f d;
     d = b - a;
 
     Vec3f p;
-    bool tooShort = false;
-    if (fzeroIsNearZero(d.m_x) && fzeroIsNearZero(d.m_y) && fzeroIsNearZero(d.m_z)) {
-        tooShort = true;
-    }
+    bool tooShort = fzeroIsNearZero(d);
     if (!tooShort) {
         switch (*m_sceneWork) {
         case 5:
@@ -277,10 +272,7 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
                 length = length * rsqrtf(length);
             }
             d.normalize();
-            float half = 0.5f * length;
-            d.m_x = d.m_x * half;
-            d.m_y = d.m_y * half;
-            d.m_z = d.m_z * half;
+            d.scale(0.5f * length);
             p = a + d;
             m_pos.m_y = p.m_y - 25.0f;
         }
