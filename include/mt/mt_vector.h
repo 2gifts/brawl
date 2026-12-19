@@ -11,6 +11,18 @@ class Vec3f;
 // HYPOTHESIS: the coordinates live in a plain C struct that Vec2f derives from (as nw4r's VEC2 derives from _VEC2):
 // copy construction then goes through the base's aggregate word copy (lwz/stw), which most units show, while the
 // user assignment below copies the two floats.
+#ifdef MT_VEC2F_PIKMIN_HELPERS
+// The link maps of ft_pikmin, and two more fighter modules, name this weak helper right after Vec2f::isZero, its caller.
+// BYTES: never_inline keeps the call.
+inline bool mtIsZero(float value) __attribute__((never_inline)) {
+    bool result = false;
+    double magnitude = __fabs(value);
+    value = magnitude;
+    if (value < 0.00001f) result = true;
+    return result;
+}
+#endif
+
 struct Vec2fPlainBase {
     float m_x;
     float m_y;
@@ -216,6 +228,26 @@ public:
     // The angle comes first: the callers set up the output pointer after it (the callee itself cannot tell the order).
     void rot(float rot, Vec2f* out) const;
     float angle(const Vec2f* v) const;
+
+#ifdef MT_VEC2F_PIKMIN_HELPERS
+    // The Pikmin article's link map names these three as Vec2f members (Vec2f::isZero, Vec2f::operator-, Vec2f::scale);
+    // its kinetic transactor calls the weak out-of-line copies. BYTES: never_inline keeps them calls.
+    bool isZero() __attribute__((never_inline)) {
+        bool result = false;
+        if (mtIsZero(m_x) && mtIsZero(m_y)) result = true;
+        return result;
+    }
+    Vec2f operator-() __attribute__((never_inline)) {
+        Vec2f result;
+        result.m_x = -m_x;
+        result.m_y = -m_y;
+        return result;
+    }
+    void scale(float c) __attribute__((never_inline)) {
+        m_x = m_x * c;
+        m_y = m_y * c;
+    }
+#endif
 
     // Writes this vector scaled by c to out (the weapon articles call the out-of-line copy: opt in with MT_VEC2F_SCALE_NOINLINE).
     void scale(float c, Vec2f* out)

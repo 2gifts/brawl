@@ -49,56 +49,11 @@ static_assert(sizeof(wnPikminPikminParamParticular) == 0x74, "Pikmin per-colour 
 
 class wnPikminPikminParamAccesser : public wnExtendParamAccesser<3999, 65, 23999, 11, 0, 0> {
     const soArrayContractibleTable<const wnPikminPikminParamParticular> m_particular; // +0x158
+    // The per-colour entries are read through the array interface (the queries call `at` through the vtable and
+    // do not instantiate the table's own copy early).
+    const soArrayFixed<const wnPikminPikminParamParticular>& getParticular() const { return m_particular; }
 public:
-    wnPikminPikminParamAccesser(const wnPikminPikminParam* param, const wnPikminPikminParamParticular* particular)
-        __attribute__((never_inline)) :
-        wnExtendParamAccesser<3999, 65, 23999, 11, 0, 0>(0x43), m_particular(particular, 5) {
-        m_floats[0] = &param->unk0;
-        m_floats[1] = &param->unk4;
-        m_floats[2] = &param->unk8;
-        m_floats[3] = &param->unkC;
-        m_floats[4] = &param->unk10;
-        m_floats[5] = &param->unk14;
-        m_floats[6] = &param->bloomFrame1;
-        m_floats[7] = &param->bloomFrame2;
-        m_floats[8] = &param->unk28;
-        m_floats[9] = &param->unk2C;
-        m_floats[10] = &param->unk30;
-        m_floats[11] = &param->unk34;
-        m_floats[12] = &param->unk38;
-        m_floats[13] = &param->unk40;
-        m_floats[14] = &param->unk44;
-        m_floats[15] = &param->unk48;
-        m_floats[16] = &param->unk4C;
-        m_floats[17] = &param->unk50;
-        m_floats[18] = &param->unk54;
-        m_floats[19] = &param->unk58;
-        m_floats[20] = &param->unk5C;
-        m_floats[21] = &param->unk60;
-        m_floats[22] = &param->unk64;
-        m_floats[23] = &param->unk68;
-        m_floats[24] = &param->unk6C;
-        m_floats[25] = &param->unk7C;
-        m_floats[26] = &param->unk80;
-        m_floats[27] = &param->unk88;
-        m_floats[28] = &param->unk90;
-        m_floats[29] = &param->unk94;
-        m_floats[30] = &param->unk98;
-        m_floats[31] = &param->unk9C;
-        m_floats[32] = &param->unkA0;
-        m_floats[33] = &param->unkA4;
-        m_floats[34] = &param->unkA8;
-        m_floats[35] = &param->unkAC;
-        m_floats[36] = &param->unkB0;
-        m_ints[0] = &param->unk18;
-        m_ints[1] = &param->unk1C;
-        m_ints[2] = &param->unk3C;
-        m_ints[3] = &param->unk70;
-        m_ints[4] = &param->unk74;
-        m_ints[5] = &param->unk78;
-        m_ints[6] = &param->unk84;
-        m_ints[7] = &param->unk8C;
-    }
+    wnPikminPikminParamAccesser(const wnPikminPikminParam* param, const wnPikminPikminParamParticular* particular);
     virtual ~wnPikminPikminParamAccesser() { }
     virtual float getParamFloat(soModuleAccesser* moduleAccesser, s32 id, s32 index);
     virtual s32 getParamInt(soModuleAccesser* moduleAccesser, s32 id, s32 index);

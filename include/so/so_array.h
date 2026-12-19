@@ -85,6 +85,11 @@ public:
 #ifdef SO_EFFECT_ARRAY_DTOR_EXTERN
     // BYTES: soEffectModuleImpl emits this destructor out of line and still inlines it into the list destructor.
     virtual ~soArrayContractible();
+#elif defined(SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS)
+    // Defined after the class, as the table's constructor and destructor are: the compiler then instantiates them with
+    // the other pending template members at the end of the unit (see soArrayContractibleTable).
+    // BYTES: never_inline keeps the native call from the table's destructor.
+    virtual ~soArrayContractible() __attribute__((never_inline));
 #elif defined(SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE)
     // BYTES: preserve the native out-of-line teardown chain in the owning unit.
     virtual ~soArrayContractible() __attribute__((never_inline)) { }
@@ -117,13 +122,24 @@ public:
         }
     }
 #endif
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
+    // A unit that builds a table in an out-of-line constructor of its own (the Pikmin article's parameter accesser):
+    // the native unit emits the table's destructors after its owner's destructor and the table's virtual functions
+    // after every other template's, which is the order of members defined outside the class (the table's vtable is
+    // first stored when this constructor is instantiated, at the end of the unit).
+    soArrayContractibleTable(T* elmnts, s32 size);
+#else
     soArrayContractibleTable(T* elmnts, s32 size) : m_elements(elmnts), m_size(size) {
         if (!elmnts) {
             this->m_size = 0;
         }
     }
+#endif
 
-#ifdef SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
+    // BYTES: never_inline keeps the native call from the owner's destructor.
+    virtual ~soArrayContractibleTable() __attribute__((never_inline));
+#elif defined(SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE)
     // BYTES: preserve the native out-of-line teardown chain in the owning unit.
     virtual ~soArrayContractibleTable() __attribute__((never_inline)) { }
 #elif defined(SO_ARRAY_CONTRACTIBLE_TABLE_DTOR_EXTERN)
@@ -1233,4 +1249,19 @@ extern soArrayNull<soGeneralFlag<s32> > g_s32GeneralFlagArrayNull;
 #ifndef SO_ARRAY_VECTOR_PRIMARY_EXTERN
 template<class T, s32 C>
 soArrayVector<T,C>::~soArrayVector() { }
+#endif
+
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
+template <class T>
+soArrayContractible<T>::~soArrayContractible() { }
+
+template <typename T>
+soArrayContractibleTable<T>::soArrayContractibleTable(T* elmnts, s32 size) : m_elements(elmnts), m_size(size) {
+    if (!elmnts) {
+        this->m_size = 0;
+    }
+}
+
+template <typename T>
+soArrayContractibleTable<T>::~soArrayContractibleTable() { }
 #endif
