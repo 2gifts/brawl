@@ -13832,6 +13832,8 @@ mo_melee/sora_melee/wn/wn_fox_land_master_shell.cpp:
 
 mo_melee/sora_melee/ft/ft_fox_transactor.cpp:
 	.text       start:0x0031E7BC end:0x0031EE78
+	.rodata     start:0x00007540 end:0x00007548
+	.data       start:0x000859D0 end:0x00085D30
 
 mo_melee/sora_melee/ft/ft_fox_status_uniq_process_blaster.cpp:
 	.text       start:0x0031EE78 end:0x0031EEEC
@@ -14082,6 +14084,8 @@ mo_melee/sora_melee/wn/wn_game_watch_sausage_status_uniq_process_move.cpp:
 
 mo_melee/sora_melee/ft/ft_falco_transactor.cpp:
 	.text       start:0x003521BC end:0x00352878
+	.rodata     start:0x00007950 end:0x00007958
+	.data       start:0x0008E210 end:0x0008E578
 
 mo_melee/sora_melee/wn/wn_falco_blaster.cpp:
 	.text       start:0x00352878 end:0x00354048
