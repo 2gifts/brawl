@@ -1474,6 +1474,10 @@ void stDolpic::updateCameraCenter(float deltaFrame) {
         case 0x1C:
             id = 0x78;
             break;
+        case 0x1E:
+            return;
+        case 0x20:
+            return;
         case 0:
         case 1:
         case 3:
@@ -1491,10 +1495,6 @@ void stDolpic::updateCameraCenter(float deltaFrame) {
         case 0x1B:
         case 0x1D:
         case 0x1F:
-            return;
-        case 0x1E:
-            return;
-        case 0x20:
         default:
             return;
         }
