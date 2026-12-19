@@ -8140,7 +8140,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_jungle/st_jungle.cpp"),
+            Object(Matching, "mo_stage/st_jungle/st_jungle.cpp"),
             Object(Matching, "mo_stage/st_jungle/gr_jungle_warning.cpp"),
             Object(Matching, "mo_stage/st_jungle/gr_jungle_bg.cpp"),
             Object(Matching, "mo_stage/st_jungle/gr_jungle_ashiba.cpp"),

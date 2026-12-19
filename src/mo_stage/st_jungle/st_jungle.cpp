@@ -955,10 +955,11 @@ void stJungle::updateTrainer(float deltaFrame) {
         break;
     }
     case 2: {
-        float limit = 10.0f + m_limit[0].m_y;
         int slot = m_pokeTrainerPosIndex * 2;
-        if (m_pokeTrainerPos[slot].m_y < limit || m_pokeTrainerPos[slot + 1].m_y < limit) {
-            g_ftManager->notifyReplacePokeTrainer(m_pokeTrainerPosIndex);
+        if (m_pokeTrainerPos[slot].m_y < 10.0f + m_limit[0].m_y || m_pokeTrainerPos[slot + 1].m_y < 10.0f + m_limit[0].m_y) {
+            // BYTES: the native reloads the index for the call (st_mariopast does the same); read through the Stage
+            // base it is not merged with the read above.
+            g_ftManager->notifyReplacePokeTrainer(static_cast<Stage*>(this)->m_pokeTrainerPosIndex);
             m_stateTrainer = 1;
         }
         break;
