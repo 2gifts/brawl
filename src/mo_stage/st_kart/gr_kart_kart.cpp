@@ -5,10 +5,10 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
-#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the differences of grKartVecDistance take a fresh register for each load and result
+#define MT_VEC3F_SUB_COMPACT // BYTES: the differences of grKartVecDistance keep within three FPRs
+#define MT_VEC3F_SUB_COMPACT_ASCENDING
 #define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // BYTES: the paired-single subtract and sum of setCtrlPosSideRate take fresh registers
 #define MT_VEC3F_ADD_FRESH_REGS
-#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER // ... with the halves of the sum declared in operand order (out[2] of setCtrlPos)
 
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
@@ -243,7 +243,8 @@ void grKartKart::updateMove(float deltaFrame) {
         kart->m_state = 1;
         m_state = 2;
     case 2: {
-        Vec3f toSide[2];
+        Vec3f toRight;
+        Vec3f toLeft;
         Vec3f startPos;
         startPos = kart->m_pos;
         float traveled = 0.0f;
@@ -333,23 +334,23 @@ void grKartKart::updateMove(float deltaFrame) {
                 moved = true;
             }
             if (moved) {
-                toSide[0] = kart->m_pos - startPos;
-                toSide[0].normalize();
-                kart->m_rotY = nw4r::math::Atan2Deg(toSide[0].m_x, toSide[0].m_z);
+                toLeft = kart->m_pos - startPos;
+                toLeft.normalize();
+                kart->m_rotY = 1.40625f * nw4r::math::Atan2FIdx(toLeft.m_x, toLeft.m_z);
             }
-            toSide[0] = m_ctrl[0][3] - kart->m_pos;
-            toSide[1] = m_ctrl[1][3] - kart->m_pos;
-            toSide[0].normalize();
-            toSide[1].normalize();
+            toLeft = m_ctrl[0][3] - kart->m_pos;
+            toRight = m_ctrl[1][3] - kart->m_pos;
+            toLeft.normalize();
+            toRight.normalize();
             Vec3f up;
-            up.m_x = toSide[0].m_y * toSide[1].m_z - toSide[0].m_z * toSide[1].m_y;
-            up.m_y = toSide[0].m_z * toSide[1].m_x - toSide[0].m_x * toSide[1].m_z;
-            up.m_z = toSide[0].m_x * toSide[1].m_y - toSide[0].m_y * toSide[1].m_x;
-            kart->m_rotX = nw4r::math::Atan2Deg(up.m_z, up.m_y);
-            float tilt = nw4r::math::Atan2Deg(up.m_y, up.m_x) - 90.0f;
-            // The original evaluates the curve of the height once more here and does not use the result (the call stays).
-            Vec3f height(0.0f, 0.0f, 0.0f);
-            mtBezierCurve(kart->m_rate, m_ctrl[3], &height);
+            up.m_x = toLeft.m_y * toRight.m_z - toLeft.m_z * toRight.m_y;
+            up.m_y = toLeft.m_z * toRight.m_x - toLeft.m_x * toRight.m_z;
+            up.m_z = toLeft.m_x * toRight.m_y - toLeft.m_y * toRight.m_x;
+            kart->m_rotX = 1.40625f * nw4r::math::Atan2FIdx(up.m_z, up.m_y);
+            float tilt = 1.40625f * nw4r::math::Atan2FIdx(up.m_y, up.m_x) - 90.0f;
+            // MATCH-ONLY: the original evaluates the curve of the height once more and does not use the result
+            Vec3f unused(0.0f, 0.0f, 0.0f);
+            mtBezierCurve(kart->m_rate, m_ctrl[3], &unused);
             switch (kart->m_state) {
             case 1:
                 kart->m_rotZ = tilt;
@@ -490,11 +491,13 @@ void grKartKart::updateMoveSide(float deltaFrame) {
         toEnd = path[3] - kart->m_pos;
         toStart.normalize();
         toEnd.normalize();
-        float angleStart = nw4r::math::Atan2Deg(toStart.m_x, toStart.m_z);
+        float z = toStart.m_z;
+        float angleStart = 1.40625f * nw4r::math::Atan2FIdx(toStart.m_x, z);
         if (angleStart < 0.0f) {
             angleStart += 360.0f;
         }
-        float angleEnd = nw4r::math::Atan2Deg(toEnd.m_x, toEnd.m_z);
+        z = toEnd.m_z;
+        float angleEnd = 1.40625f * nw4r::math::Atan2FIdx(toEnd.m_x, z);
         if (angleEnd < 0.0f) {
             angleEnd += 360.0f;
         }
@@ -733,26 +736,6 @@ bool grKartKart::setCtrlPosSideRate(float rate, u32 pathA, u32 pathB, u32 point,
     return true;
 }
 
-static inline bool grKartPathHasData(const grFixedPath* path) { return path->m_data != NULL; }
-
-// The point before the given one on a closed path (the last one before the first).
-static inline int grKartPathPrev(u32 point, u32 num) {
-    int prev = point - 1;
-    if (prev < 0) {
-        return point + num - 1;
-    }
-    return prev;
-}
-
-// The given point on a closed path (past the last one it starts again at the first).
-static inline u32 grKartPathWrap(u32 index, u32 num) {
-    u32 wrapped = index;
-    if (index > num - 1) {
-        wrapped = index - num;
-    }
-    return wrapped;
-}
-
 // Makes the four control points of a bezier curve from the points of the path (the curve from the point to the next one).
 bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
     grKartPathView* pathView = reinterpret_cast<grKartPathView*>(getPathHeader());
@@ -767,12 +750,18 @@ bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
         if (path == NULL) {
             return false;
         }
-        if (!grKartPathHasData(path)) {
+        if (path->m_data == NULL) {
             return false;
         }
+        int prev = point - 1;
         u32 pointNum = path->m_offsetToNextEntry;
-        int prev = grKartPathPrev(point, pointNum);
-        u32 cur = grKartPathWrap(point, pointNum);
+        if (prev < 0) {
+            prev = point + pointNum - 1;
+        }
+        u32 cur = point;
+        if (point > pointNum - 1) {
+            cur = point - pointNum;
+        }
         u32 next = point + 1;
         if (next > pointNum - 1) {
             next = next - pointNum;
@@ -781,28 +770,28 @@ bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
         if (next2 > pointNum - 1) {
             next2 = next2 - pointNum;
         }
-        Vec3f p[4];
+        Vec3f* points = reinterpret_cast<Vec3f*>(path->m_data);
+        Vec3f p1(points[cur].m_x, points[cur].m_y, points[cur].m_z);
+        Vec3f p2(points[next].m_x, points[next].m_y, points[next].m_z);
+        Vec3f p0(points[prev].m_x, points[prev].m_y, points[prev].m_z);
+        Vec3f p3(points[next2].m_x, points[next2].m_y, points[next2].m_z);
         Vec3f dir;
-        p[0] = reinterpret_cast<Vec3f*>(path->m_data)[prev];
-        p[1] = reinterpret_cast<Vec3f*>(path->m_data)[cur];
-        p[2] = reinterpret_cast<Vec3f*>(path->m_data)[next];
-        p[3] = reinterpret_cast<Vec3f*>(path->m_data)[next2];
-        out[0] = p[1];
-        dir = p[2] - p[0];
-        float third = 0.33333334f * grKartVecDistance(p[2], p[1]);
+        dir = p2 - p0;
+        out[0] = p1;
+        float third = 0.33333334f * grKartVecLength(p2 - p1);
         dir.normalize();
         dir.m_x *= third;
         dir.m_y *= third;
         dir.m_z *= third;
-        out[1] = p[1] + dir;
-        dir = p[1] - p[3];
-        third = 0.33333334f * grKartVecDistance(p[1], p[2]);
+        out[1] = p1 + dir;
+        dir = p1 - p3;
+        third = 0.33333334f * grKartVecLength(p1 - p2);
         dir.normalize();
         dir.m_x *= third;
         dir.m_y *= third;
         dir.m_z *= third;
-        out[2] = p[2] + dir;
-        out[3] = p[2];
+        out[2] = p2 + dir;
+        out[3] = p2;
         return true;
     }
     return false;
