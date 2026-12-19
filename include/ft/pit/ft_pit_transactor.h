@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -9,7 +9,7 @@ class wnPitBow;
 class wnPitBowArrow;
 
 // Pit's per-fighter helper (the code is in sora_melee): starts and shoots the arrows of the bow.
-class ftPitTransactor : public ftTransactor {
+class ftPitTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftPitTransactor();
     virtual ~ftPitTransactor();
