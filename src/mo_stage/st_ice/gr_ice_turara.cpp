@@ -26,6 +26,15 @@
 #define ICE_TURARA_IS_MINE(state) \
     ((state == 8 && m_type == 0) || (state == 9 && m_type == 1) || (state == 10 && m_type == 2))
 
+grIceTurara* grIceTurara::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grIceTurara* ground = new (Heaps::StageInstance) grIceTurara(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grIceTurara::grIceTurara(const char* taskName) : grIce(taskName), m_snd() {
     m_mtxWork = NULL;
     m_posLimitWork = NULL;
@@ -55,15 +64,6 @@ grIceTurara::grIceTurara(const char* taskName) : grIce(taskName), m_snd() {
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     callback->m_nodeCallbackDatas[0].m_flags |= 2;
-}
-
-grIceTurara* grIceTurara::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grIceTurara* ground = new (Heaps::StageInstance) grIceTurara(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grIceTurara::~grIceTurara() {
