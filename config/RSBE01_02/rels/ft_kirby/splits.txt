@@ -102,11 +102,22 @@ mo_fighter/ft_kirby/wn_kirby_final_cutter_status_uniq_process_regular.cpp:
 
 mo_fighter/ft_kirby/wn_kirby_hammer.cpp:
 	.text       start:0x00024438 end:0x00025EC4
+	.rodata     start:0x00000558 end:0x00000560
+	.data       start:0x0000CF80 end:0x0000D470
+	.bss        start:0x00001170 end:0x000011C8
 
 mo_fighter/ft_kirby/wn_kirby_starmissile.cpp:
-	.text       start:0x00025EC4 end:0x00028FC8
+	.text       start:0x00025EC4 end:0x0002861C
+	.rodata     start:0x00000560 end:0x00000570
+	.data       start:0x0000D470 end:0x0000D968
+	.bss        start:0x000011C8 end:0x00001220
+
+mo_fighter/ft_kirby/wn_kirby_starmissile_status_uniq_process.cpp:
+	.text       start:0x0002861C end:0x00028FC8
 	.ctors      start:0x00000034 end:0x00000038
-	.rodata     start:0x00000560 end:0x00000588
+	.rodata     start:0x00000570 end:0x00000588
+	.data       start:0x0000D968 end:0x0000DA28
+	.bss        start:0x00001220 end:0x00001230
 
 mo_fighter/ft_kirby/wn_kirby_stone.cpp:
 	.text       start:0x00028FC8 end:0x0002AF4C
@@ -115,8 +126,17 @@ mo_fighter/ft_kirby/wn_kirby_stone.cpp:
 	.bss        start:0x00001230 end:0x00001288
 
 mo_fighter/ft_kirby/wn_kirby_nabe.cpp:
-	.text       start:0x0002AF4C end:0x0002DAA4
+	.text       start:0x0002AF4C end:0x0002D220
+	.rodata     start:0x000005A0 end:0x000005B0
+	.data       start:0x0000E080 end:0x0000E570
+	.bss        start:0x00001288 end:0x000012E0
+
+mo_fighter/ft_kirby/wn_kirby_nabe_status_uniq_process.cpp:
+	.text       start:0x0002D220 end:0x0002DAA4
 	.ctors      start:0x00000038 end:0x0000003C
+	.rodata     start:0x000005B0 end:0x000005C8
+	.data       start:0x0000E570 end:0x0000E5E8
+	.bss        start:0x000012E0 end:0x000012F0
 
 mo_fighter/ft_kirby/wn_kirby_cook_hat.cpp:
 	.text       start:0x0002DAA4 end:0x0002F8A0

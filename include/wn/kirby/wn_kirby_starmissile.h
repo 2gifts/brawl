@@ -6,6 +6,7 @@
 #include <wn/wn_kinetic_energy_gravity.h>
 #include <so/link/so_link_event_presenter.h>
 #include <so/status/so_status_module_impl.h>
+#include <wn/kirby/wn_kirby_starmissile_status_uniq_process.h>
 
 // The parameter block of the article.
 // HYPOTHESIS: meaning of the parameters.
@@ -68,9 +69,8 @@ public:
     virtual void onDeactivate() { }
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
-    // MATCH-ONLY: the status process was its own original object (wn_kirby_starmissile_status_uniq_process.o) and calls
-    // this out of line.
-    const wnKirbyStarmissileData* getData() __attribute__((never_inline));
+    // Defined in the article unit; the status process unit calls it out of line.
+    const wnKirbyStarmissileData* getData();
     // HYPOTHESIS: parameter names beyond the position, facing and mode. Mode 0 flies straight, mode 1 along an angle, mode 2 is
     // the stationary star.
     void activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, float unk, int unk2, int mode);
@@ -85,12 +85,3 @@ struct soLinkEventStarShot : soLinkEventArgs {
     bool unk10;
 };
 
-class wnKirbyStarmissileStatusUniqProcess : public soStatusUniqProcess {
-public:
-    virtual ~wnKirbyStarmissileStatusUniqProcess() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStop(soModuleAccesser* moduleAccesser);
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
-};
