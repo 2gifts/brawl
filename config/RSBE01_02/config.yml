@@ -284,7 +284,7 @@ modules:
   hash: 5deafa2600ba5d8cfb462580ee64868b6878d67f
   splits: config/RSBE01_02/rels/st_kart/splits.txt
   symbols: config/RSBE01_02/rels/st_kart/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, create__6stKartFv]
 - object: files/module/st_donkey.rel
   hash: 1a190609184122d1446bd2e0e5d6a55a6f25929b
   splits: config/RSBE01_02/rels/st_donkey/splits.txt

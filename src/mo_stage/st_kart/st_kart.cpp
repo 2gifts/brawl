@@ -1,3 +1,7 @@
+// BYTES: the original stKart::getZoneLightSetIndex(Vec3f*) overrides the Stage virtual in the same vtable slot (slot 46),
+// so the base takes the position too (the opt-in of include/st/stage.h, as in st_mansion).
+#define STAGE_ZONE_LIGHT_SET_INDEX_TAKES_POSITION
+
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_archive.h>
