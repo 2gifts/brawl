@@ -1,3 +1,6 @@
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define WN_TEAM_MODULE_BUILDER_PARTIAL
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
 #define WN_TRANSITION_CTOR_INLINE
 #define SO_BUILDER_HELPERS_WEAK
 #define IP_INPUT_BUTTON_RAW
@@ -10,6 +13,16 @@
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define FT_REL_LINK_EXTERN
+// The class headers in the order the original parses them (sets the .data order of the null-class vtables).
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/poke/wn_poke_lizardon_rock.h>
 #include <ac/ac_anim_cmd_impl.h>

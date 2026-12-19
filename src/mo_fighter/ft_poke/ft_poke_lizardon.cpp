@@ -502,7 +502,7 @@ extern "C" {
 void* fn_116_3320(void* p, s16 flags);
 void* fn_116_3468(void* p, s16 flags);
 void* fn_116_4F18(void* p, s16 flags);
-void* fn_116_4648(void* p, s16 flags);
+void* __dt__18wnPokeLizardonRockFv(void* p, s16 flags);
 void* fn_116_32C4(void* p, s16 flags);
 void* fn_116_3254(void* p, s16 flags);
 void* fn_116_53D8(void* p, s16 flags);
@@ -525,7 +525,6 @@ void __dt__16soStopModuleImplFv(void* p, s16 flags);
 void* fn_116_1E04(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_116_3C04(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_116_3E10(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_116_42CC(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_116_4CE8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_116_53D8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_116_5418(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
@@ -599,30 +598,9 @@ void* fn_116_6B20(void* p, s16 flags) {
     }
     return p;
 }
-void* fn_116_394C(void* p, s16 flags) {
-    if (p != 0) {
-        static_cast<soGlowModuleSimple*>(p)->soGlowModuleSimple::~soGlowModuleSimple();
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
 void* fn_116_39A8(void* p, s16 flags) {
     if (p != 0) {
         fn_27_63EBC(p, -1);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
-void* fn_116_3A04(void* p, s16 flags) {
-    if (p != 0) {
-        fn_27_5C674(p, -1);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
-void* fn_116_3F84(void* p, s16 flags) {
-    if (p != 0) {
-        fn_27_6880C((u8*)p + 0x4, -1);
         if (flags > 0) { ::operator delete(p); }
     }
     return p;
@@ -634,7 +612,7 @@ void* fn_116_6DB0(void* p, s16 flags) {
     }
     return p;
 }
-void* fn_116_37E8(void* p, s16 flags) {
+void* __dt__24soKineticEnergyRotNormalFv(void* p, s16 flags) {
     if (p != 0) {
         __dt__15soKineticEnergyFv(p, 0);
         if (flags > 0) { ::operator delete(p); }
@@ -644,13 +622,6 @@ void* fn_116_37E8(void* p, s16 flags) {
 void* fn_116_C120(void* p, s16 flags) {
     if (p != 0) {
         __dt__15soKineticEnergyFv(p, 0);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
-void* fn_116_3FE4(void* p, s16 flags) {
-    if (p != 0) {
-        __dt__16soStopModuleImplFv(p, -1);
         if (flags > 0) { ::operator delete(p); }
     }
     return p;
@@ -703,7 +674,7 @@ void fn_116_DCE8(u8* p, soDamage* d, soModuleAccesser* m) { ((Fighter*)((u8*)p -
 extern "C" {
 
 void* fn_116_4F18(void* p, s16 flags);
-void* fn_116_4648(void* p, s16 flags);
+void* __dt__18wnPokeLizardonRockFv(void* p, s16 flags);
 void* fn_116_4E4C(void* p, s16 flags);
 void* fn_116_457C(void* p, s16 flags);
 void* fn_116_4D88(void* p, s16 flags);
@@ -734,7 +705,7 @@ void* fn_116_4EB8(void* p, s16 flags) {
 }
 void* fn_116_45E8(void* p, s16 flags) {
     if (p != 0) {
-        fn_116_4648((u8*)p + 0x4, -1);
+        __dt__18wnPokeLizardonRockFv((u8*)p + 0x4, -1);
         if (flags > 0) { ::operator delete(p); }
     }
     return p;
@@ -834,16 +805,6 @@ void* fn_116_3884(void* p, s16 flags) {
     if (p != 0) {
         fn_116_38F0((u8*)p + 0x50, -1);
         __dt__20soAnimCmdInterpreterFv(p, -1);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
-void* fn_116_4C70(void* p, s16 flags) {
-    if (p != 0) {
-        __dt__20soResourceModuleImplFv((u8*)p + 0x18, -1);
-        if (p != 0) {
-            fn_116_4CE8(p, 0);
-        }
         if (flags > 0) { ::operator delete(p); }
     }
     return p;
@@ -1017,3 +978,33 @@ extern "C" void fn_116_DD08(void* self) {
 template soArrayVector<s32, 8>::~soArrayVector();
 #pragma dont_inline off
 soStatusModuleImpl::~soStatusModuleImpl() { }
+
+// Builder and base destructors the rock's destructor (0x4648, still missing here) calls out of line: the original keeps
+// their weak copies in this unit. BYTES: this helper only exists to emit them until that destructor is decompiled.
+#include <ft/builder/ft_builder_misc.h>
+#include <so/shake/so_shake_module_simple.h>
+#include <so/stop/so_stop_module_impl.h>
+#include <ft/builder/ft_module_builders.h>
+#include <wn/samus/wn_szerosuit_stack_vector.h>
+#pragma dont_inline on
+extern "C" void ftPokeLizardonRockBuilderDtors(
+    soGlowModuleBuilder<soGlowModuleBuildConfig<soGlowModuleSimple> >* glow,
+    soSlowModuleBuilder<soSlowModuleBuildConfig<soSlowModuleSimple> >* slow,
+    soShakeModuleBuilder<soShakeModuleBuildConfig<0, soShakeModuleSimple> >* shake,
+    soStopModuleBuilder<soStopModuleBuildConfig<soStopModuleImpl> >* stop,
+    soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<soParamCustomizeModuleImpl> >* param,
+    soResourceModuleBuilder<soResourceModuleBuildConfig<0, soResourceIdAccesserImpl, soResourceModuleImpl> >* resource,
+    soArraySelectHolder<1, soArrayVector<acCmdInterpreterStackData, 2>, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > >* stack,
+    soTeam* team) {
+    glow->~soGlowModuleBuilder();
+    slow->~soSlowModuleBuilder();
+    shake->~soShakeModuleBuilder();
+    stop->~soStopModuleBuilder();
+    param->~soParamCustomizeModuleBuilder();
+    resource->~soResourceModuleBuilder();
+    stack->~soArraySelectHolder();
+    team->~soTeam();
+}
+soResourceIdAccesser::~soResourceIdAccesser() { }
+#pragma dont_inline off
+soArticleMediator::~soArticleMediator() { }

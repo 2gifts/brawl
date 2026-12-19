@@ -2324,7 +2324,7 @@ config.libs = [
         "cflags": cflags_fighter,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_fighter/ft_poke/wn_poke_lizardon_rock.cpp"),
+            Object(Matching, "mo_fighter/ft_poke/wn_poke_lizardon_rock.cpp"),
             Object(NonMatching, "mo_fighter/ft_poke/wn_poke_lizardon_rock_stone.cpp"),
             Object(Matching, "mo_fighter/ft_poke/wn_poke_lizardon_rock_status_uniq_process_crushed.cpp"),
             Object(NonMatching, "mo_fighter/ft_poke/wn_poke_fushigisou_leaf_cutter.cpp"),

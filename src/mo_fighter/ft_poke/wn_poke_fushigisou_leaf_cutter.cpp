@@ -194,18 +194,18 @@ extern "C" {
 extern signed char lbl_116_bss_1F4;
 extern Storage lbl_116_bss_1F8;
 extern Registration lbl_116_bss_5B0;
-extern unsigned char lbl_116_data_26C4[], lbl_116_data_2698[];
-extern unsigned char lbl_116_data_2630[], lbl_116_data_74F8[];
+extern unsigned char __vt__18soArticleGenerator[], __vt__17soArticleOperator[];
+extern unsigned char __vt__17soArticleMediator[], __vt__21soArticleMediatorNull[];
 void* __dt__21soArticleMediatorNullFv(void*, short);
 void __register_global_object(void*, void*, void*);
 void fn_116_23AB0() {
     if (lbl_116_bss_1F4 == 0) {
-        lbl_116_bss_1F8.primary = lbl_116_data_26C4;
-        lbl_116_bss_1F8.secondary = lbl_116_data_2698;
-        lbl_116_bss_1F8.primary = lbl_116_data_2630;
-        lbl_116_bss_1F8.secondary = lbl_116_data_2630 + 0x10;
-        lbl_116_bss_1F8.primary = lbl_116_data_74F8;
-        lbl_116_bss_1F8.secondary = lbl_116_data_74F8 + 0x10;
+        lbl_116_bss_1F8.primary = __vt__18soArticleGenerator;
+        lbl_116_bss_1F8.secondary = __vt__17soArticleOperator;
+        lbl_116_bss_1F8.primary = __vt__17soArticleMediator;
+        lbl_116_bss_1F8.secondary = __vt__17soArticleMediator + 0x10;
+        lbl_116_bss_1F8.primary = __vt__21soArticleMediatorNull;
+        lbl_116_bss_1F8.secondary = __vt__21soArticleMediatorNull + 0x10;
         __register_global_object(&lbl_116_bss_1F8, reinterpret_cast<void*>(__dt__21soArticleMediatorNullFv), &lbl_116_bss_5B0);
         lbl_116_bss_1F4 = 1;
     }
@@ -300,7 +300,7 @@ void operator delete(void*);
 namespace jj_22D18 {
 
 extern "C" {
-void* fn_116_37E8(void*, short);
+void* __dt__24soKineticEnergyRotNormalFv(void*, short);
 void* __dt__21wnKineticEnergyNormalFv(void*, short);
 void* fn_116_22DA0(void*, short);
 void* __dt__6WeaponFv(void*, short);
@@ -310,7 +310,7 @@ extern "C" void* fn_116_22D18(void* object, short deleting) {
     if (object != 0) {
         unsigned char* members = static_cast<unsigned char*>(object);
         short memberDeleting = -1;
-        fn_116_37E8(members + 0x1670, memberDeleting);
+        __dt__24soKineticEnergyRotNormalFv(members + 0x1670, memberDeleting);
         __dt__21wnKineticEnergyNormalFv(members + 0x1638, memberDeleting);
         fn_116_22DA0(members + 0xCC, memberDeleting);
         __dt__6WeaponFv(object, static_cast<short>(0));
