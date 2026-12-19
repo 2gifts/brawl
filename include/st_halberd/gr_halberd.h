@@ -37,6 +37,11 @@ static inline float grHalberdLength(float a, float b, float c) {
     return lengthSq * rsqrtf(lengthSq);
 }
 
+// Degrees to radians for the Matrix rotations of the turrets.
+static inline float grHalberdToRad(float deg) {
+    return deg * 0.017453292f;
+}
+
 // Sets the joint's collision flag bits with one chained assignment (HYPOTHESIS: they track "enabled").
 static inline void grHalberdJointEnable(grCollisionJoint* joint) {
     joint->m_0x54_6 = joint->m_0x54_4 = true;
