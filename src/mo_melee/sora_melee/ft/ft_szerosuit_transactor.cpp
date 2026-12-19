@@ -1,5 +1,6 @@
 // The paralyzer bullet's unit mode (wn_szerosuit_paralyzer_bullet.cpp): the real class, so its RTTI and its builder's are
 // emitted here for the dynamic_cast as in the original.
+#define FT_KIRBY_ARTICLE_POOLS
 #define FT_MODULE_BUILDER
 #define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode the class layout is declared in
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the module builder member layout of that mode (wn/zelda/wn_zelda_lighting_bow.h)
@@ -18,6 +19,7 @@
 #include <ft/ft_resource_id_accesser_impl.h>
 #include <so/so_module_accesser.h>
 #include <so/team/so_team.h>
+#include <wn/wn_simple_info.h>
 
 struct wnSimpleData;
 
@@ -30,14 +32,6 @@ public:
 };
 
 
-// ftData::unk64 (declared only for the Kirby units) points at Kirby's table of simple-article data, 0x38-byte entries.
-struct ftKirbySimpleDataEntry {
-    u8 unk0[0x38];
-};
-static inline const ftKirbySimpleDataEntry* getKirbySimpleDataTable() {
-    return **reinterpret_cast<ftKirbySimpleDataEntry** const*>(&g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk58[0xC]);
-}
-
 ftSZerosuitTransactor::ftSZerosuitTransactor() { }
 ftSZerosuitTransactor::~ftSZerosuitTransactor() { }
 
@@ -45,13 +39,12 @@ ftSZerosuitTransactor::~ftSZerosuitTransactor() { }
 bool ftSZerosuitTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
     switch (article->getArticleId()) {
     case 0xd: {
-        ftKirbySimpleDataEntry* const* tableRef =
-            *reinterpret_cast<ftKirbySimpleDataEntry* const* const*>(&g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk58[0xC]);
+        wnSimpleData* const* tableRef = g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk64;
         Vec3f zero(0.0f, 0.0f, 0.0f);
         int founderTaskId = acc->getStageObject().m_taskId;
         soResourceModule& resource = acc->getResourceModule();
         u32 resId = dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getKirbyResId(Fighter_SZeroSuit);
-        dynamic_cast<wnSimple&>(*article).activate(founderTaskId, resId, reinterpret_cast<const wnSimpleData*>(&(*tableRef)[4]), true, false, zero,
+        dynamic_cast<wnSimple&>(*article).activate(founderTaskId, resId, &(*tableRef)[4], true, false, zero,
             0xffff, 0xffff, 0, true, false, -1, 0, false, 2, 0, false);
         return true;
     }
