@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -9,7 +9,7 @@ class soStatusData;
 class wnDiddyGun;
 
 // Diddy Kong's per-fighter helper (the code is in sora_melee): starts the popgun article and removes it on status changes.
-class ftDiddyTransactor : public ftTransactor {
+class ftDiddyTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftDiddyTransactor();
     virtual ~ftDiddyTransactor();

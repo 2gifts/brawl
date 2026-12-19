@@ -1,14 +1,25 @@
+// The paralyzer bullet's unit mode (wn_szerosuit_paralyzer_bullet.cpp): the real class, so its RTTI and its builder's are
+// emitted here for the dynamic_cast as in the original.
+#define FT_KIRBY_ARTICLE_POOLS
+#define FT_MODULE_BUILDER
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode the class layout is declared in
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the module builder member layout of that mode (wn/zelda/wn_zelda_lighting_bow.h)
+#define WN_WEAPON_BUILDER
+#define WN_STATUS_NO_TAIL
 #include <StaticAssert.h>
+#include <ft/szerosuit/ft_szerosuit_transactor.h>
+#include <wn/wn_module_accesser_builder.h>
+#include <wn/zelda/wn_zelda_lighting_bow.h>
+#include <wn/zelda/wn_szerosuit_paralyzer_bullet.h>
+// The paralyzer is only activated here: its call-side view (its builder layout is another unit mode).
+#undef WN_WEAPON_BUILDER
+#include <wn/zelda/wn_szerosuit_paralyzer.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_resource_id_accesser_impl.h>
-#include <ft/szerosuit/ft_szerosuit_transactor.h>
 #include <so/so_module_accesser.h>
 #include <so/team/so_team.h>
-#include <so/team/so_team_module_impl.h>
-#include <wn/zelda/wn_szerosuit_paralyzer.h>
-#include <wn/zelda/wn_szerosuit_paralyzer_bullet.h>
-#include <wn/wn_weapon_builder.h>
+#include <wn/wn_simple_info.h>
 
 struct wnSimpleData;
 
@@ -21,16 +32,30 @@ public:
 };
 
 
-// ftData::unk64 (declared only for the Kirby units) points at Kirby's table of simple-article data, 0x38-byte entries.
-struct ftKirbySimpleDataEntry {
-    u8 unk0[0x38];
-};
-static inline const ftKirbySimpleDataEntry* getKirbySimpleDataTable() {
-    return **reinterpret_cast<ftKirbySimpleDataEntry** const*>(&g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk58[0xC]);
-}
-
 ftSZerosuitTransactor::ftSZerosuitTransactor() { }
 ftSZerosuitTransactor::~ftSZerosuitTransactor() { }
+
+// Kirby's copy whips with simple article 0xd (entry 4 of Kirby's simple-article data); 0xe is the paralyzer bullet.
+bool ftSZerosuitTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
+    switch (article->getArticleId()) {
+    case 0xd: {
+        wnSimpleData* const* tableRef = g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk64;
+        Vec3f zero(0.0f, 0.0f, 0.0f);
+        int founderTaskId = acc->getStageObject().m_taskId;
+        soResourceModule& resource = acc->getResourceModule();
+        u32 resId = dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getKirbyResId(Fighter_SZeroSuit);
+        dynamic_cast<wnSimple&>(*article).activate(founderTaskId, resId, &(*tableRef)[4], true, false, zero,
+            0xffff, 0xffff, 0, true, false, -1, 0, false, 2, 0, false);
+        return true;
+    }
+    case 0xe: {
+        wnSZerosuitParalyzerBullet* bullet = dynamic_cast<wnSZerosuitParalyzerBullet*>(article);
+        return activeArticle2(bullet, acc);
+    }
+    default:
+        return false;
+    }
+}
 
 bool ftSZerosuitTransactor::activeArticle1(wnSZerosuitParalyzer* weapon, soModuleAccesser* acc, u32 mdlResId) {
     acc->getStageObject().soGetSubKind(); // HYPOTHESIS: a Kirby check whose result is unused.
@@ -53,27 +78,4 @@ bool ftSZerosuitTransactor::activeArticle2(wnSZerosuitParalyzerBullet* weapon, s
     weapon->activate(founderTaskId, teamModule.getTeam()->getNo(), pos,
                      acc->getWorkManageModule().isFlag(0x22000011), lr);
     return false;
-}
-
-// Kirby's copy whips with simple article 0xd (entry 4 of Kirby's simple-article data); 0xe is the paralyzer bullet.
-bool ftSZerosuitTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
-    switch (article->getArticleId()) {
-    case 0xd: {
-        ftKirbySimpleDataEntry* const* tableRef =
-            *reinterpret_cast<ftKirbySimpleDataEntry* const* const*>(&g_ftCommonDataAccesser.getData(Fighter_Kirby)->unk58[0xC]);
-        Vec3f zero(0.0f, 0.0f, 0.0f);
-        int founderTaskId = acc->getStageObject().m_taskId;
-        soResourceModule& resource = acc->getResourceModule();
-        u32 resId = dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getKirbyResId(Fighter_SZeroSuit);
-        dynamic_cast<wnSimple&>(*article).activate(founderTaskId, resId, reinterpret_cast<const wnSimpleData*>(&(*tableRef)[4]), true, false, zero,
-            0xffff, 0xffff, 0, true, false, -1, 0, false, 2, 0, false);
-        return true;
-    }
-    case 0xe: {
-        wnSZerosuitParalyzerBullet* bullet = dynamic_cast<wnSZerosuitParalyzerBullet*>(article);
-        return activeArticle2(bullet, acc);
-    }
-    default:
-        return false;
-    }
 }

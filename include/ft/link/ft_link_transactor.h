@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -9,7 +9,7 @@ class wnLinkBow;
 class wnLinkBowArrow;
 
 // Link's per-fighter helper (the code is in sora_melee): starts and shoots the bow and its arrows. A singleton.
-class ftLinkTransactor : public ftTransactor {
+class ftLinkTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftLinkTransactor();
     virtual ~ftLinkTransactor();

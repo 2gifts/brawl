@@ -1,12 +1,19 @@
+// The water article's unit modes (wn_poke_zenigame_water.cpp): the real class, so its RTTI and its builder's are emitted here
+// for the dynamic_cast as in the original.
+#define FT_MODULE_BUILDER
+#define WN_POKE_ZENIGAME_WATER_UNIT // the real class and its builder (wn/poke/wn_poke_zenigame_water.h)
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode the class layout is declared in
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the module builder member layout of that mode
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_STATUS_NO_TAIL
 #include <StaticAssert.h>
+#include <ft/poke/ft_poke_zenigame_transactor.h>
+#include <wn/wn_module_accesser_builder.h>
+#include <wn/poke/wn_poke_zenigame_water.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_resource_id_accesser_impl.h>
-#include <ft/poke/ft_poke_zenigame_transactor.h>
 #include <so/so_module_accesser.h>
-#include <wn/wn_weapon_builder.h>
-
-// The water article (its header needs the weapon builder chain): only its type is used here.
-class wnPokeZenigameWater : public Weapon { };
 
 // TODO: activeArticle1 (the water gun start).
 

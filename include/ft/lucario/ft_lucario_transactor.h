@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -10,7 +10,7 @@ class wnLucarioAuraBall;
 // Lucario's per-fighter helper (the code is in sora_melee): starts and throws the aura ball article
 // and keeps the aura ball charge (work 0x10000040/41/42) and its full-charge effects (0x10000043/44).
 // Kirby uses it too for his copy ability (his aura ball is article 0xd, Lucario's is article 0).
-class ftLucarioTransactor : public ftTransactor {
+class ftLucarioTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftLucarioTransactor();
     virtual ~ftLucarioTransactor();

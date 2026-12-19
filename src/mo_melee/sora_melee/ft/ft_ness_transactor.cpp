@@ -1,10 +1,14 @@
+#define FT_MODULE_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_WEAPON_BUILDER
+#define FT_REL_LINK_EXTERN
 #include <StaticAssert.h>
 #include <ft/ness/ft_ness_transactor.h>
+#include <wn/wn_module_accesser_builder.h>
+#include <wn/ness/wn_ness_pkflash.h>
 #include <ft/ft_entry.h>
 #include <so/so_module_accesser.h>
 #include <so/team/so_team.h>
-#include <so/team/so_team_module_impl.h>
-#include <wn/ness/wn_ness_pkflash.h>
 
 // TODO: the article activators and the other hooks (fn_27_ symbols of this range).
 

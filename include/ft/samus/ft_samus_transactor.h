@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -9,7 +9,7 @@ class soModuleAccesser;
 
 // Samus's per-fighter helper (the code is in sora_melee): the Charge Shot and its articles (map names; bodies not
 // reconstructed yet).
-class ftSamusTransactor : public ftTransactor {
+class ftSamusTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftSamusTransactor();
     virtual ~ftSamusTransactor();

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -8,7 +8,7 @@ class soModuleAccesser;
 class wnNessPKFlash;
 
 // Ness's per-fighter helper: starts and shoots the PK Flash article (the code is in sora_melee).
-class ftNessTransactor : public ftTransactor {
+class ftNessTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftNessTransactor();
     virtual ~ftNessTransactor();

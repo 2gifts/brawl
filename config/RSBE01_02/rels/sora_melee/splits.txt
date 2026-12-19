@@ -13460,6 +13460,7 @@ mo_melee/sora_melee/ft/ft_mario_status_uniq_process_special_hi.cpp:
 
 mo_melee/sora_melee/ft/ft_mario_transactor.cpp:
 	.text       start:0x002D90B0 end:0x002D935C
+	.data       start:0x0007B928 end:0x0007BB40
 
 mo_melee/sora_melee/wn/wn_mario_fireball.cpp:
 	.text       start:0x002D935C end:0x002DE170
@@ -13695,6 +13696,8 @@ mo_melee/sora_melee/wn/wn_samus_gbeam.cpp:
 
 mo_melee/sora_melee/ft/ft_samus_transactor.cpp:
 	.text       start:0x002FAFD0 end:0x002FB5CC
+	.rodata     start:0x00006508 end:0x00006520
+	.data       start:0x00080568 end:0x00080750
 
 mo_melee/sora_melee/ft/ft_samus_status_uniq_process_special_charge_shot.cpp:
 	.text       start:0x002FB5CC end:0x002FC784
@@ -13713,12 +13716,14 @@ mo_melee/sora_melee/wn/wn_samus_cshot.cpp:
 mo_melee/sora_melee/wn/wn_samus_cshot_status_uniq_process.cpp:
 	.text       start:0x002FFF50 end:0x00300614
 	.ctors      start:0x00000388 end:0x0000038C
-	.rodata     start:0x00006540 end:0x00006558
+	.rodata     start:0x00006540 end:0x00006550
 	.data       start:0x000816A0 end:0x00081718
 	.bss        start:0x00007650 end:0x00007660
 
 mo_melee/sora_melee/ft/ft_szerosuit_transactor.cpp:
 	.text       start:0x00300614 end:0x00300B3C
+	.rodata     start:0x00006550 end:0x00006558
+	.data       start:0x00081718 end:0x00081920
 
 mo_melee/sora_melee/wn/wn_szerosuit_paralyzer.cpp:
 	.text       start:0x00300B3C end:0x0030424C
@@ -13893,7 +13898,7 @@ mo_melee/sora_melee/ft/ft_captain_status_uniq_process_falcon_punch.cpp:
 mo_melee/sora_melee/ft/ft_ness_transactor.cpp:
 	.text       start:0x003295D8 end:0x0032996C
 	.rodata     start:0x000075D8 end:0x000075E0
-	.data       start:0x00088050 end:0x000880C8
+	.data       start:0x00087EE0 end:0x000880C8
 
 mo_melee/sora_melee/ft/ft_ness_kinetic_transactor.cpp:
 	.text       start:0x0032996C end:0x0032A1EC
@@ -13919,6 +13924,8 @@ mo_melee/sora_melee/wn/wn_ness_pkflash_status_uniq_process_bang.cpp:
 
 mo_melee/sora_melee/ft/ft_koopa_transactor.cpp:
 	.text       start:0x0032E298 end:0x0032E984
+	.rodata     start:0x00007640 end:0x00007650
+	.data       start:0x00088890 end:0x00088A78
 
 mo_melee/sora_melee/ft/ft_koopa_status_uniq_process_breath.cpp:
 	.text       start:0x0032E984 end:0x0032F0D0
@@ -13990,6 +13997,8 @@ mo_melee/sora_melee/wn/wn_zelda_lighting_bow_arrow_status_uniq_process_move.cpp:
 
 mo_melee/sora_melee/ft/ft_sheik_transactor.cpp:
 	.text       start:0x0033C514 end:0x0033CA54
+	.rodata     start:0x00007710 end:0x00007738
+	.data       start:0x0008B850 end:0x0008BBA8
 
 mo_melee/sora_melee/ft/ft_sheik_status_uniq_process_special_n.cpp:
 	.text       start:0x0033CA54 end:0x0033CDA0
@@ -14220,6 +14229,7 @@ mo_melee/sora_melee/wn/wn_lucas_pkflash_status_uniq_process_bang.cpp:
 
 mo_melee/sora_melee/ft/ft_diddy_transactor.cpp:
 	.text       start:0x00364100 end:0x003645BC
+	.data       start:0x00091068 end:0x00091298
 
 mo_melee/sora_melee/ft/ft_diddy_status_uniq_process_special_pop_gun.cpp:
 	.text       start:0x003645BC end:0x00364EA0
@@ -14267,6 +14277,8 @@ mo_melee/sora_melee/wn/wn_poke_fushigisou_seed.cpp:
 
 mo_melee/sora_melee/ft/ft_poke_zenigame_transactor.cpp:
 	.text       start:0x003725C8 end:0x00372A48
+	.rodata     start:0x00007BA0 end:0x00007BC0
+	.data       start:0x00092FF8 end:0x000931F0
 
 mo_melee/sora_melee/ft/ft_poke_zenigame_status_uniq_process_special_n.cpp:
 	.text       start:0x00372A48 end:0x00373290

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -8,7 +8,7 @@ class soModuleAccesser;
 class wnLucasPKFlash;
 
 // Lucas's per-fighter helper: starts the PK Flash article (the code is in sora_melee).
-class ftLucasTransactor : public ftTransactor {
+class ftLucasTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftLucasTransactor();
     virtual ~ftLucasTransactor();

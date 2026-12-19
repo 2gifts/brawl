@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -8,7 +8,7 @@ class soModuleAccesser;
 class wnPokeZenigameWater;
 
 // Zenigame's per-fighter helper (the code is in sora_melee; the class name is its RTTI string there).
-class ftPokeZenigameTransactor : public ftTransactor {
+class ftPokeZenigameTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftPokeZenigameTransactor();
     virtual ~ftPokeZenigameTransactor();

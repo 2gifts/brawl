@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -8,7 +8,7 @@ class soModuleAccesser;
 class wnKoopaBreath;
 
 // Bowser's per-fighter helper (the code is in sora_melee): starts the fire breath article.
-class ftKoopaTransactor : public ftTransactor {
+class ftKoopaTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftKoopaTransactor();
     virtual ~ftKoopaTransactor();

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -9,7 +9,7 @@ class wnSheikNeedle;
 class wnSheikNeedleHave;
 
 // Sheik's per-fighter helper (the code is in sora_melee): starts her articles (map names; bodies not reconstructed yet).
-class ftSheikTransactor : public ftTransactor {
+class ftSheikTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftSheikTransactor();
     virtual ~ftSheikTransactor();
