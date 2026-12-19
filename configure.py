@@ -7990,7 +7990,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_famicom/st_famicom.cpp"),
+            Object(Matching, "mo_stage/st_famicom/st_famicom.cpp"),
             Object(Matching, "mo_stage/st_famicom/gr_famicom.cpp"),
             Object(NonMatching, "mo_stage/st_famicom/gr_famicom_yuka.cpp"),
             Object(NonMatching, "mo_stage/st_famicom/gr_famicom_pow.cpp"),

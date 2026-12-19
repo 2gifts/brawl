@@ -379,7 +379,7 @@ modules:
   hash: b1f4d63d7e8a2cc3b0763ce2d8886400475a5752
   splits: config/RSBE01_02/rels/st_famicom/splits.txt
   symbols: config/RSBE01_02/rels/st_famicom/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stFamicomFv, HomeBtnIcon]
 - object: files/module/st_newpork.rel
   hash: 10254ec9bf1766222a2a44b73adead39e46c3b4b
   splits: config/RSBE01_02/rels/st_newpork/splits.txt
