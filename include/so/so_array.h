@@ -8,32 +8,7 @@
 #include <so/so_array_vector_calculator.h>
 #include <bitset>
 
-template <class T>
-class soSet {
-public:
-    // HYPOTHESIS: the members are public. The stage hit setups store the elements and the size through the set
-    // pointer one member at a time (they reload the pointer between the stores), which a constructor or a copy
-    // of a temporary does not produce.
-    T* m_elements;
-    size_t m_size;
-
-    soSet() { }
-    soSet(T* elements, u32 size) : m_elements(elements), m_size(size) { }
-    // MATCH-ONLY: writes the size before the elements, as emAreaModuleImpl's constructor does (a copy of a soSet
-    // temporary writes the elements first).
-    void set(T* elements, u32 size) {
-        m_size = size;
-        m_elements = elements;
-    }
-
-    T* elements() {
-        return m_elements;
-    }
-
-    u32 size() {
-        return m_size;
-    }
-};
+#include <so/so_set.h>
 
 template <class T>
 class soArrayFixed : public soNullableInterface {
@@ -256,6 +231,7 @@ public:
     virtual void set(s32 startingIndex, const T& element, s32 numIndicesToSet) = 0;
 };
 
+#ifndef SO_ARRAY_NULL_IN_CLASS
 template <class T>
 class soArrayNull : public soArray<T> {
 
@@ -331,6 +307,7 @@ template <class T>
 bool soArrayNull<T>::isFull() const { return true; }
 template <class T>
 void soArrayNull<T>::set(s32 startingIndex, const T& element, s32 numIndicesToSet) { }
+#endif
 
 template <typename ElementTy, typename IndexTy>
 struct soArrayListUnit {
@@ -1035,8 +1012,11 @@ public:
     // BYTES: native declaration order (see soArrayVectorAbstract), and the default constructor defined below the
     // class like the other members: the instance's vtable is then requested when the pending template functions
     // are generated, after the first data batch.
+#if !defined(SO_ARRAY_VECTOR_IMPLICIT_DTOR) && !defined(SO_ARRAY_VECTOR_CTORS_FIRST)
     virtual ~soArrayVector();
-#ifdef SO_ARRAY_VECTOR_STAGE_ORDER
+#endif
+#ifdef SO_ARRAY_VECTOR_CTORS_FIRST
+#elif defined(SO_ARRAY_VECTOR_STAGE_ORDER)
     // BYTES: the stage RELs emit the weak copies of the hit-object arrays in this order (accessors the destructor path
     // needs first, then the rest), which differs from the order of the other native units. Opt-in with
     // SO_ARRAY_VECTOR_NATIVE; the vtable layout comes from the bases and is the same.
@@ -1121,7 +1101,13 @@ public:
         m_size = 0;
         m_isFull = false;
 #endif
+#ifdef SO_ARRAY_VECTOR_ELEM_CTOR_DIRECT
+        // BYTES: direct calls (opt-in, stage RELs): the accessors, push and isEmpty are requested with the constructor.
+        size = soArrayVectorCalculator::resize(*this, size, soArrayFixed<T>::isEmpty(), soArrayVector::isFull(), soArrayVector::capacity(),
+                                               soArrayVector::getTopIndex(), soArrayVector::getLastIndex());
+#else
         size = soArrayVectorCalculator::resize(*this, size, this->isEmpty(), this->isFull(), this->capacity(), this->getTopIndex(), this->getLastIndex());
+#endif
 #if defined(YK_STAGE_INLINE) || defined(WN_MARIO_FIREBALL_UNIT) || defined(SO_ARRAY_VECTOR_ELEMENT_CTOR_SIGNED_LOOP)
         for (s32 i = 0; i < size; i++) {
 #else
@@ -1130,6 +1116,23 @@ public:
             this->push(element);
         }
     }
+#endif
+#ifdef SO_ARRAY_VECTOR_CTORS_FIRST
+    // BYTES: declared after the constructors (opt-in, stage RELs): the pending members of a vector instance are
+    // generated in declaration order, so the element constructors come out before the destructor.
+    virtual ~soArrayVector();
+    virtual s32 getTopIndex() const;
+    virtual void setTopIndex(s32 topIndex);
+    virtual s32 getLastIndex() const;
+    virtual void setLastIndex(s32 lastIndex);
+    virtual T& getArrayValueConst(s32 index);
+    virtual void onFull();
+    virtual void offFull();
+    virtual bool isFull() const;
+    virtual s32 capacity() const;
+    virtual s32 size() const;
+    virtual T& atFastAbstractSub(s32 index) const;
+    virtual void setSize(s32 size);
 #endif
     T& atFast(s32 idx) const {
         s32 i = m_topIndex + idx;
@@ -1228,6 +1231,44 @@ void soArrayVector<T, C>::offFull() {
     m_isFull = false;
 }
 
+#ifdef SO_ARRAY_NULL_IN_CLASS
+// BYTES: opt-in (stage RELs): soArrayNull defined after the vector templates, with its members in the class and isNull
+// declared last. MWCC generates the pending template members class template by class template, in reverse order of
+// the template definitions (and per instance in declaration order), so the null array's members come out before the
+// vectors' and in this order, as in the REL. The destructor is defined below the class (generated with its owner's).
+template <class T>
+class soArrayNull : public soArray<T> {
+
+public:
+    soArrayNull() { }
+    soArrayNull(s32 size, s32 = 0) { }
+    soArrayNull(s32 size, const T& element, s32) { }
+    virtual T& at(s32 index) {
+        static T m_nullElement;
+        return m_nullElement;
+    }
+    virtual const T& at(s32 index) const {
+        static T m_nullElement;
+        return m_nullElement;
+    }
+    virtual s32 size() const { return 0; }
+    virtual ~soArrayNull();
+    virtual void shift() { return; }
+    virtual void pop() { return; }
+    virtual void clear() { return; }
+    virtual void unshift(const T&) { return; }
+    virtual void push(const T&) { return; }
+    virtual void insert(s32, const T&) { return; }
+    virtual void erase(s32) { return; }
+    virtual s32 capacity() const { return 0; }
+    virtual bool isFull() const { return true; }
+    virtual void set(s32 startingIndex, const T& element, s32 numIndicesToSet) { }
+    virtual bool isNull() const { return true; }
+};
+template <class T>
+soArrayNull<T>::~soArrayNull() { }
+#endif
+
 template <class T>
 class soArrayVector<T, 0> : public soArrayNull<T> {
 public:
@@ -1246,8 +1287,11 @@ extern soArrayNull<s32> g_s32ArrayNull;
 extern soArrayNull<float> g_floatArrayNull;
 extern soArrayNull<soGeneralFlag<s32> > g_s32GeneralFlagArrayNull;
 
-#ifndef SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#if !defined(SO_ARRAY_VECTOR_PRIMARY_EXTERN) && !defined(SO_ARRAY_VECTOR_IMPLICIT_DTOR)
 template<class T, s32 C>
+#ifdef SO_ARRAY_VECTOR_INLINE_DTOR
+inline
+#endif
 soArrayVector<T,C>::~soArrayVector() { }
 #endif
 

@@ -3,7 +3,12 @@
 #include <StaticAssert.h>
 #include <so/collision/so_collision_group.h>
 #include <gf/gf_task.h>
+#ifdef GR_UNIT_CLASS_FIRST
+template <class T>
+class soArray; // BYTES: the stage class comes before the array templates and their interfaces (see gr/gr_gimmick.h)
+#else
 #include <so/so_array.h>
+#endif
 #include <types.h>
 
 struct clTarget {

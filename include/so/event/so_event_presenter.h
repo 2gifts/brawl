@@ -11,6 +11,11 @@ class StageObject;
 
 template <typename T>
 class soEventObserver {
+#ifdef SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+    // BYTES: defined below the class (opt-in): the event unit wrapper's RTTI (the dynamic_cast) is made in the
+    // pending-template sweep, which puts it at the end of .data (stage RELs).
+    s16 addObserverPrivate(s32 manageId, T* obsvr, s8 p3);
+#else
     s16 addObserverPrivate(s32 manageId, T* obsvr, s8 p3) {
         soEventManager* evtMgr = soEventSystem::getInstance()->
                                                 getManager(manageId);
@@ -23,6 +28,7 @@ class soEventObserver {
         s16 res = evt->addObserverSub(obsvr, p3);
         return res;
     }
+#endif
 
 public:
 #ifdef SO_EFFECT_OBSERVER_ADD_EXTERN
@@ -79,6 +85,42 @@ public:
 
     // doldecomp/brawl #152: the team module registers itself by reference.
     void addObserverSub(s32 manageId, T& obsvr, s8 p3) { addObserverSub(manageId, &obsvr, p3); }
+#ifdef SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+    // BYTES: an observer whose wrapper RTTI comes after the array instances (opt-in): the stage registration reaches the
+    // private member through a forwarder defined below the class, so the private one is only needed in the
+    // pending-template sweep (MWCC visits soEventObserver again at its end).
+    s16 addObserverPrivateLate(s32 manageId, T* obsvr, s8 p3);
+    void addObserverSubLate(s32 manageId, T* obsvr, s8 p3) {
+        s32 removeID;
+        bool check3, check4, check1, check2;
+        check4 = false;
+        check3 = false;
+        check2 = false;
+        check1 = false;
+        s32 checkID = m_manageID;
+
+        if (m_manageID >= 0 && m_unitID >= 0)
+            check1 = true;
+        if (check1 && m_sendID > -1)
+            check2 = true;
+        if (check2 && soEventSystem::getInstance()->getInstanceManager().isContain(checkID) == true)
+            check3 = true;
+        if (check3 && soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 1)
+            check4 = true;
+        if (check4 == true) {
+            removeID = m_manageID;
+            removeObserver(removeID);
+        }
+        if (manageId <= -1 || m_unitID <= -1 || soEventSystem::getInstance()->getInstanceManager().isContain(manageId) == false)
+            return;
+        soEventManager* eventManager = soEventSystem::getInstance()->getManager(manageId);
+        if (eventManager->isNullUnit(m_unitID) != true) {
+            m_sendID = addObserverPrivateLate(manageId, obsvr, p3);
+            if (m_sendID > -1 && m_sendID > -1)
+                m_manageID = manageId;
+        }
+    }
+#endif
 
 #if defined(FT_MODULE_BUILDER) || defined(SO_EVENT_OBSERVER_ADD_SUB_EXTERN)
     void addObserverSub(s32 manageId, T* obsvr, s8 p3); // BYTES: a call into sora_melee in the fighter RELs
@@ -295,6 +337,23 @@ public:
 #endif
 };
 static_assert(sizeof(soEventObserver<int>) == 0xC, "Class is wrong size!");
+#ifdef SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
+template <typename T>
+s16 soEventObserver<T>::addObserverPrivateLate(s32 manageId, T* obsvr, s8 p3) {
+    return addObserverPrivate(manageId, obsvr, p3);
+}
+template <typename T>
+s16 soEventObserver<T>::addObserverPrivate(s32 manageId, T* obsvr, s8 p3) {
+    soEventManager* evtMgr = soEventSystem::getInstance()->getManager(manageId);
+    if (!evtMgr->getObserverCapacity(obsvr->m_unitID))
+        return -1;
+    soEventUnitWrapper<T>* evt = dynamic_cast<soEventUnitWrapper<T>*>(evtMgr->getEventUnit(obsvr->m_unitID));
+    if (!evt)
+        return -1;
+    s16 res = evt->addObserverSub(obsvr, p3);
+    return res;
+}
+#endif
 
 enum soEventPresenterLocalStoreTag { soEventPresenterLocalStore };
 

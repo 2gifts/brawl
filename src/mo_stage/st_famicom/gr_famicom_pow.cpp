@@ -1,3 +1,13 @@
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_COLLISION_HIT_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the hit-object arrays (see so_collision_hit_module_impl.h)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define YK_DAMAGE_ARRAY_TOP_LEVEL // BYTES: weak order of the damage records (see yk_normal.h)
+#define IP_NULL_INPUT_CONT_NO // IpNull inherits Input's inline getContNo here (map: Input__getContNo), so Input's vtable is local
+#define YK_STAGE_NO_BIND_TAIL // the damage transactor vtables stop at checkDownDamage in this unit (as in the Rumble Falls grounds)
+#define SO_DAMAGE_IMPLICIT_DTOR // BYTES: the damage record's destructor is generated late (see so_damage.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -7,6 +17,40 @@
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
 
+#include <types.h>
+template <u32 N> struct ykDamageArray; // BYTES: declared first, so the damage array comes last in the pending-template sweep
+
+#include <st_famicom/gr_famicom.h>
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes ahead of the vectors that derive from them
+// (their RTTI follow the vector instances in .data, in reverse order of these uses, and the isEmpty copies of the
+// vector sweep follow the same order): the group, part and hit group arrays before the hit part class (which
+// instantiates its target vector), the damage array after it.
+class soCollisionGroup;
+class soCollisionHitPart;
+class soCollisionHitGroup;
+class soDamage;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiateHitPartArray(soArray<soCollisionHitPart>* array) { return array->size(); }
+inline s32 instantiateHitGroupArray(soArray<soCollisionHitGroup>* array) { return array->size(); }
+#include <so/collision/so_collision_hit_part.h>
+inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size(); }
+
+#include <gm/gm_global.h>
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/damage/so_damage_transactor_actor.h>
+#include <so/damage/so_damage_transactor_null.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The anim command observer's event unit wrapper RTTI sits right after Yakumono's in .data.
+inline bool isAnimCmdEventUnit(soEventUnit* unit) { return dynamic_cast<soEventUnitWrapper<soAnimCmdEventObserver>*>(unit) != NULL; }
 #include <cm/cm_quake.h>
 #include <ft/fighter.h>
 #include <ft/ft_manager.h>
@@ -22,12 +66,16 @@
 
 #include <st_famicom/gr_famicom.h>
 #include <st_famicom/gr_famicom_anim.h>
+#include <st_famicom/st_famicom.h>
 
-// MATCH-ONLY: a flag byte of a line of a collision joint (the top bit makes it a line without ledge)
-struct famicomLineView {
-    u8 _pad[0x10];
-    u8 m_flags;
-};
+grFamicomPow* grFamicomPow::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grFamicomPow* ground = new (Heaps::StageInstance) grFamicomPow(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() {
     m_posWork = NULL;
@@ -53,22 +101,13 @@ grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() 
     callback->m_nodeCallbackDatas[0].m_flags |= 4;
 }
 
-grFamicomPow* grFamicomPow::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grFamicomPow* ground = new (Heaps::StageInstance) grFamicomPow(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
-}
-
 grFamicomPow::~grFamicomPow() {
     if (m_hitData != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitData); // BYTES: raw storage (no array cookie), see setHit
+        delete m_hitData;
     }
     m_hitData = NULL;
     if (m_hitSimple != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitSimple);
+        delete m_hitSimple;
     }
     m_hitSimple = NULL;
     if (m_hitSet != NULL) {
@@ -178,20 +217,21 @@ void grFamicomPow::updateColl(float deltaFrame) {
             grCollData::VtxData* vtx = joint->m_vtxDatas;
             if (vtx != NULL) {
                 joint->m_0x49 = 3;
-                famicomLineView* line = reinterpret_cast<famicomLineView*>(joint->getLine(1));
+                grCollisionLine* line = joint->getLine(1);
                 if (line != NULL) {
-                    line->m_flags |= 0x80;
+                    line->m_noAttach = true;
                 }
-                line = reinterpret_cast<famicomLineView*>(joint->getLine(3));
+                line = joint->getLine(3);
                 if (line != NULL) {
-                    line->m_flags |= 0x80;
+                    line->m_noAttach = true;
                 }
-                u16 bottom;
                 for (u16 i = 0; i < 2; i++) {
+                    u16 bottom;
                     Vec3f pos;
                     getNodePosition(&pos, 0, m_nodeColl[i]);
-                    vtx[i].m_pos.m_x = pos.m_x;
-                    vtx[i].m_pos.m_y = pos.m_y;
+                    grCollData::VtxData* top = &vtx[i];
+                    top->m_pos.m_x = pos.m_x;
+                    top->m_pos.m_y = pos.m_y;
                     if (i == 0) {
                         bottom = 3;
                     }
@@ -213,9 +253,9 @@ void grFamicomPow::updateColl(float deltaFrame) {
                         scale = 0.001f;
                         break;
                     }
-                    float eleven = 11.0f;
-                    vtx[bottom].m_pos.m_x = pos.m_x;
-                    vtx[bottom].m_pos.m_y = pos.m_y - (float)((double)eleven * (double)scale);
+                    // The bottom vertex is counted from this top vertex: vertex 3 under vertex 0, vertex 2 under vertex 1.
+                    top[bottom].m_pos.m_x = pos.m_x;
+                    top[bottom].m_pos.m_y = pos.m_y - 11.0f * scale;
                 }
             }
         }
@@ -271,10 +311,8 @@ void grFamicomPow::updateCallBack(float deltaFrame) {
 
 // The hit object of the block: a hit module with one hit sphere (size 6) and a damage module that reports the hits to onDamage.
 void grFamicomPow::setHit() {
-    // BYTES: raw storage (no element construction, no array cookie). grEarthPelletFlower and grGWChefEtc
-    // array-construct the same types, so this unit's original allocated untyped bytes.
-    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData)]);
-    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple)]);
+    m_hitData = new (Heaps::StageInstance) soCollisionHitData;
+    m_hitSimple = new (Heaps::StageInstance) soCollisionHitData::Simple;
     m_hitSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
     m_data = new (Heaps::StageInstance) ykData;

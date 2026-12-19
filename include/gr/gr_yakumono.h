@@ -4,11 +4,28 @@
 
 #include <StaticAssert.h>
 #include <gr/gr_gimmick.h>
+#ifdef GR_UNIT_CLASS_FIRST
+// BYTES: only the attack record types, the array templates and their interfaces come after the stage class (opt-in)
+#include <so/collision/so_collision_attack_data.h>
+#include <so/collision/so_collision_log.h>
+#include <so/damage/so_damage_attacker_info.h>
+class soDamage;
+template <class T>
+class soSet;
+#else
 #include <so/collision/so_collision_attack_part.h>
 #include <so/collision/so_collision_log.h>
 #include <so/damage/so_damage.h>
 #include <so/damage/so_damage_attacker_info.h>
+#endif
+#ifdef GR_UNIT_CLASS_FIRST
+class Yakumono;
+struct soGimmickEventArgs;
+struct ykAreaData;
+struct soAreaData;
+#else
 #include <yk/yakumono.h>
+#endif
 
 class grYakumono : public grGimmick {
 

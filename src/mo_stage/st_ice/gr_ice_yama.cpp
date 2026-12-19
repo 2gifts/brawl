@@ -1,10 +1,5 @@
 #define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input: .data was 0x20 short without it)
 #define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the original soArrayFixed leaves isNull pure (its vtable slot is 0 in the array vtables)
-// TODO(link): every function is exact; the test link differs only in the ORDER of the weak template functions. The original emits
-// soCollisionAttackPart::soCollisionAttackPart(), clTarget's constructor/destructor, soArrayFixed<soCollisionAttackPart>::isEmpty()
-// and soArrayNull<soCollisionAttackAbsolute>'s destructor after the ykNoHitNormal<> members (we emit them right after setHit, as
-// in-class inline bodies); a scratch test that defined soCollisionAttackPart's constructor at the end of the unit moved it behind
-// setMotion, so the fix is to give these inline bodies a late out-of-line definition behind an opt-in macro (shared headers).
 #define SO_DAMAGE_STAGE_CTOR_OUT_OF_LINE
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -13,6 +8,46 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array's members come out before the vectors' (see so_array.h)
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays (see so_collision_attack_module_impl.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+
+#include <types.h>
+#include <st_ice/gr_ice.h>
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
+// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+class soCollisionGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class clTarget;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiatePartArray(soArray<soCollisionAttackPart>* array) { return array->size(); }
+inline s32 instantiateAbsoluteArray(soArrayNull<soCollisionAttackAbsolute>* array) { return static_cast<soArray<soCollisionAttackAbsolute>*>(array)->size(); }
+inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size(); }
+
+// BYTES: the so classes in the original's definition order (their RTTI and vtables are placed in reverse order)
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
@@ -29,6 +64,7 @@
 #include <yk/yk_no_hit_normal.h>
 
 #include <st_ice/gr_ice.h>
+#include <st_ice/st_ice.h> // BYTES: after the yk headers (GR_UNIT_CLASS_FIRST: gr_ice.h no longer includes it)
 
 grIceYama* grIceYama::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grIceYama* ground = new (Heaps::StageInstance) grIceYama(taskName);
@@ -161,59 +197,75 @@ void grIceYama::updateYakumono(float deltaFrame) {
 // like a seesaw, 4 - the mountain slows down.
 void grIceYama::updateState(float deltaFrame) {
     stIceData* data = static_cast<stIceData*>(getStageData());
-    if (data == NULL) {
-        return;
-    }
-    float timer = m_timer - deltaFrame;
-    m_timer = timer;
-    if (timer < 0.0f) {
-        m_timer = 0.0f;
-    }
-    if (*m_stateWork != m_prevStage) {
-        m_state = 0;
-    }
-    switch (*m_stateWork) {
-    case 3: {
-        u8 state = m_state;
-        if (state == 0x10) {
-            float speed = m_speed + data->unkA4 * deltaFrame;
-            m_speed = speed;
-            if (data->unkA8 < speed) {
-                m_speed = data->unkA8;
-            }
-            float y = m_offsetY - m_speed;
-            m_offsetY = y;
-            if (m_limit < __fabs(y)) {
-                setCollisionAttr(10);
-                float random = randf();
-                m_state = 0x11;
-                m_timer = data->unkAC + (data->unkB0 - data->unkAC) * random;
-            }
-        } else if (state < 0x10) {
-            if (state == 1) {
-                if (*m_stateBearWork == 6) {
-                    m_limit = data->unk9C;
-                    m_snd.playSE(static_cast<SndID>(0x1C88), 0, 0, -1);
-                    m_state = 0x10;
+    if (data != NULL) {
+        m_timer -= deltaFrame;
+        if (m_timer < 0.0f) {
+            m_timer = 0.0f;
+        }
+        if (*m_stateWork != m_prevStage) {
+            m_state = 0;
+        }
+        switch (*m_stateWork) {
+        case 1:
+            switch (m_state) {
+            case 0:
+                disableAttack(0);
+                m_attackSet = 0;
+                setGravity(1.0f, 1.0f);
+                m_state = 3;
+                break;
+            case 3:
+                if (getMotionFrame(0) >= 1620.0f) {
+                    m_snd.playSE(static_cast<SndID>(0x1C7C), 0, 0, -1);
+                    Vec3f quake(0.0f, 0.0f, 0.0f);
+                    cmReqQuake(cmQuake::Amplitude_M, &quake);
+                    m_state = 1;
                 }
-                if (*m_stateBearWork == 7) {
-                    m_limit = data->unkA0;
-                    m_snd.playSE(static_cast<SndID>(0x1C88), 0, 0, -1);
-                    m_state = 0x10;
+                break;
+            }
+            break;
+        case 2:
+            switch (m_state) {
+            case 0: {
+                u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x480001));
+                g_ecMgr->setParent(effect, m_sceneModels[0], "A_M_top", 0);
+                cmRemoveQuake(1);
+                Vec3f quake(0.0f, 0.0f, 0.0f);
+                cmReqQuake(cmQuake::Amplitude_S, &quake);
+                m_snd.playSE(static_cast<SndID>(0x1C7D), 0, 0, -1);
+                setAttack();
+                m_seState = 2;
+                m_seTimer = 625.0f;
+                m_state = 2;
+                break;
+            }
+            case 1:
+                break;
+            case 2:
+                if (getMotionFrame(0) >= 1840.0f) {
+                    m_seHandleA = m_snd.playSE(static_cast<SndID>(0x1C7E), 0, 0, -1);
+                    Vec3f quake(0.0f, 0.0f, 0.0f);
+                    cmReqQuake(cmQuake::Amplitude_M, &quake);
+                    setGravity(0.5f, 0.5f);
+                    m_state = 1;
                 }
-            } else if (state == 0) {
+                break;
+            }
+            break;
+        case 3:
+            switch (m_state) {
+            case 0:
                 if (m_seHandleA != -1) {
-                    m_snd.stopSE(m_seHandleA, 0x1E);
+                    m_snd.stopSE(m_seHandleA, 30);
                     m_seHandleA = -1;
                 }
                 m_snd.playSE(static_cast<SndID>(0x1C7F), 0, 0, -1);
                 m_seHandleB = m_snd.playSE(static_cast<SndID>(0x1C84), 0, 0, -1);
                 cmRemoveQuake(1);
-                Vec3f quake;
-                quake.m_x = 0.0f;
-                quake.m_y = 0.0f;
-                quake.m_z = 0.0f;
-                cmReqQuake(cmQuake::Amplitude_XL, &quake);
+                {
+                    Vec3f quake(0.0f, 0.0f, 0.0f);
+                    cmReqQuake(cmQuake::Amplitude_XL, &quake);
+                }
                 setGravity(1.0f, 1.0f);
                 disableAttack(0);
                 m_attackSet = 0;
@@ -223,119 +275,91 @@ void grIceYama::updateState(float deltaFrame) {
                 m_offsetY = 0.0f;
                 m_offsetZ = 0.0f;
                 m_state = 1;
-            }
-        } else if (state == 0x12) {
-            float y = m_offsetY + data->unkB4 * deltaFrame;
-            m_offsetY = y;
-            if (0.0f <= y) {
-                m_limit = 0.0f;
-                m_speed = 0.0f;
-                m_offsetX = 0.0f;
-                m_offsetY = 0.0f;
-                m_offsetZ = 0.0f;
-                if (*m_stateBearWork != 0) {
-                    *m_stateBearWork = 5;
+                break;
+            case 1:
+                if (*m_stateBearWork == 6) {
+                    m_limit = data->unk9C;
+                    m_snd.playSE(static_cast<SndID>(0x1C88), 0, 0, -1);
+                    m_state = 16;
                 }
-                setCollisionAttr(0xE);
-                m_state = 1;
-            }
-        } else if (state < 0x12 && m_timer == 0.0f) {
-            m_state = 0x12;
-        }
-        break;
-    }
-    case 1: {
-        {
-            u8 state = m_state;
-            if (state == 3) {
-                if (getMotionFrame(0) >= 1620.0f) {
-                    m_snd.playSE(static_cast<SndID>(0x1C7C), 0, 0, -1);
-                    Vec3f quake;
-                    quake.m_x = 0.0f;
-                    quake.m_y = 0.0f;
-                    quake.m_z = 0.0f;
-                    cmReqQuake(cmQuake::Amplitude_M, &quake);
+                if (*m_stateBearWork == 7) {
+                    m_limit = data->unkA0;
+                    m_snd.playSE(static_cast<SndID>(0x1C88), 0, 0, -1);
+                    m_state = 16;
+                }
+                break;
+            case 16:
+                m_speed += data->unkA4 * deltaFrame;
+                if (m_speed > data->unkA8) {
+                    m_speed = data->unkA8;
+                }
+                m_offsetY -= m_speed;
+                if (nw4r::ut::Abs(m_offsetY) > m_limit) {
+                    setCollisionAttr(10);
+                    float random = randf();
+                    float range = data->unkB0 - data->unkAC;
+                    m_timer = data->unkAC + range * random;
+                    m_state = 17;
+                }
+                break;
+            case 17:
+                if (0.0f == m_timer || *m_stateWork == 4) {
+                    m_state = 18;
+                }
+                break;
+            case 18:
+                m_offsetY += data->unkB4 * deltaFrame;
+                if (m_offsetY >= 0.0f) {
+                    m_limit = 0.0f;
+                    m_speed = 0.0f;
+                    m_offsetX = 0.0f;
+                    m_offsetY = 0.0f;
+                    m_offsetZ = 0.0f;
+                    if (*m_stateBearWork != 0) {
+                        *m_stateBearWork = 5;
+                    }
+                    setCollisionAttr(14);
                     m_state = 1;
                 }
-            } else if (state < 3 && state == 0) {
+                break;
+            }
+            break;
+        case 4:
+            switch (m_state) {
+            case 0:
                 disableAttack(0);
                 m_attackSet = 0;
-                setGravity(1.0f, 1.0f);
-                m_state = 3;
-            }
-        }
-        break;
-    }
-    case 2: {
-        {
-            u8 state = m_state;
-            if (state != 1) {
-                if (state == 0) {
-                    u32 effect = g_ecMgr->setEffect(static_cast<EfID>(0x480001));
-                    g_ecMgr->setParent(effect, m_sceneModels[0], "A_M_top", 0);
-                    cmRemoveQuake(1);
-                    Vec3f quake;
-                    quake.m_x = 0.0f;
-                    quake.m_y = 0.0f;
-                    quake.m_z = 0.0f;
-                    cmReqQuake(cmQuake::Amplitude_S, &quake);
-                    m_snd.playSE(static_cast<SndID>(0x1C7D), 0, 0, -1);
-                    setAttack();
-                    m_seState = 2;
-                    m_seTimer = 625.0f;
-                    m_state = 2;
-                } else if (state < 3 && getMotionFrame(0) >= 1840.0f) {
-                    m_seHandleA = m_snd.playSE(static_cast<SndID>(0x1C7E), 0, 0, -1);
-                    Vec3f quake;
-                    quake.m_x = 0.0f;
-                    quake.m_y = 0.0f;
-                    quake.m_z = 0.0f;
-                    cmReqQuake(cmQuake::Amplitude_M, &quake);
-                    setGravity(0.5f, 0.5f);
-                    m_state = 1;
+                if (m_seHandleB != -1) {
+                    m_snd.stopSE(m_seHandleB, 30);
+                    m_seHandleB = -1;
                 }
+                m_snd.playSE(static_cast<SndID>(0x1C8D), 0, 0, -1);
+                {
+                    Vec3f quake(0.0f, 0.0f, 0.0f);
+                    cmReqQuake(cmQuake::Amplitude_L, &quake);
+                }
+                setGravity(1.25f, 1.25f);
+                setCollisionAttr(14);
+                m_seState = 4;
+                m_seTimer = 400.0f;
+                m_state = 1;
+                // fall through
+            case 1:
+                m_offsetY += data->unkB4 * deltaFrame;
+                if (m_offsetY >= 0.0f) {
+                    m_limit = 0.0f;
+                    m_speed = 0.0f;
+                    m_offsetX = 0.0f;
+                    m_offsetY = 0.0f;
+                    m_offsetZ = 0.0f;
+                    m_state = 4;
+                }
+                break;
             }
+            break;
         }
-        break;
+        m_prevStage = *m_stateWork;
     }
-    case 4: {
-        if (m_state != 1) {
-            if (m_state != 0) {
-                m_prevStage = *m_stateWork;
-                return;
-            }
-            disableAttack(0);
-            m_attackSet = 0;
-            if (m_seHandleB != -1) {
-                m_snd.stopSE(m_seHandleB, 0x1E);
-                m_seHandleB = -1;
-            }
-            m_snd.playSE(static_cast<SndID>(0x1C8D), 0, 0, -1);
-            Vec3f quake;
-            quake.m_x = 0.0f;
-            quake.m_y = 0.0f;
-            quake.m_z = 0.0f;
-            cmReqQuake(cmQuake::Amplitude_L, &quake);
-            setGravity(1.25f, 1.25f);
-            setCollisionAttr(0xE);
-            m_seState = 4;
-            m_seTimer = 400.0f;
-            m_state = 1;
-        }
-        float y = m_offsetY + data->unkB4 * deltaFrame;
-        m_offsetY = y;
-        if (0.0f <= y) {
-            m_limit = 0.0f;
-            m_speed = 0.0f;
-            m_offsetX = 0.0f;
-            m_offsetY = 0.0f;
-            m_offsetZ = 0.0f;
-            m_state = 4;
-        }
-        break;
-    }
-    }
-    m_prevStage = *m_stateWork;
 }
 
 // The volume of the sound effects (not of the music) goes down as the avalanche comes and back up after it.
@@ -453,6 +477,10 @@ void grIceYama::setHit() {
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 2, 0, soCollisionAttackModuleImpl, 1, false, true> Config;
     ykNoHitNormal<Config>* yakumono = new (Heaps::StageInstance) ykNoHitNormal<Config>(&info);
     setYakumono(yakumono);
+    if (false) {
+        // BYTES: zero code; the absolute attack part destructor is first used here (weak copy order)
+        soCollisionAttackAbsolute absolute;
+    }
 }
 
 // The avalanche (power 18, it throws the fighter away from the mountain).
@@ -505,362 +533,6 @@ void grIceYama::setCollisionAttr(u8 material) {
 #include <mt/mt_vector.h>
 #include <nw4r/ut/ut_algorithm.h>
 #include <snd/snd_3d_generator.h>
-// TODO: clean up, give variables real names
-namespace jj_3AD8 {
-
-
-struct IceParameters {
-    char pad[0x9c];
-    float distance6;
-    float distance7;
-    float acceleration;
-    float maxSpeed;
-    float minDelay;
-    float maxDelay;
-    float returnSpeed;
-};
-
-struct Ground_base {
-    char pad[0x3c];
-};
-
-class Ground : public Ground_base {
-public:
-    virtual void processDefault();
-    virtual void processBegin();
-    virtual void processAnim__9grIceYamaFv();
-    virtual void processUpdate();
-    virtual void processPreMapCorrection();
-    virtual void processMapCorrection();
-    virtual void processFixPosition();
-    virtual void processPreCollision();
-    virtual void processCollision();
-    virtual void processCatch();
-    virtual void processHit();
-    virtual void processCamera();
-    virtual void processFixCamera();
-    virtual void processEffect();
-    virtual void processGameProc();
-    virtual void processEnd();
-    virtual void renderPre();
-    virtual void renderOpa();
-    virtual void renderXlu();
-    virtual void processDebug();
-    virtual void renderDebug();
-    virtual void init();
-    virtual void __dt__9grIceYamaFv();
-    virtual void update__9grIceYamaFf();
-    virtual void loadGroundData();
-    virtual void bindData();
-    virtual void setupMelee();
-    virtual void setVisibility();
-    virtual void setVisibilityByClipping();
-    virtual void setVisibilityAttachedEffect();
-    virtual void receiveCollMsg();
-    virtual void receiveCollMsg_Landing();
-    virtual void receiveCollMsg_Heading();
-    virtual void receiveCollMsg_Wall();
-    virtual void receiveCollMsg_Attack();
-    virtual void unloadData();
-    virtual void getModelCount__6GroundFv();
-    virtual void startup();
-    virtual void setNode__9grIceYamaFv();
-    virtual void setStageData__6GroundFPv();
-    virtual IceParameters* getStageData__6GroundFv();
-    virtual void initStageData__6GroundFv();
-    virtual void setMdlIndex__6GroundFi();
-    virtual void getMdlIndex__6GroundFv();
-    virtual void isEnableCalcCollision__6GroundFv();
-    virtual void enableCalcCollision__6GroundFv();
-    virtual void disableCalcCollision__6GroundFv();
-    virtual void getNodeIndex();
-    virtual void getNodePosition();
-    virtual void getNodePosition_2();
-    virtual void getNodeMatrix();
-    virtual void getNodeMatrix_2();
-    virtual void setNodeVisibility();
-    virtual void setNodeVisibility_2();
-    virtual void setNodeVisibilityAll();
-    virtual void isNodeVisible();
-    virtual void setNodeCollision();
-    virtual void setNodeCollision_2();
-    virtual void getNodeScale();
-    virtual void getNodeScale_2();
-    virtual void setValid();
-    virtual void setValidAttachedEffect();
-    virtual void setInitializeFlag__6GroundFv();
-    virtual void setInitializeInfo__6GroundFi();
-    virtual void getInitializeInfo__6GroundFi();
-    virtual void setMotionRatio();
-    virtual void setMotionFrame();
-    virtual float getMotionFrame(unsigned long);
-    virtual void setMotionLoop();
-    virtual void setMatAlphaMul();
-    virtual void setMatAlpha();
-    virtual void updateG3dProcCalcWorld();
-    virtual void preExit();
-    virtual void adventureEventGetItem__6GroundFiP13stTriggerData();
-    virtual void invalidatedByCameraClipping();
-    virtual void setTransparencyFlag();
-    virtual void updateCallback();
-    virtual void fixedPosition();
-    virtual void setTgtNode();
-    virtual void getTgtNode();
-    virtual void setGimmickData__9grGimmickFPv();
-    virtual void getGimmickData__9grGimmickFv();
-    virtual void changeNodeAnim();
-    virtual void createFadeVisibleProduction();
-    virtual void createSoundEffectVisibleProductionForExcel();
-    virtual void createEffectVisibleProductionForExcel();
-    virtual void setSimpleEffectVisibleProduction();
-    virtual void dbDispInvalidatedByCameraClippingSphere();
-    virtual void setTransparency();
-    virtual void getTransparencyFlag__9grGimmickFv();
-    virtual void onDamage();
-    virtual void onInflict();
-    virtual void onInflictEach();
-    virtual void onGimmickEvent();
-    virtual void enableYakumono();
-    virtual void disableYakumono();
-    virtual void enableHit();
-    virtual void disableHit();
-    virtual void disableAttack(unsigned long);
-    virtual void enableArea();
-    virtual void disableArea();
-    virtual void setSleepArea();
-    virtual void setTeamYakumonoOwnerId();
-    virtual void setTeamYakumono();
-    virtual void getTeamYakumono();
-    virtual void setOffsetAttack();
-    virtual void setAreaGimmick__10grYakumonoFP10soAreaDataP19soSet_10soAreaData_P10ykAreaDatab();
-    virtual void setAttackGimmick();
-    virtual void setSoCollisionAttackData();
-    virtual void setAttackGimmickDetails();
-    virtual void isEnableAttackPersonAttacked();
-    virtual void isEnableAttackAttribute();
-    virtual void updateJoint__9grIceYamaFf();
-    virtual void updateYakumono__9grIceYamaFf();
-    virtual void updateState__9grIceYamaFf();
-    virtual void updateSE__9grIceYamaFf();
-    virtual void updateCallBack__9grIceYamaFf();
-    virtual void setHit__9grIceYamaFv();
-    virtual void setAttack__9grIceYamaFv();
-    virtual void setGravity__9grIceYamaFff(float, float);
-    virtual void setCollisionAttr__9grIceYamaFUc(int);
-
-    char pad40[4];
-    nw4r::g3d::ScnMdl** model;
-    char pad48[0x108];
-    unsigned char state;
-    char pad151[3];
-    float timer;
-    char pad158[0x0c];
-    unsigned char* mode;
-    unsigned char* event;
-    unsigned char previousMode;
-    char pad16d[3];
-    float speed;
-    float distance;
-    float field178;
-    float position;
-    float field180;
-    char pad184[0x31];
-    unsigned char field1b5;
-    char pad1b6[6];
-    snd3DGenerator sound;
-    int soundHandle1;
-    int soundHandle2;
-    unsigned char field1cc;
-    char pad1cd[3];
-    float field1d0;
-};
-
-extern "C" {
-extern const float lbl_62_rodata_80[];
-extern const char lbl_62_data_DC0[];
-
-void cmReqQuake__FiP5Vec3f(int, Vec3f*);
-void cmRemoveQuake__Fi(int);
-float randf__Fv();
-
-void updateState__9grIceYamaFf(Ground* self, float dt) {
-    const float* k = lbl_62_rodata_80;
-    IceParameters* params = self->getStageData__6GroundFv();
-
-    if (params != 0) {
-        self->timer -= dt;
-        if (self->timer < k[0])
-            self->timer = k[0];
-
-        if (*self->mode != self->previousMode)
-            self->state = 0;
-
-        switch (*self->mode) {
-        case 1:
-            switch (self->state) {
-            case 0:
-                self->disableAttack(0);
-                self->field1b5 = 0;
-                self->setGravity__9grIceYamaFff(k[1], k[1]);
-                self->state = 3;
-                break;
-            case 3:
-                if (self->getMotionFrame(0) >= k[2]) {
-                    self->sound.playSE((SndID)0x1c7c, 0, 0, -1);
-                    Vec3f quake(k[0], k[0], k[0]);
-                    cmReqQuake__FiP5Vec3f(1, &quake);
-                    self->state = 1;
-                }
-                break;
-            }
-            break;
-
-        case 2:
-            switch (self->state) {
-            case 0: {
-                unsigned long effect = g_ecMgr->setEffect((EfID)0x480001);
-                g_ecMgr->setParent(effect, *self->model, lbl_62_data_DC0, false);
-                cmRemoveQuake__Fi(1);
-                Vec3f quake(k[0], k[0], k[0]);
-                cmReqQuake__FiP5Vec3f(3, &quake);
-                self->sound.playSE((SndID)0x1c7d, 0, 0, -1);
-                self->setAttack__9grIceYamaFv();
-                self->field1cc = 2;
-                self->field1d0 = k[3];
-                self->state = 2;
-                break;
-            }
-            case 1:
-                break;
-            case 2:
-                if (self->getMotionFrame(0) >= k[4]) {
-                    self->soundHandle1 =
-                        self->sound.playSE((SndID)0x1c7e, 0, 0, -1);
-                    Vec3f quake(k[0], k[0], k[0]);
-                    cmReqQuake__FiP5Vec3f(1, &quake);
-                    self->setGravity__9grIceYamaFff(k[5], k[5]);
-                    self->state = 1;
-                }
-                break;
-            }
-            break;
-
-        case 3:
-            switch (self->state) {
-            case 0:
-                if (self->soundHandle1 != -1) {
-                    self->sound.stopSE(self->soundHandle1, 30);
-                    self->soundHandle1 = -1;
-                }
-                self->sound.playSE((SndID)0x1c7f, 0, 0, -1);
-                self->soundHandle2 =
-                    self->sound.playSE((SndID)0x1c84, 0, 0, -1);
-                cmRemoveQuake__Fi(1);
-                {
-                    Vec3f quake(k[0], k[0], k[0]);
-                    cmReqQuake__FiP5Vec3f(5, &quake);
-                }
-                self->setGravity__9grIceYamaFff(k[1], k[1]);
-                self->disableAttack(0);
-                self->field1b5 = 0;
-                self->distance = k[0];
-                self->speed = k[0];
-                self->field178 = k[0];
-                self->position = k[0];
-                self->field180 = k[0];
-                self->state = 1;
-                break;
-
-            case 1:
-                if (*self->event == 6) {
-                    self->distance = params->distance6;
-                    self->sound.playSE((SndID)0x1c88, 0, 0, -1);
-                    self->state = 16;
-                }
-                if (*self->event == 7) {
-                    self->distance = params->distance7;
-                    self->sound.playSE((SndID)0x1c88, 0, 0, -1);
-                    self->state = 16;
-                }
-                break;
-
-            case 16:
-                self->speed += params->acceleration * dt;
-                if (self->speed > params->maxSpeed)
-                    self->speed = params->maxSpeed;
-                self->position -= self->speed;
-                if (nw4r::ut::Abs(self->position) > self->distance) {
-                    self->setCollisionAttr__9grIceYamaFUc(10);
-                    float r = randf__Fv();
-                    float range = params->maxDelay - params->minDelay;
-                    self->timer = params->minDelay + range * r;
-                    self->state = 17;
-                }
-                break;
-
-            case 17:
-                if (k[0] == self->timer || *self->mode == 4)
-                    self->state = 18;
-                break;
-
-            case 18:
-                self->position += params->returnSpeed * dt;
-                if (self->position >= k[0]) {
-                    self->distance = k[0];
-                    self->speed = k[0];
-                    self->field178 = k[0];
-                    self->position = k[0];
-                    self->field180 = k[0];
-                    if (*self->event != 0)
-                        *self->event = 5;
-                    self->setCollisionAttr__9grIceYamaFUc(14);
-                    self->state = 1;
-                }
-                break;
-            }
-            break;
-
-        case 4:
-            switch (self->state) {
-            case 0:
-                self->disableAttack(0);
-                self->field1b5 = 0;
-                if (self->soundHandle2 != -1) {
-                    self->sound.stopSE(self->soundHandle2, 30);
-                    self->soundHandle2 = -1;
-                }
-                self->sound.playSE((SndID)0x1c8d, 0, 0, -1);
-                {
-                    Vec3f quake(k[0], k[0], k[0]);
-                    cmReqQuake__FiP5Vec3f(4, &quake);
-                }
-                self->setGravity__9grIceYamaFff(k[6], k[6]);
-                self->setCollisionAttr__9grIceYamaFUc(14);
-                self->field1cc = 4;
-                self->field1d0 = k[7];
-                self->state = 1;
-                /* fall through */
-            case 1:
-                self->position += params->returnSpeed * dt;
-                if (self->position >= k[0]) {
-                    self->distance = k[0];
-                    self->speed = k[0];
-                    self->field178 = k[0];
-                    self->position = k[0];
-                    self->field180 = k[0];
-                    self->state = 4;
-                }
-                break;
-            }
-            break;
-        }
-
-        self->previousMode = *self->mode;
-    }
-}
-}
-}
-
 // TODO: clean up - this only reproduces the loop of the inlined soArrayVectorAbstract<soCollisionAttackPart>::set without its guard;
 // find where the original sets this (it is the state of the optimizer when the weak functions are compiled).
 #pragma opt_loop_invariants off

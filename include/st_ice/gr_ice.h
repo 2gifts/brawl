@@ -1,5 +1,20 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in)
+#include <StaticAssert.h>
+#include <gr/gr_gimmick.h>
+#include <gr/gr_yakumono.h>
+#include <math.h>
+#include <mt/mt_matrix.h>
+#include <mt/mt_vector.h>
+#include <snd/snd_3d_generator.h>
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <st/se_util.h>
+#include <string.h>
+#include <types.h>
+#include <yk/yk_data.h>
+#else
 #include <StaticAssert.h>
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
@@ -22,8 +37,13 @@
 #include <string.h>
 #include <types.h>
 #include <yk/yakumono.h>
+#endif
 
+#ifndef GR_UNIT_CLASS_FIRST
 #include <st_ice/st_ice.h>
+#else
+class stTrigger;
+#endif
 
 // The length of a vector (the originals have it inline: the sum of the squares is turned into the length with the reciprocal
 // square root, and zero for a vector of nothing).

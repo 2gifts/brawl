@@ -5,7 +5,16 @@
 #include <so/collision/so_collision_attack_part.h>
 #include <so/collision/so_collision_log.h>
 
+#ifdef SO_DAMAGE_IMPLICIT_DTOR
+// BYTES: soDamage's destructor is the implicit one (an empty base has a user destructor): MWCC generates it lazily, at
+// the end of the constructor chain that first needs it, which is where the stage RELs have it (opt-in).
+struct soDamageDestructible {
+    ~soDamageDestructible() { }
+};
+class soDamage : soDamageDestructible {
+#else
 class soDamage {
+#endif
 public:
     enum Level {
         Level_1 = 0x0,
@@ -46,7 +55,9 @@ public:
         unk74 = unk74 & ~0x1F; // HYPOTHESIS: five flag bits of the word at 0x74 are cleared
     }
 #endif
+#ifndef SO_DAMAGE_IMPLICIT_DTOR
     ~soDamage() { }
+#endif
 #else
     float m_damage;
     float m_damageAdd;

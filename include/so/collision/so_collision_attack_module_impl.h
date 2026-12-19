@@ -249,6 +249,12 @@ public: // the stage-side builder (ykNoHitNormal) reaches the members through so
 #endif
     TCollisionAttackModule m_attackModule;
 public:
+#ifdef SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+    // BYTES: defined below the class (opt-in): the constructor is generated with the pending template functions, so the
+    // weak copies it needs (part constructor, array accessors) follow the owner's destructor, as in the REL that owns them.
+    soCollisionAttackModuleBuildConfig(soModuleAccesser* moduleAccesser, int taskId, gfTask::Category taskCategory,
+                                       soEventObserverRegistrationDesc* registrationDesc);
+#else
     soCollisionAttackModuleBuildConfig(soModuleAccesser* moduleAccesser,
                                        int taskId,
                                        gfTask::Category taskCategory,
@@ -261,8 +267,23 @@ public:
                                        m_attackAbsoluteArrayVector(TNumAbsolutes, 0),
 #endif
                                        m_attackModule(moduleAccesser, taskId, taskCategory, &m_attackPartArrayVector, &m_collisionGroupArrayVector, &m_attackAbsoluteArrayVector, registrationDesc, TBool2) {};
+#endif
 
 };
+
+#ifdef SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS
+template <soCollision::Category TCategory, u32 TNumParts, u32 TNumAbsolutes, class TCollisionAttackModule, u32 TNumGroups, bool TBool1, bool TBool2>
+soCollisionAttackModuleBuildConfig<TCategory, TNumParts, TNumAbsolutes, TCollisionAttackModule, TNumGroups, TBool1, TBool2>::soCollisionAttackModuleBuildConfig(
+    soModuleAccesser* moduleAccesser, int taskId, gfTask::Category taskCategory, soEventObserverRegistrationDesc* registrationDesc) :
+    m_attackPartArrayVector(TNumParts, soCollisionAttackPart(TCategory, TBool1), 0),
+    m_collisionGroupArrayVector(SO_ATTACK_GROUP_COUNT(TNumParts, TNumGroups), 0),
+#ifdef YK_STAGE_INLINE
+    m_attackAbsoluteArrayVector(TNumAbsolutes, soCollisionAttackAbsolute(), 0),
+#else
+    m_attackAbsoluteArrayVector(TNumAbsolutes, 0),
+#endif
+    m_attackModule(moduleAccesser, taskId, taskCategory, &m_attackPartArrayVector, &m_collisionGroupArrayVector, &m_attackAbsoluteArrayVector, registrationDesc, TBool2) { }
+#endif
 
 template <class TCollisionAttackBuildConfig>
 class soCollisionAttackModuleBuilder {

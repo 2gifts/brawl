@@ -7,7 +7,11 @@
 #include <st/st_trigger_observe.h>
 #include <types.h>
 #include <ut/ut_list.h>
+#ifdef GR_UNIT_CLASS_FIRST
+class Yakumono;
+#else
 #include <yk/yakumono.h>
+#endif
 
 class stTriggerCB;
 struct stEarthBeltData;

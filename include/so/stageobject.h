@@ -7,7 +7,11 @@
 #include <so/so_activate.h>
 #include <so/so_array.h>
 #include <so/so_kind.h>
+#ifdef GR_UNIT_CLASS_FIRST
+class soModuleAccesser;
+#else
 #include <so/so_module_accesser.h>
+#endif
 #include <so/event/so_gimmick_event_presenter.h>
 #include <so/link/so_link_event_presenter.h>
 #include <so/so_null.h>

@@ -4,7 +4,9 @@
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_model.h>
+#ifndef GR_UNIT_CLASS_FIRST // BYTES: the unit includes these after its own class (opt-in)
 #include <gm/gm_global.h>
+#endif
 #include <gr/gr_gimmick.h>
 #include <gr/gr_yakumono.h>
 #include <gr/collision/gr_collision_joint.h>
@@ -15,12 +17,27 @@
 #include <nw4r/ut/ut_LinkList.h>
 #include <st_mariopast/nw4r_scnproc.h>
 #include <snd/snd_3d_generator.h>
+#ifndef GR_UNIT_CLASS_FIRST
 #include <so/collision/so_collision_hit_part.h>
+#else
+#include <so/collision/templates/so_collision_hit_data.h>
+#endif
 #include <string.h>
 #include <types.h>
+#ifdef GR_UNIT_CLASS_FIRST
+class Yakumono;
+#else
 #include <yk/yakumono.h>
+#endif
 
+#ifdef GR_UNIT_CLASS_FIRST
+struct stFamicomEnemyData;
+struct stFamicomYukaToss;
+struct ykDataGroup;
+struct ykData;
+#else
 #include <st_famicom/st_famicom.h>
+#endif
 
 // The base ground of the stage. The grounds that move have the state (the step of their sequence) and a timer.
 class grFamicom : public grYakumono {
