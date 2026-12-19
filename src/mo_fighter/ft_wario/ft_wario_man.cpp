@@ -1,3 +1,9 @@
+// The template sweep at the end of the unit visits the class templates last declared first (native order:
+// the parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class Founder> class soArticleMediatorImpl;
+template <typename Transactor, typename UpdateTransactor> class ftKineticMediatorImplT;
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
@@ -11,7 +17,7 @@
 #define FT_WARIO_ARTICLE_POOLS
 #define WN_WEAPON_BUILDER
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
-#define FT_KINETIC_MEDIATOR_T_DTOR_OUT_OF_CLASS
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
 #define WN_INSTANCE_HOLDER_DTOR_IN_CLASS
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
 #define WN_KINETIC_GENERIC_IN_FIGHTER_TU
@@ -288,12 +294,6 @@ void ftWarioMan::processFixPosition() {
 
 
 
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 1; }
-
-template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
 template <class Level, class W, int N, class Mediator, int S, int L>
 inline s32 ftWarioManSlotActiveNum(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
     wnArticleSlotCounter counter;
@@ -366,30 +366,11 @@ struct ftWarioManBikeActivator {
     WN_ARTICLE_UNUSED_SLOT(16, value)
 
 template <class PoolList, class Founder>
-void soArticleMediatorImpl<PoolList, Founder>::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        wnWarioBike* weapon = FT_WARIO_MAN_POOL_BIKE.getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getGenerateMaxNum(s32 articleId) {
+soArticle* soArticleMediatorImpl<PoolList, Founder>::generate(s32 articleId, soModuleAccesser* acc) {
     switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
-    FT_WARIO_MAN_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-template <class PoolList, class Founder>
-s32 soArticleMediatorImpl<PoolList, Founder>::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return ftWarioManSlotActiveNum<ftWarioManBikePool, wnWarioBike, 1>(this, WN_ARTICLE_SLOT_TAGS);
-    FT_WARIO_MAN_UNUSED_SLOTS(0)
-    default: return 0;
+    case 0: return ftWarioManSlotGenerate<ftWarioManBikeActivator, wnWarioBike>(static_cast<ftWarioManBikePool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
     }
 }
 
@@ -403,11 +384,20 @@ bool soArticleMediatorImpl<PoolList, Founder>::isGeneratable(soModuleAccesser*, 
 }
 
 template <class PoolList, class Founder>
-soArticle* soArticleMediatorImpl<PoolList, Founder>::generate(s32 articleId, soModuleAccesser* acc) {
+s32 soArticleMediatorImpl<PoolList, Founder>::getActiveNum(soModuleAccesser*, s32 articleId) {
     switch (articleId) {
-    case 0: return ftWarioManSlotGenerate<ftWarioManBikeActivator, wnWarioBike>(static_cast<ftWarioManBikePool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
-    FT_WARIO_MAN_UNUSED_SLOTS(wnGetNullArticle())
-    default: return wnGetNullArticle();
+    case 0: return ftWarioManSlotActiveNum<ftWarioManBikePool, wnWarioBike, 1>(this, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(0)
+    default: return 0;
+    }
+}
+
+template <class PoolList, class Founder>
+s32 soArticleMediatorImpl<PoolList, Founder>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(0)
+    default: return 0;
     }
 }
 
@@ -420,4 +410,19 @@ bool soArticleMediatorImpl<PoolList, Founder>::shoot(soModuleAccesser*, soArticl
     }
 }
 
-template class soArticleMediatorImpl<ftWarioManArticleList, ftWarioMan>;
+template <class PoolList, class Founder>
+void soArticleMediatorImpl<PoolList, Founder>::deactivate() {
+    for (s32 i = 0; i < 1; ++i) {
+        wnWarioBike* weapon = FT_WARIO_MAN_POOL_BIKE.getInstanceAt(i);
+        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
+            return;
+        }
+    }
+}
+
+template <class PoolList, class Founder>
+s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 1; }
+
+template <class PoolList, class Founder>
+void soArticleMediatorImpl<PoolList, Founder>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
+

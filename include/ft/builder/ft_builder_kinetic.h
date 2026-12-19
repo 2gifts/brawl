@@ -622,11 +622,13 @@ template <typename Transactor, typename UpdateTransactor = Transactor>
 class ftKineticMediatorImplT : public soKineticMediator {
     ftKineticPoolJostle m_pools; // +0x4
 public:
-    ftKineticMediatorImplT(soModuleAccesser* acc) : m_pools(acc) { }
-#ifdef FT_KINETIC_MEDIATOR_T_DTOR_OUT_OF_CLASS
-    // The destructor is a late template instance in ft_wario_man (after the null classes' weak virtuals).
+#ifdef FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+    // Constructor and destructor are late template instances in ft_wario_man (after the null classes' weak
+    // virtuals); the vtable and the virtuals follow at the end of the template sweep.
+    ftKineticMediatorImplT(soModuleAccesser* acc);
     ~ftKineticMediatorImplT();
 #else
+    ftKineticMediatorImplT(soModuleAccesser* acc) : m_pools(acc) { }
     ~ftKineticMediatorImplT() { }
 #endif
 
@@ -672,7 +674,9 @@ public:
     virtual int getMediateNum() { return 8; }
 };
 
-#ifdef FT_KINETIC_MEDIATOR_T_DTOR_OUT_OF_CLASS
+#ifdef FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+template <typename Transactor, typename UpdateTransactor>
+ftKineticMediatorImplT<Transactor, UpdateTransactor>::ftKineticMediatorImplT(soModuleAccesser* acc) : m_pools(acc) { }
 template <typename Transactor, typename UpdateTransactor>
 ftKineticMediatorImplT<Transactor, UpdateTransactor>::~ftKineticMediatorImplT() { }
 #endif
