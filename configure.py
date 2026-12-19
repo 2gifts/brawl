@@ -7889,7 +7889,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_dxgarden/gr_dxgarden.cpp"),
             Object(Matching, "mo_stage/st_dxgarden/gr_dxgarden_bg.cpp"),
             Object(Matching, "mo_stage/st_dxgarden/gr_dxgarden_cranky.cpp"),
-            Object(NonMatching, "mo_stage/st_dxgarden/gr_dxgarden_krap.cpp"),
+            Object(Matching, "mo_stage/st_dxgarden/gr_dxgarden_krap.cpp"),
             Object(Matching, "mo_stage/st_dxgarden/gr_dxgarden_lamp.cpp"),
             Object(Matching, "mo_stage/st_dxgarden/gr_dxgarden_suimen.cpp"),
         ],

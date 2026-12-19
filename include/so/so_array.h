@@ -256,6 +256,7 @@ public:
     virtual void set(s32 startingIndex, const T& element, s32 numIndicesToSet) = 0;
 };
 
+#ifndef SO_ARRAY_NULL_IN_CLASS
 template <class T>
 class soArrayNull : public soArray<T> {
 
@@ -331,6 +332,7 @@ template <class T>
 bool soArrayNull<T>::isFull() const { return true; }
 template <class T>
 void soArrayNull<T>::set(s32 startingIndex, const T& element, s32 numIndicesToSet) { }
+#endif
 
 template <typename ElementTy, typename IndexTy>
 struct soArrayListUnit {
@@ -1253,6 +1255,44 @@ template <class T, s32 C>
 void soArrayVector<T, C>::offFull() {
     m_isFull = false;
 }
+
+#ifdef SO_ARRAY_NULL_IN_CLASS
+// BYTES: opt-in (stage RELs): soArrayNull defined after the vector templates, with its members in the class and isNull
+// declared last. MWCC generates the pending template members class template by class template, in reverse order of
+// the template definitions (and per instance in declaration order), so the null array's members come out before the
+// vectors' and in this order, as in the REL. The destructor is defined below the class (generated with its owner's).
+template <class T>
+class soArrayNull : public soArray<T> {
+
+public:
+    soArrayNull() { }
+    soArrayNull(s32 size, s32 = 0) { }
+    soArrayNull(s32 size, const T& element, s32) { }
+    virtual T& at(s32 index) {
+        static T m_nullElement;
+        return m_nullElement;
+    }
+    virtual const T& at(s32 index) const {
+        static T m_nullElement;
+        return m_nullElement;
+    }
+    virtual s32 size() const { return 0; }
+    virtual ~soArrayNull();
+    virtual void shift() { return; }
+    virtual void pop() { return; }
+    virtual void clear() { return; }
+    virtual void unshift(const T&) { return; }
+    virtual void push(const T&) { return; }
+    virtual void insert(s32, const T&) { return; }
+    virtual void erase(s32) { return; }
+    virtual s32 capacity() const { return 0; }
+    virtual bool isFull() const { return true; }
+    virtual void set(s32 startingIndex, const T& element, s32 numIndicesToSet) { }
+    virtual bool isNull() const { return true; }
+};
+template <class T>
+soArrayNull<T>::~soArrayNull() { }
+#endif
 
 template <class T>
 class soArrayVector<T, 0> : public soArrayNull<T> {
