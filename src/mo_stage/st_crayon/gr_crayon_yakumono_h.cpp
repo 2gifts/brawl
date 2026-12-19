@@ -643,6 +643,8 @@ void grCrayonYakumonoH::onDamage(int index, soDamage* damage, soDamageAttackerIn
 static inline double fabsDouble(double x) { return __fabs(x); }
 static inline float fabsFloat(float x) { return fabsDouble(x); }
 static s32 GetMoveVector(float* point) {
+    // BYTES: an unread 6.0 (the size of the hit sphere) sits in the original's pool before this function's literals
+    float size = 6.0f;
     Vec2f* v = reinterpret_cast<Vec2f*>(point);
     v->normalize();
     float angle = acosf(-v->m_x);
