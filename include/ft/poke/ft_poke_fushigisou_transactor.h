@@ -1,14 +1,15 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
 class soModuleAccesser;
 class wnPokeFushigisouSeed;
 
-// Fushigisou's per-fighter helper (the code is in sora_melee; the class name is its RTTI string there).
-class ftPokeFushigisouTransactor : public ftTransactor {
+// Fushigisou's per-fighter helper (the code is in sora_melee; the class name is its RTTI string there, and its vtable and
+// RTTI name ftKirbyCopyAbilityProcess as the base).
+class ftPokeFushigisouTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftPokeFushigisouTransactor();
     virtual ~ftPokeFushigisouTransactor();
