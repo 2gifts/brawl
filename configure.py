@@ -7005,7 +7005,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_sheik_transactor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_gamewatch_transactor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_falco_transactor.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_diddy_transactor.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_diddy_transactor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_wolf_transactor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_poke_trainer_wandering_module.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/it/it_resource_id_accesser_impl_2BCDD0.cpp"),

@@ -14222,6 +14222,7 @@ mo_melee/sora_melee/wn/wn_lucas_pkflash_status_uniq_process_bang.cpp:
 
 mo_melee/sora_melee/ft/ft_diddy_transactor.cpp:
 	.text       start:0x00364100 end:0x003645BC
+	.data       start:0x00091068 end:0x00091298
 
 mo_melee/sora_melee/ft/ft_diddy_status_uniq_process_special_pop_gun.cpp:
 	.text       start:0x003645BC end:0x00364EA0

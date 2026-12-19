@@ -1,5 +1,16 @@
+// The popgun's unit mode (wn_diddy_gun.cpp): the real class, so its RTTI and its builder's are emitted here for the
+// dynamic_cast as in the original.
+#define FT_MODULE_BUILDER
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode the class layout is declared in
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the module builder member layout of that mode (wn/zelda/wn_zelda_lighting_bow.h)
+#define WN_WEAPON_NO_COMMON_ENERGIES // no kinetic module, so the weapon builder adds no energies
+#define WN_DIDDY_GUN_UNIT // the real class and its builder (wn/diddy/wn_diddy_gun.h)
+#define WN_WEAPON_BUILDER
+#define WN_STATUS_NO_TAIL
 #include <StaticAssert.h>
 #include <ft/diddy/ft_diddy_transactor.h>
+#include <wn/wn_module_accesser_builder.h>
+#include <wn/zelda/wn_zelda_lighting_bow.h>
 #include <wn/diddy/wn_diddy_gun.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_resource_id_accesser_impl.h>
@@ -11,19 +22,6 @@
 
 ftDiddyTransactor::ftDiddyTransactor() { }
 ftDiddyTransactor::~ftDiddyTransactor() { }
-
-// The popgun is article 0xd; it is started with Diddy's Kirby resource id.
-bool ftDiddyTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
-    if (article->getArticleId() == 0xd) {
-        wnDiddyGun* weapon = dynamic_cast<wnDiddyGun*>(article);
-        if (weapon == NULL) {
-            return false;
-        }
-        ftResourceIdAccesserImpl& resources = dynamic_cast<ftResourceIdAccesserImpl&>(*acc->getResourceModule().getResourceIdAccesser());
-        return activeArticle(weapon, acc, resources.getKirbyResId(Fighter_Diddy));
-    }
-    return false;
-}
 
 // Link event sent to the held popgun (soLinkEventArgs keeps its constructor protected).
 class ftDiddyGunLinkEvent : public soLinkEventArgs {
@@ -54,6 +52,19 @@ void ftDiddyTransactor::notifyEventChangeStatus(int statusKind, int prevStatusKi
         moduleAccesser->getGenerateArticleManageModule().removeExist(0xd, 0);
         break;
     }
+}
+
+// The popgun is article 0xd; it is started with Diddy's Kirby resource id.
+bool ftDiddyTransactor::activeArticle(soArticle* article, soModuleAccesser* acc) {
+    if (article->getArticleId() == 0xd) {
+        wnDiddyGun* weapon = dynamic_cast<wnDiddyGun*>(article);
+        if (weapon == NULL) {
+            return false;
+        }
+        ftResourceIdAccesserImpl& resources = dynamic_cast<ftResourceIdAccesserImpl&>(*acc->getResourceModule().getResourceIdAccesser());
+        return activeArticle(weapon, acc, resources.getKirbyResId(Fighter_Diddy));
+    }
+    return false;
 }
 
 // Started from the popgun statuses the gun is held in the hand the draw animation flagged (left or right hand
