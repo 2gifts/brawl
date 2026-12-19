@@ -68,6 +68,34 @@ extern soStatusUniqProcess g_ftWarioStatusUniqProcessSpecialSEscape;
 extern soStatusUniqProcess g_ftWarioStatusUniqProcessSpecialSDown;
 extern soStatusUniqProcess g_ftWarioStatusUniqProcessSpecialHiJump;
 
+// ---- Wario-Man's article holder, builder, and mediator (the bike only; Wario's in ft_wario.cpp) --------------------
+
+#include <ft/builder/ft_builder_article.h>
+
+struct ftWarioManArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftWarioManArticleKind() {
+        kind = 0;
+        subKind = Fighter_WarioMan;
+    }
+};
+
+extern "C" void* fn_27_14948C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
+
+template <>
+inline wnInstanceHolder<wnWarioBike, ftWarioManArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
+    m_instance(0, ftArticleBuildInfo(ftWarioManArticleKind(), &acc->getHeapModule()),
+               static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
+                                                               ftWarioManArticleKind().getSubKind(),
+                                                               &ftArticleDataFlags().get().resourceGroup))) { }
+
+template <class Mediator, int N>
+inline soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
+template <class Mediator>
+inline soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
+template <class PoolList, class Founder>
+inline soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
+
 ftWarioMan::ftWarioMan(s32 entryId,
                        Heaps::HeapType instHeap,
                        Heaps::HeapType nwModelInstHeap,
@@ -260,41 +288,11 @@ void ftWarioMan::notifyEventCollisionSearch(soCollisionLog* log, soModuleAccesse
 }
 #pragma pool_data reset
 
-// ---- Wario-Man's article holder, builder, and mediator (the bike only; Wario's in ft_wario.cpp) --------------------
 
-#include <ft/builder/ft_builder_article.h>
-
-struct ftWarioManArticleKind : wnArticleKindInfo {
-    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
-    ftWarioManArticleKind() {
-        kind = 0;
-        subKind = Fighter_WarioMan;
-    }
-};
-
-extern "C" void* fn_27_14948C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-
-template <>
-inline wnInstanceHolder<wnWarioBike, ftWarioManArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
-    m_instance(0, ftArticleBuildInfo(ftWarioManArticleKind(), &acc->getHeapModule()),
-               static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
-                                                               ftWarioManArticleKind().getSubKind(),
-                                                               &ftArticleDataFlags().get().resourceGroup))) { }
-
-#pragma dont_inline on
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
 template <class Mediator, int N>
 soGenerateArticleManageModuleBuilder<Mediator, N>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
     m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::~soGenerateArticleManageModuleBuilder();
 template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
-template <class Mediator>
-soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
-template soSelectInstanceHolder<ftWarioManArticleMediator, soArticleMediatorNull>::~soSelectInstanceHolder();
-template <class PoolList, class Founder>
-soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
-#pragma dont_inline off
 
 template <class PoolList, class Founder>
 s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 1; }

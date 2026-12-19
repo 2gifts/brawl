@@ -39,7 +39,7 @@ class soArticleMediatorImpl : public soArticleMediator {
     u8 m_autoRecycle;
 public:
     soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~soArticleMediatorImpl();
+    virtual ~soArticleMediatorImpl() __attribute__((never_inline));
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
     virtual s32 getMediateNum();
@@ -58,7 +58,7 @@ class soSelectInstanceHolder<Mediator, soArticleMediatorNull> {
     Mediator m_mediator;
 public:
     soSelectInstanceHolder(soModuleAccesser* acc) : m_mediator(acc) { }
-    ~soSelectInstanceHolder();
+    ~soSelectInstanceHolder() __attribute__((never_inline));
     soArticleMediator* getMediator() { return &m_mediator; }
 };
 
@@ -70,8 +70,8 @@ class soGenerateArticleManageModuleBuilder {
     soSelectInstanceHolder<Mediator, soArticleMediatorNull> m_mediator;
     soGenerateArticleManageModuleImpl m_module;
 public:
-    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc);
-    ~soGenerateArticleManageModuleBuilder();
+    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) __attribute__((never_inline));
+    ~soGenerateArticleManageModuleBuilder() __attribute__((never_inline));
     void* getModule() { return &m_module; }
     soArticleMediator* getMediator() { return m_mediator.getMediator(); }
 };

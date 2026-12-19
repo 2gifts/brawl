@@ -37,6 +37,7 @@ public:
                Heaps::HeapType instHeap,
                Heaps::HeapType nwModelInstHeap,
                Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftWarioMan() { }
     ftWarioExtendParam* getExtendParam();
     virtual void onActivate();
     virtual void onDeactivate();
