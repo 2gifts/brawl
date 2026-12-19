@@ -1,3 +1,6 @@
+#define YK_STAGE_NO_BIND_TAIL // the native st_gw soDamageTransactor vtables stop at checkDownDamage
+#define SO_ARRAY_VECTOR_NATIVE // native soArrayVector declaration order ...
+#define SO_ARRAY_VECTOR_STAGE_ORDER // ... in the stage-REL order of the weak hit-part vector members
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SCALE_FRESH_REGS
@@ -15,12 +18,21 @@
 #include <yk/yk_no_hit_normal.h>
 #include <yk/yk_normal.h>
 
+// MATCH-ONLY: the original completes soArrayVector<soCollisionHitPart, 1> before the grGWOilGuest class (its vtable and RTTI come
+// out after the ground's); naming the type ahead of the stage headers reproduces that .data order. Emits no code or data.
+enum { kHitPartsBeforeStage = sizeof(soArrayVector<soCollisionHitPart, 1>) };
 #include <st_gw/gr_gw_anim.h>
 #include <st_gw/gr_gw_item.h>
 #include <st_gw/gr_gw_oil_guest.h>
 
-static grGWMarker sMarkerA(0xFF, 0);
-static grGWMarker sMarkerB(0xFF, 1);
+grGWOilGuest* grGWOilGuest::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grGWOilGuest* ground = new (Heaps::StageInstance) grGWOilGuest(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
 
 grGWOilGuest::grGWOilGuest(const char* taskName) : grGW(taskName), m_snd() {
     m_dataGuest = NULL;
@@ -42,15 +54,6 @@ grGWOilGuest::grGWOilGuest(const char* taskName) : grGW(taskName), m_snd() {
         return;
     }
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
-}
-
-grGWOilGuest* grGWOilGuest::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grGWOilGuest* ground = new (Heaps::StageInstance) grGWOilGuest(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grGWOilGuest::~grGWOilGuest() {
