@@ -6,6 +6,7 @@
 #include <wn/wn_kinetic_energy_gravity.h>
 #include <so/link/so_link_event_presenter.h>
 #include <so/status/so_status_module_impl.h>
+#include <wn/kirby/wn_kirby_starmissile_status_uniq_process.h>
 
 // The parameter block of the article.
 // HYPOTHESIS: meaning of the parameters.
@@ -85,14 +86,3 @@ struct soLinkEventStarShot : soLinkEventArgs {
     bool unk10;
 };
 
-class wnKirbyStarmissileStatusUniqProcess : public soStatusUniqProcess {
-public:
-    virtual ~wnKirbyStarmissileStatusUniqProcess() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStop(soModuleAccesser* moduleAccesser);
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
-};
-
-extern wnKirbyStarmissileStatusUniqProcess g_wnKirbyStarmissileStatusUniqProcess;

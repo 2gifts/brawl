@@ -6,6 +6,7 @@
 #define FT_REL_LINK_EXTERN
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
+#include <wn/kirby/wn_kirby_starmissile_status_uniq_process.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/kirby/wn_kirby_starmissile.h>
 #include <so/so_module_accesser.h>
