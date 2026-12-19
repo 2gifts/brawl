@@ -8,6 +8,13 @@
 #include <st_halberd/gr_halberd.h>
 #include <st_halberd/gr_halberd_anim.h>
 
+static inline void grHalberdGetShotTarget(Vec3f& shotPos, Vec3f& targetPos, const Vec3f* tgt, const Matrix* shot) {
+    shotPos.set(shot->m[0][3], shot->m[1][3], shot->m[2][3]);
+    targetPos.m_x = tgt->m_x;
+    targetPos.m_y = tgt->m_y;
+    targetPos.m_z = tgt->m_z;
+}
+
 grHalberdHero2Hou* grHalberdHero2Hou::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grHalberdHero2Hou* ground = new (Heaps::StageInstance) grHalberdHero2Hou(taskName);
     if (ground != NULL) {
@@ -162,15 +169,9 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     m_rotStart.m_x = m_rot.m_x;
                     m_rotStart.m_y = m_rot.m_y;
                     m_rotStart.m_z = m_rot.m_z;
-                    Matrix* shot = &m_mtxGimmickWork[8];
                     Vec3f shotPos;
-                    shotPos.m_x = shot->m[0][3];
-                    shotPos.m_y = shot->m[1][3];
-                    shotPos.m_z = shot->m[2][3];
                     Vec3f targetPos;
-                    targetPos.m_x = m_posTgtWork->m_x;
-                    targetPos.m_y = m_posTgtWork->m_y;
-                    targetPos.m_z = m_posTgtWork->m_z;
+                    grHalberdGetShotTarget(shotPos, targetPos, m_posTgtWork, &m_mtxGimmickWork[8]);
                     Vec3f diff;
                     diff = targetPos - shotPos;
                     float length = grHalberdIsZero(diff) == true ? 0.0f : grHalberdLength(diff);
