@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
@@ -8,11 +8,12 @@ class soModuleAccesser;
 class wnPopoIceShot;
 
 // Popo's per-fighter helper (the code is in sora_melee): starts the ice shot.
-class ftPopoTransactor : public ftTransactor {
+class ftPopoTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftPopoTransactor();
     virtual ~ftPopoTransactor();
     virtual void notifyEventChangeSituation(int situationKind, int prevSituationKind, soModuleAccesser* moduleAccesser);
+    virtual bool activeArticle(soArticle* article, soModuleAccesser* acc);
     virtual bool shootArticle(soArticle* article, soModuleAccesser* acc);
     // Local declaration of the REL singleton-holder entry point.
     static ftPopoTransactor* getInstance();

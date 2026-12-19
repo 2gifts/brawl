@@ -384,6 +384,25 @@ public:
         }
         // clang-format on
 #else
+#ifdef MT_VEC3F_ADD_Z_FRESH
+        // BYTES: every load and both sums in their own register variable, declared in this order (the Popo transactor's
+        // ice shot muzzle position: the standalone copy sums XY in place and Z fresh, the copy inlined into the article
+        // dispatcher sums XY fresh and Z in place; of the 720 orders only this family gives both).
+        register f32 resultZ, resultXY, rightXY, rightZ, leftZ, leftXY;
+
+        // clang-format off
+        asm {
+            psq_l  leftXY, Vec3f.m_x(lhs), 0, 0
+            psq_l  rightXY, Vec3f.m_x(rhs), 0, 0
+            psq_l  leftZ, Vec3f.m_z(lhs), 1, 0
+            psq_l  rightZ, Vec3f.m_z(rhs), 1, 0
+            ps_add resultXY, leftXY, rightXY
+            ps_add resultZ, leftZ, rightZ
+            psq_st resultXY, Vec3f.m_x(pOut), 0, 0
+            psq_st resultZ, Vec3f.m_z(pOut), 1, 0
+        }
+        // clang-format on
+#else
 #ifdef MT_VEC3F_ADD_RHS_RESULT_XY_FIRST
         // MATCH-ONLY: retain the native independent XY/Z input lifetimes.
         register f32 fr2, fr3, fr1, fr0;
@@ -419,6 +438,7 @@ public:
 #endif
         }
         // clang-format on
+#endif
 #endif
     }
 
