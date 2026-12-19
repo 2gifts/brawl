@@ -1,11 +1,25 @@
+#define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_FIGHTER_ANIMCMD_LONG
+#define WN_WEAPON_ANIMCMD_LONG
 #define MT_VEC3F_CTOR_NOINLINE
 #define FT_NOINLINE_SKIP_SHARED_DEFS
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_NOINLINE_SEARCH_BUILDER
+#define FT_WARIO_ARTICLE_POOLS
+#define WN_WEAPON_BUILDER
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR
+#define WN_KINETIC_GRAVITY_INLINE_DTOR
+#define WN_KINETIC_GENERIC_IN_FIGHTER_TU
+#define WN_KINETIC_GENERIC_BUILDER
+#define WN_DAMAGE_ACTOR_INTERFACE
 #include <ft/builder/ft_dol_array_list.h>
+#undef WN_WEAPON_BUILDER
+#define SO_INPUT_NULL_CTOR
+#include <so/stageobject.h>
+#include <ip/ip_null.h>
+#define WN_WEAPON_BUILDER
 #include <ft/ft_manager.h>
 #include <ft/ft_class_info_impl.h>
 #include <ft/wario/ft_wario_man_builder.h>
@@ -25,6 +39,11 @@
 
 #define FT_BC ftWarioManBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+
+ftWarioManExtendParamAccesser g_ftWarioManExtendParamAccesser;
+static ftWarioUnk8 s_unkTag0(0xff, 0);
+static ftWarioUnk8 s_unkTag1(0xff, 1);
+ftClassInfoImpl<Fighter_WarioMan, ftWarioMan> g_ftClassInfoWarioMan;
 
 // Wario-Man's data extends the common fighter data with an area set and the model node conversion data.
 struct ftWarioManData : ftData {
@@ -88,10 +107,6 @@ ftWarioMan::ftWarioMan(s32 entryId,
     m_moduleAccesser->getModelModule().setNodeConvertData(reinterpret_cast<ftWarioManData*>(m_extendParam)->costumeNodeConvertData);
 }
 
-ftWarioManExtendParamAccesser g_ftWarioManExtendParamAccesser;
-static ftWarioUnk8 s_unkTag0(0xff, 0);
-static ftWarioUnk8 s_unkTag1(0xff, 1);
-ftClassInfoImpl<Fighter_WarioMan, ftWarioMan> g_ftClassInfoWarioMan;
 
 
 // Wario-Man (the Final Smash form of Wario). The fighter overrides forward to the
@@ -104,9 +119,13 @@ enum {
     Work_Flag_FormEnding = 0x1200003E,
 };
 
+// BYTES: as in ftWario, ftWarioManKineticTransactor::changeKineticSub calls this getter out of line (`bl`) in the
+// original; without the pragma MWCC expands it there (98.11%).
+#pragma dont_inline on
 ftWarioExtendParam* ftWarioMan::getExtendParam() {
     return &m_extendParam->m_param;
 }
+#pragma dont_inline reset
 
 void ftWarioMan::onActivate() {
     g_ftWarioCommon.onActivate(m_moduleAccesser, &m_animObj, m_extendParam->m_param.bikeRider->remountCooldownFrames);
@@ -240,285 +259,218 @@ void ftWarioMan::notifyEventCollisionSearch(soCollisionLog* log, soModuleAccesse
 }
 #pragma pool_data reset
 
-#include <so/kinetic/so_kinetic_energy.h>
-#include <so/so_array.h>
-// TODO: clean up, give variables real names
-namespace jj_1E7D0 {
-extern "C" {
-void fn_110_1E82C(void*, short);
-void __dl__FPv(void*);
+// ---- Wario-Man's article holder, builder, and mediator (the bike only; Wario's in ft_wario.cpp) --------------------
 
-void* fn_110_1E7D0(void* self, int flag) {
-    if (self != 0) {
-        fn_110_1E82C(self, -1);
-        if ((short)flag > 0)
-            __dl__FPv(self);
+#include <ft/builder/ft_builder_article.h>
+
+struct ftWarioManArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
+    ftWarioManArticleKind() {
+        kind = 0;
+        subKind = Fighter_WarioMan;
     }
-    return self;
-}
-}
-}
+};
 
-// TODO: clean up, give variables real names
-namespace jj_1E89C {
-extern "C" void fn_110_1E960(void*, short);
+extern "C" void* fn_27_14948C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
-static inline void destroyMotionPoolBase(void* object) {
-    if (object != 0) {
-        fn_110_1E960(static_cast<unsigned char*>(object) + 4,
-                     static_cast<short>(-1));
-    }
-}
+template <>
+inline wnInstanceHolder<wnWarioBike, ftWarioManArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
+    m_instance(0, ftArticleBuildInfo(ftWarioManArticleKind(), &acc->getHeapModule()),
+               static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
+                                                               ftWarioManArticleKind().getSubKind(),
+                                                               &ftArticleDataFlags().get().resourceGroup))) { }
 
-extern "C" void* fn_110_1E89C(void* object, short deleting) {
-    if (object != 0) {
-        destroyMotionPoolBase(object);
-        if (deleting > 0) {
-            operator delete(object);
+#pragma dont_inline on
+template <class Mediator, int N>
+soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
+template <class Mediator, int N>
+soGenerateArticleManageModuleBuilder<Mediator, N>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
+    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
+template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::~soGenerateArticleManageModuleBuilder();
+template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
+template <class Mediator>
+soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
+template soSelectInstanceHolder<ftWarioManArticleMediator, soArticleMediatorNull>::~soSelectInstanceHolder();
+template <class PoolList, class Founder>
+soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
+#pragma dont_inline off
+
+template <class PoolList, class Founder>
+s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 1; }
+
+template <class PoolList, class Founder>
+void soArticleMediatorImpl<PoolList, Founder>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
+
+template <class Level, class W, int N, class Mediator, int S, int L>
+inline s32 ftWarioManSlotActiveNum(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
+    wnArticleSlotCounter counter;
+    counter.m_isActive = wnArticleIsActive;
+    counter.m_activeNum = 0;
+    counter.m_inactiveNum = 0;
+    for (s32 i = 0; i < N; ++i) {
+        wnArticleSlotCounter* c = &counter;
+        if (c->m_isActive(&static_cast<soArticle&>(*static_cast<Level&>(mediator->getPools()).getSub().getInstanceAt(i))) == true) {
+            ++c->m_activeNum;
+        } else {
+            ++c->m_inactiveNum;
         }
     }
-    return object;
-}
+    return counter.m_activeNum;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1E900 {
-extern "C" void fn_110_1E960(void*, short);
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_110_1E900(void* object, short deleting) {
-    if (object != 0) {
-        fn_110_1E960(static_cast<unsigned char*>(object) + 4, -1);
-        if (deleting > 0) {
-            __dl__FPv(object);
+template <class Level, int N, class Mediator, int S, int L>
+inline bool ftWarioManSlotIsGeneratable(Mediator* mediator, const soIntToType<S>&, const soIntToType<L>&) {
+    bool allActive;
+    s32 i;
+    for (i = 0; i < N; ++i) {
+        if (static_cast<soArticle&>(*static_cast<Level&>(mediator->getPools()).getSub().getInstanceAt(i)).isActiveArticle() == false) {
+            allActive = false;
+            goto done;
         }
     }
-    return object;
-}
+    allActive = true;
+done:
+    return allActive == false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1E960 {
-extern "C" void* fn_110_1E9C0(void*, short);
-extern "C" void __dl__FPv(void*);
+// HYPOTHESIS: pool-level tag parameter matches the one-byte zero temporary in native generate().
+template <class W, class Level, class Predicate, int Tag>
+inline W* ftWarioManFindInPool(Level& pool, Predicate& checker, const soIntToType<Tag>&) {
+    return pool.getSub().find(checker);
+}
 
-extern "C" void* fn_110_1E960(void* object, short deleting) {
-    if (object != 0) {
-        fn_110_1E9C0(static_cast<unsigned char*>(object) + 8, -1);
-        if (deleting > 0) {
-            __dl__FPv(object);
+template <class Activator, class W, class Level, int S, int L>
+inline soArticle* ftWarioManSlotGenerate(Level& pool, soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
+    soArticleDeactivateChecker checker;
+    W* weapon = ftWarioManFindInPool<W>(pool, checker, soIntToType<0>());
+    if (weapon == NULL) {
+        weapon = static_cast<W*>(checker.getCandidate());
+        if (weapon == NULL) {
+            return wnGetNullArticle();
+        }
+        weapon->deactivateArticle();
+    }
+    if (Activator::activeArticle(weapon, acc) == true) {
+        return &static_cast<soArticle&>(*weapon);
+    }
+    return wnGetNullArticle();
+}
+
+struct ftWarioManBikeActivator {
+    static bool activeArticle(wnWarioBike* weapon, soModuleAccesser* acc) {
+        return g_ftWarioCommon.activeArticle(weapon, acc);
+    }
+};
+
+#define FT_WARIO_MAN_POOL_BIKE static_cast<ftWarioManBikePool&>(m_pools).getSub()
+
+#define FT_WARIO_MAN_UNUSED_SLOTS(value) \
+    WN_ARTICLE_UNUSED_SLOT(1, value) WN_ARTICLE_UNUSED_SLOT(2, value) WN_ARTICLE_UNUSED_SLOT(3, value) \
+    WN_ARTICLE_UNUSED_SLOT(4, value) WN_ARTICLE_UNUSED_SLOT(5, value) WN_ARTICLE_UNUSED_SLOT(6, value) \
+    WN_ARTICLE_UNUSED_SLOT(7, value) WN_ARTICLE_UNUSED_SLOT(8, value) WN_ARTICLE_UNUSED_SLOT(9, value) \
+    WN_ARTICLE_UNUSED_SLOT(10, value) WN_ARTICLE_UNUSED_SLOT(11, value) WN_ARTICLE_UNUSED_SLOT(12, value) \
+    WN_ARTICLE_UNUSED_SLOT(13, value) WN_ARTICLE_UNUSED_SLOT(14, value) WN_ARTICLE_UNUSED_SLOT(15, value) \
+    WN_ARTICLE_UNUSED_SLOT(16, value)
+
+template <class PoolList, class Founder>
+void soArticleMediatorImpl<PoolList, Founder>::deactivate() {
+    for (s32 i = 0; i < 1; ++i) {
+        wnWarioBike* weapon = FT_WARIO_MAN_POOL_BIKE.getInstanceAt(i);
+        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
+            return;
         }
     }
-    return object;
-}
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1E9C0 {
-extern "C" void __dt__11wnWarioBikeFv(void*, short);
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_110_1E9C0(void* object, short deleting) {
-    if (object != 0) {
-        __dt__11wnWarioBikeFv(static_cast<unsigned char*>(object) + 4, -1);
-        if (deleting > 0) {
-            __dl__FPv(object);
-        }
-    }
-    return object;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_20348 {
-extern "C" int fn_110_20348(void* arg0, unsigned int articleId) {
+template <class PoolList, class Founder>
+s32 soArticleMediatorImpl<PoolList, Founder>::getGenerateMaxNum(s32 articleId) {
     switch (articleId) {
-    case 0: { char s[2] = {0, 0}; (void)s; return 1; }
-    case 1: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 2: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 3: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 4: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 5: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 6: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 7: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 8: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 9: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 10: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 11: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 12: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 13: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 14: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 15: { char s[2] = {0, 0}; (void)s; return 0; }
-    case 16: { char s[2] = {0, 0}; (void)s; return 0; }
+    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(0)
     default: return 0;
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_204CC {
-extern "C" {
-extern char __RTTI__11wnWarioBike[];
-extern char __RTTI__9soArticle[];
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-}
-
-class Obj {
-public:
-    virtual void m0();
-    virtual void m1();
-    virtual void m2();
-    virtual void m3();
-    virtual void m4();
-    virtual void m5();
-    virtual unsigned int getType();
-};
-
-extern "C" int fn_110_204CC(void*, void*, void* self) {
-    unsigned char buf[40];
-    unsigned char* p = buf;
-    Obj* obj = reinterpret_cast<Obj*>(self);
-    switch (obj->getType()) {
-        case 0: p[32] = 0; p[33] = 0; __dynamic_cast(self, 0, __RTTI__11wnWarioBike, __RTTI__9soArticle, 1); return 1;
-        case 1: p[30] = 0; p[31] = 0; return 1;
-        case 2: p[28] = 0; p[29] = 0; return 1;
-        case 3: p[26] = 0; p[27] = 0; return 1;
-        case 4: p[24] = 0; p[25] = 0; return 1;
-        case 5: p[22] = 0; p[23] = 0; return 1;
-        case 6: p[20] = 0; p[21] = 0; return 1;
-        case 7: p[18] = 0; p[19] = 0; return 1;
-        case 8: p[16] = 0; p[17] = 0; return 1;
-        case 9: p[14] = 0; p[15] = 0; return 1;
-        case 10: p[12] = 0; p[13] = 0; return 1;
-        case 11: p[10] = 0; p[11] = 0; return 1;
-        case 12: p[8] = 0; p[9] = 0; return 1;
-        case 13: p[6] = 0; p[7] = 0; return 1;
-        case 14: p[4] = 0; p[5] = 0; return 1;
-        case 15: p[2] = 0; p[3] = 0; return 1;
-        case 16: p[0] = 0; p[1] = 0; return 1;
-        default: return 0;
+template <class PoolList, class Founder>
+s32 soArticleMediatorImpl<PoolList, Founder>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return ftWarioManSlotActiveNum<ftWarioManBikePool, wnWarioBike, 1>(this, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(0)
+    default: return 0;
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_20704 {
-extern "C" s32 fn_110_20704(void) {
-    return 0x1;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2070C {
-extern "C" void fn_110_2070C(void* self, u8 value) {
-    *reinterpret_cast<u8*>(reinterpret_cast<u8*>(self) + 0x2a60) = value;
-}
-}
-
-// ftKineticMediatorImplT::updateEnergy2 of Wario Man's mediator (include/ft/builder/ft_builder_kinetic.h): every enabled,
-// not suspended energy of the list is updated (the enable / suspend test is repeated by the inlined checks).
-namespace jj_20C7C {
-extern "C" void fn_110_20C7C(void*, soArray<soKineticEnergy**>* energies, soModuleAccesser* acc) {
-    for (int i = 0; i < energies->size(); i++) {
-        soKineticEnergy* energy = **&energies->at(i);
-        if (energy->isEnable() != false && energy->isSuspend() != true) {
-            if (energy->isEnable() == true && energy->isSuspend() == false) {
-                if (energy->isEnable() == true && energy->isSuspend() == false) {
-                    energy->updateEnergy(acc);
-                }
-            }
-        }
+template <class PoolList, class Founder>
+bool soArticleMediatorImpl<PoolList, Founder>::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return ftWarioManSlotIsGeneratable<ftWarioManBikePool, 1>(this, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(false)
+    default: return false;
     }
 }
+
+template <class PoolList, class Founder>
+soArticle* soArticleMediatorImpl<PoolList, Founder>::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return ftWarioManSlotGenerate<ftWarioManBikeActivator, wnWarioBike>(static_cast<ftWarioManBikePool&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_20D88 {
-extern "C" s32 fn_110_20D88(void) {
-    return 0x8;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_20FA0 {
-extern "C" void fn_110_204CC(void*);
-
-extern "C" void fn_110_20FA0(void* self) {
-    fn_110_204CC(reinterpret_cast<u8*>(self) - 0x4);
-}
+template <class PoolList, class Founder>
+bool soArticleMediatorImpl<PoolList, Founder>::shoot(soModuleAccesser*, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return wnArticleSlotShoot<wnWarioBike>(article, WN_ARTICLE_SLOT_TAGS);
+    FT_WARIO_MAN_UNUSED_SLOTS(true)
+    default: return false;
+    }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_20FE8 {
+template class soArticleMediatorImpl<ftWarioManArticleList, ftWarioMan>;
 
-struct WarioDispatchSpeed { float x, y; };
-struct WarioResetContext {
-    unsigned char initialized;
-    WarioResetContext() { __memclr(&initialized, sizeof(initialized)); }
-    void resetIdle(int, const Vec2f*, soModuleAccesser*) {}
-};
-extern "C" {
-void changeKinetic__19ftKineticTransactorFiPvP16soModuleAccesser(int, int, soModuleAccesser*);
-WarioDispatchSpeed preHelpProcess__23ftKineticTransactHelperFP16soModuleAccesserbb(soModuleAccesser*, bool, bool);
-void enableOutsideEnergy__19ftKineticTransactorFP16soModuleAccesser(soModuleAccesser*);
-void fn_110_210D8(void*, int, const Vec2f*, soModuleAccesser*);
-}
-extern "C" void fn_110_20FE8(int kind, int resetKind, soModuleAccesser* accesser) {
-    if (kind <= 0x63) {
-        changeKinetic__19ftKineticTransactorFiPvP16soModuleAccesser(kind, resetKind, accesser);
+// Standard modes use the common fighter dispatcher. Every custom request runs preprocessing; only the five
+// recognized modes re-enable outside energy (as ftWarioKineticTransactor).
+void ftWarioManKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccesser* acc) {
+    if (mode <= 0x63) {
+        ftKineticTransactor::changeKinetic(mode, pools, acc);
         return;
     }
-    Vec2f speed;
-    WarioDispatchSpeed returnedSpeed = preHelpProcess__23ftKineticTransactHelperFP16soModuleAccesserbb(accesser, 1, 1);
-    __memcpy(&speed, &returnedSpeed, sizeof(speed));
-    switch (kind) {
+    Vec2f speed = ftKineticTransactHelper::preHelpProcess(acc, true, true);
+    switch (mode) {
     case 0x64: {
-        WarioResetContext context;
-        fn_110_210D8(&context, resetKind, &speed, accesser);
+        bool result = false;
+        changeKineticSub(&result, pools, &speed, acc);
         break;
     }
-    case 0x65: {
-        WarioResetContext context;
-        context.resetIdle(resetKind, &speed, accesser);
-        break;
-    }
-    case 0x66: {
-        WarioResetContext context;
-        context.resetIdle(resetKind, &speed, accesser);
-        break;
-    }
-    case 0x67: {
-        WarioResetContext context;
-        context.resetIdle(resetKind, &speed, accesser);
-        break;
-    }
-    case 0x68: {
-        WarioResetContext context;
-        context.resetIdle(resetKind, &speed, accesser);
-        break;
-    }
+    case 0x65: ftKineticTransactor::changeKineticHook(soIntToType<0x65>(), pools, acc); break;
+    case 0x66: ftKineticTransactor::changeKineticHook(soIntToType<0x66>(), pools, acc); break;
+    case 0x67: ftKineticTransactor::changeKineticHook(soIntToType<0x67>(), pools, acc); break;
+    case 0x68: ftKineticTransactor::changeKineticHook(soIntToType<0x68>(), pools, acc); break;
     default:
         return;
     }
-    enableOutsideEnergy__19ftKineticTransactorFP16soModuleAccesser(accesser);
-}
-}
-
-void operator delete(void*);
-// TODO: clean up, give variables real names
-namespace jj_1E82C {
-extern "C" void* fn_110_1E89C(void*, short);
-extern "C" void* fn_110_4FF4(void*, short);
-
-extern "C" void* fn_110_1E82C(void* object, short deleting) {
-    if (object != 0) {
-        fn_110_1E89C(static_cast<unsigned char*>(object) + 0x8, -1);
-        fn_110_4FF4(object, 0);
-        if (deleting > 0) {
-            operator delete(object);
-        }
-    }
-    return object;
-}
+    ftKineticTransactor::enableOutsideEnergy(acc);
 }
 
+// Mode 0x64 keeps the vertical speed in Gravity and the horizontal speed in Stop, enables Damage, and installs
+// the bike rider's gravity tuning (as Wario's).
+void ftWarioManKineticTransactor::changeKineticSub(bool*, void*, Vec2f* speed, soModuleAccesser* acc) {
+    Vec2f initialSpeed = *speed;
+    Vec2f gravitySpeed;
+    float verticalSpeed = initialSpeed.m_y;
+    gravitySpeed.m_x = 0.0f;
+    gravitySpeed.m_y = verticalSpeed;
+    soKineticUtility::resetEnableEnergy(1, acc, 0, &gravitySpeed, &Vec3f(0.0f, 0.0f, 0.0f));
+    Vec2f stopSpeed;
+    stopSpeed.m_x = initialSpeed.m_x;
+    stopSpeed.m_y = 0.0f;
+    soKineticUtility::resetEnableEnergy(3, acc, 6, &stopSpeed, &Vec3f(0.0f, 0.0f, 0.0f));
+    acc->getKineticModule().getEnergy(4)->enable();
+    ftWarioMan& fighter = dynamic_cast<ftWarioMan&>(acc->getStageObject());
+    ftWarioBikeRiderParam* param = fighter.getExtendParam()->bikeRider;
+    ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(
+        *acc->getKineticModule().getEnergy(1));
+    gravity.m_gravity = -param->gravity;
+    gravity.unk1C = param->unk4;
+}
