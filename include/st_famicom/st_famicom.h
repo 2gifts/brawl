@@ -139,7 +139,7 @@ public:
     virtual bool loading();
     virtual void createObj();
     virtual void getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int variantID);
-    virtual GXColor getFinalTechniqColor();
+    virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x14000496); }
     virtual bool isBamperVector() { return true; }
     virtual void notifyEventInfoGo();
     virtual void update(float deltaFrame);

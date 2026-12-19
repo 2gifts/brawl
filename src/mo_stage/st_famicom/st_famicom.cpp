@@ -668,7 +668,3 @@ void stFamicom::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, 
         *param = &m_archiveCrabParam;
     }
 }
-
-GXColor stFamicom::getFinalTechniqColor() {
-    return nw4r::ut::Color(0x14000496);
-}
