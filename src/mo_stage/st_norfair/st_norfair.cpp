@@ -49,15 +49,15 @@ struct stNorfairEventRow {
     attackData->m_power = 18;                                                                    \
     attackData->m_vector = 80;                                                                   \
     attackData->m_nodeIndex = 0;                                                                 \
-    attackData->m_attribute = soCollisionAttackData::Attribute_Fire;                                   \
-    attackData->m_targetSituation = soCollision::SITUATION_MASK_ALL;                                                                 \
     attackData->m_size = 5.0f;                                                                   \
-    attackData->m_targetCategory = soCollision::CATEGORY_MASK_ALL;                                                              \
-    attackData->m_targetLr = 0;                                                                        \
-    attackData->m_targetPart = soCollision::PART_MASK_ALL;                                                                    \
     attackData->m_offsetPos.m_x = offset.m_x;                                                    \
     attackData->m_offsetPos.m_y = offset.m_y;                                                    \
     attackData->m_offsetPos.m_z = offset.m_z;                                                    \
+    attackData->m_attribute = soCollisionAttackData::Attribute_Fire;                                   \
+    attackData->m_targetSituation = soCollision::SITUATION_MASK_ALL;                                                                 \
+    attackData->m_targetCategory = soCollision::CATEGORY_MASK_ALL;                                                              \
+    attackData->m_targetLr = 0;                                                                        \
+    attackData->m_targetPart = soCollision::PART_MASK_ALL;                                                                    \
     attackData->m_setOffKind = soCollisionAttackData::SetOff_Off;                                                                      \
     attackData->m_noScale = 0;                                                                         \
     attackData->m_soundLevel = soCollisionAttackData::Sound_Level_Large;                               \
@@ -65,8 +65,8 @@ struct stNorfairEventRow {
     attackData->m_isShieldable = 1;                                                                    \
     attackData->m_isReflectable = 0;                                                                   \
     attackData->m_isAbsorbable = 0;                                                                    \
-    attackData->m_serialHitFrame = 60;                                                                 \
     attackData->m_isDirect = 0;                                                                        \
+    attackData->m_serialHitFrame = 60;                                                                 \
     attackData->m_isInvalidInvincible = 0;                                                             \
     attackData->m_isInvalidXlu = 0;                                                                    \
     attackData->m_lrCheck = soCollisionAttackData::Lr_Check_Lr;                                        \
@@ -248,9 +248,7 @@ void stNorfair::createObj() {
         m_posAshiba[4].m_z = 50.0f;
         for (int i = 0; i < 5; i++) {
             m_eventAttack[i].set(30.0f, 600.0f);
-            Vec3f pos;
-            pos.m_x = m_posAshiba[i].m_x;
-            pos.m_y = m_posAshiba[i].m_y;
+            Vec3f pos = m_posAshiba[i];
             switch (i) {
             case 0:
                 pos.m_y = 70.0f;
