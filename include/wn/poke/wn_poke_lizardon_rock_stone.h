@@ -30,13 +30,16 @@ struct ftResetSlot {
     mutable u8 value;
     ftResetSlot() { }
 };
+// A template (not a full specialization) so the null stack's guarded singleton is laid out where the stone's constructor
+// first uses it, as in the original.
+template <class S>
 inline soArrayVector<acCmdInterpreterStackData, 8>* ftNullStackWithReset(const ftResetSlot& slot, u8 value) {
     slot.value = value;
-    return (soArrayVector<acCmdInterpreterStackData, 8>*)soSingletonHolder<soArrayNull<acCmdInterpreterStackData> >::getInstance();
+    return (soArrayVector<acCmdInterpreterStackData, 8>*)soSingletonHolder<soArrayNull<S> >::getInstance();
 }
-template <>
-class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 2, 0, 0, 0, 0, 0> > {
-    typedef soAnimCmdControlUnitBuildConfig<0, 1, 2, 0, 0, 0, 0, 0> BC;
+template <int Id>
+class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<Id, 1, 2, 0, 0, 0, 0, 0> > {
+    typedef soAnimCmdControlUnitBuildConfig<Id, 1, 2, 0, 0, 0, 0, 0> BC;
     typedef soArrayContractibleTable<const acAnimCmdConv*> TableT;
     soAnimCmdFirstMember<TableT> m_table;                 // +0
     u32 unk10;                                            // +0x10
@@ -47,7 +50,7 @@ public:
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_pack(&m_table.m_member, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull),
         m_interpreter(ftGetManageId(acc),
-                      ftNullStackWithReset(slot, 0),
+                      ftNullStackWithReset<acCmdInterpreterStackData>(slot, 0),
                       BC::UnitId, BC::InterpMode, 1.0f, &slot.value) {
         soAttributeFlag attr(BC::AttrMask);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
@@ -80,12 +83,13 @@ public:
 };
 typedef wnStatusModuleBuildConfigUniqCount<2, soGeneralWorkBuildConfigNull, 2, soTransitionModuleBuildConfigNull, 0>
     wnPokeLizardonRockStoneStatusBuildConfig;
-template <>
-class soStatusModuleBuilder<wnPokeLizardonRockStoneStatusBuildConfig> {
-    typedef wnPokeLizardonRockStoneStatusBuildConfig BC;
+// A partial specialization, so its singleton and constant are laid out where the stone's constructor first uses them.
+template <s32 StatusKinds, typename GeneralWorkConfig, s32 StatusDataCount, typename TransitionConfig>
+class soStatusModuleBuilder<wnStatusModuleBuildConfigUniqCount<StatusKinds, GeneralWorkConfig, StatusDataCount, TransitionConfig, 0> > {
+    typedef wnStatusModuleBuildConfigUniqCount<StatusKinds, GeneralWorkConfig, StatusDataCount, TransitionConfig, 0> BC;
     soArrayContractibleTable<const soStatusData> m_statusTable;                         // +0x00
-    soGeneralWorkBuilder<BC::GeneralWorkBuildConfig> m_generalWorkBuilder;              // +0x10
-    soTransitionModuleBuilder<BC::TransitionBuildConfig> m_transitionBuilder;           // +0x11
+    soGeneralWorkBuilder<typename BC::GeneralWorkBuildConfig> m_generalWorkBuilder;              // +0x10
+    soTransitionModuleBuilder<typename BC::TransitionBuildConfig> m_transitionBuilder;           // +0x11
     soSingletonHolder<soArrayNull<soStatusUniqProcess*> > m_uniqProcs;                  // +0x12
     soArrayQueueImpl<soArrayVector<s32, 1> > m_changeRequests;                          // +0x14
     soStatusModuleImpl m_module;                                                        // +0x28

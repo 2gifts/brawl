@@ -1,3 +1,4 @@
+#define SO_ARTICLE_LOG_HELPER_LATE // BYTES: the Weapon thunk of updateLogAttackInfo follows getActiveGlobalFrame's
 #define SO_PARAM_CUSTOMIZE_IMPL_LATE
 #define WN_TEAM_MODULE_BUILDER_PARTIAL
 #define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
