@@ -34,6 +34,7 @@ public:
     virtual void update(float deltaFrame);
     virtual void updateScaleBase();
     virtual void updateCallBack(float deltaFrame);
+    static grDolpic* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };
 static_assert(sizeof(grDolpic) == 0x164, "Class is wrong size!");
 

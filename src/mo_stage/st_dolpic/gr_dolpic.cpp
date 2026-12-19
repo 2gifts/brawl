@@ -6,9 +6,15 @@
 #include <nw4r/g3d/g3d_scnobj.h>
 #include <st_dolpic/gr_dolpic.h>
 
-// MATCH-ONLY: deadstripped function that makes this unit emit Ground::setMdlIndex first (as in gr_dxbigblue.cpp)
-static void emitSetMdlIndex(grDolpic* ths, s32 mdlIndex) {
-    ths->setMdlIndex(mdlIndex);
+// Unused in the stage (the linker drops it); it is the first user of Ground::setMdlIndex, which is why that weak copy
+// opens this unit.
+grDolpic* grDolpic::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grDolpic* ground = new (Heaps::StageInstance) grDolpic(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
 }
 
 grDolpic::grDolpic(const char* taskName) : grYakumono(taskName) {
