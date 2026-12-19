@@ -46,13 +46,6 @@ FT_DOL_ARRAY_VECTOR(soArticle*, 1);
 WN_STATUS_PROC_VECTOR_ARG_CTOR(26);
 #endif
 
-// The energies are those of the Diddy Kong barrel.
-typedef soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<0, 1> >,
-        soTypeList<soInstancePoolInfo<wnKineticEnergyGravity, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<1, 1> >,
-        soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<2, 2> >,
-        soTypeList<soInstancePoolInfo<soKineticEnergyGroundMovement, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<3, 8> >,
-        soTypeList<soInstancePoolInfo<soKineticEnergyWindNormal, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<4, 4> >,
-        soTypeListNullType> > > > > wnDededeFollowerBuildEnergyTypeList;
 typedef soKineticTransactorInfo<wnDededeFollowerKineticTransactor, wnKineticTransactor, wnDededeFollowerKineticTransactor,
                                 soKineticTransactHelper> wnDededeFollowerBuildKineticTransactorInfo;
 
