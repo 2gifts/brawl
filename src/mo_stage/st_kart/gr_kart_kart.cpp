@@ -5,10 +5,10 @@
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
-#define MT_VEC3F_SUB_COMPACT // BYTES: the differences of grKartVecDistance keep within three FPRs
-#define MT_VEC3F_SUB_COMPACT_ASCENDING
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the differences of grKartVecDistance take a fresh register for each load and result
 #define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // BYTES: the paired-single subtract and sum of setCtrlPosSideRate take fresh registers
 #define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER // ... with the halves of the sum declared in operand order (out[2] of setCtrlPos)
 
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
@@ -347,9 +347,9 @@ void grKartKart::updateMove(float deltaFrame) {
             up.m_z = toSide[0].m_x * toSide[1].m_y - toSide[0].m_y * toSide[1].m_x;
             kart->m_rotX = nw4r::math::Atan2Deg(up.m_z, up.m_y);
             float tilt = nw4r::math::Atan2Deg(up.m_y, up.m_x) - 90.0f;
-            // MATCH-ONLY: the original evaluates the curve of the height once more and does not use the result
-            Vec3f unused(0.0f, 0.0f, 0.0f);
-            mtBezierCurve(kart->m_rate, m_ctrl[3], &unused);
+            // The original evaluates the curve of the height once more here and does not use the result (the call stays).
+            Vec3f height(0.0f, 0.0f, 0.0f);
+            mtBezierCurve(kart->m_rate, m_ctrl[3], &height);
             switch (kart->m_state) {
             case 1:
                 kart->m_rotZ = tilt;
