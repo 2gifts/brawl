@@ -8022,7 +8022,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_fzero/gr_fzero_startline.cpp"),
             Object(Matching, "mo_stage/st_fzero/gr_fzero_platering.cpp"),
             Object(Matching, "mo_stage/st_fzero/gr_fzero_ashiba.cpp"),
-            Object(Matching, "mo_stage/st_fzero/gr_fzero_car.cpp"),
+            Object(NonMatching, "mo_stage/st_fzero/gr_fzero_car.cpp"),
             Object(Matching, "mo_stage/st_fzero/gr_fzero_wall.cpp"),
             Object(NonMatching, "mo_stage/st_fzero/st_fzero.cpp"),
         ],
