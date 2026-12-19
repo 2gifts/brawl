@@ -8161,7 +8161,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_jungle/gr_jungle_warning.cpp"),
             Object(Matching, "mo_stage/st_jungle/gr_jungle_bg.cpp"),
             Object(Matching, "mo_stage/st_jungle/gr_jungle_ashiba.cpp"),
-            Object(NonMatching, "mo_stage/st_jungle/gr_jungle_ashiba01.cpp"),
+            Object(Matching, "mo_stage/st_jungle/gr_jungle_ashiba01.cpp"),
             Object(Matching, "mo_stage/st_jungle/gr_jungle_ashiba02.cpp"),
             Object(Matching, "mo_stage/st_jungle/gr_jungle_ashiba02a.cpp"),
             Object(NonMatching, "mo_stage/st_jungle/gr_jungle_ashiba03.cpp"),

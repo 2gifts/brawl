@@ -1,7 +1,12 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: only the hit records (the unit defines its classes before the so classes)
+#include <so/collision/templates/so_collision_hit_data.h>
+#include <so/so_set.h>
+#else
 #include <so/collision/so_collision_hit_part.h>
 #include <so/so_array.h>
+#endif
 #include <types.h>
 
 // MATCH-ONLY: the copy of a hit sphere to its simple form in blocks. The real form is `*simple = *hit` (the implicit
