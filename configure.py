@@ -2327,7 +2327,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_poke/wn_poke_lizardon_rock.cpp"),
             Object(NonMatching, "mo_fighter/ft_poke/wn_poke_lizardon_rock_stone.cpp"),
             Object(Matching, "mo_fighter/ft_poke/wn_poke_lizardon_rock_status_uniq_process_crushed.cpp"),
-            Object(NonMatching, "mo_fighter/ft_poke/wn_poke_fushigisou_leaf_cutter.cpp"),
+            Object(Matching, "mo_fighter/ft_poke/wn_poke_fushigisou_leaf_cutter.cpp"),
             Object(Matching, "mo_fighter/ft_poke/wn_poke_fushigisou_leaf_cutter_status_uniq_process_move.cpp"),
             Object(NonMatching, "mo_fighter/ft_poke/wn_poke_fushigisou_vine.cpp"),
             Object(Matching, "mo_fighter/ft_poke/ft_pokelizardon_status_uniq_process_crush_rock.cpp"),
