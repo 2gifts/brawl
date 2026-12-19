@@ -11,6 +11,7 @@ struct wnPokeLizardonRockStoneData;
 #ifdef WN_WEAPON_BUILDER
 #include <wn/wn_kinetic_energy_normal.h>
 #include <so/so_kinetic_energy_rot_normal.h>
+#include <wn/samus/wn_szerosuit_stack_vector.h>
 
 struct wnPokeLizardonRockStoneData {
     s32 m_resGroupNo;
@@ -74,15 +75,61 @@ public:
         m_uniqProcs(),
         m_changeRequests(-1),
         m_module(acc, &m_statusTable, (soArray<soStatusUniqProcess*>*)soSingletonHolder<soArrayNull<soStatusUniqProcess*> >::getInstance(),
-                 m_generalWorkBuilder.getModule(), m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, BC::StatusKindCap, 1) { }
+                 m_generalWorkBuilder.getModule(), m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, 0, 1) { }
+    // The status count handed in is that of the uniq process list, and the null list holds none.
     soStatusModule* getModule() { return &m_module; }
+};
+
+// HYPOTHESIS: the stones build neither the damage, situation nor hit event unit (no capacity, no manage id query).
+struct wnPokeLizardonRockStoneInsideEventManageModuleTypes {
+    enum {
+        hasStatus = true,
+        hasAnimCmd = true,
+        hasDamage = true,
+        hasLink = true,
+        hasSituation = true,
+        hasCollisionHit = true,
+        hasCollisionAttack = true,
+        hasModel = true,
+        hasArticle = true,
+        hasCapture = true,
+        hasCollisionShield = true,
+        hasCollisionReflector = true,
+        hasCollisionAbsorber = true,
+        hasCollisionSearch = true,
+        hasItemManage = true,
+        hasMotion = true,
+        hasGimmick = true,
+        hasTurn = true,
+        hasCollisionCatch = true,
+    };
+};
+
+template <typename B>
+class soInsideEventManageModuleBuilder<B, wnPokeLizardonRockStoneInsideEventManageModuleTypes> {
+    typedef wnPokeLizardonRockStoneInsideEventManageModuleTypes T;
+    soInsideEventManageModuleBuilder_MEMBER_LIST
+public:
+    soInsideEventManageModuleBuilder() :
+        m_entity(),
+        m_module(this),
+        m_status(m_module.getManageId(), B::StatusEvtId),
+        m_animCmd(m_module.getManageId(), B::AnimCmdEvtId),
+        m_link(m_module.getManageId(), B::LinkEvtId),
+        m_collisionAttack(m_module.getManageId(), B::CollisionAttackEvtId),
+        m_model(m_module.getManageId(), B::ModelEvtId),
+        m_article(m_module.getManageId(), B::ArticleEvtId),
+        m_collisionShield(m_module.getManageId(), B::CollisionShieldEvtId),
+        m_turn(m_module.getManageId(), B::TurnEvtId) { }
+    ~soInsideEventManageModuleBuilder() { }
+    soEventManageModuleImpl* getModule() { return &m_module; }
 };
 
 class wnPokeLizardonRockStoneModuleAccesserBuildConfig : public wnCommonBuildConfig {
 public:
-    typedef soInsideEventManageModuleBuildConfig<11, 18, 0, 1, 0, 0, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnTurnInsideEventManageModuleTypes>
+    typedef soInsideEventManageModuleBuildConfig<11, 18, 0, 1, 0, 0, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnPokeLizardonRockStoneInsideEventManageModuleTypes>
         InsideEventManageModuleBuildConfig;
-    typedef wnTurnInsideEventManageModuleTypes InsideEventManageModuleTypes;
+    typedef wnPokeLizardonRockStoneInsideEventManageModuleTypes InsideEventManageModuleTypes;
     typedef soModelModuleBuildConfig<2, 0, soModelModuleImpl> ModelModuleBuildConfig;
     typedef soMotionModuleBuildConfig<2, soMotionModuleImpl, 0, 0, soTransitionModuleBuildConfigNull,
                                       soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > MotionModuleBuildConfig;
