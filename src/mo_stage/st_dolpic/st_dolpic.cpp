@@ -26,12 +26,6 @@ extern "C" void fn_80110B98(grCollision* collision, int status, int unk);
 // Matrix helpers of main: place a matrix with a translation / scale
 extern "C" void fn_8003F074(float x, float y, float z, Matrix* matrix);
 
-// MATCH-ONLY: plain copy of a vertex (the original copies it by words)
-struct dolpicVertex {
-    u32 m_x;
-    u32 m_y;
-};
-
 stClassInfoImpl<Stages::Dolpic, stDolpic> stDolpic::bss_loc_14;
 
 stDolpic* stDolpic::create() {
@@ -1230,6 +1224,7 @@ void stDolpic::updateCollision(float deltaFrame) {
 void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
     if (scene != 0 && scene < 10 && m_collision[(u8)scene] != NULL) {
         grCollision* collision = m_collision[(u8)scene];
+        Vec3f lowered;
         Vec3f translation = mtxGimmick(scene)->getTranslation();
         float length = dolpicLength(translation);
         u32 i = 0;
@@ -1239,12 +1234,10 @@ void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
             if (joint == NULL) {
                 break;
             }
-            dolpicVertex vertex;
-            Vec2f lowered;
             u16 j = 0;
             for (u32 n = joint->m_vtxLen; n > 0; n--) {
-                vertex = *reinterpret_cast<dolpicVertex*>(&joint->m_vtxDatas[j]);
-                lowered.m_y = *reinterpret_cast<float*>(&vertex.m_y) - length;
+                Vec2f vertex = joint->m_vtxDatas[j].m_pos;
+                lowered.m_y = vertex.m_y - length;
                 j++;
             }
             joint->m_0x55_3 = enable;
