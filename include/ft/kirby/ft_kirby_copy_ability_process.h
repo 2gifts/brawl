@@ -6,6 +6,7 @@ class soModuleAccesser;
 class soCollisionLog;
 class soCollisionAttackModule;
 class soDamage;
+struct soStatusData;
 
 // Primary base of the Yoshi and Wario transactors, verified by their RTTI and the
 // default functions in its vtable. Only the hooks used here are reconstructed;
@@ -17,10 +18,10 @@ public:
     virtual void init(soModuleAccesser* moduleAccesser);
     virtual void exit(soModuleAccesser* moduleAccesser);
     virtual void processUpdate(soModuleAccesser* moduleAccesser);
-    virtual void unk4(soModuleAccesser* moduleAccesser);
+    virtual void processCollision(soModuleAccesser* moduleAccesser); // slot 4, named from Sonic's override
     virtual void processFixPosition(soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeSituation(int kind, int prevKind, soModuleAccesser* moduleAccesser); // slot 6, named from Peach's override
-    virtual void unk7(soModuleAccesser* moduleAccesser);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser); // slot 7, named from Sonic's override
     virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser); // slot 8
     virtual bool notifyEventCollisionShieldCheck(soModuleAccesser* moduleAccesser); // slot 9
     virtual void notifyEventCollisionSearch(soCollisionLog* log, soModuleAccesser* moduleAccesser);
@@ -28,7 +29,8 @@ public:
     virtual bool activeArticle(class soArticle* article, soModuleAccesser* moduleAccesser);
     virtual bool shootArticle(class soArticle* article, soModuleAccesser* moduleAccesser);
     // Slots 14-17 are named and typed from ftKirbyCopyAbilityModule's forwarders (they pass these arguments through).
-    virtual void notifyArticleEventEject(int unk1, int unk2, int* unk3, soModuleAccesser* moduleAccesser); // slot 14
+    // Slot 14: the third argument is the ejecting article's module accesser (Snake's override reads its posture through it).
+    virtual void notifyArticleEventEject(int articleId, int event, soModuleAccesser* articleAcc, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionAttackFighter(float power, soCollisionLog* log, soModuleAccesser* moduleAccesser); // slot 15
     virtual bool notifyEventCollisionAttackCheck(u32 flags, soModuleAccesser* moduleAccesser); // slot 16
     virtual void notifyEventOnDamage(soDamage* damage, bool reaction, soModuleAccesser* moduleAccesser); // slot 17

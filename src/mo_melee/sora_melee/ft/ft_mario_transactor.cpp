@@ -56,7 +56,7 @@ extern "C" void notifyEventCollisionAttackFighter__25ftKirbyCopyAbilityProcessFf
 
 // TODO: clean up, give variables real names
 namespace jj_2D9314 {
-extern "C" void notifyArticleEventEject__25ftKirbyCopyAbilityProcessFiiPiP16soModuleAccesser(void) {}
+extern "C" void notifyArticleEventEject__25ftKirbyCopyAbilityProcessFiiP16soModuleAccesserP16soModuleAccesser(void) {}
 }
 
 // TODO: clean up, give variables real names
@@ -92,7 +92,7 @@ extern "C" void notifyEventCollisionShield__25ftKirbyCopyAbilityProcessFP23soCol
 
 // TODO: clean up, give variables real names
 namespace jj_2D9338 {
-extern "C" void unk7__25ftKirbyCopyAbilityProcessFP16soModuleAccesser(void) {}
+extern "C" void notifyEventChangeStatus__25ftKirbyCopyAbilityProcessFiiPC12soStatusDataP16soModuleAccesser(void) {}
 }
 
 // TODO: clean up, give variables real names
@@ -107,7 +107,7 @@ extern "C" void processFixPosition__25ftKirbyCopyAbilityProcessFP16soModuleAcces
 
 // TODO: clean up, give variables real names
 namespace jj_2D9344 {
-extern "C" void unk4__25ftKirbyCopyAbilityProcessFP16soModuleAccesser(void) {}
+extern "C" void processCollision__25ftKirbyCopyAbilityProcessFP16soModuleAccesser(void) {}
 }
 
 // TODO: clean up, give variables real names
