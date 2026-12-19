@@ -439,8 +439,9 @@ void ftKirbySpecialLw_ClearNormalBuffer(soModuleAccesser* moduleAccesser) {
 
 // Logs this frame's normal and averages the log; every time the logged slope changes sides (or flattens) the slide slows.
 void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
+    int i;
     ftKirbyWorkStone* stone = getWorkStone(moduleAccesser);
-    for (int i = 3; i > 0; i--) {
+    for (i = 3; i > 0; i--) {
         memcpy(&stone->m_log[i], &stone->m_log[i - 1], sizeof(ftKirbyStoneNormal));
         memcpy(&stone->m_average[i], &stone->m_average[i - 1], sizeof(ftKirbyStoneNormal));
     }
@@ -449,31 +450,32 @@ void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
     stone->m_average[0].m_normal.m_y = 0.0f;
     stone->m_average[0].m_normal.m_z = 0.0f;
     stone->m_average[0].m_angle = 0.0f;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         stone->m_average[0].m_normal += stone->m_log[i].m_normal;
         stone->m_average[0].m_angle += stone->m_log[i].m_angle;
     }
     stone->m_average[0].m_normal.normalize();
     stone->m_average[0].m_angle *= 0.25f;
     stone->m_slideRate = 1.0f;
-    for (int i = 3; i > 0; i--) {
+    for (i = 3; i > 0; i--) {
         float a = fabs(stone->m_log[i].m_angle);
         if (a > soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
             for (int j = i; j >= 0; j--) {
                 float b = fabs(stone->m_log[j].m_angle);
                 if (b <= soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
                     stone->m_slideRate = 0.9f;
-                    j = -1;
-                    i = j;
+                    i = j = -1;
                 } else if (stone->m_log[i].m_angle > 0.0f) {
                     if (stone->m_log[j].m_angle < 0.0f) {
-                        if ((stone->m_slideRate -= 0.25f) < 0.0f) {
+                        stone->m_slideRate -= 0.25f;
+                        if (stone->m_slideRate < 0.0f) {
                             stone->m_slideRate = 0.0f;
                         }
                     }
                 } else {
                     if (stone->m_log[j].m_angle > 0.0f) {
-                        if ((stone->m_slideRate -= 0.25f) < 0.0f) {
+                        stone->m_slideRate -= 0.25f;
+                        if (stone->m_slideRate < 0.0f) {
                             stone->m_slideRate = 0.0f;
                         }
                     }
