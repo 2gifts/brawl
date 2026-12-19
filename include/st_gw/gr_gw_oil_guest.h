@@ -45,19 +45,23 @@ static_assert(sizeof(grGWOilGuest) == 0x1AC, "Class is wrong size!");
 
 // The angry guest: it has no hit spheres, only an attack.
 class grGWOilGuestAnger : public grGWOilGuest {
-public:
-    inline grGWOilGuestAnger(const char* taskName) : grGWOilGuest(taskName) { }
-    virtual ~grGWOilGuestAnger();
-    virtual void setHit();
-};
-static_assert(sizeof(grGWOilGuestAnger) == 0x1AC, "Class is wrong size!");
-
-class grGWOilGuestAngerM : public grGWOilGuestAnger {
 protected:
     u8 m_attackOn;              // 0x1AC
     char _1ad[3];
     int m_dangerZone;           // 0x1B0 the id of the danger zone of the AI
 
+public:
+    inline grGWOilGuestAnger(const char* taskName) : grGWOilGuest(taskName) {
+        m_attackOn = 0;
+        m_dangerZone = -1;
+    }
+    virtual ~grGWOilGuestAnger();
+    virtual void setHit();
+    void setDangerZoneGuest();
+};
+static_assert(sizeof(grGWOilGuestAnger) == 0x1B4, "Class is wrong size!");
+
+class grGWOilGuestAngerM : public grGWOilGuestAnger {
 public:
     static grGWOilGuestAngerM* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
     inline grGWOilGuestAngerM(const char* taskName);
@@ -72,9 +76,6 @@ static_assert(sizeof(grGWOilGuestAngerM) == 0x1B4, "Class is wrong size!");
 
 class grGWOilGuestAngerW : public grGWOilGuestAnger {
 protected:
-    u8 m_attackOn;              // 0x1AC
-    char _1ad[3];
-    int m_dangerZone;           // 0x1B0 the id of the danger zone of the AI
     float m_timerTurn;          // 0x1B4 frames until the woman moves on to the next place
 
 public:

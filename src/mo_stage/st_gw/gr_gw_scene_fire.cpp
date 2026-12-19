@@ -1,7 +1,11 @@
+// BYTES: the unit's paired-single subtracts use the fresh-register form (updateDiver).
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_OPERAND_ORDER_REGS
 #include <gf/gf_model.h>
 #include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_joint.h>
 #include <it/it_manager.h>
+#include <it/item.h>
 #include <math.h>
 #include <memory.h>
 #include <mt/mt_prng.h>
@@ -63,7 +67,7 @@ void grGWSceneFire::processAnim() {
     if (m_posGimmickWork != NULL) {
         for (u32 i = 0; i < 20; i++) {
             char name[0x88];
-            strcpy(name, "_FIRE_STEP_POSITION__");
+            strcpy(name, "");
             sprintf(name, "_FIRE_STEP_POSITION__%.2d", i + 1);
             getNodePosition(&m_posGimmickWork[i], 0, name);
         }
@@ -127,28 +131,33 @@ void grGWSceneFire::updateDiver(float deltaFrame) {
         case 1:
             if (m_timerDiver == 0.0f) {
                 m_timerDiver = 60.0f;
-                if (randf() <= data[8]) {
-                    itManager* items = itManager::getInstance();
+                if (randf() > data[8]) {
+                    break;
+                }
+                {
+                    itManager* items;
+                    BaseItem* item = NULL;
+                    items = itManager::getInstance();
                     if (items != NULL) {
                         int i = 0;
-                        int count = reinterpret_cast<gwItemManagerView*>(items)->m_list->getCount();
-                        BaseItem* item = NULL;
+                        int count = items->m_itemArrayList.size();
                         if (count >= 0) {
                             while (i != count) {
-                                item = fn_27_2A8A00(items, i);
-                                if (item != NULL && isRemoveItem(*reinterpret_cast<int*>(reinterpret_cast<u8*>(item) + 0x8BC)) == 1) {
+                                item = items->getSafeItemFromIndex(i);
+                                if (item != NULL && isRemoveItem(item->m_instanceId) == 1) {
                                     break;
                                 }
                                 i++;
                             }
                             if (i != count && item != NULL) {
-                                Vec3f itemPos = soExternalValueAccesser::getPos(item);
+                                Vec3f itemPos;
+                                itemPos = soExternalValueAccesser::getPos(item);
                                 m_posItemX = itemPos.m_x;
-                                m_itemId = *reinterpret_cast<int*>(reinterpret_cast<u8*>(item) + 0x8BC);
-                                if (randf() >= 0.5f) {
-                                    m_sideDiver = 2;
-                                } else {
+                                m_itemId = item->m_instanceId;
+                                if (randf() < 0.5f) {
                                     m_sideDiver = 1;
+                                } else {
+                                    m_sideDiver = 2;
                                 }
                                 switch (m_sideDiver) {
                                 case 1:
@@ -170,29 +179,28 @@ void grGWSceneFire::updateDiver(float deltaFrame) {
             break;
         case 2:
             if (m_timerDiver == 0.0f) {
-                Vec3f dir = m_posLimitWork[1] - m_posLimitWork[0];
-                float len = gwLength(dir);
-                Vec3f dirN = dir;
+                Vec3f center;
+                Vec3f dirN;
+                dirN = m_posLimitWork[1] - m_posLimitWork[0];
+                float len = gwLength(dirN);
                 dirN.normalize();
-                float half = len * 0.5f;
+                float half = 0.5f * len;
                 dirN.m_x = dirN.m_x * half;
                 dirN.m_y = dirN.m_y * half;
                 dirN.m_z = dirN.m_z * half;
-                Vec3f center;
-                center.m_x = m_posLimitWork[0].m_x + dirN.m_x;
-                center.m_y = m_posLimitWork[0].m_y + dirN.m_y;
-                center.m_z = m_posLimitWork[0].m_z + dirN.m_z;
+                center = m_posLimitWork[0] + dirN;
                 switch (m_sideDiver) {
                 case 1:
                     m_posDiverWork[2].m_x = m_posDiverWork[2].m_x + data[10];
-                    if (*m_typeDiverWork == 11) {
-                        *m_typeDiverWork = 10;
-                    } else if (*m_typeDiverWork < 11 && *m_typeDiverWork > 9) {
+                    switch (*m_typeDiverWork) {
+                    case 10:
                         *m_typeDiverWork = 11;
+                        break;
+                    case 11:
+                        *m_typeDiverWork = 10;
+                        break;
                     }
-                    if (m_posDiverWork[2].m_x <= m_posItemX - 10.0f) {
-                        m_timerDiver = data[9];
-                    } else {
+                    if (m_posDiverWork[2].m_x > m_posItemX - 10.0f) {
                         if (isRemoveItem(m_itemId) == 1) {
                             *m_typeDiverWork = 12;
                             m_timerDiver = 120.0f;
@@ -200,18 +208,21 @@ void grGWSceneFire::updateDiver(float deltaFrame) {
                             m_timerDiver = 60.0f;
                         }
                         m_stateDiver = 3;
+                    } else {
+                        m_timerDiver = data[9];
                     }
                     break;
                 case 2:
                     m_posDiverWork[2].m_x = m_posDiverWork[2].m_x - data[10];
-                    if (*m_typeDiverWork == 14) {
-                        *m_typeDiverWork = 13;
-                    } else if (*m_typeDiverWork < 14 && *m_typeDiverWork > 12) {
+                    switch (*m_typeDiverWork) {
+                    case 13:
                         *m_typeDiverWork = 14;
+                        break;
+                    case 14:
+                        *m_typeDiverWork = 13;
+                        break;
                     }
-                    if (m_posItemX + 10.0f <= m_posDiverWork[2].m_x) {
-                        m_timerDiver = data[9];
-                    } else {
+                    if (m_posDiverWork[2].m_x < 10.0f + m_posItemX) {
                         if (isRemoveItem(m_itemId) == 1) {
                             *m_typeDiverWork = 15;
                             m_timerDiver = 120.0f;
@@ -219,6 +230,8 @@ void grGWSceneFire::updateDiver(float deltaFrame) {
                             m_timerDiver = 60.0f;
                         }
                         m_stateDiver = 3;
+                    } else {
+                        m_timerDiver = data[9];
                     }
                     break;
                 }
@@ -239,8 +252,11 @@ void grGWSceneFire::updateDiver(float deltaFrame) {
                 itManager* items = itManager::getInstance();
                 BaseItem* item = items->getItemFromInstanceId(m_itemId);
                 if (item != NULL) {
-                    Vec3f itemPos = soExternalValueAccesser::getPos(item);
-                    if (fabsf(itemPos.m_x - m_posDiverWork[2].m_x) < 10.0f) {
+                    Vec3f itemPos;
+                    itemPos = soExternalValueAccesser::getPos(item);
+                    float diff = itemPos.m_x - m_posDiverWork[2].m_x;
+                    float dist = __fabsf(diff);
+                    if (dist < 10.0f) {
                         itManager::getInstance()->removeItem(item);
                         m_snd.playSE(static_cast<SndID>(0x1C92), 0, 0, -1);
                         m_snd.setPos(&m_posDiverWork[2]);
@@ -254,28 +270,34 @@ void grGWSceneFire::updateDiver(float deltaFrame) {
                 switch (m_sideDiver) {
                 case 1:
                     m_posDiverWork[2].m_x = m_posDiverWork[2].m_x - data[10];
-                    if (*m_typeDiverWork == 14) {
-                        *m_typeDiverWork = 13;
-                    } else if (*m_typeDiverWork < 14 && *m_typeDiverWork > 12) {
+                    switch (*m_typeDiverWork) {
+                    case 13:
                         *m_typeDiverWork = 14;
+                        break;
+                    case 14:
+                        *m_typeDiverWork = 13;
+                        break;
                     }
-                    if (m_posLimitWork[0].m_x <= m_posDiverWork[2].m_x) {
-                        m_timerDiver = data[9];
-                    } else {
+                    if (m_posDiverWork[2].m_x < m_posLimitWork[0].m_x) {
                         m_stateDiver = 0;
+                    } else {
+                        m_timerDiver = data[9];
                     }
                     break;
                 case 2:
                     m_posDiverWork[2].m_x = m_posDiverWork[2].m_x + data[10];
-                    if (*m_typeDiverWork == 11) {
-                        *m_typeDiverWork = 10;
-                    } else if (*m_typeDiverWork < 11 && *m_typeDiverWork > 9) {
+                    switch (*m_typeDiverWork) {
+                    case 10:
                         *m_typeDiverWork = 11;
+                        break;
+                    case 11:
+                        *m_typeDiverWork = 10;
+                        break;
                     }
-                    if (m_posDiverWork[2].m_x <= m_posLimitWork[1].m_x) {
-                        m_timerDiver = data[9];
-                    } else {
+                    if (m_posDiverWork[2].m_x > m_posLimitWork[1].m_x) {
                         m_stateDiver = 0;
+                    } else {
+                        m_timerDiver = data[9];
                     }
                     break;
                 }
@@ -367,23 +389,30 @@ void grGWSceneFire::selectStep() {
 void grGWSceneFire::selectStepManhore() {
     u8* table = reinterpret_cast<u8*>(m_tblStep->getData(*m_ctrlStepWork));
     if (table != NULL) {
-        for (u32 i = 0; i != 20; i++) {
-            u8 entry = table[i & 0xFF];
-            if (entry < 15 && entry > 9) {
+        u32 i;
+        for (i = 0; i != 20; i++) {
+            switch (table[i & 0xFF]) {
+            case 10:
+            case 11:
+            case 12:
+            case 13:
+            case 14: {
                 StepNode* node = new (Heaps::StageInstance) StepNode;
                 if (node == NULL) {
                     return;
                 }
                 node->m_index = i;
                 m_steps.PushBack(node);
+                break;
+            }
             }
         }
         selectStepManhoreDetails();
-        u32 count = m_steps.GetSize();
-        for (u32 i = 0; (i & 0xFF) != (count & 0xFF); i++) {
-            StepNode* node = &m_steps.GetFront();
-            m_steps.Erase(m_steps.GetBeginIter());
-            delete node;
+        u8 count = m_steps.GetSize();
+        for (u8 j = 0; j != count; j++) {
+            nw4r::ut::LinkList<StepNode, 0>::Iterator it = m_steps.GetBeginIter();
+            m_steps.Erase(it);
+            delete &*it;
         }
     }
 }
@@ -488,7 +517,7 @@ bool grGWSceneFire::isRemoveItem(int itemId) {
     if (!item->isPickUp()) {
         return false;
     }
-    if (reinterpret_cast<gwItemView*>(item)->m_box->m_holder->getCarryKind() == 2) {
+    if (item->getEmbeddedModuleAccesser().getSituationModule().getKind() == Situation_Air) {
         return false;
     }
     if (item->getParamFloat(0x3EE) != 0.0f) {
