@@ -37,6 +37,43 @@ static inline float grHalberdLength(float a, float b, float c) {
     return lengthSq * rsqrtf(lengthSq);
 }
 
+static inline double grHalberdFabsDouble(double x) {
+    return __fabs(x);
+}
+static inline float grHalberdFabs(float x) {
+    return grHalberdFabsDouble(x);
+}
+static inline bool grHalberdIsZero(float x) {
+    bool zero = false;
+    if (grHalberdFabs(x) < 1e-5f) {
+        zero = true;
+    }
+    return zero;
+}
+static inline bool grHalberdIsZero(const Vec3f& v) {
+    bool zero = false;
+    if (grHalberdIsZero(v.m_x) && grHalberdIsZero(v.m_y) && grHalberdIsZero(v.m_z)) {
+        zero = true;
+    }
+    return zero;
+}
+
+static inline float grHalberdLength(const Vec3f& v) {
+    float lengthSq = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
+    if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSq * rsqrtf(lengthSq);
+}
+
+// The muzzle position (the translation of its node matrix) and a copy of the target position.
+static inline void grHalberdGetShotTarget(Vec3f& shotPos, Vec3f& targetPos, const Vec3f* tgt, const Matrix* shot) {
+    shotPos.set(shot->m[0][3], shot->m[1][3], shot->m[2][3]);
+    targetPos.m_x = tgt->m_x;
+    targetPos.m_y = tgt->m_y;
+    targetPos.m_z = tgt->m_z;
+}
+
 // Degrees to radians for the Matrix rotations of the turrets.
 static inline float grHalberdToRad(float deg) {
     return deg * 0.017453292f;

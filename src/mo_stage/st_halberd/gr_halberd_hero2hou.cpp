@@ -8,13 +8,6 @@
 #include <st_halberd/gr_halberd.h>
 #include <st_halberd/gr_halberd_anim.h>
 
-static inline void grHalberdGetShotTarget(Vec3f& shotPos, Vec3f& targetPos, const Vec3f* tgt, const Matrix* shot) {
-    shotPos.set(shot->m[0][3], shot->m[1][3], shot->m[2][3]);
-    targetPos.m_x = tgt->m_x;
-    targetPos.m_y = tgt->m_y;
-    targetPos.m_z = tgt->m_z;
-}
-
 grHalberdHero2Hou* grHalberdHero2Hou::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grHalberdHero2Hou* ground = new (Heaps::StageInstance) grHalberdHero2Hou(taskName);
     if (ground != NULL) {
@@ -70,35 +63,6 @@ void grHalberdHero2Hou::update(float deltaFrame) {
         updateRot(deltaFrame);
         updateCallBack(deltaFrame);
     }
-}
-
-static inline double grHalberdFabsDouble(double x) {
-    return __fabs(x);
-}
-static inline float grHalberdFabs(float x) {
-    return grHalberdFabsDouble(x);
-}
-static inline bool grHalberdIsZero(float x) {
-    bool zero = false;
-    if (grHalberdFabs(x) < 1e-5f) {
-        zero = true;
-    }
-    return zero;
-}
-static inline bool grHalberdIsZero(const Vec3f& v) {
-    bool zero = false;
-    if (grHalberdIsZero(v.m_x) && grHalberdIsZero(v.m_y) && grHalberdIsZero(v.m_z)) {
-        zero = true;
-    }
-    return zero;
-}
-
-static inline float grHalberdLength(const Vec3f& v) {
-    float lengthSq = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
-    if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
-        return 0.0f;
-    }
-    return lengthSq * rsqrtf(lengthSq);
 }
 
 // The rear gun: it opens (2), pops up (5), turns towards the target (6), fires (8) and closes again.
