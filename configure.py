@@ -8140,7 +8140,7 @@ config.libs = [
             Object(NonMatching, "mo_stage/st_ice/st_ice.cpp"),
             Object(Matching, "mo_stage/st_ice/gr_ice.cpp"),
             Object(Matching, "mo_stage/st_ice/gr_ice_bg.cpp"),
-            Object(NonMatching, "mo_stage/st_ice/gr_ice_yama.cpp"),
+            Object(Matching, "mo_stage/st_ice/gr_ice_yama.cpp"),
             Object(Matching, "mo_stage/st_ice/gr_ice_rot.cpp"),
             Object(NonMatching, "mo_stage/st_ice/gr_ice_break.cpp"),
             Object(Matching, "mo_stage/st_ice/gr_ice_kumo.cpp"),
