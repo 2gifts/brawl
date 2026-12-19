@@ -243,8 +243,7 @@ void grKartKart::updateMove(float deltaFrame) {
         kart->m_state = 1;
         m_state = 2;
     case 2: {
-        Vec3f toRight;
-        Vec3f toLeft;
+        Vec3f toSide[2];
         Vec3f startPos;
         startPos = kart->m_pos;
         float traveled = 0.0f;
@@ -334,20 +333,20 @@ void grKartKart::updateMove(float deltaFrame) {
                 moved = true;
             }
             if (moved) {
-                toLeft = kart->m_pos - startPos;
-                toLeft.normalize();
-                kart->m_rotY = 1.40625f * nw4r::math::Atan2FIdx(toLeft.m_x, toLeft.m_z);
+                toSide[0] = kart->m_pos - startPos;
+                toSide[0].normalize();
+                kart->m_rotY = nw4r::math::Atan2Deg(toSide[0].m_x, toSide[0].m_z);
             }
-            toLeft = m_ctrl[0][3] - kart->m_pos;
-            toRight = m_ctrl[1][3] - kart->m_pos;
-            toLeft.normalize();
-            toRight.normalize();
+            toSide[0] = m_ctrl[0][3] - kart->m_pos;
+            toSide[1] = m_ctrl[1][3] - kart->m_pos;
+            toSide[0].normalize();
+            toSide[1].normalize();
             Vec3f up;
-            up.m_x = toLeft.m_y * toRight.m_z - toLeft.m_z * toRight.m_y;
-            up.m_y = toLeft.m_z * toRight.m_x - toLeft.m_x * toRight.m_z;
-            up.m_z = toLeft.m_x * toRight.m_y - toLeft.m_y * toRight.m_x;
-            kart->m_rotX = 1.40625f * nw4r::math::Atan2FIdx(up.m_z, up.m_y);
-            float tilt = 1.40625f * nw4r::math::Atan2FIdx(up.m_y, up.m_x) - 90.0f;
+            up.m_x = toSide[0].m_y * toSide[1].m_z - toSide[0].m_z * toSide[1].m_y;
+            up.m_y = toSide[0].m_z * toSide[1].m_x - toSide[0].m_x * toSide[1].m_z;
+            up.m_z = toSide[0].m_x * toSide[1].m_y - toSide[0].m_y * toSide[1].m_x;
+            kart->m_rotX = nw4r::math::Atan2Deg(up.m_z, up.m_y);
+            float tilt = nw4r::math::Atan2Deg(up.m_y, up.m_x) - 90.0f;
             // MATCH-ONLY: the original evaluates the curve of the height once more and does not use the result
             Vec3f unused(0.0f, 0.0f, 0.0f);
             mtBezierCurve(kart->m_rate, m_ctrl[3], &unused);
