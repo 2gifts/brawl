@@ -59,11 +59,11 @@ grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() 
 
 grFamicomPow::~grFamicomPow() {
     if (m_hitData != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitData); // BYTES: raw storage (no array cookie), see setHit
+        delete m_hitData;
     }
     m_hitData = NULL;
     if (m_hitSimple != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitSimple);
+        delete m_hitSimple;
     }
     m_hitSimple = NULL;
     if (m_hitSet != NULL) {
@@ -267,10 +267,8 @@ void grFamicomPow::updateCallBack(float deltaFrame) {
 
 // The hit object of the block: a hit module with one hit sphere (size 6) and a damage module that reports the hits to onDamage.
 void grFamicomPow::setHit() {
-    // BYTES: raw storage (no element construction, no array cookie). grEarthPelletFlower and grGWChefEtc
-    // array-construct the same types, so this unit's original allocated untyped bytes.
-    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData)]);
-    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple)]);
+    m_hitData = new (Heaps::StageInstance) soCollisionHitData;
+    m_hitSimple = new (Heaps::StageInstance) soCollisionHitData::Simple;
     m_hitSet = new (Heaps::StageInstance) soSet<soCollisionHitData::Simple>;
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup;
     m_data = new (Heaps::StageInstance) ykData;
