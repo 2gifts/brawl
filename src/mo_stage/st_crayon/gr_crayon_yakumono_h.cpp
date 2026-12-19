@@ -395,11 +395,10 @@ void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
                 unk184 = 0;
             } else {
                 if (unk18C >= period) {
-                    Vec2f pos(callback->m_nodeCallbackDatas->m_pos.m_x, callback->m_nodeCallbackDatas->m_pos.m_y);
-                    Vec2f where = pos;
+                    nw4r::math::_VEC2 where = UnkHeihoStruct(callback->m_nodeCallbackDatas->m_pos.m_x, callback->m_nodeCallbackDatas->m_pos.m_y);
                     float r = randf();
                     s32 base = sHeihoAngle[static_cast<s32>(r * 16.0f)];
-                    s32 move = GetMoveVector(&where.m_x);
+                    s32 move = GetMoveVector(&where.x);
                     unk194 = static_cast<float>(move + base) * 6.2831855f / 360.0f;
                     float px = callback->m_nodeCallbackDatas->m_pos.m_x;
                     if (px < 100.0f && px > -100.0f) {
