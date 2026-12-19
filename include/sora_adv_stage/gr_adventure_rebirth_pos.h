@@ -11,7 +11,11 @@
 // One respawn point of a Subspace Emissary area, read from the locator nodes "AdvRebirthNNP" (the position),
 // "AdvRebirthNNTL" and "AdvRebirthNNBR" (the corners of its region). HYPOTHESIS: the struct and member names.
 struct grAdventureRebirthPosData {
+#ifdef ST_ADVENTURE2_IMPL // MATCH-ONLY: st_adventure2 passes the point to Vec3f(const Vec2f&, float); same layout.
+    Vec2f m_pos;            // 0x0
+#else
     float m_pos[2];         // 0x0, x and y
+#endif
     float m_topLeft[2];     // 0x8
     float m_bottomRight[2]; // 0x10
 };

@@ -1,9 +1,16 @@
 #include <types.h>
 
+#define ST_POSITIONS_IMPL
+// MATCH-ONLY: the position sums keep their separate paired-single register lifetimes (see mt_vector.h).
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+#include <string.h>
+#include <mt/mt_matrix.h>
+#include <st/st_positions.h>
+
 // TODO: clean up, give variables real names
 namespace jj_225910 {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void fn_27_225A14(void*);
 extern "C" void loadPositionData__11stPositionsFPQ34nw4r3g3d7ResFile(void*, void*);
 
 extern "C" void* create__11stPositionsFQ34nw4r3g3d7ResFile(void** arg) {
@@ -18,7 +25,7 @@ extern "C" void* create__11stPositionsFQ34nw4r3g3d7ResFile(void** arg) {
         *(int*)(p + 0x50) = 0;
         *(unsigned char*)(p + 0x62) = 0;
         *(void**)p = __nw__FUlQ25Heaps8HeapType(0xEC, 0xf);
-        fn_27_225A14(obj);
+        ((stPositions*)obj)->fn_27_225A14();
         void* resFile = data;
         loadPositionData__11stPositionsFPQ34nw4r3g3d7ResFile(obj, &resFile);
     }
@@ -29,7 +36,6 @@ extern "C" void* create__11stPositionsFQ34nw4r3g3d7ResFile(void** arg) {
 // TODO: clean up, give variables real names
 namespace jj_2259A4 {
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void fn_27_225A14(void*);
 
 extern "C" {
 void* create__11stPositionsFv() {
@@ -41,11 +47,42 @@ void* create__11stPositionsFv() {
         *(unsigned int*)(p + 0x50) = 0;
         *(unsigned char*)(p + 0x62) = 0;
         *(void**)(p + 0x00) = __nw__FUlQ25Heaps8HeapType(0xEC, 0xf);
-        fn_27_225A14(p);
+        ((stPositions*)p)->fn_27_225A14();
     }
     return p;
 }
 }
+}
+
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the constants and the default block are
+// read from the original's data labels.
+extern const stPositions::Block lbl_27_rodata_34C0;
+extern const float lbl_27_rodata_3698;
+extern const float lbl_27_rodata_369C[4];
+
+void stPositions::fn_27_225A14() {
+    Block* d = unk0;
+    d->unk0 = lbl_27_rodata_34C0.unk0;
+    d->unk3C = lbl_27_rodata_34C0.unk3C;
+    d->unk78 = lbl_27_rodata_34C0.unk78;
+    d->unkB4 = lbl_27_rodata_34C0.unkB4;
+    unk4 = 0;
+    m_scnMdl = 0;
+    unk10 = 0;
+    m_centerPos = Vec3f(lbl_27_rodata_3698, lbl_27_rodata_3698, lbl_27_rodata_3698);
+    m_offsetPos = Vec3f(lbl_27_rodata_3698, lbl_27_rodata_3698, lbl_27_rodata_3698);
+    m_0x2c = 0;
+    memset(unk2E, 0, sizeof(unk2E));
+    memset(unk32, 0, sizeof(unk32));
+    memset(unk36, 0, sizeof(unk36));
+    memset(unk3E, 0, sizeof(unk3E));
+    memset(unk46, 0, sizeof(unk46));
+    memset(unk56, 0, sizeof(unk56));
+    unk50 = 0;
+    m_itemPosCount = 0;
+    unk60 = 0;
+    unk61 = 0;
+    unk62 = 1;
 }
 
 // TODO: clean up, give variables real names
@@ -158,11 +195,47 @@ extern "C" void update__11stPositionsFv(Outer* self) {
 }
 }
 
+// HYPOTHESIS: the camera center is the scene-model node position plus the stage center, and the stage offset once
+// the node has been found.
+void stPositions::getCameraCenter(Vec3f* pos) {
+    u32 found = 0;
+    if (unk4 == 1) {
+        nw4r::math::MTX34 mtx;
+        found = m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
+        pos->set(mtx._03, mtx._13, mtx._23);
+        Vec3fAdd(pos, pos, &m_centerPos);
+        if (found == 1) {
+            Vec3f sum = *pos + m_offsetPos;
+            *pos = sum;
+        }
+    }
+    if (found == 0) {
+        pos->m_x = lbl_27_rodata_3698;
+        pos->m_y = lbl_27_rodata_369C[0];
+        pos->m_z = lbl_27_rodata_3698;
+    }
+}
+
+void stPositions::getItemPos(u32 index, Vec3f* pos, Vec3f* safePos) {
+    pos->m_x = pos->m_y = pos->m_z = lbl_27_rodata_3698;
+    safePos->m_x = safePos->m_y = safePos->m_z = lbl_27_rodata_3698;
+    if (index < m_itemPosCount && unk4 == 1) {
+        u8 i = index;
+        nw4r::math::MTX34 mtx;
+        m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk50[i * 2]);
+        pos->set(mtx._03, mtx._13, mtx._23);
+        Vec3fAdd(pos, pos, &m_centerPos);
+        nw4r::math::MTX34 mtx2;
+        m_scnMdl->GetScnMtxPos(&mtx2, nw4r::g3d::ScnObj::MTX_WORLD, unk50[i * 2 + 1]);
+        safePos->set(mtx2._03, mtx2._13, mtx2._23);
+        Vec3fAdd(safePos, safePos, &m_centerPos);
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_227B68 {
 extern "C" void Destroy__Q34nw4r3g3d6G3dObjFv(void*);
 extern "C" void __dl__FPv(void*);
-extern "C" void fn_27_225A14(void*);
 
 extern "C" void fn_27_227B68(void* this_, u8 arg) {
     u8* self = (u8*)this_;
@@ -174,7 +247,7 @@ extern "C" void fn_27_227B68(void* this_, u8 arg) {
     }
     if (*(void**)(self + 0x50))
         __dl__FPv(*(void**)(self + 0x50));
-    fn_27_225A14(this_);
+    ((stPositions*)this_)->fn_27_225A14();
     self[0x62] = arg;
     self[0x61] = 1;
 }

@@ -2123,6 +2123,11 @@ void stCharacterRoll::setSkipMode(bool isSkip) {
 }
 
 // Puts the camera of the stage where the camera animation of the stage file has it.
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; these constants are read from the original's
+// data labels.
+extern const float lbl_90_rodata_28; // -1.3f
+extern const float lbl_90_rodata_34; // 0.017453292f
+
 void stCharacterRoll::setSceneCamera() {
     gfCameraManager* manager = gfCameraManager::getManager();
     u8* cam = reinterpret_cast<u8*>(manager);
@@ -2130,13 +2135,15 @@ void stCharacterRoll::setSceneCamera() {
     if (manager != NULL) {
         if (m_anmCamera.IsValid()) {
             nw4r::g3d::CameraAnmResult result;
-            nw4r::g3d::ResAnmCamera anm = m_anmCamera;
-            anm.GetAnmResult(&result, 0.0f);
+            m_anmCamera.GetAnmResult(&result, 0.0f);
             u16* flags = reinterpret_cast<u16*>(cam + 0xFA);
             if ((m_anmCamera.ref().m_flags & 1) == 0) {
                 *reinterpret_cast<u16*>(cam + 0xF8) = 0x22;
-                *reinterpret_cast<float*>(cam + 0xC0) = result.m_targetX;
-                *reinterpret_cast<float*>(cam + 0xC4) = result.m_targetY;
+                nw4r::math::VEC2 target;
+                target.x = result.m_targetX;
+                target.y = result.m_targetY;
+                *(float*)(cam + 0xC0) = target.x;
+                *(float*)(cam + 0xC4) = target.y;
             } else {
                 *reinterpret_cast<u16*>(cam + 0xF8) = 0x43;
                 *reinterpret_cast<float*>(cam + 0x60) = result.m_targetX;
@@ -2152,7 +2159,7 @@ void stCharacterRoll::setSceneCamera() {
             *reinterpret_cast<float*>(cam + 0x74) = result.m_posZ;
             *reinterpret_cast<float*>(cam + 0xDC) = result.m_near;
             *reinterpret_cast<float*>(cam + 0xE0) = result.m_far;
-            *reinterpret_cast<float*>(cam + 0xD0) = result.m_fovy * 0.017453292f;
+            *(float*)(cam + 0xD0) = lbl_90_rodata_34 * result.m_fovy;
             *reinterpret_cast<float*>(cam + 0xD4) = 1.0f;
             reinterpret_cast<gfCamera*>(cam)->calc();
         }
@@ -2237,7 +2244,7 @@ void stCharacterRoll::update(float deltaFrame) {
     case 0:
         m_scroll = nw4r::math::VEC3(0.0f, m_scrollStart + 60.0f, 0.0f);
         m_unk308 = 0;
-        m_scrollSpeed = -1.3f;
+        m_scrollSpeed = lbl_90_rodata_28;
         m_result->reset();
         if (m_panelState == 2) {
             m_state = 1;

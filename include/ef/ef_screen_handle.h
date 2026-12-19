@@ -9,7 +9,7 @@ class efScreenHandle {
     friend class soEffectScreen;
     friend class efScreen;
 public:
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) || defined(WN_FOX_LAND_MASTER_EFSCREEN)
     efScreenHandle() : unk0(-1) { }
 #endif
     bool isValid() const;

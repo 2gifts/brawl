@@ -1291,28 +1291,32 @@ void BaseItem::throwAttack(float lr, Vec3f* velocity, float powerMulStatus) {
 
 // Drops the item with the given velocity: like a throw, but the item goes into the Fall status (3) and, when moving
 // fast enough, spins according to the throw parameters.
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the constants are read from the original's data labels.
+extern const float lbl_27_rodata_4610[];
+
 void BaseItem::fall(Vec3f* velocity, float lr) {
+    const float* k = lbl_27_rodata_4610;
     ItemView* v = reinterpret_cast<ItemView*>(this);
     Vec3f spin;
-    spin.m_x = 0.0f;
-    spin.m_y = 0.0f;
-    spin.m_z = 0.0f;
+    spin.m_x = k[0];
+    spin.m_y = k[0];
+    spin.m_z = k[0];
     if (m_customizer->isUseThrowRotParam(this)) {
         float lengthSquared = velocity->m_z * velocity->m_z + (velocity->m_x * velocity->m_x + velocity->m_y * velocity->m_y);
         double absolute = __fabs(lengthSquared);
         float magnitude = absolute;
         float length;
-        if (magnitude <= 1.17549435e-38f) {
-            length = 0.0f;
+        if (magnitude <= k[29]) {
+            length = k[0];
         } else {
             length = lengthSquared * rsqrtf(lengthSquared);
         }
-        if (length >= 0.5f) {
+        if (length >= k[9]) {
             spin.m_x = -itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD4C, 0);
             spin.m_y = -itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD4D, 0);
             spin.m_z = -itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD4E, 0);
-            if (velocity->m_x < 0.0f) {
-                Vec3fScale(&spin, &spin, -1.0f);
+            if (velocity->m_x < k[0]) {
+                Vec3fScale(&spin, &spin, k[4]);
             }
         }
     }
@@ -1364,43 +1368,44 @@ void BaseItem::reqLostEffect() {
 // Pops the item out at the position: a random upward and sideways speed scaled by the item parameters (the mode picks
 // how much of it is used), plus the spin from the throw parameters.
 void BaseItem::appear(Vec3f* position, int mode, float speed) {
+    const float* k = lbl_27_rodata_4610;
     ItemView* v = reinterpret_cast<ItemView*>(this);
     v->posture.setPos(position);
     Vec3f vel;
-    vel.m_y = randaf() + 1.5f;
-    vel.m_x = 0.0f;
-    vel.m_z = 0.0f;
-    float xSpeed = (speed == 0.0f) ? randaf() : speed;
+    vel.m_y = randaf() + k[34];
+    vel.m_x = k[0];
+    vel.m_z = k[0];
+    float xSpeed = (k[0] == speed) ? randaf() : speed;
     vel.m_x = xSpeed;
-    float limit = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD50, 0) * 30.0f;
+    float limit = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD50, 0) * k[35];
     if (limit > itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD51, 0)) {
         limit = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD51, 0);
     }
-    limit *= 0.4f;
-    float horizontal = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD6B, 0) * 100.0f;
-    if (horizontal > 1.0f) {
-        horizontal = 1.0f;
+    limit *= k[36];
+    float horizontal = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD6B, 0) * k[37];
+    if (horizontal > k[3]) {
+        horizontal = k[3];
     }
-    vel.m_x = vel.m_x * (horizontal * (limit * 0.7f + 0.3f) * 0.8f + 0.2f);
-    vel.m_y = vel.m_y * (limit * 0.8f + 0.2f);
+    vel.m_x = vel.m_x * (horizontal * (k[21] * limit + k[23]) * k[2] + k[38]);
+    vel.m_y = vel.m_y * (limit * k[2] + k[38]);
     switch (mode) {
     case 0:
-        vel.m_x = 0.0f;
-        vel.m_y = 0.0f;
+        vel.m_x = k[0];
+        vel.m_y = k[0];
         break;
     case 1:
         vel.m_y = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD52, 0);
         break;
     case 2:
-        vel.m_y = 0.0f;
-        position->m_y = position->m_y - 15.0f;
+        vel.m_y = k[0];
+        position->m_y = position->m_y - k[17];
         break;
     case 3:
-        vel.m_y = (randaf() * 0.7f * vel.m_y);
+        vel.m_y = (randaf() * k[21] * vel.m_y);
         break;
     }
     if ((v->intWork.at(8) & 0x800) != 0) {
-        vel.m_x = 0.0f;
+        vel.m_x = k[0];
     }
     v->kinetic.addSpeed(&vel, &moduleAccesser);
     float spinZ = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD4E, 0);
@@ -1422,29 +1427,34 @@ void BaseItem::appear(Vec3f* position, int mode, float speed) {
 
 // The same pop-out for a given rate along an existing speed (used when the speed was already decided).
 void BaseItem::appear1(float rate, Vec3f* speed) {
+    const float* k = lbl_27_rodata_4610;
     ItemView* v = reinterpret_cast<ItemView*>(this);
     float gravity = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD50, 0);
-    if (gravity > 0.0f) {
-        speed->m_y = mtSqrtf(speed->m_y * 2.0f * gravity);
+    float zero = k[0];
+    if (gravity > zero) {
+        float launch = k[1] * speed->m_y;
+        speed->m_y = mtSqrtf(launch * gravity);
     } else {
-        speed->m_y = 0.0f;
+        speed->m_y = zero;
     }
-    float limit = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD50, 0) * 30.0f;
+    float limit = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD50, 0) * k[35];
     if (limit > itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD51, 0)) {
         limit = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD51, 0);
     }
-    limit *= 0.4f;
-    float horizontal = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD6B, 0) * 100.0f;
-    if (horizontal > 1.0f) {
-        horizontal = 1.0f;
+    limit *= k[36];
+    float horizontal = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD6B, 0) * k[37];
+    if (horizontal > k[3]) {
+        horizontal = k[3];
     }
-    float rest = 1.0f - rate;
-    if (rest < 0.0f) {
-        rest = 0.0f;
+    float blend = k[21] * limit + k[23];
+    float scaled = horizontal * blend;
+    float rest = k[3] - rate;
+    if (rest < k[0]) {
+        rest = k[0];
     }
-    speed->m_x = speed->m_x * (rest + horizontal * (limit * 0.7f + 0.3f) * rate);
+    speed->m_x = speed->m_x * (rest + scaled * rate);
     if ((v->intWork.at(8) & 0x800) != 0) {
-        speed->m_x = 0.0f;
+        speed->m_x = k[0];
     }
     v->kinetic.addSpeed(speed, &moduleAccesser);
     float spinZ = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD4E, 0);

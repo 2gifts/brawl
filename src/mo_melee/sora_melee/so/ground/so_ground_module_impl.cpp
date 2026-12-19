@@ -21,6 +21,9 @@
 // declarations narrow them. Keep the native symbols and the full input registers.
 extern "C" grCollisionJoint* getJoint__11grCollisionFUl(grCollision*, u32);
 extern "C" void setTargetLineCategory__17soGroundShapeImplFUc(soGroundShapeImpl*, u32);
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the constants are read from the
+// original's data label.
+extern "C" const float lbl_27_rodata_3C0[];
 
 soGroundModuleImpl::soGroundModuleImpl(soModuleAccesser* acc, soArray<soGroundShapeImpl>* shapes, soGroundConditionChecker* checker, soEventObserverRegistrationDesc* regDesc) :
     soStatusEventObserver(static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), -1),
@@ -163,7 +166,9 @@ float soGroundModuleImpl::getWidth(u32 index) const {
     clRhombus2D shape;
     m_groundShapeArray->at(index).m_collStatus->getShape(&shape);
     float diff = shape.m_rightPos.m_x - shape.m_leftPos.m_x;
-    return fabs(diff);
+    double wide = fabs(diff);
+    float width = wide;
+    return width;
 }
 bool soGroundModuleImpl::getDownCorrectPos(Vec3f* p0, Vec3f* p1, u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getDownCorrectPos(p0, p1); }
 void soGroundModuleImpl::initRhombus(u32 index) { m_groundShapeArray->at(index).initShape(); }
@@ -194,7 +199,7 @@ void soGroundModuleImpl::calcRhombusModify(float* out1, float* out2, float* out3
 void soGroundModuleImpl::setOffsetX(float offsetX, u32 index) { m_groundShapeArray->at(index).m_offset.m_x = offsetX; }
 void soGroundModuleImpl::setOffsetY(float offsetY, u32 index) { m_groundShapeArray->at(index).m_offset.m_y = offsetY; }
 void soGroundModuleImpl::setShapeFlag(soGroundShapeImpl::ShapeFlagId flag, bool setFlag, u32 index) { m_groundShapeArray->at(index).setFlag(flag, setFlag); }
-bool soGroundModuleImpl::checkShapeFlag(soGroundShapeImpl::ShapeFlagId flag, u32 index) const { return (*(u16*)&m_groundShapeArray->at(index).m_flag & (1 << flag)) != 0; }
+bool soGroundModuleImpl::checkShapeFlag(soGroundShapeImpl::ShapeFlagId flag, u32 index) const { u16 f = *(u16*)&m_groundShapeArray->at(index).m_flag; return (f & (1 << flag)) != 0; }
 void soGroundModuleImpl::setShapeSafePos(Vec2f* safePos, u32 index) { m_groundShapeArray->at(index).setSafePos(safePos); }
 void soGroundModuleImpl::setShapeKind(soGroundShapeImpl::ShapeKind shapeKind, u32 index) { m_groundShapeArray->at(index).m_shapeKind = shapeKind; }
 bool soGroundModuleImpl::isPassableGround(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->m_isPassableGround; }
@@ -295,6 +300,68 @@ void soGroundModuleImpl::clean() {
     int count = m_groundShapeArray->size();
     for (int i = 0; i < count; i++) {
         m_groundShapeArray->at(i).clean();
+    }
+}
+
+void soGroundModuleImpl::constructGrCollision(int resourceId, int fileIndex, Heaps::HeapType heap, u8 flag0, u8 flag1, u8 flag2) {
+    if (m_collision == NULL) {
+        if (m_collData != NULL) return;
+        {
+            grCollData* file = static_cast<grCollData*>(m_moduleAccesser->getResourceModule().getBinFile(resourceId, fileIndex, -1));
+            if (file != NULL) {
+                m_collData = new (heap) grCollData;
+                if (m_collData != NULL) {
+                    m_collData->m_vtxLen = file->m_vtxLen;
+                    m_collData->m_lineLen = file->m_lineLen;
+                    m_collData->m_jointLen = file->m_jointLen;
+                    m_collData->m_unk1 = file->m_unk1;
+                    // The file stores the three tables as offsets from its start.
+                    m_collData->m_vtxDatas = (grCollData::VtxData*)((u32)file->m_vtxDatas + (u32)file);
+                    m_collData->m_lineDatas = (grCollData::LineData*)((u32)file->m_lineDatas + (u32)file);
+                    m_collData->m_jointDatas = (grCollData::JointData*)((u32)file->m_jointDatas + (u32)file);
+                    m_collision = new (heap) grCollision(m_collData, 0, 1);
+                    if (m_collision != NULL) {
+                        int count = m_groundShapeArray->size();
+                        for (int i = 0; i < count; i++) {
+                            m_groundShapeArray->at(i).setTestPreMap(true, 1);
+                        }
+                        m_56_0 = flag0 & 1;
+                        m_56_1 = flag1 & 1;
+                        m_56_2 = flag2 & 1;
+                        m_collisionOn = true;
+                        u32 jointCount = m_collision->m_jointLen;
+                        if (jointCount != 0) {
+                            soModelModule& model = m_moduleAccesser->getModelModule();
+                            m_matrixData = new (heap) u8[jointCount * sizeof(Matrix)];
+                            for (u32 i = 0; i < jointCount; i++) {
+                                grCollisionJoint* joint = getJoint__11grCollisionFUl(m_collision, i);
+                                if (joint != NULL) {
+                                    short nodeIndex = model.getNodeId(m_collision->getJointNodeName(i));
+                                    if (nodeIndex == -1) nodeIndex = 0;
+                                    joint->m_ground = NULL;
+                                    joint->_0x4E = 0;
+                                    joint->m_nodeIndex = nodeIndex;
+                                    Matrix* matrix = &((Matrix*)m_matrixData)[i];
+                                    matrix->setIdentity();
+                                    joint->m_0x56_7 = true;
+                                    joint->m_matrix = matrix;
+                                    joint->m_0x54_3 = true;
+                                    if (m_56_0) {
+                                        joint->m_0x55_5 = false;
+                                        joint->m_0x49 = 3;
+                                    } else {
+                                        joint->m_0x49 = 1;
+                                    }
+                                }
+                            }
+                        }
+                        if (m_groundShapeArray->size() > 0) {
+                            m_groundShapeArray->at(0).m_collStatus->m_collision = m_collision;
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -521,8 +588,8 @@ bool soGroundModuleImpl::isReferenceModelNode() {
 }
 
 void soGroundModuleImpl::update(u32 p0) {
-    int i = 0;
     int count = m_groundShapeArray->size();
+    int i = 0;
     for (; i < count; i++) {
         soGroundShapeImpl& shape = m_groundShapeArray->at(i);
         Vec2f speed = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8));
@@ -698,18 +765,23 @@ Vec2f soGroundModuleImpl::getTouchNormal(int touchMask, u32 index) {
 }
 
 float soGroundModuleImpl::getTouchLength(grCollStatus::TouchMask p0, u32 index) {
+    const float* k = lbl_27_rodata_3C0;
     grCollStatus::TouchId id = touchMaskToId(p0);
     u32 lineId = m_groundShapeArray->at(index).m_collStatus->getTouchLineId(id);
     grCollisionLineWork work;
     if (!grCollision::getLineWork(&lineId, &work)) {
-        return 1.0f;
+        return k[0];
     }
     clSegment2D segment;
     work.m_collision->getSegment(&segment, work.m_collisionLine);
     Vec2f diff;
     diff.m_x = segment.m_p0Pos.m_x - segment.m_p1Pos.m_x;
     diff.m_y = segment.m_p0Pos.m_y - segment.m_p1Pos.m_y;
-    return diff.length();
+    float lengthSquared = diff.m_x * diff.m_x + diff.m_y * diff.m_y;
+    double absolute = __fabs(lengthSquared);
+    float magnitude = absolute;
+    if (magnitude <= k[10]) return k[1];
+    return lengthSquared * rsqrtf(lengthSquared);
 }
 
 float soGroundModuleImpl::getTouchLineRate(grCollStatus::TouchMask p0, u32 index) {

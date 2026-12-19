@@ -17,6 +17,7 @@
 // Leave the policy off for the headers before ft_iceclimber.h: with it on, the shared posture constructor
 // is instantiated before the fighter specialization in ft_module_builders.h.
 #define WN_KINETIC_GENERIC_BUILDER
+#define SO_JOSTLE_MODULE_SET_REFER_ARG // Popo's onActivate passes the refer flag
 #include <so/kinetic/so_kinetic_energy.h>
 #undef WN_KINETIC_GENERIC_BUILDER
 #include <ft/builder/ft_dol_array_list.h>
@@ -742,8 +743,59 @@ bool ftPopo::isModelSwapColor(int color) {
     return false;
 }
 
+// HYPOTHESIS: the second fighter of the pair is marked as a sub fighter, gets the lowest camera priority and no jostle. When the
+// partner is active it is linked as the link 6 parent; the positions of the partner are then copied into the work floats.
+void ftPopo::onActivate() {
+    if (m_isPartner == true) {
+        m_moduleAccesser->getWorkManageModule().onFlag(0x1200002E);
+        m_moduleAccesser->getWorkManageModule().onFlag(0x1200003E);
+        m_moduleAccesser->getCameraModule().setPri(1, -1);
+        m_moduleAccesser->getJostleModule().unk38(1);
+        m_moduleAccesser->getJostleModule().setByte4B(1);
+    }
+    StageObject* partner = getPartner();
+    if (partner != NULL && m_isPartner == true && partner->isActive() == 1) {
+        if (!m_moduleAccesser->getLinkModule().link(6, partner->m_taskId)) {
+            return;
+        }
+        m_moduleAccesser->getLinkModule().setAttribute(6, static_cast<soLinkConnection::Attribute>(0xD), true);
+    }
+    StageObject* target = getPartner();
+    if (target != NULL && soExternalValueAccesser::getSituationKind(target) != 5) {
+        soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+        Vec3f position = soExternalValueAccesser::getPos(target);
+        float lr = soExternalValueAccesser::getLr(target);
+        work.setInt(0, 0x10000040);
+        work.setFloat(position.m_x, 0x11000013);
+        work.setFloat(position.m_x, 0x11000014);
+        work.setFloat(position.m_x, 0x11000015);
+        work.setFloat(position.m_x, 0x11000016);
+        work.setFloat(position.m_x, 0x11000017);
+        work.setFloat(position.m_y, 0x11000018);
+        work.setFloat(position.m_y, 0x11000019);
+        work.setFloat(position.m_y, 0x1100001A);
+        work.setFloat(position.m_y, 0x1100001B);
+        work.setFloat(position.m_y, 0x1100001C);
+        work.setFloat(lr, 0x1100001D);
+        work.setFloat(lr, 0x1100001E);
+        work.setFloat(lr, 0x1100001F);
+        work.setFloat(lr, 0x11000020);
+        work.setFloat(lr, 0x11000021);
+    }
+    m_moduleAccesser->getWorkManageModule().setInt(0, 0x10000041);
+}
+
 // HYPOTHESIS: the statuses the partner may be in for a couple technique (the Ice Climbers' synchronized specials check it).
 bool ftPopo::isEnableCoupleTech(int status) {
+    if (status > 0x111) {
+        switch (status) {
+        case 0x114:
+        case 0x117:
+        case 0x120:
+            return true;
+        }
+        return false;
+    }
     switch (status) {
     case 0:
     case 1:
@@ -811,9 +863,6 @@ bool ftPopo::isEnableCoupleTech(int status) {
     case 203:
     case 221:
     case 246:
-    case 276:
-    case 279:
-    case 288:
         return true;
     }
     return false;
@@ -886,6 +935,152 @@ __declspec(weak) int fn_105_F4D8(ftPopoVSlotsArticle* p) { return p->slot20(); }
 
 }
 
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; updatePosture reads its constants from the original's data
+// labels (0.0f at +0x10, 0.95f at +0x20, 0.05f at +0x24, 0.25f at +0x28).
+extern "C" {
+extern const float lbl_105_rodata_0[11];
+}
+
+// HYPOTHESIS: the second fighter of the pair follows the first one: the work ints/floats 0x10000040 and 0x11000013-0x11000021 hold a
+// ring of the five last positions and facings of the partner, and the position is eased towards the oldest entry (not in the
+// statuses where the partner must stay put).
+void ftPopo::updatePosture(bool update) {
+    const float* pool = lbl_105_rodata_0;
+    StageObject::updatePosture(update);
+    if (update && m_isPartner == true) {
+        bool approached = false;
+        int partnerStatus = -1;
+        StageObject* partner = getPartner();
+        if (partner != NULL) {
+            partnerStatus = soExternalValueAccesser::getStatusKind(partner);
+            if (soExternalValueAccesser::getSituationKind(partner) != 5) {
+                soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+                int index = work.getInt(0x10000040);
+                Vec3f position = soExternalValueAccesser::getPos(partner);
+                float lr = soExternalValueAccesser::getLr(partner);
+                index++;
+                if (index >= 5) {
+                    index = 0;
+                }
+                work.setInt(index, 0x10000040);
+                switch (index) {
+                    case 0:
+                        work.setFloat(position.m_x, 0x11000013);
+                        work.setFloat(position.m_y, 0x11000018);
+                        work.setFloat(lr, 0x1100001D);
+                        break;
+                    case 1:
+                        work.setFloat(position.m_x, 0x11000014);
+                        work.setFloat(position.m_y, 0x11000019);
+                        work.setFloat(lr, 0x1100001E);
+                        break;
+                    case 2:
+                        work.setFloat(position.m_x, 0x11000015);
+                        work.setFloat(position.m_y, 0x1100001A);
+                        work.setFloat(lr, 0x1100001F);
+                        break;
+                    case 3:
+                        work.setFloat(position.m_x, 0x11000016);
+                        work.setFloat(position.m_y, 0x1100001B);
+                        work.setFloat(lr, 0x11000020);
+                        break;
+                    default:
+                        work.setFloat(position.m_x, 0x11000017);
+                        work.setFloat(position.m_y, 0x1100001C);
+                        work.setFloat(lr, 0x11000021);
+                        break;
+                }
+                Vec3f diff = m_moduleAccesser->getPostureModule().getPos() - position;
+                float dist = *static_cast<float*>(aiMgr::getAiSystemPar());
+                if (diff.lengthSq() <= dist * dist) {
+                    approached = true;
+                }
+            }
+        }
+        aiMgr* ai;
+        if (approached && (ai = g_aiMgr, ai->chkNanaForceMove(g_ftManager->getPlayerNo(m_entryId)))) {
+            int status = m_moduleAccesser->getStatusModule().getStatusKind();
+            switch (status) {
+            case 0xAE:
+            case 0xB2:
+            case 0x114:
+                break;
+            case 0x0: case 0x1: case 0x2: case 0x3: case 0x4: case 0x5: case 0x6: case 0x7: case 0x8: case 0x9:
+            case 0xA: case 0xB: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10: case 0x16: case 0x17: case 0x18:
+            case 0x19: case 0x1A: case 0x1B: case 0x1C: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28:
+            case 0x29: case 0x2A: case 0x2B: case 0x2C: case 0x2D: case 0x2E: case 0x2F: case 0x30: case 0x31:
+            case 0x32: case 0x33: case 0x72: case 0x96: case 0x9E: case 0x9F: case 0xA0: case 0xA1: case 0xA2:
+            case 0xA3: case 0xA4: case 0xA5: case 0xA6: case 0xA7: case 0xA8: case 0xA9: case 0xAA: case 0xAB:
+            case 0xAC: case 0xAD: case 0xAF: case 0xB0: case 0xB1: case 0xB3: case 0xB4: case 0xB5: case 0xB6:
+            case 0xB7: case 0xB8: case 0xB9: case 0xBA: case 0xBB: case 0xBC: case 0xDF: case 0xE0: case 0xE1:
+            case 0xE2: case 0xE3: case 0xE4: case 0x112: case 0x113: case 0x115:
+            {
+                soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+                int index = work.getInt(0x10000040) + 1;
+                if (index >= 5) {
+                    index = 0;
+                }
+                Vec2f target;
+                float targetLr;
+                switch (index) {
+                    case 0:
+                        target.m_x = work.getFloat(0x11000013);
+                        target.m_y = work.getFloat(0x11000018);
+                        targetLr = work.getFloat(0x1100001D);
+                        break;
+                    case 1:
+                        target.m_x = work.getFloat(0x11000014);
+                        target.m_y = work.getFloat(0x11000019);
+                        targetLr = work.getFloat(0x1100001E);
+                        break;
+                    case 2:
+                        target.m_x = work.getFloat(0x11000015);
+                        target.m_y = work.getFloat(0x1100001A);
+                        targetLr = work.getFloat(0x1100001F);
+                        break;
+                    case 3:
+                        target.m_x = work.getFloat(0x11000016);
+                        target.m_y = work.getFloat(0x1100001B);
+                        targetLr = work.getFloat(0x11000020);
+                        break;
+                    default:
+                        target.m_x = work.getFloat(0x11000017);
+                        target.m_y = work.getFloat(0x1100001C);
+                        targetLr = work.getFloat(0x11000021);
+                        break;
+                }
+                soPostureModule& posture = m_moduleAccesser->getPostureModule();
+                Vec3f position = posture.getPos();
+                if ((float)fabs(position.m_x - target.m_x) >= pool[10]) {
+                    position.m_x = pool[8] * position.m_x + pool[9] * target.m_x;
+                }
+                bool followY = true;
+                switch (status) {
+                case 0xE:
+                case 0xF:
+                case 0x10:
+                    if ((float)fabs(target.m_y - position.m_y) >= pool[4]) {
+                        followY = false;
+                    }
+                    break;
+                }
+                if (static_cast<u32>(partnerStatus - 0xE3) <= 1 && partner != NULL && getHaveItemKind(partner) == 0x1B) {
+                    followY = false;
+                }
+                if (followY == true) {
+                    position.m_y = pool[8] * position.m_y + pool[9] * target.m_y;
+                }
+                posture.setPos(&position);
+                if (status != 0x115 && status != 0x112 && status != 8 && partnerStatus != 0xA7 && partnerStatus != 0x38 && partnerStatus != 0x91) {
+                    posture.setLr(targetLr);
+                    posture.updateRotYLr();
+                }
+            }
+            }
+        }
+    }
+}
+
 void ftPopo::analyzeSeal(void* seal) {
     ftOwnerSeal* record = static_cast<ftOwnerSeal*>(seal);
     if (record->m_kind == 0x3c) {
@@ -932,6 +1127,8 @@ void ftPopo::adjustParentGroundCollision(int, float* bounds) {
     }
     }
 }
+
+ftPopo::~ftPopo() { }
 
 void ftPopo::onDeadEnd() {
     Fighter::onDeadEnd();

@@ -150,19 +150,15 @@ public:
     u32 m_stepId;                            // 0x528
     s32 m_unk52C;                            // 0x52C
     char m_startPosNodeName[0x20];           // 0x530
-    union {
-        u8 m_flags550;
-        struct {
-            bool m_flag550_0 : 1;
-            bool m_flag550_1 : 1;
-            bool m_flag550_2 : 1;
-            bool m_flag550_3 : 1;
-            bool m_flag550_4 : 1;
-            bool m_flag550_5 : 1;
-            bool m_flag550_6 : 1;
-            bool m_flag550_7 : 1;
-        };
-    };                                       // 0x550
+    // 0x550
+    bool m_flag550_0 : 1;
+    bool m_flag550_1 : 1;
+    bool m_flag550_2 : 1;
+    bool m_flag550_3 : 1;
+    bool m_flag550_4 : 1;
+    bool m_flag550_5 : 1;
+    bool m_flag550_6 : 1;
+    bool m_flag550_7 : 1;
     bool m_isPlayerCameraSet;                // 0x551 HYPOTHESIS: set by processAnim once player 0's fighter is placed
     u8 _552[2];
     // 0x554, five rows of four floats indexed by background layer: x scale, y scale, x/y/z offset
@@ -178,10 +174,16 @@ public:
     int m_pokeTrainerPointNum;               // 0x580
     Vec2f* m_pokeTrainerPointData;           // 0x584
     itGenSheetKind m_itemGenSheetKind;       // 0x588
-    u8 _590[0x4];
-    u32 m_preloadItemFlag0 : 1;              // 0x594
-    u32 m_preloadItemFlag1 : 1;
-    u32 m_preloadItemFlagRest : 30;
+    u8 m_unk590;                             // 0x590 HYPOTHESIS: set to 2 by the constructor
+    u8 _591[0x3];
+    union {
+        u32 m_preloadItemFlags;              // 0x594
+        struct {
+            u32 m_preloadItemFlag0 : 1;
+            u32 m_preloadItemFlag1 : 1;
+            u32 m_preloadItemFlagRest : 30;
+        };
+    };
     stAdventureMenuSavepoint* m_savepointMenu; // 0x598 HYPOTHESIS: created by the first save point gimmick
     u8 _59C[0xC];
     cmSubject m_cameraSubject;               // 0x5A8
@@ -328,6 +330,7 @@ public:
     void setCameraAdvCameraTarget(Vec3f* pos);
     void setDemoCameraParam(Vec3f* pos, Vec3f* target);
     void createItem(itGenId genId, Vec3f* pos);
+    void setFighterWarp(const char* nodeName, bool isSecondWarped);
 };
 
 #endif

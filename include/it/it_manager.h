@@ -43,7 +43,12 @@ public:
     soArrayList<BaseItem*, 64> m_itemArrayList;
     soArrayList<BaseItem*, 64> m_itemArrayList2;
     soArrayList<BaseItem*, 64> m_itemArrayList3;
+#ifdef ST_ADVENTURE2_IMPL
+    char _4080[24];
+    u8 m_unk1008; // HYPOTHESIS: cleared by stAdventure2's constructor on one step
+#else
     char _4080[25];
+#endif
     u8 m_itemNums[NUM_IT_KINDS];
     char _4283[1];
     ItemInfo m_nextAssistInfo; // Note: Just uses itKind in vanilla

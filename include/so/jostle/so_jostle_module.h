@@ -20,7 +20,11 @@ public:
     virtual void setByte4A(bool value); // sleep
     virtual void unk30(); // update
     virtual float getSpeedX();
+#ifdef SO_JOSTLE_MODULE_SET_REFER_ARG
+    virtual void unk38(int refer); // setRefer
+#else
     virtual void unk38(); // setRefer
+#endif
     virtual float getPosZ();
     virtual void unk40(); // setPushSpeedX
 #ifdef SO_JOSTLE_MODULE_SET_PRIORITY_ARG

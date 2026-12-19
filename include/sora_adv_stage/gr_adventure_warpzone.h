@@ -7,7 +7,7 @@
 
 // The warp zone (door between areas) of an adventure stage: warps both players after a screen fade.
 class grAdventureWarpZone : public grGimmickWarpZone {
-    u8 m_isSecondWarped; // 0x1A0, the second fighter was warped too
+    bool m_isSecondWarped; // 0x1A0, the second fighter was warped too
 
 public:
     grAdventureWarpZone(const char* taskName) : grGimmickWarpZone(taskName) {

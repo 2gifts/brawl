@@ -1,4 +1,5 @@
 #define ST_ADVENTURE2_IMPL
+#define IT_GEN_SHEET_KIND_INLINE_CTOR
 #define ST_STAGE_OUT_EFFECT_INIT_FLAG
 // BYTES: entryGimmick reads the keep kind of the sound trigger records with a plain byte load (lbz), as st_trigger.o does.
 #define ST_TRIGGER_DATA_BYTE_VIEW
@@ -13,6 +14,8 @@
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
 #include <ef/ef_screen.h>
+#include <gf/gf_area_manager.h>
+#include <st/st_shadow.h>
 #include <em/em_manager.h>
 #include <em/em_weapon_manager.h>
 #include <gf/gf_archive.h>
@@ -84,6 +87,35 @@
 #include <st/st_utility.h>
 #include <types.h>
 
+namespace std {
+template <class T>
+struct allocator {};
+
+template <class T, class Allocator>
+struct __vec_deleter {
+    T* data_;
+    unsigned long size_;
+    unsigned long capacity_;
+    __vec_deleter() : data_(0), size_(0), capacity_(0) {}
+    unsigned long size() const { return size_; }
+    T& operator[](unsigned long i) { return data_[i]; }
+};
+
+template <class T, class Allocator = allocator<T> >
+struct vector {
+    __vec_deleter<T, Allocator> vec_;
+    vector() {}
+    ~vector() {
+        if (vec_.data_ != 0) {
+            delete[] vec_.data_;
+        }
+    }
+    void push_back(const T&);
+    unsigned long size() const { return vec_.size(); }
+    T& operator[](unsigned long i) { return vec_[i]; }
+};
+} // namespace std
+
 // Forward declaration matching src/mo_adv_stage/st_adv_versus_item_drop.cpp
 class stAdventureVersusItemDrop : public gfTask {
 public:
@@ -141,15 +173,14 @@ static inline void applyAdvCameraParam(stAdventure2* stage) {
     if (ctrl != NULL && stage->m_advStageParam != NULL) {
         ctrl->_DC = stage->m_advStageParam->m_advCameraDC;
         fn_800A5990(ctrl, &stage->m_advStageParam->m_advCameraZoom);
-        Rect2D rect = {stage->m_advStageParam->m_advCameraRect.m_left, stage->m_advStageParam->m_advCameraRect.m_right,
-                       stage->m_advStageParam->m_advCameraRect.m_up, stage->m_advStageParam->m_advCameraRect.m_down};
-        ctrl->_E8 = rect.m_left;
-        ctrl->_EC = rect.m_right;
-        ctrl->_F0 = rect.m_up;
-        ctrl->_F4 = rect.m_down;
+        Vec2f rangeX(stage->m_advStageParam->m_advCameraRect.m_left, stage->m_advStageParam->m_advCameraRect.m_right);
+        Vec2f rangeY(stage->m_advStageParam->m_advCameraRect.m_up, stage->m_advStageParam->m_advCameraRect.m_down);
+        ctrl->_E8 = rangeX.m_x;
+        ctrl->_EC = rangeX.m_y;
+        ctrl->_F0 = rangeY.m_x;
+        ctrl->_F4 = rangeY.m_y;
     }
 }
-
 
 static inline u8 GmGetAdventureGameLevel() {
     int level = g_GameGlobal->m_advData->m_difficultyLevel - g_GameGlobal->m_advData->unk4916;
@@ -179,15 +210,14 @@ public:
     }
 };
 
+// HYPOTHESIS: a character kind to slot table (44 kinds; 0x23 for kinds outside it). The values group the
+// transforming fighters (Zelda/Sheik, Samus/Zero Suit Samus, the Pokemon Trainer's Pokemon) under one slot.
+static const u8 s_charKindSlotTable[0x2C] = {
+    0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 14, 14, 15, 16, 17,
+    18, 19, 20, 21, 22, 23, 24, 25, 25, 25, 25, 25, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+};
+
 stClassInfoImpl<Stages::Adventure, stAdventure2> stAdventure2::bss_loc_14;
-
-stAdventure2* stAdventure2::create() {
-    return new (Heaps::StageInstance) stAdventure2();
-}
-
-bool stAdventure2::loading() {
-    return true;
-}
 
 // HYPOTHESIS: an inline setup of the enemy weapon pool (the original inlines it into startLoadLocalData).
 static inline void setupWeaponPool(emWeaponManager* manager, u32 count) {
@@ -198,25 +228,6 @@ static inline void setupWeaponPool(emWeaponManager* manager, u32 count) {
     manager->m_stageObjects = new (Heaps::WeaponInstance) wnemSimple[manager->m_numStageObjects];
     for (u32 i = 0; i < manager->m_numStageObjects; i++) {
         manager->m_freeList.addTail(&manager->m_stageObjects[i]);
-    }
-}
-
-void stAdventure2::startLoadLocalData() {
-    u8 mode = m_advData->m_mode;
-    if (mode != 3 && mode != 4) {
-        if (g_emManager == NULL) {
-            emManager::create(30, 20, (m_advData->unk618 + 19) % 20);
-        }
-        if (g_stEnemyIdManager == NULL) {
-            stEnemyIdManager::create();
-        }
-        if (g_emWeaponManager == NULL) {
-            emWeaponManager::create();
-            setupWeaponPool(emWeaponManager::getInstance(), 30);
-            emWeaponManager::getInstance()->m_isEmpty = false;
-        }
-        static_cast<itFigureManager*>(itManager::getInstance()->m_figureManager)->preloadFigureTex(-15, true);
-        m_flag550_4 = true;
     }
 }
 
@@ -243,7 +254,7 @@ static inline bool loadLocalEnemyData(stAdventure2* self) {
                             u8 _0[0x1C];
                             u16 m_enemyKind;
                         };
-                        EnemyCreatorEntry* entry = reinterpret_cast<EnemyCreatorEntry*>(sub->getData(i));
+                        EnemyCreatorEntry* entry = ((EnemyCreatorEntry*)(sub->getData(i)));
                         enemyKind = entry->m_enemyKind;
                         gfArchive* param;
                         gfArchive* brres;
@@ -266,6 +277,220 @@ static inline bool loadLocalEnemyData(stAdventure2* self) {
         self->m_flag550_3 = true;
     }
     return emManager::getInstance()->isCompArchiveAll();
+}
+
+// HYPOTHESIS: inline interface helpers, each checks the manager again (the original repeats the null tests).
+static inline void ifAdvRemoveAllStock() {
+    if (g_IfAdvMngr != NULL) {
+        while (g_IfAdvMngr->removeStock(0, 0) != 0x3E) {
+        }
+    }
+}
+
+static inline void ifAdvAddStock(u8 value) {
+    if (g_IfAdvMngr != NULL) {
+        g_IfAdvMngr->addStock(value, true);
+    }
+}
+
+static inline void ifAdvAddStockSmb() {
+    if (g_IfAdvMngr != NULL) {
+        g_IfAdvMngr->addStockSmb();
+    }
+}
+
+// HYPOTHESIS: one record of the adventure jump table (applyAdventureJumpTable), 0x2C bytes.
+struct stAdventureJumpData {
+    u32 m_jumpId;                  // 0x0
+    u8 m_kind;                     // 0x4: 2 ends the adventure part
+    u8 _5[3];
+    u32 m_stepId;                  // 0x8
+    char m_startPosNodeName[0x20]; // 0xC
+};
+
+// HYPOTHESIS: the state of a requested step change (0: save the Nana flags, 1: put the triggers to sleep, 2: jump).
+extern u8 lbl_40_bss_16C;
+
+static inline bool findJumpData(stAdventure2* stage, u32 jumpId, stAdventureJumpData*& jump) {
+    if (stage->m_jumpTable == NULL) {
+        return false;
+    }
+    for (u32 i = 0; i < stage->m_jumpTableCount; i++) {
+        stAdventureJumpData* entry = &static_cast<stAdventureJumpData*>(stage->m_jumpTable)[i];
+        if (entry->m_jumpId == jumpId) {
+            jump = entry;
+            return true;
+        }
+    }
+    return false;
+}
+
+static inline bool isSpecialRestartMode() {
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    if (adv != NULL) {
+        if (!(adv->m_mode != 1 && adv->m_mode != 2 && adv->m_mode != 3)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// HYPOTHESIS: CameraController::setPausedParam (copies the pause camera block).
+extern "C" void fn_8009D158(CameraController* controller, cmStageParamPaused* param);
+
+// HYPOTHESIS: cmAdventureController::warpTarget(pos, useOffset, lr): sets every target to pos (offset by lr).
+extern "C" void fn_800A58C0(cmAdventureController* controller, Vec2f* pos, int useOffset, float lr);
+// HYPOTHESIS: Stage's reader of the 32-float camera record (also used by Stage::initCameraParam).
+extern "C" void fn_27_222C9C(Stage* stage, float* param);
+
+static inline int getCharKindSlot(s8 kind) {
+    if (kind < 0 || kind > 0x2B) {
+        return 0x23;
+    }
+    return s_charKindSlotTable[kind];
+}
+
+static inline bool isCommonEnemyPac(EnemyKind enemyKind) {
+    if (enemyKind == 0x17 || enemyKind == 0x1C || (enemyKind >= 0x1F && enemyKind <= 0x23)) {
+        return true;
+    }
+    return false;
+}
+
+// HYPOTHESIS: IfPlayer::setHeadCursorMode (map name), an unnamed extern "C" stand-in in main.dol.
+extern "C" void fn_800E5174(IfPlayer* player, int mode);
+
+// HYPOTHESIS: a four-character resource id read from a string literal (the literal stays in .data).
+static inline u32 resMagic(const char* name) { return *((const u32*)(name)); }
+
+// HYPOTHESIS: an unnamed Stage member in sora_melee stage.o that applies the adventure stage parameters.
+extern "C" void fn_27_22405C(Stage* stage, void* param);
+
+// HYPOTHESIS: unnamed function: adKeepManager's item record.
+struct stAdventure2KeepItemEntry {
+    int m_kind;
+    int m_variation;
+    u8 m_count;
+    bool m_keep;
+};
+extern "C" void fn_8015A434(void* keepManager, stAdventure2KeepItemEntry* entry);
+
+// HYPOTHESIS: stTriggerMng keeps a table of observers at 0x4C with its count at 0x50; getEntryEnemyCountForEmGen
+// returns how many enemies observer [index] pops at the given level.
+struct stTriggerMngObserverView {
+    u8 _0[0x4C];
+    void** m_observers;
+    u32 m_observerNum;
+};
+
+stAdventure2* stAdventure2::create() {
+    return new (Heaps::StageInstance) stAdventure2();
+}
+
+stAdventure2::stAdventure2() :
+    stCommonGimmick("stAdventure2", Stages::Adventure),
+    m_cameraPath(NULL),
+    m_unk1B8(false),
+    m_advStageParamContainer(NULL),
+    m_advStageParam(NULL),
+    m_targetWeightContainer(NULL),
+    m_targetWeightData(NULL),
+    m_bgmContainer(NULL),
+    m_bgmTable(NULL),
+    m_destroyBossParamContainer(NULL),
+    m_destroyBossParams(NULL),
+    m_versusDropItemContainer(NULL),
+    m_versusDropItems(NULL),
+    m_versusDropItemCount(0),
+    m_enmCommonArchive(NULL),
+    m_primFaceArchive(NULL),
+    m_jumpTable(NULL),
+    m_jumpTableCount(0),
+    m_stepId(0),
+    m_unk52C(0),
+    m_flag550_0(true),
+    m_flag550_1(false),
+    m_flag550_2(false),
+    m_flag550_3(false),
+    m_flag550_4(false),
+    m_flag550_6(false),
+    m_flag550_7(false),
+    m_isPlayerCameraSet(false),
+    m_backGroundParams(NULL),
+    m_enemyCreatorContainer(NULL),
+    m_sndGroupId(-1),
+    m_rebirthPos(0.0f, 0.0f, 0.0f),
+    m_unk56C(0.0f, 0.0f, 0.0f),
+    m_rebirthPosGimmick(NULL),
+    m_area(NULL),
+    m_pokeTrainerPointNum(0),
+    m_pokeTrainerPointData(NULL),
+    m_itemGenSheetKind(Stages::Adventure, 0),
+    m_unk590(2),
+    m_savepointMenu(NULL),
+    m_cameraSubject(0, 1) {
+    lbl_40_bss_15C = this;
+    lbl_8059FF90->createWorld(8096.0f, 1024.0f);
+    m_advData = g_GameGlobal->m_advData;
+    m_stepId = m_advData->m_itemGenKind;
+    m_itemGenSheetKind = itGenSheetKind(Stages::Adventure, m_stepId);
+    m_fighterDeadEffectSizeRate = 0.8f;
+    m_enemyDeadEffectSizeRate = 0.6f;
+    memset(m_startPosNodeName, 0, sizeof(m_startPosNodeName));
+    memset(&m_preloadItemFlags, 0, sizeof(m_preloadItemFlags));
+    for (int i = 0; i < 13; i++) {
+        m_itemPacArchives[i] = NULL;
+    }
+    for (int i = 0; i < 25; i++) {
+        m_figureArchives[i] = NULL;
+    }
+    for (int i = 0; i < 162; i++) {
+        m_enemyArchives[i] = NULL;
+    }
+    g_stTriggerMng->createActTriggerPointerList();
+    stShadow* shadow = stShadow::create(0x10, 0x20);
+    m_shadow = shadow;
+    shadow->m_connectedTask = this;
+    if (m_attachedTask == NULL) {
+        m_attachedTask = shadow;
+    } else {
+        gfTask* last = m_attachedTask;
+        while (last->m_nextTask != NULL) {
+            last = last->m_nextTask;
+        }
+        last->m_nextTask = shadow;
+    }
+    m_shadow->unk43_0 = 1;
+    adKeepManager::getInstance()->useStepInTiming();
+    g_efScreen->reset();
+    m_cameraSubject.unRegist();
+    if (m_stepId == 0x5B010100) {
+        itManager* manager = itManager::getInstance();
+        manager->m_unk1008 = 0;
+    }
+}
+
+bool stAdventure2::loading() {
+    return true;
+}
+
+void stAdventure2::startLoadLocalData() {
+    u8 mode = m_advData->m_mode;
+    if (mode != 3 && mode != 4) {
+        if (g_emManager == NULL) {
+            emManager::create(30, 20, (m_advData->unk618 + 19) % 20);
+        }
+        if (g_stEnemyIdManager == NULL) {
+            stEnemyIdManager::create();
+        }
+        if (g_emWeaponManager == NULL) {
+            emWeaponManager::create();
+            setupWeaponPool(emWeaponManager::getInstance(), 30);
+            emWeaponManager::getInstance()->m_isEmpty = false;
+        }
+        static_cast<itFigureManager*>(itManager::getInstance()->m_figureManager)->preloadFigureTex(-15, true);
+        m_flag550_4 = true;
+    }
 }
 
 bool stAdventure2::isLoadLocalData() {
@@ -321,26 +546,6 @@ bool stAdventure2::isLoadLocalData() {
     return ret;
 }
 
-// HYPOTHESIS: inline interface helpers, each checks the manager again (the original repeats the null tests).
-static inline void ifAdvRemoveAllStock() {
-    if (g_IfAdvMngr != NULL) {
-        while (g_IfAdvMngr->removeStock(0, 0) != 0x3E) {
-        }
-    }
-}
-
-static inline void ifAdvAddStock(u8 value) {
-    if (g_IfAdvMngr != NULL) {
-        g_IfAdvMngr->addStock(value, true);
-    }
-}
-
-static inline void ifAdvAddStockSmb() {
-    if (g_IfAdvMngr != NULL) {
-        g_IfAdvMngr->addStockSmb();
-    }
-}
-
 int stAdventure2::entryLocalData() {
     entryGimmick();
     resetCameraTarget();
@@ -392,30 +597,111 @@ void stAdventure2::appearanceFighterLocal() {
     applyAdvCameraParam(this);
 }
 
-// HYPOTHESIS: one record of the adventure jump table (applyAdventureJumpTable), 0x2C bytes.
-struct stAdventureJumpData {
-    u32 m_jumpId;                  // 0x0
-    u8 m_kind;                     // 0x4: 2 ends the adventure part
-    u8 _5[3];
-    u32 m_stepId;                  // 0x8
-    char m_startPosNodeName[0x20]; // 0xC
-};
-
-// HYPOTHESIS: the state of a requested step change (0: save the Nana flags, 1: put the triggers to sleep, 2: jump).
-extern u8 lbl_40_bss_16C;
-
-static inline bool findJumpData(stAdventure2* stage, u32 jumpId, stAdventureJumpData*& jump) {
-    if (stage->m_jumpTable == NULL) {
-        return false;
+void stAdventure2::clearHeap(bool keepManagers) {
+    if (m_backGroundParams != NULL) {
+        delete m_backGroundParams;
+        m_backGroundParams = NULL;
     }
-    for (u32 i = 0; i < stage->m_jumpTableCount; i++) {
-        stAdventureJumpData* entry = &static_cast<stAdventureJumpData*>(stage->m_jumpTable)[i];
-        if (entry->m_jumpId == jumpId) {
-            jump = entry;
-            return true;
+    if (m_advStageParamContainer != NULL) {
+        delete m_advStageParamContainer;
+        m_advStageParamContainer = NULL;
+    }
+    if (m_targetWeightContainer != NULL) {
+        delete m_targetWeightContainer;
+        m_targetWeightContainer = NULL;
+        m_targetWeightData = NULL;
+    }
+    if (m_bgmContainer != NULL) {
+        delete m_bgmContainer;
+        m_bgmContainer = NULL;
+        m_bgmTable = NULL;
+    }
+    if (m_destroyBossParamContainer != NULL) {
+        delete m_destroyBossParamContainer;
+        m_destroyBossParamContainer = NULL;
+        m_destroyBossParams = NULL;
+    }
+    if (m_versusDropItemContainer != NULL) {
+        delete m_versusDropItemContainer;
+        delete m_versusDropItems;
+        m_versusDropItemContainer = NULL;
+        m_versusDropItems = NULL;
+    }
+    m_pokeTrainerPointNum = 0;
+    if (m_pokeTrainerPointData != NULL) {
+        delete[] m_pokeTrainerPointData;
+        m_pokeTrainerPointData = NULL;
+    }
+    cmAdventureController* advController = static_cast<cmAdventureController*>(CameraController::getInstance()->m_adventureController);
+    advController->unkA0 = NULL;
+    if (m_area != NULL) {
+        delete m_area;
+        m_area = NULL;
+    }
+    m_triggerMng->crearTrigger();
+    itManager::getInstance()->removeItemAllTempArchive();
+    if (!keepManagers) {
+        if (m_flag550_4) {
+            static_cast<itFigureManager*>(itManager::getInstance()->m_figureManager)->unloadFigureTex(-0xF, true);
+            if (g_stEnemyIdManager != NULL) {
+                stEnemyIdManager::remove();
+            }
+            if (g_emWeaponManager != NULL) {
+                emWeaponManager* weaponManager = emWeaponManager::getInstance();
+                weaponManager->reset();
+                weaponManager->m_isEmpty = true;
+                emWeaponManager::remove();
+            }
+            if (g_emManager != NULL) {
+                emManager::getInstance()->removeEnemyAll();
+                emManager::getInstance()->removeArchiveAll();
+                emManager::remove();
+            }
+        }
+        if (g_ftItemEnabled != 0) {
+            itManager::getInstance()->finish();
         }
     }
-    return false;
+    if (m_sndGroupId != -1) {
+        g_sndSystem->freeGroup(m_sndGroupId, 0x18);
+        m_sndGroupId = -1;
+    }
+    if (lbl_27_bss_6148 != NULL) {
+        grHitCircleObserver::remove();
+    }
+    stAdventureInfoMediation::remove();
+    if (m_versusItemDrop != NULL) {
+        m_versusItemDrop->end();
+        m_versusItemDrop->exit();
+        m_versusItemDrop = NULL;
+    }
+    for (u32 i = 0; i < 13; i++) {
+        if (m_itemPacArchives[i] != NULL) {
+            delete m_itemPacArchives[i];
+            m_itemPacArchives[i] = NULL;
+        }
+    }
+    for (u32 i = 0; i < 25; i++) {
+        if (m_figureArchives[i] != NULL) {
+            delete m_figureArchives[i];
+            m_figureArchives[i] = NULL;
+        }
+    }
+    for (u32 i = 0; i < 162; i++) {
+        if (m_enemyArchives[i] != NULL) {
+            delete m_enemyArchives[i];
+            m_enemyArchives[i] = NULL;
+        }
+    }
+    if (m_enmCommonArchive != NULL) {
+        delete m_enmCommonArchive;
+        m_enmCommonArchive = NULL;
+    }
+    if (m_primFaceArchive != NULL) {
+        delete m_primFaceArchive;
+        m_primFaceArchive = NULL;
+    }
+    m_rebirthPosGimmick = NULL;
 }
 
 void stAdventure2::changeStep() {
@@ -511,1338 +797,6 @@ void stAdventure2::processEnd() {
     changeStep();
 }
 
-void stAdventure2::getScrollLockPoketrainerPos(Vec3f* outPos, int index) {
-    nw4r::g3d::ResFile resFile(m_fileData->getData(Data_Type_Model, index, 0xFFFE));
-    nw4r::g3d::ResMdl resMdl = resFile.GetResMdl(0);
-    nw4r::g3d::ResNode resNode = resMdl.GetResNode(1);
-    Vec3f* trans = &resNode.ptr()->m_translation;
-    outPos->m_x = trans->m_x;
-    outPos->m_y = trans->m_y;
-    outPos->m_z = trans->m_z;
-}
-
-grGimmickMotionPath* stAdventure2::createGimmickCameraScroll(grGimmickCameraScroll* data) {
-    grGimmickMotionPath* rebirthPosPath = NULL;
-    bool hasRebirthPosPath = false;
-    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xA), &data->m_trigger);
-    grGimmickMotionPath* scrollPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_mdlIndex), "path_locator", "grGimmickForceScroll");
-    addGround(scrollPath);
-    if (static_cast<u8>(data->m_motionPathData.m_7) != 0) {
-        hasRebirthPosPath = true;
-    }
-    if (hasRebirthPosPath) {
-        rebirthPosPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_7), "path_locator", "grGimmickForceScrollRibirthPos");
-        addGround(rebirthPosPath);
-    }
-    data->m_motionPathData.m_motionRatio = data->m_difficultyRatios[GmGetAdventureGameLevel()];
-    scrollPath->setGimmickData(data);
-    scrollPath->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
-    if (hasRebirthPosPath) {
-        rebirthPosPath->setGimmickData(data);
-        rebirthPosPath->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
-    }
-    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerForceScrollOn(this, scrollPath, rebirthPosPath, data));
-    return scrollPath;
-}
-
-Ground* stAdventure2::createGimmickNodeVisibility(grGimmickNodeVisibilityData* data) {
-    u16 triggerId = data->m_triggerId;
-    if (triggerId == 0 || adKeepManager::getInstance()->getKeepFlag(triggerId, data->m_keepKindByte) == 1) {
-        Vec3f pos;
-        setGimmickNodeVisibility(*data, &pos);
-    } else {
-        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, reinterpret_cast<stTriggerData*>(&data->m_triggerId));
-        trigger->setValidEdgeCallback(
-            new (Heaps::StageInstance) stActTriggerCreteGimmick<grGimmickNodeVisibilityData, &stAdventure2::setGimmickNodeVisibilityEffect>(*data));
-        u8 prevVis = data->m_isVisible;
-        if (prevVis != 0) {
-            data->m_isVisible = 0;
-        } else {
-            data->m_isVisible = 1;
-        }
-        trigger->setUnValidEdgeCallback(
-            new (Heaps::StageInstance) stActTriggerCreteGimmick<grGimmickNodeVisibilityData, &stAdventure2::setGimmickNodeVisibilityEffect>(*data));
-        data->m_isVisible = prevVis;
-    }
-    return NULL;
-}
-
-void stAdventure2::setGimmickNodeVisibilityEffect(grGimmickNodeVisibilityData& data) {
-    Vec3f pos;
-    if (setGimmickNodeVisibility(data, &pos)) {
-        g_sndSystem->playSE(data.m_sndId, -1, 0, 0, -1);
-        g_ecMgr->setEffect(data.m_efId, &pos);
-    }
-}
-
-bool stAdventure2::setGimmickNodeVisibility(grGimmickNodeVisibilityData& data, Vec3f* outPos) {
-    u32 groundNum = getGroundNum();
-    for (u32 i = 0; i < groundNum; i++) {
-        Ground* ground = getGround(i);
-        if (data.m_mdlIndex == ground->getMdlIndex()) {
-            for (u32 modelIndex = 0; modelIndex < ground->getModelCount(); modelIndex++) {
-                ground->setNodeVisibility(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true, false);
-                ground->setNodeCollision(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true);
-                ground->getNodePosition(outPos, modelIndex, data.m_nodeName);
-            }
-        }
-    }
-    return true;
-}
-
-void stAdventure2::changeGimmickCameraPath(grAdventureChangeCameraPathData& data) {
-    u8 pathIndex = data.m_pathIndex;
-    m_cameraPath = NULL;
-    grFixedPathCollection* path =
-        static_cast<grFixedPathCollection*>(m_fileData->getData(Data_Type_Misc, pathIndex, 0xFFFE));
-    if (path != NULL) {
-        path->relocation();
-        m_cameraPath = path;
-        CameraController* cc = CameraController::getInstance();
-        static_cast<cmAdventureController*>(cc->m_adventureController)->unkA0 =
-            reinterpret_cast<cmAdventurePolygonCollection*>(m_cameraPath);
-    }
-}
-
-void stAdventure2::createRebirthPosSetArea() {
-    if (m_rebirthPosGimmick != NULL) {
-        u16 num = m_rebirthPosGimmick->getRebirthPointNum();
-        for (u32 i = 0; i < num; i++) {
-            grAdventureRebirthPosData* data = m_rebirthPosGimmick->getRebirthPos(i);
-            stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(5), -1);
-            Vec2f max;
-            Vec2f min;
-            if (data->m_bottomRight[0] < data->m_topLeft[0]) {
-                min.m_x = data->m_bottomRight[0];
-                max.m_x = data->m_topLeft[0];
-            } else {
-                min.m_x = data->m_topLeft[0];
-                max.m_x = data->m_bottomRight[0];
-            }
-            if (data->m_bottomRight[1] < data->m_topLeft[1]) {
-                min.m_y = data->m_bottomRight[1];
-                max.m_y = data->m_topLeft[1];
-            } else {
-                min.m_y = data->m_topLeft[1];
-                max.m_y = data->m_bottomRight[1];
-            }
-            // BYTES: the corners are copied word by word into a second pair before the call (passing max/min directly
-            // drops the lwz/stw copies).
-            Vec2f areaMax = max;
-            Vec2f areaMin = min;
-            trigger->setSquareTrigger(&areaMin, &areaMax, false);
-            // HYPOTHESIS: grAdventureRebirthPosData and grAdvRebirthPosData name the same 0x18-byte record.
-            trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerCreteGimmick<const grAdvRebirthPosData, &stAdventure2::setRebirthPos>(
-                *reinterpret_cast<grAdvRebirthPosData*>(data)));
-        }
-    }
-}
-
-void srReportLessDebugOpt(const char* format, ...);
-
-void stAdventure2::setRebirthPos(const grAdvRebirthPosData& data) {
-    m_rebirthPos.m_x = data.m_pos[0];
-    m_rebirthPos.m_y = data.m_pos[1];
-    m_rebirthPos.m_z = 0.0f;
-    // HYPOTHESIS: the int 1 is a report level; the two floats stay in f1/f2 (cr1eq set).
-    srReportLessDebugOpt("stAdventure2::setRebirthPos(%4.2f, %4.2f)\n", 1, m_rebirthPos.m_x, m_rebirthPos.m_y);
-}
-
-void srReportLessDebugOpt(const char* format, ...) {
-}
-
-void stAdventure2::setRebirthPosForForceScroll(Vec3f* pos) {
-    Vec3f dir(0.0f, -50.0f, 0.0f);
-    Vec3f hitPos;
-    Vec3f normal;
-    if (stRayCheck(pos, &dir, &hitPos, &normal, true, NULL, false, 1)) {
-        m_unk56C = hitPos;
-    } else {
-        m_unk56C = Vec3f(pos->m_x, pos->m_y, 0.0f);
-    }
-}
-
-int stAdventure2::getPokeTrainerPointNum() {
-    return m_pokeTrainerPointNum;
-}
-
-void stAdventure2::getPokeTrainerPointData(int* unk1, int unk2) {
-    Vec2f* dst = reinterpret_cast<Vec2f*>(unk1);
-    *dst = m_pokeTrainerPointData[unk2];
-}
-
-float stAdventure2::getPokeTrainerPositionZ() {
-    if (m_advStageParam != NULL) {
-        return m_advStageParam->m_pokeTrainerPosZ;
-    }
-    return 20.0f;
-}
-
-void stAdventure2::changeCamearaMeleeMode(u32 index) {
-    if (index != 0xFF) {
-        void* data = m_fileData->getData(Data_Type_Model, index, 0xFFFE);
-        if (data != NULL) {
-            nw4r::g3d::ResFile resFile(data);
-            m_stagePositions->loadPositionData(&resFile);
-        }
-    }
-    m_stagePositions->unk61 = false;
-    m_unk52C = 1;
-    m_flag550_0 = false;
-    updateStagePositions();
-    if (CameraController::getInstance() != NULL) {
-        CameraController::getInstance()->changeInput(CameraController::Kind(2));
-        gfCameraManager::getManager()->m_cameras[0].m_far = 1000000.0f;
-        cmAIController* ctrl = dynamic_cast<cmAIController*>(CameraController::getInstance()->m_currentController);
-        ctrl->updateCameraPosTarget();
-        ctrl->unk94_01 = false;
-        g_ftManager->m_noDeadUp = false;
-    }
-}
-
-void stAdventure2::changeAdvCamearaMeleeMode(u32 index) {
-    void* data = m_fileData->getData(Data_Type_Model, index, 0xFFFE);
-    if (data != NULL) {
-        nw4r::g3d::ResFile resFile(data);
-        m_stagePositions->loadPositionData(&resFile);
-    }
-    m_stagePositions->unk61 = false;
-    m_unk52C = 1;
-    m_flag550_0 = false;
-    updateStagePositions();
-    if (CameraController::getInstance() != NULL) {
-        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-        if (ctrl != NULL) {
-            ctrl->unk9_mode = 2;
-            ctrl->unk144 = 1;
-            ctrl->initialize();
-        }
-        ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-        if (ctrl != NULL && m_advStageParam != NULL) {
-            ctrl->_DC = m_advStageParam->m_meleeCameraDC;
-            fn_800A5990(ctrl, &m_advStageParam->m_meleeCameraZoom);
-        }
-        g_ftManager->m_noDeadUp = false;
-    }
-}
-
-void stAdventure2::changeCamearaAdventureMode() {
-    m_stagePositions->initAdv(m_flag550_1);
-    m_unk52C = 0;
-    m_flag550_0 = true;
-    updateStagePositions();
-    CameraController::getInstance()->changeInput(CameraController::Kind(3));
-    if (CameraController::getInstance() != NULL) {
-        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-        ctrl->unk9_mode = 0;
-        ctrl->unk144 = 1;
-        ctrl->initialize();
-        ctrl->resetTarget();
-        Vec3f target = gfCameraManager::getManager()->m_cameras[0].m_targetPos;
-        m_stagePositions->m_centerPos = target;
-        applyAdvCameraParam(this);
-        g_ftManager->m_noDeadUp = true;
-    }
-}
-
-void stAdventure2::changeCameraForceTargetMode(bool unk) {
-    m_unk52C = 2;
-    updateStagePositions();
-    if (CameraController::getInstance() != NULL) {
-        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-        if (ctrl != NULL) {
-            if (unk) {
-                ctrl->unk9_mode = 3;
-                ctrl->unk144 = 1;
-                ctrl->initialize();
-            } else {
-                ctrl->unk9_mode = 1;
-                ctrl->unk144 = 1;
-                ctrl->initialize();
-            }
-            ctrl->resetTarget();
-        }
-    }
-}
-
-void stAdventure2::setCameraAdvCameraTarget(Vec3f* pos) {
-    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-    if (ctrl != NULL) {
-        ctrl->_38 = *pos;
-    }
-}
-
-void stAdventure2::setDemoCameraParam(Vec3f* pos, Vec3f* target) {
-    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-    if (ctrl != NULL) {
-        ctrl->_138 = *pos;
-        ctrl->_38 = *target;
-    }
-}
-
-void stAdventure2::setCameraAdvCameraOffset(Vec2f* offset) {
-    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-    if (ctrl != NULL) {
-        ctrl->_F8 = offset->m_x;
-        ctrl->_FC = offset->m_y;
-        ctrl->unk8_mode = 2;
-    }
-}
-
-void stAdventure2::stopCameraAdvCameraOffset() {
-    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-    if (ctrl != NULL) {
-        ctrl->unk8_mode = 0;
-    }
-}
-
-void stAdventure2::setFighterPos(int player, Vec3f* pos) {
-    int entryId = g_ftManager->getEntryId(player);
-    if (entryId != -1) {
-        if (g_ftManager->isFighterEnableWarp(entryId)) {
-            if (g_ftManager->getFighterOperationStatus(entryId) != 0) {
-                g_ftManager->setWarpFighter(entryId, pos, 1.0f, 0);
-            }
-        }
-    }
-}
-
-bool stAdventure2::helperStarWarp(bool force) {
-    bool isOutOfView = true;
-    int entryId = g_ftManager->getEntryId(1);
-    bool isWarped = false;
-    for (int playerNo = 0; playerNo < 4; playerNo++) {
-        int playerEntryId = g_ftManager->getEntryId(playerNo);
-        if (playerEntryId != -1) {
-            ftOwner* owner = g_ftManager->getOwner(playerEntryId);
-            owner->setStartDamage(owner->getDamage());
-        }
-    }
-    if (entryId != -1 && g_ftManager->isFighterEnableWarp(entryId)) {
-        if (g_ftManager->getFighterOperationStatus(entryId) == 0) {
-            isWarped = true;
-        } else {
-            if (!force) {
-                Vec3f pos;
-                if (getFighterPos(1, &pos)) {
-                    gfCamera::ClipSphere sphere;
-                    sphere.center = pos;
-                    sphere.radius = 0.0f;
-                    if (gfCameraManager::getManager()->m_cameras[0].isClipIn(&sphere)) {
-                        isOutOfView = false;
-                    }
-                }
-            }
-            if (isOutOfView) {
-                if (g_ftManager->isSubFighterDead(entryId)) {
-                    g_ftManager->getOwner(entryId)->setSubFighterStartStandby(true);
-                }
-                g_ftManager->standbyFighterAdvFollow(entryId);
-                // TODO(wave10): the original passes 3 to startFighter's bool parameter.
-                g_ftManager->startFighter(entryId, true);
-                isWarped = true;
-            }
-        }
-    }
-    return isWarped;
-}
-
-void stAdventure2::setFighterStartDamage(int player) {
-    int entryId = g_ftManager->getEntryId(player);
-    if (entryId != -1) {
-        ftOwner* owner = g_ftManager->getOwner(entryId);
-        owner->setStartDamage(owner->getDamage());
-    }
-}
-
-void stAdventure2::resetCameraTarget() {
-    gfCameraController* controller = CameraController::getInstance()->m_currentController;
-    Vec3f target = m_rebirthPos;
-    switch (CameraController::getInstance()->m_currentControllerKind) {
-        case 3:
-        case 4: {
-            cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(controller);
-            target = ctrl->getTargetInsteadFighterPosition();
-            ctrl->_DC = m_advStageParam != NULL ? m_advStageParam->m_advCameraDC : 200.0f;
-            break;
-        }
-    }
-    if (m_stagePositions != NULL) {
-        u8 mode = m_advData->m_mode;
-        if (mode == 0 || mode == 4) {
-            m_stagePositions->m_centerPos = target;
-            m_stagePositions->unk62 = m_flag550_1;
-        }
-    }
-}
-
-bool stAdventure2::getFighterPos(int playerNo, Vec3f* outPos) {
-    int entryId = g_ftManager->getEntryId(playerNo);
-    if (entryId == -1) {
-        return false;
-    }
-    Fighter* ft = g_ftManager->getFighter(entryId, -1);
-    if (ft == NULL) {
-        return false;
-    }
-    if (!g_ftManager->isFighterActivate(entryId, -1)) {
-        return false;
-    }
-    if (!g_ftManager->isFighterPositionAccessable(entryId, -1)) {
-        return false;
-    }
-    *outPos = soExternalValueAccesser::getPos(ft);
-    return true;
-}
-
-static inline bool isSpecialRestartMode() {
-    gmAdvData* adv = g_GameGlobal->m_advData;
-    if (adv != NULL) {
-        if (!(adv->m_mode != 1 && adv->m_mode != 2 && adv->m_mode != 3)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void stAdventure2::getFighterReStartPos(Vec3f* pos, int index) {
-    pos->m_z = 0.0f;
-    pos->m_y = 0.0f;
-    pos->m_x = 0.0f;
-    if (!isSpecialRestartMode()) {
-        switch (m_unk52C) {
-        case 0:
-            if (!m_flag550_2 && index == 0) {
-                *pos = m_rebirthPos;
-            } else {
-                if (!getFighterPos(0, pos)) {
-                    *pos = m_rebirthPos;
-                }
-            }
-            break;
-        case 1:
-            Stage::getFighterReStartPos(pos, index);
-            break;
-        case 2:
-            *pos = m_unk56C;
-            break;
-        }
-    } else {
-        Stage::getFighterReStartPos(pos, index);
-    }
-}
-
-void stAdventure2::createItem(itGenId genId, Vec3f* pos) {
-    itManager::getInstance()->lotCreateItem(m_itemGenSheetKind, genId, pos, -1, -1, static_cast<itKind>(-1));
-}
-
-void stAdventure2::notifyEnemyEventOnHit(int createId, u32 taskId, u32 damage, gfTask::Category category) {
-    stAdventureInfoMediation::getInstance()->getEmBoss()->notifyDamage(createId, damage);
-    stAdventureInfoEmZako* zako = stAdventureInfoMediation::getInstance()->getEmZako();
-    if (zako->isZako(createId)) {
-        StageObject* obj = dynamic_cast<StageObject*>(gfTaskScheduler::getInstance()->getTaskById(category, taskId));
-        if (obj != NULL) {
-            if (category == gfTask::Category_Fighter) {
-                Fighter* ft = dynamic_cast<Fighter*>(obj);
-                if (ft != NULL) {
-                    int playerNo = g_ftManager->getPlayerNo(ft->m_entryId);
-                    if (playerNo != -1) {
-                        zako->init(createId, playerNo);
-                        zako->unk58 = true;
-                    } else {
-                        zako->unk58 = false;
-                    }
-                }
-            } else if (category == gfTask::Category_Item || category == gfTask::Category_Weapon) {
-                int entryId = g_ftManager->getEntryIdFromTaskId(soExternalValueAccesser::getTeamOwnerId(obj), NULL);
-                int playerNo = g_ftManager->getPlayerNo(entryId);
-                if (playerNo != -1) {
-                    zako->init(createId, playerNo);
-                    zako->unk58 = true;
-                } else {
-                    zako->unk58 = false;
-                }
-            } else {
-                soDamageAttackerInfo info;
-                soExternalValueAccesser::getAttackerInfo(obj, &info);
-                if (info.m_indirectSoKind == StageObject_Fighter) {
-                    Fighter* ft = dynamic_cast<Fighter*>(
-                        gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Fighter, info.m_indirectTaskId));
-                    if (ft != NULL) {
-                        int playerNo = g_ftManager->getPlayerNo(ft->m_entryId);
-                        if (playerNo != -1) {
-                            zako->init(createId, playerNo);
-                            zako->unk58 = true;
-                        } else {
-                            zako->unk58 = false;
-                        }
-                    }
-                } else {
-                    int entryId = g_ftManager->getEntryIdFromTaskId(soExternalValueAccesser::getTeamOwnerId(obj), NULL);
-                    if (entryId != -1) {
-                        zako->init(createId, g_ftManager->getPlayerNo(entryId));
-                        zako->unk58 = true;
-                    } else {
-                        zako->unk58 = false;
-                    }
-                }
-            }
-        } else {
-            zako->unk58 = false;
-        }
-    }
-}
-
-void stAdventure2::notifyEnemyEventCreateForLeftWnBossPackn(u32 createId) {
-    stAdventureInfoMediation::getInstance()->getEmBoss()->setBossPacknWnLeft(createId);
-}
-
-void stAdventure2::notifyEnemyEventCreateForRightWnBossPackn(u32 createId) {
-    stAdventureInfoMediation::getInstance()->getEmBoss()->setBossPacknWnRight(createId);
-}
-
-int stAdventure2::getAttackFighterNo(u32 taskId) {
-    gfTask* task = gfTaskScheduler::getInstance()->getTask(taskId);
-    for (u32 count = 0; count < 5; count++) {
-        if (task == NULL) {
-            srReportLessRelease("getAttackFighterNo : Not exist task. nTaskID='%d'\n", taskId);
-            return -1;
-        }
-        switch (task->m_taskCategory) {
-            case gfTask::Category_Fighter: {
-                int playerNo = g_ftManager->getPlayerNo(dynamic_cast<Fighter*>(task)->m_entryId);
-                srReportLessRelease("getAttackFighterNo : Attacker is Fighter. No = '%d'\n", playerNo);
-                return playerNo;
-            }
-            case gfTask::Category_Enemy:
-                srReportLessRelease("getAttackFighterNo : Attacker is Enemy. nTaskID='%d'\n", taskId);
-                return -1;
-            case gfTask::Category_Ground:
-                srReportLessRelease("getAttackFighterNo : Attacker is Yakumono. nTaskID='%d'\n", taskId);
-                return -1;
-            case gfTask::Category_Weapon:
-                srReportLessRelease("getAttackFighterNo : Attacker is Weapon. nTaskID='%d'\n", taskId);
-                return -1;
-            case gfTask::Category_Item:
-                srReportLessRelease("getAttackFighterNo : Attacker is Item. nTaskID='%d'\n", taskId);
-                return -1;
-        }
-    }
-    srReportLessRelease("getAttackFighterNo : Loop count is over. nTaskID='%d', count = %d\n", taskId, 5);
-    return -1;
-}
-
-void stAdventure2::notifyEntryDoor() {
-    setStageOutEffectInit(1);
-    u32 groundNum = getGroundNum();
-    for (u32 i = 0; i < groundNum; i++) {
-        getGround(i)->setMotionRatio(0.0f);
-    }
-    if (stAdventureInfoMediation::getInstance() != NULL) {
-        stAdventureInfoMediation::getInstance()->notifyStepJump();
-    }
-    m_unk1B8 = true;
-}
-
-void stAdventure2::initForGameMode() {
-    gmGlobalModeMelee* modeMelee = g_GameGlobal->m_modeMelee;
-    switch (m_advData->m_mode) {
-        case 0:
-            srReportLessRelease("Set game mode Nomal.\n");
-            g_ftManager->setParamPattern(1);
-            g_ftManager->unk6f_80 = true;
-            g_ftManager->setPokemonStaminaSystem(false);
-            for (int i = 0; i < MAX_PLAYERS; i++) {
-                modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
-                // HYPOTHESIS: two step ids that keep the normal scale.
-                if (m_stepId == 0x5B010100 || m_stepId == 0x63000400) {
-                    modeMelee->m_playersInitData[i].m_visibilityScale = 1.0f;
-                }
-            }
-            break;
-        case 1:
-            srReportLessRelease("Set game mode VS Zako.\n");
-            g_ftManager->setParamPattern(0);
-            g_ftManager->unk6f_80 = true;
-            g_ftManager->setPokemonStaminaSystem(false);
-            for (int i = 0; i < MAX_PLAYERS; i++) {
-                modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
-            }
-            break;
-        case 2:
-            srReportLessRelease("Set game mode VS Boss.\n");
-            g_ftManager->setParamPattern(0);
-            g_ftManager->setPokemonStaminaSystem(false);
-            aiMgr::setAdventureMd(0);
-            if (m_stepId == 0x5A000100 || m_stepId == 0x5A010100 || m_stepId == 0x5A020100) {
-                g_ftManager->unk6f_80 = false;
-                for (int i = 0; i < MAX_PLAYERS; i++) {
-                    modeMelee->m_playersInitData[i].m_visibilityScale = 1.0f;
-                }
-            } else {
-                g_ftManager->unk6f_80 = true;
-                for (int i = 0; i < MAX_PLAYERS; i++) {
-                    modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
-                }
-            }
-            break;
-        case 3:
-            srReportLessRelease("Set game mode VS Fighter.\n");
-            m_advData->unk607_20 = true;
-            m_advData->unk607_10 = true;
-            g_ftManager->setParamPattern(0);
-            g_ftManager->unk6f_80 = false;
-            g_ftManager->setPokemonStaminaSystem(true);
-            aiMgr::setAdventureMd(0);
-            for (int i = 0; i < MAX_PLAYERS; i++) {
-                modeMelee->m_playersInitData[i].m_visibilityScale = 1.0f;
-            }
-            break;
-        case 4:
-            srReportLessRelease("Set game mode Save Point.\n");
-            for (int i = 0; i < MAX_PLAYERS; i++) {
-                modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
-            }
-            break;
-    }
-}
-
-void stAdventure2::initStagePositionData() {
-    int index;
-    if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
-        index = 1;
-    } else {
-        index = 100;
-    }
-    void* data = m_fileData->getData(Data_Type_Model, index, 0xFFFE);
-    if (data != NULL) {
-        nw4r::g3d::ResFile resFile(data);
-        createStagePositions(&resFile);
-    } else {
-        createStagePositions();
-    }
-    lbl_805A0360->m_flags.m_useClipRange = false;
-    switch (m_advData->m_mode) {
-        case 0:
-        case 4:
-            m_stagePositions->initAdv(true);
-            m_stagePositions->m_centerPos = m_rebirthPos;
-            lbl_805A0360->m_flags.m_useClipRange = true;
-            break;
-        case 1:
-        case 2:
-        case 3:
-            m_flag550_0 = false;
-            break;
-    }
-    updateStagePositions();
-}
-
-void stAdventure2::unResistCameraSubjectOnPositionCenter() {
-    m_cameraSubject.unRegist();
-}
-
-Rect2D* stAdventure2::getAIRange() {
-    static Rect2D s_aiRange;
-    s_aiRange = m_deadRange;
-    float h = s_aiRange.m_up - s_aiRange.m_down;
-    s_aiRange.m_up += h;
-    s_aiRange.m_down -= h;
-    return &s_aiRange;
-}
-
-float stAdventure2::getFighterDeadEffectSizeRate() {
-    if (!isCameraLocked()) {
-        Vec3f target;
-        target = gfCameraManager::getManager()->getCamera(0)->m_targetPos;
-        return (CameraController::getInstance()->unk15C - target.m_x) / 200.0f;
-    }
-    return m_fighterDeadEffectSizeRate;
-}
-
-float stAdventure2::getEnemyDeadEffectSizeRate() {
-    if (!isCameraLocked()) {
-        Vec3f target;
-        target = gfCameraManager::getManager()->getCamera(0)->m_targetPos;
-        return (CameraController::getInstance()->unk15C - target.m_x) / 250.0f;
-    }
-    return m_enemyDeadEffectSizeRate;
-}
-
-bool stAdventure2::isCameraLocked() {
-    if (CameraController::getInstance() == NULL) {
-        return false;
-    }
-    if (CameraController::getInstance()->m_currentControllerKind == CameraController::Adventure ||
-        CameraController::getInstance()->m_currentControllerKind == CameraController::AdventureFree ||
-        CameraController::getInstance()->m_currentControllerKind == CameraController::FighterTarget) {
-        return false;
-    }
-    return true;
-}
-
-bool stAdventure2::isBossBattleMode() {
-    return g_GameGlobal->m_advData->m_flags.m_unk0 != 0;
-}
-
-bool stAdventure2::isSimpleBossBattleMode() {
-    return g_GameGlobal->m_advData->m_flags.m_unk1 != 0;
-}
-
-void stAdventure2::applyAdventureJumpTable(void* data, int size) {
-    gfArchive* archive = new (Heaps::StageInstance) gfArchive();
-    archive->setFileImage(data, size, Heaps::StageResource);
-    m_jumpTable = NULL;
-    m_jumpTableCount = 0;
-    u32* table = static_cast<u32*>(archive->getData(Data_Type_Misc, static_cast<u32>(m_advData->m_itemGenKind) >> 24, 0xFFFE));
-    if (table != NULL && table[0] == lbl_40_bss_148) {
-        u32 offset = table[4];
-        u32 count = table[1];
-        m_jumpTable = reinterpret_cast<u8*>(table) + offset;
-        m_jumpTableCount = count;
-    }
-    if (archive != NULL) {
-        delete archive;
-    }
-}
-
-// HYPOTHESIS: CameraController::setPausedParam (copies the pause camera block).
-extern "C" void fn_8009D158(CameraController* controller, cmStageParamPaused* param);
-
-void stAdventure2::setPauseCameraParam() {
-    if (m_advStageParam == NULL) {
-        return;
-    }
-    gfCamera* camera = gfCameraManager::getManager()->m_cameras;
-    Vec3f center(camera->m_targetPos.m_x, camera->m_targetPos.m_y, camera->m_targetPos.m_z);
-    cmStageParamPaused param;
-    param.m_angle = m_advStageParam->m_pausedAngle;
-    param.m_zoomIn = m_advStageParam->m_pausedZoomIn;
-    param.m_zoomDefault = m_advStageParam->m_pausedZoomDefault;
-    param.m_zoomOUt = m_advStageParam->m_pausedZoomOut;
-    param.m_centerPos = center;
-    if (isBossBattleMode() || isSimpleBossBattleMode()) {
-        param.m_rotYMin = m_advStageParam->m_pausedRotYMin;
-        param.m_rotYMax = m_advStageParam->m_pausedRotYMax;
-        param.m_rotXMin = m_advStageParam->m_pausedRotXMin;
-        param.m_rotXMax = m_advStageParam->m_pausedRotXMax;
-        param.m_offsetRange.m_0 = -70.0f;
-        param.m_offsetRange.m_4 = 70.0f;
-        param.m_offsetRange.m_8 = 30.0f;
-        param.m_offsetRange.m_12 = 0.0f;
-        param.m_60[0] = m_advStageParam->m_paused60[0];
-        param.m_60[1] = m_advStageParam->m_paused60[1];
-        param.m_60[2] = m_advStageParam->m_paused60[2];
-        param.m_60[3] = m_advStageParam->m_paused60[3];
-    } else {
-        param.m_rotYMin = 0.0f;
-        param.m_rotYMax = 0.0f;
-        param.m_rotXMin = 0.0f;
-        param.m_rotXMax = 0.0f;
-        param.m_offsetRange.m_0 = -m_advStageParam->m_pausedRotXMax;
-        param.m_offsetRange.m_4 = m_advStageParam->m_pausedRotXMin;
-        param.m_offsetRange.m_8 = m_advStageParam->m_pausedRotYMin;
-        param.m_offsetRange.m_12 = -m_advStageParam->m_pausedRotYMax;
-        param.m_60[0] = m_advStageParam->m_paused60[0];
-        param.m_60[1] = m_advStageParam->m_paused60[1];
-        param.m_60[2] = m_advStageParam->m_paused60[2];
-        param.m_60[3] = m_advStageParam->m_paused60[3];
-    }
-    if (CameraController::getInstance() != NULL) {
-        fn_8009D158(CameraController::getInstance(), &param);
-    }
-    applyAdvCameraParam(this);
-}
-
-// HYPOTHESIS: cmAdventureController::warpTarget(pos, useOffset, lr): sets every target to pos (offset by lr).
-extern "C" void fn_800A58C0(cmAdventureController* controller, Vec2f* pos, int useOffset, float lr);
-// HYPOTHESIS: Stage's reader of the 32-float camera record (also used by Stage::initCameraParam).
-extern "C" void fn_27_222C9C(Stage* stage, float* param);
-
-// HYPOTHESIS: a character kind to slot table (44 kinds; 0x23 for kinds outside it). The values group the
-// transforming fighters (Zelda/Sheik, Samus/Zero Suit Samus, the Pokemon Trainer's Pokemon) under one slot.
-static const u8 s_charKindSlotTable[0x2C] = {
-    0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 14, 14, 15, 16, 17,
-    18, 19, 20, 21, 22, 23, 24, 25, 25, 25, 25, 25, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
-};
-
-static inline int getCharKindSlot(s8 kind) {
-    if (kind < 0 || kind > 0x2B) {
-        return 0x23;
-    }
-    return s_charKindSlotTable[kind];
-}
-
-void stAdventure2::startFighterEvent() {
-    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-    if (m_advData->unk606_7) {
-        return;
-    }
-    if (!(melee->m_playersInitData[1].m_state == 3 || melee->m_playersInitData[1].m_state == 0)) {
-        return;
-    }
-    if (!isBossBattleMode() && !isSimpleBossBattleMode()) {
-        GameGlobal* global = g_GameGlobal;
-        gmAdvData* adv = global->m_advData;
-        gmAdvData::CharList list = adv->m_charList;
-        list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
-        if (adv->unk606_7) {
-            if (getCharKindSlot(list.m_kinds[list.m_index]) == 0x23) {
-                u8 next = list.m_index + 1;
-                list.m_index = next >= list.m_num ? 0 : next;
-            }
-        }
-        u8 kind = list.m_kinds[list.m_index++];
-        gmPlayerInitData& player = global->m_modeMelee->m_playersInitData[1];
-        if (player.m_characterKind != kind || player.m_state != 0) {
-            player.m_characterKind = kind;
-            player.m_state = 0;
-        }
-    }
-}
-
-stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
-    stVersusDropItemParamCommon defaultParam;
-    if (m_versusDropItems == NULL) {
-        return defaultParam;
-    }
-    if (m_advStageParam == NULL) {
-        return defaultParam;
-    }
-    u8 group = m_advStageParam->m_versusDropItemGroup[GmGetAdventureGameLevel()];
-    for (u32 i = 0; i < m_versusDropItemCount; i++) {
-        if (group == m_versusDropItems[i]->unk0) {
-            stVersusDropItemParamCommon param;
-            param = *m_versusDropItems[i];
-            // HYPOTHESIS: unk1 marks the default parameters (the constructor sets it), so a found record clears it.
-            param.unk1 = 0;
-            return param;
-        }
-    }
-    return defaultParam;
-}
-
-void stAdventure2::setFighterWarp(const char* nodeName, bool isSecondWarped) {
-    strncpy(m_startPosNodeName, nodeName, 0x1F);
-    for (int i = 0; i < 4; i++) {
-        int entryId = g_ftManager->getEntryId(i);
-        if (entryId != -1) {
-            ftOwner* owner = g_ftManager->getOwner(entryId);
-            owner->setStartDamage(owner->getDamage());
-        }
-    }
-    Vec3f pos(0.0f, 0.0f, 0.0f);
-    int entryId = g_ftManager->getEntryId(0);
-    if (entryId != -1) {
-        getFighterStartPos(&pos, 0);
-        g_ftManager->startFighter(entryId, &pos, 1.0f);
-        m_rebirthPos.m_x = pos.m_x;
-        m_rebirthPos.m_y = pos.m_y;
-        m_rebirthPos.m_z = pos.m_z;
-    }
-    if (isSecondWarped) {
-        Vec3f secondPos(0.0f, 0.0f, 0.0f);
-        int secondEntryId = g_ftManager->getEntryId(1);
-        if (secondEntryId != -1) {
-            getFighterStartPos(&secondPos, 1);
-            g_ftManager->startFighter(secondEntryId, &secondPos, 1.0f);
-        }
-    }
-    for (u32 i = 0, groundNum = getGroundNum(); i != groundNum; i++) {
-        grAdventureMoveGround* ground = dynamic_cast<grAdventureMoveGround*>(getGround(i));
-        if (ground != NULL) {
-            ground->setAttachPathdataFrame(0.0f);
-        }
-    }
-    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-    if (ctrl != NULL) {
-        Vec3f startPos;
-        getFighterStartPos(&startPos, 0);
-        Vec2f cameraPos(startPos.m_x, startPos.m_y);
-        fn_800A58C0(ctrl, &cameraPos, 0, 0.0f);
-        if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
-            m_rebirthPos.m_x = startPos.m_x;
-            m_rebirthPos.m_y = startPos.m_y;
-            m_rebirthPos.m_z = startPos.m_z;
-        }
-    }
-    g_efScreen->reset();
-}
-
-// grHitCircleObserver::remove (sora_adv_stage map name at 0x1D5C): the game calls the out-of-line copy here, while
-// gr_hit_circle_observer.h defines it inline; the stand-in keeps the call until the symbol is renamed.
-extern "C" void fn_40_1D5C();
-
-void stAdventure2::clearHeap(bool keepManagers) {
-    if (m_backGroundParams != NULL) {
-        delete m_backGroundParams;
-        m_backGroundParams = NULL;
-    }
-    if (m_advStageParamContainer != NULL) {
-        delete m_advStageParamContainer;
-        m_advStageParamContainer = NULL;
-    }
-    if (m_targetWeightContainer != NULL) {
-        delete m_targetWeightContainer;
-        m_targetWeightContainer = NULL;
-        m_targetWeightData = NULL;
-    }
-    if (m_bgmContainer != NULL) {
-        delete m_bgmContainer;
-        m_bgmContainer = NULL;
-        m_bgmTable = NULL;
-    }
-    if (m_destroyBossParamContainer != NULL) {
-        delete m_destroyBossParamContainer;
-        m_destroyBossParamContainer = NULL;
-        m_destroyBossParams = NULL;
-    }
-    if (m_versusDropItemContainer != NULL) {
-        delete m_versusDropItemContainer;
-        delete m_versusDropItems;
-        m_versusDropItemContainer = NULL;
-        m_versusDropItems = NULL;
-    }
-    m_pokeTrainerPointNum = 0;
-    if (m_pokeTrainerPointData != NULL) {
-        delete[] m_pokeTrainerPointData;
-        m_pokeTrainerPointData = NULL;
-    }
-    static_cast<cmAdventureController*>(CameraController::getInstance()->m_adventureController)->unkA0 = NULL;
-    if (m_area != NULL) {
-        delete m_area;
-        m_area = NULL;
-    }
-    m_triggerMng->crearTrigger();
-    itManager::getInstance()->removeItemAllTempArchive();
-    if (!keepManagers) {
-        if (m_flag550_3) {
-            static_cast<itFigureManager*>(itManager::getInstance()->m_figureManager)->unloadFigureTex(-0xF, true);
-            if (g_stEnemyIdManager != NULL) {
-                stEnemyIdManager::remove();
-            }
-            if (g_emWeaponManager != NULL) {
-                emWeaponManager* weaponManager = emWeaponManager::getInstance();
-                weaponManager->reset();
-                weaponManager->m_isEmpty = true;
-                emWeaponManager::remove();
-            }
-            if (g_emManager != NULL) {
-                emManager::getInstance()->removeEnemyAll();
-                emManager::getInstance()->removeArchiveAll();
-                emManager::remove();
-            }
-        }
-        if (g_ftItemEnabled != 0) {
-            itManager::getInstance()->finish();
-        }
-    }
-    if (m_sndGroupId != -1) {
-        g_sndSystem->freeGroup(m_sndGroupId, 0x18);
-        m_sndGroupId = -1;
-    }
-    if (lbl_27_bss_6148 != NULL) {
-        fn_40_1D5C();
-    }
-    stAdventureInfoMediation::remove();
-    if (m_versusItemDrop != NULL) {
-        m_versusItemDrop->end();
-        m_versusItemDrop->exit();
-        m_versusItemDrop = NULL;
-    }
-    for (u32 i = 0; i < 13; i++) {
-        if (m_itemPacArchives[i] != NULL) {
-            delete m_itemPacArchives[i];
-            m_itemPacArchives[i] = NULL;
-        }
-    }
-    for (u32 i = 0; i < 25; i++) {
-        if (m_figureArchives[i] != NULL) {
-            delete m_figureArchives[i];
-            m_figureArchives[i] = NULL;
-        }
-    }
-    for (u32 i = 0; i < 162; i++) {
-        if (m_enemyArchives[i] != NULL) {
-            delete m_enemyArchives[i];
-            m_enemyArchives[i] = NULL;
-        }
-    }
-    if (m_enmCommonArchive != NULL) {
-        delete m_enmCommonArchive;
-        m_enmCommonArchive = NULL;
-    }
-    if (m_primFaceArchive != NULL) {
-        delete m_primFaceArchive;
-        m_primFaceArchive = NULL;
-    }
-    m_rebirthPosGimmick = NULL;
-}
-
-void stAdventure2::setCameraCompulsorilyModed(Vec2f* pos) {
-    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-    if (ctrl != NULL) {
-        fn_800A58C0(ctrl, pos, 0, 0.0f);
-    }
-}
-
-void stAdventure2::initCameraParam() {
-    cmAIController* aiController = dynamic_cast<cmAIController*>(CameraController::getInstance()->m_currentController);
-    cmAdventureController* advController =
-        static_cast<cmAdventureController*>(CameraController::getInstance()->m_adventureController);
-    advController->unk9_mode = 0;
-    advController->unk144 = true;
-    advController->initialize();
-    advController->_1C = 0.0f;
-    float param[32];
-    fn_27_222C9C(this, param);
-    CameraParam* cameraParam = new (Heaps::StageInstance) CameraParam;
-    cameraParam->setParam(param);
-    unk7C = true;
-    m_cameraParam2 = cameraParam;
-    m_cameraParam1 = cameraParam;
-    setPauseCameraParam();
-    if (m_advStageParam == NULL) {
-        srReportLessRelease("#### Not found Adventure stage parameters.\n");
-    } else {
-        m_cameraParam1->m_verticalRotationFactor = m_advStageParam->m_verticalRotationFactor;
-        m_cameraParam1->m_horizontalRotationFactor = m_advStageParam->m_horizontalRotationFactor;
-        m_cameraParam1->m_minZ = m_advStageParam->m_minZ;
-        m_cameraParam1->m_maxZ = m_advStageParam->m_maxZ;
-        m_cameraParam1->m_48 = 0.017453292f * m_advStageParam->m_cameraAngle48;
-        m_cameraParam1->m_fighterBubbleBufferMultiplier = 0.017453292f * m_advStageParam->m_cameraAngle2C;
-    }
-    switch (m_advData->m_mode) {
-        case 0:
-        case 4:
-            applyAdvCameraParam(this);
-            break;
-        case 2:
-            if (aiController != NULL) {
-                aiController->unk94_40 = true;
-            }
-            break;
-        case 1:
-        case 3:
-            if (aiController != NULL) {
-                aiController->unk94_40 = false;
-            }
-            break;
-    }
-    if (advController->unk9_mode == 0 && CameraController::getInstance()->m_currentControllerKind == CameraController::Adventure) {
-        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
-        if (ctrl != NULL) {
-            Vec3f startPos;
-            getFighterStartPos(&startPos, 0);
-            if (m_advData->m_mode == 0) {
-                Vec2f pos(startPos.m_x, startPos.m_y);
-                // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
-                fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
-            } else {
-                Vec2f pos(startPos.m_x, startPos.m_y);
-                fn_800A58C0(ctrl, &pos, 0, 0.0f);
-            }
-            if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
-                m_rebirthPos.m_x = startPos.m_x;
-                m_rebirthPos.m_y = startPos.m_y;
-                m_rebirthPos.m_z = startPos.m_z;
-            }
-        }
-    }
-}
-
-int stAdventure2::getNowStepBgmID() {
-    return getBgmID(m_advData->m_itemGenKind);
-}
-
-int stAdventure2::getBgmID(u32 step) {
-    if (m_bgmTable != NULL) {
-        for (u32 i = 0; i < m_bgmCount; i++) {
-            if (step == m_bgmTable[i].m_stepId) {
-                return m_bgmTable[i].m_bgmId;
-            }
-        }
-    }
-    return -1;
-}
-
-float stAdventure2::getBgmVolume() {
-    if (m_bgmTable != NULL) {
-        for (u32 i = 0; i < m_bgmCount; i++) {
-            if (static_cast<u32>(m_advData->m_itemGenKind) == m_bgmTable[i].m_stepId) {
-                return 0.01f * m_bgmTable[i].m_volume;
-            }
-        }
-    }
-    return 1.0f;
-}
-
-float stAdventure2::getBgmPlayOffsetFrame() {
-    if (m_bgmTable != NULL) {
-        for (u32 i = 0; i < m_bgmCount; i++) {
-            if (static_cast<u32>(m_advData->m_itemGenKind) == m_bgmTable[i].m_stepId) {
-                return m_bgmTable[i].m_playOffsetFrame;
-            }
-        }
-    }
-    return 0.0f;
-}
-
-bool stAdventure2::isNextStepBgmEqualNowStepBgmFromFlag() {
-    return m_flag550_6;
-}
-
-stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) {
-    stDestroyBossParamCommon defaultParam(60, 60, 5.0f, 180, 240, 120);
-    stDestroyBossParamCommon* param = reinterpret_cast<stDestroyBossParamCommon*>(m_destroyBossParamContainer->getData(index));
-    return param != NULL ? *param : defaultParam;
-}
-
-void stAdventure2::notifyScrollLockStart() {
-    if (m_versusItemDrop != NULL && m_versusItemDrop->isReady()) {
-        m_versusItemDrop->start();
-    }
-}
-
-void stAdventure2::notifyScrollLockEnd() {
-    if (m_versusItemDrop != NULL && m_versusItemDrop->isStarted()) {
-        m_versusItemDrop->end();
-    }
-}
-
-void stAdventure2::updateStagePositions() {
-    Stage::updateStagePositions();
-    switch (m_unk52C) {
-    case 0:
-    case 1:
-        break;
-    case 2:
-        Stage::getFighterReStartPos(&m_unk56C, 0);
-        break;
-    }
-}
-
-void stAdventure2::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int variantID) {
-    *brres = NULL;
-    *param = NULL;
-    struct ItemPacTable {
-        int resId;
-        int itemKind;
-    };
-    ItemPacTable brresTable[6] = {
-        { 11, 80 },
-        { 12, 71 },
-        { 13, 81 },
-        { 13, 82 },
-        { 14, 72 },
-        { 15, 73 },
-    };
-    ItemPacTable paramTable[7] = {
-        { 16, 80 },
-        { 17, 71 },
-        { 18, 81 },
-        { 19, 82 },
-        { 20, 72 },
-        { 21, 73 },
-        { 22, 70 },
-    };
-    int brresResId = -1;
-    for (int i = 0; i < 6; i++) {
-        if (itemID == brresTable[i].itemKind) {
-            brresResId = brresTable[i].resId;
-            break;
-        }
-    }
-    if (brresResId == -1 && itemID != 70) {
-        OSReport("\x8c\x9f\x8d\xf5\x91\xce\x8f\xdb\x83\x41\x83\x43\x83\x65\x83\x80\x8e\xed\x95\xca = [%d] \n", itemID);
-    }
-    int paramResId = -1;
-    for (int i = 0; i < 7; i++) {
-        if (itemID == paramTable[i].itemKind) {
-            paramResId = paramTable[i].resId;
-            break;
-        }
-    }
-    if (paramResId == -1) {
-        OSReport("\x8c\x9f\x8d\xf5\x91\xce\x8f\xdb\x83\x41\x83\x43\x83\x65\x83\x80\x8e\xed\x95\xca = [%d] \n", itemID);
-    }
-    gfArchive* brresArc;
-    if (itemID == 70) {
-        brresArc = m_figureArchives[variantID];
-    } else {
-        if (m_itemPacArchives[brresResId - 11] != NULL) {
-            brresArc = m_itemPacArchives[brresResId - 11];
-        } else {
-            int size;
-            void* data = m_commonFileData->getData(Data_Type_Misc, brresResId, &size, 0xFFFE);
-            brresArc = new (Heaps::StageInstance) gfArchive();
-            brresArc->setFileImage(data, size, Heaps::StageResource);
-            m_itemPacArchives[brresResId - 11] = brresArc;
-        }
-    }
-    gfArchive* paramArc;
-    if (m_itemPacArchives[paramResId - 11] != NULL) {
-        paramArc = m_itemPacArchives[paramResId - 11];
-    } else {
-        int size;
-        void* data = m_commonFileData->getData(Data_Type_Misc, paramResId, &size, 0xFFFE);
-        paramArc = new (Heaps::StageInstance) gfArchive();
-        paramArc->setFileImage(data, size, Heaps::StageResource);
-        m_itemPacArchives[paramResId - 11] = paramArc;
-    }
-    *brres = brresArc;
-    *param = paramArc;
-}
-
-void stAdventure2::getItemPacEnemyFigure(gfArchive** archive) {
-    if (m_itemPacArchives[12] == NULL) {
-        int size;
-        void* data = m_commonFileData->getData(Data_Type_Misc, 23, &size, 0xFFFE);
-        *archive = new (Heaps::StageInstance) gfArchive();
-        (*archive)->setFileImage(data, size, Heaps::StageResource);
-        m_itemPacArchives[12] = *archive;
-    } else {
-        *archive = m_itemPacArchives[12];
-    }
-}
-
-void stAdventure2::getItemGenPac(gfArchive** archive) {
-    *archive = &m_itemSheetArchive;
-}
-
-static inline bool isCommonEnemyPac(EnemyKind enemyKind) {
-    if (enemyKind == 0x17 || enemyKind == 0x1C || (enemyKind >= 0x1F && enemyKind <= 0x23)) {
-        return true;
-    }
-    return false;
-}
-
-void stAdventure2::getEnemyPac(gfArchive** brres, gfArchive** param, gfArchive** enmCommon, gfArchive** primFaceBrres, EnemyKind enemyKind) {
-    *brres = NULL;
-    *param = NULL;
-    *enmCommon = NULL;
-    *primFaceBrres = NULL;
-    int baseIdx = enemyKind * 2;
-    int brresIdx = baseIdx + 1;
-    gfArchive* brresArc = m_enemyArchives[brresIdx];
-    if (brresArc == NULL) {
-        int size;
-        void* data;
-        if (isCommonEnemyPac(enemyKind)) {
-            data = m_commonFileData->getData(Data_Type_Misc, brresIdx, &size, 0xFFFE);
-        } else {
-            data = m_secondaryFileData->getData(Data_Type_Misc, brresIdx, &size, 0xFFFE);
-        }
-        brresArc = new (Heaps::StageInstance) gfArchive();
-        brresArc->setFileImage(data, size, Heaps::StageResource);
-        m_enemyArchives[brresIdx] = brresArc;
-    }
-    gfArchive* paramArc = m_enemyArchives[baseIdx];
-    if (paramArc == NULL) {
-        int size;
-        void* data;
-        if (isCommonEnemyPac(enemyKind)) {
-            data = m_commonFileData->getData(Data_Type_Misc, baseIdx, &size, 0xFFFE);
-        } else {
-            data = m_secondaryFileData->getData(Data_Type_Misc, baseIdx, &size, 0xFFFE);
-        }
-        paramArc = new (Heaps::StageInstance) gfArchive();
-        paramArc->setFileImage(data, size, Heaps::StageResource);
-        m_enemyArchives[baseIdx] = paramArc;
-    }
-    if (m_enmCommonArchive == NULL) {
-        int size;
-        void* data = m_commonFileData->getData(Data_Type_Misc, 300, &size, 0xFFFE);
-        m_enmCommonArchive = new (Heaps::StageInstance) gfArchive();
-        m_enmCommonArchive->setFileImage(data, size, Heaps::StageResource);
-    }
-    *enmCommon = m_enmCommonArchive;
-    if (isCommonEnemyPac(enemyKind)) {
-        int faceId = (m_advData->unk618 + 19) % 20 + 200;
-        if (m_primFaceArchive == NULL) {
-            int size;
-            void* data = m_commonFileData->getData(Data_Type_Misc, faceId, &size, 0xFFFE);
-            m_primFaceArchive = new (Heaps::StageInstance) gfArchive();
-            m_primFaceArchive->setFileImage(data, size, Heaps::StageResource);
-        }
-        *primFaceBrres = m_primFaceArchive;
-    }
-    *brres = brresArc;
-    *param = paramArc;
-}
-
-void stAdventure2::getAdvRadarData(gfArchive** out1, gfArchive** out2) {
-    *out1 = NULL;
-    *out2 = NULL;
-    int size1;
-    *out1 = static_cast<gfArchive*>(m_commonFileData->getData(Data_Type_Misc, 7, &size1, 0xFFFE));
-    int size2;
-    *out2 = static_cast<gfArchive*>(m_commonFileData->getData(Data_Type_Model, 0, &size2, 0xFFFE));
-}
-
-// HYPOTHESIS: IfPlayer::setHeadCursorMode (map name), an unnamed extern "C" stand-in in main.dol.
-extern "C" void fn_800E5174(IfPlayer* player, int mode);
-
-void stAdventure2::setStageOutEffectInit(int flag) {
-    g_GameGlobal->m_advData->m_flags.m_unk5 = 1;
-    if (flag == 1) {
-        g_ftManager->m_isHomerun = true;
-    }
-    g_ftManager->unk6c_80 = false;
-    if (g_IfAdvMngr != NULL) {
-        for (int i = 0; i < 4; i++) {
-            if (g_IfAdvMngr->m_players[i] != NULL) {
-                fn_800E5174(g_IfAdvMngr->m_players[i], 0);
-            }
-        }
-    }
-    if (g_IfMngr != NULL) {
-        for (int i = 0; i < 4; i++) {
-            if (g_IfMngr->m_ifPlayers[i] != NULL) {
-                fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[i]], 0);
-            }
-        }
-    }
-    Stage::setStageOutEffectInit(1);
-}
-
-void stAdventure2::setStageInEffectInit() {
-    g_GameGlobal->m_advData->m_flags.m_unk5 = 0;
-    g_ftManager->m_isHomerun = false;
-    g_ftManager->unk6c_80 = true;
-    Stage::setStageInEffectInit();
-}
-
-bool stAdventure2::initializeFighterAttackRatio(int playerNo, float ratio) {
-    gmGlobalModeMelee* melee = g_GameGlobal->getGlobalVsMeleeCondition();
-    int entryId = g_ftManager->getEntryId(playerNo);
-    bool ret = false;
-    if (g_ftManager->isValidEntryId(entryId) == true) {
-        gmPlayerInitData* player = &melee->m_playersInitData[playerNo];
-        ftOwner* owner = g_ftManager->getOwner(entryId);
-        if (0.0f != player->m_attackRatio) {
-            owner->getAttackRatio(player->m_attackRatio * ratio);
-        } else {
-            owner->getAttackRatio(ratio);
-        }
-        ret = true;
-    }
-    return ret;
-}
-
-void stAdventure2::renderOpa() {
-    gfTask::renderOpa();
-}
-
-bool stAdventure2::isBamperVector() {
-    return true;
-}
-
-bool stAdventure2::isAdventureStage() {
-    return true;
-}
-
 // Explicit instantiations for stActTriggerCreteGimmick
 template class stActTriggerCreteGimmick<const grAdvRebirthPosData, &stAdventure2::setRebirthPos>;
 template class stActTriggerCreteGimmick<grAdventureChangeCameraPathData, &stAdventure2::changeGimmickCameraPath>;
@@ -1854,7 +808,7 @@ void stAdventure2::createGimmickFunc(u32 resId, stDataMultiContainer* container)
     u32 nodeIdx = 0;
     while ((sub = container->searchContainer(resId, nodeIdx++)) != NULL) {
         for (u32 i = 0; i < sub->getDataNum(); i++) {
-            T* data = reinterpret_cast<T*>(sub->getData(i));
+            T* data = ((T*)(sub->getData(i)));
             (*Fn)(this, data);
         }
     }
@@ -1864,7 +818,7 @@ inline void createGimmickChangeCameraPath(stAdventure2* stage, grAdventureChange
     if (data->m_triggerId == 0) {
         stage->changeGimmickCameraPath(*data);
     } else {
-        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, reinterpret_cast<stTriggerData*>(&data->m_triggerId));
+        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, ((stTriggerData*)(&data->m_triggerId)));
         trigger->setValidEdgeCallback(
             new (Heaps::StageInstance) stActTriggerCreteGimmick<grAdventureChangeCameraPathData, &stAdventure2::changeGimmickCameraPath>(*data));
     }
@@ -1893,7 +847,7 @@ inline void createGimmickItemReactor(stAdventure2* stage, grAdventureItemReactor
 }
 
 inline void createGimmickFrameTrigger2(stAdventure2* stage, grGimmickFrameTriggerData2* data) {
-    stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, reinterpret_cast<stTriggerData*>(&data->unk4));
+    stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, ((stTriggerData*)(&data->unk4)));
     trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerFrameCB(data));
 }
 
@@ -1968,8 +922,8 @@ inline void createGimmickSecondaryWind(stAdventure2* stage, grGimmickWindData2nd
 
 inline void createGimmickCameraDemo(stAdventure2* stage, grGimmickCameraDemo* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xA), &data->m_trigger);
-    grGimmickMotionPath* posPath = grGimmickMotionPath::create(data->m_cameraPath.m_mdlIndex, "path_locator", "grGimmickCameraDemoPath");
-    grGimmickMotionPath* targetPath = grGimmickMotionPath::create(data->m_targetPath.m_mdlIndex, "path_locator", "grGimmickCameraDemoPath");
+    grGimmickMotionPath* posPath = grGimmickMotionPath::create(static_cast<u8>(data->m_cameraPath.m_mdlIndex), "path_locator", "grGimmickCameraDemoPath");
+    grGimmickMotionPath* targetPath = grGimmickMotionPath::create(static_cast<u8>(data->m_targetPath.m_mdlIndex), "path_locator", "grGimmickCameraDemoPath");
     stage->addGround(posPath);
     stage->addGround(targetPath);
     g_ftManager->setFighterOperationStatusAll(0);
@@ -2698,7 +1652,7 @@ void stAdventure2::entryGimmick() {
             u32 resId = s_gimmickMagics[2];
             while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
-                    grDefaultTrigger* data = reinterpret_cast<grDefaultTrigger*>(sub->getData(i));
+                    grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
                     g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(5), &data->m_trigger)->setAreaTrigger(data);
                 }
             }
@@ -2706,7 +1660,7 @@ void stAdventure2::entryGimmick() {
             resId = s_gimmickMagics[3];
             while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
-                    grDefaultTrigger* data = reinterpret_cast<grDefaultTrigger*>(sub->getData(i));
+                    grDefaultTrigger* data = ((grDefaultTrigger*)(sub->getData(i)));
                     g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(7), &data->m_trigger)->setCameraTrigger(data);
                 }
             }
@@ -2715,7 +1669,7 @@ void stAdventure2::entryGimmick() {
                 resId = s_gimmickMagics[9];
                 while ((sub = triggerContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                     for (u32 i = 0; i < sub->getDataNum(); i++) {
-                        stActTriggerEnemyPopData* data = reinterpret_cast<stActTriggerEnemyPopData*>(sub->getData(i));
+                        stActTriggerEnemyPopData* data = ((stActTriggerEnemyPopData*)(sub->getData(i)));
                         stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(9), &data->m_trigger);
                         stDataContainerData* params[2] = {NULL, NULL};
                         if (m_enemyCreatorContainer != NULL) {
@@ -2747,12 +1701,12 @@ void stAdventure2::entryGimmick() {
             u32 resId = *(const u32*)"GSND";
             while ((sub = soundContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
-                    stTriggerSoundData* data = reinterpret_cast<stTriggerSoundData*>(sub->getData(i));
+                    stTriggerSoundData* data = ((stTriggerSoundData*)(sub->getData(i)));
                     if (adKeepManager::getInstance()->getKeepFlag(data->m_trigger.m_triggerId, data->m_trigger.m_keepKind) != 1) {
                         stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xB), &data->m_trigger);
                         // BYTES: the constructor's second parameter is an int (__ct__17stActTriggerSoundFP18stTriggerSoundDatai)
                         // and receives the trigger.
-                        trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerSound(data, reinterpret_cast<int>(trigger)));
+                        trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerSound(data, ((int)(trigger))));
                     }
                 }
             }
@@ -2760,7 +1714,7 @@ void stAdventure2::entryGimmick() {
             resId = *(const u32*)"GASD";
             while ((sub = soundContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
-                    stTriggerSoundAreaData* data = reinterpret_cast<stTriggerSoundAreaData*>(sub->getData(i));
+                    stTriggerSoundAreaData* data = ((stTriggerSoundAreaData*)(sub->getData(i)));
                     if (adKeepManager::getInstance()->getKeepFlag(data->m_trigger.m_triggerId, data->m_trigger.m_keepKind) != 1) {
                         stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xB), &data->m_trigger);
                         trigger->setValidCallback(new (Heaps::StageInstance) stActTriggerAreaSound(data));
@@ -2790,7 +1744,7 @@ void stAdventure2::entryGimmick() {
             u32 resId = s_gimmickMagics[16];
             while ((sub = gimmickContainer->searchContainer(resId, nodeIdx++)) != NULL) {
                 for (u32 i = 0; i < sub->getDataNum(); i++) {
-                    createGimmickNodeVisibility(reinterpret_cast<grGimmickNodeVisibilityData*>(sub->getData(i)));
+                    createGimmickNodeVisibility(((grGimmickNodeVisibilityData*)(sub->getData(i))));
                 }
             }
         }
@@ -2807,7 +1761,7 @@ void stAdventure2::entryGimmick() {
         info.m_kind = 0x30;
         if (getStepFlagValue(stepFlag, &info) == true) {
             // BYTES: Ground::setInitializeInfo takes an int (setInitializeInfo__6GroundFi); the record is passed by address.
-            getGround(i)->setInitializeInfo(reinterpret_cast<int>(&info));
+            getGround(i)->setInitializeInfo(((int)(&info)));
         }
     }
 
@@ -2893,6 +1847,510 @@ void stAdventure2::setGimmick(stDataMultiContainer* container) {
     }
 }
 
+// MATCH-ONLY: the original calls every accessor and constructor here out of line.
+#pragma push
+#pragma dont_inline on
+void stAdventure2::createPokeTrainerRebirthList(stDataMultiContainer* container) {
+    std::vector<Vec2f> points;
+    Vec3f pos;
+    Vec3f dir;
+    Vec3f hitPos;
+    Vec3f hitNormal;
+    dir.set(0.0f, -1000.0f, 0.0f);
+    u32 nodeIdx = 0;
+    getFighterStartPos(&pos, 0);
+    for (u32 i = 0; i < getCollisionNum(); i++) {
+        if (stRayCheck(&pos, &dir, &hitPos, &hitNormal, false, getCollision(i), false, 4) == true) {
+            points.push_back(Vec2f(hitPos.m_x, hitPos.m_y));
+            break;
+        }
+    }
+    if (m_advData->m_mode == 3) {
+        u8 kind = GameGlobal::getInstance()->getGlobalVsMeleeCondition()->m_playersInitData[2].m_characterKind;
+        if (kind >= 0x1D && kind <= 0x22) {
+            getFighterStartPos(&pos, 2);
+            for (u32 i = 0; i < getCollisionNum(); i++) {
+                if (stRayCheck(&pos, &dir, &hitPos, &hitNormal, false, getCollision(i), false, 4) == true) {
+                    points.push_back(Vec2f(hitPos.m_x, hitPos.m_y));
+                    break;
+                }
+            }
+        }
+    }
+    if (container != NULL) {
+        stDataContainer* sub;
+        while ((sub = container->searchContainer(s_gimmickMagics[55], nodeIdx++)) != NULL) {
+            for (u32 i = 0; i < sub->getDataNum(); i++) {
+                grGimmickLockZone* zone = ((grGimmickLockZone*)(sub->getData(i)));
+                getScrollLockPoketrainerPos(&pos, zone->m_cameraIndex);
+                for (u32 j = 0; j < getCollisionNum(); j++) {
+                    if (stRayCheck(&pos, &dir, &hitPos, &hitNormal, false, getCollision(j), false, 4) == true) {
+                        points.push_back(Vec2f(hitPos.m_x, hitPos.m_y));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (m_rebirthPosGimmick != NULL) {
+        for (u32 i = 0; i < m_rebirthPosGimmick->getRebirthPointNum(); i++) {
+            pos = Vec3f(m_rebirthPosGimmick->getRebirthPos(i)->m_pos, 0.0f);
+            for (u32 j = 0; j < getCollisionNum(); j++) {
+                if (stRayCheck(&pos, &dir, &hitPos, &hitNormal, false, getCollision(j), false, 4) == true) {
+                    points.push_back(Vec2f(hitPos.m_x, hitPos.m_y));
+                    break;
+                }
+            }
+        }
+    }
+    m_pokeTrainerPointNum = points.size();
+    m_pokeTrainerPointData = new (Heaps::StageInstance) Vec2f[m_pokeTrainerPointNum];
+    for (u8 i = 0; i < m_pokeTrainerPointNum; i++) {
+        points[i].m_y += 10.0f;
+        m_pokeTrainerPointData[i] = points[i];
+    }
+}
+#pragma pop
+
+void stAdventure2::getScrollLockPoketrainerPos(Vec3f* outPos, int index) {
+    nw4r::g3d::ResFile resFile(m_fileData->getData(Data_Type_Model, index, 0xFFFE));
+    nw4r::g3d::ResMdl resMdl = resFile.GetResMdl(0);
+    nw4r::g3d::ResNode resNode = resMdl.GetResNode(1);
+    Vec3f* trans = &resNode.ptr()->m_translation;
+    outPos->m_x = trans->m_x;
+    outPos->m_y = trans->m_y;
+    outPos->m_z = trans->m_z;
+}
+
+grGimmickMotionPath* stAdventure2::createGimmickCameraScroll(grGimmickCameraScroll* data) {
+    grGimmickMotionPath* rebirthPosPath = NULL;
+    bool hasRebirthPosPath = false;
+    stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xA), &data->m_trigger);
+    grGimmickMotionPath* scrollPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_mdlIndex), "path_locator", "grGimmickForceScroll");
+    addGround(scrollPath);
+    if (static_cast<u8>(data->m_motionPathData.m_7) != 0) {
+        hasRebirthPosPath = true;
+    }
+    if (hasRebirthPosPath) {
+        rebirthPosPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_7), "path_locator", "grGimmickForceScrollRibirthPos");
+        addGround(rebirthPosPath);
+    }
+    data->m_motionPathData.m_motionRatio = data->m_difficultyRatios[GmGetAdventureGameLevel()];
+    scrollPath->setGimmickData(data);
+    scrollPath->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
+    if (hasRebirthPosPath) {
+        rebirthPosPath->setGimmickData(data);
+        rebirthPosPath->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
+    }
+    trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerForceScrollOn(this, scrollPath, rebirthPosPath, data));
+    return scrollPath;
+}
+
+Ground* stAdventure2::createGimmickNodeVisibility(grGimmickNodeVisibilityData* data) {
+    u16 triggerId = data->m_triggerId;
+    if (triggerId == 0 || adKeepManager::getInstance()->getKeepFlag(triggerId, data->m_keepKindByte) == 1) {
+        Vec3f pos;
+        setGimmickNodeVisibility(*data, &pos);
+    } else {
+        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, ((stTriggerData*)(&data->m_triggerId)));
+        trigger->setValidEdgeCallback(
+            new (Heaps::StageInstance) stActTriggerCreteGimmick<grGimmickNodeVisibilityData, &stAdventure2::setGimmickNodeVisibilityEffect>(*data));
+        u8 prevVis = data->m_isVisible;
+        if (prevVis != 0) {
+            data->m_isVisible = 0;
+        } else {
+            data->m_isVisible = 1;
+        }
+        trigger->setUnValidEdgeCallback(
+            new (Heaps::StageInstance) stActTriggerCreteGimmick<grGimmickNodeVisibilityData, &stAdventure2::setGimmickNodeVisibilityEffect>(*data));
+        data->m_isVisible = prevVis;
+    }
+    return NULL;
+}
+
+void stAdventure2::setGimmickNodeVisibilityEffect(grGimmickNodeVisibilityData& data) {
+    Vec3f pos;
+    if (setGimmickNodeVisibility(data, &pos)) {
+        g_sndSystem->playSE(data.m_sndId, -1, 0, 0, -1);
+        g_ecMgr->setEffect(data.m_efId, &pos);
+    }
+}
+
+bool stAdventure2::setGimmickNodeVisibility(grGimmickNodeVisibilityData& data, Vec3f* outPos) {
+    u32 groundNum = getGroundNum();
+    for (u32 i = 0; i < groundNum; i++) {
+        Ground* ground = getGround(i);
+        if (data.m_mdlIndex == ground->getMdlIndex()) {
+            for (u32 modelIndex = 0; modelIndex < ground->getModelCount(); modelIndex++) {
+                ground->setNodeVisibility(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true, false);
+                ground->setNodeCollision(data.m_isVisible != 0, static_cast<u16>(modelIndex), data.m_nodeName, true);
+                ground->getNodePosition(outPos, modelIndex, data.m_nodeName);
+            }
+        }
+    }
+    return true;
+}
+
+void stAdventure2::changeGimmickCameraPath(grAdventureChangeCameraPathData& data) {
+    u8 pathIndex = data.m_pathIndex;
+    m_cameraPath = NULL;
+    grFixedPathCollection* path =
+        static_cast<grFixedPathCollection*>(m_fileData->getData(Data_Type_Misc, pathIndex, 0xFFFE));
+    if (path != NULL) {
+        path->relocation();
+        m_cameraPath = path;
+        CameraController* cc = CameraController::getInstance();
+        static_cast<cmAdventureController*>(cc->m_adventureController)->unkA0 =
+            ((cmAdventurePolygonCollection*)(m_cameraPath));
+    }
+}
+
+void stAdventure2::createRebirthPosSetArea() {
+    if (m_rebirthPosGimmick != NULL) {
+        u16 num = m_rebirthPosGimmick->getRebirthPointNum();
+        for (u32 i = 0; i < num; i++) {
+            grAdventureRebirthPosData* data = m_rebirthPosGimmick->getRebirthPos(i);
+            stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(5), -1);
+            Vec2f min;
+            Vec2f max;
+            if (data->m_bottomRight[0] < data->m_topLeft[0]) {
+                min.m_x = data->m_bottomRight[0];
+                max.m_x = data->m_topLeft[0];
+            } else {
+                min.m_x = data->m_topLeft[0];
+                max.m_x = data->m_bottomRight[0];
+            }
+            if (data->m_bottomRight[1] < data->m_topLeft[1]) {
+                min.m_y = data->m_bottomRight[1];
+                max.m_y = data->m_topLeft[1];
+            } else {
+                min.m_y = data->m_topLeft[1];
+                max.m_y = data->m_bottomRight[1];
+            }
+            trigger->setSquareTrigger(min, max, false);
+            // HYPOTHESIS: grAdventureRebirthPosData and grAdvRebirthPosData name the same 0x18-byte record.
+            trigger->setValidEdgeCallback(new (Heaps::StageInstance) stActTriggerCreteGimmick<const grAdvRebirthPosData, &stAdventure2::setRebirthPos>(
+                *((grAdvRebirthPosData*)(data))));
+        }
+    }
+}
+
+void srReportLessDebugOpt(const char* format, ...);
+
+void stAdventure2::setRebirthPos(const grAdvRebirthPosData& data) {
+    m_rebirthPos.m_x = data.m_pos[0];
+    m_rebirthPos.m_y = data.m_pos[1];
+    m_rebirthPos.m_z = 0.0f;
+    // HYPOTHESIS: the int 1 is a report level; the two floats stay in f1/f2 (cr1eq set).
+    srReportLessDebugOpt("stAdventure2::setRebirthPos(%4.2f, %4.2f)\n", 1, m_rebirthPos.m_x, m_rebirthPos.m_y);
+}
+
+void srReportLessDebugOpt(const char* format, ...) {
+}
+
+void stAdventure2::setRebirthPosForForceScroll(Vec3f* pos) {
+    Vec3f dir(0.0f, -50.0f, 0.0f);
+    Vec3f hitPos;
+    Vec3f normal;
+    if (stRayCheck(pos, &dir, &hitPos, &normal, true, NULL, false, 1)) {
+        m_unk56C = hitPos;
+    } else {
+        float x = pos->m_x;
+        m_unk56C.set(x, pos->m_y, 0.0f);
+    }
+}
+
+int stAdventure2::getPokeTrainerPointNum() {
+    return m_pokeTrainerPointNum;
+}
+
+void stAdventure2::getPokeTrainerPointData(int* unk1, int unk2) {
+    Vec2f* dst = ((Vec2f*)(unk1));
+    *dst = m_pokeTrainerPointData[unk2];
+}
+
+float stAdventure2::getPokeTrainerPositionZ() {
+    if (m_advStageParam != NULL) {
+        return m_advStageParam->m_pokeTrainerPosZ;
+    }
+    return 20.0f;
+}
+
+void stAdventure2::changeCamearaMeleeMode(u32 index) {
+    if (index != 0xFF) {
+        void* data = m_fileData->getData(Data_Type_Model, index, 0xFFFE);
+        if (data != NULL) {
+            nw4r::g3d::ResFile resFile(data);
+            m_stagePositions->loadPositionData(&resFile);
+        }
+    }
+    m_stagePositions->unk61 = false;
+    m_flag550_0 = false;
+    m_unk52C = 1;
+    updateStagePositions();
+    if (CameraController::getInstance() != NULL) {
+        CameraController::getInstance()->changeInput(CameraController::Kind(2));
+        gfCamera* camera = &gfCameraManager::getManager()->m_cameras[0];
+        camera->m_far = 1000000.0f;
+        cmAIController* ctrl = dynamic_cast<cmAIController*>(CameraController::getInstance()->m_currentController);
+        ctrl->updateCameraPosTarget();
+        ctrl->unk94_01 = false;
+        g_ftManager->m_noDeadUp = false;
+    }
+}
+
+void stAdventure2::changeAdvCamearaMeleeMode(u32 index) {
+    void* data = m_fileData->getData(Data_Type_Model, index, 0xFFFE);
+    if (data != NULL) {
+        nw4r::g3d::ResFile resFile(data);
+        m_stagePositions->loadPositionData(&resFile);
+    }
+    m_stagePositions->unk61 = false;
+    m_unk52C = 1;
+    m_flag550_0 = false;
+    updateStagePositions();
+    if (CameraController::getInstance() != NULL) {
+        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+        if (ctrl != NULL) {
+            ctrl->unk9_mode = 2;
+            ctrl->unk144 = 1;
+            ctrl->initialize();
+        }
+        ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+        if (ctrl != NULL && m_advStageParam != NULL) {
+            ctrl->_DC = m_advStageParam->m_meleeCameraDC;
+            fn_800A5990(ctrl, &m_advStageParam->m_meleeCameraZoom);
+        }
+        g_ftManager->m_noDeadUp = false;
+    }
+}
+
+void stAdventure2::changeCamearaAdventureMode() {
+    m_stagePositions->initAdv(m_flag550_1);
+    m_flag550_0 = true;
+    m_unk52C = 0;
+    updateStagePositions();
+    CameraController::getInstance()->changeInput(CameraController::Kind(3));
+    if (CameraController::getInstance() != NULL) {
+        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+        ctrl->unk9_mode = 0;
+        ctrl->unk144 = 1;
+        ctrl->initialize();
+        ctrl->resetTarget();
+        Vec3f target;
+        target = gfCameraManager::getManager()->m_cameras[0].m_targetPos;
+        m_stagePositions->m_centerPos = target;
+        applyAdvCameraParam(this);
+        g_ftManager->m_noDeadUp = true;
+    }
+}
+
+void stAdventure2::changeCameraForceTargetMode(bool unk) {
+    m_unk52C = 2;
+    updateStagePositions();
+    if (CameraController::getInstance() != NULL) {
+        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+        if (ctrl != NULL) {
+            if (unk) {
+                ctrl->unk9_mode = 3;
+                ctrl->unk144 = 1;
+                ctrl->initialize();
+            } else {
+                ctrl->unk9_mode = 1;
+                ctrl->unk144 = 1;
+                ctrl->initialize();
+            }
+            ctrl->resetTarget();
+        }
+    }
+}
+
+void stAdventure2::setCameraAdvCameraTarget(Vec3f* pos) {
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        ctrl->_38 = *pos;
+    }
+}
+
+void stAdventure2::setDemoCameraParam(Vec3f* pos, Vec3f* target) {
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        ctrl->_138 = *pos;
+        ctrl->_38 = *target;
+    }
+}
+
+void stAdventure2::setCameraAdvCameraOffset(Vec2f* offset) {
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        ctrl->_F8 = offset->m_x;
+        ctrl->_FC = offset->m_y;
+        ctrl->unk8_mode = 2;
+    }
+}
+
+void stAdventure2::stopCameraAdvCameraOffset() {
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        ctrl->unk8_mode = 0;
+    }
+}
+
+void stAdventure2::setFighterPos(int player, Vec3f* pos) {
+    int entryId = g_ftManager->getEntryId(player);
+    if (entryId != -1) {
+        if (g_ftManager->isFighterEnableWarp(entryId)) {
+            if (g_ftManager->getFighterOperationStatus(entryId) != 0) {
+                g_ftManager->setWarpFighter(entryId, pos, 1.0f, 0);
+            }
+        }
+    }
+}
+
+void stAdventure2::setFighterWarp(const char* nodeName, bool isSecondWarped) {
+    strncpy(m_startPosNodeName, nodeName, 0x1F);
+    for (int i = 0; i < 4; i++) {
+        int entryId = g_ftManager->getEntryId(i);
+        if (entryId != -1) {
+            ftOwner* owner = g_ftManager->getOwner(entryId);
+            owner->setStartDamage(owner->getDamage());
+        }
+    }
+    Vec3f pos(0.0f, 0.0f, 0.0f);
+    int entryId = g_ftManager->getEntryId(0);
+    if (entryId != -1) {
+        getFighterStartPos(&pos, 0);
+        g_ftManager->startFighter(entryId, &pos, 1.0f);
+        m_rebirthPos.m_x = pos.m_x;
+        m_rebirthPos.m_y = pos.m_y;
+        m_rebirthPos.m_z = pos.m_z;
+    }
+    if (isSecondWarped) {
+        Vec3f secondPos(0.0f, 0.0f, 0.0f);
+        int secondEntryId = g_ftManager->getEntryId(1);
+        if (secondEntryId != -1) {
+            getFighterStartPos(&secondPos, 1);
+            g_ftManager->startFighter(secondEntryId, &secondPos, 1.0f);
+        }
+    }
+    for (u32 i = 0, groundNum = getGroundNum(); i != groundNum; i++) {
+        grAdventureMoveGround* ground = dynamic_cast<grAdventureMoveGround*>(getGround(i));
+        if (ground != NULL) {
+            ground->setAttachPathdataFrame(0.0f);
+        }
+    }
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        Vec3f startPos;
+        getFighterStartPos(&startPos, 0);
+        Vec2f cameraPos;
+        cameraPos.m_x = startPos.m_x;
+        cameraPos.m_y = startPos.m_y;
+        fn_800A58C0(ctrl, &cameraPos, 0, 0.0f);
+        if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
+            m_rebirthPos.m_x = startPos.m_x;
+            m_rebirthPos.m_y = startPos.m_y;
+            m_rebirthPos.m_z = startPos.m_z;
+        }
+    }
+    g_efScreen->reset();
+}
+
+bool stAdventure2::helperStarWarp(bool force) {
+    bool isOutOfView = true;
+    int entryId = g_ftManager->getEntryId(1);
+    bool isWarped = false;
+    for (int playerNo = 0; playerNo < 4; playerNo++) {
+        int playerEntryId = g_ftManager->getEntryId(playerNo);
+        if (playerEntryId != -1) {
+            ftOwner* owner = g_ftManager->getOwner(playerEntryId);
+            owner->setStartDamage(owner->getDamage());
+        }
+    }
+    if (entryId != -1 && g_ftManager->isFighterEnableWarp(entryId)) {
+        if (g_ftManager->getFighterOperationStatus(entryId) == 0) {
+            isWarped = true;
+        } else {
+            if (!force) {
+                Vec3f pos;
+                if (getFighterPos(1, &pos)) {
+                    gfCamera::ClipSphere sphere;
+                    sphere.center.set(pos.m_x, pos.m_y, pos.m_z);
+                    sphere.radius = 0.0f;
+                    if (gfCameraManager::getManager()->m_cameras[0].isClipIn(&sphere)) {
+                        isOutOfView = false;
+                    }
+                }
+            }
+            if (isOutOfView) {
+                if (g_ftManager->isSubFighterDead(entryId)) {
+                    g_ftManager->getOwner(entryId)->setSubFighterStartStandby(true);
+                }
+                g_ftManager->standbyFighterAdvFollow(entryId);
+                // TODO(wave10): the original passes 3 to startFighter's bool parameter.
+                g_ftManager->startFighter(entryId, true);
+                isWarped = true;
+            }
+        }
+    }
+    return isWarped;
+}
+
+void stAdventure2::setFighterStartDamage(int player) {
+    int entryId = g_ftManager->getEntryId(player);
+    if (entryId != -1) {
+        ftOwner* owner = g_ftManager->getOwner(entryId);
+        owner->setStartDamage(owner->getDamage());
+    }
+}
+
+void stAdventure2::resetCameraTarget() {
+    gfCameraController* controller = CameraController::getInstance()->m_currentController;
+    Vec3f target = m_rebirthPos;
+    switch (CameraController::getInstance()->m_currentControllerKind) {
+        case 3:
+        case 4: {
+            cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(controller);
+            target = ctrl->getTargetInsteadFighterPosition();
+            ctrl->_DC = m_advStageParam != NULL ? m_advStageParam->m_advCameraDC : 200.0f;
+            break;
+        }
+    }
+    if (m_stagePositions != NULL) {
+        u8 mode = m_advData->m_mode;
+        if (mode == 0 || mode == 4) {
+            m_stagePositions->m_centerPos = target;
+            m_stagePositions->unk62 = m_flag550_1;
+        }
+    }
+}
+
+void stAdventure2::setCameraCompulsorilyModed(Vec2f* pos) {
+    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    if (ctrl != NULL) {
+        fn_800A58C0(ctrl, pos, 0, 0.0f);
+    }
+}
+
+bool stAdventure2::getFighterPos(int playerNo, Vec3f* outPos) {
+    int entryId = g_ftManager->getEntryId(playerNo);
+    if (entryId == -1) {
+        return false;
+    }
+    Fighter* ft = g_ftManager->getFighter(entryId, -1);
+    if (ft == NULL) {
+        return false;
+    }
+    if (!g_ftManager->isFighterActivate(entryId, -1)) {
+        return false;
+    }
+    if (!g_ftManager->isFighterPositionAccessable(entryId, -1)) {
+        return false;
+    }
+    *outPos = soExternalValueAccesser::getPos(ft);
+    return true;
+}
+
 void stAdventure2::getFighterStartPos(Vec3f* startPos, int fighterIndex) {
     Stage::getFighterStartPos(startPos, fighterIndex);
     grAdventureFighterPos* fighterPos = dynamic_cast<grAdventureFighterPos*>(getGround(1));
@@ -2903,11 +2361,144 @@ void stAdventure2::getFighterStartPos(Vec3f* startPos, int fighterIndex) {
     }
 }
 
-// HYPOTHESIS: a four-character resource id read from a string literal (the literal stays in .data).
-static inline u32 resMagic(const char* name) { return *reinterpret_cast<const u32*>(name); }
+void stAdventure2::getFighterReStartPos(Vec3f* pos, int index) {
+    pos->m_z = 0.0f;
+    pos->m_y = 0.0f;
+    pos->m_x = 0.0f;
+    if (!isSpecialRestartMode()) {
+        switch (m_unk52C) {
+        case 0:
+            if (!m_flag550_2 && index == 0) {
+                *pos = m_rebirthPos;
+            } else {
+                if (!getFighterPos(0, pos)) {
+                    *pos = m_rebirthPos;
+                }
+            }
+            break;
+        case 1:
+            Stage::getFighterReStartPos(pos, index);
+            break;
+        case 2:
+            *pos = m_unk56C;
+            break;
+        }
+    } else {
+        Stage::getFighterReStartPos(pos, index);
+    }
+}
 
-// HYPOTHESIS: an unnamed Stage member in sora_melee stage.o that applies the adventure stage parameters.
-extern "C" void fn_27_22405C(Stage* stage, void* param);
+void stAdventure2::createItem(itGenId genId, Vec3f* pos) {
+    itManager::getInstance()->lotCreateItem(m_itemGenSheetKind, genId, pos, -1, -1, static_cast<itKind>(-1));
+}
+
+void stAdventure2::notifyEnemyEventOnHit(int createId, u32 taskId, u32 damage, gfTask::Category category) {
+    stAdventureInfoMediation::getInstance()->getEmBoss()->notifyDamage(createId, damage);
+    stAdventureInfoEmZako* zako = stAdventureInfoMediation::getInstance()->getEmZako();
+    if (zako->isZako(createId)) {
+        StageObject* obj = dynamic_cast<StageObject*>(gfTaskScheduler::getInstance()->getTaskById(category, taskId));
+        if (obj != NULL) {
+            if (category == gfTask::Category_Fighter) {
+                Fighter* ft = dynamic_cast<Fighter*>(obj);
+                if (ft != NULL) {
+                    int playerNo = g_ftManager->getPlayerNo(ft->m_entryId);
+                    if (playerNo != -1) {
+                        zako->init(createId, playerNo);
+                        zako->unk58 = true;
+                    } else {
+                        zako->unk58 = false;
+                    }
+                }
+            } else if (category == gfTask::Category_Item || category == gfTask::Category_Weapon) {
+                int entryId = g_ftManager->getEntryIdFromTaskId(soExternalValueAccesser::getTeamOwnerId(obj), NULL);
+                int playerNo = g_ftManager->getPlayerNo(entryId);
+                if (playerNo != -1) {
+                    zako->init(createId, playerNo);
+                    zako->unk58 = true;
+                } else {
+                    zako->unk58 = false;
+                }
+            } else {
+                soDamageAttackerInfo info;
+                soExternalValueAccesser::getAttackerInfo(obj, &info);
+                if (info.m_indirectSoKind == StageObject_Fighter) {
+                    Fighter* ft = dynamic_cast<Fighter*>(
+                        gfTaskScheduler::getInstance()->getTaskById(gfTask::Category_Fighter, info.m_indirectTaskId));
+                    if (ft != NULL) {
+                        int playerNo = g_ftManager->getPlayerNo(ft->m_entryId);
+                        if (playerNo != -1) {
+                            zako->init(createId, playerNo);
+                            zako->unk58 = true;
+                        } else {
+                            zako->unk58 = false;
+                        }
+                    }
+                } else {
+                    int entryId = g_ftManager->getEntryIdFromTaskId(soExternalValueAccesser::getTeamOwnerId(obj), NULL);
+                    if (entryId != -1) {
+                        zako->init(createId, g_ftManager->getPlayerNo(entryId));
+                        zako->unk58 = true;
+                    } else {
+                        zako->unk58 = false;
+                    }
+                }
+            }
+        } else {
+            zako->unk58 = false;
+        }
+    }
+}
+
+void stAdventure2::notifyEnemyEventCreateForLeftWnBossPackn(u32 createId) {
+    stAdventureInfoMediation::getInstance()->getEmBoss()->setBossPacknWnLeft(createId);
+}
+
+void stAdventure2::notifyEnemyEventCreateForRightWnBossPackn(u32 createId) {
+    stAdventureInfoMediation::getInstance()->getEmBoss()->setBossPacknWnRight(createId);
+}
+
+int stAdventure2::getAttackFighterNo(u32 taskId) {
+    gfTask* task = gfTaskScheduler::getInstance()->getTask(taskId);
+    for (u32 count = 0; count < 5; count++) {
+        if (task == NULL) {
+            srReportLessRelease("getAttackFighterNo : Not exist task. nTaskID='%d'\n", taskId);
+            return -1;
+        }
+        switch (task->m_taskCategory) {
+            case gfTask::Category_Fighter: {
+                int playerNo = g_ftManager->getPlayerNo(dynamic_cast<Fighter*>(task)->m_entryId);
+                srReportLessRelease("getAttackFighterNo : Attacker is Fighter. No = '%d'\n", playerNo);
+                return playerNo;
+            }
+            case gfTask::Category_Enemy:
+                srReportLessRelease("getAttackFighterNo : Attacker is Enemy. nTaskID='%d'\n", taskId);
+                return -1;
+            case gfTask::Category_Ground:
+                srReportLessRelease("getAttackFighterNo : Attacker is Yakumono. nTaskID='%d'\n", taskId);
+                return -1;
+            case gfTask::Category_Weapon:
+                srReportLessRelease("getAttackFighterNo : Attacker is Weapon. nTaskID='%d'\n", taskId);
+                return -1;
+            case gfTask::Category_Item:
+                srReportLessRelease("getAttackFighterNo : Attacker is Item. nTaskID='%d'\n", taskId);
+                return -1;
+        }
+    }
+    srReportLessRelease("getAttackFighterNo : Loop count is over. nTaskID='%d', count = %d\n", taskId, 5);
+    return -1;
+}
+
+void stAdventure2::notifyEntryDoor() {
+    setStageOutEffectInit(1);
+    u32 groundNum = getGroundNum();
+    for (u32 i = 0; i < groundNum; i++) {
+        getGround(i)->setMotionRatio(0.0f);
+    }
+    if (stAdventureInfoMediation::getInstance() != NULL) {
+        stAdventureInfoMediation::getInstance()->notifyStepJump();
+    }
+    m_unk1B8 = true;
+}
 
 void stAdventure2::initAdventureStageParam(gfArchive* archive) {
     void* data = archive->getData(Data_Type_Misc, 10, 0xFFFE);
@@ -2917,7 +2508,7 @@ void stAdventure2::initAdventureStageParam(gfArchive* archive) {
         }
         m_advStageParamContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
         if (m_advStageParamContainer->m_filedata->m_MAGIC == resMagic("ADPM")) {
-            m_advStageParam = reinterpret_cast<stAdventure2StageParam*>(m_advStageParamContainer->getData(0));
+            m_advStageParam = ((stAdventure2StageParam*)(m_advStageParamContainer->getData(0)));
         }
     }
     if (m_advData->m_flags.m_unk0 == 0 && m_advData->m_flags.m_unk1 == 0) {
@@ -2930,14 +2521,384 @@ void stAdventure2::initAdventureStageParam(gfArchive* archive) {
     fn_27_22405C(this, m_advStageParam);
 }
 
-// HYPOTHESIS: unnamed function: adKeepManager's item record.
-struct stAdventure2KeepItemEntry {
-    int m_kind;
-    int m_variation;
-    u8 m_count;
-    bool m_keep;
-};
-extern "C" void fn_8015A434(void* keepManager, stAdventure2KeepItemEntry* entry);
+void stAdventure2::initForGameMode() {
+    gmGlobalModeMelee* modeMelee = g_GameGlobal->m_modeMelee;
+    switch (m_advData->m_mode) {
+        case 0:
+            srReportLessRelease("Set game mode Nomal.\n");
+            g_ftManager->setParamPattern(1);
+            g_ftManager->unk6f_80 = true;
+            g_ftManager->setPokemonStaminaSystem(false);
+            for (int i = 0; i < MAX_PLAYERS; i++) {
+                modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
+                // HYPOTHESIS: two step ids that keep the normal scale.
+                if (m_stepId == 0x5B010100 || m_stepId == 0x63000400) {
+                    modeMelee->m_playersInitData[i].m_visibilityScale = 1.0f;
+                }
+            }
+            break;
+        case 1:
+            srReportLessRelease("Set game mode VS Zako.\n");
+            g_ftManager->setParamPattern(0);
+            g_ftManager->unk6f_80 = true;
+            g_ftManager->setPokemonStaminaSystem(false);
+            for (int i = 0; i < MAX_PLAYERS; i++) {
+                modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
+            }
+            break;
+        case 2:
+            srReportLessRelease("Set game mode VS Boss.\n");
+            g_ftManager->setParamPattern(0);
+            g_ftManager->setPokemonStaminaSystem(false);
+            aiMgr::setAdventureMd(0);
+            if (m_stepId == 0x5A000100 || m_stepId == 0x5A010100 || m_stepId == 0x5A020100) {
+                g_ftManager->unk6f_80 = false;
+                for (int i = 0; i < MAX_PLAYERS; i++) {
+                    modeMelee->m_playersInitData[i].m_visibilityScale = 1.0f;
+                }
+            } else {
+                g_ftManager->unk6f_80 = true;
+                for (int i = 0; i < MAX_PLAYERS; i++) {
+                    modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
+                }
+            }
+            break;
+        case 3:
+            srReportLessRelease("Set game mode VS Fighter.\n");
+            m_advData->unk607_20 = true;
+            m_advData->unk607_10 = true;
+            g_ftManager->setParamPattern(0);
+            g_ftManager->unk6f_80 = false;
+            g_ftManager->setPokemonStaminaSystem(true);
+            aiMgr::setAdventureMd(0);
+            for (int i = 0; i < MAX_PLAYERS; i++) {
+                modeMelee->m_playersInitData[i].m_visibilityScale = 1.0f;
+            }
+            break;
+        case 4:
+            srReportLessRelease("Set game mode Save Point.\n");
+            for (int i = 0; i < MAX_PLAYERS; i++) {
+                modeMelee->m_playersInitData[i].m_visibilityScale = 1.2f;
+            }
+            break;
+    }
+}
+
+void stAdventure2::initStagePositionData() {
+    int index;
+    if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
+        index = 1;
+    } else {
+        index = 100;
+    }
+    void* data = m_fileData->getData(Data_Type_Model, index, 0xFFFE);
+    if (data != NULL) {
+        nw4r::g3d::ResFile resFile(data);
+        createStagePositions(&resFile);
+    } else {
+        createStagePositions();
+    }
+    lbl_805A0360->m_flags.m_useClipRange = false;
+    switch (m_advData->m_mode) {
+        case 0:
+        case 4:
+            m_stagePositions->initAdv(true);
+            m_stagePositions->m_centerPos = m_rebirthPos;
+            lbl_805A0360->m_flags.m_useClipRange = true;
+            break;
+        case 1:
+        case 2:
+        case 3:
+            m_flag550_0 = false;
+            break;
+    }
+    updateStagePositions();
+}
+
+void stAdventure2::initCameraParam() {
+    cmAIController* aiController = dynamic_cast<cmAIController*>(CameraController::getInstance()->m_currentController);
+    cmAdventureController* advController =
+        static_cast<cmAdventureController*>(CameraController::getInstance()->m_adventureController);
+    advController->unk9_mode = 0;
+    advController->unk144 = true;
+    advController->initialize();
+    advController->_1C = 0.0f;
+    float param[32];
+    fn_27_222C9C(this, param);
+    CameraParam* cameraParam = new (Heaps::StageInstance) CameraParam;
+    cameraParam->setParam(param);
+    unk7C = true;
+    m_cameraParam2 = cameraParam;
+    m_cameraParam1 = cameraParam;
+    setPauseCameraParam();
+    if (m_advStageParam == NULL) {
+        srReportLessRelease("#### Not found Adventure stage parameters.\n");
+    } else {
+        m_cameraParam1->m_verticalRotationFactor = m_advStageParam->m_verticalRotationFactor;
+        m_cameraParam1->m_horizontalRotationFactor = m_advStageParam->m_horizontalRotationFactor;
+        m_cameraParam1->m_minZ = m_advStageParam->m_minZ;
+        m_cameraParam1->m_maxZ = m_advStageParam->m_maxZ;
+        m_cameraParam1->m_48 = 0.017453292f * m_advStageParam->m_cameraAngle48;
+        m_cameraParam1->m_fighterBubbleBufferMultiplier = 0.017453292f * m_advStageParam->m_cameraAngle2C;
+    }
+    switch (m_advData->m_mode) {
+        case 0:
+        case 4:
+            applyAdvCameraParam(this);
+            break;
+        case 2:
+            if (aiController != NULL) {
+                aiController->unk94_40 = true;
+            }
+            break;
+        case 1:
+        case 3:
+            if (aiController != NULL) {
+                aiController->unk94_40 = false;
+            }
+            break;
+    }
+    if (advController->unk9_mode == 0 && CameraController::getInstance()->m_currentControllerKind == CameraController::Adventure) {
+        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+        cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+        if (ctrl != NULL) {
+            Vec3f startPos;
+            getFighterStartPos(&startPos, 0);
+            if (m_advData->m_mode == 0) {
+                Vec2f pos(startPos.m_x, startPos.m_y);
+                // HYPOTHESIS: the first player's m_0x9 is its signed start facing.
+                fn_800A58C0(ctrl, &pos, 1, static_cast<s8>(melee->m_playersInitData[0].m_0x9));
+            } else {
+                Vec2f pos(startPos.m_x, startPos.m_y);
+                fn_800A58C0(ctrl, &pos, 0, 0.0f);
+            }
+            if (m_advData->m_mode == 0 || m_advData->m_mode == 4) {
+                m_rebirthPos.m_x = startPos.m_x;
+                m_rebirthPos.m_y = startPos.m_y;
+                m_rebirthPos.m_z = startPos.m_z;
+            }
+        }
+    }
+}
+
+void stAdventure2::unResistCameraSubjectOnPositionCenter() {
+    m_cameraSubject.unRegist();
+}
+
+Rect2D* stAdventure2::getAIRange() {
+    static Rect2D s_aiRange;
+    s_aiRange = m_deadRange;
+    float h = s_aiRange.m_up - s_aiRange.m_down;
+    s_aiRange.m_up += h;
+    s_aiRange.m_down -= h;
+    return &s_aiRange;
+}
+
+float stAdventure2::getFighterDeadEffectSizeRate() {
+    if (!isCameraLocked()) {
+        Vec3f target;
+        target = gfCameraManager::getManager()->getCamera(0)->m_targetPos;
+        return (CameraController::getInstance()->unk15C - target.m_x) / 200.0f;
+    }
+    return m_fighterDeadEffectSizeRate;
+}
+
+float stAdventure2::getEnemyDeadEffectSizeRate() {
+    if (!isCameraLocked()) {
+        Vec3f target;
+        target = gfCameraManager::getManager()->getCamera(0)->m_targetPos;
+        return (CameraController::getInstance()->unk15C - target.m_x) / 250.0f;
+    }
+    return m_enemyDeadEffectSizeRate;
+}
+
+bool stAdventure2::isCameraLocked() {
+    if (CameraController::getInstance() == NULL) {
+        return false;
+    }
+    if (CameraController::getInstance()->m_currentControllerKind == CameraController::Adventure ||
+        CameraController::getInstance()->m_currentControllerKind == CameraController::AdventureFree ||
+        CameraController::getInstance()->m_currentControllerKind == CameraController::FighterTarget) {
+        return false;
+    }
+    return true;
+}
+
+bool stAdventure2::isBossBattleMode() {
+    return g_GameGlobal->m_advData->m_flags.m_unk0 != 0;
+}
+
+bool stAdventure2::isSimpleBossBattleMode() {
+    return g_GameGlobal->m_advData->m_flags.m_unk1 != 0;
+}
+
+void stAdventure2::setPauseCameraParam() {
+    if (m_advStageParam == NULL) {
+        return;
+    }
+    gfCamera* camera = gfCameraManager::getManager()->m_cameras;
+    Vec3f center(camera->m_targetPos.m_x, camera->m_targetPos.m_y, camera->m_targetPos.m_z);
+    cmStageParamPaused param;
+    param.m_angle = m_advStageParam->m_pausedAngle;
+    param.m_zoomIn = m_advStageParam->m_pausedZoomIn;
+    param.m_zoomDefault = m_advStageParam->m_pausedZoomDefault;
+    param.m_zoomOUt = m_advStageParam->m_pausedZoomOut;
+    param.m_centerPos = center;
+    if (isBossBattleMode() || isSimpleBossBattleMode()) {
+        param.m_rotYMin = m_advStageParam->m_pausedRotYMin;
+        param.m_rotYMax = m_advStageParam->m_pausedRotYMax;
+        param.m_rotXMin = m_advStageParam->m_pausedRotXMin;
+        param.m_rotXMax = m_advStageParam->m_pausedRotXMax;
+        param.m_offsetRange.m_0 = -70.0f;
+        param.m_offsetRange.m_4 = 70.0f;
+        param.m_offsetRange.m_8 = 30.0f;
+        param.m_offsetRange.m_12 = 0.0f;
+        param.m_60[0] = m_advStageParam->m_paused60[0];
+        param.m_60[1] = m_advStageParam->m_paused60[1];
+        param.m_60[2] = m_advStageParam->m_paused60[2];
+        param.m_60[3] = m_advStageParam->m_paused60[3];
+    } else {
+        param.m_rotYMin = 0.0f;
+        param.m_rotYMax = 0.0f;
+        param.m_rotXMin = 0.0f;
+        param.m_rotXMax = 0.0f;
+        param.m_offsetRange.m_0 = -m_advStageParam->m_pausedRotXMax;
+        param.m_offsetRange.m_4 = m_advStageParam->m_pausedRotXMin;
+        param.m_offsetRange.m_8 = m_advStageParam->m_pausedRotYMin;
+        param.m_offsetRange.m_12 = -m_advStageParam->m_pausedRotYMax;
+        param.m_60[0] = m_advStageParam->m_paused60[0];
+        param.m_60[1] = m_advStageParam->m_paused60[1];
+        param.m_60[2] = m_advStageParam->m_paused60[2];
+        param.m_60[3] = m_advStageParam->m_paused60[3];
+    }
+    if (CameraController::getInstance() != NULL) {
+        fn_8009D158(CameraController::getInstance(), &param);
+    }
+    applyAdvCameraParam(this);
+}
+
+void stAdventure2::initAdventureDropItemParameterCommon(gfArchive* archive) {
+    void* data = archive->getData(Data_Type_Misc, 6, 0xFFFE);
+    if (data != NULL && m_versusDropItemContainer == NULL) {
+        m_versusDropItemContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
+        for (u32 i = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
+            stVersusDropItemParamCommon* param = ((stVersusDropItemParamCommon*)(m_versusDropItemContainer->getData(i)));
+            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
+                m_versusDropItemCount++;
+            }
+        }
+        m_versusDropItems = new (Heaps::StageInstance) stVersusDropItemParamCommon*[m_versusDropItemCount];
+        for (u32 i = 0, count = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
+            stVersusDropItemParamCommon* param = ((stVersusDropItemParamCommon*)(m_versusDropItemContainer->getData(i)));
+            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
+                m_versusDropItems[count++] = param;
+            }
+        }
+    }
+}
+
+void stAdventure2::applyAdventureJumpTable(void* data, int size) {
+    gfArchive* archive = new (Heaps::StageInstance) gfArchive();
+    archive->setFileImage(data, size, Heaps::StageResource);
+    m_jumpTable = NULL;
+    m_jumpTableCount = 0;
+    u32* table = static_cast<u32*>(archive->getData(Data_Type_Misc, static_cast<u32>(m_advData->m_itemGenKind) >> 24, 0xFFFE));
+    if (table != NULL && table[0] == lbl_40_bss_148) {
+        u32 offset = table[4];
+        u32 count = table[1];
+        m_jumpTable = ((u8*)(table)) + offset;
+        m_jumpTableCount = count;
+    }
+    if (archive != NULL) {
+        delete archive;
+    }
+}
+
+int stAdventure2::getNowStepBgmID() {
+    return getBgmID(m_advData->m_itemGenKind);
+}
+
+int stAdventure2::getBgmID(u32 step) {
+    if (m_bgmTable != NULL) {
+        for (u32 i = 0; i < m_bgmCount; i++) {
+            if (step == m_bgmTable[i].m_stepId) {
+                return m_bgmTable[i].m_bgmId;
+            }
+        }
+    }
+    return -1;
+}
+
+float stAdventure2::getBgmVolume() {
+    if (m_bgmTable != NULL) {
+        for (u32 i = 0; i < m_bgmCount; i++) {
+            if (static_cast<u32>(m_advData->m_itemGenKind) == m_bgmTable[i].m_stepId) {
+                return 0.01f * m_bgmTable[i].m_volume;
+            }
+        }
+    }
+    return 1.0f;
+}
+
+float stAdventure2::getBgmPlayOffsetFrame() {
+    if (m_bgmTable != NULL) {
+        for (u32 i = 0; i < m_bgmCount; i++) {
+            if (static_cast<u32>(m_advData->m_itemGenKind) == m_bgmTable[i].m_stepId) {
+                return m_bgmTable[i].m_playOffsetFrame;
+            }
+        }
+    }
+    return 0.0f;
+}
+
+bool stAdventure2::isNextStepBgmEqualNowStepBgmFromFlag() {
+    return m_flag550_6;
+}
+
+stDestroyBossParamCommon stAdventure2::getDestroyBossParamCommon(u32 index) {
+    stDestroyBossParamCommon defaultParam(60, 60, 5.0f, 180, 240, 120);
+    stDestroyBossParamCommon* param = ((stDestroyBossParamCommon*)(m_destroyBossParamContainer->getData(index)));
+    return param != NULL ? *param : defaultParam;
+}
+
+stVersusDropItemParamCommon stAdventure2::getVersusDropItemParamCommon() {
+    stVersusDropItemParamCommon defaultParam;
+    if (m_versusDropItems == NULL) {
+        return defaultParam;
+    }
+    if (m_advStageParam == NULL) {
+        return defaultParam;
+    }
+    u8 group = m_advStageParam->m_versusDropItemGroup[GmGetAdventureGameLevel()];
+    for (u32 i = 0; i < m_versusDropItemCount; i++) {
+        if (group == m_versusDropItems[i]->unk0) {
+            stVersusDropItemParamCommon param;
+            param = *m_versusDropItems[i];
+            // HYPOTHESIS: unk1 marks the default parameters (the constructor sets it), so a found record clears it.
+            param.unk1 = 0;
+            return param;
+        }
+    }
+    return defaultParam;
+}
+
+void stAdventure2::notifyTimmingGameStart() {
+    stAdventureInfoEmCorps* corps = stAdventureInfoMediation::getInstance()->getEmCorps();
+    corps->init();
+    u32 observerNum = ((stTriggerMngObserverView*)(m_triggerMng))->m_observerNum;
+    u32 popCount = 0;
+    for (u32 i = 0; i < observerNum; i++) {
+        popCount += m_triggerMng->getEntryEnemyCountForEmGen(i, GmGetAdventureGameLevel());
+    }
+    if (m_advData != NULL && m_advData->m_mode == 1) {
+        corps->setEmPopCount(static_cast<u8>(popCount));
+    }
+    if (static_cast<u8>(popCount) == 0 && m_advData != NULL) {
+        if (m_advData->m_mode != 1 && m_advData->m_mode != 2 && m_advData->m_mode != 3) {
+            g_ftManager->unk6c_80 = false;
+        }
+    }
+}
 
 void stAdventure2::stAdventureEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId) {
     // HYPOTHESIS: the trigger record is filled in by the grounds; only its keep kind byte is read here.
@@ -2949,7 +2910,7 @@ void stAdventure2::stAdventureEventGetItem(int entryId, itKind kind, int itVaria
     triggerData.m_keepKind = stTriggerData::Keep_None;
     u32 groundNum = getGroundNum();
     for (u32 i = 0; i < groundNum; i++) {
-        getGround(i)->adventureEventGetItem(genParamId, reinterpret_cast<stTriggerData*>(&triggerData));
+        getGround(i)->adventureEventGetItem(genParamId, ((stTriggerData*)(&triggerData)));
     }
     g_stTriggerMng->advEventGetItem(genParamId, &triggerData);
     if (kind == 0x17 || kind == 0x33 || kind == 0xB || kind == 0x46) {
@@ -2965,49 +2926,264 @@ void stAdventure2::stAdventureEventGetItem(int entryId, itKind kind, int itVaria
     }
 }
 
-
-// HYPOTHESIS: stTriggerMng keeps a table of observers at 0x4C with its count at 0x50; getEntryEnemyCountForEmGen
-// returns how many enemies observer [index] pops at the given level.
-struct stTriggerMngObserverView {
-    u8 _0[0x4C];
-    void** m_observers;
-    u32 m_observerNum;
-};
-
-void stAdventure2::notifyTimmingGameStart() {
-    stAdventureInfoEmCorps* corps = stAdventureInfoMediation::getInstance()->getEmCorps();
-    corps->init();
-    u32 observerNum = reinterpret_cast<stTriggerMngObserverView*>(m_triggerMng)->m_observerNum;
-    u32 popCount = 0;
-    for (u32 i = 0; i < observerNum; i++) {
-        popCount += m_triggerMng->getEntryEnemyCountForEmGen(i, GmGetAdventureGameLevel());
+void stAdventure2::notifyScrollLockStart() {
+    if (m_versusItemDrop != NULL && m_versusItemDrop->isReady()) {
+        m_versusItemDrop->start();
     }
-    if (m_advData != NULL && m_advData->m_mode == 1) {
-        corps->setEmPopCount(static_cast<u8>(popCount));
+}
+
+void stAdventure2::notifyScrollLockEnd() {
+    if (m_versusItemDrop != NULL && m_versusItemDrop->isStarted()) {
+        m_versusItemDrop->end();
     }
-    if (static_cast<u8>(popCount) == 0 && m_advData != NULL) {
-        if (m_advData->m_mode != 1 && m_advData->m_mode != 2 && m_advData->m_mode != 3) {
-            g_ftManager->unk6c_80 = false;
+}
+
+void stAdventure2::updateStagePositions() {
+    Stage::updateStagePositions();
+    switch (m_unk52C) {
+    case 0:
+    case 1:
+        break;
+    case 2:
+        Stage::getFighterReStartPos(&m_unk56C, 0);
+        break;
+    }
+}
+
+void stAdventure2::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, int variantID) {
+    *brres = NULL;
+    *param = NULL;
+    struct ItemPacTable {
+        int resId;
+        int itemKind;
+    };
+    ItemPacTable brresTable[6] = {
+        { 11, 80 },
+        { 12, 71 },
+        { 13, 81 },
+        { 13, 82 },
+        { 14, 72 },
+        { 15, 73 },
+    };
+    ItemPacTable paramTable[7] = {
+        { 16, 80 },
+        { 17, 71 },
+        { 18, 81 },
+        { 19, 82 },
+        { 20, 72 },
+        { 21, 73 },
+        { 22, 70 },
+    };
+    int brresResId = -1;
+    for (int i = 0; i < 6; i++) {
+        if (itemID == brresTable[i].itemKind) {
+            brresResId = brresTable[i].resId;
+            break;
+        }
+    }
+    if (brresResId == -1 && itemID != 70) {
+        OSReport("\x8c\x9f\x8d\xf5\x91\xce\x8f\xdb\x83\x41\x83\x43\x83\x65\x83\x80\x8e\xed\x95\xca = [%d] \n", itemID);
+    }
+    int paramResId = -1;
+    for (int i = 0; i < 7; i++) {
+        if (itemID == paramTable[i].itemKind) {
+            paramResId = paramTable[i].resId;
+            break;
+        }
+    }
+    if (paramResId == -1) {
+        OSReport("\x8c\x9f\x8d\xf5\x91\xce\x8f\xdb\x83\x41\x83\x43\x83\x65\x83\x80\x8e\xed\x95\xca = [%d] \n", itemID);
+    }
+    gfArchive* brresArc;
+    if (itemID == 70) {
+        brresArc = m_figureArchives[variantID];
+    } else {
+        if (m_itemPacArchives[brresResId - 11] != NULL) {
+            brresArc = m_itemPacArchives[brresResId - 11];
+        } else {
+            int size;
+            void* data = m_commonFileData->getData(Data_Type_Misc, brresResId, &size, 0xFFFE);
+            brresArc = new (Heaps::StageInstance) gfArchive();
+            brresArc->setFileImage(data, size, Heaps::StageResource);
+            m_itemPacArchives[brresResId - 11] = brresArc;
+        }
+    }
+    gfArchive* paramArc;
+    if (m_itemPacArchives[paramResId - 11] != NULL) {
+        paramArc = m_itemPacArchives[paramResId - 11];
+    } else {
+        int size;
+        void* data = m_commonFileData->getData(Data_Type_Misc, paramResId, &size, 0xFFFE);
+        paramArc = new (Heaps::StageInstance) gfArchive();
+        paramArc->setFileImage(data, size, Heaps::StageResource);
+        m_itemPacArchives[paramResId - 11] = paramArc;
+    }
+    *brres = brresArc;
+    *param = paramArc;
+}
+
+void stAdventure2::getItemPacEnemyFigure(gfArchive** archive) {
+    if (m_itemPacArchives[12] == NULL) {
+        int size;
+        void* data = m_commonFileData->getData(Data_Type_Misc, 23, &size, 0xFFFE);
+        *archive = new (Heaps::StageInstance) gfArchive();
+        (*archive)->setFileImage(data, size, Heaps::StageResource);
+        m_itemPacArchives[12] = *archive;
+    } else {
+        *archive = m_itemPacArchives[12];
+    }
+}
+
+void stAdventure2::getItemGenPac(gfArchive** archive) {
+    *archive = &m_itemSheetArchive;
+}
+
+void stAdventure2::getEnemyPac(gfArchive** brres, gfArchive** param, gfArchive** enmCommon, gfArchive** primFaceBrres, EnemyKind enemyKind) {
+    *brres = NULL;
+    *param = NULL;
+    *enmCommon = NULL;
+    *primFaceBrres = NULL;
+    int baseIdx = enemyKind * 2;
+    int brresIdx = baseIdx + 1;
+    gfArchive* brresArc = m_enemyArchives[brresIdx];
+    if (brresArc == NULL) {
+        int size;
+        void* data;
+        if (isCommonEnemyPac(enemyKind)) {
+            data = m_commonFileData->getData(Data_Type_Misc, brresIdx, &size, 0xFFFE);
+        } else {
+            data = m_secondaryFileData->getData(Data_Type_Misc, brresIdx, &size, 0xFFFE);
+        }
+        brresArc = new (Heaps::StageInstance) gfArchive();
+        brresArc->setFileImage(data, size, Heaps::StageResource);
+        m_enemyArchives[brresIdx] = brresArc;
+    }
+    gfArchive* paramArc = m_enemyArchives[baseIdx];
+    if (paramArc == NULL) {
+        int size;
+        void* data;
+        if (isCommonEnemyPac(enemyKind)) {
+            data = m_commonFileData->getData(Data_Type_Misc, baseIdx, &size, 0xFFFE);
+        } else {
+            data = m_secondaryFileData->getData(Data_Type_Misc, baseIdx, &size, 0xFFFE);
+        }
+        paramArc = new (Heaps::StageInstance) gfArchive();
+        paramArc->setFileImage(data, size, Heaps::StageResource);
+        m_enemyArchives[baseIdx] = paramArc;
+    }
+    if (m_enmCommonArchive == NULL) {
+        int size;
+        void* data = m_commonFileData->getData(Data_Type_Misc, 300, &size, 0xFFFE);
+        m_enmCommonArchive = new (Heaps::StageInstance) gfArchive();
+        m_enmCommonArchive->setFileImage(data, size, Heaps::StageResource);
+    }
+    *enmCommon = m_enmCommonArchive;
+    if (isCommonEnemyPac(enemyKind)) {
+        int faceId = (m_advData->unk618 + 19) % 20 + 200;
+        if (m_primFaceArchive == NULL) {
+            int size;
+            void* data = m_commonFileData->getData(Data_Type_Misc, faceId, &size, 0xFFFE);
+            m_primFaceArchive = new (Heaps::StageInstance) gfArchive();
+            m_primFaceArchive->setFileImage(data, size, Heaps::StageResource);
+        }
+        *primFaceBrres = m_primFaceArchive;
+    }
+    *brres = brresArc;
+    *param = paramArc;
+}
+
+void stAdventure2::getAdvRadarData(gfArchive** out1, gfArchive** out2) {
+    *out1 = NULL;
+    *out2 = NULL;
+    int size1;
+    *out1 = static_cast<gfArchive*>(m_commonFileData->getData(Data_Type_Misc, 7, &size1, 0xFFFE));
+    int size2;
+    *out2 = static_cast<gfArchive*>(m_commonFileData->getData(Data_Type_Model, 0, &size2, 0xFFFE));
+}
+
+void stAdventure2::setStageOutEffectInit(int flag) {
+    g_GameGlobal->m_advData->m_flags.m_unk5 = 1;
+    if (static_cast<u32>(flag) == 1) {
+        g_ftManager->m_isHomerun = true;
+    }
+    g_ftManager->unk6c_80 = false;
+    if (g_IfAdvMngr != NULL) {
+        for (int i = 0; i < 4; i++) {
+            if (g_IfAdvMngr->m_players[i] != NULL) {
+                fn_800E5174(g_IfAdvMngr->m_players[i], 0);
+            }
+        }
+    }
+    if (g_IfMngr != NULL) {
+        for (int i = 0; i < 4; i++) {
+            if (g_IfMngr->m_ifPlayers[i] != NULL) {
+                fn_800E5174(g_IfMngr->m_ifPlayers[g_IfMngr->unk68[i]], 0);
+            }
+        }
+    }
+    Stage::setStageOutEffectInit(1);
+}
+
+void stAdventure2::setStageInEffectInit() {
+    g_GameGlobal->m_advData->m_flags.m_unk5 = 0;
+    g_ftManager->m_isHomerun = false;
+    g_ftManager->unk6c_80 = true;
+    Stage::setStageInEffectInit();
+}
+
+bool stAdventure2::initializeFighterAttackRatio(int playerNo, float ratio) {
+    gmGlobalModeMelee* melee = g_GameGlobal->getGlobalVsMeleeCondition();
+    int entryId = g_ftManager->getEntryId(playerNo);
+    bool ret = false;
+    if (g_ftManager->isValidEntryId(entryId) == true) {
+        gmPlayerInitData* player = &melee->m_playersInitData[playerNo];
+        ftOwner* owner = g_ftManager->getOwner(entryId);
+        if (0.0f != player->m_attackRatio) {
+            owner->getAttackRatio(player->m_attackRatio * ratio);
+        } else {
+            owner->getAttackRatio(ratio);
+        }
+        ret = true;
+    }
+    return ret;
+}
+
+void stAdventure2::startFighterEvent() {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    if (m_advData->unk606_7) {
+        return;
+    }
+    if (!(melee->m_playersInitData[1].m_state == 3 || melee->m_playersInitData[1].m_state == 0)) {
+        return;
+    }
+    if (!isBossBattleMode() && !isSimpleBossBattleMode()) {
+        GameGlobal* global = g_GameGlobal;
+        gmAdvData* adv = global->m_advData;
+        gmAdvData::CharList list = adv->m_charList;
+        list.m_index = list.m_index >= list.m_num ? 0 : list.m_index;
+        if (adv->unk606_7) {
+            if (getCharKindSlot(list.m_kinds[list.m_index]) == 0x23) {
+                u8 next = list.m_index + 1;
+                list.m_index = next >= list.m_num ? 0 : next;
+            }
+        }
+        u8 kind = list.m_kinds[list.m_index++];
+        gmPlayerInitData& player = global->m_modeMelee->m_playersInitData[1];
+        if (player.m_characterKind != kind || player.m_state != 0) {
+            player.m_characterKind = kind;
+            player.m_state = 0;
         }
     }
 }
 
-void stAdventure2::initAdventureDropItemParameterCommon(gfArchive* archive) {
-    void* data = archive->getData(Data_Type_Misc, 6, 0xFFFE);
-    if (data != NULL && m_versusDropItemContainer == NULL) {
-        m_versusDropItemContainer = stDataMultiContainer::create(static_cast<stDataContainerData*>(data), Heaps::StageInstance);
-        for (u32 i = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
-            stVersusDropItemParamCommon* param = reinterpret_cast<stVersusDropItemParamCommon*>(m_versusDropItemContainer->getData(i));
-            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
-                m_versusDropItemCount++;
-            }
-        }
-        m_versusDropItems = new (Heaps::StageInstance) stVersusDropItemParamCommon*[m_versusDropItemCount];
-        for (u32 i = 0, count = 0; i < m_versusDropItemContainer->getDataNum(); i++) {
-            stVersusDropItemParamCommon* param = reinterpret_cast<stVersusDropItemParamCommon*>(m_versusDropItemContainer->getData(i));
-            if (param->unk0 != 0 && param->unk0 <= 0x1F && param->unk2 != 0 && param->unk4 != 0) {
-                m_versusDropItems[count++] = param;
-            }
-        }
-    }
+void stAdventure2::renderOpa() {
+    gfTask::renderOpa();
+}
+
+bool stAdventure2::isBamperVector() {
+    return true;
+}
+
+bool stAdventure2::isAdventureStage() {
+    return true;
 }

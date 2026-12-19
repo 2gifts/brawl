@@ -96,6 +96,8 @@ class itKineticModuleImpl : public soKineticModuleImpl, public soStatusEventObse
 #endif
 
 public:
+    // HYPOTHESIS: placeholder member (no map name); it stores five vectors into the AI move energy at 0x130.
+    void fn_27_2B986C(Vec3f* a, Vec3f* b, Vec3f* c, Vec3f* d, Vec3f* e, soModuleAccesser* moduleAccesser);
     // HYPOTHESIS: name and parameters from itValueAccesser::getVariableFloatCore (Var_Float 1024), which reads the slope angle under the item.
     float getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute);
     using soKineticModuleImpl::addSpeed;

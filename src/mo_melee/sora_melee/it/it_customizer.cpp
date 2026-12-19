@@ -1,5 +1,7 @@
 // The unit also instantiates the soArrayList<itFigureArchive*, 64> size/capacity members (weak copies).
 #define SO_JOSTLE_MODULE_SET_PRIORITY_ARG // the Resetti hook passes the priority
+#define MT_VEC3F_MUL_INLINE // MATCH-ONLY: the Curry Shot hook scales its vectors with the paired-single helper
+#define MT_VEC3F_SCALE_FRESH_REGS // MATCH-ONLY: each load and product gets its own register
 #define SO_ARRAY_LIST_EXTERNAL_INDEX_MEMBERS
 #define SO_ARRAY_LIST_EXTERNAL_isFull
 #define SO_ARRAY_LIST_EXTERNAL_shiftFreeArrayIndex
@@ -1067,6 +1069,26 @@ void itCurryShotCustomizer::onReset(BaseItem* item) {
     reinterpret_cast<u8*>(&kinetic)[0x305] = 2;
 }
 
+// The thrown curry is scaled by a random factor of its param range, then its speed direction is handed to the
+// kinetic module (0 on every other axis) and the speed is cleared.
+// TODO: clean up - MATCH-ONLY: the zero and minus-one literals are read through the unit's pool labels (46DC: 0, 46D8: -1).
+void itCurryShotCustomizer::onThrowAttack(BaseItem* item, float, float*, Vec3f* speed, Vec3f*, float*, bool*) {
+    float speedMin = item->getParamFloat(0x12F2);
+    float speedMax = item->getParamFloat(0x12F3);
+    float scale = speedMin + (speedMax - speedMin) * randf();
+    Vec3fScale(speed, speed, scale);
+    itKineticModuleImpl& kinetic = dynamic_cast<itKineticModuleImpl&>(item->m_moduleAccesser->getKineticModule());
+    Vec3f dir(static_cast<float>(fabs(speed->m_x)), static_cast<float>(fabs(speed->m_y)), lbl_27_rodata_46DC[0]);
+    dir.normalize();
+    Vec3fScale(&dir, &dir, item->getParamFloat(0x12F4));
+    Vec3f zero(lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0], lbl_27_rodata_46DC[0]);
+    Vec3f minusOne(lbl_27_rodata_46D8, lbl_27_rodata_46D8, lbl_27_rodata_46D8);
+    kinetic.fn_27_2B986C(speed, &minusOne, &zero, &zero, &dir, item->m_moduleAccesser);
+    speed->m_z = lbl_27_rodata_46DC[0];
+    speed->m_y = lbl_27_rodata_46DC[0];
+    speed->m_x = lbl_27_rodata_46DC[0];
+}
+
 void itMoneyCustomizer::onReset(BaseItem* item) {
     item->m_moduleAccesser->getCollisionSearchModule().setCheckInterval(6);
     if (item->m_kind == 0xf) {
@@ -1333,6 +1355,38 @@ void itFigureCustomizer::onDestruct(BaseItem* item) {
     if (itWork(item).isFlag(0x12000003)) {
         manager->unloadFigureTex(id, true);
     }
+}
+
+// The trophy texture is preloaded once the archive list has room; while its float work 0x11000002 is positive the
+// trophy node is moved and scaled by the works.
+// TODO: clean up - MATCH-ONLY: the literals are read through the unit's pool label (46C8 + 0: 1, + 0x14: 0, + 0x60: node z).
+bool itFigureCustomizer::onProcessFixPosition(BaseItem* item) {
+    itFigureManager* manager = itManager::getInstance()->m_figureManager;
+    soWorkManageModule* work = &itWork(item);
+    const float* pool = lbl_27_rodata_46C8;
+    if (!work->isFlag(0x12000003)) {
+        bool full = false;
+        int capacity = manager->m_archives.capacity();
+        if (manager->m_archives.size() >= capacity || manager->m_archives.size() >= manager->m_preloadMax) {
+            full = true;
+        }
+        if (!full) {
+            if (manager->preloadFigureTex(itGetFigureId(item), true)) {
+                work->onFlag(0x12000003);
+            }
+        }
+    }
+    if (work->getFloat(0x11000002) > pool[0x14 / 4]) {
+        float y = work->getFloat(0x11000001);
+        Vec3f translate(work->getFloat(0x11000000), y, pool[0x60 / 4]);
+        float scaleY = work->getFloat(0x11000003);
+        Vec3f scale(work->getFloat(0x11000002), scaleY, pool[0]);
+        soModelModule* model = &item->m_moduleAccesser->getModelModule();
+        model->setNodeTranslate(2, &translate);
+        model->setNodeScale(2, &scale);
+        item->updateNodeSRT();
+    }
+    return true;
 }
 
 // A box held by someone else is unlinked from its previous holder.
@@ -1606,6 +1660,45 @@ bool itKatanaAnaCustomizer::onSearchTarget(BaseItem* item, int* taskId, Vec3f po
         }
     }
     return false;
+}
+
+// Action 0 spawns a shock wave item (0x1E) at the hammer head that is thrown along the head's travel; actions 1 and 2
+// switch the hammer motion while it is held.
+// TODO: clean up - MATCH-ONLY: the literals are read through the unit's pool label (46C8 + 0: 1, + 0x10: -1, + 0x14: 0, + 0x34: head offset).
+void itHammerCustomizer::onAction(BaseItem* item, u32 action, float rate) {
+    const float* pool = lbl_27_rodata_46C8;
+    if (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() == 2) {
+        soWorkManageModule& work = itWork(item);
+        switch (action) {
+        case 0:
+            if (!work.isFlag(0x12000000)) {
+                work.onFlag(0x12000000);
+                item->m_moduleAccesser->getStatusModule().changeStatusRequest(2, item->m_moduleAccesser);
+                Vec3f offset(pool[0x14 / 4], pool[0x34 / 4], pool[0x14 / 4]);
+                Vec3f head = item->m_moduleAccesser->getModelModule().getNodeGlobalPosition(1, &offset, false, false);
+                Vec3f base = item->m_moduleAccesser->getModelModule().getNodeGlobalPosition(1, false);
+                float lr = item->m_moduleAccesser->getPostureModule().getLr();
+                BaseItem* wave = itManager::getInstance()->createItem(&item->getHavedParentSafePos(), &head, lr, static_cast<itKind>(0x1E), 0, item->m_taskId);
+                if (wave != NULL) {
+                    wave->setTeamOwnerTaskId(item);
+                    wave->updateOwnerScale(item);
+                    float power = pool[0];
+                    Vec3f dir = head - base;
+                    dir.m_z = pool[0x14 / 4];
+                    dir.normalize();
+                    float throwLr = dir.m_x >= pool[0x14 / 4] ? power : pool[0x10 / 4];
+                    wave->throwAttack(throwLr, &dir, power);
+                }
+            }
+            break;
+        case 1:
+            item->changeMotion(7, false);
+            break;
+        case 2:
+            item->changeMotion(1, false);
+            break;
+        }
+    }
 }
 
 // The last star plays the empty motion (other anim 8) frozen on its first frame.
@@ -2465,6 +2558,36 @@ struct itGokulinCatchLinkEventArgs : public soLinkEventArgs {
 
 // Link event 8 (asked to catch) grabs the sender unless the bomb already holds someone; events 9 and 0x3D (let go)
 // set flag 0x12000002 and drop to status 0xB while it holds someone.
+// While the Gokulin is in status 0xA, shaking the controller (clatter time) switches it between its two motions.
+// TODO: clean up - MATCH-ONLY: the literals are read through the unit's pool label (46C8 + 0: 1, + 0x14: 0, + 0x8C: shake threshold).
+bool itGokulinCustomizer::onProcessFixPosition(BaseItem* item) {
+    const float* pool = lbl_27_rodata_46C8;
+    if (soSlow::getInstance()->isAdjust() == false) {
+        return true;
+    }
+    if (item->getEmbeddedModuleAccesser().getStatusModule().getStatusKind() != 0xA) {
+        return true;
+    }
+    float clatter = item->m_moduleAccesser->getControllerModule().getClatterTime(0);
+    soWorkManageModule* work = &itWork(item);
+    float previous = work->getFloat(0x11000003);
+    if (pool[0x14 / 4] != previous && previous - clatter > pool[0x8C / 4]) {
+        if (!work->isFlag(0x12000003)) {
+            work->onFlag(0x12000003);
+            item->changeMotion(6, false);
+            item->m_moduleAccesser->getMotionModule().setRate(item->getParamFloat(0x2486));
+        }
+    } else if (work->isFlag(0x12000003)) {
+        if (item->m_moduleAccesser->getMotionModule().getKind() == 6 && item->m_moduleAccesser->getMotionModule().isLooped()) {
+            work->offFlag(0x12000003);
+            item->changeMotion(4, false);
+            item->m_moduleAccesser->getMotionModule().setRate(pool[0]);
+        }
+    }
+    work->setFloat(clatter, 0x11000003);
+    return true;
+}
+
 void itGokulinCustomizer::onNotifyEventLink(BaseItem* item, void* unk1, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4) {
     if (unk4 == 0) {
         itGokulinCatchLinkEventArgs* args = static_cast<itGokulinCatchLinkEventArgs*>(unk1);
