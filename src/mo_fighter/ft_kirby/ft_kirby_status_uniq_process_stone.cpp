@@ -120,25 +120,28 @@ void ftKirbyStatusUniqProcessStoneStart::initStatus(soModuleAccesser* moduleAcce
 
 // The transformation blinks between Kirby and the stone by the per-frame table of the common data (work int 0x20000003
 // counts the frames; flag 0x22000011 runs the table, 0x22000010 picks the air table).
+// Flag 0x22000011 = running this frame, 0x22000012 = last frame; stopping restarts the blink frame counter.
+static inline void updateStoneRunning(soModuleAccesser* moduleAccesser) {
+    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    bool wasRunning = work.isFlag(0x22000012);
+    bool running = work.isFlag(0x22000011);
+    if (wasRunning && wasRunning != running) {
+        work.setInt(0, 0x20000003);
+        if (moduleAccesser->getSituationModule().getKind() == 0) {
+            work.offFlag(0x22000010);
+        } else {
+            work.onFlag(0x22000010);
+        }
+    }
+    work.setFlag(running, 0x22000012);
+}
+
 void ftKirbyStatusUniqProcessStoneStart::execStatus(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getSituationModule().getKind() == 2) {
         ftKineticEnergyMotion& motion = dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
         motion.m_speedMul = 1.0f;
     }
-    {
-        soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-        bool wasRunning = work.isFlag(0x22000012);
-        bool running = work.isFlag(0x22000011);
-        if (wasRunning && wasRunning != running) {
-            work.setInt(0, 0x20000003);
-            if (moduleAccesser->getSituationModule().getKind() == 0) {
-                work.offFlag(0x22000010);
-            } else {
-                work.onFlag(0x22000010);
-            }
-        }
-        work.setFlag(running, 0x22000012);
-    }
+    updateStoneRunning(moduleAccesser);
     ftKirbyStoneData* data = static_cast<ftKirbyStoneData*>(g_ftCommonDataAccesser.getKirbyStoneData());
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
     if (work.isFlag(0x22000011)) {
@@ -152,10 +155,7 @@ void ftKirbyStatusUniqProcessStoneStart::execStatus(soModuleAccesser* moduleAcce
             num = data->m_visibleFrameNum;
         }
         int frame = work.getInt(0x20000003);
-        if (frame >= num) {
-            frame = num - 1;
-        }
-        set_visibility(moduleAccesser, frames[frame] != 0);
+        set_visibility(moduleAccesser, frames[frame >= num ? num - 1 : frame] != 0);
         work.incInt(0x20000003);
     }
 }
