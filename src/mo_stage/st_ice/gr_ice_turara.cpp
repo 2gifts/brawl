@@ -26,6 +26,15 @@
 #define ICE_TURARA_IS_MINE(state) \
     ((state == 8 && m_type == 0) || (state == 9 && m_type == 1) || (state == 10 && m_type == 2))
 
+grIceTurara* grIceTurara::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grIceTurara* ground = new (Heaps::StageInstance) grIceTurara(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grIceTurara::grIceTurara(const char* taskName) : grIce(taskName), m_snd() {
     m_mtxWork = NULL;
     m_posLimitWork = NULL;
@@ -55,15 +64,6 @@ grIceTurara::grIceTurara(const char* taskName) : grIce(taskName), m_snd() {
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     callback->m_nodeCallbackDatas[0].m_flags |= 2;
-}
-
-grIceTurara* grIceTurara::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grIceTurara* ground = new (Heaps::StageInstance) grIceTurara(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grIceTurara::~grIceTurara() {
@@ -173,6 +173,16 @@ void grIceTurara::updateActive(float deltaFrame) {
     }
 }
 
+// Scales the three angles in place (radians to degrees here); the original reads all three first and writes y first.
+static inline void scaleRot(Vec3f* rot, float scale) {
+    float x = rot->m_x;
+    float y = rot->m_y;
+    float z = rot->m_z;
+    rot->m_y = scale * y;
+    rot->m_x = scale * x;
+    rot->m_z = scale * z;
+}
+
 void grIceTurara::updateCallBack(float deltaFrame) {
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
@@ -206,9 +216,7 @@ void grIceTurara::updateCallBack(float deltaFrame) {
                     m_pos.m_y = y;
                     m_pos.m_z = z;
                     mtx->getRotate(&m_rot);
-                    m_rot.m_x *= 57.29578f;
-                    m_rot.m_y *= 57.29578f;
-                    m_rot.m_z *= 57.29578f;
+                    scaleRot(&m_rot, 57.29578f);
                     break;
                 }
                 }

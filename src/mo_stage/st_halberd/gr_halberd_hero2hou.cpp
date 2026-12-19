@@ -1,3 +1,6 @@
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: updateRot subtracts its angles with the fresh-register form
+#define MT_VEC3F_ADD_FRESH_REGS // BYTES: ... and adds the clamped step back with fresh registers,
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST // ... both left halves declared first
 #include <gr/gr_calc_world_callback.h>
 #include <memory.h>
 #include <nw4r/math/math_triangular.h>
@@ -94,28 +97,34 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     if (rate > 1.0f) {
                         rate = 1.0f;
                     }
-                    float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
-                    Vec3f diff(0.0f - m_rotStart.m_x, 0.0f - m_rotStart.m_y, 0.0f - m_rotStart.m_z);
+                    float sine = nw4r::math::SinIdx((u16)(int)(rate * 16384.0f));
+                    Vec3f diff(0.0f, 0.0f, 0.0f);
+                    diff = diff - m_rotStart;
                     m_rotGoal.m_z = 0.0f;
                     m_rotGoal.m_x = m_rotStart.m_x + diff.m_x * sine;
                     m_rotGoal.m_y = m_rotStart.m_y + diff.m_y * sine;
                 }
                 break;
             case 5: {
-                u8 phase = m_soundPhase;
-                if (phase == 1) {
-                    if (getMotionFrame(0) >= 40.0f) {
-                        m_snd.playSE(snd_se_stage_Halberd_Hero_Up_02, 0, 0, -1);
-                        m_soundPhase = 2;
-                    }
-                } else if (phase == 0) {
+                switch (m_soundPhase) {
+                case 0:
                     if (getMotionFrame(0) < m_lastFrame) {
                         m_snd.playSE(snd_se_stage_Halberd_Hero_Up_01, 0, 0, -1);
                         m_soundPhase = 1;
                     }
-                } else if (phase < 3 && getMotionFrame(0) >= 80.0f) {
-                    m_snd.playSE(snd_se_stage_Halberd_Hero_Down, 0, 0, -1);
-                    m_soundPhase = 0;
+                    break;
+                case 1:
+                    if (getMotionFrame(0) >= 40.0f) {
+                        m_snd.playSE(snd_se_stage_Halberd_Hero_Up_02, 0, 0, -1);
+                        m_soundPhase = 2;
+                    }
+                    break;
+                case 2:
+                    if (getMotionFrame(0) >= 80.0f) {
+                        m_snd.playSE(snd_se_stage_Halberd_Hero_Down, 0, 0, -1);
+                        m_soundPhase = 0;
+                    }
+                    break;
                 }
                 m_lastFrame = getMotionFrame(0);
                 if (m_timer == 0.0f && *m_stateWork == 0xD) {
@@ -124,22 +133,17 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     m_rotStart.m_x = m_rot.m_x;
                     m_rotStart.m_y = m_rot.m_y;
                     m_rotStart.m_z = m_rot.m_z;
-                    Matrix* shot = &m_mtxGimmickWork[9];
-                    Vec3f* target = m_posTgtWork;
-                    Vec3f diff(target->m_x - shot->m[0][3], target->m_y - shot->m[1][3], target->m_z - shot->m[2][3]);
-                    float length = 0.0f;
-                    bool zero = false;
-                    if (fabsf(diff.m_x) < 1e-5f && fabsf(diff.m_y) < 1e-5f && fabsf(diff.m_z) < 1e-5f) {
-                        zero = true;
-                    }
-                    if (!zero) {
-                        length = grHalberdLength(diff.m_z, diff.m_x, diff.m_y);
-                    }
-                    float height = shot->m[1][3] + length * 0.5f;
-                    Vec3f dir(target->m_x - shot->m[0][3], height - shot->m[1][3], target->m_z - shot->m[2][3]);
-                    dir.normalize();
-                    m_rotGoal.m_x = nw4r::math::Atan2FIdx(dir.m_z, dir.m_y) * 1.40625f - 90.0f;
-                    m_rotGoal.m_y = nw4r::math::Atan2FIdx(dir.m_x, dir.m_z) * 1.40625f;
+                    Vec3f shotPos;
+                    Vec3f targetPos;
+                    grHalberdGetShotTarget(shotPos, targetPos, m_posTgtWork, &m_mtxGimmickWork[8]);
+                    Vec3f diff;
+                    diff = targetPos - shotPos;
+                    float length = grHalberdIsZero(diff) == true ? 0.0f : grHalberdLength(diff);
+                    targetPos.m_y = shotPos.m_y + length * 0.5f;
+                    diff = targetPos - shotPos;
+                    diff.normalize();
+                    m_rotGoal.m_x = nw4r::math::Atan2Deg(diff.m_z, diff.m_y) - 90.0f;
+                    m_rotGoal.m_y = nw4r::math::Atan2Deg(diff.m_x, diff.m_z);
                     m_state = 6;
                     m_rotGoal.m_z = 0.0f;
                 }
@@ -165,9 +169,13 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                 }
                 break;
             }
-            if (m_motionTimer <= getMotionFrame(0) && m_motion == 1) {
-                setMotion(2, 0, 1, NULL);
-                *m_stateWork = 0x10;
+            if (getMotionFrame(0) >= m_motionTimer) {
+                switch (m_motion) {
+                case 1:
+                    setMotion(2, 0, 1, NULL);
+                    *m_stateWork = 0x10;
+                    break;
+                }
             }
         }
     }
@@ -177,28 +185,29 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
 void grHalberdHero2Hou::updateRot(float deltaFrame) {
     stHalberdData* data = static_cast<stHalberdData*>(getStageData());
     if (data != NULL) {
-        float dx = m_rotGoal.m_x - m_rot.m_x;
-        float dy = m_rotGoal.m_y - m_rot.m_y;
+        Vec3f diff;
+        Vec3f rot;
+        rot.m_x = m_rot.m_x;
+        rot.m_y = m_rot.m_y;
+        rot.m_z = m_rot.m_z;
+        diff = m_rotGoal - rot;
         float limit = data->unkA8;
-        if (0.0f < dx && limit < dx) {
-            dx = limit;
+        if (diff.m_x > 0.0f && diff.m_x > limit) {
+            diff.m_x = limit;
         }
-        if (dx < 0.0f && dx < -limit) {
-            dx = -limit;
+        if (diff.m_x < 0.0f && diff.m_x < -limit) {
+            diff.m_x = -limit;
         }
-        if (0.0f < dy && limit < dy) {
-            dy = limit;
+        if (diff.m_y > 0.0f && diff.m_y > limit) {
+            diff.m_y = limit;
         }
-        if (dy < 0.0f && dy < -limit) {
-            dy = -limit;
+        if (diff.m_y < 0.0f && diff.m_y < -limit) {
+            diff.m_y = -limit;
         }
-        dy = m_rot.m_y + dy;
-        m_rot.m_x = m_rot.m_x + dx;
-        m_rot.m_y = dy;
-        m_rot.m_z = m_rot.m_z + (m_rotGoal.m_z - m_rot.m_z);
-        m_mtxWork->rotY(dy * 0.017453292f);
-        fn_8003EA9C(m_mtxWork, m_rot.m_x * 0.017453292f);
-        fn_8003EBF4(m_mtxWork, m_rot.m_z * 0.017453292f);
+        m_rot = rot + diff;
+        m_mtxWork->rotY(grHalberdToRad(m_rot.m_y));
+        fn_8003EA9C(m_mtxWork, grHalberdToRad(m_rot.m_x));
+        fn_8003EBF4(m_mtxWork, grHalberdToRad(m_rot.m_z));
     }
 }
 

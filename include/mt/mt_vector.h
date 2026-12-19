@@ -368,6 +368,10 @@ public:
 #ifdef MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
         // BYTES: the same text with the halves declared in operand order (the Big Blue course loop's callback position).
         register f32 leftXY, rightXY, leftZ, rightZ, resultXY, resultZ;
+#elif defined(MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST)
+        // BYTES: the same text with both left halves declared first (the Halberd turrets: `m_rot = rot + diff` in updateRot;
+        // of the orders of the four halves only left-first gives the native f0/f2/f1 colouring).
+        register f32 leftXY, leftZ, rightXY, rightZ, resultXY, resultZ;
 #else
         register f32 leftXY, rightZ, rightXY, leftZ, resultXY, resultZ;
 #endif

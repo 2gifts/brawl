@@ -1,3 +1,6 @@
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: updateRot subtracts its angles with the fresh-register form
+#define MT_VEC3F_ADD_FRESH_REGS // BYTES: ... and adds the clamped step back with fresh registers,
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST // ... both left halves declared first
 #include <st/st_melee.h>
 #include <ec/ec_mgr.h>
 #include <ft/fighter.h>
@@ -97,159 +100,150 @@ void grHalberdCannon::update(float deltaFrame) {
 
 // The cannon: it opens its cover (2), turns towards a fighter and follows it (5), charges (6), fires (8) and closes again.
 void grHalberdCannon::updateMotion(float deltaFrame) {
-    if (m_stateWork == NULL) {
-        return;
-    }
-    stHalberdData* data = static_cast<stHalberdData*>(getStageData());
-    if (data == NULL) {
-        return;
-    }
-    m_timer -= deltaFrame;
-    if (m_timer < 0.0f) {
-        m_timer = 0.0f;
-    }
-    m_motionTimer -= deltaFrame;
-    if (m_motionTimer < 0.0f) {
-        m_motionTimer = 0.0f;
-    }
-    m_waitTimer -= deltaFrame;
-    if (m_waitTimer < 0.0f) {
-        m_waitTimer = 0.0f;
-    }
-    switch (m_state) {
-    case 0:
-        setMotion(4, 0, 1, NULL);
-        m_state = 2;
-        m_timer = 90.0f;
-        // fall through
-    case 2:
-        if (*m_stateWork == 5) {
-            setMotion(2, 0, 1, &m_motionTimer);
-            m_seIdEngine = m_snd.playSE(snd_se_stage_Halberd_Laser_eng, 0, 0, -1);
-            m_posTgtWork->m_x = 0.0f;
-            m_posTgtWork->m_y = 100.0f;
-            m_posTgtWork->m_z = 0.0f;
-            *m_tgtWork = -1;
-            m_speed = 0.0f;
-            m_state = 5;
-            m_timer = data->unk78 + (data->unk7C - data->unk78) * randf();
-        } else {
-            float rate = 1.0f - m_timer / 90.0f;
-            if (rate < 0.0f) {
-                rate = 0.0f;
+    if (m_stateWork != NULL) {
+        stHalberdData* data = static_cast<stHalberdData*>(getStageData());
+        if (data != NULL) {
+            m_timer -= deltaFrame;
+            if (m_timer < 0.0f) {
+                m_timer = 0.0f;
             }
-            if (rate > 1.0f) {
-                rate = 1.0f;
+            m_motionTimer -= deltaFrame;
+            if (m_motionTimer < 0.0f) {
+                m_motionTimer = 0.0f;
             }
-            float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
-            Vec3f diff(0.0f - m_rotStart.m_x, 0.0f - m_rotStart.m_y, 0.0f - m_rotStart.m_z);
-            m_rotGoal.m_z = 0.0f;
-            m_rotGoal.m_x = m_rotStart.m_x + diff.m_x * sine;
-            m_rotGoal.m_y = m_rotStart.m_y + diff.m_y * sine;
-        }
-        break;
-    case 5:
-        if (m_timer == 0.0f) {
-            m_timer = data->unk94 + (data->unk98 - data->unk94) * randf();
-            m_seIdCharge = m_snd.playSE(snd_se_stage_Halberd_Laser_charge, 0, 0, -1);
-            *m_stateWork = 9;
-            m_state = 6;
-        } else if (*m_tgtWork == -1) {
-            int player = static_cast<int>(randf() * 4.0f);
-            Vec3f pos;
-            if (getPlayerPosition(player, &pos)) {
-                *m_tgtWork = player;
-                *m_stateWork = 8;
-                m_waitTimer = data->unk84;
+            m_waitTimer -= deltaFrame;
+            if (m_waitTimer < 0.0f) {
+                m_waitTimer = 0.0f;
             }
-        } else {
-            Vec3f pos;
-            if (getPlayerPosition(*m_tgtWork, &pos)) {
-                m_speed += data->unk88 * deltaFrame;
-                if (m_speed > data->unk8C) {
-                    m_speed = data->unk8C;
-                }
-                Vec3f* target = m_posTgtWork;
-                Vec3f diff(pos.m_x - target->m_x, pos.m_y - target->m_y, pos.m_z - target->m_z);
-                bool zero = false;
-                if (fabsf(diff.m_x) < 1e-5f && fabsf(diff.m_y) < 1e-5f && fabsf(diff.m_z) < 1e-5f) {
-                    zero = true;
-                }
-                if (!zero) {
-                    float step = diff.length();
-                    if (m_speed < step) {
-                        step = m_speed;
+            switch (m_state) {
+            case 0:
+                setMotion(4, 0, 1, NULL);
+                m_state = 2;
+                m_timer = 90.0f;
+                // fall through
+            case 2:
+                if (*m_stateWork == 5) {
+                    setMotion(2, 0, 1, &m_motionTimer);
+                    m_seIdEngine = m_snd.playSE(snd_se_stage_Halberd_Laser_eng, 0, 0, -1);
+                    m_posTgtWork->set(0.0f, 100.0f, 0.0f);
+                    *m_tgtWork = -1;
+                    m_speed = 0.0f;
+                    m_timer = data->unk78 + (data->unk7C - data->unk78) * randf();
+                    m_state = 5;
+                } else {
+                    float rate = 1.0f - m_timer / 90.0f;
+                    if (rate < 0.0f) {
+                        rate = 0.0f;
                     }
-                    diff.normalize();
-                    diff.m_x *= step;
-                    diff.m_y *= step;
-                    diff.m_z *= step;
-                    target = m_posTgtWork;
-                    target->m_x += diff.m_x;
-                    target->m_y += diff.m_y;
-                    target->m_z += diff.m_z;
-                }
-                if (m_waitTimer == 0.0f) {
-                    m_waitTimer = data->unk84;
-                    if (data->unk80 < randf()) {
-                        break;
+                    if (rate > 1.0f) {
+                        rate = 1.0f;
                     }
-                    Fighter* fighter = g_ftManager->searchNearFighter(m_posTgtWork, 0.0f, 20.0f, -1, 0);
-                    if (fighter == NULL) {
-                        break;
+                    float sine = nw4r::math::SinIdx((u16)(int)(rate * 16384.0f));
+                    Vec3f diff(0.0f, 0.0f, 0.0f);
+                    diff = diff - m_rotStart;
+                    m_rotGoal.m_z = 0.0f;
+                    m_rotGoal.m_x = m_rotStart.m_x + diff.m_x * sine;
+                    m_rotGoal.m_y = m_rotStart.m_y + diff.m_y * sine;
+                }
+                break;
+            case 5: {
+                Vec3f pos;
+                if (m_timer == 0.0f) {
+                    m_timer = data->unk94 + (data->unk98 - data->unk94) * randf();
+                    m_seIdCharge = m_snd.playSE(snd_se_stage_Halberd_Laser_charge, 0, 0, -1);
+                    *m_stateWork = 9;
+                    m_state = 6;
+                } else if (*m_tgtWork == -1) {
+                    int player = randf() * 4.0f;
+                    if (getPlayerPosition(player, &pos)) {
+                        *m_tgtWork = player;
+                        *m_stateWork = 8;
+                        m_waitTimer = data->unk84;
                     }
-                    *m_tgtWork = g_ftManager->getPlayerNo(fighter->m_entryId);
+                } else {
+                    if (getPlayerPosition(*m_tgtWork, &pos)) {
+                        m_speed += data->unk88 * deltaFrame;
+                        if (m_speed > data->unk8C) {
+                            m_speed = data->unk8C;
+                        }
+                        Vec3f diff;
+                        diff = pos - *m_posTgtWork;
+                        if (!grHalberdIsZero(diff)) {
+                            float step = grHalberdLength(diff);
+                            if (step > m_speed) {
+                                step = m_speed;
+                            }
+                            diff.normalize();
+                            diff.m_x *= step;
+                            diff.m_y *= step;
+                            diff.m_z *= step;
+                            *m_posTgtWork = *m_posTgtWork + diff;
+                        }
+                        if (m_waitTimer == 0.0f) {
+                            m_waitTimer = data->unk84;
+                            if (randf() > data->unk80) {
+                                break;
+                            }
+                            Fighter* fighter = g_ftManager->searchNearFighter(m_posTgtWork, 0.0f, 20.0f, -1, 0);
+                            if (fighter == NULL) {
+                                break;
+                            }
+                            *m_tgtWork = g_ftManager->getPlayerNo(fighter->m_entryId);
+                        }
+                        Vec3f aimPos;
+                        Vec3f targetPos;
+                        grHalberdGetShotTarget(aimPos, targetPos, m_posTgtWork, &m_mtxGimmickWork[5]);
+                        diff = targetPos - aimPos;
+                        diff.normalize();
+                        m_rotGoal.m_x = nw4r::math::Atan2Deg(diff.m_z, diff.m_y) - 90.0f;
+                        m_rotGoal.m_y = nw4r::math::Atan2Deg(diff.m_x, diff.m_z);
+                        m_rotGoal.m_z = 0.0f;
+                    }
                 }
-                Matrix* aim = &m_mtxGimmickWork[5];
-                target = m_posTgtWork;
-                Vec3f dir(target->m_x - aim->m[0][3], target->m_y - aim->m[1][3], target->m_z - aim->m[2][3]);
-                dir.normalize();
-                m_rotGoal.m_x = nw4r::math::Atan2FIdx(dir.m_z, dir.m_y) * 1.40625f - 90.0f;
-                m_rotGoal.m_z = 0.0f;
-                m_rotGoal.m_y = nw4r::math::Atan2FIdx(dir.m_x, dir.m_z) * 1.40625f;
+                break;
             }
-        }
-        break;
-    case 6:
-        if (m_timer == 0.0f) {
-            setMotion(3, 0, 1, &m_motionTimer);
-            if (m_seIdCharge != -1) {
-                m_snd.stopSE(m_seIdCharge, 0);
-            }
-            m_seIdCharge = -1;
-            m_snd.playSE(snd_se_stage_Halberd_Laser_shot, 0, 0, -1);
-            *m_stateWork = 10;
-            m_state = 8;
-        }
-        break;
-    case 8:
-        if (*m_stateWork == 11) {
-            setMotion(0, 0, 1, &m_motionTimer);
-            *m_stateWork = 0x15;
-        }
-        break;
-    }
-    u8 motion = m_motion;
-    if (motion != 1) {
-        if (motion == 0) {
-            if (m_motionTimer == 0.0f) {
-                m_rotStart.m_x = m_rot.m_x;
-                m_rotStart.m_y = m_rot.m_y;
-                m_rotStart.m_z = m_rot.m_z;
-                if (m_seIdEngine != -1) {
-                    m_snd.stopSE(m_seIdEngine, 0);
+            case 6:
+                if (m_timer == 0.0f) {
+                    setMotion(3, 0, 1, &m_motionTimer);
+                    if (m_seIdCharge != -1) {
+                        m_snd.stopSE(m_seIdCharge, 0);
+                    }
+                    m_seIdCharge = -1;
+                    m_snd.playSE(snd_se_stage_Halberd_Laser_shot, 0, 0, -1);
+                    *m_stateWork = 10;
+                    m_state = 8;
                 }
-                m_seIdEngine = -1;
-                m_snd.playSE(snd_se_stage_Halberd_finish, 0, 0, -1);
-                m_state = 0;
-            } else {
-                m_seSeq.playFrame(1, getMotionFrame(0));
+                break;
+            case 8:
+                if (*m_stateWork == 11) {
+                    setMotion(0, 0, 1, &m_motionTimer);
+                    *m_stateWork = 0x15;
+                }
+                break;
             }
-        } else if (motion < 3) {
-            if (m_motionTimer == 0.0f) {
-                setMotion(1, 1, 1, NULL);
-            } else {
-                m_seSeq.playFrame(0, getMotionFrame(0));
+            switch (m_motion) {
+            case 2:
+                if (m_motionTimer != 0.0f) {
+                    m_seSeq.playFrame(0, getMotionFrame(0));
+                } else {
+                    setMotion(1, 1, 1, NULL);
+                }
+                break;
+            case 0:
+                if (m_motionTimer != 0.0f) {
+                    m_seSeq.playFrame(1, getMotionFrame(0));
+                } else {
+                    m_rotStart.m_x = m_rot.m_x;
+                    m_rotStart.m_y = m_rot.m_y;
+                    m_rotStart.m_z = m_rot.m_z;
+                    if (m_seIdEngine != -1) {
+                        m_snd.stopSE(m_seIdEngine, 0);
+                    }
+                    m_seIdEngine = -1;
+                    m_snd.playSE(snd_se_stage_Halberd_finish, 0, 0, -1);
+                    m_state = 0;
+                }
+                break;
             }
         }
     }
@@ -259,24 +253,26 @@ void grHalberdCannon::updateMotion(float deltaFrame) {
 void grHalberdCannon::updateRot(float deltaFrame) {
     stHalberdData* data = static_cast<stHalberdData*>(getStageData());
     if (data != NULL) {
-        Vec3f rotNow = m_rot;
-        Vec3f diff = m_rotGoal - rotNow;
+        Vec3f diff;
+        Vec3f rotNow;
+        rotNow.m_x = m_rot.m_x;
+        rotNow.m_y = m_rot.m_y;
+        rotNow.m_z = m_rot.m_z;
+        diff = m_rotGoal - rotNow;
         float limit = data->unk90;
-        if (0.0f < diff.m_x && limit < diff.m_x) {
+        if (diff.m_x > 0.0f && diff.m_x > limit) {
             diff.m_x = limit;
         }
         if (diff.m_x < 0.0f && diff.m_x < -limit) {
             diff.m_x = -limit;
         }
-        if (0.0f < diff.m_y && limit < diff.m_y) {
+        if (diff.m_y > 0.0f && diff.m_y > limit) {
             diff.m_y = limit;
         }
         if (diff.m_y < 0.0f && diff.m_y < -limit) {
             diff.m_y = -limit;
         }
-        m_rot.m_x = m_rot.m_x + diff.m_x;
-        m_rot.m_y = m_rot.m_y + diff.m_y;
-        m_rot.m_z = m_rot.m_z + diff.m_z;
+        m_rot = rotNow + diff;
         if (m_rot.m_x > 5.0f) {
             m_rot.m_x = 5.0f;
         }
@@ -289,9 +285,9 @@ void grHalberdCannon::updateRot(float deltaFrame) {
         if (m_rot.m_y < -20.0f) {
             m_rot.m_y = -20.0f;
         }
-        m_mtxWork->rotY(m_rot.m_y * 0.017453292f);
-        fn_8003EA9C(m_mtxWork, m_rot.m_x * 0.017453292f);
-        fn_8003EBF4(m_mtxWork, m_rot.m_z * 0.017453292f);
+        m_mtxWork->rotY(grHalberdToRad(m_rot.m_y));
+        fn_8003EA9C(m_mtxWork, grHalberdToRad(m_rot.m_x));
+        fn_8003EBF4(m_mtxWork, grHalberdToRad(m_rot.m_z));
     }
 }
 
