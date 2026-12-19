@@ -24,7 +24,6 @@ public:
     static void updateEnergySub4(ftKineticEnergyController*, bool*, soModuleAccesser*);
     static void updateEnergySub5(ftKineticEnergyMotion*, bool*, soModuleAccesser*);
 
-    // MATCH-ONLY: updateMode retains the native dead result slots.
     template <typename Energy>
     static void updateEnergy(Energy* energy, soModuleAccesser* moduleAccesser) {
         if (moduleAccesser->getKineticModule().getKineticType() <= 0x63) {

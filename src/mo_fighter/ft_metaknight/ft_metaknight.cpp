@@ -79,6 +79,9 @@ soResourceIdAccesser::~soResourceIdAccesser() { }
 #pragma dont_inline off
 ftKineticEnergyController::~ftKineticEnergyController() { }
 soArticleMediator::~soArticleMediator() { }
+#pragma dont_inline on
+ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
+#pragma dont_inline off
 
 // HYPOTHESIS: unnamed status process instances (not yet named in symbols.txt).
 extern "C" {
@@ -319,53 +322,8 @@ bool ftMetaknightArticleMediator::shoot(soModuleAccesser* acc, soArticle* articl
     }
 }
 
-// Virtual-slot view used only to emit virtual tail calls; the slots are never defined in this unit.
-struct ftMetaknightVirtualSlots {
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-};
-
-// Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
-extern "C" {
-
-// soValueAccesser::getValueVariation (same global as ft_marth.cpp)
+// ftManager::setParamPattern selects the shared parameter-table variation (same global as ft_captain.cpp).
 extern int g_soValueVariation;
-int fn_111_8CC8() { return g_soValueVariation; }
-
-// soArticle::checkActivate: virtual slot 20 tail call.
-void fn_111_9874(void* p) { return ((ftMetaknightVirtualSlots*)p)->slot20(); }
-
-u8 fn_111_5F38(u8* p) { return *(u8*)(p + 0x4); }
-void fn_111_8650() {}
-void fn_111_8654() {}
-void fn_111_8658() {}
-int fn_111_87CC(u8* p) { return *(int*)(p + 0x20); }
-int fn_111_88A8(u8* p) { return *(int*)(p + 0x18); }
-void fn_111_A5EC() {}
-void fn_111_AE98() {}
-
-}
-
-// Leaf functions shared with other fighter modules (same module-map names and bodies).
-extern "C" {
-u8* fn_111_BB28(u8* p, int x) { return x == 0 ? p + 0xC : 0; }
-} // extern "C"
+#pragma dont_inline on
+int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+#pragma dont_inline off
