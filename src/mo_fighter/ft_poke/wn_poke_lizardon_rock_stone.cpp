@@ -10,6 +10,7 @@
 #define MT_VEC2F_ASSIGN_NOINLINE
 #include <wn/wn_module_accesser_builder.h>
 #include <types.h>
+#include <wn/samus/wn_szerosuit_stack_vector.h> // the two-entry interpreter stacks are the out-of-line sora_melee vector
 #include <ft/poke/ft_poke_lizardon_article_pools.h>
 #include <wn/poke/wn_poke_lizardon_rock_stone.h>
 #include <so/kinetic/so_kinetic_module_impl.h>

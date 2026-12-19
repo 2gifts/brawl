@@ -11,7 +11,6 @@ struct wnPokeLizardonRockStoneData;
 #ifdef WN_WEAPON_BUILDER
 #include <wn/wn_kinetic_energy_normal.h>
 #include <so/so_kinetic_energy_rot_normal.h>
-#include <wn/samus/wn_szerosuit_stack_vector.h>
 
 struct wnPokeLizardonRockStoneData {
     s32 m_resGroupNo;

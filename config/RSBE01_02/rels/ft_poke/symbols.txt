@@ -917,7 +917,8 @@ __dt__161wnArticlePool<26wnPokeFushigisouLeafCutter,2,112wnArticleHierarchy<20wn
 __dt__48wnArticleSubPool<26wnPokeFushigisouLeafCutter,2>Fv = .text:0x0001D674; // type:function size:0x6C
 __dt__45wnArticleHolder<26wnPokeFushigisouLeafCutter>Fv = .text:0x0001D6E0; // type:function size:0x60
 __dt__26wnPokeFushigisouLeafCutterFv = .text:0x0001D740; // type:function size:0x378
-__dt__15soParamAccesserFv = .text:0x0001DAB8; // type:function size:0x40
+__dt__Q215soKineticEnergy13AttributeFlagFv = .text:0x0001DAB8; // type:function size:0x40
+__dt__15soParamAccesserFv = .text:0x0001DAB8; // type:label scope:global
 __dt__228soInsideEventManageModuleBuilder<134soInsideEventManageModuleBuildConfig<10,18,0,1,0,0,4,4,0,0,1,0,0,0,0,0,0,6,0,54wnPokeFushigisouLeafCutterInsideEventManageModuleTypes>,54wnPokeFushigisouLeafCutterInsideEventManageModuleTypes>Fv = .text:0x0001DAF8; // type:function size:0xC0
 __dt__48wnArticleSubPool<26wnPokeFushigisouLeafCutter,1>Fv = .text:0x0001DBB8; // type:function size:0x60
 __dt__107wnArticlePool<20wnPokeFushigisouSeed,3,65wnArticleHierarchy<20wnPokeFushigisouVine,1,18soInstancePoolRoot>>Fv = .text:0x0001DC18; // type:function size:0x70
