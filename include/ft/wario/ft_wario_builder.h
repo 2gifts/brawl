@@ -39,7 +39,7 @@ typedef soCollisionReflectorModuleBuildConfigGroups<3, 20, 2, soCollisionShieldE
 typedef soLinkModuleBuildConfigCap<9, soLinkModuleImpl> ftWarioLinkModuleBuildConfig;
 typedef soStatusModuleBuildConfig<305, soGeneralWorkBuildConfig<18, 14, 2>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftWarioStatusModuleBuildConfig;
 typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > ftWarioCollisionSearchModuleBuilder;
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftWarioKineticTransactor, ftKineticTransactor> > ftWarioKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_T(ftWarioKineticTransactor, ftKineticTransactor) > ftWarioKineticModuleBuildConfig;
 
 // Wario-Man's unit (FT_WARIO_MAN_REAL_ACCESSER) builds its own bike-only pools (ft_wario_man_article_pools.h).
 #if defined(FT_WARIO_ARTICLE_POOLS) && !defined(FT_WARIO_MAN_REAL_ACCESSER)

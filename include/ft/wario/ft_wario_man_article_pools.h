@@ -2,7 +2,6 @@
 
 // Wario-Man's owned article (article 0, the Wario Bike) and its mediator: the same shape as Wario's pools
 // (ft_wario_article_pools.h) with the garlic left out, a one-entry type list and soKindInfoGeneric<0, 49>.
-// HYPOTHESIS: template parameter lists not directly spelled by RTTI symbols (the map names are truncated).
 
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -17,23 +16,35 @@ typedef soKindInfoGeneric<0, 49> ftWarioManArticleKindInfo;
 typedef soInstancePoolInfo<wnWarioBike, 1, wnInstanceHolder, soIntToType<0> > ftWarioManBikeInfo;
 typedef soTypeList<ftWarioManBikeInfo, soTypeListNullType> ftWarioManArticleList;
 
-// Adapter unit tag (as Wario's) so the 3-parameter soLineHierarchy specializes the one-pool chain.
-template <class Info, class Parent>
-struct ftWarioArticlePoolUnit;
-
 typedef soInstancePool<ftWarioManBikeInfo, soInstancePoolRoot, ftWarioManArticleKindInfo, 0> ftWarioManBikePool;
 
+// The original's names (RTTI strings): soLineHierarchy<type list, soInstancePool, soInstancePoolRoot, kind info, 0>
+// (the unit defines SO_ARRAY_LINE_HIERARCHY_RENAMED, the array chains take another name) and
+// soArticleMediatorImpl<pools, assignments, kind info, soTypeListNullType>.
+#ifndef WN_ARTICLE_POOL_INSTANCE_NAMES
+template <class TL, template <class, class, class, int> class Unit, class Root, class KindInfo, int Index>
+class soLineHierarchy;
+struct soArticleMediatorAssignmentNull { };
+template <class Founder, class ShootAssignment>
+struct soArticleMediatorAssignmentInfo {
+    typedef Founder FounderType;
+};
+#endif
+
 template <>
-class soLineHierarchy<ftWarioManArticleList, ftWarioArticlePoolUnit, soInstancePoolRoot> : public ftWarioManBikePool {
+class soLineHierarchy<ftWarioManArticleList, soInstancePool, soInstancePoolRoot, ftWarioManArticleKindInfo, 0>
+    : public ftWarioManBikePool {
 public:
     soLineHierarchy(soModuleAccesser* acc) : ftWarioManBikePool(acc) { }
     ~soLineHierarchy() { }
 };
 
-typedef soLineHierarchy<ftWarioManArticleList, ftWarioArticlePoolUnit, soInstancePoolRoot> ftWarioManArticlePools;
+typedef soLineHierarchy<ftWarioManArticleList, soInstancePool, soInstancePoolRoot, ftWarioManArticleKindInfo, 0>
+    ftWarioManArticlePools;
+typedef soTypeList<soArticleMediatorAssignmentInfo<ftWarioMan, soArticleMediatorAssignmentNull>, soTypeListNullType>
+    ftWarioManArticleAssignmentList;
 
-// HYPOTHESIS: soArticleMediatorImpl<PoolList, Founder>
-template <class PoolList, class Founder>
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
 class soArticleMediatorImpl : public soArticleMediator {
     ftWarioManArticlePools m_pools;
     u8 m_autoRecycle;
@@ -51,7 +62,8 @@ public:
     virtual void setAutoRecycle(bool enabled);
     ftWarioManArticlePools& getPools() { return m_pools; }
 };
-typedef soArticleMediatorImpl<ftWarioManArticleList, ftWarioMan> ftWarioManArticleMediator;
+typedef soArticleMediatorImpl<ftWarioManArticleList, ftWarioManArticleAssignmentList, ftWarioManArticleKindInfo,
+                              soTypeListNullType> ftWarioManArticleMediator;
 
 // HYPOTHESIS: selected mediator wrapper, destroyed through soSelectInstanceHolder's destructor.
 template <class Mediator>

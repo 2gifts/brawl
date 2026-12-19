@@ -22,7 +22,7 @@ typedef ftOpaqueGenerateArticleManageModuleBuilder<0x2B1C, Fighter_WarioMan> ftW
 
 class ftWarioManBuildConfig : public ftWarioBuildConfig {
 public:
-    typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftWarioManKineticTransactor, ftKineticTransactor> > KineticModuleBuildConfig;
+    typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_T(ftWarioManKineticTransactor, ftKineticTransactor) > KineticModuleBuildConfig;
     typedef ftWarioManGenerateArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
 };
 
