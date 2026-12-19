@@ -2253,7 +2253,7 @@ config.libs = [
         "cflags": cflags_fighter,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin.cpp"),
+            Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_kinetic_transactor.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_param_accesser.cpp"),
             Object(Matching, "mo_fighter/ft_pikmin/wn_pikmin_pikmin_switch_decide_module_impl.cpp"),

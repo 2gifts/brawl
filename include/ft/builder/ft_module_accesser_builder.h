@@ -4,6 +4,9 @@
 // module of a fighter. Offsets in the comments are relative to the start of the builder (+0x194 in Fighter).
 // A BuildConfig class (see ftCommonBuildConfig) selects the module implementations and capacities.
 
+#ifndef WN_ACCESSER_BUILDER_CTOR_ATTR
+#define WN_ACCESSER_BUILDER_CTOR_ATTR
+#endif
 #include <ft/builder/ft_module_builders.h>
 #include <ft/builder/ft_builder_motion.h>
 #include <ft/builder/ft_builder_general_work.h>
@@ -349,7 +352,7 @@ public:
     }
 
     // The article (weapon) construction from its build data; defined in wn/wn_module_accesser_builder.h.
-    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd) WN_ACCESSER_BUILDER_CTOR_ATTR;
 
     ~soModuleAccesserBuilder() { }
     soModuleAccesser* getModuleAccesser() { return &m_moduleAccsr; }

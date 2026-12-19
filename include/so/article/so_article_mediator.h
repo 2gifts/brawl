@@ -1,6 +1,15 @@
 #pragma once
 
+// SO_ARTICLE_MEDIATOR_FORWARD_DECLS (opt-in): the mediator interface only names the article and the accesser. BYTES: link
+// order, a unit whose weak mediator classes are seen before the classes so_article.h pulls in (Pikmin article).
+#ifdef SO_ARTICLE_MEDIATOR_FORWARD_DECLS
+#include <StaticAssert.h>
+#include <types.h>
+class soArticle;
+class soModuleAccesser;
+#else
 #include <so/article/so_article.h>
+#endif
 
 // Shared checker preserves the inactive/oldest-active selection policy.
 class soArticleDeactivateChecker {

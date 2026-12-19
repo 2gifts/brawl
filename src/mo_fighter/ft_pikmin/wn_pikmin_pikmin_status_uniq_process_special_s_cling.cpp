@@ -12,17 +12,8 @@
 #include <so/visibility/so_visibility_module_simple.h>
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 
-
-// HYPOTHESIS: the Pikmin article that clings to a fighter (Special S, the thrown Pikmin that holds on to the victim): the exit
-// takes the model constraint off, faces the Pikmin the way the node it hung on pointed and links it back to its owner (the
-// task id kept in the work int 0x10000000).
-class wnPikminPikminStatusUniqProcessSpecialSCling : public soStatusUniqProcess {
-public:
-    virtual ~wnPikminPikminStatusUniqProcessSpecialSCling() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int);
-};
 
 wnPikminPikminStatusUniqProcessSpecialSCling g_wnPikminPikminStatusUniqProcessSpecialSCling;
 

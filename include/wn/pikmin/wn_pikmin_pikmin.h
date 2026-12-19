@@ -47,6 +47,30 @@ struct wnPikminPikminParamParticular {
 };
 static_assert(sizeof(wnPikminPikminParamParticular) == 0x74, "Pikmin per-colour parameter extent");
 
+#ifdef WN_PIKMIN_ARTICLE_UNIT
+// The per-colour table is the parameter accesser unit's instance: the article unit calls that unit's copy of the
+// destructor and emits no copy of the class, so its members are declared only.
+template <>
+class soArrayContractibleTable<const wnPikminPikminParamParticular>
+    : public soArrayContractible<const wnPikminPikminParamParticular>,
+      public soConnectable<soArrayContractibleTable<const wnPikminPikminParamParticular> > {
+    const wnPikminPikminParamParticular* m_elements;
+    s32 m_size;
+
+public:
+    soArrayContractibleTable(const wnPikminPikminParamParticular* elmnts, s32 size);
+    virtual ~soArrayContractibleTable();
+    virtual const wnPikminPikminParamParticular& at(s32 index);
+    virtual const wnPikminPikminParamParticular& at(s32 index) const;
+    virtual void shift();
+    virtual void pop();
+    virtual void clear();
+    virtual s32 size() const;
+    bool isNull() const;
+    virtual const wnPikminPikminParamParticular& atSub(s32 index) const;
+};
+#endif
+
 class wnPikminPikminParamAccesser : public wnExtendParamAccesser<3999, 65, 23999, 11, 0, 0> {
     const soArrayContractibleTable<const wnPikminPikminParamParticular> m_particular; // +0x158
     // The per-colour entries are read through the array interface (the queries call `at` through the vtable and
@@ -116,11 +140,37 @@ enum wnPikminPikminStatus {
 };
 
 enum soCollisionHitStatus { soCollisionHitStatus_Unk0 };
+// The article's hit status table is the sora_melee instance: the fighter module calls its constructor and destructor
+// and emits no copy of the class, so its members are declared only.
+template <>
+class soArrayContractibleTable<const soCollisionHitStatus>
+    : public soArrayContractible<const soCollisionHitStatus>,
+      public soConnectable<soArrayContractibleTable<const soCollisionHitStatus> > {
+    const soCollisionHitStatus* m_elements;
+    s32 m_size;
 
-// HYPOTHESIS: kinetic energy 5 of the article; it only slows the article down and is pushed by hits.
+public:
+    soArrayContractibleTable(const soCollisionHitStatus* elmnts, s32 size);
+    virtual ~soArrayContractibleTable();
+    virtual const soCollisionHitStatus& at(s32 index);
+    virtual const soCollisionHitStatus& at(s32 index) const;
+    virtual void shift();
+    virtual void pop();
+    virtual void clear();
+    virtual s32 size() const;
+    bool isNull() const;
+    virtual const soCollisionHitStatus& atSub(s32 index) const;
+};
+
+// Kinetic energy 5 of the article (sora_melee, so_kinetic_energy_stop.cpp): it only slows the article down and is
+// pushed by hits.
 class soKineticEnergyStop : public soKineticEnergyNormal {
 public:
+    soKineticEnergyStop();
+    virtual void updateEnergy(soModuleAccesser* moduleAccesser);
+    virtual ~soKineticEnergyStop();
     void setStopSpeed(float speed);
+    float m_stopSpeed; // 0x34
 };
 
 #ifdef WN_PIKMIN_FULL_BUILDER
@@ -130,12 +180,21 @@ public:
 #include <wn/wn_kinetic_energy_gravity.h>
 #include <wn/wn_kinetic_transactor.h>
 #include <ft/ft_kinetic_energy.h>
+#ifdef WN_KINETIC_MEDIATOR_LATE // BYTES: link order, the mediator template follows the accesser and builder templates
+#include <wn/wn_kinetic_mediator.h>
+#endif
 
 // sora_melee instance the attack builder calls (declared only).
 #ifndef WN_PIKMIN_ATTACK_PART_ARRAY_3
 #define WN_PIKMIN_ATTACK_PART_ARRAY_3
 FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 3);
 #endif
+// More sora_melee instances the builders call (declared only).
+FT_DOL_ARRAY_VECTOR(soControllerImpl, 1);
+FT_DOL_ARRAY_VECTOR(soControllerClatter, 1);
+FT_DOL_ARRAY_VECTOR(soAreaContactLog, 4);
+// The status process vector's sora_melee constructor takes an unused zero word.
+WN_STATUS_PROC_VECTOR_ARG_CTOR(52);
 
 // The controller of the Pikmin reads its owner's controller through the link (one controller and one clatter slot).
 // HYPOTHESIS: same builder as Snake's C4 charge.
@@ -162,7 +221,6 @@ class soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 1, 5, T> > :
     soArraySelectHolder<1, soArrayVector<efScreenHandle, 1>, ScreenNullHolder> m_screens;
     soArrayVector<u32, 1> m_u32s;
     T m_effectModule;
-    u32 unk18C; // HYPOTHESIS: a trailing word of the original's builder (its extent is 4 more than the module's end)
 public:
     soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
                           soEventObserverRegistrationDesc* regDesc) :
@@ -181,9 +239,9 @@ typedef soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyH
         soTypeList<soInstancePoolInfo<soKineticEnergyJostle, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<4, 4> >,
         soTypeList<soInstancePoolInfo<soKineticEnergyStop, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<5, 2> >,
         soTypeListNullType> > > > > > wnPikminPikminKineticEnergyTypeList;
-// The destructors are spelled with wnKineticTransactor. The pool walk uses the Pikmin transactor
-// (WN_KINETIC_UPDATE_TRANSACTOR in this unit).
-typedef soKineticTransactorInfo<wnPikminPikminKineticTransactor, wnKineticTransactor, wnPikminPikminKineticTransactor,
+// The Pikmin transactor changes the kinetic, updates the energies and adds the speeds (the RTTI name of the mediator
+// spells all three).
+typedef soKineticTransactorInfo<wnPikminPikminKineticTransactor, wnPikminPikminKineticTransactor, wnPikminPikminKineticTransactor,
                                 soKineticTransactHelper>
     wnPikminPikminKineticTransactorInfo;
 
@@ -241,9 +299,9 @@ public:
         m_transitionBuilder(), m_otherAnims(1, 0),
         m_motionData((const soMotionData*)motionData, DataNum), m_cacheBuilder(),
         m_module(acc, &m_motionData, m_transitionBuilder.getModule(),
-                 soSingletonHolder<soArrayNull<soPartialAnim> >::getInstance(), m_otherAnims.get(),
+                 soGetArrayNull<soPartialAnim>(), m_otherAnims.get(),
                  (soArray<soTransitionTermPack>*)lbl_27_bss_9BC,
-                 soSingletonHolder<soArrayNull<u32> >::getInstance(),
+                 soGetArrayNull<u32>(),
                  static_cast<soEventManager&>(acc->getEventManageModule()).getManageId(), false,
                  (soMotionAnimObjCacheModule*)&m_cacheBuilder.m_module) {
         acc->getModelModule().isNull();
@@ -260,12 +318,37 @@ class soCollisionCatchModuleBuilder<wnCollisionCatchModuleBuildConfigOnePart<T> 
     soArrayVector<soCollisionCatchPart, 1> m_parts;
     T m_catchModule;
 public:
-    soCollisionCatchModuleBuilder(soModuleAccesser* acc, int taskId, gfTask::Category category,
+    soCollisionCatchModuleBuilder(soModuleAccesser* acc, int taskId, u8 category,
                                   soEventObserverRegistrationDesc* regDesc) :
         m_parts(1, soCollisionCatchPart(soCollision::Category_Fighter), 0),
-        m_catchModule(acc, taskId, category, &m_parts, regDesc, 1, 1) { }
+        m_catchModule(acc, taskId, category, &m_parts, regDesc, false, true) { }
     T* getModule() { return &m_catchModule; }
 };
+
+#ifdef WN_PIKMIN_ARTICLE_UNIT
+template <typename T> class soArrayContractibleNull;
+template <typename T> class soSingletonConcrete;
+// The holder of the second command table of thread 0. The fighter unit of the module has the copy of its destructor
+// and the builder's destructor calls it by name, so it is declared only here.
+// HYPOTHESIS: the last template argument; the link map cuts the name after `soSingletonConcrete<42so` and
+// soArrayContractibleNull<const acAnimCmdConv*> is the sora_melee class of that length.
+template <>
+class soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
+                             soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > {
+public:
+    soArrayContractibleTable<const acAnimCmdConv*> m_instance;
+    soSelectInstanceHolder(const acAnimCmdConv** elements, s32 size) : m_instance(elements, size) { }
+    ~soSelectInstanceHolder();
+};
+typedef soSelectInstanceHolder<1, soArrayContractibleTable<const acAnimCmdConv*>,
+                               soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> > > wnPikminAnimCmdSecondTable;
+#else
+// The other units of the module only need the extent.
+struct wnPikminAnimCmdSecondTable {
+    soArrayContractibleTable<const acAnimCmdConv*> m_instance;
+    wnPikminAnimCmdSecondTable(const acAnimCmdConv** elements, s32 size) : m_instance(elements, size) { }
+};
+#endif
 
 // Thread 0 is soAnimCmdControlUnitBuildConfig<0, 1, 52, 52, 0, 0, 0, 8>, but it keeps two command tables
 // (the second behind a holder with one more word). HYPOTHESIS: the shared builder's single table is not this thread.
@@ -274,7 +357,7 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 52, 52, 
     typedef soArrayContractibleTable<const acAnimCmdConv*> TableT;
     typedef soArrayVector<acCmdInterpreterStackData, 8> StackT;
     soAnimCmdFirstMember<TableT> m_table;                                                                 // +0
-    TableT m_table2;                                                                                      // +0x10
+    wnPikminAnimCmdSecondTable m_table2;                                                                  // +0x10
     u32 unk20;                                                                                            // +0x20
     soArraySelectHolder<1, StackT, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > > m_stack; // +0x24
     soAnimCmdAddressPackArraySeparate m_pack;                                                             // +0xD0
@@ -282,7 +365,7 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 52, 52, 
 public:
     soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2) :
         m_table((const acAnimCmdConv**)data0, 0x34), m_table2((const acAnimCmdConv**)data1, 0x34), m_stack(),
-        m_pack(&m_table.m_member, &m_table2, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull),
+        m_pack(&m_table.m_member, &m_table2.m_instance, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull),
         m_interpreter(ftGetManageId(acc), &m_stack.m_array, 0, 0, 1.0f, ftAddressOf((u8)0)) {
         soAttributeFlag attr(1);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
@@ -332,17 +415,28 @@ class wnAnimCmdModuleSubBuilder<wnPikminAnimCmdModuleSubBuildConfig> {
     soAnimCmdControlUnitBuilderUniq<BC::Unit4Config> m_unit4;
     soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<5, 16, 1, 0, 0, 1, 0, 8> > m_unit5;
 public:
-    wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
-        m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
-        m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
-        m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
-        m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
-        m_unit4(acc),
-        m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
+    // A function of its own in the original object, emitted after the module accesser builder's constructor: the
+    // article unit defines it right after the article constructor.
+    wnAnimCmdModuleSubBuilder(soModuleAccesser* acc, const soModuleAccesserBuildData& bd);
     ~wnAnimCmdModuleSubBuilder() { }
 };
 
+// The article's own damage effector and decide modules (defined in their own units).
+class wnPikminPikminDamageEffectorImpl;
+class wnPikminPikminGeneralTermDecideModuleImpl;
+class wnPikminPikminSwitchDecideModuleImpl;
+extern wnPikminPikminDamageEffectorImpl g_wnPikminPikminDamageEffectorImpl;
+extern wnPikminPikminGeneralTermDecideModuleImpl lbl_113_bss_1DC;
+extern wnPikminPikminSwitchDecideModuleImpl g_wnPikminPikminSwitchDecideModuleImpl;
+// HYPOTHESIS: the map names the effector class itself as the damage configuration's last argument; how the original
+// builder reached the instance is unknown. The effector class is complete only in its own unit, hence the cast.
+struct wnPikminPikminDamageEffectorInstance {
+    static soDamageEffector* getInstance() { return reinterpret_cast<soDamageEffector*>(&g_wnPikminPikminDamageEffectorImpl); }
+};
+
 struct wnPikminPikminModuleAccesserBuildConfig : wnCommonBuildConfig {
+    static void* getGeneralTermDecideModule() { return &lbl_113_bss_1DC; }
+    static void* getSwitchDecideModule() { return &g_wnPikminPikminSwitchDecideModuleImpl; }
     typedef soKineticModuleBuildConfig<soKineticModuleGenericImpl,
                                        soKineticMediatorImpl<wnPikminPikminKineticEnergyTypeList, wnPikminPikminKineticTransactorInfo> >
         KineticModuleBuildConfig;
@@ -359,7 +453,7 @@ struct wnPikminPikminModuleAccesserBuildConfig : wnCommonBuildConfig {
     typedef soCatchModuleBuildConfig<1, soCatchModuleImpl> CatchModuleBuildConfig;
     typedef soCollisionSearchModuleBuilder<soCollisionSearchModuleBuildConfig<soCollisionSearchModuleImpl> > CollisionSearchModuleBuilder;
     typedef wnDamageModuleBuildConfig<soDamageModuleImpl, 1, soSingletonHolder<soDamageTransactorNull>,
-                                      soSingletonHolder<soDamageEffectorNull> >
+                                      wnPikminPikminDamageEffectorInstance>
         DamageModuleBuildConfig;
     typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
     typedef soVisibilityModuleBuildConfig<soVisibilityModuleImpl, 1> VisibilityModuleBuildConfig;
@@ -392,6 +486,12 @@ class wnPikminPikmin : public wnWeaponBuilder<wnPikminPikminModuleAccesserBuildC
                        public soCollisionSearchEventObserver,
                        public soSituationEventObserver {
 public:
+    // The unit's constant pool opens with these three, unread: the hit stop call in notifyEventOnDamage uses its own
+    // copies of the values. HYPOTHESIS: the names (the arguments of soStopModuleImpl::calcHitStopFrame they feed).
+    static const float s_hitStopRate;
+    static const float s_hitStopBase;
+    static const float s_hitStopMax;
+
     const wnPikminPikminData* m_data;     // 0x313C
     const void* m_waitAnimTable;          // 0x3140
     const wnPikminPikminParam* m_param;   // 0x3144
@@ -407,14 +507,14 @@ public:
     soAnimCmdAddressPackArraySeparate m_animCmdPack1;               // 0x32EC
     soArrayContractibleTable<const acAnimCmdConv*> m_animCmdTable2; // 0x3308
     soAnimCmdAddressPackArraySeparate m_animCmdPack2;               // 0x3318
-    soArrayContractibleTable<soCollisionHitStatus> m_hitStatusTable; // 0x3334
+    soArrayContractibleTable<const soCollisionHitStatus> m_hitStatusTable; // 0x3334
 
 #ifdef WN_PIKMIN_FULL_BUILDER
     wnPikminPikmin(s32 articleId, const wnArticleBuildInfo& info, const wnPikminPikminData* data);
     virtual ~wnPikminPikmin() { }
 #endif
-    void activate(float lr, float unk2, float unk3, int unk18, Vec3f* pos, int founderTaskId, int resourceId, int team,
-                  int initStatus, bool unk10, int unk11);
+    void activate(float lr, int variation, Vec3f* pos, int founderTaskId, int resourceId, int team, int initStatus,
+                  float pullOutMotionRate, bool pullOut, int ownerTeam, float attackPowerMulScale);
     virtual void onDeactivate();
     virtual void processUpdate();
     virtual void processHit();
@@ -427,9 +527,9 @@ public:
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void changeStatus(int statusKind);
     virtual void linkOwner(int, int);
-    virtual void notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionSearchCheck();
+    virtual void notifyEventOnDamage(soDamage* damage, bool unk1, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);
 
     void setOwnerPos(Vec2f* pos);

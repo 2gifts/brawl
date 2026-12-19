@@ -267,7 +267,7 @@ bool ftPikminUtility::activeArticle(wnPikminPikmin* article, soModuleAccesser* m
         float lr = posture.getLr();
         int team = teamModule.getTeam()->getNo();
         int resourceId = resources.getResourceIdAccesser()->getMdlResId();
-        article->activate(lr, pullOutMotRate, paramScale, variation, &position, founderTaskId, resourceId, team, initStatus, pullOut, teamSecond);
+        article->activate(lr, variation, &position, founderTaskId, resourceId, team, initStatus, pullOutMotRate, pullOut, teamSecond, paramScale);
         pikmin->addPikmin(article);
     }
     return true;

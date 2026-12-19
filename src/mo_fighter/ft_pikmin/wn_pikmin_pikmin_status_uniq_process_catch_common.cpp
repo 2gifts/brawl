@@ -5,18 +5,12 @@
 #include <so/so_module_accesser.h>
 #include <so/status/so_status_module_impl.h>
 #include <types.h>
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 
 // HYPOTHESIS: the events 0x456/0x457 that the Pikmin article sends to its parents when a catch ends (kinds are verified in the
 // fighters' event handlers, their meaning is not).
 struct wnPikminLinkEvent : soLinkEventArgs {
     wnPikminLinkEvent(int kind) : soLinkEventArgs(kind) { }
-};
-
-// HYPOTHESIS: the exit of the catch statuses of a Pikmin (status kinds 0x22-0x29 except 0x24 continue the catch).
-class wnPikminPikminStatusUniqProcessCatchCommon : public soStatusUniqProcess {
-public:
-    virtual ~wnPikminPikminStatusUniqProcessCatchCommon() { }
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int next);
 };
 
 wnPikminPikminStatusUniqProcessCatchCommon g_wnPikminPikminStatusUniqProcessCatchCommon;

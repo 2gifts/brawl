@@ -1290,7 +1290,12 @@ public:
             groups->push(group);
         }
     }
+#ifdef WN_MOTION_TRANSITION_BUILDER_DTOR_EXTERN
+    // Opt-in (Pikmin article): the module keeps the fighter unit's copy of this destructor; the article unit only calls it.
+    ~soTransitionModuleBuilder();
+#else
     ~soTransitionModuleBuilder() { }
+#endif
     soTransitionModule* getModule() { return (soTransitionModule*)m_moduleBytes; }
 };
 #endif
@@ -1380,8 +1385,13 @@ inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, 
         (void*)g_soDebugModuleNull,
         (soAnimCmdModule*)m_animCmdBuilder.getModule(),
         (soStatusModule*)m_statusBuilder.getModule(),
+#ifdef WN_BUILD_CONFIG_DECIDE_MODULES // opt-in (Pikmin): the build configuration names the article's own decide modules
+        BC::getGeneralTermDecideModule(),
+        BC::getSwitchDecideModule(),
+#else
         (void*)lbl_27_bss_170, // HYPOTHESIS: the articles' null general term decide module
         (void*)lbl_27_bss_188, // HYPOTHESIS: the articles' null switch decide module
+#endif
         (soKineticModule*)m_kineticBuilder.getModule(),
         (soEventManageModule*)unk194.getModule(),
         (void*)m_generateArticleBuilder.getModule(),

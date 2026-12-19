@@ -22,5 +22,6 @@ public:
                                           Heaps::HeapType nwModelInstHeap, Heaps::HeapType nwMotionInstHeap,
                                           u8 resGroupNo, const void* animCmdData, s32 unk10, soParamAccesser* paramAccesser,
                                           s32 unk34, s32 unk38, s32 unk3C);
+    virtual ~wnPikminPikminModuleAccesserBuildData() { }
     virtual void* getAnimCmdData(u32 eventThread, s32 p2) const;
 };

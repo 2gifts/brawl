@@ -71,6 +71,8 @@ public:
 };
 
 #ifdef WN_PIKMIN_STATUS_JAG_DTOR
+// The sixteen-term vector is a sora_melee instance (declared only).
+FT_DOL_ARRAY_VECTOR(soInstanceUnitFullProperty<soTransitionTerm>, 16);
 // MATCH-ONLY: this article's status-term array destructor is its own function and calls the
 // line-hierarchy destructor. Both stay out of line so the call targets match the original.
 template <>

@@ -3,13 +3,7 @@
 #include <so/so_module_accesser.h>
 #include <types.h>
 #include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process_follow_common.h>
-
-class wnPikminPikminStatusUniqProcessWaterFollow : public wnPikminPikminStatusUniqProcessFollowCommon {
-public:
-    virtual ~wnPikminPikminStatusUniqProcessWaterFollow() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execFixPosCounter(soModuleAccesser* moduleAccesser);
-};
+#include <wn/pikmin/wn_pikmin_pikmin_status_uniq_process.h>
 
 wnPikminPikminStatusUniqProcessWaterFollow g_wnPikminPikminStatusUniqProcessWaterFollow;
 
