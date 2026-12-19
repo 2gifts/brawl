@@ -7,6 +7,7 @@
 #include <wn/wn_article_manage_module.h>
 #include <wn/wn_article_build_info.h>
 #include <so/status/so_status_module_impl.h>
+#include <wn/samus/wn_szerosuit_stack_vector.h>
 
 class wnPokeLizardonRockStone;
 struct wnPokeLizardonRockData;

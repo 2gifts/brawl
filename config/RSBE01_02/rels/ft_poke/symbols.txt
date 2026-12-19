@@ -250,7 +250,7 @@ notifyEventCollisionAttack__14ftPokeLizardonFfPC14soCollisionLogP16soModuleAcces
 notifyEventCollisionAttackCheck__14ftPokeLizardonFUl = .text:0x00009F2C; // type:function size:0x60
 notifyEventOnDamage__14ftPokeLizardonFP8soDamagebP16soModuleAccesser = .text:0x00009F8C; // type:function size:0x64
 activeArticle__14ftPokeLizardonFP18wnPokeLizardonRockP16soModuleAccesser = .text:0x00009FF0; // type:function size:0x158
-getNWModelInstanceHeap__18ftFighterBuildDataCFv = .text:0x0000A148; // type:function size:0x8 scope:weak
+getTaskId__6WeaponFv = .text:0x0000A148; // type:function size:0x8 scope:weak
 getTerritoryParam__25soModuleAccesserBuildDataCFv = .text:0x0000A150; // type:function size:0x8 scope:weak
 setup__33ftPokeLizardonExtendParamAccesserFPCUc = .text:0x0000A158; // type:function size:0x11C
 setup__40ftExtendParamAccesserEx<3999,26,23999,3>FPCUc = .text:0x0000A274; // type:function size:0x4
@@ -567,7 +567,7 @@ __dt__24soResourceIdAccesserImplFv = .text:0x000101BC; // type:function size:0x5
 __dt__26soParamCustomizeModuleImplFv = .text:0x00010218; // type:function size:0x5C
 __dt__22soParamCustomizeModuleFv = .text:0x00010274; // type:function size:0x40
 __dt__212soInsideEventManageModuleBuilder<126soInsideEventManageModuleBuildConfig<11,20,0,2,0,2,2,4,1,0,1,0,0,0,0,0,0,8,0,46wnPokeLizardonRockInsideEventManageModuleTypes>,46wnPokeLizardonRockInsideEventManageModuleTypes>Fv = .text:0x000102B4; // type:function size:0xD8
-fn_116_1038C = .text:0x0001038C; // type:function size:0xCC
+__ct__111soTransitionModuleBuilder<82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<1>,18soTypeListNullType>>>Fv = .text:0x0001038C; // type:function size:0xCC
 __ct__10soTeamImplFi = .text:0x00010458; // type:function size:0x58
 fn_116_104B0 = .text:0x000104B0; // type:function size:0xA0
 __dt__21soArticleMediatorNullFv = .text:0x00010550; // type:function size:0x5C
@@ -710,7 +710,7 @@ deactivateDescendantForce__62wnWeaponBuilder<43wnPokeLizardonRockModuleAccesserB
 @136@setRate__6WeaponFf = .text:0x00011728; // type:function size:0x8
 @136@setFrame__6WeaponFf = .text:0x00011730; // type:function size:0x8
 @136@changeMotion__6WeaponFib = .text:0x00011738; // type:function size:0x8
-@136@getNWModelInstanceHeap__18ftFighterBuildDataCFv = .text:0x00011740; // type:function size:0x8
+@136@getTaskId__6WeaponFv = .text:0x00011740; // type:function size:0x8
 @136@getArticleEventManageId__6WeaponFv = .text:0x00011748; // type:function size:0x8
 @136@getArticleId__6WeaponFv = .text:0x00011750; // type:function size:0x8
 @136@remove__6WeaponFv = .text:0x00011758; // type:function size:0x8
