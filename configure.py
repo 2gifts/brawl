@@ -7827,7 +7827,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_dolpic/st_dolpic.cpp"),
+            Object(Matching, "mo_stage/st_dolpic/st_dolpic.cpp"),
             Object(Matching, "mo_stage/st_dolpic/gr_dolpic.cpp"),
             Object(Matching, "mo_stage/st_dolpic/gr_dolpic_bg.cpp"),
             Object(Matching, "mo_stage/st_dolpic/gr_dolpic_kamome.cpp"),

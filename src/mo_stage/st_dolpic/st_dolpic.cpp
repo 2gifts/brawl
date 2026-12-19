@@ -1224,7 +1224,7 @@ void stDolpic::updateCollision(float deltaFrame) {
 void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
     if (scene != 0 && scene < 10 && m_collision[(u8)scene] != NULL) {
         grCollision* collision = m_collision[(u8)scene];
-        Vec3f lowered;
+        clAABBox2D bounds;
         Vec3f translation = mtxGimmick(scene)->getTranslation();
         float length = dolpicLength(translation);
         u32 i = 0;
@@ -1234,9 +1234,10 @@ void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
             if (joint == NULL) {
                 break;
             }
+            // The box of the lowered vertices is never read: only its last min y is left on the stack.
             for (u32 j = 0, len = joint->m_vtxLen; j != len; j++) {
                 Vec2f vertex = joint->m_vtxDatas[(u16)j].m_pos;
-                lowered.m_y = vertex.m_y - length;
+                bounds.m_unk2 = vertex.m_y - length; // min y: the vertex lowered by the water line
             }
             joint->m_0x55_3 = enable;
             collisionMtx()->setIdentity();
