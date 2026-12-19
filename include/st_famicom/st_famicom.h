@@ -87,21 +87,9 @@ struct stFamicomYukaToss {
 static_assert(sizeof(stFamicomYukaToss) == 0x14, "Class is wrong size!");
 
 // The data of a pressure area of the stage (it is made by the stage and given to the area: the area of the floor, of the POW
-// block). Nothing is named by the original.
-struct stFamicomPressureData {
-    char _00[0x18];
-    float unk18;
-    float unk1C;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    int unk3C; // task id of the fighter who bumped the floor (copied from stFamicomYukaToss::m_value)
-    u8 unk40;
-    char _41[7];
+// block): sora_melee's pressure area record. HYPOTHESIS: the stage allocates 0x48 bytes for it, the last four unused.
+struct stFamicomPressureData : public grGimmickPressureAreaData {
+    char _44[4];
 };
 static_assert(sizeof(stFamicomPressureData) == 0x48, "Class is wrong size!");
 
