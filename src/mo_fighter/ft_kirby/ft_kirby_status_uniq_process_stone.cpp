@@ -99,7 +99,7 @@ static inline ftKirbyWorkStone* getWorkStone(soModuleAccesser* moduleAccesser) {
 }
 
 // The file-local helpers (names from the map).
-void set_visibility(soModuleAccesser* moduleAccesser, u8 stoneVisible);
+void set_visibility(soModuleAccesser* moduleAccesser, bool stoneVisible);
 void free_log_group(soModuleAccesser* moduleAccesser, int nextStatus);
 void set_kinetic_energy(soModuleAccesser* moduleAccesser, Vec2f* speed);
 void ftKirbySpecialLw_CheckNextNormal(soModuleAccesser* moduleAccesser);
@@ -122,7 +122,8 @@ void ftKirbyStatusUniqProcessStoneStart::initStatus(soModuleAccesser* moduleAcce
 // counts the frames; flag 0x22000011 runs the table, 0x22000010 picks the air table).
 void ftKirbyStatusUniqProcessStoneStart::execStatus(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getSituationModule().getKind() == 2) {
-        dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0)).m_speedMul = 1.0f;
+        ftKineticEnergyMotion& motion = dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
+        motion.m_speedMul = 1.0f;
     }
     {
         soWorkManageModule& work = moduleAccesser->getWorkManageModule();
@@ -141,8 +142,8 @@ void ftKirbyStatusUniqProcessStoneStart::execStatus(soModuleAccesser* moduleAcce
     ftKirbyStoneData* data = static_cast<ftKirbyStoneData*>(g_ftCommonDataAccesser.getKirbyStoneData());
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
     if (work.isFlag(0x22000011)) {
-        u8* frames;
         int num;
+        u8* frames;
         if (!work.isFlag(0x22000010)) {
             frames = data->m_groundVisibleFrames;
             num = data->m_visibleFrameNum;
@@ -206,7 +207,7 @@ void ftKirbyStatusUniqProcessStoneStart::exitStatus(soModuleAccesser* moduleAcce
 }
 
 // The stone article (article 3) is shown and Kirby hidden, or the other way round.
-void set_visibility(soModuleAccesser* moduleAccesser, u8 stoneVisible) {
+void set_visibility(soModuleAccesser* moduleAccesser, bool stoneVisible) {
     soVisibilityModule& visibility = moduleAccesser->getVisibilityModule();
     soGenerateArticleManageModule& article = moduleAccesser->getGenerateArticleManageModule();
     bool kirbyVisible = !stoneVisible;
@@ -456,9 +457,11 @@ void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
     stone->m_average[0].m_angle *= 0.25f;
     stone->m_slideRate = 1.0f;
     for (int i = 3; i > 0; i--) {
-        if (static_cast<float>(fabs(stone->m_log[i].m_angle)) > soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
+        float a = fabs(stone->m_log[i].m_angle);
+        if (a > soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
             for (int j = i; j >= 0; j--) {
-                if (static_cast<float>(fabs(stone->m_log[j].m_angle)) <= soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
+                float b = fabs(stone->m_log[j].m_angle);
+                if (b <= soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
                     stone->m_slideRate = 0.9f;
                     j = -1;
                     i = j;
