@@ -42,17 +42,7 @@ public:
 extern ftPikminStatusUniqProcessSmashAttack g_ftPikminStatusUniqProcessSmashAttack;
 inline ftPikminStatusUniqProcessSmashAttack* ftPikminStatusUniqProcessSmashAttack::getInstance() { return &g_ftPikminStatusUniqProcessSmashAttack; }
 
-class ftPikminStatusUniqProcessSpecialS : public soStatusUniqProcess {
-    wnPikminPikminTroopsManager* m_troops;
-public:
-    ftPikminStatusUniqProcessSpecialS(wnPikminPikminTroopsManager* troops) : m_troops(troops) { }
-    virtual ~ftPikminStatusUniqProcessSpecialS() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-    virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatusKind);
-    void updateHoldPikmin(soModuleAccesser* moduleAccesser);
-};
+#include <ft/pikmin/ft_pikmin_status_uniq_process_special_s.h>
 
 class ftPikminStatusUniqProcessAttackAir : public soStatusUniqProcess {
     wnPikminPikminTroopsManager* m_troops;

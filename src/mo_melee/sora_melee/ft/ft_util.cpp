@@ -151,8 +151,8 @@ void ftUtil::adjustWall(soModuleAccesser* acc, float lr, float side, float scale
 
 // Moves a fighter that grabbed a ceiling so its shape hangs below the ceiling line (the rhombus height is added to its
 // y position), then re-fits the ground shape with the new position. When flag is 1 the rhombus left-minimum flag is set too.
-// HYPOTHESIS: the third parameter is the facing direction (Lr) the fighter takes in the ceiling status.
-void ftUtil::adjustCeil(soModuleAccesser* acc, bool flag, float lr) {
+// HYPOTHESIS: the float parameter is the facing direction (Lr) the fighter takes in the ceiling status.
+void ftUtil::adjustCeil(soModuleAccesser* acc, float lr, bool flag) {
     acc->getPostureModule().setLr(lr);
     acc->getPostureModule().updateRotYLr();
     Vec3f transN = acc->getMotionModule().getTransNTranslate();

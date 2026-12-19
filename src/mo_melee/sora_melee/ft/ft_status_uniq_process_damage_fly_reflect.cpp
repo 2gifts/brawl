@@ -63,13 +63,13 @@ class ftStatusUniqProcessDamageFlyReflect : public ftStatusUniqProcessDamageFly 
 public:
     ftStatusUniqProcessDamageFlyReflect() { }
     virtual ~ftStatusUniqProcessDamageFlyReflect() { }
-    virtual void initNormalDamage(soModuleAccesser* moduleAccesser);
-    virtual void execNormalDamage(soModuleAccesser* moduleAccesser);
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
+    virtual void execStatus(soModuleAccesser* moduleAccesser);
 };
 
 ftStatusUniqProcessDamageFlyReflect g_ftStatusUniqProcessDamageFlyReflect;
 
-void ftStatusUniqProcessDamageFlyReflect::initNormalDamage(soModuleAccesser* moduleAccesser) {
+void ftStatusUniqProcessDamageFlyReflect::initStatus(soModuleAccesser* moduleAccesser) {
     int statusKind = moduleAccesser->getStatusModule().getStatusKind();
     ftStatusUniqProcessDamageFly::initNormalDamageCommon(moduleAccesser);
     switch (statusKind) {
@@ -162,7 +162,7 @@ void ftStatusUniqProcessDamageFlyReflect::initNormalDamage(soModuleAccesser* mod
         param._14 = 0;
         param._15 = 0;
         moduleAccesser->getMotionModule().changeMotionRequest(&param);
-        ftUtil::adjustCeil(moduleAccesser, false, speed.m_x < 0.0f ? -1.0f : 1.0f);
+        ftUtil::adjustCeil(moduleAccesser, speed.m_x < 0.0f ? -1.0f : 1.0f, false);
         float cooldown = soValueAccesser::getConstantFloat(moduleAccesser, 0xcd6, 0);
         moduleAccesser->getWorkManageModule().setFloat(cooldown, 0x21000008);
         moduleAccesser->getWorkManageModule().setInt(3, 0x20000001);
@@ -199,7 +199,7 @@ void ftStatusUniqProcessDamageFlyReflect::initNormalDamage(soModuleAccesser* mod
     }
 }
 
-void ftStatusUniqProcessDamageFlyReflect::execNormalDamage(soModuleAccesser* moduleAccesser) {
+void ftStatusUniqProcessDamageFlyReflect::execStatus(soModuleAccesser* moduleAccesser) {
     ftStatusUniqProcessDamageFly::execNormalDamageCommon(moduleAccesser);
     float timer = moduleAccesser->getWorkManageModule().getFloat(0x21000008);
     if (timer > 0.0f) {

@@ -2,9 +2,13 @@
 #define MT_VEC2F_ASSIGN_NOINLINE
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
+// BYTES: this unit owns the weak copies of soArrayVector<Vec2f, 1> and the soArrayVectorCalcInterface RTTI; the macro
+// selects the member order and constructor placement they need (see so/so_array.h).
+#define SO_ARRAY_VECTOR_NATIVE
 #define FT_PIKMIN_ARTICLE_POOLS
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#include <ft/pikmin/ft_pikmin_status_uniq_process_special_s.h>
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/fighter.h>
 #include <ft/pikmin/ft_pikmin.h>
@@ -34,6 +38,11 @@ void ftPikminStatusUniqProcessSpecialS::initStatus(soModuleAccesser* moduleAcces
 
 void ftPikminStatusUniqProcessSpecialS::execStatus(soModuleAccesser*) { }
 
+// HYPOTHESIS: original inline helper. Moves the held Pikmin (the first of the hold line) to a spot.
+static inline void syncHoldPikminPos(wnPikminPikminTroopsManager* troops, Vec2f* pos) {
+    troops->syncPos(troops->getHoldPikminTop(), pos);
+}
+
 void ftPikminStatusUniqProcessSpecialS::execFixPos(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getWorkManageModule().isFlag(0x22000010) == true) {
         moduleAccesser->getWorkManageModule().offFlag(0x22000010);
@@ -56,7 +65,7 @@ void ftPikminStatusUniqProcessSpecialS::execFixPos(soModuleAccesser* moduleAcces
                     slope = atan2f(normal.m_x, normal.m_y);
                     if (slope != 0.0f) {
                         troops = m_troops;
-                        troops->setStatusFloat(troops->getHoldPikminTop(), slope, 0x21000000);
+                        troops->setStatusFloat(troops->getHoldPikminTop(), 0x21000000, slope);
                     }
                 }
             }
@@ -72,9 +81,7 @@ void ftPikminStatusUniqProcessSpecialS::execFixPos(soModuleAccesser* moduleAcces
             float scale = moduleAccesser->getPostureModule().getScale();
             offset.m_x *= scale;
             offset.m_y *= scale;
-            Vec2f spot = nodePos + offset;
-            troops = m_troops;
-            troops->syncPos(troops->getHoldPikminTop(), &spot);
+            syncHoldPikminPos(m_troops, &(nodePos + offset));
             m_troops->getHoldPikminTop()->changeStatus(0x15);
             troops = m_troops;
             troops->updateNodeSRT(troops->getHoldPikminTop());
