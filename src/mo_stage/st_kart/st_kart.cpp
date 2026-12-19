@@ -1,3 +1,7 @@
+// BYTES: the original stKart::getZoneLightSetIndex(Vec3f*) overrides the Stage virtual in the same vtable slot (slot 46),
+// so the base takes the position too (the opt-in of include/st/stage.h, as in st_mansion).
+#define STAGE_ZONE_LIGHT_SET_INDEX_TAKES_POSITION
+
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_archive.h>
@@ -242,17 +246,30 @@ void stKart::updateLimit(float deltaFrame) {
 
 // Ranks the karts, tells the grounds what the road and the warning do and zooms the camera.
 void stKart::updateKart(float deltaFrame) {
-    stKartData* data = static_cast<stKartData*>(m_stageData);
+    // Declared up front, C style; each loop has its own counter and count (the register order needs both)
+    u8 lapIdx;
+    u8 lapNum;
+    u8 rankIdx;
+    u8 rankNum;
+    stKartState* kart;
+    u8 i;
+    u8 kartNum;
+    bool allAhead;
+    stKartData* data;
+    u8 j;
+    u8 otherNum;
+    bool behind;
+    data = static_cast<stKartData*>(m_stageData);
     if (data == NULL) {
         return;
     }
-    // MATCH-ONLY: the original reserves stack space for every kart here (nothing uses it)
+    // BYTES: the original reserves 4 bytes of stack per kart here (an unused per-kart work area)
     __alloca(data->m_kartNum * 4);
-    bool allAhead = true;
+    allAhead = true;
     m_unk1F5 = 10;
-    u8 kartNum = data->m_kartNum;
-    for (u8 i = 0; i != kartNum; i++) {
-        stKartState* kart = &m_kart[i];
+    kartNum = data->m_kartNum;
+    for (i = 0; i != kartNum; i++) {
+        kart = &m_kart[i];
         kart->m_rank = 0;
         if (kart->m_lap < 10) {
             allAhead = false;
@@ -267,30 +284,31 @@ void stKart::updateKart(float deltaFrame) {
             m_unk1F5 = 8;
         }
     }
-    kartNum = data->m_kartNum;
-    for (u8 i = 0; i != kartNum; i++) {
-        stKartState* kart = &m_kart[i];
+    lapNum = data->m_kartNum;
+    for (lapIdx = 0; lapIdx != lapNum; lapIdx++) {
+        kart = &m_kart[lapIdx];
         if (allAhead == true) {
             kart->m_lap -= 10;
         }
     }
-    kartNum = data->m_kartNum;
-    for (u8 i = 0; i != kartNum; i++) {
-        u8 otherNum = data->m_kartNum;
-        for (u8 j = 0; j != otherNum; j++) {
-            if (i != j) {
-                bool behind = false;
-                if (m_kart[i].m_lap < m_kart[j].m_lap) {
+    rankNum = data->m_kartNum;
+    for (rankIdx = 0; rankIdx != rankNum; rankIdx++) {
+        kart = &m_kart[rankIdx];
+        otherNum = data->m_kartNum;
+        for (j = 0; j != otherNum; j++) {
+            if (rankIdx != j) {
+                behind = false;
+                if (kart->m_lap < m_kart[j].m_lap) {
                     behind = true;
-                } else if (m_kart[i].m_lap == m_kart[j].m_lap) {
-                    if (m_kart[i].m_point < m_kart[j].m_point) {
+                } else if (kart->m_lap == m_kart[j].m_lap) {
+                    if (kart->m_point < m_kart[j].m_point) {
                         behind = true;
-                    } else if (m_kart[i].m_point == m_kart[j].m_point && m_kart[i].m_rate < m_kart[j].m_rate) {
+                    } else if (kart->m_point == m_kart[j].m_point && kart->m_rate < m_kart[j].m_rate) {
                         behind = true;
                     }
                 }
-                if (behind) {
-                    m_kart[i].m_rank++;
+                if (behind == true) {
+                    kart->m_rank++;
                 }
             }
         }

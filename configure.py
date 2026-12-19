@@ -8191,7 +8191,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_kart/st_kart.cpp"),
+            Object(Matching, "mo_stage/st_kart/st_kart.cpp"),
             Object(Matching, "mo_stage/st_kart/gr_kart.cpp"),
             Object(NonMatching, "mo_stage/st_kart/gr_kart_kart.cpp"),
             Object(NonMatching, "mo_stage/st_kart/gr_kart_icon.cpp"),
