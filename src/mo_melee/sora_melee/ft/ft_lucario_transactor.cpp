@@ -4,9 +4,12 @@
 // BYTES: the singleton, its guard and its destructor registration keep separate addresses.
 #pragma pool_data off
 #define FT_MODULE_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_WEAPON_BUILDER
+#define FT_REL_LINK_EXTERN
+#include <wn/wn_module_accesser_builder.h>
 #include <ft/ft_owner.h>
 #include <ft/fighter.h>
-#undef FT_MODULE_BUILDER
 #include <StaticAssert.h>
 #include <ft/ft_kinetic_energy.h>
 #include <ft/ft_owner.h>
