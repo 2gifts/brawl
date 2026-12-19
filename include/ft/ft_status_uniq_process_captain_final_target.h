@@ -10,6 +10,10 @@ struct soLinkEventArgs;
 
 class ftStatusUniqProcessCaptainFinalTarget : public soStatusUniqProcess {
 public:
+    // The constructor is spelled out: parsing its body creates the base class's weak vtable and type info ahead of this
+    // class's own (the original's .data ends with them, after this class), and puts this class's destructor ahead of the
+    // static initializer in .text.
+    ftStatusUniqProcessCaptainFinalTarget() { }
     virtual ~ftStatusUniqProcessCaptainFinalTarget() { }
     static void linkMessageProcedure(soLinkEventArgs* args, soModuleAccesser* moduleAccesser);
 };
