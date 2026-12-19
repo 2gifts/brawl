@@ -7,6 +7,7 @@
 #define FT_NOINLINE_SKIP_SHARED_DEFS
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_NOINLINE_SEARCH_BUILDER
+#define FT_REL_LINK_EXTERN
 #define FT_WARIO_ARTICLE_POOLS
 #define WN_WEAPON_BUILDER
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
@@ -225,9 +226,9 @@ void ftWarioMan::processUpdate() {
         // The form runs out one frame at a time; the end warning starts at a gauge level.
         work.subFloat(1.0f, Work_Float_FormTime);
         if (!work.isFlag(Work_Flag_FormEnding)) {
-            ftWarioManDataView* params = m_extendParam;
+            ftWarioManParam* const& manParam = m_extendParam->m_manParam;
             float time = work.getFloat(Work_Float_FormTime);
-            if (time < params->m_manParam->unkC) {
+            if (time < manParam->unkC) {
                 work.onFlag(Work_Flag_FormEnding);
                 m_moduleAccesser->getEffectModule().reqCommon(0x25, 0.0f);
             }
