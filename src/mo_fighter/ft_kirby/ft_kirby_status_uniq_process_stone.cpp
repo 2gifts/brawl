@@ -483,7 +483,9 @@ void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
     }
     stone->m_average[0].m_normal.normalize();
     stone->m_average[0].m_angle *= 0.25f;
-    stone->m_slideRate = 1.0f;
+    // A const local: MWCC also emits an unread 1.0f object after the literals (the native pool ends with it).
+    const float fullRate = 1.0f;
+    stone->m_slideRate = fullRate;
     for (i = 3; i > 0; i--) {
         float a = fabsFloat(stone->m_log[i].m_angle);
         if (a > soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
