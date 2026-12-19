@@ -87,6 +87,7 @@ struct grCrayonYakumonoHMarker {
 static grCrayonYakumonoHMarker sMarkerA(0xFF, 0);
 static grCrayonYakumonoHMarker sMarkerB(0xFF, 1);
 
+static inline float grCrayonHeihoWaitFrames() { return randf() * 150.0f + 30.0f; }
 grCrayonYakumonoH* grCrayonYakumonoH::create(int mdlIndex, const char* taskName) {
     grCrayonYakumonoH* ground = new (Heaps::StageInstance) grCrayonYakumonoH(taskName);
     if (ground != NULL) {
@@ -187,6 +188,8 @@ void grCrayonYakumonoH::update(float deltaFrame) {
     grCrayonYakumono::update(deltaFrame);
     switch (unk16C) {
     case 0:
+        // BYTES: the waiting state keeps a statement of its own: the original has the dead `b` of a non-empty case body
+        (void)deltaFrame;
         break;
     case 1:
         progMotion_1(deltaFrame);
@@ -347,17 +350,19 @@ void grCrayonYakumonoH::progMotion_1(float deltaFrame) {
 void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
     if (callback != NULL) {
+        // BYTES: the swing (0.2) is the first literal of the original's pool for this function, before the period
+        float swing = 0.2f;
         float period = 60.0f;
         switch (unk184) {
         case 0: {
             InitializeHeihoParam();
             callback->m_nodeCallbackDatas->m_pos.m_x = unk170;
             callback->m_nodeCallbackDatas->m_pos.m_y = unk174;
-            float r = randf();
+            float r = grCrayonHeihoWaitFrames();
             unk18C = 0.0f;
             unk190 = 0.0f;
             unk184 = 2;
-            unk180 = r * 150.0f + 30.0f;
+            unk180 = r;
             break;
         }
         case 1: {
@@ -389,11 +394,12 @@ void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
                 unk184 = 0;
             } else {
                 if (unk18C >= period) {
-                    Vec2f where = Vec2f(callback->m_nodeCallbackDatas->m_pos.m_x, callback->m_nodeCallbackDatas->m_pos.m_y);
+                    Vec2f pos(callback->m_nodeCallbackDatas->m_pos.m_x, callback->m_nodeCallbackDatas->m_pos.m_y);
+                    Vec2f where = pos;
                     float r = randf();
                     s32 base = sHeihoAngle[static_cast<s32>(r * 16.0f)];
                     s32 move = GetMoveVector(&where.m_x);
-                    unk194 = static_cast<float>(base + move) * 6.2831855f / 360.0f;
+                    unk194 = static_cast<float>(move + base) * 6.2831855f / 360.0f;
                     float px = callback->m_nodeCallbackDatas->m_pos.m_x;
                     if (px < 100.0f && px > -100.0f) {
                         float py = callback->m_nodeCallbackDatas->m_pos.m_y;
@@ -404,10 +410,10 @@ void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
                     }
                     float c = static_cast<float>(cos(unk194));
                     turnToMove(c);
-                    float r3 = randf();
+                    float r3 = grCrayonHeihoWaitFrames();
                     unk18C = 0.0f;
                     unk184 = 1;
-                    unk180 = r3 * 150.0f + 30.0f;
+                    unk180 = r3;
                 }
             }
             break;
@@ -422,10 +428,10 @@ void grCrayonYakumonoH::progMotion_2(float deltaFrame) {
             } else {
                 if (unk18C >= period) {
                     unk194 = 1.5707964f;
-                    float r = randf();
+                    float r = grCrayonHeihoWaitFrames();
                     unk18C = 0.0f;
                     unk184 = 1;
-                    unk180 = r * 150.0f + 30.0f;
+                    unk180 = r;
                 }
             }
             break;
@@ -453,7 +459,7 @@ void grCrayonYakumonoH::progMotion_10(float deltaFrame) {
         case 1: {
             callback->m_nodeCallbackDatas->m_pos.m_x += unk178.m_x * deltaFrame;
             float square = static_cast<float>(pow(unk18C, 2.0));
-            float s = static_cast<float>(sin(unk164));
+            float s = sinf(unk164);
             callback->m_nodeCallbackDatas->m_pos.m_y = unk174 + deltaFrame * (unk18C * (unk168 * s) - square * 0.05f);
             callback->m_nodeCallbackDatas->m_rot.m_z += 30.0f;
             if (callback->m_nodeCallbackDatas->m_pos.m_y < -100.0f) {
