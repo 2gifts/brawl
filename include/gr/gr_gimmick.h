@@ -7,6 +7,9 @@
 #include <gr/ground.h>
 #include <snd/snd_3d_generator.h>
 #include <ec/ec_mgr.h>
+#ifdef GR_UNIT_CLASS_FIRST
+#include <so/collision/so_collision_attack_data.h>
+#endif
 #include <st/st_trigger.h>
 
 struct grGimmickMotionPathData {

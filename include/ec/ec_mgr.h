@@ -8,7 +8,12 @@
 #include <gf/gf_task.h>
 #include <mt/mt_vector.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
+#ifdef GR_UNIT_CLASS_FIRST
+class soGroundModule;
+class grCollisionLineWork;
+#else
 #include <so/ground/so_ground_module_impl.h>
+#endif
 #include <types.h>
 
 class ecMgr;

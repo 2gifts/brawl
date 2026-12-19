@@ -50,7 +50,12 @@ public:
     soModuleAccesser* m_moduleAccesser;
     soArray<soCollisionSearchPart>* m_collisionSearchPartArray;
     float m_48;
+#ifdef GR_UNIT_CLASS_FIRST
+    // BYTES: opaque here (the stage units never touch it), so soArrayVector<soCollisionGroup, 1> is first instantiated by the unit's own hit object, as in the original data order.
+    u32 m_collisionGroupArrayVector[0x84 / 4];
+#else
     soArrayVector<soCollisionGroup,1> m_collisionGroupArrayVector;
+#endif
     soCollision m_collision;
     char _208[12];
     Vec3f m_startOffsetPos;

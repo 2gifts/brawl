@@ -8009,7 +8009,7 @@ config.libs = [
             Object(Matching, "mo_stage/st_famicom/st_famicom.cpp"),
             Object(Matching, "mo_stage/st_famicom/gr_famicom.cpp"),
             Object(NonMatching, "mo_stage/st_famicom/gr_famicom_yuka.cpp"),
-            Object(NonMatching, "mo_stage/st_famicom/gr_famicom_pow.cpp"),
+            Object(Matching, "mo_stage/st_famicom/gr_famicom_pow.cpp"),
             Object(NonMatching, "mo_stage/st_famicom/gr_famicom_enemy.cpp"),
             Object(Matching, "mo_stage/st_famicom/gr_famicom_kame.cpp"),
             Object(Matching, "mo_stage/st_famicom/gr_famicom_kani.cpp"),
