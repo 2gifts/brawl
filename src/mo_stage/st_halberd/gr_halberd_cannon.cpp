@@ -1,3 +1,6 @@
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: updateRot subtracts its angles with the fresh-register form
+#define MT_VEC3F_ADD_FRESH_REGS // BYTES: ... and adds the clamped step back with fresh registers,
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST // ... both left halves declared first
 #include <st/st_melee.h>
 #include <ec/ec_mgr.h>
 #include <ft/fighter.h>
@@ -259,24 +262,26 @@ void grHalberdCannon::updateMotion(float deltaFrame) {
 void grHalberdCannon::updateRot(float deltaFrame) {
     stHalberdData* data = static_cast<stHalberdData*>(getStageData());
     if (data != NULL) {
-        Vec3f rotNow = m_rot;
-        Vec3f diff = m_rotGoal - rotNow;
+        Vec3f diff;
+        Vec3f rotNow;
+        rotNow.m_x = m_rot.m_x;
+        rotNow.m_y = m_rot.m_y;
+        rotNow.m_z = m_rot.m_z;
+        diff = m_rotGoal - rotNow;
         float limit = data->unk90;
-        if (0.0f < diff.m_x && limit < diff.m_x) {
+        if (diff.m_x > 0.0f && diff.m_x > limit) {
             diff.m_x = limit;
         }
         if (diff.m_x < 0.0f && diff.m_x < -limit) {
             diff.m_x = -limit;
         }
-        if (0.0f < diff.m_y && limit < diff.m_y) {
+        if (diff.m_y > 0.0f && diff.m_y > limit) {
             diff.m_y = limit;
         }
         if (diff.m_y < 0.0f && diff.m_y < -limit) {
             diff.m_y = -limit;
         }
-        m_rot.m_x = m_rot.m_x + diff.m_x;
-        m_rot.m_y = m_rot.m_y + diff.m_y;
-        m_rot.m_z = m_rot.m_z + diff.m_z;
+        m_rot = rotNow + diff;
         if (m_rot.m_x > 5.0f) {
             m_rot.m_x = 5.0f;
         }
@@ -289,9 +294,9 @@ void grHalberdCannon::updateRot(float deltaFrame) {
         if (m_rot.m_y < -20.0f) {
             m_rot.m_y = -20.0f;
         }
-        m_mtxWork->rotY(m_rot.m_y * 0.017453292f);
-        fn_8003EA9C(m_mtxWork, m_rot.m_x * 0.017453292f);
-        fn_8003EBF4(m_mtxWork, m_rot.m_z * 0.017453292f);
+        m_mtxWork->rotY(grHalberdToRad(m_rot.m_y));
+        fn_8003EA9C(m_mtxWork, grHalberdToRad(m_rot.m_x));
+        fn_8003EBF4(m_mtxWork, grHalberdToRad(m_rot.m_z));
     }
 }
 
