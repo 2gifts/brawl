@@ -1,19 +1,19 @@
 #pragma once
 
 #include <StaticAssert.h>
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soModuleAccesser;
 
 // Olimar's per-fighter helper (the code is in sora_melee): the start glow and the pull-out parameters.
-class ftPikminTransactor : public ftTransactor {
+class ftPikminTransactor : public ftKirbyCopyAbilityProcess {
 public:
     // HYPOTHESIS: one row of the pull-out table, chosen by the floor material (0 is the default row).
     struct PullOutParam {
         int m_materialType;
         float m_motRate;
-        char _8[0x14];
+        float m_weights[5]; // HYPOTHESIS: chance weights of the five Pikmin colours
     };
 
     ftPikminTransactor();
