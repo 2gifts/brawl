@@ -1,4 +1,5 @@
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
+#define SO_VISIBILITY_WHOLE_BOOL
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC3F_OPERATORS_NOINLINE
@@ -99,12 +100,20 @@ static inline ftKirbyWorkStone* getWorkStone(soModuleAccesser* moduleAccesser) {
 }
 
 // The file-local helpers (names from the map).
-void set_visibility(soModuleAccesser* moduleAccesser, u8 stoneVisible);
+void set_visibility(soModuleAccesser* moduleAccesser, bool stoneVisible);
 void free_log_group(soModuleAccesser* moduleAccesser, int nextStatus);
 void set_kinetic_energy(soModuleAccesser* moduleAccesser, Vec2f* speed);
 void ftKirbySpecialLw_CheckNextNormal(soModuleAccesser* moduleAccesser);
 void ftKirbySpecialLw_ClearNormalBuffer(soModuleAccesser* moduleAccesser);
 void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser);
+
+// The lazy singleton getter: each REL that keeps collision log groups carries its own weak copy.
+inline soCollisionManager* soCollisionManager::getInstance() {
+    if (::g_soCollisionManager == NULL) {
+        ::g_soCollisionManager = new (Heaps::System) soCollisionManager;
+    }
+    return ::g_soCollisionManager;
+}
 
 // The stone's attack gets its own collision log group (work int 0x20000005).
 void ftKirbyStatusUniqProcessStoneStart::initStatus(soModuleAccesser* moduleAccesser) {
@@ -120,29 +129,33 @@ void ftKirbyStatusUniqProcessStoneStart::initStatus(soModuleAccesser* moduleAcce
 
 // The transformation blinks between Kirby and the stone by the per-frame table of the common data (work int 0x20000003
 // counts the frames; flag 0x22000011 runs the table, 0x22000010 picks the air table).
+// Flag 0x22000011 = running this frame, 0x22000012 = last frame; stopping restarts the blink frame counter.
+static inline void updateStoneRunning(soModuleAccesser* moduleAccesser) {
+    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    bool wasRunning = work.isFlag(0x22000012);
+    bool running = work.isFlag(0x22000011);
+    if (wasRunning && wasRunning != running) {
+        work.setInt(0, 0x20000003);
+        if (moduleAccesser->getSituationModule().getKind() == 0) {
+            work.offFlag(0x22000010);
+        } else {
+            work.onFlag(0x22000010);
+        }
+    }
+    work.setFlag(running, 0x22000012);
+}
+
 void ftKirbyStatusUniqProcessStoneStart::execStatus(soModuleAccesser* moduleAccesser) {
     if (moduleAccesser->getSituationModule().getKind() == 2) {
-        dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0)).m_speedMul = 1.0f;
+        ftKineticEnergyMotion& motion = dynamic_cast<ftKineticEnergyMotion&>(*moduleAccesser->getKineticModule().getEnergy(0));
+        motion.m_speedMul = 1.0f;
     }
-    {
-        soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-        bool wasRunning = work.isFlag(0x22000012);
-        bool running = work.isFlag(0x22000011);
-        if (wasRunning && wasRunning != running) {
-            work.setInt(0, 0x20000003);
-            if (moduleAccesser->getSituationModule().getKind() == 0) {
-                work.offFlag(0x22000010);
-            } else {
-                work.onFlag(0x22000010);
-            }
-        }
-        work.setFlag(running, 0x22000012);
-    }
+    updateStoneRunning(moduleAccesser);
     ftKirbyStoneData* data = static_cast<ftKirbyStoneData*>(g_ftCommonDataAccesser.getKirbyStoneData());
     soWorkManageModule& work = moduleAccesser->getWorkManageModule();
     if (work.isFlag(0x22000011)) {
-        u8* frames;
         int num;
+        u8* frames;
         if (!work.isFlag(0x22000010)) {
             frames = data->m_groundVisibleFrames;
             num = data->m_visibleFrameNum;
@@ -151,10 +164,7 @@ void ftKirbyStatusUniqProcessStoneStart::execStatus(soModuleAccesser* moduleAcce
             num = data->m_visibleFrameNum;
         }
         int frame = work.getInt(0x20000003);
-        if (frame >= num) {
-            frame = num - 1;
-        }
-        set_visibility(moduleAccesser, frames[frame] != 0);
+        set_visibility(moduleAccesser, frames[frame >= num ? num - 1 : frame] != 0);
         work.incInt(0x20000003);
     }
 }
@@ -206,7 +216,7 @@ void ftKirbyStatusUniqProcessStoneStart::exitStatus(soModuleAccesser* moduleAcce
 }
 
 // The stone article (article 3) is shown and Kirby hidden, or the other way round.
-void set_visibility(soModuleAccesser* moduleAccesser, u8 stoneVisible) {
+void set_visibility(soModuleAccesser* moduleAccesser, bool stoneVisible) {
     soVisibilityModule& visibility = moduleAccesser->getVisibilityModule();
     soGenerateArticleManageModule& article = moduleAccesser->getGenerateArticleManageModule();
     bool kirbyVisible = !stoneVisible;
@@ -239,6 +249,9 @@ void ftKirbyStatusUniqProcessStoneStone::execStatus(soModuleAccesser* moduleAcce
 
 // On the ground the stone is turned to the averaged slope and slides down it: steeper than one degree it accelerates by the
 // slope (less on slippery ground), flatter it brakes; the slide speed is capped by constant 0xfb6.
+// Float-in, float-out fabs: its argument and result are inline temporaries (the native register order).
+static inline float absFloat(float value) { return fabs(value); }
+
 void ftKirbyStatusUniqProcessStoneStone::execMapCorrection(soModuleAccesser* moduleAccesser) {
     Vec2f fall;
     if (moduleAccesser->getSituationModule().getKind() == 0) {
@@ -267,13 +280,14 @@ void ftKirbyStatusUniqProcessStoneStone::execMapCorrection(soModuleAccesser* mod
         }
         float friction = ground.getDownFriction(0);
         float slope;
+        float speed;
         float brake;
         if (static_cast<float>(fabs(angle)) < 0.017453292f) {
             float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xbbc, 0);
             slope = 0.0f;
             brake = friction * (stone->m_average[0].m_normal.m_y * scale);
-            float speed = stone->m_speed;
-            brake = static_cast<float>(fabs(brake)) > static_cast<float>(fabs(speed)) ? speed : (speed > 0.0f ? -brake : brake);
+            speed = stone->m_speed;
+            brake = absFloat(brake) > absFloat(speed) ? speed : (speed > 0.0f ? -brake : brake);
         } else {
             float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb5, 0);
             slope = (1.0f + (1.0f - friction)) * (stone->m_average[0].m_normal.m_x * scale);
@@ -281,11 +295,18 @@ void ftKirbyStatusUniqProcessStoneStone::execMapCorrection(soModuleAccesser* mod
         }
         stone->m_accel = stone->m_slideRate * (slope + brake);
         stone->m_speed = stone->m_speed * stone->m_slideRate;
-        float max = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb6, 0);
-        float min = -max;
-        // HYPOTHESIS: a float-select clamp.
-        float speed = __fsel(stone->m_speed - min, stone->m_speed, min);
-        float sum = (stone->m_speed = __fsel(speed - max, max, speed)) + stone->m_accel;
+        register float max = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb6, 0);
+        register float min = -max;
+        // BYTES: the speed clamp is two fsel asm statements (as Bowser's breath clamp): the __fsel intrinsic rounds the
+        // first select and the clamped speed before the store, the native rounds only the re-read for the sum.
+        register float t;
+        register float value = stone->m_speed;
+        t = value - min;
+        asm { fsel value, t, value, min }
+        register float upper = value - max;
+        asm { fsel upper, upper, max, value }
+        stone->m_speed = upper;
+        float sum = stone->m_speed + stone->m_accel;
         if (sum < min) {
             stone->m_accel = min - stone->m_speed;
         } else if (sum > max) {
@@ -437,40 +458,53 @@ void ftKirbySpecialLw_ClearNormalBuffer(soModuleAccesser* moduleAccesser) {
 }
 
 // Logs this frame's normal and averages the log; every time the logged slope changes sides (or flattens) the slide slows.
+// MSL's float fabs shape (double fabs, then the float result): the fabs stays in a scratch register.
+static inline double fabsDouble(double x) { return __fabs(x); }
+static inline float fabsFloat(float x) { return fabsDouble(x); }
+
 void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
+    int i;
     ftKirbyWorkStone* stone = getWorkStone(moduleAccesser);
-    for (int i = 3; i > 0; i--) {
+    for (i = 3; i > 0; i--) {
         memcpy(&stone->m_log[i], &stone->m_log[i - 1], sizeof(ftKirbyStoneNormal));
         memcpy(&stone->m_average[i], &stone->m_average[i - 1], sizeof(ftKirbyStoneNormal));
     }
-    stone->m_log[0] = stone->m_current;
+    // BYTES: the normal is copied as words (an aggregate copy), the angle as a float; this unit's Vec3f has the float
+    // operator= (out-of-line __as__5Vec3f calls in CheckNextNormal and execFixPos), so it cannot be an assignment.
+    __memcpy(&stone->m_log[0].m_normal, &stone->m_current.m_normal, sizeof(Vec3f));
+    stone->m_log[0].m_angle = stone->m_current.m_angle;
     stone->m_average[0].m_normal.m_x = 0.0f;
     stone->m_average[0].m_normal.m_y = 0.0f;
     stone->m_average[0].m_normal.m_z = 0.0f;
     stone->m_average[0].m_angle = 0.0f;
-    for (int i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         stone->m_average[0].m_normal += stone->m_log[i].m_normal;
         stone->m_average[0].m_angle += stone->m_log[i].m_angle;
     }
     stone->m_average[0].m_normal.normalize();
     stone->m_average[0].m_angle *= 0.25f;
-    stone->m_slideRate = 1.0f;
-    for (int i = 3; i > 0; i--) {
-        if (static_cast<float>(fabs(stone->m_log[i].m_angle)) > soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
+    // A const local: MWCC also emits an unread 1.0f object after the literals (the native pool ends with it).
+    const float fullRate = 1.0f;
+    stone->m_slideRate = fullRate;
+    for (i = 3; i > 0; i--) {
+        float a = fabsFloat(stone->m_log[i].m_angle);
+        if (a > soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
             for (int j = i; j >= 0; j--) {
-                if (static_cast<float>(fabs(stone->m_log[j].m_angle)) <= soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
+                float b = fabsFloat(stone->m_log[j].m_angle);
+                if (b <= soValueAccesser::getConstantFloat(moduleAccesser, 0xfb3, 0)) {
                     stone->m_slideRate = 0.9f;
-                    j = -1;
-                    i = j;
+                    i = j = -1;
                 } else if (stone->m_log[i].m_angle > 0.0f) {
                     if (stone->m_log[j].m_angle < 0.0f) {
-                        if ((stone->m_slideRate -= 0.25f) < 0.0f) {
+                        stone->m_slideRate -= 0.25f;
+                        if (stone->m_slideRate < 0.0f) {
                             stone->m_slideRate = 0.0f;
                         }
                     }
                 } else {
                     if (stone->m_log[j].m_angle > 0.0f) {
-                        if ((stone->m_slideRate -= 0.25f) < 0.0f) {
+                        stone->m_slideRate -= 0.25f;
+                        if (stone->m_slideRate < 0.0f) {
                             stone->m_slideRate = 0.0f;
                         }
                     }
@@ -483,25 +517,3 @@ void ftKirbySpecialLw_LogNormalBuffer(soModuleAccesser* moduleAccesser) {
 ftKirbyStatusUniqProcessStoneStart g_ftKirbyStatusUniqProcessStoneStart;
 ftKirbyStatusUniqProcessStoneStone g_ftKirbyStatusUniqProcessStoneStone;
 ftKirbyStatusUniqProcessStoneEnd g_ftKirbyStatusUniqProcessStoneEnd;
-
-#include <sr/sr_common.h>
-// TODO: clean up, give variables real names
-namespace jj_14454 {
-
-extern "C" {
-extern void* g_soCollisionManager;
-void* __ct__18soCollisionManagerFv(void* manager);
-
-void* getInstance__18soCollisionManagerFv() {
-    if (!g_soCollisionManager) {
-        void* manager = operator new(0x1508, Heaps::System);
-        if (manager) {
-            manager = __ct__18soCollisionManagerFv(manager);
-        }
-        g_soCollisionManager = manager;
-    }
-    return g_soCollisionManager;
-}
-}
-}
-
