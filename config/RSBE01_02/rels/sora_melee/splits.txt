@@ -13915,6 +13915,8 @@ mo_melee/sora_melee/wn/wn_ness_pkflash_status_uniq_process_bang.cpp:
 
 mo_melee/sora_melee/ft/ft_koopa_transactor.cpp:
 	.text       start:0x0032E298 end:0x0032E984
+	.rodata     start:0x00007640 end:0x00007650
+	.data       start:0x00088890 end:0x00088A78
 
 mo_melee/sora_melee/ft/ft_koopa_status_uniq_process_breath.cpp:
 	.text       start:0x0032E984 end:0x0032F0D0

@@ -2,13 +2,13 @@
 // for the dynamic_cast as in the original.
 #define FT_MODULE_BUILDER
 #define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode the class layout is declared in
-#define WN_ZELDA_LIGHTING_BOW_UNIT // the module builder member layout of that mode
+#define WN_ZELDA_LIGHTING_BOW_UNIT // the module builder member layout of that mode (wn/zelda/wn_zelda_lighting_bow.h)
 #define WN_WEAPON_BUILDER
-#define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_STATUS_NO_TAIL
 #include <StaticAssert.h>
 #include <ft/koopa/ft_koopa_transactor.h>
 #include <wn/wn_module_accesser_builder.h>
+#include <wn/zelda/wn_zelda_lighting_bow.h>
 #include <wn/koopa/wn_koopa_breath.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/kirby/ft_kirby_copy_ability_id_converter.h>
