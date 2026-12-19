@@ -50,6 +50,12 @@ void wnNessYoyoStatusUniqProcessShotFall::initStatus(soModuleAccesser* moduleAcc
 
 void wnNessYoyoStatusUniqProcessShotFall::execStatus(soModuleAccesser* moduleAccesser) { }
 
+// The paired-single subtraction (out = this - other). The fighter module's copy lives in this unit, right after its first
+// caller and ahead of the other weak Vec3f operators: an inline member that is not expanded.
+inline void Vec3f::sub(const Vec3f* other, Vec3f* out) __attribute__((never_inline)) {
+    Vec3fSub(out, this, other);
+}
+
 // The distance between two points, with the native guard against a zero length. HYPOTHESIS: an inline distance helper
 // (name and owner unknown); its difference vector is allocated after every other stack temporary of execFixPos, as an inlined
 // callee's local is, and the squares are summed z + (x + y) as in the Vec3f length.
@@ -63,6 +69,12 @@ static inline float wnNessYoyoDistance(Vec3f& from, const Vec3f& to) {
         return 0.0f;
     }
     return lengthSquared * rsqrtf(lengthSquared);
+}
+
+// Moves the string end by its vertical speed only. HYPOTHESIS: an inline helper (name unknown): the native code loads the
+// vertical speed again for the speed update that follows, which MWCC does for a value first read inside an inlined function.
+static inline void wnNessYoyoDrop(Vec3f& pos, const Vec2f& speed) {
+    pos.m_y += speed.m_y;
 }
 
 void wnNessYoyoStatusUniqProcessShotFall::execFixPos(soModuleAccesser* moduleAccesser) {
@@ -95,11 +107,7 @@ void wnNessYoyoStatusUniqProcessShotFall::execFixPos(soModuleAccesser* moduleAcc
             acc.m_y = work.getFloat(0x21000007);
             limit.m_x = work.getFloat(0x21000008);
             limit.m_y = work.getFloat(0x21000009);
-            // TODO: execFixPos is 99.67%. The native code reloads vel.m_y for the velocity sum instead of reusing the load
-            // from the line above (and passes the new x velocity to the fabs from another register). Tried without effect:
-            // vel = vel + acc, component-wise sums, pos.m_y = pos.m_y + vel.m_y, a pointer or reference to vel or pos.m_y,
-            // Vec2f::set, a clamp helper, and one permuter run (6 minutes, 256 compiles, no gain).
-            pos.m_y += vel.m_y;
+            wnNessYoyoDrop(pos, vel);
             vel += acc;
             // The velocities snap to +- the limit when they exceed it.
             if (fn_101_CA34(vel.m_x) > limit.m_x) {
@@ -149,9 +157,4 @@ void wnNessYoyoStatusUniqProcessShotFall::execFixPos(soModuleAccesser* moduleAcc
     }
     alt->unk68VecPair(&linkPos, &pos);
     alt->unk8CInt(work.getInt(0x20000001));
-}
-
-// The paired-single subtraction (out = this - other), emitted in this unit after its first caller.
-void Vec3f::sub(const Vec3f* other, Vec3f* out) {
-    Vec3fSub(out, this, other);
 }
