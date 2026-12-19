@@ -1234,11 +1234,9 @@ void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
             if (joint == NULL) {
                 break;
             }
-            u16 j = 0;
-            for (u32 n = joint->m_vtxLen; n > 0; n--) {
-                Vec2f vertex = joint->m_vtxDatas[j].m_pos;
+            for (u32 j = 0, len = joint->m_vtxLen; j != len; j++) {
+                Vec2f vertex = joint->m_vtxDatas[(u16)j].m_pos;
                 lowered.m_y = vertex.m_y - length;
-                j++;
             }
             joint->m_0x55_3 = enable;
             collisionMtx()->setIdentity();
