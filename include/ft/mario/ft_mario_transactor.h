@@ -1,15 +1,16 @@
 #pragma once
 
-#include <ft/ft_transactor.h>
+#include <ft/kirby/ft_kirby_copy_ability_process.h>
 #include <types.h>
 
 class soArticle;
 class soModuleAccesser;
 class wnMarioFireball;
 
-// Mario's per-fighter helper (the code is in sora_melee): starts the fireball article. Its entry point is a virtual of the
+// Mario's per-fighter helper (the code is in sora_melee; its vtable and RTTI name ftKirbyCopyAbilityProcess as the base, and
+// Luigi's RTTI lists both): starts the fireball article. Its entry point is a virtual of the
 // transactor, one past the interface of ftTransactor (vtable offset 0x50).
-class ftMarioTransactor : public ftTransactor {
+class ftMarioTransactor : public ftKirbyCopyAbilityProcess {
 public:
     ftMarioTransactor();
     virtual ~ftMarioTransactor();
