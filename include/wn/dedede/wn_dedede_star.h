@@ -44,6 +44,7 @@ class wnDededeStar : public wnWeaponBuilder<wnDededeStarModuleAccesserBuildConfi
     const wnDededeStarParam* m_param; // +0x1ECC
 public:
     wnDededeStar(s32 articleId, const wnArticleBuildInfo& info, const wnDededeStarData* data);
-    virtual ~wnDededeStar() { }
+    virtual ~wnDededeStar();
+    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     void activate(int founderTaskId, int unused, int team, const Vec3f* position, bool flip, float dir, float angle);
 };

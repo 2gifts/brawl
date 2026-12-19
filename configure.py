@@ -1827,7 +1827,8 @@ config.libs = [
         "cflags": cflags_fighter,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_fighter/ft_dedede/wn_dedede_star.cpp"),
+            Object(Matching, "mo_fighter/ft_dedede/wn_dedede_star.cpp"),
+            Object(Matching, "mo_fighter/ft_dedede/wn_dedede_follower_kinetic_transactor.cpp"),
             Object(NonMatching, "mo_fighter/ft_dedede/wn_dedede_follower_param_accesser.cpp"),
             Object(NonMatching, "mo_fighter/ft_dedede/wn_dedede_jethammer.cpp"),
             Object(Matching, "mo_fighter/ft_dedede/wn_dedede_waddledoo_beam.cpp"),

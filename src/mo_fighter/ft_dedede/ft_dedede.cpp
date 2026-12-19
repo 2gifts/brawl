@@ -664,7 +664,7 @@ void fn_117_E258(u8* self, soCollisionAttackModule* attackModule, float power, s
 
 // Leaf functions shared with other fighter modules (same module-map names and bodies).
 extern "C" {
-void* fn_117_43A8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+void* __dt__17soArticleMediatorFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* __dt__17soArticleOperatorFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* __dt__18soArticleGeneratorFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 } // extern "C"
