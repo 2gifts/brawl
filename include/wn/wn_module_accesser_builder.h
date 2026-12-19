@@ -535,6 +535,11 @@ public:
         m_controllerModule(acc, manageId, soSingletonHolder<soArrayNull<soControllerImpl> >::getInstance(),
                            soSingletonHolder<soArrayNull<soControllerClatter> >::getInstance()) { }
 #endif
+#ifdef WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
+    // WN_CONTROLLER_BUILDER_EXPLICIT_DTOR (opt-in, ft_ness): a fighter unit holds the weak copy of this destructor, so it
+    // defines and instantiates it by hand (the article builders that need it live in the article units).
+    ~soControllerModuleBuilder();
+#endif
     T* getModule() { return &m_controllerModule; }
 };
 template <>

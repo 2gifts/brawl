@@ -31,6 +31,8 @@ public:
 #ifdef WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
     // The fighter unit expands the pool teardown into the founder's destructor (Mario's F.L.U.D.D.).
     virtual ~soInstancePoolSub() { }
+#elif defined(WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS)
+    virtual ~soInstancePoolSub() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { } // wn/wn_article_pool.h
 #else
     virtual ~soInstancePoolSub(); // BYTES: defined out of line under dont_inline by the unit (the pool teardowns call each other)
 #endif
@@ -56,13 +58,18 @@ public:
 
 #endif
 
+#ifdef WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS // wn/wn_article_pool.h
+#define WN_ARTICLE_SUB_POOL_LAST_DTOR virtual ~soInstancePoolSub() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { }
+#else
+#define WN_ARTICLE_SUB_POOL_LAST_DTOR virtual ~soInstancePoolSub();
+#endif
 // The last sub pool owns only the empty tail word, then its holder. An explicit specialization (WN_ARTICLE_POOL_LAZY), since
 // the single-instance sub pool of ft/builder/ft_builder_kinetic.h would match the entry too.
 #define WN_ARTICLE_SUB_POOL_LAST(Article, Init, KindInfo)                                                \
     template <>                                                                                           \
     class soInstancePoolSub<soInstancePoolInfo<Article, 1, wnInstanceHolder, Init>, KindInfo> {           \
     public:                                                                                               \
-        virtual ~soInstancePoolSub();                                                                     \
+        WN_ARTICLE_SUB_POOL_LAST_DTOR                                                                     \
     private:                                                                                              \
         u32 m_terminal;                                                                                   \
         wnInstanceHolder<Article, KindInfo, Init> m_holder;                                               \
@@ -115,7 +122,7 @@ template <class H, template <class, class, class, int> class Unit, class Root, c
 class WN_ARTICLE_POOL_LAZY_HIERARCHY<soTypeList<H, soTypeListNullType>, Unit, Root, KindInfo, Depth> : public Unit<H, Root, KindInfo, Depth> {
 public:
     WN_ARTICLE_POOL_LAZY_HIERARCHY(soModuleAccesser* acc) : Unit<H, Root, KindInfo, Depth>(acc) { }
-    ~WN_ARTICLE_POOL_LAZY_HIERARCHY() { }
+    ~WN_ARTICLE_POOL_LAZY_HIERARCHY() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { }
 };
 
 struct soArticleMediatorAssignmentNull { };
@@ -129,7 +136,7 @@ class soArticleMediatorImpl : public soArticleMediator {
 public:
     typedef WN_ARTICLE_POOL_LAZY_HIERARCHY<PoolTL, soInstancePool, soInstancePoolRoot, KindInfo, 0> PoolHierarchy;
     soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~soArticleMediatorImpl() { }
+    virtual ~soArticleMediatorImpl() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
     virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
     virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);

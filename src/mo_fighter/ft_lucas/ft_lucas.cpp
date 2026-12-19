@@ -2,6 +2,8 @@
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_KINETIC_IMPL_DTOR_OUT_OF_LINE
 #define FT_LUCAS_ARTICLES_FULL
+#define WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
+#define SO_CONTROLLER_LINK_REF_INLINE_DTOR
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -977,20 +979,7 @@ extern "C" void fn_114_AEE8(void* object) {
 }
 
 void operator delete(void* object);
-// TODO: clean up, give variables real names
-namespace jj_4380 {
-extern "C" void* __dt__22soControllerModuleImplFv(void* object, short deleting);
-
-extern "C" void* fn_114_4380(void* object, short deleting) {
-    if (object != 0) {
-        void* sub = static_cast<char*>(object) + 4;
-        if (sub != 0) {
-            __dt__22soControllerModuleImplFv(sub, 0);
-        }
-        if (deleting > 0) {
-            operator delete(object);
-        }
-    }
-    return object;
-}
-}
+// The weak controller builder destructor of the articles that read their owner's controller (PK Thunder).
+template <typename T>
+soControllerModuleBuilder<wnControllerModuleBuildConfig<T, 0, 0> >::~soControllerModuleBuilder() { }
+template soControllerModuleBuilder<wnControllerModuleBuildConfig<soControllerModuleLinkRef, 0, 0> >::~soControllerModuleBuilder();

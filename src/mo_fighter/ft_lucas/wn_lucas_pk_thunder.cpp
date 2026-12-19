@@ -1,3 +1,9 @@
+#define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: the hierarchy destructor expands the pool level (the root has no vptr of its own)
+#define FT_ARTICLE_MEDIATOR_DTOR_INLINE // the base mediator destructor and vtable are weak copies here
+#define WN_ARTICLE_POOL_DTOR_IN_CLASS // the manage builder and selected mediator destructors, depth first in the builder destructor tree
+#define WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS // and the pool levels under them (wn/wn_article_pool.h)
+#define WN_LUCAS_PK_THUNDER_LAZY_POOLS // the pool and mediator under the original template names (wn/wn_article_pool_lazy.h)
+#define WN_CONTROLLER_NULL_ARRAYS_FN // BYTES: .bss order, the clatter singleton precedes the controller one (as F.L.U.D.D.)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -9,7 +15,12 @@
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_CTOR_NOINLINE
 #include <math.h>
+// HYPOTHESIS: ft_builder_transition.h declares a 3-parameter soLineHierarchy (the transition term pools); the pool
+// hierarchy of the mediator needs the 5-parameter one under the same name (wn/wn_article_pool_lazy.h), so the builders
+// see it renamed (as in wn_pit_parthena.cpp).
+#define soLineHierarchy soLineHierarchyOfArrayPool
 #include <wn/wn_module_accesser_builder.h>
+#undef soLineHierarchy
 #include <wn/lucas/wn_lucas_pk_thunder.h>
 #include <wn/wn_activate_desc.h>
 #include <ft/ft_common_data_accesser.h>
@@ -20,138 +31,27 @@
 // The status unique process of the bolt (wn_lucas_pk_thunder_status_uniq_process_move.cpp).
 extern soStatusUniqProcess g_wnLucasPKThunderStatusUniqProcessMove;
 
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnLucasPKThunderChild>::~wnArticleHolder();
-template wnArticleSubPool<wnLucasPKThunderChild, 1>::~wnArticleSubPool();
-template wnArticleSubPool<wnLucasPKThunderChild, 2>::~wnArticleSubPool();
-template wnArticleSubPool<wnLucasPKThunderChild, 3>::~wnArticleSubPool();
-template wnArticleSubPool<wnLucasPKThunderChild, 4>::~wnArticleSubPool();
-template wnArticleSubPool<wnLucasPKThunderChild, 5>::~wnArticleSubPool();
-template wnArticleSubPool<wnLucasPKThunderChild, 6>::~wnArticleSubPool();
-template wnLucasPKThunderChild* wnArticleSubPool<wnLucasPKThunderChild, 6>::getInstanceAt(s32);
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template wnSelectedArticleMediator<wnLucasPKThunderMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<wnLucasPKThunderMediator, 6>::~wnArticleManageModuleBuilder();
-wnLucasPKThunderMediator::~wnLucasPKThunderMediator() { }
-#pragma dont_inline off
-soArticleMediator::~soArticleMediator() { }
+// The bolts are built with the kind pair of their owner, the head of the bolt (a Weapon).
+static inline Weapon& ownerWeapon(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(*acc->m_stageObject); }
+// By value, so the kind is read right after the first cast.
+static inline ftKind ownerFighterKind(const Weapon& weapon) { return static_cast<ftKind>(weapon.getKindInfo().subKind); }
 
-// StageObject +0xC4 holds the kind / sub kind record of the object (for a fighter the sub kind is the fighter kind).
-// HYPOTHESIS: source spelling; the layout follows the holder constructor.
-struct wnStageObjectKindView {
-    u8 unk0[0xC4];
-    wnArticleKindInfo kindInfo;
-};
-
+// HYPOTHESIS: the lookup flags form this two-byte record; only the second byte's role is known.
 struct wnArticleDataTag {
     bool m_unused;
     bool m_resourceGroup;
     wnArticleDataTag() : m_unused(false), m_resourceGroup(false) { }
 };
 
-// What the constructor of one of the six bolts is given: the kind record of the owner, the heap module and the data
-// block of the owner's fighter kind.
-// HYPOTHESIS: the original builds these in the holder constructor itself; the arguments are rebuilt twice here.
-struct wnLucasPKThunderChildArgs {
-    wnArticleDataTag tag;
-    wnArticleBuildInfo info;
-    wnLucasPKThunderChildArgs(soModuleAccesser* acc) {
-        info.kindInfo = &reinterpret_cast<wnStageObjectKindView*>(&dynamic_cast<Fighter&>(*acc->m_stageObject))->kindInfo;
-        info.heapModule = static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule);
-    }
-    const wnLucasPKThunderChildData* getData(soModuleAccesser* acc) {
-        ftKind kind = *reinterpret_cast<ftKind*>(reinterpret_cast<u8*>(&dynamic_cast<Fighter&>(*acc->m_stageObject)) + 0xC8);
-        return static_cast<const wnLucasPKThunderChildData*>(g_ftCommonDataAccesser.getWeaponData94(kind, &tag.m_resourceGroup));
+// HYPOTHESIS: wnArticleBuildInfo has this two-value constructor in the original.
+struct wnLucasPKThunderChildBuildInfo : wnArticleBuildInfo {
+    wnLucasPKThunderChildBuildInfo(const wnSimpleKindInfo* kind, soHeapModule* heap) {
+        kindInfo = reinterpret_cast<const wnArticleKindInfo*>(kind);
+        heapModule = heap;
     }
 };
 
 // Every one of the six bolts is built by this constructor from the data of the owner's fighter kind.
-template <>
-wnArticleHolder<wnLucasPKThunderChild>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(0, wnLucasPKThunderChildArgs(acc).info, wnLucasPKThunderChildArgs(acc).getData(acc)) { }
-
-s32 wnLucasPKThunderMediator::getMediateNum() { return 1; }
-void wnLucasPKThunderMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-s32 wnLucasPKThunderMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(6, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-
-void wnLucasPKThunderMediator::deactivate() {
-    for (s32 i = 0; i < 6; ++i) {
-        wnLucasPKThunderChild* weapon = m_pools.getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-s32 wnLucasPKThunderMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnLucasPKThunderChild, 6, soInstancePoolRoot>, wnArticleSlotCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-
-bool wnLucasPKThunderMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnLucasPKThunderChild, 6, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(false)
-    default: return false;
-    }
-}
-
-// The pool activates the article through its owner.
-struct wnLucasPKThunderActivator {
-    static bool activate(wnLucasPKThunderChild* weapon, soModuleAccesser* acc) { return wnLucasPKThunder::activeArticle(weapon, acc); }
-};
-
-soArticle* wnLucasPKThunderMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<wnLucasPKThunderActivator>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-// Shooting only type-checks the article; the unused slots accept anything.
-bool wnLucasPKThunderMediator::shoot(soModuleAccesser*, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnLucasPKThunderChild>(article, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(true)
-    default: return false;
-    }
-}
-
-// Sets one trailing bolt up: it follows the previous bolt of the chain (the first one follows the head).
-bool wnLucasPKThunder::activeArticle(wnLucasPKThunderChild* weapon, soModuleAccesser* acc) {
-    soGenerateArticleManageModule& articles = acc->getGenerateArticleManageModule();
-    s32 count = articles.getActiveNum(0);
-    s32 ownerTaskId;
-    s32 linkTaskId;
-    if (count >= 1) {
-        soArticle* prevArticle = articles.getArticleFromNo(0, count - 1);
-        linkTaskId = prevArticle->getTaskId();
-    } else {
-        linkTaskId = acc->m_stageObject->m_taskId;
-    }
-    ownerTaskId = acc->m_stageObject->m_taskId;
-    weapon->activate(ownerTaskId, linkTaskId, acc->getTeamModule().getTeam()->getNo(), count);
-    return true;
-}
 
 wnLucasPKThunder::wnLucasPKThunder(s32 articleId, const wnArticleBuildInfo& info, const wnLucasPKThunderData* data) :
     wnWeaponBuilder<wnLucasPKThunderModuleAccesserBuildConfig>(
@@ -166,13 +66,11 @@ wnLucasPKThunder::wnLucasPKThunder(s32 articleId, const wnArticleBuildInfo& info
     Weapon::deactivate(false);
 }
 
-// Attacks whose check mask has bit 1 set never hit anything from this bolt (HYPOTHESIS meaning of the bit).
-bool wnLucasPKThunder::notifyEventCollisionAttackCheck(u32 flags) {
-    if (flags & 2) {
-        return false;
-    }
-    return Weapon::notifyEventCollisionAttackCheck(flags);
-}
+template <>
+wnInstanceHolder<wnLucasPKThunderChild, wnLucasPKThunderLazyKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
+    m_instance(0, wnLucasPKThunderChildBuildInfo(&ownerWeapon(acc).getKindInfo(), &acc->getHeapModule()),
+               static_cast<const wnLucasPKThunderChildData*>(g_ftCommonDataAccesser.getWeaponData94(
+                   ownerFighterKind(ownerWeapon(acc)), &wnArticleDataTag().m_resourceGroup))) { }
 
 // HYPOTHESIS: 0x838 tells the articles linked to the head that it was reflected.
 struct wnLucasPKThunderLinkEvent : soLinkEventArgs {
@@ -212,6 +110,31 @@ void wnLucasPKThunder::activate(int founderTaskId, int team, Vec3f* pos, float l
     normal.enable();
 }
 
+// Sets one trailing bolt up: it follows the previous bolt of the chain (the first one follows the head).
+bool wnLucasPKThunder::activeArticle(wnLucasPKThunderChild* weapon, soModuleAccesser* acc) {
+    soGenerateArticleManageModule& articles = acc->getGenerateArticleManageModule();
+    s32 count = articles.getActiveNum(0);
+    s32 ownerTaskId;
+    s32 linkTaskId;
+    if (count >= 1) {
+        soArticle* prevArticle = articles.getArticleFromNo(0, count - 1);
+        linkTaskId = prevArticle->getTaskId();
+    } else {
+        linkTaskId = acc->m_stageObject->m_taskId;
+    }
+    ownerTaskId = acc->m_stageObject->m_taskId;
+    weapon->activate(ownerTaskId, linkTaskId, acc->getTeamModule().getTeam()->getNo(), count);
+    return true;
+}
+
+// Attacks whose check mask has bit 1 set never hit anything from this bolt (HYPOTHESIS meaning of the bit).
+bool wnLucasPKThunder::notifyEventCollisionAttackCheck(u32 flags) {
+    if (flags & 2) {
+        return false;
+    }
+    return Weapon::notifyEventCollisionAttackCheck(flags);
+}
+
 // Bounced back (reflected): the head turns around, lets go of the bolts that follow it and flies off in the opposite direction.
 bool wnLucasPKThunder::reflect() {
     Vec2f speed;
@@ -236,22 +159,3 @@ bool wnLucasPKThunder::reflect() {
     setNotifyArticleEventEject(-1, m_moduleAccesser);
     return false;
 }
-
-// TODO: clean up, give variables real names
-namespace jj_18918 {
-extern "C" void* fn_114_3A60(void* object, short deleting);
-extern "C" void __dl__FPv(void* object);
-
-extern "C" void* __dt__30wnLucasPKThunderParamAccesserFv(void* object, short deleting) {
-    if (object != 0) {
-        if (object != 0) {
-            fn_114_3A60(object, 0);
-        }
-        if (deleting > 0) {
-            __dl__FPv(object);
-        }
-    }
-    return object;
-}
-}
-

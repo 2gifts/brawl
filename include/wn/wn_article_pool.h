@@ -15,6 +15,15 @@
 template <int Category, int Kind>
 struct soKindInfoGeneric { };
 
+// WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS (opt-in): the destructors of the pools under the original template names
+// (wn/wn_article_pool_lazy.h: holder, sub pools, pool, hierarchy, mediator) are in their classes and never inlined, so
+// MWCC emits them depth first in the destructor tree of the builder (as WN_ARTICLE_POOL_DTOR_IN_CLASS does for the
+// selected mediator and manage builder below).
+#ifdef WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS
+#define WN_ARTICLE_POOL_LAZY_DTOR_ATTR __attribute__((never_inline))
+#else
+#define WN_ARTICLE_POOL_LAZY_DTOR_ATTR
+#endif
 // The holder of one article in soInstancePoolSub<soInstancePoolInfo<T, 1, wnInstanceHolder, soIntToType<Id> >, KindInfo>
 // (the article counterpart of soKineticEnergyHolder): the vtable of the holder followed by the article.
 template <class T, class KindInfo, class Id>
@@ -22,6 +31,8 @@ class wnInstanceHolder {
 public:
 #if defined(WN_ARTICLE_MANAGE_BUILDER_IN_CLASS) || defined(WN_INSTANCE_HOLDER_DTOR_IN_CLASS) // opt-in: Wario-Man
     virtual ~wnInstanceHolder() { }
+#elif defined(WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS)
+    virtual ~wnInstanceHolder() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { }
 #else
     virtual ~wnInstanceHolder();
 #endif
@@ -33,7 +44,7 @@ public:
     T* getEnergy() { return &m_instance; }
 };
 
-#if !defined(WN_ARTICLE_POOL_INSTANCE_NAMES) && !defined(WN_ARTICLE_MANAGE_BUILDER_IN_CLASS) && !defined(WN_INSTANCE_HOLDER_DTOR_IN_CLASS) // there the fighter unit defines it (out of line, see below)
+#if !defined(WN_ARTICLE_POOL_INSTANCE_NAMES) && !defined(WN_ARTICLE_MANAGE_BUILDER_IN_CLASS) && !defined(WN_INSTANCE_HOLDER_DTOR_IN_CLASS) && !defined(WN_ARTICLE_POOL_LAZY_DTORS_IN_CLASS) // there the fighter unit defines it (out of line, see below)
 template <class T, class KindInfo, class Id>
 wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
 #endif
@@ -180,7 +191,7 @@ template <class W, int N, template <typename, typename, typename> class H, int I
 class soInstancePool<soInstancePoolInfo<W, N, H, soIntToType<Id> >, Parent, KindInfo, Index> : public Parent {
 public:
     // The root is non-polymorphic (FT_POOL_ROOT_NONPOLYMORPHIC); the first pool owns its vptr, declared before m_sub.
-    virtual ~soInstancePool() { }
+    virtual ~soInstancePool() WN_ARTICLE_POOL_LAZY_DTOR_ATTR { }
 private:
     soInstancePoolSub<soInstancePoolInfo<W, N, H, soIntToType<Id> >, KindInfo> m_sub;
 public:
@@ -433,6 +444,8 @@ public:
     wnSelectedArticleMediator(soModuleAccesser* acc) : m_mediator(acc) { }
 #ifdef WN_ARTICLE_MANAGE_BUILDER_IN_CLASS
     ~wnSelectedArticleMediator() { }
+#elif defined(WN_ARTICLE_POOL_DTOR_IN_CLASS)
+    ~wnSelectedArticleMediator() __attribute__((never_inline)) { }
 #else
     ~wnSelectedArticleMediator();
 #endif
@@ -464,6 +477,8 @@ public:
     // WN_ARTICLE_MANAGE_BUILDER_IN_CLASS (opt-in, Falco): constructor and destructor in the class, so MWCC emits the
     // teardown of the whole article tree inside the fighter builder's destructor tree (depth first), as the original does.
     ~wnArticleManageModuleBuilder() { }
+#elif defined(WN_ARTICLE_POOL_DTOR_IN_CLASS)
+    ~wnArticleManageModuleBuilder() __attribute__((never_inline)) { }
 #else
     ~wnArticleManageModuleBuilder();
 #endif

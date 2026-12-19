@@ -7,6 +7,8 @@
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define FT_NESS_ARTICLE_POOLS
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
+#define WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
+#define SO_CONTROLLER_LINK_REF_INLINE_DTOR
 #include <math.h>
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_class_info_impl.h>
@@ -895,23 +897,8 @@ int soValueAccesser::getValueVariation() { return g_soValueVariation; }
 #pragma dont_inline off
 
 void operator delete(void*);
-// TODO: clean up, give variables real names
-namespace jj_442C {
-extern "C" {
-void* __dt__22soControllerModuleImplFv(void*, short);
-}
-
-extern "C" void* fn_101_442C(void* object, short deleting) {
-    if (object != 0) {
-        unsigned char* member = static_cast<unsigned char*>(object) + 0x4;
-        if (member != 0) {
-            __dt__22soControllerModuleImplFv(member, static_cast<short>(0));
-        }
-        if (deleting > 0) {
-            operator delete(object);
-        }
-    }
-    return object;
-}
-}
+// The weak controller builder destructor of the articles that read their owner's controller (PK Thunder).
+template <typename T>
+soControllerModuleBuilder<wnControllerModuleBuildConfig<T, 0, 0> >::~soControllerModuleBuilder() { }
+template soControllerModuleBuilder<wnControllerModuleBuildConfig<soControllerModuleLinkRef, 0, 0> >::~soControllerModuleBuilder();
 
