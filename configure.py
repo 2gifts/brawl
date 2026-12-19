@@ -8097,7 +8097,7 @@ config.libs = [
             Object(NonMatching, "mo_stage/st_halberd/gr_halberd_cannon.cpp"),
             Object(NonMatching, "mo_stage/st_halberd/gr_halberd_laser.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_target.cpp"),
-            Object(NonMatching, "mo_stage/st_halberd/gr_halberd_hero2hou.cpp"),
+            Object(Matching, "mo_stage/st_halberd/gr_halberd_hero2hou.cpp"),
             Object(NonMatching, "mo_stage/st_halberd/gr_halberd_hero2dan.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_arm.cpp"),
             Object(Matching, "mo_stage/st_halberd/gr_halberd_warning.cpp"),
