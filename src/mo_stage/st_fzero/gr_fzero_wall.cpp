@@ -1,3 +1,5 @@
+#define MT_VEC3F_ADD_FRESH_REGS // BYTES: the floor midpoint sum colours the fresh-register add
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the floor ends' delta colours the fresh-register subtract
 // grFzeroWall and grFzeroAttack are ONE translation unit in the original (shared .rodata pool from 0x168, .text 0xCAF0..0xE800,
 // .data 0x34E0..0x3C48); grFzeroCar is the unit before (pool 0x118..0x168).
 #define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
@@ -6,9 +8,7 @@
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 
-// TODO(link): the .text/.data layout and relocations now agree with the original (the weak array copies, vtable and RTTI order);
-// the unit still does not link because updateYakumonoFloor is 96.8%: the original computes the floor edge `b - a` with the z
-// subtract ahead of the xy one and loads both Vec3f operands in a different order, which no Vec3fSub variant reproduces.
+// The .text/.data layout and relocations agree with the original (the weak array copies, vtable and RTTI order).
 #include <gr/gr_calc_world_callback.h>
 #include <yk/yk_no_hit_normal.h>
 // MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 2> before the grFzeroAttack/grFzeroWall classes (their vtables and RTTI come
@@ -233,6 +233,9 @@ static inline float fzeroClamp(float value, float lo, float hi) {
     return nw4r::math::FSelect(value - hi, hi, value);
 }
 
+// The offset's x is the edge's distance from the centre line, read through a float abs helper.
+static inline float fzeroFabsF(float x) { return __fabsf(x); }
+
 // The hit area of the two floors: it sits below the middle of the course edge segment (between the stage's two
 // courseCol nodes) and is tilted to follow it, within limits that depend on the course section.
 void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
@@ -240,22 +243,15 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
         return;
     }
 
-    Vec3f a;
-    a.m_x = m_mtxGimmickWork[22].m[0][3];
-    a.m_y = m_mtxGimmickWork[22].m[1][3];
+    Vec3f a = m_mtxGimmickWork[22].getTranslation();
+    Vec3f b = m_mtxGimmickWork[23].getTranslation();
     a.m_z = 0.0f;
-    Vec3f b;
-    b.m_x = m_mtxGimmickWork[23].m[0][3];
-    b.m_y = m_mtxGimmickWork[23].m[1][3];
     b.m_z = 0.0f;
     Vec3f d;
     d = b - a;
 
     Vec3f p;
-    bool tooShort = false;
-    if (fzeroIsNearZero(d.m_x) && fzeroIsNearZero(d.m_y) && fzeroIsNearZero(d.m_z)) {
-        tooShort = true;
-    }
+    bool tooShort = fzeroIsNearZero(d);
     if (!tooShort) {
         switch (*m_sceneWork) {
         case 5:
@@ -277,22 +273,19 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
                 length = length * rsqrtf(length);
             }
             d.normalize();
-            float half = 0.5f * length;
-            d.m_x = d.m_x * half;
-            d.m_y = d.m_y * half;
-            d.m_z = d.m_z * half;
+            d.scale(0.5f * length);
             p = a + d;
             m_pos.m_y = p.m_y - 25.0f;
         }
         }
         Vec3f offset(0.0f, 0.0f, 0.0f);
         if (m_type == 4) {
-            offset.m_x = __fabsf(a.m_x);
+            offset.m_x = fzeroFabsF(a.m_x);
             offset.m_y = 0.0f;
             offset.m_z = 0.0f;
         }
         if (m_type == 5) {
-            offset.m_x = __fabsf(b.m_x);
+            offset.m_x = fzeroFabsF(b.m_x);
             offset.m_y = 0.0f;
             offset.m_z = 0.0f;
         }

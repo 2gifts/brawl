@@ -68,6 +68,11 @@ static inline void grFzeroJointEnable(grCollisionJoint* joint) {
     joint->m_0x54_6 = joint->m_0x54_4 = true;
 }
 
+// Reads the "enabled" flag through a reference, like the original (a direct member read lets MWCC reuse the byte).
+static inline bool grFzeroJointIsEnabled(const grCollisionJoint& joint) {
+    return joint.m_0x54_6;
+}
+
 static inline void grFzeroJointDisable(grCollisionJoint* joint) {
     joint->m_0x54_6 = joint->m_0x54_4 = joint->m_0x54_7 = false;
 }
@@ -171,6 +176,12 @@ void grFzeroBg::updateScene(float deltaFrame) {
 // Drives the course section animation: it waits on the section's timer, plays the section animation forwards until its
 // frame limit, then hands over to the next section (the joints of the next section's platform are enabled while it
 // slides in).
+// HYPOTHESIS: the ratio-to-angle scaling is a two-parameter inline in the original (written in place, MWCC
+// puts the constant first in the fmuls).
+static inline float fzeroScale(float value, float scale) {
+    return value * scale;
+}
+
 void grFzeroBg::updateSceneMotion(float deltaFrame) {
     if (m_stateWork == NULL) {
         return;
@@ -219,7 +230,7 @@ void grFzeroBg::updateSceneMotion(float deltaFrame) {
             if (getMotionFrame(0) >= m_frameLimit - 120.0f) {
                 float t = 1.0f - m_timer / 120.0f;
                 float clamped = fzeroClamp(t, 0.0f, 1.0f);
-                float value = 1.0f - nw4r::math::SinIdx((u16)(int)(clamped * 16384.0f));
+                float value = 1.0f - nw4r::math::SinIdx((u16)(int)fzeroScale(clamped, 16384.0f));
                 m_motionRate = 1.0f;
                 setMotionFrame(m_frameLimit - value * 120.0f, 0);
                 if (value == 0.0f) {
@@ -234,7 +245,7 @@ void grFzeroBg::updateSceneMotion(float deltaFrame) {
             if (getMotionFrame(0) <= 120.0f) {
                 float t = 1.0f - m_timer / 120.0f;
                 float clamped = fzeroClamp(t, 0.0f, 1.0f);
-                float value = 1.0f - nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)(clamped * 16384.0f))));
+                float value = 1.0f - nw4r::math::CosFIdx(NW4R_MATH_IDX_TO_FIDX(nw4r::math::U16ToF32((u16)(int)fzeroScale(clamped, 16384.0f))));
                 m_motionRate = 1.0f;
                 setMotionFrame(value * 120.0f, 0);
                 if (value == 1.0f) {
@@ -246,7 +257,7 @@ void grFzeroBg::updateSceneMotion(float deltaFrame) {
             }
             break;
         case 5:
-            if (*m_sceneWork == 5 && m_joint[6] != NULL && m_joint[6]->m_0x54_6 == false) {
+            if (*m_sceneWork == 5 && m_joint[6] != NULL && !grFzeroJointIsEnabled(*m_joint[6])) {
                 grFzeroJointEnable(m_joint[6]);
                 m_joint[6]->m_0x55_3 = true;
             }

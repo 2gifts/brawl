@@ -354,10 +354,24 @@ public:
 };
 static_assert(sizeof(grFzeroCar) == 0x184, "grFzeroCar layout");
 
+// MSL's float fabs shape: a double abs inlined through a float one.
+static inline double fzeroFabsDouble(double x) { return __fabs(x); }
+static inline float fzeroFabsFloat(float x) { return fzeroFabsDouble(x); }
+
 // HYPOTHESIS: an inline helper of the original (a tolerance test used by both the stage and its cars).
 static inline bool fzeroIsNearZero(float value) {
     bool result = false;
-    if ((float)fabs(value) < 1e-5f) {
+    if (fzeroFabsFloat(value) < 1e-5f) {
+        result = true;
+    }
+    return result;
+}
+
+// HYPOTHESIS: the original tests a whole vector with one inline (its result is an inline temporary, not a named local
+// of the caller, which is what colours the caller's pointers the native way).
+static inline bool fzeroIsNearZero(const Vec3f& v) {
+    bool result = false;
+    if (fzeroIsNearZero(v.m_x) && fzeroIsNearZero(v.m_y) && fzeroIsNearZero(v.m_z)) {
         result = true;
     }
     return result;
