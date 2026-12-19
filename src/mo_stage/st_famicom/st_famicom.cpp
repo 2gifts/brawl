@@ -297,39 +297,53 @@ void stFamicom::createObjYukaSideC(int index) {
 // kind 0xF watches it.
 #define FAMICOM_PRESSURE_DATA(member, data, size, flag)                                              \
     memset(member, 0, sizeof(stFamicomPressureData));                                                \
+    member->m_pos.set(0.0f, 0.0f, 0.0f);                                                             \
+    member->m_speed = data->unk10;                                                                   \
+    member->m_vector = 90.0f;                                                                        \
+    member->m_isPow = flag;                                                                          \
     {                                                                                                \
-        stFamicomPressureData* pressure = member;                                                    \
-        pressure->unk28 = 0.0f;                                                                      \
-        pressure->unk2C = 0.0f;                                                                      \
-        pressure->unk30 = 0.0f;                                                                      \
-    }                                                                                                \
-    member->unk34 = data->unk10;                                                                     \
-    member->unk38 = 90.0f;                                                                           \
-    member->unk40 = flag;                                                                            \
-    {                                                                                                \
-        stFamicomPressureData* pressure = member;                                                    \
-        pressure->unk18 = 0.0f;                                                                      \
-        pressure->unk1C = 0.0f;                                                                      \
-        pressure->unk20 = size;                                                                      \
-        pressure->unk24 = size;                                                                      \
+        stGimmickAreaData* area = &member->m_areaData;                                               \
+        area->m_offsetPos.m_x = 0.0f;                                                                \
+        area->m_offsetPos.m_y = 0.0f;                                                                \
+        area->m_range.m_x = size;                                                                    \
+        area->m_range.m_y = size;                                                                    \
     }
-
-#define FAMICOM_YUKA_TRIGGER(i)                                                                       \
-    m_pressureYuka[i] = new (Heaps::StageInstance) stFamicomPressureData;                              \
-    if (m_pressureYuka[i] != NULL) {                                                                  \
-        FAMICOM_PRESSURE_DATA(m_pressureYuka[i], data, 20.0f, 0)                                       \
-        m_triggerYuka[i] = g_stTriggerMng->createTrigger(Gimmick::Area_Yuka, -1);                      \
-        m_triggerYuka[i]->setPressureAreaTrigger(reinterpret_cast<grGimmickPressureAreaData*>(m_pressureYuka[i]));                                            \
-        m_triggerYuka[i]->setAreaSleep(true);
 
 void stFamicom::createObjYukaTrigger() {
     stFamicomData* data = static_cast<stFamicomData*>(m_stageData);
     if (data != NULL) {
-        FAMICOM_YUKA_TRIGGER(0)
-        FAMICOM_YUKA_TRIGGER(1)
-        FAMICOM_YUKA_TRIGGER(2)
-        FAMICOM_YUKA_TRIGGER(3)
-        }}}}
+        m_pressureYuka[0] = new (Heaps::StageInstance) stFamicomPressureData;
+        if (m_pressureYuka[0] == NULL) {
+            return;
+        }
+        FAMICOM_PRESSURE_DATA(m_pressureYuka[0], data, 20.0f, 0)
+        m_triggerYuka[0] = g_stTriggerMng->createTrigger(Gimmick::Area_Yuka, -1);
+        m_triggerYuka[0]->setPressureAreaTrigger(m_pressureYuka[0]);
+        m_triggerYuka[0]->setAreaSleep(true);
+        m_pressureYuka[1] = new (Heaps::StageInstance) stFamicomPressureData;
+        if (m_pressureYuka[1] == NULL) {
+            return;
+        }
+        FAMICOM_PRESSURE_DATA(m_pressureYuka[1], data, 20.0f, 0)
+        m_triggerYuka[1] = g_stTriggerMng->createTrigger(Gimmick::Area_Yuka, -1);
+        m_triggerYuka[1]->setPressureAreaTrigger(m_pressureYuka[1]);
+        m_triggerYuka[1]->setAreaSleep(true);
+        m_pressureYuka[2] = new (Heaps::StageInstance) stFamicomPressureData;
+        if (m_pressureYuka[2] == NULL) {
+            return;
+        }
+        FAMICOM_PRESSURE_DATA(m_pressureYuka[2], data, 20.0f, 0)
+        m_triggerYuka[2] = g_stTriggerMng->createTrigger(Gimmick::Area_Yuka, -1);
+        m_triggerYuka[2]->setPressureAreaTrigger(m_pressureYuka[2]);
+        m_triggerYuka[2]->setAreaSleep(true);
+        m_pressureYuka[3] = new (Heaps::StageInstance) stFamicomPressureData;
+        if (m_pressureYuka[3] == NULL) {
+            return;
+        }
+        FAMICOM_PRESSURE_DATA(m_pressureYuka[3], data, 20.0f, 0)
+        m_triggerYuka[3] = g_stTriggerMng->createTrigger(Gimmick::Area_Yuka, -1);
+        m_triggerYuka[3]->setPressureAreaTrigger(m_pressureYuka[3]);
+        m_triggerYuka[3]->setAreaSleep(true);
     }
 }
 
@@ -351,7 +365,7 @@ void stFamicom::createObjPow(int index) {
             if (m_pressurePow != NULL) {
                 FAMICOM_PRESSURE_DATA(m_pressurePow, data, 500.0f, 1)
                 m_triggerPow = g_stTriggerMng->createTrigger(Gimmick::Area_Pow, -1);
-                m_triggerPow->setPressureAreaTrigger(reinterpret_cast<grGimmickPressureAreaData*>(m_pressurePow));
+                m_triggerPow->setPressureAreaTrigger(m_pressurePow);
                 m_triggerPow->setAreaSleep(true);
             }
         }
@@ -467,22 +481,23 @@ void stFamicom::updateBall(float deltaFrame) {
             if (m_ballTimer > 0.0f) {
                 break;
             }
-            u32 index;
+            u8 index;
+            u32 count;
             bool found = false;
-            for (index = 0; index < 4; index++) {
+            for (index = 0, count = 4; index < count; index++) {
                 if (m_landingStock[index] > data->unk5C) {
                     found = true;
                     break;
                 }
             }
             if (found == false) {
-                for (index = 0; index < 4; index++) {
+                for (index = 0, count = 4; index < count; index++) {
                     if (m_landingWork[index] > m_ballWait) {
                         break;
                     }
                 }
             }
-            if (index == 4) {
+            if (index == count) {
                 break;
             }
             switch (index) {
@@ -522,9 +537,8 @@ void stFamicom::updateBall(float deltaFrame) {
         }
         case 2:
             if (m_ballKind == 0xD && m_ballKindPrev == 0xD) {
-                float random = randf();
+                m_ballWait = data->unk50 + (data->unk54 - data->unk50) * randf();
                 m_ballState = 1;
-                m_ballWait = data->unk50 + (data->unk54 - data->unk50) * random;
             }
             break;
         }
@@ -565,11 +579,11 @@ void stFamicom::updateYuka(float deltaFrame) {
     do {
         stFamicomYukaToss* toss = &m_yukaToss[index & 0xFF];
         if (toss->m_state == 0) {
-            m_pressureYuka[count]->unk3C = toss->m_value;
+            m_pressureYuka[count]->m_taskId = toss->m_value;
             stFamicomPressureData* pressure = m_pressureYuka[count];
-            pressure->unk18 = toss->m_x;
-            pressure->unk1C = toss->m_y;
-            m_triggerYuka[count]->setPressureParam(reinterpret_cast<grGimmickPressureAreaData*>(m_pressureYuka[count]));
+            pressure->m_areaData.m_offsetPos.m_x = toss->m_x;
+            pressure->m_areaData.m_offsetPos.m_y = toss->m_y;
+            m_triggerYuka[count]->setPressureParam(m_pressureYuka[count]);
             m_triggerYuka[count]->setAreaSleep(false);
             toss->m_state = 0xD;
             count++;
@@ -667,8 +681,4 @@ void stFamicom::getItemPac(gfArchive** brres, gfArchive** param, itKind itemID, 
         *brres = &m_archiveCrabBrres;
         *param = &m_archiveCrabParam;
     }
-}
-
-GXColor stFamicom::getFinalTechniqColor() {
-    return nw4r::ut::Color(0x14000496);
 }

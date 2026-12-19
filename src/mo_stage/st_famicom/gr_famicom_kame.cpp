@@ -63,16 +63,15 @@ void grFamicomKame::updateMotion(float deltaFrame) {
     case 7:
     case 11:
         if (m_actionTimer == 0.0f) {
-            stFamicomEnemyData* enemy = &m_enemyData[m_index];
-            if (enemy->m_dir == 1) {
-                enemy->m_dir = 0;
-                enemy = &m_enemyData[m_index];
+            if (m_enemyData[m_index].m_dir == 1) {
+                m_enemyData[m_index].m_dir = 0;
+                stFamicomEnemyData* enemy = &m_enemyData[m_index];
                 enemy->m_speed.m_x = 0.0f;
                 enemy->m_speed.m_y = 180.0f;
                 enemy->m_speed.m_z = 0.0f;
             } else {
-                enemy->m_dir = 1;
-                enemy = &m_enemyData[m_index];
+                m_enemyData[m_index].m_dir = 1;
+                stFamicomEnemyData* enemy = &m_enemyData[m_index];
                 enemy->m_speed.m_x = 0.0f;
                 enemy->m_speed.m_y = 0.0f;
                 enemy->m_speed.m_z = 0.0f;
