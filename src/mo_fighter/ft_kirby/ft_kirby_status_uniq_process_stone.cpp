@@ -273,7 +273,7 @@ void ftKirbyStatusUniqProcessStoneStone::execMapCorrection(soModuleAccesser* mod
             slope = 0.0f;
             brake = friction * (stone->m_average[0].m_normal.m_y * scale);
             float speed = stone->m_speed;
-            brake = static_cast<float>(fabs(speed)) < static_cast<float>(fabs(brake)) ? speed : (speed > 0.0f ? -brake : brake);
+            brake = static_cast<float>(fabs(brake)) > static_cast<float>(fabs(speed)) ? speed : (speed > 0.0f ? -brake : brake);
         } else {
             float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb5, 0);
             slope = (1.0f + (1.0f - friction)) * (stone->m_average[0].m_normal.m_x * scale);
