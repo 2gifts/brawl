@@ -21,52 +21,10 @@ static_assert(sizeof(ftRobotArticleConstructionInfo) == 8, "Article construction
 
 #include <so/article/so_article_mediator.h>
 
-#ifdef WN_WEAPON_BUILDER
-#include <wn/robot/wn_robot_article_builders.h>
-#else
-// Weapon implementation storage is still opaque. Sizes follow adjacent holder
-// offsets in the article builder; each destructor is an existing REL entry point.
-class wnRobotGyro : public Weapon {
-    u8 m_unreconstructed[0x2030 - sizeof(Weapon)];
-public:
-    wnRobotGyro(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data);
-    virtual ~wnRobotGyro();
-    virtual void onDeactivate();
-    virtual void updateNodeSRT();
-    virtual void notifyEventLink(soLinkEventArgs*, soModuleAccesser*, StageObject*, int);
-
-    // HYPOTHESIS: source reference spelling; the callee reads all three position components.
-    void activate(s32 founderTaskId, u32 resourceId, s32 team, const Vec3f& position, float lr, float power);
-};
+#include <wn/robot/wn_robot_gyro.h>
 #include <wn/robot/wn_robot_beam.h>
-class wnRobotGyroHolder : public Weapon {
-    u8 m_unreconstructed[0x1bfc - sizeof(Weapon)];
-public:
-    wnRobotGyroHolder(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data);
-    virtual ~wnRobotGyroHolder();
-    virtual void onDeactivate();
-    virtual void notifyEventLink(soLinkEventArgs*, soModuleAccesser*, StageObject*, int);
-
-    // HYPOTHESIS: source reference spelling, as for the Gyro activation above.
-    void activate(s32 founderTaskId, u32 resourceId, s32 team, float lr, const Vec3f& position,
-                  SituationKind situation);
-};
-class wnRobotFinalBeam : public Weapon {
-    u8 m_unreconstructed[0x220c - sizeof(Weapon)];
-public:
-    wnRobotFinalBeam(s32 articleId, const ftRobotArticleConstructionInfo& info, void* data);
-    virtual ~wnRobotFinalBeam();
-    virtual void processUpdate();
-    virtual void processFixPosition();
-    virtual void notifyEventLink(soLinkEventArgs*, soModuleAccesser*, StageObject*, int);
-
-    void activate(s32 founderTaskId, u32 resourceId, s32 team, const Vec3f* position, float lr,
-                  s32 count, s32 selection);
-};
-#endif
-static_assert(sizeof(wnRobotGyro) == 0x2030, "Gyro layout is wrong!");
-static_assert(sizeof(wnRobotGyroHolder) == 0x1bfc, "Gyro holder layout is wrong!");
-static_assert(sizeof(wnRobotFinalBeam) == 0x220c, "Final beam layout is wrong!");
+#include <wn/robot/wn_robot_gyro_holder.h>
+#include <wn/robot/wn_robot_final_beam.h>
 
 template <class W> struct ftRobotArticleActivator;
 template <> struct ftRobotArticleActivator<wnRobotGyro> {

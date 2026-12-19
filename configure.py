@@ -2349,7 +2349,10 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "mo_fighter/ft_robot/ft_robot.cpp"),
-            Object(NonMatching, "mo_fighter/ft_robot/ft_robot_articles.cpp"),
+            Object(Matching, "mo_fighter/ft_robot/wn_robot_gyro.cpp"),
+            Object(Matching, "mo_fighter/ft_robot/wn_robot_gyro_status_uniq_process.cpp"),
+            Object(Matching, "mo_fighter/ft_robot/wn_robot_gyro_holder.cpp"),
+            Object(Matching, "mo_fighter/ft_robot/wn_robot_final_beam.cpp"),
             Object(Matching, "mo_fighter/ft_robot/ft_robot_status_uniq_process_special_arm_spin.cpp"),
             Object(Matching, "mo_fighter/ft_robot/ft_robot_status_uniq_process_special_burner.cpp"),
             Object(Matching, "mo_fighter/ft_robot/ft_robot_status_uniq_process_special_burner_attack.cpp"),
