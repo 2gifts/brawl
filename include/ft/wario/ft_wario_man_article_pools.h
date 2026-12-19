@@ -69,7 +69,8 @@ class soGenerateArticleManageModuleBuilder {
     soSelectInstanceHolder<Mediator, soArticleMediatorNull> m_mediator;
     soGenerateArticleManageModuleImpl m_module;
 public:
-    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) __attribute__((never_inline));
+    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
+        m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
     void* getModule() { return &m_module; }
     soArticleMediator* getMediator() { return m_mediator.getMediator(); }
 };

@@ -20,7 +20,7 @@ struct soKindInfoGeneric { };
 template <class T, class KindInfo, class Id>
 class wnInstanceHolder {
 public:
-#ifdef WN_ARTICLE_MANAGE_BUILDER_IN_CLASS
+#if defined(WN_ARTICLE_MANAGE_BUILDER_IN_CLASS) || defined(WN_INSTANCE_HOLDER_DTOR_IN_CLASS) // opt-in: Wario-Man
     virtual ~wnInstanceHolder() { }
 #else
     virtual ~wnInstanceHolder();
@@ -33,7 +33,7 @@ public:
     T* getEnergy() { return &m_instance; }
 };
 
-#ifndef WN_ARTICLE_POOL_INSTANCE_NAMES // there the fighter unit defines it (out of line, see below)
+#if !defined(WN_ARTICLE_POOL_INSTANCE_NAMES) && !defined(WN_ARTICLE_MANAGE_BUILDER_IN_CLASS) && !defined(WN_INSTANCE_HOLDER_DTOR_IN_CLASS) // there the fighter unit defines it (out of line, see below)
 template <class T, class KindInfo, class Id>
 wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
 #endif

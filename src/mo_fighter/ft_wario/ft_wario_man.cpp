@@ -12,6 +12,7 @@
 #define WN_WEAPON_BUILDER
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #define FT_KINETIC_MEDIATOR_T_DTOR_OUT_OF_CLASS
+#define WN_INSTANCE_HOLDER_DTOR_IN_CLASS
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
 #define WN_KINETIC_GENERIC_IN_FIGHTER_TU
 #define WN_KINETIC_GENERIC_BUILDER
@@ -89,6 +90,8 @@ inline wnInstanceHolder<wnWarioBike, ftWarioManArticleKindInfo, soIntToType<0> >
                static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
                                                                ftWarioManArticleKind().getSubKind(),
                                                                &ftArticleDataFlags().get().resourceGroup))) { }
+
+template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
 
 ftWarioMan::ftWarioMan(s32 entryId,
                        Heaps::HeapType instHeap,
@@ -284,10 +287,6 @@ void ftWarioMan::processFixPosition() {
 
 
 
-template <class Mediator, int N>
-soGenerateArticleManageModuleBuilder<Mediator, N>::soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(N, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);
 
 template <class PoolList, class Founder>
 s32 soArticleMediatorImpl<PoolList, Founder>::getMediateNum() { return 1; }
