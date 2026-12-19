@@ -1,4 +1,7 @@
 #define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: the hierarchy destructor expands the pool level (the root has no vptr of its own)
+#define FT_ARTICLE_MEDIATOR_DTOR_INLINE // the base mediator destructor and vtable are weak copies here
+#define WN_ARTICLE_POOL_DTOR_IN_CLASS // the pool destructors are emitted depth first in the builder destructor tree
+#define WN_ARTICLE_SUBPOOL_GET_OUT_OF_CLASS
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -9,6 +12,9 @@
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_CTOR_NOINLINE
+// The pool getter is instantiated in the template sweep after the parameter accesser and builder members: the sub pool
+// template is declared first.
+template <class W, int N> class wnArticleSubPool;
 #include <math.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/ness/wn_ness_pk_thunder.h>
@@ -21,29 +27,8 @@
 // The status unique process of the bolt (wn_ness_pk_thunder_status_uniq_process_move.cpp).
 extern soStatusUniqProcess g_wnNessPKThunderStatusUniqProcessMove;
 
-// The native ownership chain calls these destructors out of line.
-#pragma dont_inline on
-template <class W>
-wnArticleHolder<W>::~wnArticleHolder() { }
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleHolder<wnNessPKThunderChild>::~wnArticleHolder();
-template wnArticleSubPool<wnNessPKThunderChild, 1>::~wnArticleSubPool();
-template wnArticleSubPool<wnNessPKThunderChild, 2>::~wnArticleSubPool();
-template wnArticleSubPool<wnNessPKThunderChild, 3>::~wnArticleSubPool();
-template wnArticleSubPool<wnNessPKThunderChild, 4>::~wnArticleSubPool();
-template wnArticleSubPool<wnNessPKThunderChild, 5>::~wnArticleSubPool();
-template wnArticleSubPool<wnNessPKThunderChild, 6>::~wnArticleSubPool();
-template wnNessPKThunderChild* wnArticleSubPool<wnNessPKThunderChild, 6>::getInstanceAt(s32);
-template <class Mediator>
-wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
-template <class Mediator, int N>
-wnArticleManageModuleBuilder<Mediator, N>::~wnArticleManageModuleBuilder() { }
-template wnSelectedArticleMediator<wnNessPKThunderMediator>::~wnSelectedArticleMediator();
-template wnArticleManageModuleBuilder<wnNessPKThunderMediator, 6>::~wnArticleManageModuleBuilder();
-wnNessPKThunderMediator::~wnNessPKThunderMediator() { }
-#pragma dont_inline off
-soArticleMediator::~soArticleMediator() { }
+// Emitted in the destructor tree of the weapon constructor, between the selected mediator and the pool hierarchy.
+inline wnNessPKThunderMediator::~wnNessPKThunderMediator() { }
 
 // The bolts are built with the kind pair of their owner, the head of the bolt (a Weapon).
 static inline Weapon& ownerWeapon(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(*acc->m_stageObject); }
@@ -66,86 +51,6 @@ struct wnNessPKThunderChildBuildInfo : wnArticleBuildInfo {
 };
 
 // Every one of the six bolts is built by this constructor from the data of the owner's fighter kind.
-template <>
-wnArticleHolder<wnNessPKThunderChild>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(0, wnNessPKThunderChildBuildInfo(&ownerWeapon(acc).getKindInfo(), &acc->getHeapModule()),
-               static_cast<const wnNessPKThunderChildData*>(g_ftCommonDataAccesser.getWeaponData124(
-                   ownerFighterKind(ownerWeapon(acc)), &wnArticleDataTag().m_resourceGroup))) { }
-
-s32 wnNessPKThunderMediator::getMediateNum() { return 1; }
-void wnNessPKThunderMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
-
-s32 wnNessPKThunderMediator::getGenerateMaxNum(s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerateMaxNum(6, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-
-void wnNessPKThunderMediator::deactivate() {
-    for (s32 i = 0; i < 6; ++i) {
-        wnNessPKThunderChild* weapon = m_pools.getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
-            return;
-        }
-    }
-}
-
-s32 wnNessPKThunderMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnNessPKThunderChild, 6, soInstancePoolRoot>, wnArticleSlotCounter>(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
-    default: return 0;
-    }
-}
-
-bool wnNessPKThunderMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessPKThunderChild, 6, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(false)
-    default: return false;
-    }
-}
-
-// The pool activates the article through its owner.
-struct wnNessPKThunderActivator {
-    static bool activate(wnNessPKThunderChild* weapon, soModuleAccesser* acc) { return wnNessPKThunder::activeArticle(weapon, acc); }
-};
-
-soArticle* wnNessPKThunderMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return wnArticleSlotGenerate<wnNessPKThunderActivator>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(wnGetNullArticle())
-    default: return wnGetNullArticle();
-    }
-}
-
-// Shooting only type-checks the article; the unused slots accept anything.
-bool wnNessPKThunderMediator::shoot(soModuleAccesser*, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return wnArticleSlotShoot<wnNessPKThunderChild>(article, WN_ARTICLE_SLOT_TAGS);
-    WN_ARTICLE_UNUSED_SLOTS_FROM_1(true)
-    default: return false;
-    }
-}
-
-// Sets one trailing bolt up: it follows the previous bolt of the chain (the first one follows the head).
-bool wnNessPKThunder::activeArticle(wnNessPKThunderChild* weapon, soModuleAccesser* acc) {
-    soGenerateArticleManageModule& articles = acc->getGenerateArticleManageModule();
-    s32 count = articles.getActiveNum(0);
-    s32 ownerTaskId;
-    s32 linkTaskId;
-    if (count >= 1) {
-        soArticle* prevArticle = articles.getArticleFromNo(0, count - 1);
-        linkTaskId = prevArticle->getTaskId();
-    } else {
-        linkTaskId = acc->m_stageObject->m_taskId;
-    }
-    ownerTaskId = acc->m_stageObject->m_taskId;
-    weapon->activate(ownerTaskId, linkTaskId, acc->getTeamModule().getTeam()->getNo(), count);
-    return true;
-}
 
 wnNessPKThunder::wnNessPKThunder(s32 articleId, const wnArticleBuildInfo& info, const wnNessPKThunderData* data) :
     wnWeaponBuilder<wnNessPKThunderModuleAccesserBuildConfig>(
@@ -159,6 +64,12 @@ wnNessPKThunder::wnNessPKThunder(s32 articleId, const wnArticleBuildInfo& info, 
     m_moduleAccesser->getStatusModule().addRangeUniqProc(uniqProcs, 1);
     Weapon::deactivate(false);
 }
+
+template <>
+wnArticleHolder<wnNessPKThunderChild>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
+    m_instance(0, wnNessPKThunderChildBuildInfo(&ownerWeapon(acc).getKindInfo(), &acc->getHeapModule()),
+               static_cast<const wnNessPKThunderChildData*>(g_ftCommonDataAccesser.getWeaponData124(
+                   ownerFighterKind(ownerWeapon(acc)), &wnArticleDataTag().m_resourceGroup))) { }
 
 // HYPOTHESIS: 0x838 tells the articles linked to the head that it was reflected.
 struct wnNessPKThunderLinkEvent : soLinkEventArgs {
@@ -198,6 +109,23 @@ void wnNessPKThunder::activate(int founderTaskId, int team, Vec3f* pos, float lr
     normal.enable();
 }
 
+// Sets one trailing bolt up: it follows the previous bolt of the chain (the first one follows the head).
+bool wnNessPKThunder::activeArticle(wnNessPKThunderChild* weapon, soModuleAccesser* acc) {
+    soGenerateArticleManageModule& articles = acc->getGenerateArticleManageModule();
+    s32 count = articles.getActiveNum(0);
+    s32 ownerTaskId;
+    s32 linkTaskId;
+    if (count >= 1) {
+        soArticle* prevArticle = articles.getArticleFromNo(0, count - 1);
+        linkTaskId = prevArticle->getTaskId();
+    } else {
+        linkTaskId = acc->m_stageObject->m_taskId;
+    }
+    ownerTaskId = acc->m_stageObject->m_taskId;
+    weapon->activate(ownerTaskId, linkTaskId, acc->getTeamModule().getTeam()->getNo(), count);
+    return true;
+}
+
 // Bounced back (reflected): the head turns around, lets go of the bolts that follow it and flies off in the opposite direction.
 bool wnNessPKThunder::reflect() {
     Vec2f speed;
@@ -222,3 +150,61 @@ bool wnNessPKThunder::reflect() {
     setNotifyArticleEventEject(-1, m_moduleAccesser);
     return false;
 }
+
+// The pool activates the article through its owner.
+struct wnNessPKThunderActivator {
+    static bool activate(wnNessPKThunderChild* weapon, soModuleAccesser* acc) { return wnNessPKThunder::activeArticle(weapon, acc); }
+};
+
+soArticle* wnNessPKThunderMediator::generate(s32 articleId, soModuleAccesser* acc) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerate<wnNessPKThunderActivator>(m_pools, acc, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(wnGetNullArticle())
+    default: return wnGetNullArticle();
+    }
+}
+
+bool wnNessPKThunderMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotIsGeneratable<wnArticlePool<wnNessPKThunderChild, 6, soInstancePoolRoot> >(this, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(false)
+    default: return false;
+    }
+}
+
+s32 wnNessPKThunderMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotActiveNum<wnArticlePool<wnNessPKThunderChild, 6, soInstancePoolRoot>, wnArticleSlotCounter>(this, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
+    default: return 0;
+    }
+}
+
+s32 wnNessPKThunderMediator::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(6, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
+    default: return 0;
+    }
+}
+
+// Shooting only type-checks the article; the unused slots accept anything.
+bool wnNessPKThunderMediator::shoot(soModuleAccesser*, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return wnArticleSlotShoot<wnNessPKThunderChild>(article, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(true)
+    default: return false;
+    }
+}
+
+void wnNessPKThunderMediator::deactivate() {
+    for (s32 i = 0; i < 6; ++i) {
+        wnNessPKThunderChild* weapon = m_pools.getSub().getInstanceAt(i);
+        if (!static_cast<soArticle&>(*weapon).setDeactivateDescendant()) {
+            return;
+        }
+    }
+}
+
+s32 wnNessPKThunderMediator::getMediateNum() { return 1; }
+void wnNessPKThunderMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

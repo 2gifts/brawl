@@ -44,7 +44,12 @@ wnInstanceHolder<T, KindInfo, Id>::~wnInstanceHolder() { }
 template <class W>
 class wnArticleHolder : public soInstancePoolRoot {
 public:
+#ifdef WN_ARTICLE_POOL_DTOR_IN_CLASS
+    // WN_ARTICLE_POOL_DTOR_IN_CLASS (opt-in): in the class, emitted depth first in the destructor tree; never inlined.
+    virtual ~wnArticleHolder() __attribute__((never_inline)) { }
+#else
     virtual ~wnArticleHolder();
+#endif
 private:
     W m_instance;
 public:
@@ -56,18 +61,28 @@ public:
 template <class W, int N>
 class wnArticleSubPool : public soInstancePoolRoot {
 public:
+#ifdef WN_ARTICLE_POOL_DTOR_IN_CLASS
+    // WN_ARTICLE_POOL_DTOR_IN_CLASS (opt-in): in the class, emitted depth first in the destructor tree; never inlined.
+    virtual ~wnArticleSubPool() __attribute__((never_inline)) { }
+#else
     virtual ~wnArticleSubPool();
+#endif
 private:
     wnArticleSubPool<W, N - 1> m_next;
     wnArticleHolder<W> m_holder;
 public:
     wnArticleSubPool(soModuleAccesser* acc) : soInstancePoolRoot(acc), m_next(acc), m_holder(acc) { }
+#ifdef WN_ARTICLE_SUBPOOL_GET_OUT_OF_CLASS
+    // WN_ARTICLE_SUBPOOL_GET_OUT_OF_CLASS (opt-in): defined after the class, so MWCC emits it in the template sweep.
+    W* getInstanceAt(s32 index);
+#else
     W* getInstanceAt(s32 index) {
         if (index == N - 1) {
             return m_holder.getInstance();
         }
         return m_next.getInstanceAt(index);
     }
+#endif
     // HYPOTHESIS: source name of the native newest-first predicate traversal.
     template <class Predicate>
     W* find(Predicate& predicate) {
@@ -77,6 +92,16 @@ public:
         return m_next.find(predicate);
     }
 };
+
+#ifdef WN_ARTICLE_SUBPOOL_GET_OUT_OF_CLASS
+template <class W, int N>
+W* wnArticleSubPool<W, N>::getInstanceAt(s32 index) {
+    if (index == N - 1) {
+        return m_holder.getInstance();
+    }
+    return m_next.getInstanceAt(index);
+}
+#endif
 
 template <class W>
 class wnArticleSubPool<W, 0> {
@@ -433,6 +458,8 @@ public:
     wnSelectedArticleMediator(soModuleAccesser* acc) : m_mediator(acc) { }
 #ifdef WN_ARTICLE_MANAGE_BUILDER_IN_CLASS
     ~wnSelectedArticleMediator() { }
+#elif defined(WN_ARTICLE_POOL_DTOR_IN_CLASS)
+    ~wnSelectedArticleMediator() __attribute__((never_inline)) { }
 #else
     ~wnSelectedArticleMediator();
 #endif
@@ -464,6 +491,8 @@ public:
     // WN_ARTICLE_MANAGE_BUILDER_IN_CLASS (opt-in, Falco): constructor and destructor in the class, so MWCC emits the
     // teardown of the whole article tree inside the fighter builder's destructor tree (depth first), as the original does.
     ~wnArticleManageModuleBuilder() { }
+#elif defined(WN_ARTICLE_POOL_DTOR_IN_CLASS)
+    ~wnArticleManageModuleBuilder() __attribute__((never_inline)) { }
 #else
     ~wnArticleManageModuleBuilder();
 #endif

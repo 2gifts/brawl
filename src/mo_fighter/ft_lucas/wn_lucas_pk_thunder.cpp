@@ -1,4 +1,5 @@
 #define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: the hierarchy destructor expands the pool level (the root has no vptr of its own)
+#define FT_ARTICLE_MEDIATOR_DTOR_INLINE // the base mediator destructor and vtable are weak copies here
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -43,7 +44,6 @@ template wnSelectedArticleMediator<wnLucasPKThunderMediator>::~wnSelectedArticle
 template wnArticleManageModuleBuilder<wnLucasPKThunderMediator, 6>::~wnArticleManageModuleBuilder();
 wnLucasPKThunderMediator::~wnLucasPKThunderMediator() { }
 #pragma dont_inline off
-soArticleMediator::~soArticleMediator() { }
 
 // The bolts are built with the kind pair of their owner, the head of the bolt (a Weapon).
 static inline Weapon& ownerWeapon(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(*acc->m_stageObject); }
