@@ -598,13 +598,6 @@ void* fn_116_6B20(void* p, s16 flags) {
     }
     return p;
 }
-void* fn_116_39A8(void* p, s16 flags) {
-    if (p != 0) {
-        fn_27_63EBC(p, -1);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
 void* fn_116_6DB0(void* p, s16 flags) {
     if (p != 0) {
         fn_27_1988E4(p, -1);
@@ -801,14 +794,6 @@ void* fn_116_3320(void* p, s16 flags) {
     }
     return p;
 }
-void* fn_116_3884(void* p, s16 flags) {
-    if (p != 0) {
-        fn_116_38F0((u8*)p + 0x50, -1);
-        __dt__20soAnimCmdInterpreterFv(p, -1);
-        if (flags > 0) { ::operator delete(p); }
-    }
-    return p;
-}
 
 // Remaining tail-call thunks into module-27 functions and a plain setter.
 void fn_116_BC60(u8* p, u8 v) { *(u8*)(p + 0xFD34) = v; }
@@ -986,6 +971,20 @@ soStatusModuleImpl::~soStatusModuleImpl() { }
 #include <so/stop/so_stop_module_impl.h>
 #include <ft/builder/ft_module_builders.h>
 #include <wn/samus/wn_szerosuit_stack_vector.h>
+// The article reflect module builder (as in wn_module_accesser_builder.h, which needs an article unit's setup).
+FT_DOL_POLY_BEGIN(soReflectModuleImpl, 0x40);
+FT_DOL_POLY_END;
+template <s32 Kind, typename T>
+class soReflectModuleBuildConfig {
+public:
+    typedef T ModuleType;
+};
+template <s32 Kind, typename T>
+class soReflectModuleBuilder<soReflectModuleBuildConfig<Kind, T> > {
+    T m_module;
+public:
+    ~soReflectModuleBuilder() { }
+};
 #pragma dont_inline on
 extern "C" void ftPokeLizardonRockBuilderDtors(
     soGlowModuleBuilder<soGlowModuleBuildConfig<soGlowModuleSimple> >* glow,
@@ -995,7 +994,11 @@ extern "C" void ftPokeLizardonRockBuilderDtors(
     soParamCustomizeModuleBuilder<soParamCustomizeModuleBuildConfig<soParamCustomizeModuleImpl> >* param,
     soResourceModuleBuilder<soResourceModuleBuildConfig<0, soResourceIdAccesserImpl, soResourceModuleImpl> >* resource,
     soArraySelectHolder<1, soArrayVector<acCmdInterpreterStackData, 2>, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > >* stack,
-    soTeam* team) {
+    soTeam* team,
+    soAnimCmdControlUnitBuilderUniq<soAnimCmdControlUnitBuildConfigUniq<4, 2> >* uniq,
+    soReflectModuleBuilder<soReflectModuleBuildConfig<0, soReflectModuleImpl> >* reflect) {
+    uniq->~soAnimCmdControlUnitBuilderUniq();
+    reflect->~soReflectModuleBuilder();
     glow->~soGlowModuleBuilder();
     slow->~soSlowModuleBuilder();
     shake->~soShakeModuleBuilder();
