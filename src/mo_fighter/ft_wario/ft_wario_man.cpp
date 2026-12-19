@@ -11,6 +11,7 @@
 #define FT_WARIO_ARTICLE_POOLS
 #define WN_WEAPON_BUILDER
 #define WN_KINETIC_MEDIATOR_INLINE_DTOR
+#define FT_KINETIC_MEDIATOR_T_DTOR_OUT_OF_CLASS
 #define WN_KINETIC_GRAVITY_INLINE_DTOR
 #define WN_KINETIC_GENERIC_IN_FIGHTER_TU
 #define WN_KINETIC_GENERIC_BUILDER
@@ -88,13 +89,6 @@ inline wnInstanceHolder<wnWarioBike, ftWarioManArticleKindInfo, soIntToType<0> >
                static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
                                                                ftWarioManArticleKind().getSubKind(),
                                                                &ftArticleDataFlags().get().resourceGroup))) { }
-
-template <class Mediator, int N>
-inline soGenerateArticleManageModuleBuilder<Mediator, N>::~soGenerateArticleManageModuleBuilder() { }
-template <class Mediator>
-inline soSelectInstanceHolder<Mediator, soArticleMediatorNull>::~soSelectInstanceHolder() { }
-template <class PoolList, class Founder>
-inline soArticleMediatorImpl<PoolList, Founder>::~soArticleMediatorImpl() { }
 
 ftWarioMan::ftWarioMan(s32 entryId,
                        Heaps::HeapType instHeap,
@@ -224,15 +218,14 @@ bool ftWarioMan::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAcc
     return Fighter::notifyEventAnimCmd(acmd, moduleAccesser, unk3);
 }
 
-void ftWarioMan::setupChangeSucceedWork(void* changeSucceedWork) {
-    Fighter::setupChangeSucceedWork(changeSucceedWork);
-    g_ftWarioCommon.setupChangeSucceedWork(m_moduleAccesser, changeSucceedWork);
+// BYTES: as in ftWario, the local static is addressed separately from the pooled BSS base.
+#pragma pool_data off
+void ftWarioMan::notifyEventCollisionSearch(soCollisionLog* log, soModuleAccesser* acc) {
+    static ftWarioTransactor transactor;
+    static_cast<ftKirbyCopyAbilityProcess&>(transactor).notifyEventCollisionSearch(log, acc);
+    Fighter::notifyEventCollisionSearch(log, acc);
 }
-
-void ftWarioMan::changeSucceedCore(void* changeSucceedWork, int unk2) {
-    Fighter::changeSucceedCore(changeSucceedWork, unk2);
-    g_ftWarioCommon.changeSucceedCore(m_moduleAccesser, changeSucceedWork, unk2);
-}
+#pragma pool_data reset
 
 void ftWarioMan::change(void* unk1, int startKind) {
     onStart(startKind);
@@ -244,6 +237,16 @@ void ftWarioMan::change(void* unk1, int startKind) {
     m_moduleAccesser->getWorkManageModule().setFloat(time, Work_Float_FormTime);
     m_moduleAccesser->getWorkManageModule().onFlag(Work_Flag_FormActive);
     changeSucceedCore(unk1, 0x130);
+}
+
+void ftWarioMan::setupChangeSucceedWork(void* changeSucceedWork) {
+    Fighter::setupChangeSucceedWork(changeSucceedWork);
+    g_ftWarioCommon.setupChangeSucceedWork(m_moduleAccesser, changeSucceedWork);
+}
+
+void ftWarioMan::changeSucceedCore(void* changeSucceedWork, int unk2) {
+    Fighter::changeSucceedCore(changeSucceedWork, unk2);
+    g_ftWarioCommon.changeSucceedCore(m_moduleAccesser, changeSucceedWork, unk2);
 }
 
 void ftWarioMan::processUpdate() {
@@ -279,14 +282,6 @@ void ftWarioMan::processFixPosition() {
 }
 
 
-// BYTES: as in ftWario, the local static is addressed separately from the pooled BSS base.
-#pragma pool_data off
-void ftWarioMan::notifyEventCollisionSearch(soCollisionLog* log, soModuleAccesser* acc) {
-    static ftWarioTransactor transactor;
-    static_cast<ftKirbyCopyAbilityProcess&>(transactor).notifyEventCollisionSearch(log, acc);
-    Fighter::notifyEventCollisionSearch(log, acc);
-}
-#pragma pool_data reset
 
 
 template <class Mediator, int N>
@@ -427,49 +422,3 @@ bool soArticleMediatorImpl<PoolList, Founder>::shoot(soModuleAccesser*, soArticl
 }
 
 template class soArticleMediatorImpl<ftWarioManArticleList, ftWarioMan>;
-
-// Standard modes use the common fighter dispatcher. Every custom request runs preprocessing; only the five
-// recognized modes re-enable outside energy (as ftWarioKineticTransactor).
-void ftWarioManKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccesser* acc) {
-    if (mode <= 0x63) {
-        ftKineticTransactor::changeKinetic(mode, pools, acc);
-        return;
-    }
-    Vec2f speed = ftKineticTransactHelper::preHelpProcess(acc, true, true);
-    switch (mode) {
-    case 0x64: {
-        bool result = false;
-        changeKineticSub(&result, pools, &speed, acc);
-        break;
-    }
-    case 0x65: ftKineticTransactor::changeKineticHook(soIntToType<0x65>(), pools, acc); break;
-    case 0x66: ftKineticTransactor::changeKineticHook(soIntToType<0x66>(), pools, acc); break;
-    case 0x67: ftKineticTransactor::changeKineticHook(soIntToType<0x67>(), pools, acc); break;
-    case 0x68: ftKineticTransactor::changeKineticHook(soIntToType<0x68>(), pools, acc); break;
-    default:
-        return;
-    }
-    ftKineticTransactor::enableOutsideEnergy(acc);
-}
-
-// Mode 0x64 keeps the vertical speed in Gravity and the horizontal speed in Stop, enables Damage, and installs
-// the bike rider's gravity tuning (as Wario's).
-void ftWarioManKineticTransactor::changeKineticSub(bool*, void*, Vec2f* speed, soModuleAccesser* acc) {
-    Vec2f initialSpeed = *speed;
-    Vec2f gravitySpeed;
-    float verticalSpeed = initialSpeed.m_y;
-    gravitySpeed.m_x = 0.0f;
-    gravitySpeed.m_y = verticalSpeed;
-    soKineticUtility::resetEnableEnergy(1, acc, 0, &gravitySpeed, &Vec3f(0.0f, 0.0f, 0.0f));
-    Vec2f stopSpeed;
-    stopSpeed.m_x = initialSpeed.m_x;
-    stopSpeed.m_y = 0.0f;
-    soKineticUtility::resetEnableEnergy(3, acc, 6, &stopSpeed, &Vec3f(0.0f, 0.0f, 0.0f));
-    acc->getKineticModule().getEnergy(4)->enable();
-    ftWarioMan& fighter = dynamic_cast<ftWarioMan&>(acc->getStageObject());
-    ftWarioBikeRiderParam* param = fighter.getExtendParam()->bikeRider;
-    ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(
-        *acc->getKineticModule().getEnergy(1));
-    gravity.m_gravity = -param->gravity;
-    gravity.unk1C = param->unk4;
-}

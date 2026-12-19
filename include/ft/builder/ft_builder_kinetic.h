@@ -623,7 +623,12 @@ class ftKineticMediatorImplT : public soKineticMediator {
     ftKineticPoolJostle m_pools; // +0x4
 public:
     ftKineticMediatorImplT(soModuleAccesser* acc) : m_pools(acc) { }
+#ifdef FT_KINETIC_MEDIATOR_T_DTOR_OUT_OF_CLASS
+    // The destructor is a late template instance in ft_wario_man (after the null classes' weak virtuals).
+    ~ftKineticMediatorImplT();
+#else
     ~ftKineticMediatorImplT() { }
+#endif
 
 #undef FT_KINETIC_CLEAR
 #define FT_KINETIC_CLEAR(L)                                                                                               for (int i = 0; i < 1; i++) {                                                                                             soKineticTransactHelper::checkClearSpeed(FT_KINETIC_SUB(L).getInstanceAt(i));                                      }
@@ -666,6 +671,11 @@ public:
     virtual void notifyEventChangeStatus(void* a, void* b, const void* c, void* d) { UpdateTransactor::notifyEventChangeStatus(a, b, c, d); }
     virtual int getMediateNum() { return 8; }
 };
+
+#ifdef FT_KINETIC_MEDIATOR_T_DTOR_OUT_OF_CLASS
+template <typename Transactor, typename UpdateTransactor>
+ftKineticMediatorImplT<Transactor, UpdateTransactor>::~ftKineticMediatorImplT() { }
+#endif
 
 #ifdef WN_KINETIC_GENERIC_IN_FIGHTER_TU
 #include <wn/wn_kinetic_mediator_impl.h>
