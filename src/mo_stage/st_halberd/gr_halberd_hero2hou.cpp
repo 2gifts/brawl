@@ -114,7 +114,7 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     }
                     float sine = nw4r::math::SinIdx((u16)(int)(rate * 16384.0f));
                     Vec3f diff(0.0f, 0.0f, 0.0f);
-                    diff -= m_rotStart;
+                    diff = diff - m_rotStart;
                     m_rotGoal.m_z = 0.0f;
                     m_rotGoal.m_x = m_rotStart.m_x + diff.m_x * sine;
                     m_rotGoal.m_y = m_rotStart.m_y + diff.m_y * sine;
