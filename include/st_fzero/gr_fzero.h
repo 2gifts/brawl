@@ -357,7 +357,8 @@ static_assert(sizeof(grFzeroCar) == 0x184, "grFzeroCar layout");
 // HYPOTHESIS: an inline helper of the original (a tolerance test used by both the stage and its cars).
 static inline bool fzeroIsNearZero(float value) {
     bool result = false;
-    float a = fabs(value);
+    double d = fabs(value);
+    float a = d;
     if (a < 1e-5f) {
         result = true;
     }
