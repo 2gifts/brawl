@@ -235,6 +235,9 @@ static inline float fzeroClamp(float value, float lo, float hi) {
     return nw4r::math::FSelect(value - hi, hi, value);
 }
 
+// The offset's x is the edge's distance from the centre line, read through a float abs helper.
+static inline float fzeroFabsF(float x) { return __fabsf(x); }
+
 // The hit area of the two floors: it sits below the middle of the course edge segment (between the stage's two
 // courseCol nodes) and is tilted to follow it, within limits that depend on the course section.
 void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
@@ -279,12 +282,12 @@ void grFzeroAttack::updateYakumonoFloor(float deltaFrame) {
         }
         Vec3f offset(0.0f, 0.0f, 0.0f);
         if (m_type == 4) {
-            offset.m_x = __fabsf(a.m_x);
+            offset.m_x = fzeroFabsF(a.m_x);
             offset.m_y = 0.0f;
             offset.m_z = 0.0f;
         }
         if (m_type == 5) {
-            offset.m_x = __fabsf(b.m_x);
+            offset.m_x = fzeroFabsF(b.m_x);
             offset.m_y = 0.0f;
             offset.m_z = 0.0f;
         }
