@@ -1,13 +1,21 @@
+// The needle articles' unit modes: the real classes, so their RTTI and their builders' are emitted here for the
+// dynamic_casts as in the original.
+#define FT_MODULE_BUILDER
+#define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode the class layouts are declared in
+#define WN_SHEIK_NEEDLE_UNIT // the real needle class (wn/sheik/wn_sheik_needle.h)
+#define WN_WEAPON_BUILDER
+#define WN_STATUS_NO_TAIL
+#define WN_SHEIK_NEEDLE_HAVE_UNIT // the real needle-in-hand class (wn/sheik/wn_sheik_needle_have.h)
 #include <StaticAssert.h>
 #include <ft/zelda/ft_sheik_transactor.h>
+#include <wn/wn_module_accesser_builder.h>
+#include <wn/sheik/wn_sheik_needle.h>
+#include <wn/sheik/wn_sheik_needle_have.h>
 #include <ft/ft_entry.h>
 #include <ft/ft_resource_id_accesser_impl.h>
 #include <mt/mt_prng.h>
 #include <so/so_module_accesser.h>
 #include <so/team/so_team.h>
-#include <so/team/so_team_module_impl.h>
-#include <wn/sheik/wn_sheik_needle.h>
-#include <wn/sheik/wn_sheik_needle_have.h>
 
 // TODO: the article activators and the other hooks (fn_27_ symbols of this range).
 
