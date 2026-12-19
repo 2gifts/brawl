@@ -6,7 +6,7 @@ class soModuleAccesser;
 
 class wnIkeSwordStatusUniqProcess : public soStatusUniqProcess {
 public:
-    wnIkeSwordStatusUniqProcess();
+    wnIkeSwordStatusUniqProcess() { }
     virtual ~wnIkeSwordStatusUniqProcess();
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execStatus(soModuleAccesser* moduleAccesser);

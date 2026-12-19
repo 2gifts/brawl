@@ -406,6 +406,10 @@ public:
 #ifdef MT_VEC3F_ADD_RHS_RESULT_XY_FIRST
         // MATCH-ONLY: retain the native independent XY/Z input lifetimes.
         register f32 fr2, fr3, fr1, fr0;
+#elif defined(MT_VEC3F_ADD_NATIVE_ORDER_Z_FIRST)
+        // BYTES: the native-order text with the Z halves declared first (left Z, right Z, left XY, right XY); Ike's
+        // Final approach step adds the scaled direction into the position this way.
+        register f32 fr2, fr0, fr3, fr1;
 #elif defined(MT_VEC3F_ADD_OPERAND_ORDER_REGS)
         // BYTES: register variables declared in operand order (left XY, left Z, right XY, right Z); the Lucario aura
         // ball unit colours the sum of its two hand positions this way.
@@ -416,7 +420,8 @@ public:
 
         // clang-format off
         asm {
-#if defined(MT_VEC3F_BIKE_UTILITY_OPERATORS) || defined(MT_VEC3F_ADD_NATIVE_ORDER) || defined(MT_VEC3F_ADD_RHS_RESULT_XY_FIRST)
+#if defined(MT_VEC3F_BIKE_UTILITY_OPERATORS) || defined(MT_VEC3F_ADD_NATIVE_ORDER) || defined(MT_VEC3F_ADD_RHS_RESULT_XY_FIRST) || \
+    defined(MT_VEC3F_ADD_NATIVE_ORDER_Z_FIRST)
             // MATCH-ONLY: these native callers reuse the right operand registers for the result.
             psq_l  fr3, Vec3f.m_x(lhs), 0, 0
             psq_l  fr1, Vec3f.m_x(rhs), 0, 0

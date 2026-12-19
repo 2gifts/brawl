@@ -2004,10 +2004,11 @@ config.libs = [
         "objects": [
             Object(NonMatching, "mo_fighter/ft_ike/wn_ike_sword.cpp"),
             Object(NonMatching, "mo_fighter/ft_ike/wn_activate_desc.cpp"),
+            Object(Matching, "mo_fighter/ft_ike/wn_ike_sword_status_uniq_process.cpp"),
             Object(Matching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_special_hi.cpp"),
             Object(Matching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_special_lw.cpp"),
             Object(Matching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_special_s.cpp"),
-            Object(NonMatching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_final.cpp"),
+            Object(Matching, "mo_fighter/ft_ike/ft_ike_status_uniq_process_final.cpp"),
             Object(NonMatching, "mo_fighter/ft_ike/ft_ike.cpp"),
         ],
     },

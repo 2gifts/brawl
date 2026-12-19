@@ -2,6 +2,7 @@
 #define MT_VEC3F_SUB_NATIVE_ORDER // BYTES: register order of that weak copy
 #define MT_VEC3F_MUL_INLINE // BYTES: the step along the direction is the paired-single scale, inline
 #define MT_VEC3F_CTOR_NOINLINE // BYTES: the original calls the weak Vec3f constructor
+#define MT_VEC3F_ADD_NATIVE_ORDER_Z_FIRST // BYTES: the step is added into the position with the right operand registers reused (mt_vector.h)
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ike/ft_ike.h>
 #include <ft/fighter.h>
@@ -126,6 +127,15 @@ void ftIkeStatusUniqProcessFinal::initStatus(soModuleAccesser* moduleAccesser) {
     }
 }
 
+// The unit's weak copy of Vec3f::length (ft_ike.cpp's copy is the one linked); only its FLT_MIN literal survives.
+inline float Vec3f::length() {
+    float lengthSquared = m_z * m_z + (m_x * m_x + m_y * m_y);
+    if (static_cast<float>(__fabs(lengthSquared)) <= 1.17549435e-38f) {
+        return 0.0f;
+    }
+    return lengthSquared * rsqrtf(lengthSquared);
+}
+
 void ftIkeStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser) {
     switch (moduleAccesser->getStatusModule().getStatusKind()) {
     case 0x122:
@@ -149,10 +159,7 @@ void ftIkeStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser) {
             moduleAccesser->getWorkManageModule().onFlag(0x22000013);
         } else {
             dir.normalize();
-            // TODO(match): 99.85%; the original keeps the step below the node rotation on the stack, adds into the
-            // step's registers and pools an unused FLT_MIN ahead of 45.0f (the later constants sit 4 bytes further on).
-            Vec3f step = dir * speed;
-            Vec3fAdd(&pos, &pos, &step);
+            Vec3fAdd(&pos, &pos, &(dir * speed));
             Vec3f rot = moduleAccesser->getModelModule().getNodeRotate(11);
             soPostureModule& posture = moduleAccesser->getPostureModule();
             soWorkManageModule& work = moduleAccesser->getWorkManageModule();
@@ -167,12 +174,12 @@ void ftIkeStatusUniqProcessFinal::execStatus(soModuleAccesser* moduleAccesser) {
             moduleAccesser->getModelModule().setNodeRotate(11, &rot);
         }
         moduleAccesser->getPostureModule().setPos(&pos);
+    }
+    // fall through: the approach and the fall both wait for the start-falling flag
+    case 0x124: {
         if (!moduleAccesser->getWorkManageModule().isFlag(0x22000016)) {
             break;
         }
-    }
-    // fall through: the approach ends in the fall
-    case 0x124: {
         ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(*moduleAccesser->getKineticModule().getEnergy(1));
         float speed = soValueAccesser::getConstantFloat(moduleAccesser, 4038, 0);
         gravity.resetEnergy(0, Vec2f(0.0f, -speed), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
