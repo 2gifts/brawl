@@ -1226,11 +1226,10 @@ void stDolpic::updateCollision(float deltaFrame) {
 void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
     if (scene != 0 && scene < 10 && m_collision[(u8)scene] != NULL) {
         grCollision* collision = m_collision[(u8)scene];
-        Vec3f translation;
-        mtxGimmick(scene)->getPosition(&translation);
+        Vec3f translation = mtxGimmick(scene)->getTranslation();
         float length = dolpicLength(translation);
+        u32 i = 0;
         u16 count = collision->m_jointLen;
-        u16 i = 0;
         while (i != count) {
             grCollisionJoint* joint = collision->getJoint(i);
             if (joint == NULL) {
@@ -1269,16 +1268,16 @@ void stDolpic::updateWater(float deltaFrame) {
     if (m_stageData == NULL) {
         return;
     }
+    grGimmickWaterData* water;
     u32 scene = m_collisionScenePrev;
-    if (scene == 0) {
+    if (m_collisionScenePrev == 0) {
         scene = m_collisionScene;
     }
     if ((u8)scene == 0 || (u8)scene >= 10) {
         m_trigger->setAreaSleep(true);
         return;
     }
-    Vec3f translation;
-    mtxGimmick((u8)scene)->getPosition(&translation);
+    Vec3f translation = mtxGimmick((u8)scene)->getTranslation();
     float height = dolpicLength(translation);
     switch ((u8)scene) {
     case 1:
@@ -1309,19 +1308,17 @@ void stDolpic::updateWater(float deltaFrame) {
         height += 30.556412f;
         break;
     }
-    height = -height;
-    m_waterData->m_swimHeight = height;
-    m_waterData->m_speed = 0.0f;
-    grGimmickWaterData* water = m_waterData;
+    translation.m_x = 0.0f;
+    translation.m_y = -height;
+    translation.m_z = 0.0f;
+    m_waterData->m_swimHeight = translation.m_y;
+    m_waterData->m_speed = translation.m_x;
+    water = m_waterData;
     water->m_areaData.m_range.m_x = (m_limit[1].m_x - m_limit[0].m_x) + 50.0f;
-    float depth = (height - m_limit[1].m_y) + 50.0f;
-    water->m_areaData.m_range.m_y = depth;
-    depth = nw4r::math::FSelect(depth - 0.1f, depth, 0.1f);
-    float room = m_limit[0].m_y - m_limit[1].m_y;
-    room = nw4r::math::FSelect(depth - room, room, depth);
-    water->m_areaData.m_range.m_y = room;
+    water->m_areaData.m_range.m_y = (translation.m_y - m_limit[1].m_y) + 50.0f;
+    water->m_areaData.m_range.m_y = dolpicClamp(water->m_areaData.m_range.m_y, 0.1f, m_limit[0].m_y - m_limit[1].m_y);
     water->m_areaData.m_offsetPos.m_x = 0.0f;
-    water->m_areaData.m_offsetPos.m_y = height - 0.5f * room;
+    water->m_areaData.m_offsetPos.m_y = translation.m_y - 0.5f * water->m_areaData.m_range.m_y;
     m_trigger->setWaterParam(m_waterData);
     switch ((u8)scene) {
     case 3:
@@ -1337,11 +1334,18 @@ void stDolpic::updateWater(float deltaFrame) {
         case 1:
             m_trigger->setAreaSleep(true);
             break;
+        case 0:
+        case 2:
         default:
             m_trigger->setAreaSleep(false);
             break;
         }
         break;
+    case 0:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
     default:
         m_trigger->setAreaSleep(true);
         break;
