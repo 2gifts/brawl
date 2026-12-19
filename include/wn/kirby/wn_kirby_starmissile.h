@@ -94,3 +94,5 @@ public:
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatus);
 };
+
+extern wnKirbyStarmissileStatusUniqProcess g_wnKirbyStarmissileStatusUniqProcess;
