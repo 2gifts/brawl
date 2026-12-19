@@ -157,8 +157,8 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     targetPos.m_y = shotPos.m_y + length * 0.5f;
                     diff = targetPos - shotPos;
                     diff.normalize();
-                    m_rotGoal.m_x = nw4r::math::Atan2FIdx(diff.m_z, diff.m_y) * 1.40625f - 90.0f;
-                    m_rotGoal.m_y = nw4r::math::Atan2FIdx(diff.m_x, diff.m_z) * 1.40625f;
+                    m_rotGoal.m_x = nw4r::math::Atan2Deg(diff.m_z, diff.m_y) - 90.0f;
+                    m_rotGoal.m_y = nw4r::math::Atan2Deg(diff.m_x, diff.m_z);
                     m_state = 6;
                     m_rotGoal.m_z = 0.0f;
                 }
@@ -184,9 +184,13 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                 }
                 break;
             }
-            if (m_motionTimer <= getMotionFrame(0) && m_motion == 1) {
-                setMotion(2, 0, 1, NULL);
-                *m_stateWork = 0x10;
+            if (getMotionFrame(0) >= m_motionTimer) {
+                switch (m_motion) {
+                case 1:
+                    setMotion(2, 0, 1, NULL);
+                    *m_stateWork = 0x10;
+                    break;
+                }
             }
         }
     }
