@@ -78,6 +78,11 @@ void grDolpicShine::update(float deltaFrame) {
     }
 }
 
+// Radians to degrees (the node callback turns the model in degrees).
+static inline float toDegree(float radian) {
+    return 57.29578f * radian;
+}
+
 void grDolpicShine::updateCallBack(float deltaFrame) {
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
@@ -93,12 +98,9 @@ void grDolpicShine::updateCallBack(float deltaFrame) {
             Vec3f pos = m_mtxWork->getTranslation();
             Vec3f rot;
             m_mtxWork->getRotate(&rot);
-            float x = 57.29578f * rot.m_x;
-            float y = 57.29578f * rot.m_y;
-            float z = 57.29578f * rot.m_z;
-            rot.m_x = x;
-            rot.m_y = y;
-            rot.m_z = z;
+            rot.m_x = toDegree(rot.m_x);
+            rot.m_y = toDegree(rot.m_y);
+            rot.m_z = toDegree(rot.m_z);
             grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
             data->m_pos = pos;
             data = calcWorldCallBack->m_nodeCallbackDatas;

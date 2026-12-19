@@ -18,6 +18,7 @@ void grDolpicBellScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* object)
 // Turns the model's node 1 about the point m_pos by m_rot (degrees).
 void grDolpicBellScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info) {
     if (object != NULL) {
+        float unused = 0.0f;
         switch (timing) {
         case 1:
             break;
@@ -103,6 +104,11 @@ void grDolpicBell::updateActive(float deltaFrame) {
 
 }
 
+// Radians to degrees (the node callback turns the model in degrees).
+static inline float toDegree(float radian) {
+    return 57.29578f * radian;
+}
+
 void grDolpicBell::updateCallBack(float deltaFrame) {
     grCalcWorldCallBack* calcWorldCallBack = &m_calcWorldCallBack;
     if (calcWorldCallBack != NULL) {
@@ -118,12 +124,9 @@ void grDolpicBell::updateCallBack(float deltaFrame) {
             Vec3f pos = m_mtxWork->getTranslation();
             Vec3f rot;
             m_mtxWork->getRotate(&rot);
-            float x = 57.29578f * rot.m_x;
-            float y = 57.29578f * rot.m_y;
-            float z = 57.29578f * rot.m_z;
-            rot.m_x = x;
-            rot.m_y = y;
-            rot.m_z = z;
+            rot.m_x = toDegree(rot.m_x);
+            rot.m_y = toDegree(rot.m_y);
+            rot.m_z = toDegree(rot.m_z);
             grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
             data->m_pos = pos;
             data = calcWorldCallBack->m_nodeCallbackDatas;
