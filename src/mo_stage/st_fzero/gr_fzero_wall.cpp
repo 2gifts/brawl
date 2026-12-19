@@ -8,9 +8,7 @@
 #define YK_STAGE_FULL // ... and the ones of the hit objects with an attack module and an event observer
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 
-// TODO(link): the .text/.data layout and relocations now agree with the original (the weak array copies, vtable and RTTI order);
-// the unit still does not link because updateYakumonoFloor is 96.8%: the original computes the floor edge `b - a` with the z
-// subtract ahead of the xy one and loads both Vec3f operands in a different order, which no Vec3fSub variant reproduces.
+// The .text/.data layout and relocations agree with the original (the weak array copies, vtable and RTTI order).
 #include <gr/gr_calc_world_callback.h>
 #include <yk/yk_no_hit_normal.h>
 // MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 2> before the grFzeroAttack/grFzeroWall classes (their vtables and RTTI come
