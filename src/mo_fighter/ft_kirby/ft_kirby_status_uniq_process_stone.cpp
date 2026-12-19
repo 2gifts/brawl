@@ -241,6 +241,9 @@ void ftKirbyStatusUniqProcessStoneStone::execStatus(soModuleAccesser* moduleAcce
 
 // On the ground the stone is turned to the averaged slope and slides down it: steeper than one degree it accelerates by the
 // slope (less on slippery ground), flatter it brakes; the slide speed is capped by constant 0xfb6.
+// Float-in, float-out fabs: its argument and result are inline temporaries (the native register order).
+static inline float absFloat(float value) { return fabs(value); }
+
 void ftKirbyStatusUniqProcessStoneStone::execMapCorrection(soModuleAccesser* moduleAccesser) {
     Vec2f fall;
     if (moduleAccesser->getSituationModule().getKind() == 0) {
@@ -269,13 +272,14 @@ void ftKirbyStatusUniqProcessStoneStone::execMapCorrection(soModuleAccesser* mod
         }
         float friction = ground.getDownFriction(0);
         float slope;
+        float speed;
         float brake;
         if (static_cast<float>(fabs(angle)) < 0.017453292f) {
             float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xbbc, 0);
             slope = 0.0f;
             brake = friction * (stone->m_average[0].m_normal.m_y * scale);
-            float speed = stone->m_speed;
-            brake = static_cast<float>(fabs(brake)) > static_cast<float>(fabs(speed)) ? speed : (speed > 0.0f ? -brake : brake);
+            speed = stone->m_speed;
+            brake = absFloat(brake) > absFloat(speed) ? speed : (speed > 0.0f ? -brake : brake);
         } else {
             float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb5, 0);
             slope = (1.0f + (1.0f - friction)) * (stone->m_average[0].m_normal.m_x * scale);
@@ -283,11 +287,18 @@ void ftKirbyStatusUniqProcessStoneStone::execMapCorrection(soModuleAccesser* mod
         }
         stone->m_accel = stone->m_slideRate * (slope + brake);
         stone->m_speed = stone->m_speed * stone->m_slideRate;
-        float max = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb6, 0);
-        float min = -max;
-        // HYPOTHESIS: a float-select clamp.
-        float speed = __fsel(stone->m_speed - min, stone->m_speed, min);
-        float sum = (stone->m_speed = __fsel(speed - max, max, speed)) + stone->m_accel;
+        register float max = soValueAccesser::getConstantFloat(moduleAccesser, 0xfb6, 0);
+        register float min = -max;
+        // BYTES: the speed clamp is two fsel asm statements (as Bowser's breath clamp): the __fsel intrinsic rounds the
+        // first select and the clamped speed before the store, the native rounds only the re-read for the sum.
+        register float t;
+        register float value = stone->m_speed;
+        t = value - min;
+        asm { fsel value, t, value, min }
+        register float upper = value - max;
+        asm { fsel upper, upper, max, value }
+        stone->m_speed = upper;
+        float sum = stone->m_speed + stone->m_accel;
         if (sum < min) {
             stone->m_accel = min - stone->m_speed;
         } else if (sum > max) {
