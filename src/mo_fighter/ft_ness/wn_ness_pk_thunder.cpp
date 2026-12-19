@@ -1,3 +1,4 @@
+#define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: the hierarchy destructor expands the pool level (the root has no vptr of its own)
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
@@ -44,39 +45,32 @@ wnNessPKThunderMediator::~wnNessPKThunderMediator() { }
 #pragma dont_inline off
 soArticleMediator::~soArticleMediator() { }
 
-// StageObject +0xC4 holds the kind / sub kind record of the object (for a fighter the sub kind is the fighter kind).
-// HYPOTHESIS: source spelling; the layout follows the holder constructor.
-struct wnStageObjectKindView {
-    u8 unk0[0xC4];
-    wnArticleKindInfo kindInfo;
-};
+// The bolts are built with the kind pair of their owner, the head of the bolt (a Weapon).
+static inline Weapon& ownerWeapon(soModuleAccesser* acc) { return dynamic_cast<Weapon&>(*acc->m_stageObject); }
+// By value, so the kind is read right after the first cast.
+static inline ftKind ownerFighterKind(const Weapon& weapon) { return static_cast<ftKind>(weapon.getKindInfo().subKind); }
 
+// HYPOTHESIS: the lookup flags form this two-byte record; only the second byte's role is known.
 struct wnArticleDataTag {
     bool m_unused;
     bool m_resourceGroup;
     wnArticleDataTag() : m_unused(false), m_resourceGroup(false) { }
 };
 
-// What the constructor of one of the six bolts is given: the kind record of the owner, the heap module and the data
-// block of the owner's fighter kind.
-// HYPOTHESIS: the original builds these in the holder constructor itself; the arguments are rebuilt twice here.
-struct wnNessPKThunderChildArgs {
-    wnArticleDataTag tag;
-    wnArticleBuildInfo info;
-    wnNessPKThunderChildArgs(soModuleAccesser* acc) {
-        info.kindInfo = &reinterpret_cast<wnStageObjectKindView*>(&dynamic_cast<Fighter&>(*acc->m_stageObject))->kindInfo;
-        info.heapModule = static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule);
-    }
-    const wnNessPKThunderChildData* getData(soModuleAccesser* acc) {
-        ftKind kind = *reinterpret_cast<ftKind*>(reinterpret_cast<u8*>(&dynamic_cast<Fighter&>(*acc->m_stageObject)) + 0xC8);
-        return static_cast<const wnNessPKThunderChildData*>(g_ftCommonDataAccesser.getWeaponData124(kind, &tag.m_resourceGroup));
+// HYPOTHESIS: wnArticleBuildInfo has this two-value constructor in the original.
+struct wnNessPKThunderChildBuildInfo : wnArticleBuildInfo {
+    wnNessPKThunderChildBuildInfo(const wnSimpleKindInfo* kind, soHeapModule* heap) {
+        kindInfo = reinterpret_cast<const wnArticleKindInfo*>(kind);
+        heapModule = heap;
     }
 };
 
 // Every one of the six bolts is built by this constructor from the data of the owner's fighter kind.
 template <>
 wnArticleHolder<wnNessPKThunderChild>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(0, wnNessPKThunderChildArgs(acc).info, wnNessPKThunderChildArgs(acc).getData(acc)) { }
+    m_instance(0, wnNessPKThunderChildBuildInfo(&ownerWeapon(acc).getKindInfo(), &acc->getHeapModule()),
+               static_cast<const wnNessPKThunderChildData*>(g_ftCommonDataAccesser.getWeaponData124(
+                   ownerFighterKind(ownerWeapon(acc)), &wnArticleDataTag().m_resourceGroup))) { }
 
 s32 wnNessPKThunderMediator::getMediateNum() { return 1; }
 void wnNessPKThunderMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
@@ -228,23 +222,3 @@ bool wnNessPKThunder::reflect() {
     setNotifyArticleEventEject(-1, m_moduleAccesser);
     return false;
 }
-
-void operator delete(void*);
-// TODO: clean up, give variables real names
-namespace jj_18DC8 {
-extern "C" void* __dt__15soParamAccesserFv(void*, short);
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* __dt__29wnNessPKThunderParamAccesserFv(void* object, short deleting) {
-    if (object != 0) {
-        if (object != 0) {
-            __dt__15soParamAccesserFv(object, static_cast<short>(0));
-        }
-        if (deleting > 0) {
-            __dl__FPv(object);
-        }
-    }
-    return object;
-}
-}
-
