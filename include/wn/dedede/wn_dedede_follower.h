@@ -6,14 +6,14 @@ class wnDededeWaddledooBeam;
 #ifdef WN_WEAPON_BUILDER
 
 #include <wn/wn_weapon_builder.h>
-#include <wn/wn_article_manage_module.h>
-#include <wn/wn_damage_transactor_actor.h>
-#include <wn/wn_kinetic_energy_gravity.h>
-#include <wn/wn_kinetic_mediator_impl.h>
-#include <wn/wn_kinetic_transactor.h>
-#include <wn/dedede/wn_dedede_follower_damage_transactor.h>
-#include <wn/dedede/wn_dedede_follower_kinetic_transactor.h>
+#include <wn/wn_extend_param_accesser.h>
 #include <wn/dedede/wn_dedede_follower_param_accesser.h>
+#include <wn/wn_article_manage_module.h>
+#include <wn/wn_kinetic_mediator_impl.h>
+#include <wn/wn_kinetic_mediator.h>
+#include <wn/wn_damage_transactor_actor.h>
+#include <wn/dedede/wn_dedede_follower_kinetic_transactor.h>
+#include <wn/dedede/wn_dedede_follower_damage_transactor.h>
 
 // The follower's damage module takes the shared transactor object of this unit instead of a function-local copy.
 template <> class soSingletonHolder<wnDededeFollowerDamageTransactorImpl> {
@@ -35,14 +35,16 @@ struct wnDededeFollowerData {
     const acAnimCmdConv** m_animCmdTables[3][3];
     const wnParamDededeFollowerCommon* m_common; // +0x58
     const wnParamDededeFollower* m_param;        // +0x5C
-    u32 m_hitDataStorage;                        // +0x60, start of an opaque set
+    soSet<soCollisionHitData>* m_hitDataSet;     // +0x60
 };
 
 WN_ARTICLE_EVENT_OBSERVER_VECTOR(1);
 FT_DOL_ARRAY_VECTOR(soModelNodeSetUp, 3);
 FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 1);
 FT_DOL_ARRAY_VECTOR(soArticle*, 1);
+#ifndef WN_DEDEDE_FOLLOWER_GENERIC_BUILDER
 WN_STATUS_PROC_VECTOR_ARG_CTOR(26);
+#endif
 
 // The energies are those of the Diddy Kong barrel.
 typedef soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<0, 1> >,
@@ -84,6 +86,9 @@ struct wnDededeFollowerModuleAccesserBuildConfig : wnCommonBuildConfig {
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 26, 0, 0, 1, 28, 0, 0, 1, 28, 0, 0, 1, 28, 0, 0> AnimCmdModuleSubBuildConfig;
 };
 
+// WN_DEDEDE_FOLLOWER_GENERIC_BUILDER (opt-in, the article unit): the unit instantiates the generic weapon builder
+// template. The explicit specialization below is what ft_dedede.cpp still reads.
+#ifndef WN_DEDEDE_FOLLOWER_GENERIC_BUILDER
 template <> class wnWeaponBuilder<wnDededeFollowerModuleAccesserBuildConfig> : public Weapon {
 protected:
     wnModuleAccesserBuilder<wnDededeFollowerModuleAccesserBuildConfig> m_modules;
@@ -96,11 +101,17 @@ public:
     }
 };
 
+#endif
+
+#include <wn/dedede/wn_dedede_follower_status_uniq_process.h>
+
 // The native constructor and RTTI establish this direct builder base.
 // Only pointer-based status operations are declared here; the builder storage
 // and the follower's appended fields remain unreconstructed.
 class wnDededeFollower : public wnWeaponBuilder<wnDededeFollowerModuleAccesserBuildConfig> {
-    u32 unk2640; // HYPOTHESIS: four bytes the constructor and destructor never touch (m_data is at +0x2644)
+#ifndef WN_DEDEDE_FOLLOWER_GENERIC_BUILDER
+    u32 unk2640; // the generic builder's own last word (m_modulesPad)
+#endif
     const wnDededeFollowerData* m_data;                                // +0x2644
     const wnParamDededeFollowerCommon* m_common;                       // +0x2648
     const wnParamDededeFollower* m_param;                              // +0x264C
@@ -113,6 +124,9 @@ class wnDededeFollower : public wnWeaponBuilder<wnDededeFollowerModuleAccesserBu
     soAnimCmdAddressPackArraySeparate m_animCmdPack2;                  // +0x279C
 public:
     wnDededeFollower(s32 articleId, const wnArticleBuildInfo& info, const wnDededeFollowerData* data);
+#ifdef WN_DEDEDE_FOLLOWER_GENERIC_BUILDER
+    virtual ~wnDededeFollower(); // defined by the article unit, after its constructor
+#endif
     void activate(int founderTaskId, int resourceId, int team, Vec3f* pos, float lr, int kind, bool isFinal);
     virtual void processUpdate();
     virtual void processHit();
@@ -125,6 +139,8 @@ public:
     virtual bool isCanEat();
     virtual void onDeactivate();
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
+    virtual bool notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, int index);
+    virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int, soModuleAccesser* moduleAccesser, soCollisionLog* log);
     void had(int ownerTaskId, int nodeId, int teamNo);

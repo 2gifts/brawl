@@ -58,7 +58,8 @@ public:
 static_assert(sizeof(soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 11>) == 0xD0, "Class is wrong size!");
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN
-// A unit whose original calls sora_melee's copy of the assignment and emits none of its own (the Pikmin article).
+// BYTES: a unit whose original calls sora_melee's copy of the table assignment and emits none of its own (the Pikmin
+// article, Dedede follower's activate).
 #define FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T) soArrayContractibleTable& operator=(const soArrayContractibleTable& other);
 #else
 #define FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T)
