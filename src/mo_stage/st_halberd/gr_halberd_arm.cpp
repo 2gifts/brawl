@@ -127,9 +127,10 @@ void grHalberdArm::updateCallBack(float deltaFrame) {
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
             if (m_mtxWork != NULL) {
-                Matrix mtx = *m_mtxWork;
+                Matrix mtx(true);
+                mtx = *m_mtxWork;
                 calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix = mtx;
-                Vec3f pos(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
+                Vec3f pos = mtx.getTranslation();
                 m_snd.setPos(&pos);
             }
         }
