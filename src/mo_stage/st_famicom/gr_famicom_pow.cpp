@@ -1,3 +1,4 @@
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders (weak copy order of the hit-object arrays)
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
@@ -23,6 +24,15 @@
 #include <st_famicom/gr_famicom.h>
 #include <st_famicom/gr_famicom_anim.h>
 
+grFamicomPow* grFamicomPow::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grFamicomPow* ground = new (Heaps::StageInstance) grFamicomPow(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() {
     m_posWork = NULL;
     m_blink = 0.0f;
@@ -45,15 +55,6 @@ grFamicomPow::grFamicomPow(const char* taskName) : grFamicom(taskName), m_snd() 
     callback->initialize(false, Heaps::StageInstance);
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     callback->m_nodeCallbackDatas[0].m_flags |= 4;
-}
-
-grFamicomPow* grFamicomPow::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grFamicomPow* ground = new (Heaps::StageInstance) grFamicomPow(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grFamicomPow::~grFamicomPow() {
