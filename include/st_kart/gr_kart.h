@@ -19,7 +19,9 @@ class grCollisionJoint;
 // The length of a vector, written out like the original does (the operands are given in the order of the sum).
 static inline float grKartLength(float a, float b, float c) {
     float lengthSq = a * a + b * b + c * c;
-    if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+    double wide = __fabs(lengthSq);
+    float magnitude = wide;
+    if (magnitude <= 1.17549435e-38f) {
         return 0.0f;
     }
     return lengthSq * rsqrtf(lengthSq);
@@ -28,7 +30,9 @@ static inline float grKartLength(float a, float b, float c) {
 // The same for a vector (the original computes the sum as z * z + (x * x + y * y)).
 static inline float grKartVecLength(const Vec3f& v) {
     float lengthSq = v.m_z * v.m_z + (v.m_x * v.m_x + v.m_y * v.m_y);
-    if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+    double wide = __fabs(lengthSq);
+    float magnitude = wide;
+    if (magnitude <= 1.17549435e-38f) {
         return 0.0f;
     }
     return lengthSq * rsqrtf(lengthSq);

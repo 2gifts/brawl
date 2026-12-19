@@ -736,6 +736,26 @@ bool grKartKart::setCtrlPosSideRate(float rate, u32 pathA, u32 pathB, u32 point,
     return true;
 }
 
+static inline bool grKartPathHasData(const grFixedPath* path) { return path->m_data != NULL; }
+
+// The point before the given one on a closed path (the last one before the first).
+static inline int grKartPathPrev(u32 point, u32 num) {
+    int prev = point - 1;
+    if (prev < 0) {
+        return point + num - 1;
+    }
+    return prev;
+}
+
+// The given point on a closed path (past the last one it starts again at the first).
+static inline u32 grKartPathWrap(u32 index, u32 num) {
+    u32 wrapped = index;
+    if (index > num - 1) {
+        wrapped = index - num;
+    }
+    return wrapped;
+}
+
 // Makes the four control points of a bezier curve from the points of the path (the curve from the point to the next one).
 bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
     grKartPathView* pathView = reinterpret_cast<grKartPathView*>(getPathHeader());
@@ -750,18 +770,12 @@ bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
         if (path == NULL) {
             return false;
         }
-        if (path->m_data == NULL) {
+        if (!grKartPathHasData(path)) {
             return false;
         }
-        int prev = point - 1;
         u32 pointNum = path->m_offsetToNextEntry;
-        if (prev < 0) {
-            prev = point + pointNum - 1;
-        }
-        u32 cur = point;
-        if (point > pointNum - 1) {
-            cur = point - pointNum;
-        }
+        int prev = grKartPathPrev(point, pointNum);
+        u32 cur = grKartPathWrap(point, pointNum);
         u32 next = point + 1;
         if (next > pointNum - 1) {
             next = next - pointNum;
@@ -770,28 +784,28 @@ bool grKartKart::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
         if (next2 > pointNum - 1) {
             next2 = next2 - pointNum;
         }
-        Vec3f* points = reinterpret_cast<Vec3f*>(path->m_data);
-        Vec3f p1(points[cur].m_x, points[cur].m_y, points[cur].m_z);
-        Vec3f p2(points[next].m_x, points[next].m_y, points[next].m_z);
-        Vec3f p0(points[prev].m_x, points[prev].m_y, points[prev].m_z);
-        Vec3f p3(points[next2].m_x, points[next2].m_y, points[next2].m_z);
+        Vec3f p[4];
         Vec3f dir;
-        dir = p2 - p0;
-        out[0] = p1;
-        float third = 0.33333334f * grKartVecLength(p2 - p1);
+        p[0] = reinterpret_cast<Vec3f*>(path->m_data)[prev];
+        p[1] = reinterpret_cast<Vec3f*>(path->m_data)[cur];
+        p[2] = reinterpret_cast<Vec3f*>(path->m_data)[next];
+        p[3] = reinterpret_cast<Vec3f*>(path->m_data)[next2];
+        out[0] = p[1];
+        dir = p[2] - p[0];
+        float third = 0.33333334f * grKartVecDistance(p[2], p[1]);
         dir.normalize();
         dir.m_x *= third;
         dir.m_y *= third;
         dir.m_z *= third;
-        out[1] = p1 + dir;
-        dir = p1 - p3;
-        third = 0.33333334f * grKartVecLength(p1 - p2);
+        out[1] = p[1] + dir;
+        dir = p[1] - p[3];
+        third = 0.33333334f * grKartVecDistance(p[1], p[2]);
         dir.normalize();
         dir.m_x *= third;
         dir.m_y *= third;
         dir.m_z *= third;
-        out[2] = p2 + dir;
-        out[3] = p2;
+        out[2] = p[2] + dir;
+        out[3] = p[2];
         return true;
     }
     return false;
