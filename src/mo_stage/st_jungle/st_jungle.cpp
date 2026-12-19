@@ -940,11 +940,10 @@ void stJungle::updateTrainer(float deltaFrame) {
         m_stateTrainer++;
         break;
     case 1: {
-        u32 index = m_pokeTrainerPosIndex;
+        u8 index = m_pokeTrainerPosIndex;
         if (m_trainerAway[index] == 0) {
-            float limit = m_limit[1].m_y - 10.0f;
-            u8 slot = index << 1;
-            if (m_pokeTrainerPos[slot].m_y < limit && m_pokeTrainerPos[slot + 1].m_y < limit) {
+            int slot = index * 2;
+            if (m_pokeTrainerPos[slot].m_y < m_limit[1].m_y - 10.0f && m_pokeTrainerPos[slot + 1].m_y < m_limit[1].m_y - 10.0f) {
                 m_trainerAway[index] = 1;
                 m_pokeTrainerPosIndex++;
                 if (m_pokeTrainerPosIndex >= 4) {
@@ -957,7 +956,7 @@ void stJungle::updateTrainer(float deltaFrame) {
     }
     case 2: {
         float limit = 10.0f + m_limit[0].m_y;
-        u32 slot = m_pokeTrainerPosIndex << 1;
+        int slot = m_pokeTrainerPosIndex * 2;
         if (m_pokeTrainerPos[slot].m_y < limit || m_pokeTrainerPos[slot + 1].m_y < limit) {
             g_ftManager->notifyReplacePokeTrainer(m_pokeTrainerPosIndex);
             m_stateTrainer = 1;
