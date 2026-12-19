@@ -112,8 +112,8 @@ void grDxGardenKrap::update(float deltaFrame) {
     grGimmick::update(deltaFrame);
     setNode();
     if (m_isUpdate) {
-        updateActive(deltaFrame);
         updateYakumono(deltaFrame);
+        updateActive(deltaFrame);
         updateEffect(deltaFrame);
         updateCallBack(deltaFrame);
     }

@@ -77,8 +77,8 @@ public:
     grDxGardenKrap(const char* taskName);
     virtual ~grDxGardenKrap();
     virtual void update(float deltaFrame);
-    virtual void updateActive(float deltaFrame);
     virtual void updateYakumono(float deltaFrame);
+    virtual void updateActive(float deltaFrame);
     virtual void updateEffect(float deltaFrame);
     virtual void updateCallBack(float deltaFrame);
     virtual void setHit();
