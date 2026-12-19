@@ -1,3 +1,4 @@
+#define WN_KINETIC_GRAVITY_INLINE_DTOR // the unit owns the weak gravity destructor, the constructor pulls it after the energy
 #define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: this unit copies Vec3f as an aggregate (word moves), see mt_vector.h
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -39,13 +40,8 @@ wnKirbyStarmissile::wnKirbyStarmissile(s32 articleId, const wnArticleBuildInfo& 
     Weapon::deactivate(false);
 }
 
-// The original defines the gravity energy's destructor in this unit.
-// TODO(match): in the original it sits right after the weak soKineticEnergy constructor, not here.
-wnKineticEnergyGravity::~wnKineticEnergyGravity() { }
-
-const wnKirbyStarmissileData* wnKirbyStarmissile::getData() {
-    return static_cast<const wnKirbyStarmissileData*>(m_data);
-}
+// Defined here: the native emits it right after the constructor, its base and member destructors in front of it.
+wnKirbyStarmissile::~wnKirbyStarmissile() { }
 
 void wnKirbyStarmissile::activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, float unk,
                                   int unk2, int mode) {
@@ -110,6 +106,12 @@ void wnKirbyStarmissile::activate(int founderTaskId, int resourceId, int team, c
         m_moduleAccesser->getStatusModule().changeStatusForce(0, m_moduleAccesser);
     }
     m_moduleAccesser->getWorkManageModule().onFlag(0x12000000);
+}
+
+void wnKirbyStarmissile::onDeactivate() { }
+
+const wnKirbyStarmissileData* wnKirbyStarmissile::getData() {
+    return static_cast<const wnKirbyStarmissileData*>(m_data);
 }
 
 // HYPOTHESIS: link event 0x19 is the founder's request to remove the missile.

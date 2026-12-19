@@ -65,8 +65,8 @@ private:
     wnKineticEnergyGravity m_energyGravity; // +0x1FC4
 public:
     wnKirbyStarmissile(s32 articleId, const wnArticleBuildInfo& info, const wnKirbyStarmissileData* data);
-    virtual ~wnKirbyStarmissile() { }
-    virtual void onDeactivate() { }
+    virtual ~wnKirbyStarmissile();
+    virtual void onDeactivate();
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     // Defined in the article unit; the status process unit calls it out of line.
