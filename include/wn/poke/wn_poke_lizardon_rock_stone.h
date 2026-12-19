@@ -21,6 +21,19 @@ struct wnPokeLizardonRockStoneData {
 // thread 0); the uniq thread is as in the default.
 // HYPOTHESIS: thread 0 of this article owns no interpreter stack (it hands the null array in), so no storage is left between
 // the table word and the address pack.
+// BYTES: native stores thread 0's reset-mode byte after the address pack and before the null stack's guarded
+// getInstance, then passes its address as the last interpreter argument. MWCC evaluates statement-bearing inline arguments
+// left to right, so the store has to ride on argument 2; the slot itself is a defaulted temporary of the builder's
+// constructor (a by-value slot leaves a copy, a defaulted `*ftAddressOf` reference stores at the inline entry, and a
+// member or base holding the byte changes the destructor chain).
+struct ftResetSlot {
+    mutable u8 value;
+    ftResetSlot() { }
+};
+inline soArrayVector<acCmdInterpreterStackData, 8>* ftNullStackWithReset(const ftResetSlot& slot, u8 value) {
+    slot.value = value;
+    return (soArrayVector<acCmdInterpreterStackData, 8>*)soSingletonHolder<soArrayNull<acCmdInterpreterStackData> >::getInstance();
+}
 template <>
 class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 2, 0, 0, 0, 0, 0> > {
     typedef soAnimCmdControlUnitBuildConfig<0, 1, 2, 0, 0, 0, 0, 0> BC;
@@ -30,12 +43,12 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 2, 0, 0,
     soAnimCmdAddressPackArraySeparate m_pack;             // +0x14
     soAnimCmdInterpreter m_interpreter;                   // +0x30
 public:
-    soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2) :
+    soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot()) :
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_pack(&m_table.m_member, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull),
         m_interpreter(ftGetManageId(acc),
-                      (soArrayVector<acCmdInterpreterStackData, 8>*)soSingletonHolder<soArrayNull<acCmdInterpreterStackData> >::getInstance(),
-                      BC::UnitId, BC::InterpMode, 1.0f, ftAddressOf((u8)0)) {
+                      ftNullStackWithReset(slot, 0),
+                      BC::UnitId, BC::InterpMode, 1.0f, &slot.value) {
         soAttributeFlag attr(BC::AttrMask);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
         acc->getAnimCmdModule().registInterpreter(unit, attr);

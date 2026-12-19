@@ -501,7 +501,7 @@ extern "C" {
 
 void* fn_116_3320(void* p, s16 flags);
 void* fn_116_3468(void* p, s16 flags);
-void* fn_116_4F18(void* p, s16 flags);
+void* __dt__23wnPokeLizardonRockStoneFv(void* p, s16 flags);
 void* __dt__18wnPokeLizardonRockFv(void* p, s16 flags);
 void* fn_116_32C4(void* p, s16 flags);
 void* fn_116_3254(void* p, s16 flags);
@@ -666,7 +666,7 @@ void fn_116_DCE8(u8* p, soDamage* d, soModuleAccesser* m) { ((Fighter*)((u8*)p -
 // Destructor chains of the soInstancePool / soArticleMediator subobjects: each step destroys one subobject, then deletes when the flag is positive.
 extern "C" {
 
-void* fn_116_4F18(void* p, s16 flags);
+void* __dt__23wnPokeLizardonRockStoneFv(void* p, s16 flags);
 void* __dt__18wnPokeLizardonRockFv(void* p, s16 flags);
 void* fn_116_4E4C(void* p, s16 flags);
 void* fn_116_457C(void* p, s16 flags);
@@ -691,7 +691,7 @@ void* fn_116_4CE8(void* p, s16 flags);
 
 void* fn_116_4EB8(void* p, s16 flags) {
     if (p != 0) {
-        fn_116_4F18((u8*)p + 0x4, -1);
+        __dt__23wnPokeLizardonRockStoneFv((u8*)p + 0x4, -1);
         if (flags > 0) { ::operator delete(p); }
     }
     return p;
