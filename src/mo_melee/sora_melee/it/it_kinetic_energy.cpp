@@ -329,8 +329,11 @@ void itKineticEnergy3f::reflectAccel(const Vec3f& normal) {
 }
 
 void itKineticEnergyGravity::updateEnergy(soModuleAccesser*) {
-    m_speed += m_accel * g_soWorld->m_gravityUp;
-    float stableSpeed = m_stableSpeed * g_soWorld->m_gravityDown;
+    float accel = m_accel;
+    accel *= g_soWorld->m_gravityUp;
+    m_speed += accel;
+    float gravityDown = g_soWorld->m_gravityDown;
+    float stableSpeed = m_stableSpeed * gravityDown;
     if (stableSpeed < 0.0f) {
         stableSpeed = 0.0f;
     }
@@ -389,13 +392,5 @@ void itKineticEnergyGravity::reflectAccel(const Vec3f& normal) {
     Vec2f n(normal);
     reflectVec(v, v, n);
     m_accel = v.m_y;
-}
-
-void itKineticEnergy3f::resetEnergy(int, const Vec2f& speed, const Vec3f&, soModuleAccesser*) {
-    float y;
-    float x = speed.m_x;
-    y = speed.m_y;
-    m_speed.m_x = x;
-    m_speed.m_y = y;
 }
 
