@@ -6,11 +6,6 @@
 #define FT_TEAM_TYPED_INTERFACE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define FT_NESS_ARTICLE_POOLS
-// PK Thunder's bolt pool under the original template names (wn/wn_article_pool_lazy.h): this unit owns its holder
-// teardown. The array chain keeps the name soLineHierarchy here, so the pool level takes another C++ name (not emitted).
-#define WN_NESS_PK_THUNDER_LAZY_POOLS
-#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy
-#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
 #define SO_CONTROLLER_LINK_REF_INLINE_DTOR
