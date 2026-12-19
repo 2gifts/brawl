@@ -309,7 +309,7 @@ modules:
   hash: 65aa8e5ce277269516787a200cecda1413d81d91
   splits: config/RSBE01_02/rels/st_norfair/splits.txt
   symbols: config/RSBE01_02/rels/st_norfair/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__9stNorfairFv, HomeBtnIcon]
 - object: files/module/st_orpheon.rel
   hash: 31b9ebf71205ecd6ecfb2995376fe36b95fb1d6e
   splits: config/RSBE01_02/rels/st_orpheon/splits.txt

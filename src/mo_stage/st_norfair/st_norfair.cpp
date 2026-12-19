@@ -843,6 +843,3 @@ float stNorfair::getMagmaHeight() {
     return m_posMagma.m_y;
 }
 
-GXColor stNorfair::getFinalTechniqColor() {
-    return nw4r::ut::Color(0x1400047D);
-}
