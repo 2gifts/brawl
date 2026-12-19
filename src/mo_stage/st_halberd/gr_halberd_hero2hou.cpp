@@ -65,6 +65,17 @@ void grHalberdHero2Hou::update(float deltaFrame) {
     }
 }
 
+static inline bool grHalberdIsZero(float x) {
+    bool zero = false;
+    if ((float)fabs(x) < 1e-5f) {
+        zero = true;
+    }
+    return zero;
+}
+static inline bool grHalberdIsZero(const Vec3f& v) {
+    return grHalberdIsZero(v.m_x) && grHalberdIsZero(v.m_y) && grHalberdIsZero(v.m_z);
+}
+
 // The rear gun: it opens (2), pops up (5), turns towards the target (6), fires (8) and closes again.
 void grHalberdHero2Hou::updateMotion(float deltaFrame) {
     if (m_stateWork != NULL) {
@@ -97,28 +108,34 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     if (rate > 1.0f) {
                         rate = 1.0f;
                     }
-                    float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
-                    Vec3f diff(0.0f - m_rotStart.m_x, 0.0f - m_rotStart.m_y, 0.0f - m_rotStart.m_z);
+                    float sine = nw4r::math::SinIdx((u16)(int)(rate * 16384.0f));
+                    Vec3f diff(0.0f, 0.0f, 0.0f);
+                    diff -= m_rotStart;
                     m_rotGoal.m_z = 0.0f;
                     m_rotGoal.m_x = m_rotStart.m_x + diff.m_x * sine;
                     m_rotGoal.m_y = m_rotStart.m_y + diff.m_y * sine;
                 }
                 break;
             case 5: {
-                u8 phase = m_soundPhase;
-                if (phase == 1) {
-                    if (getMotionFrame(0) >= 40.0f) {
-                        m_snd.playSE(snd_se_stage_Halberd_Hero_Up_02, 0, 0, -1);
-                        m_soundPhase = 2;
-                    }
-                } else if (phase == 0) {
+                switch (m_soundPhase) {
+                case 0:
                     if (getMotionFrame(0) < m_lastFrame) {
                         m_snd.playSE(snd_se_stage_Halberd_Hero_Up_01, 0, 0, -1);
                         m_soundPhase = 1;
                     }
-                } else if (phase < 3 && getMotionFrame(0) >= 80.0f) {
-                    m_snd.playSE(snd_se_stage_Halberd_Hero_Down, 0, 0, -1);
-                    m_soundPhase = 0;
+                    break;
+                case 1:
+                    if (getMotionFrame(0) >= 40.0f) {
+                        m_snd.playSE(snd_se_stage_Halberd_Hero_Up_02, 0, 0, -1);
+                        m_soundPhase = 2;
+                    }
+                    break;
+                case 2:
+                    if (getMotionFrame(0) >= 80.0f) {
+                        m_snd.playSE(snd_se_stage_Halberd_Hero_Down, 0, 0, -1);
+                        m_soundPhase = 0;
+                    }
+                    break;
                 }
                 m_lastFrame = getMotionFrame(0);
                 if (m_timer == 0.0f && *m_stateWork == 0xD) {
@@ -128,21 +145,16 @@ void grHalberdHero2Hou::updateMotion(float deltaFrame) {
                     m_rotStart.m_y = m_rot.m_y;
                     m_rotStart.m_z = m_rot.m_z;
                     Matrix* shot = &m_mtxGimmickWork[9];
-                    Vec3f* target = m_posTgtWork;
-                    Vec3f diff(target->m_x - shot->m[0][3], target->m_y - shot->m[1][3], target->m_z - shot->m[2][3]);
-                    float length = 0.0f;
-                    bool zero = false;
-                    if (fabsf(diff.m_x) < 1e-5f && fabsf(diff.m_y) < 1e-5f && fabsf(diff.m_z) < 1e-5f) {
-                        zero = true;
-                    }
-                    if (!zero) {
-                        length = grHalberdLength(diff.m_z, diff.m_x, diff.m_y);
-                    }
-                    float height = shot->m[1][3] + length * 0.5f;
-                    Vec3f dir(target->m_x - shot->m[0][3], height - shot->m[1][3], target->m_z - shot->m[2][3]);
-                    dir.normalize();
-                    m_rotGoal.m_x = nw4r::math::Atan2FIdx(dir.m_z, dir.m_y) * 1.40625f - 90.0f;
-                    m_rotGoal.m_y = nw4r::math::Atan2FIdx(dir.m_x, dir.m_z) * 1.40625f;
+                    Vec3f shotPos(shot->m[0][3], shot->m[1][3], shot->m[2][3]);
+                    Vec3f targetPos(m_posTgtWork->m_x, m_posTgtWork->m_y, m_posTgtWork->m_z);
+                    Vec3f diff;
+                    diff = targetPos - shotPos;
+                    float length = grHalberdIsZero(diff) ? 0.0f : grHalberdLength(diff.m_x, diff.m_y, diff.m_z);
+                    targetPos.m_y = shotPos.m_y + length * 0.5f;
+                    diff = targetPos - shotPos;
+                    diff.normalize();
+                    m_rotGoal.m_x = nw4r::math::Atan2FIdx(diff.m_z, diff.m_y) * 1.40625f - 90.0f;
+                    m_rotGoal.m_y = nw4r::math::Atan2FIdx(diff.m_x, diff.m_z) * 1.40625f;
                     m_state = 6;
                     m_rotGoal.m_z = 0.0f;
                 }

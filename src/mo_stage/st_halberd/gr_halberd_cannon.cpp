@@ -144,7 +144,7 @@ void grHalberdCannon::updateMotion(float deltaFrame) {
             if (rate > 1.0f) {
                 rate = 1.0f;
             }
-            float sine = nw4r::math::SinFIdx(static_cast<float>(static_cast<s16>(static_cast<int>(rate * 16384.0f))) * (1.0f / 256.0f));
+            float sine = nw4r::math::SinIdx((u16)(int)(rate * 16384.0f));
             Vec3f diff(0.0f - m_rotStart.m_x, 0.0f - m_rotStart.m_y, 0.0f - m_rotStart.m_z);
             m_rotGoal.m_z = 0.0f;
             m_rotGoal.m_x = m_rotStart.m_x + diff.m_x * sine;
