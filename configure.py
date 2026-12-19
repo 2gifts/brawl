@@ -7169,7 +7169,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/ft/ft_luigi_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_donkey_transactor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_fox_transactor.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_szerosuit_transactor.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_szerosuit_transactor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_marth_transactor.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_pokemon_stamina_module.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_poke_lizardon_transactor.cpp"),
