@@ -116,9 +116,9 @@ public:
     virtual bool loading();
     virtual void createObj();
     virtual int getScrollDir(Vec3f* dir);
+    virtual bool isBamperVector() { return true; }
     virtual bool isReStartSamePoint() { return false; }
     virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
-    virtual bool isBamperVector() { return true; }
     virtual void getBamperVector(Vec3f* vec);
     virtual void notifyEventInfoGo();
     virtual void update(float deltaFrame);

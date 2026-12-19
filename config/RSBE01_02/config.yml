@@ -294,7 +294,7 @@ modules:
   hash: a924c53c6aac5f1f794e0e9935430535b8dc0e2c
   splits: config/RSBE01_02/rels/st_jungle/splits.txt
   symbols: config/RSBE01_02/rels/st_jungle/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__8stJungleFv, HomeBtnIcon]
 - object: files/module/st_pirates.rel
   hash: 4e77bb3c9396c79b2adb1f56fa79abd2dd5c5a0c
   splits: config/RSBE01_02/rels/st_pirates/splits.txt

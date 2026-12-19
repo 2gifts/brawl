@@ -19,11 +19,6 @@
 #include <st_jungle/gr_jungle.h>
 #include <st_jungle/st_jungle.h>
 
-// MATCH-ONLY: the first word of the AI camera controller after its base holds flags of which only the top byte is used here.
-static inline u32* jungleCameraFlags() {
-    return reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_cmAIController) + 8);
-}
-
 // TODO: clean up: bitfield view of the same word of the AI camera controller (its top byte is set as a field).
 struct stJungleCameraFlagBits {
     u32 m_top : 8;
@@ -88,7 +83,7 @@ stJungle::stJungle() : stMelee("stJungle", Stages::Jungle) {
 
 stJungle::~stJungle() {
     if (g_cmAIController != NULL) {
-        *jungleCameraFlags() = *jungleCameraFlags() & 0xFFFFFF;
+        g_cmAIController->unk8 = 0;
     }
     if (m_ladderData != NULL) {
         // MATCH-ONLY: the array is freed as raw bytes, so delete[] emits no element-count cookie adjustment
@@ -940,11 +935,10 @@ void stJungle::updateTrainer(float deltaFrame) {
         m_stateTrainer++;
         break;
     case 1: {
-        u32 index = m_pokeTrainerPosIndex;
+        u8 index = m_pokeTrainerPosIndex;
         if (m_trainerAway[index] == 0) {
-            float limit = m_limit[1].m_y - 10.0f;
-            u8 slot = index << 1;
-            if (m_pokeTrainerPos[slot].m_y < limit && m_pokeTrainerPos[slot + 1].m_y < limit) {
+            int slot = index * 2;
+            if (m_pokeTrainerPos[slot].m_y < m_limit[1].m_y - 10.0f && m_pokeTrainerPos[slot + 1].m_y < m_limit[1].m_y - 10.0f) {
                 m_trainerAway[index] = 1;
                 m_pokeTrainerPosIndex++;
                 if (m_pokeTrainerPosIndex >= 4) {
@@ -956,10 +950,11 @@ void stJungle::updateTrainer(float deltaFrame) {
         break;
     }
     case 2: {
-        float limit = 10.0f + m_limit[0].m_y;
-        u32 slot = m_pokeTrainerPosIndex << 1;
-        if (m_pokeTrainerPos[slot].m_y < limit || m_pokeTrainerPos[slot + 1].m_y < limit) {
-            g_ftManager->notifyReplacePokeTrainer(m_pokeTrainerPosIndex);
+        int slot = m_pokeTrainerPosIndex * 2;
+        if (m_pokeTrainerPos[slot].m_y < 10.0f + m_limit[0].m_y || m_pokeTrainerPos[slot + 1].m_y < 10.0f + m_limit[0].m_y) {
+            // BYTES: the native reloads the index for the call (st_mariopast does the same); read through the Stage
+            // base it is not merged with the read above.
+            g_ftManager->notifyReplacePokeTrainer(static_cast<Stage*>(this)->m_pokeTrainerPosIndex);
             m_stateTrainer = 1;
         }
         break;
