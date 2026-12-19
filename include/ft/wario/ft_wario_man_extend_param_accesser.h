@@ -22,6 +22,7 @@ public:
     virtual ~ftWarioManExtendParamAccesser() { }
 
     virtual void setup(const u8* extData) {
+        ftExtendParamAccesserEx::setup(extData);
         for (s32 i = 0; i < NumVariations; i++) {
             m_floats[i][0] = (const float*)(group1(extData) + 0x8);
             m_floats[i][1] = (const float*)(group1(extData) + 0xC);

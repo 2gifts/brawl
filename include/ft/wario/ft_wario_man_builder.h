@@ -5,13 +5,24 @@
 #define FT_WARIO_MAN_REAL_ACCESSER
 #include <ft/wario/ft_wario_builder.h>
 
-// Wario-Man shares Wario's module set, with the stock kinetic module and a smaller article builder (the bike only).
-// HYPOTHESIS: soGenerateArticleManageModuleBuilder (wnWarioBike pool), not reconstructed yet.
+// Wario-Man dispatches the same custom kinetic modes as Wario (changeKinetic/changeKineticSub close the unit).
+class ftWarioManKineticTransactor {
+public:
+    static void changeKinetic(int mode, void* pools, soModuleAccesser* acc);
+    static void changeKineticSub(bool*, void* pools, Vec2f* speed, soModuleAccesser* acc);
+};
+
+// Wario-Man shares Wario's module set, with his own kinetic transactor and a smaller article builder (the bike only).
+#ifdef FT_WARIO_ARTICLE_POOLS
+#include <ft/wario/ft_wario_man_article_pools.h>
+typedef ftWarioManArticleManageModuleBuilder ftWarioManGenerateArticleManageModuleBuilder;
+#else
 typedef ftOpaqueGenerateArticleManageModuleBuilder<0x2B1C, Fighter_WarioMan> ftWarioManGenerateArticleManageModuleBuilder;
+#endif
 
 class ftWarioManBuildConfig : public ftWarioBuildConfig {
 public:
-    typedef soKineticModuleBuildConfig<soKineticModuleGenericImpl> KineticModuleBuildConfig;
+    typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_T(ftWarioManKineticTransactor, ftKineticTransactor) > KineticModuleBuildConfig;
     typedef ftWarioManGenerateArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
 };
 
@@ -26,6 +37,7 @@ public:
                Heaps::HeapType instHeap,
                Heaps::HeapType nwModelInstHeap,
                Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftWarioMan() { }
     ftWarioExtendParam* getExtendParam();
     virtual void onActivate();
     virtual void onDeactivate();
@@ -33,6 +45,9 @@ public:
     virtual void toDead(Dead::Reason deadReason);
     virtual void onDeadEnd();
     virtual u32 getChangeSucceedOption() { return 0x7FAD; }
+    // Wario-Man cannot turn metal or swap hearts (map names ftWarioMan::setMetal / isHeartSwapEnableCondition).
+    virtual bool setMetal(bool setStatus, float health, int unk3) { return false; }
+    virtual bool isHeartSwapEnableCondition() { return false; }
     virtual void notifyEventCollisionSearch(soCollisionLog*, soModuleAccesser*);
     virtual void notifyEventLink(soLinkEventArgs* args, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);

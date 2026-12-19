@@ -466,7 +466,7 @@ void fn_110_95FC() {}
 void fn_110_9620() {}
 void fn_110_9624() {}
 void fn_110_9628() {}
-void fn_110_9634() {}
+void postStart__7FighterFi() {} // the Fighter::postStart weak copy (symbols.txt name)
 void fn_110_9638() {}
 void fn_110_963C() {}
 void fn_110_9648() {}
@@ -629,7 +629,7 @@ int fn_110_962C(u8* p) { return 0; }
 int fn_110_9640(u8* p) { return 0x7FAD; }
 int fn_110_964C(u8* p) { return 0; }
 extern void* g_soValueVariation;
-void* fn_110_9CC8() { return g_soValueVariation; }
+void* getValueVariation__15soValueAccesserFv() { return g_soValueVariation; } // soValueAccesser::getValueVariation (symbols.txt name)
 
 // Virtual slot tail calls (vtable offset 8+4k for slot k).
 struct ftWarioVSlotsB {
