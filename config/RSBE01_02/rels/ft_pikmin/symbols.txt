@@ -714,7 +714,7 @@ __dt__103soCollisionCatchModuleBuilder<70wnCollisionCatchModuleBuildConfigOnePar
 __dt__103soCollisionHitModuleBuilder<72soCollisionHitModuleBuildConfig<0,2,1,24soCollisionHitModuleImpl,1023,1>>Fv = .text:0x00015338; // type:function size:0x84
 __dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,3,2,27soCollisionAttackModuleImpl,1,0,1>>Fv = .text:0x000153BC; // type:function size:0x84
 __dt__10soTeamImplFv = .text:0x00015440; // type:function size:0x5C
-__dt__241soMotionModuleBuilder<215soMotionModuleBuildConfig<59,18soMotionModuleImpl,0,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<5,30soMotionAnimObjCacheModuleImpl>>>Fv = .text:0x0001549C; // type:function size:0x90
+fn_113_1549C = .text:0x0001549C; // type:function size:0x90
 __dt__24soResourceIdAccesserImplFv = .text:0x0001552C; // type:function size:0x5C
 __dt__26soParamCustomizeModuleImplFv = .text:0x00015588; // type:function size:0x5C
 __dt__22soParamCustomizeModuleFv = .text:0x000155E4; // type:function size:0x40
@@ -750,7 +750,7 @@ attachGround__14wnPikminPikminFv = .text:0x00018AC4; // type:function size:0x84
 getVariation__14wnPikminPikminFv = .text:0x00018B48; // type:function size:0x24
 isEnableSort__14wnPikminPikminFv = .text:0x00018B6C; // type:function size:0x190
 isNeedSortRepond__14wnPikminPikminFv = .text:0x00018CFC; // type:function size:0xE8
-getTargetDiffVec__14wnPikminPikminFv = .text:0x00018DE4; // type:function size:0xE4
+fn_113_18DE4 = .text:0x00018DE4; // type:function size:0xE4
 onStatusFlag__14wnPikminPikminFUl = .text:0x00018EC8; // type:function size:0x1C
 setStatusFloat__14wnPikminPikminFfUl = .text:0x00018EE4; // type:function size:0x1C
 onInstanceFlag__14wnPikminPikminFUl = .text:0x00018F00; // type:function size:0x1C

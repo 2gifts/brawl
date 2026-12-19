@@ -21,9 +21,6 @@ public:
         unkc.bytes.unkd = 0;
     }
 #endif
-    // The article reads the facing and the slot through these (the values are loaded before the call's `this`).
-    float getLr() const { return unk8; }
-    u8 getSlot() const { return unkc.bytes.unkd; }
 #ifdef FT_PIKMIN_OWNER_INFO_DTOR
     ~wnPikminPikminOwnerInfo() { } // the fighter unit emits the destructor out of line
 #endif
