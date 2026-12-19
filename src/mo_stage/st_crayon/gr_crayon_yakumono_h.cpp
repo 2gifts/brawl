@@ -576,12 +576,13 @@ void grCrayonYakumonoH::ReleaseHeihoParam() {
             unk1B8.stopSE(unk1C0, 0);
             unk1C0 = -1;
         }
+        itManager* items;
         s32 itemId = unk1AC;
         unk1B0 = 0;
         unk1AC = 0;
         unk1B1 = 0;
         if (itemId != 0) {
-            itManager* items = itManager::getInstance();
+            items = itManager::getInstance();
             if (items != NULL) {
                 BaseItem* item = items->getItemFromInstanceId(itemId);
                 if (item != NULL) {
@@ -639,17 +640,19 @@ void grCrayonYakumonoH::onDamage(int index, soDamage* damage, soDamageAttackerIn
 
 // The direction (a multiple of 45 degrees) in which a point leaves the middle of the stage: the point is made a unit vector
 // and the angle of it is rounded to the nearest multiple of 45 degrees.
+static inline double fabsDouble(double x) { return __fabs(x); }
+static inline float fabsFloat(float x) { return fabsDouble(x); }
 static s32 GetMoveVector(float* point) {
     Vec2f* v = reinterpret_cast<Vec2f*>(point);
     v->normalize();
-    float angle = static_cast<float>(acos(-v->m_x));
+    float angle = acosf(-v->m_x);
     if (v->m_y > 0.0f) {
         angle = -angle;
     }
     s32 index = static_cast<s32>(4.0f * angle / 3.1415927f);
-    float diff0 = static_cast<float>(fabs(3.1415927f * static_cast<float>(index) * 0.25f - angle));
-    float diff1 = static_cast<float>(fabs(3.1415927f * static_cast<float>(index + 1) * 0.25f - angle));
-    float diffm1 = static_cast<float>(fabs(3.1415927f * static_cast<float>(index - 1) * 0.25f - angle));
+    float diff0 = fabsFloat(3.1415927f * static_cast<float>(index) / 4.0f - angle);
+    float diff1 = fabsFloat(3.1415927f * static_cast<float>(index + 1) / 4.0f - angle);
+    float diffm1 = fabsFloat(3.1415927f * static_cast<float>(index - 1) / 4.0f - angle);
     if (diff0 < diff1 && diff0 < diffm1) {
         return index * 45;
     }
