@@ -2,6 +2,7 @@
 #define WN_EVENT_UNIT_DTOR_INLINE
 #include <ft/ft_entry.h>
 #include <ft/ft_entry_manager.h>
+#include <ft/ft_external_value_accesser.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
 #include <ft/ft_slot.h>
@@ -807,22 +808,15 @@ namespace jj_115964 {
 extern "C" void disappear__7FighterFb(void) {}
 }
 
-// TODO: clean up, give variables real names
-namespace jj_115E3C {
-
-
-extern "C" {
-void getHipPos__23ftExternalValueAccesserFP7Fighter(void*, void*);
 extern const float lbl_27_rodata_FB8[4];
 
-void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) {
+Fighter* ftEntry::fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f) {
     const float* constants = lbl_27_rodata_FB8;
-    Vec3f hip;
     float high;
     float base;
     float min;
-    void* ent;
-    void* result = 0;
+    Fighter* ent;
+    Fighter* result = 0;
     unsigned char count;
 
     min = constants[2];
@@ -830,7 +824,7 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
     if (idx == 0)
         count = 1;
     else
-        count = *(unsigned char*)((char*)self + 8);
+        count = m_entryCount;
 
     high = constants[3];
     int counter = 0;
@@ -838,18 +832,18 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
 
     for (; counter < (int)count; counter++) {
         if (counter == 0)
-            ent = *(void**)((char*)self + *(unsigned char*)((char*)self + 0xa) * 8 + 0x34);
+            ent = m_instances[(u8)m_activeInstanceIndex].m_fighter;
         else
-            ent = *(void**)((char*)self + 0x3c);
+            ent = m_instances[1].m_fighter;
 
-        getHipPos__23ftExternalValueAccesserFP7Fighter(&hip, ent);
+        Vec3f hip = ftExternalValueAccesser::getHipPos(ent);
 
         if (base != f) {
             if (high == f) {
-                if (hip.m_x > target[0])
+                if (hip.m_x > target->m_x)
                     break;
             } else {
-                if (hip.m_x < target[0])
+                if (hip.m_x < target->m_x)
                     break;
             }
         }
@@ -859,8 +853,8 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
         Vec2f delta;
         current.m_x = hip.m_x;
         current.m_y = hip.m_y;
-        goal.m_x = target[0];
-        goal.m_y = target[1];
+        goal.m_x = target->m_x;
+        goal.m_y = target->m_y;
         delta.m_x = goal.m_x - current.m_x;
         delta.m_y = goal.m_y - current.m_y;
         float dist2 = delta.m_x * delta.m_x + delta.m_y * delta.m_y;
@@ -873,8 +867,6 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
 
     *out_min = min;
     return result;
-}
-}
 }
 
 // TODO: clean up, give variables real names

@@ -180,7 +180,8 @@ static_assert(sizeof(ftOutsideEventObserver) == 12, "Class is wrong size!");
 
 // The event lookup of the presenter constructor is inlined at every use in the original (list stored through a local).
 inline ftOutsideEventPresenter::ftOutsideEventPresenter(s16 manageId, int entryId) :
-#if defined(FT_FIGHTER_FIELDS) || defined(FT_ENTRY_UNIT)
+// MATCH-ONLY: ft_manager.cpp (SO_EVENT_OBSERVER_CHECK_ORDER) uses the same lookup.
+#if defined(FT_FIGHTER_FIELDS) || defined(FT_ENTRY_UNIT) || defined(SO_EVENT_OBSERVER_CHECK_ORDER)
     soEventPresenter<ftOutsideEventObserver>(manageId, 0, soEventPresenterLocalStoreTag()), m_entryId(entryId) { }
 #else
     soEventPresenter<ftOutsideEventObserver>(manageId, 0, true), m_entryId(entryId) { }

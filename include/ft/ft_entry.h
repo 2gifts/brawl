@@ -288,6 +288,9 @@ public:
     bool isHeartSwapped() const { return unk11_02; } // HYPOTHESIS: see unk11_02
     void createInstance();
     void startSubFighter();
+    // HYPOTHESIS: the fighter of the entry (idx != 0: also the sub fighter) nearest to target; out_min receives the
+    // squared distance. The last argument restricts the search to one side.
+    Fighter* fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f);
     void toStartSequence(u8 mode);
     void setWarp(Vec3f* pos, float lr, u32 flags);
     void standby(int unk);
