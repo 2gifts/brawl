@@ -56,11 +56,10 @@ wnPokeTrainerFinalParamAccesser::~wnPokeTrainerFinalParamAccesser() { }
 class IfPokemonFinalTask : public gfTask {
 public:
     virtual ~IfPokemonFinalTask();
+    void fn_27_38A164(int index);
 };
 // The unnamed creator of the interface task (if_pokemon_final_task.cpp). HYPOTHESIS: the data file, a heap type, a flag.
 extern "C" IfPokemonFinalTask* fn_27_389E84(void* data, int heapType, int flag);
-// The unnamed member of the interface task (if_pokemon_final_task.cpp), called with a flag.
-extern "C" void fn_27_38A164(IfPokemonFinalTask* task, int flag);
 
 void wnPokeTrainerFinal::activate(int founderTaskId, int ownerTaskId, int kind, int resourceId, u32 anmResId, int team,
                                   const Vec3f* pos, float lr) {
@@ -132,7 +131,7 @@ void wnPokeTrainerFinal::activate(int founderTaskId, int ownerTaskId, int kind, 
         IfPokemonFinalTask* task = fn_27_389E84(data, 0x1F, 1);
         if (task != nullptr) {
             m_moduleAccesser->getWorkManageModule().setInt(task->m_taskId, 0x1000000B);
-            fn_27_38A164(task, 0);
+            task->fn_27_38A164(0);
         }
     }
     for (int i = 0; i < 3; i++) {
