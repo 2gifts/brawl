@@ -645,7 +645,7 @@ public:
     void setManageId(s16 id) {
         if (m_manageID != id) {
             m_manageID = id;
-            if (id > -1)
+            if (m_manageID > -1)
                 m_obsrvrList = nullptr;
         }
     }
