@@ -234,6 +234,8 @@ public:
     bool setProcFnc_HpZero(s32 p1);
     bool changeProcFnc(s32 p1, s32 p2);
     bool executeAnimCmd(u32 p1);
+    void resetAnimCmd(u32 index);
+    bool isEndAnimCmd(u32 index);
     bool executeAnimCmd(s32 p1, s32 p2, s32 p3);
     void SetLifeLimit(s32 p1);
     u32 getFrameCounter(s32 p1);

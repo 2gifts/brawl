@@ -15,6 +15,8 @@
 class acAnimCmd;
 class soModuleAccesser;
 
+// EM_LINK_EVENT_ARGS_ONLY: a unit that only reads the events (wn_em_simple) lacks the full soLinkModuleImpl layout.
+#ifndef EM_LINK_EVENT_ARGS_ONLY
 class emLinkModuleImpl : public soLinkModuleImpl {
 public:
     u32 unk50;                       // 0x50
@@ -36,6 +38,7 @@ public:
     void setConstraintOffsetMtx(int node);
 };
 static_assert(sizeof(emLinkModuleImpl) == 0x84, "Class is wrong size!");
+#endif
 
 // The link event the anim cmds 'n' 0 / 1 send: the first anim cmd argument and the cmd's argument list.
 // HYPOTHESIS: names (weapon articles read the event kind and the argument list).
