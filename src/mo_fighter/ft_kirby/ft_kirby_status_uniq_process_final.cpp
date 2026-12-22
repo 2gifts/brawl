@@ -3,6 +3,8 @@
 #define MT_VEC3F_ADD_NOINLINE // BYTES: ... and the out-of-line sum and difference.
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_ADD_NATIVE_ORDER // MATCH-ONLY: the original's sum and difference write over the right-hand registers.
+#define MT_VEC3F_SUB_NATIVE_ORDER // MATCH-ONLY: as above.
 #include <ft/fighter.h>
 #include <ft/ft_external_value_accesser.h>
 #include <so/ground/so_ground_util.h>
@@ -599,9 +601,7 @@ struct ftKirbyFinalCallEvent : soLinkEventArgs {
 
 // HYPOTHESIS: pulls the swallowed fighters in one at a time (counter 0x2000000c paces them, 0x2000000b is the next index).
 void ftKirbyStatusUniqProcessFinal::execFixPosFighterCalling(soModuleAccesser* moduleAccesser) {
-    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
-    int count = work.getInt(0x20000006);
-    if (work.getInt(0x2000000b) < count) {
+    if (moduleAccesser->getWorkManageModule().getInt(0x2000000b) < moduleAccesser->getWorkManageModule().getInt(0x20000006)) {
         moduleAccesser->getWorkManageModule().subInt(1, 0x2000000c);
         if (moduleAccesser->getWorkManageModule().getInt(0x2000000c) < 0) {
             do {
