@@ -132,7 +132,12 @@ static inline const char* getResMdlName(MuObject* object) {
     return nameOffset != 0 ? reinterpret_cast<const char*>(resData + nameOffset) : NULL;
 }
 
-inline muReplayTask::Work::Work() : muCollectionViewer::Work(0x1E, 5, "snap_PhotoMat"), m_scene(NULL), m_exitMode(-1), m_exitWait(-1) {
+// MATCH-ONLY: a static inline keeps "snap_PhotoMat" in the unit string pool, after "Replay".
+static inline const char* getPhotoMatName() {
+    return "snap_PhotoMat";
+}
+
+inline muReplayTask::Work::Work() : muCollectionViewer::Work(0x1E, 5, getPhotoMatName()), m_scene(NULL), m_exitMode(-1), m_exitWait(-1) {
     m_unk1CF8 = 0x32;
 }
 
@@ -160,7 +165,8 @@ void muReplayTask::loadResource() {
 void muReplayTask::createModel() {
     createObjResFile__18muCollectionViewerFv(this, "Replay");
     static char sNamesInit;
-    static char sNames[3][0x44];
+    // MATCH-ONLY: a non-zero initializer places the buffers in .data, where the original addresses them.
+    static char sNames[3][0x44] = {1};
     if (!sNamesInit) {
         sNames[0][0] = 0;
         strcat(sNames[0], "MenReplayLoading_TopN");
@@ -173,7 +179,8 @@ void muReplayTask::createModel() {
     changePicAnim(sNames[0], 3, m_work);
     static const u8 sPanelMotion[4] = {4, 0x19, 4, 0};
     fn_6_1CC0(this, sPanelMotion, 1);
-    fn_1_8E0C(getWork()->m_scene, &m_work->m_objs[0], 0x1E);
+    Work* work = getWork();
+    fn_1_8E0C(work->m_scene, &work->m_objs[0], 0x1E);
     expandPic(2);
 }
 
@@ -356,7 +363,9 @@ void muReplayTask::controlExit() {
     if (getWork()->m_exitWait > 0) {
         getWork()->m_exitWait--;
     } else if (fn_1_385C(0) && fn_800C39D8(m_work->m_collection)) {
-        int mode = getWork()->m_exitMode;
+        // MATCH-ONLY: a zero accumulator keeps the exit mode in the original saved register.
+        int mode = 0;
+        mode = mode + getWork()->m_exitMode;
         gfSceneManager* manager = gfSceneManager::getInstance();
         manager->unk1 = mode;
         manager->processStep = 2;
