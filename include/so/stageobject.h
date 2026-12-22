@@ -15,7 +15,7 @@ class soModuleAccesser;
 #include <so/event/so_gimmick_event_presenter.h>
 #include <so/link/so_link_event_presenter.h>
 #include <so/so_null.h>
-#if defined(YK_STAGE_FULL) || defined(WN_WEAPON_BUILDER)
+#if defined(YK_STAGE_FULL) || defined(WN_WEAPON_BUILDER) || defined(FT_INPUT_UNIT)
 #include <ip/ip_null.h>
 #endif
 #include <types.h>
@@ -79,7 +79,7 @@ public:
     // TODO: Verify params?
     virtual void updatePosture(bool);
     virtual void processFixPositionPreAnimCmd();
-#if (defined(YK_STAGE_FULL) && !defined(YK_STAGE_GETINPUT_EXTERN)) || defined(WN_WEAPON_BUILDER) // YK_STAGE_GETINPUT_EXTERN (opt-in): a stage unit that is not the first definer of the weak getInput leaves it undefined
+#if (defined(YK_STAGE_FULL) && !defined(YK_STAGE_GETINPUT_EXTERN)) || defined(WN_WEAPON_BUILDER) || defined(FT_INPUT_UNIT) // YK_STAGE_GETINPUT_EXTERN (opt-in): a stage unit that is not the first definer of the weak getInput leaves it undefined
     virtual Input* getInput() {
         static IpNull sNullInput;
         return &sNullInput;

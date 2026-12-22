@@ -27,6 +27,7 @@ public:
 };
 
 #ifdef FT_INPUT_UNIT
+#include <sr/sr_common.h>
 // The unit that owns ftInput's own functions (so_template_weak_123D78): the controllers are real Input objects.
 class Input;
 class ftInput {
@@ -47,6 +48,7 @@ public:
     Input* m_inputSub;
     char _0x14[12];
 
+    ftInput(ftEntry* entry, Heaps::HeapType heap);
     ~ftInput();
     Input* getInput();
     Input* getInputSub();
@@ -56,8 +58,11 @@ public:
     int getCpuType();
     void setCpuRank(s8 rank);
     int getCpuRank();
+    void setWhole(int status);
     void process();
     void syncManager();
+    void fn_27_1241D8(int unk);
+    void fn_27_1244CC();
 };
 static_assert(sizeof(ftInput) == 0x20, "Class is wrong size!");
 #else
