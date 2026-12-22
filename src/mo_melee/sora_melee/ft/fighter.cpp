@@ -1588,12 +1588,13 @@ void Fighter::createModel(u32 resId, void* unk2) {
     u32 etcResId = m_moduleAccesser->getResourceModule().getResourceIdAccesser()->getEtcResId();
     if (etcResId != 0xffff) {
         u8 flag = (lbl_27_rodata_1E18[getFtKind()] >> 3) & 1;
+        soModuleAccesser* moduleAccesser = m_moduleAccesser;
         if (resId == 0xffff) {
             resId = etcResId;
         }
-        getPhysicsModule(m_moduleAccesser).unk18(
+        getPhysicsModule(moduleAccesser).unk18(
             resId, data->unk6C, data->unk70, nodeId, s_invalidPhysicsId,
-            soValueAccesser::getConstantIndefinite(m_moduleAccesser, 0xa800, 0), flag, -1);
+            soValueAccesser::getConstantIndefinite(moduleAccesser, 0xa800, 0), flag, -1);
     }
 }
 
@@ -1624,8 +1625,8 @@ void Fighter::attachInstance() {
     int hipNode = m_moduleAccesser->getModelModule().getCorrectNodeId(0x12d);
     int xRotNode = m_moduleAccesser->getModelModule().getCorrectNodeId(0x12e);
     Vec3f pos = m_moduleAccesser->getModelModule().getNodeGlobalPosition(xRotNode, false);
-    soMotionModule& motion = m_moduleAccesser->getMotionModule();
-    motion.setShareAdjustNode(hipNode, pos.m_y / 10.688f);
+    float adjust = pos.m_y / 10.688f;
+    m_moduleAccesser->getMotionModule().setShareAdjustNode(hipNode, adjust);
     Vec3f trans = m_moduleAccesser->getMotionModule().calcNode(0x20, hipNode);
     getCaptureModule(m_moduleAccesser).unk14(xRotNode, hipNode, trans.m_y);
     getCatchModule(m_moduleAccesser).unk14(xRotNode, hipNode, trans.m_y);
@@ -2181,7 +2182,8 @@ void Fighter::notifyEventChangeStatus(int statusKind, int prevStatusKind, const 
     bool checkCatch = false;
     if (!moduleAccesser->getWorkManageModule().isFlag(0x12000018) &&
         moduleAccesser->getWorkManageModule().isFlag(0x1200002c) == true) {
-        checkCatch = !ftStatusData->isUnk0_4();
+        // MATCH-ONLY: the status bits are negated with "!= 1" (xori), here and below; "!" compiles to cntlzw.
+        checkCatch = ftStatusData->unk0_4 != 1;
     }
     moduleAccesser->getCollisionHitModule().setCheckCatch(checkCatch, 0);
     if (!ftStatusData->unk0_26) {
@@ -2202,7 +2204,7 @@ void Fighter::notifyEventChangeStatus(int statusKind, int prevStatusKind, const 
     if (!ftStatusData->unk4_10) {
         moduleAccesser->getWorkManageModule().setFlag(false, 0x1200001b);
         setCursor(false);
-        bool showName = !ftStatusData->isUnk4_13();
+        bool showName = ftStatusData->unk4_13 != 1;
         moduleAccesser->getWorkManageModule().setFlag(showName, 0x1200001c);
         setNameCursor(showName);
         moduleAccesser->getWorkManageModule().setFloat(0.0f, 0x11000012);
@@ -2248,7 +2250,7 @@ void Fighter::notifyEventChangeStatus(int statusKind, int prevStatusKind, const 
         }
     }
     getSlopeModule(moduleAccesser).setTopAngleUnlimit(ftStatusData->unk4_11);
-    moduleAccesser->getKineticModule().setConsiderGroundFriction(!ftStatusData->isUnk4_14(), soKineticEnergy::AttributeFlag(1));
+    moduleAccesser->getKineticModule().setConsiderGroundFriction(ftStatusData->unk4_14 != 1, soKineticEnergy::AttributeFlag(1));
     moduleAccesser->getMotionModule().setShareAnimObjKind(-1);
     bool noScale = statusKind >= 0x111;
     if (ftStatusData->unk4_16) {
