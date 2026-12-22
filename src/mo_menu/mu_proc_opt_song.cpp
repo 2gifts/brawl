@@ -1,5 +1,7 @@
 #include <types.h>
 
+#define MU_PROC_OPT_SONG_PARAM_CTOR
+
 #include <gf/gf_model.h>
 #include <gf/gf_pad_system.h>
 #include <gm/gm_common.h>
@@ -50,13 +52,6 @@ static inline u32 getCategoryCount(sndBgmRateSystem* system, int category) {
         return 0;
     }
     return system->m_categoryCount[category];
-}
-
-// The line under the cursor is drawn over the others (the gauge of the My Music lines overlaps the next line).
-static inline void addDrawPriority(MuObject* object, int add) {
-    int priority = object->m_scnMdl->m_priorityDrawOpa + add;
-    object->m_scnMdl->SetPriorityDrawOpa(priority);
-    object->m_scnMdl->SetPriorityDrawXlu(priority);
 }
 
 // The rate of a song of the list: in My Music the first m_myMusicCount songs are of category 4, the others of 5.
@@ -215,7 +210,12 @@ int muProcOptSong::proc() {
                 addUsableSongs(m_category);
             }
             if (m_category == Category_MyMusic) {
-                addDrawPriority(m_objs[Obj_Row0], 2);
+                int priority;
+                MuObject* object;
+                object = m_objs[Obj_Row0];
+                priority = object->m_scnMdl->m_priorityDrawOpa + 2;
+                object->m_scnMdl->SetPriorityDrawOpa(priority);
+                object->m_scnMdl->SetPriorityDrawXlu(priority);
             }
             u32 count = m_bgmCount;
             if (count > RowCount) {
@@ -340,8 +340,16 @@ bool muProcOptSong::selectProc(int dir) {
                 setAnimUpdateRate(Obj_Row0 + m_row, 0.0f, 0x12);
                 m_row--;
                 if (m_category == Category_MyMusic) {
-                    addDrawPriority(m_objs[Obj_Row0 + 1 + m_row], -2);
-                    addDrawPriority(m_objs[Obj_Row0 + m_row], 2);
+                    MuObject* object;
+                    int priority;
+                    object = m_objs[Obj_Row0 + 1 + m_row];
+                    priority = object->m_scnMdl->m_priorityDrawOpa - 2;
+                    object->m_scnMdl->SetPriorityDrawOpa(priority);
+                    object->m_scnMdl->SetPriorityDrawXlu(priority);
+                    object = m_objs[Obj_Row0 + m_row];
+                    priority = object->m_scnMdl->m_priorityDrawOpa + 2;
+                    object->m_scnMdl->SetPriorityDrawOpa(priority);
+                    object->m_scnMdl->SetPriorityDrawXlu(priority);
                 }
                 m_objs[Obj_Cursor0 + m_row]->setAnimIdx(&sSongCursorAnims[3], true);
                 m_objs[Obj_Row0 + m_row]->setAnimIdx(&sSongRowAnims[2], false);
@@ -366,8 +374,16 @@ bool muProcOptSong::selectProc(int dir) {
                 setAnimUpdateRate(Obj_Row0 + m_row, 0.0f, 0x12);
                 m_row++;
                 if (m_category == Category_MyMusic) {
-                    addDrawPriority(m_objs[Obj_Row0 - 1 + m_row], -2);
-                    addDrawPriority(m_objs[Obj_Row0 + m_row], 2);
+                    MuObject* object;
+                    int priority;
+                    object = m_objs[Obj_Row0 - 1 + m_row];
+                    priority = object->m_scnMdl->m_priorityDrawOpa - 2;
+                    object->m_scnMdl->SetPriorityDrawOpa(priority);
+                    object->m_scnMdl->SetPriorityDrawXlu(priority);
+                    object = m_objs[Obj_Row0 + m_row];
+                    priority = object->m_scnMdl->m_priorityDrawOpa + 2;
+                    object->m_scnMdl->SetPriorityDrawOpa(priority);
+                    object->m_scnMdl->SetPriorityDrawXlu(priority);
                 }
                 m_objs[Obj_Cursor0 + m_row]->setAnimIdx(&sSongCursorAnims[3], true);
                 m_objs[Obj_Row0 + m_row]->setAnimIdx(&sSongRowAnims[2], false);
@@ -426,7 +442,8 @@ bool muProcOptSong::selectProc(int dir) {
         m_isPlaying = false;
         m_playingBgmId = 0;
     }
-    setPadIcon(this, m_bgmIds[m_cursor] == m_playingBgmId);
+    u32 bgm = m_bgmIds[m_cursor];
+    setPadIcon(this, bgm == m_playingBgmId);
     return true;
 }
 
@@ -435,7 +452,23 @@ void muProcOptSong::playSE_CursorMove() {
 }
 
 void muProcOptSong::setGageList(u32 count, u32 start, int come) {
-    setRateIcon(this, getSongRate(this, m_cursor));
+    int category;
+    u16 cursor;
+    u32 bgmId;
+    u8 rate;
+    cursor = m_cursor;
+    category = m_category;
+    bgmId = m_bgmIds[cursor];
+    if (category == Category_MyMusic) {
+        if (cursor < m_myMusicCount) {
+            rate = lbl_805A01D8->getRate(Category_MyMusic, bgmId);
+        } else {
+            rate = lbl_805A01D8->getRate(Category_MyMusic2, bgmId);
+        }
+    } else {
+        rate = lbl_805A01D8->getRate(category, bgmId);
+    }
+    setRateIcon(this, rate);
     for (u32 i = 0; i < count; i++) {
         u8 rate = getSongRate(this, start + i);
         setAnimFrame(Obj_Row0 + i, 100.0f - rate, 9);

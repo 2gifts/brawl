@@ -44,6 +44,10 @@ public:
             m_data4 = NULL;
             m_data3 = NULL;
             m_msgData = NULL;
+#ifdef MU_PROC_OPT_SONG_PARAM_CTOR
+            // MATCH-ONLY: muProcOptSong::init materializes the default 1 before -1 and 0xF0.
+            m_unk2C = 1;
+#endif
             m_unk20 = -1;
             m_padNo = 0xF0;
             m_unk28 = 0;
