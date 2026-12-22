@@ -145,6 +145,33 @@ void ftEntry::exitFinal(int unk) {
     }
 }
 
+bool ftEntry::addDragoon(u32 variation, bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        ftEntry* entry = getEntry(m_heartSwapEntryId);
+        entry->m_owner->addDragoon(variation);
+        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+            .notifyOutsideEventAddDragoonParts(variation);
+        if ((u8)entry->m_owner->getDragoonCount() > 2) {
+            ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+                .notifyOutsideEventCompDragoonParts();
+            return true;
+        }
+        return false;
+    } else {
+        m_owner->addDragoon(variation);
+        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
+        ftOutsideEventPresenter presenter(manageId, m_entryId);
+        presenter.notifyOutsideEventAddDragoonParts(variation);
+        if ((u8)m_owner->getDragoonCount() > 2) {
+            s16 compManageId = g_ftManager->m_eventManageModule.getManageId();
+            ftOutsideEventPresenter compPresenter(compManageId, m_entryId);
+            compPresenter.notifyOutsideEventCompDragoonParts();
+            return true;
+        }
+    }
+    return false;
+}
+
 void ftEntry::removeDragoon(int index, bool partner) {
     if (partner == true && m_heartSwapEntryId != -1) {
         ftEntry* entry = getEntry(m_heartSwapEntryId);
@@ -187,6 +214,14 @@ int ftEntry::getDragoonVariation(int index, bool partner) {
     return m_owner->getDragoonVariation(index);
 }
 
+void ftEntry::leaveBattle(bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        g_ftEntryManager->endSwap(false);
+    }
+    removeDragoonAll(true);
+    unk11_02 = true;
+}
+
 void ftEntry::toKnockOut(soDamageAttackerInfo* attackerInfo) {
     if (unkF == 6) {
         getActiveFighter(this)->toKnockOut(attackerInfo);
@@ -221,7 +256,32 @@ void ftEntry::setWarp(Vec3f* pos, float lr, u32 flags) {
     }
 }
 
-// HYPOTHESIS: the pending scaling request (kind at +0x20, -1 when none; type at +0x24), applied outside the passes 2..5.
+// MATCH-ONLY: the request is read through references, so it is reloaded for every call.
+static inline void startEntryScaling(Fighter* fighter, const int& kind, const int& type) {
+    fighter->startScaling((Fighter::ScalingKind)kind, (Fighter::ScalingType)type);
+}
+
+// HYPOTHESIS: the pending scaling request (kind at +0x20, -1 when none; type at +0x24).
+static inline void applyEntryScaling(ftEntry* entry, int* request) {
+    if (request[0] != -1) {
+        if (request[0] == 0) {
+            if (entry->_0xe & 2) {
+                entry->m_instances[0].m_fighter->restoreScaling();
+                entry->m_instances[1].m_fighter->restoreScaling();
+            } else {
+                getActiveFighter(entry)->restoreScaling();
+            }
+        } else if (entry->_0xe & 2) {
+            startEntryScaling(entry->m_instances[0].m_fighter, request[0], request[1]);
+            startEntryScaling(entry->m_instances[1].m_fighter, request[0], request[1]);
+        } else {
+            startEntryScaling(getActiveFighter(entry), request[0], request[1]);
+        }
+        request[0] = -1;
+    }
+}
+
+// Applied outside the passes 2..5.
 void ftEntry::setScaling(int kind, int type) {
     if (unkF == 6) {
         int* request = reinterpret_cast<int*>(reinterpret_cast<u8*>(this) + 0x20);
@@ -230,21 +290,8 @@ void ftEntry::setScaling(int kind, int type) {
         gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
         if (scheduler != NULL) {
             int processType = reinterpret_cast<ftEntrySchedulerView*>(scheduler)->m_processType;
-            if ((processType <= 1 || processType >= 6) && request[0] != -1) {
-                if (request[0] == 0) {
-                    if (_0xe & 2) {
-                        m_instances[0].m_fighter->restoreScaling();
-                        m_instances[1].m_fighter->restoreScaling();
-                    } else {
-                        getActiveFighter(this)->restoreScaling();
-                    }
-                } else if (_0xe & 2) {
-                    m_instances[0].m_fighter->startScaling((Fighter::Scaling::Kind)request[0], (Fighter::Scaling::Type)request[1]);
-                    m_instances[1].m_fighter->startScaling((Fighter::Scaling::Kind)request[0], (Fighter::Scaling::Type)request[1]);
-                } else {
-                    getActiveFighter(this)->startScaling((Fighter::Scaling::Kind)request[0], (Fighter::Scaling::Type)request[1]);
-                }
-                request[0] = -1;
+            if (processType <= 1 || processType >= 6) {
+                applyEntryScaling(this, request);
             }
         }
     }

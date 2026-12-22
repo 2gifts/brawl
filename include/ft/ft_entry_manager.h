@@ -17,7 +17,10 @@ public:
     soArrayVector<ftEntry*, 9> m_entryArrayVector;
     char _0x38[4];
     bool m_isProcessHeartSwap; // 0x3C
-    char _0x3d[15];
+    char _0x3d[3];
+    s32 m_heartSwapTimer; // 0x40 HYPOTHESIS: frames until the swap ends
+    s32 m_heartSwapEntryId1; // 0x44 HYPOTHESIS
+    s32 m_heartSwapEntryId2; // 0x48 HYPOTHESIS
 
     ftEntryManager(int entryCapacity);
     virtual ~ftEntryManager();

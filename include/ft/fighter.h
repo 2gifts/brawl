@@ -1331,7 +1331,7 @@ public:
         };
     };
 
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(FT_ENTRY_UNIT)
     enum ScalingKind {
         Scaling_Kind_None = -0x1,
         Scaling_Kind_Status = 0x0,
@@ -1675,7 +1675,8 @@ public:
 #endif
     void setSlow(bool setStatus, int slowStrength, int duration, bool useTimerEffect);
     void setHeartSwap(int givingPlayerEntryID, int givingPlayerEntryId, bool setStatus);
-#ifdef FT_FIGHTER_FIELDS
+// MATCH-ONLY: ftEntry's unit calls the ScalingKind overload.
+#if defined(FT_FIGHTER_FIELDS) || defined(FT_ENTRY_UNIT)
     void startScaling(ScalingKind, ScalingType);
 #else
     void startScaling(Scaling::Kind, Scaling::Type);
