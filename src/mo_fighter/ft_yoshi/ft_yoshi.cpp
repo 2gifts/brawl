@@ -5,6 +5,8 @@
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_TEAM_TYPED_INTERFACE
+// MATCH-ONLY: the weapon kinetic builder inlines the empty mediator destructor.
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_class_info_impl.h>
@@ -45,11 +47,16 @@ namespace ftyoshi { template <class T> T ABS(T) __attribute__((never_inline)); }
 #define FT_BC ftYoshiBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
+// MATCH-ONLY: the articles' sound builder inlines this empty destructor (same form as ft_falco.cpp).
+inline soSound3dGeneratorAccesserImpl::~soSound3dGeneratorAccesserImpl() { }
+
 // Status teardown destroys its owned change-request queue before observers.
 #pragma dont_inline on
 #ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
 template soArrayVector<s32, 8>::~soArrayVector();
 #endif
+// MATCH-ONLY: the status holder calls this destructor out of line (as in ft_wario.cpp).
+template soArrayVector<soStatusUniqProcess*, 293>::~soArrayVector();
 #pragma dont_inline off
 soStatusModuleImpl::~soStatusModuleImpl() { }
 
