@@ -57,6 +57,11 @@ static void setWaterEntryState(soModuleAccesser* moduleAccesser) {
     }
 }
 
+static inline float getSurface(soModuleAccesser* moduleAccesser, const stWaterData& water) {
+    Vec3f trans = moduleAccesser->getMotionModule().getTransNTranslate();
+    return water.m_swimHeight + trans.m_y;
+}
+
 void ftStatusUniqProcessSwim::initStatus(soModuleAccesser* moduleAccesser) {
     switch (moduleAccesser->getStatusModule().getStatusKind()) {
     case 0xb6: {
@@ -91,7 +96,8 @@ void ftStatusUniqProcessSwim::initStatus(soModuleAccesser* moduleAccesser) {
         if (found == true) {
             Vec2f surface;
             if (ftUtil::calcWaterSurfacePos(moduleAccesser, reinterpret_cast<Vec3f*>(&water), &surface) == true) {
-                ftUtil::setWaterDiveEffect(moduleAccesser, &Vec3f(surface.m_x, surface.m_y, 0.0f));
+                float x = surface.m_x;
+                ftUtil::setWaterDiveEffect(moduleAccesser, &Vec3f(x, surface.m_y, 0.0f));
             }
         }
         moduleAccesser->getAreaModule().setAreaShapeType(3, static_cast<soAreaInstance::ShapeType>(2));
@@ -121,11 +127,8 @@ void ftStatusUniqProcessSwim::initStatus(soModuleAccesser* moduleAccesser) {
         }
         break;
     case 0xbc: {
-        Vec3f pos(0.0f, 0.0f, 0.0f);
-        Vec3f rot(0.0f, 0.0f, 0.0f);
-        soEffectModule& effect = moduleAccesser->getEffectModule();
-        float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xbe9, 0);
-        effect.reqFollow(static_cast<EfID>(0x5e), 0x12d, &pos, &rot, scale, false, 0, 0, -1);
+        moduleAccesser->getEffectModule().reqFollow(static_cast<EfID>(0x5e), 0x12d, &Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f),
+                                                    soValueAccesser::getConstantFloat(moduleAccesser, 0xbe9, 0), false, 0, 0, -1);
         break;
     }
     }
@@ -148,7 +151,7 @@ void ftStatusUniqProcessSwim::execStatus(soModuleAccesser* moduleAccesser) {
         bool found = manager->getWater(areaId, &water) == 1;
         if (found == true) {
             Vec3f pos = moduleAccesser->getPostureModule().getPos();
-            pos.m_y = pos.m_y + 0.25f * (moduleAccesser->getMotionModule().getTransNTranslate().m_y + water.m_swimHeight - pos.m_y);
+            pos.m_y = pos.m_y + 0.25f * (getSurface(moduleAccesser, water) - pos.m_y);
             moduleAccesser->getPostureModule().setPos(&pos);
             if (water.m_currentSpeed != 0.0f) {
                 moduleAccesser->getKineticModule().addSpeedOutside(soKineticEnergy::Outside_Wind, &Vec3f(water.m_currentSpeed, 0.0f, 0.0f));
@@ -163,7 +166,8 @@ void ftStatusUniqProcessSwim::execStatus(soModuleAccesser* moduleAccesser) {
             }
         }
         if (status == 0xbb) {
-            int count = moduleAccesser->getWorkManageModule().getInt(0x20000003) + 1;
+            int count = moduleAccesser->getWorkManageModule().getInt(0x20000003);
+            count++;
             if (count > soValueAccesser::getConstantInt(moduleAccesser, 0x5a4a, 0)) {
                 float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xbe9, 0);
                 Vec3f pos = moduleAccesser->getPostureModule().getPos();
@@ -173,12 +177,13 @@ void ftStatusUniqProcessSwim::execStatus(soModuleAccesser* moduleAccesser) {
             }
             moduleAccesser->getWorkManageModule().setInt(count, 0x20000003);
         } else {
-            int count = moduleAccesser->getWorkManageModule().getInt(0x20000003) + 1;
+            int count = moduleAccesser->getWorkManageModule().getInt(0x20000003);
+            count++;
             if (count > soValueAccesser::getConstantInt(moduleAccesser, 0x5a47, 0)) {
-                areaId = moduleAccesser->getWorkManageModule().getInt(0x20000002);
+                int surfaceAreaId = moduleAccesser->getWorkManageModule().getInt(0x20000002);
                 manager = getAreaManager();
                 stWaterData surface;
-                bool surfaceFound = manager->getWater(areaId, &surface) == 1;
+                bool surfaceFound = manager->getWater(surfaceAreaId, &surface) == 1;
                 if (surfaceFound == true) {
                     float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xbe9, 0);
                     Vec3f pos = moduleAccesser->getPostureModule().getPos();
@@ -265,7 +270,7 @@ void ftStatusUniqProcessSwim::execFixPos(soModuleAccesser* moduleAccesser) {
                 bool found = manager->getWater(areaId, &water) == 1;
                 if (found == true) {
                     Vec3f pos = moduleAccesser->getPostureModule().getPos();
-                    if (pos.m_y > moduleAccesser->getMotionModule().getTransNTranslate().m_y + water.m_swimHeight) {
+                    if (pos.m_y > getSurface(moduleAccesser, water)) {
                         moduleAccesser->getStatusModule().changeStatusRequest(0xb6, moduleAccesser);
                     } else {
                         moduleAccesser->getStatusModule().changeStatusRequest(0xb4, moduleAccesser);
@@ -282,7 +287,7 @@ void ftStatusUniqProcessSwim::execFixPos(soModuleAccesser* moduleAccesser) {
         bool found = manager->getWater(areaId, &water) == 1;
         if (found == true) {
             Vec3f pos = moduleAccesser->getPostureModule().getPos();
-            if (pos.m_y > moduleAccesser->getMotionModule().getTransNTranslate().m_y + water.m_swimHeight) {
+            if (pos.m_y > getSurface(moduleAccesser, water)) {
                 moduleAccesser->getStatusModule().changeStatusRequest(0xb5, moduleAccesser);
             }
         }
@@ -296,13 +301,6 @@ void ftStatusUniqProcessSwim::exitStatus(soModuleAccesser* moduleAccesser, int n
     case 0xb4:
         moduleAccesser->getMotionModule().remove2ndAnimChr();
         break;
-    case 0xb5:
-    case 0xb6:
-    case 0xb7:
-    case 0xb8:
-    case 0xb9:
-    case 0xba:
-        break;
     case 0xbb: {
         Vec3f rot = moduleAccesser->getPostureModule().getRot(0);
         rot.m_y = 0.0f;
@@ -312,6 +310,17 @@ void ftStatusUniqProcessSwim::exitStatus(soModuleAccesser* moduleAccesser, int n
     case 0xbc:
         moduleAccesser->getEffectModule().killAll(4, true, true);
         break;
+    case 0xb5:
+    case 0xb6:
+    case 0xb7:
+    case 0xb8:
+    case 0xb9:
+    case 0xba: {
+        // MATCH-ONLY: the original's compare tree keeps a separate block for these statuses; the dead local keeps it
+        // from merging with the default and emits no code.
+        float unused = 0.0f;
+        break;
+    }
     }
     switch (nextStatus) {
     case 0xb3:
