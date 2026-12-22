@@ -41,4 +41,7 @@ struct hkCollidable : hkCdBody {
             m_broadPhaseHandle.m_ownerOffset = (s8)((u8*)this - (u8*)&m_broadPhaseHandle);
         }
     }
+
+    // HYPOTHESIS: the SDK accessor for the owning object (world object or phantom).
+    void* getOwner() { return (char*)this + m_ownerOffset; }
 };
