@@ -14893,6 +14893,7 @@ CC008000:WGPIPE
 10,1,13068:changeEntryModeToNormalMode__19muSelCharPlayerAreaFi
 10,1,130E8:changeNormalModeToWifiMode__19muSelCharPlayerAreaFv
 10,1,13464:wifiRequestPlayerEntry__19muSelCharPlayerAreaFi
+10,1,134C8:wifiExitPlayer__19muSelCharPlayerAreaFv
 10,1,13854:wifiCPUPlayerEntry__19muSelCharPlayerAreaFv
 10,1,138F0:wifiExitCpuPlayer__19muSelCharPlayerAreaFv
 10,1,13C80:rumbleController__19muSelCharPlayerAreaFv
@@ -26398,6 +26399,7 @@ CC008000:WGPIPE
 27,1,124718:getCpuRank__7ftInputFv
 27,1,12472C:process__7ftInputFv
 27,1,124754:syncManager__7ftInputFv
+27,1,124854:__dt__17ftInstanceManagerFv
 27,1,1248C0:create__17ftInstanceManagerFP8ftCreate
 27,1,124990:__dt__Q217ftInstanceManager12InstanceInfoFv
 27,1,124AAC:__dt__53soArrayVector<Q217ftInstanceManager12InstanceInfo,16>Fv
@@ -37719,6 +37721,8 @@ CC008000:WGPIPE
 27,1,389E1C:capacity__18soArrayVector<l,4>CFv
 27,1,389E24:atFastAbstractSub__18soArrayVector<l,4>CFl
 27,1,389E4C:setSize__18soArrayVector<l,4>Fl
+27,1,389FB0:__dt__18IfPokemonFinalTaskFv
+27,1,38A160:processDefault__18IfPokemonFinalTaskFv
 27,1,38A180:__ct__18wnPokeTrainerMBallFlRC18wnArticleBuildInfoPC22wnPokeTrainerMBallData
 27,1,38A5D4:__dt__62wnWeaponBuilder<43wnPokeTrainerMBallModuleAccesserBuildConfig>Fv
 27,1,38A888:__dt__31wnPokeTrainerMBallParamAccesserFv
@@ -43243,9 +43247,11 @@ CC008000:WGPIPE
 41,1,32900:processHit__10wnemSimpleFv
 41,1,329FC:resetFrameCounter__10wnemSimpleFl
 41,1,32A50:getFrameCounter__10wnemSimpleFl
+41,1,32A7C:reflect__10wnemSimpleFv
 41,1,32C08:notifyEventCollisionAttack__10wnemSimpleFfPC14soCollisionLogP16soModuleAccesser
 41,1,32FAC:notifyEventCollisionHit__10wnemSimpleFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog
 41,1,33048:notifyEventCollisionHit2nd__10wnemSimpleFP23soCollisionAttackModuleP14soCollisionLogUlffP16soModuleAccesserb
+41,1,330D8:notifyEventLink__10wnemSimpleFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti
 41,1,33544:setDamage__10wnemSimpleFf
 41,1,33578:notifyEventCollisionSearchCheck__10wnemSimpleFv
 41,1,33580:notifyEventCollisionSearch__10wnemSimpleFP14soCollisionLogP16soModuleAccesser
@@ -64230,7 +64236,7 @@ CC008000:WGPIPE
 95,1,319C:__dt__72soEffectModuleBuilder<47soEffectModuleBuildConfig<18soEffectModuleImpl>>Fv
 95,1,3234:__dt__90soArraySelectHolder<1,33soArrayVector<14efScreenHandle,1>,29soArrayNull<14efScreenHandle>>Fv
 95,1,3290:__dt__86soArraySelectHolder<1,31soArrayVector<12soEffectTime,1>,27soArrayNull<12soEffectTime>>Fv
-95,1,32EC:__dt__52ftOpaqueGenerateArticleManageModuleBuilder<106076,4>Fv
+95,1,32EC:__dt__554soGenerateArticleManageModuleBuilder<511soArticleMediatorImpl<476soTypeList<77soInstancePoolInfo<17wnYoshiFireCannon,2,16wnInstanceHolder,14soIntToType<4>>,381soTypeList<77soInstancePoolInfo<17wnYoshiFireBreath,4,16wnInstanceHolder,14soIntToType<3>>,286soTypeList<71soInstancePoolInfo<11wnYoshiWing,1,16wnInstanceHolder,14soIntToType<2>>,197soTypeList<73soInstancePoolInfo<13wnYoshiTamago,4,16wnInstanceHolder,14soIntToType<1>>,106soTypeList<71soInstancePoolInfo<11wnYoshiStar,2,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>>>>>,7ftYoshi>,5>Fv
 95,1,3374:__dt__541wnSelectedArticleMediator<511soArticleMediatorImpl<476soTypeList<77soInstancePoolInfo<17wnYoshiFireCannon,2,16wnInstanceHolder,14soIntToType<4>>,381soTypeList<77soInstancePoolInfo<17wnYoshiFireBreath,4,16wnInstanceHolder,14soIntToType<3>>,286soTypeList<71soInstancePoolInfo<11wnYoshiWing,1,16wnInstanceHolder,14soIntToType<2>>,197soTypeList<73soInstancePoolInfo<13wnYoshiTamago,4,16wnInstanceHolder,14soIntToType<1>>,106soTypeList<71soInstancePoolInfo<11wnYoshiStar,2,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>>>>>,7ftYoshi>>Fv
 95,1,33D0:__dt__511soArticleMediatorImpl<476soTypeList<77soInstancePoolInfo<17wnYoshiFireCannon,2,16wnInstanceHolder,14soIntToType<4>>,381soTypeList<77soInstancePoolInfo<17wnYoshiFireBreath,4,16wnInstanceHolder,14soIntToType<3>>,286soTypeList<71soInstancePoolInfo<11wnYoshiWing,1,16wnInstanceHolder,14soIntToType<2>>,197soTypeList<73soInstancePoolInfo<13wnYoshiTamago,4,16wnInstanceHolder,14soIntToType<1>>,106soTypeList<71soInstancePoolInfo<11wnYoshiStar,2,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>>>>>,7ftYoshi>Fv
 95,1,3440:__dt__567soLineInvertHierarchy<476soTypeList<77soInstancePoolInfo<17wnYoshiFireCannon,2,16wnInstanceHolder,14soIntToType<4>>,381soTypeList<77soInstancePoolInfo<17wnYoshiFireBreath,4,16wnInstanceHolder,14soIntToType<3>>,286soTypeList<71soInstancePoolInfo<11wnYoshiWing,1,16wnInstanceHolder,14soIntToType<2>>,197soTypeList<73soInstancePoolInfo<13wnYoshiTamago,4,16wnInstanceHolder,14soIntToType<1>>,106soTypeList<71soInstancePoolInfo<11wnYoshiStar,2,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>>>>>,14soInstancePool,18soInstancePoolRoot,22soKindInfoGeneric<0,4>,4>Fv
@@ -65854,6 +65860,7 @@ CC008000:WGPIPE
 96,1,1C44C:__dt__24ftKirbyCopyAbilityModuleFv
 96,1,1C4E8:prepareCopyAbility__24ftKirbyCopyAbilityModuleFi
 96,1,1C78C:getWeaponInfo__22ftKirbyCopyAbilityInfoCFi
+96,1,1C79C:setAnimCmdDataDisguise__38ftFighterBuilder<18ftKirbyBuildConfig>FllPCPC13acAnimCmdConvll
 96,1,1C8A0:changeCopyAbility__24ftKirbyCopyAbilityModuleFiibi
 96,1,1D66C:__ct__19soMotionChangeParamFiffUcUcbUc
 96,1,1D68C:disposeCopyAbility__24ftKirbyCopyAbilityModuleFi
