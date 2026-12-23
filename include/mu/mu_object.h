@@ -28,6 +28,7 @@ struct MuAnimIdxData {
 #include <nw4r/g3d/g3d_scnobj.h>
 
 struct _GXTexObj;
+class Matrix;
 
 class MuObject {
 
@@ -47,7 +48,8 @@ public:
     u8 m_alpha;                     // 0x38 material alpha scale, 0xFF by default (MenuRoot overwrites the alpha with it)
     char unk2b[3];
     Vec3f m_trans;                  // 0x3C HYPOTHESIS: the position that setTrans puts the model at
-    char unk3[0x14];
+    Vec3f unk48;                    // 0x48 HYPOTHESIS: the rotation that setObjRotate gives the model
+    char unk3[0x8];
 
     static MuObject* create(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, HeapType type);
     static MuObject* create(nw4r::g3d::ResFile* modelSource, int modelNode, nw4r::g3d::ResFile* textureSource, int animNode, HeapType type);
@@ -96,7 +98,8 @@ public:
 
     void getNode(int objNode);
     nw4r::g3d::ResNode getNode(const char* nodeName);
-    void getNodeID(const char* nodeName);
+    u32 getNodeID(const char* nodeName);
+    Matrix getNodeMatrix(const char* nodeName);
     void getRect3D(Rect2D* rectangle, int nodeA, int nodeB);
     void getRect3D(Rect2D* rectangle, const char* nodeNameA, const char* nodeNameB);
 
