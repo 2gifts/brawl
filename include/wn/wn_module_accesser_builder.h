@@ -1495,7 +1495,11 @@ public:
 #endif
         :
         soModuleAccesserBuilder<BC>(owner, bd), m_animCmdSubBuilder(&this->m_moduleAccsr, bd) { }
+#ifdef WN_MODULE_ACCESSER_BUILDER_DTOR_OUT_OF_LINE // BYTES: opt-in, the weapon builder destructor calls this one out of line
+    ~wnModuleAccesserBuilder() __attribute__((never_inline)) { }
+#else
     ~wnModuleAccesserBuilder() { }
+#endif
 };
 
 #include <wn/wn_article_build_info.h>
