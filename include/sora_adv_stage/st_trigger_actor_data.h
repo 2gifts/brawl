@@ -48,21 +48,47 @@ struct stTriggerSoundAreaData {
 
 // HYPOTHESIS: the data record of the enemy pop trigger (BrawlCrate enemy pop node), only the fields the functions use.
 struct stActTriggerEnemyPopData {
-    char _0[0x8];
+    union {
+        u32 unk0[2];
+        u8 _0[8];
+    };
     u16 m_bossParamIndex;     // 0x8: 0xFFFF none
     u16 m_spawnParamIndex;    // 0xA: 0xFFFF none
-    char _C[0x3C];
+    u16 unkC;
+    u16 unkE;
+    u32 unk10[2];
+    u32 unk18;
+    u16 m_emKindId;
+    u16 unk1E;
+    u32 unk20;
+    u32 unk24;
+    float unk28[3];
+    float unk34;
+    Rect2D unk38;
     float m_probability;      // 0x48
-    char _4C[0x19];
+    float unk4C;
+    float unk50;
+    u32 unk54;
+    float unk58;
+    float unk5C;
+    float unk60;
+    u8 unk64;
     u8 m_unk65;               // 0x65
     u8 m_slotNum;             // 0x66
-    char _67[2];
+    u8 unk67;
+    u8 unk68;
     u8 m_unk69;               // 0x69
-    char _6A[0xB];
+    u8 unk6A;
+    u8 unk6B;
+    u32 unk6C;
+    u32 unk70;
+    u8 unk74;
     bool m_isEdge;            // 0x75: the trigger fires once on its edge
-    char _76[6];
+    u8 unk76;
+    u8 unk77;
+    u32 unk78;
     stTriggerData m_trigger;  // 0x7C
-    char _80[4];
+    stTriggerData unk80;
 };
 static_assert(sizeof(stActTriggerEnemyPopData) == 0x84, "Class is wrong size!");
 
@@ -88,6 +114,7 @@ public:
     u32 unk8;
 
     stActTriggerSoundKind() : unk8(0xb) { }
+    explicit stActTriggerSoundKind(u32 kind) : unk8(kind) { }
 };
 
 // A trigger that starts its sounds one after another and keeps their positions up to date.
@@ -141,22 +168,27 @@ public:
 // HYPOTHESIS: names; the offsets are from the pop trigger's functions.
 struct stActTriggerEnemyPopSlot {
     bool m_isUsed; // 0x0
-    char _1[7];
+    u8 unk1;
+    u8 unk2;
+    u8 unk3;
+    class Enemy* unk4;
     s32 m_enemyId; // 0x8
     u32 m_state;   // 0xC, 5: the enemy has been removed
-    char _10[0xC];
+    float unk10;
+    float unk14;
+    float unk18;
 };
 static_assert(sizeof(stActTriggerEnemyPopSlot) == 0x1C, "Class is wrong size!");
 
-class stActTriggerEnemyPop : public stTriggerCB {
+// HYPOTHESIS: the same non-virtual kind base as the sound triggers (9 for enemies).
+class stActTriggerEnemyPop : public stTriggerCB, private stActTriggerSoundKind {
 public:
-    u32 unk8;
-    char _spacerC[0x84];
+    stActTriggerEnemyPopData unkC;
     stActTriggerEnemyPopData* m_data;   // 0x90
     stActTriggerEnemyPopSlot* m_slots;  // 0x94
     grGimmickMotionPath* m_motionPath;  // 0x98
-    u32 unk9C;
-    char _spacerA0[8];
+    stTrigger* unk9C;
+    stDataContainerData* unkA0[2];
     float unkA8;
     s32 m_createdNum;                   // 0xAC
     u8 unkB0;
@@ -169,7 +201,8 @@ public:
     virtual ~stActTriggerEnemyPop();
     virtual void userProc();
     virtual void updateEnd();
-    void deleteEnemyClipping();
+    virtual void updateBegin();
+    void deleteEnemyClipping(stActTriggerEnemyPopSlot* slot);
     int createEnemy(int slot, int param);
     void updateCallBack();
     bool isEnemyCreateBlank(u16 id);

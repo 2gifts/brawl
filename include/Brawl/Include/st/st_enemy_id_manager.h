@@ -18,12 +18,22 @@ public:
     virtual ~stEnemyIdManager();
 
     inline bool addEnemyId(u32 createId) {
+#ifdef ST_ENEMY_ID_FULL_SIGNED
+        if (isFull()) {
+            srReportLessRelease("stEnemyIdManager: Id list is full\n");
+            return false;
+        }
+        m_enemyIdArrayList.push(createId);
+        m_numEnemies++;
+        return true;
+#else
         if (!isFull()) {
             m_enemyIdArrayList.push(createId);
             m_numEnemies++;
             return true;
         }
         return false;
+#endif
     }
 
     inline bool removeEnemyId(u32 createId) {

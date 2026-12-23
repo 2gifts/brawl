@@ -396,7 +396,12 @@ public:
         // BYTES: every load and both sums in their own register variable, declared in this order (the Popo transactor's
         // ice shot muzzle position: the standalone copy sums XY in place and Z fresh, the copy inlined into the article
         // dispatcher sums XY fresh and Z in place; of the 720 orders only this family gives both).
+#ifdef MT_VEC3F_ADD_Z_FRESH_RIGHT_Z_FIRST
+        // BYTES: setLineMdl keeps the right Z in f3 and uses f1 for the right XY and final Z.
+        register f32 resultZ, resultXY, rightZ, rightXY, leftZ, leftXY;
+#else
         register f32 resultZ, resultXY, rightXY, rightZ, leftZ, leftXY;
+#endif
 
         // clang-format off
         asm {
