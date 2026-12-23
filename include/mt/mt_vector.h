@@ -294,7 +294,11 @@ public:
         };
     };
 
+#ifdef MT_VEC3F_CTOR_IN_UNIT
+    Vec3f(); // BYTES: the unit defines it inline after its functions, so that new Vec3f[n] passes its weak copy.
+#else
     Vec3f() { }
+#endif
     Vec3f(float x, float y, float z)
 #if defined(FT_MARTH_COLLISION_VEC3F_NOINLINE) || defined(MT_VEC3F_CTOR_NOINLINE)
         __attribute__((never_inline)) // BYTES: retain the original out-of-line constructor.

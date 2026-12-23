@@ -1,7 +1,204 @@
+#define MT_VEC3F_CTOR_IN_UNIT
 #include <sora_adv_stage/gr_adventure_elevator.h>
 #include <sora_adv_stage/gr_adventure_gimmick_id.h>
 #include <so/event/so_gimmick_event_presenter.h>
 #include <st/stage.h>
+#include <gf/gf_memory_util.h>
+#include <algorithm>
+#include <math.h>
+#include <nw4r/g3d/g3d_resmdl.h>
+#include <string.h>
+#include <sora_adv_stage/gr_adventure_background.h>
+#include <sora_adv_stage/st_adventure2.h>
+
+extern stAdventure2* lbl_40_bss_15C;
+
+// HYPOTHESIS: the MSL vector of floor positions. The map gives std::vector, std::allocator and the comparator vecYsoat, and
+// an iterator template on the vector whose own name it cuts off: __unkn_iterator is a placeholder (the map only shows that
+// the name starts with "__" and has 15 characters, 73 with its arguments). The growth policy and the two messages are those
+// of the MSL vector (stderr and abort, the unit has no exceptions), as in gf_3d_scene.cpp; the vector members are named as in
+// st_adventure2.cpp.
+// The C library (no header in the include path declares these); stderr is the third stream (+0xA0).
+extern "C" int fprintf(void* file, const char* format, ...);
+extern "C" void abort();
+extern u8 __files[];
+
+namespace std {
+
+template <class T>
+class allocator { };
+
+template <class Container, class Pointer>
+class __unkn_iterator {
+    Pointer ptr_;
+
+public:
+    explicit __unkn_iterator(Pointer ptr) : ptr_(ptr) { }
+    typename Container::value_type& operator*() const { return *ptr_; }
+    __unkn_iterator& operator++() {
+        ++ptr_;
+        return *this;
+    }
+    __unkn_iterator operator++(int) {
+        __unkn_iterator it(*this);
+        ++ptr_;
+        return it;
+    }
+    __unkn_iterator& operator--() {
+        --ptr_;
+        return *this;
+    }
+    __unkn_iterator operator--(int) {
+        __unkn_iterator it(*this);
+        --ptr_;
+        return it;
+    }
+    __unkn_iterator& operator+=(long n) {
+        ptr_ += n;
+        return *this;
+    }
+    __unkn_iterator operator+(long n) const {
+        __unkn_iterator it(*this);
+        it += n;
+        return it;
+    }
+    __unkn_iterator operator-(long n) const { return __unkn_iterator(ptr_ - n); }
+    long operator-(const __unkn_iterator& it) const { return ptr_ - it.ptr_; }
+    bool operator==(const __unkn_iterator& it) const { return ptr_ == it.ptr_; }
+    bool operator!=(const __unkn_iterator& it) const { return ptr_ != it.ptr_; }
+    bool operator<(const __unkn_iterator& it) const { return ptr_ < it.ptr_; }
+    bool operator>=(const __unkn_iterator& it) const { return !(*this < it); }
+};
+
+// HYPOTHESIS: the buffer push_back builds with free room at the front before it swaps it into the vector (type name unknown).
+template <class T>
+struct UnkStruct {
+    T* unk0;
+    u32 unk4;
+    u32 unk8;
+    u32& unkC;
+    u32 unk10;
+
+    UnkStruct(u32& capacity) : unk0(NULL), unk4(0), unk8(0), unkC(capacity), unk10(0) { }
+    ~UnkStruct() {
+        if (unk0 != NULL) {
+            unk4 = 0;
+            operator delete(unk0);
+        }
+    }
+};
+
+template <class T, class Allocator = allocator<T> >
+class vector {
+    T* data_;
+    u32 size_;
+    u32 capacity_;
+
+public:
+    typedef T value_type;
+    typedef __unkn_iterator<vector, T*> iterator;
+
+    vector() : data_(NULL), size_(0), capacity_(0) { }
+    ~vector() {
+        if (data_ != NULL) {
+            clear();
+            operator delete(data_);
+        }
+    }
+    void clear() { erase(size_); }
+    void erase(u32 count) {
+        u32& size = size_;
+        size -= count;
+    }
+    const u32& capacity() const { return capacity_; }
+    u32 size() const { return size_; }
+    u32 max_size() const { return 0xFFFFFFFF / sizeof(T); }
+    iterator begin() { return iterator(data_); }
+    iterator end() { return iterator(data_ + size_); }
+    T& operator[](u32 index) { return data_[index]; }
+
+    void push_back(const T& value) {
+        if (size_ < capacity()) {
+            size_ = size_ + 1;
+            data_[size_ - 1] = value;
+        } else {
+            // 60 percent more room up to a third of the maximum, 50 percent up to two thirds, else the maximum.
+            u32 newCapacity;
+            u32 maxGrow;
+            u32 capacity = capacity_;
+            maxGrow = max_size() - capacity;
+            if (maxGrow < 1) {
+                fprintf(__files + 0xA0, "vector length error");
+                abort();
+            }
+            UnkStruct<T> buffer(capacity_);
+            u32 needed = size_ + 1 - capacity_;
+            u32 growSlow;
+            u32 growFast;
+            if (needed > maxGrow) {
+                fprintf(__files + 0xA0, "vector length error");
+                abort();
+            }
+            if (capacity < max_size() / 3) {
+                growFast = (capacity + 1) * 3 / 5;
+                newCapacity = capacity + max<u32>(growFast, needed);
+            } else if (capacity < max_size() / 3 * 2) {
+                growSlow = (capacity + 1) / 2;
+                newCapacity = capacity + max<u32>(growSlow, needed);
+            } else {
+                newCapacity = max_size();
+            }
+            if (newCapacity > max_size()) {
+                fprintf(__files + 0xA0, "vector length error");
+                abort();
+            }
+            T* data = static_cast<T*>(operator new(newCapacity * sizeof(T)));
+            if (data == NULL) {
+                fprintf(__files + 0xA0, "Memory allocation failure");
+                abort();
+            }
+            buffer.unk10 = size_;
+            buffer.unk0 = data;
+            *(buffer.unk0 + buffer.unk10 + buffer.unk4) = value;
+            buffer.unk8 = newCapacity;
+            buffer.unk4++;
+            T* dst = buffer.unk0 + buffer.unk10;
+            T* first = data_;
+            for (T* src = first + size_; src > first;) {
+                --src;
+                --dst;
+                new (dst) T(*src);
+                --buffer.unk10;
+                ++buffer.unk4;
+            }
+            swap(capacity_, buffer.unk8);
+            swap(data_, buffer.unk0);
+            size_ = buffer.unk4;
+            buffer.unk4 = 0;
+        }
+    }
+};
+
+} // namespace std
+
+// Orders the floors by height.
+struct vecYsoat {
+    bool operator()(const Vec3f& a, const Vec3f& b) const { return a.m_y < b.m_y; }
+};
+
+// gfTask::addChild, inline in this unit
+static inline void addChildTask(gfTask* parent, gfTask* child) {
+    child->m_connectedTask = parent;
+    if (parent->m_attachedTask == NULL) {
+        parent->m_attachedTask = child;
+        return;
+    }
+    gfTask* task = parent->m_attachedTask;
+    while (task->m_nextTask != NULL) {
+        task = task->m_nextTask;
+    }
+    task->m_nextTask = child;
+}
 
 grAdventureElevator* grAdventureElevator::create(s16 mdlIndex, const char* taskName) {
     grAdventureElevator* ground = new (Heaps::StageInstance) grAdventureElevator(taskName);
@@ -12,6 +209,90 @@ grAdventureElevator* grAdventureElevator::create(s16 mdlIndex, const char* taskN
 grAdventureElevator::~grAdventureElevator() {
     if (m_floors != NULL) {
         delete[] m_floors;
+    }
+}
+
+// Registers one of the sound-effect works of the elevator when the record names a sound.
+inline void grAdventureElevator::setSoundEffect(int index, int soundId, Vec2f offset) {
+    if (soundId > 0) {
+        m_soundEffects[index].m_id = soundId;
+        m_soundEffects[index].m_repeatFrame = 0;
+        m_soundEffects[index].m_nodeIndex = 0;
+        m_soundEffects[index].m_endFrame = 0;
+        m_soundEffects[index].m_offsetPos = offset;
+    }
+}
+
+void grAdventureElevator::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
+    grYakumono::startup(data, unk1, layerType);
+    m_data = static_cast<grAdventureElevatorData*>(getGimmickData());
+    s16 mdlIndex = m_data->unk32;
+    unk154 = grAdventure2::create(mdlIndex, "");
+    addChildTask(this, unk154);
+    unk154->startup(data, 0, static_cast<gfSceneRoot::LayerType>(0));
+    if (m_modelAnims != NULL) {
+        m_modelAnims[0]->unbindNodeAnim(m_sceneModels[0]);
+    }
+    makeCalcuCallback(1, Heaps::StageInstance);
+    setCalcuCallbackRoot(1);
+    getFloorData();
+    Vec3f startPos;
+    lbl_40_bss_15C->getFighterStartPos(&startPos, 0);
+    u32 nearest = 0;
+    float nearestDistance = 3.4028235e38f;
+    for (u32 i = 0; i < m_floorCount; i++) {
+        float distance = fabs(startPos.m_y - m_floors[i].m_y);
+        if (nearestDistance > distance) {
+            nearest = i;
+            nearestDistance = distance;
+        }
+    }
+    Vec3f pos;
+    pos = m_floors[nearest];
+    setPos(&pos);
+    m_floorIndex = nearest;
+    m_targetFloorIndex = nearest;
+    gfMemFill(&m_ykData, 0, sizeof(ykAreaData));
+    m_areaData.m_shapeType = soAreaInstance::Shape_Rectangle;
+    m_areaData.m_group = gfArea::Stage_Group_Gimmick_Elevator;
+    m_areaData.m_0x4 = 0;
+    m_areaData.m_0x8 = 0;
+    m_areaData.m_shapeFlag.m_mask = 1;
+    m_areaData.m_nodeIndex = 0;
+    m_areaData.m_offsetPos.m_x = m_data->m_areaOffset.m_x;
+    m_areaData.m_offsetPos.m_y = m_data->m_areaOffset.m_y;
+    m_areaData.m_range.m_x = m_data->m_areaRange.m_x;
+    m_areaData.m_range.m_y = m_data->m_areaRange.m_y;
+    grYakumono::setAreaGimmick(&m_areaData, &m_areaDataSet, &m_ykData, false);
+    g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0x35), -1)->setObserveYakumono(m_yakumono);
+    createSoundWork(4, 1);
+    setSoundEffect(0, m_data->unk34[0]);
+    setSoundEffect(1, m_data->unk34[1]);
+    setSoundEffect(2, m_data->unk34[2]);
+    setSoundEffect(3, m_data->unk34[3]);
+}
+
+// Collects the "Floor" nodes of the stage model in ascending order.
+void grAdventureElevator::getFloorData() {
+    std::vector<Vec3f> floors;
+    nw4r::g3d::ResMdl resMdl = unk154->m_sceneModels[0]->m_resMdl;
+    floors.clear();
+    u32 nodeNum = resMdl.GetResNodeNumEntries();
+    for (u32 i = 0; i < nodeNum; i++) {
+        nw4r::g3d::ResNode node = resMdl.GetResNode(i);
+        if (strncmp(node.GetName(), "Floor", 5) == 0) {
+            Vec3f pos;
+            pos = node.ptr()->m_translation;
+            floors.push_back(pos);
+        }
+    }
+    unk188Value = (m_data->unk28 * m_data->unk28 / m_data->unk2C) / 2.0f;
+    unk18C = m_data->unk28 / m_data->unk2C;
+    std::sort(floors.begin(), floors.end(), vecYsoat());
+    m_floorCount = floors.size();
+    m_floors = new (Heaps::StageInstance) Vec3f[m_floorCount];
+    for (u32 i = 0; i < m_floorCount; i++) {
+        m_floors[i] = floors[i];
     }
 }
 
@@ -29,6 +310,49 @@ void grAdventureElevator::update(float deltaFrame) {
     }
     m_timer += deltaFrame;
     grGimmick::updateCallback(0);
+}
+
+void grAdventureElevator::processFixPosition() {
+    if (m_state == 0) {
+        Vec3f fighterPos;
+        if (lbl_40_bss_15C->getFighterPos(0, &fighterPos)) {
+            u32 nearest = 0;
+            float nearestDistance = 3.4028235e38f;
+            for (u32 i = 0; i < m_floorCount; i++) {
+                float distance = fabs(fighterPos.m_y - m_floors[i].m_y);
+                if (nearestDistance > distance) {
+                    nearestDistance = distance;
+                    nearest = i;
+                }
+            }
+            m_targetFloorIndex = nearest;
+            if (m_floorIndex != nearest) {
+                setMoveParameter(&m_floors[nearest]);
+            }
+        }
+    }
+}
+
+void grAdventureElevator::setMoveParameter(Vec3f* position) {
+    unk170Value = 0.0f;
+    unk174 = position->m_y - getPos().m_y;
+    float distance = fabs(unk174);
+    if (distance > 2.0f * unk188Value) {
+        unk178 = unk188Value;
+    } else {
+        unk178 = unk174 / 2.0f;
+    }
+    unk17C = m_data->unk2C;
+    if (unk174 < 0.0f) {
+        unk178 = -unk178;
+        unk17C = -unk17C;
+    }
+    m_state = 1;
+    unk180 = 0.0f;
+    m_timer = 0.0f;
+    startGimmickSE(0);
+    grYakumono::disableArea();
+    getNextFloorTime();
 }
 
 void grAdventureElevator::getNextFloorTime() {
@@ -75,43 +399,6 @@ void grAdventureElevator::getNextFloorTime() {
 #include <mt/mt_vector.h>
 #include <math.h>
 #include <nw4r/ut/ut_algorithm.h>
-// TODO: clean up, give variables real names
-namespace jj_34F90 {
-typedef struct { float x, y, z; } Vec3;
-inline void swap(Vec3 &a, Vec3 &b) {
-    Vec3 t = a;
-    a = b;
-    b = t;
-}
-extern "C" void fn_40_34F90(Vec3 **a, Vec3 **b, Vec3 **c)
-{
-    Vec3 *bp;
-    Vec3 *cp;
-    Vec3 *ap;
-    ap = *a;
-    cp = *c;
-    int first = !(cp->y < ap->y);
-    bp = *b;
-    int second = !(bp->y < cp->y);
-    if (first != 0) {
-        if (second != 0) return;
-    }
-    if (first == 0 && second == 0) {
-        swap(**a, **b);
-        return;
-    }
-    int lt = bp->y < ap->y;
-    if (lt != 0) {
-        swap(**a, **b);
-    }
-    if (first != 0) {
-        swap(**b, **c);
-    } else {
-        swap(**a, **c);
-    }
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_354A0 {
 
@@ -244,3 +531,6 @@ void grAdventureElevator::onGimmickEvent(soGimmickEventArgs* eventInfo, int* tas
         }
     }
 }
+
+// BYTES: defined after the functions that use it: they still inline it, but new Vec3f[n] passes the address of the weak copy.
+inline Vec3f::Vec3f() { }

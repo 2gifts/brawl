@@ -311,17 +311,19 @@ public:
     void setSEVol(bool setImmediately, float volume);          // fn_800770CC
     void setEffectVol(bool unused, bool setImmediately, float volume);
     // HYPOTHESIS: reverb / delay setters of the map order (fn_80077200 - fn_8007776C); r4 of appendEffect is unused.
+    // Stage::setSoundParameters passes every one of them a second integer (its aux bus counter), which they do not read.
+    // HYPOTHESIS: the parameter order of the float setters (the registers are the same either way).
     void appendEffect(int unused, int effect);                 // fn_80077200 effect: 0 reverb, 1 delay
-    void setReverbTime(int ms);            // fn_80077288
-    void setReverbBalance(int percent);    // fn_80077334
-    void setReverbPreDelay(int ms);        // fn_800773E0
-    void setReverbLPF(float);              // fn_8007748C (empty)
-    void setReverbType(int type);          // fn_80077490 (0..2, fills m_reverbType)
-    void setReverbColoration(float coloration);   // fn_8007757C
-    void setReverbDamping(float damping);         // fn_80077604
-    void setDelayTime(float delay);               // fn_8007768C
-    void setDelayFeedback(float feedback);        // fn_800776FC
-    void setDelayOutput(float outGain);           // fn_8007776C
+    void setReverbTime(int ms, int unused);            // fn_80077288
+    void setReverbBalance(int percent, int unused);    // fn_80077334
+    void setReverbPreDelay(int ms, int unused);        // fn_800773E0
+    void setReverbLPF(float, int unused);              // fn_8007748C (empty)
+    void setReverbType(int type, int unused);          // fn_80077490 (0..2, fills m_reverbType)
+    void setReverbColoration(float coloration, int unused);   // fn_8007757C
+    void setReverbDamping(float damping, int unused);         // fn_80077604
+    void setDelayTime(float delay, int unused);               // fn_8007768C
+    void setDelayFeedback(float feedback, int unused);        // fn_800776FC
+    void setDelayOutput(float outGain, int unused);           // fn_8007776C
     void setVol(s32 handleId, float volume, int frames);   // fn_800777DC
     void setPitch(s32 handleId, float pitch);              // fn_800778CC
     void setPan(s32 p1, float p2);
