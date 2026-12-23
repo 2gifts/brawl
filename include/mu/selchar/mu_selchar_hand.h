@@ -92,6 +92,7 @@ public:
     void putCoin();
     void main();
     void moveProc();
+    Vec2f getControllerStick(int controllerNo);
     int getCollKind(int* arg, float* rect);
     void saveCollKind();
     int loadCollKind(int* arg, float* rect);

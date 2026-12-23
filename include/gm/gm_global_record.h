@@ -503,6 +503,74 @@ struct gmGlobalRecord {
     // 2 * n + 1 it is new.
     u32 m_softFlags[0x22];                  // 0x15AC
     CharaNumData m_charaNumData[35];        // 0x1634
+#ifdef MU_SELCHAR_UNIT_DECLS
+    // HYPOTHESIS: the high scores of two players together, each with the characters and the colors that made it.
+    struct PairRecord {
+        struct Chars {
+            u8 char0;
+            u8 color0;
+            u8 char1;
+            u8 color1;
+        };
+        struct Target {
+            u32 hasChars : 1;
+            u32 cleared : 1;
+            u32 score : 30;
+            Chars chars;
+        };
+
+        u16 : 1;
+        u16 unk0_14 : 1;
+        u16 unk0_13 : 1;
+        u16 unk0_12 : 1;
+        u16 unk0_11 : 1;
+        u16 unk0_8 : 3;
+        u16 unk0_5 : 3;
+        u16 : 3;
+        u16 unk0_1 : 1;
+        u16 unk0_0 : 1;
+        u16 unk2_15 : 1;
+        u16 unk2_14 : 1;
+        u16 unk2_13 : 1;
+        u16 unk2_12 : 1;
+        u16 unk2_11 : 1;
+        u16 unk2_10 : 1;
+        u16 unk2_9 : 1;
+        u16 : 9;
+        u32 scores[9];
+        Target targets[5];
+        Chars pairs[9];
+    };
+    static_assert(sizeof(PairRecord) == 0x74, "Class is wrong size!");
+    struct OnlinePairRecord {
+        union {
+            struct {
+                u16 : 1;
+                u16 unk0_14 : 1;
+                u16 unk0_13 : 1;
+                u16 unk0_12 : 1;
+                u16 unk0_11 : 1;
+                u16 unk0_8 : 3;
+                u16 unk0_7 : 1;
+                u16 unk0_6 : 1;
+                u16 unk0_5 : 1;
+                u16 unk0_4 : 1;
+                u16 unk0_3 : 1;
+                u16 unk0_2 : 1;
+                u16 unk0_1 : 1;
+                u16 unk0_0 : 1;
+            };
+        } flags;
+        u8 _pad354A[2];
+        u32 scores[8];
+        struct Chars {
+            u8 char0;
+            u8 color0;
+            u8 char1;
+            u8 color1;
+        } pairs[8];
+    };
+#endif
     union {
         u8 unk34D4[0x74];
         // HYPOTHESIS: cooperative All-Star difficulty, score, characters and colors.
@@ -541,38 +609,14 @@ struct gmGlobalRecord {
             u8 unk352A;
             u8 unk352B;
         };
+#ifdef MU_SELCHAR_UNIT_DECLS
+        PairRecord m_pairRecord;
+#endif
     };
 #ifdef MU_SELCHAR_UNIT_DECLS
     union {
         u8 unk3548[0x44];
-        struct {
-            union {
-                struct {
-                    u16 : 1;
-                    u16 unk0_14 : 1;
-                    u16 unk0_13 : 1;
-                    u16 unk0_12 : 1;
-                    u16 unk0_11 : 1;
-                    u16 unk0_8 : 3;
-                    u16 unk0_7 : 1;
-                    u16 unk0_6 : 1;
-                    u16 unk0_5 : 1;
-                    u16 unk0_4 : 1;
-                    u16 unk0_3 : 1;
-                    u16 unk0_2 : 1;
-                    u16 unk0_1 : 1;
-                    u16 unk0_0 : 1;
-                };
-            } flags;
-            u8 _pad354A[2];
-            u32 scores[8];
-            struct {
-                u8 char0;
-                u8 color0;
-                u8 char1;
-                u8 color1;
-            } pairs[8];
-        } m_onlinePairRecord;
+        OnlinePairRecord m_onlinePairRecord;
     };
 #else
     u8 unk3548[0x44];

@@ -42,6 +42,22 @@ struct gmSelCharData {
             u32 unk44; // HYPOTHESIS: the rule byte 3 of the net melee rule
             u8 _padE[0x70];
         };
+#ifdef MU_SELCHAR_UNIT_DECLS
+        // HYPOTHESIS: what muSelCharTask::setToGlobal leaves for the next visit of the screen.
+        struct {
+            u8 _padF;
+            u8 m_homerunRule;           // 0x01
+            u8 m_kumiteType;            // 0x02
+            u8 m_queueMeleeDropRule;    // 0x03
+            u8 _padG[0x3];
+            u8 m_isDecided;             // 0x07 set when the screen was left with its players chosen
+            u8 _padH[0x2];
+            struct {
+                u8 m_charKind;          // 0x0 MuSelchkind (0x29: random)
+                u16 m_unk2;             // 0x2
+            } m_areas[7];               // 0x0A
+        };
+#endif
     };
     gmPlayerInitData m_playersInitData[MAX_PLAYERS];
     char _0x33c[4];
