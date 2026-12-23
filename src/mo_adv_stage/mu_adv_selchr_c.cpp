@@ -4,17 +4,177 @@
 #include <types.h>
 #include <mu/mu_adv_selchr_b.h>
 #include <mt/mt_prng.h>
+#include <snd/snd_system.h>
+#include <gf/gf_3d_scene.h>
+#include <gf/gf_heap_manager.h>
+#include <gm/gm_global.h>
+#include <math.h>
+#include <nw4r/math/math_arithmetic.h>
+#include <mu/menu.h>
+#include <nw4r/g3d/g3d_scnroot.h>
+extern const int lbl_40_rodata_A20[];
 
 // muMenuController::getControllerID(): the pad of the controller (below 0: there is none).
 extern "C" int fn_800BA3D8(muMenuController* controller);
+extern "C" float fn_40_3EFFC(int kind);
+extern "C" void fn_40_41368(muAdvSelchrCTask* task, int second);
 
-extern const u8 lbl_40_rodata_930[4][2];
 // The three Pokemon of the trainer.
 extern const u8 lbl_40_rodata_A18[];
 
 // muMenu::exchangeMuSelchkind2GmCharacterKind(int, int, int): the menu passes only the kind.
 extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int kind);
 
+// The init and main function of each step.
+static const muAdvSelchrCTask::StepFunc sStepFuncs[muAdvSelchrCTask::Step_Count] = {
+    {muAdvSelchrCTask::mainStepAppearInit, muAdvSelchrCTask::mainStepAppearMain},
+    {muAdvSelchrCTask::mainStepSelectTeamInit, muAdvSelchrCTask::mainStepSelectTeamMain},
+    {muAdvSelchrCTask::mainStepSelectCharInit, muAdvSelchrCTask::mainStepSelectCharMain},
+    {muAdvSelchrCTask::mainStepSelectedInit, muAdvSelchrCTask::mainStepSelectedMain},
+    {muAdvSelchrCTask::mainStepZombieInit, muAdvSelchrCTask::mainStepZombieMain},
+};
+
+// HYPOTHESIS: the static inlines below; the original expands each of these sequences in place, so their names are not known.
+static inline MuObject* get(muAdvSelchrCTask* task, int i) {
+    return task->m_objects[3 + i];
+}
+static inline MuObject* getF(muAdvSelchrCTask* task, int i) {
+    return task->m_objects[13 + i];
+}
+static inline nw4r::g3d::ScnMdlExpand* getT(muAdvSelchrCTask* task, int i) {
+    return task->m_expands[2 + i];
+}
+static inline void pan(muAdvSelchrCTask* task, int team) {
+    for (int i = 0; i < 10; i++) {
+        MuObject* panel = get(task, i);
+        if (i == team) {
+            panel->m_scnMdl->SetPriorityDrawOpa(0x4C);
+            panel->m_scnMdl->SetPriorityDrawXlu(0x4C);
+        } else {
+            panel->m_scnMdl->SetPriorityDrawOpa(i + 0x43);
+            panel->m_scnMdl->SetPriorityDrawXlu(i + 0x43);
+        }
+    }
+}
+static inline int findEntry(muAdvSelchrCTask* task, int id) {
+    for (int i = 0; i < task->m_numTeams; i++) {
+        if (id == task->m_teams[i].m_id) {
+            return i;
+        }
+    }
+    return -1;
+}
+static inline float clampf(register float value, register float min, register float max) {
+    register float low = nw4r::math::FSelect(value - min, value, min);
+    return nw4r::math::FSelect(low - max, max, low);
+}
+static inline void* takeBuffer(gfFileIOHandle* handle) {
+    void* buffer;
+    if (handle->getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = handle->getBuffer();
+        handle->release();
+    }
+    return buffer;
+}
+static inline gfPadStatus getPadStatus(muMenuController* controller) {
+    gfPadStatus status;
+    int padNo = fn_800BA3D8(controller);
+    if (padNo >= 0) {
+        g_gfPadSystem->getSysPadStatus(padNo, &status);
+    } else {
+        memset(&status, 0, sizeof(status));
+    }
+    return status;
+}
+muAdvSelchrCTask* muAdvSelchrCTask::create(const u32* param, Heaps::HeapType instanceHeap, u32 resourceHeap) {
+    muAdvSelchrCTask* task = new (instanceHeap) muAdvSelchrCTask();
+    task->initProc(param, instanceHeap, resourceHeap);
+    return task;
+}
+
+muAdvSelchrCTask::muAdvSelchrCTask()
+    : gfTask("muAdvSelchrC", Category_Menu, 15, 8, true),
+      m_unk700(static_cast<void*>(NULL)), m_unk704(static_cast<void*>(NULL)),
+      m_unk708(static_cast<void*>(NULL)), m_unk70C(static_cast<void*>(NULL)), m_msg(0), m_step(Step_Appear), m_stepPrev(Step_Count),
+      m_timer(0), m_teamCurPos(0), m_unkC20(true), m_state(0),
+      unkC28(false), unkC29(false), unkC2A(false), unkC2B(false),
+      unkC2C(false), unkC2D(false), unkC2E(false),
+      m_pokeTrainerKind(CharKind_PokeTrainer), m_zeldaKind(CharKind_Zelda),
+      m_samusKind(CharKind_Samus), m_result(0), m_loaded(false),
+      m_instanceHeap(static_cast<Heaps::HeapType>(42)), m_resourceHeap(static_cast<Heaps::HeapType>(43)) {
+    unk2C_b1 = false;
+    memset(m_teams, 0, sizeof(m_teams) + sizeof(m_numTeams) + sizeof(m_unk6FC));
+    m_unk700 = nw4r::g3d::ResFile(static_cast<void*>(NULL));
+    m_unk704 = nw4r::g3d::ResFile(static_cast<void*>(NULL));
+    m_unk708 = nw4r::g3d::ResFile(static_cast<void*>(NULL));
+    m_unk70C = nw4r::g3d::ResFile(static_cast<void*>(NULL));
+    for (int index = 0; index < 137; index++) m_objects[index] = 0;
+    for (int index = 0; index < 12; index++) m_expands[index] = 0;
+    for (int player = 0; player < 2; player++) {
+        for (int index = 0; index < 40; index++) m_players[player].m_members[index] = 0;
+        m_players[player].m_count = 0;
+        m_players[player].m_cursor = 0;
+    }
+    m_maxPick[0] = 0;
+    m_maxPick[1] = 0;
+}
+void muAdvSelchrCTask::initProc(const u32* param, Heaps::HeapType instanceHeap, u32 resourceHeap) {
+    // MATCH-ONLY: the constants of the unit start with these three.
+    float unused = 0.0f;
+    unused = 2.0f;
+    unused = -2.0f;
+    m_instanceHeap = instanceHeap;
+    m_resourceHeap = static_cast<Heaps::HeapType>(resourceHeap);
+    setMenuData(param);
+    m_unk6FC = param[1];
+    unkC28 = static_cast<const bool*>(static_cast<const void*>(&param[2]))[0];
+    unkC29 = static_cast<const bool*>(static_cast<const void*>(&param[2]))[1];
+    m_result = *static_cast<muAdvSelchrCResult* const*>(static_cast<const void*>(&param[6]));
+    m_result->m_count = 0;
+    unkC2A = static_cast<const bool*>(static_cast<const void*>(&param[2]))[2];
+    if (unkC2A) {
+        restoreResult();
+    }
+    fn_800B96E8(&m_players[0].m_controller, param[3] & 0xFF);
+    if (static_cast<int>(param[4]) >= 0) {
+        fn_800B96E8(&m_players[1].m_controller, param[4] & 0xFF);
+    }
+    if (static_cast<const bool*>(static_cast<const void*>(&param[5]))[0]) {
+        unkC2B = true;
+    }
+    m_loaded = false;
+    m_handles[0].readRequest("/menu/adventure/selchrc.brres", m_resourceHeap, 0, 0);
+    m_handles[1].readRequest("/menu/adventure/selchrcd_common.brres", m_resourceHeap, 0, 0);
+    m_handles[2].readRequest("/menu/adventure/selchr_common.brres", m_resourceHeap, 0, 0);
+    m_handles[4].readRequest("/menu/msg/adv_selchrc.msbin", m_resourceHeap, 0, 0);
+    if (unkC2B) {
+        u8 isWide = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
+        m_handles[3].readRequest(isWide == 0 ? "/menu/defaultcamera/AdvMovie.brres" : "/menu/defaultcamera/AdvMovieWide.brres",
+                                 m_resourceHeap, 0, 0);
+    }
+}
+// Reads the picks of the last time back from the result.
+void muAdvSelchrCTask::restoreResult() {
+    int index;
+    PlayerWork* work = &m_players[0];
+    for (int i = 0; i < m_result->m_count; i++) {
+        getCharTeam(&index, m_result->m_kind[i]);
+        work->m_members[i] = index;
+    }
+    work->m_count = m_result->m_count;
+    int team = getCharTeam(&index, m_result->m_cursorKind);
+    work->m_cursor = index;
+    m_teamCurPos = findEntry(this, team);
+    if (m_result->m_count2 > 0) {
+        getCharTeam(&index, m_result->m_kind2);
+        m_players[1].m_members[0] = index;
+    }
+    m_players[1].m_count = m_result->m_count2;
+    getCharTeam(&index, m_result->m_cursorKind2);
+    m_players[1].m_cursor = index;
+}
 // The trainer and the three Pokemon, Zelda and Sheik, Samus and Zero Suit Samus each take one entry: the first of a
 // group keeps the group's first kind, the next ones of the same group give CharKind_None.
 int muAdvSelchrCTask::normalizeCharKind(int kind, bool* pokeTrainerSeen, bool* zeldaSeen, bool* samusSeen) {
@@ -42,6 +202,30 @@ int muAdvSelchrCTask::normalizeCharKind(int kind, bool* pokeTrainerSeen, bool* z
     }
     return kind;
 }
+
+// HYPOTHESIS: the kind of each form of the trainer and the bit of unkC2C that says it is open.
+static const u8 sPokes[4][2] = {{0x1B, 7}, {0x1C, 1}, {0x1D, 2}, {0x1E, 4}};
+
+// The models of the three files of the menu.
+static const muAdvSelchrBModel sMenuModels[4] = {
+    {"MenAdvChrC0000_TopN", 2, 2, 0x43},
+    {"MenAdvChrC0001_TopN", 3, 0xD, 0x43},
+    {"MenAdvChrC0002_TopN", 0x35, 0x35, 0x4E},
+    {"MenAdvChrC0003_TopN", 0x88, 0x88, 0x41},
+};
+static const muAdvSelchrBModel sMenuModels2[2] = {
+    {"MenAdvChrCd0000_TopN", 1, 1, 0x42},
+    {"MenAdvChrCd0001_TopN", 0xD, 0x35, 0x4D},
+};
+static const muAdvSelchrBModel sCommonModels[5] = {
+    {"MenAdvChrCmn1000_TopN", 0, 0, 0x40},
+    {"MenAdvChrCmn0000_TopN", 0x36, 0x36, 0x4F},
+    {"MenAdvChrCmn0001_TopN", 0x37, 0x37, 0x4F},
+    {"MenAdvChrCmn0002_TopN", 0x38, 0x60, 0x50},
+    {"MenAdvChrCmn0002_TopN", 0x60, 0x88, 0x50},
+};
+// The groups: the first and the last index, the object with the model and how many children the group has.
+static const u8 sGroups[3][4] = {{0, 0, 1, 1}, {1, 1, 2, 0xB}, {2, 0xC, 3, 0x52}};
 
 // The team that has the character (the characters that change form are found by the group's first kind), and where
 // in the team it is.
@@ -161,7 +345,7 @@ int muAdvSelchrCTask::getNumFreeChar() {
 
 // Puts the cursor of the player on the face at the position.
 void muAdvSelchrCTask::moveCharCursor(int player, int pos) {
-    nw4r::g3d::ScnMdlExpand* expand = m_expands[m_teamCurPos + 2];
+    nw4r::g3d::ScnMdlExpand* expand = m_expands[static_cast<u32>(m_teamCurPos + 2)];
     int index = Obj_Cursor + 1;
     if (player == 0) {
         index = Obj_Cursor;
@@ -178,7 +362,7 @@ void muAdvSelchrCTask::dispNumber(int player, int pos, int number) {
     int base = player == 0 ? Obj_Number1 : Obj_Number2;
     MuObject* numberObj = m_objects[base + number - 1];
     numberObj->setFrameTex(number);
-    nw4r::g3d::ScnMdlExpand* expand = m_expands[m_teamCurPos + 2];
+    nw4r::g3d::ScnMdlExpand* expand = m_expands[static_cast<u32>(m_teamCurPos + 2)];
     char nodeName[8];
     sprintf(nodeName, "pos%02d", pos);
     expand->PushBack(numberObj->m_sceneModel, nodeName);
@@ -189,7 +373,7 @@ void muAdvSelchrCTask::removeNumber(int player, int number) {
     if (player == 0) {
         base = Obj_Number1;
     }
-    m_expands[m_teamCurPos + 2]->Remove(m_objects[base + number - 1]->m_sceneModel);
+    m_expands[static_cast<u32>(m_teamCurPos + 2)]->Remove(m_objects[base + number - 1]->m_sceneModel);
 }
 
 int muAdvSelchrCTask::mainStepSelectedMain(muAdvSelchrCTask* task) {
@@ -247,7 +431,7 @@ int muAdvSelchrCTask::mainStepAppearMain(muAdvSelchrCTask* task) {
 int muAdvSelchrCTask::getNextPoke(int kind, bool forward) {
     int index;
     for (index = 0; index < 4; index++) {
-        if (kind == lbl_40_rodata_930[index][0]) {
+        if (kind == sPokes[index][0]) {
             break;
         }
     }
@@ -257,16 +441,16 @@ int muAdvSelchrCTask::getNextPoke(int kind, bool forward) {
             if (index >= 4) {
                 index = 0;
             }
-        } while (kind != lbl_40_rodata_930[index][0] && (m_unkC28[4] & lbl_40_rodata_930[index][1]) == 0);
+        } while (kind != sPokes[index][0] && (m_unkC28[4] & sPokes[index][1]) == 0);
     } else {
         do {
             index--;
             if (index < 0) {
                 index = 3;
             }
-        } while (kind != lbl_40_rodata_930[index][0] && (m_unkC28[4] & lbl_40_rodata_930[index][1]) == 0);
+        } while (kind != sPokes[index][0] && (m_unkC28[4] & sPokes[index][1]) == 0);
     }
-    return lbl_40_rodata_930[index][0];
+    return sPokes[index][0];
 }
 
 // Stores what the players picked in the result of the scene; the trainer is stored as one of the Pokemon that are
@@ -374,28 +558,6 @@ int muAdvSelchrCTask::findLocateCursorPosX(int player, int team, int row, int co
     return -1;
 }
 
-muAdvSelchrCTask::muAdvSelchrCTask()
-    : gfTask("muAdvSelchrC", Category_Menu, 15, 8, true),
-      m_unk700(), m_msg(0), m_step(Step_Appear), m_stepPrev(Step_Count),
-      m_timer(0), m_teamCurPos(0), m_unkC20(true), m_state(0),
-      unkC28(false), unkC29(false), unkC2A(false), unkC2B(false),
-      unkC2C(false), unkC2D(false), unkC2E(false),
-      m_pokeTrainerKind(CharKind_PokeTrainer), m_zeldaKind(CharKind_Zelda),
-      m_samusKind(CharKind_Samus), m_result(0), m_loaded(false),
-      m_instanceHeap(static_cast<Heaps::HeapType>(42)), m_resourceHeap(static_cast<Heaps::HeapType>(43)) {
-    unk2C_b1 = false;
-    memset(m_teams, 0, sizeof(m_teams) + sizeof(m_numTeams) + sizeof(m_unk6FC));
-    for (int index = 0; index < 4; index++) m_unk700[index] = 0;
-    for (int index = 0; index < 137; index++) m_objects[index] = 0;
-    for (int index = 0; index < 12; index++) m_expands[index] = 0;
-    for (int player = 0; player < 2; player++) {
-        for (int index = 0; index < 40; index++) m_players[player].m_members[index] = 0;
-        m_players[player].m_count = 0;
-        m_players[player].m_cursor = 0;
-    }
-    m_maxPick[0] = 0;
-    m_maxPick[1] = 0;
-}
 
 void muAdvSelchrCTask::createObjResFile(const void* modelData, int count, nw4r::g3d::ResFile* resFile) {
     int num;
@@ -421,26 +583,6 @@ void muAdvSelchrCTask::createObjResFile(const void* modelData, int count, nw4r::
 #include <gf/gf_pad_system.h>
 #include <gf/gf_pad_status.h>
 #include <mu/mu_object.h>
-// TODO: clean up, give variables real names
-namespace jj_3DDEC {
-extern "C" {
-
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-void* __ct__16muAdvSelchrCTaskFv(void*);
-void  fn_40_3E418(void*, int, int, int);
-
-void* create__16muAdvSelchrCTaskFPCUlQ25Heaps8HeapTypeUl(int a, int b, int c) {
-    void* obj = __nw__FUlQ25Heaps8HeapType(0xc60, b);
-    if (obj) {
-        obj = __ct__16muAdvSelchrCTaskFv(obj);
-    }
-    fn_40_3E418(obj, a, b, c);
-    return obj;
-}
-
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_3E188 {
 extern "C" void fn_40_3E188(unsigned int *ptr)
@@ -560,286 +702,289 @@ void* fn_40_3E260(u8* object, int deleting) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_3E58C {
-extern "C" int getCharTeam__16muAdvSelchrCTaskFPii(void*, int*, int);
 
-struct Data {
-    int values[20];
-    int count;
-    int value54;
-    int value58;
-    int count2;
-    int value60;
-    int value64;
-};
 
-struct Entry {
-    char pad[0x40];
-    int value;
-    char rest[0x68];
-};
 
-struct Sub {
-    char pad[0xa8];
-    int out[40];
-    int count;
-    int value;
-};
 
-struct Obj {
-    Entry entries[10];
-    char pad0[0x40];
-    int entryCount;
-    char pad1[0x274];
-    Sub sub;
-    char pad2[0xa8];
-    int out2[40];
-    int outCount2;
-    int outValue2;
-    char pad3[0xc];
-    int index;
-    char pad4[0x1c];
-    Data* data;
-};
-
-inline int findEntry(int result, int index, Entry* entry, int count)
-{
-    for (int n = count; n > 0; n--) {
-        if (result == entry->value)
-            return index;
-        entry++;
-        index++;
-    }
-    return -1;
+// The frame of the picture of the character (muMenu::getStockFrameNo).
+extern "C" float fn_40_3EFFC(int kind) {
+    return muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(kind)) * 10 + 1;
 }
 
-extern "C" void fn_40_3E58C(Obj* self)
-{
-    int value;
-    int offset;
-    Sub* p;
-    Sub* sub;
+// Puts the faces of the members of each team on the panel of the team.
+void muAdvSelchrCTask::attachMemberToTeamPanel() {
+    int face = 0;
+    for (int team = 0; team < m_numTeams; team++) {
+        nw4r::g3d::ScnMdlExpand* expand = m_expands[2 + team];
+        m_teams[team].m_top = face;
+        for (int i = 0; i < m_teams[team].m_count; i++) {
+            MuObject* object = getF(this, face);
+            object->setFrameTex(fn_40_3EFFC(getTeamMemberDetail(team, i)));
+            char nodeName[8];
+            sprintf(nodeName, "pos%02d", i);
+            expand->PushBack(object->m_sceneModel, nodeName);
+            face++;
+        }
+    }
+}
+
+// Puts the panels of the teams on the list, one after the other.
+void muAdvSelchrCTask::prepareTeamPanel() {
+    float unused = 0.0625f; // MATCH-ONLY
     int i;
-
-    sub = &self->sub;
-    p = sub;
-    i = 0;
-    offset = 0;
-
-    while (i < self->data->count) {
-        getCharTeam__16muAdvSelchrCTaskFPii(self, &value, *(int*)((char*)self->data + offset));
-        offset += 4;
-        i++;
-        p->out[0] = value;
-        p = (Sub*)((char*)p + 4);
+    nw4r::g3d::ScnMdlExpand* list = m_expands[1];
+    int line = 0;
+    while (!list->Empty()) {
+        list->PopBack();
     }
-
-    sub->count = self->data->count;
-    int result = getCharTeam__16muAdvSelchrCTaskFPii(self, &value, self->data->value60);
-    sub->value = value;
-
-    self->index = findEntry(result, 0, self->entries, self->entryCount);
-    if (self->data->count2 > 0) {
-        getCharTeam__16muAdvSelchrCTaskFPii(self, &value, self->data->value54);
-        self->out2[0] = value;
+    for (i = 0; i < m_numTeams && line < 12; i++) {
+        nw4r::g3d::ScnMdlExpand* expand = getT(this, i);
+        int lines = getNumTeamLine(i);
+        MuObject* panel = get(this, i);
+        panel->setFrameNode(lines - 1);
+        panel->setFrameTex(m_teams[i].m_id);
+        char nodeName[8];
+        sprintf(nodeName, "pos%02d", line);
+        list->PushBack(expand, nodeName);
+        line += lines;
     }
-
-    self->outCount2 = self->data->count2;
-    getCharTeam__16muAdvSelchrCTaskFPii(self, &value, self->data->value64);
-    self->outValue2 = value;
-}
 }
 
-// TODO: clean up, give variables real names
-namespace jj_3EEBC {
-#pragma fp_contract on
-#pragma strict_ieee_fp off
-#pragma opt_loop_invariants off
-
-extern "C" {
-void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, char*);
-int exchangeGmCharacterKind2Something__6muMenuFi(int);
-int exchangeMuSelchkind2MuStockchkind__6muMenuFi(int);
-void setFrameTex__8MuObjectFf(void*, float);
-int sprintf(char*, const char*, ...);
-extern const char lbl_40_data_17C50[];
-}
-
-extern "C" void fn_40_3EEBC(void* arg0) {
-    char* obj;
-    char* sp = (char*)arg0;
-    char* ep = (char*)arg0;
-    char* kp = (char*)arg0;
-    char* ip;
-    int k = 0;
-    int i = 0;
-
-    goto outer_test;
-
-outer_body:
-    {
-        void* scn = *(void**)(sp + 0x93C);
-        ip = ep;
-        int j = 0;
-        *(int*)(ep + 0xE8) = k;
-        goto inner_test;
-
-inner_body:
-        {
-            int sel = *(int*)(ip + 0x44);
-            obj = *(char**)(kp + 0x744);
-
-            if (sel == 0x1B) {
-                sel = *(int*)((char*)arg0 + 0xC30);
-            } else if (sel == 0x1B) {
-                sel = *(int*)((char*)arg0 + 0xC30);
-            } else if (sel == 0xE) {
-                sel = *(int*)((char*)arg0 + 0xC34);
-            } else if (sel == 3) {
-                sel = *(int*)((char*)arg0 + 0xC38);
+void muAdvSelchrCTask::initDisp() {
+    g_gfSceneRoot->setClearDepthBufferState(gfSceneRoot::Layer_Info, true);
+    for (int i = 0; i < 40; i++) {
+        m_objects[Obj_Number2 + i]->setFrameMatCol(1.0f);
+    }
+    attachMemberToTeamPanel();
+    Vec3f trans;
+    Vec3f pos2;
+    Vec3f pos1;
+    pos1.m_x = 0.0f;
+    pos1.m_y = 2.0f;
+    pos1.m_z = 0.0f;
+    pos2.m_x = 0.0f;
+    pos2.m_y = -2.0f;
+    pos2.m_z = 0.0f;
+    m_objects[Obj_Cursor]->setPos(&pos1);
+    m_objects[Obj_Cursor + 1]->setPos(&pos1);
+    m_objects[Obj_Number1]->setPos(&pos2);
+    nw4r::g3d::ScnMdlExpand* expand = m_expands[0];
+    expand->PushBack(m_expands[1], "pos00");
+    g_gfSceneRoot->add(gfSceneRoot::Layer_Info, static_cast<nw4r::g3d::ScnMdl*>(static_cast<void*>(expand)));
+    prepareTeamPanel();
+    g_gfSceneRoot->add(gfSceneRoot::Layer_Info, m_objects[136]->m_sceneModel);
+    if (m_numTeams <= 1 || unkC2A) {
+        MuObject* object = m_objects[2];
+        trans = object->m_trans;
+        trans.m_y = calcTeamListScrollYPos(unkC2A ? m_teamCurPos : 0, false);
+        object->setTrans(&trans);
+        m_unkC20 = false;
+    }
+    if (unkC2A) {
+        int i;
+        for (int player = 0; player < 2; player++) {
+            PlayerWork* work = &m_players[player];
+            if (isPlayerJoined(player)) {
+                for (i = 0; i < work->m_count; i++) {
+                    dispNumber(player, work->m_members[i], i + 1);
+                }
             }
-
-            int mu = exchangeMuSelchkind2MuStockchkind__6muMenuFi(sel);
-            int g = exchangeGmCharacterKind2Something__6muMenuFi(mu);
-            setFrameTex__8MuObjectFf(obj, (float)(g * 10 + 1));
-
-            char buf[8];
-            sprintf(buf, lbl_40_data_17C50, j);
-            Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(
-                scn, *(void**)(obj + 0x10), buf);
-
-            kp += 4;
-            k++;
-            ip += 4;
-            j++;
         }
-
-inner_test:
-        if (j < *(int*)(ep + 0xE4))
-            goto inner_body;
-
-        sp += 4;
-        ep += 0xAC;
-        i++;
-    }
-
-outer_test:
-    if (i < *(int*)((char*)arg0 + 0x6F8))
-        goto outer_body;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3EFFC {
-extern "C" {
-int exchangeMuSelchkind2MuStockchkind__6muMenuFi(int);
-int exchangeGmCharacterKind2Something__6muMenuFi(int);
-
-float fn_40_3EFFC(int kind) {
-    int sel = exchangeMuSelchkind2MuStockchkind__6muMenuFi(kind);
-    int k = exchangeGmCharacterKind2Something__6muMenuFi(sel);
-    return k * 10 + 1;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_3F07C {
-typedef float f32;
-
-struct ScnMdl {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void slot12(int n);
-    char pad[0xE4 - 4];
-    int count;
-};
-
-extern "C" {
-void setFrameNode__8MuObjectFf(void*, f32);
-void setFrameTex__8MuObjectFf(void*, f32);
-void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, char*);
-int sprintf(char*, const char*, ...);
-extern const char lbl_40_data_17C50[];
-extern const double lbl_40_rodata_9A0;
-}
-
-extern "C" void fn_40_3F07C(char* self) {
-    void* scn;
-    void* obj;
-    char* p28;
-    char* p27;
-    int i26;
-    ScnMdl* mdl = *(ScnMdl**)(self + 0x938);
-    int i24 = 0;
-    char buf[8];
-    while (mdl->count != 0) {
-        if (mdl->count != 0) {
-            mdl->slot12(mdl->count - 1);
+        nw4r::g3d::ScnMdlExpand* list = m_expands[1];
+        int team = m_teamCurPos;
+        for (i = 0; i < m_numTeams; i++) {
+            if (i != team) {
+                list->Remove(m_expands[2 + i]);
+            }
         }
-    }
-    p28 = self;
-    p27 = self;
-    i26 = 0;
-    while (i26 < *(int*)(self + 0x6f8) && i24 < 0xC) {
-        int n = (*(int*)(p27 + 0xE4) + 6) / 7;
-        obj = *(void**)(p28 + 0x71c);
-        scn = *(void**)(p28 + 0x93c);
-        setFrameNode__8MuObjectFf(obj, (f32)(n - 1));
-        setFrameTex__8MuObjectFf(obj, (f32)*(int*)(p27 + 0x40));
-        sprintf(buf, lbl_40_data_17C50, i24);
-        Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(mdl, scn, buf);
-        i24 += n;
-        p28 += 4;
-        p27 += 0xAC;
-        i26++;
+        list->Remove(m_objects[0x35]->m_sceneModel);
     }
 }
+
+static const u8 sPadTypeFrames[4] = {0, 2, 3, 1};
+static inline float getPadFrame(muMenuController* controller) {
+    gfPadStatus status = getPadStatus(controller);
+    return static_cast<float>(static_cast<u32>(sPadTypeFrames[status.m_controllerType]));
 }
 
-// TODO: clean up, give variables real names
-namespace jj_4068C {
-
-extern "C" int fn_800BA3D8(void*);
-struct Masks { unsigned int a, b; };
-extern Masks lbl_40_rodata_9D8[];
-extern Masks lbl_40_rodata_9F8[];
-
-static inline gfPadStatus getStatus(void* p) {
-    gfPadStatus status;
-    int index = fn_800BA3D8(p);
-    if (index >= 0)
-        g_gfPadSystem->getSysPadStatus(index, &status);
-    else
-        memset(&status, 0, sizeof(status));
-    return status;
+void muAdvSelchrCTask::mainStepAppearInit(muAdvSelchrCTask* task) {
+    task->m_objects[1]->changeAnimN(task->unkC29 ? 0 : 2, 0x11, true, false);
+    pan(task, 0);
+    if (task->unkC29) {
+        task->m_objects[1]->setFrameTex(getPadFrame(&task->m_players[0].m_controller));
+    }
 }
 
-struct Entry { char bytes[0x150]; };
-struct Self { char pad[0x970]; Entry entries[1]; };
-extern "C" int fn_40_4068C(Self* self, int index, int flag) {
-    char* p = self->entries[index].bytes;
-    gfPadStatus status = getStatus(p);
-    if (status.m_error != 0)
-        return 0;
-    Masks* masks = &lbl_40_rodata_9F8[status.m_controllerType];
-    if (flag)
+void muAdvSelchrCTask::processDefault() {
+    if (!m_loaded) {
+        for (int handle = 0; handle < 5; handle++) {
+            if (!m_handles[handle].isReady()) {
+                return;
+            }
+        }
+        {
+        nw4r::g3d::ResFile file1(static_cast<void*>(NULL));
+        void* buffer = takeBuffer(&m_handles[0]);
+        if (buffer != NULL) {
+            file1 = nw4r::g3d::ResFile(buffer);
+            nw4r::g3d::ResFile::Init(&file1);
+        }
+        m_unk708 = file1;
+        createObjResFile(sMenuModels, 4, &m_unk708);
+        nw4r::g3d::ResFile file2(static_cast<void*>(NULL));
+        buffer = takeBuffer(&m_handles[1]);
+        if (buffer != NULL) {
+            file2 = nw4r::g3d::ResFile(buffer);
+            nw4r::g3d::ResFile::Init(&file2);
+        }
+        m_unk704 = file2;
+        createObjResFile(sMenuModels2, 2, &m_unk704);
+        nw4r::g3d::ResFile file3(static_cast<void*>(NULL));
+        buffer = takeBuffer(&m_handles[2]);
+        if (buffer != NULL) {
+            file3 = nw4r::g3d::ResFile(buffer);
+            nw4r::g3d::ResFile::Init(&file3);
+        }
+        m_unk700 = file3;
+        createObjResFile(sCommonModels, 5, &m_unk700);
+        }
+        int i;
+        int j;
+        MEMAllocator* allocator;
+        const u8(*group)[4] = sGroups;
+        int num;
+        allocator = gfHeapManager::getMEMAllocator(m_resourceHeap);
+        for (i = 0; i < 3; i++, group++) {
+            num = (*group)[1] - (*group)[0];
+            if (num <= 0) {
+                num = 1;
+            }
+            for (j = 0; j < num; j++) {
+                m_expands[(*group)[0] + j] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, (*group)[3], m_objects[(*group)[2] + j]->m_sceneModel);
+            }
+        }
+        {
+        if (unkC2B) {
+            nw4r::g3d::ResAnmScn anmScn;
+            nw4r::g3d::ResFile file4(static_cast<void*>(NULL));
+            void* buffer = takeBuffer(&m_handles[3]);
+            if (buffer != NULL) {
+                file4 = nw4r::g3d::ResFile(buffer);
+                nw4r::g3d::ResFile::Init(&file4);
+            }
+            m_unk70C = file4;
+            anmScn = m_unk70C.GetResAnmScn(0);
+            anmScn.Bind();
+            g_gfSceneRoot->setInfoCamResAnm(&anmScn);
+        }
+        }
+        if (m_resourceHeap == Heaps::MenuResource) {
+            MuMsg* msg = MuMsg::create(1, m_instanceHeap, m_resourceHeap);
+            m_msg = msg;
+            msg->allocMsgBuf(0x100, 1);
+            msg->setMsgData(takeBuffer(&m_handles[4]));
+            msg->attachScnMdlSimple(0, m_objects[1]->m_sceneModel, 0, 0.0625f);
+            msg->setFontColor(0, 0xFF, 0xFF, 0xFF, 0xFF);
+        }
+        initDisp();
+        m_loaded = true;
+        m_state = 1;
+    }
+    PlayerWork* work = m_players;
+    for (int player = 0; player < 2; player++, work++) {
+        fn_800B9984(&work->m_controller);
+    }
+    if (m_loaded) {
+        m_objects[1]->setFrameTex(getPadFrame(&m_players[0].m_controller));
+    }
+    if (m_stepPrev != m_step) {
+        if (sStepFuncs[m_step].m_init != NULL) {
+            sStepFuncs[m_step].m_init(this);
+        }
+        m_stepPrev = m_step;
+    }
+    if (sStepFuncs[m_step].m_main != NULL) {
+        m_step = sStepFuncs[m_step].m_main(this);
+    }
+    float y = calcTeamListScrollYPos(m_teamCurPos, m_unkC20);
+    MuObject* object = m_objects[2];
+    Vec3f trans;
+    trans = object->m_trans;
+    float diff = y - trans.m_y;
+    if (nw4r::math::FAbs(diff) < 0.1f) {
+        trans.m_y = y;
+    } else {
+        trans.m_y += diff / 10.0f;
+    }
+    object->setTrans(&trans);
+    gfSceneRoot* root = g_gfSceneRoot;
+    root->layerUpdateFrame(gfSceneRoot::Layer_Info);
+    if (unkC2B) {
+        root->unk44->UpdateFrame();
+    }
+}
+
+// Where the list has to be so that the team is in the middle of the screen.
+float muAdvSelchrCTask::calcTeamListScrollYPos(int team, bool clamp) {
+    MuObject* object = m_objects[2];
+    Vec3f pos1;
+    Vec3f pos0;
+    object->getPos(&pos0, "pos00");
+    object->getPos(&pos1, "pos01");
+    int i;
+    float height = pos0.m_y - pos1.m_y;
+    int total = 0;
+    for (i = 0; i < m_numTeams; i++) {
+        int lines = getNumTeamLine(i);
+        total += lines;
+    }
+    int line = 0;
+    for (i = 0; i < team; i++) {
+        int lines = getNumTeamLine(i);
+        line += lines;
+    }
+    int lines = getNumTeamLine(team);
+    float y = height * line - 2.0f * height;
+    y += height * (lines - 1) / 2.0f;
+    if (lines == 3) {
+        y -= 2.0f;
+    }
+    if (lines == 4) {
+        y -= 4.0f;
+    }
+    if (lines == 5) {
+        y -= 6.0f;
+    }
+    if (clamp && total > 5) {
+        y = clampf(y, 0.0f, height * (total - 5));
+    }
+    return y;
+}
+
+struct Masks { u32 a, b; };
+extern const Masks lbl_40_rodata_9D8[];
+extern const Masks lbl_40_rodata_9F8[];
+
+// Whether the player asks for the next (or the previous) form of the character.
+bool muAdvSelchrCTask::isNextSubCharButtonPushed(int player, bool forward) {
+    muMenuController* controller = &m_players[player].m_controller;
+    gfPadStatus status = ::getPadStatus(controller);
+    if (status.m_error != 0) {
+        return false;
+    }
+    const Masks* masks = &lbl_40_rodata_9F8[status.m_controllerType];
+    if (forward) {
         masks = &lbl_40_rodata_9D8[status.m_controllerType];
-    if (masks->a & *(unsigned int*)(p + 0x18))
-        return 1;
+    }
+    if (masks->a & controller->m_subPressed) {
+        return true;
+    }
     return (status.m_buttonsPressedThisFrame.bits & masks->b) != 0;
 }
+
+// The position of the cursor for a column and a row of the team.
+int muAdvSelchrCTask::selCharCurCursorPos(int column, int row) {
+    return column + row * 7;
 }
 
 // TODO: clean up, give variables real names
@@ -856,35 +1001,9 @@ extern "C" int bitcheckEdgeOn__11gfPadStatusCFUl(FlagObj* obj, unsigned int mask
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_40AA0 {
-extern "C" {
-int fn_40_40AA0(int base, int idx) {
-    return base + idx * 7;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_41270 {
-extern "C" void* g_sndSystem;
-
-extern "C" void* fn_40_41270() {
+// The copy of sndSystem::getInstance (weak in the original).
+extern "C" sndSystem* fn_40_41270() {
     return g_sndSystem;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_4128C {
-struct Data {
-    unsigned int w[6];
-    float a, b, c, d, e, f;
-    unsigned char bytes[9];
-    unsigned int end;
-};
-extern "C" void fn_40_4128C(Data* dst, const Data* src) {
-    *dst = *src;
-}
 }
 
 // Shows how many characters are left to pick (second: the text for the second player's step).
@@ -959,56 +1078,453 @@ extern "C" void initProc__16muAdvSelchrCTaskFv(Obj* arg0) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_41918 {
-
-
-extern "C" {
-int changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
-void SetPriorityDrawOpa__Q34nw4r3g3d6ScnObjFi(void*, int);
-void SetPriorityDrawXlu__Q34nw4r3g3d6ScnObjFi(void*, int);
-int fn_800BA3D8(void*);
-extern unsigned char lbl_40_rodata_9B0[];
-}
-
-struct Self {
-    char _0[0x714];
-    MuObject* obj;
-    char _718[4];
-    MuObject* entries[10];
-    char _744[0x970 - 0x744];
-    char pad[0x2b9];
-    unsigned char flag;
-};
-
-extern "C" void fn_40_41918(Self* self) {
-    changeAnimN__8MuObjectFiUlbb(self->obj, self->flag ? 0 : 2, 0x11, 1, 0);
-
-    int i;
-    MuObject* entry;
-    char* p = (char*)self;
-    for (i = 0; i < 10; i++, p += 4) {
-        entry = *(MuObject**)(p + 0x71c);
-        if (i == 0) {
-            SetPriorityDrawOpa__Q34nw4r3g3d6ScnObjFi(entry->m_scnMdl, 0x4c);
-            SetPriorityDrawXlu__Q34nw4r3g3d6ScnObjFi(entry->m_scnMdl, 0x4c);
-        } else {
-            SetPriorityDrawOpa__Q34nw4r3g3d6ScnObjFi(entry->m_scnMdl, i + 0x43);
-            SetPriorityDrawXlu__Q34nw4r3g3d6ScnObjFi(entry->m_scnMdl, i + 0x43);
+// MATCH-ONLY: the original calls every accessor of this function out of line.
+#pragma push
+#pragma dont_inline on
+bool muAdvSelchrCTask::selCharMain(int player) {
+    int cursorPos;
+    int team;
+    PlayerWork* work;
+    int pos;
+    int column;
+    int row;
+    int remainder;
+    int lines;
+    bool isPlayed;
+    int button;
+    int other;
+    int otherPos;
+    int count;
+    int height;
+    team = getTeamCurPos();
+    isPlayed = false;
+    gfPadStatus status;
+    status = getPadStatus(player);
+    u32 trigger = getDirButtonRepeat(player);
+    work = &m_players[player];
+    cursorPos = getCharCursorPos(player);
+    pos = cursorPos;
+    if (work->m_count < m_maxPick[player]) {
+        column = cursorPos % 7;
+        row = cursorPos / 7;
+        remainder = getNumTeamMember(team) % 7;
+        if (remainder == 0) {
+            remainder = 7;
+        }
+        lines = getNumTeamLine(team);
+        if (trigger & 2) {
+            int width = row < lines - 1 ? 7 : remainder;
+            int start = column;
+            do {
+                column++;
+                if (column >= width) {
+                    column = 0;
+                }
+                pos = selCharCurCursorPos(column, row);
+                if (column == start) {
+                    break;
+                }
+            } while (!canLocateCursor(player, pos));
+        }
+        if (trigger & 1) {
+            int width = row < lines - 1 ? 7 : remainder;
+            int start = column;
+            do {
+                column--;
+                if (column < 0) {
+                    column = width - 1;
+                }
+                pos = selCharCurCursorPos(column, row);
+                if (column == start) {
+                    break;
+                }
+            } while (!canLocateCursor(player, pos));
+        }
+        if (trigger & 4) {
+            height = lines;
+            if (column >= remainder) {
+                height = lines - 1;
+            }
+            int start = row;
+            do {
+                row++;
+                if (row >= height) {
+                    row = 0;
+                }
+                pos = selCharCurCursorPos(column, row);
+            } while (!canLocateCursor(player, pos) && row != start);
+            if (row == start) {
+                row++;
+                if (row < lines) {
+                    int next = findLocateCursorPosX(player, team, row, column);
+                    if (next >= 0) {
+                        column = next;
+                        pos = selCharCurCursorPos(column, row);
+                    }
+                }
+            }
+        }
+        if (trigger & 8) {
+            if (column >= remainder) {
+                lines--;
+            }
+            int start = row;
+            do {
+                row--;
+                if (row < 0) {
+                    row = lines - 1;
+                }
+                pos = selCharCurCursorPos(column, row);
+            } while (!canLocateCursor(player, pos) && row != start);
+            if (row == start) {
+                if (--row >= 0) {
+                    int next = findLocateCursorPosX(player, team, row, column);
+                    if (next >= 0) {
+                        pos = selCharCurCursorPos(next, row);
+                    }
+                }
+            }
         }
     }
+    int kind = getTeamMember(getTeamCurPos(), pos);
+    if (kind == CharKind_PokeTrainer || kind == CharKind_Zelda || kind == CharKind_Samus) {
+        button = 0;
+        if (isNextSubCharButtonPushed(player, true)) {
+            button = 1;
+        }
+        if (isNextSubCharButtonPushed(player, false)) {
+            button = 2;
+        }
+        if (button != 0) {
+            switch (kind) {
+                case CharKind_PokeTrainer:
+                {
+                    bool forward = button == 1 ? true : false;
+                    m_pokeTrainerKind = getNextPoke(getTeamMemberDetail(getTeamCurPos(), pos), forward);
+                    break;
+                }
+                case CharKind_Zelda:
+                    if (unkC2D == 3) {
+                        int detail = getTeamMemberDetail(getTeamCurPos(), pos);
+                        int next = CharKind_Zelda;
+                        if (detail == CharKind_Zelda) {
+                            next = CharKind_Zelda + 1;
+                        }
+                        m_zeldaKind = next;
+                    }
+                    break;
+                case CharKind_Samus:
+                    if (unkC2E == 3) {
+                        int detail = getTeamMemberDetail(getTeamCurPos(), pos);
+                        int next = CharKind_Samus;
+                        if (detail == CharKind_Samus) {
+                            next = CharKind_Samus + 1;
+                        }
+                        m_samusKind = next;
+                    }
+                    break;
+            }
+            float frame = fn_40_3EFFC(getTeamMemberDetail(team, pos));
+            getFaceObj(getTeamCurPos(), pos)->setFrameTex(frame);
+        }
+    }
+    if (status.bitcheckEdgeOn(0x1100) && getMemberNumber(pos) < 0 && work->m_count < m_maxPick[player]) {
+        work->m_members[work->m_count] = pos;
+        work->m_count++;
+        dispNumber(player, pos, work->m_count);
+        if (player == 0 && work->m_count < m_maxPick[player]) {
+            int next = findNextCharCursorPos(player, pos);
+            if (next >= 0) {
+                pos = next;
+            }
+        }
+        if (work->m_count < m_maxPick[player]) {
+            sndSystem::getInstance()->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
+        } else {
+            sndSystem::getInstance()->playSE(static_cast<SndID>(0x13), -1, 0, 0, -1);
+        }
+        fn_40_41368(this, 0);
+        isPlayed = true;
+    }
+    count = m_players[player].m_count;
+    if (count < m_maxPick[player] && getNumFreeChar() <= 1) {
+        int next = findNextCharCursorPos(player, pos);
+        if (next >= 0) {
+            pos = next;
+        }
+        m_players[player].m_members[count] = pos;
+        m_players[player].m_count = count + 1;
+        dispNumber(player, pos, count + 1);
+        fn_40_41368(this, 0);
+        return true;
+    }
+    if (status.bitcheckEdgeOn(0x200)) {
+        if (work->m_count <= 0) {
+            return false;
+        }
+        work->m_count--;
+        removeNumber(player, work->m_count + 1);
+        pos = work->m_members[work->m_count];
+        fn_40_41368(this, 0);
+        isPlayed = true;
+        sndSystem::getInstance()->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+    }
+    if (pos != getCharCursorPos(player)) {
+        moveCharCursor(player, pos);
+        setCharCursorPos(player, pos);
+        if (isPlayed != true) {
+            sndSystem::getInstance()->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+        }
+    }
+    other = player + 1;
+    if (other < 2 && isPlayerJoined(other)) {
+        otherPos = m_players[other].m_cursor;
+        if (m_maxPick[other] > 0) {
+            if (m_maxPick[other] > m_players[other].m_count && !canLocateCursor(other, otherPos)) {
+                if (canLocateCursor(other, cursorPos)) {
+                    otherPos = cursorPos;
+                } else {
+                    otherPos = findNextCharCursorPos(other, otherPos);
+                }
+            }
+        } else {
+            otherPos = pos;
+        }
+        if (otherPos != m_players[other].m_cursor) {
+            moveCharCursor(other, otherPos);
+            setCharCursorPos(other, otherPos);
+        }
+    }
+    return true;
+}
+#pragma pop
 
-    if (self->flag) {
-        gfPadStatus status;
-        int index = fn_800BA3D8((char*)self + 0x970);
-        if (index >= 0)
-            g_gfPadSystem->getSysPadStatus(index, &status);
-        else
-            memset(&status, 0, sizeof(status));
+void muAdvSelchrCTask::mainStepSelectTeamInit(muAdvSelchrCTask* task) {
+    task->prepareTeamPanel();
+    int team = task->m_teamCurPos;
+    {
+    MuObject* cursor = task->m_objects[0x35];
+    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    expand->Remove(cursor->m_sceneModel);
+    cursor->setFrameNode(task->getNumTeamLine(team) - 1);
+    int line = 0;
+    for (int i = 0; i < team; i++) {
+        int lines = task->getNumTeamLine(i);
+        line += lines;
+    }
+    char nodeName[8];
+    sprintf(nodeName, "pos%02d", line);
+    expand->PushBack(cursor->m_sceneModel, nodeName);
+    }
+    int isPrev = team > 0 ? 1 : 0;
+    int isNext = team < task->m_numTeams - 1 ? 1 : 0;
+    int frame = 0;
+    if (isPrev) {
+        frame |= 2;
+    }
+    if (isNext) {
+        frame |= 1;
+    }
+    task->m_objects[1]->setFrameVisible(frame);
+    pan(task, team);
+    task->m_unkC20 = true;
+    int rest = task->m_unk6FC;
+    char buf[0x100];
+    int size;
+    const char* src = task->m_msg->getMsgData(0, &size);
+    memcpy(buf, src, size);
+    int len = size;
+    size = sprintf(buf + len, "%d", rest);
+    int pos = len + size;
+    src = task->m_msg->getMsgData(1, &size);
+    memcpy(buf + pos, src, size);
+    task->m_msg->printData(0, buf, pos + size);
+}
 
-        gfPadStatus copy = status;
-        self->obj->setFrameTex((float)lbl_40_rodata_9B0[copy.m_controllerType]);
+int muAdvSelchrCTask::mainStepSelectTeamMain(muAdvSelchrCTask* task) {
+    muMenuController* controller = &task->m_players[0].m_controller;
+    u32 trigger = controller->m_trigger;
+    gfPadStatus status;
+    status = ::getPadStatus(controller);
+    int team = task->m_teamCurPos;
+    int next = team;
+    if ((trigger & 8) && team > 0) {
+        next = team - 1;
+    }
+    if ((trigger & 4) && next < task->m_numTeams - 1) {
+        next++;
+    }
+    if (next != team) {
+        g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+    {
+    MuObject* cursor = task->m_objects[0x35];
+    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    expand->Remove(cursor->m_sceneModel);
+    cursor->setFrameNode(task->getNumTeamLine(next) - 1);
+    int line = 0;
+    for (int i = 0; i < next; i++) {
+        int lines = task->getNumTeamLine(i);
+        line += lines;
+    }
+    char nodeName[8];
+    sprintf(nodeName, "pos%02d", line);
+    expand->PushBack(cursor->m_sceneModel, nodeName);
+    }
+    int isPrev = next > 0 ? 1 : 0;
+    int isNext = next < task->m_numTeams - 1 ? 1 : 0;
+    int frame = 0;
+    if (isPrev) {
+        frame |= 2;
+    }
+    if (isNext) {
+        frame |= 1;
+    }
+    task->m_objects[1]->setFrameVisible(frame);
+    task->m_teamCurPos = next;
+    pan(task, next);
+    }
+    u32 pressed = status.m_buttonsPressedThisFrame.bits;
+    if (pressed & 0x1100) {
+        g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
+        task->m_players[0].m_count = 0;
+        task->m_players[0].m_cursor = 0;
+        task->m_players[1].m_count = 0;
+        task->m_players[1].m_cursor = 1;
+        return Step_SelectChar;
+    }
+    if (task->m_unkC28[0] && (pressed & 0x200)) {
+        g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+        task->m_state = 3;
+        return Step_Zombie;
+    }
+    return task->m_step;
+}
+
+void muAdvSelchrCTask::mainStepSelectCharInit(muAdvSelchrCTask* task) {
+    int frame = 0;
+    task->m_objects[1]->setFrameVisible(frame);
+    task->m_unkC20 = false;
+    nw4r::g3d::ScnMdlExpand* expand = task->m_expands[1];
+    int team = task->m_teamCurPos;
+    int numTeams = task->m_numTeams;
+    for (int i = 0; i < numTeams; i++) {
+        if (i != team) {
+            expand->Remove(task->m_expands[2 + i]);
+        }
+    }
+    expand->Remove(task->m_objects[0x35]->m_sceneModel);
+    int count = task->m_teams[task->m_teamCurPos].m_count;
+    task->m_maxPick[0] = task->m_unk6FC < count ? task->m_unk6FC : count;
+    task->m_maxPick[1] = 0;
+    if (task->isPlayerJoined(1) && task->m_maxPick[0] > 1) {
+        task->m_maxPick[0]--;
+        task->m_maxPick[1]++;
+    }
+    for (int i = 0; i < 2; i++) {
+        if (task->m_players[i].m_count >= task->m_maxPick[i]) {
+            nw4r::g3d::ScnMdlExpand* faces = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
+            int index = Obj_Cursor + 1;
+            if (i == 0) {
+                index = Obj_Cursor;
+            }
+            faces->Remove(task->m_objects[index]->m_sceneModel);
+        } else {
+            task->moveCharCursor(i, task->m_players[i].m_cursor);
+        }
+    }
+    if (task->isPlayerJoined(1) && task->m_maxPick[1] <= 0) {
+        MuObject* cursor = task->m_objects[Obj_Cursor + 1];
+        cursor->changeAnimN(0, 0x11, false, false);
+        cursor->setFrameNode(1.0f);
+        cursor->setFrameMatCol(1.0f);
+    }
+    int rest = task->m_maxPick[0] - task->m_players[0].m_count;
+    if (task->m_maxPick[1] > 0) {
+        rest += task->m_maxPick[1] - task->m_players[1].m_count;
+    }
+    if (task->m_msg != NULL) {
+        char buf[0x100];
+        int size;
+        const char* src = task->m_msg->getMsgData(2, &size);
+        memcpy(buf, src, size);
+        int pos = size;
+        size = sprintf(buf + pos, "%d", rest);
+        pos += size;
+        src = task->m_msg->getMsgData(3, &size);
+        memcpy(buf + pos, src, size);
+        task->m_msg->printData(0, buf, pos + size);
     }
 }
-}
 
+int muAdvSelchrCTask::mainStepSelectCharMain(muAdvSelchrCTask* task) {
+    for (int i = 0; i < 2; i++) {
+        if (task->m_teams[task->m_teamCurPos].m_count <= i) {
+            break;
+        }
+        if (!task->selCharMain(i)) {
+            if (task->m_numTeams > 1) {
+                for (int player = 0; player < 2; player++) {
+                    nw4r::g3d::ScnMdlExpand* faces = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
+                    int index = Obj_Cursor + 1;
+                    if (player == 0) {
+                        index = Obj_Cursor;
+                    }
+                    faces->Remove(task->m_objects[index]->m_sceneModel);
+                    for (int number = 0; number < 40; number++) {
+                        task->removeNumber(player, number + 1);
+                    }
+                }
+                g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+                task->m_players[0].m_count = 0;
+                task->m_players[0].m_cursor = 0;
+                task->m_players[1].m_count = 0;
+                task->m_players[1].m_cursor = 1;
+                return Step_SelectTeam;
+            }
+            if (task->m_unkC28[0]) {
+                task->m_state = 3;
+                g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+                return Step_Zombie;
+            }
+        }
+        if (i == 0) {
+            if (task->m_players[i].m_count >= task->m_maxPick[i]) {
+                nw4r::g3d::ScnMdlExpand* faces = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
+                int index = Obj_Cursor + 1;
+                if (i == 0) {
+                    index = Obj_Cursor;
+                }
+                faces->Remove(task->m_objects[index]->m_sceneModel);
+            } else {
+                task->moveCharCursor(i, task->m_players[i].m_cursor);
+            }
+        } else {
+            if ((task->m_players[i].m_count < task->m_maxPick[i]
+                 || (task->m_maxPick[1] <= 0 && task->m_players[0].m_count < task->m_maxPick[0]))
+                && task->isPlayerJoined(i)) {
+                task->moveCharCursor(i, task->m_players[i].m_cursor);
+            } else {
+                nw4r::g3d::ScnMdlExpand* faces = task->m_expands[static_cast<u32>(task->m_teamCurPos + 2)];
+                int index = Obj_Cursor + 1;
+                if (i == 0) {
+                    index = Obj_Cursor;
+                }
+                faces->Remove(task->m_objects[index]->m_sceneModel);
+            }
+        }
+    }
+    if (task->m_players[0].m_count >= task->m_maxPick[0] && task->m_players[1].m_count >= task->m_maxPick[1]) {
+        return Step_Selected;
+    }
+    if (task->m_unkC28[1]) {
+        gfPadStatus status;
+        status = task->getPadStatus(0);
+        if (status.m_buttonsPressedThisFrame.bits & lbl_40_rodata_A20[status.m_controllerType]) {
+            g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
+            task->storeResult();
+            task->m_state = 4;
+            return Step_Zombie;
+        }
+    }
+    return task->m_step;
+}

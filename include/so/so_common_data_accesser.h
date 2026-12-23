@@ -10,7 +10,14 @@
 
 struct soMotionData {
 #ifdef SO_MOTION_MODULE_IMPL_UNIT
+#ifdef SO_MOTION_DATA_FLAGS
+    // Opt-in: the flag byte at 1, as the motion module reads it (0x02: loop, 0x04: trans move, 0x08: the link parent's file).
+    u8 unk0;
+    u8 unk1;
+    u16 unk2;
+#else
     u32 unk0;
+#endif
     char* m_name;
 #endif
 };

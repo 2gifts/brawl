@@ -152,7 +152,11 @@ public:
     virtual void begin();
     virtual void rewind();
     virtual void turnBack();
+#ifdef SO_MOTION_NODE_ANIM_DECLS
+    virtual bool checkTransition(soModuleAccesser* moduleAccesser); // MATCH-ONLY: the symbol's parameter is an int that holds the accesser
+#else
     virtual bool checkTransition(int);
+#endif
     virtual void addDefaultTransitionTerm(void*, int numTerms);
     virtual void addTransitionTerm(void*, int numTerms, int);
     virtual void setShareCancelNode(int, int);
@@ -271,11 +275,16 @@ public:
     soModuleAccesser* m_moduleAccesser;
 
     // 364
+#ifdef SO_MOTION_NODE_ANIM_DECLS
+    bool unk16C; // HYPOTHESIS: the constructor's bool argument
+    char _spacer5[3];
+#else
     char _spacer5[4];
+#endif
 
 #ifdef SO_MOTION_MODULE_IMPL_UNIT
     // HYPOTHESIS: observed register arguments; the command attribute is passed by reference.
-    void syncAnimCmdInterpreterMain(int kind, int group, const soAttributeFlag& attr, bool, float frame);
+    void syncAnimCmdInterpreterMain(int kind, bool, const soAttributeFlag& attr, bool, float frame);
     void bindResFile(nw4r::g3d::ResFile* resFile);
     void removeAnimChr(bool resetFlag);
 #endif
@@ -388,7 +397,11 @@ public:
     virtual void begin();
     virtual void rewind();
     virtual void turnBack();
+#ifdef SO_MOTION_NODE_ANIM_DECLS
+    virtual bool checkTransition(soModuleAccesser* moduleAccesser); // MATCH-ONLY: the symbol's parameter is an int that holds the accesser
+#else
     virtual bool checkTransition(int);
+#endif
     virtual void addDefaultTransitionTerm(void*, int numTerms);
     virtual void addTransitionTerm(void*, int numTerms, int);
     virtual void setShareCancelNode(int, int);
@@ -410,7 +423,12 @@ public:
     virtual bool isForceImmediatelyStatusInterpret();
     virtual void changeMotion(soMotionChangeParam* changeParam);
 
+#ifdef SO_MOTION_NODE_ANIM_DECLS
+    // Opt-in: slot 0x1F8 as soMotionModuleImplMultiRes overrides it (getResFileData__26soMotionModuleImplMultiResFii).
+    virtual void* getResFileData(int fileIndex, int kind);
+#else
     virtual void* getResFileData(int);
+#endif
     virtual bool isObserv(char unk1);
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
