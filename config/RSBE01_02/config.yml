@@ -269,7 +269,7 @@ modules:
   hash: b1ac03ca812bf92ae4ff1cefdbce698ffd7e6bce
   splits: config/RSBE01_02/rels/st_dolpic/splits.txt
   symbols: config/RSBE01_02/rels/st_dolpic/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__8stDolpicFv, HomeBtnIcon]
 - object: files/module/st_mansion.rel
   hash: 7409ec3d270eabce43a404556045cbce0a6893c7
   splits: config/RSBE01_02/rels/st_mansion/splits.txt

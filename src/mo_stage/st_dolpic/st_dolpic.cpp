@@ -26,12 +26,6 @@ extern "C" void fn_80110B98(grCollision* collision, int status, int unk);
 // Matrix helpers of main: place a matrix with a translation / scale
 extern "C" void fn_8003F074(float x, float y, float z, Matrix* matrix);
 
-// MATCH-ONLY: plain copy of a vertex (the original copies it by words)
-struct dolpicVertex {
-    u32 m_x;
-    u32 m_y;
-};
-
 stClassInfoImpl<Stages::Dolpic, stDolpic> stDolpic::bss_loc_14;
 
 stDolpic* stDolpic::create() {
@@ -999,6 +993,10 @@ static inline float dolpicClamp(float value, float lo, float hi) {
 }
 
 // Vec3f::length() inlined (the original inlines it here)
+static inline grCollisionJoint* dolpicJoint(grCollision* collision, u32 i) {
+    return collision->getJoint(i);
+}
+
 static inline float dolpicLength(const Vec3f& v) {
     float lengthSq = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
     if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
@@ -1226,22 +1224,20 @@ void stDolpic::updateCollision(float deltaFrame) {
 void stDolpic::updateCollision1(float deltaFrame, u32 scene, bool enable) {
     if (scene != 0 && scene < 10 && m_collision[(u8)scene] != NULL) {
         grCollision* collision = m_collision[(u8)scene];
-        Vec3f translation;
-        mtxGimmick(scene)->getPosition(&translation);
+        clAABBox2D bounds;
+        Vec3f translation = mtxGimmick(scene)->getTranslation();
         float length = dolpicLength(translation);
+        u32 i = 0;
         u16 count = collision->m_jointLen;
-        u16 i = 0;
         while (i != count) {
-            grCollisionJoint* joint = collision->getJoint(i);
+            grCollisionJoint* joint = dolpicJoint(collision, i);
             if (joint == NULL) {
                 break;
             }
-            dolpicVertex vertex;
-            float lowered;
-            u16 vertexCount = joint->m_vtxLen;
-            for (u16 j = 0; j < vertexCount; j++) {
-                vertex = *reinterpret_cast<dolpicVertex*>(&joint->m_vtxDatas[j]);
-                lowered = *reinterpret_cast<float*>(&vertex.m_y) - length;
+            // The box of the lowered vertices is never read: only its last min y is left on the stack.
+            for (u32 j = 0, len = joint->m_vtxLen; j != len; j++) {
+                Vec2f vertex = joint->m_vtxDatas[(u16)j].m_pos;
+                bounds.m_unk2 = vertex.m_y - length; // min y: the vertex lowered by the water line
             }
             joint->m_0x55_3 = enable;
             collisionMtx()->setIdentity();
@@ -1269,16 +1265,16 @@ void stDolpic::updateWater(float deltaFrame) {
     if (m_stageData == NULL) {
         return;
     }
+    grGimmickWaterData* water;
     u32 scene = m_collisionScenePrev;
-    if (scene == 0) {
+    if (m_collisionScenePrev == 0) {
         scene = m_collisionScene;
     }
     if ((u8)scene == 0 || (u8)scene >= 10) {
         m_trigger->setAreaSleep(true);
         return;
     }
-    Vec3f translation;
-    mtxGimmick((u8)scene)->getPosition(&translation);
+    Vec3f translation = mtxGimmick((u8)scene)->getTranslation();
     float height = dolpicLength(translation);
     switch ((u8)scene) {
     case 1:
@@ -1309,19 +1305,17 @@ void stDolpic::updateWater(float deltaFrame) {
         height += 30.556412f;
         break;
     }
-    height = -height;
-    m_waterData->m_swimHeight = height;
-    m_waterData->m_speed = 0.0f;
-    grGimmickWaterData* water = m_waterData;
+    translation.m_x = 0.0f;
+    translation.m_y = -height;
+    translation.m_z = 0.0f;
+    m_waterData->m_swimHeight = translation.m_y;
+    m_waterData->m_speed = translation.m_x;
+    water = m_waterData;
     water->m_areaData.m_range.m_x = (m_limit[1].m_x - m_limit[0].m_x) + 50.0f;
-    float depth = (height - m_limit[1].m_y) + 50.0f;
-    water->m_areaData.m_range.m_y = depth;
-    depth = nw4r::math::FSelect(depth - 0.1f, depth, 0.1f);
-    float room = m_limit[0].m_y - m_limit[1].m_y;
-    room = nw4r::math::FSelect(depth - room, room, depth);
-    water->m_areaData.m_range.m_y = room;
+    water->m_areaData.m_range.m_y = (translation.m_y - m_limit[1].m_y) + 50.0f;
+    water->m_areaData.m_range.m_y = dolpicClamp(water->m_areaData.m_range.m_y, 0.1f, m_limit[0].m_y - m_limit[1].m_y);
     water->m_areaData.m_offsetPos.m_x = 0.0f;
-    water->m_areaData.m_offsetPos.m_y = height - 0.5f * room;
+    water->m_areaData.m_offsetPos.m_y = translation.m_y - 0.5f * water->m_areaData.m_range.m_y;
     m_trigger->setWaterParam(m_waterData);
     switch ((u8)scene) {
     case 3:
@@ -1337,11 +1331,18 @@ void stDolpic::updateWater(float deltaFrame) {
         case 1:
             m_trigger->setAreaSleep(true);
             break;
+        case 0:
+        case 2:
         default:
             m_trigger->setAreaSleep(false);
             break;
         }
         break;
+    case 0:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
     default:
         m_trigger->setAreaSleep(true);
         break;
@@ -1473,6 +1474,10 @@ void stDolpic::updateCameraCenter(float deltaFrame) {
         case 0x1C:
             id = 0x78;
             break;
+        case 0x1E:
+            return;
+        case 0x20:
+            return;
         case 0:
         case 1:
         case 3:
@@ -1490,10 +1495,6 @@ void stDolpic::updateCameraCenter(float deltaFrame) {
         case 0x1B:
         case 0x1D:
         case 0x1F:
-            return;
-        case 0x1E:
-            return;
-        case 0x20:
         default:
             return;
         }
@@ -1694,11 +1695,3 @@ void stDolpic::setStateGroundCollision(u32 scene, u32 enable) {
         }
     }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_44AC {
-extern "C" void setMdlIndex__6GroundFi(void* self, u16 value) {
-    *reinterpret_cast<u16*>(reinterpret_cast<u8*>(self) + 0x5c) = value;
-}
-}
-

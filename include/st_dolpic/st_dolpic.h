@@ -59,8 +59,8 @@ class stDolpic : public stMelee {
     Vec3f m_posGimmick[36];      // 0x250 positions the plaza publishes
     Vec3f m_limit[2];            // 0x400 camera limits: top-left and bottom-right corner
     int m_trainerIndex;          // 0x418 first Pokemon Trainer position of the current group (0x24 = none)
-    nw4r::math::MTX34 m_mtxGimmick[15]; // 0x41C matrices the plaza publishes (MATCH-ONLY: plain storage, the constructor
-                                        // sets them up with explicit setIdentity calls)
+    nw4r::math::MTX34 m_mtxGimmick[15]; // 0x41C matrices the plaza publishes. Plain storage: the constructor only runs its
+                                        // own setIdentity loop (a Matrix array would run Matrix's constructor first).
     grCollision* m_collision[10]; // 0x6EC collisions of the scenes
     nw4r::math::MTX34 m_collisionMtx;   // 0x714 matrix the water-line collision is placed with
     u8 m_collisionScene;         // 0x744 scene whose collision is enabled

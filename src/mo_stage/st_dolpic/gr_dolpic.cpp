@@ -6,6 +6,17 @@
 #include <nw4r/g3d/g3d_scnobj.h>
 #include <st_dolpic/gr_dolpic.h>
 
+// Unused in the stage (the linker drops it); it is the first user of Ground::setMdlIndex, which is why that weak copy
+// opens this unit.
+grDolpic* grDolpic::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grDolpic* ground = new (Heaps::StageInstance) grDolpic(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grDolpic::grDolpic(const char* taskName) : grYakumono(taskName) {
     m_state = 0;
     m_timer = 0.0f;

@@ -34,6 +34,7 @@ public:
     virtual void update(float deltaFrame);
     virtual void updateScaleBase();
     virtual void updateCallBack(float deltaFrame);
+    static grDolpic* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };
 static_assert(sizeof(grDolpic) == 0x164, "Class is wrong size!");
 
@@ -117,15 +118,8 @@ public:
     Vec3f m_rot; // 0x04 rotation in degrees
     Vec3f m_pos; // 0x10 position
 
-    grDolpicBellScnObjCallBack() {
-        m_pos.m_x = 0.0f;
-        m_pos.m_y = 0.0f;
-        m_pos.m_z = 0.0f;
-        m_rot.m_x = 0.0f;
-        m_rot.m_y = 0.0f;
-        m_rot.m_z = 0.0f;
-    }
-    virtual ~grDolpicBellScnObjCallBack() { }
+    grDolpicBellScnObjCallBack();
+    virtual ~grDolpicBellScnObjCallBack();
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info);
     virtual void SetCallBackCondition(nw4r::g3d::ScnObj* object);
     virtual void setPos(float x, float y, float z) {
@@ -163,15 +157,8 @@ public:
     Vec3f m_rot; // 0x04
     Vec3f m_pos; // 0x10
 
-    grDolpicShineScnObjCallBack() {
-        m_pos.m_x = 0.0f;
-        m_pos.m_y = 0.0f;
-        m_pos.m_z = 0.0f;
-        m_rot.m_x = 0.0f;
-        m_rot.m_y = 0.0f;
-        m_rot.m_z = 0.0f;
-    }
-    virtual ~grDolpicShineScnObjCallBack() { }
+    grDolpicShineScnObjCallBack();
+    virtual ~grDolpicShineScnObjCallBack();
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* object, u32 param, void* info);
     virtual void SetCallBackCondition(nw4r::g3d::ScnObj* object);
     virtual void setPos(float x, float y, float z) {
