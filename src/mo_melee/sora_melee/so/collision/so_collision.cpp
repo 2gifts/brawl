@@ -1,6 +1,7 @@
 #define SO_COLLISION_CTOR_DTOR
 #include <so/collision/so_collision_group_impl.h>
 #include <cl/cl_collision.h>
+#include <so/team/so_team.h>
 #include <types.h>
 
 // TODO: clean up: the clManager instance still has its placeholder name (st_loader_manager.cpp refers to it by it).
@@ -32,32 +33,21 @@ soCollision::soCollision(int taskId, gfTask::Category taskCategory, int kind, in
     _20[0] = unk6; // TODO: clean up: name the flag at 0x14
 }
 
-// Returns every primitive to the clManager and empties the logs (inlined into the destructor and clean).
-static inline void cleanCollision(soCollision* collision) {
-    for (int i = 0; i < collision->m_collisionGroupArray->size(); i++) {
-        nw4r::ut::List* list = &getGroup(collision->m_collisionGroupArray, i).m_collisionList;
+soCollision::~soCollision() {
+    clean();
+}
+
+void soCollision::clean() {
+    for (int i = 0; i < m_collisionGroupArray->size(); i++) {
+        nw4r::ut::List* list = &getGroup(m_collisionGroupArray, i).m_collisionList;
         while (list->numObjects != 0) {
             newCollision* primitive = (newCollision*)nw4r::ut::List_GetNext(list, NULL);
             nw4r::ut::List_Remove(list, primitive);
             getClManager()->freeCollision(primitive->getType(), primitive);
         }
     }
-    for (int i = 0; i < collision->m_collisionGroupArray->size(); i++) {
-        getGroup(collision->m_collisionGroupArray, i).initLog();
-    }
-    for (int i = 0; i < collision->m_collisionGroupArray->size(); i++) {
-        soCollisionGroupImpl& group = getGroup(collision->m_collisionGroupArray, i);
-        group.removeLog(group.m_refPastLogList, true, false);
-        group.removeLog(group.m_refCheckList, true, false);
-    }
-}
-
-soCollision::~soCollision() {
-    cleanCollision(this);
-}
-
-void soCollision::clean() {
-    cleanCollision(this);
+    initLogAll();
+    initPastLogAll(false);
 }
 
 newCollision* soCollision::getCollision(u32 index, u32 groupIndex) const {
@@ -68,16 +58,21 @@ newCollision* soCollision::getCollision(u32 index, u32 groupIndex) const {
 // Makes the group's primitive at index the given type (true when it had to be replaced); missing primitives up to the
 // index are appended.
 bool soCollision::allocateCollision(u32 index, bool type, u32 groupIndex) {
-    nw4r::ut::List* list = &getGroup(m_collisionGroupArray, groupIndex).m_collisionList;
-    int count = list->numObjects;
+    nw4r::ut::List* list;
+    newCollision* collision;
+    int currentType;
+    void* next;
+    int count;
+    list = &getGroup(m_collisionGroupArray, groupIndex).m_collisionList;
+    count = list->numObjects;
     if ((int)index < count) {
-        int currentType = ((newCollision*)nw4r::ut::List_GetNth(&getGroup(m_collisionGroupArray, groupIndex).m_collisionList, index))
+        currentType = ((newCollision*)nw4r::ut::List_GetNth(&getGroup(m_collisionGroupArray, groupIndex).m_collisionList, index))
                               ->getType();
         if (currentType == type) {
             return false;
         }
-        void* next = nw4r::ut::List_GetNext(list, nw4r::ut::List_GetNth(list, index));
-        newCollision* collision =
+        next = nw4r::ut::List_GetNext(list, nw4r::ut::List_GetNth(list, index));
+        collision =
             (newCollision*)nw4r::ut::List_GetNth(&getGroup(m_collisionGroupArray, groupIndex).m_collisionList, index);
         nw4r::ut::List_Remove(&getGroup(m_collisionGroupArray, groupIndex).m_collisionList, collision);
         getClManager()->freeCollision(currentType, collision);
@@ -301,23 +296,28 @@ bool soCollision::isUseLogGroup(u32 groupIndex) {
 // the ground is dropped instead.
 // TODO: clean up: name the log fields used here (0x8 the group id, 0x2A the situation).
 bool soCollisionIsLogged(soCollision* collision, u32 index, soCollision* other, u32 otherGroupIndex) {
-    u32 groupId = getGroup(collision->m_collisionGroupArray, index).m_id;
-    nw4r::ut::List* logList = getGroup(other->m_collisionGroupArray, otherGroupIndex).m_refLogList;
-    soCollisionLog* log = NULL;
+    u8 situation;
+    nw4r::ut::List* pastLogList;
+    soCollisionLog* log;
+    u32 groupId;
+    nw4r::ut::List* logList;
+    log = NULL;
+    groupId = getGroup(collision->m_collisionGroupArray, index).m_id;
+    logList = getGroup(other->m_collisionGroupArray, otherGroupIndex).m_refLogList;
     while ((log = (soCollisionLog*)nw4r::ut::List_GetNext(logList, log)) != NULL) {
         if (*(u32*)&log->_spacer[8] == groupId ||
             ((u32)collision->m_taskId == (u32)log->m_taskId && collision->m_kind != log->m_kind)) {
             return true;
         }
     }
-    u8 situation = getGroup(collision->m_collisionGroupArray, index).m_situation;
-    nw4r::ut::List* pastLogList = getGroup(other->m_collisionGroupArray, otherGroupIndex).m_refPastLogList;
+    situation = getGroup(collision->m_collisionGroupArray, index).m_situation;
+    pastLogList = getGroup(other->m_collisionGroupArray, otherGroupIndex).m_refPastLogList;
     soCollisionLog* past = (soCollisionLog*)nw4r::ut::List_GetNext(pastLogList, NULL);
     while (past != NULL) {
         soCollisionLog* next = (soCollisionLog*)nw4r::ut::List_GetNext(pastLogList, past);
         if (*(u32*)&past->_spacer[8] == groupId ||
             ((u32)collision->m_taskId == (u32)past->m_taskId && collision->m_kind != past->m_kind)) {
-            if (past->_42 == 1 && situation == 0 && collision->m_kind == past->m_kind) {
+            if ((u8)past->_42 == 1 && situation == 0 && collision->m_kind == past->m_kind) {
                 nw4r::ut::List_Remove(pastLogList, past);
                 soCollisionManagerFreeLog(getCollisionManager(), past);
             } else {
@@ -343,6 +343,66 @@ void soCollision::addCheckList() {
         while ((primitive = (newCollision*)nw4r::ut::List_GetNext(list, primitive)) != NULL) {
             if (primitive->m_isActive == true) {
                 primitive->updateBBox(bbox);
+            }
+        }
+    }
+}
+
+// An entry of a group's absolute list: the target of an absolute (always hitting) attack.
+// HYPOTHESIS: type and field names; it is the part of soCollisionAttackAbsolute from 0x40 on that
+// soCollisionAttackModuleImpl hands to soCollisionAddAbsolute.
+struct soCollisionAbsoluteView {
+    int m_taskId;          // 0x00
+    Vec3f m_pos;           // 0x04
+    nw4r::ut::Link m_link; // 0x10
+    int m_kind;            // 0x18
+    u16 m_groupIndex;      // 0x1C
+    u8 m_targetIndex;      // 0x1E
+    u8 m_index;            // 0x1F
+};
+
+// Logs the absolute hits of this collision into the groups of the collision they are aimed at.
+void soCollision::fn_27_36DC0(soCollision* other) {
+    int taskId;
+    u8 taskCategory;
+    int kind;
+    u8 collisionIndex;
+    u8 damageIndex;
+    u8 situation;
+    soCollisionLog* log;
+    if ((u8)_17[1] == true) {
+        for (int i = 0; i < m_collisionGroupArray->size(); i++) {
+            soCollisionAbsoluteView* absolute = NULL;
+            nw4r::ut::List* list = &getGroup(m_collisionGroupArray, i).m_absoluteList;
+            while ((absolute = (soCollisionAbsoluteView*)nw4r::ut::List_GetNext(list, absolute)) != NULL) {
+                if ((u32)absolute->m_taskId == (u32)other->m_taskId && absolute->m_kind == other->m_kind) {
+                    Vec3f pos = other->getCollision(absolute->m_targetIndex, absolute->m_groupIndex)->getCenterPos();
+                    log = soCollisionManagerAllocateLog(getCollisionManager());
+                    situation = getGroup(m_collisionGroupArray, i).m_situation;
+                    damageIndex = absolute->m_targetIndex;
+                    collisionIndex = absolute->m_index;
+                    kind = m_kind;
+                    const int teamNo = (*(soTeam**)&m_indirectTeam)->getNo();
+                    taskCategory = ((u8*)this)[0x10]; // TODO: clean up: the category byte (see the constructor)
+                    taskId = m_taskId;
+                    *(int*)&log->_spacer[8] = getGroup(m_collisionGroupArray, i).m_id; // TODO: clean up: name the group id field
+                    log->m_taskId = taskId;
+                    log->m_taskCategory = taskCategory;
+                    log->m_teamNo = teamNo;
+                    log->m_kind = kind;
+                    log->_35 = i;
+                    log->m_life = 0;
+                    log->m_collsionIndex = collisionIndex;
+                    log->m_damageIndex = damageIndex;
+                    log->m_30 = 0;
+                    log->_38 = 0;
+                    log->m_pos = pos;
+                    log->m_isAbsolute = true;
+                    log->_40 = 0;
+                    log->_41 = false;
+                    log->_42 = situation;
+                    getGroup(other->m_collisionGroupArray, absolute->m_groupIndex).addLog(log, false);
+                }
             }
         }
     }

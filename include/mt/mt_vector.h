@@ -345,6 +345,9 @@ public:
     bool testNormal() __attribute__((never_inline));
 
     Vec3f operator+(const Vec3f& v)
+#ifdef MT_VEC3F_ADD_CONST
+        const // Opt-in: the sum of two const vectors (gfSceneRoot::initShadow adds the corners of its const box).
+#endif
 #ifdef MT_VEC3F_ADD_NOINLINE
         __attribute__((never_inline)) // BYTES: the Kirby Final unit calls its weak out-of-line sum.
 #endif
@@ -760,7 +763,11 @@ inline asm Vec3f Vec3f::operator-() const {
 
 // Native Wario Utility callers identify these member operators and hidden returns.
 // HYPOTHESIS: source const qualifiers retain the established declarations.
-inline Vec3f Vec3f::operator+(const Vec3f& v) {
+inline Vec3f Vec3f::operator+(const Vec3f& v)
+#ifdef MT_VEC3F_ADD_CONST
+    const
+#endif
+{
     Vec3f result;
     Vec3fAdd(&result, this, &v);
     return result;
