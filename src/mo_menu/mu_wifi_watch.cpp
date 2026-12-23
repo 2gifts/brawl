@@ -690,7 +690,7 @@ bool muWifiWatchTask::dropCoinMainOne(WatchNode* node) {
     pos.m_y += node->unk8;
     obj->setTrans(&pos);
     Vec3f rot;
-    rot = *(Vec3f*)obj->unk3;
+    rot = obj->unk48;
     rot.m_x += node->unkC;
     while (rot.m_x > 3.1415927f) rot.m_x -= 6.2831855f;
     while (rot.m_x < -3.1415927f) rot.m_x += 6.2831855f;
