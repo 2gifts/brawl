@@ -641,7 +641,7 @@ struct gmAdvData {
         u8 m_num;          // 0x0
         u8 m_index;        // 0x1
         char _2[3];
-        u8 m_kinds[0x27];  // 0x5
+        s8 m_kinds[0x27];  // 0x5
     };
     union {
         struct {
