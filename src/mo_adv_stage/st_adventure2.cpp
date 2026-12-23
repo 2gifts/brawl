@@ -87,6 +87,54 @@
 #include <st/st_utility.h>
 #include <types.h>
 
+// MATCH-ONLY: the original emits the ground names before the fighter and game-mode reports.
+// Keep the strings in one place so template instantiation order does not move those reports.
+static char s_stageName[] = "stAdventure2";
+// MATCH-ONLY: initializeAdventure uses these two names for the position grounds.
+#pragma force_active on
+char g_stAdventure2FighterPosName[] = "grAdventureFighterPos";
+char g_stAdventure2RebirthPosName[] = "grAdventureRebirthPos";
+#pragma force_active reset
+static char s_grAdventurePunchSliderName[] = "grAdventurePunchSlider";
+static char s_grAdventureBarrelCannonName[] = "grAdventureBarrelCannon";
+static char s_grAdventureSwitchName[] = "grAdventureSwitch";
+static char s_grAdventureDoorName[] = "grAdventureDoor";
+static char s_grAdventureDoorBombFactoryName[] = "grAdventureDoorBombFactory";
+static char s_grAdventureDoorThreePinName[] = "grAdventureDoorThreePin";
+static char s_grAdventureDoorBossName[] = "grAdventureDoorBoss";
+static char s_grAdventureWarpZoneName[] = "grAdventureWarpZone";
+static char s_grAdventureBlockPosName[] = "grAdventureBlockPos";
+static char s_grAdventureBlockSympatheticManagerName[] = "grAdventureBlockSympatheticManager";
+static char s_grAdventureMoveGroundName[] = "grAdventureMoveGround";
+static char s_grAdventureMove4GroundName[] = "grAdventureMove4Ground";
+static char s_grAdventureShutterName[] = "grAdventureShutter";
+static char s_grAdventureMotionGroundName[] = "grAdventureMotionGround";
+static char s_grAdventureMotionGroundAttachName[] = "grAdventureMotionGroundAttach";
+static char s_grAdventureMoveAttackGroundName[] = "grAdventureMoveAttackGround";
+static char s_grAdventureMoveCircleAttackGroundName[] = "grAdventureMoveCircleAttackGround";
+static char s_grAdventureMotionAttackGroundName[] = "grAdventureMotionAttackGround";
+static char s_grAdventureBreakFloorName[] = "grAdventureBreakFloor";
+static char s_pathLocator[] = "path_locator";
+static char s_grGimmickForceScrollName[] = "grGimmickForceScroll";
+static char s_grGimmickForceScrollRibirthPosName[] = "grGimmickForceScrollRibirthPos";
+static char s_grGimmickCameraDemoPathName[] = "grGimmickCameraDemoPath";
+static char s_grGimmickAdvSpringName[] = "grGimmickAdvSpring";
+static char s_grAdventureStaticModelName[] = "grAdventureStaticModel";
+static char s_grAdventureFallingRockName[] = "grAdventureFallingRock";
+static char s_grAdventureFirePillarName[] = "grAdventureFirePillar";
+static char s_grAdventureMineManagerName[] = "grAdventureMineManager";
+static char s_grAdventureMoveAttackTriggerOnceName[] = "grAdventureMoveAttackTriggerOnce";
+static char s_grAdventureAttackSwitchOnceName[] = "grAdventureAttackSwitchOnce";
+static char s_grAdventureRingLiftName[] = "grAdventureRingLift";
+static char s_grAdventureElevatorName[] = "grAdventureElevator";
+static char s_grAdventureEnemyCreatorName[] = "grAdventureEnemyCreator";
+static char s_grAdventureElasticityName[] = "grAdventureElasticity";
+static char s_grAdventureTikuwaName[] = "grAdventureTikuwa";
+static char s_grAdventureKingStatueName[] = "grAdventureKingStatue";
+static char s_grAdventureSavePointName[] = "grAdventureSavePoint";
+static char s_grAdventureNewItemBoxName[] = "grAdventureNewItemBox";
+static char s_grAdventureFinalName[] = "grAdventureFinal";
+
 namespace std {
 template <class T>
 struct allocator {};
@@ -97,22 +145,24 @@ struct __vec_deleter {
     unsigned long size_;
     unsigned long capacity_;
     __vec_deleter() : data_(0), size_(0), capacity_(0) {}
+    ~__vec_deleter() {
+        if (data_ != 0) {
+            for (unsigned long i = size_; i != 0; --i) {
+                data_[i - 1].~T();
+            }
+            size_ = 0;
+            ::operator delete(data_);
+        }
+    }
     unsigned long size() const { return size_; }
-    T& operator[](unsigned long i) { return data_[i]; }
 };
 
 template <class T, class Allocator = allocator<T> >
-struct vector {
-    __vec_deleter<T, Allocator> vec_;
+struct vector : __vec_deleter<T, Allocator> {
     vector() {}
-    ~vector() {
-        if (vec_.data_ != 0) {
-            delete[] vec_.data_;
-        }
-    }
+    ~vector() {}
     void push_back(const T&);
-    unsigned long size() const { return vec_.size(); }
-    T& operator[](unsigned long i) { return vec_[i]; }
+    T& operator[](unsigned long i) { return this->data_[i]; }
 };
 } // namespace std
 
@@ -388,7 +438,7 @@ stAdventure2* stAdventure2::create() {
 }
 
 stAdventure2::stAdventure2() :
-    stCommonGimmick("stAdventure2", Stages::Adventure),
+    stCommonGimmick(s_stageName, Stages::Adventure),
     m_cameraPath(NULL),
     m_unk1B8(false),
     m_advStageParamContainer(NULL),
@@ -595,6 +645,9 @@ void stAdventure2::appearanceFighterLocal() {
     camera->calc();
     resetCameraTarget();
     applyAdvCameraParam(this);
+    // MATCH-ONLY: createObj's camera bounds precede the pooled pause-camera constants.
+    (void)-20.0f;
+    (void)20.0f;
 }
 
 void stAdventure2::clearHeap(bool keepManagers) {
@@ -795,6 +848,9 @@ void stAdventure2::processFixCamera() {
 void stAdventure2::processEnd() {
     Stage::processEnd();
     changeStep();
+    // MATCH-ONLY: preserve the literals from initializeAdventure and findFighterFromGimmickData.
+    (void)-10.0f;
+    (void)0.5f;
 }
 
 // Explicit instantiations for stActTriggerCreteGimmick
@@ -922,8 +978,8 @@ inline void createGimmickSecondaryWind(stAdventure2* stage, grGimmickWindData2nd
 
 inline void createGimmickCameraDemo(stAdventure2* stage, grGimmickCameraDemo* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xA), &data->m_trigger);
-    grGimmickMotionPath* posPath = grGimmickMotionPath::create(static_cast<u8>(data->m_cameraPath.m_mdlIndex), "path_locator", "grGimmickCameraDemoPath");
-    grGimmickMotionPath* targetPath = grGimmickMotionPath::create(static_cast<u8>(data->m_targetPath.m_mdlIndex), "path_locator", "grGimmickCameraDemoPath");
+    grGimmickMotionPath* posPath = grGimmickMotionPath::create(static_cast<u8>(data->m_cameraPath.m_mdlIndex), s_pathLocator, s_grGimmickCameraDemoPathName);
+    grGimmickMotionPath* targetPath = grGimmickMotionPath::create(static_cast<u8>(data->m_targetPath.m_mdlIndex), s_pathLocator, s_grGimmickCameraDemoPathName);
     stage->addGround(posPath);
     stage->addGround(targetPath);
     g_ftManager->setFighterOperationStatusAll(0);
@@ -949,7 +1005,7 @@ inline void createGimmickPluralTrigger(stAdventure2* stage, grAdventurePluralTri
 }
 
 inline void createGimmickTikuwa(stAdventure2* stage, grAdventureTikuwaGroundData* data) {
-    grAdventureTikuwa* ground = grAdventureTikuwa::create(data->m_mdlIndex, "grAdventureTikuwa");
+    grAdventureTikuwa* ground = grAdventureTikuwa::create(data->m_mdlIndex, s_grAdventureTikuwaName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -967,7 +1023,7 @@ inline void createGimmickTikuwa(stAdventure2* stage, grAdventureTikuwaGroundData
 }
 
 inline void createGimmickElasticity(stAdventure2* stage, grAdventureElasticityGroundData* data) {
-    grAdventureElasticity* ground = grAdventureElasticity::create(data->m_mdlIndex, "grAdventureElasticity");
+    grAdventureElasticity* ground = grAdventureElasticity::create(data->m_mdlIndex, s_grAdventureElasticityName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -985,7 +1041,7 @@ inline void createGimmickElasticity(stAdventure2* stage, grAdventureElasticityGr
 }
 
 inline void createGimmickElevator(stAdventure2* stage, grAdventureElevatorData* data) {
-    grAdventureElevator* ground = grAdventureElevator::create(data->m_mdlIndex, "grAdventureElevator");
+    grAdventureElevator* ground = grAdventureElevator::create(data->m_mdlIndex, s_grAdventureElevatorName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1003,7 +1059,7 @@ inline void createGimmickElevator(stAdventure2* stage, grAdventureElevatorData* 
 }
 
 inline void createGimmickRingLift(stAdventure2* stage, grAdventureRingLiftData* data) {
-    grAdventureRingLift* ground = grAdventureRingLift::create(data->m_mdlIndex, "grAdventureRingLift");
+    grAdventureRingLift* ground = grAdventureRingLift::create(data->m_mdlIndex, s_grAdventureRingLiftName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1021,7 +1077,7 @@ inline void createGimmickRingLift(stAdventure2* stage, grAdventureRingLiftData* 
 }
 
 inline void createGimmickStaticModel(stAdventure2* stage, grAdventureStaticModelData* data) {
-    grAdventureStaticModel* ground = grAdventureStaticModel::create(data->m_modelDataIndex, "grAdventureStaticModel");
+    grAdventureStaticModel* ground = grAdventureStaticModel::create(data->m_modelDataIndex, s_grAdventureStaticModelName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1039,7 +1095,7 @@ inline void createGimmickStaticModel(stAdventure2* stage, grAdventureStaticModel
 }
 
 inline void createGimmickSpring(stAdventure2* stage, grGimmickSpringData* data) {
-    grGimmickAdvSpring* ground = grGimmickAdvSpring::create(data->m_mdlIndex, "grGimmickAdvSpring");
+    grGimmickAdvSpring* ground = grGimmickAdvSpring::create(data->m_mdlIndex, s_grGimmickAdvSpringName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1057,7 +1113,7 @@ inline void createGimmickSpring(stAdventure2* stage, grGimmickSpringData* data) 
 }
 
 inline void createGimmickBreakFloor(stAdventure2* stage, grGimmickBreakFloorData* data) {
-    grAdventureBreakFloor* ground = grAdventureBreakFloor::create(data->m_mdlIndex, "grAdventureBreakFloor");
+    grAdventureBreakFloor* ground = grAdventureBreakFloor::create(data->m_mdlIndex, s_grAdventureBreakFloorName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1075,7 +1131,7 @@ inline void createGimmickBreakFloor(stAdventure2* stage, grGimmickBreakFloorData
 }
 
 inline void createGimmickMotionGroundAttach(stAdventure2* stage, grGimmickMotionGroundAttachData* data) {
-    grAdventureMotionGroundAttach* ground = grAdventureMotionGroundAttach::create(data->m_motionGroundData.m_mdlIndex, "grAdventureMotionGroundAttach");
+    grAdventureMotionGroundAttach* ground = grAdventureMotionGroundAttach::create(data->m_motionGroundData.m_mdlIndex, s_grAdventureMotionGroundAttachName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1093,7 +1149,7 @@ inline void createGimmickMotionGroundAttach(stAdventure2* stage, grGimmickMotion
 }
 
 inline void createGimmickMotionGround(stAdventure2* stage, grGimmickMotionGroundData* data) {
-    grAdventureMotionGround* ground = grAdventureMotionGround::create(data->m_mdlIndex, "grAdventureMotionGround");
+    grAdventureMotionGround* ground = grAdventureMotionGround::create(data->m_mdlIndex, s_grAdventureMotionGroundName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1111,7 +1167,7 @@ inline void createGimmickMotionGround(stAdventure2* stage, grGimmickMotionGround
 }
 
 inline void createGimmickShutter(stAdventure2* stage, grGimmickShutterData* data) {
-    grAdventureShutter* ground = grAdventureShutter::create(data->m_mdlIndex, "grAdventureShutter");
+    grAdventureShutter* ground = grAdventureShutter::create(data->m_mdlIndex, s_grAdventureShutterName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1129,7 +1185,7 @@ inline void createGimmickShutter(stAdventure2* stage, grGimmickShutterData* data
 }
 
 inline void createGimmickMove4Ground(stAdventure2* stage, grGimmickMove4GroundData* data) {
-    grAdventureMove4Ground* ground = grAdventureMove4Ground::create(data->m_mdlIndex, "grAdventureMove4Ground");
+    grAdventureMove4Ground* ground = grAdventureMove4Ground::create(data->m_mdlIndex, s_grAdventureMove4GroundName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1147,7 +1203,7 @@ inline void createGimmickMove4Ground(stAdventure2* stage, grGimmickMove4GroundDa
 }
 
 inline void createGimmickMoveGround(stAdventure2* stage, grGimmickMoveGroundData* data) {
-    grAdventureMoveGround* ground = grAdventureMoveGround::create(data->m_mdlIndex, "grAdventureMoveGround");
+    grAdventureMoveGround* ground = grAdventureMoveGround::create(data->m_mdlIndex, s_grAdventureMoveGroundName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1165,7 +1221,7 @@ inline void createGimmickMoveGround(stAdventure2* stage, grGimmickMoveGroundData
 }
 
 inline void createGimmickKingStatue(stAdventure2* stage, grGimmickKingStatueData* data) {
-    grAdventurKingStatue* ground = grAdventurKingStatue::create(data->m_mdlIndex, "grAdventureKingStatue");
+    grAdventurKingStatue* ground = grAdventurKingStatue::create(data->m_mdlIndex, s_grAdventureKingStatueName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1180,7 +1236,7 @@ inline void createGimmickKingStatue(stAdventure2* stage, grGimmickKingStatueData
 }
 
 inline void createGimmickMoveAttackTriggerOnce(stAdventure2* stage, grGimmickMoveAttackTriggerOnceData* data) {
-    grAdventureMoveAttackTriggerOnce* ground = grAdventureMoveAttackTriggerOnce::create(data->m_mdlIndex, "grAdventureMoveAttackTriggerOnce");
+    grAdventureMoveAttackTriggerOnce* ground = grAdventureMoveAttackTriggerOnce::create(data->m_mdlIndex, s_grAdventureMoveAttackTriggerOnceName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1195,7 +1251,7 @@ inline void createGimmickMoveAttackTriggerOnce(stAdventure2* stage, grGimmickMov
 }
 
 inline void createGimmickMine(stAdventure2* stage, grGimmickMineData* data) {
-    grAdventureMineManager* ground = grAdventureMineManager::create(data->m_mdlIndex, "grAdventureMineManager");
+    grAdventureMineManager* ground = grAdventureMineManager::create(data->m_mdlIndex, s_grAdventureMineManagerName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1208,7 +1264,7 @@ inline void createGimmickMine(stAdventure2* stage, grGimmickMineData* data) {
 }
 
 inline void createGimmickFirePillar(stAdventure2* stage, grGimmickFirePillarData* data) {
-    grAdventureFirePillar* ground = grAdventureFirePillar::create(data->m_motionGroundData.m_mdlIndex, "grAdventureFirePillar");
+    grAdventureFirePillar* ground = grAdventureFirePillar::create(data->m_motionGroundData.m_mdlIndex, s_grAdventureFirePillarName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1223,7 +1279,7 @@ inline void createGimmickFirePillar(stAdventure2* stage, grGimmickFirePillarData
 }
 
 inline void createGimmickFallingRock(stAdventure2* stage, grGimmickFallingRockData* data) {
-    grAdventureFallingRock* ground = grAdventureFallingRock::create(data->m_mdlIndex, "grAdventureFallingRock");
+    grAdventureFallingRock* ground = grAdventureFallingRock::create(data->m_mdlIndex, s_grAdventureFallingRockName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1247,7 +1303,7 @@ inline void createGimmickFallingRock(stAdventure2* stage, grGimmickFallingRockDa
 }
 
 inline void createGimmickMotionAttackGround(stAdventure2* stage, grGimmickMotionAttackGroundData* data) {
-    grAdventureMotionAttackGround* ground = grAdventureMotionAttackGround::create(data->m_motionGroundData.m_mdlIndex, "grAdventureMotionAttackGround");
+    grAdventureMotionAttackGround* ground = grAdventureMotionAttackGround::create(data->m_motionGroundData.m_mdlIndex, s_grAdventureMotionAttackGroundName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1262,7 +1318,7 @@ inline void createGimmickMotionAttackGround(stAdventure2* stage, grGimmickMotion
 }
 
 inline void createGimmickMoveEffectAttackGround(stAdventure2* stage, grGimmickMoveEffectAttackGroundData* data) {
-    grAdventureMoveAttackGround* ground = grAdventureMoveAttackGround::create(data->m_mdlIndex, "grAdventureMoveAttackGround");
+    grAdventureMoveAttackGround* ground = grAdventureMoveAttackGround::create(data->m_mdlIndex, s_grAdventureMoveAttackGroundName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1278,7 +1334,7 @@ inline void createGimmickMoveEffectAttackGround(stAdventure2* stage, grGimmickMo
 }
 
 inline void createGimmickMoveAttackGround(stAdventure2* stage, grGimmickMoveAttackGroundData* data) {
-    grAdventureMoveAttackGround* ground = grAdventureMoveAttackGround::create(data->m_mdlIndex, "grAdventureMoveAttackGround");
+    grAdventureMoveAttackGround* ground = grAdventureMoveAttackGround::create(data->m_mdlIndex, s_grAdventureMoveAttackGroundName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_attackData.m_power = data->m_attackData.m_damage * param->m_gimmickDamageScale[GmGetAdventureGameLevel()];
@@ -1293,7 +1349,7 @@ inline void createGimmickMoveAttackGround(stAdventure2* stage, grGimmickMoveAtta
 }
 
 inline void createGimmickDoorBoss(stAdventure2* stage, grAdventureDoorBossData* data) {
-    grAdventureDoorBoss* ground = grAdventureDoorBoss::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoorBoss");
+    grAdventureDoorBoss* ground = grAdventureDoorBoss::create(data->m_mdlIndex, data->m_jumpData, s_grAdventureDoorBossName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1302,7 +1358,7 @@ inline void createGimmickDoorBoss(stAdventure2* stage, grAdventureDoorBossData* 
 }
 
 inline void createGimmickDoorThreePin(stAdventure2* stage, grAdventureDoorThreePinData* data) {
-    grAdventureDoorThreePin* ground = grAdventureDoorThreePin::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoorThreePin");
+    grAdventureDoorThreePin* ground = grAdventureDoorThreePin::create(data->m_mdlIndex, data->m_jumpData, s_grAdventureDoorThreePinName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1311,7 +1367,7 @@ inline void createGimmickDoorThreePin(stAdventure2* stage, grAdventureDoorThreeP
 }
 
 inline void createGimmickDoorBombFactory(stAdventure2* stage, grAdventureDoorBombFactoryData* data) {
-    grAdventureDoorBombFactory* ground = grAdventureDoorBombFactory::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoorBombFactory");
+    grAdventureDoorBombFactory* ground = grAdventureDoorBombFactory::create(data->m_mdlIndex, data->m_jumpData, s_grAdventureDoorBombFactoryName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1320,7 +1376,7 @@ inline void createGimmickDoorBombFactory(stAdventure2* stage, grAdventureDoorBom
 }
 
 inline void createGimmickDoor(stAdventure2* stage, grGimmickDoorData* data) {
-    grAdventureDoor* ground = grAdventureDoor::create(data->m_mdlIndex, data->m_jumpData, "grAdventureDoor");
+    grAdventureDoor* ground = grAdventureDoor::create(data->m_mdlIndex, data->m_jumpData, s_grAdventureDoorName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1329,7 +1385,7 @@ inline void createGimmickDoor(stAdventure2* stage, grGimmickDoorData* data) {
 }
 
 inline void createGimmickBarrelCannnonNatural(stAdventure2* stage, grGimmickBarrelCannnonStaticData* data) {
-    grAdventureBarrelCannon* ground = grAdventureBarrelCannon::create(data->m_mdlIndex, 0, "grAdventureBarrelCannon");
+    grAdventureBarrelCannon* ground = grAdventureBarrelCannon::create(data->m_mdlIndex, 0, s_grAdventureBarrelCannonName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1338,7 +1394,7 @@ inline void createGimmickBarrelCannnonNatural(stAdventure2* stage, grGimmickBarr
 }
 
 inline void createGimmickBarrelCannnonPath(stAdventure2* stage, grGimmickBarrelCannnonPathData* data) {
-    grAdventureBarrelCannon* ground = grAdventureBarrelCannon::create(data->m_mdlIndex, 1, "grAdventureBarrelCannon");
+    grAdventureBarrelCannon* ground = grAdventureBarrelCannon::create(data->m_mdlIndex, 1, s_grAdventureBarrelCannonName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1347,7 +1403,7 @@ inline void createGimmickBarrelCannnonPath(stAdventure2* stage, grGimmickBarrelC
 }
 
 inline void createGimmickMotionPunchSlider(stAdventure2* stage, grGimmickPunchSliderData* data) {
-    grAdventureMotionPunchSlider* ground = grAdventureMotionPunchSlider::create(data->m_mdlIndex, "grAdventurePunchSlider");
+    grAdventureMotionPunchSlider* ground = grAdventureMotionPunchSlider::create(data->m_mdlIndex, s_grAdventurePunchSliderName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1356,7 +1412,7 @@ inline void createGimmickMotionPunchSlider(stAdventure2* stage, grGimmickPunchSl
 }
 
 inline void createGimmickPunchSlider(stAdventure2* stage, grGimmickPunchSliderData* data) {
-    grAdventurePunchSlider* ground = grAdventurePunchSlider::create(data->m_mdlIndex, "grAdventurePunchSlider");
+    grAdventurePunchSlider* ground = grAdventurePunchSlider::create(data->m_mdlIndex, s_grAdventurePunchSliderName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1365,7 +1421,7 @@ inline void createGimmickPunchSlider(stAdventure2* stage, grGimmickPunchSliderDa
 }
 
 inline void createGimmickTruck(stAdventure2* stage, grGimmickTruckData* data) {
-    grAdventureTruck* ground = grAdventureTruck::create(data->m_mdlIndex, "grAdventureMoveGround");
+    grAdventureTruck* ground = grAdventureTruck::create(data->m_mdlIndex, s_grAdventureMoveGroundName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1374,7 +1430,7 @@ inline void createGimmickTruck(stAdventure2* stage, grGimmickTruckData* data) {
 }
 
 inline void createGimmickMoveCircleAttackGround(stAdventure2* stage, grGimmickMoveCircleAttackGroundData* data) {
-    grAdventureMoveCircleAttackGround* ground = grAdventureMoveCircleAttackGround::create(data->m_mdlIndex, "grAdventureMoveCircleAttackGround");
+    grAdventureMoveCircleAttackGround* ground = grAdventureMoveCircleAttackGround::create(data->m_mdlIndex, s_grAdventureMoveCircleAttackGroundName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1383,14 +1439,14 @@ inline void createGimmickMoveCircleAttackGround(stAdventure2* stage, grGimmickMo
 }
 
 inline void createGimmickBlockSympathetics(stAdventure2* stage, grGimmickSympatheticsBlockData* data) {
-    grAdventureBlockSympatheticManager* ground = grAdventureBlockSympatheticManager::create(data->m_mdlIndex, "grAdventureBlockSympatheticManager");
+    grAdventureBlockSympatheticManager* ground = grAdventureBlockSympatheticManager::create(data->m_mdlIndex, s_grAdventureBlockSympatheticManagerName);
     ground->setGimmickData(data);
     stage->addGround(ground);
     ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
 }
 
 inline void createGimmickBlock(stAdventure2* stage, grGimmickBrokenBlockData* data) {
-    grAdventureBlockMng* ground = grAdventureBlockMng::create(data->m_mdlIndex, 0, "grAdventureBlockPos");
+    grAdventureBlockMng* ground = grAdventureBlockMng::create(data->m_mdlIndex, 0, s_grAdventureBlockPosName);
     ground->setGimmickData(data);
     stage->addGround(ground);
     ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
@@ -1418,7 +1474,7 @@ inline void createGimmickFrameTrigger(stAdventure2* stage, grGimmickFrameTrigger
 }
 
 inline void createGimmickEnemyCreator(stAdventure2* stage, grAdventureEnemyCreatorData* data) {
-    grAdventureEnemyCreator* ground = grAdventureEnemyCreator::create(data->m_mdlIndex, "grAdventureEnemyCreator");
+    grAdventureEnemyCreator* ground = grAdventureEnemyCreator::create(data->m_mdlIndex, s_grAdventureEnemyCreatorName);
     stAdventure2StageParam* param = stage->m_advStageParam;
     if (param != NULL) {
         data->m_scaledCount = data->m_baseCount * param->m_enemyCreatorScale[GmGetAdventureGameLevel()];
@@ -1433,7 +1489,7 @@ inline void createGimmickEnemyCreator(stAdventure2* stage, grAdventureEnemyCreat
 }
 
 inline void createGimmickFinal(stAdventure2* stage, grGimmickFinalData* data) {
-    grAdventureFinal* ground = grAdventureFinal::create(data->m_mdlIndex, "", "grAdventureFinal");
+    grAdventureFinal* ground = grAdventureFinal::create(data->m_mdlIndex, "", s_grAdventureFinalName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->startup(stage->m_fileData, 0, gfSceneRoot::Layer_Ground);
@@ -1442,7 +1498,7 @@ inline void createGimmickFinal(stAdventure2* stage, grGimmickFinalData* data) {
 
 inline void createGimmickNewItemBox(stAdventure2* stage, grGimmickNewItemBlockData* data) {
     if (adKeepManager::getInstance()->getKeepFlag(data->m_trigger.m_triggerId, data->m_trigger.m_keepKind) != 1) {
-        grAdventureNewItemBox* ground = grAdventureNewItemBox::create(data->m_mdlIndex, "grAdventureNewItemBox");
+        grAdventureNewItemBox* ground = grAdventureNewItemBox::create(data->m_mdlIndex, s_grAdventureNewItemBoxName);
         g_stTriggerMng->createTrigger(Gimmick::Area_None, &data->m_trigger);
         if (ground != NULL) {
             stage->addGround(ground);
@@ -1463,7 +1519,7 @@ inline void createGimmickNewItemBox(stAdventure2* stage, grGimmickNewItemBlockDa
 
 inline void createGimmickAttackSwitchOnce(stAdventure2* stage, grGimmickAttackSwitchData* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(2), &data->m_trigger);
-    grAdventureAttackSwitchOnce* ground = grAdventureAttackSwitchOnce::create(data->m_mdlIndex, trigger->getIsValidPtr(), "grAdventureAttackSwitchOnce");
+    grAdventureAttackSwitchOnce* ground = grAdventureAttackSwitchOnce::create(data->m_mdlIndex, trigger->getIsValidPtr(), s_grAdventureAttackSwitchOnceName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1482,7 +1538,7 @@ inline void createGimmickAttackSwitchOnce(stAdventure2* stage, grGimmickAttackSw
 
 inline void createGimmickAttackSwitch(stAdventure2* stage, grGimmickAttackSwitchData* data) {
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(2), &data->m_trigger);
-    grAdventureAttackSwitch* ground = grAdventureAttackSwitch::create(data->m_mdlIndex, trigger->getIsValidPtr(), "grAdventureSwitch");
+    grAdventureAttackSwitch* ground = grAdventureAttackSwitch::create(data->m_mdlIndex, trigger->getIsValidPtr(), s_grAdventureSwitchName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1500,7 +1556,7 @@ inline void createGimmickAttackSwitch(stAdventure2* stage, grGimmickAttackSwitch
 }
 
 inline void createGimmickWarpZone(stAdventure2* stage, grGimmickWarpData* data) {
-    grAdventureWarpZone* ground = grAdventureWarpZone::create(data->m_mdlIndex, "grAdventureWarpZone");
+    grAdventureWarpZone* ground = grAdventureWarpZone::create(data->m_mdlIndex, s_grAdventureWarpZoneName);
     Vec3f warpDest(0.0f, 0.0f, 0.0f);
     ground->setWarpAttrData(&warpDest, 7, true);
     if (ground != NULL) {
@@ -1525,7 +1581,7 @@ inline void createGimmickSavePoint(stAdventure2* stage, grAdventureSavePointData
             last->m_nextTask = menu;
         }
     }
-    grAdventureSavePoint* ground = grAdventureSavePoint::create(data->m_modelDataIndex, "grAdventureSavePoint");
+    grAdventureSavePoint* ground = grAdventureSavePoint::create(data->m_modelDataIndex, s_grAdventureSavePointName);
     if (ground != NULL) {
         stage->addGround(ground);
         ground->setGimmickData(data);
@@ -1926,13 +1982,13 @@ grGimmickMotionPath* stAdventure2::createGimmickCameraScroll(grGimmickCameraScro
     grGimmickMotionPath* rebirthPosPath = NULL;
     bool hasRebirthPosPath = false;
     stTrigger* trigger = g_stTriggerMng->createTrigger(static_cast<Gimmick::AreaKind>(0xA), &data->m_trigger);
-    grGimmickMotionPath* scrollPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_mdlIndex), "path_locator", "grGimmickForceScroll");
+    grGimmickMotionPath* scrollPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_mdlIndex), s_pathLocator, s_grGimmickForceScrollName);
     addGround(scrollPath);
     if (static_cast<u8>(data->m_motionPathData.m_7) != 0) {
         hasRebirthPosPath = true;
     }
     if (hasRebirthPosPath) {
-        rebirthPosPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_7), "path_locator", "grGimmickForceScrollRibirthPos");
+        rebirthPosPath = grGimmickMotionPath::create(static_cast<u8>(data->m_motionPathData.m_7), s_pathLocator, s_grGimmickForceScrollRibirthPosName);
         addGround(rebirthPosPath);
     }
     data->m_motionPathData.m_motionRatio = data->m_difficultyRatios[GmGetAdventureGameLevel()];
@@ -2210,11 +2266,7 @@ void stAdventure2::setFighterPos(int player, Vec3f* pos) {
 void stAdventure2::setFighterWarp(const char* nodeName, bool isSecondWarped) {
     strncpy(m_startPosNodeName, nodeName, 0x1F);
     for (int i = 0; i < 4; i++) {
-        int entryId = g_ftManager->getEntryId(i);
-        if (entryId != -1) {
-            ftOwner* owner = g_ftManager->getOwner(entryId);
-            owner->setStartDamage(owner->getDamage());
-        }
+        setFighterStartDamage(i);
     }
     Vec3f pos(0.0f, 0.0f, 0.0f);
     int entryId = g_ftManager->getEntryId(0);
@@ -2233,13 +2285,14 @@ void stAdventure2::setFighterWarp(const char* nodeName, bool isSecondWarped) {
             g_ftManager->startFighter(secondEntryId, &secondPos, 1.0f);
         }
     }
+    cmAdventureController* ctrl;
     for (u32 i = 0, groundNum = getGroundNum(); i != groundNum; i++) {
         grAdventureMoveGround* ground = dynamic_cast<grAdventureMoveGround*>(getGround(i));
         if (ground != NULL) {
             ground->setAttachPathdataFrame(0.0f);
         }
     }
-    cmAdventureController* ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
+    ctrl = dynamic_cast<cmAdventureController*>(CameraController::getInstance()->m_currentController);
     if (ctrl != NULL) {
         Vec3f startPos;
         getFighterStartPos(&startPos, 0);
@@ -2307,6 +2360,8 @@ void stAdventure2::setFighterStartDamage(int player) {
 void stAdventure2::resetCameraTarget() {
     gfCameraController* controller = CameraController::getInstance()->m_currentController;
     Vec3f target = m_rebirthPos;
+    // MATCH-ONLY: the original also copies the initial target into a 2D vector.
+    Vec2f pos(target);
     switch (CameraController::getInstance()->m_currentControllerKind) {
         case 3:
         case 4: {
@@ -2737,7 +2792,8 @@ void stAdventure2::setPauseCameraParam() {
         return;
     }
     gfCamera* camera = gfCameraManager::getManager()->m_cameras;
-    Vec3f center(camera->m_targetPos.m_x, camera->m_targetPos.m_y, camera->m_targetPos.m_z);
+    Vec3f center;
+    center = camera->m_targetPos;
     cmStageParamPaused param;
     param.m_angle = m_advStageParam->m_pausedAngle;
     param.m_zoomIn = m_advStageParam->m_pausedZoomIn;
