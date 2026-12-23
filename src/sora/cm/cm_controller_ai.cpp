@@ -1,5 +1,6 @@
 // BYTES: getViewRangeRect scales and adds its corner rays in paired singles into fresh registers.
 #define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST // BYTES: updateMeleeFix loads both left halves of its sums first.
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SUB_FRESH_REGS // BYTES: getEyeShiftNormal subtracts its two eye vectors with a register per half.
@@ -7,6 +8,7 @@
 #include <cm/cm_controller_ai.h>
 #include <cm/cm_subject.h>
 #include <gf/gf_camera.h>
+#include <gm/gm_global.h>
 #include <math.h>
 #include <mt/mt_matrix.h>
 #include <nw4r/math/math_triangular.h>
@@ -17,7 +19,9 @@
 #include <types.h>
 
 extern const float lbl_805A1EA4;
+extern const float lbl_805A1EB4;
 extern const float lbl_805A1EBC;
+extern const float lbl_805A1EC0;
 extern nw4r::ut::LinkList<cmSubject, 0> lbl_8049DEDC;
 
 cmAIController* g_cmAIController;
@@ -115,7 +119,8 @@ void cmAIController::getEyeShiftNormal(cmCameraParam* param, void* state, float 
         if (factor > 1.0f) {
             factor = 1.0f;
         }
-        param->m_eye.m_z += (param->m_targetEye.m_z - param->m_eye.m_z) * factor;
+        float diff = param->m_targetEye.m_z - param->m_eye.m_z;
+        param->m_eye.m_z += diff * factor;
         param->m_eye.m_x = param->m_pos.m_x + (param->m_targetEye.m_x - param->m_targetPos.m_x);
         param->m_eye.m_y = param->m_pos.m_y + (param->m_targetEye.m_y - param->m_targetPos.m_y);
         return;
@@ -147,8 +152,7 @@ void cmAIController::getEyeShiftNormal(cmCameraParam* param, void* state, float 
         if (factor > 1.0f) {
             factor = 1.0f;
         }
-        const Vec3f& scaled = delta * factor;
-        Vec3fAdd(&param->m_eye, &param->m_eye, &scaled);
+        Vec3fAdd(&param->m_eye, &param->m_eye, &(delta * factor));
     } else {
         float factor = unkBC.unk[13] * (rate * speedScale);
         if (factor > 1.0f) {
@@ -299,39 +303,35 @@ void cmAIController::resetInternalCameraParam() {
     if (CameraController::getInstance()->m_currentControllerKind == CameraController::MeleeFixed) {
         cmStageParamFixed* fixed = &controller->m_stageCameraParamFixed;
         if (fixed) {
-            float vertical = lbl_805A1EA4 * fixed->m_verticalAngle;
-            float horizontal = lbl_805A1EA4 * fixed->m_horizontalAngle;
+            float verticalAngle = fixed->m_verticalAngle;
+            float vertical = lbl_805A1EA4 * verticalAngle;
+            float horizontalAngle = fixed->m_horizontalAngle;
+            float horizontal = lbl_805A1EA4 * horizontalAngle;
             Vec3f center;
             center = fixed->m_centerPos;
             float depth = center.m_z;
             float shiftX = depth * (nw4r::math::SinRad(horizontal) / nw4r::math::CosRad(horizontal));
-            float shiftY = depth * (nw4r::math::SinRad(vertical) / nw4r::math::CosRad(vertical));
-            m_internalParam.m_eye.m_x = center.m_x;
-            m_internalParam.m_eye.m_y = center.m_y;
-            m_internalParam.m_eye.m_z = depth;
-            Vec3f offset(-shiftX, -(-1.0f * shiftY), -depth);
-            Vec3f pos;
-            Vec3fAdd(&pos, &center, &offset);
-            m_internalParam.m_pos = pos;
+            float shiftY = -1.0f * (depth * (nw4r::math::SinRad(vertical) / nw4r::math::CosRad(vertical)));
+            m_internalParam.m_pos = center + Vec3f(-shiftX, -shiftY, -depth);
+            m_internalParam.m_eye = center;
             m_internalParam.m_fovy = fixed->m_fov;
         }
     } else {
         cmStageParam* stage = &controller->m_stageCameraParam;
         if (stage) {
-            float angle = stage->m_fighterBubbleBufferMultiplier;
+            float angle;
             float distance = stage->m_verticalRotationFactor;
+            angle = stage->m_fighterBubbleBufferMultiplier;
             if (unk8 != 1) {
                 distance *= 4.0f;
             }
-            float shift = distance * (nw4r::math::SinRad(angle) / nw4r::math::CosRad(angle));
+            float shift = -1.0f * (distance * (nw4r::math::SinRad(angle) / nw4r::math::CosRad(angle)));
             Vec3f center;
             center = stage->m_centerPos;
-            Vec3f offset(0.0f, -1.0f * shift, distance);
-            Vec3f eye;
-            Vec3fAdd(&eye, &center, &offset);
             m_internalParam.m_pos = center;
-            m_internalParam.m_eye = eye;
-            m_internalParam.m_fovy = 57.29578f * stage->m_48;
+            m_internalParam.m_eye = center + Vec3f(0.0f, shift, distance);
+            float fov = stage->m_48;
+            m_internalParam.m_fovy = lbl_805A1EB4 * fov;
         }
     }
     m_internalParam.m_targetPos = m_internalParam.m_pos;
@@ -668,6 +668,120 @@ bool cmAIController::getViewRangeRect(Rect2D* rect, gfCamera* camera) {
     rect->m_up = range.m_max.m_y;
     rect->m_down = range.m_min.m_y;
     return true;
+}
+
+// HYPOTHESIS: keeps the camera on the stage's fixed view: places the camera and its internal copy (which always uses the 4:3
+// scale), blends in the user's offsets and reads the world rectangles both see.
+void cmAIController::updateMeleeFix(float p1) {
+    CameraController* controller = CameraController::getInstance();
+    unk138 = &controller->m_stageCameraParam;
+    unk13C = &controller->m_stageCameraParamPaused;
+    unk140 = &controller->m_stageCameraParamFixed;
+    if (unk94_80) {
+        controller->setRangeOffset(&m_devilOffset);
+    } else {
+        Vec2f offset(0.0f, 0.0f);
+        controller->setRangeOffset(&offset);
+    }
+    if (unk94_10) {
+        gfCamera* camera = &m_cameraManager->m_cameras[0];
+        m_aspect = camera->m_aspect;
+        float scale = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen ? 1.0f : 1.1666666f;
+        cmStageParamFixed* fixed = static_cast<cmStageParamFixed*>(unk140);
+        float scale2 = 1.1666666f;
+        float verticalAngle = fixed->m_verticalAngle;
+        float vertical = lbl_805A1EA4 * verticalAngle;
+        float horizontalAngle = fixed->m_horizontalAngle;
+        float horizontal = lbl_805A1EA4 * horizontalAngle;
+        // BYTES: a 24-byte local whose last word receives the distance. HYPOTHESIS: its type is unresolved.
+        float work[6];
+        Vec3f center;
+        center = fixed->m_centerPos;
+        float depth = center.m_z;
+        float shiftX = depth * (nw4r::math::SinRad(horizontal) / nw4r::math::CosRad(horizontal));
+        float shiftY = -1.0f * (depth * (nw4r::math::SinRad(vertical) / nw4r::math::CosRad(vertical)));
+        Vec3f pos = center + Vec3f(-shiftX, -shiftY, -depth);
+        work[5] = depth * scale;
+        m_internalParam.m_pos = pos;
+        m_param.m_pos = pos;
+        m_param.m_eye = pos + Vec3f(shiftX * scale, shiftY * scale, work[5]);
+        m_internalParam.m_eye = pos + Vec3f(shiftX * scale2, shiftY * scale2, depth * scale2);
+        m_param.m_fovy = m_internalParam.m_fovy = static_cast<cmStageParamFixed*>(unk140)->m_fov;
+        setQuakeAtOffset(work[5], m_param.m_fovy, 1);
+        float diff;
+        float step;
+        float target;
+        float value;
+        value = camera->m_fovScale;
+        target = 1.0f;
+        step = lbl_805A1EC0 * p1;
+        diff = target - value;
+        if ((float)__fabs(diff) > step) {
+            if (diff > 0.0f) {
+                target = value + step;
+            } else {
+                target = value - step;
+            }
+        }
+        camera->m_fovScale = target;
+        Vec3f shift = m_userRot + Vec3f(m_devilOffset, 0.0f);
+        const Vec3f& userRot = Vec3f(m_userPos, 0.0f);
+        Vec3f rot = userRot;
+        if (unk17C > 0.0f) {
+            unk180 += p1 / unk17C;
+            if (unk180 >= 1.0f) {
+                unk17C = 0.0f;
+                unk180 = 1.0f;
+            } else {
+                float angleX = rot.m_x;
+                if ((float)__fabs(angleX) > 3.1415927f) {
+                    int count = angleX / 3.1415927f;
+                    if (angleX < 0.0f) {
+                        count--;
+                    } else {
+                        count++;
+                    }
+                    angleX -= 6.2831855f * (count / 2);
+                }
+                rot.m_x = angleX;
+                float angleY = rot.m_y;
+                if ((float)__fabs(angleY) > 3.1415927f) {
+                    int count = angleY / 3.1415927f;
+                    if (angleY < 0.0f) {
+                        count--;
+                    } else {
+                        count++;
+                    }
+                    angleY -= 6.2831855f * (count / 2);
+                }
+                rot.m_y = angleY;
+                shift *= unk180;
+                rot *= unk180;
+            }
+        }
+        camera->m_0x9C = camera->m_0x9C + shift;
+        camera->m_rotationOffset = rot;
+        float cameraFovy = m_param.m_fovy;
+        camera->unkD0 = lbl_805A1EA4 * cameraFovy;
+        camera->m_centerPos = m_param.m_eye;
+        camera->m_targetPos = m_param.m_pos;
+        camera->unkFA.m_mask |= 2;
+        camera->m_transformFlag.m_mask = 0x43;
+        camera->calc();
+        gfCamera* internal = gfCameraManager::getManager()->getCamera(1);
+        internal->m_aspect = 1.4848485f;
+        internal->m_0x9C = shift;
+        internal->m_rotationOffset = rot;
+        float internalFovy = m_internalParam.m_fovy;
+        internal->unkD0 = lbl_805A1EA4 * internalFovy;
+        internal->m_centerPos = m_internalParam.m_eye;
+        internal->m_targetPos = m_internalParam.m_pos;
+        internal->unkFA.m_mask |= 2;
+        internal->m_transformFlag.m_mask = 0x43;
+        internal->calc();
+        getViewRangeRect(&unk16C, internal);
+        getViewRangeRect(&unk15C, camera);
+    }
 }
 
 void cmAIController::draw() {

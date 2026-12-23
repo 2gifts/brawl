@@ -3,10 +3,37 @@
 #define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_ITEM_INFO_BYTE_ATTACH_GROUP
 #define SO_ITEM_INFO_NO_PADDING
+#define IT_ITEM_VISIBILITY_CALLER_TYPES
 #include <it/it_manager.h>
 #include <it/item.h>
 #include <so/item/so_item_manage_module_impl.h>
 #include <types.h>
+
+// HYPOTHESIS: the static pair several units of this module carry (see so_sinit_pair_2BC544.cpp); its real type is unresolved.
+struct SinitPair {
+    s32 m_a;
+    s32 m_b;
+    SinitPair(s32 a, s32 b) : m_a(a), m_b(b) { }
+};
+
+SinitPair lbl_27_bss_2B88(0xFF, 0);
+SinitPair lbl_27_bss_2B90(0xFF, 1);
+
+// MATCH-ONLY: the presenter's cached lookup of this unit goes through the local list of lookupObserverListSub (the body of
+// soEventPresenter::lookupObserverList); the list then takes its register before the manager.
+template <>
+inline bool soEventPresenter<soItemManageEventObserver>::updateObserverList() {
+    if (m_manageID <= -1 || !checkManageId())
+        return false;
+    if (soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 0) {
+        m_obsrvrList = nullptr;
+        return false;
+    }
+    soInstanceManagerFullProperty<soItemManageEventObserver*>* result;
+    lookupObserverListSub(result);
+    m_obsrvrList = result;
+    return result;
+}
 
 bool soItemManageModuleImpl::isHaveItem(u32 index) const {
     return m_haveItemInfoArray->at(index).m_item != nullptr;
@@ -104,9 +131,9 @@ void soItemManageModuleImpl::activate() {
     m_pickableItemInfo.m_isHoldAnim = false;
     m_pickableItemInfo.m_attachGroup = (itParam::AttachGroup)-2;
     m_isSuccessPickupItem = false;
-    _0x61[0] = 1;
-    _0x61[1] = 1;
-    _0x61[2] = 1;
+    _0x61 = 1;
+    _0x62[0] = 1;
+    _0x62[1] = 1;
     m_attachItemVisibility = 1;
 }
 
@@ -394,8 +421,8 @@ public:
     virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
     virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
     virtual void fn_27_B8B44();
-    virtual void fn_27_BC19C();
-    virtual void fn_27_B91FC();
+    virtual void useItem();
+    virtual void attachItem();
     virtual void pickupItem__22soItemManageModuleImplFUcUlUlUl();
     virtual void isSuccessPickupItem__22soItemManageModuleImplFv();
     virtual unsigned int isHaveItem__22soItemManageModuleImplCFUl(int);
@@ -762,8 +789,8 @@ public:
     virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
     virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
     virtual void fn_27_B8B44();
-    virtual void fn_27_BC19C();
-    virtual void fn_27_B91FC();
+    virtual void useItem();
+    virtual void attachItem();
     virtual void pickupItem__22soItemManageModuleImplFUcUlUlUl();
     virtual void isSuccessPickupItem__22soItemManageModuleImplFv();
     virtual int isHaveItem__22soItemManageModuleImplCFUl(int);
@@ -946,8 +973,8 @@ public:
     virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
     virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
     virtual void fn_27_B8B44();
-    virtual void fn_27_BC19C();
-    virtual void fn_27_B91FC();
+    virtual void useItem();
+    virtual void attachItem();
     virtual void pickupItem__22soItemManageModuleImplFUcUlUlUl();
     virtual void isSuccessPickupItem__22soItemManageModuleImplFv();
     virtual void isHaveItem__22soItemManageModuleImplCFUl();
@@ -977,7 +1004,7 @@ public:
     virtual void updateHaveItemActionInfo__22soItemManageModuleImplFUl();
     virtual void fn_27_BAB24();
     virtual void setHaveItemAction__22soItemManageModuleImplFUlfUl();
-    virtual void fn_27_BACD4();
+    virtual void setHaveItemVisibility();
     virtual void setHaveItemHoldAnim__22soItemManageModuleImplFbUl();
     virtual void setHaveItemConstraintNode__22soItemManageModuleImplFUlUl();
     virtual void resetHaveItemConstraintNode__22soItemManageModuleImplFUl();
@@ -1050,7 +1077,7 @@ public:
     virtual void isNull(); virtual void __dt__22soItemManageModuleImplFv(); virtual void activate__22soItemManageModuleImplFv();
     virtual void deactivate__22soItemManageModuleImplFv(); virtual void begin__22soItemManageModuleImplFv(); virtual void check__22soItemManageModuleImplFv();
     virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb(); virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff(); virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
-    virtual void fn_27_B8B44(); virtual void fn_27_BC19C(); virtual void fn_27_B91FC();
+    virtual void fn_27_B8B44(); virtual void useItem(); virtual void attachItem();
     virtual void pickupItem__22soItemManageModuleImplFUcUlUlUl(); virtual void isSuccessPickupItem__22soItemManageModuleImplFv(); virtual void isHaveItem__22soItemManageModuleImplCFUl();
     virtual void getHaveItemSize__22soItemManageModuleImplCFUl(); virtual void getHaveItemKind__22soItemManageModuleImplCFUl(); virtual void getHaveItemTrait__22soItemManageModuleImplCFUl();
     virtual void getHaveItemHoldKind__22soItemManageModuleImplFUl(); virtual void getHaveItemParamInt__22soItemManageModuleImplCFUlUl(); virtual void getHaveItemParamFloat__22soItemManageModuleImplCFUlUl();
@@ -1139,8 +1166,8 @@ virtual void haveItem__22soItemManageModuleImplF6itKindUlUlb();
 virtual void createThrowItem__22soItemManageModuleImplF6itKindUlUlfff();
 virtual void haveItem__22soItemManageModuleImplFP8BaseItemUlbb();
 virtual void fn_27_B8B44();
-virtual void fn_27_BC19C();
-virtual void fn_27_B91FC();
+virtual void useItem();
+virtual void attachItem();
 virtual void pickupItem__22soItemManageModuleImplFUcUlUlUl();
 virtual void isSuccessPickupItem__22soItemManageModuleImplFv();
 virtual unsigned isHaveItem__22soItemManageModuleImplCFUl(int);
@@ -1170,7 +1197,7 @@ virtual void getShootItemBullet__22soItemManageModuleImplFUl();
 virtual void updateHaveItemActionInfo__22soItemManageModuleImplFUl();
 virtual void fn_27_BAB24();
 virtual void setHaveItemAction__22soItemManageModuleImplFUlfUl();
-virtual void fn_27_BACD4();
+virtual void setHaveItemVisibility();
 virtual void setHaveItemHoldAnim__22soItemManageModuleImplFbUl();
 virtual void setHaveItemConstraintNode__22soItemManageModuleImplFUlUl();
 virtual void resetHaveItemConstraintNode__22soItemManageModuleImplFUl();
@@ -1235,10 +1262,10 @@ extern "C" void fn_27_BE528(void* self) {
 
 // TODO: clean up, give variables real names
 namespace jj_BE530 {
-extern "C" void notifyEventChangeStatus__22soItemManageModuleImplFiiP12soStatusDataP16soModuleAccesser(void*);
+extern "C" void notifyEventChangeStatus__22soItemManageModuleImplFiiPC12soStatusDataP16soModuleAccesser(void*);
 
 extern "C" void fn_27_BE530(void* self) {
-    notifyEventChangeStatus__22soItemManageModuleImplFiiP12soStatusDataP16soModuleAccesser(reinterpret_cast<u8*>(self) - 0x14);
+    notifyEventChangeStatus__22soItemManageModuleImplFiiPC12soStatusDataP16soModuleAccesser(reinterpret_cast<u8*>(self) - 0x14);
 }
 }
 
@@ -1327,6 +1354,106 @@ void soItemManageModuleImpl::dropItem(float angle, float speed, u32 index) {
     }
 }
 
+bool soItemManageModuleImpl::attachItem(BaseItem* item, bool a) {
+    itParam::TraitFlag trait;
+    trait = (itParam::TraitFlag)item->getParam((itValueAccesser::ParamInt)23502);
+    itKind kind = (itKind)item->soGetSubKind();
+    if (item->isHaved() == true) {
+        return false;
+    }
+    u32 nodeIndex = 0;
+    for (u32 i = 0; i < m_itemNodeData->m_numAttachNodes; i++) {
+        if (kind == m_itemNodeData->m_attachNodesData[i].m_itKind) {
+            nodeIndex = m_itemNodeData->m_attachNodesData[i].m_nodeIndex;
+        }
+    }
+    if (isAttachItem(kind) == true) {
+        if ((trait.m_mask & 0x40000) != 0) {
+            for (s32 i = m_attachItemInfoArray->size() - 1; i >= 0; i--) {
+                if (kind == m_attachItemInfoArray->at(i).m_kind) {
+                    ejectAttachItem(i, true, a);
+                }
+            }
+        } else {
+            soInstanceManagerFullProperty<soItemManageEventObserver*>* list = getObserverList();
+            s32 num = list->size();
+            for (s32 i = 0; i < num; i++) {
+                list->atIndex(i)->notifyAttachItem(item, m_itemNodeData->m_haveNNodeIndex, nodeIndex, true, a);
+            }
+            removeItem(item);
+            return false;
+        }
+    }
+    item->have(m_moduleAccesser->m_stageObject->m_taskId, nodeIndex, -1);
+    if (!item->isHaved()) {
+        return false;
+    }
+    int attachGroup = 0;
+    if (kind == 0x44 || kind == 0x2F) {
+        attachGroup = 1;
+    }
+    item->setVisibilityWhole(_0x62[attachGroup]);
+    bool isVisible = _0x62[attachGroup];
+    soItemInfo info;
+    info.m_item = item;
+    info.m_kind = kind;
+    info.m_trait = trait;
+    info.m_size = (itParam::SizeKind)0;
+    info.m_isVisible = isVisible;
+    info.m_isHoldAnim = false;
+    info.m_attachGroup = attachGroup;
+    m_attachItemInfoArray->push(info);
+    soInstanceManagerFullProperty<soItemManageEventObserver*>* list = getObserverList();
+    s32 num = list->size();
+    for (s32 i = 0; i < num; i++) {
+        list->atIndex(i)->notifyAttachItem(item, m_itemNodeData->m_haveNNodeIndex, nodeIndex, false, a);
+    }
+    return true;
+}
+
+// MATCH-ONLY: the info flags are read through u8 casts; reading them as plain bool bit-fields compiles differently here.
+void soItemManageModuleImpl::setHaveItemVisibility(bool isVisible, int index) {
+    bool isHoldAnim;
+    BaseItem* item;
+    if (index == -1) {
+        s32 count = m_haveItemInfoArray->size();
+        for (s32 i = 0; i < count; i++) {
+            setHaveItemVisibility(isVisible, i);
+        }
+    } else {
+        if (isHaveItem(index) == true && isVisible != (bool)(u8)m_haveItemInfoArray->at(index).m_isVisible) {
+            m_haveItemInfoArray->at(index).m_isVisible = isVisible;
+            m_haveItemInfoArray->at(index).m_item->setVisibilityWhole(isVisible);
+            soInstanceManagerFullProperty<soItemManageEventObserver*>* list = getObserverList();
+            s32 num = list->size();
+            for (s32 i = 0; i < num; i++) {
+                isHoldAnim = (u8)m_haveItemInfoArray->at(index).m_isHoldAnim;
+                item = m_haveItemInfoArray->at(index).m_item;
+                list->atIndex(i)->notifyVisibilityItem(item, index, isHoldAnim, isVisible);
+            }
+        }
+        if (index == 0) {
+            _0x61 = isVisible;
+        }
+    }
+}
+
+bool soItemManageModuleImpl::useItem(BaseItem* item) {
+    // HYPOTHESIS: the observers write this result as one byte; the shared declaration still says int*.
+    bool isRemoved = false;
+    soInstanceManagerFullProperty<soItemManageEventObserver*>* list = getObserverList();
+    s32 num = list->size();
+    for (s32 i = 0; i < num; i++) {
+        if (!list->atIndex(i)->notifyUseItem(item, m_itemNodeData->m_haveNNodeIndex, (int*)&isRemoved)) {
+            return false;
+        }
+    }
+    if (!isRemoved) {
+        removeItem(item);
+    }
+    return true;
+}
+
 soItemManageModuleImpl::~soItemManageModuleImpl() { }
 
 soItemManageModuleImpl::soItemManageModuleImpl(soModuleAccesser* acc, soArray<soItemInfo>* items, soArray<soItemInfo>* items2, void* itemNodeData, void* null1, void* null2) :
@@ -1340,7 +1467,7 @@ soItemManageModuleImpl::soItemManageModuleImpl(soModuleAccesser* acc, soArray<so
     m_itemSearch(static_cast<soItemSearch*>(null1)),
     m_itemPickTransactor(static_cast<soItemPickTransactor*>(null2)),
     m_isSuccessPickupItem(false) {
-    _0x61[0] = 1;
+    _0x61 = 1;
     m_moduleAccesser = acc;
     for (int i = 0; i < m_haveItemInfoArray->size(); i++) {
         soItemInfo& info = m_haveItemInfoArray->at(i);

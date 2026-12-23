@@ -113,7 +113,9 @@ private:
     soItemPickTransactor* m_itemPickTransactor;
     soItemInfo m_pickableItemInfo;
     bool m_isSuccessPickupItem;
-    char _0x61[3];
+    bool _0x61;
+    // BYTES: indexed by the attach group and read as bools, without extension.
+    bool _0x62[2];
     u8 m_attachItemVisibility;
     char _0x65[3];
     soModuleAccesser* m_moduleAccesser;
