@@ -86,7 +86,8 @@ public:
 #ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
             u16 m_padC;
             u16 m_nodeCount;
-            u32 m_unk10;
+            // HYPOTHESIS: archive this one clones once the source has finished loading.
+            gfArchive* m_unk10;
 #else
             u8 _padC[0x2];
             // HYPOTHESIS: copy of the file header node count.
@@ -101,7 +102,8 @@ public:
         char _spacer1[0x10];
         struct {
 #ifdef GF_ARCHIVE_NOTIFIER_LAYOUT
-            u32 m_unk18;
+            // HYPOTHESIS: pool for the compressed file image while it is decompressed.
+            void* m_unk18;
 #else
             u8 _pad18[0x4];
 #endif
@@ -134,7 +136,7 @@ public:
 
     // 120
     gfArchive();
-    gfArchive(HeapType heap, int* unk1);
+    gfArchive(HeapType heap, gfArchive* source);
 #ifndef GF_ARCHIVE_NOTIFIER_LAYOUT
     virtual void notify(int unk1, gfFileIORequest* unk2);
 #endif
@@ -143,7 +145,7 @@ public:
     void* getData(ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId);
     void* getData(int groupID, ARCNodeType nodeType, int fileIndex, int* nodeSize, u16 archiveId);
     void setFileImage(void* data, int nodeSize, HeapType heapType);
-    void update();
+    bool update();
     void setFileImageInternalSub(void* data, int nodeSize, void* heap);
     void createEntryArrayAll(gfArchiveFileHeader* header, void* heap);
     void registEffect();
@@ -153,9 +155,12 @@ public:
     void setupEntry(gfArchiveEntryArray* array, gfArchiveFileHeader* header);
     // HYPOTHESIS: map name gfArchive::readFileRequestWithCheck (fn_80015530); heap is a pool pointer for the file image.
     bool readFileRequestWithCheck(const char* path, void* heap, int cached);
+    // HYPOTHESIS: map name gfArchive::readFileRequest (fn_800151FC); a compressed image is read into workHeap first.
+    bool readFileRequest(const char* path, HeapType heap, int cached, bool compressed, HeapType workHeap);
     bool cancelRequest();
     bool isCanceled();
     int getReturnStatus();
+    void release();
     ~gfArchive();
 
     // 124
@@ -192,7 +197,6 @@ struct gfArchiveEntry {
     u8 unk5 : 1;
     u8 unk5_1 : 1;
     u8 unk5_2 : 6;
-    u16 unk6;
     void* unk8;
     u32 unkC;
 };
@@ -205,6 +209,8 @@ struct gfArchiveNodeInfo {
     u8 unk7;
     u32 m_size;
     void* m_data;
+    // HYPOTHESIS: never touched by setupEntry; the size comes from its stack frame.
+    u8 _pad10[0x80];
 };
 
 class gfArchiveEntryArray {
@@ -214,6 +220,8 @@ public:
     gfArchiveEntryArray* unk4;
     gfArchiveEntry unk8[1];
 
+    static void* operator new(size_t, void* where) { return where; }
+    gfArchiveEntryArray(u16 id, u16 count) : unk0(id), unk2(count), unk4(NULL) { }
     void release(u32 index);
     void release();
 };

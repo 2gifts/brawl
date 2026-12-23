@@ -1,10 +1,15 @@
 #include <types.h>
 
 #include <mu/mu_collection_viewer.h>
+#include <mu/menu.h>
 #include <mu/mu_notice_wnd.h>
 #include <nw4r/g3d/g3d_scnmdlexpand.h>
+#include <gf/gf_collection_io.h>
+#include <gf/gf_file_io.h>
+#include <gf/gf_heap_manager.h>
 #include <gf/gf_homemenu.h>
 #include <gf/gf_shutdown_manager.h>
+#include <revolution/OS/OSTime.h>
 #include <snd/snd_system.h>
 
 // The base of the menus that browse through the collection (module sora_menu_collect_viewer). Only a part of its functions
@@ -45,6 +50,38 @@ muCollectionViewer::PanelMotionTable::PanelMotionTable(const char* nameLeft, con
     memcpy(m_anim[0], left, sizeof(left));
     memcpy(m_anim[1], right, sizeof(right));
     memcpy(m_index, index, sizeof(index));
+}
+
+// The constants of the unit start with 0.0f and 2.0f: these two functions come first for that.
+// TODO: clean up, give variables real names
+namespace jj_3B1C {
+struct Vt {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual float s9();
+};
+
+struct C { char pad[0xc]; Vt* vt; };
+struct B { char pad[0x14]; C* c; };
+struct A { char pad[0x108]; B* b; };
+struct Root { char pad[0x1ac]; A* a; };
+
+extern "C" bool fn_6_3B1C(Root* r) {
+    return r->a->b->c->vt->s9() != 0.0f;
+}
+}
+
+void muCollectionViewer::openEraseReportWnd() {
+    m_work->m_objs[2]->setFrameNode(2.0f);
+    addObjCore(m_work->m_objs[35]);
+    g_sndSystem->playSE(static_cast<SndID>(5), -1, 0, 0, -1);
 }
 
 u32 muCollectionViewer::getCurFileID() const {
@@ -110,30 +147,6 @@ void muCollectionViewer::unk_3194(int cur, int count) {
         right = 0;
     }
     unk_31D8(left, right);
-}
-
-void muCollectionViewer::unk_31D8(int left, int right) {
-    int flags = 0;
-    if (left) {
-        flags |= 1;
-    }
-    if (right) {
-        flags |= 2;
-    }
-    m_work->m_objs[23]->setFrameTex((float)flags);
-}
-
-void muCollectionViewer::unk_38F8(int flag) {
-    float frame;
-    if (flag == 0) {
-        frame = 1.0f;
-    } else {
-        frame = 0.0f;
-    }
-    if (m_work->m_flag1C74 == 0) {
-        frame += 2.0f;
-    }
-    m_work->m_objs[1]->setFrameVisible(frame);
 }
 
 void muCollectionViewer::onLoadFailed() { }
@@ -236,32 +249,11 @@ void muCollectionViewer::closeEraseReportWnd() {
     g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
 }
 
-void muCollectionViewer::openEraseReportWnd() {
-    m_work->m_objs[2]->setFrameNode(2.0f);
-    addObjCore(m_work->m_objs[35]);
-    g_sndSystem->playSE(static_cast<SndID>(5), -1, 0, 0, -1);
-}
-
-void muCollectionViewer::dispMediaMenuSelect(int selected) {
-    float frame = (float)selected;
-    m_work->m_objs[3]->setFrameNode(frame);
-    m_work->m_objs[4]->setFrameNode(frame);
-}
-
 void muCollectionViewer::closeEraseConfirmWnd() {
     m_work->m_msg->printf(0xC, "");
     m_work->m_msg->printf(0xD, "");
     m_work->m_msg->printf(0xE, "");
     removeObjCore(m_work->m_objs[35]);
-}
-
-void muCollectionViewer::openWaitWnd() {
-    MuObject* obj = m_work->m_objs[22];
-    ((nw4r::g3d::ScnMdlExpand*)m_work->m_objs[35])->PushBack(obj->m_sceneModel, (u32)0);
-    obj->setFrameNode(0.0f);
-    obj->setFrameTexSrt(0.0f);
-    Vec3f trans(0.0f, 7.0f, 0.0f);
-    obj->setTrans(&trans);
 }
 
 void muCollectionViewer::beginCopy(int flag) {
@@ -445,52 +437,15 @@ extern "C" void* checkLoadFinish__18muCollectionViewerFv(void* ptr, int shouldFr
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1134 {
-#pragma opt_propagation off
-
-extern "C" void clear__Q27utility8AutoFileFv(void*);
-extern "C" void request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(void*, const void*, int, int);
-extern "C" void loadMenuSound__6muMenuFv(void);
-extern char lbl_6_data_0[];
-
-struct Viewer {
-    char pad[0x1AC];
-    char* data;
-};
-
-extern "C" void initProc__18muCollectionViewerFv(Viewer* self)
-{
-    int zero;
-    unsigned long base = (unsigned long)lbl_6_data_0;
-    char* data = self->data;
-    const void* p = (void*)(base + 4);
-
-    clear__Q27utility8AutoFileFv(data + 0xE4);
-    zero = 0;
-    *(int*)(data + 0xD0) = zero;
-    data[0xFC] = zero;
-    request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(data + 0xE4, p, 0x2B, 0);
-
-    data = self->data;
-    const void* p2 = (void*)(base + 0x2C);
-    clear__Q27utility8AutoFileFv(data + 0x48);
-    *(int*)(data + 0x34) = zero;
-    data[0x60] = zero;
-    request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(data + 0x48, p2, 0x2B, 0);
-
-    data = self->data;
-    const void* p3 = (void*)(base + 0x50);
-    clear__Q27utility8AutoFileFv(data + 0x7C);
-    *(int*)(data + 0x68) = zero;
-    data[0x94] = zero;
-    request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(data + 0x7C, p3, 0x2B, 0);
-
-    request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(self->data + 0x1CB0, (void*)(base + 0x70), 0x2B, 0);
-    request__Q27utility8AutoFileFPCcQ25Heaps8HeapTypei(self->data + 0x1CC8, (void*)(base + 0x8C), 0x2B, 0);
-    loadMenuSound__6muMenuFv();
+void muCollectionViewer::initProc() {
+    ((utility::AutoResFile*)m_work->m_unk0D0)->request("/menu/cmnwindow/wifi_notice_wnd.brres", Heaps::MenuResource, 0);
+    ((utility::AutoResFile*)m_work->m_unk034)->request("/menu/collection/collect_xchg.brres", Heaps::MenuResource, 0);
+    ((utility::AutoResFile*)m_work->m_unk068)->request("menu/common/name_entry.brres", Heaps::MenuResource, 0);
+    ((utility::AutoFile*)&m_work->m_msgFile[2])->request("menu/msg/wifi_common.msbin", Heaps::MenuResource, 0);
+    ((utility::AutoFile*)&m_work->m_msgFile[3])->request("/menu/msg/collect_xchg_cntrb.msbin", Heaps::MenuResource, 0);
+    muMenu::loadMenuSound();
 }
-}
+
 
 // TODO: clean up, give variables real names
 namespace jj_1228 {
@@ -558,6 +513,88 @@ struct Viewer {
 extern "C" bool fn_6_1228(Viewer* object) {
     return object->query() != 0;
 }
+}
+
+// The name of the file with the models of a menu ("Men" and the name of the menu).
+// HYPOTHESIS: a string of up to 0x20 characters that is copied by value when appended (as IfFigurePath).
+struct Unk1260Str {
+    char m_str[0x21];
+
+    Unk1260Str() { }
+    Unk1260Str(const char* str) {
+        m_str[0] = 0;
+        strcat(m_str, str);
+    }
+    Unk1260Str operator+(const char* str) const {
+        Unk1260Str result = *this;
+        strcat(result.m_str, str);
+        return result;
+    }
+};
+
+// A model for changePicAnim: it is made for the objects m_first to m_last of Work::m_objs.
+struct Unk1260Entry {
+    char m_name[0x41];
+    u8 m_first;
+    u8 m_last;
+    u8 m_priority;
+};
+
+void muCollectionViewer::createObjResFile(const char* name) {
+    Unk1260Str file;
+    {
+        Unk1260Str base("Men");
+        file = base + name;
+    }
+    muCollectionName prefix(file.m_str);
+    Unk1260Entry entries[13] = {
+        {"", 0, 0, 0x10},
+        {"", 1, 1, 0x11},
+        {"", 2, 2, 0x18},
+        {"", 3, 3, 0x16},
+        {"", 4, 4, 0x16},
+        {"", 5, 5, 0x15},
+        {"", 6, 6, 0x15},
+        {"", 7, 7, 0x15},
+        {"", 8, 8, 0x15},
+        {"", 9, 12, 0x17},
+        {"", 12, 19, 0x12},
+        {"", 20, 22, 0x12},
+        {"", 23, 23, 0x14},
+    };
+    *(muCollectionName*)entries[0].m_name = prefix + "Bg_TopN";
+    *(muCollectionName*)entries[1].m_name = prefix + "Panel_TopN";
+    *(muCollectionName*)entries[2].m_name = prefix + "Erase_TopN";
+    *(muCollectionName*)entries[3].m_name = prefix + "Sdw_TopN";
+    *(muCollectionName*)entries[4].m_name = prefix + "Wii_TopN";
+    *(muCollectionName*)entries[5].m_name = prefix + "Notice_TopN";
+    *(muCollectionName*)entries[6].m_name = prefix + "Notice_TopN";
+    *(muCollectionName*)entries[7].m_name = prefix + "Notice_TopN";
+    *(muCollectionName*)entries[8].m_name = prefix + "Notice_TopN";
+    *(muCollectionName*)entries[9].m_name = prefix + "Notice_TopN";
+    *(muCollectionName*)entries[10].m_name = prefix + "Photo0_TopN";
+    *(muCollectionName*)entries[11].m_name = prefix + "Photo1_TopN";
+    *(muCollectionName*)entries[12].m_name = prefix + "Cursor_TopN";
+    Unk1260Entry wait = {"", 22, 22, 0x19};
+    wait.m_name[0] = 0;
+    strcat(wait.m_name, "InfCmnWait_TopN");
+    // the index in m_unk184, the object and the number of children
+    u8 expand[4][3] = {{0, 1, 30}, {1, 3, 2}, {3, 4, 3}, {2, 3, 1}};
+    changePicAnim(entries[0].m_name, 13, m_work);
+    changePicAnim(wait.m_name, 1, (Work*)&m_work->m_unk09C);
+    int i;
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
+    const u8* p;
+    for (i = 0, p = expand[0]; i < 4; i++, p += 3) {
+        m_work->m_unk184[p[0]] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, p[2], m_work->m_objs[p[1]]->m_sceneModel);
+    }
+    m_work->m_unk1C04[0].m_object = m_work->m_objs[5];
+    m_work->m_unk1C04[1].m_object = m_work->m_objs[6];
+    m_work->m_unk1C04[2].m_object = m_work->m_objs[9];
+    m_work->m_unk1C04[3].m_object = m_work->m_objs[10];
+    m_work->m_unk1C04[4].m_object = m_work->m_objs[11];
+    m_work->m_unk1C04[5].m_object = m_work->m_objs[7];
+    m_work->m_unk1C04[6].m_object = m_work->m_objs[8];
 }
 
 // TODO: clean up, give variables real names
@@ -697,7 +734,6 @@ struct Menu {
 };
 
 extern "C" {
-extern char lbl_6_data_130[];
 extern const float lbl_6_rodata_1C4;
 
 void* create__8MuObjectFPQ34nw4r3g3d7ResFilePCciPQ34nw4r3g3d7ResFileQ25Heaps8HeapType(
@@ -727,7 +763,7 @@ extern "C" void changePicAnim__18muCollectionViewerFv(Menu* self, Entry* entries
                 resourceFile, entry->name, entry->argument, 0, 42);
             self->list->objects[entry->first + j] = object;
             strcpy(animationName, entry->name);
-            strcat(animationName, lbl_6_data_130);
+            strcat(animationName, "__0");
             changeAnimN__8MuObjectFPCc(object, animationName);
             if (object->animation)
                 setUpdateRate__16gfModelAnimationFf(
@@ -761,6 +797,35 @@ extern "C" void getNumPanel__14muSnapShotTaskFi(u8* self, u8* data, int count) {
         cur += 3;
     }
 }
+}
+
+static inline const char* getResMdlName(MuObject* object) {
+    const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
+    if (data.m_toName != 0) {
+        return (const char*)&data + data.m_toName;
+    }
+    return NULL;
+}
+
+static inline void unk_1D58_1(MuObject* object) {
+    object->changeNodeAnimN(getResMdlName(object));
+    object->changeTexSrtAnimN(getResMdlName(object));
+}
+
+static inline void unk_1D58_0(MuObject* object) {
+    object->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+    unk_1D58_1(object);
+}
+
+void muCollectionViewer::unk_1D58() {
+    m_work->m_objs[3]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+    m_work->m_objs[4]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+    for (int i = 12; i < 19; i++) {
+        m_work->m_objs[i]->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+    }
+    unk_1D58_0(m_work->m_objs[22]);
+    m_work->m_objs[23]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+    m_work->m_objs[20]->setFrameNode(1.0f);
 }
 
 // TODO: clean up, give variables real names
@@ -825,6 +890,61 @@ extern "C" void fn_6_1ECC(ViewerObj* self, u32 flags) {
     self->data->msg->attachScnMdlSimple(0x10, self->data->c->mdl, 0, 0.0625f);
     self->data->msg->setFontColor(0x10, 0, 0, 0, 0xFF);
 }
+}
+
+static inline void unk_21BC_0(nw4r::g3d::ScnMdlExpand* panel, MuObject* object) {
+    panel->PushBack(object->m_sceneModel, "pos03");
+    object->setFrameVisible(5.0f);
+}
+
+void muCollectionViewer::dispPreview(int index, int media) {
+    int j;
+    int first;
+    int pic;
+    nw4r::g3d::ScnMdlExpand* panel = m_work->m_unk184[0];
+    for (int i = 0; i < 7; i++) {
+        panel->Remove(m_work->m_objs[i + 12]->m_sceneModel);
+        m_work->m_msg->printf(i + 3, "");
+    }
+    panel->Remove(m_work->m_objs[20]->m_sceneModel);
+    panel->Remove(m_work->m_objs[21]->m_sceneModel);
+    u32 numPanel = getNumPanel(media);
+    m_work->m_msg->printf(1, "%d", getNumPic(media));
+    if (m_work->m_preChecked) {
+        m_work->m_msg->printf(0xB, "%d", getNumPic(media == 0));
+    } else {
+        m_work->m_msg->printf(0xB, "");
+    }
+    unk_323C(m_work->m_curMedia);
+    if (numPanel == 0) {
+        unk_21BC_0(panel, m_work->m_objs[12]);
+        m_work->m_msg->printf(0, "");
+        m_work->m_msg->printf(2, "");
+        erasePreviewCore();
+    } else {
+        // the panels in front of the first picture stay empty
+        pic = index - 3;
+        if (pic < 0) {
+            first = -pic;
+            pic = 0;
+        } else {
+            first = 0;
+        }
+        char name[16];
+        for (j = first; j < 7 && (u32)pic < numPanel; j++, pic++) {
+            sprintf(name, "pos%02d", j);
+            panel->PushBack(m_work->m_objs[j + 12]->m_sceneModel, name);
+        }
+        if (first > 0 && numPanel >= 2) {
+            sprintf(name, "pos%02d", first - 1);
+            panel->PushBack(m_work->m_objs[21]->m_sceneModel, name);
+        }
+        if (j < 7 && numPanel >= 2) {
+            sprintf(name, "pos%02d", j);
+            panel->PushBack(m_work->m_objs[20]->m_sceneModel, name);
+        }
+        unk_2528(index, media);
+    }
 }
 
 // TODO: clean up, give variables real names
@@ -1131,31 +1251,90 @@ extern "C" void fn_6_3784(Viewer* self, int index, int flag) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_3B1C {
-struct Vt {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual float s9();
-};
-
-struct C { char pad[0xc]; Vt* vt; };
-struct B { char pad[0x14]; C* c; };
-struct A { char pad[0x108]; B* b; };
-struct Root { char pad[0x1ac]; A* a; };
-
-extern const float lbl_6_rodata_1C4;
-
-extern "C" bool fn_6_3B1C(Root* r) {
-    return r->a->b->c->vt->s9() != lbl_6_rodata_1C4;
+void muCollectionViewer::unk_3B70() {
+    switch (m_work->m_panelState) {
+    case 0:
+        if (!unk_3B1C()) {
+            setPanelStateCore(1, 1);
+        }
+        break;
+    case 3:
+        if (!unk_3B1C()) {
+            dispPreview(unk_1B40(), m_work->m_curMedia);
+            setPanelStateCore(1, 1);
+        }
+        break;
+    case 4:
+    case 5:
+        if (!unk_3B1C()) {
+            dispPreview(unk_1B40(), m_work->m_curMedia);
+            setPanelStateCore(1, m_work->m_state == 0);
+        }
+        break;
+    case 2:
+        if (!unk_3B1C()) {
+            unk_38F8(m_work->m_curMedia);
+            setPanelStateCore(3, 1);
+            m_work->m_msg->printf(0, "");
+            m_work->m_msg->printf(2, "");
+            erasePreviewCore();
+        }
+        break;
+    case 1:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+        break;
+    }
+    m_work->m_unk1C04[0].unk_update();
+    m_work->m_unk1C04[1].unk_update();
+    m_work->m_unk1C04[2].unk_update();
+    m_work->m_unk1C04[3].unk_update();
+    m_work->m_unk1C04[4].unk_update();
+    m_work->m_unk1C04[5].unk_update();
+    m_work->m_unk1C04[6].unk_update();
 }
+
+
+void muCollectionViewer::unk_31D8(int left, int right) {
+    int flags = 0;
+    if (left) {
+        flags |= 1;
+    }
+    if (right) {
+        flags |= 2;
+    }
+    m_work->m_objs[23]->setFrameTex((float)flags);
+}
+
+void muCollectionViewer::unk_38F8(int flag) {
+    float frame;
+    if (flag == 0) {
+        frame = 1.0f;
+    } else {
+        frame = 0.0f;
+    }
+    if (m_work->m_flag1C74 == 0) {
+        frame += 2.0f;
+    }
+    m_work->m_objs[1]->setFrameVisible(frame);
+}
+
+void muCollectionViewer::openWaitWnd() {
+    MuObject* obj = m_work->m_objs[22];
+    ((nw4r::g3d::ScnMdlExpand*)m_work->m_objs[35])->PushBack(obj->m_sceneModel, (u32)0);
+    obj->setFrameNode(0.0f);
+    obj->setFrameTexSrt(0.0f);
+    Vec3f trans(0.0f, 7.0f, 0.0f);
+    obj->setTrans(&trans);
+}
+
+void muCollectionViewer::dispMediaMenuSelect(int selected) {
+    float frame = (float)selected;
+    m_work->m_objs[3]->setFrameNode(frame);
+    m_work->m_objs[4]->setFrameNode(frame);
 }
 
 // TODO: clean up, give variables real names
@@ -1198,6 +1377,193 @@ extern "C" void fn_6_49E4(Out* out, In* in) {
     out->e = in->e;
 }
 }
+
+inline muRecorder::Data::~Data() { reset(0); }
+
+// One medium as the viewer keeps it (Work::m_hasCard and Work::m_media): a copy of the drive of the collection.
+struct Unk1A4 {
+    bool m_unk00;               // FileInfo::unk0
+    u32 m_unk04;                // FileInfo::m_count
+    muRecorder::Data m_unk08;   // a copy of FileInfo::m_names
+    int m_unk0C;                // FileInfo::m_state
+
+    bool operator==(const muCollection::FileInfo& other) const {
+        return m_unk00 == other.unk0 && m_unk04 == other.m_count && m_unk0C == other.m_state;
+    }
+    Unk1A4& operator=(const muCollection::FileInfo& other) {
+        m_unk00 = other.unk0;
+        m_unk04 = other.m_count;
+        m_unk08.reset(other.copyFileName(Heaps::MenuResource));
+        m_unk0C = other.m_state;
+        return *this;
+    }
+};
+
+// Work::m_unk1C8: the summaries that were read, by the name of their file (a hash table; the map calls it
+// utility::HashMap). HYPOTHESIS: the names are placeholders.
+struct Unk1C8Base {
+    muCollection::Summary::Decoded m_decoded;       // 0x00
+    std::auto_ptr<gfCollSummaryCommon> m_info;      // 0x0C
+    void* m_jpegInfo;                               // 0x10
+};
+
+struct Unk1C8Value : Unk1C8Base {
+    bool m_unk14;                                   // 0x14
+};
+
+struct Unk1C8 {
+    struct Name : muCollectionFileName {
+        void clear() {
+            m_name[0] = 0;
+            strcat(m_name, "");
+        }
+    };
+    struct Entry {
+        Name m_name;                                // 0x00
+        u32 m_hash;                                 // 0x44 (61: the entry is not used)
+        u8 m_value[sizeof(Unk1C8Value) + 8];        // 0x48 the value is at the next multiple of 8
+
+        Unk1C8Value* value() { return (Unk1C8Value*)(((u32)m_value + 7) & ~7); }
+        void erase() {
+            m_name.clear();
+            value()->~Unk1C8Value();
+            m_hash = 61;
+        }
+    };
+
+    Entry m_entries[62];                            // 0x0000
+    u32 m_num;                                      // 0x1930
+};
+
+// The empty string is an argument: the compiler keeps its address in a register for the loop.
+static inline bool unk_4A8C_1(const char* a, const char* b) {
+    return strcmp(a, b) != 0;
+}
+
+static inline void unk_4A8C_2(Unk1C8* map) {
+    for (u32 i = 0; i < 62; i++) {
+        Unk1C8::Entry* entry = &map->m_entries[i];
+        if (unk_4A8C_1(entry->m_name.m_name, "")) {
+            entry->erase();
+        }
+    }
+    map->m_num = 0;
+}
+
+static inline void unk_4A8C_0(nw4r::g3d::ScnGroup* group) {
+    while (!group->Empty()) {
+        group->PopBack();
+    }
+}
+
+void muCollectionViewer::update() {
+    bool inserted = gfFileIO::checkSDInserted();
+    if (m_work->m_unk1CEC != inserted) {
+        m_work->m_cancelErase = true;
+        m_work->m_unk1CEC = inserted;
+    }
+    static s64 last = OS_TICKS_TO_MSEC(OSGetTime());
+    s64 now = OS_TICKS_TO_MSEC(OSGetTime());
+    if (now - last > 500) {
+        m_work->m_cancelErase = true;
+    }
+    last = now;
+    if (m_work->m_panelState != 0) {
+        muCollection::FileInfo* drives = ((muCollection*)m_work->m_collection)->m_drives;
+        if (!(((Unk1A4*)&m_work->m_hasCard)[0] == drives[0]) || !(((Unk1A4*)&m_work->m_hasCard)[1] == drives[1])) {
+            if (!drives[unk_1A0()].unk0) {
+                unk_4A8C_2((Unk1C8*)m_work->m_unk1C8);
+            }
+            bool isNew = false;
+            int other = m_work->m_curMedia == 0;
+            if (!((Unk1A4*)&m_work->m_hasCard)[other].m_unk00 && ((muCollection*)m_work->m_collection)->m_drives[other].unk0) {
+                isNew = true;
+            }
+            const muCollection::FileInfo* console = &((muCollection*)m_work->m_collection)->m_drives[0];
+            ((Unk1A4*)&m_work->m_hasCard)[0] = *console;
+            const muCollection::FileInfo* card = &((muCollection*)m_work->m_collection)->m_drives[1];
+            ((Unk1A4*)&m_work->m_hasCard)[1] = *card;
+            if (getNumPanel(m_work->m_curMedia) != 0) {
+                int max = getNumPanel(m_work->m_curMedia) - 1;
+                m_work->m_numFiles = m_work->m_numFiles < max ? m_work->m_numFiles : max;
+            } else {
+                m_work->m_numFiles = 0;
+            }
+            unk_4A8C_0(m_work->m_unk184[0]);
+            unk_38F8(m_work->m_curMedia);
+            dispPreview(m_work->m_numFiles, m_work->m_curMedia);
+            if (isNew) {
+                m_work->m_msg->printf(0xB, "");
+            }
+            m_work->m_cancelErase = true;
+        }
+    }
+    fn_800B9984((muMenuController*)m_work->m_unk1B44);
+    m_input = utility::getMenuKey(&m_controller);
+    switch (m_work->m_exitRequest) {
+    case 0:
+        controlProc();
+        break;
+    case 1:
+        controlExit();
+        break;
+    case 2:
+        controlPreCheck();
+        break;
+    case 6:
+        controlScan();
+        break;
+    case 5:
+        controlScanStart(m_work->m_curMedia == 0, m_work->m_extraPanel == 0, 1);
+        break;
+    case 3:
+        controlScanStart(unk_1A0(), 1, 0);
+        break;
+    case 4:
+        controlScanAllStart(0);
+        break;
+    }
+    unk_3B70();
+    getSummary();
+}
+
+static inline void unk_5018_0(muCollectionViewer* self, MuObject* object) {
+    self->addObjCore(object->m_sceneModel);
+    object->setFrameNode(0.0f);
+    object->setFrameTexSrt(0.0f);
+    Vec3f trans(0.0f, 0.0f, 0.0f);
+    object->setTrans(&trans);
+}
+
+void muCollectionViewer::controlPreCheck() {
+    if (m_work->m_waitCount < 0x30) {
+        m_work->m_waitCount++;
+        if (m_work->m_waitCount == 0x30) {
+            unk_5018_0(this, m_work->m_objs[22]);
+        }
+    }
+    if (((muCollection*)m_work->m_collection)->m_busy == 0) {
+        m_work->m_preChecked = true;
+        if (!m_work->m_hasCard) {
+            m_work->m_curMedia = 1;
+        } else if (getNumPic(0) == 0 && getNumPic(1) != 0) {
+            m_work->m_curMedia = 1;
+        }
+        onPreCheckFinished();
+        unk_3134();
+        setPanelStateCore(0, 1);
+        m_work->m_msg->printf(0, "");
+        m_work->m_msg->printf(2, "");
+        erasePreviewCore();
+        unk_38F8(m_work->m_curMedia);
+        dispPreview(unk_1B40(), m_work->m_curMedia);
+        int cur = unk_1B40();
+        unk_3194(cur, getNumPanel(m_work->m_curMedia));
+        m_work->m_exitRequest = 0;
+        removeObjCore(m_work->m_objs[22]->m_sceneModel);
+    }
+}
+
 
 // TODO: clean up, give variables real names
 namespace jj_535C {

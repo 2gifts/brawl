@@ -12,6 +12,8 @@
 #include <string.h>
 #include <types.h>
 
+namespace nw4r { namespace g3d { class ScnMdlExpand; } }
+
 class muNoticeWndTask;
 
 // The scenes that show the collection viewers (module sora_scene; only what the menus need is declared).
@@ -53,6 +55,11 @@ struct muCollectionName {
     }
     void addNumber(int number) { sprintf(m_str + strlen(m_str), "%d", number); }
     void addSeparator() { strcat(m_str, "__"); }
+    muCollectionName operator+(const char* str) const {
+        muCollectionName result = *this;
+        strcat(result.m_str, str);
+        return result;
+    }
 };
 
 // The name of a file of the collection, as the collection hands it out.
@@ -89,19 +96,53 @@ public:
         PanelMotionTable(const char* nameLeft, const char* nameRight);
     };
 
+    // A mark on a panel: it is attached to the panel while it is on, and for some frames after that.
+    // HYPOTHESIS: the names are placeholders (0x1C04 is the offset in Work).
+    struct Unk1C04 {
+        u8 m_on : 1;                                // 0x0
+        s32 m_count : 16;                           // the frames that are left
+        MuObject* m_object;                         // 0x4
+        MuMsg* m_msg;                               // 0x8 the text to clear when the frames are over
+        u32 m_msgIndex;                             // 0xC
+
+        void unk_update() {
+            if (m_count > 0) {
+                m_count--;
+                if (m_count <= 0 && m_msg != 0) {
+                    m_count = 0;
+                    m_object->setFrameVisible(0.0f);
+                    m_msg->printf(m_msgIndex, "");
+                    m_msg = 0;
+                    if (!m_on) {
+                        m_object->m_sceneModel->DetachFromParent();
+                    }
+                }
+            }
+        }
+    };
+
     class Work {
     public:
         int m_unk000;
         u8 m_unk004[0x10];
         MsgFile m_brres;            // 0x014 the models (a loader of the menu: it is reset, then asked to read a file)
         u8 m_brresFlag;             // 0x02C
-        u8 m_unk02D[0x9C - 0x2D];
+        u8 m_unk02D[0x34 - 0x2D];
+        u8 m_unk034[0x34];          // 0x034 an utility::AutoResFile: collect_xchg.brres
+        u8 m_unk068[0x34];          // 0x068 an utility::AutoResFile: name_entry.brres
         int m_unk09C;
         u8 m_unk0A0[0x10];
         MsgFile m_wait;             // 0x0B0 the wait window
         u8 m_waitFlag;              // 0x0C8
-        u8 m_unk0C9[0x104 - 0xC9];
-        MuObject* m_objs[39];       // 0x104 the models of the menu
+        u8 m_unk0C9[0xD0 - 0xC9];
+        u8 m_unk0D0[0x34];          // 0x0D0 an utility::AutoResFile: wifi_notice_wnd.brres
+        union {
+            MuObject* m_objs[39];   // 0x104 the models of the menu
+            struct {
+                MuObject* m_unk104[32];
+                nw4r::g3d::ScnMdlExpand* m_unk184[7]; // 0x184 the models that others are attached to
+            };
+        };
         int m_curMedia;             // 0x1A0
         u8 m_hasCard;               // 0x1A4 HYPOTHESIS: the SD card has files (else the menu starts on it)
         u8 m_unk1A5[3];
@@ -117,16 +158,17 @@ public:
         u8 m_preChecked;            // 0x1BF8 HYPOTHESIS: the first scan of the media is done
         u8 m_unk1BF9[3];
         int m_state;                // 0x1BFC
-        u8 m_unk1C00[0x1C74 - 0x1C00];
+        int m_unk1C00;              // 0x1C00
+        Unk1C04 m_unk1C04[7];       // 0x1C04
         u8 m_flag1C74;              // 0x1C74
         u8 m_eraseSelect;           // 0x1C75 HYPOTHESIS: the answer that the erase confirm window shows (1: yes)
         u8 m_unk1C76[0x1C7C - 0x1C76];
         MuMsg* m_msg;               // 0x1C7C the texts
-        MsgFile m_msgFile[3];       // 0x1C80
-        u8 m_unk1CC8[0x1CE0 - 0x1CC8];
+        MsgFile m_msgFile[4];       // 0x1C80
         int m_waitCount;            // 0x1CE0 frames the report of the erase is shown
         void* m_collection;         // 0x1CE4
-        u8 m_unk1CE8[0x1CED - 0x1CE8];
+        u8 m_unk1CE8[0x1CEC - 0x1CE8];
+        bool m_unk1CEC;             // 0x1CEC gfFileIO::checkSDInserted of the last frame
         u8 m_cancelErase;           // 0x1CED HYPOTHESIS: the erase confirm window is closed as if cancelled
         u8 m_extraPanel;            // 0x1CEE
         u8 m_unk1CEF[0x1CF0 - 0x1CEF];
@@ -183,7 +225,7 @@ public:
     virtual void unk_3784();
     virtual void unk_38F8(int flag);
     virtual void dispPreview(int index, int media);                                     // 0x21BC
-    virtual void unk_2528();
+    virtual void unk_2528(int index, int media);
     virtual int dispThumbnail(MuObject* object, void* summary);
     virtual void dispPreviewCore(void* info);
     virtual void erasePreviewCore();
@@ -191,7 +233,7 @@ public:
     virtual void unk_31D8(int left, int right);
     virtual void* getScnRoot();
     virtual void setPanelStateCore(int state, int unk);
-    virtual void unk_3B1C();
+    virtual bool unk_3B1C();
     virtual void unk_3B70();
     virtual void cancelAndExit();
     virtual void controlProc();                                                         // 0x5418
@@ -247,6 +289,10 @@ public:
     virtual void controlSend();                                                         // 0x7730
     virtual void controlContribute();                                                   // 0x7C90
     virtual void getSummary();                                                          // 0x4148
+
+    int unk_1A0() const { return m_work->m_curMedia; }
+    int unk_1B40() const { return m_work->m_numFiles; }
+    void unk_323C(int media);
 };
 static_assert(sizeof(muCollectionViewer) == 0x1B0, "Class is wrong size!");
 static_assert(sizeof(muCollectionViewer::Work) == 0x1D08, "Class is wrong size!");
