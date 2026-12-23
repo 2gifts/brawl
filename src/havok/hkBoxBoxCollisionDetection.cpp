@@ -78,10 +78,10 @@ static inline int getAxisFromPlaneMask(int planeMask) {
 // The edges of a box vertex (bits 0x80/0x40/0x20 of the feature id give the signs) that do not lie in the face
 // orthogonal to axis.
 static inline void addVertexEdges(int& edgeMask, int featureId, int axis) {
-    int bits = featureId >> 4;
-    int x = !(bits & 8);
-    int y = !(bits & 4);
-    int z = !(bits & 2);
+    featureId >>= 4;
+    int x = !(featureId & 8);
+    int y = !(featureId & 4);
+    int z = !(featureId & 2);
     if (axis != 0) {
         addEdge(edgeMask, y + z * 2);
     }
@@ -96,10 +96,10 @@ static inline void addVertexEdges(int& edgeMask, int featureId, int axis) {
 // The edge feature id: direction in the low nibble, the signs of the other two axes in 0x80/0x40/0x20.
 static inline void addEdgeFeature(int& edgeMask, int featureId) {
     int dir = featureId & 0xf;
-    int bits = featureId >> 4;
-    int x = !(bits & 8);
-    int y = !(bits & 4);
-    int z = !(bits & 2);
+    featureId >>= 4;
+    int x = !(featureId & 8);
+    int y = !(featureId & 4);
+    int z = !(featureId & 2);
     if (dir == 0) {
         addEdge(edgeMask, y + z * 2);
     } else if (dir == 1) {
@@ -263,15 +263,13 @@ void hkBoxBoxCollisionDetection::addAdditionalEdgeHelper(hkBoxBoxManifold& manif
 
 void hkBoxBoxCollisionDetection::tryToAddPointOnEdge(hkBoxBoxManifold& manifold, int edgeA, int edgeB, int nextA,
                                                      int nextB, const hkVector4& normalA, const hkVector4& normalB,
-                                                     hkReal minDist) {
-    // TODO: clean up (aligned dummy disables copy propagation to match codegen)
-    int dummy __attribute__((aligned(16))) = 0;
+                                                     hkSimdReal minDist) {
+    hkFeatureContactPoint fcp;
     hkVector4 dirB;
     hkVector4 dirA;
     dirA = normalA;
-    dirA(edgeA) = 1.0f;
     dirB = normalB;
-    hkFeatureContactPoint fcp;
+    dirA(edgeA) = 1.0f;
     dirB(edgeB) = 1.0f;
     int maskA = dirA.compareLessThanZero4() & 0xe;
     int maskB = dirB.compareLessThanZero4() & 0xe;
@@ -323,12 +321,12 @@ hkBool hkBoxBoxCollisionDetection::isValidEdgeEdge(hkFeaturePointCache& cache) {
     int featureA = cache.m_featureIndex;
     int dirB = featureB & 0xf;
     int dirA = featureA & 0xf;
-    const hkVector4& signsA = getVertexSigns(featureA);
     const hkVector4& signsB = getVertexSigns(featureB);
+    const hkVector4& signsA = getVertexSigns(featureA);
 
     vertexA.setMul4(signsA, m_radiusA);
     vertexB.setMul4(signsB, m_radiusB);
-    edgeB.setMul4(2.0f * m_radiusB(dirB), m_aTb.getColumn(dirB));
+    edgeB.setMul4(2.0f * m_radiusB(dirB), m_aTb.getRotation().getColumn(dirB));
     vertexB._setTransformedPos(m_aTb, vertexB);
     diff.setSub4(vertexB, vertexA);
 
@@ -374,9 +372,9 @@ hkBool hkBoxBoxCollisionDetection::isValidEdgeEdge(hkFeaturePointCache& cache) {
 }
 
 hkBool hkBoxBoxCollisionDetection::calculateClosestPoint(hkContactPoint& contact) {
+    hkBool found = false;
     hkBoxBoxManifold manifold;
     hkFeatureContactPoint fcp;
-    hkBool found = false;
     initWorkVariables();
     if (!checkIntersection(m_tolerance4)) {
         hkFeaturePointCache cache;
@@ -384,25 +382,35 @@ hkBool hkBoxBoxCollisionDetection::calculateClosestPoint(hkContactPoint& contact
             found = true;
             hkProcessCdPoint point;
             if (cache.m_featureIndex <= 2) {
+                point.m_contactPointId = fcp.m_contactPointId;
+                const hkTransform& wTa = m_wTa;
                 point.m_contact.m_position._setTransformedPos(m_wTb, cache.unk10);
-                point.m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTa.getColumn(fcp.m_featureIdA));
-                point.m_contact.m_normal.w = cache.m_distance;
-                point.m_contactPointId = fcp.m_contactPointId;
+                hkReal dist = cache.m_distance;
+                point.m_contact.m_normal.setMul4(-cache.m_normalScale, wTa.getColumn(fcp.m_featureIdA));
+                point.m_contact.m_normal.w = dist;
             } else if (cache.m_featureIndex <= 6) {
+                point.m_contactPointId = fcp.m_contactPointId;
                 point.m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
+                hkReal dist = cache.m_distance;
                 point.m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTb.getColumn(fcp.m_featureIdA - 4));
-                point.m_contact.m_normal.w = cache.m_distance;
-                point.m_contactPointId = fcp.m_contactPointId;
+                point.m_contact.m_normal.w = dist;
             } else {
-                point.m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
-                point.m_contact.m_normal._setRotatedDir(m_wTa.getRotation(), cache.m_normal);
-                point.m_contact.m_normal.w = cache.m_distance;
                 point.m_contactPointId = fcp.m_contactPointId;
+                point.m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
+                // Read through a pointer reference so that m_wTa is loaded a second time, as the target does.
+                const hkTransform* const& wTa = &m_wTa;
+                point.m_contact.m_normal._setRotatedDir(wTa->getRotation(), cache.m_normal);
+                point.m_contact.m_normal.w = cache.m_distance;
             }
             if (fcp.m_featureIdA > 2) {
-                point.m_contact.m_position.addMul4(-point.m_contact.m_normal.w, point.m_contact.m_normal);
+                const hkVector4& normal = point.m_contact.m_normal;
+                hkReal dist = normal.w;
+                point.m_contact.m_position.addMul4(-dist, normal);
             }
-            contact = point.m_contact;
+            const hkVector4& normal = point.m_contact.m_normal;
+            contact.m_normal = normal;
+            contact.m_position = point.m_contact.m_position;
+            contact.m_normal.w = normal.w;
         }
     }
     return found;
@@ -447,7 +455,8 @@ void hkBoxBoxCollisionDetection::checkManifoldNormalConsistency(hkBoxBoxManifold
         hkProcessCdPoint& point = m_result->m_contactPoints[pointIndex];
         hkSimdReal dot = point.m_contact.m_normal.dot3(normal);
         if (dot < minDot) {
-            point = m_result->m_firstFreeContactPoint[-1];
+            hkProcessCdPoint* last = m_result->m_firstFreeContactPoint;
+            point = last[-1];
             if (manifold.m_points[i].unk0 <= 6) {
                 manifold.unk20--;
             }
@@ -619,11 +628,11 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceA(hkFeaturePointCache& c
     hkVector4 absA;
     hkReal sign = 1.0f;
     *(int*)&sign |= (featureB & 8) << 28;
+    cache.unk10.setMul4(m_radiusB, getVertexSigns(featureB));
     cache.m_featureIndex = featureA;
-    cache.unk10.setMul4(getVertexSigns(featureB), m_radiusB);
+    cache.m_normalScale = sign;
     cache.unk0._setTransformedPos(m_aTb, cache.unk10);
     absA.setAbs4(cache.unk0);
-    cache.m_normalScale = sign;
     if ((absA.compareLessThan4(m_radiusPlusTolA) & 0xe) == 0xe) {
         cache.m_distance = sign * cache.unk0(featureA) - m_radiusA(featureA);
         return true;
@@ -636,11 +645,11 @@ inline hkBool hkBoxBoxCollisionDetection::checkPointFaceB(hkFeaturePointCache& c
     hkVector4 absB;
     hkReal sign = 1.0f;
     *(int*)&sign |= (featureB & 8) << 28;
-    cache.unk0.setMul4(getVertexSigns(featureB), m_radiusA);
-    cache.unk10._setTransformedInversePos(m_aTb, cache.unk0);
-    absB.setAbs4(cache.unk10);
+    cache.unk0.setMul4(m_radiusA, getVertexSigns(featureB));
     cache.m_featureIndex = featureA;
     cache.m_normalScale = sign;
+    cache.unk10._setTransformedInversePos(m_aTb, cache.unk0);
+    absB.setAbs4(cache.unk10);
     if ((absB.compareLessThan4(m_radiusPlusTolB) & 0xe) == 0xe) {
         int axis = featureA - 4;
         cache.m_distance = -sign * cache.unk10(axis) - m_radiusB(axis);
@@ -662,7 +671,7 @@ void hkBoxBoxCollisionDetection::refreshManifold(hkBoxBoxManifold& manifold) {
                 hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
                 int axis = point.unk0;
                 cp->m_contactPointId = point.unk2;
-                hkBoxBox_transformPos(cp->m_contact.m_position, m_wTb, cache.unk10);
+                cp->m_contact.m_position._setTransformedPos(m_wTb, cache.unk10);
                 cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTa.getColumn(axis));
                 cp->m_contact.m_normal.w = cache.m_distance;
                 continue;
@@ -674,7 +683,7 @@ void hkBoxBoxCollisionDetection::refreshManifold(hkBoxBoxManifold& manifold) {
                 hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
                 int axis = point.unk0 - 4;
                 cp->m_contactPointId = point.unk2;
-                hkBoxBox_transformPos(cp->m_contact.m_position, m_wTa, cache.unk0);
+                cp->m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
                 cp->m_contact.m_normal.setMul4(-cache.m_normalScale, m_wTb.getColumn(axis));
                 cp->m_contact.m_normal.w = cache.m_distance;
                 continue;
@@ -687,7 +696,7 @@ void hkBoxBoxCollisionDetection::refreshManifold(hkBoxBoxManifold& manifold) {
                 i++;
                 hkProcessCdPoint* cp = m_result->m_firstFreeContactPoint++;
                 cp->m_contactPointId = point.unk2;
-                hkBoxBox_transformPos(cp->m_contact.m_position, m_wTa, cache.unk0);
+                cp->m_contact.m_position._setTransformedPos(m_wTa, cache.unk0);
                 cp->m_contact.m_normal._setRotatedDir(m_wTa.getRotation(), cache.m_normal);
                 cp->m_contact.m_normal.w = cache.m_distance;
                 continue;
@@ -925,15 +934,15 @@ static const u16 s_faceVertexFlips[8] = {0xa0, 0xc0, 0x60, 0x80, 0x40, 0x20, 0x0
 
 void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold& manifold, hkFeatureContactPoint fcp, u16 planeMask,
                                                     hkReal minDist) {
-    // TODO: clean up (aligned dummy disables copy propagation to match codegen)
-    int dummy __attribute__((aligned(16))) = 0;
     for (int i = 0; i < 7; i++) {
         u16 flip = s_faceVertexFlips[i];
         if (flip & planeMask) {
             continue;
         }
         hkFeatureContactPoint point = fcp;
-        point.m_featureIdB = (u16)(flip ^ fcp.m_featureIdB) | (fcp.m_featureIdB & 0xff0f);
+        u16 b = fcp.m_featureIdB;
+        b = flip ^ b;
+        point.m_featureIdB = b | (fcp.m_featureIdB & 0xff0f);
         if (hasFeaturePair(manifold, point)) {
             continue;
         }
@@ -952,15 +961,15 @@ void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold& manifold, 
 
 void hkBoxBoxCollisionDetection::tryToAddPointFaceB(hkBoxBoxManifold& manifold, hkFeatureContactPoint fcp, u16 planeMask,
                                                     hkReal minDist) {
-    // TODO: clean up (aligned dummy disables copy propagation to match codegen)
-    int dummy __attribute__((aligned(16))) = 0;
     for (int i = 0; i < 7; i++) {
         u16 flip = s_faceVertexFlips[i];
         if (flip & planeMask) {
             continue;
         }
         hkFeatureContactPoint point = fcp;
-        point.m_featureIdB = (u16)(flip ^ fcp.m_featureIdB) | (fcp.m_featureIdB & 0xff0f);
+        u16 b = fcp.m_featureIdB;
+        b = flip ^ b;
+        point.m_featureIdB = b | (fcp.m_featureIdB & 0xff0f);
         if (hasFeaturePair(manifold, point)) {
             continue;
         }

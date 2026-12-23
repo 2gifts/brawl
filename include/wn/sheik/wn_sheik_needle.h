@@ -30,10 +30,12 @@ public:
 };
 static_assert(sizeof(wnSheikNeedleParamAccesser) == 0x38, "Sheik needle parameter accesser extent");
 
-#if defined(WN_WEAPON_BUILDER) && defined(WN_SHEIK_NEEDLE_UNIT) // the article unit (other units see the call-side view below)
+#if defined(WN_WEAPON_BUILDER) && (defined(WN_SHEIK_NEEDLE_UNIT) || defined(FT_SHEIK_FULL_ARTICLES)) // the article unit and the fighter unit (its destructor; other units see the call-side view below)
+#ifdef WN_SHEIK_NEEDLE_UNIT
 // BYTES: the sora_melee unit mode of the module accesser builder is shared with the Light Bow (wn/zelda/wn_zelda_lighting_bow.h).
 #define WN_ZELDA_LIGHTING_BOW_UNIT
 #include <wn/zelda/wn_zelda_lighting_bow.h>
+#endif
 #include <wn/wn_anim_cmd_full_property.h>
 #include <wn/wn_inside_event_all_units.h>
 #include <wn/wn_kinetic_energy_normal.h>
@@ -56,9 +58,12 @@ public:
     typedef wnStatusModuleBuildConfig<4, soGeneralWorkBuildConfig<2, 2, 1>, 4, soTransitionModuleBuildConfig<soTypeList<soIntToType<2>, soTypeListNullType> > >
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigFullProperty<1, 4, 0, 0, 2, 1, 5, 0, 0, 2, 1, 5, 0, 0, 2, 1, 5, 0, 0, 2> AnimCmdModuleSubBuildConfig;
+#ifdef WN_SHEIK_NEEDLE_UNIT
     typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
 
+#ifdef WN_SHEIK_NEEDLE_UNIT
 template <>
 class soModuleAccesserBuilder<wnSheikNeedleModuleAccesserBuildConfig> : public utUnCopyable {
 public:
@@ -69,6 +74,7 @@ public:
     ~soModuleAccesserBuilder();
     soModuleAccesser* getModuleAccesser();
 };
+#endif
 
 class wnSheikNeedle : public wnWeaponBuilder<wnSheikNeedleModuleAccesserBuildConfig> {
 public:

@@ -1,9 +1,12 @@
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
-#define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define SO_SLOW_GET_INSTANCE_OUT_OF_LINE
 #define FT_KINETIC_IMPL_DTOR_INLINE
+#define FT_POOL_ROOT_NONPOLYMORPHIC // the pool root has no vptr (see ft/builder/ft_builder_kinetic.h)
 #include <ft/builder/ft_dol_array_list.h>
+
+// This REL takes the whole 286-entry anim cmd vector (constructor and destructors) from sora_melee.
+FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 286);
 #include <ft/ft_class_info_impl.h>
 #include <ft/ft_owner.h>
 #include <ft/robot/ft_robot.h>
@@ -108,6 +111,8 @@ ftRobotArticleManageModuleBuilder::~ftRobotArticleManageModuleBuilder() { }
 #pragma dont_inline off
 
 soArticleMediator::~soArticleMediator() { }
+
+ftKineticEnergyController::~ftKineticEnergyController() { }
 
 // Every article is built from the data of the fighter kind; the data lookup is called in the argument list, after the
 // descriptor (as in ft_fox.cpp). The Beam holder is out of line (two Beam instances use it); the others are spliced into
@@ -446,7 +451,7 @@ void ftRobot::notifyEventChangeSituation(SituationKind kind, SituationKind prevK
     Fighter::notifyEventChangeSituation(kind, prevKind, acc);
 }
 
-bool ftRobot::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, int index) {
+bool ftRobot::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, s32 index) {
     bool result;
     s8 group = cmd->getGroup();
     if (!isObserv(group)) {
@@ -561,14 +566,12 @@ bool ftRobotArticleActivator<wnRobotFinalBeam>::activate(wnRobotFinalBeam* weapo
             acc->getControllerModule().setRumble(2, 0, false, 8);
         }
     }
-    const soModuleEnumeration* modules = acc->m_enumerationStart;
-    void* teamModule = modules->m_teamModule;
-    soResourceModule& resources = *modules->m_resourceModule;
-    s32 founderTaskId = acc->m_stageObject->m_taskId;
-    s32 count = soValueAccesser::getConstantInt(acc, 0x5DCB, 0);
-    s32 team = reinterpret_cast<ftRobotTeamModuleAbiView*>(teamModule)->getTeam()->getTeam();
-    u32 resourceId = resources.getResourceIdAccesser()->getEtcResId();
-    weapon->activate(founderTaskId, resourceId, team, &position, lr, count, selection);
+    soTeamModule& teamModule = acc->getTeamModule();
+    soResourceModule& resources = acc->getResourceModule();
+    s32 founderTaskId = acc->getStageObject().getTaskId();
+    weapon->activate(founderTaskId, resources.getResourceIdAccesser()->getEtcResId(),
+                     teamModule.getTeam()->getNo(),
+                     &position, lr, soValueAccesser::getConstantInt(acc, 0x5DCB, 0), selection);
     return true;
 }
 

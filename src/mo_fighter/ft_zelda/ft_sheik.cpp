@@ -1,8 +1,7 @@
 #define FT_SHEIK_FULL_ARTICLES
-#define FT_PIKACHU_WEAPON_MOTION_DTOR // the vanish tears its motion builder down out of line
 #define WN_ARTICLE_BUILDER_DTORS
 #define FT_STATUS_BUILDER_DTOR_NOINLINE
-#define FT_ANIMCMD_SUB_DTOR_NOINLINE
+#define SO_STATUS_SINGLETON_NULL_ARRAY // the fighter and its articles share the singleton null array (map names)
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
@@ -14,8 +13,12 @@
 #define FT_TEAM_TYPED_INTERFACE
 #include <ft/ft_event_unit_instance.h>
 #include <ft/builder/ft_dol_array_list.h>
+
+// BYTES: this command-pointer vector uses the shared sora_melee destructor.
+template <> soArrayVector<ftAnimCmdConvPtr, 287>::~soArrayVector();
 #include <ft/ft_class_info_impl.h>
 #include <ft/zelda/ft_sheik.h>
+#include <ft/zelda/ft_sheik_transactor.h>
 #include <ft/ft_extend_param_accesser.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
@@ -334,6 +337,11 @@ bool ftSheik::activeArticle3(wnZeldaLightingBowArrow* weapon, soModuleAccesser* 
     return true;
 }
 
+// BYTES: the native singleton getter of the transactor is out of line.
+#pragma dont_inline on
+template ftSheikTransactor* soSingletonHolder<ftSheikTransactor>::getInstance();
+#pragma dont_inline off
+
 // ---- the article holders --------------------------------------------------------------------------------------------
 #include <ft/builder/ft_builder_article.h>
 
@@ -464,9 +472,19 @@ bool ftSheikArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
     }
 }
 
-// HYPOTHESIS: the needles start through their own activation (no fighter hook).
-template <class W> struct ftSheikArticleActivator {
-    static bool activate(W*, soModuleAccesser*) { return true; }
+// The needles start through the transactor with the effect resource of the fighter.
+template <class W> struct ftSheikArticleActivator;
+template <> struct ftSheikArticleActivator<wnSheikNeedle> {
+    static bool activate(wnSheikNeedle* weapon, soModuleAccesser* acc) {
+        u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
+        return soSingletonHolder<ftSheikTransactor>::getInstance()->activeArticle1(weapon, acc, etcResId);
+    }
+};
+template <> struct ftSheikArticleActivator<wnSheikNeedleHave> {
+    static bool activate(wnSheikNeedleHave* weapon, soModuleAccesser* acc) {
+        u32 etcResId = acc->getResourceModule().getResourceIdAccesser()->getEtcResId();
+        return soSingletonHolder<ftSheikTransactor>::getInstance()->activeArticle2(weapon, acc, etcResId);
+    }
 };
 template <> struct ftSheikArticleActivator<wnSheikIronWire> {
     static bool activate(wnSheikIronWire* weapon, soModuleAccesser* acc) { return ftSheik::activeArticle(weapon, acc); }
@@ -556,39 +574,6 @@ extern "C" void* fn_104_1978C(void* object, short deleting) {
 }
 
 // TODO: clean up, give variables real names
-namespace jj_1B37C {
-extern "C" {
-struct DestructorChain;
-void __ct__17ftSheikTransactorFv(void*);
-void* __dt__17ftSheikTransactorFv(void*, int);
-void* __register_global_object(void*, void*, DestructorChain*);
-extern signed char lbl_104_bss_4DC;
-extern unsigned char lbl_104_bss_4E0[8];
-extern unsigned char lbl_104_bss_4C8[20];
-void* fn_104_1B37C();
-}
-
-struct DestructorChain {
-    DestructorChain* next;
-    void* destructor;
-    void* object;
-};
-
-extern "C" void* fn_104_1B37C() {
-    if (lbl_104_bss_4DC == 0) {
-        __ct__17ftSheikTransactorFv(lbl_104_bss_4E0);
-        __register_global_object(
-            lbl_104_bss_4E0,
-            (void*)__dt__17ftSheikTransactorFv,
-            (DestructorChain*)lbl_104_bss_4C8
-        );
-        lbl_104_bss_4DC = 1;
-    }
-    return lbl_104_bss_4E0;
-}
-}
-
-// TODO: clean up, give variables real names
 namespace jj_1D064 {
 extern "C" void* getInstanceAt__21ftPurinArticleSubPoolFl(void* object, int index) {
     if (index == 0) {
@@ -609,24 +594,6 @@ extern "C" void* fn_104_1D07C(void* object, int index) {
 }
 
 void operator delete(void*);
-// TODO: clean up, give variables real names
-namespace jj_18360 {
-extern "C" void* fn_104_183CC(void*, short);
-extern "C" void* __dt__20soAnimCmdInterpreterFv(void*, short);
-
-extern "C" void* fn_104_18360(void* object, short deleting) {
-    if (object != 0) {
-        unsigned char* storage = static_cast<unsigned char*>(object);
-        fn_104_183CC(storage + 0x50, -1);
-        __dt__20soAnimCmdInterpreterFv(object, -1);
-        if (deleting > 0) {
-            operator delete(object);
-        }
-    }
-    return object;
-}
-}
-
 // TODO: clean up, give variables real names
 namespace jj_195F8 {
 extern "C" void* fn_104_19668(void* object, short deleting);

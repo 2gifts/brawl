@@ -114,21 +114,25 @@ template <> struct ftRobotArticleTraits<wnRobotFinalBeam> {
 // reconstructed. Each subpool owns its predecessor, followed by one weapon.
 template <class W>
 class ftRobotArticleHolder : public soInstancePoolRoot {
+public:
+    virtual ~ftRobotArticleHolder();
+private:
     W m_instance;
 public:
     ftRobotArticleHolder(soModuleAccesser* acc);
-    virtual ~ftRobotArticleHolder();
     W* getInstance() { return &m_instance; }
 };
 
 template <class W, int N>
 class ftRobotArticleSubPool : public soInstancePoolRoot {
+public:
+    virtual ~ftRobotArticleSubPool();
+private:
     ftRobotArticleSubPool<W, N - 1> m_next;
     ftRobotArticleHolder<W> m_holder;
 public:
     ftRobotArticleSubPool(soModuleAccesser* acc) : soInstancePoolRoot(acc),
         m_next(acc), m_holder(acc) { }
-    virtual ~ftRobotArticleSubPool();
     W* getInstanceAt(s32 index) {
         if (index == N - 1) {
             return m_holder.getInstance();
@@ -157,12 +161,14 @@ public:
 
 template <class W, int N, class Base>
 class ftRobotArticlePool : public Base {
+public:
+    virtual ~ftRobotArticlePool();
+private:
     ftRobotArticleSubPool<W, N> m_sub;
 public:
     typedef W Article;
     enum { Num = N };
     ftRobotArticlePool(soModuleAccesser* acc) : Base(acc), m_sub(acc) { }
-    virtual ~ftRobotArticlePool();
     ftRobotArticleSubPool<W, N>& getSub() { return m_sub; }
     template <class Predicate, int Id>
     W* find(Predicate& predicate, const soIntToType<Id>&) { return m_sub.find(predicate); }

@@ -8,11 +8,61 @@
 #include <nt/nt_offline.h>
 #include <mu/wifi/mu_wifi_interface.h>
 #include <nt/nt_send.h>
+#include <nt/nt_match.h>
+#include <nt/nt_tr.h>
+#include <ip/ip_network_producer.h>
+#include <math.h>
 #include <revolution/OS/OSTime.h>
 #include <gf/gf_callback.h>
 #include <ip/ip_switch.h>
 #include <gf/gf_error_manager.h>
 #include <types.h>
+
+extern "C" NtShared* lbl_805A0390;
+extern "C" u8 lbl_8059E742;
+
+// Empties the request nodes and chains them all into the free list.
+static inline void resetMgr(NtShared* self) {
+    NtShared::SyncRequestNode* node = self->m_nodeStorage;
+    int j;
+    NtShared::SyncRequestNode* next;
+    for (int i = 0; i < 20; i++) {
+        u8* data = static_cast<u8*>(self->m_unk38.m_buf) + self->m_unk164 * i;
+        node->m_command = 0;
+        node->m_next = NULL;
+        node->m_previous = NULL;
+        node->m_active = 0;
+        node->m_priority = 0;
+        node->m_sequence = 0;
+        for (u8 j = 0; j < 4; j++) {
+            node->m_players[j].m_mask = 0;
+            node->m_players[j].m_priority = 0;
+            node->m_players[j].m_state = 0;
+            node->m_players[j].m_result = 0;
+            node->m_players[j].m_data = 0;
+            node->m_players[j].m_unkA = 0;
+            node->m_players[j].m_unkC = 0;
+            node->m_players[j].m_unk10 = 0;
+        }
+        node->m_unk74 = data;
+        node++;
+    }
+    self->m_head = NULL;
+    j = 0;
+    self->m_tail = NULL;
+    self->m_requestCount = 0;
+    next = self->m_nodeStorage;
+    self->m_freeList = next;
+    for (; j < 20; j++, next++) {
+        if (j == 19) {
+            next->m_next = NULL;
+        } else {
+            next->m_next = next + 1;
+        }
+        next->m_previous = NULL;
+    }
+    memset(self->m_unk150.m_buf, 0, self->m_unk150.m_size);
+}
 
 // TODO: clean up, give variables real names
 namespace jj_8013DB48 {
@@ -160,63 +210,6 @@ extern "C" void fn_80142BF0(NetBuf* buf, int value) {
     int next = buf->tail + 1;
     buf->tail = next % buf->cap;
     netReport__FPCce(lbl_8045E648, value, buf->cap, next);
-}
-}
-
-namespace jj_80142CB8 {
-extern "C" char lbl_8045E018[];
-extern "C" u8 lbl_8059E742;
-extern "C" char lbl_8059E720[7];
-extern "C" char lbl_8059E728[4];
-extern "C" void netReport__FPCce(const char*, ...);
-
-// Records that console aid reached file sync id. When every active console (m_unk12) has reported the oldest open
-// round of id, the sync is released (gfFileIOManager::syncCallback) and the entry cleared; otherwise a new round opens.
-extern "C" void fn_80142CB8(NtShared* self, u32 aid, u16 id, u32 arg, int frame) {
-    char* messages = lbl_8045E018;
-    u8 bit = 1 << aid;
-    u8 lastRound = 0;
-    u8 openRound = 0xFF;
-    int open = -1;
-    NtShared::FileSyncEntry* entry = self->m_fileSyncs;
-    for (int i = 0; i < 0x40; i++, entry++) {
-        if (entry->m_mask != 0 && entry->m_id == id) {
-            if (entry->m_mask & bit) {
-                if (lastRound < entry->m_round) {
-                    lastRound = entry->m_round;
-                }
-            } else if (openRound > entry->m_round) {
-                openRound = entry->m_round;
-                open = i;
-            }
-        }
-    }
-    if (open >= 0) {
-        NtShared::FileSyncEntry* sync = &self->m_fileSyncs[open];
-        sync->m_mask |= bit;
-        if ((self->m_unk12 & sync->m_mask) == self->m_unk12) {
-            netReport__FPCce(messages + 0x650, sync->m_id, sync->m_round, frame);
-            gfFileIOManager::syncCallback(0, sync->m_id);
-            sync->m_mask = 0;
-            sync->m_round = 0;
-            sync->m_id = 0;
-            sync->m_unk4 = 0;
-        }
-    } else {
-        entry = self->m_fileSyncs;
-        for (int i = 0; i < 0x40; i++, entry++) {
-            if (entry->m_mask == 0) {
-                entry->m_id = id;
-                entry->m_round = lastRound + 1;
-                entry->m_mask = bit;
-                entry->m_unk4 = arg;
-                netReport__FPCce(messages + 0x678, id, entry->m_round, frame, aid,
-                                 aid == lbl_8059E742 ? lbl_8059E720 : lbl_8059E728);
-                return;
-            }
-        }
-        netReport__FPCce(messages + 0x6B0);
-    }
 }
 }
 
@@ -486,28 +479,10 @@ extern "C" void fn_80142A80(Object* self) {
 namespace jj_80140604 {
 
 extern "C" {
-void fn_8013E470(void* self, u16 a, s32 b);
 void fn_8013FDD4(void* self);
 void setSIDPlayer__6NtBaseFUcUc(u8 a, s32 b);
 void netReport__FPCce(const char*, ...);
 }
-
-struct Mgr {
-    char pad0[0x50];
-    s32 unk50;
-    s32 unk54;
-    char pad58[0xA8 - 0x58];
-    s32 unkA8;
-    char padAC[0x144 - 0xAC];
-    u16 unk144;
-    u16 unk146;
-    char pad148[0x178 - 0x148];
-    u8* unk178;
-    char pad17C[0x194 - 0x17C];
-    u32 unk194;
-    char pad198[0x204 - 0x198];
-    f32 unk204;
-};
 
 struct Arg {
     char pad0[4];
@@ -525,7 +500,6 @@ struct Pair {
     u8 b;
 };
 
-extern "C" Mgr* lbl_805A0390;
 extern "C" NtSend* lbl_805A03D4;
 extern "C" u8 lbl_805A0409;
 extern "C" u8 lbl_8059E742;
@@ -544,21 +518,21 @@ extern "C" u32 fn_80140604(u8 arg0, u32 arg1, Arg* arg2) {
         netReport__FPCce(lbl_8045E1D0);
         return arg1;
     }
-    if (lbl_805A0390->unkA8 != 4) {
-        lbl_805A0390->unkA8 = 4;
+    if (lbl_805A0390->m_status != 4) {
+        lbl_805A0390->m_status = 4;
         fn_8013FDD4(lbl_805A0390);
-        fn_8013E470(lbl_805A0390, (u16)(arg2->unk5 + (arg2->unk4 << 8)), 1);
-        lbl_805A0390->unk146 = lbl_805A0390->unk144;
+        lbl_805A0390->resetSequence(arg2->unk5 + (arg2->unk4 << 8), 1);
+        lbl_805A0390->m_unk146 = lbl_805A0390->m_unk144;
         i = 0;
         do {
             setSIDPlayer__6NtBaseFUcUc((u8)i, arg2->unkA[(u8)i]);
             i++;
         } while (i < 4);
-        lbl_805A0390->unk50 = lbl_805A0390->unk54 * lbl_805A0418[lbl_8059E742].b;
+        lbl_805A0390->m_unk50 = lbl_805A0390->m_unk54 * lbl_805A0418[lbl_8059E742].b;
         lbl_805A0409 = arg2->unkE;
-        lbl_805A0390->unk204 = arg2->unk14;
+        lbl_805A0390->m_unk204 = arg2->unk14;
     }
-    buf = lbl_805A0390->unk178;
+    buf = static_cast<u8*>(lbl_805A0390->m_unk168.m_buf);
     buf[0] = 8;
     buf[1] = 0xF8;
     t = buf[2] & 0xFC;
@@ -567,7 +541,7 @@ extern "C" u32 fn_80140604(u8 arg0, u32 arg1, Arg* arg2) {
     temp_r3 = arg2->unk5 + (arg2->unk4 << 8);
     buf[4] = (u8)(temp_r3 >> 8);
     buf[5] = (u8)temp_r3;
-    temp_r7 = lbl_805A0390->unk194;
+    temp_r7 = lbl_805A0390->m_unk194;
     buf[6] = (u8)(temp_r7 >> 24);
     buf[7] = (u8)(temp_r7 >> 16);
     buf[8] = (u8)(temp_r7 >> 8);
@@ -608,14 +582,14 @@ extern "C" {
 void fn_8014BF68(char* p, int x);
 u32 OSGetTick(void);
 f32 setErrorStatus__10NtMatchingFl(int x);
-u64 netMinReport__FPCce(const char* fmt, ...);
+void netMinReport__FPCce(const char* fmt, ...);
 void netReport__FPCce(const char* fmt, ...);
 }
 
 extern "C" int lbl_805A0434;
 extern "C" u8 lbl_8059E742;
 extern "C" char lbl_8045E188[];
-extern "C" NtReport lbl_8045E1C0;
+extern "C" char lbl_8045E1C0[];
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" void fn_8014044C(Obj* obj) {
@@ -653,8 +627,8 @@ extern "C" void fn_8014044C(Obj* obj) {
         for (int i = 0; i < 0x40; i++, e++) {
             if (e->flag != 0 && (u32)(tick - e->tick) >= ((*(u32*)0x800000F8 >> 2) * 10)) {
                 netReport__FPCce(lbl_8045E188, 0xA, e->id, e->flag);
-                u64 ret = netMinReport__FPCce(lbl_8045E188, 0xA, e->id, e->flag);
-                lbl_8045E1C0.report((const char*)(u32)ret);
+                netMinReport__FPCce(lbl_8045E188, 0xA, e->id, e->flag);
+                NtReport::report(lbl_8045E1C0);
                 setErrorStatus__10NtMatchingFl(0xA);
             }
         }
@@ -665,7 +639,6 @@ extern "C" void fn_8014044C(Obj* obj) {
 namespace jj_80140C84 {
 extern "C" u8 lbl_8059E742;
 extern "C" const f32 lbl_805A2AC8; // 0.0f
-extern "C" const f32 lbl_805A2ACC; // 1.0f
 extern "C" const f32 lbl_805A2B20; // 1.4f
 extern "C" const f32 lbl_805A2B24; // 0.1f
 extern "C" const f32 lbl_805A2B28; // 1000.0f / 3.0f
@@ -687,7 +660,7 @@ extern "C" void fn_80140C84(NtShared* self) {
         if (lbl_805A2B20 * self->m_unk1B4 < (u32)maxTime) {
             smoothing *= lbl_805A2B24;
         }
-        self->m_unk1B4 = smoothing * maxTime + (lbl_805A2ACC - smoothing) * self->m_unk1B4;
+        self->m_unk1B4 = (1.0f - smoothing) * self->m_unk1B4 + smoothing * maxTime;
     }
     u32 msTicks = OS_TIME_SPEED / 1000;
     if (self->m_unk1B4 > (u32)(lbl_805A2B28 * msTicks)) {
@@ -738,9 +711,9 @@ extern "C" int fn_80140EBC(NtShared* self, int reuseTail) {
     NtShared::SyncCommandPacket* packet = static_cast<NtShared::SyncCommandPacket*>(self->m_unk168.m_buf);
     packet->m_byte0 = 8;
     packet->m_byte1 = 0xF8;
-    packet->m_byte2.m_bits.m_low = 0;
+    u8 flags = packet->m_byte2.m_byte & 0xFC;
     packet->m_byte3 = 0x18;
-    packet->m_byte2.m_bits.m_flags = 3;
+    packet->m_byte2.m_byte = (flags & 3) | 0xC;
     u16 seq = self->m_syncSequence;
     packet->m_bytes4To19[0] = seq >> 8;
     packet->m_bytes4To19[1] = seq;
@@ -789,7 +762,7 @@ extern "C" int fn_80141474(NtShared* self, NtShared::SyncRequestNode* node) {
     if (node->m_active == 0) {
         return 0;
     }
-    NtShared::SyncRequestNode::PlayerRequest* players = node->m_players;
+    NtShared::SyncInfo* players = node->m_players;
     for (u8 i = 0; i < 4; i++) {
         if (i != lbl_8059E742 && self->m_peers[i].m_active != 0 && players[i].m_priority == 0) {
             return 0;
@@ -1242,99 +1215,9 @@ extern "C" void fn_8013DDEC(void) {
 }
 }
 
-namespace jj_8013FB0C {
-
-struct Sub {
-    u8 unk0;
-    u8 unk1;
-    u32 unk4;
-    u8 unk8;
-    u8 unk9;
-    u16 unkA;
-    u32 unkC;
-    u32 unk10;
-    u32 unk14;
-};
-
-struct Elem {
-    u32 unk0;
-    Elem* next;
-    u32 unk8;
-    u8 unkC;
-    u8 unkD;
-    u16 unkE;
-    u32 unk10;
-    Sub subs[4];
-    char* unk74;
-};
-
-struct Mgr {
-    char pad0[0x14];
-    u8 unk14;
-    char pad15[0x20 - 0x15];
-    Elem* elems;
-    char pad24[0x48 - 0x24];
-    char* buf48;
-    char pad4C[0xA8 - 0x4C];
-    u32 unkA8;
-    char padAC[0x154 - 0xAC];
-    u32 unk154;
-    char pad158[0x160 - 0x158];
-    void* unk160;
-    s32 unk164;
-    char pad168[0x450 - 0x168];
-    u32 unk450;
-    u32 unk454;
-    Elem* unk458;
-};
-
-extern "C" Mgr* lbl_805A0390;
-
-static inline void resetMgr(Mgr* g) {
-    Elem* e = g->elems;
-    int i;
-    for (i = 0; i < 20; i++) {
-        char* p = g->buf48 + g->unk164 * i;
-        e->unk0 = 0;
-        e->next = 0;
-        e->unk8 = 0;
-        e->unkC = 0;
-        e->unkD = 0;
-        e->unkE = 0;
-        for (u8 j = 0; j < 4; j++) {
-            e->subs[j].unk0 = 0;
-            e->subs[j].unk1 = 0;
-            e->subs[j].unk8 = 0;
-            e->subs[j].unk9 = 0;
-            e->subs[j].unk4 = 0;
-            e->subs[j].unkA = 0;
-            e->subs[j].unkC = 0;
-            e->subs[j].unk10 = 0;
-        }
-        e->unk74 = p;
-        e++;
-    }
-    g->unk450 = 0;
-    g->unk454 = 0;
-    g->unk14 = 0;
-    g->unk458 = g->elems;
-    e = g->unk458;
-    for (i = 0; i < 20; i++, e++) {
-        if (i == 19) {
-            e->next = 0;
-        } else {
-            e->next = e + 1;
-        }
-        e->unk8 = 0;
-    }
-    memset(g->unk160, 0, g->unk154);
-}
-
-// TODO: clean up, give variables real names
 extern "C" void fn_8013FB0C(void) {
-    lbl_805A0390->unkA8 = 0;
+    lbl_805A0390->m_status = 0;
     resetMgr(lbl_805A0390);
-}
 }
 
 namespace jj_8013FDD4 {
@@ -1435,146 +1318,6 @@ extern "C" int fn_8013FDD4(State* self) {
 }
 }
 
-namespace jj_801419FC {
-struct NetEntry {
-    u8 flagA;
-    u8 flagB;
-    u8 pad[0x12];
-    u32 tick;
-};
-
-struct NetElem {
-    u32 state;
-    NetElem* next;
-    NetElem* prev;
-    u8 unkC;
-    u8 unkD;
-    u16 seq;
-    u8 unk10[4];
-    NetEntry entries[4];
-    u8* buf;
-};
-
-struct NetCtx {
-    u8 pad0[0x14];
-    u8 count;
-    u8 pad15[0x50 - 0x15];
-    u32 maxSize;
-    u32 stride;
-    u8 pad58[0x142 - 0x58];
-    u16 seq;
-    u8 pad144[0x164 - 0x144];
-    u32 memSize;
-    u8 pad168[0x1BC - 0x168];
-    u8 flag1BC;
-    u8 pad1BD[0x1D0 - 0x1BD];
-    s32 delay;
-    u8 pad1D4[0x450 - 0x1D4];
-    NetElem* listHead;
-    NetElem* listTail;
-    NetElem* freeHead;
-};
-
-extern "C" {
-u32 OSGetTick(void);
-void fn_80141D28(NetCtx* self, u16 seq, u8* buf, NetEntry* entry);
-void netReport__FPCce(const char* fmt, ...);
-void* memcpy(void*, const void*, unsigned long);
-void* memset(void*, int, unsigned long);
-}
-
-extern "C" char lbl_8045E3BC[];
-extern "C" char lbl_8045E3D8[];
-extern "C" u8 lbl_8059E742;
-extern "C" u8 lbl_805A0418[8];
-extern void (*lbl_805A0398)(s32*, u32*, u16);
-
-// TODO: clean up, give variables real names
-extern "C" void fn_801419FC(void* arg0) {
-    NetElem* elem;
-    NetCtx* self;
-    NetEntry* entry;
-    s32 spC;
-    u32 sp8;
-    u16 seq;
-    u8 i;
-    u8* p;
-
-    self = (NetCtx*)arg0;
-    if (self->delay > 0) {
-        self->delay--;
-        return;
-    }
-    elem = self->freeHead;
-    if (elem == NULL) {
-        elem = NULL;
-    } else {
-        self->freeHead = elem->next;
-        elem->next = NULL;
-        elem->prev = NULL;
-        self->count++;
-        if (self->listHead != NULL) {
-            self->listHead->prev = elem;
-            elem->next = self->listHead;
-        }
-        self->listHead = elem;
-        if (self->listTail == NULL) {
-            self->listTail = elem;
-        }
-    }
-    if (elem != NULL) {
-        memset(elem->buf + self->stride * lbl_805A0418[0], 0, self->memSize);
-        if (self->flag1BC == 0 && lbl_805A0398 != NULL) {
-            lbl_805A0398(&spC, &sp8, self->seq);
-            if (spC == 0) {
-                netReport__FPCce(lbl_8045E3BC, self->seq);
-                if (elem->prev != NULL) {
-                    elem->prev->next = elem->next;
-                }
-                if (elem->next != NULL) {
-                    elem->next->prev = elem->prev;
-                }
-                if (self->listTail == elem) {
-                    self->listTail = elem->prev;
-                }
-                if (self->listHead == elem) {
-                    self->listHead = elem->next;
-                }
-                elem->state = 0;
-                elem->next = self->freeHead;
-                elem->prev = NULL;
-                self->freeHead = elem;
-                if (self->count != 0) {
-                    self->count--;
-                }
-                return;
-            }
-            if (sp8 > self->maxSize) {
-                netReport__FPCce(lbl_8045E3D8, sp8, self->maxSize);
-            }
-            memcpy(elem->buf + self->stride * lbl_805A0418[lbl_8059E742 * 2], (void*)spC, sp8);
-        }
-        entry = &elem->entries[lbl_8059E742];
-        entry->tick = OSGetTick();
-        seq = self->seq;
-        elem->seq = seq;
-        self->seq = seq + 1;
-        elem->state = 2;
-        elem->unkD = 0;
-        for (i = 0; i < 4; i++) {
-            p = (u8*)elem + i * 0x18;
-            p[0x14] = 0;
-            p[0x15] = 0;
-            if (i == lbl_8059E742) {
-                elem->entries[lbl_8059E742].flagA = 1;
-                elem->entries[lbl_8059E742].flagB = 1;
-            }
-        }
-        fn_80141D28(self, elem->seq, elem->unk10, entry);
-    }
-}
-}
-
 namespace jj_8013F658 {
 struct Sub { u8 unk0; u8 unk1; u32 unk4; u8 unk8; u8 unk9; u16 unkA; u32 unkC; u32 unk10; u32 unk14; };
 struct Elem { u32 unk0; Elem* next; u32 unk8; u8 unkC; u8 unkD; u16 unkE; u32 unk10; Sub subs[4]; char* unk74; };
@@ -1627,85 +1370,16 @@ extern "C" void fn_8013F658() {
 }
 }
 
-namespace jj_801400EC {
-
-struct Sub {
-    u8 a, b;
-    u32 c;
-    u8 d, e;
-    u16 f;
-    u32 g, h, i;
-};
-struct Elem {
-    u32 a;
-    Elem* next;
-    Elem* link;
-    u8 b, c;
-    u16 d;
-    u32 e;
-    Sub sub[4];
-    char* buf;
-};
-struct State {
-    char pad0[0x14];
-    u8 flag;
-    char pad15[0xb];
-    Elem* elems;
-    char pad24[0x24];
-    char* buf;
-    char pad4c[0x5c];
-    int state;
-    char padac[0xa0];
-    u32 timer;
-    char pad150[4];
-    u32 size;
-    char pad158[8];
-    void* data;
-    int stride;
-    char pad168[0x3f];
-    s8 result;
-    char pad1a8[0x2a8];
-    u32 x450;
-    Elem* list;
-    Elem* freeList;
-};
-extern "C" void fn_80142EB0(State*);
-static inline void reset(State* self) {
-        Elem* e = self->elems;
-        int i;
-        for (i = 0; i < 20; i++) {
-            char* p = self->buf + self->stride * i;
-            e->a = 0; e->next = 0; e->link = 0;
-            e->b = 0; e->c = 0; e->d = 0;
-            for (u8 j = 0; j < 4; j++) {
-                e->sub[j].a = 0; e->sub[j].b = 0;
-                e->sub[j].d = 0; e->sub[j].e = 0;
-                e->sub[j].c = 0; e->sub[j].f = 0;
-                e->sub[j].g = 0; e->sub[j].h = 0;
-            }
-            e->buf = p;
-            e++;
-        }
-        self->x450 = 0; self->list = 0; self->flag = 0;
-        self->freeList = self->elems;
-        e = self->freeList;
-        for (i = 0; i < 20; i++, e++) {
-            if (i == 19) e->next = 0;
-            else e->next = e + 1;
-            e->link = 0;
-        }
-        memset(self->data, 0, self->size);
-}
-
+extern "C" void fn_80142EB0(NtShared* self);
 
 // TODO: clean up, give variables real names
-extern "C" s32 fn_801400EC(State* self) {
-    self->result = 0;
+extern "C" s32 fn_801400EC(NtShared* self) {
+    self->m_unk1A7 = 0;
     if (g_NtMatchingStatus != 9) return 0;
-    switch (self->state) {
+    switch (self->m_status) {
     case 0:
-        reset(self);
-        self->state = 1;
+        resetMgr(self);
+        self->m_status = 1;
         break;
     case 1:
         break;
@@ -1713,14 +1387,13 @@ extern "C" s32 fn_801400EC(State* self) {
     case 3:
     case 4:
     case 5:
-        self->timer = 0;
+        self->m_unk14C = 0;
     case 6:
-        self->timer++;
+        self->m_unk14C++;
         fn_80142EB0(self);
         break;
     }
-    return self->result != 0;
-}
+    return self->m_unk1A7 != 0;
 }
 
 namespace jj_80141EBC {
@@ -1993,47 +1666,25 @@ struct Mgr {
     Elem* list;
     Elem* freeList;
 };
-struct State {
-    char pad0[0x60]; int x60; char pad64[0x10]; int x74; char pad78[0x10];
-    int x88; char pad8c[0x10]; int x9c; char pada0[8];
-    int state; char padac[0x94]; u16 port; char pad142[2]; u16 port2;
-    char pad146[0x63]; u8 tick; char pad1aa[0xa]; u32 time;
-    char pad1b8[6]; u16 code; char pad1c0[0x18];
-    bool flag : 1;
-    signed mode : 8;
-    unsigned : 7;
-    u8 reason;
-    u8 pad1db;
-    int timer, x1e0, x1e4, error;
-};
 extern "C" Mgr* lbl_805A0390;
 extern "C" gfCameraController* lbl_805A0428;
 extern "C" int lbl_805A03E8;
 extern "C" u8 lbl_805A0409, lbl_8059E742;
 extern "C" char lbl_8045E018[], g_Network[];
-extern "C" void* g_muWifiInterfaceTask;
 extern "C" const float lbl_805A2B10;
 extern void (*lbl_805A039C)(u16,u8);
 extern void (*lbl_805A03A0)(u8,u16,u8);
 extern "C" {
 void netReport__FPCce(const char*, ...);
 void netMinReport__FPCce(const char*, ...);
-void fn_8013E470(State*, u16, int);
-int fn_80140EBC(State*, int);
-int fn_80141814(State*);
-void initPlayerLive__19muWifiInterfaceTaskFv(void*);
-void fn_800CEDDC(void*);
-void fn_801416CC(State*);
-void fn_801424F8(State*);
-int fn_80141474(State*, Elem*);
-void fn_801419FC(State*);
-void fn_80141EBC(State*);
-void fn_8013E0B4(State*);
-void clearPrepareLoadStage__19muWifiInterfaceTaskFv(void*);
-void setSource__8ipSwitchFi(void*, int);
+int fn_80140EBC(NtShared*, int);
+int fn_80141814(NtShared*);
+void fn_801416CC(NtShared*);
+int fn_80141474(NtShared*, Elem*);
+void fn_80141EBC(NtShared*);
 void disconnectAll__7NetworkFb(void*, int);
-void fn_80142A80(State*);
-void fn_8014044C(State*);
+void fn_80142A80(NtShared*);
+void fn_8014044C(NtShared*);
 }
 static inline void resetMgr(Mgr* g) {
     int i;
@@ -2076,72 +1727,72 @@ static inline void notifyCamera(int v) {
 }
 // TODO: clean up, give variables real names
 static inline void clearMgr() {
-    clearPrepareLoadStage__19muWifiInterfaceTaskFv(g_muWifiInterfaceTask);
+    g_muWifiInterfaceTask->clearPrepareLoadStage();
     lbl_805A0390->state = 0;
     resetMgr(lbl_805A0390);
     ipSwitch* s = ipSwitch::getInstance();
-    if (*(int*)s == 1) {
-        setSource__8ipSwitchFi(s, 0);
+    if (s->m_source == 1) {
+        s->setSource(0);
         notifyCamera(0);
     }
 }
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_80142EB0(State* self) {
+extern "C" void fn_80142EB0(NtShared* self) {
     char* base = lbl_8045E018;
-    if (gfErrorManager::getInstance()->m_isSuspended && self->error == 0) {
-        self->error = 14;
-        if (self->state == 6 && self->x1e0 == 0 && self->mode == 0) {
-            self->flag = 1;
-            self->timer = 80;
-            self->mode = 2;
-            self->reason = 100;
+    if (gfErrorManager::getInstance()->m_isSuspended && self->m_unk1E8 == 0) {
+        self->m_unk1E8 = 14;
+        if (self->m_status == 6 && self->m_unk1E0 == 0 && self->m_state == 0) {
+            self->m_closeWaitFlag = 1;
+            self->m_closeWaitFrames = 80;
+            self->m_state = 2;
+            self->m_closeWait = 100;
         }
         netReport__FPCce(base + 0x6e4);
     }
     if (lbl_805A03E8 == 0) {
-        switch (self->state) {
+        switch (self->m_status) {
         case 2:
-            self->port2 = self->port + 1000;
-            fn_8013E470(self, self->port2, 1);
-            self->time = (u32)(lbl_805A2B10 * (float)((*(u32*)0x800000f8 / 4) / 1000));
+            self->m_unk144 = self->m_unk140 + 1000;
+            self->resetSequence(self->m_unk144, 1);
+            self->m_unk1B4 = (u32)(lbl_805A2B10 * (float)((*(u32*)0x800000f8 / 4) / 1000));
             fn_80140EBC(self, 0);
-            self->state = 3;
+            self->m_status = 3;
             break;
         case 3:
-            if (fn_80141814(self)) self->state = 5;
+            if (fn_80141814(self)) self->m_status = 5;
             break;
         case 5: {
-            fn_8013E470(self, self->port2, 0);
+            self->resetSequence(self->m_unk144, 0);
             notifyCamera(1);
-            void* p = g_muWifiInterfaceTask;
-            initPlayerLive__19muWifiInterfaceTaskFv(p);
-            fn_800CEDDC(p);
+            muWifiInterfaceTask* p = g_muWifiInterfaceTask;
+            p->initPlayerLive();
+            p->reOpenMatching();
             netReport__FPCce(base + 0x710);
-            self->state = 6;
+            self->m_status = 6;
             break;
         }
         case 6: {
             fn_801416CC(self);
-            fn_801424F8(self);
+            self->ntConsumeData();
             Elem* e = lbl_805A0390->list;
             while (e) {
                 if (!fn_80141474(self, e)) break;
                 e = e->link;
             }
-            fn_801419FC(self);
-            self->tick += lbl_805A0409;
-            if (self->tick >= 60) {
-                self->tick -= 60;
+            self->ntProductData();
+            self->m_unk1A9 += lbl_805A0409;
+            if (self->m_unk1A9 >= 60) {
+                self->m_unk1A9 -= 60;
                 fn_80141EBC(self);
             }
-            fn_8013E0B4(self);
-            if (self->mode >= 1 && self->timer != 0) {
-                --self->timer;
-                if (self->mode == 1) {
-                    if (self->timer == 0) {
-                        netReport__FPCce(base + 0x730, self->reason);
-                        if (!self->flag) {
-                            if (lbl_805A039C) lbl_805A039C(self->code, self->reason);
+            self->ntBufferControl();
+            if (self->m_state >= 1 && self->m_closeWaitFrames != 0) {
+                --self->m_closeWaitFrames;
+                if (self->m_state == 1) {
+                    if (self->m_closeWaitFrames == 0) {
+                        netReport__FPCce(base + 0x730, self->m_closeWait);
+                        if (!self->m_closeWaitFlag) {
+                            if (lbl_805A039C) lbl_805A039C(self->m_unk1BE, self->m_closeWait);
                             clearMgr();
                         } else {
                             netReport__FPCce(base + 0x74c);
@@ -2154,12 +1805,12 @@ extern "C" void fn_80142EB0(State* self) {
                         if (i != lbl_8059E742 && lbl_805A0390->peers[i].a && !lbl_805A0390->peers[i].b)
                             count++;
                     }
-                    if (self->timer == 0 || count == 0) {
+                    if (self->m_closeWaitFrames == 0 || count == 0) {
                     disconnect:
-                        if (lbl_805A03A0) lbl_805A03A0(lbl_8059E742, self->code, self->reason);
+                        if (lbl_805A03A0) lbl_805A03A0(lbl_8059E742, self->m_unk1BE, self->m_closeWait);
                         clearMgr();
                         disconnectAll__7NetworkFb(g_Network, 0);
-                        if (self->error) netMinReport__FPCce(base + 0x768, self->error);
+                        if (self->m_unk1E8) netMinReport__FPCce(base + 0x768, self->m_unk1E8);
                     }
                 }
             }
@@ -2167,7 +1818,7 @@ extern "C" void fn_80142EB0(State* self) {
         }
         }
         fn_80142A80(self);
-        self->x60 = 0; self->x74 = 0; self->x88 = 0; self->x9c = 0;
+        self->m_unk58[0].unk8 = 0; self->m_unk58[1].unk8 = 0; self->m_unk58[2].unk8 = 0; self->m_unk58[3].unk8 = 0;
         fn_8014044C(self);
     }
 }
@@ -2456,6 +2107,514 @@ NtShared::~NtShared() {
     lbl_805A0390 = nullptr;
 }
 
+// HYPOTHESIS: the report strings are named data of the original unit.
+extern "C" char lbl_8045E40C[];
+extern "C" char lbl_8045E430[];
+extern "C" char lbl_8059E72C[5];
+extern "C" char lbl_8059E734[5];
+extern "C" char lbl_8045E018[];
+extern "C" char lbl_8045E044[];
+extern "C" char lbl_8045E240[];
+extern "C" char lbl_8045E26C[];
+extern "C" char lbl_8045E3BC[];
+extern "C" char lbl_8045E3D8[];
+extern "C" char lbl_8059E720[7];
+extern "C" char lbl_8059E728[4];
+extern "C" u8 lbl_805A0409;
+extern "C" u8 lbl_805A0418[8];
+extern "C" const f32 lbl_805A2AEC; // MATCH-ONLY: 1000.0f / 60.0f, the milliseconds in a frame
+extern "C" NtSend* lbl_805A03D4;
+extern "C" NtMatching* lbl_805A0434;
+extern "C" void netMinReport__FPCce(const char*, ...);
+extern "C" int fn_80146F34(u8* packet);
+extern "C" u32 fn_80140604(u8 aid, u32 size, u8* buffer);
+extern "C" u32 fn_80140790(u8 aid, u32 size, u8* buffer);
+extern "C" void fn_8013F9B8(NtShared* self);
+
+// Chooses how many frames of data are kept back (m_unk1C4): the round-trip time in frames, plus four times the average
+// deviation of the number of requests in flight. A console whose own delay is above the average of all by more than a
+// frame for long enough skips a frame (m_unk1D0).
+void NtShared::ntBufferControl() {
+    static f32 lbl_805A03A4;
+    f32 roundTripTime = m_unk1B4 / (OS_TIME_SPEED / 1000);
+    if (0.0f == m_unk18) {
+        m_unk1C = 0.0f;
+        m_unk18 = m_requestCount;
+    } else {
+        f32 difference = (f32)m_requestCount - m_unk18;
+        f32 deviation = fabs(difference);
+        m_unk18 += difference / 70.0f;
+        m_unk1C += (deviation - m_unk1C) / 70.0f;
+    }
+    f32 frames = m_unk204 + m_unk200 * (roundTripTime / lbl_805A2AEC);
+    f32 margin = 4.0f * m_unk1C;
+    if (margin < 1.0f && margin > 0.01f) {
+        margin = 1.0f;
+    }
+    f32 limit = roundTripTime / lbl_805A2AEC / 2.0f;
+    if (margin > limit) {
+        margin = limit;
+    }
+    m_unk1B0 = margin;
+    m_unk1C4 = frames + margin;
+    if (m_unk1C4 > 20) {
+        m_unk1C4 = 20;
+    }
+    if (m_unk1C4 < 2) {
+        m_unk1C4 = 2;
+    }
+    if (m_requestCount >= m_unk1C4 && m_unk1D0 == 0) {
+        m_unk1D0 = 1;
+    }
+    f32 sum = 0.0f;
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
+        if (lbl_805A0390->m_peers[i].m_active != 0) {
+            count++;
+            sum += (f32)lbl_805A0390->m_peers[i].m_value;
+        }
+    }
+    if (count == 0) {
+        NtMatching::setErrorStatus(10);
+        return;
+    }
+    sum /= (f32)count;
+    f32 excess = (f32)m_peers[lbl_8059E742].m_value - sum - 0.945f;
+    if (excess > 0.0f) {
+        lbl_805A03A4 += excess;
+        if (lbl_805A03A4 >= 100.0f) {
+            lbl_805A03A4 -= 100.0f;
+            if (m_unk1D0 == 0) {
+                m_unk1D0 = 1;
+            }
+        }
+    }
+}
+
+// Restarts the sequence numbers at `sequence` and clears the request nodes, the consoles' state and the pending file syncs.
+void NtShared::resetSequence(u16 sequence, int resetRoundTripTime) {
+    m_syncSequence = sequence;
+    m_unk144 = sequence;
+    m_unk148 = sequence - 1;
+    m_closeWaitFlag = false;
+    m_unk14C = 0;
+    m_unk1C0 = 0;
+    m_unk146 = sequence;
+    m_unk138 = 0;
+    m_unk13C = 0;
+    m_unk1C8 = 0;
+    m_unk1C4 = 20;
+    m_unk1B4 = 0;
+    m_unk1B8 = 0;
+    m_unk1E0 = 0;
+    m_unk1E8 = 0;
+    m_requestCount = 0;
+    m_unk15 = 0;
+    m_unk1AA = 0;
+    m_unk1EC = 0;
+    m_unk1F0 = 0;
+    m_unk1F4 = 0.0f;
+    m_unk1FC = 0.0f;
+    m_unk1F8 = 0.0f;
+    m_unk20C = 0.0f;
+    m_unk18 = 0.0f;
+    m_unk1C = 0.0f;
+    m_unk198_b0 = 0;
+    m_state = 0;
+    m_closeWaitFrames = 0;
+    m_unk1AD = 0;
+    m_unk1A9 = 0;
+    m_unk1B0 = 0;
+
+    resetMgr(this);
+
+    m_unk11 = 0;
+    m_unk12 = 0;
+    for (u8 i = 0; i < 4; i++) {
+        if (m_peers[i].m_active != 0) {
+            m_unk12 |= 1 << i;
+            m_unk11++;
+        }
+    }
+
+    SyncPeer* peer = m_peers;
+    for (u32 i = 0; i < 4; i++, peer++) {
+        peer->m_unk4 = 0;
+        peer->m_value = 0;
+        peer->m_unk3 = 0;
+        peer->m_unk2 = 0;
+        peer->m_unk18 = OSGetTick();
+        peer->m_unk1E = peer->m_unk1C = m_unk148;
+        if (resetRoundTripTime) {
+            peer->m_roundTripTime = 116.666664f;
+            peer->m_unkC = 0.0f;
+        }
+    }
+
+    switch (m_unk11) {
+    case 2:
+        m_unk200 = 1.0f;
+        m_unk204 = m_unk21C;
+        break;
+    case 3:
+        m_unk200 = 1.0f;
+        m_unk204 = m_unk220;
+        break;
+    case 4:
+    default:
+        m_unk200 = 1.0f;
+        m_unk204 = m_unk224;
+        break;
+    }
+    if (lbl_805A0409 <= 30) {
+        m_unk204 += m_unk228;
+    }
+
+    memset(m_unk150.m_buf, 0, m_unk150.m_size);
+    memset(m_ringBuffer.m_buf, 0, m_ringBuffer.m_size);
+    m_ringBuffer.m_ringRead = 0;
+    m_ringBuffer.m_ringWrite = 0;
+    for (int i = 0; i < 0x40; i++) {
+        m_fileSyncs[i].m_mask = 0;
+        m_fileSyncs[i].m_round = 0;
+        m_fileSyncs[i].m_id = 0;
+        m_fileSyncs[i].m_unk4 = 0;
+    }
+}
+
+// Allocates the buffers for `size` bytes of data per player, clears the request nodes and sets the consoles up.
+void NtShared::create(s32 size) {
+    s32 total = 0;
+    m_unk54 = size;
+    m_unk4C = 0;
+    m_unk50 = 0;
+    m_unk164 = size * 4;
+    m_unk150.allocBuffer(m_unk164, Heaps::Network);
+    s32 nodeDataSize = m_unk164;
+    s32 dataSize = nodeDataSize * 20;
+    total += nodeDataSize;
+    m_unk38.allocBuffer(dataSize, Heaps::Network);
+    total += dataSize;
+    m_nodeStorage = static_cast<SyncRequestNode*>(gfHeapManager::alloc(Heaps::Network, sizeof(SyncRequestNode) * 20));
+    total += sizeof(SyncRequestNode) * 20;
+    m_unk168.allocBuffer(0x35C, Heaps::Network);
+    total += 0x35C;
+    m_ringBuffer.m_ringCapacity = 0x41;
+    m_ringBuffer.m_ringStride = 2;
+    m_ringBuffer.m_ringRead = 0;
+    m_ringBuffer.m_ringWrite = 0;
+    m_ringBuffer.NtBuffer::allocBuffer(m_ringBuffer.m_ringCapacity * m_ringBuffer.m_ringStride, Heaps::Network);
+    total += 0x80;
+    for (u32 i = 0; i < 4; i++) {
+        m_unk58[(u8)i].allocBuffer(0x35C, Heaps::Network);
+        total += 0x35C;
+    }
+
+    resetMgr(this);
+
+    m_unk16 = 8;
+    m_unk20C = 0.0f;
+    m_unk14C = 0;
+    switch (m_unk11) {
+    case 2:
+        m_unk200 = 1.0f;
+        m_unk204 = m_unk21C;
+        break;
+    case 3:
+        m_unk200 = 1.0f;
+        m_unk204 = m_unk220;
+        break;
+    case 4:
+    default:
+        m_unk200 = 1.0f;
+        m_unk204 = m_unk224;
+        break;
+    }
+    if (lbl_805A0409 <= 30) {
+        m_unk204 += m_unk228;
+    }
+    for (int i = 0; i < 4; i++) {
+        m_peers[i].m_active = 0;
+        m_peers[i].m_unk4 = 0;
+        m_peers[i].m_value = 0;
+        m_peers[i].m_unk3 = 0;
+        m_peers[i].m_unk2 = 0;
+        m_peers[i].m_unk18 = OSGetTick();
+        m_peers[i].m_roundTripTime = 116.666664f;
+        m_peers[i].m_unkC = 0.0f;
+    }
+    netReport(lbl_8045E044, total);
+}
+
+// Stores the data packet of a console: its acknowledged sequence, the round-trip time of the echoed tick and, for every
+// sequence in the packet that has not arrived yet, the status bytes and the input data.
+int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
+    if (lbl_805A0390->m_status == 4) {
+        lbl_805A0390->m_status = 5;
+        return size;
+    }
+    u16 acknowledged = buffer[9] + (buffer[8] << 8);
+    lbl_805A0390->m_peers[aid].m_unk1C = acknowledged;
+    SyncRequestNode* node = lbl_805A0390->m_tail;
+    while (node != NULL) {
+        if ((s16)(acknowledged - node->m_sequence) < 0) {
+            break;
+        }
+        node->m_players[aid].m_priority = 1;
+        node = node->m_previous;
+    }
+    u32 tick = buffer[7] + (buffer[6] << 8) + ((buffer[4] << 24) + (buffer[5] << 16));
+    if (tick != 0) {
+        SyncPeer* peer = &lbl_805A0390->m_peers[aid];
+        peer->m_roundTripTime = OSGetTick() - tick;
+        if (0.0f == peer->m_unkC) {
+            peer->m_unkC = peer->m_roundTripTime;
+        } else {
+            peer->m_unkC = 0.9916667f * peer->m_unkC + 0.008333334f * peer->m_roundTripTime;
+        }
+    }
+    u16 sequence = buffer[11] + (buffer[10] << 8);
+    u8* data = buffer + 13;
+    int count = buffer[12];
+    s32 dataSize = lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2 + 1];
+    s32 stride = dataSize + 3;
+    for (; count > 0; count--) {
+        SyncRequestNode* node = lbl_805A0390->m_tail;
+        while (node != NULL) {
+            if (node->m_sequence == sequence) {
+                if ((u32)(node->m_command - 3) > 1) {
+                    goto invalid;
+                }
+                goto found;
+            }
+            node = node->m_previous;
+        }
+    invalid:
+        node = NULL;
+    found:
+        if (node != NULL) {
+            SyncInfo* player = &node->m_players[aid];
+            if (player->m_mask == 0) {
+                player->m_mask = 1;
+                player->m_unkC = lbl_805A0390->m_unk194;
+                player->m_unk10 = OSGetTick();
+                player->m_data = (data[0] >> 6) & 3;
+                switch (player->m_data) {
+                case 0:
+                    lbl_805A0390->m_peers[aid].m_value = data[0] & 0x3F;
+                    break;
+                case 1:
+                    player->m_state = data[0] & 0x3F;
+                    player->m_result = data[1];
+                    fn_8013F9B8(lbl_805A0390);
+                    break;
+                case 2:
+                    player->m_unkA = data[2] + (data[1] << 8);
+                    netReport(lbl_8045E240, player->m_unkA, sequence, aid, aid == lbl_8059E742 ? lbl_8059E720 : lbl_8059E728);
+                    break;
+                default:
+                    netReport(lbl_8045E26C);
+                    break;
+                }
+                memcpy(node->m_unk74 + lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2], data + 3, dataSize);
+            }
+        }
+        data += stride;
+        sequence++;
+    }
+    return data - buffer;
+}
+
+// Splits a received buffer into its packets and handles each by its command. The sender's tick stands in the last four bytes.
+void NtShared::ntDecodeCmd(u8 aid, u8* buffer, int size) {
+    char* messages = (0, lbl_8045E018); // MATCH-ONLY: the comma operators here and at packetSize set the register order
+    int packetSize;
+    if (aid >= 4) {
+        netReport(messages + 0x278, aid);
+        return;
+    }
+    if ((u32)size < 6) {
+        return;
+    }
+    u8* packet = buffer;
+    s32 remaining = size - 4;
+    u8* end = buffer + size;
+    lbl_805A0390->m_unk194 = end[-1] + (end[-2] << 8) + ((end[-4] << 24) + (end[-3] << 16));
+    SyncPeer* peer = &lbl_805A0390->m_peers[aid];
+    peer->m_unk2 = 2;
+    peer->m_unk18 = OSGetTick();
+    while (remaining > 2) {
+        if (fn_80146F34(packet) == 0) {
+            netReport(messages + 0x298);
+            NtReport::report(messages + 0x2B0);
+            return;
+        }
+        if (packet[0] != 8) {
+            if (lbl_805A0390->m_unk4 != NULL) {
+                lbl_805A0390->m_unk4(aid, buffer, remaining);
+            }
+            return;
+        }
+        if (aid == 0xFF) {
+            NtReport::report(messages + 0x2C8);
+            return;
+        }
+        int command = (packet[2] >> 2) & 0x3F;
+        if (command >= 7) {
+            netReport(messages + 0x2DC);
+            NtReport::report(messages + 0x2F8);
+            return;
+        }
+        packetSize = (0, packet[3] + ((packet[2] & 3) << 8));
+        switch (command) {
+        case 3:
+            fn_80140604(aid, remaining, packet);
+            break;
+        case 2:
+            if ((u32)remaining < 0x18) {
+                netReport(messages + 0x1DC);
+            } else if (lbl_805A0390->m_status == 4) {
+                lbl_805A0390->m_status = 5;
+                u32 tick = packet[9] + (packet[8] << 8) + ((packet[6] << 24) + (packet[7] << 16));
+                if (tick != 0) {
+                    SyncPeer* peer = &lbl_805A0390->m_peers[aid];
+                    peer->m_roundTripTime = OSGetTick() - tick;
+                    if (0.0f == peer->m_unkC) {
+                        peer->m_unkC = peer->m_roundTripTime;
+                    } else {
+                        peer->m_unkC = 0.9916667f * peer->m_unkC + 0.008333334f * peer->m_roundTripTime;
+                    }
+                }
+            }
+            break;
+        case 1:
+            fn_80140790(aid, remaining, packet);
+            break;
+        case 5:
+            ntCollectData(aid, remaining, packet);
+            break;
+        case 6:
+            if ((u32)remaining < 4) {
+                netReport(messages + 0x310);
+            } else {
+                lbl_805A0390->m_peers[aid].m_unk3 = 1;
+            }
+            break;
+        case 4:
+        default:
+            NtReport::report(messages + 0x338);
+            netReport(messages + 0x350);
+            return;
+        }
+        packet += packetSize;
+        remaining -= packetSize;
+    }
+}
+
+// Takes a free request node for the next sequence and fills it with this console's data and control signal. The node is given
+// back when the game has no data yet.
+void NtShared::ntProductData() {
+    if (m_unk1D0 > 0) {
+        m_unk1D0--;
+        return;
+    }
+    SyncRequestNode* node = m_freeList;
+    if (node == NULL) {
+        node = NULL;
+    } else {
+        m_freeList = node->m_next;
+        node->m_next = NULL;
+        node->m_previous = NULL;
+        m_requestCount++;
+        if (m_head != NULL) {
+            m_head->m_previous = node;
+            node->m_next = m_head;
+        }
+        m_head = node;
+        if (m_tail == NULL) {
+            m_tail = node;
+        }
+    }
+    if (node != NULL) {
+        memset(node->m_unk74 + m_unk54 * lbl_805A0418[0], 0, m_unk164);
+        void* data;
+        u32 size;
+        if (m_unk1BC == 0 && NtPutProductDataCallback != NULL) {
+            NtPutProductDataCallback(&data, &size, m_syncSequence);
+            if (data == NULL) {
+                netReport(lbl_8045E3BC, m_syncSequence);
+                if (node->m_previous != NULL) {
+                    node->m_previous->m_next = node->m_next;
+                }
+                if (node->m_next != NULL) {
+                    node->m_next->m_previous = node->m_previous;
+                }
+                if (m_tail == node) {
+                    m_tail = node->m_previous;
+                }
+                if (m_head == node) {
+                    m_head = node->m_next;
+                }
+                node->m_command = 0;
+                node->m_next = m_freeList;
+                node->m_previous = NULL;
+                m_freeList = node;
+                if (m_requestCount != 0) {
+                    m_requestCount--;
+                }
+                return;
+            }
+            if (size > (u32)m_unk50) {
+                netReport(lbl_8045E3D8, size, m_unk50);
+            }
+            memcpy(node->m_unk74 + m_unk54 * lbl_805A0418[lbl_8059E742 * 2], data, size);
+        }
+        SyncInfo* own = &node->m_players[lbl_8059E742];
+        own->m_unk14 = OSGetTick();
+        node->m_sequence = m_syncSequence++;
+        node->m_command = 2;
+        node->m_priority = 0;
+        for (u8 i = 0; i < 4; i++) {
+            node->m_players[i].m_mask = 0;
+            node->m_players[i].m_priority = 0;
+            if (i == lbl_8059E742) {
+                node->m_players[lbl_8059E742].m_mask = 1;
+                node->m_players[lbl_8059E742].m_priority = 1;
+            }
+        }
+        ntProductMakeControlSignal(node->m_sequence, &node->m_packet, own);
+    }
+}
+
+void NtShared::ntProductMakeControlSignal(u16 seq, SyncPacket* packet, SyncInfo* info) {
+    if (m_state != 0 && m_unk1E0 == 0) {
+        m_unk1E0 = 1;
+        m_unk1E4 = seq;
+        packet->m_type = 1;
+        packet->m_low6 = m_state;
+        packet->m_byte1 = m_closeWait;
+        netReport(lbl_8045E40C, (m_state == 1) ? lbl_8059E72C : lbl_8059E734, seq, m_closeWait);
+    } else if ((m_ringBuffer.m_ringCapacity +
+                (m_ringBuffer.m_ringWrite - m_ringBuffer.m_ringRead)) %
+                   m_ringBuffer.m_ringCapacity >
+               0) {
+        s32 offset = m_ringBuffer.m_ringRead * m_ringBuffer.m_ringStride;
+        u8* data = static_cast<u8*>(m_ringBuffer.m_buf);
+        packet->m_type = 2;
+        packet->m_byte1 = *(u16*)(data + offset) >> 8;
+        packet->m_byte2 = *(u16*)(data + offset);
+        info->m_unkA = *(u16*)(data + offset);
+        info->m_unkC = info->m_unk10 = OSGetTick();
+        m_ringBuffer.m_ringRead =
+            (m_ringBuffer.m_ringRead + 1) % m_ringBuffer.m_ringCapacity;
+        netReport(lbl_8045E430, *(u16*)(data + offset), seq);
+    } else {
+        packet->m_type = 0;
+        packet->m_low6 = m_peers[lbl_8059E742].m_value;
+    }
+    info->m_data = packet->m_type;
+}
+
 void NtShared::ntSetCloseWait(u16 unused, u8 closeWait) {
     f32 maxValue = 0.0f;
     SyncPeer* peer;
@@ -2477,37 +2636,191 @@ void NtShared::ntSetCloseWait(u16 unused, u8 closeWait) {
     }
 }
 
-// HYPOTHESIS: the report strings are named data of the original unit.
-extern "C" char lbl_8045E40C[];
-extern "C" char lbl_8045E430[];
-extern "C" char lbl_8059E72C[5];
-extern "C" char lbl_8059E734[5];
-
-void NtShared::ntProductMakeControlSignal(u16 seq, SyncPacket* packet, SyncInfo* info) {
-    if (m_state != 0 && m_unk1E0 == 0) {
-        m_unk1E0 = 1;
-        m_unk1E4 = seq;
-        packet->m_type = 1;
-        packet->m_low6 = m_state;
-        packet->m_byte1 = m_closeWait;
-        netReport(lbl_8045E40C, (m_state == 1) ? lbl_8059E72C : lbl_8059E734, seq, m_closeWait);
-    } else if ((m_ringBuffer.m_ringCapacity +
-                (m_ringBuffer.m_ringWrite - m_ringBuffer.m_ringRead)) %
-                   m_ringBuffer.m_ringCapacity >
-               0) {
-        s32 offset = m_ringBuffer.m_ringRead * m_ringBuffer.m_ringStride;
-        u8* data = static_cast<u8*>(m_ringBuffer.m_buf);
-        packet->m_type = 2;
-        packet->m_byte1 = *(u16*)(data + offset) >> 8;
-        packet->m_byte2 = *(u16*)(data + offset);
-        info->m_value = *(u16*)(data + offset);
-        info->m_tick1 = info->m_tick2 = OSGetTick();
-        m_ringBuffer.m_ringRead =
-            (m_ringBuffer.m_ringRead + 1) % m_ringBuffer.m_ringCapacity;
-        netReport(lbl_8045E430, *(u16*)(data + offset), seq);
-    } else {
-        packet->m_type = 0;
-        packet->m_low6 = m_peers[lbl_8059E742].m_value;
+// Hands the data of the next complete sequence to the game and carries out the control signals that came with it: stopping,
+// a console leaving and file syncs. Without data for 1200 frames the match ends with error 10.
+void NtShared::ntConsumeData() {
+    char* messages = lbl_8045E018;
+    SyncRequestNode* node;
+    u16 sequence;
+    int j;
+    FileSyncEntry* sync;
+    u32 others;
+    u32 bit;
+    SyncInfo* player;
+    u32 i;
+    if (m_unk1D4 > 0) {
+        m_unk1D4--;
+        return;
     }
-    info->m_type = packet->m_type;
+    ipNetworkProducer* producer = ipNetworkProducer::getInstance();
+    if (m_unk1BC == 0 && producer->getCount() >= 1) {
+        if (m_unk138 < 1200) {
+            m_unk138++;
+            if (m_unk138 == 1200) {
+                netReport(messages + 0x518, 20);
+                netMinReport__FPCce(messages + 0x558);
+                NtMatching::setErrorStatus(10);
+            }
+        }
+        return;
+    }
+    m_unk138 = 0;
+    void* data = m_unk150.m_buf;
+    node = lbl_805A0390->m_tail;
+    while (node != NULL) {
+        if (node->m_command == 4 && node->m_sequence == m_unk144 && node->m_active == 0) {
+            node->m_active = 1;
+            memcpy(data, node->m_unk74, m_unk164);
+            m_unk144++;
+            m_unk146 = m_unk144;
+            goto found;
+        }
+        node = node->m_previous;
+    }
+    node = NULL;
+found:
+    if (node == NULL) {
+        return;
+    }
+    SyncInfo* own = &node->m_players[lbl_8059E742];
+    m_unk1A7++;
+    u32 elapsed = OSGetTick() - own->m_unk14;
+    m_unk1C0 = (1.0 - 1.0 / 150.0) * (f32)m_unk1C0 + 1.0 / 150.0 * (f32)elapsed;
+    u32 frames = 1.0f + (f32)(m_unk1C0 / (OS_TIME_SPEED / 1000)) / lbl_805A2AEC;
+    if (frames > 62) {
+        frames = 62;
+    }
+    m_peers[lbl_8059E742].m_value = frames;
+    if (m_state == 1 && m_unk1E0 == 1 && node->m_sequence == m_unk1E4) {
+        ntSetCloseWait(lbl_8059E742, m_closeWait);
+    }
+    player = node->m_players;
+    for (i = 0; i < 4; i++, player++) {
+        if (player->m_state == 1) {
+            if (m_unk1E0 != 2) {
+                ntSetCloseWait((u8)i, player->m_result);
+            }
+            break;
+        } else if (player->m_state == 2) {
+            m_peers[(u8)i].m_active = 0;
+            SyncCommandPacket* packet = static_cast<SyncCommandPacket*>(lbl_805A0390->m_unk168.m_buf);
+            packet->m_byte0 = 8;
+            packet->m_byte1 = 0xF8;
+            u8 flags = packet->m_byte2.m_byte & 0xFC;
+            packet->m_byte3 = 4;
+            packet->m_byte2.m_byte = (flags & 3) | 0x18;
+            lbl_805A03D4->pushback(i, packet, 4);
+            if (NtExitCallback != NULL) {
+                NtExitCallback(i, node->m_sequence, player->m_result);
+            }
+            NtReport::report(messages + 0x56C, (u8)i, node->m_sequence, player->m_result);
+            netReport(messages + 0x58C, (u8)i, node->m_sequence, player->m_result, m_unk12);
+            m_peers[(u8)i].m_active = 0;
+            m_unk11 = 0;
+            m_unk12 = 0;
+            for (u8 j = 0; j < 4; j++) {
+                if (m_peers[j].m_active != 0) {
+                    m_unk12 |= 1 << j;
+                    m_unk11++;
+                }
+            }
+            lbl_805A03A8->closeAID(i);
+            bit = 1 << (u8)i;
+            lbl_805A0434->requestDisconnectAIDBitmap(bit);
+            sequence = node->m_sequence;
+            others = m_unk12 & ~bit;
+            sync = m_fileSyncs;
+            for (j = 0; j < 0x40; j++, sync++) {
+                if (sync->m_mask != 0) {
+                    sync->m_mask |= bit;
+                    if (others == (others & sync->m_mask)) {
+                        netReport(messages + 0x4A0, sync->m_id, sync->m_round, sequence, (u8)i);
+                        gfFileIOManager::syncCallback(0, sync->m_id);
+                        sync->m_mask = 0;
+                        sync->m_round = 0;
+                        sync->m_id = 0;
+                        sync->m_unk4 = 0;
+                    }
+                }
+            }
+            g_muWifiInterfaceTask->clearPlayerLive(i, node->m_sequence);
+        } else if (player->m_data == 2) {
+            ntRecvSyncLoadData(i, player->m_unkA, player->m_unk10, node->m_sequence);
+        }
+    }
+    if (m_unk11 == 1) {
+        int k;
+        FileSyncEntry* entry;
+        sequence = node->m_sequence;
+        entry = m_fileSyncs;
+        for (k = 0; k < 0x40; k++, entry++) {
+            if (entry->m_mask != 0) {
+                netReport(messages + 0x5C0, entry->m_id, entry->m_round, sequence);
+                gfFileIOManager::syncCallback(0, entry->m_id);
+                entry->m_mask = 0;
+                entry->m_round = 0;
+                entry->m_id = 0;
+                entry->m_unk4 = 0;
+            }
+        }
+    }
+    if (m_unk1E0 == 2) {
+        m_unk1A7 = 0;
+    }
+    if (m_unk1A7 != 0) {
+        m_unk1BE = node->m_sequence;
+        if (m_unk1E0 == 0 && NtConsumedDataCallback != NULL) {
+            NtConsumedDataCallback(static_cast<u16*>(m_unk150.m_buf), m_unk150.m_size, node->m_sequence);
+        }
+    }
+}
+
+// Records that console aid reached file sync id. When every active console (m_unk12) has reported the oldest open
+// round of id, the sync is released (gfFileIOManager::syncCallback) and the entry cleared; otherwise a new round opens.
+void NtShared::ntRecvSyncLoadData(u8 aid, u16 id, u32 arg, u16 frame) {
+    char* messages = lbl_8045E018;
+    int i;
+    FileSyncEntry* entry = m_fileSyncs;
+    u8 bit = 1 << aid;
+    u8 lastRound = 0;
+    u8 openRound = 0xFF;
+    int open = -1;
+    for (i = 0; i < 0x40; i++, entry++) {
+        if (entry->m_mask != 0 && entry->m_id == id) {
+            if (entry->m_mask & bit) {
+                if (lastRound < entry->m_round) {
+                    lastRound = entry->m_round;
+                }
+            } else if (openRound > entry->m_round) {
+                openRound = entry->m_round;
+                open = i;
+            }
+        }
+    }
+    if (open >= 0) {
+        FileSyncEntry* sync = &m_fileSyncs[open];
+        sync->m_mask |= bit;
+        if ((m_unk12 & sync->m_mask) == m_unk12) {
+            netReport(messages + 0x650, sync->m_id, sync->m_round, frame);
+            gfFileIOManager::syncCallback(0, sync->m_id);
+            sync->m_mask = 0;
+            sync->m_round = 0;
+            sync->m_id = 0;
+            sync->m_unk4 = 0;
+        }
+    } else {
+        FileSyncEntry* entry = m_fileSyncs;
+        for (int i = 0; i < 0x40; i++, entry++) {
+            if (entry->m_mask == 0) {
+                entry->m_id = id;
+                entry->m_round = lastRound + 1;
+                entry->m_mask = bit;
+                entry->m_unk4 = arg;
+                netReport(messages + 0x678, id, entry->m_round, frame, aid,
+                          aid == lbl_8059E742 ? lbl_8059E720 : lbl_8059E728);
+                return;
+            }
+        }
+        netReport(messages + 0x6B0);
+    }
 }

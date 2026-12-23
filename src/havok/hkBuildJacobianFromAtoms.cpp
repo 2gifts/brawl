@@ -178,14 +178,16 @@ static inline void _hk1dAngularLimitBody(const hk1dAngularLimitInfo& info, const
     } else {
         hkSetNegRotatedDir(jac->m_angular[1], bodyB, info.m_constrainedDofW);
     }
-    hkSimdReal diag = hkGetAngularDiagBA(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + 1.1920929e-07f;
+    hkReal eps = 1.1920929e-07f;
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + eps;
     jac->getInvJacDiag() = tau / diag;
     hkReal factor = -in.m_builderParam;
     schema->m_tag = 0x0B0A0010;
     schema->m_min = tau * (info.m_min * factor);
     schema->m_max = tau * (info.m_max * factor);
     schema->m_tau = tau;
-    out.m_jacobianSchemas = (hkJacobianSchema*)(schema + 1);
+    schema++;
+    out.m_jacobianSchemas = (hkJacobianSchema*)schema;
     out.m_jacobians = (hkJacobianElement*)(jac + 1);
     jac->getRhs() = info.m_computedAngle * factor;
 }
@@ -224,18 +226,11 @@ static inline void hk1dAngularVelocityMotorBeginJacobianBody(const hkVector4& ax
         neg.setNeg4(axis);
         jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
     }
-    hkReal eps = 1.1920929e-07f;
-    hkVector4 a;
-    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
-    hkVector4 b;
-    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
-    a.setMul4(a, bodyA->unk30);
-    b.setMul4(b, bodyB->unk30);
-    a.add4(b);
-    hkSimdReal diag = a.z + (a.x + a.y) + eps;
-    hkReal invDiag = 1.0f / diag;
-    jac->getInvJacDiag() = invDiag;
-    motorInput->unk00 = invDiag;
+    const hkReal& eps = 1.1920929e-07f;
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
+    diag += eps;
+    jac->getInvJacDiag() = 1.0f / diag;
+    motorInput->unk00 = jac->getInvJacDiag();
 }
 
 extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in, hkJacobianElement* jacElem,
@@ -255,11 +250,12 @@ extern "C" void fn_802887A8(const hkVector4& axis, const hkConstraintQueryIn& in
         neg.setNeg4(axis);
         jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
     }
-    hkReal eps = 1.1920929e-07f;
-    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + eps;
-    hkReal invDiag = 1.0f / diag;
-    jac->getInvJacDiag() = invDiag;
-    motorInput->unk00 = invDiag;
+    // MATCH-ONLY: the reference gives the epsilon its register ahead of the diagonal's.
+    const hkReal& eps = 1.1920929e-07f;
+    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
+    diag += eps;
+    jac->getInvJacDiag() = 1.0f / diag;
+    motorInput->unk00 = jac->getInvJacDiag();
 }
 
 // Ends the motor rows: writes the motor schema and the rhs of the last row (the info loads stay after the schema
@@ -398,16 +394,19 @@ int hkSetLocalTranslationsConstraintAtom::numSolverResults() const {
 // HYPOTHESIS: the target runs the loop four times (two unrolled iterations of two), as here.
 static inline void hkRotation_setMul(hkTransform& t, const hkTransform& a, const hkTransform& b) {
     hkRotation r = a.m_rotation;
-    const hkTransform* bp = &b;
+    const hkRotation& br = b.m_rotation;
+    // MATCH-ONLY: the aligned local only switches copy propagation off, as in the original.
+    int dummy __attribute__((aligned(16))) = 0;
     for (int i = 0; i < 4; i++) {
-        hkReal* out = &t.m_rotation.m_col0.x + i * 4;
-        hkReal z = (&bp->m_rotation.m_col0.x)[i * 4 + 2];
-        hkReal y = (&bp->m_rotation.m_col0.x)[i * 4 + 1];
-        hkReal x = (&bp->m_rotation.m_col0.x)[i * 4 + 0];
-        out[0] = x * r.m_col0.x + y * r.m_col1.x + z * r.m_col2.x;
-        out[1] = x * r.m_col0.y + y * r.m_col1.y + z * r.m_col2.y;
-        out[2] = x * r.m_col0.z + y * r.m_col1.z + z * r.m_col2.z;
-        out[3] = 0.0f;
+        const hkVector4& c = br.getColumn(i);
+        hkVector4& out = (&t.m_rotation.m_col0)[i];
+        hkReal z = c.z;
+        hkReal y = c.y;
+        hkReal x = c.x;
+        out.x = x * r.m_col0.x + y * r.m_col1.x + z * r.m_col2.x;
+        out.y = x * r.m_col0.y + y * r.m_col1.y + z * r.m_col2.y;
+        out.z = x * r.m_col0.z + y * r.m_col1.z + z * r.m_col2.z;
+        out.w = 0.0f;
     }
 }
 
@@ -417,7 +416,6 @@ void hkSetLocalRotationsConstraintAtom::setLocalRotationsFromAtom(const hkConstr
     hkRotation_setMul(baseA, *in.m_transformA.m_value, (const hkTransform&)m_rotationA);
     hkRotation_setMul(baseB, *in.m_transformB.m_value, (const hkTransform&)m_rotationB);
 }
-
 
 int hkSetLocalRotationsConstraintAtom::numSolverResults() const {
     return 0;
@@ -494,7 +492,6 @@ void hk2dAngConstraintAtom::buildJacobianFrom2dAngAtom(const hkConstraintQueryIn
 // Angular limit around one axis: the angle between the next axis of A and the axis after it of B, measured in
 // the plane of the limit axis; the previous step's angle (from the solver results) picks the branch.
 // HYPOTHESIS: the solver results layout (the angle at +4, stored negated).
-// TODO: clean up: draft (87%); same layout and stack frame, the loads and products are scheduled differently.
 int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
                                                             const hkRotation& baseB, hk1dAngularLimitInfo& info,
                                                             hkConstraintQueryOut& out) const {
@@ -503,17 +500,21 @@ int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQu
     if (m_isEnabled) {
         int zeroErrorAxisAOffset = lbl_8040F958[m_limitAxis + 1];
         int zeroErrorAxisBOffset = lbl_8040F958[m_limitAxis + 2];
-        const hkVector4& constrainedDofA = (&baseA.m_col0)[m_limitAxis];
+        info.m_tau = m_angularLimitsTauFactor * in.unk38;
+        info.m_constrainedDofW = (&baseA.m_col0)[m_limitAxis];
         hkVector4 zeroErrorAxisA = hkRotation_columnAt(baseA, zeroErrorAxisAOffset);
         hkVector4 zeroErrorAxisB = hkRotation_columnAt(baseB, zeroErrorAxisBOffset);
+        hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
         hkVector4 constrainedDofB = (&baseB.m_col0)[m_limitAxis];
-        hkVector4 perpZeroErrorAxisB;
-        perpZeroErrorAxisB.setCrossLegacy(zeroErrorAxisB, constrainedDofB);
-        info.m_tau = m_angularLimitsTauFactor * in.unk38;
-        info.m_constrainedDofW = constrainedDofA;
         info.m_min = m_minAngle;
         info.m_max = m_maxAngle;
-        hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
+        hkVector4 perpZeroErrorAxisB;
+        // MATCH-ONLY: setCross written out; the lanes' declaration order gives their registers.
+        hkReal cz, cy, cx;
+        cx = zeroErrorAxisB.y * constrainedDofB.z - zeroErrorAxisB.z * constrainedDofB.y;
+        cy = zeroErrorAxisB.z * constrainedDofB.x - zeroErrorAxisB.x * constrainedDofB.z;
+        cz = zeroErrorAxisB.x * constrainedDofB.y - zeroErrorAxisB.y * constrainedDofB.x;
+        perpZeroErrorAxisB.set(cx, cy, cz, 0.0f);
         hkReal sinAngle = perpZeroErrorAxisB.dot3(zeroErrorAxisA);
         info.m_computedAngle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
         hkReal previousAngle = -1.0f * ((const hkReal*)(void*)in.unk44)[1];
@@ -556,23 +557,27 @@ extern "C" const hkAxisPermutationTable lbl_8040F964;
 // TODO: clean up: C++ linkage (the atom-list builder calls it by this label).
 extern "C" void fn_8028B674(const hkAngMotorConstraintAtom* atom, const hkConstraintQueryIn& in,
                             const hkRotation& baseA, const hkRotation& baseB, hkConstraintQueryOut& out) {
-    int previousTargetAngleOffset = atom->m_previousTargetAngleOffset;
-    char* runtime = (char*)(void*)in.unk44;
     int initializedOffset = atom->m_initializedOffset;
+    char* runtime = (char*)(void*)in.unk44;
+    int previousTargetAngleOffset = atom->m_previousTargetAngleOffset;
     hkConstraintMotor* motor = atom->m_motor;
     if (motor && atom->m_isEnabled) {
         hkAxisPermutationTable perm = lbl_8040F964;
         int axis = atom->m_motorAxis;
-        const hkVector4& motorAxisB = baseB.getColumn(axis);
         const hkVector4& zeroErrorAxisA = baseA.getColumn(perm.m_index[axis * 3 + 1]);
         const hkVector4& zeroErrorAxisB = baseB.getColumn(perm.m_index[axis * 3 + 2]);
-        hkVector4 perpZeroErrorAxisB;
-        perpZeroErrorAxisB.setCross(zeroErrorAxisB, motorAxisB);
         hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
+        const hkVector4& motorAxisB = baseB.getColumn(axis);
+        hkVector4 perpZeroErrorAxisB;
+        hkReal cz, cy, cx;
+        cx = zeroErrorAxisB.y * motorAxisB.z - zeroErrorAxisB.z * motorAxisB.y;
+        cy = zeroErrorAxisB.z * motorAxisB.x - zeroErrorAxisB.x * motorAxisB.z;
+        cz = zeroErrorAxisB.x * motorAxisB.y - zeroErrorAxisB.y * motorAxisB.x;
+        perpZeroErrorAxisB.set(cx, cy, cz, 0.0f);
         hkReal sinAngle = perpZeroErrorAxisB.dot3(zeroErrorAxisA);
         hkReal currentAngle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
         if (atom->m_correspondingAngLimitSolverResultOffset) {
-            hkReal limitAngle = -1.0f * ((const hkReal*)(runtime + atom->m_correspondingAngLimitSolverResultOffset))[1];
+            hkReal limitAngle = -1.0f * ((const hkReal*)((char*)(void*)in.unk44 + atom->m_correspondingAngLimitSolverResultOffset))[1];
             while (limitAngle - currentAngle > 3.1415927f) {
                 currentAngle += 6.2831855f;
             }
@@ -924,7 +929,8 @@ void hkStiffSpringConstraintAtom::buildJacobianFromStiffSpringAtom(const hkConst
 
 // Cone limit: the angle between A's twist axis and B's reference axis, measured from alignment or from
 // perpendicularity depending on the mode, limited around the axis perpendicular to both. Returns 1 (no row) when
-// the axes are (nearly) parallel. 96%: register colouring of the cross product only.
+// the axes are (nearly) parallel. Near match: only the load of the scale table's address
+// is scheduled two slots early.
 // The reciprocal square root with the estimate held as a double first (the target keeps frsqrte and frsp in
 // separate registers here, unlike hkVector4_sqrtInverse).
 static inline hkReal coneSqrtInverse(hkReal x) {
@@ -945,7 +951,10 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
     const hkVector4& twistAxisA = baseA.getColumn(m_twistAxisInA);
     const hkVector4& refAxisB = baseB.getColumn(m_refAxisInB);
     hkVector4 perp;
-    perp.setCross(twistAxisA, refAxisB);
+    hkReal cx = twistAxisA.y * refAxisB.z - twistAxisA.z * refAxisB.y;
+    hkReal cy = twistAxisA.z * refAxisB.x - twistAxisA.x * refAxisB.z;
+    hkReal cz = twistAxisA.x * refAxisB.y - twistAxisA.y * refAxisB.x;
+    perp.set(cx, cy, cz, 0.0f);
     hkSimdReal sinAngleSq = perp.lengthSquared3();
     if (sinAngleSq < 1.1920929e-07f) {
         return 1;
@@ -968,8 +977,8 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
 // Twist limit: the twist angle around the half-way axis of the two twist axes, measured from B's reference axis
 // projected into the plane perpendicular to that axis. The tau is scaled down by the squared cosine of the half
 // angle between the twist axes. HYPOTHESIS: the original name keeps the map's spelling ("bulid").
-// TODO: clean up: draft; the constrained axis is copied back from the frame after the atan2 call (the target
-// reloads it from the stack) and the frame columns use the set() form of the cross product.
+// TODO: clean up: draft; the target rounds the half-angle cosine once more (frsp) and orders the cross products'
+// lanes differently.
 int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
                                                                 const hkRotation& baseB, hk1dAngularLimitInfo& info,
                                                                 hkConstraintQueryOut& out) const {
@@ -986,8 +995,8 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     hkReal length = 1.0f / hkVector4_sqrtInverse(lengthSq);
     hkReal cosHalfAngle;
     if (length > 1e-16f) {
-        axis.mul4(1.0f / length);
         cosHalfAngle = 0.5f * length;
+        axis.mul4(1.0f / length);
     } else {
         axis = twistAxisB;
         cosHalfAngle = 0.0f;
@@ -995,10 +1004,12 @@ int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstrai
     hkRotation frame;
     frame.m_col0 = axis;
     frame.m_col1.setCrossLegacy(axis, refAxisB);
+    hkReal cosAngle = frame.m_col1.dot3(refAxisA);
     frame.m_col2.setCrossLegacy(frame.m_col1, axis);
-    hkReal angle = hkMathTypes::hkMath_atan2fApproximation(frame.m_col1.dot3(refAxisA), frame.m_col2.dot3(refAxisA));
+    hkReal sinAngle = frame.m_col2.dot3(refAxisA);
+    hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
     info.m_computedAngle = angle;
-    info.m_constrainedDofW = frame.m_col0;
+    info.m_constrainedDofW = axis;
     hkReal c = cosHalfAngle;
     info.m_tau = c * (c * (m_angularLimitsTauFactor * in.unk38));
     return 0;
@@ -1189,7 +1200,7 @@ extern "C" void fn_8028CFAC(const hkSoftContactModifierConstraintAtom* atom, con
     hkContactPointProperties* props = contact->getContactPointProperties();
     hkContactPoint* cp = contact->getContactPoints();
     for (int i = contact->m_numContactPoints; i > 0; i--) {
-        hkReal dist = cp->m_normal.w;
+        hkReal dist = cp->m_normal.getSimdAt(3);
         hkReal minDist = dist + atom->m_maxAcceleration * in.unk04 * in.unk00 / atom->m_tau;
         hkReal cur = props->m_internalDataA;
         if (minDist < cur) {
@@ -1448,10 +1459,8 @@ extern "C" void fn_8028D5D0(const hkMovingSurfaceModifierConstraintAtom* atom, h
     const hkVector4& n = *(const hkVector4*)&normal;
     hkReal dot = n.dot3(v);
     hkVelocityAccumulator* bodyA = (hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyA;
-    tangent.x = v.x - dot * n.x;
-    tangent.y = v.y - dot * n.y;
-    tangent.z = v.z - dot * n.z;
-    tangent.w = v.w - dot * n.w;
+    tangent = v;
+    tangent.subMul4(dot, n);
     tangent.setNeg4(tangent);
     hkAddVelocityBuildJacobian(tangent, local, out);
     hkTransformCopyQuad saved;

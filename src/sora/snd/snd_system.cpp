@@ -110,8 +110,8 @@ sndSystem::sndSystem() : m_initFinished(false), m_loadFinished(false) {
     m_reverb[0].AssignWorkBuffer(m_reverbBuffer[0], reverbSize);
     m_delay[0].AssignWorkBuffer(m_delayBuffer[0], delaySize);
 
-    setReverbPreDelay(20);
-    setDelayTime(160.0f);
+    setReverbPreDelay(20, 0);
+    setDelayTime(160.0f, 0);
 
     // Reverb and delay of the second and third aux bus.
     nw4r::snd::FxReverbHi::ReverbHiParam reverbParam1 = {0.0f, 1.5f, 0.6f, 0.4f, 0.1f, 1.0f};
@@ -1286,7 +1286,7 @@ void sndSystem::appendEffect(int unused, int effect) {
 }
 
 // Reverb time in milliseconds (HYPOTHESIS: the fused time of the reverb parameters).
-void sndSystem::setReverbTime(int ms) {
+void sndSystem::setReverbTime(int ms, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1296,7 +1296,7 @@ void sndSystem::setReverbTime(int ms) {
 }
 
 // Wet level of the reverb in percent.
-void sndSystem::setReverbBalance(int percent) {
+void sndSystem::setReverbBalance(int percent, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1305,7 +1305,7 @@ void sndSystem::setReverbBalance(int percent) {
     m_reverb[0].SetParam(param);
 }
 
-void sndSystem::setReverbPreDelay(int ms) {
+void sndSystem::setReverbPreDelay(int ms, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1314,11 +1314,11 @@ void sndSystem::setReverbPreDelay(int ms) {
     m_reverb[0].SetParam(param);
 }
 
-void sndSystem::setReverbLPF(float) {
+void sndSystem::setReverbLPF(float, int unused) {
 }
 
 // Reverb presets 0..2: coloration and damping from two small tables.
-void sndSystem::setReverbType(int type) {
+void sndSystem::setReverbType(int type, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1331,7 +1331,7 @@ void sndSystem::setReverbType(int type) {
     m_reverb[0].SetParam(param);
 }
 
-void sndSystem::setReverbColoration(float coloration) {
+void sndSystem::setReverbColoration(float coloration, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1340,7 +1340,7 @@ void sndSystem::setReverbColoration(float coloration) {
     m_reverb[0].SetParam(param);
 }
 
-void sndSystem::setReverbDamping(float damping) {
+void sndSystem::setReverbDamping(float damping, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1349,7 +1349,7 @@ void sndSystem::setReverbDamping(float damping) {
     m_reverb[0].SetParam(param);
 }
 
-void sndSystem::setDelayTime(float delay) {
+void sndSystem::setDelayTime(float delay, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1358,7 +1358,7 @@ void sndSystem::setDelayTime(float delay) {
     m_delay[0].SetParam(param);
 }
 
-void sndSystem::setDelayFeedback(float feedback) {
+void sndSystem::setDelayFeedback(float feedback, int unused) {
     if (!m_loadFinished) {
         return;
     }
@@ -1367,7 +1367,7 @@ void sndSystem::setDelayFeedback(float feedback) {
     m_delay[0].SetParam(param);
 }
 
-void sndSystem::setDelayOutput(float outGain) {
+void sndSystem::setDelayOutput(float outGain, int unused) {
     if (!m_loadFinished) {
         return;
     }

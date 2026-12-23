@@ -100,9 +100,9 @@ void __sort132(TIt a1, TIt a2, TIt a3, TCompare compare)
 
 template <typename TIt, typename TCompare>
 void sort(TIt first, TIt last, TCompare compare) {
-    static const int SHUFFLE_MIN = -4;
+    // Only the 5 is an object: the sorts in sora_adv_stage's gr_adventure_elevator.o each keep a single constant.
+    enum { SHUFFLE_MIN = -4, SELECTION_SORT_MIN = 20 };
     static const int SHUFFLE_MAX = 5;
-    static const int SELECTION_SORT_MIN = 20;
 
     while (true) {
         long len = static_cast<long>(last - first);
@@ -161,12 +161,12 @@ void sort(TIt first, TIt last, TCompare compare) {
                     ;
                 }
 
-                if (m < i1) {
-                    swap(*m, *i1);
-                    m++;
-                } else {
+                if (m >= i1) {
                     break;
                 }
+
+                swap(*m, *i1);
+                m++;
             }
         }
 
@@ -195,12 +195,12 @@ void sort(TIt first, TIt last, TCompare compare) {
                         ;
                     }
 
-                    if (m < i1) {
-                        swap(*m, *i1);
-                        m++;
-                    } else {
+                    if (m >= i1) {
                         break;
                     }
+
+                    swap(*m, *i1);
+                    m++;
                 }
             }
 

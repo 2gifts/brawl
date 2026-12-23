@@ -30,6 +30,12 @@ public:
     virtual void notifyShootBulletItem(BaseItem* item);
     virtual void notifyEjectItem(BaseItem* item, u32 index, bool);
     virtual void notifyEjectAttachItem(BaseItem* item, u32 index, bool);
+#ifdef SO_ITEM_MANAGE_MODULE_IMPL_CTOR
+    // BYTES: the item manage module forwards its bool visibility without narrowing it.
+    // HYPOTHESIS: this is the real type; the observers' overrides still build with the u8 form.
+    virtual void notifyVisibilityItem(BaseItem* item, int, bool, bool);
+#else
     virtual void notifyVisibilityItem(BaseItem* item, int, bool, u8);
+#endif
 };
 static_assert(sizeof(soItemManageEventObserver) == 12, "Class is wrong size!");

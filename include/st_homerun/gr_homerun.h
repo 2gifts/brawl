@@ -13,7 +13,9 @@ class grCollStatus;
 // The shared vector code tests every component against a small epsilon before it takes the length.
 static inline bool homerunIsSmall(float value) {
     bool small = false;
-    if ((float)fabs(value) < 0.00001f) {
+    double wide = fabs(value);
+    float size = wide;
+    if (size < 0.00001f) {
         small = true;
     }
     return small;

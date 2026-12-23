@@ -93,21 +93,44 @@ public:
     float _216;
     GXColor _220;
     char _224[4];
-    bool _228;
-    bool _229;
-    u8 m_effectVol;
-    u8 m_reverbLPF;
-    u8 m_reverbType;
-    u8 m_reverbColoration;
-    u8 m_reverbDamping;
-    u8 m_reverbPreDelay;
-    u8 m_reverbBalance;
-    u8 m_delayFeedback;
-    u8 m_delayOutput;
-    char _239;
-    s16 m_reverbTime;
-    u16 m_delayTime;
-    char _244[16];
+    // HYPOTHESIS: two records of the effect settings below (Stage::setSoundParameters indexes them by its aux bus
+    // counter and the block is 0x20 bytes); the plain fields of the union are the first record.
+    struct Unk228 {
+        bool _0; // append the reverb
+        bool _1; // append the delay
+        u8 m_effectVol;
+        u8 m_reverbLPF;
+        u8 m_reverbType;
+        u8 m_reverbColoration;
+        u8 m_reverbDamping;
+        u8 m_reverbPreDelay;
+        u8 m_reverbBalance;
+        u8 m_delayFeedback;
+        u8 m_delayOutput;
+        char _11;
+        u16 m_reverbTime;
+        u16 m_delayTime;
+    };
+    union {
+        Unk228 unk228[2];
+        struct {
+            bool _228;
+            bool _229;
+            u8 m_effectVol;
+            u8 m_reverbLPF;
+            u8 m_reverbType;
+            u8 m_reverbColoration;
+            u8 m_reverbDamping;
+            u8 m_reverbPreDelay;
+            u8 m_reverbBalance;
+            u8 m_delayFeedback;
+            u8 m_delayOutput;
+            char _239;
+            s16 m_reverbTime;
+            u16 m_delayTime;
+            char _244[16];
+        };
+    };
 };
 static_assert(sizeof(stParam) == 260, "Class is wrong size!");
 
@@ -136,6 +159,7 @@ struct MotionRatioBlend {
 };
 static_assert(sizeof(MotionRatioBlend) == 0x10, "Class is wrong size!");
 
+struct stAdventure2StageParam;
 class Stage;
 extern Stage* g_Stage;
 class Stage : public gfTask {
@@ -267,6 +291,10 @@ public:
     void testStageDataInit(gfArchive* archive, int fileIndex, int unk2);
     void initSoundParameters();
     void setSoundParameters(stParam* stpm);
+#ifndef ST_ADVENTURE2_IMPL // st_adventure2 calls these two unnamed members through extern "C" declarations of the same name.
+    void fn_27_222C9C(float* param);                  // fills the 32-float camera record that CameraParam::setParam reads
+    void fn_27_22405C(stAdventure2StageParam* param); // setSoundParameters for the adventure stage parameters
+#endif
     void addGround(Ground* Ground);
     Ground* getGround(int index);
     u32 getGroundNum();

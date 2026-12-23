@@ -6,7 +6,11 @@
 #include <gf/gf_file_io.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_memory_pool.h>
+#include <memory.h>
 #include <revolution/BASE/PPCArch.h>
+#include <revolution/CX/CXCompression.h>
+#include <revolution/OS/OSCache.h>
+#include <revolution/OS/OSError.h>
 #include <types.h>
 #include <ec/ec_mgr.h>
 
@@ -16,15 +20,52 @@ void* gfArchive::getData(ARCNodeType nodeType, int fileIndex, u16 archiveId) {
     return getData(0, nodeType, fileIndex, &nodeSize, archiveId);
 }
 
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
-unsigned char lbl_8059FF98[0x8] __attribute__((aligned(4))) = { 0 };
+// HYPOTHESIS: when set, archive requests are read synchronously.
+bool lbl_8059FF98 = false;
 
 void gfArchiveEntryArray::release(u32 index) {
     if (unk8[index].unk5) {
-        gfHeapManager::free(unk8[index].unk8);
+        void* data = unk8[index].unk8;
+        gfHeapManager::free(data);
         unk8[index].unk8 = 0;
         unk8[index].unk5 = 0;
     }
+}
+
+void gfArchiveEntryArray::release() {
+    for (u32 i = 0; i < unk2; i++) {
+        release(i);
+    }
+    if (unk4 != NULL) {
+        unk4->release();
+    }
+    gfHeapManager::free(this);
+}
+
+// HYPOTHESIS: releases every entry array of the archive, inlined in all the release paths.
+static inline void releaseEntries(gfArchive* archive) {
+    if (archive->m_entryArray != 0) {
+        gfHeapManager::free(archive->m_entryArray);
+        archive->m_entryArray = 0;
+    } else if (archive->m_entries != 0) {
+        archive->m_entries->release();
+    }
+    archive->m_entries = 0;
+    archive->m_hasEntryArrays = false;
+    archive->unk9 = false;
+}
+
+void gfArchive::release() {
+    if (m_fileImage != 0) {
+        if (m_hasEffects) {
+            releaseEffect();
+        }
+        if (unk9_1) {
+            gfHeapManager::free(m_fileImage);
+        }
+        m_fileImage = 0;
+    }
+    releaseEntries(this);
 }
 
 void gfArchive::setFileImageInternalSub(void* data, int nodeSize, void* heap) {
@@ -51,45 +92,42 @@ void gfArchive::setFileImageInternalSub(void* data, int nodeSize, void* heap) {
     }
 }
 
-// HYPOTHESIS: sets up the next entry array in the block that setFileImage reserved (array, then the spare room after
-// it), or in a new block of the heap pool when none was reserved.
-static inline gfArchiveEntryArray* newEntryArray(gfArchiveEntryArray* array, gfArchiveEntryArray*& spare, void* heap, int id, gfArchiveFileHeader* header) {
-    if (array != NULL) {
-        u16 count = header->m_nodeCount;
-        if (array != NULL) {
-            array->unk0 = id;
-            array->unk2 = count;
-            array->unk4 = NULL;
-        }
-        // the next array starts right after the entries of this one
-        spare = reinterpret_cast<gfArchiveEntryArray*>(&array->unk8[array->unk2]);
-    } else {
-        u32 count = header->m_nodeCount;
-        array = static_cast<gfArchiveEntryArray*>(gfMemoryPool::alloc(heap, count * sizeof(gfArchiveEntry) + 8, 0x20));
-        if (array != NULL) {
-            array->unk0 = id;
-            array->unk2 = count;
-            array->unk4 = NULL;
-        }
-    }
-    return array;
+// HYPOTHESIS: builds an entry array in place, either right after the previous one or in a new pool block.
+static inline gfArchiveEntryArray* newEntryArray(void* where, u16 id, u16 count) {
+    return new (where) gfArchiveEntryArray(id, count);
+}
+
+static inline gfArchiveEntryArray* newEntryArray(void* where, u16 id, gfArchiveFileHeader* header) {
+    return newEntryArray(where, id, header->m_nodeCount);
 }
 
 void gfArchive::createEntryArrayAll(gfArchiveFileHeader* header, void* heap) {
     gfArchiveEntryArray* first = m_entryArray;
     gfArchiveEntryArray* spare = NULL;
-    first = newEntryArray(first, spare, heap, 0xFFFF, header);
+    if (first != NULL) {
+        newEntryArray(first, 0xFFFF, header);
+        // the next array starts right after the entries of this one
+        spare = static_cast<gfArchiveEntryArray*>(static_cast<void*>(static_cast<u8*>(static_cast<void*>(first)) + (first->unk2 * sizeof(gfArchiveEntry) + 8)));
+    } else {
+        first = newEntryArray(gfMemoryPool::alloc(heap, header->m_nodeCount * sizeof(gfArchiveEntry) + 8, 0x20), 0xFFFF, header->m_nodeCount);
+    }
     setupEntry(first, header);
     gfArchiveEntryArray* prev = first;
     header->getDataChunk();
-    u16 count = header->m_nodeCount;
-    gfArchiveEntry* entry = first->unk8;
-    for (u32 i = 0; i < count; i++, entry++) {
+    u16 nodeCount = header->m_nodeCount;
+    for (u32 i = 0; i < nodeCount; i++) {
+        gfArchiveEntry* entry = &first->unk8[i];
         if (entry->m_type == Data_Type_Group) {
             gfArchiveFileHeader* group = static_cast<gfArchiveFileHeader*>(entry->unk8);
             if (group->m_nodeCount != 0) {
                 group->getDataChunk();
-                gfArchiveEntryArray* array = newEntryArray(spare, spare, heap, entry->unk2, group);
+                gfArchiveEntryArray* array;
+                if (spare != NULL) {
+                    array = newEntryArray(spare, entry->unk2, group);
+                    spare = static_cast<gfArchiveEntryArray*>(static_cast<void*>(static_cast<u8*>(static_cast<void*>(array)) + (array->unk2 * sizeof(gfArchiveEntry) + 8)));
+                } else {
+                            array = newEntryArray(gfMemoryPool::alloc(heap, group->m_nodeCount * sizeof(gfArchiveEntry) + 8, 0x20), entry->unk2, group->m_nodeCount);
+                }
                 setupEntry(array, group);
                 prev->unk4 = array;
                 prev = array;
@@ -98,6 +136,41 @@ void gfArchive::createEntryArrayAll(gfArchiveFileHeader* header, void* heap) {
     }
     m_hasEntryArrays = true;
     m_entries = first;
+}
+
+void gfArchive::setupEntry(gfArchiveEntryArray* array, gfArchiveFileHeader* header) {
+    gfArchiveNode* node = static_cast<gfArchiveNode*>(header->getDataChunk());
+    int count = header->m_nodeCount;
+    for (int i = 0; i < count; i++) {
+        gfArchiveNodeInfo local;
+        gfArchiveNodeInfo& info = local;
+        info.unk0 = node->unk0;
+        info.unk4 = node->unk2;
+        info.unk6 = node->unk8;
+        info.unk7 = node->unk9;
+        void* data = node + 1;
+        info.m_data = data;
+        info.m_size = node->m_size;
+        if (node->m_refIndex != 0xFFFF) {
+            gfArchiveEntry* source = &array->unk8[node->m_refIndex];
+            info.m_size = source->unkC;
+            info.m_data = source->unk8;
+        }
+        gfArchiveEntry entry;
+        entry.unk1 = 0;
+        entry.unk2 = 0;
+        entry.unk5_1 = 0;
+        entry.unk5 = entry.unk5_1;
+        entry.m_type = info.unk0;
+        entry.unk2 = info.unk4;
+        entry.unk1 = info.unk6;
+        entry.unk4 = info.unk7;
+        entry.unk8 = info.m_data;
+        entry.unkC = info.m_size;
+        entry.unk5_1 = 1;
+        array->unk8[i] = entry;
+        node = static_cast<gfArchiveNode*>(static_cast<void*>(static_cast<u8*>(data) + ((node->m_size + 0x1F) & ~0x1F)));
+    }
 }
 
 bool gfArchive::isExistEffect() {
@@ -327,189 +400,19 @@ extern "C" void fn_80014480(int arg0, char* arg1) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_80013DEC {
 
-
-struct EntryFlags {
-    u8 owned : 1;
-    u8 other : 7;
-};
-
-struct ArchiveFlags {
-    u8 complete : 1;
-    u8 padding : 2;
-    u8 special : 1;
-    u8 low : 4;
-};
-
-extern "C" void releaseEffect__9gfArchiveFv(void*);
-
-#define F(p, t, o) (*(t*)((u8*)(p) + (o)))
-
-#define CLEAR(node, cursor, flags, index)                             \
-    cursor = node;                                                    \
-    flags = node + 13;                                                \
-    for (index = 0; index < F(node, u16, 2);                          \
-         flags += 16, cursor += 16, index++) {                        \
-        if ((*flags >> 7) & 1) {                                     \
-            gfHeapManager::free(F(cursor, void*, 16));                \
-            F(cursor, void*, 16) = 0;                                \
-            ((EntryFlags*)flags)->owned = 0;                           \
-        }                                                             \
-    }
-
-// TODO: clean up, give variables real names
-extern "C" void fn_80013DEC(u8* self) {
-    u32 index;
-    u32 index1;
-    u32 index3;
-    u8* flags3;
-    u8* cursor3;
-    u8* flags2;
-    u8* cursor2;
-    u32 index2;
-    u8* flags1;
-    u8* cursor1;
-    u8* node;
-    u8* flags;
-    u8* cursor;
-    u8* child1;
-    u8* child2;
-    u8* child3;
-
-    if (F(self, void*, 0x20) != 0) {
-        if ((self[9] >> 3) & 1)
-            releaseEffect__9gfArchiveFv(self);
-        if ((self[9] >> 6) & 1)
-            gfHeapManager::free(F(self, void*, 0x20));
-        F(self, void*, 0x20) = 0;
-    }
-
-    if (F(self, void*, 0x1c) != 0) {
-        gfHeapManager::free(F(self, void*, 0x1c));
-        F(self, void*, 0x1c) = 0;
-    } else {
-        node = F(self, u8*, 0x68);
-        if (node != 0) {
-            CLEAR(node, cursor, flags, index)
-            child1 = F(node, u8*, 4);
-            if (child1 != 0) {
-                CLEAR(child1, cursor1, flags1, index1)
-                child2 = F(child1, u8*, 4);
-                if (child2 != 0) {
-                    CLEAR(child2, cursor2, flags2, index2)
-                    child3 = F(child2, u8*, 4);
-                    if (child3 != 0) {
-                        CLEAR(child3, cursor3, flags3, index3)
-                        if (F(child3, u8*, 4) != 0)
-                            reinterpret_cast<gfArchiveEntryArray*>(F(child3, u8*, 4))->release();
-                        gfHeapManager::free(child3);
-                    }
-                    gfHeapManager::free(child2);
-                }
-                gfHeapManager::free(child1);
-            }
-            gfHeapManager::free(node);
-        }
-    }
-
-    F(self, void*, 0x68) = 0;
-    ((ArchiveFlags*)(self + 9))->special = 0;
-    ((ArchiveFlags*)(self + 9))->complete = 0;
-}
-}
-
-namespace jj_800134C4 {
-
-struct EntryFlags {
-    u8 owned : 1;
-    u8 other : 7;
-};
-
-struct ArchiveFlags {
-    u8 complete : 1;
-    u8 padding : 2;
-    u8 special : 1;
-    u8 low : 4;
-};
-
-extern "C" void createEntryArrayAll__9gfArchiveFP19gfArchiveFileHeaderPv(void*, void*, s32);
-
-#define F(p, t, o) (*(t*)((u8*)(p) + (o)))
-#define CLEAR(node, cursor, flags, index) \
-    cursor = node; \
-    flags = node + 13; \
-    for (index = 0; index < F(node, u16, 2); \
-         flags += 16, cursor += 16, index++) { \
-        if ((*flags >> 7) & 1) { \
-            gfHeapManager::free(F(cursor, void*, 16)); \
-            F(cursor, void*, 16) = 0; \
-            ((EntryFlags*)flags)->owned = 0; \
-        } \
-    }
-
-// TODO: clean up, give variables real names
 extern "C" void fn_800134C4(u8* self, u8* arg1) {
-    u8* archive;
-    u32 index;
-    u32 index1;
-    u32 index3;
-    u8* flags3;
-    u8* cursor3;
-    u8* flags2;
-    u8* cursor2;
-    u32 index2;
-    u8* flags1;
-    u8* cursor1;
-    u8* node;
-    u8* flags;
-    u8* cursor;
-    u8* child1;
-    u8* child2;
-    u8* data;
-    u8* child3;
-    data = F(arg1, u8*, 12);
+    gfArchiveFileHeader* data = *(gfArchiveFileHeader**)(arg1 + 12);
     if (data != 0) {
-        archive = F(self, u8*, 8);
-        if (!((archive[9] >> 1) & 1) && F(archive, s32, 20) != 0 && F(data, u16, 6) != 0) {
-            if (F(archive, void*, 0x1c) != 0) {
-                gfHeapManager::free(F(archive, void*, 0x1c));
-                F(archive, void*, 0x1c) = 0;
-            } else {
-                node = F(archive, u8*, 0x68);
-                if (node != 0) {
-                    CLEAR(node, cursor, flags, index)
-                    child1 = F(node, u8*, 4);
-                    if (child1 != 0) {
-                        CLEAR(child1, cursor1, flags1, index1)
-                        child2 = F(child1, u8*, 4);
-                        if (child2 != 0) {
-                            CLEAR(child2, cursor2, flags2, index2)
-                            child3 = F(child2, u8*, 4);
-                            if (child3 != 0) {
-                                CLEAR(child3, cursor3, flags3, index3)
-                                if (F(child3, u8*, 4) != 0)
-                                    reinterpret_cast<gfArchiveEntryArray*>(F(child3, u8*, 4))->release();
-                                gfHeapManager::free(child3);
-                            }
-                            gfHeapManager::free(child2);
-                        }
-                        gfHeapManager::free(child1);
-                    }
-                    gfHeapManager::free(node);
-                }
-            }
-            F(archive, void*, 0x68) = 0;
-            ((ArchiveFlags*)(archive + 9))->special = 0;
-            ((ArchiveFlags*)(archive + 9))->complete = 0;
-            u8* object = F(self, u8*, 8);
-            createEntryArrayAll__9gfArchiveFP19gfArchiveFileHeaderPv(object, data, F(object, s32, 20));
+        if (!(*(gfArchive**)(self + 8))->m_flag7 && (*(gfArchive**)(self + 8))->m_Heap != 0 && data->m_nodeCount != 0) {
+            releaseEntries(*(gfArchive**)(self + 8));
+            (*(gfArchive**)(self + 8))->createEntryArrayAll(data, (*(gfArchive**)(self + 8))->m_Heap);
         }
     }
 }
-}
 
+// MATCH-ONLY: the entry-array release at the end of the chain stays a call here.
+#pragma dont_inline on
 namespace jj_80014ED4 {
 
 extern "C" void releaseEffect__9gfArchiveFv(void*);
@@ -641,35 +544,39 @@ gfHeapManager::free(node);
     return result;
 }
 }
-
+#pragma dont_inline reset
 
 gfArchive::gfArchive() : m_prevArchive(0), m_nextArchive(0), m_state(0), unk9(false), unk9_1(false), unk9_2(false), m_hasEntryArrays(false), m_hasEffects(true), m_flag6(false), m_flag7(false), m_refCount(0), m_padC(0), m_nodeCount(0), m_unk10(0), m_Heap(0), m_unk18(0), m_entryArray(0), m_fileImage(0), m_fileSize(0), m_entries(0), m_returnStatus(0x15), m_notify(this) {
     m_archiveFilePath[0] = 0;
     g_gfArchiveManager->pushback(this);
 }
 
-// HYPOTHESIS: the archive's entry arrays form a chain of at most four inline-released levels, then gfArchiveEntryArray::release().
-struct GfArcEntryFlags {
-    u8 owned : 1;
-    u8 other : 7;
-};
-
-#define GFARC_CLEAR_LEVEL(node, cursor, flags, index2)                       \
-    cursor = (u8*)node;                                                     \
-    flags = (u8*)node + 13;                                                 \
-    for (index = 0; index < node->unk2; flags += 16, cursor += 16, index++) { \
-        if ((*flags >> 7) & 1) {                                            \
-            gfHeapManager::free(*(void**)(cursor + 16));                    \
-            *(void**)(cursor + 16) = 0;                                     \
-            ((GfArcEntryFlags*)flags)->owned = 0;                           \
-        }                                                                   \
+// HYPOTHESIS: clones the file image of `source`, or leaves it to update() while the source is still loading.
+gfArchive::gfArchive(HeapType heapType, gfArchive* source) : m_prevArchive(0), m_nextArchive(0), m_state(1), unk9(false), unk9_1(false), unk9_2(true), m_hasEntryArrays(false), m_hasEffects(false), m_flag6(false), m_flag7(false), m_refCount(0), m_padC(0), m_nodeCount(0), m_unk10(source), m_Heap(0), m_unk18(0), m_entryArray(0), m_fileImage(0), m_entries(0), m_returnStatus(0x15), m_notify(this) {
+    m_Heap = gfHeapManager::getHeap(heapType);
+    m_archiveFilePath[0] = 0;
+    if (source->unk9) {
+        int size = source->m_fileSize;
+        void* data = gfMemoryPool::alloc(m_Heap, size, 0x20);
+        memcpy(data, source->m_fileImage, size);
+        OSReport("File Clone : %s (size:%d byte, adr:0x%06x) \n", source->m_archiveFilePath, size, source);
+        void* heap = m_Heap;
+        if (m_fileImage != 0) {
+            if (m_hasEffects) {
+                releaseEffect();
+            }
+            if (unk9_1) {
+                gfHeapManager::free(m_fileImage);
+            }
+            m_fileImage = 0;
+        }
+        releaseEntries(this);
+        setFileImageInternalSub(data, size, heap);
+        strncpy(m_archiveFilePath, source->m_archiveFilePath, 0x40);
+        m_unk10 = 0;
+        unk9_1 = true;
     }
-
-// HYPOTHESIS: releases the owned data of one entry array (the loop of gfArchiveEntryArray::release without its tail).
-static inline void releaseEntries(gfArchiveEntryArray* array) {
-    for (u32 i = 0; i < array->unk2; i++) {
-        array->release(i);
-    }
+    g_gfArchiveManager->pushback(this);
 }
 
 void gfArchive::setFileImage(void* data, int nodeSize, HeapType heapType) {
@@ -683,38 +590,38 @@ void gfArchive::setFileImage(void* data, int nodeSize, HeapType heapType) {
         }
         m_fileImage = 0;
     }
-    if (m_entryArray != 0) {
-        gfHeapManager::free(m_entryArray);
-        m_entryArray = 0;
+    releaseEntries(this);
+    setFileImageInternalSub(data, nodeSize, heap);
+}
+
+bool gfArchive::readFileRequest(const char* path, HeapType heapType, int cached, bool compressed, HeapType workHeapType) {
+    void* heap = gfHeapManager::getHeap(heapType);
+    void* workHeap = 0;
+    if (compressed == true) {
+        workHeap = gfHeapManager::getHeap(workHeapType);
+    }
+    unk9 = false;
+    m_state = 1;
+    if (m_Heap == 0) {
+        m_Heap = heap;
+    }
+    m_unk18 = workHeap;
+    m_flag7 = compressed;
+    strncpy(m_archiveFilePath, path, 0x40);
+    bool result;
+    if (lbl_8059FF98) {
+        result = m_requestHandle.read(path, (const void*)heap, 0);
     } else {
-        gfArchiveEntryArray* node = m_entries;
-        if (node != 0) {
-            releaseEntries(node);
-            gfArchiveEntryArray* child1 = node->unk4;
-            if (child1 != 0) {
-                releaseEntries(child1);
-                gfArchiveEntryArray* child2 = child1->unk4;
-                if (child2 != 0) {
-                    releaseEntries(child2);
-                    gfArchiveEntryArray* child3 = child2->unk4;
-                    if (child3 != 0) {
-                        releaseEntries(child3);
-                        if (child3->unk4 != 0) {
-                            child3->unk4->release();
-                        }
-                        gfHeapManager::free(child3);
-                    }
-                    gfHeapManager::free(child2);
-                }
-                gfHeapManager::free(child1);
-            }
-            gfHeapManager::free(node);
+        release();
+        m_requestHandle.setNotify(&m_unk74);
+        if (cached) {
+            result = m_requestHandle.readRequestCached(path, (const void*)heap, 0, 0);
+        } else {
+            result = m_requestHandle.readRequest(path, (const void*)heap, 0, 0);
         }
     }
-    m_entries = 0;
-    m_hasEntryArrays = false;
-    unk9 = false;
-    setFileImageInternalSub(data, nodeSize, heap);
+    unk9_1 = true;
+    return result;
 }
 
 // HYPOTHESIS: starts reading the archive file `path` (cached or not) after checking that it exists; heap is the pool
@@ -727,122 +634,99 @@ bool gfArchive::readFileRequestWithCheck(const char* path, void* heap, int cache
         unk9 = false;
         m_state = 1;
         strncpy(m_archiveFilePath, path, 0x40);
-        if (lbl_8059FF98[0]) {
-            result = m_requestHandle.read(path, heap, 0);
+        bool started;
+        if (lbl_8059FF98) {
+            started = m_requestHandle.read(path, heap, 0);
         } else {
-            if (m_fileImage != 0) {
-                if (m_hasEffects) {
-                    releaseEffect();
-                }
-                if (unk9_1) {
-                    gfHeapManager::free(m_fileImage);
-                }
-                m_fileImage = 0;
-            }
-            if (m_entryArray != 0) {
-                gfHeapManager::free(m_entryArray);
-                m_entryArray = 0;
-            } else {
-                gfArchiveEntryArray* node = m_entries;
-                if (node != 0) {
-                    releaseEntries(node);
-                    gfArchiveEntryArray* child1 = node->unk4;
-                    if (child1 != 0) {
-                        releaseEntries(child1);
-                        gfArchiveEntryArray* child2 = child1->unk4;
-                        if (child2 != 0) {
-                            releaseEntries(child2);
-                            gfArchiveEntryArray* child3 = child2->unk4;
-                            if (child3 != 0) {
-                                releaseEntries(child3);
-                                if (child3->unk4 != 0) {
-                                    child3->unk4->release();
-                                }
-                                gfHeapManager::free(child3);
-                            }
-                            gfHeapManager::free(child2);
-                        }
-                        gfHeapManager::free(child1);
-                    }
-                    gfHeapManager::free(node);
-                }
-            }
-            m_entries = 0;
-            m_hasEntryArrays = false;
-            unk9 = false;
+            release();
             m_requestHandle.setNotify(&m_unk74);
-            if (cached == 0) {
-                result = m_requestHandle.readRequest(path, heap, 0, 0);
+            if (cached) {
+                started = m_requestHandle.readRequestCached(path, heap, 0, 0);
             } else {
-                result = m_requestHandle.readRequestCached(path, heap, 0, 0);
+                started = m_requestHandle.readRequest(path, heap, 0, 0);
             }
+        }
+        result = started;
+    }
+    return result;
+}
+
+bool gfArchive::update() {
+    bool result = unk9;
+    if (!result) {
+        if (unk9_2 == true && m_unk10 != 0) {
+            gfArchive* source = m_unk10;
+            if (source->unk9 == true) {
+                int size = source->m_fileSize;
+                void* data = gfMemoryPool::alloc(m_Heap, size, 0x20);
+                memcpy(data, source->m_fileImage, size);
+                OSReport("File Clone : %s (size:%d byte, adr:0x%06x) \n", source->m_archiveFilePath, size, source);
+                void* heap = m_Heap;
+                if (m_fileImage != 0) {
+                    if (m_hasEffects) {
+                        releaseEffect();
+                    }
+                    if (unk9_1) {
+                        gfHeapManager::free(m_fileImage);
+                    }
+                    m_fileImage = 0;
+                }
+                releaseEntries(this);
+                setFileImageInternalSub(data, size, heap);
+                strncpy(m_archiveFilePath, source->m_archiveFilePath, 0x40);
+                m_unk10 = 0;
+                unk9_1 = true;
+            }
+        } else if (m_state == 1 && *(int*)&m_requestHandle != 0 && m_requestHandle.isReady()) {
+            m_returnStatus = m_requestHandle.getReturnStatus();
+            if (m_returnStatus == 0 && !m_requestHandle.isCanceled() && !m_requestHandle.isCancelRequested()) {
+                if (static_cast<gfArchiveFileHeader*>(m_requestHandle.getBuffer())->isValid() == true || m_flag7 == true) {
+                    void* heap = m_Heap;
+                    if (heap == 0) {
+                        heap = (void*)m_requestHandle.getPool();
+                    }
+                    void* buffer = m_requestHandle.getBuffer();
+                    int size = m_requestHandle.getSize();
+                    if (m_flag7 == true) {
+                        u32 rawSize = CXGetUncompressedSize(buffer);
+                        void* work = gfMemoryPool::alloc(m_unk18, size, 0x20);
+                        memcpy(work, buffer, size);
+                        gfHeapManager::free(buffer);
+                        buffer = gfMemoryPool::alloc(heap, rawSize, 0x20);
+                        CXUncompressLZ(work, buffer);
+                        DCFlushRange(buffer, rawSize);
+                        gfHeapManager::free(work);
+                        size = rawSize;
+                        m_entryArray = static_cast<gfArchiveEntryArray*>(gfMemoryPool::alloc(m_Heap, 0x800, 0x20));
+                    }
+                    if (m_fileImage != 0) {
+                        if (m_hasEffects) {
+                            releaseEffect();
+                        }
+                        if (unk9_1) {
+                            gfHeapManager::free(m_fileImage);
+                        }
+                        m_fileImage = 0;
+                    }
+                    setFileImageInternalSub(buffer, size, heap);
+                }
+                m_requestHandle.release();
+            }
+            unk9 = true;
+        } else {
+            result = false;
         }
     }
     return result;
 }
 
 gfArchive::~gfArchive() {
-    u32 index;
-    u32 index1;
-    u32 index3;
-    u8* flags3;
-    u8* cursor3;
-    u8* flags2;
-    u8* cursor2;
-    u32 index2;
-    u8* flags1;
-    u8* cursor1;
-    gfArchiveEntryArray* node;
-    u8* flags;
-    u8* cursor;
-    gfArchiveEntryArray* child1;
-    gfArchiveEntryArray* child2;
-    gfArchiveEntryArray* child3;
     if (!unk9 && *(int*)&m_requestHandle != 0) {
         if (!m_requestHandle.isReady() && !m_requestHandle.isCancelRequested()) {
             m_requestHandle.cancelRequest();
         }
     }
-    if (m_fileImage != 0) {
-        if (m_hasEffects) {
-            releaseEffect();
-        }
-        if (unk9_1) {
-            gfHeapManager::free(m_fileImage);
-        }
-        m_fileImage = 0;
-    }
-    if (m_entryArray != 0) {
-        gfHeapManager::free(m_entryArray);
-        m_entryArray = 0;
-    } else {
-        node = m_entries;
-        if (node != 0) {
-            GFARC_CLEAR_LEVEL(node, cursor, flags, index2)
-            child1 = node->unk4;
-            if (child1 != 0) {
-                GFARC_CLEAR_LEVEL(child1, cursor1, flags1, index2)
-                child2 = child1->unk4;
-                if (child2 != 0) {
-                    GFARC_CLEAR_LEVEL(child2, cursor2, flags2, index2)
-                    child3 = child2->unk4;
-                    if (child3 != 0) {
-                        GFARC_CLEAR_LEVEL(child3, cursor3, flags3, index3)
-                        if (child3->unk4 != 0) {
-                            child3->unk4->release();
-                        }
-                        gfHeapManager::free(child3);
-                    }
-                    gfHeapManager::free(child2);
-                }
-                gfHeapManager::free(child1);
-            }
-            gfHeapManager::free(node);
-        }
-    }
-    m_entries = 0;
-    m_hasEntryArrays = false;
-    unk9 = false;
+    release();
     m_flag6 = true;
     g_gfArchiveManager->remove(this);
 }

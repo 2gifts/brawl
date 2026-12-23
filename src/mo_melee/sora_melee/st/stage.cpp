@@ -1,3 +1,4 @@
+#define MT_VEC3F_CTOR_IN_UNIT
 #include <ai/ai_mgr.h>
 #include <cm/cm_controller_ai.h>
 #include <ec/ec_mgr.h>
@@ -12,6 +13,7 @@
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/snd/snd_AxManager.h>
 #include <nw4r/ut/ut_Color.h>
+#include <nw4r/ut/ut_algorithm.h>
 #include <st/st_area_manager.h>
 #include <st/stage.h>
 #include <types.h>
@@ -419,20 +421,21 @@ u32 Stage::getCollisionNum() {
 
 // HYPOTHESIS: a leftover debug walk over every joint of every collision (the results are not used).
 void Stage::debugCollision() {
+    u32 i = 0;
     u32 collisionNum = getCollisionNum();
-    for (u32 i = 0; i != collisionNum; i++) {
+    for (; i != collisionNum; i++) {
         grCollision* collision = getCollision(i);
         if (collision != NULL) {
+            u32 j = 0;
             u16 jointNum = collision->m_jointLen;
-            for (u32 j = 0; j != jointNum; j++) {
+            for (; j != jointNum; j++) {
                 collision->getJoint(j);
             }
         }
     }
 }
 
-// The sound listener looks along the default direction from the origin (the same reset as sndSystem::init) with the
-// listener distances of the stage, and the aux bus effects are cleared.
+// The sound listener looks along the default direction from the origin (the same reset as sndSystem::init).
 static inline void resetSoundListener() {
     nw4r::math::VEC3 eye(0.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
@@ -441,16 +444,18 @@ static inline void resetSoundListener() {
     nw4r::math::MTX34 matrix;
     nw4r::math::MTX34LookAt(&matrix, &eye, &up, &target);
     g_sndSystem->m_3DListener.SetMatrix(matrix);
-    g_sndSystem->m_3DListener.SetInteriorSize(50.0f);
-    g_sndSystem->m_3DListener.SetMaxVolumeDistance(60.0f);
-    g_sndSystem->m_3DListener.SetUnitDistance(150.0f);
-    sndSystem* snd = g_sndSystem;
-    nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
-    snd->m_effectFlags = 0;
 }
 
 void Stage::initSoundParameters() {
     resetSoundListener();
+    g_sndSystem->m_3DListener.SetInteriorSize(50.0f);
+    g_sndSystem->m_3DListener.SetMaxVolumeDistance(60.0f);
+    g_sndSystem->m_3DListener.SetUnitDistance(150.0f);
+    for (int i = 0; i < 1; i++) {
+        sndSystem* snd = g_sndSystem;
+        nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
+        snd->m_effectFlags = 0;
+    }
 }
 
 bool Stage::registScnAnim(nw4r::g3d::ResFileData* data, u32 index) {
@@ -505,6 +510,96 @@ void Stage::clearCameraParam() {
     if (m_cameraParam2 != NULL) {
         delete m_cameraParam2;
         m_cameraParam2 = NULL;
+    }
+}
+
+// HYPOTHESIS: CameraController::setStageParamPaused / setStageParamFixed (they copy the block into the controller).
+extern "C" void fn_8009D158(CameraController* controller, cmStageParamPaused* param);
+extern "C" void fn_8009D21C(CameraController* controller, cmStageParamFixed* param);
+
+// HYPOTHESIS: an unnamed member (initCameraParam and stAdventure2::initCameraParam call it): fills the 32-float camera
+// record that CameraParam::setParam reads, first with defaults, then from the stage parameters. It also hands the
+// paused and fixed camera blocks to the camera controller.
+void Stage::fn_27_222C9C(float* param) {
+    float left = -100.0f;
+    float down = -30.0f;
+    float right = 100.0f;
+    param[0] = -20.0f;
+    param[1] = 0.1f;
+    param[2] = 0.0f;
+    param[3] = 0.0f;
+    param[4] = 10.1f;
+    param[5] = 0.0f;
+    param[6] = 20.0f;
+    param[7] = 10.1f;
+    param[8] = 0.0f;
+    param[9] = -20.0f;
+    param[10] = 24.1f;
+    param[11] = 0.0f;
+    param[12] = -1200.0f;
+    param[13] = 3000.0f;
+    param[14] = 200.0f;
+    param[15] = -100.0f;
+    param[16] = left - right;
+    param[17] = right + right;
+    param[18] = right + right;
+    param[19] = down - 200.0f;
+    param[20] = 0.15f;
+    param[21] = 0.2f;
+    param[22] = 200.0f;
+    param[23] = 1000.0f;
+    param[24] = 0.0f;
+    param[25] = 0.0f;
+    param[26] = 0.0f;
+    param[27] = 1.0f;
+    param[28] = 1.0f;
+    param[30] = 0.0f;
+    param[31] = 0.5235988f;
+    param[29] = 1.0f;
+    if (m_stageParam != NULL) {
+        param[27] = m_stageParam->m_fighterBubbleBufferMultiplier;
+        param[28] = m_stageParam->_72;
+        param[29] = m_stageParam->m_cameraSpeed;
+        param[22] = m_stageParam->m_camMinZ;
+        param[23] = m_stageParam->m_camMaxZ;
+        if (((static_cast<u32>(static_cast<u8>(g_GameGlobal->m_modeMelee->m_meleeInitData._0x5[0])) >> 3) & 3) == 2) {
+            float tilt = m_stageParam->m_camMaxTilt;
+            param[30] = 0.017453292f * tilt;
+        } else {
+            float tilt = m_stageParam->m_camMinTilt;
+            param[30] = 0.017453292f * tilt;
+        }
+        float fov = m_stageParam->m_camFOV;
+        param[31] = 0.017453292f * fov;
+        param[20] = m_stageParam->m_camVerticalRotationFactor;
+        param[21] = m_stageParam->m_camHorizontalRotationFactor;
+        if (CameraController::getInstance() != NULL) {
+            cmStageParamPaused paused;
+            paused.m_angle = m_stageParam->m_pauseCamAngle;
+            paused.m_zoomIn = m_stageParam->m_pauseCamZoomIn;
+            paused.m_zoomDefault = m_stageParam->m_pauseCamZoomDefault;
+            paused.m_zoomOUt = m_stageParam->m_pauseCamZoomOut;
+            paused.m_rotYMin = m_stageParam->m_pauseCamRotYMin;
+            paused.m_rotYMax = m_stageParam->m_pauseCamRotYMax;
+            paused.m_rotXMin = m_stageParam->m_pauseCamRotXMin;
+            paused.m_rotXMax = m_stageParam->m_pauseCamRotXMax;
+            paused.m_centerPos.m_x = m_stageParam->m_pauseCamCenterPos.m_x;
+            paused.m_centerPos.m_y = m_stageParam->m_pauseCamCenterPos.m_y;
+            paused.m_centerPos.m_z = m_stageParam->m_pauseCamCenterPos.m_z;
+            paused.m_offsetRange.m_0 = 0.0f;
+            paused.m_offsetRange.m_4 = 0.0f;
+            paused.m_offsetRange.m_8 = 0.0f;
+            paused.m_offsetRange.m_12 = 0.0f;
+            fn_8009D158(CameraController::getInstance(), &paused);
+            cmStageParamFixed fixed;
+            fixed.m_centerPos.m_x = m_stageParam->m_fixedCamCenterPos.m_x;
+            fixed.m_centerPos.m_y = m_stageParam->m_fixedCamCenterPos.m_y;
+            fixed.m_centerPos.m_z = m_stageParam->m_fixedCamCenterPos.m_z;
+            fixed.m_fov = m_stageParam->m_fixedCamFOV;
+            fixed.m_verticalAngle = m_stageParam->m_fixedVerticalAngle;
+            fixed.m_horizontalAngle = m_stageParam->m_fixedHorizontalAngle;
+            fn_8009D21C(CameraController::getInstance(), &fixed);
+        }
     }
 }
 
@@ -805,6 +900,105 @@ void Stage::loadStageAttackData(gfArchive* archive, int fileIndex, u8 attackRate
     m_collisionAttrParam.m_attackRate = attackRate;
 }
 
+void Stage::setSoundParameters(stParam* stpm) {
+    if (stpm != NULL) {
+        resetSoundListener();
+        g_sndSystem->m_3DListener.SetInteriorSize(10.0f * stpm->_8);
+        g_sndSystem->m_3DListener.SetMaxVolumeDistance(10.0f * stpm->_12);
+        g_sndSystem->m_3DListener.SetUnitDistance(10.0f * stpm->_16);
+        g_sndSystem->setSEVol(false, 0.01f * stpm->m_sfxVolume);
+        g_sndSystem->setBGMVol(false, 0.01f * stpm->m_bgmVolume);
+        for (int i = 0; i < 1; i++) {
+            sndSystem* snd = g_sndSystem;
+            nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
+            snd->m_effectFlags = 0;
+            stpm->unk228[i].m_reverbTime = nw4r::ut::Min<u16>(10000, nw4r::ut::Max<u16>(10, stpm->unk228[i].m_reverbTime));
+            stpm->unk228[i].m_reverbBalance = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, stpm->unk228[i].m_reverbBalance));
+            stpm->unk228[i].m_reverbPreDelay = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(1, stpm->unk228[i].m_reverbPreDelay));
+            stpm->unk228[i].m_reverbLPF = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, stpm->unk228[i].m_reverbLPF));
+            stpm->unk228[i].m_reverbColoration = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, stpm->unk228[i].m_reverbColoration));
+            stpm->unk228[i].m_reverbDamping = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, stpm->unk228[i].m_reverbDamping));
+            stpm->unk228[i].m_delayTime = nw4r::ut::Min<u16>(1000, nw4r::ut::Max<u16>(10, stpm->unk228[i].m_delayTime));
+            stpm->unk228[i].m_delayFeedback = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, stpm->unk228[i].m_delayFeedback));
+            stpm->unk228[i].m_delayOutput = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, stpm->unk228[i].m_delayOutput));
+            stpm->unk228[i].m_effectVol = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, stpm->unk228[i].m_effectVol));
+            g_sndSystem->setReverbTime(stpm->unk228[i].m_reverbTime, i);
+            g_sndSystem->setReverbBalance(stpm->unk228[i].m_reverbBalance, i);
+            g_sndSystem->setReverbPreDelay(stpm->unk228[i].m_reverbPreDelay, i);
+            g_sndSystem->setReverbLPF(0.01f * stpm->unk228[i].m_reverbLPF, i);
+            g_sndSystem->setReverbType(stpm->unk228[i].m_reverbType, i);
+            g_sndSystem->setReverbColoration(0.01f * stpm->unk228[i].m_reverbColoration, i);
+            g_sndSystem->setReverbDamping(0.01f * stpm->unk228[i].m_reverbDamping, i);
+            g_sndSystem->setDelayTime(stpm->unk228[i].m_delayTime, i);
+            g_sndSystem->setDelayFeedback(0.01f * stpm->unk228[i].m_delayFeedback, i);
+            g_sndSystem->setDelayOutput(0.01f * stpm->unk228[i].m_delayOutput, i);
+            g_sndSystem->setEffectVol(false, false, 0.01f * stpm->unk228[i].m_effectVol);
+            if (stpm->unk228[i]._1) {
+                g_sndSystem->appendEffect(i, 1);
+            }
+            if (stpm->unk228[i]._0) {
+                g_sndSystem->appendEffect(i, 0);
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: the sound block of the adventure stage parameters (st_adventure2.h keeps these bytes as padding in _AD);
+// it has the same effect records as stParam.
+struct stAdventure2StageParam {
+    char _0[0xB0];
+    float unkB0;
+    float unkB4;
+    float unkB8;
+    u8 unkBC;
+    char _BD[3];
+    stParam::Unk228 unkC0[2];
+};
+
+// HYPOTHESIS: an unnamed member (stAdventure2::initAdventureStageParam calls it); setSoundParameters for the adventure
+// stage parameters, which have no music volume.
+void Stage::fn_27_22405C(stAdventure2StageParam* param) {
+    if (param != NULL) {
+        resetSoundListener();
+        g_sndSystem->m_3DListener.SetInteriorSize(10.0f * param->unkB0);
+        g_sndSystem->m_3DListener.SetMaxVolumeDistance(10.0f * param->unkB4);
+        g_sndSystem->m_3DListener.SetUnitDistance(10.0f * param->unkB8);
+        g_sndSystem->setSEVol(false, 0.01f * param->unkBC);
+        for (int i = 0; i < 1; i++) {
+            sndSystem* snd = g_sndSystem;
+            nw4r::snd::detail::AxManager::GetInstance().ClearEffect(nw4r::snd::AUX_A, 0);
+            snd->m_effectFlags = 0;
+            param->unkC0[i].m_reverbTime = nw4r::ut::Min<u16>(10000, nw4r::ut::Max<u16>(10, param->unkC0[i].m_reverbTime));
+            param->unkC0[i].m_reverbBalance = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, param->unkC0[i].m_reverbBalance));
+            param->unkC0[i].m_reverbPreDelay = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(1, param->unkC0[i].m_reverbPreDelay));
+            param->unkC0[i].m_reverbLPF = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, param->unkC0[i].m_reverbLPF));
+            param->unkC0[i].m_reverbColoration = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, param->unkC0[i].m_reverbColoration));
+            param->unkC0[i].m_reverbDamping = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, param->unkC0[i].m_reverbDamping));
+            param->unkC0[i].m_delayTime = nw4r::ut::Min<u16>(1000, nw4r::ut::Max<u16>(10, param->unkC0[i].m_delayTime));
+            param->unkC0[i].m_delayFeedback = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, param->unkC0[i].m_delayFeedback));
+            param->unkC0[i].m_delayOutput = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, param->unkC0[i].m_delayOutput));
+            param->unkC0[i].m_effectVol = nw4r::ut::Min<u8>(100, nw4r::ut::Max<u8>(0, param->unkC0[i].m_effectVol));
+            g_sndSystem->setReverbTime(param->unkC0[i].m_reverbTime, i);
+            g_sndSystem->setReverbBalance(param->unkC0[i].m_reverbBalance, i);
+            g_sndSystem->setReverbPreDelay(param->unkC0[i].m_reverbPreDelay, i);
+            g_sndSystem->setReverbLPF(0.01f * param->unkC0[i].m_reverbLPF, i);
+            g_sndSystem->setReverbType(param->unkC0[i].m_reverbType, i);
+            g_sndSystem->setReverbColoration(0.01f * param->unkC0[i].m_reverbColoration, i);
+            g_sndSystem->setReverbDamping(0.01f * param->unkC0[i].m_reverbDamping, i);
+            g_sndSystem->setDelayTime(param->unkC0[i].m_delayTime, i);
+            g_sndSystem->setDelayFeedback(0.01f * param->unkC0[i].m_delayFeedback, i);
+            g_sndSystem->setDelayOutput(0.01f * param->unkC0[i].m_delayOutput, i);
+            g_sndSystem->setEffectVol(false, false, 0.01f * param->unkC0[i].m_effectVol);
+            if (param->unkC0[i]._1) {
+                g_sndSystem->appendEffect(i, 1);
+            }
+            if (param->unkC0[i]._0) {
+                g_sndSystem->appendEffect(i, 0);
+            }
+        }
+    }
+}
+
 void Stage::createStagePositions(nw4r::g3d::ResFile* resFile) {
     m_stagePositions = stPositions::create(*resFile);
     updateStagePositions();
@@ -1018,7 +1212,11 @@ void Stage::setBlendColorDisable() {
 
 void Stage::setBlendColor(GXColor color) {
     u32 i = 0;
-    u32 num = getGroundNum();
+    // BYTES: the same count as getGroundNum, written out (the call allocates the count and the ground the other way).
+    u32 num = 0;
+    for (Ground* ground = m_headGround; ground; ground = ground->m_nextGround) {
+        num++;
+    }
     for (; i != num; i++) {
         Ground* ground = getGround(i);
         if (ground != NULL) {
@@ -1445,75 +1643,34 @@ extern "C" Stage* __dt__5StageFv(Stage* self, int destroyFlag) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_222B98 {
-struct CameraParam {
-    float value[16];
-};
-
-struct Stage {
-    unsigned char pad[0x78];
-    CameraParam* current;
-    unsigned char initialized;
-    unsigned char pad7d[3];
-    CameraParam* allocated;
-};
-
-struct Controller {
-    unsigned char pad[0x94];
-    unsigned char unused : 2;
-    unsigned char mode : 1;
-    unsigned char rest : 5;
-};
-
-struct Mode {
-    unsigned char pad[0xD];
-    unsigned char flags;
-};
-
-struct Global {
-    unsigned char pad[8];
-    Mode* mode;
-};
-
-extern Global* g_GameGlobal;
-extern Controller* g_cmAIController;
-
-extern "C" void fn_27_222C9C(Stage*, float*);
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-
-extern "C" void initCameraParam__5StageFv(Stage* self) {
-    float params[32];
-    fn_27_222C9C(self, params);
-
-    CameraParam* camera =
-        (CameraParam*)__nw__FUlQ25Heaps8HeapType(0x40, 15);
-
-    if (camera) {
-        camera->value[0] = params[16];
-        camera->value[1] = params[17];
-        camera->value[2] = params[18];
-        camera->value[3] = params[19];
-        camera->value[4] = params[22];
-        camera->value[5] = params[23];
-        camera->value[6] = params[20];
-        camera->value[7] = params[21];
-        camera->value[8] = params[24];
-        camera->value[9] = params[25];
-        camera->value[10] = params[26];
-        camera->value[14] = params[27];
-        camera->value[15] = params[28];
-        camera->value[13] = params[29];
-        camera->value[11] = params[30];
-        camera->value[12] = params[31];
-
-        self->initialized = 1;
-        self->allocated = camera;
-        self->current = camera;
-
-        g_cmAIController->mode =
-            ((g_GameGlobal->mode->flags >> 3) & 3) == 2;
+void Stage::initCameraParam() {
+    float param[32];
+    fn_27_222C9C(param);
+    CameraParam* cameraParam = new (Heaps::StageInstance) CameraParam;
+    if (cameraParam != NULL) {
+        // BYTES: CameraParam::setParam written out (the call is not inlined here).
+        cameraParam->m_range.m_left = param[16];
+        cameraParam->m_range.m_right = param[17];
+        cameraParam->m_range.m_up = param[18];
+        cameraParam->m_range.m_down = param[19];
+        cameraParam->m_verticalRotationFactor = param[22];
+        cameraParam->m_horizontalRotationFactor = param[23];
+        cameraParam->m_minZ = param[20];
+        cameraParam->m_maxZ = param[21];
+        cameraParam->m_centerPos.m_x = param[24];
+        cameraParam->m_centerPos.m_y = param[25];
+        cameraParam->m_centerPos.m_z = param[26];
+        cameraParam->m_tiltThreshold = param[27];
+        cameraParam->m_fov = param[28];
+        cameraParam->m_speed = param[29];
+        cameraParam->m_fighterBubbleBufferMultiplier = param[30];
+        cameraParam->m_48 = param[31];
+        unk7C = true;
+        m_cameraParam2 = cameraParam;
+        m_cameraParam1 = cameraParam;
+        g_cmAIController->unk94_20 = ((static_cast<u32>(static_cast<u8>(g_GameGlobal->m_modeMelee->m_meleeInitData._0x5[0])) >> 3) & 3) == 2;
     }
 }
-}
 
+// BYTES: defined after the functions that use it: they still inline it, but new Vec3f[n] passes the address of the weak copy.
+inline Vec3f::Vec3f() { }

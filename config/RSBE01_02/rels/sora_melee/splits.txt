@@ -1970,6 +1970,7 @@ mo_melee/sora_melee/so/so_kinetic_energy_jostle.cpp:
 mo_melee/sora_melee/so/item/so_item_manage_module_impl.cpp:
 	.text       start:0x000B7E20 end:0x000BE550
 	.ctors      start:0x00000034 end:0x00000038
+	.bss        start:0x00002B88 end:0x00002B98
 
 mo_melee/sora_melee/so/so_kinetic_transact_helper.cpp:
 	.text       start:0x000BEB00 end:0x000BEB3C

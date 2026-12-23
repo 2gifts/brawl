@@ -27,12 +27,12 @@ typedef soCollisionReflectorModuleBuildConfigGroups<3, 20, 2, soCollisionShieldE
 typedef soLinkModuleBuildConfigCap<7, soLinkModuleImpl> ftSheikLinkModuleBuildConfig;
 typedef soStatusModuleBuildConfig<287, soGeneralWorkBuildConfig<34, 14, 2>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftSheikStatusModuleBuildConfig;
 
-SO_DECLARE_STATUS_PROC_VECTOR(287, ());
+SO_DECLARE_STATUS_PROC_VECTOR(287, (s32));
 template <>
-class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 287>, soArrayNull<soStatusUniqProcess*> > {
+class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 287>, soSingletonHolder<soArrayNull<soStatusUniqProcess*> > > {
 public:
     soArrayVector<soStatusUniqProcess*, 287> m_array;
-    soArraySelectHolder() : m_array() { }
+    soArraySelectHolder() : m_array(0) { }
     ~soArraySelectHolder() { }
     soArrayVector<soStatusUniqProcess*, 287>* get() { return &m_array; }
 };
