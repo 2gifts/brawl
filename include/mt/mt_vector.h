@@ -365,7 +365,11 @@ public:
                      register const Vec3f* rhs) {
 #ifdef MT_VEC3F_ADD_FRESH_REGS
         // BYTES: separate loaded halves and sums retain the native paired-single lifetimes.
-#ifdef MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+#if defined(MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST)
+        // BYTES: the same text with the sums declared first and the halves in reverse (the effect module: its two node
+        // offset adds sum in place, and the ground attach add reuses the left half's register for the right z).
+        register f32 resultZ, resultXY, rightZ, rightXY, leftZ, leftXY;
+#elif defined(MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER)
         // BYTES: the same text with the halves declared in operand order (the Big Blue course loop's callback position).
         register f32 leftXY, rightXY, leftZ, rightZ, resultXY, resultZ;
 #elif defined(MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST)
@@ -595,7 +599,7 @@ public:
 #endif
     friend void Vec3fScale(register Vec3f* pOut, register const Vec3f* v, register float c) {
 #ifdef MT_VEC3F_SCALE_FRESH_REGS
-#ifdef FT_KIRBY_ARTICLE_POOLS
+#if defined(FT_KIRBY_ARTICLE_POOLS) || defined(MT_VEC3F_SCALE_Z_FIRST)
         // BYTES: ft_kirby FinalCutter allocates frZ, frXY, frB, frA in this order.
         register f32 frZ, frXY, frB, frA;
 #else

@@ -4,7 +4,7 @@
 #pragma once
 struct soEffectContinual;
 struct soEffectTime;
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
+#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(SO_EFFECT_NATIVE_PARAMS)
 class efScreenHandle;
 #endif
 
@@ -27,6 +27,9 @@ class soModuleAccesser;
 
 class soEffectModule : public soNullable {
 public:
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    soEffectModule(bool isNull) : soNullable(isNull) { }
+#endif
     virtual ~soEffectModule() { }
     virtual void activate();
     virtual void deactivate();
@@ -35,10 +38,29 @@ public:
     virtual u32 req(EfID effectID, Vec3f* pos, Vec3f* rot, float scale, u32, int);
     virtual u32 req2D(EfID effectID, Vec3f* pos, Vec3f* rot, float scale, u32);
     virtual u32 req(EfID effectID, int, Vec3f* pos, Vec3f* rot, float scale, Vec3f* posRange, Vec3f* rotRange, bool, u32);
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual u32 req(EfID effectID, int, const int*, const Vec3f* pos, const Vec3f* rot, float scale, const Vec3f* posRange, const Vec3f* rotRange, bool, u32);
+#else
     virtual bool req(EfID effectID, int, int*, Vec3f* pos, Vec3f* rot, float scale, Vec3f* posRange, Vec3f* rotRange, bool, u32);
+#endif
+    // SO_EFFECT_NATIVE_PARAMS (opt-in): the parameter types the owning unit's code shows. The read-only vectors are const pointers.
+    // BYTES: the owning unit loads them ahead of stores to its own vectors, which it does only through const pointers;
+    // reqContinual masks bit 0 out of its fourth argument, so that is an integer.
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual u32 reqAttachGround(EfID effectID, const int*, const Vec3f* pos, const Vec3f* rot, float scale, const Vec3f* rotRange, u32);
+#else
     virtual u32 reqAttachGround(EfID effectID, int*, Vec3f* pos, Vec3f* rot, float scale, Vec3f* rotRange, u32);
+#endif
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual u32 reqFollow(EfID effectID, int, const Vec3f*, const Vec3f*, float scale, bool, u32, u32 effectIDAdd, int);
+#else
     virtual u32 reqFollow(EfID effectID, int, Vec3f*, Vec3f*, float scale, bool, u32, u32 effectIDAdd, int);
+#endif
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual int reqContinual(EfID effectID, float, int, u32 flags, u32 index);
+#else
     virtual int reqContinual(EfID effectID, float, int, bool, u32 index);
+#endif
     virtual void removeContinual(u32 index);
     virtual void removeAllContinual();
     virtual void reqTime(EfID effectID, int, Vec3f* pos, Vec3f* rot, float scale, u32);
@@ -92,7 +114,7 @@ static_assert(sizeof(soEffectModule) == 8, "Class is wrong size!");
 #endif
 
 class soEffectModuleImpl : public soEffectModule, public soAnimCmdEventObserver, public soStatusEventObserver, public soModelEventObserver, public soCollisionAttackEventObserver, public soCollisionShieldEventObserver {
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
+#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(SO_EFFECT_NATIVE_PARAMS)
 public:
     soEffectModuleImpl(soModuleAccesser* acc, soArray<soEffectContinual>* continuals, void* nodeData, soArray<u32>* u32s, soArray<soEffectTime>* times, void* emitData, soEventObserverRegistrationDesc* regDesc, void* commonData, int n, void* screenData, soArray<efScreenHandle>* screens);
 #ifdef FT_MODULE_BUILDER
@@ -111,13 +133,28 @@ public:
     soModuleAccesser* m_moduleAccesser;
     u32 m_groupId; // HYPOTHESIS: the ecMgr group of this module's effects
     soArray<soEffectContinual>* m_continuals;
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    // The owning unit's constructor stores its arguments here in declaration order.
+    void* unk50;
+    s32 unk54;
+    soArray<u32>* unk58;
+#else
     s32 unk50;
     s32 unk54;
     u8 unk58[0x4];
+#endif
     soArray<soEffectTime>* m_times;
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    void* unk60;
+#else
     u8 unk60[0x4];
+#endif
     s32 unk64;
     int m_shieldEffect;
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    void* unk6C;
+    s32 unk70;
+#else
     union {
         u8 unk6C[0x8];
         struct {
@@ -125,15 +162,21 @@ public:
             s32 unk70;
         };
     };
+#endif
     s32 unk74;
 #ifdef SO_EFFECT_COMMON_LIST
     // HYPOTHESIS: the common-effect queue occupies this+0x78. The following bytes stay opaque.
     soArrayList<soEffectCommonPreserver, 10> m_commonEffects;
 #ifdef SO_EFFECT_SCREEN_MEMBER
     // HYPOTHESIS: the screen-fill helper the destructor destroys at this+0x124.
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    void* unk120;
+#else
     u8 unk120[0x4];
+#endif
     soEffectScreen m_screen;
-    u8 unk128[0xC];
+    // HYPOTHESIS: the group push that every request makes: pushGroup, or one of its two flat-mode forms (ignoreScaleZ).
+    void (soEffectModuleImpl::*unk128)(u32 group);
 #else
     u8 unk120[0x14];
 #endif
@@ -164,10 +207,26 @@ public:
     virtual u32 req(EfID effectID, Vec3f* pos, Vec3f* rot, float scale, u32, int);
     virtual u32 req2D(EfID effectID, Vec3f* pos, Vec3f* rot, float scale, u32);
     virtual u32 req(EfID effectID, int, Vec3f* pos, Vec3f* rot, float scale, Vec3f* posRange, Vec3f* rotRange, bool, u32);
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual u32 req(EfID effectID, int, const int*, const Vec3f* pos, const Vec3f* rot, float scale, const Vec3f* posRange, const Vec3f* rotRange, bool, u32);
+#else
     virtual bool req(EfID effectID, int, int*, Vec3f* pos, Vec3f* rot, float scale, Vec3f* posRange, Vec3f* rotRange, bool, u32);
+#endif
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual u32 reqAttachGround(EfID effectID, const int*, const Vec3f* pos, const Vec3f* rot, float scale, const Vec3f* rotRange, u32);
+#else
     virtual u32 reqAttachGround(EfID effectID, int*, Vec3f* pos, Vec3f* rot, float scale, Vec3f* rotRange, u32);
+#endif
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual u32 reqFollow(EfID effectID, int, const Vec3f*, const Vec3f*, float scale, bool, u32, u32 effectIDAdd, int);
+#else
     virtual u32 reqFollow(EfID effectID, int, Vec3f*, Vec3f*, float scale, bool, u32, u32 effectIDAdd, int);
+#endif
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual int reqContinual(EfID effectID, float, int, u32 flags, u32 index);
+#else
     virtual int reqContinual(EfID effectID, float, int, bool, u32 index);
+#endif
     virtual void removeContinual(u32 index);
     virtual void removeAllContinual();
     virtual void reqTime(EfID effectID, int, Vec3f* pos, Vec3f* rot, float scale, u32);
@@ -218,8 +277,13 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, const soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventCollisionShieldSearch(soCollisionSearchModule* searchModule, const soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser);
+#else
     virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionShieldSearch(soCollisionSearchModule* searchModule, soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser);
+#endif
     virtual bool isObserv(char unk1);
 };
 static_assert(sizeof(soEffectModuleImpl) == 0x138, "Class is wrong size!");

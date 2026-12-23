@@ -14,7 +14,7 @@ class soCollisionShieldEventObserver : public soEventObserver<soCollisionShieldE
 public:
     soCollisionShieldEventObserver() : soEventObserver<soCollisionShieldEventObserver>(0xe) {};
     soCollisionShieldEventObserver(short unitID) : soEventObserver<soCollisionShieldEventObserver>(unitID) {};
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(SO_EFFECT_NATIVE_PARAMS)
     soCollisionShieldEventObserver(short manageId, s8 p2) : soEventObserver<soCollisionShieldEventObserver>(0xe) { initialize(manageId, p2); }
 #else
     soCollisionShieldEventObserver(short, s8);
@@ -25,8 +25,14 @@ public:
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
+#ifdef SO_EFFECT_NATIVE_PARAMS
+    // Opt-in: see so/effect/so_effect_module_impl.h.
+    virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, const soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser);
+    virtual void notifyEventCollisionShieldSearch(soCollisionSearchModule* searchModule, const soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser);
+#else
     virtual void notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser);
     virtual void notifyEventCollisionShieldSearch(soCollisionSearchModule* searchModule, soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser);
+#endif
     virtual bool notifyEventCollisionShieldCheck();
 };
 static_assert(sizeof(soCollisionShieldEventObserver) == 12, "Class is wrong size!");

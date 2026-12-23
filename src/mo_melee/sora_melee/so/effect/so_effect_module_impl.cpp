@@ -1,3 +1,12 @@
+#define SO_EFFECT_NATIVE_PARAMS
+// BYTES: the paired-single register orders of this unit's inline vector arithmetic (see mt/mt_vector.h).
+#define MT_VEC3F_SCALE_FRESH_REGS
+#define MT_VEC3F_SCALE_Z_FIRST
+#define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
 #define SO_EFFECT_SCREEN_MEMBER
 #define SO_ANIM_CMD_GET_FRAME_TAKES_INDEX
 #define SO_EFFECT_ENUMERATOR_DTOR
@@ -5,6 +14,7 @@
 #define SO_ARRAY_LIST_DTOR_EXTERN
 #define SO_EFFECT_ARRAY_DTOR_EXTERN
 #define SO_EFFECT_LIST_UNIT_CTOR_EXTERN
+#define SO_EVENT_OBSERVER_CHECK_ORDER
 #define SO_EFFECT_OBSERVER_ADD_EXTERN
 #define SO_EFFECT_COMMON_LIST
 #include <ec/ec_mgr.h>
@@ -12,6 +22,14 @@
 #include <so/effect/so_effect_module_impl.h>
 #include <so/effect/so_effect_screen.h>
 #include <so/effect/so_effect_time.h>
+#include <gr/collision/gr_collision.h>
+#include <gr/collision/gr_collision_linework.h>
+#include <mt/mt_matrix.h>
+#include <mt/mt_prng.h>
+#include <math.h>
+#include <revolution/OS/OSError.h>
+#include <so/collision/so_collision_search_part.h>
+#include <so/so_world.h>
 #include <so/so_array.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
@@ -22,6 +40,457 @@ static inline soArray<soEffectModuleImpl::soEffectCommonPreserver>& commonEffect
     return *reinterpret_cast<soArray<soEffectModuleImpl::soEffectCommonPreserver>*>(reinterpret_cast<char*>(module) + 0x78);
 }
 
+
+// TODO: clean up, give variables real names
+namespace jj_97D84 {
+extern "C" const float lbl_27_rodata_C5C;
+struct Entry { int id; float x,y,z; int extra; };
+template <class T> struct List { T* data; unsigned count; };
+struct Owner {
+ char pad[0x44]; char* access;
+ char pad48[8]; List<int>* ids; unsigned index;
+ char pad58[8]; List<Entry>* entries; unsigned entryIndex;
+};
+extern "C" int fn_27_97D84(void* module, int id, Vec3f* out) {
+ Owner* self = static_cast<Owner*>(module);
+ out->m_x = out->m_y = out->m_z = lbl_27_rodata_C5C;
+ switch(id) {
+ case -1: {
+ id = self->ids->data[self->index];
+ if (++self->index >= self->ids->count) self->index = 0;
+ return id;
+ }
+ case -2: {
+ Entry* entry = &self->entries->data[self->entryIndex];
+ int result = entry->id;
+ out->m_x = entry->x; out->m_y = entry->y; out->m_z = entry->z;
+ if (++self->entryIndex >= self->entries->count) self->entryIndex = 0;
+ return result;
+ }
+ default:
+ return (*(soModelModule***)(self->access + 0xd8))[1]->getCorrectNodeId(id);
+ }
+}
+}
+
+// The most effects one update places along a continual effect's path.
+int lbl_27_data_14490 = 10;
+
+// The effect-manager calls of the common modules that have no recovered name.
+extern "C" bool fn_8005F194(ecMgr* self, u32 effectId);
+extern "C" bool fn_8005F220(ecMgr* self, u32 effectId);
+extern "C" bool fn_8005F2AC(ecMgr* self, u32 effectId);
+extern "C" void fn_800610BC(ecMgr* self, u32 group, u32 mask, u32 rate);
+extern "C" u32 fn_80061160(ecMgr* self, u16, int, nw4r::g3d::ScnMdl*, u16, u16, u8, u8, float);
+
+// The group ids handed out so far, in steps of 0x100.
+static u32 lbl_27_bss_2B70;
+
+soEffectModuleImpl::soEffectModuleImpl(soModuleAccesser* acc, soArray<soEffectContinual>* continuals,
+                                       void* nodeData, soArray<u32>* u32s, soArray<soEffectTime>* times, void* emitData,
+                                       soEventObserverRegistrationDesc* regDesc, void* commonData, int n, void* screenData, soArray<efScreenHandle>* screens)
+    : soEffectModule(false),
+      soAnimCmdEventObserver(regDesc->checkAnimCmd() == true ? static_cast<soEventManager&>(acc->getEventManageModule()).getManageId() : static_cast<s16>(-1), static_cast<s8>(-1)),
+      soStatusEventObserver(regDesc->checkStatus() == true ? static_cast<soEventManager&>(acc->getEventManageModule()).getManageId() : static_cast<s16>(-1), 3),
+      soModelEventObserver(regDesc->checkModel() == true ? static_cast<soEventManager&>(acc->getEventManageModule()).getManageId() : static_cast<s16>(-1), -1),
+      soCollisionAttackEventObserver(regDesc->checkCollisionAttack() == true ? static_cast<soEventManager&>(acc->getEventManageModule()).getManageId() : static_cast<s16>(-1), -1),
+      soCollisionShieldEventObserver(regDesc->checkCollisionShield() == true ? static_cast<soEventManager&>(acc->getEventManageModule()).getManageId() : static_cast<s16>(-1), -1),
+      m_moduleAccesser(acc),
+      m_continuals(continuals),
+      unk50(nodeData),
+      unk54(0),
+      unk58(u32s),
+      m_times(times),
+      unk60(emitData),
+      unk64(0),
+      m_shieldEffect(0x20),
+      unk6C(commonData),
+      unk70(n),
+      unk120(screenData),
+      m_screen(screens) {
+    float scaleZ = g_soWorld->m_8;
+    unk128 = scaleZ == 1.0f ? &soEffectModuleImpl::pushGroup : &soEffectModuleImpl::pushGroupScaleZ;
+    unk134 = 1;
+    unk135_0 = false;
+    unk135_1 = false;
+    unk135_2 = false;
+    m_isWhole = true;
+    m_isSyncVisibility = true;
+    m_isSyncScale = false;
+    lbl_27_bss_2B70 += 0x100;
+    m_groupId = (lbl_27_bss_2B70 & 0xFFFF00) | 0x1000000;
+}
+
+void soEffectModuleImpl::update(bool active) {
+    unk135_1 = true;
+    if (active == true) {
+        int num = m_continuals->size();
+        soEffectContinual* continual;
+        for (int i = 0; i < num; i++) {
+            continual = &m_continuals->at(i);
+            if (continual->m_isActive == true) {
+                bool isFirst = continual->update(m_moduleAccesser);
+                Vec3f pos(continual->m_pos);
+                (this->*unk128)(m_groupId);
+                if (isFirst == true) {
+                    g_ecMgr->setEffect(continual->m_effectId, &pos, &Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(1.0f, 1.0f, 1.0f));
+                } else {
+                    Vec3f prevPos(continual->m_prevPos);
+                    Vec3f diff = pos - prevPos;
+                    float lengthSq = diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y);
+                    float length;
+                    double absolute = __fabs(lengthSq);
+                    float magnitude = absolute;
+                    if (magnitude <= 1.17549435e-38f) {
+                        length = 0.0f;
+                    } else {
+                        length = lengthSq * rsqrtf(lengthSq);
+                    }
+                    float step = continual->unk8;
+                    float distance = step - continual->unkC;
+                    if (length > 0.00001f) {
+                        int count = lbl_27_data_14490;
+                        EfID effectId = continual->m_effectId;
+                        Vec3f dir = diff * (1.0f / length);
+                        Vec3f rot(0.0f, 0.0f, 0.0f);
+                        Vec3f scale(1.0f, 1.0f, 1.0f);
+                        while (distance <= length) {
+                            Vec3f effectPos;
+                            Vec3fAdd(&effectPos, &prevPos, &(dir * distance));
+                            g_ecMgr->setEffect(effectId, &effectPos, &rot, &scale);
+                            distance += step;
+                            if (--count < 0) {
+                                OSReport("not enough continual effect.\n");
+                                break;
+                            }
+                        }
+                    }
+                    continual->unkC = length - (distance - step);
+                }
+                g_ecMgr->popCurrentGroup();
+            }
+        }
+        for (int i = m_times->size() - 1; i >= 0; i--) {
+            if (m_times->at(i).m_frame > 0) {
+                if (m_times->at(i).update(m_moduleAccesser) == true) {
+                    m_times->erase(i);
+                }
+            }
+        }
+        num = static_cast<soArray<soEffectCommonPreserver>&>(m_commonEffects).size();
+        for (int i = 0; i < num; i++) {
+            static_cast<soArray<soEffectCommonPreserver>&>(m_commonEffects).at(i).m_frame += 1.0f;
+        }
+        if (isEndCommon()) {
+            unk74 = -1;
+            while (isEndCommon() && static_cast<soArray<soEffectCommonPreserver>&>(m_commonEffects).size() != 0) {
+                soEffectCommonPreserver preserver = static_cast<soArray<soEffectCommonPreserver>&>(m_commonEffects).at(0);
+                static_cast<soArray<soEffectCommonPreserver>&>(m_commonEffects).shift();
+                unk74 = -1;
+                reqCommon(preserver.m_index, preserver.m_frame);
+            }
+        }
+        u32 slow = static_cast<u8>(m_moduleAccesser->getSlowModule().getMag());
+        if (unk134 != slow) {
+            fn_800610BC(g_ecMgr, m_groupId, 0xFFFF00, slow);
+            unk134 = slow;
+        }
+    }
+}
+
+u32 soEffectModuleImpl::req(EfID effectID, Vec3f* pos, Vec3f* rot, float scale, u32 group, int anmIndex) {
+    Vec3f effectScale(scale, scale, scale);
+    float ownScale = m_moduleAccesser->getPostureModule().getScale();
+    (this->*unk128)(m_groupId | group);
+    if (anmIndex >= 0) {
+        g_ecMgr->preSetAnmIdx(0, 0, 0, 0, anmIndex, 0);
+    }
+    if (m_isSyncScale == true && 1.0f != ownScale) {
+        Vec3fScale(&effectScale, &effectScale, ownScale);
+    }
+    u32 handle = g_ecMgr->setEffect(effectID, pos, rot, &effectScale);
+    if (handle != 0 && unk134 != 1) {
+        g_ecMgr->setSlowRate(handle, unk134);
+    }
+    g_ecMgr->popCurrentGroup();
+    g_ecMgr->preSetAnmIdx(0, 0, 0, 0, 0, 0);
+    return handle;
+}
+
+u32 soEffectModuleImpl::req(EfID effectID, int nodeId, const int* lineId, const Vec3f* pos, const Vec3f* rot, float scale, const Vec3f* posRange, const Vec3f* rotRange, bool follow, u32 group) {
+    u32 handle = 0;
+    if (m_moduleAccesser->getModelModule().getScnMdl() != NULL && effectID != 0) {
+        Vec3f effectPos;
+        Vec3f effectRot;
+        Vec3f nodePos;
+        Vec3f nodeOffset;
+        Vec3f effectScale(scale, scale, scale);
+        float ownScale = m_moduleAccesser->getPostureModule().getScale();
+        effectPos = *pos;
+        effectPos.m_x += posRange->m_x * randf() - 0.5f * posRange->m_x;
+        effectPos.m_y += posRange->m_y * randf() - 0.5f * posRange->m_y;
+        effectPos.m_z += posRange->m_z * randf() - 0.5f * posRange->m_z;
+        effectRot = *rot;
+        effectRot.m_x += rotRange->m_x * randf() - 0.5f * rotRange->m_x;
+        effectRot.m_y += rotRange->m_y * randf() - 0.5f * rotRange->m_y;
+        effectRot.m_z += rotRange->m_z * randf() - 0.5f * rotRange->m_z;
+        Vec3fScale(&effectRot, &effectRot, 0.017453292f);
+        nodeId = jj_97D84::fn_27_97D84(this, nodeId, &nodeOffset);
+        Vec3fAdd(&effectPos, &effectPos, &nodeOffset);
+        if (m_isSyncScale == true && 1.0f != ownScale) {
+            Vec3fScale(&effectScale, &effectScale, ownScale);
+        }
+        if (follow) {
+            Matrix localMtx(true);
+            Matrix nodeMtx(true);
+            Vec3f mtxScale(scale, scale, scale);
+            localMtx.setSRT(mtxScale, effectRot, effectPos);
+            m_moduleAccesser->getModelModule().getNodeGlobalMtx(nodeId, &nodeMtx, false);
+            nodeMtx.mul(&localMtx, &nodeMtx);
+            float z = nodeMtx.m[2][3];
+            float y = nodeMtx.m[1][3];
+            float x = nodeMtx.m[0][3];
+            effectPos.m_x = x;
+            effectPos.m_y = y;
+            effectPos.m_z = z;
+            nodeMtx.getRotate(&effectRot);
+        } else {
+            float lr = m_moduleAccesser->getPostureModule().getLr();
+            effectPos.m_x *= lr;
+            if (m_isSyncScale == true && 1.0f != ownScale) {
+                Vec3fScale(&effectPos, &effectPos, ownScale);
+            }
+            soGroundModule& groundModule = m_moduleAccesser->getGroundModule();
+            if (static_cast<u32>(*lineId) == 0xFFFF && fn_8005F220(g_ecMgr, effectID) && groundModule.isTouch(fn_8005F2AC(g_ecMgr, effectID) ? 8 : 0xFF, 0)) {
+                nodePos = groundModule.getCorrectPos(0);
+            } else {
+                nodePos = m_moduleAccesser->getModelModule().getNodeGlobalPosition(nodeId, false);
+            }
+            Vec3fAdd(&effectPos, &effectPos, &nodePos);
+            effectRot.m_y += 1.5707964f * lr;
+        }
+        (this->*unk128)(m_groupId | group);
+        if (fn_8005F194(g_ecMgr, effectID)) {
+            if (static_cast<u32>(*lineId) != 0xFFFF) {
+                grCollisionLineWork lineWork;
+                // MATCH-ONLY: the volatile read keeps the native second load of the line id.
+                u32 line = *static_cast<const volatile int*>(lineId);
+                bool isValid = false;
+                if (grCollision::getLineWork(&line, &lineWork)) {
+                    bool hasLine = (lineWork.m_collisionLine != NULL && lineWork.m_collisionJoint != NULL && lineWork.m_collision != NULL) ? true : false;
+                    if (hasLine) {
+                        isValid = true;
+                    }
+                }
+                if (isValid) {
+                    float lr = m_moduleAccesser->getPostureModule().getLr();
+                    Vec2f normal = lineWork.getNormalVec();
+                    normal.normalize();
+                    float angle = atan2f(normal.m_x, normal.m_y);
+                    if (static_cast<int>(rot->m_y) == 180) {
+                        effectRot.m_x += angle * -lr;
+                    } else {
+                        effectRot.m_x += angle * lr;
+                    }
+                    if (!follow) {
+                        Vec3f diff;
+                        diff = effectPos - nodePos;
+                        effectPos.m_x = diff.m_x * normal.m_y - diff.m_y * normal.m_x;
+                        effectPos.m_y = diff.m_y * normal.m_y - diff.m_x * normal.m_x;
+                        effectPos.m_z = diff.m_z;
+                        Vec3fAdd(&effectPos, &effectPos, &nodePos);
+                    }
+                    handle = g_ecMgr->setEffect(effectID, &effectPos, &effectRot, &effectScale);
+                    g_ecMgr->setGroundAttach(handle, &lineWork);
+                } else {
+                    handle = g_ecMgr->setEffect(effectID, &effectPos, &effectRot, &effectScale);
+                }
+            } else {
+                soGroundModule& groundModule = m_moduleAccesser->getGroundModule();
+                int touchMask = fn_8005F2AC(g_ecMgr, effectID) ? 8 : 0xFF;
+                if (groundModule.isTouch(touchMask, 0)) {
+                    float lr = m_moduleAccesser->getPostureModule().getLr();
+                    Vec2f normal = groundModule.getTouchNormal(touchMask, 0);
+                    float angle = atan2f(normal.m_x, normal.m_y);
+                    if (static_cast<int>(rot->m_y) == 180) {
+                        effectRot.m_x += angle * -lr;
+                    } else {
+                        effectRot.m_x += angle * lr;
+                    }
+                    if (!follow) {
+                        Vec3f diff;
+                        diff = effectPos - nodePos;
+                        effectPos.m_x = diff.m_x * normal.m_y - diff.m_y * normal.m_x;
+                        effectPos.m_y = diff.m_y * normal.m_y - diff.m_x * normal.m_x;
+                        effectPos.m_z = diff.m_z;
+                        Vec3fAdd(&effectPos, &effectPos, &nodePos);
+                    }
+                    handle = g_ecMgr->setEffect(effectID, &effectPos, &effectRot, &effectScale);
+                    g_ecMgr->setGroundAttach(handle, &groundModule);
+                } else {
+                    handle = g_ecMgr->setEffect(effectID, &effectPos, &effectRot, &effectScale);
+                }
+            }
+        } else {
+            handle = g_ecMgr->setEffect(effectID, &effectPos, &effectRot, &effectScale);
+        }
+        if (handle != 0 && unk134 != 1) {
+            g_ecMgr->setSlowRate(handle, unk134);
+        }
+        g_ecMgr->popCurrentGroup();
+    }
+    return handle;
+}
+
+u32 soEffectModuleImpl::reqAttachGround(EfID effectID, const int* lineId, const Vec3f* pos, const Vec3f* rot, float scale, const Vec3f* rotRange, u32 group) {
+    Vec3f effectRot;
+    Vec3f effectScale(scale, scale, scale);
+    float ownScale = m_moduleAccesser->getPostureModule().getScale();
+    effectRot = *rot;
+    effectRot.m_x += rotRange->m_x * randf() - 0.5f * rotRange->m_x;
+    effectRot.m_y += rotRange->m_y * randf() - 0.5f * rotRange->m_y;
+    effectRot.m_z += rotRange->m_z * randf() - 0.5f * rotRange->m_z;
+    Vec3fScale(&effectRot, &effectRot, 0.017453292f);
+    if (m_isSyncScale == true && 1.0f != ownScale) {
+        Vec3fScale(&effectScale, &effectScale, ownScale);
+    }
+    (this->*unk128)(m_groupId | group);
+    grCollisionLineWork lineWork;
+    u32 line = *lineId;
+    grCollision::getLineWork(&line, &lineWork);
+    u32 handle = g_ecMgr->setEffect(effectID, pos, &effectRot, &effectScale);
+    g_ecMgr->setGroundAttach(handle, &lineWork);
+    g_ecMgr->popCurrentGroup();
+    return handle;
+}
+
+u32 soEffectModuleImpl::reqFollow(EfID effectID, int nodeId, const Vec3f* pos, const Vec3f* rot, float scale, bool isLr, u32 group, u32 effectIDAdd, int anmIndex) {
+    u32 handle = 0;
+    if (m_moduleAccesser->getModelModule().getScnMdl() != NULL && effectID != 0) {
+        // MATCH-ONLY: a variable keeps the native run-time division, assigned here so pi stays first in the literal pool.
+        float degrees;
+        Vec3f effectRot = *rot * 3.1415927f * (1.0f / (degrees = 180.0f));
+        Vec3f offset(*pos);
+        Vec3f effectScale(scale, scale, scale);
+        float ownScale = m_moduleAccesser->getPostureModule().getScale();
+        effectID = static_cast<EfID>(effectID + effectIDAdd);
+        if (isLr) {
+            effectRot.m_y += 1.5707964f * m_moduleAccesser->getPostureModule().getLr();
+            if (m_isSyncScale == true && 1.0f != ownScale) {
+                Vec3fScale(&effectScale, &effectScale, ownScale);
+            }
+        }
+        (this->*unk128)(m_groupId | (group | 4));
+        Vec3f nodeOffset;
+        nodeId = m_moduleAccesser->getModelModule().getRealNodeId(jj_97D84::fn_27_97D84(this, nodeId, &nodeOffset));
+        Vec3fAdd(&nodeOffset, &nodeOffset, &offset);
+        Matrix nodeMtx(true);
+        m_moduleAccesser->getModelModule().getNodeGlobalMtx(nodeId, &nodeMtx, false);
+        if (fn_8005F194(g_ecMgr, effectID)) {
+            soGroundModule& groundModule = m_moduleAccesser->getGroundModule();
+            int touchMask = fn_8005F2AC(g_ecMgr, effectID) ? 8 : 0xFF;
+            if (groundModule.isTouch(touchMask, 0)) {
+                float lr = m_moduleAccesser->getPostureModule().getLr();
+                Vec2f normal = groundModule.getTouchNormal(touchMask, 0);
+                float angle = atan2f(normal.m_x, normal.m_y);
+                if (static_cast<int>(rot->m_y) == 180) {
+                    effectRot.m_x += angle * -lr;
+                } else {
+                    effectRot.m_x += angle * lr;
+                }
+            }
+        }
+        if (anmIndex >= 0) {
+            g_ecMgr->preSetAnmIdx(0, 0, 0, 0, anmIndex, 0);
+        }
+        handle = g_ecMgr->setEffect(effectID, &nodeOffset, &effectRot, &effectScale);
+        if (handle != 0) {
+            ecMgr* effectManager = g_ecMgr;
+            effectManager->setParent(handle, m_moduleAccesser->getModelModule().getScnMdl(), static_cast<u16>(nodeId), isLr);
+            if (unk134 != 1) {
+                g_ecMgr->setSlowRate(handle, unk134);
+            }
+            if (!m_isWhole) {
+                g_ecMgr->setVisible(handle, false);
+            }
+        }
+        g_ecMgr->popCurrentGroup();
+        g_ecMgr->preSetAnmIdx(0, 0, 0, 0, 0, 0);
+    }
+    return handle;
+}
+
+int soEffectModuleImpl::reqContinual(EfID effectID, float interval, int nodeId, u32 flags, u32 index) {
+    int slot = index;
+    if (m_moduleAccesser->getModelModule().getScnMdl() != NULL && effectID != 0) {
+        if (slot == -1) {
+            for (slot = 0; slot < m_continuals->size(); slot++) {
+                if (!m_continuals->at(slot).m_isActive) {
+                    break;
+                }
+            }
+        }
+        if (slot < 0 || slot >= m_continuals->size()) {
+            return -1;
+        }
+        Vec3f rot;
+        nodeId = jj_97D84::fn_27_97D84(this, nodeId, &rot);
+        m_continuals->at(slot).active(effectID, nodeId, interval, (flags & 1) ? true : false);
+        if (unk135_1 == true) {
+            m_continuals->at(slot).update(m_moduleAccesser);
+            Vec3f pos(m_continuals->at(slot).m_pos);
+            Vec3f scale(1.0f, 1.0f, 1.0f);
+            u32 handle = g_ecMgr->setEffect(effectID, &pos, &rot, &scale);
+            if (handle != 0 && unk134 != 1) {
+                g_ecMgr->setSlowRate(handle, unk134);
+            }
+        }
+    }
+    return slot;
+}
+
+int soEffectModuleImpl::reqAfterImage(int nodeID1, int nodeID2, int p3, short p4, Vec3f* offset1, Vec3f* offset2, u32 group, EfID effectId, int nodeIndex, Vec3f* pos, Vec3f* rot, float scale, u8 p13, u8 p14, float p15) {
+    nw4r::g3d::ScnMdl* scnMdl = m_moduleAccesser->getModelModule().getScnMdl();
+    Vec3f effectRot = *rot * 3.1415927f / 180.0f;
+    (this->*unk128)(m_groupId | (group | 4));
+    int node1 = m_moduleAccesser->getModelModule().getRealNodeId(nodeID1);
+    int node2 = m_moduleAccesser->getModelModule().getRealNodeId(nodeID2);
+    u32 handle = fn_80061160(g_ecMgr, p4, p3, scnMdl, node1, node2, p13, p14, p15);
+    g_ecMgr->m_traceMgr.setOffset(handle, *offset1, *offset2);
+    g_ecMgr->m_traceMgr.setAttachEffect(handle, effectId, scnMdl, static_cast<u16>(nodeIndex), pos, &effectRot, &Vec3f(scale, scale, scale));
+    g_ecMgr->popCurrentGroup();
+    return handle;
+}
+
+void soEffectModuleImpl::ignoreScaleZ(bool ignore) {
+    if (ignore == true) {
+        if (unk128 == &soEffectModuleImpl::pushGroupScaleZ) {
+            unk128 = &soEffectModuleImpl::pushGroupIgnoreScaleZ;
+        }
+    } else {
+        if (unk128 == &soEffectModuleImpl::pushGroupIgnoreScaleZ) {
+            unk128 = &soEffectModuleImpl::pushGroupScaleZ;
+        }
+    }
+}
+
+void soEffectModuleImpl::notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, const soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
+    if (!attackModule->getData(collisionLog->m_collsionIndex, collisionLog->m_isAbsolute)->m_noTransaction) {
+        Vec3f pos;
+        Vec3f rot(0.0f, 0.0f, 0.0f);
+        pos = collisionLog->m_pos;
+        req(static_cast<EfID>(m_shieldEffect), &pos, &rot, 1.0f, 0, -1);
+    }
+}
+
+void soEffectModuleImpl::notifyEventCollisionShieldSearch(soCollisionSearchModule* searchModule, const soCollisionLog* collisionLog, u32 groupIndex, soModuleAccesser* moduleAccesser) {
+    if (searchModule->getData(collisionLog->m_collsionIndex)->m_unk14f) {
+        Vec3f pos;
+        Vec3f rot(0.0f, 0.0f, 0.0f);
+        pos = collisionLog->m_pos;
+        req(static_cast<EfID>(m_shieldEffect), &pos, &rot, 1.0f, 0, -1);
+    }
+}
 
 void soEffectModuleImpl::activate() {
     removeAllAfterImage(0, 0);
@@ -426,37 +895,6 @@ extern "C" void fn_27_97CE0(soNullable* self) {
 }
 
 // TODO: clean up, give variables real names
-namespace jj_97D84 {
-extern "C" const float lbl_27_rodata_C5C;
-struct Entry { int id; float x,y,z; int extra; };
-template <class T> struct List { T* data; unsigned count; };
-struct Owner {
- char pad[0x44]; char* access;
- char pad48[8]; List<int>* ids; unsigned index;
- char pad58[8]; List<Entry>* entries; unsigned entryIndex;
-};
-extern "C" int fn_27_97D84(Owner* self, int id, Vec3f* out) {
- out->m_x = out->m_y = out->m_z = lbl_27_rodata_C5C;
- switch(id) {
- case -1: {
- id = self->ids->data[self->index];
- if (++self->index >= self->ids->count) self->index = 0;
- return id;
- }
- case -2: {
- Entry* entry = &self->entries->data[self->entryIndex];
- int result = entry->id;
- out->m_x = entry->x; out->m_y = entry->y; out->m_z = entry->z;
- if (++self->entryIndex >= self->entries->count) self->entryIndex = 0;
- return result;
- }
- default:
- return (*(soModelModule***)(self->access + 0xd8))[1]->getCorrectNodeId(id);
- }
-}
-}
-
-// TODO: clean up, give variables real names
 namespace jj_99D88 {
 typedef unsigned int u32;
 
@@ -531,8 +969,6 @@ struct Object {
     u8 rest : 4;
 };
 
-struct ecMgr;
-extern ecMgr* g_ecMgr;
 extern "C" void setVisibleGroup__5ecMgrFUlbUlUl(ecMgr*, bool, u32, u32);
 
 extern "C" void fn_27_9A158(Object* obj, bool visible) {
@@ -802,19 +1238,19 @@ extern "C" {
 void* __nw__FUlQ25Heaps8HeapType(unsigned long size, int heap);
 void* __ct__21soEffectScreenManagerFv(void* p);
 void req__21soEffectScreenManagerFPC13acAnimCmdConviUl(void* self, void* conv, s32 frame, s32 val);
-extern void* lbl_27_bss_2B78;
+extern void* g_soEffectScreenManager;
 }
 
 extern "C" void fn_27_9A96C(void* self, u32 index) {
-    if (lbl_27_bss_2B78 == 0) {
+    if (g_soEffectScreenManager == 0) {
         void* p = __nw__FUlQ25Heaps8HeapType(0x140, 2);
         if (p != 0) {
             p = __ct__21soEffectScreenManagerFv(p);
         }
-        lbl_27_bss_2B78 = p;
+        g_soEffectScreenManager = p;
     }
     char* table = *(char**)((char*)self + 0x120);
-    req__21soEffectScreenManagerFPC13acAnimCmdConviUl(lbl_27_bss_2B78, *(void**)(table + (index << 3)), (s32)*(u16*)(table + (index << 3) + 4), (s32)self);
+    req__21soEffectScreenManagerFPC13acAnimCmdConviUl(g_soEffectScreenManager, *(void**)(table + (index << 3)), (s32)*(u16*)(table + (index << 3) + 4), (s32)self);
 }
 }
 
@@ -824,19 +1260,19 @@ extern "C" {
 void* __nw__FUlQ25Heaps8HeapType(unsigned long size, int heap);
 void* __ct__21soEffectScreenManagerFv(void* p);
 void remove__21soEffectScreenManagerFPC13acAnimCmdConvUl(void* a, void* b, void* c);
-extern void* lbl_27_bss_2B78;
+extern void* g_soEffectScreenManager;
 }
 
 extern "C" void fn_27_9A9F4(void* self, u32 index) {
-    if (lbl_27_bss_2B78 == 0) {
+    if (g_soEffectScreenManager == 0) {
         void* p = __nw__FUlQ25Heaps8HeapType(0x140, 2);
         if (p != 0) {
             p = __ct__21soEffectScreenManagerFv(p);
         }
-        lbl_27_bss_2B78 = p;
+        g_soEffectScreenManager = p;
     }
     char* table = *(char**)((char*)self + 0x120);
-    remove__21soEffectScreenManagerFPC13acAnimCmdConvUl(lbl_27_bss_2B78, *(void**)(table + (index << 3)), self);
+    remove__21soEffectScreenManagerFPC13acAnimCmdConvUl(g_soEffectScreenManager, *(void**)(table + (index << 3)), self);
 }
 }
 
@@ -958,92 +1394,8 @@ extern "C" void fn_27_9E700(Self* self, int a, int b, const Arg* arg) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_9EA6C {
-
-extern "C" {
-extern char lbl_27_data_3FD0[];
-extern char __RTTI__11soEventUnit[];
-void* __dynamic_cast(void*, long, const void*, const void*, short);
-}
-
-struct Self {
-    void* vt;
-    s16 a;
-    s16 b;
-    s16 c;
-};
-
-class Object_vptr_0 {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual s16 slot6(Self*, s8);
-    virtual void slot7();
-    virtual void slot8();
-};
-
-extern "C" void addObserver__30soCollisionShieldEventObserverFsSc(Self* self, s32 arg1, s8 arg2) {
-    soEventManager* mgr;
-    u32 f31 = 0;
-    s32 f30 = 0;
-    s32 f4 = 0;
-    s32 f5 = 0;
-    s16 ret;
-    s16 id;
-    s16 a = self->a;
-
-    if (a >= 0 && self->b >= 0) {
-        f5 = 1;
-    }
-    if (f5 != 0 && self->c > -1) {
-        f4 = 1;
-    }
-    if (f4 != 0) {
-        if (soEventSystem::getInstance()->getInstanceManager().isContain(a) == 1) {
-            f30 = 1;
-        }
-    }
-    if (f30 != 0) {
-        if (soEventSystem::getInstance()->getManager(self->a)->getObserverCapacity(self->b) == 1) {
-            f31 = 1;
-        }
-    }
-    if (f31 == 1) {
-        id = self->a;
-        if (soEventSystem::getInstance()->getInstanceManager().isContain(id) == 1) {
-            soEventSystem::getInstance()->getManager(self->a)->eraseObserver(self->b, self->c);
-        }
-        self->c = -1;
-        self->a = -1;
-    }
-    if (arg1 > -1 && self->b > -1) {
-        if (soEventSystem::getInstance()->getInstanceManager().isContain(arg1) != 0) {
-            if (soEventSystem::getInstance()->getManager(arg1)->isNullUnit(self->b) != 1) {
-                mgr = soEventSystem::getInstance()->getManager(arg1);
-                if (mgr->getObserverCapacity(self->b) == 0) {
-                    ret = -1;
-                } else {
-                    soEventUnit* unit = mgr->getEventUnit(self->b);
-                    Object_vptr_0* cast = (Object_vptr_0*)__dynamic_cast(unit, 0, lbl_27_data_3FD0, __RTTI__11soEventUnit, 0);
-                    if (cast == 0) {
-                        ret = -1;
-                    } else {
-                        ret = cast->slot6(self, arg2);
-                    }
-                }
-                self->c = ret;
-                if (ret > -1 && ret > -1) {
-                    self->a = (s16)arg1;
-                }
-            }
-        }
-    }
-}
+void soCollisionShieldEventObserver::addObserver(short param1, s8 param2) {
+    addObserverSub(param1, this, param2);
 }
 
 void soEffectModuleImpl::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
@@ -1098,28 +1450,28 @@ extern "C" void fn_27_9FA24(void* self) {
 
 // TODO: clean up, give variables real names
 namespace jj_9FA2C {
-extern "C" void fn_27_9E870(void*);
+extern "C" void notifyEventCollisionAttack__18soEffectModuleImplFfPC14soCollisionLogP16soModuleAccesser(void*);
 
 extern "C" void fn_27_9FA2C(void* self) {
-    fn_27_9E870(reinterpret_cast<u8*>(self) - 0x2c);
+    notifyEventCollisionAttack__18soEffectModuleImplFfPC14soCollisionLogP16soModuleAccesser(reinterpret_cast<u8*>(self) - 0x2c);
 }
 }
 
 // TODO: clean up, give variables real names
 namespace jj_9FA34 {
-extern "C" void fn_27_9E9B8(void*);
+extern "C" void notifyEventCollisionShieldSearch__18soEffectModuleImplFP23soCollisionSearchModulePC14soCollisionLogUlP16soModuleAccesser(void*);
 
 extern "C" void fn_27_9FA34(void* self) {
-    fn_27_9E9B8(reinterpret_cast<u8*>(self) - 0x38);
+    notifyEventCollisionShieldSearch__18soEffectModuleImplFP23soCollisionSearchModulePC14soCollisionLogUlP16soModuleAccesser(reinterpret_cast<u8*>(self) - 0x38);
 }
 }
 
 // TODO: clean up, give variables real names
 namespace jj_9FA3C {
-extern "C" void fn_27_9E900(void*);
+extern "C" void notifyEventCollisionShield__18soEffectModuleImplFP23soCollisionAttackModulefPC14soCollisionLogiffP16soModuleAccesser(void*);
 
 extern "C" void fn_27_9FA3C(void* self) {
-    fn_27_9E900(reinterpret_cast<u8*>(self) - 0x38);
+    notifyEventCollisionShield__18soEffectModuleImplFP23soCollisionAttackModulefPC14soCollisionLogiffP16soModuleAccesser(reinterpret_cast<u8*>(self) - 0x38);
 }
 }
 
