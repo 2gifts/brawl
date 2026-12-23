@@ -21,6 +21,12 @@
 #define IT_ANIM_CMD_CONTROL_UNIT_CTOR_OOL
 #define IT_GENERAL_WORK_CTOR_OOL
 #include <it/item.h>
+#include <gf/gf_slow_manager.h>
+#define SO_GIMMICK_EVENT_PRESENTER_INLINE
+#define SO_GIMMICK_EVENT_PRESENTER_LOCAL_STORE // MATCH-ONLY: the list lookup goes through a local
+#include <so/so_gimmick_event_presenter.h>
+#undef SO_GIMMICK_EVENT_PRESENTER_LOCAL_STORE
+#undef SO_GIMMICK_EVENT_PRESENTER_INLINE
 #include <so/sound/so_sound_module_impl.h>
 #include <so/collision/so_collision_shield_module_impl.h>
 #include <so/collision/so_collision_search_module_impl.h>
@@ -59,6 +65,9 @@
 #include <so/article/so_generate_article_manage_module.h>
 #include <so/color/so_color_blend_module_impl.h>
 #include <so/shadow/so_shadow_module_impl.h>
+#define SO_PHYSICS_MODULE_IMPL_FULL
+#include <so/physics/so_physics_module_impl.h>
+#undef SO_PHYSICS_MODULE_IMPL_FULL
 
 // MATCH-ONLY: it_manager.h cannot be included here (its customizer declarations disagree with the bool hooks of
 // itCustomizerInterface below), so the two itManager members BaseItem uses are declared on their own.
@@ -215,9 +224,15 @@ struct ItemView {
     itKineticModuleImpl kinetic; // 0x3474
     IT_PAD(pad7a, 0x3474 + sizeof(itKineticModuleImpl), 0x38CC);
     soEffectModuleImpl effect; // 0x38CC
-    IT_PAD(pad7b, 0x38CC + sizeof(soEffectModuleImpl), 0x3A68);
+    IT_PAD(pad7b, 0x38CC + sizeof(soEffectModuleImpl), 0x3A04);
+    soPhysicsModuleImpl physics; // 0x3A04
+    IT_PAD(pad7c, 0x3A04 + sizeof(soPhysicsModuleImpl), 0x3A68);
     soAreaModuleImpl area; // 0x3A68
     soArrayVector<soAreaInstance, 3> areaInstances; // 0x3AB4
+    IT_PAD(pad8, 0x3AB4 + sizeof(soArrayVector<soAreaInstance, 3>), 0x3D2C);
+    int unk3D2C; // HYPOTHESIS: id of a task that ends together with the item
+    u8 pad9[0x2C];
+    u8 slowRequestId; // 0x3D5C
 };
 inline ItemView& view(BaseItem* item) {
     return *reinterpret_cast<ItemView*>(item);
@@ -358,9 +373,38 @@ void BaseItem::updatePosture(bool honourSlow) {
     StageObject::updatePosture(honourSlow);
 }
 
+void BaseItem::deactivate() {
+    ItemView* v = reinterpret_cast<ItemView*>(this);
+    m_customizer->onDestruct(this);
+    soGimmickEventArgs_Disable args;
+    presentEventGimmick(&args, -1);
+    const int& none = -1; // MATCH-ONLY: the reference keeps -1 in a register across the calls
+    if (v->unk3D2C != 0xFFFFFFFF) {
+        gfTask* task = gfTask::getTask(v->unk3D2C);
+        if (task != NULL) {
+            task->exit();
+        }
+        v->unk3D2C = none;
+    }
+    setNotifyArticleEventEject(0, m_moduleAccesser);
+    v->link.unlinkAll();
+    v->physics.destructController();
+    v->model.destructInstance();
+    v->area.clean();
+    if (v->slowRequestId != 0xFF) {
+        const u8& ref = v->slowRequestId;
+        u8 request = ref;
+        gfSlowManager::removeRequest(request);
+        v->slowRequestId = 0xFF;
+    }
+    StageObject::deactivate(true);
+    v->ground.clean();
+}
+
 void BaseItem::resetDamage() {
-    // HYPOTHESIS: the tail call is the damage module's no-argument init.
-    moduleAccesser.getDamageModule().initInfo();
+    // HYPOTHESIS: the original passes whatever the float argument register holds on to initDamage.
+    float damage;
+    moduleAccesser.getDamageModule().initDamage(damage);
 }
 
 // ---- Forwarders to the embedded modules -----------------------------------------------------------------------------
@@ -498,6 +542,13 @@ bool BaseItem::isSafe() {
 
 void BaseItem::notifyEventGimmick(soGimmickEventArgs* eventInfo, int* taskId) {
     m_customizer->onNotifyEventGimmick(this, eventInfo, taskId);
+}
+
+void BaseItem::presentEventGimmick(soGimmickEventArgs* eventInfo, int sendID) {
+    soGimmickEventPresenter presenter(
+        static_cast<soEventManager&>(moduleAccesser.getEventManageModule()).getManageId(),
+        soGimmickEventObserver::m_sendID);
+    presenter.presentEventGimmick(eventInfo, &moduleAccesser, sendID);
 }
 
 int BaseItem::getBullet() {
@@ -686,9 +737,8 @@ soLogAttackInfo BaseItem::getLogAttackInfo() {
 }
 
 void BaseItem::setLogAttackInfo(soLogAttackInfo* info) {
-    int serial = info->_0;
     ItemView* v = reinterpret_cast<ItemView*>(this);
-    v->workManage.setInt(serial, Instance::Work::Int_Attack_Serial_Id);
+    v->workManage.setInt(info->_0, Instance::Work::Int_Attack_Serial_Id);
     v->workManage.setInt(info->_4, Instance::Work::Int_Attack_Kind);
 }
 
@@ -1034,37 +1084,31 @@ void BaseItem::setRenderPriority(u8 priority) {
 
 // Collects the fighters (and their sub fighters) the item may interact with; flag 1 leaves out the fighters of the item's own team.
 int BaseItem::enumFighter(StageObject** out, u32 flags) {
-    int* idPtr;
-    int team = -1;
     ftManager* manager = g_ftManager;
+    int team = -1;
     if ((flags & 1) != 0) {
         team = embedded<soTeamModule>(this, kTeamModule).getTeam()->getNo();
     }
-    int buf[14];
+    StageObject* fighters[2];
+    int entryIds[12];
     // HYPOTHESIS: the argument of enumEntryId is really the array that receives the entry ids.
-    int entryCount = manager->enumEntryId(reinterpret_cast<int>(&buf[2]));
-    idPtr = &buf[2];
+    int entryCount = manager->enumEntryId(reinterpret_cast<int>(entryIds));
     int added = 0;
     for (int i = 0; i < entryCount; i++) {
-        int entryId = *idPtr;
-        buf[0] = reinterpret_cast<int>(manager->getFighter(entryId, -1));
-        buf[1] = reinterpret_cast<int>(manager->getSubFighter(entryId));
+        int entryId = entryIds[i];
+        fighters[0] = manager->getFighter(entryId, -1);
+        fighters[1] = manager->getSubFighter(entryId);
         if (team == -1 || manager->getTeam(entryId, true, true) != team) {
-            int* fighterPtr = buf;
-            u32 j = 0;
-            do {
-                StageObject* fighter = reinterpret_cast<StageObject*>(*fighterPtr);
+            for (u32 j = 0; j < 2; j++) {
+                StageObject* fighter = fighters[j];
                 if (fighter != NULL && soExternalValueAccesser::getSituationKind(fighter) != Situation_Outfield &&
                     m_customizer->onEnumFighter(this, reinterpret_cast<Fighter*>(fighter))) {
                     *out = fighter;
                     out++;
                     added++;
                 }
-                j++;
-                fighterPtr++;
-            } while (j < 2);
+            }
         }
-        idPtr++;
     }
     return added;
 }
@@ -1163,33 +1207,32 @@ int BaseItem::getParam(itValueAccesser::ParamInt param) {
 // getParamInt convert between the two kinds. MATCH-ONLY: the original expands each into the other three levels deep, so
 // the levels are spelled out as inline helpers.
 #define IT_PARAM_IS_WORK(param) ((param) >> 28 != 0 && (param) >> 28 < 3)
-#define IT_PARAM_FLOAT(NAME, ELSE)                                                                 \
-    static inline float NAME(BaseItem* item, u32 param) {                                          \
-        ItemView* v = reinterpret_cast<ItemView*>(item);                                           \
-        int kind = param >> 28;                                                                    \
-        bool isWork = false;                                                                       \
-        if (kind != 0 && kind < 3) {                                                               \
-            isWork = true;                                                                         \
-        }                                                                                          \
-        if (isWork) {                                                                              \
-            if (static_cast<int>((param >> 24) & 0xF) == 0) {                                                      \
-                return v->workManage.getInt(param);                                                \
-            }                                                                                      \
-            return v->workManage.getFloat(param);                                                  \
-        } else if (static_cast<int>(param) < 20000) {                                              \
-            if (static_cast<int>(param) < 1999) {                                                  \
-                return itValueAccesserGlobal.getCommonFloat((reinterpret_cast<soModuleAccesser*>(reinterpret_cast<u8*>(item) + 0xCC)), param, 0);      \
-            }                                                                                      \
-            return itValueAccesserGlobal.getFloat((reinterpret_cast<soModuleAccesser*>(reinterpret_cast<u8*>(item) + 0xCC)), param, 0);                \
-        }                                                                                          \
-        return ELSE;                                                                               \
+#define IT_PARAM_FLOAT(NAME, ELSE)                                                                  \
+    static inline float NAME(BaseItem* item, u32 param) {                                           \
+        ItemView* v = reinterpret_cast<ItemView*>(item);                                            \
+        int kind = param >> 28;                                                                     \
+        bool isWork = false;                                                                        \
+        if (kind > 0 && kind < 3) {                                                                 \
+            isWork = true;                                                                          \
+        }                                                                                           \
+        if (isWork) {                                                                               \
+            if (static_cast<int>((param >> 24) & 0xF) == 0) {                                       \
+                return v->workManage.getInt(param);                                                 \
+            }                                                                                       \
+            return v->workManage.getFloat(param);                                                   \
+        } else if (static_cast<int>(param) > 19999) {                                               \
+            return ELSE;                                                                            \
+        } else if (static_cast<int>(param) < 1999) {                                                \
+            return itValueAccesserGlobal.getCommonFloat((reinterpret_cast<soModuleAccesser*>(reinterpret_cast<u8*>(item) + 0xCC)), param, 0); \
+        }                                                                                           \
+        return itValueAccesserGlobal.getFloat((reinterpret_cast<soModuleAccesser*>(reinterpret_cast<u8*>(item) + 0xCC)), param, 0); \
     }
 #define IT_PARAM_INT(NAME, ELSE)                                                                   \
     static inline int NAME(BaseItem* item, u32 param) {                                            \
         ItemView* v = reinterpret_cast<ItemView*>(item);                                           \
         int kind = param >> 28;                                                                    \
         bool isWork = false;                                                                       \
-        if (kind != 0 && kind < 3) {                                                               \
+        if (kind > 0 && kind < 3) {                                                               \
             isWork = true;                                                                         \
         }                                                                                          \
         if (isWork) {                                                                              \
@@ -1223,7 +1266,7 @@ int BaseItem::getParamInt(u32 param) {
     ItemView* v = reinterpret_cast<ItemView*>(this);
     int kind = param >> 28;
     bool isWork = false;
-    if (kind != 0 && kind < 3) {
+    if (kind > 0 && kind < 3) {
         isWork = true;
     }
     if (isWork) {
@@ -1890,49 +1933,37 @@ void BaseItem::processFixPosition() {
 // ignored (the same shield / reflector hit again, or an attack that does no damage and cannot be countered).
 // HYPOTHESIS: the attack data is only read through the offsets (+0 power, +0x38 bit 5 flag).
 void BaseItem::notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
-    soCollisionLog* log = collisionLog;
-    u8 kind = log->m_kind;
+    u8 kind = collisionLog->m_kind;
     if (kind == 3) {
-        if (static_cast<u32>(m_15672) == static_cast<u32>(log->m_taskId)) {
+        if (static_cast<u32>(m_15672) == static_cast<u32>(collisionLog->m_taskId)) {
             return;
         }
     } else if (kind == 2) {
-        if (static_cast<u32>(m_15676) == static_cast<u32>(log->m_taskId)) {
+        if (static_cast<u32>(m_15676) == static_cast<u32>(collisionLog->m_taskId)) {
             return;
         }
     } else if (kind == 0) {
         gfTask* task = gfTaskScheduler::getInstance()->getTaskById(
-            static_cast<gfTask::Category>(log->m_taskCategory), log->m_taskId);
+            static_cast<gfTask::Category>(collisionLog->m_taskCategory), collisionLog->m_taskId);
         if (task != NULL) {
             StageObject& attacker = dynamic_cast<StageObject&>(*task);
             soCollisionAttackModule* attack = soExternalValueAccesser::getCollisionAttackModule(&attacker);
-            int* data = reinterpret_cast<int*>(attack->getData(log->m_collsionIndex, log->m_isAbsolute));
+            int* data = reinterpret_cast<int*>(attack->getData(collisionLog->m_collsionIndex, collisionLog->m_isAbsolute));
             if (data[0] <= 0 && ((static_cast<u32>(data[14]) >> 5) & 1) != 0) {
                 return;
             }
         }
     }
-    if (m_customizer->onNotifyEventCollisionSearch(this, log)) {
-        kind = log->m_kind;
-        int taskId = log->m_taskId;
-        u8 index = log->m_collsionIndex;
-        float posZ = log->m_pos.m_z;
-        float posY = log->m_pos.m_y;
-        float posX = log->m_pos.m_x;
-        m_searchHitTaskId = taskId;
-        searchHitCollisionIndex = index;
-        m_searchHitPos.m_x = posX;
-        m_searchHitPos.m_y = posY;
-        m_searchHitPos.m_z = posZ;
-        if (kind == 3) {
-            m_15672 = taskId;
-        } else {
-            m_15672 = -1;
-        }
-        kind = log->m_kind;
-        if (kind == 2) {
-            m_15676 = m_searchHitTaskId;
-            m_15681 = ftUtil::isCounterShield(log);
+    if (m_customizer->onNotifyEventCollisionSearch(this, collisionLog)) {
+        m_searchHitTaskId = collisionLog->m_taskId;
+        searchHitCollisionIndex = collisionLog->m_collsionIndex;
+        m_searchHitPos.m_x = collisionLog->m_pos.m_x;
+        m_searchHitPos.m_y = collisionLog->m_pos.m_y;
+        m_searchHitPos.m_z = collisionLog->m_pos.m_z;
+        m_15672 = collisionLog->m_kind == 3 ? m_searchHitTaskId : -1;
+        if (collisionLog->m_kind == 2) {
+            m_15676 = collisionLog->m_kind == 2 ? m_searchHitTaskId : -1;
+            m_15681 = ftUtil::isCounterShield(collisionLog);
         } else {
             m_15676 = -1;
             m_15681 = 0;
@@ -2866,7 +2897,7 @@ extern "C" void* getTask__6gfTaskFi(int);
 extern "C" void* __dynamic_cast(void*, long, const void*, const void*, short);
 extern "C" u32 __RTTI__8BaseItem[];
 extern "C" u32 __RTTI__6gfTask[];
-extern "C" void* getTeamOwnerId__23soExternalValueAccesserFP11StageObject(Object*);
+extern "C" void* getTeamOwnerId__23soExternalValueAccesserFPC11StageObject(Object*);
 extern "C" void fn_27_8D454(void*, void*);
 
 inline Object* resolve(const u32& id) {
@@ -2894,7 +2925,7 @@ extern "C" void fn_27_2852B0(Object* self) {
         self->setPos(pos);
         self->module.setScale(other->module.getScale());
     } else {
-        fn_27_8D454((char*)self + 0xB8, getTeamOwnerId__23soExternalValueAccesserFP11StageObject(self));
+        fn_27_8D454((char*)self + 0xB8, getTeamOwnerId__23soExternalValueAccesserFPC11StageObject(self));
     }
 }
 }
@@ -2958,7 +2989,7 @@ public:
     virtual void s7(void*, int, int);
 };
 
-extern Lbl itValueAccesserGlobalStorage;
+extern "C" Lbl itValueAccesserGlobalStorage;
 
 class H {
 public:

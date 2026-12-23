@@ -59,7 +59,7 @@ struct muWifiAIDInfo {
         struct {
             u8 unk0Data[3];
             u8 _pad3;
-            u8 _pad4[2];
+            u16 unk4Data;
             u16 unk6;
         };
     };
@@ -76,10 +76,14 @@ struct muWifiAIDInfo {
         };
         struct {
             s32 _pad8;
-            u32 _padC;
+            u32 unkCData;
             u64 unk10;
             u64 unk18;
-            u64 unk20;
+            union {
+                u64 unk20;
+                struct { u32 unk20Pokemon; u32 unk24Assist; };
+            };
+            u64 unk28;
         };
     };
 #else
@@ -324,7 +328,7 @@ struct muWifiAIDInfo {
                     struct { u8 _pad0[8]; u16 unk8; };
                     struct { u8 _pad2[2]; u8 unk2Data; };
                     struct { u8 _pad1[1]; u8 unk1Data; };
-                    struct { u8 _pad5_2[5]; u8 unk5; u8 _pad6_2[4]; };
+                    struct { u8 _pad5_2[5]; u8 unk5; u8 unk6; u8 _pad7_2[3]; };
                 };
             } unkE4[4];
             u8 unk10C;
@@ -334,7 +338,10 @@ struct muWifiAIDInfo {
             s8 unk10F;
             u32 unk110;
             char _pad114[0xC];
-            u64 unk120[2];
+            union {
+                u64 unk120[2];
+                struct { u64 unk120Item; u32 unk128Pokemon; u32 unk12CAssist; };
+            };
             u8 unk130[4];
             char _pad134[4];
         };
@@ -360,7 +367,10 @@ struct muWifiAIDInfo {
         };
         struct {
             char _pad138_ext[0xA0];
-            u32 unk1D8Data[2];
+            union {
+                u32 unk1D8Data[2];
+                u64 unk1D8Id;
+            };
         };
     };
 #else
@@ -417,47 +427,68 @@ public:
     union { char unk6C[0x4]; s32 unk6CData; };
     muWifiAIDInfo m_aidInfos[5];
     // HYPOTHESIS: bit 4 records the player-assignment receive state.
-    union { char unkAE8[0x4E2]; struct { char _padAE8[0x4E1]; u8 unkFC9; }; };
 #ifdef MU_WIFI_INTERFACE_TASK_INTERNAL
     union {
         struct {
-            u8 unkFCA_b7 : 1;
-            u8 unkFCA_b6 : 1;
-            u8 unkFCA_b5 : 1;
-            u8 unkFCA_b4 : 1;           // cleared after the name entry of muWifiCnctWndTask has set the name
-            u8 unkFCA_b3 : 1;
-            u8 unkFCA_b2 : 1;
-            u8 unkFCA_b1 : 1;
-            u8 unkFCA_b0 : 1;
+            union { char unkAE8[0x4E2]; struct { char _padAE8[0x4E1]; u8 unkFC9; }; };
+            union {
+                struct {
+                    u8 unkFCA_b7 : 1;
+                    u8 unkFCA_b6 : 1;
+                    u8 unkFCA_b5 : 1;
+                    u8 unkFCA_b4 : 1;           // cleared after the name entry of muWifiCnctWndTask has set the name
+                    u8 unkFCA_b3 : 1;
+                    u8 unkFCA_b2 : 1;
+                    u8 unkFCA_b1 : 1;
+                    u8 unkFCA_b0 : 1;
+                };
+                struct {
+                    bool unkFCA_b7_bool : 1;
+                    bool unkFCA_b6_bool : 1;
+                    bool unkFCA_b5_bool : 1;
+                };
+            };
+            u8 unkFCB_b7 : 1;
+            u8 unkFCB_b6 : 1;
+            u8 unkFCB_b0 : 6;
         };
         struct {
-            bool unkFCA_b7_bool : 1;
-            bool unkFCA_b6_bool : 1;
-            bool unkFCA_b5_bool : 1;
+            char _padAE8_state[0x4E0];
+            s32 unkFC8_b24 : 8;
+            u32 _padFC8_b0 : 24;
+        };
+    };
+    union {
+        struct {
+            s32 unkFCC_b24 : 8;
+            u32 unkFCC_b0 : 24;
+        };
+        // HYPOTHESIS: the player whose entry the parent is asked for (AID, local player, player area).
+        struct {
+            u8 _padFCC;
+            u8 unkFCD;
+            u8 unkFCE;
+            u8 unkFCF;
         };
     };
 #else
+    union { char unkAE8[0x4E2]; struct { char _padAE8[0x4E1]; u8 unkFC9; }; };
     u8 unkFCA_b7 : 1;
     u8 unkFCA_b6 : 1;
     u8 unkFCA_b5 : 1;
     u8 unkFCA_b4 : 1;           // cleared after the name entry of muWifiCnctWndTask has set the name
     u8 unkFCA_b0 : 4;
-#endif
     u8 unkFCB_b7 : 1;
-#ifdef MU_WIFI_INTERFACE_TASK_INTERNAL
-    u8 unkFCB_b6 : 1;
-    u8 unkFCB_b0 : 6;
-#else
     u8 unkFCB_b0 : 7;
-#endif
     s32 unkFCC_b24 : 8;
     u32 unkFCC_b0 : 24;
+#endif
     // HYPOTHESIS: friend index used for the server game-mode comparison.
 #ifdef MU_WIFI_INTERFACE_TASK_INTERNAL
     union {
         char unkFD0[0xA];
         struct { char _padFD0[8]; u8 unkFD8; u8 _padFD9; };
-        struct { char _padFD0_2; u8 unkFD1; u8 unkFD2; char _padFD3[2]; u8 unkFD5; u8 unkFD6; char _padFD7[3]; };
+        struct { u8 unkFD0Data; u8 unkFD1; u8 unkFD2; u8 unkFD3; u8 unkFD4; u8 unkFD5; u8 unkFD6; u8 unkFD7; char _padFD8[2]; };
     };
 #else
     union { char unkFD0[0xA]; struct { char _padFD0[8]; u8 unkFD8; u8 _padFD9; }; };
@@ -467,7 +498,9 @@ public:
     union {
         char unkFDC[0x13];
         struct {
-            char _padFDC[7];
+            char _padFDC[2];
+            u8 unkFDE;
+            u8 unkFDF[4];
             u8 unkFE3[4][3];
         };
     };
@@ -507,6 +540,16 @@ public:
                 char unkFFC[0x28];
                 // HYPOTHESIS: cached rule packet used to detect selection changes.
                 u8 unkFFCData[4];
+#ifdef MU_WIFI_INTERFACE_TASK_INTERNAL
+                struct {
+                    u8 unkFFC_b2 : 6;
+                    u8 unkFFC_b0 : 2;
+                    u8 unkFFD_b1 : 7;
+                    u8 unkFFD_b0 : 1;
+                    u8 unkFFE;
+                    u8 unkFFF;
+                };
+#endif
             };
             u8 m_assignedMeleeRule[0xA];
             u8 m_assignedHomerunRule;

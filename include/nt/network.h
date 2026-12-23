@@ -259,6 +259,10 @@ struct NetworkUserData {
         };
     };
     u64 m_userId;
+#ifdef MU_WIFI_INTERFACE_TASK_INTERNAL
+    // HYPOTHESIS: a 32-bit id the interface task widens into its AID info.
+    s32 unk3448;
+#endif
 };
 
 class Network {

@@ -10,7 +10,7 @@ class soGimmickEventPresenter : public soEventPresenter<soGimmickEventObserver> 
 public:
 #ifdef SO_GIMMICK_EVENT_PRESENTER_INLINE
     // The sora_melee gimmick statuses expand the presenter in place; the Sonic article keeps an out-of-line copy.
-#ifdef GR_YAKUMONO_UNIT
+#if defined(GR_YAKUMONO_UNIT) || defined(SO_GIMMICK_EVENT_PRESENTER_LOCAL_STORE)
     soGimmickEventPresenter(s16 manageID, int sendID)
         : soEventPresenter<soGimmickEventObserver>(manageID, static_cast<s16>(3), soEventPresenterLocalStore), m_sendID(sendID) { }
 #else
