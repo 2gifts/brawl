@@ -63,6 +63,13 @@ struct hkArray : hkArrayBase {
         m_size = 0;
         m_capacityAndFlags = DONT_DEALLOCATE_FLAG;
     }
+#ifdef SORA_MINIGAME_COINSHOOTER_UNIT
+    explicit hkArray(int size) {
+        m_data = hkThreadMemory::s_instance->allocateChunk(size * sizeof(T), 0x15);
+        m_size = size;
+        m_capacityAndFlags = size;
+    }
+#endif
     // Wraps caller-owned storage (never deallocated).
     hkArray(T* ptr, int size, int capacity) {
         m_data = ptr;
