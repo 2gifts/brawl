@@ -51,6 +51,8 @@ public:
     soGroundTracerImpl();
     // HYPOTHESIS: parameter qualifiers inferred from the callers.
     u32 getStartLineWorkId(u32*, grCollisionLineWork*, u32, u8, soGroundModule*, u32, float);
+    // HYPOTHESIS: unnamed in the symbol map; the callers pass the traced point and the distance to keep from the line.
+    Vec2f fn_27_312B0(const Vec2f*, float);
     virtual ~soGroundTracerImpl();
     virtual bool isTraced();
     virtual bool canStart(u32, u8, soGroundModule* groundModule, u32 index, float);

@@ -372,7 +372,11 @@ public:
                      register const Vec3f* rhs) {
 #ifdef MT_VEC3F_ADD_FRESH_REGS
         // BYTES: separate loaded halves and sums retain the native paired-single lifetimes.
-#ifdef MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+#if defined(MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST)
+        // BYTES: the same text with the sums declared first and the halves in reverse (the effect module: its two node
+        // offset adds sum in place, and the ground attach add reuses the left half's register for the right z).
+        register f32 resultZ, resultXY, rightZ, rightXY, leftZ, leftXY;
+#elif defined(MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER)
         // BYTES: the same text with the halves declared in operand order (the Big Blue course loop's callback position).
         register f32 leftXY, rightXY, leftZ, rightZ, resultXY, resultZ;
 #elif defined(MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST)
@@ -403,7 +407,12 @@ public:
         // BYTES: every load and both sums in their own register variable, declared in this order (the Popo transactor's
         // ice shot muzzle position: the standalone copy sums XY in place and Z fresh, the copy inlined into the article
         // dispatcher sums XY fresh and Z in place; of the 720 orders only this family gives both).
+#ifdef MT_VEC3F_ADD_Z_FRESH_RIGHT_Z_FIRST
+        // BYTES: setLineMdl keeps the right Z in f3 and uses f1 for the right XY and final Z.
+        register f32 resultZ, resultXY, rightZ, rightXY, leftZ, leftXY;
+#else
         register f32 resultZ, resultXY, rightXY, rightZ, leftZ, leftXY;
+#endif
 
         // clang-format off
         asm {
@@ -606,8 +615,8 @@ public:
 #endif
     friend void Vec3fScale(register Vec3f* pOut, register const Vec3f* v, register float c) {
 #ifdef MT_VEC3F_SCALE_FRESH_REGS
-#if defined(FT_KIRBY_ARTICLE_POOLS) || defined(MT_VEC3F_SCALE_FRESH_REGS_Z_FIRST)
-        // BYTES: ft_kirby FinalCutter and the thrown curry of the item customizers allocate frZ, frXY, frB, frA in this order.
+#if defined(FT_KIRBY_ARTICLE_POOLS) || defined(MT_VEC3F_SCALE_FRESH_REGS_Z_FIRST) || defined(MT_VEC3F_SCALE_Z_FIRST)
+        // BYTES: ft_kirby FinalCutter, the thrown curry of the item customizers, catch-part and effect-module scales allocate frZ, frXY, frB, frA in this order.
         register f32 frZ, frXY, frB, frA;
 #elif MT_VEC3F_SCALE_FRESH_REGS + 0 == 2
         // BYTES: ph_2ndary_controller allocates the products before the loads (defines MT_VEC3F_SCALE_FRESH_REGS as 2).

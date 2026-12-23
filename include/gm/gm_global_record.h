@@ -767,6 +767,11 @@ struct gmAdvData {
     };
     u32 unk4898[24];             // 0x4898: four words, then ten pairs (GameGlobal's constructor)
     u32 unk48F8;                 // 0x48F8
+#ifdef ST_ADVENTURE2_IMPL
+    u32 _48FC;
+    s64 m_playTicks;             // 0x4900 HYPOTHESIS: the tick counters of adAutoSave::init
+    s64 m_totalTicks;            // 0x4908
+#else
     union {
         char _48FC[0x14];
         struct {
@@ -777,6 +782,7 @@ struct gmAdvData {
             u32 m_totalTicksLo;     // 0x490C
         };
     };
+#endif
     u32 unk4910;                 // 0x4910 (the saved data ends here)
     bool m_isNanaDead[2];        // 0x4914: per player
     u8 unk4916;                  // 0x4916: subtracted from the difficulty level
@@ -796,6 +802,12 @@ struct gmAdvData {
             u32 m_totalStampHi;     // 0x4940
             u32 m_totalStampLo;     // 0x4944
         };
+#ifdef ST_ADVENTURE2_IMPL
+        struct {
+            s64 m_playStamp;        // 0x4938
+            s64 m_totalStamp;       // 0x4940
+        };
+#endif
     };
 };
 static_assert(sizeof(gmAdvData) == 0x4958, "Class is wrong size!");

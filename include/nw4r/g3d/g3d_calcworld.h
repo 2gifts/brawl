@@ -16,6 +16,7 @@ public:
     void SetTranslate(const math::VEC3* pTranslate);
     void GetTranslate(math::VEC3* pTranslate) const;
     void SetRotTrans(const math::MTX34* pRotTrans);
+    void GetRotTrans(math::MTX34* pRotTrans) const;
 #ifdef NW4R_G3D_CHR_ANM_RESULT_FIELDS
     // The result record itself (nw4r layout), for units that keep one on the stack (the motion module).
     u32 flags;       // 0x0

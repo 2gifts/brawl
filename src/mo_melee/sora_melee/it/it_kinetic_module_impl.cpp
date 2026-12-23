@@ -5,15 +5,21 @@
 #define SO_ARRAY_LIST_EXTERNAL_INDEX_MEMBERS
 #define SO_ARRAY_LIST_UNIQ_HELPERS
 #define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define IT_KINETIC_MODULE_IMPL_FULL
 #define IT_KINETIC_ENERGY3F_CLEAR_CHAIN
+#define SO_KINETIC_MODULE_IMPL_CTOR_2
 
 #include <it/item.h>
 #include <it/kinetic/it_kinetic_energy.h>
 #include <it/kinetic/it_kinetic_module_impl.h>
+#include <math.h>
+#include <mt/mt_prng.h>
 #include <new>
 #include <so/kinetic/so_kinetic_module_impl.h>
+#include <so/so_kinetic_utility.h>
+#include <so/so_module_accesser.h>
 #include <types.h>
 
 // HYPOTHESIS: the item status data keeps the kinetic type of the status in bits 11-18 of its word at +0xC.
@@ -23,6 +29,125 @@ struct itStatusData : public soStatusData {
     int m_kineticType : 8;
     int unkC_19 : 13;
 };
+
+// HYPOTHESIS: an inline of the ground movement energy in the original (as in emKineticModuleImpl): its outside speed and
+// rotation inputs; the zero rotation is still added.
+static inline void addGroundMovementOutside(soKineticEnergyGroundMovement* energy, const Vec2f* speed, float rotation) {
+    energy->m_outsideSpeed += *speed;
+    energy->m_rotation += rotation;
+}
+
+itKineticModuleImpl::itKineticModuleImpl(soModuleAccesser* moduleAccesser)
+    : soKineticModuleImpl(moduleAccesser, &m_energyManager),
+      soStatusEventObserver(moduleAccesser->getEventManageModule().getManageId(), -1), soAnimCmdEventObserver(-1, static_cast<s8>(0)),
+      m_kineticType(-1), m_kineticFlag(0), m_unk2C0(0), m_unk2C4(0), m_unk2C8(-1), m_slopeType(static_cast<itParam::SlopeType>(0)),
+      m_unk2D0(0), m_unk2D4(0.0f, 0.0f), m_unk2DC(0.0f, 0.0f), m_unk2E4(1.0f), m_unk2E8(0.0f), m_unk2F4(false),
+      m_unk2F8(0.0f, 0.0f, 0.0f), m_unk304(0), m_unk305(0), m_unk306(0), m_unk30C(0xFFFF) {
+    addEnergy(&m_rotEnergy, BaseItem::Kinetic::Energy::Id_Rot, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Rot);
+    addEnergy(&m_moveEnergy, BaseItem::Kinetic::Energy::Id_Outer, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Outer);
+    addEnergy(&m_gravityEnergy, BaseItem::Kinetic::Energy::Id_Gravity, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Gravity);
+    addEnergy(&m_energy3, BaseItem::Kinetic::Energy::Id_Ground, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Ground);
+    addEnergy(&m_aiMoveEnergy, BaseItem::Kinetic::Energy::Id_AI_Move, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_AI_Move);
+    addEnergy(&m_aiRotEnergy, BaseItem::Kinetic::Energy::Id_AI_Rot, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_AI_Rot);
+    addEnergy(&m_energy6, BaseItem::Kinetic::Energy::Id_Motion, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Motion);
+    addEnergy(&m_energy7, BaseItem::Kinetic::Energy::Id_Stop, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_MAIN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Stop);
+    addEnergy(&m_jostleEnergy, BaseItem::Kinetic::Energy::Id_Jostle, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_EXTERN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Jostle);
+    addEnergy(&m_groundMovementEnergy, BaseItem::Kinetic::Energy::Id_Ground_Movement, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_GROUND), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Ground_Movement);
+    addEnergy(&m_windEnergy, BaseItem::Kinetic::Energy::Id_Wind, soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_EXTERN), -1);
+    unableEnergy(BaseItem::Kinetic::Energy::Id_Wind);
+    m_unk308 = 0;
+    m_unk30C = 0xFFFF;
+}
+
+// HYPOTHESIS: inlines of the energies in the original (the wind energy's virtual init is their out-of-line counterpart):
+// every energy back to its default state.
+static inline void init(itKineticEnergy3f* energy) {
+    energy->m_speed = energy->m_accel = energy->m_brake = Vec3f(0.0f, 0.0f, 0.0f);
+    energy->m_stableSpeed = energy->m_limit = Vec3f(-1.0f, -1.0f, -1.0f);
+    energy->m_isFollowGroundNormal = false;
+    energy->m_considerGroundFriction = false;
+    energy->m_limitFlags = 0x3F;
+}
+
+static inline void init(itKineticEnergy* energy) {
+    energy->m_speed = energy->m_accel = energy->m_brake = Vec2f(0.0f, 0.0f);
+    energy->m_stableSpeed = energy->m_limit = Vec2f(-1.0f, -1.0f);
+    energy->m_isFollowGroundNormal = false;
+    energy->m_considerGroundFriction = false;
+    energy->m_limitFlags = 0x3F;
+}
+
+static inline void init(itKineticEnergyGravity* energy) {
+    energy->m_speed = energy->m_accel = energy->m_brake = 0.0f;
+    energy->m_stableSpeed = energy->m_limit = -1.0f;
+    energy->m_limitFlags = 0x3F;
+}
+
+static inline void init(soKineticEnergyJostle* energy) {
+    energy->m_speed = Vec3f(0.0f, 0.0f, 0.0f);
+}
+
+static inline void init(soKineticEnergyGroundMovement* energy) {
+    energy->m_speed = energy->m_outsideSpeed = Vec2f(0.0f, 0.0f);
+    energy->m_outsideRotation = 0.0f;
+    energy->m_rotation = 0.0f;
+    energy->m_prevGroundAngle = 0.0f;
+    energy->m_rotationEnabled = false;
+}
+
+void itKineticModuleImpl::activate() {
+    soKineticModuleImpl::activate();
+    m_kineticType = -1;
+    m_kineticFlag.m_mask = 0;
+    m_unk2C4 = m_unk2C0 = 0;
+    m_unk2C8 = -1;
+    m_slopeType = static_cast<itParam::SlopeType>(0);
+    m_unk2D0 = 0;
+    m_unk2D4 = Vec2f(0.0f, 0.0f);
+    m_unk2DC = Vec2f(0.0f, 0.0f);
+    m_unk2E4 = 1.0f;
+    m_unk2E8 = 0.0f;
+    m_unk2EC = Vec2f(0.0f, 0.0f);
+    m_unk2F4 = false;
+    m_unk2F8 = Vec3f(0.0f, 0.0f, 0.0f);
+    init(&m_rotEnergy);
+    init(&m_moveEnergy);
+    init(&m_gravityEnergy);
+    init(&m_energy3);
+    init(&m_aiMoveEnergy);
+    init(&m_aiRotEnergy);
+    init(&m_energy6);
+    init(&m_energy7);
+    init(&m_jostleEnergy);
+    init(&m_groundMovementEnergy);
+    m_windEnergy.init();
+    m_rotEnergy.resume();
+    m_gravityEnergy.resume();
+    m_energy3.resume();
+    m_aiMoveEnergy.resume();
+    m_aiRotEnergy.resume();
+    m_energy6.resume();
+    m_energy7.resume();
+    m_jostleEnergy.resume();
+    m_groundMovementEnergy.resume();
+    m_windEnergy.resume();
+    unableEnergyAll();
+    m_unk308 = 0;
+    m_unk30C = 0xFFFF;
+    m_unk305 = 0;
+    m_unk304 = 0;
+    m_unk306 = 0;
+}
 
 void itKineticModuleImpl::setSlopeType(itParam::SlopeType slopeType) {
     m_slopeType = slopeType;
@@ -56,6 +181,15 @@ void itKineticModuleImpl::changeKinetic(int kineticType, soModuleAccesser* modul
     }
 }
 
+void itKineticModuleImpl::addRotation(const Vec3f* rot, soModuleAccesser* moduleAccesser) {
+    Vec3f sum = m_rotEnergy.getRotation() + *rot;
+    Vec3f brake(0.02f, 0.02f, 0.02f);
+    m_rotEnergy.resetEnergy(-1, Vec2f(0.0f, 0.0f), sum, moduleAccesser);
+    m_rotEnergy.m_stableSpeed = Vec3f(0.0f, 0.0f, 0.0f);
+    m_rotEnergy.m_brake = brake;
+    m_rotEnergy.enable();
+}
+
 void itKineticModuleImpl::clearRotation() {
     m_rotEnergy.clearRotSpeed();
 }
@@ -64,6 +198,122 @@ void itKineticModuleImpl::clearSpeed(bool clearGravity, soModuleAccesser* module
     m_moveEnergy.clearSpeed();
     if (clearGravity && m_gravityEnergy.isEnable()) {
         m_gravityEnergy.clearSpeed();
+    }
+}
+
+void itKineticModuleImpl::addSpeed(const Vec3f* speed, bool addGravity, soModuleAccesser* moduleAccesser) {
+    Vec3f sum = m_moveEnergy.getSpeed3f();
+    sum.m_x += speed->m_x;
+    sum.m_z += speed->m_z;
+    if (addGravity && m_gravityEnergy.isEnable()) {
+        Vec2f gravity = m_gravityEnergy.getSpeed();
+        gravity.m_y += speed->m_y;
+        m_gravityEnergy.m_speed = gravity.m_y;
+    } else {
+        sum.m_y += speed->m_y;
+    }
+    BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
+    Vec3f rot(0.0f, 0.0f, 0.0f);
+    m_moveEnergy.m_speed = sum;
+    m_moveEnergy.m_stableSpeed = Vec3f(0.0f, 0.0f, 0.0f);
+    m_moveEnergy.m_brake = Vec3f(item->getParam(itValueAccesser::Specialized_Param_Float_Air_Brake_X),
+                                 item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel), 0.0f);
+    m_moveEnergy.m_limit = Vec3f(item->getParam(itValueAccesser::Specialized_Param_Float_Outer_Limit_Speed_X),
+                                 item->getParam(itValueAccesser::Specialized_Param_Float_Outer_Limit_Speed_Y), -1.0f);
+    m_moveEnergy.enable();
+}
+
+void itKineticModuleImpl::addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed) {
+    switch (type) {
+        case soKineticEnergy::Outside_Movement_Ground: {
+            Vec2f outside(0.0f, 0.0f);
+            switch (m_moduleAccesser->getSituationModule().getKind()) {
+                case Situation_Ground:
+                    {
+ Vec2f normal(m_moduleAccesser->getGroundModule().getTouchNormal(8, 0));
+ outside = soKineticUtility::projectionNormalFollow(Vec2f(speed->m_x, 0.0f), normal);
+}
+                    break;
+            }
+            if (0.0f != outside.m_x || 0.0f != outside.m_y) {
+                addGroundMovementOutside(&m_groundMovementEnergy, &outside, 0.0f);
+            }
+            break;
+        }
+        case soKineticEnergy::Outside_Wind: {
+            BaseItem* item = static_cast<BaseItem*>(&m_moduleAccesser->getStageObject());
+            if (!(m_kineticFlag.m_mask & itParam::KINETIC_MASK_NO_WIND) && !(item->getTrait() & itParam::TRAIT_MASK_WEAPON)) {
+                Vec2f wind(0.0f, 0.0f);
+                Vec2f brake(0.0f, 0.0f);
+                switch (m_moduleAccesser->getSituationModule().getKind()) {
+                    case 0:
+                        wind.m_x = speed->m_x;
+                        brake.m_x = item->getParam(itValueAccesser::Specialized_Param_Float_Ground_Brake_X);
+                        if (brake.m_x < 0.081f) {
+                            brake.m_x = 0.081f;
+                        }
+                        break;
+                    case 1:
+                        break;
+                    case 2:
+                    case 3:
+                        wind.m_x = speed->m_x;
+                        wind.m_y += speed->m_y;
+                        brake.m_x = 0.081f;
+                        break;
+                }
+                if (0.0f != wind.m_x || 0.0f != wind.m_y) {
+                    m_windEnergy.m_windSpeed += wind;
+                    m_windEnergy.m_responseRetention = 0.8f;
+                    m_windEnergy.m_brake = brake;
+                    m_windEnergy.enable();
+                }
+            }
+            break;
+        }
+        case soKineticEnergy::Outside_Attack: {
+            soModuleAccesser* moduleAccesser = m_moduleAccesser;
+            if (!(m_kineticFlag.m_mask & itParam::KINETIC_MASK_NO_OUTSIDE_ATTACK)) {
+                addSpeedDamage(speed, moduleAccesser);
+            }
+            break;
+        }
+    }
+}
+
+void itKineticModuleImpl::addSpeedDamage(const Vec3f* speed, soModuleAccesser* moduleAccesser) {
+    BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
+    Vec3f damage(*speed);
+    bool isStop;
+    bool addGravity = false;
+    Vec2f brake(item->getParam(itValueAccesser::Specialized_Param_Float_Air_Brake_X), 0.0f);
+    Vec2f limit(-1.0f, -1.0f);
+    Vec2f stableSpeed(0.0f, 0.0f);
+    if (m_kineticFlag.m_mask & itParam::KINETIC_MASK_SANDBAG) {
+        isStop = true;
+        brake.m_x = 0.0f;
+        brake.m_y = item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel);
+    } else {
+        isStop = true;
+        addGravity = true;
+        brake.m_x = 0.0f;
+        brake.m_y = item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel);
+    }
+    if (isStop) {
+        if (addGravity && m_gravityEnergy.isEnable()) {
+            Vec2f gravity = m_gravityEnergy.getSpeed();
+            gravity.m_y += damage.m_y;
+            m_gravityEnergy.m_speed = gravity.m_y;
+            damage.m_y = 0.0f;
+        }
+        m_energy7.resetEnergy(-1, m_energy7.getSpeed() + Vec2f(damage), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+        m_energy7.m_stableSpeed = Vec2f(0.0f, 0.0f);
+        m_energy7.m_brake = brake;
+        m_energy7.m_limit = Vec2f(item->getParam(itValueAccesser::Specialized_Param_Float_Stop_Limit_Speed_X),
+                                  item->getParam(itValueAccesser::Specialized_Param_Float_Stop_Limit_Speed_Y));
+        m_energy7.enable();
+    } else {
+        addSpeed(&damage, addGravity, moduleAccesser);
     }
 }
 
@@ -91,9 +341,107 @@ afterRot:
     }
 }
 
+static inline float fabsInline(float x) {
+    return fabs(x);
+}
+static inline double fabsDouble(double x) {
+    return __fabs(x);
+}
+
+void itKineticModuleImpl::characterBound(soModuleAccesser* moduleAccesser, bool isScatter) {
+    BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
+    Vec2f speed = getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
+    clearSpeedAll();
+    if (isScatter && fabsInline(speed.m_x) < 0.001f) {
+        float a = 0.5f * randf();
+        float b = fabsDouble(speed.m_y);
+        float c = randaf();
+        speed.m_x += c * ((0.2f + b) * (0.5f + a));
+    }
+    speed.m_x *= -item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Character_Mul);
+    speed.m_y = speed.m_y * item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Character_Mul) +
+                item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Character_Add_Y);
+    item->onPreBound(&speed, itParam::BOUND_MASK_THROW);
+    Vec3f bound(speed.m_x, speed.m_y, 0.0f);
+    addSpeed(&bound, moduleAccesser);
+    moduleAccesser->getWorkManageModule().setInt(0x10, BaseItem::Instance::Work::Int_Bound_Flag);
+    item->requestAnimEvent(BaseItem::AnimCmd::Event_Bound);
+}
+
 void itKineticModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                                   soModuleAccesser* moduleAccesser) {
     changeKinetic(static_cast<const itStatusData*>(statusData)->m_kineticType, moduleAccesser);
+}
+
+void itKineticModuleImpl::fn_27_2B6AE8(soModuleAccesser* moduleAccesser) {
+    soMotionModule& motion = moduleAccesser->getMotionModule();
+    if (motion.isTransMove()) {
+        motion.updateTransMoveSpeed();
+        Vec3f trans = motion.getTransMoveSpeed();
+        if (0.0f != moduleAccesser->getPostureModule().getLr() && !(m_kineticFlag.m_mask & 0x20)) {
+            if (m_kineticFlag.m_mask & 0x40) {
+                trans.m_z *= moduleAccesser->getPostureModule().getLr();
+            } else {
+                float x = trans.m_x;
+                trans.m_x = trans.m_z * moduleAccesser->getPostureModule().getLr();
+                trans.m_z = x * -moduleAccesser->getPostureModule().getLr();
+            }
+        }
+        m_energy6.m_accel = trans - m_energy6.getSpeed3f();
+        m_energy6.enable();
+    } else {
+        m_energy6.disable();
+    }
+}
+
+float itKineticModuleImpl::getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute) {
+    if (m_unk2C0 != 0) {
+        Vec2f normal = moduleAccesser->getGroundModule().getTouchNormal(attribute, 0);
+        float angle = 57.29578f * normal.angle(&Vec2f(1.0f, 0.0f)) + -90.0f;
+        if (normal.m_y < 0.0f) {
+            angle = 180.0f - angle;
+        }
+        return angle;
+    }
+    return 0.0f;
+}
+
+// HYPOTHESIS: an inline of the original: the angle in degrees brought into 0..360.
+static inline float clampDegValue(float degree) {
+    float result = fmod(degree, 360.0);
+    if (result < 0.0f) {
+        result += 360.0f;
+    }
+    return result;
+}
+
+// HYPOTHESIS: unnamed in the map: the rotation (in degrees) turned toward another one the short way round.
+extern "C" Vec3f fn_27_2B71EC(Vec3f* from, Vec3f* to, float rate) {
+    float x = clampDegValue(from->m_x);
+    float y = clampDegValue(from->m_y);
+    float z = clampDegValue(from->m_z);
+    Vec3f fromDegree(x, y, z);
+    x = clampDegValue(to->m_x);
+    y = clampDegValue(to->m_y);
+    z = clampDegValue(to->m_z);
+    Vec3f toDegree(x, y, z);
+    Vec3f diff = toDegree - fromDegree;
+    if (diff.m_x > 180.0f) {
+        diff.m_x -= 360.0f;
+    } else if (diff.m_x < -180.0f) {
+        diff.m_x += 360.0f;
+    }
+    if (diff.m_y > 180.0f) {
+        diff.m_y -= 360.0f;
+    } else if (diff.m_y < -180.0f) {
+        diff.m_y += 360.0f;
+    }
+    if (diff.m_z > 180.0f) {
+        diff.m_z -= 360.0f;
+    } else if (diff.m_z < -180.0f) {
+        diff.m_z += 360.0f;
+    }
+    return *from + diff * rate;
 }
 
 void itKineticModuleImpl::initializeHave(soModuleAccesser* moduleAccesser) {
@@ -114,6 +462,42 @@ void itKineticModuleImpl::initializeHave(soModuleAccesser* moduleAccesser) {
     m_groundMovementEnergy.disable();
     m_windEnergy.clearSpeed();
     m_windEnergy.disable();
+}
+
+void itKineticModuleImpl::initializeRolling(soModuleAccesser* moduleAccesser) {
+    BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
+    moduleAccesser->getSituationModule().getKind();
+    Vec3f speed(0.0f, 0.0f, 0.0f);
+    Vec3f rot(0.0f, 0.0f, 0.0f);
+    m_rotEnergy.clearRotSpeed();
+    m_rotEnergy.disable();
+    speed.m_x += m_energy3.getSpeed().m_x;
+    m_energy3.resetEnergy(-1, Vec2f(0.0f, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+    m_energy3.m_limit = Vec2f(5.0f, 1.0f);
+    m_energy3.m_speed = Vec2f(speed.m_x, 0.0f);
+    m_energy3.enable();
+    Vec2f gravity = m_gravityEnergy.getSpeed();
+    gravity.m_y += speed.m_y;
+    m_gravityEnergy.resetEnergy(-1, gravity, Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+    m_gravityEnergy.m_accel = -item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel);
+    m_gravityEnergy.m_limit = item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel_Max);
+    m_gravityEnergy.m_limitFlags = itKineticEnergy::Limit_PlusX | itKineticEnergy::Limit_MinusX | itKineticEnergy::Limit_MinusY;
+    m_gravityEnergy.enable();
+    m_groundMovementEnergy.enable();
+}
+
+void itKineticModuleImpl::fn_27_2B986C(Vec3f* speed, Vec3f* limit, Vec3f* stableSpeed, Vec3f* accel, Vec3f* brake,
+                                       soModuleAccesser* moduleAccesser) {
+    m_aiMoveEnergy.resetEnergy(-1, Vec2f(speed->m_x, speed->m_y), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+    Vec2f accel2(accel->m_x, accel->m_y);
+    Vec2f brake2(brake->m_x, brake->m_y);
+    Vec2f stableSpeed2(stableSpeed->m_x, stableSpeed->m_y);
+    Vec2f limit2(limit->m_x, limit->m_y);
+    m_aiMoveEnergy.m_accel = accel2;
+    m_aiMoveEnergy.m_brake = brake2;
+    m_aiMoveEnergy.m_stableSpeed = stableSpeed2;
+    m_aiMoveEnergy.m_limit = limit2;
+    m_aiMoveEnergy.enable();
 }
 
 bool itKineticModuleImpl::isObserv(char group) {

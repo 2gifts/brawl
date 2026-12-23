@@ -44,6 +44,10 @@ public:
     bool isLoadFinish();
     ~tySealListDataManager();
     void setData(u8* data, u32 size);
+#ifdef TY_SEAL_LIST_TASK_IMPL
+    // HYPOTHESIS: signature from the sortNew call and the sort selector in tySealListTask.
+    void sortData(u32 mode, int skip);
+#endif
     void sortNew();
     void clearNarrow();
     u32 getSealList(u32 count, u32 start, void** output);

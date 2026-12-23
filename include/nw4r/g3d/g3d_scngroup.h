@@ -44,6 +44,11 @@ public:
             Remove(Size() - 1);
         }
     }
+    void Clear() {
+        while (!Empty()) {
+            PopBack();
+        }
+    }
 };
 }
 }

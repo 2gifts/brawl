@@ -10,10 +10,35 @@
 #include <sr/sr_common.h>
 #include <types.h>
 
+#ifdef SO_COLLISION_MANAGER_IMPL
+#include <nw4r/ut/ut_list.h>
+class soTeamEventObserver;
+class soCollisionLog;
+struct soCollisionLogGroup;
+#endif
+
 class soCollisionManager : public gfTask {
+#ifdef SO_COLLISION_MANAGER_IMPL
+public:
+    nw4r::ut::List m_checkLists[7];
+    soCollisionLog* m_logs;
+    nw4r::ut::List m_freeLogList;
+    soCollisionLogGroup* m_logGroups;
+    nw4r::ut::List m_freeLogGroupList;
+    int unkB4;
+    u8 unkB8;
+    soInstanceManagerSimpleEntity<soEventUnit*, soArrayVector<soInstanceUnit<soEventUnit*>, 255> > m_eventUnitList;
+    soEventManageModuleImpl unk8D4;
+    soEventUnitWithWorkArea<soTeamEventObserver, 255> unk8E8;
+
+    void fn_27_4FE14(int logCount, int groupCount, u8 arg3, int arg4);
+    virtual void processCollision();
+    virtual ~soCollisionManager();
+#else
     u8 unk40[0x894];
     soEventManageModuleImpl unk8D4;
     u8 unk8E8[0xC20];
+#endif
 public:
     soCollisionManager();
 

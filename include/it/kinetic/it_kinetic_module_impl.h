@@ -92,6 +92,8 @@ public:
     // HYPOTHESIS: public, the Green Shell customizer calls it.
     // HYPOTHESIS: parameter types follow the uses in the code (the map gives none); brake is passed by value.
     void setAIRotEnergy(Vec3f* rot, Vec3f brake, soModuleAccesser* moduleAccesser);
+    // HYPOTHESIS: placeholder member (no map name): the motion energy follows the translation of the animation.
+    void fn_27_2B6AE8(soModuleAccesser* moduleAccesser);
 #else
     char _0x38[4];
     itParam::KineticFlag m_kineticFlag;
@@ -99,6 +101,9 @@ public:
 #endif
 
 public:
+#ifdef IT_KINETIC_MODULE_IMPL_FULL
+    itKineticModuleImpl(soModuleAccesser* moduleAccesser);
+#endif
     // HYPOTHESIS: placeholder member (no map name); it stores five vectors into the AI move energy at 0x130.
     void fn_27_2B986C(Vec3f* a, Vec3f* b, Vec3f* c, Vec3f* d, Vec3f* e, soModuleAccesser* moduleAccesser);
     // HYPOTHESIS: name and parameters from itValueAccesser::getVariableFloatCore (Var_Float 1024), which reads the slope angle under the item.
@@ -126,15 +131,15 @@ public:
     // vtable +0xB0, addSpeed at +0xBC in BaseItem::processMapCorrection / addSpeed).
     // virtual void onDebugRender(Vec2f*, Vec2f*);
     virtual void onProcessMapCorrection(soModuleAccesser* moduleAccesser);
-    virtual void addRotation(Vec3f* rot, soModuleAccesser* moduleAccesser);
+    virtual void addRotation(const Vec3f* rot, soModuleAccesser* moduleAccesser);
     virtual void clearRotation();
-    virtual void addSpeed(Vec3f* speed, bool, soModuleAccesser* moduleAccesser);
+    virtual void addSpeed(const Vec3f* speed, bool, soModuleAccesser* moduleAccesser);
 #ifdef IT_KINETIC_MODULE_IMPL_FULL
     virtual void clearSpeed(bool, soModuleAccesser* moduleAccesser);
 #else
     virtual void clearSpeed(bool);
 #endif
-    virtual void addSpeedDamage(Vec3f*, soModuleAccesser* moduleAccesser);
+    virtual void addSpeedDamage(const Vec3f* speed, soModuleAccesser* moduleAccesser);
     virtual void setThrowParam(Vec3f* speed, Vec3f* rot, soModuleAccesser* moduleAccesser, bool);
     virtual void characterBound(soModuleAccesser* moduleAccesser, bool);
     virtual void setSlopeType(itParam::SlopeType);

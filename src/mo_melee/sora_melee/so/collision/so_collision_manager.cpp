@@ -1,66 +1,130 @@
+// BYTES: expand the event unit and its two array destructors in the manager.
+#define SO_COLLISION_MANAGER_IMPL
+#define SO_EVENT_UNIT_WRAPPER_LOCAL_ID
+#define SO_ARRAY_VECTOR_INLINE_DTOR
+#define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
+#define WN_EVENT_UNIT_DTOR_INLINE
 #include <so/collision/so_collision_group_impl.h>
+#include <nw4r/ut/ut_algorithm.h>
 #include <types.h>
 
-// The collision manager's log storage: a pool of soCollisionLog entries (a free list at 0x98, the entries at 0x94) and
-// the shared log groups (an array at 0xA4 with a free list at 0xA8); the check lists of the collision kinds start at 0x40.
-// HYPOTHESIS: the helper names (the map leaves them unnamed) and the field offsets, which soCollisionManager does not
-// declare yet.
-// TODO: clean up: declare the fields and these helpers in so/collision/so_collision_manager.h.
-struct soCollisionManagerLogView {
-    u8 unk0[0x40];
-    nw4r::ut::List m_checkLists[7];   // 0x40
-    soCollisionLog* m_logs;           // 0x94
-    nw4r::ut::List m_freeLogList;     // 0x98
-    soCollisionLogGroup* m_logGroups; // 0xA4
-    nw4r::ut::List m_freeLogGroupList; // 0xA8
-};
+template <>
+inline soInstanceManagerSimpleEntity<soEventUnit*, soArrayVector<soInstanceUnit<soEventUnit*>, 255> >::~soInstanceManagerSimpleEntity() {
+}
 
-static inline soCollisionManagerLogView* view(soCollisionManager* manager) {
-    return (soCollisionManagerLogView*)manager;
+extern const char lbl_27_data_4B88[];
+// Each row pairs two check lists and supplies the byte at +9 to the collision test.
+extern const struct {
+    int unk0;
+    int unk4;
+    u8 unk8[4];
+} lbl_27_data_4B00[11];
+extern "C" void fn_27_36FE0(soCollision*, soCollision*, int);
+
+soCollisionManager::soCollisionManager()
+    : gfTask(lbl_27_data_4B88, Category_SoCollision, 0, 13, true),
+      m_logs(NULL), m_logGroups(NULL), unkB4(0), unkB8(0),
+      unk8D4(&m_eventUnitList), unk8E8(unk8D4.getManageId(), -1) {
+    // BYTES: the constructor tracks a byte offset alongside the list index.
+    int i = 0;
+    int offset = 0;
+    for (; i < 7; ++i, offset += sizeof(nw4r::ut::List)) {
+        void* list = nw4r::ut::AddOffsetToPtr(m_checkLists, offset);
+        nw4r::ut::List_Init(static_cast<nw4r::ut::List*>(list), 0x18);
+    }
+    nw4r::ut::List_Init(&m_freeLogList, 0);
+    nw4r::ut::List_Init(&m_freeLogGroupList, 0x2C);
+}
+
+soCollisionManager::~soCollisionManager() {
+    delete[] m_logs;
+    delete[] m_logGroups;
+    ::g_soCollisionManager = NULL;
+}
+
+extern float lbl_27_data_4B84;
+
+// The stage object supplies the two pool capacities and the settings at +0xB8 and +0xB4.
+void soCollisionManager::fn_27_4FE14(int logCount, int groupCount, u8 arg3, int arg4) {
+    m_logs = new (Heaps::System) soCollisionLog[logCount];
+    for (int i = 0; i < logCount; i++) {
+        nw4r::ut::List_Append(&m_freeLogList, &m_logs[i]);
+    }
+    m_logGroups = new (Heaps::System) soCollisionLogGroup[groupCount];
+    for (int i = 0; i < groupCount; i++) {
+        m_logGroups[i].m_index = i;
+        m_logGroups[i].m_refCount = 0;
+        m_logGroups[i].m_useCount = 0;
+        m_logGroups[i].m_isLeaveFree = false;
+        nw4r::ut::List_Init(&m_logGroups[i].m_logList, 0);
+        nw4r::ut::List_Init(&m_logGroups[i].m_pastLogList, 0);
+        nw4r::ut::List_Init(&m_logGroups[i].m_checkList, 0);
+        nw4r::ut::List_Append(&m_freeLogGroupList, &m_logGroups[i]);
+    }
+    unkB8 = arg3;
+    unkB4 = arg4;
+    lbl_27_data_4B84 = 3.402823466e+38f;
+}
+
+void soCollisionManager::processCollision() {
+    for (int i = 0; i < 11; i++) {
+        int first = lbl_27_data_4B00[i].unk0;
+        int second = lbl_27_data_4B00[i].unk4;
+        int flag = lbl_27_data_4B00[i].unk8[1];
+        nw4r::ut::List* a = &m_checkLists[first];
+        nw4r::ut::List* b = &m_checkLists[second];
+        soCollision* lhs = NULL;
+        while ((lhs = static_cast<soCollision*>(nw4r::ut::List_GetNext(a, lhs))) != NULL) {
+            soCollision* rhs = first == second ? lhs : NULL;
+            while ((rhs = static_cast<soCollision*>(nw4r::ut::List_GetNext(b, rhs))) != NULL) {
+                fn_27_36FE0(lhs, rhs, flag);
+            }
+        }
+    }
 }
 
 void soCollisionManagerAddCheckList(soCollisionManager* manager, soCollision* collision, int kind) {
-    nw4r::ut::List_Append(&view(manager)->m_checkLists[kind], collision);
+    nw4r::ut::List_Append(&manager->m_checkLists[kind], collision);
 }
 
 void soCollisionManagerClearCheckList(soCollisionManager* manager) {
     int i = 0;
-    nw4r::ut::List* list = view(manager)->m_checkLists;
+    nw4r::ut::List* list = manager->m_checkLists;
     for (; i < 7; i++, list++) {
         nw4r::ut::List_Init(list, 0x18);
     }
 }
 
 soCollisionLog* soCollisionManagerAllocateLog(soCollisionManager* manager) {
-    soCollisionLog* log = (soCollisionLog*)nw4r::ut::List_GetPrev(&view(manager)->m_freeLogList, NULL);
-    nw4r::ut::List_Remove(&view(manager)->m_freeLogList, log);
+    soCollisionLog* log = (soCollisionLog*)nw4r::ut::List_GetPrev(&manager->m_freeLogList, NULL);
+    nw4r::ut::List_Remove(&manager->m_freeLogList, log);
     return log;
 }
 
 void soCollisionManagerFreeLog(soCollisionManager* manager, void* log) {
-    nw4r::ut::List_Append(&view(manager)->m_freeLogList, log);
+    nw4r::ut::List_Append(&manager->m_freeLogList, log);
 }
 
 u32 soCollisionManagerGetLogIndex(soCollisionManager* manager, soCollisionLog* log) {
-    return (u32)((u8*)log - (u8*)view(manager)->m_logs) / sizeof(soCollisionLog);
+    return (u32)((u8*)log - (u8*)manager->m_logs) / sizeof(soCollisionLog);
 }
 
 soCollisionLog* soCollisionManagerGetLog(soCollisionManager* manager, int index) {
-    return &view(manager)->m_logs[index];
+    return &manager->m_logs[index];
 }
 
 int soCollisionManager::allocateLogGroup() {
-    soCollisionLogGroup* group = (soCollisionLogGroup*)nw4r::ut::List_GetPrev(&view(this)->m_freeLogGroupList, NULL);
-    nw4r::ut::List_Remove(&view(this)->m_freeLogGroupList, group);
+    soCollisionLogGroup* group = (soCollisionLogGroup*)nw4r::ut::List_GetPrev(&m_freeLogGroupList, NULL);
+    nw4r::ut::List_Remove(&m_freeLogGroupList, group);
     return group->m_index;
 }
 
 void soCollisionManager::freeLogGroup(int logGroup) {
-    nw4r::ut::List_Append(&view(this)->m_freeLogGroupList, &view(this)->m_logGroups[logGroup]);
+    nw4r::ut::List_Append(&m_freeLogGroupList, &m_logGroups[logGroup]);
 }
 
 u8 soCollisionManagerRefLogGroup(soCollisionManager* manager, int logGroup, int* groupId) {
-    soCollisionLogGroup* group = &view(manager)->m_logGroups[logGroup];
+    soCollisionLogGroup* group = &manager->m_logGroups[logGroup];
     u8 key = group->m_refCount;
     if (key == 0) {
         group->m_groupId = *groupId;
@@ -74,7 +138,7 @@ u8 soCollisionManagerRefLogGroup(soCollisionManager* manager, int logGroup, int*
 
 #pragma opt_loop_invariants off
 void soCollisionManagerReleaseLogGroup(soCollisionManager* manager, int logGroup) {
-    soCollisionLogGroup* group = &view(manager)->m_logGroups[logGroup];
+    soCollisionLogGroup* group = &manager->m_logGroups[logGroup];
     while (group->m_logList.numObjects != 0) {
         void* log = nw4r::ut::List_GetNext(&group->m_logList, NULL);
         nw4r::ut::List_Remove(&group->m_logList, log);
@@ -95,14 +159,14 @@ void soCollisionManagerReleaseLogGroup(soCollisionManager* manager, int logGroup
 #pragma opt_loop_invariants reset
 
 void soCollisionManagerUnRefLogGroup(soCollisionManager* manager, int logGroup) {
-    view(manager)->m_logGroups[logGroup].m_refCount = view(manager)->m_logGroups[logGroup].m_refCount - 1;
-    if (view(manager)->m_logGroups[logGroup].m_refCount == 0 && view(manager)->m_logGroups[logGroup].m_isLeaveFree) {
+    manager->m_logGroups[logGroup].m_refCount = manager->m_logGroups[logGroup].m_refCount - 1;
+    if (manager->m_logGroups[logGroup].m_refCount == 0 && manager->m_logGroups[logGroup].m_isLeaveFree) {
         soCollisionManagerReleaseLogGroup(manager, logGroup);
     }
 }
 
 void soCollisionManager::leaveFreeRefLogGroup(int logGroup) {
-    soCollisionLogGroup* group = &view(this)->m_logGroups[logGroup];
+    soCollisionLogGroup* group = &m_logGroups[logGroup];
     if (group->m_refCount == 0) {
         soCollisionManagerReleaseLogGroup(this, logGroup);
     } else {

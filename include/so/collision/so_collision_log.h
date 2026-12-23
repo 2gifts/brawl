@@ -19,9 +19,17 @@ public:
 #else
 class soCollisionLog {
 public:
+#ifdef SO_COLLISION_MANAGER_IMPL
+    ~soCollisionLog();
+#endif
     char _spacer[12];
     int m_taskId;
+#ifdef SO_COLLISION_MANAGER_IMPL
+    // BYTES: the log pool has no per-element constructor. Vec3f's default constructor is nontrivial.
+    float m_pos[3];
+#else
     Vec3f m_pos;
+#endif
     short m_life;
     short m_30;
     s8 m_teamNo;

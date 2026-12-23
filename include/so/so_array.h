@@ -536,6 +536,12 @@ public:
 #ifdef SO_ARRAY_LIST_CTOR_FLAG
     // BYTES: the Pikmin troops manager calls the enumerator erase from sora_melee out of line.
     void erase(const soArrayListEnumerator<T, IndexTy>& enm);
+#elif defined(SO_EFFECT_ENUMERATOR_OUT_OF_LINE)
+    // BYTES: soEffectModuleImpl::removeCommonPreserver loads the index again for the erase, so it is read through a
+    // non-const enumerator.
+    void erase(soArrayListEnumerator<T, IndexTy>& enm) {
+        eraseSub(enm.m_next);
+    }
 #else
     void erase(const soArrayListEnumerator<T, IndexTy>& enm) {
         eraseSub(enm.getNext());

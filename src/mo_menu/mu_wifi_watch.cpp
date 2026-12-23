@@ -1,13 +1,37 @@
 #include <gf/gf_file_io_handle.h>
+#include <gf/gf_heap_manager.h>
+#include <gf/gf_pad_status.h>
+#include <gf/gf_pad_system.h>
 #include <gf/gf_task.h>
+#include <gm/gm_global.h>
+#include <it/it_manager.h>
+#include <math.h>
 #include <memory.h>
+#include <ms/ms_message.h>
+#include <mt/mt_prng.h>
+#include <mt/mt_vector.h>
+#include <mu/menu.h>
+#include <mu/mu_menu_controller.h>
+#include <mu/mu_msg.h>
+#include <mu/mu_notice_wnd.h>
 #include <mu/mu_object.h>
-#include <nw4r/g3d/g3d_scnmdlexpand.h>
-#include <types.h>
+#include <mu/mu_prize_wnd.h>
+#include <mu/mu_wifi_cnt_wnd.h>
+#include <mu/wifi/mu_wifi_interface.h>
+#include <nt/nt_etc_watching.h>
+#include <nt/nt_offline.h>
+#include <nw4r/g3d/g3d_resfile.h>
+#include <nw4r/g3d/g3d_scnmdl.h>
 #include <sc/sc_memory_change.h>
+#include <snd/snd_bgm.h>
+#include <snd/snd_system.h>
+#include <stdio.h>
+#include <string.h>
+#include <ty/ty_seal_listmng.h>
+#include <types.h>
 
 // The screen that shows a Wi-Fi battle somebody else plays (module sora_menu_watch). The class is only described by the
-// members the decompiled functions touch.
+// members the functions touch.
 /// Function names come from the sora_menu_watch map.
 // HYPOTHESIS: a pair that the menus keep two of in every unit (an id that is 0xFF while it is not used, and a state); the
 // pairs are made when the unit starts.
@@ -21,199 +45,979 @@ struct muWatchPair {
 static muWatchPair s_pair0(0xFF, 0);
 static muWatchPair s_pair1(0xFF, 1);
 
-class nteWatching {
-public:
-    void cancel();
-};
-
-// HYPOTHESIS: the task of the prize window (its state is read at 0x104).
-class muWatchSubTask : public gfTask {
-public:
-    u8 m_unk40[0x104 - 0x40];
-    int m_state; // 0x104
-};
-
-// HYPOTHESIS: the task of the prize window (its state is read at 0x10C, the flag at 0x3D0 lets it close).
-class muWatchPrizeTask : public gfTask {
-public:
-    u8 m_unk40[0x10C - 0x40];
-    int m_state; // 0x10C
-    u8 m_unk110[0x3D0 - 0x110];
-    u8 m_close; // 0x3D0
-};
-
 // HYPOTHESIS: the data of one player of the match that is watched (the sort functions read the team and the area).
 struct muWifiWatchPlayerInfo {
-    u8 m_unk0[0xC];
+    u8 unk0;
+    int unk4;       // 0x04 HYPOTHESIS: the character (MuSelchkind)
+    u8 unk8;        // 0x08 HYPOTHESIS: the color of the character
     int m_team;     // 0x0C
     u8 m_area;      // 0x10
-    u8 m_unk11[3];
 };
 
 class muWifiWatchTask : public gfTask {
 public:
     // One of the textures of the characters (the ctor clears the first members, the dtor frees the file handle).
     struct CharTex {
-        int m_unk0;
-        int m_unk4;
+        u8 unk0 : 1; // HYPOTHESIS: the file was requested
+        nw4r::g3d::ResFile unk4;
         gfFileIOHandle m_file; // 0x8
 
         CharTex();
         ~CharTex();
+
+        // 0: not requested, 1: loading, 2: ready
+        int unkInline0() const {
+            if (unk4.ptr() != NULL) {
+                return 2;
+            }
+            if (!unk0) {
+                return 0;
+            }
+            bool ready = m_file.isReady();
+            int state = 1;
+            if (ready) {
+                state = 2;
+            }
+            return state;
+        }
+        nw4r::g3d::ResFile* unkInline1() {
+            if (unk4.ptr() == NULL) {
+                unk4 = nw4r::g3d::ResFile(m_file.getBuffer());
+                nw4r::g3d::ResFile::Init(&unk4);
+                m_file.release();
+            }
+            return &unk4;
+        }
+    };
+
+    struct CopyCA {
+        u16 unk0[100];
+        u16 unkC8;
     };
 
     // The data that initStepNextBattle copies over the state of the current battle.
     struct BattleData {
         int m_unk0;
-        int m_data[0x33];
+        union {
+            int m_data[0x33];
+            int unk4;
+            CopyCA unk4_list;
+        };
     };
 
-    u8 m_unk40[0x48 - 0x40];
+    // The match that is watched.
+    struct Copy5C {
+        int unk0;
+        int unk4;
+        u8 unk8;
+        struct {
+            muWifiWatchPlayerInfo unkC[4];
+        };
+    };
+
+    // The stickers that are shown (scNetWatchBet fills them).
+    // The arguments that scNetWatchBet::createTask makes.
+    struct Args {
+        int unk0;
+        nw4r::g3d::ResFile* unk4;
+        nw4r::g3d::ResFile* unk8;
+        nw4r::g3d::ResFile* unkC;
+        void* unk10;
+        void* unk14;
+        void* unk18;
+        nw4r::g3d::ScnMdlExpand* unk1C;
+        int unk20;
+        BattleData unk24;
+        Copy5C unkF4;
+        BattleData unk150;
+        u8 unk220;
+        u8 unk221;
+        int unk224;
+        int unk228;
+        nw4r::g3d::ResFile* unk22C;
+        void* unk230;
+        CopyCA unk234;
+        nw4r::g3d::ResFile* unk300;
+        u8* unk304;
+        u32 unk308;
+        u8 unk30C;
+    };
+
+    // One coin that falls.
+    struct WatchNode {
+        int unk0;
+        float unk4;
+        float unk8;
+        float unkC;
+        float unk10;
+        float unk14;
+        WatchNode* unk18;
+        WatchNode* unk1C;
+    };
+
+    // HYPOTHESIS: the models of the screen: name, range of objects and draw priority.
+    struct Entry {
+        const char* unk0;
+        u16 unk4;
+        u16 unk6;
+        u8 unk8;
+    };
+
+    nw4r::g3d::ResFile* unk40;
+    int unk44;
     int m_nextStep;                     // 0x48 HYPOTHESIS: the step the main step jumps to
-    MuObject* m_obj4C;                  // 0x4C
-    u8 m_unk50[0x8C - 0x50];
-    MuObject* m_obj8C;                  // 0x8C
-    u8 m_unk90[0x108 - 0x90];
-    MuObject* m_obj108;                 // 0x108
-    u8 m_unk10C[0x18C - 0x10C];
-    MuObject* m_obj18C;                 // 0x18C
-    u8 m_unk190[0x194 - 0x190];
-    nw4r::g3d::ScnMdlExpand* m_group194; // 0x194
-    u8 m_unk198[0x1A0 - 0x198];
+    MuObject* m_obj4C[81];              // 0x4C
+    nw4r::g3d::ScnMdlExpand* m_group190[4]; // 0x190
     nw4r::g3d::ScnMdlExpand* m_group1A0; // 0x1A0
-    u8 m_unk1A4[0x4EC - 0x1A4];
+    muMenuController unk1A4;
+    MuMsg* unk24C;
+    void* unk250;
+    CharTex unk254[40];
+    Copy5C unk434;
+    Copy5C unk490;
     int m_unk4EC;                       // 0x4EC
     int m_unk4F0;                       // 0x4F0
-    u8 m_unk4F4[0x504 - 0x4F4];
+    int unk4F4;
+    int unk4F8;
+    int unk4FC;
+    bool unk500;
     int m_stepResult;                   // 0x504 HYPOTHESIS: what the main steps return while they wait
-    u8 m_unk508[0x518 - 0x508];
+    u8 unk508[4];
+    int unk50C;
+    int unk510;
+    int unk514;
     int m_unk518;                       // 0x518
-    u8 m_unk51C[0x534 - 0x51C];
-    muWatchPrizeTask* m_prizeTask;      // 0x534
-    u8 m_unk538[0x540 - 0x538];
-    muWatchSubTask* m_subTask;          // 0x540
-    u8 m_unk544[0x548 - 0x544];
+    u8 unk51C;
+    int unk520;
+    nw4r::g3d::ResFile* unk524;
+    muWifiCntWndTask* unk528;
+    int unk52C;
+    nw4r::g3d::ResFile* unk530;
+    muPrizeWndTask* m_prizeTask;        // 0x534
+    void* unk538;
+    nw4r::g3d::ResFile* unk53C;
+    muNoticeWndTask* m_subTask;          // 0x540
+    void* unk544;
     BattleData m_battle;                // 0x548
     BattleData m_nextBattle;            // 0x618
-    u8 m_unk6E8[0xD54 - 0x6E8];
+    CopyCA unk6E8;
+    u16 unk7B2[200];
+    int unk944;
+    int unk948;
+    int unk94C;
+    float unk950;
+    float unk954;
+    u8 unk958[31];
+    tySealListDataManager* unk978;
+    WatchNode unk97C[30];
+    WatchNode* unkD3C;
+    WatchNode* unkD40;
+    int unkD44;
+    int unkD48;
+    int unkD4C;
+    float unkD50;
     int m_unkD54;                       // 0xD54
     u8 m_unkD58;                        // 0xD58
     u8 m_downloaded;                    // 0xD59
-    u8 m_unkD5A[0xD5C - 0xD5A];
     nteWatching* m_watching;            // 0xD5C
-    u8 m_unkD60[0xD78 - 0xD60];
+    int unkD60;
+    u8 unkD64;
+    s32 unkD68;
+    s32 unkD6C;
+    s32 unkD70;
+    u8 unkD74;
 
-    int mainStepNetError();
-    void initStepDownloadCancel();
-    int mainStepDownloadCancel();
-    void initStepNextBattle();
-    void initStepPost();
-    muWifiWatchTask();
     static muWifiWatchTask* create(void* param);
+    muWifiWatchTask();
+    virtual ~muWifiWatchTask();
+    virtual void processDefault();
     void initProc(void* param);
+    void fn_15_B1C(Args* param);
+    void fn_15_CA0(const Entry* entries, int count, nw4r::g3d::ResFile* resFile, int priority);
+    void initMsg(void* data);
+    void dropCoinMain();
+    void dropCoinStartOne(WatchNode* node);
+    bool dropCoinMainOne(WatchNode* node);
+    void fn_15_1424(int num);
+    void sealScrollMain();
+    void downloadMain();
+    void preLoadFightersByReplayDataProperty(Copy5C* match);
+    void updateNextReplayDataProperty();
     static int playerTeamSortCompare(const muWifiWatchPlayerInfo* a, const muWifiWatchPlayerInfo* b);
     static int playerInfoAreaSortCompare(const muWifiWatchPlayerInfo* a, const muWifiWatchPlayerInfo* b);
-    void fn_4078();
-    void initStepDownloadWait();
-    int mainStepGetBonus();
-    int mainStepPrizeWindow();
+    void dispAllPlayerPanel(bool visible);
+    void dispNumBetCoin(int num);
+    void dispNumPayOutCoin(int num);
+
+    // The steps, in the order of the step table.
+    static void initStepAppear(muWifiWatchTask* task);
+    static int mainStepAppear(muWifiWatchTask* task);
+    static void initStepDownloadWait(muWifiWatchTask* task);
+    static int mainStepDownloadWait(muWifiWatchTask* task);
+    static void initStepBet(muWifiWatchTask* task);
+    static int mainStepBet(muWifiWatchTask* task);
+    static void fn_15_3C38(muWifiWatchTask* task);
+    static int mainStepGetBonus(muWifiWatchTask* task);
+    static void fn_4078(muWifiWatchTask* task);
+    static int initStepPrizeWindow(muWifiWatchTask* task);
+    static void fn_15_417C(muWifiWatchTask* task);
+    static int mainStepPrizeWindow(muWifiWatchTask* task);
+    static void initStepMultiplyBetCoin(muWifiWatchTask* task);
+    static int mainStepMultiplyBetCoin(muWifiWatchTask* task);
+    static void initStepCoinInc(muWifiWatchTask* task);
+    static int mainStepCoinInc(muWifiWatchTask* task);
+    static void initStepNextBattle(muWifiWatchTask* task);
+    static int mainStepNextBattle(muWifiWatchTask* task);
+    static void initStepNetError(muWifiWatchTask* task);
+    static int mainStepNetError(muWifiWatchTask* task);
+    static void initStepDownloadCancel(muWifiWatchTask* task);
+    static int mainStepDownloadCancel(muWifiWatchTask* task);
+    static void initStepPost(muWifiWatchTask* task);
+    static int mainStepPost(muWifiWatchTask* task);
 };
+static_assert(offsetof(muWifiWatchTask, unk254) == 0x254, "unk254");
+static_assert(offsetof(muWifiWatchTask, m_unk4EC) == 0x4EC, "m_unk4EC");
+static_assert(offsetof(muWifiWatchTask, m_battle) == 0x548, "m_battle");
+static_assert(offsetof(muWifiWatchTask, unk978) == 0x978, "unk978");
+static_assert(sizeof(muWifiWatchTask) == 0xD78, "Class is the wrong size!");
 
-muWifiWatchTask::CharTex::CharTex() : m_unk4(0) { }
+// The tables of the unit, under the names of their data labels.
+struct muWatchStep {
+    void (*unk0)(muWifiWatchTask* task);
+    int (*unk4)(muWifiWatchTask* task);
+};
+struct muWatchGroup {
+    u16 unk0;
+    u16 unk2;
+    u16 unk4;
+    u8 unk6;
+};
+extern const muWifiWatchTask::Entry lbl_15_rodata_8[14];
+extern const muWatchGroup lbl_15_rodata_B0[4];
+extern const muWatchStep lbl_15_rodata_138[13];
 
-muWifiWatchTask::CharTex::~CharTex() { }
-
-void muWifiWatchTask::initStepPost() { }
-
-void muWifiWatchTask::initStepNextBattle() {
-    m_unkD54 = 0x3C;
-    m_battle = m_nextBattle;
-}
-
-void muWifiWatchTask::initStepDownloadCancel() {
-    if (!m_downloaded) {
-        m_watching->cancel();
-    }
-    m_unk4EC = 6;
-}
-
-int muWifiWatchTask::mainStepDownloadCancel() {
-    if (m_unk4EC != 6) {
-        m_nextStep = 2;
-        return 0xB;
-    }
-    return m_stepResult;
-}
-
-int muWifiWatchTask::mainStepNetError() {
-    if (m_subTask->m_state == 3) {
-        m_subTask->exit();
-        m_subTask = NULL;
-        if (m_unk4F0 != 0) {
-            m_nextStep = 3;
-        } else {
-            m_nextStep = 4;
-        }
-        return 0xB;
-    }
-    return m_stepResult;
-}
-
-void muWifiWatchTask::fn_4078() {
-    m_obj8C->changeAnimN(1, 0x13, true, false);
-}
-
-void muWifiWatchTask::initStepDownloadWait() {
-    m_obj4C->changeAnimN(1, 1, true, false);
-    m_unk518 = 0x1E;
-    nw4r::g3d::ScnMdlExpand* group = m_group194;
-    MuObject* obj = m_obj18C;
-    group->Remove(obj->m_sceneModel);
-    group->PushBack(obj->m_sceneModel, "pos00");
-}
-
-int muWifiWatchTask::mainStepGetBonus() {
-    if (m_obj108->isNodeAnimFinished()) {
-        m_group1A0->Remove(m_obj108->m_sceneModel);
-        int step;
-        if (m_unkD58) {
-            if (m_battle.m_unk0 != 0) {
-                step = 4;
-            } else {
-                step = 6;
-            }
-        } else {
-            step = 6;
-        }
-        return step;
-    }
-    return m_stepResult;
-}
-
-int muWifiWatchTask::mainStepPrizeWindow() {
-    if (m_unkD54 > 0) {
-        m_unkD54--;
-    }
-    if (m_prizeTask != NULL) {
-        if (m_prizeTask->m_state == 3 && m_unkD54 == 0) {
-            m_prizeTask->m_close = 1;
-            m_unkD54 = -1;
-        }
-        if (m_prizeTask->m_state == 5 || m_unkD54 == 0) {
-            m_prizeTask->exit();
-            m_prizeTask = NULL;
-            m_group1A0->Remove(m_obj8C->m_sceneModel);
-            return 6;
-        }
-    }
-    return m_stepResult;
-}
+// muMenu::exchange... functions (the arguments after the first one are not set by the caller)
+extern "C" int exchangeSrStageKindToMuStageKind__6muMenuFiii(int stageKind);
+extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int kind);
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int kind);
+extern "C" int getNumCharColor__6muMenuFiii(int kind);
+extern "C" float getStageFrameNo__6muMenuFiii(int stageKind);
+extern "C" int exchangeMuStageKindToMsgID__6muMenuFiii(int stageKind);
+extern "C" int fn_800AF6F0(int stock);
+extern "C" muWifiCntWndTask* fn_800DA15C(int kind, nw4r::g3d::ResFile* resFile, nw4r::g3d::ScnMdlExpand* expand, const char* node,
+                                        int priority, int heap, int heap2);
+extern "C" muPrizeWndTask* fn_800C001C(nw4r::g3d::ResFile* resFile, void* msgData, nw4r::g3d::ScnMdlExpand* group, int priority,
+                                       void* figMng, int unk);
+extern "C" void fn_800C1B20(muPrizeWndTask* task, muPrizeWndEntry* entry);
+extern "C" void fn_800C07D0(muPrizeWndTask* task);
+extern "C" int fn_800CBCB0(void* task, int* detail);
+extern "C" void OSReport(const char* format, ...);
+extern "C" void qsort(void* base, u32 num, u32 size, int (*compare)(const muWifiWatchPlayerInfo*, const muWifiWatchPlayerInfo*));
+extern sndBgmRateSystem* lbl_805A01D8;
 
 muWifiWatchTask* muWifiWatchTask::create(void* param) {
     muWifiWatchTask* task = new (Heaps::MenuInstance) muWifiWatchTask();
     task->initProc(param);
     return task;
 }
+
+muWifiWatchTask::muWifiWatchTask()
+    : gfTask("WifiWatch", Category_Menu, 0xF, 8, true), unk44(0), m_nextStep(0), m_group1A0(NULL), unk24C(NULL), unk250(NULL),
+      m_unk4EC(0), m_unk4F0(0), unk4F4(0), unk4F8(0), unk4FC(0), unk500(false), m_stepResult(0), unk50C(0), unk510(0), unk514(0),
+      m_unk518(0), unk520(0), unk524(NULL), unk528(NULL), unk52C(0), unk530(NULL), m_prizeTask(NULL), unk538(NULL), unk53C(NULL),
+      m_subTask(NULL), unk544(NULL), unk944(0), unk948(0), unk94C(0), unk950(0.0f), unk954(0.0f), unk978(NULL), unkD3C(NULL),
+      unkD40(NULL), unkD44(0), unkD4C(0), unkD50(0.0f), m_unkD54(0), m_unkD58(0), m_downloaded(0), m_watching(NULL), unkD60(0),
+      unkD64(0), unkD74(0) {
+    unk2C_b1 = false;
+    for (int i = 0; i < 81; i++) {
+        m_obj4C[i] = NULL;
+    }
+    for (int i = 0; i < 4; i++) {
+        m_group190[i] = NULL;
+    }
+    memset(&unk434, 0, sizeof(unk434));
+    memset(&unk490, 0, sizeof(unk490));
+    for (int i = 0; i < 40; i++) {
+        unk254[i].unk0 = 0;
+        unk254[i].unk4 = nw4r::g3d::ResFile();
+    }
+    for (int i = 0; i < 4; i++) {
+        unk508[i] = 0;
+    }
+    memset(unk7B2, 0, sizeof(unk7B2));
+    for (int i = 0; i < 31; i++) {
+        unk958[i] = 0xFF;
+    }
+    memset(unk97C, 0, sizeof(unk97C));
+    memset(&m_battle, 0, sizeof(m_battle));
+    memset(&m_nextBattle, 0, sizeof(m_nextBattle));
+    memset(&unk6E8, 0, sizeof(unk6E8));
+    unkD68 = -1;
+    unkD6C = -1;
+    unkD70 = -1;
+}
+
+muWifiWatchTask::CharTex::CharTex() { }
+
+muWifiWatchTask::CharTex::~CharTex() { }
+
+muWifiWatchTask::~muWifiWatchTask() {
+    int i;
+    if (unk528 != NULL) {
+        unk528->exit();
+    }
+    if (m_prizeTask != NULL) {
+        m_prizeTask->exit();
+    }
+    if (m_subTask != NULL) {
+        m_subTask->exit();
+    }
+    for (i = 0; i < 4; i++) {
+        if (m_group190[i] != NULL) {
+            m_group190[i]->Destroy();
+        }
+    }
+    for (i = 0; i < 81; i++) {
+        if (m_obj4C[i] != NULL) {
+            delete m_obj4C[i];
+        }
+    }
+    for (i = 0; i < 40; i++) {
+        unk254[i].m_file.cancelRequest();
+        if (unk254[i].unk4.ptr() != NULL) {
+            gfHeapManager::free(unk254[i].unk4.ptr());
+        }
+    }
+    if (unk978 != NULL) {
+        delete unk978;
+    }
+    if (unk24C != NULL) {
+        delete unk24C;
+    }
+    if (m_watching != NULL) {
+        delete m_watching;
+    }
+    if (unkD68 != -1U) {
+        g_sndSystem->stopSE(unkD68, 0);
+        unkD68 = -1;
+    }
+    if (unkD6C != -1U) {
+        g_sndSystem->stopSE(unkD6C, 0);
+        unkD6C = -1;
+    }
+    if (unkD70 != -1U) {
+        g_sndSystem->stopSE(unkD70, 0);
+        unkD70 = -1;
+    }
+}
+
+static void unkInline12(muWifiWatchTask* task, int step) {
+    task->m_stepResult = step;
+    const muWatchStep* table = lbl_15_rodata_138;
+    if (table[step].unk0 != NULL) {
+        table[step].unk0(task);
+    }
+}
+
+void muWifiWatchTask::initProc(void* data) {
+    Args* param = static_cast<Args*>(data);
+    unk40 = param->unk300;
+    unk44 = param->unk0;
+    m_downloaded = param->unk30C;
+    if (param->unk0 == 1) {
+        fn_15_B1C(param);
+    }
+    m_battle = param->unk24;
+    if (param->unk0 == 1) {
+        m_nextBattle = param->unk150;
+    }
+    unk250 = param->unk18;
+    m_group1A0 = param->unk1C;
+    unk524 = param->unk8;
+    unk53C = param->unkC;
+    unk544 = param->unk14;
+    unk530 = param->unk22C;
+    unk538 = param->unk230;
+    unk50C = param->unk20 / 10;
+    unk510 = param->unk20 % 10;
+    fn_800B96E8(&unk1A4, 0xF0);
+    fn_15_CA0(lbl_15_rodata_8, 14, param->unk4, 0);
+
+    {
+        int i;
+        int j;
+        int count;
+        const muWatchGroup* group;
+        MEMAllocator* allocator;
+        int num;
+        group = lbl_15_rodata_B0;
+        allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+        for (i = 0; i < 4; i++, group++) {
+            count = group->unk2 - group->unk0;
+            if (count <= 0) {
+                count = 1;
+            }
+            for (j = 0; j < count; j++) {
+                num = j;
+                num += group->unk4;
+                m_group190[group->unk0 + j] =
+                    nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, group->unk6, m_obj4C[num]->m_sceneModel);
+            }
+        }
+    }
+    Vec3f pos;
+    m_obj4C[48]->getPos(&pos, "pos00");
+    unk950 = pos.m_x;
+    initMsg(param->unk10);
+
+    WatchNode* prev = NULL;
+    for (int i = 0; i < 30; i++) {
+        unk97C[i].unk0 = i + 17;
+        unk97C[i].unk1C = prev;
+        if (i < 29) {
+            unk97C[i].unk18 = &unk97C[i + 1];
+        } else {
+            unk97C[i].unk18 = NULL;
+        }
+        prev = &unk97C[i];
+    }
+    unkD3C = unk97C;
+    unkD40 = NULL;
+    if (!m_downloaded) {
+        m_watching = new (Heaps::MenuResource) nteWatching(Heaps::MenuResource);
+    }
+    if (param->unk0 == 0) {
+        g_sndSystem->playSEwithFixEffect(static_cast<SndID>(0x1FFD), 1.0f, 1.0f);
+        m_unk4EC = 2;
+        if (m_downloaded) {
+            unk4FC = 180;
+        } else {
+            m_watching->download();
+        }
+    } else {
+        m_unk4EC = 1;
+        unk4F8 = randi(600);
+    }
+    nw4r::g3d::ScnMdlExpand* root = m_group190[0];
+    m_group1A0->Insert(m_group1A0->Size(), root);
+    root->PushBack(m_group190[1], "pos00");
+    m_group1A0->Insert(m_group1A0->Size(), m_group190[3]);
+    m_obj4C[10]->changeAnimN(1, 0x10, true, false);
+    fn_15_1424(unk50C);
+    if (unk44 == 0) {
+        unkInline12(this, 0);
+    } else {
+        unkInline12(this, 3);
+    }
+}
+
+const muWifiWatchTask::Entry lbl_15_rodata_8[14] = {
+    { "MenWifiWatch0000_TopN", 0, 0, 1 },
+    { "MenWifiWatch0012_TopN", 1, 5, 2 },
+    { "MenWifiWatch0010_TopN", 5, 5, 3 },
+    { "MenWifiWatch0011_TopN", 6, 10, 3 },
+    { "MenWifiWatch0020_TopN", 10, 10, 5 },
+    { "MenWifiWatch0021_TopN", 11, 11, 6 },
+    { "MenWifiWatch0022_TopN", 12, 12, 7 },
+    { "MenWifiWatch0012_TopN", 13, 16, 7 },
+    { "MenWifiWatch0030_TopN", 16, 16, 14 },
+    { "MenWifiWatch0031_TopN", 17, 47, 4 },
+    { "MenWifiWatch0032_TopN", 47, 47, 15 },
+    { "MenWifiWatch0040_TopN", 48, 48, 8 },
+    { "MenWifiWatch0041_TopN", 49, 80, 8 },
+    { "MenWifiWatch0013_TopN", 80, 80, 3 },
+};
+
+const muWatchGroup lbl_15_rodata_B0[4] = {
+    { 0, 0, 0, 7 },
+    { 1, 1, 5, 8 },
+    { 2, 2, 12, 3 },
+    { 3, 3, 48, 31 },
+};
+
+void muWifiWatchTask::fn_15_B1C(Args* param) {
+    unk434 = param->unkF4;
+    if (unk434.unk0 == 0) {
+        int i;
+        for (i = 0; i < unk434.unk8; ++i) {
+            if (param->unk221 == unk434.unkC[i].m_area) {
+                break;
+            }
+        }
+        unk514 = i + 1;
+    } else {
+        int i;
+        for (i = 0; i < unk434.unk8; ++i) {
+            if (param->unk224 == unk434.unkC[i].m_team) {
+                break;
+            }
+        }
+        unk514 = i / 2 + 5;
+    }
+    unk520 = param->unk228 / 10;
+    unk6E8 = param->unk234;
+    m_unkD58 = param->unk220;
+    unk978 = new (Heaps::MenuInstance) tySealListDataManager(false);
+    unk978->setData(param->unk304, param->unk308);
+}
+
+void muWifiWatchTask::fn_15_CA0(const Entry* entries, int count, nw4r::g3d::ResFile* resFile, int priority) {
+    char name[64];
+    int num;
+    int i;
+    int j;
+    const Entry* entry = entries;
+    MuObject* obj;
+    for (i = 0; i < count; i++, entry++) {
+        num = 1;
+        if (entry->unk4 < entry->unk6) {
+            num = entry->unk6 - entry->unk4;
+        }
+        for (j = 0; j < num; j++) {
+            obj = MuObject::create(resFile, entry->unk0, entry->unk8 + priority, NULL, Heaps::MenuInstance);
+            m_obj4C[entry->unk4 + j] = obj;
+            strcpy(name, entry->unk0);
+            strcat(name, "__0");
+            obj->changeAnimN(name);
+            if (obj->m_modelAnim != NULL) {
+                obj->m_modelAnim->setUpdateRate(0.0f);
+            }
+        }
+    }
+}
+
+void muWifiWatchTask::initMsg(void* data) {
+    MuObject* obj;
+    u32 line;
+    int i;
+    unk24C = MuMsg::create(3, Heaps::MenuInstance, Heaps::MenuResource);
+    MuMsg* msg = unk24C;
+    msg->allocMsgBuf(0x100, 8);
+    msg->setMsgData(data);
+    obj = m_obj4C[0];
+    msg->attachScnMdlSimple(0, obj->m_sceneModel, 0, 0.0625f);
+    msg->attachScnMdlSimple(1, obj->m_sceneModel, 1, 0.0625f);
+    msg->setFontColor(1, 0xFF, 0xFF, 0xFF, 0xFF);
+    msg->setAlignMode(1, MuMsg::Align_Left);
+    msg->attachScnMdlSimple(2, obj->m_sceneModel, 2, 0.0625f);
+    for (i = 0; i < 4; i++) {
+        line = i + 3;
+        msg->attachScnMdlSimple(line, m_obj4C[6 + i]->m_sceneModel, 0, 0.0625f);
+        msg->setFontColor(line, 0xFF, 0xFF, 0xFF, 0xFF);
+        msg->setFontType(line, 1);
+    }
+    msg->attachScnMdlSimple(7, m_obj4C[12]->m_sceneModel, 0, 0.0625f);
+    msg->setFontColor(7, 0, 0, 0, 0xFF);
+}
+
+void muWifiWatchTask::dropCoinMain() {
+    WatchNode* sel;
+    WatchNode* node = unkD40;
+    while (node != NULL) {
+        WatchNode* next = node->unk18;
+        if (!dropCoinMainOne(node)) {
+            WatchNode* after = node->unk18;
+            WatchNode* before = node->unk1C;
+            if (before != NULL) {
+                before->unk18 = after;
+            } else {
+                unkD40 = after;
+            }
+            if (after != NULL) {
+                after->unk1C = before;
+            }
+            if (unkD3C != NULL) {
+                unkD3C->unk1C = node;
+            }
+            node->unk1C = NULL;
+            node->unk18 = unkD3C;
+            unkD3C = node;
+            m_group1A0->Remove(m_obj4C[node->unk0]->m_sceneModel);
+        }
+        node = next;
+    }
+    if (unkD44 > 0 && randi(1) == 0) {
+        sel = unkD3C;
+        if (sel != NULL) {
+            WatchNode* after = sel->unk18;
+            WatchNode* before = sel->unk1C;
+            if (before != NULL) {
+                before->unk18 = after;
+            } else {
+                unkD3C = after;
+            }
+            if (after != NULL) {
+                after->unk1C = before;
+            }
+            if (unkD40 != NULL) {
+                unkD40->unk1C = sel;
+            }
+            sel->unk1C = NULL;
+            sel->unk18 = unkD40;
+            unkD40 = sel;
+            dropCoinStartOne(sel);
+            m_group1A0->Insert(m_group1A0->Size(), m_obj4C[sel->unk0]->m_sceneModel);
+            unkD44--;
+        }
+    }
+}
+
+void muWifiWatchTask::dropCoinStartOne(WatchNode* node) {
+    MuObject* obj = m_obj4C[node->unk0];
+    Vec3f pos;
+    pos.m_x = -12.0f + 24.0f * randf();
+    pos.m_y = 33.0f;
+    pos.m_z = 8.0f;
+    obj->setTrans(&pos);
+    node->unk8 = 0.0f;
+    node->unk4 = -0.5f + randf();
+    Vec3f rot;
+    rot.m_x = 2.0f * (3.1415927f * randf()) - 3.1415927f;
+    rot.m_y = 2.0f * (3.1415927f * randf()) - 3.1415927f;
+    rot.m_z = 2.0f * (3.1415927f * randf()) - 3.1415927f;
+    obj->setObjRotate(&rot);
+    node->unkC = -0.34906584f + 0.6981317f * randf();
+    node->unk10 = -0.34906584f + 0.6981317f * randf();
+    node->unk14 = -0.34906584f + 0.6981317f * randf();
+}
+
+bool muWifiWatchTask::dropCoinMainOne(WatchNode* node) {
+    MuObject* obj = m_obj4C[node->unk0];
+    node->unk8 -= 0.1f;
+    Vec3f pos;
+    pos = obj->m_trans;
+    pos.m_x += node->unk4;
+    pos.m_y += node->unk8;
+    obj->setTrans(&pos);
+    Vec3f rot;
+    rot = obj->unk48;
+    rot.m_x += node->unkC;
+    while (rot.m_x > 3.1415927f) rot.m_x -= 6.2831855f;
+    while (rot.m_x < -3.1415927f) rot.m_x += 6.2831855f;
+    rot.m_y += node->unk10;
+    while (rot.m_y > 3.1415927f) rot.m_y -= 6.2831855f;
+    while (rot.m_y < -3.1415927f) rot.m_y += 6.2831855f;
+    rot.m_z += node->unk14;
+    while (rot.m_z > 3.1415927f) rot.m_z -= 6.2831855f;
+    while (rot.m_z < -3.1415927f) rot.m_z += 6.2831855f;
+    obj->setObjRotate(&rot);
+    if (unkD44 <= 0 && pos.m_y < -23.0f) {
+        if (unkD6C != -1U) {
+            g_sndSystem->stopSE(unkD6C, 0);
+            unkD6C = -1;
+        }
+    }
+    bool falling = !(pos.m_y < -33.0f);
+    // MATCH-ONLY: the pool has the constants of a function that is not in the module any more at this place.
+    (void)1.8f;
+    (void)2.8f;
+    (void)3.8f;
+    (void)1.0;
+    return falling;
+}
+
+void muWifiWatchTask::fn_15_1424(int num) {
+    MuObject* obj;
+    int digit;
+    nw4r::g3d::ScnMdlExpand* group = m_group190[0];
+    int value;
+    for (int i = 0; i < 4; i++) {
+        group->Remove(m_obj4C[1 + i]->m_sceneModel);
+    }
+    value = num > 0 ? num : 0;
+    value = value < 9999 ? value : 9999;
+    for (digit = 0; digit < 4 && (value > 0 || digit == 0); digit++) {
+        obj = m_obj4C[1 + digit];
+        char name[8];
+        sprintf(name, "pos%02d", digit + 1);
+        group->PushBack(obj->m_sceneModel, name);
+        obj->setFrameTex(value % 10);
+        value /= 10;
+    }
+}
+
+static bool unkInline2(muWifiWatchTask* task, int index, int kind, u8 color) {
+    muWifiWatchTask::CharTex* tex = &task->unk254[kind];
+    if (tex->unkInline0() != 2) {
+        return false;
+    }
+    nw4r::g3d::ResFile* file = tex->unkInline1();
+    MuObject* obj = task->m_obj4C[6 + index];
+    obj->changeMaterialTex("Character_Bust_Mat", color, file);
+    obj->changeMaterialTex("Character_Bust_Shadow_Mat", color, file);
+    return true;
+}
+
+static void unkInline16(muWifiWatchTask* task) {
+    u8 color;
+    int i;
+    int kind;
+    for (i = 0; i < task->unk434.unk8; i++) {
+        if (!task->unk508[i]) {
+            kind = task->unk434.unkC[i].unk4;
+            color = task->unk434.unkC[i].unk8;
+            if (unkInline2(task, i, kind, color)) {
+                task->unk508[i] = 1;
+            }
+        }
+    }
+}
+
+void muWifiWatchTask::processDefault() {
+    fn_800B9984(&unk1A4);
+    downloadMain();
+    if (unk52C > 0) {
+        unk52C--;
+    }
+    int step = m_stepResult;
+    if (lbl_15_rodata_138[step].unk4 != NULL) {
+        int next = lbl_15_rodata_138[step].unk4(this);
+        if (next != step) {
+            m_stepResult = next;
+            if (lbl_15_rodata_138[next].unk0 != NULL) {
+                lbl_15_rodata_138[next].unk0(this);
+            }
+        }
+    }
+    if (unk500) {
+        unkInline16(this);
+    }
+    MuObject* cursor = m_obj4C[10];
+    if (unk51C) {
+        if (0.0f == cursor->m_modelAnim->m_anmObjChrRes->GetUpdateRate()) {
+            cursor->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
+        }
+    }
+    if (cursor->m_modelAnim->m_anmObjChrRes->GetFrame() >= 8.0f) {
+        if (!unk51C) {
+            cursor->setFrameNode(0.0f);
+            cursor->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+        }
+    }
+    sealScrollMain();
+    dropCoinMain();
+}
+
+static void unkInline11(MuObject* obj, const char* mat, const char* tex, nw4r::g3d::ResFile* file) {
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(mat)->m_id, tex, file);
+}
+
+void muWifiWatchTask::sealScrollMain() {
+    MuObject* obj;
+    int no;
+    nw4r::g3d::ScnMdlExpand* group = m_group190[3];
+    MuObject* base = m_obj4C[48];
+    int wrapped;
+    unk954 += 0.5f;
+    if (unk954 >= 6.0f) {
+        unk954 -= 6.0f;
+        wrapped = 1;
+    } else {
+        wrapped = 0;
+    }
+    char name[8];
+    for (int i = 0; i < 31; i++) {
+        sprintf(name, "pos%02d", i);
+        Vec3f pos;
+        base->getPos(&pos, name);
+        float left = unk950 - unk954;
+        pos.m_x = left + 6.0f * i;
+        base->setPos(&pos, name);
+    }
+    if (wrapped) {
+        for (int i = 0; i < 31; i++) {
+            if (unk958[i] != 0xFF) {
+                MuObject* hidden = m_obj4C[49 + i];
+                group->Remove(hidden->m_sceneModel);
+                if (unk958[i] != 0) {
+                    unk958[i]--;
+                    sprintf(name, "pos%02d", unk958[i]);
+                    group->PushBack(hidden->m_sceneModel, name);
+                } else {
+                    unk958[i] = 0xFF;
+                }
+            }
+        }
+        if (unk94C > 0) {
+            u16 id;
+            if (unk94C <= 0) {
+                id = 0xFFFF;
+            } else {
+                id = unk7B2[unk948];
+                if (++unk948 >= 200) {
+                    unk948 = 0;
+                }
+                unk94C--;
+            }
+            for (no = 0; no < 31; no++) {
+                if (unk958[no] == 0xFF) {
+                    break;
+                }
+            }
+            if (no < 31) {
+                obj = m_obj4C[49 + no];
+                char texName[128];
+                // MATCH-ONLY: volatile, the original reads the name again for each use.
+                const char* volatile* seal = static_cast<const char* volatile*>(unk978->getSealDataId(id));
+                u32 length = strlen(seal[2]) - 6;
+                strncpy(texName, seal[2], length);
+                texName[length] = '\0';
+                unkInline11(obj, "lambert156", texName, unk40);
+                nw4r::g3d::ResTex tex = unk40->GetResTex(texName);
+                Vec3f scale(0.1f * tex->m_width, 0.1f * tex->m_height, 1.0f);
+                obj->setObjScale(&scale);
+                if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
+                    unk958[no] = 15;
+                } else {
+                    unk958[no] = 13;
+                }
+                sprintf(name, "pos%02d", unk958[no]);
+                group->PushBack(obj->m_sceneModel, name);
+            }
+        }
+    }
+}
+
+static char lbl_15_data_194[] = "/menu/common/char_bust_tex/MenSelchrFaceB%02d0.brres";
+
+void muWifiWatchTask::downloadMain() {
+    if (m_unk4EC == 6) {
+        u8 ready;
+        if (m_downloaded) ready = 1;
+        else ready = m_watching->m_unk348;
+        if (ready) m_unk4EC = 0;
+    } else if (m_unk4EC == 1) {
+        if (--unk4F8 <= 0) {
+            m_unk4EC = 2;
+            if (m_downloaded) unk4FC = 180;
+            else m_watching->download();
+        }
+    } else if (m_unk4EC == 2) {
+        int ready;
+        if (m_downloaded) {
+            if (--unk4FC <= 0) ready = 1;
+            else goto not_ready;
+        } else if (m_watching->m_unk348) ready = 1;
+        else {
+        not_ready:
+            ready = 0;
+        }
+        if (ready) {
+            int next;
+            if (m_downloaded) next = 3;
+            else {
+                switch (m_watching->m_unk34C) {
+                case 0: next = 3; break;
+                case 2: next = 5; break;
+                case 3: next = 4; break;
+                default: next = 4; break;
+                }
+            }
+            switch (next) {
+            case 3:
+                updateNextReplayDataProperty();
+                int duration;
+                if (m_downloaded) duration = 900;
+                else duration = m_watching->m_unk384 * 60;
+                unk52C = duration;
+                preLoadFightersByReplayDataProperty(&unk490);
+                break;
+            case 5:
+                break;
+            case 4:
+                m_unk4F0 = 0;
+                unk4F4 = m_watching->m_unk38C;
+                break;
+            }
+            m_unk4EC = next;
+            return;
+        }
+        goto check5;
+    } else {
+    check5:
+        if (m_unk4EC == 5) {
+            if (ntFriendInfoSave::isNotSaving()) {
+                OSReport("ntFriendInfoSave::isNotSaving() = TRUE\n");
+                m_unk4F0 = fn_800CBCB0(g_muWifiInterfaceTask, &unk4F4);
+                if (m_unk4F0) m_unk4EC = 4;
+            } else OSReport("ntFriendInfoSave::isNotSaving() = FALSE\n");
+        }
+    }
+}
+
+inline int colorCount(int kind) {
+    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+    return m == 0x28 ? 1 : getNumCharColor__6muMenuFiii(m);
+}
+
+inline int colorFile(int kind, int col) {
+    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+    return m == 0x28 ? 0 : muMenu::getFighterColorFileNo(m, col);
+}
+
+// MATCH-ONLY: the callers do not inline it.
+#pragma auto_inline off
+void muWifiWatchTask::preLoadFightersByReplayDataProperty(Copy5C* match) {
+    if (!m_downloaded) {
+        muWifiWatchPlayerInfo* player = match->unkC;
+        int kind;
+        int col;
+        int i;
+        for (i = 0; i < match->unk8; i++, player++) {
+            kind = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(player->unk4);
+            if (kind != 0x3E) {
+                col = player->unk8;
+                int c;
+                if (col < colorCount(kind)) {
+                    c = colorFile(kind, col);
+                } else {
+                    c = 0;
+                }
+                scMemoryChange::requestPreloadCharacter(player->unk0, static_cast<u8>(kind), static_cast<u8>(c));
+            }
+        }
+    }
+}
+
+void muWifiWatchTask::updateNextReplayDataProperty() {
+    if (!m_downloaded) {
+        u8* stageData = &m_watching->m_unk35C;
+        if (m_watching->m_unk386 == 1)
+            unk490.unk0 = 1;
+        else
+            unk490.unk0 = 0;
+        unk490.unk4 = exchangeSrStageKindToMuStageKind__6muMenuFiii(*(u16*)(stageData + 2));
+
+        u8* entry;
+        muWifiWatchPlayerInfo* output;
+        int i;
+        int count;
+        output = unk490.unkC;
+        count = 0;
+        i = 0;
+        while (i < 4) {
+            entry = stageData + i;
+            if (entry[0x19] != 3) {
+                output->unk0 = i;
+                output->unk4 = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(entry[4]);
+                ++count;
+                output->unk8 = entry[0x0B];
+                output->m_team = entry[0x12];
+                output->m_area = entry[0x20];
+                output++;
+            }
+            ++i;
+        }
+
+        unk490.unk8 = count;
+        if (unk490.unk0 == 1)
+            qsort(unk490.unkC, count, sizeof(muWifiWatchPlayerInfo), playerTeamSortCompare);
+        else
+            qsort(unk490.unkC, count, sizeof(muWifiWatchPlayerInfo), playerInfoAreaSortCompare);
+    }
+}
+
+#pragma auto_inline reset
 
 int muWifiWatchTask::playerTeamSortCompare(const muWifiWatchPlayerInfo* a, const muWifiWatchPlayerInfo* b) {
     return a->m_team - b->m_team;
@@ -223,863 +1027,879 @@ int muWifiWatchTask::playerInfoAreaSortCompare(const muWifiWatchPlayerInfo* a, c
     return a->m_area - b->m_area;
 }
 
-#include <mt/mt_vector.h>
-#include <mt/mt_prng.h>
-#include <nw4r/g3d/g3d_scngroup.h>
-#include <nw4r/g3d/g3d_scnmdl.h>
-#include <stdio.h>
-#include <gf/gf_pad_system.h>
-#include <gf/gf_pad_status.h>
-#include <snd/snd_system.h>
-#include <string.h>
-#include <ms/ms_message.h>
-// TODO: clean up, give variables real names
-namespace jj_B1C {
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void* __ct__21tySealListDataManagerFb(void*, int);
-extern "C" void setData__21tySealListDataManagerFPUcUl(void*, u32, u32);
-
-struct WatchEntry {
-    int data[3];
-    int id;
-    u8 kind;
-    u8 padding[3];
+const muWatchStep lbl_15_rodata_138[13] = {
+    { muWifiWatchTask::initStepAppear, muWifiWatchTask::mainStepAppear },
+    { muWifiWatchTask::initStepDownloadWait, muWifiWatchTask::mainStepDownloadWait },
+    { muWifiWatchTask::initStepBet, muWifiWatchTask::mainStepBet },
+    { muWifiWatchTask::fn_15_3C38, muWifiWatchTask::mainStepGetBonus },
+    { muWifiWatchTask::fn_4078, muWifiWatchTask::initStepPrizeWindow },
+    { muWifiWatchTask::fn_15_417C, muWifiWatchTask::mainStepPrizeWindow },
+    { muWifiWatchTask::initStepMultiplyBetCoin, muWifiWatchTask::mainStepMultiplyBetCoin },
+    { muWifiWatchTask::initStepCoinInc, muWifiWatchTask::mainStepCoinInc },
+    { muWifiWatchTask::initStepNextBattle, muWifiWatchTask::mainStepNextBattle },
+    { muWifiWatchTask::initStepNetError, muWifiWatchTask::mainStepNetError },
+    { muWifiWatchTask::initStepDownloadCancel, muWifiWatchTask::mainStepDownloadCancel },
+    { muWifiWatchTask::initStepPost, muWifiWatchTask::mainStepPost },
+    { NULL, NULL },
 };
 
-struct WatchEntries {
-    WatchEntry entries[4];
-};
+// The panel frame of a team, the colors of the name of an area, and the color of a team.
+static const u8 lbl_15_rodata_1A0[3] = { 0, 1, 4 };
+static const u8 lbl_15_rodata_1A4[4][3] = { { 0xED, 0xCE, 0xD0 }, { 0xD5, 0xD2, 0xF7 }, { 0xFD, 0xFF, 0xE6 }, { 0xC6, 0xDB, 0xBA } };
+static const u8 lbl_15_rodata_1B0[3] = { 0, 1, 4 };
 
-struct WatchView {
-    u8 padding[0x440];
-    WatchEntry entries[4];
-};
+static char lbl_15_data_224[] = "MenSelchrChrNm.%03d";
 
-struct WatchText {
-    u16 text[100];
-};
-
-extern "C" void fn_15_B1C(unsigned char* self, unsigned char* source) {
-    *reinterpret_cast<int*>(self + 0x434) =
-        *reinterpret_cast<int*>(source + 0xF4);
-    *reinterpret_cast<int*>(self + 0x438) =
-        *reinterpret_cast<int*>(source + 0xF8);
-    self[0x43C] = source[0xFC];
-
-    *reinterpret_cast<WatchEntries*>(self + 0x440) =
-        *reinterpret_cast<WatchEntries*>(source + 0x100);
-
-    if (*reinterpret_cast<int*>(self + 0x434) == 0) {
+void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
+    if (visible) {
+        nw4r::g3d::ScnMdlExpand* root = m_group190[0];
+        nw4r::g3d::ScnMdlExpand* panel = m_group190[1];
+        int count = unk434.unk8;
+        root->Remove(panel);
+        if (count != 0) {
+            root->PushBack(panel, "pos00");
+            m_obj4C[5]->setFrameNode(4 - count);
+        }
         int i;
-        for (i = 0; i < self[0x43C]; ++i) {
-            if (source[0x221] ==
-                reinterpret_cast<WatchView*>(self)->entries[i].kind) {
+        for (i = 0; i < count; i++) {
+            nw4r::g3d::ScnMdlExpand* group = m_group190[1];
+            MuObject* obj = m_obj4C[6 + i];
+            group->Remove(obj->m_sceneModel);
+            char name[8];
+            sprintf(name, "pos%02d", i + 1);
+            group->PushBack(obj->m_sceneModel, name);
+        }
+        for (; i < 4; i++) {
+            m_group190[1]->Remove(m_obj4C[6 + i]->m_sceneModel);
+        }
+        unk508[0] = 0;
+        unk508[1] = 0;
+        unk508[2] = 0;
+        unk508[3] = 0;
+        for (int i = 0; i < count; i++) {
+            int kind = unk434.unkC[i].unk4;
+            CharTex* tex = &unk254[kind];
+            switch (tex->unkInline0()) {
+            case 0:
+                if (tex->unk0 != 1) {
+                    char path[64];
+                    sprintf(path, lbl_15_data_194,
+                            muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(kind)));
+                    tex->m_file.readRequest(path, Heaps::MenuResource, 0, 0);
+                    tex->unk0 = 1;
+                }
+                break;
+            case 1:
+                break;
+            case 2:
+                unkInline2(this, i, kind, unk434.unkC[i].unk8);
+                unk508[i] = 1;
                 break;
             }
-        }
-        *reinterpret_cast<int*>(self + 0x514) = i + 1;
-    } else {
-        int i;
-        for (i = 0; i < self[0x43C]; ++i) {
-            if (*reinterpret_cast<int*>(source + 0x224) ==
-                reinterpret_cast<WatchView*>(self)->entries[i].id) {
-                break;
-            }
-        }
-        *reinterpret_cast<int*>(self + 0x514) = i / 2 + 5;
-    }
-
-    *reinterpret_cast<int*>(self + 0x520) =
-        *reinterpret_cast<int*>(source + 0x228) / 10;
-
-    *reinterpret_cast<WatchText*>(self + 0x6E8) =
-        *reinterpret_cast<WatchText*>(source + 0x234);
-    *reinterpret_cast<u16*>(self + 0x7B0) =
-        *reinterpret_cast<u16*>(source + 0x2FC);
-
-    self[0xD58] = source[0x220];
-
-    void* object = __nw__FUlQ25Heaps8HeapType(0x3EB4, 0x2A);
-    if (object != 0) {
-        object = __ct__21tySealListDataManagerFb(object, 0);
-    }
-    *reinterpret_cast<void**>(self + 0x978) = object;
-
-    u32 first = *reinterpret_cast<u32*>(source + 0x304);
-    u32 second = *reinterpret_cast<u32*>(source + 0x308);
-    setData__21tySealListDataManagerFPUcUl(object, first, second);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_CA0 {
-typedef unsigned short u16;
-typedef unsigned char u8;
-
-struct Entry {
-    const char* name;
-    u16 begin;
-    u16 end;
-    u8 kind;
-    u8 pad;
-};
-
-struct Owner {
-    char pad[0x4c];
-    void* objs[1];
-};
-
-extern "C" {
-extern char lbl_15_data_14C[];
-extern const float lbl_15_rodata_0;
-
-void* create__8MuObjectFPQ34nw4r3g3d7ResFilePCciPQ34nw4r3g3d7ResFileQ25Heaps8HeapType(void*, const char*, int, void*, int);
-void changeAnimN__8MuObjectFPCc(void*, const char*);
-void setUpdateRate__16gfModelAnimationFf(void*, float);
-char* strcpy(char*, const char*);
-char* strcat(char*, const char*);
-}
-
-extern "C" void fn_15_CA0(void* self, Entry* entries, int count, void* resFile, int kindOffset) {
-    char buf[64];
-    int n;
-    int i;
-    int j;
-    Entry* entry = entries;
-    void* obj;
-
-    for (i = 0; i < count; i++, entry++) {
-        n = 1;
-        if (entry->begin < entry->end) {
-            n = entry->end - entry->begin;
-        }
-        for (j = 0; j < n; j++) {
-            obj = create__8MuObjectFPQ34nw4r3g3d7ResFilePCciPQ34nw4r3g3d7ResFileQ25Heaps8HeapType(
-                resFile, entry->name, entry->kind + kindOffset, 0, 0x2a);
-            const char* name = entry->name;
-            ((Owner*)self)->objs[entry->begin + j] = obj;
-            strcpy(buf, name);
-            strcat(buf, lbl_15_data_14C);
-            changeAnimN__8MuObjectFPCc(obj, buf);
-            if (*(void**)((char*)obj + 0x14) != 0) {
-                setUpdateRate__16gfModelAnimationFf(*(void**)((char*)obj + 0x14), lbl_15_rodata_0);
-            }
-        }
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_D98 {
-typedef unsigned char u8;
-typedef unsigned int u32;
-extern "C" {
-void* create__5MuMsgFUlQ25Heaps8HeapTypeUl(u32, u32, u32);
-void allocMsgBuf__5MuMsgFUlUl(void*, u32, u32);
-void setMsgData__5MuMsgFPv(void*, void*);
-void attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(void*, u32, void*, u32, float);
-void setFontColor__5MuMsgFUlUcUcUcUc(void*, u32, u8, u8, u8, u8);
-void setAlignMode__5MuMsgFUlQ25MuMsg9AlignMode(void*, u32, u32);
-void setFontType__5MuMsgFUlUl(void*, u32, u32);
-extern const float lbl_15_rodata_D0[];
-}
-struct Obj { char pad[0x10]; void* mdl; };
-struct Self {
-    char pad0[0x4c]; Obj* a;
-    char pad1[0x64 - 0x50]; Obj* b[6];
-    Obj* c;
-    char pad2[0x24c - 0x80]; void* msg;
-};
-
-extern "C" void initMsg__15muWifiWatchTaskFv(Self* self, void* data) {
-    Obj* o;
-    u32 id;
-    int i;
-    self->msg = create__5MuMsgFUlQ25Heaps8HeapTypeUl(3, 0x2a, 0x2b);
-    void* msg = self->msg;
-    allocMsgBuf__5MuMsgFUlUl(msg, 0x100, 8);
-    setMsgData__5MuMsgFPv(msg, data);
-    o = self->a;
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 0, o->mdl, 0, lbl_15_rodata_D0[0]);
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 1, o->mdl, 1, lbl_15_rodata_D0[0]);
-    setFontColor__5MuMsgFUlUcUcUcUc(msg, 1, 0xff, 0xff, 0xff, 0xff);
-    setAlignMode__5MuMsgFUlQ25MuMsg9AlignMode(msg, 1, 1);
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 2, o->mdl, 2, lbl_15_rodata_D0[0]);
-    for (i = 0; i < 4; i++) {
-        id = i + 3;
-        attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, id, self->b[i]->mdl, 0, lbl_15_rodata_D0[0]);
-        setFontColor__5MuMsgFUlUcUcUcUc(msg, id, 0xff, 0xff, 0xff, 0xff);
-        setFontType__5MuMsgFUlUl(msg, id, 1);
-    }
-    attachScnMdlSimple__5MuMsgFUlPQ34nw4r3g3d12ScnMdlSimpleUlf(msg, 7, self->c->mdl, 0, lbl_15_rodata_D0[0]);
-    setFontColor__5MuMsgFUlUcUcUcUc(msg, 7, 0, 0, 0, 0xff);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_F18 {
-struct WatchNode {
-    s32 index;
-    u8 pad0[0x14];
-    WatchNode* next;
-    WatchNode* prev;
-};
-
-struct WatchEntry {
-    u8 pad0[0x10];
-    void* obj;
-};
-
-struct WatchSub {
-    virtual void vf0() = 0;
-    virtual void vf1() = 0;
-    virtual void vf2() = 0;
-    virtual void vf3() = 0;
-    virtual void vf4() = 0;
-    virtual void vf5() = 0;
-    virtual void vf6() = 0;
-    virtual void vf7() = 0;
-    virtual void vf8() = 0;
-    virtual void vf9() = 0;
-    virtual void vf10() = 0;
-    virtual void vf11(void* a, void* b) = 0;
-    virtual void vf12() = 0;
-    virtual void vf13(void* a) = 0;
-    u8 pad0[0xE0];
-    void* fieldE4;
-};
-
-struct WatchOwner {
-    u8 pad0[0x4C];
-    WatchEntry* entries[85];
-    WatchSub* sub;
-    u8 pad1[0xD3C - 0x1A4];
-    WatchNode* listA;
-    WatchNode* listB;
-    s32 count;
-};
-
-extern "C" {
-s32 dropCoinMainOne__15muWifiWatchTaskFv(WatchOwner* self, WatchNode* node);
-void dropCoinStartOne__15muWifiWatchTaskFv(WatchOwner* self, WatchNode* node);
-s32 randi__Fl(s32);
-}
-
-extern "C" void dropCoinMain__15muWifiWatchTaskFv(WatchOwner* self) {
-    WatchNode* sel = 0;
-    WatchNode* node = self->listB;
-    while (node != 0) {
-        WatchNode* next = node->next;
-        if (dropCoinMainOne__15muWifiWatchTaskFv(self, node) == 0) {
-            WatchNode* n = node->next;
-            WatchNode* prev = node->prev;
-            if (prev != 0) {
-                prev->next = n;
+            char texName[32];
+            sprintf(texName, lbl_15_data_224,
+                    static_cast<int>(static_cast<float>(
+                        muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(kind)) * 10 + 1)));
+            MuObject* obj = m_obj4C[6 + i];
+            unkInline11(obj, "Character_Name_Mat", texName, NULL);
+            unkInline11(obj, "Character_Name_Shadow_Mat", texName, NULL);
+            int icon = fn_800AF6F0(muMenu::exchangeMuSelchkind2MuStockchkind(kind));
+            m_obj4C[6 + i]->setFrameTex(icon + 1);
+            int team;
+            if (unk434.unk0 == 0) {
+                team = 3;
             } else {
-                self->listB = n;
+                team = unk434.unkC[i].m_team;
             }
-            if (n != 0) {
-                n->prev = prev;
+            u8 area = unk434.unkC[i].m_area;
+            MuObject* panel2 = m_obj4C[6 + i];
+            panel2->setFrameMatCol(team == 3 ? (float)area : (float)lbl_15_rodata_1A0[team]);
+            int length;
+            const char* data = unk24C->getMsgData(5, &length);
+            char text[48];
+            memcpy(text, data, length);
+            char number[8];
+            sprintf(number, "%1d", area + 1);
+            strcpy(text + length, number);
+            int color;
+            if (team == 3) {
+                color = area;
+            } else {
+                color = lbl_15_rodata_1B0[team];
             }
-            if (self->listA != 0) {
-                self->listA->prev = node;
-            }
-            node->prev = 0;
-            node->next = self->listA;
-            self->listA = node;
-            self->sub->vf13(self->entries[node->index]->obj);
+            int line = i + 3;
+            unk24C->setFontColor(line, lbl_15_rodata_1A4[color][0], lbl_15_rodata_1A4[color][1], lbl_15_rodata_1A4[color][2], 0xFF);
+            unk24C->printf(line, text);
         }
-        node = next;
-    }
-    if (self->count > 0) {
-        if (randi__Fl(1) == 0) {
-            sel = self->listA;
-            if (sel != 0) {
-                WatchNode* n = sel->next;
-                WatchNode* prev = sel->prev;
-                if (prev != 0) {
-                    prev->next = n;
-                } else {
-                    self->listA = n;
-                }
-                if (n != 0) {
-                    n->prev = prev;
-                }
-                if (self->listB != 0) {
-                    self->listB->prev = sel;
-                }
-                sel->prev = 0;
-                sel->next = self->listB;
-                self->listB = sel;
-                dropCoinStartOne__15muWifiWatchTaskFv(self, sel);
-                self->sub->vf11(self->sub->fieldE4, self->entries[sel->index]->obj);
-                self->count = self->count - 1;
-            }
-        }
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_10B0 {
-
-#pragma fp_contract off
-#pragma opt_propagation off
-
-extern const float lbl_15_rodata_0[];
-extern "C" void setTrans__8MuObjectFP5Vec3f(void*, const Vec3f*);
-extern "C" void setObjRotate__8MuObjectFPC5Vec3f(void*, const Vec3f*);
-
-struct WatchState {
-    int index;
-    float speed;
-    float time;
-    float x;
-    float y;
-    float z;
-};
-
-extern "C" void dropCoinStartOne__15muWifiWatchTaskFv(void* self, WatchState* state) {
-    const float* c = lbl_15_rodata_0;
-    void* object = ((void**)((char*)self + 0x4C))[state->index];
-    Vec3f pos;
-    pos.m_x = c[0xD4 / 4] + c[0xD8 / 4] * randf();
-    pos.m_y = c[0xDC / 4];
-    pos.m_z = c[0xE0 / 4];
-    setTrans__8MuObjectFP5Vec3f(object, &pos);
-    state->time = c[0];
-    state->speed = c[0xE4 / 4] + randf();
-    Vec3f rot;
-    rot.m_x = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
-    rot.m_y = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
-    rot.m_z = c[0xE8 / 4] * (c[0xEC / 4] * randf()) - c[0xEC / 4];
-    setObjRotate__8MuObjectFPC5Vec3f(object, &rot);
-    state->x = c[0xF0 / 4] + c[0xF4 / 4] * randf();
-    state->y = c[0xF0 / 4] + c[0xF4 / 4] * randf();
-    state->z = c[0xF0 / 4] + c[0xF4 / 4] * randf();
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_11F4 {
-
-#pragma fp_contract off
-#pragma opt_propagation off
-
-extern const float lbl_15_rodata_0[];
-extern "C" void setTrans__8MuObjectFP5Vec3f(void*, const Vec3f*);
-extern "C" void setObjRotate__8MuObjectFPC5Vec3f(void*, const Vec3f*);
-extern "C" void stopSE__9sndSystemFll(void*, unsigned int, int);
-extern void* g_sndSystem;
-
-struct WatchState {
-    int index;
-    float speed;
-    float time;
-    float x;
-    float y;
-    float z;
-};
-
-extern "C" int dropCoinMainOne__15muWifiWatchTaskFv(void* self, WatchState* state) {
-    const float* c = lbl_15_rodata_0;
-    void* object = ((void**)((char*)self + 0x4C))[state->index];
-    state->time -= c[0xF8 / 4];
-    Vec3f pos;
-    pos = *(Vec3f*)((char*)object + 0x3C);
-    pos.m_x += state->speed;
-    pos.m_y += state->time;
-    setTrans__8MuObjectFP5Vec3f(object, &pos);
-    Vec3f rot;
-    rot = *(Vec3f*)((char*)object + 0x48);
-    rot.m_x += state->x;
-    while (rot.m_x > c[0xEC / 4]) rot.m_x -= c[0xFC / 4];
-    while (rot.m_x < c[0x100 / 4]) rot.m_x += c[0xFC / 4];
-    rot.m_y += state->y;
-    while (rot.m_y > c[0xEC / 4]) rot.m_y -= c[0xFC / 4];
-    while (rot.m_y < c[0x100 / 4]) rot.m_y += c[0xFC / 4];
-    rot.m_z += state->z;
-    while (rot.m_z > c[0xEC / 4]) rot.m_z -= c[0xFC / 4];
-    while (rot.m_z < c[0x100 / 4]) rot.m_z += c[0xFC / 4];
-    setObjRotate__8MuObjectFPC5Vec3f(object, &rot);
-    if (*(int*)((char*)self + 0xD44) <= 0 && pos.m_y < c[0x104 / 4]) {
-        unsigned int sound = *(unsigned int*)((char*)self + 0xD6C);
-        if (sound != -1U) {
-            stopSE__9sndSystemFll(g_sndSystem, sound, 0);
-            *(unsigned int*)((char*)self + 0xD6C) = -1U;
-        }
-    }
-    return !(pos.m_y < c[0x108 / 4]);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1B48 {
-struct Target {
-    char pad0[0x348];
-    unsigned char ready;
-    char pad349[3];
-    int result;
-    char pad350[0x34];
-    unsigned short time;
-    char pad386[6];
-    int value;
-};
-struct Object {
-    char pad0[0x490];
-    char area[0x5c];
-    int state;
-    int status;
-    int value;
-    int timer;
-    int timer2;
-    char pad500[0x2c];
-    int duration;
-    char pad530[0x829];
-    unsigned char flag;
-    char padD5A[2];
-    Target* target;
-};
-extern "C" void download__11nteWatchingFv(Target*);
-extern "C" void updateNextReplayDataProperty__15muWifiWatchTaskFv(Object*);
-extern "C" void preLoadFightersByReplayDataProperty__15muWifiWatchTaskFv(Object*, void*);
-extern "C" int fn_800CBCB0(void*, int*);
-extern "C" void OSReport(const char*, ...);
-extern void* g_muWifiInterfaceTask;
-extern int s_savingCount__16ntFriendInfoSave;
-extern char lbl_15_data_1D0[];
-extern char lbl_15_data_1F8[];
-extern "C" void downloadMain__15muWifiWatchTaskFv(Object* self) {
-    if (self->state == 6) {
-        unsigned char ready;
-        if (self->flag) ready = 1;
-        else ready = self->target->ready;
-        if (ready) self->state = 0;
-    } else if (self->state == 1) {
-        if (--self->timer <= 0) {
-            self->state = 2;
-            if (self->flag) self->timer2 = 180;
-            else download__11nteWatchingFv(self->target);
-        }
-    } else if (self->state == 2) {
-        int ready;
-        if (self->flag) {
-            if (--self->timer2 <= 0) ready = 1;
-            else goto not_ready;
-        } else if (self->target->ready) ready = 1;
-        else {
-        not_ready:
-            ready = 0;
-        }
-        if (ready) {
-            int next;
-            if (self->flag) next = 3;
-            else {
-                switch (self->target->result) {
-                case 0: next = 3; break;
-                case 2: next = 5; break;
-                case 3: next = 4; break;
-                default: next = 4; break;
-                }
-            }
-            switch (next) {
-            case 3:
-                updateNextReplayDataProperty__15muWifiWatchTaskFv(self);
-                int duration;
-                if (self->flag) duration = 900;
-                else duration = self->target->time * 60;
-                self->duration = duration;
-                preLoadFightersByReplayDataProperty__15muWifiWatchTaskFv(self, self->area);
-                break;
-            case 5:
-                break;
-            case 4:
-                self->status = 0;
-                self->value = self->target->value;
-                break;
-            }
-            self->state = next;
-            return;
-        }
-        goto check5;
     } else {
-    check5:
-      if (self->state == 5) {
-        if (s_savingCount__16ntFriendInfoSave == 0) {
-            OSReport(lbl_15_data_1D0);
-            self->status = fn_800CBCB0(g_muWifiInterfaceTask, &self->value);
-            if (self->status) self->state = 4;
-        } else OSReport(lbl_15_data_1F8);
-      }
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1D7C {
-struct Entry {
-    unsigned char a;
-    int kind;
-    unsigned char col;
-    unsigned char pad[0xb];
-};
-
-extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int);
-extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
-extern "C" int getNumCharColor__6muMenuFiii(int);
-extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
-
-inline int colorCount(int kind) {
-    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
-    return m == 0x28 ? 1 : getNumCharColor__6muMenuFiii(m);
-}
-
-inline int colorFile(int kind, int col) {
-    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
-    return m == 0x28 ? 0 : getFighterColorFileNo__6muMenuFii(m, col);
-}
-
-extern "C" void preLoadFightersByReplayDataProperty__15muWifiWatchTaskFv(unsigned char* self, unsigned char* p) {
-    if (self[0xd59] == 0) {
-        Entry* e = (Entry*)(p + 0xc);
-        int kind;
-        int col;
-        int i;
-        for (i = 0; i < p[8]; i++, e++) {
-            kind = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(e->kind);
-            if (kind != 0x3e) {
-                col = e->col;
-                int c;
-                if (col < colorCount(kind)) {
-                    c = colorFile(kind, col);
-                } else {
-                    c = 0;
-                }
-                scMemoryChange::requestPreloadCharacter(e->a, (unsigned char)kind, (unsigned char)c);
-            }
+        for (int i = 0; i < 4; i++) {
+            m_group190[1]->Remove(m_obj4C[6 + i]->m_sceneModel);
         }
     }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1E4C {
-extern "C" {
-int exchangeSrStageKindToMuStageKind__6muMenuFiii(unsigned int);
-int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(unsigned int);
-int playerTeamSortCompare__15muWifiWatchTaskFPC21muWifiWatchPlayerInfoPC21muWifiWatchPlayerInfo(void*, void*);
-int playerInfoAreaSortCompare__15muWifiWatchTaskFPC21muWifiWatchPlayerInfoPC21muWifiWatchPlayerInfo(void*, void*);
-void qsort(void*, unsigned int, unsigned int, int (*)(void*, void*));
+    unk500 = visible;
 }
 
-extern "C" void updateNextReplayDataProperty__15muWifiWatchTaskFv(void* self) {
-    unsigned char* object = (unsigned char*)self;
-    if (object[0xD59] == 0) {
-        unsigned char* menuData = (unsigned char*)*(void**)(object + 0xD5C);
-        unsigned char* stageData = menuData + 0x35C;
-        if (menuData[0x386] == 1)
-            *(unsigned int*)(object + 0x490) = 1;
-        else
-            *(unsigned int*)(object + 0x490) = 0;
-        *(unsigned int*)(object + 0x494) =
-            exchangeSrStageKindToMuStageKind__6muMenuFiii(
-                *(unsigned short*)(stageData + 2));
+static char lbl_15_data_26C[] = "MenSelmapIcon.%02d";
+static char lbl_15_data_280[] = "iconM";
+// MATCH-ONLY: the empty string stays in .data.
+#pragma explicit_zero_data on
+static char lbl_15_data_288[1] = "";
+#pragma explicit_zero_data reset
+static char lbl_15_data_28C[] = "MenSelmapIcon.00";
 
-        unsigned char* entry;
-        unsigned char* output;
-        int i;
-        int count;
-        output = object + 0x49C;
-        count = 0;
-        i = 0;
-        while (i < 4) {
-            entry = stageData + i;
-            if (entry[0x19] != 3) {
-                output[0] = (unsigned char)i;
-                *(unsigned int*)(output + 4) =
-                    exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(entry[4]);
-                ++count;
-                output[8] = entry[0x0B];
-                *(unsigned int*)(output + 0x0C) = entry[0x12];
-                output[0x10] = entry[0x20];
-                output += 0x14;
-            }
-            ++i;
+static void unkInline5(muWifiWatchTask* task) {
+    MuObject* obj = task->m_obj4C[0];
+    const char* texName = lbl_15_data_28C;
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(lbl_15_data_280)->m_id, texName);
+}
+
+static void unkInline4(muWifiWatchTask* task, int index) {
+    task->unk24C->printf(index, lbl_15_data_288);
+}
+
+static void unkInline3(muWifiWatchTask* task) {
+    int stage = task->unk434.unk4;
+    MuObject* obj = task->m_obj4C[0];
+    char texName[32];
+    sprintf(texName, lbl_15_data_26C, static_cast<int>(getStageFrameNo__6muMenuFiii(stage)));
+    obj->changeMaterialTex(obj->m_resMdl.GetResMat(lbl_15_data_280)->m_id, texName);
+    task->unk24C->printIndex(1, exchangeMuStageKindToMsgID__6muMenuFiii(stage), task->unk250);
+}
+
+static void unkInline10(muWifiWatchTask* task, u16 id) {
+    if (task->unk94C < 200) {
+        task->unk7B2[task->unk944] = id;
+        if (++task->unk944 >= 200) {
+            task->unk944 = 0;
         }
-
-        object[0x498] = (unsigned char)count;
-        if (*(int*)(object + 0x490) == 1)
-            qsort(object + 0x49C, count, 0x14, playerTeamSortCompare__15muWifiWatchTaskFPC21muWifiWatchPlayerInfoPC21muWifiWatchPlayerInfo);
-        else
-            qsort(object + 0x49C, count, 0x14, playerInfoAreaSortCompare__15muWifiWatchTaskFPC21muWifiWatchPlayerInfoPC21muWifiWatchPlayerInfo);
+        ++task->unk94C;
     }
 }
+
+static void unkInline6(muWifiWatchTask* task, int index, bool visible) {
+    float frame;
+    if (visible) {
+        frame = 1.0f;
+    } else {
+        frame = 0.0f;
+    }
+    task->m_obj4C[6 + index]->setFrameVisible(frame);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_26E8 {
+void muWifiWatchTask::dispNumBetCoin(int num) {
+    MuObject* obj;
+    int digit;
+    nw4r::g3d::ScnMdlExpand* group = m_group190[2];
+    int value;
+    for (int i = 0; i < 3; i++) {
+        group->Remove(m_obj4C[13 + i]->m_sceneModel);
+    }
+    value = num > 0 ? num : 0;
+    value = value < 999 ? value : 999;
+    for (digit = 0; digit < 3 && (value > 0 || digit == 0); digit++) {
+        obj = m_obj4C[13 + digit];
+        char name[8];
+        sprintf(name, "pos%02d", digit);
+        group->PushBack(obj->m_sceneModel, name);
+        obj->setFrameTex(value % 10);
+        value /= 10;
+    }
+}
+
+// MATCH-ONLY: the callers do not inline it.
+#pragma auto_inline off
+void muWifiWatchTask::dispNumPayOutCoin(int num) {
+    int length1;
+    int length2;
+    char text[128];
+    const char* data1;
+    char* number = static_cast<char*>(__alloca(8));
+    data1 = unk24C->getMsgData(6, &length1);
+    const char* data2 = unk24C->getMsgData(7, &length2);
+    memcpy(text, data1, length1);
+    int length = length1;
+    int end;
+    int value = num > 0 ? num : 0;
+    int size = sprintf(number, "%3d", value < 999 ? value : 999);
+    memcpy(text + length, number, size);
+    end = length + size;
+    memcpy(text + end, data2, length2);
+    end += length2;
+    text[end] = '\0';
+    unk24C->printData(7, text, end + 1);
+}
+
+#pragma auto_inline reset
+
+// MATCH-ONLY: the original keeps the copies of the pointers.
 #pragma opt_propagation off
-extern "C" {
-struct Data { char a[12]; char b[0x274]; char c[8]; char d[4]; char e[4]; };
-extern Data lbl_15_data_0;
-extern void* lbl_805A01D8;
-void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, char*);
-void changeAnimN__8MuObjectFiUlbb(void*, int, int, int, int);
-void dispAllPlayerPanel__15muWifiWatchTaskFv(void*, int);
-void* GetResMat__Q34nw4r3g3d6ResMdlCFPCc(void*, const char*);
-void changeMaterialTex__8MuObjectFUlPCcPQ34nw4r3g3d7ResFile(void*, unsigned int, const char*, int);
-void printf__5MuMsgFUlPCce(void*, unsigned long, const char*, ...);
-void playBGM__16sndBgmRateSystemFiUli(void*, int, int, int);
-}
-struct Obj {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void call(void*);
-};
-extern "C" void initStepAppear__15muWifiWatchTaskFv(char* self) {
-Data* data=&lbl_15_data_0;
-Obj* obj;
-char* resource;
-char* mdl;
-char* name;
-int mode;
-if (*(int*)(self+0x44)==0) {
-mode=0;
-obj=*(Obj**)(self+0x194);
-resource=*(char**)(self+0x18c);
-obj->call(*(void**)(resource+0x10));
-Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(obj, *(void**)(resource+0x10), data->b);
-} else mode=3;
-changeAnimN__8MuObjectFiUlbb(*(void**)(self+0x4c),mode,1,1,0);
-dispAllPlayerPanel__15muWifiWatchTaskFv(self,0);
-mdl=*(char**)(self+0x4c);
-name=data->e;
-void* mat=GetResMat__Q34nw4r3g3d6ResMdlCFPCc(mdl+8,data->c);
-changeMaterialTex__8MuObjectFUlPCcPQ34nw4r3g3d7ResFile(mdl,*(unsigned int*)((char*)mat+0xc),name,0);
-printf__5MuMsgFUlPCce(*(void**)(self+0x24c),1,data->d);
-*(int*)(self+0x514)=0;
-playBGM__16sndBgmRateSystemFiUli(lbl_805A01D8,0x2a,0,0);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_27EC {
-extern "C" int isNodeAnimFinished__8MuObjectFv(void*);
-extern "C" void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, char*);
-extern const float lbl_15_rodata_0[];
-extern const char lbl_15_data_150[];
-struct MenuWatch {
- char pad0[0x4c]; void* m4c;
- char pad1[0x74 - 0x50]; MuObject* m74;
- char pad2[0x194 - 0x78]; nw4r::g3d::ScnGroup* m194;
- char pad3[0x4ec - 0x198]; int m4ec;
- char pad4[0x504 - 0x4f0]; int m504;
- char pad5[0x514 - 0x508]; int m514;
-};
-extern "C" int mainStepAppear__15muWifiWatchTaskFv(MenuWatch* self) {
- const float* c = lbl_15_rodata_0;
- int idx;
- MuObject* obj;
- nw4r::g3d::ScnGroup* mdl;
- int ret = self->m504;
- if (isNodeAnimFinished__8MuObjectFv(self->m4c)) {
-  switch (self->m4ec) {
-  case 0: break;
-  case 1: case 2: case 5: ret = 1; break;
-  case 4: ret = 9; break;
-  case 3: ret = 2; break;
-  }
-  idx = self->m514;
-  obj = self->m74;
-  mdl = self->m194;
-  float f;
-  switch (idx) {
-  case 0: f = c[0]; break;
-  case 1: case 2: case 3: case 4: f = c[1]; break;
-  case 5: case 6: f = c[0x3a]; break;
-  }
-  obj->setFrameVisible(f);
-  mdl->Remove(obj->m_sceneModel);
-  char buf[16];
-  sprintf(buf, lbl_15_data_150, idx);
-  Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(mdl, obj->m_sceneModel, buf);
- }
- return ret;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2990 {
-
-extern "C" void stopSE__9sndSystemFll(void*, u32, int);
-
-struct Vec2 {
-    float x, y;
-    Vec2() {}
-    Vec2(const Vec2& o) { x = o.x; y = o.y; }
-};
-
-struct PadStatus {
-    int w[6];
-    Vec2 v[3];
-    unsigned char b0, b1, b2, b3, b4, b5, b6, b7, b8;
-    int last;
-};
-
-struct Raw {
-    int w[16];
-};
-
-inline Raw getRaw() {
-    Raw s;
-    g_gfPadSystem->getSysPadStatus(0xF0, (gfPadStatus*)&s);
-    return s;
-}
-
-extern "C" int mainStepDownloadWait__15muWifiWatchTaskFv(char* self) {
-    int ret = *(int*)(self + 0x504);
-    int state = *(int*)(self + 0x4ec);
-
-    if (state == 3)
-        goto state3;
-    if (state >= 3)
-        goto state_ge3;
-    if (state >= 2)
-        goto state2;
-    goto state_done;
-
-state_ge3:
-    if (state == 5)
-        goto state_done;
-    if (state >= 5)
-        goto state_done;
-    ret = 9;
-    goto state_done;
-
-state3:
-    if (*(u32*)(self + 0xd68) + 0x10000 != 0xffff) {
-        stopSE__9sndSystemFll(g_sndSystem, *(u32*)(self + 0xd68), 0);
-        *(int*)(self + 0xd68) = -1;
+void muWifiWatchTask::initStepAppear(muWifiWatchTask* task) {
+    MuObject* obj;
+    nw4r::g3d::ScnMdlExpand* group;
+    int anim;
+    if (task->unk44 == 0) {
+        anim = 0;
+        group = task->m_group190[1];
+        obj = task->m_obj4C[80];
+        group->Remove(obj->m_sceneModel);
+        group->PushBack(obj->m_sceneModel, "pos00");
+    } else {
+        anim = 3;
     }
-    g_sndSystem->playSE((SndID)0x1EF3, -1, 0, 0, -1);
-    ret = 2;
-    goto state_done;
+    task->m_obj4C[0]->changeAnimN(anim, 1, true, false);
+    task->dispAllPlayerPanel(false);
+    unkInline5(task);
+    unkInline4(task, 1);
+    task->unk514 = 0;
+    lbl_805A01D8->playBGM(0x2A, 0, 0);
+}
+#pragma opt_propagation reset
 
-state2:
-    if (*(u32*)(self + 0xd68) + 0x10000 == 0xffff) {
-        *(int*)(self + 0xd68) = g_sndSystem->playSE((SndID)0x1EF2, -1, 0, 0, -1);
+int muWifiWatchTask::mainStepAppear(muWifiWatchTask* task) {
+    int no;
+    MuObject* obj;
+    nw4r::g3d::ScnMdlExpand* group;
+    int ret = task->m_stepResult;
+    if (task->m_obj4C[0]->isNodeAnimFinished()) {
+        switch (task->m_unk4EC) {
+        case 0: break;
+        case 1: case 2: case 5: ret = 1; break;
+        case 4: ret = 9; break;
+        case 3: ret = 2; break;
+        }
+        no = task->unk514;
+        obj = task->m_obj4C[10];
+        group = task->m_group190[1];
+        float frame;
+        switch (no) {
+        case 0: frame = 0.0f; break;
+        case 1: case 2: case 3: case 4: frame = 1.0f; break;
+        case 5: case 6: frame = 2.0f; break;
+        }
+        obj->setFrameVisible(frame);
+        group->Remove(obj->m_sceneModel);
+        char name[8];
+        sprintf(name, "pos%02d", no);
+        group->PushBack(obj->m_sceneModel, name);
     }
+    return ret;
+}
 
-state_done:
-    int t = *(int*)(self + 0x518) - 1;
-    *(int*)(self + 0x518) = t;
-    if (t < 0) {
-        PadStatus b(*(PadStatus*)&getRaw());
-        if ((b.w[3] & 0x200) || (b.w[3] & 0x100) || (b.w[3] & 0x1000)) {
-            g_sndSystem->playSE((SndID)2, -1, 0, 0, -1);
+void muWifiWatchTask::initStepDownloadWait(muWifiWatchTask* task) {
+    task->m_obj4C[0]->changeAnimN(1, 1, true, false);
+    task->m_unk518 = 0x1E;
+    nw4r::g3d::ScnMdlExpand* group = task->m_group190[1];
+    MuObject* obj = task->m_obj4C[80];
+    group->Remove(obj->m_sceneModel);
+    group->PushBack(obj->m_sceneModel, "pos00");
+}
+
+int muWifiWatchTask::mainStepDownloadWait(muWifiWatchTask* task) {
+    int ret = task->m_stepResult;
+    int state = task->m_unk4EC;
+    switch (state) {
+    case 4:
+        ret = 9;
+        break;
+    case 3:
+        if (task->unkD68 != -1U) {
+            g_sndSystem->stopSE(task->unkD68, 0);
+            task->unkD68 = -1;
+        }
+        g_sndSystem->playSE(static_cast<SndID>(0x1EF3), -1, 0, 0, -1);
+        ret = 2;
+        break;
+    case 2:
+        if (task->unkD68 == -1U) {
+            task->unkD68 = g_sndSystem->playSE(static_cast<SndID>(0x1EF2), -1, 0, 0, -1);
+        }
+        break;
+    case 1:
+    case 5:
+        break;
+    case 0:
+        break;
+    }
+    if (--task->m_unk518 < 0) {
+        gfPadStatus pad;
+        pad = g_gfPadSystem->getSysPadStatus(0xF0);
+        u32 pressed = pad.m_buttonsPressedThisFrame.bits;
+        if ((pressed & 0x200) || (pressed & 0x100) || (pressed & 0x1000)) {
+            g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
             if (state == 2) {
                 return 10;
             }
-            *(int*)(self + 0x48) = 2;
+            task->m_nextStep = 2;
             return 11;
         }
     }
     return ret;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_4090 {
-class Base {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual float getFrame();
-};
-struct Inner { char pad[0xc]; Base* base; };
-struct Obj { char pad[0x14]; Inner* inner; };
-struct Self { char pad[0x8c]; Obj* obj; char pad2[0x504-0x90]; int result; };
-extern "C" int getNodeAnimLength__8MuObjectFv(Obj*);
-extern "C" float lbl_15_rodata_1C8;
-extern "C" int initStepPrizeWindow__15muWifiWatchTaskFv(Self* self) {
-    Obj* obj = self->obj;
-    if (lbl_15_rodata_1C8 == obj->inner->base->getFrame()) {
-        g_sndSystem->playSE((SndID)0x1efb, -1, 0, 0, -1);
+// The line of the rule text of a kind of match.
+static const u32 lbl_15_rodata_1B8[2] = { 0, 1 };
+
+void muWifiWatchTask::initStepBet(muWifiWatchTask* task) {
+    MuObject* wait;
+    MuObject* prize;
+    wait = task->m_obj4C[80];
+    nw4r::g3d::ScnMdlExpand* group = task->m_group190[1];
+    MuObject* base = task->m_obj4C[0];
+    group->Remove(wait->m_sceneModel);
+    group->PushBack(wait->m_sceneModel, "pos00");
+    task->unk434 = task->unk490;
+    task->unk24C->printIndex(0, lbl_15_rodata_1B8[task->unk434.unk0]);
+    unkInline3(task);
+    task->dispAllPlayerPanel(true);
+    task->unk24C->printIndex(2, task->unk434.unk0 == 0 ? 2 : 3);
+    base->changeAnimN(0, 1, false, false);
+    base->setFrameNode(9.0f);
+    int bet = task->unk514 == 0 ? 0 : task->unk520;
+    task->unk520 = bet;
+    task->m_obj4C[11]->changeAnimN(0, 0x10, false, false);
+    task->dispNumBetCoin(bet);
+    task->m_obj4C[11]->setFrameVisible(bet);
+    task->m_obj4C[11]->setFrameNode(bet);
+    float rate;
+    if (task->unk434.unk0 == 0) {
+        switch (task->unk434.unk8) {
+        case 2: rate = 1.8f; break;
+        case 3: rate = 2.8f; break;
+        case 4: rate = 3.8f; break;
+        }
+    } else {
+        rate = 1.8f;
     }
-    float frame = obj->inner->base->getFrame();
-    if (frame >= (float)(getNodeAnimLength__8MuObjectFv(obj) - 15)) {
-        return 5;
+    int payOut = bet * rate;
+    if (0.0f != static_cast<float>(fmod(bet * rate, 1.0))) {
+        payOut++;
     }
-    return self->result;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_464C {
-
-struct Obj {
-    char pad0[0x78];
-    MuObject* object;
-    void* other;
-    char pad1[0x504 - 0x80];
-    int state;
-    char pad2[0x6e8 - 0x508];
-    unsigned short values[100];
-    unsigned short length;
-    unsigned short ring[200];
-    char pad3[2];
-    int write;
-    int read;
-    int count;
-    char pad4[0xd48 - 0x950];
-    int timer;
-    char pad5[0xd58 - 0xd4c];
-    unsigned char flag;
-};
-extern "C" void dispNumBetCoin__15muWifiWatchTaskFv(Obj*, int);
-extern "C" int isNodeAnimFinished__8MuObjectFv(void*);
-inline void push(Obj* self, unsigned short value) {
-    if (self->count < 200) {
-        self->ring[self->write] = value;
-        if (++self->write >= 200) self->write = 0;
-        ++self->count;
+    task->dispNumPayOutCoin(payOut);
+    task->unk528 = fn_800DA15C(2, task->unk524, task->m_group190[0], "pos05", 9, Heaps::MenuInstance, Heaps::MenuResource);
+    task->unk528->setCounter(task->unk52C, 0);
+    if (task->m_battle.m_unk0 != 0) {
+        prize = task->m_obj4C[16];
+        prize->changeAnimN(0, 0x13, true, false);
+        task->m_group1A0->Insert(task->m_group1A0->Size(), prize->m_sceneModel);
     }
+    task->m_obj4C[12]->changeAnimN(0, 0x13, false, false);
+    task->unkD60 = 2;
+    task->unkD74 = 0;
+    task->unkD64 = 0;
 }
 
-extern "C" int mainStepMultiplyBetCoin__15muWifiWatchTaskFv(Obj* self) {
-    if (!self->flag && self->timer > 0) {
-        dispNumBetCoin__15muWifiWatchTaskFv(self, --self->timer);
-        int frame = self->timer;
-        self->object->setFrameVisible((float)frame);
-        self->object->setFrameNode((float)frame);
-        if (self->timer % 10 == 0) {
-            g_sndSystem->playSE((SndID)0x1ef9, -1, 0, 0, -1);
+static inline int unkInline24() {
+    gfPadStatus now;
+    now = g_gfPadSystem->getSysPadStatus(0xF0);
+    int neutral;
+    if (now.m_buttonsCurrentFrame2.bits & ~0x2000) {
+        neutral = 0;
+    } else if (static_cast<char>(now.m_stickX < 0 ? -now.m_stickX : now.m_stickX) > 60 ||
+               static_cast<char>(now.m_stickY < 0 ? -now.m_stickY : now.m_stickY) > 60 ||
+               static_cast<char>(now.m_subStickX < 0 ? -now.m_subStickX : now.m_subStickX) > 60 ||
+               static_cast<char>(now.m_subStickY < 0 ? -now.m_subStickY : now.m_subStickY) > 60) {
+        neutral = 0;
+    } else {
+        neutral = 1;
+    }
+    return neutral;
+}
+
+static int lbl_15_bss_18;
+
+int muWifiWatchTask::mainStepBet(muWifiWatchTask* task) {
+    gfPadStatus pad;
+    u32 up;
+    u32 pressed;
+    u32 held;
+    int cursor;
+    int old;
+    int bet;
+    u8 active;
+    int i;
+    int left;
+    int right;
+    if (task->unkD64) {
+        pad = g_gfPadSystem->getSysPadStatus(0xF0);
+        pressed = task->unk1A4.m_trigger;
+        held = task->unk1A4.m_held;
+    } else {
+        memset(&pad, 0, sizeof(pad));
+        pressed = 0;
+        held = 0;
+        task->unkD64 = unkInline24();
+    }
+    task->unk528->setCounter((task->unk52C + 59) / 60, 0);
+    int time = task->unk52C;
+    if (time <= 300) {
+        if ((time > 0 && time % 60 == 0) || (time == 0 && !task->unkD74)) {
+            g_sndSystem->playSE(static_cast<SndID>(0xA), -1, 0, 0, -1);
+        }
+        if (time == 0) {
+            task->unkD74 = 1;
         }
     }
-    if (isNodeAnimFinished__8MuObjectFv(self->other)) {
-        if (!self->flag) {
-            if (self->timer <= 0) {
-                for (int i = 0; i < self->length; ++i) {
-                    push(self, self->values[i]);
+    cursor = task->unk514;
+    if (task->unk52C <= 0) {
+        if (--task->unkD60 <= 0) {
+            g_sndSystem->playSE(static_cast<SndID>(0x16), -1, 0, 0, -1);
+            g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
+            task->m_nextStep = 1;
+            lbl_15_bss_18 = 0;
+            return 11;
+        }
+    }
+    int kind = task->m_battle.m_unk0;
+    lbl_15_bss_18++;
+    if (kind != 0) {
+        MuObject* prize = task->m_obj4C[16];
+        if (prize != NULL && 15.0f == prize->m_modelAnim->m_anmObjChrRes->GetFrame()) {
+            g_sndSystem->playSE(static_cast<SndID>(0x1EF4), -1, 0, 0, -1);
+        }
+    }
+    u8 enable[7];
+    for (int i = 1; i < 7; i++) {
+        enable[i] = 0;
+    }
+    enable[0] = 1;
+    if (task->unk434.unk0 == 0) {
+        for (int i = 0; i < task->unk434.unk8; i++) {
+            enable[i + 1] = 1;
+        }
+    } else {
+        enable[5] = 1;
+        enable[6] = 1;
+    }
+    old = cursor;
+    if (pressed & 2) {
+        for (cursor++; cursor < 7; cursor++) {
+            if (enable[cursor]) {
+                break;
+            }
+        }
+        if (cursor >= 7) {
+            cursor = old;
+        }
+    }
+    if (pressed & 1) {
+        for (cursor--; cursor >= 0; cursor--) {
+            if (enable[cursor]) {
+                break;
+            }
+        }
+        if (cursor < 0) {
+            cursor = old;
+        }
+    }
+    active = 0;
+    if (cursor != 0) {
+        bet = task->unk514 == 0 ? 0 : task->unk520;
+        up = held & 8;
+        u32 push;
+        if (up) {
+            push = (pressed >> 3) & 1;
+        } else if (pad.m_buttonsCurrentFrame2.bits & 0x100) {
+            push = (pad.m_buttonsPressedThisFrame2.bits >> 8) & 1;
+        } else {
+            push = (pad.m_buttonsPressedThisFrame2.bits >> 12) & 1;
+        }
+        if (push) {
+            int max;
+            if (task->unk50C <= 0) {
+                max = 0;
+            } else {
+                max = task->unk50C / 10;
+                if (max <= 0) {
+                    max = 1;
+                } else if (max > 100) {
+                    max = 100;
+                }
+            }
+            bet++;
+            if (bet > max) {
+                bet = 0;
+                if (!g_sndSystem->isPlaySEID(static_cast<SndID>(3))) {
+                    g_sndSystem->playSE(static_cast<SndID>(3), -1, 0, 0, -1);
+                }
+            } else if (lbl_15_bss_18 >= 8) {
+                g_sndSystem->playSE(static_cast<SndID>(0x1EF5), -1, 0, 0, -1);
+                lbl_15_bss_18 = 0;
+            }
+        }
+        if (up || (pad.m_buttonsCurrentFrame2.bits & 0x100) || (pad.m_buttonsCurrentFrame2.bits & 0x1000)) {
+            active = 1;
+        }
+        u32 down = held & 4;
+        if (down) {
+            push = (pressed >> 2) & 1;
+        } else {
+            push = (pad.m_buttonsPressedThisFrame2.bits >> 9) & 1;
+        }
+        if (push) {
+            bet--;
+            if (bet < 0) {
+                if (down) {
+                    if (task->unk50C <= 0) {
+                        bet = 0;
+                    } else {
+                        bet = task->unk50C / 10;
+                        if (bet <= 0) {
+                            bet = 1;
+                        } else if (bet > 100) {
+                            bet = 100;
+                        }
+                    }
+                    if (bet != 0) {
+                        if (lbl_15_bss_18 >= 8) {
+                            g_sndSystem->playSE(static_cast<SndID>(0x1EF5), -1, 0, 0, -1);
+                            lbl_15_bss_18 = 0;
+                        }
+                    } else if (!g_sndSystem->isPlaySEID(static_cast<SndID>(3))) {
+                        g_sndSystem->playSE(static_cast<SndID>(3), -1, 0, 0, -1);
+                    }
+                } else {
+                    bet = 0;
+                    cursor = 0;
+                }
+            } else if (lbl_15_bss_18 >= 8) {
+                g_sndSystem->playSE(static_cast<SndID>(0x1EF6), -1, 0, 0, -1);
+                lbl_15_bss_18 = 0;
+            }
+        }
+        if (bet != (task->unk514 == 0 ? 0 : task->unk520)) {
+            task->unk520 = bet;
+            task->dispNumBetCoin(bet);
+            task->m_obj4C[11]->setFrameVisible(bet);
+            task->m_obj4C[11]->setFrameNode(bet);
+            float rate;
+            if (task->unk434.unk0 == 0) {
+                switch (task->unk434.unk8) {
+                case 2: rate = 1.8f; break;
+                case 3: rate = 2.8f; break;
+                case 4: rate = 3.8f; break;
+                }
+            } else {
+                rate = 1.8f;
+            }
+            int payOut = bet * rate;
+            if (0.0f != static_cast<float>(fmod(bet * rate, 1.0))) {
+                payOut++;
+            }
+            task->dispNumPayOutCoin(payOut);
+            task->fn_15_1424(task->unk50C - bet);
+        }
+    } else {
+        u32 button = pad.m_buttonsPressedThisFrame.bits;
+        if ((button & 0x100) || (button & 0x200) || (button & 0x1000)) {
+            g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+            task->m_nextStep = 2;
+            return 11;
+        }
+    }
+    if (active != task->unk51C) {
+        task->unk51C = active;
+    }
+    if (cursor != old) {
+        g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+        task->unk514 = cursor;
+        {
+            MuObject* obj = task->m_obj4C[10];
+            nw4r::g3d::ScnMdlExpand* group = task->m_group190[1];
+            float frame;
+            switch (cursor) {
+            case 0: frame = 0.0f; break;
+            case 1: case 2: case 3: case 4: frame = 1.0f; break;
+            case 5: case 6: frame = 2.0f; break;
+            }
+            obj->setFrameVisible(frame);
+            group->Remove(obj->m_sceneModel);
+            char name[8];
+            sprintf(name, "pos%02d", cursor);
+            group->PushBack(obj->m_sceneModel, name);
+        }
+        right = 0;
+        for (i = cursor + 1; i < 7; i++) {
+            if (enable[i]) {
+                right = 1;
+                break;
+            }
+        }
+        left = 0;
+        for (i = cursor - 1; i >= 0; i--) {
+            if (enable[i]) {
+                left = 1;
+                break;
+            }
+        }
+        int frame = 0;
+        if (left) {
+            frame |= 1;
+        }
+        if (right) {
+            frame |= 2;
+        }
+        task->m_obj4C[10]->setFrameTex(frame);
+        int num;
+        if (cursor != 0) {
+            nw4r::g3d::ScnMdlExpand* group = task->m_group190[1];
+            MuObject* obj = task->m_obj4C[11];
+            nw4r::g3d::ScnMdlExpand* coin = task->m_group190[2];
+            group->Remove(obj->m_sceneModel);
+            group->Remove(coin);
+            char name[8];
+            sprintf(name, "pos%02d", cursor);
+            group->PushBack(obj->m_sceneModel, name);
+            group->PushBack(coin, name);
+            num = task->unk50C - (task->unk514 == 0 ? 0 : task->unk520);
+        } else {
+            nw4r::g3d::ScnMdlExpand* group = task->m_group190[1];
+            nw4r::g3d::ScnMdlExpand* coin = task->m_group190[2];
+            group->Remove(task->m_obj4C[11]->m_sceneModel);
+            group->Remove(coin);
+            num = task->unk50C;
+        }
+        task->fn_15_1424(num);
+    }
+    return task->m_stepResult;
+}
+
+void muWifiWatchTask::fn_15_3C38(muWifiWatchTask* task) {
+    MuObject* prize;
+    MuObject* bonus;
+    task->m_obj4C[0]->changeAnimN(2, 1, true, false);
+    task->unk24C->printIndex(0, lbl_15_rodata_1B8[task->unk434.unk0]);
+    unkInline3(task);
+    task->dispAllPlayerPanel(true);
+    if (task->m_unkD58) {
+        if (task->unk434.unk0 == 0) {
+            unkInline6(task, task->unk514 - 1, true);
+        } else {
+            int team = task->unk514 - 5;
+            for (int i = 0; i < task->unk434.unk8; i++) {
+                if (team == task->unk434.unkC[i].m_team) {
+                    unkInline6(task, i, true);
+                }
+            }
+        }
+    }
+    {
+        nw4r::g3d::ScnMdlExpand* group;
+        nw4r::g3d::ScnMdlExpand* coin;
+        MuObject* obj;
+        int cursor;
+        group = task->m_group190[1];
+        obj = task->m_obj4C[11];
+        cursor = task->unk514;
+        coin = task->m_group190[2];
+        group->Remove(obj->m_sceneModel);
+        group->Remove(coin);
+        char name[8];
+        sprintf(name, "pos%02d", cursor);
+        group->PushBack(obj->m_sceneModel, name);
+        group->PushBack(coin, name);
+    }
+    task->dispNumBetCoin(task->unk514 == 0 ? 0 : task->unk520);
+    int bet = task->unk514 == 0 ? 0 : task->unk520;
+    task->m_obj4C[11]->setFrameVisible(bet);
+    task->m_obj4C[11]->setFrameNode(bet);
+    task->m_obj4C[12]->setFrameNode(1.0f);
+    task->m_obj4C[12]->setFrameVisible(1.0f);
+    task->m_obj4C[12]->setFrameMatCol(1.0f);
+    bonus = task->m_obj4C[47];
+    task->m_group1A0->Insert(task->m_group1A0->Size(), bonus->m_sceneModel);
+    bonus->changeAnimN(task->m_unkD58 == 0, 0x13, true, false);
+    if (task->m_unkD58 && task->m_battle.m_unk0 != 0) {
+        prize = task->m_obj4C[16];
+        prize->changeAnimN(1, 0x13, false, false);
+        task->m_group1A0->Insert(task->m_group1A0->Size(), prize->m_sceneModel);
+    }
+    if (task->m_unkD58) {
+        g_sndSystem->playSEwithFixEffect(static_cast<SndID>(0x2001), 1.0f, 1.0f);
+        g_sndSystem->playSE(static_cast<SndID>(0x1D), -1, 0, 0, -1);
+    } else {
+        g_sndSystem->playSE(static_cast<SndID>(0x1E), -1, 0, 0, -1);
+        g_sndSystem->playSE(static_cast<SndID>(0x1EFC), -1, 0, 0, -1);
+    }
+}
+
+int muWifiWatchTask::mainStepGetBonus(muWifiWatchTask* task) {
+    if (task->m_obj4C[47]->isNodeAnimFinished()) {
+        task->m_group1A0->Remove(task->m_obj4C[47]->m_sceneModel);
+        int step;
+        if (task->m_unkD58) {
+            if (task->m_battle.m_unk0 != 0) {
+                step = 4;
+            } else {
+                step = 6;
+            }
+        } else {
+            step = 6;
+        }
+        return step;
+    }
+    return task->m_stepResult;
+}
+
+void muWifiWatchTask::fn_4078(muWifiWatchTask* task) {
+    task->m_obj4C[16]->changeAnimN(1, 0x13, true, false);
+}
+
+int muWifiWatchTask::initStepPrizeWindow(muWifiWatchTask* task) {
+    MuObject* obj = task->m_obj4C[16];
+    if (25.0f == obj->m_modelAnim->m_anmObjChrRes->GetFrame()) {
+        g_sndSystem->playSE(static_cast<SndID>(0x1EFB), -1, 0, 0, -1);
+    }
+    float frame = obj->m_modelAnim->m_anmObjChrRes->GetFrame();
+    if (frame >= static_cast<float>(obj->getNodeAnimLength() - 15)) {
+        return 5;
+    }
+    return task->m_stepResult;
+}
+
+// The prize of each kind of battle: the kind of the prize and the number of the song.
+static const struct {
+    u8 unk0;
+    int unk4;
+} lbl_15_rodata_1D0[8] = {
+    { 0, 0 }, { 0, 0 }, { 2, 0x7B }, { 2, 0x7C }, { 2, 0x7D }, { 2, 0x7E }, { 2, 0x7F }, { 1, 0 },
+};
+
+static void unkInline7(muPrizeWndTask* window, u16 id) {
+    muPrizeWndEntry entry;
+    entry.unk0 = 0;
+    entry.unk8_id = id;
+    int bgm = 0x75;
+    if ((id >= 0x5D && id <= 0x7B) || (id >= 0x17F && id <= 0x18A)) {
+        bgm = 0x76;
+    }
+    window->setBgmID(bgm, &entry);
+    window->appendPrizeList(&entry);
+}
+
+static void unkInline8(muPrizeWndTask* window, int num) {
+    muPrizeWndEntry entry;
+    entry.unk0 = 2;
+    entry.unk8 = num;
+    entry.unkC = 0;
+    window->setBgmID(0x79, &entry);
+    window->appendPrizeList(&entry);
+}
+
+static void unkInline9(muPrizeWndTask* window, int id) {
+    muPrizeWndEntry entry;
+    entry.unk0 = 4;
+    entry.unk8 = id;
+    fn_800C1B20(window, &entry);
+    window->setBgmID(id, &entry);
+    window->appendPrizeList(&entry);
+}
+
+void muWifiWatchTask::fn_15_417C(muWifiWatchTask* task) {
+    void* figMng = NULL;
+    int kind = task->m_battle.m_unk0;
+    // HYPOTHESIS: the record pointer at 0x14B8 of itManager is not in its header.
+    void** record = *(void***)((u8*)itManager::getInstance() + 0x14B8);
+    if (record != NULL) {
+        figMng = record[1];
+    }
+    task->m_prizeTask = fn_800C001C(task->unk530, task->unk538, task->m_group1A0, 0x10, figMng, 0);
+    switch (lbl_15_rodata_1D0[kind].unk0) {
+    case 0:
+        unkInline7(task->m_prizeTask, task->m_battle.unk4_list.unk0[0]);
+        break;
+    case 1:
+        unkInline8(task->m_prizeTask, task->m_battle.unk4);
+        break;
+    case 2:
+        unkInline9(task->m_prizeTask, lbl_15_rodata_1D0[kind].unk4);
+        break;
+    }
+    fn_800C07D0(task->m_prizeTask);
+    if (static_cast<u32>(kind - 2) <= 2) {
+        muWifiWatchTask::CopyCA* list = &task->m_battle.unk4_list;
+        for (int i = 0; i < list->unkC8; i++) {
+            unkInline10(task, list->unk0[i]);
+        }
+    }
+    task->m_unkD54 = 120;
+}
+
+int muWifiWatchTask::mainStepPrizeWindow(muWifiWatchTask* task) {
+    if (task->m_unkD54 > 0) {
+        task->m_unkD54--;
+    }
+    if (task->m_prizeTask != NULL) {
+        if (task->m_prizeTask->unk10C == 3 && task->m_unkD54 == 0) {
+            task->m_prizeTask->unk3D0 = true;
+            task->m_unkD54 = -1;
+        }
+        if (task->m_prizeTask->unk10C == 5 || task->m_unkD54 == 0) {
+            task->m_prizeTask->exit();
+            task->m_prizeTask = NULL;
+            task->m_group1A0->Remove(task->m_obj4C[16]->m_sceneModel);
+            return 6;
+        }
+    }
+    return task->m_stepResult;
+}
+
+void muWifiWatchTask::initStepMultiplyBetCoin(muWifiWatchTask* task) {
+    int anim;
+    if (task->m_unkD58) {
+        int bet = task->unk514 == 0 ? 0 : task->unk520;
+        float rate;
+        if (task->unk434.unk0 == 0) {
+            switch (task->unk434.unk8) {
+            case 2: rate = 1.8f; break;
+            case 3: rate = 2.8f; break;
+            case 4: rate = 3.8f; break;
+            }
+        } else {
+            rate = 1.8f;
+        }
+        int payOut = bet * rate;
+        if (0.0f != static_cast<float>(fmod(bet * rate, 1.0))) {
+            payOut++;
+        }
+        switch (task->m_battle.m_unk0) {
+        case 5:
+            payOut *= 2;
+            g_sndSystem->playSE(static_cast<SndID>(0x1EF7), -1, 0, 0, -1);
+            break;
+        case 6:
+            payOut *= 3;
+            g_sndSystem->playSE(static_cast<SndID>(0x1EF7), -1, 0, 0, -1);
+            break;
+        default:
+            g_sndSystem->playSE(static_cast<SndID>(0x1EFF), -1, 0, 0, -1);
+            break;
+        }
+        task->unkD48 = payOut;
+        anim = 0;
+    } else {
+        task->unkD48 = task->unk514 == 0 ? 0 : task->unk520;
+        anim = 1;
+    }
+    task->dispNumBetCoin(task->unkD48);
+    task->m_obj4C[12]->changeAnimN(anim, 0x13, true, false);
+    task->m_obj4C[11]->changeAnimN(anim, 0x10, true, false);
+}
+
+int muWifiWatchTask::mainStepMultiplyBetCoin(muWifiWatchTask* task) {
+    if (!task->m_unkD58 && task->unkD48 > 0) {
+        task->dispNumBetCoin(--task->unkD48);
+        int frame = task->unkD48;
+        task->m_obj4C[11]->setFrameVisible((float)frame);
+        task->m_obj4C[11]->setFrameNode((float)frame);
+        if (task->unkD48 % 10 == 0) {
+            g_sndSystem->playSE(static_cast<SndID>(0x1EF9), -1, 0, 0, -1);
+        }
+    }
+    if (task->m_obj4C[12]->isNodeAnimFinished()) {
+        if (!task->m_unkD58) {
+            if (task->unkD48 <= 0) {
+                for (int i = 0; i < task->unk6E8.unkC8; ++i) {
+                    unkInline10(task, task->unk6E8.unk0[i]);
                 }
                 return 8;
             }
@@ -1087,227 +1907,201 @@ extern "C" int mainStepMultiplyBetCoin__15muWifiWatchTaskFv(Obj* self) {
             return 7;
         }
     }
-    return self->state;
+    return task->m_stepResult;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_47E8 {
-struct WatchMenu {
-    u8 pad0[0x50C];
-    s32 unk50C;
-    u8 pad510[4];
-    s32 unk514;
-    u8 pad518[8];
-    s32 unk520;
-    u8 pad524[0x6E8 - 0x524];
-    u16 src6E8[0x64];
-    u16 count7B0;
-    u16 buf7B2[0xC8];
-    s32 writeIdx944;
-    u8 pad948[4];
-    s32 count94C;
-    u8 pad950[0xD44 - 0x950];
-    s32 unkD44;
-    s32 unkD48;
-    s32 unkD4C;
-    f32 unkD50;
-    u8 padD54[4];
-    u8 unkD58;
-    u8 padD59[0xD6C - 0xD59];
-    s32 unkD6C;
-    s32 unkD70;
-};
-
-extern "C" {
-
-s32 playSE__9sndSystemF5SndIDiiii(void* arg, s32 id, s32 a, s32 b, s32 c, s32 d);
-extern void* g_sndSystem;
-extern f32 lbl_15_rodata_210;
-extern f32 lbl_15_rodata_4;
-
-void initStepCoinInc__15muWifiWatchTaskFv(WatchMenu* self) {
-    u16 v;
-    u16* p;
-    int i;
-    s32 val;
-
-    if (self->unkD58) {
-        val = self->unkD48 + self->unk50C;
-        self->unkD4C = val;
-        if (val > 0x270F) {
-            self->unkD4C = 0x270F;
+void muWifiWatchTask::initStepCoinInc(muWifiWatchTask* task) {
+    if (task->m_unkD58) {
+        task->unkD4C = task->unkD48 + task->unk50C;
+        if (task->unkD4C > 9999) {
+            task->unkD4C = 9999;
         }
-
-        p = (u16*)self;
-        for (i = 0; i < self->count7B0; i++) {
-            v = p[0x374];
-            if (self->count94C < 0xC8) {
-                self->buf7B2[self->writeIdx944] = v;
-                self->writeIdx944 = self->writeIdx944 + 1;
-                if (self->writeIdx944 >= 0xC8) {
-                    self->writeIdx944 = 0;
-                }
-                self->count94C = self->count94C + 1;
-            }
-            p += 1;
+        for (int i = 0; i < task->unk6E8.unkC8; i++) {
+            unkInline10(task, task->unk6E8.unk0[i]);
         }
-
-        val = self->unkD48;
-        if (val > 0x64) {
-            val = 0x64;
+        int coins = task->unkD48;
+        if (coins > 100) {
+            coins = 100;
         }
-        if (val > 0 && (u32)(self->unkD6C + 0x10000) == 0xFFFF) {
-            self->unkD6C = playSE__9sndSystemF5SndIDiiii(g_sndSystem, 0x1EF8, -1, 0, 0, -1);
+        if (coins > 0 && task->unkD6C == -1U) {
+            task->unkD6C = g_sndSystem->playSE(static_cast<SndID>(0x1EF8), -1, 0, 0, -1);
         }
-        self->unkD44 = val;
+        task->unkD44 = coins;
     } else {
-        s32 r4;
-        if (self->unk514 == 0) {
-            r4 = 0;
-        } else {
-            r4 = self->unk520;
+        task->unkD4C = task->unk50C - (task->unk514 == 0 ? 0 : task->unk520);
+        if (task->unkD4C < 0) {
+            task->unkD4C = 0;
         }
-        val = self->unk50C - r4;
-        self->unkD4C = val;
-        if (val < 0) {
-            self->unkD4C = 0;
-        }
-        if ((u32)(self->unkD70 + 0x10000) == 0xFFFF) {
-            self->unkD70 = playSE__9sndSystemF5SndIDiiii(g_sndSystem, 0x1EFA, -1, 0, 0, -1);
+        if (task->unkD70 == -1U) {
+            task->unkD70 = g_sndSystem->playSE(static_cast<SndID>(0x1EFA), -1, 0, 0, -1);
         }
     }
-
-    s32 diff = self->unkD4C - self->unk50C;
-    s32 s = diff >> 31;
-    diff = (s ^ diff) - s;
-    if (diff > 0x78) {
-        self->unkD50 = (f32)diff / lbl_15_rodata_210;
+    int diff = task->unkD4C - task->unk50C;
+    int sign = diff >> 31;
+    diff = (sign ^ diff) - sign;
+    if (diff > 120) {
+        task->unkD50 = (float)diff / 120.0f;
     } else {
-        self->unkD50 = lbl_15_rodata_4;
+        task->unkD50 = 1.0f;
     }
 }
 
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_49C4 {
-struct Obj {
-    char pad0[0x504];
-    int result;
-    char pad508[4];
-    int value;
-    char pad510[0xd4c-0x510];
-    int target;
-    float step;
-    char padD54[0x18];
-    unsigned int sound1;
-    unsigned int sound2;
-};
-extern "C" void fn_15_1424(Obj*, int);
-extern "C" void stopSE__9sndSystemFll(void*, unsigned int, int);
-extern void* g_sndSystem;
-extern "C" int mainStepCoinInc__15muWifiWatchTaskFv(Obj* self) {
-    int value = self->value;
-    int target = self->target;
+int muWifiWatchTask::mainStepCoinInc(muWifiWatchTask* task) {
+    int value = task->unk50C;
+    int target = task->unkD4C;
     if (target != value) {
         if (target > value) {
-            int next = (int)((float)value + self->step);
-            self->value = next;
-            if (next > target) self->value = target;
+            int next = (int)((float)value + task->unkD50);
+            task->unk50C = next;
+            if (next > target) task->unk50C = target;
         } else {
-            int next = (int)((float)value - self->step);
-            self->value = next;
-            if (next < target) self->value = target;
+            int next = (int)((float)value - task->unkD50);
+            task->unk50C = next;
+            if (next < target) task->unk50C = target;
         }
-        fn_15_1424(self, self->value);
-        return self->result;
+        task->fn_15_1424(task->unk50C);
+        return task->m_stepResult;
     }
-    if (self->sound1 != 0xffffffff) {
-        stopSE__9sndSystemFll(g_sndSystem, self->sound1, 0);
-        self->sound1 = 0xffffffff;
+    if (task->unkD6C != -1U) {
+        g_sndSystem->stopSE(task->unkD6C, 0);
+        task->unkD6C = -1;
     }
-    if (self->sound2 != 0xffffffff) {
-        stopSE__9sndSystemFll(g_sndSystem, self->sound2, 0);
-        self->sound2 = 0xffffffff;
+    if (task->unkD70 != -1U) {
+        g_sndSystem->stopSE(task->unkD70, 0);
+        task->unkD70 = -1;
     }
     return 8;
 }
+
+void muWifiWatchTask::initStepNextBattle(muWifiWatchTask* task) {
+    task->m_unkD54 = 0x3C;
+    task->m_battle = task->m_nextBattle;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_4C7C {
+int muWifiWatchTask::mainStepNextBattle(muWifiWatchTask* task) {
+    nw4r::g3d::ScnMdlExpand* coin;
+    nw4r::g3d::ScnMdlExpand* group;
+    int ret;
+    if (--task->m_unkD54 < 0) {
+        unkInline4(task, 0);
+        switch (task->m_unk4EC) {
+        case 0:
+            break;
+        case 1:
+        case 2:
+        case 3:
+        case 5:
+            ret = 0;
+            break;
+        case 4:
+            ret = 9;
+            break;
+        }
+        for (int i = 0; i < 4; i++) {
+            unkInline6(task, i, false);
+        }
+        group = task->m_group190[1];
+        coin = task->m_group190[2];
+        group->Remove(task->m_obj4C[11]->m_sceneModel);
+        group->Remove(coin);
+    } else {
+        if (task->m_unkD54 == 4) {
+            g_sndSystem->playSE(static_cast<SndID>(0x1EFD), -1, 0, 0, -1);
+        }
+        ret = task->m_stepResult;
+    }
+    return ret;
+}
 
-extern "C" gfTask* fn_800BEEB8(int, void*, int, int, int, int, int, int, int, int, int, int);
-extern "C" int getErrorMsgID__19muWifiInterfaceTaskFi(int);
-extern "C" int haveErrorCode__19muWifiInterfaceTaskFi(int);
-extern "C" void dispSubMsg__15muNoticeWndTaskFPCc(gfTask*, const char*);
-extern "C" char lbl_15_data_2AC[];
-
-extern "C" void initStepNetError__15muWifiWatchTaskFv(char* self) {
+void muWifiWatchTask::initStepNetError(muWifiWatchTask* task) {
     unsigned long size;
     char* data;
-    int a, b;
-    
-    if (*(int*)(self + 0x4F0) == 0) {
-        a = 4;
-        b = 1;
-        data = (char*)*(void**)(*(char**)(self + 0x24C) + 4);
+    int msgId;
+    bool hasCode;
+
+    if (task->m_unk4F0 == 0) {
+        msgId = 4;
+        hasCode = true;
+        data = (char*)task->unk24C->getBinary();
     } else {
-        data = (char*)(*(void**)(self + 0x544));
-        a = getErrorMsgID__19muWifiInterfaceTaskFi(*(int*)(self + 0x4F0));
-        b = haveErrorCode__19muWifiInterfaceTaskFi(*(int*)(self + 0x4F0));
+        data = (char*)task->unk544;
+        msgId = muWifiInterfaceTask::getErrorMsgID(task->m_unk4F0);
+        hasCode = muWifiInterfaceTask::haveErrorCode(task->m_unk4F0);
     }
-    
-    *(gfTask**)(self + 0x540) = fn_800BEEB8(0, (void*)data, a, *(int*)(self + 0x53C), *(int*)(self + 0x1A0), 0x1a, 0x1e, 0x2a, 0x2b, 0, 0, 0xf0);
-    
-    if (b != 0) {
-        char buf[0x80];
-        Message::getPrintIndexData(*(void**)(self + 0x544), 0x13, &data, &size);
-        memcpy(buf, data, size);
-        size += sprintf(buf + size, lbl_15_data_2AC, *(int*)(self + 0x4F4));
-        dispSubMsg__15muNoticeWndTaskFPCc(*(gfTask**)(self + 0x540), buf);
+
+    task->m_subTask = fn_800BEEB8(0, data, msgId, task->unk53C, task->m_group1A0, 0x1A, 0x1E, Heaps::MenuInstance,
+                                  Heaps::MenuResource, 0, 0, 0xF0);
+
+    if (hasCode) {
+        char text[0x80];
+        Message::getPrintIndexData(task->unk544, 0x13, &data, &size);
+        memcpy(text, data, size);
+        size += sprintf(text + size, "%05d", task->unk4F4);
+        task->m_subTask->dispSubMsg(text);
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_4E80 {
-extern "C" int isReady__14gfFileIOHandleCFv(const void*);
-
-extern "C" int mainStepPost__15muWifiWatchTaskFv(char* self) {
-    int i = 0;
-    int st;
-    int ready;
-    char* p = self + 0x254;
-
-    for (; i < 0x28; i++) {
-        if (*(int*)(p + 4) != 0) {
-            st = 2;
-        } else if (!((((unsigned char)p[0]) >> 7) & 1)) {
-            st = 0;
+int muWifiWatchTask::mainStepNetError(muWifiWatchTask* task) {
+    if (task->m_subTask->m_step == 3) {
+        task->m_subTask->exit();
+        task->m_subTask = NULL;
+        if (task->m_unk4F0 != 0) {
+            task->m_nextStep = 3;
         } else {
-            int r = isReady__14gfFileIOHandleCFv(p + 8);
-            st = 1;
-            if (r != 0) {
-                st = 2;
+            task->m_nextStep = 4;
+        }
+        return 0xB;
+    }
+    return task->m_stepResult;
+}
+
+void muWifiWatchTask::initStepDownloadCancel(muWifiWatchTask* task) {
+    if (!task->m_downloaded) {
+        task->m_watching->cancel();
+    }
+    task->m_unk4EC = 6;
+}
+
+int muWifiWatchTask::mainStepDownloadCancel(muWifiWatchTask* task) {
+    if (task->m_unk4EC != 6) {
+        task->m_nextStep = 2;
+        return 0xB;
+    }
+    return task->m_stepResult;
+}
+
+void muWifiWatchTask::initStepPost(muWifiWatchTask* task) { }
+
+int muWifiWatchTask::mainStepPost(muWifiWatchTask* task) {
+    int i = 0;
+    int state;
+    int ready;
+    CharTex* tex = task->unk254;
+
+    for (; i < 40; i++) {
+        if (tex->unk4.ptr() != NULL) {
+            state = 2;
+        } else if (!tex->unk0) {
+            state = 0;
+        } else {
+            bool loaded = tex->m_file.isReady();
+            state = 1;
+            if (loaded) {
+                state = 2;
             }
         }
 
-        if (st == 1) {
+        if (state == 1) {
             ready = 0;
             goto done;
         }
-        p += 0xc;
+        tex++;
     }
     ready = 1;
 
 done:
     if (ready != 0) {
-        return 0xc;
+        return 0xC;
     }
-    return *(int*)(self + 0x504);
+    return task->m_stepResult;
 }
-}
-

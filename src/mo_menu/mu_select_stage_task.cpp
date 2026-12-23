@@ -266,9 +266,9 @@ void dispMelee__17muSelectStageTaskFv(Menu* self) {
 namespace jj_1018 {
 extern "C" {
 void* getMEMAllocator__13gfHeapManagerFQ25Heaps8HeapType(u32);
-void* Construct__Q34nw4r3g3d6ScnMdlFPviiPv(void*, s32, s32, void*);
+void* Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(void*, s32, s32, void*);
 void changeNodeAnimN__8MuObjectFPCc(void*, const char*);
-void Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(void*, void*, const char*);
+void PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(void*, void*, const char*);
 void createObjResFile__17muSelectStageTaskFv(u8* self, const char* name, s32 count, s32 a, s32 b, s32 c);
 void getPos__8MuObjectFP5Vec3fPCc(void* obj, float* out, const char* name);
 extern char lbl_11_rodata_0[];
@@ -285,7 +285,7 @@ extern "C" void createObj__17muSelectStageTaskFv(u8* self, s32 a2, s32 flag, s32
 
     createObjResFile__17muSelectStageTaskFv(self, (const char*)(rodata + 0xc8), 8, a2, 0, a6);
     heap = getMEMAllocator__13gfHeapManagerFQ25Heaps8HeapType(0x2a);
-    mdl = Construct__Q34nw4r3g3d6ScnMdlFPviiPv(heap, 0, 0x51, *(void**)(*(u8**)(self + 0x84) + 0x10));
+    mdl = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 0x51, *(void**)(*(u8**)(self + 0x84) + 0x10));
     name = (const char*)(data + 0x250);
     *(void**)(self + 0x214) = mdl;
     if (*(s32*)(self + 0x40) == 2) {
@@ -295,11 +295,11 @@ extern "C" void createObj__17muSelectStageTaskFv(u8* self, s32 a2, s32 flag, s32
     if (flag != 0) {
         createObjResFile__17muSelectStageTaskFv(self, (const char*)(rodata + 0x20), 0x15, flag, a4, a6);
         createObjResFile__17muSelectStageTaskFv(self, (const char*)(rodata + 0x108), 1, a5, 0, a6);
-        *(void**)(self + 0x220) = Construct__Q34nw4r3g3d6ScnMdlFPviiPv(heap, 0, 1, *(void**)(*(u8**)(self + 0x58) + 0x10));
-        *(void**)(self + 0x218) = Construct__Q34nw4r3g3d6ScnMdlFPviiPv(heap, 0, 0xa, *(void**)(*(u8**)(self + 0x88) + 0x10));
-        mdl = Construct__Q34nw4r3g3d6ScnMdlFPviiPv(heap, 0, 1, *(void**)(*(u8**)(self + 0x1ec) + 0x10));
+        *(void**)(self + 0x220) = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 1, *(void**)(*(u8**)(self + 0x58) + 0x10));
+        *(void**)(self + 0x218) = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 0xa, *(void**)(*(u8**)(self + 0x88) + 0x10));
+        mdl = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 1, *(void**)(*(u8**)(self + 0x1ec) + 0x10));
         *(void**)(self + 0x21c) = mdl;
-        Pushback__Q34nw4r3g3d6ScnMdlFPvPvPc(mdl, *(void**)(*(u8**)(self + 0x1f0) + 0x10), (const char*)(data + 0x280));
+        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(mdl, *(void**)(*(u8**)(self + 0x1f0) + 0x10), (const char*)(data + 0x280));
         getPos__8MuObjectFP5Vec3fPCc(*(void**)(self + 0x88), pos, (const char*)(data + 0x280));
         *(float*)(self + 0x6050) = pos[1];
     }

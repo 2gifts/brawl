@@ -23,6 +23,7 @@ struct ftAreaGimmickTermParam2 {
     u8 m_c;
     u8 m_d;
     s8 m_e;
+    float m_10;
 };
 
 class ftAreaGimmickTerm : public soNullable {
