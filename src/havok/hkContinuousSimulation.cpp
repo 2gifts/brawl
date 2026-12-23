@@ -622,10 +622,12 @@ void hkContinuousSimulation::removeToiEventsOfEntity(hkEntity* entity) {
 #pragma push
 #pragma auto_inline off
 void hkContinuousSimulation::removeToiEventsOfEntities(hkEntity** entities, int numEntities) {
+    // MATCH-ONLY: a separate count keeps the insertion loop index in r31.
+    const int count = numEntities;
     if (m_toiEvents.getSize() != 0) {
         hkPointerMapBase<hkUlong> entitySet;
-        entitySet.reserve(numEntities);
-        for (int i = 0; i < numEntities; i++) {
+        entitySet.reserve(count);
+        for (int i = 0; i < count; i++) {
             entitySet.insert((hkUlong)entities[i], 0);
         }
         for (int i = 0; i < m_toiEvents.getSize(); i++) {

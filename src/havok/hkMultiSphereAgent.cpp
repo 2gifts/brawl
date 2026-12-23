@@ -288,15 +288,14 @@ void hkMultiSphereAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkC
 }
 
 void hkMultiSphereAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* target, void* d) {
-    const hkVector4* spheres; // TODO: clean up (declared first for the register order)
     HK_TIMER_BEGIN("MultiSphere");
     const hkCdBody* bodyA = &a;
-    const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
     hkMotionState motion;
     hkMotionState* childMotion = &motion;
+    const hkMultiSphereShape* shape = (const hkMultiSphereShape*)bodyA->m_shape;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA->m_motion);
     hkSphereShape sphere(0.0f);
-    spheres = shape->m_spheres;
+    const hkVector4* spheres = shape->m_spheres;
     hkCdBody childBody(bodyA);
     childBody.m_motion = (hkMotion*)childMotion;
     hkMultiSphereAgentEntry* entry = m_entries.begin();
