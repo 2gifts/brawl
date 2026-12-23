@@ -1,20 +1,206 @@
+#define MT_VEC3F_LENGTH_SQ_PLAIN
 #define MT_VEC3F_SUB_FRESH_REGS
-#define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
-#define MT_VEC3F_ADD_OPERAND_ORDER_REGS
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
+#define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 // Stage collision primitives (the "cl" library): newCollision, clCapsule, clSphere and the clManager pools.
 // Unit boundary (sora_melee): .text 0x70-0x3860 (after global_destructor_chain, before StageObject).
 
 #include <cl/cl_collision.h>
 #include <sr/sr_common.h>
 #include <math.h>
+#include <mt/mt_common.h>
 
 void getScalingFactor(Matrix* matrix, Vec3f* scale); // main binary, name unknown
 
 extern char g_clTargetNull[]; // bss: the shared null target array every primitive starts with
 
+// BYTES: both dispatchers call the out-of-line capsule/sphere test.
+#pragma push
+#pragma auto_inline off
+bool clUtil::chkCapsuleSphere(clCapsule* capsule, clSphere* sphere) {
+    Vec3f scale = capsule->m_scale;
+    if (static_cast<float>(fabs(scale.m_x - scale.m_y)) < 0.001f && static_cast<float>(fabs(scale.m_x - scale.m_z)) < 0.001f) {
+        return chkCapsuleSphereSameScale(capsule->m_radius * scale.m_x, capsule, sphere);
+    }
+    return chkCapsuleSphereScale(capsule, &scale, sphere);
+}
+
+#pragma pop
+
+// TODO: clean up, give variables real names
+namespace jj_E98 {
+extern "C" {
+float fn_27_E98(const float* a, const float* b)
+{
+    return a[2] * b[2] + (a[0] * b[0] + a[1] * b[1]);
+}
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_EC8 {
+extern float lbl_27_rodata_14;
+extern float lbl_27_rodata_18;
+
+extern "C" float fn_27_EC8(float x)
+{
+    if (x > lbl_27_rodata_18) {
+        return lbl_27_rodata_18;
+    }
+    if (x < lbl_27_rodata_14) {
+        return lbl_27_rodata_14;
+    }
+    return x;
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_1050 {
+extern "C" float fn_27_1050(float f)
+{
+    return f * f;
+}
+}
+
+
+extern "C" float fn_27_FB8(const Vec3f* start, const Vec3f* end, const Vec3f* point);
+
+inline Vec3f operator*(float scale, const Vec3f& v) {
+    Vec3f result;
+    Vec3fScale(&result, &v, scale);
+    return result;
+}
+
+// BYTES: the swept sphere test calls the out-of-line vector operations.
+#pragma push
+#pragma dont_inline on
+bool clUtil::chkCapsuleSphereSameScale(float radius, clCapsule* capsule, clSphere* sphere) {
+    float sum = radius + sphere->m_radius;
+    if (!chkRough(sum, &capsule->m_pos1.m_x, &capsule->m_pos.m_x, &sphere->m_pos1.m_x, &sphere->m_pos.m_x)) {
+        return false;
+    }
+
+    Vec3f offset = capsule->m_pos1 - sphere->m_pos1;
+    Vec3f axis = capsule->m_pos - capsule->m_pos1;
+    Vec3f motion = sphere->m_pos - sphere->m_pos1;
+    float offsetSq = offset.lengthSq();
+    float sumSq = jj_1050::fn_27_1050(sum);
+    float axisSq = axis.lengthSq();
+
+    // Check the distance to the segment at the start of the frame.
+    Vec3f delta;
+    Vec3f closest;
+    if (axisSq < 0.00001f) {
+        delta = capsule->m_pos1 - sphere->m_pos1;
+        closest = capsule->m_pos1;
+    } else {
+        float t = jj_EC8::fn_27_EC8(-jj_E98::fn_27_E98(&axis.m_x, &offset.m_x) / axisSq);
+        closest = capsule->m_pos1 + t * axis;
+        delta = closest - sphere->m_pos1;
+    }
+    float distanceSq = delta.lengthSq();
+    if (distanceSq < sumSq) {
+        float speed = motion.length();
+        float distance = mtSqrtf(distanceSq);
+        if (speed < 0.00001f) {
+            if (distance < 0.00001f) {
+                capsule->m_hitPos = sphere->m_pos1;
+            } else if (sphere->m_radius <= radius) {
+                capsule->m_hitPos = sphere->m_pos1 + (sphere->m_radius / distance) * delta;
+            } else {
+                capsule->m_hitPos = closest + (-radius / distance) * delta;
+            }
+        } else if (distance + sphere->m_radius <= radius) {
+            capsule->m_hitPos = sphere->m_pos1 + (sphere->m_radius / speed) * motion;
+        } else if (distance + radius <= sphere->m_radius) {
+            capsule->m_hitPos = closest + (-radius / speed) * motion;
+        } else {
+            capsule->m_hitPos = sphere->m_pos1 + 0.5f * delta;
+        }
+        sphere->m_hitPos = capsule->m_hitPos;
+        sphere->m_distance = capsule->m_distance = (sphere->m_radius + radius) - distance;
+        return true;
+    }
+
+    float speedSq = motion.lengthSq();
+    if (speedSq < 0.00001f) {
+        return false;
+    }
+    Vec3f point;
+    if (axisSq < 0.00001f) {
+        point = capsule->m_pos1;
+    } else {
+        float dot = jj_E98::fn_27_E98(&axis.m_x, &motion.m_x);
+        float det = axisSq * speedSq - jj_1050::fn_27_1050(dot);
+        if (det < 0.00001f) {
+            float projection = fn_27_FB8(&capsule->m_pos1, &capsule->m_pos, &sphere->m_pos1);
+            float t;
+            if (0.0f <= projection && projection <= 1.0f) {
+                t = projection;
+            } else {
+                float u = fn_27_FB8(&sphere->m_pos1, &sphere->m_pos, &capsule->m_pos1);
+                if (0.0f <= u && u <= 1.0f) {
+                    t = 0.0f;
+                } else if (projection < 0.0f) {
+                    t = 0.0f;
+                } else {
+                    t = 1.0f;
+                }
+            }
+            point = capsule->m_pos1 + t * axis;
+            offset = point - sphere->m_pos1;
+            offsetSq = offset.lengthSq();
+        } else {
+            float projection = dot * jj_E98::fn_27_E98(&offset.m_x, &motion.m_x);
+            float alongAxis = speedSq * -jj_E98::fn_27_E98(&offset.m_x, &axis.m_x);
+            alongAxis += projection;
+            float t = alongAxis / det;
+            if (t <= 0.0f) {
+                point = capsule->m_pos1;
+            } else {
+                if (t >= 1.0f) {
+                    point = capsule->m_pos;
+                } else {
+                    point = capsule->m_pos1 + t * axis;
+                }
+                offset = point - sphere->m_pos1;
+                offsetSq = offset.lengthSq();
+            }
+        }
+    }
+
+    // First intersection of the sphere's path with the expanded capsule.
+    float b = -jj_E98::fn_27_E98(&offset.m_x, &motion.m_x);
+    float discriminant = jj_1050::fn_27_1050(b) - speedSq * (offsetSq - sumSq);
+    if (discriminant < 0.0f) {
+        return false;
+    }
+    float time = (-b - mtSqrtf(discriminant)) / speedSq;
+    if (time < 0.0f || time > 1.0f) {
+        return false;
+    }
+    Vec3f center = sphere->m_pos1 + time * motion;
+    Vec3f separation = center - point;
+    capsule->m_hitPos = point + (radius / sum) * separation;
+    sphere->m_hitPos = capsule->m_hitPos;
+
+    time = fn_27_FB8(&sphere->m_pos1, &sphere->m_pos, &point);
+    if (time < 0.0f) {
+        time = 0.0f;
+    } else if (time > 1.0f) {
+        time = 1.0f;
+    }
+    center = sphere->m_pos1 + time * motion;
+    separation = center - point;
+    sphere->m_distance = capsule->m_distance = (sphere->m_radius + radius) - separation.length();
+    return true;
+}
+#pragma pop
+
 newCollision::newCollision() {
-    m_targets = reinterpret_cast<soArray<clTarget>*>(g_clTargetNull);
+    m_targets = static_cast<soArray<clTarget>*>(static_cast<void*>(g_clTargetNull));
     m_isActive = false;
     m_isInfinite = false;
 }
@@ -207,12 +393,14 @@ bool clCapsule::check(newCollision* other, int useTargetMask) {
             float scale = m_scale.m_x;
             float dy = scale - m_scale.m_y;
             float dz = scale - m_scale.m_z;
-            if (static_cast<float>(fabs(dy)) >= 0.001f || static_cast<float>(fabs(dz)) >= 0.001f) {
+            float absY = static_cast<float>(fabs(dy));
+            if (absY >= 0.001f || static_cast<float>(fabs(dz)) >= 0.001f) {
                 return chkCapsuleScale(&m_scale, otherCapsule, &otherScale);
             }
             float oy = otherScale.m_x - otherScale.m_y;
             float oz = otherScale.m_x - otherScale.m_z;
-            if (static_cast<float>(fabs(oy)) >= 0.001f || static_cast<float>(fabs(oz)) >= 0.001f) {
+            float otherAbsY = static_cast<float>(fabs(oy));
+            if (otherAbsY >= 0.001f || static_cast<float>(fabs(oz)) >= 0.001f) {
                 return otherCapsule->chkCapsuleScale(&otherScale, this, &m_scale);
             }
             return chkCapsuleSameScale(m_radius * scale, otherCapsule);
@@ -391,14 +579,6 @@ bool clUtil::chkRough(float radius, float* a, float* b, float* c, float* d) {
     return true;
 }
 
-bool clUtil::chkCapsuleSphere(clCapsule* capsule, clSphere* sphere) {
-    Vec3f scale = capsule->m_scale;
-    if (static_cast<float>(fabs(scale.m_x - scale.m_y)) < 0.001f && static_cast<float>(fabs(scale.m_x - scale.m_z)) < 0.001f) {
-        return chkCapsuleSphereSameScale(capsule->m_radius * scale.m_x, capsule, sphere);
-    }
-    return chkCapsuleSphereScale(capsule, &scale, sphere);
-}
-
 bool clUtil::chkRough1(float* a, float* b, float* c, float* d, float* radius) {
     if (a[0] > b[0]) {
         if (a[0] + radius[0] < c[0] && a[0] + radius[0] < d[0]) {
@@ -528,67 +708,6 @@ void* __dt__26soArrayVectorCalcInterfaceFv(void* p, int n) {
 namespace jj_E54 {
 extern "C" void fn_27_E54(void) {}
 }
-
-// TODO: clean up, give variables real names
-namespace jj_E58 {
-struct Vec3f {
-    float x;
-    float y;
-    float z;
-};
-
-extern "C" float lengthSq__5Vec3fCFv(Vec3f* v) {
-    return v->x * v->x + v->y * v->y + v->z * v->z;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_E7C {
-struct Vec3 {
-    float x, y, z;
-};
-
-extern "C" void __as__5Vec3fFRC5Vec3f(Vec3* destination, const Vec3* source)
-{
-    *destination = *source;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_E98 {
-extern "C" {
-float fn_27_E98(const float* a, const float* b)
-{
-    return a[2] * b[2] + (a[0] * b[0] + a[1] * b[1]);
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_EC8 {
-extern float lbl_27_rodata_14;
-extern float lbl_27_rodata_18;
-
-extern "C" float fn_27_EC8(float x)
-{
-    if (x > lbl_27_rodata_18) {
-        return lbl_27_rodata_18;
-    }
-    if (x < lbl_27_rodata_14) {
-        return lbl_27_rodata_14;
-    }
-    return x;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1050 {
-extern "C" float fn_27_1050(float f)
-{
-    return f * f;
-}
-}
-
 
 // The dot product of fn_27_E98, inlined.
 static inline float clDot(const float* a, const float* b) {

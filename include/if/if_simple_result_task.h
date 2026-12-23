@@ -17,9 +17,16 @@ public:
     u32 unk44;
     u32 unk48;
     MuObject** unk4C;
-    struct {
+    struct unk50 {
         u8 unk0;
-        u8 unk1[0x33];
+        Vec3f unk4;
+        Vec3f unk10;
+        bool unk1C;
+        float unk20;
+        float unk24;
+        float unk28;
+        u32 unk2C;
+        u16 unk30;
     } unk50[64];
     u32 unkD50;
     Vec3f unkD54;
