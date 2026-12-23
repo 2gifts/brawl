@@ -29,6 +29,7 @@ unsigned char lbl_805A015C[0x4] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A0160[0x4] __attribute__((aligned(4))) = { 0 };
 ecEffectWork* lbl_805A0164 = 0;
 unsigned char lbl_805A0168[0x8] __attribute__((aligned(4))) = { 0 };
+extern const char lbl_8059DAD0[3];
 
 ecResource::ecResource() {
     unk0 = 0;
@@ -959,13 +960,14 @@ modelOwnerFound:
     } else {
         model = modelOwner->unk44;
     }
-    if (child && parent && model) {
-        child->set_parent(model, nodeName, flag);
-        parent->set_mdl_calc_mtx(NULL, NULL);
-        child->unk80 = parent->unk80;
-        if (child->unk80 < 0xFF) {
-            child->unk80++;
-        }
+    if (!child || !parent || !model) {
+        return;
+    }
+    child->set_parent(model, nodeName, flag);
+    parent->set_mdl_calc_mtx(NULL, NULL);
+    child->unk80 = parent->unk80;
+    if (child->unk80 < 0xFF) {
+        child->unk80++;
     }
 }
 
@@ -1209,12 +1211,13 @@ extern "C" void fn_8005F338(ecMgr* self) {
             do {
                 depth = jj_8005F56C::fn_8005F56C((jj_8005F56C::Manager*)self, depth, &low, &high, frameDelta);
             } while (depth);
-            self->unk70 = low >= self->unk64 ? 0 : low;
+            // MATCH-ONLY: original selects low or 0 with a branchless unsigned compare.
+            self->unk70 = low & -(low < self->unk64);
             self->unk74 = high;
         } else {
             do {
-                u32 index = self->unk70;
                 u8 nextDepth = 0;
+                u32 index = self->unk70;
                 ecEffectWork* work = &self->unk60[index];
                 for (; index <= self->unk74; index++, work++) {
                     if (work->unk7C) {
@@ -1242,13 +1245,15 @@ extern "C" void fn_8005F338(ecMgr* self) {
                 texObj = *gfCopyEFBMgr::getInstance()->getCopyEFBTex(1);
             }
             if (valid) {
-                nw4r::ef::ResTexture tex = nw4r::ef::Resource::GetInstance()->FindTexture("FB", NULL);
+                nw4r::ef::ResTexture tex = nw4r::ef::Resource::GetInstance()->FindTexture(lbl_8059DAD0, NULL);
                 if (tex.ptr()) {
-                    tex.ptr()->format = GXGetTexObjFmt(&texObj);
-                    tex.ptr()->width = GXGetTexObjWidth(&texObj);
-                    tex.ptr()->height = GXGetTexObjHeight(&texObj);
-                    tex.ptr()->texture = GXGetTexObjData(&texObj);
+                    tex.mData->format = GXGetTexObjFmt(&texObj);
+                    tex.mData->width = GXGetTexObjWidth(&texObj);
+                    tex.mData->height = GXGetTexObjHeight(&texObj);
+                    void* texData = GXGetTexObjData(&texObj);
+                    nw4r::ef::TextureData* data = tex.mData;
                     lbl_805A0168[0] = 1;
+                    data->texture = texData;
                 }
             }
         }
