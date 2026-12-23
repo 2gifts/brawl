@@ -22,14 +22,9 @@ static inline hkReal getInterpolationValue(const hkSweptTransform& st, hkReal t)
     return (t - getBaseTime(st)) * getInvDeltaTime(st);
 }
 
-static inline hkReal getInterpolationValueHiAccuracy(const hkSweptTransform& st, hkReal t, hkReal addOn) {
-    hkReal dt = t - getBaseTime(st);
-    dt += addOn;
-    return dt * getInvDeltaTime(st);
-}
-
 // out = (1 - t) * a + t * b
-static inline void setInterpolate4(hkVector4& out, const hkVector4& a, const hkVector4& b, hkReal t) {
+static inline void setInterpolate4(hkVector4& out, const hkVector4& a, const hkVector4& b, hkReal weight) {
+    hkReal t = weight;  // the copy gives both weights the target's registers
     hkReal s = 1.0f - t;
     out.x = s * a.x + t * b.x;
     out.y = s * a.y + t * b.y;
@@ -66,31 +61,10 @@ static inline void lerp2Quat(const hkSweptTransform& st, hkReal t, hkQuaternion&
     hkVector4 rot1 = st.m_rotation1.m_vec;
     {
         out.m_vec.setAdd4(rot0, rot1);
-        hkReal len2 = out.m_vec.lengthSquared4();
-        hkReal r = 0.75f - 0.125f * len2;
-        r = r * (1.5f - 0.5f * len2 * r * r);
-        out.m_vec.mul4(r);
-    }
-
-    if (t < 0.5f) {
-        hkReal t2 = 2.0f * t;
-        setInterpolate4(out.m_vec, rot0, out.m_vec, t2);
-    } else {
-        setInterpolate4(out.m_vec, out.m_vec, rot1, 2.0f * t - 1.0f);
-    }
-    hkReal len2 = out.m_vec.lengthSquared4();
-    out.m_vec.mul4(sqrtInverse(len2));
-}
-
-// TODO: clean up: same as lerp2Quat with the 2t product folded into the interpolation weight; backStepMotionState
-// matches better this way (the target saves one more FPR there), the other callers better with the t2 local.
-static inline void lerp2QuatBackStep(const hkSweptTransform& st, hkReal t, hkQuaternion& out) {
-    hkVector4 rot0 = st.m_rotation0.m_vec;
-    hkVector4 rot1 = st.m_rotation1.m_vec;
-    {
-        out.m_vec.setAdd4(rot0, rot1);
-        hkReal len2 = out.m_vec.lengthSquared4();
-        hkReal r = 0.75f - 0.125f * len2;
+        hkReal r;
+        hkReal len2 = out.m_vec.x * out.m_vec.x + out.m_vec.y * out.m_vec.y + out.m_vec.z * out.m_vec.z +
+                       out.m_vec.w * out.m_vec.w;
+        r = 0.75f - 0.125f * len2;
         r = r * (1.5f - 0.5f * len2 * r * r);
         out.m_vec.mul4(r);
     }
@@ -102,6 +76,39 @@ static inline void lerp2QuatBackStep(const hkSweptTransform& st, hkReal t, hkQua
     }
     hkReal len2 = out.m_vec.lengthSquared4();
     out.m_vec.mul4(sqrtInverse(len2));
+}
+
+// TODO: clean up: the same blend for backStepMotionState and freezeMotionState. Only the declaration order of the
+// midpoint scale and the normalize differ (the estimate is kept in a double there).
+static inline void lerp2QuatBackStep(const hkSweptTransform& st, hkReal t, hkQuaternion& out) {
+    hkVector4 rot0 = st.m_rotation0.m_vec;
+    hkVector4 rot1 = st.m_rotation1.m_vec;
+    {
+        out.m_vec.setAdd4(rot0, rot1);
+        hkReal len2 = out.m_vec.x * out.m_vec.x + out.m_vec.y * out.m_vec.y + out.m_vec.z * out.m_vec.z +
+                       out.m_vec.w * out.m_vec.w;
+        hkReal r = 0.75f - 0.125f * len2;
+        r = r * (1.5f - 0.5f * len2 * r * r);
+        out.m_vec.mul4(r);
+    }
+
+    if (t < 0.5f) {
+        setInterpolate4(out.m_vec, rot0, out.m_vec, 2.0f * t);
+    } else {
+        setInterpolate4(out.m_vec, out.m_vec, rot1, 2.0f * t - 1.0f);
+    }
+    hkReal len2 = out.m_vec.lengthSquared4();
+    hkReal inv = 0.0f;
+    if (len2 != inv) {
+        if (len2 <= 0.0f) {
+            inv = hkInfinity();
+        } else {
+            double e = __frsqrte(len2);
+            hkReal est = (hkReal)e;
+            inv = (0.5f * est) * -(est * (len2 * est) - 3.0f);
+        }
+    }
+    out.m_vec.mul4(inv);
 }
 
 // pose at t: blended rotation, blended center of mass, then shove the origin back by the rotated local center
@@ -119,20 +126,26 @@ static inline void lerp2Transform(const hkSweptTransform& st, hkReal t, hkTransf
 
 // same idea as lerp2Transform but pins the rotation to the end of the step
 static inline void calcTransAtT1(const hkSweptTransform& st, hkTransform& out) {
-    out.m_rotation.set(st.m_rotation1);
+    const hkQuaternion& q = st.m_rotation1;
+    out.m_rotation.set(q);
 
     hkVector4 centerShift;
-    centerShift._setMul3(out.m_rotation, st.m_centerOfMassLocal);
+    centerShift._setRotatedDir(out.m_rotation, st.m_centerOfMassLocal);
     out.m_translation.setSub4(st.m_centerOfMass1, centerShift);
 }
 
 void hkSweptTransformUtil::lerp2(const hkSweptTransform& st, hkReal t, hkTransform& out) {
-    hkReal r = getInterpolationValue(st, t);
+    // (t - baseTime) * invDeltaTime; starting from the inverse gives the target's register
+    hkReal r = st.m_centerOfMass1.w;
+    t = t - getBaseTime(st);
+    r = t * r;
     lerp2Transform(st, r, out);
 }
 
 void hkSweptTransformUtil::lerp2Ha(const hkSweptTransform& st, hkReal t, hkReal tAddOn, hkTransform& out) {
-    hkReal r = getInterpolationValueHiAccuracy(st, t, tAddOn);
+    hkReal r = t - getBaseTime(st);
+    r += tAddOn;
+    r *= st.m_centerOfMass1.w;
     lerp2Transform(st, r, out);
 }
 
@@ -160,10 +173,18 @@ void hkSweptTransformUtil::freezeMotionState(hkReal time, hkMotionState& ms) {
     hkReal t = getInterpolationValue(st, time);
 
     hkQuaternion& rot1 = st.m_rotation1;
-    lerp2Quat(st, t, rot1);
+    lerp2QuatBackStep(st, t, rot1);
     st.m_rotation0 = st.m_rotation1;
 
-    setInterpolate4(st.m_centerOfMass1, st.m_centerOfMass0, st.m_centerOfMass1, t);
+    {
+        hkReal s = 1.0f - t;
+        const hkVector4& com0 = st.m_centerOfMass0;
+        hkVector4& com1 = st.m_centerOfMass1;
+        com1.x = s * com0.x + t * com1.x;
+        com1.y = s * com0.y + t * com1.y;
+        com1.z = s * com0.z + t * com1.z;
+        com1.w = s * com0.w + t * com1.w;
+    }
     st.m_centerOfMass0 = st.m_centerOfMass1;
 
     st.m_centerOfMass0.w = time;
