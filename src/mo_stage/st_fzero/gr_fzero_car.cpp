@@ -1,3 +1,7 @@
+#define SO_ARRAY_FIXED_PURE_IS_NULL // BYTES: the original soArrayFixed leaves isNull pure (its vtable slot is 0 in the array vtables)
+#define IP_NULL_INPUT_CONT_NO // the REL emits Input::getContNo inline (and with it the vtable of Input)
+#define GR_FZERO_CAR_FIRST // BYTES: grFzeroCar is defined before grFzeroNode (see gr_fzero.h)
+#define MT_VEC3F_SUB_FRESH_REGS // BYTES: the car callback's position delta colours the fresh-register subtract
 #define YK_STAGE_INLINE // inline members of the shared SO headers that the stage RELs emit themselves
 #define SO_COLLISION_GROUP_ALIGNED // the hit object embeds soArrayVector<soCollisionGroup, 1> with 4-byte aligned elements
 #define YK_STAGE_FULL // the hit objects of this REL also hold the observers of the stage object (their stubs are emitted with them)
@@ -5,12 +9,61 @@
 #define YK_CLTARGET_4_FIRST // the clTarget constructor writes the second member first in this REL
 #define SO_COLLISION_GROUP_MEMBERWISE // ... and copies the group member by member
 #define SO_COLLISION_GROUP_MEMBERWISE_PAIRS // BYTES: the original copies eight word pairs of the group as two-word aggregates
+#define GR_UNIT_CLASS_FIRST // BYTES: the stage class is defined before the so/yk classes (their weak vtables and RTTI come first in .data)
+#define SO_ARRAY_VECTOR_CTORS_FIRST // BYTES: weak order of the vector members (see so_array.h)
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: native declaration order of the array overriders
+#define SO_ARRAY_NULL_IN_CLASS // BYTES: the null array's members come out before the vectors' (see so_array.h)
+#define SO_COLLISION_ATTACK_BUILD_CONFIG_CTOR_OUT_OF_CLASS // BYTES: weak order of the attack-object arrays (see so_collision_attack_module_impl.h)
+#define SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS // BYTES: the event unit wrappers' RTTI come with the template instances (see so_event_presenter.h)
+#define SO_COLLISION_ATTACK_OBSERVER_ADD_LATE // BYTES: ... the attack observer's one last of all
+
+// BYTES: the original declares these two array templates first: the template sweep then emits the array base
+// destructors (referenced only by their vtables) with the other destructors, template by template.
+template <class T> class soArrayFixed;
+template <class T> class soArrayContractible;
+
+#include <types.h>
+#include <st_fzero/gr_fzero.h>
+#include <so/so_array.h>
+
+// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
+// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+class soCollisionGroup;
+class soCollisionAttackPart;
+class soCollisionAttackAbsolute;
+class clTarget;
+inline s32 instantiateGroupArray(soArray<soCollisionGroup>* array) { return array->size(); }
+inline s32 instantiatePartArray(soArray<soCollisionAttackPart>* array) { return array->size(); }
+inline s32 instantiateAbsoluteArray(soArrayNull<soCollisionAttackAbsolute>* array) { return static_cast<soArray<soCollisionAttackAbsolute>*>(array)->size(); }
+inline s32 instantiateTargetArray(soArray<clTarget>* array) { return array->size(); }
+
+// BYTES: the so classes in the original's definition order (their RTTI and vtables are placed in reverse order)
+#include <so/event/so_event_system.h>
+#include <so/anim/so_anim_cmd_event_presenter.h>
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/link/so_link_event_presenter.h>
+#include <so/stageobject.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+#include <so/so_module_accesser.h>
+#include <yk/yakumono.h>
+// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
+inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <st_fzero/gr_fzero.h>
 #include <st_fzero/gr_fzero_anim.h>
 #include <gr/gr_calc_world_callback.h>
 #include <yk/yk_no_hit_normal.h>
 #include <memory.h>
 #include <string.h>
+
+grFzeroCar* grFzeroCar::create(int mdlIndex, const char* nodeName, const char* taskName) {
+    grFzeroCar* ground = new (Heaps::StageInstance) grFzeroCar(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(nodeName);
+    }
+    return ground;
+}
 
 grFzeroCar::grFzeroCar(const char* taskName) : grFzero(taskName) {
     m_sceneWork = NULL;
@@ -30,15 +83,6 @@ grFzeroCar::grFzeroCar(const char* taskName) : grFzero(taskName) {
     callback->m_nodeCallbackDatas[0].m_flags |= 8;
     m_seHandle = -1;
     m_seHandleNear = -1;
-}
-
-grFzeroCar* grFzeroCar::create(int mdlIndex, const char* nodeName, const char* taskName) {
-    grFzeroCar* ground = new (Heaps::StageInstance) grFzeroCar(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(nodeName);
-    }
-    return ground;
 }
 
 grFzeroCar::~grFzeroCar() {
@@ -228,15 +272,12 @@ void grFzeroCar::updateCallBack(float deltaFrame) {
             }
             if (m_carData != NULL && m_carData->m_mtx != NULL) {
                 Matrix* mtx = m_carData->m_mtx;
-                bool same = false;
                 calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix = *mtx;
                 Matrix* node = &calcWorldCallBack->m_nodeCallbackDatas[0].m_matrix;
-                Vec3f pos(node->m[0][3], node->m[1][3], node->m[2][3]);
+                Vec3f pos = node->getTranslation();
                 Vec3f diff;
                 diff = pos - m_carData->m_pos;
-                if (fzeroIsNearZero(diff.m_x) && fzeroIsNearZero(diff.m_y) && fzeroIsNearZero(diff.m_z)) {
-                    same = true;
-                }
+                bool same = fzeroIsNearZero(diff);
                 if (same == true && deltaFrame != 0.0f) {
                     if (m_isVisible == true) {
                         setVisibility(0);
@@ -269,6 +310,10 @@ void grFzeroCar::setHit() {
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true> Config;
     ykNoHitNormal<Config>* yakumono = new (Heaps::StageInstance) ykNoHitNormal<Config>(&info);
     setYakumono(yakumono);
+    if (false) {
+        // BYTES: zero code; the absolute attack part destructor is first used here (weak copy order)
+        soCollisionAttackAbsolute absolute;
+    }
 }
 
 // The car hurts fighters it hits: a ball of 20 units around the car, enabled once.

@@ -1,5 +1,26 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit defines these classes before the so/yk classes (lean includes, opt-in;
+// the unit includes st_jungle.h after the yk headers)
+#include <StaticAssert.h>
+#include <so/area/so_area_data.h>
+#include <so/so_set.h>
+#include <yk/yk_data.h>
+#include <gr/gr_gimmick.h>
+#include <gr/gr_gimmick_ladder.h>
+#include <gr/gr_yakumono.h>
+#include <math.h>
+#include <mt/mt_matrix.h>
+#include <mt/mt_vector.h>
+#include <nw4r/math/math_arithmetic.h>
+#include <snd/snd_3d_generator.h>
+#include <so/so_set.h>
+#include <string.h>
+#include <types.h>
+#include <yk/yk_data.h>
+
+#include <st_jungle/gr_jungle_hit.h>
+#else
 #include <StaticAssert.h>
 #include <cm/cm_subject.h>
 #include <ec/ec_mgr.h>
@@ -28,6 +49,7 @@
 
 #include <st_jungle/gr_jungle_hit.h>
 #include <st_jungle/st_jungle.h>
+#endif
 
 // sora_melee / main functions that have no names yet.
 // gfCamera::getScreenPosition2WorldVector (main, unnamed): the vector from the camera through a place of the screen
