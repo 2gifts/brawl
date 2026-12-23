@@ -101,6 +101,9 @@ public:
         DamageModuleBuildConfig;
     typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
     typedef soSlopeModuleBuildConfig<-1, -1, soSlopeModuleImpl> SlopeModuleBuildConfig;
+#ifdef FT_POPO_KINETIC_TYPE_TAGS
+    typedef wnPopoIceShotModuleAccesserBuildConfig AreaModuleBuildConfig; // the three-byte null area builder below
+#endif
     typedef wnStatusModuleBuildConfig<3, soGeneralWorkBuildConfig<2, 2, 1>, 3, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 3, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0> AnimCmdModuleSubBuildConfig;
@@ -108,6 +111,20 @@ public:
     typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
 #endif
 };
+
+#ifdef FT_POPO_KINETIC_TYPE_TAGS
+// BYTES (opt-in, the fighter unit): the null area builder of the ice shot. The slope builder, two bytes of null builders later, starts one word after where
+// the shared two-byte null area builder would put it.
+// HYPOTHESIS: the area, territory and target search builders own one byte each. The shared header keeps its two bytes
+// because the Trainer unit includes it, and header edits there can trigger compiler error 10424.
+template <>
+class soAreaModuleBuilder<wnPopoIceShotModuleAccesserBuildConfig> {
+    u8 unk0[3];
+public:
+    soAreaModuleBuilder(soModuleAccesser*, u8, soEventObserverRegistrationDesc*) { }
+    void* getModule() { return lbl_27_bss_598; }
+};
+#endif
 
 #ifdef WN_ZELDA_LIGHTING_BOW_UNIT // the article unit: the sora_melee module builder layout (wn/zelda/wn_zelda_lighting_bow.h)
 template <>
@@ -145,7 +162,9 @@ class wnPopoIceShot : public wnWeaponBuilder<wnPopoIceShotModuleAccesserBuildCon
 public:
     const wnPopoIceShotParam* m_param;           // +0x235C
     wnPopoIceShotParamAccesser m_paramAccesser;  // +0x2360
-#ifndef WN_ZELDA_LIGHTING_BOW_UNIT // the article unit's module builder layout already reaches the original 0x23D0 extent
+// The article unit's module builder layout and the fighter's (with the three-byte null area builder) already reach the original
+// 0x23D0 extent.
+#if !defined(WN_ZELDA_LIGHTING_BOW_UNIT) && !defined(FT_POPO_KINETIC_TYPE_TAGS)
     u8 unk23CC[4]; // HYPOTHESIS: tail word whose owner is unknown; keeps the original 0x23D0 extent
 #endif
     wnPopoIceShot(s32 articleId, const wnArticleBuildInfo& info, const wnPopoIceShotData* data);
