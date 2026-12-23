@@ -45,7 +45,11 @@ public:
     Vec2f() { }
 #endif
     // The map names it Vec2f::set; the one unit that uses it (wnem_proc_common.cpp) calls the weak copy out of line.
-    void set(float x, float y) __attribute__((never_inline)) {
+    void set(float x, float y)
+#ifndef MT_VEC2F_SET_INLINE // Opt-in: mt_coll2d.cpp inlines it (its stack copies show the two arguments, last to first).
+        __attribute__((never_inline))
+#endif
+    {
         m_x = x;
         m_y = y;
     }
