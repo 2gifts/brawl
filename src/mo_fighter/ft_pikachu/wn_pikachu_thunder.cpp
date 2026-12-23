@@ -82,8 +82,9 @@ void wnPikachuThunder::activate(int founderTaskId, int resourceId, int team, con
     desc.unk3C = 0xFF;
     Weapon::activate(&desc);
     soModuleAccesser* accesser = m_moduleAccesser;
-    soGroundModule& ground = accesser->getGroundModule();
-    soWorkManageModule& workManage = accesser->getWorkManageModule();
+    const soModuleEnumeration* modules = accesser->m_enumerationStart;
+    soGroundModule& ground = *modules->m_groundModule;
+    soWorkManageModule& workManage = *modules->m_workManageModule;
     Vec2f safePos;
     safePos.m_x = position->m_x;
     safePos.m_y = position->m_y;
@@ -98,7 +99,8 @@ void wnPikachuThunder::activate(int founderTaskId, int resourceId, int team, con
     normal.m_speed.m_y = speed.m_y;
     ground.modifyRhombus(3.0f * scale, 2.0f * scale, scale, 0); // HYPOTHESIS: the sizes
     workManage.setInt((int)m_param->unk8, 0x10000008);
-    float lower = position->m_y - m_param->unk4 * scale;
+    float upper = position->m_y;
+    float lower = upper - m_param->unk4 * scale;
     workManage.setFloat(position->m_y, 0x11000001);
     workManage.setFloat(lower, 0x11000002);
     rec_cloud(cloud);
@@ -107,7 +109,7 @@ void wnPikachuThunder::activate(int founderTaskId, int resourceId, int team, con
     workManage.onFlag(0x12000000);
     accesser->getStatusModule().changeStatusForce(0, accesser);
     ref_log_group(false);
-    soEffectModule& effect = accesser->getEffectModule();
+    soEffectModule& effect = *accesser->m_enumerationStart->m_effectModule;
     int head = 0;
     if (withHead) {
         head = effect.reqFollow(static_cast<EfID>(0x80008), 0, &Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, false, 0, 0, -1);
@@ -198,9 +200,10 @@ void soModuleAccesser::remove_effect(u32 index) {
 // The bolt is stretched between its two ends and follows the cloud.
 void wnPikachuThunder::updateNodeSRT() {
     soModuleAccesser* accesser = m_moduleAccesser;
-    soWorkManageModule* workManage = &accesser->getWorkManageModule();
+    soWorkManageModule* workManage = accesser->m_enumerationStart->m_workManageModule;
     float top = workManage->getFloat(0x11000001);
-    float length = fabs(top - workManage->getFloat(0x11000002));
+    double magnitude = fabs(top - workManage->getFloat(0x11000002));
+    float length = magnitude;
     float scaleFactor = workManage->getFloat(0x11000004);
     Vec3f position = accesser->getPostureModule().getPos();
     Vec3f rotation(0.0f, 0.0f, 0.0f);
@@ -252,13 +255,13 @@ wnPikachuCloud* wnPikachuThunder::get_cloud() {
 
 void wnPikachuThunder::chain_setting(wnPikachuThunder* last) {
     soModuleAccesser* accesser = m_moduleAccesser;
-    soWorkManageModule& workManage = accesser->getWorkManageModule();
-    int handle = workManage.getInt(0x1000000B);
+    soWorkManageModule* workManage = accesser->m_enumerationStart->m_workManageModule;
+    int handle = workManage->getInt(0x1000000B);
     accesser->getEffectModule().remove(handle);
-    workManage.setInt(0, 0x1000000B);
-    bool isLast = workManage.isFlag(0x12000003);
+    workManage->setInt(0, 0x1000000B);
+    bool isLast = workManage->isFlag(0x12000003);
     if (last && isLast) {
-        last->rec_end_pos(workManage.getFloat(0x11000003));
+        last->rec_end_pos(workManage->getFloat(0x11000003));
     }
 }
 
@@ -346,10 +349,9 @@ void wnPikachuThunderStatusUniqProcessRegular::execMapCorrection(soModuleAccesse
             wnPikachuCloud* cloud = thunder.get_cloud();
             if (cloud) {
                 float z = ground.getZ();
-                float x = touchPos.m_x;
                 float y = touchPos.m_y;
                 Vec3f hitPos;
-                hitPos.m_x = x;
+                hitPos.m_x = touchPos.m_x;
                 hitPos.m_y = y;
                 hitPos.m_z = z;
                 cloud->call_ground_hit_effect(&hitPos);
@@ -363,14 +365,10 @@ void wnPikachuThunderStatusUniqProcessRegular::execMapCorrection(soModuleAccesse
     float speedY = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1)).m_y;
     top += speedY;
     if (isLast) {
-        if (direction >= 0.0f) {
-            if (top < endPos) {
-                top = endPos;
-            }
-        } else if (direction < 0.0f) {
-            if (top > endPos) {
-                top = endPos;
-            }
+        if (direction >= 0.0f && top < endPos) {
+            top = endPos;
+        } else if (direction < 0.0f && top > endPos) {
+            top = endPos;
         }
     }
     float fallen = workManage.getFloat(0x11000005) + (float)fabs(speedY);
@@ -442,8 +440,3 @@ bool wnPikachuThunder::hitcheck(Vec3f* position) {
     if (next != 0) return next->hitcheck(position);
     return false;
 }
-
-// TODO(nonmatching): get_cloud and everything calling it differ only in the relocation name: the symbol at 0x14750 of the
-//   ft_pikachu module is labelled wnPikminPikmin::getVariation in symbols.txt, but it is wnPikachuThunder::get_cloud.
-// TODO(nonmatching): activate, updateNodeSRT, chain_setting, notifyEventCollisionAttack and execMapCorrection differ only in
-//   callee-saved register numbering (execMapCorrection also reloads the 0.0f constant for its second direction test).

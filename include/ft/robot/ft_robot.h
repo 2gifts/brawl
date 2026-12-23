@@ -57,7 +57,7 @@ public:
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* acc, StageObject* object, int unk4);
     virtual void notifyArticleEventRemove(int unk1, int* unk2);
     virtual void notifyEventChangeMotion(int motionKind, int prevMotionKind, void* motionData, soModuleAccesser* acc);
-    virtual bool notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, int index);
+    virtual bool notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, s32 index);
     virtual void analyzeSeal(void* sealInfo);
 
     // Fuel of the Robo Burner refills on the ground.
