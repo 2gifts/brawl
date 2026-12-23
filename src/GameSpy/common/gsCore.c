@@ -156,8 +156,8 @@ void gsCoreThink(u32 timeoutMs) {
     }
 }
 
-// HYPOTHESIS: gsCoreShutdown, kept under its fn_ name for the callers.
-void fn_8035E76C(void) {
+// gsCoreShutdown (map name).
+void gsCoreShutdown(void) {
     GSTask* task;
     GSCoreMgr* aCore = &lbl_805348E0;
     int i;

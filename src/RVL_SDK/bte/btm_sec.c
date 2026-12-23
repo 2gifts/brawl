@@ -1445,6 +1445,21 @@ void btm_sec_clk_offset(UINT16 handle, UINT16 clock_offset)
 	}
 }
 
+// Whether every service bit in the mask is set. Inlined into btm_sec_execute_procedure; no out-of-line copy survives.
+// HYPOTHESIS: name and shape follow the BTE/bluedroid helper of the same purpose.
+static inline BOOLEAN btm_sec_are_all_trusted(UINT32 p_mask[])
+{
+	UINT32 trusted_inx;
+
+	for (trusted_inx = 0; trusted_inx < BTM_SEC_SERVICE_ARRAY_SIZE; trusted_inx++)
+	{
+		if (p_mask[trusted_inx] != BTM_SEC_TRUST_ALL)
+			return FALSE;
+	}
+
+	return TRUE;
+}
+
 static tBTM_STATUS btm_sec_execute_procedure(tBTM_SEC_DEV_REC *p_dev_rec)
 {
 	BTM_TRACE(EVENT, "btm_sec_execute_procedure: Required:0x%x Flags:0x%x State:%d",
@@ -1519,8 +1534,7 @@ static tBTM_STATUS btm_sec_execute_procedure(tBTM_SEC_DEV_REC *p_dev_rec)
 	         && (p_dev_rec->security_required & BTM_SEC_OUT_AUTHORIZE))
 	        || (!p_dev_rec->is_originator
 	            && (p_dev_rec->security_required & BTM_SEC_IN_AUTHORIZE)))
-	    && !(p_dev_rec->trusted_mask[0] == BTM_SEC_TRUST_ALL
-	         && p_dev_rec->trusted_mask[1] == BTM_SEC_TRUST_ALL)
+	    && !btm_sec_are_all_trusted(p_dev_rec->trusted_mask)
 	    && p_dev_rec->p_cur_service->service_id < BTM_SEC_MAX_SERVICES
 	    && !BTM_SEC_IS_SERVICE_TRUSTED(p_dev_rec->trusted_mask,
 	                                   p_dev_rec->p_cur_service->service_id))

@@ -494,8 +494,8 @@ bool muProcStageSwitch::selectProc(int dir) {
 }
 
 void muProcStageSwitch::setCursor() {
-    u32 index = getIndex();
     u32 entry = getIndex();
+    u32 index = getIndex();
     u32 stage = 0;
     if (entry == 1) {
         entry = 0x32;

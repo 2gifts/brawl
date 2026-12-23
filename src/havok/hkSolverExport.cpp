@@ -503,8 +503,8 @@ extern "C" float fn_802A021C(const B* a, const B* b, const J* j, float fa, float
     sum.w = a->angular.w * j->angularA.w;
     tb.x = b->angular.x * j->angularB.x;
     tb.y = b->angular.y * j->angularB.y;
-    tb.z = b->angular.z * j->angularB.z;
-    tb.w = b->angular.w * j->angularB.w;
+    tb.z = j->angularB.z * b->angular.z;
+    tb.w = j->angularB.w * b->angular.w;
     sum.x += tb.x;
     sum.y += tb.y;
     sum.z += tb.z;

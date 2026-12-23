@@ -241,8 +241,7 @@ typedef struct ThrowContext {
 typedef void (*DeleteFunc)(void*);
 
 namespace std {
-// HYPOTHESIS: symbols.txt maps std::terminate's address to duhandler__3stdFv.
-void duhandler();
+void terminate();
 }
 
 extern "C" char __throw_catch_compare(const char* throwtype, const char* catchtype, long* offset_result);
@@ -394,7 +393,7 @@ static exaction_type ExPPC_NextAction(ActionIterator* iter) {
             return_addr = *(char**)(next_sp + 4);
             ExPPC_FindExceptionRecord(return_addr, &iter->info);
             if (iter->info.current_exception_table == 0) {
-                std::duhandler();
+                std::terminate();
             }
             iter->current_SP = next_sp;
             iter->current_FP = ET_HasFramePtr(iter->info.current_exception_table->et_field)
@@ -447,7 +446,7 @@ static exaction_type ExPPC_NextAction(ActionIterator* iter) {
                     ((ex_specification*)iter->info.action_pointer)->specs * sizeof(char*);
                 break;
             default:
-                std::duhandler();
+                std::terminate();
             }
         }
 
@@ -599,7 +598,7 @@ static void ExPPC_UnwindStack(ThrowContext* context, MWExceptionInfo* info, void
             return_addr = ExPPC_PopStackFrame(context, info);
             ExPPC_FindExceptionRecord(return_addr, info);
             if (info->current_exception_table == 0) {
-                std::duhandler();
+                std::terminate();
             }
             context->FP = ET_HasFramePtr(info->current_exception_table->et_field)
                 ? (char*)context->GPR[31]
@@ -683,7 +682,7 @@ static void ExPPC_UnwindStack(ThrowContext* context, MWExceptionInfo* info, void
                     ((ex_specification*)info->action_pointer)->specs * sizeof(char*);
                 break;
             default:
-                std::duhandler();
+                std::terminate();
             }
             if (action & EXACTION_ENDBIT) {
                 info->action_pointer = 0;
@@ -729,7 +728,7 @@ static void ExPPC_ThrowHandler(ThrowContext* context) {
 
     ExPPC_FindExceptionRecord(context->returnaddr, &info);
     if (info.current_exception_table == 0) {
-        std::duhandler();
+        std::terminate();
     }
     context->FP = ET_HasFramePtr(info.current_exception_table->et_field)
         ? (char*)context->GPR[31]
@@ -761,7 +760,7 @@ static void ExPPC_ThrowHandler(ThrowContext* context) {
                 continue;
             case EXACTION_TERMINATE:
             default:
-                std::duhandler();
+                std::terminate();
             }
             break;
         }
@@ -810,7 +809,7 @@ static void ExPPC_ThrowHandler(ThrowContext* context) {
             continue;
         case EXACTION_TERMINATE:
         default:
-            std::duhandler();
+            std::terminate();
         }
         break;
     }

@@ -68,9 +68,7 @@ bool grAdventureBlockMng::createBlock(gfArchive* archive) {
     grGimmickBlock* block;
     for (u32 i = 0; i < m_blockNum; i++) {
         if (m_blockKind == 0) {
-            // MATCH-ONLY: the u16 cast only brings back the original's extsh. TODO(match): 99.91%, the original sign-extends
-            // the byte in place (lbz r3 / extsh r3,r3) as if the callee took a short; only that register (r0 vs r3) differs.
-            block = grGimmickBlock::create(static_cast<s16>(static_cast<u16>(m_data->m_blockMdlIndex)), "grGimmickBlock");
+            block = grGimmickBlock::create(m_data->m_blockMdlIndex, "grGimmickBlock");
         }
         block->m_connectedTask = this;
         if (m_attachedTask == NULL) {

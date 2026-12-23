@@ -24,11 +24,11 @@ void hkMathUtil::decompose4x4ColTransform(const hkReal* matrixIn, Decomposition&
     {
         hkRotation qCur, qNext, qInvT;
 
-        int numIterations = 0;
+        hkRotation& rCur = qCur;
 
         // TODO: clean up (the references keep both addresses in saved registers across the loop, as the target does)
         hkRotation& rNext = qNext;
-        hkRotation& rCur = qCur;
+        int numIterations = 0;
         rNext = t.m_rotation;
         do {
             rCur = rNext;

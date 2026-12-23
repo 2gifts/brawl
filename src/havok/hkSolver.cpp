@@ -344,7 +344,7 @@ void hkSolver::applyVelField(hkVector4* vel, u8* rec) {
                 z->m_v[5] = zero;
                 z->m_v[4] = zero;
                     hkVector4* acc = (hkVector4*)(rec + 0x10);
-                    vx = acc->x + vx; acc->x = vx; vy = acc->y + vy; acc->y = vy; vz = acc->z + vz; acc->z = vz; vw = acc->w + vw; acc->w = vw;
+                    vx = acc->x + vx; acc->x = vx; vy = acc->y + vy; acc->y = vy; vz = acc->z + vz; acc->z = vz; vw = vw + acc->w; acc->w = vw;
                     rec += 0x80;
                 } while (hkBool(rec[0] == 0));
                 break;
@@ -460,10 +460,10 @@ extern "C" char* fn_8029E670(char* p, int offset);
 // TODO: clean up (draft): same body as the out-of-line stepper below.
 extern "C" void fn_802987AC(const hkSolverInfo& info, char* schemas, u8* base, u8* jacobians, hkReal* sum) {
     hkSolverStepTemp temp;
-    char* schema = schemas;
+    hkVelocityAccumulator* a;
     int delayed = 0;
     hkJacobianElement* jac;
-    hkVelocityAccumulator* a;
+    char* schema = schemas;
     hkVelocityAccumulator* b;
     temp.m_firstFactor = 0.0f;
     temp.m_step = 0;
@@ -2266,9 +2266,9 @@ extern "C" void fn_80299808(const hkSolverInfo& info, void* temp, void* unk, con
     const hkVector4& j0 = jac[0];
     const hkVector4& j1 = jac[1];
     const hkVector4& j2 = jac[2];
-    hkVector4 pbb;
-    hkVector4 paa;
     hkVector4 pl;
+    hkVector4 paa;
+    hkVector4 pbb;
     pl.setSub4(a->m_linearVel, b->m_linearVel);
     pl.setMul4(pl, j0);
     paa.setMul4(a->m_angularVel, j1);

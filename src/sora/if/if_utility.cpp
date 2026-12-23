@@ -95,9 +95,9 @@ float utility::adjustStick(int stick, float low, float high) {
     } else {
         float ramp = (magnitude - 0.1f) / 0.6f;
         float weighted = ramp * 0.25f;
+        float sign = 1.0f;
         float blend = weighted / (weighted + (1.0f - ramp));
         float result = low * (1.0f - blend) + speed * blend;
-        float sign = 1.0f;
         if (value < 0.0f) {
             sign = -1.0f;
         }
@@ -396,8 +396,8 @@ static MenuKeyEntry sMenuKeys[9] = {
 };
 
 u32 utility::getMenuKey(muMenuController* controller) {
-    u8 pads = controller->unk4;
     u32 keys = 0;
+    u8 pads = controller->unk4;
     for (int pad = 0; pad < 8; pad++) {
         if (pads & (1 << pad)) {
             gfPadStatus status;
@@ -451,8 +451,9 @@ void utility::StandardTask::processDefault() {
         }
         if (m_resHeap != Heaps::Invalid && m_cameraRes.ptr() == NULL) {
             Path path = m_cameraPath;
+            u8 isWidescreen = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
             const char* suffix = ".brres";
-            if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
+            if (isWidescreen) {
                 suffix = "Wide.brres";
             }
             strcat(path.m_str, suffix);

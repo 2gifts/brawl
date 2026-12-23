@@ -5,6 +5,8 @@
 //   0x8029F0C8   620  processFlyingColors
 
 // Returns the first occurrence of c in s (including the terminator position is not searched), or 0.
+// BYTES: processFlyingColors calls findChar out of line.
+const char* findChar(const char* s, char c) __attribute__((never_inline));
 const char* findChar(const char* s, char c) {
     while (*s != c) {
         if (*s == 0) {
@@ -18,6 +20,10 @@ const char* findChar(const char* s, char c) {
 // Not yet decompiled in this unit:
 //   0x8029F0C8   620  processFlyingColors
 
+void hkErrorMessage(const char* msg);
+// Defined in hkSolverTimeDate.cpp.
+unsigned long long hkSolverGetSystemTime();
+
 // TODO: clean up, give variables real names
 namespace jj_8029F0C8 {
 #pragma use_lmw_stmw on
@@ -29,10 +35,6 @@ extern "C" {
 size_t strlen(const char*);
 char* strncat(char*, const char*, size_t);
 char* strstr(const char*, const char*);
-char* fn_8029F098(char* s, char c);
-void fn_8027CD04(const char*);
-u64 fn_802A0B88(void);
-
 extern unsigned long lbl_8040F9A0[3];
 extern char lbl_8040FA10[];
 extern const char* lbl_80486668[];
@@ -53,9 +55,9 @@ extern "C" int fn_8029F0C8(int product) {
     expiring = keycode >> 31;
     for (i = 0; i < 3; i++) {
         key = lbl_8040F9A0[i];
-        char* p = fn_8029F098(lbl_8059C490, '.');
+        const char* p = findChar(lbl_8059C490, '.');
         if (p == 0) {
-            fn_8027CD04(lbl_8040FA10);
+            hkErrorMessage(lbl_8040FA10);
             return 0;
         }
         if (strstr(p, lbl_8040FA10 + 0x7B) != 0 && product != 0) {
@@ -64,20 +66,20 @@ extern "C" int fn_8029F0C8(int product) {
             const char* msg = lbl_8040FA10 + 0x81;
             strncat(buf, msg, HK_MIN(strlen(msg), 0xFE - strlen(buf)));
             strncat(buf, lbl_80486668[product], HK_MIN(strlen(msg), 0xFE - strlen(buf)));
-            fn_8027CD04(buf);
+            hkErrorMessage(buf);
         }
-        p = fn_8029F098(p + 1, '.');
+        p = findChar(p + 1, '.');
         if (p == 0) {
-            fn_8027CD04(lbl_8040FA10);
+            hkErrorMessage(lbl_8040FA10);
             return 0;
         }
         const char* q = p + 1;
         if (expiring) {
             expiry = (keycode & 0x7FFFFFFF) ^ key;
-            u64 now = fn_802A0B88();
+            u64 now = hkSolverGetSystemTime();
             if (now < (u64)(s64)expiry && (u64)(s64)expiry - now < 0x209A5AD) {
                 if (product != 0 && i == 2) {
-                    fn_8027CD04(lbl_8040FA10 + 0xBC);
+                    hkErrorMessage(lbl_8040FA10 + 0xBC);
                     return 0;
                 }
                 return 1;
@@ -90,14 +92,14 @@ extern "C" int fn_8029F0C8(int product) {
             h ^= key;
             if (keycode == (h & 0x7FFFFFFF)) {
                 if (product != 0 && i == 2) {
-                    fn_8027CD04(lbl_8040FA10 + 0xBC);
+                    hkErrorMessage(lbl_8040FA10 + 0xBC);
                     return 0;
                 }
                 return 1;
             }
         }
     }
-    fn_8027CD04(lbl_8040FA10);
+    hkErrorMessage(lbl_8040FA10);
     return 0;
 }
 }

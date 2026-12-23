@@ -3339,6 +3339,7 @@ int grCollisionTest::lastCorrectionUD() {
 // below, testTopMain): records the line as the down touch.
 void grCollisionTest::ajustShapeDown() {
     m_unk2CB = 0;
+    grCollisionLineWork* lineWork;
     u16 mask = createCheckMaskStatic();
     u16 num = m_collection->m_lineWorks.m_num;
     Vec2f top = m_unk2bc->getTopPos();
@@ -3348,7 +3349,6 @@ void grCollisionTest::ajustShapeDown() {
     float limit = top.m_y - 0.2f;
     grCollisionLineWork current;
     grCollisionLineWork* best = NULL;
-    grCollisionLineWork* lineWork;
     for (u32 i = 0; i < num; i++) {
         lineWork = &m_collection->m_lineWorks.m_works[i];
         current = *lineWork;
@@ -3398,11 +3398,11 @@ void grCollisionTest::ajustShapeUp() {
     Vec2f down = m_unk2bc->getDownPos();
     Vec2f top = down + Vec2f(0.0f, height);
     Vec2f center = m_unk2bc->getCenterPos();
-    float x = top.m_x;
     float y = top.m_y;
     float limit = 0.2f + down.m_y;
-    grCollisionLineWork current;
+    float x = top.m_x;
     grCollisionLineWork* best = NULL;
+    grCollisionLineWork current;
     clSegment2D segment;
     Vec2f hit;
     bool hasGround = false;
@@ -3483,12 +3483,12 @@ void grCollisionTest::ajustShapeLeft() {
     u16 num = m_collection->m_lineWorks.m_num;
     Vec2f left = m_unk2bc->getLeftPos();
     Vec2f right = m_unk2bc->getRightPos();
+    float limit = right.m_x - 0.2f;
     float x = left.m_x;
     float y = left.m_y;
-    float limit = right.m_x - 0.2f;
     grCollisionLineWork current;
-    grCollisionLineWork* best = NULL;
     grCollisionLineWork* lineWork;
+    grCollisionLineWork* best = NULL;
     for (u32 i = 0; i < num; i++) {
         lineWork = &m_collection->m_lineWorks.m_works[i];
         current = *lineWork;
@@ -3534,16 +3534,16 @@ void grCollisionTest::ajustShapeLeft() {
 // Mirror of ajustShapeLeft for the right edge (after a hit against a left wall in testLeftWallMain).
 void grCollisionTest::ajustShapeRight() {
     m_unk2CB = 0;
+    grCollisionLineWork* lineWork;
     u16 mask = createCheckMaskStatic();
     u16 num = m_collection->m_lineWorks.m_num;
     Vec2f left = m_unk2bc->getLeftPos();
     Vec2f right = m_unk2bc->getRightPos();
-    float limit = 0.2f + left.m_x;
     float x = right.m_x;
+    float limit = 0.2f + left.m_x;
     float y = right.m_y;
     grCollisionLineWork current;
     grCollisionLineWork* best = NULL;
-    grCollisionLineWork* lineWork;
     for (u32 i = 0; i < num; i++) {
         lineWork = &m_collection->m_lineWorks.m_works[i];
         current = *lineWork;

@@ -1,4 +1,3 @@
-#define GR_GIMMICK_BLOCK_SYMPATHETIC_INLINE_DTOR
 #include <cm/cm_quake.h>
 #include <sora_adv_stage/gr_gimmick_block_sympathetic.h>
 #include <mt/mt_prng.h>
@@ -6,7 +5,7 @@
 // HYPOTHESIS: getInstance/[cmQuake] and reqQuake/[cmQuake] (main.dol map), not decompiled yet.
 extern "C" cmQuake* fn_8009D2DC();
 
-grGimmickBlockSympathetic* grGimmickBlockSympathetic::create(int mdlIndex, const char* taskName) {
+grGimmickBlockSympathetic* grGimmickBlockSympathetic::create(s16 mdlIndex, const char* taskName) {
     grGimmickBlockSympathetic* ground = new (Heaps::StageInstance) grGimmickBlockSympathetic(taskName);
     ground->setMdlIndex(mdlIndex);
     return ground;
@@ -44,11 +43,11 @@ void grGimmickBlockSympathetic::startup(gfArchive* data, u32 unk1, gfSceneRoot::
     }
     setSoundEffect(1, unk14C->unk34);
     if (unk14C->unk38 > 0) {
-        setEffect(0, unk14C->unk38);
+        setBlockEffect(this, 0, unk14C->unk38);
     } else {
-        setEffect(0, 0x0103001E);
+        setBlockEffect(this, 0, 0x0103001E);
     }
-    setEffect(1, unk14C->unk3C);
+    setBlockEffect(this, 1, unk14C->unk3C);
 }
 
 void grGimmickBlockSympathetic::update(float deltaFrame) {

@@ -258,8 +258,6 @@ extern "C" void ResNode_SetRotate__FPQ34nw4r3g3d7ResNodefff(Inner** pp, float x,
 
 // TODO: clean up, give variables real names
 namespace jj_80192FF8 {
-extern "C" f32 lbl_805A31A8;
-
 struct Obj {
     u8 pad0[0x14];
     u32 flags;
@@ -277,7 +275,7 @@ void ResNode_SetScale__FPQ34nw4r3g3d7ResNodefff(Obj** arg0, f32 farg0, f32 farg1
     if (obj == 0) {
         return;
     }
-    if (lbl_805A31A8 == farg0 && lbl_805A31A8 == farg1 && lbl_805A31A8 == farg2) {
+    if (0.0f == farg0 && 0.0f == farg1 && 0.0f == farg2) {
         obj->flags |= 4;
     } else {
         obj->flags &= ~4u;

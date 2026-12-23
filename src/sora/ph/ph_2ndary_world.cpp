@@ -942,9 +942,9 @@ extern "C" void fn_80089CAC(void* self, Node* node, const MTX34* mtx, int create
         for (; i < node->childCount; offI += 4, ++i) {
             child = (*(Link**)((char*)node->children + offI))->child;
             if (child->parent != 0) {
-                MTX34 combined;
                 MTX34 inverse;
                 MTX34 parent = child->parent->parent->matrix;
+                MTX34 combined;
                 PSMTXInverse(&parent, &inverse);
                 PSMTXConcat(&inverse, &child->matrix, &combined);
                 child->world = combined;

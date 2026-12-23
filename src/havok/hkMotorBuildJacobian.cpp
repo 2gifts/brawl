@@ -19,6 +19,7 @@ static inline float hkMotorAbs(float v) { return (float)fabs((double)v); }
 static inline float hkMotorClamp(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
+    float inv;
     u8* self = (u8*)this;
     float o0, o1, o2, o3, o4, o5;
     switch (*(s8*)(self + 0x08)) {
@@ -30,8 +31,8 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
         float m20 = hkMotorLdF(self, 0x20);
         float p3 = p[3];
         float in10 = hkMotorLdF(in, 0x10);
-        float u = s * p3;
         float t = m20 * p3;
+        float u = s * p3;
         float d = a - u;
         float v;
         if (hkMotorAbs(d) > t) {
@@ -39,8 +40,8 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
         } else {
             v = a;
         }
-        float g = hkMotorAbs(a);
         float c = hkMotorLdF(in, 0x0C);
+        float g = hkMotorAbs(a);
         float hi = g - c;
         float lo = -g - c;
         float r;
@@ -75,7 +76,7 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
     }
     case 3: {
         const float* p = *(const float* const*)(in + 0x04);
-        float inv = 1.0f / hkMotorLdF(in, 0x00);
+        inv = 1.0f / hkMotorLdF(in, 0x00);
         float p0 = p[0];
         float q = hkMotorLdF(self, 0x14) * p0;
         o0 = hkMotorLdF(in, 0x10) + hkMotorLdF(in, 0x14);

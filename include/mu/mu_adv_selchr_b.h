@@ -111,7 +111,7 @@ public:
     Heaps::HeapType m_resourceHeap;             // 0x354
     FileHandle m_handles[3];                // 0x358 the models of the menu, the common models, the list of the characters
     bool m_loaded;                              // 0x364 the files are loaded
-    u32 m_mode;                                 // 0x368
+    int m_mode;                                 // 0x368 signed: the test against 0xFFFF is addis/cmplwi
 
     static const muAdvSelchrBModel sMenuModels[2];
     static const muAdvSelchrBModel sCommonModels[5];

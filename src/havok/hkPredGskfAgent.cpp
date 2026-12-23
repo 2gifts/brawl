@@ -118,8 +118,8 @@ void hkPredGskfAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bo
             hkReal minB = distAtT0 + qi2.unk14[0] * allowedPenetrationDepth;
             hkReal minSeparation = (minA < minB) ? minA : minB;
             if (distAtT1 < minSeparation) {
-                hkReal toiA = qi2.unk14[5] * allowedPenetrationDepth;
                 hkReal toiB = distAtT0 + qi2.unk14[4] * allowedPenetrationDepth;
+                hkReal toiA = qi2.unk14[5] * allowedPenetrationDepth;
                 hkReal toiSeparation = (toiA < toiB) ? toiA : toiB;
                 hk4dGskCollideCalcToi(in3, allowedPenetrationDepth, minSeparation, toiSeparation, m_cache,
                                       separatingNormal, output);

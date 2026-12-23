@@ -76,13 +76,14 @@ static inline void subConstraintInfo(hkConstraintInstance* constraint, const hkC
 #define MARK_ISLANDS_FOR_WRITE()                                                           if (((hkSimulationIsland*)m_constraint->m_owner)->m_world->m_unk9C) {                     m_constraint->getEntityA()->m_simulationIsland->markForWrite();                       m_constraint->getEntityB()->m_simulationIsland->markForWrite();                   }
 
 int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut) {
+    int index;
     hkConstraintInfo extra;
     hkConstraintInfo delta;
     int oldNumPoints = m_atom->m_numContactPoints;
     m_atom->m_info.m_flags |= 4;
 
     hkSimpleContactConstraintAtom* oldAtom = m_atom;
-    int index = oldAtom->m_numContactPoints;
+    index = oldAtom->m_numContactPoints;
     m_atom = hkSimpleContactConstraintAtomUtil::expandOne(oldAtom);
 
     hkContactPoint* cp = &m_atom->getContactPoints()[index];

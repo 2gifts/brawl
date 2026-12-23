@@ -815,8 +815,8 @@ void muCollection::processDefault() {
         if (m_io->m_result != 0) {
             CO_RETURN();
         }
-        char* names = reinterpret_cast<char*>(m_io->m_listData);
         muRecorder::Data* slot = &drive->m_names;
+        char* names = reinterpret_cast<char*>(m_io->m_listData);
         slot->reset(names);
         if (!names) {
             CO_RETURN();

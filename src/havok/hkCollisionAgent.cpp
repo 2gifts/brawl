@@ -123,7 +123,7 @@ void hkIterativeLinearCastAgent::linearCast(const hkCdBody& bodyA, const hkCdBod
         approach = -approach;
         hkReal current = event.m_contact.m_normal.w;
         hkReal distance = checker.m_point.m_normal.w;
-        hkReal advanced = approach * current;
+        hkReal advanced = current * approach;
         if (distance + advanced > approach) {
             return;
         }
@@ -223,7 +223,7 @@ void hkIterativeLinearCastAgent::staticLinearCast(const hkCdBody& bodyA, const h
         approach = -approach;
         hkReal current = event.m_contact.m_normal.w;
         hkReal distance = checker.m_point.m_normal.w;
-        hkReal advanced = approach * current;
+        hkReal advanced = current * approach;
         if (distance + advanced > approach) {
             return;
         }

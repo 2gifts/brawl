@@ -140,7 +140,8 @@ void muSelCharCoin::main() {
 
 // Moves the coin to the hand, 8 units a frame at most; it is free again when it gets there.
 void muSelCharCoin::jumpMove() {
-    Vec2f dir = Vec2f(m_hand->m_pos.m_x, m_hand->m_pos.m_y) - getPos();
+    Vec2f handPos = m_hand->getPos();
+    Vec2f dir = handPos - getPos();
     float len = dir.length();
     bool arrived;
     if (len > 8.0f) {
@@ -149,9 +150,7 @@ void muSelCharCoin::jumpMove() {
     } else {
         arrived = true;
     }
-    Vec2f pos = getPos();
-    Vec3f trans(pos.m_x + dir.m_x, pos.m_y + dir.m_y, 1.0f);
-    m_objs[Obj_Coin]->setTrans(&trans);
+    setPos(getPos() + dir);
     if (arrived) {
         m_mode = Mode_Free;
     }

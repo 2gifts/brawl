@@ -46,17 +46,8 @@ static OSSemaphore lbl_80599674 = { 0 };
 s32 lbl_805A1278 = 0; // set once the file table and its semaphore are initialized
 s32 lbl_805A127C = 0;
 s32 lbl_805A1280 = 0;
-// HYPOTHESIS: 0x1C more bytes of small zero-initialized variables follow in .sbss (nothing in the unit reads them); as one
-// 0x1C array the compiler would place them in .bss, so they are written as seven words.
-// TODO(wave10): the original keeps these seven words with lbl_805A1280 as one 0x20-byte small-data object; written as separate
-// words the unreferenced ones are dead-stripped, which blocks the link (test .sbss 0x18 short).
-s32 lbl_805A1284 = 0;
-s32 lbl_805A1288 = 0;
-s32 lbl_805A128C = 0;
-s32 lbl_805A1290 = 0;
-s32 lbl_805A1294 = 0;
-s32 lbl_805A1298 = 0;
-s32 lbl_805A129C = 0;
+// The 0x1C bytes after lbl_805A1280 up to 0x805A12A0 are link padding: the next unit's (pfd_sddrv) .sbss is
+// 32-byte aligned, so nothing of this unit lives there.
 
 // pfk_get_semaphore (the map name); pf2.h calls it by this stand-in name.
 extern s32 fn_803EC3D4(s32 resource);

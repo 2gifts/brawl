@@ -12,9 +12,9 @@ void grAdventureAttackSwitchOnce::startup(gfArchive* data, u32 unk1, gfSceneRoot
     setSoundEffectSlot(0, 0x2274, Vec2f(0.0f, 0.0f));
     int effectId = static_cast<grGimmickAttackSwitchOnceData*>(m_switchData)->m_effectId;
     if (effectId > 0) {
-        setupPositiveEffect(effectId);
+        setBlockEffect(this, 0, effectId);
     } else {
-        setupDefaultEffect();
+        setBlockEffect(this, 0, 0x1030037);
     }
 }
 

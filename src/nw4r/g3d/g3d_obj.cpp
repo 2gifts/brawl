@@ -29,8 +29,5 @@ G3dObj* G3dObj::DetachFromParent() {
     return pParent;
 }
 
-DECOMP_FORCEACTIVE(g3d_obj_cpp,
-                   G3dObj::IsDerivedFrom);
-
 } // namespace g3d
 } // namespace nw4r

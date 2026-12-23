@@ -12,7 +12,7 @@ struct grAdventureRingLiftRecord : public grAdventureMoveGroundData {
 };
 
 // Sound slot set-up (an id of 0 or less leaves the slot unused), shared by the gimmicks of this REL.
-inline void setSoundEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data, Vec2f offset) {
+inline void setSoundEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data, Vec2f offset = Vec2f(0.0f, 0.0f)) {
     if (data->m_id > 0) {
         gimmick->m_soundEffects[index].m_id = data->m_id;
         gimmick->m_soundEffects[index].m_repeatFrame = data->m_repeatFrame;
@@ -43,8 +43,6 @@ grAdventureRingLift* grAdventureRingLift::create(s16 mdlIndex, const char* taskN
     return ground;
 }
 
-// TODO(match): every instruction is the original's except the stack slots of the Vec2f temporaries of the second and third
-// setSoundEffectInfo call (the target puts them at 0x28/0x10 and 0x20/0x18, ours at 0x20/0x28 and 0x10/0x18).
 void grAdventureRingLift::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
     grGimmick::startup(data, unk1, layerType);
     unk150 = static_cast<grAdventureMoveGroundData*>(m_gimmickData);
@@ -74,9 +72,9 @@ void grAdventureRingLift::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerT
     }
     createSoundWork(3, 1);
     createEffectWork(3);
-    setSoundEffectInfo(this, 0, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[0]), Vec2f(0.0f, 0.0f));
-    setSoundEffectInfo(this, 1, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[1]), Vec2f(0.0f, 0.0f));
-    setSoundEffectInfo(this, 2, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[2]), Vec2f(0.0f, 0.0f));
+    setSoundEffectInfo(this, 0, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[0]));
+    setSoundEffectInfo(this, 1, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[1]));
+    setSoundEffectInfo(this, 2, reinterpret_cast<grAdventureMotionGroundSEData*>(&static_cast<grAdventureMoveGroundData*>(m_gimmickData)->m_moveSE[2]));
 }
 
 void grAdventureRingLift::update(float deltaFrame) {

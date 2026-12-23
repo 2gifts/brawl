@@ -545,9 +545,9 @@ extern "C" const char lbl_8040FF18[];
 void hkMultiSphereTriangleAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
     HK_MONITOR_TIMER_COMMAND(lbl_8040FF18);
     const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
-    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
-    hkVector4 triVertices[3];
     const hkVector4* triVerts = &triB->m_vertexA;
+    hkVector4 triVertices[3];
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
     hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;
@@ -613,9 +613,9 @@ void hkMultiSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& a, const
 // the first such sphere reports it. No timer bracket.
 void hkMultiSphereTriangleAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
     const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
-    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
-    hkVector4 triVertices[3];
     const hkVector4* triVerts = &triB->m_vertexA;
+    hkVector4 triVertices[3];
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
     hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;
@@ -680,9 +680,9 @@ extern "C" char lbl_8059EF90[3]; // "Et"
 void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& input, void* out) {
     HK_MONITOR_TIMER_COMMAND(lbl_80486EA0);
     const hkTriangleShape* triB = (const hkTriangleShape*)b.m_shape;
-    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
-    hkVector4 triVertices[3];
     const hkVector4* triVerts = &triB->m_vertexA;
+    hkVector4 triVertices[3];
+    const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.m_shape;
     hkMultiSphereTriangleAgent_transformPoints(*(const hkTransform*)b.m_motion, triVerts, 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
     int numSpheres = msA->m_numSpheres;

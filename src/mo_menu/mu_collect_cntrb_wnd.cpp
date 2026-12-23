@@ -1203,3 +1203,10 @@ void muCollectCntrbWndTask::fn_BF60() {
 int muCollectCntrbWndTask::fn_BF7C() {
     return 0xD;
 }
+
+// HYPOTHESIS: six words that no code of the module reads (the last 0x18 bytes of the unit's .rodata): a constant of a
+// function the linker dropped. 0x27E0 is the server result that fn_6_BB34 shows as message 0x18.
+// BYTES: nothing references the table, so only force_active keeps it in the link, as the original .rodata has it.
+#pragma force_active on
+extern const u32 lbl_6_rodata_7E8[6] = {0x80, 0x27E0, 1, 8, 3, 1};
+#pragma force_active reset

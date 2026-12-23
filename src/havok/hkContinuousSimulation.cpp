@@ -217,6 +217,8 @@ void hkContinuousSimulation::warpTime(hkReal dt) {
 // Removes every TOI event whose key (0x18) matches the agent key (0x10 of the agent). Walks backwards and
 // replaces a removed event with the last one. HYPOTHESIS: agent key is the word at 0x10.
 void hkContinuousSimulation::removeCollisionInformationForAgent(const void* agent) {
+    // MATCH-ONLY: the aligned local turns copy propagation off.
+    int dummy __attribute__((aligned(16))) = 0;
     for (int i = m_toiEvents.m_size - 1; i >= 0; i--) {
         hkToiEvent& e = m_toiEvents[i];
         if (e.unk18 == ((const u32*)agent)[4]) {
@@ -696,6 +698,7 @@ extern "C" int fn_8032A4F4(const hkToiResources& toiResources, hkConstraintSolve
 // HYPOTHESIS: the entity state value 8 marks a body moved by the local solver (fn_80329F48 tests the same value).
 // TODO: draft.
 void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkReal physicsDeltaTime) {
+    hkEntity** activated;
     if (!(bool)s_hkContinuousSimulation_unk) {
         s_hkContinuousSimulation_unk = fn_8029F0C8(3);
         if (!(bool)s_hkContinuousSimulation_unk) {
@@ -797,7 +800,7 @@ void hkContinuousSimulation::simulateToi(hkWorld* world, hkToiEvent& event, hkRe
         HK_TIMER_SPLIT_LIST("Collide");
         hkStepInfo collideStepInfo(event.unk00, m_unk14);
         world->m_collisionInput->m_stepInfo = collideStepInfo;
-        hkEntity** activated = activatedEntities.begin();
+        activated = activatedEntities.begin();
         int numActivated = activatedEntities.getSize();
         hkProcessCollisionInput* input = world->m_collisionInput;
         if (numActivated != 0) {
@@ -909,6 +912,8 @@ extern "C" void fn_8032A008(hkLsSolverState* state, hkArray<hkEntity*>& entities
 // transform there (start = end, the step running from that time to the simulation's end time); entities not yet
 // marked 8 (activated) in the state table are added to the activated list and marked. HYPOTHESIS: parameter types.
 extern "C" void fn_8032A0EC(hkSimulationIsland* island, hkArray<u8>* entityState, hkArray<hkEntity*>& activated, hkReal time) {
+    // MATCH-ONLY: the aligned local turns copy propagation off.
+    int dummy __attribute__((aligned(16))) = 0;
     hkMotionState* msp; // TODO: clean up (declared first for the register order; pushBack compare left)
     hkEntity* entity;
     for (int i = 0; i < island->m_entities.getSize(); i++) {

@@ -583,10 +583,10 @@ extern "C" void fn_800129FC(Tree* root) {
     Rect r;
     Rect tmp;
     Bounds b;
+    Class_804207E4* end = (Class_804207E4*)&root->head;
     Class_804207E4* n = root->head;
     Tree* t;
     Bounds* bp = &b;
-    Class_804207E4* end = (Class_804207E4*)&root->head;
     while (n != end) {
         n->update__6gfAreaFv();
         if (n->dirty) {

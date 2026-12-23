@@ -513,8 +513,8 @@ int RFLiGetCharInfo(RFLiCharInfo* info, u16 index) {
     // MATCH-ONLY: keeps the zero in a register across the check, as the original does (terminator and result share it)
     term = 0;
     info->personal.creator[10] = term;
-    if (fn_803D5B90(info) == 0) {
-        return 7;
+    if (!fn_803D5B90(info)) {
+        term = 7;
     }
     return term;
 }

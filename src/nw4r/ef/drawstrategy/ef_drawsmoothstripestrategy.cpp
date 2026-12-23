@@ -4,10 +4,6 @@
 // nw4r ef_drawsmoothstripestrategy.cpp (main.dol 0x8017E24C-0x80182760). Partially reconstructed.
 #include <nw4r/ef.h>
 
-// HYPOTHESIS: constant tables in .bss (lbl_804A4408 is 0x18 bytes, lbl_804A4420
-// is 0xC bytes). Their values are set at run time, so they are only declared.
-extern nw4r::math::VEC3 lbl_804A4408[2];
-extern nw4r::math::VEC3 lbl_804A4420;
 
 namespace nw4r {
 namespace ef {
@@ -32,7 +28,7 @@ math::VEC3 DrawSmoothStripeStrategy::GetInitialPrevAxis(
     switch (rSetting.typeOption2 & 0x38) {
     case 0x08: {
         math::VEC3TransformNormal(&axis, &rContext.mCommon.mEmitterMtx,
-                                  &lbl_804A4408[0]);
+                                  &DrawStrategyImpl::GetXUnitVec());
         math::VEC3TransformNormal(&axis,
                                   &rContext.mCommon.mParticleManagerMtxInv,
                                   &axis);
@@ -47,7 +43,7 @@ math::VEC3 DrawSmoothStripeStrategy::GetInitialPrevAxis(
 
     case 0x10: {
         math::VEC3TransformNormal(&axis, &rContext.mCommon.mEmitterMtx,
-                                  &lbl_804A4420);
+                                  &DrawStrategyImpl::GetZUnitVec());
         math::VEC3TransformNormal(&axis,
                                   &rContext.mCommon.mParticleManagerMtxInv,
                                   &axis);
@@ -389,8 +385,8 @@ void DrawSmoothStripeStrategy::CalcVertexTube(VertexTube* pVertex,
     center.z = cz;
     pVertex->mCenter = center;
 
-    math::VEC3TransformNormal(&pVertex->mX, &mtx, &lbl_804A4408[0]);
-    math::VEC3TransformNormal(&pVertex->mZ, &mtx, &lbl_804A4420);
+    math::VEC3TransformNormal(&pVertex->mX, &mtx, &DrawStrategyImpl::GetXUnitVec());
+    math::VEC3TransformNormal(&pVertex->mZ, &mtx, &DrawStrategyImpl::GetZUnitVec());
 
     pVertex->mTexCoord = t;
 }

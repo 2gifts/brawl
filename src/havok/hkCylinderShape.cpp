@@ -472,7 +472,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
             {
                 hkReal lenSq = normal.lengthSquared3();
                 hkReal inv = 0.0f;
-                if (lenSq != inv) {
+                if (inv != lenSq) {
                     inv = hkCylinderShape_sqrtInvD(lenSq);
                 }
                 normal.mul4(inv);
@@ -505,7 +505,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
                 goto rayMissed;
             }
             hkReal denom = (-1.0f * side) * rayDir.dot3(axisDir);
-            if (num >= denom * results.m_hitFraction) {
+            if (num >= results.m_hitFraction * denom) {
                 goto rayMissed;
             }
             hkReal capT = num / denom;

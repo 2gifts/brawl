@@ -4,17 +4,13 @@
 #include <nw4r/ef.h>
 #undef NW4R_EF_DRAWSTRIPE_USE_ACTIVE_COUNT
 
-// HYPOTHESIS: constant tables in .bss (lbl_804A4408 is 0x18 bytes, lbl_804A4420
-// is 0xC bytes). Their values are set at run time, so they are only declared.
-extern nw4r::math::VEC3 lbl_804A4408[2];
-extern nw4r::math::VEC3 lbl_804A4420;
 
 namespace nw4r {
 namespace ef {
 
 DrawStripeStrategy::DrawStripeStrategy() {}
 
-u8 DrawStripeStrategy::GetStripeTexmapType(
+int DrawStripeStrategy::GetStripeTexmapType(
     const EmitterDrawSetting& rSetting) const {
     return rSetting.typeOption2 & 0xC0;
 }
@@ -27,7 +23,7 @@ math::VEC3 DrawStripeStrategy::GetInitialPrevAxis(
     switch (rSetting.typeOption2 & 0x38) {
     case 0x08: {
         math::VEC3TransformNormal(&axis, &rContext.mCommon.mEmitterMtx,
-                                  &lbl_804A4408[0]);
+                                  &DrawStrategyImpl::GetXUnitVec());
         math::VEC3TransformNormal(&axis,
                                   &rContext.mCommon.mParticleManagerMtxInv,
                                   &axis);
@@ -42,7 +38,7 @@ math::VEC3 DrawStripeStrategy::GetInitialPrevAxis(
 
     case 0x10: {
         math::VEC3TransformNormal(&axis, &rContext.mCommon.mEmitterMtx,
-                                  &lbl_804A4420);
+                                  &DrawStrategyImpl::GetZUnitVec());
         math::VEC3TransformNormal(&axis,
                                   &rContext.mCommon.mParticleManagerMtxInv,
                                   &axis);
@@ -274,20 +270,32 @@ void DrawStripeStrategy::DrawStripe(AheadContextStripe* pContext, int param,
 
     GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, count * 2);
 
-    f32 step = 1.0f;
-    int texmapType = GetStripeTexmapType(rSetting);
-    if (texmapType != 0x40) {
+    // BYTES: switch, not if: the original's compare tree tests 0x40 and 0. Same spelling as the exact
+    // DrawStripeTube_ConnectNone in this file and the smooth-stripe strategy.
+    f32 step;
+    switch (GetStripeTexmapType(rSetting)) {
+    case 0:
+    default:
         step = 1.0f / (f32)(count - 1);
+        break;
+    case 0x40:
+        step = 1.0f;
+        break;
     }
 
     int index;
     int inc;
-    if ((rSetting.mFlags & EmitterDrawSetting::FLAG_DRAW_ORDER) == 0) {
+    // BYTES: the original's compare tree tests 1 and 0 here, so case 1 shares the default arm.
+    switch (rSetting.mFlags & EmitterDrawSetting::FLAG_DRAW_ORDER) {
+    case 0:
         index = 0;
         inc = 1;
-    } else {
+        break;
+    case 1:
+    default:
         index = count - 1;
         inc = -1;
+        break;
     }
 
     if (isBillboard && drawOrder == 0) {
@@ -298,12 +306,11 @@ void DrawStripeStrategy::DrawStripe(AheadContextStripe* pContext, int param,
     }
 
     for (Particle* pIt = pGetFirst(pManager); pIt != NULL;
-         pIt = pGetNext(pManager, pIt)) {
+         pIt = pGetNext(pManager, pIt), index += inc) {
 
         DrawParticle(pContext, param, pIt, pCalcAhead,
                      pIt->mParameter.mPosition, rAxisA, rAxisB, pivot,
                      step * index);
-        index += inc;
     }
 
     if (isCross) {
@@ -402,8 +409,8 @@ void DrawStripeStrategy::CalcVertexTube(VertexTube* pVertex,
     center.z = cz;
     pVertex->mCenter = center;
 
-    math::VEC3TransformNormal(&pVertex->mX, &mtx, &lbl_804A4408[0]);
-    math::VEC3TransformNormal(&pVertex->mZ, &mtx, &lbl_804A4420);
+    math::VEC3TransformNormal(&pVertex->mX, &mtx, &DrawStrategyImpl::GetXUnitVec());
+    math::VEC3TransformNormal(&pVertex->mZ, &mtx, &DrawStrategyImpl::GetZUnitVec());
 
     pVertex->mTexCoord = t;
 }

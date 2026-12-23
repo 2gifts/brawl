@@ -342,16 +342,19 @@ void muAdvSelchrBTask::createObjResFile(const muAdvSelchrBModel* models, int cou
 const u8 muAdvSelchrBTask::sPadTypeFrames[4] = {0, 2, 3, 1};
 
 // Waits for the files, then runs the step, moves the cursors and updates the models.
+// HYPOTHESIS: a helper of the original (the result of the loop is set on both exits, as an inlined return).
+static inline bool isLoadFinished(const muAdvSelchrBTask::FileHandle* handles) {
+    for (int i = 0; i < 3; i++) {
+        if (!handles[i].isReady()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void muAdvSelchrBTask::processDefault() {
     if (!m_loaded) {
-        bool ready = true;
-        for (int i = 0; i < 3; i++) {
-            if (!m_handles[i].isReady()) {
-                ready = false;
-                break;
-            }
-        }
-        if (!ready) {
+        if (!isLoadFinished(m_handles)) {
             return;
         }
         startSelChar();

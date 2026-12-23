@@ -104,7 +104,7 @@ void grCollisionJoint::clearVLink() {
     m_0x55_0 = false;
     u32 lineLen = m_lineLen;
     for (u32 i = 0; i < lineLen; i++) {
-        grCollLineSlot* line = &(i + (grCollLineSlot*)m_lines)[m_lineStart];
+        grCollLineSlot* line = (grCollLineSlot*)m_lines + m_lineStart + i;
         line->m_unkA = -1;
         line->m_unkC = -1;
         line->m_unk8 = 0;

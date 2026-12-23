@@ -550,8 +550,8 @@ void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
         if (task->m_media[1].m_status == 1 && task->m_media[1].m_free >= blocks) {
             enough = true;
         }
-        nw4r::g3d::ScnGroup* expand = task->m_expand;
         MuObject* obj = task->m_objects[3];
+        nw4r::g3d::ScnGroup* expand = task->m_expand;
         int disabled = !enough;
         expand->Remove(obj->m_sceneModel);
         if (disabled) {
@@ -570,8 +570,8 @@ void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
         if (task->m_media[0].m_status == 1 && task->m_media[0].m_free >= blocks) {
             enough = true;
         }
-        nw4r::g3d::ScnGroup* expand = task->m_expand;
         MuObject* obj = task->m_objects[4];
+        nw4r::g3d::ScnGroup* expand = task->m_expand;
         int disabled = !enough;
         expand->Remove(obj->m_sceneModel);
         if (disabled) {
@@ -611,9 +611,9 @@ void IfSnapSaveTask::photoStepSelectMediaInit(IfSnapSaveTask* task) {
 }
 
 void IfSnapSaveTask::photoStepErrorInit(IfSnapSaveTask* task) {
-    nw4r::g3d::ScnGroup* expand = task->m_expand;
     const IfSnapSaveErrorData* data = &s_errorTbl[task->unk68];
     IfSnapSaveMedia* media = &task->m_media[task->unk68];
+    nw4r::g3d::ScnGroup* expand = task->m_expand;
     MuObject* obj = task->m_objects[data->m_objIndex];
     expand->Remove(obj->m_sceneModel);
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(expand, obj->m_sceneModel, data->m_nodeName);

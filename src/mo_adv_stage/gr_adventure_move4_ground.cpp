@@ -6,9 +6,6 @@
 #include <gf/gf_model.h>
 #include <gr/gr_visible_production_material_motion.h>
 
-// HYPOTHESIS: the "effect_locator" node name the effect set-up shares (an unnamed sora_adv_stage .data string).
-extern "C" const char lbl_40_data_4BF0[];
-
 // HYPOTHESIS: the start indices into the two visible-production arrays for the sound and effect productions (the
 // first objects of the unit's .data, as in grAdventureMotionGround).
 // MATCH-ONLY: the zero-initialized ones live in .data in the original, which pools all four.
@@ -29,7 +26,7 @@ grAdventureMove4Ground* grAdventureMove4Ground::create(s16 mdlIndex, const char*
 grAdventureMove4Ground::~grAdventureMove4Ground() { }
 
 // The same record copies as grAdventureMotionGround's (sora_melee), for the effect works of a motion path.
-static inline void move4SetSoundEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data, Vec2f offset) {
+static inline void move4SetSoundEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data, Vec2f offset = Vec2f(0.0f, 0.0f)) {
     if (data->m_id > 0) {
         gimmick->m_soundEffects[index].m_id = data->m_id;
         gimmick->m_soundEffects[index].m_repeatFrame = data->m_repeatFrame;
@@ -40,12 +37,14 @@ static inline void move4SetSoundEffectInfo(grGimmick* gimmick, u32 index, grAdve
     }
 }
 
-static inline void move4SetEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data, Vec2f offset, float scale) {
+// The effect slot set-up shared with grAdventureBreakFloor (same name and signature): its "effect_locator" literal is a
+// weak @STRING group at the end of the unit's .data, and the link resolves every copy to the first one (0x4BF0).
+inline void setEffectInfo(grGimmick* gimmick, u32 index, grAdventureMotionGroundSEData* data, Vec2f offset = Vec2f(0.0f, 0.0f), float scale = 1.0f) {
     if (data->m_id > 0) {
         gimmick->m_effects[index].m_id = data->m_id;
         gimmick->m_effects[index].m_repeatFrame = data->m_repeatFrame;
         if (data->m_nodeIndex == 0) {
-            gimmick->m_effects[index].m_nodeIndex = gimmick->getNodeIndex(0, lbl_40_data_4BF0);
+            gimmick->m_effects[index].m_nodeIndex = gimmick->getNodeIndex(0, "effect_locator");
         } else {
             gimmick->m_effects[index].m_nodeIndex = data->m_nodeIndex;
         }
@@ -100,17 +99,17 @@ void grAdventureMove4Ground::startup(gfArchive* data, u32 unk1, gfSceneRoot::Lay
             }
         }
         m_motionPaths[i]->createMotionPathSoundWork();
-        move4SetSoundEffectInfo(m_motionPaths[i], 3, &m_data->m_moveSE[i * 2], Vec2f(0.0f, 0.0f));
-        move4SetSoundEffectInfo(m_motionPaths[i], 4, &m_data->m_moveSE[i * 2 + 1], Vec2f(0.0f, 0.0f));
-        move4SetSoundEffectInfo(m_motionPaths[i], 8, &m_data->m_endSE[i], Vec2f(0.0f, 0.0f));
+        move4SetSoundEffectInfo(m_motionPaths[i], 3, &m_data->m_moveSE[i * 2]);
+        move4SetSoundEffectInfo(m_motionPaths[i], 4, &m_data->m_moveSE[i * 2 + 1]);
+        move4SetSoundEffectInfo(m_motionPaths[i], 8, &m_data->m_endSE[i]);
         m_motionPaths[i]->createMotionPathEffectWork();
-        move4SetEffectInfo(m_motionPaths[i], 3, &m_data->m_moveEffect[i], Vec2f(0.0f, 0.0f), 1.0f);
-        move4SetEffectInfo(m_motionPaths[i], 8, &m_data->m_endEffect[i], Vec2f(0.0f, 0.0f), 1.0f);
-        for (int j = 0; j < 3; j++) {
-            move4SetSoundEffectInfo(m_motionPaths[i], j, &m_data->m_defaultSE[j], Vec2f(0.0f, 0.0f));
+        setEffectInfo(m_motionPaths[i], 3, &m_data->m_moveEffect[i]);
+        setEffectInfo(m_motionPaths[i], 8, &m_data->m_endEffect[i]);
+        for (u32 j = 0; j < 3; j++) {
+            move4SetSoundEffectInfo(m_motionPaths[i], j, &m_data->m_defaultSE[j]);
         }
         for (u32 j = 0; j < 3; j++) {
-            move4SetEffectInfo(m_motionPaths[i], j, &m_data->m_defaultEffect[j], Vec2f(0.0f, 0.0f), 1.0f);
+            setEffectInfo(m_motionPaths[i], j, &m_data->m_defaultEffect[j]);
         }
     }
     m_gimmickMotionPath = m_motionPaths[0];

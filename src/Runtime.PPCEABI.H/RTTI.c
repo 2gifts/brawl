@@ -1,5 +1,6 @@
 #pragma cplusplus on
 #pragma exceptions on
+#pragma RTTI on // BYTES: the original vtables of bad_cast/bad_typeid carry type_info pointers (RTTI off in cflags_base)
 
 #include <types.h>
 

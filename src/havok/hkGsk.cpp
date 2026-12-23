@@ -703,12 +703,12 @@ extern "C" int fn_80319134(hkGsk* gsk, hkVector4* edge, hkVector4* triangle, int
         return 0;
     }
 
-    hkVector4 oldDots;
     hkVector4 d1;
-    d1.setSub4(edge[1], triangle[0]);
     hkVector4 d0;
-    d0.setSub4(edge[0], triangle[0]);
+    d1.setSub4(edge[1], triangle[0]);
     hkReal dist1 = gsk->vectorAt(0x120).dot3(d1);
+    d0.setSub4(edge[0], triangle[0]);
+    hkVector4 oldDots;
     hkReal dist0 = gsk->vectorAt(0x120).dot3(d0);
     oldDots = gsk->vectorAt(0x160);
     if (((dist0 * dist1) < 0.0f ? 8 : 0) != 0) {

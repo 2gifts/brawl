@@ -221,56 +221,6 @@ void* gfMemoryPool::calloc(void* heapAddr, size_t size, int align) {
     return ptr;
 }
 
-u32 gfMemoryPool::getMaxFreeBlockSize() {
-    u32 maxSize = 0;
-    gfMemoryPoolBlock* block = m_blocks->m_next;
-    for (;;) {
-        s32 size = block->m_size - sizeof(gfMemoryPoolBlock);
-        size = size > 0 ? size : 0;
-        if (maxSize < size) {
-            maxSize = size;
-        }
-        gfMemoryPoolBlock* next = block->m_next;
-        if (block >= next) {
-            return maxSize;
-        }
-        block = next;
-    }
-}
-
-void* gfMemoryPoolMemAllocatorAlloc(MEMAllocator* allocator, u32 size);
-void gfMemoryPoolMemAllocatorFree(MEMAllocator* allocator, void* block);
-
-MEMAllocatorFuncs lbl_805A0030;
-
-void gfMemoryPool::createMEMAllocator(int heapId, int param) {
-    lbl_805A0030.allocFunc = gfMemoryPoolMemAllocatorAlloc;
-    lbl_805A0030.freeFunc = gfMemoryPoolMemAllocatorFree;
-    m_allocator.funcs = &lbl_805A0030;
-    m_allocator.heap = reinterpret_cast<MEMiHeapHead*>(this);
-    m_allocator.heapParam1 = heapId;
-    m_allocator.heapParam2 = param;
-}
-
-void free(void* ptr) {
-    freeChecked(ptr);
-}
-
-void* gfMemoryPoolMemAllocatorAlloc(MEMAllocator* allocator, u32 size) {
-    // BYTES: declaring the saved id first gives it the target register.
-    u8 id;
-    gfMemoryPool* pool = reinterpret_cast<gfMemoryPool*>(allocator->heap);
-    id = pool->m_id;
-    pool->m_id = 0xFE;
-    void* ptr = gfMemoryPool::alloc(pool, size, 0x20);
-    pool->m_id = id;
-    return ptr;
-}
-
-void gfMemoryPoolMemAllocatorFree(MEMAllocator* allocator, void* block) {
-    reinterpret_cast<gfMemoryPool*>(allocator->heap)->free(block);
-}
-
 void gfMemoryPool::free(void* ptr) {
     gfMemoryPoolLock lock(&m_mutex, m_useMutex);
     if (ptr != NULL) {
@@ -306,16 +256,40 @@ void gfMemoryPool::free(void* ptr) {
     }
 }
 
+u32 gfMemoryPool::getMaxFreeBlockSize() {
+    u32 maxSize = 0;
+    gfMemoryPoolBlock* block = m_blocks->m_next;
+    for (;;) {
+        s32 size = block->m_size - sizeof(gfMemoryPoolBlock);
+        size = size > 0 ? size : 0;
+        if (maxSize < size) {
+            maxSize = size;
+        }
+        gfMemoryPoolBlock* next = block->m_next;
+        if (block >= next) {
+            return maxSize;
+        }
+        block = next;
+    }
+}
+
+// BYTES: a stripped debug report; the original's .data keeps its strings between alloc's and dump's.
+// HYPOTHESIS: name and parameters. The linker drops the function itself.
+void gfMemoryPoolReportAlloc(gfMemoryPool* pool, void* ptr, size_t size, const char* file, int line) {
+    OSReport("<gfMemoryPool> allocate memory block: %08x %d\n", ptr, size);
+    OSReport("\t call from : %s :(%d)\n", file, line);
+    if (ptr == NULL) {
+        OSReport("<gfMemoryPool> can't alloc memory!!\n");
+        OSReport("\t heap name : (%s) Size : %08x / %08x\n", pool->m_name, size, pool->m_size);
+    }
+}
+
 void gfMemoryPool::dump() {
     gfMemoryPoolBlock* blocks = m_blocks;
-    OSReport("===================================================================
-");
-    OSReport("-HeapName: %s
-", m_name);
-    OSReport("===================================================================
-");
-    OSReport("MemoryPool: < Start:0x%08x, End:0x%08x, Size:0x%08x >
-", this, m_end, reinterpret_cast<u32>(m_end) - reinterpret_cast<u32>(this));
+    OSReport("===================================================================\n");
+    OSReport("-HeapName: %s\n", m_name);
+    OSReport("===================================================================\n");
+    OSReport("MemoryPool: < Start:0x%08x, End:0x%08x, Size:0x%08x >\n", this, m_end, reinterpret_cast<u32>(m_end) - reinterpret_cast<u32>(this));
     gfMemoryPoolBlock* first = m_blocks->m_next;
     u32 totalFree = 0;
     for (gfMemoryPoolBlock* block = first;;) {
@@ -340,14 +314,8 @@ void gfMemoryPool::dump() {
         }
         block = next;
     }
-    OSReport("Free              : 0x%08x
-Max Free          : 0x%08x
-", totalFree, maxFree);
-    OSReport("Alloc Couner      :   %8d
-Peek Alloc Counter:   %8d
-Peek Usage        : 0x%08x
-
-", m_allocCount, m_peakAllocCount, m_peakUsage);
+    OSReport("Free              : 0x%08x\nMax Free          : 0x%08x\n", totalFree, maxFree);
+    OSReport("Alloc Couner      :   %8d\nPeek Alloc Counter:   %8d\nPeek Usage        : 0x%08x\n\n", m_allocCount, m_peakAllocCount, m_peakUsage);
     gfMemoryPoolBlock* block = blocks;
     int count = 0;
     for (;;) {
@@ -381,11 +349,9 @@ Peek Usage        : 0x%08x
                 u8* usedEnd = reinterpret_cast<u8*>(used) + used->m_size;
                 OSReport(" Address: <0x%08x, 0x%08x> Size: 0x%06x, Id:0x%02x", ptr, usedEnd, usedEnd - ptr, used->m_id);
                 if (cur->m_file != NULL) {
-                    OSReport(" File:  %s(%d)
-", cur->m_file, cur->m_line);
+                    OSReport(" File:  %s(%d)\n", cur->m_file, cur->m_line);
                 } else {
-                    OSReport("
-");
+                    OSReport("\n");
                 }
                 cur = reinterpret_cast<gfMemoryPoolBlock*>(reinterpret_cast<u8*>(cur) + cur->m_size);
             } else {
@@ -400,7 +366,39 @@ Peek Usage        : 0x%08x
         }
         block = next;
     }
-    OSReport("
-Memory Block Num:  %d
-", count);
+    OSReport("\nMemory Block Num:  %d\n", count);
 }
+
+void* gfMemoryPoolMemAllocatorAlloc(MEMAllocator* allocator, u32 size);
+void gfMemoryPoolMemAllocatorFree(MEMAllocator* allocator, void* block);
+
+MEMAllocatorFuncs lbl_805A0030;
+
+void gfMemoryPool::createMEMAllocator(int heapId, int param) {
+    lbl_805A0030.allocFunc = gfMemoryPoolMemAllocatorAlloc;
+    lbl_805A0030.freeFunc = gfMemoryPoolMemAllocatorFree;
+    m_allocator.funcs = &lbl_805A0030;
+    m_allocator.heap = reinterpret_cast<MEMiHeapHead*>(this);
+    m_allocator.heapParam1 = heapId;
+    m_allocator.heapParam2 = param;
+}
+
+void free(void* ptr) {
+    freeChecked(ptr);
+}
+
+void* gfMemoryPoolMemAllocatorAlloc(MEMAllocator* allocator, u32 size) {
+    // BYTES: declaring the saved id first gives it the target register.
+    u8 id;
+    gfMemoryPool* pool = reinterpret_cast<gfMemoryPool*>(allocator->heap);
+    id = pool->m_id;
+    pool->m_id = 0xFE;
+    void* ptr = gfMemoryPool::alloc(pool, size, 0x20);
+    pool->m_id = id;
+    return ptr;
+}
+
+void gfMemoryPoolMemAllocatorFree(MEMAllocator* allocator, void* block) {
+    reinterpret_cast<gfMemoryPool*>(allocator->heap)->free(block);
+}
+

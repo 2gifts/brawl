@@ -6,8 +6,9 @@
 
 static s32 IpcNumUnIssuedReqs;
 static s32 IpcNumPendingReqs;
-static s32 IpcFdArray[IPC_PROF_SLOTS];
-static void *IpcReqPtrArray[IPC_PROF_SLOTS];
+// BYTES: the explicit zero initializers keep .bss in declaration order (uninitialized ones follow first use).
+static s32 IpcFdArray[IPC_PROF_SLOTS] = {0};
+static void *IpcReqPtrArray[IPC_PROF_SLOTS] = {0};
 
 void IPCiProfInit(void) {
     s32 i;

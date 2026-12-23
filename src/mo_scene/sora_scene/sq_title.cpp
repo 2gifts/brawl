@@ -259,11 +259,12 @@ struct LoaderFlags {
 
 #define LAST_RULE (*(int*)lbl_1_data_6D60)
 
-// TODO(match): about 97%. The original dispatches the switch on the rule with the test for 1 first (ours tests 2 first) and
-// keeps the stock in r28 and the fighter pointer in r29 (ours: r29 and r28).
+// TODO(match): about 99%. Only the load of the byte at 0x0A is scheduled later than in the original (ours reuses r0
+// after the store to 0x09; the original loads it into r4 first).
 void fn_1_2268C(void*) {
     u8* mode = (u8*)g_GameGlobal[2];
     TitleMeleeFlags* flags = (TitleMeleeFlags*)mode;
+    u8* fighter;
     int stock = 3;
     gmInitGlobalModeMelee__FP17gmGlobalModeMelee(mode);
     int rule;
@@ -275,6 +276,7 @@ void fn_1_2268C(void*) {
         rule = LAST_RULE;
     }
     switch (rule) {
+    case 0:
     default:
         flags->rule = 0;
         *(int*)(mode + 0x20) = (randi__Fl(4) + 2) * 3600;
@@ -315,7 +317,7 @@ void fn_1_2268C(void*) {
     *(unsigned int*)(mode + 0x38) = items[2];
     *(unsigned int*)(mode + 0x3C) = items[3];
     mode[0x16] = 2;
-    u8* fighter = mode;
+    fighter = mode;
     int count = 0;
     for (int i = 0; i < 4; i++) {
         fighter[0x98] = fn_1_229A4();
@@ -333,8 +335,8 @@ void fn_1_2268C(void*) {
         if (flags->rule == 1) {
             fighter[0x9C] = stock;
         }
-        fighter += 0x5C;
         count++;
+        fighter += 0x5C;
     }
     flags->count = count;
     fn_8010F960(*(unsigned short*)(mode + 0x1A), mode + 0x1C, mode + 0x5C, 0);

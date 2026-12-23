@@ -55,7 +55,6 @@ struct Vec {
 extern "C" void __dt__7phShapeFv(void*, s32);
 extern "C" void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, u32, s32);
 extern "C" void* s_instance__14hkThreadMemory;
-extern "C" void __dl__FPv(void*);
 
 inline int find(Vec* v, const s32& key) {
     int i;
@@ -93,41 +92,31 @@ inline void destroy(Vec* v) {
         deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, v->elems, v->flags << 3, 0x15);
 }
 
-// TODO: clean up, give variables real names
-extern "C" Vec* fn_80099994(Vec* self, s32 destroyFlag) {
+}
+
+phActor::~phActor() {
+    using namespace jj_80099994;
     s32 i;
-    s32 found;
-    Vec* v = self;
-    s32 flag = destroyFlag;
+    Vec* v = reinterpret_cast<Vec*>(this);
 
-    if (v) {
-        s32 offset;
-        for (i = 0, offset = 0; i < v->count; offset += sizeof(Elem), i++) {
-            if (((Elem*)((u8*)v->elems + offset))->data) {
-                __dt__7phShapeFv(((Elem*)((u8*)v->elems + offset))->data, 1);
-                ((Elem*)((u8*)v->elems + offset))->data = 0;
-            }
+    s32 offset;
+    for (i = 0, offset = 0; i < v->count; offset += sizeof(Elem), i++) {
+        if (((Elem*)((u8*)v->elems + offset))->data) {
+            __dt__7phShapeFv(((Elem*)((u8*)v->elems + offset))->data, 1);
+            ((Elem*)((u8*)v->elems + offset))->data = 0;
         }
-
-        v->clearElements();
-
-        if (v->isOwned())
-            deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, v->elems, v->flags << 3, 0x15);
-
-        v->elems = 0;
-        v->count = 0;
-        v->flags = (v->flags & 0x40000000) | 0x80000000;
-        destroy(v);
-
-        if (flag > 0)
-            __dl__FPv(v);
     }
 
-    return self;
-}
-}
+    v->clearElements();
 
+    if (v->isOwned())
+        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, v->elems, v->flags << 3, 0x15);
 
+    v->elems = 0;
+    v->count = 0;
+    v->flags = (v->flags & 0x40000000) | 0x80000000;
+    destroy(v);
+}
 
 #include <havok/hkCapsuleShape.h>
 #include <havok/hkInertiaTensorComputer.h>

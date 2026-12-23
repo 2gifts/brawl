@@ -262,6 +262,7 @@ struct hkHeightFieldSphereCastInput : hkShapeRayCastInput {
 
 void hkHeightFieldAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB, hkLinearCastCollisionInput& input,
                                           void* target, void* startTarget) {
+    hkHeightFieldSphereCastInput* rayPtr;
     HK_TIMER_BEGIN_LIST("HeightField", "ClosestPoints");
     if (startTarget != 0) {
         staticGetClosestPoints(bodyA, bodyB, input, startTarget);
@@ -285,7 +286,7 @@ void hkHeightFieldAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody&
     HK_TIMER_SPLIT_LIST("CastSpheres");
     hkHeightFieldSphereCastInput ray;
     // TODO: clean up -- the pointer keeps the input's address in a register as in the image.
-    hkHeightFieldSphereCastInput* rayPtr = &ray;
+    rayPtr = &ray;
     ray.unk20 = 0;
     ray.unk24 = 0;
     ray.m_maxExtraPenetration = input.unk20;

@@ -1710,7 +1710,7 @@ int fn_8026DBF8(TMCC_ImageInfo* img, TMCC_UsrParam* usr) {
         return -0x70;
     }
     usr->unk48 = (((u32)usr->unk30 >> 2) + ((usr->unk30 % 4) != 0)) << 2;
-    usr->unk4C = (((u32)usr->unk32 >> 2) + ((usr->unk32 % 4) != 0)) << 2;
+    usr->unk4C = (((usr->unk32 % 4) != 0) + ((u32)usr->unk32 >> 2)) << 2;
     return 0;
 }
 
@@ -1732,7 +1732,7 @@ int fn_8026E8C0(TMCC_ImageInfo* img, TMCC_UsrParam* usr) {
         return -0x70;
     }
     usr->unk48 = (((u32)usr->unk30 >> 2) + ((usr->unk30 % 4) != 0)) << 2;
-    usr->unk4C = (((u32)usr->unk32 >> 2) + ((usr->unk32 % 4) != 0)) << 2;
+    usr->unk4C = (((usr->unk32 % 4) != 0) + ((u32)usr->unk32 >> 2)) << 2;
     return 0;
 }
 

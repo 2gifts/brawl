@@ -1889,9 +1889,9 @@ int grCollisionTestRhombus::testCollisionNotMove(grCollisionLineWork* lineWork) 
     }
     grCollisionLineWork neighbor;
     testCollisionSetup();
-    float rate = 1.0f;
     int hits = 0;
     grCollisionLine* line = lineWork->m_collisionLine;
+    float rate = 1.0f;
     m_hitDirs = 0;
     if (line->m_isLeft && !(lineWork->m_unkC & 1)) {
         if (testLeft(lineWork, &rate)) {
@@ -1935,14 +1935,14 @@ int grCollisionTestRhombus::testCollisionNotMove(grCollisionLineWork* lineWork) 
 // moves horizontally and the line has an attached floor / ceiling the move can slide on) or along Y, then runs the matching
 // variant for the line's type. Always returns 1.
 int grCollisionTestRhombus::testCollisionNotMoveSlatingLine(grCollisionLineWork* lineWork, float* rate) {
-    int moveX = 0;
     u8 horizontal = 0;
+    int moveX = 0;
     if (m_collStatus->m_setting != 1) {
         horizontal = m_unk47C;
     }
     if (horizontal) {
-        bool valid = false;
         grCollisionLineWork next;
+        bool valid = false;
         grCollisionLineWork prev;
         grCollisionLine* line = lineWork->m_collisionLine;
         if (line->m_isRight) {
@@ -2646,8 +2646,8 @@ int grCollisionTestRhombus::testCollisionMoveSlatingLineMoveXDown(grCollisionLin
 
 // 0x8012EF84: sweeps the down/right corner pair against the line itself (no neighbour line).
 void grCollisionTestRhombus::testCollisionMoveSlatingLineMoveXDownRight(grCollisionLineWork* lineWork, float* rate) {
-    bool hit = false;
     clRhombus2D* rhombus2 = &m_shape2.m_rhombus;
+    bool hit = false;
     clQuad2D quad;
     grCollSegmentEx seg;
     grCollSegmentEx from;
