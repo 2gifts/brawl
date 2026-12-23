@@ -47,7 +47,7 @@ namespace nw4r {
 
             static void Init(void* arg);
             bool Bind(ResFile file); // returns whether every reference was resolved (Ground::bindData tests it)
-            void Bind() { Bind(*this); }
+            bool Bind() { return Bind(*this); }
             void Release();
 
             ResMdl GetResMdl(const char* name) const;

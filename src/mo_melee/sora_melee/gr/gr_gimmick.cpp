@@ -1,7 +1,17 @@
-#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: the Vec3f copies of this unit are aggregate word moves.
+// BYTES: the paired-single operators setPRSGimmickEffect inlines (register orders as in mt_vector.h).
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_SCALE_FRESH_REGS
 #define GR_GIMMICK_EFFECT_INFO_CTOR
+#define ST_TRIGGER_CB_VIRTUAL_UPDATES // the callback vtables this unit emits hold the three update functions
+#define GR_GIMMICK_PATH_DATA_MDL_INDEX_U8
+#define NW4R_G3D_RES_MAT_CULL_MODE
 #include <gr/gr_gimmick.h>
 #include <gr/gr_gimmick_motion_path.h>
+#include <gr/gr_visible_production_effect.h>
+#include <gr/gr_visible_production_fade.h>
+#include <cm/cm_camera_controller.h>
+#include <gf/gf_camera.h>
+#include <st/st_trigger_actor_common.h>
 #include <gf/gf_model.h>
 #include <ec/ec_mgr.h>
 #include <memory.h>
@@ -9,88 +19,140 @@
 #include <string.h>
 #include <types.h>
 #include <mu/mu_mat_color.h>
+#include <yk/yk_no_hit_normal.h>
 #include <nw4r/ut/ut_Color.h>
+#include <revolution/OS.h>
+#include <nw4r/g3d/g3d_resmdl.h>
+#include <snd/snd_3d_generator.h>
+#include <sora_adv_stage/gr_adventure_gimmick_id.h> // the unit's static initializer builds the two id tables
+
+void getScalingFactor(Matrix* matrix, Vec3f* scale);
 
 extern "C" nw4r::g3d::ResMatChan GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(nw4r::g3d::ScnMdl::CopiedMatAccess* access, bool sync);
 
-// HYPOTHESIS: the runtime type tag of nw4r's ScnMdl in main (the same cast the stage hit objects do).
-extern int lbl_8040ABD8[];
-
-static inline nw4r::g3d::ScnMdl* grDynamicCastScnMdl(nw4r::g3d::ScnMdl* obj) {
-    bool isMdl = false;
-    if (obj != NULL) {
-        int* typeObj = lbl_8040ABD8;
-        if (obj->IsDerivedFrom((int*)&typeObj)) {
-            isMdl = true;
-        }
-    }
-    return isMdl ? obj : NULL;
+// BYTES: grVisibleProduction's flow members are inline in the original: each is emitted as a weak function after its
+// first caller here and the class has no key function, so this unit emits no vtable for it.
+// BYTES: the flow steps are called through a constant table of member functions indexed by the state; every step gets
+// the frame, only productFlowProducing takes it.
+inline void grVisibleProduction::updateProduct(float deltaFrame) {
+    union {
+        struct {
+            void (grVisibleProduction::*standby)();
+            void (grVisibleProduction::*start)();
+            void (grVisibleProduction::*producing)(float);
+            void (grVisibleProduction::*end)();
+        } steps;
+        void (grVisibleProduction::*table[4])(float);
+    } flows = {{
+        &grVisibleProduction::productFlowStandby,
+        &grVisibleProduction::productFlowStart,
+        &grVisibleProduction::productFlowProducing,
+        &grVisibleProduction::productFlowEnd,
+    }};
+    (this->*flows.table[m_0x4])(deltaFrame);
 }
 
-bool grVisibleProduction::isFinished() {
+inline bool grVisibleProduction::isFinished() {
     return m_0x4 == VisibleProduction_Finished;
 }
 
-bool grVisibleProduction::isStandby() {
+inline bool grVisibleProduction::isStandby() {
     return m_0x4 == VisibleProduction_Standby;
 }
 
-void grVisibleProduction::setStart() {
+inline void grVisibleProduction::setStart() {
     setEnable(true);
     setState(1);
 }
 
-void grVisibleProduction::setEnable(const bool& enable) {
+inline void grVisibleProduction::setEnable(const bool& enable) {
     m_enabled = enable;
 }
 
-void grGimmick::setAttachPathdataFrame(float frame) {
-    if (m_gimmickMotionPath != NULL) {
-        m_gimmickMotionPath->setFrame(frame);
+grGimmick::grGimmick(const char* taskName) :
+    Ground(taskName), m_soundGeneratorNum(0), m_soundGenerators(NULL), m_soundEffectNum(0), m_soundEffects(NULL), m_effectNum(0),
+    m_effects(NULL), unkB4(0.0f), m_tgtNode(NULL), m_gimmickMotionPath(NULL),
+    m_motionPathFlags(0), m_transparencyFlag(true), m_transparencySettings(0x1F), m_clipSphereCenter(Vec3f(0.0f, 0.0f, 0.0f)) {
+    unkF8 = 80.0f;
+    m_gimmickData = NULL;
+    m_unk1 = -1;
+    m_nodeIndex = -1;
+    m_isUpdate = false;
+    m_isUseMdlNameForStartAnim = true;
+    for (int i = 0; i < 10; i++) {
+        m_visibleProductions[i] = NULL;
+        m_visibleProductions[i + 10] = NULL;
     }
 }
 
-void grGimmick::setPos(float x, float y, float z) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        data->m_pos.m_x = x;
-        data->m_pos.m_y = y;
-        data->m_pos.m_z = z;
+grGimmick::~grGimmick() {
+    if (m_soundGenerators != NULL) {
+        delete[] m_soundGenerators;
+        m_soundGenerators = NULL;
+    }
+    if (m_soundEffects != NULL) {
+        delete[] m_soundEffects;
+        m_soundEffects = NULL;
+    }
+    if (m_effects != NULL) {
+        delete[] m_effects;
+        m_effects = NULL;
+    }
+    for (int i = 0; i < 10; i++) {
+        if (m_visibleProductions[i] != NULL) {
+            delete m_visibleProductions[i];
+            m_visibleProductions[i] = NULL;
+        }
+        if (m_visibleProductions[i + 10] != NULL) {
+            delete m_visibleProductions[i + 10];
+            m_visibleProductions[i + 10] = NULL;
+        }
+    }
+    if (m_tgtNode != NULL) {
+        delete m_tgtNode;
     }
 }
 
-void grGimmick::setRot(float x, float y, float z) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        data->m_rot.m_x = x;
-        data->m_rot.m_y = y;
-        data->m_rot.m_z = z;
+void grGimmick::startup(gfArchive* archive, u32 unk1, gfSceneRoot::LayerType layerType) {
+    Ground::startup(archive, unk1, layerType);
+}
+
+void grGimmick::createFadeVisibleProduction(float length) {
+    if (!(length <= 0.0f)) {
+        m_visibleProductions[8] = grVisibleProductionFade::create(m_sceneModels[0], grVisibleProductionFade::Kind_FadeIn, length);
+        m_visibleProductions[18] = grVisibleProductionFade::create(m_sceneModels[0], grVisibleProductionFade::Kind_FadeOut, length);
     }
 }
 
-Vec3f grGimmick::getRot() {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        return data->m_rot;
+// TODO: clean up, give variables real names
+namespace jj_26A664 {
+
+struct SimpleSoundData {
+    u32 id;
+    u16 repeatFrame;
+};
+
+extern "C" grVisibleProduction* fn_27_271170(grGimmick* owner, const SimpleSoundData* data);
+
+extern "C" void createSoundEffectVisibleProductionForExcel__9grGimmickFUlUlUl(
+    grGimmick* owner, const SimpleSoundData* data, const u32* index, grVisibleProduction** outputs) {
+    if (data->id != 0xFFFFFFFFUL) {
+        outputs[*index] = fn_27_271170(owner, data);
     }
-    return Vec3f(0.0f, 0.0f, 0.0f);
+}
 }
 
-void grGimmick::setScale(float x, float y, float z) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        data->m_scale.m_x = x;
-        data->m_scale.m_y = y;
-        data->m_scale.m_z = z;
+void grGimmick::createEffectVisibleProductionForExcel(SimpleEffectData* simpleEffectData, u32* visProdIndexPtr, grVisibleProduction* visProds[]) {
+    if (simpleEffectData->m_id != 0) {
+        visProds[*visProdIndexPtr] = grVisibleProductionEffect::create(this, simpleEffectData);
     }
 }
 
-Vec3f grGimmick::getScale() {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        return data->m_scale;
-    }
-    return Vec3f(1.0f, 1.0f, 1.0f);
+void grGimmick::setSimpleEffectVisibleProduction() {
+    static u32 visibleProductionIndex = 4;
+    SimpleEffectData simpleEffectData;
+    createSimpleEffectData(&simpleEffectData, 0x1030006, "effect_locator");
+    createEffectVisibleProductionForExcel(&simpleEffectData, &visibleProductionIndex, m_visibleProductions);
 }
 
 void grGimmick::processUpdate() {
@@ -103,6 +165,133 @@ void grGimmick::processUpdate() {
     float ratio = m_motionRatio;
     float frame = g_stGameFrame.m_frameDelta;
     fixedPosition(frame * ratio);
+}
+
+void grGimmick::update(float deltaFrame) {
+    if (m_gimmickMotionPath != NULL) {
+        if (m_motionPathFlags & 1) {
+            setPos(&m_gimmickMotionPath->getPos());
+        }
+        if (m_motionPathFlags & 2) {
+            setRot(&m_gimmickMotionPath->getRot());
+        }
+    }
+    if (m_isSetup != true) {
+        updateProduction(deltaFrame);
+    }
+}
+
+// Moves the 3D generator of a playing sound to the gimmick, or to the node the sound is bound to.
+static inline void updateSoundPos(grGimmick* self, u32 index) {
+    if ((u32)self->m_soundEffects[index].m_id != 0xFFFFFFFF) {
+        u32 nodeIndex = (u16)self->m_soundEffects[index].m_nodeIndex;
+        if (nodeIndex == 0) {
+            Vec3f pos = self->getPos();
+            self->m_soundGenerators[(u16)self->m_soundEffects[index].m_generatorIndex].setPos(&pos);
+        } else {
+            Matrix matrix(true);
+            self->getNodeMatrix(&matrix, 0, nodeIndex);
+            Vec3f pos = matrix.getTranslation();
+            self->m_soundGenerators[(u16)self->m_soundEffects[index].m_generatorIndex].setPos(&pos);
+        }
+    }
+}
+
+void grGimmick::updataGimmickSE(float deltaFrame) {
+    if (g_stIsJustGameFrame) {
+        for (u32 i = 0; i < m_soundEffectNum; i++) {
+            if ((u32)m_soundEffects[i].m_id != 0xFFFFFFFF) {
+                if (m_soundEffects[i].m_state == Effect_Info::State_Start &&
+                    (float)(int)m_soundEffects[i].m_repeatFrame <= m_soundEffects[i].m_framesActive) {
+                    m_soundGenerators[(u16)m_soundEffects[i].m_generatorIndex].startSE(m_soundEffects[i].m_handleId, 0);
+                    m_soundEffects[i].m_state = Effect_Info::State_Active;
+                    m_soundEffects[i].m_framesActive = 0.0f;
+                }
+                if (m_soundEffects[i].m_handleId >= 0 && m_soundEffects[i].m_state == Effect_Info::State_Active) {
+                    updateSoundPos(this, i);
+                    if (!m_soundGenerators[(u16)m_soundEffects[i].m_generatorIndex].isPlay(m_soundEffects[i].m_handleId)) {
+                        stopGimmickSE(i);
+                    }
+                    if (m_soundEffects[i].m_endFrame != 0 &&
+                        (float)(int)m_soundEffects[i].m_endFrame <= m_soundEffects[i].m_framesActive) {
+                        stopGimmickSE(i);
+                    }
+                }
+                m_soundEffects[i].m_framesActive += deltaFrame;
+            }
+        }
+    }
+}
+
+void grGimmick::updataGimmickEffect(float deltaFrame) {
+    if (g_stIsJustGameFrame) {
+        for (u32 i = 0; i < m_effectNum; i++) {
+            if (m_effects[i].m_id != 0) {
+                if (m_effects[i].m_state == Effect_Info::State_Start &&
+                    (float)(int)m_effects[i].m_repeatFrame <= m_effects[i].m_framesActive) {
+                    m_effects[i].m_handleId = g_ecMgr->setEffect((EfID)m_effects[i].m_id);
+                    if (m_effects[i].m_handleId == 0) {
+                        OSReport("\x83\x47\x83\x74\x83\x46\x83\x4E\x83\x67\x82\xC9\x96\xB3\x8C\xF8\x82\xCC\x82\x68\x82\x63\x82\xAA\x90\x55\x82\xE7\x82\xEA\x82\xC4\x82\xA2\x82\xDC\x82\xB7\x81\x42[%s] id = %d\n", m_taskName, m_effects[i].m_id);
+                    }
+                    m_effects[i].m_state = Effect_Info::State_Active;
+                    m_effects[i].m_framesActive = 0.0f;
+                }
+                if (m_effects[i].m_handleId >= 0 && m_effects[i].m_state == Effect_Info::State_Active) {
+                    setPRSGimmickEffect(i);
+                    if (!g_ecMgr->isExistEffect(m_effects[i].m_handleId)) {
+                        stopGimmickEffect(i);
+                    }
+                    if (m_effects[i].m_endFrame != 0 &&
+                        (float)(int)m_effects[i].m_endFrame <= m_effects[i].m_framesActive) {
+                        stopGimmickEffect(i);
+                    }
+                }
+                m_effects[i].m_framesActive += deltaFrame;
+            }
+        }
+    }
+}
+
+void grGimmick::updateProduction(float deltaFrame) {
+    bool isExecuting = false;
+    bool isAllFinished = true;
+    for (int i = 0; i < 10; i++) {
+        if (m_visibleProductions[i] != NULL) {
+            m_visibleProductions[i]->updateProduct(deltaFrame);
+            if (m_visibleProductions[i]->isFinished()) {
+                m_visibleProductions[i]->setState(VisibleProduction_Standby);
+            }
+        }
+        if (m_visibleProductions[i + 10] != NULL) {
+            isExecuting = true;
+            m_visibleProductions[i + 10]->updateProduct(deltaFrame);
+            if (m_visibleProductions[i + 10]->isFinished()) {
+                m_visibleProductions[i + 10]->setState(VisibleProduction_Standby);
+            } else {
+                isAllFinished = false;
+            }
+        }
+    }
+    if (isExecuting && isAllFinished) {
+        Ground::setVisibilityAttachedEffect(0);
+    }
+}
+
+void grGimmick::updateCallback(u32 index) {
+    if ((int)m_calcWorldCallBack.m_numNodeCallbackData > 0) {
+        nw4r::g3d::ScnMdl* model = m_sceneModels[index];
+        if (model->m_calcWorldCallBack == NULL && model != NULL) {
+            m_calcWorldCallBack.m_index = 0;
+            model->m_calcWorldCallBack = &m_calcWorldCallBack;
+            model->EnableScnMdlCallbackTiming(1);
+            model->m_nodeIndex = m_calcWorldCallBack.m_nodeCallbackDatas[0].m_nodeIndex;
+        }
+    }
+}
+
+void grGimmick::fixedPosition(float deltaFrame) {
+    updataGimmickSE(deltaFrame);
+    updataGimmickEffect(deltaFrame);
 }
 
 void grGimmick::setTgtNode(const char* name) {
@@ -124,255 +313,308 @@ char* grGimmick::getTgtNode() {
     return m_tgtNode;
 }
 
-void grGimmick::setMotionRatio(float ratio) {
-    m_motionRatio = ratio;
-    if (m_gimmickMotionPath != NULL) {
-        m_gimmickMotionPath->setFrameUpdate(ratio);
+// TODO: clean up, give variables real names
+namespace jj_26B25C {
+typedef unsigned char u8;
+struct GimmickBase { char pad[0x3c]; };
+class grGimmick : public GimmickBase {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+    virtual void v44();
+    virtual void v45();
+    virtual void v46();
+    virtual void v47();
+    virtual void v48();
+    virtual void v49();
+    virtual void v50();
+    virtual void v51();
+    virtual void v52();
+    virtual void v53();
+    virtual void v54();
+    virtual void v55();
+    virtual void v56();
+    virtual void v57();
+    virtual void v58();
+    virtual void v59();
+    virtual void v60();
+    virtual void v61();
+    virtual void v62();
+    virtual void v63();
+    virtual void v64();
+    virtual void v65();
+    virtual void v66();
+    virtual void v67();
+    virtual void v68();
+    virtual void v69();
+    virtual void v70();
+    virtual void v71();
+    virtual void v72();
+    virtual void v73();
+    virtual void v74();
+    virtual void v75();
+    virtual void v76();
+    virtual void v77();
+    virtual void v78();
+    virtual const char* getTgtNode();
+    char pad40[4];
+    void** models;
+    char pad48[0x78];
+    int nodeIndex;
+    int targetNodeIndex;
+    u8 nodeSet;
+};
+extern "C" u8 setNode__9grGimmickFv(grGimmick* self) {
+    if (self->nodeSet == 1) return 1;
+    int valid = 0;
+    int nodeId = valid;
+    nw4r::g3d::ResMdl resource;
+    void* model = *self->models;
+    if (model == 0) return 0;
+    resource = nw4r::g3d::ResMdl(*(void**)((char*)model + 0xe8));
+    if (!resource.IsValid()) return 0;
+    self->nodeIndex = nodeId;
+    nw4r::g3d::ResNode node = resource.GetResNode(self->getTgtNode());
+    if (node.IsValid()) {
+        nodeId = node.IsValid() ? node.ptr()->m_nodeIndex : nodeId;
+        self->targetNodeIndex = nodeId;
+    }
+    if (self->nodeIndex != 0xffffffff && self->targetNodeIndex != 0xffffffff) valid = 1;
+    else valid = 0;
+    if (valid != 0) self->nodeSet = 1;
+    return self->nodeSet;
+}
+}
+
+// HYPOTHESIS: the inline helpers that fill one sound/effect slot; the names are those of the same helpers in
+// gr_adventure_motion_ground.cpp.
+// BYTES: the offset (and the scale) are default arguments: that decides where the offset copies of the repeated calls go.
+inline void setSoundEffectInfo(grGimmick* gimmick, u32 index, grGimmick::SimpleEffectData* data, Vec2f offset = Vec2f(0.0f, 0.0f)) {
+    if (data->m_id > 0) {
+        gimmick->m_soundEffects[index].m_id = data->m_id;
+        gimmick->m_soundEffects[index].m_repeatFrame = (u16)data->m_repeatFrame;
+        gimmick->m_soundEffects[index].m_nodeIndex = (u16)data->m_nodeIndex;
+        gimmick->m_soundEffects[index].m_endFrame = (u16)data->m_endFrame;
+        gimmick->m_soundEffects[index].m_generatorIndex = 0;
+        gimmick->m_soundEffects[index].m_offsetPos = offset;
     }
 }
 
-void grGimmick::setTransparencyFlag(char flag) {
-    reinterpret_cast<char&>(m_transparencyFlag) = flag; // BYTES: the raw byte is stored, not a normalized bool
-}
-
-void grGimmick::dbDispInvalidatedByCameraClippingSphere() { }
-
-void grGimmick::setTransparency(u32 flag, u32 settings) {
-    if (settings & 0x10) {
-        setVisibilityByClipping(flag);
-    }
-    if (settings & 1) {
-        setEnableCollisionStatusByClipping(flag);
-    }
-    reinterpret_cast<char&>(m_transparencyFlag) = flag; // BYTES: the raw byte is stored, not a normalized bool
-}
-
-void grGimmick::setPos(Matrix* matrix) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        float x = matrix->m[0][3];
-        float y = matrix->m[1][3];
-        data->m_pos.m_x = x;
-        float z = matrix->m[2][3];
-        data->m_pos.m_y = y;
-        data->m_pos.m_z = z;
+inline void setEffectInfo(grGimmick* gimmick, u32 index, grGimmick::SimpleEffectData* data, Vec2f offset = Vec2f(0.0f, 0.0f), float scale = 1.0f) {
+    if (data->m_id > 0) {
+        gimmick->m_effects[index].m_id = data->m_id;
+        gimmick->m_effects[index].m_repeatFrame = (u16)data->m_repeatFrame;
+        u32 nodeIndex = (u16)data->m_nodeIndex;
+        if (nodeIndex == 0) {
+            gimmick->m_effects[index].m_nodeIndex = gimmick->getNodeIndex(0, "effect_locator");
+        } else {
+            gimmick->m_effects[index].m_nodeIndex = nodeIndex;
+        }
+        gimmick->m_effects[index].m_endFrame = (u16)data->m_endFrame;
+        gimmick->m_effects[index].m_offsetPos = offset;
+        gimmick->m_effects[index].m_scale = scale;
     }
 }
 
-void grGimmick::getMatrix(Matrix* matrix) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        *matrix = data->m_matrix;
+void grGimmick::createAttachMotionPath(grGimmickMotionPathInfo* motionPathInfo, stTriggerData* triggerData, const char* nodeName) {
+    if (motionPathInfo->m_motionPathData->m_mdlIndex <= 9 || motionPathInfo->m_motionPathData->m_mdlIndex == 0xFF) {
+        return;
+    }
+    m_motionRatio = motionPathInfo->m_motionPathData->m_motionRatio;
+    m_gimmickMotionPath = grGimmickMotionPath::create(motionPathInfo->m_motionPathData->m_mdlIndex, nodeName, "grGimmickMotionPath");
+    if (motionPathInfo->m_0xc != NULL || motionPathInfo->m_0x10 != NULL || motionPathInfo->m_0x14 != NULL) {
+        m_gimmickMotionPath->createMotionPathSoundWork();
+    }
+    if (motionPathInfo->m_0x18 != NULL || motionPathInfo->m_0x1c != NULL || motionPathInfo->m_0x20 != NULL) {
+        m_gimmickMotionPath->createMotionPathEffectWork();
+    }
+    m_motionPathFlags = motionPathInfo->m_motionPathFlags;
+    m_gimmickMotionPath->setGimmickData(motionPathInfo->m_motionPathData);
+    gfTask* child = m_gimmickMotionPath;
+    child->m_connectedTask = this;
+    if (m_attachedTask == NULL) {
+        m_attachedTask = child;
     } else {
-        matrix->setIdentity();
+        gfTask* task = m_attachedTask;
+        while (task->m_nextTask != NULL) {
+            task = task->m_nextTask;
+        }
+        task->m_nextTask = child;
     }
-}
-
-void grGimmick::setMaterialAlpha(const char* name, u32 alpha) {
-    nw4r::g3d::ResMdl resMdl;
-    nw4r::g3d::ResMat resMat;
-    nw4r::g3d::ResMatChan resMatChan;
-    GXColor color = nw4r::ut::Color(0xFFFFFFFF);
-    nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[0];
-    if (scnMdl != NULL) {
-        resMdl = scnMdl->m_resMdl;
-        if (resMdl.IsValid()) {
-            resMat = resMdl.GetResMat(name);
-            if (resMat.IsValid()) {
-                nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, resMat.ref().m_id);
-                resMatChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, false);
-                if (resMatChan.IsValid()) {
-                    resMatChan.GXGetChanMatColor(GX_ALPHA0, &color);
-                    color.a = alpha;
-                    resMatChan.GXSetChanMatColor(GX_ALPHA0, color);
-                    resMat.DCStore(false);
-                }
+    m_gimmickMotionPath->startup(motionPathInfo->m_archive, 0, gfSceneRoot::Layer_Ground);
+    for (u32 i = 0; i < 3; i++) {
+        if (motionPathInfo->m_0xc != NULL && motionPathInfo->m_0xc[i].m_id > 0) {
+            setSoundEffectInfo(m_gimmickMotionPath, i, &motionPathInfo->m_0xc[i]);
+        }
+    }
+    for (u32 i = 0; i < 5; i++) {
+        if (motionPathInfo->m_0x10 != NULL && motionPathInfo->m_0x10[i].m_id > 0) {
+            setSoundEffectInfo(m_gimmickMotionPath, i + 3, &motionPathInfo->m_0x10[i]);
+        }
+    }
+    for (u32 i = 0; i < 3; i++) {
+        if (motionPathInfo->m_0x14 != NULL && motionPathInfo->m_0x14[i].m_id > 0) {
+            setSoundEffectInfo(m_gimmickMotionPath, i + 8, &motionPathInfo->m_0x14[i]);
+        }
+    }
+    for (u32 i = 0; i < 3; i++) {
+        if (motionPathInfo->m_0x18 != NULL && motionPathInfo->m_0x18[i].m_id > 0) {
+            setEffectInfo(m_gimmickMotionPath, i, &motionPathInfo->m_0x18[i]);
+        }
+    }
+    for (u32 i = 0; i < 5; i++) {
+        if (motionPathInfo->m_0x1c != NULL && motionPathInfo->m_0x1c[i].m_id > 0) {
+            setEffectInfo(m_gimmickMotionPath, i + 3, &motionPathInfo->m_0x1c[i]);
+        }
+    }
+    for (u32 i = 0; i < 3; i++) {
+        if (motionPathInfo->m_0x20 != NULL && motionPathInfo->m_0x20[i].m_id > 0) {
+            setEffectInfo(m_gimmickMotionPath, i + 8, &motionPathInfo->m_0x20[i]);
+        }
+    }
+    m_gimmickMotionPath->playDefaultSE();
+    if (triggerData != NULL) {
+        if (triggerData->m_triggerId != 0) {
+            stTrigger* trigger = g_stTriggerMng->createTrigger((Gimmick::AreaKind)0x32, triggerData);
+            stActTriggerMotionPathMoveStart* start = new (Heaps::StageInstance) stActTriggerMotionPathMoveStart(m_gimmickMotionPath, motionPathInfo->m_motionPathData->m_motionRatio);
+            stActTriggerMotionPathMoveStop* stop = new (Heaps::StageInstance) stActTriggerMotionPathMoveStop(m_gimmickMotionPath);
+            if (triggerData->m_isValid) {
+                trigger->setValidEdgeCallback(start);
+                trigger->setUnValidEdgeCallback(stop);
+            } else {
+                trigger->setValidEdgeCallback(stop);
+                trigger->setUnValidEdgeCallback(start);
+                m_gimmickMotionPath->startMove();
             }
+        } else {
+            m_gimmickMotionPath->startMove();
         }
+    } else {
+        m_gimmickMotionPath->startMove();
     }
 }
 
-void grGimmick::setPos(Vec3f* pos) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        float x = pos->m_x;
-        float y = pos->m_y;
-        data->m_pos.m_x = x;
-        float z = pos->m_z;
-        data->m_pos.m_y = y;
-        data->m_pos.m_z = z;
+// TODO: clean up, give variables real names
+namespace jj_26BB1C {
+extern "C" void __dla__FPv(void*);
+extern "C" void* __nwa__FUlQ25Heaps8HeapType(unsigned long, int);
+extern "C" void __ct__18grNodeCallbackDataFv();
+extern "C" void* __construct_new_array(
+    void*, void (*)(), void*, unsigned long, int);
+extern "C" void setIdentity__6MatrixFv(void*);
+
+extern const float lbl_27_rodata_4388;
+extern const float lbl_27_rodata_4398;
+
+struct Data {
+    float a, b, c, d, e, f, g, h, i;
+    float j, k, l, m, n, o, p, q, r;
+
+    Data()
+        : a(lbl_27_rodata_4388),
+          b(lbl_27_rodata_4388),
+          c(lbl_27_rodata_4388),
+          d(lbl_27_rodata_4388),
+          e(lbl_27_rodata_4388),
+          f(lbl_27_rodata_4388),
+          g(lbl_27_rodata_4398),
+          h(lbl_27_rodata_4398),
+          i(lbl_27_rodata_4398),
+          j(lbl_27_rodata_4388),
+          k(lbl_27_rodata_4388),
+          l(lbl_27_rodata_4388),
+          m(lbl_27_rodata_4388),
+          n(lbl_27_rodata_4388),
+          o(lbl_27_rodata_4388),
+          p(lbl_27_rodata_4398),
+          q(lbl_27_rodata_4398),
+          r(lbl_27_rodata_4398) {}
+};
+
+struct Callback {
+    int a, b;
+    Data data;
+    char matrix[48];
+};
+
+struct Gimmick {
+    char pad[0xD4];
+    Callback* callbacks;
+    unsigned long count;
+    int used;
+};
+
+extern "C" void makeCalcuCallback__9grGimmickFUlQ25Heaps8HeapType(
+    Gimmick* self, unsigned long count, int heap)
+{
+    if (self->callbacks) {
+        if (self->callbacks)
+            __dla__FPv((char*)self->callbacks - 16);
+    }
+
+    self->callbacks = 0;
+    self->count = count;
+    self->used = 0;
+    self->callbacks = (Callback*)__construct_new_array(
+        __nwa__FUlQ25Heaps8HeapType(count * 128 + 16, heap),
+        __ct__18grNodeCallbackDataFv, 0, 128, count);
+
+    for (int i = 0; i < (int)count; i++) {
+        Callback* cb = &self->callbacks[i];
+        cb->a = 0;
+        cb->b = 0;
+        cb->data = Data();
+        setIdentity__6MatrixFv(cb->matrix);
     }
 }
-
-void grGimmick::setRot(Vec3f* rot) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        float x = rot->m_x;
-        float y = rot->m_y;
-        data->m_rot.m_x = x;
-        float z = rot->m_z;
-        data->m_rot.m_y = y;
-        data->m_rot.m_z = z;
-    }
-}
-
-void grGimmick::setScale(Vec3f* scale) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        float x = scale->m_x;
-        float y = scale->m_y;
-        data->m_scale.m_x = x;
-        float z = scale->m_z;
-        data->m_scale.m_y = y;
-        data->m_scale.m_z = z;
-    }
-}
-
-void grGimmick::startup(gfArchive* archive, u32 unk1, gfSceneRoot::LayerType layerType) {
-    Ground::startup(archive, unk1, layerType);
-}
-
-Vec3f grGimmick::getPos() {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        if (data->m_flags & 8) {
-            float z = data->m_matrix.m[2][3];
-            float y = data->m_matrix.m[1][3];
-            float x = data->m_matrix.m[0][3];
-            data->m_pos.m_x = x;
-            data->m_pos.m_y = y;
-            data->m_pos.m_z = z;
-        }
-        return m_calcWorldCallBack.m_nodeCallbackDatas->m_pos;
-    }
-    return Vec3f(0.0f, 0.0f, 0.0f);
 }
 
 void grGimmick::setCalcuCallbackRoot(u32 index) {
     if ((int)m_calcWorldCallBack.m_numNodeCallbackData > 0) {
         m_calcWorldCallBack.m_nodeCallbackDatas->m_nodeIndex = 0;
         m_calcWorldCallBack.m_nodeCallbackDatas->m_flags = index;
-    }
-}
-
-void grGimmick::fixedPosition(float deltaFrame) {
-    updataGimmickSE(deltaFrame);
-    updataGimmickEffect(deltaFrame);
-}
-
-void grGimmick::setMatrix(Matrix* matrix) {
-    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
-    if (data != NULL) {
-        data->m_matrix = *matrix;
-    }
-}
-
-void grGimmick::createSimpleEffectData(SimpleEffectData* simpleEffectData, int effectId, const char* nodeName) {
-    u32 nodeIndex = getNodeIndex(0, nodeName);
-    simpleEffectData->m_id = effectId;
-    simpleEffectData->m_repeatFrame = 0;
-    simpleEffectData->m_nodeIndex = nodeIndex;
-    simpleEffectData->m_endFrame = 0;
-    simpleEffectData->m_0xc = 0;
-}
-
-void grGimmick::renderDebug() {
-    gfCameraManager::getManager()->m_cameras[0].setGX();
-}
-
-void grGimmick::startGimmickEffect(u32 index) {
-    if (m_effects[index].m_id != 0) {
-        *(short*)&m_effects[index] = Effect_Info::State_Start; // HYPOTHESIS: halfword store
-        m_effects[index].m_framesActive = 0.0f;
-    }
-}
-
-void grGimmick::updateCallback(u32 index) {
-    if ((int)m_calcWorldCallBack.m_numNodeCallbackData > 0) {
-        nw4r::g3d::ScnMdl* model = m_sceneModels[index];
-        if (model->m_calcWorldCallBack == NULL && model != NULL) {
-            m_calcWorldCallBack.m_index = 0;
-            model->m_calcWorldCallBack = &m_calcWorldCallBack;
-            model->EnableScnMdlCallbackTiming(1);
-            model->m_nodeIndex = m_calcWorldCallBack.m_nodeCallbackDatas[0].m_nodeIndex;
-        }
-    }
-}
-
-void grGimmick::stopGimmickSE(u32 index) {
-    if (m_soundEffects[index].m_handleId >= 0) {
-        m_soundGenerators[(u16)m_soundEffects[index].m_generatorIndex].stopSE(m_soundEffects[index].m_handleId, 0);
-        Effect_Info* info = &m_soundEffects[index];
-        *(short*)info = Effect_Info::State_Inactive; // HYPOTHESIS: halfword store
-        info->m_framesActive = 0.0f;
-        info->m_handleId = -1;
-        info->m_generatorIndex = 0;
-        info->m_offsetPos = Vec2f(0.0f, 0.0f);
-    }
-}
-
-void grGimmick::stopGimmickEffect(u32 index) {
-    if (m_effects[index].m_handleId >= 0) {
-        g_ecMgr->endEffect(m_effects[index].m_handleId);
-        Effect_Info* info = &m_effects[index];
-        *(short*)info = Effect_Info::State_Inactive; // HYPOTHESIS: halfword store
-        info->m_framesActive = 0.0f;
-        info->m_handleId = -1;
-        info->m_generatorIndex = 0;
-        info->m_offsetPos = Vec2f(0.0f, 0.0f);
-    }
-}
-
-void grGimmick::setSimpleEffectVisibleProduction() {
-    static u32 visibleProductionIndex = 4;
-    SimpleEffectData simpleEffectData;
-    createSimpleEffectData(&simpleEffectData, 0x1030006, "effect_locator");
-    createEffectVisibleProductionForExcel(&simpleEffectData, &visibleProductionIndex, m_visibleProductions);
-}
-
-void grGimmick::createEffectWork(int numEffects) {
-    if (m_effects != NULL) {
-        delete[] m_effects;
-        m_effects = NULL;
-    }
-    m_effectNum = numEffects;
-    m_effects = new (Heaps::StageInstance) Effect_Info[numEffects];
-    for (u32 i = 0; i < m_effectNum; i++) {
-        Effect_Info* info = &m_effects[i];
-        *(short*)info = Effect_Info::State_Inactive; // HYPOTHESIS: halfword store
-        info->m_framesActive = 0.0f;
-        info->m_handleId = -1;
-        info->m_generatorIndex = 0;
-        info->m_offsetPos = Vec2f(0.0f, 0.0f);
-        m_effects[i].m_repeatFrame = 0;
-        m_effects[i].m_id = 0;
-        m_effects[i].m_scale = 1.0f;
-    }
-}
-
-void grGimmick::createSoundWork(u32 unk1, u32 unk2) {
-    if (m_soundGenerators != NULL) {
-        delete[] m_soundGenerators;
-        m_soundGenerators = NULL;
-    }
-    if (m_soundEffects != NULL) {
-        delete[] m_soundEffects;
-        m_soundEffects = NULL;
-    }
-    m_soundGeneratorNum = unk2;
-    m_soundGenerators = new (Heaps::StageInstance) snd3DGenerator[unk2];
-    m_soundEffectNum = unk1;
-    m_soundEffects = new (Heaps::StageInstance) Effect_Info[unk1];
-    for (u32 i = 0; i < m_soundEffectNum; i++) {
-        Effect_Info* info = &m_soundEffects[i];
-        *(short*)info = Effect_Info::State_Inactive; // HYPOTHESIS: halfword store
-        info->m_framesActive = 0.0f;
-        info->m_handleId = -1;
-        info->m_generatorIndex = 0;
-        info->m_offsetPos = Vec2f(0.0f, 0.0f);
-        m_soundEffects[i].m_repeatFrame = 0;
-        m_soundEffects[i].m_id = -1;
-        m_soundEffects[i].m_scale = 1.0f;
     }
 }
 
@@ -544,7 +786,8 @@ static inline void loadShpRes(gfModelAnimation* modelAnim, nw4r::g3d::ResMdl res
     }
 }
 
-static inline void loadShp(gfModelAnimation* modelAnim, nw4r::g3d::ScnMdl* sceneModel, u32 index) {
+// BYTES: the model animation is passed by reference here (its load is ordered after the scene model's).
+static inline void loadShp(gfModelAnimation* const& modelAnim, nw4r::g3d::ScnMdl* sceneModel, u32 index) {
     loadShpRes(modelAnim, static_cast<nw4r::g3d::ScnMdlSimple*>(sceneModel)->m_resMdl, index);
 }
 
@@ -556,6 +799,49 @@ void grGimmick::changeShapeAnim(u32 index, u32 modelAnimIndex) {
         m_modelAnims[modelAnimIndex]->setFrame(0.0f);
         m_modelAnims[modelAnimIndex]->m_anmObjShpRes->SetUpdateRate(1.0f);
     }
+}
+
+void grGimmick::setMotionRatio(float ratio) {
+    m_motionRatio = ratio;
+    if (m_gimmickMotionPath != NULL) {
+        m_gimmickMotionPath->setFrameUpdate(ratio);
+    }
+}
+
+void grGimmick::setMaterialAlpha(const char* name, u32 alpha) {
+    nw4r::g3d::ResMdl resMdl;
+    nw4r::g3d::ResMat resMat;
+    nw4r::g3d::ResMatChan resMatChan;
+    GXColor color = nw4r::ut::Color(0xFFFFFFFF);
+    nw4r::g3d::ScnMdl* scnMdl = m_sceneModels[0];
+    if (scnMdl != NULL) {
+        resMdl = scnMdl->m_resMdl;
+        if (resMdl.IsValid()) {
+            resMat = resMdl.GetResMat(name);
+            if (resMat.IsValid()) {
+                nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, resMat.ref().m_id);
+                resMatChan = GetResMatChan__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFb(&access, false);
+                if (resMatChan.IsValid()) {
+                    resMatChan.GXGetChanMatColor(GX_ALPHA0, &color);
+                    color.a = alpha;
+                    resMatChan.GXSetChanMatColor(GX_ALPHA0, color);
+                    resMat.DCStore(false);
+                }
+            }
+        }
+    }
+}
+
+// BYTES: ykDynamicCastScnMdl with the check's result in a flag of its own (the flag gets the lower register).
+static inline nw4r::g3d::ScnMdl* grDynamicCastScnMdl(nw4r::g3d::ScnMdl* obj) {
+    bool isScnMdl = false;
+    if (obj != NULL && ykIsDerivedFrom(obj, ykTypeObj(lbl_8040ABD8))) {
+        isScnMdl = true;
+    }
+    if (isScnMdl) {
+        return obj;
+    }
+    return NULL;
 }
 
 // The base colour of a channel of a material of one scene model.
@@ -572,7 +858,8 @@ static inline bool grFindResMat(nw4r::g3d::ScnMdl* scnMdl, const char* name, nw4
     return found;
 }
 
-u32 grGimmick::getMaterialColor(int* channel, const char* name, u32* sceneModelIndex) {
+// MATCH-ONLY: __restrict lets the model index load before the stack stores, as the original does.
+u32 grGimmick::getMaterialColor(int* __restrict channel, const char* name, u32* __restrict sceneModelIndex) {
     GXColor color = {0, 0, 0, 0};
     nw4r::g3d::ScnMdl* scnMdl = grDynamicCastScnMdl(m_sceneModels[*sceneModelIndex]);
     nw4r::g3d::ResMat resMat;
@@ -590,7 +877,8 @@ u32 grGimmick::getMaterialColor(int* channel, const char* name, u32* sceneModelI
     return *reinterpret_cast<u32*>(&color);
 }
 
-u32 grGimmick::getMaterialTevColor(int* reg, const char* name, u32* sceneModelIndex) {
+// MATCH-ONLY: __restrict lets the model index load before the stack stores, as the original does.
+u32 grGimmick::getMaterialTevColor(int* __restrict reg, const char* name, u32* __restrict sceneModelIndex) {
     GXColor color = {0, 0, 0, 0};
     nw4r::g3d::ScnMdl* scnMdl = grDynamicCastScnMdl(m_sceneModels[*sceneModelIndex]);
     nw4r::g3d::ResMat resMat;
@@ -609,7 +897,8 @@ u32 grGimmick::getMaterialTevColor(int* reg, const char* name, u32* sceneModelIn
     return *reinterpret_cast<u32*>(&color);
 }
 
-void grGimmick::setMaterialColor(u32* channel, const char* name, u32* color, u32* sceneModelIndex) {
+// MATCH-ONLY: __restrict lets the color load before the stack stores, as the original does.
+void grGimmick::setMaterialColor(u32* __restrict channel, const char* name, u32* __restrict color, u32* sceneModelIndex) {
     nw4r::g3d::ScnMdl* scnMdl = grDynamicCastScnMdl(m_sceneModels[*sceneModelIndex]);
     nw4r::g3d::ResMat resMat;
     if (scnMdl != NULL) {
@@ -624,7 +913,8 @@ void grGimmick::setMaterialColor(u32* channel, const char* name, u32* color, u32
     }
 }
 
-void grGimmick::setMaterialTevColor(u32* reg, const char* name, u32* color, u32* sceneModelIndex) {
+// MATCH-ONLY: __restrict lets the color load before the stack stores, as the original does.
+void grGimmick::setMaterialTevColor(u32* __restrict reg, const char* name, u32* __restrict color, u32* sceneModelIndex) {
     nw4r::g3d::ScnMdl* scnMdl = grDynamicCastScnMdl(m_sceneModels[*sceneModelIndex]);
     nw4r::g3d::ResMat resMat;
     if (scnMdl != NULL) {
@@ -640,34 +930,73 @@ void grGimmick::setMaterialTevColor(u32* reg, const char* name, u32* color, u32*
     }
 }
 
-void grGimmick::setPosGimmickEffect(u32 index, Vec3f* pos) {
-    if (m_effects[index].m_id != 0) {
-        Vec3f effectPos = *pos;
-        g_ecMgr->setPos(m_effects[index].m_handleId, &effectPos);
+void grGimmick::bindData(gfArchive* data) {
+    if (m_mdlIndex == -1) {
+        return;
+    }
+    nw4r::g3d::ResFile mdlFile(data->getData(Data_Type_Model, m_mdlIndex, 0xFFFE));
+    if (!mdlFile.IsValid()) {
+        OSReport("TaskName = %s; mdlindex = %d\n", m_taskName, m_mdlIndex);
+        return;
+    }
+    nw4r::g3d::ResFile::Init(&mdlFile);
+    bool isBound = mdlFile.Bind();
+    if (!isBound) {
+        for (u32 i = 0; i < 0x100; i++) {
+            nw4r::g3d::ResFile texFile(data->getData(Data_Type_Tex, i, 0xFFFE));
+            if (texFile.IsValid()) {
+                if (!m_hasBindedData) {
+                    nw4r::g3d::ResFile::Init(&texFile);
+                    m_hasBindedData = true;
+                }
+                isBound = mdlFile.Bind(texFile);
+            }
+            if (isBound == true) {
+                break;
+            }
+        }
+    }
+    if (!isBound) {
+        OSReport("================================================================ \n");
+        OSReport("= \n");
+        // "= the texture binding of the model failed, so the details are listed"
+        OSReport("= モデルのテクスチャ関連付けに失敗したので詳細を記述します \n");
+        OSReport("= \n");
+        OSReport("================================================================ \n");
+        OSReport("タスク[%s]の \n", m_taskName);
+        for (u32 i = 0; i < mdlFile.GetResMdlNumEntries(); i++) {
+            nw4r::g3d::ResMdlData* mdl = mdlFile.GetResMdl(i).ptr();
+            OSReport("\tモデル[%s]が探しているテクスチャは \n", mdl->m_toName != 0 ? (const char*)mdl + mdl->m_toName : NULL);
+            for (u32 j = 0; j < mdlFile.GetResMdl(i).GetResMatNumEntries(); j++) {
+                nw4r::g3d::ResMatData* mat = mdlFile.GetResMdl(i).GetResMat(j).ptr();
+                OSReport("\t\tマテリアル[%s]の、", mat->m_name != 0 ? (const char*)mat + mat->m_name : NULL);
+                for (u32 k = 0; k < mdlFile.GetResMdl(i).GetResMat(j)->m_numTextures; k++) {
+                    nw4r::g3d::ResMatData* texMat = mdlFile.GetResMdl(i).GetResMat(j).ptr();
+                    // HYPOTHESIS: the 0x34-byte texture references of the material; the first word is the name's offset.
+                    s32* ref = (s32*)(texMat->m_offToMatRefs != 0 ? (char*)texMat + texMat->m_offToMatRefs : NULL) + k * 13;
+                    OSReport("\t\t\tテクスチャ名[%s]です \n", *ref != 0 ? (const char*)ref + *ref : NULL);
+                }
+            }
+        }
     }
 }
 
-grGimmick::grGimmick(const char* taskName) :
-    Ground(taskName), m_soundGeneratorNum(0), m_soundGenerators(NULL), m_soundEffectNum(0), m_soundEffects(NULL), m_effectNum(0),
-    m_effects(NULL), unkB4(0.0f), m_tgtNode(NULL), m_gimmickMotionPath(NULL) {
-    m_motionPathFlags = 0;
-    m_transparencyFlag = true;
-    m_transparencySettings = 0x1F;
-    Vec3f clipCenter(0.0f, 0.0f, 0.0f);
-    m_clipSphereCenter = clipCenter;
-    unkF8 = 100.0f;
-    m_gimmickData = NULL;
-    m_unk1 = -1;
-    m_nodeIndex = -1;
-    m_isUpdate = false;
-    m_isUseMdlNameForStartAnim = true;
-    for (int i = 0; i < 10; i++) {
-        m_visibleProductions[i] = NULL;
-        m_visibleProductions[i + 10] = NULL;
+void grGimmick::createIsValidTrigger(stTriggerData* triggerData) {
+    if (triggerData->m_triggerId != 0) {
+        stTrigger* trigger = g_stTriggerMng->createTrigger(Gimmick::Area_None, triggerData);
+        gfCallBack* validCB = new (Heaps::StageInstance) stActTriggerGroundValid(true, this);
+        stActTriggerGroundValid* invalidCB = new (Heaps::StageInstance) stActTriggerGroundValid(false, this);
+        if (triggerData->m_isValid) {
+            trigger->setValidEdgeCallback(validCB);
+            trigger->setUnValidEdgeCallback(invalidCB);
+        } else {
+            trigger->setValidEdgeCallback(invalidCB);
+            trigger->setUnValidEdgeCallback(validCB);
+        }
     }
 }
 
-grGimmick::~grGimmick() {
+void grGimmick::createSoundWork(u32 unk1, u32 unk2) {
     if (m_soundGenerators != NULL) {
         delete[] m_soundGenerators;
         m_soundGenerators = NULL;
@@ -676,710 +1005,355 @@ grGimmick::~grGimmick() {
         delete[] m_soundEffects;
         m_soundEffects = NULL;
     }
+    m_soundGeneratorNum = unk2;
+    m_soundGenerators = new (Heaps::StageInstance) snd3DGenerator[unk2];
+    m_soundEffectNum = unk1;
+    m_soundEffects = new (Heaps::StageInstance) Effect_Info[unk1];
+    for (u32 i = 0; i < m_soundEffectNum; i++) {
+        Effect_Info* info = &m_soundEffects[i];
+        info->m_state = Effect_Info::State_Inactive;
+        info->m_framesActive = 0.0f;
+        info->m_handleId = -1;
+        info->m_generatorIndex = 0;
+        info->m_offsetPos = Vec2f(0.0f, 0.0f);
+        m_soundEffects[i].m_repeatFrame = 0;
+        m_soundEffects[i].m_id = -1;
+        m_soundEffects[i].m_scale = 1.0f;
+    }
+}
+
+// BYTES: the direct accesses index with a signed value, the inlined helpers with the unsigned parameter.
+void grGimmick::startGimmickSE(u32 index) {
+    if ((u32)m_soundEffects[(int)index].m_id != 0xFFFFFFFF) {
+        if (m_soundEffects[(int)index].m_handleId != -1 &&
+            m_soundGenerators[(u16)m_soundEffects[(int)index].m_generatorIndex].isPlay(m_soundEffects[(int)index].m_handleId)) {
+            stopGimmickSE(index);
+        }
+        m_soundEffects[(int)index].m_state = Effect_Info::State_Start;
+        m_soundEffects[(int)index].m_framesActive = 0.0f;
+        m_soundEffects[(int)index].m_handleId = m_soundGenerators[(u16)m_soundEffects[(int)index].m_generatorIndex].prepareSE((SndID)m_soundEffects[(int)index].m_id, -1);
+        if (m_soundEffects[(int)index].m_handleId == -1) {
+            m_soundEffects[(int)index].m_state = Effect_Info::State_Inactive;
+            OSReport("\x82\x72\x82\x64\x82\xC9\x96\xB3\x8C\xF8\x82\xCC\x82\x68\x82\x63\x82\xAA\x90\x55\x82\xE7\x82\xEA\x82\xC4\x82\xA2\x82\xDC\x82\xB7\x81\x42\x49\x44 = %d [%s]\n", m_soundEffects[(int)index].m_id, m_taskName);
+            return;
+        }
+        updateSoundPos(this, index);
+    }
+}
+
+void grGimmick::stopGimmickSE(u32 index) {
+    if (m_soundEffects[index].m_handleId >= 0) {
+        m_soundGenerators[(u16)m_soundEffects[index].m_generatorIndex].stopSE(m_soundEffects[index].m_handleId, 0);
+        Effect_Info* info = &m_soundEffects[index];
+        info->m_state = Effect_Info::State_Inactive;
+        info->m_framesActive = 0.0f;
+        info->m_handleId = -1;
+        info->m_generatorIndex = 0;
+        info->m_offsetPos = Vec2f(0.0f, 0.0f);
+    }
+}
+
+void grGimmick::createEffectWork(int numEffects) {
     if (m_effects != NULL) {
         delete[] m_effects;
         m_effects = NULL;
     }
-    for (int i = 0; i < 10; i++) {
-        if (m_visibleProductions[i] != NULL) {
-            delete m_visibleProductions[i];
-            m_visibleProductions[i] = NULL;
-        }
-        if (m_visibleProductions[i + 10] != NULL) {
-            delete m_visibleProductions[i + 10];
-            m_visibleProductions[i + 10] = NULL;
-        }
-    }
-    if (m_tgtNode != NULL) {
-        delete m_tgtNode;
-    }
-}
-
-void grGimmick::update(float deltaFrame) {
-    if (m_gimmickMotionPath != NULL) {
-        if (m_motionPathFlags & 1) {
-            setPos(&m_gimmickMotionPath->getPos());
-        }
-        if (m_motionPathFlags & 2) {
-            setRot(&m_gimmickMotionPath->getRot());
-        }
-    }
-    if (m_isSetup != true) {
-        updateProduction(deltaFrame);
+    m_effectNum = numEffects;
+    m_effects = new (Heaps::StageInstance) Effect_Info[numEffects];
+    for (u32 i = 0; i < m_effectNum; i++) {
+        Effect_Info* info = &m_effects[i];
+        info->m_state = Effect_Info::State_Inactive;
+        info->m_framesActive = 0.0f;
+        info->m_handleId = -1;
+        info->m_generatorIndex = 0;
+        info->m_offsetPos = Vec2f(0.0f, 0.0f);
+        m_effects[i].m_repeatFrame = 0;
+        m_effects[i].m_id = 0;
+        m_effects[i].m_scale = 1.0f;
     }
 }
 
-#include <revolution/OS.h>
-#include <nw4r/g3d/g3d_resmdl.h>
-#include <snd/snd_3d_generator.h>
-// TODO: clean up, give variables real names
-namespace jj_26A5A4 {
-extern "C" void __dl__FPv(void* p);
-
-extern "C" void* fn_27_26A5A4(void* p, s32 n) {
-    if (p != nullptr && n > 0) {
-        __dl__FPv(p);
-    }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_26A664 {
-
-struct SimpleSoundData {
-    u32 id;
-    u16 repeatFrame;
-};
-
-extern "C" grVisibleProduction* fn_27_271170(grGimmick* owner, const SimpleSoundData* data);
-
-extern "C" void createSoundEffectVisibleProductionForExcel__9grGimmickFUlUlUl(
-    grGimmick* owner, const SimpleSoundData* data, const u32* index, grVisibleProduction** outputs) {
-    if (data->id != 0xFFFFFFFFUL) {
-        outputs[*index] = fn_27_271170(owner, data);
+void grGimmick::startGimmickEffect(u32 index) {
+    if (m_effects[index].m_id != 0) {
+        m_effects[index].m_state = Effect_Info::State_Start;
+        m_effects[index].m_framesActive = 0.0f;
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_26ACA8 {
-
-extern "C" {
-extern unsigned char g_stIsJustGameFrame;
-extern const float lbl_27_rodata_4388;
-extern char lbl_27_data_56744[];
-
-int isExistEffect__5ecMgrFUl(ecMgr*, int);
-void fn_27_26D35C(void*, unsigned int);
-}
-
-struct Pair {
-    float x, y;
-
-    Pair(float a, float b) : x(a), y(b) {}
-};
-
-struct GimmickEffect {
-    unsigned short state;
-    unsigned char pad02[2];
-    float timer;
-    int handle;
-    int effectID;
-    int duration;
-    int unk14;
-    unsigned char pad18[2];
-    unsigned short unk1A;
-    Pair offset;
-    unsigned char pad24[4];
-};
-
-struct Gimmick {
-    void* unk00;
-    unsigned char pad04[0xA8];
-    unsigned int effectCount;
-    GimmickEffect* effects;
-};
-
-extern "C" void updataGimmickEffect__9grGimmickFf(Gimmick* self, float dt) {
-    if (g_stIsJustGameFrame == 0)
-        return;
-
-    int offset;
-    unsigned int i = 0;
-    offset = 0;
-
-#define EFFECT ((GimmickEffect*)((char*)self->effects + offset))
-
-    while (i < self->effectCount) {
-        if (EFFECT->effectID != 0) {
-            if (EFFECT->state == 1 &&
-                (float)EFFECT->duration <= EFFECT->timer) {
-                EFFECT->handle = g_ecMgr->setEffect((EfID)EFFECT->effectID);
-
-                if (EFFECT->handle == 0)
-                    OSReport(lbl_27_data_56744, self->unk00, EFFECT->effectID);
-
-                EFFECT->state = 2;
-                EFFECT->timer = lbl_27_rodata_4388;
-            }
-
-            if (EFFECT->handle >= 0 && EFFECT->state == 2) {
-                fn_27_26D35C(self, i);
-
-                if (isExistEffect__5ecMgrFUl(g_ecMgr, EFFECT->handle) == 0 &&
-                    EFFECT->handle >= 0) {
-                    g_ecMgr->endEffect(EFFECT->handle);
-                    GimmickEffect& effect = *EFFECT;
-                    effect.state = 0;
-                    effect.timer = lbl_27_rodata_4388;
-                    effect.handle = -1;
-                    effect.unk1A = 0;
-                    effect.offset = Pair(lbl_27_rodata_4388, lbl_27_rodata_4388);
-                }
-
-                if (EFFECT->unk14 != 0 &&
-                    (float)EFFECT->unk14 <= EFFECT->timer &&
-                    EFFECT->handle >= 0) {
-                    g_ecMgr->endEffect(EFFECT->handle);
-                    GimmickEffect& effect = *EFFECT;
-                    effect.state = 0;
-                    effect.timer = lbl_27_rodata_4388;
-                    effect.handle = -1;
-                    effect.unk1A = 0;
-                    effect.offset = Pair(lbl_27_rodata_4388, lbl_27_rodata_4388);
-                }
-            }
-
-            EFFECT->timer += dt;
-        }
-
-        offset += 0x28;
-        ++i;
-    }
-
-#undef EFFECT
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_26AF10 {
-
-extern int lbl_27_data_5677C;
-extern int lbl_27_data_56780;
-
-class AttachedEffect {
-public:
-    virtual void v0();
-    virtual void v1(float frame);
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual int v11();
-    int field;
-};
-
-extern "C" void updateProduction__9grGimmickFf(grGimmick* self, float frame) {
-    char* p = reinterpret_cast<char*>(self);
-    int hasB = 0;
-    int allOk = 1;
-    for (int i = 0; i < 10; i++) {
-        if (*reinterpret_cast<AttachedEffect**>(p + 0xFC) != 0) {
-            (*reinterpret_cast<AttachedEffect**>(p + 0xFC))->v1(frame);
-            if ((*reinterpret_cast<AttachedEffect**>(p + 0xFC))->v11() != 0) {
-                (*reinterpret_cast<AttachedEffect**>(p + 0xFC))->field = lbl_27_data_5677C;
-            }
-        }
-        if (*reinterpret_cast<AttachedEffect**>(p + 0x124) != 0) {
-            hasB = 1;
-            (*reinterpret_cast<AttachedEffect**>(p + 0x124))->v1(frame);
-            if ((*reinterpret_cast<AttachedEffect**>(p + 0x124))->v11() != 0) {
-                (*reinterpret_cast<AttachedEffect**>(p + 0x124))->field = lbl_27_data_56780;
-            } else {
-                allOk = 0;
-            }
-        }
-        p += 4;
-    }
-    if (hasB != 0 && allOk != 0) {
-        self->Ground::setVisibilityAttachedEffect(0);
+void grGimmick::stopGimmickEffect(u32 index) {
+    if (m_effects[index].m_handleId >= 0) {
+        g_ecMgr->endEffect(m_effects[index].m_handleId);
+        Effect_Info* info = &m_effects[index];
+        info->m_state = Effect_Info::State_Inactive;
+        info->m_framesActive = 0.0f;
+        info->m_handleId = -1;
+        info->m_generatorIndex = 0;
+        info->m_offsetPos = Vec2f(0.0f, 0.0f);
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_26B02C {
-struct Object {
-    int unknown;
-    int index;
-};
-
-typedef void (Object::*Callback)();
-
-struct Table {
-    Callback entries[4];
-};
-
-extern const Table lbl_27_rodata_4358;
-
-extern "C" void fn_27_26B02C(Object* self) {
-    Table table = lbl_27_rodata_4358;
-    (self->*table.entries[self->index])();
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_26B25C {
-typedef unsigned char u8;
-struct GimmickBase { char pad[0x3c]; };
-class grGimmick : public GimmickBase {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void v23();
-    virtual void v24();
-    virtual void v25();
-    virtual void v26();
-    virtual void v27();
-    virtual void v28();
-    virtual void v29();
-    virtual void v30();
-    virtual void v31();
-    virtual void v32();
-    virtual void v33();
-    virtual void v34();
-    virtual void v35();
-    virtual void v36();
-    virtual void v37();
-    virtual void v38();
-    virtual void v39();
-    virtual void v40();
-    virtual void v41();
-    virtual void v42();
-    virtual void v43();
-    virtual void v44();
-    virtual void v45();
-    virtual void v46();
-    virtual void v47();
-    virtual void v48();
-    virtual void v49();
-    virtual void v50();
-    virtual void v51();
-    virtual void v52();
-    virtual void v53();
-    virtual void v54();
-    virtual void v55();
-    virtual void v56();
-    virtual void v57();
-    virtual void v58();
-    virtual void v59();
-    virtual void v60();
-    virtual void v61();
-    virtual void v62();
-    virtual void v63();
-    virtual void v64();
-    virtual void v65();
-    virtual void v66();
-    virtual void v67();
-    virtual void v68();
-    virtual void v69();
-    virtual void v70();
-    virtual void v71();
-    virtual void v72();
-    virtual void v73();
-    virtual void v74();
-    virtual void v75();
-    virtual void v76();
-    virtual void v77();
-    virtual void v78();
-    virtual const char* getTgtNode();
-    char pad40[4];
-    void** models;
-    char pad48[0x78];
-    int nodeIndex;
-    int targetNodeIndex;
-    u8 nodeSet;
-};
-extern "C" u8 setNode__9grGimmickFv(grGimmick* self) {
-    if (self->nodeSet == 1) return 1;
-    int valid = 0;
-    int nodeId = valid;
-    nw4r::g3d::ResMdl resource;
-    void* model = *self->models;
-    if (model == 0) return 0;
-    resource = nw4r::g3d::ResMdl(*(void**)((char*)model + 0xe8));
-    if (!resource.IsValid()) return 0;
-    self->nodeIndex = nodeId;
-    nw4r::g3d::ResNode node = resource.GetResNode(self->getTgtNode());
-    if (node.IsValid()) {
-        nodeId = node.IsValid() ? node.ptr()->m_nodeIndex : nodeId;
-        self->targetNodeIndex = nodeId;
-    }
-    if (self->nodeIndex != 0xffffffff && self->targetNodeIndex != 0xffffffff) valid = 1;
-    else valid = 0;
-    if (valid != 0) self->nodeSet = 1;
-    return self->nodeSet;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_26BB1C {
-extern "C" void __dla__FPv(void*);
-extern "C" void* __nwa__FUlQ25Heaps8HeapType(unsigned long, int);
-extern "C" void __ct__18grNodeCallbackDataFv();
-extern "C" void* __construct_new_array(
-    void*, void (*)(), void*, unsigned long, int);
-extern "C" void setIdentity__6MatrixFv(void*);
-
-extern const float lbl_27_rodata_4388;
-extern const float lbl_27_rodata_4398;
-
-struct Data {
-    float a, b, c, d, e, f, g, h, i;
-    float j, k, l, m, n, o, p, q, r;
-
-    Data()
-        : a(lbl_27_rodata_4388),
-          b(lbl_27_rodata_4388),
-          c(lbl_27_rodata_4388),
-          d(lbl_27_rodata_4388),
-          e(lbl_27_rodata_4388),
-          f(lbl_27_rodata_4388),
-          g(lbl_27_rodata_4398),
-          h(lbl_27_rodata_4398),
-          i(lbl_27_rodata_4398),
-          j(lbl_27_rodata_4388),
-          k(lbl_27_rodata_4388),
-          l(lbl_27_rodata_4388),
-          m(lbl_27_rodata_4388),
-          n(lbl_27_rodata_4388),
-          o(lbl_27_rodata_4388),
-          p(lbl_27_rodata_4398),
-          q(lbl_27_rodata_4398),
-          r(lbl_27_rodata_4398) {}
-};
-
-struct Callback {
-    int a, b;
-    Data data;
-    char matrix[48];
-};
-
-struct Gimmick {
-    char pad[0xD4];
-    Callback* callbacks;
-    unsigned long count;
-    int used;
-};
-
-extern "C" void makeCalcuCallback__9grGimmickFUlQ25Heaps8HeapType(
-    Gimmick* self, unsigned long count, int heap)
-{
-    if (self->callbacks) {
-        if (self->callbacks)
-            __dla__FPv((char*)self->callbacks - 16);
-    }
-
-    self->callbacks = 0;
-    self->count = count;
-    self->used = 0;
-    self->callbacks = (Callback*)__construct_new_array(
-        __nwa__FUlQ25Heaps8HeapType(count * 128 + 16, heap),
-        __ct__18grNodeCallbackDataFv, 0, 128, count);
-
-    for (int i = 0; i < (int)count; i++) {
-        Callback* cb = &self->callbacks[i];
-        cb->a = 0;
-        cb->b = 0;
-        cb->data = Data();
-        setIdentity__6MatrixFv(cb->matrix);
+// MATCH-ONLY: __restrict lets the copy of the position load before the stack stores, as the original does.
+void grGimmick::setPosGimmickEffect(u32 index, Vec3f* __restrict pos) {
+    if (m_effects[index].m_id != 0) {
+        g_ecMgr->setPos(m_effects[index].m_handleId, &Vec3f(*pos));
     }
 }
+
+// HYPOTHESIS: the rotation and scale counterparts of setPosGimmickEffect, inline in the original (each call's copy of the
+// vector sits with the locals of the inlined functions); named after the ecMgr functions they call.
+static inline void setRot(grGimmick* gimmick, u32 index, Vec3f* rot) {
+    if (gimmick->m_effects[index].m_id != 0) {
+        g_ecMgr->setRot(gimmick->m_effects[index].m_handleId, &Vec3f(*rot));
+    }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_26CE10 {
-struct Vec3f;
+static inline void setScl(grGimmick* gimmick, u32 index, Vec3f* scale) {
+    if (gimmick->m_effects[index].m_id != 0) {
+        g_ecMgr->setScl(gimmick->m_effects[index].m_handleId, &Vec3f(*scale));
+    }
+}
 
-struct Vec3f {
-    float x, y, z;
-};
-
-struct Vec2f {
-    float x, y;
-
-    Vec2f(float a, float b) : x(a), y(b) {}
-};
-
-struct SEInfo {
-    short state;
-    short pad2;
-    float frames;
-    int handle;
-    unsigned int sndId;
-    char pad10[8];
-    unsigned short unk18;
-    unsigned short generator;
-    Vec2f offset;
-    float scale;
-};
-
-struct GimmickPos {
-    int unk0;
-    unsigned int flags;
+void grGimmick::setPRSGimmickEffect(u32 index) {
+    u32 nodeIndex = (u16)m_effects[index].m_nodeIndex;
+    Matrix matrix(true);
     Vec3f pos;
-    char pad14[0x48];
-    float prevX;
-    char pad60[0xC];
-    float prevY;
-    char pad70[0xC];
-    float prevZ;
-    void updatePos() {
-        if (flags & 8) {
-            float z = prevZ;
-            float y = prevY;
-            float x = prevX;
-            setPos(z, y, x);
-        }
-    }
-    void setPos(float z, float y, float x) {
-        pos.x = x;
-        pos.y = y;
-        pos.z = z;
-    }
-};
-
-struct Ground_base {
-    int unk0;
-    char pad4[0x38];
-};
-
-class Ground : public Ground_base {
-public:
-    virtual void processDefault();
-    virtual void processBegin();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void processPreMapCorrection();
-    virtual void processMapCorrection();
-    virtual void processFixPosition();
-    virtual void processPreCollision();
-    virtual void processCollision();
-    virtual void processCatch();
-    virtual void processHit();
-    virtual void processCamera();
-    virtual void processFixCamera();
-    virtual void processEffect();
-    virtual void processGameProc();
-    virtual void processEnd();
-    virtual void renderPre();
-    virtual void renderOpa();
-    virtual void renderXlu();
-    virtual void processDebug();
-    virtual void slot20();
-    virtual void init();
-    virtual void slot22();
-    virtual void slot23();
-    virtual void loadGroundData();
-    virtual void slot25();
-    virtual void setupMelee();
-    virtual void slot27();
-    virtual void setVisibilityByClipping();
-    virtual void slot29();
-    virtual void receiveCollMsg();
-    virtual void slot31();
-    virtual void receiveCollMsg_Heading();
-    virtual void receiveCollMsg_Wall();
-    virtual void receiveCollMsg_Attack();
-    virtual void unloadData();
-    virtual void getModelCount();
-    virtual void slot37();
-    virtual void slot38();
-    virtual void setStageData();
-    virtual void getStageData();
-    virtual void initStageData();
-    virtual void setMdlIndex();
-    virtual void getMdlIndex();
-    virtual void isEnableCalcCollision();
-    virtual void enableCalcCollision();
-    virtual void disableCalcCollision();
-    virtual void getNodeIndex();
-    virtual void getNodePosition();
-    virtual void getNodePosition_2();
-    virtual void getNodeMatrix(float (*mtx)[4], unsigned long unk, unsigned long node);
-};
-
-class grGimmick : public Ground {
-public:
-    char pad40[0x60];
-    snd3DGenerator* generators;
-    char padA4[4];
-    SEInfo* sounds;
-    char padAC[0x28];
-    GimmickPos* unkD4;
-};
-
-extern "C" {
-void stopSE__14snd3DGeneratorFll(snd3DGenerator*, int, int);
-int prepareSE__14snd3DGeneratorF5SndIDl(snd3DGenerator*, unsigned int, int);
-void setPos__14snd3DGeneratorFP5Vec3f(snd3DGenerator*, Vec3f*);
-int isPlay__14snd3DGeneratorFl(snd3DGenerator*, int);
-void OSReport(const char*, ...);
-}
-
-extern const float lbl_27_rodata_4388;
-extern char lbl_27_data_568B0[];
-
-inline void updateSoundPos(grGimmick* self, unsigned long index)
-{
-        if (self->sounds[(int)index].sndId != -1) {
-            unsigned short node = self->sounds[(int)index].unk18;
-            if (node == 0) {
-                Vec3f pos;
-                GimmickPos* p = self->unkD4;
-
-                if (p != 0) {
-                    p->updatePos();
-                    __memcpy(&pos, &self->unkD4->pos, sizeof(pos));
-                } else {
-                    pos.x = lbl_27_rodata_4388;
-                    pos.y = lbl_27_rodata_4388;
-                    pos.z = lbl_27_rodata_4388;
-                }
-
-                setPos__14snd3DGeneratorFP5Vec3f(
-                    self->generators + self->sounds[(int)index].generator,
-                    &pos);
-            } else {
-                float mtx[3][4];
-                self->getNodeMatrix(mtx, 0, node);
-
-                Vec3f pos;
-                float z = mtx[2][3];
-                float y = mtx[1][3];
-                float x = mtx[0][3];
-                pos.y = y;
-                pos.x = x;
-                pos.z = z;
-
-                setPos__14snd3DGeneratorFP5Vec3f(
-                    self->generators + self->sounds[(int)index].generator,
-                    &pos);
-            }
-        }
-}
-
-extern "C" void startGimmickSE__9grGimmickFUl(grGimmick* self, unsigned long index)
-{
-    if (self->sounds[index].sndId != -1) {
-        if (self->sounds[index].handle != -1 &&
-            isPlay__14snd3DGeneratorFl(
-                self->generators + self->sounds[index].generator,
-                self->sounds[index].handle) != 0) {
-            if (self->sounds[(int)index].handle >= 0) {
-                stopSE__14snd3DGeneratorFll(
-                    self->generators + self->sounds[(int)index].generator,
-                    self->sounds[(int)index].handle,
-                    0);
-
-                SEInfo& sound = self->sounds[(int)index];
-                sound.state = 0;
-                sound.frames = lbl_27_rodata_4388;
-                sound.handle = -1;
-                sound.generator = 0;
-                sound.offset = Vec2f(lbl_27_rodata_4388, lbl_27_rodata_4388);
-            }
-        }
-
-        self->sounds[index].state = 1;
-        self->sounds[index].frames = lbl_27_rodata_4388;
-        self->sounds[index].handle = prepareSE__14snd3DGeneratorF5SndIDl(
-            self->generators + self->sounds[index].generator,
-            self->sounds[index].sndId,
-            -1);
-
-        if (self->sounds[index].handle == -1) {
-            self->sounds[index].state = 0;
-            OSReport(lbl_27_data_568B0, self->sounds[index].sndId, self->unk0);
-            return;
-        }
-
-        updateSoundPos(self, index);
+    Vec3f rot;
+    Vec3f scale;
+    if (nodeIndex == 0) {
+        scale = getScale() * m_effects[index].m_scale;
+        Vec3f baseRot = getRot() * 3.1415927f / 180.0f;
+        setPosGimmickEffect(index, &(getPos() + Vec3f(m_effects[index].m_offsetPos, 0.0f)));
+        ::setRot(this, index, &baseRot);
+        ::setScl(this, index, &scale);
+    } else {
+        getNodeMatrix(&matrix, 0, nodeIndex);
+        float z = matrix.m[2][3];
+        float y = matrix.m[1][3];
+        float x = matrix.m[0][3];
+        pos.m_x = x;
+        pos.m_y = y;
+        pos.m_z = z;
+        matrix.getRotate(&rot);
+        getScalingFactor(&matrix, &scale);
+        Vec3fAdd(&pos, &pos, &Vec3f(m_effects[index].m_offsetPos, 0.0f));
+        Vec3fScale(&scale, &scale, m_effects[index].m_scale);
+        setPosGimmickEffect(index, &pos);
+        ::setRot(this, index, &rot);
+        ::setScl(this, index, &scale);
     }
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_26D798 {
-extern "C" int lbl_27_data_568E0;
-extern "C" int lbl_27_data_568E4;
-extern "C" void setVisibilityAttachedEffect__6GroundFUl(void*, unsigned long);
-
-class AttachedEffect {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void* v12();
-    int field;
-};
-
-struct grGimmick {
-    unsigned char pad[0xFC];
-    AttachedEffect* effects_a[10];
-    AttachedEffect* effects_b[10];
-};
-
-extern "C" void setVisibilityAttachedEffect__9grGimmickFUl(grGimmick* self, unsigned long visible) {
-    int found = 1;
-    if (visible != 0) {
+void grGimmick::setVisibilityAttachedEffect(u32 visibility) {
+    bool isNotExecuted = true;
+    if (visibility != 0) {
         for (int i = 0; i < 10; i++) {
-            if (self->effects_a[i] != 0) {
-                if (self->effects_a[i]->v12() != 0) {
-                    AttachedEffect* other = self->effects_b[i];
-                    if (other != 0) {
-                        other->field = lbl_27_data_568E0;
+            if (m_visibleProductions[i] != NULL) {
+                if (m_visibleProductions[i]->isStandby()) {
+                    if (m_visibleProductions[i + 10] != NULL) {
+                        m_visibleProductions[i + 10]->setState(VisibleProduction_Standby);
                     }
-                    self->effects_a[i]->v4();
+                    m_visibleProductions[i]->setStart();
                 }
             }
         }
-        setVisibilityAttachedEffect__6GroundFUl(self, 1);
-        return;
-    }
-    if (visible == 0) {
+        Ground::setVisibilityAttachedEffect(1);
+    } else if (visibility == 0) {
         for (int i = 0; i < 10; i++) {
-            if (self->effects_b[i] != 0) {
-                if (self->effects_b[i]->v12() != 0) {
-                    AttachedEffect* other = self->effects_a[i];
-                    if (other != 0) {
-                        other->field = lbl_27_data_568E4;
+            if (m_visibleProductions[i + 10] != NULL) {
+                if (m_visibleProductions[i + 10]->isStandby()) {
+                    if (m_visibleProductions[i] != NULL) {
+                        m_visibleProductions[i]->setState(VisibleProduction_Standby);
                     }
-                    self->effects_b[i]->v4();
-                    found = 0;
+                    m_visibleProductions[i + 10]->setStart();
+                    isNotExecuted = false;
                 }
             }
         }
-        if (found != 0) {
-            setVisibilityAttachedEffect__6GroundFUl(self, 0);
+        if (isNotExecuted) {
+            Ground::setVisibilityAttachedEffect(0);
         }
     }
-}
 }
 
+void grGimmick::setTransparencyFlag(char flag) {
+    reinterpret_cast<char&>(m_transparencyFlag) = flag; // BYTES: the raw byte is stored, not a normalized bool
+}
+
+void grGimmick::invalidatedByCameraClipping() {
+    if (m_transparencySettings != 0) {
+        gfCamera* camera = CameraController::getInstance()->getCameraInternal();
+        if (camera != NULL) {
+            gfCamera::ClipSphere sphere;
+            Vec3f center = getPos();
+            float radius = unkF8;
+            m_clipSphereCenter.m_x = center.m_x;
+            m_clipSphereCenter.m_y = center.m_y;
+            m_clipSphereCenter.m_z = center.m_z;
+            sphere.center.m_x = center.m_x;
+            sphere.center.m_y = center.m_y;
+            sphere.center.m_z = center.m_z;
+            sphere.radius = radius;
+            if (!camera->isClipIn(&sphere)) {
+                if (m_transparencyFlag) {
+                    setTransparency(0, m_transparencySettings);
+                }
+            } else if (!m_transparencyFlag) {
+                setTransparency(1, m_transparencySettings);
+            }
+        }
+    }
+}
+
+void grGimmick::setAttachPathdataFrame(float frame) {
+    if (m_gimmickMotionPath != NULL) {
+        m_gimmickMotionPath->setFrame(frame);
+    }
+}
+
+void grGimmick::createSimpleEffectData(SimpleEffectData* simpleEffectData, int effectId, const char* nodeName) {
+    u32 nodeIndex = getNodeIndex(0, nodeName);
+    simpleEffectData->m_id = effectId;
+    simpleEffectData->m_repeatFrame = 0;
+    simpleEffectData->m_nodeIndex = nodeIndex;
+    simpleEffectData->m_endFrame = 0;
+    simpleEffectData->m_0xc = 0;
+}
+
+void grGimmick::dbDispInvalidatedByCameraClippingSphere() { }
+
+void grGimmick::setTransparency(u32 flag, u32 settings) {
+    if (settings & 0x10) {
+        setVisibilityByClipping(flag);
+    }
+    if (settings & 1) {
+        setEnableCollisionStatusByClipping(flag);
+    }
+    reinterpret_cast<char&>(m_transparencyFlag) = flag; // BYTES: the raw byte is stored, not a normalized bool
+}
+
+void grGimmick::setPos(Matrix* matrix) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        float x = matrix->m[0][3];
+        float y = matrix->m[1][3];
+        data->m_pos.m_x = x;
+        float z = matrix->m[2][3];
+        data->m_pos.m_y = y;
+        data->m_pos.m_z = z;
+    }
+}
+
+void grGimmick::setPos(Vec3f* pos) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        float x = pos->m_x;
+        float y = pos->m_y;
+        data->m_pos.m_x = x;
+        float z = pos->m_z;
+        data->m_pos.m_y = y;
+        data->m_pos.m_z = z;
+    }
+}
+
+void grGimmick::setPos(float x, float y, float z) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        data->m_pos.m_x = x;
+        data->m_pos.m_y = y;
+        data->m_pos.m_z = z;
+    }
+}
+
+Vec3f grGimmick::getPos() {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        if (data->m_flags & 8) {
+            float z = data->m_matrix.m[2][3];
+            float y = data->m_matrix.m[1][3];
+            float x = data->m_matrix.m[0][3];
+            data->m_pos.m_x = x;
+            data->m_pos.m_y = y;
+            data->m_pos.m_z = z;
+        }
+        return m_calcWorldCallBack.m_nodeCallbackDatas->m_pos;
+    }
+    return Vec3f(0.0f, 0.0f, 0.0f);
+}
+
+void grGimmick::setRot(Vec3f* rot) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        float x = rot->m_x;
+        float y = rot->m_y;
+        data->m_rot.m_x = x;
+        float z = rot->m_z;
+        data->m_rot.m_y = y;
+        data->m_rot.m_z = z;
+    }
+}
+
+void grGimmick::setRot(float x, float y, float z) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        data->m_rot.m_x = x;
+        data->m_rot.m_y = y;
+        data->m_rot.m_z = z;
+    }
+}
+
+Vec3f grGimmick::getRot() {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        return data->m_rot;
+    }
+    return Vec3f(0.0f, 0.0f, 0.0f);
+}
+
+void grGimmick::setScale(Vec3f* scale) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        float x = scale->m_x;
+        float y = scale->m_y;
+        data->m_scale.m_x = x;
+        float z = scale->m_z;
+        data->m_scale.m_y = y;
+        data->m_scale.m_z = z;
+    }
+}
+
+void grGimmick::setScale(float x, float y, float z) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        data->m_scale.m_x = x;
+        data->m_scale.m_y = y;
+        data->m_scale.m_z = z;
+    }
+}
+
+Vec3f grGimmick::getScale() {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        return data->m_scale;
+    }
+    return Vec3f(1.0f, 1.0f, 1.0f);
+}
+
+void grGimmick::setMatrix(Matrix* matrix) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        data->m_matrix = *matrix;
+    }
+}
+
+void grGimmick::getMatrix(Matrix* matrix) {
+    grNodeCallbackData* data = m_calcWorldCallBack.m_nodeCallbackDatas;
+    if (data != NULL) {
+        *matrix = data->m_matrix;
+    } else {
+        matrix->setIdentity();
+    }
+}
+
+void grGimmick::renderDebug() {
+    gfCameraManager::getManager()->m_cameras[0].setGX();
+}

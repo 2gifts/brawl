@@ -3,6 +3,8 @@
 #include <types.h>
 #include <it/it_figure_manager.h>
 #include <it/it_manager.h>
+#include <gf/gf_heap_manager.h>
+#include <gf/gf_memory_pool.h>
 #include <gf/gf_task_scheduler.h>
 #include <ft/ft_manager.h>
 #include <st/stage.h>
@@ -61,38 +63,149 @@ extern char lbl_27_data_79068[];
 
 // gm (main module, unnamed): gmCheckRandomCDAllAcquired, gmLotSeal(level), gmLotFigure(), gmSetRarePokemonInfo(index)
 int fn_80051A6C();
-u32 fn_80056DB0(u32 level);
+u32 fn_80051844(u32 level);
 u32 fn_800516F0();
-void fn_80051844(int index);
+void fn_80056DB0(int index);
 
 // itManager::findLowPriorityItemInstance (0x2A8054, unnamed): an item that may be recycled when the pool is full
 // itManager::removeItemAfter (0x2A7114, unnamed): bookkeeping after an item left (kind counters, lottery state)
 // BaseItem::activate(itCreate*) (0x2829D0, unnamed)
 void fn_27_2829D0(BaseItem* item, itCreate* create);
-// rodata table: per kind lottery group (-3 and out-of-range kinds map to themselves)
-extern int lbl_27_rodata_50D8[];
+extern const int lbl_27_rodata_47C8[NUM_IT_KINDS];
+extern const u8 lbl_27_rodata_4A90[NUM_IT_KINDS];
+extern const int lbl_27_rodata_4B48[NUM_IT_KINDS];
+
+int itManager::getItemVariationNum(int kind) {
+    bool valid = false;
+    if (kind > -1 && kind < NUM_IT_KINDS) {
+        valid = true;
+    }
+    if (!valid) {
+        return 0;
+    }
+    int count = lbl_27_rodata_47C8[kind];
+    return count < 0 ? -count : count;
+}
+
+int itManager::getItemKindArchiveRefBrresItKind(int kind, bool unk) {
+    if (kind == -3) {
+        return kind;
+    }
+    if (kind < 0 || kind >= NUM_IT_KINDS) {
+        return kind;
+    }
+    int ref = lbl_27_rodata_4B48[kind];
+    if (ref == -1) {
+        return kind;
+    }
+    return getItemKindArchiveRefBrresItKind(ref, false);
+}
+
+u8 itManager::getItemKindArchiveGroup(int kind, u8 group) {
+    if (kind < 0 || kind >= NUM_IT_KINDS) {
+        return 0;
+    }
+    if (getItemVariationNum(kind) > 0 && (kind == 0xF || kind == 7 || kind == 3 || kind == 10 || kind == 0x14 || kind == 0x8F)) {
+        return lbl_27_rodata_4A90[kind] + group;
+    }
+    getItemKindArchiveRefBrresItKind(kind, false);
+    return lbl_27_rodata_4A90[kind];
+}
+
+// BYTES: the unit's per item kind tables, in .rodata order. The functions that use three or more of them address them off
+// one shared base, so they are defined here rather than declared.
+// per kind variation count (the sign is a flag)
+extern const int lbl_27_rodata_47C8[NUM_IT_KINDS] = {
+    0, 0, 0, -3, 0, 0, -2, -3, 0, 0, -3, -1000, 0, 0, 0, -3, 0, 0, 0, 0, -3, 0, 0, -1000,
+    0, 0, 0, 0, 0, 0, 0, 0, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, -1000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -29, 0, 0, 0, 0, 0, 25, 0,
+    0, 0, 0, -3, -3, -12, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -3,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+// per kind archive group index
+extern const u8 lbl_27_rodata_4A90[NUM_IT_KINDS] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0,
+    0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3,
+    4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+// per kind: the kind whose Brres this kind borrows (-1 none), may chain; a second list of the same length follows
+extern const int lbl_27_rodata_4B48[NUM_IT_KINDS] = {
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 20, -1, -1,
+    -1, -1, -1, -1, -1, -1, 29, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, 49, -1, -1, 81, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 92, 92, 92,
+    92, 92, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 134, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, 145, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 162, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+};
+// per kind sound group of the archive
+extern const int lbl_27_rodata_4E10[NUM_IT_KINDS] = {
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 135, 135, 140, 141, 142, 142, 142, 121, 127, 126,
+    138, 138, 138, 120, 122, 122, 128, 128, 139, 133, 133, 145, 134, 136, 129, 125, 125, 124, 143, 143, 144, 144, 144, 146,
+    137, 137, 131, 137, 137, 132, 120, 123, 130, 130,
+};
+// per kind lottery group (-3 and out-of-range kinds map to themselves)
+extern const int lbl_27_rodata_50D8[NUM_IT_KINDS] = {
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, 98, 99, 100, 100, 102, 103, 104, 105, 106, 107, 108, 108, 110, 110, 112, 113, 114, 115, 115, 117, 118, 118,
+    120, 121, 122, 123, 124, 125, 125, 127, 128, 129, 130, 131, 132, 133, 134, 134, 136, 137, 138, 138, 138, 141, 142, 143,
+    144, 144, 144, 147, 148, 148, 150, 150, 152, 153, 153, 155, 156, 157, 158, 159, 159, 161, 162, 162, 164, 164, 164, 167,
+    171, 171, 170, 171, 171, 173, 147, 175, 176, 176,
+};
+// per kind: the kinds whose archives it depends on (-2 marks a weapon, -1 ends the list)
+extern const s16 lbl_27_rodata_53A0[NUM_IT_KINDS][7] = {
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 14, -1 }, { -2, -1 }, { -1, -1 },
+    { 17, -1 }, { -2, -1 }, { -1, -1 }, { -1, -1 }, { 21, -1 }, { 22, -2, -1 }, { -2, -1 }, { -1, -1 },
+    { 25, -1 }, { -2, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 30, -1 }, { -2, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -2, -1 }, { -1, -1 }, { 38, -1 }, { -1, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 45, -1 }, { -2, -1 }, { 48, 47, -1 }, { -2, -1 },
+    { -2, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { 59, -1 }, { -2, -1 }, { -1, -1 }, { 62, -1 }, { -2, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { 38, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 6, 19, 4, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 93, 94, 95, 96, 97, -1 }, { -2, -1 }, { -2, -1 }, { -2, -1 },
+    { -2, -1 }, { -2, -1 }, { -1, -1 }, { 23, -1 }, { 101, -1 }, { -2, -1 }, { -1, -1 }, { -1, -1 },
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 109, -1 }, { -2, -1 }, { 111, -1 }, { -2, -1 },
+    { 51, -1 }, { -1, -1 }, { -1, -1 }, { 116, -1 }, { -2, -1 }, { -1, -1 }, { 119, -1 }, { -2, -1 },
+    { 35, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 11, -1 }, { 126, -1 }, { -2, -1 }, { -1, -1 },
+    { 47, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 135, -1 }, { -2, -1 },
+    { -1, -1 }, { -1, -1 }, { 139, 140, -1 }, { -2, -1 }, { -2, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 },
+    { 145, 146, -1 }, { -2, -1 }, { -2, -1 }, { 174, -1 }, { 149, -1 }, { -2, -1 }, { 151, -1 }, { -2, -1 },
+    { -1, -1 }, { 154, -1 }, { -2, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { 160, -1 },
+    { -2, -1 }, { -1, -1 }, { 163, -1 }, { -2, -1 }, { 165, 166, -1 }, { -2, -1 }, { -2, -1 }, { -1, -1 },
+    { 169, -2, -1 }, { -2, -1 }, { -1, -1 }, { 172, 168, 169, -1 }, { -2, -1 }, { 29, 27, 17, -1 }, { -2, -1 }, { -1, -1 },
+    { 177, -1 }, { -2, -1 },
+};
 // per kind tables: item group (int), uses an item model (u8), name (char*), variation count (int, sign = flag), weapon
 // item cache (0 unknown, 1 yes, 2 no), the weapon id lists (7 shorts per kind)
-extern int lbl_27_data_71BF0[];
 // the four item kinds a basic-gen lottery pulls in when the "all items" flag (0x14A0) is clear
 extern u32 lbl_27_data_737A0[];
-// per kind: the kind whose Brres this kind borrows (-1 none), may chain
-extern int lbl_27_rodata_4B48[];
-// per kind: archive group index (char)
-extern u8 lbl_27_rodata_4A90[];
 // the two generator sheets that are never picked as the random basic sheet (stage kind, level)
 extern itItemStartupArchive lbl_27_bss_6A38;
 extern itGenSheetKind lbl_27_bss_6490;
 extern itGenSheetKind lbl_27_bss_6498;
-extern u8 lbl_27_data_71F6C[];
-extern char* lbl_27_data_731C0[];
-extern char lbl_27_data_73488[];
-extern int lbl_27_rodata_47C8[];
 extern int lbl_27_bss_64A0[];
 // the all-clear base item switch of the Tabemono (food) lottery
 extern u32 lbl_27_data_7419C;
-extern u8 lbl_27_data_71EB8[];
-extern s16 lbl_27_rodata_53A0[];
 
 void fprintf(void* unk1, void* unk2, ...);
 void abort();
@@ -101,6 +214,128 @@ extern u8 lbl_27_data_7908C[];
 
 // HYPOTHESIS: the item manager singleton (ftManager reads the same word as an "items enabled" flag).
 extern itManager* g_ftItemEnabled;
+
+int snprintf(char* s, size_t n, const char* format, ...);
+// the buffer the generator sheet path is built in
+extern char lbl_27_bss_6A58[0x3C4];
+
+// BYTES: the unit's .data tables, in order (the path builders address them off one shared base).
+// the root folder prefix of every item archive path
+extern char* lbl_27_data_71BEC = "";
+// per kind item group
+extern int lbl_27_data_71BF0[NUM_IT_KINDS] = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0,
+    0, 0, 8, 8, 8, 8, 8, 1, 5, 5, 5, 6, 6, 6, 6, 7, 6, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+};
+// per kind: has item archives of its own
+extern u8 lbl_27_data_71EB8[NUM_IT_KINDS] = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+};
+// per kind: uses an item model
+extern u8 lbl_27_data_71F6C[NUM_IT_KINDS] = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1,
+    1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1,
+    0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0,
+    0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0,
+    1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1,
+    1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1,
+    1, 0, 1, 1, 0, 1, 1, 1, 1, 1,
+};
+// per kind archive folder name
+extern char* lbl_27_data_72790[NUM_IT_KINDS] = {
+    "assist", "badge", "banana", "barrel", "beamsword", "bill",
+    "bombhei", "box", "bumper", "capsule", "carrierbox", "cd",
+    "chewing", "clacker", "clackershot", "coin", "curry", "curryshot",
+    "deku", "doseisan", "dragoon", "dragoonset", "dragoonsight", "figure",
+    "fireflower", "fireflowershot", "freezer", "goldenhammer", "greenshell", "hammer",
+    "hammerhead", "Harisen", "heart", "homerunbat", "kusudama", "manaphyheart",
+    "maximtomato", "mushd", "mushroom", "metalblock", "pasaran", "pitfall",
+    "pokeball", "powderbox", "raygun", "raygunshot", "ripstick", "ripstickflower",
+    "ripstickshot", "sandbag", "screw", "seal", "sensorbomb", "slow",
+    "smartbomb", "smashball", "smokescreen", "spring", "starrod", "starrodshot",
+    "soccerball", "superscope", "superscopeshot", "superstar", "tabemono", "teamhealing",
+    "thunder", "unira", "usagihat", "warpstar", "advfigure", "key",
+    "smashplate", "stock", "apple", "mbclab", "mbshell", "pellet",
+    "vegetable", "sandbagHr", "aroaros", "patapata", "patapatag", "cbox",
+    "diddypeanuts", "linkbomb", "peachdaikon", "robotgyro", "seed", "snakegrenade",
+    "szerosuitarmor", "toonlinkbomb", "wariobike", "wariobikea", "wariobikeb", "wariobikec",
+    "wariobiked", "wariobikee", "achamo", "cerebi", "chicorita", "chicoritashot",
+    "entei", "fire", "gonbe", "deoxys", "groudon", "gokulin",
+    "hitodeman", "hitodemanshot", "houou", "hououshot", "jirachi", "kabigon",
+    "kireihana", "kyogre", "kyogreshot", "latiaslatios", "lugia", "lugiashot",
+    "manaphy", "manyula", "marumine", "metagross", "mew", "nyarth",
+    "nyarthshot", "pochama", "togepy", "tosakinto", "sirnight", "sonans",
+    "suicune", "usohachi", "andross", "androssshot", "barbara", "cyborg",
+    "customrobo", "customrobobomb", "customrobogun", "goroh", "devil", "excitebike",
+    "jeff", "jeffpencilrocket", "jeffpencilbullet", "jugem", "joe", "joeshot",
+    "hammerbros", "hammerbroshammer", "heririn", "katana", "katanaana", "kururi",
+    "lin", "littlemac", "metroid", "nintendogs", "nintendogshi", "resetsan",
+    "robin", "robinshot", "saki", "sakishot", "sakishot2", "shadow",
+    "soldier", "soldiershot", "stafy", "tank", "tankshot", "tingle",
+    "togezo", "waluigi", "wright", "wrightbuil",
+};
+// per kind archive file name
+extern char* lbl_27_data_731C0[NUM_IT_KINDS] = {
+    "Assist", "Badge", "Banana", "Barrel", "BeamSword", "Bill",
+    "Bombhei", "Box", "Bumper", "Capsule", "CarrierBox", "Cd",
+    "Chewing", "Clacker", "ClackerShot", "Coin", "Curry", "CurryShot",
+    "Deku", "Doseisan", "Dragoon", "DragoonSet", "DragoonSight", "Figure",
+    "FireFlower", "FireFlowerShot", "Freezer", "GoldenHammer", "GreenShell", "Hammer",
+    "HammerHead", "Harisen", "Heart", "HomeRunBat", "Kusudama", "ManaphyHeart",
+    "MaximTomato", "MushD", "Mushroom", "MetalBlock", "Pasaran", "Pitfall",
+    "PokeBall", "PowderBox", "RayGun", "RayGunShot", "RipStick", "RipStickFlower",
+    "RipStickShot", "Sandbag", "Screw", "Seal", "SensorBomb", "Slow",
+    "SmartBomb", "SmashBall", "SmokeScreen", "Spring", "StarRod", "StarRodShot",
+    "SoccerBall", "SuperScope", "SuperScopeShot", "SuperStar", "Tabemono", "TeamHealing",
+    "Thunder", "Unira", "UsagiHat", "Warpstar", "AdvFigure", "Key",
+    "SmashPlate", "Stock", "Apple", "Mbclab", "Mbshell", "Pellet",
+    "Vegetable", "SandbagHr", "Aroaros", "Patapata", "PatapataG", "CBox",
+    "DiddyPeanuts", "LinkBomb", "PeachDaikon", "RobotGyro", "Seed", "SnakeGrenade",
+    "SZeroSuitArmor", "ToonLinkBomb", "WarioBike", "WarioBikeA", "WarioBikeB", "WarioBikeC",
+    "WarioBikeD", "WarioBikeE", "Achamo", "Cerebi", "Chicorita", "Chicoritashot",
+    "Entei", "Fire", "Gonbe", "Deoxys", "Groudon", "Gokulin",
+    "Hitodeman", "HitodemanShot", "Houou", "HououShot", "Jirachi", "Kabigon",
+    "Kireihana", "Kyogre", "Kyogreshot", "LatiasLatios", "Lugia", "LugiaShot",
+    "Manaphy", "Manyula", "Marumine", "Metagross", "Mew", "Nyarth",
+    "NyarthShot", "Pochama", "Togepy", "Tosakinto", "Sirnight", "Sonans",
+    "Suicune", "Usohachi", "Andross", "AndrossShot", "Barbara", "Cyborg",
+    "Customrobo", "CustomroboBomb", "CustomroboGun", "Goroh", "Devil", "Excitebike",
+    "Jeff", "JeffPencilRocket", "JeffPencilBullet", "Jugem", "Joe", "JoeShot",
+    "Hammerbros", "HammerbrosHammer", "Heririn", "Katana", "KatanaAna", "Kururi",
+    "Lin", "Littlemac", "Metroid", "Nintendogs", "NintendogsHi", "Resetsan",
+    "Robin", "RobinShot", "Saki", "SakiShot", "SakiShot2", "Shadow",
+    "Soldier", "SoldierShot", "Stafy", "Tank", "Tankshot", "Tingle",
+    "Togezo", "Waluigi", "Wright", "WrightBuil",
+};
+extern char lbl_27_data_73488[] = "UnknownItem";
+extern char* lbl_27_data_73534[9] = {
+    "SITUATION_NONE", "SITUATION_GROUND", "SITUATION_CLIFF", "SITUATION_AIR", "SITUATION_WATER", "SITUATION_RESTRAINT",
+    "SITUATION_OUTFIELD", "SITUATION_LADDER", "SITUATION_ODD",
+};
+extern char lbl_27_data_73558[] = "itManager";
+extern char* lbl_27_data_735C0[8] = {
+    "NONE", "SLEEP_MAKING_COMMON", "SLEEP", "FINALIZE", "FINALIZE_LAST", "MAKING",
+    "STANDBY", "RELOAD",
+};
+extern char lbl_27_data_735E0[] = "ERROR";
+extern char lbl_27_data_735E8[] = "UNKNOWN";
+extern char* lbl_27_data_7360C[5] = {
+    "NONE", "MELEE", "ADV", "BREAK", "RESULT",
+};
 
 } // extern "C"
 
@@ -364,17 +599,6 @@ int itManager::getItemGroup(int kind) {
     return lbl_27_data_71BF0[kind];
 }
 
-int itManager::getItemVariationNum(int kind) {
-    bool valid = false;
-    if (kind > -1 && kind < NUM_IT_KINDS) {
-        valid = true;
-    }
-    if (!valid) {
-        return 0;
-    }
-    int count = lbl_27_rodata_47C8[kind];
-    return count < 0 ? -count : count;
-}
 
 BaseItem* itManager::getItemFromIndex(u32 index) {
     if (index >= static_cast<u32>(m_itemArrayList.size())) {
@@ -387,7 +611,7 @@ bool itManager::isWeaponItem(int kind) {
     if (lbl_27_bss_64A0[kind] != 0) {
         return lbl_27_bss_64A0[kind] == 1;
     }
-    s16* weapon = reinterpret_cast<s16*>(reinterpret_cast<char*>(lbl_27_rodata_53A0) + kind * 14);
+    const s16* weapon = lbl_27_rodata_53A0[kind];
     for (int i = 0; i < 7 && *weapon != -1; weapon++, i++) {
         if (*weapon == -2) {
             lbl_27_bss_64A0[kind] = 1;
@@ -553,6 +777,249 @@ int itManager::createManaphyHeart(Vec3f* pos, int createOwnerTaskId, int targetT
     return result;
 }
 
+// getItemKindArchiveId as a file-local inline (the original inlines it into its callers)
+static inline int archiveIdOf(itManager* manager, int kind) {
+    if (itManagerField<u8>(manager, 0x14A0) != 0) {
+        if (kind == -3) {
+            return -1;
+        }
+        u8 usesArchive;
+        if (kind < 0 || kind >= NUM_IT_KINDS) {
+            usesArchive = 0;
+        } else {
+            usesArchive = lbl_27_data_71EB8[kind];
+        }
+        if (usesArchive == 0) {
+            return -1;
+        }
+        int group = manager->getItemGroup(kind);
+        if (group < 6) {
+            if (group == 1) {
+                goto returnKind;
+            }
+        } else if (group < 8) {
+        returnKind:
+            return kind;
+        }
+    }
+    return -1;
+}
+
+// The loaded item archive for a kind and variation (NULL if none): kinds that share another kind's archive are looked
+// up under the shared id (-3), and the variation is zeroed for kinds that do not have variation archives.
+static inline itArchive* findKindArchive(itManager* manager, int kind, int variation) {
+    bool valid;
+    int k;
+    int i;
+    itArchive* archive;
+    int var;
+    valid = false;
+    if (kind > -1 && kind < NUM_IT_KINDS) {
+        valid = true;
+    }
+    if (!valid) {
+        var = 0;
+    } else if (variation == 5000) {
+        var = 5000;
+    } else {
+        var = variation & ~(lbl_27_rodata_47C8[kind] >> 31);
+    }
+    k = kind;
+    if (archiveIdOf(manager, kind) >= 0) {
+        k = -3;
+    }
+    for (i = 0; i < manager->m_itArchiveArrayList.size(); i++) {
+        archive = manager->itArchiveAt(i);
+        if (archive != NULL && k == archive->m_itKind && var == (int)archive->m_itVariation) {
+            return archive;
+        }
+    }
+    return NULL;
+}
+
+// Loads the archive of an item kind (all of its variations when variation is 5000), then the kinds it depends on.
+itArchive* itManager::preloadItemKindArchive(itKind kind, u32 variation, itArchive::Type archiveType, bool withGroup) {
+    int state = itManagerField<int>(this, 0x4C);
+    if (state == 3 || state == 4) {
+        return NULL;
+    }
+    bool valid = false;
+    if (kind > -1 && kind < NUM_IT_KINDS) {
+        valid = true;
+    }
+    if (!valid && kind != -3) {
+        return NULL;
+    }
+    bool hasTable = false;
+    if (kind > -1 && kind < NUM_IT_KINDS) {
+        hasTable = true;
+    }
+    if (!hasTable) {
+        variation = 0;
+    } else if ((int)variation == 5000) {
+        variation = 5000;
+    } else {
+        variation = variation & ~(lbl_27_rodata_47C8[kind] >> 31);
+    }
+    if ((int)variation == 5000) {
+        int num;
+        bool hasNum = false;
+        if (kind > -1 && kind < NUM_IT_KINDS) {
+            hasNum = true;
+        }
+        if (!hasNum) {
+            num = 0;
+        } else {
+            num = lbl_27_rodata_47C8[kind];
+            num = num & ~(num >> 31);
+        }
+        if (num <= 0) {
+            variation = 0;
+        } else {
+            itArchive* first = NULL;
+            for (int i = 0; i < num; i++) {
+                itArchive* loaded = preloadItemKindArchive(kind, i, archiveType, withGroup);
+                if (first == NULL) {
+                    first = loaded;
+                }
+            }
+            return first;
+        }
+    }
+    itArchive* archive = findKindArchive(this, kind, variation);
+    if (archive != NULL) {
+        return archive->m_4 != 0 ? NULL : archive;
+    }
+    int count = getItemVariationNum(kind);
+    if (count > 0 && (int)variation < 0) {
+        variation = 0;
+    }
+    if (m_itArchiveArrayList.size() >= m_itArchiveArrayList.capacity()) {
+        return NULL;
+    }
+    const char* ext;
+    const char* dir;
+    const char* name;
+    const char* refDir;
+    const char* refName;
+    int archiveKind = kind;
+    int refKind = getItemKindArchiveRefBrresItKind(kind, false);
+    if (kind == -3 || archiveIdOf(this, kind) >= 0) {
+        dir = "";
+        refDir = "";
+        refName = "Common";
+        archiveKind = -3;
+        name = "Common";
+    } else {
+        dir = lbl_27_data_72790[kind];
+        name = lbl_27_data_731C0[kind];
+        refDir = lbl_27_data_72790[refKind];
+        refName = lbl_27_data_731C0[refKind];
+    }
+    const char* folder = "";
+    const char* prefix = "";
+    int groupKind = lotGroupKindOf(kind);
+    Heaps::HeapType heap = Heaps::ItemResource;
+    switch (getItemGroup(kind)) {
+    case 0:
+    case 1:
+    case 4:
+    case 5:
+    case 6:
+    case 8:
+        folder = "item";
+        prefix = "Itm";
+        break;
+    case 7:
+        folder = "item";
+        prefix = "Wpn";
+        break;
+    case 2:
+        folder = "item";
+        prefix = "Asf";
+        heap = Heaps::AssistFigureResource;
+        if (groupKind == kind) {
+            HeapInfo* info = &g_HeapInfos[Heaps::AssistFigureResource];
+            if (info != NULL && info->m_name != NULL) {
+                if (static_cast<gfMemoryPool*>(gfHeapManager::getHeap(Heaps::AssistFigureResource))->getMaxFreeBlockSize() < 0x5A000) {
+                    return NULL;
+                }
+            }
+        }
+        break;
+    case 3:
+        folder = "item";
+        prefix = "Pkm";
+        heap = Heaps::PokemonResource;
+        if (groupKind == kind) {
+            HeapInfo* info = &g_HeapInfos[Heaps::PokemonResource];
+            if (info != NULL && info->m_name != NULL) {
+                if (static_cast<gfMemoryPool*>(gfHeapManager::getHeap(Heaps::PokemonResource))->getMaxFreeBlockSize() < 0x32000) {
+                    return NULL;
+                }
+            }
+        }
+        break;
+    }
+    ext = "pac";
+    char brresPath[255] = { 0 };
+    char paramPath[255] = { 0 };
+    if (archiveKind == -3) {
+        snprintf(brresPath, sizeof(brresPath), "%s/item/ItmCommonBrres.%s", lbl_27_data_71BEC, ext);
+        snprintf(paramPath, sizeof(paramPath), "%s/item/ItmCommonParam.%s", lbl_27_data_71BEC, ext);
+    } else {
+        if (isUseItemModel(kind)) {
+            int numbered = 0;
+            if (count > 0) {
+                bool inTable = false;
+                if (kind > -1 && kind < NUM_IT_KINDS) {
+                    inTable = true;
+                }
+                numbered = !inTable ? 0 : lbl_27_rodata_47C8[kind] >= 0;
+            }
+            if (numbered > 0) {
+                snprintf(brresPath, sizeof(brresPath), "%s/%s/%s/%s%s%02dBrres.%s", lbl_27_data_71BEC, folder, refDir, prefix, refName, variation, ext);
+            } else {
+                snprintf(brresPath, sizeof(brresPath), "%s/%s/%s/%s%sBrres.%s", lbl_27_data_71BEC, folder, refDir, prefix, refName, ext);
+            }
+        }
+        u8 ownArchive;
+        if (kind < 0 || kind >= NUM_IT_KINDS) {
+            ownArchive = 0;
+        } else {
+            ownArchive = lbl_27_data_71EB8[kind];
+        }
+        if (ownArchive == 0) {
+            dir = "homerunbat";
+            name = "HomeRunBat";
+        }
+        snprintf(paramPath, sizeof(paramPath), "%s/%s/%s/%s%sParam.%s", lbl_27_data_71BEC, "item", dir, "Itm", name, ext);
+    }
+    char commonParamPath[255] = { 0 };
+    snprintf(commonParamPath, sizeof(commonParamPath), "%s/item/ItmParam.%s", lbl_27_data_71BEC, ext);
+    bool shared = false;
+    if (kind == -3 || groupKind != kind) {
+        shared = true;
+    }
+    int soundGroup = shared ? -1 : lbl_27_rodata_4E10[kind];
+    archive = new (heap) itArchive(archiveType, (itKind)archiveKind, variation, commonParamPath, paramPath, brresPath, soundGroup);
+    if (archive == NULL) {
+        return NULL;
+    }
+    itManagerField<u8>(this, 0x14AC) = 0;
+    m_itArchiveArrayList.push(archive);
+    if (kind != -3) {
+        const s16* weapon = lbl_27_rodata_53A0[kind];
+        for (int i = 0; i < 7 && weapon[i] != -1 && weapon[i] != -2; i++) {
+            preloadItemKindArchive((itKind)weapon[i], 0, archiveType, false);
+        }
+        if (withGroup && groupKind != -1 && groupKind != kind) {
+            preloadItemKindArchive((itKind)groupKind, 0, archiveType, withGroup);
+        }
+    }
+    return archive;
+}
+
 // How important an item is to keep when the instance pool is full: lower values are recycled first, 10000 and above never.
 int itManager::getPriorityItemInstance(BaseItem* item) {
     int priority;
@@ -621,10 +1088,41 @@ int itManager::getPriorityItemInstance(BaseItem* item) {
     return priority;
 }
 
-// HYPOTHESIS: the match phase of the task scheduler is a 9-bit field behind its first byte.
+const char* itManager::getGenArchiveLoadPathFromStepID(itGenSheetKind sheet) {
+    const char* ext = "pac";
+    if (sheet.m_stageKind == 0xFF) {
+        if (sheet.m_levelId == 0) {
+            snprintf(lbl_27_bss_6A58, 0x100, "%s/item_gen/ItmCommonGen.%s", lbl_27_data_71BEC, ext);
+        } else {
+            snprintf(lbl_27_bss_6A58, 0x100, "%s/item_gen/ItmCommonAdvGen.%s", lbl_27_data_71BEC, ext);
+        }
+        return lbl_27_bss_6A58;
+    }
+    if (sheet.m_stageKind >= 0x3B && sheet.m_stageKind <= 0x3F) {
+        u32 level = sheet.m_levelId;
+        u32 world = level >> 24;
+        u32 area = (level >> 16) & 0xFF;
+        u32 room = (level >> 8) & 0xFF;
+        u32 variation = level & 0xFF;
+        char suffix[32] = { 0 };
+        if (variation != 0) {
+            suffix[0] = variation + 0x60;
+        }
+        snprintf(lbl_27_bss_6A58, 0x100, "%s/item_gen/Itm%02d%02d%02d%sGen.%s", lbl_27_data_71BEC, world, area, room, suffix, ext);
+        return lbl_27_bss_6A58;
+    }
+    int id = 0;
+    if (sheet.m_stageKind >= 0 && sheet.m_stageKind <= 0x3B) {
+        id = sheet.m_stageKind;
+    }
+    snprintf(lbl_27_bss_6A58, 0x100, "%s/item_gen/ItmMelee%03dGen.%s", lbl_27_data_71BEC, id, ext);
+    return lbl_27_bss_6A58;
+}
+
+// HYPOTHESIS: the match phase of the task scheduler is a signed 8-bit field behind its first byte.
 struct gfTaskSchedulerView {
     s32 unk0 : 8;
-    s32 phase : 9;
+    s32 phase : 8;
 };
 
 // Takes an item out of play. Items normally go back to the pool for reuse (returnToPool) unless the match is in a phase
@@ -636,14 +1134,7 @@ void itManager::removeItemSub(BaseItem* item, int immediate, int returnToPool) {
     }
     int kind = item->m_kind;
     int variation = item->m_variation;
-    int group;
-    if (kind == -3) {
-        group = kind;
-    } else if (kind < 0 || kind >= 0xB2) {
-        group = kind;
-    } else {
-        group = lbl_27_rodata_50D8[kind];
-    }
+    int group = lotGroupKindOf(kind);
     int lotKind;
     if (kind == 0x2A) {
         lotKind = item->getLotCreateItKind();
@@ -670,8 +1161,8 @@ void itManager::removeItemSub(BaseItem* item, int immediate, int returnToPool) {
             if (removed->isUseOuterRes() != 0 || getItemGroup(kind) == 6) {
                 gfTaskSchedulerView* scheduler = reinterpret_cast<gfTaskSchedulerView*>(gfTaskScheduler::getInstance());
                 if (scheduler != NULL) {
-                    int phase = scheduler->phase;
-                    if (phase < 2 || phase > 5) {
+                    s8 phase = scheduler->phase;
+                    if (phase <= 1 || phase >= 6) {
                         destroy = true;
                     }
                 }
@@ -682,10 +1173,10 @@ void itManager::removeItemSub(BaseItem* item, int immediate, int returnToPool) {
         m_itemArrayList2.push(removed);
     } else {
         reinterpret_cast<ItemSlot258*>(removed)->unk258();
-        if (immediate == 0 && itManagerField<u8>(this, 0x14A2) != 0) {
-            m_itemArrayList3.push(removed);
-        } else {
+        if (immediate != 0 || itManagerField<u8>(this, 0x14A2) == 0) {
             removed->exit();
+        } else {
+            m_itemArrayList3.push(removed);
         }
         if (immediate == 0) {
             removeItemAfter(kind, variation, group, lotKind);
@@ -835,6 +1326,29 @@ static inline itGenArchive* findGenArchive(const soArrayFixed<itGenArchive*>& li
             stageMatches = true;
         }
         if (stageMatches && isSameSheetLevel(cur, sheet)) {
+            found = true;
+        }
+        if (found) {
+            return cur;
+        }
+    }
+    return NULL;
+}
+
+// MATCH-ONLY: the random sheet searches keep their own copy of the sheet (stack slot order).
+static inline itGenArchive* findGenArchive(const itGenSheetKind& wanted, const soArrayFixed<itGenArchive*>& list) {
+    itGenSheetKind sheet = wanted;
+    itGenArchive* cur;
+    bool stageMatches;
+    bool found;
+    for (int i = 0; i < list.size(); i++) {
+        cur = list.at(i);
+        found = false;
+        stageMatches = false;
+        if (cur != NULL && isSameSheetStage(cur, sheet)) {
+            stageMatches = true;
+        }
+        if (stageMatches && ((u32)sheet.m_levelId == (u32)itGenSheetKind(cur->m_sheetKind).m_levelId)) {
             found = true;
         }
         if (found) {
@@ -1102,8 +1616,7 @@ float itManager::getPerBase(itGenParam* param, ItemSwitch* itemSwitch) {
 // switched off).
 float itManager::getRandBasicItemValue(int kind, ItemSwitch* itemSwitch) {
     itGenSheetKind sheet = getRandBasicItemSheet();
-    itGenSheetKind target = sheet;
-    itGenArchive* archive = findGenArchive(m_genArchiveArrayList, target);
+    itGenArchive* archive = findGenArchive(sheet, m_genArchiveArrayList);
     itGenParam* param;
     if (archive == NULL) {
         param = NULL;
@@ -1112,42 +1625,41 @@ float itManager::getRandBasicItemValue(int kind, ItemSwitch* itemSwitch) {
         if (itManagerField<int>(this, 0x50) != 2) {
             level = 0;
         }
-        param = archive->getGenParam(10000, level);
-        if (param == NULL) {
-            param = archive->getGenParam(10000, 0);
-            if (param == NULL) {
-                param = NULL;
-            }
+        itGenParam* found = archive->getGenParam(10000, level);
+        if (found == NULL && (found = archive->getGenParam(10000, 0)) == NULL) {
+            param = NULL;
+        } else {
+            param = found;
         }
     }
-    if (param != NULL) {
-        u32 count = param->m_numEntries;
-        u32 off = 0;
-        for (u32 i = 0; i < count; i++, off += 0x10) {
-            itGenParam::Entry* entry = (itGenParam::Entry*)((u8*)param->m_entries + off);
-            int entryKind = entry->m_kind;
-            if (entryKind == -1) {
-                return 0.0f;
+    if (param == NULL) {
+        return 0.0f;
+    }
+    u32 count = param->m_numEntries;
+    for (u32 i = 0; i < count; i++) {
+        itGenParam::Entry* entry = &param->m_entries[i];
+        int entryKind = entry->m_kind;
+        if (entryKind == -1) {
+            break;
+        }
+        if (entryKind == 0x7D1) {
+            entryKind = 0x40;
+        }
+        if (entryKind == kind) {
+            bool valid = false;
+            if (entryKind >= 0 && entryKind < NUM_IT_KINDS) {
+                valid = true;
             }
-            if (entryKind == 0x7D1) {
-                entryKind = 0x40;
-            }
-            if (entryKind == kind) {
-                bool valid = false;
-                if (entryKind >= 0 && entryKind < NUM_IT_KINDS) {
-                    valid = true;
+            if (valid) {
+                if ((u32)entryKind >= NUM_IT_KINDS) {
+                    fprintf(__files + 0xA0, lbl_27_data_7908C);
+                    abort();
                 }
-                if (valid) {
-                    if ((u32)entryKind >= NUM_IT_KINDS) {
-                        fprintf(__files + 0xA0, lbl_27_data_7908C);
-                        abort();
-                    }
-                    if ((((u32*)itemSwitch)[(u32)entryKind >> 5] & (1 << (entryKind & 31))) == 0) {
-                        continue;
-                    }
+                if ((((u32*)itemSwitch)[(u32)entryKind >> 5] & (1 << (entryKind & 31))) == 0) {
+                    continue;
                 }
-                return getLotValue(entry->m_rate, entryKind);
             }
+            return getLotValue(entry->m_rate, entryKind);
         }
     }
     return 0.0f;
@@ -1156,8 +1668,7 @@ float itManager::getRandBasicItemValue(int kind, ItemSwitch* itemSwitch) {
 // The variation the random sheet's basic-item parameter lists for a kind (0 when the kind is not listed).
 int itManager::getRandBasicItemVariation(int kind) {
     itGenSheetKind sheet = getRandBasicItemSheet();
-    itGenSheetKind target = sheet;
-    itGenArchive* archive = findGenArchive(m_genArchiveArrayList, target);
+    itGenArchive* archive = findGenArchive(sheet, m_genArchiveArrayList);
     itGenParam* param;
     if (archive == NULL) {
         param = NULL;
@@ -1296,36 +1807,6 @@ itGenArchive* itManager::preloadItemGenArchive(itGenSheetKind sheet, int unk) {
     return archive;
 }
 
-// getItemKindArchiveId as a file-local inline (the original inlines it into its callers)
-static inline int archiveIdOf(itManager* manager, int kind) {
-    if (itManagerField<u8>(manager, 0x14A0) != 0) {
-        if (kind == -3) {
-            return -1;
-        }
-        u8 usesArchive;
-        if (kind < 0 || kind >= NUM_IT_KINDS) {
-            usesArchive = 0;
-        } else {
-            usesArchive = lbl_27_data_71EB8[kind];
-        }
-        if (usesArchive == 0) {
-            return -1;
-        }
-        int group = manager->getItemGroup(kind);
-        if (group < 6) {
-            if (group == 1) {
-                goto returnKind;
-            }
-        } else if (group < 8) {
-        returnKind:
-            return kind;
-        }
-    }
-    return -1;
-}
-
-// The loaded item archive for a kind and variation (NULL if none): kinds that share another kind's archive are looked
-// up under the shared id (-3), and the variation is zeroed for kinds that do not have variation archives.
 itArchive* itManager::getItemKindArchive(int kind, int variation) {
     bool valid = false;
     if (kind > -1 && kind < NUM_IT_KINDS) {
@@ -1419,43 +1900,9 @@ preload:
 }
 
 // Follows the chain of "borrows another kind's Brres" links to its end (the original unrolls the recursion).
-int itManager::getItemKindArchiveRefBrresItKind(int kind, bool unk) {
-    if (kind == -3) {
-        return kind;
-    }
-    if (kind < 0 || kind >= NUM_IT_KINDS) {
-        return kind;
-    }
-    int ref = lbl_27_rodata_4B48[kind];
-    if (ref == -1) {
-        return kind;
-    }
-    return getItemKindArchiveRefBrresItKind(ref, false);
-}
 
 // The archive group of a kind. A handful of kinds with variation archives (Smash Ball style crates and barrels) add
 // the caller's group to the table value; every other kind first resolves its borrowed-Brres chain.
-u8 itManager::getItemKindArchiveGroup(int kind, u8 group) {
-    bool valid = false;
-    if (kind > -1 && kind < NUM_IT_KINDS) {
-        valid = true;
-    }
-    if (!valid) {
-        return 0;
-    }
-    int variationSign;
-    if (kind < 0) {
-        variationSign = 0;
-    } else {
-        int mask = lbl_27_rodata_47C8[kind] >> 31;
-        variationSign = (mask ^ lbl_27_rodata_47C8[kind]) - mask;
-    }
-    if (variationSign < 1 || (kind != 0xF && kind != 7 && kind != 3 && kind != 10 && kind != 0x14 && kind != 0x8F)) {
-        getItemKindArchiveRefBrresItKind(kind, false);
-        return lbl_27_rodata_4A90[kind];
-    }
-    return lbl_27_rodata_4A90[kind] + group;
-}
 
 // Arms the Smash Ball timers at the start of a match (HYPOTHESIS: 0x148C/0x1490 are the first-drop and re-drop frame
 // counts, derived from the item parameter floats at 0x64/0x70 when still unset; 0x1488 is the latest drop frame, a
@@ -1755,7 +2202,8 @@ void itManager::start(int mode) {
 }
 
 // Remembers the startup archive description (HYPOTHESIS: seven words; the figure manager constructor reads two of them).
-void itManager::setStartupArchive(itItemStartupArchive* archive) {
+// MATCH-ONLY: __restrict lets the argument loads move above the store that opens the function.
+void itManager::setStartupArchive(itItemStartupArchive* __restrict archive) {
     lbl_27_bss_6A38 = *archive;
 }
 
@@ -1890,12 +2338,10 @@ int itManager::removeRequestTrainingItem(int kind) {
     bool removedAny = false;
     bool paired = false;
     switch (kind) {
-    case 0:
-        if (itManagerField<int>(this, 0x10BC) == 0xA1) {
-            removedAny = removeItemsOfKind(this, 0x37) > 0;
-            if (removeItemsOfKind(this, 0x14) > 0) {
-                removedAny = true;
-            }
+    case 0x37:
+        paired = true;
+        if (removeItemsOfKind(this, 0x14) > 0) {
+            removedAny = true;
         }
         break;
     case 0x14:
@@ -1904,88 +2350,75 @@ int itManager::removeRequestTrainingItem(int kind) {
             removedAny = true;
         }
         break;
-    case 0x37:
-        paired = true;
-        if (removeItemsOfKind(this, 0x14) > 0) {
-            removedAny = true;
+    case 0:
+        if (itManagerField<int>(this, 0x10BC) == 0xA1) {
+            if (removeItemsOfKind(this, 0x37) > 0) {
+                removedAny = true;
+            }
+            if (removeItemsOfKind(this, 0x14) > 0) {
+                removedAny = true;
+            }
         }
         break;
     }
-    if (!paired) {
+    if (paired) {
+        if (itManagerField<int>(this, 0x10BC) == 0xA1) {
+            if (itManagerField<int>(this, 0x10C0) > 0) {
+                for (int i = 0; i < m_itemArrayList.size(); i++) {
+                    BaseItem*& item = m_itemArrayList.at(i);
+                    if (item != NULL) {
+                        int itemKind = item->m_kind;
+                        if (getItemGroup(itemKind) == 2 || itemKind == 0) {
+                            m_itemArrayList.erase(i);
+                            removeItemSub(item, 0, 1);
+                            i--;
+                        }
+                    }
+                }
+            }
+            bool erased = false;
+            bool stillUnloading = false;
+            for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
+                itArchive*& archive = m_itArchiveArrayList.at(i);
+                if (archive != NULL) {
+                    if (getItemGroup(archive->m_itKind) == 2) {
+                        if (archive->isRemovable()) {
+                            m_itArchiveArrayList.erase(i);
+                            delete archive;
+                            erased = true;
+                            i--;
+                        } else {
+                            archive->m_4 = 1;
+                            stillUnloading = true;
+                        }
+                    }
+                }
+            }
+            if (erased || stillUnloading) {
+                itManagerField<int>(this, 0x10BC) = -1;
+                itManagerField<int>(this, 0x10C4) = -1;
+                if (stillUnloading) {
+                    return 0;
+                }
+            }
+        }
         if (itManagerField<int>(this, 0x10BC) == -1) {
-            if (itManagerField<int>(this, 0x10C4) < 0) {
-                itManagerField<int>(this, 0x10C4) = 0x10;
-            }
-            removedAny = true;
-        }
-        goto finish;
-    }
-    if (itManagerField<int>(this, 0x10BC) == 0xA1) {
-        if (itManagerField<int>(this, 0x10C0) > 0) {
-            for (int i = 0; i < m_itemArrayList.size(); i++) {
-                BaseItem*& item = m_itemArrayList.at(i);
-                if (item != NULL) {
-                    int itemKind = item->m_kind;
-                    if (getItemGroup(itemKind) == 2 || itemKind == 0) {
-                        m_itemArrayList.erase(i);
-                        removeItemSub(item, 0, 1);
-                        i--;
-                    }
-                }
-            }
-        }
-        bool erased = false;
-        bool stillUnloading = false;
-        for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
-            itArchive*& archive = m_itArchiveArrayList.at(i);
-            if (archive != NULL) {
-                if (getItemGroup(archive->m_itKind) == 2) {
-                    if (!archive->isRemovable()) {
-                        stillUnloading = true;
-                        archive->m_4 = 1;
-                    } else {
-                        m_itArchiveArrayList.erase(i);
-                        delete archive;
-                        erased = true;
-                        i--;
-                    }
-                }
-            }
-        }
-        if (erased || stillUnloading) {
-            itManagerField<int>(this, 0x10BC) = -1;
-            itManagerField<int>(this, 0x10C4) = -1;
-            if (stillUnloading) {
+            if (findKindArchive(this, 0xA1, 0) != NULL) {
                 return 0;
             }
         }
-    }
-    if (itManagerField<int>(this, 0x10BC) != -1) {
-        goto finish;
-    }
-    {
-        int archiveKind = 0xA1;
-        if (archiveIdOf(this, 0xA1) >= 0) {
-            archiveKind = -3;
+    } else if (itManagerField<int>(this, 0x10BC) == -1) {
+        if (itManagerField<int>(this, 0x10C4) < 0) {
+            itManagerField<int>(this, 0x10C4) = 0x10;
         }
-        itArchive* found = NULL;
-        for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
-            itArchive* cur = itArchiveAt(i);
-            if (cur != NULL && archiveKind == cur->m_itKind && cur->m_itVariation == 0) {
-                found = cur;
-                break;
-            }
-        }
-        if (found != NULL) {
-            return 0;
-        }
+        removedAny = true;
     }
-finish:
     if (removedAny) {
         return 0;
     }
+    int creatable = checkCreatableItem(kind, 0, true);
     int result = 1;
-    if (checkCreatableItem(kind, 0, true) != 0) {
+    if (creatable != 0) {
         result = 2;
     }
     return result;
@@ -1994,23 +2427,23 @@ finish:
 // Whether the item archive for a kind (and variation, 5000 meaning "all variations") has finished loading, including the
 // archives it depends on (the short list at lbl_27_rodata_53A0 and, with recurseGroup, the lottery group's kind).
 bool itManager::isCompItemKindArchive(itKind kind, u32 variation, bool recurseGroup) {
-    int* variationTable = lbl_27_rodata_47C8;
     if ((int)variation == 5000) {
         bool valid = false;
         if (kind > -1 && kind < NUM_IT_KINDS) {
             valid = true;
         }
+        int v;
         int count;
         if (!valid) {
             count = 0;
         } else {
-            int value = variationTable[kind];
+            int value = lbl_27_rodata_47C8[kind];
             count = value & ~(value >> 31);
         }
         if (!(count > 0)) {
             variation = 0;
         } else {
-            for (int v = 0; v < count; v++) {
+            for (v = 0; v < count; v++) {
                 if (!isCompItemKindArchive(kind, v, recurseGroup)) {
                     return false;
                 }
@@ -2018,49 +2451,22 @@ bool itManager::isCompItemKindArchive(itKind kind, u32 variation, bool recurseGr
             return true;
         }
     }
-    bool valid2 = false;
-    if (kind > -1 && kind < NUM_IT_KINDS) {
-        valid2 = true;
-    }
-    u32 resolved;
-    if (!valid2) {
-        resolved = 0;
-    } else if ((int)variation == 5000) {
-        resolved = 5000;
-    } else {
-        resolved = variation & ~(variationTable[kind] >> 31);
-    }
-    int lookupKind = kind;
-    if (archiveIdOf(this, kind) >= 0) {
-        lookupKind = -3;
-    }
-    itArchive* archive = NULL;
-    for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
-        itArchive* cur = itArchiveAt(i);
-        if (cur != NULL && lookupKind == cur->m_itKind && resolved == cur->m_itVariation) {
-            archive = cur;
-            break;
-        }
-    }
+    itArchive* archive = findKindArchive(this, kind, variation);
     if (archive == NULL) {
         return false;
     }
     if (archive->m_4 != 0) {
         return false;
     }
-    int n = 0;
-    for (s16* dep = &lbl_27_rodata_53A0[kind * 7]; n < 7 && *dep != -1; dep++) {
+    const s16* dep = lbl_27_rodata_53A0[kind];
+    for (int n = 0; n < 7 && *dep != -1; dep++, n++) {
         int depKind = *dep;
         if (depKind != -2 && !isCompItemKindArchive((itKind)depKind, 0, false)) {
             return false;
         }
-        n++;
     }
     if (recurseGroup) {
-        int group = kind;
-        if (kind != -3 && kind >= 0 && kind < NUM_IT_KINDS) {
-            group = lbl_27_rodata_50D8[kind];
-        }
+        int group = lotGroupKindOf(kind);
         if (group != -1 && group != kind && !isCompItemKindArchive((itKind)group, 0, recurseGroup)) {
             return false;
         }
@@ -2273,67 +2679,116 @@ int itManager::checkCreatableItem(int kind, u32 variation, bool force) {
     if (!valid) {
         return 0;
     }
-    int group;
-    if (kind == -3) {
-        group = 1;
-    } else if (kind < 0 || kind >= NUM_IT_KINDS) {
-        group = -1;
-    } else {
-        group = lbl_27_data_71BF0[kind];
+    int group = getItemGroup(kind);
+    if (itManagerField<u8>(this, 0x14A2) != 0) {
+        if (m_itemArrayList3.size() <= 0) {
+            bool full = true;
+            if (findLowPriorityItemInstance() != NULL) {
+                full = false;
+            }
+            if (full) {
+                return 0;
+            }
+        }
     }
-    if (itManagerField<u8>(this, 0x14A2) != 0 && m_itemArrayList3.size() < 1 && findLowPriorityItemInstance() == NULL) {
-        return 0;
-    }
-    if (m_itemArrayList.capacity() <= m_itemArrayList.size()) {
+    if (m_itemArrayList.size() >= m_itemArrayList.capacity()) {
         return 0;
     }
     switch (kind) {
     case 0:
-        if (itManagerField<int>(this, 0x10C0) > 0 || m_itemNums[0] != 0) {
+        if (itManagerField<int>(this, 0x10C0) > 0 || (int)getItemNum((itKind)kind) > 0) {
             return 0;
         }
         if (itManagerField<int>(this, 0x10BC) == -1 || !isCompItemKindArchive((itKind)itManagerField<int>(this, 0x10BC), 0, true)) {
             return 0;
         }
         break;
+    case 0x2A: {
+        int ready = 0;
+        for (int i = 0; i < m_pokemonInfoArrayList.size(); i++) {
+            const itKind& queued = *(const itKind*)&pokemonInfoAt(i);
+            if (isCompItemKindArchive(queued, 0, true)) {
+                ready++;
+            }
+        }
+        if (ready <= 0) {
+            return 0;
+        }
+        if (m_numPokemon + m_numPokeballs >= 3) {
+            return 0;
+        }
+        break;
+    }
+    case 0x37:
+        if (!force && (itManagerField<int>(this, 0x1480) <= -1 || itManagerField<int>(this, 0x1480) > 0)) {
+            return 0;
+        }
+        if (isExclusiveSpecialItem(kind, true)) {
+            return 0;
+        }
+        break;
+    case 0xA1:
+        if (!force && (itManagerField<int>(this, 0x1480) <= -1 || itManagerField<int>(this, 0x1480) > 0)) {
+            return 0;
+        }
+        if (isExclusiveSpecialItem(kind, true)) {
+            return 0;
+        }
+        break;
     case 0x14: {
+        u32 deadline;
+        u32 frame;
         u32 flags = itManagerField<u32>(this, 0x1494);
-        u32 count = (flags & 2) != 0;
+        int count = 0;
+        if ((flags & 2) != 0) {
+            count = 1;
+        }
         if ((flags & 4) != 0) {
             count++;
         }
         if ((flags & 8) != 0) {
             count++;
         }
-        if (count < m_itemNums[0x14]) {
-            count = m_itemNums[0x14];
+        int live = m_itemNums[0x14];
+        if (live > count) {
+            count = live;
         }
-        if (count > 2) {
+        if (count >= 3) {
             return 0;
         }
         if (!force) {
             bool allowed = false;
-            if ((flags & 1) != 0) {
+            if ((flags & 1) != 0 && count < 3) {
+                float lo0;
+                float hi0;
+                float lo1;
+                float hi1;
+                float lo2;
+                float hi2;
+                lo0 = itManagerField<float>(this, 0x80);
+                hi0 = itManagerField<float>(this, 0x84);
+                lo1 = itManagerField<float>(this, 0x88);
+                hi1 = itManagerField<float>(this, 0x8C);
+                lo2 = itManagerField<float>(this, 0x90);
+                hi2 = itManagerField<float>(this, 0x94);
+                float windows[3][2] = { { lo0, hi0 }, { lo1, hi1 }, { lo2, hi2 } };
                 int inWindow = 0;
                 int pastWindow = 0;
-                u32 deadline = itManagerField<u32>(this, 0x1498);
-                u32 frame = m_frameCount;
-                float* windows = &itManagerField<float>(this, 0x80);
+                deadline = itManagerField<u32>(this, 0x1498);
+                frame = m_frameCount;
                 for (int i = 0; i < 3; i++) {
-                    float lo = windows[i * 2];
-                    float hi = windows[i * 2 + 1];
-                    if ((float)deadline * lo <= (float)frame && (float)frame <= (float)deadline * hi) {
+                    if ((float)frame >= (float)deadline * windows[i][0] && (float)frame <= (float)deadline * windows[i][1]) {
                         inWindow++;
                     }
-                    if ((float)deadline * hi < (float)frame) {
+                    if ((float)frame > (float)deadline * windows[i][1]) {
                         pastWindow++;
                     }
                 }
-                allowed = (int)count < pastWindow;
-                if (allowed) {
+                if (count < pastWindow) {
+                    allowed = true;
                     result = 2;
                 }
-                if ((int)count < inWindow) {
+                if (count < inWindow) {
                     allowed = true;
                 }
             }
@@ -2341,46 +2796,24 @@ int itManager::checkCreatableItem(int kind, u32 variation, bool force) {
                 return 0;
             }
         }
-        if (isExclusiveSpecialItem(0x14, true)) {
-            return 0;
-        }
-        break;
-    case 0x22:
-        if (m_itemNums[0x22] > 2 || (m_itemNums[0x44] + m_itemNums[0x2F] > 4 && m_itemNums[0x22] != 0)) {
-            return 0;
-        }
-        break;
-    }
-    case 0x37:
-    case 0xA1:
-        if (!force && (itManagerField<int>(this, 0x1480) < 0 || itManagerField<int>(this, 0x1480) > 0)) {
-            return 0;
-        }
         if (isExclusiveSpecialItem(kind, true)) {
-            return 0;
-        }
-        break;
-    case 0x2A: {
-        int ready = 0;
-        for (int i = 0; i < m_pokemonInfoArrayList.size(); i++) {
-            int queued = *(int*)&static_cast<const soArrayList<ItemInfo, 12>&>(m_pokemonInfoArrayList).at(i);
-            if (isCompItemKindArchive((itKind)queued, 0, true)) {
-                ready++;
-            }
-        }
-        if (ready < 1) {
-            return 0;
-        }
-        if (m_numPokemon + m_numPokeballs > 2) {
             return 0;
         }
         break;
     }
     case 0x44:
-        if (m_itemNums[0x44] > 7) {
+        if ((int)m_itemNums[0x44] >= 8) {
             return 0;
         }
         break;
+    case 0x22: {
+        int live = m_itemNums[0x22];
+        int others = m_itemNums[0x44] + m_itemNums[0x2F];
+        if (live >= 3 || (others >= 5 && live >= 1)) {
+            return 0;
+        }
+        break;
+    }
     case 6:
     case 10:
     case 12:
@@ -2391,47 +2824,30 @@ int itManager::checkCreatableItem(int kind, u32 variation, bool force) {
     case 0x36:
     case 0x3C:
     case 0x43:
-        if (m_itemNums[0x2B] + m_itemNums[0xC] + m_itemNums[10] + m_itemNums[0x12] + m_itemNums[0x13] + m_itemNums[0x36] +
-                m_itemNums[6] + m_itemNums[0x52] + m_itemNums[0x51] + m_itemNums[0x1C] + m_itemNums[0x3C] + m_itemNums[0x43] > 4) {
+        if (m_itemNums[0x3C] + m_itemNums[0x43] + m_itemNums[0x1C] + m_itemNums[0x51] + m_itemNums[0x52] + m_itemNums[0x36] +
+                m_itemNums[0x13] + m_itemNums[0x6] + m_itemNums[0x12] + m_itemNums[0xC] + m_itemNums[0x2B] + m_itemNums[0xA] >= 5) {
             return 0;
         }
         break;
     }
     if (group == 2) {
-        int shared = kind;
-        if (kind != -3 && kind >= 0 && kind < NUM_IT_KINDS) {
-            shared = lbl_27_rodata_50D8[kind];
-        }
-        if (itManagerField<int>(this, 0x10BC) != shared) {
+        int shared = lotGroupKindOf(kind);
+        int assist = itManagerField<int>(this, 0x10BC);
+        if (assist != shared) {
             return 0;
         }
         if (!force && kind == shared && itManagerField<int>(this, 0x10C0) > 0) {
             return 0;
         }
-        if ((u32)(kind - 0x9F) < 3) {
-            bool inRange = false;
-            if (kind > -1 && kind < NUM_IT_KINDS) {
-                inRange = true;
-            }
-            u8 live;
-            if (inRange) {
-                live = m_itemNums[kind];
-            } else {
-                live = 0;
-            }
-            if (live != 0) {
-                return 0;
-            }
+        if ((u32)(kind - 0x9F) <= 2 && (int)getItemNum((itKind)kind) > 0) {
+            return 0;
         }
     } else if (group == 3) {
-        int shared = kind;
-        if (kind != -3 && kind >= 0 && kind < NUM_IT_KINDS) {
-            shared = lbl_27_rodata_50D8[kind];
-        }
+        int shared = lotGroupKindOf(kind);
         bool found = false;
         for (int i = 0; i < m_pokemonInfoArrayList.size(); i++) {
-            int queued = *(int*)&m_pokemonInfoArrayList.at(i);
-            if (shared == queued && isCompItemKindArchive((itKind)queued, 0, true)) {
+            itKind queued = *(const itKind*)&pokemonInfoAt(i);
+            if (shared == queued && isCompItemKindArchive(queued, 0, true)) {
                 found = true;
                 break;
             }
@@ -2440,44 +2856,19 @@ int itManager::checkCreatableItem(int kind, u32 variation, bool force) {
             return 0;
         }
     }
-    if (m_itemArrayList.size() < m_itemArrayList.capacity()) {
-        return isCompItemKindArchive((itKind)kind, variation, true) ? result : 0;
+    if (m_itemArrayList.size() >= m_itemArrayList.capacity()) {
+        return 0;
     }
-    return 0;
+    bool complete = isCompItemKindArchive((itKind)kind, variation, true);
+    int creatable = 0;
+    if (complete) {
+        creatable = result;
+    }
+    return creatable;
 }
 
 // The loaded archive of a kind and variation (variations are zeroed for kinds without variation archives, and kinds that
 // borrow another kind's archive are looked up under -3).
-static inline itArchive* findKindArchive(itManager* manager, int kind, u32 variation) {
-    bool valid = false;
-    if (kind > -1 && kind < NUM_IT_KINDS) {
-        valid = true;
-    }
-    u32 resolved;
-    if (!valid) {
-        resolved = 0;
-    } else if ((int)variation == 5000) {
-        resolved = 5000;
-    } else {
-        resolved = variation & ~(lbl_27_rodata_47C8[kind] >> 31);
-    }
-    int lookupKind = kind;
-    if (archiveIdOf(manager, kind) >= 0) {
-        lookupKind = -3;
-    }
-    const soArrayList<itArchive*, 128>& list = manager->m_itArchiveArrayList;
-    for (int i = 0; i < list.size(); i++) {
-        itArchive* cur = list.at(i);
-        if (cur != NULL && lookupKind == cur->m_itKind && resolved == cur->m_itVariation) {
-            return cur;
-        }
-    }
-    return NULL;
-}
-
-// Bookkeeping after an item of the given kind left the field: counts down the archive users and the per-kind counters,
-// and when the last user of an Assist Trophy / Pokemon kind is gone, drops its queue entry and unloads its archives.
-// lotKind is the lottery group kind, lotCreateKind the kind a lottery item (0x2A) spawned.
 void itManager::removeItemAfter(int kind, u32 variation, int lotKind, int lotCreateKind) {
     itArchive* archive = findKindArchive(this, kind, variation);
     if (archive != NULL) {
@@ -2497,23 +2888,21 @@ void itManager::removeItemAfter(int kind, u32 variation, int lotKind, int lotCre
         }
     }
     if (getItemGroup(kind) == 2) {
-        int assists = itManagerField<int>(this, 0x10C0) - 1;
-        itManagerField<int>(this, 0x10C0) = assists;
-        if (assists < 1) {
+        if (--itManagerField<int>(this, 0x10C0) <= 0) {
             itManagerField<int>(this, 0x10BC) = -1;
-            if (itManagerField<int>(this, 0x10C4) > -1) {
+            if (itManagerField<int>(this, 0x10C4) >= 0) {
                 itManagerField<int>(this, 0x10C4) = 0x1E;
             }
             for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
                 itArchive*& cur = m_itArchiveArrayList.at(i);
                 if (cur != NULL) {
                     if (getItemGroup(cur->m_itKind) == 2) {
-                        if (!cur->isRemovable()) {
-                            cur->m_4 = 1;
-                        } else {
+                        if (cur->isRemovable()) {
                             m_itArchiveArrayList.erase(i);
                             delete cur;
                             i--;
+                        } else {
+                            cur->m_4 = 1;
                         }
                     }
                 }
@@ -2531,7 +2920,7 @@ void itManager::removeItemAfter(int kind, u32 variation, int lotKind, int lotCre
                     if (queuedCount == 0) {
                         m_pokemonInfoArrayList.erase(i);
                         int nextIndex = itManagerField<int>(this, 0x1160);
-                        if (i < nextIndex && nextIndex > 0) {
+                        if (nextIndex > i && nextIndex > 0) {
                             itManagerField<int>(this, 0x1160) = nextIndex - 1;
                         }
                         i--;
@@ -2542,39 +2931,51 @@ void itManager::removeItemAfter(int kind, u32 variation, int lotKind, int lotCre
             if (queuedCount == 1) {
                 for (int i = 0; i < m_itArchiveArrayList.size(); i++) {
                     itArchive*& cur = m_itArchiveArrayList.at(i);
-                    if (lotGroupKindOf(cur->m_itKind) == other) {
-                        if (!cur->isRemovable()) {
-                            cur->m_4 = 1;
-                        } else {
+                    int group = lotGroupKindOf(cur->m_itKind);
+                    if (group == other) {
+                        if (cur->isRemovable()) {
                             m_itArchiveArrayList.erase(i);
                             delete cur;
                             i--;
+                        } else {
+                            cur->m_4 = 1;
                         }
                     }
                 }
             }
-            if (itManagerField<int>(this, 0x116C) > -1) {
+            if (itManagerField<int>(this, 0x116C) >= 0) {
                 itManagerField<int>(this, 0x116C) = 0x10;
             }
         }
     } else if (itManagerField<int>(this, 0x50) == 2) {
         if (!isWeaponItem(kind)) {
             int slot;
-            if (kind == 0x33 || kind == 0x17 || kind == 0xB) {
-                slot = 1;
-            } else if (kind == 0x46) {
+            switch (kind) {
+            case 0x46:
                 slot = 2;
-            } else {
-                int group = getItemGroup(kind);
-                if (group == 5) {
+                break;
+            case 0xB:
+            case 0x17:
+            case 0x33:
+                slot = 1;
+                break;
+            default:
+                switch (getItemGroup(kind)) {
+                case 5:
                     slot = 2;
-                } else if ((group < 2 && group >= 0) || group == 8) {
+                    break;
+                case 0:
+                case 1:
+                case 8:
                     slot = 0;
-                } else {
+                    break;
+                default:
                     slot = 3;
+                    break;
                 }
+                break;
             }
-            itManagerField<int>(this, 0xFF8 + slot * 4)--;
+            (&itManagerField<int>(this, 0xFF8))[slot]--;
         }
     }
     if (kind == 0x2A) {
@@ -2593,52 +2994,53 @@ BaseItem* itManager::createBaseItem(Vec3f* safePos, Vec3f* pos, float lr, itKind
     if (itManagerField<u8>(this, 0xBC) != 0) {
         return NULL;
     }
-    if (variation == 5000) {
+    if ((int)variation == 5000) {
         switch (kind) {
-        case 3:
-        case 7:
-            variation = itManagerField<u32>(this, 0x147C);
+        case 0x40:
+            variation = randi(getItemVariationNum(kind) - 1);
             break;
         case 0xB:
             variation = 0;
             if (itManagerField<u8>(this, 0xBD) == 0 && fn_80051A6C() != 0) {
-                if ((itManagerField<u32>(this, 0x11A0) & 0x80000) == 0) {
+                if ((itManagerField<u32>(this, 0x11A0) & 0x80000) != 0) {
+                    kind = (itKind)0x33;
+                    variation = fn_80051844(itManagerField<u32>(this, 0x14B0) & 0xFF) & 0xFFFF;
+                } else {
                     return NULL;
                 }
-                kind = (itKind)0x33;
-                variation = fn_80056DB0(itManagerField<u32>(this, 0x14B0) & 0xFF) & 0xFFFF;
             }
+            break;
+        case 0x33:
+            variation = fn_80051844(itManagerField<u32>(this, 0x14B0) & 0xFF) & 0xFFFF;
             break;
         case 0x17:
             variation = fn_800516F0() & 0xFFFF;
             break;
-        case 0x33:
-            variation = fn_80056DB0(itManagerField<u32>(this, 0x14B0) & 0xFF) & 0xFFFF;
-            break;
-        case 0x40:
-            variation = randi(0x1C);
+        case 3:
+        case 7:
+        case 10:
+            variation = itManagerField<u32>(this, 0x147C);
             break;
         default:
             variation = 0;
             break;
         }
-    } else if (kind == 0x33 && variation == 0) {
-        variation = fn_80056DB0(itManagerField<u32>(this, 0x14B0) & 0xFF) & 0xFFFF;
-    } else if (kind == 0x17 && variation == 0) {
+    } else if (kind == 0x33 && (int)variation == 0) {
+        variation = fn_80051844(itManagerField<u32>(this, 0x14B0) & 0xFF) & 0xFFFF;
+    } else if (kind == 0x17 && (int)variation == 0) {
         variation = fn_800516F0() & 0xFFFF;
     }
     if (kind == 0x14) {
-        u32 flags = itManagerField<u32>(this, 0x1494);
-        if (variation == 0 && (flags & 2) != 0) {
+        if ((int)variation == 0 && (itManagerField<u32>(this, 0x1494) & 2) != 0) {
             variation = 1;
         }
-        if (variation == 1 && (flags & 4) != 0) {
+        if ((int)variation == 1 && (itManagerField<u32>(this, 0x1494) & 4) != 0) {
             variation = 2;
         }
-        if (variation == 2 && (flags & 8) != 0) {
+        if ((int)variation == 2 && (itManagerField<u32>(this, 0x1494) & 8) != 0) {
             variation = 0;
         }
-        if (variation == 0 && (flags & 2) != 0) {
+        if ((int)variation == 0 && (itManagerField<u32>(this, 0x1494) & 2) != 0) {
             return NULL;
         }
     }
@@ -2685,14 +3087,16 @@ BaseItem* itManager::createBaseItem(Vec3f* safePos, Vec3f* pos, float lr, itKind
         if (shared == kind) {
             if (getItemGroup(kind) == 3) {
                 itManagerField<int>(this, 0x1164)++;
-                if (kind == 0x70) {
-                    fn_80051844(2);
-                } else if (kind < 0x70) {
-                    if (kind == 99) {
-                        fn_80051844(1);
-                    }
-                } else if (kind == 0x7C) {
-                    fn_80051844(0);
+                switch (kind) {
+                case 0x7C:
+                    fn_80056DB0(0);
+                    break;
+                case 99:
+                    fn_80056DB0(1);
+                    break;
+                case 0x70:
+                    fn_80056DB0(2);
+                    break;
                 }
             }
         }
@@ -2700,21 +3104,32 @@ BaseItem* itManager::createBaseItem(Vec3f* safePos, Vec3f* pos, float lr, itKind
     if (itManagerField<int>(this, 0x50) == 2) {
         if (!isWeaponItem(kind)) {
             int slot;
-            if (kind == 0x33 || kind == 0x17 || kind == 0xB) {
-                slot = 1;
-            } else if (kind == 0x46) {
+            switch (kind) {
+            case 0x46:
                 slot = 2;
-            } else {
-                int group = getItemGroup(kind);
-                if (group == 5) {
+                break;
+            case 0xB:
+            case 0x17:
+            case 0x33:
+                slot = 1;
+                break;
+            default:
+                switch (getItemGroup(kind)) {
+                case 5:
                     slot = 2;
-                } else if ((group < 2 && group >= 0) || group == 8) {
+                    break;
+                case 0:
+                case 1:
+                case 8:
                     slot = 0;
-                } else {
+                    break;
+                default:
                     slot = 3;
+                    break;
                 }
+                break;
             }
-            itManagerField<int>(this, 0xFF8 + slot * 4)++;
+            (&itManagerField<int>(this, 0xFF8))[slot]++;
         }
     }
     if (getItemGroup(kind) == 2) {
@@ -2980,124 +3395,5 @@ itCustomizerInterface* itManager::getCustomizer(int kind) {
     return lbl_27_bss_6768[kind];
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2A0ED8 {
-extern "C" {
-extern s32 lbl_27_rodata_47C8[];
-extern u8 lbl_27_rodata_4A90[];
-extern s32 lbl_27_rodata_4B48[];
-void getItemKindArchiveRefBrresItKind__9itManagerFib(void*, s32, s32);
-u8 getItemKindArchiveGroup__9itManagerFiUc(void* self, s32 idx, s32 arg) {
-    if (idx < 0 || idx >= 0xB2) return 0;
-    s32 valid = 0;
-    if (idx > -1 && idx < 0xB2) valid = 1;
-    s32 value;
-    if (valid == 0) value = 0;
-    else {
-        s32 v = lbl_27_rodata_47C8[idx];
-        value = v < 0 ? -v : v;
-    }
-    if (value > 0 && (idx == 15 || idx == 7 || idx == 3 || idx == 10 || idx == 20 || idx == 143))
-        return lbl_27_rodata_4A90[idx] + arg;
-    if (idx != -3 && idx >= 0 && idx < 0xB2) {
-        s32 a = lbl_27_rodata_4B48[idx];
-        if (a != -1 && a != -3 && a >= 0 && a < 0xB2) {
-            s32 b = lbl_27_rodata_4B48[a];
-            if (b != -1 && b != -3 && b >= 0 && b < 0xB2) {
-                s32 c = lbl_27_rodata_4B48[b];
-                if (c != -1 && c != -3 && c >= 0 && c < 0xB2) {
-                    s32 d = lbl_27_rodata_4B48[c];
-                    if (d != -1) getItemKindArchiveRefBrresItKind__9itManagerFib(self, d, 0);
-                }
-            }
-        }
-    }
-    return lbl_27_rodata_4A90[idx];
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2A1D30 {
-extern "C" char lbl_27_data_26D04[];
-extern "C" void* getInstance__13soEventSystemFv();
-extern "C" void* getManager__13soEventSystemFl(void*, long);
-extern "C" void __dl__FPv(void*);
-extern "C" void __dt__6gfTaskFv(void*, int);
-extern "C" void __destroy_arr(void*, void (*)(void*, int), unsigned long, unsigned long);
-extern "C" void fn_27_2ADF54(void*, int);
-extern "C" void fn_27_2ADFB0(void*, int);
-extern "C" void fn_27_2AE00C(void*, int);
-extern "C" void fn_27_2AE068(void*, int);
-
-class soAnimCmdEventObserver;
-template <class T>
-struct soEventObserver {
-    static void __vt(int, int);
-};
-
-struct EvSys {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual u32 v6(s16);
-};
-
-struct EvMgr {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3(s16, s16);
-};
-
-struct Obj {
-    char pad0[0x40];
-    void* v40;
-    s16 m44;
-    s16 m46;
-    s16 m48;
-};
-
-extern "C" void* fn_27_2A1D30(void* arg, s32 flag) {
-    if (arg) {
-        Obj* p = (Obj*)arg;
-        if ((char*)p + 0x1170) {
-            __destroy_arr((char*)p + 0x1178, fn_27_2AE068, 0xC, 3);
-        }
-        if ((char*)p + 0x10C8) {
-            __destroy_arr((char*)p + 0x10D0, fn_27_2AE00C, 0xC, 0xC);
-        }
-        if ((char*)p + 0xCE8) {
-            __destroy_arr((char*)p + 0xCF0, fn_27_2ADFB0, 0xC, 0x40);
-        }
-        if ((char*)p + 0x9E0) {
-            __destroy_arr((char*)p + 0x9E8, fn_27_2ADFB0, 0xC, 0x40);
-        }
-        if ((char*)p + 0x6D8) {
-            __destroy_arr((char*)p + 0x6E0, fn_27_2ADFB0, 0xC, 0x40);
-        }
-        if ((char*)p + 0xC8) {
-            __destroy_arr((char*)p + 0xD4, fn_27_2ADF54, 0xC, 0x80);
-        }
-        if ((char*)p + 0x40 && (char*)p + 0x40) {
-            s16 id = p->m44;
-            p->v40 = (void*)lbl_27_data_26D04;
-            if (((EvSys*)getInstance__13soEventSystemFv())->v6(id) == 1) {
-                EvMgr* mgr = (EvMgr*)getManager__13soEventSystemFl(getInstance__13soEventSystemFv(), p->m44);
-                mgr->v3(p->m46, p->m48);
-            }
-            p->m48 = -1;
-            p->m44 = -1;
-        }
-        __dt__6gfTaskFv(p, 0);
-        if (flag > 0) {
-            __dl__FPv(p);
-        }
-    }
-    return arg;
-}
-}
-
+// Tears down the item, archive and lottery lists (members), then leaves the task list.
+itManager::~itManager() { }
