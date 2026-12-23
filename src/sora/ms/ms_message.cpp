@@ -1,3 +1,5 @@
+// MATCH-ONLY: selects the form of SetWindowRect (ms_text_writer_base.h) that this unit was built with
+#define MS_MESSAGE_RECT_NORMALIZE
 #include <gf/gf_application.h>
 #include <gf/gf_heap_manager.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
@@ -442,6 +444,8 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                 u32 color = (p[4] + (p[3] << 8)) + ((p[1] << 24) + (p[2] << 16));
                 u8 lineWidth = p[5];
                 p += 6;
+                // MATCH-ONLY: declared ahead of the scales; this order gives the original float registers
+                float bottom, right, top, left;
                 float scaleX = 1.0f;
                 float scaleY = scaleX;
                 float zOff = 0.0f;
@@ -450,10 +454,10 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                     zOff = 0.01f;
                     scaleY = -scaleX;
                 }
-                float bottom = m_rect.bottom;
-                float right = m_rect.right;
-                float top = m_rect.top;
-                float left = m_rect.left;
+                bottom = m_rect.bottom;
+                right = m_rect.right;
+                top = m_rect.top;
+                left = m_rect.left;
                 drawBoxLine(color, lineWidth, 0, scaleX * left, scaleY * top, scaleX * right, scaleY * bottom, zOff + GetCursorZ());
                 SetupGX();
                 continue;
@@ -464,12 +468,12 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                 if (len != 0) {
                     nw4r::ut::Rect r;
                     CalcStringRect(&r, (const char*)p, len);
-                    textWidth = r.right - r.left;
-                    if (m_rect.right - m_rect.left < textWidth) {
+                    textWidth = r.GetWidth();
+                    if (m_rect.GetWidth() < textWidth) {
                         float scale = GetScaleH();
-                        float ratio = (m_rect.right - m_rect.left) / textWidth;
-                        m_84 = ratio;
-                        m_unknownFontWidthModifier = scale * ratio;
+                        // MATCH-ONLY: one chained statement keeps the ratio and the scale in the original registers
+                        scale *= m_84 = m_rect.GetWidth() / textWidth;
+                        m_unknownFontWidthModifier = scale;
                     }
                 }
                 continue;
@@ -486,7 +490,7 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                 }
             }
             if (GetDrawFlag() & 2) {
-                if (textWidth != 0.0f) {
+                if (textWidth) {
                     float l = m_rect.left; float r = m_rect.right;
                     float x = (r - l) - textWidth;
                     if (m_84 < 1.0f && x < 0.0f) {
@@ -496,13 +500,13 @@ void Message::printMsgBuf(FontData::FONT_RESOURCE fontId) {
                 }
                 Print((const char*)p, len);
             } else if (GetDrawFlag() & 1) {
-                if (textWidth != 0.0f) {
+                if (textWidth) {
                     float l = m_rect.left; float r = m_rect.right;
                     float x = (r - l) - textWidth;
                     if (m_84 < 1.0f && x < 0.0f) {
                         x = 0.0f;
                     }
-                    SetCursorX(x * 0.5f);
+                    SetCursorX(x / 2.0f);
                 }
                 Print((const char*)p, len);
             } else {
