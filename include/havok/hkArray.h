@@ -95,6 +95,29 @@ struct hkArray : hkArrayBase {
     int getCapacity() const {
         return m_capacityAndFlags & CAPACITY_MASK;
     }
+#ifdef HK_ARRAY_ASSIGN_TEST_IN_PLACE
+    // The same assignment with the ownership flag tested in place and the element copy written out: units that copy arrays
+    // next to 16-byte aligned locals keep the copy loop's registers this way.
+    hkArray<T>& operator=(const hkArray<T>& other) {
+        int capacity = m_capacityAndFlags & CAPACITY_MASK;
+        if (capacity < other.m_size) {
+            if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0) {
+                hkThreadMemory::s_instance->deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * sizeof(T), 0x15);
+            }
+            m_data = hkThreadMemory::s_instance->allocateChunk(other.m_size * sizeof(T), 0x15);
+            m_capacityAndFlags = other.m_size | (m_capacityAndFlags & FORCE_SIGN_FLAG);
+        }
+        m_size = other.m_size;
+        int n = m_size;
+        int i;
+        const T* src = (const T*)other.m_data;
+        T* dst = (T*)m_data;
+        for (i = 0; i < n; i++) {
+            dst[i] = src[i];
+        }
+        return *this;
+    }
+#else
     hkArray<T>& operator=(const hkArray<T>& other) {
         if ((m_capacityAndFlags & CAPACITY_MASK) < other.m_size) {
             if (mustDeallocate()) {
@@ -107,6 +130,7 @@ struct hkArray : hkArrayBase {
         hkArray_copy<T>((T*)m_data, (const T*)other.m_data, m_size);
         return *this;
     }
+#endif
     void reserve(int n) {
         if (n > getCapacity()) {
             reserveSmart(n);

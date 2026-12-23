@@ -11,6 +11,11 @@ struct wnDiddyPeanutsData {
 };
 static_assert(sizeof(wnDiddyPeanutsData) == 0x38, "Peanuts observed data prefix");
 
+#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT)
+// BYTES: the sora_melee unit mode of the module accesser builder is shared with the Light Bow (wn/zelda/wn_zelda_lighting_bow.h).
+#include <wn/zelda/wn_zelda_lighting_bow.h>
+#endif
+
 class wnDiddyPeanutsModuleAccesserBuildConfig : public wnCommonBuildConfig {
 public:
     typedef soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 1, 1, 0, 0, 0,
@@ -27,7 +32,22 @@ public:
     typedef wnStatusModuleBuildConfig<2, soGeneralWorkBuildConfig<1, 1, 1>, 2, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> >
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0> AnimCmdModuleSubBuildConfig;
+#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT)
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
+#if defined(WN_WEAPON_BUILDER) && defined(WN_MARIO_FIREBALL_UNIT)
+template <>
+class soModuleAccesserBuilder<wnDiddyPeanutsModuleAccesserBuildConfig> : public utUnCopyable {
+public:
+    typedef wnDiddyPeanutsModuleAccesserBuildConfig BC;
+    WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
+
+    soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bd);
+    ~soModuleAccesserBuilder();
+    soModuleAccesser* getModuleAccesser();
+};
+#endif
 static_assert(sizeof(wnWeaponBuilder<wnDiddyPeanutsModuleAccesserBuildConfig>) == 0x1FB0, "Peanuts builder extent");
 
 class wnDiddyPeanuts : public wnWeaponBuilder<wnDiddyPeanutsModuleAccesserBuildConfig> {
@@ -35,7 +55,7 @@ class wnDiddyPeanuts : public wnWeaponBuilder<wnDiddyPeanutsModuleAccesserBuildC
 public:
     wnDiddyPeanuts(s32 articleId, const wnArticleBuildInfo& info, const wnDiddyPeanutsData* data);
     virtual ~wnDiddyPeanuts();
-    // activate (founderTaskId, resourceId, team, lr, pos, speed) is not reconstructed yet
+    void activate(int founderTaskId, int resourceId, int team, float lr, Vec3f* pos, Vec2f* speed);
     virtual void onDeactivate();
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     const wnDiddyPeanutsData* getData();

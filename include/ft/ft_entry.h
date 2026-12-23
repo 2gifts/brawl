@@ -100,6 +100,11 @@ enum ftKind {
 };
 typedef ftKind FighterKind;
 
+// FT_POKEMON_EVENT_ARGS (opt-in, the Pokemon's event manage module): the module passes an argument to three of the events.
+// HYPOTHESIS: the original declares them for everybody; the default view keeps the argumentless names of symbols.txt.
+#ifdef FT_POKEMON_EVENT_ARGS
+class soDamage;
+#endif
 class ftEntryEventObserver : public soEventObserver<ftEntryEventObserver> {
 public:
 #ifdef FT_FIGHTER_FIELDS
@@ -160,7 +165,9 @@ public:
 #else
     virtual void notifyEventPokemonSpecial(int, int);
 #endif
-#ifdef FT_MODULE_BUILDER
+#ifdef FT_POKEMON_EVENT_ARGS
+    virtual void notifyEventPokemonAppeal(int) { }
+#elif defined(FT_MODULE_BUILDER)
     virtual void notifyEventPokemonAppeal() { }
 #else
     virtual void notifyEventPokemonAppeal();
@@ -180,7 +187,9 @@ public:
 #else
     virtual void notifyEventPokemonRebirthEnd();
 #endif
-#ifdef FT_MODULE_BUILDER
+#ifdef FT_POKEMON_EVENT_ARGS
+    virtual void notifyEventPokemonAttack(float) { }
+#elif defined(FT_MODULE_BUILDER)
     virtual void notifyEventPokemonAttack() { }
 #else
     virtual void notifyEventPokemonAttack();
@@ -190,7 +199,9 @@ public:
 #else
     virtual void notifyEventPokemonInflict();
 #endif
-#ifdef FT_MODULE_BUILDER
+#ifdef FT_POKEMON_EVENT_ARGS
+    virtual void notifyEventPokemonDamage(soDamage*) { }
+#elif defined(FT_MODULE_BUILDER)
     virtual void notifyEventPokemonDamage() { }
 #else
     virtual void notifyEventPokemonDamage();

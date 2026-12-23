@@ -87,7 +87,10 @@ public:
     Team m_teams[10];               // 0x40
     int m_numTeams;                 // 0x6F8
     int m_unk6FC;                   // 0x6FC
-    int m_unk700[4];                // 0x700
+    nw4r::g3d::ResFile m_unk700; // 0x700
+    nw4r::g3d::ResFile m_unk704; // 0x704
+    nw4r::g3d::ResFile m_unk708;   // 0x708
+    nw4r::g3d::ResFile m_unk70C; // 0x70C
     MuObject* m_objects[137];       // 0x710 the faces of the members are from index 13 on
     nw4r::g3d::ScnMdlExpand* m_expands[12]; // 0x934 from index 2 on, the faces of each team (the cursors and numbers go on them)
     MuMsg* m_msg;                   // 0x964 the text of how many characters are left to pick
@@ -106,9 +109,9 @@ public:
             bool unkC29;
             bool unkC2A;
             bool unkC2B;
-            bool unkC2C;
-            bool unkC2D;
-            bool unkC2E;
+            u8 unkC2C;                  // the Pokemon that are open (1, 2, 4)
+            u8 unkC2D;                  // 1: Zelda is open, 2: Sheik
+            u8 unkC2E;                  // 1: Samus is open, 2: Zero Suit Samus
         };
     };
     int m_pokeTrainerKind;          // 0xC30 the form that is shown for each character that changes form
@@ -150,9 +153,27 @@ public:
     // HYPOTHESIS: the parameter block is seven words; both heaps are passed to initialization.
     static muAdvSelchrCTask* create(const u32* param, Heaps::HeapType instanceHeap, u32 resourceHeap);
     void initProc();
+    // HYPOTHESIS: the map has initProc between the destructor and restoreResult, where this function is.
+    void initProc(const u32* param, Heaps::HeapType instanceHeap, u32 resourceHeap);
+    void restoreResult();
+    void setMenuData(const u32* param);
+    void attachMemberToTeamPanel();
+    void prepareTeamPanel();
+    void initDisp();
+    virtual void processDefault();
+    float calcTeamListScrollYPos(int team, bool clamp);
+    bool isNextSubCharButtonPushed(int player, bool forward);
+    // HYPOTHESIS: static, because the code gets no object.
+    static int selCharCurCursorPos(int column, int row);
+    bool selCharMain(int player);
 
     static void mainStepSelectedInit(muAdvSelchrCTask* task);
+    static void mainStepAppearInit(muAdvSelchrCTask* task);
     static int mainStepAppearMain(muAdvSelchrCTask* task);
+    static void mainStepSelectTeamInit(muAdvSelchrCTask* task);
+    static int mainStepSelectTeamMain(muAdvSelchrCTask* task);
+    static void mainStepSelectCharInit(muAdvSelchrCTask* task);
+    static int mainStepSelectCharMain(muAdvSelchrCTask* task);
     static int mainStepSelectedMain(muAdvSelchrCTask* task);
     static void mainStepZombieInit(muAdvSelchrCTask* task);
     static int mainStepZombieMain(muAdvSelchrCTask* task);

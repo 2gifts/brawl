@@ -38,6 +38,10 @@ struct hkVector4 {
 
     hkVector4() {}
     hkVector4(hkReal xx, hkReal yy, hkReal zz, hkReal ww) { set(xx, yy, zz, ww); }
+#ifdef HK_VECTOR4_XYZ_CTOR
+    // HYPOTHESIS: a point constructor (w is cleared last). The aligned hkSimdReal parameter matters to the callers' code.
+    hkVector4(hkSimdReal xx, hkReal yy, hkReal zz) { x = xx; y = yy; z = zz; w = 0.0f; }
+#endif
 
     // User-declared copy: the image has an out-of-line weak hkVector4::__as (4 lfs + 4 stfs) and copies
     // hkVector4 members as floats, never as words.

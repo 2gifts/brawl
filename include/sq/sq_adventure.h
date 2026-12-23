@@ -10,12 +10,17 @@ void srReportLessMastar(const char* format, ...);
 class sqAdventure : public gfSequence {
 public:
     s32 unk8;
-    u8 unkC[0x4];
+    s32 unkC;
     s32 unk10;
     s32 unk14;
-    u8 unk18[0xC];
+    s32 unk18;
+    u8 unk1C[5];
+    u8 unk21;
+    u8 unk22;
+    u8 unk23;
     // HYPOTHESIS: heap blocks owned by the scene, freed in exit.
-    void* unk24;
+    // unk24: what the character selection of the adventure stored.
+    struct muAdvSelchrCResult* unk24;
     void* unk28;
 
     static sqAdventure* create();
@@ -27,5 +32,10 @@ public:
     virtual void exit();
     // HYPOTHESIS: a static helper, the scene object is not used.
     static void calculateClearPercent();
+    void setAdventureMeleeCondition();
+    void setSelChar();
+    void setTeamMember(int step);
+    void setFigureTeamMember();
+    void setHideTeamMember();
 };
 static_assert(sizeof(sqAdventure) == 0x2C, "Class is wrong size!");

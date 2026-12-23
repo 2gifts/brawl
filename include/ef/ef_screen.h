@@ -45,6 +45,12 @@ public:
     int requestFill(float, int, int, GXColor*);
     void requestFill(efScreenHandle handle, float frames, GXColor* color);
     int requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor* color);
+#ifdef EF_SCREEN_REQUEST_FLASH_BY_VALUE
+    // HYPOTHESIS: the coin shooter hands the color over by value (its callers copy it as one word into a temporary).
+    int requestFlash(float frames, int layer, u8 alpha, u32 cycles, GXColor color) {
+        return requestFlash(frames, layer, alpha, cycles, &color);
+    }
+#endif
     static efScreen* getInstance();
 };
 

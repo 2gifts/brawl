@@ -116,7 +116,12 @@ public:
     virtual bool isParentDamageReaction(u32 index) = 0;
     virtual bool isParentDamageCatchCut(u32 index) = 0;
     virtual int getParentTotalHitStatus(u32 index) = 0;
+#ifdef SO_LINK_MOTION_MODULE_ARGS
+    // MATCH-ONLY: the motion module passes the file index without a mask and takes the file as a plain pointer.
+    virtual void* getParentAnmFile(u32 index, int fileIndex) = 0;
+#else
     virtual nw4r::g3d::ResFile getParentAnmFile(u32 index, u16 fileIndex) = 0;
+#endif
     virtual bool isValidParentShape(u32 index) = 0;
     virtual Vec2f getParentShapeCenterPos(u32 index) = 0;
     virtual bool getParentShapeCenterPosTaskId(int taskId, Vec2f *outCenterPos) = 0;
@@ -182,7 +187,12 @@ public:
     virtual soSlopeStatusParam::Status getLinkSlopeStatus(int index) = 0;
     virtual bool getLinkSlopeRotation(int index, Vec3f*) = 0;
     virtual soArticle *generateArticleLinkParents(u32 connectionIndex, int id, soModuleAccesser*) = 0;
+#ifdef SO_LINK_MOTION_MODULE_ARGS
+    // Opt-in: the motion module passes the mask of a const attribute (the symbol's last parameter is a plain short*).
+    virtual void getCmdAddressPackParents(u32 linkConnectionIndex, soArray<soAnimCmdAddressPack>*, int motionKind, const short*) = 0;
+#else
     virtual void getCmdAddressPackParents(u32 linkConnectionIndex, soArray<soAnimCmdAddressPack>*, int motionKind, short*) = 0;
+#endif
     virtual bool isLinkParentSlow(int index) = 0;
     virtual bool getLinkParentSlowInfo(float *rate, bool *isSkip, int index) = 0;
     virtual void getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri) const = 0;
@@ -258,7 +268,11 @@ public:
     virtual bool isParentDamageReaction(u32 index);
     virtual bool isParentDamageCatchCut(u32 index);
     virtual int getParentTotalHitStatus(u32 index);
+#ifdef SO_LINK_MOTION_MODULE_ARGS
+    virtual void* getParentAnmFile(u32 index, int fileIndex);
+#else
     virtual nw4r::g3d::ResFile getParentAnmFile(u32 index, u16 fileIndex);
+#endif
     virtual bool isValidParentShape(u32 index);
     virtual Vec2f getParentShapeCenterPos(u32 index);
     virtual bool getParentShapeCenterPosTaskId(int taskId, Vec2f *outCenterPos);
@@ -338,7 +352,11 @@ public:
     virtual soSlopeStatusParam::Status getLinkSlopeStatus(int index);
     virtual bool getLinkSlopeRotation(int index, Vec3f*);
     virtual soArticle *generateArticleLinkParents(u32 connectionIndex, int id, soModuleAccesser*);
+#ifdef SO_LINK_MOTION_MODULE_ARGS
+    virtual void getCmdAddressPackParents(u32 linkConnectionIndex, soArray<soAnimCmdAddressPack>*, int motionKind, const short*);
+#else
     virtual void getCmdAddressPackParents(u32 linkConnectionIndex, soArray<soAnimCmdAddressPack>*, int motionKind, short*);
+#endif
     virtual bool isLinkParentSlow(int index);
     virtual bool getLinkParentSlowInfo(float *rate, bool *isSkip, int index);
     virtual void getLinkParentCameraInfo(u32 index, u8* playerNo, u8* pri, u8* advPri) const;

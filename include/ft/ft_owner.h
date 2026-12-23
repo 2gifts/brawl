@@ -239,6 +239,9 @@ public:
     void setTrainerStartPos(Vec3f* pos);
     Vec3f getTrainerStartPos();
     void setStartPointIndex(u8 index);
+#ifdef FT_MANAGER_LOADER_ARGS
+    void setStartPointIndex(s8 index); // HYPOTHESIS: the stage loader sign-extends the index
+#endif
     void addDragoon(u8 part);
     void removeDragoon(u8 part);
     void removeDragoonAll();

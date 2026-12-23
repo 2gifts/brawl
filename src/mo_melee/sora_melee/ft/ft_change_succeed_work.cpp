@@ -1,3 +1,17 @@
+#define SO_EFFECT_CONTINUAL_CTOR // BYTES: the effect builder tears its element array down with soEffectContinual's own destructor
+#define WN_MODULE_ACCESSER_BUILDER_DTOR_OUT_OF_LINE // BYTES: the dummy fighter's destructor calls the module builder destructor
+#define WN_EVENT_UNIT_DTOR_INLINE // BYTES: the module builder destructor expands the event unit destructors
+#define SO_EVENT_OBSERVER_DTOR_INLINE // BYTES: both destructors expand the observer base destructor
+#define FT_POKETRAINER_NULL_SHAKE // the shared null shake module (lbl_27_bss_434)
+#define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
+#define FT_MODULE_BUILDER
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR
+#define FT_GENERAL_WORK_ABSTRACT_DTOR_INLINE
+#define WN_DUMMY_FIGHTER_FULL_BUILDER // this unit owns the dummy fighter's destructor
+#include <wn/wn_module_accesser_builder.h>
+#include <wn/dummy/wn_dummy_fighter.h>
 #include <ec/ec_mgr.h>
 #include <ft/ft_change_succeed_work.h>
 #include <ft/ft_common_data_accesser.h>
@@ -6,9 +20,15 @@
 #include <so/kinetic/so_kinetic_module_impl.h>
 #include <so/so_external_value_accesser.h>
 #include <so/so_heap_module_impl.h>
-#include <wn/dummy/wn_dummy_fighter.h>
 #include <wn/wn_article_build_info.h>
 #include <types.h>
+
+// BYTES: the module builder destructor expands these empty destructors.
+inline soTeam::~soTeam() { }
+inline soArrayVector<soGroundShapeImpl, 1>::~soArrayVector() { }
+inline soArrayVector<soEffectContinual, 1>::~soArrayVector() { }
+inline soArrayVector<u32, 1>::~soArrayVector() { }
+inline soKineticEnergy::~soKineticEnergy() { }
 
 extern "C" void fn_27_1E3C78(wnDummyFighter* dummy, Vec3f* pos, Vec2f* speed, float* unk1, float* unk2, int flags, int unk6,
                              int unk7, float scale, float lr);
@@ -140,16 +160,19 @@ bool ftChangeSucceedWork::isActiveDummyFighter() {
     return m_dummyFighter->isActive();
 }
 
+// MATCH-ONLY: the reference keeps the second load of m_dummyFighter (here and in the getters below).
 Vec3f ftChangeSucceedWork::getDummyFighterPos() {
     if (m_dummyFighter != NULL) {
-        return soExternalValueAccesser::getPos(m_dummyFighter);
+        wnDummyFighter* const& dummyFighter = m_dummyFighter;
+        return soExternalValueAccesser::getPos(dummyFighter);
     }
     return Vec3f(0.0f, 0.0f, 0.0f);
 }
 
 Vec2f ftChangeSucceedWork::getDummyFighterSpeed() {
     if (m_dummyFighter != NULL) {
-        soKineticModule* kinetic = soExternalValueAccesser::getKineticModule(m_dummyFighter);
+        wnDummyFighter* const& dummyFighter = m_dummyFighter;
+        soKineticModule* kinetic = soExternalValueAccesser::getKineticModule(dummyFighter);
         return kinetic->getSumSpeed(soKineticEnergy::AttributeFlag(-1));
     }
     return Vec2f(0.0f, 0.0f);
@@ -157,21 +180,24 @@ Vec2f ftChangeSucceedWork::getDummyFighterSpeed() {
 
 SituationKind ftChangeSucceedWork::getDummyFighterSituationKind() {
     if (m_dummyFighter != NULL) {
-        return soExternalValueAccesser::getSituationKind(m_dummyFighter);
+        wnDummyFighter* const& dummyFighter = m_dummyFighter;
+        return soExternalValueAccesser::getSituationKind(dummyFighter);
     }
     return Situation_None;
 }
 
 float ftChangeSucceedWork::getDummyFighterLr() {
     if (m_dummyFighter != NULL) {
-        return soExternalValueAccesser::getLr(m_dummyFighter);
+        wnDummyFighter* const& dummyFighter = m_dummyFighter;
+        return soExternalValueAccesser::getLr(dummyFighter);
     }
     return 0.0f;
 }
 
 bool ftChangeSucceedWork::isIncludeDummyFighter(float* rect, Vec3f* out) {
     if (m_dummyFighter != NULL) {
-        return soExternalValueAccesser::isIncludeRect(m_dummyFighter, rect, out, 4.0f, 10.0f);
+        wnDummyFighter* const& dummyFighter = m_dummyFighter;
+        return soExternalValueAccesser::isIncludeRect(dummyFighter, rect, out, 4.0f, 10.0f);
     }
     return false;
 }

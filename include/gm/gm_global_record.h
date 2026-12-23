@@ -685,7 +685,7 @@ struct gmAdvData {
         u8 m_num;          // 0x0
         u8 m_index;        // 0x1
         char _2[3];
-        u8 m_kinds[0x27];  // 0x5
+        s8 m_kinds[0x27];  // 0x5
     };
     union {
         struct {
@@ -764,9 +764,28 @@ struct gmAdvData {
         // HYPOTHESIS: one bit per adventure step (adventureStaticData index), set once the step was cleared
         // (adKeepManager::setMapPointClearPercent counts them).
         s8 m_stepClearBits[0x21]; // 0x6D0
+#ifdef SQ_ADVENTURE_IMPL
+        struct {
+            char _6D0_pad[0x28];
+            // HYPOTHESIS: 35 lists of 40 entries, free while the first word is 0 (sqAdventure::start clears them).
+            struct {
+                s32 unk0;
+                s32 unk4;
+                s32 unk8;
+            } unk6F8[35][40];     // 0x6F8
+        };
+#endif
     };
+#ifdef SQ_ADVENTURE_IMPL
+    // HYPOTHESIS: the library's bit sets: one bit per fighter (51), and one per team (10).
+    std::bitset<51> unk4898;     // 0x4898
+    std::bitset<35> unk48A0;     // 0x48A0
+    std::bitset<51> unk48A8[10]; // 0x48A8: the fighters of each team
+    std::bitset<10> unk48F8;     // 0x48F8
+#else
     u32 unk4898[24];             // 0x4898: four words, then ten pairs (GameGlobal's constructor)
     u32 unk48F8;                 // 0x48F8
+#endif
 #ifdef ST_ADVENTURE2_IMPL
     u32 _48FC;
     s64 m_playTicks;             // 0x4900 HYPOTHESIS: the tick counters of adAutoSave::init
