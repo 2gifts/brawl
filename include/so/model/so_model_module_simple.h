@@ -104,7 +104,12 @@ public:
     virtual void setNodeVisibility(u32 nodeId, bool visibility, bool) = 0;
     virtual void setNodeVisibility(s32 numIds, const u32* nodeIds, bool visibility) = 0;
     virtual void setNodeVisibility(s32 numIds, const u32* nodeIds, bool visibility, bool) = 0;
+#ifdef SO_MODEL_CHANGE_MATERIAL_TEX_DATA
+    // HYPOTHESIS: the texture archive is a plain pointer (the callee and the trophy hook pass the data itself in the register).
+    virtual void changeMaterialTex(soResourceModule*, const char*resMat, const char*resPlt, nw4r::g3d::ResFileData*) = 0;
+#else
     virtual void changeMaterialTex(soResourceModule*, const char*resMat, const char*resPlt, nw4r::g3d::ResFile) = 0;
+#endif
     virtual void initVirtualNode(int, u32, u32, void*, Matrix*) = 0;
     virtual void setVirtualNodeUpdate(u32 virtualNodeIndex, bool) = 0;
     virtual bool isAddEnvMapMat() = 0;
@@ -216,7 +221,11 @@ public:
     virtual void setNodeVisibility(u32 nodeId, bool visibility, bool);
     virtual void setNodeVisibility(s32 numIds, const u32* nodeIds, bool visibility);
     virtual void setNodeVisibility(s32 numIds, const u32* nodeIds, bool visibility, bool);
+#ifdef SO_MODEL_CHANGE_MATERIAL_TEX_DATA
+    virtual void changeMaterialTex(soResourceModule*, const char*resMat, const char*resPlt, nw4r::g3d::ResFileData*);
+#else
     virtual void changeMaterialTex(soResourceModule*, const char*resMat, const char*resPlt, nw4r::g3d::ResFile);
+#endif
     virtual void initVirtualNode(int, u32, u32, void*, Matrix*);
     virtual void setVirtualNodeUpdate(u32 virtualNodeIndex, bool);
     virtual bool isAddEnvMapMat();

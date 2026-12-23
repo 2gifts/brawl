@@ -1,6 +1,7 @@
 #include <ft/builder/ft_builder_kinetic.h>
 #include <ft/ft_kinetic_energy.h>
 #include <ft/ft_info.h>
+#include <ft/ft_util.h>
 #include <so/so_kinetic_energy_normal.h>
 #include <so/so_kinetic_utility.h>
 #include <ft/ft_common_data_accesser.h>
@@ -8,6 +9,7 @@
 #include <so/so_module_accesser.h>
 #include <so/damage/so_damage_module_impl.h>
 #include <so/damage/so_damage.h>
+#include <so/ground/so_ground_module_impl.h>
 #include <so/so_value_accesser.h>
 #include <so/controller/so_controller_module_impl.h>
 #include <nw4r/math/math_arithmetic.h>
@@ -313,8 +315,8 @@ void ftKineticTransactor::changeKineticSub76(bool*, void*, const Vec2f* speed, s
 }
 
 void ftKineticTransactor::changeKineticSub81(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
-    float y = -soValueAccesser::getConstantFloat(moduleAccesser, 0xDA2, 0);
-    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, y), &Vec3f(0.0f, 0.0f, 0.0f));
+    float y = soValueAccesser::getConstantFloat(moduleAccesser, 0xDA2, 0);
+    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, -y), &Vec3f(0.0f, 0.0f, 0.0f));
     soKineticUtility::resetEnableEnergy(3, moduleAccesser, 6, &Vec2f(speed->m_x, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
@@ -343,6 +345,7 @@ void ftKineticTransactor::changeKineticSub53(bool*, void*, const Vec2f* speed, s
     Vec2f velocity = *speed;
     float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBD5, 0);
     velocity.m_x = scale * moduleAccesser->getPostureModule().getLr();
+    velocity.m_y = velocity.m_y;
     resetGravityAndControllerEnergy(moduleAccesser, velocity);
 }
 
@@ -350,6 +353,7 @@ void ftKineticTransactor::changeKineticSub54(bool*, void*, const Vec2f* speed, s
     Vec2f velocity = *speed;
     float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xC09, 0);
     velocity.m_x = scale * moduleAccesser->getPostureModule().getLr();
+    velocity.m_y = velocity.m_y;
     resetGravityAndControllerEnergy(moduleAccesser, velocity);
 }
 
@@ -376,7 +380,7 @@ void ftKineticTransactor::changeKineticSub11(bool*, void*, const Vec2f* speed, s
     moduleAccesser->getKineticModule().getEnergy(4)->disable();
 }
 
-void ftKineticTransactor::changeKineticSub10(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser) {
+void ftKineticTransactor::changeKineticSub10(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
     Vec2f velocity = *speed;
     if (g_ftInfo.getConstInt(moduleAccesser->m_stageObject->soGetSubKind(), 5) == 2) {
         void* param = soValueAccesser::getConstantIndefinite(moduleAccesser, 0xA80A, 0);
@@ -486,6 +490,69 @@ void ftKineticTransactor::changeKineticSub51(bool*, void*, Vec2f* speed, soModul
     soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, y), &Vec3f(0.0f, 0.0f, 0.0f));
 }
 
+// Follows changeKineticSub51 so that the int-to-float constant they share comes before this function's angle factor, as
+// in the original's literal pool.
+void ftKineticTransactor::changeKineticSub2(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser) {
+    Vec2f velocity = *speed;
+    int controllerMode = 0;
+    if (moduleAccesser->getWorkManageModule().isFlag(0x22000007)) {
+        float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC4, 0);
+        velocity.m_x = velocity.m_x * soValueAccesser::getConstantFloat(moduleAccesser, 0xBC6, 0) + stickScale * moduleAccesser->getControllerModule().getStickX();
+        float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC7, 0);
+        if ((float)__fabs((double)velocity.m_x) > limit) {
+            velocity.m_x = velocity.m_x < 0.0f ? -limit : limit;
+        }
+        if (moduleAccesser->getWorkManageModule().isFlag(0x22000006)) {
+            velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCC, 0);
+        } else {
+            velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCB, 0);
+        }
+        velocity.m_y *= moduleAccesser->getWorkManageModule().getFloat(0x21000004);
+        int count = moduleAccesser->getWorkManageModule().getInt(0x10000005);
+        if (count > 1) {
+            velocity.m_y *= (float)pow(soValueAccesser::getConstantFloat(moduleAccesser, 0xC9A, 0), (float)(count - 1));
+        }
+    } else if (moduleAccesser->getWorkManageModule().isFlag(0x22000008)) {
+        velocity.m_x = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC7, 0) * moduleAccesser->getControllerModule().getStickX();
+        velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0) * soValueAccesser::getConstantFloat(moduleAccesser, 0xD18, 0);
+    } else if (moduleAccesser->getWorkManageModule().isFlag(0x2200000B)) {
+        float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC4, 0);
+        velocity.m_x = velocity.m_x * soValueAccesser::getConstantFloat(moduleAccesser, 0xBC6, 0) + stickScale * moduleAccesser->getControllerModule().getStickX();
+        float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC7, 0);
+        if ((float)__fabs((double)velocity.m_x) > limit) {
+            velocity.m_x = velocity.m_x < 0.0f ? -limit : limit;
+        }
+        velocity.m_y = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0);
+        int count = moduleAccesser->getWorkManageModule().getInt(0x10000013);
+        if (count > 1) {
+            velocity.m_y *= (float)pow(soValueAccesser::getConstantFloat(moduleAccesser, 0xD1D, 0), (float)(count - 1));
+        }
+    } else if (moduleAccesser->getWorkManageModule().isFlag(0x2200000C)) {
+        float base = moduleAccesser->getWorkManageModule().getFloat(0x21000004);
+        float scale = soValueAccesser::getConstantFloat(moduleAccesser, 0xC7D, 0);
+        float high = soValueAccesser::getConstantFloat(moduleAccesser, 0xBCF, 0);
+        base += scale * (high - soValueAccesser::getConstantFloat(moduleAccesser, 0xCD8, 0));
+        float angle = moduleAccesser->getWorkManageModule().getFloat(0x21000005);
+        Vec2f(0.0f, base).rot(0.017453292f * angle, &velocity);
+        controllerMode = 1;
+    } else {
+        float stickScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC4, 0);
+        velocity.m_x = velocity.m_x * soValueAccesser::getConstantFloat(moduleAccesser, 0xBC6, 0) + stickScale * moduleAccesser->getControllerModule().getStickX();
+        float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC7, 0);
+        if ((float)__fabs((double)velocity.m_x) > limit) {
+            velocity.m_x = velocity.m_x < 0.0f ? -limit : limit;
+        }
+        if (moduleAccesser->getWorkManageModule().isFlag(0x2200000A)) {
+            velocity.m_y = velocity.m_y * soValueAccesser::getConstantFloat(moduleAccesser, 0xC46, 0) + soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0) * soValueAccesser::getConstantFloat(moduleAccesser, 0xD7E, 0);
+        } else if (moduleAccesser->getWorkManageModule().isFlag(0x22000006)) {
+            velocity.m_y = velocity.m_y * soValueAccesser::getConstantFloat(moduleAccesser, 0xC46, 0) + soValueAccesser::getConstantFloat(moduleAccesser, 0xBC8, 0) * ftUtil::getJumpSpeedMul(moduleAccesser);
+        } else {
+            velocity.m_y = velocity.m_y * soValueAccesser::getConstantFloat(moduleAccesser, 0xC46, 0) + soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5, 0) * ftUtil::getJumpSpeedMul(moduleAccesser);
+        }
+    }
+    resetGravityAndControllerEnergy(moduleAccesser, velocity, controllerMode);
+}
+
 void ftKineticTransactor::changeKineticSub42(bool*, void* pools, Vec2f* speed, soModuleAccesser* moduleAccesser) {
     soDamageLog* damageLog = moduleAccesser->getDamageModule().getDamageLog();
     float y = damageLog->m_speed.m_y + moduleAccesser->getWorkManageModule().getFloat(0x11000010);
@@ -584,7 +651,7 @@ void ftKineticTransactor::changeKinetic(int mode, void* pools, soModuleAccesser*
 namespace jj_15FBC8 {
 extern "C" {
 void changeKineticSub__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub2__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub2__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub3__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub6__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub7__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
@@ -654,7 +721,7 @@ void changeKineticSub1__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(cha
 void changeKineticSub11__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub21__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub9__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
-void changeKineticSub10__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
+void changeKineticSub10__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub36__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub79__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(char*, int, int, int);
 void changeKineticSub80__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(char*, int, int, int);
@@ -668,7 +735,7 @@ void changeKineticSub24__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(c
 void changeKineticImpl__19ftKineticTransactorFiPvP5Vec2fP16soModuleAccesser(unsigned int x, int b, int c, int d) {
  switch(x) {
 case 0: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 1: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub2__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 1: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub2__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 2: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub3__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 3: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub6__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 4: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub7__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
@@ -738,7 +805,7 @@ case 67: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub1__19ft
 case 68: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub11__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 69: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub21__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 70: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub9__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
-case 71: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub10__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
+case 71: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub10__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 72: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub36__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 73: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub79__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
 case 74: { struct V { char v; char pad[3]; } v; v.v = 0; changeKineticSub80__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser(&v.v, b, c, d); return; }
@@ -1091,7 +1158,6 @@ namespace jj_161688 {
 
 extern "C" {
 extern const float lbl_27_rodata_1FC0;
-extern const float lbl_27_rodata_1FD4;
 extern void* g_ftCommonData;
 float calcScalingParam__6ftUtilFfff(float, float, float);
 void resetEnableEnergy__16soKineticUtilityFiP16soModuleAccesseriP5Vec2fP5Vec3f(int, soModuleAccesser*, int, Vec2f*, Vec3f*);
@@ -1112,7 +1178,7 @@ extern "C" void changeKineticSub6__19ftKineticTransactorFPbPvP5Vec2fP16soModuleA
     speed.m_x = *(float*)((char*)p + 8) * accesser->getControllerModule().getStickX();
     int index = accesser->getWorkManageModule().getInt(0x10000001);
     speed.m_y = *(float*)((char*)*(float**)((char*)p + 0x10) + (index << 2) - 8);
-    Vec2f mul(lbl_27_rodata_1FD4, lbl_27_rodata_1FD4);
+    Vec2f mul(1.0f, 1.0f);
     if (accesser->getParamCustomizeModule().isCustomize(0)) {
         float f = commonFloat(0x30, 0x1C);
         mul.m_y *= calcScalingParam__6ftUtilFfff(mul.m_y, accesser->getPostureModule().getBaseScale(), f);
@@ -1150,7 +1216,7 @@ class KineticModule { public:
  virtual void f0()=0; virtual void f1()=0; virtual void f2()=0; virtual void f3()=0; virtual void f4()=0; virtual void f5()=0; virtual void* getEnergy(int)=0; virtual void f7()=0; virtual void f8()=0; virtual void f9()=0; virtual void f10()=0; virtual void f11()=0; virtual void f12()=0; virtual Vec2f getVec(s16*)=0;
 };
 struct Enumeration { char pad[0x7c]; KineticModule* m_kinetic; }; struct Accesser { char pad[0xd8]; const Enumeration* m_enumerationStart; };
-extern "C" { extern const float lbl_27_rodata_1FC0; extern const float lbl_27_rodata_1FD8; void resetEnableEnergy__16soKineticUtilityFiP16soModuleAccesseriP5Vec2fP5Vec3f(int,Accesser*,int,Vec2f*,Vec3f*); }
+extern "C" { extern const float lbl_27_rodata_1FC0; void resetEnableEnergy__16soKineticUtilityFiP16soModuleAccesseriP5Vec2fP5Vec3f(int,Accesser*,int,Vec2f*,Vec3f*); }
 extern "C" void changeKineticSub15__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser(int a1,int a2,Vec2f* vec2,Accesser* accesser) {
  Vec2f tempA, tempB;
  s16 val=2;
@@ -1161,8 +1227,8 @@ extern "C" void changeKineticSub15__19ftKineticTransactorFPbPvP5Vec2fP16soModule
  tempB=sum;
  tempA=sum;
  float f2;
- if(tempA.m_x>lbl_27_rodata_1FC0) f2=lbl_27_rodata_1FD8 * -tempA.m_y;
- else f2=lbl_27_rodata_1FD8 * tempA.m_y;
+ if(tempA.m_x>lbl_27_rodata_1FC0) f2=0.33f * -tempA.m_y;
+ else f2=0.33f * tempA.m_y;
  Vec3f v3={lbl_27_rodata_1FC0,lbl_27_rodata_1FC0,lbl_27_rodata_1FC0};
  v2.m_x=tempA.m_x+f2; v2.m_y=lbl_27_rodata_1FC0;
  resetEnableEnergy__16soKineticUtilityFiP16soModuleAccesseriP5Vec2fP5Vec3f(3,accesser,0x12,&v2,&v3);
@@ -1170,3 +1236,50 @@ extern "C" void changeKineticSub15__19ftKineticTransactorFPbPvP5Vec2fP16soModule
 }
 }
 
+// Map names dotProduct and vec2fReflection: inlines of the vector library whose weak copies sora_enemy carries.
+static inline float dotProduct(const Vec2f* a, const Vec2f* b) {
+    return a->m_x * b->m_x + a->m_y * b->m_y;
+}
+
+static inline void vec2fReflection(const Vec2f* normal, const Vec2f* vec, Vec2f* out) {
+    *out = *vec - (*normal * 2.0f) * dotProduct(normal, vec);
+}
+
+// HYPOTHESIS: an in-place form of the reflection. Its temporaries take the stack slots of a twice inlined body, which a
+// direct vec2fReflection call does not give.
+static inline void vec2fReflection(const Vec2f* normal, Vec2f* vec) {
+    vec2fReflection(normal, vec, vec);
+}
+
+void ftKineticTransactor::changeKineticSub46(bool*, void*, Vec2f*, soModuleAccesser* moduleAccesser) {
+    Vec2f speed = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(2));
+    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    Vec2f normal(0.0f, 1.0f);
+    int touch = 0;
+    if (moduleAccesser->getGroundModule().isTouch(4, 0) == 1) {
+        touch = 4;
+    } else if (moduleAccesser->getGroundModule().isTouch(2, 0) == 1) {
+        touch = 2;
+    }
+    if (touch != 0) {
+        normal = moduleAccesser->getGroundModule().getTouchNormal(touch, 0);
+    }
+    vec2fReflection(&normal, &speed);
+    speed *= soValueAccesser::getConstantFloat(moduleAccesser, 0xCD5, 0);
+    soKineticUtility::resetEnableEnergy(4, moduleAccesser, 2, &Vec2f(speed.m_x, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
+}
+
+void ftKineticTransactor::changeKineticSub47(bool*, void*, Vec2f*, soModuleAccesser* moduleAccesser) {
+    Vec2f speed = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(2));
+    soKineticUtility::resetEnableEnergy(1, moduleAccesser, 0, &Vec2f(0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+    Vec2f normal(0.0f, -1.0f);
+    if (moduleAccesser->getGroundModule().isTouch(1, 0) == 1) {
+        Vec2f touchNormal = moduleAccesser->getGroundModule().getTouchNormal(1, 0);
+        if (dotProduct(&normal, &touchNormal) > 1.1920929e-07f) {
+            normal = touchNormal;
+        }
+    }
+    vec2fReflection(&normal, &speed);
+    speed *= soValueAccesser::getConstantFloat(moduleAccesser, 0xCD5, 0);
+    soKineticUtility::resetEnableEnergy(4, moduleAccesser, 2, &Vec2f(speed.m_x, speed.m_y), &Vec3f(0.0f, 0.0f, 0.0f));
+}
