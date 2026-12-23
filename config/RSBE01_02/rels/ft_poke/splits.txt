@@ -14,7 +14,7 @@ global_destructor_chain.c:
 mo_fighter/ft_poke/ft_poke_lizardon.cpp:
 	.text       start:0x00000070 end:0x0000DD40
 	.ctors      start:0x00000000 end:0x00000004
-	.rodata     start:0x00000000 end:0x00000050
+	.rodata     start:0x00000000 end:0x00000010
 	.data       start:0x00000000 end:0x00006EB0
 	.bss        start:0x00000008 end:0x00000160
 
@@ -26,9 +26,15 @@ mo_fighter/ft_poke/ft_pokelizardon_status_uniq_process_crush_rock.cpp:
 
 mo_fighter/ft_poke/wn_poke_lizardon_rock.cpp:
 	.text       start:0x0000DF88 end:0x00011768
+	.rodata     start:0x00000010 end:0x00000030
+	.data       start:0x00006F30 end:0x000077B8
+	.bss        start:0x00000170 end:0x00000240
 
 mo_fighter/ft_poke/wn_poke_lizardon_rock_stone.cpp:
 	.text       start:0x00011768 end:0x00013BA8
+	.rodata     start:0x00000030 end:0x00000050
+	.data       start:0x000077B8 end:0x00007CB0
+	.bss        start:0x00000240 end:0x000002D8
 
 mo_fighter/ft_poke/wn_poke_lizardon_rock_status_uniq_process_crushed.cpp:
 	.text       start:0x00013BA8 end:0x00013DCC
@@ -59,6 +65,9 @@ mo_fighter/ft_poke/ft_poke_fushigisou.cpp:
 
 mo_fighter/ft_poke/wn_poke_fushigisou_leaf_cutter.cpp:
 	.text       start:0x000216E8 end:0x00023BA4
+	.rodata     start:0x000000A0 end:0x000000C0
+	.data       start:0x0000BA48 end:0x0000C000
+	.bss        start:0x000005B0 end:0x00000620
 
 mo_fighter/ft_poke/wn_poke_fushigisou_leaf_cutter_status_uniq_process_move.cpp:
 	.text       start:0x00023BA4 end:0x00023F4C

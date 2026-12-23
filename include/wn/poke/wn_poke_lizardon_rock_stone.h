@@ -20,21 +20,37 @@ struct wnPokeLizardonRockStoneData {
 // thread 0); the uniq thread is as in the default.
 // HYPOTHESIS: thread 0 of this article owns no interpreter stack (it hands the null array in), so no storage is left between
 // the table word and the address pack.
-template <>
-class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 2, 0, 0, 0, 0, 0> > {
-    typedef soAnimCmdControlUnitBuildConfig<0, 1, 2, 0, 0, 0, 0, 0> BC;
+// BYTES: native stores thread 0's reset-mode byte after the address pack and before the null stack's guarded
+// getInstance, then passes its address as the last interpreter argument. MWCC evaluates statement-bearing inline arguments
+// left to right, so the store has to ride on argument 2; the slot itself is a defaulted temporary of the builder's
+// constructor (a by-value slot leaves a copy, a defaulted `*ftAddressOf` reference stores at the inline entry, and a
+// member or base holding the byte changes the destructor chain).
+struct ftResetSlot {
+    mutable u8 value;
+    ftResetSlot() { }
+};
+// A template (not a full specialization) so the null stack's guarded singleton is laid out where the stone's constructor
+// first uses it, as in the original.
+template <class S>
+inline soArrayVector<acCmdInterpreterStackData, 8>* ftNullStackWithReset(const ftResetSlot& slot, u8 value) {
+    slot.value = value;
+    return (soArrayVector<acCmdInterpreterStackData, 8>*)soSingletonHolder<soArrayNull<S> >::getInstance();
+}
+template <int Id>
+class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<Id, 1, 2, 0, 0, 0, 0, 0> > {
+    typedef soAnimCmdControlUnitBuildConfig<Id, 1, 2, 0, 0, 0, 0, 0> BC;
     typedef soArrayContractibleTable<const acAnimCmdConv*> TableT;
     soAnimCmdFirstMember<TableT> m_table;                 // +0
     u32 unk10;                                            // +0x10
     soAnimCmdAddressPackArraySeparate m_pack;             // +0x14
     soAnimCmdInterpreter m_interpreter;                   // +0x30
 public:
-    soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2) :
+    soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot()) :
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_pack(&m_table.m_member, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull, (soArrayFixed<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull),
         m_interpreter(ftGetManageId(acc),
-                      (soArrayVector<acCmdInterpreterStackData, 8>*)soSingletonHolder<soArrayNull<acCmdInterpreterStackData> >::getInstance(),
-                      BC::UnitId, BC::InterpMode, 1.0f, ftAddressOf((u8)0)) {
+                      ftNullStackWithReset<acCmdInterpreterStackData>(slot, 0),
+                      BC::UnitId, BC::InterpMode, 1.0f, &slot.value) {
         soAttributeFlag attr(BC::AttrMask);
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
         acc->getAnimCmdModule().registInterpreter(unit, attr);
@@ -55,13 +71,24 @@ public:
 #include <wn/wn_effect_module_builder_null_arrays.h>
 
 // HYPOTHESIS: the status module owns no unique process list (it hands in the null array), no work bank and no transitions.
-typedef wnStatusModuleBuildConfig<2, soGeneralWorkBuildConfigNull, 2, soTransitionModuleBuildConfigNull> wnPokeLizardonRockStoneStatusBuildConfig;
-template <>
-class soStatusModuleBuilder<wnPokeLizardonRockStoneStatusBuildConfig> {
-    typedef wnPokeLizardonRockStoneStatusBuildConfig BC;
+// The original's config also carries the unique process count: the stone's status builder is another instantiation than
+// the leaf cutter's (same kinds, data and transitions, but a two-entry process list), with its own weak destructor.
+template <s32 StatusKinds, typename GeneralWorkConfig, s32 StatusDataCount, typename TransitionConfig, s32 UniqProcCount>
+class wnStatusModuleBuildConfigUniqCount {
+public:
+    enum { StatusKindCap = StatusKinds, DataCount = StatusDataCount, UniqProcCap = UniqProcCount };
+    typedef GeneralWorkConfig GeneralWorkBuildConfig;
+    typedef TransitionConfig TransitionBuildConfig;
+};
+typedef wnStatusModuleBuildConfigUniqCount<2, soGeneralWorkBuildConfigNull, 2, soTransitionModuleBuildConfigNull, 0>
+    wnPokeLizardonRockStoneStatusBuildConfig;
+// A partial specialization, so its singleton and constant are laid out where the stone's constructor first uses them.
+template <s32 StatusKinds, typename GeneralWorkConfig, s32 StatusDataCount, typename TransitionConfig>
+class soStatusModuleBuilder<wnStatusModuleBuildConfigUniqCount<StatusKinds, GeneralWorkConfig, StatusDataCount, TransitionConfig, 0> > {
+    typedef wnStatusModuleBuildConfigUniqCount<StatusKinds, GeneralWorkConfig, StatusDataCount, TransitionConfig, 0> BC;
     soArrayContractibleTable<const soStatusData> m_statusTable;                         // +0x00
-    soGeneralWorkBuilder<BC::GeneralWorkBuildConfig> m_generalWorkBuilder;              // +0x10
-    soTransitionModuleBuilder<BC::TransitionBuildConfig> m_transitionBuilder;           // +0x11
+    soGeneralWorkBuilder<typename BC::GeneralWorkBuildConfig> m_generalWorkBuilder;              // +0x10
+    soTransitionModuleBuilder<typename BC::TransitionBuildConfig> m_transitionBuilder;           // +0x11
     soSingletonHolder<soArrayNull<soStatusUniqProcess*> > m_uniqProcs;                  // +0x12
     soArrayQueueImpl<soArrayVector<s32, 1> > m_changeRequests;                          // +0x14
     soStatusModuleImpl m_module;                                                        // +0x28
@@ -74,15 +101,61 @@ public:
         m_uniqProcs(),
         m_changeRequests(-1),
         m_module(acc, &m_statusTable, (soArray<soStatusUniqProcess*>*)soSingletonHolder<soArrayNull<soStatusUniqProcess*> >::getInstance(),
-                 m_generalWorkBuilder.getModule(), m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, BC::StatusKindCap, 1) { }
+                 m_generalWorkBuilder.getModule(), m_transitionBuilder.getModule(), &m_changeRequests, preCheckData, BC::UniqProcCap, 1) { }
+    // The status count handed in is that of the uniq process list, and the null list holds none.
     soStatusModule* getModule() { return &m_module; }
+};
+
+// HYPOTHESIS: the stones build neither the damage, situation nor hit event unit (no capacity, no manage id query).
+struct wnPokeLizardonRockStoneInsideEventManageModuleTypes {
+    enum {
+        hasStatus = true,
+        hasAnimCmd = true,
+        hasDamage = true,
+        hasLink = true,
+        hasSituation = true,
+        hasCollisionHit = true,
+        hasCollisionAttack = true,
+        hasModel = true,
+        hasArticle = true,
+        hasCapture = true,
+        hasCollisionShield = true,
+        hasCollisionReflector = true,
+        hasCollisionAbsorber = true,
+        hasCollisionSearch = true,
+        hasItemManage = true,
+        hasMotion = true,
+        hasGimmick = true,
+        hasTurn = true,
+        hasCollisionCatch = true,
+    };
+};
+
+template <typename B>
+class soInsideEventManageModuleBuilder<B, wnPokeLizardonRockStoneInsideEventManageModuleTypes> {
+    typedef wnPokeLizardonRockStoneInsideEventManageModuleTypes T;
+    soInsideEventManageModuleBuilder_MEMBER_LIST
+public:
+    soInsideEventManageModuleBuilder() :
+        m_entity(),
+        m_module(this),
+        m_status(m_module.getManageId(), B::StatusEvtId),
+        m_animCmd(m_module.getManageId(), B::AnimCmdEvtId),
+        m_link(m_module.getManageId(), B::LinkEvtId),
+        m_collisionAttack(m_module.getManageId(), B::CollisionAttackEvtId),
+        m_model(m_module.getManageId(), B::ModelEvtId),
+        m_article(m_module.getManageId(), B::ArticleEvtId),
+        m_collisionShield(m_module.getManageId(), B::CollisionShieldEvtId),
+        m_turn(m_module.getManageId(), B::TurnEvtId) { }
+    ~soInsideEventManageModuleBuilder() { }
+    soEventManageModuleImpl* getModule() { return &m_module; }
 };
 
 class wnPokeLizardonRockStoneModuleAccesserBuildConfig : public wnCommonBuildConfig {
 public:
-    typedef soInsideEventManageModuleBuildConfig<11, 18, 0, 1, 0, 0, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnTurnInsideEventManageModuleTypes>
+    typedef soInsideEventManageModuleBuildConfig<11, 18, 0, 1, 0, 0, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, wnPokeLizardonRockStoneInsideEventManageModuleTypes>
         InsideEventManageModuleBuildConfig;
-    typedef wnTurnInsideEventManageModuleTypes InsideEventManageModuleTypes;
+    typedef wnPokeLizardonRockStoneInsideEventManageModuleTypes InsideEventManageModuleTypes;
     typedef soModelModuleBuildConfig<2, 0, soModelModuleImpl> ModelModuleBuildConfig;
     typedef soMotionModuleBuildConfig<2, soMotionModuleImpl, 0, 0, soTransitionModuleBuildConfigNull,
                                       soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > MotionModuleBuildConfig;

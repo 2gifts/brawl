@@ -1,14 +1,29 @@
+#define SO_ARTICLE_LOG_HELPER_LATE // BYTES: the Weapon thunk of updateLogAttackInfo follows getActiveGlobalFrame's
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define WN_TEAM_MODULE_BUILDER_PARTIAL
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
+#define WN_TRANSITION_CTOR_INLINE
 #define SO_BUILDER_HELPERS_WEAK
 #define IP_INPUT_BUTTON_RAW
 #define WN_ARTICLE_ANIMCMD_INT
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
-#define MT_VEC3F_SUB_ASCENDING // MATCH-ONLY: notifyEventChangeStatus colours the node offset subtract ascending
-#define MT_VEC3F_ADD_NATIVE_ORDER // MATCH-ONLY: and adds it to the position in the native register order
+#define MT_VEC3F_SUB_ASCENDING // BYTES: unit-wide operator variant (mt_vector.h): notifyEventChangeStatus subtracts the node offset in ascending registers
+#define MT_VEC3F_ADD_NATIVE_ORDER // BYTES: unit-wide operator variant (mt_vector.h): the sum stays in the right operand registers
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define FT_REL_LINK_EXTERN
+// The class headers in the order the original parses them (sets the .data order of the null-class vtables).
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/poke/wn_poke_lizardon_rock.h>
 #include <ac/ac_anim_cmd_impl.h>
@@ -17,11 +32,6 @@
 #include <mt/mt_prng.h>
 #include <types.h>
 #include <wn/wn_activate_desc.h>
-
-// Placeholder translation-unit functions (names come from the module map; bodies match the target assembly).
-extern "C" {
-
-} // extern "C"
 
 wnPokeLizardonRock::wnPokeLizardonRock(s32 articleId, const wnArticleBuildInfo& info, const wnPokeLizardonRockData* data) :
     wnWeaponBuilder<wnPokeLizardonRockModuleAccesserBuildConfig>(
@@ -37,15 +47,6 @@ wnPokeLizardonRock::wnPokeLizardonRock(s32 articleId, const wnArticleBuildInfo& 
     m_moduleAccesser->getCollisionHitModule().add(reinterpret_cast<soSet<soCollisionHitData::Simple>*>(const_cast<u8*>(data->unk38)), 0);
     m_moduleAccesser->getGroundModule().setOffsetY(m_param->unk0, 0);
     Weapon::deactivate(false);
-}
-
-void wnPokeLizardonRock::shoot(bool unk) {
-    if (unk == true) {
-        getModuleAccesser()->getStatusModule().changeStatusForce(3, getModuleAccesser());
-        getModuleAccesser()->getWorkManageModule().offFlag(0x12000000);
-        return;
-    }
-    getModuleAccesser()->getStatusModule().changeStatusForce(2, getModuleAccesser());
 }
 
 void wnPokeLizardonRock::activate(u32 founderTaskId, u32 resourceId, int team,
@@ -66,6 +67,76 @@ void wnPokeLizardonRock::activate(u32 founderTaskId, u32 resourceId, int team,
     getModuleAccesser()->getWorkManageModule().onFlag(0x12000000);
     getModuleAccesser()->getStatusModule().changeStatusForce(0, getModuleAccesser());
     updateNodeSRT();
+}
+
+void wnPokeLizardonRock::shoot(bool unk) {
+    if (unk == true) {
+        getModuleAccesser()->getStatusModule().changeStatusForce(3, getModuleAccesser());
+        getModuleAccesser()->getWorkManageModule().offFlag(0x12000000);
+        return;
+    }
+    getModuleAccesser()->getStatusModule().changeStatusForce(2, getModuleAccesser());
+}
+
+bool wnPokeLizardonRock::activeArticle(wnPokeLizardonRockStone* stone, soModuleAccesser* acc) {
+    wnPokeLizardonRock& rock = dynamic_cast<wnPokeLizardonRock&>(acc->getStageObject());
+    const wnPokeLizardonRockParam* param = rock.m_param;
+    // Declared up front in this order (and the modules read from the enumeration): the saved registers follow it.
+    soPostureModule* posture;
+    soResourceModule* resource;
+    int taskId;
+    int team;
+    acc->getWorkManageModule().getInt(0x20000000);
+    float baseAngle = acc->getWorkManageModule().getFloat(0x11000002);
+    float angle = baseAngle + (180.0f * randf() - 90.0f);
+    acc->getWorkManageModule().setFloat(angle, 0x21000000);
+    team = acc->getWorkManageModule().getInt(0x10000005);
+    Vec3f pos;
+    if (acc->getStatusModule().getStatusKind() == 1) {
+        pos = acc->getModelModule().getNodeGlobalPosition(1, false);
+    } else {
+        pos = acc->getModelModule().getNodeGlobalPosition(0, false);
+    }
+    posture = acc->m_enumerationStart->m_postureModule;
+    resource = acc->m_enumerationStart->m_resourceModule;
+    taskId = acc->getStageObject().m_taskId;
+    stone->activate(taskId, resource->getResourceIdAccesser()->getAnmResId(), team, &pos, posture->getLr(), angle, param->unk14,
+                    param->unk18, randi(2));
+    return false;
+}
+
+void wnPokeLizardonRock::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* acc) {
+    switch (statusKind) {
+    case 1:
+        getModuleAccesser()->getWorkManageModule().onFlag(0x12000004);
+        break;
+    case 2: {
+        getModuleAccesser()->getLinkModule().adjustModelConstraintPosture(&Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+        getModuleAccesser()->getLinkModule().removeModelConstraint(true);
+        getModuleAccesser()->getWorkManageModule().onFlag(0x12000004);
+        updateNodeSRT();
+        break;
+    }
+    case 3: {
+        wnKineticEnergyNormal& normal = dynamic_cast<wnKineticEnergyNormal&>(*getModuleAccesser()->getKineticModule().getEnergy(0));
+        normal.m_speed = Vec2f(0.0f, 0.0f);
+        normal.m_speedTarget = Vec2f(3.4028235e38f, m_param->unk8);
+        normal.m_accel = Vec2f(0.0f, -m_param->unk4);
+        getModuleAccesser()->getLinkModule().adjustModelConstraintPosture(&Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
+        getModuleAccesser()->getLinkModule().removeModelConstraint(true);
+        Vec3f pos = getModuleAccesser()->getPostureModule().getPos();
+        Vec3f nodePos1 = getModuleAccesser()->getModelModule().getNodeGlobalPosition(1, false);
+        Vec3f nodePos0 = getModuleAccesser()->getModelModule().getNodeGlobalPosition(0, false);
+        getModuleAccesser()->getPostureModule().setPos(&(pos + (nodePos1 - nodePos0)));
+        Vec3f zero(0.0f, 0.0f, 0.0f);
+        Vec3f rot = getModuleAccesser()->getPostureModule().getRot(0);
+        getModuleAccesser()->getPostureModule().setRot(&zero, 0);
+        getModuleAccesser()->getPostureModule().setRot(&rot, 1);
+        updateNodeSRT();
+        break;
+    }
+    }
+    Weapon::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, acc);
 }
 
 void wnPokeLizardonRock::updateNodeSRT() {
@@ -119,95 +190,3 @@ void wnPokeLizardonRock::notifyEventCollisionHit(float power, soCollisionAttackD
         getModuleAccesser()->getLinkModule().sendEventParents(3, event);
     }
 }
-
-void wnPokeLizardonRock::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* acc) {
-    switch (statusKind) {
-    case 1:
-        getModuleAccesser()->getWorkManageModule().onFlag(0x12000004);
-        break;
-    case 2: {
-        getModuleAccesser()->getLinkModule().adjustModelConstraintPosture(&Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        getModuleAccesser()->getLinkModule().removeModelConstraint(true);
-        getModuleAccesser()->getWorkManageModule().onFlag(0x12000004);
-        updateNodeSRT();
-        break;
-    }
-    case 3: {
-        wnKineticEnergyNormal& normal = dynamic_cast<wnKineticEnergyNormal&>(*getModuleAccesser()->getKineticModule().getEnergy(0));
-        normal.m_speed = Vec2f(0.0f, 0.0f);
-        normal.m_speedTarget = Vec2f(3.4028235e38f, m_param->unk8);
-        normal.m_accel = Vec2f(0.0f, -m_param->unk4);
-        getModuleAccesser()->getLinkModule().adjustModelConstraintPosture(&Vec3f(0.0f, 0.0f, 0.0f), &Vec3f(0.0f, 0.0f, 0.0f));
-        getModuleAccesser()->getLinkModule().removeModelConstraint(true);
-        Vec3f pos = getModuleAccesser()->getPostureModule().getPos();
-        Vec3f nodePos1 = getModuleAccesser()->getModelModule().getNodeGlobalPosition(1, false);
-        Vec3f nodePos0 = getModuleAccesser()->getModelModule().getNodeGlobalPosition(0, false);
-        getModuleAccesser()->getPostureModule().setPos(&(pos + (nodePos1 - nodePos0)));
-        Vec3f zero(0.0f, 0.0f, 0.0f);
-        Vec3f rot = getModuleAccesser()->getPostureModule().getRot(0);
-        getModuleAccesser()->getPostureModule().setRot(&zero, 0);
-        getModuleAccesser()->getPostureModule().setRot(&rot, 1);
-        updateNodeSRT();
-        break;
-    }
-    }
-    Weapon::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, acc);
-}
-
-bool wnPokeLizardonRock::activeArticle(wnPokeLizardonRockStone* stone, soModuleAccesser* acc) {
-    wnPokeLizardonRock& rock = dynamic_cast<wnPokeLizardonRock&>(acc->getStageObject());
-    const wnPokeLizardonRockParam* param = rock.m_param;
-    // Declared up front in this order (and the modules read from the enumeration): the saved registers follow it.
-    soPostureModule* posture;
-    soResourceModule* resource;
-    int taskId;
-    int team;
-    acc->getWorkManageModule().getInt(0x20000000);
-    float baseAngle = acc->getWorkManageModule().getFloat(0x11000002);
-    float angle = baseAngle + (180.0f * randf() - 90.0f);
-    acc->getWorkManageModule().setFloat(angle, 0x21000000);
-    team = acc->getWorkManageModule().getInt(0x10000005);
-    Vec3f pos;
-    if (acc->getStatusModule().getStatusKind() == 1) {
-        pos = acc->getModelModule().getNodeGlobalPosition(1, false);
-    } else {
-        pos = acc->getModelModule().getNodeGlobalPosition(0, false);
-    }
-    posture = acc->m_enumerationStart->m_postureModule;
-    resource = acc->m_enumerationStart->m_resourceModule;
-    taskId = acc->getStageObject().m_taskId;
-    stone->activate(taskId, resource->getResourceIdAccesser()->getAnmResId(), team, &pos, posture->getLr(), angle, param->unk14,
-                    param->unk18, randi(2));
-    return false;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_104B0 {
-extern "C" {
-typedef struct { void* a; void* b; } Struct1F8;
-extern signed char lbl_116_bss_1F4;
-extern Struct1F8 lbl_116_bss_1F8;
-extern unsigned char lbl_116_bss_17C[];
-extern unsigned char lbl_116_data_26C4[];
-extern unsigned char lbl_116_data_2698[];
-extern unsigned char lbl_116_data_2630[];
-extern unsigned char lbl_116_data_74F8[];
-void* __dt__21soArticleMediatorNullFv(void*);
-void* __register_global_object(void*, void*, void*);
-
-void* fn_116_104B0(void) {
-    if (lbl_116_bss_1F4 == 0) {
-        lbl_116_bss_1F8.a = lbl_116_data_26C4;
-        lbl_116_bss_1F8.b = lbl_116_data_2698;
-        lbl_116_bss_1F8.a = lbl_116_data_2630;
-        lbl_116_bss_1F8.b = lbl_116_data_2630 + 0x10;
-        lbl_116_bss_1F8.a = lbl_116_data_74F8;
-        lbl_116_bss_1F8.b = lbl_116_data_74F8 + 0x10;
-        __register_global_object(&lbl_116_bss_1F8, __dt__21soArticleMediatorNullFv, &lbl_116_bss_17C);
-        lbl_116_bss_1F4 = 1;
-    }
-    return &lbl_116_bss_1F8;
-}
-}
-}
-

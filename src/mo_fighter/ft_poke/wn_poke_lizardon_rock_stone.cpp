@@ -1,3 +1,4 @@
+#define SO_GENERAL_WORK_SIMPLE_CTOR_INLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
@@ -9,6 +10,7 @@
 #define MT_VEC2F_ASSIGN_NOINLINE
 #include <wn/wn_module_accesser_builder.h>
 #include <types.h>
+#include <wn/samus/wn_szerosuit_stack_vector.h> // the two-entry interpreter stacks are the out-of-line sora_melee vector
 #include <ft/poke/ft_poke_lizardon_article_pools.h>
 #include <wn/poke/wn_poke_lizardon_rock_stone.h>
 #include <so/kinetic/so_kinetic_module_impl.h>
@@ -30,35 +32,6 @@ wnPokeLizardonRockStone::wnPokeLizardonRockStone(s32 articleId, const wnArticleB
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &g_soParamAccesserNull,
                                   0, 0, 0, 0, 0, 0, 0)) {
     Weapon::deactivate(false);
-}
-
-void wnPokeLizardonRockStone::updateNodeSRT() {
-    Vec3f scale;
-    Vec3f rotation;
-    Vec3f nodeRotation;
-    Vec3f position;
-    scale.m_x = scale.m_y = scale.m_z = getModuleAccesser()->getPostureModule().getScale();
-    position = getModuleAccesser()->getPostureModule().getPos();
-    rotation = getModuleAccesser()->getPostureModule().getRot(0);
-    rotation.m_y += getModuleAccesser()->getPostureModule().getRotYLr();
-    getModuleAccesser()->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
-    nodeRotation.m_x = getModuleAccesser()->getWorkManageModule().getFloat(0x11000001);
-    nodeRotation.m_y = 0.0f;
-    nodeRotation.m_z = 0.0f;
-    getModuleAccesser()->getModelModule().setNodeRotate(1, &nodeRotation);
-}
-
-bool wnPokeLizardonRockStone::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, int index) {
-    if (Weapon::notifyEventAnimCmd(cmd, acc, index)) return true;
-    s8 group = cmd->getGroup();
-    if (!isObserv(group)) return false;
-    if (cmd->getType() <= -1 || cmd->getType() >= 11) return false;
-    switch (cmd->getType()) {
-    case 6:
-        getModuleAccesser()->getStatusModule().changeStatusForce(1, getModuleAccesser());
-        return true;
-    }
-    return false;
 }
 
 void wnPokeLizardonRockStone::activate(int founderTaskId, int resourceId, int team, const Vec3f* position, float lr, float angle,
@@ -91,4 +64,33 @@ void wnPokeLizardonRockStone::activate(int founderTaskId, int resourceId, int te
     Vec2f brake(brakeX / (float)(life - 1), brakeY / (float)(life - 1));
     energy.m_brake = brake;
     updateNodeSRT();
+}
+
+void wnPokeLizardonRockStone::updateNodeSRT() {
+    Vec3f scale;
+    Vec3f rotation;
+    Vec3f nodeRotation;
+    Vec3f position;
+    scale.m_x = scale.m_y = scale.m_z = getModuleAccesser()->getPostureModule().getScale();
+    position = getModuleAccesser()->getPostureModule().getPos();
+    rotation = getModuleAccesser()->getPostureModule().getRot(0);
+    rotation.m_y += getModuleAccesser()->getPostureModule().getRotYLr();
+    getModuleAccesser()->getModelModule().setNodeSRT(0, &scale, &rotation, &position);
+    nodeRotation.m_x = getModuleAccesser()->getWorkManageModule().getFloat(0x11000001);
+    nodeRotation.m_y = 0.0f;
+    nodeRotation.m_z = 0.0f;
+    getModuleAccesser()->getModelModule().setNodeRotate(1, &nodeRotation);
+}
+
+bool wnPokeLizardonRockStone::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, int index) {
+    if (Weapon::notifyEventAnimCmd(cmd, acc, index)) return true;
+    s8 group = cmd->getGroup();
+    if (!isObserv(group)) return false;
+    if (cmd->getType() <= -1 || cmd->getType() >= 11) return false;
+    switch (cmd->getType()) {
+    case 6:
+        getModuleAccesser()->getStatusModule().changeStatusForce(1, getModuleAccesser());
+        return true;
+    }
+    return false;
 }

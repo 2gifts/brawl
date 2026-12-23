@@ -7,48 +7,18 @@
 #include <wn/wn_article_manage_module.h>
 #include <wn/wn_article_build_info.h>
 #include <so/status/so_status_module_impl.h>
+#include <wn/samus/wn_szerosuit_stack_vector.h>
 
 class wnPokeLizardonRockStone;
 struct wnPokeLizardonRockData;
 
 #define WN_POKE_LIZARDON_ROCK_DEFINED
 
-WN_STATUS_PROC_VECTOR_DEFAULT_CTOR(5);
+FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 5);
 FT_DOL_ARRAY_VECTOR(soArticle*, 1);
 FT_DOL_ARRAY_VECTOR(soInterpolation<Vec3f>, 2);
 FT_DOL_ARRAY_VECTOR(soCollisionHitPart, 1);
-// The uniq thread's stack is built by the no-argument constructor.
-template <>
-class soArrayVector<acCmdInterpreterStackData, 1> : public soArrayVectorAbstract<acCmdInterpreterStackData> {
-    s32 m_topIndex : sizeof(bit_width<1>) + 1;
-    s32 m_lastIndex : sizeof(bit_width<1>) + 1;
-    s32 m_size : sizeof(bit_width<1>) + 1;
-    u32 m_isFull : 1;
-    acCmdInterpreterStackData m_elements[1];
-public:
-    soArrayVector();
-    virtual s32 size() const;
-    virtual ~soArrayVector();
-    virtual s32 capacity() const;
-    virtual bool isFull() const;
-    virtual acCmdInterpreterStackData& atFastAbstractSub(s32 index) const;
-    virtual acCmdInterpreterStackData& getArrayValueConst(s32 index);
-    virtual s32 getTopIndex() const;
-    virtual s32 getLastIndex() const;
-    virtual void setSize(s32 size);
-    virtual void setTopIndex(s32 topIndex);
-    virtual void setLastIndex(s32 lastIndex);
-    virtual void onFull();
-    virtual void offFull();
-};
-template <>
-class soArraySelectHolder<1, soArrayVector<acCmdInterpreterStackData, 1>, soSingletonHolder<soArrayNull<acCmdInterpreterStackData> > > {
-public:
-    soArrayVector<acCmdInterpreterStackData, 1> m_array;
-    soArraySelectHolder() : m_array() { }
-    ~soArraySelectHolder() { }
-    soArrayVector<acCmdInterpreterStackData, 1>* get() { return &m_array; }
-};
+FT_DOL_ARRAY_VECTOR(acCmdInterpreterStackData, 1);
 FT_DOL_ARRAY_VECTOR(acCmdInterpreterStackData, 3);
 WN_ARTICLE_EVENT_OBSERVER_VECTOR(1);
 typedef wnNullMediatorArticleManageModuleBuilder<1> wnPokeLizardonRockArticleManageModuleBuilder;
@@ -121,23 +91,7 @@ struct wnPokeLizardonRockData {
 // HYPOTHESIS: the rock's motion transitions are of kind 1 only.
 typedef soTypeList<soIntToType<1>, soTypeListNullType> wnPokeLizardonRockMotionTransitionTypeList;
 
-// HYPOTHESIS: the rock's effect module takes the shared null continual, time and screen arrays; only the u32 list is stored.
-class wnPokeLizardonRockEffectModuleBuildConfig { };
-
-template <>
-class soEffectModuleBuilder<wnPokeLizardonRockEffectModuleBuildConfig> {
-    u8 unk0[4]; // HYPOTHESIS: the disabled time selection
-    soArrayVector<u32, 1> m_u32s;
-    soEffectModuleImpl m_effectModule;
-public:
-    soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
-                          soEventObserverRegistrationDesc* regDesc) :
-        m_u32s(1, 0, 0),
-        m_effectModule(acc, soSingletonHolder<soArrayNull<soEffectContinual> >::getInstance(), nodeData, &m_u32s,
-                       soSingletonHolder<soArrayNull<soEffectTime> >::getInstance(), emitData, regDesc, commonData, -1, screenData,
-                       soSingletonHolder<soArrayNull<efScreenHandle> >::getInstance()) { }
-    soEffectModuleImpl* getModule() { return &m_effectModule; }
-};
+#include <wn/wn_effect_module_builder_null_arrays.h>
 
 // The command threads of the rock: the last unit parameter is 3 for thread 0, 2 for the others, and the uniq thread has 1.
 class wnPokeLizardonRockAnimCmdModuleSubBuildConfig {
@@ -169,7 +123,7 @@ public:
     typedef soGeneralWorkBuildConfig<9, 8, 1> GeneralWorkBuildConfig;
     typedef wnPokeLizardonRockArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
     typedef soGlowModuleBuildConfig<soGlowModuleSimple> GlowModuleBuildConfig;
-    typedef wnPokeLizardonRockEffectModuleBuildConfig EffectModuleBuildConfig;
+    typedef wnEffectModuleBuildConfig<0, 0, 0, 1, -1, soEffectModuleImpl> EffectModuleBuildConfig;
     typedef soReflectModuleBuildConfigNull ReflectModuleBuildConfig;
     typedef wnKineticModuleBuildConfigSized<wnKineticModuleImpl, soKineticMediatorNull, 2> KineticModuleBuildConfig;
     typedef wnPokeLizardonRockAnimCmdModuleSubBuildConfig AnimCmdModuleSubBuildConfig;
