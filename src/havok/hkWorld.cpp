@@ -88,6 +88,7 @@
 #include <havok/hkIostream.h>
 #include <havok/hkError.h>
 #include <havok/hkCollisionInput.h>
+#include <havok/hkVelocityAccumulator.h>
 
 void hkWorld::lock() {}
 
@@ -124,16 +125,16 @@ void hkWorld::updateCollisionFilterOnWorld(u8 updateMode, u8 updateShapeCollecti
     if (updateMode == 0) {
         hkArray<hkSimulationIsland*>& activeIslands = *(hkArray<hkSimulationIsland*>*)&m_unk28;
         for (int i = 0; i < activeIslands.getSize(); i++) {
-            hkSimulationIsland* island = activeIslands[i];
-            for (int j = 0; j < island->m_entities.getSize(); j++) {
-                updateCollisionFilterOnEntity(island->m_entities[j], 0, updateShapeCollections);
+            hkArray<hkEntity*>& entities = activeIslands[i]->m_entities;
+            for (int j = 0; j < entities.getSize(); j++) {
+                updateCollisionFilterOnEntity(entities[j], 0, updateShapeCollections);
             }
         }
         hkArray<hkSimulationIsland*>& inactiveIslands = *(hkArray<hkSimulationIsland*>*)&m_unk34;
         for (int i = 0; i < inactiveIslands.getSize(); i++) {
-            hkSimulationIsland* island = inactiveIslands[i];
-            for (int j = 0; j < island->m_entities.getSize(); j++) {
-                updateCollisionFilterOnEntity(island->m_entities[j], 0, updateShapeCollections);
+            hkArray<hkEntity*>& entities = inactiveIslands[i]->m_entities;
+            for (int j = 0; j < entities.getSize(); j++) {
+                updateCollisionFilterOnEntity(entities[j], 0, updateShapeCollections);
             }
         }
     } else {
@@ -170,7 +171,8 @@ void hkWorld::updateCollisionFilterOnWorld(u8 updateMode, u8 updateShapeCollecti
                     }
                 }
                 while (agentsToRemove.getSize()) {
-                    hkAgentNnEntry* entry = (agentsToRemove.begin() + agentsToRemove.getSize())[-1];
+                    int n = agentsToRemove.m_size;
+                    hkAgentNnEntry* entry = agentsToRemove.begin()[n - 1];
                     agentsToRemove.m_size--;
                     hkWorldAgentUtil::removeAgentAndItsToiEvents(entry);
                 }
@@ -265,19 +267,15 @@ void hkWorld::updateCollisionFilterOnEntity(hkEntity* entity, u8 updateMode, u8 
         for (int i = 0; i < newPairs.getSize(); i++) {
             hkTypedBroadPhaseHandle* handle = newPairs[i].m_b;
             hkCollidable* collidable = (hkCollidable*)((char*)handle + handle->m_ownerOffset);
-            hkPhantom* phantom;
-            if (collidable->m_broadPhaseHandle.m_type == HK_BROAD_PHASE_PHANTOM) {
-                phantom = (hkPhantom*)((char*)collidable + collidable->m_ownerOffset);
-            } else {
-                phantom = NULL;
-            }
+            hkPhantom* phantom = (collidable->m_broadPhaseHandle.m_type == HK_BROAD_PHASE_PHANTOM)
+                                     ? (hkPhantom*)((char*)collidable + collidable->m_ownerOffset)
+                                     : NULL;
             if (phantom != NULL) {
                 fn_802EB810((Obj*)phantom, (Param*)&entity->m_collidable, (ObjB*)m_collisionFilter);
                 if (updateShapeCollections) {
                     phantom->updateShapeCollectionFilter();
                 }
-                newPairs.removeAt(i);
-                i--;
+                newPairs.removeAt(i--);
             }
         }
         {
@@ -991,6 +989,9 @@ void hkWorld::removeAction(hkAction* action) {
 // HYPOTHESIS: post-add step of the physics system, not recovered (called with the system's active flag).
 extern "C" void fn_802F9098(hkWorld* world, hkBool active);
 
+// MATCH-ONLY: with copy propagation on, the m_active load is scheduled off the saved copy of system.
+#pragma push
+#pragma opt_propagation off
 void hkWorld::addPhysicsSystem(hkPhysicsSystem* system) {
     if (system->m_rigidBodies.m_size > 0) {
         addEntityBatch((hkEntity**)system->m_rigidBodies.m_data, system->m_rigidBodies.m_size, system->m_active);
@@ -1011,6 +1012,7 @@ void hkWorld::addPhysicsSystem(hkPhysicsSystem* system) {
         fn_802F9098(this, system->m_active);
     }
 }
+#pragma pop
 
 void hkWorld::removePhysicsSystem(hkPhysicsSystem* system) {
     for (int i = 0; i < system->m_constraints.m_size; i++) {
@@ -1181,13 +1183,11 @@ hkWorld::hkWorld(const hkWorldCinfo& info, unsigned int sdkversion) {
             }
             hkSolverInfo::DeactivationInfo& di = si.m_deactivationInfo[i];
             hkReal velocityThres = gravity * relVelocityThres;
-            hkReal sleepVelocityThres = gravity * relSleepVelocityThres;
-            hkReal ratio = sleepVelocityThres / velocityThres;
-            hkReal angularThres = angularFactor * velocityThres;
             di.m_stepsToDeactivate = (int)((timeToDeactivate * si.m_unk12C) / 0.016f);
+            hkReal ratio = (gravity * relSleepVelocityThres) / velocityThres;
             di.m_slowObjectVelocityMultiplier = 1.0f - ratio * (0.016f * si.m_unk138);
             di.m_linearVelocityThresholdInv = 1.0f / velocityThres;
-            di.m_angularVelocityThresholdInv = 1.0f / angularThres;
+            di.m_angularVelocityThresholdInv = 1.0f / (angularFactor * velocityThres);
             if (relSleepVelocityThres > 0.0f) {
                 di.m_relativeSleepVelocityThreshold = (0.016f * si.m_unk138) / relSleepVelocityThres;
             } else {
@@ -1332,16 +1332,6 @@ hkWorld::hkWorld(const hkWorldCinfo& info, unsigned int sdkversion) {
     }
 }
 
-// Per-entry record of the 0x28 array (HYPOTHESIS: field names and types, only the read offsets are known).
-struct hkWorldMemoryEntry {
-    u8 m_unk00[0x0C];  // 0x00
-    int m_unk0C;       // 0x0C
-    int m_unk10;       // 0x10
-    int m_unk14;       // 0x14 (scaled by 4)
-    u8 m_unk18[0x24];  // 0x18 .. 0x3B
-    int m_unk3C;       // 0x3C (scaled by 128)
-};
-
 // getClosestPoints and getPenetrations are dead-stripped from the game, but their timer names stay in the unit's
 // string pool ahead of "PendingOps". These stand-ins only put the names there.
 // MATCH-ONLY: the real queries (collidable against the broad phase, narrow phase per pair) are not written.
@@ -1363,14 +1353,17 @@ void hkWorld::internal_executePendingOperations() {
     HK_TIMER_END();
 }
 
+// The largest solver buffer an active island needs: the sizes hkConstraintSolverSetup::solve lays out one after another.
 int hkWorld::getMemUsageForIntegration() {
     int result = 0;
     for (int i = m_unk28.m_size - 1; i >= 0; i--) {
-        hkWorldMemoryEntry* entry = ((hkWorldMemoryEntry**)m_unk28.m_data)[i];
-        int part = (entry->m_unk14 << 2) + entry->m_unk10;
-        int value = entry->m_unk0C + (entry->m_unk3C << 7) + part;
-        value += 0x9C;
-        result = (result > value) ? result : value;
+        hkSimulationIsland* island = ((hkSimulationIsland**)m_unk28.m_data)[i];
+        int accumulatorsSize = island->m_entities.m_size * (int)sizeof(hkVelocityAccumulator) + 0x90;
+        int jacobiansSize = island->m_constraintInfo.m_sizeOfJacobians;
+        int tempsSize = island->m_constraintInfo.m_numSolverResults * 4 + 8;
+        int schemasSize = island->m_constraintInfo.m_sizeOfSchemas + 4;
+        int size = (schemasSize + tempsSize) + (accumulatorsSize + jacobiansSize);
+        result = (result > size) ? result : size;
     }
     return result;
 }
