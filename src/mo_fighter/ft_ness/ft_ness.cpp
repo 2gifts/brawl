@@ -6,6 +6,12 @@
 #define FT_TEAM_TYPED_INTERFACE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define FT_NESS_ARTICLE_POOLS
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: the module's copy of soKineticEnergyNormal::getRotation writes three float zeros
+#define SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR // BYTES: the article sound builder destructor expands the empty generator teardown
+#define MT_VEC3F_FROM_VEC2_CTOR_NOINLINE // BYTES: soKineticEnergy::getSpeed3f and the articles call this constructor
+#define WN_NESS_PK_THUNDER_LAZY_POOLS
+#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy
+#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
 #define SO_CONTROLLER_LINK_REF_INLINE_DTOR
@@ -222,12 +228,6 @@ Vec3f* fn_101_BD60(Vec3f* p, const Vec3f* src) {
     p->m_z = src->m_z;
     return p;
 }
-// (Vec3f____ct1): copies x and y from src, sets z
-void fn_101_C2CC(Vec3f* p, const Vec3f* src, float z) {
-    p->m_x = src->m_x;
-    p->m_y = src->m_y;
-    p->m_z = z;
-}
 
 }
 #pragma dont_inline off
@@ -259,6 +259,7 @@ soParamAccesser::~soParamAccesser() { }
 soTeam::~soTeam() { }
 soResourceIdAccesser::~soResourceIdAccesser() { }
 #pragma dont_inline off
+ftKineticEnergyController::~ftKineticEnergyController() { }
 
 // ---- the article holders --------------------------------------------------------------------------------------------
 // Articles borrow the owner's kind record and heap while their constructors run.
@@ -484,219 +485,9 @@ ftNessTransactor* ftNessTransactor::getInstance() {
 }
 #pragma pool_data reset
 
-// ---- the activators of the articles ---------------------------------------------------------------------------------
-
-// PK Fire: leaves from the hand with the speed and the angle of the fighter data (one pair in the air, one on the ground).
-// HYPOTHESIS: the floats behind data+0x80 are, in order, air angle / air speed / ground angle / ground speed / hand offset.
-bool ftNess::activeArticle(wnNessPKFire* weapon, soModuleAccesser* acc) {
-    const float* params = *reinterpret_cast<float**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Ness)) + 0x80);
-    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
-    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x3b, false);
-    float lr = acc->getPostureModule().getLr();
-    float scale = acc->getPostureModule().getScale();
-    pos.m_x += lr * (params[4] * scale);
-    pos.m_y += params[5] * scale;
-    pos.m_z = 0.0f;
-    float angle;
-    float speed;
-    if (acc->getSituationModule().getKind() == 0) {
-        angle = params[2];
-        speed = params[3];
-    } else {
-        angle = params[0];
-        speed = params[1];
-    }
-    float c = cos(angle);
-    Vec2f vel;
-    vel.m_x = lr * (speed * c);
-    float s = sin(angle);
-    vel.m_y = speed * s;
-    angle = 57.29578f * -angle;
-    s32 taskId = founder.m_taskId;
-    weapon->activate(taskId, founder.getOwner()->getTeam(), &pos, &vel, lr, angle);
-    return false;
-}
-
-// PK Thunder: the head leaves from the hand and is linked to the fighter.
-bool ftNess::activeArticle1(wnNessPKThunder* weapon, soModuleAccesser* acc) {
-    s32 taskId;
-    Fighter* founder = &dynamic_cast<Fighter&>(*acc->m_stageObject);
-    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x2a, false);
-    float lr = acc->getPostureModule().getLr();
-    taskId = founder->m_taskId;
-    weapon->activate(taskId, founder->getOwner()->getTeam(), &pos, lr);
-    acc->getLinkModule().link(6, weapon->m_taskId);
-    return true;
-}
-
-// PK Starstorm: the stars rain from the top of the camera area; the first one decides the side, the following ones alternate.
-// HYPOTHESIS: the camera view and the parameter block below only name the fields this function reads.
-struct ftNessCameraView {
-    u8 unk0[0x148];
-    float left;
-    float right;
-    float top;
-    float bottom;
-    float left2;
-    float right2;
-};
-
-struct ftNessStarStormParam {
-    float unk0;
-    float spreadTop;
-    float spreadBottom;
-    float unkC;
-    float unk10;
-    float unk14;
-    s32 centerChance;
-};
-
-extern "C" float fn_101_CA34(float x);
-extern "C" void fn_101_C2CC(Vec3f* p, const Vec3f* src, float z);
-
-bool ftNess::activeArticle2(wnNessPKStarStorm* weapon, soModuleAccesser* acc) {
-    soWorkManageModule& work = acc->getWorkManageModule();
-    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
-    const ftNessStarStormParam* param = *reinterpret_cast<ftNessStarStormParam**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Ness)) + 0x90);
-    if (work.getInt(0x10000040) == 0) {
-        if (randi(2) == 0) {
-            work.setFloat(1.0f, 0x11000017);
-        } else {
-            work.setFloat(-1.0f, 0x11000017);
-        }
-    }
-    ftNessCameraView* camera = reinterpret_cast<ftNessCameraView*>(CameraController::getInstance());
-    float center;
-    float spread;
-    if (randi(param->centerChance) == 0) {
-        ftNessCameraView* camera2 = reinterpret_cast<ftNessCameraView*>(CameraController::getInstance());
-        float side = 1.0f;
-        if (side == work.getFloat(0x11000018)) {
-            side = -1.0f;
-        }
-        work.setFloat(side, 0x11000018);
-        if (1.0f == side) {
-            spread = 0.5f * fn_101_CA34(camera->right - camera2->right2);
-            center = camera->right + spread;
-            spread = 1.0f;
-        } else {
-            spread = 0.5f * fn_101_CA34(camera->left - camera2->left2);
-            center = camera->left - spread;
-            spread = -1.0f;
-        }
-    } else {
-        float side = work.getFloat(0x11000017);
-        spread = 0.5f * fn_101_CA34(camera->right - camera->left);
-        center = spread + camera->left;
-        spread = side * (spread * randf());
-        float next = 1.0f;
-        if (next == side) {
-            next = -1.0f;
-        }
-        work.setFloat(next, 0x11000017);
-    }
-    Vec2f from;
-    from.m_x = center + param->spreadTop * spread;
-    from.m_y = camera->top;
-    Vec2f to;
-    to.m_x = center + param->spreadBottom * spread;
-    to.m_y = camera->bottom;
-    Vec2f dir;
-    dir.m_x = from.m_x - to.m_x;
-    dir.m_y = from.m_y - to.m_y;
-    Vec2f dirCopy = dir;
-    Vec2f dirCopy2 = dirCopy;
-    float angle = atan2f(-dirCopy2.m_x, dirCopy2.m_y);
-    s32 taskId = founder.m_taskId;
-    Vec3f pos;
-    fn_101_C2CC(&pos, reinterpret_cast<const Vec3f*>(&from), 0.0f);
-    weapon->activate(taskId, founder.getOwner()->getTeam(), &pos, angle);
-    // HYPOTHESIS: a StageObject virtual (vtable slot 0x234) taking a small event record: the work value 0x10000041, 0x3d, 0.
-    struct { s32 value; s32 kind; s32 unk; } event;
-    event.value = work.getInt(0x10000041);
-    event.kind = 0x3d;
-    event.unk = 0;
-    typedef void (*Slot234)(wnNessPKStarStorm*, void*);
-    reinterpret_cast<Slot234>((*reinterpret_cast<void***>(reinterpret_cast<u8*>(weapon) + 0x3c))[0x234 / 4])(weapon, &event);
-    return false;
-}
-
-// Yo-Yo: the string is started with the resource id of the fighter; it is not shown while the fighter is in status 0x2d.
-bool ftNess::activeArticle3(wnNessYoyo* weapon, soModuleAccesser* acc) {
-    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
-    s32 taskId;
-    bool flag = true;
-    if (acc->getStatusModule().getStatusKind() == 0x2d) {
-        flag = false;
-    }
-    soResourceModule& resources = acc->getResourceModule();
-    taskId = founder.m_taskId;
-    weapon->activate(taskId, resources.getResourceIdAccesser()->getEtcResId(), founder.getOwner()->getTeam(), flag);
-    return true;
-}
-
-// Yo-Yo head: leaves from the hand node, facing the way of the fighter (mirrored in status 0x2d).
-bool ftNess::activeArticle4(wnNessYoyoHead* weapon, soModuleAccesser* acc) {
-    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
-    s32 taskId;
-    bool flag = true;
-    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x42, false);
-    float lr = acc->getPostureModule().getLr();
-    if (acc->getStatusModule().getStatusKind() == 0x2d) {
-        lr *= -1.0f;
-        flag = false;
-    }
-    soResourceModule& resources = acc->getResourceModule();
-    taskId = founder.m_taskId;
-    weapon->activate(taskId, resources.getResourceIdAccesser()->getEtcResId(), founder.getOwner()->getTeam(), lr, &pos, flag);
-    return true;
-}
-
 // ---- fighter events ---------------------------------------------------------------------------------------------------
 // HYPOTHESIS: work variables (names from how the statuses use them): flag 0x1200003d, floats 0x11000015 and 0x11000016, int
 // 0x10000040 belong to the PK Starstorm bookkeeping; they are reset when the fighter starts and when it dies.
-
-void ftNess::onStart(int param) {
-    Fighter::onStart(param);
-    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
-    work.offFlag(0x1200003d);
-    work.setFloat(0.0f, 0x11000015);
-    work.setFloat(0.0f, 0x11000016);
-    work.setInt(0, 0x10000040);
-    wnLassoGetAltStatus(m_moduleAccesser)->slot94();
-}
-
-void ftNess::toDead(Dead::Reason deadReason) {
-    Fighter::toDead(deadReason);
-    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
-    work.offFlag(0x1200003d);
-    work.setFloat(0.0f, 0x11000015);
-    work.setFloat(0.0f, 0x11000016);
-    work.setInt(0, 0x10000040);
-}
-
-// The reflector keeps two flags for the frame: the hit was too weak for it (unk4AE24) or it stopped it (unk4AE25).
-// HYPOTHESIS: names of both flags.
-void ftNess::notifyEventCollisionReflector(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
-    if ((s32)groupIndex == 2) {
-        if (power >= m_moduleAccesser->getCollisionReflectorModule().getAttackLimit(groupIndex)) {
-            unk4AE25 = 1;
-            return;
-        }
-        unk4AE24 = 1;
-    }
-    Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
-}
-
-bool ftNess::notifyEventCollisionReflectorCheck() {
-    if (unk4AE24 == 1) {
-        return true;
-    }
-    if (unk4AE25 == 1) {
-        m_moduleAccesser->getCollisionReflectorModule().setStatus(0, 0, 2);
-    }
-    return Fighter::notifyEventCollisionReflectorCheck();
-}
 
 // HYPOTHESIS: a timed effect that spawns article 3 repeatedly: the work floats 0x11000015/0x11000016 are its interval and
 // timer, the work int 0x10000040 counts the spawns, and the flag 0x1200003d keeps it running until the data table (+0x90)
@@ -733,6 +524,25 @@ void ftNess::processFixPosition() {
         }
     }
     Fighter::processFixPosition();
+}
+
+void ftNess::onStart(int param) {
+    Fighter::onStart(param);
+    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+    work.offFlag(0x1200003d);
+    work.setFloat(0.0f, 0x11000015);
+    work.setFloat(0.0f, 0x11000016);
+    work.setInt(0, 0x10000040);
+    wnLassoGetAltStatus(m_moduleAccesser)->slot94();
+}
+
+void ftNess::toDead(Dead::Reason deadReason) {
+    Fighter::toDead(deadReason);
+    soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+    work.offFlag(0x1200003d);
+    work.setFloat(0.0f, 0x11000015);
+    work.setFloat(0.0f, 0x11000016);
+    work.setInt(0, 0x10000040);
 }
 
 // PSI Magnet (shared with Lucas): a hit that lands in the absorber is turned into healing (stored in the work module for the absorber check) and
@@ -813,12 +623,27 @@ bool ftNess::notifyEventCollisionAbsorberCheck() {
     return false;
 }
 
-void ftNess::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
-    Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
-    if (statusKind == 0x116) {
-        int value = getOwner()->getLog().m_logDataAccesser.getInt(0xc, 0);
-        moduleAccesser->getWorkManageModule().setInt(value, 0x10000041);
+// The reflector keeps two flags for the frame: the hit was too weak for it (unk4AE24) or it stopped it (unk4AE25).
+// HYPOTHESIS: names of both flags.
+void ftNess::notifyEventCollisionReflector(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
+    if ((s32)groupIndex == 2) {
+        if (power >= m_moduleAccesser->getCollisionReflectorModule().getAttackLimit(groupIndex)) {
+            unk4AE25 = 1;
+            return;
+        }
+        unk4AE24 = 1;
     }
+    Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
+}
+
+bool ftNess::notifyEventCollisionReflectorCheck() {
+    if (unk4AE24 == 1) {
+        return true;
+    }
+    if (unk4AE25 == 1) {
+        m_moduleAccesser->getCollisionReflectorModule().setStatus(0, 0, 2);
+    }
+    return Fighter::notifyEventCollisionReflectorCheck();
 }
 
 // The link events of the Yo-Yo head and its neighbours. HYPOTHESIS: the event layout (kind, handled flag, a vector or two words
@@ -830,22 +655,23 @@ struct ftNessLinkEventView {
     Vec3f value;
 };
 
-// HYPOTHESIS: the ground module hands the touch normal back as a plain pair of floats (two registers), not as a Vec2f.
-struct ftNessPlainVec2 {
-    float x;
-    float y;
-};
-
-static ftNessPlainVec2 ftNessGetTouchNormal(soGroundModule& ground, int touchMask, u32 index) {
-    typedef ftNessPlainVec2 (*TouchNormalFn)(void* self, int touchMask, u32 index);
-    void** vtable = *reinterpret_cast<void***>(reinterpret_cast<u8*>(&ground) + 8);
-    return reinterpret_cast<TouchNormalFn>(vtable[0xec / 4])(&ground, touchMask, index);
-}
-
 void ftNess::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4) {
     ftNessLinkEventView* event = reinterpret_cast<ftNessLinkEventView*>(eventInfo);
     if (stageObj->soGetKind() == 2) {
         switch (stageObj->soGetSubKind()) {
+        case 0x6c:
+            switch (event->kind) {
+            case 0x83f:
+                moduleAccesser->getStopModule().setHitStopFrame(*reinterpret_cast<u32*>(&event->value.m_x), *reinterpret_cast<u8*>(&event->value.m_y));
+                break;
+            case 0x840:
+                if (moduleAccesser->getGroundModule().isTouch((grCollStatus::TouchMask)8, 0)) {
+                    event->value = Vec3f(moduleAccesser->getGroundModule().getTouchNormal(8, 0), 0.0f);
+                    event->handled = 1;
+                }
+                break;
+            }
+            return;
         case 0x66:
             switch (event->kind) {
             case 0x838:
@@ -864,25 +690,180 @@ void ftNess::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* modul
                 break;
             }
             return;
-        case 0x6c:
-            switch (event->kind) {
-            case 0x83f:
-                moduleAccesser->getStopModule().setHitStopFrame(*reinterpret_cast<u32*>(&event->value.m_x), *reinterpret_cast<u8*>(&event->value.m_y));
-                break;
-            case 0x840:
-                if (moduleAccesser->getGroundModule().isTouch((grCollStatus::TouchMask)8, 0)) {
-                    ftNessPlainVec2 normal = ftNessGetTouchNormal(moduleAccesser->getGroundModule(), 8, 0);
-                    Vec3f value;
-                    fn_101_C2CC(&value, reinterpret_cast<const Vec3f*>(&normal), 0.0f);
-                    event->value = value;
-                    event->handled = 1;
-                }
-                break;
-            }
-            return;
         }
     }
     Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4);
+}
+
+void ftNess::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
+    if (statusKind == 0x116) {
+        int value = getOwner()->getLog().m_logDataAccesser.getInt(0xc, 0);
+        moduleAccesser->getWorkManageModule().setInt(value, 0x10000041);
+    }
+}
+
+// ---- the activators of the articles ---------------------------------------------------------------------------------
+
+// PK Fire: leaves from the hand with the speed and the angle of the fighter data (one pair in the air, one on the ground).
+// HYPOTHESIS: the floats behind data+0x80 are, in order, air angle / air speed / ground angle / ground speed / hand offset.
+bool ftNess::activeArticle(wnNessPKFire* weapon, soModuleAccesser* acc) {
+    const float* params = *reinterpret_cast<float**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Ness)) + 0x80);
+    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
+    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x3b, false);
+    float lr = acc->getPostureModule().getLr();
+    float scale = acc->getPostureModule().getScale();
+    pos.m_x += lr * (params[4] * scale);
+    pos.m_y += params[5] * scale;
+    pos.m_z = 0.0f;
+    float angle;
+    float speed;
+    if (acc->getSituationModule().getKind() == 0) {
+        angle = params[2];
+        speed = params[3];
+    } else {
+        angle = params[0];
+        speed = params[1];
+    }
+    float c = cos(angle);
+    Vec2f vel;
+    vel.m_x = lr * (speed * c);
+    float s = sin(angle);
+    vel.m_y = speed * s;
+    angle = 57.29578f * -angle;
+    s32 taskId = founder.m_taskId;
+    weapon->activate(taskId, founder.getOwner()->getTeam(), &pos, &vel, lr, angle);
+    return false;
+}
+
+// PK Thunder: the head leaves from the hand and is linked to the fighter.
+bool ftNess::activeArticle1(wnNessPKThunder* weapon, soModuleAccesser* acc) {
+    s32 taskId;
+    Fighter* founder = &dynamic_cast<Fighter&>(*acc->m_stageObject);
+    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x2a, false);
+    float lr = acc->getPostureModule().getLr();
+    taskId = founder->m_taskId;
+    weapon->activate(taskId, founder->getOwner()->getTeam(), &pos, lr);
+    acc->getLinkModule().link(6, weapon->m_taskId);
+    return true;
+}
+
+// PK Starstorm: the stars rain from the top of the camera area; the first one decides the side, the following ones alternate.
+// HYPOTHESIS: the camera view and the parameter block below only name the fields this function reads.
+struct ftNessCameraView {
+    u8 unk0[0x148];
+    float left;
+    float right;
+    float top;
+    float bottom;
+    float left2;
+    float right2;
+};
+
+struct ftNessStarStormParam {
+    float unk0;
+    float spreadTop;
+    float spreadBottom;
+    float unkC;
+    float unk10;
+    float unk14;
+    s32 centerChance;
+};
+
+extern "C" float fn_101_CA34(float x);
+
+bool ftNess::activeArticle2(wnNessPKStarStorm* weapon, soModuleAccesser* acc) {
+    s32 taskId;
+    soWorkManageModule& work = acc->getWorkManageModule();
+    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
+    const ftNessStarStormParam* param = *reinterpret_cast<ftNessStarStormParam**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Ness)) + 0x90);
+    if (work.getInt(0x10000040) == 0) {
+        if (randi(2) == 0) {
+            work.setFloat(1.0f, 0x11000017);
+        } else {
+            work.setFloat(-1.0f, 0x11000017);
+        }
+    }
+    ftNessCameraView* camera = reinterpret_cast<ftNessCameraView*>(CameraController::getInstance());
+    float side;
+    float center;
+    float spread;
+    if (randi(param->centerChance) == 0) {
+        ftNessCameraView* camera2 = reinterpret_cast<ftNessCameraView*>(CameraController::getInstance());
+        float last = work.getFloat(0x11000018);
+        side = 1.0f;
+        if (side == last) {
+            side = -1.0f;
+        }
+        work.setFloat(side, 0x11000018);
+        if (1.0f == side) {
+            spread = 0.5f * fn_101_CA34(camera->right - camera2->right2);
+            center = camera->right + spread;
+            spread = 1.0f;
+        } else {
+            spread = 0.5f * fn_101_CA34(camera->left - camera2->left2);
+            center = camera->left - spread;
+            spread = -1.0f;
+        }
+    } else {
+        side = work.getFloat(0x11000017);
+        spread = 0.5f * fn_101_CA34(camera->right - camera->left);
+        center = spread + camera->left;
+        spread = side * (spread * randf());
+        float next = 1.0f;
+        if (next == side) {
+            next = -1.0f;
+        }
+        work.setFloat(next, 0x11000017);
+    }
+    float fromX = center + param->spreadTop * spread;
+    float toX = center + param->spreadBottom * spread;
+    float fromY = camera->top;
+    Vec2f from;
+    from.m_x = fromX;
+    from.m_y = fromY;
+    float toY = camera->bottom;
+    Vec2f to;
+    to.m_x = toX;
+    to.m_y = toY;
+    Vec2f dir = from - to;
+    float angle = atan2f(-dir.m_x, dir.m_y);
+    taskId = founder.m_taskId;
+    weapon->activate(taskId, founder.getOwner()->getTeam(), &Vec3f(from, 0.0f), angle);
+    soLogAttackInfo logAttackInfo(work.getInt(0x10000041), 0x3d);
+    weapon->setLogAttackInfo(&logAttackInfo);
+    return false;
+}
+
+// Yo-Yo: the string is started with the resource id of the fighter; it is not shown while the fighter is in status 0x2d.
+bool ftNess::activeArticle3(wnNessYoyo* weapon, soModuleAccesser* acc) {
+    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
+    s32 taskId;
+    bool flag = true;
+    if (acc->getStatusModule().getStatusKind() == 0x2d) {
+        flag = false;
+    }
+    soResourceModule& resources = acc->getResourceModule();
+    taskId = founder.m_taskId;
+    weapon->activate(taskId, resources.getResourceIdAccesser()->getEtcResId(), founder.getOwner()->getTeam(), flag);
+    return true;
+}
+
+// Yo-Yo head: leaves from the hand node, facing the way of the fighter (mirrored in status 0x2d).
+bool ftNess::activeArticle4(wnNessYoyoHead* weapon, soModuleAccesser* acc) {
+    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
+    s32 taskId;
+    bool flag = true;
+    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x42, false);
+    float lr = acc->getPostureModule().getLr();
+    if (acc->getStatusModule().getStatusKind() == 0x2d) {
+        lr *= -1.0f;
+        flag = false;
+    }
+    soResourceModule& resources = acc->getResourceModule();
+    taskId = founder.m_taskId;
+    weapon->activate(taskId, resources.getResourceIdAccesser()->getEtcResId(), founder.getOwner()->getTeam(), lr, &pos, flag);
+    return true;
 }
 
 // The holders and sub pools of the article pools (soKindInfoGeneric<0, 10>); the mediator destroys them out of line.

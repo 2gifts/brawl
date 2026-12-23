@@ -17,6 +17,8 @@
 // src/mo_fighter/ft_lucas/wn_lucas_*.cpp). Like R.O.B.'s pools this header declares them as opaque shells of the right size,
 // so the native-builder macros of the article units do not leak into the fighter unit.
 #ifdef FT_LUCAS_ARTICLES_FULL // the weak article destructors of the unit need the whole classes
+#include <wn/wn_module_accesser_builder.h>
+#include <ft/ness/ft_ness_event_units.h>
 #include <wn/lucas/wn_lucas_pkflash.h>
 #include <wn/lucas/wn_lucas_pk_fire.h>
 #include <wn/lucas/wn_lucas_pk_thunder.h>

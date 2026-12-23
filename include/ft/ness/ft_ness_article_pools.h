@@ -15,6 +15,7 @@
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #include <wn/wn_module_accesser_builder.h>
+#include <ft/ness/ft_ness_event_units.h>
 
 // The three-status builder of the Yo-Yo and its head: in this unit its uniq process selection is the singleton null holder
 // (the out-of-line holder destructor's name), while the one-status articles keep the plain null array.

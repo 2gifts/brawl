@@ -45,6 +45,9 @@ public:
 class wnNessPKThunder;
 #include <wn/wn_article_pool_lazy.h>
 WN_ARTICLE_POOL_LAZY(wnNessPKThunderLazy, wnNessPKThunderChild, 6, wnNessPKThunder, 104);
+#ifdef WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE // the fighter unit expands the pool teardown (wn/wn_article_pool_lazy.h)
+inline soInstancePoolSub<soInstancePoolInfo<wnNessPKThunderChild, 1, wnInstanceHolder, soIntToType<0> >, wnNessPKThunderLazyKindInfo>::~soInstancePoolSub() { }
+#endif
 typedef wnNessPKThunderLazyMediator wnNessPKThunderMediator;
 #else
 typedef wnArticleHierarchy<wnNessPKThunderChild, 6, soInstancePoolRoot> wnNessPKThunderChildPool;

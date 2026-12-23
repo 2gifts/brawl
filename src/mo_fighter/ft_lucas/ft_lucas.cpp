@@ -2,6 +2,12 @@
 // TODO: clean up - raw offset accesses into fighter/module structs; add named fields to the fighter class (or a local struct) instead of *(T*)(p + 0x..)
 #define FT_KINETIC_IMPL_DTOR_OUT_OF_LINE
 #define FT_LUCAS_ARTICLES_FULL
+#define SO_KINETIC_ROTATION_FIELDWISE_ZERO // BYTES: the module's copy of soKineticEnergyNormal::getRotation writes three float zeros
+#define SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR // BYTES: the article sound builder destructor expands the empty generator teardown
+#define MT_VEC3F_FROM_VEC2_CTOR_NOINLINE // BYTES: soKineticEnergy::getSpeed3f and the articles call this constructor
+#define WN_LUCAS_PK_THUNDER_LAZY_POOLS
+#define WN_ARTICLE_POOL_LAZY_HIERARCHY soInstancePoolLineHierarchy
+#define WN_ARTICLE_POOL_LAZY_SUB_DTORS_INLINE
 #define WN_CONTROLLER_BUILDER_EXPLICIT_DTOR
 #define SO_CONTROLLER_LINK_REF_INLINE_DTOR
 #define WN_WEAPON_BUILDER
@@ -23,6 +29,7 @@ FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 4); // the status process vector of PK
 #include <ft/lucas/ft_lucas_transactor.h>
 #include <ft/ft_owner.h>
 #include <so/so_external_value_accesser.h>
+#include <so/so_slow.h>
 #include <so/so_value_accesser.h>
 #include <math.h>
 #include <mt/mt_prng.h>
@@ -245,60 +252,28 @@ Vec3f* fn_114_B6C0(Vec3f* p, const Vec3f* src) {
     p->m_z = src->m_z;
     return p;
 }
-
-void fn_114_C4D4(Vec3f* p, const Vec3f* src, float z) {
-    p->m_x = src->m_x;
-    p->m_y = src->m_y;
-    p->m_z = z;
-}
 }
 #pragma dont_inline off
 
 // ---- the article holders --------------------------------------------------------------------------------------------
-// What the constructor of one of the articles is given: the kind record of the owner (kind 0, sub kind Lucas, copied into
-// the descriptor), the heap module and the data block of the fighter kind.
-// HYPOTHESIS: the original builds these in the holder constructor itself.
-struct ftLucasArticleDataTag {
-    bool m_unused;
-    bool m_resourceGroup;
-    ftLucasArticleDataTag() : m_unused(false), m_resourceGroup(false) { }
-};
+// Articles borrow the owner's kind record and heap while their constructors run.
+// The data lookup receives a separate snapshot of the owner's fighter kind.
+#include <ft/builder/ft_builder_article.h>
 
 struct ftLucasArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
     ftLucasArticleKind() {
         kind = 0;
         subKind = Fighter_Lucas;
     }
 };
 
-// HYPOTHESIS: the descriptor keeps the address of its by-value kind argument (the copy lives in the frame of the caller).
-struct ftLucasArticleBuildInfo : wnArticleBuildInfo {
-    ftLucasArticleBuildInfo(wnArticleKindInfo kindArg, soHeapModule* heap) {
-        kindInfo = &kindArg;
-        heapModule = heap;
-    }
-};
-
-template <class W> struct ftLucasArticleTraits;
-#define FT_LUCAS_TRAITS(W, DATA, ID, GETTER) \
-    template <> struct ftLucasArticleTraits<W> { \
-        enum { ArticleId = ID }; \
-        static DATA* getData() { \
-            ftLucasArticleDataTag tag; \
-            return static_cast<DATA*>(g_ftCommonDataAccesser.GETTER(Fighter_Lucas, &tag.m_resourceGroup)); \
-        } \
-    };
-
-FT_LUCAS_TRAITS(wnLucasPKFlash, const wnLucasPKFlashData, 0, getWeaponData91)
-FT_LUCAS_TRAITS(wnLucasPKFire, const wnLucasPKFireData, 1, getWeaponData92)
-FT_LUCAS_TRAITS(wnLucasPKThunder, const wnLucasPKThunderData, 2, getWeaponData93)
-FT_LUCAS_TRAITS(wnLucasPKStarStorm, const wnLucasPKStarStormData, 3, getWeaponData95)
-FT_LUCAS_TRAITS(wnLucasHimohebi, const wnLucasHimohebiData, 4, getWeaponData96)
-
-// Every article of the fighter is built by this constructor from the data of the fighter kind.
-template <class W>
-wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(ftLucasArticleTraits<W>::ArticleId, ftLucasArticleBuildInfo(ftLucasArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), ftLucasArticleTraits<W>::getData()) { }
+// Keep explicit holder bodies where the pool calls them out of line.
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLucasPKFlash, const wnLucasPKFlashData, 0, ftLucasArticleKind, getWeaponData91)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLucasPKFire, const wnLucasPKFireData, 1, ftLucasArticleKind, getWeaponData92)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLucasPKThunder, const wnLucasPKThunderData, 2, ftLucasArticleKind, getWeaponData93)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLucasPKStarStorm, const wnLucasPKStarStormData, 3, ftLucasArticleKind, getWeaponData95)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnLucasHimohebi, const wnLucasHimohebiData, 4, ftLucasArticleKind, getWeaponData96)
 
 // ---- the articles of Lucas and their mediator ------------------------------------------------------------------------------
 
@@ -308,10 +283,8 @@ template <class W>
 wnArticleHolder<W>::~wnArticleHolder() { }
 template <class W, int N>
 wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template class wnArticleHolder<wnLucasPKFire>;
-template wnArticleHolder<wnLucasPKThunder>::wnArticleHolder(soModuleAccesser*);
-template wnArticleHolder<wnLucasPKStarStorm>::wnArticleHolder(soModuleAccesser*);
 template wnArticleHolder<wnLucasPKFlash>::~wnArticleHolder();
+template wnArticleHolder<wnLucasPKFire>::~wnArticleHolder();
 template wnArticleHolder<wnLucasPKThunder>::~wnArticleHolder();
 template wnArticleHolder<wnLucasPKStarStorm>::~wnArticleHolder();
 template wnArticleHolder<wnLucasHimohebi>::~wnArticleHolder();
@@ -488,173 +461,52 @@ ftLucasTransactor* ftLucasTransactor::getInstance() {
 }
 #pragma pool_data reset
 
-// ---- the activators of the articles ---------------------------------------------------------------------------------
-
-// PK Fire: leaves from the hand with the speed and the angle of the fighter data (one pair in the air, one on the ground).
-// HYPOTHESIS: the floats behind data+0x80 are, in order, air angle / air speed / ground angle / ground speed / hand offset.
-bool ftLucas::activeArticle(wnLucasPKFire* weapon, soModuleAccesser* acc) {
-    const float* params = *reinterpret_cast<float**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Lucas)) + 0x80);
-    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
-    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x39, false);
-    float lr = acc->getPostureModule().getLr();
-    float scale = acc->getPostureModule().getScale();
-    pos.m_x += lr * (params[4] * scale);
-    pos.m_y += params[5] * scale;
-    pos.m_z = 0.0f;
-    float angle;
-    float speed;
-    if (acc->getSituationModule().getKind() == 0) {
-        angle = params[2];
-        speed = params[3];
-    } else {
-        angle = params[0];
-        speed = params[1];
-    }
-    float c = cos(angle);
-    Vec2f vel;
-    vel.m_x = lr * (speed * c);
-    float s = sin(angle);
-    vel.m_y = speed * s;
-    angle = 57.29578f * -angle;
-    s32 taskId = founder.m_taskId;
-    weapon->activate(taskId, founder.getOwner()->getTeam(), &pos, &vel, lr, angle);
-    return false;
-}
-
-// PK Thunder: the head leaves from the hand and is linked to the fighter.
-bool ftLucas::activeArticle1(wnLucasPKThunder* weapon, soModuleAccesser* acc) {
-    s32 taskId;
-    Fighter* founder = &dynamic_cast<Fighter&>(*acc->m_stageObject);
-    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x27, false);
-    float lr = acc->getPostureModule().getLr();
-    taskId = founder->m_taskId;
-    weapon->activate(taskId, founder->getOwner()->getTeam(), &pos, lr);
-    acc->getLinkModule().link(6, weapon->m_taskId);
-    return true;
-}
-
-// PK Starstorm: the stars rain from the top of the camera area; the first one decides the side, the following ones alternate.
-// HYPOTHESIS: the camera view and the parameter block below only name the fields this function reads.
-struct ftLucasCameraView {
-    u8 unk0[0x148];
-    float left;
-    float right;
-    float top;
-    float bottom;
-    float left2;
-    float right2;
-};
-
-struct ftLucasStarStormParam {
-    float unk0;
-    float spreadTop;
-    float spreadBottom;
-    float unkC;
-    float unk10;
-    float unk14;
-    s32 centerChance;
-};
-
-extern "C" float fn_114_C4CC(float x);
-extern "C" void fn_114_C4D4(Vec3f* p, const Vec3f* src, float z);
-
-bool ftLucas::activeArticle2(wnLucasPKStarStorm* weapon, soModuleAccesser* acc) {
-    soWorkManageModule& work = acc->getWorkManageModule();
-    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
-    const ftLucasStarStormParam* param = *reinterpret_cast<ftLucasStarStormParam**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Lucas)) + 0x90);
-    if (work.getInt(0x10000040) == 0) {
-        if (randi(2) == 0) {
-            work.setFloat(1.0f, 0x11000017);
-        } else {
-            work.setFloat(-1.0f, 0x11000017);
-        }
-    }
-    ftLucasCameraView* camera = reinterpret_cast<ftLucasCameraView*>(CameraController::getInstance());
-    float center;
-    float spread;
-    if (randi(param->centerChance) == 0) {
-        ftLucasCameraView* camera2 = reinterpret_cast<ftLucasCameraView*>(CameraController::getInstance());
-        float side = 1.0f;
-        if (side == work.getFloat(0x11000018)) {
-            side = -1.0f;
-        }
-        work.setFloat(side, 0x11000018);
-        if (1.0f == side) {
-            spread = 0.5f * fn_114_C4CC(camera->right - camera2->right2);
-            center = camera->right + spread;
-            spread = 1.0f;
-        } else {
-            spread = 0.5f * fn_114_C4CC(camera->left - camera2->left2);
-            center = camera->left - spread;
-            spread = -1.0f;
-        }
-    } else {
-        float side = work.getFloat(0x11000017);
-        spread = 0.5f * fn_114_C4CC(camera->right - camera->left);
-        center = spread + camera->left;
-        spread = side * (spread * randf());
-        float next = 1.0f;
-        if (next == side) {
-            next = -1.0f;
-        }
-        work.setFloat(next, 0x11000017);
-    }
-    Vec2f from;
-    from.m_x = center + param->spreadTop * spread;
-    from.m_y = camera->top;
-    Vec2f to;
-    to.m_x = center + param->spreadBottom * spread;
-    to.m_y = camera->bottom;
-    Vec2f dir;
-    dir.m_x = from.m_x - to.m_x;
-    dir.m_y = from.m_y - to.m_y;
-    Vec2f dirCopy = dir;
-    Vec2f dirCopy2 = dirCopy;
-    float angle = atan2f(-dirCopy2.m_x, dirCopy2.m_y);
-    s32 taskId = founder.m_taskId;
-    Vec3f pos;
-    fn_114_C4D4(&pos, reinterpret_cast<const Vec3f*>(&from), 0.0f);
-    weapon->activate(taskId, founder.getOwner()->getTeam(), &pos, angle);
-    // HYPOTHESIS: a StageObject virtual (vtable slot 0x234) taking a small event record: the work value 0x10000041, 0x3d, 0.
-    struct { s32 value; s32 kind; s32 unk; } event;
-    event.value = work.getInt(0x10000041);
-    event.kind = 0x3d;
-    event.unk = 0;
-    typedef void (*Slot234)(wnLucasPKStarStorm*, void*);
-    reinterpret_cast<Slot234>((*reinterpret_cast<void***>(reinterpret_cast<u8*>(weapon) + 0x3c))[0x234 / 4])(weapon, &event);
-    return false;
-}
-
-// Rope Snake: started with the resource id of the fighter; in three of the grab-hold statuses it is also linked to the fighter.
-// HYPOTHESIS: names of the two flags; the statuses 0x34, 0x36 and 0x38 are the ones that carry the link.
-bool ftLucas::activeArticle3(wnLucasHimohebi* weapon, soModuleAccesser* acc) {
-    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
-    s32 taskId;
-    s32 status;
-    s32 attach;
-    s32 linked;
-    status = acc->getStatusModule().getStatusKind();
-    attach = status == 0x7f;
-    linked = false;
-    if ((u32)(status - 0x34) <= 4 && ((1 << (status - 0x34)) & 0x15)) {
-        linked = true;
-    }
-    soResourceModule& resources = acc->getResourceModule();
-    taskId = founder.m_taskId;
-    float lr = acc->getPostureModule().getLr();
-    weapon->activate(taskId, resources.getResourceIdAccesser()->getEtcResId(), founder.getOwner()->getTeam(), lr, attach, linked);
-    if (linked) {
-        soLinkModule& link = acc->getLinkModule();
-        if (link.link(3, weapon->getTaskId())) {
-            link.setModelConstraintPosOrt(3, acc->getModelModule().getCorrectNodeId(0x12c), 0xb, 1, false);
-        }
-    }
-    return true;
-}
-
 // ---- fighter events ---------------------------------------------------------------------------------------------------
 // HYPOTHESIS: work variables (names from how the statuses use them): flag 0x1200003d, floats 0x11000015 and 0x11000016, int
 // 0x10000040 belong to the PK Starstorm bookkeeping; they are reset when the fighter starts and when it dies.
+
+void ftLucas::processUpdate() {
+    Fighter::processUpdate();
+    unk48CC4[1] = 0;
+    unk48CC4[0] = 0;
+}
+
+// HYPOTHESIS: a timed effect that spawns article 3 repeatedly: the work floats 0x11000015/0x11000016 are its interval and
+// timer, the work int 0x10000040 counts the spawns, and the flag 0x1200003d keeps it running until the data table (+0x90)
+// limit is reached.
+void ftLucas::processFixPosition() {
+    if (soSlow::getInstance()->isAdjust() == true) {
+        soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+        if (work.isFlag(0x1200003d)) {
+            soGenerateArticleManageModule& articles = m_moduleAccesser->getGenerateArticleManageModule();
+            float* table = *reinterpret_cast<float**>(reinterpret_cast<u8*>(m_commonData) + 0x90);
+            float interval = work.getFloat(0x11000015);
+            float timer = work.getFloat(0x11000016);
+            int count = work.getInt(0x10000040);
+            if ((float)count < table[5]) {
+                timer += 1.0f;
+                if (timer >= interval) {
+                    articles.generate(3, false, false);
+                    timer = 0.0f;
+                    interval -= table[4];
+                    if (interval < 1.0f) {
+                        interval = 1.0f;
+                    }
+                    count++;
+                }
+                work.setFloat(interval, 0x11000015);
+                work.setFloat(timer, 0x11000016);
+                work.setInt(count, 0x10000040);
+            } else {
+                work.offFlag(0x1200003d);
+                work.setFloat(0.0f, 0x11000015);
+                work.setFloat(0.0f, 0x11000016);
+                work.setInt(0, 0x10000040);
+            }
+        }
+    }
+    Fighter::processFixPosition();
+}
 
 void ftLucas::onStart(int param) {
     Fighter::onStart(param);
@@ -690,27 +542,55 @@ void ftLucas::notifyEventChangeStatus(int statusKind, int prevStatusKind, const 
     }
 }
 
-// The reflector (PK Flash counter?) keeps two flags for the frame: the hit was too weak for it (unk48CC4[0]) or it stopped it
-// (unk48CC4[1]). HYPOTHESIS: names of both flags.
-void ftLucas::notifyEventCollisionReflector(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
-    if ((s32)groupIndex == 2) {
-        if (power >= m_moduleAccesser->getCollisionReflectorModule().getAttackLimit(groupIndex)) {
-            unk48CC4[1] = 1;
-            return;
-        }
-        unk48CC4[0] = 1;
-    }
-    Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
-}
+// PSI Magnet: a hit that lands in the absorber is turned into healing (stored in the work module for the absorber check) and
+// the effect of the hit flows towards the fighter. HYPOTHESIS: the log position is the hit position; the table behind
+// the common data +0x88 holds the heal scale (+0x14) and its cap (+0x18).
+extern "C" Vec3f* fn_114_B6C0(Vec3f* p, const Vec3f* src);
 
-bool ftLucas::notifyEventCollisionReflectorCheck() {
-    if (unk48CC4[0] == 1) {
-        return true;
+void ftLucas::notifyEventCollisionAbsorber(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
+    if (groupIndex == 0) {
+        soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
+        soPostureModule& posture = m_moduleAccesser->getPostureModule();
+        float* table = *reinterpret_cast<float**>(reinterpret_cast<u8*>(m_commonData) + 0x88);
+        float amount = power * table[5];
+        if (amount > table[6]) {
+            amount = table[6];
+        }
+        work.addFloat(amount, 0x11000013);
+        Vec3f pos = posture.getPos();
+        // HYPOTHESIS: the original reuses the last float parameter for the side (the base call below receives it).
+        if (pos.m_x > collisionLog->m_pos.m_x) {
+            posY = -1.0f;
+        } else {
+            posY = 1.0f;
+        }
+        work.setFloat(posY, 0x11000014);
+        Vec3f node = moduleAccesser->getModelModule().getNodeGlobalOffsetFromTop(0x22);
+        if (posY != posture.getLr()) {
+            node.m_x *= -1.0f;
+        }
+        Vec3fAdd(&pos, &pos, &node);
+        Vec3f delta;
+        Vec3f rot;
+        Vec3f hitCopy;
+        Vec3f effectPos;
+        Vec3fSub(&delta, &pos, fn_114_B6C0(&hitCopy, &collisionLog->m_pos));
+        float angle = atan2f(delta.m_y, delta.m_x);
+        rot.m_x = 0.0f;
+        rot.m_y = 0.0f;
+        rot.m_z = angle;
+        float lengthSq = delta.m_z * delta.m_z + (delta.m_x * delta.m_x + delta.m_y * delta.m_y);
+        float length;
+        if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
+            length = 0.0f;
+        } else {
+            length = lengthSq * rsqrtf(lengthSq);
+        }
+        float scale = length / 10.0f;
+        soEffectModule& effect = moduleAccesser->getEffectModule();
+        effect.req((EfID)0x7a, fn_114_B6C0(&effectPos, &collisionLog->m_pos), &rot, scale, 0, -1);
     }
-    if (unk48CC4[1] == 1) {
-        m_moduleAccesser->getCollisionReflectorModule().setStatus(0, 0, 2);
-    }
-    return Fighter::notifyEventCollisionReflectorCheck();
+    Fighter::notifyEventCollisionAbsorber(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
 }
 
 // The absorbed hit heals: the amount and the side were stored by the absorber handler.
@@ -738,6 +618,29 @@ bool ftLucas::notifyEventCollisionAbsorberCheck() {
         }
     }
     return false;
+}
+
+// The reflector (PK Flash counter?) keeps two flags for the frame: the hit was too weak for it (unk48CC4[0]) or it stopped it
+// (unk48CC4[1]). HYPOTHESIS: names of both flags.
+void ftLucas::notifyEventCollisionReflector(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
+    if ((s32)groupIndex == 2) {
+        if (power >= m_moduleAccesser->getCollisionReflectorModule().getAttackLimit(groupIndex)) {
+            unk48CC4[1] = 1;
+            return;
+        }
+        unk48CC4[0] = 1;
+    }
+    Fighter::notifyEventCollisionReflector(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
+}
+
+bool ftLucas::notifyEventCollisionReflectorCheck() {
+    if (unk48CC4[0] == 1) {
+        return true;
+    }
+    if (unk48CC4[1] == 1) {
+        m_moduleAccesser->getCollisionReflectorModule().setStatus(0, 0, 2);
+    }
+    return Fighter::notifyEventCollisionReflectorCheck();
 }
 
 // The link events of the Rope Snake and its neighbours. HYPOTHESIS: the event layout (kind, handled flag, a vector or words at
@@ -820,164 +723,160 @@ void ftLucas::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* modu
     Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4);
 }
 
-// PSI Magnet: a hit that lands in the absorber is turned into healing (stored in the work module for the absorber check) and
-// the effect of the hit flows towards the fighter. HYPOTHESIS: the log position is the hit position; the table behind
-// the common data +0x88 holds the heal scale (+0x14) and its cap (+0x18).
-extern "C" Vec3f* fn_114_B6C0(Vec3f* p, const Vec3f* src);
+// ---- the activators of the articles ---------------------------------------------------------------------------------
 
-void ftLucas::notifyEventCollisionAbsorber(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
-    if (groupIndex == 0) {
-        soWorkManageModule& work = m_moduleAccesser->getWorkManageModule();
-        soPostureModule& posture = m_moduleAccesser->getPostureModule();
-        float* table = *reinterpret_cast<float**>(reinterpret_cast<u8*>(m_commonData) + 0x88);
-        float amount = power * table[5];
-        if (amount > table[6]) {
-            amount = table[6];
-        }
-        work.addFloat(amount, 0x11000013);
-        Vec3f pos = posture.getPos();
-        // HYPOTHESIS: the original reuses the last float parameter for the side (the base call below receives it).
-        if (pos.m_x > collisionLog->m_pos.m_x) {
-            posY = -1.0f;
-        } else {
-            posY = 1.0f;
-        }
-        work.setFloat(posY, 0x11000014);
-        Vec3f node = moduleAccesser->getModelModule().getNodeGlobalOffsetFromTop(0x22);
-        if (posY != posture.getLr()) {
-            node.m_x *= -1.0f;
-        }
-        Vec3fAdd(&pos, &pos, &node);
-        Vec3f delta;
-        Vec3f rot;
-        Vec3f hitCopy;
-        Vec3f effectPos;
-        Vec3fSub(&delta, &pos, fn_114_B6C0(&hitCopy, &collisionLog->m_pos));
-        float angle = atan2f(delta.m_y, delta.m_x);
-        rot.m_x = 0.0f;
-        rot.m_y = 0.0f;
-        rot.m_z = angle;
-        float lengthSq = delta.m_z * delta.m_z + (delta.m_x * delta.m_x + delta.m_y * delta.m_y);
-        float length;
-        if ((float)fabs(lengthSq) <= 1.17549435e-38f) {
-            length = 0.0f;
-        } else {
-            length = lengthSq * rsqrtf(lengthSq);
-        }
-        float scale = length / 10.0f;
-        soEffectModule& effect = moduleAccesser->getEffectModule();
-        effect.req((EfID)0x7a, fn_114_B6C0(&effectPos, &collisionLog->m_pos), &rot, scale, 0, -1);
+// PK Fire: leaves from the hand with the speed and the angle of the fighter data (one pair in the air, one on the ground).
+// HYPOTHESIS: the floats behind data+0x80 are, in order, air angle / air speed / ground angle / ground speed / hand offset.
+bool ftLucas::activeArticle(wnLucasPKFire* weapon, soModuleAccesser* acc) {
+    const float* params = *reinterpret_cast<float**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Lucas)) + 0x80);
+    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
+    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x39, false);
+    float lr = acc->getPostureModule().getLr();
+    float scale = acc->getPostureModule().getScale();
+    pos.m_x += lr * (params[4] * scale);
+    pos.m_y += params[5] * scale;
+    pos.m_z = 0.0f;
+    float angle;
+    float speed;
+    if (acc->getSituationModule().getKind() == 0) {
+        angle = params[2];
+        speed = params[3];
+    } else {
+        angle = params[0];
+        speed = params[1];
     }
-    Fighter::notifyEventCollisionAbsorber(attackModule, power, collisionLog, groupIndex, posX, posY, moduleAccesser);
+    float c = cos(angle);
+    Vec2f vel;
+    vel.m_x = lr * (speed * c);
+    float s = sin(angle);
+    vel.m_y = speed * s;
+    angle = 57.29578f * -angle;
+    s32 taskId = founder.m_taskId;
+    weapon->activate(taskId, founder.getOwner()->getTeam(), &pos, &vel, lr, angle);
+    return false;
+}
+
+// PK Thunder: the head leaves from the hand and is linked to the fighter.
+bool ftLucas::activeArticle1(wnLucasPKThunder* weapon, soModuleAccesser* acc) {
+    s32 taskId;
+    Fighter* founder = &dynamic_cast<Fighter&>(*acc->m_stageObject);
+    Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0x27, false);
+    float lr = acc->getPostureModule().getLr();
+    taskId = founder->m_taskId;
+    weapon->activate(taskId, founder->getOwner()->getTeam(), &pos, lr);
+    acc->getLinkModule().link(6, weapon->m_taskId);
+    return true;
+}
+
+// PK Starstorm: the stars rain from the top of the camera area; the first one decides the side, the following ones alternate.
+// HYPOTHESIS: the camera view and the parameter block below only name the fields this function reads.
+struct ftLucasCameraView {
+    u8 unk0[0x148];
+    float left;
+    float right;
+    float top;
+    float bottom;
+    float left2;
+    float right2;
+};
+
+struct ftLucasStarStormParam {
+    float unk0;
+    float spreadTop;
+    float spreadBottom;
+    float unkC;
+    float unk10;
+    float unk14;
+    s32 centerChance;
+};
+
+extern "C" float fn_114_C4CC(float x);
+
+bool ftLucas::activeArticle2(wnLucasPKStarStorm* weapon, soModuleAccesser* acc) {
+    s32 taskId;
+    soWorkManageModule& work = acc->getWorkManageModule();
+    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
+    const ftLucasStarStormParam* param = *reinterpret_cast<ftLucasStarStormParam**>(reinterpret_cast<u8*>(g_ftCommonDataAccesser.getData(Fighter_Lucas)) + 0x90);
+    if (work.getInt(0x10000040) == 0) {
+        if (randi(2) == 0) {
+            work.setFloat(1.0f, 0x11000017);
+        } else {
+            work.setFloat(-1.0f, 0x11000017);
+        }
+    }
+    ftLucasCameraView* camera = reinterpret_cast<ftLucasCameraView*>(CameraController::getInstance());
+    float side;
+    float center;
+    float spread;
+    if (randi(param->centerChance) == 0) {
+        ftLucasCameraView* camera2 = reinterpret_cast<ftLucasCameraView*>(CameraController::getInstance());
+        float last = work.getFloat(0x11000018);
+        side = 1.0f;
+        if (side == last) {
+            side = -1.0f;
+        }
+        work.setFloat(side, 0x11000018);
+        if (1.0f == side) {
+            spread = 0.5f * fn_114_C4CC(camera->right - camera2->right2);
+            center = camera->right + spread;
+            spread = 1.0f;
+        } else {
+            spread = 0.5f * fn_114_C4CC(camera->left - camera2->left2);
+            center = camera->left - spread;
+            spread = -1.0f;
+        }
+    } else {
+        side = work.getFloat(0x11000017);
+        spread = 0.5f * fn_114_C4CC(camera->right - camera->left);
+        center = spread + camera->left;
+        spread = side * (spread * randf());
+        float next = 1.0f;
+        if (next == side) {
+            next = -1.0f;
+        }
+        work.setFloat(next, 0x11000017);
+    }
+    float fromX = center + param->spreadTop * spread;
+    float toX = center + param->spreadBottom * spread;
+    float fromY = camera->top;
+    Vec2f from;
+    from.m_x = fromX;
+    from.m_y = fromY;
+    float toY = camera->bottom;
+    Vec2f to;
+    to.m_x = toX;
+    to.m_y = toY;
+    Vec2f dir = from - to;
+    float angle = atan2f(-dir.m_x, dir.m_y);
+    taskId = founder.m_taskId;
+    weapon->activate(taskId, founder.getOwner()->getTeam(), &Vec3f(from, 0.0f), angle);
+    soLogAttackInfo logAttackInfo(work.getInt(0x10000041), 0x3d);
+    weapon->setLogAttackInfo(&logAttackInfo);
+    return false;
+}
+
+// Rope Snake: started with the resource id of the fighter; in three of the grab-hold statuses it is also linked to the fighter.
+// HYPOTHESIS: names of the two flags; the statuses 0x34, 0x36 and 0x38 are the ones that carry the link.
+bool ftLucas::activeArticle3(wnLucasHimohebi* weapon, soModuleAccesser* acc) {
+    s32 taskId;
+    Fighter& founder = dynamic_cast<Fighter&>(*acc->m_stageObject);
+    s32 status = acc->getStatusModule().getStatusKind();
+    bool attach = status == 0x7f;
+    bool linked = status == 0x34 || status == 0x36 || status == 0x38;
+    soResourceModule& resources = acc->getResourceModule();
+    taskId = founder.getTaskId();
+    float lr = acc->getPostureModule().getLr();
+    weapon->activate(taskId, resources.getResourceIdAccesser()->getEtcResId(), founder.getOwner()->getTeam(), lr, attach, linked);
+    if (linked) {
+        soLinkModule& link = acc->getLinkModule();
+        if (link.link(3, weapon->getTaskId())) {
+            link.setModelConstraintPosOrt(3, acc->getModelModule().getCorrectNodeId(0x12c), 0xb, 1, false);
+        }
+    }
+    return true;
 }
 
 #include <so/work/so_work_manage_module_impl.h>
-// TODO: clean up, give variables real names
-namespace jj_AEAC {
-extern "C" void processUpdate__7FighterFv(void* self);
-
-extern "C" void fn_114_AEAC(void* self) {
-    processUpdate__7FighterFv(self);
-    unsigned char* p = (unsigned char*)self;
-    p += 0x50000;
-    p[-0x733B] = 0;
-    p[-0x733C] = 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_AEE8 {
-
-class Class_9054 {
-public:
-    virtual void isNull__10soNullableCFv();
-    virtual void __dt__24soResourceIdAccesserImplFv();
-    virtual void setResIdPacked__24soResourceIdAccesserImplFUl();
-    virtual void setAnmResId__24soResourceIdAccesserImplFUl();
-    virtual int setMdlResId__24soResourceIdAccesserImplFUl(unsigned int);
-    virtual void setTexResId__24soResourceIdAccesserImplFUl(int, unsigned int);
-    virtual void setMdlResIndex__24soResourceIdAccesserImplFUs();
-    virtual void setTexResIndex__24soResourceIdAccesserImplFUs();
-    virtual void getTexResId__24soResourceIdAccesserImplFv();
-    virtual void getTexResIndex__24soResourceIdAccesserImplFv();
-    virtual void getMdlResId__24soResourceIdAccesserImplFv();
-    virtual void getMdlResIndex__24soResourceIdAccesserImplFv();
-    virtual float getAnmResId__24soResourceIdAccesserImplFv(unsigned int);
-    virtual void getBinResId__24soResourceIdAccesserImplFv(float, unsigned int);
-    virtual void getArchiveId__24soResourceIdAccesserImplFv();
-    virtual void getEtcResId__24soResourceIdAccesserImplFv();
-    virtual void getMdlArchiveId__24soResourceIdAccesserImplFv();
-    virtual bool getTexArchiveId__24soResourceIdAccesserImplFv(unsigned int);
-    virtual void getAnmArchiveId__24soResourceIdAccesserImplFv();
-    virtual void getEtcArchiveId__24soResourceIdAccesserImplFv(unsigned int);
-};
-
-class LucasRecoveryArticleManager {
-    virtual void slot_08() = 0;
-    virtual void slot_0c() = 0;
-    virtual void slot_10() = 0;
-public:
-    virtual void generate(int article, bool persistent, bool variant) = 0;
-};
-
-extern "C" {
-extern void* ms_instance__6soSlow;
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-void* __ct__6soSlowFv(void*);
-unsigned int isAdjust__6soSlowFv(void*);
-void processFixPosition__7FighterFv(void*);
-extern const float lbl_114_rodata_4;
-extern const float lbl_114_rodata_8;
-}
-
-extern "C" void fn_114_AEE8(void* object) {
-    if (ms_instance__6soSlow == 0) {
-        void* singleton = __nw__FUlQ25Heaps8HeapType(0x4c, 2);
-        if (singleton != 0) {
-            singleton = __ct__6soSlowFv(singleton);
-        }
-        ms_instance__6soSlow = singleton;
-    }
-    if (isAdjust__6soSlowFv(ms_instance__6soSlow) == 1) {
-        unsigned char* storage = static_cast<unsigned char*>(object);
-        unsigned char* accesser = *reinterpret_cast<unsigned char**>(storage + 0x60);
-        unsigned char* modules = *reinterpret_cast<unsigned char**>(accesser + 0xd8);
-        soWorkManageModule* work = *reinterpret_cast<soWorkManageModule**>(modules + 0x64);
-        if (work->isFlag(0x1200003d)) {
-            accesser = *reinterpret_cast<unsigned char**>(storage + 0x60);
-            modules = *reinterpret_cast<unsigned char**>(accesser + 0xd8);
-            LucasRecoveryArticleManager* articles = *reinterpret_cast<LucasRecoveryArticleManager**>(modules + 0x84);
-            unsigned char* data = *reinterpret_cast<unsigned char**>(storage + 0x48cc0);
-            const float* parameters = *reinterpret_cast<const float**>(data + 0x90);
-            float interval = work->getFloat(0x11000015);
-            float elapsed = work->getFloat(0x11000016);
-            int count = work->getInt(0x10000040);
-            if (static_cast<float>(count) < parameters[5]) {
-                elapsed += lbl_114_rodata_4;
-                if (elapsed >= interval) {
-                    articles->generate(3, false, false);
-                    elapsed = lbl_114_rodata_8;
-                    interval -= parameters[4];
-                    if (interval < lbl_114_rodata_4) {
-                        interval = lbl_114_rodata_4;
-                    }
-                    ++count;
-                }
-                work->setFloat(interval, 0x11000015);
-                work->setFloat(elapsed, 0x11000016);
-                work->setInt(count, 0x10000040);
-            } else {
-                work->offFlag(0x1200003d);
-                work->setFloat(lbl_114_rodata_8, 0x11000015);
-                work->setFloat(lbl_114_rodata_8, 0x11000016);
-                work->setInt(0, 0x10000040);
-            }
-        }
-    }
-    processFixPosition__7FighterFv(object);
-}
-}
-
 void operator delete(void* object);
 // The weak controller builder destructor of the articles that read their owner's controller (PK Thunder).
 template <typename T>
