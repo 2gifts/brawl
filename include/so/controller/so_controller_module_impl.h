@@ -20,7 +20,11 @@ public:
     s8 m_unk0D;
     u8 m_unk0E;
     u8 m_unk0F;
+#ifdef SO_CONTROLLER_CLATTER_S8 // opt-in: the s8 clatter argument is stored without a conversion
+    s8 m_unk10;
+#else
     u8 m_unk10;
+#endif
     u8 _11[3];
 
     void reset();
