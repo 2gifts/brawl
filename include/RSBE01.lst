@@ -12508,6 +12508,7 @@ CC008000:WGPIPE
 8059DB58:mFormatBufferSize__Q22ms17TextWriterBase<c>
 8059DB60:__RTTI__8msTexObj
 8059DB68:__RTTI__9sndSystem
+8059DB78:__RTTI__14snd3DGenerator
 8059DB80:__RTTI__13sndInitThread
 8059DC38:__RTTI__25cmFighterTargetController
 8059DEA8:__RTTI__21cmAnimationController
