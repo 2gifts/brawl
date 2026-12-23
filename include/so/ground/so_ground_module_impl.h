@@ -164,7 +164,12 @@ public:
     virtual bool rayCheckTarget(StageObject* stageobject, bool);
     virtual bool rayCheck(Vec3f*, Vec3f*, bool);
     virtual bool rayCheck(Vec3f*, Vec3f*, Vec3f* out1, Vec3f* out2, bool);
+#ifdef SO_GROUND_ATTACH_WORD_MASK
+    // BYTES: soGroundTracerImpl::getStartLineWorkId passes its u8 argument on without converting it to bool.
+    virtual bool rayCheck(Vec3f*, Vec3f*, int* out0, Vec3f* out1, Vec3f* out2, u8);
+#else
     virtual bool rayCheck(Vec3f*, Vec3f*, int* out0, Vec3f* out1, Vec3f* out2, bool);
+#endif
     virtual float getDistanceFromUnderGrCol(float, Vec3f*, u8);
     virtual grCollision* getGrCollision();
     virtual bool isEnableGrCollision();

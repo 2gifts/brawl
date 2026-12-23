@@ -1,5 +1,246 @@
+#define SO_GROUND_ATTACH_WORD_MASK
+#include <gf/gf_task_scheduler.h>
+#include <gr/collision/gr_collision.h>
 #include <gr/collision/gr_collision_linework.h>
+#include <math.h>
+#include <mt/mt_coll2d.h>
+#include <so/ground/so_ground_module_impl.h>
 #include <so/ground/so_ground_tracer_impl.h>
+
+// HYPOTHESIS: a line id packs the collision's index and the line's index; 0xffff is "no line".
+struct LineId {
+    union {
+        u32 value;
+        struct {
+            u16 a;
+            u16 b;
+        };
+    };
+
+    LineId() { value = 0xffff; }
+    LineId(const u32& v) : value(v) {}
+    bool operator==(LineId other) const { return value == other.value; }
+};
+
+// HYPOTHESIS: the original inlines this test in fn_27_312B0 and in the member of the same name.
+static inline bool isSameNormalTraceLineCurrentAndNext(grCollisionLineWork& current, grCollisionLineWork& next) {
+    bool valid = current.m_collisionLine && current.m_collisionJoint && current.m_collision;
+    int enabled;
+    if (valid && current.m_collisionJoint->m_0x54_4 && current.m_collision->m_isEnabled) {
+        enabled = 1;
+    } else {
+        enabled = 0;
+    }
+    if (!enabled) {
+        return false;
+    }
+    valid = next.m_collisionLine && next.m_collisionJoint && next.m_collision;
+    if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
+        enabled = 1;
+    } else {
+        enabled = 0;
+    }
+    if (!enabled) {
+        return false;
+    }
+    Vec2f currentNormal = current.getNormalVec();
+    Vec2f nextNormal = next.getNormalVec();
+    currentNormal.normalize();
+    nextNormal.normalize();
+    return (currentNormal - nextNormal).lengthSq() <= 0.00001f;
+}
+
+// HYPOTHESIS: the original inlines this test in fn_27_312B0 and in the member of the same name.
+static inline bool isOpenTraceLineCurrentAndNext(grCollisionLineWork& current, grCollisionLineWork& next, Vec2f& pos) {
+    bool valid = current.m_collisionLine && current.m_collisionJoint && current.m_collision;
+    int enabled;
+    if (valid && current.m_collisionJoint->m_0x54_4 && current.m_collision->m_isEnabled) {
+        enabled = 1;
+    } else {
+        enabled = 0;
+    }
+    if (!enabled) {
+        return false;
+    }
+    valid = next.m_collisionLine && next.m_collisionJoint && next.m_collision;
+    if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
+        enabled = 1;
+    } else {
+        enabled = 0;
+    }
+    if (!enabled) {
+        return true;
+    }
+    Vec2f farPos = current.getFarSegmetPos(pos);
+    Vec2f direction = pos - farPos;
+    Vec2f normal = next.getNormalVec();
+    direction.normalize();
+    normal.normalize();
+    return direction.m_x * normal.m_x + direction.m_y * normal.m_y >= 0.0f;
+}
+
+// The offset that keeps a point at the given distance from the current line; at an inner corner both lines count.
+// HYPOTHESIS: the callers pass the traced point, which the function never reads.
+Vec2f soGroundTracerImpl::fn_27_312B0(const Vec2f* pos, float distance) {
+    if (distance <= 0.0f) {
+        return Vec2f(0.0f, 0.0f);
+    }
+
+    grCollisionLineWork current;
+    bool ok;
+    if (unk8 == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unk8);
+        if (!grCollision::getLineWork(&id.value, &current)) {
+            ok = false;
+        } else {
+            bool valid = current.m_collisionLine && current.m_collisionJoint && current.m_collision;
+            int enabled;
+            if (valid && current.m_collisionJoint->m_0x54_4 && current.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return Vec2f(0.0f, 0.0f);
+    }
+
+    bool hasNext = true;
+    grCollisionLineWork next;
+    if (unkC == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unkC);
+        if (!grCollision::getLineWork(&id.value, &next)) {
+            ok = false;
+        } else {
+            bool valid = next.m_collisionLine && next.m_collisionJoint && next.m_collision;
+            int enabled;
+            if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        hasNext = false;
+    }
+
+    Vec2f normal(0.0f, 0.0f);
+    Vec2f nextNormal(0.0f, 0.0f);
+    if (hasNext == true) {
+        normal = current.getNormalVec();
+        nextNormal = next.getNormalVec();
+    } else {
+        normal = current.getNormalVec();
+    }
+    normal.normalize();
+    nextNormal.normalize();
+
+    bool isSameNormal = false;
+    bool isOpen = false;
+    if (hasNext == true) {
+        isSameNormal = ::isSameNormalTraceLineCurrentAndNext(current, next);
+        isOpen = ::isOpenTraceLineCurrentAndNext(current, next, m_20);
+    }
+
+    Vec2f offset(0.0f, 0.0f);
+    if (hasNext == true && !isSameNormal) {
+        offset = normal + nextNormal;
+        offset.normalize();
+        if (!isOpen) {
+            Vec2f farPos = current.getFarSegmetPos(m_20);
+            Vec2f direction = farPos - m_20;
+            distance = distance / (float)sin(offset.angle(&direction));
+        }
+    } else {
+        offset = normal;
+        offset.normalize();
+    }
+    offset *= distance;
+    return offset;
+}
+
+// The point the trace aims at: the traced position moved off the line by the given distance.
+inline Vec2f calcCenter(soGroundTracerImpl* self, const Vec2f& position, Vec2f pos, float t) {
+    Vec2f off;
+    Vec2f::copy(off, self->fn_27_312B0(&pos, t));
+    Vec2f r;
+    Vec2f::copy(r, position + off);
+    return r;
+}
+
+// HYPOTHESIS: Vec2f::distance with the difference written by sub (mt_vector.h keeps that body for the Enemy unit);
+// this unit inlines it.
+static inline float distance(const Vec2f& from, const Vec2f& to) {
+    Vec2f disp;
+    disp.m_x = from.m_x - to.m_x;
+    disp.m_y = from.m_y - to.m_y;
+    return disp.length();
+}
+
+u32 soGroundTracerImpl::getStartLineWorkId(u32* outLineId, grCollisionLineWork* outWork, u32 touchMask, u8 arg3, soGroundModule* groundModule, u32 index, float distance) {
+    Vec2f center = groundModule->getCenterPos(index);
+    Vec3f start(center.m_x, center.m_y, 0.0f);
+    Vec3f hitPos, hitNormal;
+    u32 masks[4] = { 1, 4, 2, 8 };
+    Vec3f directions[4] = {
+        Vec3f(0.0f, distance, 0.0f),
+        Vec3f(distance, 0.0f, 0.0f),
+        Vec3f(-1.0f * distance, 0.0f, 0.0f),
+        Vec3f(0.0f, -1.0f * distance, 0.0f),
+    };
+    int touchLineId = 0xffff;
+    LineId lineId;
+    float nearest = 3.4028235e+38f;
+    int i;
+    int selected = -1;
+    for (i = 0; i < 4; i++) {
+        bool hit = false;
+        if (touchMask == 0 || touchMask == masks[i]) {
+            hit = groundModule->rayCheck(&start, &directions[i], &touchLineId, &hitPos, &hitNormal, arg3);
+        }
+        if (hit) {
+            float length = ::distance(Vec2f(start), Vec2f(hitPos));
+            if (nearest > length) {
+                nearest = length;
+                lineId.value = touchLineId;
+                selected = i;
+            }
+        }
+    }
+    if (selected < 0) {
+        return 0;
+    }
+
+    *outLineId = lineId.value;
+    touchMask = masks[selected];
+    bool ok;
+    if (lineId.value == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(lineId);
+        if (!grCollision::getLineWork(&id.value, outWork)) {
+            ok = false;
+        } else {
+            bool valid = outWork->m_collisionLine && outWork->m_collisionJoint && outWork->m_collision;
+            int enabled;
+            if (valid && outWork->m_collisionJoint->m_0x54_4 && outWork->m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    return !ok ? 0 : touchMask;
+}
 
 bool soGroundTracerImpl::canStart(u32 arg0, u8 arg1, soGroundModule* groundModule, u32 index, float arg4) {
     grCollisionLineWork work;
@@ -13,6 +254,417 @@ Vec2f soGroundTracerImpl::getGroundMovementSpeed() {
         return Vec2f(0.0f, 0.0f);
     }
     return m_groundMovementSpeed;
+}
+
+Vec2f soGroundTracerImpl::getTraceTargetVec(soGroundModule* groundModule, u32 index, float distance) {
+    if (!isTraced()) {
+        return Vec2f(0.0f, 0.0f);
+    }
+    Vec2f center = groundModule->getCenterPos(index);
+    Vec2f target = calcCenter(this, m_20, center, distance);
+    Vec2f disp = target - center;
+    return disp;
+}
+
+bool soGroundTracerImpl::canIntercept(u32 touchMask, u8 arg1, soGroundModule* groundModule, u32 index, float distance) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    bool active;
+    if (scheduler == NULL) {
+        active = false;
+    } else {
+        active = scheduler->getProcessType() >= 6;
+    }
+    if (!active) {
+        return false;
+    }
+
+    LineId lineId;
+    grCollisionLineWork target;
+    if (touchMask == 8) {
+        lineId.value = groundModule->getDownLineId(index);
+    } else if (touchMask == 4) {
+        lineId.value = groundModule->getRightLineId(index);
+    } else if (touchMask == 2) {
+        lineId.value = groundModule->getLeftLineId(index);
+    } else if (touchMask == 1) {
+        lineId.value = groundModule->getUpLineId(index);
+    } else if (!getStartLineWorkId(&lineId.value, &target, touchMask, arg1, groundModule, index, distance)) {
+        return false;
+    }
+
+    bool ok;
+    if (lineId.value == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(lineId);
+        if (!grCollision::getLineWork(&id.value, &target)) {
+            ok = false;
+        } else {
+            bool valid = target.m_collisionLine && target.m_collisionJoint && target.m_collision;
+            int enabled;
+            if (valid && target.m_collisionJoint->m_0x54_4 && target.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return false;
+    }
+    if (lineId == LineId(unk8)) {
+        return false;
+    }
+
+    grCollisionLineWork current;
+    if (unk8 == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unk8);
+        if (!grCollision::getLineWork(&id.value, &current)) {
+            ok = false;
+        } else {
+            bool valid = current.m_collisionLine && current.m_collisionJoint && current.m_collision;
+            int enabled;
+            if (valid && current.m_collisionJoint->m_0x54_4 && current.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return false;
+    }
+
+    Vec2f pos = current.getFarSegmetPos(m_20);
+    grCollisionLineWork next;
+    if (current.getNextLineWork(pos, &next) == true) {
+        bool isSet = false;
+        int hasLineJoint = false;
+        if (next.m_collisionLine && next.m_collisionJoint) {
+            hasLineJoint = true;
+        }
+        if (hasLineJoint && next.m_collision) {
+            isSet = true;
+        }
+        if (isSet == true) {
+            bool valid = next.m_collisionLine && next.m_collisionJoint && next.m_collision;
+            int enabled;
+            if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            if ((u32)enabled == 1) {
+                LineId nextId;
+                nextId.a = next.m_collision->m_index;
+                nextId.b = next.m_collision->getLineIndex(next.m_collisionLine);
+                if (lineId == nextId) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+float soGroundTracerImpl::getDistanceFromCurrentLine(soGroundModule* groundModule, u32 index, bool limit) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    bool active;
+    if (scheduler == NULL) {
+        active = false;
+    } else {
+        active = scheduler->getProcessType() >= 6;
+    }
+    if (!active) {
+        return 3.4028235e+38f;
+    }
+    if (!isTraced()) {
+        return 3.4028235e+38f;
+    }
+
+    grCollisionLineWork work;
+    bool ok;
+    if (unk8 == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unk8);
+        if (!grCollision::getLineWork(&id.value, &work)) {
+            ok = false;
+        } else {
+            bool valid = work.m_collisionLine && work.m_collisionJoint && work.m_collision;
+            int enabled;
+            if (valid && work.m_collisionJoint->m_0x54_4 && work.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return 3.4028235e+38f;
+    }
+
+    Vec2f center = groundModule->getCenterPos(index);
+    Vec2f foot = center;
+    clSegment2D segment;
+    work.m_collision->getSegment(&segment, work.m_collisionLine);
+    if (limit == true) {
+        segment.projection(center, foot, 0.0f, 1.0f);
+    } else {
+        segment.projection1(center, foot);
+    }
+    return ::distance(center, foot);
+}
+
+Vec2f soGroundTracerImpl::getVecFromCurrentLine(soGroundModule* groundModule, u32 index) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    bool active;
+    if (scheduler == NULL) {
+        active = false;
+    } else {
+        active = scheduler->getProcessType() >= 6;
+    }
+    if (!active) {
+        return Vec2f(0.0f, 0.0f);
+    }
+    if (!isTraced()) {
+        return Vec2f(0.0f, 0.0f);
+    }
+
+    grCollisionLineWork work;
+    bool ok;
+    if (unk8 == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unk8);
+        if (!grCollision::getLineWork(&id.value, &work)) {
+            ok = false;
+        } else {
+            bool valid = work.m_collisionLine && work.m_collisionJoint && work.m_collision;
+            int enabled;
+            if (valid && work.m_collisionJoint->m_0x54_4 && work.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return Vec2f(0.0f, 0.0f);
+    }
+
+    Vec2f center = groundModule->getCenterPos(index);
+    Vec2f foot = center;
+    clSegment2D segment;
+    work.m_collision->getSegment(&segment, work.m_collisionLine);
+    segment.projection(center, foot, 0.0f, 1.0f);
+    Vec2f disp = foot - center;
+    return disp;
+}
+
+bool soGroundTracerImpl::isSameNormalTraceLineCurrentAndNext(soGroundModule* groundModule, u32 index) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    bool active;
+    if (scheduler == NULL) {
+        active = false;
+    } else {
+        active = scheduler->getProcessType() >= 6;
+    }
+    if (!active) {
+        return false;
+    }
+    if (!isTraced()) {
+        return false;
+    }
+
+    grCollisionLineWork next;
+    bool ok;
+    if (unkC == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unkC);
+        if (!grCollision::getLineWork(&id.value, &next)) {
+            ok = false;
+        } else {
+            bool valid = next.m_collisionLine && next.m_collisionJoint && next.m_collision;
+            int enabled;
+            if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return false;
+    }
+
+    grCollisionLineWork current;
+    if (unk8 == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unk8);
+        if (!grCollision::getLineWork(&id.value, &current)) {
+            ok = false;
+        } else {
+            bool valid = current.m_collisionLine && current.m_collisionJoint && current.m_collision;
+            int enabled;
+            if (valid && current.m_collisionJoint->m_0x54_4 && current.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return false;
+    }
+
+    return ::isSameNormalTraceLineCurrentAndNext(current, next);
+}
+
+bool soGroundTracerImpl::isOpenTraceLineCurrentAndNext(soGroundModule* groundModule, u32 index) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    bool active;
+    if (scheduler == NULL) {
+        active = false;
+    } else {
+        active = scheduler->getProcessType() >= 6;
+    }
+    if (!active) {
+        return true;
+    }
+    if (!isTraced()) {
+        return true;
+    }
+
+    grCollisionLineWork next;
+    bool ok;
+    if (unkC == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unkC);
+        if (!grCollision::getLineWork(&id.value, &next)) {
+            ok = false;
+        } else {
+            bool valid = next.m_collisionLine && next.m_collisionJoint && next.m_collision;
+            int enabled;
+            if (valid && next.m_collisionJoint->m_0x54_4 && next.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return true;
+    }
+
+    grCollisionLineWork current;
+    if (unk8 == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unk8);
+        if (!grCollision::getLineWork(&id.value, &current)) {
+            ok = false;
+        } else {
+            bool valid = current.m_collisionLine && current.m_collisionJoint && current.m_collision;
+            int enabled;
+            if (valid && current.m_collisionJoint->m_0x54_4 && current.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return false;
+    }
+
+    return ::isOpenTraceLineCurrentAndNext(current, next, m_20);
+}
+
+bool soGroundTracerImpl::isTouchCurrentLine(soGroundModule* groundModule, u32 index) {
+    gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
+    bool active;
+    if (scheduler == NULL) {
+        active = false;
+    } else {
+        active = scheduler->getProcessType() >= 6;
+    }
+    if (!active) {
+        return false;
+    }
+    if (!isTraced()) {
+        return true;
+    }
+
+    grCollisionLineWork work;
+    bool ok;
+    if (unk8 == 0xffff) {
+        ok = false;
+    } else {
+        LineId id(unk8);
+        if (!grCollision::getLineWork(&id.value, &work)) {
+            ok = false;
+        } else {
+            bool valid = work.m_collisionLine && work.m_collisionJoint && work.m_collision;
+            int enabled;
+            if (valid && work.m_collisionJoint->m_0x54_4 && work.m_collision->m_isEnabled) {
+                enabled = 1;
+            } else {
+                enabled = 0;
+            }
+            ok = enabled != 0;
+        }
+    }
+    if (!ok) {
+        return false;
+    }
+
+    LineId lineIds[8];
+    if (groundModule->isTouch(8, index) == true) {
+        lineIds[0].value = groundModule->getDownLineId(index);
+    }
+    if (groundModule->isTouch(4, index) == true) {
+        lineIds[1].value = groundModule->getRightLineId(index);
+    }
+    if (groundModule->isTouch(2, index) == true) {
+        lineIds[2].value = groundModule->getLeftLineId(index);
+    }
+    if (groundModule->isTouch(1, index) == true) {
+        lineIds[3].value = groundModule->getUpLineId(index);
+    }
+    if (groundModule->isTouch(0x40, index) == true) {
+        lineIds[4].value = groundModule->getDownLeftLineId(index);
+    }
+    if (groundModule->isTouch(0x80, index) == true) {
+        lineIds[5].value = groundModule->getDownRightLineId(index);
+    }
+    if (groundModule->isTouch(0x10, index) == true) {
+        lineIds[6].value = groundModule->getUpLeftLineId(index);
+    }
+    if (groundModule->isTouch(0x20, index) == true) {
+        lineIds[7].value = groundModule->getUpRightLineId(index);
+    }
+    for (int i = 0; i < 8; i++) {
+        if (lineIds[i].value != 0xffff) {
+            if (lineIds[i] == LineId(unk8)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 #include <gr/collision/gr_collision.h>
@@ -243,7 +895,6 @@ s32 getStartLineWorkId__18soGroundTracerImplFPUlP19grCollisionLineWorkUlUcP14soG
 u32 getNextLineWork__19grCollisionLineWorkCFRC5Vec2fP19grCollisionLineWork(Entry*, Vec2f*, Entry*);
 u16 getLineIndex__11grCollisionFP15grCollisionLine(grCollision*, grCollisionLine*);
 void calcLineVector__11grCollisionFRCUlRC5Vec2fP5Vec2f(LineId*, const Vec2f*, Vec2f*);
-Vec2f fn_27_312B0(TraceState*, const Vec2f*, float);
 }
 
 #pragma inline all
@@ -273,7 +924,7 @@ inline bool traceWithin(const Vec2f& v, float size, const float* c) {
 }
 inline Vec2f traceCenter(TraceState* self, Vec2f pos, float t) {
     Vec2f off;
-    Vec2f::copy(off,fn_27_312B0(self,&pos,t));
+    Vec2f::copy(off,((soGroundTracerImpl*)self)->fn_27_312B0(&pos,t));
     Vec2f r;
     Vec2f::copy(r,self->target+off);
     return r;
@@ -387,7 +1038,6 @@ namespace jj_325B8 {
 #pragma fp_contract off
 #pragma inline all
 extern "C" {
-Vec2f fn_27_312B0(void*, const Vec2f*, float);
 extern const float lbl_27_rodata_450[];
 }
 #define V10(p) virtual void v##p##0(); virtual void v##p##1(); virtual void v##p##2(); virtual void v##p##3(); virtual void v##p##4(); virtual void v##p##5(); virtual void v##p##6(); virtual void v##p##7(); virtual void v##p##8(); virtual void v##p##9();
@@ -413,15 +1063,15 @@ virtual void __dt__18soGroundTracerImplFv();
 virtual int fn_27_31C88();
 virtual void canStart__18soGroundTracerImplFUlUcP14soGroundModuleUlf();
 virtual void fn_27_31E40();
-virtual void fn_27_32460();
+virtual void getTraceTargetVec();
 virtual Vec2f fn_27_325B8();
 virtual void fn_27_327D8();
-virtual void fn_27_32E84();
+virtual void canIntercept();
 virtual void fn_27_332E8();
 virtual void fn_27_33E20();
 virtual void fn_27_33EA8();
 virtual void getGroundMovementSpeed__18soGroundTracerImplFv();
-virtual float fn_27_340BC(Ground*,int,int);
+virtual float getDistanceFromCurrentLine(Ground*,int,int);
 u32 unk4;
 Id id;
 u8 padC[8];
@@ -432,7 +1082,7 @@ u8 pad1C[9],flag;
 using namespace matching;
 inline Vec2f calcCenter(soNullable* self, Vec2f pos, float t) {
 Vec2f off;
-Vec2f::copy(off,fn_27_312B0(self,&pos,t));
+Vec2f::copy(off,((soGroundTracerImpl*)self)->fn_27_312B0(&pos,t));
 Vec2f r;
 Vec2f::copy(r,self->position+off);
 return r;
@@ -464,7 +1114,6 @@ namespace jj_327D8 {
 #pragma fp_contract off
 #pragma inline all
 extern "C" {
-Vec2f fn_27_312B0(void*, const Vec2f*, float);
 u32 getLineWork__11grCollisionFPUlP19grCollisionLineWork(void*,void*);
 u32 getNearSegmetIndex__19grCollisionLineWorkCFRC5Vec2f(void*,void*);
 void getSegment__11grCollisionFP11clSegment2DP15grCollisionLine(void*,void*,void*);
@@ -495,15 +1144,15 @@ virtual void __dt__18soGroundTracerImplFv();
 virtual int fn_27_31C88();
 virtual void canStart__18soGroundTracerImplFUlUcP14soGroundModuleUlf();
 virtual void fn_27_31E40();
-virtual void fn_27_32460();
+virtual void getTraceTargetVec();
 virtual void fn_27_325B8();
 virtual void fn_27_327D8();
-virtual void fn_27_32E84();
+virtual void canIntercept();
 virtual void fn_27_332E8();
 virtual void fn_27_33E20();
 virtual void fn_27_33EA8();
 virtual void getGroundMovementSpeed__18soGroundTracerImplFv();
-virtual float fn_27_340BC(Ground*,int,int);
+virtual float getDistanceFromCurrentLine(Ground*,int,int);
 u32 unk4;
 Id id;
 u8 padC[8];
@@ -547,7 +1196,7 @@ return len(v,k)<=size;
 }
 inline Vec2f calcCenter(soNullable* self, Vec2f pos, float t) {
 Vec2f off;
-Vec2f::copy(off,fn_27_312B0(self,&pos,t));
+Vec2f::copy(off,((soGroundTracerImpl*)self)->fn_27_312B0(&pos,t));
 Vec2f r;
 Vec2f::copy(r,self->position+off);
 return r;
@@ -582,7 +1231,7 @@ else mode=(s32)((*(u32*)scheduler<<8)&0xff800000)>>24>=6;
 if(!mode) return 0;
 if(!self->fn_27_31C88())return 0;
 if(checkNear(self,src,ground,index,t,k)==true)return 1;
-float angle=self->fn_27_340BC(ground,index,0);
+float angle=self->getDistanceFromCurrentLine(ground,index,0);
 float l=getSize(ground,k);
 if((float)(double)nw4r::math::FAbs(t-angle)>=l)return 0;
 int valid=0;
@@ -669,7 +1318,6 @@ struct CollisionContext {
 extern "C" int getStartLineWorkId__18soGroundTracerImplFPUlP19grCollisionLineWorkUlUcP14soGroundModuleUlf(TraceState*, u32*, CollisionContext*, u32, u32, soGroundModule*, u32, float);
 extern "C" int getLineWork__11grCollisionFPUlP19grCollisionLineWork(u32*, CollisionContext*);
 extern "C" int getFarSegmetIndex__19grCollisionLineWorkCFRC5Vec2f(CollisionContext*, Vec2f*);
-extern "C" Vec2f fn_27_312B0(TraceState*, const Vec2f*, float);
 extern "C" Vec2f getFarSegmetPos__19grCollisionLineWorkCFRC5Vec2f(CollisionContext*, Vec2f*);
 extern "C" u32 getNextLineWork__19grCollisionLineWorkCFRC5Vec2fP19grCollisionLineWork(CollisionContext*, Vec2f*, CollisionContext*);
 extern "C" u16 getLineIndex__11grCollisionFP15grCollisionLine(grCollision*, grCollisionLine*);
@@ -714,7 +1362,7 @@ static inline float length(const Vec2f& v) {
 }
 static inline Vec2f calcCenter(TraceState* self, Vec2f pos, float value) {
     Vec2f off;
-    Vec2f::copy(off, fn_27_312B0(self, &pos, value));
+    Vec2f::copy(off, ((soGroundTracerImpl*)self)->fn_27_312B0( &pos, value));
     Vec2f result;
     Vec2f::copy(result, self->position + off);
     return result;
@@ -879,10 +1527,10 @@ public:
     virtual int fn_27_31C88();
     virtual void canStart__18soGroundTracerImplFUlUcP14soGroundModuleUlf();
     virtual void fn_27_31E40();
-    virtual void fn_27_32460();
+    virtual void getTraceTargetVec();
     virtual void fn_27_325B8();
     virtual void fn_27_327D8();
-    virtual void fn_27_32E84();
+    virtual void canIntercept();
     virtual void fn_27_332E8();
     virtual void fn_27_33E20();
 
