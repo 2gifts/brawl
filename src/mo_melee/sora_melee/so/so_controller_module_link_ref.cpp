@@ -1,3 +1,4 @@
+#define SO_CONTROLLER_CLATTER_S8
 #include <so/controller/so_controller_impl.h>
 #include <so/controller/so_controller_module_link_ref.h>
 #include <so/link/so_link_connection_server.h>
