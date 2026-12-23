@@ -1,3 +1,6 @@
+// MATCH-ONLY: the distance test uses the three-register vector subtraction.
+#define MT_VEC3F_SUB_COMPACT
+#define MT_VEC3F_SUB_COMPACT_ASCENDING
 #include <ai/ai_act.h>
 #include <ai/ai_cl_block.h>
 #include <ai/ai_input.h>
@@ -16,11 +19,18 @@ extern "C" {
 extern const Vec3f __ptmf_null;
 }
 
-// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet (the missing functions own most of it);
-// the constants are read from the original's data labels (lbl_27_rodata_3000 up to the unit's end), which the
-// original addresses through one base register.
-extern "C" const f32 lbl_27_rodata_3000[110];
-extern "C" const f32 lbl_27_rodata_30C4[61];
+extern "C" u32 lbl_27_bss_5528[2];
+extern "C" u32 lbl_27_bss_5530[2];
+
+extern "C" void fn_27_20C56C() {
+    lbl_27_bss_5528[0] = 0xFF;
+    lbl_27_bss_5528[1] = 0;
+    lbl_27_bss_5530[0] = 0xFF;
+    lbl_27_bss_5530[1] = 1;
+}
+
+// MATCH-ONLY: the module calls this initializer through the original .ctors entry.
+__declspec(section ".ctors") extern void (*const fn_27_20C56C_ctor)() = fn_27_20C56C;
 
 aiAct::aiAct(aiInput* input, aiStat* stat) {
     for (int i = 0; i < 24; i++) {
@@ -106,12 +116,22 @@ void aiAct::set_goal_inf(AiClBlock* goal, AiClBlock* via, float x, float y) {
 }
 
 // Whether the segment from -> to crosses a collision of the kinds 0x1C. HYPOTHESIS: 0x1C = walls and ceilings.
-static inline bool aiChkCrossWall(const Vec2f& from, const Vec2f& to) {
-    return g_aiMgr->chk_cl_cross(const_cast<Vec2f*>(&from), const_cast<Vec2f*>(&to), 0x1C, NULL, NULL);
+static inline bool aiChkCrossWall(float x1, float y1, float x2, float y2) {
+    Vec2f to(x2, y2);
+    Vec2f from(x1, y1);
+    return g_aiMgr->chk_cl_cross(&from, &to, 0x1C, NULL, NULL);
 }
 
 void aiAct::get_return_goal(float* x, float* y, int unk) {
-    const f32* c = lbl_27_rodata_3000; // MATCH-ONLY: the unit's constants, see the declaration above
+    // MATCH-ONLY: MWCC pools literals in first-use order. Reserve the original offsets for constants
+    // from missing or out-of-order AI routines, including the signed and unsigned conversion biases.
+    (void)(0.5f, 1.1754944e-38f, 0.0001f, 0.2f, 0.4f, 0.01f, 4503601774854144.0, 0.7f);
+    (void)(0.8f, 0.9f, 40.0f, 20.0f, -40.0f, -20.0f, 0.75f, 8.0f);
+    (void)(5.0f, 30.0f, 10.0f, 1.2f, 0.6f, 70.0f, 80.0f, 90.0f);
+    (void)(0.02f, 50.0f, 150.0f, 0.005f, 0.1f, 0.006f, 100.0f, 120.0f);
+    (void)(15.0f, 24.0f, -0.1f, -24.0f, 60.0f, 110.0f, 0.3f, 0.05f);
+    (void)(0.15f, 4503599627370496.0);
+
     AiClBlock* floor = m_stat->m_floor;
     Vec3f pos = m_stat->m_pos;
     Vec2f edgeL = floor->m_edgeL;
@@ -120,42 +140,42 @@ void aiAct::get_return_goal(float* x, float* y, int unk) {
         float nearX;
         float nearY;
         float lr;
-        if (pos.m_x > c[3] * (edgeL.m_x + edgeR.m_x)) {
+        if (pos.m_x > 0.5f * (edgeL.m_x + edgeR.m_x)) {
             nearX = edgeR.m_x;
             nearY = edgeR.m_y;
-            lr = c[2];
+            lr = 1.0f;
         } else {
             nearX = edgeL.m_x;
             nearY = edgeL.m_y;
-            lr = c[1];
+            lr = -1.0f;
         }
-        if (pos.m_y < nearY && lr * (pos.m_x - (nearX + c[16] * lr)) < c[0] &&
-            (pos.m_y < nearY - c[16] || lr * (pos.m_x - nearX) < c[0]))
+        if (pos.m_y < nearY && lr * (pos.m_x - (nearX + 20.0f * lr)) < 0.0f &&
+            (pos.m_y < nearY - 20.0f || lr * (pos.m_x - nearX) < 0.0f))
         {
             float distL = __fabsf(pos.m_x - edgeL.m_x);
             float distR = __fabsf(pos.m_x - edgeR.m_x);
             if (distL < distR) {
-                *x = edgeL.m_x - c[16];
-                *y = edgeL.m_y - c[2];
+                *x = edgeL.m_x - 20.0f;
+                *y = edgeL.m_y - 1.0f;
             } else {
-                *x = c[16] + edgeR.m_x;
-                *y = edgeR.m_y - c[2];
+                *x = 20.0f + edgeR.m_x;
+                *y = edgeR.m_y - 1.0f;
             }
-            if (__fabsf(edgeL.m_x - edgeR.m_x) <= c[30]) {
-                if (aiChkCrossWall(Vec2f(pos.m_x, pos.m_y), Vec2f(*x, pos.m_y)) ||
-                    aiChkCrossWall(Vec2f(*x, pos.m_y), Vec2f(*x, *y)))
+            if (__fabsf(edgeL.m_x - edgeR.m_x) <= 50.0f) {
+                if (aiChkCrossWall(pos.m_x, pos.m_y, *x, pos.m_y) ||
+                    aiChkCrossWall(*x, pos.m_y, *x, *y))
                 {
                     float goalX;
                     float goalY;
                     if (distL < distR) {
-                        goalX = c[23] + edgeR.m_x;
-                        goalY = edgeR.m_y - c[2];
+                        goalX = 10.0f + edgeR.m_x;
+                        goalY = edgeR.m_y - 1.0f;
                     } else {
-                        goalX = edgeL.m_x - c[23];
-                        goalY = edgeL.m_y - c[2];
+                        goalX = edgeL.m_x - 10.0f;
+                        goalY = edgeL.m_y - 1.0f;
                     }
-                    if (!aiChkCrossWall(Vec2f(pos.m_x, pos.m_y), Vec2f(goalX, pos.m_y)) &&
-                        !aiChkCrossWall(Vec2f(goalX, pos.m_y), Vec2f(goalX, goalY)))
+                    if (!aiChkCrossWall(pos.m_x, pos.m_y, goalX, pos.m_y) &&
+                        !aiChkCrossWall(goalX, pos.m_y, goalX, goalY))
                     {
                         *x = goalX;
                         *y = goalY;
@@ -164,53 +184,54 @@ void aiAct::get_return_goal(float* x, float* y, int unk) {
             }
             return;
         }
-        if ((pos.m_x < edgeL.m_x && pos.m_y < c[37] + edgeL.m_y) ||
-            (pos.m_x > edgeR.m_x && pos.m_y < c[37] + edgeR.m_y))
+        if ((pos.m_x < edgeL.m_x && pos.m_y < 15.0f + edgeL.m_y) ||
+            (pos.m_x > edgeR.m_x && pos.m_y < 15.0f + edgeR.m_y))
         {
-            if (__fabsf(pos.m_x - edgeL.m_x) < __fabsf(pos.m_x - edgeR.m_x)) {
-                *x = c[2] + edgeL.m_x;
+            float distL = __fabsf(pos.m_x - edgeL.m_x);
+            float distR = __fabsf(pos.m_x - edgeR.m_x);
+            if (distL < distR) {
+                *x = 1.0f + edgeL.m_x;
                 *y = edgeL.m_y;
             } else {
-                *x = edgeR.m_x - c[2];
+                *x = edgeR.m_x - 1.0f;
                 *y = edgeR.m_y;
             }
             return;
         }
     }
-    float rate = c[43] + c[7] * m_unk110;
-    float rest = c[2] - rate;
+    float rate = 0.3f + 0.4f * m_unk110;
+    float rest = 1.0f - rate;
     *x = edgeL.m_x * rate + edgeR.m_x * rest;
     *y = edgeL.m_y * rate + edgeR.m_y * rest;
 }
 
 void aiAct::get_safe_fall(float* x, float* y) {
-    const f32* c = lbl_27_rodata_3000; // MATCH-ONLY: the unit's constants, see the declaration above
     if (m_stat->m_unkC0 == 1 && (m_stat->m_floor->m_flags & 0x10000)) {
-        if (m_stat->m_speed.m_x > c[0]) {
-            *x = c[22] + m_stat->m_floor->m_edgeR.m_x;
-            *y = c[37] + m_stat->m_floor->m_edgeR.m_y;
+        if (m_stat->m_speed.m_x > 0.0f) {
+            *x = 30.0f + m_stat->m_floor->m_edgeR.m_x;
+            *y = 15.0f + m_stat->m_floor->m_edgeR.m_y;
         } else {
-            *x = m_stat->m_floor->m_edgeL.m_x - c[22];
-            *y = c[37] + m_stat->m_floor->m_edgeL.m_y;
+            *x = m_stat->m_floor->m_edgeL.m_x - 30.0f;
+            *y = 15.0f + m_stat->m_floor->m_edgeL.m_y;
         }
         return;
     }
     AiClBlock* floor = g_aiMgr->get_safe_floor(m_input, m_stat);
     aiStat* target = aiMgr::get_aiStat(&m_input->m_target);
-    float rate = c[6] + c[45] * randf();
+    float rate = 0.2f + 0.15f * randf();
     if (floor == NULL) {
         floor = m_stat->m_floor;
     }
-    float center = c[3] * (floor->m_edgeL.m_x + floor->m_edgeR.m_x);
-    float targetX = target->m_pos.m_x + c[37] * target->m_speed.m_x;
-    if (targetX > c[22] + center) {
-        *x = c[1];
-    } else if (targetX < center - c[22]) {
-        *x = c[2];
+    float center = 0.5f * (floor->m_edgeL.m_x + floor->m_edgeR.m_x);
+    float targetX = target->m_pos.m_x + 15.0f * target->m_speed.m_x;
+    if (targetX > 30.0f + center) {
+        *x = -1.0f;
+    } else if (targetX < center - 30.0f) {
+        *x = 1.0f;
     } else {
-        *x = randf() - c[3];
+        *x = randf() - 0.5f;
     }
-    if (*x < c[0]) {
+    if (*x < 0.0f) {
         *x = floor->m_edgeR.m_x - floor->m_edgeL.m_x;
         *y = floor->m_edgeR.m_y - floor->m_edgeL.m_y;
         *x *= rate;
@@ -290,7 +311,7 @@ u32 aiAct::chkUseReflector(aiWeapon* weapon) {
 
 void aiAct::setReflectDone() {
     m_reflectDone = 180;
-    m_reflectRate *= lbl_27_rodata_30C4[0]; // MATCH-ONLY: 0.85f from the unit's constants
+    m_reflectRate *= 0.85f;
 }
 
 void aiAct::addDefendAirRate(float amount) {
@@ -353,7 +374,16 @@ tag_AI_SCRIPT_CMD* tag_AI_SCRIPT_CMD::if_skip() {
 }
 
 void aiAct::act_r_dfjump(Vec2f* stick, ipPadButton* button) {
-    const f32* c = lbl_27_rodata_3000; // MATCH-ONLY: the unit's constants, see the declaration above
+    // MATCH-ONLY: the missing action handlers precede this one in the original literal pool.
+    (void)(-0.9f, -0.95f, 4.0f, 0.0625f);
+    (void)(-0.5f, -0.8f, -0.2f, 0.008333334f, 0.008f, -0.4f, -0.3f, -0.7f);
+    (void)(1.8f, 1.4f, 0.01, -0.6f, -10.0f, -12.0f, -30.0f, 2.0f);
+    (void)(-2.0f, -0.99f, 180.0f, 0.0033333334f, -0.03125f, 1.5f, 35.0f, -0.0625f);
+    (void)(0.25f, 9999.9f, 0.0095f, 0.35f, 0.38f, 14.0f, 25.0f, -50.0f);
+    (void)(-300.0f, -60.0f, 0.21428572f, 0.22857143f, 0.0098f, 0.32f, 0.0066000004f, 16.0f);
+    (void)(6.0f, 0.65f, -5.0f, 0.033333335f, 10.889999f, 12.0f, 0.125f, 3.1415927f);
+    (void)(-135.0f, 0.33333334f, 0.6666667f, 0.59999996f, 0.56666666f, 0.4333333f);
+
     if (!(m_stat->m_flags & 1)) {
         set_id(0);
         return;
@@ -374,23 +404,23 @@ void aiAct::act_r_dfjump(Vec2f* stick, ipPadButton* button) {
             m_step++;
             break;
     }
-    stick->m_x = c[53] * (m_goalPos.m_x - m_stat->m_pos.m_x);
+    stick->m_x = 0.0625f * (m_goalPos.m_x - m_stat->m_pos.m_x);
     switch (m_step) {
         case 2:
             if (m_stat->chk_transition(0x20000)) {
-                stick->m_y = c[2];
+                stick->m_y = 1.0f;
                 m_stepFrame = 0;
                 m_step++;
             }
             break;
         case 3:
-            stick->m_y = c[2];
+            stick->m_y = 1.0f;
             if (m_stepFrame > 4) {
                 m_step++;
             }
             break;
         default:
-            if (m_stat->m_speed.m_y < c[0]) {
+            if (m_stat->m_speed.m_y < 0.0f) {
                 m_nextId = 0x2050;
                 set_id(0);
             }
@@ -415,8 +445,9 @@ void aiAct::act_a_meteo_aft(Vec2f* stick, ipPadButton* button) {
         set_id(0);
         return;
     }
-    int i;
     float nearestDist = 9999.9f;
+    float epsilon = 1.17549435e-38f;
+    int i;
     int nearest;
     for (i = 0; i < 7; i++) {
         aiChrIdx idx;
@@ -432,7 +463,7 @@ void aiAct::act_a_meteo_aft(Vec2f* stick, ipPadButton* button) {
         }
         Vec3f diff = stat->m_pos - m_stat->m_pos;
         float lengthSq = diff.m_z * diff.m_z + (diff.m_x * diff.m_x + diff.m_y * diff.m_y);
-        float dist = aiLengthOf(lengthSq);
+        float dist = (float)fabs(lengthSq) <= epsilon ? 0.0f : lengthSq * rsqrtf(lengthSq);
         if (nearestDist > dist) {
             nearestDist = dist;
             nearest = i;
@@ -448,19 +479,18 @@ void aiAct::act_a_meteo_aft(Vec2f* stick, ipPadButton* button) {
 }
 
 void aiAct::act_a_brk_wall(Vec2f* stick, ipPadButton* button) {
-    const f32* c = lbl_27_rodata_3000; // MATCH-ONLY: the unit's constants, see the declaration above
     switch (m_step) {
         case 0: {
             float lr = m_stat->get_lr_tgt(&m_input->m_target);
             AiClBlock* floor = m_stat->m_floor;
-            if (lr > c[0]) {
-                if (!(floor->m_flags & 0x100) && !(floor->m_wallTopL < c[2] + floor->m_edgeL.m_y) &&
-                    ((floor->m_flags & 0x200) || floor->m_wallTopR < c[2] + floor->m_edgeR.m_y)) {
+            if (lr > 0.0f) {
+                if (!(floor->m_flags & 0x100) && !(floor->m_wallTopL < 1.0f + floor->m_edgeL.m_y) &&
+                    ((floor->m_flags & 0x200) || floor->m_wallTopR < 1.0f + floor->m_edgeR.m_y)) {
                     lr = -lr;
                 }
             } else {
-                if (!(floor->m_flags & 0x200) && !(floor->m_wallTopR < c[2] + floor->m_edgeR.m_y) &&
-                    ((floor->m_flags & 0x100) || floor->m_wallTopL < c[2] + floor->m_edgeL.m_y)) {
+                if (!(floor->m_flags & 0x200) && !(floor->m_wallTopR < 1.0f + floor->m_edgeR.m_y) &&
+                    ((floor->m_flags & 0x100) || floor->m_wallTopL < 1.0f + floor->m_edgeL.m_y)) {
                     lr = -lr;
                 }
             }
@@ -470,8 +500,8 @@ void aiAct::act_a_brk_wall(Vec2f* stick, ipPadButton* button) {
         }
         case 1:
             stick->m_x = m_lr;
-            if (m_stat->m_lr * m_lr > c[0] && m_stat->get_range_floor(m_stat->m_lr, &m_stat->m_pos) < c[21]) {
-                if (randf() < c[43]) {
+            if (m_stat->m_lr * m_lr > 0.0f && m_stat->get_range_floor(m_stat->m_lr, &m_stat->m_pos) < 5.0f) {
+                if (randf() < 0.3f) {
                     m_step++;
                 }
             } else if (m_stat->m_status == 0x65) {
@@ -483,9 +513,9 @@ void aiAct::act_a_brk_wall(Vec2f* stick, ipPadButton* button) {
                 button->m_mask |= soController::getButtonMask(soController::Pad_Button_Attack);
             } else if (m_stat->chk_stat_gr_free()) {
                 float r = randf();
-                if (r < c[7]) {
+                if (r < 0.4f) {
                     m_nextId = get_c_req_id(0x6014, 0, 0, 0);
-                } else if (r < c[12]) {
+                } else if (r < 0.7f) {
                     m_nextId = get_c_req_id(0x6011, 0, 0, 0);
                 } else {
                     m_nextId = get_c_req_id(0x6015, 0, 0, 0);
@@ -527,8 +557,9 @@ void aiAct::act_r_jump_aft_shot(Vec2f* stick, ipPadButton* button) {
             height = 35.0f;
             break;
     }
+    float dy;
     if (m_stat->m_pos.m_y < edge.m_y + height ||
-        __fabsf(m_stat->m_pos.m_y - edge.m_y) < 0.9f * __fabsf(m_stat->m_pos.m_x - edge.m_x)) {
+        (dy = __fabsf(m_stat->m_pos.m_y - edge.m_y), 0.9f * __fabsf(m_stat->m_pos.m_x - edge.m_x) > dy)) {
         return;
     }
     s8 rank = m_input->m_par.m_rank;
@@ -637,7 +668,7 @@ void aiAct::act_c_g_blow_f_sheik(Vec2f* stick, ipPadButton* button) {
                     // BYTES: s and c declared before angle (declared at their assignments, the angle and the sine
                     // swap f30/f31).
                     float s, c;
-                    float angle = 0.125f * (3.14159f * m_stepFrame);
+                    float angle = 0.125f * (3.1415927f * m_stepFrame);
                     s = sin(angle);
                     stick->m_x = m_stat->m_lr * s + 0.8f * (randf() - 0.5f);
                     c = cos(angle);
@@ -668,18 +699,18 @@ void aiAct::act_m_stroll(Vec2f* stick, ipPadButton* button) {
             }
             float ratio = (m_stat->m_pos.m_x - floor->m_edgeL.m_x) / width;
             float goal;
-            if (ratio < 0.333333f) {
+            if (ratio < (1.0f / 3.0f)) {
                 m_lr = 1.0f;
                 goal = 0.4f + 0.5f * randf();
-            } else if (ratio > 0.666667f) {
+            } else if (ratio > (2.0f / 3.0f)) {
                 m_lr = -1.0f;
-                goal = 0.6f - 0.5f * randf();
+                goal = 0.59999996f - 0.5f * randf();
             } else {
                 m_lr = randf() < 0.5f ? -1.0f : 1.0f;
                 if (m_lr > 0.0f) {
-                    goal = 0.566667f + 0.333333f * randf();
+                    goal = 0.56666666f + (1.0f / 3.0f) * randf();
                 } else {
-                    goal = 0.433333f - 0.333333f * randf();
+                    goal = 0.4333333f - (1.0f / 3.0f) * randf();
                 }
             }
             m_unk0[0] = goal;
@@ -698,7 +729,8 @@ void aiAct::act_m_stroll(Vec2f* stick, ipPadButton* button) {
         } else {
             stick->m_x = m_lr;
         }
-        stMadeinAiData* madein = reinterpret_cast<stMadeinAiData*>(aiMgr::getMadeinAiData(true));
+        void* data = aiMgr::getMadeinAiData(true);
+        stMadeinAiData* madein = static_cast<stMadeinAiData*>(data);
         if (madein != NULL) {
             switch (madein->m_game) {
                 case 2:
@@ -1146,7 +1178,7 @@ void aiAct::act_a_goro(Vec2f* stick, ipPadButton* button) {
                     case 0xF:
                     case 0x10:
                     case 0x16:
-                        if (__fabsf(m_stat->m_pos.m_x - target->m_pos.m_x) < 30.0f &&
+                        if (__fabsf(m_stat->m_pos.m_x - target->m_pos.m_x) < 10.0f &&
                             m_stat->m_pos.m_y < target->m_center.m_y) {
                             m_unk0[2] -= 1.0f;
                             if (m_unk0[2] <= 0.0f) {
