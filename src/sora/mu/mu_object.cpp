@@ -1,3 +1,4 @@
+#define G3D_RESNODE_PARENT_TWO_RETURNS
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_file_io_handle.h>
 #include <gf/gf_model.h>
@@ -12,6 +13,7 @@
 #include <sr/sr_common.h>
 #include <types.h>
 #include <string.h>
+#include <new>
 
 // Animation frame policy function table (lives in gf_model_animation.cpp).
 extern void* lbl_8059C648[2];
@@ -39,8 +41,6 @@ extern "C" {
 nw4r::g3d::ScnMdl* fn_801B0A28(u8*, MEMAllocator*, nw4r::g3d::ResMdl, nw4r::math::MTX34*, u32*, nw4r::math::MTX34*,
                                          nw4r::math::MTX33*, nw4r::math::MTX34*, int, int,
                                          nw4r::g3d::DrawResMdlReplacement*, u32*, int);
-gfModelAnimation* __ct__16gfModelAnimationFd(void* self, nw4r::g3d::ResFile* file, nw4r::g3d::ResMdl* mdl, bool doBind, int animIndex, Heaps::HeapType heap);
-gfModelAnimation* __ct1__16gfModelAnimationFd(void* self, nw4r::g3d::ResFile* file, nw4r::g3d::ResMdl* mdl, bool doBind, const char* animName, Heaps::HeapType heap);
 }
 
 extern "C" {
@@ -89,14 +89,10 @@ struct MuObjTaskHolder {
     }
 };
 
-struct MuObjBase {
-    u32 m_flag : 1;
-    u32 m_rest : 31;
-    MuObjBase() { m_flag = 1; }
-};
-
-class MuObject : public MuObjBase {
+class MuObject {
 public:
+    u32 m_flag : 1; // HYPOTHESIS: set while the object keeps its own node visibility (see mu_object.h)
+    u32 m_rest : 31;
     nw4r::g3d::ResFile m_resFile;    // 0x04
     nw4r::g3d::ResMdl m_resMdl;      // 0x08
     nw4r::g3d::ScnMdl* m_scnMdl;     // 0x0c
@@ -192,19 +188,6 @@ public:
     virtual void vfunc1();
 };
 
-static inline gfModelAnimation* newModelAnimIdx(void* mem, nw4r::g3d::ResMdl mdl, nw4r::g3d::ResFile file, int index, Heaps::HeapType heap) {
-    return __ct__16gfModelAnimationFd(mem, &file, &mdl, true, index, heap);
-}
-
-static inline gfModelAnimation* newModelAnimIdxCopy(void* mem, nw4r::g3d::ResMdl mdl, const nw4r::g3d::ResFile* filep, int index, Heaps::HeapType heap) {
-    nw4r::g3d::ResFile file = *filep;
-    return __ct__16gfModelAnimationFd(mem, &file, &mdl, true, index, heap);
-}
-
-static inline gfModelAnimation* newModelAnimName(void* mem, nw4r::g3d::ResMdl mdl, nw4r::g3d::ResFile file, const char* name, Heaps::HeapType heap) {
-    return __ct1__16gfModelAnimationFd(mem, &file, &mdl, true, name, heap);
-}
-
 static inline u32 getScnMdlBufferFlags(nw4r::g3d::ResFile* file) {
     u32 flags = 0;
     if (file->HasResAnmClr()) {
@@ -226,32 +209,27 @@ static inline u32 getScnMdlBufferFlags(nw4r::g3d::ResFile* file) {
 }
 
 static inline u32 getRootNodeId(nw4r::g3d::ResMdl* mdl) {
-    nw4r::g3d::ResNodeData* cur = mdl->GetResNode(0).ptr();
+    nw4r::g3d::ResNode node = mdl->GetResNode(0);
     while (true) {
-        u32 off = cur->m_toParent;
-        nw4r::g3d::ResNodeData* parent;
-        if (off != 0) {
-            parent = (nw4r::g3d::ResNodeData*)((u8*)cur + off);
-        } else {
-            parent = NULL;
-        }
-        if (parent == NULL) {
+        nw4r::g3d::ResNode parent = node.GetParentNode();
+        if (!parent.IsValid()) {
             break;
         }
-        cur = parent;
+        node = parent;
     }
-    return cur != NULL ? cur->m_nodeIndex : 0;
+    return node.GetID();
 }
 
 MuObject::MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int drawPriority, nw4r::g3d::ResFile* textureSource, bool isByName, Heaps::HeapType heapType)
-    : m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_18(0), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b) {
+    : m_flag(1), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_18(0), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b) {
+    nw4r::g3d::ScnMdl* scnMdl;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heapType);
     m_heapType = heapType;
     m_resFile = *modelSource;
     if (textureSource != NULL) {
         m_resFile.Bind(*textureSource);
     } else {
-        m_resFile.Bind(m_resFile);
+        m_resFile.Bind();
     }
     m_resMdl = m_resFile.GetResMdl(modelNode);
     u32 flags;
@@ -261,7 +239,7 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int d
         flags = 0;
     }
     u32 size;
-    nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
+    scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
     if (drawPriority != 0) {
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);
@@ -275,10 +253,7 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int d
         return;
     }
     {
-        gfModelAnimation* anim = (gfModelAnimation*)operator new(0x20, heapType);
-        if (anim != NULL) {
-            anim = newModelAnimName(anim, m_resMdl, m_resFile, modelNode, heapType);
-        }
+        gfModelAnimation* anim = new (heapType) gfModelAnimation(&nw4r::g3d::ResFile(m_resFile), &nw4r::g3d::ResMdl(m_resMdl), true, modelNode, heapType);
         gfModelAnimation::bind(scnMdl, anim);
         m_modelAnim = anim;
         *(u8*)((u8*)anim + 4) = 0;
@@ -287,16 +262,17 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, const char* modelNode, int d
 }
 
 MuObject::MuObject(nw4r::g3d::ResFile* modelSource, int node, int drawPriority, nw4r::g3d::ResFile* textureSource, bool isByIndex, Heaps::HeapType heapType)
-    : m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_18(0), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b) {
+    : m_flag(1), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_18(0), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType((Heaps::HeapType)0x2b) {
+    nw4r::g3d::ScnMdl* scnMdl;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(heapType);
     m_heapType = heapType;
     m_resFile = *modelSource;
     if (textureSource != NULL) {
         m_resFile.Bind(*textureSource);
     } else {
-        m_resFile.Bind(m_resFile);
+        m_resFile.Bind();
     }
-    m_resMdl = m_resFile.GetResMdl(node);
+    m_resMdl = m_resFile.GetResMdl(static_cast<u32>(node));
     u32 flags;
     if (isByIndex) {
         flags = getScnMdlBufferFlags(&m_resFile) | 0x10b;
@@ -304,7 +280,7 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, int node, int drawPriority, 
         flags = 0;
     }
     u32 size;
-    nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
+    scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags, 1, fn_801B0A28);
     if (drawPriority != 0) {
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);
@@ -318,10 +294,7 @@ MuObject::MuObject(nw4r::g3d::ResFile* modelSource, int node, int drawPriority, 
         return;
     }
     {
-        gfModelAnimation* anim = (gfModelAnimation*)operator new(0x20, heapType);
-        if (anim != NULL) {
-            anim = newModelAnimIdx(anim, m_resMdl, m_resFile, node, heapType);
-        }
+        gfModelAnimation* anim = new (heapType) gfModelAnimation(&nw4r::g3d::ResFile(m_resFile), &nw4r::g3d::ResMdl(m_resMdl), true, static_cast<u32>(node), heapType);
         gfModelAnimation::bind(scnMdl, anim);
         m_modelAnim = anim;
         *(u8*)((u8*)anim + 4) = 0;
@@ -363,7 +336,8 @@ static inline void destroyModelAnim(gfModelAnimation* anim) {
 }
 
 MuObject::MuObject(const char* path, int drawPriority, int node, MuObject* src, nw4r::g3d::ResFile* textureSource, Heaps::HeapType heapType)
-    : m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_18(0), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff), m_heapType(heapType) {
+    : m_flag(1), m_scnMdl(NULL), m_sceneModel(NULL), m_modelAnim(NULL), m_18(0), m_animIdxData(NULL), m_animNameData(NULL), m_baseNode(-1), m_38(0xff) {
+    m_heapType = heapType;
     if (src == NULL) {
         initFromFile(path, drawPriority, node, textureSource, heapType);
     } else {
@@ -391,8 +365,8 @@ void MuObject::vfunc1() {
 }
 
 static inline void* readFileBuffer(const char* path, Heaps::HeapType heapType) {
-    void* buffer = NULL;
     gfFileIOHandle handle;
+    void* buffer = NULL;
     if (handle.read(path, heapType, 0)) {
         buffer = handle.getBuffer();
         handle.getSize();
@@ -408,8 +382,12 @@ void MuObject::initFromFile(const char* path, int drawPriority, int node, nw4r::
         gfHeapManager::dumpAll();
     }
     nw4r::g3d::ResFile::Init(&m_resFile);
-    m_resFile.Bind(textureSource != NULL ? *textureSource : m_resFile);
-    m_resMdl = m_resFile.GetResMdl(node);
+    if (textureSource == NULL) {
+        m_resFile.Bind();
+    } else {
+        m_resFile.Bind(*textureSource);
+    }
+    m_resMdl = m_resFile.GetResMdl(static_cast<u32>(node));
     u32 flags = getScnMdlBufferFlags(&m_resFile);
     u32 size;
     nw4r::g3d::ScnMdl* scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, &size, m_resMdl, flags | 0x10b, 1, fn_801B0A28);
@@ -417,10 +395,7 @@ void MuObject::initFromFile(const char* path, int drawPriority, int node, nw4r::
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);
     }
-    gfModelAnimation* anim = (gfModelAnimation*)operator new(0x20, heapType);
-    if (anim != NULL) {
-        anim = newModelAnimIdx(anim, m_resMdl, m_resFile, node, heapType);
-    }
+    gfModelAnimation* anim = new (heapType) gfModelAnimation(&nw4r::g3d::ResFile(m_resFile), &nw4r::g3d::ResMdl(m_resMdl), true, static_cast<u32>(node), heapType);
     gfModelAnimation::bind(scnMdl, anim);
     m_scnMdl = scnMdl;
     m_sceneModel = scnMdl;
@@ -439,10 +414,7 @@ void MuObject::initFromObject(MuObject* src, int drawPriority, int node, Heaps::
         scnMdl->SetPriorityDrawOpa(drawPriority);
         scnMdl->SetPriorityDrawXlu(drawPriority);
     }
-    gfModelAnimation* anim = (gfModelAnimation*)operator new(0x20, heapType);
-    if (anim != NULL) {
-        anim = newModelAnimIdxCopy(anim, m_resMdl, &src->m_resFile, node, heapType);
-    }
+    gfModelAnimation* anim = new (heapType) gfModelAnimation(&nw4r::g3d::ResFile(src->m_resFile), &nw4r::g3d::ResMdl(m_resMdl), true, static_cast<u32>(node), heapType);
     gfModelAnimation::bind(scnMdl, anim);
     m_scnMdl = scnMdl;
     m_sceneModel = scnMdl;
@@ -1120,12 +1092,18 @@ u32 MuObject::getNodeID(const char* nodeName) {
 Matrix MuObject::getNodeMatrix(const char* nodeName) {
     nw4r::g3d::ResMdl mdl = m_sceneModel->m_resMdl;
     nw4r::g3d::ResNode node = mdl.GetResNode(nodeName);
-    Vec3f trans = node->m_translation;
-    Vec3f rot = node->m_rotation;
-    Vec3f scale = node->m_scale;
+    Vec3f trans;
+    trans = node->m_translation;
+    Vec3f rot;
+    rot = node->m_rotation;
+    Vec3f scale;
+    scale = node->m_scale;
     Matrix mtx(true);
     mtx.setSRT(scale, rot, trans);
-    return mtx;
+    // MATCH-ONLY: the original copies the finished matrix into a second one before it returns it
+    Matrix ret(true);
+    ret = mtx;
+    return ret;
 }
 
 Vec3f MuObject::getGlobalPosition(int resNode) {
@@ -1181,15 +1159,21 @@ void MuObject::setObjScale(const Vec3f* scale) {
     sceneModel->SetScnObjOption(5, 0);
 }
 
-static inline Vec3f ScnObj_GetScale(nw4r::g3d::ScnMdl* mdl) {
-    Vec3f* src = (Vec3f*)((u8*)mdl + 0xdc);
-    Vec3f r;
-    r = *src;
-    return r;
-}
-
 Vec3f MuObject::getObjScale() {
-    return ScnObj_GetScale(m_sceneModel);
+    Vec3f* src = (Vec3f*)((u8*)m_sceneModel + 0xdc);
+    Vec3f scale;
+    // MATCH-ONLY: the original tests the address of each component of the result before it stores it (the shape of a
+    // conditional placement new per float)
+    if (new (&scale.m_x) float) {
+        scale.m_x = src->m_x;
+    }
+    if (new (&scale.m_y) float) {
+        scale.m_y = src->m_y;
+    }
+    if (new (&scale.m_z) float) {
+        scale.m_z = src->m_z;
+    }
+    return scale;
 }
 
 void MuObject::setRotate(Vec3f* rot) {
