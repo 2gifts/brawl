@@ -321,6 +321,32 @@ void muStageEditUI::setTestEnd() {
     }
 }
 
+// HYPOTHESIS: the parts of the grid as the stage reads them: the grid origin moves to a corner and the category
+// is folded into the id.
+muStageEditUI::Unk110* muStageEditUI::getSettingData() {
+    MuObject* object;
+    u32 halfRows = g_stageEditRows[m_stageSize] / 2;
+    u32 halfColumns = g_stageEditColumns[m_stageSize] / 2;
+    for (u32 i = 0; i < m_settingDataNum; i++) {
+        unk110[i].unk00 = unk7DA98[i].unk00;
+        unk110[i].unk04 = unk7DA98[i].unk04;
+        unk110[i].unk08 = unk7DA98[i].unk08;
+        unk110[i].unk10 = (float)halfColumns + unk7DA98[i].unk10;
+        unk110[i].unk14 = (float)halfRows - unk7DA98[i].unk14;
+        unk110[i].unk18 = unk7DA98[i].unk18;
+        unk110[i].unk1C = unk7DA98[i].unk1C;
+        unk110[i].unk0C = unkC4758->getDataId(unk7DA98[i].unk00)->unk2B;
+        object = unkBC2A8[i];
+        unk110[i].unk20 = object->m_trans;
+        unk110[i].unk2C = unkBC2A8[i]->getObjScale() * 5.0f;
+        unk110[i].unk00 = unk7DA98[i].unk08 + unk7DA98[i].unk00 / 10 * 10;
+    }
+    for (u32 i = m_settingDataNum; i < 8000; i++) {
+        memset(&unk110[i], 0, sizeof(Unk110));
+    }
+    return unk110;
+}
+
 s16 muStageEditUI::getSettingDataNum() {
     return m_settingDataNum;
 }
@@ -390,6 +416,8 @@ muStageEditDataManager::muStageEditDataManager(int size, int load)
     }
 }
 
+// MATCH-ONLY: the data manager is another object file in the original, so the editor calls these two out of line.
+#pragma auto_inline off
 muStageEditDataManager::~muStageEditDataManager() {
     if (!unk608) {
         gfHeapManager::free(unk604.getBuffer());
@@ -412,6 +440,8 @@ muStageEditDataManager::Data* muStageEditDataManager::getDataId(u32 id) {
     }
     return NULL;
 }
+
+#pragma auto_inline on
 
 muStageEditSelectTask::~muStageEditSelectTask() { }
 
@@ -1319,6 +1349,66 @@ extern "C" void fn_5_8D44(Self* self) {
         changeAnimN__8MuObjectFiUlbb(self->objects[tbl.v[m]], r4, 0x11, 1, 0);
     }
 }
+}
+
+// The scene layers are emptied and everything that the editor made or loaded is given back.
+muStageEditUI::~muStageEditUI() {
+    jj_8D44::drainNode(g_gfSceneRoot->unk38C[8].unk4);
+    g_gfSceneRoot->setClearDepthBufferState(gfSceneRoot::Layer_Info, false);
+    jj_8D44::drainNode(g_gfSceneRoot->unk38C[2].unk4);
+    g_gfSceneRoot->setUseCameraAnim(false);
+    g_gfSceneRoot->removeResAnmScn();
+    g_gfSceneRoot->removeInfoCamResAnm();
+    u32 i;
+    for (i = 0; i < 5; i++) {
+        if (unk7D67C[i] != NULL) {
+            unk7D67C[i]->Destroy();
+            unk7D67C[i] = NULL;
+        }
+    }
+    for (i = 0; i < 74; i++) {
+        if (unk7D554[i] != NULL) {
+            delete unk7D554[i];
+            unk7D554[i] = NULL;
+        }
+    }
+    for (i = 0; i < 8000; i++) {
+        if (unkBC2A8[i] != NULL) {
+            delete unkBC2A8[i];
+            unkBC2A8[i] = NULL;
+        }
+    }
+    for (i = 0; i < 14; i++) {
+        for (u32 j = 0; j < 18; j++) {
+            if (unkC3FA8[i][j] != NULL) {
+                delete unkC3FA8[i][j];
+                unkC3FA8[i][j] = NULL;
+            }
+        }
+    }
+    unkC474C->Destroy();
+    unkC474C = NULL;
+    delete unkC4788;
+    gfHeapManager::free(m_cameraResFile.ptr());
+    gfHeapManager::free(unk7D6A0.ptr());
+    gfHeapManager::free(unk7D6A4.ptr());
+    gfHeapManager::free(unk7D698.ptr());
+    gfHeapManager::free(unkC476C[3].getBuffer());
+    unkC476C[3].release();
+    gfHeapManager::free(unkC476C[5].getBuffer());
+    unkC476C[5].release();
+    gfHeapManager::free(unkC476C[6].getBuffer());
+    unkC476C[6].release();
+    unk7D690 = 0;
+    m_cameraResFile = nw4r::g3d::ResFile();
+    unk7D6A0 = nw4r::g3d::ResFile();
+    unk7D6A4 = nw4r::g3d::ResFile();
+    unk7D698 = nw4r::g3d::ResFile();
+    g_sndSystem->freeGroup(unk10C, 1);
+    delete unkC4648;
+    delete unkC464C;
+    delete unkC4758;
+    delete unkC4750;
 }
 
 // TODO: clean up, give variables real names
