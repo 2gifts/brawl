@@ -1124,6 +1124,7 @@ CC008000:WGPIPE
 800534B8:gmAddMeleeCoin__Fv
 80053704:gmMeleeDest__Fbb
 80053F4C:gmRetKetsuRankFromResult__FP12gmResultInfo
+80055058:gmAddDiagramResultChara__FP12gmResultInfo
 80055398:isClearGetterOpen__Fi
 800553B8:setClearGetterOpen__Fi
 800555D8:gmSetSelStagePlayerModeResult__12gmResultInfoFP17gmGlobalModeMelee
@@ -14345,6 +14346,7 @@ CC008000:WGPIPE
 
 // sora_menu_edit
 // .text
+5,1,231C:__dt__13muStageEditUIFv
 5,1,4888:isPutOn__13muStageEditUIFiP5Vec3fi
 5,1,49A4:setPalettCursorPos__13muStageEditUIFi
 5,1,4B64:setTestEnd__13muStageEditUIFv
@@ -14354,6 +14356,7 @@ CC008000:WGPIPE
 5,1,6DAC:calcMoveGrid__13muStageEditUIFi
 5,1,9F94:setGridScroll__13muStageEditUIFii
 5,1,C6E4:setGridPartsCursor__13muStageEditUIFi
+5,1,F910:getSettingData__13muStageEditUIFv
 5,1,FB10:getSettingDataNum__13muStageEditUIFv
 5,1,FB1C:setStageThumbnail__13muStageEditUIFP9_GXTexObj
 5,1,11924:ctrlSetup__13muStageEditUIFP11gfPadStatusi
@@ -14787,6 +14790,8 @@ CC008000:WGPIPE
 10,1,6EDC:wifiEntryPlayer__13muSelCharTaskFv
 10,1,7600:getMode__13muSelCharHandFPi
 10,1,7618:isPushedUnusedControllerStartButton__13muSelCharTaskFv
+10,1,771C:handModeProc__13muSelCharTaskFi
+10,1,7A94:buttonProcInAllArea__13muSelCharTaskFiP11gfPadStatus
 10,1,834C:isButtonAOnEdge__11gfPadStatusFv
 10,1,8358:isTeamBattleTouch__13muSelCharTaskFv
 10,1,8360:getMaxDiff__13muSelCharTaskFv
@@ -14795,8 +14800,9 @@ CC008000:WGPIPE
 10,1,837C:isButtonAOnRepeat__11gfPadStatusFv
 10,1,8388:assignTeam__13muSelCharTaskFv
 10,1,84BC:findRuleNumHoldPlayer__13muSelCharTaskFv
+10,1,8500:buttonProcInFaceArea__13muSelCharTaskFiP11gfPadStatus
 10,1,869C:decideCharKind__13muSelCharTaskFii
-10,1,87CC:arrangeCoinPrio__13muSelCharTaskFv
+10,1,87CC:arrangeCoinPrio__13muSelCharTaskFi
 10,1,9788:wifiProc__13muSelCharTaskFi
 10,1,99B8:isWifiGameMaster__13muSelCharTaskFv
 10,1,A880:readyProc__13muSelCharTaskFv
@@ -14807,6 +14813,8 @@ CC008000:WGPIPE
 10,1,B398:getCharHighScore__13muSelCharTaskFiiPiPi
 10,1,B588:dispTargetTotalHighScore__13muSelCharTaskFv
 10,1,B678:isCharHighScoreCleared__13muSelCharTaskFi
+10,1,B79C:getPairHighScore__13muSelCharTaskFiPiPiP18muSelCharScorePair
+10,1,BA4C:getOnlinePairHighScore__13muSelCharTaskFPiPiP18muSelCharScorePair
 10,1,BC98:ruleCall__13muSelCharTaskFv
 10,1,BCF0:ExecCallback_DRAW_XLU__20muSelCharCBCalcWorldFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
 10,1,BD10:ExecCallback_DRAW_OPA__20muSelCharCBCalcWorldFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv
@@ -14832,9 +14840,11 @@ CC008000:WGPIPE
 10,1,DB04:getFacePos__13muSelCharTaskFP5Vec2fi
 10,1,DBC0:getFaceRect__13muSelCharTaskFP6Rect2Di
 10,1,DC38:getScreenArea__13muSelCharTaskF5Vec2f
+10,1,DC78:getCollKind__13muSelCharTaskFP6Rect2DP5Vec2f
 10,1,E904:canTeamBattle__13muSelCharTaskFv
-10,1,EA6C:getCollKindPlayerArea__13muSelCharTaskFP5Vec2fPiPiPf
+10,1,EA6C:getCollKindPlayerArea__13muSelCharTaskFP6Rect2DPiP5Vec2fi
 10,1,EAF4:getCollCharKind__13muSelCharTaskFP5Vec2f
+10,1,EBC0:getCollCoin__13muSelCharTaskFP6Rect2DP5Vec2fi
 10,1,EE78:setRuleNumHoldCursorVisible__13muSelCharTaskFb
 10,1,EF24:setCursor__13muSelCharTaskFiP8MuObject
 10,1,EFA0:removeCursor__13muSelCharTaskFP8MuObject
@@ -14987,6 +14997,7 @@ CC008000:WGPIPE
 10,1,1A924:putCoin__13muSelCharHandFv
 10,1,1AA34:main__13muSelCharHandFv
 10,1,1ABF4:moveProc__13muSelCharHandFv
+10,1,1AE30:getControllerStick__13muSelCharHandFi
 10,1,1B2A4:getCollKind__13muSelCharHandFPiPf
 10,1,1B410:saveCollKind__13muSelCharHandFv
 10,1,1B448:loadCollKind__13muSelCharHandFPiPf
@@ -17723,7 +17734,7 @@ CC008000:WGPIPE
 27,1,58404:activate__22soControllerModuleImplFv
 27,1,58484:deactivate__22soControllerModuleImplFv
 27,1,58488:updateClatter__22soControllerModuleImplFP12soController
-27,1,58588:startClatter__22soControllerModuleImplFfffUcUcUlb
+27,1,58588:startClatter__22soControllerModuleImplFfffUcScUlb
 27,1,58750:setClatterTime__22soControllerModuleImplFfUl
 27,1,58804:addClatterTime__22soControllerModuleImplFfUl
 27,1,588C0:getClatterTime__22soControllerModuleImplCFUl
@@ -27185,7 +27196,7 @@ CC008000:WGPIPE
 27,1,160770:addSpeedOutside__19ftKineticTransactorFiPvPvP16soModuleAccesser
 27,1,160BF0:changeKineticSub__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
 27,1,160C98:changeKineticSub1__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
-27,1,160CE8:changeKineticSub2__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
+27,1,160CE8:changeKineticSub2__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
 27,1,1613C0:changeKineticSub3__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
 27,1,1614D8:changeKineticSub4__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
 27,1,1615F0:changeKineticSub5__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
@@ -27193,7 +27204,7 @@ CC008000:WGPIPE
 27,1,1618F4:changeKineticSub7__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
 27,1,161A00:changeKineticSub8__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
 27,1,161AFC:changeKineticSub9__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
-27,1,161C90:changeKineticSub10__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
+27,1,161C90:changeKineticSub10__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
 27,1,161E50:changeKineticSub11__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
 27,1,161F80:changeKineticSub12__19ftKineticTransactorFPbPvP5Vec2fP16soModuleAccesser
 27,1,161FC8:changeKineticSub13__19ftKineticTransactorFPbPvPC5Vec2fP16soModuleAccesser
@@ -32732,7 +32743,7 @@ CC008000:WGPIPE
 27,1,207F50:change__6aiStatFiiP7aiInputi
 27,1,207F94:update__6aiStatFi
 27,1,20B0D0:update_enemy__6aiStatFP7aiEnemyPC8aiChrIdx
-27,1,20B19C:set_floor_info__6aiStatFi
+27,1,20B19C:set_floor_info__6aiStatFP11StageObject
 27,1,20B568:chk_over_ground__6aiStatFv
 27,1,20B5AC:chk_over_ground1__6aiStatFP8aiChrIdx
 27,1,20B610:chk_over_ground__6aiStatFP5Vec3f
@@ -35163,10 +35174,12 @@ CC008000:WGPIPE
 27,1,297810:onNotifyEventAnimCmd__20itResetsanCustomizerFP8BaseItemP9acAnimCmdP16soModuleAccesseri
 27,1,297AA4:onNotifyEventCollisionAttackCheck__18itBananaCustomizerFP8BaseItemi
 27,1,297CCC:onUpdateAiDir__21itSmashBallCustomizerFP8BaseItemP5Vec2fP5Vec2fP5Vec2fP5Vec2f
+27,1,297CD0:onUpdateAiMove__21itSmashBallCustomizerFP8BaseItemP5Vec2fP5Vec2fP5Vec2f
 27,1,29806C:onPreDamageCheck__21itSmashBallCustomizerFP8BaseItemiP11soDamageLog
 27,1,298150:onNotifyEventAnimCmd__21itSmashBallCustomizerFP8BaseItemP9acAnimCmdP16soModuleAccesseri
 27,1,298264:onSearchTarget__21itKatanaAnaCustomizerFP8BaseItemPi5Vec3fi
 27,1,298348:onDamage__18itSonansCustomizerFP8BaseItemiP11soDamageLog
+27,1,298458:onProcessFixPosition__18itSonansCustomizerFP8BaseItem
 27,1,298804:onNotifyEventCollisionAttackCheck__18itSonansCustomizerFP8BaseItemi
 27,1,29888C:onReset__19itSandbagCustomizerFP8BaseItem
 27,1,298890:isUseSpeedDamage__19itSandbagCustomizerFP8BaseItem
@@ -35200,11 +35213,13 @@ CC008000:WGPIPE
 27,1,29A274:onConstruct__18itFigureCustomizerFP8BaseItem
 27,1,29A278:onReset__18itFigureCustomizerFP8BaseItem
 27,1,29A314:onDestruct__18itFigureCustomizerFP8BaseItem
+27,1,29A3BC:onRenderPre__18itFigureCustomizerFP8BaseItem
 27,1,29A624:onProcessFixPosition__18itFigureCustomizerFP8BaseItem
 27,1,29A868:onNotifyEventCollisionSearchCheck__18itFigureCustomizerFP8BaseItemiUcP5Vec3f
 27,1,29A934:onAction__18itFigureCustomizerFP8BaseItemUlf
 27,1,29AA20:onConstruct__24itNintendogsHiCustomizerFP8BaseItem
 27,1,29AA70:onDestruct__24itNintendogsHiCustomizerFP8BaseItem
+27,1,29AAC0:onProcessFixCamera__24itNintendogsHiCustomizerFP8BaseItem
 27,1,29AD0C:onNotifyEventChangeStatus__18itSpringCustomizerFP8BaseItemiiP12soStatusDataP16soModuleAccesser
 27,1,29AE0C:onProcessFixPosition__18itSpringCustomizerFP8BaseItem
 27,1,29AEE4:onNotifyEventGimmick__18itSpringCustomizerFP8BaseItemP18soGimmickEventArgsPi
@@ -35239,11 +35254,13 @@ CC008000:WGPIPE
 27,1,29BFC4:onReset__22itDragoonSetCustomizerFP8BaseItem
 27,1,29BFF4:onDestruct__22itDragoonSetCustomizerFP8BaseItem
 27,1,29C024:onProcessHit__22itDragoonSetCustomizerFP8BaseItem
+27,1,29C134:onProcessFixPosition__22itDragoonSetCustomizerFP8BaseItem
 27,1,29C584:onRenderDebug__22itDragoonSetCustomizerFP8BaseItem
 27,1,29C5BC:onConstruct__24itDragoonSightCustomizerFP8BaseItem
 27,1,29C60C:onReset__24itDragoonSightCustomizerFP8BaseItem
 27,1,29C7B0:onDestruct__24itDragoonSightCustomizerFP8BaseItem
 27,1,29C828:onNotifyEventLink__24itDragoonSightCustomizerFP8BaseItemPvP16soModuleAccesserP11StageObjecti
+27,1,29C848:onProcessFixPosition__24itDragoonSightCustomizerFP8BaseItem
 27,1,29CB98:onProcessFixPosition__20itWarpstarCustomizerFP8BaseItem
 27,1,29CD7C:onAction__19itHarisenCustomizerFP8BaseItemUlf
 27,1,29CF28:onReset__21itCurryShotCustomizerFP8BaseItem
@@ -35256,7 +35273,9 @@ CC008000:WGPIPE
 27,1,29D53C:onReset__19itPasaranCustomizerFP8BaseItem
 27,1,29D540:onReflect__19itPasaranCustomizerFP8BaseItem
 27,1,29D560:isTreadPassive__22itGreenShellCustomizerFP8BaseItem
+27,1,29D5A8:onNotifyEventLink__22itGreenShellCustomizerFP8BaseItemPvP16soModuleAccesserP11StageObjecti
 27,1,29D8F0:onReflect__22itGreenShellCustomizerFP8BaseItem
+27,1,29D9D8:onProcessFixPosition__22itGreenShellCustomizerFP8BaseItem
 27,1,29DC9C:onProcessFixPosition__19itBombheiCustomizerFP8BaseItem
 27,1,29DE28:onNotifyEventCollisionSearch__20itLinkBombCustomizerFP8BaseItemPC14soCollisionLog
 27,1,29DE30:onNotifyEventCollisionSearchCheck__20itLinkBombCustomizerFP8BaseItemiUcP5Vec3f
@@ -35264,6 +35283,7 @@ CC008000:WGPIPE
 27,1,29E05C:onConstruct__17itDevilCustomizerFP8BaseItem
 27,1,29E074:onDestruct__17itDevilCustomizerFP8BaseItem
 27,1,29E0D8:onProcessGameProc__17itDevilCustomizerFP8BaseItem
+27,1,29E224:onNotifyEventAnimCmd__17itDevilCustomizerFP8BaseItemP9acAnimCmdP16soModuleAccesseri
 27,1,29E4E0:onNotifyEventCollisionAttackCheck__20itDoseisanCustomizerFP8BaseItemi
 27,1,29E58C:onNotifyEventCollisionSearchCheck__23itTeamHealingCustomizerFP8BaseItemiUcP5Vec3f
 27,1,29E64C:onDestruct__19itGokulinCustomizerFP8BaseItem
@@ -35285,6 +35305,7 @@ CC008000:WGPIPE
 27,1,29F49C:onRemoveModelConstraint__16itCBoxCustomizerFP8BaseItemi
 27,1,29F5F8:onAction__16itCBoxCustomizerFP8BaseItemUlf
 27,1,29F63C:onDestruct__19itManaphyCustomizerFP8BaseItem
+27,1,29F640:onProcessFixPosition__19itManaphyCustomizerFP8BaseItem
 27,1,29F7D4:onProcessFixPosition__16itJeffCustomizerFP8BaseItem
 27,1,29F898:onReflect__22itJeffPencilCustomizerFP8BaseItem
 27,1,29F8A0:onAction__20itUsagiHatCustomizerFP8BaseItemUlf
@@ -35294,7 +35315,7 @@ CC008000:WGPIPE
 27,1,29FB08:onResult__16itSlowCustomizerFP8BaseItem
 27,1,29FB28:onNotifyEventChangeStatus__18itShadowCustomizerFP8BaseItemiiP12soStatusDataP16soModuleAccesser
 27,1,29FBA4:onNotifyEventAnimCmd__18itShadowCustomizerFP8BaseItemP9acAnimCmdP16soModuleAccesseri
-27,1,29FD00:photoExit__15itPhotoCallBackFPCb
+27,1,29FD00:photoExit__15itPhotoCallBackFPb
 27,1,29FD5C:photoMoved__15itPhotoCallBackFv
 27,1,29FDAC:isUseSpeedDamage__24itDiddyPeanutsCustomizerFP8BaseItem
 27,1,29FDB4:isUsePhysics__20itUsagiHatCustomizerFP8BaseItem
@@ -65300,6 +65321,7 @@ CC008000:WGPIPE
 96,1,6700:__dt__33soArrayFixed<17soPhysicsIKHandle>Fv
 96,1,6740:__dt__40soArrayContractible<17soPhysicsIKHandle>Fv
 96,1,6780:__dt__28soArray<17soPhysicsIKHandle>Fv
+96,1,67C0:__dt__8wnSimpleFv
 96,1,6AD0:__dt__33soAnimCmdAddressPackArraySeparateFv
 96,1,6B10:__dt__20soAnimCmdInterpreterFv
 96,1,6B6C:__dt__42soEventPresenter<22soAnimCmdEventObserver>Fv
@@ -65588,6 +65610,8 @@ CC008000:WGPIPE
 96,1,F8A8:getValueVariation__15soValueAccesserFv
 96,1,F8B4:getParamInt__42ftExtendParamAccesserEx<3999,291,23999,78>FP16soModuleAccesserll
 96,1,F910:__dt__21ftKineticMediatorImplFv
+96,1,103C8:isGeneratable__1032soArticleMediatorImpl<997soTypeList<73soInstancePoolInfo<13wnKirbyHammer,1,16wnInstanceHolder,14soIntToType<0>>,906soTypeList<78soInstancePoolInfo<18wnKirbyFinalCutter,1,16wnInstanceHolder,14soIntToType<1>>,810soTypeList<78soInstancePoolInfo<18wnKirbyStarmissile,1,16wnInstanceHolder,14soIntToType<2>>,714soTypeList<72soInstancePoolInfo<12wnKirbyStone,1,16wnInstanceHolder,14soIntToType<3>>,624soTypeList<71soInstancePoolInfo<11wnKirbyNabe,1,16wnInstanceHolder,14soIntToType<4>>,535soTypeList<74soInstancePoolInfo<14wnKirbyCookHat,1,16wnInstanceHolder,14soIntToType<5>>,443soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<6>>,358soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<7>>,273soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<8>>,188soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<9>>,103soTypeList<68soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,15soIntToType<10>>,18soTypeListNullType>>>>>>>>>>>,7ftKirby>FP16soModuleAccesserl
+96,1,108CC:getActiveNum__1032soArticleMediatorImpl<997soTypeList<73soInstancePoolInfo<13wnKirbyHammer,1,16wnInstanceHolder,14soIntToType<0>>,906soTypeList<78soInstancePoolInfo<18wnKirbyFinalCutter,1,16wnInstanceHolder,14soIntToType<1>>,810soTypeList<78soInstancePoolInfo<18wnKirbyStarmissile,1,16wnInstanceHolder,14soIntToType<2>>,714soTypeList<72soInstancePoolInfo<12wnKirbyStone,1,16wnInstanceHolder,14soIntToType<3>>,624soTypeList<71soInstancePoolInfo<11wnKirbyNabe,1,16wnInstanceHolder,14soIntToType<4>>,535soTypeList<74soInstancePoolInfo<14wnKirbyCookHat,1,16wnInstanceHolder,14soIntToType<5>>,443soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<6>>,358soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<7>>,273soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<8>>,188soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<9>>,103soTypeList<68soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,15soIntToType<10>>,18soTypeListNullType>>>>>>>>>>>,7ftKirby>FP16soModuleAccesserl
 96,1,10E7C:getGenerateMaxNum__1032soArticleMediatorImpl<997soTypeList<73soInstancePoolInfo<13wnKirbyHammer,1,16wnInstanceHolder,14soIntToType<0>>,906soTypeList<78soInstancePoolInfo<18wnKirbyFinalCutter,1,16wnInstanceHolder,14soIntToType<1>>,810soTypeList<78soInstancePoolInfo<18wnKirbyStarmissile,1,16wnInstanceHolder,14soIntToType<2>>,714soTypeList<72soInstancePoolInfo<12wnKirbyStone,1,16wnInstanceHolder,14soIntToType<3>>,624soTypeList<71soInstancePoolInfo<11wnKirbyNabe,1,16wnInstanceHolder,14soIntToType<4>>,535soTypeList<74soInstancePoolInfo<14wnKirbyCookHat,1,16wnInstanceHolder,14soIntToType<5>>,443soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<6>>,358soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<7>>,273soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<8>>,188soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<9>>,103soTypeList<68soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,15soIntToType<10>>,18soTypeListNullType>>>>>>>>>>>,7ftKirby>Fl
 96,1,11000:shoot__1032soArticleMediatorImpl<997soTypeList<73soInstancePoolInfo<13wnKirbyHammer,1,16wnInstanceHolder,14soIntToType<0>>,906soTypeList<78soInstancePoolInfo<18wnKirbyFinalCutter,1,16wnInstanceHolder,14soIntToType<1>>,810soTypeList<78soInstancePoolInfo<18wnKirbyStarmissile,1,16wnInstanceHolder,14soIntToType<2>>,714soTypeList<72soInstancePoolInfo<12wnKirbyStone,1,16wnInstanceHolder,14soIntToType<3>>,624soTypeList<71soInstancePoolInfo<11wnKirbyNabe,1,16wnInstanceHolder,14soIntToType<4>>,535soTypeList<74soInstancePoolInfo<14wnKirbyCookHat,1,16wnInstanceHolder,14soIntToType<5>>,443soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<6>>,358soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<7>>,273soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<8>>,188soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<9>>,103soTypeList<68soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,15soIntToType<10>>,18soTypeListNullType>>>>>>>>>>>,7ftKirby>FP16soModuleAccesserP9soArticle
 96,1,11394:deactivate__1032soArticleMediatorImpl<997soTypeList<73soInstancePoolInfo<13wnKirbyHammer,1,16wnInstanceHolder,14soIntToType<0>>,906soTypeList<78soInstancePoolInfo<18wnKirbyFinalCutter,1,16wnInstanceHolder,14soIntToType<1>>,810soTypeList<78soInstancePoolInfo<18wnKirbyStarmissile,1,16wnInstanceHolder,14soIntToType<2>>,714soTypeList<72soInstancePoolInfo<12wnKirbyStone,1,16wnInstanceHolder,14soIntToType<3>>,624soTypeList<71soInstancePoolInfo<11wnKirbyNabe,1,16wnInstanceHolder,14soIntToType<4>>,535soTypeList<74soInstancePoolInfo<14wnKirbyCookHat,1,16wnInstanceHolder,14soIntToType<5>>,443soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<6>>,358soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<7>>,273soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<8>>,188soTypeList<67soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,14soIntToType<9>>,103soTypeList<68soInstancePoolInfo<8wnSimple,1,16wnInstanceHolder,15soIntToType<10>>,18soTypeListNullType>>>>>>>>>>>,7ftKirby>Fv
@@ -74018,6 +74042,7 @@ CC008000:WGPIPE
 105,1,A0E0:setupDisguiseList__99soAnimCmdControlUnitBuilderDisguise<60soAnimCmdControlUnitBuildConfigDisguise<0,1,289,289,0,1,0,8>>FiP26soAnimCmdDisguiseListEntry
 105,1,A190:processUpdate__6ftPopoFv
 105,1,A240:notifyEventChangeStatus__6ftPopoFiiPC12soStatusDataP16soModuleAccesser
+105,1,A7F0:setAnimCmdData__37ftFighterBuilder<17ftPopoBuildConfig>FiiPPC13acAnimCmdConvl
 105,1,AA64:notifyUseItem__6ftPopoFP8BaseItemUlPi
 105,1,AAE8:setCursor__6ftPopoFb
 105,1,AB00:setNameCursor__6ftPopoFb
@@ -74274,6 +74299,7 @@ CC008000:WGPIPE
 105,1,12BD4:forEachHolderModuleAccesser<60soKineticUpdateEnergyHolderHelper<23ftPopoKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyJostle,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<7,4>>,18soTypeListNullType>F60soKineticUpdateEnergyHolderHelper<23ftPopoKineticTransactor>P16soModuleAccesser_i
 105,1,12C64:forEachHolderModuleAccesser<60soKineticUpdateEnergyHolderHelper<23ftPopoKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyJostle>F60soKineticUpdateEnergyHolderHelper<23ftPopoKineticTransactor>P16soModuleAccesser_i
 105,1,12C6C:__ct__60soKineticUpdateEnergyHolderHelper<23ftPopoKineticTransactor>FRC60soKineticUpdateEnergyHolderHelper<23ftPopoKineticTransactor>
+105,1,12C78:__sinit_\ft_iceclimber_cpp
 105,1,12CDC:__ct__25ftPopoExtendParamAccesserFv
 105,1,12D24:__ct__27ftClassInfoImpl<15,6ftPopo>Fv
 105,1,12D7C:__dt__27ftClassInfoImpl<15,6ftPopo>Fv
