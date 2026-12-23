@@ -38,9 +38,14 @@ public:
     void getRotate(Vec3f* outRot);
 
     inline void getPosition(Vec3f* outPos) {
+#ifdef ST_POSITIONS_IMPL
+        // BYTES: the stage positions read all three components (z, y, x) before the first store.
+        outPos->set(this->m[0][3], this->m[1][3], this->m[2][3]);
+#else
         outPos->m_x = this->m[0][3];
         outPos->m_y = this->m[1][3];
         outPos->m_z = this->m[2][3];
+#endif
     }
     inline Vec3f getPosition() {
         Vec3f outPos;

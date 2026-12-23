@@ -54,6 +54,9 @@ namespace nw4r {
 
             ResMdl GetResMdl() const { return m_resMdl; }
 
+#ifdef ST_POSITIONS_IMPL
+            static ScnMdlSimple* Construct(MEMAllocator* pAllocator, u32* pSize, ResMdl mdl, int numView);
+#endif
             void EnableScnMdlCallbackTiming(u32 flags);
             void UpdateFrame();
             bool GetScnMtxPos(math::MTX34* pMtx, ScnObjMtxType type, u32 idx) const;
