@@ -1419,3 +1419,58 @@ void muAdvSealWinMount::fn_27_2D09F4() {
         }
     }
 }
+
+// Shows the texture of the archive that is named like the texture file (without its extension) on the preview.
+inline void muAdvSealWinMount::set_preview(u32 effect, const muAdvSealRecord* rec, void** arc) {
+    extern char lbl_27_data_7B470[0xE];
+    extern char lbl_27_data_7B480[0xE];
+    char name[0x80];
+    strcpy(name, rec->m_key.m_name);
+    name[strlen(name) - 6] = '\0';
+    fn_8006097C(g_ecMgr, effect, lbl_27_data_7B470, name, arc, 1);
+    fn_8006097C(g_ecMgr, effect, lbl_27_data_7B480, name, arc, 1);
+}
+
+void muAdvSealWinMount::fn_27_2D1E44(const muAdvSealRecord* rec) {
+    extern char lbl_27_data_7B470[0xE];
+    extern char lbl_27_data_7B480[0xE];
+    extern muAdvSealTask* lbl_27_bss_7328;
+    ecMgr* ec = g_ecMgr;
+    muAdvSealTask* task = lbl_27_bss_7328;
+    if (rec != NULL) {
+        if (m_previewKey != rec) {
+            m_previewKey = rec;
+            task->m_texMgr.un_regist(&m_texHandle[64]);
+            m_texHandle[64] = task->m_texMgr.regist(&rec->m_key);
+            m_texState[64] = 1;
+            // MATCH-ONLY: the original gets the manager and the task again here
+            {
+                ecMgr* texEc = g_ecMgr;
+                muAdvSealTask* texTask = lbl_27_bss_7328;
+                if (texTask->m_texMgr.isLoaded(m_texHandle[64])) {
+                    fn_80060A18(texEc, m_sealEffect[64], lbl_27_data_7B470, 0, texTask->m_texMgr.getTex(m_texHandle[64]), 0);
+                    fn_80060A18(texEc, m_sealEffect[64], lbl_27_data_7B480, 0, texTask->m_texMgr.getTex(m_texHandle[64]), 0);
+                    m_texState[64] = 0;
+                } else if (rec != NULL) {
+                    set_preview(m_sealEffect[64], rec, &texTask->m_unk678);
+                    m_texState[64] = 2;
+                }
+            }
+            Vec3f scale(rec->m_width / 10.0f, rec->m_height / 10.0f, 1.0f);
+            ec->setScl(m_sealEffect[64], &scale);
+            nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, m_sealEffect[64]);
+            if (obj != NULL) {
+                setScnObjHidden(obj, 0);
+            }
+            ec->setMdlAnmIdx(m_sealEffect[64], 0, 1);
+        }
+    } else {
+        task->m_texMgr.un_regist(&m_texHandle[64]);
+        m_texState[64] = 0;
+        nw4r::g3d::ScnMdlSimple* obj = fn_800607C8(ec, m_sealEffect[64]);
+        if (obj != NULL) {
+            setScnObjHidden(obj, 1);
+        }
+        m_previewKey = NULL;
+    }
+}

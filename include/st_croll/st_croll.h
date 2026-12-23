@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ef/ef_screen_handle.h>
 #include <StaticAssert.h>
 #include <gf/gf_archive.h>
 #include <gf/gf_camera.h>
@@ -53,25 +54,6 @@ public:
 }  // namespace nw4r
 extern "C" bool HasResAnmCamera__Q34nw4r3g3d9ResAnmScnCFv(const nw4r::g3d::ResAnmScn* scn);
 extern "C" nw4r::g3d::ResAnmCamera GetResAnmCamera__Q34nw4r3g3d9ResAnmScnCFi(const nw4r::g3d::ResAnmScn* scn, int index);
-
-// The palette of a texture of the stage file (the shared g3d header describes the textures only).
-namespace nw4r {
-namespace g3d {
-struct ResPlttData {
-    char _0[0x10];
-    s32 m_dataOffset;               // 0x10 where the colors are (relative to the palette)
-    char _14[4];
-    s32 m_format;                   // 0x18 format of the colors
-    u16 m_numEntries;               // 0x1C
-    char _1e[2];
-};
-class ResPltt : public ResCommon<ResPlttData> {
-public:
-    inline ResPltt() : ResCommon() { }
-    inline ResPltt(void* data) : ResCommon(data) { }
-};
-}  // namespace g3d
-}  // namespace nw4r
 
 template<typename T>
 class stClassInfoImpl<Stages::CharacterRoll, T> : public stClassInfo {
@@ -160,10 +142,14 @@ static_assert(sizeof(NamePanel) == 0x54, "Class is wrong size!");
 // The ray that is cast through the cursor into the stage.
 class HitCheckLine {
 public:
-    Mtx m_viewMtx;                  // 0x00 the matrix of the camera
-    Vec3f m_origin;                 // 0x30 position of the camera
-    Vec3f m_end;                    // 0x3C the end of the ray
-    Vec3f m_dir;                    // 0x48 direction of the ray
+    nw4r::math::_MTX34 m_viewMtx;   // 0x00 the matrix of the camera
+    nw4r::math::VEC3 m_origin;      // 0x30 position of the camera
+    nw4r::math::VEC3 m_end;         // 0x3C the end of the ray
+    union {
+        Vec3f m_dir;                // 0x48 direction of the ray
+        // HYPOTHESIS: the same direction, computed with as an nw4r vector
+        nw4r::math::VEC3 m_direction;
+    };
     nw4r::math::VEC2 m_screenPos;   // 0x54 where the cursor is on the screen
     float m_radius;                 // 0x5C
     float m_length;                 // 0x60
@@ -191,11 +177,20 @@ public:
         Flag_FlashText = 0x800,     // flashes after the second hit
     };
 
+    // HYPOTHESIS: the effects take the place of the hit as a Vec3f, the coins compute with it as an nw4r vector
+    union HitPlace {
+        Vec3f m_vec;
+        nw4r::math::VEC3 m_pos;
+
+        HitPlace() {}
+        HitPlace(const HitPlace& other) : m_pos(other.m_pos) {}
+    };
+
     float m_x;                      // 0x00 place on the roll
     float m_y;                      // 0x04
-    Vec3f m_pos;                    // 0x08 place after the scroll
-    Vec3f m_offsetPicture;          // 0x14 where the picture sits relative to the place
-    Vec3f m_offsetText;             // 0x20 where the name sits relative to the place
+    nw4r::math::VEC3 m_pos;         // 0x08 place after the scroll
+    nw4r::math::VEC3 m_offsetPicture; // 0x14 where the picture sits relative to the place
+    nw4r::math::VEC3 m_offsetText;  // 0x20 where the name sits relative to the place
     Mtx m_mtxPicture;               // 0x2C
     Mtx m_mtxText;                  // 0x5C
     CharacterPanel* m_picture;      // 0x8C
@@ -206,11 +201,11 @@ public:
     u32 m_flagsStart;               // 0xA0
     u32 m_flags;                    // 0xA4
     float m_hitDistance;            // 0xA8 distance of the hit along the ray (0 .. 1)
-    Vec2f m_hitLocal;               // 0xAC where the ray hit inside the panel
-    Vec3f m_hitPos;                 // 0xB4
+    nw4r::math::VEC2 m_hitLocal;    // 0xAC where the ray hit inside the panel
+    HitPlace m_hitPos;              // 0xB4 where the ray hit in the stage
     bool m_isHit;                   // 0xC0
     char _c1[3];
-    Vec3f m_shakeAxis;              // 0xC4
+    nw4r::math::VEC3 m_shakeAxis;   // 0xC4
     float m_shakeAngle;             // 0xD0
     float m_shakeAnglePrev;         // 0xD4
     float m_shakeSpeed;             // 0xD8
@@ -253,7 +248,11 @@ public:
     nw4r::math::VEC2 m_screenPos;   // 0x20
     nw4r::math::VEC2 m_screenMin;   // 0x28
     nw4r::math::VEC2 m_screenMax;   // 0x30
-    Vec3f m_dir;                    // 0x38 the ray through the cursor
+    union {
+        Vec3f m_dir;                // 0x38 the ray through the cursor
+        // HYPOTHESIS: the same direction, computed with as an nw4r vector
+        nw4r::math::VEC3 m_direction;
+    };
 
     TargetCursor(grMadein* cursor, grMadein* beamL, grMadein* beamR)
         : m_cursor(cursor), m_beamL(beamL), m_beamR(beamR), m_charge(0.0f), m_beamCount(0), m_motion(-1), m_flags(0) { }
@@ -306,11 +305,16 @@ public:
 
         void update(float deltaFrame);
         void free(int index);
+        Coin* allocCoin();
+        void drawCoin(GXTexObj* tex, GXTlutObj* tlut);
     };
     CoinPool m_coinPool;            // 0x284
     GXTexObj m_coinTex;             // 0x6AC8
     GXTlutObj m_coinTlut;           // 0x6AE8
-    u8 m_fillId;                    // 0x6AF4
+    union {
+        u8 m_fillId;                // 0x6AF4
+        efScreenHandle m_fillHandle;
+    };
     char _6af5[3];
 
     ResultInfo(grMadein* model, int numEntries);
@@ -319,12 +323,11 @@ public:
     void start();
     void on();
     bool update(float deltaFrame, gfPadStatus& pad);
-    void spawnCoin(const Vec3f& base, float scale);
     void updateCoin(float deltaFrame);
     void drawCoin();
     int getGameCoinNum() const;
-    Coin* allocCoin();
     void freeCoin(int index);
+    void spawnCoin(const nw4r::math::VEC3& base, float scale, int count);
     void setDigits(const int* digits);
     // HYPOTHESIS: reset and update share this fade to black (the three copies keep the same stack layout)
     void fadeOut(float frames);
@@ -372,8 +375,7 @@ public:
     int m_numPlayers;                           // 0x314
     int m_fighterNo0;                           // 0x318
     int m_fighterNo1;                           // 0x31C
-    int m_player0;                              // 0x320
-    int m_player1;                              // 0x324
+    int m_players[2];                           // 0x320
 
 public:
     stCharacterRoll();

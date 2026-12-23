@@ -93,6 +93,9 @@ namespace nw4r {
 
             ResTex GetResTex(int index) const;
             ResTex GetResTex(const char* name) const;
+#ifdef NW4R_G3D_RES_TLUT_OBJ_DATA
+            ResPltt GetResPltt(const char* name) const;
+#endif
 
             bool HasResTex() const;
             bool HasResAnmChr() const;

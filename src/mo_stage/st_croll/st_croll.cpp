@@ -13,7 +13,9 @@
 #include <gr/gr_madein.h>
 #include <math.h>
 #include <memory.h>
+#include <ef/ef_screen_handle.h>
 #include <mt/mt_prng.h>
+#include <mt/mt_ps_minmax.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <stdlib.h>
 #include <nw4r/g3d/g3d_obj.h>
@@ -62,12 +64,6 @@ inline int SoraCharacterRoll::ResultInfo::getGameCoinNum() const {
 extern "C" void fn_80051440(int coins);
 // efScreen::cancelFill(frames, handle)
 // TODO: clean up: the screen fill handles are kept as u8 here (efScreen::cancelFill takes an efScreenHandle*).
-// nw4r::g3d::ResFile::GetResPltt(), ResTex::GetTexObjParam(), ResTex::GetTexObjCIParam()
-extern "C" void* fn_8018D310(const nw4r::g3d::ResFile* resFile, const char* name);
-extern "C" void fn_80192A44(const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, int* format, float* minLod,
-                            float* maxLod, char* mipmap);
-extern "C" void fn_80192B00(const nw4r::g3d::ResTex* tex, void** data, u16* width, u16* height, int* format, float* minLod,
-                            float* maxLod, char* mipmap);
 // ScnGroup::Construct(allocator, size, capacity)
 extern "C" void* fn_801AB6CC(MEMAllocator* allocator, u32* size, u32 capacity);
 
@@ -145,7 +141,7 @@ static float sScrollSpeed[7] = {-1.3f, -1.3f, -1.4f, -1.5f, -1.6f, -1.7f, -3.0f}
 static const char* sResTexFormat[5] = {
     "ChrRollFighter.%02d", "ChrRollAssist.%02d", "ChrRollPokemon.%02d", "ChrRollItem.%02d", "ChrRollFigure.%02d",
 };
-static int sKindCount[5] = {47, 28, 32, 4, 630};
+extern int sKindCount[5];
 static int sKindFirstBit[5] = {0, 47, 75, 107, 111};
 
 // ----- small helpers -----
@@ -206,7 +202,8 @@ static inline void crollMakeVectorRotation(nw4r::math::QUAT* quat, const nw4r::m
     nw4r::math::VEC3 b;
     nw4r::math::VEC3Normalize(&a, &from);
     nw4r::math::VEC3Normalize(&b, &to);
-    float s = 2.0f + 2.0f * nw4r::math::VEC3Dot(&a, &b);
+    float s = nw4r::math::VEC3Dot(&a, &b);
+    s = 2.0f + 2.0f * s;
     if (s <= 0.0f) {
         // the vectors point in opposite directions: turn around any axis that is normal to them
         nw4r::math::VEC3 axis(1.0f, 0.0f, 0.0f);
@@ -287,44 +284,40 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
     // The stick moves the cursor; the D-pad does the same at a fixed speed.
     nw4r::math::VEC2 stick;
     stick.x = pad.m_stickX;
-    stick.y = -pad.m_stickY;
+    stick.y = -static_cast<float>(pad.m_stickY);
     for (;;) {
         float len = nw4r::math::VEC2Len(&stick);
-        if (len > 20.0f) {
-            nw4r::math::VEC2Normalize(&stick, &stick);
-            float tilt = 90.0f;
-            if (len - 90.0f < 0.0f) {
-                tilt = len;
+        if (len <= 20.0f) {
+            stick.x = 0.0f;
+            stick.y = 0.0f;
+            bool isPressed = false;
+            if ((pad.m_buttonsCurrentFrame2.bits & 0x1) != 0) {
+                stick.x = -90.0f;
+                isPressed = true;
             }
-            float speed = ((tilt - 20.0f) / 70.0f) * 12.5f;
-            stick.x *= speed;
-            stick.y *= speed;
+            if ((pad.m_buttonsCurrentFrame2.bits & 0x2) != 0) {
+                stick.x = 90.0f;
+                isPressed = true;
+            }
+            if ((pad.m_buttonsCurrentFrame2.bits & 0x8) != 0) {
+                stick.y = -90.0f;
+                isPressed = true;
+            }
+            if ((pad.m_buttonsCurrentFrame2.bits & 0x4) != 0) {
+                stick.y = 90.0f;
+                isPressed = true;
+            }
+            if (isPressed) {
+                continue;
+            }
             break;
         }
-        u32 held = pad.m_buttonsCurrentFrame2.bits;
-        bool left = (held & 0x1) != 0;
-        bool right = (held & 0x2) != 0;
-        bool down = (held & 0x4) != 0;
-        bool up = (held & 0x8) != 0;
-        float x = 0.0f;
-        if (left) {
-            x = -90.0f;
-        }
-        if (right) {
-            x = 90.0f;
-        }
-        float y = 0.0f;
-        if (up) {
-            y = -90.0f;
-        }
-        if (down) {
-            y = 90.0f;
-        }
-        stick.x = x;
-        stick.y = y;
-        if (!(left || right || down || up)) {
-            break;
-        }
+        nw4r::math::VEC2Normalize(&stick, &stick);
+        float tilt = nw4r::math::FSelect(len - 90.0f, 90.0f, len);
+        float speed = 12.5f * ((tilt - 20.0f) / 70.0f);
+        stick.x *= speed;
+        stick.y *= speed;
+        break;
     }
     stick.x = stick.x * m_speed;
     m_screenPos.x += stick.x;
@@ -336,16 +329,12 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
     // Shooting: a button that is pressed shoots when the cursor has rested for a moment; a button that is held down shoots
     // again after a while.
     m_flags &= ~(Flag_Shoot | Flag_Charge);
-    m_charge += deltaFrame;
-    if (100.0f - m_charge < 0.0f) {
-        m_charge = 100.0f;
-    }
-    if (m_charge < 3.0f || (pad.m_buttonsPressedThisFrame.bits & CROLL_SHOOT_MASK) == 0) {
-        if (m_charge >= 8.0f && (pad.m_buttonsCurrentFrame2.bits & CROLL_SHOOT_MASK) != 0) {
-            m_flags |= Flag_Shoot;
-            m_charge = 0.0f;
-        }
-    } else {
+    float charge = m_charge + deltaFrame;
+    m_charge = nw4r::math::FSelect(100.0f - charge, charge, 100.0f);
+    if (m_charge >= 3.0f && (pad.m_buttonsPressedThisFrame.bits & CROLL_SHOOT_MASK) != 0) {
+        m_flags |= Flag_Shoot;
+        m_charge = 0.0f;
+    } else if (m_charge >= 8.0f && (pad.m_buttonsCurrentFrame2.bits & CROLL_SHOOT_MASK) != 0) {
         m_flags |= Flag_Shoot;
         m_charge = 0.0f;
     }
@@ -354,69 +343,45 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
     }
 
     // The motion of the cursor: 0 = idle, 1 / 2 = on a target (aim, then loop), 3 / 4 = a button is held (close, then loop).
-    if ((m_flags & Flag_Charge) == 0) {
-        if ((m_flags & Flag_OnTarget) == 0) {
-            playMotion(0, true);
-        } else {
-            int motion = m_motion;
-            if (motion < 1 || motion > 2) {
-                playMotion(1, false);
-            } else if (motion == 1 && m_cursor != NULL && m_cursor->isEndEntity()) {
-                playMotion(2, true);
-            }
-        }
-    } else {
-        int motion = m_motion;
-        if (motion < 3) {
+    if ((m_flags & Flag_Charge) != 0) {
+        if (m_motion < 3) {
             playMotion(3, false);
-        } else if (motion == 3 && m_cursor != NULL && m_cursor->isEndEntity()) {
+        } else if (m_motion == 3 && m_cursor != NULL && m_cursor->isEndEntity()) {
             playMotion(4, true);
         }
+    } else if ((m_flags & Flag_OnTarget) != 0) {
+        if (m_motion < 1 || m_motion > 2) {
+            playMotion(1, false);
+        } else if (m_motion == 1 && m_cursor != NULL && m_cursor->isEndEntity()) {
+            playMotion(2, true);
+        }
+    } else {
+        playMotion(0, true);
     }
 
     // The cursor model hangs 100 units in front of the camera, along the ray through the cursor.
     if ((m_flags & Flag_Motion) != 0) {
-        u8* cam = crollCamera();
-        Vec3f* pos = crollCamPos(cam);
-        Vec3f target;
-        target.m_x = pos->m_x + m_dir.m_x * 100.0f;
-        target.m_y = pos->m_y + m_dir.m_y * 100.0f;
-        target.m_z = pos->m_z + m_dir.m_z * 100.0f;
+        gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
+        nw4r::math::VEC3 pos(camera->m_centerPos.m_x, camera->m_centerPos.m_y, camera->m_centerPos.m_z);
+        nw4r::math::VEC3 target = pos + m_direction * 100.0f;
         nw4r::math::QUAT quat;
         getScreenQuat(quat);
         Mtx rotation;
-        Mtx scale;
         PSMTXQuat(rotation, reinterpret_cast<const Quaternion*>(&quat));
+        Mtx scale;
+        nw4r::math::VEC3 size(0.5f, 0.5f, 0.5f);
         PSMTXIdentity(scale);
-        PSMTXScaleApply(scale, scale, 0.5f, 0.5f, 0.5f);
+        PSMTXScaleApply(scale, scale, size.x, size.y, size.z);
         PSMTXConcat(rotation, scale, rotation);
-        PSMTXTransApply(rotation, rotation, target.m_x, target.m_y, target.m_z);
+        PSMTXTransApply(rotation, rotation, target.x, target.y, target.z);
         m_cursor->setMatrix(reinterpret_cast<Matrix*>(rotation), true);
     }
 
     // The two beams shoot one after the other.
-    if ((m_flags & Flag_Shoot) == 0) {
-        if (m_beamL != NULL && (m_flags & Flag_BeamL) != 0) {
-            m_flags &= ~Flag_BeamL;
-            m_beamL->endEntity();
-        }
-        if (m_beamR != NULL && (m_flags & Flag_BeamR) != 0) {
-            m_flags &= ~Flag_BeamR;
-            m_beamR->endEntity();
-        }
-    } else {
+    if ((m_flags & Flag_Shoot) != 0) {
         m_beamCount++;
         g_sndSystem->playSE(static_cast<SndID>(0x1F01), -1, 0, 0, -1);
-        if ((m_beamCount & 1) == 0) {
-            if (m_beamL != NULL && (m_flags & Flag_BeamL) != 0) {
-                m_flags &= ~Flag_BeamL;
-                m_beamL->endEntity();
-            }
-            if (m_beamR != NULL && (m_flags & Flag_BeamR) == 0) {
-                m_flags |= Flag_BeamR;
-                m_beamR->startEntity();
-            }
-        } else {
+        if ((m_beamCount & 1) != 0) {
             if (m_beamL != NULL && (m_flags & Flag_BeamL) == 0) {
                 m_flags |= Flag_BeamL;
                 m_beamL->startEntity();
@@ -425,6 +390,24 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
                 m_flags &= ~Flag_BeamR;
                 m_beamR->endEntity();
             }
+        } else {
+            if (m_beamL != NULL && (m_flags & Flag_BeamL) != 0) {
+                m_flags &= ~Flag_BeamL;
+                m_beamL->endEntity();
+            }
+            if (m_beamR != NULL && (m_flags & Flag_BeamR) == 0) {
+                m_flags |= Flag_BeamR;
+                m_beamR->startEntity();
+            }
+        }
+    } else {
+        if (m_beamL != NULL && (m_flags & Flag_BeamL) != 0) {
+            m_flags &= ~Flag_BeamL;
+            m_beamL->endEntity();
+        }
+        if (m_beamR != NULL && (m_flags & Flag_BeamR) != 0) {
+            m_flags &= ~Flag_BeamR;
+            m_beamR->endEntity();
         }
     }
 
@@ -432,14 +415,11 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
     if ((m_flags & (Flag_BeamL | Flag_BeamR)) != 0) {
         Mtx beamScale;
         PSMTXIdentity(beamScale);
-        PSMTXScaleApply(beamScale, beamScale, 0.2f, 0.2f, 16.0f);
-        u8* cam = crollCamera();
-        Vec3f* pos = crollCamPos(cam);
-        Vec3f end;
-        end.m_x = pos->m_x + m_dir.m_x * 200.0f;
-        end.m_y = pos->m_y + m_dir.m_y * 200.0f;
-        end.m_z = pos->m_z + m_dir.m_z * 200.0f;
-        grMadein* beams[2] = {m_beamL, m_beamR};
+        nw4r::math::VEC3 size(0.2f, 0.2f, 16.0f);
+        PSMTXScaleApply(beamScale, beamScale, size.x, size.y, size.z);
+        gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
+        nw4r::math::VEC3 pos(camera->m_centerPos.m_x, camera->m_centerPos.m_y, camera->m_centerPos.m_z);
+        nw4r::math::VEC3 end = pos + m_direction * 200.0f;
         for (int i = 0; i < 2; i++) {
             if ((m_flags & (Flag_BeamL << i)) != 0) {
                 float screenX;
@@ -448,26 +428,21 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
                 } else {
                     screenX = 50.0f + m_screenMax.x;
                 }
-                Vec3f source;
-                gfCameraManager::getManager()->getCamera(0)->getScreenPosition2WorldVector(&source, screenX, 10.0f + m_screenMax.y);
-                source.m_x = pos->m_x + source.m_x * 2.0f;
-                source.m_y = pos->m_y + source.m_y * 2.0f;
-                source.m_z = pos->m_z + source.m_z * 2.0f;
-                Vec3f along;
-                along.m_x = end.m_x - source.m_x;
-                along.m_y = end.m_y - source.m_y;
-                along.m_z = end.m_z - source.m_z;
-                Vec3f forward;
-                forward.m_x = 0.0f;
-                forward.m_y = 0.0f;
-                forward.m_z = -1.0f;
+                float screenY = 10.0f + m_screenMax.y;
+                union {
+                    Vec3f m_vec;
+                    nw4r::math::VEC3 m_pos;
+                } source;
+                gfCameraManager::getManager()->getCamera(0)->getScreenPosition2WorldVector(&source.m_vec, screenX, screenY);
+                source.m_pos = pos + source.m_pos * 2.0f;
+                nw4r::math::VEC3 along = end - source.m_pos;
                 nw4r::math::QUAT quat;
-                crollMakeVectorRotation(&quat, nw4r::math::VEC3(forward.m_x, forward.m_y, forward.m_z), nw4r::math::VEC3(along.m_x, along.m_y, along.m_z));
+                crollMakeVectorRotation(&quat, nw4r::math::VEC3(0.0f, 0.0f, -1.0f), along);
                 Mtx rotation;
                 PSMTXQuat(rotation, reinterpret_cast<const Quaternion*>(&quat));
                 PSMTXConcat(rotation, beamScale, rotation);
-                PSMTXTransApply(rotation, rotation, source.m_x, source.m_y, source.m_z);
-                beams[i]->setMatrix(reinterpret_cast<Matrix*>(rotation), true);
+                PSMTXTransApply(rotation, rotation, source.m_pos.x, source.m_pos.y, source.m_pos.z);
+                (&m_beamL)[i]->setMatrix(reinterpret_cast<Matrix*>(rotation), true);
             }
         }
     }
@@ -475,14 +450,15 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
 
 // Plays a motion of the cursor model once (loop == false) or for ever (loop == true), unless it plays already.
 inline void SoraCharacterRoll::TargetCursor::playMotion(int index, bool loop) {
-    if (m_cursor != NULL && (m_motion != index || (m_flags & Flag_Motion) == 0)) {
+    grMadein* cursor = m_cursor;
+    if (cursor != NULL && (m_motion != index || (m_flags & Flag_Motion) == 0)) {
         m_motion = index;
         m_flags |= Flag_Motion;
-        m_cursor->setMotion(index);
+        cursor->setMotion(index);
         if (loop) {
-            m_cursor->startEntityAutoLoop();
+            cursor->startEntityAutoLoop();
         } else {
-            m_cursor->startEntity();
+            cursor->startEntity();
         }
     }
 }
@@ -570,17 +546,20 @@ void SoraCharacterRoll::ResultInfo::on() {
     }
 }
 
-inline SoraCharacterRoll::ResultInfo::Coin* SoraCharacterRoll::ResultInfo::allocCoin() {
-    if (m_coinPool.m_count < CoinMax) {
-        for (int word = 0; word < 16; word++) {
-            u32 free = ~m_coinPool.m_used[word];
-            if (free != 0) {
-                for (int bit = 0; bit < 32 && free != 0; bit++, free >>= 1) {
-                    if ((free & 1) != 0) {
-                        m_coinPool.m_used[word] |= 1 << bit;
-                        m_coinPool.m_count++;
-                        return &m_coinPool.m_coins[word * 32 + bit];
-                    }
+inline SoraCharacterRoll::ResultInfo::Coin* SoraCharacterRoll::ResultInfo::CoinPool::allocCoin() {
+    if (m_count >= CoinMax) {
+        return NULL;
+    }
+    u32 unused;
+    int word;
+    for (word = 0; word < 16; word++) {
+        unused = ~m_used[word];
+        if (unused != 0) {
+            for (int bit = 0; bit < 32 && unused != 0; bit++, unused >>= 1) {
+                if ((unused & 1) != 0) {
+                    m_used[word] |= 1 << bit;
+                    m_count++;
+                    return &m_coins[word * 32] + bit;
                 }
             }
         }
@@ -599,18 +578,18 @@ inline void SoraCharacterRoll::ResultInfo::freeCoin(int index) {
     }
 }
 
-// Throws a coin: it flies up in a random direction from a place near `base`, spins, and fades away.
-inline void SoraCharacterRoll::ResultInfo::spawnCoin(const Vec3f& base, float scale) {
-    Coin* coin = allocCoin();
-    if (coin != NULL) {
+// Throws coins: they fly up in random directions from places near `base`, spin, and fade away.
+inline void SoraCharacterRoll::ResultInfo::spawnCoin(const nw4r::math::VEC3& base, float scale, int count) {
+    int i = 0;
+    CoinPool* pool = &m_coinPool;
+    for (; i < count; i++) {
+        Coin* coin = pool->allocCoin();
+        if (coin == NULL) {
+            break;
+        }
         coin->m_age = 0.0f;
         coin->m_life = 60.0f + 120.0f * randf();
-        float z = 4.0f * (randf() - 0.5f);
-        float y = 4.0f * (randf() - 0.5f);
-        float x = 4.0f * (randf() - 0.5f);
-        coin->m_pos.x = base.m_x + x;
-        coin->m_pos.y = base.m_y + y;
-        coin->m_pos.z = base.m_z + z;
+        coin->m_pos = base + nw4r::math::VEC3(4.0f * (randf() - 0.5f), 4.0f * (randf() - 0.5f), 4.0f * (randf() - 0.5f));
         coin->m_angle = 3.1415927f * randf();
         coin->m_frame = randf();
         coin->m_vel.x = 6.4f * (randf() - 0.5f);
@@ -667,10 +646,10 @@ inline void SoraCharacterRoll::ResultInfo::CoinPool::update(float deltaFrame) {
 
 inline void SoraCharacterRoll::ResultInfo::CoinPool::free(int index) {
     if ((u32)index < CoinMax && m_count > 0) {
-        int word = index / 32;
+        u32* used = &m_used[index / 32];
         u32 bit = 1 << (index & 31);
-        if ((m_used[word] & bit) != 0) {
-            m_used[word] &= ~bit;
+        if ((*used & bit) != 0) {
+            *used &= ~bit;
             m_count--;
         }
     }
@@ -793,17 +772,17 @@ bool SoraCharacterRoll::ResultInfo::update(float deltaFrame, gfPadStatus& pad) {
     }
     case 5: {
         if (m_coinsThrown < m_coinNum) {
-            Vec3f spawn;
-            spawn.m_x = 0.0f;
-            spawn.m_y = -65.0f;
-            spawn.m_z = -100.0f;
+            nw4r::math::VEC3 spawn;
+            spawn.x = 0.0f;
+            spawn.y = -65.0f;
+            spawn.z = -100.0f;
             if (m_coinNum < 11) {
                 float t = m_timer * 0.14285715f;
                 float d = deltaFrame * 0.14285715f;
                 if (d + (t - floor(t)) >= 1.0f) {
                     m_coinsThrown++;
                     g_sndSystem->playSE(static_cast<SndID>(0x1FC5), -1, 0, 0, -1);
-                    spawnCoin(spawn, 0.3f);
+                    spawnCoin(spawn, 0.3f, 1);
                 }
             } else {
                 int count = m_coinNum - m_coinsThrown;
@@ -812,8 +791,8 @@ bool SoraCharacterRoll::ResultInfo::update(float deltaFrame, gfPadStatus& pad) {
                 }
                 m_coinsThrown += count;
                 for (int i = 0; i < count; i++) {
-                    spawn.m_x = 26.666666f * static_cast<float>(((i + 1) / 2) * ((i & 1) * 2 - 1));
-                    spawnCoin(spawn, 0.3f);
+                    spawn.x = 26.666666f * static_cast<float>(((i + 1) / 2) * ((i & 1) * 2 - 1));
+                    spawnCoin(spawn, 0.3f, 1);
                 }
             }
         } else if ((pad.m_buttonsPressedThisFrame.bits & 0x7F1F70) != 0) {
@@ -844,76 +823,86 @@ bool SoraCharacterRoll::ResultInfo::update(float deltaFrame, gfPadStatus& pad) {
 }
 
 // Draws the coins as sprites that face the camera.
-void SoraCharacterRoll::ResultInfo::drawCoin() {
-    int remaining = m_coinPool.m_count;
+inline void SoraCharacterRoll::ResultInfo::CoinPool::drawCoin(GXTexObj* tex, GXTlutObj* tlut) {
+    int remaining = m_count;
     if (remaining <= 0) {
         return;
     }
-    Mtx view;
-    PSMTXCopy(*reinterpret_cast<Mtx*>(crollCamera()), view);
+    nw4r::math::_MTX34 view;
+    nw4r::math::MTX34 facing;
+    // BYTES: the matrix of the camera is copied twice
+    nw4r::math::_MTX34 viewCopy = gfCameraManager::getManager()->m_cameras[0].m_viewMatrix;
+    view = viewCopy;
     nw4r::math::QUAT quat;
     TargetCursor::getScreenQuat(quat);
-    Mtx facing;
     PSMTXQuat(facing, reinterpret_cast<const Quaternion*>(&quat));
-    GXLoadTlut(&m_coinTlut, GX_TLUT0);
-    GXLoadTexObj(&m_coinTex, GX_TEXMAP0);
-    Vec3f axis;
-    axis.m_x = 0.0f;
-    axis.m_y = 0.0f;
-    axis.m_z = 1.0f;
-    for (int word = 0; word < 16; word++) {
-        u32 used = m_coinPool.m_used[word];
+    GXLoadTlut(tlut, GX_TLUT0);
+    GXLoadTexObj(tex, GX_TEXMAP0);
+    nw4r::math::VEC3 axis(0.0f, 0.0f, 1.0f);
+    int word = 0;
+    int base = 0;
+    for (; word < 16; word++, base += 32) {
+        u32 used = m_used[word];
         if (used != 0) {
             for (int bit = 0; bit < 32 && used != 0; bit++, used >>= 1) {
                 if ((used & 1) != 0) {
-                    Coin& coin = m_coinPool.m_coins[word * 32 + bit];
+                    Coin* coin = &m_coins[base + bit];
                     // the coin starts to fade out in the middle of its life
-                    float fade = 2.0f * (coin.m_age / coin.m_life) - 1.0f;
+                    float fade = 2.0f * (coin->m_age / coin->m_life) - 1.0f;
                     u32 color;
-                    if (fade > 0.0f) {
+                    if (fade <= 0.0f) {
+                        color = 0xFFFFFFFF;
+                    } else {
                         if (fade > 1.0f) {
                             fade = 1.0f;
                         }
                         color = static_cast<u32>(255.0f * (1.0f - fade)) | 0xFFFFFF00;
-                    } else {
-                        color = 0xFFFFFFFF;
                     }
                     nw4r::math::MTX34 spin;
-                    nw4r::math::MTX34RotAxisFIdx(&spin, reinterpret_cast<const nw4r::math::VEC3*>(&axis),
-                                                 40.74366f * coin.m_angle);
-                    PSMTXScaleApply(spin, spin, coin.m_scale, coin.m_scale, coin.m_scale);
+                    nw4r::math::MTX34RotAxisFIdx(&spin, &axis, 40.743664f * coin->m_angle);
+                    nw4r::math::VEC3 scale(coin->m_scale, coin->m_scale, coin->m_scale);
+                    PSMTXScaleApply(spin, spin, scale.x, scale.y, scale.z);
                     PSMTXConcat(spin, facing, spin);
-                    spin._03 = coin.m_pos.x;
-                    spin._13 = coin.m_pos.y;
-                    spin._23 = coin.m_pos.z;
-                    PSMTXConcat(view, spin, spin);
+                    spin._03 = coin->m_pos.x;
+                    spin._13 = coin->m_pos.y;
+                    spin._23 = coin->m_pos.z;
+                    PSMTXConcat(view.mtx, spin, spin);
                     GXLoadPosMtxImm(spin, GX_PNMTX0);
                     GXSetCurrentMtx(GX_PNMTX0);
                     // one of the 12 x 10 frames of the sprite sheet
-                    int frameNo = static_cast<int>(120.0f * (coin.m_frame - floor(coin.m_frame)));
-                    s16 s = (frameNo - (frameNo / 12) * 12) * 0x500;
-                    s16 t = (frameNo / 12) * 0x500;
+                    float frame = coin->m_frame;
+                    float whole = floor(frame);
+                    int frameNo = static_cast<int>(120.0f * (frame - whole));
+                    int bottom, t, right, s;
+                    s = (frameNo % 12) * 0x500;
+                    t = (frameNo / 12) * 0x500;
+                    right = s + 0x500;
+                    bottom = t + 0x500;
                     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
                     GXPosition3s16(-24, 24, 0);
                     GXColor1u32(color);
                     GXTexCoord2s16(s, t);
                     GXPosition3s16(24, 24, 0);
                     GXColor1u32(color);
-                    GXTexCoord2s16(s + 0x500, t);
+                    GXTexCoord2s16(right, t);
                     GXPosition3s16(24, -24, 0);
                     GXColor1u32(color);
-                    GXTexCoord2s16(s + 0x500, t + 0x500);
+                    GXTexCoord2s16(right, bottom);
                     GXPosition3s16(-24, -24, 0);
                     GXColor1u32(color);
-                    GXTexCoord2s16(s, t + 0x500);
+                    GXTexCoord2s16(s, bottom);
                     remaining--;
-                    if (remaining < 1) {
+                    if (remaining <= 0) {
                         return;
                     }
                 }
             }
         }
     }
+}
+
+void SoraCharacterRoll::ResultInfo::drawCoin() {
+    m_coinPool.drawCoin(&m_coinTex, &m_coinTlut);
 }
 
 
@@ -926,35 +915,35 @@ static inline bool crollIsCIFmt(const nw4r::g3d::ResTex& tex) {
 
 // Fills a texture object from a texture of the stage file.
 static void crollInitTexObj(GXTexObj* obj, const nw4r::g3d::ResTex& tex) {
-    void* data;
+    GXBool mipmap;
     u16 width;
     u16 height;
-    int format;
+    void* data;
+    GXCITexFmt ciFormat;
+    GXTexFmt format;
     float minLod;
     float maxLod;
-    char mipmap;
-    if (!crollIsCIFmt(tex)) {
-        fn_80192A44(&tex, &data, &width, &height, &format, &minLod, &maxLod, &mipmap);
-        GXInitTexObj(obj, data, width, height, static_cast<GXTexFmt>(format), GX_CLAMP, GX_CLAMP, mipmap);
+    if (crollIsCIFmt(tex)) {
+        tex.GetTexObjCIParam(&data, &width, &height, &ciFormat, &minLod, &maxLod, &mipmap);
+        GXInitTexObjCI(obj, data, width, height, static_cast<GXTexFmt>(ciFormat), GX_CLAMP, GX_CLAMP, mipmap, 0);
     } else {
-        fn_80192B00(&tex, &data, &width, &height, &format, &minLod, &maxLod, &mipmap);
-        GXInitTexObjCI(obj, data, width, height, static_cast<GXTexFmt>(format), GX_CLAMP, GX_CLAMP, mipmap, 0);
+        tex.GetTexObjParam(&data, &width, &height, &format, &minLod, &maxLod, &mipmap);
+        GXInitTexObj(obj, data, width, height, format, GX_CLAMP, GX_CLAMP, mipmap);
     }
-    if (mipmap == 0) {
-        GXInitTexObjLOD(obj, GX_LINEAR, GX_LINEAR, minLod, maxLod, 0.0f, 0, 0, GX_ANISO_1);
-    } else {
+    if (mipmap != 0) {
         GXInitTexObjLOD(obj, GX_LIN_MIP_NEAR, GX_LINEAR, minLod, maxLod, 0.0f, 0, 0, GX_ANISO_1);
+    } else {
+        GXInitTexObjLOD(obj, GX_LINEAR, GX_LINEAR, minLod, maxLod, 0.0f, 0, 0, GX_ANISO_1);
     }
 }
 
 // Fills a palette object from the palette of a texture.
 static void crollInitTlutObj(GXTlutObj* obj, const nw4r::g3d::ResPltt& pltt) {
     const nw4r::g3d::ResPlttData& data = pltt.ref();
-    void* colors = NULL;
-    if (data.m_dataOffset != 0) {
-        colors = reinterpret_cast<u8*>(pltt.ptr()) + data.m_dataOffset;
-    }
-    GXInitTlutObj(obj, colors, static_cast<GXTlutFmt>(data.m_format), data.m_numEntries);
+    u16 num = data.m_numEntries;
+    GXTlutFmt format = static_cast<GXTlutFmt>(data.m_format);
+    GXInitTlutObj(obj, data.m_dataOffset != 0 ? reinterpret_cast<u8*>(pltt.ptr()) + data.m_dataOffset
+                                               : NULL, format, num);
 }
 
 // ----- the panels that move along with the roll -----
@@ -977,71 +966,64 @@ void SoraCharacterRoll::MovePanel::start(float y, int category, int index, Chara
     m_picture = picture;
     PSMTXIdentity(m_mtxPicture);
     PSMTXIdentity(m_mtxText);
-    m_offsetText.m_x = 0.0f;
-    m_offsetText.m_y = 0.0f;
-    m_offsetText.m_z = 0.0f;
-    m_offsetPicture.m_x = 0.0f;
-    m_offsetPicture.m_y = 0.0f;
-    m_offsetPicture.m_z = 0.0f;
+    m_offsetPicture = m_offsetText = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     m_scaleTextWidth = 1.0f;
     m_scaleText = 1.0f;
     m_scalePicture = 1.0f;
     m_flags = 0;
-    m_shakeAxis.m_x = 0.0f;
-    m_shakeAxis.m_y = 0.0f;
-    m_shakeAxis.m_z = 1.0f;
+    m_shakeAxis = nw4r::math::VEC3(0.0f, 0.0f, 1.0f);
     m_flashTimer = 0.0f;
     m_shakeAngle = 0.0f;
     m_shakeAnglePrev = 0.0f;
     // a name that is wider than the roll is squeezed
-    if (text != NULL && (index == -1 || category == 0) && static_cast<float>(text->m_width) > 295.0f) {
-        m_scaleTextWidth = 295.0f / static_cast<float>(text->m_width);
+    if (text != NULL && (index == -1 || category == 0) && static_cast<float>(static_cast<int>(text->m_width)) > 295.0f) {
+        m_scaleTextWidth = 295.0f / static_cast<float>(static_cast<int>(text->m_width));
     }
     if (index < 0) {
-        if (index == -1) {
-            m_scalePicture = 0.3f;
-            m_scaleText = 0.3f;
-            m_x = 0.0f;
-            m_y = y;
-        } else if (index < -1 && index > -3) {
+        switch (index) {
+        case -2:
             m_scalePicture = 0.2f;
             m_scaleText = 0.3f;
             m_x = 0.0f;
             m_y = y;
+            break;
+        case -1:
+            m_scalePicture = 0.3f;
+            m_scaleText = 0.3f;
+            m_x = 0.0f;
+            m_y = y;
+            break;
         }
     } else {
         const CrollRowLayout& layout = sRowLayout[category];
         m_scalePicture = layout.m_scalePicture;
         m_scaleText = layout.m_scaleText;
+        m_x = layout.m_x + layout.m_dx * static_cast<float>(index % layout.m_columns);
         m_y = y;
-        m_x = layout.m_x + layout.m_dx * static_cast<float>(index - (index / layout.m_columns) * layout.m_columns);
     }
-    if (index > -2) {
-        m_flags |= Flag_HitPicture | Flag_HitText;
+    if (index >= -1) {
         // the name sits to the right of the picture
-        m_offsetText.m_x = m_offsetText.m_x + m_scalePicture * static_cast<float>(picture->m_width) * 0.5f +
-                           m_scaleText * m_scaleTextWidth * static_cast<float>(text->m_width) * 0.5f + 2.0f;
+        m_offsetText.x += 2.0f + (m_scalePicture * (0.5f * static_cast<float>(picture->m_width)) +
+                                    (m_scaleText * m_scaleTextWidth) * (0.5f * static_cast<float>(text->m_width)));
+        m_flags |= Flag_HitPicture | Flag_HitText;
         if (category == 4) {
             // the trophies float
             m_flags |= Flag_Fall;
-            m_floatPhase = randf() * 5.0f;
-            m_floatSpeed = 1.0f / ((randf() * 1.5f + 4.5f) * 60.0f);
-            m_floatAmplitudeX = (randf() - 0.5f) * 40.0f + 30.0f;
-            m_floatAmplitudeZ = (randf() - 0.5f) * 40.0f + 40.0f;
-            m_x += (randf() - 0.5f) * 60.0f;
+            m_floatPhase = 5.0f * randf();
+            m_floatSpeed = 1.0f / (60.0f * (4.5f + 1.5f * randf()));
+            m_floatAmplitudeX = 30.0f + 40.0f * (randf() - 0.5f);
+            m_floatAmplitudeZ = 40.0f + 40.0f * (randf() - 0.5f);
+            m_x += 60.0f * (randf() - 0.5f);
             float minX = -110.0f;
             float maxX = 45.0f;
-            if ((crollMenuBytes()[0x28] & 0x80) == 0) {
+            if (((crollMenuBytes()[0x28] >> 7) & 1) == 0) {
                 minX *= 0.75f;
                 maxX *= 0.75f;
             }
-            float amplitude = m_floatAmplitudeX;
-            if (m_x - amplitude >= minX) {
-                if (m_x + amplitude > maxX) {
-                    m_x = maxX - amplitude;
-                }
-            } else {
-                m_x = minX + amplitude;
+            if (m_x - m_floatAmplitudeX < minX) {
+                m_x = minX + m_floatAmplitudeX;
+            } else if (m_x + m_floatAmplitudeX > maxX) {
+                m_x = maxX - m_floatAmplitudeX;
             }
         }
     }
@@ -1052,18 +1034,15 @@ void SoraCharacterRoll::MovePanel::start(float y, int category, int index, Chara
 void SoraCharacterRoll::MovePanel::update(float deltaFrame, const nw4r::math::VEC3& scroll, const nw4r::math::MTX34& cameraRot,
                                           ResultInfo* result) {
     if ((m_flags & (Flag_FlashPicture | Flag_FlashText)) != 0) {
-        float timer = m_flashTimer;
-        m_flashTimer = timer + deltaFrame;
+        m_flashTimer += deltaFrame;
         if (m_flashTimer >= 15.0f) {
             m_flags &= ~(Flag_FlashPicture | Flag_FlashText);
         }
     }
-    m_pos.m_x = m_x;
-    m_pos.m_y = m_y;
-    m_pos.m_z = 0.0f;
-    m_pos.m_x -= scroll.x;
-    m_pos.m_y -= scroll.y;
-    m_pos.m_z -= scroll.z;
+    m_pos.x = m_x;
+    m_pos.y = m_y;
+    m_pos.z = 0.0f;
+    m_pos -= scroll;
 
     // The trophies float down the roll in a wobble.
     if ((m_flags & Flag_FallStep) != 0) {
@@ -1071,96 +1050,102 @@ void SoraCharacterRoll::MovePanel::update(float deltaFrame, const nw4r::math::VE
     }
     if ((m_flags & Flag_Fall) != 0) {
         float phaseX = m_floatPhase;
-        float phaseZ = phaseX * 0.7f;
-        phaseX = phaseX - floor(phaseX);
-        phaseZ = phaseZ - floor(phaseZ);
-        m_pos.m_x += m_floatAmplitudeX * static_cast<float>(sin(phaseX * 6.2831855f));
-        m_pos.m_z += m_floatAmplitudeZ * static_cast<float>(cos(phaseZ * 6.2831855f));
-        if (m_pos.m_y >= -200.0f) {
+        float phaseZ = 0.7f * phaseX;
+        phaseX -= static_cast<float>(floor(phaseX));
+        phaseZ -= static_cast<float>(floor(phaseZ));
+        m_pos.x += m_floatAmplitudeX * static_cast<float>(sin(6.2831855f * phaseX));
+        m_pos.z += m_floatAmplitudeZ * static_cast<float>(cos(6.2831855f * phaseZ));
+        if (m_pos.y >= -200.0f) {
             m_flags |= Flag_FallStep;
         }
     }
 
     // The matrices of the picture and the name: the rotation of the camera (so that they face it), the scale and the place.
-    float scaleP = m_scalePicture;
-    Vec3f placePicture;
-    placePicture.m_x = m_pos.m_x + m_offsetPicture.m_x;
-    placePicture.m_y = m_pos.m_y + m_offsetPicture.m_y;
-    placePicture.m_z = m_pos.m_z + m_offsetPicture.m_z;
-    Vec3f placeText;
-    placeText.m_x = m_pos.m_x + m_offsetText.m_x;
-    placeText.m_y = m_pos.m_y + m_offsetText.m_y;
-    placeText.m_z = m_pos.m_z + m_offsetText.m_z;
-    PSMTXScaleApply(cameraRot, m_mtxPicture, scaleP, scaleP, scaleP);
-    PSMTXTransApply(m_mtxPicture, m_mtxPicture, placePicture.m_x, placePicture.m_y, placePicture.m_z);
-    float scaleT = m_scaleText;
-    PSMTXScaleApply(cameraRot, m_mtxText, scaleT * m_scaleTextWidth, scaleT, scaleT);
-    PSMTXTransApply(m_mtxText, m_mtxText, placeText.m_x, placeText.m_y, placeText.m_z);
+    nw4r::math::VEC3 placePicture = m_pos + m_offsetPicture;
+    nw4r::math::VEC3 placeText = m_pos + m_offsetText;
+    nw4r::math::VEC3 scalePicture(m_scalePicture, m_scalePicture, m_scalePicture);
+    PSMTXScaleApply(cameraRot, m_mtxPicture, scalePicture.x, scalePicture.y, scalePicture.z);
+    PSMTXTransApply(m_mtxPicture, m_mtxPicture, placePicture.x, placePicture.y, placePicture.z);
+    nw4r::math::VEC3 scaleText(m_scaleText * m_scaleTextWidth, m_scaleText, m_scaleText);
+    PSMTXScaleApply(cameraRot, m_mtxText, scaleText.x, scaleText.y, scaleText.z);
+    PSMTXTransApply(m_mtxText, m_mtxText, placeText.x, placeText.y, placeText.z);
 
     // The panel was shot.
     if ((m_flags & Flag_Shot) != 0) {
-        float rotY = (randf() - 0.5f) * 0.3926991f;
-        float rotX = (randf() - 0.5f) * 0.3926991f;
-        Vec3f rot;
-        rot.m_x = rotX;
-        rot.m_y = rotY;
-        rot.m_z = 0.0f;
-        Vec3f hitPos = m_hitPos;
-        u32 hit = m_flags & (Flag_Hit | Flag_HitName);
-        if (hit == Flag_HitName) {
+        Vec3f rot(0.3926991f * (randf() - 0.5f), 0.3926991f * (randf() - 0.5f), 0.0f);
+        Vec3f effectScale;
+        HitPlace hitPos = m_hitPos;
+        Vec3f scaleHit;
+        Vec3f scaleHitName;
+        switch (m_flags & (Flag_Hit | Flag_HitName)) {
+        case Flag_Hit: {
+            // the picture was hit: it shakes and flashes, and the name dims
+            m_flags &= ~(Flag_HitPicture | Flag_HitText);
+            nw4r::math::VEC3 axis;
+            nw4r::math::VEC3 forward;
+            nw4r::math::VEC3 local;
+            float speed = 0.2f;
+            float hitY = m_hitLocal.y;
+            float hitX = 1.2f * m_hitLocal.x;
+            local.x = hitX;
+            local.y = hitY;
+            local.z = 0.0f;
+            forward.x = 0.0f;
+            forward.y = 0.0f;
+            forward.z = -1.0f;
+            if (nw4r::math::VEC3LenSq(&local) < 0.000001f) {
+                local.x = 1.0f;
+            }
+            PSVECCrossProduct(local, forward, axis);
+            PSVECNormalize(axis, axis);
+            m_shakeAxis = axis;
+            m_shakeAngle = m_shakeAnglePrev = 0.0f;
+            m_shakeSpeed = speed;
+            m_flags |= Flag_Shake;
+            m_text->m_color = 0x404040FF;
+            m_flags |= Flag_FlashPicture;
+            float scale = 1.2f * m_scaleText;
+            scaleHit.m_x = scale;
+            scaleHit.m_y = scale;
+            scaleHit.m_z = scale;
+            effectScale = scaleHit;
+            ecMgr* manager = g_ecMgr;
+            EfID effect = static_cast<EfID>(0x1330002);
+            if (m_kind <= 1) {
+                effect = static_cast<EfID>(0x1330001);
+            }
+            manager->setEffect(effect, &hitPos.m_vec, &rot, &effectScale);
+            g_sndSystem->playSE(static_cast<SndID>(0x1F02), -1, 0, 0, -1);
+            g_sndSystem->playSE(static_cast<SndID>(0x1FC5), -1, 0, 0, -1);
+            result->m_hits += 1;
+            result->m_score += 2;
+            result->spawnCoin(hitPos.m_pos, 1.2f * m_scaleText, 2);
+            break;
+        }
+        case Flag_HitName: {
             // the name was hit: it turns red and the picture dims
             m_flags &= ~(Flag_HitPicture | Flag_HitText);
             m_picture->m_color = 0x404040FF;
             m_text->m_color = 0xFF8080FF;
             float scale = m_scaleText;
             m_flags |= Flag_FlashText;
-            Vec3f effectScale;
-            effectScale.m_x = scale;
-            effectScale.m_y = scale;
-            effectScale.m_z = scale;
-            g_ecMgr->setEffect(static_cast<EfID>(m_kind < 2 ? 0x1330003 : 0x1330004), &hitPos, &rot, &effectScale);
+            scaleHitName.m_x = scale;
+            scaleHitName.m_y = scale;
+            scaleHitName.m_z = scale;
+            effectScale = scaleHitName;
+            ecMgr* manager = g_ecMgr;
+            EfID effect = static_cast<EfID>(0x1330004);
+            if (m_kind <= 1) {
+                effect = static_cast<EfID>(0x1330003);
+            }
+            manager->setEffect(effect, &hitPos.m_vec, &rot, &effectScale);
             g_sndSystem->playSE(static_cast<SndID>(0x1F02), -1, 0, 0, -1);
             g_sndSystem->playSE(static_cast<SndID>(0x1FC5), -1, 0, 0, -1);
             result->m_hits += 1;
             result->m_score += 1;
-            result->spawnCoin(hitPos, m_scaleText);
-        } else if (hit == Flag_Hit) {
-            // the picture was hit: it shakes and flashes, and the name dims
-            m_flags &= ~(Flag_HitPicture | Flag_HitText);
-            Vec3f local;
-            local.m_x = m_hitLocal.m_x * 1.2f;
-            local.m_y = m_hitLocal.m_y;
-            local.m_z = 0.0f;
-            Vec3f forward;
-            forward.m_x = 0.0f;
-            forward.m_y = 0.0f;
-            forward.m_z = -1.0f;
-            if (local.m_x * local.m_x + 0.0f + local.m_y * local.m_y < 0.000001f) {
-                local.m_x = 1.0f;
-            }
-            Vec3f axis;
-            PSVECCrossProduct(reinterpret_cast<Vec*>(&local), reinterpret_cast<Vec*>(&forward), reinterpret_cast<Vec*>(&axis));
-            PSVECNormalize(reinterpret_cast<Vec*>(&axis), reinterpret_cast<Vec*>(&axis));
-            m_shakeAxis = axis;
-            m_shakeAnglePrev = 0.0f;
-            m_shakeAngle = 0.0f;
-            m_shakeSpeed = 0.2f;
-            m_flags |= Flag_Shake;
-            m_text->m_color = 0x404040FF;
-            float scale = m_scaleText * 1.2f;
-            m_flags |= Flag_FlashPicture;
-            Vec3f effectScale;
-            effectScale.m_x = scale;
-            effectScale.m_y = scale;
-            effectScale.m_z = scale;
-            g_ecMgr->setEffect(static_cast<EfID>(m_kind < 2 ? 0x1330001 : 0x1330002), &hitPos, &rot, &effectScale);
-            g_sndSystem->playSE(static_cast<SndID>(0x1F02), -1, 0, 0, -1);
-            g_sndSystem->playSE(static_cast<SndID>(0x1FC5), -1, 0, 0, -1);
-            result->m_hits += 1;
-            result->m_score += 2;
-            for (int i = 0; i < 2; i++) {
-                result->spawnCoin(hitPos, scale);
-            }
+            result->spawnCoin(hitPos.m_pos, m_scaleText, 1);
+            break;
+        }
         }
         m_flags &= ~Flag_Shot;
     }
@@ -1168,16 +1153,14 @@ void SoraCharacterRoll::MovePanel::update(float deltaFrame, const nw4r::math::VE
     // The shake after a hit: the picture turns back and forth around the axis, slower and slower.
     if ((m_flags & Flag_Shake) != 0) {
         m_shakeAnglePrev = m_shakeAngle;
-        float angle = m_shakeAngle + m_shakeSpeed * deltaFrame;
-        m_shakeAngle = angle;
-        if (angle >= 1.0f) {
-            float whole = floor(angle);
+        m_shakeAngle += m_shakeSpeed * deltaFrame;
+        if (m_shakeAngle >= 1.0f) {
+            float whole = floor(m_shakeAngle);
             m_shakeAngle -= whole;
             m_shakeAnglePrev -= whole;
         }
-        float speed = m_shakeSpeed - m_shakeSpeed * 0.02f * deltaFrame;
-        m_shakeSpeed = speed;
-        if (speed < 0.01f) {
+        m_shakeSpeed -= 0.02f * m_shakeSpeed * deltaFrame;
+        if (m_shakeSpeed < 0.01f) {
             m_shakeSpeed = 0.01f;
         }
         if (m_shakeSpeed <= 0.02f && m_shakeAngle >= 0.98f) {
@@ -1192,122 +1175,144 @@ void SoraCharacterRoll::MovePanel::update(float deltaFrame, const nw4r::math::VE
 // is hit when the ray passes at most `radius` away from the rectangle. Gives the place along the ray (0 .. 1) and the
 // place in the panel.
 static inline bool crollHitPanel(const Mtx panelMtx, const SoraCharacterRoll::HitCheckLine& line, float width, float height, float* along,
-                          float* localX, float* localY) {
+                          nw4r::math::VEC2* local) {
     Mtx inverse;
     PSMTXInverse(panelMtx, inverse);
-    Vec from;
-    Vec to;
-    PSMTXMultVec(inverse, reinterpret_cast<const Vec*>(&line.m_origin), &from);
-    PSMTXMultVec(inverse, reinterpret_cast<const Vec*>(&line.m_end), &to);
-    float dz = to.z - from.z;
-    if (fabs(dz) < 0.0001f) {
+    nw4r::math::VEC3 from;
+    nw4r::math::VEC3 to;
+    PSMTXMultVec(inverse, line.m_origin, from);
+    PSMTXMultVec(inverse, line.m_end, to);
+    nw4r::math::VEC3 dir;
+    dir = to - from;
+    if (static_cast<float>(fabs(dir.z)) < 0.0001f) {
         return false;
     }
-    float t = from.z / -dz;
+    float t = from.z / -dir.z;
     if (t < 0.0f || t > 1.0f) {
         return false;
     }
-    float x = from.x + (to.x - from.x) * t;
-    float y = from.y + (to.y - from.y) * t;
-    float outX = static_cast<float>(fabs(x)) - width * 0.5f;
-    float outY = static_cast<float>(fabs(y)) - height * 0.5f;
+    nw4r::math::VEC3 hit = from + dir * t;
+    float outX = static_cast<float>(fabs(hit.x)) - 0.5f * width;
+    float outY = static_cast<float>(fabs(hit.y)) - 0.5f * height;
     if (outX < 0.0f) {
         outX = 0.0f;
     }
     if (outY < 0.0f) {
         outY = 0.0f;
     }
-    if (outX * outX + outY * outY <= line.m_radius * line.m_radius) {
-        *along = t;
-        *localX = x;
-        *localY = y;
-        return true;
+    if (outX * outX + outY * outY > line.m_radius * line.m_radius) {
+        return false;
     }
-    return false;
+    *along = t;
+    local->x = hit.x;
+    local->y = hit.y;
+    return true;
 }
 
 // Draws the picture of a panel as one quad (the trophies are pieces of a 16 x 16 sheet of pictures).
 static inline void crollDrawPicture(const SoraCharacterRoll::CharacterPanel* picture, u32 color) {
-    s16 halfW = picture->m_width >> 1;
-    s16 halfH = picture->m_height >> 1;
-    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     if (picture->m_kind == 4) {
+        int width = picture->m_width;
+        u16 height = picture->m_height;
         int cell = picture->m_index % 256;
-        s16 col = cell % 16;
-        s16 row = cell / 16;
-        s16 s0 = col * 0x400;
-        s16 s1 = col * 0x400 + 0x400;
-        s16 t0 = row * 0x400;
-        s16 t1 = row * 0x400 + 0x400;
+        GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+        s16 halfW = width >> 1;
+        s16 halfH = height >> 1;
+        int row = cell / 16;
+        int col = cell % 16;
+        u16 s0 = col * 0x400;
+        u16 s1 = col * 0x400 + 0x400;
+        u16 t0 = row * 0x400;
+        u16 t1 = row * 0x400 + 0x400;
         GXPosition3s16(-halfW, halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(s0, t0);
+        GXTexCoord2u16(s0, t0);
         GXPosition3s16(halfW, halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(s1, t0);
+        GXTexCoord2u16(s1, t0);
         GXPosition3s16(halfW, -halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(s1, t1);
+        GXTexCoord2u16(s1, t1);
         GXPosition3s16(-halfW, -halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(s0, t1);
+        GXTexCoord2u16(s0, t1);
     } else {
+        int width = picture->m_width;
+        u16 height = picture->m_height;
+        GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+        s16 halfW = width >> 1;
+        s16 halfH = height >> 1;
         GXPosition3s16(-halfW, halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(0, 0);
+        GXTexCoord2u16(0, 0);
         GXPosition3s16(halfW, halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(0x4000, 0);
+        GXTexCoord2u16(0x4000, 0);
         GXPosition3s16(halfW, -halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(0x4000, 0x4000);
+        GXTexCoord2u16(0x4000, 0x4000);
         GXPosition3s16(-halfW, -halfH, 0);
         GXColor1u32(color);
-        GXTexCoord2s16(0, 0x4000);
+        GXTexCoord2u16(0, 0x4000);
     }
 }
 
-// Draws the name of a panel at depth z: three layers, a dark shadow, a halo around it and the name in `color`.
-static inline void crollDrawText(SoraCharacterRoll::NamePanel* text, float z, u32 color) {
+// Draws the name of a panel around `pos`: three layers, a dark shadow, a halo around it and the name in `color` (0 = its own
+// color).
+static inline void crollDrawText(SoraCharacterRoll::NamePanel* text, const nw4r::math::VEC3& pos, u32 color) {
     SoraCharacterRoll::StRollTexObj& tex = text->m_tex;
     if (tex.m_buffer != NULL) {
-        GXLoadTexObj(&tex.m_texObj, GX_TEXMAP0);
+        if (tex.m_buffer != NULL) {
+            GXLoadTexObj(&tex.m_texObj, GX_TEXMAP0);
+        }
         if (color == 0) {
             color = text->m_color;
         }
         if (tex.m_buffer != NULL) {
-            u32 vertexColor = 0xFFFFFFFF;
-            float left = 0.0f - static_cast<float>(tex.m_width >> 1);
-            float top = static_cast<float>(tex.m_height >> 1) + 0.0f;
-            float right = left + static_cast<float>(tex.m_width);
-            float bottom = top - static_cast<float>(tex.m_height);
-            for (int pass = 0; pass < 3; pass++) {
-                if (pass == 1) {
+            int width = tex.m_width;
+            int height = tex.m_height;
+            float bottom;
+            float top;
+            float right;
+            float left;
+            float z;
+            int pass;
+            u32 vertexColor;
+            left = pos.x - static_cast<float>(width >> 1);
+            right = left + static_cast<float>(width);
+            top = pos.y + static_cast<float>(height >> 1);
+            bottom = top - static_cast<float>(height);
+            z = pos.z;
+            vertexColor = 0xFFFFFFFF;
+            for (pass = 0; pass < 3; pass++) {
+                switch (pass) {
+                case 0:
+                    GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_SET);
+                    break;
+                case 1:
                     left -= 1.0f;
                     right += 1.0f;
                     top += 1.0f;
                     bottom -= 1.0f;
-                } else if (pass < 1) {
-                    if (pass >= 0) {
-                        GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_NOOP);
-                    }
-                } else if (pass < 3) {
-                    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_NOOP);
+                    break;
+                case 2:
+                    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_SET);
                     vertexColor = color;
+                    break;
                 }
                 GXBegin(GX_QUADS, GX_VTXFMT0, 4);
                 GXPosition3f32(left, top, z);
                 GXColor1u32(vertexColor);
-                GXTexCoord2s16(0, 0);
+                GXTexCoord2u16(0, 0);
                 GXPosition3f32(right, top, z);
                 GXColor1u32(vertexColor);
-                GXTexCoord2s16(0x8000, 0);
+                GXTexCoord2u16(0x8000, 0);
                 GXPosition3f32(right, bottom, z);
                 GXColor1u32(vertexColor);
-                GXTexCoord2s16(0x8000, 0x8000);
+                GXTexCoord2u16(0x8000, 0x8000);
                 GXPosition3f32(left, bottom, z);
                 GXColor1u32(vertexColor);
-                GXTexCoord2s16(0, 0x8000);
+                GXTexCoord2u16(0, 0x8000);
                 if (pass == 1) {
                     left += 1.0f;
                     right -= 1.0f;
@@ -1321,69 +1326,71 @@ static inline void crollDrawText(SoraCharacterRoll::NamePanel* text, float z, u3
 
 // Tests the ray of the cursor against the panel and draws the picture of the panel.
 void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
-    bool isHit = false;
-    u32 flags = m_flags;
-    if ((flags & (Flag_HitPicture | Flag_HitText)) != 0) {
-        m_flags = flags & ~(Flag_Hit | Flag_HitName);
+    bool isHit;
+    if ((m_flags & (Flag_HitPicture | Flag_HitText)) == 0) {
+        isHit = false;
+    } else {
+        bool hasPicture = (m_flags & Flag_HitPicture) != 0;
+        isHit = false;
+        m_flags &= ~(Flag_Hit | Flag_HitName);
         float along;
-        float localX;
-        float localY;
-        if ((flags & Flag_HitPicture) != 0) {
-            float width = static_cast<float>(m_picture->m_width) + 8.0f;
-            float height = static_cast<float>(m_picture->m_height) + 8.0f;
-            if (crollHitPanel(m_mtxPicture, line, width, height, &along, &localX, &localY)) {
+        nw4r::math::VEC2 local;
+        if (hasPicture) {
+            if (crollHitPanel(m_mtxPicture, line, 8.0f + static_cast<float>(m_picture->m_width),
+                              8.0f + static_cast<float>(m_picture->m_height), &along, &local)) {
                 isHit = true;
                 m_hitDistance = along;
-                m_hitLocal.m_x = localX;
-                m_hitLocal.m_y = localY;
-                Vec3f delta;
-                delta.m_x = line.m_end.m_x - line.m_origin.m_x;
-                delta.m_y = line.m_end.m_y - line.m_origin.m_y;
-                delta.m_z = line.m_end.m_z - line.m_origin.m_z;
+                m_hitLocal.x = local.x;
+                m_hitLocal.y = local.y;
                 m_flags |= Flag_Hit;
-                m_hitPos.m_x = line.m_origin.m_x + delta.m_x * along;
-                m_hitPos.m_y = line.m_origin.m_y + delta.m_y * along;
-                m_hitPos.m_z = line.m_origin.m_z + delta.m_z * along;
+                m_hitPos.m_pos = line.m_origin + (line.m_end - line.m_origin) * along;
             }
         }
         if ((m_flags & Flag_HitText) != 0) {
-            float width = m_scaleTextWidth * static_cast<float>(m_text->m_width) + 8.0f;
-            float height = static_cast<float>(m_text->m_height) + 16.0f;
-            if (crollHitPanel(m_mtxText, line, width, height, &along, &localX, &localY) &&
-                (!isHit || along < m_hitDistance)) {
+            if (crollHitPanel(m_mtxText, line, 8.0f + m_scaleTextWidth * static_cast<float>(m_text->m_width),
+                              16.0f + static_cast<float>(m_text->m_height), &along, &local) &&
+                (!isHit || m_hitDistance > along)) {
                 isHit = true;
                 m_hitDistance = along;
-                m_hitLocal.m_x = localX;
-                m_hitLocal.m_y = localY;
-                Vec3f delta;
-                delta.m_x = line.m_end.m_x - line.m_origin.m_x;
-                delta.m_y = line.m_end.m_y - line.m_origin.m_y;
-                delta.m_z = line.m_end.m_z - line.m_origin.m_z;
+                m_hitLocal.x = local.x;
+                m_hitLocal.y = local.y;
                 m_flags = (m_flags & ~(Flag_Hit | Flag_HitName)) | Flag_HitName;
-                m_hitPos.m_x = line.m_origin.m_x + delta.m_x * along;
-                m_hitPos.m_y = line.m_origin.m_y + delta.m_y * along;
-                m_hitPos.m_z = line.m_origin.m_z + delta.m_z * along;
+                m_hitPos.m_pos = line.m_origin + (line.m_end - line.m_origin) * along;
             }
         }
     }
     m_isHit = isHit;
 
     // Only the panels that are on the screen are drawn.
-    if (m_picture != NULL && m_pos.m_y <= 120.0f && m_pos.m_y >= -120.0f) {
+    if (m_picture != NULL) {
+        if (m_pos.y > 120.0f || m_pos.y < -120.0f) {
+            return;
+        }
         bool isShaking = false;
         if ((m_flags & Flag_Shake) != 0 && m_shakeAngle != m_shakeAnglePrev) {
             isShaking = true;
         }
         Mtx world;
-        PSMTXConcat(line.m_viewMtx, m_mtxPicture, world);
-        if (isShaking) {
+        PSMTXConcat(line.m_viewMtx.mtx, m_mtxPicture, world);
+        if (!isShaking) {
+            GXLoadPosMtxImm(world, GX_PNMTX0);
+            GXSetCurrentMtx(GX_PNMTX0);
+            CharacterPanel* picture = m_picture;
+            if (picture->m_hasTex != 0) {
+                if (picture->m_hasTlut != 0) {
+                    GXLoadTlut(&picture->m_tlutObj, GX_TLUT0);
+                }
+                GXLoadTexObj(&picture->m_texObj, GX_TEXMAP0);
+                crollDrawPicture(picture, picture->m_color);
+            }
+        } else {
             // A hit picture shakes: it is drawn 32 times between the last and the current angle, and flashes.
             float flash0 = 0.0f;
             float flashStep = 0.0f;
             bool isFlashing = false;
             if ((m_flags & Flag_FlashPicture) != 0) {
-                flash0 = m_flashTimer * 0.06666667f;
-                float flash1 = (m_flashTimer - 1.0f) * 0.06666667f;
+                flash0 = 0.06666667f * m_flashTimer;
+                float flash1 = 0.06666667f * (m_flashTimer - 1.0f);
                 if (flash0 >= 1.0f) {
                     flash0 = 1.0f;
                 }
@@ -1391,22 +1398,23 @@ void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
                     flash1 = 1.0f;
                 }
                 isFlashing = true;
-                flashStep = (flash1 - flash0) * 0.0625f;
+                flashStep = 0.0625f * (flash1 - flash0);
             }
             GXSetZMode(1, GX_LEQUAL, 0);
             float angle = m_shakeAngle;
-            float angleStep = (m_shakeAnglePrev - angle) * 0.0625f;
+            float angleStep = 0.0625f * (m_shakeAnglePrev - angle);
             for (int pass = 0; pass < 32; pass++) {
                 if (pass == 31) {
                     GXSetZMode(1, GX_LEQUAL, 1);
-                    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_NOOP);
+                    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_SET);
                 }
                 nw4r::math::MTX34 spin;
-                nw4r::math::MTX34RotAxisFIdx(&spin, reinterpret_cast<const nw4r::math::VEC3*>(&m_shakeAxis),
-                                             40.74366f * (6.2831855f * angle));
+                nw4r::math::MTX34RotAxisFIdx(&spin, &m_shakeAxis, 40.743664f * (6.2831855f * angle));
                 if (isFlashing) {
-                    float scale = 1.0f + 0.5f * (1.0f - static_cast<float>(sin(1.5707964f * flash0)));
-                    PSMTXScaleApply(spin, spin, scale, scale, scale);
+                    float size = 1.0f + 0.5f * (1.0f - static_cast<float>(sin(1.5707964f * flash0)));
+                    nw4r::math::VEC3 scale;
+                    scale.x = scale.y = scale.z = size;
+                    PSMTXScaleApply(spin, spin, scale.x, scale.y, scale.z);
                 }
                 PSMTXConcat(world, spin, spin);
                 GXLoadPosMtxImm(spin, GX_PNMTX0);
@@ -1427,48 +1435,44 @@ void SoraCharacterRoll::MovePanel::setGXPanel(HitCheckLine& line) {
                 flash0 += flashStep;
             }
             GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_SET);
-        } else {
-            GXLoadPosMtxImm(world, GX_PNMTX0);
-            GXSetCurrentMtx(GX_PNMTX0);
-            CharacterPanel* picture = m_picture;
-            if (picture->m_hasTex != 0) {
-                if (picture->m_hasTlut != 0) {
-                    GXLoadTlut(&picture->m_tlutObj, GX_TLUT0);
-                }
-                GXLoadTexObj(&picture->m_texObj, GX_TEXMAP0);
-                crollDrawPicture(picture, picture->m_color);
-            }
         }
     }
 }
 
 // Draws the name of the panel (a name that was hit flashes: it is drawn once more, bigger and fading).
 void SoraCharacterRoll::MovePanel::setGXText(HitCheckLine& line) {
-    if (m_text != NULL && m_pos.m_y <= 120.0f && m_pos.m_y >= -120.0f) {
+    if (m_text != NULL) {
+        if (m_pos.y > 120.0f || m_pos.y < -120.0f) {
+            return;
+        }
         float flash = 0.0f;
         bool isFlashing = false;
         if ((m_flags & Flag_FlashText) != 0) {
-            flash = m_flashTimer * 0.06666667f;
+            flash = 0.06666667f * m_flashTimer;
             if (flash >= 1.0f) {
                 flash = 1.0f;
             }
             isFlashing = true;
         }
         Mtx world;
-        PSMTXConcat(line.m_viewMtx, m_mtxText, world);
+        PSMTXConcat(line.m_viewMtx.mtx, m_mtxText, world);
         GXLoadPosMtxImm(world, GX_PNMTX0);
         GXSetCurrentMtx(GX_PNMTX0);
-        if (isFlashing) {
-            crollDrawText(m_text, 0.0f, static_cast<u32>(flash * 240.0f) + 15 | 0xFF808000);
+        nw4r::math::VEC3 pos(0.0f, 0.0f, 0.0f);
+        if (!isFlashing) {
+            crollDrawText(m_text, pos, 0);
+        } else {
+            crollDrawText(m_text, pos, static_cast<u32>(240.0f * flash) + 15 | 0xFF808000);
+            pos.z += 0.5f;
             Mtx bigger;
             PSMTXIdentity(bigger);
-            float scale = static_cast<float>(sin(1.5707964f * flash)) * 0.79999995f + 1.0f;
-            PSMTXScaleApply(bigger, bigger, scale, scale, scale);
+            float size = 1.0f + 0.79999995f * static_cast<float>(sin(1.5707964f * flash));
+            nw4r::math::VEC3 scale;
+            scale.x = scale.y = scale.z = size;
+            PSMTXScaleApply(bigger, bigger, scale.x, scale.y, scale.z);
             PSMTXConcat(world, bigger, bigger);
             GXLoadPosMtxImm(bigger, GX_PNMTX0);
-            crollDrawText(m_text, 0.5f, static_cast<u32>((1.0f - flash) * 252.0f) + 3 | 0xFF808000);
-        } else {
-            crollDrawText(m_text, 0.0f, m_text->m_color);
+            crollDrawText(m_text, pos, static_cast<u32>(252.0f * (1.0f - flash)) + 3 | 0xFF808000);
         }
     }
 }
@@ -1477,18 +1481,15 @@ void SoraCharacterRoll::MovePanel::setGXText(HitCheckLine& line) {
 
 // The ray through the cursor: it starts at the camera and ends `length` away.
 SoraCharacterRoll::HitCheckLine::HitCheckLine(const gfCamera* camera, const nw4r::math::VEC2& screenPos, float length, float radius) {
-    const float* view = reinterpret_cast<const float*>(camera);
-    for (int i = 0; i < 12; i++) {
-        reinterpret_cast<float*>(m_viewMtx)[i] = view[i];
-    }
-    const u8* cam = reinterpret_cast<const u8*>(camera);
-    m_origin = *reinterpret_cast<const Vec3f*>(cam + 0x6C);
+    nw4r::math::_MTX34 view = camera->m_viewMatrix;
+    m_viewMtx = view;
+    m_origin.x = camera->m_centerPos.m_x;
+    m_origin.y = camera->m_centerPos.m_y;
+    m_origin.z = camera->m_centerPos.m_z;
     const_cast<gfCamera*>(camera)->getScreenPosition2WorldVector(&m_dir, screenPos.x, screenPos.y);
-    PSVECNormalize(reinterpret_cast<const Vec*>(&m_dir), reinterpret_cast<Vec*>(&m_dir));
+    nw4r::math::VEC3Normalize(&m_direction, &m_direction);
+    m_end = m_origin + m_direction * length;
     m_screenPos = screenPos;
-    m_end.m_x = m_origin.m_x + m_dir.m_x * length;
-    m_end.m_y = m_origin.m_y + m_dir.m_y * length;
-    m_end.m_z = m_origin.m_z + m_dir.m_z * length;
     m_radius = radius;
     m_length = length;
 }
@@ -1502,14 +1503,14 @@ void SoraCharacterRoll::CharacterPanel::setup(int kind, int index, int order, bo
     m_isCharacter = isCharacter;
     m_hasTex = tex.IsValid();
     m_color = 0xFFFFFFFF;
-    if (tex.IsValid()) {
+    if (m_hasTex) {
         crollInitTexObj(&m_texObj, tex);
-        if (m_kind == 4) {
-            m_width = 0x40;
-            m_height = 0x40;
-        } else {
+        if (m_kind != 4) {
             m_width = GXGetTexObjWidth(&m_texObj);
             m_height = GXGetTexObjHeight(&m_texObj);
+        } else {
+            m_width = 0x40;
+            m_height = 0x40;
         }
         m_hasTlut = crollIsCIFmt(tex);
         if (m_hasTlut) {
@@ -1675,31 +1676,35 @@ SoraCharacterRoll::NamePanel::~NamePanel() {
 
 // Prints a name with the writer and copies it from the frame buffer into the texture of the panel.
 void SoraCharacterRoll::NamePanel::setup(NamePanelGen& gen, const char* name, int kind, u32 color) {
+    StRollTexObj& tex = m_tex;
     if (name != NULL && name[0] != '\0') {
-        Message* writer = static_cast<Message*>(gen.m_writer);
-        writer->clearMsgBuf();
-        writer->setFixedWidth(-1.0f);
-        writer->writeString(name);
-        float rect[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-        writer->getPrintRect(rect, writer->m_cur->m_data);
+        static_cast<Message*>(gen.m_writer)->clearMsgBuf();
+        static_cast<Message*>(gen.m_writer)->setFixedWidth(-1.0f);
+        static_cast<Message*>(gen.m_writer)->writeString(name);
+        float rect[4];
+        rect[0] = 0.0f;
+        rect[1] = 0.0f;
+        rect[2] = 0.0f;
+        rect[3] = 0.0f;
+        static_cast<Message*>(gen.m_writer)->getPrintRect(rect, static_cast<Message*>(gen.m_writer)->m_cur->m_data);
         if (gen.m_count == 0) {
             gen.m_rect[0] = rect[0];
             gen.m_rect[1] = rect[1];
             gen.m_rect[2] = rect[2];
             gen.m_rect[3] = rect[3];
         } else {
-            gen.m_rect[0] = (gen.m_rect[0] < 0.0f) ? rect[0] : gen.m_rect[0];
-            gen.m_rect[1] = (gen.m_rect[1] < 0.0f) ? rect[1] : gen.m_rect[1];
-            gen.m_rect[2] = (rect[2] < 0.0f) ? gen.m_rect[2] : rect[2];
-            gen.m_rect[3] = (rect[3] < 0.0f) ? gen.m_rect[3] : rect[3];
+            gen.m_rect[0] = psMin(rect[0], gen.m_rect[0]);
+            gen.m_rect[1] = psMin(rect[1], gen.m_rect[1]);
+            gen.m_rect[2] = psMax(rect[2], gen.m_rect[2]);
+            gen.m_rect[3] = psMax(rect[3], gen.m_rect[3]);
         }
         gen.m_count++;
         gfCamera camera;
         crollSetup2DCamera(&camera);
         Message::drawBoxLine(0xFF, 0, 0, rect[0], rect[1], rect[2], rect[3], 0.0f);
-        writer->changeMsgBuf(-1);
-        writer->printMsgBuf(static_cast<FontData::FONT_RESOURCE>(9));
-        m_tex.copyTexObjFromEFB(rect[0], rect[1], rect[2], rect[3], GX_TF_RGB5A3, Heaps::MenuResource, false);
+        static_cast<Message*>(gen.m_writer)->changeMsgBuf(-1);
+        static_cast<Message*>(gen.m_writer)->printMsgBuf(static_cast<FontData::FONT_RESOURCE>(9));
+        tex.copyTexObjFromEFB(rect[0], rect[1], rect[2], rect[3], GX_TF_RGB5A3, Heaps::MenuResource, false);
     }
     m_kind = kind;
     m_width = m_tex.m_width;
@@ -1710,7 +1715,7 @@ void SoraCharacterRoll::NamePanel::setup(NamePanelGen& gen, const char* name, in
 
 // ----- the lists of the roll -----
 
-static u8 getCRollFighterId(u32 index);
+static int getCRollFighterId(u32 index);
 static int getCRollFighter_SelectNum(int fighterId, int** family);
 static int check_same_id(int id, int count, int* ids);
 
@@ -1740,83 +1745,64 @@ bool stCharacterRoll::isResTexEnable(int kind, int index) {
 
 // Sets up the bit set of the entries that are shown: an entry is shown when it has a picture and a name, and when the
 // player has unlocked the fighter / assist trophy / trophy. Returns how many entries there are.
-#pragma dont_inline on
 int stCharacterRoll::initResTexFlags() {
     int total = 0;
     int bit = 0;
     u32* charaFlags = g_GameGlobal->getCharaAppFlag();
     u32* assistFlags = g_GameGlobal->getAssistAppFlag();
     for (int kind = 0; kind < 5; kind++) {
+        // the trophies share a picture with the next 255
+        int shared = kind == 4 ? 255 : 0;
+        int count = sKindCount[kind];
         int shown = 0;
-        char name[0x80];
-        nw4r::g3d::ResTex tex;
-        for (int i = 0; i < sKindCount[kind]; i++, bit++) {
-            // the trophies share a picture with the next 255
-            if (kind != 4 || (i % 256) == 0) {
-                getResTexName(name, kind, i);
-                tex = m_resFile.GetResTex(name);
-            }
-            if (tex.IsValid()) {
+        const char** names = sKindInfo[kind].m_names;
+        for (int index = 0; index < count; index++, bit++) {
+            char name[0x40];
+            getResTexName(name, kind, index);
+            bool hasTex = m_resFile.GetResTex(name).IsValid();
+            if (hasTex) {
                 bool enabled;
-                if (sKindInfo[kind].m_names[i][0] == '\0') {
+                if (names[index][0] == '\0') {
                     enabled = false;
                 } else {
                     enabled = true;
-                    if (kind == 1) {
-                        // the assist trophies the player has unlocked
-                        if (i < 0x1C) {
-                            switch (i) {
-                            case 0x12:
-                                enabled = (assistFlags[0] >> 2) & 1;
-                                break;
-                            case 0x15:
-                                enabled = (assistFlags[0] >> 3) & 1;
-                                break;
-                            case 0x16:
-                                enabled = (assistFlags[0] >> 4) & 1;
-                                break;
-                            case 0x17:
-                                enabled = assistFlags[0] & 1;
-                                break;
-                            case 0x18:
-                                enabled = (assistFlags[0] >> 1) & 1;
-                                break;
-                            case 0x1B:
-                                enabled = (assistFlags[0] >> 5) & 1;
-                                break;
-                            }
-                        } else {
-                            enabled = false;
-                        }
-                    } else if (kind == 0) {
+                    switch (kind) {
+                    case 0:
                         // the fighters that have to be unlocked
-                        switch (i) {
-                        case 8:
-                            enabled = (charaFlags[0] >> 7) & 1;
-                            break;
-                        case 9:
-                            enabled = (charaFlags[0] >> 13) & 1;
-                            break;
-                        case 10:
+                        enabled = true;
+                        switch (static_cast<u32>(index)) {
+                        case 0xA:
                             enabled = (charaFlags[0] >> 1) & 1;
                             break;
                         case 0x10:
                             enabled = (charaFlags[0] >> 4) & 1;
                             break;
-                        case 0x11:
-                            enabled = (charaFlags[0] >> 28) & 1;
+                        case 0x8:
+                            enabled = (charaFlags[0] >> 7) & 1;
                             break;
                         case 0x12:
                             enabled = (charaFlags[0] >> 10) & 1;
                             break;
-                        case 0x13:
-                            enabled = (charaFlags[0] >> 25) & 1;
+                        case 0x9:
+                            enabled = (charaFlags[0] >> 13) & 1;
                             break;
                         case 0x20:
                             enabled = (charaFlags[0] >> 16) & 1;
                             break;
+                        case 0x2D:
+                            enabled = (charaFlags[0] >> 19) & 1;
+                            break;
                         case 0x22:
                             enabled = (charaFlags[0] >> 22) & 1;
+                            break;
+                        case 0x13:
+                            enabled = (charaFlags[0] >> 25) & 1;
+                            break;
+                        case 0x11:
+                            enabled = (charaFlags[0] >> 28) & 1;
+                            break;
+                        case 0x2E:
+                            enabled = charaFlags[0] >> 31;
                             break;
                         case 0x24:
                             enabled = (charaFlags[1] >> 2) & 1;
@@ -1827,26 +1813,161 @@ int stCharacterRoll::initResTexFlags() {
                         case 0x2B:
                             enabled = (charaFlags[1] >> 8) & 1;
                             break;
-                        case 0x2D:
-                            enabled = (charaFlags[0] >> 19) & 1;
-                            break;
-                        case 0x2E:
-                            enabled = charaFlags[0] >> 31;
-                            break;
                         }
-                    } else if (kind == 4) {
-                        // the trophies the player owns
-                        if (i < 0x276) {
-                            enabled = gmCheckExistFigure((i + 1) & 0xFFFF);
-                        } else {
+                        break;
+                    case 1:
+                        // the assist trophies the player has unlocked
+                        if (static_cast<u32>(index) >= 0x1C) {
                             enabled = false;
+                        } else {
+                            enabled = true;
+                            switch (static_cast<u32>(index)) {
+                            case 0x17:
+                                enabled = assistFlags[0] & 1;
+                                break;
+                            case 0x18:
+                                enabled = (assistFlags[0] >> 1) & 1;
+                                break;
+                            case 0x12:
+                                enabled = (assistFlags[0] >> 2) & 1;
+                                break;
+                            case 0x15:
+                                enabled = (assistFlags[0] >> 3) & 1;
+                                break;
+                            case 0x16:
+                                enabled = (assistFlags[0] >> 4) & 1;
+                                break;
+                            case 0x1B:
+                                enabled = (assistFlags[0] >> 5) & 1;
+                                break;
+                            }
                         }
+                        break;
+                    case 4:
+                        // the trophies the player owns
+                        if (static_cast<u32>(index) >= 0x276) {
+                            enabled = false;
+                        } else {
+                            enabled = gmCheckExistFigure((static_cast<u32>(index) + 1) & 0xFFFF);
+                        }
+                        break;
                     }
                 }
                 if (enabled) {
                     total++;
                     shown++;
                     m_shown[bit / 32] |= 1 << (bit & 31);
+                }
+            }
+            if (shared > 0) {
+                int j = 0;
+                int nextIndex = index + 1;
+                int nextBit = bit + 1;
+                for (; j < shared && nextIndex < count; j++, nextIndex++, nextBit++) {
+                    if (hasTex) {
+                        bool enabled;
+                        if (names[nextIndex][0] == '\0') {
+                            enabled = false;
+                        } else {
+                            enabled = true;
+                            switch (kind) {
+                            case 0:
+                                // the fighters that have to be unlocked
+                                enabled = true;
+                                switch (static_cast<u32>(nextIndex)) {
+                                case 0xA:
+                                    enabled = (charaFlags[0] >> 1) & 1;
+                                    break;
+                                case 0x10:
+                                    enabled = (charaFlags[0] >> 4) & 1;
+                                    break;
+                                case 0x8:
+                                    enabled = (charaFlags[0] >> 7) & 1;
+                                    break;
+                                case 0x12:
+                                    enabled = (charaFlags[0] >> 10) & 1;
+                                    break;
+                                case 0x9:
+                                    enabled = (charaFlags[0] >> 13) & 1;
+                                    break;
+                                case 0x20:
+                                    enabled = (charaFlags[0] >> 16) & 1;
+                                    break;
+                                case 0x2D:
+                                    enabled = (charaFlags[0] >> 19) & 1;
+                                    break;
+                                case 0x22:
+                                    enabled = (charaFlags[0] >> 22) & 1;
+                                    break;
+                                case 0x13:
+                                    enabled = (charaFlags[0] >> 25) & 1;
+                                    break;
+                                case 0x11:
+                                    enabled = (charaFlags[0] >> 28) & 1;
+                                    break;
+                                case 0x2E:
+                                    enabled = charaFlags[0] >> 31;
+                                    break;
+                                case 0x24:
+                                    enabled = (charaFlags[1] >> 2) & 1;
+                                    break;
+                                case 0x28:
+                                    enabled = (charaFlags[1] >> 5) & 1;
+                                    break;
+                                case 0x2B:
+                                    enabled = (charaFlags[1] >> 8) & 1;
+                                    break;
+                                }
+                                break;
+                            case 1:
+                                // the assist trophies the player has unlocked
+                                if (static_cast<u32>(nextIndex) >= 0x1C) {
+                                    enabled = false;
+                                } else {
+                                    enabled = true;
+                                    switch (static_cast<u32>(nextIndex)) {
+                                    case 0x17:
+                                        enabled = assistFlags[0] & 1;
+                                        break;
+                                    case 0x18:
+                                        enabled = (assistFlags[0] >> 1) & 1;
+                                        break;
+                                    case 0x12:
+                                        enabled = (assistFlags[0] >> 2) & 1;
+                                        break;
+                                    case 0x15:
+                                        enabled = (assistFlags[0] >> 3) & 1;
+                                        break;
+                                    case 0x16:
+                                        enabled = (assistFlags[0] >> 4) & 1;
+                                        break;
+                                    case 0x1B:
+                                        enabled = (assistFlags[0] >> 5) & 1;
+                                        break;
+                                    }
+                                }
+                                break;
+                            case 4:
+                                // the trophies the player owns
+                                if (static_cast<u32>(nextIndex) >= 0x276) {
+                                    enabled = false;
+                                } else {
+                                    enabled = gmCheckExistFigure((static_cast<u32>(nextIndex) + 1) & 0xFFFF);
+                                }
+                                break;
+                            }
+                        }
+                        if (enabled) {
+                            total++;
+                            shown++;
+                            m_shown[nextBit / 32] |= 1 << (nextBit & 31);
+                        }
+                    }
+                }
+                index += j;
+                bit += j;
+                if (index >= count) {
+                    break;
                 }
             }
         }
@@ -1856,6 +1977,16 @@ int stCharacterRoll::initResTexFlags() {
     return total;
 }
 
+// MATCH-ONLY: the original calls the small texture helpers here instead of inlining them.
+#pragma dont_inline on
+// MATCH-ONLY: the literals are read from the original's data labels, so that only the tables use the pooled base.
+extern const float lbl_90_rodata_0;   // 0.0f
+extern const float lbl_90_rodata_24;  // 60.0f
+extern const float lbl_90_rodata_30;  // 30.0f
+extern const float lbl_90_rodata_94;  // 90.0f
+extern const float lbl_90_rodata_C4;  // 130.0f
+extern const float lbl_90_rodata_124; // 54.0f
+#pragma pool_data on // BYTES: the tables of the roll are read through one pooled .data base here.
 // Builds the panels of the roll: the fighters the players chose come first, then every list with its title; the pictures
 // and the names are the ones that are shown, in the order of the lists.
 void stCharacterRoll::setupPanel(SoraCharacterRoll::CharacterPanel* pictures, SoraCharacterRoll::NamePanel* texts,
@@ -1864,104 +1995,113 @@ void stCharacterRoll::setupPanel(SoraCharacterRoll::CharacterPanel* pictures, So
     gen.setup();
 
     // The fighters of the players (and the fighters that share their slot) are listed first.
-    int chosen[16];
+    int chosen[8];
     int numChosen = 0;
-    int* players = &m_player0;
-    for (int p = 0; p < m_numPlayers; p++) {
-        int id = getCRollFighterId(players[p]);
+    int* next;
+    int numPlayers = m_numPlayers;
+    for (int p = 0; p < numPlayers; p++) {
+        int id = getCRollFighterId(m_players[p]);
         int* family = NULL;
         int familyNum = getCRollFighter_SelectNum(id, &family);
         if (check_same_id(id, numChosen, chosen)) {
             chosen[numChosen++] = id;
         }
         if (familyNum > 1 && family != NULL) {
+            next = &chosen[numChosen];
             for (int j = 0; j < familyNum; j++) {
                 int member = family[j];
                 if (member != id && check_same_id(member, numChosen, chosen)) {
-                    chosen[numChosen++] = member;
+                    *next++ = member;
+                    numChosen++;
                 }
             }
         }
     }
 
-    m_scrollStart = 0.0f;
-    m_scrollKey[0] = 60.0f;
-    float y = 0.0f;
-    float chosenTop = 0.0f;
+    float y = lbl_90_rodata_0;
+    m_scrollStart = y;
+    m_scrollKey[0] = lbl_90_rodata_24 + y;
+    float chosenTop = y;
     int panelNo = 0;
     for (int kind = 0; kind < 5; kind++) {
         m_scrollKey[kind + 1] = y;
-        y -= 130.0f;
+        y -= lbl_90_rodata_C4;
         if (kind == 0) {
             chosenTop = y;
-            y = y - (60.0f + 54.0f * static_cast<float>(numChosen));
+            y = y - (lbl_90_rodata_24 + lbl_90_rodata_124 * static_cast<float>(numChosen));
         }
-        const CrollRowLayout& layout = sRowLayout[kind];
         int count = sKindCount[kind];
         int order = 0;
+        int columns = sRowLayout[kind].m_columns;
+        float dy = sRowLayout[kind].m_dy;
         for (int index = 0; index < count; index++) {
             if (isResTexEnable(kind, index)) {
-                char name[0x80];
+                char name[0x40];
                 getResTexName(name, kind, index);
                 nw4r::g3d::ResTex tex = m_resFile.GetResTex(name);
                 if (tex.IsValid()) {
                     nw4r::g3d::ResPltt pltt(NULL);
                     if (crollIsCIFmt(tex)) {
-                        pltt = nw4r::g3d::ResPltt(fn_8018D310(&m_resFile, name));
+                        pltt = m_resFile.GetResPltt(name);
                     }
-                    pictures[panelNo].setup(kind, index, order, kind < 3, tex, pltt);
+                    pictures->setup(kind, index, order, kind <= 2, tex, pltt);
                     texts[panelNo].setup(gen, sKindInfo[kind].m_names[index], kind, 0xFFFFFFFF);
                     int rowIndex = order;
                     float panelY = y;
                     if (kind == 0) {
                         // a fighter of the players sits in the block at the top; the others close the gap
-                        int before = 0;
                         int pos = 0;
+                        int before = 0;
                         for (; pos < numChosen; pos++) {
                             if (index == chosen[pos]) {
                                 break;
                             }
-                            if (chosen[pos] < index) {
+                            if (index > chosen[pos]) {
                                 before++;
                             }
                         }
                         if (pos < numChosen) {
                             rowIndex = -1;
-                            panelY = chosenTop - 54.0f * static_cast<float>(pos);
+                            panelY = chosenTop - lbl_90_rodata_124 * static_cast<float>(pos);
                         } else {
                             rowIndex = order - before;
                         }
                     }
-                    if (layout.m_columns - 1 == rowIndex - (rowIndex / layout.m_columns) * layout.m_columns ||
+                    if (columns - 1 == rowIndex % columns ||
                         index == count - 1) {
-                        y -= layout.m_dy;
+                        y -= dy;
                     }
-                    panels[panelNo].start(panelY, kind, rowIndex, &pictures[panelNo], &texts[panelNo]);
+                    panels[panelNo].start(panelY, kind, rowIndex, pictures, &texts[panelNo]);
                     order++;
+                    pictures++;
                     panelNo++;
                 }
             }
         }
-        if (order < 1) {
-            y = m_scrollKey[kind + 1] - 30.0f;
-        } else {
+        if (order > 0) {
             // the title of the list
-            float titleY = m_scrollKey[kind + 1] - 90.0f;
+            float titleY = m_scrollKey[kind + 1] - lbl_90_rodata_94;
             texts[panelNo].setup(gen, sSectionTitles[kind], kind, 0xD00000FF);
             panels[panelNo].start(titleY, kind, -2, NULL, &texts[panelNo]);
             panelNo++;
+        } else {
+            y = m_scrollKey[kind + 1] - lbl_90_rodata_30;
         }
     }
     m_scrollEnd = y;
     m_scrollEnd2 = y;
     gen.clearBuffer();
 }
+#pragma pool_data off
+
+// How many entries every list of the roll has.
+int sKindCount[5] = {47, 28, 32, 4, 630};
 
 #pragma dont_inline reset
 // MATCH-ONLY: the original calls these three instead of inlining them.
 #pragma dont_inline on
 // Which fighter picture belongs to a character of the player's selection (0 for the characters outside the table).
-static u8 getCRollFighterId(u32 index) {
+static int getCRollFighterId(u32 index) {
     if (index >= 0x2E) {
         return 0;
     }
@@ -2038,9 +2178,35 @@ stCharacterRoll::stCharacterRoll() : stMelee("stCharacterRoll", Stages::Characte
 // The fill of the screen that the result requested is taken back when it goes away.
 inline SoraCharacterRoll::ResultInfo::~ResultInfo() {
     if ((m_flags & 2) != 0) {
-        u8 id = m_fillId;
-        g_efScreen->cancelFill(reinterpret_cast<efScreenHandle*>(&id), 10.0f);
+        efScreenHandle id = m_fillHandle;
+        g_efScreen->cancelFill(&id, 0.0f);
         m_flags &= ~2;
+    }
+}
+
+// Fast forward on / off: the roll scrolls four times as fast and the screen is darkened.
+inline void stCharacterRoll::setSkipMode(bool isSkip) {
+    // HYPOTHESIS: the flag is normalized to 1 before it is compared
+    if (isSkip) {
+        isSkip = true;
+    }
+    int skip = isSkip;
+    if (m_isSkip != skip) {
+        m_isSkip = skip;
+        if (skip == 0) {
+            u8 id = m_fillId;
+            g_efScreen->cancelFill(reinterpret_cast<efScreenHandle*>(&id), 10.0f);
+        } else {
+            GXColor tmp;
+            tmp.b = 0;
+            tmp.g = 0;
+            tmp.r = 0;
+
+            tmp.a = 0x80;
+            GXColor dark = tmp;
+
+            m_fillId = (u32)g_efScreen->requestFill(10.0f, 4, 0x80, &dark) >> 24;
+        }
     }
 }
 
@@ -2074,11 +2240,7 @@ stCharacterRoll::~stCharacterRoll() {
         m_scnGroup = NULL;
     }
     releaseArchive();
-    if (m_isSkip != 0) {
-        m_isSkip = 0;
-        u8 id = m_fillId;
-        g_efScreen->cancelFill(reinterpret_cast<efScreenHandle*>(&id), 10.0f);
-    }
+    setSkipMode(false);
 }
 
 bool stCharacterRoll::loading() {
@@ -2093,32 +2255,6 @@ void stCharacterRoll::renderOpa() {
     if (m_panelState == 1) {
         setupPanel(m_pictures, m_texts, m_panels);
         m_panelState = 2;
-    }
-}
-
-// Fast forward on / off: the roll scrolls four times as fast and the screen is darkened.
-void stCharacterRoll::setSkipMode(bool isSkip) {
-    // HYPOTHESIS: the flag is normalized to 1 before it is compared
-    if (isSkip) {
-        isSkip = true;
-    }
-    int skip = isSkip;
-    if (m_isSkip != skip) {
-        m_isSkip = skip;
-        if (skip == 0) {
-            u8 id = m_fillId;
-            g_efScreen->cancelFill(reinterpret_cast<efScreenHandle*>(&id), 10.0f);
-        } else {
-            GXColor tmp;
-            tmp.b = 0;
-            tmp.g = 0;
-            tmp.r = 0;
-
-            tmp.a = 0x80;
-            GXColor dark = tmp;
-
-            m_fillId = (u32)g_efScreen->requestFill(10.0f, 4, 0x80, &dark) >> 24;
-        }
     }
 }
 
@@ -2321,11 +2457,11 @@ void stCharacterRoll::update(float deltaFrame) {
 void stCharacterRoll::createObj() {
     memset(&m_numTotal, 0, 0xFC);
     u8* result = crollResultBytes();
-    m_player0 = result[0x24];
+    m_players[0] = result[0x24];
     m_fighterNo0 = (result[0x28] != 0) ? result[0x28] - 1 : 0;
     int numPlayers = 1;
     if (result[0x2D1] == 0 && result[0x2D0] < 0x2E) {
-        m_player1 = result[0x2D0];
+        m_players[1] = result[0x2D0];
         numPlayers = 2;
         m_fighterNo1 = (result[0x2D4] != 0) ? result[0x2D4] - 1 : 0;
     }
@@ -2447,7 +2583,7 @@ void stCharacterRoll::createObj() {
             sprintf(name, "ResultNumD");
         }
         nw4r::g3d::ResTex tex = m_resFile.GetResTex(name);
-        nw4r::g3d::ResPltt pltt(fn_8018D310(&m_resFile, name));
+        nw4r::g3d::ResPltt pltt = m_resFile.GetResPltt(name);
         crollInitTexObj(&info->m_digitTex[i], tex);
         crollInitTlutObj(&info->m_digitTlut[i], pltt);
     }
@@ -2459,7 +2595,7 @@ void stCharacterRoll::createObj() {
         info->m_matClr[i] = reinterpret_cast<u8*>(mat.ptr()) + 0x140;
     }
     nw4r::g3d::ResTex coinTex = m_resFile.GetResTex("coin40_120");
-    nw4r::g3d::ResPltt coinPltt(fn_8018D310(&m_resFile, "coin40_120"));
+    nw4r::g3d::ResPltt coinPltt = m_resFile.GetResPltt("coin40_120");
     crollInitTexObj(&info->m_coinTex, coinTex);
     crollInitTlutObj(&info->m_coinTlut, coinPltt);
 
