@@ -1,5 +1,5 @@
 // Havok translation unit hkSphereBoxAgent.o (main.dol 0x802C23B8-0x802C3E88).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x802C23B8   204  registerAgent
 //   0x802C2484   120  createBoxSphereAgent
 //   0x802C24FC    92  __dt
@@ -114,18 +114,43 @@ static inline hkBool hkSphereBoxAgent_getClosestPoint(const hkCdBody& bodyA, con
     hkVector4 diff;
     const hkVector4& centre = ((const hkTransform*)bodyA.m_motion)->m_translation;
     local.setTransformedInversePos(*(const hkTransform*)bodyB.m_motion, centre);
-    absLocal.setAbs4(local);
+    // MATCH-ONLY: declare the input and magnitude lanes separately for the inlined absolute values.
+    hkReal localZ, localY;
+    hkReal absX, absW, absZ, absY;
+    absX = (hkReal)__fabs(local.x);
+    localY = local.y;
+    absY = (hkReal)__fabs(localY);
+    localZ = local.z;
+    absZ = (hkReal)__fabs(localZ);
+    absW = (hkReal)__fabs(local.w);
+    absLocal.set(absX, absY, absZ, absW);
     const hkBoxShape* box = (const hkBoxShape*)bodyB.m_shape;
     const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     clamped.setMin4(absLocal, box->m_halfExtents);
     diff.setSub4(clamped, absLocal);
     hkReal dist;
     if (diff.compareLessThanZero4() & 0xE) {
-        hkReal len = diff.length3();
-        hkReal invLen = 1.0f / len;
-        hkReal boxRadius = box->m_radius;
-        dist = len - (sphere->m_radius + boxRadius);
+        hkReal sphereRadius, boxRadius, invLen, len;
+        // One Newton step refines the hardware estimate. The reciprocal of +inf gives zero length.
+        hkReal lengthSq = diff.lengthSquared3();
+        float inv;
+        double estimate;
+        float r;
+        if (lengthSq <= 0.0f) {
+            union { u32 bits; float f; } inf;
+            inf.bits = 0x7f800000;
+            inv = inf.f;
+        } else {
+            estimate = __frsqrte(lengthSq);
+            r = (float)estimate;
+            inv = (0.5f * r) * -(r * (lengthSq * r) - 3.0f);
+        }
+        len = 1.0f / inv;
+        invLen = 1.0f / len;
+        boxRadius = box->m_radius;
+        sphereRadius = sphere->m_radius;
         diff.mul4(invLen);
+        dist = len - (sphereRadius + boxRadius);
         if (dist > input.getTolerance()) {
             return false;
         }
@@ -158,7 +183,10 @@ static inline hkBool hkSphereBoxAgent_getClosestPoint(const hkCdBody& bodyA, con
         if (local(axis) < 0.0f) {
             contact.m_normal.setNeg4(contact.m_normal);
         }
-        dist = dist - box->m_radius - sphere->m_radius;
+        hkReal sphereRadius, boxRadius;
+        boxRadius = box->m_radius;
+        sphereRadius = sphere->m_radius;
+        dist = dist - boxRadius - sphereRadius;
     }
     hkReal sphereR = sphere->m_radius;
     contact.m_position.setAddMul4(centre, contact.m_normal, -dist - sphereR);
@@ -211,7 +239,8 @@ void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& b
 }
 
 void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, void* collector) {
-    HK_TIMER_BEGIN("SphereBox");
+    // MATCH-ONLY: the static query assigns the stream and its bounds to different registers.
+    HK_TIMER_BEGIN_DECL("SphereBox");
     hkCdPoint event;
     event.m_cdBodyA = &bodyA;
     event.m_cdBodyB = &bodyB;

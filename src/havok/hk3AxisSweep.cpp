@@ -50,6 +50,7 @@
 // BYTES: this unit assigns nodes member by member (see hkBpNode::operator=).
 #define HK3AXISSWEEP_NODE_ASSIGN
 #include <havok/hk3AxisSweep.h>
+#include <havok/hkAgent1nTrack.h>
 #include <havok/hkLocalArray.h>
 #include <havok/hkUnionFind.h>
 #include <havok/hkCollidable.h>
@@ -67,16 +68,6 @@ void hk3AxisSweep::endOverlap(hkBpNode* a, hkBpNode* b, hkArray<hkBroadPhaseHand
     pair.m_b = b->m_handle;
 }
 
-// Index of the first entry equal to value, or -1.
-static int findCheckMarkerEntry(const hkArray<u16>& list, u16 value) {
-    for (int i = 0; i < list.m_size; i++) {
-        if (((u16*)list.m_data)[i] == value) {
-            return i;
-        }
-    }
-    return -1;
-}
-
 void hk3AxisSweep::beginOverlapCheckMarker(hkBpCheckMarker* markers, hkBpNode* a, u32 value, hkBpNode* b, hkArray<hkBroadPhaseHandlePair>& pairs) {
     if (((u32)b->m_handle & 1) == 0) {
         beginOverlap(a, b, pairs);
@@ -87,12 +78,12 @@ void hk3AxisSweep::beginOverlapCheckMarker(hkBpCheckMarker* markers, hkBpNode* a
 }
 
 void hk3AxisSweep::endOverlapCheckMarker(hkBpCheckMarker* markers, hkBpNode* a, u32 value, hkBpNode* b, hkArray<hkBroadPhaseHandlePair>& pairs) {
-    if (((u32)b->m_handle & 1) == 0) {
+    u32 handle = (u32)b->m_handle;
+    if ((handle & 1) == 0) {
         endOverlap(a, b, pairs);
     } else {
-        hkBpCheckMarker* marker = (hkBpCheckMarker*)((u8*)markers + ((u32)b->m_handle & ~1));
-        int index = findCheckMarkerEntry(marker->m_list, (u16)value);
-        marker->m_list.removeAt(index);
+        hkBpCheckMarker* marker = hkAddByteOffset(markers, handle & ~1);
+        marker->m_list.removeAt(marker->m_list.indexOf((u16)value));
     }
 }
 
@@ -280,35 +271,43 @@ void hk3AxisSweep::updateNodesAfterDelete(hkBpNode* nodes, int count, const hkBp
 // endpoint toggles a node's bit; a minimum inside our interval adds that node.
 void hk3AxisSweep::setBitsBasedOnXInterval(int count, int minKey, const hkBpNode& node,
                                          u32 id, u32* bits) {
-    // TODO: clean up (the aligned local only switches copy propagation off, as in the original).
-    int dummy __attribute__((aligned(16))) = 0;
     int minIndex = node.m_index[4];
     int maxIndex = node.m_index[5];
     // The native implementation clears whole 128-bit vectors, including padding.
-    hkVector4 zero;
+    hkVector4 zero __attribute__((aligned(16)));
     zero.setZero4();
     hkVector4* clear = (hkVector4*)bits;
-    int vectors = (count >> 7) + 1;
-    for (int i = 0; i < vectors; ++i) {
-        clear[i] = zero;
+    for (int i = count >> 7; i >= 0; --i) {
+        *clear++ = zero;
     }
     const hkBpEndPoint* cursor = m_axes[0].begin() + 1;
-    if (m_numMarkers != 0 && (minKey >>= 16 - m_markerBits) > 0) {
+    int numMarkers = m_numMarkers;
+    if (numMarkers != 0 && (minKey >>= 16 - m_markerBits) > 0) {
         const hkBpCheckMarker& marker = m_markers[minKey - 1];
         int markerId = marker.m_nodeId;
-        bits[markerId >> 5] ^= 1u << (markerId & 31);
+        int word = markerId >> 5;
+        u32 mask = 1u << (markerId & 31);
+        bits[word] ^= mask;
         const u16* entry = marker.m_list.begin();
         for (int i = marker.m_list.m_size - 1; i >= 0; --i, ++entry) {
             int otherId = *entry;
-            if (otherId != id) bits[otherId >> 5] ^= 1u << (otherId & 31);
+            if (otherId != id) {
+                int word = otherId >> 5;
+                u32 mask = 1u << (otherId & 31);
+                bits[word] ^= mask;
+            }
         }
         const hkBpNode& markerNode = m_nodes.begin()[marker.m_nodeId];
-        cursor = m_axes[0].begin() + (markerNode.m_index[4] + 1);
-        const hkBpEndPoint* end = m_axes[0].begin() + markerNode.m_index[5];
+        int markerMin = markerNode.m_index[4];
+        int markerMax = markerNode.m_index[5];
+        cursor = m_axes[0].begin() + (markerMin + 1);
+        const hkBpEndPoint* end = m_axes[0].begin() + markerMax;
         for (; cursor < end; ++cursor) {
             if ((cursor->m_value & 1) == 0) {
                 int otherId = cursor->m_nodeId;
-                bits[otherId >> 5] &= ~(1u << (otherId & 31));
+                int word = otherId >> 5;
+                u32 mask = 1u << (otherId & 31);
+                bits[word] &= ~mask;
             }
         }
         cursor = m_axes[0].begin() + (markerNode.m_index[4] + 1);
@@ -316,14 +315,18 @@ void hk3AxisSweep::setBitsBasedOnXInterval(int count, int minKey, const hkBpNode
     const hkBpEndPoint* min = m_axes[0].begin() + minIndex;
     for (; cursor < min; ++cursor) {
         int otherId = cursor->m_nodeId;
-        bits[otherId >> 5] ^= 1u << (otherId & 31);
+        int word = otherId >> 5;
+        u32 mask = 1u << (otherId & 31);
+        bits[word] ^= mask;
     }
     ++cursor;
     const hkBpEndPoint* max = m_axes[0].begin() + maxIndex;
     for (; cursor < max; ++cursor) {
         if ((cursor->m_value & 1) == 0) {
             int otherId = cursor->m_nodeId;
-            bits[otherId >> 5] ^= 1u << (otherId & 31);
+            int word = otherId >> 5;
+            u32 mask = 1u << (otherId & 31);
+            bits[word] ^= mask;
         }
     }
 }
