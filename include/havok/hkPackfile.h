@@ -19,7 +19,8 @@ struct hkPackfileData : hkReferencedObject {
     struct Allocation {
         void* m_pointer;      // 0x00
         int m_size;           // 0x04
-        int m_class;          // 0x08
+        // BYTES: enum-typed (addChunk keeps only this member of its local in the stack frame).
+        HK_MEMORY_CLASS m_class; // 0x08
     };
 
     char* m_name;                              // 0x08 (heap string)

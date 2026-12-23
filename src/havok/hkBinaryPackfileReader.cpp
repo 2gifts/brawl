@@ -572,9 +572,8 @@ void hkPackfileObjectUpdateTracker::addChunk(void* p, int nbytes, int cl) {
     hkPackfileData::Allocation a;
     a.m_pointer = p;
     a.m_size = nbytes;
-    a.m_class = cl;
-    // TODO: clean up: pushBack spelled out (the target bumps the size before the element address is formed); the
-    // target also keeps the class id of the local in its stack slot across the reserve call (not reproduced).
+    a.m_class = (HK_MEMORY_CLASS)cl;
+    // MATCH-ONLY: pushBack spelled out (the target bumps the size before the element address is formed).
     if (d->m_allocations.m_size == d->m_allocations.getCapacity()) {
         hkArrayUtil::_reserveMore(&d->m_allocations, sizeof(hkPackfileData::Allocation));
     }
