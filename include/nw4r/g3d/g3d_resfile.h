@@ -47,7 +47,7 @@ namespace nw4r {
 
             static void Init(void* arg);
             bool Bind(ResFile file); // returns whether every reference was resolved (Ground::bindData tests it)
-            void Bind() { Bind(*this); }
+            bool Bind() { return Bind(*this); }
             void Release();
 
             ResMdl GetResMdl(const char* name) const;
@@ -93,6 +93,9 @@ namespace nw4r {
 
             ResTex GetResTex(int index) const;
             ResTex GetResTex(const char* name) const;
+#ifdef NW4R_G3D_RES_TLUT_OBJ_DATA
+            ResPltt GetResPltt(const char* name) const;
+#endif
 
             bool HasResTex() const;
             bool HasResAnmChr() const;

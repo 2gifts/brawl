@@ -48,22 +48,23 @@ void muProcDiagram34pBase::initMsg() {
                               reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_nameObj->m_sceneModel), 3, 1.0f / 16.0f);
     m_msg->setFontType(m_msgWnd + Msg_NextName, 1);
     m_msg->setFontColor(m_msgWnd + Msg_NextName, 0x93, 0x95, 0x9E, 0xFF);
+    int line;
     for (int i = 0; i < LineNum; i++) {
         m_msg->attachScnMdlSimple(i + m_msgWnd + Msg_Title,
                                   reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_listObj->m_sceneModel), i, 1.0f / 16.0f);
         m_msg->setFontColor(i + m_msgWnd + Msg_Title, 0x09, 0x17, 0x39, 0xFF);
     }
-    for (int i = 0; i < LineNum; i++) {
-        int wnd = i + m_msgWnd + Msg_Value;
+    for (line = 0; line < LineNum; line++) {
+        int wnd = line + m_msgWnd + Msg_Value;
         m_msg->attachScnMdlSimple(wnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_listObj->m_sceneModel),
-                                  i + LineNum + 1, 1.0f / 16.0f);
+                                  line + LineNum + 1, 1.0f / 16.0f);
         m_msg->setFontColor(wnd, 0x00, 0x00, 0x19, 0xFF);
         m_msg->setHScale(wnd, 0.8f);
         m_msg->setAlignMode(wnd, MuMsg::AlignMode(2));
         m_msg->setFontWidthModeFixed(wnd, 20.0f);
-        wnd = i + m_msgWnd + Msg_Unit;
+        wnd = line + m_msgWnd + Msg_Unit;
         m_msg->attachScnMdlSimple(wnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_listObj->m_sceneModel),
-                                  i + LineNum * 2 + 1, 1.0f / 16.0f);
+                                  line + LineNum * 2 + 1, 1.0f / 16.0f);
         m_msg->setFontColor(wnd, 0x00, 0x00, 0x19, 0xFF);
         m_msg->setHScale(wnd, 0.8f);
     }
@@ -85,7 +86,8 @@ inline void muProcDiagram34pBase::changeState(int state) {
     if (state == State_Shown) {
         controlInit();
     }
-    m_frameObj->setAnimIdx(&sStateAnims[sStateAnimIdx[state]], false);
+    int anim = sStateAnimIdx[state];
+    m_frameObj->setAnimIdx(&sStateAnims[anim], false);
 }
 
 // HYPOTHESIS: side is the side the page comes from, as in muProcDiagram2p::begin.
@@ -134,6 +136,9 @@ void muProcDiagram34pBase::finish() {
 }
 
 // When the animation of the page has stopped, the state after it; when the names have scrolled, the names around them.
+// MATCH-ONLY: Keep the animation index separate from the table offset.
+#pragma push
+#pragma opt_propagation off
 void muProcDiagram34pBase::main() {
     switch (m_state) {
     case State_Hidden:
@@ -171,6 +176,7 @@ void muProcDiagram34pBase::main() {
         break;
     }
 }
+#pragma pop
 
 // HYPOTHESIS: the tables are static members defined after the functions that name them first (as in
 // mu_proc_diagram_2p.cpp).
@@ -331,22 +337,28 @@ void muProcDiagram3p::setNextPrevCharNameVisible(bool visible) {
 }
 
 // The frame of the visibility: the arrows of the column of the cursor (1 down, 2 up), + 4 in the list; 8 hides them.
+// MATCH-ONLY: Reload the column after computing the available arrows.
+#pragma push
+#pragma opt_common_subs off
 void muProcDiagram3p::setArrowVisible(bool visible) {
-    int arrows = 0;
+    int frame;
     int column;
+    int arrows = 0;
     if (visible) {
         if (m_column == Column_Name) {
-            if (m_no < m_charas->m_num - 1) {
+            int no = m_no;
+            if (no < m_charas->m_num - 1) {
                 arrows |= 2;
             }
-            if (m_no > 0) {
+            if (no > 0) {
                 arrows |= 1;
             }
         } else {
-            if (m_top + LineNum < KindNum) {
+            int top = m_top;
+            if (top + LineNum < KindNum) {
                 arrows |= 2;
             }
-            if (m_top > 0) {
+            if (top > 0) {
                 arrows |= 1;
             }
         }
@@ -354,7 +366,6 @@ void muProcDiagram3p::setArrowVisible(bool visible) {
     } else {
         column = 2;
     }
-    int frame;
     if (column != 2) {
         frame = 0;
         if (arrows & 1) {
@@ -371,6 +382,7 @@ void muProcDiagram3p::setArrowVisible(bool visible) {
     }
     m_frameObj->setFrameVisible(frame);
 }
+#pragma pop
 
 void muProcDiagram3p::controlInit() {
     setArrowVisible(true);
@@ -463,6 +475,10 @@ void muProcDiagram4p::begin(int side) {
 
 // Writes the name tag and the lines of the list.
 void muProcDiagram4p::dispUpdate(bool arrows) {
+    u32 value;
+    MuDiagDataKind* order;
+    int line;
+    int i;
     int nameNo = m_no;
     // HYPOTHESIS: the size (a name tag of six characters as UTF-8).
     char name[0x14];
@@ -471,10 +487,11 @@ void muProcDiagram4p::dispUpdate(bool arrows) {
     m_listMdl->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_useCharIcons[0]->m_sceneModel));
     m_listMdl->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_useCharIcons[1]->m_sceneModel));
     m_listMdl->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_useCharIcons[2]->m_sceneModel));
-    int line = 0;
-    for (int i = m_top; line < LineNum && i < KindNum; line++, i++) {
-        u32 value;
-        MuDiagDataKind kind = sKindOrder[i];
+    line = 0;
+    i = m_top;
+    order = &sKindOrder[i];
+    for (; line < LineNum && i < KindNum; line++, order++, i++) {
+        MuDiagDataKind kind = *order;
         if (kind >= 0 && kind < MuDiagData_Unk24) {
             value = muDiagGetDataName(kind, nameNo);
         } else {
@@ -490,7 +507,7 @@ void muProcDiagram4p::dispUpdate(bool arrows) {
                 break;
             }
         }
-        dispValue(sKindOrder[i], value, line);
+        dispValue(*order, value, line);
     }
     m_listObj->setFrameNode(m_line);
     setArrowVisible(arrows);
@@ -498,23 +515,29 @@ void muProcDiagram4p::dispUpdate(bool arrows) {
 }
 
 // The frame of the visibility, as in muProcDiagram3p::setArrowVisible.
+// MATCH-ONLY: Reload the column after computing the available arrows.
+#pragma push
+#pragma opt_common_subs off
 void muProcDiagram4p::setArrowVisible(bool visible) {
-    int arrows = 0;
+    int frame;
     int column;
+    int arrows = 0;
     if (visible) {
         if (m_column == Column_Name) {
-            if (m_no < m_nameNum - 1) {
+            int no = m_no;
+            if (no < m_nameNum - 1) {
                 arrows |= 2;
             }
-            if (m_no > 0) {
+            if (no > 0) {
                 arrows |= 1;
             }
         } else {
             // BYTES: the original tests the 24 records of 3p here.
-            if (m_top + LineNum < muProcDiagram3p::KindNum) {
+            int top = m_top;
+            if (top + LineNum < muProcDiagram3p::KindNum) {
                 arrows |= 2;
             }
-            if (m_top > 0) {
+            if (top > 0) {
                 arrows |= 1;
             }
         }
@@ -522,7 +545,6 @@ void muProcDiagram4p::setArrowVisible(bool visible) {
     } else {
         column = 2;
     }
-    int frame;
     if (column != 2) {
         frame = 0;
         if (arrows & 1) {
@@ -539,6 +561,7 @@ void muProcDiagram4p::setArrowVisible(bool visible) {
     }
     m_frameObj->setFrameVisible(frame);
 }
+#pragma pop
 
 // The name tags before and after the one shown.
 void muProcDiagram4p::setNextPrevCharNameVisible(bool visible) {
@@ -627,14 +650,12 @@ static int compare(const void* a, const void* b);
 void muProcDiagram4p::makeUseCharRanking(int nameNo) {
     gmGlobalRecord::NameData* data = g_GameGlobal->getGlobalRecordNameDatap(nameNo);
     UseChar useChars[CharaNum];
-    UseChar* useChar = useChars;
     int num = 0;
     for (int chara = 0; chara < CharaNum; chara++) {
         if (isCharUsable__6muMenuFiii(chara)) {
-            useChar->m_chara = static_cast<MuCharKind>(chara);
+            useChars[num].m_chara = static_cast<MuCharKind>(chara);
+            useChars[num].m_time = data->m_charPlayTime[chara];
             num++;
-            useChar->m_time = data->m_charPlayTime[chara];
-            useChar++;
         }
     }
     qsort(useChars, num, sizeof(UseChar), compare);

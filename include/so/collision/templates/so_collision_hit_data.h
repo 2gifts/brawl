@@ -13,7 +13,16 @@ struct soCollisionHitSphere {
     Vec3f m_startOffsetPos;
     Vec3f m_endOffsetPos;
     float m_size;
+#ifdef SO_COLLISION_HIT_DATA_FLAG_WORD // opt-in: the whole flag word, as in so_collision_hit_part.h, for a unit that fills one
+    unsigned int m_nodeIndex : 9;
+    unsigned int m_part : 2;
+    unsigned int m_height : 2;
+    unsigned int m_0x1c_3 : 2;
+    unsigned int m_shapeType : 1; // soCollision::ShapeType
+    unsigned int m_0x1c_1 : 16;
+#else
     u8 m_shapeType : 1; // soCollision::ShapeType
+#endif
 };
 static_assert(sizeof(soCollisionHitSphere) == 32, "Class is wrong size!");
 

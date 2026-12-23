@@ -472,6 +472,7 @@ void muAdvSelmapTask::mainProc() {
     gfPadStatus pad2;
     gfPadStatus pad1;
     gfPadStatus tmp;
+    int node;
     u32 buttons;
     if (m_wait > 0) {
         m_wait--;
@@ -480,7 +481,7 @@ void muAdvSelmapTask::mainProc() {
         }
     }
     if (!m_unk5E6) {
-        buttons = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(&m_controllers[0]) + 0x10);
+        buttons = m_controllers[0].m_trigger;
         g_gfPadSystem->getSysPadStatus(m_pad1, &pad1);
         if (m_pad2 >= 0) {
             g_gfPadSystem->getSysPadStatus(m_pad2, &pad2);
@@ -492,9 +493,9 @@ void muAdvSelmapTask::mainProc() {
         pad1.init();
         pad2.init();
     }
-    int node = m_node;
-    int button = m_button;
+    node = m_node;
     int newNode = node;
+    int button = m_button;
     if (isFinished(m_result) == true) {
         return;
     }
@@ -502,6 +503,7 @@ void muAdvSelmapTask::mainProc() {
         return;
     }
     if (!m_noticeShown && !m_unk5E6) {
+        MuObject* join;
         int joined = -1;
         for (int i = 0; i < 8; i++) {
             if (i != m_pad1) {
@@ -515,7 +517,7 @@ void muAdvSelmapTask::mainProc() {
             m_pad2 = joined;
             m_result = 4;
             fn_800B96E8(&m_controllers[1], joined & 0xFF);
-            MuObject* join = m_objects[0x8D];
+            join = m_objects[0x8D];
             join->changeAnimN("MenAdvMap0010_TopN__1");
             join->m_modelAnim->m_anmObjChrRes->SetUpdateRate(1.0f);
             join->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
@@ -882,10 +884,10 @@ void muAdvSelmapTask::selectNode(int node) {
     updateArrows();
     m_msg->printIndex(1, node, NULL);
     m_objects[2]->setFrameTex(1.0f + static_cast<float>(node));
-    gmAdvData::Level* entry = &adv->m_levels[node];
     MuObject* label = m_objects[3];
-    label->setFrameTex(static_cast<float>(entry->m_value + 1));
-    label->setFrameMatCol(static_cast<float>(entry->m_value + 1));
+    int value = adv->m_levels[node].m_value;
+    label->setFrameTex(static_cast<float>(value + 1));
+    label->setFrameMatCol(static_cast<float>(adv->m_levels[node].m_value + 1));
     sprintf(buf1, "%d", adv->unk60C);
     m_msg->printf(2, buf1);
     sprintf(buf2, "%d", static_cast<int>(adv->m_unk2A8));

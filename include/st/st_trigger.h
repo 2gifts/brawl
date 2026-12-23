@@ -124,7 +124,7 @@ public:
         }
     }
 
-#if defined(ST_ADVENTURE2_IMPL) || defined(ST_TRIGGER_IMPL)
+#if defined(ST_ADVENTURE2_IMPL) || defined(ST_TRIGGER_IMPL) || defined(ST_TRIGGER_CB_VIRTUAL_UPDATES)
     virtual void updateBegin() { }
     virtual void updateFixPosition() { }
     virtual void updateEnd() { }

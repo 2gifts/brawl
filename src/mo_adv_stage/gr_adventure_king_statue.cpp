@@ -231,7 +231,6 @@ static inline int kingGetNumFrame(const nw4r::g3d::ResAnmChr& anmChr) {
 
 // MATCH-ONLY: nothing is inlined into startup (the helpers above are called out of line).
 #pragma dont_inline on
-// TODO(match): 99.98%, only the register of the motion path index extension differs (see the MATCH-ONLY cast below).
 // The unit does not link yet: (a) fn_40_38C98 / fn_40_38CB4 are the unit's own copies of Vec3f::operator= and Vec3f(x, y, z)
 // (our weak copies have the same bytes but cannot pair by name: the mangled names already exist at other addresses), (b)
 // __sinit_ (99.6%) differs in .data layout (the original emits the weak RTTI and vtables in another order, 45 bytes more),
@@ -270,9 +269,7 @@ void grAdventurKingStatue::startup(gfArchive* data, u32 unk1, gfSceneRoot::Layer
     m_animFrames[0] = kingGetNumFrame(m_resFile.GetResAnmChr(0));
     m_animFrames[1] = kingGetNumFrame(m_resFile.GetResAnmChr(1));
     m_animFrames[2] = kingGetNumFrame(m_resFile.GetResAnmChr(2));
-    // MATCH-ONLY: the u16 cast only brings back the original's extsh (see grAdventureBlockMng::createBlock): the original
-    // sign-extends the byte in the argument register itself (lbz r3 / extsh r3,r3), as if create took a short.
-    m_jumpMotionPath = grGimmickMotionPath::create(static_cast<s16>(static_cast<u16>(m_statueData->m_motionPathIndex)), "path_locator", "grGimmickMotionPath");
+    m_jumpMotionPath = grGimmickMotionPath::create(m_statueData->m_motionPathIndex, "path_locator", "grGimmickMotionPath");
     if (m_jumpMotionPath != NULL) {
         m_jumpMotionPath->setGimmickData(m_statueData);
         addChild(m_jumpMotionPath);

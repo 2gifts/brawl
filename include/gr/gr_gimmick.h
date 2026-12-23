@@ -22,7 +22,11 @@ struct grGimmickMotionPathData {
     float m_motionRatio;
     char m_index;
     PathMode m_pathMode : 8;
+#ifdef GR_GIMMICK_PATH_DATA_MDL_INDEX_U8
+    u8 m_mdlIndex; // opt-in (sora_melee gr_gimmick.cpp): createAttachMotionPath reads the index as unsigned
+#else
     char m_mdlIndex;
+#endif
     char m_7;
 
     inline grGimmickMotionPathData() {}
@@ -62,7 +66,7 @@ class grVisibleProduction {
 public:
     grVisibleProduction() : m_0x4(VisibleProduction_Standby), m_0x8(0.0f), m_enabled(true), m_visiblePermission(false) { }
     virtual ~grVisibleProduction() { }
-    virtual void updateProduct();
+    virtual void updateProduct(float deltaFrame);
     virtual void initialize() = 0;
     virtual void remove() = 0;
     virtual void setStart();
@@ -306,7 +310,11 @@ public:
             State_Active = 0x2,
         };
 
+#ifdef GR_GIMMICK_EFFECT_INFO_CTOR
+        u16 m_state; // sora_melee gr_gimmick.cpp reads and writes the state as a halfword
+#else
         State m_state : 16;
+#endif
         short m_0x2;
         float m_framesActive;
         int m_handleId;
@@ -494,6 +502,7 @@ struct grGimmickMotionPathInfo {
                 struct {
                     u32 m_flags;
                 };
+                u8 m_motionPathFlags; // the byte grGimmick::createAttachMotionPath copies to grGimmick::m_motionPathFlags
             };
         };
     };

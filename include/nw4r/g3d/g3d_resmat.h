@@ -93,13 +93,20 @@ class ResFile;
             u32 m_flags;
 
             GenModeData m_genData;
+#ifdef NW4R_G3D_RES_MAT_CULL_MODE
+            // Opt-in per unit (sora_melee gr_gimmick.cpp): the cull mode word that belongs here (ogws' ResGenModeData).
+            // Without it the fields below up to m_offToMatRefs sit 4 bytes early and m_offToFurData fills the gap.
+            u32 m_cullMode;
+#endif
             MiscData m_misc;
 
             s32 m_offToShaders;
             u32 m_numTextures;
             s32 m_offToMatRefs;
 
+#ifndef NW4R_G3D_RES_MAT_CULL_MODE
             s32 m_offToFurData;
+#endif
             s32 m_offToUserDataoffToUserData;
             s32 m_offToDisplayLists; // the display-list block (ogws' toResMatDLData): holds the TEV colours at +0x20
 

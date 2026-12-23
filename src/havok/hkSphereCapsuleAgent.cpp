@@ -32,6 +32,7 @@
 #include <havok/hkCollideTriangleUtil.h>
 #include <havok/hkMonitorStream.h>
 #include <havok/hkTransform.h>
+#include <havok/hkMath.h>
 
 // Stand-ins for the symmetric linear cast (staticLinearCast, not written yet) and the linear cast of other units.
 void hkSphereCapsuleAgent::registerAgent(hkCollisionDispatcher* dispatcher) {
@@ -102,6 +103,9 @@ static inline void hkSphereCapsuleAgent_transformPoints(const hkTransform& t, co
 #include <havok/hkCdPoint.h>
 #include <havok/hkProcessCollisionOutput.h>
 
+// Havok's hkMath::fabs (map name hkMath__fabs), inlined here: its parameter copy gives the target's register for |z|.
+inline float(hkMath::fabs)(float x) { return (float)__fabs(x); }
+
 // TODO: clean up -- hkVector4_sqrtInverse with the estimate kept in its own double register.
 static inline hkReal hkSphereCapsuleAgent_sqrtInverse(hkReal x) {
     if (x <= 0.0f) {
@@ -120,9 +124,9 @@ static inline void hkSphereCapsuleAgent_calculatePerpendicularVector(const hkVec
     int ok1 = 1;
     int ok2 = 2;
     hkReal* o = &out.x;
-    hkReal a0 = (hkReal)fabs(in.x);
-    hkReal a1 = (hkReal)fabs(in.y);
-    hkReal a2 = (hkReal)fabs(in.z);
+    hkReal a0 = (hkMath::fabs)(in.x);
+    hkReal a1 = (hkMath::fabs)(in.y);
+    hkReal a2 = (hkMath::fabs)(in.z);
     if (a1 < a0) {
         a0 = a1;
         ok1 = 0;
@@ -154,8 +158,12 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
     hkCollideTriangleUtil::closestPointLineSeg(posA, posB[0], posB[1], closestPoint);
     hkVector4 aMinusB;
     aMinusB.setSub4(posA, closestPoint);
-    hkReal capsRadius = capsB->m_radius;
-    hkReal radiusSum = capsRadius + sphereA->m_radius;
+    // Declared first: the declaration order picks the two registers.
+    hkReal sphereRadius;
+    hkReal capsRadius;
+    capsRadius = capsB->m_radius;
+    sphereRadius = sphereA->m_radius;
+    hkReal radiusSum = sphereRadius + capsRadius;
     hkReal checkRadius = radiusSum + input.getTolerance();
     hkReal lenSq = aMinusB.lengthSquared3();
     if (lenSq >= checkRadius * checkRadius) {
@@ -175,14 +183,15 @@ static inline int hkSphereCapsuleAgent_getClosestPoint(const hkCdBody& bodyA, co
     hkVector4& m = n;
     {
         hkReal nLenSq = m.lengthSquared3();
-        hkReal zero = 0.0f;
-        hkReal inv = zero;
-        if (nLenSq != zero) {
+        hkReal inv = 0.0f;
+        if (nLenSq != inv) {
             inv = hkSphereCapsuleAgent_sqrtInverse(nLenSq);
         }
         m.mul4(inv);
     }
-    contact.m_position.setAddMul4(posA, n, capsB->m_radius - len);
+    hkReal s = capsB->m_radius;
+    s = s - len;
+    contact.m_position.setAddMul4(posA, n, s);
     contact.m_normal.w = len - radiusSum;
     return 1;
 }

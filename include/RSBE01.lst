@@ -33028,6 +33028,7 @@ CC008000:WGPIPE
 27,1,226494:getCameraCenter__11stPositionsFP5Vec3f
 27,1,226584:getCameraRange__11stPositionsFP6Rect2D
 27,1,226794:getDeadRange__11stPositionsFP6Rect2D
+27,1,226A88:getCollisionRange__11stPositionsFP6Rect2D
 27,1,226CFC:getItemPos__11stPositionsFUlP5Vec3fP5Vec3f
 27,1,226E2C:getRandItemPos__11stPositionsFP5Vec3f
 27,1,226FC0:getPlayerStartPos__11stPositionsFiP5Vec3f
@@ -34121,6 +34122,7 @@ CC008000:WGPIPE
 27,1,26A258:setOff__16grYakumonoSwitchFi
 27,1,26A314:__ct__9grGimmickFPCc
 27,1,26A450:__dt__9grGimmickFv
+27,1,26A5A4:__dt__19grVisibleProductionFv
 27,1,26A5E4:startup__9grGimmickFP9gfArchiveUlQ211gfSceneRoot9LayerType
 27,1,26A5E8:createFadeVisibleProduction__9grGimmickFf
 27,1,26A664:createSoundEffectVisibleProductionForExcel__9grGimmickFUlUlUl
@@ -34128,8 +34130,10 @@ CC008000:WGPIPE
 27,1,26A708:setSimpleEffectVisibleProduction__9grGimmickFv
 27,1,26A790:processUpdate__9grGimmickFv
 27,1,26A804:update__9grGimmickFf
+27,1,26A954:updataGimmickSE__9grGimmickFf
 27,1,26ACA8:updataGimmickEffect__9grGimmickFf
 27,1,26AF10:updateProduction__9grGimmickFf
+27,1,26B02C:updateProduct__19grVisibleProductionFf
 27,1,26B0E4:isFinished__19grVisibleProductionFv
 27,1,26B0F8:updateCallback__9grGimmickFUl
 27,1,26B17C:fixedPosition__9grGimmickFf
@@ -34161,6 +34165,7 @@ CC008000:WGPIPE
 27,1,26D22C:startGimmickEffect__9grGimmickFUl
 27,1,26D264:stopGimmickEffect__9grGimmickFUl
 27,1,26D2F0:setPosGimmickEffect__9grGimmickFUlP5Vec3f
+27,1,26D35C:setPRSGimmickEffect__9grGimmickFUl
 27,1,26D798:setVisibilityAttachedEffect__9grGimmickFUl
 27,1,26D8D0:isStandby__19grVisibleProductionFv
 27,1,26D8E0:setStart__19grVisibleProductionFv
@@ -34184,6 +34189,7 @@ CC008000:WGPIPE
 27,1,26DD40:setMatrix__9grGimmickFP6Matrix
 27,1,26DDB0:getMatrix__9grGimmickFP6Matrix
 27,1,26DE2C:renderDebug__9grGimmickFv
+27,1,26DE50:__sinit_\gr_gimmick_cpp
 27,1,26E13C:create__19grGimmickMotionPathFsPCcPCc
 27,1,26E1C8:__ct__19grGimmickMotionPathFPCcPCc
 27,1,26E2A4:__dt__19grGimmickMotionPathFv
@@ -34621,6 +34627,7 @@ CC008000:WGPIPE
 27,1,282218:getInstance__55soSingletonConcrete<32soArrayNull<17soPhysicsIKHandle>>Fv
 27,1,282224:setManageId__42soEventPresenter<22soArticleEventObserver>Fs
 27,1,282248:__dt__8BaseItemFv
+27,1,28387C:deactivate__8BaseItemFv
 27,1,2839BC:onDestruct__21itCustomizerInterfaceFP8BaseItem
 27,1,284E90:isUseScaleZ__21itCustomizerInterfaceFP8BaseItem
 27,1,284E98:getKineticFlags__21itCustomizerInterfaceFP8BaseItem
@@ -34715,6 +34722,7 @@ CC008000:WGPIPE
 27,1,28C028:notifyEventInfoWindow__8BaseItemFi
 27,1,28C0B8:notifyEventGimmick__8BaseItemFP18soGimmickEventArgsPi
 27,1,28C0E0:onNotifyEventGimmick__21itCustomizerInterfaceFP8BaseItemP18soGimmickEventArgsPi
+27,1,28C0E4:presentEventGimmick__8BaseItemFP18soGimmickEventArgsi
 27,1,28C26C:setModelConstraint__8BaseItemFiii
 27,1,28C410:isConstraintHave__21itCustomizerInterfaceFP8BaseItem
 27,1,28C418:removeModelConstraint__8BaseItemFP16soModuleAccesserib
@@ -35416,6 +35424,7 @@ CC008000:WGPIPE
 27,1,2A117C:isWeaponItem__9itManagerFi
 27,1,2A1200:getCustomizer__9itManagerFi
 27,1,2A1718:getInstance__9itManagerFv
+27,1,2A1D30:__dt__9itManagerFv
 27,1,2A2294:setStartupArchive__9itManagerFP20itItemStartupArchive
 27,1,2A22D4:start__9itManagerFi
 27,1,2A25C4:preStartSettingSmashBallDropFrame__9itManagerFii
@@ -41765,6 +41774,7 @@ CC008000:WGPIPE
 40,1,38488:create__20grAdventurKingStatueFsPCc
 40,1,38558:__dt__20grAdventurKingStatueFv
 40,1,385B0:startup__20grAdventurKingStatueFP9gfArchiveUlQ211gfSceneRoot9LayerType
+40,1,38CB4:__ct__5Vec3fFfff
 40,1,38CC4:getModel__20grAdventurKingStatueFUl
 40,1,38CD4:kingGetNumFrame__FRCQ34nw4r3g3d9ResAnmChr
 40,1,38CE0:addChild__20grAdventurKingStatueFP6gfTask
@@ -41816,6 +41826,8 @@ CC008000:WGPIPE
 40,1,3C2A4:__sinit_\gr_adventure_savepoint_cpp
 40,1,3C590:create__21grAdventureNewItemBoxFsPCc
 40,1,3C660:__dt__21grAdventureNewItemBoxFv
+40,1,3C6C8:startup__21grAdventureNewItemBoxFP9gfArchiveUlQ211gfSceneRoot9LayerType
+40,1,3CF7C:__ct__18grNodeCallbackDataFv
 40,1,3CF80:setInitializeFlag__21grAdventureNewItemBoxFv
 40,1,3D05C:update__21grAdventureNewItemBoxFf
 40,1,3D0EC:onDamage__21grAdventureNewItemBoxFiP8soDamageP20soDamageAttackerInfo
@@ -70073,9 +70085,9 @@ CC008000:WGPIPE
 101,1,A5FC:__ct__165soKineticModuleBuilder<138soKineticModuleBuildConfigMediator<26soKineticModuleGenericImpl,71ftKineticMediatorImplT<23ftNessKineticTransactor,19ftKineticTransactor>>>FP16soModuleAccesser
 101,1,A9CC:__ct__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<77,32,3>>Fv
 101,1,AA2C:__ct__55wnArticleManageModuleBuilder<21ftNessArticleMediator,5>FP16soModuleAccesser
-101,1,AEC0:__ct__36wnArticleHolder<17wnNessPKStarStorm>FP16soModule
-101,1,AF54:__ct__34wnArticleHolder<15wnNessPKThunder>FP16soModuleAc
-101,1,AFE8:__ct__31wnArticleHolder<12wnNessPKFire>FP16soModuleAcces
+101,1,AEC0:__ct__36wnArticleHolder<17wnNessPKStarStorm>FP16soModuleAccesser
+101,1,AF54:__ct__34wnArticleHolder<15wnNessPKThunder>FP16soModuleAccesser
+101,1,AFE8:__ct__31wnArticleHolder<12wnNessPKFire>FP16soModuleAccesser
 101,1,B07C:__ct__72soEffectModuleBuilder<47soEffectModuleBuildConfig<18soEffectModuleImpl>>FP16soModuleAccesserPvPvPvPvP31soEventObserverRegistrationDesc
 101,1,B148:__ct__66soAreaModuleBuilder<43soAreaModuleBuildConfig<16ftAreaModuleImpl>>FP16soModuleAccesserUcP31soEventObserverRegistrationDesc
 101,1,B1E0:__ct__75soPhysicsModuleBuilder<49soPhysicsModuleBuildConfig<19soPhysicsModuleImpl>>FP16soModuleAccesserPv
@@ -70097,6 +70109,7 @@ CC008000:WGPIPE
 101,1,BF64:notifyEventCollisionReflector__6ftNessFP23soCollisionAttackModulefP14soCollisionLogiffP16soModuleAccesser
 101,1,C034:notifyEventCollisionReflectorCheck__6ftNessFv
 101,1,C0B0:notifyEventLink__6ftNessFP15soLinkEventArgsP16soModuleAccesserP11StageObjecti
+101,1,C2CC:__ct__5Vec3fFRC5Vec2ff
 101,1,C2E4:notifyEventChangeStatus__6ftNessFiiPC12soStatusDataP16soModuleAccesser
 101,1,C374:getInstance__16ftNessTransactorFv
 101,1,C3E4:activeArticle__6ftNessFP12wnNessPKFireP16soModuleAccesser
@@ -70238,12 +70251,12 @@ CC008000:WGPIPE
 101,1,F130:__dt__98soKineticEnergyHolder<21ftKineticEnergyMotion,18soTypeListNullType,28soKineticEnergyInitInfo<0,1>>Fv
 101,1,F190:__dt__143soInstancePoolSub<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>Fv
 101,1,F1F0:__dt__163soInstancePool<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soInstancePoolRoot,18soTypeListNullType,0>Fv
-101,1,F250:__dt__31wnArticleHolder<12wnNessPKFire>Fv
+101,1,F250:__dt__223soLineInvertHierarchy<136soTypeList<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,0>Fv
 101,1,F2B4:__dt__22ftKineticEnergyGravityFv
 101,1,F310:__dt__99soKineticEnergyHolder<22ftKineticEnergyGravity,18soTypeListNullType,28soKineticEnergyInitInfo<1,1>>Fv
 101,1,F370:__dt__144soInstancePoolSub<101soInstancePoolInfo<22ftKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,18soTypeListNullType>Fv
 101,1,F3D0:__dt__370soInstancePool<101soInstancePoolInfo<22ftKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,223soLineInvertHierarchy<136soTypeList<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,0>,18soTypeListNullType,1>Fv
-101,1,F440:__dt__39soEventUnitImpl<20soModelEventObserver>Fv
+101,1,F440:__dt__25ftKineticEnergyControllerFv
 101,1,F4A0:__dt__102soKineticEnergyHolder<25ftKineticEnergyController,18soTypeListNullType,28soKineticEnergyInitInfo<2,1>>Fv
 101,1,F500:__dt__147soInstancePoolSub<104soInstancePoolInfo<25ftKineticEnergyController,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<2,1>>,18soTypeListNullType>Fv
 101,1,F560:__dt__493soInstancePool<104soInstancePoolInfo<25ftKineticEnergyController,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<2,1>>,343soLineInvertHierarchy<256soTypeList<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,137soTypeList<101soInstancePoolInfo<22ftKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,18soTypeListNullType>>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,1>,18soTypeListNullType,2>Fv
@@ -82907,9 +82920,9 @@ CC008000:WGPIPE
 114,1,9ED4:__ct__166soKineticModuleBuilder<139soKineticModuleBuildConfigMediator<26soKineticModuleGenericImpl,72ftKineticMediatorImplT<24ftLucasKineticTransactor,19ftKineticTransactor>>>FP16soModuleAccesser
 114,1,A2A4:__ct__57soGeneralWorkBuilder<33soGeneralWorkBuildConfig<77,32,3>>Fv
 114,1,A304:__ct__56wnArticleManageModuleBuilder<22ftLucasArticleMediator,5>FP16soModuleAccesser
-114,1,A71C:__ct__37wnArticleHolder<18wnLucasPKStarStorm>FP16soModul
-114,1,A7B0:__ct__35wnArticleHolder<16wnLucasPKThunder>FP16soModuleA
-114,1,A844:__ct__32wnArticleHolder<13wnLucasPKFire>FP16soModuleAcce
+114,1,A71C:__ct__37wnArticleHolder<18wnLucasPKStarStorm>FP16soModuleAccesser
+114,1,A7B0:__ct__35wnArticleHolder<16wnLucasPKThunder>FP16soModuleAccesser
+114,1,A844:__ct__32wnArticleHolder<13wnLucasPKFire>FP16soModuleAccesser
 114,1,A8D8:__ct__72soEffectModuleBuilder<47soEffectModuleBuildConfig<18soEffectModuleImpl>>FP16soModuleAccesserPvPvPvPvP31soEventObserverRegistrationDesc
 114,1,A9A4:__ct__66soAreaModuleBuilder<43soAreaModuleBuildConfig<16ftAreaModuleImpl>>FP16soModuleAccesserUcP31soEventObserverRegistrationDesc
 114,1,AA3C:__ct__75soPhysicsModuleBuilder<49soPhysicsModuleBuildConfig<19soPhysicsModuleImpl>>FP16soModuleAccesserPv
@@ -82921,6 +82934,8 @@ CC008000:WGPIPE
 114,1,ADB0:getEntryList__99soAnimCmdControlUnitBuilderDisguise<60soAnimCmdControlUnitBuildConfigDisguise<0,1,290,290,0,1,0,8>>Fi
 114,1,ADEC:setupDisguiseList__99soAnimCmdControlUnitBuilderDisguise<60soAnimCmdControlUnitBuildConfigDisguise<0,1,290,290,0,1,0,8>>FiP26soAnimCmdDisguiseListEntry
 114,1,AE9C:getExtendParam__7ftLucasFv
+114,1,AEAC:processUpdate__7ftLucasFv
+114,1,AEE8:processFixPosition__7ftLucasFv
 114,1,B180:onStart__7ftLucasFi
 114,1,B23C:toDead__7ftLucasFQ37Fighter4Dead6Reason
 114,1,B2F8:notifyEventChangeStatus__7ftLucasFiiPC12soStatusDataP16soModuleAccesser
@@ -82934,6 +82949,7 @@ CC008000:WGPIPE
 114,1,BE7C:activeArticle__7ftLucasFP13wnLucasPKFireP16soModuleAccesser
 114,1,C05C:activeArticle1__7ftLucasFP16wnLucasPKThunderP16soModuleAccesser
 114,1,C158:activeArticle2__7ftLucasFP18wnLucasPKStarStormP16soModuleAccesser
+114,1,C4D4:__ct__5Vec3fFRC5Vec2ff
 114,1,C4EC:activeArticle3__7ftLucasFP15wnLucasHimohebiP16soModuleAccesser
 114,1,C6AC:getTaskId__6WeaponFv
 114,1,C6B4:getTerritoryParam__25soModuleAccesserBuildDataCFv
@@ -83069,7 +83085,7 @@ CC008000:WGPIPE
 114,1,E990:__dt__98soKineticEnergyHolder<21ftKineticEnergyMotion,18soTypeListNullType,28soKineticEnergyInitInfo<0,1>>Fv
 114,1,E9F0:__dt__143soInstancePoolSub<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>Fv
 114,1,EA50:__dt__163soInstancePool<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soInstancePoolRoot,18soTypeListNullType,0>Fv
-114,1,EAB0:__dt__55wnArticlePool<15wnLucasHimohebi,1,18soInstancePoolRoot>Fv
+114,1,EAB0:__dt__223soLineInvertHierarchy<136soTypeList<100soInstancePoolInfo<21ftKineticEnergyMotion,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,14soInstancePool,18soInstancePoolRoot,18soTypeListNullType,0>Fv
 114,1,EB14:__dt__22ftKineticEnergyGravityFv
 114,1,EB70:__dt__99soKineticEnergyHolder<22ftKineticEnergyGravity,18soTypeListNullType,28soKineticEnergyInitInfo<1,1>>Fv
 114,1,EBD0:__dt__144soInstancePoolSub<101soInstancePoolInfo<22ftKineticEnergyGravity,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<1,1>>,18soTypeListNullType>Fv

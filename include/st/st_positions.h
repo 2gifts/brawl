@@ -8,6 +8,9 @@
 #include <types.h>
 #include <nw4r/g3d/g3d_resfile.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
+#ifdef ST_POSITIONS_IMPL
+#include <nw4r/g3d/g3d_anmchr.h>
+#endif
 
 class stPositions {
 public:
@@ -15,19 +18,23 @@ public:
     // The members the unit's own definitions touch, with their real widths (layout identical to the placeholders).
     // HYPOTHESIS: the heap block of position records (0xEC bytes) the constructor fills from a const default.
     struct Block {
-        // MATCH-ONLY: the default block is copied in four runs (a single aggregate copy of this size compiles to a loop).
-        struct {
-            float unk[15];
-        } unk0;
-        struct {
-            float unk[15];
-        } unk3C;
-        struct {
-            float unk[15];
-        } unk78;
-        struct {
-            float unk[14];
-        } unkB4;
+        struct Pos {
+            float m_x, m_y, m_z;
+        };
+        struct FourPos {
+            Pos m_pos[4];
+        };
+        struct KirifudaPos {
+            Pos m_pos[5];
+        };
+        struct Ranges {
+            Rect2D m_camera; // 0x00
+            Rect2D m_dead;   // 0x10
+        } m_ranges;              // 0x00
+        FourPos m_playerStart;   // 0x20
+        FourPos m_playerReStart; // 0x50
+        FourPos m_trainerStart;  // 0x80
+        KirifudaPos m_kirifuda;  // 0xB0
     };
     Block* unk0;
     u8 unk4;    // HYPOTHESIS: 1 when a resource file is loaded
@@ -38,7 +45,7 @@ public:
     nw4r::g3d::ResFileData* m_resFile;
     nw4r::g3d::ScnMdlSimple* m_scnMdl;
 #ifdef ST_POSITIONS_IMPL
-    s32 unk10;
+    nw4r::g3d::AnmObjChrRes* unk10;
 #else
     char _0x10[4];
 #endif
@@ -79,13 +86,17 @@ public:
     static stPositions* create();
     ~stPositions();
     void update();
-    float* getDeadRange(Rect2D* range);
-    float* getCameraRange(Rect2D* range);
-    float* getKirifudaPos(u32, Vec3f* pos);
     void getCameraCenter(Vec3f* pos);
     void loadPositionData(nw4r::g3d::ResFile* resFile);
 #ifdef ST_POSITIONS_IMPL
     void fn_27_225A14();
+    void getDeadRange(Rect2D* range);
+    void getCameraRange(Rect2D* range);
+    void getKirifudaPos(u32 index, Vec3f* pos);
+#else
+    float* getDeadRange(Rect2D* range);
+    float* getCameraRange(Rect2D* range);
+    float* getKirifudaPos(u32, Vec3f* pos);
 #endif
     void initAdv(bool flag); // HYPOTHESIS: parameter (map name stPositions::initAdv)
     void getCollisionRange(Rect2D* range); // HYPOTHESIS: parameter (map name), the result is not used

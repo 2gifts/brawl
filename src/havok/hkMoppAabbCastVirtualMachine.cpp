@@ -82,8 +82,8 @@ extern "C" void fn_80320AB8(Plane* p) {
 #include <types.h>
 namespace jj_fn_80320008 {
 #pragma fp_contract on
-extern "C" float lbl_805A4748;
-extern "C" float lbl_805A474C;
+extern "C" const float lbl_805A4748;
+extern "C" const float lbl_805A474C;
 struct Vec4 { float x, y, z, w; } __attribute__((aligned(16)));
 struct Node;
 struct Link;
@@ -104,38 +104,30 @@ struct Context {
     char pad2[0xdd0];
     Node* nodes[1];
 };
-extern "C" int fn_80320008(Context* ctx, Node* node, Vec4* point, int* count, Link** output);
+extern "C" int fn_80320008(Context* ctx, Node* node, const Vec4* point, int* count, Link** output);
 
 // hkWingedEdge::findVisibilityBoundaryEdges: classifies the start triangle against the point of view and walks
 // the visible region (findVisibleTriangles) when the start triangle is visible.
-// TODO: clean up (raw views of the winged-edge context/triangle, shares the jj shapes above; the point loads are
-// interleaved with the stores only to follow the target schedule; the aligned dummy switches copy
-// propagation off so the result goes through `state` (mr r0, r3); 95%: state/point registers differ)
-extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Link** output) {
+// TODO: clean up (raw views of the winged-edge context/triangle, shares the jj shapes above).
+// MATCH-ONLY: the aligned dummy switches copy propagation off so the result goes through `state` (mr r0, r3).
+extern "C" int fn_8031FEFC(Context* ctx, Node* node, const Vec4* point, int* count, Link** output) {
     int dummy __attribute__((aligned(16))) = 0;
-    float maxDistance;
-    float epsilon = lbl_805A4748;
-    maxDistance = lbl_805A474C;
-    float pz, py, px;
     *output = 0;
-    py = point->y;
     *count = 0;
-    px = point->x;
-    ctx->min = epsilon;
-    pz = point->z;
-    ctx->max = maxDistance;
+    ctx->min = lbl_805A4748;
+    ctx->max = lbl_805A474C;
+    int state = 1;
     Vec4 delta;
     Vec4* p = node->point;
-    delta.x = px - p->x;
-    delta.y = py - p->y;
-    delta.z = pz - p->z;
+    delta.x = point->x - p->x;
+    delta.y = point->y - p->y;
+    delta.z = point->z - p->z;
     delta.w = point->w - p->w;
     float d = node->z * delta.z + (node->x * delta.x + node->y * delta.y);
-    int state = 1;
     if (d > ctx->min) {
         if (d < ctx->max) ctx->max = d;
     } else {
-        if (epsilon + d > ctx->min) ctx->min = epsilon + d;
+        if (lbl_805A4748 + d > ctx->min) ctx->min = lbl_805A4748 + d;
         state = 2;
     }
     if (ctx->min >= ctx->max) state = 4;
@@ -149,7 +141,7 @@ extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Li
 }
 
 // TODO: cleanup (shape from jj-link/brawl fn_80320008)
-extern "C" int fn_80320008(Context* ctx, Node* node, Vec4* point, int* count, Link** output) {
+extern "C" int fn_80320008(Context* ctx, Node* node, const Vec4* point, int* count, Link** output) {
     float epsilon = lbl_805A4748;
     int result = 0;
     int i = 0;
@@ -308,34 +300,47 @@ static const int s_tetrahedronEdges[12][3] = {
 
 // fn_80320840 (map name addTetrahedron): links the four triangles of the start tetrahedron (vertices 0-3), computes
 // their planes and flips the winding when vertex 0 lies on the outside of the last face.
-// TODO: clean up: draft (86.3; locals declared up front in a searched order): the hkSimdReal dot only exists to switch constant propagation off, which gives the
-// target's four-way unrolled edge loop; the neighbour byte pointer stepped twice keeps the face and edge offsets
-// apart as in the target; face/edge/end still land in other registers (target face r30, edge r29, end r12); fn_
-// names and the raw offset table.
+// TODO: clean up: fn_ names and the raw offset table. The hkSimdReal dot switches constant propagation off, which gives
+// the target's four-way unrolled edge loop; the neighbour byte pointer stepped twice keeps the face and edge offsets
+// apart as in the target.
 extern "C" void fn_80320840(Polytope* polytope) {
-    u8* f;
+    // MATCH-ONLY: the locals are declared up front in the order that gives the target's registers.
     Vertex* v0;
     Vertex* v1;
+    u8* f;
+    int vertexOffset;
+    int faceOffset;
+    Vertex* vertex;
+    int edgeOffset;
+    Edge* neighbour;
     const int* table;
-    int numFaces;
     Face* end;
-    Edge* e;
+    Face* face;
     int i;
+    int numFaces;
+    Edge* e;
+    Face* current;
     numFaces = 4;
     polytope->m_numFaces = numFaces;
-    end = polytope->m_faces + numFaces;
     table = &s_tetrahedronEdges[0][0];
-    for (Face* face = polytope->m_faces; face != end; face++) {
+    end = polytope->m_faces + numFaces;
+    for (face = polytope->m_faces; face != end; face++) {
         face->unk44 = 0;
         face->m_edges[0].m_next = &face->m_edges[1];
         face->m_edges[1].m_next = &face->m_edges[2];
         face->m_edges[2].m_next = &face->m_edges[0];
         for (e = face->m_edges; e < face->m_edges + 3; e++) {
+            vertexOffset = table[0];
+            faceOffset = table[1];
+            edgeOffset = table[2];
             e->m_face = face;
-            e->m_vertex = (Vertex*)((u8*)polytope->m_vertices + table[0]);
-            f = (u8*)polytope->m_faces + table[1];
-            f += table[2];
-            e->m_neighbour = ((Face*)f)->m_edges;
+            vertex = (Vertex*)((u8*)polytope->m_vertices + vertexOffset);
+            e->m_vertex = vertex;
+            f = (u8*)polytope->m_faces + faceOffset;
+            f += edgeOffset;
+            neighbour = (Edge*)f;
+            neighbour = ((Face*)neighbour)->m_edges;
+            e->m_neighbour = neighbour;
             table += 3;
         }
     }
@@ -353,10 +358,10 @@ extern "C" void fn_80320840(Polytope* polytope) {
         polytope->m_faces[1].m_edges[1].m_vertex = v0;
         polytope->m_faces[0].m_edges[2].m_vertex = v0;
     }
-    Face* face = polytope->m_faces;
+    current = polytope->m_faces;
     for (i = 3; i >= 0; i--) {
-        fn_80320AB8(face);
-        face++;
+        fn_80320AB8(current);
+        current++;
     }
 }
 // fn_80320C44 (map name findTriangleNearestOrigin): clears the face and vertex marks, then walks from the given face
@@ -497,9 +502,9 @@ extern "C" int fn_80320500(Polytope* polytope, hkArray<Face*>& faces, int numFac
         if (calculateTriangleDataChecked(face) == HK_FAILURE) {
             return 2;
         }
-        Vertex* v = edge->m_next->m_vertex;
-        edge = (Edge*)v->unk30;
-        v->unk30 = 0;
+        Edge* next = edge->m_next;
+        edge = (Edge*)next->m_vertex->unk30;
+        next->m_vertex->unk30 = 0;
     }
     for (int i = 0; i < polytope->m_numFaces; i++) {
         polytope->m_faces[i].unk44 = 0;
@@ -1111,8 +1116,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
 
 // fn_80322590 (map name aabbCast): checks the product key once, records the cast, then queries the MOPP tree with
 // the ray from the cast's start to its end and the half extents, both in the code's integer space.
-// TODO: clean up: draft (99.1): the half extents and the 65536 constant take other float registers. fn_ names and
-// the raw layouts of the machine, its input and the query; the castBody local and the named `three` are match-only.
+// TODO: clean up: fn_ names and the raw layouts of the machine, its input and the query; the castBody and w locals
+// are match-only.
 extern "C" void fn_80322590(AabbCastVirtualMachine* vm, const AabbCastInput& input, void* castCollector,
                             void* startCollector) {
     if (!(bool)s_hkMoppAabbCastVirtualMachine_unk) {
@@ -1136,12 +1141,15 @@ extern "C" void fn_80322590(AabbCastVirtualMachine* vm, const AabbCastInput& inp
     } r;
     AabbCastQuery query;
     query.m_offset.setZero4();
-    vm->m_ItoFScale = 1.0f / vm->m_code->m_info.w;
+    hkReal w = vm->m_code->m_info.w;
+    vm->m_ItoFScale = 1.0f / w;
     hkSimdReal scale = vm->m_code->m_info.w / 65536.0f;
     query.m_scale = scale;
-    hkReal three = 3.0f;
-    query.m_extentSum = (input.m_halfExtents.x + input.m_halfExtents.y + input.m_halfExtents.z) * three;
     query.m_extents.setMul4(scale, input.m_halfExtents);
+    hkReal sum = input.m_halfExtents.x + input.m_halfExtents.y + input.m_halfExtents.z;
+    // MATCH-ONLY: the factor bound to a reference keeps the operand order of the multiply.
+    const hkReal& three = 3.0f;
+    query.m_extentSum = sum * three;
     r.m_p[0].setSub4(input.m_from, vm->m_code->m_info);
     r.m_p[1].setSub4(input.m_to, vm->m_code->m_info);
     r.m_p[0].mul4(scale);

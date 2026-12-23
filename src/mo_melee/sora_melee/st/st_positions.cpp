@@ -4,8 +4,18 @@
 // MATCH-ONLY: the position sums keep their separate paired-single register lifetimes (see mt_vector.h).
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
-#include <string.h>
+#define NW4R_G3D_RESFILE_GETRESANMCHR_INT
+#include <gf/gf_camera.h>
+#include <gf/gf_heap_manager.h>
+#include <gm/gm_global.h>
+#include <math.h>
 #include <mt/mt_matrix.h>
+#include <mt/mt_prng.h>
+#include <nw4r/g3d/g3d_anmchr.h>
+#include <revolution/OS.h>
+#include <st/stage.h>
+#include <stdio.h>
+#include <string.h>
 #include <st/st_positions.h>
 
 // TODO: clean up, give variables real names
@@ -54,23 +64,36 @@ void* create__11stPositionsFv() {
 }
 }
 
-// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the constants and the default block are
-// read from the original's data labels.
-extern const stPositions::Block lbl_27_rodata_34C0;
-extern const float lbl_27_rodata_3698;
-extern const float lbl_27_rodata_369C[4];
+// The positions used while no resource file is loaded.
+static const stPositions::Block sDefaultPositions = {
+    { { -100.0f, 100.0f, 100.0f, -20.0f }, { -150.0f, 150.0f, 150.0f, -70.0f } },
+    { { { -40.0f, 22.0f, 0.0f }, { 20.0f, 2.0f, 0.0f }, { -20.0f, 2.0f, 0.0f }, { 30.0f, 2.0f, 0.0f } } },
+    { { { -20.0f, 52.0f, -10.0f }, { -10.0f, 52.0f, -10.0f }, { -0.0f, 52.0f, -10.0f }, { 10.0f, 52.0f, -10.0f } } },
+    { { { -40.0f, 22.0f, 0.0f }, { 20.0f, 2.0f, 0.0f }, { -20.0f, 2.0f, 0.0f }, { 30.0f, 2.0f, 0.0f } } },
+    { { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } } },
+};
+
+// The same defaults in the adventure mode.
+static const stPositions::Block sDefaultAdvPositions = {
+    { { -4096.0f, 4096.0f, 4096.0f, -4096.0f }, { -4096.0f, 4096.0f, 4096.0f, -4096.0f } },
+    { { { 0.0f, 2.0f, 0.0f }, { 20.0f, 2.0f, 0.0f }, { -20.0f, 2.0f, 0.0f }, { 30.0f, 2.0f, 0.0f } } },
+    { { { -20.0f, 27.0f, 0.0f }, { 0.0f, 27.0f, 0.0f }, { 10.0f, 27.0f, 0.0f }, { 20.0f, 27.0f, 0.0f } } },
+    { { { 0.0f, 2.0f, -10.0f }, { 20.0f, 2.0f, -10.0f }, { -20.0f, 2.0f, -10.0f }, { 30.0f, 2.0f, -10.0f } } },
+    { { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } } },
+};
 
 void stPositions::fn_27_225A14() {
     Block* d = unk0;
-    d->unk0 = lbl_27_rodata_34C0.unk0;
-    d->unk3C = lbl_27_rodata_34C0.unk3C;
-    d->unk78 = lbl_27_rodata_34C0.unk78;
-    d->unkB4 = lbl_27_rodata_34C0.unkB4;
+    d->m_ranges = sDefaultPositions.m_ranges;
+    d->m_playerStart = sDefaultPositions.m_playerStart;
+    d->m_playerReStart = sDefaultPositions.m_playerReStart;
+    d->m_trainerStart = sDefaultPositions.m_trainerStart;
+    d->m_kirifuda = sDefaultPositions.m_kirifuda;
     unk4 = 0;
     m_scnMdl = 0;
     unk10 = 0;
-    m_centerPos = Vec3f(lbl_27_rodata_3698, lbl_27_rodata_3698, lbl_27_rodata_3698);
-    m_offsetPos = Vec3f(lbl_27_rodata_3698, lbl_27_rodata_3698, lbl_27_rodata_3698);
+    m_centerPos = Vec3f(0.0f, 0.0f, 0.0f);
+    m_offsetPos = Vec3f(0.0f, 0.0f, 0.0f);
     m_0x2c = 0;
     memset(unk2E, 0, sizeof(unk2E));
     memset(unk32, 0, sizeof(unk32));
@@ -85,114 +108,141 @@ void stPositions::fn_27_225A14() {
     unk62 = 1;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_22633C {
-namespace nw4r {
-namespace g3d {
-class G3dObj {
-public:
-    void Destroy();
-};
-} // namespace g3d
-} // namespace nw4r
-
-struct Fn27Sub {
-    u32 unk;
+// The node names of the position model, in the order of the node index members.
+static const char* sNodeNames[] = {
+    "CamCntrN",      "CamLimit0N",    "CamLimit1N",    "Dead0N",        "Dead1N",    "Player0N",  "Player1N", "Player2N",
+    "Player3N",      "Rebirth0N",     "Rebirth1N",     "Rebirth2N",     "Rebirth3N", "PokeTrainer0N", "PokeTrainer1N",
+    "PokeTrainer2N", "PokeTrainer3N", "Lucario0N",     "Pikmin0N",      "Pikmin1N",  "Pikmin2N",  "Iceclimber0N",
 };
 
-struct Fn27Big {
-    u32 unk;
-};
-
-struct Fn27Obj {
-    Fn27Sub* m_ptr0;
-    u8 m_type;
-    u8 pad5[0x0c - 0x05];
-    nw4r::g3d::G3dObj* m_obj0;
-    nw4r::g3d::G3dObj* m_obj1;
-    u8 pad14[0x50 - 0x14];
-    Fn27Big* m_ptr50;
-};
-
-extern "C" {
-Fn27Obj* __dt__11stPositionsFv(Fn27Obj* self, s32 flag) {
-    if (self) {
-        if (self->m_ptr50) {
-            delete self->m_ptr50;
+void stPositions::loadPositionData(nw4r::g3d::ResFile* resFile) {
+    if (unk4 == 1) {
+        if (m_scnMdl) {
+            m_scnMdl->Destroy();
         }
-        if (self->m_type == 1) {
-            if (self->m_obj0) {
-                self->m_obj0->Destroy();
-            }
-            if (self->m_obj1) {
-                self->m_obj1->Destroy();
-            }
-        }
-        if (self->m_ptr0) {
-            delete self->m_ptr0;
-        }
-        if (flag > 0) {
-            delete self;
+        if (unk10) {
+            unk10->Destroy();
         }
     }
-    return self;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2263D8 {
-struct Inner;
-
-struct Sub {
-    char padding[4];
-    float a;
-    float b;
-};
-
-struct GameGlobal {
-    char padding[0x44];
-    Sub* sub;
-};
-
-extern "C" {
-extern GameGlobal* g_GameGlobal;
-}
-
-struct Inner {
-    virtual void unused2();
-    virtual void unused3(int, int, int);
-    virtual void unused4();
-    virtual void unused5();
-    virtual void unused6();
-    virtual void unused7();
-    virtual void unused8();
-    virtual void unused9();
-    virtual void unused10(void*, float);
-    virtual void unused11();
-    virtual void unused12();
-    virtual void unused13();
-    virtual void unused14();
-    virtual void unused15();
-    virtual Inner* unused16(int);
-};
-
-struct Outer {
-    char padding[0xC];
-    Inner* inner;
-};
-
-extern "C" void update__11stPositionsFv(Outer* self) {
-    if (self->inner) {
-        Inner* t = self->inner->unused16(0);
-        if (t) {
-            Sub* s = g_GameGlobal->sub;
-            t->unused10(s, s->a * s->b);
+    // BYTES: the array is released with the scalar delete, here and in the destructor.
+    if (unk50) {
+        delete unk50;
+    }
+    fn_27_225A14();
+    unk4 = 1;
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::StageInstance);
+    resFile->Bind();
+    nw4r::g3d::ResMdl resMdl = resFile->GetResMdl(0);
+    m_scnMdl = nw4r::g3d::ScnMdlSimple::Construct(allocator, NULL, resMdl, 1);
+    static_cast<nw4r::g3d::ScnObj*>(m_scnMdl)->G3dProc(1, 0, 0);
+    if (resFile->HasResAnmChr()) {
+        nw4r::g3d::ResAnmChr anmChr = resFile->GetResAnmChr(0);
+        unk10 = nw4r::g3d::AnmObjChrRes::Construct(allocator, NULL, anmChr, resMdl, false);
+        unk10->Bind(m_scnMdl->m_resMdl);
+        m_scnMdl->SetAnmObj(static_cast<nw4r::g3d::AnmObj*>(static_cast<void*>(unk10)), nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_CHR);
+    }
+    nw4r::g3d::ResNode node;
+    if (nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[0]).IsValid()) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[0]);
+        m_0x2c = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    }
+    node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[1]);
+    unk2E[0] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[2]);
+    unk2E[1] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[3]);
+    unk32[0] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[4]);
+    unk32[1] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    for (u8 i = 0; i < 4; i++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[5 + i]);
+        unk36[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    }
+    for (u8 i = 0; i < 4; i++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[9 + i]);
+        unk3E[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    }
+    for (u8 i = 0; i < 4; i++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[13 + i]);
+        unk46[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    }
+    char safeNodeName[32];
+    char nodeName[32];
+    u8 count = 0;
+    u8 num = 0;
+    for (u8 i = 0;; i++) {
+        sprintf(nodeName, "Item%dN", i);
+        sprintf(safeNodeName, "Item%dE", i);
+        bool isFound = false;
+        if (nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName).IsValid()) {
+            if (nw4r::g3d::ResMdl(resMdl).GetResNode(safeNodeName).IsValid()) {
+                isFound = true;
+            }
         }
-        self->inner->unused3(1, 0, 0);
-        self->inner->unused3(8, 0, 0);
+        if (!isFound) {
+            break;
+        }
+        count++;
+    }
+    if (count != 0) {
+        unk50 = new (Heaps::StageInstance) u16[count * 2];
+        u32 itemPosCount = count;
+        for (u8 i = 0;; i++) {
+            sprintf(nodeName, "Item%dN", i);
+            sprintf(safeNodeName, "Item%dE", i);
+            bool isFound = false;
+            if (nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName).IsValid()) {
+                if (nw4r::g3d::ResMdl(resMdl).GetResNode(safeNodeName).IsValid()) {
+                    isFound = true;
+                }
+            }
+            if (isFound) {
+                node = nw4r::g3d::ResMdl(resMdl).GetResNode(nodeName);
+                unk50[num * 2] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+                node = nw4r::g3d::ResMdl(resMdl).GetResNode(safeNodeName);
+                unk50[num * 2 + 1] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+                num++;
+            }
+            if (num == itemPosCount) {
+                break;
+            }
+        }
+    }
+    m_itemPosCount = count;
+    for (u8 i = 0; i < 5; i++) {
+        node = nw4r::g3d::ResMdl(resMdl).GetResNode(sNodeNames[17 + i]);
+        unk56[i] = node.IsValid() ? static_cast<u16>(node.GetID()) : 0;
+    }
+    update();
+}
+
+stPositions::~stPositions() {
+    if (unk50) {
+        delete unk50;
+    }
+    if (unk4 == 1) {
+        if (m_scnMdl) {
+            m_scnMdl->Destroy();
+        }
+        if (unk10) {
+            unk10->Destroy();
+        }
+    }
+    if (unk0) {
+        delete unk0;
     }
 }
+
+void stPositions::update() {
+    if (m_scnMdl) {
+        nw4r::g3d::AnmObjChrRes* anmObj = static_cast<nw4r::g3d::AnmObjChrRes*>(
+            static_cast<void*>(m_scnMdl->GetAnmObj(nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_CHR)));
+        if (anmObj) {
+            anmObj->SetUpdateRate(g_GameGlobal->m_stageData->m_motionRatio * g_GameGlobal->m_stageData->m_motionSubRatio);
+        }
+        static_cast<nw4r::g3d::ScnObj*>(m_scnMdl)->G3dProc(1, 0, 0);
+        static_cast<nw4r::g3d::ScnObj*>(m_scnMdl)->G3dProc(8, 0, 0);
+    }
 }
 
 // HYPOTHESIS: the camera center is the scene-model node position plus the stage center, and the stage offset once
@@ -200,9 +250,9 @@ extern "C" void update__11stPositionsFv(Outer* self) {
 void stPositions::getCameraCenter(Vec3f* pos) {
     u32 found = 0;
     if (unk4 == 1) {
-        nw4r::math::MTX34 mtx;
+        Matrix mtx(true);
         found = m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
-        pos->set(mtx._03, mtx._13, mtx._23);
+        mtx.getPosition(pos);
         Vec3fAdd(pos, pos, &m_centerPos);
         if (found == 1) {
             Vec3f sum = *pos + m_offsetPos;
@@ -210,25 +260,441 @@ void stPositions::getCameraCenter(Vec3f* pos) {
         }
     }
     if (found == 0) {
-        pos->m_x = lbl_27_rodata_3698;
-        pos->m_y = lbl_27_rodata_369C[0];
-        pos->m_z = lbl_27_rodata_3698;
+        pos->m_x = 0.0f;
+        pos->m_y = 20.0f;
+        pos->m_z = 0.0f;
+    }
+}
+
+// TODO(match): the original takes the minimum and maximum of the two limits with paired singles (ps_sub / ps_sel), which
+// the compiler does not emit from C++; the limits are compared as scalars here.
+void stPositions::getCameraRange(Rect2D* range) {
+    if (unk61 == 1) {
+        *range = sDefaultAdvPositions.m_ranges.m_camera;
+    } else if (unk4 == 1) {
+        Vec3f limit0;
+        Vec3f limit1;
+        Vec3f center(0.0f, 0.0f, 0.0f);
+        Matrix limit0Mtx(true);
+        m_scnMdl->GetScnMtxPos(&limit0Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk2E[0]);
+        limit0Mtx.getPosition(&limit0);
+        Vec3fAdd(&limit0, &limit0, &m_centerPos);
+        Matrix limit1Mtx(true);
+        m_scnMdl->GetScnMtxPos(&limit1Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk2E[1]);
+        limit1Mtx.getPosition(&limit1);
+        Vec3fAdd(&limit1, &limit1, &m_centerPos);
+        Matrix centerMtx(true);
+        m_scnMdl->GetScnMtxPos(&centerMtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
+        centerMtx.getPosition(&center);
+        Vec3fAdd(&center, &center, &m_centerPos);
+        range->m_left = (limit0.m_x < limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
+        range->m_right = (limit0.m_x > limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
+        range->m_up = (limit0.m_y > limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
+        range->m_down = (limit0.m_y < limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
+    } else {
+        *range = sDefaultPositions.m_ranges.m_camera;
+    }
+}
+
+// TODO(match): see getCameraRange.
+void stPositions::getDeadRange(Rect2D* range) {
+    if (unk61 == 1) {
+        gfCameraManager* cameraManager = gfCameraManager::getManager();
+        if (!unk62 && cameraManager != NULL) {
+            gfCamera* camera = cameraManager->getCamera(0);
+            float distance = camera->unkCC;
+            float halfHeight = distance * static_cast<float>(tan(0.5f * camera->unkD0));
+            float halfWidth = halfHeight * camera->m_aspect + 80.0f;
+            unk0->m_ranges.m_dead.m_left = -halfWidth + m_centerPos.m_x;
+            unk0->m_ranges.m_dead.m_right = halfWidth + m_centerPos.m_x;
+            unk0->m_ranges.m_dead.m_up = 100.0f + (halfHeight + m_centerPos.m_y);
+            unk0->m_ranges.m_dead.m_down = (-halfHeight + m_centerPos.m_y) - 100.0f;
+            *range = unk0->m_ranges.m_dead;
+        } else {
+            *range = sDefaultAdvPositions.m_ranges.m_dead;
+        }
+    } else if (unk4 == 1) {
+        Vec3f limit0;
+        Vec3f limit1;
+        Vec3f center(0.0f, 0.0f, 0.0f);
+        Matrix limit0Mtx(true);
+        m_scnMdl->GetScnMtxPos(&limit0Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk32[0]);
+        limit0Mtx.getPosition(&limit0);
+        Vec3fAdd(&limit0, &limit0, &m_centerPos);
+        Matrix limit1Mtx(true);
+        m_scnMdl->GetScnMtxPos(&limit1Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk32[1]);
+        limit1Mtx.getPosition(&limit1);
+        Vec3fAdd(&limit1, &limit1, &m_centerPos);
+        Matrix centerMtx(true);
+        m_scnMdl->GetScnMtxPos(&centerMtx, nw4r::g3d::ScnObj::MTX_WORLD, m_0x2c);
+        centerMtx.getPosition(&center);
+        Vec3fAdd(&center, &center, &m_centerPos);
+        range->m_left = (limit0.m_x < limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
+        range->m_right = (limit0.m_x > limit1.m_x ? limit0.m_x : limit1.m_x) - center.m_x;
+        range->m_up = (limit0.m_y > limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
+        range->m_down = (limit0.m_y < limit1.m_y ? limit0.m_y : limit1.m_y) - center.m_y;
+    } else {
+        *range = sDefaultPositions.m_ranges.m_dead;
+    }
+}
+
+// TODO(match): see getCameraRange. The dead range in stage coordinates.
+void stPositions::getCollisionRange(Rect2D* range) {
+    if (unk61 == 1) {
+        getDeadRange(range);
+        Vec3f center;
+        getCameraCenter(&center);
+        range->m_left += center.m_x;
+        range->m_right += center.m_x;
+        range->m_up += center.m_y;
+        range->m_down += center.m_y;
+    } else if (unk4 == 1) {
+        Vec3f limit0;
+        Vec3f limit1;
+        Matrix limit0Mtx(true);
+        m_scnMdl->GetScnMtxPos(&limit0Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk32[0]);
+        limit0Mtx.getPosition(&limit0);
+        Vec3fAdd(&limit0, &limit0, &m_centerPos);
+        Matrix limit1Mtx(true);
+        m_scnMdl->GetScnMtxPos(&limit1Mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk32[1]);
+        limit1Mtx.getPosition(&limit1);
+        Vec3fAdd(&limit1, &limit1, &m_centerPos);
+        range->m_left = limit0.m_x < limit1.m_x ? limit0.m_x : limit1.m_x;
+        range->m_right = limit0.m_x > limit1.m_x ? limit0.m_x : limit1.m_x;
+        range->m_up = limit0.m_y > limit1.m_y ? limit0.m_y : limit1.m_y;
+        range->m_down = limit0.m_y < limit1.m_y ? limit0.m_y : limit1.m_y;
+    } else {
+        *range = sDefaultPositions.m_ranges.m_dead;
     }
 }
 
 void stPositions::getItemPos(u32 index, Vec3f* pos, Vec3f* safePos) {
-    pos->m_x = pos->m_y = pos->m_z = lbl_27_rodata_3698;
-    safePos->m_x = safePos->m_y = safePos->m_z = lbl_27_rodata_3698;
+    pos->m_x = pos->m_y = pos->m_z = 0.0f;
+    safePos->m_x = safePos->m_y = safePos->m_z = 0.0f;
     if (index < m_itemPosCount && unk4 == 1) {
         u8 i = index;
-        nw4r::math::MTX34 mtx;
+        Matrix mtx(true);
         m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk50[i * 2]);
-        pos->set(mtx._03, mtx._13, mtx._23);
+        mtx.getPosition(pos);
         Vec3fAdd(pos, pos, &m_centerPos);
-        nw4r::math::MTX34 mtx2;
+        Matrix mtx2(true);
         m_scnMdl->GetScnMtxPos(&mtx2, nw4r::g3d::ScnObj::MTX_WORLD, unk50[i * 2 + 1]);
-        safePos->set(mtx2._03, mtx2._13, mtx2._23);
+        mtx2.getPosition(safePos);
         Vec3fAdd(safePos, safePos, &m_centerPos);
+    }
+}
+
+void stPositions::getRandItemPos(Vec3f* pos) {
+    u8 count = m_itemPosCount;
+    u8 index = count * randf();
+    Vec3f itemPos;
+    Vec3f safePos;
+    getItemPos(index, &itemPos, &safePos);
+    Vec3fBlend(pos, &itemPos, &safePos, randf());
+}
+
+// The advance mode test of ad_ft_event.cpp (same inline, compared as words here).
+static inline bool isAdvModeNoStarWarp(gmAdvData* adv) {
+    if (adv != NULL && (static_cast<u32>(adv->m_mode) == 1 || static_cast<u32>(adv->m_mode) == 2 || static_cast<u32>(adv->m_mode) == 3)) {
+        return true;
+    }
+    return false;
+}
+
+void stPositions::getPlayerStartPos(int index, Vec3f* pos) {
+    if (index < 0 || index > 3) {
+        pos->m_x = pos->m_y = pos->m_z = 0.0f;
+        return;
+    }
+    if (unk61 == 1 && !isAdvModeNoStarWarp(g_GameGlobal->m_advData)) {
+        if (unk4 == 1) {
+            Matrix mtx(true);
+            m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk36[index]);
+            mtx.getPosition(pos);
+        } else {
+            pos->m_x = sDefaultAdvPositions.m_playerStart.m_pos[index].m_x;
+            pos->m_y = sDefaultAdvPositions.m_playerStart.m_pos[index].m_y;
+            pos->m_z = sDefaultAdvPositions.m_playerStart.m_pos[index].m_z;
+        }
+    } else if (unk4 == 1) {
+        Matrix mtx(true);
+        m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk36[index]);
+        mtx.getPosition(pos);
+        Vec3fAdd(pos, pos, &m_centerPos);
+    } else {
+        pos->m_x = sDefaultPositions.m_playerStart.m_pos[index].m_x;
+        pos->m_y = sDefaultPositions.m_playerStart.m_pos[index].m_y;
+        pos->m_z = sDefaultPositions.m_playerStart.m_pos[index].m_z;
+        OSReport("FighterStartPos is Dummy DATA!!!\n");
+    }
+}
+
+void stPositions::getPlayerReStartPos(int index, Vec3f* pos) {
+    if (index < 0 || index > 3) {
+        pos->m_x = pos->m_y = pos->m_z = 0.0f;
+        return;
+    }
+    bool isAdv = false;
+    if (g_GameGlobal->m_advData->m_mode == 1 || g_GameGlobal->m_advData->m_mode == 2 || g_GameGlobal->m_advData->m_mode == 3) {
+        isAdv = true;
+    }
+    if (unk61 == 1 && !isAdv) {
+        if (unk4 == 1) {
+            Matrix mtx(true);
+            m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk3E[index]);
+            mtx.getPosition(pos);
+            Vec3fAdd(pos, pos, &m_centerPos);
+        } else {
+            float x = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_x;
+            float y = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_y;
+            float z = sDefaultAdvPositions.m_playerReStart.m_pos[index].m_z;
+            pos->set(x, y, z);
+            Vec3f sum = *pos + m_centerPos;
+            *pos = sum;
+        }
+    } else if (unk4 == 1) {
+        Matrix mtx(true);
+        m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk3E[index]);
+        mtx.getPosition(pos);
+        Vec3fAdd(pos, pos, &m_centerPos);
+    } else {
+        pos->m_x = sDefaultPositions.m_playerReStart.m_pos[index].m_x;
+        pos->m_y = sDefaultPositions.m_playerReStart.m_pos[index].m_y;
+        pos->m_z = sDefaultPositions.m_playerReStart.m_pos[index].m_z;
+        OSReport("FighterReStartPos is Dummy DATA!!!\n");
+    }
+}
+
+void stPositions::getTrainerStartPos(u32 trainerIndex, Vec3f* pos) {
+    int index = trainerIndex;
+    if (index < 0 || index > 3) {
+        pos->m_x = pos->m_y = pos->m_z = 0.0f;
+    } else if (unk61 == 1) {
+        if (unk4 == 1) {
+            Matrix mtx(true);
+            m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk46[index]);
+            mtx.getPosition(pos);
+        } else {
+            pos->m_x = sDefaultAdvPositions.m_trainerStart.m_pos[index].m_x;
+            pos->m_y = sDefaultAdvPositions.m_trainerStart.m_pos[index].m_y;
+            pos->m_z = sDefaultAdvPositions.m_trainerStart.m_pos[index].m_z;
+        }
+    } else if (unk4 == 1) {
+        Matrix mtx(true);
+        m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk46[index]);
+        mtx.getPosition(pos);
+        Vec3fAdd(pos, pos, &m_centerPos);
+    } else {
+        pos->m_x = sDefaultPositions.m_trainerStart.m_pos[index].m_x;
+        pos->m_y = sDefaultPositions.m_trainerStart.m_pos[index].m_y;
+        pos->m_z = sDefaultPositions.m_trainerStart.m_pos[index].m_z;
+        OSReport("TrainerStartPos is Dummy DATA!!!\n");
+    }
+}
+
+void stPositions::getKirifudaPos(u32 index, Vec3f* pos) {
+    pos->m_x = pos->m_y = pos->m_z = 0.0f;
+    if (index < 7) {
+        switch (static_cast<int>(index)) {
+        case 0:
+        case 1:
+            if (unk4 == 1) {
+                Matrix mtx(true);
+                m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk56[0]);
+                mtx.getPosition(pos);
+                Vec3fAdd(pos, pos, &m_centerPos);
+            } else {
+                pos->m_x = sDefaultPositions.m_kirifuda.m_pos[0].m_x;
+                pos->m_y = sDefaultPositions.m_kirifuda.m_pos[0].m_y;
+                pos->m_z = sDefaultPositions.m_kirifuda.m_pos[0].m_z;
+            }
+            break;
+        case 2:
+            if (unk4 == 1) {
+                Matrix mtx(true);
+                m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk56[1]);
+                mtx.getPosition(pos);
+                Vec3fAdd(pos, pos, &m_centerPos);
+            } else {
+                pos->m_x = sDefaultPositions.m_kirifuda.m_pos[1].m_x;
+                pos->m_y = sDefaultPositions.m_kirifuda.m_pos[1].m_y;
+                pos->m_z = sDefaultPositions.m_kirifuda.m_pos[1].m_z;
+            }
+            break;
+        case 3:
+            if (unk4 == 1) {
+                Matrix mtx(true);
+                m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk56[2]);
+                mtx.getPosition(pos);
+                Vec3fAdd(pos, pos, &m_centerPos);
+            } else {
+                pos->m_x = sDefaultPositions.m_kirifuda.m_pos[2].m_x;
+                pos->m_y = sDefaultPositions.m_kirifuda.m_pos[2].m_y;
+                pos->m_z = sDefaultPositions.m_kirifuda.m_pos[2].m_z;
+            }
+            break;
+        case 4:
+            if (unk4 == 1) {
+                Matrix mtx(true);
+                m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk56[3]);
+                mtx.getPosition(pos);
+                Vec3fAdd(pos, pos, &m_centerPos);
+            } else {
+                pos->m_x = sDefaultPositions.m_kirifuda.m_pos[3].m_x;
+                pos->m_y = sDefaultPositions.m_kirifuda.m_pos[3].m_y;
+                pos->m_z = sDefaultPositions.m_kirifuda.m_pos[3].m_z;
+            }
+            break;
+        case 5:
+            if (unk4 == 1) {
+                Matrix mtx(true);
+                m_scnMdl->GetScnMtxPos(&mtx, nw4r::g3d::ScnObj::MTX_WORLD, unk56[4]);
+                mtx.getPosition(pos);
+                Vec3fAdd(pos, pos, &m_centerPos);
+            } else {
+                pos->m_x = sDefaultPositions.m_kirifuda.m_pos[4].m_x;
+                pos->m_y = sDefaultPositions.m_kirifuda.m_pos[4].m_y;
+                pos->m_z = sDefaultPositions.m_kirifuda.m_pos[4].m_z;
+            }
+            break;
+        case 6:
+            if (g_Stage != NULL) {
+                switch (g_Stage->m_stageKind) {
+            case Stages::BattleField:
+            case Stages::BattleFieldS:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::FinalDestination:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::DelfinoPlaza:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::LuigiMansion:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::MushroomyKingdom:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::MarioCircuit:
+                pos->set(80.0f, 130.0f, -1350.0f);
+                break;
+            case Stages::_75m:
+                pos->set(0.0f, 70.0f, -250.0f);
+                break;
+            case Stages::RumbleFalls:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::PirateShip:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::BridgeOfEldin:
+                pos->set(0.0f, 100.0f, -3400.0f);
+                break;
+            case Stages::Norfair:
+                pos->set(0.0f, 0.0f, -1500.0f);
+                break;
+            case Stages::FrigateOrpheon:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::YoshiIsland:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Halberd:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::LylatCruise:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::PokemonStadium2:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::SpearPillar:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::PortTown:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Summit:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::FlatZone2:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::CastleSiege:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::WarioWare:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::DistantPlanet:
+                pos->set(0.0f, 0.0f, -1300.0f);
+                break;
+            case Stages::Skyworld:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::MarioBros:
+                pos->set(0.0f, 60.0f, -420.0f);
+                break;
+            case Stages::NewPorkCity:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Smashville:
+                pos->set(0.0f, 60.0f, -1350.0f);
+                break;
+            case Stages::ShadowMoses:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::GreenHillZone:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::PictoChat:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Hanenbow:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::RainbowCruise:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::JungleJapes:
+                pos->set(0.0f, 90.0f, -900.0f);
+                break;
+            case Stages::Temple:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Brinstar:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::YoshiIslandMelee:
+                pos->set(0.0f, 40.0f, -210.0f);
+                break;
+            case Stages::GreenGreens:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Corneria:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::PokemonStadium:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::BigBlue:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Onett:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+            case Stages::Builder:
+                pos->set(0.0f, 0.0f, -1700.0f);
+                break;
+                default:
+                    break;
+                }
+            }
+            break;
+        default:
+            break;
+        }
     }
 }
 

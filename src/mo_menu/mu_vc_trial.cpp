@@ -150,6 +150,9 @@ int muVCTrialTask::getPlaySec(int title) {
     return sTitles[title].m_playSec;
 }
 
+// MATCH-ONLY: Keep the title flag copy in two iterations of eight entries.
+#pragma push
+#pragma opt_unroll_loops off
 muVCTrialTask::muVCTrialTask(const Param* param)
     : StandardMenu("VCTrial", 0xF0, Heaps::MenuResource), m_isEnd(0), m_cursor(0), m_wait(0), m_state(State_Start),
       m_page(0), m_numTitles(0), m_selected(-1), m_initTitle(param->m_title), m_pageAnim(1), m_isNandFull(false),
@@ -160,6 +163,7 @@ muVCTrialTask::muVCTrialTask(const Param* param)
         sTitles[i].m_flags = param->m_titleFlags[i];
     }
 }
+#pragma pop
 
 muVCTrialTask::~muVCTrialTask() {
     m_msg->detachMuObject(m_info.get());
@@ -176,8 +180,8 @@ void muVCTrialTask::initTitles() {
     }
     int pos = 0;
     if (m_initTitle != -1) {
-        for (const int* p = order; m_initTitle != *p; p++) {
-            if (sTitles[*p].m_isAvailable) {
+        for (int i = 0; m_initTitle != order[i]; i++) {
+            if (sTitles[order[i]].m_isAvailable) {
                 pos++;
             }
         }
@@ -259,7 +263,7 @@ void muVCTrialTask::createModel() {
 }
 
 void muVCTrialTask::dispInfo() {
-    const Title& title = getCurTitle();
+    const Title& title = sTitles[getCurTitleNo()];
     int console = 0;
     switch (title.m_console) {
     case Console_NES:
@@ -571,15 +575,17 @@ void muVCTrialTask::main() {
 void muVCTrialTask::moveCursor() {
     // HYPOTHESIS: the merged pad status is not used.
     gfPadStatus pad = fn_800B9F90(&m_controller, 0);
+    u32 trigger;
     int cursor = m_cursor;
     int row = cursor / NumColumns;
     int column = cursor % NumColumns;
     int numPages = (m_numTitles + NumPanels - 1) / NumPanels;
-    u32 trigger = m_controller.m_trigger;
+    trigger = m_controller.m_trigger;
+    u32 input = m_input;
     int page = m_page;
-    if (m_input & 8) {
+    if (input & 8) {
         page = page - 1 > 0 ? page - 1 : 0;
-    } else if (m_input & 0x10) {
+    } else if (input & 0x10) {
         page = page + 1 < numPages - 1 ? page + 1 : numPages - 1;
     } else if (trigger & 1) {
         if (column > 0) {

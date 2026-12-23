@@ -88,7 +88,8 @@ public:
     char _16A50[0x16A60 - 0x16A50];
 
     void peel_update();
-    void set_preview(const muAdvSealRecord* rec);
+    static void set_preview(u32 effect, const muAdvSealRecord* rec, void** arc);
+    void fn_27_2D1E44(const muAdvSealRecord* rec); // HYPOTHESIS: shows the sticker as the preview, NULL hides it
     void fn_27_2D09F4();
 };
 static_assert(sizeof(muAdvSealWinMount) == 0x16A60, "Class is wrong size!");

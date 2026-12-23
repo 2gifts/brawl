@@ -171,9 +171,13 @@ struct hkArray : hkArrayBase {
         reserve(newSize);
         T* dst = (T*)m_data + index + numToInsert;
         T* src = (T*)m_data + index;
+#ifdef HK_ARRAY_EXPAND_AT_COPY_BACKWARDS // BYTES: opt-in; the helper's const count reuses the start index register
+        hkArray_copyBackwards<T>((T*)m_data + index + numToInsert, (T*)m_data + index, numToMove);
+#else
         for (int k = numToMove - 1; k >= 0; k--) {
             dst[k] = src[k];
         }
+#endif
         m_size = newSize;
         return (T*)m_data + index;
     }

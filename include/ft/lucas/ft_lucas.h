@@ -69,6 +69,8 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual void processUpdate();
+    virtual void processFixPosition();
     void** getExtendParam();
     virtual void onStart(int param);
     virtual void toDead(Dead::Reason deadReason);

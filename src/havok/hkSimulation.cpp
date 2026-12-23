@@ -357,6 +357,11 @@ void hkSimulation::integrateInternal(const hkStepInfo& stepInfo) {
     hkSolverStepValues values;
     {
         hkSolverInfo& si = m_world->m_dynamicsStepInfo.m_solverInfo;
+        // MATCH-ONLY: declared in reverse for the register order.
+        hkReal invDeltaTime;
+        hkReal deltaTime;
+        deltaTime = stepInfo.m_deltaTime;
+        invDeltaTime = stepInfo.m_invDeltaTime;
         values.m_unk00 = si.m_unk124;
         values.m_unk04 = si.m_unk124 * si.m_unk130;
         values.m_unk08 = si.m_unk128;
@@ -367,8 +372,8 @@ void hkSimulation::integrateInternal(const hkStepInfo& stepInfo) {
         values.m_unk1C = si.m_unk54 * si.m_unk128;
         values.m_unk20 = si.m_unk08;
         values.m_unk24 = si.m_unk5C * si.m_unk128;
-        values.m_deltaTime = stepInfo.m_deltaTime;
-        values.m_invDeltaTime = stepInfo.m_invDeltaTime;
+        values.m_deltaTime = deltaTime;
+        values.m_invDeltaTime = invDeltaTime;
     }
     HK_TIMER_SPLIT_LIST_DECL("Integrate");
     for (int i = m_world->m_unk28.m_size - 1; i >= 0; i--) {
@@ -482,24 +487,29 @@ void hkSimulation::processAgentsOfEntities(hkEntity** entities, int numEntities,
     entitiesDone.reserve(numEntities);
     hkProcessCollisionOutput output;
     for (int i = 0; i < numEntities; i++) {
-        hkEntity* entity = entities[i];
-        hkLinkedCollidable* collidable = entity->getLinkedCollidable();
+        // MATCH-ONLY: declared up front for the register order; the unsigned index keeps the entity array indexed.
+        hkLinkedCollidable* collidable;
+        int j;
+        hkAgentNnEntry* entry;
+        hkEntity* entity = entities[(unsigned int)i];
+        collidable = entity->getLinkedCollidable();
         hkRigidBody* body = static_cast<hkRigidBody*>(entity);
         entitiesDone.insert((hkUlong)collidable, 0);
-        for (int j = 0; j < ((const CollisionEntryArray&)collidable->m_collisionEntries).getSize(); j++) {
-            const hkLinkedCollidable::CollisionEntry& collisionEntry =
-                ((const CollisionEntryArray&)collidable->m_collisionEntries)[j];
-            if (entitiesDone.isValid(entitiesDone.findKey((hkUlong)collisionEntry.m_partner))) {
+        for (j = 0; j < ((const CollisionEntryArray&)collidable->m_collisionEntries).getSize(); j++) {
+            // MATCH-ONLY: the partner is read through the returned pointer, not through the local.
+            const hkLinkedCollidable::CollisionEntry* collisionEntry;
+            hkLinkedCollidable* partner = (collisionEntry = &((const CollisionEntryArray&)collidable->m_collisionEntries)[j])->m_partner;
+            if (entitiesDone.isValid(entitiesDone.findKey((hkUlong)partner))) {
                 continue;
             }
-            hkAgentNnEntry* entry = collisionEntry.m_agentEntry;
+            entry = collisionEntry->m_agentEntry;
             hkAgentNnMachine_InvalidateTimInAgent(entry, input);
             (this->*func)(entry, input, output);
             if (mode == 1 && output.m_firstFreeContactPoint != output.m_contactPoints) {
                 hkQuaternion oldRotation(body->getRigidMotion()->getRotation());
                 hkTransform oldTransform(body->getTransform());
                 hkVector4 normal(output.m_contactPoints[0].m_contact.getSeparatingNormal());
-                if (collisionEntry.m_agentEntry->getCollidableA() != body->getCollidable()) {
+                if (collisionEntry->m_agentEntry->getCollidableA() != body->getCollidable()) {
                     normal.setNeg4(normal);
                 }
                 hkVector4 arm;
@@ -644,7 +654,20 @@ void hkSimulation::reintegrateAndRecollideEntities(hkEntity** entities, int numE
     }
     world->lockCriticalOperations();
     hkSimulation* sim = world->m_simulation;
-    hkStepInfo stepInfo(sim->m_unk10, sim->m_unk14);
+    // MATCH-ONLY: hkStepInfo's constructor spelled out with the end time read first, for the register order.
+    hkReal endTime = sim->m_unk14;
+    hkReal startTime = sim->m_unk10;
+    hkStepInfo stepInfo;
+    stepInfo.m_startTime = startTime;
+    stepInfo.m_endTime = endTime;
+    stepInfo.m_deltaTime = endTime - startTime;
+    hkReal invDeltaTime;
+    if (stepInfo.m_deltaTime == 0.0f) {
+        invDeltaTime = 0.0f;
+    } else {
+        invDeltaTime = 1.0f / stepInfo.m_deltaTime;
+    }
+    stepInfo.m_invDeltaTime = invDeltaTime;
     world->m_collisionInput->m_stepInfo = stepInfo;
     for (int i = 0; i < numEntities; i++) {
         hkEntity* e = entities[i];
