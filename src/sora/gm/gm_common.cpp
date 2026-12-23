@@ -1,3 +1,4 @@
+#define GM_RESULT_INFO_GAME_RULE_BYTE // MATCH-ONLY: see gm_result_info.h
 #include <types.h>
 #include <gm/gm_common.h>
 #include <gm/gm_global.h>
@@ -300,7 +301,8 @@ u32 gmCountBGMOpend() {
         }
     }
     for (int i = 0; i < 31; i++) {
-        if (gmCheckSrStageKind(lbl_8042BF98[i].m_stageKind) == 1) {
+        srStageKind stage = lbl_8042BF98[i].m_stageKind;
+        if (gmCheckSrStageKind(stage) == 1) {
             count++;
         }
     }
@@ -1907,7 +1909,7 @@ void gmMeleeDest(bool isStamina, bool isOnline) {
 // clamped to max, and an addend above max clamps too.
 static inline void addMaxCheck(u16* value, u16 add, u16 max) {
     bool overflow = add > max || *value > max - add;
-    *value = overflow ? max : *value + add;
+    *value = overflow ? max : (u16)(*value + add);
 }
 
 static inline void addMaxCheck(u8* value, u32 add, u32 max) {
@@ -2131,10 +2133,7 @@ static inline void addSaturated32Full(u32* dst, u32 add) {
 }
 
 static inline void addSaturated32(u32* dst, u32 add, u32 max) {
-    bool overflow = false;
-    if (add > max || *dst > max - add) {
-        overflow = true;
-    }
+    bool overflow = add > max || *dst > max - add;
     *dst = overflow ? max : *dst + add;
 }
 
@@ -2163,20 +2162,21 @@ extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* di
 
     if (diagram->m_roundNum < 0xFFFF) {
         addMaxCheck(&diagram->m_roundNum, 1, 0xFFFF);
-        u16 joined = 0;
+        int count = 0;
         if (result->m_playersResultInfo[0].m_state == 0) {
-            joined += 1;
+            count += 1;
         }
         if (result->m_playersResultInfo[1].m_state == 0) {
-            joined += 1;
+            count += 1;
         }
         if (result->m_playersResultInfo[2].m_state == 0) {
-            joined += 1;
+            count += 1;
         }
         if (result->m_playersResultInfo[3].m_state == 0) {
-            joined += 1;
+            count += 1;
         }
-        addMaxCheck(&diagram->m_joinTotal, joined, 0xFFFF);
+        u16 joined = count; // MATCH-ONLY: counted as an int and narrowed once
+        addSaturated32(&diagram->m_joinTotal, joined, 0xFFFF);
     }
 
     // The winner of the match: the last team (or player) that is flagged as not defeated.
@@ -2192,7 +2192,8 @@ extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* di
         if (teams[2].m_isPlaying != 0 && teams[2].m_unk2D == 0) {
             winner = 2;
         }
-        if (player->m_teamNo == winner) {
+        u8 team = result->m_playersResultInfo[index].m_teamNo; // MATCH-ONLY: the original indexes again and compares team first
+        if (team == winner) {
             addMaxCheck(&diagram->m_champNum, 1, 0xFFFF);
         }
     } else {
@@ -2214,11 +2215,12 @@ extern "C" void fn_800548D0(gmResultInfo* result, s32 index, gmDiagramResult* di
         }
     }
 
-    if (fn_80054034(result) == index) {
+    s32 ketsu = fn_80054034(result); // MATCH-ONLY: the local fixes the operand order of the compare
+    if (ketsu == index) {
         addMaxCheck(&diagram->m_ketsuNum, 1, 0xFFFF);
     }
 
-    addMaxCheck(&diagram->m_playTime, (u32)result->m_framesElapsed / 60, 359999999);
+    addSaturated32(&diagram->m_playTime, (u32)result->m_framesElapsed / 60, 359999999);
     addSaturated32(&diagram->m_walkDistance, player->m_walkDistance, 99999999);
     addSaturated32(&diagram->m_jumpDistance, player->m_jumpDistance, 99999999);
     addSaturated32(&diagram->m_fallDistance, player->m_fallDistance, 99999999);
@@ -2297,7 +2299,7 @@ extern "C" void fn_800551C8(gmResultInfo* result) {
         u32 seconds = (u32)result->m_framesElapsed / 60;
         u8 charaIndex = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(player->m_characterKind);
         u32* playTime = &name->m_charPlayTime[charaIndex];
-        addMaxCheck(playTime, seconds, 359999999);
+        addSaturated32(playTime, seconds, 359999999);
         fn_800548D0(result, i, &name->m_diagram);
     }
 }

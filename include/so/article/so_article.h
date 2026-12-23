@@ -44,7 +44,13 @@ struct soLogAttackInfo {
 class soArticle : public soNullable, public soEventPresenter<soArticleEventObserver> {
 public:
     // (manageId, unitId) constructor of the presenter used by the generic article base (Weapon).
+#ifdef SO_ARTICLE_CTOR_LOCAL_STORE
+    // MATCH-ONLY (opt-in, wn_weapon.cpp): the presenter's lookup fills a local that is stored once.
+    soArticle(s16 manageId, s16 unitId) :
+        soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) { }
+#else
     soArticle(s16 manageId, s16 unitId) : soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId) { }
+#endif
     soArticle() { }
     bool setDeactivateDescendant();
     // Non-virtual helpers of the generic article code (sora_melee).
