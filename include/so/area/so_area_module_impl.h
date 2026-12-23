@@ -65,7 +65,12 @@ public:
     virtual void addArea(soSet<soAreaData>*);
     virtual void setWhole(bool);
     virtual gfArea::Group getGroup(u32 index);
+#ifdef SO_TERRITORY_MODULE_IMPL_UNIT
+    // BYTES: setEnable forwards its int flag unchanged through this slot.
+    virtual void enableArea(int, int, int);
+#else
     virtual void enableArea(int, bool, int);
+#endif
     virtual bool isEnableArea(int);
     virtual void resetArea(int);
     virtual void setAreaTargetGroupMask(u32 index, u32 mask);

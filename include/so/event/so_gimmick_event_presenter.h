@@ -185,7 +185,11 @@ struct soGimmickTruckEventArgs : soGimmickEventArgs {
     Vec3f m_pos;
     Vec2f m_stick;
 protected:
+#ifdef GR_ADVENTURE_TRUCK_IMPL
+    inline soGimmickTruckEventArgs(Gimmick::EventKind eventKind, int sendID, const Vec3f& pos) : soGimmickEventArgs(eventKind, sendID), m_pos(pos) {};
+#else
     inline soGimmickTruckEventArgs(Gimmick::EventKind eventKind, int sendID, Vec3f pos) : soGimmickEventArgs(eventKind, sendID), m_pos(pos) {};
+#endif
     inline soGimmickTruckEventArgs(Gimmick::EventKind eventKind, int sendID, Vec3f pos, Vec2f stick) : soGimmickEventArgs(eventKind, sendID), m_pos(pos), m_stick(stick) {};
 };
 struct soGimmickTruckEventArgs_In : soGimmickTruckEventArgs {
@@ -201,6 +205,9 @@ struct soGimmickTruckEventArgs_StartRun : soGimmickTruckEventArgs {
     inline soGimmickTruckEventArgs_StartRun() : soGimmickTruckEventArgs(Gimmick::Truck_Event_Start_Run, 0, Vec3f(0, 0, 0)) {};
 };
 struct soGimmickTruckEventArgs_Pos : soGimmickTruckEventArgs {
+#ifdef GR_ADVENTURE_TRUCK_IMPL
+    explicit soGimmickTruckEventArgs_Pos(class grGimmick* truck);
+#endif
     inline soGimmickTruckEventArgs_Pos(Vec3f pos) : soGimmickTruckEventArgs(Gimmick::Truck_Event_Pos, 0, pos) {};
 };
 struct soGimmickTruckEventArgs_Crash : soGimmickTruckEventArgs {
