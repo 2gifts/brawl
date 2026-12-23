@@ -132,12 +132,13 @@ u32 utArchiveManager::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, 
             return found->m_resourceId;
         }
     }
-    LoadTask* task = static_cast<LoadTask*>(m_freeList.getNode(0));
+    LoadTask* const& task = static_cast<LoadTask*>(m_freeList.getNode(0));
     if (task != nullptr) {
         m_freeList.remove(task);
+        u32 result;
         u32 sourceId = 0xFFFF;
         task->init();
-        u32 result = 0;
+        result = 0;
         gfArchive* archive;
         if (source == nullptr) {
             archive = new (heap) gfArchive();
@@ -149,11 +150,12 @@ u32 utArchiveManager::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, 
                 }
             }
         } else {
-            archive = static_cast<gfArchive*>(operator new(sizeof(gfArchive), heap));
-            if (archive != nullptr) {
-                archive = fn_800137C0(archive, heap, source->m_archive);
+            gfArchive* copy = static_cast<gfArchive*>(operator new(sizeof(gfArchive), heap));
+            if (copy != nullptr) {
+                copy = fn_800137C0(copy, heap, source->m_archive);
             }
             sourceId = source->m_resourceId;
+            archive = copy;
             result = 1;
         }
         if (result == 1) {
@@ -165,11 +167,12 @@ u32 utArchiveManager::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, 
             } else {
                 m_loadedList.addTail(task);
             }
-            return task->m_resourceId;
+        } else {
+            OSReport("#failed utArchiveManager::reqLoad [%s] \n", path);
+            delete archive;
+            return 0xFFFF;
         }
-        OSReport("#failed utArchiveManager::reqLoad [%s] \n", path);
-        delete archive;
-        return 0xFFFF;
+        return task->m_resourceId;
     }
     return 0xFFFF;
 }
@@ -338,8 +341,10 @@ u32 utArchiveManager::isExistCancelTask() {
 inline utArchiveManager::LoadTask* utArchiveManager::getTask(u32 resourceId) {
     if (resourceId != 0xFFFF) {
         for (u32 i = 0; i < m_taskCount; i++) {
-            if (resourceId == m_tasks[i].m_resourceId) {
-                return &m_tasks[i];
+            LoadTask* tasks = m_tasks;
+            LoadTask* task = &tasks[i];
+            if (resourceId == task->m_resourceId) {
+                return &tasks[i];
             }
         }
     }
