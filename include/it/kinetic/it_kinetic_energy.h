@@ -36,6 +36,13 @@ public:
         Limit_Length = 0x40,
     };
 
+#ifdef IT_KINETIC_ENERGY3F_CLEAR_CHAIN // BYTES: the module's constructor builds the default vectors as arguments
+    itKineticEnergy(const Vec2f& speed = Vec2f(0.0f, 0.0f), const Vec2f& accel = Vec2f(0.0f, 0.0f),
+                    const Vec2f& stableSpeed = Vec2f(-1.0f, -1.0f), const Vec2f& brake = Vec2f(0.0f, 0.0f),
+                    const Vec2f& limit = Vec2f(-1.0f, -1.0f))
+        : m_speed(speed), m_accel(accel), m_stableSpeed(stableSpeed), m_brake(brake), m_limit(limit),
+          m_isFollowGroundNormal(false), m_considerGroundFriction(false), m_limitFlags(0x3F) { }
+#else
     itKineticEnergy() {
         Vec2f limit(-1.0f, -1.0f);
         Vec2f brake(0.0f, 0.0f);
@@ -51,6 +58,7 @@ public:
         m_considerGroundFriction = false;
         m_limitFlags = 0x3F;
     }
+#endif
 
     virtual void updateEnergy(soModuleAccesser* moduleAccesser);
     virtual Vec2f getSpeed() const { return m_speed; }
@@ -84,6 +92,13 @@ static_assert(sizeof(itKineticEnergy) == 0x38, "Class is wrong size!");
 
 class itKineticEnergy3f : public itKineticEnergyInterface {
 public:
+#ifdef IT_KINETIC_ENERGY3F_CLEAR_CHAIN // BYTES: as itKineticEnergy's
+    itKineticEnergy3f(const Vec3f& speed = Vec3f(0.0f, 0.0f, 0.0f), const Vec3f& accel = Vec3f(0.0f, 0.0f, 0.0f),
+                      const Vec3f& stableSpeed = Vec3f(-1.0f, -1.0f, -1.0f), const Vec3f& brake = Vec3f(0.0f, 0.0f, 0.0f),
+                      const Vec3f& limit = Vec3f(-1.0f, -1.0f, -1.0f))
+        : m_speed(speed), m_accel(accel), m_stableSpeed(stableSpeed), m_brake(brake), m_limit(limit),
+          m_isFollowGroundNormal(false), m_considerGroundFriction(false), m_limitFlags(0x3F) { }
+#endif
     virtual void updateEnergy(soModuleAccesser* moduleAccesser);
     virtual Vec2f getSpeed() const { return Vec2f(m_speed.m_x, m_speed.m_y); }
     virtual Vec3f getSpeed3f() const { return m_speed; }
@@ -142,6 +157,11 @@ static_assert(sizeof(itKineticRotEnergy3f) == 0x4C, "Class is wrong size!");
 
 class itKineticEnergyGravity : public itKineticEnergyInterface {
 public:
+#ifdef IT_KINETIC_ENERGY3F_CLEAR_CHAIN // BYTES: the original reads the five defaults from .data (bound references)
+    itKineticEnergyGravity(const float& speed = 0.0f, const float& accel = 0.0f, const float& stableSpeed = -1.0f,
+                           const float& brake = 0.0f, const float& limit = -1.0f)
+        : m_speed(speed), m_accel(accel), m_stableSpeed(stableSpeed), m_brake(brake), m_limit(limit), m_limitFlags(0x3F) { }
+#endif
     virtual void updateEnergy(soModuleAccesser* moduleAccesser);
     virtual Vec2f getSpeed() const { return Vec2f(0.0f, m_speed); }
     virtual Vec3f getRotation() const { return Vec3f(0.0f, 0.0f, 0.0f); }
