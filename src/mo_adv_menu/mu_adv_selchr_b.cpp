@@ -144,18 +144,6 @@ inline bool muAdvSelchrBTask::isFree(int pos, int player) {
     return true;
 }
 
-// Takes the buffer of a file that was read (it is NULL when the read failed).
-static void* takeBuffer(gfFileIOHandle* handle) {
-    void* buffer;
-    if (handle->getReturnStatus() == 0x15) {
-        buffer = NULL;
-    } else {
-        buffer = handle->getBuffer();
-        handle->release();
-    }
-    return buffer;
-}
-
 // The status of the pad of the controller (nothing is pressed when the controller has no pad).
 static inline gfPadStatus getPadStatus(muMenuController* controller) {
     gfPadStatus status;
@@ -169,9 +157,10 @@ static inline gfPadStatus getPadStatus(muMenuController* controller) {
 }
 
 // The frame of the picture of the type of the pad.
-static inline float getPadFrame(muMenuController* controller) {
-    gfPadStatus status = getPadStatus(controller);
-    return static_cast<float>(static_cast<u32>(muAdvSelchrBTask::sPadTypeFrames[status.m_controllerType]));
+static inline u32 getPadFrame(muMenuController* controller) {
+    gfPadStatus status;
+    status = getPadStatus(controller);
+    return muAdvSelchrBTask::sPadTypeFrames[status.m_controllerType];
 }
 
 // Whether the screen is wide.
@@ -181,38 +170,53 @@ static inline bool isWide() {
 
 // Creates the models of the menu, the texts and the lists of the characters, and puts the first models in the scene.
 void muAdvSelchrBTask::startSelChar() {
-    nw4r::g3d::ResFile file(static_cast<void*>(NULL));
-    void* buffer = takeBuffer(&m_handles[0]);
-    if (buffer != NULL) {
-        file = nw4r::g3d::ResFile(buffer);
-        nw4r::g3d::ResFile::Init(&file);
+    nw4r::g3d::ResFileData* common;
+    nw4r::g3d::ResFileData* menu;
+    void* buffer;
+    int i;
+    int count;
+    MuMsg* msg;
+    menu = NULL;
+    if (m_handles[0].getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = m_handles[0].getBuffer();
+        m_handles[0].release();
     }
-    m_resFileMenu = file;
+    if (buffer != NULL) {
+        menu = static_cast<nw4r::g3d::ResFileData*>(buffer);
+        nw4r::g3d::ResFile::Init(&menu);
+    }
+    m_resFileMenu = nw4r::g3d::ResFile(menu);
     createObjResFile(sMenuModels, 2, &m_resFileMenu);
 
-    nw4r::g3d::ResFile file2(static_cast<void*>(NULL));
-    buffer = takeBuffer(&m_handles[1]);
-    if (buffer != NULL) {
-        file2 = nw4r::g3d::ResFile(buffer);
-        nw4r::g3d::ResFile::Init(&file2);
+    common = NULL;
+    if (m_handles[1].getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = m_handles[1].getBuffer();
+        m_handles[1].release();
     }
-    m_resFileCommon = file2;
+    if (buffer != NULL) {
+        common = static_cast<nw4r::g3d::ResFileData*>(buffer);
+        nw4r::g3d::ResFile::Init(&common);
+    }
+    m_resFileCommon = nw4r::g3d::ResFile(common);
     createObjResFile(sCommonModels, 5, &m_resFileCommon);
 
     if (!isWide()) {
         mulScale(0.75f);
     }
 
-    MuMsg* msg = MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource);
+    msg = MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource);
     m_msg = msg;
     msg->allocMsgBuf(0x100, 2);
-    for (int i = 0; i < 2; i++) {
-        msg->attachScnMdlSimple(i, m_objects[24 + i]->m_sceneModel, 0, 0.0625f);
+    for (i = 0; i < 2; i++) {
+        msg->attachScnMdlSimple(i, m_objects[static_cast<u32>(24 + i)]->m_sceneModel, 0, 0.0625f);
         msg->setEdgeEnable(i, true);
     }
 
-    int count;
-    if (m_mode != 0xFFFF) {
+    if (static_cast<int>(m_mode) != 0xFFFF) {
         count = loadSettingTable(m_mode & 0xFF);
         if ((m_mode & 0x100) != 0) {
             if (fn_800BA3D8(&m_players[1].m_controller) >= 0) {
@@ -236,10 +240,12 @@ void muAdvSelchrBTask::startSelChar() {
     }
 
     g_gfSceneRoot->add(gfSceneRoot::Layer_Info, m_objects[1]->m_sceneModel);
-    for (int i = 0; i < 10; i++) {
+    for (i = 0; i < 10; i++) {
         m_objects[14 + i]->setFrameMatCol(1.0f);
     }
-    m_objects[1]->setFrameTex(getPadFrame(&m_players[0].m_controller));
+    gfPadStatus status;
+    status = getPadStatus(&m_players[0].m_controller);
+    m_objects[1]->setFrameTex(static_cast<float>(static_cast<u32>(sPadTypeFrames[status.m_controllerType])));
 }
 
 // The models of the menu and the models that are shared with the other menus of the adventure mode: the name, the slots of
@@ -274,14 +280,24 @@ void muAdvSelchrBTask::mulScale(float scale) {
 
 // Reads one of the lists of the characters from the file of the lists and returns how many characters the players pick.
 int muAdvSelchrBTask::loadSettingTable(int index) {
-    int size = m_handles[2].getSize();
-    void* buffer = takeBuffer(&m_handles[2]);
+    void* buffer;
+    muAdvSelchrBList* list;
+    muAdvSelchrBChar* src;
+    int n;
+    int size;
+    size = m_handles[2].getSize();
+    if (m_handles[2].getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = m_handles[2].getBuffer();
+        m_handles[2].release();
+    }
     utRelocate relocate(static_cast<u8*>(buffer), size);
     muAdvSelchrBList* lists = static_cast<muAdvSelchrBList*>(relocate.getPublicAddress("muAdvSelchrB_AllTbl"));
-    muAdvSelchrBList* list = &lists[index];
-    muAdvSelchrBChar* src = list->m_chars;
+    list = &lists[index];
+    src = list->m_chars;
     float scale = 0.75f;
-    int n = 0;
+    n = 0;
     for (; src->m_kind >= 0; n++, src++) {
         m_chars[n] = *src;
         if (!isWide()) {
@@ -379,8 +395,10 @@ static inline void showName(muAdvSelchrBTask* task, int player, int pos) {
         place = 1;
     }
     if (place != 3) {
-        float y = task->m_chars[pos].m_namePos[1];
-        float x = task->m_chars[pos].m_namePos[0];
+        float x;
+        float y;
+        y = task->m_chars[pos].m_namePos[1];
+        x = task->m_chars[pos].m_namePos[0];
         char name[0x100];
         sprintf(name, "%s", muMenu::exchangeMuStockchkind2MuCharName(muMenu::exchangeMuSelchkind2MuStockchkind(task->m_chars[pos].m_kind)));
         task->m_msg->printf(place == 1, name);
@@ -393,10 +411,17 @@ static inline void showName(muAdvSelchrBTask* task, int player, int pos) {
 }
 
 // Shows the mark of a pick (its number) on the character.
-static inline void putMark(muAdvSelchrBTask* task, int slot, int number, int pos) {
-    MuObject* mark = task->m_objects[slot];
-    mark->setFrameTex(static_cast<float>(number));
-    Vec3f markPos = *getTrans(mark);
+// HYPOTHESIS: the original has an out-of-line copy here that the linker strips: its conversion constant sits in the pool
+// before the constants of moveOneCursorMain.
+void putMark(muAdvSelchrBTask* task, int player, int index, int pos) {
+    int base = 14;
+    if (player == 0) {
+        base = 4;
+    }
+    MuObject* mark = task->m_objects[base + index];
+    mark->setFrameTex(static_cast<float>(index + 1));
+    Vec3f markPos;
+    markPos = *getTrans(mark);
     Vec2f charPos = task->m_chars[pos].getPos();
     markPos.m_x = charPos.m_x;
     markPos.m_y = charPos.m_y;
@@ -451,56 +476,45 @@ int muAdvSelchrBTask::getNotNumberingPos() {
 
 // Moves the cursor of the player, picks the character that the cursor is on and takes the last pick back.
 void muAdvSelchrBTask::selectMain(int player) {
-    PlayerWork* work = &m_players[player];
-    int cursor = work->m_cursor;
+    int cursor = m_players[player].m_cursor;
     int pos = cursor;
-    gfPadStatus pad;
-    int padNo = fn_800BA3D8(&work->m_controller);
-    if (padNo >= 0) {
-        g_gfPadSystem->getSysPadStatus(padNo, &pad);
-    } else {
-        memset(&pad, 0, sizeof(pad));
-    }
-    gfPadStatus status = pad;
-    if (work->m_pickedCount < m_maxPick[player]) {
+    gfPadStatus status;
+    status = getPadStatus(&m_players[player].m_controller);
+    if (m_players[player].m_pickedCount < m_maxPick[player]) {
         int next = getNextPos(player, pos);
         if (next != pos) {
-            work->m_cursor = next;
+            m_players[player].m_cursor = next;
             showName(this, player, next);
             pos = next;
             g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
         }
     }
-    u32 pressed = status.m_buttonsPressedThisFrame2.bits;
-    if ((pressed & 0x1100) != 0 && work->m_pickedCount < m_maxPick[player]) {
+    int count;
+    u32 pressed = status.m_buttonsPressedThisFrame.bits;
+    if ((pressed & 0x1100) != 0 && (count = m_players[player].m_pickedCount) < m_maxPick[player]) {
         if (!isNumbered(pos)) {
-            int count = work->m_pickedCount;
-            work->m_picked[count] = pos;
-            work->m_pickedCount = count + 1;
-            int base = 14;
-            if (player == 0) {
-                base = 4;
-            }
-            putMark(this, base + count, count + 1, pos);
+            m_players[player].m_picked[count] = pos;
+            m_players[player].m_pickedCount = count + 1;
+            putMark(this, player, count, pos);
             if (m_maxPick[player] - (count + 1) == 1 && m_charCount - (count + 1) == 1) {
                 int last = getNotNumberingPos();
-                putMark(this, base + count + 1, count + 2, last);
-                work->m_picked[count + 1] = last;
-                work->m_pickedCount = count + 2;
-            } else if (work->m_pickedCount < m_maxPick[player]) {
+                putMark(this, player, count + 1, last);
+                m_players[player].m_picked[count + 1] = last;
+                m_players[player].m_pickedCount = count + 2;
+            } else if (m_players[player].m_pickedCount < m_maxPick[player]) {
                 while (!isFree(pos, player)) {
                     pos++;
                     if (pos >= m_charCount) {
                         pos = 0;
                     }
                 }
-                work->m_cursor = pos;
+                m_players[player].m_cursor = pos;
                 showName(this, player, pos);
             }
             g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
         }
     }
-    if (work->m_pickedCount < m_maxPick[player]) {
+    if ((count = m_players[player].m_pickedCount) < m_maxPick[player]) {
         int freeCount = 0;
         for (int i = 0; i < m_charCount; i++) {
             if (!isNumbered(i)) {
@@ -508,26 +522,20 @@ void muAdvSelchrBTask::selectMain(int player) {
             }
         }
         if (freeCount <= 1) {
-            int count = work->m_pickedCount;
-            work->m_picked[count] = pos;
-            work->m_pickedCount = count + 1;
-            int base = 14;
-            if (player == 0) {
-                base = 4;
-            }
-            putMark(this, base + count, count + 1, pos);
+            m_players[player].m_picked[count] = pos;
+            m_players[player].m_pickedCount = count + 1;
+            putMark(this, player, count, pos);
             return;
         }
     }
-    if ((pressed & 0x200) != 0 && work->m_pickedCount > 0) {
+    if ((pressed & 0x200) != 0 && m_players[player].m_pickedCount > 0) {
         int base = 14;
         if (player == 0) {
             base = 4;
         }
-        g_gfSceneRoot->remove(m_objects[base + work->m_pickedCount - 1]->m_sceneModel);
-        work->m_pickedCount--;
-        int last = work->m_picked[work->m_pickedCount];
-        work->m_cursor = last;
+        g_gfSceneRoot->remove(m_objects[base + m_players[player].m_pickedCount - 1]->m_sceneModel);
+        int last = m_players[player].m_picked[--m_players[player].m_pickedCount];
+        m_players[player].m_cursor = last;
         showName(this, player, last);
         g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
     }
@@ -692,14 +700,14 @@ int muAdvSelchrBTask::stepSelectMain(muAdvSelchrBTask* task) {
     for (int i = 0; i < 2; i++) {
         if (task->hasPad(i)) {
             task->selectMain(i);
-            g_gfSceneRoot->remove(task->m_objects[2 + i]->m_sceneModel);
+            g_gfSceneRoot->remove(task->m_objects[static_cast<u32>(2 + i)]->m_sceneModel);
             if (i == 0) {
                 if (task->m_players[i].m_pickedCount < task->m_maxPick[i]) {
-                    g_gfSceneRoot->add(gfSceneRoot::Layer_Info, task->m_objects[2 + i]->m_sceneModel);
+                    g_gfSceneRoot->add(gfSceneRoot::Layer_Info, task->m_objects[static_cast<u32>(2 + i)]->m_sceneModel);
                 }
             } else if (task->m_players[i].m_pickedCount < task->m_maxPick[i]
                        || (task->m_maxPick[1] <= 0 && task->m_players[0].m_pickedCount < task->m_maxPick[0])) {
-                g_gfSceneRoot->add(gfSceneRoot::Layer_Info, task->m_objects[2 + i]->m_sceneModel);
+                g_gfSceneRoot->add(gfSceneRoot::Layer_Info, task->m_objects[static_cast<u32>(2 + i)]->m_sceneModel);
             }
         }
     }

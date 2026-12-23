@@ -35,7 +35,7 @@
 // Unnamed helpers of other modules the stage calls directly (the names are the ones of the sora maps).
 // gfCamera::init
 // gmlib::gmLotFigure: picks the figure that is thrown into the stadium
-extern "C" u32 fn_800516F0();
+extern "C" u16 fn_800516F0();
 // CameraController::setStageParamPaused
 extern "C" void fn_8009D158(CameraController* camera, cmStageParamPaused* param);
 extern "C" u32 fn_800DCD94(IfMngr* mngr);
@@ -559,7 +559,7 @@ void stHomerun::processFixPosition() {
 }
 
 // Which of the four result rows (one player, or the two teams in either order) the versus history shows.
-static inline void homerunShowHistory(gmGlobalModeMelee* melee, float distance) {
+static inline void homerunShowHistory(gmGlobalModeMelee* melee, const float& distance) {
     int teamA = melee->m_meleeInitData.m_homerunTeamA;
     int teamB = melee->m_meleeInitData.m_homerunTeamB;
     int kind;
@@ -589,9 +589,10 @@ void stHomerun::updateSandBag(float deltaFrame) {
     if (m_endTimer < 0.0f) {
         m_endTimer = 0.0f;
     }
+    gmGlobalModeMelee* melee;
     float* param = static_cast<float*>(m_stageData);
     if (param != NULL) {
-        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+        melee = g_GameGlobal->m_modeMelee;
         if (melee != NULL) {
             Vec3f sandBagPos;
             int touch;
@@ -616,6 +617,7 @@ void stHomerun::updateSandBag(float deltaFrame) {
                 break;
             case 1: {
                 itManager* items = itManager::getInstance();
+                Vec3f pos;
                 if (items != NULL) {
                     if (!m_sandBagWarped) {
                         if (m_sandBag == NULL) {
@@ -624,7 +626,9 @@ void stHomerun::updateSandBag(float deltaFrame) {
                         if (!m_sandBag->m_alive) {
                             break;
                         }
-                        Vec3f pos(0.0f, 10.0f, 0.0f);
+                        pos.m_x = 0.0f;
+                        pos.m_y = 10.0f;
+                        pos.m_z = 0.0f;
                         m_sandBag->warp(&pos);
                         m_sandBag->setVanishMode(false);
                         m_sandBagWarped = true;
@@ -638,7 +642,6 @@ void stHomerun::updateSandBag(float deltaFrame) {
                         if (m_bat == NULL) {
                             break;
                         }
-                        Vec3f pos;
                         if (m_stagePositions != NULL) {
                             Vec3f itemPos;
                             Vec3f safePos;
@@ -746,9 +749,9 @@ void stHomerun::updateSandBag(float deltaFrame) {
                         if (m_rePlay == true) {
                             newRecord = false;
                         }
-                        m_sound[3] = g_sndSystem->playSE(snd_se_Audience_Hakusyu_l, 0x10000, 0, 0, -1);
+                        m_sound[4] = g_sndSystem->playSE(snd_se_Audience_Hakusyu_l, 0x10000, 0, 0, -1);
                         if (newRecord == true) {
-                            m_sound[4] = g_sndSystem->playSE(snd_se_Audience_Kansei_l, 0x10000, 0, 0, -1);
+                            m_sound[5] = g_sndSystem->playSE(snd_se_Audience_Kansei_l, 0x10000, 0, 0, -1);
                             g_sndSystem->playSE(snd_se_narration_NewRec, 0x10000, 0, 0, -1);
                         }
                         g_IfMngr->dispHomerunResult(newRecord);
@@ -786,7 +789,7 @@ void stHomerun::updateSandBag(float deltaFrame) {
                     }
                     m_phase = 7;
                 } else if (touch == 0) {
-                    if (sandBagPos.m_x > 54.0f && m_sandBagSpeed > m_waitTimer) {
+                    if (sandBagPos.m_x > 54.0f && m_sandBagSpeed > 0.0f) {
                         m_phase = 4;
                         m_waitTimer = 120.0f;
                     } else if (sandBagPos.m_x < -54.0f && m_sandBagSpeed < 0.0f) {
@@ -828,7 +831,7 @@ void stHomerun::updateSandBag(float deltaFrame) {
                     result.m_x += 0.05f;
                     result.m_y += 0.05f;
                     result.m_z += 0.05f;
-                    m_sound[3] = g_sndSystem->playSE(snd_se_Audience_Hakusyu_l, 0x10000, 0, 0, -1);
+                    m_sound[4] = g_sndSystem->playSE(snd_se_Audience_Hakusyu_l, 0x10000, 0, 0, -1);
                     g_IfMngr->dispHomerunVersusResult(result.m_x, result.m_y, result.m_z);
                     m_phase = 9;
                 }
@@ -946,13 +949,16 @@ void stHomerun::updateCamera(float deltaFrame) {
 // animation that scrolls the background (it repeats every 3000 feet).
 void stHomerun::updateDist(float deltaFrame) {
     float lastDist = m_dist;
-    m_dist = (m_sandBagX - m_zeroPos.m_x) / 10.0f * 3.28084f;
+    m_dist = (m_sandBagX - m_zeroPos.m_x) / 10.0f;
+    m_dist *= 3.28084f;
     if (m_dist < 0.0f) {
         m_dist = 0.0f;
     }
     m_distPrev = m_dist;
-    m_dist = (float)(int)(10.0f * m_dist) / 10.0f;
-    m_sceneFrame = 400.0f * ((m_dist - 3000.0f * (float)(int)(m_dist / 3000.0f)) / 3000.0f);
+    float dist = (float)(int)(10.0f * m_dist) / 10.0f;
+    m_dist = dist;
+    float loop = 3000.0f;
+    m_sceneFrame = 400.0f * ((dist - loop * (float)(int)(dist / loop)) / loop);
     g_gfSceneRoot->setCurrentFrame(m_sceneFrame);
     if (m_sandBag != NULL && m_sandBag->m_alive && m_readyGo) {
         switch (m_phase) {
@@ -979,27 +985,24 @@ void stHomerun::updateFigure(float deltaFrame) {
     switch (m_figurePhase) {
     case 0: {
         float start;
+        u32 slot = 0;
         if (m_figureRound == 0) {
             start = 50.0f * feet;
         } else {
             start = 0.0f;
         }
         u32 count = (u32)((1000.0f * feet - start) / (50.0f * feet));
-        float step = 50.0f * feet;
-        float maxDist = 1000.0f * feet;
-        float gap = 2.0f * step;
-        for (u32 slot = 0; slot != 3; slot++) {
+        for (; slot != 3; slot++) {
             u32 tries = 0;
             do {
                 u32 pick = (u32)(randf() * (float)count);
                 pick = (pick > 0) ? pick : 0;
                 pick = (pick < count - 1) ? pick : count - 1;
-                double position = start + step * (float)pick;
-                m_figureX[slot] = position;
-                m_figureX[slot] = (float)position + maxDist * (float)m_figureRound;
+                m_figureX[slot] = start + 50.0f * feet * (float)pick;
+                m_figureX[slot] += 1000.0f * feet * (float)m_figureRound;
                 // a spot that is closer than 100 feet to another one is dropped
                 for (u32 other = 0; other < 3; other++) {
-                    if (other != slot && __fabsf(m_figureX[slot] - m_figureX[other]) < gap) {
+                    if (other != slot && __fabsf(m_figureX[slot] - m_figureX[other]) < 2.0f * (50.0f * feet)) {
                         m_figureX[slot] = 0.0f;
                         break;
                     }
@@ -1115,7 +1118,7 @@ void stHomerun::fixposFigure() {
                 continue;
             }
             if (m_figureX[i] < m_dist + 100.0f * feet) {
-                double x;
+                float x;
                 if (m_scrollRate > 0.0f) {
                     x = 2000.0f + (500.0f * (m_figureX[i] - m_dist)) / 50.0f / feet;
                 } else {
@@ -1130,11 +1133,10 @@ void stHomerun::fixposFigure() {
                 safePos.m_y = 2.5f + m_posFloor[0].m_y;
                 safePos.m_z = m_zeroPos.m_z;
                 if (m_scrollRate > 0.0f) {
-                    pos.m_x = (float)x - m_scroll;
-                    safePos.m_x = (float)x - m_scroll;
+                    pos.m_x -= m_scroll;
+                    safePos.m_x -= m_scroll;
                 }
-                u16 variation = fn_800516F0();
-                BaseItem* item = itManager::getInstance()->createItem(&safePos, &pos, 1.0f, Item_Figure, variation);
+                BaseItem* item = itManager::getInstance()->createItem(&safePos, &pos, 1.0f, Item_Figure, fn_800516F0());
                 if (item == NULL) {
                     return;
                 }
@@ -1162,7 +1164,10 @@ void stHomerun::fixposFigure() {
 // The camera follows the sandbag in four steps: it waits on the launch (state 0, 1), then looks at the sandbag from
 // where the camera was (2), and finally keeps its distance while the sandbag flies (3).
 void stHomerun::fixposCamera() {
-    if (m_sandBag == NULL || !m_sandBag->m_alive) {
+    if (m_sandBag == NULL) {
+        return;
+    }
+    if (!m_sandBag->m_alive) {
         return;
     }
     gfCameraManager* manager = gfCameraManager::getManager();
@@ -1171,11 +1176,12 @@ void stHomerun::fixposCamera() {
     }
     gfCamera* camera = &manager->m_cameras[0];
 
-    Vec3f center;
     Vec3f lookAt;
-    center = camera->m_centerPos;
+    Vec3f center;
     lookAt = camera->m_targetPos;
-    Vec3f delta = center - lookAt;
+    center = camera->m_centerPos;
+    Vec3f delta;
+    delta = center - lookAt;
     Vec3f dir;
     float dist;
     if (homerunIsZero(delta) == true) {
@@ -1187,8 +1193,8 @@ void stHomerun::fixposCamera() {
         dir.normalize();
     }
 
-    Vec3f target;
     Vec3f angle;
+    Vec3f target;
     Vec3f eye;
     float fov;
     switch (m_cameraState) {
@@ -1231,9 +1237,10 @@ void stHomerun::fixposCamera() {
         m_keyAngle.m_start.m_x = angle.m_x;
         m_keyAngle.m_start.m_y = angle.m_y;
         m_keyAngle.m_start.m_z = angle.m_z;
+        float angleZ = angle.m_z;
         m_keyAngle.m_end.m_x = 3.0f;
         m_keyAngle.m_end.m_y = 90.0f;
-        m_keyAngle.m_end.m_z = angle.m_z;
+        m_keyAngle.m_end.m_z = angleZ;
         m_keyAngle.m_elapsed = 0.0f;
         m_keyAngle.m_duration = 150.0f;
         m_keyAngle.m_ease = 1;
@@ -1251,12 +1258,13 @@ void stHomerun::fixposCamera() {
         if (target.m_y > 90.0f) {
             target.m_y = 90.0f;
         }
-        float t = homerunClamp(target.m_y / 90.0f, 0.0f, 1.0f);
+        float t = target.m_y / 90.0f;
+        t = homerunClamp(t, 0.0f, 1.0f);
         m_keyTarget.m_start.m_x = camera->m_targetPos.m_x;
         m_keyTarget.m_start.m_y = camera->m_targetPos.m_y;
         m_keyTarget.m_start.m_z = camera->m_targetPos.m_z;
         m_keyTarget.m_end = target;
-        m_keyTarget.m_end.m_y = target.m_y + 15.0f;
+        m_keyTarget.m_end.m_y += 15.0f;
         m_keyTarget.m_ease = 1;
         m_keyDist.m_start = dist;
         m_keyDist.m_end = 178.0f + 250.0f * t;
@@ -1275,7 +1283,8 @@ void stHomerun::fixposCamera() {
         if (target.m_y > 90.0f) {
             target.m_y = 90.0f;
         }
-        float t = homerunClamp((target.m_y - m_posGround[0].m_y) / (90.0f - m_posGround[0].m_y), 0.0f, 1.0f);
+        float t = (target.m_y - m_posGround[0].m_y) / (90.0f - m_posGround[0].m_y);
+        t = homerunClamp(t, 0.0f, 1.0f);
         if (m_cameraSandBagY > m_sandBag->getParamFloat(4)) {
             // the sandbag falls: the camera eases down with a sine curve
             float s = nw4r::math::SinIdx((u16)(16384.0f * t));
@@ -1284,15 +1293,14 @@ void stHomerun::fixposCamera() {
             target.m_y -= 30.0f * t;
         }
         m_cameraSandBagY = m_sandBag->getParamFloat(4);
-        float distEnd = 128.0f + 472.0f * t;
         m_keyTarget.m_start.m_x = camera->m_targetPos.m_x;
         m_keyTarget.m_start.m_y = camera->m_targetPos.m_y;
         m_keyTarget.m_start.m_z = camera->m_targetPos.m_z;
         m_keyTarget.m_end = target;
-        m_keyTarget.m_end.m_y = target.m_y + 15.0f;
+        m_keyTarget.m_end.m_y += 15.0f;
         m_keyTarget.m_ease = 1;
         m_keyDist.m_start = dist;
-        m_keyDist.m_end = distEnd;
+        m_keyDist.m_end = 128.0f + 472.0f * t;
         m_keyDist.m_ease = 1;
         m_keyAngle.m_start.m_x = m_keyAngle.m_end.m_x;
         m_keyAngle.m_start.m_y = m_keyAngle.m_end.m_y;
@@ -1314,12 +1322,11 @@ void stHomerun::fixposCamera() {
     switch (m_cameraMode) {
     case 9: {
         interpolateSub(&eye, &m_keyEye);
-        Vec3f toTarget;
-        toTarget = target - eye;
-        if (homerunIsZero(toTarget) == true) {
+        delta = target - eye;
+        if (homerunIsZero(delta) == true) {
             dist = 0.0f;
         } else {
-            dist = homerunLength(toTarget);
+            dist = homerunLength(delta);
         }
         break;
     }
@@ -1336,9 +1343,10 @@ void stHomerun::fixposCamera() {
             offset.m_y = 0.0f;
             offset.m_z = 0.0f;
         }
-        m_stagePositions->m_offsetPos.m_x = offset.m_x;
-        m_stagePositions->m_offsetPos.m_y = offset.m_y;
-        m_stagePositions->m_offsetPos.m_z = offset.m_z;
+        stPositions* positions = m_stagePositions;
+        positions->m_offsetPos.m_x = offset.m_x;
+        positions->m_offsetPos.m_y = offset.m_y;
+        positions->m_offsetPos.m_z = offset.m_z;
         updateStagePositions();
         break;
     }
