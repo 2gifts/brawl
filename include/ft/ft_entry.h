@@ -275,6 +275,12 @@ public:
     soInstanceManagerSimpleEntity<soEventUnit*, soArrayVector<soInstanceUnit<soEventUnit*>, 1> > m_eventManageEntity; // 0x1AC
     soEventManageModuleImpl m_eventManageModule; // 0x1D4
     soEventUnitWithWorkArea<ftEntryEventObserver, 4> m_eventUnit; // 0x1E8
+#elif defined(FT_INPUT_UNIT)
+    int m_inputType;                 // 0x64 HYPOTHESIS: 0 = human pad, 1 = CPU
+    int m_cpuType;                   // 0x68
+    int unk6C;
+    int m_contNo;                    // 0x70 HYPOTHESIS: the controller number handed to the Input objects
+    char _0x74[0x244 - 0x74];
 #else
     char _0x64[480];
 #endif
@@ -282,6 +288,9 @@ public:
     bool isHeartSwapped() const { return unk11_02; } // HYPOTHESIS: see unk11_02
     void createInstance();
     void startSubFighter();
+    // HYPOTHESIS: the fighter of the entry (idx != 0: also the sub fighter) nearest to target; out_min receives the
+    // squared distance. The last argument restricts the search to one side.
+    Fighter* fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f);
     void toStartSequence(u8 mode);
     void setWarp(Vec3f* pos, float lr, u32 flags);
     void standby(int unk);

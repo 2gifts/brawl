@@ -2,12 +2,9 @@
 // wnemSimple and wnemSwHolder, the enemies' weapon articles (wnemSimple is a full Weapon built from the module builders,
 // wnemSwHolder a small holder that activates a pooled wnemSimple). The unit starts with the holder.
 //
-// Status: the holder and the small wnemSimple members are reconstructed; the unit is NonMatching because the
-// wnWeaponBuilder base (constructor 0x2D9D8 and its thirty module-builder destructors), the wnemSimple constructors and
-// destructor, the vtable with its weak thunk tail and the larger members (activate, setupParam, onDeactivate,
-// notifyEventLink, notifyEventCollisionAttack(Check), reflect, ShootItem, updateStatusProcFunc ...) are not drafted yet.
-// The string literals of the unit's .data pool only line up once all of those are in, so the functions that print show
-// string-offset differences in objdiff until then.
+// Status: NonMatching. notifyEventLink differs only in string offsets and reflect still needs the paired-single vector
+// negation. The string literals of the unit's .data pool line up as far as reflect; past it, strings of functions that
+// still read them through lbl_41_data_4018 are missing from the pool.
 // The Enemy unit's header setup (see em/prim/em_prim.cpp): StageObject's long animation command slot, which Weapon overrides.
 #define YK_STAGE_FULL
 #define GF_GAMEFRAME_COUNTER_INLINE_CTOR // the counters' constructor is a weak copy of this unit
@@ -43,6 +40,8 @@
 #include <so/collision/so_collision_log.h>
 #include <so/effect/so_effect_module_impl.h>
 #include <so/anim/so_anim_cmd_arg_list.h>
+#define EM_LINK_EVENT_ARGS_ONLY
+#include <em/link/em_link_module_impl.h>
 #include <st/st_trigger.h>
 #include <gf/gf_task_scheduler.h>
 #include <mt/mt_trig.h>
@@ -140,8 +139,11 @@ bool wnemSwHolder::isConstraint(bool unk) {
 
 void wnemSwHolder::setAttackPowerMulPattern(float) { }
 
+// MATCH-ONLY: the original keeps this -1.0f apart from the unit's literal pool (its own label, ahead of the pool base).
+extern const float lbl_41_rodata_E20[2];
+
 float wnemSwHolder::getActiveGlobalFrame() {
-    return -1.0f;
+    return lbl_41_rodata_E20[0];
 }
 
 void wnemSwHolder::intrudeLogAttackInfo() { }
@@ -268,55 +270,6 @@ static inline Vec2f& wnemVec2At(void* base, int offset) {
     return *reinterpret_cast<Vec2f*>(reinterpret_cast<u8*>(base) + offset);
 }
 
-// Copies the shot description and the work block into the weapon's own state.
-// HYPOTHESIS: the second argument is the emWeaponParamWork of the shot (its launch speed and acceleration).
-bool wnemSimple::setupParam(emShotParam* param, emWeaponParamWork* work, float lr) {
-    unk21B9 = false;
-    unk21B8 = false;
-    unk2215 = false;
-    unk2216 = false;
-    unk2217 = false;
-    unk2218 = false;
-    m_requestDeactive = false;
-    m_isManaged = false;
-    m_isFromPool = false;
-    m_linkId = param->m_shotKind;
-    m_lifeLimit = param->m_life;
-    unk21D4 = static_cast<u32>(param->m_constantValue);
-    unk21D8 = static_cast<u32>(param->m_constantValue);
-    m_weaponType = param->m_type;
-    unk21E8 = -1;
-    unk21EC = 0;
-    unk21BA[0] = reinterpret_cast<wnemShotParamView*>(param)->m_flag24;
-    wnemByteAt(this, 0x21BB) = reinterpret_cast<wnemShotParamView*>(param)->m_flag25;
-    wnemByteAt(this, 0x21B6) = reinterpret_cast<wnemShotParamView*>(param)->m_flag26;
-    wnemByteAt(this, 0x21B7) = reinterpret_cast<wnemShotParamView*>(param)->m_flag27;
-    m_procFncHpZero = NULL;
-    m_procFncLifeZero = NULL;
-    m_procFncTouchGround = NULL;
-    m_procFncHitShell = NULL;
-    m_holder = NULL;
-    unk2234 = NULL;
-    wnemByteAt(this, 0x21B5) = work->unk2;
-    m_baseSpeed = wnemVec2At(work, 0x14);
-    m_speed = m_baseSpeed;
-    m_accel = wnemVec2At(work, 0x1C);
-    m_accel.m_y += param->m_flySpeedY;
-    resetFrameCounter(0);
-    m_frameCounters[0].stop();
-    if (m_lifeLimit > 0) {
-        unk21B9 = true;
-        m_frameCounters[0].start();
-    }
-    if (unk21D8 > 0.0f) {
-        unk21B8 = true;
-    }
-    if (work->unk24 != 0) {
-        unk2234 = reinterpret_cast<s32*>(work->unk24);
-    }
-    return true;
-}
-
 // Map name wnemSimple::resetAnimCmd: clears the interpreters of the three sub groups.
 extern "C" void fn_41_31708(wnemSimple* wnem);
 
@@ -334,23 +287,6 @@ extern "C" void fn_41_31708(wnemSimple* wnem) {
     animCmd.resetInterpreter3(4, NULL, wnem->m_moduleAccesser);
     animCmd.resetInterpreter3(2, NULL, wnem->m_moduleAccesser);
     animCmd.resetInterpreter3(3, NULL, wnem->m_moduleAccesser);
-}
-
-bool wnemSimple::executeAnimCmd(s32 cmd, s32 group, s32 isOneShot) {
-    if (cmd != 0) {
-        soAnimCmdModule& animCmd = m_moduleAccesser->getAnimCmdModule();
-        if (isOneShot == 0) {
-            if (group == 2) {
-                animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
-            } else {
-                animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
-            }
-        } else {
-            animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
-            animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
-            animCmd.resetInterpreter3(group, NULL, m_moduleAccesser);
-        }
-    }
 }
 
 bool wnemSimple::setProcFnc_HpZero(s32 id) {
@@ -432,28 +368,6 @@ void wnemSimple::setDamage(float damage) {
 static const u32 WeaponValueFloat_Scale = 0x11000000;
 
 
-
-// Map name wnemSimple::getValueInt / getValueFloat: the scaled value for the enemy of the accesser, as the Enemy's own
-// helpers compute it (they keep address names because other units call them).
-extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc);
-extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc) {
-    int result = value->m_base;
-    float scale = soValueAccesser::getValueFloat(acc, WeaponValueFloat_Scale, 0);
-    if (value->m_rate != 0.0f) {
-        result = result + value->m_rate * scale;
-    }
-    return result;
-}
-
-extern "C" float fn_41_33B6C(emScaledValue* value, soModuleAccesser* acc);
-extern "C" float fn_41_33B6C(emScaledValue* value, soModuleAccesser* acc) {
-    float result = value->m_base;
-    float scale = soValueAccesser::getValueFloat(acc, WeaponValueFloat_Scale, 0);
-    if (value->m_rate != 0.0f) {
-        result += value->m_rate * scale;
-    }
-    return result;
-}
 
 extern const wnemDummy_Param lbl_41_data_3E50;
 
@@ -698,6 +612,72 @@ void wnemSimple::SetDefault() {
     Weapon::deactivate(false);
     wnemByteAt(this, 0x21B4) = 1;
 }
+
+// Copies the shot description and the work block into the weapon's own state.
+// HYPOTHESIS: the second argument is the emWeaponParamWork of the shot (its launch speed and acceleration).
+bool wnemSimple::setupParam(emShotParam* param, emWeaponParamWork* work, float lr) {
+    unk21B9 = false;
+    unk21B8 = false;
+    unk2215 = false;
+    unk2216 = false;
+    unk2217 = false;
+    unk2218 = false;
+    m_requestDeactive = false;
+    m_isManaged = false;
+    m_isFromPool = false;
+    m_linkId = param->m_shotKind;
+    m_lifeLimit = param->m_life;
+    unk21D4 = static_cast<u32>(param->m_constantValue);
+    unk21D8 = static_cast<u32>(param->m_constantValue);
+    m_weaponType = param->m_type;
+    unk21E8 = -1;
+    unk21EC = 0;
+    unk21BA[0] = reinterpret_cast<wnemShotParamView*>(param)->m_flag24;
+    wnemByteAt(this, 0x21BB) = reinterpret_cast<wnemShotParamView*>(param)->m_flag25;
+    wnemByteAt(this, 0x21B6) = reinterpret_cast<wnemShotParamView*>(param)->m_flag26;
+    wnemByteAt(this, 0x21B7) = reinterpret_cast<wnemShotParamView*>(param)->m_flag27;
+    m_procFncHpZero = NULL;
+    m_procFncLifeZero = NULL;
+    m_procFncTouchGround = NULL;
+    m_procFncHitShell = NULL;
+    m_holder = NULL;
+    unk2234 = NULL;
+    wnemByteAt(this, 0x21B5) = work->unk2;
+    m_baseSpeed = wnemVec2At(work, 0x14);
+    m_speed = m_baseSpeed;
+    m_accel = wnemVec2At(work, 0x1C);
+    m_accel.m_y += param->m_flySpeedY;
+    resetFrameCounter(0);
+    m_frameCounters[0].stop();
+    if (m_lifeLimit > 0) {
+        unk21B9 = true;
+        m_frameCounters[0].start();
+    }
+    if (unk21D8 > 0.0f) {
+        unk21B8 = true;
+    }
+    if (work->unk24 != 0) {
+        unk2234 = reinterpret_cast<s32*>(work->unk24);
+    }
+    return true;
+}
+
+bool wnemSimple::executeAnimCmd(s32 cmd, s32 group, s32 isOneShot) {
+    if (cmd != 0) {
+        soAnimCmdModule& animCmd = m_moduleAccesser->getAnimCmdModule();
+        if (isOneShot == 0) {
+            if (group == 2) {
+                animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
+            } else {
+                animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
+            }
+        } else {
+            animCmd.resetInterpreter3(group, reinterpret_cast<void*>(cmd), m_moduleAccesser);
+            animCmd.interpretCmd1(group, m_moduleAccesser, 1.0f);
+            animCmd.resetInterpreter3(group, NULL, m_moduleAccesser);
+        }
+    }
+}
 #pragma auto_inline on
 
 extern "C" void fn_41_3091C(wnemSimple* article, wnemSimple_Data* work, int founderTaskId, int resourceId,
@@ -893,6 +873,25 @@ void wnemSimple::setupGlowModule() {
     }
 }
 
+// HYPOTHESIS: the linker stripped this function; only its literals are evidence (they name wnemSimple::resetAnimCmd and
+// precede executeAnimCmd's in the unit's string pool). The body follows executeAnimCmd.
+void wnemSimple::resetAnimCmd(u32 index) {
+    wnemAnimCmdSet* set = reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_animCmdSet;
+    if (set == NULL) {
+        wnemReport("wnemSimple::resetAnimCmd : pParam->_pAnimCmdSet is null \n");
+        return;
+    }
+    if (index >= set->m_size) {
+        wnemReport("wnemSimple::resetAnimCmd :[warning] index(%d) out og range _pAnimCmdSet._size(%d) \n ", index, set->m_size);
+        return;
+    }
+    if (set->m_data[index].m_cmd == NULL) {
+        wnemReport("wnemSimple::resetAnimCmd :[warning] _pAnimCmdSet->_pData[ %d ]._pData is null \n", index);
+        return;
+    }
+    m_moduleAccesser->getAnimCmdModule().resetInterpreter3(set->m_data[index].m_kind, NULL, m_moduleAccesser);
+}
+
 bool wnemSimple::executeAnimCmd(u32 index) {
     wnemAnimCmdSet* set = reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_animCmdSet;
     if (set == NULL) {
@@ -929,6 +928,19 @@ extern "C" bool fn_41_31960(wnemSimple* wnem, u32 index) {
         return false;
     }
     return set->m_data[index].m_cmd != NULL;
+}
+
+// HYPOTHESIS: stripped like resetAnimCmd above; only its literal is evidence, the body is a placeholder for it.
+bool wnemSimple::isEndAnimCmd(u32 index) {
+    wnemAnimCmdSet* set = reinterpret_cast<wnemShotParamView*>(m_shotWork.m_param)->m_animCmdSet;
+    if (set == NULL) {
+        return false;
+    }
+    if (index >= set->m_size) {
+        wnemReport("wnemSimple::isEndAnimCmd :[warning] index(%d) out og range _pAnimCmdSet._size(%d) \n ", index, set->m_size);
+        return false;
+    }
+    return set->m_data[index].m_cmd == NULL;
 }
 
 // Binds the weapon's model to a node of its owner (link connection 3). The weapon type 2 (parts) also references the
@@ -1145,6 +1157,27 @@ void wnemSimple::processHit() {
     }
 }
 
+// A reflected weapon turns back at the reflector's speed multiplier and has its life limit restarted.
+// NONMATCHING: the original negates the factor vector with paired singles.
+bool wnemSimple::reflect() {
+    float speedMul = m_moduleAccesser->getReflectModule().getSpeedMul();
+    Vec3f factor(speedMul, speedMul, 1.0f);
+    m_speed.m_x *= -factor.m_x;
+    m_speed.m_y *= -factor.m_y;
+    m_accel.m_x *= -factor.m_x;
+    wnemReport(" wnemSimple::reflect : factor( %4f, %4f, %4f ) \n", factor.m_x, factor.m_y, factor.m_z);
+    wnemReport(" wnemSimple::reflect : Delta( %4f, %4f ) \n", m_speed.m_x, m_speed.m_y);
+    wnemReport(" wnemSimple::reflect : Accel( %4f, %4f ) \n", m_accel.m_x, m_accel.m_y);
+    u32 life = m_shotWork.m_param->m_life;
+    s32 lifeLimit = m_lifeLimit;
+    float lifeMul = m_moduleAccesser->getReflectModule().getLifeMul();
+    if (life != 0 && lifeLimit != 0) {
+        SetLifeLimit(static_cast<u32>(life * lifeMul));
+        wnemReport(" wnemSimple::reflect : firstLife(%3d) nowLife( %3d ) newLife( %3d ) \n", life, lifeLimit, m_lifeLimit);
+    }
+    return true;
+}
+
 // A part weapon (type 2) remembers the strongest hit of the frame and the hit stop it asked for.
 void wnemSimple::notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
     if (collisionLog != NULL) {
@@ -1168,6 +1201,135 @@ void wnemSimple::notifyEventCollisionAttack(float power, const soCollisionLog* c
             }
             break;
         }
+    }
+}
+
+// The link events the enemy that owns the weapon sends: the weapon follows its owner's facing and is switched off with
+// the constraint, and the events of its own link id drive its proc function, motion, hp, parameters and anim cmds.
+void wnemSimple::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4) {
+    switch (eventInfo->m_eventKind) {
+    case 0:
+        if (isConstraint(false)) {
+            deactivate(false);
+            return;
+        }
+        break;
+    case 2:
+        break;
+    case 5:
+    {
+        float lr = moduleAccesser->getLinkModule().getParentLr(unk4);
+        moduleAccesser->getPostureModule().setLr(lr);
+        break;
+    }
+    }
+    if (static_cast<wnemLinkEventArgs*>(eventInfo)->m_param != m_linkId) {
+        return;
+    }
+    switch (eventInfo->m_eventKind) {
+    case 0x13ED:
+        setVisibilityWhole(1);
+        break;
+    case 0x13EE:
+        setVisibilityWhole(0);
+        break;
+    }
+    soAnimCmdArgList* argList;
+    switch (eventInfo->m_eventKind) {
+    case 0x13EF: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            if (argList->m_argList.argList.size() == 2) {
+                return;
+            }
+            int procId = argList->getInt(2);
+            bool isForce = false;
+            if (argList->m_argList.argList.size() == 4) {
+                isForce = argList->getInt(3) != 0;
+            }
+            if (!isForce && m_procFnc != NULL) {
+                return;
+            }
+            changeProcFnc(procId, 1);
+            wnemReport("wnemSimple::notifyEventLink : event(WN_EM_LINK_EVENT_ID_SET_PROC_FUNC) \n");
+        }
+        break;
+    }
+    case 0x13F0: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            changeMotion(argList->getInt(2), false);
+        }
+        break;
+    }
+    case 0x13F1: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            float damage = argList->getFloat(3);
+            setDamage(damage);
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_DAMAGE(float) : hp: %f / %f   damage: %f \n",
+                       unk21D4, unk21D8, damage);
+        }
+        break;
+    }
+    case 0x13F8: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            u32 strength = argList->getInt(2);
+            m_moduleAccesser->getWorkManageModule().setFloat(static_cast<float>(strength), 0x11000000);
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_STRENGTH : strength = %d \n", strength);
+            setupGlowModule();
+        }
+        break;
+    }
+    case 0x13F2: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            int index = argList->getInt(2);
+            int value = argList->getInt(3);
+            m_intParams.at(index) = value;
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_GNEERAL_WORK_INT : index %d, value %d \n", index,
+                       value);
+        }
+        break;
+    }
+    case 0x13F3: {
+        argList = static_cast<wnemLinkEventArgs*>(eventInfo)->m_argList;
+        if (argList != NULL) {
+            int index = argList->getInt(2);
+            float value = argList->getFloat(3);
+            m_floatParams.at(index) = value;
+            wnemReport("wnemSimple::notifyEventLink : WN_EM_LINK_EVENT_ID_SET_GNEERAL_WORK_FLOAT : index %d, value %f \n", index,
+                       value);
+        }
+        break;
+    }
+    }
+    switch (eventInfo->m_eventKind) {
+    case 0x13F4: {
+        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
+        if (cmd != NULL) {
+            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_EXEC_ONE_SHOT_ANIM_CMD ) \n");
+            executeAnimCmd((s32)cmd, 4, 1);
+        }
+        break;
+    }
+    case 0x13F5: {
+        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
+        if (cmd != NULL) {
+            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_MOT_EFFECT_ANIM_CMD ) \n");
+            executeAnimCmd((s32)cmd, 2, 0);
+        }
+        break;
+    }
+    case 0x13F6: {
+        void* cmd = static_cast<wnemLinkEvent_ExecAnmCmd*>(eventInfo)->m_cmdAddress;
+        if (cmd != NULL) {
+            wnemReport("wnemSimple::notifyEventLink : event( WN_EM_LINK_EVENT_ID_MOT_SOUND_ANIM_CMD ) \n");
+            executeAnimCmd((s32)cmd, 3, 0);
+        }
+        break;
+    }
     }
 }
 
@@ -1403,7 +1565,6 @@ public:
 struct Entry { char bytes[0x20]; };
 struct List { Entry* entries; int count; };
 struct Data { char pad[0x30]; List* list; };
-extern int lbl_41_data_405C;
 extern "C" void fn_41_31308(char* self, float a, float b, int arg, float c) {
  Object_vptr_0* obj = *(Object_vptr_0**)(*(char**)(*(char**)(self + 0x6c) + 0xd8) + 0x20);
  if ((*(Data**)(self + 0x2184))->list) {
@@ -1411,10 +1572,10 @@ extern "C" void fn_41_31308(char* self, float a, float b, int arg, float c) {
   if ((*(Data**)(self + 0x2184))->list->count >= 2)
    obj->slot12(1, (*(Data**)(self + 0x2184))->list->entries + 1, 0);
   else
-   obj->slot12(1, &lbl_41_data_405C, 0);
+   obj->slot12(1, s_nullHitData, 0);
  } else {
-  obj->slot12(0, &lbl_41_data_405C, 0);
-  obj->slot12(1, &lbl_41_data_405C, 0);
+  obj->slot12(0, s_nullHitData, 0);
+  obj->slot12(1, s_nullHitData, 0);
  }
  obj->slot4(a, b, arg, c, 0);
 }
@@ -2004,3 +2165,24 @@ extern "C" void fn_41_337E8(WnemSelf* self, char* arg1, void* dummy, void* accp)
 }
 }
 
+// Map name wnemSimple::getValueInt / getValueFloat: the scaled value for the enemy of the accesser, as the Enemy's own
+// helpers compute it (they keep address names because other units call them).
+extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc);
+extern "C" s32 fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc) {
+    int result = value->m_base;
+    float scale = soValueAccesser::getValueFloat(acc, WeaponValueFloat_Scale, 0);
+    if (value->m_rate != 0.0f) {
+        result = result + value->m_rate * scale;
+    }
+    return result;
+}
+
+extern "C" float fn_41_33B6C(emScaledValue* value, soModuleAccesser* acc);
+extern "C" float fn_41_33B6C(emScaledValue* value, soModuleAccesser* acc) {
+    float result = value->m_base;
+    float scale = soValueAccesser::getValueFloat(acc, WeaponValueFloat_Scale, 0);
+    if (value->m_rate != 0.0f) {
+        result += value->m_rate * scale;
+    }
+    return result;
+}

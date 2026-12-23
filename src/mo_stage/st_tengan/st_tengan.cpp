@@ -126,13 +126,13 @@ bool stTengan::loading() {
 void stTengan::createObj()
 {
     testStageParamInit(m_fileData, 0xA);
-    testStageDataInit(m_fileData, 0x14, 1);
+    testStageDataInit(m_fileData, 0x14, 0x118);
     switch(g_GameGlobal->m_modeMelee->m_meleeInitData.m_subStageKind) {
-        case 2:
-            m_substage = 2;
-            break;
         case 1:
             m_substage = 1;
+            break;
+        case 2:
+            m_substage = 2;
             break;
         case 0:
         default:
@@ -210,7 +210,7 @@ void stTengan::createObj()
     attack->m_offsetPos.m_x = offset.m_x;
     attack->m_offsetPos.m_y = offset.m_y;
     attack->m_offsetPos.m_z = offset.m_z;
-    attack->m_targetSituation = 0;
+    attack->m_targetSituation = 1;
     attack->m_targetPart = 0;
     attack->m_region = soCollisionAttackData::Region_None;
     attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
@@ -221,7 +221,7 @@ void stTengan::createObj()
     attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
 //    attack->m_setOffKind = soCollisionAttackData::SetOff_Thru;
 //    attack->m_noScale = false;
-    //attack->m_isShieldable = true; //need to match this somehow
+    attack->m_isShieldable = true;
 //    attack->m_isReflectable = false;
 //    attack->m_isAbsorbable = false;
 //    attack->m_subShield = 0;
@@ -246,7 +246,20 @@ void stTengan::createObj()
     attack->m_reactionAdd = 0;
     attack->m_power = 1;
     attack->m_vector = 160;
+    attack->m_nodeIndex = 0;
     attack->m_size = 15.0;
+    attack->m_offsetPos.m_x = offset.m_x;
+    attack->m_offsetPos.m_y = offset.m_y;
+    attack->m_offsetPos.m_z = offset.m_z;
+    attack->m_targetSituation = 1;
+    attack->m_targetPart = 0;
+    attack->m_region = soCollisionAttackData::Region_None;
+    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attack->m_attribute = soCollisionAttackData::Attribute_None;
+    attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Elec;
+    attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+    attack->m_serialHitFrame = 2;
+    attack->m_shapeType = soCollision::Shape_Capsule;
     ground->initializeEntity();
     
     ground = grMadein::create(20, "LaserAttackPointSide", "LaserAttackPoint",Heaps::StageInstance);
@@ -264,6 +277,19 @@ void stTengan::createObj()
     attack->m_reactionAdd = 0;
     attack->m_power = 1;
     attack->m_vector = 160;
+    attack->m_nodeIndex = 0;
+    attack->m_offsetPos.m_x = offset.m_x;
+    attack->m_offsetPos.m_y = offset.m_y;
+    attack->m_offsetPos.m_z = offset.m_z;
+    attack->m_targetSituation = 1;
+    attack->m_targetPart = 0;
+    attack->m_region = soCollisionAttackData::Region_None;
+    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attack->m_attribute = soCollisionAttackData::Attribute_None;
+    attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Elec;
+    attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+    attack->m_serialHitFrame = 2;
+    attack->m_shapeType = soCollision::Shape_Capsule;
     attack->m_size = 15.0;
     ground->initializeEntity();
     
@@ -282,7 +308,20 @@ void stTengan::createObj()
     attack->m_reactionAdd = 80;
     attack->m_power = 5;
     attack->m_vector = 361;
+    attack->m_nodeIndex = 0;
     attack->m_size = 15.0;
+    attack->m_offsetPos.m_x = offset.m_x;
+    attack->m_offsetPos.m_y = offset.m_y;
+    attack->m_offsetPos.m_z = offset.m_z;
+    attack->m_targetSituation = 1;
+    attack->m_targetPart = 0;
+    attack->m_region = soCollisionAttackData::Region_None;
+    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attack->m_attribute = soCollisionAttackData::Attribute_None;
+    attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Elec;
+    attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+    attack->m_serialHitFrame = 2;
+    attack->m_shapeType = soCollision::Shape_Capsule;
     ground->initializeEntity();
     
     ground = grMadein::create(20, "LaserAttackPointSide", "LaserAttackPoint",Heaps::StageInstance);
@@ -300,7 +339,20 @@ void stTengan::createObj()
     attack->m_reactionAdd = 80;
     attack->m_power = 5;
     attack->m_vector = 361;
+    attack->m_nodeIndex = 0;
     attack->m_size = 15.0;
+    attack->m_offsetPos.m_x = offset.m_x;
+    attack->m_offsetPos.m_y = offset.m_y;
+    attack->m_offsetPos.m_z = offset.m_z;
+    attack->m_targetSituation = 1;
+    attack->m_targetPart = 0;
+    attack->m_region = soCollisionAttackData::Region_None;
+    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attack->m_attribute = soCollisionAttackData::Attribute_None;
+    attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Elec;
+    attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+    attack->m_serialHitFrame = 2;
+    attack->m_shapeType = soCollision::Shape_Capsule;
     ground->initializeEntity();
     
     ground = grMadein::create(20, "LaserAttackPointSide", "LaserAttackPoint",Heaps::StageInstance);
@@ -311,13 +363,27 @@ void stTengan::createObj()
     offset.m_y = 400.0;
     offset.m_z = 0.0;
     ground->setAttack(15.0,&offset);
+    ground->setAttackPreset(grMadein::Attack_Overwrite);
     attack = ground->getOverwriteAttackData();
     attack->m_reactionEffect = 130;
     attack->m_reactionFix = 0;
     attack->m_reactionAdd = 120;
     attack->m_power = 5;
     attack->m_vector = 30;
+    attack->m_nodeIndex = 0;
     attack->m_size = 15.0;
+    attack->m_offsetPos.m_x = offset.m_x;
+    attack->m_offsetPos.m_y = offset.m_y;
+    attack->m_offsetPos.m_z = offset.m_z;
+    attack->m_targetSituation = 1;
+    attack->m_targetPart = 0;
+    attack->m_region = soCollisionAttackData::Region_None;
+    attack->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attack->m_attribute = soCollisionAttackData::Attribute_None;
+    attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Elec;
+    attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+    attack->m_serialHitFrame = 2;
+    attack->m_shapeType = soCollision::Shape_Capsule;
     ground->initializeEntity();
     
     ground = grMadein::create(20, "AuraAttackPoint", "AuraAttackPoint",Heaps::StageInstance);
@@ -397,12 +463,12 @@ void stTengan::createObj()
     if (m_substage == 2) {
         ground = grMadein::create(24, "Boomerang", "Boomerang",Heaps::StageInstance);
         addGround(ground);
-        ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
+        ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground2);
         ground->setStageData(m_stageData);
         offset.m_x = 0.0;
         offset.m_y = 0.0;
         offset.m_z = 0.0;
-        ground->setAttack(15.0,&offset);
+        ground->setAttack(1.0,&offset);
         ground->setAttackPreset(grMadein::Attack_Overwrite);
         attack = ground->getOverwriteAttackData();
         attack->m_reactionEffect = 100;
@@ -410,21 +476,22 @@ void stTengan::createObj()
         attack->m_reactionAdd = 70;
         attack->m_power = 20;
         attack->m_vector = 361;
+        attack->m_nodeIndex = 2;
         attack->m_size = 5.0;
+        attack->m_offsetPos.m_x = offset.m_x;
+        attack->m_offsetPos.m_y = offset.m_y;
+        attack->m_offsetPos.m_z = offset.m_z;
+        attack->m_attribute = soCollisionAttackData::Attribute_Cutup;
+        attack->m_soundLevel = soCollisionAttackData::Sound_Level_Large;
+        attack->m_soundAttribute = soCollisionAttackData::Sound_Attribute_Cutup;
+        attack->m_serialHitFrame = 2;
+        attack->m_shapeType = soCollision::Shape_Capsule;
         ground->initializeEntity();
         
         ground = grMadein::create(25, "RCall", "Rcall",Heaps::StageInstance);
         addGround(ground);
         ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
         ground->setStageData(m_stageData);
-        ground->setAttack(15.0,&offset);
-        attack = ground->getOverwriteAttackData();
-        attack->m_reactionEffect = 100;
-        attack->m_reactionFix = 70;
-        attack->m_reactionAdd = 0;
-        attack->m_power = 1;
-        attack->m_vector = 160;
-        attack->m_size = 15.0;
         ground->initializeEntity();
     
         ground = grMadein::create(26, "SonicWave", "SW",Heaps::StageInstance);
@@ -449,12 +516,18 @@ void stTengan::createObj()
         addGround(ground);
         ground->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
         ground->setStageData(m_stageData);
-        offset.m_x = 0.0;
-        offset.m_y = -100.0;
-        offset.m_z = 0.0;
         ground->setAttack(3.0,&offset);
+        offset.m_x += 15.0f;
         ground->setAttackPreset(grMadein::Attack_Overwrite);
         attack = ground->getOverwriteAttackData();
+        ground->setAttackGimmickDetails(attack, 10.0f, 1.0f, 1.0f, 1.0f,
+            15, &offset, 361, 80, 0, 70, 0,
+            0x3FF, 7, false, 15,
+            soCollisionAttackData::Attribute_Cutup, soCollisionAttackData::Sound_Level_Large,
+            soCollisionAttackData::Sound_Attribute_Cutup,
+            false, false, false, true, false, false, 0, 0,
+            false, false, false, soCollisionAttackData::Lr_Check_Lr,
+            false, false, false, false, false, soCollisionAttackData::Region_None, true);
         ground->initializeEntity();
     }
     
@@ -482,19 +555,32 @@ void stTengan::createObj()
     }
     stTenganParams* stagedata = (stTenganParams*)m_stageData;
     if (stagedata) {
-        float tempf7 = randf()*2.0f;
-        if (stagedata->guest_rate_guest <= 1.0f - tempf7) {
-            
-            event15.set(0.0,0.0);
-            event14.set(0.0,0.0);
+        if (1.0f - randf() * 2.0f >= stagedata->guest_rate_guest) {
+            float guestRate = stagedata->guest_rate_emlit + stagedata->guest_rate_uxi + stagedata->guest_rate_agnom;
+            float guestChoice = fabsf(guestRate - 2.0f * guestRate * randf());
+            if (guestChoice < stagedata->guest_rate_emlit) {
+                unk210 = 16;
+                event15.set(stagedata->guest_frame_emlit_out_min, stagedata->guest_frame_emlit_out_max);
+            } else if (guestChoice < stagedata->guest_rate_emlit + stagedata->guest_rate_uxi) {
+                unk210 = 17;
+            } else {
+                unk210 = 15;
+                event15.set(stagedata->guest_frame_uxiagnom_out_min, stagedata->guest_frame_uxiagnom_out_max);
+            }
+            event14.set(stagedata->legend_frame_disappear_min, stagedata->legend_frame_disappear_max);
             event14.start();
+            if (fabsf(1.0f - randf() * 2.0f) > 0.5f) {
+                unk214 = 1;
+            } else {
+                unk214 = 0;
+            }
         }
-        event1.set(0.0,0.0);
-        event2.set(0.0,0.0);
-        eventLegendDisappear.set(0.0,0.0);
-        eventDropStage.set(0.0,0.0);
-        eventRebuildStage.set(0.0,0.0);
-        eventQuake.set(stagedata->event_frame_quake,stagedata->event_frame_quake);
+        event1.set(stagedata->unk38, stagedata->unk3C);
+        event2.set(stagedata->unk38, stagedata->unk3C);
+        eventLegendDisappear.set(stagedata->unk40, stagedata->unk44);
+        eventDropStage.set(stagedata->event_frame_tobreak_min, stagedata->event_frame_tobreak_max);
+        eventRebuildStage.set(stagedata->yuka_break_frame_rebuild_min, stagedata->yuka_break_frame_rebuild_max);
+        eventQuake.set(stagedata->event_frame_quake, stagedata->event_frame_quake);
         eventLaser.set(100.0,100.0);
         eventCameraRoll.set(100.0,500.0);
         switch(m_substage) {
@@ -505,7 +591,7 @@ void stTengan::createObj()
             case 1:
                 eventUpDownReverse.set(stagedata->event_p_frame_reversey_min+60.0f,stagedata->event_p_frame_reversey_max+60.0f);
                 eventLeftRightReverse.set(stagedata->event_p_frame_reversex_min+60.0f,stagedata->event_p_frame_reversex_max+60.0f);
-                eventGravityHalf.set(stagedata->event_p_frame_gravityhalf_min+60.0f,stagedata->event_p_frame_gravityhalf_min+60.0f);
+                eventGravityHalf.set(stagedata->event_p_frame_gravityhalf_min+60.0f,stagedata->event_p_frame_gravityhalf_max+60.0f);
                 break;
             case 2:
                 eventBoomerang.set(0.0,0.0);
@@ -516,7 +602,7 @@ void stTengan::createObj()
         event1.start();
     }
     loadStageAttrParam(m_fileData, 0x1E);
-    initPosPokeTrainer(1, 0);
+    initPosPokeTrainer(2, 0);
     createObjPokeTrainer(m_fileData, 101, "PokeTrainer00", this->m_pokeTrainerPos, 0x0);
     createObjPokeTrainer(m_fileData, 102, "PokeTrainer01", this->m_pokeTrainerPos+2, 0x0);
 }
@@ -619,11 +705,50 @@ void stTengan::createObjDialga(int index) {
             legend = NULL;
     }
     if (legend) {
+        Vec3f rot;
         addGround(legend);
         legend->startup(m_fileData, 0, gfSceneRoot::Layer_Ground);
         legend->setStageData(m_stageData);
-        //legend->setMotion(0);
+        rot.m_x = 0.0f;
+        rot.m_y = 0.0f;
+        rot.m_z = 0.0f;
+        if ((u32)index == 3) {
+            rot.m_x = 0.0f;
+            rot.m_y = 40.0f;
+            rot.m_z = 0.0f;
+        }
+        if ((u32)index == 18) {
+            rot.m_x = 0.0f;
+            rot.m_y = 0.0f;
+            rot.m_z = 0.0f;
+        }
+        if ((u32)index == 19) {
+            rot.m_x = 0.0f;
+            rot.m_y = 30.0f;
+            rot.m_z = 0.0f;
+        }
+        legend->setRot(&rot);
         legend->initializeEntity();
+        if ((u8)(index + 241) <= 2) {
+            Vec3f pos;
+            Vec3f scale;
+            float yawSpan = 90.0f * randf();
+            rot.m_y = 45.0f - yawSpan;
+            rot.m_x = 0.0f;
+            rot.m_z = 0.0f;
+            float posY = -30.0f + (10.0f - 20.0f * randf());
+            float posX = 60.0f - 120.0f * randf();
+            pos.m_x = posX;
+            pos.m_y = posY;
+            pos.m_z = 0.0f;
+            legend->setMotion(0);
+            legend->setPos(&pos);
+            legend->setRot(&rot);
+            scale.m_x = 3.0f;
+            scale.m_y = 3.0f;
+            scale.m_z = 3.0f;
+            legend->setScale(&scale);
+        }
     }
 }
 
@@ -716,7 +841,211 @@ void grTenganFloor::setType(u8 type)
 void stTengan::update(float deltaFrame) {
     updateEvent(deltaFrame);
 }
+bool stTengan::eventLaserUpdate(float deltaFrame) {
+    stTenganParams* params = static_cast<stTenganParams*>(m_stageData);
+    if (params == NULL) return true;
+    switch (eventLaser.getPhase()) {
+    case 0: {
+        int retry = 0;
+        int choice;
+        do {
+            choice = randi(5);
+            if (static_cast<u32>(choice) != unkeb0) break;
+            ++retry;
+        } while (retry < 4);
+        unkeb0 = choice;
+        if (choice >= 5) choice = 4;
 
+        // HYPOTHESIS: the five node indices on ground 2 are laser origins.
+        getGround(2)->getNodePosition(&posDialga, 0, choice + 8);
+        grMadein* charge = static_cast<grMadein*>(getGround(14));
+        charge->setPos(&posDialga);
+        charge->setMotion(0);
+        s32 chargeFrames;
+        if (choice >= 3) {
+            unke4c = 13;
+            unke50 = choice - 3;
+            chargeFrames = static_cast<s32>(params->unk94 / 15.0f);
+        } else {
+            unke4c = 12;
+            unke50 = 2;
+            chargeFrames = static_cast<s32>(params->unk90 / 15.0f);
+        }
+        switch (unke50) {
+        case 0:
+            unkea4 = 1.0f;
+            break;
+        case 1:
+            unkea4 = -1.0f;
+            break;
+        case 2:
+            unkea4 = 0.5f;
+            break;
+        default:
+            unkea4 = -0.5f;
+            break;
+        }
+        playSeBasic(static_cast<SndID>(unke50 == 2 ? 0x1C45 : 0x1C47), unkea4);
+        charge->startEntityLoop(chargeFrames);
+
+        if (choice < 3) {
+            grMadein* warning = static_cast<grMadein*>(getGround(29));
+            warning->setPos(&posDialga);
+            warning->startEntity();
+            Vec2f min, max;
+            min.m_x = posDialga.m_x - 30.0f;
+            min.m_y = posDialga.m_y;
+            max.m_x = posDialga.m_x + 30.0f;
+            max.m_y = posDialga.m_y - 180.0f;
+            g_aiMgr->setDangerZone(&min, &max, -1, false, false);
+        } else {
+            Vec3f rotation; rotation.m_x = 0.0f; rotation.m_y = 0.0f; rotation.m_z = 0.0f;
+            if (unke50 == 1) rotation.m_z = 180.0f;
+            else if (unke50 == 2) rotation.m_z = 90.0f;
+            grMadein* warning = static_cast<grMadein*>(getGround(30));
+            warning->setRot(&rotation);
+            warning->setPos(&posDialga);
+            warning->startEntity();
+            // HYPOTHESIS: these rectangle corners are the bounds passed to AI danger avoidance.
+            Vec2f min, max;
+            min.m_x = -300.0f;
+            min.m_y = posDialga.m_y + -25.0f;
+            max.m_x = 300.0f;
+            max.m_y = posDialga.m_y + 15.0f;
+            g_aiMgr->setDangerZone(&min, &max, -1, false, false);
+        }
+        eventLaser.setPhase(1);
+        zoomOutCamera(400.0f, 440.0f);
+        break;
+    }
+    case 1: {
+        grMadein* charge = static_cast<grMadein*>(getGround(14));
+        if (charge->isEndEntity()) {
+            charge->endEntity();
+            charge->setMotion(0);
+            m_laserSoundHandle = playSeBasic(static_cast<SndID>(unke50 == 2 ? 0x1C46 : 0x1C48), unkea4);
+            Vec3f rotation; rotation.m_x = 0.0f; rotation.m_y = 0.0f; rotation.m_z = 0.0f;
+            if (unke50 == 1) rotation.m_z = 180.0f;
+            else if (unke50 == 2) rotation.m_z = 90.0f;
+            grMadein* target = static_cast<grMadein*>(getGround(unke4c));
+            target->setRot(&rotation);
+            target->setPos(&posDialga);
+            target->startEntity();
+            eventLaser.setPhase(2);
+        }
+        break;
+    }
+    case 2: {
+        if (unke50 != 2) {
+            if (unke50 == 0) {
+                unkea4 += 0.1f;
+                if (unkea4 >= 1.0f) unkea4 = 1.0f;
+            } else {
+                unkea4 -= 0.1f;
+                if (unkea4 <= -1.0f) unkea4 = -1.0f;
+            }
+            setSePan(m_laserSoundHandle, unkea4);
+        }
+        grMadein* target = static_cast<grMadein*>(getGround(unke4c));
+        if (target->isEndEntity()) {
+            target->endEntity();
+            target->setMotion(1);
+            Vec3f rotation; rotation.m_x = 0.0f; rotation.m_y = 0.0f; rotation.m_z = 0.0f;
+            target->setRot(&rotation);
+            target->startEntity();
+            eventLaser.setPhase(3);
+        }
+        break;
+    }
+    case 3: {
+        grMadein* target = static_cast<grMadein*>(getGround(unke4c));
+        if (target->isFrameEndOffset(16.0f)) {
+            static_cast<grMadein*>(getGround(20))->endEntity();
+            static_cast<grMadein*>(getGround(21))->endEntity();
+            static_cast<grMadein*>(getGround(22))->endEntity();
+            if (unke4c == 11) {
+                static_cast<grMadein*>(getGround(23))->setPos(&posDialga);
+                static_cast<grMadein*>(getGround(23))->startEntity();
+            } else if (unke4c == 12) {
+                static_cast<grMadein*>(getGround(24))->setPos(&posDialga);
+                static_cast<grMadein*>(getGround(24))->startEntity();
+            } else if (unke4c == 13) {
+                Vec3f impact = posDialga;
+                impact.m_x = -200.0f;
+                static_cast<grMadein*>(getGround(25))->setPos(&impact);
+                static_cast<grMadein*>(getGround(26))->setPos(&impact);
+                Yakumono* yakumono = static_cast<grMadein*>(getGround(25))->getYakumono();
+                if (unke50 == 0) yakumono->setLr(-1.0f);
+                else if (unke50 == 1) yakumono->setLr(1.0f);
+                static_cast<grMadein*>(getGround(25))->startEntity();
+            }
+            eventLaser.setPhase(4);
+        }
+        break;
+    }
+    case 4: {
+        grMadein* target = static_cast<grMadein*>(getGround(unke4c));
+        if (target->isEndEntity()) {
+            target->endEntity();
+            zoomInCamera();
+            return true;
+        }
+        if (target->isFrameEndOffset(32.0f)) {
+            static_cast<grMadein*>(getGround(23))->endEntity();
+            static_cast<grMadein*>(getGround(24))->endEntity();
+            static_cast<grMadein*>(getGround(25))->endEntity();
+            static_cast<grMadein*>(getGround(28))->endEntity();
+            static_cast<grMadein*>(getGround(29))->endEntity();
+            static_cast<grMadein*>(getGround(30))->endEntity();
+            g_aiMgr->clearDangerZone(0);
+        }
+        break;
+    }
+    }
+    return false;
+}
+bool stTengan::eventDropStageUpdate() {
+    switch (eventDropStage.getPhase()) {
+        case 0: {
+            m_dropSoundHandle = playSeBasic(snd_se_stage_Tengan_06, 0.0f);
+            u32 sound = randi(2);
+            if (sound >= 1) {
+                sound = 1;
+            }
+            playSeBasic(static_cast<SndID>(snd_se_stage_Tengan_01 + sound), 0.0f);
+            eventDropStage.setPhase(1);
+            break;
+        }
+        case 1:
+            if (eventDropStage.isReadyEnd() == true) {
+                float choice = randf();
+                u32 floor;
+                if (choice < 1.0f / 3.0f) {
+                    floor = 0;
+                } else if (choice < 2.0f / 3.0f) {
+                    floor = 1;
+                } else {
+                    floor = 2;
+                }
+                // Do not drop an already broken floor or restart its rebuild event.
+                if (m_stateFloor[floor] != 1 && eventRebuildStage.start() == true) {
+                    m_stateFloor[floor] = 1;
+                    m_rebuildTimer = eventRebuildStage.m_framesLeft;
+                    if (floor == 1) {
+                        static_cast<grMadein*>(getGround(27))->startEntity();
+                        getGround(27)->setEnableCollisionStatus(true);
+                    }
+                    return true;
+                }
+            }
+            break;
+    }
+    return false;
+}
+
+
+// HYPOTHESIS: grounds 33-36 are the Sonic Wave visual elements; their exact
+// resource roles are not named by the native call sites.
 bool stTengan::eventRebuildStageUpdate() {
     float fVar1 = eventRebuildStage.m_framesLeft;
     m_rebuildTimer = fVar1;
@@ -743,7 +1072,83 @@ bool stTengan::eventRebuildStageUpdate() {
     }
     return 0;
 }
-
+bool stTengan::eventCameraRollUpdate(float deltaFrame) {
+    stTenganParams* params = static_cast<stTenganParams*>(m_stageData);
+    if (params == NULL) {
+        return true;
+    }
+    switch (eventCameraRoll.getPhase()) {
+        case 0: {
+            float random = randf();
+            float max = params->event_angle_rot_screen_max;
+            float min = params->event_angle_rot_screen_min;
+            float angle = (max - min) * random;
+            m_rollDegrees = 0.0f;
+            m_rollSpeed = 0.1f;
+            m_rollTargetDegrees = min + angle;
+            eventCameraRoll.setPhase(1);
+            if (randi(10) > 5) {
+                m_rollDirection = 1.0f;
+            } else {
+                m_rollDirection = -1.0f;
+            }
+            playSeBasic(snd_se_stage_Tengan_09, 0.0f);
+            break;
+        }
+        case 1: {
+            gfCameraManager* cameras = gfCameraManager::getManager();
+            if (cameras != NULL) {
+                m_rollSpeed *= 1.1f;
+                if (m_rollSpeed >= 8.0f) {
+                    m_rollSpeed = 8.0f;
+                }
+                m_rollDegrees += m_rollSpeed * deltaFrame;
+                if (m_rollDegrees >= m_rollTargetDegrees) {
+                    m_rollDegrees = m_rollTargetDegrees;
+                }
+                cameras->m_cameras[0].m_rot.m_z =
+                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
+                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
+                if (m_rollDegrees == m_rollTargetDegrees) {
+                    eventCameraRoll.setPhase(2);
+                    m_rollSpeed = 0.1f;
+                    Vec3f offset;
+                    offset.m_x = 0.0f;
+                    offset.m_y = 0.0f;
+                    offset.m_z = 0.0f;
+                    cmReqQuake(cmQuake::Amplitude_S, &offset);
+                    playSeBasic(snd_se_stage_Tengan_roll_finish, 0.0f);
+                }
+            }
+            break;
+        }
+        case 2:
+            cmRemoveQuake(1);
+            eventCameraRoll.setPhase(3);
+            break;
+        case 3: {
+            gfCameraManager* cameras = gfCameraManager::getManager();
+            if (cameras != NULL) {
+                m_rollSpeed *= 1.1f;
+                if (m_rollSpeed >= params->event_angle_rot_return) {
+                    m_rollSpeed = params->event_angle_rot_return;
+                }
+                m_rollDegrees -= m_rollSpeed * deltaFrame;
+                if (m_rollDegrees < 0.0f) {
+                    m_rollDegrees = 0.0f;
+                }
+                cameras->m_cameras[0].m_rot.m_z =
+                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
+                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
+                if (m_rollDegrees == 0.0f) {
+                    return true;
+                }
+            }
+            break;
+        }
+    }
+    return false;
+}
 bool stTengan::eventSlowUpdate(float deltaFrame) {
     switch (eventSlow.getPhase()) {
     case 0: {
@@ -823,7 +1228,6 @@ bool stTengan::eventSlowUpdate(float deltaFrame) {
     }
     return false;
 }
-
 bool stTengan::eventPokemonUpdate(float deltaFrame) {
     int groundIndex = 0;
     switch (m_substage) {
@@ -961,49 +1365,260 @@ bool stTengan::eventPokemonUpdate(float deltaFrame) {
     }
     return false;
 }
-
-bool stTengan::eventDropStageUpdate() {
-    switch (eventDropStage.getPhase()) {
-        case 0: {
-            m_dropSoundHandle = playSeBasic(snd_se_stage_Tengan_06, 0.0f);
-            u32 sound = randi(2);
-            if (sound >= 1) {
-                sound = 1;
+bool stTengan::eventUpDownReversUpdate(float deltaFrame) {
+    if (m_stageData == NULL) {
+        return true;
+    }
+    switch (eventUpDownReverse.getPhase()) {
+        case 0:
+            m_reverseTargetDegrees = 180.0f;
+            m_reverseDegrees = 0.0f;
+            m_reverseSpeed = 0.1f;
+            eventUpDownReverse.setPhase(1);
+            if (randi(10) > 5) {
+                m_reverseDirection = 1.0f;
+            } else {
+                m_reverseDirection = -1.0f;
             }
-            playSeBasic(static_cast<SndID>(snd_se_stage_Tengan_01 + sound), 0.0f);
-            eventDropStage.setPhase(1);
+            playSeBasic(snd_se_stage_Tengan_10, 0.0f);
+            break;
+        case 1: {
+            gfCameraManager* cameras = gfCameraManager::getManager();
+            if (cameras != NULL) {
+                m_reverseSpeed *= 1.1f;
+                if (m_reverseSpeed >= 8.0f) {
+                    m_reverseSpeed = 8.0f;
+                }
+                m_reverseDegrees += m_reverseSpeed * deltaFrame;
+                if (m_reverseDegrees >= m_reverseTargetDegrees) {
+                    m_reverseDegrees = m_reverseTargetDegrees;
+                }
+                cameras->m_cameras[0].m_rot.m_z =
+                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
+                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
+                if (m_reverseDegrees == m_reverseTargetDegrees) {
+                    eventUpDownReverse.setPhase(2);
+                    m_reverseSpeed = 0.1f;
+                    Vec3f offset;
+                    offset.m_x = 0.0f;
+                    offset.m_y = 0.0f;
+                    offset.m_z = 0.0f;
+                    cmReqQuake(cmQuake::Amplitude_S, &offset);
+                    playSeBasic(snd_se_stage_Tengan_roll_finish, 0.0f);
+                }
+            }
+            break;
+        }
+        case 2:
+            cmRemoveQuake(1);
+            eventUpDownReverse.setPhase(3);
+            break;
+        case 3:
+            if (eventUpDownReverse.isReadyEnd() == true) {
+                playSeBasic(snd_se_stage_Tengan_10, 0.0f);
+                eventUpDownReverse.setPhase(4);
+            }
+            break;
+        case 4: {
+            gfCameraManager* cameras = gfCameraManager::getManager();
+            if (cameras != NULL) {
+                m_reverseSpeed *= 1.1f;
+                if (m_reverseSpeed >= 8.0f) {
+                    m_reverseSpeed = 8.0f;
+                }
+                m_reverseDegrees -= m_reverseSpeed * deltaFrame;
+                if (m_reverseDegrees < 0.0f) {
+                    m_reverseDegrees = 0.0f;
+                }
+                cameras->m_cameras[0].m_rot.m_z =
+                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
+                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
+                if (m_reverseDegrees == 0.0f) {
+                    Vec3f offset;
+                    offset.m_x = 0.0f;
+                    offset.m_y = 0.0f;
+                    offset.m_z = 0.0f;
+                    cmReqQuake(cmQuake::Amplitude_S, &offset);
+                    eventUpDownReverse.setPhase(5);
+                    playSeBasic(snd_se_stage_Tengan_roll_finish, 0.0f);
+                }
+            }
+            break;
+        }
+        case 5:
+            cmRemoveQuake(1);
+            eventUpDownReverse.end();
+            return true;
+    }
+    return false;
+}
+bool stTengan::eventAuraUpdate() {
+    switch (eventAura.getPhase()) {
+        case 0:
+            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
+                static_cast<grMadein*>(getGround(3))->setMotion(5);
+                static_cast<grMadein*>(getGround(3))->startEntity();
+                eventAura.setPhase(1);
+                m_auraSoundHandle = -1;
+            }
+            break;
+        case 1:
+            if (m_auraSoundHandle == -1) {
+                if (getGround(3)->getMotionFrame(0) >= 48.0f) {
+                    m_auraSoundHandle = playSeBasic(snd_se_stage_Tengan_Aura_01, 0.0f);
+                }
+            }
+            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
+                g_ecMgr->setDrawPrio(1);
+                u32 effect = g_ecMgr->setEffect(ef_ptc_stg_tengan_aura);
+                g_ecMgr->setDrawPrio(-1);
+                g_ecMgr->setParent(effect, getGround(3)->m_sceneModels[0],
+                                   "StgTenganDialga_origin", false);
+                static_cast<grMadein*>(getGround(3))->setMotion(6);
+                static_cast<grMadein*>(getGround(3))->startEntityLoop(2);
+                static_cast<grMadein*>(getGround(26))->startEntity();
+                eventAura.setPhase(2);
+                playSeBasic(snd_se_stage_Tengan_Aura_02, 0.0f);
+            }
+            break;
+        case 2:
+            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
+                static_cast<grMadein*>(getGround(3))->setMotion(7);
+                static_cast<grMadein*>(getGround(3))->startEntity();
+                static_cast<grMadein*>(getGround(26))->endEntity();
+                eventAura.setPhase(3);
+            }
+            break;
+        case 3:
+            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
+                return true;
+            }
+            break;
+    }
+    return false;
+}
+bool stTengan::eventGravityHalfUpdate() {
+    switch (eventGravityHalf.getPhase()) {
+        case 0: {
+            eventGravityHalf.setPhase(1);
+            setGravityHalf();
+            Vec3f quakeOffset;
+            quakeOffset.m_x = 0.0f;
+            quakeOffset.m_y = 0.0f;
+            quakeOffset.m_z = 0.0f;
+            cmReqQuake(cmQuake::Amplitude_S, &quakeOffset);
+            playSeBasic(snd_se_stage_Tengan_gravity_01, 0.0f);
+            GXColor color = {255, 255, 255, 128};
+            g_efScreen->requestFlash(20.0f, 0, 128, 2, &color);
             break;
         }
         case 1:
-            if (eventDropStage.isReadyEnd() == true) {
-                float choice = randf();
-                u32 floor;
-                if (choice < 1.0f / 3.0f) {
-                    floor = 0;
-                } else if (choice < 2.0f / 3.0f) {
-                    floor = 1;
-                } else {
-                    floor = 2;
-                }
-                // Do not drop an already broken floor or restart its rebuild event.
-                if (m_stateFloor[floor] != 1 && eventRebuildStage.start() == true) {
-                    m_stateFloor[floor] = 1;
-                    m_rebuildTimer = eventRebuildStage.m_framesLeft;
-                    if (floor == 1) {
-                        static_cast<grMadein*>(getGround(27))->startEntity();
-                        getGround(27)->setEnableCollisionStatus(true);
+            if (eventGravityHalf.isReadyEnd() == true) {
+                GXColor color = {255, 255, 255, 128};
+                g_efScreen->requestFlash(20.0f, 0, 128, 2, &color);
+                cmRemoveQuake(1);
+                setGravityNormal();
+                eventGravityHalf.end();
+                playSeBasic(snd_se_stage_Tengan_gravity_02, 0.0f);
+            }
+            break;
+    }
+    // The handler ends its own event; the caller never receives completion.
+    return false;
+}
+bool stTengan::eventBoomerangUpdate() {
+    switch (eventBoomerang.getPhase()) {
+        case 0: {
+            u32 motion = randi(3);
+            if (motion >= 2) {
+                motion = 2;
+            }
+            m_boomerangMotion = motion;
+            static_cast<grMadein*>(getGround(31))->setMotion(m_boomerangMotion);
+            static_cast<grMadein*>(getGround(31))->startEntity();
+            zoomOutCamera(300.0f, 340.0f);
+            m_boomerangSoundHandle = playSeBasic(snd_se_stage_Tengan_cres_boomerang, 0.0f);
+            eventBoomerang.setPhase(1);
+            m_boomerangEffectHandle = g_ecMgr->setEffect(ef_ptc_stg_tengan_crecelia_boomeran);
+            g_ecMgr->setParent(m_boomerangEffectHandle, getGround(31)->m_sceneModels[0],
+                               "StgTenganBoomerang1", false);
+            break;
+        }
+        case 1:
+            // Motion zero finishes its sound earlier than the other two paths.
+            switch (m_boomerangMotion) {
+                case 0:
+                    if (getGround(31)->getMotionFrame(0) > 250.0f) {
+                        stopSeBasic(m_boomerangSoundHandle, 1.0f);
+                        m_boomerangSoundHandle = -1;
+                        eventBoomerang.setPhase(2);
                     }
-                    return true;
+                    break;
+                case 1:
+                case 2:
+                    if (getGround(31)->getMotionFrame(0) > 500.0f) {
+                        stopSeBasic(m_boomerangSoundHandle, 1.0f);
+                        m_boomerangSoundHandle = -1;
+                        eventBoomerang.setPhase(2);
+                    }
+                    break;
+            }
+            break;
+        case 2:
+            if (static_cast<grMadein*>(getGround(31))->isEndEntity()) {
+                static_cast<grMadein*>(getGround(31))->endEntity();
+                g_ecMgr->endEffect(m_boomerangEffectHandle);
+                eventBoomerang.end();
+                zoomInCamera();
+                if (m_boomerangSoundHandle != -1) {
+                    stopSeBasic(m_boomerangSoundHandle, 1.0f);
+                    m_boomerangSoundHandle = -1;
                 }
             }
             break;
     }
     return false;
 }
-
-
-// HYPOTHESIS: grounds 33-36 are the Sonic Wave visual elements; their exact
-// resource roles are not named by the native call sites.
+bool stTengan::eventRandomCallUpdate() {
+    switch (eventRandomCall.getPhase()) {
+        case 0:
+            if (static_cast<grMadein*>(getGround(19))->isEndEntity()) {
+                m_randomCallEffectHandle = g_ecMgr->setEffect(ef_ptc_stg_tengan_crecelia_kona);
+                static_cast<grMadein*>(getGround(19))->setMotion(5);
+                static_cast<grMadein*>(getGround(19))->startEntity();
+                static_cast<grMadein*>(getGround(32))->setMotion(0);
+                static_cast<grMadein*>(getGround(32))->startEntity();
+                static_cast<grMadein*>(getGround(1))->endEntity();
+                eventRandomCall.setPhase(eventRandomCall.getPhase() + 1);
+                playSeBasic(snd_se_stage_Tengan_cres_up, 0.0f);
+            }
+            break;
+        case 1:
+            if (static_cast<grMadein*>(getGround(32))->isEndEntity()) {
+                static_cast<grMadein*>(getGround(32))->setMotion(1);
+                static_cast<grMadein*>(getGround(32))->startEntity();
+                eventRandomCall.setPhase(eventRandomCall.getPhase() + 1);
+            }
+            break;
+        case 2:
+            if (static_cast<grMadein*>(getGround(32))->isEndEntity()) {
+                static_cast<grMadein*>(getGround(32))->setMotion(2);
+                static_cast<grMadein*>(getGround(32))->startEntity();
+                eventRandomCall.setPhase(eventRandomCall.getPhase() + 1);
+            }
+            break;
+        case 3:
+            if (static_cast<grMadein*>(getGround(32))->isEndEntity()) {
+                static_cast<grMadein*>(getGround(32))->endEntity();
+                static_cast<grMadein*>(getGround(1))->startEntity();
+                eventRandomCall.end();
+                g_ecMgr->endEffect(m_randomCallEffectHandle);
+                return true;
+            }
+            break;
+    }
+    return false;
+}
 bool stTengan::eventSonicWaveCallUpdate(float deltaFrame) {
     if (eventSonicWaveCall.getPhase() == 0) {
         unkeb8 = 0; unkeb9 = 0; unkeba = 0;
@@ -1020,9 +1635,9 @@ bool stTengan::eventSonicWaveCallUpdate(float deltaFrame) {
     if (cycle > 1.0f) { unked8 -= 60.0f; cycle -= 1.0f; }
     if (cycle < 0.0f) cycle = 0.0f;
     if (cycle > 1.0f) cycle = 1.0f;
-    s16 angle = static_cast<s16>(65535.0f * cycle);
-    float sinValue = nw4r::math::SinFIdx(static_cast<float>(angle) * (1.0f / 256.0f));
-    float cosValue = nw4r::math::CosFIdx(static_cast<float>(angle) * (1.0f / 256.0f));
+    u16 angle = static_cast<u16>(65535.0f * cycle);
+    float sinValue = nw4r::math::SinIdx(angle);
+    float cosValue = nw4r::math::CosFIdx(nw4r::math::U16ToF32(angle) * (1.0f / 256.0f));
     unkecc = 20.0f + 5.0f * sinValue;
     unked0 = 40.0f * cosValue;
     unked4 = 2.5f * cosValue;
@@ -1060,8 +1675,8 @@ bool stTengan::eventSonicWaveCallUpdate(float deltaFrame) {
     switch (unkeba) {
     case 0:
         if (unkeb9 >= 2) {
-            Vec3f scale; scale.m_x = 0.0f; scale.m_y = 0.0f; scale.m_z = 0.0f;
-            unked0 = -40.0f + (10.0f * randf()) * -78.0f;
+            Vec3f scale; scale.m_x = 1.5f; scale.m_y = 1.5f; scale.m_z = 1.5f;
+            unked0 = -40.0f + (10.0f * randf()) * 8.0f;
             static_cast<grMadein*>(getGround(34))->setScale(&scale); static_cast<grMadein*>(getGround(34))->setRot(&rotation);
             Vec3f position; position.m_x = unkebc; position.m_y = unkec0; position.m_z = unkec4;
             static_cast<grMadein*>(getGround(34))->setPos(&position);
@@ -1123,7 +1738,6 @@ bool stTengan::eventSonicWaveCallUpdate(float deltaFrame) {
     }
     return false;
 }
-
 void stTengan::setEventDialga(float deltaFrame) {
     stTenganParams* params = static_cast<stTenganParams*>(m_stageData);
     if (params == NULL) {
@@ -1235,7 +1849,6 @@ void stTengan::setEventDialga(float deltaFrame) {
         g_ecMgr->setParent(effect, getGround(3)->m_sceneModels[0], "StgTenganDialga_jaw", false);
     }
 }
-
 void stTengan::setEventValkia(float deltaFrame) {
     stTenganParams* params = static_cast<stTenganParams*>(m_stageData);
     if (params == NULL) {
@@ -1346,7 +1959,6 @@ void stTengan::setEventValkia(float deltaFrame) {
         g_ecMgr->setParent(effect, getGround(18)->m_sceneModels[0], "StgTenganPalkia_Jaw", false);
     }
 }
-
 void stTengan::setEventCrecelia() {
     stTenganParams* params = static_cast<stTenganParams*>(m_stageData);
     if (params == NULL) {
@@ -1397,493 +2009,6 @@ void stTengan::setEventCrecelia() {
         m_legendSoundDelayFrames = 100.0f;
     }
 }
-
-bool stTengan::eventUpDownReversUpdate(float deltaFrame) {
-    if (m_stageData == NULL) {
-        return true;
-    }
-    switch (eventUpDownReverse.getPhase()) {
-        case 0:
-            m_reverseTargetDegrees = 180.0f;
-            m_reverseDegrees = 0.0f;
-            m_reverseSpeed = 0.1f;
-            eventUpDownReverse.setPhase(1);
-            if (randi(10) > 5) {
-                m_reverseDirection = 1.0f;
-            } else {
-                m_reverseDirection = -1.0f;
-            }
-            playSeBasic(snd_se_stage_Tengan_10, 0.0f);
-            break;
-        case 1: {
-            gfCameraManager* cameras = gfCameraManager::getManager();
-            if (cameras != NULL) {
-                m_reverseSpeed *= 1.1f;
-                if (m_reverseSpeed >= 8.0f) {
-                    m_reverseSpeed = 8.0f;
-                }
-                m_reverseDegrees += m_reverseSpeed * deltaFrame;
-                if (m_reverseDegrees >= m_reverseTargetDegrees) {
-                    m_reverseDegrees = m_reverseTargetDegrees;
-                }
-                cameras->m_cameras[0].m_rot.m_z =
-                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
-                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
-                if (m_reverseDegrees == m_reverseTargetDegrees) {
-                    eventUpDownReverse.setPhase(2);
-                    m_reverseSpeed = 0.1f;
-                    Vec3f offset;
-                    offset.m_x = 0.0f;
-                    offset.m_y = 0.0f;
-                    offset.m_z = 0.0f;
-                    cmReqQuake(cmQuake::Amplitude_S, &offset);
-                    playSeBasic(snd_se_stage_Tengan_roll_finish, 0.0f);
-                }
-            }
-            break;
-        }
-        case 2:
-            cmRemoveQuake(1);
-            eventUpDownReverse.setPhase(3);
-            break;
-        case 3:
-            if (eventUpDownReverse.isReadyEnd() == true) {
-                playSeBasic(snd_se_stage_Tengan_10, 0.0f);
-                eventUpDownReverse.setPhase(4);
-            }
-            break;
-        case 4: {
-            gfCameraManager* cameras = gfCameraManager::getManager();
-            if (cameras != NULL) {
-                m_reverseSpeed *= 1.1f;
-                if (m_reverseSpeed >= 8.0f) {
-                    m_reverseSpeed = 8.0f;
-                }
-                m_reverseDegrees -= m_reverseSpeed * deltaFrame;
-                if (m_reverseDegrees < 0.0f) {
-                    m_reverseDegrees = 0.0f;
-                }
-                cameras->m_cameras[0].m_rot.m_z =
-                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
-                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
-                if (m_reverseDegrees == 0.0f) {
-                    Vec3f offset;
-                    offset.m_x = 0.0f;
-                    offset.m_y = 0.0f;
-                    offset.m_z = 0.0f;
-                    cmReqQuake(cmQuake::Amplitude_S, &offset);
-                    eventUpDownReverse.setPhase(5);
-                    playSeBasic(snd_se_stage_Tengan_roll_finish, 0.0f);
-                }
-            }
-            break;
-        }
-        case 5:
-            cmRemoveQuake(1);
-            eventUpDownReverse.end();
-            return true;
-    }
-    return false;
-}
-
-bool stTengan::eventCameraRollUpdate(float deltaFrame) {
-    stTenganParams* params = static_cast<stTenganParams*>(m_stageData);
-    if (params == NULL) {
-        return true;
-    }
-    switch (eventCameraRoll.getPhase()) {
-        case 0: {
-            float random = randf();
-            float max = params->event_angle_rot_screen_max;
-            float min = params->event_angle_rot_screen_min;
-            float angle = (max - min) * random;
-            m_rollDegrees = 0.0f;
-            m_rollSpeed = 0.1f;
-            m_rollTargetDegrees = min + angle;
-            eventCameraRoll.setPhase(1);
-            if (randi(10) > 5) {
-                m_rollDirection = 1.0f;
-            } else {
-                m_rollDirection = -1.0f;
-            }
-            playSeBasic(snd_se_stage_Tengan_09, 0.0f);
-            break;
-        }
-        case 1: {
-            gfCameraManager* cameras = gfCameraManager::getManager();
-            if (cameras != NULL) {
-                m_rollSpeed *= 1.1f;
-                if (m_rollSpeed >= 8.0f) {
-                    m_rollSpeed = 8.0f;
-                }
-                m_rollDegrees += m_rollSpeed * deltaFrame;
-                if (m_rollDegrees >= m_rollTargetDegrees) {
-                    m_rollDegrees = m_rollTargetDegrees;
-                }
-                cameras->m_cameras[0].m_rot.m_z =
-                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
-                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
-                if (m_rollDegrees == m_rollTargetDegrees) {
-                    eventCameraRoll.setPhase(2);
-                    m_rollSpeed = 0.1f;
-                    Vec3f offset;
-                    offset.m_x = 0.0f;
-                    offset.m_y = 0.0f;
-                    offset.m_z = 0.0f;
-                    cmReqQuake(cmQuake::Amplitude_S, &offset);
-                    playSeBasic(snd_se_stage_Tengan_roll_finish, 0.0f);
-                }
-            }
-            break;
-        }
-        case 2:
-            cmRemoveQuake(1);
-            eventCameraRoll.setPhase(3);
-            break;
-        case 3: {
-            gfCameraManager* cameras = gfCameraManager::getManager();
-            if (cameras != NULL) {
-                m_rollSpeed *= 1.1f;
-                if (m_rollSpeed >= params->event_angle_rot_return) {
-                    m_rollSpeed = params->event_angle_rot_return;
-                }
-                m_rollDegrees -= m_rollSpeed * deltaFrame;
-                if (m_rollDegrees < 0.0f) {
-                    m_rollDegrees = 0.0f;
-                }
-                cameras->m_cameras[0].m_rot.m_z =
-                    (m_rollDegrees * m_rollDirection + m_reverseDegrees * m_reverseDirection) * 0.017453292f;
-                cameras->m_cameras[0].unkFA.m_mask |= 0x40;
-                if (m_rollDegrees == 0.0f) {
-                    return true;
-                }
-            }
-            break;
-        }
-    }
-    return false;
-}
-
-bool stTengan::eventRandomCallUpdate() {
-    switch (eventRandomCall.getPhase()) {
-        case 0:
-            if (static_cast<grMadein*>(getGround(19))->isEndEntity()) {
-                m_randomCallEffectHandle = g_ecMgr->setEffect(ef_ptc_stg_tengan_crecelia_kona);
-                static_cast<grMadein*>(getGround(19))->setMotion(5);
-                static_cast<grMadein*>(getGround(19))->startEntity();
-                static_cast<grMadein*>(getGround(32))->setMotion(0);
-                static_cast<grMadein*>(getGround(32))->startEntity();
-                static_cast<grMadein*>(getGround(1))->endEntity();
-                eventRandomCall.setPhase(eventRandomCall.getPhase() + 1);
-                playSeBasic(snd_se_stage_Tengan_cres_up, 0.0f);
-            }
-            break;
-        case 1:
-            if (static_cast<grMadein*>(getGround(32))->isEndEntity()) {
-                static_cast<grMadein*>(getGround(32))->setMotion(1);
-                static_cast<grMadein*>(getGround(32))->startEntity();
-                eventRandomCall.setPhase(eventRandomCall.getPhase() + 1);
-            }
-            break;
-        case 2:
-            if (static_cast<grMadein*>(getGround(32))->isEndEntity()) {
-                static_cast<grMadein*>(getGround(32))->setMotion(2);
-                static_cast<grMadein*>(getGround(32))->startEntity();
-                eventRandomCall.setPhase(eventRandomCall.getPhase() + 1);
-            }
-            break;
-        case 3:
-            if (static_cast<grMadein*>(getGround(32))->isEndEntity()) {
-                static_cast<grMadein*>(getGround(32))->endEntity();
-                static_cast<grMadein*>(getGround(1))->startEntity();
-                eventRandomCall.end();
-                g_ecMgr->endEffect(m_randomCallEffectHandle);
-                return true;
-            }
-            break;
-    }
-    return false;
-}
-
-bool stTengan::eventAuraUpdate() {
-    switch (eventAura.getPhase()) {
-        case 0:
-            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
-                static_cast<grMadein*>(getGround(3))->setMotion(5);
-                static_cast<grMadein*>(getGround(3))->startEntity();
-                eventAura.setPhase(1);
-                m_auraSoundHandle = -1;
-            }
-            break;
-        case 1:
-            if (m_auraSoundHandle == -1) {
-                if (getGround(3)->getMotionFrame(0) >= 48.0f) {
-                    m_auraSoundHandle = playSeBasic(snd_se_stage_Tengan_Aura_01, 0.0f);
-                }
-            }
-            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
-                g_ecMgr->setDrawPrio(1);
-                u32 effect = g_ecMgr->setEffect(ef_ptc_stg_tengan_aura);
-                g_ecMgr->setDrawPrio(-1);
-                g_ecMgr->setParent(effect, getGround(3)->m_sceneModels[0],
-                                   "StgTenganDialga_origin", false);
-                static_cast<grMadein*>(getGround(3))->setMotion(6);
-                static_cast<grMadein*>(getGround(3))->startEntityLoop(2);
-                static_cast<grMadein*>(getGround(26))->startEntity();
-                eventAura.setPhase(2);
-                playSeBasic(snd_se_stage_Tengan_Aura_02, 0.0f);
-            }
-            break;
-        case 2:
-            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
-                static_cast<grMadein*>(getGround(3))->setMotion(7);
-                static_cast<grMadein*>(getGround(3))->startEntity();
-                static_cast<grMadein*>(getGround(26))->endEntity();
-                eventAura.setPhase(3);
-            }
-            break;
-        case 3:
-            if (static_cast<grMadein*>(getGround(3))->isEndEntity()) {
-                return true;
-            }
-            break;
-    }
-    return false;
-}
-
-bool stTengan::eventBoomerangUpdate() {
-    switch (eventBoomerang.getPhase()) {
-        case 0: {
-            u32 motion = randi(3);
-            if (motion >= 2) {
-                motion = 2;
-            }
-            m_boomerangMotion = motion;
-            static_cast<grMadein*>(getGround(31))->setMotion(m_boomerangMotion);
-            static_cast<grMadein*>(getGround(31))->startEntity();
-            zoomOutCamera(300.0f, 340.0f);
-            m_boomerangSoundHandle = playSeBasic(snd_se_stage_Tengan_cres_boomerang, 0.0f);
-            eventBoomerang.setPhase(1);
-            m_boomerangEffectHandle = g_ecMgr->setEffect(ef_ptc_stg_tengan_crecelia_boomeran);
-            g_ecMgr->setParent(m_boomerangEffectHandle, getGround(31)->m_sceneModels[0],
-                               "StgTenganBoomerang1", false);
-            break;
-        }
-        case 1:
-            // Motion zero finishes its sound earlier than the other two paths.
-            switch (m_boomerangMotion) {
-                case 0:
-                    if (getGround(31)->getMotionFrame(0) > 250.0f) {
-                        stopSeBasic(m_boomerangSoundHandle, 1.0f);
-                        m_boomerangSoundHandle = -1;
-                        eventBoomerang.setPhase(2);
-                    }
-                    break;
-                case 1:
-                case 2:
-                    if (getGround(31)->getMotionFrame(0) > 500.0f) {
-                        stopSeBasic(m_boomerangSoundHandle, 1.0f);
-                        m_boomerangSoundHandle = -1;
-                        eventBoomerang.setPhase(2);
-                    }
-                    break;
-            }
-            break;
-        case 2:
-            if (static_cast<grMadein*>(getGround(31))->isEndEntity()) {
-                static_cast<grMadein*>(getGround(31))->endEntity();
-                g_ecMgr->endEffect(m_boomerangEffectHandle);
-                eventBoomerang.end();
-                zoomInCamera();
-                if (m_boomerangSoundHandle != -1) {
-                    stopSeBasic(m_boomerangSoundHandle, 1.0f);
-                    m_boomerangSoundHandle = -1;
-                }
-            }
-            break;
-    }
-    return false;
-}
-
-bool stTengan::eventGravityHalfUpdate() {
-    switch (eventGravityHalf.getPhase()) {
-        case 0: {
-            eventGravityHalf.setPhase(1);
-            setGravityHalf();
-            Vec3f quakeOffset;
-            quakeOffset.m_x = 0.0f;
-            quakeOffset.m_y = 0.0f;
-            quakeOffset.m_z = 0.0f;
-            cmReqQuake(cmQuake::Amplitude_S, &quakeOffset);
-            playSeBasic(snd_se_stage_Tengan_gravity_01, 0.0f);
-            GXColor color = {255, 255, 255, 128};
-            g_efScreen->requestFlash(20.0f, 0, 128, 2, &color);
-            break;
-        }
-        case 1:
-            if (eventGravityHalf.isReadyEnd() == true) {
-                GXColor color = {255, 255, 255, 128};
-                g_efScreen->requestFlash(20.0f, 0, 128, 2, &color);
-                cmRemoveQuake(1);
-                setGravityNormal();
-                eventGravityHalf.end();
-                playSeBasic(snd_se_stage_Tengan_gravity_02, 0.0f);
-            }
-            break;
-    }
-    // The handler ends its own event; the caller never receives completion.
-    return false;
-}
-
-bool stTengan::eventLaserUpdate(float deltaFrame) {
-    stTenganParams* params = static_cast<stTenganParams*>(m_stageData);
-    if (params == NULL) return true;
-    switch (eventLaser.getPhase()) {
-    case 0: {
-        int retry = 0;
-        int choice;
-        do {
-            choice = randi(5);
-            if (static_cast<u32>(choice) != unkeb0) break;
-            ++retry;
-        } while (retry < 4);
-        unkeb0 = choice;
-        if (choice >= 5) choice = 4;
-
-        // HYPOTHESIS: the five node indices on ground 2 are laser origins.
-        getGround(2)->getNodePosition(&posDialga, 0, choice + 8);
-        grMadein* charge = static_cast<grMadein*>(getGround(14));
-        charge->setPos(&posDialga);
-        charge->setMotion(0);
-        s32 chargeFrames;
-        if (choice >= 3) {
-            unke4c = 13;
-            unke50 = choice - 3;
-            chargeFrames = static_cast<s32>(params->unk94 / 15.0f);
-        } else {
-            unke4c = 12;
-            unke50 = 2;
-            chargeFrames = static_cast<s32>(params->unk90 / 15.0f);
-        }
-        unkea4 = unke50 == 0 ? 1.0f : (unke50 == 1 ? 0.0f : -1.0f);
-        playSeBasic(static_cast<SndID>(unke50 == 2 ? 0x1C45 : 0x1C47), unkea4);
-        charge->startEntityLoop(chargeFrames);
-
-        if (choice < 3) {
-            grMadein* warning = static_cast<grMadein*>(getGround(29));
-            warning->setPos(&posDialga);
-            warning->startEntity();
-            Vec2f min, max;
-            min.m_x = posDialga.m_x - 30.0f;
-            min.m_y = posDialga.m_y;
-            max.m_x = posDialga.m_x + 30.0f;
-            max.m_y = posDialga.m_y - 180.0f;
-            g_aiMgr->setDangerZone(&min, &max, -1, false, false);
-        } else {
-            Vec3f rotation; rotation.m_x = 0.0f; rotation.m_y = 0.0f; rotation.m_z = 0.0f;
-            if (unke50 == 1) rotation.m_z = 180.0f;
-            else if (unke50 == 2) rotation.m_z = 90.0f;
-            grMadein* warning = static_cast<grMadein*>(getGround(30));
-            warning->setRot(&rotation);
-            warning->setPos(&posDialga);
-            warning->startEntity();
-            // HYPOTHESIS: these rectangle corners are the bounds passed to AI danger avoidance.
-            Vec2f min, max;
-            min.m_x = -300.0f;
-            min.m_y = posDialga.m_y - 25.0f;
-            max.m_x = 300.0f;
-            max.m_y = posDialga.m_y + 15.0f;
-            g_aiMgr->setDangerZone(&min, &max, -1, false, false);
-        }
-        eventLaser.setPhase(1);
-        zoomOutCamera(16.0f, 440.0f);
-        break;
-    }
-    case 1: {
-        grMadein* charge = static_cast<grMadein*>(getGround(14));
-        if (charge->isEndEntity()) {
-            charge->endEntity();
-            charge->setMotion(0);
-            m_laserSoundHandle = playSeBasic(static_cast<SndID>(unke50 == 2 ? 0x1C46 : 0x1C48), unkea4);
-            Vec3f rotation; rotation.m_x = 0.0f; rotation.m_y = 0.0f; rotation.m_z = 0.0f;
-            if (unke50 == 1) rotation.m_z = 180.0f;
-            else if (unke50 == 2) rotation.m_z = 90.0f;
-            grMadein* target = static_cast<grMadein*>(getGround(unke4c));
-            target->setRot(&rotation);
-            target->setPos(&posDialga);
-            target->startEntity();
-            eventLaser.setPhase(2);
-        }
-        break;
-    }
-    case 2: {
-        if (unke50 != 2) {
-            unkea4 += unke50 == 0 ? -0.1f : 0.1f;
-            if (unkea4 < -1.0f) unkea4 = -1.0f;
-            if (unkea4 > 1.0f) unkea4 = 1.0f;
-            setSePan(m_laserSoundHandle, unkea4);
-        }
-        grMadein* target = static_cast<grMadein*>(getGround(unke4c));
-        if (target->isEndEntity()) {
-            target->endEntity();
-            target->setMotion(1);
-            Vec3f rotation; rotation.m_x = 0.0f; rotation.m_y = 0.0f; rotation.m_z = 0.0f;
-            target->setRot(&rotation);
-            target->startEntity();
-            eventLaser.setPhase(3);
-        }
-        break;
-    }
-    case 3: {
-        grMadein* target = static_cast<grMadein*>(getGround(unke4c));
-        if (target->isFrameEndOffset(16.0f)) {
-            static_cast<grMadein*>(getGround(20))->endEntity();
-            static_cast<grMadein*>(getGround(21))->endEntity();
-            static_cast<grMadein*>(getGround(22))->endEntity();
-            if (unke4c == 11) {
-                static_cast<grMadein*>(getGround(23))->setPos(&posDialga);
-                static_cast<grMadein*>(getGround(23))->startEntity();
-            } else if (unke4c == 12) {
-                static_cast<grMadein*>(getGround(24))->setPos(&posDialga);
-                static_cast<grMadein*>(getGround(24))->startEntity();
-            } else if (unke4c == 13) {
-                Vec3f impact = posDialga;
-                impact.m_x = -200.0f;
-                static_cast<grMadein*>(getGround(25))->setPos(&impact);
-                static_cast<grMadein*>(getGround(26))->setPos(&impact);
-                // Native loads the Yakumono subobject from grMadein +0x14C.
-                Yakumono* yakumono = *reinterpret_cast<Yakumono**>(
-                    reinterpret_cast<u8*>(getGround(25)) + 0x14C);
-                if (unke50 == 0) yakumono->setLr(-1.0f);
-                else if (unke50 == 1) yakumono->setLr(1.0f);
-                static_cast<grMadein*>(getGround(25))->startEntity();
-            }
-            eventLaser.setPhase(4);
-        }
-        break;
-    }
-    case 4: {
-        grMadein* target = static_cast<grMadein*>(getGround(unke4c));
-        if (target->isEndEntity()) {
-            target->endEntity();
-            zoomInCamera();
-            return true;
-        }
-        if (target->isFrameEndOffset(32.0f)) {
-            static_cast<grMadein*>(getGround(23))->endEntity();
-            static_cast<grMadein*>(getGround(24))->endEntity();
-            static_cast<grMadein*>(getGround(25))->endEntity();
-            static_cast<grMadein*>(getGround(28))->endEntity();
-            static_cast<grMadein*>(getGround(29))->endEntity();
-            static_cast<grMadein*>(getGround(30))->endEntity();
-            g_aiMgr->clearDangerZone(0);
-        }
-        break;
-    }
-    }
-    return false;
-}
-
 void stTengan::updateEvent(float deltaFrame) {
     if (m_stageData == NULL) return;
     if (event1.isReadyEnd() && event2.isReadyEnd() && m_legendEventActive == 0) {
@@ -2019,9 +2144,13 @@ void stTengan::updateEvent(float deltaFrame) {
         case 2: {
             grMadein* moving = static_cast<grMadein*>(getGround(unk210));
             Vec3f position = moving->getPos();
-            position.m_x += unk214 == 0 ? -0.5f : 0.5f;
+            if (unk214 == 0) {
+                position.m_x -= 0.5f;
+            } else {
+                position.m_x += 0.5f;
+            }
             moving->setPos(&position);
-            if (position.m_x > 400.0f || position.m_x < -400.0f)
+            if (fabsf(position.m_x) > 400.0f)
                 event15.setPhase(event15.getPhase() + 1);
             break;
         }
@@ -2030,7 +2159,6 @@ void stTengan::updateEvent(float deltaFrame) {
         }
     }
 }
-
 u32 stTengan::getZoneLightSetIndex(Vec3f *position) {
     if (position == NULL) {
         return 20;

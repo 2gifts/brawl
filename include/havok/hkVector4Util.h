@@ -28,8 +28,14 @@ static inline void hkVector4Util_transformPoints(const hkTransform& t, const hkV
     hkVector4Util_copyTransform(unaliased, t);
     // TODO: clean up -- counted-down loop and named input pointer only for the image's loop shape.
     for (int i = 0; n > 0; n--, i++) {
+#ifdef HK_TRANSFORM_POINTS_OUTPUT_FIRST
+        // MATCH-ONLY: hkCapsuleTriangleAgent.o declares the output reference first (register order).
+        hkVector4& o = out[i];
+        const hkVector4& v = in[i];
+#else
         const hkVector4& v = in[i];
         hkVector4& o = out[i];
+#endif
         hkReal z = v.z;
         hkReal y = v.y;
         hkReal x = v.x;

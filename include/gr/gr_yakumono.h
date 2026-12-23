@@ -96,5 +96,6 @@ public:
     void setSleepHit(bool isSleep);
     void setSituationODD();
     void setYakumono(Yakumono* yakumono);
+    Yakumono* getYakumono() const { return m_yakumono; }
 };
 static_assert(sizeof(grYakumono) == 0x150, "Class is wrong size!");

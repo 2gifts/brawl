@@ -162,6 +162,10 @@ struct ftKirbyUnk10 {
 // still the REL's own (not yet reconstructed).
 class soStatusData;
 class soCollisionLog;
+// MATCH-ONLY: the copy ability module's own unit sees the full class instead of this view.
+#ifdef FT_KIRBY_FULL_COPY_ABILITY_MODULE
+#include <ft/kirby/ft_kirby_copy_ability_module.h>
+#else
 class ftKirbyCopyAbilityModule {
     u8 unk0[0xB64];
 public:
@@ -186,6 +190,7 @@ public:
     void prepareCopyAbility(int copyKind);
     void disposeCopyAbility(int copyKind);
 };
+#endif
 
 class ftKirby : public ftFighterBuilder<ftKirbyBuildConfig> {
     ftData* m_data;                                              // +0x1B678
@@ -200,6 +205,7 @@ class ftKirby : public ftFighterBuilder<ftKirbyBuildConfig> {
     u8 unk1B720[0xC];
     ftKirbyCopyAbilityModule m_copyAbility;                      // +0x1B72C
     Heaps::HeapType m_nwModelHeap;                               // +0x1C290
+    friend class ftKirbyCopyAbilityModule;
 public:
     // HYPOTHESIS: the article mediator hands article 11 (the copy ability article) to the copy ability module of the founder.
     ftKirbyCopyAbilityModule* getCopyAbility() { return &m_copyAbility; }

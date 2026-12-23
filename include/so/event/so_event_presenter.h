@@ -596,19 +596,7 @@ public:
     // original's standalone soAnimCmdInterpreter constructor (it_item.cpp, -O4) and the fighters' copies (-O2): exact.
     // MATCH-ONLY: the tag type selects this variant; the original has one constructor per presenter user.
     soEventPresenter(s16 manageId, s16 unitId, soEventPresenterLocalStoreTag) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {
-#if defined(FT_FIGHTER_FIELDS)
-        if (m_manageID > 0) {
-            if (m_manageID > -1 && checkManageId()) {
-                if (soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 0) {
-                    m_obsrvrList = nullptr;
-                } else {
-                    soInstanceManagerFullProperty<T*>* result = m_obsrvrList;
-                    getObserverListHelper2Local(result);
-                    m_obsrvrList = result;
-                }
-            }
-        }
-#elif defined(SO_PRESENTER_CTOR_CHECKED_LOOKUP)
+#if defined(SO_PRESENTER_CTOR_CHECKED_LOOKUP)
         // MATCH-ONLY (opt-in): the log event presenter's global (so_log_event_C5EB0) spells the lookup out with the
         // result local declared first and the manager fetched after the unit ID; checked against its static initializer.
         if (m_manageID > 0) {
@@ -657,7 +645,7 @@ public:
     void setManageId(s16 id) {
         if (m_manageID != id) {
             m_manageID = id;
-            if (id > -1)
+            if (m_manageID > -1)
                 m_obsrvrList = nullptr;
         }
     }

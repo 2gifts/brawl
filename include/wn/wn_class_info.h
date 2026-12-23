@@ -34,6 +34,14 @@ public:
     virtual void insert(soArticle* const& entry) = 0; // +0x30
 };
 
+// MATCH-ONLY: the copy ability module builds its article lists in a soArrayVector and passes it to createArray.
+#ifdef WN_CREATE_ARRAY_SO_ARRAY
+#include <so/so_array.h>
+typedef soArray<class soArticle*> wnCreateArrayList;
+#else
+typedef wnArticleList wnCreateArrayList;
+#endif
+
 class wnDisposalArticle {
 public:
     // HYPOTHESIS: the element interface the disposal loop drives; the destructor call and the two status
@@ -75,7 +83,7 @@ public:
 #endif
 
     virtual void createArray(s32 count, s32 heapType, s32 articleId, const wnArticleBuildInfo& info,
-                             wnArticleList* list) const = 0;
+                             wnCreateArrayList* list) const = 0;
 
     void setClassInfo(s32 kind, wnClassInfo* info);
     static wnClassInfo* getClassInfo(s32 kind);
@@ -90,7 +98,7 @@ public:
     ~wnClassInfoNull();
 
     virtual void createArray(s32 count, s32 heapType, s32 articleId, const wnArticleBuildInfo& info,
-                             wnArticleList* list) const;
+                             wnCreateArrayList* list) const;
 };
 static_assert(sizeof(wnClassInfoNull) == 0xC, "Class is the wrong size!");
 

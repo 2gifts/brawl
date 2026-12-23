@@ -779,7 +779,7 @@ struct IfCoinShooterLabelIter {
 void IfCoinShooter::update() {
     if (m_started) {
         if (g_gfApplication->m_pauseState) {
-            IfRewardListTask* task = m_rewardTask.get();
+            IfRewardListTask* const task = m_rewardTask.get();
             if (!task->unk100) {
                 if (!task->unk100_6) {
                     g_gfApplication->setPause(0, 0);
@@ -1007,7 +1007,10 @@ void IfCoinShooter::showFigureCore() {
     nw4r::g3d::ResFile figureRes = m_figEntry.m_entry->m_resFile;
     m_figureView.m_model.reset(MuObject::create(&figureRes, m_objPriority + 1, NULL, 0, Heaps::MenuInstance));
     m_figureView.m_modelScaler.reset(new (Heaps::MenuInstance) utility::DepthScaler(*m_figureView.m_model.get(), 0.5f, 0.5f));
-    m_figureView.m_expand.reset(createExpand(m_figureView.m_model.get(), 1));
+    MuObject* figureModel = m_figureView.m_model.get();
+    nw4r::g3d::ScnMdl* figureSceneModel = figureModel->m_sceneModel;
+    MEMAllocator* figureAllocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+    m_figureView.m_expand.reset(nw4r::g3d::ScnMdlExpand::Construct(figureAllocator, NULL, 1, figureSceneModel));
     m_rootExpand->PushBack(m_figureView.m_expand.get(), "pos02");
     m_figureView.m_stand->m_sceneModel->DetachFromParent();
     m_figureView.m_expand->PushBack(m_figureView.m_stand->m_sceneModel, "pos00");

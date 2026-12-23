@@ -133,7 +133,7 @@ public:
     void setCharPicInter(bool inter);
     int getNumCharColor(int charKind) __attribute__((never_inline));
     void rumbleController();
-    void addObj(int obj);
+    void addObj(int obj) __attribute__((never_inline)); // MATCH-ONLY: the area calls it out of line, MWCC would inline it
     void removeObj(int obj) __attribute__((never_inline));
     gfPadType::PadType getControllerKind();
     void removeFromBaseMdl(int obj);
@@ -184,7 +184,7 @@ public:
     bool getWifiFriendProfileNameVisible() __attribute__((never_inline));
     void colorChangePointed(int pointed);
     void initCharKind(MuSelchkind charKind);
-    void dispWifiFriendName(const wchar_t* name, bool isTeamBattle, int teamColor);
+    void dispWifiFriendName(const wchar_t* name, bool isTeamBattle, int teamColor) __attribute__((never_inline)); // MATCH-ONLY: the area calls it out of line, MWCC would inline it
     void bindCalcWorldFlag();
     void getDefName(char* name);
     void nameEntryButtonPointed(int pointed);
@@ -216,6 +216,7 @@ public:
     void setWifiFriendProfileNameVisible(bool visible) __attribute__((never_inline));
     void createWifiModel(nw4r::g3d::ResFile* resFile, int priority);
     int getWifiStateByWifiCond();
+    void wifiExitPlayer();
     void wifiExitCpuPlayer();
     void dispWifiMenuSeq(int seq, u8 aid, int noSound);
     void setTeamColor(int color, int teamSet);

@@ -1209,6 +1209,41 @@ bool ftManager::isExistLoseFighterResult(int, int kind) const {
     return false;
 }
 
+// The fighter nearest to pos among the entries that can be seen (and are not on the given team); radius -1 is unlimited.
+Fighter* ftManager::searchNearFighter(Vec3f* pos, float lr, float radius, int team, bool unk4) {
+    ftEntry* entry;
+    Fighter* result = NULL;
+    float minDistSq = 3.4028235e38f;
+    int count = getEntries(this).size();
+    int i;
+    for (i = 0; i < count; i++) {
+        entry = getEntries(this).at(i);
+        bool useSub = unk4;
+        // MATCH-ONLY: the local for the first test gives the original register allocation.
+        int entryId = entry->m_entryId;
+        if (isFighterPositionAccessable(entryId, -1) == true) {
+            if (unk4 == true) {
+                if (isSubFighterPositionAccessable(entry->m_entryId) == false) {
+                    useSub = false;
+                }
+            }
+            if (team == -1 || team != getTeam(entry->m_entryId, true, true)) {
+                float distSq;
+                Fighter* fighter = entry->fn_27_115E3C(pos, useSub, &distSq, lr);
+                if (fighter != NULL) {
+                    if (radius == -1.0f || !(distSq > radius * radius)) {
+                        if (distSq < minDistSq) {
+                            minDistSq = distSq;
+                            result = fighter;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
+
 // Horizontal offset of a fighter from the camera target.
 float ftManager::getFighterScreenX(int entryId, int instanceIndex) const {
     Fighter* fighter = getFighter(entryId, instanceIndex);
@@ -1304,7 +1339,9 @@ void ftManager::processUpdate() {
                     buttons1b = controller->getButtons1();
                     owner = entry->m_owner;
                     owner->setController(controller->getControllerKind(), &buttons1b, &buttons0b);
-                    ftOutsideEventPresenter presenter(m_eventManageModule.getManageId(), entry->m_entryId);
+                    // MATCH-ONLY: the manage id is fetched before the entry id is read.
+                    s16 manageId = m_eventManageModule.getManageId();
+                    ftOutsideEventPresenter presenter(manageId, entry->m_entryId);
                     presenter.notifyOutsideEventOnInput();
                 }
             }
@@ -1347,7 +1384,8 @@ public:
 void ftManager::startSubFighter(int entryId, float lr, Vec3f* pos) {
     ftEntry* entry = m_entryManager->getEntity(entryId);
     ftOwner* owner = entry->m_owner;
-    owner->setStartPos(pos);
+    // MATCH-ONLY: the original reads the owner from the entry again for this call.
+    entry->m_owner->setStartPos(pos);
     owner->setStartLr(lr);
     reinterpret_cast<ftOwnerUnknownModule*>(reinterpret_cast<u8*>(owner) + 0xD54)->unk_v2(0, 0.0f);
     entry->startSubFighter();
@@ -1365,23 +1403,35 @@ struct ftParamCameraRange {
 
 // Camera focus point and rectangle for a fighter of the given character kind standing at pos facing lr.
 void ftManager::getCameraRange(int characterKind, float lr, float scale, Vec3f* pos, float* range, Vec3f* outPos) {
-    ftKind kind;
-    ftKindConversion::convertKind(static_cast<gmCharacterKind>(characterKind), &kind);
-    ftParamCameraRange* param = reinterpret_cast<ftParamCameraRange*>(g_ftCommonDataAccesser.getParam(kind));
+    // HYPOTHESIS: convertKind writes up to four kinds (the Pokemon Trainer); the stack size shows the array.
+    ftKind kind[4];
+    ftKindConversion::convertKind(static_cast<gmCharacterKind>(characterKind), kind);
+    ftParamCameraRange* param = (ftParamCameraRange*)g_ftCommonDataAccesser.getParam(kind[0]);
     float offsetY = param->unk1F8 * scale;
+    // MATCH-ONLY: these locals and the ones below keep the original load order.
+    float y = pos->m_y;
+    float z = pos->m_z;
     outPos->m_x = pos->m_x;
-    outPos->m_y = pos->m_y + offsetY;
-    outPos->m_z = pos->m_z;
+    outPos->m_y = y + offsetY;
+    outPos->m_z = z;
     if (lr == 1.0f) {
-        range[0] = param->cameraBack;
-        range[1] = param->cameraFront;
-        range[2] = param->cameraTop;
-        range[3] = param->cameraBottom;
+        float bottom = param->cameraBottom;
+        float top = param->cameraTop;
+        float front = param->cameraFront;
+        float back = param->cameraBack;
+        range[0] = back;
+        range[1] = front;
+        range[2] = top;
+        range[3] = bottom;
     } else {
-        range[1] = -param->cameraBack;
-        range[0] = -param->cameraFront;
-        range[2] = param->cameraTop;
-        range[3] = param->cameraBottom;
+        float back = -param->cameraBack;
+        float front = -param->cameraFront;
+        float bottom = param->cameraBottom;
+        float top = param->cameraTop;
+        range[1] = back;
+        range[0] = front;
+        range[2] = top;
+        range[3] = bottom;
     }
     range[0] *= scale;
     range[1] *= scale;

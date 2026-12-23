@@ -2,6 +2,7 @@
 #define WN_EVENT_UNIT_DTOR_INLINE
 #include <ft/ft_entry.h>
 #include <ft/ft_entry_manager.h>
+#include <ft/ft_external_value_accesser.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
 #include <ft/ft_slot.h>
@@ -145,6 +146,33 @@ void ftEntry::exitFinal(int unk) {
     }
 }
 
+bool ftEntry::addDragoon(u32 variation, bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        ftEntry* entry = getEntry(m_heartSwapEntryId);
+        entry->m_owner->addDragoon(variation);
+        ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+            .notifyOutsideEventAddDragoonParts(variation);
+        if ((u8)entry->m_owner->getDragoonCount() > 2) {
+            ftOutsideEventPresenter(entry->m_entryId, g_ftManager->m_eventManageModule.getManageId())
+                .notifyOutsideEventCompDragoonParts();
+            return true;
+        }
+        return false;
+    } else {
+        m_owner->addDragoon(variation);
+        s16 manageId = g_ftManager->m_eventManageModule.getManageId();
+        ftOutsideEventPresenter presenter(manageId, m_entryId);
+        presenter.notifyOutsideEventAddDragoonParts(variation);
+        if ((u8)m_owner->getDragoonCount() > 2) {
+            s16 compManageId = g_ftManager->m_eventManageModule.getManageId();
+            ftOutsideEventPresenter compPresenter(compManageId, m_entryId);
+            compPresenter.notifyOutsideEventCompDragoonParts();
+            return true;
+        }
+    }
+    return false;
+}
+
 void ftEntry::removeDragoon(int index, bool partner) {
     if (partner == true && m_heartSwapEntryId != -1) {
         ftEntry* entry = getEntry(m_heartSwapEntryId);
@@ -187,6 +215,14 @@ int ftEntry::getDragoonVariation(int index, bool partner) {
     return m_owner->getDragoonVariation(index);
 }
 
+void ftEntry::leaveBattle(bool partner) {
+    if (partner == true && m_heartSwapEntryId != -1) {
+        g_ftEntryManager->endSwap(false);
+    }
+    removeDragoonAll(true);
+    unk11_02 = true;
+}
+
 void ftEntry::toKnockOut(soDamageAttackerInfo* attackerInfo) {
     if (unkF == 6) {
         getActiveFighter(this)->toKnockOut(attackerInfo);
@@ -221,7 +257,32 @@ void ftEntry::setWarp(Vec3f* pos, float lr, u32 flags) {
     }
 }
 
-// HYPOTHESIS: the pending scaling request (kind at +0x20, -1 when none; type at +0x24), applied outside the passes 2..5.
+// MATCH-ONLY: the request is read through references, so it is reloaded for every call.
+static inline void startEntryScaling(Fighter* fighter, const int& kind, const int& type) {
+    fighter->startScaling((Fighter::ScalingKind)kind, (Fighter::ScalingType)type);
+}
+
+// HYPOTHESIS: the pending scaling request (kind at +0x20, -1 when none; type at +0x24).
+static inline void applyEntryScaling(ftEntry* entry, int* request) {
+    if (request[0] != -1) {
+        if (request[0] == 0) {
+            if (entry->_0xe & 2) {
+                entry->m_instances[0].m_fighter->restoreScaling();
+                entry->m_instances[1].m_fighter->restoreScaling();
+            } else {
+                getActiveFighter(entry)->restoreScaling();
+            }
+        } else if (entry->_0xe & 2) {
+            startEntryScaling(entry->m_instances[0].m_fighter, request[0], request[1]);
+            startEntryScaling(entry->m_instances[1].m_fighter, request[0], request[1]);
+        } else {
+            startEntryScaling(getActiveFighter(entry), request[0], request[1]);
+        }
+        request[0] = -1;
+    }
+}
+
+// Applied outside the passes 2..5.
 void ftEntry::setScaling(int kind, int type) {
     if (unkF == 6) {
         int* request = reinterpret_cast<int*>(reinterpret_cast<u8*>(this) + 0x20);
@@ -230,21 +291,8 @@ void ftEntry::setScaling(int kind, int type) {
         gfTaskScheduler* scheduler = gfTaskScheduler::getInstance();
         if (scheduler != NULL) {
             int processType = reinterpret_cast<ftEntrySchedulerView*>(scheduler)->m_processType;
-            if ((processType <= 1 || processType >= 6) && request[0] != -1) {
-                if (request[0] == 0) {
-                    if (_0xe & 2) {
-                        m_instances[0].m_fighter->restoreScaling();
-                        m_instances[1].m_fighter->restoreScaling();
-                    } else {
-                        getActiveFighter(this)->restoreScaling();
-                    }
-                } else if (_0xe & 2) {
-                    m_instances[0].m_fighter->startScaling((Fighter::Scaling::Kind)request[0], (Fighter::Scaling::Type)request[1]);
-                    m_instances[1].m_fighter->startScaling((Fighter::Scaling::Kind)request[0], (Fighter::Scaling::Type)request[1]);
-                } else {
-                    getActiveFighter(this)->startScaling((Fighter::Scaling::Kind)request[0], (Fighter::Scaling::Type)request[1]);
-                }
-                request[0] = -1;
+            if (processType <= 1 || processType >= 6) {
+                applyEntryScaling(this, request);
             }
         }
     }
@@ -760,22 +808,15 @@ namespace jj_115964 {
 extern "C" void disappear__7FighterFb(void) {}
 }
 
-// TODO: clean up, give variables real names
-namespace jj_115E3C {
-
-
-extern "C" {
-void getHipPos__23ftExternalValueAccesserFP7Fighter(void*, void*);
 extern const float lbl_27_rodata_FB8[4];
 
-void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) {
+Fighter* ftEntry::fn_27_115E3C(Vec3f* target, int idx, float* out_min, float f) {
     const float* constants = lbl_27_rodata_FB8;
-    Vec3f hip;
     float high;
     float base;
     float min;
-    void* ent;
-    void* result = 0;
+    Fighter* ent;
+    Fighter* result = 0;
     unsigned char count;
 
     min = constants[2];
@@ -783,7 +824,7 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
     if (idx == 0)
         count = 1;
     else
-        count = *(unsigned char*)((char*)self + 8);
+        count = m_entryCount;
 
     high = constants[3];
     int counter = 0;
@@ -791,18 +832,18 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
 
     for (; counter < (int)count; counter++) {
         if (counter == 0)
-            ent = *(void**)((char*)self + *(unsigned char*)((char*)self + 0xa) * 8 + 0x34);
+            ent = m_instances[(u8)m_activeInstanceIndex].m_fighter;
         else
-            ent = *(void**)((char*)self + 0x3c);
+            ent = m_instances[1].m_fighter;
 
-        getHipPos__23ftExternalValueAccesserFP7Fighter(&hip, ent);
+        Vec3f hip = ftExternalValueAccesser::getHipPos(ent);
 
         if (base != f) {
             if (high == f) {
-                if (hip.m_x > target[0])
+                if (hip.m_x > target->m_x)
                     break;
             } else {
-                if (hip.m_x < target[0])
+                if (hip.m_x < target->m_x)
                     break;
             }
         }
@@ -812,8 +853,8 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
         Vec2f delta;
         current.m_x = hip.m_x;
         current.m_y = hip.m_y;
-        goal.m_x = target[0];
-        goal.m_y = target[1];
+        goal.m_x = target->m_x;
+        goal.m_y = target->m_y;
         delta.m_x = goal.m_x - current.m_x;
         delta.m_y = goal.m_y - current.m_y;
         float dist2 = delta.m_x * delta.m_x + delta.m_y * delta.m_y;
@@ -826,8 +867,6 @@ void* fn_27_115E3C(void* self, float* target, int idx, float* out_min, float f) 
 
     *out_min = min;
     return result;
-}
-}
 }
 
 // TODO: clean up, give variables real names

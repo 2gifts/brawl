@@ -131,6 +131,8 @@ public:
     }
     virtual void* getVirtualNodeMatrixPool() { return &m_virtualNodeMtxPool; }
     virtual void* getStatusGimmickUniqProcessPool() { return &m_gimmickProcPool; }
+    // Writes `count` commands into a disguise list of the animation command builder, from `offset`.
+    void setAnimCmdDataDisguise(s32 unit, s32 list, const acAnimCmdConv* const* commands, s32 count, s32 offset);
 };
 
 

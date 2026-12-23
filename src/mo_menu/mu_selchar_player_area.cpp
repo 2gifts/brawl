@@ -24,16 +24,23 @@ extern "C" void startRumbleController__6muMenuFiii(int controller, int strength,
 // HYPOTHESIS: these leading bytes belong to functions that are still missing. They keep the form
 // tables at the original offsets from the start of the pool.
 #pragma force_active on
-extern const u8 sFormPoolHead[0x18] = {
+extern const u8 sFormPoolHead[0x10] = {
     0x00, 0x00, 0x00, 0x00, 0x3D, 0x80, 0x00, 0x00, 0x41, 0xE0, 0x00, 0x00, 0x01, 0x02, 0x05, 0x06,
-    0x3F, 0x80, 0x00, 0x00, 0x01, 0x02, 0x05, 0x06,
 };
+// MATCH-ONLY: the scale of a hand with a coin, read from the pool at the offset the original has.
+static const float sHeldScale[] = { 1.0f };
+extern const u8 sFormPoolTail[0x4] = { 0x01, 0x02, 0x05, 0x06 };
 #pragma force_active reset
 
 // The two forms of Zelda and of Samus, and the Pokemon Trainer with his three Pokemon.
 static const u8 sZeldaKinds[] = { 0x0E, 0x0F };
 static const u8 sSamusKinds[] = { 0x03, 0x04 };
 static const u8 sPokeKinds[] = { 0x1B, 0x1C, 0x1D, 0x1E };
+
+// MATCH-ONLY: the scale of a hand without a coin and the dispWifiDispState state for each state of the wifi
+// conditions. Arrays, so that they are read from the pool at the offsets the original has.
+static const float sLooseScale[] = { 0.75f };
+static const int sWifiDispStates[] = { 0, 0, 2, 3, 4, 5, 6, 7 };
 
 // The animation of the colors of each team color.
 static const u8 sTeamColorAnim[] = { 0, 1, 3 };
@@ -182,6 +189,29 @@ void muSelCharPlayerArea::closeNameList() {
     m_chrList.close();
 }
 
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the floats below are read from one
+// table at the offsets the original's pool has. The leading bytes are the common-model table.
+struct PicPool {
+    u8 head[0xE8];
+    float zero;
+    u8 gap[0xC];
+    float one;
+    u8 gap2[0x78];
+    float fifteen;
+    u8 gap3[0x8];
+    float twenty;
+};
+static const PicPool sPicPool = {
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x00 },
+    0.0f,
+    {},
+    1.0f,
+    {},
+    15.0f,
+    {},
+    20.0f,
+};
+
 // The number of the player on the base of the area: none, the number of the area or the mark of the computer.
 void muSelCharPlayerArea::dispPlayerNum(int playerKind) {
     float frame;
@@ -231,6 +261,52 @@ void muSelCharPlayerArea::dispNameEntryButtonVisible(int playerKind, int unk) {
         addToBaseMdl(Obj_TagBtn);
     } else {
         removeFromBaseMdl(Obj_TagBtn);
+    }
+}
+
+// MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the objects of the stars are read
+// from the original's data label.
+extern const int lbl_10_rodata_6EC[3];
+
+// The number of stars of the player on the base: the digits of the number, or up to five stars.
+// HYPOTHESIS: what the number counts and the parameter names.
+void muSelCharPlayerArea::dispNumStar(int num, int playerKind) {
+    for (int i = 0; i < 3; i++) {
+        // MATCH-ONLY: adding to zero keeps the load of the object ahead of the load of the group.
+        int obj = 0;
+        obj = obj + lbl_10_rodata_6EC[i];
+        m_scnGroup->Remove(m_objs[obj]->m_sceneModel);
+    }
+    int digit;
+    int stars;
+    int count;
+    if (playerKind == 1) {
+        stars = 999;
+        int low = num > 0 ? num : 0;
+        if (low < stars) stars = low;
+        if (stars > 0) {
+            float frame;
+            if (stars <= 5) {
+                count = 1;
+                frame = stars;
+            } else {
+                frame = 6.0f;
+                int rest = stars;
+                for (count = 0; count < 3 && rest > 0; count++) {
+                    rest /= 10;
+                }
+                for (digit = count - 1; digit >= 0 && stars > 0; digit--) {
+                    m_objs[lbl_10_rodata_6EC[digit]]->setFrameTex(stars % 10);
+                    stars /= 10;
+                }
+            }
+            m_objs[11]->setFrameVisible(frame);
+        } else {
+            count = 0;
+        }
+        for (int i = 0; i < count; i++) {
+            m_scnGroup->Insert(m_scnGroup->sceneItemsCount, m_objs[lbl_10_rodata_6EC[i]]->m_sceneModel);
+        }
     }
 }
 
@@ -442,20 +518,21 @@ void muSelCharPlayerArea::dispBaseMdlColor(int playerKind, bool isTeamBattle, in
 
 // The animation of the base of the area for the kind of its player.
 void muSelCharPlayerArea::dispBaseMdlAnim(int playerKind) {
+    const PicPool* pool = &sPicPool;
     float frame;
     float rate;
     switch (playerKind) {
     case 0:
-        frame = 0.0f;
-        rate = 0.0f;
+        frame = pool->zero;
+        rate = pool->zero;
         break;
     case 1:
-        frame = 0.0f;
-        rate = 1.0f;
+        frame = pool->zero;
+        rate = pool->one;
         break;
     case 2:
-        frame = 15.0f;
-        rate = 0.0f;
+        frame = pool->fifteen;
+        rate = pool->zero;
         break;
     }
     MuObject* base = m_objs[Obj_Backplate];
@@ -1185,24 +1262,6 @@ void muSelCharPlayerArea::forceCloseList() {
     }
 }
 
-// The picture flash reads 0, 1 and 20 from one pool. The leading bytes are the common-model table.
-struct PicPool {
-    u8 head[0xE8];
-    float zero;
-    u8 gap[0xC];
-    float one;
-    u8 gap2[0x84];
-    float twenty;
-};
-static const PicPool sPicPool = {
-    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x00 },
-    0.0f,
-    {},
-    1.0f,
-    {},
-    20.0f,
-};
-
 // Finishes the flash of the character picture once its color animation has played out.
 void muSelCharPlayerArea::charPicEffectMain() {
     const PicPool* pool = &sPicPool;
@@ -1233,6 +1292,7 @@ struct SelCharMatchingHyp {
     int m_friendCount;
 };
 extern SelCharMatchingHyp* lbl_805A0434;
+extern const int lbl_10_rodata_590[12];
 extern "C" int fn_800C9F14(muWifiInterfaceTask* self, int index);
 
 // The state that the wifi conditions give to the area (0 when the select screen is not the wifi one).
@@ -1278,6 +1338,137 @@ int muSelCharPlayerArea::getWifiStateByWifiCond() {
         return 6;
     }
     return 3;
+}
+
+extern "C" void fn_10_11F04(void* self);
+
+// A player leaves the area over wifi: the hand takes the coin back and the area closes. In a friend battle the
+// panel then shows the friend again.
+void muSelCharPlayerArea::wifiExitPlayer() {
+    int state;
+    g_muWifiInterfaceTask->exitNodePlayer(m_areaIdx);
+    muSelCharHand* hand = m_selCharCoin->m_hand;
+    if (hand) {
+        int areaIdx = m_areaIdx;
+        int playerNo = hand->getPlayerNo();
+        if (playerNo != areaIdx) {
+            hand->m_selCharCoin = nullptr;
+            hand->m_scale = sLooseScale[0];
+            hand->updateMtx();
+            muSelCharHand* ownHand = m_selCharHand;
+            muSelCharCoin* coin = m_selCharCoin;
+            ownHand->m_selCharCoin = coin;
+            if (!coin) {
+                ownHand->m_scale = sLooseScale[0];
+                ownHand->updateMtx();
+            } else {
+                ownHand->m_scale = sHeldScale[0];
+                ownHand->updateMtx();
+            }
+            m_selCharCoin->setHand(m_selCharHand);
+        }
+    }
+    fn_10_11F04(this);
+    m_controllerNo = -1;
+    m_selCharHand->updateControllerNo();
+    m_selCharCoin->getCursorObj()->m_sceneModel->DetachFromParent();
+    unk420Value = fn_800C9F14(g_muWifiInterfaceTask, m_areaIdx);
+    unk434 = getWifiAID(&unk435);
+    dispWifiMenuSeq(unk420Value, unk434, 1);
+    {
+        int seq;
+        muWifiInterfaceTask* wifi;
+        int type;
+        seq = unk420Value;
+        wifi = g_muWifiInterfaceTask;
+        type = g_GameGlobal->m_selCharData->m_selCharType;
+        if (muSelCharTask::getSelCharTypeGroup(type) == 2 && !m_selCharTask->unk640 && seq) {
+            wchar_t name[10];
+            wifi->getGlobalPlayersOnamae(m_areaIdx, name, 0);
+            dispWifiFriendName(name, isTeamBattle(), m_teamColor);
+        }
+    }
+    unk424 = false;
+    int type = g_GameGlobal->m_selCharData->m_selCharType;
+    if (muSelCharTask::getSelCharTypeGroup(type) == 2 && !m_selCharTask->unk640) {
+        addObj(0x25);
+        addObj(0x26);
+        m_objs[0x26]->changeAnimN(1, 0x10, true, false);
+        state = sWifiDispStates[getWifiStateByWifiCond()];
+        if (state == 0) {
+            int selType = g_GameGlobal->m_selCharData->m_selCharType;
+            if (static_cast<u32>(selType - 13) > 2 && m_selCharTask->isWifiGameMaster()) {
+                state = 1;
+            }
+        }
+        dispWifiDispState(state);
+    }
+    setPlayerKind(0);
+    _0 = 1;
+}
+
+// The computer of the area leaves over wifi, the same way as a player.
+void muSelCharPlayerArea::wifiExitCpuPlayer() {
+    int state;
+    g_muWifiInterfaceTask->setCpuPlayerArea(m_areaIdx, 0);
+    muSelCharHand* hand = m_selCharCoin->m_hand;
+    if (hand) {
+        int areaIdx = m_areaIdx;
+        int playerNo = hand->getPlayerNo();
+        if (playerNo != areaIdx) {
+            hand->m_selCharCoin = nullptr;
+            hand->m_scale = sLooseScale[0];
+            hand->updateMtx();
+            muSelCharHand* ownHand = m_selCharHand;
+            muSelCharCoin* coin = m_selCharCoin;
+            ownHand->m_selCharCoin = coin;
+            if (!coin) {
+                ownHand->m_scale = sLooseScale[0];
+                ownHand->updateMtx();
+            } else {
+                ownHand->m_scale = sHeldScale[0];
+                ownHand->updateMtx();
+            }
+            m_selCharCoin->setHand(m_selCharHand);
+        }
+    }
+    fn_10_11F04(this);
+    m_controllerNo = -1;
+    m_selCharHand->updateControllerNo();
+    m_selCharCoin->getCursorObj()->m_sceneModel->DetachFromParent();
+    unk420Value = fn_800C9F14(g_muWifiInterfaceTask, m_areaIdx);
+    unk434 = getWifiAID(&unk435);
+    dispWifiMenuSeq(unk420Value, unk434, 1);
+    {
+        int seq;
+        muWifiInterfaceTask* wifi;
+        int type;
+        seq = unk420Value;
+        wifi = g_muWifiInterfaceTask;
+        type = g_GameGlobal->m_selCharData->m_selCharType;
+        if (muSelCharTask::getSelCharTypeGroup(type) == 2 && !m_selCharTask->unk640 && seq) {
+            wchar_t name[10];
+            wifi->getGlobalPlayersOnamae(m_areaIdx, name, 0);
+            dispWifiFriendName(name, isTeamBattle(), m_teamColor);
+        }
+    }
+    unk424 = false;
+    int type = g_GameGlobal->m_selCharData->m_selCharType;
+    if (muSelCharTask::getSelCharTypeGroup(type) == 2 && !m_selCharTask->unk640) {
+        addObj(0x25);
+        addObj(0x26);
+        m_objs[0x26]->changeAnimN(1, 0x10, true, false);
+        state = sWifiDispStates[getWifiStateByWifiCond()];
+        if (state == 0) {
+            int selType = g_GameGlobal->m_selCharData->m_selCharType;
+            if (static_cast<u32>(selType - 13) > 2 && m_selCharTask->isWifiGameMaster()) {
+                state = 1;
+            }
+        }
+        dispWifiDispState(state);
+    }
+    setPlayerKind(0);
+    _0 = 1;
 }
 
 #include <gf/gf_pad_status.h>

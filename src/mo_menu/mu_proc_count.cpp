@@ -234,6 +234,9 @@ void muProcCount::exit() {
 // Moves the cursor up or down a row, or scrolls the page at its ends; the arrow that was used flashes and the
 // explanation follows the cursor.
 int muProcCount::moveCursor(u32 pad) {
+    // MATCH-ONLY: mention the later flash thresholds first so the literal pool is 5, 10, 6.
+    (void)5.0f;
+    (void)10.0f;
     int moved = 0;
     bool up = false;
     if (pad & Pad_Up) {

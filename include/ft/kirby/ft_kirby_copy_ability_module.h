@@ -75,9 +75,10 @@ public:
 private:
     u8 m_storage[0x18];
 public:
+    void entryRange(s32 groupId, s32 unitId, soArray<soArticle*>* articles);
     void disposeGroup(int groupId);
     wnArticleList* getArticleArray(int groupId, int articleId);
-    bool hasGroup(int groupId);
+    bool hasGroup(s32 groupId);
     void setActivateTransactor(soArticleActivateTransactor& transactor);
     void setOperateTransactor(soArticleOperateTransactor& transactor);
     int getArrayNum();
@@ -121,6 +122,15 @@ struct ftKirbyCopyAbilityInfo {
     const ftKirbyCopyAbilityWeaponInfo& getWeaponInfo(int index) const __attribute__((never_inline));
 };
 
+// HYPOTHESIS: the record getKirbyBinData returns: the two disguise command lists of a copied ability.
+class acAnimCmdConv;
+struct ftKirbyBinData {
+    const acAnimCmdConv* const* commands0;
+    s32 count0;
+    const acAnimCmdConv* const* commands1;
+    s32 count1;
+};
+
 class ftKirbyCopyAbilityModule : public soArticleActivateTransactor, public soArticleOperateTransactor {
     soModuleAccesser* m_moduleAccesser;                  // +0x08
     soArticleDynamicMediator m_mediator;                 // +0x0C
@@ -136,6 +146,7 @@ public:
     ~ftKirbyCopyAbilityModule();
     // HYPOTHESIS: the mediator sits in the module accesser of the owner (the module accesser reaches it through the article module).
     static const ftKirbyCopyAbilityInfo* getCopyAbilityInfo(int copyKind);
+    void prepareCopyAbility(int copyKind);
     static int getCopyTopStatusKind(int copyKind);
     ftTransactor* getCopyAbilityProcess();
     void disposeCopyAbilityAll();

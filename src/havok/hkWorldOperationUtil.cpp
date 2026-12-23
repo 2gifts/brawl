@@ -211,7 +211,7 @@ void hkWorldOperationUtil::markIslandActive(hkWorld* world, hkSimulationIsland* 
 // Removes an island from one of the world's island arrays by moving the last entry into its slot.
 // The island's index (u16 at 0x20, not recovered in hkSimulationIsland.h) is kept up to date.
 static void removeIslandFromArray(hkArray<hkSimulationIsland*>& islands, hkSimulationIsland* island) {
-    islands[*(u16*)((u8*)island + 0x20)] = islands[islands.m_size - 1];
+    islands[*(u16*)((u8*)island + 0x20)] = islands[islands.getSize() - 1];
     hkSimulationIsland* moved = islands[*(u16*)((u8*)island + 0x20)];
     *(u16*)((u8*)moved + 0x20) = *(u16*)((u8*)island + 0x20);
     islands.m_size--;
@@ -354,7 +354,7 @@ void hkWorldOperationUtil::removeAttachedAgentsConnectingTheEntityAndAFixedPartn
     hkAgentNnTrack& trackToScan, hkEntity* entity, hkAgentNnTrack& agentsRemoved, hkMotion::MotionType newMotionType) {
     for (int i = 0; i < entity->m_collidable.m_collisionEntries.getSize(); i++) {
         hkLinkedCollidable::CollisionEntry& entry = entity->m_collidable.m_collisionEntries[i];
-        hkEntity* otherBody = (hkEntity*)((char*)entry.m_partner + entry.m_partner->m_ownerOffset);
+        hkEntity* otherBody = (hkEntity*)entry.m_partner->getOwner();
         if (otherBody->isFixed()) {
             hkAgentNnEntry* oldAgentEntry = entry.m_agentEntry;
             fn_802FF684(agentsRemoved, oldAgentEntry);
@@ -423,8 +423,7 @@ void hkWorldOperationUtil::cleanupDirtyIslands(hkWorld* world) {
 void hkWorldOperationUtil::internalActivateIsland(hkWorld* world, hkSimulationIsland* island) {
     {
         hkArray<hkSimulationIsland*>& inactive = *(hkArray<hkSimulationIsland*>*)&world->m_unk34;
-        hkSimulationIsland** data = inactive.begin();
-        data[island->m_storageIndex] = data[inactive.m_size - 1];
+        inactive[island->m_storageIndex] = inactive[inactive.getSize() - 1];
         inactive[island->m_storageIndex]->m_storageIndex = island->m_storageIndex;
         inactive.m_size--;
     }
@@ -443,15 +442,16 @@ void hkWorldOperationUtil::internalActivateIsland(hkWorld* world, hkSimulationIs
                                *world->m_collisionInput);
 
     // sort the big island to the front
-    if (island->m_storageIndex != 0) {
+    hkSimulationIsland* first;
+    int oldIndex = island->m_storageIndex;
+    if (oldIndex != 0) {
         hkArray<hkSimulationIsland*>& activeIslands = *(hkArray<hkSimulationIsland*>*)&world->m_unk28;
-        hkSimulationIsland* first = activeIslands[0];
+        first = activeIslands[0];
         if (island->m_entities.getSize() > first->m_entities.getSize()) {
-            int index = island->m_storageIndex;
             island->m_storageIndex = 0;
-            first->m_storageIndex = index;
+            first->m_storageIndex = oldIndex;
             activeIslands[0] = island;
-            activeIslands[index] = first;
+            activeIslands[oldIndex] = first;
         }
     }
 
@@ -663,10 +663,12 @@ void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, u8 newMotio
             hkArray<hkLinkedCollidable::CollisionEntry>& entries = body->m_collidable.m_collisionEntries;
             for (int i = 0; i < entries.getSize(); i++) {
                 hkLinkedCollidable* partnerCollidable = entries[i].m_partner;
-                hkEntity* partner = (hkEntity*)((char*)partnerCollidable + partnerCollidable->m_ownerOffset);
-                if (!(bool)body->isFixed() && !(bool)partner->isFixed() &&
-                    body->m_simulationIsland != partner->m_simulationIsland) {
-                    mergeIslands(body->m_world, body, partner);
+                hkEntity* partner = (hkEntity*)partnerCollidable->getOwner();
+                // MATCH-ONLY: the body is read once per entry (its address is taken below, so it lives on the stack).
+                hkRigidBody* entity = body;
+                if (!(bool)entity->isFixed() && !(bool)partner->isFixed() &&
+                    entity->m_simulationIsland != partner->m_simulationIsland) {
+                    mergeIslands(entity->m_world, entity, partner);
                 }
             }
         }
@@ -862,10 +864,17 @@ hkSimulationIsland* hkWorldOperationUtil::internalMergeTwoIslands(hkWorld* world
 
     // take islandB out of its list
     {
-        u16 index = islandB->m_storageIndex;
-        hkArray<hkSimulationIsland*>& islands = islandB->m_flags.m_stateD
-                                                    ? *(hkArray<hkSimulationIsland*>*)&world->m_unk28
-                                                    : *(hkArray<hkSimulationIsland*>*)&world->m_unk34;
+        // MATCH-ONLY: the index is read in each branch (the target loads it in both arms).
+        hkArray<hkSimulationIsland*>* list;
+        u16 index;
+        if (islandB->m_flags.m_stateD) {
+            index = islandB->m_storageIndex;
+            list = (hkArray<hkSimulationIsland*>*)&world->m_unk28;
+        } else {
+            list = (hkArray<hkSimulationIsland*>*)&world->m_unk34;
+            index = islandB->m_storageIndex;
+        }
+        hkArray<hkSimulationIsland*>& islands = *list;
         if (index < islands.getSize() - 1) {
             islands[index] = islands[islands.getSize() - 1];
             islands[index]->m_storageIndex = index;

@@ -46,9 +46,8 @@ void ftWarioCommon::onActivate(soModuleAccesser* acc, soAnimObj* animObj, int re
     work.setInt(0, Work_Int_WaftCharge);
     work.setInt(0, Work_Int_WaftLevel);
 
-    soResourceModule& resourceModule = acc->getResourceModule();
-    u32 mdlResId = resourceModule.getResourceIdAccesser()->getMdlResId();
-    nw4r::g3d::ResFile resource(resourceModule.getFile(mdlResId, (ARCNodeType)4, 0));
+    nw4r::g3d::ResFile resource(acc->getResourceModule().getFile(
+        acc->getResourceModule().getResourceIdAccesser()->getMdlResId(), (ARCNodeType)4, 0));
     soHeapModule& heapModule = acc->getHeapModule();
     nw4r::g3d::ResMdl model = acc->getModelModule().getScnMdl()->m_resMdl;
     animObj->create(nw4r::g3d::ResFile(resource), nw4r::g3d::ResMdl(model), heapModule.getNWMotionInstanceHeap(), 0);

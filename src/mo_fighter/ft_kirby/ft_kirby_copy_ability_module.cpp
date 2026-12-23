@@ -4,8 +4,12 @@
 #define FT_KIRBY_COPY_ABILITY_MODULE_RESOURCE_ACCESSER
 #define FT_EVENT_UNIT_INSTANCE_ASSIGN
 #define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
+#define WN_CREATE_ARRAY_SO_ARRAY
+#define FT_KIRBY_FULL_COPY_ABILITY_MODULE
 #include <ft/builder/ft_builder_animcmd.h>
 #include <ft/kirby/ft_kirby_copy_ability_module.h>
+#include <ft/kirby/ft_kirby.h>
+#include <wn/wn_article_build_info.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/ft_resource_id_accesser_impl.h>
 #include <so/so_heap_module.h>
@@ -49,6 +53,21 @@
 #include <ft/sonic/ft_sonic_transactor.h>
 #include <types.h>
 
+
+// The kind record of the owner and the heap the articles are built from (as in ft_kirby.cpp).
+// HYPOTHESIS: the descriptor keeps the address of its by-value kind argument.
+struct ftKirbyArticleKind : wnArticleKindInfo {
+    ftKirbyArticleKind(s32 kindArg, s32 subKindArg) {
+        kind = kindArg;
+        subKind = subKindArg;
+    }
+};
+struct ftKirbyArticleBuildInfo : wnArticleBuildInfo {
+    ftKirbyArticleBuildInfo(const wnArticleKindInfo& kindArg, soHeapModule* heap) {
+        kindInfo = &kindArg;
+        heapModule = heap;
+    }
+};
 
 namespace {
 // The process of every copy ability, indexed by copy kind (a null entry has none).
@@ -191,6 +210,64 @@ int ftKirbyCopyAbilityModule::getCopyTopStatusKind(int copyKind) {
         return -1;
     }
     return lbl_96_rodata_440[copyKind];
+}
+
+void ftKirbyCopyAbilityModule::prepareCopyAbility(int copyKind) {
+    if (m_mediator.hasGroup(copyKind) != true) {
+        OSReport("prepareCopyAbility %d \n", copyKind);
+        s32 num;
+        s32 weaponKind;
+        s32 articleId;
+        const ftKirbyCopyAbilityInfo* info = getCopyAbilityInfo(copyKind);
+        for (s32 i = 0; i < info->count; i++) {
+            num = info->getWeaponInfo(i).unk4;
+            weaponKind = info->getWeaponInfo(i).unk0;
+            articleId = info->getWeaponInfo(i).articleId;
+            soArrayVector<soArticle*, 24> articles;
+            HeapType instanceHeap = m_moduleAccesser->getHeapModule().getInstanceHeap();
+            HeapType nwModelHeap = dynamic_cast<ftKirby&>(*m_moduleAccesser->m_stageObject).m_nwModelHeap;
+            m_moduleAccesser->getHeapModule().setInstanceHeap(nwModelHeap);
+            wnClassInfo::getClassInfo(weaponKind)->createArray(num, nwModelHeap, articleId,
+                ftKirbyArticleBuildInfo(ftKirbyArticleKind(m_moduleAccesser->m_stageObject->soGetKind(),
+                                                           m_moduleAccesser->m_stageObject->soGetSubKind()),
+                                        &m_moduleAccesser->getHeapModule()),
+                &articles);
+            m_moduleAccesser->getHeapModule().setInstanceHeap(instanceHeap);
+            m_mediator.entryRange(copyKind, articleId, &articles);
+        }
+        if (getCopyTopStatusKind(copyKind) > -1) {
+            ftKirby* kirby = dynamic_cast<ftKirby*>(m_moduleAccesser->m_stageObject);
+            if (kirby != NULL) {
+                const ftKirbyBinData* data = static_cast<const ftKirbyBinData*>(g_ftCommonDataAccesser.getKirbyBinData(static_cast<ftKind>(copyKind)));
+                if (data != NULL) {
+                    kirby->setAnimCmdDataDisguise(0, 0, data->commands0, data->count0, getCopyTopStatusKind(copyKind));
+                    kirby->setAnimCmdDataDisguise(0, 1, data->commands1, data->count1, getCopyTopStatusKind(copyKind));
+                }
+            }
+        }
+    }
+}
+
+template <>
+void ftFighterBuilder<ftKirbyBuildConfig>::setAnimCmdDataDisguise(s32 unit, s32 list, const acAnimCmdConv* const* commands, s32 count, s32 offset) {
+    if (commands != NULL && count > 0) {
+        soArrayContractible<const acAnimCmdConv*>* entries;
+        switch (unit) {
+        case 0:
+            entries = m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit0.getEntryList(list);
+            break;
+        default:
+            entries = soAnimCmdNullArrayHolder::getInstance();
+            break;
+        }
+        soArray<const acAnimCmdConv*>* array = dynamic_cast<soArray<const acAnimCmdConv*>*>(entries);
+        if (array != NULL) {
+            for (s32 i = 0; i < count; i++) {
+                const acAnimCmdConv*& element = array->at(i + offset);
+                element = commands[i];
+            }
+        }
+    }
 }
 
 ftTransactor* ftKirbyCopyAbilityModule::getCopyAbilityProcess() {

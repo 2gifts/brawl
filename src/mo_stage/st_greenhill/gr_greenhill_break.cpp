@@ -16,9 +16,14 @@
 #include <types.h>
 #include <yk/yk_normal.h>
 
-// MATCH-ONLY: passing the offset by value reproduces the original's temporary copies.
-static inline void assignVec2f(Vec2f& dst, Vec2f src) {
-    dst = src;
+// MATCH-ONLY: one inline that fills the slot and takes the offset by value reproduces the original's temporary copies and
+// store order.
+static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId, Vec2f offset) {
+    gimmick->m_soundEffects[index].m_id = soundId;
+    gimmick->m_soundEffects[index].m_repeatFrame = 0;
+    gimmick->m_soundEffects[index].m_nodeIndex = 0;
+    gimmick->m_soundEffects[index].m_endFrame = 0;
+    gimmick->m_soundEffects[index].m_offsetPos = offset;
 }
 
 grGreenhillBreak* grGreenhillBreak::create(int mdlIndex, const char* nodeName, const char* taskName) {
@@ -51,11 +56,7 @@ grGreenhillBreak::grGreenhillBreak(const char* taskName) : grGreenhill(taskName)
     unk190[3] = NULL;
     unk190[4] = NULL;
     createSoundWork(1, 1);
-    m_soundEffects[0].m_id = 0x1d19;
-    m_soundEffects[0].m_repeatFrame = 0;
-    m_soundEffects[0].m_nodeIndex = 0;
-    m_soundEffects[0].m_endFrame = 0;
-    assignVec2f(m_soundEffects[0].m_offsetPos, Vec2f(0.0f, 0.0f));
+    setSoundEffectSlot(this, 0, 0x1d19, Vec2f(0.0f, 0.0f));
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
     if (callback == NULL) {
         return;
@@ -339,7 +340,6 @@ void grGreenhillBreak::setHit() {
     unk190[3] = new (Heaps::StageInstance) ykDataGroup;
     unk190[4] = new (Heaps::StageInstance) ykData;
 
-    {
     Vec3f nodePos;
     getNodePosition(&nodePos, 0, unk184);
     BREAK_HIT[0].m_startOffsetPos.m_x = -10.0f;
@@ -395,7 +395,6 @@ void grGreenhillBreak::setHit() {
     BREAK_COPY(0)
     BREAK_COPY(1)
     BREAK_COPY(2)
-    }
 
     BREAK_HIT_SET->m_elements = BREAK_HIT_SIMPLE;
     BREAK_HIT_SET->m_size = 3;
@@ -407,14 +406,14 @@ void grGreenhillBreak::setHit() {
     ykInitInfo info = { 0, 0, 0x10, 0, 0 };
     info.m_ground = this;
     info.m_node = ykDynamicCastScnMdl(m_sceneModels[0]);
-    Vec3f pos = getPos();
-    info.m_pos = &pos;
+    info.m_pos = &nodePos;
     info.m_work = BREAK_DATA;
     typedef ykNormal<soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 3, 0, soCollisionAttackModuleImpl, 1, false, true>,
                      soCollisionHitModuleBuildConfig<soCollision::Category_Wall, 3, 1, soCollisionHitModuleImpl, 0x3FF, true> >
         Config;
     Config* yakumono = new (Heaps::StageInstance) Config(&info);
     setYakumono(yakumono);
+    yakumono->setReactionFrame(0);
 }
 
 // Arms the three hit pieces once.
@@ -482,8 +481,7 @@ void grGreenhillBreak::setAttack(int index) {
         break;
     }
 
-    float zero = 1.0f;
-    setAttackGimmickDetails(&attack, 10.0f, zero, zero, zero,
+    setAttackGimmickDetails(&attack, 10.0f, 1.0f, 1.0f, 1.0f,
         0, &offset, 90, 50, 100, 80, unk184,
         0x3FF, 7, false, 15,
         soCollisionAttackData::Attribute_Normal, soCollisionAttackData::Sound_Level_Medium,

@@ -1,3 +1,10 @@
+#include <nw4r/g3d/g3d_rescommon.h>
+
+namespace nw4r { namespace g3d { struct ResFileData; } }
+// MATCH-ONLY: the result task's ResFile members are not cleared by their default constructor in the original.
+template <>
+inline nw4r::g3d::ResCommon<nw4r::g3d::ResFileData>::ResCommon() { }
+
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_pad_status.h>
@@ -32,8 +39,6 @@ extern "C" bool fn_8000D10C(gfSceneRoot* root, int layer, void* scnMdl);
 // nw4r::g3d::ResFile::GetResAnmScn(index) and ResAnmScn::Bind(animation)
 extern "C" u32 GetResAnmScn__Q34nw4r3g3d7ResFileCFi(const nw4r::g3d::ResFile* resFile, int index);
 extern "C" void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(u32* self, u32* anm);
-// sndSystem::stopSE(handle, fade frames)
-extern "C" void fn_80075F1C(sndSystem* system, s32 handle, int fade);
 // The random numbers of main.dol: a float from 0 to 1 and an integer from 0 up to the argument
 float randf();
 long randi(long max);
@@ -113,7 +118,7 @@ muAdvResultTask::muAdvResultTask() : gfTask("muAdvResult", Category_Menu, 0xF, 8
     m_sealMng = NULL;
     m_unk120 = 0;
     m_unk128 = 0;
-    m_resFileMenu = nw4r::g3d::ResFile(static_cast<void*>(NULL));
+    m_resFileCoin = nw4r::g3d::ResFile(static_cast<void*>(NULL));
     m_msg = NULL;
     m_step = Step_Load;
     m_stepPrev = Step_Count;
@@ -123,7 +128,7 @@ muAdvResultTask::muAdvResultTask() : gfTask("muAdvResult", Category_Menu, 0xF, 8
     m_archive = NULL;
     m_loader = NULL;
     m_isSecond = false;
-    m_resFileCoin = nw4r::g3d::ResFile(static_cast<void*>(NULL));
+    m_resFileMenu = nw4r::g3d::ResFile(static_cast<void*>(NULL));
     m_resFileCamera = nw4r::g3d::ResFile(static_cast<void*>(NULL));
     for (int i = 0; i < ObjNum; i++) {
         m_objects[i] = NULL;
@@ -137,7 +142,7 @@ muAdvResultTask::muAdvResultTask() : gfTask("muAdvResult", Category_Menu, 0xF, 8
 
 muAdvResultTask::~muAdvResultTask() {
     if (m_seHandle != static_cast<u32>(-1)) {
-        fn_80075F1C(g_sndSystem, static_cast<s32>(m_seHandle), 0);
+        g_sndSystem->stopSE(static_cast<s32>(m_seHandle), 0);
         m_seHandle = static_cast<u32>(-1);
     }
     fn_800AD87C(m_sealMng, 1);
@@ -200,14 +205,21 @@ void muAdvResultTask::initMsg() {
 }
 
 // Puts the three lists (stickers, trophies and music) into the list of names.
-// TODO(match): the original reloads its base register (lis) in each of the three branches, ours shares one for the three labels
-// (the strings sit behind separate symbols in the original); the code is otherwise the same.
+// MATCH-ONLY: the three category names (Shift-JIS and "BGM") sit behind separate data symbols after the vtable in the
+// original; they are read from the original's labels.
+extern const char lbl_34_data_110[];
+extern const char lbl_34_data_11C[];
+extern const char lbl_34_data_124[];
+
 void muAdvResultTask::listDisp() {
+    // MATCH-ONLY: the unit's float pool holds 0.0f and 1.0f before the constants of controllProc.
+    (void)0.0f;
+    (void)1.0f;
     if (m_lists[0] != NULL) {
         m_lists[0]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[0]->getCount()); i++) {
             u32 id = m_lists[0]->getId();
-            m_listDisp->add(id, 1, m_listDisp->unk3A4, 0x400, &m_listDisp->unk13A4, "\x83\x74\x83\x42");
+            m_listDisp->add(id, 1, m_listDisp->unk3A4, 0x400, &m_listDisp->unk13A4, lbl_34_data_110);
             m_lists[0]->next();
         }
     }
@@ -215,7 +227,7 @@ void muAdvResultTask::listDisp() {
         m_lists[1]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[1]->getCount()); i++) {
             u32 id = m_lists[1]->getId();
-            m_listDisp->add(id, 1, m_listDisp->unk13A6, 0x400, &m_listDisp->unk23A6, "\x83\x56\x81\x5B");
+            m_listDisp->add(id, 1, m_listDisp->unk13A6, 0x400, &m_listDisp->unk23A6, lbl_34_data_11C);
             m_lists[1]->next();
         }
     }
@@ -223,7 +235,7 @@ void muAdvResultTask::listDisp() {
         m_lists[2]->rewind();
         for (u32 i = 0; i < static_cast<u32>(m_lists[2]->getCount()); i++) {
             u32 id = m_lists[2]->getId();
-            m_listDisp->add(id, 1, m_listDisp->unk23A8, 0x100, &m_listDisp->unk27A8, "BGM");
+            m_listDisp->add(id, 1, m_listDisp->unk23A8, 0x100, &m_listDisp->unk27A8, lbl_34_data_124);
             m_lists[2]->next();
         }
     }
@@ -270,7 +282,7 @@ void muAdvResultTask::controllProc() {
                 m_frame = 0x78;
             } else {
                 if (m_seHandle != static_cast<u32>(-1)) {
-                    fn_80075F1C(g_sndSystem, static_cast<s32>(m_seHandle), 0);
+                    g_sndSystem->stopSE(static_cast<s32>(m_seHandle), 0);
                     m_seHandle = static_cast<u32>(-1);
                 }
                 m_result = 1;
@@ -493,8 +505,6 @@ void muAdvResultTask::dropCoinStartOne(muAdvResultCoin* coin) {
 
 // Lets a coin fall one frame; it returns whether the coin is still on the screen. The sound of the coins stops when the
 // last one is below the screen.
-// TODO(match): the constants of the unit are in a different order from the original (0.0f and 1.0f come before 120.0f and 160.0f
-// there), so every load of this function differs by 4 bytes in the constant offset.
 bool muAdvResultTask::dropCoinMainOne(muAdvResultCoin* coin) {
     MuObject* object = m_objects[coin->m_objectNo];
     coin->m_speedY -= 0.1f;
@@ -535,7 +545,7 @@ bool muAdvResultTask::dropCoinMainOne(muAdvResultCoin* coin) {
     }
     object->setObjRotate(&newRotation);
     if (m_coinsLeft <= 0 && newPosition.m_y < -13.0f && m_seHandle != static_cast<u32>(-1)) {
-        fn_80075F1C(g_sndSystem, static_cast<s32>(m_seHandle), 0);
+        g_sndSystem->stopSE(static_cast<s32>(m_seHandle), 0);
         m_seHandle = static_cast<u32>(-1);
     }
     return !(newPosition.m_y < -33.0f);

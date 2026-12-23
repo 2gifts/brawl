@@ -16,6 +16,9 @@ struct hkTriangleShape : hkConvexShape {
     virtual ~hkTriangleShape();
     HK_DECLARE_REF_ALLOCATOR(0x25)
 
+    // HYPOTHESIS: the name (Havok SDK); the three vertices as an array.
+    const hkVector4* getVertices() const { return &m_vertexA; }
+
     static void finishLoadedObjecthkTriangleShape(void* p);
     static void cleanupLoadedObjecthkTriangleShape(void* p);
     static const void* getVtablehkTriangleShape();

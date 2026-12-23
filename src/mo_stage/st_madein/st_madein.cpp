@@ -1672,11 +1672,13 @@ bool stMadein::updateNureruna(float deltaFrame) {
         }
         m_unk918.m_x = m_unk918.m_x + m_unk934 * deltaFrame;
         MADEIN(0x37)->setPos(&m_unk918);
-        if ((float)fabs(m_unk918.m_x - m_unk924.m_x) > 6.0f) {
+        float diff = m_unk918.m_x - m_unk924.m_x;
+        diff = fabs(diff);
+        if (diff > 6.0f) {
             if (m_unk924.m_x < m_unk918.m_x) {
-                m_unk924.m_x = m_unk924.m_x + 0.525f;
+                m_unk924.m_x += 0.525f;
             } else {
-                m_unk924.m_x = m_unk924.m_x - 0.525f;
+                m_unk924.m_x -= 0.525f;
             }
         }
         MADEIN(m_unk944)->setPos(&m_unk924);
@@ -1684,11 +1686,12 @@ bool stMadein::updateNureruna(float deltaFrame) {
         m_ai.m_single.m_y = m_unk924.m_y;
         m_ai.m_single.m_z = 50.0f;
     }
+    bool outside;
     float high = 40.0f;
     for (int i = 0; i < 4; i++) {
         Vec3f pos;
         if (getPlayerPosition(i, &pos) == true) {
-            bool outside = false;
+            outside = false;
             float dx = m_unk924.m_x - pos.m_x;
             float dist = mtSqrtf(dx * dx);
             float limit = 50.0f;
@@ -1712,8 +1715,9 @@ bool stMadein::updateNureruna(float deltaFrame) {
                 outside = true;
             }
             if (outside == true) {
-                MADEIN(i + 0x5D)->setPos(&pos);
-                MADEIN(i + 0x5D)->startEntity();
+                int index = i + 0x5D;
+                MADEIN(index)->setPos(&pos);
+                MADEIN(index)->startEntity();
             } else {
                 MADEIN(i + 0x5D)->endEntity();
             }
@@ -1878,13 +1882,16 @@ bool stMadein::updateNarase(float deltaFrame) {
                         MADEIN(i + 0x3A)->deleteHitPoint();
                         MADEIN(i + 0x73)->deleteHitPoint();
                         if (MADEIN(i + 0x3A)->isHit()) {
-                            m_unk954[MADEIN_HIT_PLAYER(MADEIN(i + 0x3A))] = 1;
+                            int player = MADEIN_HIT_PLAYER(MADEIN(i + 0x3A));
+                            m_unk954[player] = 1;
                         } else {
-                            m_unk954[MADEIN_HIT_PLAYER(MADEIN(i + 0x73))] = 1;
+                            int player = MADEIN_HIT_PLAYER(MADEIN(i + 0x73));
+                            m_unk954[player] = 1;
                         }
                         m_ai.m_narase.m_flag[i] = 0;
                         u32 handle = g_ecMgr->setEffect(ef_ptc_stg_madein_cracker);
-                        g_ecMgr->setParent(handle, MADEIN(m_unk958 + 0x3D)->m_sceneModels[0], (u32)0, false);
+                        grMadein* ground = MADEIN(m_unk958 + 0x3D);
+                        g_ecMgr->setParent(handle, ground->m_sceneModels[0], (u32)0, false);
                         playSeBasic(snd_se_stage_Madein_09, 0.0f);
                         m_unk95C[i] = 1;
                     }

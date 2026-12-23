@@ -623,7 +623,7 @@ config.libs = [
         "objects": [
             Object(Matching, "RVL_SDK/net/ncdsystem.c"),
             Object(NonMatching, "RVL_SDK/net/crypto.c"),
-            Object(NonMatching, "RVL_SDK/nhttp/nhttp.c"),
+            Object(NonMatching, "RVL_SDK/nhttp/nhttp.c", mw_version="GC/3.0a3"),
             Object(NonMatching, "RVL_SDK/ssl/ssl.c"),
         ],
     },
