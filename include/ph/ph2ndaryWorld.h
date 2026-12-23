@@ -75,6 +75,8 @@ public:
                                int flag1, int flag2, int flag3, int flag4,
                                u8 flag5, u8 flag6, u8 flag7, u8 flag8,
                                u8 flag9, int index, u8 flag10, u8 flag11);
+    // Swings a weapon line to the gravity direction, then its children; always returns 0.
+    int operationGravityWeapon(ph2ndaryLine* line);
     // HYPOTHESIS: argument types inferred from register use and recursive calls.
     int operationGravity(ph2ndaryLine* line, ph2ndaryLine* body, const f32* gravity,
                          int flag1, int flag2, int flag3, int flag4,

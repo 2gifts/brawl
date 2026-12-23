@@ -40,6 +40,14 @@ public:
     // Lays the weapon lines out straight along the first line's direction (each line at its own length from the
     // previous one) and rebuilds their matrices; then all lines count as active.
     void setWeaponFallWire();
+    // Places the lines between the two set2Vector points; a non-zero argument also turns the first line towards the
+    // second point. HYPOTHESIS: int parameter (the map gives none; callers pass 0 or 1).
+    void pos2MoveSub(int turnFirst);
+    void pos2MoveSub2(int turnFirst);
+    // Bends the active lines into an arc between the two set2Vector points (pos2MoveSub when they are too short).
+    void pos2Connect();
+    // Pays the lines out along m_lastVelocity from the last node (unk43 counts them), or moves them all while winding.
+    void lastNodeMove();
     void resetWinding();
     void setAwake(bool awake, u32 lineId); // HYPOTHESIS: parameter types
     void setSleep(bool sleep);
@@ -48,11 +56,7 @@ public:
     void draw();
     void initCallBack(const nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl); // HYPOTHESIS: parameter types
     void initNode(nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl); // HYPOTHESIS: parameter types
-#ifdef SO_PHYSICS_MODULE_IMPL_UNIT
-    bool applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position); // HYPOTHESIS: returns bool
-#else
-    void applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position); // HYPOTHESIS: parameter types
-#endif
+    bool applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position); // HYPOTHESIS: parameter types
 
     hkArray<ph2ndaryLine*> m_lines;   // 0x00 (data, count, capacity)
     u8 unk0C;                         // 0x0C
@@ -129,11 +133,7 @@ public:
     int get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMdl);
     int get2ndaryUndispNodeSamus(ph2ndaryController* controller, int index, int count, u32* nodes,
                                  nw4r::g3d::ResMdl resMdl);
-#ifdef SO_PHYSICS_MODULE_IMPL_UNIT
-    bool applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position); // HYPOTHESIS: returns bool
-#else
-    void applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position); // HYPOTHESIS: parameter types
-#endif
+    bool applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position); // HYPOTHESIS: parameter types
 
     ph2ndaryController* m_controller[2];   // 0x00, 0x04
     u8 unk08[3];                           // 0x08..0x0A

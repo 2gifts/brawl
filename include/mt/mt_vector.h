@@ -376,6 +376,10 @@ public:
         // BYTES: the same text with both left halves declared first (the Halberd turrets: `m_rot = rot + diff` in updateRot;
         // of the orders of the four halves only left-first gives the native f0/f2/f1 colouring).
         register f32 leftXY, leftZ, rightXY, rightZ, resultXY, resultZ;
+#elif MT_VEC3F_ADD_FRESH_REGS + 0 == 2
+        // BYTES: the two sums first and the loads in reverse, the order of MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
+        // (ph_2ndary_controller defines MT_VEC3F_ADD_FRESH_REGS as 2).
+        register f32 resultZ, resultXY, rightZ, leftZ, rightXY, leftXY;
 #else
         register f32 leftXY, rightZ, rightXY, leftZ, resultXY, resultZ;
 #endif
@@ -602,6 +606,9 @@ public:
 #ifdef FT_KIRBY_ARTICLE_POOLS
         // BYTES: ft_kirby FinalCutter allocates frZ, frXY, frB, frA in this order.
         register f32 frZ, frXY, frB, frA;
+#elif MT_VEC3F_SCALE_FRESH_REGS + 0 == 2
+        // BYTES: ph_2ndary_controller allocates the products before the loads (defines MT_VEC3F_SCALE_FRESH_REGS as 2).
+        register f32 frB, frA, frZ, frXY;
 #else
         register f32 frXY, frZ, frA, frB;
 #endif

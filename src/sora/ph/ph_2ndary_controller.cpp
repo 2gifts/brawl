@@ -1,3 +1,11 @@
+// BYTES: register forms of the paired-single Vec3f helpers in this unit (sums and products declared before the loads;
+// operator* keeps the ascending order).
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
+#define MT_VEC3F_ADD_FRESH_REGS 2
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
+#define MT_VEC3F_SCALE_FRESH_REGS 2
 #include <nw4r/g3d/g3d_resmdl.h>
 #include <gf/gf_application.h>
 #include <nw4r/math/math_types.h>
@@ -6,7 +14,7 @@
 #include <math.h>
 #include <types.h>
 // Brawl physics wrapper translation unit ph_2ndary_controller.o (main.dol 0x8008AC5C-0x80095FC4).
-// Not yet decompiled. Functions in address order with their map names:
+// ph2ndaryMain is not decompiled yet. Functions in address order with their map names:
 //   0x8008AC5C   140  __ct
 //   0x8008ACE8   124  __dt
 //   0x8008AD64   300  copy2ndaryMatrix
@@ -57,6 +65,15 @@
 
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <ut/ut_nw.h>
+#include <mt/mt_matrix.h>
+#include <ph/ph_math.h>
+#include <mt/mt_trig.h>
+
+void getScalingFactor(Matrix* mtx, Vec3f* scale);
+float rsqrtf(float x);
+float mtSqrtf(float x);
+extern "C" void fn_8003E4C0(Matrix* mtx, const nw4r::math::QUAT* q);
+extern "C" void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
 
 extern u8 lbl_8059DC08;
 extern u8 lbl_8059DC09;
@@ -250,7 +267,8 @@ int ph2ndary2Controller::get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMd
     if (!m_controller[0]->unk0D) {
         return 0;
     }
-    int type = m_controller[0]->m_active;
+    // BYTES: the references to type and line give their values the original's registers.
+    const int& type = m_controller[0]->m_active;
     if (type == 0) {
         return 0;
     }
@@ -273,24 +291,28 @@ int ph2ndary2Controller::get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMd
             return 0;
         }
         int skip;
-        if (type == 1 && mode == 0 && m_controller[0]->unk50 != 0.0f) {
+        f32 length;
+        // BYTES: unk50 is loaded before the zero it is compared with.
+        if (type == 1 && mode == 0 && (length = m_controller[0]->unk50, 0.0f != length)) {
             skip = 2;
         } else {
             skip = 1;
         }
         for (i = 0; i < m_controller[0]->m_lines.getSize() - m_controller[0]->unk43 - skip; i++) {
-            nodes[count++] = i < m_controller[0]->m_lines.getSize()
+            int size = m_controller[0]->m_lines.getSize();
+            nodes[count++] = i < size
                 ? m_controller[0]->m_lines[i]->m_id
-                : m_controller[0]->m_lines[m_controller[0]->m_lines.getSize() - 1]->m_id;
+                : m_controller[0]->m_lines[size - 1]->m_id;
             if (m_controller[0]->m_waver) {
                 count = get2ndaryUndispNodeSamus(m_controller[0], i, count, nodes, resMdl);
             }
         }
         for (; i < m_controller[0]->m_lines.getSize(); i++) {
             if (m_controller[0]->m_lines[i]->m_winding) {
-                nodes[count++] = i < m_controller[0]->m_lines.getSize()
+                int size = m_controller[0]->m_lines.getSize();
+                nodes[count++] = i < size
                     ? m_controller[0]->m_lines[i]->m_id
-                    : m_controller[0]->m_lines[m_controller[0]->m_lines.getSize() - 1]->m_id;
+                    : m_controller[0]->m_lines[size - 1]->m_id;
                 if (m_controller[0]->m_waver) {
                     count = get2ndaryUndispNodeSamus(m_controller[0], i, count, nodes, resMdl);
                 }
@@ -300,7 +322,8 @@ int ph2ndary2Controller::get2ndaryUndispNode(u32* nodes, nw4r::g3d::ResMdl resMd
     }
     for (int j = 0; j < m_controller[1]->m_lines.getSize(); j++) {
         bool notFound = true;
-        if (m_controller[1]->m_lines[j]->m_block && 0.0f == m_controller[1]->m_lines[j]->unkB0) {
+        ph2ndaryLine*& line = m_controller[1]->m_lines[j];
+        if (line->m_block && 0.0f == line->unkB0) {
             notFound = false;
             nodes[count++] = j < m_controller[1]->m_lines.getSize()
                 ? m_controller[1]->m_lines[j]->m_id
@@ -582,24 +605,28 @@ void ph2ndary2Controller::setUndispNode(nw4r::g3d::ScnMdl* scnMdl) {
 
 void ph2ndaryController::setWeaponFallWire() {
     nw4r::math::MTX34 identity;
+    nw4r::math::MTX34 mtx;
+    nw4r::math::MTX34 own;
+    nw4r::math::MTX34 prev;
+    nw4r::math::MTX34 inverse;
+    nw4r::math::MTX34 base;
+    nw4r::math::VEC3 dir;
+    nw4r::math::VEC3 offset;
     PSMTXIdentity(identity);
     m_lines[0]->unk16C = identity;
-    nw4r::math::MTX34 base = m_lines[0]->unkDC;
-    nw4r::math::VEC3 diff = m_lines[0]->unk34 - m_lines[0]->unk40;
-    Vec3f dir(diff.x, diff.y, diff.z);
-    dir.normalize();
+    base = m_lines[0]->unkDC;
+    dir = m_lines[0]->unk34 - m_lines[0]->unk40;
+    ((Vec3f*)&dir)->normalize();
     for (int i = 1; i < (int)(m_lines.getSize() - unk43); i++) {
-        f32 length = m_lines[i]->unk80;
+        Vec3fScale((Vec3f*)&offset, (const Vec3f*)&dir, m_lines[i]->unk80);
         m_lines[i]->unk40 = m_lines[i - 1]->unk34;
-        m_lines[i]->unk34 = m_lines[i]->unk40 + nw4r::math::VEC3(dir.m_x, dir.m_y, dir.m_z) * length;
-        nw4r::math::VEC3 trans = m_lines[i]->unk40 - m_lines[0]->unk40;
-        nw4r::math::MTX34 mtx;
-        PSMTXTransApply(base, mtx, trans.x, trans.y, trans.z);
+        m_lines[i]->unk34 = m_lines[i]->unk40 + offset;
+        offset = m_lines[i]->unk40 - m_lines[0]->unk40;
+        PSMTXTransApply(base, mtx, offset.x, offset.y, offset.z);
         m_lines[i]->unkDC = mtx;
-        nw4r::math::MTX34 prev = m_lines[i - 1]->unkDC;
-        nw4r::math::MTX34 inverse;
+        prev = m_lines[i - 1]->unkDC;
         PSMTXInverse(prev, inverse);
-        nw4r::math::MTX34 own = m_lines[i]->unkDC;
+        own = m_lines[i]->unkDC;
         PSMTXConcat(inverse, own, mtx);
         m_lines[i]->unk16C = mtx;
     }
@@ -612,16 +639,16 @@ void ph2ndaryController::setPower(int index, const nw4r::math::VEC3* power) {
     for (int i = index; i >= 0; i--) {
         ph2ndaryLine* line = m_lines[i];
         line->unk1C8 += p;
-        p *= line->unk1D4;
+        Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, line->unk1D4);
     }
     p.x = power->x;
     p.y = power->y;
     p.z = power->z;
-    p *= m_lines[index]->unk1D4;
+    Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, m_lines[index]->unk1D4);
     for (int i = index + 1; i < m_lines.getSize(); i++) {
         ph2ndaryLine* line = m_lines[i];
         line->unk1C8 += p;
-        p *= line->unk1D4;
+        Vec3fScale((Vec3f*)&p, (const Vec3f*)&p, line->unk1D4);
     }
 }
 
@@ -651,8 +678,68 @@ void ph2ndaryController::initNode(nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl
     }
 }
 
-void ph2ndary2Controller::applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position) {
-    m_controller[1]->applyFeedback(scale, a, resMdl, position);
+// Turns the line before the last weapon line towards position (HYPOTHESIS: the hand) and writes its matrix back to the
+// node; returns whether the turned tip stays within limit of position.
+bool ph2ndaryController::applyFeedback(f32 limit, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position) {
+    ph2ndaryLine* line = m_lines[unk43 - 2];
+    Vec3f root;
+    root.m_x = line->unk40.x;
+    root.m_y = line->unk40.y;
+    root.m_z = line->unk40.z;
+    Vec3f tip;
+    tip.m_x = line->unk34.x;
+    tip.m_y = line->unk34.y;
+    tip.m_z = line->unk34.z;
+    Vec3f target;
+    Vec3fSub(&target, position, &root);
+    target.normalize();
+    Vec3f direction;
+    Vec3fSub(&direction, &tip, &root);
+    Vec3f axis;
+    axis.m_x = direction.m_y * target.m_z - direction.m_z * target.m_y;
+    axis.m_y = direction.m_z * target.m_x - direction.m_x * target.m_z;
+    axis.m_z = direction.m_x * target.m_y - direction.m_y * target.m_x;
+    axis.normalize();
+    nw4r::math::QUAT quat;
+    mtQuatRotAxis(&quat, &axis, phMath::getAngleForNW2VectorVerAcos((nw4r::math::VEC3*)&direction, (nw4r::math::VEC3*)&target));
+    Matrix turn;
+    fn_8003E4C0(&turn, &quat);
+    Matrix own(true);
+    ((Matrix*)&line->unkDC)->copy(&own);
+    Vec3f rotation;
+    own.getRotate(&rotation);
+    Vec3f trans = own.getTranslation();
+    Vec3f scale;
+    getScalingFactor(&own, &scale);
+    Matrix rotate(true);
+    fn_8003ECA0(&rotate, rotation.m_x, rotation.m_y, rotation.m_z);
+    Matrix result(true);
+    turn.mul(&rotate, &result);
+    Vec3f angles;
+    result.getRotate(&angles);
+    own.setSRT(scale, angles, trans);
+    line->unkDC = own;
+    nw4r::g3d::ResNode node = resMdl.GetResNode(line->m_id);
+    ((nw4r::math::MTX34*)a)[node.IsValid() ? node.ptr()->m_id : 0] = line->unkDC;
+    direction.normalize();
+    Vec3f end;
+    Vec3fAdd(&end, &trans, &(const Vec3f&)(direction * line->unk84));
+    Vec3f rest = end - *position;
+    f32 lengthSq = rest.m_x * rest.m_x + rest.m_y * rest.m_y + rest.m_z * rest.m_z;
+    f32 length;
+    if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
+        length = 0.0f;
+    } else {
+        length = lengthSq * rsqrtf(lengthSq);
+    }
+    if (length > limit) {
+        return false;
+    }
+    return true;
+}
+
+bool ph2ndary2Controller::applyFeedback(f32 scale, int a, nw4r::g3d::ResMdl resMdl, Vec3f* position) {
+    return m_controller[1]->applyFeedback(scale, a, resMdl, position);
 }
 
 // TODO: clean up, give variables real names
@@ -760,10 +847,783 @@ extern "C" void fn_8008AD64(Self* self) {
 }
 }
 
+
+extern "C" void fn_8009BC34(nw4r::math::MTX34* out, nw4r::math::VEC3 axis, const f32& angle);
+
+// Hangs the lines between the two set2Vector points: as many lines as the distance needs are laid from the second point
+// back towards the first, the others stay on the first one; when all lines are in use they start at the first point.
+void ph2ndaryController::pos2MoveSub(int turnFirst) {
+    using namespace nw4r::math;
+    if (m_active == 1) {
+        if (unk42 > m_lines.getSize() - 1) {
+            unk42 = m_lines.getSize() - 1;
+        }
+        if (unk42 == 0) {
+            unk42 = m_lines.getSize() - 1;
+        }
+    } else {
+        if (unk42 > m_lines.getSize()) {
+            unk42 = m_lines.getSize();
+        }
+        if (unk42 == 0) {
+            unk42 = m_lines.getSize();
+        }
+    }
+    MTX34 zero;
+    MTX34 identity;
+    MTX34 mtx;
+    MTX34 own;
+    MTX34 inverse;
+    MTX34 prev;
+    MTX34 firstTrans;
+    MTX34 firstRot;
+    MTX34 trans;
+    MTX34 rot;
+    MTX34 tilt;
+    MTX34 turn;
+    Vec3f offset;
+    MTX34Zero(&zero);
+    PSMTXIdentity(identity);
+    phMath::getNWMatrixSeparation((MTX34*)&m_vectorMtx1, &firstTrans, &firstRot);
+    PSMTXInverse(m_vectorMtx1, inverse);
+    PSMTXConcat(m_vectorMtx2, inverse, mtx);
+    phMath::getNWMatrixSeparation(&mtx, &trans, &rot);
+    Vec3f diff;
+    diff.m_x = trans._03;
+    diff.m_y = trans._13;
+    diff.m_z = trans._23;
+    f32 lengthSq = diff.m_x * diff.m_x + diff.m_y * diff.m_y + diff.m_z * diff.m_z;
+    f32 length;
+    if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
+        length = 0.0f;
+    } else {
+        length = lengthSq * rsqrtf(lengthSq);
+    }
+    f32 margin = 0.01f + length;
+    if (0.01f != margin) {
+        VEC3 from;
+        if (turnFirst) {
+            from = VEC3(1.0f, 0.0f, 0.0f);
+        } else {
+            from = m_lines[0]->unk34 - m_lines[0]->unk40;
+        }
+        VEC3 target = *(VEC3*)&diff;
+        f32 angle = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(from), &(nw4r::math::VEC3&)nw4r::math::VEC3(target));
+        VEC3 axis;
+        PSVECCrossProduct(from, target, axis);
+        fn_8009BC34(&turn, axis, angle);
+        rot = turn;
+    } else {
+        rot = identity;
+    }
+    if (turnFirst) {
+        PSMTXConcat(firstTrans, rot, mtx);
+        m_lines[0]->unkDC = mtx;
+    }
+    f32 total = 0.0f;
+    int count = 0;
+    int full = 0;
+    if (total != length) {
+        int used;
+        count = 1;
+        f32 limit = length - 0.01f;
+        for (used = 1; used < m_lines.getSize(); used++) {
+            total += m_lines[unk30 - used]->unk80;
+            count++;
+            if (total >= limit) {
+                break;
+            }
+        }
+        if (used == m_lines.getSize()) {
+            full = 1;
+        }
+        unk43 = count;
+    } else {
+        unk43 = 0;
+    }
+    Vec3f dir = diff;
+    dir.normalize();
+    m_lastVelocity.m_x = dir.m_x;
+    m_lastVelocity.m_y = dir.m_y;
+    m_lastVelocity.m_z = dir.m_z;
+    if (m_lastVelocity.m_x < 0.0f) {
+        unk56 = 1;
+    } else {
+        unk56 = 0;
+    }
+    for (int i = 0; i < m_lines.getSize() - count; i++) {
+        if (i == 0) {
+            mtx = m_lines[0]->unkDC;
+        } else {
+            mtx = m_lines[0]->unkDC;
+            m_lines[i]->unkDC = mtx;
+        }
+        m_lines[i]->unk40.x = mtx._03;
+        m_lines[i]->unk40.y = mtx._13;
+        m_lines[i]->unk40.z = mtx._23;
+        m_lines[i]->unk34 = m_lines[i]->unk40 + (const VEC3&)(dir * m_lines[i]->unk80);
+        if (i == 0) {
+            mtx = identity;
+        } else {
+            prev = m_lines[i - 1]->unkDC;
+            PSMTXInverse(prev, inverse);
+            own = m_lines[i]->unkDC;
+            PSMTXConcat(inverse, own, mtx);
+        }
+        m_lines[i]->unk16C = mtx;
+    }
+    Vec3f reach;
+    if (count != 0) {
+        reach = diff;
+        reach.normalize();
+    } else {
+        reach = Vec3f(0.0f, 0.0f, 0.0f);
+    }
+    int start = m_lines.getSize() - count;
+    if (start < 0) {
+        start = 0;
+    }
+    if (!full) {
+        offset = diff;
+        int i = m_lines.getSize() - 1;
+        Vec3fAdd(&offset, &offset, &(const Vec3f&)(reach * m_lines[i]->unk80));
+        for (; i >= start; i--) {
+            Vec3fSub(&offset, &offset, &(const Vec3f&)(reach * m_lines[i]->unk80));
+            if (i > start) {
+                own = m_lines[0]->unkDC;
+                PSMTXTransApply(own, mtx, offset.m_x, offset.m_y, offset.m_z);
+                m_lines[i]->unkDC = mtx;
+                m_lines[i]->unk40.x = mtx._03;
+                m_lines[i]->unk40.y = mtx._13;
+                m_lines[i]->unk40.z = mtx._23;
+            } else {
+                mtx = m_lines[0]->unkDC;
+                m_lines[i]->unkDC = mtx;
+                m_lines[i]->unk40.x = mtx._03;
+                m_lines[i]->unk40.y = mtx._13;
+                m_lines[i]->unk40.z = mtx._23;
+            }
+            m_lines[i]->unk34 = m_lines[i]->unk40 + (const VEC3&)(reach * m_lines[i]->unk80);
+        }
+    } else {
+        offset = Vec3f(0.0f, 0.0f, 0.0f);
+        Vec3f gap(0.0f, 0.0f, 0.0f);
+        if (unkE8 && count > 2) {
+            f32 spans = (f32)(count - 2);
+            f32 rate = 1.0f / spans;
+            gap = reach * (length - total) * rate;
+        }
+        for (int i = start; i < m_lines.getSize(); i++) {
+            if (i == start) {
+                mtx = m_lines[0]->unkDC;
+                m_lines[i]->unkDC = mtx;
+                m_lines[i]->unk40.x = mtx._03;
+                m_lines[i]->unk40.y = mtx._13;
+                m_lines[i]->unk40.z = mtx._23;
+            } else {
+                own = m_lines[0]->unkDC;
+                PSMTXTransApply(own, mtx, offset.m_x, offset.m_y, offset.m_z);
+                m_lines[i]->unkDC = mtx;
+                m_lines[i]->unk40.x = mtx._03;
+                m_lines[i]->unk40.y = mtx._13;
+                m_lines[i]->unk40.z = mtx._23;
+            }
+            m_lines[i]->unk34 = m_lines[i]->unk40 + (const VEC3&)(reach * m_lines[i]->unk80);
+            Vec3fAdd(&offset, &offset, &(const Vec3f&)(reach * m_lines[i]->unk80));
+            if (i < m_lines.getSize() - 2) {
+                Vec3fAdd(&offset, &offset, &gap);
+            }
+        }
+    }
+    for (int i = start; i < m_lines.getSize(); i++) {
+        if (i == 0) {
+            mtx = identity;
+        } else {
+            prev = m_lines[i - 1]->unkDC;
+            PSMTXInverse(prev, inverse);
+            own = m_lines[i]->unkDC;
+            PSMTXConcat(inverse, own, mtx);
+        }
+        m_lines[i]->unk16C = mtx;
+    }
+    if (m_lines.getSize() >= 9 && m_lines[8]->unk1F0 == 0x65 && unk56) {
+        MTX34RotXYZFIdx(&tilt, 128.0f, 0.0f, 0.0f);
+        mtx = m_lines[0]->unkDC;
+        PSMTXConcat(mtx, tilt, mtx);
+        m_lines[0]->unkDC = mtx;
+    }
+}
+
+// Spreads the lines over the distance between the two set2Vector points: lines beyond the needed count start two
+// line lengths before the first point, the others follow at equal steps, and the last line ends on the second point.
+void ph2ndaryController::pos2MoveSub2(int turnFirst) {
+    using namespace nw4r::math;
+    if (unk42 > m_lines.getSize()) {
+        unk42 = m_lines.getSize();
+    }
+    if (unk42 == 0) {
+        unk42 = m_lines.getSize();
+    }
+    MTX34 zero;
+    MTX34 identity;
+    MTX34 mtx;
+    MTX34 own;
+    MTX34 inverse;
+    MTX34 prev;
+    MTX34 firstTrans;
+    MTX34 firstRot;
+    MTX34 trans;
+    MTX34 rot;
+    MTX34 turn;
+    Vec3f offset;
+    MTX34Zero(&zero);
+    PSMTXIdentity(identity);
+    phMath::getNWMatrixSeparation((MTX34*)&m_vectorMtx1, &firstTrans, &firstRot);
+    PSMTXInverse(m_vectorMtx1, inverse);
+    PSMTXConcat(m_vectorMtx2, inverse, mtx);
+    phMath::getNWMatrixSeparation(&mtx, &trans, &rot);
+    Vec3f diff;
+    diff.m_x = m_vectorMtx2[0][3] - m_vectorMtx1[0][3];
+    diff.m_y = m_vectorMtx2[1][3] - m_vectorMtx1[1][3];
+    diff.m_z = m_vectorMtx2[2][3] - m_vectorMtx1[2][3];
+    f32 lengthSq = diff.m_x * diff.m_x + diff.m_y * diff.m_y + diff.m_z * diff.m_z;
+    f32 length;
+    if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
+        length = 0.0f;
+    } else {
+        length = lengthSq * rsqrtf(lengthSq);
+    }
+    VEC3 from;
+    if (turnFirst) {
+        from = VEC3(1.0f, 0.0f, 0.0f);
+    } else {
+        from = m_lines[0]->unk34 - m_lines[0]->unk40;
+    }
+    VEC3 target = *(VEC3*)&diff;
+    f32 angle = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(from), &(nw4r::math::VEC3&)nw4r::math::VEC3(target));
+    VEC3 axis;
+    PSVECCrossProduct(from, target, axis);
+    fn_8009BC34(&turn, axis, angle);
+    rot = turn;
+    if (turnFirst) {
+        PSMTXConcat(firstTrans, rot, mtx);
+        m_lines[0]->unkDC = mtx;
+    }
+    f32 step = m_lines[unk30 - 1]->unk80;
+    int count = (int)(length / step);
+    if (step * (f32)count < length) {
+        count++;
+    }
+    if (count > m_lines.getSize() - 1) {
+        count = m_lines.getSize() - 1;
+        step = length / (f32)count;
+    }
+    unk43 = count + 2;
+    if (unk43 > unk42) {
+        unk43 = unk42;
+    }
+    Vec3f dir = diff;
+    dir.normalize();
+    Vec3fScale(&dir, &dir, step);
+    m_lastVelocity.m_x = dir.m_x;
+    m_lastVelocity.m_y = dir.m_y;
+    m_lastVelocity.m_z = dir.m_z;
+    if (m_lastVelocity.m_x < 0.0f) {
+        unk56 = 1;
+    } else {
+        unk56 = 0;
+    }
+    int i;
+    for (i = 0; i < m_lines.getSize() - 2 - count; i++) {
+        if (i == 0) {
+            mtx = m_lines[0]->unkDC;
+            offset = dir * -2.0f;
+            PSMTXTransApply(mtx, mtx, offset.m_x, offset.m_y, offset.m_z);
+            m_lines[0]->unkDC = mtx;
+        } else {
+            mtx = m_lines[0]->unkDC;
+            m_lines[i]->unkDC = mtx;
+        }
+        m_lines[i]->unk40.x = mtx._03;
+        m_lines[i]->unk40.y = mtx._13;
+        m_lines[i]->unk40.z = mtx._23;
+        m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&dir;
+        if (i == 0) {
+            mtx = identity;
+        } else {
+            prev = m_lines[i - 1]->unkDC;
+            PSMTXInverse(prev, inverse);
+            own = m_lines[i]->unkDC;
+            PSMTXConcat(inverse, own, mtx);
+        }
+        m_lines[i]->unk16C = mtx;
+    }
+    Vec3f stride;
+    if (count != 0) {
+        f32 rate = 1.0f / (f32)count;
+        stride = diff * rate;
+    } else {
+        stride = Vec3f(0.0f, 0.0f, 0.0f);
+    }
+    i = 0;
+    count = m_lines.getSize() - 2 - count;
+    if (count < 1) {
+        count = 1;
+    }
+    for (; count < m_lines.getSize() - 1; count++, i++) {
+        own = m_lines[0]->unkDC;
+        offset = stride * (f32)i;
+        PSMTXTransApply(own, mtx, offset.m_x, offset.m_y, offset.m_z);
+        m_lines[count]->unkDC = mtx;
+        m_lines[count]->unk40.x = mtx._03;
+        m_lines[count]->unk40.y = mtx._13;
+        m_lines[count]->unk40.z = mtx._23;
+        m_lines[count]->unk34 = m_lines[count]->unk40 + *(VEC3*)&dir;
+        if (count == 0) {
+            mtx = identity;
+        } else {
+            prev = m_lines[count - 1]->unkDC;
+            PSMTXInverse(prev, inverse);
+            own = m_lines[count]->unkDC;
+            PSMTXConcat(inverse, own, mtx);
+        }
+        m_lines[count]->unk16C = mtx;
+    }
+    int last = m_lines.getSize() - 1;
+    mtx = m_lines[0]->unkDC;
+    own = *(MTX34*)&m_vectorMtx2;
+    mtx._03 = own._03;
+    mtx._13 = own._13;
+    mtx._23 = own._23;
+    m_lines[last]->unkDC = mtx;
+    m_lines[last]->unk40.x = mtx._03;
+    m_lines[last]->unk40.y = mtx._13;
+    m_lines[last]->unk40.z = mtx._23;
+    step = m_lines[last]->unk80;
+    dir.normalize();
+    Vec3fScale(&dir, &dir, step);
+    m_lines[last]->unk34 = m_lines[last]->unk40 + *(VEC3*)&dir;
+    prev = m_lines[last - 1]->unkDC;
+    PSMTXInverse(prev, inverse);
+    own = m_lines[last]->unkDC;
+    PSMTXConcat(inverse, own, mtx);
+    m_lines[last]->unk16C = mtx;
+}
+
+// Bends the active lines (unk43 of them) into an arc from the first set2Vector point to the second one; the lines before
+// them wait on the first point.
+void ph2ndaryController::pos2Connect() {
+    using namespace nw4r::math;
+    if (unk42 > m_lines.getSize()) {
+        unk42 = m_lines.getSize();
+    }
+    if (unk42 == 0) {
+        unk42 = m_lines.getSize();
+    }
+    MTX34 zero;
+    MTX34 identity;
+    MTX34 mtx;
+    MTX34 own;
+    MTX34 inverse;
+    MTX34 prev;
+    MTX34 firstTrans;
+    MTX34 firstRot;
+    MTX34 trans;
+    MTX34 rot;
+    MTX34 bend;
+    MTX34 unturn;
+    MTX34 turn;
+    MTX34 bendResult;
+    MTX34 rotResult;
+    MTX34 turnResult;
+    MTX34 lineResult;
+    Vec3f chord;
+    MTX34Zero(&zero);
+    PSMTXIdentity(identity);
+    int size = m_lines.getSize();
+    phMath::getNWMatrixSeparation((MTX34*)&m_vectorMtx1, &firstTrans, &firstRot);
+    PSMTXInverse(m_vectorMtx1, inverse);
+    PSMTXConcat(m_vectorMtx2, inverse, mtx);
+    phMath::getNWMatrixSeparation(&mtx, &trans, &rot);
+    Vec3f diff;
+    diff.m_x = trans._03;
+    diff.m_y = trans._13;
+    diff.m_z = trans._23;
+    f32 lengthSq = diff.m_x * diff.m_x + diff.m_y * diff.m_y + diff.m_z * diff.m_z;
+    f32 length;
+    if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
+        length = 0.0f;
+    } else {
+        length = lengthSq * rsqrtf(lengthSq);
+    }
+    int count = unk43;
+    int odd = count % 2 != 0;
+    f32 rate = 1.0f / (f32)count;
+    Vec3f step = diff * rate;
+    m_lastVelocity.m_x = step.m_x;
+    m_lastVelocity.m_y = step.m_y;
+    m_lastVelocity.m_z = step.m_z;
+    if (m_lastVelocity.m_x < 0.0f) {
+        unk56 = 1;
+    } else {
+        unk56 = 0;
+    }
+    f32 lineLength = m_lines[unk30 - 1]->unk80;
+    f32 total = lineLength * (f32)unk43;
+    f32 ratio = total / length;
+    if (total - length < 0.0f) {
+        pos2MoveSub(1);
+        return;
+    }
+    f32 half;
+    if (count < 4 && odd) {
+        half = (length - lineLength) / (f32)(count - 1);
+    } else {
+        half = length / (f32)unk43;
+    }
+    f32 height = mtSqrtf(lineLength * lineLength - half * half);
+    VEC3 apex(0.0f, -height, 0.0f);
+    if (unk56) {
+        half = -half;
+    }
+    VEC3 axis;
+    VEC3 base(half, 0.0f, 0.0f);
+    VEC3 side(half, -height, 0.0f);
+    f32 bow = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(base), &(nw4r::math::VEC3&)nw4r::math::VEC3(side));
+    PSVECCrossProduct(base, side, axis);
+    f32 turnAngle;
+    f32 startAngle;
+    if (count < 4) {
+        turnAngle = 2.0f * bow / (f32)(count - 1);
+        startAngle = 1.5707964f - (3.1415927f - turnAngle * (f32)(count - 1)) / 2.0f;
+    } else {
+        turnAngle = bow * ((10.86f + 3.5f * (f32)(count - 4)) / ((f32)count * ((f32)count - 1.0f)) + 0.048f * ratio / ((f32)count - 1.0f));
+        startAngle = 1.5707964f - (3.1415927f - turnAngle * ((f32)count - 1.0f)) / 2.0f;
+    }
+    fn_8009BC34(&bendResult, axis, startAngle);
+    bend = bendResult;
+    VEC3 axisX(1.0f, 0.0f, 0.0f);
+    VEC3 target = *(VEC3*)&diff;
+    f32 angle = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(axisX), &(nw4r::math::VEC3&)nw4r::math::VEC3(target));
+    if ((f32)__fabs(angle) < 3.1101768f) {
+        VEC3 cross;
+        PSVECCrossProduct(axisX, target, cross);
+        fn_8009BC34(&rotResult, cross, angle);
+        rot = rotResult;
+    } else {
+        MTX34RotXYZRad(&rot, 0.0f, 0.0f, angle);
+    }
+    PSMTXConcat(firstTrans, rot, mtx);
+    PSMTXConcat(mtx, bend, mtx);
+    m_lines[size - unk43]->unkDC = mtx;
+    m_lines[size - unk43]->unk40.x = firstTrans._03;
+    m_lines[size - unk43]->unk40.y = firstTrans._13;
+    m_lines[size - unk43]->unk40.z = firstTrans._23;
+    f32 lineTurn = turnAngle;
+    fn_8009BC34(&turnResult, axis, lineTurn);
+    turn = turnResult;
+    PSMTXInverse(turn, unturn);
+    chord = diff;
+    chord.normalize();
+    Vec3fScale(&chord, &chord, lineLength);
+    PSMTXMultVec(bend, (Vec*)&chord, (Vec*)&chord);
+    m_lines[size - unk43]->unk34 = m_lines[size - unk43]->unk40 + *(VEC3*)&chord;
+    for (int i = 0; i < size - unk43; i++) {
+        if (i != 0) {
+            m_lines[i]->unkDC = firstTrans;
+        }
+        m_lines[i]->unkB0 = 0.0f;
+        m_lines[i]->unk40.x = firstTrans._03;
+        m_lines[i]->unk40.y = firstTrans._13;
+        m_lines[i]->unk40.z = firstTrans._23;
+        m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&step;
+        m_lines[i]->unk16C = identity;
+    }
+    VEC3 edge;
+    for (int i = size - unk43; i < size; i++) {
+        if (i != size - unk43) {
+            m_lines[i]->unk40 = m_lines[i - 1]->unk34;
+            edge = m_lines[i - 1]->unk34 - m_lines[i - 1]->unk40;
+            PSMTXMultVec(unturn, edge, edge);
+            m_lines[i]->unk34 = m_lines[i]->unk40 + edge;
+        }
+        if (i == size - unk43) {
+            mtx = identity;
+        } else {
+            prev = m_lines[i - 1]->unkDC;
+            PSMTXInverse(prev, inverse);
+            VEC3 before;
+            before = m_lines[i - 1]->unk34 - m_lines[i - 1]->unk40;
+            phMath::getNWMatrixSeparation(&prev, &firstTrans, &firstRot);
+            PSMTXTransApply(firstTrans, mtx, before.x, before.y, before.z);
+            VEC3 after;
+            after = m_lines[i]->unk34 - m_lines[i]->unk40;
+            VEC3 from = before;
+            VEC3 to = after;
+            f32 lineAngle = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(from), &(nw4r::math::VEC3&)nw4r::math::VEC3(to));
+            VEC3 lineAxis;
+            PSVECCrossProduct(from, to, lineAxis);
+            fn_8009BC34(&lineResult, lineAxis, lineAngle);
+            rot = lineResult;
+            PSMTXConcat(mtx, firstRot, mtx);
+            PSMTXConcat(mtx, rot, mtx);
+            m_lines[i]->unkDC = mtx;
+            own = m_lines[i]->unkDC;
+            PSMTXConcat(inverse, own, mtx);
+        }
+        m_lines[i]->unk16C = mtx;
+    }
+}
+
+// Moves the lines with the first one and pays them out along m_lastVelocity: unk50 is the length still to lay out, unk43
+// the number of lines already out. While winding, the lines are only carried along.
+void ph2ndaryController::lastNodeMove() {
+    using namespace nw4r::math;
+    MTX34 zero;
+    MTX34 identity;
+    MTX34 mtx;
+    MTX34 own;
+    MTX34 trans;
+    MTX34 rot;
+    MTX34 turn;
+    MTX34 shifted;
+    MTX34 shiftSource;
+    MTX34 before;
+    MTX34 wound;
+    MTX34 woundSource;
+    MTX34 carried;
+    MTX34 carriedSource;
+    MTX34 placed;
+    MTX34 placedSource;
+    MTX34 relative;
+    MTX34 current;
+    MTX34 prev;
+    MTX34 inverse;
+    MTX34 turnResult;
+    Vec3f move;
+    Vec3f dir;
+    MTX34Zero(&zero);
+    PSMTXIdentity(identity);
+    if (unk57 >= 1) {
+        return;
+    }
+    if (unk30 < unk42) {
+        unk42 = unk30;
+    }
+    int last = unk42;
+    int next = last + 1;
+    if (unk43 >= next) {
+        return;
+    }
+    if (unk30 >= next) {
+        last = next;
+    }
+    ph2ndaryWorld* source = lbl_8049DEC8[0]->m_2ndaryWorld;
+    source = source ? source : 0;
+    // BYTES: the reference gives world its register (an inlined getter in the original does the same; its name is unknown).
+    ph2ndaryWorld* const& world = source;
+    for (int i = 1; i < m_lines.getSize(); i++) {
+        m_lines[i]->unk1C = m_lines[i]->unk34;
+        m_lines[i]->unk28 = m_lines[i]->unk40;
+    }
+    VEC3 velocity = *(VEC3*)&m_lastVelocity;
+    own = m_lines[0]->unkDC;
+    phMath::getNWMatrixSeparation(&own, &trans, &rot);
+    VEC3 axisX(1.0f, 0.0f, 0.0f);
+    VEC3 target = velocity;
+    f32 angle = phMath::getAngleForNW2Vector(&(nw4r::math::VEC3&)nw4r::math::VEC3(axisX), &(nw4r::math::VEC3&)nw4r::math::VEC3(target));
+    if ((f32)__fabs(angle) < 3.1101768f) {
+        VEC3 cross;
+        PSVECCrossProduct(axisX, target, cross);
+        fn_8009BC34(&turnResult, cross, angle);
+        turn = turnResult;
+    } else {
+        MTX34RotXYZRad(&turn, 0.0f, 0.0f, angle);
+    }
+    PSMTXConcat(trans, turn, mtx);
+    m_lines[0]->unkDC = mtx;
+    if (m_winding) {
+        if (unk50 >= 0.00001f && (!unk10 || unk1C == 0)) {
+            move = m_lastVelocity;
+            move.normalize();
+            Vec3fScale(&move, &move, -unk50);
+            for (int j = 0; j < unk43; j++) {
+                ph2ndaryLine* line = m_lines[unk30 - j];
+                line->unk34 += *(VEC3*)&move;
+                line->unk40 += *(VEC3*)&move;
+            }
+            unk50 = 0.0f;
+            for (int i = 1; i < m_lines.getSize(); i++) {
+                *(VEC3*)&move = m_lines[i]->unk40 - m_lines[i]->unk28;
+                shiftSource = m_lines[i]->unkDC;
+                PSMTXTransApply(shiftSource, shifted, move.m_x, move.m_y, move.m_z);
+                m_lines[i]->unkDC = shifted;
+            }
+        }
+        *(VEC3*)&move = m_lines[0]->unk34 - m_lines[0]->unk4C;
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            woundSource = m_lines[i]->unkDC;
+            PSMTXTransApply(woundSource, wound, move.m_x, move.m_y, move.m_z);
+            m_lines[i]->unkDC = wound;
+            ph2ndaryLine* line = m_lines[i];
+            line->unk34 += *(VEC3*)&move;
+            line->unk40 += *(VEC3*)&move;
+        }
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            if (m_lines[i]->m_winding && i != m_lines.getSize() - 1) {
+                before = m_lines[i - 1]->unkDC;
+                VEC3 tip;
+                tip = m_lines[i - 1]->unk34;
+                VEC3 root;
+                root = m_lines[i - 1]->unk40;
+                m_lines[i]->unkDC = before;
+                m_lines[i]->unk34 = tip;
+                m_lines[i]->unk40 = root;
+            } else if (0.0f != m_lines[i]->unkB0) {
+                move = m_lastVelocity;
+                move.normalize();
+                Vec3fScale(&move, &move, m_lines[i - 1]->unk80);
+                before = m_lines[i - 1]->unkDC;
+                PSMTXTransApply(before, mtx, move.m_x, move.m_y, move.m_z);
+                m_lines[i]->unkDC = mtx;
+                m_lines[i]->unk40 = m_lines[i - 1]->unk34;
+                move = m_lastVelocity;
+                move.normalize();
+                Vec3fScale(&move, &move, m_lines[i]->unk80);
+                m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&move;
+            }
+        }
+    } else {
+        *(VEC3*)&move = m_lines[0]->unk34 - m_lines[0]->unk4C;
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            carriedSource = m_lines[i]->unkDC;
+            PSMTXTransApply(carriedSource, carried, move.m_x, move.m_y, move.m_z);
+            m_lines[i]->unkDC = carried;
+            ph2ndaryLine* line = m_lines[i];
+            line->unk34 += *(VEC3*)&move;
+            line->unk40 += *(VEC3*)&move;
+            line->unk1C += *(VEC3*)&move;
+            line->unk28 += *(VEC3*)&move;
+        }
+        for (int j = 0; j < unk43; j++) {
+            ph2ndaryLine* line = m_lines[unk30 - j];
+            line->unk34 += (const VEC3&)(m_lastVelocity * unk18);
+            line->unk40 += (const VEC3&)(m_lastVelocity * unk18);
+        }
+        int first = 0;
+        if (unk43 == 0 && 0.0f == unk50) {
+            first = 1;
+            if (!(m_lines.getSize() == 9 && m_lines[8]->unk1F0 == 0x6B)) {
+                *(VEC3*)&move = m_lines[unk30]->unk40 - m_lines[0]->unk40;
+                f32 length;
+                f32 lengthSq = move.m_x * move.m_x + move.m_y * move.m_y + move.m_z * move.m_z;
+                if ((f32)__fabs(lengthSq) <= 1.17549435e-38f) {
+                    length = 0.0f;
+                } else {
+                    length = lengthSq * rsqrtf(lengthSq);
+                }
+                unk50 = length;
+            }
+        }
+        move = m_lastVelocity;
+        move.normalize();
+        f32 speedSq = m_lastVelocity.m_x * m_lastVelocity.m_x + m_lastVelocity.m_y * m_lastVelocity.m_y + m_lastVelocity.m_z * m_lastVelocity.m_z;
+        f32 speed;
+        if ((f32)__fabs(speedSq) <= 1.17549435e-38f) {
+            speed = 0.0f;
+        } else {
+            speed = speedSq * rsqrtf(speedSq);
+        }
+        speed = speed * unk18;
+        unk50 = unk50 + speed;
+        Vec3fScale(&move, &move, unk50);
+        for (;;) {
+            if (unk43 < last) {
+                if (unk50 < m_lines[unk30 - unk43]->unk80) {
+                    dir = m_lastVelocity;
+                    dir.normalize();
+                    Vec3f advance = dir * speed;
+                    ph2ndaryLine*& line = m_lines[unk30 - unk43];
+                    Vec3fScale(&dir, &dir, line->unk80);
+                    if (unk43 == 0) {
+                        if (first) {
+                            line->unk34 += *(VEC3*)&move;
+                        } else {
+                            line->unk34 += *(VEC3*)&advance;
+                        }
+                        m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                    } else {
+                    line->unk34 = m_lines[unk30 - unk43 + 1]->unk40;
+                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                    }
+                    break;
+                }
+                dir = m_lastVelocity;
+                dir.normalize();
+                Vec3f advance = dir * speed;
+                Vec3fScale(&dir, &dir, m_lines[unk30 - unk43]->unk80);
+                if (unk43 == 0) {
+                    m_lines[unk30 - unk43]->unk34 += *(VEC3*)&advance;
+                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                } else {
+                    m_lines[unk30 - unk43]->unk34 = m_lines[unk30 - unk43 + 1]->unk40;
+                    m_lines[unk30 - unk43]->unk40 = m_lines[unk30 - unk43]->unk34 - *(VEC3*)&dir;
+                }
+                unk50 -= m_lines[unk30 - unk43]->unk80;
+                move = m_lastVelocity;
+                move.normalize();
+                Vec3fScale(&move, &move, unk50);
+                unk43++;
+                if (unk43 >= last) {
+                    *(VEC3*)&move = m_lines[unk30 - unk43]->unk34 - m_lines[unk30 - unk43 + 1]->unk40;
+                    for (int j = 0; j < unk43; j++) {
+                        ph2ndaryLine* line = m_lines[unk30 - j];
+                        line->unk34 += *(VEC3*)&move;
+                        line->unk40 += *(VEC3*)&move;
+                    }
+                    unk50 = 0.0f;
+                    break;
+                }
+            }
+        }
+        for (int i = 1; i < m_lines.getSize(); i++) {
+            if (m_waver && i > unk30 - unk43) {
+                m_lines[i]->unk1EC -= world->getSamusRandomAccel(m_lines[i]->unk1EC, 1.0f, 1.0f);
+                m_lines[i]->unk34.y += m_lines[i]->unk1EC;
+                *(VEC3*)&move = m_lines[i]->unk34 - m_lines[i]->unk40;
+                move.normalize();
+                Vec3fScale(&move, &move, m_lines[i]->unk80);
+                m_lines[i]->unk34 = m_lines[i]->unk40 + *(VEC3*)&move;
+                if (i != m_lines.getSize() - 1) {
+                    m_lines[i + 1]->unk40 = m_lines[i]->unk34;
+                }
+            }
+            *(VEC3*)&move = m_lines[i]->unk40 - m_lines[0]->unk40;
+            placedSource = m_lines[0]->unkDC;
+            PSMTXTransApply(placedSource, placed, move.m_x, move.m_y, move.m_z);
+            m_lines[i]->unkDC = placed;
+        }
+        if (unk43 >= last) {
+            unk5A = 3;
+            unk43 = unk42 + 1;
+        }
+        for (int i = 0; i < m_lines.getSize(); i++) {
+            if (i == 0) {
+                relative = identity;
+            } else {
+                prev = m_lines[i - 1]->unkDC;
+                PSMTXInverse(prev, inverse);
+                current = m_lines[i]->unkDC;
+                PSMTXConcat(inverse, current, relative);
+            }
+            m_lines[i]->unk16C = relative;
+        }
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_80092250 {
 extern "C" {
-void fn_800937B8(void*, int);
 void getNWMatrixSeparation__6phMathFPCQ34nw4r4math5MTX34PQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(void*, void*, void*);
 void PSMTXIdentity(void*);
 void PSMTXTransApply(void*, void*, float, float, float);
@@ -813,7 +1673,7 @@ extern "C" void fn_80092250(char* self) {
     PSMTXIdentity(f38);
     PSMTXTransApply(f38, self + 0x68, p.a.x, p.a.y, p.a.z);
     PSMTXTransApply(f38, self + 0x98, p.b.x, p.b.y, p.b.z);
-    fn_800937B8(self, 1);
+    ((ph2ndaryController*)self)->pos2MoveSub2(1);
 }
 }
 

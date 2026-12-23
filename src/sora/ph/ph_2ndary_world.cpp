@@ -9,6 +9,7 @@
 #include <gr/collision/gr_collision_collection.h>
 #include <gr/collision/gr_collision_test_types.h>
 #include <mt/mt_coll2d.h>
+#include <ph/ph_math.h>
 #include <ph/ph_2ndary_constraint.h>
 #include <mt/mt_prng.h>
 #include <mt/mt_trig.h>
@@ -255,14 +256,15 @@ void ph2ndaryWorld::getWindArray() {
     }
 }
 
-// Same test as the one in gr_collision_body.cpp: false for an infinity or NaN.
-static inline int isFinite(float f) {
-    int res = 1;
-    u32 i;
-    __memcpy(&i, &f, 4);
-    if ((i >> 23 & 0xFF) == 0xFF)
-        res = 0;
-    return res;
+static inline bool finiteComponent(float value) {
+    bool result = true;
+    if ((unsigned char)(*(unsigned int*)&value >> 23) == 0xFF)
+        result = false;
+    return result;
+}
+
+static inline bool finiteVector(const Vec2f& value) {
+    return finiteComponent(value.m_x) && finiteComponent(value.m_y);
 }
 
 s32 ph2ndaryWorld::checkCollisionHit(ph2ndaryLine* line, u8 mode, Vec2f* hitPos) {
@@ -270,10 +272,10 @@ s32 ph2ndaryWorld::checkCollisionHit(ph2ndaryLine* line, u8 mode, Vec2f* hitPos)
     Vec2f root(line->unk40.x, line->unk40.y + 1.0f);
     Vec2f tip(line->unk34.x, line->unk34.y);
     Vec2f prevRoot(line->unk58.x, line->unk58.y + 1.0f);
-    if (!(isFinite(root.m_x) && isFinite(root.m_y))) {
+    if (!finiteVector(root)) {
         return 0;
     }
-    if (!(isFinite(tip.m_x) && isFinite(tip.m_y))) {
+    if (!finiteVector(tip)) {
         return 0;
     }
     if (tip.m_y >= prevRoot.m_y) {
@@ -292,7 +294,8 @@ s32 ph2ndaryWorld::checkCollisionHit(ph2ndaryLine* line, u8 mode, Vec2f* hitPos)
     path.m_segment.m_p1Pos = tip;
     path.m_unk10 = 0;
     for (u32 i = 0; i < unk10->m_lineWorks.m_num; i++) {
-        grCollisionLineWork* work = &unk10->m_lineWorks.m_works[i];
+        // BYTES: the reference gives work its register.
+        grCollisionLineWork* const& work = &unk10->m_lineWorks.m_works[i];
         if (work->m_collisionLine->m_isTargetOther || !work->m_collisionJoint->m_0x54_6) {
             continue;
         }
@@ -446,14 +449,15 @@ f32 ph2ndaryWorld::getNodeWindArray(ph2ndaryLine* line, gfArea* area, WindEntry*
 
 void ph2ndaryWorld::setNodeWindArray(ph2ndaryLine* line) {
     if (unk14 && line->unkB0 != 0.0f) {
-        Vec3f root(line->unk40.x, line->unk40.y, line->unk40.z);
-        float x = root.m_x;
-        float y = root.m_y;
+        nw4r::math::VEC3 root;
+        root = line->unk40;
         float strongest = 0.0f;
         bool noWind = false;
         nw4r::math::VEC3 sum(0.0f, 0.0f, 0.0f);
         for (int i = 0; i < unk2C.m_size; i++) {
             gfArea* area = ((gfArea**)unk2C.m_data)[i];
+            float y = root.y;
+            float x = root.x;
             if (area->m_aabBox.m_unk1 <= x && x <= area->m_aabBox.m_unk3 && area->m_aabBox.m_unk2 <= y &&
                 y <= area->m_aabBox.m_unk4) {
                 nw4r::math::VEC3 wind;
@@ -462,7 +466,7 @@ void ph2ndaryWorld::setNodeWindArray(ph2ndaryLine* line) {
                     strongest = strength;
                     noWind = 0.0f == wind.x * wind.x + wind.y * wind.y + wind.z * wind.z;
                 }
-                sum += wind;
+                Vec3fAdd((Vec3f*)&sum, (const Vec3f*)&sum, (const Vec3f*)&wind);
             }
         }
         if (!noWind) {
@@ -1304,17 +1308,6 @@ struct Segment2 {
     int flags;
 };
 
-static inline bool finiteComponent(float value) {
-    bool result = true;
-    if ((unsigned char)(*(unsigned int*)&value >> 23) == 0xFF)
-        result = false;
-    return result;
-}
-
-static inline bool finiteVector(const Vec2f& value) {
-    return finiteComponent(value.m_x) && finiteComponent(value.m_y);
-}
-
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" int fn_80086AC0(CollisionOwner* self, unsigned char* arg1, int arg2) {
     Vec2f start(
@@ -1560,7 +1553,6 @@ unsigned int isJustGameFrame__10GameGlobalCFv(void*);
 void copy__6MatrixCFP6Matrix(const Matrix34*, Matrix34*);
 void getWindArray__13ph2ndaryWorldFv(Manager*);
 void fn_800835B4(Manager*, Entry*, unsigned char, unsigned char);
-int fn_800838DC(Manager*, Entry*);
 void fn_80084524(Manager*, Entry*);
 int fn_80084AD8(Manager*, Entry*, Entry*, int, int, unsigned char, int, int,
                 unsigned char, unsigned char, unsigned char);
@@ -1568,7 +1560,7 @@ int operationGravity__13ph2ndaryWorldFP12ph2ndaryLineP12ph2ndaryLinePCfiiiiUcUcU
                 unsigned char, unsigned char, unsigned char, unsigned char);
 void fn_800831AC(Manager*, int, int, EntryList*);
 void deallocateChunk__14hkThreadMemoryFPvii(void*, void*, unsigned int, int);
-extern "C" void* lbl_805A0EC8;
+extern "C" void* s_instance__14hkThreadMemory;
 }
 
 extern "C" const float lbl_805A1BB8;
@@ -1661,7 +1653,7 @@ extern "C" int fn_8008270C(
                             }
 
                             self->flag38 = 1;
-                            result = fn_800838DC(self, list->at(i));
+                            result = ((ph2ndaryWorld*)self)->operationGravityWeapon((ph2ndaryLine*)list->at(i));
                             fn_80084524(self, list->at(i));
                             self->flag39 = 1;
                         }
@@ -1764,14 +1756,14 @@ extern "C" int fn_8008270C(
     }
 
     if (!(self->flags34 & 0x80000000))
-        deallocateChunk__14hkThreadMemoryFPvii(lbl_805A0EC8, self->buffer2C, self->raw34() * 4, 0x15);
+        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->buffer2C, self->raw34() * 4, 0x15);
 
     self->buffer2C = 0;
     self->size30 = 0;
     self->flags34 = (self->flags34 & 0x40000000) | 0x80000000;
 
     if (!(self->flags28 & 0x80000000))
-        deallocateChunk__14hkThreadMemoryFPvii(lbl_805A0EC8, self->buffer20, self->raw28() * 4, 0x15);
+        deallocateChunk__14hkThreadMemoryFPvii(s_instance__14hkThreadMemory, self->buffer20, self->raw28() * 4, 0x15);
 
     self->buffer20 = 0;
     self->size24 = 0;
@@ -1909,14 +1901,19 @@ ph2ndaryWorld::CorrectResult ph2ndaryWorld::correctCollisionSlope(const clSegmen
 }
 
 void ph2ndaryWorld::sameZelda(int from, int to, hkArray<ph2ndaryLine*>* lines) {
-    nw4r::math::VEC3 fromTip = (*lines)[from]->unk34;
-    nw4r::math::VEC3 toTip = (*lines)[to]->unk34;
-    nw4r::math::VEC3 offset = toTip - fromTip;
     nw4r::math::MTX34 mtx;
-    PSMTXTransApply((*lines)[from + 1]->unkDC, mtx, offset.x, offset.y, offset.z);
-    (*lines)[to + 1]->unkDC = mtx;
-    (*lines)[to + 1]->unk34 = (*lines)[from + 1]->unk34 + offset;
-    (*lines)[to + 1]->unk40 = (*lines)[from + 1]->unk40 + offset;
+    nw4r::math::VEC3 fromTip;
+    nw4r::math::VEC3 toTip;
+    nw4r::math::VEC3 offset;
+    fromTip = (*lines)[from]->unk34;
+    toTip = (*lines)[to]->unk34;
+    offset = toTip - fromTip;
+    for (int i = 1; i < 2; i++) {
+        PSMTXTransApply((*lines)[from + i]->unkDC, mtx, offset.x, offset.y, offset.z);
+        (*lines)[to + i]->unkDC = mtx;
+        (*lines)[to + i]->unk34 = (*lines)[from + i]->unk34 + offset;
+        (*lines)[to + i]->unk40 = (*lines)[from + i]->unk40 + offset;
+    }
 }
 
 namespace jj_800879FC {
@@ -2681,3 +2678,142 @@ done:
 }
 }
 
+// Swings a weapon line from its rest direction (+x) to the gravity direction, then updates its children. A line that
+// has no weight takes over its parent's posture. Map name: operationGravityWeapon.
+int ph2ndaryWorld::operationGravityWeapon(ph2ndaryLine* line) {
+    using namespace jj_800851C8;
+    if (0.0f != line->unkB0 || !line->m_block) {
+        MTX34 identity;
+        MTX34 world;
+        MTX34 inverse;
+        MTX34 anchorMtx;
+        MTX34 tipMtx;
+        MTX34 originMtx;
+        MTX34 lengthMtx;
+        MTX34 localAnchorMtx;
+        MTX34 localTipMtx;
+        MTX34 translation;
+        MTX34 rotation;
+        MTX34 rotatedOrigin;
+        MTX34 rotatedLength;
+        MTX34 anchorResult;
+        MTX34 tipResult;
+        PSMTXIdentity(&identity);
+        VEC3 zero(0.0f, 0.0f, 0.0f);
+        VEC3 axisX(1.0f, 0.0f, 0.0f);
+        VEC3 anchor = line->unk40;
+        VEC3 tip = line->unk34;
+        VEC3 origin(0.0f, 0.0f, 0.0f);
+        VEC3 length(line->unk80, 0.0f, 0.0f);
+        if (line->m_block) {
+            anchor += line->m_block->m_parent->unk34 - line->unk40;
+        }
+        VEC3 gravity(0.0f, -0.098f, 0.0f);
+        gravity *= line->unkB0;
+        tip += gravity * m_unk48;
+        VEC3 direction = tip - anchor;
+        if (0.0f != PSVECMag(&direction)) {
+            PSVECNormalize(&direction, &direction);
+        }
+        tip = anchor + direction * line->unk80;
+        if ((!unk3C || !unk40) && 0.0f != line->unkB0 && line->m_block) {
+            line->unk40 = anchor;
+            line->unk34 = tip;
+            if (fn_800879FC((Context*)this, (Node*)line, 1, 1)) {
+                anchor = line->unk40;
+                tip = line->unk34;
+                unk38 = 0;
+            }
+        }
+        world = identity;
+        if (line->m_block) {
+            world = line->m_block->m_parent->unkDC;
+        } else {
+            VEC3 offset = anchor - zero;
+            PSMTXTransApply(&identity, &world, offset.x, offset.y, offset.z);
+        }
+        PSMTXInverse(&world, &inverse);
+        PSMTXTransApply(&identity, &anchorMtx, anchor.x, anchor.y, anchor.z);
+        PSMTXTransApply(&identity, &tipMtx, tip.x, tip.y, tip.z);
+        PSMTXTransApply(&identity, &originMtx, origin.x, origin.y, origin.z);
+        PSMTXTransApply(&identity, &lengthMtx, length.x, length.y, length.z);
+        PSMTXConcat(&inverse, &anchorMtx, &localAnchorMtx);
+        PSMTXConcat(&inverse, &tipMtx, &localTipMtx);
+        VEC3 localAnchor;
+        localAnchor.x = localAnchorMtx._03;
+        localAnchor.y = localAnchorMtx._13;
+        localAnchor.z = localAnchorMtx._23;
+        VEC3 localTip;
+        localTip.x = localTipMtx._03;
+        localTip.y = localTipMtx._13;
+        localTip.z = localTipMtx._23;
+        VEC3 offset = localAnchor - zero;
+        PSMTXTransApply(&identity, &translation, offset.x, offset.y, offset.z);
+        rotation = identity;
+        VEC3 restDirection = axisX;
+        VEC3 localDirection = localTip - localAnchor;
+        f32 angle = phMath::getAngleForNW2Vector(&(VEC3&)VEC3(restDirection), &(VEC3&)VEC3(localDirection));
+        if (!(PSVECMag(&localDirection) < 0.00001f)) {
+            if (f32(fabs(angle)) < 3.1101768f) {
+                PSVECNormalize(&restDirection, &restDirection);
+                PSVECNormalize(&localDirection, &localDirection);
+                VEC3 axis;
+                PSVECCrossProduct(&restDirection, &localDirection, &axis);
+                MTX34 axisRotation;
+                fn_8009BC34(&axisRotation, axis, angle);
+                rotation = axisRotation;
+                if (matrixIsNan(rotation)) {}
+            } else {
+                MTX34RotXYZRad(&rotation, 0.0f, 0.0f, angle);
+            }
+        }
+        PSMTXConcat(&rotation, &originMtx, &rotatedOrigin);
+        PSMTXConcat(&rotation, &lengthMtx, &rotatedLength);
+        PSMTXConcat(&translation, &rotatedOrigin, &rotatedOrigin);
+        PSMTXConcat(&translation, &rotatedLength, &rotatedLength);
+        PSMTXConcat(&world, &rotatedOrigin, &anchorResult);
+        PSMTXConcat(&world, &rotatedLength, &tipResult);
+        VEC3 newAnchor;
+        newAnchor.x = anchorResult._03;
+        newAnchor.y = anchorResult._13;
+        newAnchor.z = anchorResult._23;
+        VEC3 newTip;
+        newTip.x = tipResult._03;
+        newTip.y = tipResult._13;
+        newTip.z = tipResult._23;
+        if (line->m_winding && line->m_block) {
+            line->unkDC = line->m_block->m_parent->unkDC;
+            line->unk40 = line->m_block->m_parent->unk40;
+            line->unk34 = line->m_block->m_parent->unk34;
+        } else {
+            line->unkDC = anchorResult;
+            line->unk40 = newAnchor;
+            line->unk34 = newTip;
+        }
+        if (unk38) {
+            VEC3 velocity;
+            velocity = line->unk34 - line->unk4C;
+            line->unk1D8 = velocity;
+        } else {
+            line->unk1D8 = VEC3(0.0f, 0.0f, 0.0f);
+        }
+        line->unk4C = line->unk34;
+        line->unk58 = line->unk40;
+    } else if (line->m_block) {
+        line->unkDC = line->m_block->m_parent->unkDC;
+        line->unk40 = line->m_block->m_parent->unk40;
+        line->unk34 = line->m_block->m_parent->unk34;
+        line->unk4C = line->unk34;
+        line->unk58 = line->unk40;
+    }
+    if (!unk39) {
+        line->unk1D8 = VEC3(0.0f, 0.0f, 0.0f);
+    }
+    for (int i = 0; i < line->m_array.m_size; i++) {
+        Link* link = ((Link**)line->m_array.m_data)[i];
+        if (link) {
+            operationGravityWeapon((ph2ndaryLine*)link->child);
+        }
+    }
+    return 0;
+}
