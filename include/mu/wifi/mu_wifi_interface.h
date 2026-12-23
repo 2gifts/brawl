@@ -629,7 +629,11 @@ public:
     // HYPOTHESIS: 1 while the disconnection runs, then 2 done.
     int getDisconnectResult(int* errorIndex);
     void putMyFriendStatusName(const wchar_t* name);
+#ifdef MU_WIFI_FRIEND_LIST_IMPL
+    u64 getUserID();
+#else
     static u64 getUserID();
+#endif
     bool disconnect();
     bool isPlayerAssignRecieved();
     bool isEqualServerGameMode();
@@ -683,7 +687,11 @@ public:
     bool requestApproval(int playerArea);
     u8 getMyFriendStatusIcon();
     u8 getFriendStatusIcon(int index);
+#ifdef MU_WIFI_FRIEND_LIST_IMPL
+    int getFriendStatusWiFiStatus(int index);
+#else
     u8 getFriendStatusWiFiStatus(int index);
+#endif
     u8 getFriendStatusRoundTripTime(int index);
     u64 getMyRFLID();
     void endMatching();
