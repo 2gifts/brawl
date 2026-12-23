@@ -10,7 +10,7 @@
 #define IP_INPUT_BUTTON_RAW // BYTES: IpNull returns its one-word button mask directly.
 #define WN_TEAM_MODULE_BUILDER_PARTIAL // BYTES: link order, the team builder is instantiated on use (team teardown after the posture builder)
 #define WN_PARAM_CUSTOMIZE_BUILDER_PARTIAL // BYTES: link order, the customize builder is instantiated on use
-#define WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI_AND_ON_LINUX_SERVER_CI_BOTH_SCANNED_2026_12_19_AFTER_PR_1245_48 // BYTES: link order, the energy manager's weak destructor follows the mediator's
+#define WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI_AND_LINUX_SERVER_CI_WITH_WN_ICE_PAD_INCLUDE_2026_12_23 // BYTES: link order, the energy manager's weak destructor follows the mediator's
 #define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
 #define WN_BUILD_DATA_INLINE_DTOR
 #define SO_PARAM_CUSTOMIZE_IMPL_LATE

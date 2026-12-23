@@ -13,6 +13,7 @@
 #endif
 
 // The fighter builder scaffolding brings the shared module builders in their required order.
+#include <wn/wn_ice_pad.h> // TODO: clean up: only here to dodge the ft_poke_trainer MWCC ICE (see that header)
 #include <ft/ft_fighter_builder.h>
 #include <wn/weapon.h>
 #include <wn/wn_kinetic_energy_normal.h>
@@ -247,7 +248,7 @@ typedef soKineticEnergy* wnKineticEnergyPtr;
 // TODO: clean up - MATCH-ONLY (compiler workaround): this macro name's length dodges the MWCC internal compiler error
 // (CTemplateTools.c) in ft_poke_trainer*.cpp, both on Windows and on the server CI (177 chars; after PRs #1245-#1248 a scan of lengths 100-220 over all ft_poke_trainer*.cpp objects
 // passed on both only for 141-148 and 174-180; earlier windows were 109-116 and 157-164).
-#ifdef WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI_AND_ON_LINUX_SERVER_CI_BOTH_SCANNED_2026_12_19_AFTER_PR_1245_48
+#ifdef WN_KINETIC_MANAGER_INSTANTIATED_AFTER_MEDIATOR_DTOR_ORDER_POKE_TRAINER_ICE_DODGE_PAD_LENGTH_SCANNED_ON_WINDOWS_CI_AND_LINUX_SERVER_CI_WITH_WN_ICE_PAD_INCLUDE_2026_12_23
 // BYTES: the kinetic energy manager is an instantiated template in these units: its weak destructor follows the
 // mediator's (soKineticModuleBuilder tears down module, manager, mediator; the original emits mediator first).
 template <int C>
