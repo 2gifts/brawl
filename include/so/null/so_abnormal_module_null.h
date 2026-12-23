@@ -3,7 +3,13 @@
 #include <so/so_null.h>
 #include <types.h>
 
+#ifdef SO_ABNORMAL_MODULE_SONULL_BASE
+// Opt-in (the collision attack module): its virtual calls reach the table at +8 like the reflect module, so the
+// interface has separate soNull and soNullable bases there.
+class soAbnormalModule : public soNull, public soNullable {
+#else
 class soAbnormalModule : public soNullable {
+#endif
 public:
     virtual ~soAbnormalModule();
     virtual void activate() = 0;

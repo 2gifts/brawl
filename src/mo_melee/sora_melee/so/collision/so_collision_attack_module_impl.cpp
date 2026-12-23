@@ -1,13 +1,69 @@
 #define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_COLLISION_CTOR_DTOR
+#define SO_GLOW_MODULE_ATTACK_API
+#define WN_EM_SIMPLE_GLOW_API
+#define SO_GLOW_MODULE_POWER_API
+#define SO_COLLISION_ATTACK_DATA_SETOFF_BITS
+#define SO_ABNORMAL_MODULE_SONULL_BASE
 #include <so/collision/so_collision_attack_module_impl.h>
 #include <so/param/so_param_customize_module_impl.h>
 #include <so/so_module_accesser.h>
 #include <types.h>
 #include <cl/cl_collision.h>
 #include <so/model/so_model_module_simple.h>
+#include <ac/ac_anim_cmd_impl.h>
+#include <gf/gf_task_scheduler.h>
+#include <nw4r/ut/ut_list.h>
+#include <so/collision/so_collision_manager.h>
+#include <so/glow/so_glow_module_simple.h>
+#include <so/null/so_abnormal_module_null.h>
+#include <so/reflect/so_reflect_module.h>
+#include <so/so_external_value_accesser.h>
+#include <so/so_value_accesser.h>
+#include <so/stageobject.h>
+
+// The upper limit of the attack power.
+extern float lbl_27_data_4B84;
+
+void soCollisionSetLogLife(soCollision* collision, soCollisionLog* log, short life, u32 groupIndex);
 
 soCollisionAttackModule::~soCollisionAttackModule() { }
+
+// MATCH-ONLY: __restrict, the original moves the reads of the parameter above the member stores; opt_lifetimes off keeps
+// one register for the loop counter.
+#pragma opt_lifetimes off
+void soCollisionAttackModuleImpl::activate(float scale, float lr, int taskId, Vec2f* __restrict pos, u32 situation, bool isRestrict) {
+    m_collision.m_taskId = taskId;
+    m_pos = *pos;
+    static_cast<void>(m_reactionMul == 1.0f); // MATCH-ONLY: no code; puts 1.0f before 0.0f in the literal pool
+    m_speed.m_x = m_speed.m_y = 0.0f;
+    m_powerMulStatus = 1.0f;
+    m_powerAdd = 0.0f;
+    m_powerSpeedStatus = 0.0f;
+    m_powerMul = 1.0f;
+    m_powerMul2nd = 1.0f;
+    m_reactionMul = 1.0f;
+    m_0x60 = scale;
+    m_situation = soCollision::getSituation(situation);
+    m_lr = lr;
+    m_isInflict = 0;
+    m_isInflictStatus = 0;
+    m_isSleep = false;
+    m_isRestrict = isRestrict;
+    m_indirectTaskId = -1;
+    int i;
+    for (i = 0; i < m_collisionAttackPart->size(); i++) {
+        m_collisionAttackPart->at(i).reset();
+    }
+    int num = m_collisionGroupArray->size();
+    for (i = 0; i < num; i++) {
+        m_collision.initAbsolute(i);
+    }
+    for (i = 0; i < m_collisionGroupArray->size(); i++) {
+        m_collision.updateGroup(pos->m_x, lr, i);
+    }
+}
+#pragma opt_lifetimes reset
 
 void soCollisionAttackModuleImpl::begin() {
     int num = m_collisionGroupArray->size();
@@ -96,6 +152,27 @@ void soCollisionAttackModuleImpl::setSize(u32 index, float size) {
 
 void soCollisionAttackModuleImpl::setTargetCategory(u32 index, soCollision::CategoryMask categoryMask) {
     m_collisionAttackPart->at(index).setTargetCategory(categoryMask);
+}
+
+float soCollisionAttackModuleImpl::getBasePower(u32 index, bool isAbsolute) {
+    soCollisionAttackData* attackData = getData(index, isAbsolute);
+    float power = m_powerAdd + m_powerMulStatus * (m_powerMul2nd * (attackData->m_power * m_powerMul));
+    if (0.0f != m_powerSpeedStatus) {
+        power += m_powerSpeedStatus * m_speed.length();
+    }
+    power *= static_cast<soAbnormalModule*>(m_moduleAccesser->m_enumerationStart->m_abnormalModule)->getAttackPowerMul();
+    power *= m_moduleAccesser->getParamCustomizeModule().getAttackPowerMul(attackData);
+    float reflectMul = m_moduleAccesser->getReflectModule().getAttackMul();
+    if (1.0f != reflectMul) {
+        power *= reflectMul;
+        if (!g_soCollisionManager) {
+            g_soCollisionManager = new (Heaps::System) soCollisionManager;
+        }
+        if (power > lbl_27_data_4B84) {
+            power = lbl_27_data_4B84;
+        }
+    }
+    return power;
 }
 
 float soCollisionAttackModuleImpl::getPower(u32 index, bool isAbsolute) {
@@ -321,6 +398,50 @@ void soCollisionAttackModuleImpl::addPastLog(void* module, u32 index, u32 groupI
     }
 }
 
+// MATCH-ONLY: __restrict, the original interleaves the reads of the record with the stores.
+void soCollisionAttackModuleImpl::setAbsolute(u32 index, u32 groupIndex, soCollisionAttackAbsoluteData* __restrict attackData) {
+    m_collisionAttackAbsoluteArray->at(index).m_groupIndex = groupIndex;
+    soCollisionAttackAbsolute& absolute = m_collisionAttackAbsoluteArray->at(index);
+    absolute.m_attackData.m_power = attackData->m_power;
+    absolute.m_attackData.m_offsetPos.m_x = absolute.m_attackData.m_offsetPos.m_y = absolute.m_attackData.m_offsetPos.m_z;
+    absolute.m_attackData.m_size = 0.0f;
+    absolute.m_attackData.m_vector = attackData->m_vector;
+    absolute.m_attackData.m_reactionEffect = attackData->m_reactionEffect;
+    absolute.m_attackData.m_reactionFix = attackData->m_reactionFix;
+    absolute.m_attackData.m_reactionAdd = attackData->m_reactionAdd;
+    absolute.m_attackData.m_slipChance = attackData->m_slipChance;
+    absolute.m_attackData.m_hitStopFrame = attackData->m_hitStopFrame;
+    absolute.m_attackData.m_hitStopDelay = attackData->m_hitStopDelay;
+    absolute.m_attackData.m_nodeIndex = 0;
+    absolute.m_attackData.m_targetCategory = 0;
+    absolute.m_attackData.m_targetSituation = 0;
+    absolute.m_attackData.m_targetLr = 0;
+    absolute.m_attackData.m_targetPart = 0;
+    absolute.m_attackData.m_attribute = attackData->m_attribute;
+    absolute.m_attackData.m_soundLevel = attackData->m_soundLevel;
+    absolute.m_attackData.m_soundAttribute = attackData->m_soundAttribute;
+    absolute.m_attackData.m_setOffKind = 0;
+    absolute.m_attackData.m_noScale = 0;
+    absolute.m_attackData.m_isShieldable = 0;
+    absolute.m_attackData.m_isReflectable = 0;
+    absolute.m_attackData.m_isAbsorbable = 0;
+    absolute.m_attackData.m_subShield = 0;
+    absolute.m_attackData.m_serialHitFrame = 0;
+    absolute.m_attackData.m_isDirect = 1;
+    absolute.m_attackData.m_isInvalidInvincible = 0;
+    absolute.m_attackData.m_isInvalidXlu = 0;
+    absolute.m_attackData.m_lrCheck = attackData->m_lrCheck;
+    absolute.m_attackData.m_shapeType = 1;
+    absolute.m_attackData.m_isCatch = attackData->unk20_17; // HYPOTHESIS: the catch flag of the record
+    absolute.m_attackData.m_noTeam = 0;
+    absolute.m_attackData.m_noHitStop = attackData->m_noHitStop;
+    absolute.m_attackData.m_noEffect = attackData->m_noEffect;
+    absolute.m_attackData.m_noTransaction = 0;
+    absolute.m_attackData.m_region = attackData->m_region;
+    soCollisionAttackAbsolute& attack = m_collisionAttackAbsoluteArray->at(index);
+    attack.m_isAttack = true;
+}
+
 void soCollisionAttackModuleImpl::hitAbsolute(u32 index, const char* nodeName, int targetTaskId, int targetGroup, int targetNo) {
     int nodeId = m_moduleAccesser->getModelModule().getNodeId(nodeName);
     hitAbsolute(index, nodeId, targetTaskId, targetGroup, targetNo);
@@ -336,6 +457,104 @@ void soCollisionAttackModuleImpl::extractAnimCmd(acAnimCmd* command, soCollision
     soArrayContractibleTable<const acCmdArgConv> args = command->getArgList();
     extractAnimCmdArg(soGeneralFlag<bool>(false), moduleAccesser, &args, index, groupIndex, attackData);
     extractAnimCmdArg(soGeneralFlag<bool>(false), moduleAccesser, &args, attackData);
+}
+
+void soCollisionAttackModuleImpl::extractAnimCmdArg(soGeneralFlag<bool> flag, soModuleAccesser* moduleAccesser, soArrayContractibleTable<const acCmdArgConv>* args, u32* index, u32* groupIndex, soCollisionAttackData* attackData) {
+    int value = acGetCmdArg(*args, 0).getIntData();
+    *index = value & 0xFF;
+    *groupIndex = (value >> 8) & 0xFF;
+    attackData->m_nodeIndex = moduleAccesser->getModelModule().getCorrectNodeId(static_cast<u32>(value) >> 16);
+    acShiftCmdArg(*args);
+    if (acGetCmdArg(*args, 0).getArgType() == 0) {
+        attackData->m_power = acGetCmdArg(*args, 0).getIntData();
+    } else {
+        attackData->m_power = soValueAccesser::getValueInt(moduleAccesser, acGetCmdArg(*args, 0).getValueIndexData(), 0);
+    }
+    acShiftCmdArg(*args);
+    if (acGetCmdArg(*args, 0).getArgType() == 0) {
+        attackData->m_vector = acGetCmdArg(*args, 0).getIntData();
+    } else {
+        attackData->m_vector = soValueAccesser::getValueInt(moduleAccesser, acGetCmdArg(*args, 0).getValueIndexData(), 0);
+    }
+    acShiftCmdArg(*args);
+    u32 reaction = acGetCmdArg(*args, 0).getIntData();
+    attackData->m_reactionEffect = reaction & 0xFFFF;
+    attackData->m_reactionFix = reaction >> 16;
+    acShiftCmdArg(*args);
+    u32 add = acGetCmdArg(*args, 0).getIntData();
+    attackData->m_reactionAdd = add & 0xFFFF;
+    attackData->m_subShield = ((add >> 31) ? 0xFFFF0000 : 0) | (add >> 16);
+    acShiftCmdArg(*args);
+    attackData->m_size = acGetCmdArg(*args, 0).getFloatData();
+    acShiftCmdArg(*args);
+    attackData->m_offsetPos.m_x = acGetCmdArg(*args, 0).getFloatData();
+    acShiftCmdArg(*args);
+    attackData->m_offsetPos.m_y = acGetCmdArg(*args, 0).getFloatData();
+    acShiftCmdArg(*args);
+    attackData->m_offsetPos.m_z = acGetCmdArg(*args, 0).getFloatData();
+    acShiftCmdArg(*args);
+    attackData->m_slipChance = acGetCmdArg(*args, 0).getFloatData();
+    acShiftCmdArg(*args);
+    attackData->m_hitStopFrame = acGetCmdArg(*args, 0).getFloatData();
+    acShiftCmdArg(*args);
+    attackData->m_hitStopDelay = acGetCmdArg(*args, 0).getFloatData();
+    acShiftCmdArg(*args);
+    u32 attribute = acGetCmdArg(*args, 0).getIntData();
+    attackData->m_attribute = attribute;
+    attackData->m_soundLevel = attribute >> 6;
+    attackData->m_soundAttribute = attribute >> 9;
+    attackData->m_targetSituation = attribute >> 16;
+    attackData->m_region = attribute >> 22;
+    attackData->m_setOffOn = attribute >> 27;
+    attackData->m_setOffThru = attribute >> 28;
+    attackData->m_isDirect = attribute >> 29;
+    acShiftCmdArg(*args);
+}
+
+void soCollisionAttackModuleImpl::extractAnimCmdArg(soGeneralFlag<bool> flag, soModuleAccesser* moduleAccesser, soArrayContractibleTable<const acCmdArgConv>* args, soCollisionAttackData* attackData) {
+    attackData->m_serialHitFrame = acGetCmdArg(*args, 0).getIntData();
+    acShiftCmdArg(*args);
+    u32 attribute = acGetCmdArg(*args, 0).getIntData();
+    attackData->m_targetCategory = attribute >> 6;
+    attackData->m_targetLr = attribute >> 20;
+    attackData->m_targetPart = attribute >> 16;
+    attackData->m_noScale = attribute >> 21;
+    attackData->m_isShieldable = attribute >> 22;
+    attackData->m_isReflectable = attribute >> 23;
+    attackData->m_isAbsorbable = attribute >> 24;
+    attackData->m_isInvalidInvincible = attribute >> 25;
+    attackData->m_isInvalidXlu = attribute >> 26;
+    attackData->m_lrCheck = attribute;
+    attackData->m_isCatch = attribute >> 27;
+    attackData->m_noTeam = attribute >> 28;
+    attackData->m_noHitStop = attribute >> 29;
+    attackData->m_noEffect = attribute >> 30;
+    attackData->m_noTransaction = attribute >> 31;
+    attackData->m_shapeType = attribute >> 4;
+    acShiftCmdArg(*args);
+}
+
+// HYPOTHESIS: unnamed in the linker map; the attack command without the second argument group.
+void fn_27_41244(soGeneralFlag<bool> flag, acAnimCmd* command, soCollisionAttackData* attackData, u32* index, u32* groupIndex, soModuleAccesser* moduleAccesser) {
+    soArrayContractibleTable<const acCmdArgConv> args = command->getArgList();
+    soCollisionAttackModuleImpl::extractAnimCmdArg(soGeneralFlag<bool>(false), moduleAccesser, &args, index, groupIndex, attackData);
+    attackData->m_targetCategory = soCollision::CATEGORY_MASK_ALL;
+    attackData->m_targetLr = 0;
+    attackData->m_targetPart = soCollision::PART_MASK_ALL;
+    attackData->m_noScale = 0;
+    attackData->m_isShieldable = 1;
+    attackData->m_isReflectable = 0;
+    attackData->m_isAbsorbable = 0;
+    attackData->m_serialHitFrame = 0;
+    attackData->m_isInvalidInvincible = 0;
+    attackData->m_isInvalidXlu = 0;
+    attackData->m_lrCheck = 0;
+    attackData->m_isCatch = 0;
+    attackData->m_noTeam = 0;
+    attackData->m_noHitStop = 0;
+    attackData->m_noEffect = 0;
+    attackData->m_noTransaction = 0;
+    attackData->m_shapeType = 0;
 }
 
 bool soCollisionAttackModuleImpl::setOffsetFromNode(u32 index, int node) {
@@ -1064,6 +1283,48 @@ soCollisionAttackModuleImpl::soCollisionAttackModuleImpl(soModuleAccesser* modul
     m_isRestrict = true;
     unk9c_4 = false;
     unk9c_5 = unk8;
+}
+
+void soCollisionAttackModuleImpl::checkLog() {
+    m_isInflict = 0;
+    soInstanceManagerFullProperty<soCollisionAttackEventObserver*>* list = getObserverList();
+    int num = m_collisionGroupArray->size();
+    for (int i = 0; i < num; i++) {
+        nw4r::ut::List* logList = static_cast<nw4r::ut::List*>(m_collision.getLogList(i));
+        soCollisionLog* log = static_cast<soCollisionLog*>(nw4r::ut::List_GetNext(logList, NULL));
+        while (log != NULL) {
+            soCollisionLog* next = static_cast<soCollisionLog*>(nw4r::ut::List_GetNext(logList, log));
+            if (log->m_kind != 5 && (log->m_kind != 1 || log->_41 != true)) {
+                float power = getPower(log->m_damageIndex, log->m_isAbsolute);
+                if (static_cast<soGlowModule*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->isGlow() == true) {
+                    gfTask* task = gfTaskScheduler::getInstance()->getTaskById(static_cast<gfTask::Category>(log->m_taskCategory), log->m_taskId);
+                    if (task != NULL) {
+                        soGlowModule* glowModule = static_cast<soGlowModule*>(soExternalValueAccesser::getGlowModule(&dynamic_cast<StageObject&>(*task)));
+                        if (glowModule->isGlow() == true) {
+                            power = glowModule->modifyPower(power, getData(log->m_damageIndex, log->m_isAbsolute), m_moduleAccesser->m_enumerationStart->m_glowModule);
+                        }
+                    }
+                }
+                for (int j = 0; j < (int)list->size(); j++) {
+                    list->atIndex(j)->notifyEventCollisionAttack(power, log, m_moduleAccesser);
+                }
+                if (static_cast<u32>(log->m_taskId) != 0xFFFFFFFF) {
+                    int life = 1;
+                    if (log->m_kind != 3) {
+                        life = m_collisionAttackPart->at(log->m_damageIndex).m_attackData.m_serialHitFrame;
+                    }
+                    soCollisionSetLogLife(&m_collision, log, life, i);
+                    m_isInflict |= 1 << log->m_kind;
+                } else {
+                    m_collision.invalidLog(log, i);
+                }
+            } else {
+                m_collision.invalidLog(log, i);
+            }
+            log = next;
+        }
+    }
+    m_isInflictStatus |= m_isInflict;
 }
 
 bool soCollisionAttackModuleImpl::check() {
