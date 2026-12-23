@@ -10,12 +10,26 @@ extern "C" void fn_80052AC0(int id, int num);
 // gmSetBGMIDUseEnable (the map name); src/sora/ad/ad_keep_manager.cpp calls it by this stand-in name.
 extern "C" void gmSetBGMIDUseEnable__FUl(u32 id);
 
+// MATCH-ONLY: the unit's first three constant tables are defined here, in the original's order, so that the local
+// arrays of fn_8005925C sit at the original's offsets from the unit's rodata base.
+extern const struct {
+    struct {
+        u32 unk0;
+        int unk4;
+    } unk0[14];
+} lbl_80406E28 = {{{5, 0}, {10, 1}, {22, 2}, {50, 3}, {70, 4}, {100, 5}, {130, 6}, {160, 7}, {200, 8}, {250, 9}, {300, 10}, {350, 11}, {400, 12}, {450, 13}}};
+
 extern const struct {
     struct {
         u16 unk0[5];
     } unk0;
     u16 unkA[3];
-} lbl_80406E98;
+} lbl_80406E98 = {{{0x78, 0x28E, 0xB7, 0x209, 0x2A5}}};
+
+namespace jj_80058C48 {
+struct OriginalIds { int values[10]; };
+extern "C" const OriginalIds lbl_80406EA8 = {{0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2F, 0x31, 0x32, 0x30, 0x2E}};
+}
 
 void gmActionOpenClearGet(int condition, int kind, int reward) {
     switch (kind) {
@@ -141,13 +155,6 @@ void gmCheckClearGetCondition();
 void gmCheckInfoCondition();
 void gmCheckRareUP();
 }
-
-extern const struct {
-    struct {
-        u32 unk0;
-        int unk4;
-    } unk0[14];
-} lbl_80406E28;
 
 int gmCheckChallengerToVsMelee() {
     u32* flags = g_GameGlobal->getCharaAppFlag();
@@ -276,7 +283,6 @@ bool checkTraining(int condition) {
 
 // checkSystem (gm_hide_lib.o): whether the condition of a clear-get entry that depends on the system records is
 // satisfied (BGMs, play time, distance walked/swum, figures, seals, stages and fighter unlock flags).
-// TODO(wave10): instruction-exact; the rodata anchor offsets differ until the unit defines its local arrays instead of extern stand-ins.
 extern "C" int fn_8005925C(int condition) {
     bool satisfied = false;
     switch (condition) {
@@ -974,8 +980,6 @@ extern "C" s32 fn_80058544(s32 arg0) {
 
 namespace jj_80058C48 {
 extern "C" {
-struct OriginalIds { int values[10]; };
-extern "C" const OriginalIds lbl_80406EA8;
 extern "C" void* g_GameGlobal;
 void* getGlobalRecordGameDatap__10GameGlobalFv(void*);
 u8* getGlobalRecordGetStagePlayCountDatap__10GameGlobalFi(void*, int);
