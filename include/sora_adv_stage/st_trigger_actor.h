@@ -8,6 +8,7 @@
 #include <ef/ef_screen_handle.h>
 #include <gr/gr_gimmick.h>
 #include <it/it_gen_archive.h>
+#include <sora_adv_stage/st_act_trigger_kind.h>
 #include <sora_adv_stage/st_adventure2_gimmick_data.h>
 #include <st/st_trigger.h>
 #include <types.h>
@@ -15,14 +16,6 @@
 class stAdventure2;
 class grGimmickMotionPath;
 class grAdventureMove4Ground;
-
-// HYPOTHESIS: the word at 0x8 of the adventure trigger callbacks. It is stored before the derived vtable, so it comes
-// from a non-virtual base and not from a member of the derived class.
-struct stActTriggerKind {
-    u32 unk8;
-
-    stActTriggerKind(u32 value) : unk8(value) { }
-};
 
 // HYPOTHESIS: the camera/scroll lock zone record (createGimmickCameraLock / createGimmickScrollLock).
 struct grGimmickLockZone {

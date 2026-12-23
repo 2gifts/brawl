@@ -48,7 +48,7 @@ void hkUnionFind::addEdge(int a, int b) {
         parentData(m_parents)[b] = rb;
         b = next;
     }
-    if (a == b) {
+    if (b == a) {
         return;
     }
     // TODO: clean up (95.9: root registers; the target keeps ra in r7 and recomputes a * 4 after the loops).

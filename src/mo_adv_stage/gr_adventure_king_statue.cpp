@@ -270,9 +270,7 @@ void grAdventurKingStatue::startup(gfArchive* data, u32 unk1, gfSceneRoot::Layer
     m_animFrames[0] = kingGetNumFrame(m_resFile.GetResAnmChr(0));
     m_animFrames[1] = kingGetNumFrame(m_resFile.GetResAnmChr(1));
     m_animFrames[2] = kingGetNumFrame(m_resFile.GetResAnmChr(2));
-    // MATCH-ONLY: the u16 cast only brings back the original's extsh (see grAdventureBlockMng::createBlock): the original
-    // sign-extends the byte in the argument register itself (lbz r3 / extsh r3,r3), as if create took a short.
-    m_jumpMotionPath = grGimmickMotionPath::create(static_cast<s16>(static_cast<u16>(m_statueData->m_motionPathIndex)), "path_locator", "grGimmickMotionPath");
+    m_jumpMotionPath = grGimmickMotionPath::create(m_statueData->m_motionPathIndex, "path_locator", "grGimmickMotionPath");
     if (m_jumpMotionPath != NULL) {
         m_jumpMotionPath->setGimmickData(m_statueData);
         addChild(m_jumpMotionPath);

@@ -738,9 +738,10 @@ extern "C" int fn_80140EBC(NtShared* self, int reuseTail) {
     NtShared::SyncCommandPacket* packet = static_cast<NtShared::SyncCommandPacket*>(self->m_unk168.m_buf);
     packet->m_byte0 = 8;
     packet->m_byte1 = 0xF8;
-    packet->m_byte2.m_bits.m_low = 0;
+    // BYTES: byte2 is written by masking the whole byte; the m_low / m_flags bitfield writes do not give these bytes.
+    packet->m_byte2.m_byte &= 0xFC; // clears m_low
     packet->m_byte3 = 0x18;
-    packet->m_byte2.m_bits.m_flags = 3;
+    packet->m_byte2.m_byte = (packet->m_byte2.m_byte & 3) | (3 << 2); // m_flags = 3
     u16 seq = self->m_syncSequence;
     packet->m_bytes4To19[0] = seq >> 8;
     packet->m_bytes4To19[1] = seq;

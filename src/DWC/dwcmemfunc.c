@@ -46,16 +46,21 @@ extern void DWCi_Np_CPUCopyFast(void* destination, const void* source, u32 size)
 void* DWCi_GsMalloc(u32 size) { return DWC_Alloc(9, size); }
 
 void* DWCi_GsRealloc(void* allocation, u32 size) {
+    void* result;
     void* replacement = DWC_Alloc(9, size);
-    if (replacement == NULL) return NULL;
-    if (allocation != NULL) {
-        DWCAllocationHeader* header = (DWCAllocationHeader*)allocation - 1;
-        u32 previousSize = header->size;
-        u32 copySize = previousSize > size ? size : previousSize;
-        DWCi_Np_CPUCopyFast(replacement, allocation, copySize);
-        DWC_Free(9, allocation, previousSize);
+    if (replacement == NULL) {
+        result = NULL;
+    } else {
+        if (allocation != NULL) {
+            DWCAllocationHeader* header = (DWCAllocationHeader*)allocation - 1;
+            u32 previousSize = header->size;
+            u32 copySize = previousSize > size ? size : previousSize;
+            DWCi_Np_CPUCopyFast(replacement, allocation, copySize);
+            DWC_Free(9, allocation, previousSize);
+        }
+        result = replacement;
     }
-    return replacement;
+    return result;
 }
 
 void DWCi_GsFree(void* allocation) { DWC_Free(9, allocation, 0); }

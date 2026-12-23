@@ -337,10 +337,12 @@ int muWifiCnctWndTask::mainStepConfirmMain(muWifiCnctWndTask* task) {
     if ((buttons & (GF_PAD_BUTTON_BIT_A | GF_PAD_BUTTON_BIT_START)) || (buttons & GF_PAD_BUTTON_BIT_B)) {
         bool yes = (buttons & GF_PAD_BUTTON_BIT_B) ? false : task->m_yes;
         if (yes) {
-            if (task->m_mode == 0) {
+            switch (task->m_mode) {
+            case 0:
                 return Step_Connect;
+            default:
+                return Step_Disconnect;
             }
-            return Step_Disconnect;
         }
         task->m_result = Result_Cancelled;
         if (task->m_mode == 0 && g_muWifiInterfaceTask != NULL) {

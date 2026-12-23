@@ -1180,11 +1180,11 @@ hkWorld::hkWorld(const hkWorldCinfo& info, unsigned int sdkversion) {
                 break;
             }
             hkSolverInfo::DeactivationInfo& di = si.m_deactivationInfo[i];
-            hkReal velocityThres = gravity * relVelocityThres;
             hkReal sleepVelocityThres = gravity * relSleepVelocityThres;
-            hkReal ratio = sleepVelocityThres / velocityThres;
+            hkReal velocityThres = gravity * relVelocityThres;
             hkReal angularThres = angularFactor * velocityThres;
-            di.m_stepsToDeactivate = (int)((timeToDeactivate * si.m_unk12C) / 0.016f);
+            hkReal ratio = sleepVelocityThres / velocityThres;
+            di.m_stepsToDeactivate = (int)((si.m_unk12C * timeToDeactivate) / 0.016f);
             di.m_slowObjectVelocityMultiplier = 1.0f - ratio * (0.016f * si.m_unk138);
             di.m_linearVelocityThresholdInv = 1.0f / velocityThres;
             di.m_angularVelocityThresholdInv = 1.0f / angularThres;

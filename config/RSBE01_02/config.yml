@@ -33,6 +33,11 @@ block_relocations:
 # OSInit: arena fallback 0x80004000 is a constant, not __check_pad3
 - source: .text:0x801D5D94
 - source: .text:0x801D5E0C
+# FAT cp932 tables: u16 pairs that look like pointers into g3d_state/lyt_common .bss
+- source: .rodata:0x80419A5C
+- source: .rodata:0x8041E18C
+- source: .rodata:0x80419A60
+- source: .rodata:0x8041E190
 
 extract:
 - symbol: HomeBtnIcon

@@ -6,10 +6,6 @@
 // BYTES: the zero lookup statics of the material functions are in .data (the original keeps them next to the strings).
 #pragma explicit_zero_data on
 
-// BYTES: the "effect_locator" node name. The original's startup reads the copy in gr_gimmick_block's .data (the weak string group
-// of the block's inline effect set-up); the pin gives that relocation without a copy in this unit.
-extern "C" const char lbl_40_data_6380[];
-
 // TODO(link): all 8 functions are exact but the test link is 0x10 bytes short in .data: the original unit also keeps a copy of
 // "effect_locator" as the very last 0x10 bytes of its .data (after the RTTI blob at 0xC018), unreferenced. Ours has no such
 // copy; a literal in startup lands in front of the statics instead and moves every .data object by 0x10.
@@ -26,7 +22,7 @@ void grAdventureMine::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType 
     grGimmickBlock::startup(data, unk1 | 0x108, layerType);
     setCalcuCallbackRoot(8);
     setSoundEffect(0, 0x2279, Vec2f(0.0f, 0.0f));
-    setEffect(0, 0x1030022, lbl_40_data_6380, Vec2f(0.0f, 0.0f), 1.0f);
+    setBlockEffect(this, 0, 0x1030022);
     grGimmick::changeNodeAnim(0, 0);
 }
 

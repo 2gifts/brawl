@@ -112,6 +112,7 @@ extern "C" int fn_80320008(Context* ctx, Node* node, Vec4* point, int* count, Li
 // interleaved with the stores only to follow the target schedule; the aligned dummy switches copy
 // propagation off so the result goes through `state` (mr r0, r3); 95%: state/point registers differ)
 extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Link** output) {
+    int state;
     int dummy __attribute__((aligned(16))) = 0;
     float maxDistance;
     float epsilon = lbl_805A4748;
@@ -131,7 +132,7 @@ extern "C" int fn_8031FEFC(Context* ctx, Node* node, Vec4* point, int* count, Li
     delta.z = pz - p->z;
     delta.w = point->w - p->w;
     float d = node->z * delta.z + (node->x * delta.x + node->y * delta.y);
-    int state = 1;
+    state = 1;
     if (d > ctx->min) {
         if (d < ctx->max) ctx->max = d;
     } else {

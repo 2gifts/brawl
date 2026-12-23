@@ -78,7 +78,9 @@ muWifiTimeResultTask::muWifiTimeResultTask()
 }
 
 muWifiTimeResultTask::~muWifiTimeResultTask() {
-    delete m_object;
+    if (m_object != NULL) {
+        delete m_object;
+    }
     g_gfSceneRoot->removeInfoCamResAnm();
     for (int i = 0; i < FileNum; i++) {
         gfHeapManager::free(m_handles[i].getBuffer());

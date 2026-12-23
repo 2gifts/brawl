@@ -316,9 +316,9 @@ void hkWorldOperationQueue::executeAllPending() {
             case hkWorldOperation::ISLAND_MERGE: {
                 hkWorldOperation::MergeIslands& merge = static_cast<hkWorldOperation::MergeIslands&>(op);
                 hkEntity* a = merge.m_entities[0];
-                if (a->m_world == m_world) {
+                if (m_world == a->m_world) {
                     hkEntity* b = merge.m_entities[1];
-                    if (b->m_world == m_world) {
+                    if (m_world == b->m_world) {
                         // a body may have gotten pinned since this was queued, then the merge is just skipped
                         bool doMerge = bool(!bool(isFixed(a)) && !bool(isFixed(b))) &&
                                        a->m_simulationIsland != b->m_simulationIsland;

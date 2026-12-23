@@ -337,10 +337,12 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
 
     InitGraphics(rInfo, pManager);
 
-    u32 flags = mNumTexmap > 0 ? 1 : 0;
+    int flags = mNumTexmap > 0 ? 1 : 0;
     const math::MTX34& rInfoMtx = *rInfo.GetViewMtx();
 
-    math::VEC2 pivot(rSetting.pivotX / 100.0f, rSetting.pivotY / 100.0f);
+    math::VEC2 pivot;
+    pivot.x = rSetting.pivotX / 100.0f;
+    pivot.y = rSetting.pivotY / 100.0f;
 
     math::MTX34 viewMtx;
     pManager->CalcGlobalMtx(&viewMtx);
@@ -399,8 +401,8 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
             rc = 1.0f;
         } else {
             f32 denom = 1.0f / mag;
-            rc = ahead.y * denom;
             rs = -ahead.x * denom;
+            rc = ahead.y * denom;
         }
 
         // Stretched along the direction of travel by half the distance moved.
@@ -429,16 +431,16 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
 
     math::VEC3Transform(&pos, &rViewMtx, &pParticle->mParameter.mPosition);
 
-    f32 vx_rs = vx * rs;
-    f32 vy_rc = vy * rc;
-    f32 vy_rs = vy * rs;
-    f32 vx_rc = vx * rc;
-
     f32 px = rPivot.x;
     f32 py = rPivot.y;
 
     f32 exp1 = sy * (stretch + py - 1.0f) - py;
     f32 exp0 = px - sx * px;
+
+    f32 vx_rs = vx * rs;
+    f32 vy_rc = vy * rc;
+    f32 vy_rs = vy * rs;
+    f32 vx_rc = vx * rc;
 
     p0.x = pos.x + (vx_rc * exp0 + vy_rs * exp1);
     p0.y = pos.y + (vx_rs * exp0 - vy_rc * exp1);

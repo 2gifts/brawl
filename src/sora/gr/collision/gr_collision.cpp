@@ -296,7 +296,7 @@ void grCollision::updateLineStatus() {
                 joint->m_0x55_1 = false;
                 if (joint->m_0x54_6) {
                     u16 lineLen = joint->m_lineLen;
-                    for (u16 j = 0; j < lineLen; j++) {
+                    for (u32 j = 0; j < lineLen; j++) {
                         grCollisionLine* line = joint->getLine(j);
                         if (line->m_isRotating) {
                             setLineFlags(line);

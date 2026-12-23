@@ -1013,8 +1013,6 @@ void ChrAnmResult::SetRotTrans(const math::MTX34* pRotTrans) {
 namespace jj_801956CC {
 typedef unsigned int u32;
 
-extern "C" float lbl_805A31F4;
-
 struct Vec {
     float x, y, z;
 
@@ -1032,7 +1030,7 @@ struct Src {
 
 extern "C" void ChrAnmResult_GetScale__FPC12ChrAnmResultP5Vec3f(Src* src, Vec* dst) {
     if (src->flags & 8) {
-        float k = lbl_805A31F4;
+        float k = 1.0f;
         dst->x = k;
         dst->y = k;
         dst->z = k;

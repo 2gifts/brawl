@@ -903,6 +903,7 @@ extern "C" void fn_8031EA8C(int seed, hkVector4* out, float lo, float hi);
 // TODO: clean up: draft (98.8%; pointers declared A, B, points and assigned points, B, A for the load order): the nearest-face search swaps its two FPRs and the new vertex's index is
 // scheduled differently; raw layout structs for the util and its polytope; callees keep their fn_ names.
 extern "C" int fn_8031E6FC(Util* util, void* out) {
+    hkReal distance;
     for (;;) {
         int result = 0;
         if (fn_8031DEE0(util, out, &result) == 1) {
@@ -940,8 +941,8 @@ extern "C" int fn_8031E6FC(Util* util, void* out) {
                 hkSimdReal minDistance = face->m_distance;
                 for (int k = polytope.m_numFaces - 2; k >= 0; k--) {
                     face++;
-                    hkReal distance = face->m_distance;
-                    if (minDistance > distance) {
+                    distance = face->m_distance;
+                    if (distance < minDistance) {
                         minDistance = distance;
                         best = face;
                     }
@@ -1057,8 +1058,8 @@ static inline void initUtil(hkConvexPenetrationUtil& u, const hkConvexShape* sha
 // TODO: clean up: draft; raw layout structs for the jobs; callees keep their fn_ names.
 extern "C" int fn_8031ED68(const hkTransform& transform, const hkConvexShape* shapeA, const hkConvexShape** shapesB,
                            int numShapes, const hkTransform& aTb, hkContactPoint** outs) {
-    hkLocalBuffer<Job> jobs(numShapes);
     int numJobs = 0;
+    hkLocalBuffer<Job> jobs(numShapes);
     for (int i = 0; i < numShapes; i++) {
         Job* job = &jobs[numJobs];
         job->m_shapeB = shapesB[i];

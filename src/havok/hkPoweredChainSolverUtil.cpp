@@ -71,6 +71,7 @@ extern "C" const float lbl_805A3E00;
 extern "C" const float lbl_805A3E08;
 
 extern "C" void fn_8029211C(unsigned char* flags, signed char* both, float (*a)[4], float (*b)[4]) {
+    float* pa;
     if (*flags != 0) {
         float one = lbl_805A3E08;
         float zero = lbl_805A3E00;
@@ -79,7 +80,7 @@ extern "C" void fn_8029211C(unsigned char* flags, signed char* both, float (*a)[
             if ((*flags >> (i << 1)) & 3) {
                 signed char b0 = *both; // read before the stores, as in the target
                 // TODO: clean up: byte-offset column pointers (the target keeps i * 4 as an index).
-                float* pa = (float*)((char*)a + i * 4);
+                pa = (float*)((char*)a + i * 4);
                 pa[24] = zero;
                 pa[28] = zero;
                 pa[32] = zero;

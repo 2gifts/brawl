@@ -17,6 +17,7 @@ public:
         grGimmickBlockSympathetic* m_block;
 
         Node() : m_prev(0), m_next(0) {}
+        ~Node() {} // HYPOTHESIS: a destructor of its own; the group's destructor tests each node before freeing it
     };
 
     // HYPOTHESIS: the gimmick data record. Offsets are the bytes createBlock, startup and setInitializeFlag read.
@@ -36,6 +37,7 @@ public:
         : grGimmick(taskName), m_head(0), m_tail(0), m_cursor(0), m_count(0) {}
 
     virtual ~grAdventureBlockSympatheticManager();
+    virtual void update(float deltaFrame);
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
     virtual void setInitializeFlag();
     virtual void invalidatedByCameraClipping();
@@ -43,7 +45,8 @@ public:
 
     static grAdventureBlockSympatheticManager* create(s16 mdlIndex, const char* taskName);
 
-    void createBlock(gfArchive* archive);
+    // MATCH-ONLY: kept out of line in startup, as in the original, now that its body is a one-call wrapper (see the .cpp)
+    void createBlock(gfArchive* archive) __attribute__((never_inline));
     void createInvalidCameraClippingSphere();
 
     Node* m_head;

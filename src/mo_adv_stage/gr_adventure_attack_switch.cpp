@@ -33,25 +33,6 @@ grAdventureAttackSwitch::grAdventureAttackSwitch(bool* isOn, const char* taskNam
 
 grAdventureAttackSwitch::~grAdventureAttackSwitch() { }
 
-void grAdventureAttackSwitch::update(float deltaFrame) {
-    switch (m_switchState) {
-    case 1:
-        if (0.0f != static_cast<grGimmickAttackSwitchData*>(m_switchData)->m_onTime) {
-            m_onTimer += deltaFrame;
-            if (m_onTimer >= static_cast<grGimmickAttackSwitchData*>(m_switchData)->m_onTime) {
-                setOff(1);
-            }
-        }
-        break;
-    default:
-        break;
-    }
-    if (m_coolTime > 0.0f) {
-        m_coolTime -= deltaFrame;
-    }
-    grYakumonoSwitch::update(deltaFrame);
-}
-
 struct HitFlags {
     u32 m_nodeIndex : 9;
     u32 m_part : 2;
@@ -100,6 +81,25 @@ void grAdventureAttackSwitch::startup(gfArchive* data, u32 unk1, gfSceneRoot::La
     if (m_resFile.GetResAnmClrNumEntries() != 0) {
         changeMatColAnim(0, 0);
     }
+}
+
+void grAdventureAttackSwitch::update(float deltaFrame) {
+    switch (m_switchState) {
+    case 1:
+        if (0.0f != static_cast<grGimmickAttackSwitchData*>(m_switchData)->m_onTime) {
+            m_onTimer += deltaFrame;
+            if (m_onTimer >= static_cast<grGimmickAttackSwitchData*>(m_switchData)->m_onTime) {
+                setOff(1);
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    if (m_coolTime > 0.0f) {
+        m_coolTime -= deltaFrame;
+    }
+    grYakumonoSwitch::update(deltaFrame);
 }
 
 void grAdventureAttackSwitch::setOn(int isTrigger) {

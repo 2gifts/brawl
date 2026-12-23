@@ -475,8 +475,8 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[2];
         hkReal minExtraSeparation = -0.2f;
-        hkReal toiExtraSeparation = -0.14f;
         hkReal toiSeparation = -0.3f;
+        hkReal toiExtraSeparation = -0.14f;
         hkReal minSeparation = -0.6f;
         q.unk14[0] = minSeparation;
         q.unk14[1] = minExtraSeparation;
@@ -492,10 +492,10 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     }
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[3];
-        hkReal minExtraSeparation = -0.16666667f;
         hkReal toiExtraSeparation = -0.11666667f;
-        hkReal toiSeparation = -0.25f;
+        hkReal minExtraSeparation = -0.16666667f;
         hkReal minSeparation = -0.5f;
+        hkReal toiSeparation = -0.25f;
         q.unk14[0] = minSeparation;
         q.unk14[1] = minExtraSeparation;
         q.unk14[4] = toiSeparation;
@@ -511,10 +511,10 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
     m_collisionQualityInfo[4].unk0[0] = input.m_collisionTolerance;
     if (input.m_wantContinuousCollisionDetection.m_bool) {
         hkCollisionQualityInfo& q = m_collisionQualityInfo[4];
-        hkReal minExtraSeparation = -0.031578947f;
         hkReal toiExtraSeparation = -0.022105264f;
-        hkReal toiSeparation = -0.2f;
+        hkReal minExtraSeparation = -0.031578947f;
         hkReal minSeparation = -0.4f;
+        hkReal toiSeparation = -0.2f;
         q.unk14[0] = minSeparation;
         q.unk14[1] = minExtraSeparation;
         q.unk14[4] = toiSeparation;

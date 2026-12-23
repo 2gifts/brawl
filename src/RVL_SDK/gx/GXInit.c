@@ -20,19 +20,21 @@ extern void __GXPEInit(void);
 extern void fn_801F05C0(void);
 
 // the version string the sdk stamps in. it lives in the same .data blob as the tables below
-const char* __GXVersion = "<< RVL_SDK - GX \\trelease build: May  8 2007 12:59:16 (0x4199_60831) >>";
+const char* __GXVersion = "<< RVL_SDK - GX \trelease build: May  8 2007 12:59:16 (0x4199_60831) >>";
 
-volatile void* __piReg;
-volatile void* __cpReg;
-volatile void* __peReg;
-volatile void* __memReg;
+// BYTES: the explicit zero initializers keep .sbss in declaration order (uninitialized ones are laid out reversed).
+volatile void* __piReg = NULL;
+volatile void* __cpReg = NULL;
+volatile void* __peReg = NULL;
+volatile void* __memReg = NULL;
 
-// declared backwards: the c compiler lays statics out in reverse order
-static BOOL shutdownStarted;
-static OSTime shutdownTime;
-static u32 shutdownCount;
+static u32 shutdownCount = 0;
+static OSTime shutdownTime = 0;
+static BOOL shutdownStarted = FALSE;
 
-static __GXFifoObj FifoObj;
+static GXFifoObj FifoObj;
+static GXData gxData;
+GXData* const __GXData = &gxData;
 
 static BOOL fn_801ED66C(BOOL final, u32 event);
 
@@ -199,7 +201,7 @@ GXFifoObj* GXInit(void* base, u32 size) {
     u32 i;
     u32 reg;
     u32 freqBase;
-    static BOOL shutdownFuncRegistered;
+    static BOOL shutdownFuncRegistered = FALSE;
     u32 hid2;
 
     OSRegisterVersion(__GXVersion);

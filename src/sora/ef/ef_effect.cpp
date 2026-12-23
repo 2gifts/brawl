@@ -152,7 +152,8 @@ void efEffect::getParentWorldMatrix(Matrix* out) {
 namespace jj_8005ACE8 {
 extern "C" char lbl_8040AA68[];
 
-extern "C" int fn_8005ACE8(void* unused, int* arg1)
+// HYPOTHESIS: the weak nw4r::g3d::G3dObj::IsDerivedFrom copy this unit emits (map name, vtable slot); still a C stand-in.
+extern "C" int IsDerivedFrom__Q34nw4r3g3d6G3dObjCFQ44nw4r3g3d6G3dObj7TypeObj(void* unused, int* arg1)
 {
     return *arg1 == (int)lbl_8040AA68;
 }

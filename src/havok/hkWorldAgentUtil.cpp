@@ -535,8 +535,8 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
     intern->m_sizeOfSchemas = info.m_sizeOfSchemas;
     intern->m_numSolverResults = info.m_numSolverResults;
 
-    hkArray<hkConstraintInternalView>& masterList = *(hkArray<hkConstraintInternalView>*)&master->m_constraintsMaster;
     int insertIndex = 0;
+    hkArray<hkConstraintInternalView>& masterList = *(hkArray<hkConstraintInternalView>*)&master->m_constraintsMaster;
     for (; insertIndex < masterList.m_size; insertIndex++) {
         if (masterList.begin()[insertIndex].m_priority > intern->m_priority) {
             break;
@@ -565,8 +565,8 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
             }
             runtimes.m_size = oldSize + runtimeInfo.unk00;
             char* insertPos = runtimes.begin();
-            int delta = insertPos - oldBase;
             int j;
+            int delta = insertPos - oldBase;
             for (j = 0; j < insertIndex; j++) {
                 hkConstraintInternalView* c = &((hkConstraintInternalView*)master->m_constraintsMaster.begin())[j];
                 if (c->m_runtime) {

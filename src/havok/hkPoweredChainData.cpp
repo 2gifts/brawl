@@ -782,10 +782,11 @@ typedef int (*IntFn2)(int, int);
 #pragma push
 #pragma dont_inline on
 extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
+    u8* flag;
     hkBeginConstraints(in, out, fn_80289814((void*)&in.unk44), 8);
-    hkJacobianSchema* schemas = out.m_jacobianSchemas;
-    int quatOffset;
     int resultIndex;
+    int quatOffset;
+    hkJacobianSchema* schemas = out.m_jacobianSchemas;
 
     char inCopyStorage[0x54] __attribute__((aligned(16)));
     fn_8028965C(inCopyStorage, in);
@@ -918,7 +919,7 @@ extern "C" void fn_802DAE60(hkPoweredChainData* self, const hkConstraintQueryIn&
 
     u8* flags = (u8*)self->getConstraintFlags(((PtrFn1)fn_802DAE54)(instance));
     {
-        u8* flag = flags;
+        flag = flags;
         for (int i = 0; i < numConstraints; i++) {
             *(u8*)((PtrFnI)jj_fn_802DBBF4::fn_802DBBF4)(motorsStorage, i) = *flag;
             flag++;

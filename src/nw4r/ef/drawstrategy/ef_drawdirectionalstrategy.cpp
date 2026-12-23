@@ -142,30 +142,77 @@ void DrawDirectionalStrategy::InitGraphics(const DrawInfo& rInfo,
     GXSetCurrentMtx(GX_PNMTX0);
 }
 
-static math::MTX34 CalcRotate(Particle* pParticle, u8 axis) {
-#pragma unused(axis)
-
+// BYTES: explicitly inline. The original inlines this into DrawDirectional and keeps an out-of-line copy for
+// DrawDirectionalBillboard; the auto-inliner refuses a function this size, which also changes what else is inlined.
+// HYPOTHESIS: axis 0/1/2 rotate about X/Y/Z only, 3 (and anything else) uses all three angles.
+static inline math::MTX34 CalcRotate(Particle* pParticle, u8 axis) {
     math::VEC3 rot;
     pParticle->Draw_GetRotate(&rot);
 
-    f32 sx, cx;
-    math::SinCosRad(&sx, &cx, rot.x);
+    f32 sx = 0.0f, cx = 1.0f;
+    f32 sy = 0.0f, cy = 1.0f;
+    f32 sz = 0.0f, cz = 1.0f;
 
-    f32 sy, cy;
-    math::SinCosRad(&sy, &cy, rot.y);
+    switch (axis) {
+    case 0: {
+        if (rot.x != 0.0f) {
+            math::SinCosRad(&sx, &cx, -rot.x);
+        }
 
-    f32 sz, cz;
-    math::SinCosRad(&sz, &cz, rot.z);
+        // clang-format off
+        return math::MTX34(
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f,   cx,  -sx, 0.0f,
+            0.0f,   sx,   cx, 0.0f);
+        // clang-format on
+    }
+    case 1: {
+        if (rot.y != 0.0f) {
+            math::SinCosRad(&sy, &cy, -rot.y);
+        }
 
-    f32 sx_sy = sx * sy;
-    f32 cx_sy = cx * sy;
+        // clang-format off
+        return math::MTX34(
+              cy, 0.0f,   sy, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+             -sy, 0.0f,   cy, 0.0f);
+        // clang-format on
+    }
+    case 2: {
+        if (rot.z != 0.0f) {
+            math::SinCosRad(&sz, &cz, -rot.z);
+        }
 
-    // clang-format off
-    return math::MTX34(
-        cy * cz,  sx_sy * cz - cx * sz,  cx_sy * cz + sx * sz,  0.0f,
-        cy * sz,  sx_sy * sz + cx * cz,  cx_sy * sz - sx * cz,  0.0f,
-            -sy,               cy * sx,               cx * cy,  0.0f);
-    // clang-format on
+        // clang-format off
+        return math::MTX34(
+              cz,  -sz, 0.0f, 0.0f,
+              sz,   cz, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f);
+        // clang-format on
+    }
+    case 3:
+    default: {
+        if (rot.x != 0.0f) {
+            math::SinCosRad(&sx, &cx, -rot.x);
+        }
+        if (rot.y != 0.0f) {
+            math::SinCosRad(&sy, &cy, -rot.y);
+        }
+        if (rot.z != 0.0f) {
+            math::SinCosRad(&sz, &cz, -rot.z);
+        }
+
+        f32 sx_sy = sx * sy;
+        f32 cx_sy = cx * sy;
+
+        // clang-format off
+        return math::MTX34(
+            cy * cz,  sx_sy * cz - cx * sz,  cx_sy * cz + sx * sz,  0.0f,
+            cy * sz,  sx_sy * sz + cx * cz,  cx_sy * sz - sx * cz,  0.0f,
+                -sy,               cy * sx,               cx * cy,  0.0f);
+        // clang-format on
+    }
+    }
 }
 
 static math::MTX34 CalcLocalTransform(u8 flag, f32 px, f32 py, f32 sx, f32 sy,
@@ -237,12 +284,12 @@ void DrawDirectionalStrategy::DrawDirectional(const DrawInfo& rInfo,
     math::MTX34Inv(&invMtx, &glbMtx);
     math::MTX34Mult(&emMtx, &invMtx, &emMtx);
 
-    // HYPOTHESIS: the emitter's Y and Z columns, normalized, give the default
-    // axis used to reset stale particles.
+    // HYPOTHESIS: the emitter's Y and Z columns give the default axis used to
+    // reset stale particles. Only the Y column is normalized (one inlined
+    // Normalize in the original); the Z column is used as is.
     math::VEC3 dfltY(emMtx._01, emMtx._11, emMtx._21);
     math::VEC3 dfltZ(emMtx._02, emMtx._12, emMtx._22);
     Normalize(&dfltY);
-    Normalize(&dfltZ);
 
     // Particles whose stored axis is flagged (x > 1) are reset.
     Particle* pIt = GetOldestParticle(pManager);

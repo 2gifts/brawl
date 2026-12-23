@@ -159,7 +159,8 @@ void cmAnimationController::update(float f) {
 // TODO: clean up, give variables real names
 extern "C" void GetResAnmCameraNumEntries__Q34nw4r3g3d9ResAnmScnCFv(void*);
 
-extern "C" void fn_800A6590(void* self) {
+// HYPOTHESIS: the weak nw4r::g3d::AnmScnRes::GetNumCamera copy this unit emits (W symbol in g3d_anmscn.o, size 8); still a C stand-in.
+extern "C" void GetNumCamera__Q34nw4r3g3d9AnmScnResCFv(void* self) {
     GetResAnmCameraNumEntries__Q34nw4r3g3d9ResAnmScnCFv(reinterpret_cast<u8*>(self) + 0x20);
 }
 

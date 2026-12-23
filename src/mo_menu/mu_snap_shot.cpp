@@ -22,9 +22,10 @@ extern "C" void changeMaterialTex__8MuObjectFPCcPvUsUs(MuObject* object, const c
 // Functions of the other modules, which the module calls by their offset (module 6 is sora_menu_collect_viewer).
 // muCollectionViewer::createObjResFile(name)
 extern "C" void createObjResFile__18muCollectionViewerFv(muCollectionViewer* viewer, const char* name);
-// muCollectionViewer::checkBackgroundLoading(summary) and muCollectionViewer::createNoticeWindow(text)
-extern "C" int fn_6_3934(muCollectionViewer* viewer, void** summary);
-extern "C" void fn_6_535C(muCollectionViewer* viewer, void* text);
+// muCollectionViewer::checkBackgroundLoading(summary) and muCollectionViewer::createNoticeWindow(text): the symbol names
+// of sora_menu_collect_viewer carry no parameter types (Fv), so they are reached by name with their real arguments.
+extern "C" int checkBackgroundLoading__18muCollectionViewerFv(muCollectionViewer* viewer, void** summary);
+extern "C" void createNoticeWindow__18muCollectionViewerFv(muCollectionViewer* viewer, void* text);
 // scSnapShot::setMotionObj(scene, objects, count) of the module sora_scene
 extern "C" void fn_1_7A94(scSnapShot* scene, MuObject** objects, int count);
 
@@ -193,7 +194,7 @@ void muSnapShotTask::controlBrowsing() {
 void muSnapShotTask::controlBrowsingLoading() {
     muSnapShotLabel label;
     muSnapShotSummary* summary[2];      // MATCH-ONLY: the second word is not used, it gives the frame the same size as the original
-    if (!fn_6_3934(this, reinterpret_cast<void**>(summary))) {
+    if (!checkBackgroundLoading__18muCollectionViewerFv(this, reinterpret_cast<void**>(summary))) {
         removeObjCore(m_work->m_objs[24]->m_sceneModel);
         m_work->m_state = 0;
     } else if (summary[0] != NULL) {
@@ -223,7 +224,7 @@ void muSnapShotTask::controlBrowsingLoading() {
             void* data = m_work->m_msgFile[2].m_handle.getBuffer();
             getPrintIndexData__7MessageFPvUlPPcPUl(data, 0x3A, &label.m_text, &label.m_size);
             notice.append(label.m_text, label.m_size);
-            fn_6_535C(this, &notice);
+            createNoticeWindow__18muCollectionViewerFv(this, &notice);
         } else {
             slidePicCore(1);
         }

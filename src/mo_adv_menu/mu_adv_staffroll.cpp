@@ -14,8 +14,8 @@
 #include <mu/mu_adv_staffroll.h>
 
 // main.dol functions with names that the shared headers do not declare.
-// the root of a group of models that the menu draws: name, layer and the camera pack (or NULL)
-extern "C" muAdvStaffRoot* fn_800AFB94(const char* name, int layer, const char* cameraPack);
+// MenuRoot::create(name, layer, camera pack or NULL): the root of a group of models that the menu draws
+extern "C" muAdvStaffRoot* create__8MenuRootFPCciPCc(const char* name, int layer, const char* cameraPack);
 extern "C" void allocMsgBuf__5MuMsgFUlUl(MuMsg* msg, u32 size, u32 num);
 extern "C" void setMsgData__5MuMsgFPv(MuMsg* msg, void* data);
 // nw4r::g3d::ScnMdl: set the matrix of a node, and the matrix of a node of a ScnObj
@@ -441,9 +441,9 @@ void muAdvStaffrollTask::createData() {
     m_textY = new (Heaps::MenuInstance) float[m_textNum];
     m_resFile = nw4r::g3d::ResFile(m_handleModels.getBuffer());
     nw4r::g3d::ResFile::Init(&m_resFile);
-    m_objectRoot = fn_800AFB94("ObjectRoot", 5, NULL);
-    m_movieRoot = fn_800AFB94("MovieRoot", 1, NULL);
-    m_textRoot = fn_800AFB94("TextRoot", 0x100, "/menu/defaultcamera/CharacterSelect.brres");
+    m_objectRoot = create__8MenuRootFPCciPCc("ObjectRoot", 5, NULL);
+    m_movieRoot = create__8MenuRootFPCciPCc("MovieRoot", 1, NULL);
+    m_textRoot = create__8MenuRootFPCciPCc("TextRoot", 0x100, "/menu/defaultcamera/CharacterSelect.brres");
     m_movie = MuObject::create(&m_resFile, "MovieTopN", 1, NULL, Heaps::MenuInstance);
     m_logos[0] = MuObject::create(&m_resFile, "Logo_sora", 1, NULL, Heaps::MenuInstance);
     Vec3f rot0(10.0f, 10.0f, 1.0f);

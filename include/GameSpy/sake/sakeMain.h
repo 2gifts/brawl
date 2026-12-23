@@ -64,22 +64,9 @@ __static_assert(sizeof(SAKEIRequestInfo) == 0x24, "SAKEIRequestInfo");
 // the Sake availability result (__GSIACResult) and the SOAP url buffer
 extern int __GSIACResult;
 extern char lbl_80536500[SAKE_MAX_URL_LENGTH];
-// SOAP namespace table and names
+// SOAP namespace table and the create record request info
 extern const char* lbl_8059FBE0[2];
-extern char lbl_8059FBF0[4];       // "ns1"
-extern char lbl_8059FBF4[7];       // "gameid"
-extern char lbl_80490F90[10];      // "secretKey"
-extern char lbl_80490F9C[12];      // "loginTicket"
-extern char lbl_80490FA8[0x48];    // SOAP url format
-extern char lbl_80490DA0[0x53];    // download url format
-extern char lbl_80490DF4[0x47];    // upload url format
-extern char lbl_80490E3C[0x12];
-extern char lbl_80490E50[0xE];
-extern char lbl_8059FBD8[4];       // "%d"
-extern char lbl_8059FC00[4];       // "ns1"
-extern char lbl_8059FC20[8];       // "tableid"
-extern char lbl_80491088[9];      // "recordid"
-extern SAKEIRequestInfo lbl_80491104;  // create record request info
+extern SAKEIRequestInfo lbl_80491104;
 
 
 int fn_8038D394(SAKE* sakePtr);                                        // sakeStartup

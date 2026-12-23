@@ -36,7 +36,7 @@ public:
     virtual CalcAheadFunc
     GetCalcAheadFunc(ParticleManager* pManager); // at 0x18
 
-    u8 GetStripeTexmapType(const EmitterDrawSetting& rSetting) const;
+    int GetStripeTexmapType(const EmitterDrawSetting& rSetting) const;
     math::VEC3 GetInitialPrevAxis(const EmitterDrawSetting& rSetting,
                                   const AheadContextStripe& rContext);
 

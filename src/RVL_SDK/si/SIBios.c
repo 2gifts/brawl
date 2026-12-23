@@ -129,6 +129,49 @@ static u32 CompleteTransfer(void) {
     return sr;
 }
 
+// Starts the next queued packet after chan whose fire time has come (SDK name, as in the Melee decomp's OSSerial.c).
+static void SITransferNext(s32 chan) {
+    s32 i;
+    SIPacket *packet;
+
+    for (i = 0; i < SI_MAX_CHAN; i++) {
+        chan++;
+        chan %= SI_MAX_CHAN;
+        packet = &Packet[chan];
+        if (packet->chan != SI_CHAN_NONE && packet->fire <= __OSGetSystemTime()) {
+            if (__SITransfer(packet->chan, packet->output, packet->outputBytes, packet->input,
+                             packet->inputBytes, packet->callback)) {
+                OSCancelAlarm(&Alarm[chan]);
+                packet->chan = SI_CHAN_NONE;
+            }
+            break;
+        }
+    }
+}
+
+// Reads chan's status (latching a lost device as no-response) and, when new input arrived, its two input words
+// (SDK name, as in the Melee decomp's OSSerial.c; here the status read is written out instead of calling SIGetStatus).
+static BOOL SIGetResponseRaw(s32 chan) {
+    BOOL enabled;
+    u32 sr;
+
+    enabled = OSDisableInterrupts();
+    sr = SI_SR;
+    sr >>= (3 - chan) * 8;
+    if ((sr & SI_ERROR_NO_RESPONSE) && !(Type[chan] & SI_ERROR_BUSY)) {
+        Type[chan] = SI_ERROR_NO_RESPONSE;
+    }
+    OSRestoreInterrupts(enabled);
+
+    if (sr & 0x20) {
+        InputBuffer[chan][0] = SI_CHAN_IN_HI(chan);
+        InputBuffer[chan][1] = SI_CHAN_IN_LO(chan);
+        InputBufferValid[chan] = TRUE;
+        return TRUE;
+    }
+    return FALSE;
+}
+
 static void SIInterruptHandler(s16 interrupt, OSContext *context) {
     u32 reg;
 
@@ -136,11 +179,8 @@ static void SIInterruptHandler(s16 interrupt, OSContext *context) {
 
     if ((reg & (SI_COMCSR_TCINT | SI_COMCSR_TCINTMSK)) == (SI_COMCSR_TCINT | SI_COMCSR_TCINTMSK)) {
         s32 chan;
-        s32 next;
         u32 sr;
-        s32 i;
         SICallback callback;
-        SIPacket *packet;
 
         chan = Si.chan;
         sr = CompleteTransfer();
@@ -148,26 +188,15 @@ static void SIInterruptHandler(s16 interrupt, OSContext *context) {
         callback = Si.callback;
         Si.callback = NULL;
 
-        next = chan;
-        for (i = 0; i < SI_MAX_CHAN; i++) {
-            next++;
-            next %= SI_MAX_CHAN;
-            packet = &Packet[next];
-            if (packet->chan != SI_CHAN_NONE && packet->fire <= __OSGetSystemTime()) {
-                if (__SITransfer(packet->chan, packet->output, packet->outputBytes, packet->input,
-                                 packet->inputBytes, packet->callback)) {
-                    OSCancelAlarm(&Alarm[next]);
-                    packet->chan = SI_CHAN_NONE;
-                }
-                break;
-            }
-        }
+        SITransferNext(chan);
 
         if (callback) {
             callback(chan, sr, context);
         }
 
-        SI_SR = SI_SR & (0x0F000000 >> (chan * 8));
+        sr = SI_SR;
+        sr &= 0x0F000000 >> (chan * 8);
+        SI_SR = sr;
 
         if (Type[chan] == SI_ERROR_BUSY && !SIIsChanBusy(chan)) {
             static u32 cmdTypeAndStatus = 0;
@@ -186,27 +215,7 @@ static void SIInterruptHandler(s16 interrupt, OSContext *context) {
         x = (Si.poll >> 16) & 0x3FF;
 
         for (i = 0; i < SI_MAX_CHAN; i++) {
-            u32 sr;
-            BOOL ok;
-            BOOL enabled;
-
-            enabled = OSDisableInterrupts();
-            sr = SI_SR >> ((3 - i) * 8);
-            if ((sr & SI_ERROR_NO_RESPONSE) && !(Type[i] & SI_ERROR_BUSY)) {
-                Type[i] = SI_ERROR_NO_RESPONSE;
-            }
-            OSRestoreInterrupts(enabled);
-
-            if (sr & 0x20) {
-                InputBuffer[i][0] = SI_CHAN_IN_HI(i);
-                InputBuffer[i][1] = SI_CHAN_IN_LO(i);
-                InputBufferValid[i] = TRUE;
-                ok = TRUE;
-            } else {
-                ok = FALSE;
-            }
-
-            if (ok) {
+            if (SIGetResponseRaw(i)) {
                 InputBufferVcount[i] = vcount;
             }
         }

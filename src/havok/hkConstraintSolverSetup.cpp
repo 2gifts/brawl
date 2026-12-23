@@ -369,18 +369,19 @@ static inline void hkConstraintSolverSetup_buildJacobian(hkConstraintInternal* c
 void hkConstraintSolverSetup::solve(const hkStepInfo& stepInfo, const hkSolverInfo& solverInfo,
                                     hkSolverStepValues& values, hkSimulationIsland* island, hkEntity** entities,
                                     int numEntities) {
+    int extra;
     HK_TIMER_BEGIN_LIST("solver", "memory");
     hkConstraintQueryIn& in = *(hkConstraintQueryIn*)&values;
     char* bufferEnd;
     int tempsSize;
     int accumulatorsSize;
-    char* buffer2;
-    char* jacobianBuffer2;
-    char* buffer;
-    hkVelocityAccumulator* accumulators;
     char* jacobians;
     char* jacobiansEnd;
     char* temps;
+    hkVelocityAccumulator* accumulators;
+    char* buffer2;
+    char* jacobianBuffer2;
+    char* buffer;
     char* schemas;
     char* base;
     buffer2 = 0;
@@ -423,8 +424,8 @@ allocTemps:
         ((hkMatrix3*)&fixed->unk50)->m_col1 = zero;
         ((hkMatrix3*)&fixed->unk50)->m_col2 = zero;
         for (int i = 0; i < numEntities; i++) {
-            hkEntity* entity = entities[i];
             u32 offset = (i + 1) * sizeof(hkVelocityAccumulator);
+            hkEntity* entity = entities[i];
             if (offset != entity->m_solverData) {
                 entity->m_solverData = offset;
             }
@@ -442,8 +443,8 @@ allocTemps:
         out.m_jacobians = (hkJacobianElement*)jacobians;
         out.m_jacobiansBase = (hkJacobianElement*)jacobians;
         out.m_jacobianSchemas = (hkJacobianSchema*)schemas;
-        hkInplaceArray<hkConstraintInternal*, 256> lateConstraints;
         hkEntity** eEnd = entities + numEntities;
+        hkInplaceArray<hkConstraintInternal*, 256> lateConstraints;
         for (hkEntity** e = entities; e < eEnd; e++) {
             hkConstraintInternal* ci = (*e)->m_constraintsMaster.begin();
             hkConstraintInternal* ciEnd = ci + (*e)->m_constraintsMaster.getSize();
@@ -510,7 +511,7 @@ overflow:
     if (jacobiansEnd >= bufferEnd) {
         // the Jacobians overflow: keep the ones that fit, the rest and everything after them go to the new block
         int maxJac = island->m_constraintInfo.m_maxSizeOfJacobians;
-        int extra = island->m_constraintInfo.m_sizeOfJacobians + maxJac - ((bufferEnd - jacobians) - maxJac);
+        extra = island->m_constraintInfo.m_sizeOfJacobians + maxJac - ((bufferEnd - jacobians) - maxJac);
         int size = tempsSize + extra + island->m_constraintInfo.m_sizeOfSchemas + 4;
         buffer2 = (char*)hkThreadMemory::s_instance->allocateStack(size);
         jacobianBuffer2 = buffer2;

@@ -2675,9 +2675,9 @@ void muWifiInterfaceTask::setLocalPlayersOnamae(int player, const wchar_t* name,
     }
     muWifiAIDInfo* info = &m_aidInfos[aid];
     if (name != NULL) {
-        u8* destination = info->unk1EA[local];
         const u8* source = reinterpret_cast<const u8*>(name);
         int count = 5;
+        u8* destination = info->unk1EA[local];
         memset(destination, 0, 10);
         while (--count >= 0) {
             int character = source[0];
@@ -5839,8 +5839,8 @@ extern const char lbl_8059E170[3]; // "OK"
 extern const char lbl_8059E174[3]; // "NG"
 
 void muWifiInterfaceTask::answerRequestedEntry(bool accepted, u8 aid, int player) {
-    u8 requestAid;
     char* base = lbl_80457158;
+    u8 requestAid;
     muWifiAIDInfo* parent = muWifiGetParentAIDInfo(this);
     if (parent == NULL || (requestAid = parent->unk6C[0][0]) == 0xFF) {
         netReport(base + 0x1A04, aid);
@@ -5998,8 +5998,8 @@ void muWifiInterfaceTask::exitNodePlayer(int playerArea) {
         netReport(base + 0x262C, playerArea, aid, local);
         return;
     }
-    u8 areaAid = m_playerAreas[playerArea].m_aid;
     u8 areaLocal = m_playerAreas[playerArea].m_localPlayer;
+    u8 areaAid = m_playerAreas[playerArea].m_aid;
     m_playerAreas[playerArea].m_aid = 0xFF;
     m_playerAreas[playerArea].m_localPlayer = 0;
     m_playerAreas[playerArea].unk4_b24 = 0;

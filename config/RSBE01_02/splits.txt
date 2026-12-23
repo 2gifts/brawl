@@ -1370,12 +1370,12 @@ nw4r/ut/ut_IOStream.cpp:
 	.sbss       start:0x805A0478 end:0x805A0480
 
 nw4r/ut/ut_FileStream.cpp:
-	.text       start:0x8015CC38 end:0x8015CDA8
+	.text       start:0x8015CC38 end:0x8015CD54
 	.ctors      start:0x80406580 end:0x80406584
 	.sbss       start:0x805A0480 end:0x805A0488
 
 nw4r/ut/ut_DvdFileStream.cpp:
-	.text       start:0x8015CDA8 end:0x8015D36C
+	.text       start:0x8015CD54 end:0x8015D36C
 	.ctors      start:0x80406584 end:0x80406588
 	.data       start:0x804645A8 end:0x80464610
 	.sbss       start:0x805A0488 end:0x805A0490
@@ -1547,12 +1547,13 @@ nw4r/ef/drawstrategy/ef_drawstrategyimpl.cpp:
 	.text       start:0x801747D8 end:0x80176444
 	.ctors      start:0x804065A4 end:0x804065A8
 	.data       start:0x80465490 end:0x804654A8
+	.bss        start:0x804A4408 end:0x804A4468
 	.sdata2     start:0x805A2F60 end:0x805A2F90
 
 nw4r/ef/drawstrategy/ef_drawbillboardstrategy.cpp:
 	.text       start:0x80176444 end:0x801783F0
 	.data       start:0x804654A8 end:0x804654C8
-	.sdata      start:0x8059E880 end:0x8059E8A0
+	.sdata      start:0x8059E880 end:0x8059E8A0 align:32
 	.sdata2     start:0x805A2F90 end:0x805A2FC0
 
 nw4r/ef/drawstrategy/ef_drawdirectionalstrategy.cpp:
@@ -1911,7 +1912,7 @@ nw4r/g3d/g3d_scngroupex_unk.cpp:
 nw4r/g3d/g3d_scnmdlexpand.cpp:
 	.text       start:0x801B4AF4 end:0x801B55C4
 	.rodata     start:0x8040AC08 end:0x8040AC20
-	.data       start:0x804664F8 end:0x80466580
+	.data       start:0x804664F8 end:0x80466538
 	.sdata      start:0x8059E950 end:0x8059E958
 
 nw4r/g3d/g3d_calcmaterial.cpp:
@@ -1919,6 +1920,8 @@ nw4r/g3d/g3d_calcmaterial.cpp:
 
 nw4r/g3d/g3d_init.cpp:
 	.text       start:0x801B59D4 end:0x801B5AD0
+	.data       start:0x80466538 end:0x80466580
+	.sdata      start:0x8059E958 end:0x8059E960
 
 nw4r/g3d/g3d_scnproc.cpp:
 	.text       start:0x801B5AD0 end:0x801B5DC0
@@ -2458,7 +2461,7 @@ RVL_SDK/mtx/quat.c:
 RVL_SDK/gx/GXInit.c:
 	.text       start:0x801ED554 end:0x801EE720
 	.data       start:0x80475A40 end:0x80475C80 align:32
-	.bss        start:0x804DE6E0 end:0x804DE760
+	.bss        start:0x804DE6E0 end:0x804DED60
 	.sdata      start:0x8059EA68 end:0x8059EA70
 	.sbss       start:0x805A0870 end:0x805A0898
 	.sdata2     start:0x805A37B0 end:0x805A37D8
@@ -4671,11 +4674,16 @@ DWC/dwc_nd.c:
 	.sbss       start:0x805A0FE8 end:0x805A1038
 
 SBS/sbs_client.c:
-	.text       start:0x80358890 end:0x8035A460
-	.rodata     start:0x80415790 end:0x80415D40
-	.data       start:0x8048E680 end:0x8048E7B8
+	.text       start:0x80358890 end:0x80359F34
+	.rodata     start:0x80415790 end:0x80415D08
+	.data       start:0x8048E680 end:0x8048E708
 	.bss        start:0x80534618 end:0x80534638
 	.sdata2     start:0x805A4978 end:0x805A4980
+
+SBS/sbs_unk_80359F34.c:
+	.text       start:0x80359F34 end:0x8035A460
+	.rodata     start:0x80415D08 end:0x80415D40
+	.data       start:0x8048E708 end:0x8048E7B8
 
 GameSpy/darray.c:
 	.text       start:0x8035A460 end:0x8035AEB4
@@ -4929,10 +4937,20 @@ GameSpy/serverbrowsing/sb_serverlist.c:
 	.sdata2     start:0x805A49B8 end:0x805A49C8
 
 GameSpy/sake/sake.c:
-	.text       start:0x8038D394 end:0x8038E3F0
-	.data       start:0x80490DA0 end:0x80491128
+	.text       start:0x8038D394 end:0x8038D77C
+	.data       start:0x80490DA0 end:0x80490E60
+	.sdata      start:0x8059FBD8 end:0x8059FBE0
+
+GameSpy/sake/sakeRequest.c:
+	.text       start:0x8038D77C end:0x8038DDDC
+	.data       start:0x80490E60 end:0x80490FF0
 	.bss        start:0x80536500 end:0x80536580
-	.sdata      start:0x8059FBD8 end:0x8059FC28
+	.sdata      start:0x8059FBE0 end:0x8059FC00
+
+GameSpy/sake/sakeRequestModify.c:
+	.text       start:0x8038DDDC end:0x8038E3F0
+	.data       start:0x80490FF0 end:0x80491128
+	.sdata      start:0x8059FC00 end:0x8059FC28
 
 RVL_SDK/net/ncdsystem.c:
 	.text       start:0x8038E3F0 end:0x8038EC6C
@@ -5116,14 +5134,17 @@ RVL_SDK/rfl/rfl_loader.c:
 	extabindex  start:0x8000C148 end:0x8000C238
 	.text       start:0x803CD484 end:0x803CE640
 	.rodata     start:0x8041AC88 end:0x8041AD18
+	.data       start:0x80492F60 end:0x80492F80
 	.sdata      start:0x8059FEA8 end:0x8059FEB0
 
 RVL_SDK/rfl/rfl_unk_803CE640.c:
 	extab       start:0x80009314 end:0x8000936C
 	extabindex  start:0x8000C238 end:0x8000C2BC
 	.text       start:0x803CE640 end:0x803D0108
+	.data       start:0x80492F80 end:0x80492FC8
 	.sdata      start:0x8059FEB0 end:0x8059FEB8
 	.sdata2     start:0x805A49E8 end:0x805A49F0
+	.sbss2      start:0x805A5150 end:0x805A5154
 
 RVL_SDK/rfl/rfl_model.c:
 	extab       start:0x8000936C end:0x800093B4
@@ -5230,7 +5251,7 @@ FAT/pfd_sddrv.c:
 	.rodata     start:0x8041F3B8 end:0x8041F3D8
 	.data       start:0x804931C0 end:0x804937B8
 	.bss        start:0x80599680 end:0x805998E0
-	.sbss       start:0x805A12A0 end:0x805A12C8
+	.sbss       start:0x805A12A0 end:0x805A12C8 align:32
 
 sora/snd/snd_sound_handle.cpp:
 	.text       start:0x803EEFCC end:0x803F0640

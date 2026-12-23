@@ -100,8 +100,14 @@ void muSoftListTask::processAnim() {
     }
     fn_800B9984(&m_controller);
     u32 trigger = m_controller.m_trigger;
-    bool prev = isPrev || (trigger & 1);
-    bool next = isNext || (trigger & 2);
+    bool prev = true;
+    if (!isPrev && !(trigger & 1)) {
+        prev = false;
+    }
+    bool next = true;
+    if (!isNext && !(trigger & 2)) {
+        next = false;
+    }
     switch (m_step) {
     case Step_Load: {
         if (!m_isMenuRootLoaded) {

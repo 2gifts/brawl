@@ -166,8 +166,8 @@ void efParticle::foreachParticleManager(void* particleManager, u32 param) {
     if (param == 0) {
         for (Particle* particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, NULL)); particle != NULL;
              particle = static_cast<Particle*>(nw4r::ut::List_GetNext(list, particle))) {
-            ParticleBackup* src = &lbl_805A0130[static_cast<u16>(particle->mObjectID)];
             ParticleBackup* dst = &lbl_805A0134[static_cast<u16>(particle->mObjectID)];
+            ParticleBackup* src = &lbl_805A0130[static_cast<u16>(particle->mObjectID)];
             float t = lbl_805A0138[0];
             if (particle->unkDC == 1) {
                 particle->unk30 = 0.0f;

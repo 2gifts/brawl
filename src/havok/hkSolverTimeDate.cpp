@@ -10,10 +10,10 @@ extern "C" OSTime OSGetTime(void);
 extern "C" OSTime __div2i(OSTime num, OSTime den);
 // Runtime conversion helpers (runtime.c): __cvt_sll_flt and __cvt_dbl_ull.
 extern "C" float __cvt_sll_flt(OSTime value);
-extern "C" float __cvt_dbl_ull(float value);
+extern "C" unsigned long long __cvt_dbl_ull(float value);
 
 // Elapsed system time in seconds-like units: OS time divided by the bus clock quarter.
-float hkSolverGetSystemTime() {
+unsigned long long hkSolverGetSystemTime() {
     OSTime now = OSGetTime();
     OSTime tick = *(u32*)0x800000F8 >> 2;
     float t = __cvt_sll_flt(__div2i(now, tick));

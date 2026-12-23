@@ -502,8 +502,8 @@ int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQu
     int dummy __attribute__((aligned(16))) = 0;
     if (m_isEnabled) {
         int zeroErrorAxisAOffset = lbl_8040F958[m_limitAxis + 1];
-        int zeroErrorAxisBOffset = lbl_8040F958[m_limitAxis + 2];
         const hkVector4& constrainedDofA = (&baseA.m_col0)[m_limitAxis];
+        int zeroErrorAxisBOffset = lbl_8040F958[m_limitAxis + 2];
         hkVector4 zeroErrorAxisA = hkRotation_columnAt(baseA, zeroErrorAxisAOffset);
         hkVector4 zeroErrorAxisB = hkRotation_columnAt(baseB, zeroErrorAxisBOffset);
         hkVector4 constrainedDofB = (&baseB.m_col0)[m_limitAxis];
@@ -513,8 +513,8 @@ int hkAngLimitConstraintAtom::buildJacobianFromAngLimitAtom(const hkConstraintQu
         info.m_constrainedDofW = constrainedDofA;
         info.m_min = m_minAngle;
         info.m_max = m_maxAngle;
-        hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
         hkReal sinAngle = perpZeroErrorAxisB.dot3(zeroErrorAxisA);
+        hkReal cosAngle = zeroErrorAxisB.dot3(zeroErrorAxisA);
         info.m_computedAngle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
         hkReal previousAngle = -1.0f * ((const hkReal*)(void*)in.unk44)[1];
         while (previousAngle - info.m_computedAngle > 3.1415927f) {

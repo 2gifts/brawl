@@ -754,8 +754,8 @@ void* nteSection::extractData(Heaps::HeapType heap) {
     bool dataAllocated = false;
     u32 storedSize = m_data->m_dataSize;
     u32 size = m_data->unk18;
-    u8* src;
     u8* data;
+    u8* src;
     if (storedSize == size) {
         data = reinterpret_cast<u8*>(m_data + 1);
     } else {

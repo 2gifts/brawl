@@ -237,8 +237,8 @@ void hkConvexVerticesShape::convertVertexIdsToVertices(const u16* ids, int numId
 void hkConvexVerticesShape::getSupportingVertex(const hkVector4& direction, hkVector4& out) const {
     hkVector4 bestDot;
     bestDot.setAll(-3.40282e38f);
-    const hkConvexVerticesShapeFourVectors* fv = m_rotatedVertices.begin();
     int bestIndex = 0;
+    const hkConvexVerticesShapeFourVectors* fv = m_rotatedVertices.begin();
     for (int i = 0; i < m_rotatedVertices.getSize() * 4; i += 4) {
         hkVector4 dot;
         hkVector4 px;

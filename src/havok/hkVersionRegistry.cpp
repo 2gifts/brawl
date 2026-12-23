@@ -34,6 +34,7 @@ static inline bool versionsEqual(const char* a, const char* b) {
 
 hkResult hkVersionRegistry::getVersionPath(const char* versionFrom, const char* versionTo,
                                            hkArray<const Updater*>& pathOut) const {
+    int fi;
     if (hkString::strCmp(versionFrom, versionTo) == 0) {
         return HK_SUCCESS;
     }
@@ -60,7 +61,7 @@ hkResult hkVersionRegistry::getVersionPath(const char* versionFrom, const char* 
         for (int a = toGoal.getSize() - 1; a >= 0; a--) {
             int idx = toGoal[a];
             for (int f = 0; f < frontier.getSize(); f++) {
-                int fi = frontier[f];
+                fi = frontier[f];
                 if (versionsEqual(m_updaters[idx]->m_toVersion, m_updaters[fi]->m_fromVersion)) {
                     prev[idx] = fi;
                     if (versionsEqual(m_updaters[idx]->m_fromVersion, versionFrom)) {

@@ -359,16 +359,12 @@ void IfCenter::centerCompleteInit(IfCenter* center) {
 }
 
 s32 IfCenter::centerCompleteMain(IfCenter* center) {
-    s32 next;
     switch (center->m_models[16]->isAnimFinished()) {
-    case 0:
-        next = 5;
-        break;
     default:
-        next = 0;
-        break;
+        return 0;
+    case 0:
+        return 5;
     }
-    return next;
 }
 
 void IfCenter::centerSuddenDeathInit(IfCenter* center) {
@@ -433,16 +429,12 @@ void IfCenter::centerFailureInit(IfCenter* center) {
 }
 
 s32 IfCenter::centerFailureMain(IfCenter* center) {
-    s32 next;
     switch (center->m_models[19]->isAnimFinished()) {
-    case 0:
-        next = 8;
-        break;
     default:
-        next = 0;
-        break;
+        return 0;
+    case 0:
+        return 8;
     }
-    return next;
 }
 
 void IfCenter::centerSuccessInit(IfCenter* center) {
@@ -454,16 +446,12 @@ void IfCenter::centerSuccessInit(IfCenter* center) {
 }
 
 s32 IfCenter::centerSuccessMain(IfCenter* center) {
-    s32 next;
     switch (center->m_models[20]->isAnimFinished()) {
-    case 0:
-        next = 9;
-        break;
     default:
-        next = 0;
-        break;
+        return 0;
+    case 0:
+        return 9;
     }
-    return next;
 }
 
 void IfCenter::centerGameStartInit(IfCenter* center) {

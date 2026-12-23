@@ -57,7 +57,7 @@ void ecEffectWork::start(u32 handle, u32 mask, ecResource* resource, u32 index, 
         m_scale = Vec3f(1.0f, 1.0f, 1.0f);
     }
     unk50 = NULL;
-    u16 flags;
+    int flags;
     if (flat) {
         flags = 0x100;
     } else {
@@ -65,7 +65,7 @@ void ecEffectWork::start(u32 handle, u32 mask, ecResource* resource, u32 index, 
     }
     unk56 = flags;
     if (noFog) {
-        unk56 = flags | 0x400;
+        unk56 = (u16)flags | 0x400;
     }
     if (row->m_flags & 0x80) {
         unk56 |= 0x4000;
@@ -96,7 +96,7 @@ void ecEffectWork::start(u32 handle, u32 mask, ecResource* resource, u32 index, 
         }
     }
     if (row->unk4 != 0 && unk34_ != NULL) {
-        u8 group = (unk56 & 0x100) ? 2 : !(unk56 & 0x200);
+        u8 group = (unk56 & 0x100) ? 2 : ((unk56 >> 9) & 1) == 0;
         unk34_[unk38 - 1] = efParticle::create((const char*)unk30->unkC + row->unk4, group);
         if (unk34_[unk38 - 1] != NULL) {
             if (unk56 & 0x400) {

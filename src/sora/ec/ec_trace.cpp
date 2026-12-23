@@ -188,8 +188,9 @@ ecTrace::ecTrace(u32 p1, u32 p2, u32 p3, u32 p4, u32 p5, u32 p6, u32 p7) {
     if (p7 != 0) {
         unkE |= 2;
     }
+    u32 value = *(u32*) p2;
     unk44 = p3;
-    unk40 = *(u32*) p2;
+    unk40 = value;
     unk48 = (s16) p4;
     unk4A = (s16) p5;
 }

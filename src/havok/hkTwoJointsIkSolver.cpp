@@ -99,14 +99,14 @@ hkBool hkTwoJointsIkSolver::solve(const Setup& setup, hkPose& pose) {
 
 #pragma pop
 
-// TODO: clean up (99.97: the two +inf stack slots are swapped; named half/scale temporaries, the cross product
+// TODO: clean up (named half/scale temporaries, the cross product
 // through hoisted locals and the double frsqrte temporaries pick the float registers).
 // Out-of-line weak copy (inlined helpers, unlike solve): from.dot3(to) blended towards 1 by the gain, identity
 // when nearly parallel, the flipped rotation when nearly opposite, otherwise half the damped angle around from x to.
 // hkVector4_sqrtInverse with the frsqrte result kept in a double first
-static inline hkReal ssrSqrtInverse(hkReal x) {
+static inline hkReal ssrSqrtInverse(hkReal x, u32& bits) {
     if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
+        bits = 0x7f800000;
         return *(hkReal*)&bits;
     }
     double d = __frsqrte(x);
@@ -123,7 +123,9 @@ void hkQuaternion::setShortestRotationDamped(hkReal gain, const hkVector4& from,
         setFlippedRotation(reinterpret_cast<const hkQuaternion&>(from));
     } else {
         hkReal half = 0.5f * (1.0f + dampedDot);
-        const hkReal cosHalfTheta = 1.0f / ssrSqrtInverse(half);
+        // MATCH-ONLY: a caller-scope infinity word takes the target's stack slot
+        u32 halfInfinity;
+        const hkReal cosHalfTheta = 1.0f / ssrSqrtInverse(half, halfInfinity);
         hkQuaternion q;
         hkReal inv = 0.0f;
         hkReal cx;

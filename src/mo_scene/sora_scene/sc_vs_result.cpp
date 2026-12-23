@@ -91,11 +91,10 @@ static inline void setTeams(ftManager* manager, bool isTeams, bool isTeamAttack)
 // in r6 before the stores to the melee data; scCharacterRoll::start has the same difference).
 void scVsResult::start() {
     clearInstance();
-    scMeleeModeCopy* copy = &lbl_1_bss_90;
     gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
     melee->m_meleeInitData.m_gameMode = 32;
     melee->m_meleeInitData.m_stageKind = 40;
-    *copy = *reinterpret_cast<scMeleeModeCopy*>(melee);
+    lbl_1_bss_90 = *reinterpret_cast<scMeleeModeCopy*>(melee);
     setCurrentBootParam(melee);
     stOperatorController* controller = newOperatorController(Heaps::StageInstance);
     m_operatorController = controller;

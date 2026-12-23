@@ -230,8 +230,8 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
     int numPoints = manifold.m_countC;
     if (oldNumPoints > numPoints) {
         u32* dst = (u32*)&manifold.m_points[numPoints];
-        const u32* src = (const u32*)&manifold.m_points[oldNumPoints];
         int n = (manifold.m_countA + manifold.m_countB - 1) >> 1;
+        const u32* src = (const u32*)&manifold.m_points[oldNumPoints];
         // TODO: clean up: the count-down form gives the target's unguarded x8 unroll.
         if (n >= 0) {
             for (unsigned k = n + 1; k != 0; k--) {
