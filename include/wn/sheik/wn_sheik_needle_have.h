@@ -2,9 +2,11 @@
 
 #include <wn/wn_weapon_builder.h>
 
-#ifdef WN_SHEIK_NEEDLE_HAVE_UNIT // the article unit builds the real class; every other unit sees the call-side view below
+#if defined(WN_SHEIK_NEEDLE_HAVE_UNIT) || defined(FT_SHEIK_FULL_ARTICLES) // the article unit and the fighter unit (its destructor) build the real class; every other unit sees the call-side view below
 #include <wn/wn_extend_param_accesser.h>
+#ifdef WN_SHEIK_NEEDLE_HAVE_UNIT
 #include <wn/zelda/wn_zelda_lighting_bow.h>
+#endif
 #include <wn/wn_anim_cmd_full_property.h>
 #include <wn/wn_inside_event_all_units.h>
 
@@ -56,9 +58,12 @@ public:
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigFullProperty<1, 1, 0, 0, 2, 1, 1, 0, 0, 2, 1, 1, 0, 0, 2, 1, 1, 0, 0, 2> AnimCmdModuleSubBuildConfig;
     typedef soGlowModuleBuildConfigNull GlowModuleBuildConfig;
+#ifdef WN_SHEIK_NEEDLE_HAVE_UNIT
     typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
 
+#ifdef WN_SHEIK_NEEDLE_HAVE_UNIT
 template <>
 class soModuleAccesserBuilder<wnSheikNeedleHaveModuleAccesserBuildConfig> : public utUnCopyable {
 public:
@@ -69,6 +74,7 @@ public:
     ~soModuleAccesserBuilder();
     soModuleAccesser* getModuleAccesser();
 };
+#endif
 
 class wnSheikNeedleHave : public wnWeaponBuilder<wnSheikNeedleHaveModuleAccesserBuildConfig> {
     const wnSheikNeedleHaveParam* m_param;          // +0x17C4

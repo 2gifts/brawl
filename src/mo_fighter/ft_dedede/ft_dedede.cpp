@@ -6,7 +6,13 @@
 #define FT_DEDEDE_ARTICLE_POOLS
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_SOUND_GENERATOR_DTOR_NOINLINE
+#define FT_KINETIC_IMPL_DTOR_INLINE
+#define SO_CATCH_MODULE_CLING_SLOTS
 #include <ft/builder/ft_dol_array_list.h>
+
+// BYTES: this command-pointer vector uses the shared sora_melee destructor.
+template <> soArrayVector<ftAnimCmdConvPtr, 314>::~soArrayVector();
 #include <ft/ft_class_info_impl.h>
 #include <ft/dedede/ft_dedede.h>
 #include <ft/dedede/ft_dedede_extend_param_accesser.h>
@@ -17,7 +23,9 @@
 #include <st/stage.h>
 #include <ft/ft_owner.h>
 #include <mt/mt_prng.h>
-#include <so/so_value_accesser.h>
+#include <so/capture/so_link_event_capture.h>
+#include <so/catch/so_catch_module.h>
+#include <so/so_external_value_accesser.h>
 
 #define FT_BC ftDededeBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
@@ -254,6 +262,82 @@ bool ftDedede::shootArticle(wnDededeFollower* weapon, soModuleAccesser* acc) {
 }
 
 
+// MATCH-ONLY: the native register order needs the dead assignment pass off for this function.
+#pragma push
+#pragma opt_dead_assignments off
+// Events from the fighter that Dedede inhales and from the followers.
+// HYPOTHESIS: statuses 0x112/0x117 are the inhale, 0x119/0x11a the catch, 0x11b-0x126 the held states and 0x128 the spit.
+void ftDedede::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4) {
+    soStatusModule& status = moduleAccesser->getStatusModule();
+    status.getStatusKind();
+    // HYPOTHESIS: event 0x18 (the throw parameters of the inhaled fighter) has the same layout as the capture event.
+    soLinkEventCapture* event = static_cast<soLinkEventCapture*>(eventInfo);
+    switch (eventInfo->m_eventKind) {
+    case 8:
+        if (status.getStatusKind() == 0x112 || status.getStatusKind() == 0x117) {
+            float scl = soExternalValueAccesser::getScl(stageObj);
+            if (scl <= moduleAccesser->getPostureModule().getScale()) {
+                status.changeStatusRequest(0x119, m_moduleAccesser);
+                event->m_catchNode = m_moduleAccesser->getModelModule().getCorrectNodeId(300);
+                event->_0x4 = true;
+            }
+            return;
+        }
+        break;
+    case 0x14:
+        status.changeStatusRequest(0x11a, m_moduleAccesser);
+        break;
+    case 9:
+        if (status.getStatusKind() >= 0x11b && status.getStatusKind() <= 0x126) {
+            static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->setSendCutEvent(false);
+            static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->catchCut(false, true);
+            if (moduleAccesser->getSituationModule().getKind() == 0) {
+                status.changeStatusRequest(0, m_moduleAccesser);
+            } else {
+                status.changeStatusRequest(0xe, m_moduleAccesser);
+            }
+            return;
+        }
+        if (status.getStatusKind() != 0x119 && status.getStatusKind() != 0x11a && status.getStatusKind() == 0x128) {
+            if (moduleAccesser->getWorkManageModule().isFlag(0x22000016)) {
+                static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->setSendCutEvent(false);
+                static_cast<soCatchModule*>(moduleAccesser->m_enumerationStart->m_catchModule)->catchCut(false, false);
+            } else {
+                static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->setSendCutEvent(false);
+                static_cast<soCatchModule*>(m_moduleAccesser->m_enumerationStart->m_catchModule)->catchCut(false, true);
+                if (moduleAccesser->getSituationModule().getKind() == 0) {
+                    status.changeStatusRequest(0, m_moduleAccesser);
+                } else {
+                    status.changeStatusRequest(0xe, m_moduleAccesser);
+                }
+            }
+            return;
+        }
+        break;
+    case 0x18:
+        moduleAccesser->getWorkManageModule().setFloat(event->m_offsetX, 0x21000006);
+        moduleAccesser->getWorkManageModule().setFloat(event->m_offsetY, 0x21000007);
+        moduleAccesser->getWorkManageModule().onFlag(0x22000017);
+        break;
+    case Link::Event_Disconnect_Parent:
+        if (unk4 == 1 && dynamic_cast<Weapon&>(*stageObj).soGetSubKind() == 0x33) {
+            if (dynamic_cast<wnDededeFollower&>(*stageObj).isFinal()) {
+                m_moduleAccesser->getWorkManageModule().subInt(1, 0x10000042);
+            } else {
+                m_moduleAccesser->getWorkManageModule().subInt(1, 0x10000040);
+            }
+        }
+        break;
+    }
+    Fighter::notifyEventLink(eventInfo, moduleAccesser, stageObj, unk4);
+}
+#pragma pop
+
+void ftDedede::notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) {
+    ftDededeTransactor::getInstance()->notifyEventCollisionSearch(collisionLog, moduleAccesser);
+    Fighter::notifyEventCollisionSearch(collisionLog, moduleAccesser);
+}
+
 bool ftDedede::notifyEventCollisionSearchCheck() {
     if (ftDededeTransactor::getInstance()->notifyEventCollisionSearchCheck(m_moduleAccesser) == true) {
         return true;
@@ -280,61 +364,24 @@ ftDededeTransactor* ftDededeTransactor::getInstance() {
 #pragma pool_data reset
 
 // ---- the article holders --------------------------------------------------------------------------------------------
-// What the constructor of one of the articles is given: the kind record of the owner (kind 0, sub kind Dedede, copied into the
-// descriptor), the heap module and the data block of the fighter kind.
-// HYPOTHESIS: the original builds these in the holder constructor itself.
-struct ftDededeArticleDataTag {
-    bool m_unused;
-    bool m_resourceGroup;
-    ftDededeArticleDataTag() : m_unused(false), m_resourceGroup(false) { }
-};
+#include <ft/builder/ft_builder_article.h>
 
 struct ftDededeArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
     ftDededeArticleKind() {
         kind = 0;
         subKind = Fighter_Dedede;
     }
 };
 
-// HYPOTHESIS: the descriptor keeps the address of its by-value kind argument (the copy lives in the frame of the caller).
-struct ftDededeArticleBuildInfo : wnArticleBuildInfo {
-    ftDededeArticleBuildInfo(wnArticleKindInfo kindArg, soHeapModule* heap) {
-        kindInfo = &kindArg;
-        heapModule = heap;
-    }
-};
-
-// The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
+// The data block of the star missile comes from the common data accessor of sora_melee (only declared here).
 extern "C" void* fn_27_148910(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
-template <class W> struct ftDededeArticleTraits;
-#define FT_DEDEDE_TRAITS(W, DATA, ID, GETTER) \
-    template <> struct ftDededeArticleTraits<W> { \
-        enum { ArticleId = ID }; \
-        static const DATA* getData() { \
-            ftDededeArticleDataTag tag; \
-            return static_cast<const DATA*>(GETTER(&g_ftCommonDataAccesser, Fighter_Dedede, &tag.m_resourceGroup)); \
-        } \
-    };
-#define FT_DEDEDE_TRAITS_MEMBER(W, DATA, ID, GETTER) \
-    template <> struct ftDededeArticleTraits<W> { \
-        enum { ArticleId = ID }; \
-        static const DATA* getData() { \
-            ftDededeArticleDataTag tag; \
-            return static_cast<const DATA*>(g_ftCommonDataAccesser.GETTER(Fighter_Dedede, &tag.m_resourceGroup)); \
-        } \
-    };
-
-FT_DEDEDE_TRAITS_MEMBER(wnDededeStar, wnDededeStarData, 0, getWeaponData<wnDededeStarData>)
-FT_DEDEDE_TRAITS_MEMBER(wnDededeJethammer, wnDededeJethammerData, 1, getWeaponData<wnDededeJethammerData>)
-FT_DEDEDE_TRAITS(wnDededeStarmissile, wnDededeStarmissileData, 2, fn_27_148910)
-FT_DEDEDE_TRAITS_MEMBER(wnDededeWaddledooBeam, wnDededeWaddledooBeamData, 3, getWeaponData<wnDededeWaddledooBeamData>)
-FT_DEDEDE_TRAITS_MEMBER(wnDededeFollower, wnDededeFollowerData, 4, getWeaponData<wnDededeFollowerData>)
-
-// Every article of the fighter is built by this constructor from the data of the fighter kind.
-template <class W>
-wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(ftDededeArticleTraits<W>::ArticleId, ftDededeArticleBuildInfo(ftDededeArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), ftDededeArticleTraits<W>::getData()) { }
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnDededeStar, const wnDededeStarData, 0, ftDededeArticleKind, getWeaponData<wnDededeStarData>)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(inline, wnDededeJethammer, const wnDededeJethammerData, 1, ftDededeArticleKind, getWeaponData<wnDededeJethammerData>)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnDededeStarmissile, wnDededeStarmissileData, 2, ftDededeArticleKind, fn_27_148910)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnDededeWaddledooBeam, const wnDededeWaddledooBeamData, 3, ftDededeArticleKind, getWeaponData<wnDededeWaddledooBeamData>)
+FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnDededeFollower, const wnDededeFollowerData, 4, ftDededeArticleKind, getWeaponData<wnDededeFollowerData>)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 
@@ -734,110 +781,3 @@ void ftDedede::notifyEventChangeStatus(int statusKind, int prevStatusKind, const
     }
     Fighter::notifyEventChangeStatus(statusKind, prevStatusKind, statusData, moduleAccesser);
 }
-
-// TODO: clean up, give variables real names
-namespace jj_9E84 {
-extern "C" void* getInstance__18ftDededeTransactorFv();
-extern "C" void notifyEventCollisionSearch__7FighterFP14soCollisionLogP16soModuleAccesser(void*, void*, void*);
-
-namespace {
-struct DededeDispatch {
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10(void*, void*);
-};
-}
-
-extern "C" void fn_117_9E84(void* self, void* a, void* b) {
-    DededeDispatch* obj = static_cast<DededeDispatch*>(getInstance__18ftDededeTransactorFv());
-    obj->slot10(a, b);
-    notifyEventCollisionSearch__7FighterFP14soCollisionLogP16soModuleAccesser(self, a, b);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_E1F0 {
-// The interface pointer for this entry points 0x54 bytes past the complete
-// object (the secondary vtable header stores an offset-to-top of -0x54
-// immediately before this slot); the entry re-derives the complete object
-// pointer and tail-calls fn_117_94DC, which forwards the event to the
-// DededeEventHandler::handle member function.
-struct DededeEvent;
-struct DededeEventHandler;
-class soModuleAccesser;
-
-extern "C" void fn_117_94DC(DededeEventHandler*, DededeEvent*,
-                            soModuleAccesser*, void*, int);
-
-extern "C" void fn_117_E1F0(void* object, DededeEvent* event,
-                            soModuleAccesser* accesser, void* param, int kind) {
-    fn_117_94DC(reinterpret_cast<DededeEventHandler*>(
-                    static_cast<unsigned char*>(object) - 0x54),
-                event, accesser, param, kind);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_E268 {
-// The interface pointer for this entry points 0xB8 bytes past the complete
-// object; this entry slot re-derives the complete object pointer and
-// tail-calls the in-module handler fn_117_9E84.
-//
-// Target evidence (original ft_dedede.rel): .text[0xE268,0xE270) is the raw
-// word pair 3863ff48 4bffbc18 = addi r3,r3,-0xB8 ; b 0x9E84. No relocation
-// of any import stream patches the branch word, so the displacement is the
-// link-time-resolved intra-module branch, unlike the sibling thunks E208 /
-// E210 / E218 whose branches carry module-27 REL24 relocations.
-//
-// Referencing-slot context (original ft_dedede.rel, self-stream records):
-// exactly one record references 0xE268, the ADDR32 slot at .data 0x330. The
-// recorded physical slot values around it: .data 0x32C points to .text
-// 0xA358, whose bytes disassemble as the five-instruction sequence
-// extsh r4,r4 ; mr r0,r5 ; mr r5,r3 ; extsb r6,r0 ; b <link-patched>
-// (the same instruction sequence recurs at .text 0xA330/0xA344/0xA36C);
-// .data 0x334 points to E260; .data 0x338 points to .data 0x698; raw words
-// -0xB8 and -0xC4 sit at .data 0x328 and 0x33C, and the negative words
-// across this table step by 0xC (-0xA0/-0xAC/-0xB8/-0xC4); the same slot
-// values recur in a second copy (.data 0x814/0x818/0x81C -> .text
-// 0xA358/E1D0/E1C8 and 0x820 -> .data 0xB94), which has no E268 entry.
-// Because the bytes at .text 0xA358 are executable code, the initial
-// draft's "typeinfo" label for slot 0x32C is withdrawn. Whether this region
-// is a C++ vtable or some other structure is not resolved by this evidence;
-// no structural classification of the surrounding records is asserted, and
-// the reconstruction relies only on the single E268 reference and the 8
-// target bytes.
-//
-// fn_117_9E84, from the disassembly of its preserved 0x64 bytes
-// (evidence/fn_117_9E84.disasm.txt): it saves the incoming r3/r4/r5 into
-// r29/r30/r31, calls the local function at 0x946C, restores r4/r5 and makes
-// a virtual slot-12 call, then restores r3/r4/r5 and invokes notifyEventCollisionSearch__7FighterFP14soCollisionLogP16soModuleAccesser
-// with the original first three arguments. No instruction of fn_117_9E84
-// reads or writes r6/r7, so its own code passes the incoming r6/r7 to that
-// call site unchanged; r6/r7 are caller-saved in this ABI, however, and
-// fn_117_9E84 makes intervening calls (0x946C and the virtual call) before
-// it, so whether notifyEventCollisionSearch__7FighterFP14soCollisionLogP16soModuleAccesser observes E268's original r6/r7 values is not
-// established by this evidence. The declaration mirrors the shape already
-// accepted for E1D0's direct notifyEventCollisionSearch__7FighterFP14soCollisionLogP16soModuleAccesser tail call (void* event,
-// soModuleAccesser* accesser, int kind, int index); the only semantically
-// guaranteed transformation in E268's own 8 bytes is r3 -= 0xB8 with every
-// other incoming register passed through unchanged.
-class soModuleAccesser;
-
-extern "C" void fn_117_9E84(void* object, void* event,
-        soModuleAccesser* accesser, int kind, int index);
-
-extern "C" void fn_117_E268(void* interface, void* event,
-                            soModuleAccesser* accesser, int kind, int index) {
-    fn_117_9E84(static_cast<unsigned char*>(interface) - 0xB8, event, accesser,
-                kind, index);
-}
-}
-

@@ -13,10 +13,26 @@
 #define WN_SHARED_ARRAYS_1
 #include <wn/wn_module_accesser_builder.h>
 #ifdef FT_SHEIK_FULL_ARTICLES
+FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 4);
+FT_DOL_ARRAY_VECTOR(acCmdInterpreterStackData, 2);
+SO_DECLARE_STATUS_PROC_VECTOR(4, (s32));
+// The model observer list calls its shared sora_melee destructor (as in ft_pit_article_pools.h).
+template <> class soEventUnitWithWorkArea<soModelEventObserver, 5> : public soEventUnitImpl<soModelEventObserver> {
+    soInstanceManagerFullPropertyVector<soModelEventObserver*, 5> m_observerList;
+public:
+    soEventUnitWithWorkArea(s16 managerId, s16 eventId) : soEventUnitImpl<soModelEventObserver>(managerId, eventId) { }
+    virtual ~soEventUnitWithWorkArea();
+    virtual u32 getObserverNum() const { return m_observerList.size(); }
+};
 // Instantiate the event manage teardown shared by the needle and the vanish before their first use, so their destructors call it out of line.
 #pragma push
 #pragma dont_inline on
 template soInsideEventManageModuleBuilder<soInsideEventManageModuleBuildConfig<16, 32, 4, 2, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 1, 1, 0, 0, 0, wnInsideEventManageModuleTypes>, wnInsideEventManageModuleTypes>::~soInsideEventManageModuleBuilder();
+// BYTES: the held needle and the vanish (one motion) call the teardown of their motion builder out of line.
+template soMotionModuleBuilder<soMotionModuleBuildConfig<1, soMotionModuleImpl, 0, 0, soTransitionModuleBuildConfig<wnMotionTransitionTypeList>, soMotionAnimObjCacheModuleBuildConfig<0, soMotionAnimObjCacheModuleNull> > >::~soMotionModuleBuilder();
+// BYTES: only the vanish calls the teardowns of its status and animation command builders out of line.
+template soStatusModuleBuilder<wnStatusModuleBuildConfig<1, soGeneralWorkBuildConfig<2, 2, 1>, 1, soTransitionModuleBuildConfig<wnStatusTransitionTypeList> > >::~soStatusModuleBuilder();
+template wnAnimCmdModuleSubBuilder<wnAnimCmdModuleSubBuildConfigDefault<1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0> >::~wnAnimCmdModuleSubBuilder();
 #pragma pop
 #endif
 #include <wn/sheik/wn_sheik_needle.h>

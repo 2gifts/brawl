@@ -99,6 +99,8 @@ public:
     static bool activeArticle1(wnDededeJethammer* weapon, soModuleAccesser* acc);
     static bool activeArticle2(wnDededeFollower* weapon, soModuleAccesser* acc);
     static bool shootArticle(wnDededeFollower* weapon, soModuleAccesser* acc);
+    virtual void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionSearchCheck();
+    virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
     virtual void onStart(int startKind);
 };
