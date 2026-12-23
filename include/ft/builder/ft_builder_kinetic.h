@@ -58,7 +58,7 @@ public:
     // HYPOTHESIS: the numbered setups behind changeKineticImpl's mode switch (names follow the map).
     static void changeKineticSub(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub1(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub2(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub2(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub3(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub4(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub5(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
@@ -66,7 +66,7 @@ public:
     static void changeKineticSub7(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub8(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub9(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
-    static void changeKineticSub10(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
+    static void changeKineticSub10(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub11(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub12(bool*, void*, Vec2f* speed, soModuleAccesser* moduleAccesser);
     static void changeKineticSub13(bool*, void*, const Vec2f* speed, soModuleAccesser* moduleAccesser);

@@ -1,3 +1,9 @@
+// BYTES: initShadow's `(min + max) * 0.5f` is inlined with separate paired-single registers for every half.
+#define MT_VEC3F_MUL_INLINE
+#define MT_VEC3F_ADD_CONST
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
+#define MT_VEC3F_SCALE_FRESH_REGS
 #include <revolution/MTX/mtx.h>
 #include <revolution/GX/GXHardware.h>
 #include <gm/gm_global.h>
@@ -465,15 +471,16 @@ void gfSceneRoot::updateZoneLightSet(u8 p1, u8 p2) {
 // Copies the light indices 1 to 7 of a light set to another one.
 static inline void CopyLightIndices(nw4r::g3d::LightSet& dst, nw4r::g3d::LightSet& src) {
     for (int j = 1; j < 8; j++) {
-        s8 index = src.GetData()->idxLight[j];
-        dst.GetData()->idxLight[j] = index;
+        nw4r::g3d::LightSetData* from = src.GetData();
+        nw4r::g3d::LightSetData* to = dst.GetData();
+        to->idxLight[j] = from->idxLight[j];
     }
 }
 
 void gfSceneRoot::renderPre() {
     // HYPOTHESIS: G3dProc tasks 1 to 3 are the calc world, material and vertex passes of the layer group.
-    for (int i = 0; i < 8; i++) {
-        Layer* layer = &unk38C[i];
+    Layer* layer = unk38C;
+    for (int i = 0; i < 8; i++, layer++) {
         if (unk38C[i].unkE != 0 && layer->m_display && unk38C[i].unk4->sceneItemsCount != 0) {
             gfCameraManager::getManager();
             unk38C[i].unk4->G3dProc(1, 0, 0);
@@ -485,8 +492,8 @@ void gfSceneRoot::renderPre() {
     unk40->CalcWorld();
     if (unk464_0 || CameraController::getInstance()->isForceEnableCamControll3D()) {
         gfCameraManager* cameraManager = gfCameraManager::getManager();
-        nw4r::g3d::Camera camera = unk40->GetCamera(0);
-        cameraManager->m_cameras[0].setNwCamera(&camera);
+        // BYTES: the camera is an unnamed temporary (its stack slot lies below the named locals).
+        cameraManager->m_cameras[0].setNwCamera(&unk40->GetCamera(0));
     }
     Layer* infoLayer = &unk38C[8];
     if (infoLayer->unkE != 0 && infoLayer->m_display && infoLayer->unk4->sceneItemsCount != 0) {
@@ -499,8 +506,7 @@ void gfSceneRoot::renderPre() {
     unk44->CalcWorld();
     if (unk465_7) {
         gfCameraManager* cameraManager = gfCameraManager::getManager();
-        nw4r::g3d::Camera camera = unk44->GetCamera(0);
-        cameraManager->m_cameras[5].setNwCamera(&camera);
+        cameraManager->m_cameras[5].setNwCamera(&unk44->GetCamera(0));
     }
     nw4r::g3d::LightSet zoneSet = unk40->GetLightSetting().GetLightSet(0x14);
     if (zoneSet.IsValid()) {
@@ -528,10 +534,12 @@ void gfSceneRoot::renderPre() {
         nw4r::g3d::LightSetting* setting = &unk40->GetLightSetting();
         nw4r::g3d::LightSet zoneFrom = setting->GetLightSet(0x14);
         nw4r::g3d::LightSet zoneTo = setting->GetLightSet(0x15);
+        int index;
         nw4r::g3d::LightObj* lights = setting->GetLightObjArray();
         for (int i = 1; i < 4; i++) {
-            float ratio = i * 0.25f;
-            int index = m_zoneLightObjBase + (i - 1) * 2 + 1;
+            float ratio = i / 4.0f;
+            index = m_zoneLightObjBase + (i - 1) * 2;
+            index++;
             for (u32 j = 1; j < 3; j++) {
                 nw4r::g3d::LightObj* from = zoneFrom.GetLightObj(j);
                 nw4r::g3d::LightObj* to = zoneTo.GetLightObj(j);
@@ -576,7 +584,7 @@ void gfSceneRoot::renderPre() {
                     } else {
                         u8 base = m_zoneLightObjBase + (slot->m_unkA - 1) * 2;
                         for (u32 j = 1; j < 3; j++) {
-                            lightSet.SelectLightObj(static_cast<u8>(j), static_cast<u8>(base + j - 1));
+                            lightSet.SelectLightObj(static_cast<u8>(j), static_cast<u8>(base + (j - 1)));
                         }
                     }
                 } else {
@@ -629,32 +637,34 @@ void gfSceneRoot::renderXlu() {
     createLoupeTexture();
     unk468.notify(0);
     for (u32 i = 0; i < 9; i++) {
-        if (static_cast<u8>(i) == Layer_Info && m_transformFlag.m_reverseDirection != 0) {
+        u32 colorWord;
+        Layer* layer = &unk38C[static_cast<u8>(i)];
+        if (static_cast<u8>(i) == Layer_Info && (static_cast<s32>(m_transformFlag.m_mask) >> 24) != 0) {
             drawFrameBufferReverse(m_transformFlag.m_reverseDirection);
         }
-        if (unk38C[static_cast<u8>(i)].unkE != 0) {
+        if (layer->unkE != 0) {
             if (copyEFBMgr != NULL && static_cast<u8>(i) == Layer_Special_Stage_Object) {
                 gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
                 ClearDepthBuffer(frameBuffer->m_efbWidth, frameBuffer->m_efbHeight);
             }
-            if (unk38C[static_cast<u8>(i)].m_clearDepth) {
+            if (layer->m_clearDepth) {
                 gfFrameBuffer* frameBuffer = gfFrameBuffer::getInstance();
                 ClearDepthBuffer(frameBuffer->m_efbWidth, frameBuffer->m_efbHeight);
             }
-            if (unk38C[static_cast<u8>(i)].m_display && unk38C[static_cast<u8>(i)].unk4->sceneItemsCount != 0) {
-                unk38C[static_cast<u8>(i)].unk0->Insert(unk38C[static_cast<u8>(i)].unk0->sceneItemsCount, unk38C[static_cast<u8>(i)].unk4);
-                unk38C[static_cast<u8>(i)].unk0->CalcView();
-                unk38C[static_cast<u8>(i)].unk0->GatherDrawScnObj();
-                unk38C[static_cast<u8>(i)].unk0->ZSort();
+            if (layer->m_display && layer->unk4->sceneItemsCount != 0) {
+                layer->unk0->Insert(layer->unk0->sceneItemsCount, layer->unk4);
+                layer->unk0->CalcView();
+                layer->unk0->GatherDrawScnObj();
+                layer->unk0->ZSort();
                 G3DState_Invalidate(0x7FF);
-                unk38C[static_cast<u8>(i)].unk0->DrawOpaAndXlu();
-                nw4r::g3d::ScnRoot* scnRoot = unk38C[static_cast<u8>(i)].unk0;
+                layer->unk0->DrawOpaAndXlu();
+                nw4r::g3d::ScnRoot* scnRoot = layer->unk0;
                 while (!scnRoot->Empty()) {
                     scnRoot->PopBack();
                 }
             }
         }
-        if (unk38C[static_cast<u8>(i)].m_drawEffect) {
+        if (layer->m_drawEffect) {
             if (static_cast<u8>(i) == Layer_Ground) {
                 fn_8005B838(efManager::getInstance(), 0);
             } else if (static_cast<u8>(i) == Layer_Effect) {
@@ -663,8 +673,8 @@ void gfSceneRoot::renderXlu() {
                 fn_8005B838(efManager::getInstance(), 2);
             }
         }
-        if (unk38C[static_cast<u8>(i)].m_copyEFB && copyEFBMgr != NULL && !unk465_5) {
-            u32 colorWord = copyEFBMgr->m_108;
+        if (layer->m_copyEFB && copyEFBMgr != NULL && !unk465_5) {
+            colorWord = copyEFBMgr->m_108;
             GXSetZMode(false, GX_LEQUAL, false);
             GXPixModeSync();
             // BYTES: the word at 0x6C of the manager is handed over as a GXColor.
@@ -685,7 +695,7 @@ void gfSceneRoot::renderXlu() {
         }
     }
     gfLoupeRestoreList* restoreList = reinterpret_cast<gfLoupeRestoreList*>(lbl_80494E00);
-    if (restoreList->m_count != 0) {
+    if (lbl_80494E00[0] != 0) {
         for (u32 i = 0; i < restoreList->m_count; i++) {
             nw4r::g3d::ScnGroup* group = unk38C[restoreList->m_entries[i].m_layer].unk4;
             group->Insert(group->sceneItemsCount, restoreList->m_entries[i].m_scnObj);
@@ -786,6 +796,8 @@ gfSceneRoot::Layer::~Layer() {
 // Draws the loupe background texture as a quad of the given radius, scrolled by (scrollU, scrollV).
 // TEMPORARY (part split): not static yet, an unused static function is dropped by the compiler; it becomes static once part B
 // (createLoupeTexture) is merged in.
+// MATCH-ONLY: the pooled 0.5f, read through its label where a literal is loaded or scheduled differently.
+extern const float lbl_805A135C;
 static void drawLoupeBG(GXColor color, float radius, float scrollU, float scrollV) {
     Matrix matrix;
     GXTexObj* texture = gfLoupe::getBGTexture();
@@ -810,14 +822,18 @@ static void drawLoupeBG(GXColor color, float radius, float scrollU, float scroll
         GXSetTevOp(GX_TEVSTAGE0, GX_REPLACE);
         GXSetZMode(false, GX_ALWAYS, false);
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT1, 4);
+        float right = left + diameter;
+        float scrollV2 = scrollV + lbl_805A135C;
+        float bottom = radius - diameter;
+        float scrollU2 = scrollU + lbl_805A135C;
         GXPosition3f32(left, radius, -10.0f);
         GXTexCoord2f32(scrollU, scrollV);
-        GXPosition3f32(left, radius - diameter, -10.0f);
-        GXTexCoord2f32(scrollU, 0.5f + scrollV);
-        GXPosition3f32(left + diameter, radius, -10.0f);
-        GXTexCoord2f32(0.5f + scrollU, scrollV);
-        GXPosition3f32(left + diameter, radius - diameter, -10.0f);
-        GXTexCoord2f32(0.5f + scrollU, 0.5f + scrollV);
+        GXPosition3f32(left, bottom, -10.0f);
+        GXTexCoord2f32(scrollU, scrollV2);
+        GXPosition3f32(right, radius, -10.0f);
+        GXTexCoord2f32(scrollU2, scrollV);
+        GXPosition3f32(right, bottom, -10.0f);
+        GXTexCoord2f32(scrollU2, scrollV2);
         GXSetClipMode(GX_CLIP_ENABLE);
         GXSetCullMode(GX_CULL_BACK);
     }
@@ -1103,6 +1119,9 @@ void gfSceneRoot::createLoupeTexture() {
 void gfSceneRoot::initShadow(int mode, const Vec3f* boxMin, const Vec3f* boxMax) {
     Vec3f corners[8];
     nw4r::g3d::Camera::PostureInfo posture;
+    Vec3f center;
+    Vec3f hi;
+    Vec3f lo;
     if (mode == 0) {
         nw4r::g3d::Camera camera = unk40->GetCamera(7);
         camera.SetOrtho(10.0f, -10.0f, -10.0f, 10.0f, 1.0f, 1000.0f);
@@ -1116,34 +1135,15 @@ void gfSceneRoot::initShadow(int mode, const Vec3f* boxMin, const Vec3f* boxMax)
         camera.SetPosture(posture);
     } else {
         float distance = gfCameraManager::getManager()->m_cameras[0].unkCC;
-        Vec3f center;
-        Vec3f hi;
-        Vec3f lo;
-        Vec3f sum;
-        Vec3fAdd(&sum, boxMin, boxMax);
-        Vec3f scaled;
-        Vec3fScale(&scaled, &sum, 0.5f);
-        center = scaled;
-        corners[0].set(boxMax->m_x, boxMax->m_y, boxMax->m_z);
-        corners[1].set(boxMax->m_x, boxMax->m_y, boxMin->m_z);
-        corners[2].set(boxMax->m_x, boxMin->m_y, boxMax->m_z);
-        corners[3].set(boxMax->m_x, boxMin->m_y, boxMin->m_z);
-        corners[4].set(boxMin->m_x, boxMin->m_y, boxMax->m_z);
-        corners[5].set(boxMin->m_x, boxMin->m_y, boxMin->m_z);
-        corners[6].set(boxMin->m_x, boxMax->m_y, boxMax->m_z);
-        corners[7].set(boxMin->m_x, boxMax->m_y, boxMin->m_z);
-        // MATCH-ONLY: the original also fills a second, never read array of the eight corners in reverse order (24 more
-        // stores and 0x60 bytes of stack right below the temporaries). Its source is unknown; a plain local array is
-        // dropped by the optimizer and laid out differently, the volatile one keeps the stores and the frame size.
-        volatile float unusedCorners[8][3];
-        unusedCorners[7][0] = boxMax->m_x; unusedCorners[7][1] = boxMax->m_y; unusedCorners[7][2] = boxMax->m_z;
-        unusedCorners[6][0] = boxMax->m_x; unusedCorners[6][1] = boxMax->m_y; unusedCorners[6][2] = boxMin->m_z;
-        unusedCorners[5][0] = boxMax->m_x; unusedCorners[5][1] = boxMin->m_y; unusedCorners[5][2] = boxMax->m_z;
-        unusedCorners[4][0] = boxMax->m_x; unusedCorners[4][1] = boxMin->m_y; unusedCorners[4][2] = boxMin->m_z;
-        unusedCorners[3][0] = boxMin->m_x; unusedCorners[3][1] = boxMin->m_y; unusedCorners[3][2] = boxMax->m_z;
-        unusedCorners[2][0] = boxMin->m_x; unusedCorners[2][1] = boxMin->m_y; unusedCorners[2][2] = boxMin->m_z;
-        unusedCorners[1][0] = boxMin->m_x; unusedCorners[1][1] = boxMax->m_y; unusedCorners[1][2] = boxMax->m_z;
-        unusedCorners[0][0] = boxMin->m_x; unusedCorners[0][1] = boxMax->m_y; unusedCorners[0][2] = boxMin->m_z;
+        center = (*boxMin + *boxMax) * 0.5f;
+        corners[0] = Vec3f(boxMax->m_x, boxMax->m_y, boxMax->m_z);
+        corners[1] = Vec3f(boxMax->m_x, boxMax->m_y, boxMin->m_z);
+        corners[2] = Vec3f(boxMax->m_x, boxMin->m_y, boxMax->m_z);
+        corners[3] = Vec3f(boxMax->m_x, boxMin->m_y, boxMin->m_z);
+        corners[4] = Vec3f(boxMin->m_x, boxMin->m_y, boxMax->m_z);
+        corners[5] = Vec3f(boxMin->m_x, boxMin->m_y, boxMin->m_z);
+        corners[6] = Vec3f(boxMin->m_x, boxMax->m_y, boxMax->m_z);
+        corners[7] = Vec3f(boxMin->m_x, boxMax->m_y, boxMin->m_z);
         nw4r::g3d::Camera camera = unk40->GetCamera(7);
         camera.SetOrtho(0.5f, -0.5f, -0.5f, 0.5f, 1.0f, 1000.0f);
         camera.SetViewport(0.0f, 0.0f, 1.0f, 1.0f);
@@ -1178,10 +1178,11 @@ void gfSceneRoot::initShadow(int mode, const Vec3f* boxMin, const Vec3f* boxMax)
             lo.m_y = psMinInPlace(lo.m_y, corners[i].m_y);
             lo.m_z = psMinInPlace(lo.m_z, corners[i].m_z);
         }
-        float extentX = fabs(hi.m_x - lo.m_x);
+        // MATCH-ONLY: only the x extent stays a double until it is used (register order of the two extents).
+        double extentX = fabs(hi.m_x - lo.m_x);
+        float halfWidth = psMaxInPlace(1.5f * static_cast<float>(extentX) * lbl_805A135C, 10.0f);
         float extentY = fabs(hi.m_y - lo.m_y);
-        float halfWidth = psMaxInPlace(1.5f * extentX * 0.5f, 10.0f);
-        float halfHeight = psMaxInPlace(1.5f * extentY * 0.5f, 10.0f);
+        float halfHeight = psMaxInPlace(1.5f * extentY * lbl_805A135C, 10.0f);
         nw4r::g3d::Camera finalCamera = unk40->GetCamera(7);
         finalCamera.SetOrtho(halfHeight, -halfHeight, -halfWidth, halfWidth, 1.0f, 1000.0f);
         posture.tp = nw4r::g3d::Camera::POSTURE_AIM;
@@ -1504,6 +1505,8 @@ static void ShowShadowTexture(GXTexObj* texObj) {
     GXSetVtxAttrFmt(GX_VTXFMT7, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     GXSetVtxAttrFmt(GX_VTXFMT7, GX_VA_TEX0, GX_TEX_ST, GX_U8, 0);
     float size = mode->viWidth / 3.0f;
+    // BYTES: a second, never used conversion (it moves the stack slots of the four below); presumably the height.
+    float sizeY = mode->viHeight / 3.0f;
     float left, right, top, bottom;
     left = mode->viWidth - size;
     right = mode->viWidth;

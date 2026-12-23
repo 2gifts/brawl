@@ -345,6 +345,9 @@ public:
     bool testNormal() __attribute__((never_inline));
 
     Vec3f operator+(const Vec3f& v)
+#ifdef MT_VEC3F_ADD_CONST
+        const // Opt-in: the sum of two const vectors (gfSceneRoot::initShadow adds the corners of its const box).
+#endif
 #ifdef MT_VEC3F_ADD_NOINLINE
         __attribute__((never_inline)) // BYTES: the Kirby Final unit calls its weak out-of-line sum.
 #endif
@@ -595,8 +598,8 @@ public:
 #endif
     friend void Vec3fScale(register Vec3f* pOut, register const Vec3f* v, register float c) {
 #ifdef MT_VEC3F_SCALE_FRESH_REGS
-#ifdef FT_KIRBY_ARTICLE_POOLS
-        // BYTES: ft_kirby FinalCutter allocates frZ, frXY, frB, frA in this order.
+#if defined(FT_KIRBY_ARTICLE_POOLS) || defined(MT_VEC3F_SCALE_FRESH_REGS_Z_FIRST)
+        // BYTES: ft_kirby FinalCutter and the thrown curry of the item customizers allocate frZ, frXY, frB, frA in this order.
         register f32 frZ, frXY, frB, frA;
 #else
         register f32 frXY, frZ, frA, frB;
@@ -760,7 +763,11 @@ inline asm Vec3f Vec3f::operator-() const {
 
 // Native Wario Utility callers identify these member operators and hidden returns.
 // HYPOTHESIS: source const qualifiers retain the established declarations.
-inline Vec3f Vec3f::operator+(const Vec3f& v) {
+inline Vec3f Vec3f::operator+(const Vec3f& v)
+#ifdef MT_VEC3F_ADD_CONST
+    const
+#endif
+{
     Vec3f result;
     Vec3fAdd(&result, this, &v);
     return result;

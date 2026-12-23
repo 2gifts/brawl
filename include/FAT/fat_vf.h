@@ -175,7 +175,7 @@ s32 fn_803B11A4(struct PF_VOLUME* p_vol, struct PF_STR* p_path);
 s32 VFiPFDIR_p_fsnext(PF_DTA* p_dta);
 s32 VFiPFDIR_p_fsfirst(struct PF_VOLUME* p_vol, struct PF_STR* p_path, s8 attr, PF_DTA* p_dta);
 s32 VFiPFDIR_fsnext(PF_DTA* p_dta);
-s32 fn_803B0920(struct PF_VOLUME* p_vol, struct PF_STR* p_path, u32 unk2, u32 unk3);
+s32 fn_803B0920(struct PF_VOLUME* p_vol, struct PF_STR* p_path, u32 unk2, PF_DTA* p_dta);
 s32 fn_803B1E20(struct PF_STR* p_path);
 s32 VFiPFDIR_chdir(struct PF_STR* p_path);
 s32 VFiPFENT_RecalcEntryIterator(struct PF_ENT_ITER* p_iter, u32 may_allocate);

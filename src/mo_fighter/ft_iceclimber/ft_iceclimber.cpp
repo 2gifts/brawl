@@ -9,6 +9,9 @@
 #define WN_WEAPON_ANIMCMD_LONG // Weapon::notifyEventAnimCmd(long) overrides the StageObject slot, so deactivateArticle is at 0x1F8
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_POPO_ARTICLE_POOLS
+#define SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN // BYTES: setAnimCmdData calls sora_melee's copy of the table assignment
+#define WN_KINETIC_MEDIATOR_INLINE_DTOR // BYTES: the weapons' kinetic builder destructor does not call the null mediator's
+#define FT_POPO_KINETIC_TYPE_TAGS // the energy updates build a type tag per case (ft/iceclimber/ft_iceclimber.h)
 #define MT_VEC3F_OPERATORS_NOINLINE
 #define MT_VEC3F_SUB_NATIVE_ORDER
 #define MT_VEC3F_LENGTH_SQ_NOINLINE
@@ -18,13 +21,32 @@
 // Leave the policy off for the headers before ft_iceclimber.h: with it on, the shared posture constructor
 // is instantiated before the fighter specialization in ft_module_builders.h.
 #define WN_KINETIC_GENERIC_BUILDER
-#define SO_JOSTLE_MODULE_SET_REFER_ARG // Popo's onActivate passes the refer flag
+#define SO_JOSTLE_MODULE_SET_REFER_ARG // Popo's onActivate passes the refer flag; the builder headers also key setAnimCmdData on it
 #include <so/kinetic/so_kinetic_energy.h>
 #undef WN_KINETIC_GENERIC_BUILDER
 #include <ft/builder/ft_dol_array_list.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_class_info_impl.h>
+#include <so/collision/so_collision_attack_event_presenter.h>
+// MATCH-ONLY: this event unit's destructor lives in sora_melee; the ice shot's teardown calls it.
+template <>
+class soEventUnitWithWorkArea<soCollisionAttackEventObserver, 5> : public soEventUnitImpl<soCollisionAttackEventObserver> {
+    soInstanceManagerFullPropertyVector<soCollisionAttackEventObserver*, 5> m_observerList;
+public:
+    soEventUnitWithWorkArea(s16 managerId, s16 eventId) : soEventUnitImpl<soCollisionAttackEventObserver>(managerId, eventId) { }
+    virtual ~soEventUnitWithWorkArea();
+    virtual u32 getObserverNum() const { return m_observerList.size(); }
+};
 #include <ft/iceclimber/ft_iceclimber.h>
+
+// MATCH-ONLY: article array teardowns that live in sora_melee.
+template <>
+soArrayVector<soCollisionAttackPart, 3>::~soArrayVector();
+template <>
+soArrayVector<soCollisionHitPart, 1>::~soArrayVector();
+template <>
+soArrayVector<soStatusUniqProcess*, 3>::~soArrayVector();
+
 #include <ft/iceclimber/ft_iceclimber_extend_param_accesser.h>
 #include <so/article/so_article_mediator.h>
 #include <so/so_value_accesser.h>
@@ -37,6 +59,11 @@
 #define FT_OBSERVER_VTABLE_ANCHOR_WEAK
 #define FT_BC ftPopoBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
+
+// MATCH-ONLY: the change request queue of the status module lives in sora_melee; the module's own teardown calls its destructor.
+template <>
+soArrayVector<s32, 8>::~soArrayVector();
+soStatusModuleImpl::~soStatusModuleImpl() { }
 #include <ft/ft_owner.h>
 #include <so/so_external_value_accesser.h>
 #include <ai/ai_mgr.h>
@@ -99,27 +126,15 @@ ftPopoTransactor* ftPopoTransactor::getInstance() {
 #pragma pool_data reset
 
 // ---- the article holders --------------------------------------------------------------------------------------------
-// What the constructor of one of the articles is given: the kind record of the owner (kind 0, sub kind Popo, copied into the
-// descriptor), the heap module and the data block of the fighter kind.
-// HYPOTHESIS: the original builds these in the holder constructor itself.
-struct ftPopoArticleDataTag {
-    bool m_unused;
-    bool m_resourceGroup;
-    ftPopoArticleDataTag() : m_unused(false), m_resourceGroup(false) { }
-};
+// Every article of the fighter is built from the data of the fighter kind; its constructor borrows the owner's kind record and
+// heap module.
+#include <ft/builder/ft_builder_article.h>
 
 struct ftPopoArticleKind : wnArticleKindInfo {
+    ftKind getSubKind() const { return static_cast<ftKind>(subKind); }
     ftPopoArticleKind() {
         kind = 0;
         subKind = Fighter_Popo;
-    }
-};
-
-// HYPOTHESIS: the descriptor keeps the address of its by-value kind argument (the copy lives in the frame of the caller).
-struct ftPopoArticleBuildInfo : wnArticleBuildInfo {
-    ftPopoArticleBuildInfo(wnArticleKindInfo kindArg, soHeapModule* heap) {
-        kindInfo = &kindArg;
-        heapModule = heap;
     }
 };
 
@@ -130,26 +145,11 @@ extern "C" void* fn_27_14925C(const ftCommonDataAccesser* accesser, s32 subKind,
 extern "C" void* fn_27_149274(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 extern "C" void* fn_27_14928C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
-template <class W> struct ftPopoArticleTraits;
-#define FT_POPO_TRAITS(W, DATA, ID, GETTER) \
-    template <> struct ftPopoArticleTraits<W> { \
-        enum { ArticleId = ID }; \
-        static const DATA* getData() { \
-            ftPopoArticleDataTag tag; \
-            return static_cast<const DATA*>(GETTER(&g_ftCommonDataAccesser, Fighter_Popo, &tag.m_resourceGroup)); \
-        } \
-    };
-
-FT_POPO_TRAITS(wnPopoBlizzard, wnPopoBlizzardData, 0, fn_27_1491C4)
-FT_POPO_TRAITS(wnPopoIceShot, wnPopoIceShotData, 1, fn_27_1491DC)
-FT_POPO_TRAITS(wnPopoIceBerg, wnPopoIceBergData, 2, fn_27_14925C)
-FT_POPO_TRAITS(wnPopoRubber, wnPopoRubberData, 3, fn_27_149274)
-FT_POPO_TRAITS(wnPopoIceBergWind, wnPopoIceBergWindData, 4, fn_27_14928C)
-
-// Every article of the fighter is built by this constructor from the data of the fighter kind.
-template <class W>
-wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(ftPopoArticleTraits<W>::ArticleId, ftPopoArticleBuildInfo(ftPopoArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), ftPopoArticleTraits<W>::getData()) { }
+FT_DEFINE_ARTICLE_HOLDER(, wnPopoBlizzard, wnPopoBlizzardData, 0, ftPopoArticleKind, fn_27_1491C4)
+FT_DEFINE_ARTICLE_HOLDER(, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArticleKind, fn_27_1491DC)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBerg, wnPopoIceBergData, 2, ftPopoArticleKind, fn_27_14925C)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticleKind, fn_27_149274)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, fn_27_14928C)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 
@@ -164,8 +164,6 @@ template wnArticleHolder<wnPopoIceShot>::~wnArticleHolder();
 template wnArticleHolder<wnPopoIceBerg>::~wnArticleHolder();
 template wnArticleHolder<wnPopoRubber>::~wnArticleHolder();
 template wnArticleHolder<wnPopoIceBergWind>::~wnArticleHolder();
-template wnArticleHolder<wnPopoBlizzard>::wnArticleHolder(soModuleAccesser*);
-template wnArticleHolder<wnPopoIceShot>::wnArticleHolder(soModuleAccesser*);
 template <class Mediator>
 wnSelectedArticleMediator<Mediator>::~wnSelectedArticleMediator() { }
 template <class Mediator, int N>
@@ -334,7 +332,6 @@ __declspec(weak) void testBuilder() {
     soInsideEventManageModuleBuilder<ftPopoInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;
     soResourceIdAccesserImpl idAccImpl(0, 1, 2);
 }
-soInsideEventManageModuleBuilder<ftPopoInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> g_insideBuilder;
 
 // Trivial functions of this translation unit (empty virtuals, constant returns, field accessors) under their placeholder names.
 extern "C" {
@@ -1052,7 +1049,10 @@ void ftPopo::updatePosture(bool update) {
                 }
                 soPostureModule& posture = m_moduleAccesser->getPostureModule();
                 Vec3f position = posture.getPos();
-                if ((float)fabs(position.m_x - target.m_x) >= pool[10]) {
+                // MATCH-ONLY: the separate double keeps the original float registers.
+                double magnitude = fabs(position.m_x - target.m_x);
+                float distance = (float)magnitude;
+                if (distance >= pool[10]) {
                     position.m_x = pool[8] * position.m_x + pool[9] * target.m_x;
                 }
                 bool followY = true;
@@ -1282,11 +1282,9 @@ public:
     virtual void setMdlResIndex(u32);
 };
 
-extern void* g_ftManager;
 extern "C" {
 unsigned char getFighterNo__9ftManagerCFii(void*, int, int);
 int getFighterGmKind__9ftManagerCFi(void*, int);
-void fn_105_A7F0(void*, int, int, void*, int);
 unsigned char getFighterColor__7ftOwnerFv(ftOwner*);
 unsigned int isModelSwapColor__6ftPopoFi(int);
 void postCreate__7FighterFv(void*);
@@ -1311,9 +1309,9 @@ extern "C" void fn_105_A5A4(IceClimber* self) {
     unsigned int enabled = 0;
     if (getFighterNo__9ftManagerCFii(g_ftManager, self->m_entryId, *(int*)((char*)self + 0x28)) == 1 ||
         getFighterGmKind__9ftManagerCFi(g_ftManager, self->m_entryId) == 0x12) {
-        fn_105_A7F0(self, 1, 0, *(void**)(DATA + 0x7C), 0x1F2);
-        fn_105_A7F0(self, 2, 0, *(void**)(DATA + 0x80), 0x1F2);
-        fn_105_A7F0(self, 4, 0, *(void**)(DATA + 0x88), 0x1F2);
+        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(1, 0, *(const acAnimCmdConv***)(DATA + 0x7C), 0x1F2);
+        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(2, 0, *(const acAnimCmdConv***)(DATA + 0x80), 0x1F2);
+        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(4, 0, *(const acAnimCmdConv***)(DATA + 0x88), 0x1F2);
         if (isModelSwapColor__6ftPopoFi(getFighterColor__7ftOwnerFv(self->getOwner())) == 0) {
             enabled = 1;
         }
@@ -1325,13 +1323,64 @@ extern "C" void fn_105_A5A4(IceClimber* self) {
         }
     }
     if (enabled == 1) {
-        fn_105_A7F0(self, 3, 0, *(void**)(DATA + 0x84), 0x1F2);
+        static_cast<ftFighterBuilder<ftPopoBuildConfig>*>(static_cast<Fighter*>(self))->setAnimCmdData(3, 0, *(const acAnimCmdConv***)(DATA + 0x84), 0x1F2);
         MODULES->m_soundModule->setSoundIdData((soSoundModule::SoundIdData*)(DATA + 0xA4));
     }
     ((ResourceIds*)MODULES->m_resourceModule->getResourceIdAccesser())->setMdlResIndex(enabled);
     MODULES->m_groundModule->setIgnoreFriction(true);
     postCreate__7FighterFv(self);
 }
+
+}
+
+extern "C" void* fn_105_A9F4(); // the null table array singleton, defined below
+
+// Points one command table of an animation command unit at other fighter data.
+template <>
+void ftFighterBuilder<ftPopoBuildConfig>::setAnimCmdData(int unit, int index, const acAnimCmdConv** data, s32 size) {
+    soArrayContractible<const acAnimCmdConv*>* array;
+    switch (unit) {
+    case 1:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit1.m_table.m_member; break;
+        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        }
+        break;
+    case 2:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit2.m_table.m_member; break;
+        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        }
+        break;
+    case 3:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit3.m_table.m_member; break;
+        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        }
+        break;
+    case 4:
+        switch (index) {
+        case 0: array = &m_moduleBuilder.unkAnimCmdModuleSubBuilder.m_unit4.m_table.m_member; break;
+        case 1: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        case 2: array = (soArrayContractible<const acAnimCmdConv*>*)g_soAnimCmdAddrArrayNull; break;
+        default: array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4()); break;
+        }
+        break;
+    default:
+        array = static_cast<soArrayContractible<const acAnimCmdConv*>*>(fn_105_A9F4());
+        break;
+    }
+    soArrayContractibleTable<const acAnimCmdConv*>* table = dynamic_cast<soArrayContractibleTable<const acAnimCmdConv*>*>(array);
+    if (table != NULL) {
+        table->clear();
+        *table = soArrayContractibleTable<const acAnimCmdConv*>(data, size);
+    }
 }
 
 // TODO: clean up, give variables real names

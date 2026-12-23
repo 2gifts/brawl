@@ -24,7 +24,7 @@ struct muEventSetting {
     int m_pad[2];               // 0x0C the pad of each player (-1: there is none)
     int m_name[2];              // 0x14 the name that each player picked (-1: none)
     int m_eventNo;              // 0x1C the event (the number the game uses for it)
-    u8 m_unk20;                 // 0x20
+    bool m_unk20;               // 0x20
 };
 static_assert(sizeof(muEventSetting) == 0x24, "Class is wrong size!");
 
@@ -153,7 +153,8 @@ public:
     void createPanelExpMdl();
     void initMsg();
     void initDisp();
-    void dispPadType(int player, bool force);
+    // MATCH-ONLY: never_inline; the original calls it out of line.
+    void dispPadType(int player, bool force) __attribute__((never_inline));
     bool nameSelectMainPlayer(int player);
     bool acceptIntruder();
     void makeEventList(muEventList* lists);

@@ -85,7 +85,8 @@ s32 sndHeapSys::getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size) {
     switch (heapLevel) {
     case 3:
         slot = 0x1C;
-        if (groupId < Snd_Group_Stage_Crayon && groupId >= Snd_Group_Copy_Captain) {
+        switch (groupId) {
+        case Snd_Group_Copy_Captain ... Snd_Group_Stage_Crayon - 1:
             // The copy ability groups take the first of the three heaps 8 to 10 that is still empty.
             if (m_heapCurrSizeArr[8] == 0 && m_heapMaxSizeArr[8] >= size) {
                 m_heapCurrSizeArr[8] = size;
@@ -99,41 +100,44 @@ s32 sndHeapSys::getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size) {
                 m_heapCurrSizeArr[10] = size;
                 return 10;
             }
-        } else {
+            break;
+        default:
             slot = findFreeLevel();
             if ((u32)groupId == Snd_Group_Fighter_Kirby && slot != 0x1C) {
                 m_levelOwner[0] = slot;
             }
+            break;
         }
         break;
     case 12:
-    case 22:
-        slot = m_levelOwner[1];
-        if (slot == 0x1C) {
+    case 22: {
+        s32 level = m_levelOwner[1];
+        if (level == 0x1C) {
             slot = findFreeLevel();
-            if (slot == 0x1C) {
-                break;
+            if (slot != 0x1C) {
+                m_levelOwner[1] = slot;
             }
-            m_levelOwner[1] = slot;
             break;
         }
-        if (m_heapMaxSizeArr[slot] >= size + m_heapCurrSizeArr[slot]) {
+        if (m_heapMaxSizeArr[level] >= size + m_heapCurrSizeArr[level]) {
+            slot = level;
             break;
         }
-        slot = m_levelOwner[2];
-        if (slot == 0x1C) {
+        level = m_levelOwner[2];
+        if (level == 0x1C) {
             slot = findFreeLevel();
-            if (slot == 0x1C) {
-                break;
+            if (slot != 0x1C) {
+                m_levelOwner[2] = slot;
             }
-            m_levelOwner[2] = slot;
             break;
         }
-        if (m_heapMaxSizeArr[slot] >= size + m_heapCurrSizeArr[slot]) {
+        if (m_heapMaxSizeArr[level] >= size + m_heapCurrSizeArr[level]) {
+            slot = level;
             break;
         }
         slot = 0x1C;
         break;
+    }
     case 23:
         slot = 2;
         break;
@@ -154,23 +158,21 @@ s32 sndHeapSys::getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size) {
     case 27:
         if ((u32)groupId == Snd_Group_Copy_All || ((u32)groupId >= Snd_Group_Stage_Crayon && (u32)groupId <= Snd_Group_Stage_Onett)) {
             slot = 1;
-        } else if (m_heapMaxSizeArr[3] >= size + m_heapCurrSizeArr[3]) {
-            slot = 3;
-        } else if (m_heapMaxSizeArr[4] >= size + m_heapCurrSizeArr[4]) {
-            slot = 4;
-        } else if (m_heapMaxSizeArr[5] >= size + m_heapCurrSizeArr[5]) {
-            slot = 5;
-        } else if (m_heapMaxSizeArr[6] >= size + m_heapCurrSizeArr[6]) {
-            slot = 6;
+        } else {
+            for (s32 level = 3; level <= 6; level++) {
+                if (m_heapMaxSizeArr[level] >= size + m_heapCurrSizeArr[level]) {
+                    slot = level;
+                    break;
+                }
+            }
         }
         break;
     }
     if (slot >= 12) {
         return 0x1C;
     }
-    u32 used = size + m_heapCurrSizeArr[slot];
-    if (m_heapMaxSizeArr[slot] >= used) {
-        m_heapCurrSizeArr[slot] = used;
+    if (m_heapMaxSizeArr[slot] >= size + m_heapCurrSizeArr[slot]) {
+        m_heapCurrSizeArr[slot] += size;
     } else {
         slot = 0x1C;
     }
@@ -185,7 +187,8 @@ static inline s32 getNextGroupNumber(sndHeapSys* sys, s32 slot) {
     if (sys->m_heapArr[slot].IsValid()) {
         for (u32 i = 0; i < 30; i++) {
             bool used = false;
-            if (sys->m_groups[i].m_isLoaded != 0 && sys->m_groups[i].m_level == slot) {
+            sndHeapSys::sndHeapGroup* group = &sys->m_groups[i];
+            if (group->m_isLoaded != 0 && group->m_level == slot) {
                 used = true;
             }
             if (used) {

@@ -133,6 +133,11 @@ public:
     virtual void* getStatusGimmickUniqProcessPool() { return &m_gimmickProcPool; }
     // Writes `count` commands into a disguise list of the animation command builder, from `offset`.
     void setAnimCmdDataDisguise(s32 unit, s32 list, const acAnimCmdConv* const* commands, s32 count, s32 offset);
+#ifdef SO_JOSTLE_MODULE_SET_REFER_ARG
+    // Opt-in: only the Ice Climbers' fighter unit has this member, and only that unit defines this macro (a new macro name here
+    // can make the Trainer unit hit compiler error 10424). HYPOTHESIS: the parameter types (the map gives the name only).
+    void setAnimCmdData(int unit, int index, const acAnimCmdConv** data, s32 size) __attribute__((never_inline));
+#endif
 };
 
 

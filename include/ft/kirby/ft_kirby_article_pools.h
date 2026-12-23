@@ -16,6 +16,15 @@
 // Hammer's two-entry status vector is the argument constructor, not the shared default one.
 #define WN_STATUS_PROC_VECTOR2_DEFAULT_CTOR
 #include <wn/wn_module_accesser_builder.h>
+// The simple article uses five model observers; its teardown calls sora_melee's event unit teardown out of line (the same
+// declaration as ft_donkey_article_pools.h and ft_ganon_article_pools.h).
+template <> class soEventUnitWithWorkArea<soModelEventObserver, 5> : public soEventUnitImpl<soModelEventObserver> {
+    soInstanceManagerFullPropertyVector<soModelEventObserver*, 5> m_observerList;
+public:
+    soEventUnitWithWorkArea(s16 managerId, s16 eventId) : soEventUnitImpl<soModelEventObserver>(managerId, eventId) { }
+    virtual ~soEventUnitWithWorkArea();
+    virtual u32 getObserverNum() const { return m_observerList.size(); }
+};
 #include <wn/kirby/wn_kirby_hammer.h>
 #include <wn/kirby/wn_kirby_final_cutter.h>
 #include <wn/kirby/wn_kirby_starmissile.h>

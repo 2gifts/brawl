@@ -137,6 +137,8 @@ public:
     // HYPOTHESIS: primitive pointer and situation conversion follow the reset calls.
     newCollision* getCollision(u32 index, u32 groupIndex) const;
     static Situation getSituation(int situation);
+    // No map name: logs this collision's absolute hits into the other collision's groups.
+    void fn_27_36DC0(soCollision* other);
 #ifdef SO_COLLISION_CTOR_DTOR
     soCollision(int taskId, gfTask::Category taskCategory, int kind, int unk4, soArray<soCollisionGroup>* collisionGroupArray, bool unk6);
     ~soCollision();

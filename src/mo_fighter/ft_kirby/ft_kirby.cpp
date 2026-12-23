@@ -1,6 +1,7 @@
 #define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE // MATCH-ONLY: the article destructors call the soParamAccesser destructor out of line
 #define FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
+#define SO_SOUND_3D_GENERATOR_ACCESSER_INLINE_DTOR // BYTES: the article sound builder's destructor expands the empty accesser teardown.
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
 #define FT_TEAM_TYPED_INTERFACE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
@@ -366,16 +367,18 @@ void ftKirby::onDeactivate() {
     }
 }
 
+ftKirby::~ftKirby() { m_copyAbility.disposeCopyAbilityAll(); }
+
 void* ftKirby::getExtendParam() { return reinterpret_cast<u8*>(m_data) + 0x7C; }
 
 void ftKirby::onStart(int param) {
     Fighter::onStart(param);
     soModuleAccesser* acc = m_moduleAccesser;
-    soWorkManageModule& work = acc->getWorkManageModule();
-    work.offFlag(0x12000042);
-    work.offFlag(0x12000043);
-    work.setInt(-1, 0x10000048);
-    work.setInt(-1, 0x10000049);
+    soWorkManageModule* work = acc->m_enumerationStart->m_workManageModule; // MATCH-ONLY: the accessor's reference changes the register order
+    work->offFlag(0x12000042);
+    work->offFlag(0x12000043);
+    work->setInt(-1, 0x10000048);
+    work->setInt(-1, 0x10000049);
     acc->getEffectModule().removeCommon(0x1a);
     int entryId = m_entryId;
     ftManager* manager = g_ftManager;
@@ -1034,9 +1037,8 @@ template class soInstancePool<soInstancePoolInfo<wnSimple, 1, wnInstanceHolder, 
 // Inlining stays on inside the constructor (dont_inline would suppress the pool constructors the REL inlines here).
 ftOpaqueGenerateArticleManageModuleBuilder<0x12970, Fighter_Kirby>::ftOpaqueGenerateArticleManageModuleBuilder(soModuleAccesser* acc) :
     m_articles(0), m_observers(12, 0), m_mediator(acc), m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-// The simple article's teardown is a copy in each fighter that pools one. Weak until the animcmd sub-builder
-// teardown matches the original: this copy destroys that builder in one call and runs long.
-__declspec(weak) wnSimple::~wnSimple() { }
+// The simple article's teardown is a copy in each fighter that pools one (as in ft_link.cpp).
+wnSimple::~wnSimple() { }
 
 bool ftKirby::activeArticle(wnKirbyHammer* article, soModuleAccesser* acc) {
     soResourceModule& resource = acc->getResourceModule();

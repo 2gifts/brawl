@@ -29,7 +29,8 @@ static_assert(sizeof(tag_AiClJointList) == 0x20, "Class is wrong size!");
 // HYPOTHESIS: layout recovered from the aiMgr block searches only.
 struct AiClBlock {
     clAABBox2D m_box;   // 0x00: the bounds of the block (min x, min y, max x, max y)
-    char unk10[8];
+    char unk10[4];
+    float m_unk14;      // 0x14: HYPOTHESIS: a vertical speed or slope (aiStat::set_floor_info tests < -0.01)
     Vec2f m_edgeL;      // 0x18: left end of the walkable surface
     Vec2f m_edgeR;      // 0x20: right end
     float m_top;        // 0x28: highest point of the block

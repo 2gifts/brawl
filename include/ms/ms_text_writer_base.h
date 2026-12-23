@@ -69,12 +69,21 @@ namespace ms {
 
         // Window rectangle (left, top, right, bottom); defined in ms_message.cpp as an inline helper there.
         void SetWindowRect(f32 l, f32 t, f32 r, f32 b) {
+#ifdef MS_MESSAGE_RECT_NORMALIZE
+            // MATCH-ONLY: ms_message.cpp needs the Rect::Normalize form for the original float registers
+            m_rect.left = l;
+            m_rect.top = t;
+            m_rect.right = r;
+            m_rect.bottom = b;
+            m_rect.Normalize();
+#else
             f32 h = b - t;
             f32 w = r - l;
             m_rect.top = nw4r::math::FSelect(h, t, b);
             m_rect.left = nw4r::math::FSelect(w, l, r);
             m_rect.right = nw4r::math::FSelect(w, r, l);
             m_rect.bottom = nw4r::math::FSelect(h, b, t);
+#endif
         }
 
     private:

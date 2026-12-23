@@ -9,7 +9,12 @@ class aiAct;
 // One attack the AI knows about (entry of the ATKD block); HYPOTHESIS: 0x18 bytes, id first.
 struct tag_AI_ATK_DATA {
     u16 m_id;
-    char unk2[0x16];
+    char unk2[2];
+    u16 m_firstFrame; // 0x04: HYPOTHESIS: first frame the attack can hit (aiStat::update)
+    u16 m_lastFrame;  // 0x06: HYPOTHESIS: last frame the attack can hit
+    char unk8[4];
+    float m_unkC;     // 0x0C: HYPOTHESIS: the reach of the attack
+    char unk10[8];
 };
 
 // ATKD block header followed by its entries.

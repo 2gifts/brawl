@@ -106,7 +106,9 @@ inline void muProcDiagram1p::changeState(int state) {
         m_objs[Obj_RowArrow]->setFrameVisible(getRowArrowVisible());
         m_objs[Obj_ColumnArrow]->setFrameVisible(getColumnArrowVisible());
     }
-    MuAnimIdxData* anim = &sStateAnims[sStateAnimIdx[state]];
+    // MATCH-ONLY: a named index plus propagation-off in main keeps `mulli` for the constant Shown state.
+    u8 animIdx = sStateAnimIdx[state];
+    MuAnimIdxData* anim = &sStateAnims[animIdx];
     m_objs[Obj_RowArrow]->setAnimIdx(anim, false);
     m_objs[Obj_ColumnArrow]->setAnimIdx(anim, false);
 }
@@ -202,6 +204,9 @@ void muProcDiagram1p::finish() {
 }
 
 // When the animation of the page has stopped, the state after it
+// MATCH-ONLY: copy propagation off keeps `sStateAnims[1]` as `mulli` instead of a folded `addi`.
+#pragma push
+#pragma opt_propagation off
 void muProcDiagram1p::main() {
     switch (m_state) {
     case State_Hidden:
@@ -221,6 +226,7 @@ void muProcDiagram1p::main() {
         break;
     }
 }
+#pragma pop
 
 bool muProcDiagram1p::isPageChanging() {
     if (m_state == State_Hidden || m_state == State_Shown) {

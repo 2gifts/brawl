@@ -47,12 +47,41 @@ class ftKineticEnergyStop;
 extern "C" {
 void fn_27_347C5C(ftKineticEnergyGravity* energy, soModuleAccesser* acc);
 void fn_27_3478AC(ftKineticEnergyController* energy, soModuleAccesser* acc);
+#ifdef FT_POPO_KINETIC_TYPE_TAGS
+void fn_27_347F90(ftKineticEnergyController* energy, const soIntToType<110>& tag, soModuleAccesser* acc);
+void fn_27_34819C(ftKineticEnergyStop* energy, const soIntToType<112>& tag, soModuleAccesser* acc);
+void fn_27_3482C8(ftKineticEnergyStop* energy, const soIntToType<113>& tag, soModuleAccesser* acc);
+void fn_27_348450(ftKineticEnergyStop* energy, const soIntToType<114>& tag, soModuleAccesser* acc);
+#else
 void fn_27_347F90(ftKineticEnergyController* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
 void fn_27_34819C(ftKineticEnergyStop* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
 void fn_27_3482C8(ftKineticEnergyStop* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
 void fn_27_348450(ftKineticEnergyStop* energy, ftPopoKineticTag* tag, soModuleAccesser* acc);
+#endif
 }
 
+// FT_POPO_KINETIC_TYPE_TAGS (opt-in, the fighter unit): every case hands its update a value-initialized soIntToType<type>
+// tag (the zero byte each case stores), as in Sonic's transactor. HYPOTHESIS: the stop energy's types call the sora_melee
+// functions directly; type 110 goes through an update that takes the tag by value (that case stores two zero bytes).
+#ifdef FT_POPO_KINETIC_TYPE_TAGS
+template <class E, int Type>
+struct ftPopoKineticUpdate {
+    static void run(E* energy, const soIntToType<Type>&, soModuleAccesser* acc) { energy->updateEnergy(acc); }
+    static void run(E* energy, soModuleAccesser* acc) { run(energy, soIntToType<Type>(), acc); }
+};
+template <>
+struct ftPopoKineticUpdate<ftKineticEnergyController, 110> {
+    static void run(ftKineticEnergyController* energy, soIntToType<110> tag, soModuleAccesser* acc) { fn_27_347F90(energy, tag, acc); }
+};
+#define FT_POPO_KINETIC_SPECIAL(E, Type, Fn)                                                               \
+    template <>                                                                                            \
+    struct ftPopoKineticUpdate<E, Type> {                                                                  \
+        static void run(E* energy, soModuleAccesser* acc) { Fn(energy, soIntToType<Type>(), acc); }        \
+    }
+FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 112, fn_27_34819C);
+FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 113, fn_27_3482C8);
+FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 114, fn_27_348450);
+#else
 template <class E, int Type>
 struct ftPopoKineticUpdate {
     enum { special = 0 };
@@ -68,6 +97,7 @@ FT_POPO_KINETIC_SPECIAL(ftKineticEnergyController, 110, fn_27_347F90);
 FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 112, fn_27_34819C);
 FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 113, fn_27_3482C8);
 FT_POPO_KINETIC_SPECIAL(ftKineticEnergyStop, 114, fn_27_348450);
+#endif
 
 template <class E>
 struct ftPopoKineticCommon {
@@ -82,6 +112,12 @@ struct ftPopoKineticCommon<ftKineticEnergyController> {
     static void run(ftKineticEnergyController* energy, soModuleAccesser* acc) { fn_27_3478AC(energy, acc); }
 };
 
+#ifdef FT_POPO_KINETIC_TYPE_TAGS
+#define FT_POPO_KINETIC_CASE(n) \
+    case n: ftPopoKineticUpdate<E, n>::run(energy, soIntToType<n>(), acc); break;
+#define FT_POPO_KINETIC_STOP_CASE(n) \
+    case n: ftPopoKineticUpdate<E, n>::run(energy, acc); break;
+#else
 #define FT_POPO_KINETIC_CASE(n) \
     case n: { \
         if (ftPopoKineticUpdate<E, n>::special) { \
@@ -92,6 +128,8 @@ struct ftPopoKineticCommon<ftKineticEnergyController> {
         } \
         break; \
     }
+#define FT_POPO_KINETIC_STOP_CASE(n) FT_POPO_KINETIC_CASE(n)
+#endif
 class ftPopoKineticTransactor : public ftKineticTransactor {
 public:
     static void changeKinetic(int mode, void* pools, soModuleAccesser* acc);
@@ -102,9 +140,17 @@ public:
             if (energy->isEnable() == true && !energy->isSuspend()) {
                 energy->updateEnergy(acc);
             }
+#ifdef FT_POPO_KINETIC_TYPE_TAGS
+        } else {
+            if (!energy->isEnable() || energy->isSuspend() == true) {
+                return;
+            }
+            if (static_cast<unsigned int>(type - 101) <= 3) {
+#else
         } else if (energy->isEnable()) {
             if (energy->isSuspend() == true) {
             } else if (static_cast<unsigned int>(type - 101) <= 3) {
+#endif
                 ftPopoKineticCommon<E>::run(energy, acc);
             } else {
                 switch (acc->getKineticModule().getKineticType()) {
@@ -120,9 +166,9 @@ public:
                     FT_POPO_KINETIC_CASE(109)
                     FT_POPO_KINETIC_CASE(110)
                     FT_POPO_KINETIC_CASE(111)
-                    FT_POPO_KINETIC_CASE(112)
-                    FT_POPO_KINETIC_CASE(113)
-                    FT_POPO_KINETIC_CASE(114)
+                    FT_POPO_KINETIC_STOP_CASE(112)
+                    FT_POPO_KINETIC_STOP_CASE(113)
+                    FT_POPO_KINETIC_STOP_CASE(114)
                 }
             }
         }

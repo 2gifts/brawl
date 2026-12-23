@@ -263,6 +263,9 @@ class soAnimCmdControlUnitBuilder {
     // BYTES: the enabled threads leave the first word unused. The stack, the null address pack and the interpreter follow.
     u32 unk0;
 #else
+#ifdef SO_JOSTLE_MODULE_SET_REFER_ARG // the Ice Climbers' fighter builder replaces the tables itself (setAnimCmdData)
+public:
+#endif
     soAnimCmdFirstMember<TableT> m_table;                                                                   // +0
     u32 unk10;                                                                                              // +0x10
 #endif
@@ -468,7 +471,9 @@ template <typename BC>
 class ftAnimCmdModuleSubBuilder {
 public:
     soAnimCmdControlUnitBuilderDisguise<typename BC::Unit0Config> m_unit0; // +0
+#ifndef SO_JOSTLE_MODULE_SET_REFER_ARG // the Ice Climbers' fighter builder reaches the units itself (setAnimCmdData)
 private:
+#endif
     soAnimCmdControlUnitBuilder<typename BC::Unit1Config> m_unit1;
     soAnimCmdControlUnitBuilder<typename BC::Unit2Config> m_unit2;
     soAnimCmdControlUnitBuilder<typename BC::Unit3Config> m_unit3;

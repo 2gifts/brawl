@@ -137,6 +137,254 @@ void muSelCharTask::getDefaultRuleFromGlobal() {
     }
 }
 
+void muSelCharTask::ruleCall() {
+    SndID sound = (SndID)0x202B;
+    switch (unk5D4) {
+    case 0:
+        sound = (SndID)0x202B;
+        break;
+    case 1:
+        sound = (SndID)0x202D;
+        break;
+    case 2:
+        sound = (SndID)0x202C;
+        break;
+    }
+    g_sndSystem->playSEwithFixEffect(sound, 1.0f, 1.0f);
+}
+
+void muSelCharTask::sendWifiGameRule(bool force, bool send) {
+    __typeof__(unk637) rule;
+    memset(&rule, 0, sizeof(rule));
+    rule.unk0_6 = unk5D4;
+    rule.unk0_4 = m_handiMode;
+    rule.unk0_2 = m_isTeamBattle != 0;
+    rule.unk2 = unk5D8;
+    rule.unk3 = m_ruleNumStock;
+    rule.unk1_5 = m_kumiteType;
+    rule.unk1_4 = m_homerunRule;
+    if (force || memcmp(&rule, &unk637, sizeof(rule)) != 0) {
+        g_muWifiInterfaceTask->setSelCharGameRule(&rule, send);
+        unk637 = rule;
+    }
+}
+
+extern "C" int getNumCharColor__6muMenuFiii(int charKind);
+extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int charKind);
+
+// Leaves the choices of the players and the rules of the screen for the battle and for the next visit.
+void muSelCharTask::setToGlobal() {
+    static const u32 sRandomMask[] = { 0x60, 0x60, 0x80000, 0x10 };
+    gmSelCharData* selCharData = g_GameGlobal->m_selCharData;
+    selCharData->unk33 = m_isTeamBattle != 0;
+    wchar_t name[6];
+    int charKinds[4];
+    int colors[4];
+    int state;
+    int i;
+    int charKind;
+    int color;
+    u16 unk2;
+    int j;
+    muSelCharPlayerArea* area;
+    for (i = 0; i < m_numPlayerAreas; i++) {
+        area = m_selCharPlayerAreas[i];
+        charKinds[i] = 0x28;
+        colors[i] = -1;
+        if (area->_0 == 2) {
+            selCharData->m_playersInitData[i].m_state = 3;
+            continue;
+        }
+        charKind = area->exchangeCharKindDetail(area->m_charKind);
+        color = area->m_charColorNo;
+        bool isRandom = false;
+        if (area->m_selCharCoin->m_hand != nullptr) {
+            isRandom = true;
+            charKind = 0x29;
+        } else {
+            switch (charKind) {
+            case 3:
+                if (area->m_playerKind != 0 && area->m_controllerNo >= 0) {
+                    gfPadStatus pad;
+                    g_gfPadSystem->getSysPadStatus(area->m_controllerNo, &pad);
+                    bool isHeld;
+                    if (pad.m_error == 0 && (pad.m_buttonsCurrentFrame2.bits & sRandomMask[pad.m_controllerType])) {
+                        isHeld = true;
+                    } else {
+                        isHeld = false;
+                    }
+                    if (isHeld) {
+                        charKind = 4;
+                    }
+                }
+                break;
+            case 0x29:
+                isRandom = true;
+                break;
+            }
+        }
+        selCharData->m_areas[i].m_charKind = charKind;
+        if (isRandom) {
+            charKind = area->unk410Value;
+            color = area->unk414;
+            bool used;
+            for (j = 0; j < i; j++) {
+                if (isSameChar(charKind, charKinds[j]) && color == colors[j]) {
+                    used = true;
+                    goto check;
+                }
+            }
+            used = false;
+        check:
+            if (used) {
+                for (color = 0; color < getNumCharColor__6muMenuFiii(charKind); color++) {
+                    bool usedColor;
+                    for (j = 0; j < i; j++) {
+                        if (isSameChar(charKind, charKinds[j]) && color == colors[j]) {
+                            usedColor = true;
+                            goto checkColor;
+                        }
+                    }
+                    usedColor = false;
+                checkColor:
+                    if (!usedColor) {
+                        break;
+                    }
+                }
+                if (color >= getNumCharColor__6muMenuFiii(charKind)) {
+                    color = 0;
+                }
+            }
+            setCharRefered__6muMenuFiii(exchangeMuSelchkindToMuCharKind__6muMenuFiii(charKind));
+        }
+        charKinds[i] = charKind;
+        colors[i] = color;
+        if (charKind == 0x1B) {
+            charKind = muSelCharPlayerArea::exchangePoke3ToGmCharKind(area->unk418);
+        }
+        selCharData->m_playersInitData[i].m_characterKind = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(charKind);
+        if (m_isTeamBattle) {
+            int teamColorNo;
+            if (charKind == 0x15 && area->m_teamSet) {
+                teamColorNo = muMenu::findCharTeamColorNo(0x15, area->m_teamColor, 6);
+            } else {
+                teamColorNo = muMenu::findCharTeamColorNo(charKind, area->m_teamColor, 0);
+            }
+            color = teamColorNo;
+        }
+        selCharData->m_playersInitData[i].m_colorFileNo = color;
+        if (area->m_playerKind != 0) {
+            area->sendSystemCharKindDirect(charKind, color, 1);
+        }
+        switch (area->m_playerKind) {
+        case 0:
+            state = 3;
+            unk2 = 0;
+            break;
+        case 2:
+            state = 1;
+            unk2 = 0;
+            break;
+        case 1:
+            state = 0;
+            unk2 = area->unk1D8;
+            break;
+        }
+        selCharData->m_playersInitData[i].m_state = state;
+        selCharData->m_areas[i].m_unk2 = unk2;
+        switch (area->getHandiDispMode()) {
+        case 1:
+            selCharData->m_playersInitData[i].m_handicap = area->m_handi * 10;
+            break;
+        case 2:
+            if (area->m_handi == 0) {
+                selCharData->m_playersInitData[i].m_hitPointMax = 1;
+            } else {
+                selCharData->m_playersInitData[i].m_hitPointMax = area->m_handi * 10;
+            }
+            break;
+        }
+        selCharData->m_playersInitData[i].m_teamNo = area->m_teamColor;
+        selCharData->m_playersInitData[i].m_cpuRank = area->m_cpLevel;
+        selCharData->m_playersInitData[i].m_stockCount = m_ruleNumStock;
+        int nameIdx = area->m_nameId;
+        if (nameIdx < 0) {
+            nameIdx = 0x78;
+        }
+        selCharData->m_playersInitData[i].m_nameIndex = nameIdx;
+        memset(name, 0, sizeof(name));
+        if (area->m_nameId >= 0) {
+            g_GameGlobal->getNameUTF16(area->m_nameId, name);
+        } else {
+            int number = area->unk1CC;
+            if (number > 0) {
+                char text[28];
+                int size;
+                memcpy(text, m_highScoreMsg->getMsgData(1, &size), size);
+                sprintf(text + size, "%02d", number);
+                Message::utf8to16(name, text);
+            }
+        }
+        memcpy(selCharData->m_playersInitData[i].m_name, name, sizeof(name));
+        selCharData->m_playersInitData[i].m_controllerNo = area->m_controllerNo + 1;
+        bool rumble;
+        if (area->m_nameId >= 0) {
+            rumble = g_GameGlobal->getNameRumbleSwitch(area->m_nameId);
+        } else if (area->m_controllerNo >= 0) {
+            rumble = g_GameGlobal->getRumbleSetting(area->m_controllerNo);
+        } else {
+            rumble = false;
+        }
+        selCharData->m_playersInitData[i].m_0x1B_6 = rumble;
+    }
+    for (; i < 7; i++) {
+        selCharData->m_playersInitData[i].m_state = 3;
+    }
+    gmSelCharData* data = g_GameGlobal->m_selCharData;
+    gmSetRule* setRule = g_GameGlobal->m_setRule;
+    if ((int)data->m_selCharType == 4) {
+        data->unk2E_b4 = m_ruleNumStock;
+    } else if ((int)setRule->m_ruleByte == 1) {
+        setRule->m_stockCount = m_ruleNumStock;
+    } else {
+        setRule->m_timeMinutes = unk5D8;
+    }
+    int type = getSelCharType();
+    bool isHomerun;
+    if (type == 8 || type == 14) {
+        isHomerun = true;
+    } else {
+        isHomerun = false;
+    }
+    if (isHomerun) {
+        selCharData->m_homerunRule = m_homerunRule;
+    }
+    type = getSelCharType();
+    bool isKumite;
+    if (type == 9 || type == 13) {
+        isKumite = true;
+    } else {
+        isKumite = false;
+    }
+    if (isKumite) {
+        selCharData->m_kumiteType = m_kumiteType;
+    }
+    if (getSelCharType() == 1) {
+        selCharData->m_queueMeleeDropRule = m_queueMeleeDropRule;
+    }
+    type = getSelCharType();
+    bool hasLevel;
+    if (type == 4 || type == 5 || type == 6 || type == 7 || type == 15) {
+        hasLevel = true;
+    } else {
+        hasLevel = false;
+    }
+    if (hasLevel) {
+        selCharData->unk2E_b7 = m_difficulty;
+    }
+    selCharData->m_isDecided = true;
+}
+
 // A player that took the character and the color of a player of an area before its own gets the next color.
 void muSelCharTask::changeDuplicateCharColor() {
     for (int i = m_numPlayerAreas - 1; i > 0; i--) {
@@ -461,7 +709,7 @@ void muSelCharTask::initStockObj() {
 }
 
 // HYPOTHESIS: the priorities of the coins are read and not used (the order is not changed any more).
-void muSelCharTask::arrangeCoinPrio() {
+void muSelCharTask::arrangeCoinPrio(int areaIdx) {
     for (int i = 0; i < m_numPlayerAreas; i++) {
         if (m_selCharPlayerAreas[i]->m_playerKind != 0) {
             m_selCharPlayerAreas[i]->m_selCharCoin->getCoinDrawPrio();
@@ -583,22 +831,6 @@ void muSelCharTask::dispDiffLevel(int level, bool enabled) {
 }
 
 
-void muSelCharTask::ruleCall() {
-    SndID sound = (SndID)0x202B;
-    switch (unk5D4) {
-    case 0:
-        sound = (SndID)0x202B;
-        break;
-    case 1:
-        sound = (SndID)0x202D;
-        break;
-    case 2:
-        sound = (SndID)0x202C;
-        break;
-    }
-    g_sndSystem->playSEwithFixEffect(sound, 1.0f, 1.0f);
-}
-
 muSelCharTask::muSelCharTask() :
     gfTask("muSelCharTask", Category_Menu, 0xF, 8, true), unk40(0), m_texResFile(nullptr), unk68(nullptr),
     m_scnGroup(nullptr), m_charListNum(0) {
@@ -681,9 +913,10 @@ int muSelCharTask::getRuleDispType() {
     return dispType;
 }
 
-int muSelCharTask::getCollKindPlayerArea(Vec2f* pos, int* areaIdx, int* arg, float* rect) {
+int muSelCharTask::getCollKindPlayerArea(Rect2D* rect, int* areaIdx, Vec2f* pos, int handAreaIdx) {
     for (int i = 0; i < m_numPlayerAreas; i++) {
-        int collKind = m_selCharPlayerAreas[i]->getCollKind(pos, arg, rect);
+        // HYPOTHESIS: the area takes the rectangle, the point and the area of the hand; its header still guesses other types.
+        int collKind = m_selCharPlayerAreas[i]->getCollKind((Vec2f*)rect, (int*)pos, (float*)handAreaIdx);
         if (collKind) {
             *areaIdx = i;
             return collKind;
@@ -922,20 +1155,19 @@ int muSelCharTask::strcatHighScoreUnit(char* text, int capacity, int kind) {
     return length;
 }
 
-void muSelCharTask::sendWifiGameRule(bool force, bool send) {
-    __typeof__(unk637) rule;
-    memset(&rule, 0, sizeof(rule));
-    rule.unk0_6 = unk5D4;
-    rule.unk0_4 = m_handiMode;
-    rule.unk0_2 = m_isTeamBattle != 0;
-    rule.unk2 = unk5D8;
-    rule.unk3 = m_ruleNumStock;
-    rule.unk1_5 = m_kumiteType;
-    rule.unk1_4 = m_homerunRule;
-    if (force || memcmp(&rule, &unk637, sizeof(rule)) != 0) {
-        g_muWifiInterfaceTask->setSelCharGameRule(&rule, send);
-        unk637 = rule;
+int muSelCharTask::isWifiGameMaster() {
+    u8 aid;
+    muWifiInterfaceTask& wifi = *g_muWifiInterfaceTask;
+    int master = wifi.unkFCA_b5;
+    if (!master) {
+        aid = Network::getMyAID();
+        if (aid == 0xFF) {
+            aid = 4;
+        }
+        u8 masterAid = wifi.getRuleMasterAID();
+        master = masterAid == aid;
     }
+    return master;
 }
 
 int muSelCharTask::isPushedUnusedControllerStartButton() {
@@ -1384,21 +1616,6 @@ void muSelCharTask::setRuleNumToGlobal() {
     }
 }
 
-int muSelCharTask::isWifiGameMaster() {
-    u8 aid;
-    muWifiInterfaceTask& wifi = *g_muWifiInterfaceTask;
-    int master = wifi.unkFCA_b5;
-    if (!master) {
-        aid = Network::getMyAID();
-        if (aid == 0xFF) {
-            aid = 4;
-        }
-        u8 masterAid = wifi.getRuleMasterAID();
-        master = masterAid == aid;
-    }
-    return master;
-}
-
 extern const u8 lbl_10_rodata_2F4[16];
 void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* obj, u32 timing);
 void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* obj, u32 op);
@@ -1610,16 +1827,11 @@ void muSelCharTask::setVisibleAllPlayersHandi(bool visible) {
     }
     if (!visible) {
         int i;
-        int* modeArg = nullptr;
         int arg;
-        modeArg = &arg;
+        int* modeArg = &arg;
         for (i = 0; i < m_numPlayerAreas; i++) {
-            muSelCharHand* hand = getHand(i);
-            if (modeArg != nullptr) {
-                arg = hand->m_modeArg;
-            }
             // HYPOTHESIS: mode 5 is the one that opens the handicap list.
-            if (hand->m_mode == 5) {
+            if (getHand(i)->getMode(modeArg) == 5) {
                 getHand(i)->setMode(0, 0);
                 m_selCharPlayerAreas[arg]->closeHandiList();
             }
@@ -1647,7 +1859,6 @@ extern "C" int exchangeSelchkind2SelCharNarrationSndID__6muMenuFiii(int kind);
 extern "C" int exchangeMuSelchkind2MuStockchkind__6muMenuFiii(int kind);
 
 // The original passes the area index along; the function itself takes nothing.
-extern "C" void arrangeCoinPrio__13muSelCharTaskFv(muSelCharTask* task, int areaIdx);
 
 void muSelCharTask::decideCharKind(int areaIdx, int charKind) {
     muSelCharCoin* coin;
@@ -1672,7 +1883,7 @@ void muSelCharTask::decideCharKind(int areaIdx, int charKind) {
             }
         }
     }
-    arrangeCoinPrio__13muSelCharTaskFv(this, areaIdx);
+    arrangeCoinPrio(areaIdx);
     area->sendSystemCharKind();
 }
 
@@ -2664,22 +2875,12 @@ extern "C" {
 int getSelCharTypeHighScoreKind__13muSelCharTaskFi(void*, int);
 void setHighScoreStyle__13muSelCharTaskFi(void*, int);
 int getCharHighScore__13muSelCharTaskFiiPiPi(void*, int, int, int, int);
-int fn_10_B79C(void*, int, int*, int*, unsigned char*);
-int fn_10_BA4C(void*, int*, int*, unsigned char*);
 void dispHighScoreDiffLevel__13muSelCharTaskFi(void*, int);
 void fn_10_1046C(void*, int, int, unsigned char);
 void eraseHighScorePairChar__13muSelCharTaskFi(void*, int);
 void updateCharHighScore__13muSelCharTaskFiii(void*, int, int, int);
 extern const unsigned char lbl_10_rodata_128[];
 }
-
-struct Info {
-    unsigned char flag;
-    int a;
-    unsigned char b;
-    int c;
-    unsigned char d;
-};
 
 struct BoolWrap {
     bool b;
@@ -2688,7 +2889,7 @@ struct BoolWrap {
 
 extern "C" void fn_10_4374(muSelCharTask* self) {
     int b, a, d, c;
-    Info out1, out2;
+    muSelCharScorePair out1, out2;
     int idx = getSelCharTypeHighScoreKind__13muSelCharTaskFi(self, ((unsigned char*)g_GameGlobal->m_selCharData)[4]);
     unsigned char storage[sizeof(BoolWrap)];
     BoolWrap* valid = new (storage) BoolWrap(idx);
@@ -2753,13 +2954,11 @@ extern "C" void fn_10_4374(muSelCharTask* self) {
                     self->dispHighScore(3, total, table[index]);
                 } else {
                     setHighScoreStyle__13muSelCharTaskFi(self, 3);
-                    int result = fn_10_B79C(
-                        self, *(int*)((char*)self + 0x5e0),
-                        &a, &b, &out1.flag);
+                    int result = self->getPairHighScore(*(int*)((char*)self + 0x5e0), &a, &b, &out1);
                     self->dispHighScore(4, result, a);
-                    if (out1.flag) {
-                        fn_10_1046C(self, 0, out1.a, out1.b);
-                        fn_10_1046C(self, 1, out1.c, out1.d);
+                    if (out1.m_valid) {
+                        fn_10_1046C(self, 0, out1.m_charKind0, out1.m_color0);
+                        fn_10_1046C(self, 1, out1.m_charKind1, out1.m_color1);
                     } else {
                         eraseHighScorePairChar__13muSelCharTaskFi(self, 0);
                         eraseHighScorePairChar__13muSelCharTaskFi(self, 1);
@@ -2777,12 +2976,12 @@ extern "C" void fn_10_4374(muSelCharTask* self) {
             if (entry[5] &&
                 (state != 14 || *(int*)((char*)self + 0x600) != 1)) {
                 setHighScoreStyle__13muSelCharTaskFi(self, 3);
-                int result = fn_10_BA4C(self, &c, &d, &out2.flag);
+                int result = self->getOnlinePairHighScore(&c, &d, &out2);
                 self->dispHighScore(4, result, c);
                 dispHighScoreDiffLevel__13muSelCharTaskFi(self, d);
-                if (out2.flag) {
-                    fn_10_1046C(self, 0, out2.a, out2.b);
-                    fn_10_1046C(self, 1, out2.c, out2.d);
+                if (out2.m_valid) {
+                    fn_10_1046C(self, 0, out2.m_charKind0, out2.m_color0);
+                    fn_10_1046C(self, 1, out2.m_charKind1, out2.m_color1);
                 } else {
                     eraseHighScorePairChar__13muSelCharTaskFi(self, 0);
                     eraseHighScorePairChar__13muSelCharTaskFi(self, 1);
@@ -3015,16 +3214,6 @@ struct SelCharBits {
     u8 pad1 : 4;
 };
 
-struct MessageArgs {
-    u8 flag;
-    char pad1[3];
-    s32 a;
-    u8 b;
-    char pad2[3];
-    s32 c;
-    u8 d;
-};
-
 extern "C" {
 extern WifiTask* g_muWifiInterfaceTask;
 extern const char lbl_10_data_4C[];
@@ -3053,7 +3242,6 @@ int getSelCharGameRule__19muWifiInterfaceTaskFPvb(void*, u8*, int);
 void dispKumiteRule__13muSelCharTaskFi(void*, int);
 void eraseAllHighScore__13muSelCharTaskFv(void*);
 void setHighScoreStyle__13muSelCharTaskFi(void*, int);
-int fn_10_BA4C(void*, s32*, s32*, MessageArgs*);
 void dispHighScoreDiffLevel__13muSelCharTaskFi(void*, int);
 void fn_10_1046C(void*, int, s32, u8);
 void eraseHighScorePairChar__13muSelCharTaskFi(void*, int);
@@ -3154,13 +3342,13 @@ extern "C" void wifiMain__13muSelCharTaskFv(SelCharTaskState* self) {
     char* text;
     u32 value30;
     char* value2C;
-    s32 value28;
-    s32 value24;
+    int value28;
+    int value24;
     char buffer[0x80];
     int state;
     WifiTask* wifi;
     int result;
-    MessageArgs args;
+    muSelCharScorePair args;
     char* savedText;
     u32 savedLength;
 
@@ -3287,13 +3475,13 @@ extern "C" void wifiMain__13muSelCharTaskFv(SelCharTaskState* self) {
         dispKumiteRule__13muSelCharTaskFi(self, self->value604);
         eraseAllHighScore__13muSelCharTaskFv(self);
         setHighScoreStyle__13muSelCharTaskFi(self, 3);
-        result = fn_10_BA4C(self, &value24, &value28, &args);
+        result = ((muSelCharTask*)self)->getOnlinePairHighScore(&value24, &value28, &args);
         ((muSelCharTask*)self)->dispHighScore(4, result, value24);
         dispHighScoreDiffLevel__13muSelCharTaskFi(self, value28);
 
-        if (args.flag != 0) {
-            fn_10_1046C(self, 0, args.a, args.b);
-            fn_10_1046C(self, 1, args.c, args.d);
+        if (args.m_valid != 0) {
+            fn_10_1046C(self, 0, args.m_charKind0, args.m_color0);
+            fn_10_1046C(self, 1, args.m_charKind1, args.m_color1);
         } else {
             eraseHighScorePairChar__13muSelCharTaskFi(self, 0);
             eraseHighScorePairChar__13muSelCharTaskFi(self, 1);
@@ -3565,11 +3753,9 @@ void fn_10_C4C8(void* self, u8 v);
 void appearHomerunRule__13muSelCharTaskFv(void* self);
 void eraseAllHighScore__13muSelCharTaskFv(void* self);
 void setHighScoreStyle__13muSelCharTaskFi(void* self, s32 v);
-s32 fn_10_B79C(void* self, s32 a, s32* b, s32* c, u8* d);
 void fn_10_1046C(void* self, s32 idx, s32 a, u8 b);
 void eraseHighScorePairChar__13muSelCharTaskFi(void* self, s32 idx);
 void dispHighScoreDiffLevel__13muSelCharTaskFi(void* self, s32 v);
-void fn_10_771C(void* self, s32 slot);
 void fn_10_95B8(void* self, s32 slot, s32 v);
 s32 exchangeCharKindDetail__19muSelCharPlayerAreaF11MuSelchkind(void* a, s32 b);
 s32 isColorIncButtonPushed__19muSelCharPlayerAreaFv(void* a);
@@ -3585,21 +3771,10 @@ void fn_800CA5F8(void* wifi, s32 a, s32 b);
 void setMode__13muSelCharCoinFiP13muSelCharHand(void* a, s32 b, void* c);
 void catchCoin__13muSelCharHandFP13muSelCharCoin(void* a, void* b);
 void takeCoin__13muSelCharHandFP13muSelCharCoin(void* a, void* b);
-void fn_10_8500(void* self, s32 slot, gfPadStatus* p);
-void fn_10_7A94(void* self, s32 slot, gfPadStatus* p);
 void fn_10_883C(void* self, s32 slot, gfPadStatus* p);
 void playSE__9sndSystemF5SndIDiiii(void* self, s32 id, s32 a, s32 b, s32 c, s32 d);
 void getSysPadStatus__11gfPadSystemFiP11gfPadStatus(void* self, s32 idx, gfPadStatus* p);
 }
-
-struct SelOut {
-    u8 flag;
-    s32 a;
-    u8 b;
-    s32 c;
-    u8 d;
-    s32 e;
-};
 
 struct SelVec2 {
     f32 x;
@@ -3620,9 +3795,9 @@ static inline SelVec2 selGetPos(u8* h) {
 
 extern "C" void fn_10_6FFC(muSelCharTask* self, s32 slot) {
     gfPadStatus sp48;
-    SelOut out;
-    s32 spC;
-    s32 sp8;
+    muSelCharScorePair out;
+    int spC;
+    int sp8;
     u8* hand;
     s32 bit;
     s32 n;
@@ -3659,11 +3834,11 @@ extern "C" void fn_10_6FFC(muSelCharTask* self, s32 slot) {
             }
             eraseAllHighScore__13muSelCharTaskFv(self);
             setHighScoreStyle__13muSelCharTaskFi(self, 3);
-            s32 r = fn_10_B79C(self, *(s32*)((u8*)self + 0x5E0), &sp8, &spC, &out.flag);
+            s32 r = self->getPairHighScore(*(s32*)((u8*)self + 0x5E0), &sp8, &spC, &out);
             self->dispHighScore(4, r, sp8);
-            if (out.flag != 0) {
-                fn_10_1046C(self, 0, out.a, out.b);
-                fn_10_1046C(self, 1, out.c, out.d);
+            if (out.m_valid != 0) {
+                fn_10_1046C(self, 0, out.m_charKind0, out.m_color0);
+                fn_10_1046C(self, 1, out.m_charKind1, out.m_color1);
             } else {
                 eraseHighScorePairChar__13muSelCharTaskFi(self, 0);
                 eraseHighScorePairChar__13muSelCharTaskFi(self, 1);
@@ -3683,7 +3858,7 @@ extern "C" void fn_10_6FFC(muSelCharTask* self, s32 slot) {
         getSysPadStatus__11gfPadSystemFiP11gfPadStatus(g_gfPadSystem, idx, &sp48);
         s32 hs = *(s32*)(hand + 0xA4);
         if (hs != 0 && hs != 4) {
-            fn_10_771C(self, slot);
+            self->handModeProc(slot);
             return;
         }
         SelF fx;
@@ -3826,10 +4001,10 @@ end_lbl:
             }
         }
         if (getScreenArea__13muSelCharHandFv(hand) == 1) {
-            fn_10_8500(self, slot, &sp48);
+            self->buttonProcInFaceArea(slot, &sp48);
             return;
         }
-        fn_10_7A94(self, slot, &sp48);
+        self->buttonProcInAllArea(slot, &sp48);
         fn_10_883C(self, slot, &sp48);
     }
 }
@@ -4614,3 +4789,259 @@ extern "C" void fn_10_105D8(Self* self, int index) {
 }
 }
 
+// The A button over the pictures of the characters: the hand puts its coin down, or takes the coin under it.
+void muSelCharTask::buttonProcInFaceArea(int areaIdx, gfPadStatus* pad) {
+    muSelCharHand* hand = m_selCharPlayerAreas[areaIdx]->m_selCharHand;
+    if (pad->m_buttonsPressedThisFrame.bits & 0x100) {
+        muSelCharCoin* coin = hand->m_selCharCoin;
+        muSelCharPlayerArea* area;
+        muSelCharCoin* takenCoin;
+        int charKind;
+        if (coin != nullptr) {
+            area = m_selCharPlayerAreas[coin->getCoinNo()];
+            charKind = area->m_charKind;
+            if (charKind != 0x28) {
+                coin->setHand(nullptr);
+                hand->putCoin();
+                g_sndSystem->playSE((SndID)9, -1, 0, 0, -1);
+                decideCharKind(area->m_areaIdx, charKind);
+            }
+        } else {
+            int arg;
+            if (hand->getCollKind(&arg, nullptr) == 1) {
+                takenCoin = m_selCharPlayerAreas[arg]->m_selCharCoin;
+                hand->m_selCharCoin = takenCoin;
+                if (!takenCoin) {
+                    hand->m_scale = 0.75f;
+                    hand->updateMtx();
+                } else {
+                    hand->m_scale = 1.0f;
+                    hand->updateMtx();
+                }
+                takenCoin->setHand(hand);
+                g_sndSystem->playSE((SndID)8, -1, 0, 0, -1);
+                hand->setCharAnimID(6, false);
+                Vec2f pos;
+                pos = takenCoin->getPos();
+                hand->m_pos.m_x = pos.m_x;
+                hand->m_pos.m_y = pos.m_y;
+                hand->updateMtx();
+                arrangeCoinPrio(arg);
+            }
+        }
+    }
+}
+
+// The high score of two players together, with the characters and the colors that made it.
+int muSelCharTask::getPairHighScore(int difficulty, int* style, int* level, muSelCharScorePair* pair) {
+    u8 selCharType = getSelCharType();
+    int offset = getSelCharTypeHighScoreKind(selCharType) * 6;
+    const u8* styles = lbl_10_rodata_128[0] + offset;
+    gmGlobalRecord::PairRecord* record = &g_GameGlobal->m_record->m_pairRecord;
+    int lv = -1;
+    gmGlobalRecord::PairRecord::Chars* chars = nullptr;
+    bool flag = false;
+    int score;
+    switch (selCharType) {
+    case 5:
+        lv = record->unk0_8 - 1;
+        score = record->scores[0];
+        if (record->unk0_1) {
+            chars = &record->pairs[0];
+        }
+        break;
+    case 6:
+        lv = record->unk0_5 - 1;
+        score = record->scores[1];
+        if (record->unk0_0) {
+            chars = &record->pairs[1];
+        }
+        break;
+    case 7:
+        score = record->targets[difficulty].score;
+        if (record->targets[difficulty].hasChars) {
+            chars = &record->targets[difficulty].chars;
+        }
+        if (record->targets[difficulty].cleared) {
+            flag = true;
+        }
+        break;
+    case 8:
+        score = record->scores[2];
+        if (record->unk2_15) {
+            chars = &record->pairs[2];
+        }
+        break;
+    case 9:
+        switch (m_kumiteType) {
+        case 0:
+            score = record->scores[3];
+            if (record->unk2_14) {
+                chars = &record->pairs[3];
+            }
+            if (record->unk0_14) {
+                flag = true;
+            }
+            break;
+        case 1:
+            score = record->scores[4];
+            if (record->unk2_13) {
+                chars = &record->pairs[4];
+            }
+            if (record->unk0_13) {
+                flag = true;
+            }
+            break;
+        case 2:
+            score = record->scores[5];
+            if (record->unk2_12) {
+                chars = &record->pairs[5];
+            }
+            if (record->unk0_12) {
+                flag = true;
+            }
+            break;
+        case 3:
+            score = record->scores[6];
+            if (record->unk2_11) {
+                chars = &record->pairs[6];
+            }
+            if (record->unk0_11) {
+                flag = true;
+            }
+            break;
+        case 4:
+            score = record->scores[7];
+            if (record->unk2_10) {
+                chars = &record->pairs[7];
+            }
+            break;
+        case 5:
+            score = record->scores[8];
+            if (record->unk2_9) {
+                chars = &record->pairs[8];
+            }
+            break;
+        }
+        break;
+    }
+    if (chars != nullptr) {
+        pair->m_valid = true;
+        pair->m_charKind0 = chars->char0;
+        pair->m_color0 = chars->color0;
+        pair->m_charKind1 = chars->char1;
+        pair->m_color1 = chars->color1;
+    } else {
+        pair->m_valid = false;
+    }
+    if (style != nullptr) {
+        int s0 = styles[0];
+        if (styles[1] != 7 && (lv >= 0 || flag)) {
+            s0 = styles[1];
+        }
+        *style = s0;
+    }
+    if (level != nullptr) {
+        *level = lv;
+    }
+    return score;
+}
+
+// The same for the modes that are played online.
+int muSelCharTask::getOnlinePairHighScore(int* style, int* level, muSelCharScorePair* pair) {
+    u8 selCharType = getSelCharType();
+    int offset = getSelCharTypeHighScoreKind(selCharType) * 6;
+    const u8* styles = lbl_10_rodata_128[0] + offset;
+    gmGlobalRecord::OnlinePairRecord* record = &g_GameGlobal->m_record->m_onlinePairRecord;
+    int lv = -1;
+    gmGlobalRecord::OnlinePairRecord::Chars* chars = nullptr;
+    bool flag = false;
+    int score;
+    switch (selCharType) {
+    case 15:
+        lv = record->flags.unk0_8 - 1;
+        score = record->scores[0];
+        if (record->flags.unk0_7) {
+            chars = &record->pairs[0];
+        }
+        break;
+    case 14:
+        score = record->scores[1];
+        if (record->flags.unk0_6) {
+            chars = &record->pairs[1];
+        }
+        break;
+    case 13:
+        switch (m_kumiteType) {
+        case 0:
+            score = record->scores[2];
+            if (record->flags.unk0_5) {
+                chars = &record->pairs[2];
+            }
+            if (record->flags.unk0_14) {
+                flag = true;
+            }
+            break;
+        case 1:
+            score = record->scores[3];
+            if (record->flags.unk0_4) {
+                chars = &record->pairs[3];
+            }
+            if (record->flags.unk0_13) {
+                flag = true;
+            }
+            break;
+        case 2:
+            score = record->scores[4];
+            if (record->flags.unk0_3) {
+                chars = &record->pairs[4];
+            }
+            if (record->flags.unk0_12) {
+                flag = true;
+            }
+            break;
+        case 3:
+            score = record->scores[5];
+            if (record->flags.unk0_2) {
+                chars = &record->pairs[5];
+            }
+            if (record->flags.unk0_11) {
+                flag = true;
+            }
+            break;
+        case 4:
+            score = record->scores[6];
+            if (record->flags.unk0_1) {
+                chars = &record->pairs[6];
+            }
+            break;
+        case 5:
+            score = record->scores[7];
+            if (record->flags.unk0_0) {
+                chars = &record->pairs[7];
+            }
+            break;
+        }
+        break;
+    }
+    if (chars != nullptr) {
+        pair->m_valid = true;
+        pair->m_charKind0 = chars->char0;
+        pair->m_color0 = chars->color0;
+        pair->m_charKind1 = chars->char1;
+        pair->m_color1 = chars->color1;
+    } else {
+        pair->m_valid = false;
+    }
+    if (style != nullptr) {
+        int s0 = styles[0];
+        if (styles[1] != 7 && (lv >= 0 || flag)) {
+            s0 = styles[1];
+        }
+        *style = s0;
+    }
+    if (level != nullptr) {
+        *level = lv;
+    }
+    return score;
+}

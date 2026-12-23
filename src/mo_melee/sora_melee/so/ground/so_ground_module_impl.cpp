@@ -2,6 +2,7 @@
 #define SO_GROUND_MODULE_IMPL_CTOR // opt-in: this unit defines the soGroundModuleImpl constructor
 #define SO_GROUND_MODULE_IMPL_DEFAULT_FLAGS
 #define MT_VEC2F_IMPLICIT_ASSIGN
+#define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #include <so/ground/so_ground_module_impl.h>
 #include <gr/collision/gr_collision.h>
 #include <so/so_heap_module.h>
@@ -21,6 +22,7 @@
 // declarations narrow them. Keep the native symbols and the full input registers.
 extern "C" grCollisionJoint* getJoint__11grCollisionFUl(grCollision*, u32);
 extern "C" void setTargetLineCategory__17soGroundShapeImplFUc(soGroundShapeImpl*, u32);
+extern "C" bool stRayCheck__FP5Vec3fP5Vec3fP5Vec3fP5Vec3fbP11grCollisionbUc(Vec3f*, Vec3f*, Vec3f*, Vec3f*, u8, grCollision*, bool, u8);
 // MATCH-ONLY: the unit's literal pool is not reproduced in the source yet; the constants are read from the
 // original's data label.
 extern "C" const float lbl_27_rodata_3C0[];
@@ -126,8 +128,16 @@ bool soGroundModuleImpl::isNearCliff(float p0, float p1, u32 index) {
     else dir = Left;
     return m_groundShapeArray->at(index).m_collStatus->isOttotto(p1, dir);
 }
-bool soGroundModuleImpl::isMissStepR(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->m_missStepR; }
-bool soGroundModuleImpl::isMissStepL(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->m_missStepL; }
+bool soGroundModuleImpl::isMissStepR(u32 index) const {
+    grCollStatus* status = m_groundShapeArray->at(index).m_collStatus;
+    u32 steps = status->m_missStepL << 1 | status->m_missStepR;
+    return steps & 1;
+}
+bool soGroundModuleImpl::isMissStepL(u32 index) const {
+    grCollStatus* status = m_groundShapeArray->at(index).m_collStatus;
+    u32 steps = status->m_missStepL << 1 | status->m_missStepR;
+    return steps >> 1 & 1;
+}
 u32 soGroundModuleImpl::getTouchCount(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchCount(); }
 u32 soGroundModuleImpl::getDownLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Down); }
 u32 soGroundModuleImpl::getRightLineId(u32 index) const { return m_groundShapeArray->at(index).m_collStatus->getTouchLineId(grCollStatus::Touch_Right); }
@@ -237,7 +247,7 @@ void soGroundModuleImpl::setDetachChangeStatus(bool p0) { m_detachChangeStatus =
 bool soGroundModuleImpl::isObserv(char unk1) { return unk1 == 8; }
 
 // Picks the operator that implements a shape's correct kind (Correct_None and Correct_Keep use the do-nothing operator).
-static inline soGroundShapeOperator* getShapeOperator(u8 correctKind) {
+static inline soGroundShapeOperator* getShapeOperator(u32 correctKind) {
     soGroundShapeOperator* op;
     switch (correctKind) {
     case soGroundShapeImpl::Correct_Ground:
@@ -401,16 +411,16 @@ void soGroundModuleImpl::relocate(Vec2f* p0, u32 index) { m_groundShapeArray->at
 
 Vec3f soGroundModuleImpl::getCorrectPos(u32 index) const {
     Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
+    soPostureModule* posture = &m_moduleAccesser->getPostureModule();
     soGroundShapeImpl& shape = m_groundShapeArray->at(index);
-    shape.getCorrectPos((Vec2f*)&pos, m_moduleAccesser->getPostureModule().getScale());
+    shape.getCorrectPos((Vec2f*)&pos, posture->getScale());
     return pos;
 }
 
 Vec3f soGroundModuleImpl::getCliffPos(u32 index) const {
     Vec3f pos = m_moduleAccesser->getPostureModule().getPos();
     grCollStatus* status = m_groundShapeArray->at(index).m_collStatus;
-    Vec2f cliffPos;
-    cliffPos = status->m_cliffPos;
+    Vec2f cliffPos = status->m_cliffPos;
     pos.m_x = cliffPos.m_x;
     pos.m_y = cliffPos.m_y;
     return pos;
@@ -589,14 +599,15 @@ bool soGroundModuleImpl::isReferenceModelNode() {
 
 void soGroundModuleImpl::update(u32 p0) {
     int count = m_groundShapeArray->size();
-    int i = 0;
-    for (; i < count; i++) {
-        soGroundShapeImpl& shape = m_groundShapeArray->at(i);
-        Vec2f speed = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8));
-        shape.setSpeed(&speed);
-        soGroundShapeOperator* op = getShapeOperator(shape.m_correctKind);
-        op->setting(&shape, m_moduleAccesser);
-        op->update(&shape, m_moduleAccesser, p0);
+    soGroundShapeImpl* shape;
+    int i;
+    for (i = 0; i < count; i++) {
+        shape = &m_groundShapeArray->at(i);
+        const Vec2f& speed = m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8));
+        shape->setSpeed(&Vec2f(speed));
+        soGroundShapeOperator* op = getShapeOperator(shape->m_correctKind);
+        op->setting(shape, m_moduleAccesser);
+        op->update(shape, m_moduleAccesser, p0);
     }
     m_pause = false;
     if (m_56_0 == true) {
@@ -626,24 +637,29 @@ void soGroundModuleImpl::apply() {
 }
 
 void soGroundModuleImpl::setCorrect(soGroundShapeImpl::CorrectKind correct, u32 index) {
-    if (correct != soGroundShapeImpl::Correct_Keep) {
-        u8 prevCorrect = m_groundShapeArray->at(index).m_correctKind;
-        if (prevCorrect != correct) {
+    u32 kind = correct;
+    if (kind != soGroundShapeImpl::Correct_Keep) {
+        u32 prevCorrect = m_groundShapeArray->at(index).m_correctKind;
+        if (prevCorrect != kind) {
             getShapeOperator(m_groundShapeArray->at(index).m_correctKind)->exit(&m_groundShapeArray->at(index), m_moduleAccesser);
-            getShapeOperator(correct)->init(&m_groundShapeArray->at(index), m_moduleAccesser);
-            m_groundShapeArray->at(index).m_correctKind = correct;
-            if (m_applied == true && prevCorrect == soGroundShapeImpl::Correct_None && correct != soGroundShapeImpl::Correct_None) {
-                soGroundShapeOperator* op = getShapeOperator(correct);
-                op->setting(&m_groundShapeArray->at(index), m_moduleAccesser);
-                op->update(&m_groundShapeArray->at(index), m_moduleAccesser, 1);
-                m_groundShapeArray->at(index).m_collStatus->test();
-                Vec3f pos = getCorrectPos(0);
-                m_moduleAccesser->getPostureModule().setPos(&pos);
-                m_moduleAccesser->m_stageObject->updateRoughPos();
-                Vec2f center = getCenterPos(index);
-                Vec3f safe(center.m_x, center.m_y, 0.0f);
-                m_groundShapeArray->at(index).setSafePos((Vec2f*)&safe);
-            }
+            getShapeOperator(kind)->init(&m_groundShapeArray->at(index), m_moduleAccesser);
+        }
+        soGroundShapeImpl& target = m_groundShapeArray->at(index);
+        target.m_correctKind = kind;
+        if (m_applied == true && prevCorrect == soGroundShapeImpl::Correct_None && kind != soGroundShapeImpl::Correct_None) {
+            m_moduleAccesser->m_stageObject->updateNodeSRT();
+            soGroundShapeImpl& shape = m_groundShapeArray->at(index);
+            shape.setSpeed(&Vec2f(m_moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(8))));
+            soGroundShapeOperator* op = getShapeOperator(shape.m_correctKind);
+            op->setting(&shape, m_moduleAccesser);
+            op->update(&shape, m_moduleAccesser, 1);
+            m_groundShapeArray->at(index).m_collStatus->test();
+            Vec3f pos = getCorrectPos(0);
+            m_moduleAccesser->getPostureModule().setPos(&pos);
+            m_moduleAccesser->m_stageObject->updateNodeSRT();
+            const Vec2f& center = getCenterPos(index);
+            Vec2f safe = center;
+            m_groundShapeArray->at(index).setSafePos(&safe);
         }
     }
 }
@@ -738,7 +754,7 @@ Vec2f soGroundModuleImpl::getAttachNormal(u32 index) {
 
 Vec2f soGroundModuleImpl::getTouchNormal(int touchMask, u32 index) {
     Vec2f sum(0.0f, 0.0f);
-    if (touchMask == grCollStatus::TOUCH_MASK_DOWN) {
+    if ((u32)touchMask == grCollStatus::TOUCH_MASK_DOWN) {
         m_groundShapeArray->at(index).m_collStatus->getTouchLineNormal(grCollStatus::Touch_Down, &sum);
     } else {
         for (u32 i = 0, bit = 1; bit <= 0xFF; bit <<= 1, i++) {
@@ -746,10 +762,14 @@ Vec2f soGroundModuleImpl::getTouchNormal(int touchMask, u32 index) {
                 if (m_groundShapeArray->at(index).m_collStatus->isTouch((grCollStatus::TouchId)i) == true) {
                     Vec2f normal;
                     m_groundShapeArray->at(index).m_collStatus->getTouchLineNormal((grCollStatus::TouchId)i, &normal);
-                    Vec2f added = sum + normal;
+                    Vec2f added;
+                    Vec2f next;
+                    next.m_x = sum.m_x + normal.m_x;
+                    next.m_y = sum.m_y + normal.m_y;
+                    Vec2f::copy(added, next);
                     if (added.lengthSq() > 1.0e-5f) {
-                        sum.m_x = added.m_x;
-                        sum.m_y = added.m_y;
+                        sum.m_x = next.m_x;
+                        sum.m_y = next.m_y;
                     }
                 }
             }
@@ -764,13 +784,54 @@ Vec2f soGroundModuleImpl::getTouchNormal(int touchMask, u32 index) {
     return sum;
 }
 
+// HYPOTHESIS: the attribute parameter set's word at +8 is the ground damage record index (0 = none); the sora_melee
+// function at 0x228034 (stCollisionAttrParam::getCollisionAttackData) fills the attack data and the team number from it.
+struct soGroundAttrDamageView {
+    char _spacer[8];
+    int m_damageIndex;
+};
+
+bool soGroundModuleImpl::getTouchAttackData(soCollisionAttackData* outAttackData, int* outTouchKind, int* outTeamNo, u32 index) {
+    // HYPOTHESIS: the original table order of the four touch ids (down, up, left, right).
+    static const grCollStatus::TouchId touchIds[4] = { grCollStatus::Touch_Down, grCollStatus::Touch_Up, grCollStatus::Touch_Left, grCollStatus::Touch_Right };
+    for (u32 i = 0; i < 4; i++) {
+        if (m_groundShapeArray->at(index).m_collStatus->isTouch(touchIds[i])) {
+            int material = m_groundShapeArray->at(index).m_collStatus->getTouchLineMaterialType(touchIds[i]);
+            soGroundAttrDamageView* param = (soGroundAttrDamageView*)g_Stage->m_collisionAttrParam.getCollisionAttrParamSet(material);
+            if (param->m_damageIndex != 0) {
+                int kind;
+                switch (touchIds[i]) {
+                case grCollStatus::Touch_Up:
+                    kind = 1;
+                    break;
+                case grCollStatus::Touch_Down:
+                    kind = 8;
+                    break;
+                case grCollStatus::Touch_Left:
+                    kind = 2;
+                    break;
+                case grCollStatus::Touch_Right:
+                    kind = 4;
+                    break;
+                default:
+                    kind = 0;
+                    break;
+                }
+                *outTouchKind = kind;
+                g_Stage->m_collisionAttrParam.getCollisionAttackData(param->m_damageIndex, outAttackData, outTeamNo);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 float soGroundModuleImpl::getTouchLength(grCollStatus::TouchMask p0, u32 index) {
-    const float* k = lbl_27_rodata_3C0;
     grCollStatus::TouchId id = touchMaskToId(p0);
     u32 lineId = m_groundShapeArray->at(index).m_collStatus->getTouchLineId(id);
     grCollisionLineWork work;
     if (!grCollision::getLineWork(&lineId, &work)) {
-        return k[0];
+        return 1.0f;
     }
     clSegment2D segment;
     work.m_collision->getSegment(&segment, work.m_collisionLine);
@@ -780,7 +841,7 @@ float soGroundModuleImpl::getTouchLength(grCollStatus::TouchMask p0, u32 index) 
     float lengthSquared = diff.m_x * diff.m_x + diff.m_y * diff.m_y;
     double absolute = __fabs(lengthSquared);
     float magnitude = absolute;
-    if (magnitude <= k[10]) return k[1];
+    if (magnitude <= 1.17549435e-38f) return 0.0f;
     return lengthSquared * rsqrtf(lengthSquared);
 }
 
@@ -794,8 +855,12 @@ float soGroundModuleImpl::getTouchLineRate(grCollStatus::TouchMask p0, u32 index
     clSegment2D segment;
     work.m_collision->getSegment(&segment, work.m_collisionLine);
     Vec2f touchPos = getTouchPos(p0, index);
-    float touchLength = segment.m_p0Pos.distance(&touchPos);
-    float lineLength = segment.m_p0Pos.distance(&segment.m_p1Pos);
+    Vec2f touchDiff;
+    segment.m_p0Pos.sub(&touchPos, &touchDiff);
+    float touchLength = touchDiff.length();
+    Vec2f lineDiff;
+    segment.m_p0Pos.sub(&segment.m_p1Pos, &lineDiff);
+    float lineLength = lineDiff.length();
     if (lineLength == 0.0f) {
         return 0.0f;
     }
@@ -870,10 +935,11 @@ void soGroundModuleImpl::updateCheckGrCollision() {
 }
 
 bool soGroundModuleImpl::isOnDynamicCollision(u32 index) const {
-    grCollStatus* status = m_groundShapeArray->at(index).m_collStatus;
-    if (status->isTouch(grCollStatus::Touch_Down) == true) {
-        u32 lineId = status->getTouchLineId(grCollStatus::Touch_Down);
-        if (lineId != 0xFFFF) {
+    soGroundShapeImpl& shape = m_groundShapeArray->at(index);
+    if (shape.m_collStatus->isTouch(grCollStatus::Touch_Down) == true) {
+        u32 touchLineId = shape.m_collStatus->getTouchLineId(grCollStatus::Touch_Down);
+        if (touchLineId != 0xFFFF) {
+            u32 lineId = touchLineId;
             grCollisionLineWork work;
             if (grCollision::getLineWork(&lineId, &work) == true) {
                 if (work.m_collision->m_isDynamic == true) {
@@ -914,24 +980,21 @@ bool soGroundModuleImpl::isCliffOverPos(Vec2f* pos, u8 side, u32 index) {
 }
 
 bool soGroundModuleImpl::rayCheckTarget(StageObject* stageObject, bool p1) {
-    Vec2f center = getCenterPos(0);
-    Vec3f from(center.m_x, center.m_y, 0.0f);
-    Vec2f targetCenter = soExternalValueAccesser::getGroundModule(stageObject)->getCenterPos(0);
-    Vec3f to(targetCenter.m_x, targetCenter.m_y, 0.0f);
+    Vec3f from(getCenterPos(0), 0.0f);
+    Vec3f to(soExternalValueAccesser::getGroundModule(stageObject)->getCenterPos(0), 0.0f);
     Vec3f dir = to - from;
     return soGroundUtil::rayCheck(m_moduleAccesser, &from, &dir, p1);
 }
 
 float soGroundModuleImpl::getDistanceFromUnderGrCol(float distance, Vec3f* pos, u8 through) {
     if (distance <= 0.0f) return -1.0f;
-    Vec3f direction(0.0f, -fabs(distance), 0.0f);
+    double absolute = __fabs(distance);
+    float magnitudeY = absolute;
+    Vec3f direction(0.0f, -magnitudeY, 0.0f);
     Vec3f hit, normal;
-    if (!stRayCheck(pos, &direction, &hit, &normal, through, NULL, false, 1)) return -1.0f;
+    if (!stRayCheck__FP5Vec3fP5Vec3fP5Vec3fP5Vec3fbP11grCollisionbUc(pos, &direction, &hit, &normal, through, NULL, false, 1)) return -1.0f;
     Vec3f delta = *pos - hit;
-    float xSq = delta.m_x * delta.m_x;
-    float ySq = delta.m_y * delta.m_y;
-    float zSq = delta.m_z * delta.m_z;
-    float squared = zSq + (xSq + ySq);
+    float squared = delta.m_z * delta.m_z + (delta.m_x * delta.m_x + delta.m_y * delta.m_y);
     float magnitude = __fabs(squared);
     if (magnitude <= 1.17549435e-38f) return 0.0f;
     return squared * rsqrtf(squared);
@@ -1106,48 +1169,6 @@ bool soGroundModuleImpl::attachGround(u32 index) {
     }
     soGroundShapeImpl& shapeAir = m_groundShapeArray->at(index);
     shapeAir.m_correctKind = 5; // HYPOTHESIS: Correct_Air
-    return false;
-}
-
-// HYPOTHESIS: the attribute parameter set's word at +8 is the ground damage record index (0 = none); the sora_melee
-// function at 0x228034 (stCollisionAttrParam::getCollisionAttackData) fills the attack data and the team number from it.
-struct soGroundAttrDamageView {
-    char _spacer[8];
-    int m_damageIndex;
-};
-
-bool soGroundModuleImpl::getTouchAttackData(soCollisionAttackData* outAttackData, int* outTouchKind, int* outTeamNo, u32 index) {
-    // HYPOTHESIS: the original table order of the four touch ids (down, up, left, right).
-    static const grCollStatus::TouchId touchIds[4] = { grCollStatus::Touch_Down, grCollStatus::Touch_Up, grCollStatus::Touch_Left, grCollStatus::Touch_Right };
-    for (u32 i = 0; i < 4; i++) {
-        if (m_groundShapeArray->at(index).m_collStatus->isTouch(touchIds[i])) {
-            int material = m_groundShapeArray->at(index).m_collStatus->getTouchLineMaterialType(touchIds[i]);
-            soGroundAttrDamageView* param = (soGroundAttrDamageView*)g_Stage->m_collisionAttrParam.getCollisionAttrParamSet(material);
-            if (param->m_damageIndex != 0) {
-                int kind;
-                switch (touchIds[i]) {
-                case grCollStatus::Touch_Up:
-                    kind = 1;
-                    break;
-                case grCollStatus::Touch_Down:
-                    kind = 8;
-                    break;
-                case grCollStatus::Touch_Left:
-                    kind = 2;
-                    break;
-                case grCollStatus::Touch_Right:
-                    kind = 4;
-                    break;
-                default:
-                    kind = 0;
-                    break;
-                }
-                *outTouchKind = kind;
-                g_Stage->m_collisionAttrParam.getCollisionAttackData(param->m_damageIndex, outAttackData, outTeamNo);
-                return true;
-            }
-        }
-    }
     return false;
 }
 

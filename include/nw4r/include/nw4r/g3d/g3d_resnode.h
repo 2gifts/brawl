@@ -55,11 +55,24 @@ namespace nw4r {
                 ResNodeData* data = ptr();
                 return data != NULL ? data->m_nodeIndex : 0;
             }
+#ifdef G3D_RESNODE_PARENT_TWO_RETURNS
+            // MATCH-ONLY: the two-return form that mu_object.cpp was built with (its MuObject constructors test the
+            // offset before they build the node); the form below is kept for the units matched with it.
+            ResNode GetParentNode() const {
+                ResNodeData* data = ptr();
+                s32 offset = data->m_toParent;
+                if (offset != 0) {
+                    return ResNode(static_cast<u8*>(static_cast<void*>(data)) + offset);
+                }
+                return ResNode(NULL);
+            }
+#else
             ResNode GetParentNode() const {
                 ResNodeData* data = ptr();
                 s32 offset = data->m_toParent;
                 return ResNode(offset != 0 ? reinterpret_cast<u8*>(data) + offset : NULL);
             }
+#endif
             ResNode GetChildNode() const {
                 ResNodeData* data = ptr();
                 s32 offset = data->m_toChild;

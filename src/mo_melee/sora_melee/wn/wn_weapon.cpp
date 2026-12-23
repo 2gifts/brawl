@@ -3,6 +3,7 @@
 #define MT_VEC3F_MUL_INLINE
 #define WN_ARTICLE_ANIMCMD_INT
 #define SO_ARTICLE_DTOR_INLINE
+#define SO_ARTICLE_CTOR_LOCAL_STORE
 #define SO_MODEL_CONSTRUCT_INSTANCE_RAW
 #define SO_COMMON_DATA_RES_FILE_GETTERS
 #define SO_MOTION_ADD_OTHER_ANIM_RES_FILE
@@ -42,6 +43,9 @@ enum {
     Weapon_Work_Flag_No_Dead_Area_Remove = 0x12000000,
     Weapon_Work_Flag_Keep_Model = 0x12000001,
 };
+
+// MATCH-ONLY: the unit's constant pool opens with seven unread floats (the first hit stop table of the original).
+extern const float lbl_27_rodata_2738[7] = {0.3846154f, 5.0f, 30.0f, 1.5f, 0.05f, 14.0f, 80.0f};
 
 // Frame flag words of the work module (+8 and +0xC), cleared after every status exec.
 static u32* workWord(soModuleAccesser* acc, int offset) {
@@ -91,7 +95,10 @@ Weapon::Weapon(const char* name, s32 subKind, const void* data, s32 articleId, c
     soCollisionAttackEventObserver(-1, -1),
     soCollisionHitEventObserver(-1, -1),
     soArticle(-1, 0xB) {
-    const s32* const* info = reinterpret_cast<const s32* const*>(kindInfo);
+    unkA4Bit7 = 0;
+    m_isSyncOwnerStatus = 0;
+    m_isInhaled = 0;
+    m_keepOnReflectLimit = 0;
     m_reflectDirX = 0.0f;
     m_reflectDirY = 0.0f;
     m_deadAreaMask = deadAreaBits & 3;
@@ -102,8 +109,7 @@ Weapon::Weapon(const char* name, s32 subKind, const void* data, s32 articleId, c
     m_subKind = subKind;
     m_data = data;
     m_articleId = articleId;
-    m_kindInfo.kind = (*info)[0];
-    m_kindInfo.subKind = (*info)[1];
+    m_kindInfo = **static_cast<const wnSimpleKindInfo* const*>(kindInfo);
     m_moduleAccesser = moduleAccesser;
 }
 
@@ -378,7 +384,7 @@ void Weapon::notifyEventChangeStatus(int statusKind, int prevStatusKind, const s
 }
 
 bool Weapon::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
-    char group = acmd->getGroup();
+    s8 group = acmd->getGroup();
     if (isObserv(group) == false) {
         return false;
     }
@@ -537,15 +543,16 @@ void Weapon::notifyEventCollisionAttack(float power, const soCollisionLog* colli
                 soCollisionShieldModule& shield = *soExternalValueAccesser::getCollisionShieldModule(dynamic_cast<StageObject*>(task));
                 if (shield.isHop(LOG_U8(collisionLog, 0x23)) == true) {
                     float hopAngle = shield.getHopAngle(LOG_U8(collisionLog, 0x23)) * 0.017453292f;
-                    float hopCos = cos(hopAngle);
-                    m_reflectDirX = hopCos * shield.getLR(0);
+                    m_reflectDirX = cosf(hopAngle) * shield.getLR(0);
                     m_reflectDirY = sin(hopAngle);
                     unkA4Bit7 = 1;
                 } else if (shield.isNoHop(LOG_U8(collisionLog, 0x23)) == false) {
                     Vec3f center = shield.getCenterPos(LOG_U8(collisionLog, 0x24), LOG_U8(collisionLog, 0x23));
                     Vec3f logPos;
                     logPos = collisionLog->m_pos;
-                    Vec2f dir(logPos.m_x - center.m_x, logPos.m_y - center.m_y);
+                    Vec2f dir;
+                    dir.m_x = logPos.m_x - center.m_x;
+                    dir.m_y = logPos.m_y - center.m_y;
                     float length = dir.length();
                     if (length > 0.00001f) {
                         dir.m_x *= 1.0f / length;
@@ -567,8 +574,9 @@ void Weapon::notifyEventCollisionAttack(float power, const soCollisionLog* colli
         if (task != NULL) {
             float reboundX = 0.0f;
             float reboundY = 0.0f;
-            if (moduleAccesser->getCollisionAttackModule().checkRebound(moduleAccesser, dynamic_cast<StageObject*>(task),
+            if (moduleAccesser->getCollisionAttackModule().checkRebound(moduleAccesser, &dynamic_cast<StageObject&>(*task),
                                                                         collisionLog, power, &reboundX, &reboundY)) {
+                reboundX = 0.0f; // MATCH-ONLY: a dead store; the original still tests the result
             }
         }
         break;
@@ -650,8 +658,14 @@ int Weapon::getOwnerDeactiveTreatType() {
     return wnInfo::getOwnerDeactiveTreatType(m_subKind);
 }
 
+// MATCH-ONLY: the second hit stop table of the original's constant pool. setHitStop reads three of its values through the
+// pool base, so they are three objects here (named by their address).
+static const float lbl_27_rodata_2780[4] = {0.3846154f, 14.0f, 0.05f, 80.0f};
+static const float lbl_27_rodata_2790[2] = {5.0f, 1.5f};
+static const float lbl_27_rodata_2798[1] = {30.0f};
+
 void Weapon::setHitStop(float power, int allowSdi, float minFrame) {
-    int frames = soStopModuleImpl::calcHitStopFrame(power, 0.3846154f, 5.0f, minFrame, 30.0f);
+    int frames = soStopModuleImpl::calcHitStopFrame(power, lbl_27_rodata_2780[0], lbl_27_rodata_2790[0], minFrame, lbl_27_rodata_2798[0]);
     m_moduleAccesser->getStopModule().setHitStopFrame(frames, allowSdi);
 }
 

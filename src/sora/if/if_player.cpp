@@ -226,8 +226,9 @@ static const float s_limits43[4] = { -25.6f, 25.6f, 19.6f, -19.6f };
 static const float s_limits169[4] = { -37.6f, 37.6f, 19.6f, -19.6f };
 
 Vec3f IfPlayerObjCallback::calcLoupePosFast(float* angle, const nw4r::math::VEC3* pos) {
+    u8 wide = g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen;
     const float* limits = s_limits43;
-    if (g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
+    if (wide) {
         limits = s_limits169;
     }
     Vec3f out;
@@ -798,6 +799,7 @@ int IfPlayer::makeApealCommentTex(ApealComment* comment, const wchar_t* text) {
 
 int IfPlayer::makeStringTex(void* texObj, const wchar_t* text, GXColor textColor, GXColor boxColor, int outline,
                             int width, int height, GXTexFmt format, int fontSize) {
+    int length;
     gfCamera camera;
     Message message(0x80, Heaps::MenuInstance);
     camera.init();
@@ -816,8 +818,9 @@ int IfPlayer::makeStringTex(void* texObj, const wchar_t* text, GXColor textColor
     Message::drawBoxLine(*reinterpret_cast<s32*>(&boxColor), 0, 1, 0.0f, 0.0f, (float)width, (float)height, 0.0f);
     u8 font = g_MuMsgFontMngr.loadFont(2, 0xFF, 0);
     const wchar_t* p = text;
-    int length = 0;
-    for (; *p != 0; p++) {
+    length = 0;
+    while (*p != 0) {
+        p++;
         length++;
     }
     char* utf8 = (char*)gfHeapManager::alloc(Heaps::MenuInstance, length * 4 + 1);
@@ -833,7 +836,7 @@ int IfPlayer::makeStringTex(void* texObj, const wchar_t* text, GXColor textColor
         message.setDrawFlag(0, 0x300);
         message.setDrawFlag(0, 3);
     }
-    message.setScale(0.03125f * (float)fontSize);
+    message.setScale((float)fontSize / 32.0f);
     message.setFixedWidth(-1.0f);
     message.setWidthModeAuto(1);
     message.setColor(textColor);
@@ -1100,9 +1103,9 @@ void IfPlayer::updateStock(u32 count, int animate) {
     m_stockCount = count;
 }
 
-void IfPlayer::receiveShareStock(Vec3f* pos) {
+void IfPlayer::receiveShareStock(Vec3f* __restrict pos) {
     if (m_stockCount < 5) {
-        // MATCH-ONLY: component copy; the Vec3f assignment schedules its loads differently (still 88%).
+        // MATCH-ONLY: the independent position lets the compiler load both x and y before storing x.
         Vec3f* dst = &m_stockFacePos[m_stockCount];
         dst->m_x = pos->m_x;
         dst->m_y = pos->m_y;
@@ -1506,39 +1509,26 @@ void IfPlayer::portriteRenderMainFast(Rect2D* rects, int count) {
 #define IF_PLAYER_POINT_IN_RECT(p, r) ((r)->m_left < (p).m_x && (r)->m_right > (p).m_x && (r)->m_down < (p).m_y && (r)->m_up > (p).m_y)
 
 // True when a corner of either rectangle lies inside the other one (an overlap that only crosses is not detected).
-int IfPlayer::isCollideRect(Rect2D* a, Rect2D* b) {
+// MATCH-ONLY: independent inputs let the compiler read the bounds while it stores the corners.
+int IfPlayer::isCollideRect(Rect2D* __restrict a, Rect2D* __restrict b) {
     Vec3f c[4];
-    c[0].m_x = a->m_left; c[0].m_y = a->m_down; c[0].m_z = 0.0f;
-    c[1].m_x = a->m_right; c[1].m_y = a->m_down; c[1].m_z = 0.0f;
-    c[2].m_x = a->m_right; c[2].m_y = a->m_up; c[2].m_z = 0.0f;
-    c[3].m_x = a->m_left; c[3].m_y = a->m_up; c[3].m_z = 0.0f;
-    if (IF_PLAYER_POINT_IN_RECT(c[0], b)) {
-        return 1;
+    c[0].set(a->m_left, a->m_down, 0.0f);
+    c[1].set(a->m_right, a->m_down, 0.0f);
+    c[2].set(a->m_right, a->m_up, 0.0f);
+    c[3].set(a->m_left, a->m_up, 0.0f);
+    for (int i = 0; i < 4; i++) {
+        if (IF_PLAYER_POINT_IN_RECT(c[i], b)) {
+            return 1;
+        }
     }
-    if (IF_PLAYER_POINT_IN_RECT(c[1], b)) {
-        return 1;
-    }
-    if (IF_PLAYER_POINT_IN_RECT(c[2], b)) {
-        return 1;
-    }
-    if (IF_PLAYER_POINT_IN_RECT(c[3], b)) {
-        return 1;
-    }
-    c[0].m_x = b->m_left; c[0].m_y = b->m_down; c[0].m_z = 0.0f;
-    c[1].m_x = b->m_right; c[1].m_y = b->m_down; c[1].m_z = 0.0f;
-    c[2].m_x = b->m_right; c[2].m_y = b->m_up; c[2].m_z = 0.0f;
-    c[3].m_x = b->m_left; c[3].m_y = b->m_up; c[3].m_z = 0.0f;
-    if (IF_PLAYER_POINT_IN_RECT(c[0], a)) {
-        return 1;
-    }
-    if (IF_PLAYER_POINT_IN_RECT(c[1], a)) {
-        return 1;
-    }
-    if (IF_PLAYER_POINT_IN_RECT(c[2], a)) {
-        return 1;
-    }
-    if (IF_PLAYER_POINT_IN_RECT(c[3], a)) {
-        return 1;
+    c[0].set(b->m_left, b->m_down, 0.0f);
+    c[1].set(b->m_right, b->m_down, 0.0f);
+    c[2].set(b->m_right, b->m_up, 0.0f);
+    c[3].set(b->m_left, b->m_up, 0.0f);
+    for (int i = 0; i < 4; i++) {
+        if (IF_PLAYER_POINT_IN_RECT(c[i], a)) {
+            return 1;
+        }
     }
     return 0;
 }

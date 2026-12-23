@@ -1,3 +1,5 @@
+// MATCH-ONLY: the original passes startClatter's fifth argument sign extended, so it is s8 (as in the fighter callers).
+#define SO_CONTROLLER_CLATTER_S8
 #include <cmath>
 #include <so/controller/so_controller_module_impl.h>
 #include <so/so_module_accesser.h>
@@ -32,8 +34,9 @@ void soControllerModuleImpl::updateClatter(soController* linkController) {
     }
 }
 
-void soControllerModuleImpl::startClatter(float time, float p2, float p3, u8 p4, u8 p5, u32 index, bool p7) {
-    if (p7 == true || (s8) p5 == -1 || (s8) m_clatters->at(index).m_unk10 != (s8) p5) {
+void soControllerModuleImpl::startClatter(float time, float p2, float p3, u8 p4, s8 p5, u32 index, bool p7) {
+    // MATCH-ONLY: the comma makes the stored count a value rather than a member access, which puts it in r0 as the original does.
+    if (p7 == true || p5 == -1 || (0, m_clatters->at(index).m_unk10) != p5) {
         m_clatters->at(index).m_time = time;
     } else {
         m_clatters->at(index).m_time += time;
@@ -80,7 +83,7 @@ typedef soArrayContractibleTable<const acCmdArgConv> ArgTable;
 #define READ_FLOAT_ARG(args, accesser, out)                                                            if (acGetCmdArg(args, 0).getArgType() == 1) {                                                             out = acGetCmdArg(args, 0).getFloatData();                                                        } else if (acGetCmdArg(args, 0).getArgType() == 5) {                                                      out = (float) soValueAccesser::getValueInt(accesser, acGetCmdArg(args, 0).getIntData(), 0);       } else {                                                                                               return true;                                                                                   }
 
 bool soControllerModuleImpl::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* accesser, s32 unk3) {
-    s32 group = cmd->getGroup();
+    s8 group = cmd->getGroup();
     if (!isObserv(group)) {
         return false;
     }
@@ -125,7 +128,7 @@ bool soControllerModuleImpl::notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser
             index = acGetCmdArg(args, 0).getIntData();
             acShiftCmdArg(args);
         }
-        startClatter(time, p2, p3, flag, (char) kind, index, false);
+        startClatter(time, p2, p3, flag, kind, index, false);
         return true;
     }
     case 4:

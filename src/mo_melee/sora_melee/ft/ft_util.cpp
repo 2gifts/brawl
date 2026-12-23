@@ -45,10 +45,11 @@ void ftUtil::setXAngle(soModuleAccesser* acc, float angle) {
 float ftUtil::setDamageFlyRollAngle(soModuleAccesser* acc) {
     float lr = acc->getPostureModule().getLr();
     float angle = 0.0f;
-    Vec2f speed;
-    speed = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1));
+    Vec2f speed = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1));
     if (speed.length() > 0.00001f) {
-        float radians = atan2(speed.m_x, speed.m_y);
+        float y = speed.m_y;
+        float x = speed.m_x;
+        float radians = atan2(x, y);
         angle = 57.29578f * (lr * radians);
         setXAngle(acc, angle);
     }
@@ -348,13 +349,12 @@ bool ftUtil::checkTread(soModuleAccesser* acc, int flag) {
             if (!acc->getWorkManageModule().isFlag(0x12000005)) {
                 return false;
             }
-            Vec2f speed = acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
-            if (speed.m_y >= 0.0f) {
+            if (acc->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y >= 0.0f) {
                 return false;
             }
         }
-        gfTask* task = gfTaskScheduler::getInstance()->getTaskById(
-            static_cast<gfTask::Category>(acc->getWorkManageModule().getInt(0x10000008)), taskId);
+        gfTask::Category category = static_cast<gfTask::Category>(acc->getWorkManageModule().getInt(0x10000008));
+        gfTask* task = gfTaskScheduler::getInstance()->getTaskById(category, taskId);
         if (task != NULL) {
             StageObject* stageObject = dynamic_cast<StageObject*>(task);
             if (stageObject != NULL) {

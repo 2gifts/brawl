@@ -353,7 +353,12 @@ public:
     void setVisibleStock(bool visible);
     void initDiffObj();
     void initStockObj();
-    void arrangeCoinPrio();
+    // BYTES: its callers pass the area of the coin; the function does not read it.
+    void arrangeCoinPrio(int areaIdx)
+#ifdef MU_SELCHAR_UNIT_DECLS
+        __attribute__((never_inline))
+#endif
+        ;
     int getCharApparState(int selchKind, bool refer);
     // The kind of the select screen (versus, a solo mode ...), from the global select data.
     static int getSelCharType();
@@ -400,7 +405,11 @@ public:
 #endif
         ;
     void bindCalcWorldFlag();
-    int getCollKindPlayerArea(Vec2f* pos, int* areaIdx, int* arg, float* rect);
+    int getCollKindPlayerArea(Rect2D* rect, int* areaIdx, Vec2f* pos, int handAreaIdx);
+    // What of the screen a point is on (0: nothing), and its rectangle.
+    int getCollKind(Rect2D* rect, Vec2f* pos);
+    // The area of the coin that lies under a point (-1: none), for the hand of an area.
+    int getCollCoin(Rect2D* rect, Vec2f* pos, int handAreaIdx);
     void setRuleNumHoldCursorVisible(bool visible);
     void setFaceIconMotion(int faceIdx, int motion)
 #ifdef MU_SELCHAR_UNIT_DECLS
@@ -438,6 +447,8 @@ public:
     bool isSameChar(int charKind1, int charKind2);
     void changeToRule(int mode);
     void dispRuleNum(int num);
+    void handModeProc(int areaIdx);
+    void buttonProcInAllArea(int areaIdx, gfPadStatus* pad);
     void buttonProcInFaceArea(int areaIdx, gfPadStatus* pad);
     void openWifiEntryConfirmDlg(const wchar_t* name);
     void setPlayerKind(int areaIdx, int playerKind);

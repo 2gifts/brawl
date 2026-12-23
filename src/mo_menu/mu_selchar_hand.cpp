@@ -6,8 +6,15 @@
 #include <mu/selchar/mu_selchar_coin.h>
 #include <mu/selchar/mu_selchar_hand.h>
 #include <mu/selchar/mu_selchar_player_area.h>
+#include <gf/gf_heap_manager.h>
+#include <stdio.h>
+#include <string.h>
+#include <nw4r/math/math_arithmetic.h>
 #include <types.h>
 
+extern "C" nw4r::g3d::ScnMdl* fn_801B0A28(u8*, MEMAllocator*, nw4r::g3d::ResMdl, nw4r::math::MTX34*, u32*, nw4r::math::MTX34*,
+                                         nw4r::math::MTX33*, nw4r::math::MTX34*, int, int,
+                                         nw4r::g3d::DrawResMdlReplacement*, u32*, int);
 void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl* mdl, u32 nodeId, const Matrix* mtx);
 
 muSelCharHand* muSelCharHand::create(InitData* data) {
@@ -82,6 +89,42 @@ muSelCharHand::~muSelCharHand() {
     }
 }
 
+// Builds the model of the hand, the animations of its number and of its color, and the blend of its poses.
+void muSelCharHand::createHandMdlAnim(nw4r::g3d::ResFile* resFile, int drawPrio) {
+    char mdlName[] = "MenSelchrCursorA_TopN";
+    char animName[0x40];
+    nw4r::g3d::AnmObjChrRes* anim;
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+    nw4r::g3d::ResMdl mdl = resFile->GetResMdl("MenSelchrCursorA_TopN");
+    m_scnMdl = nw4r::g3d::ScnMdl::Construct(allocator, NULL, mdl, 0x10B, 1, fn_801B0A28);
+    m_scnMdl->SetPriorityDrawOpa(drawPrio);
+    m_scnMdl->SetPriorityDrawXlu(drawPrio);
+    strcpy(animName, mdlName);
+    strcat(animName, "__0");
+    nw4r::g3d::ResAnmTexPat texPat = resFile->GetResAnmTexPat(animName);
+    m_texPatAnm = nw4r::g3d::AnmObjTexPatRes::Construct(allocator, NULL, texPat, mdl, false);
+    m_texPatAnm->Bind(mdl);
+    m_scnMdl->SetAnmObj((nw4r::g3d::AnmObj*)m_texPatAnm, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
+    m_texPatAnm->SetUpdateRate(0.0f);
+    nw4r::g3d::ResAnmClr clr = resFile->GetResAnmClr(animName);
+    m_clrAnm = nw4r::g3d::AnmObjMatClrRes::Construct(allocator, NULL, clr, mdl, false);
+    m_clrAnm->Bind(mdl);
+    m_scnMdl->SetAnmObj((nw4r::g3d::AnmObj*)m_clrAnm, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
+    m_clrAnm->SetUpdateRate(0.0f);
+    m_chrBlend = nw4r::g3d::AnmObjChrBlend::Construct(allocator, NULL, mdl, CharAnim_Num);
+    for (int i = 0; i < CharAnim_Num; i++) {
+        sprintf(animName, "%s__%02d", mdlName, i);
+        nw4r::g3d::ResAnmChr chr = resFile->GetResAnmChr(animName);
+        anim = nw4r::g3d::AnmObjChrRes::Construct(allocator, NULL, chr, mdl, false);
+        anim->Bind(mdl);
+        anim->SetUpdateRate(1.0f);
+        m_chrBlend->Attach(i, anim);
+        m_chrBlend->SetWeight(i, 0.0f);
+        m_chrAnms[i] = anim;
+    }
+    m_scnMdl->SetAnmObj((nw4r::g3d::AnmObj*)m_chrBlend, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
+}
+
 inline bool muSelCharHand::isVisibleMode(int mode) {
     // BYTES: an unsigned compare of the mode (one cmplwi, no test for a negative mode)
     if ((u32)mode <= Mode_Put && m_selCharPlayerArea->m_controllerNo >= 0) {
@@ -128,6 +171,30 @@ void muSelCharHand::updateMtx() {
     Matrix mtx;
     mtx.setSRT(scale, rot, m_pos);
     ScnMdl_SetNodeMtx(m_scnMdl, 0, &mtx);
+}
+
+// The poses that the hand blends to; it changes from and to the others at once.
+static const bool sIsBlendAnim[muSelCharHand::CharAnim_Num] = {
+    true, true, true, true, true, true, false, true, false, false, false,
+};
+
+void muSelCharHand::setCharAnimID(int id, bool force) {
+    bool blend;
+    if (force || !sIsBlendAnim[m_charAnimId] || !sIsBlendAnim[id]) {
+        blend = false;
+    } else {
+        blend = true;
+    }
+    if (!blend) {
+        for (int i = 0; i < CharAnim_Num; i++) {
+            m_chrBlend->SetWeight(i, i == id ? 1.0f : 0.0f);
+        }
+    }
+    nw4r::g3d::AnmObjChrRes* anim = m_chrAnms[id];
+    if (anim->m_anmChrFile->m_loopMode == 0) {
+        anim->SetFrame(0.0f);
+    }
+    m_charAnimId = id;
 }
 
 // The frame of the color animation of each team color.
@@ -183,6 +250,44 @@ void muSelCharHand::setMode(int mode, int arg) {
     m_modeArg = arg;
 }
 
+// Whatever the hand does ends at once: it drops the coin or closes the window that it works on.
+void muSelCharHand::setForceNomalMode() {
+    int arg;
+    int* argPtr = &arg;
+    if (argPtr != nullptr) {
+        *argPtr = m_modeArg;
+    }
+    switch (m_mode) {
+    case Mode_Normal:
+        break;
+    case Mode_Catch:
+    case Mode_Take:
+        m_selCharCoin->setHand(nullptr);
+        m_selCharCoin = nullptr;
+        m_scale = 0.75f;
+        updateMtx();
+        break;
+    case Mode_Put:
+        break;
+    case 5:
+        m_selCharPlayerArea->m_selCharTask->m_selCharPlayerAreas[arg]->closeHandiList();
+        break;
+    case 6:
+        m_selCharPlayerArea->m_selCharTask->m_selCharPlayerAreas[arg]->closeCpLevelList();
+        break;
+    case 7:
+        m_selCharPlayerArea->m_selCharTask->m_selCharPlayerAreas[arg]->closeNameList();
+        break;
+    case 8:
+        m_selCharPlayerArea->m_selCharTask->m_selCharPlayerAreas[arg]->closeNameEntry();
+        break;
+    case 4:
+        m_selCharPlayerArea->m_selCharTask->setRuleNumHoldCursorVisible(false);
+        break;
+    }
+    setMode(Mode_Normal, 0);
+}
+
 // The hand takes the coin from the picture of a character: it points at it from its side of the coin.
 void muSelCharHand::catchCoin(muSelCharCoin* coin) {
     Vec2f coinPos = coin->getPos();
@@ -195,7 +300,16 @@ void muSelCharHand::catchCoin(muSelCharCoin* coin) {
         updateMtx();
     } else {
         m_scale = 1.0f;
-        updateMtx();
+        // MATCH-ONLY: updateMtx, written out for the places of its two vectors on the stack. The original inlines it
+        // through a setter of the coin, whose name is not known.
+        Vec3f rot;
+        Vec3f scale(m_scale, m_scale, 1.0f);
+        rot.m_x = 0.0f;
+        rot.m_y = 0.0f;
+        rot.m_z = 0.0f;
+        Matrix mtx;
+        mtx.setSRT(scale, rot, m_pos);
+        ScnMdl_SetNodeMtx(m_scnMdl, 0, &mtx);
     }
 }
 
@@ -208,7 +322,16 @@ void muSelCharHand::takeCoin(muSelCharCoin* coin) {
         updateMtx();
     } else {
         m_scale = 1.0f;
-        updateMtx();
+        // MATCH-ONLY: updateMtx, written out for the places of its two vectors on the stack. The original inlines it
+        // through a setter of the coin, whose name is not known.
+        Vec3f rot;
+        Vec3f scale(m_scale, m_scale, 1.0f);
+        rot.m_x = 0.0f;
+        rot.m_y = 0.0f;
+        rot.m_z = 0.0f;
+        Matrix mtx;
+        mtx.setSRT(scale, rot, m_pos);
+        ScnMdl_SetNodeMtx(m_scnMdl, 0, &mtx);
     }
 }
 
@@ -257,6 +380,181 @@ void muSelCharHand::main() {
     bButtonHoldProc();
 }
 
+// Where the hand can move on the screen.
+extern const Rect2D sMoveRect;
+
+// The fighter modules name this clamp in their link maps.
+static inline float clampf(float value, float lo, float hi) {
+    value = nw4r::math::FSelect(value - lo, value, lo);
+    return nw4r::math::FSelect(value - hi, hi, value);
+}
+
+// The link maps name this helper of the vectors.
+static inline bool mtIsZero(float value) {
+    bool result = false;
+    float magnitude = __fabs(value);
+    if (magnitude < 0.00001f) {
+        result = true;
+    }
+    return result;
+}
+
+// The hand moves with the stick, and its pose follows what is under it.
+void muSelCharHand::moveProc() {
+    const Rect2D& rect = sMoveRect;
+    int arg = 0;
+    if (m_selCharPlayerArea->m_controllerNo < 0) {
+        m_unkD4 = 0;
+        m_unkD8 = 0;
+        return;
+    }
+    Vec2f stick;
+    Vec2f pos;
+    Vec2f move;
+    stick = getControllerStick(m_selCharPlayerArea->m_controllerNo);
+    pos = getPos();
+    move = stick * 0.83f;
+    pos += move;
+    pos.m_x = clampf(pos.m_x, rect.m_left, rect.m_right);
+    pos.m_y = clampf(pos.m_y, rect.m_down, rect.m_up);
+    m_pos.m_x = pos.m_x;
+    m_pos.m_y = pos.m_y;
+    // MATCH-ONLY: updateMtx, written out. The original inlines it through a setter of the hand, whose name is not known;
+    // called directly, the two vectors swap their places on the stack.
+    {
+        Vec3f scale(m_scale, m_scale, 1.0f);
+        Vec3f rot(0.0f, 0.0f, 0.0f);
+        Matrix mtx;
+        mtx.setSRT(scale, rot, m_pos);
+        ScnMdl_SetNodeMtx(m_scnMdl, 0, &mtx);
+    }
+    bool still = false;
+    if (mtIsZero(move.m_x) && mtIsZero(move.m_y)) {
+        still = true;
+    }
+    m_isStopped = !still;
+    int area = getScreenArea();
+    setCharAnimByCondition(area, getCollKind(&arg, nullptr));
+}
+
+// BYTES: defined after its user, which reaches it by its own address instead of through the pool of the constants.
+const Rect2D sMoveRect = { -32.0f, 32.0f, 21.5f, -21.5f };
+
+// What moves the hand on each type of controller.
+struct muSelCharHandPadUse {
+    u8 m_dpad : 1;
+    u8 m_stick : 1;
+};
+static const muSelCharHandPadUse sPadUse[] = { { 1, 1 }, { 1, 1 }, { 1, 0 }, { 1, 1 } };
+
+// The stick of the controller of the player, or its direction buttons (they speed up while they are held).
+Vec2f muSelCharHand::getControllerStick(int controllerNo) {
+    Vec2f result(0.0f, 0.0f);
+    Vec2f stick(0.0f, 0.0f);
+    Vec2f dpad(0.0f, 0.0f);
+    Vec2f scaled(0.0f, 0.0f);
+    // HYPOTHESIS: a vector that the original clears and does not use
+    Vec2f unused(0.0f, 0.0f);
+    Vec2f dir(0.0f, 0.0f);
+    gfPadStatus pad;
+    g_gfPadSystem->getSysPadStatus(controllerNo, &pad);
+    if (pad.m_error != 0) {
+        m_unkD4 = 0;
+        m_unkD8 = 0;
+        return result;
+    }
+    bool useDpad = sPadUse[pad.m_controllerType].m_dpad;
+    bool useStick = sPadUse[pad.m_controllerType].m_stick;
+    if (useDpad) {
+        if (pad.m_buttonsCurrentFrame2.bits & 0x2) {
+            if (m_unkD8 < 0) {
+                m_unkD8 = 0;
+            }
+            m_unkD8++;
+        } else if (pad.m_buttonsCurrentFrame2.bits & 0x1) {
+            if (m_unkD8 > 0) {
+                m_unkD8 = 0;
+            }
+            m_unkD8--;
+        } else {
+            m_unkD8 = 0;
+        }
+        if (pad.m_buttonsCurrentFrame2.bits & 0x8) {
+            if (m_unkD4 < 0) {
+                m_unkD4 = 0;
+            }
+            m_unkD4++;
+        } else if (pad.m_buttonsCurrentFrame2.bits & 0x4) {
+            if (m_unkD4 > 0) {
+                m_unkD4 = 0;
+            }
+            m_unkD4--;
+        } else {
+            m_unkD4 = 0;
+        }
+        if (__abs(m_unkD8) >= 7) {
+            dpad.m_x = m_unkD8 > 0 ? 1.0f : -1.0f;
+        } else {
+            dpad.m_x = m_unkD8 / 7.0f;
+        }
+        if (__abs(m_unkD4) >= 7) {
+            dpad.m_y = m_unkD4 > 0 ? 1.0f : -1.0f;
+        } else {
+            dpad.m_y = m_unkD4 / 7.0f;
+        }
+    } else {
+        m_unkD4 = 0;
+        m_unkD8 = 0;
+    }
+    if (useStick) {
+        int max = 0x50;
+        int value = __abs(pad.m_stickX);
+        if (value > 15.0f) {
+            stick.m_x = ((float)(value < max ? value : max) - 15.0f) / ((float)max - 15.0f);
+            if (pad.m_stickX < 0) {
+                stick.m_x = -stick.m_x;
+            }
+        }
+        value = __abs(pad.m_stickY);
+        if (value > 15.0f) {
+            stick.m_y = ((float)(value < max ? value : max) - 15.0f) / ((float)max - 15.0f);
+            if (pad.m_stickY < 0) {
+                stick.m_y = -stick.m_y;
+            }
+        }
+        dir = stick;
+        dir.normalize();
+        float length = stick.length();
+        if (length > 1.0f) {
+            length = 1.0f;
+        }
+        scaled = dir * (length * length);
+    }
+    if (dpad.m_x != 0.0f || dpad.m_y != 0.0f) {
+        result = dpad;
+    } else {
+        result = scaled;
+    }
+    return result;
+}
+
+void muSelCharHand::saveCollKind() {
+    m_collKind = getCollKind(&m_collArg, m_collRect);
+}
+
+int muSelCharHand::loadCollKind(int* arg, float* rect) {
+    if (arg) {
+        *arg = m_collArg;
+    }
+    if (rect) {
+        rect[0] = m_collRect[0];
+        rect[1] = m_collRect[1];
+        rect[2] = m_collRect[2];
+        rect[3] = m_collRect[3];
+    }
+    return m_collKind;
+}
+
 // The pose of the hand over the things that are not characters: what is under the hand, and the pose.
 struct muSelCharHandCollAnim {
     u8 m_collKind;
@@ -291,6 +589,38 @@ void muSelCharHand::setCharAnimByCondition(int area, int collKind) {
     }
 }
 
+// The hand moves to its coin, a limited distance a frame, and is normal again once it is there.
+void muSelCharHand::coinTakeProc() {
+    Vec2f pos;
+    Vec2f move;
+    Vec2f coinPos = m_selCharCoin->getPos();
+    pos = getPos();
+    move = coinPos - pos;
+    float length = move.length();
+    bool arrived;
+    if (length > 8.0f) {
+        move *= 8.0f / length;
+        arrived = false;
+    } else {
+        arrived = true;
+    }
+    pos += move;
+    m_pos.m_x = pos.m_x;
+    m_pos.m_y = pos.m_y;
+    // MATCH-ONLY: updateMtx, written out. The original inlines it through a setter of the hand, whose name is not known;
+    // called directly, the two vectors swap their places on the stack.
+    {
+        Vec3f scale(m_scale, m_scale, 1.0f);
+        Vec3f rot(0.0f, 0.0f, 0.0f);
+        Matrix mtx;
+        mtx.setSRT(scale, rot, m_pos);
+        ScnMdl_SetNodeMtx(m_scnMdl, 0, &mtx);
+    }
+    if (arrived) {
+        setMode(Mode_Normal, 0);
+    }
+}
+
 int muSelCharHand::getScreenArea() {
     return muSelCharTask::getScreenArea(getPos());
 }
@@ -319,188 +649,3 @@ void muSelCharHand::bButtonHoldProc() {
 void muSelCharHand::resetBButtonCnt() {
     m_bButtonCnt = 0;
 }
-
-void muSelCharHand::saveCollKind() {
-    m_collKind = getCollKind(&m_collArg, m_collRect);
-}
-
-int muSelCharHand::loadCollKind(int* arg, float* rect) {
-    if (arg) {
-        *arg = m_collArg;
-    }
-    if (rect) {
-        rect[0] = m_collRect[0];
-        rect[1] = m_collRect[1];
-        rect[2] = m_collRect[2];
-        rect[3] = m_collRect[3];
-    }
-    return m_collKind;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_19FF4 {
-struct RO {
-    float a;
-    float b;
-    u8 pad[0x28];
-    u8 tbl[16];
-};
-extern "C" const RO lbl_10_rodata_7D0;
-
-struct VObj {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4();
-    virtual void f1c(float f);
-    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void f48(int i, float f);
-};
-
-struct Inner { u8 pad[0x20]; int val; };
-
-static inline bool chk(const RO* r, u8* self, int idx, int flag) {
-    const u8* t;
-    if (!(flag == 0 && (t = r->tbl, t[*(int*)(self + 0x80)] != 0) && t[idx] != 0)) {
-        return false;
-    }
-    return true;
-}
-
-extern "C" {
-void setCharAnimID__13muSelCharHandFib(u8* self, int idx, int flag) {
-    const RO* r = &lbl_10_rodata_7D0;
-    if (!chk(r, self, idx, flag)) {
-        for (int i = 0; i < 11; i++) {
-            VObj* o = *(VObj**)(self + 0x7c);
-            o->f48(i, i == idx ? r->a : r->b);
-        }
-    }
-    u8* p = *(u8**)(self + idx * 4 + 0x50);
-    if (((Inner*)*(u8**)(p + 0x2c))->val == 0) {
-        ((VObj*)p)->f1c(r->b);
-    }
-    *(int*)(self + 0x80) = idx;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1A408 {
-
-
-struct RO {
-    float one;
-    float zero;
-    float small;
-};
-
-extern "C" {
-extern const RO lbl_10_rodata_7D0;
-
-void setHand__13muSelCharCoinFP13muSelCharHand(void*, int);
-void closeHandiList__19muSelCharPlayerAreaFv(void*);
-void closeCpLevelList__19muSelCharPlayerAreaFv(void*);
-void closeNameList__19muSelCharPlayerAreaFv(void*);
-void closeNameEntry__19muSelCharPlayerAreaFv(void*);
-void setRuleNumHoldCursorVisible__13muSelCharTaskFb(void*, int);
-void ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(void*, int, Matrix*);
-}
-
-struct MenuObject {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void f34(void*, void*);
-    virtual void v14();
-    virtual void f3c(void*);
-};
-
-extern "C" void setForceNomalMode__13muSelCharHandFv(void* self) {
-    u8* p = reinterpret_cast<u8*>(self);
-    const float* values = &lbl_10_rodata_7D0.one;
-    u32 item;
-    if (&item != 0)
-        item = *reinterpret_cast<u32*>(p + 0xA8);
-    u32 action = *reinterpret_cast<u32*>(p + 0xA4);
-
-    switch (action) {
-    case 0:
-        break;
-    case 1:
-    case 2: {
-        setHand__13muSelCharCoinFP13muSelCharHand(*reinterpret_cast<void**>(p + 0xA0), 0);
-        *reinterpret_cast<void**>(p + 0xA0) = 0;
-
-        *reinterpret_cast<float*>(p + 0xCC) = values[2];
-
-        Vec3f rotation;
-        Vec3f scale;
-        scale.m_x = values[2];
-        scale.m_y = values[2];
-        scale.m_z = values[0];
-        rotation.m_x = values[1];
-        rotation.m_y = values[1];
-        rotation.m_z = values[1];
-
-        Matrix matrix(true);
-        matrix.setIdentity();
-        matrix.setSRT(scale, rotation, *reinterpret_cast<Vec3f*>(p + 0x90));
-        ScnMdl_SetNodeMtx__FPQ34nw4r3g3d6ScnMdlUlPC6Matrix(*reinterpret_cast<void**>(p + 0x44), 0, &matrix);
-        break;
-    }
-    case 3:
-        break;
-    case 5:
-        closeHandiList__19muSelCharPlayerAreaFv(*reinterpret_cast<void**>(
-            *reinterpret_cast<u8**>(*reinterpret_cast<u8**>(p + 0x9C) + 0x1F4)
-            + item * 4 + 0x44));
-        break;
-    case 6:
-        closeCpLevelList__19muSelCharPlayerAreaFv(*reinterpret_cast<void**>(
-            *reinterpret_cast<u8**>(*reinterpret_cast<u8**>(p + 0x9C) + 0x1F4)
-            + item * 4 + 0x44));
-        break;
-    case 7:
-        closeNameList__19muSelCharPlayerAreaFv(*reinterpret_cast<void**>(
-            *reinterpret_cast<u8**>(*reinterpret_cast<u8**>(p + 0x9C) + 0x1F4)
-            + item * 4 + 0x44));
-        break;
-    case 8:
-        closeNameEntry__19muSelCharPlayerAreaFv(*reinterpret_cast<void**>(
-            *reinterpret_cast<u8**>(*reinterpret_cast<u8**>(p + 0x9C) + 0x1F4)
-            + item * 4 + 0x44));
-        break;
-    case 4:
-        setRuleNumHoldCursorVisible__13muSelCharTaskFb(*reinterpret_cast<void**>(
-                       *reinterpret_cast<u8**>(p + 0x9C) + 0x1F4),
-                   0);
-        break;
-    }
-
-    MenuObject* object = *reinterpret_cast<MenuObject**>(p + 0x40);
-    u8* owner = *reinterpret_cast<u8**>(p + 0x9C);
-    u32 enabled = (*reinterpret_cast<u32*>(owner + 0x1DC) >> 31) ^ 1;
-
-    object->f3c(*reinterpret_cast<void**>(p + 0x44));
-
-    if (enabled && !p[0xDC]) {
-        object = *reinterpret_cast<MenuObject**>(p + 0x40);
-        object->f34(*reinterpret_cast<void**>(
-                        reinterpret_cast<u8*>(object) + 0xE4),
-                    *reinterpret_cast<void**>(p + 0x44));
-    }
-
-    p[0xD0] = enabled;
-    *reinterpret_cast<u32*>(p + 0xA4) = 0;
-    *reinterpret_cast<u32*>(p + 0xA8) = 0;
-}
-}
-

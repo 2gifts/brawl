@@ -3,7 +3,7 @@
 #include <havok/hkBase.h>
 
 // Allocation classes (HK_MEMORY_CLASS_*), values observed in allocation calls.
-enum {
+enum HK_MEMORY_CLASS {
     HK_MEMORY_CLASS_BASE = 0x16,
     HK_MEMORY_CLASS_STREAM = 0x18,
 };

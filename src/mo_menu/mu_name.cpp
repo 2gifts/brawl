@@ -4,11 +4,9 @@
 #define MU_MENU_CONTROLLER_TRIVIAL_DTOR
 
 // TODO(link): this is the second of the three translation units of the naming screen (see mu_select_character_name_entry.cpp). The
-// .data and the .rodata of this file link byte-identical to the original's. Two functions are one register-allocation step from
-// exact: initMsg (the loop over the three buttons of the Wii Remote menu keeps the pointer to the bones and the pointer to the models
-// in swapped registers; block scopes and a separate loop counter did not change it) and deleteName (the original keeps index * 4 in
-// a lower saved register than the name number and g_GameGlobal; taking the name number through an inline helper fixes the name
-// number but not the other two).
+// .data and the .rodata of this file link byte-identical to the original's. One function is one register-allocation step from
+// exact: deleteName (the original keeps index * 4 in a lower saved register than the name number and g_GameGlobal, and the pointer
+// of the last loop in r6; reading the name number through a conditional expression fixes the name number but not the other two).
 
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
@@ -398,7 +396,7 @@ void muNameTask::initMsg() {
                                   1.0f / 16.0f);
         m_msg->getWScale(6, 48.0f);
         for (i = 0; i < 3; i++) {
-            m_msg->attachScnMdlSimple(7 + i, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objects[Obj_RemoteIcon + i]->m_sceneModel),
+            m_msg->attachScnMdlSimple(7 + i, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objects[Obj_RemoteIcon + i]->getSceneModel()),
                                       sRemoteItemBones[i], 1.0f / 16.0f);
         }
         m_msg->attachScnMdlSimple(10, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objects[Obj_RemoteCursor]->m_sceneModel), 0,
