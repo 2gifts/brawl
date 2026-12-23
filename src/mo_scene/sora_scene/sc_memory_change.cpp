@@ -1,5 +1,7 @@
 #include <ec/ec_mgr.h>
+#define SC_MEMORY_CHANGE_ADD_SLOT
 #include <ft/ft_manager.h>
+#undef SC_MEMORY_CHANGE_ADD_SLOT
 #include <ft/ft_system.h>
 #include <gf/gf_archive.h>
 #include <gf/gf_boot_task.h>
