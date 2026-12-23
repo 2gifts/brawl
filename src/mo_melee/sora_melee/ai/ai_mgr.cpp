@@ -345,61 +345,68 @@ void aiMgr::clearDangerZone(int index) {
 }
 
 int aiMgr::setDangerZone(Vec2f* p1, Vec2f* p2, int index, bool unk, bool attr) {
-    int mode = unk;
-    if (mode == 0 && (m_flags & 0x100) != 0) {
-        return -1;
-    }
-    int first;
-    int last;
-    if (mode == 1) {
-        first = 8;
-        last = 0x18;
-    } else {
-        if (m_stageKind == 0x1F) {
-            return -1;
-        }
-        first = 0;
-        last = 8;
-    }
-    if (index < first || last <= index) {
-        if (index >= 0) {
-            return -1;
-        }
-        index = first;
-        for (int i = first; i < last; i++) {
-            if (m_dangerAttr[index] == 0) {
-                break;
+    // MATCH-ONLY: through an int, or the compiler folds `attr | 1` to 1.
+    int mask = attr;
+    if (unk || (m_flags & 0x100) == 0) {
+        int first;
+        int last;
+        switch (unk) {
+        case 1:
+            first = 8;
+            last = 0x18;
+            break;
+        default:
+            if (m_stageKind == 0x1F) {
+                return -1;
             }
-            index++;
+            first = 0;
+            last = 8;
+            break;
         }
-        if ((u32)index >= 0x18) {
-            return -1;
+        if (index < first || index >= last) {
+            if (index >= 0) {
+                return -1;
+            }
+            index = first;
+            for (int i = first; i < last; i++) {
+                if (m_dangerAttr[index] == 0) {
+                    break;
+                }
+                index++;
+            }
+            if ((u32)index >= 0x18) {
+                return -1;
+            }
         }
+        aiDangerZone* zone = &m_dangerZone[index];
+        float x1;
+        float x0 = p1->m_x;
+        x1 = p2->m_x;
+        if (x0 > x1) {
+            zone->m_maxX = x0;
+            zone->m_minX = x1;
+        } else {
+            zone->m_minX = x0;
+            zone->m_maxX = x1;
+        }
+        float y1;
+        float y0 = p1->m_y;
+        y1 = p2->m_y;
+        if (y0 > y1) {
+            zone->m_maxY = y0;
+            zone->m_minY = y1;
+        } else {
+            zone->m_minY = y0;
+            zone->m_maxY = y1;
+        }
+        if (m_dangerAttr[index] == 0) {
+            m_numDangerZones++;
+            m_dangerAttr[index] = mask | 1;
+            zone->m_team = -1;
+        }
+        return index;
     }
-    float x0 = p1->m_x;
-    float x1 = p2->m_x;
-    if (x0 <= x1) {
-        m_dangerZone[index].m_minX = x0;
-        m_dangerZone[index].m_maxX = x1;
-    } else {
-        m_dangerZone[index].m_maxX = x0;
-        m_dangerZone[index].m_minX = x1;
-    }
-    float y0 = p1->m_y;
-    float y1 = p2->m_y;
-    if (y0 <= y1) {
-        m_dangerZone[index].m_minY = y0;
-        m_dangerZone[index].m_maxY = y1;
-    } else {
-        m_dangerZone[index].m_maxY = y0;
-        m_dangerZone[index].m_minY = y1;
-    }
-    if (m_dangerAttr[index] == 0) {
-        m_numDangerZones++;
-        m_dangerAttr[index] = attr | 1;
-        m_dangerZone[index].m_team = -1;
-    }
-    return index;
+    return -1;
 }
 
 void aiMgr::setDangerAttr(int index, u8 attr) {
@@ -545,8 +552,9 @@ void aiMgr::setEnable(int enable) {
 void aiMgr::CrearWork() {
     m_frame = 0;
     m_unkA4.m_idx = -1;
-    for (int i = 0; i < 24; i++) {
-        m_dangerAttr[i] = 0;
+    int i = 0;
+    while (i < NumDangerZones) {
+        m_dangerAttr[i++] = 0;
     }
     m_numDangerZones = 0;
     m_unk104 = 0;
@@ -574,41 +582,13 @@ void aiMgr::CrearWork() {
     gfMemFill(m_work, 0, sizeof(m_work));
 }
 
-// HYPOTHESIS: refreshes the aiStat of every fighter in the match and of its sub-character, averages their m_unkC4
-// into m_unk37C and counts the distinct m_unkCC values (teams) in m_numTeams.
-static inline void aiUpdateStats(aiMgr* mgr, ftManager* ftMgr, int preparing) {
-    mgr->m_numTeams = 0;
-    int teams[aiMgr::NumPlayers];
-    int count = 0;
-    for (int i = 0; i < aiMgr::NumPlayers; i++) {
-        if (ftMgr->getEntryId(i) >= 0) {
-            mgr->m_stat[i].update(preparing);
-            (mgr->m_stat + aiMgr::NumPlayers)[i].update(preparing);
-            mgr->m_unk37C += mgr->m_stat[i].m_unkC4;
-            count++;
-            int j;
-            for (j = 0; j < mgr->m_numTeams; j++) {
-                if (teams[j] == mgr->m_stat[i].m_unkCC) {
-                    break;
-                }
-            }
-            if (j >= mgr->m_numTeams) {
-                teams[j] = mgr->m_stat[i].m_unkCC;
-                mgr->m_numTeams++;
-            }
-        }
-    }
-    if (count > 0) {
-        mgr->m_unk37C /= count;
-    }
-}
-
 // Per frame, while a match is running: reads the stage area the CPUs stay inside (lowered for the stages whose floor
 // kills: Jungle Japes, Norfair's magma, Brinstar's acid, Summit's water zones), refreshes the weapons, the floor blocks
 // and every fighter's aiStat. The pieces are timed into g_aiMgrProcTime.
 void aiMgr::processBegin() {
+    ftManager* ftMgr;
     s64 start = OSGetTime();
-    ftManager* ftMgr = g_ftManager;
+    ftMgr = g_ftManager;
     Stage* stage;
     if (m_jointLists != NULL && m_enable && (stage = g_Stage) != NULL && (stage->unk40 == 3 || stage->unk40 == 4) &&
         ftMgr->isExistEntry())
@@ -654,8 +634,9 @@ void aiMgr::processBegin() {
                 case Stages::Summit:
                     if (m_numDangerZones) {
                         aiDangerZone* zone = m_dangerZone;
+                        int i;
                         bool found = false;
-                        for (int i = 0; i < 8; i++, zone++) {
+                        for (i = 0; i < 8; i++, zone++) {
                             if (m_dangerAttr[i]) {
                                 if (!found || m_areaBottom > zone->m_maxY - 5.0f) {
                                     m_areaBottom = zone->m_maxY - 5.0f;
@@ -684,7 +665,33 @@ void aiMgr::processBegin() {
         start = OSGetTime();
         if (!update_cl_blocks()) {
             lbl_27_data_47BF8 = 0;
-            aiUpdateStats(this, ftMgr, true);
+            // HYPOTHESIS: refreshes the aiStat of every fighter and its sub-character, averages their m_unkC4 into
+            // m_unk37C and counts the distinct m_unkCC values (teams). The bytes have it written out in both branches.
+            m_numTeams = 0;
+            int teams[aiMgr::NumPlayers];
+            int i;
+            int count = 0;
+            for (i = 0; i < aiMgr::NumPlayers; i++) {
+                if (ftMgr->getEntryId(i) >= 0) {
+                    m_stat[i].update(true);
+                    (m_stat + aiMgr::NumPlayers)[i].update(true);
+                    m_unk37C += m_stat[i].m_unkC4;
+                    count++;
+                    int j;
+                    for (j = 0; j < m_numTeams; j++) {
+                        if (teams[j] == m_stat[i].m_unkCC) {
+                            break;
+                        }
+                    }
+                    if (j >= m_numTeams) {
+                        teams[j] = m_stat[i].m_unkCC;
+                        m_numTeams++;
+                    }
+                }
+            }
+            if (count > 0) {
+                m_unk37C /= count;
+            }
         } else {
             g_aiMgrProcTime[1] = OSGetTime() - start;
             s64 t = OSGetTime();
@@ -693,7 +700,31 @@ void aiMgr::processBegin() {
             g_aiMgrProcTime[2] = OSGetTime() - t;
             start = OSGetTime();
             m_unkA4.m_idx = -1;
-            aiUpdateStats(this, ftMgr, false);
+            int teams[aiMgr::NumPlayers];
+            int i;
+            int count;
+            m_numTeams = count = 0;
+            for (i = 0; i < aiMgr::NumPlayers; i++) {
+                if (ftMgr->getEntryId(i) >= 0) {
+                    m_stat[i].update(false);
+                    (m_stat + aiMgr::NumPlayers)[i].update(false);
+                    m_unk37C += m_stat[i].m_unkC4;
+                    count++;
+                    int j;
+                    for (j = 0; j < m_numTeams; j++) {
+                        if (teams[j] == m_stat[i].m_unkCC) {
+                            break;
+                        }
+                    }
+                    if (j >= m_numTeams) {
+                        teams[j] = m_stat[i].m_unkCC;
+                        m_numTeams++;
+                    }
+                }
+            }
+            if (count > 0) {
+                m_unk37C /= count;
+            }
             lbl_27_data_47BF8 = 1;
         }
     }
@@ -1236,12 +1267,17 @@ AiClBlock* aiMgr::get_via_blk(AiClBlock* from, int goal, float x, Vec2f* points,
 // block and the address of an AiClBlock* in them.
 AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team, Vec2f* points, int numPoints, int bestOut, float f1, float f2, float distWeight) {
     // MATCH-ONLY: the constants are read through the literal pool's label.
+    const float* const pool = lbl_27_rodata_2B80;
+    int teamBit;
+    Vec2f* point;
+    AiClBlock** candidate;
+    float* candidateDist;
+    int n;
+    Vec2f* candidatePoint;
     AiClBlock** block;
     float* dist;
     Vec2f* goalPoint;
     int i;
-    bool reachable;
-    const float* const pool = lbl_27_rodata_2B80;
     AiClBlock** blocks = (AiClBlock**)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(AiClBlock*));
     float* dists = (float*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(float));
     Vec2f* goalPoints = (Vec2f*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(Vec2f));
@@ -1265,7 +1301,7 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
         block = blocks;
         dist = dists;
         for (i = 0; i < m_numBlocks; i++, block++, dist++) {
-            reachable = false;
+            bool reachable = false;
             if (*block == NULL) {
                 continue;
             }
@@ -1335,45 +1371,55 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
     AiClBlock* bestBlock = from;
     float best = pool[82];
     float bestScore = pool[82];
-    block = blocks;
-    dist = dists;
-    goalPoint = goalPoints;
-    for (i = 0; i < m_numBlocks; i++, block++, dist++, goalPoint++) {
-        reachable = false;
-        if (*block == NULL) {
+    // BYTES: the bit is computed once before the loop (AiClBlock::chk_fl_danger written out).
+    teamBit = 1 << team;
+    candidate = blocks;
+    candidateDist = dists;
+    candidatePoint = goalPoints;
+    for (n = 0; n < m_numBlocks; n++, candidate++, candidateDist++, candidatePoint++) {
+        bool reachable = false;
+        if (*candidate == NULL) {
             continue;
         }
-        float score = *dist;
-        if (*block != from) {
-            reachable = chk_goto_blk(from, *block, team, x, f1, f2);
+        float score = *candidateDist;
+        if (*candidate != from) {
+            reachable = chk_goto_blk(from, *candidate, team, x, f1, f2);
         }
         if (reachable && score < pool[27] && distWeight >= pool[2]) {
-            via = *block;
+            via = *candidate;
             break;
         }
         if (points != NULL) {
-            Vec2f* point = points;
+            point = points;
             for (int j = 0; j < numPoints; point++, j++) {
-                score += distWeight * aiDistance(point, goalPoint, pool);
+                score += distWeight * aiDistance(point, candidatePoint, pool);
             }
         }
-        if ((*block)->m_flags & 0x20) {
+        if ((*candidate)->m_flags & 0x20) {
             score += pool[8];
         }
-        if ((*block)->m_flags & 0x10000) {
+        if ((*candidate)->m_flags & 0x10000) {
             score += pool[82];
-        } else if ((*block)->m_flags & 0x1000) {
+        } else if ((*candidate)->m_flags & 0x1000) {
             score += pool[83];
-        } else if ((*block)->chk_fl_danger(team)) {
-            score += pool[84];
+        } else {
+            bool danger;
+            if (((*candidate)->m_flags & 0x800) != 0 && (team < 0 || team >= 8 || ((*candidate)->m_teamMask & teamBit) != 0)) {
+                danger = true;
+            } else {
+                danger = false;
+            }
+            if (danger) {
+                score += pool[84];
+            }
         }
         if (reachable && best > score) {
             best = score;
-            via = *block;
+            via = *candidate;
         }
         if (bestScore > score) {
             bestScore = score;
-            bestBlock = *block;
+            bestBlock = *candidate;
         }
     }
     *(AiClBlock**)bestOut = bestBlock;
@@ -1396,6 +1442,7 @@ AiClBlock* aiMgr::get_via_blk_team(AiClBlock* from, int goal, float x, int team,
 AiClBlock* aiMgr::get_via_blk2_team(AiClBlock* from, Vec2f* pos, AiClBlock* goal, int team, float f1, float f2, float distWeight) {
     // MATCH-ONLY: the constants are read through the literal pool's label.
     const float* pool = lbl_27_rodata_2B80;
+    int teamBit;
     AiClBlock** blocks = (AiClBlock**)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(AiClBlock*));
     float* dists = (float*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(float));
     Vec2f* points = (Vec2f*)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(Vec2f));
@@ -1415,6 +1462,8 @@ AiClBlock* aiMgr::get_via_blk2_team(AiClBlock* from, Vec2f* pos, AiClBlock* goal
         goal = get_random_block(from, team);
     }
     get_blk_goal_dist(blocks, points, dists, goal);
+    // BYTES: the bit is computed once before the loop (AiClBlock::chk_fl_danger written out).
+    teamBit = 1 << team;
     AiClBlock** block = blocks;
     float* dist = dists;
     Vec2f* point = points;
@@ -1433,8 +1482,16 @@ AiClBlock* aiMgr::get_via_blk2_team(AiClBlock* from, Vec2f* pos, AiClBlock* goal
             *dist += pool[82];
         } else if ((*block)->m_flags & 0x1000) {
             *dist += pool[83];
-        } else if ((*block)->chk_fl_danger(team)) {
-            *dist += pool[84];
+        } else {
+            bool danger;
+            if (((*block)->m_flags & 0x800) != 0 && (team < 0 || team >= 8 || ((*block)->m_teamMask & teamBit) != 0)) {
+                danger = true;
+            } else {
+                danger = false;
+            }
+            if (danger) {
+                *dist += pool[84];
+            }
         }
         if ((*block)->m_flags & 0x20) {
             *dist += pool[8];
@@ -1474,25 +1531,28 @@ AiClBlock* aiMgr::get_via_blk2_team(AiClBlock* from, Vec2f* pos, AiClBlock* goal
 // `from` is taken out of it and searched from in turn. Returns the block to go to first, or goal when there is no
 // route (the caller compares the result with goal).
 AiClBlock* aiMgr::get_via_blk2_core(AiClBlock* goal, AiClBlock* from, AiClBlock** blocks, int team, float f1, float f2, float f3) {
+    AiClBlock** block;
     AiClBlock** next;
+    int j;
     int numReached = 0;
     int i;
     AiClBlock** reached = (AiClBlock**)gfHeapManager::alloc(Heaps::Tmp, m_numBlocks * sizeof(AiClBlock*));
     if (reached == NULL) {
         return goal;
     }
+    block = blocks;
     next = reached;
-    for (i = 0; i < m_numBlocks; i++) {
-        if (blocks[i] != NULL && chk_goto_blk(blocks[i], from, team, f1, f2, f3)) {
-            if (blocks[i] == goal) {
+    for (i = 0; i < m_numBlocks; block++, i++) {
+        if ((*block) != NULL && chk_goto_blk((*block), from, team, f1, f2, f3)) {
+            if ((*block) == goal) {
                 if (reached != NULL) {
                     gfHeapManager::free(reached);
                 }
                 return from;
             }
-            *next++ = blocks[i];
+            *next++ = (*block);
             numReached++;
-            blocks[i] = NULL;
+            (*block) = NULL;
         }
     }
     if (numReached == 0) {
@@ -1501,8 +1561,8 @@ AiClBlock* aiMgr::get_via_blk2_core(AiClBlock* goal, AiClBlock* from, AiClBlock*
         }
         return goal;
     }
-    for (i = 0; i < numReached; i++) {
-        AiClBlock* via = get_via_blk2_core(goal, reached[i], blocks, team, f1, f2, f3);
+    for (j = 0; j < numReached; j++) {
+        AiClBlock* via = get_via_blk2_core(goal, reached[j], blocks, team, f1, f2, f3);
         if (via != goal) {
             if (reached != NULL) {
                 gfHeapManager::free(reached);
