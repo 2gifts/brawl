@@ -152,19 +152,23 @@ void muEventTask::initProc(nw4r::g3d::ScnGroup* group, const muEventSetting* set
 // Copies what the player did in each event from the data of the game: the high bits of the word say how far the player got, the
 // rest is the score. The level is cleared when the player got further than the level.
 void muEventTask::setEventRecord() {
+    int i;
+    int set;
     u32* data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
-    for (int set = 0; set < 2; set++) {
-        for (int i = 0; i < m_lists[set].m_count; i++) {
+    for (set = 0; set < 2; set++) {
+        muEventRecord* records = m_records[set];
+        muEventEntry* entries = m_lists[set].m_entries;
+        for (i = 0; i < m_lists[set].m_count; i++) {
             u32* levelData = data;
             for (u32 level = 0; level < 3; level++) {
-                muEventLevel* record = &m_records[set][i].m_levels[level];
-                u32 value = levelData[m_lists[set].m_entries[i].m_eventNo];
-                if ((value >> 30) > level) {
+                muEventLevel* record = &records[i].m_levels[level];
+                int eventNo = entries[i].m_eventNo;
+                if ((levelData[eventNo] >> 30) > level) {
                     record->m_cleared = 1;
                 } else {
                     record->m_cleared = 0;
                 }
-                record->m_score = value & 0x3FFFFFFF;
+                record->m_score = levelData[eventNo] & 0x3FFFFFFF;
                 levelData += 0x33;
             }
         }
@@ -246,11 +250,13 @@ void muEventTask::createPanelExpMdl() {
 
 // Makes the texts of the menu.
 void muEventTask::initMsg() {
+    MuObject* panel;
+    int i;
     MuMsg* msg = MuMsg::create(3, Heaps::MenuInstance, Heaps::MenuResource);
     m_msg = msg;
     msg->allocMsgBuf(0x200, 0x12);
     msg->setMsgData(m_archive->getData(0, Data_Type_Misc, 0x1E, 0xFFFE));
-    MuObject* panel = m_objects[1];
+    panel = m_objects[1];
     msg->attachScnMdlSimple(0, panel->m_sceneModel, 0, 0.0625f);
     msg->setFontColor(0, 0, 0, 0, 0xFF);
     msg->setVerticalMode(0, true);
@@ -265,7 +271,7 @@ void muEventTask::initMsg() {
     msg->setFontColor(3, 0xFA, 0xFA, 0xFA, 0xFF);
     msg->getHScale(3, 0.8f);
     msg->getWScale(3, 40.0f);
-    for (int i = 0; i < 11; i++) {
+    for (i = 0; i < 11; i++) {
         msg->attachScnMdlSimple(4 + i, m_objects[3 + i]->m_sceneModel, 0, 0.0625f);
         msg->setFontColor(4 + i, 0xFA, 0xFA, 0xFA, 0xFF);
         msg->setFontType(4 + i, 1);
@@ -364,9 +370,8 @@ static inline int getPadType(gfPadStatus pad) {
 void muEventTask::dispPadType(int player, bool force) {
     int padNo = fn_800BA3D8(&m_controllers[player + 1]);
     gfPadStatus pad2;
-    gfPadStatus pad = getPadStatus(this, padNo);
-    bool connected = pad.m_error == gfPadError::NONE;
-    pad2 = pad;
+    pad2 = getPadStatus(this, padNo);
+    bool connected = pad2.m_error == gfPadError::NONE;
     if (force || connected) {
         int type;
         if (!connected) {
@@ -385,19 +390,20 @@ void muEventTask::dispPadType(int player, bool force) {
 
 void muEventTask::processDefault() {
     int i;
+    bool open;
     bool run = true;
     for (i = 0; i < 3; i++) {
         fn_800B9984(&m_controllers[i]);
     }
     if (static_cast<u32>(m_step - 2) <= 1) {
         int count = m_mode == 0 ? 1 : 2;
-        run = false;
+        open = false;
         for (i = 0; i < count; i++) {
             if (nameSelectMainPlayer(i)) {
-                run = true;
+                open = true;
             }
         }
-        if (run) {
+        if (open) {
             run = false;
         }
     }
@@ -522,8 +528,10 @@ bool muEventTask::acceptIntruder() {
     }
     m_mode = 1;
     m_cursor = 0;
+    u32 flags = m_controllers[0].unk4;
+    flags |= static_cast<u8>(1 << pad);
     m_pad[1] = pad;
-    m_controllers[0].setControllerFlag(m_controllers[0].unk4 | static_cast<u8>(1 << pad));
+    m_controllers[0].setControllerFlag(flags);
     m_controllers[2].setControllerID(pad & 0xFF);
     initPanel(1);
     setCurEventListPos(m_cursor, 1);
@@ -534,23 +542,26 @@ bool muEventTask::acceptIntruder() {
     MuObject* bg = m_objects[0];
     bg->changeNodeAnimNIf("MenEventBg_TopN__1");
     bg->changeClrAnimNIf("MenEventBg_TopN__1");
-    m_msg->printf(2, "-");
+    m_msg->printf(2, "");
     m_group->Insert(m_group->sceneItemsCount, reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0x55]->m_sceneModel));
     return true;
 }
 
 // The names of the lists of the events in the file of the data.
-static const char* const sEventTblNames[2] = {"muEventTbl_1P", "muEventTbl_2P"};
+static const char* sEventTblNames[2] = {"muEventTbl_1P", "muEventTbl_2P"};
 
 // Reads the lists of the events (for one player and for two players) from the file, leaving out the events that are not open.
 void muEventTask::makeEventList(muEventList* lists) {
     int size;
     void* data = m_archive->getData(0, Data_Type_Misc, 0x3C, &size, 0xFFFE);
     utRelocate relocate(reinterpret_cast<u8*>(data), size);
+    muEventEntry* dst;
+    const muEventEntry* src;
+    int count;
     for (int set = 0; set < 2; set++) {
-        const muEventEntry* src = reinterpret_cast<const muEventEntry*>(relocate.getPublicAddress(sEventTblNames[set]));
-        int count = 0;
-        muEventEntry* dst = lists[set].m_entries;
+        src = reinterpret_cast<const muEventEntry*>(relocate.getPublicAddress(sEventTblNames[set]));
+        dst = lists[set].m_entries;
+        count = 0;
         for (int i = 0; src->m_msgNo != -1; src++, i++) {
             if (i > 0 && !g_GameGlobal->isGlobalRecordEventOpened(set, i)) {
                 continue;
@@ -668,38 +679,6 @@ void muEventTask::pasteThumb(int pos, int mode) {
     }
 }
 
-// Writes the best score of a level: a time (minutes, seconds and hundredths) or a number of points, or dashes when the level was
-// not cleared. It returns the length of the text.
-int muEventTask::makeHighScoreMsgData(char* out, bool hasScore, u32 score, int mode, bool isTime) {
-    if (isTime) {
-        if (hasScore) {
-            u32 minutes = score / 3600;
-            u32 seconds;
-            u32 hundredths;
-            if (minutes >= 100) {
-                minutes = 99;
-                seconds = 59;
-                hundredths = 99;
-            } else {
-                u32 rest = score - minutes * 3600;
-                seconds = rest / 60;
-                rest -= seconds * 60;
-                hundredths = rest * 100 / 60;
-            }
-            return sprintf(out, "%2d:%02d %02d", minutes, seconds, hundredths);
-        }
-        return sprintf(out, "--:-- --");
-    }
-    if (hasScore) {
-        u32 value = score;
-        if (value >= 99999) {
-            value = 99999;
-        }
-        return sprintf(out, "%d", value);
-    }
-    return sprintf(out, "-");
-}
-
 // Shows the best score of the level of the event under the cursor.
 static inline void showHighScore(muEventTask* task, int level) {
     const muEventEntry* entry = &task->m_lists[task->m_mode].m_entries[task->m_cursor];
@@ -781,6 +760,34 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
         arrows |= 2;
     }
     m_objects[1]->setFrameVisible(static_cast<float>(arrows));
+}
+
+// Writes the best score of a level: a time (minutes, seconds and hundredths) or a number of points, or dashes when the level was
+// not cleared. It returns the length of the text.
+int muEventTask::makeHighScoreMsgData(char* out, bool hasScore, u32 score, int mode, bool isTime) {
+    if (isTime) {
+        if (hasScore) {
+            u32 minutes = score / 3600;
+            u32 seconds;
+            u32 hundredths;
+            if (minutes >= 100) {
+                minutes = 99;
+                seconds = 59;
+                hundredths = 99;
+            } else {
+                score -= minutes * 3600;
+                seconds = score / 60;
+                score -= seconds * 60;
+                hundredths = score * 100 / 60;
+            }
+            return sprintf(out, "%2d:%02d %02d", minutes, seconds, hundredths);
+        }
+        return sprintf(out, "--:-- --");
+    }
+    if (hasScore) {
+        return sprintf(out, "%d", score < 99999 ? score : 99999);
+    }
+    return sprintf(out, "-");
 }
 
 // The setting of the choice that the scene keeps.
