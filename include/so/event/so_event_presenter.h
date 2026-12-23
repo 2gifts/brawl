@@ -434,7 +434,7 @@ class soEventPresenter {
 
     // HYPOTHESIS: the lookup that getObserverList inlines; a failed lookup also clears the cached list.
     soInstanceManagerFullProperty<T*>* findObserverList() {
-#ifdef FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID
+#if defined(FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID) || defined(SO_ARTICLE_LOG_UNIT)
         soEventManager* mgr;
         s16 uid = m_unitID;
         mgr = soEventSystem::getInstance()->getManager(m_manageID);

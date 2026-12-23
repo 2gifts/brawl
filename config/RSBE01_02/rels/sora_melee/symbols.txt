@@ -5805,7 +5805,7 @@ fn_27_8D454 = .text:0x0008D454; // type:function size:0x134
 __dt__15soLogAttackInfoFv = .text:0x0008D588; // type:function size:0x40
 fn_27_8D5C8 = .text:0x0008D5C8; // type:function size:0x118
 updateLogAttackInfo__9soArticleFv = .text:0x0008D6E0; // type:function size:0x4
-fn_27_8D6E4 = .text:0x0008D6E4; // type:function size:0x8
+@8@__dt__9soArticleFv = .text:0x0008D6E4; // type:function size:0x8
 createItem__23soArticleMediatorHelperFiii = .text:0x0008D6EC; // type:function size:0x98
 setArticleId__8BaseItemFi = .text:0x0008D784; // type:function size:0x8
 castArticle__23soArticleMediatorHelperFP8BaseItem = .text:0x0008D78C; // type:function size:0x8
@@ -26176,7 +26176,7 @@ deactivateDescendantForce__55wnWeaponBuilder<36wnSnakeRpg7ModuleAccesserBuildCon
 @136@deactivateDescendantForce__55wnWeaponBuilder<36wnSnakeRpg7ModuleAccesserBuildConfig>Fv = .text:0x003AC2FC; // type:function size:0x8
 @136@__dt__11wnSnakeRpg7Fv = .text:0x003AC304; // type:function size:0x8
 __ct__19wnSnakeTrenchMortarFlRC18wnArticleBuildInfoPC23wnSnakeTrenchMortarData = .text:0x003AC30C; // type:function size:0xE30
-fn_27_3AD13C = .text:0x003AD13C; // type:function size:0x4F4
+__dt__63wnWeaponBuilder<44wnSnakeTrenchMortarModuleAccesserBuildConfig>Fv = .text:0x003AD13C; // type:function size:0x4F4
 __dt__50wnSnakeTrenchMortarGenerateArticleManageModuleImplFv = .text:0x003AD630; // type:function size:0x58
 __dt__320soArticleMediatorImpl<120soTypeList<85soInstancePoolInfo<25wnSnakeTrenchMortarBullet,3,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,123soTypeList<88soArticleMediatorAssignmentInfo<19wnSnakeTrenchMortar,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,19>,18soTypeListNullType>Fv = .text:0x003AD688; // type:function size:0xB0
 __dt__206soLineHierarchy<120soTypeList<85soInstancePoolInfo<25wnSnakeTrenchMortarBullet,3,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,14soInstancePool,18soInstancePoolRoot,23soKindInfoGeneric<2,19>,0>Fv = .text:0x003AD738; // type:function size:0xA8
