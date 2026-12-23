@@ -346,7 +346,11 @@ public:
         fn_27_1E1078(&m_collisionCatch, -1, B::CollisionCatchEvtId);
 #endif
     }
+#ifdef FT_PIKMIN_FULL_ARTICLES
+    ~soInsideEventManageModuleBuilder() __attribute__((never_inline)) { } // BYTES: the Pikmin fighter unit calls it out of line
+#else
     ~soInsideEventManageModuleBuilder() { }
+#endif
     soEventManageModuleImpl* getModule() { return &m_module; }
 };
 

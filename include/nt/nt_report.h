@@ -125,7 +125,12 @@ public:
     // in nt_report.cpp's static initializer
     NtReport() : unkB0(0), unkC0(false), unkC4(0), unk108(false) { }
     virtual ~NtReport() { }
+#ifdef NT_SHARED_SYNC_LAYOUT
+    // HYPOTHESIS: the callers pass the format first, so the original is static.
+    static void report(const char* fmt, ...);
+#else
     void report(const char* fmt, ...);
+#endif
     void createWork();
     void destroyWork();
 

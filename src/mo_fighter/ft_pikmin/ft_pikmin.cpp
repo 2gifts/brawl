@@ -11,7 +11,6 @@
 #define MT_VEC2F_FROM_VEC3_CTOR_NOINLINE
 #define MT_VEC2F_SUB_NOINLINE
 #define MT_VEC2F_LENGTH_SQ_OUT_OF_LINE
-#define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_PIKMIN_ARTICLE_POOLS
 #define FT_PIKMIN_FULL_ARTICLES
 #define WN_KINETIC_GENERIC_BUILDER
@@ -21,6 +20,8 @@
 #include <so/so_array.h>
 #include <so/templates/so_array_value_wnPikminPikminOwnerInfo.h>
 #include <ft/builder/ft_dol_array_list.h>
+FT_DOL_ARRAY_VECTOR(soLinkConnection, 13);
+FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 284);
 #include <ft/ft_class_info_impl.h>
 #include <ft/ft_common_data_accesser.h>
 #include <ft/fighter.h>
@@ -140,11 +141,12 @@ struct ftPikminArticleKind : wnArticleKindInfo {
         kind = 0;
         subKind = Fighter_Pikmin;
     }
+    s32 getSubKind() const { return subKind; } // HYPOTHESIS: accessor spelling (as in ft_captain.cpp)
 };
 
-// HYPOTHESIS: the descriptor keeps the address of its by-value kind argument (the copy lives in the frame of the caller).
+// The descriptor keeps the address of the kind temporary of the caller.
 struct ftPikminArticleBuildInfo : wnArticleBuildInfo {
-    ftPikminArticleBuildInfo(wnArticleKindInfo kindArg, soHeapModule* heap) {
+    ftPikminArticleBuildInfo(const wnArticleKindInfo& kindArg, soHeapModule* heap) {
         kindInfo = &kindArg;
         heapModule = heap;
     }
@@ -152,23 +154,21 @@ struct ftPikminArticleBuildInfo : wnArticleBuildInfo {
 
 
 template <class W> struct ftPikminArticleTraits;
-#define FT_PIKMIN_TRAITS(W, DATA, ID, GETTER) \
+#define FT_PIKMIN_TRAITS(W, DATA, ID) \
     template <> struct ftPikminArticleTraits<W> { \
         enum { ArticleId = ID }; \
-        static const DATA* getData() { \
-            ftPikminArticleDataTag tag; \
-            return static_cast<const DATA*>(g_ftCommonDataAccesser.GETTER(Fighter_Pikmin, &tag.m_resourceGroup)); \
-        } \
+        typedef DATA Data; \
     };
 
-FT_PIKMIN_TRAITS(wnPikminPikmin, wnPikminPikminData, 0, getWeaponData<wnPikminPikminData>)
-FT_PIKMIN_TRAITS(wnPikminDolfin, wnPikminDolfinData, 1, getWeaponData<wnPikminDolfinData>)
-FT_PIKMIN_TRAITS(wnPikminChain, wnPikminChainData, 2, getWeaponData<wnPikminChainData>)
+FT_PIKMIN_TRAITS(wnPikminPikmin, wnPikminPikminData, 0)
+FT_PIKMIN_TRAITS(wnPikminDolfin, wnPikminDolfinData, 1)
+FT_PIKMIN_TRAITS(wnPikminChain, wnPikminChainData, 2)
 
-// Every article of the fighter is built by this constructor from the data of the fighter kind.
+// Every article of the fighter is built by this constructor from the data of the fighter kind; the data lookup is called
+// in the argument list after the descriptor, with a second kind temporary (as in ft_captain.cpp).
 template <class W>
 wnArticleHolder<W>::wnArticleHolder(soModuleAccesser* acc) : soInstancePoolRoot(acc),
-    m_instance(ftPikminArticleTraits<W>::ArticleId, ftPikminArticleBuildInfo(ftPikminArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), ftPikminArticleTraits<W>::getData()) { }
+    m_instance(ftPikminArticleTraits<W>::ArticleId, ftPikminArticleBuildInfo(ftPikminArticleKind(), static_cast<soHeapModule*>(acc->m_enumerationStart->m_heapModule)), g_ftCommonDataAccesser.getWeaponData<typename ftPikminArticleTraits<W>::Data>(ftPikminArticleKind().getSubKind(), &ftPikminArticleDataTag().m_resourceGroup)) { }
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 
@@ -828,18 +828,12 @@ void ftPikmin::updatePikmin() {
     u8 option = 0;
     ftPikminUtility::getPikminOwnerOptionInfo(&option, m_moduleAccesser);
     float lr = m_moduleAccesser->getPostureModule().getLr();
-    Vec2f pos(m_moduleAccesser->getPostureModule().getPos());
-    wnPikminPikminOwnerInfo info;
-    info.unk0.words[0] = reinterpret_cast<u32*>(&pos)[0];
-    info.unk0.words[1] = reinterpret_cast<u32*>(&pos)[1];
-    info.unk8 = lr;
-    info.unkc.bits.condition = condition;
-    info.unkc.bytes.unkd = option;
-    getOwnersVector().unshift(info);
+    getOwnersVector().unshift(wnPikminPikminOwnerInfo(Vec2f(m_moduleAccesser->getPostureModule().getPos()), lr, condition, option));
     if (speed.lengthSq() != 0.0f) {
         int num = getOwnersVector().size();
         for (int i = 1; i < num; i++) {
-            reinterpret_cast<Vec2f*>(&getOwnersVector().at(i))->add(&speed, reinterpret_cast<Vec2f*>(&getOwnersVector().at(i)));
+            Vec2f* pos = static_cast<Vec2f*>(&getOwnersVector().at(i).m_pos);
+            pos->add(&speed, pos);
         }
     }
     m_troops.update(&getOwners());
@@ -880,10 +874,12 @@ float Vec2f::lengthSq() {
 
 // MATCH-ONLY: Vec2f::Vec2f(float, float) is a function of the REL that this unit calls; the class keeps it inline (the kinetic
 // energy helpers of the unit need the inline one), so the out-of-line copy is spelled as a function of its own.
+#pragma dont_inline on
 extern "C" void __ct__5Vec2fFff(Vec2f* self, float x, float y) {
     self->m_x = x;
     self->m_y = y;
 }
+#pragma dont_inline off
 
 static inline Vec2f addVec2f(Vec2f& a, Vec2f& b) {
     Vec2f sum;

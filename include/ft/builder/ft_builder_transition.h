@@ -120,6 +120,9 @@ public:
             groups->push(group);
         }
     }
+#ifdef FT_PIKMIN_FULL_ARTICLES
+    ~soTransitionModuleBuilder() __attribute__((never_inline)) { } // BYTES: the Pikmin fighter unit calls it out of line
+#endif
     soTransitionModule* getModule() { return &m_module; }
 };
 

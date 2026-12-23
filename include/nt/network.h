@@ -44,12 +44,16 @@ class NtShared {
 public:
     ~NtShared();
     typedef void (*ntPutProductDataCallback_t)(void**, u32*);
+    typedef void (*ntConsumedDataCallback_t)(const u16*);
     static void ntSetPutProductDataCallback(ntPutProductDataCallback_t cb);
     static void ntDecodeCmd(u8 aid, u8* buffer, int size);
-    typedef void (*ntConsumedDataCallback_t)(const u16*);
+#ifdef NT_SHARED_SYNC_LAYOUT
+    static void ntSetConsumedDataCallback(ntConsumedDataCallback_t cb);
+#else
     static void ntSetConsumedDataCallback(ntConsumedDataCallback_t cb) {
         NtConsumedDataCallback = cb;
     }
+#endif
     // HYPOTHESIS: the parameter lists come from the nt_sync call sites of the stored pointers;
     // the storage names follow NtConsumedDataCallback.
     typedef void (*ntStopCallback_t)(u16, u8);
@@ -65,6 +69,26 @@ public:
     // HYPOTHESIS: false starts a fresh request; true reuses the current tail.
     int ntCmdRequestSync(bool reuseTail);
 #ifdef NT_SHARED_SYNC_LAYOUT
+    // HYPOTHESIS: control packet header, two type bits over six payload bits.
+    struct SyncPacket {
+        u8 m_type : 2;
+        u8 m_low6 : 6;
+        u8 m_byte1;
+        u8 m_byte2;
+    };
+    // HYPOTHESIS: the state of one console in a request node.
+    struct SyncInfo {
+        u8 m_mask;
+        u8 m_priority;
+        char _pad2[2];
+        s32 m_data;
+        u8 m_state;
+        u8 m_result;
+        u16 m_unkA;
+        u32 m_unkC;
+        u32 m_unk10;
+        u32 m_unk14;
+    };
     struct SyncRequestNode {
         s32 m_command;
         SyncRequestNode* m_next;
@@ -72,21 +96,10 @@ public:
         u8 m_active;
         u8 m_priority;
         u16 m_sequence;
-        u32 m_unk10;
-        struct PlayerRequest {
-            u8 m_mask;
-            u8 m_priority;
-            char _pad2[2];
-            u32 m_data;
-            u8 m_state;
-            u8 m_result;
-            u16 m_unkA;
-            u32 m_unkC;
-            u32 m_unk10;
-            char _pad14[4];
-        };
-        PlayerRequest m_players[4];
-        char _pad74[4];
+        SyncPacket m_packet;
+        char _pad13;
+        SyncInfo m_players[4];
+        u8* m_unk74;
     };
     static_assert(sizeof(SyncRequestNode) == 0x78, "Class is the wrong size!");
     bool ntDeleteSession(SyncRequestNode* request);
@@ -109,8 +122,9 @@ public:
 
     // HYPOTHESIS: these are the owned NtBuffer members torn down by the nt_sync destructor.
     void* m_vtable;
-    s32 m_unk4;
-    char _pad8[0xA];
+    void (*m_unk4)(u8 aid, u8* buffer, s32 size);
+    char _pad8[9];
+    u8 m_unk11;
     u8 m_unk12;
     u8 m_unk13;
     u8 m_requestCount;
@@ -122,7 +136,9 @@ public:
     SyncRequestNode* m_nodeStorage;
     char _pad24[0x14];
     NtBuffer m_unk38;
-    char _pad4C[0xC];
+    s32 m_unk4C;
+    s32 m_unk50;
+    s32 m_unk54;
     NtBuffer m_unk58[4];
     s32 m_status;
     u8 m_unkAC;
@@ -131,9 +147,16 @@ public:
     struct SyncPeer {
         s8 m_active;
         u8 m_value;
-        char _pad2[6];
+        u8 m_unk2;
+        u8 m_unk3;
+        u16 m_unk4;
+        char _pad6[2];
         f32 m_roundTripTime;
-        char _padC[0x14];
+        f32 m_unkC;
+        char _pad10[8];
+        u32 m_unk18;
+        u16 m_unk1C;
+        u16 m_unk1E;
     };
     SyncPeer m_peers[4];
     s32 m_unk130;
@@ -145,19 +168,39 @@ public:
     u16 m_unk144;
     u16 m_unk146;
     u16 m_unk148;
-    char _pad14A[6];
+    char _pad14A[2];
+    u32 m_unk14C;
     NtBuffer m_unk150;
-    char _pad164[4];
+    s32 m_unk164;
     NtBufferMutex m_unk168;
-    char _pad194[0x20];
+    u32 m_unk194;
+    u32 m_unk198_b0 : 8;
+    u32 m_unk198_b8 : 24;
+    char _pad19C[0xB];
+    s8 m_unk1A7;
+    char _pad1A8;
+    u8 m_unk1A9;
+    u8 m_unk1AA;
+    char _pad1AB[2];
+    u8 m_unk1AD;
+    char _pad1AE[2];
+    s32 m_unk1B0;
     // HYPOTHESIS: smoothed round-trip time in ticks (fn_80140C84) and its last change.
     u32 m_unk1B4;
     s32 m_unk1B8;
-    char _pad1BC[0x1C];
+    u8 m_unk1BC;
+    char _pad1BD;
+    u16 m_unk1BE;
+    u32 m_unk1C0;
+    s32 m_unk1C4;
+    s32 m_unk1C8;
+    s32 m_unk1CC;
+    s32 m_unk1D0;
+    s32 m_unk1D4;
     // HYPOTHESIS: packed state word at 0x1D8.
     union {
         struct {
-            u32 m_closeWaitFlag : 1;
+            bool m_closeWaitFlag : 1;
             s32 m_state : 8;
             u32 m_rest : 23;
         };
@@ -170,25 +213,12 @@ public:
     s32 m_closeWaitFrames;
     s32 m_unk1E0;
     void ntSetCloseWait(u16 unused, u8 closeWait);
-    // HYPOTHESIS: control packet header, two type bits over six payload bits.
-    struct SyncPacket {
-        u8 m_type : 2;
-        u8 m_low6 : 6;
-        u8 m_byte1;
-        u8 m_byte2;
-    };
-    // HYPOTHESIS: bookkeeping record the control signal fills in for the caller.
-    struct SyncInfo {
-        char _pad0[4];
-        u32 m_type;
-        char _pad8[2];
-        u16 m_value;
-        u32 m_tick1;
-        u32 m_tick2;
-    };
     // HYPOTHESIS: u16 and the pending load-sync ring buffer at 0x22C.
     u16 m_unk1E4;
-    char _pad1E6[0x1F4 - 0x1E6];
+    char _pad1E6[2];
+    s32 m_unk1E8;
+    s32 m_unk1EC;
+    s32 m_unk1F0;
     f32 m_unk1F4;
     f32 m_unk1F8;
     f32 m_unk1FC;
@@ -205,7 +235,7 @@ public:
     f32 m_unk228;
     NtBufferWork m_ringBuffer;
     // HYPOTHESIS: a pending gfFileIOManager sync: the consoles that reported it (one bit per AID), its round and id
-    // (fn_80142CB8 releases it through gfFileIOManager::syncCallback once every active console has reported).
+    // (ntRecvSyncLoadData releases it through gfFileIOManager::syncCallback once every active console has reported).
     struct FileSyncEntry {
         u8 m_mask;
         u8 m_round;
@@ -217,10 +247,24 @@ public:
     SyncRequestNode* m_tail;
     SyncRequestNode* m_freeList;
     void ntProductMakeControlSignal(u16 seq, SyncPacket* packet, SyncInfo* info);
+    void ntBufferControl();
+    // HYPOTHESIS: the flag also restores the round-trip times of the consoles.
+    void resetSequence(u16 sequence, int resetRoundTripTime);
+    void create(s32 size);
+    static int ntCollectData(u8 aid, s32 size, u8* buffer);
+    void ntConsumeData();
+    void ntProductData();
+    void ntRecvSyncLoadData(u8 aid, u16 id, u32 arg, u16 frame);
 #endif
 private:
+#ifdef NT_SHARED_SYNC_LAYOUT
+    // HYPOTHESIS: the callers pass the sequence (and the size of the consumed data) as well; the callbacks leave them out.
+    static void (*NtPutProductDataCallback)(void**, u32*, u16);
+    static void (*NtConsumedDataCallback)(const u16*, u32, u16);
+#else
     static ntPutProductDataCallback_t NtPutProductDataCallback;
     static ntConsumedDataCallback_t NtConsumedDataCallback;
+#endif
     static ntStopCallback_t NtStopCallback;
     static ntExitCallback_t NtExitCallback;
 };

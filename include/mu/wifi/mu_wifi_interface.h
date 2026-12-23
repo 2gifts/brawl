@@ -707,6 +707,8 @@ public:
 #ifdef MU_WIFI_INTERFACE_TASK_INTERNAL
     // HYPOTHESIS: internal methods recovered from sora.map.
     void exchangeFriendCode();
+#endif
+#if defined(MU_WIFI_INTERFACE_TASK_INTERNAL) || defined(NT_SHARED_SYNC_LAYOUT)
     void reOpenMatching();
 #endif
 };
