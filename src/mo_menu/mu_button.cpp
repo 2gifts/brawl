@@ -1436,9 +1436,13 @@ void muButtonTask::mainStepRestoreDlg(muButtonTask* task) {
     if ((pushed & 0x100) || (pushed & 0x200)) {
         if ((pushed & 0x100) && task->m_work->m_dlgYes) {
             g_sndSystem->playSE(static_cast<SndID>(1), -1, 0, 0, -1);
+            int stickKind;
+            int obj;
+            const PadInfo* info;
+            int padKind;
             Config* edit = &task->m_work->m_edit;
-            int padKind = task->m_work->m_padKind;
-            const PadInfo* info = &sPadInfos[padKind];
+            padKind = task->m_work->m_padKind;
+            info = &sPadInfos[padKind];
             for (int i = 0; i < info->m_buttonNum; i++) {
                 edit->m_buttons[i] = sDefaultButtons[padKind][i];
             }
@@ -1451,10 +1455,10 @@ void muButtonTask::mainStepRestoreDlg(muButtonTask* task) {
             for (int i = 0; i < info->m_buttonNum; i++) {
                 task->printButton(padKind, i, i + 5, task->m_work->m_edit.m_buttons[i], false);
             }
-            if (info->m_stickKind >= 1) {
+            stickKind = info->m_stickKind;
+            if (stickKind >= 1u) {
                 bool on = task->m_work->m_edit.m_flickJump == 1;
-                int obj;
-                switch (info->m_stickKind) {
+                switch (stickKind) {
                 case 1:
                     obj = 6;
                     break;
@@ -1622,7 +1626,8 @@ void muButtonTask::mainStepPractice(muButtonTask* task) {
 void muButtonTask::initStepStoredDlg(muButtonTask* task) {
     GameGlobal* global = g_GameGlobal;
     int no = task->m_work->m_scene->m_buttonConfigNo;
-    ipButtonConfig config = task->makeButtonConfig(task->m_work->m_configs);
+    const ipButtonConfig& settings = task->makeButtonConfig(task->m_work->m_configs);
+    ipButtonConfig config = settings;
     global->setButtonConfig(no, &config);
     task->setButtonCursor(task->m_work->m_padKind, -1);
     task->openDlg(2, 0x21);
