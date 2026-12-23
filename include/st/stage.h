@@ -447,12 +447,18 @@ public:
 #else
     virtual int helperStarWarp() { return 0; }
 #endif
+#ifdef ST_STAGE_FIGHTER_ENTRY_ARGS
+    // HYPOTHESIS: opt-in for a unit that only calls these two with the player number (stLoaderPlayer).
+    virtual bool initializeFighterAttackRatio(int playerNo, float ratio);
+    virtual void startFighterEvent(int playerNo);
+#else
 #ifdef ST_ADVENTURE2_IMPL
     virtual bool initializeFighterAttackRatio(int playerNo, float ratio) { return false; }
 #else
     virtual int initializeFighterAttackRatio() { return 0; }
 #endif
     virtual void startFighterEvent() {}
+#endif
     virtual int getZoneState(); // TODO
     virtual void getZonePos(Vec3f* pos);
     virtual float getMagmaHeight();   // TODO

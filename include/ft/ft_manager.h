@@ -281,6 +281,12 @@ public:
     void start();
     void quitGame();
     int addSlot();
+#ifdef FT_MANAGER_LOADER_ARGS
+    // HYPOTHESIS: the arguments the stage loader passes (the map names show none, and a bool for startFighter); only
+    // units that call with them opt in to these views.
+    int addSlot(u8 characterKind, u8 colorFileNo, u8 resId, u32 playerId);
+    void startFighter(int entryId, u8 mode);
+#endif
     bool isUseCompressedMode() const;
     void addBootResource(int slotIndex, int resId);
     void addEntryResource(int slotIndex, int resId);

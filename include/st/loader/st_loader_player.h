@@ -27,6 +27,7 @@ public:
     // HYPOTHESIS: the player id type follows m_playerId.
     stLoaderPlayer(u32 playerId);
     void entryEntityResult();
+    void fn_27_23BC0C(); // placeholder name: makes the ftManager entry and sets up its owner
 
     virtual void processBegin();
     virtual ~stLoaderPlayer();

@@ -1,6 +1,15 @@
 // The score display flag of the melee rules is read as a plain unsigned bit (see gm_global_mode_melee.h).
 #define GM_MELEE_SCORE_DISPLAY_U8
+// The calls below pass arguments that the map names of these methods do not show.
+#define FT_MANAGER_LOADER_ARGS
+#define ST_STAGE_FIGHTER_ENTRY_ARGS
 #include <st/loader/st_loader_player.h>
+#include <ad/ad_keep_manager.h>
+#include <ai/ai_mgr.h>
+#include <cm/cm_camera_controller.h>
+#include <gf/gf_memory_pool.h>
+#include <gm/gm_global_record.h>
+#include <st/stage.h>
 #include <gm/gm_global.h>
 #include <gm/gm_global_mode_melee.h>
 #include <ft/ft_manager.h>
@@ -15,8 +24,7 @@
 #include <revolution/OS.h>
 #include <types.h>
 
-// stLoaderPlayer pieces from the middle text range of the original unit (sora_melee 0x23B5F0..0x23E614); the rest of the
-// range (entryEntity, entryInfo, entryEntityResult and the rebirth / sudden death entries) is not decompiled yet.
+// stLoaderPlayer pieces from the middle text range of the original unit (sora_melee 0x23B5F0..0x23E614).
 
 // TODO: clean up - placeholder fn_ names: the ftManager method at 0x10995C (takes the entry id) and the report format
 // of the unit (its data is not split yet).
@@ -311,5 +319,860 @@ void stLoaderPlayer::entryInfo(bool useStock) {
         info.m_teamNo = (u8)initData->m_teamNo;
         info.m_name = initData->m_name[0] != 0 ? initData->m_name : NULL;
         g_IfAdvMngr->m_players[m_playerId]->appear(reinterpret_cast<IfPlayerAppearInfo*>(&info), 0);
+    }
+}
+
+// TODO: clean up - placeholder fn_ names: ftOwner's start position setter (its map name sits on the neighbouring
+// setStartLr) and the facing at the start point (see st_loader_player_start_lr_23E890.cpp).
+extern "C" void fn_27_111B5C(ftOwner* owner, Vec3f* pos);
+extern "C" float fn_27_23E890(gmGlobalModeMelee* melee, u32 idx);
+extern "C" int fn_80107A70(IfAdvMngr* mngr, int arg, bool flag);
+
+// HYPOTHESIS: the argument block of the ftManager method at 0x109760, which makes the entry of a fighter.
+struct fn_27_109760_Arg {
+    u32 unk0;
+    u32 unk4;
+    int m_characterKind;
+    int m_teamNo;
+    int m_operationType;
+    int m_cpuType;
+    int m_slotId;
+    int m_controllerNo;
+    u8 m_colorFileNo;
+    u8 unk21;
+    u8 unk22;
+    u8 m_mode;
+
+    fn_27_109760_Arg(u32 p0, u32 p4, int controllerNo, u8 colorFileNo, u8 p21, int teamNo, int operationType,
+                     int characterKind, int cpuType, u8 p22, u8 mode, int slotId) {
+        unk0 = p0;
+        unk4 = p4;
+        m_controllerNo = controllerNo;
+        m_colorFileNo = colorFileNo;
+        unk21 = p21;
+        m_teamNo = teamNo;
+        m_operationType = operationType;
+        m_cpuType = cpuType;
+        m_characterKind = characterKind;
+        unk22 = p22;
+        m_mode = mode;
+        m_slotId = slotId;
+    }
+};
+extern "C" int fn_27_109760(ftManager* manager, fn_27_109760_Arg* arg);
+
+// HYPOTHESIS: the event-wide tuning block (see st_event_rule.cpp), here with its flag bits split up.
+struct GlobalEventRule {
+    bool unk0_80 : 1;
+    bool unk0_40 : 1;
+    bool unk0_20 : 1;
+    bool unk0_10 : 1;
+    bool unk0_08 : 1;
+    bool unk0_04 : 1;
+    bool unk0_02 : 1;
+    bool : 1;
+    float m_rates[5];
+};
+extern GlobalEventRule lbl_27_bss_5B58;
+
+// HYPOTHESIS: the sixteen-byte record adKeepManager::getFighterSealInfo hands out (see adSealInfoResult::unk4).
+struct getFighterSealInfo_Record {
+    u32 unk0;
+    u32 unk4;
+    float unk8;
+    float unkC;
+};
+
+// The team of a player, or the player itself without teams (the same inline as st_loader_player_start_lr_23E890.cpp's).
+static inline int getTeam(gmGlobalModeMelee* melee, int i) {
+    gmPlayerInitData& player = melee->m_playersInitData[i];
+    int team;
+    if (melee->m_meleeInitData.m_corpsKind == 0) {
+        if (!melee->m_meleeInitData.m_isTeams) {
+            team = i;
+        } else {
+            team = (u8)player.m_teamNo;
+        }
+    } else {
+        team = (u8)player.m_teamNo;
+    }
+    return team;
+}
+
+// The adventure modes in which the helper (2P) does not star-warp in (the same inline as stAdventure2's).
+static inline bool isSpecialRestartMode() {
+    gmAdvData* adv = g_GameGlobal->m_advData;
+    if (adv != NULL) {
+        if (!(adv->m_mode != 1 && adv->m_mode != 2 && adv->m_mode != 3)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void stLoaderPlayer::processBegin() {
+    if ((u8)_0x45[1] != 0 && m_globalModeMelee != NULL) {
+        u32 flag = ((u8)_0x5b[2] >> 5) & 1;
+        if (flag != 1) {
+            gmPlayerInitData* initData = getWatchPlayerInitData();
+            switch (m_state) {
+                case 1: {
+                    if ((u8)_0x45[2] == 1) {
+                        m_state = 5;
+                        break;
+                    }
+                    if (initData->m_state == 3 || initData->m_characterKind == 0x3e) {
+                        m_state = 0;
+                        break;
+                    }
+                    if (m_playerId < 4) {
+                        u32 heapId = m_playerId + 0x12;
+                        if (g_HeapInfos[heapId].m_name == NULL) {
+                            break;
+                        }
+                    }
+                    m_56 = 0;
+                    _0x54[1] = 0;
+                    if ((((u8)_0x5b[2] >> 4) & 1) && initData->m_characterKind >= 0x2e && initData->m_characterKind <= 0x31) {
+                        m_characterKind = initData->m_characterKind;
+                        _0x5b[0] = 0;
+                        m_slotId = -1;
+                        m_state = 3;
+                        break;
+                    }
+                    gmPlayerInitData* watchData = getWatchPlayerInitData();
+                    int color = (u8)watchData->m_colorFileNo;
+                    if (((u8)watchData->_0x1D[0] >> 4) & 1) {
+                        color = 0xc;
+                    } else if (((u8)watchData->_0x1D[0] >> 3) & 1) {
+                        color = 0xd;
+                    }
+                    if (watchData->m_isSpycloak) {
+                        color |= 0x80;
+                    }
+                    m_slotId = g_ftManager->addSlot(initData->m_characterKind, color, m_56, m_playerId);
+                    if (m_slotId != -1) {
+                        m_characterKind = initData->m_characterKind;
+                        watchData = getWatchPlayerInitData();
+                        color = (u8)watchData->m_colorFileNo;
+                        if (((u8)watchData->_0x1D[0] >> 4) & 1) {
+                            color = 0xc;
+                        } else if (((u8)watchData->_0x1D[0] >> 3) & 1) {
+                            color = 0xd;
+                        }
+                        if (watchData->m_isSpycloak) {
+                            color |= 0x80;
+                        }
+                        _0x5b[0] = color;
+                        m_state = 7;
+                    } else {
+                        m_state = 0;
+                    }
+                    break;
+                }
+                case 7:
+                    if (g_ftManager->isReadyRemoveSlot(m_slotId)) {
+                        g_ftManager->addBootResource(m_slotId, m_56);
+                        m_state = 8;
+                    }
+                    break;
+                case 8:
+                    if (m_mode != Mode_Result) {
+                        g_ftManager->addItemResource(m_slotId, m_56);
+                    }
+                    if (m_mode == Mode_Entry) {
+                        if (m_playerId < 4 && g_HeapInfos[0x1f].m_name != NULL && g_HeapInfos[0x1b].m_name != NULL &&
+                            !g_ftManager->isUseCompressedMode()) {
+                            g_ftManager->addEntryResource(m_slotId, m_56);
+                        }
+                    } else if (m_mode == Mode_Result) {
+                        if (m_playerId < 4 && g_HeapInfos[0x1f].m_name != NULL && g_HeapInfos[0x1b].m_name != NULL &&
+                            !g_ftManager->isUseCompressedMode()) {
+                            g_ftManager->addResultResource(m_slotId, m_56);
+                        }
+                    }
+                    m_state = 9;
+                    break;
+                case 9:
+                    m_state = 2;
+                    break;
+                case 2:
+                    if (!g_ftManager->isReadyRemoveSlot(m_slotId)) {
+                        break;
+                    }
+                    m_state = 3;
+                case 3: {
+                    if (initData->m_state != 3 && initData->m_characterKind != m_characterKind &&
+                        initData->m_characterKind >= 0x2e && initData->m_characterKind <= 0x31 && m_characterKind >= 0x2e &&
+                        m_characterKind <= 0x31 && (u8)_0x45[2] != 1) {
+                        removeEntity();
+                        m_56 = 0;
+                        _0x54[1] = 0;
+                        m_characterKind = initData->m_characterKind;
+                        break;
+                    }
+                    if (initData->m_state == 3 || initData->m_characterKind != m_characterKind) {
+                        goto reload;
+                    }
+                    {
+                        gmPlayerInitData* watchData = getWatchPlayerInitData();
+                        int color = (u8)watchData->m_colorFileNo;
+                        if (((u8)watchData->_0x1D[0] >> 4) & 1) {
+                            color = 0xc;
+                        } else if (((u8)watchData->_0x1D[0] >> 3) & 1) {
+                            color = 0xd;
+                        }
+                        if (watchData->m_isSpycloak) {
+                            color |= 0x80;
+                        }
+                        if ((u8)_0x5b[0] != (u8)color || (u8)_0x54[1] != m_56 || (u8)_0x45[2] == 1) {
+                        reload:
+                            removeEntity();
+                            m_state = 5;
+                        }
+                    }
+                    break;
+                }
+                case 5: {
+                    const int& slotId = m_slotId;
+                    if (slotId != -1 && !g_ftManager->isReadySlot(m_slotId)) {
+                        break;
+                    }
+                    if (slotId != -1) {
+                        g_ftManager->removeSlot(m_slotId);
+                    }
+                    m_slotId = -1;
+                    if ((u8)_0x45[2] == 1) {
+                        m_state = 6;
+                        break;
+                    }
+                    m_state = 0;
+                }
+                case 0:
+                    if ((u8)_0x45[2] == 1) {
+                        m_state = 5;
+                        break;
+                    }
+                    if (initData->m_state == 3 || initData->m_characterKind == 0x3e) {
+                        return;
+                    }
+                    m_state = 1;
+                    break;
+            }
+        }
+    }
+}
+
+// TODO: clean up - placeholder fn_ name; makes the ftManager entry of the player and sets up its owner from the init data.
+void stLoaderPlayer::fn_27_23BC0C() {
+    float lr = 1.0f;
+    int operationType = 2;
+    gmPlayerInitData* initData = getWatchPlayerInitData();
+    int team = getTeam(m_globalModeMelee, m_playerId);
+    switch (initData->m_state) {
+        case 0:
+            operationType = 0;
+            break;
+        case 1:
+            operationType = 1;
+            break;
+        case 2:
+            operationType = 0;
+            break;
+        case 3:
+            operationType = 2;
+            break;
+        case 4:
+            operationType = 1;
+            break;
+    }
+    int unk21 = initData->m_0xA - 1;
+    int controllerNo;
+    if ((u8)initData->m_controllerNo == 0) {
+        controllerNo = -1;
+    } else {
+        controllerNo = initData->m_padNo - 1;
+        if (controllerNo < 0) {
+            controllerNo = m_playerId | 0x10;
+        }
+    }
+    gmPlayerInitData* watchData = getWatchPlayerInitData();
+    int color = (u8)watchData->m_colorFileNo;
+    if (((u8)watchData->_0x1D[0] >> 4) & 1) {
+        color = 0xc;
+    } else if (((u8)watchData->_0x1D[0] >> 3) & 1) {
+        color = 0xd;
+    }
+    if (watchData->m_isSpycloak) {
+        color |= 0x80;
+    }
+    _0x5b[1] = color;
+    fn_27_109760_Arg arg(m_playerId, m_playerId, controllerNo, color, unk21, team, operationType, initData->m_characterKind,
+                         initData->m_cpuType, m_56, m_mode, m_slotId);
+    Vec3f pos(0.0f, 0.0f, 0.0f);
+    if (g_Stage != NULL) {
+        g_Stage->getFighterStartPos(&pos, initData->m_startPointIdx);
+    }
+    Vec3f trainerPos(0.0f, 0.0f, 0.0f);
+    if (g_Stage != NULL) {
+        g_Stage->getPokeTrainerStartPos(&trainerPos, m_playerId);
+    }
+    switch ((s8)initData->m_0x9) {
+        case 0:
+            lr = fn_27_23E890(m_globalModeMelee, m_playerId);
+            break;
+        case 1:
+            lr = 1.0f;
+            break;
+        case -1:
+            lr = -1.0f;
+            break;
+    }
+    m_entryId = fn_27_109760(g_ftManager, &arg);
+    ftOwner* owner = g_ftManager->getOwner(m_entryId);
+    owner->setStartPointIndex(initData->m_startPointIdx);
+    fn_27_111B5C(owner, &pos);
+    owner->setStartLr(lr);
+    owner->setTrainerStartPos(&trainerPos);
+    owner->setTrainerStartLr(lr);
+    owner->setStartDamage((u16)initData->m_startDamage);
+    owner->setStockCount(initData->m_stockCount);
+    if (initData->m_isStamina) {
+        owner->setHitPointMax((u16)initData->m_hitPointMax);
+    }
+    owner->setScale(initData->m_scale);
+    owner->setVisibilityScale(initData->m_visibilityScale);
+    owner->setRabbitCap(static_cast<u8>(initData->m_isRabbitCap));
+    owner->setFlower(static_cast<u8>(initData->m_isFlower));
+    owner->setMetal(static_cast<u8>(initData->m_isMetal));
+    owner->setSpycloak(static_cast<u8>(initData->m_isSpycloak));
+    owner->setCurry(static_cast<u8>(initData->m_isCurry));
+    owner->setReflector(static_cast<u8>(initData->m_isReflector));
+    owner->setGravity(initData->m_gravity);
+    owner->setAdventureUnitKind((u8)_0x58[0]);
+    owner->setRebirthXlu(static_cast<u8>(initData->m_isRebirthXlu));
+    if (initData->m_isNoVoice == true) {
+        owner->setNoVoice(true);
+    }
+    if (m_globalModeMelee->m_meleeInitData.m_gameMode == 6 && (u8)initData->_0x4C[0] == 4) {
+        if ((int)initData->m_characterKind == 0x21) {
+            owner->lostPokemon(1);
+        } else {
+            owner->lostPokemon(2);
+        }
+    } else {
+        if ((u8)initData->_0x4C[0] & 1) {
+            owner->lostPokemon(0);
+        }
+        if ((u8)initData->_0x4C[0] & 2) {
+            owner->lostPokemon(1);
+        }
+        if ((u8)initData->_0x4C[0] & 4) {
+            owner->lostPokemon(2);
+        }
+    }
+    const float& attackRatio = initData->m_attackRatio;
+    if (0.0f != attackRatio) {
+        owner->getAttackRatio(initData->m_attackRatio);
+    }
+    const float& damageRatio = initData->m_damageRatio;
+    if (0.0f != damageRatio) {
+        owner->getDamageRatio(initData->m_damageRatio);
+    }
+    u16 glowAttack = initData->m_glowAttack;
+    if (0.0f != glowAttack) {
+        owner->setGlowAttack(glowAttack);
+    }
+    u16 glowDefense = initData->m_glowDefense;
+    if (0.0f != glowDefense) {
+        owner->setGlowDefense(glowDefense);
+    }
+    const float& attackReactionMul = initData->m_attackReactionMul;
+    if (0.0f != attackReactionMul) {
+        owner->getAttackReactionMul(initData->m_attackReactionMul);
+    }
+    const float& damageReactionMul = initData->m_damageReactionMul;
+    if (0.0f != damageReactionMul) {
+        owner->getDamageReactionMul(initData->m_damageReactionMul);
+    }
+    switch (m_globalModeMelee->m_meleeInitData.m_gameMode) {
+        case 2:
+            // TODO: clean up - the top bit of the byte at 0x1B has no name in gm_global_mode_melee.h.
+            if (initData->m_state == 1 && (((u8*)initData)[0x1b] >> 7) & 1) {
+                owner->setDeadUpCrushForce(true);
+            }
+            break;
+        case 4:
+            if (initData->m_state == 1) {
+                owner->setDeadPokemonLost(true);
+            }
+            break;
+        case 7:
+            if (lbl_27_bss_5B58.unk0_80 && initData->m_state == 0) {
+                owner->setPokemonChange(false);
+            }
+            owner->setDeadPokemonLost(lbl_27_bss_5B58.unk0_40);
+            if (lbl_27_bss_5B58.unk0_20 && initData->m_state == 1) {
+                owner->setRebirthXlu(false);
+            }
+            if (lbl_27_bss_5B58.unk0_10 && initData->m_state == 1) {
+                owner->setDropOnlyBill(true);
+                owner->setLostCoinDead(true);
+            }
+            if (m_playerId < 4) {
+                owner->setCoinDropRate(lbl_27_bss_5B58.m_rates[m_playerId]);
+            }
+            if (lbl_27_bss_5B58.unk0_08) {
+                switch (m_playerId) {
+                    case 0:
+                    case 1:
+                        owner->setInfiniteScaling(Fighter::Scaling::Kind_Kinoko, Fighter::Scaling::Type_Small);
+                        break;
+                    case 2:
+                    case 3:
+                        owner->setInfiniteScaling(Fighter::Scaling::Kind_Thunder, Fighter::Scaling::Type_Big);
+                        break;
+                }
+            }
+            if (lbl_27_bss_5B58.unk0_04) {
+                owner->setYoshiEggTimeMul(lbl_27_bss_5B58.m_rates[4]);
+            }
+            if (lbl_27_bss_5B58.unk0_02 && initData->m_state == 1) {
+                owner->setDeadUpCrushForce(true);
+            }
+            break;
+        case 8:
+        case 9:
+        case 0x12:
+            owner->setSlipMul(0.0f);
+            break;
+        case 6: {
+            u32 playerId = m_playerId;
+            if (playerId <= 1 && (int)initData->m_characterKind == 0x10 &&
+                adKeepManager::getInstance()->isNanaDeadFlag(playerId)) {
+                owner->setSubFighterStartStandby(true);
+            }
+            owner->setDeadPokemonLost(false);
+            if (m_playerId <= 1 && g_GameGlobal->m_advData->unk606_7 == 1 && !g_GameGlobal->m_advData->unk606_6 &&
+                !g_GameGlobal->m_advData->unk606_5) {
+                g_Stage->initializeFighterAttackRatio(m_playerId, 0.6f);
+            }
+            if (g_GameGlobal->m_advData->m_flags.m_unk0 == 1 && m_playerId <= 1) {
+                owner->getDamageRatio(0.5f * owner->setAttackReactionMul());
+                owner->getDamageReactionMul(0.88f * owner->getDamageReactionMulSeal());
+            }
+            if (m_playerId == 1 && !isSpecialRestartMode()) {
+                _0x58[0] = 1;
+            } else {
+                _0x58[0] = 0;
+            }
+            owner->setAdventureUnitKind((u8)_0x58[0]);
+            break;
+        }
+    }
+    if (operationType == 1) {
+        g_ftManager->setFighterOperationCpuType(m_entryId, initData->m_cpuType);
+        g_aiMgr->setCpuRank(m_playerId, initData->m_cpuRank);
+    }
+    if (((u8)initData->_0x1D[0] >> 2) & 1) {
+        g_ftManager->setFighterOperationType(m_entryId, 1);
+        g_ftManager->setFighterOperationCpuType(m_entryId, initData->m_cpuType);
+        g_aiMgr->setCpuRank(m_playerId, initData->m_cpuRank);
+    }
+    if (((u8)_0x5b[2] >> 7) & 1) {
+        u32 sealInfo;
+        u32 sealNum;
+        int kind = g_ftManager->getFighterGmKind(m_entryId);
+        adKeepManager::getInstance()->getFighterSealInfo(kind, &sealNum, &sealInfo);
+        owner->clearSeal();
+        // MATCH-ONLY: a byte offset next to the index gives the registers of the original.
+        for (int i = 0, n = 0; i < (int)sealNum; n += sizeof(getFighterSealInfo_Record), i++) {
+            getFighterSealInfo_Record* seal = (getFighterSealInfo_Record*)(sealInfo + n);
+            owner->addSeal(seal->unk0, seal->unk8, seal->unkC);
+        }
+    }
+}
+
+// HYPOTHESIS: picks the start point (the pose place) of a player on the result screen from the ranks and the teams.
+void stLoaderPlayer::entryEntityResult() {
+    if (isLoad()) {
+        if (m_entryId == -1) {
+            fn_27_23BC0C();
+        }
+        ftOwner* owner = g_ftManager->getOwner(m_entryId);
+        gmResultInfo* result = g_GameGlobal->m_resultInfo;
+        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+        int point = 0;
+        if (result->m_decisionKind == gmResultInfo::Decision_NoContest) {
+            int points[4] = { 0, 1, 3, 6 };
+            int num = 0;
+            int index = 0;
+            for (u32 i = 0; i < 7; i++) {
+                if (melee->m_playersInitData[i].m_state != 3) {
+                    if (m_playerId == i) {
+                        index = num;
+                    }
+                    num++;
+                }
+            }
+            point = index + *(points + num - 1);
+        } else if (!result->m_isTeams) {
+            int points[4] = { 0, 1, 4, 6 };
+            int rank = result->m_playersResultInfo[melee->m_playersInitData[m_playerId].m_playerNo].m_rank;
+            point = points[rank];
+            for (u32 i = 0; i < 7; i++) {
+                if (melee->m_playersInitData[i].m_state != 3 && m_playerId > i &&
+                    rank == result->m_playersResultInfo[melee->m_playersInitData[i].m_playerNo].m_rank) {
+                    point++;
+                }
+            }
+        } else {
+            int team = (u8)melee->m_playersInitData[m_playerId].m_teamNo;
+            int num = 0;
+            int numTeams = 0;
+            int index = 0;
+            int teamMembers[3] = { 0, 0, 0 };
+            for (u32 i = 0; i < 7; i++) {
+                if (melee->m_playersInitData[i].m_state != 3) {
+                    num++;
+                }
+            }
+            for (u32 i = 0; i < 7; i++) {
+                if (melee->m_playersInitData[i].m_state != 3) {
+                    if (teamMembers[(u8)melee->m_playersInitData[i].m_teamNo] == 0) {
+                        numTeams++;
+                    }
+                    teamMembers[(u8)melee->m_playersInitData[i].m_teamNo]++;
+                }
+            }
+            for (u32 i = 0; i < 7; i++) {
+                if (melee->m_playersInitData[i].m_state != 3 && m_playerId > i &&
+                    result->m_winningPlayer != melee->m_playersInitData[i].m_playerNo &&
+                    team == (u8)melee->m_playersInitData[i].m_teamNo) {
+                    index++;
+                }
+            }
+            if (num == 2) {
+                if (result->m_winningTeam == team) {
+                    point = 1;
+                } else {
+                    point = 10;
+                }
+            } else if (num == 3) {
+                if (numTeams == 2) {
+                    if (result->m_winningTeam == team) {
+                        if (result->m_winningPlayer == melee->m_playersInitData[m_playerId].m_playerNo) {
+                            point = 1;
+                        } else {
+                            point = 0;
+                        }
+                    } else {
+                        int points[2] = { 10, 8 };
+                        point = points[index];
+                    }
+                } else {
+                    if (result->m_winningTeam == team) {
+                        point = 1;
+                    } else {
+                        int count = 0;
+                        for (u32 i = 0; i < 7; i++) {
+                            if (melee->m_playersInitData[i].m_state != 3 && m_playerId > i &&
+                                team != (u8)melee->m_playersInitData[i].m_teamNo &&
+                                result->m_teamResultInfo[(u8)melee->m_playersInitData[i].m_teamNo].m_rank == 1) {
+                                count++;
+                            }
+                        }
+                        if (count == 0) {
+                            int points[2] = { 4, 10 };
+                            point = points[result->m_teamResultInfo[team].m_rank - 1];
+                        } else {
+                            point = 6;
+                        }
+                    }
+                }
+            } else if (num == 4) {
+                if (numTeams == 2) {
+                    if (teamMembers[(u8)melee->m_playersInitData[m_playerId].m_teamNo] == 2) {
+                        if (result->m_winningTeam == team) {
+                            if (result->m_winningPlayer == melee->m_playersInitData[m_playerId].m_playerNo) {
+                                point = 1;
+                            } else {
+                                point = 0;
+                            }
+                        } else {
+                            int points[2] = { 10, 11 };
+                            point = points[index];
+                        }
+                    } else {
+                        if (result->m_winningTeam == team) {
+                            if (result->m_winningPlayer == melee->m_playersInitData[m_playerId].m_playerNo) {
+                                point = 1;
+                            } else {
+                                int points[2] = { 0, 2 };
+                                point = points[index];
+                            }
+                        } else {
+                            int points[3] = { 11, 8, 10 };
+                            point = points[index];
+                        }
+                    }
+                } else if (numTeams == 3) {
+                    if (result->m_winningTeam == team) {
+                        int second;
+                        for (second = 0; second < 3; second++) {
+                            if (result->m_teamResultInfo[second].m_rank == 1) {
+                                break;
+                            }
+                        }
+                        if (teamMembers[second] == 2) {
+                            point = 2;
+                        } else if (result->m_winningPlayer == melee->m_playersInitData[m_playerId].m_playerNo) {
+                            point = 1;
+                        } else {
+                            point = 0;
+                        }
+                    } else if (result->m_teamResultInfo[team].m_rank == 1) {
+                        int count = 0;
+                        for (u32 i = 0; i < 3; i++) {
+                            if (m_playerId > i && team != (u8)melee->m_playersInitData[i].m_teamNo &&
+                                result->m_teamResultInfo[(u8)melee->m_playersInitData[i].m_teamNo].m_rank == 1) {
+                                count++;
+                            }
+                        }
+                        if (teamMembers[result->m_winningTeam] == 2) {
+                            if (count == 0) {
+                                point = 6;
+                            } else {
+                                point = 7;
+                            }
+                        } else if (count == 0) {
+                            int points[2] = { 4, 5 };
+                            point = points[index];
+                        } else if (teamMembers[team] == 2) {
+                            int points[2] = { 6, 7 };
+                            point = points[index];
+                        } else {
+                            point = 7;
+                        }
+                    } else {
+                        int points[2] = { 11, 10 };
+                        point = points[index];
+                    }
+                }
+            }
+        }
+        Vec3f pos(0.0f, 0.0f, 0.0f);
+        if (g_Stage != NULL) {
+            g_Stage->getFighterStartPos(&pos, point);
+        }
+        fn_27_111B5C(owner, &pos);
+        g_ftManager->createFighter(m_entryId);
+        g_ftManager->startFighter(m_entryId, (u8)6);
+        stLoader::entryEntity();
+    }
+}
+
+void stLoaderPlayer::entryEntityRebirth() {
+    gmPlayerInitData* initData = getWatchPlayerInitData();
+    if (initData != NULL && initData->m_state != 3) {
+        if (isLoad()) {
+            if (isEntity()) {
+                int entryId = g_ftManager->getRealRebirthEntryId(m_entryId);
+                if (entryId != m_entryId) {
+                    initData = &m_globalModeMelee->m_playersInitData[g_ftManager->getPlayerNo(entryId)];
+                }
+                ftOwner* owner = g_ftManager->getOwner(entryId);
+                owner->setStartDamage((u16)initData->m_startDamage);
+                Vec3f pos(0.0f, 0.0f, 0.0f);
+                if (g_Stage != NULL) {
+                    g_Stage->getFighterReStartPos(&pos, initData->m_startPointIdx);
+                    if (g_Stage->isReStartSamePoint()) {
+                        s8 count = 0;
+                        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+                        for (u32 i = 0; i < 7; i++) {
+                            if (melee->m_playersInitData[i].m_state != 3) {
+                                int otherEntryId = g_ftManager->getEntryId(i);
+                                if (g_ftManager->isValidEntryId(otherEntryId) && g_ftManager->getOwner(otherEntryId)->isOnRebirth()) {
+                                    count++;
+                                }
+                            }
+                        }
+                        if (count != 0) {
+                            float offsets[4] = { 0.0f, 1.0f, -1.0f, 2.0f };
+                            pos.m_x += 16.0f * offsets[count];
+                        }
+                    }
+                }
+                fn_27_111B5C(owner, &pos);
+                CameraController* camera = CameraController::getInstance();
+                owner->setStartLr(pos.m_x <= 0.5f * (camera->m_stageCameraBounds.m_left + camera->m_stageCameraBounds.m_right) ? 1.0f : -1.0f);
+                owner->setOnRebirth(true);
+                g_ftManager->startFighter(entryId, (u8)3);
+                if (g_IfMngr != NULL && !m_globalModeMelee->m_meleeInitData.m_hideDamageGauge) {
+                    g_IfMngr->m_ifPlayers[g_IfMngr->unk68[initData->m_playerId]]->updateDamageHP((u16)initData->m_startDamage, 0);
+                    g_IfMngr->m_ifPlayers[g_IfMngr->unk68[initData->m_playerId]]->setDamageState(3);
+                }
+            }
+        }
+    }
+}
+
+void stLoaderPlayer::entryEntityRebirthAdventure(u8 mode) {
+    gmPlayerInitData* initData = getWatchPlayerInitData();
+    if (initData != NULL && initData->m_state != 3) {
+        if (isLoad()) {
+            Vec3f pos(0.0f, 0.0f, 0.0f);
+            if (g_Stage != NULL) {
+                g_Stage->getFighterReStartPos(&pos, initData->m_startPointIdx);
+            }
+            float lr = 1.0f;
+            switch ((s8)initData->m_0x9) {
+                case 0:
+                    lr = fn_27_23E890(m_globalModeMelee, m_playerId);
+                    break;
+                case 1:
+                    lr = 1.0f;
+                    break;
+                case -1:
+                    lr = -1.0f;
+                    break;
+            }
+            if (isEntity()) {
+                ftOwner* owner = g_ftManager->getOwner(m_entryId);
+                if (((u8)_0x5b[2] >> 7) & 1) {
+                    u32 sealInfo;
+                    u32 sealNum;
+                    int kind = g_ftManager->getFighterGmKind(m_entryId);
+                    adKeepManager::getInstance()->getFighterSealInfo(kind, &sealNum, &sealInfo);
+                    owner->clearSeal();
+                    // MATCH-ONLY: a byte offset next to the index gives the registers of the original.
+                    for (int i = 0, n = 0; i < (int)sealNum; n += sizeof(getFighterSealInfo_Record), i++) {
+                        getFighterSealInfo_Record* seal = (getFighterSealInfo_Record*)(sealInfo + n);
+                        owner->addSeal(seal->unk0, seal->unk8, seal->unkC);
+                    }
+                }
+                owner->setStartDamage((u16)initData->m_startDamage);
+                fn_27_111B5C(owner, &pos);
+                owner->setStartLr(lr);
+                owner->setRebirthXlu(true);
+                if ((int)initData->m_characterKind == 0x10) {
+                    owner->setSubFighterStartStandby(false);
+                }
+                if (!g_GameGlobal->m_advData->m_flags.m_unk1) {
+                    g_ftManager->startFighter(m_entryId, (u8)4);
+                } else {
+                    g_ftManager->startFighter(m_entryId, (u8)3);
+                }
+                if (g_Stage != NULL) {
+                    g_Stage->startFighterEvent(m_playerId);
+                }
+                if (g_IfAdvMngr != NULL) {
+                    g_IfAdvMngr->m_players[initData->m_playerId]->updateDamageHP((u16)initData->m_startDamage, 0);
+                    g_IfAdvMngr->m_players[initData->m_playerId]->setDamageState(3);
+                    g_IfAdvMngr->unk55 = m_playerId;
+                    fn_80107A70(g_IfAdvMngr, 1, true);
+                }
+                if (g_IfMngr != NULL && g_GameGlobal->m_advData->m_flags.m_unk1) {
+                    g_IfMngr->m_ifPlayers[g_IfMngr->unk68[initData->m_playerId]]->updateDamageHP((u16)initData->m_startDamage, 0);
+                    g_IfMngr->m_ifPlayers[g_IfMngr->unk68[initData->m_playerId]]->setDamageState(3);
+                }
+            } else {
+                if (m_entryId == -1) {
+                    fn_27_23BC0C();
+                }
+                int n;
+                ftOwner* owner = g_ftManager->getOwner(m_entryId);
+                if (((u8)_0x5b[2] >> 7) & 1) {
+                    u32 sealInfo;
+                    u32 sealNum;
+                    adKeepManager::getInstance()->getFighterSealInfo(g_ftManager->getFighterGmKind(m_entryId), &sealNum, &sealInfo);
+                    owner->clearSeal();
+                    int i = 0;
+                    n = 0;
+                    // MATCH-ONLY: a byte offset next to the index gives the registers of the original.
+                    for (; i < (int)sealNum; n += sizeof(getFighterSealInfo_Record), i++) {
+                        getFighterSealInfo_Record* seal = (getFighterSealInfo_Record*)(sealInfo + n);
+                        owner->addSeal(seal->unk0, seal->unk8, seal->unkC);
+                    }
+                }
+                owner->setStartDamage((u16)initData->m_startDamage);
+                fn_27_111B5C(owner, &pos);
+                owner->setStartLr(lr);
+                owner->setRebirthXlu(true);
+                g_ftManager->createFighter(m_entryId);
+                g_ftManager->startFighter(m_entryId, mode);
+                if (g_Stage != NULL) {
+                    g_Stage->startFighterEvent(m_playerId);
+                }
+                entryInfoBefore();
+                entryInfo(true);
+                if (g_IfAdvMngr != NULL) {
+                    g_IfAdvMngr->unk55 = m_playerId;
+                    fn_80107A70(g_IfAdvMngr, 1, true);
+                }
+                stLoader::entryEntity();
+            }
+        }
+    }
+}
+
+void stLoaderPlayer::entryEntity() {
+    u32 flag = ((u8)_0x5b[2] >> 3) & 1;
+    if (flag != 1) {
+        if (isLoad() && !isEntity()) {
+            gmPlayerInitData* initData = getWatchPlayerInitData();
+            if (initData != NULL && initData->m_state != 3) {
+                if (initData->m_stockCount == 0 && m_globalModeMelee->m_meleeInitData.m_gameRule == 1) {
+                    return;
+                }
+                if (m_globalModeMelee->m_meleeInitData.m_gameMode == 6 && m_playerId == 1 && !g_GameGlobal->m_advData->unk606_7 &&
+                    initData->m_state == 0) {
+                    return;
+                }
+                if (m_entryId == -1) {
+                    fn_27_23BC0C();
+                }
+                g_ftManager->createFighter(m_entryId);
+                g_ftManager->startFighter(m_entryId, m_mode);
+                if (g_Stage != NULL) {
+                    g_Stage->startFighterEvent(m_playerId);
+                }
+                entryInfo(true);
+                stLoader::entryEntity();
+            }
+        }
+    }
+}
+
+void stLoaderPlayer::entryEntitySuddenDeath() {
+    if (isLoad() && !isEntity()) {
+        gmPlayerInitData* initData = getWatchPlayerInitData();
+        if (initData != NULL && initData->m_state != 3) {
+            if (initData->m_stockCount == 0 && m_globalModeMelee->m_meleeInitData.m_gameRule == 1) {
+                return;
+            }
+            if (m_entryId == -1) {
+                fn_27_23BC0C();
+            }
+            g_ftManager->createFighter(m_entryId);
+            float lr = -1.0f;
+            ftOwner* owner = g_ftManager->getOwner(m_entryId);
+            Vec3f pos(0.0f, 0.0f, 0.0f);
+            Vec3f trainerPos(0.0f, 0.0f, 0.0f);
+            if (g_Stage != NULL) {
+                g_Stage->getFighterStartPos(&pos, initData->m_startPointIdx);
+                lr = fn_27_23E890(m_globalModeMelee, m_playerId);
+                g_Stage->getPokeTrainerStartPos(&trainerPos, m_playerId);
+            }
+            fn_27_111B5C(owner, &pos);
+            owner->setStartLr(lr);
+            owner->setTrainerStartPos(&trainerPos);
+            owner->setTrainerStartLr(lr);
+            owner->setStartDamage((u16)initData->m_startDamage);
+            owner->setStockCount(initData->m_stockCount);
+            g_ftManager->startFighter(m_entryId, m_mode);
+            entryInfo(false);
+            stLoader::entryEntity();
+        }
     }
 }

@@ -144,6 +144,9 @@ public:
     int update_cl_blocks();
     void setCpuType(int player, int type);
     void setCpuRank(int player, s8 rank);
+#ifdef FT_MANAGER_LOADER_ARGS
+    void setCpuRank(int player, u8 rank); // HYPOTHESIS: the stage loader passes the rank without sign extension
+#endif
     void regist_ai_child(int player, aiInput* input, int chrKind);
     static void setEnablePlayer(int player, int enable, int removeRefer);
     void removeTgtRefer(int player, int onlySelf);

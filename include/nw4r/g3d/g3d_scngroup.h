@@ -44,6 +44,14 @@ public:
             Remove(Size() - 1);
         }
     }
+#ifdef G3D_SCN_GROUP_CLEAR
+    // As in the nw4r library (ogws g3d_scnobj.h).
+    void Clear() {
+        while (!Empty()) {
+            PopBack();
+        }
+    }
+#endif
 };
 }
 }
