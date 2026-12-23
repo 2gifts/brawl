@@ -54,7 +54,10 @@ public:
     T* getModule() { return &m_itemModule; }
 };
 
-// Area module builder with another size (STUB: storage only, like soAreaModuleBuilder).
+// The 12 area instances are built and torn down by sora_melee's out-of-line members.
+FT_DOL_ARRAY_VECTOR(soAreaInstance, 12);
+
+// Area module builder of a given size: the common builder with 12 area instances (0x3E0 bytes).
 template <u32 Size, typename T>
 class soAreaModuleBuildConfigSized {
 public:
@@ -62,12 +65,18 @@ public:
 };
 
 template <u32 Size, typename T>
-class soAreaModuleBuilder<soAreaModuleBuildConfigSized<Size, T> > {
-    u8 m_data[Size];
+class soAreaModuleBuilder<soAreaModuleBuildConfigSized<Size, T> > : public soArraySelectHolder<1, soArrayVector<soAreaWind, 1>, soArrayNull<soAreaWind> > {
+    ftAreaModuleImpl m_module;                          // +0x10
+    soAreaEnviromentElementCheckerImpl m_checker;       // +0x78
+    soArrayVector<soAreaContactLog, 16> m_contactLogs;  // +0x94
+    soArrayVector<soAreaInstance, 12> m_instances;      // +0x220
+    u32 m_pad;
 public:
-    ~soAreaModuleBuilder() { m_data[1] = 1; m_data[2] = 2; m_data[3] = 3; m_data[4] = 4; m_data[5] = 5; } // STUB: non-trivial so the dtor call exists
-    soAreaModuleBuilder(soModuleAccesser* acc, u8 areaCategory, soEventObserverRegistrationDesc* regDesc) { m_data[0] = 0; m_data[1] = 1; m_data[2] = 2; m_data[3] = 3; m_data[4] = 4; m_data[5] = 5; m_data[6] = 6; m_data[7] = 7; } // STUB
-    void* getModule() { return m_data + 0x10; }
+    soAreaModuleBuilder(soModuleAccesser* acc, u8 areaCategory, soEventObserverRegistrationDesc* regDesc) :
+        soArraySelectHolder<1, soArrayVector<soAreaWind, 1>, soArrayNull<soAreaWind> >(1, 0),
+        m_module(acc, areaCategory, &m_instances, &m_contactLogs, &m_checker, this->get(), regDesc, 8),
+        m_checker(), m_contactLogs(0), m_instances(0) { }
+    void* getModule() { return &m_module; }
 };
 
 ////////////////////////////////////////
@@ -185,6 +194,8 @@ public:
     bool notifyEventCollisionSearchCheck();
     void prepareCopyAbility(int copyKind);
     void disposeCopyAbility(int copyKind);
+    void disposeCopyAbilityAll();
+    ~ftKirbyCopyAbilityModule();
 };
 
 class ftKirby : public ftFighterBuilder<ftKirbyBuildConfig> {
@@ -215,6 +226,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftKirby();
 
     // ---- fighter overrides (vtable slots in the order of the Kirby vtable) ----
     virtual void processFixPosition();

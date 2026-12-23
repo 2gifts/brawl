@@ -75,7 +75,8 @@ public:
     u8 m_unk1BB;
     u8 m_unk1BC;
     u8 m_unk1BD;
-    char unk1BE[6];
+    char unk1BE[2];
+    float m_unk1C0;          // 0x1C0: HYPOTHESIS: the reach of the current attack (its ATKD entry plus 3; 30 when unknown)
 
     int chk_over_ground(); // HYPOTHESIS: int (the xori result is returned as-is)
     bool chk_stat_gr_free();
@@ -103,7 +104,8 @@ public:
     void init(int chrIdx, int chrKind, aiInput* input, int unk);
     void change(int chrIdx, int chrKind, aiInput* input, int unk);
     void update_enemy(aiEnemy* enemy, const aiChrIdx* chrIdx);
-    void set_floor_info(int unk);
+    // HYPOTHESIS: finds m_floor / m_unkC0 below the object (NULL = from m_pos only).
+    void set_floor_info(StageObject* stageObject);
     // HYPOTHESIS: refreshes the character's state for this frame; aiMgr::processBegin passes 1 while the floor blocks
     // are still being prepared and 0 once they are ready.
     void update(int preparing);
