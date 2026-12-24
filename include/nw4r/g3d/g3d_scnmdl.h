@@ -42,6 +42,10 @@ namespace nw4r {
             public:
                 CopiedMatAccess(ScnMdl* scnMdl, u32 matID);
                 ResMatTevColor GetResMatTevColor(bool sync);
+#ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
+                ResMatMisc GetResMatMisc(bool markDirty);
+                ResGenMode GetResGenMode(bool markDirty);
+#endif
                 ResTexObj GetResTexObjEx();
 #ifdef NW4R_G3D_RES_GEN_MODE
                 ResGenMode GetResGenModeEx();
