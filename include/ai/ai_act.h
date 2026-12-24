@@ -102,8 +102,8 @@ public:
     // HYPOTHESIS: the id of an action of the requested kind (the act_* handlers pass a kind and three zeros); the
     // parameter types are guesses from the register use.
     u16 get_c_req_id(int kind, int unk1, int unk2, int unk3);
-    // HYPOTHESIS: the parameter order; the blocks come in r4/r5 and the position in f1/f2.
-    void set_goal_inf(AiClBlock* goal, AiClBlock* via, float x, float y);
+    // BYTES: the position comes first (the original loads it before the blocks at every call).
+    void set_goal_inf(float x, float y, AiClBlock* goal, AiClBlock* via);
     void setReflectDone();
     void addDefendAirRate(float amount);
     // The point to head back to the stage from (x, y). HYPOTHESIS: the flag's meaning (act passes id == 0x27).
@@ -114,6 +114,8 @@ public:
     // Decides once (until m_reflectUse is cleared) whether to use a reflector against weapon, by character kind and a
     // rank-scaled chance; returns the 0x20/0x40 bits. HYPOTHESIS: the meaning of the bits and of the kinds tested.
     u32 chkUseReflector(aiWeapon* weapon);
+    // HYPOTHESIS: unnamed in the map; runs the current action for one frame and writes the stick and buttons.
+    void update(Vec2f* stick, ipPadButton* button);
     // HYPOTHESIS: the act_* handlers take the stick and buttons to write, like aiInput's md_* handlers.
     // The fall-through jump down (the name from the map): drop through the floor, then steer to the get_safe_fall point.
     void act_r_dfjump(Vec2f* stick, ipPadButton* button);

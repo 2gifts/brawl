@@ -29,7 +29,7 @@ static_assert(sizeof(tag_AiClJointList) == 0x20, "Class is wrong size!");
 // HYPOTHESIS: layout recovered from the aiMgr block searches only.
 struct AiClBlock {
     clAABBox2D m_box;   // 0x00: the bounds of the block (min x, min y, max x, max y)
-    char unk10[4];
+    float m_unk10;      // 0x10: HYPOTHESIS: a horizontal speed (aiInput::md_chase_sub compares it with aiStat::m_speed)
     float m_unk14;      // 0x14: HYPOTHESIS: a vertical speed or slope (aiStat::set_floor_info tests < -0.01)
     Vec2f m_edgeL;      // 0x18: left end of the walkable surface
     Vec2f m_edgeR;      // 0x20: right end
@@ -39,7 +39,8 @@ struct AiClBlock {
     // m_flags 0x100 / 0x200 skip the left / right one).
     float m_wallTopL;   // 0x30
     float m_wallTopR;   // 0x34
-    char unk38[5];
+    void* m_unk38;      // 0x38: HYPOTHESIS: where the link of m_unk3C starts: the block the CPU stood on, or the ladder (a gfArea)
+    s8 m_unk3C;         // 0x3C: HYPOTHESIS: how to reach the block on the way (aiInput::md_chase_sub_init), negative = to the left
     s8 m_lr;            // 0x3D: HYPOTHESIS: the way (+1 right / -1 left) to leave the block towards the goal (aiInput::md_hammer)
     u8 m_teamMask;      // 0x3E: teams (bit per team) the danger flag applies to
     u8 unk3F;
