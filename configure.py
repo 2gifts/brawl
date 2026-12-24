@@ -7401,6 +7401,8 @@ config.libs = [
         "host": False,
         "objects": [
             Object(NonMatching, "mo_menu/mu_stage_edit_ui.cpp"),
+            Object(NonMatching, "mo_menu/mu_stage_edit_data_manager.cpp"),
+            Object(NonMatching, "mo_menu/mu_stage_edit_select_task.cpp"),
         ],
     },
     {

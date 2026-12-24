@@ -514,7 +514,7 @@ void IfAdvPause::photoStepSnapSaveInit() {
 }
 
 s32 IfAdvPause::photoStepSnapSaveMain() {
-    if (fn_800F2894(unk12C) != 0) {
+    if (unk12C->getState() != 0) {
         unk12C->exit();
         unk12C = NULL;
         return 1;

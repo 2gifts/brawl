@@ -101,6 +101,17 @@ public:
         Vec2f unk10;                // its middle and its size, like m_partCell and m_partSize
         Vec2f unk18;
     };
+    // HYPOTHESIS: which way the parts face; an enumeration, because its copies are not folded away.
+    enum MirrorState {
+        Mirror_Off,
+        Mirror_On
+    };
+    // HYPOTHESIS: the size that the parts are put with.
+    enum PartsSize {
+        Size_Small,
+        Size_Middle,
+        Size_Large
+    };
     // HYPOTHESIS: what the undo button does; an enumeration, because its values are chosen without arithmetic.
     enum ActionState {
         Action_None,
@@ -133,7 +144,7 @@ public:
     muMenuController m_controller; // 0x4C
     bool unkF4;
     muNoticeWndTask* unkF8;      // 0xF8 HYPOTHESIS: the notice window that is open
-    nw4r::g3d::ScnMdl* unkFC;    // 0xFC HYPOTHESIS: the group that the notice window is put in
+    nw4r::g3d::ScnGroup* unkFC;    // 0xFC HYPOTHESIS: the group that the notice window is put in
     int unk100;
     int unk104;                  // 0x104 HYPOTHESIS: the look of the stage (nature, factory, remains)
     sndBgmTitleData* m_bgm;      // 0x108
@@ -144,7 +155,7 @@ public:
     int unk7D15C;
     int m_stageSize; // 7D160: small/medium/large
     int m_paletteCategory;
-    int unk7D168;                // HYPOTHESIS: the mirrored parts are shown
+    MirrorState unk7D168;        // HYPOTHESIS: the mirrored parts are shown
     int unk7D16C;                // HYPOTHESIS: the size of the parts (0..2)
     u32 m_paletteSelection;
     u32 m_paletteCount;
@@ -250,7 +261,7 @@ public:
     bool unkC46F4;
     char unkC46F5[0x53];         // the text that is typed
     IfSnapSaveTask* unkC4748;    // HYPOTHESIS: the window that saves the stage
-    nw4r::g3d::ScnMdl* unkC474C;
+    nw4r::g3d::ScnGroup* unkC474C;
     nteFileDataStage* unkC4750;
     void* m_thumbnailData;       // C4754 HYPOTHESIS: the texture data of the stage thumbnail
     muStageEditDataManager* unkC4758;
@@ -409,12 +420,19 @@ public:
     virtual void controlPopUp();
     virtual void loadResource();
     virtual void createModel();
+    virtual void setPanelStateCore(int state, int unk);
+    virtual void controlPopUpStart();
+    virtual u32 getCurFileID() const;
+    virtual void controlNewDataStart();
+    virtual void dispPreviewCore(void* info);
     // HYPOTHESIS: nonzero when the no-free-block notice was shown.
     virtual int showNoFreeBlock();
 
     static void playBGM();
     // HYPOTHESIS: the message index is the label for a new stage, and the buffer is the one getMineLabel fills.
     void getNewLabel(muCollectionMsgBuf* buf);
+    // HYPOTHESIS: overrides muCollectionViewer::initMsg, which is declared without the flags that it hands on.
+    void initMsg(u32 flags);
     // HYPOTHESIS: stored as the pad the icon reads when the browser has no stage files.
     void onDecided(int pad);
 

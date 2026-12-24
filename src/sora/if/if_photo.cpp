@@ -31,9 +31,6 @@ void IfPhoto::main() {
     }
 }
 
-// IfSnapSaveTask::getState (map name; still unnamed in if_snap_save.cpp)
-extern "C" s32 fn_800F2894(IfSnapSaveTask* task);
-
 // HYPOTHESIS: model records share the menu model table layout.
 extern const muAdvNameModel lbl_805A2590[1];
 extern const muAdvNameModel lbl_80408B98[5];
@@ -229,7 +226,7 @@ void IfPhoto::photoStepSnapSaveInit() {
 }
 
 s32 IfPhoto::photoStepSnapSaveMain() {
-    if (fn_800F2894(m_snapSaveTask) != 0) {
+    if (m_snapSaveTask->getState() != 0) {
         m_snapSaveTask->exit();
         m_snapSaveTask = NULL;
         return 1;

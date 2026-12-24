@@ -293,6 +293,10 @@ public:
     int unk_1A0() const { return m_work->m_curMedia; }
     int unk_1B40() const { return m_work->m_numFiles; }
     void unk_323C(int media);
+    // HYPOTHESIS: the parameters follow the callers. The map gives the first one this name too: it makes the groups that
+    // the models of the pictures are attached to, from a table with three bytes for each.
+    void getNumPanel(const u8* table, int count);                                       // 0x1CC0
+    int changeMedia(int* cursor);                                                       // 0x308C
 };
 static_assert(sizeof(muCollectionViewer) == 0x1B0, "Class is wrong size!");
 static_assert(sizeof(muCollectionViewer::Work) == 0x1D08, "Class is wrong size!");
