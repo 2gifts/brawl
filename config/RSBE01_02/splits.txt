@@ -4666,12 +4666,19 @@ DWC/dwc_stats_http.c:
 	.sbss       start:0x805A0FE0 end:0x805A0FE8
 
 DWC/dwc_nd.c:
-	.text       start:0x803556C8 end:0x80358890
+	.text       start:0x803556C8 end:0x80356508
+	.data       start:0x8048DDD0 end:0x8048E3D0
+	.bss        start:0x805344B0 end:0x805344C8
+	.sdata      start:0x8059F320 end:0x8059F4F8
+	.sbss       start:0x805A0FE8 end:0x805A0FF8
+
+DWC/dwci_nd.c:
+	.text       start:0x80356508 end:0x80358890
 	.rodata     start:0x80415720 end:0x80415790
-	.data       start:0x8048DDD0 end:0x8048E680
-	.bss        start:0x805344B0 end:0x80534618
-	.sdata      start:0x8059F320 end:0x8059F588
-	.sbss       start:0x805A0FE8 end:0x805A1038
+	.data       start:0x8048E3D0 end:0x8048E680
+	.bss        start:0x805344C8 end:0x80534618
+	.sdata      start:0x8059F4F8 end:0x8059F588
+	.sbss       start:0x805A0FF8 end:0x805A1038
 
 SBS/sbs_client.c:
 	.text       start:0x80358890 end:0x80359F34

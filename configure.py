@@ -535,6 +535,7 @@ config.libs = [
             Object(NonMatching, "DWC/dwctransport.c"),
             Object(NonMatching, "DWC/dwc_stats_http.c"),
             Object(NonMatching, "DWC/dwc_nd.c"),
+            Object(NonMatching, "DWC/dwci_nd.c"),
         ],
     },
     {
