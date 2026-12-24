@@ -1,7 +1,43 @@
+#define FT_OUTSIDE_EVENT_PRESENTER_UNIT
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
 #include <ft/ft_outside_event_presenter.h>
+#include <so/damage/so_damage.h>
 #include <types.h>
+
+void ftOutsideEventPresenter::fn_27_156C00(soDamage* damage, bool reaction, ftOwner* owner, soModuleAccesser* moduleAccesser) {
+    owner->setDamage(damage->m_damage, true);
+    if (owner->isSubOwner() == false && damage->m_damageAdd > 0.0f) {
+        owner->addTotalDamage(damage->m_damageAdd);
+        ftOwner* entryOwner = g_ftManager->getOwner(m_entryId);
+        float value;
+        if (static_cast<bool>(g_ftManager->m_isStamina) == true) {
+            value = entryOwner->getHitPoint();
+        } else {
+            value = entryOwner->getDamage();
+        }
+        soInstanceManagerFullProperty<ftOutsideEventObserver*>* list = getObserverList();
+        s32 num = list->size();
+        for (s32 i = 0; i < num; i++) {
+            ftOutsideEventObserver*& observer = list->atIndex(i);
+            observer->notifyEventOnDamage(m_entryId, value, damage);
+        }
+    }
+}
+
+void ftOutsideEventPresenter::fn_27_156ED8(soDamage* damage, ftOwner* owner, soModuleAccesser* moduleAccesser) {
+    owner->setDamage(damage->m_damage, true);
+    if (owner->isSubOwner() == false) {
+        bool notAdded = true;
+        bool added = false;
+        if (damage->m_damageAdd_ > 0.0f) {
+            added = true;
+            notAdded = false;
+            owner->addTotalDamage(damage->m_damageAdd_);
+        }
+        notifyOutsideEventSetDamage(damage->m_damageAdd_, added, notAdded);
+    }
+}
 
 void ftOutsideEventPresenter::notifyOutsideEventSetDamage(float damage, bool p2, bool p3) {
     ftOwner* entryOwner = g_ftManager->getOwner(m_entryId);

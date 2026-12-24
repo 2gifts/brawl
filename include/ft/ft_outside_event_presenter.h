@@ -14,6 +14,9 @@
 #include <types.h>
 
 class ftOutsideEventObserver;
+class ftOwner;
+class soDamage;
+class soModuleAccesser;
 
 class ftOutsideEventPresenter : public soEventPresenter<ftOutsideEventObserver> {
     int m_entryId;
@@ -25,6 +28,10 @@ public:
 #endif
     virtual ~ftOutsideEventPresenter() { }
 
+    // HYPOTHESIS: unnamed in the module map; the two halves of Fighter's damage hooks (notifyEventOnDamage and
+    // notifyEventAddDamage), with the signatures of their calls there.
+    void fn_27_156C00(soDamage* damage, bool reaction, ftOwner* owner, soModuleAccesser* moduleAccesser);
+    void fn_27_156ED8(soDamage* damage, ftOwner* owner, soModuleAccesser* moduleAccesser);
     void notifyEventPikminMakeBloomAll();
     void notifyOutsideEventKnockout();
     void notifyOutsideEventOnInput();

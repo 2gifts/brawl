@@ -425,7 +425,12 @@ class soEventPresenter {
         s16 uid = m_unitID;
         mgr = soEventSystem::getInstance()->getManager(m_manageID);
 #else
+#ifdef FT_OUTSIDE_EVENT_PRESENTER_UNIT
+        // BYTES (opt-in): where one notify function is inlined into another, the unit ID is read through the accessor.
+        s16 uid = getPresenterUnitId();
+#else
         s16 uid = m_unitID;
+#endif
         soEventManager* mgr = soEventSystem::getInstance()->getManager(m_manageID);
 #endif
 
