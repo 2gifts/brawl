@@ -111,6 +111,8 @@ public:
     static const char* getDeliveryFileName(int fileType);
     static const char* getSampleFileName(int fileType, int index);
     static bool isEnableVFSaveLoad();
+    int _processNewFileName(Request* request);
+    int _processSummary(Request* request);
 };
 static_assert(sizeof(gfCollectionIO) == 0x194, "Class is the wrong size!");
 

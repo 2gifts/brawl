@@ -23,12 +23,10 @@
 
 // HYPOTHESIS: stand-ins for callees that are not named yet; the map gives this unit's request workers.
 // (GameGlobal::getEnableSaveLoad bit 3 enables VF save/load.)
-extern "C" int fn_8003A23C(gfCollectionIO* io, gfCollectionIO::Request* request);
 extern "C" int fn_8003A6F0(gfCollectionIO* io, gfCollectionIO::Request* request);
 extern "C" int fn_8003AD48(gfCollectionIO* io, gfCollectionIO::Request* request);
 extern "C" int fn_8003B760(gfCollectionIO* io, gfCollectionIO::Request* request);
 extern "C" int fn_8003BBDC(gfCollectionIO* io, gfCollectionIO::Request* request);
-extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request);
 extern "C" int fn_8003C4E4(gfCollectionIO* io, gfCollectionIO::Request* request, gfFileIOHandle* handle, bool wait);
 extern "C" int fn_8003C934(gfCollectionIO* io, gfCollectionIO::Request* request);
 
@@ -187,7 +185,7 @@ void gfCollectionIO::run() {
     m_result = -1;
     switch (m_request.m_kind) {
     case Kind_NewFileName:
-        m_result = fn_8003A23C(this, &m_request);
+        m_result = _processNewFileName(&m_request);
         break;
     case Kind_Save:
         lbl_804976D8.m_canReturn = false;
@@ -204,7 +202,7 @@ void gfCollectionIO::run() {
         m_result = fn_8003BBDC(this, &m_request);
         break;
     case Kind_Summary:
-        m_result = fn_8003C000(this, &m_request);
+        m_result = _processSummary(&m_request);
         break;
     case Kind_DriveStatus:
         m_result = fn_8003C4E4(this, &m_request, nullptr, true);
@@ -903,7 +901,7 @@ extern "C" void fn_8003CFC8(void* self) {
 
 #include <sr/sr_getappname.h>
 // Finds a file name that is not used yet, from the date and the time (and a number when that name is taken).
-extern "C" int fn_8003A23C(gfCollectionIO* io, gfCollectionIO::Request* request) {
+int gfCollectionIO::_processNewFileName(Request* request) {
     char path[0x40];
     char vfName[0x40];
     OSCalendarTime time;
@@ -920,11 +918,11 @@ extern "C" int fn_8003A23C(gfCollectionIO* io, gfCollectionIO::Request* request)
     }
     if (request->m_device == gfCollectionIO::Device_VF) {
         OSLockMutex(lbl_8059C6D4);
-        if (lbl_805A00A8 == 0 && (gfSysRecorder2::getCollectionVFName(vfName), io->m_vfHandle.mountVF(0, vfName))) {
-            while (!io->m_vfHandle.isReady()) {
+        if (lbl_805A00A8 == 0 && (gfSysRecorder2::getCollectionVFName(vfName), m_vfHandle.mountVF(0, vfName))) {
+            while (!m_vfHandle.isReady()) {
                 OSSleepTicks(OS_MSEC_TO_TICKS(1));
             }
-            if (io->m_vfHandle.getReturnStatus() != 0) {
+            if (m_vfHandle.getReturnStatus() != 0) {
                 OSUnlockMutex(lbl_8059C6D4);
                 vf = 0;
             } else {
@@ -944,11 +942,11 @@ vf_inc:
         strcat(dir, lbl_80423560[fileType]);
     } else {
         OSLockMutex(lbl_8059C6D8);
-        if (lbl_805A00AA == 0 && io->m_sdHandle.mountSD()) {
-            while (!io->m_sdHandle.isReady()) {
+        if (lbl_805A00AA == 0 && m_sdHandle.mountSD()) {
+            while (!m_sdHandle.isReady()) {
                 OSSleepTicks(OS_MSEC_TO_TICKS(1));
             }
-            if (io->m_sdHandle.getReturnStatus() != 0) {
+            if (m_sdHandle.getReturnStatus() != 0) {
                 OSUnlockMutex(lbl_8059C6D8);
                 sd = 0;
             } else {
@@ -986,13 +984,13 @@ sd_inc:
             strcpy(suffix, ".bin");
         }
         sprintf(path, "%s/%s%s", dir, name, suffix);
-        if (io->m_handle.checkFileRequest(path)) {
-            while (!io->m_handle.isReady()) {
+        if (m_handle.checkFileRequest(path)) {
+            while (!m_handle.isReady()) {
                 OSSleepTicks(OS_MSEC_TO_TICKS(1));
             }
             // HYPOTHESIS: 17 is the status of a file that does not exist (as in the list requests).
-            if (io->m_handle.getReturnStatus() == 17) {
-                sprintf(io->m_fileName, "%s%s", name, suffix);
+            if (m_handle.getReturnStatus() == 17) {
+                sprintf(m_fileName, "%s%s", name, suffix);
                 result = 0;
                 break;
             }
@@ -1003,11 +1001,11 @@ cleanup:
         OSLockMutex(lbl_8059C6D4);
         if (lbl_805A00A8 != 0) {
             lbl_805A00A8--;
-            if (lbl_805A00A8 == 0 && io->m_vfHandle.unmountVF(0)) {
-                while (!io->m_vfHandle.isReady()) {
+            if (lbl_805A00A8 == 0 && m_vfHandle.unmountVF(0)) {
+                while (!m_vfHandle.isReady()) {
                     OSSleepTicks(OS_MSEC_TO_TICKS(1));
                 }
-                io->m_vfHandle.getReturnStatus();
+                m_vfHandle.getReturnStatus();
                 lbl_805A00A8 = 0;
             }
         }
@@ -1017,11 +1015,11 @@ cleanup:
         OSLockMutex(lbl_8059C6D8);
         if (lbl_805A00AA != 0) {
             lbl_805A00AA--;
-            if (lbl_805A00AA == 0 && io->m_sdHandle.unmountSD()) {
-                while (!io->m_sdHandle.isReady()) {
+            if (lbl_805A00AA == 0 && m_sdHandle.unmountSD()) {
+                while (!m_sdHandle.isReady()) {
                     OSSleepTicks(OS_MSEC_TO_TICKS(1));
                 }
-                io->m_sdHandle.getReturnStatus();
+                m_sdHandle.getReturnStatus();
                 lbl_805A00AA = 0;
             }
         }
@@ -1767,13 +1765,13 @@ struct gfCollStageEditFile {
 };
 
 // Loads a file and makes the summary of it that the menus show.
-extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request) {
-    int result = fn_8003AD48(io, request);
+int gfCollectionIO::_processSummary(Request* request) {
+    int result = fn_8003AD48(this, request);
     if (result != 0) {
         return result;
     }
     result = 6;
-    if (io->m_listData) {
+    if (m_listData) {
         int kind;
         nteFileDataStage* data;
         gmGlobalModeMelee* melee;
@@ -1783,9 +1781,9 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
         gfCollSummaryCommon* summary = nullptr;
         kind = 0;
         fn_80153488(&section);
-        if (fn_80153504(&section, io->m_listData)) {
+        if (fn_80153504(&section, m_listData)) {
             // HYPOTHESIS: the data objects of the three file types have the same layout.
-            data = static_cast<nteFileDataStage*>(section.extractData(io->m_heap));
+            data = static_cast<nteFileDataStage*>(section.extractData(m_heap));
             if (data) {
                 section.getWiiId();
                 nteGlobal::getWiiID();
@@ -1794,14 +1792,14 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
                 case 1: {
                     gfCollSnapShotFile* file = (gfCollSnapShotFile*)data->unkC;
                     if (file->m_kind <= 1 && file->m_dataSize == data->unk10 - 8) {
-                        gfCollSummarySnapShot* snapShot = new (io->m_heap) gfCollSummarySnapShot;
+                        gfCollSummarySnapShot* snapShot = new (m_heap) gfCollSummarySnapShot;
                         summary = snapShot;
                         memset(snapShot->unkA, 0, sizeof(snapShot->unkA));
                         memcpy(&snapShot->m_name[0], data->unkC, 0xA);
                         memcpy(&snapShot->m_name[5], data->unkC + 0xA, 0x28);
                         snapShot->m_kind = file->m_kind;
                         snapShot->m_dataSize = file->m_dataSize;
-                        snapShot->unk5C = gfHeapManager::alloc(io->m_heap, file->m_dataSize);
+                        snapShot->unk5C = gfHeapManager::alloc(m_heap, file->m_dataSize);
                         memcpy(snapShot->unk5C, file->m_data, file->m_dataSize);
                         kind = 4;
                     }
@@ -1813,7 +1811,7 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
                     stage = (gfCollStageEditFile*)((u8*)replay + replay->stageOffset);
                     hasStage = replay->stageSize != 0;
                     if (ipKeyRecorder::isSafeData(replay, data->unk10) && (!hasStage || stage->m_magic == *(u32*)"ED01")) {
-                        gfCollSummaryReplay* info = new (io->m_heap) gfCollSummaryReplay;
+                        gfCollSummaryReplay* info = new (m_heap) gfCollSummaryReplay;
                         summary = info;
                         memset(info->unkA, 0, sizeof(info->unkA));
                         memcpy(&info->m_name[0], data->unkC, 0xA);
@@ -1834,7 +1832,7 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
                             info->unkBC = stage->unk17;
                             info->m_stageDataSize = stage->m_dataSize;
                             if (stage->m_dataSize != 0) {
-                                info->unkC4 = gfHeapManager::alloc(io->m_heap, stage->m_dataSize);
+                                info->unkC4 = gfHeapManager::alloc(m_heap, stage->m_dataSize);
                                 memcpy(info->unkC4, (u8*)stage + stage->m_dataOffset, stage->m_dataSize);
                             }
                         }
@@ -1845,7 +1843,7 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
                 case 3: {
                     gfCollStageEditFile* stage = (gfCollStageEditFile*)(data->unkC + 0x34);
                     if (stage->m_magic == *(u32*)"ED01") {
-                        gfCollSummaryStageEdit* info = new (io->m_heap) gfCollSummaryStageEdit;
+                        gfCollSummaryStageEdit* info = new (m_heap) gfCollSummaryStageEdit;
                         summary = info;
                         memset(info->unkA, 0, sizeof(info->unkA));
                         memcpy(&info->m_name[0], data->unkC, 0xA);
@@ -1855,7 +1853,7 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
                         info->m_unk78 = stage->unk17;
                         info->m_dataSize = stage->m_dataSize;
                         if (stage->m_dataSize != 0) {
-                            info->unk80 = gfHeapManager::alloc(io->m_heap, stage->m_dataSize);
+                            info->unk80 = gfHeapManager::alloc(m_heap, stage->m_dataSize);
                             memcpy(info->unk80, (u8*)stage + stage->m_dataOffset, stage->m_dataSize);
                         }
                         kind = 6;
@@ -1870,9 +1868,9 @@ extern "C" int fn_8003C000(gfCollectionIO* io, gfCollectionIO::Request* request)
                 summary->m_type = section.getStateType();
             }
         }
-        gfHeapManager::free(io->m_listData);
-        io->m_summary = summary;
-        io->unkEC = kind;
+        gfHeapManager::free(m_listData);
+        m_summary = summary;
+        unkEC = kind;
         if (summary) {
             result = 0;
         }
