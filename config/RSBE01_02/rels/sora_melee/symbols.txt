@@ -24810,7 +24810,7 @@ getParamIndefinite__42wnExtendParamAccesser<3999,11,23999,7,0,0>FP16soModuleAcce
 deactivateDescendantForce__57wnWeaponBuilder<38wnPopoIceShotModuleAccesserBuildConfig>Fv = .text:0x0034C9BC; // type:function size:0xAC
 fn_27_34CA68 = .text:0x0034CA68; // type:function size:0x3C
 fn_27_34CAA4 = .text:0x0034CAA4; // type:function size:0x34
-fn_27_34CAD8 = .text:0x0034CAD8; // type:function size:0x60
+updateEnergy1__293soKineticMediatorImpl<136soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,127soKineticTransactorInfo<19wnKineticTransactor,30wnPopoIceShotKineticTransactor,19wnKineticTransactor,23soKineticTransactHelper>>FP16soModuleAccesser22soKineticAttributeMask = .text:0x0034CAD8; // type:function size:0x60
 fn_27_34CB38 = .text:0x0034CB38; // type:function size:0xD4
 postUpdateEnergy__293soKineticMediatorImpl<136soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,127soKineticTransactorInfo<19wnKineticTransactor,30wnPopoIceShotKineticTransactor,19wnKineticTransactor,23soKineticTransactHelper>>Fv = .text:0x0034CC0C; // type:function size:0x4
 addSpeed__293soKineticMediatorImpl<136soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,127soKineticTransactorInfo<19wnKineticTransactor,30wnPopoIceShotKineticTransactor,19wnKineticTransactor,23soKineticTransactHelper>>FPvP16soModuleAccesser = .text:0x0034CC10; // type:function size:0x10
@@ -24818,7 +24818,7 @@ addSpeedOutside__293soKineticMediatorImpl<136soTypeList<100soInstancePoolInfo<21
 notifyEventChangeStatus__293soKineticMediatorImpl<136soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,127soKineticTransactorInfo<19wnKineticTransactor,30wnPopoIceShotKineticTransactor,19wnKineticTransactor,23soKineticTransactHelper>>FPvPvPCvPv = .text:0x0034CC34; // type:function size:0x4
 getMediateNum__293soKineticMediatorImpl<136soTypeList<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>,127soKineticTransactorInfo<19wnKineticTransactor,30wnPopoIceShotKineticTransactor,19wnKineticTransactor,23soKineticTransactHelper>>Fv = .text:0x0034CC38; // type:function size:0x8
 __ct__67soKineticUpdateEnergyHolderHelper<30wnPopoIceShotKineticTransactor>F22soKineticAttributeMask = .text:0x0034CC40; // type:function size:0xC
-fn_27_34CC4C = .text:0x0034CC4C; // type:function size:0x98
+forEachHolderModuleAccesser<67soKineticUpdateEnergyHolderHelper<30wnPopoIceShotKineticTransactor>>__143soInstancePoolSub<100soInstancePoolInfo<21soKineticEnergyNormal,1,21soKineticEnergyHolder,28soKineticEnergyInitInfo<0,1>>,18soTypeListNullType>F67soKineticUpdateEnergyHolderHelper<30wnPopoIceShotKineticTransactor>P16soModuleAccesser_i = .text:0x0034CC4C; // type:function size:0x98
 forEachHolderModuleAccesser<67soKineticUpdateEnergyHolderHelper<30wnPopoIceShotKineticTransactor>>__46soInstancePoolSubNull<21soKineticEnergyNormal>F67soKineticUpdateEnergyHolderHelper<30wnPopoIceShotKineticTransactor>P16soModuleAccesser_i = .text:0x0034CCE4; // type:function size:0x8
 __sinit_\wn_popo_ice_shot_cpp = .text:0x0034CCEC; // type:function size:0x7C
 __dt__56wnClassInfoImpl<109,13wnPopoIceShot,17wnPopoIceShotData>Fv = .text:0x0034CD68; // type:function size:0x74
@@ -24837,7 +24837,7 @@ createArray__56wnClassInfoImpl<109,13wnPopoIceShot,17wnPopoIceShotData>CFlllRC18
 @9040@notifyEventCollisionAttackCheck__13wnPopoIceShotFUl = .text:0x0034CF10; // type:function size:0x8
 @9040@notifyEventCollisionAttack__13wnPopoIceShotFfPC14soCollisionLogP16soModuleAccesser = .text:0x0034CF18; // type:function size:0x8
 fn_27_34CF20 = .text:0x0034CF20; // type:function size:0x4DC
-fn_27_34D3FC = .text:0x0034D3FC; // type:function size:0x508
+updateEnergy__30wnPopoIceShotKineticTransactorFP21soKineticEnergyNormalP16soModuleAccesser = .text:0x0034D3FC; // type:function size:0x508
 __ct__17ftMarthTransactorFv = .text:0x0034D904; // type:function size:0x10
 __dt__17ftMarthTransactorFv = .text:0x0034D914; // type:function size:0x40
 activeArticle__17ftMarthTransactorFP9soArticleP16soModuleAccesser = .text:0x0034D954; // type:function size:0x178

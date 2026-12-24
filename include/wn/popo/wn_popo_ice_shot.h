@@ -76,9 +76,11 @@ static_assert(sizeof(wnPopoIceShotParamAccesser) == 0x70, "Ice shot parameter ac
 typedef soTypeList<soInstancePoolInfo<soKineticEnergyNormal, 1, soKineticEnergyHolder, soKineticEnergyInitInfo<0, 1> >,
                    soTypeListNullType> wnPopoIceShotKineticEnergyTypeList;
 
-// HYPOTHESIS: the update helper's transactor carries no code of its own (the original updates the energy through the
-// shared energy update).
-class wnPopoIceShotKineticTransactor : public wnKineticTransactor { };
+// The energy update of the ice shot (map name wnPopoIceShotKineticTransactor::updateEnergy, 0x508 bytes, not matched yet).
+class wnPopoIceShotKineticTransactor : public wnKineticTransactor {
+public:
+    static void updateEnergy(soKineticEnergyNormal* energy, soModuleAccesser* acc);
+};
 
 typedef soKineticTransactorInfo<wnKineticTransactor, wnPopoIceShotKineticTransactor, wnKineticTransactor, soKineticTransactHelper>
     wnPopoIceShotKineticTransactorInfo;
