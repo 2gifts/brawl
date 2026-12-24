@@ -489,8 +489,14 @@ public:
         char _0x20[0x02];                   // 0x20
         short m_0x20;
     };
+#ifdef GM_PLAYER_INIT_DATA_DAMAGE_U16
+    // BYTES (opt-in): sqSingleSimple::fn_1_25674 copies both with lhz.
+    u16 m_startDamage;                   // 0x22
+    u16 m_hitPointMax;                   // 0x24
+#else
     short m_startDamage;                 // 0x22
     short m_hitPointMax;                 // 0x24
+#endif
     union {
         char _0x26[0x02];                   // 0x26
         u16 m_handicap;                     // HYPOTHESIS: the handicap that is copied to m_startDamage

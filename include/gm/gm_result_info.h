@@ -74,7 +74,13 @@ struct gmPlayerResultInfo {
     u32 m_unk23C;
     u32 m_unk240;
     u32 m_unk244;
+#ifdef GM_RESULT_INFO_CLEAR_FLAGS
+    char _248[4];
+    u32 m_unk24C; // HYPOTHESIS: the frames that are left of the match (sqSingleSimple::setNext)
+    char _250[8];
+#else
     char _248[0x10];
+#endif
     int m_rankCount;
     char _25C[0x28];
     u32 m_totalBeat;     // 0x284
@@ -129,7 +135,15 @@ public:
     u32 m_stockCount;       // 0x08 the limit of the stock rule
     u16 m_stageKind;        // 0x0C HYPOTHESIS: the stage that was played (its play count is bumped by gmSetMeleeResult)
     u8 m_isTournament : 1; // 0xE HYPOTHESIS: a tournament match (ifVsResultTask)
+#ifdef GM_RESULT_INFO_CLEAR_FLAGS
+    // HYPOTHESIS: what the clear of a solo mode counts as: 6 no damage taken, 5 no continue used, 4 (Classic) no life lost.
+    u8 m_unkE_6 : 1;
+    u8 m_unkE_5 : 1;
+    u8 m_unkE_4 : 1;
+    u8 : 4;
+#else
     u8 : 7;
+#endif
     u8 m_numWinners;
     u8 m_unk10;
     u8 m_unk11;

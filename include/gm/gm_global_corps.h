@@ -27,8 +27,23 @@ public:
     u8 _1;                                   // 0x02
     s8 m_numFightersInCurrentStage;          // 0x03
     u8 m_isAllStarList;                      // 0x04: 1 while the list is an all-star setup not converted yet
+#ifdef GM_GLOBAL_CORPS_FLAG_BITS
+    // BYTES (opt-in): the solo mode sequences clear the flags as bit fields.
+    union {
+        u8 m_flags;                          // 0x05: 0x40 set by the conversion
+        struct {
+            u8 m_flags_7 : 1;
+            u8 m_flags_6 : 1;
+            u8 : 6;
+        };
+    };
+    u8 unk6;                                 // 0x06
+    u8 _7;                                   // 0x07
+    u16 unk8;                                // 0x08
+#else
     u8 m_flags;                              // 0x05: 0x40 set by the conversion
     char _6[0x04];                           // 0x06
+#endif
     u8 m_characterKind;                      // 0x0A: fighter, cpu and reactions shared by the whole corps
     u8 m_cpuType;                            // 0x0B
     s8 m_cpuRank;                            // 0x0C

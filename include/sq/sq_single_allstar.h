@@ -26,11 +26,11 @@ public:
     virtual void setNext();
     virtual void exit();
 
-    void setupAllstarSetting();
-    void setupAllstarStage();
+    void fn_1_281E0();
+    void fn_1_285E8();
     void setupRestingPlace();
-    void setupContinue();
+    void fn_1_28BB4();
     void updateHiScore(bool);
-    void setupPosition();
+    void fn_1_2902C();
 };
 static_assert(sizeof(sqSingleAllstar) == 0x30, "Class is wrong size!");

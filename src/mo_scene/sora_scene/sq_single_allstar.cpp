@@ -1,3 +1,7 @@
+#define ST_ADVENTURE2_IMPL // opt-in: getGlobalVsMeleeCondition, see include/gm/gm_global.h
+#define GF_SEQUENCE_PURE_VIRTUALS // opt-in: see include/gf/gf_scene.h
+#define GM_GLOBAL_CORPS_FLAG_BITS // opt-in: see include/gm/gm_global_corps.h
+#define GM_RESULT_INFO_CLEAR_FLAGS // opt-in: see include/gm/gm_result_info.h
 #include <cstdio>
 #include <gf/gf_boot_task.h>
 #include <gf/gf_scene.h>
@@ -5,9 +9,14 @@
 #include <gm/gm_global.h>
 #include <gm/gm_lib.h>
 #include <gm/gm_sel_char_data.h>
+#include <mt/mt_prng.h>
+#include <revolution/OS/OSError.h>
 #include <sc/sc_fig_get_demo.h>
+#include <sc/sc_gameover.h>
+#include <sq/sq_lib.h>
 #include <sq/sq_single_allstar.h>
 #include <sr/sr_common.h>
+#include <st/loader/st_loader_manager.h>
 #include <types.h>
 #include <ut/ut_relocate.h>
 
@@ -20,11 +29,40 @@ void addMaxCheck(u32* total, u32 add, u32 max);
 // gmAddFigure (the map name); gm_common.cpp defines it by this stand-in name.
 extern "C" void fn_80052704(u16 id, int num);
 
+// The native menu conversions take one kind; the mangled names have three parameters (as in sq_lib.cpp).
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int kind);
+extern "C" int exchangeGmCharacterKind2MuStockchkind__6muMenuFi(int kind);
+extern "C" int getFighterColorFileNo__6muMenuFii(int kind, int color);
+// sqClearMetamorphosisAllFighter (the map name); sq_lib.cpp defines it by this stand-in name.
+extern "C" void fn_1_3D2D8();
+// HYPOTHESIS: adds coins to the record; gm_common.cpp defines it by this stand-in name.
+extern "C" u32 fn_80051440(u32 num);
+u32 gmGetCoinNum();
+// gmGetItemSwitchData_Allstar (the map name); gm_common.cpp defines it by this stand-in name.
+extern "C" gmItSwitch* fn_80055DD4(int stage);
+extern "C" u32 fn_800516F0();
+extern "C" void fn_8010F960(u16 stageKind, void* subStage, void* unk, int);
+
 // HYPOTHESIS: one fighter of an All-Star stage table (0x50 bytes); a kind of 0x3E ends the list.
 struct AllstarStageFighter {
-    u8 m_kind;
-    u8 _1[0x4F];
+    // HYPOTHESIS: the settings of the fighter at one difficulty.
+    struct Level {
+        u8 m_cpuRank;       // 0x0
+        u8 _1;
+        u16 m_attackRatio;  // 0x2 percent
+        u16 m_damageRatio;  // 0x4 percent
+        u8 m_cpuType;       // 0x6
+        u8 m_color;         // 0x7
+        u8 m_stockCount;    // 0x8
+        u8 _9[5];
+    };
+    s8 m_kind;
+    u8 _1[3];
+    float m_scale;          // 0x4
+    u8 _8[2];
+    Level m_levels[5];      // 0xA
 };
+static_assert(sizeof(AllstarStageFighter) == 0x50, "Class is wrong size!");
 
 // HYPOTHESIS: an All-Star stage table ("allstarStage%dTbl"): the stages to pick from (-1 ends the list) and the fighters.
 struct AllstarStageTbl {
@@ -32,14 +70,30 @@ struct AllstarStageTbl {
     AllstarStageFighter m_fighters[5];
 };
 
+// HYPOTHESIS: gmAppData flag byte 0x28 (as in gm_common.cpp); bit 7 marks Dragoon use.
+struct gmAppDataFlags {
+    char _0[0x28];
+    bool m_oneShot28_7 : 1;
+    u8 : 7;
+};
+
+// HYPOTHESIS: the coins a continue costs at each difficulty (in tens)
+static s32 lbl_1_data_7808[5] = {10, 20, 30, 50, 100};
+
 // HYPOTHESIS: All-Star stage table pointers (1P and 2P)
-extern AllstarStageTbl* lbl_1_bss_1998[2][19];
+static AllstarStageTbl* lbl_1_bss_1998[2][19];
 // HYPOTHESIS: All-Star preload buffer address
-extern u8* lbl_1_bss_1A30;
-// HYPOTHESIS: All-Star preload buffer size and clear character kinds
-extern u32 lbl_1_bss_1A34[3];
+static u8* lbl_1_bss_1A30;
+// HYPOTHESIS: All-Star preload buffer size
+static u32 lbl_1_bss_1A34;
+// HYPOTHESIS: the fighters the mode was cleared with (-1: no second player)
+static int lbl_1_bss_1A38;
+static int lbl_1_bss_1A3C;
 // HYPOTHESIS: cached scene manager pointer
-extern gfSceneManager* lbl_1_bss_1A40;
+static gfSceneManager* lbl_1_bss_1A40;
+
+// HYPOTHESIS: the music of the staff roll per fighter (sq_single_simple.cpp)
+extern u32 lbl_1_data_7458[];
 
 // HYPOTHESIS: character kind to All-Star trophy ID mapping entry
 struct AllstarFigureEntry {
@@ -57,6 +111,7 @@ extern const AllstarFigureTable lbl_1_rodata_C28;
 namespace {
 
 void setupData(u8* buf, u32 size);
+void setAllstarGetFigure(int charKind1, int charKind2);
 
 }
 
@@ -65,10 +120,605 @@ sqSingleAllstar* sqSingleAllstar::create() {
     if (lbl_1_bss_1A30 == nullptr) {
         gfBootTask::PreLoadDataBuffer buf = gfBootTask::getPreLoadDataBuffer(0);
         lbl_1_bss_1A30 = buf.addr;
-        lbl_1_bss_1A34[0] = buf.size;
-        setupData(lbl_1_bss_1A30, lbl_1_bss_1A34[0]);
+        lbl_1_bss_1A34 = buf.size;
+        setupData(lbl_1_bss_1A30, lbl_1_bss_1A34);
     }
     return seq;
+}
+
+void sqSingleAllstar::start() {
+    unk2C = gfSceneManager::getInstance()->unk31C;
+    if (lbl_1_bss_1A40 == nullptr) {
+        lbl_1_bss_1A40 = gfSceneManager::getInstance();
+    }
+    if (unk2C == 0xFF) {
+        unk8 = 0x17;
+        unk2C = 0;
+    } else {
+        unk8 = 0;
+        g_GameGlobal->initSelCharData();
+        gmInitGlobalModeMelee(g_GameGlobal->m_modeMelee);
+        g_GameGlobal->m_selCharData->unk2E_b7 = 1;
+    }
+}
+
+// The All-Star mode: character select, a stage of the ladder, the rest area, and so on until the last stage; then the
+// trophy, the staff roll and the ending. A lost stage leads to the game over screen, which can start the stage again.
+void sqSingleAllstar::setNext() {
+    u32 tens;
+    u32 mod;
+    u32 score;
+    scGameover* scene;
+    int color;
+    int i;
+    gmGlobalModeMelee* melee;
+    gmResultInfo* result;
+    gmGlobalCorps* corps;
+    int repeat;
+    repeat = 1;
+    while (repeat) {
+        repeat = 0;
+        switch (unk8) {
+        default:
+            unk8 = 0;
+            repeat = 1;
+            break;
+        case 0:
+            unk8 = 3;
+            repeat = 1;
+            break;
+        case 1:
+            lbl_1_bss_1A40->setNextScene("scMemoryChange", unk10);
+            unk8 = 2;
+            break;
+        case 2:
+            unk8 = unkC;
+            repeat = 1;
+            break;
+        case 3:
+            unk8 = 1;
+            unkC = 4;
+            unk10 = 13;
+            repeat = 1;
+            break;
+        case 4: {
+            fn_1_3D2D8();
+            lbl_1_bss_1A40->setNextScene("scSelctCharacter", 0);
+            g_GameGlobal->m_selCharData->_pad5[3] = 1;
+            g_GameGlobal->m_selCharData->m_selCharType = 5;
+            gmSelCharData* sel = g_GameGlobal->m_selCharData;
+            sel->_0[0] = gmGetMenuDecisionPad() + 1;
+            unk8 = 5;
+            break;
+        }
+        case 5:
+            switch (lbl_1_bss_1A40->unk1) {
+            case 0:
+                unk8 = 0x18;
+                break;
+            case 1:
+                unk8 = 6;
+                fn_1_281E0();
+                break;
+            }
+            repeat = 1;
+            break;
+        case 6:
+            fn_1_285E8();
+            unk8 = 1;
+            unkC = 7;
+            unk10 = 0;
+            repeat = 1;
+            break;
+        case 7:
+            lbl_1_bss_1A40->setNextScene("scMelee", 0);
+            unk8 = 8;
+            break;
+        case 8:
+            switch (lbl_1_bss_1A40->unk1) {
+            case 1: {
+                gmResultInfo* result = g_GameGlobal->m_resultInfo;
+                if (result->m_decisionKind == gmResultInfo::Decision_Complete) {
+                    unk8 = 1;
+                    unkC = 9;
+                    unk10 = 13;
+                    result->m_unk1370 = unk14 + 1;
+                    result->m_unk136C = unk14 + 1 >= 19;
+                    result->m_stockCount = result->m_playersResultInfo[0].m_startStockCount;
+                } else {
+                    unk8 = 1;
+                    unkC = 11;
+                    unk10 = 13;
+                }
+                break;
+            }
+            default:
+                unk8 = 0x16;
+                break;
+            }
+            gmAddSingleTimeAll(static_cast<u32>(g_GameGlobal->m_resultInfo->m_framesElapsed) / 60, unk18);
+            repeat = 1;
+            break;
+        case 11: {
+            result = g_GameGlobal->m_resultInfo;
+            int kind = 2;
+            int count = result->m_playersResultInfo[0].m_unk22C;
+            if (unk18 == 2) {
+                kind = 3;
+                count += result->m_playersResultInfo[1].m_unk22C;
+            }
+            int coins = gmCountMeleeCoin(kind, count);
+            if (coins < 1) {
+                coins = 1;
+            }
+            result->m_playersResultInfo[0].m_unk234 += coins;
+            fn_80051440(result->m_playersResultInfo[0].m_unk234);
+            corps = g_GameGlobal->m_corps;
+            melee = g_GameGlobal->m_modeMelee;
+            int fighters = (u8)corps->m_numFightersInCurrentStage;
+            i = 0;
+            int num = fighters > 2 ? 2 : fighters;
+            for (; i < num; i++) {
+                gmPlayerCorpsInitData* entry = &corps->m_playersInitData[corps->m_figureCount + i];
+                gmPlayerInitData* player = &melee->m_playersInitData[unk18 + i];
+                player->m_characterKind = entry->m_characterKind;
+                player->m_state = 1;
+                color = entry->m_costumeId;
+                int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(entry->m_characterKind);
+                player->m_colorFileNo = selchk == Selch_SelectNone ? 0 : getFighterColorFileNo__6muMenuFii(selchk, color);
+                g_stLoaderManager->m_loaderPlayers[unk18 + i]->_0x54[1] = 0;
+            }
+            scene = static_cast<scGameover*>(lbl_1_bss_1A40->searchScene("scGameover"));
+            score = result->m_playersResultInfo[0].m_unk23C;
+            mod = score % 10;
+            tens = score - mod;
+            if (tens != 0) {
+                tens /= 20;
+                tens *= 10;
+            }
+            if (mod < 9) {
+                mod++;
+            }
+            int coinNum = gmGetCoinNum();
+            int cost = lbl_1_data_7808[unk1C] * 10;
+            scene->m_param.m_score = score;
+            scene->m_param.m_scoreAfter = tens + mod;
+            scene->m_param.m_coins = coinNum;
+            scene->m_param.m_cost = cost;
+            scene->m_param.m_noContinue = 0;
+            scene->m_param.m_unk14 = -1;
+            lbl_1_bss_1A40->setNextScene("scGameover", 0);
+            unk8 = 12;
+            break;
+        }
+        case 12:
+            switch (lbl_1_bss_1A40->unk1) {
+            case 0:
+                fn_1_28BB4();
+                unk8 = 1;
+                unkC = 7;
+                unk10 = 0;
+                break;
+            case 1:
+                unk8 = 0x16;
+                updateHiScore(false);
+                break;
+            }
+            repeat = 1;
+            break;
+        case 9: {
+            gmResultInfo* result = g_GameGlobal->m_resultInfo;
+            int kind = 0;
+            int count = result->m_playersResultInfo[0].m_unk22C;
+            if (result->m_playersResultInfo[0].m_takeDamage != 0) {
+                unk28 = 0;
+            }
+            if (unk18 == 2 && result->m_playersResultInfo[1].m_takeDamage != 0) {
+                unk28 = 0;
+            }
+            result->m_unkE_5 = unk24 == 0;
+            result->m_unkE_4 = unk24 == 0;
+            result->m_unkE_6 = unk28;
+            lbl_1_bss_1A38 = result->m_playersResultInfo[0].m_characterKind;
+            lbl_1_bss_1A3C = -1;
+            if (unk18 == 2) {
+                kind = 1;
+                count += result->m_playersResultInfo[1].m_unk22C;
+                lbl_1_bss_1A3C = result->m_playersResultInfo[1].m_characterKind;
+            }
+            int coins = gmCountMeleeCoin(kind, count);
+            if (coins < 1) {
+                coins = 1;
+            }
+            result->m_playersResultInfo[0].m_unk234 += coins;
+            lbl_1_bss_1A40->setNextScene("scSimpleResult", 0);
+            unk8 = 10;
+            break;
+        }
+        case 10:
+            fn_80051440(g_GameGlobal->m_resultInfo->m_playersResultInfo[0].m_unk234);
+            unk14++;
+            if (unk14 >= 19) {
+                unk8 = 1;
+                unkC = 0x10;
+                unk10 = 2;
+            } else {
+                unk8 = 13;
+            }
+            repeat = 1;
+            break;
+        case 13:
+            for (int i = unk18; i < 4; i++) {
+                stLoaderPlayer* player = g_stLoaderManager->m_loaderPlayers[i];
+                if (player != NULL) {
+                    player->_0x5b[2] |= 8;
+                }
+            }
+            setupRestingPlace();
+            unk8 = 1;
+            unkC = 14;
+            unk10 = 0;
+            repeat = 1;
+            break;
+        case 14:
+            lbl_1_bss_1A40->setNextScene("scMelee", 0);
+            unk8 = 15;
+            break;
+        case 15:
+            for (int i = unk18; i < 4; i++) {
+                stLoaderPlayer* player = g_stLoaderManager->m_loaderPlayers[i];
+                if (player != NULL) {
+                    player->_0x5b[2] &= ~8;
+                }
+            }
+            switch (lbl_1_bss_1A40->unk1) {
+            case 1:
+                unk8 = 6;
+                break;
+            default:
+                unk8 = 0x16;
+                break;
+            }
+            repeat = 1;
+            break;
+        case 16: {
+            updateHiScore(true);
+            int level = unk1C;
+            if ((((u32*)g_GameGlobal->getInfoAppFlag())[4] & 0x10000000) == 0) {
+                ((u32*)g_GameGlobal->getInfoAppFlag())[4] |= 0x10000000;
+                gmSetBGMIDUseEnable(0x2707);
+            }
+            if ((((u32*)g_GameGlobal->getInfoAppFlag())[5] & 0x01000000) == 0 && level >= 4) {
+                ((u32*)g_GameGlobal->getInfoAppFlag())[5] |= 0x01000000;
+            }
+            setAllstarGetFigure(lbl_1_bss_1A38, lbl_1_bss_1A3C);
+            lbl_1_bss_1A40->setNextScene("scFigureGetDemo", 0);
+            unk8 = 0x11;
+            break;
+        }
+        case 17:
+            unk8 = 1;
+            unkC = 0x12;
+            unk10 = 12;
+            repeat = 1;
+            break;
+        case 18: {
+            gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+            melee->m_meleeInitData.m_stageKind = 0x39;
+            melee->m_meleeInitData.unk54 = lbl_1_data_7458[melee->m_playersInitData[0].m_characterKind];
+            lbl_1_bss_1A40->setNextScene("scCharacterRoll", 0);
+            unk8 = 0x13;
+            break;
+        }
+        case 19:
+            unk8 = 1;
+            unkC = 0x14;
+            unk10 = 2;
+            repeat = 1;
+            break;
+        case 20: {
+            int kind = exchangeGmCharacterKind2MuStockchkind__6muMenuFi(g_GameGlobal->m_modeMelee->m_playersInitData[0].m_characterKind);
+            switch (kind) {
+            case Stockch_PokeTrainer:
+            case Stockch_PokeLizardon:
+            case Stockch_PokeZenigame:
+            case Stockch_PokeFushigisou:
+                kind = Stockch_PokeTrainer;
+                break;
+            }
+            lbl_1_bss_1A40->setNextScene("scEnding", kind + 0x32);
+            unk8 = 0x15;
+            break;
+        }
+        case 21:
+            unk8 = 0x16;
+            repeat = 1;
+            break;
+        case 22:
+            lbl_1_bss_1A40->setNextSequence("sqPrizeCheck", 9);
+            break;
+        case 23:
+            unk8 = 0;
+            repeat = 1;
+            break;
+        case 24:
+            lbl_1_bss_1A40->setNextSequence("sqMenuMain", 6);
+            unk8 = 0x19;
+            break;
+        }
+    }
+}
+
+void sqSingleAllstar::exit() { }
+
+// Takes the players and the difficulty from the select screen and draws the order of the opponents of every stage.
+
+void sqSingleAllstar::fn_1_281E0() {
+    gmGlobalModeMelee* melee = g_GameGlobal->getGlobalVsMeleeCondition();
+    gmSelCharData* sel = (0, g_GameGlobal->m_selCharData);
+    gmInitGlobalModeMelee(melee);
+    int i;
+    AllstarStageTbl* table;
+    int count;
+    int stage;
+    int num;
+    unk14 = 0;
+    unk1C = sel->unk2E_b7;
+    unk20 = 0;
+    unk24 = 0;
+    unk28 = 1;
+    melee->m_meleeInitData.m_gameRule = 1;
+    melee->m_meleeInitData.m_timeLimitFrames = 0;
+    melee->m_meleeInitData.m_level = unk1C;
+    melee->m_meleeInitData.m_scoreDisplay = false;
+    melee->m_meleeInitData.m_0x3_2 = false;
+    unk18 = 0;
+    for (i = 0; i < 4; i++) {
+        melee->m_playersInitData[i].m_characterKind = 0x3E;
+        melee->m_playersInitData[i].m_state = 3;
+        melee->m_playersInitData[i].m_playerId = i;
+        if (i < 2 && sel->m_playersInitData[i].m_state == 0) {
+            melee->m_playersInitData[i].m_state = 0;
+            u8 kind = sel->m_playersInitData[i].m_characterKind;
+            melee->m_playersInitData[i].m_characterKind = kind;
+            melee->m_playersInitData[i].m_teamNo = 0;
+            int color = static_cast<u8>(sel->m_playersInitData[i].m_colorFileNo);
+            int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+            melee->m_playersInitData[i].m_colorFileNo = selchk == Selch_SelectNone ? 0 : getFighterColorFileNo__6muMenuFii(selchk, color);
+            melee->m_playersInitData[i].m_colorNo = sel->m_playersInitData[i].m_colorFileNo;
+            melee->m_playersInitData[i].m_nameIndex = sel->m_playersInitData[i].m_nameIndex;
+            melee->m_playersInitData[i].m_controllerNo = sel->m_playersInitData[i].m_controllerNo;
+            melee->m_playersInitData[i].m_playerId = i;
+            melee->m_playersInitData[i].m_stockCount = 1;
+            unk18++;
+        }
+    }
+    melee->m_meleeInitData.m_numPlayers = unk18;
+    gmGlobalCorps* corps = (0, g_GameGlobal->m_corps);
+    corps->_0 = melee->m_meleeInitData.m_numPlayers;
+    corps->_1 = 2;
+    corps->m_isAllStarList = 1;
+    corps->m_flags_7 = 0;
+    corps->m_flags_6 = 0;
+    corps->unk6 = 0;
+    corps->unk8 = 0;
+    corps->m_figureCount = 0;
+    corps->m_heartMask = unk18 == 1 ? 7 : 0x1F;
+    count = 0;
+    for (stage = 0; stage < 19; stage++) {
+        table = lbl_1_bss_1998[unk18 - 1][stage];
+        int order[5];
+        for (i = 0; i < 5; i++) {
+            order[i] = -1;
+        }
+        for (num = 0; num < 5; num++) {
+            order[num] = num;
+            int kind = (u8)table->m_fighters[num].m_kind;
+            if (kind == 0x3E) {
+                break;
+            }
+        }
+        for (; num > 0; num--) {
+            int pick = randi(num);
+            int index = order[pick];
+            for (i = pick; i < num; i++) {
+                if (i < num - 1) {
+                    order[i] = order[i + 1];
+                }
+            }
+            int level = unk1C;
+            gmCharacterKind kind = sqGetPatchCHKind(static_cast<gmCharacterKind>(table->m_fighters[index].m_kind));
+            int color = sqGetPatchInfoColor(kind, table->m_fighters[index].m_levels[level].m_color, -1);
+            gmPlayerCorpsInitData* entry = &corps->m_playersInitData[count];
+            entry->m_characterKind = kind;
+            entry->m_costumeId = color;
+            entry->m_stockCount = table->m_fighters[index].m_levels[level].m_stockCount;
+            entry->m_cpuType = table->m_fighters[index].m_levels[level].m_cpuType;
+            entry->m_cpuRank = table->m_fighters[index].m_levels[level].m_cpuRank;
+            entry->_1[0] = 0;
+            entry->m_attackReactionMul = table->m_fighters[index].m_levels[level].m_attackRatio / 100.0f;
+            entry->m_damageReactionMul = table->m_fighters[index].m_levels[level].m_damageRatio / 100.0f;
+            entry->m_scale = table->m_fighters[index].m_scale;
+            OSReport("_entryAllStarList[%d]._cKind = %2d s:%d o:%f d:%f %s\n", count, entry->m_stockCount, entry->m_characterKind,
+                     entry->m_attackReactionMul, entry->m_damageReactionMul, getChKindNameString(entry->m_characterKind));
+            count++;
+        }
+    }
+    corps->m_numFightersToBeat = count;
+    gmResultInfo* result = g_GameGlobal->m_resultInfo;
+    result->m_playersResultInfo[0].m_unk234 = 0;
+    result->m_playersResultInfo[0].m_unk23C = 0;
+    result->m_playersResultInfo[0].m_unk238 = 0;
+    result->m_unk1368 = 0;
+    result->m_unk136C = 0;
+    result->m_unk1370 = 0;
+    melee->m_meleeInitData.m_numPlayers = 4;
+}
+
+// Sets up the melee of the current stage of the ladder: the items, one of the unlocked stages of its table, the number of
+// opponents.
+void sqSingleAllstar::fn_1_285E8() {
+    unk20 = 0;
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    gmGlobalCorps* corps = g_GameGlobal->m_corps;
+    gmMeleeInitData* init = &melee->m_meleeInitData;
+    init->m_isUseRisetsan = g_GameGlobal->getGlobalRecordGameDatap()->m_unk808_7;
+    init->m_isUseDragoon = static_cast<gmAppDataFlags*>(static_cast<void*>(g_GameGlobal->m_appData))->m_oneShot28_7;
+    gmResetUseDragoon();
+    init->m_gameMode = Game_Mode_AllStar;
+    init->m_0x1_1 = false;
+    init->m_0x2_7 = true;
+    init->m_0x1_0 = true;
+    init->m_0x2_1 = true;
+    init->m_0x2_5 = false;
+    init->m_0x2_4 = false;
+    init->m_allowPause = true;
+    init->m_0x4_0 = false;
+    init->m_0x7_3 = false;
+    init->m_0x7_2 = false;
+    init->m_corpsKind = 4;
+    init->m_0x10 = 0x78;
+    init->m_globalOffenseRatio = 0x2D;
+    init->m_globalDefenseRatio = 0x5A;
+    gmItSwitch* items = fn_80055DD4(unk14);
+    init->m_itSwitch.m_item.m_mask = items->m_item.m_mask;
+    init->m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;
+    init->m_itSwitch.m_assist.m_mask = items->m_assist.m_mask;
+    init->m_itemFrequency = 2;
+    for (int i = 0; i < unk18; i++) {
+        melee->m_playersInitData[i].m_0x9 = 0;
+    }
+    u16 stages[5];
+    u16* next;
+    int pick;
+    int player = unk18 - 1;
+    AllstarStageTbl* table = lbl_1_bss_1998[player][unk14];
+    next = stages;
+    int count = 0;
+    for (int i = 0; i < 5; i++) {
+        if (table->m_stageKinds[i] == -1) {
+            break;
+        }
+        if (gmCheckSrStageKind(static_cast<srStageKind>(table->m_stageKinds[i])) == true) {
+            *next++ = table->m_stageKinds[i];
+            count++;
+        }
+    }
+    if (count == 0) {
+        stages[count++] = table->m_stageKinds[0];
+    }
+    pick = randi(count);
+    OSReport("***********************\n");
+    OSReport("%d / %d\n", pick, count);
+    init->m_stageKind = stages[pick];
+    OSReport("%d : %s\n", init->m_stageKind, getStageNameString(init->m_stageKind));
+    int num;
+    for (num = 0; num < 5; num++) {
+        int kind = table->m_fighters[num].m_kind;
+        if (kind == 0x3E) {
+            break;
+        }
+    }
+    corps->m_numFightersInCurrentStage = num;
+    corps->m_remainingFightersToBeat = num;
+    init->m_numPlayers = 4;
+    corps->m_flags |= 0x80;
+    fn_1_2902C();
+    fn_8010F960(init->m_stageKind, &init->m_subStageKind, &init->unk54, 0);
+}
+
+void sqSingleAllstar::setupRestingPlace() {
+    gmGlobalModeMelee* melee;
+    gmGlobalCorps* corps = g_GameGlobal->m_corps;
+    melee = g_GameGlobal->m_modeMelee;
+    corps->m_figureCount += corps->m_numFightersInCurrentStage;
+    corps->m_remainingFightersToBeat = corps->m_numFightersToBeat - corps->m_figureCount;
+    corps->m_flags |= 0x80;
+    corps->m_stageNo = unk14;
+    corps->m_extraFigureId = (unk14 % 3 == 0) ? fn_800516F0() : 0;
+    gmMeleeInitData* init = &melee->m_meleeInitData;
+    init->m_gameMode = 5;
+    init->m_0x1_1 = false;
+    init->m_0x2_7 = true;
+    init->m_0x1_0 = true;
+    init->m_0x2_5 = true;
+    init->m_0x2_4 = true;
+    init->m_0x2_1 = true;
+    init->m_allowPause = true;
+    init->m_0x4_0 = false;
+    init->m_0x7_2 = false;
+    init->m_0x7_3 = true;
+    init->m_corpsKind = 4;
+    init->m_itemFrequency = 0;
+    init->m_itSwitch.m_item.m_mask = 0;
+    init->m_itSwitch.m_pokemon.m_mask = 0;
+    init->m_itSwitch.m_assist.m_mask = 0;
+    init->m_stageKind = 0x36;
+    init->m_numPlayers = unk18;
+    init->m_0x10 = 0x20;
+    for (int i = 0; i < unk18; i++) {
+        melee->m_playersInitData[i].m_0x9 = 1;
+    }
+    for (int i = unk18; i < 4; i++) {
+        melee->m_playersInitData[i].m_state = 3;
+    }
+    int player = unk18 - 1;
+    AllstarStageTbl* table = lbl_1_bss_1998[player][unk14];
+    int num;
+    for (num = 0; num < 5; num++) {
+        int kind = table->m_fighters[num].m_kind;
+        if (kind == 0x3E) {
+            break;
+        }
+    }
+    corps->m_numFightersInCurrentStage = num;
+    melee->m_playersInitData[0].m_startPointIdx = 0;
+    melee->m_playersInitData[1].m_startPointIdx = 1;
+    melee->m_playersInitData[2].m_startPointIdx = 2;
+    melee->m_playersInitData[3].m_startPointIdx = 3;
+    fn_8010F960(init->m_stageKind, &init->m_subStageKind, &init->unk54, 0);
+}
+
+// Pays for a continue and sets the stage up again: the score drops, everybody gets a stock back and the opponents get
+// weaker.
+void sqSingleAllstar::fn_1_28BB4() {
+    u32 rem;
+    gmResultInfo* result = g_GameGlobal->m_resultInfo;
+    gmPlayerInitData* players;
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    rem = result->m_playersResultInfo[0].m_unk23C % 10;
+    u32 val = result->m_playersResultInfo[0].m_unk23C - rem;
+    if (val != 0) val = val / 20 * 10;
+    if (rem < 9) ++rem;
+    result->m_playersResultInfo[0].m_unk23C = val + rem;
+    if (unk18 == 2) {
+        u32 rem2 = result->m_playersResultInfo[1].m_unk23C % 10;
+        u32 val2 = result->m_playersResultInfo[1].m_unk23C - rem2;
+        if (val2 != 0) val2 = val2 / 20 * 10;
+        if (rem2 < 9) ++rem2;
+        result->m_playersResultInfo[1].m_unk23C = val2 + rem2;
+    }
+    gmSubCoin(lbl_1_data_7808[unk1C] * 10);
+    for (int i = 0; i < unk18; ++i) {
+        melee->m_playersInitData[i].m_stockCount = 1;
+        melee->m_playersInitData[i].m_startDamage = 0;
+    }
+    gmPlayerCorpsInitData* entry;
+    gmGlobalCorps* corps = g_GameGlobal->m_corps;
+    for (int i = 0; i < (u8)corps->m_numFightersInCurrentStage; ++i) {
+        entry = &corps->m_playersInitData[corps->m_figureCount + i];
+        if (entry->m_characterKind >= 0x1D && entry->m_characterKind <= 0x22)
+            entry->m_stockCount = 3;
+        else
+            entry->m_stockCount = 1;
+        if (unk20 < 3) {
+            int rank = (u8)entry->m_cpuRank - 10;
+            entry->m_cpuRank = rank < 0 ? 0 : rank;
+        }
+    }
+    if (unk24 < 9) ++unk24;
+    if (unk20 < 3) ++unk20;
+    fn_1_2902C();
 }
 
 void sqSingleAllstar::updateHiScore(bool clear) {
@@ -127,19 +777,30 @@ void sqSingleAllstar::updateHiScore(bool clear) {
     }
 }
 
-void sqSingleAllstar::start() {
-    unk2C = gfSceneManager::getInstance()->unk31C;
-    if (lbl_1_bss_1A40 == nullptr) {
-        lbl_1_bss_1A40 = gfSceneManager::getInstance();
-    }
-    if (unk2C == 0xFF) {
-        unk8 = 0x17;
-        unk2C = 0;
+void sqSingleAllstar::fn_1_2902C() {
+    gmPlayerInitData* players = g_GameGlobal->m_modeMelee->m_playersInitData;
+    gmGlobalCorps* corps = g_GameGlobal->m_corps;
+    players[0].m_startPointIdx = 0;
+    players[1].m_startPointIdx = 1;
+    players[2].m_startPointIdx = 2;
+    players[3].m_startPointIdx = 3;
+    if (unk18 == 1) {
+        if ((u8)corps->m_numFightersInCurrentStage != 1) {
+            players[0].m_startPointIdx = 0;
+            players[1].m_startPointIdx = 1;
+            players[2].m_startPointIdx = 3;
+            players[3].m_startPointIdx = 2;
+        }
+    } else if ((u8)corps->m_numFightersInCurrentStage == 1) {
+        players[0].m_startPointIdx = 0;
+        players[1].m_startPointIdx = 2;
+        players[2].m_startPointIdx = 1;
+        players[3].m_startPointIdx = 3;
     } else {
-        unk8 = 0;
-        g_GameGlobal->initSelCharData();
-        gmInitGlobalModeMelee(g_GameGlobal->m_modeMelee);
-        g_GameGlobal->m_selCharData->unk2E_b7 = 1;
+        players[0].m_startPointIdx = 0;
+        players[1].m_startPointIdx = 2;
+        players[2].m_startPointIdx = 3;
+        players[3].m_startPointIdx = 1;
     }
 }
 
@@ -200,179 +861,4 @@ __declspec(force_export) void setAllstarGetFigure(int charKind1, int charKind2) 
     }
 }
 
-}
-
-// TODO: clean up, give variables real names
-namespace jj_281DC {
-extern "C" void fn_1_281DC(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_28BB4 {
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef int s32;
-
-struct Scene {
-    u8 pad[0x18];
-    s32 count;
-    s32 index;
-    s32 level;
-    s32 stage;
-};
-struct Result {
-    u8 pad[0x260];
-    u32 value;
-    u8 pad264[0x2a8];
-    u32 value2;
-};
-struct Global {
-    u8 pad[8];
-    u8* mode;
-    u8 padc[0xc];
-    Result* result;
-    u8 pad1c[0x20];
-    u8* corps;
-};
-extern "C" {
-extern Global* g_GameGlobal;
-extern s32 lbl_1_data_7808[];
-void gmSubCoin__FUl(s32);
-void fn_1_2902C(Scene*);
-}
-static inline int lower(int x) { return x < 0 ? 0 : x; }
-extern "C" void fn_1_28BB4(Scene* self) {
-    u32 rem;
-    Result* result = g_GameGlobal->result;
-    u8* mode = g_GameGlobal->mode;
-    rem = result->value % 10;
-    u32 val = result->value - rem;
-    if (val != 0) val = val / 20 * 10;
-    if (rem < 9) ++rem;
-    result->value = val + rem;
-    if (self->count == 2) {
-        u32 rem2 = result->value2 % 10;
-        u32 val2 = result->value2 - rem2;
-        if (val2 != 0) val2 = val2 / 20 * 10;
-        if (rem2 < 9) ++rem2;
-        result->value2 = val2 + rem2;
-    }
-    gmSubCoin__FUl(lbl_1_data_7808[self->index] * 10);
-    for (int i = 0; i < self->count; ++i, mode += 0x5c) {
-        mode[0x9c] = 1;
-        *(u16*)(mode + 0xba) = 0;
-    }
-    u8* entry;
-    u8* corps = g_GameGlobal->corps;
-    for (int i = 0; i < corps[3]; ++i) {
-        entry = corps + (corps[0x1c] + i) * 0x14;
-        if (entry[0x24] >= 0x1d && entry[0x24] <= 0x22)
-            entry[0x26] = 3;
-        else
-            entry[0x26] = 1;
-        if (self->level < 3)
-            entry[0x28] = lower(entry[0x28] - 10);
-    }
-    if (self->stage < 9) ++self->stage;
-    if (self->level < 3) ++self->level;
-    fn_1_2902C(self);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_2902C {
-
-struct Param2902C {
-    char _0[0x18];
-    int m_unk18;
-};
-
-struct Fighters {
-    char _0[3];
-    u8 m_numFighters;
-};
-
-extern "C" void fn_1_2902C(Param2902C* p) {
-    gmPlayerInitData* players = g_GameGlobal->m_modeMelee->m_playersInitData;
-    Fighters* corps = reinterpret_cast<Fighters*>(g_GameGlobal->m_corps);
-    players[0].m_startPointIdx = 0;
-    players[1].m_startPointIdx = 1;
-    players[2].m_startPointIdx = 2;
-    players[3].m_startPointIdx = 3;
-    if (p->m_unk18 == 1) {
-        if (corps->m_numFighters != 1) {
-            players[0].m_startPointIdx = 0;
-            players[1].m_startPointIdx = 1;
-            players[2].m_startPointIdx = 3;
-            players[3].m_startPointIdx = 2;
-        }
-    } else if (corps->m_numFighters == 1) {
-        players[0].m_startPointIdx = 0;
-        players[1].m_startPointIdx = 2;
-        players[2].m_startPointIdx = 1;
-        players[3].m_startPointIdx = 3;
-    } else {
-        players[0].m_startPointIdx = 0;
-        players[1].m_startPointIdx = 2;
-        players[2].m_startPointIdx = 3;
-        players[3].m_startPointIdx = 1;
-    }
-}
-}
-
-
-extern "C" u32 fn_800516F0();
-extern "C" void fn_8010F960(u16 stageKind, void* subStage, void* unk, int);
-
-void sqSingleAllstar::setupRestingPlace() {
-    gmGlobalModeMelee* melee;
-    gmGlobalCorps* corps = g_GameGlobal->m_corps;
-    melee = g_GameGlobal->m_modeMelee;
-    corps->m_figureCount += corps->m_numFightersInCurrentStage;
-    corps->m_remainingFightersToBeat = corps->m_numFightersToBeat - corps->m_figureCount;
-    corps->m_flags |= 0x80;
-    corps->m_stageNo = unk14;
-    corps->m_extraFigureId = (unk14 % 3 == 0) ? fn_800516F0() : 0;
-    gmMeleeInitData* init = &melee->m_meleeInitData;
-    init->m_gameMode = 5;
-    init->m_0x1_1 = false;
-    init->m_0x2_7 = true;
-    init->m_0x1_0 = true;
-    init->m_0x2_5 = true;
-    init->m_0x2_4 = true;
-    init->m_0x2_1 = true;
-    init->m_allowPause = true;
-    init->m_0x4_0 = false;
-    init->m_0x7_2 = false;
-    init->m_0x7_3 = true;
-    init->m_corpsKind = 4;
-    init->m_itemFrequency = 0;
-    init->m_itSwitch.m_item.m_mask = 0;
-    init->m_itSwitch.m_pokemon.m_mask = 0;
-    init->m_itSwitch.m_assist.m_mask = 0;
-    init->m_stageKind = 0x36;
-    init->m_numPlayers = unk18;
-    init->m_0x10 = 0x20;
-    for (int i = 0; i < unk18; i++) {
-        melee->m_playersInitData[i].m_0x9 = 1;
-    }
-    for (int i = unk18; i < 4; i++) {
-        melee->m_playersInitData[i].m_state = 3;
-    }
-    int player = unk18 - 1;
-    AllstarStageTbl* table = lbl_1_bss_1998[player][unk14];
-    int num;
-    for (num = 0; num < 5; num++) {
-        int kind = table->m_fighters[num].m_kind;
-        if (kind == 0x3E) {
-            break;
-        }
-    }
-    corps->m_numFightersInCurrentStage = num;
-    melee->m_playersInitData[0].m_startPointIdx = 0;
-    melee->m_playersInitData[1].m_startPointIdx = 1;
-    melee->m_playersInitData[2].m_startPointIdx = 2;
-    melee->m_playersInitData[3].m_startPointIdx = 3;
-    fn_8010F960(init->m_stageKind, &init->m_subStageKind, &init->unk54, 0);
 }
