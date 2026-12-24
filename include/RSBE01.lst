@@ -41727,11 +41727,16 @@ CC008000:WGPIPE
 40,1,2C330:__sinit_\gr_adventure_firepillar_cpp
 40,1,2C63C:create__16grAdventureTruckFsPCc
 40,1,2C708:__dt__16grAdventureTruckFv
+40,1,2C760:startup__16grAdventureTruckFP9gfArchiveUlQ211gfSceneRoot9LayerType
+40,1,2CE34:startupSoundEffect__16grAdventureTruckFv
 40,1,2D1AC:setInitializeFlag__16grAdventureTruckFv
+40,1,2D248:update__16grAdventureTruckFf
+40,1,2D3A8:processFixPosition__16grAdventureTruckFv
 40,1,2D748:startTruck__16grAdventureTruckFv
 40,1,2D8F4:onGimmickEvent__16grAdventureTruckFP18soGimmickEventArgsPi
 40,1,2DA58:setVisibilityByClipping__16grAdventureTruckFUl
 40,1,2DAAC:setVisibilityAttachedEffect__16grAdventureTruckFUl
+40,1,2DB38:__sinit_\gr_adventure_truck_cpp
 40,1,2DE24:create__22grAdventureStaticModelFsPCc
 40,1,2DEB8:__dt__22grAdventureStaticModelFv
 40,1,2DF10:startup__22grAdventureStaticModelFP9gfArchiveUlQ211gfSceneRoot9LayerType
