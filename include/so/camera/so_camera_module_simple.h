@@ -52,6 +52,8 @@ public:
 #ifdef FT_FIGHTER_FIELDS
     // HYPOTHESIS: Fighter::setZoom copies the offset into the by-value argument.
     virtual void zoomIn(short, u32 index, Vec2f, float) = 0;
+#elif defined(SO_CAMERA_MODULE_IMPL_ZOOM_IN)
+    virtual void zoomIn(int, u32 index, Vec2f, float) = 0;
 #else
     virtual void zoomIn(short, u32 index, Vec2f*, float) = 0;
 #endif
@@ -118,6 +120,7 @@ public:
     virtual void stopQuake(QuakeKind);
     virtual QuakeKind getQuakeKind();
     virtual Vec3f getMainCameraTargetPos();
+    virtual bool isObserv(char unk1) { return unk1 == 0x1a; }
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 
     virtual void setQuake(bool quake) { m_isQuake = quake; }
@@ -139,6 +142,8 @@ public:
     virtual void unRegistCamera(u32 index) { }
 #ifdef FT_FIGHTER_FIELDS
     virtual void zoomIn(short, u32 index, Vec2f, float) { }
+#elif defined(SO_CAMERA_MODULE_IMPL_ZOOM_IN)
+    virtual void zoomIn(int, u32 index, Vec2f, float) { }
 #else
     virtual void zoomIn(short, u32 index, Vec2f*, float) { }
 #endif
@@ -172,7 +177,5 @@ public:
     virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) { }
     virtual void setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) { }
     virtual void setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) { }
-
-    virtual bool isObserv(char unk1) { return unk1 == 0x1a; }
 };
 static_assert(sizeof(soCameraModuleSimple) == 0x18, "Class is wrong size!");

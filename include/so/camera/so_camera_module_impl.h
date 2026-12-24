@@ -40,6 +40,8 @@ public:
     virtual void renderDebug();
 #ifdef FT_FIGHTER_FIELDS
     virtual void zoomIn(short, u32 index, Vec2f, float);
+#elif defined(SO_CAMERA_MODULE_IMPL_ZOOM_IN)
+    virtual void zoomIn(int, u32 index, Vec2f, float);
 #else
     virtual void zoomIn(short, u32 index, Vec2f*, float);
 #endif
