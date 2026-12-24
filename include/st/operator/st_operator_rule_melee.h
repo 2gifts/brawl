@@ -14,7 +14,8 @@ public:
     gmResultInfo* m_resultInfo;
     char _144[2];
     u8 m_146;
-    char _147[12];
+    char _147[11];
+    bool m_0xDE; // HYPOTHESIS: set when the target smash gave a sticker
     bool m_isStart;
     u32 m_remainingFrameTime;
     u32 m_framesElapsed;
@@ -29,7 +30,8 @@ public:
     int m_playersRankPoint[MAX_PLAYERS];
     char _0x1B0[0xA4];
     DecisionKind m_decisionKind;
-    char _0x258[4];
+    bool m_0x258; // HYPOTHESIS: a new record (stOperatorRuleTargetBreak)
+    char _0x259[3];
 
     // HYPOTHESIS: the argument is stored as a byte at 0x224.
     stOperatorRuleMelee(u8);

@@ -928,7 +928,7 @@ struct Owner {
 };
 
 extern "C" {
-void* fn_27_2336E8(Owner* self, int arg) {
+void* setWindTrigger__9stTriggerFP20grGimmickWindData2nd(Owner* self, int arg) {
     void* obj = __nw__FUlQ25Heaps8HeapType(0x40, 0xf);
     if (obj) {
         obj = __ct__24stObsTriggerSquareWindCBFPbP20grGimmickWindData2nd(obj, (char*)self + 0x2c, arg);

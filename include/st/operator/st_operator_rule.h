@@ -56,7 +56,7 @@ public:
             float unk8C[4];
             union {
                 char unk9C[0x18];
-                struct { float unk9CValues[4]; char unkAC[8]; };
+                struct { float unk9CValues[4]; int unkAC; char unkB0[4]; }; // HYPOTHESIS: unkAC is the owner tag given to playSE
             };
         };
     };

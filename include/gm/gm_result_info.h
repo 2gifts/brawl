@@ -72,9 +72,15 @@ struct gmPlayerResultInfo {
     u32 m_unk234;
     u32 m_unk238;
     u32 m_unk23C;
-    u32 m_unk240;
+    u32 m_unk240; // HYPOTHESIS: the bonuses and the score of the target smash (stOperatorRuleTargetBreak::calcScore)
     u32 m_unk244;
-    char _248[0x10];
+    union {
+        char _248[0x10];
+        struct {
+            u32 m_unk248;
+            u32 m_unk24C;
+        };
+    };
     int m_rankCount;
     char _25C[0x28];
     u32 m_totalBeat;     // 0x284

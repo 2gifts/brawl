@@ -9,6 +9,12 @@
 #include <types.h>
 
 namespace nw4r {
+    namespace math {
+        struct MTX34; // Added locally: ResTexSrt::SetEffectMtx.
+    }
+}
+
+namespace nw4r {
     namespace g3d {
 
 // Forward declarations
@@ -40,6 +46,7 @@ class ResFile;
             inline ResTexSrt(void* data) : ResCommon(data) {}
 
             bool SetMapMode(u32, u32, int, int);
+            bool SetEffectMtx(u32 id, const nw4r::math::MTX34* mtx); // Added locally: the movie material setup.
         };
 
 
@@ -61,6 +68,9 @@ class ResFile;
             inline ResTexObj(void* data) : ResCommon(data) {}
 
             GXTexObj* GetTexObj(GXTexMapID);
+            // Added locally: the movie material setup.
+            void Invalidate(GXTexMapID id);
+            void Validate(GXTexMapID id);
             bool IsValidTexObj(GXTexMapID) const;
         };
 
@@ -141,6 +151,9 @@ class ResFile;
             inline ResMatTevColor() : ResCommon() {}
             inline ResMatTevColor(void* data) : ResCommon(data) {}
             void GXSetTevColor(GXTevRegID id, GXColor color);
+            // Added locally: the movie material setup.
+            void GXSetTevColorS10(GXTevRegID id, GXColorS10 color);
+            void GXSetTevKColor(GXTevKColorID id, GXColor color);
             bool GXGetTevColor(GXTevRegID id, GXColor* color) const; // Added locally: the stage code reads the base colour of the material.
             void DCStore(bool sync); // Added locally: the stage code flushes the colour display list after editing it.
         };
@@ -154,6 +167,7 @@ class ResFile;
             void Release();
             void ForceBindTex(ResTex,const char*);
             void DCStore(bool sync);
+            class ResTev GetResTev(); // Added locally.
             // Added locally (ogws' ResMat::GetResMatTevColor): the TEV colours sit 0x20 bytes into the material's display-list block.
             ResMatTevColor GetResMatTevColor() {
                 u8* dl = NULL;

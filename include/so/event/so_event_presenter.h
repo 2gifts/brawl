@@ -477,6 +477,19 @@ class soEventPresenter {
         lookupObserverListSub(result);
         m_obsrvrList = result;
         return m_obsrvrList;
+#elif defined(FT_OWNER_EVENT_SLOTS)
+        // HYPOTHESIS: one read of the manage ID serves the checks; the lookup reads it again.
+        const s16 manageId = m_manageID;
+        if (manageId <= -1 || !soEventSystem::getInstance()->getInstanceManager().isContain(manageId))
+            return false;
+        if (soEventSystem::getInstance()->getManager(manageId)->getObserverCapacity(m_unitID) == 0) {
+            m_obsrvrList = nullptr;
+            return false;
+        }
+        soInstanceManagerFullProperty<T*>* result;
+        lookupObserverListSub(result);
+        m_obsrvrList = result;
+        return m_obsrvrList;
 #else
 // SO_EVENT_PRESENTER_CHECK_MANAGE_ID_ONLY: the checkManageId form of this test alone, for a unit that must keep the s32
 // notifyEventAnimCmd of soAnimCmdEventObserver (soModelModuleImpl).

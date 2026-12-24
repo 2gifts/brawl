@@ -423,9 +423,14 @@ public:
             char _0x5d[0x03];
             int m_homerunTeamA;      // 0x60
             int m_homerunTeamB;      // 0x64
-            u32 m_homerunScoreA;     // 0x68
-            u32 m_homerunScoreB;     // 0x6C
-            u32 m_homerunScoreBest;  // 0x70
+            union {
+                struct {
+                    u32 m_homerunScoreA;     // 0x68
+                    u32 m_homerunScoreB;     // 0x6C
+                    u32 m_homerunScoreBest;  // 0x70
+                };
+                u32 m_homerunScores[4]; // two throws of each player (stOperatorRuleTimeHomerun)
+            };
         };
     };
     short m_globalOffenseRatio; // 0x78
@@ -496,7 +501,17 @@ public:
     bool m_isFlower : 1;
     bool m_isCurry : 1;
     bool m_isReflector : 1;
-    char _0x1D[1];
+    union {
+        char _0x1D[1];
+        struct {
+            bool : 1;
+            bool : 1;
+            bool : 1;
+            bool m_0x1D_4 : 1;           // 0x1D HYPOTHESIS: forces color file 0xC
+            bool m_0x1D_3 : 1;           // HYPOTHESIS: forces color file 0xD
+            bool : 3;
+        };
+    };
     u8 m_cpuType;                        // 0x1E
     u8 m_cpuRank;                        // 0x1F
     union {

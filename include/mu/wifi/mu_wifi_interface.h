@@ -702,6 +702,8 @@ public:
     wchar_t* getMyShortComment(int index, wchar_t* comment);
     // HYPOTHESIS: argument and result types follow the original register accesses.
     int getNetworkErrorLevel();
+    int getMeleeMenuSeq(int playerAreaNo); // the menu step of the player in the area
+    int isCloseMatching();
     int _getNetworkErrorLevel();
     int selectRandomNetCharKind(u64 accepted);
     bool isCompleteCloseMatchingAllNode();

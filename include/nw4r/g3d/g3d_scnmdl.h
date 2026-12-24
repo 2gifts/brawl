@@ -33,6 +33,15 @@ namespace nw4r {
                 CopiedMatAccess(ScnMdl* scnMdl, u32 matID);
                 ResMatTevColor GetResMatTevColor(bool sync);
                 ResTexObj GetResTexObjEx();
+                // Added locally (ogws' CopiedMatAccess): the movie material setup.
+                class ResGenMode GetResGenModeEx();
+                class ResMatMisc GetResMatMiscEx();
+                ResMatTevColor GetResMatTevColorEx();
+                class ResMatTexCoordGen GetResMatTexCoordGenEx();
+                class ResMatPix GetResMatPixEx();
+                ResTexSrt GetResTexSrtEx();
+                class ResTev GetResTevEx();
+                void GetResMatIndMtxAndScaleEx();
             };
 
             class CopiedVisAccess {
