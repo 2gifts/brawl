@@ -12,9 +12,11 @@ struct tag_AI_ATK_DATA {
     char unk2[2];
     u16 m_firstFrame; // 0x04: HYPOTHESIS: first frame the attack can hit (aiStat::update)
     u16 m_lastFrame;  // 0x06: HYPOTHESIS: last frame the attack can hit
-    char unk8[4];
-    float m_unkC;     // 0x0C: HYPOTHESIS: the reach of the attack
-    char unk10[8];
+    // HYPOTHESIS: the area the attack covers, from the character's position (aiAct::preChkAirAttackHit).
+    float m_unk8;     // 0x08: the near side
+    float m_unkC;     // 0x0C: the reach of the attack
+    float m_unk10;    // 0x10: the bottom
+    float m_unk14;    // 0x14: the top
 };
 
 // ATKD block header followed by its entries.
@@ -185,7 +187,7 @@ public:
 
     // Picks the next action for the situation. HYPOTHESIS: parameter names and types (aiInput::md_return passes the CPU
     // type's flags m_unk116 and whether the CPU type is 0x1A).
-    u16 select_action(int situation, aiChrIdx* chr, aiChrIdx* target, u16 flags, aiAct* act, int unk);
+    u32 select_action(int situation, aiChrIdx* chr, aiChrIdx* target, u16 flags, aiAct* act, int unk);
 
     static bool check_revision(char* data);
     static float get_down_atk_r(aiChrIdx* chr);

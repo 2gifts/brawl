@@ -107,7 +107,7 @@ public:
     // HYPOTHESIS: parameter names follow how the function uses them (callers pass the archive from the fighter data provider).
     void pacRegist(void* data, int size, int owned, int check);
     void reset();
-    void change_md(int mode, void* target, int unk1, int unk2);
+    void change_md(int mode, void* target, u16 act, int unk2);
     void changeFtKind(int ftKind);
     void setCpuType(int cpuType);
     void setEnable(u32 enable);

@@ -209,7 +209,7 @@ public:
     static void* getAiSystemPar();
     static aiReferPar* getAiReferPar(int index);
 
-    int setDangerZone(Vec2f* p1, Vec2f* p2, int index, bool unk, bool attr);
+    int setDangerZone(Vec2f* p1, Vec2f* p2, int index, bool unk, u8 attr);
     void delDangerZone(int);
     void setDangerAttr(int index, u8 attr);
     void setDangerTeam(int index, int team);
