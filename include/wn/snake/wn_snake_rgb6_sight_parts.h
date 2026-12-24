@@ -50,7 +50,13 @@ public:
     typedef soCollisionHitModuleBuildConfigNull CollisionHitModuleBuildConfig;
     typedef soDamageModuleBuildConfigNull DamageModuleBuildConfig;
     typedef soLinkModuleBuildConfigCap<5, soLinkModuleImpl> LinkModuleBuildConfig;
+#ifdef WN_SNAKE_LADDER_UNIT
+    // BYTES: in its own unit the ladder's status builder ends without the tail word, as the sight's one below.
+    typedef wnSnakeOneStatusBuildConfig StatusModuleBuildConfig;
+    typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#else
     typedef wnSnakeOneStatusMoveBuildConfig StatusModuleBuildConfig; // the common eight-energy kinetic module follows
+#endif
     typedef soGlowModuleBuildConfigNull GlowModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 1, 0, 0, 1, 5, 0, 0, 1, 5, 0, 0, 1, 5, 0, 0> AnimCmdModuleSubBuildConfig;
 };
