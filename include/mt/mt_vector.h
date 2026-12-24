@@ -717,20 +717,38 @@ public:
     }
 #else
     {
+#ifdef MU_MENU_CONTROLLER_STATIC_A_BUTTON
+        Vec3fAdd(this, this, &v); // BYTES: the stage editor adds, subtracts and scales in place (opt-in with its unit macro).
+#else
         *this = *this + v;
+#endif
         return *this;
     }
 #endif
 
     Vec3f& operator-=(const Vec3f& v) {
+#ifdef MU_MENU_CONTROLLER_STATIC_A_BUTTON
+        Vec3fSub(this, this, &v); // BYTES: see operator+= above.
+#else
         *this = *this - v;
+#endif
         return *this;
     }
 
     Vec3f& operator*=(const float c) {
+#ifdef MU_MENU_CONTROLLER_STATIC_A_BUTTON
+        Vec3fScale(this, this, c); // BYTES: see operator+= above.
+#else
         *this = *this * c;
+#endif
         return *this;
     }
+#ifdef MU_MENU_CONTROLLER_STATIC_A_BUTTON
+    Vec3f& operator/=(const float c) {
+        Vec3fScale(this, this, 1 / c);
+        return *this;
+    }
+#endif
 
     // Scales this vector by c in place.
     void scale(float c)
