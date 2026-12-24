@@ -198,7 +198,12 @@ public:
     u8 m_unk13; // HYPOTHESIS: the first player whose rank is zero (GameGlobal::initResultInfoData)
     char _14[6];
     u8 m_unk1A;
+#ifdef SQ_ADVENTURE_IMPL
+    char _1B[2];
+    bool m_unk1D;
+#else
     char _1B[3];
+#endif
     u8 m_winningTeam; // 0x1E
     u8 m_winningPlayer; // 0x1F: a plain byte (ifVsResultTask reads it without sign extension)
     union {

@@ -545,10 +545,9 @@ extern "C" u32 fn_1_A438(scTourEntry* self, muTourFighter* fighters, u32 round, 
         fighter->m_slot = entrant->m_slot < 0 ? 0 : entrant->m_slot;
         fighter->m_cpuLevel = entrant->m_cpuLevel;
         fighter->m_handicap = entrant->m_handicap;
-        // The menu passes only the kind: the other two arguments are never set.
-        u8 kind = ((int (*)(int))muMenu::exchangeMuSelchkind2GmCharacterKind)(entrant->m_character);
+        u8 kind = muMenu::exchangeMuSelchkind2GmCharacterKind(entrant->m_character);
         u8 color = entrant->m_color;
-        int menuKind = ((int (*)(int))muMenu::exchangeGmCharacterKind2MuSelchkind)(kind);
+        int menuKind = muMenu::exchangeGmCharacterKind2MuSelchkind(kind);
         color = menuKind == 0x28 ? 0 : muMenu::getFighterColorFileNo(menuKind, color);
         scMemoryChange::requestPreloadCharacter(i, kind, color);
         row = (scTourEntry*)((u32*)row + 1);

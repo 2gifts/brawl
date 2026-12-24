@@ -124,7 +124,12 @@ public:
         };
     };
     u16 m_frameRate;
+#ifdef SC_MELEE_FULL
+    u16 unkFA;
+    int unkFC; // HYPOTHESIS: scMelee sets it to 60 together with the frame rate
+#else
     u8 unkFA[6];
+#endif
     u32 unk100; // replay recording observes changes in this application counter
     union {
         u8 unk104[0x8];

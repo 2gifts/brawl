@@ -66,8 +66,8 @@ extern "C" void fn_80052AC0(int id, int num);
 extern "C" void fn_80052704(u16 id, int num);
 // useSimpleBattleStart (adKeepManager); ad_keep_manager.cpp defines it by this stand-in name.
 extern "C" void fn_8015A138(adKeepManager* keep, int bonus, int level);
-// The native menu conversions take one kind; the mangled names have three parameters (as in sq_lib.cpp).
-extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int kind);
+// The native menu conversions take one kind; some of the mangled names have three parameters (as in sq_lib.cpp).
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
 extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
 extern "C" int getNumCharColor__6muMenuFiii(int kind);
 extern "C" int exchangeGmCharacterKind2MuStockchkind__6muMenuFi(int kind);
@@ -574,7 +574,7 @@ void sqSingleSimple::setSimpleSetting() {
     melee->m_playersInitData[0].m_teamNo = 0;
     u8 color = sel->m_playersInitData[0].m_colorFileNo;
     melee->m_playersInitData[0].m_colorNo = color;
-    int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+    int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
     melee->m_playersInitData[0].m_colorFileNo = selchk == Selch_SelectNone
         ? 0
         : muMenu::getFighterColorFileNo(selchk, color);
@@ -668,7 +668,7 @@ void sqSingleSimple::fn_1_25674() {
         corps->m_figureCount = 0;
         corps->m_heartMask = 0;
         corps->m_numFightersToBeat = 0;
-        int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+        int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
         int colorNum = selchk == Selch_SelectNone ? 1 : getNumCharColor__6muMenuFiii(selchk);
         u8 colors[16];
         for (int i = 0; i < colorNum; i++) {
@@ -743,7 +743,7 @@ void sqSingleSimple::fn_1_25674() {
                 melee->m_playersInitData[i].m_scale = fighter->m_scale;
                 melee->m_playersInitData[i].m_isNoVoice = fighter->m_isNoVoice;
                 melee->m_playersInitData[i].m_colorNo = color;
-                int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+                int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
                 melee->m_playersInitData[i].m_colorFileNo = selchk == Selch_SelectNone ? 0 : muMenu::getFighterColorFileNo(selchk, color);
                 melee->m_playersInitData[i].m_cpuType = level->m_cpuType;
                 melee->m_playersInitData[i].m_cpuRank = level->m_cpuRank;
@@ -1487,7 +1487,7 @@ __declspec(force_export) void setupChallenger() {
     player->m_teamNo = 0;
     color = (u8)sel->m_playersInitData[0].m_colorFileNo;
     player->m_colorNo = color;
-    int selection = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+    int selection = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
     if (selection == Selch_SelectNone) {
         colorFile = 0;
     } else {

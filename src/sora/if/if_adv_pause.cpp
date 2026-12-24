@@ -20,8 +20,6 @@ extern IfAdvRadar* lbl_805A0348[2];
 
 // muMenuController::getControllerID (the map name); the adventure menus call it by this stand-in name.
 extern "C" int fn_800BA3D8(muMenuController* controller);
-// IfSnapSaveTask::getState (the map name); if_mngr.cpp calls it by this stand-in name.
-extern "C" int fn_800F2894(gfTask* task);
 // cmPhotoController::setMode (the map name); the figure display calls it by this stand-in name.
 extern "C" void fn_800A8DA8(cmPhotoController* controller, int mode);
 

@@ -34,7 +34,15 @@ public:
         itKind m_kind : 16;
     };
 
+#ifdef SC_MELEE_FULL
+    int m_unk4C;  // HYPOTHESIS: the state of finish (2: done)
+    char _80[108];
+    u8 m_unkBC;   // HYPOTHESIS: set while the melee ends (scMelee::stopGame)
+    bool m_unkBD; // HYPOTHESIS: an online match (scMelee::startPatch)
+    char _be[2];
+#else
     char _76[116];
+#endif
     u32 m_frameCount;
     int m_numItems;
     soArrayList<itArchive*, 128> m_itArchiveArrayList;
@@ -43,7 +51,11 @@ public:
     soArrayList<BaseItem*, 64> m_itemArrayList;
     soArrayList<BaseItem*, 64> m_itemArrayList2;
     soArrayList<BaseItem*, 64> m_itemArrayList3;
-#ifdef ST_ADVENTURE2_IMPL
+#if defined(SC_MELEE_FULL)
+    char _4080[5];
+    bool m_unkFF5; // HYPOTHESIS: the items are in play
+    char _4086[19];
+#elif defined(ST_ADVENTURE2_IMPL)
     char _4080[24];
     u8 m_unk1008; // HYPOTHESIS: cleared by stAdventure2's constructor on one step
 #else

@@ -22,8 +22,8 @@ extern "C" void fn_40_41368(muAdvSelchrCTask* task, int second);
 // The three Pokemon of the trainer.
 extern const u8 lbl_40_rodata_A18[];
 
-// muMenu::exchangeMuSelchkind2GmCharacterKind(int, int, int): the menu passes only the kind.
-extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int kind);
+// muMenu::exchangeMuSelchkind2GmCharacterKind(int)
+extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFi(int kind);
 
 // The init and main function of each step.
 static const muAdvSelchrCTask::StepFunc sStepFuncs[muAdvSelchrCTask::Step_Count] = {
@@ -486,7 +486,7 @@ void muAdvSelchrCTask::storeResult() {
     for (int i = 0; i < m_players[0].m_count; i++) {
         int kind = getTeamMemberDetail(team, m_players[0].m_members[i]);
         m_result->m_kind[i] = kind;
-        m_result->m_gmKind[i] = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(kind == CharKind_PokeTrainer ? poke : kind);
+        m_result->m_gmKind[i] = exchangeMuSelchkind2GmCharacterKind__6muMenuFi(kind == CharKind_PokeTrainer ? poke : kind);
     }
     m_result->m_count = m_players[0].m_count;
     m_result->m_count2 = m_players[1].m_count;
@@ -494,7 +494,7 @@ void muAdvSelchrCTask::storeResult() {
         int pick = m_players[1].m_count == 0 ? m_players[0].m_members[0] : m_players[1].m_members[0];
         m_result->m_kind2 = getTeamMemberDetail(team, pick);
         int kind = m_result->m_kind2;
-        m_result->m_gmKind2 = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(kind == CharKind_PokeTrainer ? poke : kind);
+        m_result->m_gmKind2 = exchangeMuSelchkind2GmCharacterKind__6muMenuFi(kind == CharKind_PokeTrainer ? poke : kind);
         m_result->m_count2 = m_players[1].m_count;
     } else {
         m_result->m_kind2 = CharKind_None;

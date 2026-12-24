@@ -29,8 +29,8 @@ void addMaxCheck(u32* total, u32 add, u32 max);
 // gmAddFigure (the map name); gm_common.cpp defines it by this stand-in name.
 extern "C" void fn_80052704(u16 id, int num);
 
-// The native menu conversions take one kind; the mangled names have three parameters (as in sq_lib.cpp).
-extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int kind);
+// The native menu conversions take one kind; some of the mangled names have three parameters (as in sq_lib.cpp).
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
 extern "C" int exchangeGmCharacterKind2MuStockchkind__6muMenuFi(int kind);
 extern "C" int getFighterColorFileNo__6muMenuFii(int kind, int color);
 // sqClearMetamorphosisAllFighter (the map name); sq_lib.cpp defines it by this stand-in name.
@@ -264,7 +264,7 @@ void sqSingleAllstar::setNext() {
                 player->m_characterKind = entry->m_characterKind;
                 player->m_state = 1;
                 color = entry->m_costumeId;
-                int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(entry->m_characterKind);
+                int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(entry->m_characterKind);
                 player->m_colorFileNo = selchk == Selch_SelectNone ? 0 : getFighterColorFileNo__6muMenuFii(selchk, color);
                 g_stLoaderManager->m_loaderPlayers[unk18 + i]->_0x54[1] = 0;
             }
@@ -483,7 +483,7 @@ void sqSingleAllstar::fn_1_281E0() {
             melee->m_playersInitData[i].m_characterKind = kind;
             melee->m_playersInitData[i].m_teamNo = 0;
             int color = static_cast<u8>(sel->m_playersInitData[i].m_colorFileNo);
-            int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(kind);
+            int selchk = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(kind);
             melee->m_playersInitData[i].m_colorFileNo = selchk == Selch_SelectNone ? 0 : getFighterColorFileNo__6muMenuFii(selchk, color);
             melee->m_playersInitData[i].m_colorNo = sel->m_playersInitData[i].m_colorFileNo;
             melee->m_playersInitData[i].m_nameIndex = sel->m_playersInitData[i].m_nameIndex;

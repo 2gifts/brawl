@@ -43,7 +43,6 @@ extern "C" gfModelAnimation* fn_80060858(ecMgr* mgr, u32 handle);
 extern "C" void fn_80060A18(ecMgr* mgr, u32 handle, const char* matName, int unk, void** tex, int unk2);
 extern "C" void fn_8006097C(ecMgr* mgr, u32 handle, const char* matName, const char* texName, nw4r::g3d::ResFile* arc, int unk);
 // main, unnamed: the world matrix of a node of a model
-extern "C" int fn_800F2894(gfTask* task); // IfSnapSaveTask (main, unnamed): whether it is done
 extern "C" void fn_800613B8(Matrix* out, nw4r::g3d::ScnMdlSimple* mdl, u16 node, const Vec3f* scale, const Vec3f* rot, const Vec3f* pos);
 // tySealListDataManager (main, unnamed): sort, narrow, store the counts, the destructor
 extern "C" void fn_800ADD1C(tySealListDataManager* mgr, int kind, int skip);
@@ -713,8 +712,8 @@ void muAdvSealTask::processDefault() {
         switch (m_resultState) {
         case 3: {
             bool isDone;
-            gfTask* saveTask = unk1AF18;
-            if (fn_800F2894(saveTask) != 0) {
+            IfSnapSaveTask* saveTask = unk1AF18;
+            if (saveTask->getState() != 0) {
                 saveTask->exit();
                 unk1AF18 = NULL;
                 g_gfSceneRoot->remove(static_cast<nw4r::g3d::ScnMdl*>(static_cast<nw4r::g3d::ScnObj*>(unk1AF24)));

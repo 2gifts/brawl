@@ -27,7 +27,7 @@ public:
     u8 _1;                                   // 0x02
     s8 m_numFightersInCurrentStage;          // 0x03
     u8 m_isAllStarList;                      // 0x04: 1 while the list is an all-star setup not converted yet
-#ifdef GM_GLOBAL_CORPS_FLAG_BITS
+#if defined(GM_GLOBAL_CORPS_FLAG_BITS) || defined(SC_MELEE_FULL)
     // BYTES (opt-in): the solo mode sequences clear the flags as bit fields.
     union {
         u8 m_flags;                          // 0x05: 0x40 set by the conversion

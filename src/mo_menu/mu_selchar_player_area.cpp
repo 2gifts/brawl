@@ -1762,8 +1762,8 @@ extern "C" {
 extern unsigned char lbl_10_rodata_568[];
 int isTeamBattle__19muSelCharPlayerAreaFv(void* self);
 int getCharColorNo__6muMenuFiii(int, int);
-int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int);
-int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
+int exchangeMuSelchkind2GmCharacterKind__6muMenuFi(int);
+int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 int getNumCharColor__6muMenuFiii(int);
 int getFighterColorFileNo__6muMenuFii(int, int);
 void fn_800CA498(void*, int, int, int);
@@ -1858,7 +1858,7 @@ void sendSystemCharKind__19muSelCharPlayerAreaFv(SelArea* self) {
     }
     if (self->f0 != 0)
         return;
-    int gm = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(kind);
+    int gm = exchangeMuSelchkind2GmCharacterKind__6muMenuFi(kind);
     int state = ((unsigned char*)g_GameGlobal->m_selCharData)[4];
     int flag;
     if (getMode(state) == 0 || getMode(state) == 1)
@@ -1871,10 +1871,10 @@ void sendSystemCharKind__19muSelCharPlayerAreaFv(SelArea* self) {
     if (gm == 0x3e)
         return;
     int fileNo = 0;
-    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(gm);
+    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(gm);
     int num = (m == 0x28) ? 1 : getNumCharColor__6muMenuFiii(m);
     if (color < num) {
-        int m2 = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(gm);
+        int m2 = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(gm);
         fileNo = (m2 == 0x28) ? 0 : getFighterColorFileNo__6muMenuFii(m2, color);
     }
     self->f444 = gm;
@@ -1884,8 +1884,8 @@ void sendSystemCharKind__19muSelCharPlayerAreaFv(SelArea* self) {
 }
 
 extern "C" void fn_1_379C(int, int, int);
-extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int);
-extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(int);
+extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFi(int);
+extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int);
 extern "C" int getNumCharColor__6muMenuFiii(int);
 extern "C" int getFighterColorFileNo__6muMenuFii(int, int);
 extern "C" void fn_800CA498(void*, int, int, int);
@@ -1901,7 +1901,7 @@ void muSelCharPlayerArea::sendSystemCharKindDirect(int charKind, int color, int 
     if (_0 != 0) {
         return;
     }
-    gm = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(charKind);
+    gm = exchangeMuSelchkind2GmCharacterKind__6muMenuFi(charKind);
     int type = g_GameGlobal->m_selCharData->m_selCharType;
     if (muSelCharTask::isSelCharTypeOnline(type) && gm != 0x3e) {
         fn_800CA498(g_muWifiInterfaceTask, m_areaIdx, gm, color);
@@ -1910,10 +1910,10 @@ void muSelCharPlayerArea::sendSystemCharKindDirect(int charKind, int color, int 
         return;
     }
     fileNo = 0;
-    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(gm);
+    int m = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(gm);
     int num = (m == 0x28) ? 1 : getNumCharColor__6muMenuFiii(m);
     if (color < num) {
-        int m2 = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(gm);
+        int m2 = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(gm);
         fileNo = (m2 == 0x28) ? 0 : getFighterColorFileNo__6muMenuFii(m2, color);
     }
     unk444 = gm;
