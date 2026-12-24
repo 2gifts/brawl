@@ -26357,7 +26357,7 @@ notifyEventCollisionSearch__17ftSonicTransactorFP14soCollisionLogP16soModuleAcce
 changeKinetic__24ftSonicKineticTransactorFiPvP16soModuleAccesser = .text:0x003BBC90; // type:function size:0xD08
 fn_27_3BC998 = .text:0x003BC998; // type:function size:0x2E8
 fn_27_3BCC80 = .text:0x003BCC80; // type:function size:0x36C
-changeKineticSpecialSDashCommon__24ftSonicKineticTransactorFPvP5Vec2fP16soModuleAccesser = .text:0x003BCFEC; // type:function size:0x2D0
+changeKineticSpecialSDashCommon__24ftSonicKineticTransactorFPvPC5Vec2fP16soModuleAccesser = .text:0x003BCFEC; // type:function size:0x2D0
 fn_27_3BD2BC = .text:0x003BD2BC; // type:function size:0x2FC
 updateEnergySub__24ftSonicKineticTransactorFP19ftKineticEnergyStopRC16soIntToType<100>P16soModuleAccesser = .text:0x003BD5B8; // type:function size:0xE0
 updateEnergySub__24ftSonicKineticTransactorFP19ftKineticEnergyStopRC16soIntToType<101>P16soModuleAccesser = .text:0x003BD698; // type:function size:0x1C8
