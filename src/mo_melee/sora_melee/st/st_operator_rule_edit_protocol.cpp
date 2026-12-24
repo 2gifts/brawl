@@ -93,8 +93,8 @@ float lbl_27_data_4F7B0[3][2] = { { -20.0f, 16.0f }, { -28.0f, 20.0f }, { -36.0f
 extern "C" void fn_27_24F820(u32 count, const muStageEditUI::Unk110* parts, stEditBlockDesc* desc) {
     for (u32 i = 0; i < count; i++, parts++, desc++) {
         desc->m_desc = 0;
-        u32 row = parts->unk10.m_y;
-        u32 col = parts->unk10.m_x;
+        u32 row = parts->unk14;
+        u32 col = parts->unk10;
         u32 id = parts->unk00;
         desc->m_cell = col + row * 18;
         u32 num = id % 1000;
@@ -103,8 +103,8 @@ extern "C" void fn_27_24F820(u32 count, const muStageEditUI::Unk110* parts, stEd
         desc->m_mirror = id;
         int shape = parts->unk0C;
         desc->m_shape = shape;
-        int width = parts->unk18.m_x;
-        int height = parts->unk18.m_y;
+        int width = parts->unk18;
+        int height = parts->unk1C;
         switch (shape) {
         case 1:
             width -= 2;
@@ -153,8 +153,8 @@ extern "C" void fn_27_24FA44(u32 theme, u32 size, u32 count, const stEditBlockDe
         u32 cell = desc->m_cell;
         int col = cell % 18;
         int row = cell / 18;
-        parts->unk10.m_x = col;
-        parts->unk10.m_y = row;
+        parts->unk10 = col;
+        parts->unk14 = row;
         switch (desc->m_shape) {
         case 1:
             width += 2;
@@ -174,8 +174,8 @@ extern "C" void fn_27_24FA44(u32 theme, u32 size, u32 count, const stEditBlockDe
             height += 1;
             break;
         }
-        parts->unk18.m_x = width;
-        parts->unk18.m_y = height;
+        parts->unk18 = width;
+        parts->unk1C = height;
         if (desc->m_shape == 2 || desc->m_shape == 5) {
             if ((desc->m_height & 1) == 0) {
                 row++;

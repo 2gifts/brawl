@@ -116,8 +116,6 @@ static DWCConnectionInfo stConnectionInfoList[32];
 static DWCControl* stpDwcCnt = NULL;
 static int stLastSocketError = 0;
 
-typedef int (*DWCReservationCallback)(const void* reservationData, void* param);
-
 // symbols.txt lists the fn_ and lbl_ ones by address. The names in the comments are the ones of the sora map; gcd_gamename and
 // gcd_secret_key are the first two arrays of gstats.c.
 extern char lbl_80535BE0[256]; // gcd_gamename
@@ -133,11 +131,6 @@ void DWCi_ConnectToAnybodyAsync(u8 numEntry, const char* addFilter,
     DWCReservationCallback reservationCallback, const void* reservationData,
     void* reservationParam);
 void DWCi_SetupGameServer(u8 numEntry,
-    DWCMatchedSCCallback matchedCallback, void* matchedParam,
-    DWCNewClientCallback newClientCallback, void* newClientParam,
-    DWCReservationCallback reservationCallback, const void* reservationData,
-    void* reservationParam);
-void DWCi_ConnectToGameServerAsync(int serverPid,
     DWCMatchedSCCallback matchedCallback, void* matchedParam,
     DWCNewClientCallback newClientCallback, void* newClientParam,
     DWCReservationCallback reservationCallback, const void* reservationData,
