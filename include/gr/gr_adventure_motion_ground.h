@@ -7,6 +7,9 @@
 #include <mt/mt_vector.h>
 #include <st/st_trigger.h>
 #include <types.h>
+#ifdef ST_ACT_TRIGGER_MOTION_KIND_BASE
+#include <sora_adv_stage/st_act_trigger_kind.h>
+#endif
 
 // HYPOTHESIS: one sound or effect slot of the gimmick record; the field names follow grGimmick::Effect_Info, which
 // the slot is copied into (an id of 0 or less leaves the slot unused, an effect node index of 0 means "effect_locator").
@@ -48,8 +51,12 @@ static_assert(sizeof(grGimmickMotionGroundData) == 0x1E4, "Class is wrong size!"
 
 // HYPOTHESIS: the layout that the inline constructors of these st_trigger_actor_common.o callbacks fill (class names
 // from the sora_melee map and the RTTI of their vtables).
+#ifdef ST_ACT_TRIGGER_MOTION_KIND_BASE
+class stActTriggerMotionBind : public stTriggerCB, public stActTriggerKind {
+#else
 class stActTriggerMotionBind : public stTriggerCB {
     u32 unk8;
+#endif
     grGimmick* m_gimmick;  // 0xC
     u32 unk10;
     u8 unk14;
@@ -58,8 +65,12 @@ class stActTriggerMotionBind : public stTriggerCB {
     u32 unk20;
 
 public:
+#ifdef ST_ACT_TRIGGER_MOTION_KIND_BASE
+    stActTriggerMotionBind(grGimmick* gimmick, float motionRatio) : stActTriggerKind(0) {
+#else
     stActTriggerMotionBind(grGimmick* gimmick, float motionRatio) {
         unk8 = 0;
+#endif
         m_gimmick = gimmick;
         unk10 = 0;
         unk14 = 1;
@@ -71,8 +82,12 @@ public:
 };
 static_assert(sizeof(stActTriggerMotionBind) == 0x24, "Class is wrong size!");
 
+#ifdef ST_ACT_TRIGGER_MOTION_KIND_BASE
+class stActTriggerMotionStop : public stTriggerCB, public stActTriggerKind {
+#else
 class stActTriggerMotionStop : public stTriggerCB {
     u32 unk8;
+#endif
     grGimmick* m_gimmick;  // 0xC
     u32 unk10;
     u8 unk14;
@@ -80,8 +95,12 @@ class stActTriggerMotionStop : public stTriggerCB {
     u32 unk1C;
 
 public:
+#ifdef ST_ACT_TRIGGER_MOTION_KIND_BASE
+    stActTriggerMotionStop(grGimmick* gimmick, float motionRatio) : stActTriggerKind(0) {
+#else
     stActTriggerMotionStop(grGimmick* gimmick, float motionRatio) {
         unk8 = 0;
+#endif
         m_gimmick = gimmick;
         unk10 = 0;
         unk14 = 1;

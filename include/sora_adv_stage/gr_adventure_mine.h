@@ -33,7 +33,13 @@ public:
     virtual void update(float deltaFrame);
     virtual void startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType);
 
+#ifdef GR_ADVENTURE_MINE_CREATE_S16
+    // TODO(link): the original takes an s16 like grGimmickBlock::create (the mine manager's call site extends the index in
+    // place, which only an s16 parameter gives). gr_adventure_mine.cpp and symbols.txt still use int (create__15grAdventureMineFiPCc).
+    static grAdventureMine* create(s16 mdlIndex, const char* taskName);
+#else
     static grAdventureMine* create(int mdlIndex, const char* taskName);
+#endif
 
     void callWarning();
     void callCancelWarning();
