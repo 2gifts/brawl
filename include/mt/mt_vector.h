@@ -225,6 +225,13 @@ public:
         sub(v, &disp);
         return disp.length();
     }
+#elif defined(MU_SELCHAR_UNIT_DECLS)
+    // BYTES: the character select screen subtracts through sub too, but inlines the whole function.
+    float distance(Vec2f* v) {
+        Vec2f disp;
+        sub(v, &disp);
+        return disp.length();
+    }
 #else
     float distance(Vec2f* v) {
         Vec2f disp = *this - *v;

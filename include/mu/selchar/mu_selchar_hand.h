@@ -65,6 +65,14 @@ public:
         int m_drawPrio;                         // 0x08
         Vec2f m_pos;                            // 0x0C where the hand starts
         muSelCharPlayerArea* m_playerArea;      // 0x14
+#ifdef MU_SELCHAR_UNIT_DECLS
+        // BYTES: the area clears these fields before it fills them in.
+        InitData() {
+            m_playerArea = nullptr;
+            m_resFile = nullptr;
+            m_scnGroup = nullptr;
+        }
+#endif
     };
 
     static muSelCharHand* create(InitData* data);
