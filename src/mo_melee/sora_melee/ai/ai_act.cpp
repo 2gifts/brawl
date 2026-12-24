@@ -13,10 +13,6 @@
 #include <so/controller/so_controller_impl.h>
 #include <st_madein/st_madein.h>
 
-// HYPOTHESIS: aiParam::chk_situation and aiStat::ai_chk_useless_action, still defined under these names in ai_param.cpp.
-extern "C" int fn_27_21E24C(aiParam*, u8, aiChrIdx*, aiChrIdx*);
-extern "C" s32 fn_27_21E9BC(aiStat* stat, aiParam* param, aiChrIdx* target, int id, u32 flags, aiAct* act);
-
 extern "C" u32 lbl_27_bss_5528[2];
 extern "C" u32 lbl_27_bss_5530[2];
 
@@ -36,7 +32,7 @@ aiAct::aiAct(aiInput* input, aiStat* stat) {
     while (n-- > 0) {
         *p++ = 0.0f;
     }
-    u16* q = m_unkD4;
+    s16* q = m_unkD4;
     n = 4;
     while (n-- > 0) {
         *q++ = 0;
@@ -352,7 +348,7 @@ void aiAct::update(Vec2f* stick, ipPadButton* button) {
                     } else {
                         id = m_unk7A;
                     }
-                    if (fn_27_21E9BC(m_stat, &m_input->m_par, &m_input->m_target, id, m_input->m_unk116, this) == 0) {
+                    if (m_stat->ai_chk_useless_action(&m_input->m_par, &m_input->m_target, id, m_input->m_unk116, this) == 0) {
                         m_nextId = id;
                     }
                     swingWait = m_input->m_swingChr.m_idx >= 0;
@@ -3247,7 +3243,7 @@ tag_AI_SCRIPT_CMD* tag_AI_SCRIPT_CMD::if_skip() {
 int aiAct::if_chk(tag_AI_SCRIPT_CMD* cmd) {
     int result = false;
     if (cmd->m_args[0] < 0x1000) {
-        result = fn_27_21E24C(&m_input->m_par, cmd->m_args[0], &m_input->m_chrIdx, &m_input->m_target);
+        result = m_input->m_par.chk_situation(cmd->m_args[0], &m_input->m_chrIdx, &m_input->m_target);
     } else {
         aiStat* target = aiMgr::get_aiStat(&m_input->m_target);
         switch (cmd->m_args[0]) {

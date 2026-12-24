@@ -84,7 +84,7 @@ public:
     ActFunc m_unkB0;       // 0xB0: run before the action's script
     ActFunc m_unkBC;       // 0xBC: run instead of a script when the action has none
     ActFunc m_unkC8;       // 0xC8: run after the action's script
-    u16 m_unkD4[4];
+    s16 m_unkD4[4];
     float m_lr;            // 0xDC: 1 when reset; HYPOTHESIS: the way (+1 / -1) to walk to the goal (aiInput::md_hammer)
     // The goal that set_goal_inf records: a position and the floor blocks of the goal and of the way there.
     Vec2f m_goalPos;       // 0xE0
