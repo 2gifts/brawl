@@ -192,7 +192,11 @@ public:
     void setSaveProcess();
     void setTestEnd();
     Unk110* getSettingData();
+#ifdef MU_STAGE_EDIT_UI_SETTING_NUM_U32
+    u32 getSettingDataNum(); // HYPOTHESIS: the callers in sora_melee use the whole word
+#else
     s16 getSettingDataNum();
+#endif
     // HYPOTHESIS: the parameter type follows the material and texture calls it is passed to.
     void setStageThumbnail(_GXTexObj* texture);
 };
