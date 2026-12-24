@@ -434,6 +434,12 @@ class soEventPresenter {
 
     // HYPOTHESIS: the lookup that getObserverList inlines; a failed lookup also clears the cached list.
     soInstanceManagerFullProperty<T*>* findObserverList() {
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+        // BYTES: soStatusModuleImpl's changeStatus expands the lookup one level deeper than the other presenters.
+        soInstanceManagerFullProperty<T*>* result;
+        lookupObserverListSub(result);
+        return result;
+#else
 #ifdef FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID
         soEventManager* mgr;
         s16 uid = m_unitID;
@@ -453,6 +459,7 @@ class soEventPresenter {
         soEventUnitWrapper<T>* evtUnitWrapper =
             dynamic_cast<soEventUnitWrapper<T>* >(mgr->getEventUnit(uid));
         return (!evtUnitWrapper) ? NULL : evtUnitWrapper->getObserverListSub();
+#endif
 #endif
     }
 
