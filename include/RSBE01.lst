@@ -341,9 +341,11 @@ CC008000:WGPIPE
 8002231C:setReadParam__15gfFileIORequestFPCcPCvii
 8002239C:setReadParam__15gfFileIORequestFPCcPvii
 8002241C:setWriteParam__15gfFileIORequestFPCcPvii
+80022790:procRequest__14gfFileIOThreadFP15gfFileIORequest
 80022A90:create__15gfFileIOManagerFv
 80022AC8:__ct__15gfFileIOManagerFv
 80022DD0:syncCallback__15gfFileIOManagerFUcUs
+80022DE4:ipSwitchCallback__15gfFileIOManagerFv
 80022E10:callback__15gfFileIOManagerFUcUs
 80023494:push__15gfFileIOManagerFP15gfFileIORequest
 800234F4:allocRequest__15gfFileIOManagerFv
@@ -1415,6 +1417,7 @@ CC008000:WGPIPE
 8006D2E8:popFontTag__14msTagProcessorFPQ22ms15PrintContext<c>
 8006D3DC:floatToBytes__FPUcf
 8006D40C:floatToShortBytes__FPUcf
+8006D438:Process__14msTagProcessorFUsPQ22ms15PrintContext<c>
 8006E7B0:saveEnv__14msTagProcessorFPQ22ms15PrintContext<c>
 8006E7C8:restoreEnv__14msTagProcessorFPQ22ms15PrintContext<c>
 8006E7E0:__ct__Q22ms19TagProcessorBase<c>Fv
@@ -15779,6 +15782,7 @@ CC008000:WGPIPE
 20,1,9F8:createPhysicsWorld__7csWorldFRC12hkWorldCinfo
 20,1,A70:addArticle__7csWorldFP9csArticle
 20,1,256C:afterOperation__7csWorldFv
+20,1,2570:enemyGroupBonus__7csWorldFv
 20,1,2CE8:debugDraw__7csWorldFv
 20,1,2CF4:__ct__9csArticleFv
 20,1,2D50:__dt__9csArticleFv
@@ -15843,6 +15847,8 @@ CC008000:WGPIPE
 20,1,9130:__sinit_\coinshooter_cpp
 20,1,AC20:setCoinParam__14csSampleModuleFP11csCoinParam
 20,1,B0A4:__dt__14csSampleModuleFv
+20,1,B0FC:removeWork__14csSampleModuleFv
+20,1,B328:__sinit_\cs_sample_module_cpp
 20,1,B358:__ct__6csCoinFv
 20,1,B3D8:__dt__6csCoinFv
 20,1,D2FC:afterOperation__6csCoinFv
@@ -18627,6 +18633,7 @@ CC008000:WGPIPE
 27,1,77950:getTermData__13soGeneralTermCFv
 27,1,779B4:getTermData__8acCmdArgCFv
 27,1,779DC:checkEstablish__29soGeneralTermDisideModuleImplFP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache
+27,1,77A88:checkEstablishSub__29soGeneralTermDisideModuleImplFiP13soGeneralTermP16soModuleAccesserPUlP18soGeneralTermCache
 27,1,7AAC8:isConstraint__9soArticleFb
 27,1,7AAD0:__dt__29soGeneralTermDisideModuleImplFv
 27,1,7AB10:__dt__29soArrayVector<P9soArticle,24>Fv
@@ -41900,8 +41907,12 @@ CC008000:WGPIPE
 40,1,357E0:__sinit_\gr_adventure_elevator_cpp
 40,1,35ACC:create__23grAdventureEnemyCreatorFsPCc
 40,1,35B90:__dt__23grAdventureEnemyCreatorFv
+40,1,36630:setInitializeFlag__23grAdventureEnemyCreatorFv
+40,1,36744:update__23grAdventureEnemyCreatorFf
 40,1,369C0:setValid__23grAdventureEnemyCreatorFUl
 40,1,36A14:setValidAttachedEffect__23grAdventureEnemyCreatorFUl
+40,1,36A68:onDamage__23grAdventureEnemyCreatorFiP8soDamageP20soDamageAttackerInfo
+40,1,36DC0:__dt__125ykNormal<38soCollisionAttackModuleBuildConfigNull,72soCollisionHitModuleBuildConfig<1,1,1,24soCollisionHitModuleImpl,1023,1>>Fv
 40,1,36EC8:__sinit_\gr_adventure_enemy_creator_cpp
 40,1,371BC:create__21grAdventureElasticityFsPCc
 40,1,3726C:__dt__21grAdventureElasticityFv
