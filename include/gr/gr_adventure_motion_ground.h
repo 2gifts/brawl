@@ -58,6 +58,7 @@ class stActTriggerMotionBind : public stTriggerCB {
 #ifndef ST_TRIGGER_CB_OWN_WORD
     u32 unk8;
 #endif
+#endif
     grGimmick* m_gimmick;  // 0xC
     u32 unk10;
     u8 unk14;
@@ -89,6 +90,7 @@ class stActTriggerMotionStop : public stTriggerCB, public stActTriggerKind {
 class stActTriggerMotionStop : public stTriggerCB {
 #ifndef ST_TRIGGER_CB_OWN_WORD
     u32 unk8;
+#endif
 #endif
     grGimmick* m_gimmick;  // 0xC
     u32 unk10;
