@@ -1925,3 +1925,106 @@ s32 PFFAT_DoAllocateChain(struct PF_FFD* p_ffd, u32 chain_len, u32 chain_index, 
     }
     return 0;
 }
+
+static inline s32 pffat_write_entry_with_buf(PF2_VOLUME* p_vol, u32 cluster, u32 value, PF_CACHE_PAGE* p_page) {
+    switch (p_vol->bpb.fat_type) {
+    case FAT_12:
+        return PFFAT12_WriteFATEntryWithBuf(p_vol, (u16)cluster, (u16)value, p_page);
+    case FAT_16:
+        return PFFAT16_WriteFATEntryWithBuf(p_vol, cluster, value, p_page);
+    case FAT_32:
+        return PFFAT32_WriteFATEntryWithBuf(p_vol, cluster, value, p_page);
+    default:
+        return 15;
+    }
+}
+
+// Frees a cluster chain; size is the size of the file in bytes (all ones: until the end of the chain).
+s32 PFFAT_FreeChain(PF_FFD* p_ffd, u32 start_cluster, u32 chain_index, u32 size) {
+    s32 err;
+    PF2_VOLUME* p_vol;
+    u32 eoc1;
+    u32 file_size;
+    u32 clst_size;
+    u32 current_cluster;
+    u32 next_cluster;
+    u32 is_hit;
+    PF_CACHE_PAGE* p_page;
+
+    p_vol = (PF2_VOLUME*)p_ffd->p_vol;
+    if (start_cluster == 0) {
+        return 0;
+    }
+    eoc1 = lbl_8041B0E0[p_vol->bpb.fat_type].unk4;
+    if (size != 0) {
+        file_size = size;
+        clst_size = p_vol->bpb.bytes_per_sector << p_vol->bpb.log2_sectors_per_cluster;
+    } else {
+        return 0;
+    }
+    err = PFCACHE_AllocateDataPage((PF_VOLUME*)p_vol, -1, &p_page, &is_hit);
+    if (err) return err;
+    err = PFFAT_ReadFATSector(p_vol, p_page, start_cluster);
+    if (err) {
+        PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+        return err;
+    }
+
+    p_page->option = 1;
+    current_cluster = start_cluster;
+    next_cluster = start_cluster;
+    while (current_cluster < eoc1) {
+        if (size != 0 && file_size == 0) {
+            break;
+        }
+        err = pffat_read_entry_with_buf(p_vol, current_cluster, &next_cluster, p_page);
+        if (err) {
+            PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+            return err;
+        }
+        if (next_cluster == 0) {
+            err = PFFAT_UpdateFATEntry(p_vol, p_page);
+            if (err) {
+                PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+                return err;
+            }
+            PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+            return 0;
+        }
+        if (chain_index != -1) {
+            err = PFFAT_WriteClusterWithBuf(p_ffd, current_cluster, chain_index, 0, 1, p_page);
+            chain_index++;
+        } else {
+            err = pffat_write_entry_with_buf(p_vol, current_cluster, 0, p_page);
+        }
+        if (err) {
+            PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+            return err;
+        }
+        if (size != 0 && file_size != 0) {
+            if (clst_size >= file_size) {
+                file_size = 0;
+            } else {
+                file_size -= clst_size;
+            }
+        }
+        if (p_vol->num_free_clusters != -1) {
+            p_vol->num_free_clusters++;
+        }
+        current_cluster = next_cluster;
+    }
+
+    err = PFFAT_UpdateFATEntry(p_vol, p_page);
+    if (err) {
+        PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+        return err;
+    }
+    PFCACHE_FreeDataPage((PF_VOLUME*)p_vol, p_page);
+    if (p_vol->bpb.fat_type == FAT_32 && (p_vol->fsi_flag & 2)) {
+        if (PFFAT_RefreshFSINFO(p_vol)) {
+            p_vol->num_free_clusters = -1;
+            p_vol->fsi_flag &= ~4;
+        }
+    }
+    return 0;
+}
