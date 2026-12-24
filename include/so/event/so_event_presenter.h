@@ -618,7 +618,11 @@ public:
     // Spring's original constructor tests the untruncated manage ID before
     // looking up the list; it uses the established local-result lookup.
     soEventPresenter(int manageId, short unitId) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {
+#ifdef SO_EVENT_PRESENTER_LOOKUP_FROM_MEMBER
+        if (manageId > 0) getObserverListHelperLocal(m_obsrvrList);
+#else
         if (manageId > 0) getObserverListHelperLocal();
+#endif
     }
     // HYPOTHESIS: constructor with the list lookup storing through a local (soAnimCmdInterpreter)
     soEventPresenter(s16 manageId, s16 unitId, bool useLocalLookup) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {

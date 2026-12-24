@@ -71,6 +71,10 @@ struct soGimmickSpringEventArgs_On : soGimmickSpringEventArgs {
     inline soGimmickSpringEventArgs_On() : soGimmickSpringEventArgs(Gimmick::Spring_Event_On, 0) {}
 };
 struct soGimmickSpringEventArgs_Shoot : soGimmickSpringEventArgs {
+#ifdef SO_GIMMICK_SPRING_SHOOT_DEFAULT_CTOR
+    // Sonic's spring sets the event's fields one by one.
+    inline soGimmickSpringEventArgs_Shoot() : soGimmickSpringEventArgs(Gimmick::Spring_Event_Shoot, 0) {}
+#endif
     inline soGimmickSpringEventArgs_Shoot(Vec3f topPos, float bounce, float rot) : soGimmickSpringEventArgs(Gimmick::Spring_Event_Shoot, 0, topPos, bounce, rot) {}
 };
 struct soGimmickSpringEventArgs_Pos : soGimmickSpringEventArgs {
