@@ -1,8 +1,11 @@
 #include <types.h>
 
+#define MU_COLLECTION_VIEWER_UNIT_DECLS
 #include <mu/mu_collection_viewer.h>
 #include <mu/menu.h>
 #include <mu/mu_notice_wnd.h>
+#include <ms/ms_message.h>
+#include <gm/gm_global.h>
 #include <nw4r/g3d/g3d_scnmdlexpand.h>
 #include <gf/gf_collection_io.h>
 #include <gf/gf_file_io.h>
@@ -18,6 +21,8 @@
 
 // 0x10 bytes of the game data: two words that tell how the files of each medium are counted
 extern int lbl_80423690[4];
+
+inline muRecorder::Data::~Data() { reset(0); }
 
 muCollectionViewer::PanelMotionTable::PanelMotionTable(const char* nameLeft, const char* nameRight) {
     MuAnimNameData left[11] = {
@@ -80,7 +85,7 @@ extern "C" bool fn_6_3B1C(Root* r) {
 
 void muCollectionViewer::openEraseReportWnd() {
     m_work->m_objs[2]->setFrameNode(2.0f);
-    addObjCore(m_work->m_objs[35]);
+    addObjCore(m_work->m_unk184[3]);
     g_sndSystem->playSE(static_cast<SndID>(5), -1, 0, 0, -1);
 }
 
@@ -101,11 +106,11 @@ u32 muCollectionViewer::getCurFileID() const {
 }
 
 muCollectionFileName muCollectionViewer::getFileHandle(int index) {
-    return muCollectionFileName(m_work->m_media[m_work->m_curMedia].m_names, index);
+    return muCollectionFileName(static_cast<const char*>(m_work->m_drives[m_work->m_curMedia].m_names.unk0), index);
 }
 
 int muCollectionViewer::getNumPic(int media) const {
-    return m_work->m_media[media].m_numPic;
+    return m_work->m_drives[media].m_numPic;
 }
 
 int muCollectionViewer::getNumPanel(int media) const {
@@ -114,7 +119,7 @@ int muCollectionViewer::getNumPanel(int media) const {
     return extraPanel + getNumPic(media);
 }
 
-void muCollectionViewer::getNewLabel() { }
+void muCollectionViewer::getNewLabel(muCollectionMsgBuf* buf) { }
 
 int muCollectionViewer::dispThumbnail(MuObject* object, void* summary) {
     return 0;
@@ -135,7 +140,7 @@ int muCollectionViewer::unk_2FA0() {
 
 void muCollectionViewer::unk_3134() {
     addObjCore(m_work->m_objs[23]->m_sceneModel);
-    addObjCore(m_work->m_objs[32]);
+    addObjCore(m_work->m_unk184[0]);
 }
 
 void muCollectionViewer::unk_3194(int cur, int count) {
@@ -173,7 +178,7 @@ void muCollectionViewer::controlNewDataExit() { }
 
 void muCollectionViewer::controlScanStart(int drive, int unk, int unk2) {
     Work* work = m_work;
-    muCollection* collection = (muCollection*)work->m_collection;
+    muCollection* collection = work->m_collection;
     if (collection->m_busy == 0) {
         if (unk2 == 0 && collection->m_result != 0) {
             work->m_exitRequest = 0;
@@ -185,7 +190,7 @@ void muCollectionViewer::controlScanStart(int drive, int unk, int unk2) {
 }
 
 void muCollectionViewer::controlScanAllStart(int unk) {
-    muCollection* collection = (muCollection*)m_work->m_collection;
+    muCollection* collection = m_work->m_collection;
     if (collection->m_busy == 0) {
         collection->scanAll(1, unk);
         m_work->m_exitRequest = 6;
@@ -194,7 +199,7 @@ void muCollectionViewer::controlScanAllStart(int unk) {
 
 void muCollectionViewer::controlScan() {
     Work* work = m_work;
-    muCollection* collection = (muCollection*)work->m_collection;
+    muCollection* collection = work->m_collection;
     if (collection->m_busy == 0) {
         work->m_exitRequest = 0;
     }
@@ -202,12 +207,12 @@ void muCollectionViewer::controlScan() {
 
 void muCollectionViewer::controlWaitForDialog(int step) {
     Work* work = m_work;
-    muNoticeWndTask* wnd = work->m_wnd;
+    muNoticeWndTask* wnd = work->m_wnd.m_task;
     if (wnd == NULL || wnd->m_step == 3) {
         if (wnd != NULL) {
             wnd->exit();
         }
-        work->m_wnd = NULL;
+        work->m_wnd.m_task = NULL;
         m_work->m_state = step;
     }
 }
@@ -233,19 +238,19 @@ void muCollectionViewer::openMediaMenu(int attach, int second) {
         index = 1;
     }
     if (attach != 0) {
-        addObjCore(*(MuObject**)((char*)m_work + index * 4 + 0x184));
+        addObjCore(m_work->m_unk184[index]);
     } else {
-        removeObjCore(*(MuObject**)((char*)m_work + index * 4 + 0x184));
+        removeObjCore(m_work->m_unk184[index]);
     }
 }
 
 void muCollectionViewer::unk_64C8(int index) {
-    m_work->m_msg->printIndex(0xF, index, m_work->m_msgFile[1].m_handle.getBuffer());
+    m_work->m_msg->printIndex(0xF, index, m_work->m_msgFile1.m_handle.getBuffer());
 }
 
 void muCollectionViewer::closeEraseReportWnd() {
     m_work->m_msg->printf(0xF, "");
-    removeObjCore(m_work->m_objs[35]);
+    removeObjCore(m_work->m_unk184[3]);
     g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
 }
 
@@ -253,7 +258,7 @@ void muCollectionViewer::closeEraseConfirmWnd() {
     m_work->m_msg->printf(0xC, "");
     m_work->m_msg->printf(0xD, "");
     m_work->m_msg->printf(0xE, "");
-    removeObjCore(m_work->m_objs[35]);
+    removeObjCore(m_work->m_unk184[3]);
 }
 
 void muCollectionViewer::beginCopy(int flag) {
@@ -268,11 +273,11 @@ void muCollectionViewer::beginCopy(int flag) {
 }
 
 void muCollectionViewer::controlErasing() {
-    muCollection* collection = (muCollection*)m_work->m_collection;
+    muCollection* collection = m_work->m_collection;
     if (collection->m_busy == 0) {
         g_gfHomeMenu->setBan(0, 5);
         g_gfShutdownManager.unkD = true;
-        if (((muCollection*)m_work->m_collection)->m_result != 0) {
+        if (m_work->m_collection->m_result != 0) {
             endErase();
         } else {
             g_sndSystem->playSE(static_cast<SndID>(0x28), -1, 0, 0, -1);
@@ -285,7 +290,7 @@ void muCollectionViewer::controlErasing() {
 }
 
 void muCollectionViewer::openEraseConfirmWnd(int selected) {
-    addObjCore(m_work->m_objs[35]);
+    addObjCore(m_work->m_unk184[3]);
     closeWaitWnd();
     m_work->m_msg->printIndex(0xC, 0, NULL);
     dispEraseConfirmWndYesNo(selected);
@@ -364,88 +369,74 @@ extern "C" void* __dt__18muCollectionViewerFv(Object* self, int flag) {
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_804 {
-typedef unsigned char u8;
+// MATCH-ONLY: HashMap::find is just over the size that is inlined by itself (the original has the hash of a name as an
+// inline function of its own, without a name in the maps).
+#pragma inline_max_auto_size(19)
 
-struct gfFileIOHandle {
-    void release();
-    ~gfFileIOHandle();
-};
-
-struct CollectViewerObject {
-    u8 pad0[8];
-    void* node;
-    void* vtable;
-    gfFileIOHandle handle;
-};
-
-extern "C" void clear__Q27utility8AutoFileFv(void*);
-extern "C" void removeExist__6utListFP10utListNode(void*, void*);
-extern "C" void __dl__FPv(void*);
-extern "C" u8 lbl_6_data_510[];
-extern "C" u8 lbl_8049E550[];
-
-extern "C" CollectViewerObject* fn_6_804(CollectViewerObject* self, int deleting) {
-    if (self != 0) {
-        self->vtable = lbl_6_data_510;
-        clear__Q27utility8AutoFileFv(self);
-        self->handle.release();
-        self->handle.~gfFileIOHandle();
-        if (self != 0) {
-            if (self != 0) {
-                removeExist__6utListFP10utListNode(lbl_8049E550, self);
-                self->node = 0;
-                if (self != 0) {
-                    if (self->node != 0) {
-                        removeExist__6utListFP10utListNode(0, self);
-                        self->node = 0;
-                    }
-                }
-            }
-        }
-        if (deleting > 0) {
-            __dl__FPv(self);
+template <class T, int N>
+T& utility::HashMap<T, N>::operator[](const Key& name) {
+    u32 hash;
+    Iterator it = find(name.m_name, hash);
+    if (it != end()) {
+        return *it.operator->();
+    }
+    u32 index = 0;
+    for (u32 i = 0; i < N + 1; i++) {
+        index = (hash + i) % (N + 1);
+        if (m_entries[index].m_name == "") {
+            break;
         }
     }
-    return self;
-}
+    m_num++;
+    Entry* entry = &m_entries[index];
+    entry->m_name.m_name[0] = 0;
+    const char* str = name.m_name;
+    strcat(entry->m_name.m_name, str);
+    entry->m_hash = hash;
+    T* value = (T*)(((u32)entry->m_value + 7) & ~7);
+    new (value) T();
+    return *value;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_8C4 {
-extern "C" void fn_6_8C4(u32 *arg0) {
-    arg0[2] = 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8D0 {
-extern "C" void reset__Q210muRecorder4DataFPv(void*, void*);
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* checkLoadFinish__18muCollectionViewerFv(void* ptr, int shouldFree) {
-    if (ptr) {
-        if (static_cast<char*>(ptr) + 8)
-            reset__Q210muRecorder4DataFPv(static_cast<char*>(ptr) + 8, 0);
-
-        if (shouldFree > 0)
-            __dl__FPv(ptr);
+muCollectionViewer::Work::Work(int numObjs, int unk, const char* name)
+    : m_numObjs(numObjs), m_unk19C(unk), m_curMedia(0), m_matName(name), m_numFiles(0), m_panelState(0), m_exitRequest(0),
+      m_preChecked(false), m_state(0), m_unk1C00(7), m_flag1C74(0), m_eraseSelect(0), m_unk1C78(0), m_msg(0),
+      m_waitCount(0), m_collection(0), m_io(0), m_unk1CEC(false), m_cancelErase(0), m_extraPanel(0), m_unk1CF8(7) {
+    // MATCH-ONLY: a second counter, so the loop is not unrolled.
+    int num = 31;
+    for (u32 i = 0; num-- > 0; i++) {
+        m_objs[i] = 0;
     }
-
-    return ptr;
+    for (u32 i = 0; i < 6; i++) {
+        m_unk184[i] = 0;
+    }
+    fn_800B96E8(&m_controller, 0xF0);
 }
+
+muCollectionViewer::Work::~Work() {
+    for (u32 i = 0; i < 6; i++) {
+        if (m_unk184[i] != 0) {
+            m_unk184[i]->Clear();
+            m_unk184[i]->Destroy();
+        }
+    }
+    for (u32 i = 0; i < 31; i++) {
+        delete m_objs[i];
+    }
+    delete m_msg;
+    if (m_collection != 0) {
+        m_collection->exit();
+    }
 }
 
 void muCollectionViewer::initProc() {
-    ((utility::AutoResFile*)m_work->m_unk0D0)->request("/menu/cmnwindow/wifi_notice_wnd.brres", Heaps::MenuResource, 0);
-    ((utility::AutoResFile*)m_work->m_unk034)->request("/menu/collection/collect_xchg.brres", Heaps::MenuResource, 0);
-    ((utility::AutoResFile*)m_work->m_unk068)->request("menu/common/name_entry.brres", Heaps::MenuResource, 0);
-    ((utility::AutoFile*)&m_work->m_msgFile[2])->request("menu/msg/wifi_common.msbin", Heaps::MenuResource, 0);
-    ((utility::AutoFile*)&m_work->m_msgFile[3])->request("/menu/msg/collect_xchg_cntrb.msbin", Heaps::MenuResource, 0);
+    m_work->m_noticeRes.request("/menu/cmnwindow/wifi_notice_wnd.brres", Heaps::MenuResource, 0);
+    m_work->m_xchgRes.request("/menu/collection/collect_xchg.brres", Heaps::MenuResource, 0);
+    m_work->m_nameRes.request("menu/common/name_entry.brres", Heaps::MenuResource, 0);
+    m_work->m_msgFile2.request("menu/msg/wifi_common.msbin", Heaps::MenuResource, 0);
+    m_work->m_msgFile3.request("/menu/msg/collect_xchg_cntrb.msbin", Heaps::MenuResource, 0);
     muMenu::loadMenuSound();
 }
-
 
 // TODO: clean up, give variables real names
 namespace jj_1228 {
@@ -579,22 +570,22 @@ void muCollectionViewer::createObjResFile(const char* name) {
     wait.m_name[0] = 0;
     strcat(wait.m_name, "InfCmnWait_TopN");
     // the index in m_unk184, the object and the number of children
-    u8 expand[4][3] = {{0, 1, 30}, {1, 3, 2}, {3, 4, 3}, {2, 3, 1}};
+    u8 expand[4][3] = {{0, 1, 30}, {1, 3, 3}, {2, 4, 3}, {3, 2, 1}};
     changePicAnim(entries[0].m_name, 13, m_work);
-    changePicAnim(wait.m_name, 1, (Work*)&m_work->m_unk09C);
+    changePicAnim(wait.m_name, 1, (Work*)&m_work->m_waitRes);
     int i;
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
     const u8* p;
     for (i = 0, p = expand[0]; i < 4; i++, p += 3) {
         m_work->m_unk184[p[0]] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, p[2], m_work->m_objs[p[1]]->m_sceneModel);
     }
-    m_work->m_unk1C04[0].m_object = m_work->m_objs[5];
-    m_work->m_unk1C04[1].m_object = m_work->m_objs[6];
-    m_work->m_unk1C04[2].m_object = m_work->m_objs[9];
-    m_work->m_unk1C04[3].m_object = m_work->m_objs[10];
-    m_work->m_unk1C04[4].m_object = m_work->m_objs[11];
-    m_work->m_unk1C04[5].m_object = m_work->m_objs[7];
-    m_work->m_unk1C04[6].m_object = m_work->m_objs[8];
+    m_work->m_unk1C04.m_object = m_work->m_objs[5];
+    m_work->m_unk1C14.m_object = m_work->m_objs[6];
+    m_work->m_unk1C24.m_object = m_work->m_objs[9];
+    m_work->m_unk1C34.m_object = m_work->m_objs[10];
+    m_work->m_unk1C44.m_object = m_work->m_objs[11];
+    m_work->m_unk1C54.m_object = m_work->m_objs[7];
+    m_work->m_unk1C64.m_object = m_work->m_objs[8];
 }
 
 // TODO: clean up, give variables real names
@@ -901,7 +892,7 @@ void muCollectionViewer::dispPreview(int index, int media) {
     } else {
         m_work->m_msg->printf(0xB, "");
     }
-    unk_323C(m_work->m_curMedia);
+    updateNotice(m_work->m_curMedia);
     if (numPanel == 0) {
         unk_21BC_0(panel, m_work->m_objs[12]);
         m_work->m_msg->printf(0, "");
@@ -931,6 +922,151 @@ void muCollectionViewer::dispPreview(int index, int media) {
         }
         unk_2528(index, media);
     }
+}
+
+// HYPOTHESIS: the frames of a panel with a picture, by the first byte of the jpeg data.
+enum Unk2528Frame { Unk2528Frame_1 = 1, Unk2528Frame_2 = 2 };
+
+void muCollectionViewer::unk_2528(int index, int media) {
+    MuObject* object;
+    u32 numPanel = getNumPanel(media);
+    int panel = index - 3;
+    int i = 0;
+    if (panel < 0) {
+        i = -panel;
+        panel = 0;
+    }
+    for (; i < 7 && (u32)panel < numPanel; i++, panel++) {
+        object = m_work->m_objs[i + 12];
+        int file = panel;
+        if (m_work->m_extraPanel) {
+            file--;
+        }
+        if (m_work->m_extraPanel && file < 0) {
+            m_work->m_msg->printf(i + 3, "");
+            object->setFrameVisible(6.0f);
+        } else {
+            m_work->m_msg->printf(i + 3, "%d", file + 1);
+            muCollectionFileName name = getFileHandle(file);
+            const char* const& str = name.m_name;
+            SummaryMap::Iterator it = m_work->m_summaries.find(str);
+            if (it == m_work->m_summaries.end()) {
+                object->setFrameVisible(3.0f);
+            } else {
+                Summary* summary = it.operator->();
+                if (!summary->m_isLoaded) {
+                    object->setFrameVisible(3.0f);
+                } else if (summary->m_info.get() == 0) {
+                    object->setFrameVisible(4.0f);
+                } else if (summary->m_jpegInfo != 0) {
+                    object->setFrameVisible(*(u8*)summary->m_jpegInfo ? Unk2528Frame_2 : Unk2528Frame_1);
+                    object->changeMaterialTex(m_work->m_matName, summary->m_decoded.m_pixels.unk0,
+                                              summary->m_decoded.m_width, summary->m_decoded.m_height);
+                } else if (!dispThumbnail(object, summary)) {
+                    object->setFrameVisible(0.0f);
+                }
+            }
+        }
+    }
+    int cur = unk_1B40();
+    unk_3194(cur, getNumPanel(m_work->m_curMedia));
+    unk_28E0();
+    updateNotice(media);
+}
+
+void muCollectionViewer::unk_28E0() {
+    m_work->m_msg->printf(0, "");
+    m_work->m_msg->printf(2, "");
+    erasePreviewCore();
+    muCollectionMsgBuf buf;
+    buf.m_size = 0;
+    int id = getCurFileID();
+    if (id < 0) {
+        getNewLabel(&buf);
+    } else {
+        muCollectionFileName name = getFileHandle(id);
+        const char* str = name.m_name;
+        SummaryMap::Iterator it = m_work->m_summaries.find(str);
+        if (it != m_work->m_summaries.end()) {
+            if (it->m_isLoaded) {
+            if (it->m_info.get() != 0) {
+                gfCollSummaryCommon* info = it->m_info.get();
+                void* data = m_work->m_msgFile2.m_handle.getBuffer();
+                int type = info->m_type;
+                switch (type) {
+                case 0:
+                    getMineLabel(&buf);
+                    break;
+                case 1: {
+                    wchar_t utf16[6];
+                    memcpy(utf16, info->m_name, 10);
+                    utf16[5] = 0;
+                    char utf8[0x15];
+                    char owner[0x15];
+                    owner[0] = 0;
+                    Message::utf16to8(utf8, utf16);
+                    strcat(owner, utf8);
+                    char ownerText[0x21];
+                    ownerText[0] = 0;
+                    strcat(ownerText, owner);
+                    bool isEmpty = strcmp(ownerText, "") == 0;
+                    if (isEmpty) {
+                        u32 size;
+                        char* label;
+                        Message::getPrintIndexData(data, 0x24, &label, &size);
+                        buf.append(label, size);
+                    } else {
+                        char text[0x81];
+                        text[0] = 0;
+                        strcat(text, ownerText);
+                        buf.append(text, strlen(text));
+                    }
+                    break;
+                }
+                case 2: {
+                    u32 size;
+                    char* label;
+                    Message::getPrintIndexData(data, 0x25, &label, &size);
+                    buf.append(label, size);
+                    break;
+                }
+                case 3: {
+                    u32 size;
+                    char* label;
+                    Message::getPrintIndexData(data, 0x23, &label, &size);
+                    buf.append(label, size);
+                    break;
+                }
+                }
+                OSCalendarTime time;
+                if (str[5] == '0' && str[6] == '0') {
+                    if (type == 3) {
+                        time.year = 2008;
+                        time.month = 0;
+                        time.mday = 1;
+                        time.hour = 0;
+                        time.min = 0;
+                    } else {
+                        OSTicksToCalendarTime(info->m_time, &time);
+                    }
+                } else {
+                    time.year = (name.m_name[3] - '0') * 10 + (name.m_name[4] - '0') + 2000;
+                    time.month = (name.m_name[5] - '0') * 10 + (name.m_name[6] - '0') - 1;
+                    time.mday = (name.m_name[7] - '0') * 10 + (name.m_name[8] - '0');
+                    time.hour = (name.m_name[10] - '0') * 10 + (name.m_name[11] - '0');
+                    time.min = (name.m_name[12] - '0') * 10 + (name.m_name[13] - '0');
+                }
+                if (g_GameGlobal->getLanguage() == 0) {
+                    m_work->m_msg->printf(0, "%4d/%2d/%2d %2d:%02d", time.year, time.month + 1, time.mday, time.hour, time.min);
+                } else {
+                    m_work->m_msg->printf(0, "%2d/%2d/%4d %2d:%02d", time.month + 1, time.mday, time.year, time.hour, time.min);
+                }
+                dispPreviewCore(info);
+            }
+            }
+        }
+    }
+    m_work->m_msg->printData(2, buf.m_data, buf.m_size);
 }
 
 // TODO: clean up, give variables real names
@@ -1068,13 +1204,120 @@ public:
  virtual Copy copyTo(s32 idx) = 0;
 };
 extern "C" {
-extern unsigned char lbl_6_data_178[0x40];
 void* __ct__Q212muCollection10FileHandleFPCc(void*, void*);
 }
 extern "C" void fn_6_2FC8(void* dst, Obj* obj) {
  unsigned char buf4C[0x44];
- *(Copy*)dst = obj->getIdx() < 0 ? *(Copy*)__ct__Q212muCollection10FileHandleFPCc(buf4C, lbl_6_data_178) : obj->copyTo(obj->getIdx());
+ *(Copy*)dst = obj->getIdx() < 0 ? *(Copy*)__ct__Q212muCollection10FileHandleFPCc(buf4C, (void*)"lost") : obj->copyTo(obj->getIdx());
 }
+}
+
+int muCollectionViewer::getFileIndex(const muCollection::FileKey& key) const {
+    MediaData* drive = &m_work->m_drives[key.m_drive];
+    muCollectionName name(key.m_name);
+    const char* names = static_cast<const char*>(drive->m_names.unk0);
+    u32 num = drive->m_numPic;
+    for (u32 i = 0; i < num; i++) {
+        if (name == names) {
+            return i;
+        }
+        names += strlen(names) + 1;
+    }
+    return -1;
+}
+
+void muCollectionViewer::updateNotice(int media) {
+    int id = getCurFileID();
+    bool noFile = true;
+    bool noErase = true;
+    bool noSend = true;
+    bool noContribute = true;
+    if (id >= 0) {
+        muCollectionFileName name = getFileHandle(id);
+        const char* const& str = name.m_name;
+        SummaryMap::Iterator it = m_work->m_summaries.find(str);
+        if (it != m_work->m_summaries.end()) {
+            if (it->m_isLoaded) {
+                if (it->m_info.get() != 0) {
+                    if (it->m_info->m_type != 2) {
+                        noContribute = false;
+                        noSend = false;
+                        noErase = false;
+                        noFile = false;
+                    }
+                } else {
+                    noFile = false;
+                }
+            }
+        }
+    }
+    muCollection::FileInfo* drive = &m_work->m_collection->m_drives[media];
+    nw4r::g3d::ScnMdlExpand* panel = m_work->m_unk184[0];
+    bool on = noFile || id < 0 || drive->m_count == 0;
+    Unk1C04* mark = &m_work->m_unk1C04;
+    const char* markNode = "pos10";
+    mark->m_on = on;
+    mark->m_object->m_sceneModel->DetachFromParent();
+    if (on || mark->m_count > 0) {
+        panel->PushBack(mark->m_object->m_sceneModel, markNode);
+    }
+    bool send = noSend || on;
+    Unk1C04* sendMark = &m_work->m_unk1C54;
+    const char* sendMarkNode = "pos13";
+    sendMark->m_on = send;
+    sendMark->m_object->m_sceneModel->DetachFromParent();
+    if (send || sendMark->m_count > 0) {
+        panel->PushBack(sendMark->m_object->m_sceneModel, sendMarkNode);
+    }
+    bool contribute = noContribute || on;
+    if (!m_work->m_flag1C74) {
+        contribute = false;
+    }
+    Unk1C04* contributeMark = &m_work->m_unk1C64;
+    const char* contributeMarkNode = "pos14";
+    contributeMark->m_on = contribute;
+    contributeMark->m_object->m_sceneModel->DetachFromParent();
+    if (contribute || contributeMark->m_count > 0) {
+        panel->PushBack(contributeMark->m_object->m_sceneModel, contributeMarkNode);
+    }
+    bool noMedia = !m_work->m_collection->m_drives[m_work->m_curMedia == 0].unk0;
+    Unk1C04* mediaMark = &m_work->m_unk1C14;
+    const char* mediaMarkNode = "pos12";
+    mediaMark->m_on = noMedia;
+    mediaMark->m_object->m_sceneModel->DetachFromParent();
+    if (noMedia || mediaMark->m_count > 0) {
+        m_work->m_unk184[0]->PushBack(mediaMark->m_object->m_sceneModel, mediaMarkNode);
+    }
+    bool move = (noErase || m_work->m_unk1C04.m_on) || m_work->m_unk1C14.m_on;
+    int menuIndex = 2;
+    if (media == 0) {
+        menuIndex = 1;
+    }
+    nw4r::g3d::ScnMdlExpand* menu = m_work->m_unk184[menuIndex];
+    Unk1C04* copyMark = &m_work->m_unk1C24;
+    const char* copyMarkNode = "pos00";
+    copyMark->m_on = move;
+    copyMark->m_object->m_sceneModel->DetachFromParent();
+    if (move || copyMark->m_count > 0) {
+        menu->PushBack(copyMark->m_object->m_sceneModel, copyMarkNode);
+    }
+    Unk1C04* moveMark = &m_work->m_unk1C34;
+    const char* moveMarkNode = "pos01";
+    moveMark->m_on = move;
+    moveMark->m_object->m_sceneModel->DetachFromParent();
+    if (move || moveMark->m_count > 0) {
+        menu->PushBack(moveMark->m_object->m_sceneModel, moveMarkNode);
+    }
+    int other = m_work->m_curMedia == 0;
+    muCollection::FileInfo* otherDrive = &m_work->m_collection->m_drives[other];
+    bool empty = getNumPanel(other) == 0 || !otherDrive->unk0;
+    Unk1C04* emptyMark = &m_work->m_unk1C44;
+    const char* emptyMarkNode = "pos02";
+    emptyMark->m_on = empty;
+    emptyMark->m_object->m_sceneModel->DetachFromParent();
+    if (empty || emptyMark->m_count > 0) {
+        menu->PushBack(emptyMark->m_object->m_sceneModel, emptyMarkNode);
+    }
 }
 
 // TODO: clean up, give variables real names
@@ -1237,6 +1480,25 @@ extern "C" void fn_6_3784(Viewer* self, int index, int flag) {
 }
 }
 
+int muCollectionViewer::getCurSummary(Summary** summary) {
+    *summary = 0;
+    if (m_work->m_drives[unk_1A0()].m_numPic == 0) {
+        return 0;
+    }
+    muCollectionFileName name = getFileHandle(getCurFileID());
+    const char* const& str = name.m_name;
+    SummaryMap::Iterator it = m_work->m_summaries.find(str);
+    if (it == m_work->m_summaries.end()) {
+        return 1;
+    }
+    Summary* value = it.operator->();
+    if (!value->m_isLoaded) {
+        return 1;
+    }
+    *summary = value;
+    return 1;
+}
+
 void muCollectionViewer::unk_3B70() {
     switch (m_work->m_panelState) {
     case 0:
@@ -1274,15 +1536,126 @@ void muCollectionViewer::unk_3B70() {
     case 10:
         break;
     }
-    m_work->m_unk1C04[0].unk_update();
-    m_work->m_unk1C04[1].unk_update();
-    m_work->m_unk1C04[2].unk_update();
-    m_work->m_unk1C04[3].unk_update();
-    m_work->m_unk1C04[4].unk_update();
-    m_work->m_unk1C04[5].unk_update();
-    m_work->m_unk1C04[6].unk_update();
+    m_work->m_unk1C04.unk_update();
+    m_work->m_unk1C14.unk_update();
+    m_work->m_unk1C24.unk_update();
+    m_work->m_unk1C34.unk_update();
+    m_work->m_unk1C44.unk_update();
+    m_work->m_unk1C54.unk_update();
+    m_work->m_unk1C64.unk_update();
 }
 
+void muCollectionViewer::checkBackgroundLoading() {
+    if (m_work->m_exitRequest != 1 && m_work->m_collection->m_busy == 0) {
+        if (strcmp(m_work->m_reading.m_name, "") == 0) {
+            if (m_work->m_cancelErase) {
+                m_work->m_collection->scan(1, 1, 0);
+                m_work->m_cancelErase = false;
+                return;
+            }
+            m_work->m_msg->printf(0xB, "%d", getNumPic(m_work->m_curMedia == 0));
+            if (getNumPic(m_work->m_curMedia) != 0) {
+                switch (m_work->m_panelState) {
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                    break;
+                default: {
+                    int cur = getCurFileID();
+                    cur = cur < 0 ? 0 : cur;
+                    int num = getNumPic(m_work->m_curMedia);
+                    SummaryMap* map = &m_work->m_summaries;
+                    int max = m_work->m_unk1CF8;
+                    muCollectionFileName next;
+                    int half = num / 2;
+                    int range = (max - 2) / 2 < half ? (max - 2) / 2 : half;
+                    for (int i = 0; i <= range; i++) {
+                        int offset = -i;
+                        for (int j = 0; j < 2; j++) {
+                            muCollectionFileName name = getFileHandle((cur + num + offset) % num);
+                            const char* const& str = name.m_name;
+                            SummaryMap::Iterator it = map->find(str);
+                            if (it == map->end() || !it->m_isLoaded) {
+                                next = name;
+                                break;
+                            }
+                            if (offset == 0) {
+                                break;
+                            }
+                            offset = i;
+                        }
+                        if (strcmp(next.m_name, "") != 0) {
+                            break;
+                        }
+                    }
+                    if (strcmp(next.m_name, "") != 0) {
+                        if (map->m_num >= max) {
+                            const char* names = static_cast<const char*>(m_work->m_drives[m_work->m_curMedia].m_names.unk0);
+                            SummaryMap::Iterator it = map->begin();
+                            SummaryMap::Iterator far = it;
+                            int farthest = 0;
+                            for (; it != map->end(); ++it) {
+                                const char* file = names;
+                                int i;
+                                for (i = 0; i < num; i++) {
+                                    if (it.m_entry->m_name == file) {
+                                        break;
+                                    }
+                                    file += strlen(file) + 1;
+                                }
+                                if (i >= num) {
+                                    far = it;
+                                    farthest = num;
+                                } else {
+                                    int distance = i - cur;
+                                    distance = distance < 0 ? -distance : distance;
+                                    int back = num - distance;
+                                    back = back < 0 ? -back : back;
+                                    distance = distance < back ? distance : back;
+                                    if (distance > farthest) {
+                                        far = it;
+                                        farthest = distance;
+                                    }
+                                }
+                            }
+                            if (far != map->find(next.m_name) && far->m_isLoaded) {
+                                map->erase(far);
+                                unk_2528(m_work->m_numFiles, m_work->m_curMedia);
+                            } else {
+                                return;
+                            }
+                        }
+                        if (!(*map)[next].m_isLoaded) {
+                            muCollection::FileName file;
+                            strcat(file.m_name, next.m_name);
+                            m_work->m_collection->readSummary(m_work->m_curMedia, file);
+                            m_work->m_reading.m_name[0] = 0;
+                            strcat(m_work->m_reading.m_name, next.m_name);
+                        }
+                    }
+                    break;
+                }
+                }
+            }
+        } else {
+            Summary* summary = &m_work->m_summaries[m_work->m_reading];
+            *(muCollection::Unk1EC*)summary = m_work->m_collection->getSummary();
+            summary->m_isLoaded = true;
+            m_work->m_reading.m_name[0] = 0;
+            strcat(m_work->m_reading.m_name, "");
+            unk_2528(m_work->m_numFiles, m_work->m_curMedia);
+        }
+    }
+}
+
+inline muCollection::Unk1EC muCollection::getSummary() {
+    Unk1EC data;
+    data.m_decoded = m_summary.m_decoded;
+    data.m_info.reset(m_summary.m_info.release());
+    data.m_jpegInfo = m_summary.m_jpegInfo;
+    return data;
+}
 
 void muCollectionViewer::unk_31D8(int left, int right) {
     int flags = 0;
@@ -1310,7 +1683,7 @@ void muCollectionViewer::unk_38F8(int flag) {
 
 void muCollectionViewer::openWaitWnd() {
     MuObject* obj = m_work->m_objs[22];
-    ((nw4r::g3d::ScnMdlExpand*)m_work->m_objs[35])->PushBack(obj->m_sceneModel, (u32)0);
+    m_work->m_unk184[3]->PushBack(obj->m_sceneModel, (u32)0);
     obj->setFrameNode(0.0f);
     obj->setFrameTexSrt(0.0f);
     Vec3f trans(0.0f, 7.0f, 0.0f);
@@ -1321,119 +1694,6 @@ void muCollectionViewer::dispMediaMenuSelect(int selected) {
     float frame = (float)selected;
     m_work->m_objs[3]->setFrameNode(frame);
     m_work->m_objs[4]->setFrameNode(frame);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_49E4 {
-struct B { char pad[0x50]; };
-struct VObj : B { virtual ~VObj(); };
-
-struct Out {
-    int a;
-    int b;
-    int c;
-    VObj* d;
-    int e;
-};
-struct In {
-    char pad[0x1ec];
-    int a;
-    int b;
-    int c;
-    VObj* d;
-    int e;
-};
-
-extern "C" void reset__Q210muRecorder4DataFPv(void*, int);
-
-extern "C" void fn_6_49E4(Out* out, In* in) {
-    out->a = 0;
-    out->d = 0;
-    int t = in->a;
-    in->a = 0;
-    reset__Q210muRecorder4DataFPv(out, t);
-    out->b = in->b;
-    out->c = in->c;
-    VObj* n = in->d;
-    in->d = 0;
-    if (out->d != n) {
-        delete out->d;
-        out->d = n;
-    }
-    out->e = in->e;
-}
-}
-
-inline muRecorder::Data::~Data() { reset(0); }
-
-// One medium as the viewer keeps it (Work::m_hasCard and Work::m_media): a copy of the drive of the collection.
-struct Unk1A4 {
-    bool m_unk00;               // FileInfo::unk0
-    u32 m_unk04;                // FileInfo::m_count
-    muRecorder::Data m_unk08;   // a copy of FileInfo::m_names
-    int m_unk0C;                // FileInfo::m_state
-
-    bool operator==(const muCollection::FileInfo& other) const {
-        return m_unk00 == other.unk0 && m_unk04 == other.m_count && m_unk0C == other.m_state;
-    }
-    Unk1A4& operator=(const muCollection::FileInfo& other) {
-        m_unk00 = other.unk0;
-        m_unk04 = other.m_count;
-        m_unk08.reset(other.copyFileName(Heaps::MenuResource));
-        m_unk0C = other.m_state;
-        return *this;
-    }
-};
-
-// Work::m_unk1C8: the summaries that were read, by the name of their file (a hash table; the map calls it
-// utility::HashMap). HYPOTHESIS: the names are placeholders.
-struct Unk1C8Base {
-    muCollection::Summary::Decoded m_decoded;       // 0x00
-    std::auto_ptr<gfCollSummaryCommon> m_info;      // 0x0C
-    void* m_jpegInfo;                               // 0x10
-};
-
-struct Unk1C8Value : Unk1C8Base {
-    bool m_unk14;                                   // 0x14
-};
-
-struct Unk1C8 {
-    struct Name : muCollectionFileName {
-        void clear() {
-            m_name[0] = 0;
-            strcat(m_name, "");
-        }
-    };
-    struct Entry {
-        Name m_name;                                // 0x00
-        u32 m_hash;                                 // 0x44 (61: the entry is not used)
-        u8 m_value[sizeof(Unk1C8Value) + 8];        // 0x48 the value is at the next multiple of 8
-
-        Unk1C8Value* value() { return (Unk1C8Value*)(((u32)m_value + 7) & ~7); }
-        void erase() {
-            m_name.clear();
-            value()->~Unk1C8Value();
-            m_hash = 61;
-        }
-    };
-
-    Entry m_entries[62];                            // 0x0000
-    u32 m_num;                                      // 0x1930
-};
-
-// The empty string is an argument: the compiler keeps its address in a register for the loop.
-static inline bool unk_4A8C_1(const char* a, const char* b) {
-    return strcmp(a, b) != 0;
-}
-
-static inline void unk_4A8C_2(Unk1C8* map) {
-    for (u32 i = 0; i < 62; i++) {
-        Unk1C8::Entry* entry = &map->m_entries[i];
-        if (unk_4A8C_1(entry->m_name.m_name, "")) {
-            entry->erase();
-        }
-    }
-    map->m_num = 0;
 }
 
 static inline void unk_4A8C_0(nw4r::g3d::ScnGroup* group) {
@@ -1455,20 +1715,20 @@ void muCollectionViewer::update() {
     }
     last = now;
     if (m_work->m_panelState != 0) {
-        muCollection::FileInfo* drives = ((muCollection*)m_work->m_collection)->m_drives;
-        if (!(((Unk1A4*)&m_work->m_hasCard)[0] == drives[0]) || !(((Unk1A4*)&m_work->m_hasCard)[1] == drives[1])) {
+        muCollection::FileInfo* drives = m_work->m_collection->m_drives;
+        if (!(m_work->m_drives[0] == drives[0]) || !(m_work->m_drives[1] == drives[1])) {
             if (!drives[unk_1A0()].unk0) {
-                unk_4A8C_2((Unk1C8*)m_work->m_unk1C8);
+                m_work->m_summaries.clear();
             }
             bool isNew = false;
             int other = m_work->m_curMedia == 0;
-            if (!((Unk1A4*)&m_work->m_hasCard)[other].m_unk00 && ((muCollection*)m_work->m_collection)->m_drives[other].unk0) {
+            if (!m_work->m_drives[other].m_isExist && m_work->m_collection->m_drives[other].unk0) {
                 isNew = true;
             }
-            const muCollection::FileInfo* console = &((muCollection*)m_work->m_collection)->m_drives[0];
-            ((Unk1A4*)&m_work->m_hasCard)[0] = *console;
-            const muCollection::FileInfo* card = &((muCollection*)m_work->m_collection)->m_drives[1];
-            ((Unk1A4*)&m_work->m_hasCard)[1] = *card;
+            const muCollection::FileInfo* console = &m_work->m_collection->m_drives[0];
+            m_work->m_drives[0] = *console;
+            const muCollection::FileInfo* card = &m_work->m_collection->m_drives[1];
+            m_work->m_drives[1] = *card;
             if (getNumPanel(m_work->m_curMedia) != 0) {
                 int max = getNumPanel(m_work->m_curMedia) - 1;
                 m_work->m_numFiles = m_work->m_numFiles < max ? m_work->m_numFiles : max;
@@ -1484,7 +1744,7 @@ void muCollectionViewer::update() {
             m_work->m_cancelErase = true;
         }
     }
-    fn_800B9984((muMenuController*)m_work->m_unk1B44);
+    fn_800B9984(&m_work->m_controller);
     m_input = utility::getMenuKey(&m_controller);
     switch (m_work->m_exitRequest) {
     case 0:
@@ -1510,7 +1770,7 @@ void muCollectionViewer::update() {
         break;
     }
     unk_3B70();
-    getSummary();
+    checkBackgroundLoading();
 }
 
 static inline void unk_5018_0(muCollectionViewer* self, MuObject* object) {
@@ -1528,9 +1788,9 @@ void muCollectionViewer::controlPreCheck() {
             unk_5018_0(this, m_work->m_objs[22]);
         }
     }
-    if (((muCollection*)m_work->m_collection)->m_busy == 0) {
+    if (m_work->m_collection->m_busy == 0) {
         m_work->m_preChecked = true;
-        if (!m_work->m_hasCard) {
+        if (!m_work->m_drives[0].m_isExist) {
             m_work->m_curMedia = 1;
         } else if (getNumPic(0) == 0 && getNumPic(1) != 0) {
             m_work->m_curMedia = 1;
@@ -1550,104 +1810,179 @@ void muCollectionViewer::controlPreCheck() {
     }
 }
 
-
-// TODO: clean up, give variables real names
-namespace jj_535C {
-extern "C" {
-void exit__6gfTaskFv(void*);
-void* fn_800BF048(int, void*, void*, void*, void*, int, int, int,
-                 int, int, int, int);
+// Opens the notice window with a text of `size` characters (the map gives the name without its parameters).
+extern "C" void createNoticeWindow__18muCollectionViewerFv(muCollectionViewer* self, const char* text, int size) {
+    self->m_work->m_wnd.reset(fn_800BF048(0, text, size, &self->m_work->m_noticeRes, self->getScnRoot(), 0x1A, 0, 0x2A, 0x2B, 0,
+                                          0, 0xF0));
+    self->m_work->m_state = 1;
 }
 
-struct Slot {
-    void* task;
+extern "C" muCollectCntrbWndTask* fn_6_A3B4(void* io, nw4r::g3d::ResFile* xchgRes, nw4r::g3d::ResFile* nameRes,
+                                            nw4r::g3d::ResFile* waitRes, void* msgData, void* wifiMsgData,
+                                            nw4r::g3d::ResFile* noticeRes, void* scnRoot, int priority);
 
-    void set(void* value) {
-        if (task)
-            exit__6gfTaskFv(task);
-        task = value;
+void muCollectionViewer::controlProc() {
+    if (m_work->m_panelState == 0 || m_work->m_panelState == 2 || m_work->m_panelState == 3 || m_work->m_panelState == 4 || m_work->m_panelState == 5) {
+        return;
     }
-};
-
-struct State {
-    char pad[0x1bfc];
-    int active;
-    char pad2[0x1cfc - 0x1c00];
-    Slot slot;
-};
-
-struct Viewer {
-    char pad[0x3c];
-
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void v23();
-    virtual void v24();
-    virtual void v25();
-    virtual void v26();
-    virtual void v27();
-    virtual void v28();
-    virtual void v29();
-    virtual void v30();
-    virtual void v31();
-    virtual void v32();
-    virtual void v33();
-    virtual void v34();
-    virtual void v35();
-    virtual void v36();
-    virtual void v37();
-    virtual void v38();
-    virtual void v39();
-    virtual void v40();
-    virtual void v41();
-    virtual void v42();
-    virtual void v43();
-    virtual void v44();
-    virtual void v45();
-    virtual void v46();
-    virtual void v47();
-    virtual void v48();
-    virtual void v49();
-    virtual void v50();
-    virtual void v51();
-    virtual void v52();
-    virtual void v53();
-    virtual void v54();
-    virtual void* getDisplay();
-};
-
-extern "C" void createNoticeWindow__18muCollectionViewerFv(Viewer* self, void* arg1, void* arg2) {
-    void* display = self->getDisplay();
-
-    (*(State**)((char*)self + 0x1ac))->slot.set(
-        fn_800BF048(
-            0, arg1, arg2,
-            (char*)*(State**)((char*)self + 0x1ac) + 0xd0,
-            display, 0x1a, 0, 0x2a, 0x2b, 0, 0, 0xf0));
-
-    (*(State**)((char*)self + 0x1ac))->active = 1;
-}
+    switch (m_work->m_state) {
+    case 0:
+        controlPicSelect();
+        break;
+    case 1:
+        controlWaitForDialog(0);
+        break;
+    case 2:
+        controlWaitForDialog(0x1E);
+        break;
+    case 3:
+        controlWaitForDialog(0x22);
+        break;
+    case 4:
+        controlLoadStart();
+        break;
+    case 5:
+        controlLoading();
+        break;
+    case 6:
+        controlLoadFinish();
+        break;
+    case 7:
+        controlErase();
+        break;
+    case 8:
+        unk_6AE8();
+        break;
+    case 9:
+        controlEraseConfirm();
+        break;
+    case 18:
+        controlEraseReady();
+        break;
+    case 19:
+        controlErasing();
+        break;
+    case 20:
+        controlEraseReport();
+        break;
+    case 10:
+        controlMediaMenu();
+        break;
+    case 11:
+        controlCopyReady(1);
+        break;
+    case 12:
+        controlCopying(1);
+        break;
+    case 13:
+        controlCopyReport();
+        break;
+    case 14:
+        controlCopyReady(0);
+        break;
+    case 15:
+        controlCopying(0);
+        break;
+    case 16:
+        controlCopyReport();
+        break;
+    case 17:
+        controlMediaCheck();
+        break;
+    case 30:
+        controlSend();
+        break;
+    case 31:
+        controlSendReady();
+        break;
+    case 32:
+        if (m_work->m_collection->m_busy == 0) {
+            if (m_work->m_collection->m_result != 0) {
+                setPanelStateCore(8, 1);
+                m_work->m_state = 0x1E;
+            } else {
+                void* const& wifiMsgData = m_work->m_msgFile2.m_handle.getBuffer();
+                void* const& msgData = m_work->m_msgFile3.m_handle.getBuffer();
+                Work* work = m_work;
+                m_work->m_xchgWnd.reset(muCollectXchgWndTask::create(work->m_collection->lock(), &work->m_xchgRes, msgData,
+                    wifiMsgData, &work->m_noticeRes, getScnRoot(), 0x1A));
+                m_work->m_state = 0x21;
+            }
+        }
+        break;
+    case 33:
+        if (m_work->m_xchgWnd->m_stepResult == 0xF) {
+            m_work->m_xchgWnd.reset(0);
+            m_work->m_collection->unlock();
+            setPanelStateCore(8, 1);
+            m_work->m_state = 0x1E;
+        }
+        break;
+    case 34:
+        controlContribute();
+        break;
+    case 35:
+        controlContributeReady();
+        break;
+    case 36:
+        if (m_work->m_collection->m_busy == 0) {
+            if (m_work->m_collection->m_result != 0) {
+                setPanelStateCore(9, 1);
+                m_work->m_state = 0x22;
+            } else if (m_work->m_io == 0) {
+                m_work->m_io = m_work->m_collection->lock();
+                m_work->m_state = 0x25;
+            }
+        }
+        break;
+    case 37:
+        if (g_gfHomeMenu->setBan(1, 6)) {
+                void* const& wifiMsgData = m_work->m_msgFile2.m_handle.getBuffer();
+                void* const& msgData = m_work->m_msgFile3.m_handle.getBuffer();
+                Work* work = m_work;
+            m_work->m_cntrbWnd.reset(fn_6_A3B4(work->m_io, &work->m_xchgRes, &work->m_nameRes, &work->m_waitRes, msgData,
+                wifiMsgData, &work->m_noticeRes, getScnRoot(), 0x1A));
+            m_work->m_state = 0x26;
+        }
+        break;
+    case 38:
+        if (m_work->m_cntrbWnd->m_state == 0xD) {
+            g_gfHomeMenu->setBan(0, 6);
+            m_work->m_cntrbWnd.reset(0);
+            m_work->m_collection->unlock();
+            m_work->m_io = 0;
+            setPanelStateCore(9, 1);
+            m_work->m_state = 0x22;
+        }
+        break;
+    case 21:
+        controlBrowsing();
+        break;
+    case 22:
+        controlBrowsingLoading();
+        break;
+    case 23:
+        controlPopUpStart();
+        break;
+    case 24:
+        controlPopUp();
+        break;
+    case 25:
+        controlPopUpCheckStart();
+        break;
+    case 26:
+        controlPopUpChecking();
+        break;
+    case 27:
+        controlNewDataStart();
+        break;
+    case 28:
+        controlNewData();
+        break;
+    case 29:
+        controlNewDataExit();
+        break;
+    }
 }
 
 // TODO: clean up, give variables real names
@@ -2796,7 +3131,7 @@ int setBan__10gfHomeMenuFUlUl(void*, u32, u32);
 void copy__12muCollectionFiQ212muCollection8FileName(Manager*, u32, const MenuResult&);
 void move__12muCollectionFiQ212muCollection8FileName(Manager*, u32, const MenuResult&);
 
-void controlCopyReady__18muCollectionViewerFv(Viewer* self, int flag) {
+void controlCopyReady__18muCollectionViewerFi(Viewer* self, int flag) {
     if (setBan__10gfHomeMenuFUlUl(g_gfHomeMenu, 1, 5) &&
         self->data->manager->state == 0) {
         g_gfShutdownManager[0xD] = 0;
@@ -2950,7 +3285,7 @@ extern void* g_sndSystem;
 int setBan__10gfHomeMenuFUlUl(void*, u32, u32);
 void playSE__9sndSystemF5SndIDiiii(void*, int, int, int, int, int);
 
-void controlCopying__18muCollectionViewerFv(Viewer* self, int flag) {
+void controlCopying__18muCollectionViewerFi(Viewer* self, int flag) {
     if (self->data->manager->state != 0) {
         return;
     }
@@ -3285,6 +3620,39 @@ void controlSend__18muCollectionViewerFv(Collect* self) {
 }
 }
 
+void muCollectionViewer::controlSendReady() {
+    Summary* summary;
+    if (!getCurSummary(&summary)) {
+        setPanelStateCore(8, 1);
+        m_work->m_state = 0x1E;
+    } else if (summary != 0) {
+        if (summary->m_info.get() == 0) {
+            // The text of the notice and how much of the buffer is used.
+            struct {
+                char m_data[0x200];
+                int m_size;
+            } notice;
+            notice.m_size = 0;
+            struct {
+                char* m_text;
+                u32 m_size;
+            } text;
+            Message::getPrintIndexData(m_work->m_msgFile2.m_handle.getBuffer(), 0x3A, &text.m_text, &text.m_size);
+            int used = notice.m_size;
+            u32 size = text.m_size;
+            memcpy(notice.m_data + used, text.m_text, size);
+            notice.m_size = used + size;
+            createNoticeWindow__18muCollectionViewerFv(this, notice.m_data, notice.m_size);
+            setPanelStateCore(8, 1);
+            m_work->m_state = 2;
+            g_sndSystem->playSE(static_cast<SndID>(3), -1, 0, 0, -1);
+        } else if (m_work->m_collection->m_busy == 0) {
+            m_work->m_collection->read(m_work->m_curMedia, unk_2FC8());
+            m_work->m_state = 0x20;
+        }
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_7C90 {
 typedef unsigned int u32;
@@ -3414,15 +3782,44 @@ void controlContribute__18muCollectionViewerFv(Viewer* self) {
 }
 }
 
+void muCollectionViewer::controlContributeReady() {
+    Summary* summary;
+    if (!getCurSummary(&summary)) {
+        setPanelStateCore(9, 1);
+        m_work->m_state = 0x22;
+    } else if (summary != 0) {
+        if (summary->m_info.get() == 0) {
+            // The text of the notice and how much of the buffer is used.
+            struct {
+                char m_data[0x200];
+                int m_size;
+            } notice;
+            notice.m_size = 0;
+            struct {
+                char* m_text;
+                u32 m_size;
+            } text;
+            Message::getPrintIndexData(m_work->m_msgFile2.m_handle.getBuffer(), 0x3A, &text.m_text, &text.m_size);
+            int used = notice.m_size;
+            u32 size = text.m_size;
+            memcpy(notice.m_data + used, text.m_text, size);
+            notice.m_size = used + size;
+            createNoticeWindow__18muCollectionViewerFv(this, notice.m_data, notice.m_size);
+            setPanelStateCore(9, 1);
+            m_work->m_state = 3;
+        } else if (m_work->m_collection->m_busy == 0) {
+            m_work->m_collection->read(m_work->m_curMedia, unk_2FC8());
+            m_work->m_state = 0x24;
+        }
+    }
+}
+
 // TODO: clean up, give variables real names
 namespace jj_8174 {
 extern "C" s32 fn_6_8174(void) {
     return 0x1;
 }
 }
-
-
-
 
 extern "C" void controlEraseConfirm__18muCollectionViewerFv(muCollectionViewer* self) {
     muCollectionViewer::Work* work = self->m_work;
@@ -3440,7 +3837,7 @@ extern "C" void controlEraseConfirm__18muCollectionViewerFv(muCollectionViewer* 
         self->m_work->m_state = 0x12;
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
     } else {
-        u32 repeat = work->m_repeat;
+        u32 repeat = work->m_controller.m_pressed;
         if (repeat & 2) {
             if (select != 0) {
                 work->m_eraseSelect = 0;
@@ -3456,7 +3853,6 @@ extern "C" void controlEraseConfirm__18muCollectionViewerFv(muCollectionViewer* 
         }
     }
 }
-
 
 extern const u8 lbl_6_rodata_5B0[];
 extern char lbl_6_data_0[];

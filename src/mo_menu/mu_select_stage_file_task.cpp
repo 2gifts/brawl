@@ -2,7 +2,7 @@
 #include <gm/gm_global.h>
 #include <revolution/OS.h>
 #include <string.h>
-#include <gf/gf_task.h>
+#include <mu/mu_select_stage_file_task.h>
 #include <types.h>
 
 // The task of the stage selection that lists and loads the custom stage files (module sora_menu_sel_stage). The class is
@@ -13,80 +13,6 @@
 extern "C" int fn_800390C8(gfCollectionIO* io);
 // 0x10 bytes of the game data: the first one is non-zero while the device of the files can not be used
 extern u8 lbl_80423690[0x10];
-
-// HYPOTHESIS: one listed file (the name, then flags).
-struct muSelectStageFileInfo {
-    char m_name[0x17];
-    u8 m_delivery : 1; // 0x17
-    u8 m_flags : 7;
-};
-
-// HYPOTHESIS: the list of the files of one device.
-struct muSelectStageFileList {
-    int m_revision;                  // 0x00
-    int m_numFile;                   // 0x04
-    muSelectStageFileInfo* m_files;  // 0x08
-    int m_unkC;
-};
-
-// HYPOTHESIS: the data of one stage file that is loaded.
-struct muSelectStageFileData {
-    int m_state;  // 0x00
-    int m_device; // 0x04 the device of the file (0: the NAND, 1: the SD card)
-    int m_index;  // 0x08 the index of the file in the list of the device
-    u8 m_unkC;    // 0x0C HYPOTHESIS: copied from the summary (non-zero or zero)
-    void* m_image;              // 0x10 HYPOTHESIS: the decoded image of the file
-    wchar_t m_name[6];          // 0x14
-    wchar_t m_comment[0x14];    // 0x20
-    u64 m_time;                 // 0x48 the time of the file (the original task is 0x3A0 bytes, so 8-aligned)
-    int m_type;                 // 0x50 the type byte of the summary
-    u8 m_unk54[0x58 - 0x54];
-};
-
-// HYPOTHESIS: the head of the list of one device (the list from getList starts at the revision).
-struct muSelectStageFileListHead {
-    u8 m_flags; // 0x00
-    int m_revision;
-    int m_numFile;
-    muSelectStageFileInfo* m_files;
-};
-
-class muSelectStageFileTask : public gfTask {
-public:
-    int m_state;                     // 0x40
-    int m_curData;                   // 0x44
-    muSelectStageFileListHead m_lists[2]; // 0x48 (the listed files of the NAND, then of the SD card)
-    gfCollectionIO* m_io;            // 0x68
-    u8 m_unk6C[0x70 - 0x6C];
-    muSelectStageFileData m_data[9]; // 0x70
-    int m_editDevice;                // 0x388
-    int m_editIndex;                 // 0x38C
-    int m_editState;                 // 0x390
-    u8 m_unk394[4];
-    u8 m_devNotReady;                // 0x398 HYPOTHESIS
-
-    void exit();
-    int getFileListRevesion(int device);
-    int getNumFile(int device);
-    int isDeliveryData(int device, int index);
-    const char* getFileName(int device, int index);
-    void deleteFileData(int index);
-    muSelectStageFileData* getFileData(int index);
-    int isDropReady();
-    int mainStepDevNotReady();
-    void initStepNANDListing();
-    void copyFileData(gfCollSummaryStageEdit* summary, int device, int index, muSelectStageFileData* data);
-    void initStepSDListing();
-    void deleteAllFileData();
-    void cancelAllLoadFileData();
-    void initStepLoading();
-    void initStepEditDataLoading();
-    int mainStepLoading();
-
-    muSelectStageFileList* getList(int device) {
-        return (muSelectStageFileList*)((u8*)this + 0x4C) + device;
-    }
-};
 
 void muSelectStageFileTask::exit() {
     if (m_io != NULL) {
@@ -423,37 +349,30 @@ namespace jj_7CF0 {
 
 typedef int s32;
 
-struct StageEntry {
-    s32 active;
-    s32 arg1;
-    s32 arg2;
-    char padding[0x4C];
-};
+int muSelectStageFileTask::loadFileData(int device, int index) {
+    muSelectStageFileData* entry = &m_data[1];
+    int result = 1;
 
-extern "C" s32 loadFileData__21muSelectStageFileTaskFv(void* arg0, s32 arg1, s32 arg2) {
-    StageEntry* entry = (StageEntry*)((char*)arg0 + 0xC8);
-    s32 result = 1;
-
-    if (entry->active != 0) {
-        s32 active2 = (++entry)->active;
+    if (entry->m_state != 0) {
+        int active2 = (++entry)->m_state;
         result = 2;
         if (active2 != 0) {
-            s32 active3 = (++entry)->active;
+            int active3 = (++entry)->m_state;
             result = 3;
             if (active3 != 0) {
-                s32 active4 = (++entry)->active;
+                int active4 = (++entry)->m_state;
                 result = 4;
                 if (active4 != 0) {
-                    s32 active5 = (++entry)->active;
+                    int active5 = (++entry)->m_state;
                     result = 5;
                     if (active5 != 0) {
-                        s32 active6 = (++entry)->active;
+                        int active6 = (++entry)->m_state;
                         result = 6;
                         if (active6 != 0) {
-                            s32 active7 = (++entry)->active;
+                            int active7 = (++entry)->m_state;
                             result = 7;
                             if (active7 != 0) {
-                                s32 active8 = (++entry)->active;
+                                int active8 = (++entry)->m_state;
                                 result = 8;
                                 if (active8 != 0) {
                                     result = 9;
@@ -470,9 +389,9 @@ extern "C" s32 loadFileData__21muSelectStageFileTaskFv(void* arg0, s32 arg1, s32
     if (result >= 9)
         return -1;
 
-    entry->active = 1;
-    entry->arg1 = arg1;
-    entry->arg2 = arg2;
+    entry->m_state = 1;
+    entry->m_device = device;
+    entry->m_index = index;
     return result;
 }
 }

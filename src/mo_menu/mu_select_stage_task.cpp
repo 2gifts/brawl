@@ -1,21 +1,113 @@
+#define MU_MENU_CONTROLLER_TRIVIAL_DTOR
+#define MU_SELCHAR_UNIT_DECLS
+#define MU_NOTICE_WND_SELECTED_BOOL
+
+#include <gf/gf_heap_manager.h>
+#include <gf/gf_pad_system.h>
 #include <gf/gf_task.h>
+#include <gf/gf_task_scheduler.h>
+#include <gm/gm_global.h>
+#include <math.h>
+#include <ms/ms_message.h>
+#include <mt/mt_prng.h>
+#include <mu/menu.h>
+#include <mu/mu_menuroot.h>
+#include <mu/mu_msg.h>
+#include <mu/mu_notice_wnd.h>
+#include <mu/mu_object.h>
+#include <mu/mu_select_stage_file_task.h>
+#include <mu/mu_select_stage_task.h>
+#include <mu/mu_wifi_cnt_wnd.h>
+#include <mu/wifi/mu_wifi_interface.h>
+#include <nt/network.h>
+#include <nw4r/g3d/g3d_scnmdlexpand.h>
+#include <revolution/GX.h>
+#include <revolution/OS.h>
+#include <snd/snd_system.h>
+#include <stdio.h>
+#include <string.h>
 #include <types.h>
 
-#include <mu/mu_select_stage_task.h>
-#include <gf/gf_heap_manager.h>
-#include <mu/mu_msg.h>
-#include <mu/mu_object.h>
-
-// The stage selection screen (module sora_menu_sel_stage). Only a part of its functions is decompiled.
+// The stage selection screen (module sora_menu_sel_stage).
 /// Function names come from the sora_menu_sel_stage map.
 
-// The task of the stage selection that lists and loads the custom stage files (it is created by the screen).
-class muSelectStageFileTask : public gfTask {
-public:
-    void exit();
-};
+// ScnGroup::Construct(allocator, size, how many objects it holds)
+extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, int capacity);
+// muWifiCntWndTask::create(...)
+extern "C" muWifiCntWndTask* fn_800DA15C(int unk0, nw4r::g3d::ResFile* resFile, void* expand, const char* nodeName, int priority, int heap,
+                                         int heap2);
+// functions of muWifiInterfaceTask: the error that happened (and its code), the state of the entries, a request to join
+// (the name of the player, the machine and the player number), how many players are there, and the stage that was chosen
+extern "C" int fn_800CBCB0(muWifiInterfaceTask* task, int* code);
+extern "C" int fn_800CCA9C(muWifiInterfaceTask* task, int* error, int* code);
+extern "C" int fn_800D4EF0(muWifiInterfaceTask* task, wchar_t* name, u8* aid, int* player);
+extern "C" int fn_800CA18C(muWifiInterfaceTask* task);
+extern "C" void fn_800CA73C(muWifiInterfaceTask* task, int stage);
+// muMenu: the symbols have three parameters, but the functions take these
+extern "C" float getStageFrameNo__6muMenuFiii(int stageKind);
+extern "C" int getCharColorNo__6muMenuFiii(int selchkind, int team);
+extern "C" int exchangeMuStageKindToSrStageKind__6muMenuFiii(int stageKind);
+extern "C" int exchangeMuStageKindToGmHideStageKind__6muMenuFiii(int stageKind);
+extern "C" int exchangeGmCharacterKind2Something__6muMenuFi(int kind);
+extern "C" void CalcWorld__Q34nw4r3g3d7ScnRootFv(void* scnRoot);
+// MuStageTblPage: the table of the stages of a page
+extern "C" int MuStageTblAcces_GetNumStageInPage__14MuStageTblPageFv(int page);
+extern "C" int MuStageTblAcces_GetStageKind__14MuStageTblPageFv(int page, int index);
+extern "C" int MuStageTblAcces_GetForceExistFlag__14MuStageTblPageFv(int page, int index);
+extern "C" muSelectStageFileTask* fn_11_7590(int unk);
+extern "C" void* qsort(void*, u32, u32, int (*)(const void*, const void*));
+extern mtRand lbl_805A0420;
+
+// MATCH-ONLY: the functions of the unit that call short later ones (initMsg, dispEditPreview, fn_11_7590) do not expand them.
+#pragma auto_inline off
 
 static muSelectStageFileTask* s_fileTask;
+
+muSelectStageTask* muSelectStageTask::create(const Param* param) {
+    muSelectStageTask* task = new (Heaps::MenuInstance) muSelectStageTask();
+    task->m_mode = param->m_mode;
+    task->m_unk264 = static_cast<s64*>(param->m_data1);
+    task->m_unk268 = static_cast<u32*>(param->m_data2);
+    task->m_unk26C = static_cast<s64*>(param->m_data3);
+    task->m_unk270 = static_cast<u8*>(param->m_data4);
+    if ((u32)param->m_mode <= 2) {
+        task->initProcWithScreen(param);
+    } else {
+        if (param->m_mode == 3) {
+            s_fileTask = fn_11_7590(1);
+        }
+        task->makeStageThumbTbl();
+        task->m_unk6160 = 0;
+    }
+    return task;
+}
+
+muSelectStageTask::muSelectStageTask()
+    : gfTask("muSelectStageTask", gfTask::Category_Menu, 15, 8, true),
+      m_mode(0), m_unk44(1), m_task48(NULL), m_unk4C(NULL), m_scn50(NULL), m_step(0), m_page(0), m_unk244(0), m_unk248(-1),
+      m_unk24C(-1), m_unk250(0), m_padNo(0), m_unk264(NULL), m_unk268(NULL), m_decision(0), m_unk288(NULL), m_unk604C(0),
+      m_unk6050(0.0f), m_unk6054(0), m_unk6058(0), m_unk6059(0), m_unk605C(-1), m_unk6060(-1), m_msg(NULL), m_unk6068(NULL),
+      m_task606C(NULL), m_unk6070(NULL), m_task6078(NULL), m_unk607C(0), m_unk6080(0), m_unk6084(0), m_unk6085(0),
+      m_unk6088(0.0f), m_unk608C(0), m_unk6090(0.0f), m_unk6094(0), m_unk6140(0), m_unk6144(0), m_unk6148(0), m_unk614C(1),
+      m_unk6150(1), m_unk6160(0), m_unk6164(0), m_unk6168(0), m_unk6169(1) {
+    int i;
+    unk2C_b1 = false;
+    s_fileTask = NULL;
+    for (i = 0; i < 3; i++) {
+        m_buffers[i].m_buf = NULL;
+        m_buffers[i].m_flag = 0;
+    }
+    for (i = 0; i < 0x70; i++) {
+        m_objs[i] = NULL;
+    }
+    for (i = 0; i < 4; i++) {
+        m_scn214[i] = NULL;
+    }
+    memset(m_unk28C, 0, sizeof(m_unk28C));
+    memset(&m_selKind, 0, 12);
+    memset(&m_unk27C, 0, 12);
+    memset(&m_unk6154, 0, sizeof(m_unk6154));
+}
 
 muSelectStageTask::~muSelectStageTask() {
     int i;
@@ -64,6 +156,797 @@ void muSelectStageTask::exit() {
     gfTask::exit();
 }
 
+// Tables of the unit (defined where the module has them).
+extern const float sRuleFrames[3];
+extern const u8 sPageFrames[3];
+extern const u32 sVariantButtons[4][2];
+// The animations of the icons, of the button that changes the page, of the preview (sPreviewAnims[1]: the My Music option)
+// and of the button that goes back. HYPOTHESIS: in the original they are statics of inline functions (the functions that use
+// them share the flags that say they are set up).
+extern MuAnimNameData sIconAnims[4];
+extern MuAnimNameData sChangeAnims[4];
+extern MuAnimNameData sPreviewAnims[2][3];
+extern MuAnimNameData sBackAnims[3];
+
+// The helpers below are expanded in the functions of the screen and have no symbols.
+
+static inline bool isOnline(int mode) { return mode == 1 || mode == 4 || mode == 6; }
+
+static inline bool inRange(int mode) {
+    if (mode >= 4 && mode < 12) {
+        return true;
+    }
+    return false;
+}
+
+static inline u32 numThumb(const muSelectStageTask* task, int page) {
+    if (page == 0 || page == 1) {
+        return task->m_buffers[page].m_flag;
+    }
+    return 0;
+}
+
+static inline u8 getThumb(const muSelectStageTask* task, int page, int index) {
+    if (index < 0 || (u32)index >= numThumb(task, page)) {
+        return 0xFF;
+    }
+    return task->m_buffers[page].m_buf[index];
+}
+
+static inline void reset(muSelectStageTask* task) {
+    task->m_scn214[0]->Remove(task->m_objs[108]->m_sceneModel);
+    for (int i = 0; i < 7; i++) {
+        int priority;
+        MuObject* object = task->m_objs[93 + i];
+        if (object != NULL) {
+            object->setFrameVisible(0.0f);
+            priority = i + task->m_unk614C + 12;
+            object->m_scnMdl->SetPriorityDrawOpa(priority);
+            object->m_scnMdl->SetPriorityDrawXlu(priority);
+        }
+    }
+}
+
+static inline void reset2(muSelectStageTask* task) {
+    task->m_scn214[0]->Remove(task->m_objs[108]->m_sceneModel);
+    MuObject* object;
+    int priority;
+    int i;
+    for (i = 0; i < 7; i++) {
+        object = task->m_objs[93 + i];
+        if (object != NULL) {
+            object->setFrameVisible(0.0f);
+            priority = i + task->m_unk614C + 12;
+            object->m_scnMdl->SetPriorityDrawOpa(priority);
+            object->m_scnMdl->SetPriorityDrawXlu(priority);
+        }
+    }
+}
+
+static inline void highlight(muSelectStageTask* task, int index) {
+    int line = index - (int)task->m_unk6088;
+    if (line >= 0 && line < 7) {
+        MuObject* object = task->m_objs[93 + line];
+        object->setFrameVisible(1.0f);
+        object->m_scnMdl->SetPriorityDrawOpa(19);
+        object->m_scnMdl->SetPriorityDrawXlu(19);
+    }
+}
+
+inline void muSelectStageTask::addObj(nw4r::g3d::ScnObj* obj) { m_scn50->Insert(m_scn50->sceneItemsCount, obj); }
+
+inline void muSelectStageTask::removeObj(nw4r::g3d::ScnObj* obj) { m_scn50->Remove(obj); }
+
+static inline void resetVisible(MuObject* object) {
+    object->setFrameVisible(0.0f);
+    object->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+}
+
+static inline void setColorFrame(MuObject* object, float frame, float rate) {
+    object->setFrameMatCol(frame);
+    object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(rate);
+}
+
+void muSelectStageTask::initProcWithScreen(const Param* param) {
+    gmSelCharData* selCharData = g_GameGlobal->m_selCharData;
+    m_unk4C = param->m_group;
+    m_unk278 = param->m_padNo;
+    m_unk288 = (void*)param->m_unk28;
+    m_unk614C = param->m_unk18;
+    if (selCharData->m_selCharType == 3) {
+        m_unk6150 = param->m_unk2C;
+    }
+    if (selCharData->m_selCharType == 3 && param->m_unk2C) {
+        m_unk6169 = 0;
+    }
+    fn_800B96E8(&m_unk6098, m_unk278 < 0 ? 0xF0 : (u8)m_unk278);
+    m_unk6068 = static_cast<nw4r::g3d::ResFile*>(param->m_unk38);
+    if (param->m_mode == 1) {
+        m_unk6070 = (void*)param->m_unk40;
+        m_unk6074 = static_cast<nw4r::g3d::ResFile*>(param->m_unk44);
+        if (param->m_unk48 > 0) {
+            m_unk607C = param->m_unk48;
+        } else {
+            m_unk607C = -1;
+        }
+    }
+    if (param->m_mode == 0) {
+        s_fileTask = fn_11_7590(0xFF);
+    }
+    m_task48 = muObjProcessTask::create(Heaps::MenuInstance);
+    createObj(static_cast<nw4r::g3d::ResFile*>(param->m_msgData), static_cast<nw4r::g3d::ResFile*>(param->m_unk30),
+              static_cast<nw4r::g3d::ResFile*>(param->m_unk34), static_cast<nw4r::g3d::ResFile*>(param->m_unk3C), param->m_unk18);
+    m_scn50 = fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::MenuInstance), NULL, 0x70);
+    m_unk4C->Insert(m_unk4C->sceneItemsCount, m_scn50);
+    if (param->m_mode != 2) {
+        initMsg();
+    }
+    m_page = 0;
+    makeStageThumbTbl();
+    m_objs[104]->m_modelAnim->setUpdateRate(0.0f);
+    m_objs[11]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+    for (int i = 0; i < 39; i++) {
+        m_objs[14 + i]->m_modelAnim->setUpdateRate(0.0f);
+        m_objs[53 + i]->m_modelAnim->setUpdateRate(0.0f);
+    }
+    addObj(m_scn214[0]);
+    if (m_mode != 2) {
+        dispSelStageBackGround();
+    }
+    dispPage(m_page);
+    for (int i = 0; (u32)i < numThumb(this, m_page); i++) {
+        m_objs[14 + i]->setAnimName(&sIconAnims[2], true);
+        m_objs[53 + i]->setAnimName(&sIconAnims[2], true);
+    }
+    m_objs[104]->setAnimName(&sChangeAnims[2], true);
+    if (m_mode != 2) {
+        m_objs[11]->setAnimName(&sPreviewAnims[0][1], true);
+    } else {
+        m_objs[11]->setAnimName(&sPreviewAnims[1][1], true);
+    }
+    if (m_mode != 2) {
+        m_objs[2]->setAnimName(&sBackAnims[1], true);
+    }
+    MuObject* cursor = m_objs[107];
+    cursor->setFrameTex(param->m_unk20 + 1);
+    cursor->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+    resetVisible(cursor);
+    m_unk244 = 0;
+    m_unk248 = -1;
+    if (isOnline(m_mode)) {
+        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+        u8 aid = Network::getMyAID();
+        if (aid == 0xFF) {
+            aid = 4;
+        }
+        wifi->m_aidInfos[aid].unk55 = 2;
+        wifi->sendAIDInfo(false, 0xFE);
+        m_unk6144 = param->m_unk4C;
+        m_unk6148 = 0;
+    }
+    {
+        Vec3f trans;
+        MuObject* cursor = m_objs[107];
+        trans = cursor->m_trans;
+        trans.m_x = 3.5f;
+        trans.m_y = -17.5f;
+        cursor->setTrans(&trans);
+    }
+    if (m_unk278 >= 0) {
+        int padNo = m_unk278;
+        int i;
+        gmPlayerInitData* player = g_GameGlobal->m_selCharData->m_playersInitData;
+        for (i = 0; i < 4; i++, player++) {
+            if (player->m_state == 0 && (u8)player->m_controllerNo - 1 == padNo) {
+                break;
+            }
+        }
+        if (i < 4) {
+            int name = player->m_nameIndex;
+            if (name == 0x78) {
+                name = -1;
+            }
+            muMenu::startRumbleController(padNo, 10, name);
+        }
+    }
+}
+
+void muSelectStageTask::initMsg() {
+    MuMsg* msg = MuMsg::create(1, Heaps::MenuInstance, 0x2B);
+    m_msg = msg;
+    msg->allocMsgBuf(0x100, 0x1D);
+    msg->attachScnMdlSimple(0, m_objs[11]->m_sceneModel, 0, 0.0625f);
+    msg->setFontColor(0, 0xFF, 0xFF, 0xFF, 0xFF);
+    msg->setAlignMode(0, static_cast<MuMsg::AlignMode>(0));
+    for (int i = 0; i < 7; i++) {
+        MuObject* const& object = static_cast<MuObject*>(m_objs[93 + i]);
+        u32 index = i + 1;
+        msg->attachScnMdlSimple(index, object->m_sceneModel, 0, 0.0625f);
+        msg->setFontColor(index, 0x71, 0x6B, 0x6C, 0xFF);
+        msg->setAlignMode(index, static_cast<MuMsg::AlignMode>(1));
+        msg->setHScale(index, 0.5f);
+        msg->getHScale(index, 0.5f);
+        index = i + 8;
+        msg->attachScnMdlSimple(index, object->m_sceneModel, 1, 0.0625f);
+        msg->setFontColor(index, 0x71, 0x6B, 0x6C, 0xFF);
+        msg->setAlignMode(index, static_cast<MuMsg::AlignMode>(1));
+        msg->setHScale(index, 0.5f);
+        msg->getHScale(index, 0.5f);
+        index = i + 15;
+        msg->attachScnMdlSimple(index, object->m_sceneModel, 2, 0.0625f);
+        msg->setFontColor(index, 0x71, 0x6B, 0x6C, 0xFF);
+        msg->setAlignMode(index, static_cast<MuMsg::AlignMode>(1));
+        msg->setHScale(index, 0.5f);
+        msg->getHScale(index, 0.5f);
+        index = i + 22;
+        msg->attachScnMdlSimple(index, object->m_sceneModel, 3, 0.0625f);
+        msg->setFontColor(index, 10, 6, 7, 0xFF);
+        msg->setAlignMode(index, static_cast<MuMsg::AlignMode>(1));
+    }
+}
+
+void muSelectStageTask::dispMelee() {
+    gmSelCharData* data = g_GameGlobal->m_selCharData;
+    gmSetRule* rule = g_GameGlobal->m_setRule;
+    int kind = getRuleDispKind();
+    if (kind != 0) {
+        MuObject* object = m_objs[3];
+        removeObj(object->m_sceneModel);
+        object->m_modelAnim->setUpdateRate(0.0f);
+        object->setFrameTex(kind);
+        addObj(object->m_sceneModel);
+        int mode = data->m_selCharType;
+        bool special = inRange(mode);
+        if (!special && ((u8)mode != 3 || !m_unk6150)) {
+            MuObject* object = m_objs[4];
+            int kind = rule->m_ruleByte;
+            removeObj(object->m_sceneModel);
+            object->m_modelAnim->setUpdateRate(0.0f);
+            object->setFrameTex(sRuleFrames[kind]);
+            addObj(object->m_sceneModel);
+            int num;
+            if (rule->m_ruleByte != 1) {
+                num = rule->m_timeMinutes;
+                if (num <= 0) {
+                    num = -1;
+                }
+            } else {
+                num = rule->m_stockCount;
+            }
+            dispMeleeRuleNum(num);
+            const unk0Player* player = data->m_playerBlocks;
+            const unk0Area* area = data->m_areaBlocks;
+            for (int i = 0; i < 4; i++, player++, area++) {
+                dispPlayerFace(i, player[2].m_state, area[2].m_charKind, player[2].m_colorFileNo, data->unk33, player[2].m_teamNo);
+            }
+        }
+    }
+}
+
+// HYPOTHESIS: a model for createObjResFile: it is made for the objects m_first to m_last of m_objs.
+struct unk71C0 {
+    const char* m_name;
+    u8 m_first;
+    u8 m_last;
+    u8 m_priority;
+    u8 m_useIconRes : 1;            // the textures come from the other file
+    u8 m_addIndex : 1;              // each object is drawn after the one before it
+    u8 m_unused : 6;
+};
+
+void muSelectStageTask::createObj(nw4r::g3d::ResFile* mainRes, nw4r::g3d::ResFile* menuRes, nw4r::g3d::ResFile* iconRes,
+                                  nw4r::g3d::ResFile* waitRes, int priority) {
+    static const unk71C0 sMenuObjs[] = {
+        {"MenSelmapBg", 0, 0, 0, false, false},
+        {"MenSelmapPanel", 1, 1, 6, false, false},
+        {"MenSelmapBack", 2, 2, 4, false, false},
+        {"MenSelmapRule1_TopN", 3, 3, 8, false, false},
+        {"MenSelmapRule2_TopN", 4, 4, 8, false, false},
+        {"MenSelmapNum1_TopN", 5, 5, 9, false, false},
+        {"MenSelmapNum2_TopN", 6, 6, 9, false, false},
+        {"MenSelmapPlayer1_TopN", 7, 7, 9, true, false},
+        {"MenSelmapPlayer2_TopN", 8, 8, 9, true, false},
+        {"MenSelmapPlayer3_TopN", 9, 9, 9, true, false},
+        {"MenSelmapPlayer4_TopN", 10, 10, 9, true, false},
+        {"MenSelmapRandom", 106, 106, 5, false, false},
+        {"MenSelmapEdit0000_TopN", 13, 13, 2, false, false},
+        {"MenSelmapEdit0001_TopN", 100, 100, 20, false, false},
+        {"MenSelmapEdit0001_TopN", 101, 101, 20, false, false},
+        {"MenSelmapEdit0002_TopN", 93, 100, 12, false, true},
+        {"MenSelmapEdit0003_TopN", 92, 92, 11, false, false},
+        {"MenSelmapEdit0004_TopN", 102, 102, 21, false, false},
+        {"MenSelmapEdit0005_TopN", 103, 103, 22, false, false},
+        {"MenSelmapPlyenter_TopN", 109, 109, 8, false, false},
+        {"MenSelmapLoading_TopN", 111, 111, 45, false, false},
+    };
+    static const unk71C0 sMainObjs[] = {
+        {"MenSelmapChange", 104, 104, 6, false, false},
+        {"MenSelmapPreview", 11, 11, 2, false, false},
+        {"MenSelmapPos", 12, 12, 2, false, false},
+        {"MenSelmapIcon", 14, 53, 3, false, false},
+        {"MenSelmapShadow", 53, 92, 1, false, false},
+        {"MenSelmapShadow", 105, 105, 1, false, false},
+        {"MenSelmapCursorA", 107, 107, 44, false, false},
+        {"MenSelMapCursorB", 108, 108, 10, false, false},
+    };
+    static const unk71C0 sWaitObjs[] = {
+        {"InfCmnWait_TopN", 110, 110, 24, false, false},
+    };
+    createObjResFile(sMainObjs, 8, mainRes, NULL, priority);
+    MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
+    m_scn214[0] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 0x51, m_objs[12]->m_sceneModel);
+    const char* name = "MenSelmapPos_TopN__0";
+    if (m_mode == 2) {
+        name = "MenSelmapPos_TopN__1";
+    }
+    m_objs[12]->changeNodeAnimN(name);
+    if (menuRes != NULL) {
+        createObjResFile(sMenuObjs, 21, menuRes, iconRes, priority);
+        createObjResFile(sWaitObjs, 1, waitRes, NULL, priority);
+        m_scn214[3] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 1, m_objs[1]->m_sceneModel);
+        m_scn214[1] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 10, m_objs[13]->m_sceneModel);
+        m_scn214[2] = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 1, m_objs[102]->m_sceneModel);
+        m_scn214[2]->PushBack(m_objs[103]->m_sceneModel, "pos00");
+        Vec3f pos;
+        m_objs[13]->getPos(&pos, "pos00");
+        m_unk6050 = pos.m_y;
+    }
+    muObjProcessTask* process = m_task48;
+    process->m_objs = m_objs;
+    process->m_count = 0x70;
+}
+
+void muSelectStageTask::createObjResFile(const void* table, int count, nw4r::g3d::ResFile* resFile, nw4r::g3d::ResFile* iconRes,
+                                         int priority) {
+    char animName[0x48];
+    int num;
+    int i;
+    int j;
+    const unk71C0* entry = static_cast<const unk71C0*>(table);
+    MuObject* object;
+    for (i = 0; i < count; i++, entry++) {
+        num = 1;
+        if (entry->m_first < entry->m_last) {
+            num = entry->m_last - entry->m_first;
+        }
+        for (j = 0; j < num; j++) {
+            nw4r::g3d::ResFile* textureRes = entry->m_useIconRes ? iconRes : NULL;
+            int drawPriority = entry->m_priority + priority;
+            if (entry->m_addIndex) {
+                drawPriority += j;
+            }
+            object = MuObject::create(resFile, entry->m_name, drawPriority, textureRes, Heaps::MenuInstance);
+            const char* name = entry->m_name;
+            m_objs[entry->m_first + j] = object;
+            strcpy(animName, name);
+            strcat(animName, "__0");
+            object->changeAnimN(animName);
+        }
+    }
+}
+
+void muSelectStageTask::dispSelStageBackGround() {
+    static const u8 sIndices[3] = {0, 2, 0x6A};
+    MuObject* object;
+    for (int i = 0; i < 3; i++) {
+        addObj(m_objs[sIndices[i]]->m_sceneModel);
+    }
+    addObj(m_scn214[3]);
+    object = m_objs[2];
+    object->m_modelAnim->setUpdateRate(0.0f);
+    float frame;
+    if (m_unk6150) {
+        frame = isOnline(m_mode) ? 1.0f : 0.0f;
+    } else {
+        frame = 2.0f;
+    }
+    object->setFrameVisible(frame);
+    if (isOnline(m_mode)) {
+        object = m_objs[109];
+        resetVisible(object);
+        addObj(object->m_sceneModel);
+        m_task6078 = fn_800DA15C(2, m_unk6074, m_scn214[3], "pos00", 0x22, 0x2A, 0x2A);
+        if (m_unk607C >= 0) {
+            m_task6078->setCounter(m_unk607C, 0);
+        }
+    }
+    m_objs[106]->m_modelAnim->setUpdateRate(0.0f);
+}
+
+void muSelectStageTask::makeStageThumbTbl() {
+    u32* bits = g_GameGlobal->getStageAppFlag();
+    for (int i = 0; i < 3; ++i) {
+        if (m_mode != 2 || i != 2) {
+            m_buffers[i].m_buf = static_cast<u8*>(gfHeapManager::alloc(Heaps::MenuInstance, 0x27));
+            m_buffers[i].m_flag = 0;
+            int n = MuStageTblAcces_GetNumStageInPage__14MuStageTblPageFv(i);
+            for (int j = 0; j < n; ++j) {
+                if (m_mode == 2 && MuStageTblAcces_GetStageKind__14MuStageTblPageFv(i, j) == 0x1E) {
+                    continue;
+                }
+                if (MuStageTblAcces_GetForceExistFlag__14MuStageTblPageFv(i, j) == 0) {
+                    int id = exchangeMuStageKindToGmHideStageKind__6muMenuFiii(MuStageTblAcces_GetStageKind__14MuStageTblPageFv(i, j));
+                    if (id != 0xC && !(bits[id / 32] & (1 << (id % 32)))) {
+                        continue;
+                    }
+                }
+                m_buffers[i].m_buf[m_buffers[i].m_flag] = j;
+                ++m_buffers[i].m_flag;
+            }
+            if (m_mode == 2 && i == 1) {
+                m_buffers[i].m_buf[m_buffers[i].m_flag] = 0xFF;
+                ++m_buffers[i].m_flag;
+            }
+        }
+    }
+}
+
+void muSelectStageTask::dispPage(int page) {
+    nw4r::g3d::ScnMdlExpand* expand = m_scn214[0];
+    while (expand->sceneItemsCount != 0) {
+        if (expand->sceneItemsCount != 0) {
+            expand->Remove(expand->sceneItemsCount - 1);
+        }
+    }
+    if (m_mode != 2) {
+        removeObj(m_scn214[1]);
+        removeObj(m_objs[92]->m_sceneModel);
+    }
+    int i;
+    if ((u32)page <= 1) {
+        for (i = 0; (u32)i < numThumb(this, page); i++) {
+            MuObject* object = m_objs[14 + i];
+            {
+                char name[8];
+                nw4r::g3d::ScnMdl* model = object->m_sceneModel;
+                sprintf(name, "pos%02d", i + 1);
+                m_scn214[0]->PushBack(model, name);
+            }
+            {
+                char name[8];
+                nw4r::g3d::ScnMdl* model = m_objs[53 + i]->m_sceneModel;
+                sprintf(name, "pos%02d", i + 1);
+                m_scn214[0]->PushBack(model, name);
+            }
+            u8 thumb = getThumb(this, page, i);
+            float frame;
+            if (thumb != 0xFF) {
+                frame = getStageFrameNo__6muMenuFiii(MuStageTblAcces_GetStageKind__14MuStageTblPageFv(page, thumb));
+            } else {
+                frame = 100.0f;
+            }
+            object->setFrameTex(frame);
+            object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+            m_objs[14 + i]->setAnimName(&sIconAnims[0], true);
+            m_objs[53 + i]->setAnimName(&sIconAnims[0], true);
+        }
+    } else {
+        dispEditPage(m_unk608C);
+        addObj(m_scn214[1]);
+        i = 0;
+    }
+    int nextPage = page;
+    for (;;) {
+        nextPage++;
+        if (nextPage >= 3) {
+            nextPage = 0;
+        }
+        if ((u32)nextPage <= 1) {
+            if (numThumb(this, nextPage) != 0) {
+                break;
+            }
+        } else if (m_mode == 0 && m_unk604C > 0) {
+            break;
+        }
+    }
+    if (page != nextPage) {
+        char name[8];
+        nw4r::g3d::ScnMdl* model = m_objs[104]->m_sceneModel;
+        sprintf(name, "pos%02d", i + 1);
+        m_scn214[0]->PushBack(model, name);
+        MuObject* object = m_objs[104];
+        object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+        int nextPage = page;
+        for (;;) {
+            nextPage++;
+            if (nextPage >= 3) {
+                nextPage = 0;
+            }
+            if ((u32)nextPage <= 1) {
+                if (numThumb(this, nextPage) != 0) {
+                    break;
+                }
+            } else if (m_mode == 0 && m_unk604C > 0) {
+                break;
+            }
+        }
+        object->setFrameTex(sPageFrames[nextPage]);
+    }
+    MuObject* object = m_objs[12];
+    object->m_modelAnim->setUpdateRate(0.0f);
+    object->setFrame(1.0f + (float)i);
+}
+
+const u8 sPageFrames[3] = {3, 1, 2};
+
+void muSelectStageTask::dispEditPage(float scroll) {
+    nw4r::g3d::ScnMdlExpand* expand = m_scn214[1];
+    while (expand->sceneItemsCount != 0) {
+        if (expand->sceneItemsCount != 0) {
+            expand->Remove(expand->sceneItemsCount - 1);
+        }
+    }
+    dispEditList(scroll);
+    addObj(m_objs[92]->m_sceneModel);
+    for (int i = 0; i < 7; ++i) {
+        resetVisible(m_objs[93 + i]);
+    }
+    setColorFrame(m_objs[100], 0.0f, 0.0f);
+    setColorFrame(m_objs[101], 0.0f, 0.0f);
+    resetVisible(m_objs[103]);
+}
+
+void muSelectStageTask::dispEditList(float scroll) {
+    char name[8];
+    nw4r::g3d::ScnMdlExpand* expand = m_scn214[1];
+    int i;
+    for (i = 0; i < 7; i++) {
+        expand->Remove(m_objs[93 + i]->m_sceneModel);
+    }
+    expand->Remove(m_objs[100]->m_sceneModel);
+    expand->Remove(m_objs[101]->m_sceneModel);
+    expand->Remove(m_scn214[2]);
+    double integral;
+    int num = 6;
+    float fraction = modf(scroll, &integral);
+    if (0.0f != fraction) {
+        num = 7;
+    }
+    int top = (int)scroll;
+    double lastIntegral;
+    int lastNum = 6;
+    float lastFraction = modf(m_unk6090, &lastIntegral);
+    if (0.0f != lastFraction) {
+        lastNum = 7;
+    }
+    int lastTop = (int)m_unk6090;
+    for (i = lastTop; i < top; i++) {
+        EditEntry* entry = &m_unk28C[i];
+        if (entry->m_file != -1) {
+            s_fileTask->deleteFileData(entry->m_file);
+            entry->m_file = -1;
+        }
+    }
+    for (i = top + num; i < lastTop + lastNum; i++) {
+        EditEntry* entry = &m_unk28C[i];
+        if (entry->m_file != -1) {
+            s_fileTask->deleteFileData(entry->m_file);
+            entry->m_file = -1;
+        }
+    }
+    m_unk6090 = scroll;
+    m_unk6054 = 0;
+    for (i = 0; i < num && top < m_unk604C; i++, top++) {
+        EditEntry* entry = &m_unk28C[top];
+        if (entry->m_file == -1) {
+            entry->m_file = s_fileTask->loadFileData(entry->m_isSD == 1, entry->m_index);
+        }
+        dispEditLineData(i, top);
+        sprintf(name, "pos%02d", i + 1);
+        expand->PushBack(m_objs[93 + i]->m_sceneModel, name);
+        m_unk6054++;
+    }
+    float offset = 0.0f;
+    if (fraction > 0.0f) {
+        offset = 4.9f * fraction;
+    }
+    MuObject* const& object = static_cast<MuObject*>(m_objs[13]);
+    Vec3f pos;
+    object->getPos(&pos, "pos00");
+    pos.m_y = m_unk6050 + offset;
+    object->setPos(&pos, "pos00");
+    if (m_unk604C > 6) {
+        expand->PushBack(m_scn214[2], "pos08");
+        expand->PushBack(m_objs[100]->m_sceneModel, "pos09");
+        expand->PushBack(m_objs[101]->m_sceneModel, "pos10");
+        m_unk6058 = 1;
+        m_unk6059 = 1;
+    } else {
+        m_unk6058 = 0;
+        m_unk6059 = 0;
+    }
+    int const& count = static_cast<int>(m_unk604C);
+    if (count > 6) {
+        MuObject* const& bar = static_cast<MuObject*>(m_objs[103]);
+        Vec3f barPos;
+        bar->getPos(&barPos, "downN");
+        float ratio = 6.0f / (float)count;
+        barPos.m_y = -2.0f + -24.0f * ratio;
+        bar->setPos(&barPos, "downN");
+        bar->getPos(&barPos, "upN");
+        float length = __fabsf(-24.0f);
+        float barLength = length * ratio;
+        barPos.m_y = scroll / (float)(count - 6) * -(length - barLength);
+        bar->setPos(&barPos, "upN");
+    }
+}
+
+void muSelectStageTask::dispEditLineData(int line, int index) {
+    static const char* sMaterial = "thumbnailMat";
+    float nodeFrame = 0.0f;
+    EditEntry* const& entry = static_cast<EditEntry*>(&m_unk28C[index]);
+    const EditEntry& file = m_unk28C[index];
+    int state;
+    if (file.m_file >= 0) {
+        switch (s_fileTask->getFileData(file.m_file)->m_state) {
+        case 3:
+            state = 0;
+            break;
+        case 4:
+            state = 2;
+            break;
+        default:
+            state = 1;
+            break;
+        }
+    } else {
+        state = 1;
+    }
+    MuObject* object = m_objs[93 + line];
+    if (state == 0) {
+        OSCalendarTime time;
+        OSTicksToCalendarTime(s_fileTask->getFileData(entry->m_file)->m_time, &time);
+        if (g_GameGlobal->getLanguage() == 0) {
+            m_msg->printf(line + 1, "%4d.%02d.%02d", time.year, time.month + 1, time.mday);
+        } else {
+            m_msg->printf(line + 1, "%2d.%02d.%4d", time.month + 1, time.mday, time.year);
+        }
+        m_msg->printf(line + 8, "%2d:%02d", time.hour, time.min);
+        char name[0x18];
+        Message::utf16to8(name, s_fileTask->getFileData(entry->m_file)->m_name);
+        m_msg->printf(line + 15, name);
+        char comment[0x48];
+        Message::utf16to8(comment, s_fileTask->getFileData(entry->m_file)->m_comment);
+        m_msg->printf(line + 22, comment);
+        static const float sTypeFrames[4] = {0.0f, 1.0f, 2.0f, 0.0f};
+        object->setFrameTex(sTypeFrames[s_fileTask->getFileData(entry->m_file)->m_type]);
+        object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+    } else {
+        m_msg->printf(line + 1, "");
+        m_msg->printf(line + 8, "");
+        m_msg->printf(line + 15, "");
+        m_msg->printf(line + 22, "");
+        object->setFrameTex(0.0f);
+        object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+    }
+    switch (state) {
+    case 0: {
+        GXTexObj texture;
+        GXInitTexObj(&texture, s_fileTask->getFileData(entry->m_file)->m_image, 0xA0, 0x78, static_cast<GXTexFmt>(6),
+                     static_cast<GXTexWrapMode>(0), static_cast<GXTexWrapMode>(0), 0);
+        object->changeMaterialTex(sMaterial, &texture);
+        if (s_fileTask->getFileData(entry->m_file)->m_unkC) {
+            nodeFrame = 1.0f;
+        }
+        break;
+    }
+    case 1:
+        {
+            const char* texture = "MenSelmapEditThumbnail";
+            object->changeMaterialTex(object->m_resMdl.GetResMat(sMaterial).ref().m_id, texture, NULL);
+        }
+        break;
+    case 2:
+        {
+            const char* texture = "MenSelmapEditThumbnail2";
+            object->changeMaterialTex(object->m_resMdl.GetResMat(sMaterial).ref().m_id, texture, NULL);
+        }
+        nodeFrame = 0.0f;
+        break;
+    }
+    object->setFrameNode(nodeFrame);
+    object->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+}
+
+int muSelectStageTask::getRuleDispKind() {
+    // HYPOTHESIS: the kind of the rule for each kind of the select screen; m_custom: the rule can be the one of the user.
+    struct RuleRow {
+        u8 m_mode;
+        u8 m_kind;
+        u8 m_custom : 1;
+        u8 m_unused : 7;
+    };
+    static const RuleRow sRows[6] = {{0, 1, 1}, {2, 3, 1}, {10, 6, 0}, {16, 7, 0}, {17, 8, 0}, {3, 9, 0}};
+    gmSelCharData* data = g_GameGlobal->m_selCharData;
+    int result = 0;
+    if (data->m_selCharType == 1) {
+        if (data->m_queueMeleeDropRule == 0) {
+            result = 5;
+            goto end;
+        }
+        result = 4;
+        goto end;
+    }
+    const RuleRow* row = sRows;
+    int i;
+    for (i = 0; i < 6; i++, row++) {
+        if (row->m_mode == data->m_selCharType) {
+            break;
+        }
+    }
+    if (i < 6) {
+        result = row->m_kind;
+        if (row->m_custom == 1 && data->unk33 == 1) {
+            result = 2;
+        }
+    }
+end:
+    return result;
+}
+
+const float sRuleFrames[3] = {1.0f, 2.0f, 1.0f};
+
+void muSelectStageTask::dispMeleeRuleNum(int num) {
+    static const int sObjs[2] = {6, 5};
+    int i;
+    for (i = 0; i < 2; i++) {
+        MuObject* object = m_objs[sObjs[i]];
+        removeObj(object->m_sceneModel);
+    }
+    float digits[2];
+    digits[1] = digits[0] = -1.0f;
+    if (num < 0) {
+        digits[0] = digits[1] = 10.0f;
+    } else {
+        for (i = 0; i < 2 && (num > 0 || i == 0); i++) {
+            digits[i] = num % 10;
+            num /= 10;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (!(digits[i] < 0.0f)) {
+            MuObject* const& object = static_cast<MuObject*>(m_objs[sObjs[i]]);
+            object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+            object->setFrameTex(digits[i]);
+            addObj(object->m_sceneModel);
+        }
+    }
+}
+
+void muSelectStageTask::dispPlayerFace(int player, int state, int charKind, u32 color, int isTeam, int team) {
+    static const int sObjs[4] = {7, 8, 9, 10};
+    MuObject* object = m_objs[sObjs[player]];
+    removeObj(object->m_sceneModel);
+    float frame;
+    if (state != 3) {
+        if (charKind == 0x29) {
+            if (state != 1) {
+                int area = player;
+                if (isTeam == 1) {
+                    static const u8 sTeamAreas[4] = {0, 1, 3, 0};
+                    area = sTeamAreas[team];
+                }
+                frame = 501.0f + (float)area;
+            } else {
+                frame = 505.0f;
+            }
+        } else {
+            frame = exchangeGmCharacterKind2Something__6muMenuFi(muMenu::exchangeMuSelchkind2MuStockchkind(charKind)) * 10 + 1;
+            if (isTeam == 0) {
+                frame += (float)color;
+            } else {
+                static const u8 sTeamColors[4] = {0, 1, 3, 0};
+                frame += (float)getCharColorNo__6muMenuFiii(charKind, sTeamColors[team]);
+            }
+        }
+    } else {
+        frame = 0.0f;
+    }
+    object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+    object->setFrameTex(frame);
+    addObj(object->m_sceneModel);
+}
+
 void muSelectStageTask::processDefault() {
     if ((u32)m_mode <= 2) {
         processDefaultWithScreen();
@@ -72,1017 +955,1598 @@ void muSelectStageTask::processDefault() {
     }
 }
 
-#include <string.h>
-#include <mu/mu_object.h>
-#include <mu/mu_msg.h>
-#include <nw4r/math/math_types.h>
-// TODO: clean up, give variables real names
-namespace jj_0 {
-struct Arg { int f0; int f4,f8,fC,f10; };
-struct Obj { char pad[0x40]; int f40; char pad2[0x264-0x44]; int f264,f268,f26c,f270; char pad3[0x6160-0x274]; int f6160; };
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long,int);
-extern "C" Obj* __ct__17muSelectStageTaskFv(Obj*);
-extern "C" void initProcWithScreen__17muSelectStageTaskFv(Obj*,const Arg&);
-extern "C" void makeStageThumbTbl__17muSelectStageTaskFv(Obj*);
-extern "C" void* fn_11_7590(int);
-extern void* lbl_11_bss_8;
-extern "C" Obj* create__17muSelectStageTaskFPQ217muSelectStageTask5Param(const Arg& p) {
- Obj* obj=(Obj*)__nw__FUlQ25Heaps8HeapType(0x616c,0x2a);
- if(obj) obj=__ct__17muSelectStageTaskFv(obj);
- int b,a,t,c,d;
- t=p.f0;
- a=p.f4;
- obj->f40=t;
- b=p.f8;
- obj->f264=a;
- c=p.f10;
- obj->f268=b;
- d=p.fC;
- obj->f26c=c;
- obj->f270=d;
- if((unsigned int)t<=2) initProcWithScreen__17muSelectStageTaskFv(obj,p);
- else { if(t==3) lbl_11_bss_8=fn_11_7590(1); makeStageThumbTbl__17muSelectStageTaskFv(obj); obj->f6160=0; }
- return obj;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_BC {
-extern "C" {
-extern const char lbl_11_data_0[];
-extern char lbl_11_data_5C8[];
-extern const float lbl_11_rodata_0;
-extern int lbl_11_bss_8;
-gfTask* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(gfTask*, const char*, gfTask::Category, int, int, bool);
-void fn_800B96E8(void*, int);
-}
-struct Arr { char pad[0x54]; int arr[112]; };
-extern "C" gfTask* __ct__17muSelectStageTaskFv(gfTask* obj) {
-__ct__6gfTaskFPCcQ26gfTask8Categoryiib(obj,lbl_11_data_0,gfTask::Category_Menu,15,8,true);
-char* self=(char*)obj;
-*(int*)(self+0x40)=0;
-*(char**)(self+0x3c)=lbl_11_data_5C8;
-*(char*)(self+0x44)=1;
-*(int*)(self+0x48)=0;
-*(int*)(self+0x4c)=0;
-*(int*)(self+0x50)=0;
-*(int*)(self+0x224)=0;
-*(int*)(self+0x228)=0;
-*(int*)(self+0x244)=0;
-*(int*)(self+0x248)=-1;
-*(int*)(self+0x24c)=-1;
-*(int*)(self+0x250)=0;
-*(int*)(self+0x260)=0;
-*(int*)(self+0x264)=0;
-*(int*)(self+0x268)=0;
-*(int*)(self+0x274)=0;
-*(int*)(self+0x288)=0;
-*(int*)(self+0x604c)=0;
-*(float*)(self+0x6050)=lbl_11_rodata_0;
-*(int*)(self+0x6054)=0;
-*(char*)(self+0x6058)=0;
-*(char*)(self+0x6059)=0;
-*(int*)(self+0x605c)=-1;
-*(int*)(self+0x6060)=-1;
-*(int*)(self+0x6064)=0;
-*(int*)(self+0x6068)=0;
-*(int*)(self+0x606c)=0;
-*(int*)(self+0x6070)=0;
-*(int*)(self+0x6078)=0;
-*(int*)(self+0x607c)=0;
-*(int*)(self+0x6080)=0;
-*(char*)(self+0x6084)=0;
-*(char*)(self+0x6085)=0;
-*(float*)(self+0x6088)=lbl_11_rodata_0;
-*(int*)(self+0x608c)=0;
-*(float*)(self+0x6090)=lbl_11_rodata_0;
-*(char*)(self+0x6094)=0;
-fn_800B96E8(self+0x6098,255);
-*(int*)(self+0x6140)=0;
-*(char*)(self+0x6144)=0;
-*(int*)(self+0x6148)=0;
-*(int*)(self+0x614c)=1;
-*(char*)(self+0x6150)=1;
-*(int*)(self+0x6160)=0;
-*(int*)(self+0x6164)=0;
-*(char*)(self+0x6168)=0;
-*(char*)(self+0x6169)=1;
-*(u8*)(self+0x2c) &= ~2;
-lbl_11_bss_8=0;
-*(int*)(self+0x22c)=0;
-*(char*)(self+0x230)=0;
-*(int*)(self+0x234)=0;
-*(char*)(self+0x238)=0;
-*(int*)(self+0x23c)=0;
-*(char*)(self+0x240)=0;
-for(int i=0;i<112;i++) ((Arr*)obj)->arr[i]=0;
-*(int*)(self+0x214)=0;
-*(int*)(self+0x218)=0;
-*(int*)(self+0x21c)=0;
-*(int*)(self+0x220)=0;
-memset(self+0x28c,0,0x5dc0);
-memset(self+0x254,0,12);
-memset(self+0x27c,0,12);
-memset(self+0x6154,0,12);
-return obj;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_C04 {
-extern "C" unsigned char lbl_8059E742;
-
-extern "C" {
-unsigned char fn_11_C04(void)
-{
-    return lbl_8059E742;
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_E4C {
-class Group {
-public:
- virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
- virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
- virtual void v8(); virtual void v9(); virtual void v10();
- virtual void insert(int, nw4r::g3d::ScnMdl*);
- virtual void v12();
- virtual void remove(nw4r::g3d::ScnMdl*);
- char pad[0xe0];
- int count;
-};
-struct Menu {
- char pad[0x50]; Group* group; char pad54[0xc]; MuObject* obj60; MuObject* obj64;
- char pad68[0x60e8]; unsigned char flag;
-};
-struct Global { char pad[0x10]; unsigned char* a; char pad14[8]; unsigned char* b; };
-inline bool inRange(int mode) { if (mode >= 4 && mode < 12) return true; return false; }
-extern "C" {
-extern Global* g_GameGlobal;
-extern const float lbl_11_rodata_0[];
-extern const float lbl_11_rodata_164[];
-int getRuleDispKind__17muSelectStageTaskFv(Menu*);
-void dispMeleeRuleNum__17muSelectStageTaskFv(Menu*, int);
-void dispPlayerFace__17muSelectStageTaskFv(Menu*, int, int, int, int, int, int);
-void dispMelee__17muSelectStageTaskFv(Menu* self) {
- unsigned char* a = g_GameGlobal->a;
- unsigned char* b = g_GameGlobal->b;
- int frame = getRuleDispKind__17muSelectStageTaskFv(self);
- if (frame != 0) {
-  MuObject* obj = self->obj60;
-  self->group->remove(obj->m_sceneModel);
-  obj->m_modelAnim->setUpdateRate(lbl_11_rodata_0[0]);
-  obj->setFrameTex((float)frame);
-  self->group->insert(self->group->count, obj->m_sceneModel);
-  int mode = a[4];
-  bool special = inRange(mode);
-  if (!special && ((unsigned char)mode != 3 || !self->flag)) {
-   MuObject* obj2 = self->obj64;
-   int kind = b[2];
-   self->group->remove(obj2->m_sceneModel);
-   obj2->m_modelAnim->setUpdateRate(lbl_11_rodata_0[0]);
-   obj2->setFrameTex(lbl_11_rodata_164[kind]);
-   self->group->insert(self->group->count, obj2->m_sceneModel);
-   int value;
-   if (b[2] != 1) {
-    value = b[3];
-    if (value <= 0) value = -1;
-   } else value = b[4];
-   dispMeleeRuleNum__17muSelectStageTaskFv(self, value);
-   unsigned char* p = a;
-   unsigned char* q = a;
-   for (int i = 0; i < 4; ++i, p += 0x5c, q += 4) {
-    dispPlayerFace__17muSelectStageTaskFv(self, i, p[0xb9], q[0xa], p[0xbd], a[0x33], p[0xc3]);
-   }
-  }
- }
-}
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1018 {
-extern "C" {
-void* getMEMAllocator__13gfHeapManagerFQ25Heaps8HeapType(u32);
-void* Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(void*, s32, s32, void*);
-void changeNodeAnimN__8MuObjectFPCc(void*, const char*);
-void PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(void*, void*, const char*);
-void createObjResFile__17muSelectStageTaskFv(u8* self, const char* name, s32 count, s32 a, s32 b, s32 c);
-void getPos__8MuObjectFP5Vec3fPCc(void* obj, float* out, const char* name);
-extern char lbl_11_rodata_0[];
-extern char lbl_11_data_0[];
-}
-
-extern "C" void createObj__17muSelectStageTaskFv(u8* self, s32 a2, s32 flag, s32 a4, s32 a5, s32 a6) {
-    float pos[3];
-    u8* rodata = (u8*)lbl_11_rodata_0;
-    u8* data = (u8*)lbl_11_data_0;
-    void* heap;
-    void* mdl;
-    const char* name;
-
-    createObjResFile__17muSelectStageTaskFv(self, (const char*)(rodata + 0xc8), 8, a2, 0, a6);
-    heap = getMEMAllocator__13gfHeapManagerFQ25Heaps8HeapType(0x2a);
-    mdl = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 0x51, *(void**)(*(u8**)(self + 0x84) + 0x10));
-    name = (const char*)(data + 0x250);
-    *(void**)(self + 0x214) = mdl;
-    if (*(s32*)(self + 0x40) == 2) {
-        name = (const char*)(data + 0x268);
-    }
-    changeNodeAnimN__8MuObjectFPCc(*(void**)(self + 0x84), name);
-    if (flag != 0) {
-        createObjResFile__17muSelectStageTaskFv(self, (const char*)(rodata + 0x20), 0x15, flag, a4, a6);
-        createObjResFile__17muSelectStageTaskFv(self, (const char*)(rodata + 0x108), 1, a5, 0, a6);
-        *(void**)(self + 0x220) = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 1, *(void**)(*(u8**)(self + 0x58) + 0x10));
-        *(void**)(self + 0x218) = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 0xa, *(void**)(*(u8**)(self + 0x88) + 0x10));
-        mdl = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(heap, 0, 1, *(void**)(*(u8**)(self + 0x1ec) + 0x10));
-        *(void**)(self + 0x21c) = mdl;
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(mdl, *(void**)(*(u8**)(self + 0x1f0) + 0x10), (const char*)(data + 0x280));
-        getPos__8MuObjectFP5Vec3fPCc(*(void**)(self + 0x88), pos, (const char*)(data + 0x280));
-        *(float*)(self + 0x6050) = pos[1];
-    }
-    {
-        u8* p = *(u8**)(self + 0x48);
-        *(u8**)(p + 0x40) = self + 0x54;
-        *(s32*)(p + 0x44) = 0x70;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_118C {
-typedef unsigned char u8;
-
-struct Entry {
-    const char* name;
-    u8 begin;
-    u8 end;
-    u8 kind;
-    u8 useResource : 1;
-    u8 incrementKind : 1;
-    u8 unused : 6;
-};
-
-struct Owner {
-    char pad[0x54];
-    void* objs[1];
-};
-
-extern "C" {
-extern char lbl_11_data_288[];
-
-void* create__8MuObjectFPQ34nw4r3g3d7ResFilePCciPQ34nw4r3g3d7ResFileQ25Heaps8HeapType(
-    void*, const char*, int, void*, int);
-void changeAnimN__8MuObjectFPCc(void*, const char*);
-char* strcpy(char*, const char*);
-char* strcat(char*, const char*);
-}
-
-extern "C" void createObjResFile__17muSelectStageTaskFv(
-    void* self, Entry* entries, int count, void* resFile,
-    void* otherResFile, int argument)
-{
-    char buf[0x48];
-    int n;
-    int i;
-    int j;
-    Entry* entry = entries;
-    void* obj;
-
-    for (i = 0; i < count; i++, entry++) {
-        n = 1;
-        if (entry->begin < entry->end)
-            n = entry->end - entry->begin;
-
-        for (j = 0; j < n; j++) {
-            void* resource = entry->useResource ? otherResFile : 0;
-            int kind = entry->kind + argument;
-            if (entry->incrementKind)
-                kind += j;
-
-            obj = create__8MuObjectFPQ34nw4r3g3d7ResFilePCciPQ34nw4r3g3d7ResFileQ25Heaps8HeapType(
-                resFile, entry->name, kind, resource, 0x2a);
-
-            const char* name = entry->name;
-            ((Owner*)self)->objs[entry->begin + j] = obj;
-            strcpy(buf, name);
-            strcat(buf, lbl_11_data_288);
-            changeAnimN__8MuObjectFPCc(obj, buf);
+void muSelectStageTask::processDefaultWithScreen() {
+    fn_800B9984(&m_unk6098);
+    if (m_unk27C) {
+        Vec3f pos;
+        if (m_unk280 == 0) {
+            pos = m_objs[14 + m_unk284]->getGlobalPosition();
+        } else {
+            pos = m_objs[93 + m_unk284]->getGlobalPosition();
         }
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_1294 {
-
-class Scene {
-public:
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual void f7();
-    virtual void f8();
-    virtual void f9();
-    virtual void f10();
-    virtual void f13(void*, void*);
-    char pad[0xe0];
-    void* fieldE4;
-};
-struct Stage {
-    char pad0[0x40];
-    int mode;
-    char pad44[0xc];
-    Scene* scene;
-    MuObject* objects[116];
-    char pad224[0x6074 - 0x224];
-    void* field6074;
-    void* field6078;
-    int field607c;
-    char pad6080[0x6150 - 0x6080];
-    u8 field6150;
-};
-extern "C" {
-struct Rodata { float zero; char pad[0x110 - 4]; u8 indices[4]; float one; float two; };
-extern const Rodata lbl_11_rodata_0;
-extern char lbl_11_data_280[];
-void* fn_800DA15C(int, void*, void*, void*, int, int, int);
-void setCounter__16muWifiCntWndTaskFii(void*, int, int);
-}
-
-extern "C" void dispSelStageBackGround__17muSelectStageTaskFv(Stage* self) {
-    MuObject* obj;
-    const u8* indices = lbl_11_rodata_0.indices;
-    const Rodata* rodata = &lbl_11_rodata_0;
-    for (int i = 0; i < 3; ++i) {
-        self->scene->f13(self->scene->fieldE4, self->objects[*indices]->m_sceneModel);
-        ++indices;
-    }
-    self->scene->f13(self->scene->fieldE4, self->objects[115]);
-    obj = self->objects[2];
-    obj->m_modelAnim->setUpdateRate(rodata->zero);
-    float frame;
-    if (self->field6150) {
-        int flag = 0;
-        unsigned int n = self->mode - 1;
-        if (n <= 5 && ((1 << n) & 0x29)) flag = 1;
-        if (flag) frame = rodata->one;
-        else frame = rodata->zero;
-    } else {
-        frame = rodata->two;
-    }
-    obj->setFrameVisible(frame);
-    int flag = 0;
-    unsigned int n = self->mode - 1;
-    if (n <= 5 && ((1 << n) & 0x29)) flag = 1;
-    if (flag) {
-        obj = self->objects[109];
-        obj->setFrameVisible(rodata->zero);
-        obj->m_modelAnim->m_anmObjVisRes->SetUpdateRate(rodata->zero);
-        self->scene->f13(self->scene->fieldE4, obj->m_sceneModel);
-        self->field6078 = fn_800DA15C(2, self->field6074, self->objects[115], lbl_11_data_280, 0x22, 0x2a, 0x2a);
-        if (self->field607c >= 0) {
-            setCounter__16muWifiCntWndTaskFii(self->field6078, self->field607c, 0);
+        {
+            const Vec2f& cursorPos = Vec2f(pos.m_x, pos.m_y);
+            MuObject* cursor = m_objs[107];
+            // MATCH-ONLY: a temporary, so that it lies below the pairs.
+            Vec3f* trans = &Vec3f();
+            *trans = cursor->m_trans;
+            trans->m_x = cursorPos.m_x;
+            trans->m_y = cursorPos.m_y;
+            cursor->setTrans(trans);
         }
+        m_unk27C = 0;
     }
-    self->objects[106]->m_modelAnim->setUpdateRate(rodata->zero);
-}
+    if (isOnline(m_mode)) {
+        onlineProc();
+    }
+    if (m_mode == 0 && m_step != 10) {
+        updateEditList();
+    }
+    if (m_page == 2 && m_step == 0) {
+        float speed = ((float)m_unk608C - m_unk6088) / 10.0f;
+        m_unk6088 = __fabsf(speed) > 0.001f ? m_unk6088 + speed : m_unk608C;
+        dispEditList(m_unk6088);
+    }
+    switch (m_step) {
+    case 0:
+        selectingProc();
+        break;
+    case 1: {
+        if (0.0f == m_objs[14]->m_modelAnim->m_anmObjChrRes->GetUpdateRate()) {
+            m_step = 10;
+        }
+        MuObject* object = m_objs[2];
+        if (object != NULL) {
+            setColorFrame(object, 15.0f, 0.0f);
+        }
+        break;
+    }
+    case 2:
+        if (m_mode == 2) {
+            if (0.0f != m_objs[14]->m_modelAnim->m_anmObjChrRes->GetUpdateRate()) {
+                return;
+            }
+        } else if (!m_objs[111]->isClrAnimFinished()) {
+            break;
+        }
+        if (isOnline(m_mode)) {
+            fn_800CA73C(g_muWifiInterfaceTask, m_selStage);
+        }
+        m_step = 10;
+        m_decision = 1;
+        break;
+    case 3:
+        break;
+    case 4:
+        randomProc();
+        break;
+    case 5:
+        editLoadingProc();
+        break;
+    case 6:
+        if (m_task606C->m_step == 3) {
+            if (m_task606C != NULL) {
+                m_task606C->exit();
+                m_task606C = NULL;
+            }
+            g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+            addObj(m_objs[107]->m_sceneModel);
+            m_step = 0;
+        }
+        break;
+    case 7:
+        if (m_task606C->m_step == 3) {
+            if (m_task606C->m_selected) {
+                g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+                m_step = 1;
+                m_decision = 2;
+            } else {
+                m_step = 0;
+            }
+            if (m_task606C != NULL) {
+                m_task606C->exit();
+                m_task606C = NULL;
+            }
+            g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+            addObj(m_objs[107]->m_sceneModel);
+        }
+        break;
+    case 9: {
+        muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+        u8 aid;
+        int player;
+        if (wifi->isCancelApprovalCalled(&aid, &player) && aid == m_unk6084 && player == m_unk6085) {
+            m_step = 0;
+            if (m_task606C != NULL) {
+                m_task606C->exit();
+                m_task606C = NULL;
+            }
+            g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+            addObj(m_objs[107]->m_sceneModel);
+        } else if (m_task606C->m_step == 3) {
+            wifi->answerRequestedEntry(m_task606C->m_selected, m_unk6084, m_unk6085);
+            m_step = 0;
+            if (m_task606C != NULL) {
+                m_task606C->exit();
+                m_task606C = NULL;
+            }
+            g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+            addObj(m_objs[107]->m_sceneModel);
+        }
+        break;
+    }
+    case 8:
+        if (m_task606C != NULL && m_task606C->m_step == 3) {
+            if (m_unk6148 == 3) {
+                m_decision = 2;
+            } else {
+                m_decision = 3;
+            }
+            m_step = 1;
+        }
+        break;
+    case 10:
+        if (s_fileTask == NULL) {
+            m_step = 11;
+        } else {
+            s_fileTask->m_devNotReady = 1;
+            s_fileTask->cancelAllLoadFileData();
+            if (s_fileTask->isDropReady()) {
+                m_step = 11;
+            }
+        }
+        break;
+    }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_1468 {
-extern "C" {
-extern void* g_GameGlobal;
-unsigned int* getStageAppFlag__10GameGlobalFv(void*);
-void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(int, unsigned long);
-int MuStageTblAcces_GetNumStageInPage__14MuStageTblPageFv(int);
-int MuStageTblAcces_GetStageKind__14MuStageTblPageFv(int, int);
-int MuStageTblAcces_GetForceExistFlag__14MuStageTblPageFv(int, int);
-int exchangeMuStageKindToGmHideStageKind__6muMenuFiii(int);
-}
-
-struct Sel {
-    unsigned char pad[0x40];
-    int mode;
-    unsigned char pad2[0x22C - 0x44];
-    struct {
-        int* entries;
-        unsigned char count;
-        unsigned char pad3[3];
-    } groups[3];
-};
-
-extern "C" void makeStageThumbTbl__17muSelectStageTaskFv(Sel* arg) {
-    Sel* self = arg;
-    unsigned int* bits = getStageAppFlag__10GameGlobalFv(g_GameGlobal);
-    char* p = (char*)self;
-    for (int i = 0; i < 3; ++i) {
-        if (self->mode != 2 || i != 2) {
-            *(int**)(p + 0x22C) = (int*)alloc__13gfHeapManagerFQ25Heaps8HeapTypeUl(0x2a, 0x27);
-            *(unsigned char*)(p + 0x230) = 0;
-            int n = MuStageTblAcces_GetNumStageInPage__14MuStageTblPageFv(i);
-            for (int j = 0; j < n; ++j) {
-                if (self->mode == 2 && MuStageTblAcces_GetStageKind__14MuStageTblPageFv(i, j) == 0x1E)
-                    continue;
-                if (MuStageTblAcces_GetForceExistFlag__14MuStageTblPageFv(i, j) == 0) {
-                    int id = exchangeMuStageKindToGmHideStageKind__6muMenuFiii(MuStageTblAcces_GetStageKind__14MuStageTblPageFv(i, j));
-                    if (id != 0xC && !(bits[id / 32] & (1 << (id % 32))))
-                        continue;
+void muSelectStageTask::updateEditList() {
+    int nextPage;
+    int rev1 = s_fileTask->getFileListRevesion(1);
+    int rev0 = s_fileTask->getFileListRevesion(0);
+    if (rev1 != m_unk6060 || rev0 != m_unk605C) {
+        MuObject* object;
+        makeEditList();
+        m_unk608C = 0;
+        m_unk6088 = 0.0f;
+        dispEditList(0.0f);
+        EditEntry* entry = m_unk28C;
+        for (int i = 0; i < 6; i++, entry++) {
+            if (entry->m_file == -1) {
+                entry->m_file = s_fileTask->loadFileData(entry->m_isSD == 1, entry->m_index);
+            }
+        }
+        m_unk6060 = rev1;
+        m_unk605C = rev0;
+        {
+            nextPage = m_page;
+            object = m_objs[104];
+            object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+            for (;;) {
+                nextPage++;
+                if (nextPage >= 3) {
+                    nextPage = 0;
                 }
-                *(unsigned char*)(*(char**)(p + 0x22C) + *(unsigned char*)(p + 0x230)) = j;
-                ++*(unsigned char*)(p + 0x230);
+                if ((u32)nextPage <= 1) {
+                    if (numThumb(this, nextPage) != 0) {
+                        break;
+                    }
+                } else if (m_mode == 0 && m_unk604C > 0) {
+                    break;
+                }
             }
-            if (self->mode == 2 && i == 1) {
-                *(unsigned char*)(*(char**)(p + 0x22C) + *(unsigned char*)(p + 0x230)) = 0xFF;
-                ++*(unsigned char*)(p + 0x230);
-            }
+            object->setFrameTex(sPageFrames[nextPage]);
         }
-        p += 8;
-    }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_19FC {
-extern "C" {
-extern const float lbl_11_rodata_0[];
-void dispEditList__17muSelectStageTaskFv(void*, float);
-void setFrameVisible__8MuObjectFf(void*, float);
-void setFrameMatCol__8MuObjectFf(void*, float);
-}
-
-class Animation {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void setRate(float);
-};
-
-class Group {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void insert(int, void*);
-    virtual void remove(int);
-    char pad[0xe0];
-    int count;
-};
-
-struct Animations {
-    char pad0[8];
-    Animation* visible;
-    char pad1[0xc];
-    Animation* matCol;
-};
-
-struct Object {
-    char pad0[0x10];
-    void* model;
-    Animations* animations;
-};
-
-struct Menu {
-    char pad0[0x50];
-    Group* group;
-    char pad1[0x170];
-    Object* model;
-    Object* objects[7];
-    Object* matCol1;
-    Object* matCol2;
-    char pad2[4];
-    Object* visible;
-    char pad3[0x24];
-    Group* children;
-};
-
-inline void resetVisible(Object* object) {
-    setFrameVisible__8MuObjectFf(object, lbl_11_rodata_0[0]);
-    object->animations->visible->setRate(lbl_11_rodata_0[0]);
-}
-
-inline void resetMatCol(Object* object) {
-    setFrameMatCol__8MuObjectFf(object, lbl_11_rodata_0[0]);
-    object->animations->matCol->setRate(lbl_11_rodata_0[0]);
-}
-
-extern "C" void dispEditPage__17muSelectStageTaskFv(Menu* self, float delta) {
-    Group* group = self->children;
-    while (group->count != 0) {
-        if (group->count != 0) {
-            group->remove(group->count - 1);
+        m_unk24C = -1;
+        if (m_page == 2) {
+            m_unk244 = 1;
         }
     }
-    dispEditList__17muSelectStageTaskFv(self, delta);
-    self->group->insert(self->group->count, self->model->model);
-    for (int i = 0; i < 7; ++i) {
-        resetVisible(self->objects[i]);
-    }
-    resetMatCol(self->matCol1);
-    resetMatCol(self->matCol2);
-    resetVisible(self->visible);
-}
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2F04 {
-struct Entry {
-    unsigned char flags : 1;
-    unsigned char rest : 7;
-    unsigned char pad[3];
-    int index;
-    int value;
-};
-
-struct Object {
-    unsigned char pad[0x28C];
-    Entry entries[2000];
-    int count;
-};
-
-extern "C" {
-extern void* lbl_11_bss_8;
-
-void deleteAllFileData__21muSelectStageFileTaskFv(void*);
-int getNumFile__21muSelectStageFileTaskFi(void*, int);
-int editListCompare__17muSelectStageTaskFv(const void*, const void*);
-void qsort(void*, unsigned int, unsigned int,
-                 int (*)(const void*, const void*));
-
-void makeEditList__17muSelectStageTaskFv(Object* self) {
+void muSelectStageTask::makeEditList() {
     int i;
     int count = 0;
-    deleteAllFileData__21muSelectStageFileTaskFv(lbl_11_bss_8);
-
-    Entry* entry = self->entries;
-    for (i = 0; i < getNumFile__21muSelectStageFileTaskFi(lbl_11_bss_8, 0) && count < 2000; ++i) {
-        entry->flags = 0;
+    s_fileTask->deleteAllFileData();
+    EditEntry* entry = m_unk28C;
+    for (i = 0; i < s_fileTask->getNumFile(0) && count < 2000; ++i) {
+        entry->m_isSD = 0;
         ++count;
-        entry->index = i;
-        entry->value = -1;
+        entry->m_index = i;
+        entry->m_file = -1;
         ++entry;
     }
-
-    entry = &self->entries[count];
-    for (i = 0; i < getNumFile__21muSelectStageFileTaskFi(lbl_11_bss_8, 1) && count < 2000; ++i) {
-        entry->flags = 1;
+    entry = &m_unk28C[count];
+    for (i = 0; i < s_fileTask->getNumFile(1) && count < 2000; ++i) {
+        entry->m_isSD = 1;
         ++count;
-        entry->index = i;
-        entry->value = -1;
+        entry->m_index = i;
+        entry->m_file = -1;
         ++entry;
     }
-
-    self->count = count;
-    qsort(self->entries, count, sizeof(Entry), editListCompare__17muSelectStageTaskFv);
-}
-}
+    m_unk604C = count;
+    qsort(m_unk28C, count, sizeof(EditEntry), editListCompare);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_3004 {
-extern "C" {
-extern void* lbl_11_bss_8;
-
-bool isDeliveryData__21muSelectStageFileTaskFii(char*, bool, int);
-void* getFileName__21muSelectStageFileTaskFii(char*, bool, int);
-int strcmp(const char*, const char*);
-
-struct Entry {
-    unsigned char flags : 1;
-    unsigned char rest : 7;
-    int index;
-};
-
-int editListCompare__17muSelectStageTaskFv(Entry* a, Entry* b) {
-    bool fa = a->flags;
-    bool fb = b->flags;
-    int ia = a->index;
-    int ib = b->index;
-
-    if (isDeliveryData__21muSelectStageFileTaskFii((char*)lbl_11_bss_8, fa, ia)) {
+int muSelectStageTask::editListCompare(const void* a, const void* b) {
+    const EditEntry* entryA = static_cast<const EditEntry*>(a);
+    const EditEntry* entryB = static_cast<const EditEntry*>(b);
+    bool isSDA = entryA->m_isSD;
+    bool isSDB = entryB->m_isSD;
+    int indexA = entryA->m_index;
+    int indexB = entryB->m_index;
+    if (s_fileTask->isDeliveryData(isSDA, indexA)) {
         return -1;
     }
-
-    return strcmp(
-        (char*)getFileName__21muSelectStageFileTaskFii((char*)lbl_11_bss_8, fb, ib),
-        (char*)getFileName__21muSelectStageFileTaskFii((char*)lbl_11_bss_8, fa, ia));
-}
-}
+    return strcmp(s_fileTask->getFileName(isSDB, indexB), s_fileTask->getFileName(isSDA, indexA));
 }
 
-// TODO: clean up, give variables real names
-namespace jj_4270 {
-typedef unsigned long u32;
+void muSelectStageTask::onlineProc() {
+    muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
+    int msgId;
+    if (m_decision != 0) {
+        return;
+    }
+    int error;
+    int code;
+    if (m_step != 8) {
+        error = fn_800CBCB0(wifi, &code);
+        if (error != 0) {
+            if (m_task606C != NULL) {
+                if (m_task606C != NULL) {
+                    m_task606C->exit();
+                    m_task606C = NULL;
+                }
+                g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+                addObj(m_objs[107]->m_sceneModel);
+            }
+            int errorMsgId = muWifiInterfaceTask::getErrorMsgID(error);
+            {
+                m_unk244 = 0;
+                MuObject* const& back = static_cast<MuObject*>(m_objs[2]);
+                back->setFrameMatCol(0.0f);
+                back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                MuObject* const& object = static_cast<MuObject*>(m_objs[106]);
+                object->setFrameMatCol(0.0f);
+                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                removeObj(m_objs[107]->m_sceneModel);
+                m_task606C = fn_800BEEB8(0, m_unk6070, errorMsgId, m_unk6068, m_scn50, 0x17, 0, 0x2A, 0x2A, 0, 0, 0xF0);
+            }
+            if (muWifiInterfaceTask::haveErrorCode(error)) {
+                char text[0x80];
+                u32 size;
+                char* message;
+                Message::getPrintIndexData(m_unk6070, 0x13, &message, &size);
+                memcpy(text, message, size);
+                size += sprintf(text + size, "%05d", code);
+                m_task606C->dispSubMsg(text);
+            }
+            m_step = 8;
+        }
+    }
+    if (m_step == 8) {
+        return;
+    }
+    if (m_unk6144 && m_unk6148 != 2) {
+        msgId = -1;
+        if (m_unk6148 == 0) {
+            switch (fn_800CCA9C(wifi, &error, &code)) {
+            case 1:
+                break;
+            case 2:
+                m_unk6148 = 1;
+                break;
+            case 6:
+                msgId = 0x1B;
+                break;
+            case 7:
+                msgId = 0x1C;
+                break;
+            }
+        } else {
+            switch (wifi->isPermittedEntry(0)) {
+            case 0:
+                break;
+            case 1:
+                m_unk6148 = 2;
+                break;
+            case 2:
+                msgId = 0x1B;
+                break;
+            }
+        }
+        if (msgId >= 0) {
+            if (m_task606C != NULL) {
+                if (m_task606C != NULL) {
+                    m_task606C->exit();
+                    m_task606C = NULL;
+                }
+                g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+                addObj(m_objs[107]->m_sceneModel);
+            }
+            {
+                m_unk244 = 0;
+                MuObject* const& back = static_cast<MuObject*>(m_objs[2]);
+                back->setFrameMatCol(0.0f);
+                back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                MuObject* const& object = static_cast<MuObject*>(m_objs[106]);
+                object->setFrameMatCol(0.0f);
+                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                removeObj(m_objs[107]->m_sceneModel);
+                m_task606C = fn_800BEEB8(0, m_unk6070, msgId, m_unk6068, m_scn50, 0x17, 0, 0x2A, 0x2A, 0, 0, 0xF0);
+            }
+            m_step = 8;
+            m_unk6148 = 3;
+            return;
+        }
+    }
+    if (m_step == 0 || m_step == 7) {
+        wchar_t name[6];
+        int player;
+        if (fn_800D4EF0(wifi, name, &m_unk6084, &player)) {
+            m_unk6085 = player;
+            if (m_task606C != NULL) {
+                if (m_task606C != NULL) {
+                    m_task606C->exit();
+                    m_task606C = NULL;
+                }
+                g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+                addObj(m_objs[107]->m_sceneModel);
+            }
+            openJoinConfirmDlg(name);
+            m_step = 9;
+        }
+    }
+    int count = fn_800CA18C(g_muWifiInterfaceTask);
+    m_objs[109]->setFrameVisible(count);
+    bool running;
+    if (!isOnline(m_mode)) {
+        running = false;
+    } else {
+        switch (m_step) {
+        case 0:
+        case 7:
+        case 9:
+            running = true;
+            break;
+        default:
+            running = false;
+            break;
+        }
+    }
+    if (running && m_unk607C > 0) {
+        m_unk607C--;
+        if (m_unk607C <= 300 && m_unk607C % 60 == 0) {
+            g_sndSystem->playSE(static_cast<SndID>(10), -1, 0, 0, -1);
+        }
+        m_task6078->setCounter((m_unk607C + 59) / 60, 0);
+        if (m_unk607C == 0) {
+            if (m_task606C != NULL) {
+                if (m_task606C != NULL) {
+                    m_task606C->exit();
+                    m_task606C = NULL;
+                }
+                g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+                addObj(m_objs[107]->m_sceneModel);
+            }
+            {
+                m_unk244 = 0;
+                MuObject* const& back = static_cast<MuObject*>(m_objs[2]);
+                back->setFrameMatCol(0.0f);
+                back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                MuObject* const& object = static_cast<MuObject*>(m_objs[106]);
+                object->setFrameMatCol(0.0f);
+                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+            }
+            {
+                const StageRef& result = selectRandom(0);
+                const StageRef& ref = StageRef(result);
+                if (ref.page != 2) {
+                    m_selKind = 1;
+                    m_selStage = exchangeMuStageKindToSrStageKind__6muMenuFiii(ref.stage);
+                } else {
+                    m_selKind = 3;
+                    m_selStage = ref.index;
+                }
+                if (ref.page == 2) {
+                    s_fileTask->m_devNotReady = 1;
+                    s_fileTask->requestLoad(0, ref.index);
+                    m_unk6160 = 1;
+                }
+                m_unk6154 = ref;
+            }
+            m_step = 4;
+            m_objs[107]->setFrameVisible(1.0f);
+        }
+    }
+}
 
-struct Display {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void set(void*);
-};
+void muSelectStageTask::selectingProc() {
+    m_unk250++;
+    if (m_unk250 <= 9) {
+        if (m_unk250 == 9) {
+            if (m_mode == 0) {
+                dispMelee();
+            }
+            if (m_unk44) {
+                if (m_mode == 2) {
+                    Vec3f pos;
+                    pos = m_objs[12]->getGlobalPosition("pos01");
+                    {
+                        const Vec2f& cursorPos = Vec2f(pos.m_x, pos.m_y);
+                        MuObject* cursor = m_objs[107];
+                        // MATCH-ONLY: a temporary, so that it lies below the pairs.
+                        Vec3f* trans = &Vec3f();
+                        *trans = cursor->m_trans;
+                        trans->m_x = cursorPos.m_x;
+                        trans->m_y = cursorPos.m_y;
+                        cursor->setTrans(trans);
+                    }
+                }
+                m_unk44 = 0;
+            }
+            removeObj(m_objs[107]->m_sceneModel);
+            addObj(m_objs[107]->m_sceneModel);
+        }
+        return;
+    }
+    if (!m_unk6094) {
+        movePointer();
+        pointPointer();
+    }
+    switch (buttonProc()) {
+    case 1:
+        if (m_mode == 2) {
+            for (int i = 0; (u32)i < numThumb(this, m_page); i++) {
+                m_objs[14 + i]->setAnimName(&sIconAnims[3], true);
+                m_objs[53 + i]->setAnimName(&sIconAnims[3], true);
+            }
+            m_objs[104]->setAnimName(&sChangeAnims[3], true);
+            removeObj(m_objs[107]->m_sceneModel);
+            m_scn214[0]->Remove(m_objs[108]->m_sceneModel);
+            m_step = 3;
+            m_decision = 1;
+        } else if (m_selKind == 3) {
+            {
+                void* msgData = m_unk288;
+                m_unk244 = 0;
+                MuObject* const& back = static_cast<MuObject*>(m_objs[2]);
+                back->setFrameMatCol(0.0f);
+                back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                MuObject* const& object = static_cast<MuObject*>(m_objs[106]);
+                object->setFrameMatCol(0.0f);
+                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                removeObj(m_objs[107]->m_sceneModel);
+                m_task606C = fn_800BEEB8(3, msgData ? msgData : m_unk6070, 0, m_unk6068, m_scn50, 0x17, 0, 0x2A, 0x2A, 0, 0, 0xF0);
+            }
+            EditEntry* entry = &m_unk28C[m_selStage];
+            s_fileTask->requestLoad(entry->m_isSD == 1, entry->m_index);
+            m_unk6140 = 0x78;
+            MuObject* object = m_objs[110];
+            object->setTrans(&Vec3f(0.0f, 5.0f, 0.0f));
+            object->setFrame(0.0f);
+            object->m_modelAnim->setUpdateRate(1.0f);
+            addObj(object->m_sceneModel);
+            m_step = 5;
+        } else {
+            {
+                m_step = 2;
+                MuObject* object = m_objs[111];
+                if (m_mode != 2) {
+                    addObj(object->m_sceneModel);
+                    object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+                    if (m_unk6169) {
+                        g_sndSystem->stopBGM(0);
+                        g_sndSystem->playSE(static_cast<SndID>(0x16), -1, 0, 0, -1);
+                    }
+                }
+            }
+            if (isOnline(m_mode)) {
+                m_objs[107]->setFrameVisible(1.0f);
+            }
+        }
+        break;
+    case 2:
+        if (m_mode == 2) {
+            for (int i = 0; (u32)i < numThumb(this, m_page); i++) {
+                m_objs[14 + i]->setAnimName(&sIconAnims[3], true);
+                m_objs[53 + i]->setAnimName(&sIconAnims[3], true);
+            }
+            m_objs[104]->setAnimName(&sChangeAnims[3], true);
+            removeObj(m_objs[107]->m_sceneModel);
+            m_scn214[0]->Remove(m_objs[108]->m_sceneModel);
+            if (m_mode != 2) {
+                m_objs[11]->setAnimName(&sPreviewAnims[0][2], true);
+            } else {
+                m_objs[11]->setAnimName(&sPreviewAnims[1][2], true);
+            }
+            if (m_mode != 2) {
+                m_objs[2]->setAnimName(&sBackAnims[2], true);
+            }
+        }
+        if (m_mode == 1) {
+            {
+                m_unk244 = 0;
+                MuObject* const& back = static_cast<MuObject*>(m_objs[2]);
+                back->setFrameMatCol(0.0f);
+                back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                MuObject* const& object = static_cast<MuObject*>(m_objs[106]);
+                object->setFrameMatCol(0.0f);
+                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                removeObj(m_objs[107]->m_sceneModel);
+                m_task606C = fn_800BEEB8(1, m_unk6070, 0x1A, m_unk6068, m_scn50, 0x17, 0, 0x2A, 0x2A, 0, 0, 0xF0);
+            }
+            m_step = 7;
+        } else {
+            m_step = 1;
+            m_decision = 2;
+        }
+        break;
+    case 3:
+        {
+            m_unk244 = 0;
+            MuObject* const& back = static_cast<MuObject*>(m_objs[2]);
+            back->setFrameMatCol(0.0f);
+            back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+            MuObject* const& object = static_cast<MuObject*>(m_objs[106]);
+            object->setFrameMatCol(0.0f);
+            object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+        }
+        {
+            const StageRef& result = selectRandom(1);
+            const StageRef& ref = StageRef(result);
+            if (ref.page != 2) {
+                m_selKind = 1;
+                m_selStage = exchangeMuStageKindToSrStageKind__6muMenuFiii(ref.stage);
+            } else {
+                m_selKind = 3;
+                m_selStage = ref.index;
+            }
+            if (ref.page == 2) {
+                s_fileTask->m_devNotReady = 1;
+                s_fileTask->requestLoad(0, ref.index);
+                m_unk6160 = 1;
+            }
+            m_unk6154 = ref;
+        }
+        m_step = 4;
+        break;
+    }
+}
 
-struct Pane {
-    char pad[0x10];
-    void* data;
-};
-
-struct Result {
-    char pad[0x120];
-    bool enabled;
-    char pad2[7];
-    u32 flags;
-};
-
-struct Menu {
-    char pad[0x50];
-    Display* display;
-    char pad2[0x200 - 0x54];
-    Pane* pane;
-    char pad3[0x6068 - 0x204];
-    void* resource;
-    Result* result;
-    void* message;
-};
-
-extern "C" {
-u32 writeTagClear__7MessageFPc(char*);
-void getPrintIndexData__7MessageFPvUlPPcPUl(void*, u32, char**, u32*);
-void utf16to8__7MessageFPcPCw(char*, u32);
-void* memcpy(void*, const void*, u32);
-u32 strlen(const char*);
-Result* fn_800BF048(int, char*, u32, void*, Display*,
-                   int, int, int, int, int, int, int);
-void setYesButtonLabel__15muNoticeWndTaskFPvi(Result*, void*, int);
-void setNoButtonLabel__15muNoticeWndTaskFPvi(Result*, void*, int);
-
-void openJoinConfirmDlg__17muSelectStageTaskFv(Menu* self, u32 value) {
+void muSelectStageTask::openJoinConfirmDlg(const wchar_t* name) {
     char buffer[0x100];
     char number[0x18];
     char* text;
     u32 size;
 
-    u32 pos = writeTagClear__7MessageFPc(buffer);
-    getPrintIndexData__7MessageFPvUlPPcPUl(self->message, 31, &text, &size);
+    u32 pos = Message::writeTagClear(buffer);
+    Message::getPrintIndexData(m_unk6070, 31, &text, &size);
     memcpy(buffer + pos, text, size);
     pos += size;
 
-    utf16to8__7MessageFPcPCw(number, value);
+    Message::utf16to8(number, name);
     u32 len = strlen(number);
     memcpy(buffer + pos, number, len);
     pos += len;
 
-    getPrintIndexData__7MessageFPvUlPPcPUl(self->message, 32, &text, &size);
+    Message::getPrintIndexData(m_unk6070, 32, &text, &size);
     memcpy(buffer + pos, text, size);
     pos += size;
     buffer[pos] = 0;
 
-    self->display->set(self->pane->data);
-    self->result = fn_800BF048(1, buffer, pos + 1, self->resource,
-                              self->display, 23, 60, 42, 42, 0, 0, 240);
-    self->result->enabled = true;
-    self->result->flags = 0x2055;
-    setYesButtonLabel__15muNoticeWndTaskFPvi(self->result, self->message, 33);
-    setNoButtonLabel__15muNoticeWndTaskFPvi(self->result, self->message, 34);
-}
-}
+    removeObj(m_objs[107]->m_sceneModel);
+    m_task606C = fn_800BF048(1, buffer, pos + 1, m_unk6068, m_scn50, 23, 60, 42, 42, 0, 0, 240);
+    m_task606C->m_unk120 = 1;
+    m_task606C->unk128 = 0x2055;
+    m_task606C->setYesButtonLabel(m_unk6070, 33);
+    m_task606C->setNoButtonLabel(m_unk6070, 34);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_5F24 {
-class Scene {
-public:
- virtual void s08(); virtual void s0C(); virtual void s10(); virtual void s14();
- virtual void s18(); virtual void s1C(); virtual void s20(); virtual void s24();
- virtual void s28(); virtual void s2C(); virtual void s30(); virtual void s34();
- virtual void s38(); virtual void detach(void*);
-};
-struct Object { char pad[12]; void* model; void* resource; };
-struct Menu {
- char pad0[0x50]; Scene* scene;
- Object* objects[109];
- char pad208[12]; Scene* otherScene;
- char pad218[0x2C]; int current; int pad248; int selected;
- char pad250[0x5E38]; float scroll;
- char pad608C[0xC0]; int base;
-};
-extern const float lbl_11_rodata_0[];
-extern const float lbl_11_rodata_114[];
-extern "C" {
- void setFrameVisible__8MuObjectFf(Object*,float);
- void SetPriorityDrawOpa__Q34nw4r3g3d6ScnObjFi(void*,int);
- void SetPriorityDrawXlu__Q34nw4r3g3d6ScnObjFi(void*,int);
- void dispEditPreview__17muSelectStageTaskFv(Menu*,int);
- void dispPreview__17muSelectStageTaskFv(Menu*,int);
-}
-inline void reset(Menu* self) {
- self->otherScene->detach(self->objects[108]->resource);
- for(int i=0;i<7;i++) {
-  int value;
-  Object* o=self->objects[i+93];
-  if(o) {
-   setFrameVisible__8MuObjectFf(o,lbl_11_rodata_0[0]);
-   value=i+self->base+12;
-   SetPriorityDrawOpa__Q34nw4r3g3d6ScnObjFi(o->model,value);
-   SetPriorityDrawXlu__Q34nw4r3g3d6ScnObjFi(o->model,value);
-  }
- }
-}
-inline void reset2(Menu* self) {
- self->otherScene->detach(self->objects[108]->resource);
- Object* o;
- int value;
- int i;
- for(i=0;i<7;i++) {
-  o=self->objects[i+93];
-  if(o) {
-   setFrameVisible__8MuObjectFf(o,lbl_11_rodata_0[0]);
-   value=i+self->base+12;
-   SetPriorityDrawOpa__Q34nw4r3g3d6ScnObjFi(o->model,value);
-   SetPriorityDrawXlu__Q34nw4r3g3d6ScnObjFi(o->model,value);
-  }
- }
-}
-inline void highlight(Menu* self,int index) {
-  int i=index-(int)self->scroll;
-  if(i>=0 && i<7) {
-   Object* o=self->objects[i+93];
-   setFrameVisible__8MuObjectFf(o,lbl_11_rodata_114[0]);
-   SetPriorityDrawOpa__Q34nw4r3g3d6ScnObjFi(o->model,19);
-   SetPriorityDrawXlu__Q34nw4r3g3d6ScnObjFi(o->model,19);
-  }
-}
-extern "C" void pointPointerEditList__17muSelectStageTaskFv(Menu* self,int stage) {
- if(stage==self->current) return;
- int index;
- if(stage>=41 && stage<48) index=stage+(int)self->scroll-41;
- else index=-1;
- if(index>=0) {
-  reset2(self);
-  highlight(self,index);
- } else reset(self);
- if(index>=0) dispEditPreview__17muSelectStageTaskFv(self,index);
- else if(stage!=0) dispPreview__17muSelectStageTaskFv(self,stage);
- else self->scene->detach(self->objects[11]->resource);
- self->selected=index;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_6384 {
-class Scene {
-public:
- virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
- virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
- virtual void v8(); virtual void v9(); virtual void v10();
- virtual void add(void*, void*); virtual void v14(); virtual void remove(void*);
- char pad[0xe0]; void* group;
-};
-class Anim {
-public:
- virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
- virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
- virtual void frame(float);
-};
-struct Entry { int type; char pad[8]; unsigned char flag; char pad2[3]; unsigned int image; char pad3[12]; char name[1]; };
-struct Item { int a; int b; int index; };
-struct Self { char pad0[0x50]; Scene* scene; char pad1[0x2c]; MuObject* object; char pad2[0x208]; Item items[1]; };
-extern "C" Entry* getFileData__21muSelectStageFileTaskFi(void*, int);
-extern "C" void utf16to8__7MessageFPcPCw(char*, const void*);
-extern "C" void GXInitTexObj(void*, unsigned int, unsigned short, unsigned short, unsigned int, unsigned int, unsigned int, unsigned char);
-extern "C" void changeMaterialTex__8MuObjectFPCcP9_GXTexObj(void*, const char*, void*);
-extern void* lbl_11_bss_8;
-extern const char* lbl_11_data_414;
-extern const float lbl_11_rodata_0[];
-inline void setVis(MuObject* obj, Entry* entry, const float* rodata) {
- obj->setFrameVisible(entry->flag ? rodata[70] : rodata[69]);
-}
-extern "C" void dispEditPreview__17muSelectStageTaskFv(Self* self, int index) {
- const float* rodata = lbl_11_rodata_0;
- char name[0x50];
- char texture[0x20];
- self->scene->remove(self->object->m_sceneModel);
- Item* item = &self->items[index];
- int kind;
- if (item->index >= 0) {
-  switch (getFileData__21muSelectStageFileTaskFi(lbl_11_bss_8, item->index)->type) {
-  case 3: kind = 0; break;
-  case 4: kind = 2; break;
-  default: kind = 1; break;
-  }
- } else { kind = 1; }
- if (kind == 0) {
-  utf16to8__7MessageFPcPCw(name, getFileData__21muSelectStageFileTaskFi(lbl_11_bss_8, item->index)->name);
-  (*(MuMsg**)((char*)self + 0x6064))->printf(0, name);
-  MuObject* obj = self->object;
-  GXInitTexObj(texture, getFileData__21muSelectStageFileTaskFi(lbl_11_bss_8, item->index)->image, 0xa0, 0x78, 6, 0, 0, 0);
-  changeMaterialTex__8MuObjectFPCcP9_GXTexObj(obj, lbl_11_data_414, texture);
-  setVis(obj, getFileData__21muSelectStageFileTaskFi(lbl_11_bss_8, item->index), rodata);
-  (*(Anim**)((char*)obj->m_modelAnim + 8))->frame(rodata[0]);
-  self->scene->add(self->scene->group, obj->m_sceneModel);
- }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_6898 {
-extern const char lbl_11_data_0[];
-extern "C" {
-char* strcpy(char*, const char*);
-char* strcat(char*, const char*);
-int sprintf(char*, const char*, ...);
-void getGlobalPosition__8MuObjectFPCc(Vec*, void*, const char*);
-}
-inline nw4r::math::VEC3 getpos(void* a, const char* name) {
-    Vec v;
-    getGlobalPosition__8MuObjectFPCc(&v, a, name);
-    return nw4r::math::VEC3(v);
-}
-extern "C" int isObjPointed__17muSelectStageTaskFv(void* unused, const Vec* pos, void* a, s32 idx) {
-    char sp18[8];
-    char sp10[8];
-    char sp8[8];
-    strcpy(sp18, lbl_11_data_0 + 0x428);
-    strcpy(sp10, lbl_11_data_0 + 0x430);
-    if (idx >= 0) {
-        sprintf(sp8, lbl_11_data_0 + 0x438, idx);
-        strcat(sp18, sp8);
-        strcat(sp10, sp8);
-    }
-    nw4r::math::VEC3 v1 = getpos(a, sp18);
-    nw4r::math::VEC3 v2 = getpos(a, sp10);
-    if (pos->x >= v1.x && pos->x <= v2.x && pos->y >= v1.y && pos->y <= v2.y) return 1;
-    return 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_7590 {
-extern "C" {
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-void* __ct__21muSelectStageFileTaskFv(void* p);
-extern void* g_GameGlobal;
-}
-
-extern "C" void* fn_11_7590(void* arg) {
-    unsigned char* obj = (unsigned char*)__nw__FUlQ25Heaps8HeapType(0x3a0, 0x2a);
-    if (obj != 0) {
-        obj = (unsigned char*)__ct__21muSelectStageFileTaskFv(obj);
-    }
-    unsigned char* gg = (unsigned char*)(*(void**)g_GameGlobal);
-    if (gg[0x10] != 0) {
-        obj[0x48] |= 0x80;
-    }
-    *(void**)(obj + 0x39c) = arg;
-    *(unsigned int*)(obj + 0x40) = 0;
-    return obj;
-}
-}
-
-
-namespace jj_rule {
-// HYPOTHESIS: one row of the rule table in rodata (3 bytes per row).
-struct RuleRow { u8 mode; u8 kind; u8 flag : 1; u8 unused : 7; };
-struct Rule { char pad0[3]; u8 m_flag3; u8 m_mode; char pad5[0x33 - 5]; u8 m_flag33; };
-struct Global { char pad[0x10]; Rule* rule; };
-extern "C" {
-extern Global* g_GameGlobal;
-extern const RuleRow lbl_11_rodata_150[6];
-int getRuleDispKind__17muSelectStageTaskFv(void* self) {
-    Rule* rule = g_GameGlobal->rule;
-    int result = 0;
-    if (rule->m_mode == 1) {
-        if (rule->m_flag3 == 0) {
-            result = 5;
-            goto done;
+void muSelectStageTask::randomProc() {
+    if (m_selKind == 3) {
+        switch (m_unk6160) {
+        case 1: {
+            if (s_fileTask->m_editState != 0) {
+                return;
+            }
+            m_unk268[m_selStage / 32] |= 1 << (m_selStage % 32);
+            if (s_fileTask->m_editError != 0) {
+                OSReport("エディットステージデータが異常なので、通常ステージから再選択します。\n");
+                {
+                    m_unk244 = 0;
+                    MuObject* const& back = static_cast<MuObject*>(m_objs[2]);
+                    back->setFrameMatCol(0.0f);
+                    back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                    MuObject* const& object = static_cast<MuObject*>(m_objs[106]);
+                    object->setFrameMatCol(0.0f);
+                    object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                }
+                {
+                    const StageRef& result = selectRandom(0);
+                    const StageRef& ref = StageRef(result);
+                    if (ref.page != 2) {
+                        m_selKind = 1;
+                        m_selStage = exchangeMuStageKindToSrStageKind__6muMenuFiii(ref.stage);
+                    } else {
+                        m_selKind = 3;
+                        m_selStage = ref.index;
+                    }
+                    if (ref.page == 2) {
+                        s_fileTask->m_devNotReady = 1;
+                        s_fileTask->requestLoad(0, ref.index);
+                        m_unk6160 = 1;
+                    }
+                    m_unk6154 = ref;
+                }
+                return;
+            }
+            int line;
+            int index = m_unk6154.index;
+            int i;
+            const EditEntry* entry = m_unk28C;
+            for (i = 0; i < m_unk604C; i++, entry++) {
+                if (!entry->m_isSD && entry->m_index == index) {
+                    line = i;
+                    goto found1;
+                }
+            }
+            line = -1;
+            found1:;
+            int top;
+            if (m_unk604C <= 6) {
+                top = 0;
+            } else {
+                top = line - 2;
+                if (top < 0) {
+                    top = 0;
+                } else if (top > m_unk604C - 6) {
+                    top = m_unk604C - 6;
+                }
+            }
+            m_unk608C = top;
+            m_unk6088 = top;
+            dispEditList(m_unk6088);
+            m_unk6164 = line - top;
+            m_unk6160 = 2;
+            break;
         }
-        result = 4;
-        goto done;
+        case 2:
+            int line;
+            int index = m_unk6154.index;
+            int i;
+            const EditEntry* entry = m_unk28C;
+            for (i = 0; i < m_unk604C; i++, entry++) {
+                if (!entry->m_isSD && entry->m_index == index) {
+                    line = i;
+                    goto found2;
+                }
+            }
+            line = -1;
+            found2:;
+            const EditEntry* found = &m_unk28C[line];
+            int state;
+            if (found->m_file >= 0) {
+                switch (s_fileTask->getFileData(found->m_file)->m_state) {
+                case 3:
+                    state = 0;
+                    break;
+                case 4:
+                    state = 2;
+                    break;
+                default:
+                    state = 1;
+                    break;
+                }
+            } else {
+                state = 1;
+            }
+            if (state != 1) {
+                m_unk6160 = 3;
+            }
+            break;
+        }
+        if (m_unk6160 != 3) {
+            return;
+        }
     }
-    const RuleRow* row = lbl_11_rodata_150;
-    int i;
-    for (i = 0; i < 6; i++, row++) {
-        if (row->mode == rule->m_mode) {
+    if (m_unk6154.page != m_page) {
+        m_page = m_unk6154.page;
+        dispPage(m_page);
+    }
+    if (m_selKind == 1) {
+        int index = m_unk6154.index;
+        m_unk27C = 1;
+        m_unk280 = 0;
+        m_unk284 = index;
+        reset2(this);
+        {
+            char name[8];
+            nw4r::g3d::ScnMdl* model = m_objs[108]->m_sceneModel;
+            sprintf(name, "pos%02d", index + 1);
+            m_scn214[0]->PushBack(model, name);
+        }
+        dispPreview(m_unk6154.index + 2);
+        *m_unk264 |= (s64)1 << m_unk6154.stage;
+    } else {
+        dispEditList(m_unk608C);
+        m_unk27C = 1;
+        m_unk280 = 1;
+        m_unk284 = m_unk6164;
+        int line;
+        int index = m_unk6154.index;
+        int i;
+        const EditEntry* entry = m_unk28C;
+        for (i = 0; i < m_unk604C; i++, entry++) {
+            if (!entry->m_isSD && entry->m_index == index) {
+                line = i;
+                goto found3;
+            }
+        }
+        line = -1;
+        found3:;
+        reset2(this);
+        highlight(this, line);
+        dispEditPreview(line);
+    }
+    {
+        m_step = 2;
+        MuObject* object = m_objs[111];
+        if (m_mode != 2) {
+            addObj(object->m_sceneModel);
+            object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+            if (m_unk6169) {
+                g_sndSystem->stopBGM(0);
+                g_sndSystem->playSE(static_cast<SndID>(0x16), -1, 0, 0, -1);
+            }
+        }
+    }
+}
+
+void muSelectStageTask::editLoadingProc() {
+    m_unk6140--;
+    if (s_fileTask->m_editState == 0 && m_unk6140 <= 0) {
+        if (m_task606C != NULL) {
+            m_task606C->exit();
+            m_task606C = NULL;
+        }
+        g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
+        addObj(m_objs[107]->m_sceneModel);
+        removeObj(m_objs[110]->m_sceneModel);
+        if (s_fileTask->m_editError == 0) {
+            m_step = 2;
+            MuObject* object = m_objs[111];
+            if (m_mode != 2) {
+                addObj(object->m_sceneModel);
+                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
+                if (m_unk6169) {
+                    g_sndSystem->stopBGM(0);
+                    g_sndSystem->playSE(static_cast<SndID>(0x16), -1, 0, 0, -1);
+                }
+            }
+        } else {
+            {
+                int msgId = s_fileTask->m_editError == 1 ? 1 : 2;
+                void* msgData = m_unk288;
+                m_unk244 = 0;
+                MuObject* back = m_objs[2];
+                back->setFrameMatCol(0.0f);
+                back->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                MuObject* object = m_objs[106];
+                object->setFrameMatCol(0.0f);
+                object->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(0.0f);
+                removeObj(m_objs[107]->m_sceneModel);
+                m_task606C = fn_800BEEB8(0, msgData ? msgData : m_unk6070, msgId, m_unk6068, m_scn50, 0x17, 0, 0x2A, 0x2A, 0, 0, 0xF0);
+            }
+            m_step = 6;
+        }
+    }
+}
+
+int muSelectStageTask::buttonProc() {
+    int result = 0;
+    gfPadStatus status;
+    g_gfPadSystem->getSysPadStatus(m_unk278, &status);
+    if (m_unk6150 && (status.m_buttonsPressedThisFrame.bits & 0x200)) {
+        g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+        return 2;
+    }
+    if (m_unk6094) {
+        bool wrapped = false;
+        u32 trigger;
+        int line = m_unk608C;
+        u32 pressed = m_unk6098.m_pressed;
+        if (line >= m_unk604C - 6 && (pressed & 4)) {
+            m_unk608C = 0;
+            wrapped = true;
+        }
+        if (m_unk608C <= 0 && (pressed & 8)) {
+            m_unk608C = m_unk604C - 6;
+            wrapped = true;
+        }
+        if (!wrapped) {
+            trigger = m_unk6098.m_trigger;
+            if (trigger & 4) {
+                int last;
+                int line;
+                last = m_unk604C - 6;
+                line = m_unk608C + 6;
+                if (line > last) {
+                    line = last;
+                }
+                m_unk608C = line;
+            }
+            if (trigger & 8) {
+                int line = m_unk608C - 6;
+                if (line < 0) {
+                    line = 0;
+                }
+                m_unk608C = line;
+            }
+        }
+        if (line != m_unk608C) {
+            g_sndSystem->playSE(static_cast<SndID>(7), -1, 0, 0, -1);
+        }
+        if (!(status.m_buttonsCurrentFrame2.bits & 0x100) && !(status.m_buttonsCurrentFrame2.bits & 0x1000)) {
+            m_unk6094 = 0;
+            addObj(m_objs[107]->m_sceneModel);
+            Vec3f top;
+            Vec3f bottom;
+            top = m_objs[103]->getGlobalPosition("upN");
+            bottom = m_objs[103]->getGlobalPosition("downN");
+            top.m_y = (top.m_y + bottom.m_y) / 2.0f;
+            {
+                // MATCH-ONLY: temporaries, so that they lie below the other vectors.
+                Vec3f* trans = &Vec3f();
+                Vec2f* pos = &Vec2f();
+                pos->m_x = top.m_x;
+                pos->m_y = top.m_y;
+                MuObject* cursor = m_objs[107];
+                *trans = cursor->m_trans;
+                trans->m_x = pos->m_x;
+                trans->m_y = pos->m_y;
+                cursor->setTrans(trans);
+            }
+        }
+    }
+    if ((status.m_buttonsPressedThisFrame.bits & 0x100) || (status.m_buttonsPressedThisFrame.bits & 0x1000)) {
+        int padNo = m_unk278;
+        if (padNo == 0xF0) {
+            int i;
+            for (i = 0; i < 8; i++) {
+                gfPadStatus status;
+                g_gfPadSystem->getSysPadStatus(i, &status);
+                if ((status.m_buttonsPressedThisFrame.bits & 0x100) || (status.m_buttonsPressedThisFrame.bits & 0x1000)) {
+                    padNo = i;
+                    goto found;
+                }
+            }
+            padNo = -1;
+            found:;
+        }
+        switch (m_unk244) {
+        case 0x35: {
+            int nextPage = m_page;
+            for (;;) {
+                nextPage++;
+                if (nextPage >= 3) {
+                    nextPage = 0;
+                }
+                if ((u32)nextPage <= 1) {
+                    if (numThumb(this, nextPage) != 0) {
+                        break;
+                    }
+                } else if (m_mode == 0 && m_unk604C > 0) {
+                    break;
+                }
+            }
+            m_page = nextPage;
+            dispPage(m_page);
+            reset2(this);
+            removeObj(m_objs[11]->m_sceneModel);
+            m_unk248 = -1;
+            m_unk24C = -1;
+            setColorFrame(m_objs[104], 0.0f, 0.0f);
+            result = 0;
+            g_sndSystem->playSE(static_cast<SndID>(0x23), -1, 0, 0, -1);
+            break;
+        }
+        case 0x36:
+            result = 3;
+            g_sndSystem->playSE(static_cast<SndID>(0x13), -1, 0, 0, -1);
+            break;
+        case 0x37:
+            g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
+            result = 2;
+            break;
+        case 0x30: {
+            int line = m_unk608C - 1;
+            if (line < 0) {
+                line = m_unk604C - 6;
+            }
+            m_unk608C = line;
+            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+            break;
+        }
+        case 0x31: {
+            int line = m_unk608C + 1;
+            if (line > m_unk604C - 6) {
+                line = 0;
+            }
+            m_unk608C = line;
+            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+            break;
+        }
+        case 0x32:
+            m_unk6094 = 1;
+            removeObj(m_objs[107]->m_sceneModel);
+            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+            break;
+        case 0x33: {
+            int line = m_unk608C - 6;
+            if (line < 0) {
+                line = 0;
+            }
+            m_unk608C = line;
+            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+            break;
+        }
+        case 0x34: {
+            int last;
+            int line;
+            last = m_unk604C - 6;
+            line = m_unk608C + 6;
+            if (line > last) {
+                line = last;
+            }
+            m_unk608C = line;
+            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+            break;
+        }
+        default:
+            if (m_page != 2) {
+                int index = m_unk248;
+                if (index >= 0) {
+                    int page = m_page;
+                    u8 thumb = getThumb(this, page, index);
+                    int stage;
+                    if (thumb == 0xFF) {
+                        stage = 0x29;
+                    } else {
+                        stage = MuStageTblAcces_GetStageKind__14MuStageTblPageFv(page, thumb);
+                    }
+                    if (stage == 0x29) {
+                        m_selKind = 2;
+                    } else {
+                        m_selKind = 1;
+                        m_selStage = exchangeMuStageKindToSrStageKind__6muMenuFiii(stage);
+                    }
+                    // MATCH-ONLY: temporaries, as above.
+                    Vec3f* trans = &Vec3f();
+                    *trans = m_objs[107]->m_trans;
+                    Vec2f* temp = &Vec2f(trans->m_x, trans->m_y);
+                    Vec2f* cursor = &Vec2f(*temp);
+                    Vec2f* pos = &Vec2f();
+                    *pos = *cursor;
+                    if (!isObjPointed(pos, m_objs[14 + index], -1)) {
+                        m_unk27C = 1;
+                        m_unk280 = 0;
+                        m_unk284 = m_unk248;
+                    }
+                    g_sndSystem->playSE(static_cast<SndID>(0x13), -1, 0, 0, -1);
+                    if (m_mode != 2) {
+                        int i;
+                        gmPlayerInitData* player = g_GameGlobal->m_selCharData->m_playersInitData;
+                        for (i = 0; i < 4; i++, player++) {
+                            if (player->m_state == 0 && (u8)player->m_controllerNo - 1 == padNo) {
+                                break;
+                            }
+                        }
+                        if (i < 4) {
+                            int name = player->m_nameIndex;
+                            if (name == 0x78) {
+                                name = -1;
+                            }
+                            muMenu::startRumbleController(padNo, 10, name);
+                        }
+                    }
+                    {
+                        u8 variant;
+                        gfPadStatus status;
+                        g_gfPadSystem->getSysPadStatus(padNo, &status);
+                        if (status.m_buttonsCurrentFrame2.bits & sVariantButtons[status.m_controllerType][0]) {
+                            variant = 1;
+                        } else {
+                            variant = (status.m_buttonsCurrentFrame2.bits & sVariantButtons[status.m_controllerType][1]) ? 2 : 0;
+                        }
+                        m_unk25C = variant;
+                    }
+                    m_padNo = padNo;
+                    result = 1;
+                }
+            } else if (m_unk24C >= 0) {
+                m_selStage = m_unk24C;
+                m_selKind = 3;
+                g_sndSystem->playSE(static_cast<SndID>(0x13), -1, 0, 0, -1);
+                if (m_mode != 2) {
+                    int i;
+                    gmPlayerInitData* player = g_GameGlobal->m_selCharData->m_playersInitData;
+                    for (i = 0; i < 4; i++, player++) {
+                        if (player->m_state == 0 && (u8)player->m_controllerNo - 1 == padNo) {
+                            break;
+                        }
+                    }
+                    if (i < 4) {
+                        int name = player->m_nameIndex;
+                        if (name == 0x78) {
+                            name = -1;
+                        }
+                        muMenu::startRumbleController(padNo, 10, name);
+                    }
+                }
+                {
+                    u8 variant;
+                    gfPadStatus status;
+                    g_gfPadSystem->getSysPadStatus(padNo, &status);
+                    if (status.m_buttonsCurrentFrame2.bits & sVariantButtons[status.m_controllerType][0]) {
+                        variant = 1;
+                    } else {
+                        variant = (status.m_buttonsCurrentFrame2.bits & sVariantButtons[status.m_controllerType][1]) ? 2 : 0;
+                    }
+                    m_unk25C = variant;
+                }
+                m_padNo = padNo;
+                result = 1;
+            }
+            if (result != 1) {
+                if ((status.m_buttonsPressedThisFrame.bits & 0x1000) && m_mode != 2) {
+                    result = 3;
+                    g_sndSystem->playSE(static_cast<SndID>(0x13), -1, 0, 0, -1);
+                } else {
+                    result = 0;
+                }
+            }
             break;
         }
     }
-    if (i < 6) {
-        result = row->kind;
-        if (row->flag == 1 && rule->m_flag33 == 1) {
-            result = 2;
-        }
-    }
-done:
     return result;
 }
-}
+
+// HYPOTHESIS: the buttons of each kind of pad that choose another version of the stage (1, 2).
+const u32 sVariantButtons[4][2] = {{0xC00, 0x60}, {0xC00, 0x60}, {0x200000, 0x400000}, {0x40000, 0x10}};
+
+void muSelectStageTask::movePointer() {
+    gfPadStatus status;
+    g_gfPadSystem->getSysPadStatus(m_unk278, &status);
+    float x;
+    float y;
+    if ((status.m_buttonsCurrentFrame2.bits & 2) || (status.m_buttonsCurrentFrame2.bits & 1) || (status.m_buttonsCurrentFrame2.bits & 8) || (status.m_buttonsCurrentFrame2.bits & 4)) {
+        x = 0.0f;
+        y = 0.0f;
+        if (status.m_buttonsCurrentFrame2.bits & 2) {
+            x = 0.6f;
+        }
+        if (status.m_buttonsCurrentFrame2.bits & 1) {
+            x = -0.6f;
+        }
+        if (status.m_buttonsCurrentFrame2.bits & 8) {
+            y = 0.6f;
+        }
+        if (status.m_buttonsCurrentFrame2.bits & 4) {
+            y = -0.6f;
+        }
+    } else {
+        {
+            char value = status.m_stickX;
+            char size = value < 0 ? -value : value;
+            int amount = size;
+            if (amount > 0x7F) {
+                amount = 0x7F;
+            }
+            if (amount >= 30) {
+                float result = (float)(amount - 30) / 97.0f;
+                if (value < 0) {
+                    result = -result;
+                }
+                x = result;
+            } else {
+                x = 0.0f;
+            }
+        }
+        {
+            char value = status.m_stickY;
+            char size = value < 0 ? -value : value;
+            int amount = size;
+            if (amount > 0x7F) {
+                amount = 0x7F;
+            }
+            if (amount >= 30) {
+                float result = (float)(amount - 30) / 97.0f;
+                if (value < 0) {
+                    result = -result;
+                }
+                y = result;
+            } else {
+                y = 0.0f;
+            }
+        }
+    }
+    Vec2f pos;
+    {
+        Vec3f trans;
+        trans = m_objs[107]->m_trans;
+        const Vec2f& cursor = Vec2f(static_cast<const Vec2f&>(Vec2f(trans.m_x, trans.m_y)));
+        pos = cursor;
+    }
+    float speedX = 1.6f;
+    pos.m_x += x * speedX;
+    if (pos.m_x > 30.0f) {
+        pos.m_x = 30.0f;
+    } else if (pos.m_x < -30.0f) {
+        pos.m_x = -30.0f;
+    }
+    float speedY = 1.6f;
+    pos.m_y += y * speedY;
+    if (pos.m_y > 19.5f) {
+        pos.m_y = 19.5f;
+    } else if (pos.m_y < -19.5f) {
+        pos.m_y = -19.5f;
+    }
+    {
+        Vec3f trans;
+        MuObject* cursor = m_objs[107];
+        trans = cursor->m_trans;
+        trans.m_x = pos.m_x;
+        trans.m_y = pos.m_y;
+        cursor->setTrans(&trans);
+    }
 }
 
-#include <mt/mt_prng.h>
-namespace jj_selrand {
-// HYPOTHESIS: one candidate of the random stage list.
-struct StageRef { int kind; int index; int stage; };
-struct Obj { char pad[0x264]; long long* m_mask; void* m_custom; };
-extern "C" {
-extern mtRand lbl_805A0420;
-int makeRandomStageListBody__17muSelectStageTaskFv(Obj*, StageRef*, long long, int, int);
-StageRef selectRandom__17muSelectStageTaskFv(Obj* self, int arg) {
+void muSelectStageTask::pointPointer() {
+    Vec2f pos;
+    {
+        Vec3f trans;
+        trans = m_objs[107]->m_trans;
+        const Vec2f& cursor = Vec2f(static_cast<const Vec2f&>(Vec2f(trans.m_x, trans.m_y)));
+        pos = cursor;
+    }
+    int article = getPointedArticle(&pos);
+    if ((u32)m_page <= 1) {
+        pointPointerThumb(article);
+    } else {
+        pointPointerEditList(article);
+    }
+    if (article != m_unk244) {
+        switch (m_unk244) {
+        case 0x37:
+            setColorFrame(m_objs[2], 0.0f, 0.0f);
+            break;
+        case 0x35:
+            setColorFrame(m_objs[104], 0.0f, 0.0f);
+            break;
+        case 0x36: {
+            MuObject* object = m_objs[106];
+            object->setFrame(0.0f);
+            object->m_modelAnim->setUpdateRate(0.0f);
+            break;
+        }
+        case 0x30: {
+            MuObject* object = m_objs[100];
+            object->setFrame(0.0f);
+            object->m_modelAnim->setUpdateRate(0.0f);
+            break;
+        }
+        case 0x31: {
+            MuObject* object = m_objs[101];
+            object->setFrame(0.0f);
+            object->m_modelAnim->setUpdateRate(0.0f);
+            break;
+        }
+        case 0x32:
+            resetVisible(m_objs[103]);
+            break;
+        }
+        switch (article) {
+        case 0x37:
+            setColorFrame(m_objs[2], 0.0f, 1.0f);
+            break;
+        case 0x35:
+            setColorFrame(m_objs[104], 0.0f, 1.0f);
+            break;
+        case 0x36: {
+            MuObject* object = m_objs[106];
+            object->setFrame(0.0f);
+            object->m_modelAnim->setUpdateRate(1.0f);
+            break;
+        }
+        case 0x30: {
+            MuObject* object = m_objs[100];
+            object->setFrame(0.0f);
+            object->m_modelAnim->setUpdateRate(1.0f);
+            break;
+        }
+        case 0x31: {
+            MuObject* object = m_objs[101];
+            object->setFrame(0.0f);
+            object->m_modelAnim->setUpdateRate(1.0f);
+            break;
+        }
+        case 0x32: {
+            MuObject* object = m_objs[103];
+            object->setFrameVisible(2.0f);
+            object->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+            break;
+        }
+        }
+        if (article != 0) {
+            g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);
+        }
+        m_unk244 = article;
+    }
+}
+
+void muSelectStageTask::pointPointerThumb(int article) {
+    bool changed = false;
+    if (article == m_unk244) {
+        return;
+    }
+    int index;
+    if (article >= 2 && article < 0x29) {
+        index = article - 2;
+        if (m_unk244 == 0 && index == m_unk248) {
+            changed = false;
+        } else {
+            changed = true;
+        }
+    } else if (article != 0) {
+        index = -1;
+    } else {
+        index = m_unk248;
+        if (index >= 0) {
+            if (m_unk244 < 2 || m_unk244 >= 0x29) {
+                changed = true;
+            } else {
+                changed = false;
+            }
+        }
+    }
+    if (index >= 0) {
+        reset(this);
+        {
+            char name[8];
+            nw4r::g3d::ScnMdl* model = m_objs[108]->m_sceneModel;
+            sprintf(name, "pos%02d", index + 1);
+            m_scn214[0]->PushBack(model, name);
+        }
+        if (changed) {
+            m_objs[14 + index]->setAnimName(&sIconAnims[1], true);
+            m_objs[53 + index]->setAnimName(&sIconAnims[1], true);
+        }
+    } else {
+        reset(this);
+    }
+    if (index >= 0) {
+        m_unk248 = index;
+    }
+    int preview;
+    if (article != 0) {
+        preview = article;
+    } else {
+        preview = 0;
+        if (m_unk248 >= 0) {
+            preview = m_unk248 + 2;
+        }
+    }
+    if (preview != 0) {
+        dispPreview(preview);
+    } else {
+        removeObj(m_objs[11]->m_sceneModel);
+    }
+}
+
+void muSelectStageTask::pointPointerEditList(int article) {
+    if (article == m_unk244) {
+        return;
+    }
+    int index;
+    if (article >= 41 && article < 48) {
+        index = article + (int)m_unk6088 - 41;
+    } else {
+        index = -1;
+    }
+    if (index >= 0) {
+        reset2(this);
+        highlight(this, index);
+    } else {
+        reset(this);
+    }
+    if (index >= 0) {
+        dispEditPreview(index);
+    } else if (article != 0) {
+        dispPreview(article);
+    } else {
+        removeObj(m_objs[11]->m_sceneModel);
+    }
+    m_unk24C = index;
+}
+
+void muSelectStageTask::dispPreview(int article) {
+    float frame = -1.0f;
+    removeObj(m_objs[11]->m_sceneModel);
+    MuObject* object = m_objs[11];
+    addObj(object->m_sceneModel);
+    if (article >= 2 && article < 0x29) {
+        int index = article - 2;
+        u8 thumb = getThumb(this, m_page, index);
+        if (thumb != 0xFF) {
+            frame = getStageFrameNo__6muMenuFiii(MuStageTblAcces_GetStageKind__14MuStageTblPageFv(m_page, thumb));
+        } else {
+            frame = 100.0f;
+        }
+    } else {
+        switch (article) {
+        case 0x35: {
+            static const u8 sFrames[3] = {0x54, 0x52, 0x53};
+            int nextPage = m_page;
+            for (;;) {
+                nextPage++;
+                if (nextPage >= 3) {
+                    nextPage = 0;
+                }
+                if ((u32)nextPage <= 1) {
+                    if (numThumb(this, nextPage) != 0) {
+                        break;
+                    }
+                } else if (m_mode == 0 && m_unk604C > 0) {
+                    break;
+                }
+            }
+            frame = sFrames[nextPage];
+            break;
+        }
+        case 0x36:
+            frame = 80.0f;
+            break;
+        case 0x37:
+            frame = m_mode == 1 ? 85.0f : 81.0f;
+            break;
+        }
+    }
+    if (frame >= 0.0f) {
+        object->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
+        object->setFrameTex(frame);
+    }
+    resetVisible(object);
+    if (m_mode == 0) {
+        m_msg->printf(0, "");
+    }
+}
+
+static inline void setVis(MuObject* object, muSelectStageFileData* data) {
+    object->setFrameVisible(data->m_unkC ? 2.0f : 1.0f);
+}
+
+void muSelectStageTask::dispEditPreview(int index) {
+    static const char* sMaterial = "thumbnailMat";
+    removeObj(m_objs[11]->m_sceneModel);
+    EditEntry* entry = &m_unk28C[index];
+    int state;
+    if (entry->m_file >= 0) {
+        switch (s_fileTask->getFileData(entry->m_file)->m_state) {
+        case 3:
+            state = 0;
+            break;
+        case 4:
+            state = 2;
+            break;
+        default:
+            state = 1;
+            break;
+        }
+    } else {
+        state = 1;
+    }
+    if (state != 0) {
+        return;
+    }
+    char comment[0x50];
+    Message::utf16to8(comment, s_fileTask->getFileData(entry->m_file)->m_comment);
+    m_msg->printf(0, comment);
+    MuObject* object = m_objs[11];
+    GXTexObj texture;
+    GXInitTexObj(&texture, s_fileTask->getFileData(entry->m_file)->m_image, 0xA0, 0x78, static_cast<GXTexFmt>(6),
+                 static_cast<GXTexWrapMode>(0), static_cast<GXTexWrapMode>(0), 0);
+    object->changeMaterialTex(sMaterial, &texture);
+    setVis(object, s_fileTask->getFileData(entry->m_file));
+    object->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
+    addObj(object->m_sceneModel);
+}
+
+int muSelectStageTask::getPointedArticle(const Vec2f* pos) {
+    // HYPOTHESIS: a button of the screen: its object and what is pointed at when the cursor is on it.
+    struct unk200 {
+        u8 m_object;
+        u8 m_article;
+    };
+    static const unk200 sButtons[2] = {{0x68, 0x35}, {0x6A, 0x36}};
+    const unk200* button = sButtons;
+    for (int i = 0; i < 2; i++, button++) {
+        MuObject* object = m_objs[button->m_object];
+        if (object != NULL && isObjPointed(pos, object, -1)) {
+            return button->m_article;
+        }
+    }
+    if (m_unk6150 && m_objs[2] != NULL && isObjPointed(pos, m_objs[2], -1)) {
+        return 0x37;
+    }
+    int i;
+    if (m_page != 2) {
+        for (i = 0; (u32)i < numThumb(this, m_page); i++) {
+            if (isObjPointed(pos, m_objs[14 + i], -1)) {
+                return i + 2;
+            }
+        }
+    } else {
+        if (m_unk6058 && isObjPointed(pos, m_objs[13], -1)) {
+            return 0x30;
+        }
+        if (m_unk6059 && isObjPointed(pos, m_objs[13], 2)) {
+            return 0x31;
+        }
+        if ((m_unk6058 || m_unk6059) && isObjPointed(pos, m_objs[103], -1)) {
+            return 0x32;
+        }
+        if ((m_unk6058 || m_unk6059) && isObjPointed(pos, m_objs[102], -1)) {
+            MuObject* bar = m_objs[103];
+            Vec3f barPos;
+            barPos = bar->getGlobalPosition("upN");
+            if (barPos.m_y < pos->m_y) {
+                return 0x33;
+            }
+            barPos = bar->getGlobalPosition("downN");
+            if (barPos.m_y > pos->m_y) {
+                return 0x34;
+            }
+        }
+        MenuRoot* root = dynamic_cast<MenuRoot*>(gfTaskScheduler::getInstance()->getTask("SelectStageTask"));
+        CalcWorld__Q34nw4r3g3d7ScnRootFv(root->scene);
+        int line = (int)m_unk6088;
+        for (i = 0; i < m_unk6054; i++, line++) {
+            EditEntry* entry = &m_unk28C[line];
+            int state;
+            if (entry->m_file >= 0) {
+                switch (s_fileTask->getFileData(entry->m_file)->m_state) {
+                case 3:
+                    state = 0;
+                    break;
+                case 4:
+                    state = 2;
+                    break;
+                default:
+                    state = 1;
+                    break;
+                }
+            } else {
+                state = 1;
+            }
+            if (state == 0 && isObjPointed(pos, m_objs[93 + i], -1)) {
+                return i + 0x29;
+            }
+        }
+    }
+    return 0;
+}
+
+bool muSelectStageTask::isObjPointed(const Vec2f* pos, MuObject* object, int index) {
+    char left[8];
+    char right[8];
+    strcpy(left, "colL");
+    strcpy(right, "colR");
+    if (index >= 0) {
+        char number[8];
+        sprintf(number, "%d", index);
+        strcat(left, number);
+        strcat(right, number);
+    }
+    Vec3f leftPos;
+    leftPos = object->getGlobalPosition(left);
+    Vec3f rightPos;
+    rightPos = object->getGlobalPosition(right);
+    if (pos->m_x >= leftPos.m_x && pos->m_x <= rightPos.m_x && pos->m_y >= leftPos.m_y && pos->m_y <= rightPos.m_y) {
+        return true;
+    }
+    return false;
+}
+
+MuAnimNameData sIconAnims[4] = {{10.0f, 10.0f, 0, "MenSelmapIcon", 1},
+                                       {0.0f, 10.0f, 0, "MenSelmapIcon", 1},
+                                       {11.0f, 20.0f, 0, "MenSelmapIcon", 1},
+                                       {21.0f, 30.0f, 0, "MenSelmapIcon", 1}};
+MuAnimNameData sChangeAnims[4] = {{10.0f, 10.0f, 0, "MenSelmapChange", 1},
+                                         {0.0f, 10.0f, 0, "MenSelmapChange", 1},
+                                         {11.0f, 20.0f, 0, "MenSelmapChange", 1},
+                                         {21.0f, 30.0f, 0, "MenSelmapChange", 1}};
+MuAnimNameData sPreviewAnims[2][3] = {
+    {{9.0f, 9.0f, 0, "MenSelmapPreview", 1}, {0.0f, 9.0f, 0, "MenSelmapPreview", 1}, {10.0f, 19.0f, 0, "MenSelmapPreview", 1}},
+    {{29.0f, 29.0f, 0, "MenSelmapPreview", 1}, {20.0f, 29.0f, 0, "MenSelmapPreview", 1}, {30.0f, 39.0f, 0, "MenSelmapPreview", 1}}};
+MuAnimNameData sBackAnims[3] = {
+    {9.0f, 9.0f, 0, "MenSelmapBack", 1}, {0.0f, 9.0f, 0, "MenSelmapBack", 1}, {10.0f, 19.0f, 0, "MenSelmapBack", 1}};
+
+void muSelectStageTask::resumeSelect() {
+    for (int i = 0; (u32)i < numThumb(this, m_page); i++) {
+        m_objs[14 + i]->setAnimName(&sIconAnims[2], true);
+        m_objs[53 + i]->setAnimName(&sIconAnims[2], true);
+    }
+    m_objs[104]->setAnimName(&sChangeAnims[2], true);
+    m_unk250 = 0;
+    m_unk244 = 0;
+    m_step = 0;
+    m_decision = 0;
+}
+
+muSelectStageTask::StageRef muSelectStageTask::selectRandom(int useCustom) {
     StageRef list[1117];
-    long long* mask = self->m_mask;
-    int count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, arg);
+    s64* mask = m_unk264;
+    int count = makeRandomStageListBody(list, *mask, 1, useCustom);
     if (count <= 0) {
         *mask = 0;
-        memset(self->m_custom, 0, 0x80);
-        count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, arg);
+        memset(m_unk268, 0, 0x80);
+        count = makeRandomStageListBody(list, *mask, 1, useCustom);
         if (count <= 0) {
-            count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 0, arg);
+            count = makeRandomStageListBody(list, *mask, 0, useCustom);
         }
     }
     return list[(int)(count * lbl_805A0420.randf())];
 }
-}
+
+muSelectStageTask::StageRef muSelectStageTask::selectSequential() {
+    StageRef list[1117];
+    s64* mask = m_unk26C;
+    int count = makeRandomStageListBody(list, *mask, 1, 0);
+    if (count <= 0) {
+        *mask = 0;
+        memset(m_unk268, 0, 0x80);
+        count = makeRandomStageListBody(list, *mask, 1, 0);
+        if (count <= 0) {
+            count = makeRandomStageListBody(list, *mask, 0, 0);
+        }
+    }
+    int index;
+    if (*m_unk270 == 0) {
+        index = count * lbl_805A0420.randf();
+        for (int i = 0; i < index; i++) {
+            *m_unk26C |= (s64)1 << list[i].stage;
+        }
+        *m_unk270 = true;
+    } else {
+        index = 0;
+    }
+    return list[index];
 }
 
-// TODO: clean up, give variables real names
-namespace jj_randlist {
-// HYPOTHESIS: one candidate of the random stage list.
-struct StageRef { int page; int index; int stage; };
-struct Thumbs { u8* entries; u8 count; };
-// HYPOTHESIS: the stage switches of the save data (bit n: stage n, see muProcStageSwitch).
-struct RecordMenu { char pad[0x20]; s64 stageMask; };
-struct Self {
-    char pad0[0x22C];
-    Thumbs thumbs[3];
-    char pad244[0x268 - 0x244];
-    u32* custom;
-};
-extern "C" {
-extern void* g_GameGlobal;
-extern void* lbl_11_bss_8;
-RecordMenu* getGlobalRecordMenuDatap__10GameGlobalFv(void*);
-int MuStageTblAcces_GetStageKind__14MuStageTblPageFv(int, int);
-int getNumFile__21muSelectStageFileTaskFi(void*, int);
-}
-inline s64 stageBit(int stage) {
+static inline s64 stageBit(int stage) {
     if (stage >= 31) {
         return (s64)1 << (stage + 9);
     }
     return (s64)1 << stage;
 }
-inline int isStageOn(int stage) {
-    RecordMenu* rec = getGlobalRecordMenuDatap__10GameGlobalFv(g_GameGlobal);
-    if (rec->stageMask & stageBit(stage)) return true;
+
+static inline int isStageOn(int stage) {
+    // HYPOTHESIS: the stage switches of the save data (bit n: stage n, see muProcStageSwitch).
+    gmGlobalRecord::MenuData* record = g_GameGlobal->getGlobalRecordMenuDatap();
+    if (record->m_stageSwitch.m_mask & stageBit(stage)) {
+        return true;
+    }
     return false;
 }
-inline u32 numThumb(Self* self, long page) {
-    if (page == 0 || page == 1) {
-        return self->thumbs[page].count;
-    }
-    return 0;
-}
-inline u8 getThumb(Self* self, int page, int i) {
-    if (i < 0 || (u32)i >= numThumb(self, page)) {
-        return 0xFF;
-    }
-    return self->thumbs[page].entries[i];
-}
-extern "C" int makeRandomStageListBody__17muSelectStageTaskFv(Self* self, StageRef* list, s64 mask, int checkRecord, int useCustom) {
-    int page;
+
+int muSelectStageTask::makeRandomStageListBody(StageRef* list, s64 mask, int checkRecord, int useCustom) {
+    long page;
     int count = 0;
     for (page = 0; page < 3; page++) {
         if (page != 2) {
-            for (int i = 0; (u32)i < numThumb(self, page); i++) {
+            for (int i = 0; (u32)i < numThumb(this, page); i++) {
                 int stage;
-                u8 idx = getThumb(self, page, i);
+                u8 idx = getThumb(this, page, i);
                 if (idx == 0xFF) {
                     stage = 0x29;
                 } else {
@@ -1099,16 +2563,16 @@ extern "C" int makeRandomStageListBody__17muSelectStageTaskFv(Self* self, StageR
                     list++;
                 }
             }
-        } else if (lbl_11_bss_8 != NULL && useCustom) {
+        } else if (s_fileTask != NULL && useCustom) {
             if (checkRecord && !isStageOn(0x29)) {
                 continue;
             }
-            int n = getNumFile__21muSelectStageFileTaskFi(lbl_11_bss_8, 0);
+            int n = s_fileTask->getNumFile(0);
             if (n > 1000) {
                 n = 1000;
             }
             for (int i = 0; i < n; i++) {
-                if (!(self->custom[i / 32] & (1 << (i % 32)))) {
+                if (!(m_unk268[i / 32] & (1 << (i % 32)))) {
                     list->page = page;
                     count++;
                     list->index = i;
@@ -1120,273 +2584,83 @@ extern "C" int makeRandomStageListBody__17muSelectStageTaskFv(Self* self, StageR
     }
     return count;
 }
-}
 
-// TODO: clean up, give variables real names
-namespace jj_noscreen {
-
-// HYPOTHESIS: one stage that can be chosen (the page, the index in the page, the stage kind). HYPOTHESIS: the three
-// words can also be read as an array (the copy that the function keeps stays in memory).
-struct StageRef {
-    union {
-        struct {
-            int page;
-            int index;
-            int stage;
-        };
-        int v[3];
-    };
-};
-
-// HYPOTHESIS: the fields of the custom stage task that the selection without a screen uses.
-struct FileTask {
-    char pad0[0x48];
-    u8 m_flag : 1;
-    u8 m_rest : 7;
-    char pad49[0x388 - 0x49];
-    int m_unk388;
-    int m_unk38C;
-    int m_unk390;
-    int m_unk394;
-    u8 m_unk398;
-};
-struct Self {
-    char pad0[0x40];
-    int m_mode;
-    char pad44[0x224 - 0x44];
-    int m_step;
-    char pad228[0x254 - 0x228];
-    int m_selKind;
-    int m_selStage;
-    char pad25C[0x264 - 0x25C];
-    s64* m_mask;
-    u32* m_custom;
-    s64* m_mask2;
-    char pad270[0x274 - 0x270];
-    int m_decision;
-    char pad278[0x6154 - 0x278];
-    StageRef m_last;
-    int m_state;
-    char pad6164[0x6168 - 0x6164];
-    u8 m_unk6168;
-};
-extern "C" {
-extern FileTask* lbl_11_bss_8;
-extern void* g_muWifiInterfaceTask;
-extern char lbl_11_data_36C[];
-int getFileListRevesion__21muSelectStageFileTaskFi(FileTask*, int);
-StageRef selectRandom__17muSelectStageTaskFv(Self*, int);
-StageRef selectSequential__17muSelectStageTaskFv(Self*);
-int exchangeMuStageKindToSrStageKind__6muMenuFiii(int);
-void fn_800CA73C(void*, int);
-void OSReport(const char*, ...);
-}
-// HYPOTHESIS: starts loading a custom stage file (when no load is running).
-inline void requestLoad(FileTask* task, int index) {
-    if (task->m_unk390 == 0) {
-        task->m_unk390 = 1;
-        task->m_unk388 = 0;
-        task->m_unk38C = index;
-    }
-}
-inline bool isOnline(int mode) {
-    return mode == 1 || mode == 4 || mode == 6;
-}
-extern "C" void processDefaultWithoutScreen__17muSelectStageTaskFv(Self* self) {
+void muSelectStageTask::processDefaultWithoutScreen() {
     StageRef ref;
-    switch (self->m_state) {
+    switch (m_unk6160) {
     case 0: {
         bool custom = false;
-        if (lbl_11_bss_8 != NULL && lbl_11_bss_8->m_flag == 1) {
+        if (s_fileTask != NULL && s_fileTask->m_lists[0].m_isListed == 1) {
             custom = true;
-            if (getFileListRevesion__21muSelectStageFileTaskFi(lbl_11_bss_8, 0) <= 0) {
+            if (s_fileTask->getFileListRevesion(0) <= 0) {
                 return;
             }
         }
-        if ((u32)(self->m_mode - 3) <= 1) {
+        if ((u32)(m_mode - 3) <= 1) {
             int useCustom;
-            if (self->m_unk6168 || isOnline(self->m_mode) || !custom) {
+            if (m_unk6168 || isOnline(m_mode) || !custom) {
                 useCustom = false;
             } else {
                 useCustom = true;
             }
-            ref = selectRandom__17muSelectStageTaskFv(self, useCustom);
+            ref = selectRandom(useCustom);
         } else {
-            ref = selectSequential__17muSelectStageTaskFv(self);
+            ref = selectSequential();
         }
         if (ref.page != 2) {
-            self->m_selKind = 1;
-            self->m_selStage = exchangeMuStageKindToSrStageKind__6muMenuFiii(ref.stage);
+            m_selKind = 1;
+            m_selStage = exchangeMuStageKindToSrStageKind__6muMenuFiii(ref.stage);
         } else {
-            self->m_selKind = 3;
-            self->m_selStage = ref.index;
+            m_selKind = 3;
+            m_selStage = ref.index;
         }
         if (ref.page == 2) {
-            lbl_11_bss_8->m_unk398 = 1;
-            requestLoad(lbl_11_bss_8, ref.index);
-            self->m_state = 1;
-            self->m_custom[self->m_selStage / 32] |= 1 << (self->m_selStage % 32);
+            s_fileTask->m_devNotReady = 1;
+            s_fileTask->requestLoad(0, ref.index);
+            m_unk6160 = 1;
+            m_unk268[m_selStage / 32] |= 1 << (m_selStage % 32);
         } else {
-            self->m_state = 3;
-            if ((u32)(self->m_mode - 3) <= 1) {
-                *self->m_mask |= (s64)1 << ref.stage;
+            m_unk6160 = 3;
+            if ((u32)(m_mode - 3) <= 1) {
+                *m_unk264 |= (s64)1 << ref.stage;
             } else {
-                *self->m_mask2 |= (s64)1 << ref.stage;
+                *m_unk26C |= (s64)1 << ref.stage;
             }
         }
-        self->m_last = ref;
+        m_unk6154 = ref;
         break;
     }
     case 1:
-        if (lbl_11_bss_8->m_unk390 != 0) {
+        if (s_fileTask->m_editState != 0) {
             return;
         }
-        self->m_custom[self->m_selStage / 32] |= 1 << (self->m_selStage % 32);
-        if (lbl_11_bss_8->m_unk394 != 0) {
-            OSReport(lbl_11_data_36C);
-            self->m_unk6168 = true;
-            self->m_state = 0;
+        m_unk268[m_selStage / 32] |= 1 << (m_selStage % 32);
+        if (s_fileTask->m_editError != 0) {
+            OSReport("エディットステージデータが異常なので、通常ステージから再選択します。\n");
+            m_unk6168 = true;
+            m_unk6160 = 0;
             return;
         }
-        self->m_state = 3;
+        m_unk6160 = 3;
         break;
     }
-    if (self->m_state == 3 && self->m_decision != 1) {
-        if (isOnline(self->m_mode)) {
-            fn_800CA73C(g_muWifiInterfaceTask, self->m_selStage);
+    if (m_unk6160 == 3 && m_decision != 1) {
+        if (isOnline(m_mode)) {
+            fn_800CA73C(g_muWifiInterfaceTask, m_selStage);
         }
-        self->m_decision = 1;
-        self->m_step = 11;
+        m_decision = 1;
+        m_step = 11;
     }
-}
 }
 
-// TODO: clean up, give variables real names
-namespace jj_selseq {
-// HYPOTHESIS: one stage that can be chosen (the page, the index in the page, the stage kind).
-struct StageRef { int page; int index; int stage; };
-struct Self {
-    char pad0[0x264];
-    s64* m_mask;
-    void* m_custom;
-    s64* m_seqMask;
-    u8* m_seqStarted;
-};
-extern "C" {
-extern mtRand lbl_805A0420;
-int makeRandomStageListBody__17muSelectStageTaskFv(Self*, StageRef*, s64, int, int);
-StageRef selectSequential__17muSelectStageTaskFv(Self* self) {
-    StageRef list[1117];
-    s64* mask = self->m_seqMask;
-    int count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, 0);
-    if (count <= 0) {
-        *mask = 0;
-        memset(self->m_custom, 0, 0x80);
-        count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 1, 0);
-        if (count <= 0) {
-            count = makeRandomStageListBody__17muSelectStageTaskFv(self, list, *mask, 0, 0);
-        }
+// HYPOTHESIS: creates the task that loads the custom stages (no name in the map).
+extern "C" muSelectStageFileTask* fn_11_7590(int unk) {
+    muSelectStageFileTask* task = new (Heaps::MenuInstance) muSelectStageFileTask();
+    if (static_cast<u8>(g_GameGlobal->m_appData->_0x0[0x10]) != 0) {
+        task->m_lists[0].m_isListed = true;
     }
-    int index;
-    if (*self->m_seqStarted == 0) {
-        index = count * lbl_805A0420.randf();
-        for (int i = 0; i < index; i++) {
-            *self->m_seqMask |= (s64)1 << list[i].stage;
-        }
-        *self->m_seqStarted = true;
-    } else {
-        index = 0;
-    }
-    return list[index];
+    task->m_unk39C = unk;
+    task->m_state = 0;
+    return task;
 }
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_updedit {
-struct EditEntry {
-    u8 flags : 1;
-    u8 rest : 7;
-    u8 pad[3];
-    int index;
-    int file;
-};
-struct Self {
-    char pad0[0x40];
-    int m_mode;
-    char pad44[0x54 - 0x44];
-    MuObject* objs[112];
-    char pad214[0x228 - 0x214];
-    int m_page;
-    struct { u8* entries; u8 count; } thumbs[3];
-    char pad244[0x244 - 0x244];
-    int m_pointed;
-    int pad248;
-    int m_unk24C;
-    char pad250[0x28C - 0x250];
-    EditEntry m_editList[2000];
-    int m_editTotal;
-    char pad6050[0x605C - 0x6050];
-    int m_revision0;
-    int m_revision1;
-    char pad6064[0x6088 - 0x6064];
-    float m_editScroll;
-    int m_unk608C;
-};
-extern "C" {
-extern void* lbl_11_bss_8;
-extern const float lbl_11_rodata_0;
-extern const u8 lbl_11_rodata_128[];
-int getFileListRevesion__21muSelectStageFileTaskFi(void*, int);
-int loadFileData__21muSelectStageFileTaskFv(void*, bool, int);
-void makeEditList__17muSelectStageTaskFv(Self*);
-void dispEditList__17muSelectStageTaskFv(Self*, float);
-}
-inline u32 numThumb(Self* self, int page) {
-    if ((u32)page <= 1) {
-        return self->thumbs[page].count;
-    }
-    return 0;
-}
-extern "C" void updateEditList__17muSelectStageTaskFv(Self* self) {
-    int page;
-    MuObject* obj;
-    int rev1 = getFileListRevesion__21muSelectStageFileTaskFi(lbl_11_bss_8, 1);
-    int rev0 = getFileListRevesion__21muSelectStageFileTaskFi(lbl_11_bss_8, 0);
-    if (rev1 != self->m_revision1 || rev0 != self->m_revision0) {
-        makeEditList__17muSelectStageTaskFv(self);
-        self->m_unk608C = 0;
-        self->m_editScroll = lbl_11_rodata_0;
-        dispEditList__17muSelectStageTaskFv(self, lbl_11_rodata_0);
-        EditEntry* entry = self->m_editList;
-        for (int i = 0; i < 6; i++, entry++) {
-            if (entry->file == -1) {
-                entry->file = loadFileData__21muSelectStageFileTaskFv(lbl_11_bss_8, entry->flags == 1, entry->index);
-            }
-        }
-        self->m_revision1 = rev1;
-        self->m_revision0 = rev0;
-        obj = self->objs[104];
-        page = self->m_page;
-        obj->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(lbl_11_rodata_0);
-        for (;;) {
-            page++;
-            if (page >= 3) {
-                page = 0;
-            }
-            if ((u32)page <= 1) {
-                if (numThumb(self, page) != 0) {
-                    break;
-                }
-            } else if (self->m_mode == 0 && self->m_editTotal > 0) {
-                break;
-            }
-        }
-        obj->setFrameTex(lbl_11_rodata_128[page]);
-        self->m_unk24C = -1;
-        if (self->m_page == 2) {
-            self->m_pointed = 1;
-        }
-    }
-}
-}
+#pragma auto_inline reset

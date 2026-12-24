@@ -48,8 +48,6 @@ extern "C" void fn_6_1ECC(muCollectionViewer* viewer);
 extern "C" void fn_6_535C(muCollectionViewer* viewer, const char* text, int size);
 extern "C" void fn_6_5F24(muCollectionViewer* viewer);
 extern "C" void fn_6_5F9C(muCollectionViewer* viewer);
-// the summary of a file of the collection
-extern "C" muReplaySummary* fn_6_8180(void* summaries, const muCollectionFileName& name);
 
 // the data of the global record of the match (the players) and the data of the stage
 extern u8* lbl_805A01D8;
@@ -181,10 +179,10 @@ void muReplayTask::createModel() {
 }
 
 void muReplayTask::onPreCheckFinished() {
-    int count = changeMedia(&getWork()->m_scene->m_cursor);
+    int count = getFileIndex(getWork()->m_scene->m_cursor);
     if (count >= 0) {
         Work* work = getWork();
-        work->m_curMedia = work->m_scene->m_cursor;
+        work->m_curMedia = work->m_scene->m_cursor.m_drive;
         m_work->m_numFiles = m_work->m_extraPanel + count;
     }
     g_sndSystem->playBGM(0x270C, 0, true);
@@ -246,8 +244,8 @@ void muReplayTask::onDecided() {
     const muCollectionFileName& fileName = getFileHandle(getCurFileID());
     muReplayNotice notice;
     muReplayLabel label;
-    muReplaySummary* summary = fn_6_8180(&m_work->m_unk1C8, fileName);
-    if (!summary->m_isValid) {
+    Summary* summary = &m_work->m_summaries[fileName];
+    if (!summary->m_isLoaded) {
         g_sndSystem->playSE(static_cast<SndID>(3), -1, 0, 0, -1);
     } else {
         if (summary->m_info == NULL) {
@@ -374,7 +372,7 @@ void muReplayTask::cancelAndExit() {
 }
 
 int muReplayTask::dispThumbnail(MuObject* object, void* summary) {
-    const muReplayInfo* info = static_cast<muReplaySummary*>(summary)->m_info;
+    const muReplayInfo* info = static_cast<muReplayInfo*>(static_cast<Summary*>(summary)->m_info);
     float frame = 0.0f;
     int mode = getGameMode(info);
     switch (mode) {
@@ -546,6 +544,6 @@ int muReplayTask::getNumPanel(int media) const {
     return extra + getNumPic(media);
 }
 
-void muReplayTask::getNewLabel() { }
+void muReplayTask::getNewLabel(muCollectionMsgBuf* buf) { }
 
 muReplayTask::Work::~Work() { }

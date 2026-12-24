@@ -25,14 +25,6 @@ extern "C" int fn_800C39D8(void* collection);
 extern "C" void fn_6_1ECC(muCollectionViewer* viewer, u32 flags);
 // muCollectionViewer::createNoticeWindow(text, size), named by the map without its parameters.
 extern "C" void createNoticeWindow__18muCollectionViewerFv(void* self, void* buf, int len);
-// HYPOTHESIS: what is known of a file: the data that its summary was made from and whether it could be read.
-struct Unk8180 {
-    u8 unk00[0xC];
-    u8* unk0C;
-    u8 unk10[4];
-    bool unk14;
-};
-extern "C" Unk8180* fn_6_8180(void* summaries, const muCollectionFileName& name);
 
 sndBgmTitleData* muStageEditSelectTask::NewData::getBgmData() const {
     return lbl_805A01D8->getSeriesTitleData(unk8, unkC);
@@ -185,7 +177,8 @@ void muStageEditSelectTask::createModel() {
 void muStageEditSelectTask::onPreCheckFinished() {
     // HYPOTHESIS: the stage-edit record keeps the collection cursor at 0x24A0.
     gmStageEditData* data = g_GameGlobal->m_stageEditData;
-    int count = changeMedia(&data->m_cursor);
+    // HYPOTHESIS: the name of the file follows the cursor (m_name), as in muCollection::FileKey.
+    int count = getFileIndex((const muCollection::FileKey&)data->m_cursor);
     if (count >= 0) {
         m_work->m_curMedia = data->m_cursor;
         m_work->m_numFiles = m_work->m_extraPanel + count;
@@ -314,10 +307,10 @@ void muStageEditSelectTask::controlPopUpStart() {
         return;
     }
     const muCollectionFileName& fileName = getFileHandle(id);
-    Unk8180* summary = fn_6_8180(m_work->m_unk1C8, fileName);
-    if (!summary->unk14) return;
+    Summary* summary = &m_work->m_summaries[fileName];
+    if (!summary->m_isLoaded) return;
     notice.m_size = 0;
-    if (summary->unk0C == NULL) {
+    if (summary->m_info == NULL) {
         u32 size;
         char* text;
         Message::getPrintIndexData(m_work->m_msgFile[2].m_handle.getBuffer(), 0x3A, &text, &size);
@@ -325,7 +318,7 @@ void muStageEditSelectTask::controlPopUpStart() {
         createNoticeWindow__18muCollectionViewerFv(this, notice.m_data, notice.m_size);
         return;
     }
-    int kind = summary->unk0C[8];
+    int kind = static_cast<u8*>(summary->m_info)[8];
     switch (kind) {
     case 0: {
         MuObject* object = m_work->m_objs[30];
