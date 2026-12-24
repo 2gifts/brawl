@@ -66,7 +66,9 @@ public:
 #elif !defined(SO_ARTICLE_LOG_HELPER_LATE)
     void updateLogAttackInfo(u32 teamOwnerId);
 #endif
+#ifndef WN_WEAPON_BUILDER // MATCH-ONLY: ahead of the virtual overload it changes the order of the weak copies in the article RELs
     void intrudeLogAttackInfo(u32 teamOwnerId, int attackKind);
+#endif
     // TODO
 #ifdef SO_ARTICLE_DTOR_INLINE
     virtual ~soArticle() { } // MATCH-ONLY: inline in the generic article base (Weapon)
