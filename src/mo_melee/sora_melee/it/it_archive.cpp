@@ -181,7 +181,7 @@ void* itArchive::getAllParam(int index, u32 archiveId) {
 }
 
 void* itArchive::getPublicData(const char* name) {
-    int archiveId = itManager::getInstance()->getItemKindArchiveId(m_itKind);
+    int archiveId = itManager::getInstance()->getItemKindArchiveId(m_itKind, m_itVariation);
     return soArchiveDb::getManager(2)->getPublicAddress(m_paramId, name, 0, 0, archiveId);
 }
 

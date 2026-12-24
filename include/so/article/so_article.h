@@ -67,6 +67,7 @@ public:
 #elif !defined(SO_ARTICLE_LOG_HELPER_LATE)
     void updateLogAttackInfo(u32 teamOwnerId);
 #endif
+    void intrudeLogAttackInfo(u32 teamOwnerId, int attackKind);
     // TODO
 #ifdef SO_ARTICLE_DTOR_INLINE
     virtual ~soArticle() { } // MATCH-ONLY: inline in the generic article base (Weapon)

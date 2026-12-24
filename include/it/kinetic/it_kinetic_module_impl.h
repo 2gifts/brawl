@@ -94,10 +94,21 @@ public:
     void setAIRotEnergy(Vec3f* rot, Vec3f brake, soModuleAccesser* moduleAccesser);
     // HYPOTHESIS: placeholder member (no map name): the motion energy follows the translation of the animation.
     void fn_27_2B6AE8(soModuleAccesser* moduleAccesser);
+    // HYPOTHESIS: placeholder member (no map name): turns the speed into the one after the bounce and returns the touch
+    // flags it bounced on (0 when it did not).
+    int fn_27_2B823C(soModuleAccesser* moduleAccesser, Vec2f* speed, int boundKind, bool isRolling);
+    // HYPOTHESIS: placeholder members (no map name), the parts of updateEnergy: the AI move, the normal motion and the
+    // rolling motion.
+    void fn_27_2B63B0(soModuleAccesser* moduleAccesser);
+    void fn_27_2B745C(soModuleAccesser* moduleAccesser);
+    void fn_27_2B89AC(soModuleAccesser* moduleAccesser);
 #else
     char _0x38[4];
     itParam::KineticFlag m_kineticFlag;
     char _0x40[0x2EC];
+#endif
+#ifdef IT_CUSTOMIZER_BOOL_HOOKS
+    friend class BaseItem; // HYPOTHESIS: BaseItem::reset stores the kinetic flags itself
 #endif
 
 public:

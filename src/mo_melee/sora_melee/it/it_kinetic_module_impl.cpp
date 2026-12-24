@@ -4,6 +4,7 @@
 #define SO_INSTANCE_UNIT_PTR_DTOR
 #define SO_ARRAY_LIST_EXTERNAL_INDEX_MEMBERS
 #define SO_ARRAY_LIST_UNIQ_HELPERS
+#define MT_VEC3F_SCALE_XY_IN_PLACE
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SUB_FRESH_REGS
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
@@ -11,15 +12,18 @@
 #define IT_KINETIC_ENERGY3F_CLEAR_CHAIN
 #define SO_KINETIC_MODULE_IMPL_CTOR_2
 
+#include <gr/collision/gr_collision.h>
 #include <it/item.h>
 #include <it/kinetic/it_kinetic_energy.h>
 #include <it/kinetic/it_kinetic_module_impl.h>
 #include <math.h>
 #include <mt/mt_prng.h>
+#include <mt/mt_trig.h>
 #include <new>
 #include <so/kinetic/so_kinetic_module_impl.h>
 #include <so/so_kinetic_utility.h>
 #include <so/so_module_accesser.h>
+#include <st/stage.h>
 #include <types.h>
 
 // HYPOTHESIS: the item status data keeps the kinetic type of the status in bits 11-18 of its word at +0xC.
@@ -32,8 +36,8 @@ struct itStatusData : public soStatusData {
 
 // HYPOTHESIS: an inline of the ground movement energy in the original (as in emKineticModuleImpl): its outside speed and
 // rotation inputs; the zero rotation is still added.
-static inline void addGroundMovementOutside(soKineticEnergyGroundMovement* energy, const Vec2f* speed, float rotation) {
-    energy->m_outsideSpeed += *speed;
+static inline void addGroundMovementOutside(soKineticEnergyGroundMovement* energy, const Vec2f& speed, float rotation) {
+    energy->m_outsideSpeed += speed;
     energy->m_rotation += rotation;
 }
 
@@ -236,7 +240,7 @@ void itKineticModuleImpl::addSpeedOutside(soKineticEnergy::OutsideType type, Vec
                     break;
             }
             if (0.0f != outside.m_x || 0.0f != outside.m_y) {
-                addGroundMovementOutside(&m_groundMovementEnergy, &outside, 0.0f);
+                addGroundMovementOutside(&m_groundMovementEnergy, outside, 0.0f);
             }
             break;
         }
@@ -373,6 +377,334 @@ void itKineticModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatus
     changeKinetic(static_cast<const itStatusData*>(statusData)->m_kineticType, moduleAccesser);
 }
 
+void itKineticModuleImpl::updateGroundFlag(soModuleAccesser* moduleAccesser, bool unk) {
+    soGroundModule& ground = moduleAccesser->getGroundModule();
+    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    if (unk) {
+        work.offFlag(BaseItem::Instance::Work::Flag_Reflect_Ground);
+        if (m_unk306 != 0) {
+            m_unk306--;
+            moduleAccesser->getGroundModule().setCorrect(soGroundShapeImpl::Correct_Air, 0);
+            moduleAccesser->getSituationModule().setKind(Situation_Air, false);
+        }
+    }
+    m_unk2C0 = 0;
+    if (m_kineticType != -1) {
+        m_unk2C0 = ground.getTouchFlag(0);
+        if (m_kineticType != 3) {
+            if (m_slopeType == itParam::Slope_Keep_Angle && static_cast<u32>(m_unk2C0) != static_cast<u32>(m_unk2C4) && m_unk2C0 != 0 && !ground.isAttach(0)) {
+                if (!(m_unk2C0 & 8)) {
+                    if (m_unk2C0 & 1) {
+                        ground.attach(1, 0);
+                    } else if (m_unk2C0 & 2) {
+                        ground.attach(2, 0);
+                    } else if (m_unk2C0 & 4) {
+                        ground.attach(4, 0);
+                    }
+                }
+            }
+            if (unk) {
+                int boundKind = static_cast<BaseItem*>(&moduleAccesser->getStageObject())->getParam(static_cast<itValueAccesser::ParamInt>(0x5B6C));
+                if (m_unk2C0 != 0 && static_cast<u32>(m_unk2C0) != static_cast<u32>(m_unk2C4) && m_slopeType != itParam::Slope_Keep_Angle && (boundKind & 0xD)) {
+                    Vec2f speed = m_moveEnergy.getSpeed();
+                    if (!(m_unk2C4 & 8)) {
+                        speed += m_gravityEnergy.getSpeed();
+                    }
+                    if (m_energy7.isEnable()) {
+                        speed += m_energy7.getSpeed();
+                    }
+                    if (m_energy3.isEnable()) {
+                        speed += m_energy3.getSpeed();
+                    }
+                    Vec2f reflected = speed;
+                    int bound = fn_27_2B823C(moduleAccesser, &reflected, boundKind, m_kineticType == 2);
+                    if (bound != 0) {
+                        bool isSameTouch = false;
+                        bool isLeaveWall = false;
+                        u32 prevFlag = m_unk2C4;
+                        if ((prevFlag & 6) && !(m_unk2C0 & 6)) {
+                            isLeaveWall = true;
+                        }
+                        if (isLeaveWall && (prevFlag & ~6) == (static_cast<u32>(m_unk2C0) & ~6)) {
+                            isSameTouch = true;
+                        }
+                        if (!isSameTouch) {
+                            if (speed.length() > 0.01f) {
+                                int seId = work.getInt(BaseItem::Instance::Work::Int_SE_Bound_Id);
+                                if (seId != 0) {
+                                    moduleAccesser->getSoundModule().playSE(static_cast<SndID>(seId), false, false, 0);
+                                }
+                            }
+                            if (reflected.length() > 0.01f && (!(bound & 1) || reflected.m_y > 0.0f) && m_slopeType != itParam::Slope_Keep_Angle) {
+                                work.onFlag(BaseItem::Instance::Work::Flag_Reflect_Ground);
+                                moduleAccesser->getSituationModule().setKind(Situation_Air, false);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+void itKineticModuleImpl::updateEnergy(soModuleAccesser* moduleAccesser, soKineticEnergy::AttributeFlag attr) {
+    int situation = moduleAccesser->getSituationModule().getKind();
+    if (m_kineticType == -1) {
+        if (attr.m_mask & soKineticEnergy::ATTRIBUTE_MASK_MAIN) {
+            m_unk2C8 = situation;
+            m_unk2C4 = m_unk2C0;
+        }
+        return;
+    }
+    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    if (attr.m_mask & soKineticEnergy::ATTRIBUTE_MASK_EXTERN) {
+        bool isJostle = false;
+        if (work.isFlag(BaseItem::Instance::Work::Flag_Disable_Jostle) && m_kineticType != 1) {
+            isJostle = true;
+        }
+        if (isJostle != m_jostleEnergy.isEnable()) {
+            if (isJostle) {
+                m_jostleEnergy.enable();
+            } else {
+                m_jostleEnergy.disable();
+            }
+        }
+        if (situation == Situation_Air && work.isFlag(BaseItem::Instance::Work::Flag_Apply_World_Move)) {
+            if (g_Stage != NULL && g_Stage->isBamperVector() && !moduleAccesser->getGroundModule().isAttach(0)) {
+                Vec3f move(0.0f, 0.0f, 0.0f);
+                g_Stage->getBamperVector(&move);
+                addGroundMovementOutside(&m_groundMovementEnergy, Vec2f(Vec3f(move.m_x, move.m_y, 0.0f)), 0.0f);
+            }
+        }
+        if (m_kineticType == 3 && (m_unk308 & 1) && static_cast<u32>(m_unk30C) != 0xFFFF) {
+            Vec3f pos = moduleAccesser->getPostureModule().getPos();
+            Vec2f line(0.0f, 0.0f);
+            grCollision::calcLineVector(static_cast<u32>(m_unk30C), Vec2f(pos), &line);
+            addGroundMovementOutside(&m_groundMovementEnergy, Vec2f(Vec3f(line.m_x, line.m_y, 0.0f)), 0.0f);
+        }
+        if (m_jostleEnergy.isEnable() && !m_jostleEnergy.isSuspend()) {
+            m_jostleEnergy.updateEnergy(moduleAccesser);
+        }
+        if (m_windEnergy.isEnable() && !m_windEnergy.isSuspend()) {
+            m_windEnergy.updateEnergy(moduleAccesser);
+        }
+    }
+    if (attr.m_mask & soKineticEnergy::ATTRIBUTE_MASK_GROUND) {
+        if (m_groundMovementEnergy.isEnable() && !m_groundMovementEnergy.isSuspend()) {
+            m_groundMovementEnergy.updateEnergy(moduleAccesser);
+        }
+    }
+    if (attr.m_mask & soKineticEnergy::ATTRIBUTE_MASK_MAIN) {
+        float rate = 1.0f;
+        if (static_cast<u32>(m_unk2C0) == static_cast<u32>(m_unk2C4) && m_unk304 < m_unk305) {
+            m_unk304++;
+            if (m_unk304 < m_unk305) {
+                return;
+            }
+        }
+        if (m_unk304 != 0) {
+            rate = m_unk304;
+            m_unk304 = 0;
+        }
+        updateGroundFlag(moduleAccesser, false);
+        // MATCH-ONLY: the reference first, then the pointer: it decides the register of the item.
+        BaseItem& itemRef = static_cast<BaseItem&>(moduleAccesser->getStageObject());
+        BaseItem* item = &itemRef;
+        float brake;
+        if (situation == Situation_Ground) {
+            brake = item->getParam(itValueAccesser::Specialized_Param_Float_Ground_Brake_X);
+            if (item->getParam(itValueAccesser::Specialized_Param_Float_Rot_Accel) > 1e-05f) {
+                brake += item->getParam(itValueAccesser::Specialized_Param_Float_Rot_Brake);
+            }
+        } else {
+            brake = item->getParam(itValueAccesser::Specialized_Param_Float_Air_Brake_X);
+        }
+        m_moveEnergy.m_brake = Vec3f(brake, item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel), 0.0f);
+        switch (m_kineticType) {
+            case 3:
+                break;
+            case 0:
+                fn_27_2B745C(moduleAccesser);
+                break;
+            case 1: {
+                soLinkModule& link = moduleAccesser->getLinkModule();
+                soPostureModule& posture = moduleAccesser->getPostureModule();
+                if (link.isModelConstraint()) {
+                    posture.setPos(&moduleAccesser->getLinkModule().getModelConstraintTargetNodePosition());
+                }
+                break;
+            }
+            case 2:
+                fn_27_2B89AC(moduleAccesser);
+                break;
+        }
+        item->onUpdateKinetic();
+        fn_27_2B6AE8(moduleAccesser);
+        fn_27_2B63B0(moduleAccesser);
+        if (item->getTrait() & 0x4000000) {
+            Vec2f speed = getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
+            if (speed.length() > 0.01f) {
+                soPostureModule& posture = moduleAccesser->getPostureModule();
+                speed.normalize();
+                Vec3f rot(0.0f, -90.0f, 0.0f);
+                Vec3fAdd(&rot, &rot, &m_unk2F8);
+                float x = speed.m_x; // MATCH-ONLY: loaded ahead of y
+                rot.m_z += 57.29578f * static_cast<float>(atan2(speed.m_y, x));
+                if (posture.getLr() < 0.0f) {
+                    rot.m_z += 180.0f;
+                }
+                posture.setRot(&rot, 0);
+            }
+        }
+        if (m_rotEnergy.isEnable() && !m_rotEnergy.isSuspend()) {
+            m_rotEnergy.updateEnergy(moduleAccesser, rate);
+        }
+        if (m_moveEnergy.isEnable() && !m_moveEnergy.isSuspend()) {
+            m_moveEnergy.updateEnergy(moduleAccesser, rate);
+        }
+        if (m_gravityEnergy.isEnable() && !m_gravityEnergy.isSuspend()) {
+            m_gravityEnergy.updateEnergy(moduleAccesser, rate);
+        }
+        if (m_energy3.isEnable() && !m_energy3.isSuspend()) {
+            m_energy3.updateEnergy(moduleAccesser, rate);
+        }
+        if (m_aiMoveEnergy.isEnable() && !m_aiMoveEnergy.isSuspend()) {
+            m_aiMoveEnergy.updateEnergy(moduleAccesser, rate);
+        }
+        if (m_aiRotEnergy.isEnable() && !m_aiRotEnergy.isSuspend()) {
+            m_aiRotEnergy.updateEnergy(moduleAccesser, rate);
+        }
+        if (m_energy6.isEnable() && !m_energy6.isSuspend()) {
+            m_energy6.updateEnergy(moduleAccesser, rate);
+        }
+        if (m_energy7.isEnable() && !m_energy7.isSuspend()) {
+            m_energy7.updateEnergy(moduleAccesser, rate);
+        }
+        if ((m_unk2C0 & 8) || (m_unk308 & 1)) {
+            if (!work.isFlag(BaseItem::Instance::Work::Flag_Reflect_Ground)) {
+                Vec2f gravity = m_gravityEnergy.getSpeed();
+                if (gravity.m_y < 0.0f) {
+                    gravity.m_y = 0.0f;
+                    m_gravityEnergy.m_speed = gravity.m_y;
+                }
+            }
+        }
+        m_unk2C8 = situation;
+        m_unk2C4 = m_unk2C0;
+    }
+}
+
+void itKineticModuleImpl::fn_27_2B63B0(soModuleAccesser* moduleAccesser) {
+    if (m_unk2D0 != 0 && m_kineticType != 1) {
+        // MATCH-ONLY: the reference first, then the pointer: it decides the register of the item.
+        BaseItem& itemRef = static_cast<BaseItem&>(moduleAccesser->getStageObject());
+        BaseItem* item = &itemRef;
+        if (m_unk2D0 != 0) {
+            soPostureModule& posture = moduleAccesser->getPostureModule();
+            soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+            Vec2f pos;
+            pos.m_x = posture.getPos().m_x;
+            pos.m_y = posture.getPos().m_y;
+            Vec2f target;
+            target.m_x = work.getFloat(BaseItem::Instance::Work::Float_Target_Pos_X);
+            target.m_y = work.getFloat(BaseItem::Instance::Work::Float_Target_Pos_Y);
+            Vec2f dir = m_unk2EC;
+            float dirLength = dir.length();
+            if (dirLength > 0.0f) {
+                dir.normalize();
+            }
+            float speed = m_aiMoveEnergy.getSpeed().length();
+            float accel = m_aiMoveEnergy.m_accel.length();
+            Vec2f diff = target - pos;
+            float distance = diff.length();
+            if (distance > 0.0f) {
+                diff.normalize();
+            }
+            bool isNear = distance < 2.0f * (speed + accel);
+            if (m_unk2E8 > 0.0f) {
+                float limit = m_aiMoveEnergy.m_limit.length();
+                speed = distance * m_unk2E8;
+                if (speed > limit) {
+                    speed = limit;
+                }
+            }
+            item->onUpdateAiDir(&diff, &dir, &pos, &target);
+            distance = diff.length();
+            float rate = m_unk2E4;
+            if (rate < 1.0f && distance > 0.0f && dirLength > 0.0f) {
+                if (m_unk2E8 > 0.0f && distance < 10.0f * speed) {
+                    rate = 1.0f;
+                }
+                // MATCH-ONLY: x is loaded ahead of y.
+                float dirX = dir.m_x;
+                float dirAngle = atan2(dir.m_y, dirX);
+                float diffX = diff.m_x;
+                float angle = static_cast<float>(atan2(diff.m_y, diffX)) - dirAngle;
+                if (angle > 3.1415927f) {
+                    angle += -6.2831855f;
+                } else if (angle < -3.1415927f) {
+                    angle += 6.2831855f;
+                }
+                mtSinCosf(dirAngle + angle * rate, &diff.m_y, &diff.m_x);
+            }
+            m_unk2EC.m_x = diff.m_x;
+            m_unk2EC.m_y = diff.m_y;
+            work.setFlag(isNear, BaseItem::Status::Work::Flag_Near_Target);
+            item->onUpdateAiMove(&diff, &pos, &target);
+            if (m_unk2D0 != 6) {
+                if (m_unk2D0 == 4) {
+                    float add = m_unk2DC.m_x;
+                    float limit = m_unk2DC.m_y;
+                    if (pos.m_x - target.m_x < 0.0f) {
+                        m_unk2D4.m_x += add;
+                    }
+                    if (pos.m_x - target.m_x > 0.0f) {
+                        m_unk2D4.m_x -= add;
+                    }
+                    if (pos.m_y - target.m_y < 0.0f) {
+                        m_unk2D4.m_y += add;
+                    }
+                    if (pos.m_y - target.m_y > 0.0f) {
+                        m_unk2D4.m_y -= add;
+                    }
+                    if (m_unk2D4.m_x < -limit) {
+                        m_unk2D4.m_x = -limit;
+                    }
+                    if (m_unk2D4.m_x > limit) {
+                        m_unk2D4.m_x = limit;
+                    }
+                    if (m_unk2D4.m_y < -limit) {
+                        m_unk2D4.m_y = -limit;
+                    }
+                    if (m_unk2D4.m_y > limit) {
+                        m_unk2D4.m_y = limit;
+                    }
+                    m_aiMoveEnergy.enable();
+                    m_aiMoveEnergy.m_speed = m_unk2D4;
+                } else if (m_unk2D0 == 3 && isNear) {
+                    posture.setPos(&Vec3f(target.m_x, target.m_y, posture.getPos().m_z));
+                    m_aiMoveEnergy.disable();
+                } else if (m_unk2D0 == 2 && isNear) {
+                    m_unk2D0 = 0;
+                } else if (distance > 0.0f) {
+                    m_aiMoveEnergy.enable();
+                    m_aiMoveEnergy.m_accel = diff * accel;
+                    if (!(m_kineticFlag.m_mask & 0x80)) {
+                        m_aiMoveEnergy.m_speed = diff * speed;
+                    }
+                }
+            }
+            if (m_unk2F4 && distance > 0.0f) {
+                Vec3f rot(0.0f, -90.0f, 0.0f);
+                Vec3fAdd(&rot, &rot, &m_unk2F8);
+                float x = diff.m_x; // MATCH-ONLY: loaded ahead of y
+                rot.m_z += 57.29578f * static_cast<float>(atan2(diff.m_y, x)) - 90.0f;
+                posture.setRot(&rot, 0);
+            }
+        }
+    }
+}
+
 void itKineticModuleImpl::fn_27_2B6AE8(soModuleAccesser* moduleAccesser) {
     soMotionModule& motion = moduleAccesser->getMotionModule();
     if (motion.isTransMove()) {
@@ -392,6 +724,52 @@ void itKineticModuleImpl::fn_27_2B6AE8(soModuleAccesser* moduleAccesser) {
     } else {
         m_energy6.disable();
     }
+}
+
+void itKineticModuleImpl::initializeNormal(soModuleAccesser* moduleAccesser) {
+    BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
+    Vec3f speed(0.0f, 0.0f, 0.0f);
+    Vec3f rot(0.0f, 0.0f, 0.0f);
+    float speedSq = speed.m_z * speed.m_z + (speed.m_x * speed.m_x + speed.m_y * speed.m_y);
+    float speedLength;
+    if (static_cast<float>(__fabs(speedSq)) <= 1.17549435e-38f) {
+        speedLength = 0.0f;
+    } else {
+        speedLength = speedSq * rsqrtf(speedSq);
+    }
+    if (speedLength >= 0.5f) {
+        Vec3f rotSpeed(m_rotEnergy.getSpeed(), 0.0f);
+        Vec3f brake(0.02f, 0.02f, 0.02f);
+        m_rotEnergy.resetEnergy(-1, Vec2f(0.0f, 0.0f), rotSpeed, moduleAccesser);
+        m_rotEnergy.m_stableSpeed = Vec3f(0.0f, 0.0f, 0.0f);
+        m_rotEnergy.m_brake = brake;
+        m_rotEnergy.enable();
+    }
+    Vec3f move(speed.m_x, 0.0f, 0.0f);
+    Vec3fAdd(&move, &move, &m_moveEnergy.getSpeed3f());
+    Vec3fScale(&move, &move, item->getParam(itValueAccesser::Specialized_Param_Float_Throw_Speed_Mul));
+    m_moveEnergy.resetEnergy(move, Vec3f(0.0f, 0.0f, 0.0f));
+    m_moveEnergy.m_stableSpeed = Vec3f(0.0f, 0.0f, 0.0f);
+    m_moveEnergy.m_brake = Vec3f(item->getParam(itValueAccesser::Specialized_Param_Float_Air_Brake_X), item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel), 0.0f);
+    m_moveEnergy.m_limit = Vec3f(item->getParam(itValueAccesser::Specialized_Param_Float_Outer_Limit_Speed_X), item->getParam(itValueAccesser::Specialized_Param_Float_Outer_Limit_Speed_Y), -1.0f);
+    m_moveEnergy.enable();
+    Vec2f gravity = m_gravityEnergy.getSpeed();
+    gravity.m_y += speed.m_y;
+    m_gravityEnergy.resetEnergy(-1, gravity, Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+    m_gravityEnergy.m_accel = -item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel);
+    m_gravityEnergy.m_limit = item->getParam(itValueAccesser::Specialized_Param_Float_Gravity_Accel_Max);
+    m_gravityEnergy.m_limitFlags = itKineticEnergy::Limit_PlusX | itKineticEnergy::Limit_MinusX | itKineticEnergy::Limit_MinusY;
+    m_gravityEnergy.enable();
+    m_energy6.resetEnergy(Vec3f(0.0f, 0.0f, 0.0f), Vec3f(0.0f, 0.0f, 0.0f));
+    m_energy6.enable();
+    if (m_kineticFlag.m_mask & 2) {
+        m_energy7.resetEnergy(-1, Vec2f(Vec3f(0.0f, 0.0f, 0.0f)), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+        m_energy7.enable();
+    }
+    m_energy3.resetEnergy(-1, Vec2f(0.0f, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
+    m_energy3.m_limit = Vec2f(item->getParam(itValueAccesser::Specialized_Param_Float_Outer_Limit_Speed_X), 1.0f);
+    m_energy3.disable();
+    m_groundMovementEnergy.enable();
 }
 
 float itKineticModuleImpl::getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute) {
@@ -416,7 +794,7 @@ static inline float clampDegValue(float degree) {
 }
 
 // HYPOTHESIS: unnamed in the map: the rotation (in degrees) turned toward another one the short way round.
-extern "C" Vec3f fn_27_2B71EC(Vec3f* from, Vec3f* to, float rate) {
+extern "C" Vec3f fn_27_2B71EC(Vec3f* __restrict from, Vec3f* __restrict to, float rate) {
     float x = clampDegValue(from->m_x);
     float y = clampDegValue(from->m_y);
     float z = clampDegValue(from->m_z);
@@ -464,6 +842,306 @@ void itKineticModuleImpl::initializeHave(soModuleAccesser* moduleAccesser) {
     m_windEnergy.disable();
 }
 
+void itKineticModuleImpl::fn_27_2B745C(soModuleAccesser* moduleAccesser) {
+    // MATCH-ONLY: the reference first, then the pointer: it decides the register of the item.
+    BaseItem& itemRef = static_cast<BaseItem&>(moduleAccesser->getStageObject());
+    BaseItem* item = &itemRef;
+    soGroundModule& ground = moduleAccesser->getGroundModule();
+    soPostureModule& posture = moduleAccesser->getPostureModule();
+    soWorkManageModule& work = moduleAccesser->getWorkManageModule();
+    int situation = moduleAccesser->getSituationModule().getKind();
+    if (static_cast<u32>(m_unk2C0) != static_cast<u32>(m_unk2C4)) {
+        if (m_unk2C0 != 0) {
+            bool isBound;
+            int boundKind = item->getParam(static_cast<itValueAccesser::ParamInt>(0x5B6C));
+            if (m_slopeType != itParam::Slope_Keep_Angle && (boundKind & 0xD)) {
+                Vec2f speed(0.0f, 0.0f);
+                if (m_kineticFlag.m_mask & 1) {
+                    speed = m_aiMoveEnergy.getSpeed();
+                } else {
+                    speed = m_moveEnergy.getSpeed() + m_gravityEnergy.getSpeed();
+                    if (m_energy7.isEnable()) {
+                        speed += m_energy7.getSpeed();
+                    }
+                    if (m_energy3.isEnable()) {
+                        speed += m_energy3.getSpeed();
+                    }
+                }
+                int bound = fn_27_2B823C(moduleAccesser, &speed, boundKind, false);
+                if (bound != 0) {
+                    isBound = false;
+                    if (speed.length() > 0.01f) {
+                        bool isUp = false;
+                        if (!(bound & 1) || speed.m_y > 0.0f) {
+                            isUp = true;
+                        }
+                        if (isUp) {
+                            isBound = true;
+                        }
+                    }
+                    item->onPreBound(&speed, bound);
+                    if (m_kineticFlag.m_mask & 1) {
+                        Vec2f aiSpeed = m_aiMoveEnergy.getSpeed();
+                        Vec2f aiAccel = m_aiMoveEnergy.m_accel;
+                        fn_27_2B823C(moduleAccesser, &aiSpeed, boundKind, false);
+                        fn_27_2B823C(moduleAccesser, &aiAccel, boundKind, false);
+                        m_aiMoveEnergy.m_speed.m_x = aiSpeed.m_x;
+                        m_aiMoveEnergy.m_speed.m_y = aiSpeed.m_y;
+                        m_aiMoveEnergy.m_accel.m_x = aiAccel.m_x;
+                        m_aiMoveEnergy.m_accel.m_y = aiAccel.m_y;
+                    } else {
+                        if (m_energy3.isEnable()) {
+                            m_energy3.clearSpeed();
+                        }
+                        if (m_energy7.isEnable()) {
+                            m_energy7.m_speed = Vec2f(speed.m_x, 0.0f);
+                            if (m_kineticFlag.m_mask & 2) {
+                                m_energy7.m_speed = Vec2f(speed.m_x, speed.m_y);
+                                speed.m_y = 0.0f;
+                            } else {
+                                m_energy7.m_speed = Vec2f(speed.m_x, 0.0f);
+                            }
+                            m_moveEnergy.resetEnergy(Vec2f(0.0f, 0.0f));
+                        } else {
+                            m_moveEnergy.resetEnergy(Vec2f(speed.m_x, 0.0f));
+                        }
+                        m_gravityEnergy.resetEnergy(Vec2f(0.0f, speed.m_y));
+                    }
+                    if (!(bound & 0xC)) {
+                    float absX = __fabs(speed.m_x);
+                    if (speed.m_y > 0.2f * absX) {
+                        m_rotEnergy.m_speed = m_rotEnergy.getRotation() * -1.0f;
+                    }
+                    }
+                    if (isBound) {
+                        work.setInt(bound, BaseItem::Instance::Work::Int_Bound_Flag);
+                        item->requestAnimEvent(3);
+                    }
+                }
+            }
+        } else if (m_energy3.isEnable()) {
+            m_energy3.disable();
+            if (m_moveEnergy.isEnable()) {
+                m_moveEnergy.resetEnergy(m_moveEnergy.getSpeed() + Vec2f(m_energy3.getSpeed().m_x, 0.0f));
+                m_energy3.clearSpeed();
+            }
+        }
+    }
+    if (m_unk2C8 != situation && situation == Situation_Ground) {
+        bool isClear = true;
+        if (m_kineticFlag.m_mask & 4) {
+            isClear = false;
+            m_rotEnergy.m_brake = Vec3f(0.0f, 0.0f, 0.0f);
+        }
+        if (isClear) {
+            m_rotEnergy.clearRotSpeed();
+        }
+    }
+    if (m_slopeType == itParam::Slope_Keep_Angle) {
+        if (m_unk2C0 != 0) {
+            Vec2f normal;
+            if (ground.isAttach(0)) {
+                normal = ground.getAttachNormal(0);
+            } else {
+                normal = ground.getTouchNormal(m_unk2C0, 0);
+            }
+            float angle = -90.0f + 57.29578f * normal.angle(&Vec2f(1.0f, 0.0f));
+            if (normal.m_y < 0.0f) {
+                angle = 180.0f - angle;
+            }
+            Vec3f rot(0.0f, 0.0f, angle);
+            Vec3fAdd(&rot, &rot, &m_unk2F8);
+            posture.setRot(&rot, 0);
+            for (s32 i = 0; i < static_cast<s32>(m_kineticEnergyInstanceManager->size()); i++) {
+                if (i != 9) {
+                    soKineticEnergy* energy = m_kineticEnergyInstanceManager->atIndex(i);
+                    if (energy != NULL) {
+                        energy->disable();
+                        energy->clearSpeed();
+                    }
+                }
+            }
+        } else {
+            m_gravityEnergy.enable();
+        }
+    } else if (m_unk2C0 & 8) {
+        Vec2f normal;
+        normal = ground.getTouchNormal(8, 0);
+        if (normal.lengthSq() < 1e-05f) {
+            normal.m_x = 0.0f;
+            normal.m_y = 1.0f;
+        }
+        float angle = -90.0f + 57.29578f * normal.angle(&Vec2f(1.0f, 0.0f));
+        if (item->getParam(itValueAccesser::Specialized_Param_Float_Rot_Accel) > 1e-05f) {
+            if (situation == Situation_Ground) {
+                if (!m_energy3.isEnable()) {
+                    m_energy3.enable();
+                }
+                if (m_energy7.isEnable()) {
+                    m_energy3.m_speed = m_energy3.getSpeed() + Vec2f(m_energy7.getSpeed().m_x, 0.0f);
+                    m_energy7.clearSpeed();
+                    m_energy7.disable();
+                }
+                if (m_moveEnergy.isEnable()) {
+                    m_energy3.m_speed = m_energy3.getSpeed() + Vec2f(m_moveEnergy.getSpeed().m_x, 0.0f);
+                    m_moveEnergy.resetEnergy(Vec2f(0.0f, 0.0f));
+                }
+            }
+            if (situation == Situation_Ground && static_cast<float>(__fabs(angle)) > 8.0f && m_slopeType != itParam::Slope_Keep_Angle) {
+                Vec2f accel(normal.m_x, -normal.m_y);
+                accel *= 0.05f * item->getParam(itValueAccesser::Specialized_Param_Float_Rot_Accel);
+                float brake = item->getParam(itValueAccesser::Specialized_Param_Float_Rot_Brake);
+                if (!m_energy3.isEnable()) {
+                    m_energy3.enable();
+                }
+                m_energy3.m_accel = Vec2f(accel.m_x, 0.0f);
+                m_energy3.m_brake = Vec2f(brake, brake);
+            } else {
+                float brake = item->getParam(itValueAccesser::Specialized_Param_Float_Ground_Brake_X);
+                m_energy3.m_accel = m_energy3.m_accel * 0.7f;
+                m_energy3.m_brake = Vec2f(brake, brake);
+            }
+        }
+        if (!work.isFlag(BaseItem::Instance::Work::Flag_Reflect_Ground)) {
+            switch (m_slopeType) {
+                case itParam::Slope_Slant:
+                case itParam::Slope_Slant_Smooth: {
+                    Vec3f now;
+                    now = posture.getRot(0);
+                    Vec3f rot;
+                    rot.m_x = m_unk2F8.m_x;
+                    rot.m_y = m_unk2F8.m_y;
+                    rot.m_z = m_unk2F8.m_z;
+                    if (static_cast<float>(__fabs(m_unk2F8.m_y)) < 0.01f) {
+                        rot.m_y = now.m_y;
+                    }
+                    rot.m_z += angle;
+                    if (m_slopeType == itParam::Slope_Slant_Smooth) {
+                        Vec3f next = fn_27_2B71EC(&now, &rot, 0.3f);
+                        posture.setRot(&next, 0);
+                    } else {
+                        posture.setRot(&rot, 0);
+                        posture.fixRot();
+                    }
+                    break;
+                }
+                case itParam::Slope_Up:
+                    posture.setRot(&m_unk2F8, 0);
+                    posture.fixRot();
+                    break;
+                case itParam::Slope_Slant_Keep_Y_Rot: {
+                    Vec3f diff = posture.getRot(0) - m_unk2F8;
+                    Vec2f dir(0.0f, 0.0f);
+                    mtSinCosf(0.01745329f * diff.m_z, &dir.m_y, &dir.m_x);
+                    float now = 57.29578f * dir.angle(&Vec2f(1.0f, 0.0f)) - 0.01f;
+                    float next = 0.0f;
+                    bool isTurn = false;
+                    if (now > 90.0f && now < 180.0f) {
+                        isTurn = true;
+                        next = now - 0.2f * now - 10.0f;
+                        if (next < 0.0f) {
+                            next = 0.0f;
+                        }
+                    } else if (now < -90.0f && now > -180.0f) {
+                        isTurn = true;
+                        next = 10.0f + (now - 0.2f * now);
+                        if (next > 0.0f) {
+                            next = 0.0f;
+                        }
+                    }
+                    if (isTurn) {
+                        next += 0.01f;
+                        diff.m_z = next;
+                        posture.setRot(&(diff + m_unk2F8), 0);
+                        posture.fixRot();
+                    }
+                    break;
+                }
+                case itParam::Slope_None:
+                case itParam::Slope_Keep_Angle:
+                    break;
+            }
+        }
+    }
+}
+
+int itKineticModuleImpl::fn_27_2B823C(soModuleAccesser* moduleAccesser, Vec2f* __restrict speed, int boundKind, bool isRolling) {
+    BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
+    int result = 0;
+    if (m_unk2C0 != 0) {
+        int touch = 0;
+        if (speed->m_y <= 0.0f && (m_unk2C0 & 0xC8)) {
+            touch = m_unk2C0 & 0xC8;
+        } else if (speed->m_y > 0.0f && (m_unk2C0 & 0x31)) {
+            touch = m_unk2C0 & 0x31;
+        }
+        if (speed->m_x < 0.0f && (m_unk2C0 & 0x52)) {
+            touch |= m_unk2C0 & 0x52;
+        } else if (speed->m_x > 0.0f && (m_unk2C0 & 0xA4)) {
+            touch |= m_unk2C0 & 0xA4;
+        }
+        int normalFlag = touch;
+        if ((touch & 8) && (item->getEmbeddedModuleAccesser().getSituationModule().getKind() == Situation_Ground && (touch & 0xF6))) {
+            normalFlag = touch & ~8;
+        }
+        if (normalFlag == 0) {
+            return 0;
+        }
+        Vec2f normal = moduleAccesser->getGroundModule().getTouchNormal(normalFlag, 0);
+        Vec2f bound;
+        const Vec2f& in = *speed; // MATCH-ONLY: read once
+        float dot = normal.m_x * in.m_x + normal.m_y * in.m_y;
+        bound = in - normal * 2.0f * dot;
+        if ((touch & 0xC8) && (boundKind & 1)) {
+            result |= 1;
+            bound.m_x *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Mul_X);
+            bound.m_y *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Mul_Y);
+            if (isRolling && (m_unk2C0 & 6)) {
+                double absX = __fabs(bound.m_x);
+                float speedX = absX;
+                if (speedX < 0.4f * item->getParam(itValueAccesser::Specialized_Param_Float_Bound_MinSpeed)) {
+                    bound.m_x = 0.0f;
+                }
+            }
+            if ((m_kineticFlag.m_mask & 0x100) || isRolling) {
+                double absY = __fabs(bound.m_y);
+                float speedY = absY;
+                if (speedY < item->getParam(itValueAccesser::Specialized_Param_Float_Bound_MinSpeed)) {
+                    bound.m_y = 0.0f;
+                }
+            } else if (bound.m_y > 0.0f) {
+                if (bound.length() < item->getParam(itValueAccesser::Specialized_Param_Float_Bound_MinSpeed)) {
+                    bound.m_y = 0.0f;
+                }
+            }
+            if (bound.m_y < 0.0f) {
+                bound.m_y = -bound.m_y;
+            }
+            speed->m_x = bound.m_x;
+            speed->m_y = bound.m_y;
+        } else if ((touch & 0xF6) && (boundKind & 4)) {
+            result |= 4;
+            bound.m_x *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Wall_Mul_X);
+            bound.m_y *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Wall_Mul_Y);
+            float speedX = __fabs(bound.m_x);
+            if (m_unk2C0 & 0xA4) {
+                bound.m_x = -speedX;
+            } else if (m_unk2C0 & 0x52) {
+                bound.m_x = speedX;
+            }
+            speed->m_x = bound.m_x;
+            speed->m_y = bound.m_y;
+        } else if ((touch & 0x31) && (boundKind & 8)) {
+            result |= 8;
+            bound.m_x *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Ceiling_Mul_X);
+            bound.m_y *= item->getParam(itValueAccesser::Specialized_Param_Float_Bound_RefSpeed_Ceiling_Mul_Y);
+            speed->m_x = bound.m_x;
+            speed->m_y = bound.m_y;
+        }
+    }
+    return result;
+}
+
 void itKineticModuleImpl::initializeRolling(soModuleAccesser* moduleAccesser) {
     BaseItem* item = static_cast<BaseItem*>(&moduleAccesser->getStageObject());
     moduleAccesser->getSituationModule().getKind();
@@ -486,17 +1164,13 @@ void itKineticModuleImpl::initializeRolling(soModuleAccesser* moduleAccesser) {
     m_groundMovementEnergy.enable();
 }
 
-void itKineticModuleImpl::fn_27_2B986C(Vec3f* speed, Vec3f* limit, Vec3f* stableSpeed, Vec3f* accel, Vec3f* brake,
+void itKineticModuleImpl::fn_27_2B986C(Vec3f* __restrict speed, Vec3f* __restrict limit, Vec3f* __restrict stableSpeed, Vec3f* __restrict accel, Vec3f* __restrict brake,
                                        soModuleAccesser* moduleAccesser) {
     m_aiMoveEnergy.resetEnergy(-1, Vec2f(speed->m_x, speed->m_y), Vec3f(0.0f, 0.0f, 0.0f), moduleAccesser);
-    Vec2f accel2(accel->m_x, accel->m_y);
-    Vec2f brake2(brake->m_x, brake->m_y);
-    Vec2f stableSpeed2(stableSpeed->m_x, stableSpeed->m_y);
-    Vec2f limit2(limit->m_x, limit->m_y);
-    m_aiMoveEnergy.m_accel = accel2;
-    m_aiMoveEnergy.m_brake = brake2;
-    m_aiMoveEnergy.m_stableSpeed = stableSpeed2;
-    m_aiMoveEnergy.m_limit = limit2;
+    m_aiMoveEnergy.m_accel = Vec2f(accel->m_x, accel->m_y);
+    m_aiMoveEnergy.m_brake = Vec2f(brake->m_x, brake->m_y);
+    m_aiMoveEnergy.m_stableSpeed = Vec2f(stableSpeed->m_x, stableSpeed->m_y);
+    m_aiMoveEnergy.m_limit = Vec2f(limit->m_x, limit->m_y);
     m_aiMoveEnergy.enable();
 }
 

@@ -23,7 +23,7 @@ struct soCameraRange {
 static_assert(sizeof(soCameraRange) == 0x14, "Class is wrong size!");
 
 struct soCameraClipSphere {
-#ifdef FT_FIGHTER_FIELDS
+#if defined(FT_FIGHTER_FIELDS) || defined(IT_CUSTOMIZER_BOOL_HOOKS)
     int m_nodeId;
     Vec3f m_offset;
     float m_radius;

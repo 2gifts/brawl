@@ -69,8 +69,6 @@ void fn_80056DB0(int index);
 
 // itManager::findLowPriorityItemInstance (0x2A8054, unnamed): an item that may be recycled when the pool is full
 // itManager::removeItemAfter (0x2A7114, unnamed): bookkeeping after an item left (kind counters, lottery state)
-// BaseItem::activate(itCreate*) (0x2829D0, unnamed)
-void fn_27_2829D0(BaseItem* item, itCreate* create);
 extern const int lbl_27_rodata_47C8[NUM_IT_KINDS];
 extern const u8 lbl_27_rodata_4A90[NUM_IT_KINDS];
 extern const int lbl_27_rodata_4B48[NUM_IT_KINDS];
@@ -101,12 +99,12 @@ int itManager::getItemKindArchiveRefBrresItKind(int kind, bool unk) {
     return getItemKindArchiveRefBrresItKind(ref, false);
 }
 
-u8 itManager::getItemKindArchiveGroup(int kind, u8 group) {
+u8 itManager::getItemKindArchiveGroup(int kind, int variation) {
     if (kind < 0 || kind >= NUM_IT_KINDS) {
         return 0;
     }
     if (getItemVariationNum(kind) > 0 && (kind == 0xF || kind == 7 || kind == 3 || kind == 10 || kind == 0x14 || kind == 0x8F)) {
-        return lbl_27_rodata_4A90[kind] + group;
+        return lbl_27_rodata_4A90[kind] + variation;
     }
     getItemKindArchiveRefBrresItKind(kind, false);
     return lbl_27_rodata_4A90[kind];
@@ -499,12 +497,12 @@ BaseItem* itManager::createItemInstance(itCreate* create) {
             }
             reinterpret_cast<ItemSlot258*>(old)->unk258();
             removeItemAfter(kind, variation, group, lotKind);
-            fn_27_2829D0(old, create);
+            old->activate(create);
             return old;
         }
         pooled = m_itemArrayList3.at(0);
         m_itemArrayList3.erase(0);
-        fn_27_2829D0(pooled, create);
+        pooled->activate(create);
         m_itemArrayList.push(pooled);
         return pooled;
     }
@@ -709,7 +707,7 @@ BaseItem* itManager::findLowPriorityItemInstance() {
     return best;
 }
 
-int itManager::getItemKindArchiveId(int kind) {
+int itManager::getItemKindArchiveId(int kind, int variation) {
     if (itManagerField<u8>(this, 0x14A0) != 0) {
         if (kind == -3) {
             return -1;
