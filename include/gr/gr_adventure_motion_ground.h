@@ -55,6 +55,7 @@ static_assert(sizeof(grGimmickMotionGroundData) == 0x1E4, "Class is wrong size!"
 class stActTriggerMotionBind : public stTriggerCB, public stActTriggerKind {
 #else
 class stActTriggerMotionBind : public stTriggerCB {
+#ifndef ST_TRIGGER_CB_OWN_WORD
     u32 unk8;
 #endif
     grGimmick* m_gimmick;  // 0xC
@@ -86,6 +87,7 @@ static_assert(sizeof(stActTriggerMotionBind) == 0x24, "Class is wrong size!");
 class stActTriggerMotionStop : public stTriggerCB, public stActTriggerKind {
 #else
 class stActTriggerMotionStop : public stTriggerCB {
+#ifndef ST_TRIGGER_CB_OWN_WORD
     u32 unk8;
 #endif
     grGimmick* m_gimmick;  // 0xC

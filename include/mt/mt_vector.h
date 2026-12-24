@@ -46,7 +46,7 @@ public:
 #endif
     // The map names it Vec2f::set; the one unit that uses it (wnem_proc_common.cpp) calls the weak copy out of line.
     void set(float x, float y)
-#ifndef MT_VEC2F_SET_INLINE // opt-in: grCollStatus expands it in place.
+#ifndef MT_VEC2F_SET_INLINE // Opt-in: grCollStatus and mt_coll2d.cpp expand it in place.
         __attribute__((never_inline))
 #endif
     {
