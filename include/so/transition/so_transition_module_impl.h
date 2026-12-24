@@ -16,7 +16,8 @@ public:
     soGeneralTerm(const soGeneralTerm& other);
 #ifdef SO_TEMPLATE_WEAK_775AC
     // HYPOTHESIS: names. The argument list is the anim cmd table without its first element (the term word).
-    acCmdArg getArg(int index) const;
+    // The map name of the REL function is unknown here, so it keeps its placeholder; checkEstablishSub calls it out of line.
+    acCmdArg fn_27_778CC(int index) const __attribute__((never_inline));
     soArrayContractibleTable<acCmdArgConv> getArgList() const;
     acCmdArgTermData getTermData() const;
     soGeneralTerm& operator=(const soGeneralTerm& other) {
@@ -38,7 +39,12 @@ class soGeneralTermManager
 public:
     soGeneralTerm* m_generalTerms;
     s16* m_indices;
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: soTransitionTerm::addGeneralTerm reads the head of the free list with lha.
+    s16 _unk08;
+#else
     u16 _unk08;
+#endif
     s16 m_numGeneralTerms;
     // Same as m_generalTerms?
     soGeneralTerm* m_generalTerms2;
