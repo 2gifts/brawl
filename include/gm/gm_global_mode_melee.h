@@ -504,6 +504,7 @@ public:
 #else
     short m_hitPointMax;                 // 0x24
 #endif
+#endif
     union {
         char _0x26[0x02];                   // 0x26
         u16 m_handicap;                     // HYPOTHESIS: the handicap that is copied to m_startDamage
