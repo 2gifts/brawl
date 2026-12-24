@@ -705,6 +705,12 @@ public:
         Vec3fAdd(this, this, &v);
         return *this;
     }
+#elif defined(MT_VEC3F_ADD_ASSIGN_IN_PLACE)
+    // BYTES: add in place, expanded inline (no temporary on the stack).
+    {
+        Vec3fAdd(this, this, &v);
+        return *this;
+    }
 #else
     {
         *this = *this + v;

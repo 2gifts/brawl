@@ -71,6 +71,10 @@ struct soGimmickSpringEventArgs_On : soGimmickSpringEventArgs {
     inline soGimmickSpringEventArgs_On() : soGimmickSpringEventArgs(Gimmick::Spring_Event_On, 0) {}
 };
 struct soGimmickSpringEventArgs_Shoot : soGimmickSpringEventArgs {
+#ifdef SO_GIMMICK_SPRING_SHOOT_DEFAULT_CTOR
+    // Sonic's spring sets the event's fields one by one.
+    inline soGimmickSpringEventArgs_Shoot() : soGimmickSpringEventArgs(Gimmick::Spring_Event_Shoot, 0) {}
+#endif
     inline soGimmickSpringEventArgs_Shoot(Vec3f topPos, float bounce, float rot) : soGimmickSpringEventArgs(Gimmick::Spring_Event_Shoot, 0, topPos, bounce, rot) {}
 };
 struct soGimmickSpringEventArgs_Pos : soGimmickSpringEventArgs {
@@ -134,7 +138,11 @@ protected:
     // HYPOTHESIS: position-only barrel events copy the supplied position directly.
     inline soGimmickBarrelEventArgs(Gimmick::EventKind kind, int sendID, const Vec3f& pos) : soGimmickEventArgs(kind, sendID), m_pos(pos), m_attackData(NULL) {};
     inline soGimmickBarrelEventArgs(Gimmick::EventKind kind, int sendID) : soGimmickEventArgs(kind, sendID) {};
+#ifdef SO_GIMMICK_BARREL_EVENT_DEFAULT_CTORS
+    inline soGimmickBarrelEventArgs(Gimmick::EventKind kind, int sendID, const Vec3f& pos, soCollisionAttackData* attackData) : soGimmickEventArgs(kind, sendID), m_pos(pos), m_attackData(attackData) {};
+#else
     inline soGimmickBarrelEventArgs(Gimmick::EventKind kind, int sendID, Vec3f pos, soCollisionAttackData* attackData) : soGimmickEventArgs(kind, sendID), m_pos(pos), m_attackData(attackData) {};
+#endif
     inline soGimmickBarrelEventArgs(Gimmick::EventKind kind, int sendID, Vec3f pos, soCollisionAttackData* attackData, float rot) : soGimmickEventArgs(kind, sendID), m_pos(pos), m_attackData(attackData), m_rot(rot) {};
     inline soGimmickBarrelEventArgs(Gimmick::EventKind kind, int sendID, Vec3f pos, soCollisionAttackData* attackData, float rot, float shootSpeed, float shootTimerSpeed, float shootAngleoffset, float shootStunTimerSpeed) : soGimmickEventArgs(kind, sendID), m_pos(pos), m_attackData(attackData), m_rot(rot), m_shootSpeed(shootSpeed), m_shootTimerSpeed(shootTimerSpeed), m_shootAngleOffset(shootAngleoffset), m_shootFallSpeed(shootStunTimerSpeed) {};
 };
@@ -149,14 +157,21 @@ struct soGimmickBarrelEventArgs_ShootTrigger : soGimmickBarrelEventArgs {
     inline soGimmickBarrelEventArgs_ShootTrigger() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Shoot_Trigger, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
 };
 struct soGimmickBarrelEventArgs_Shoot: soGimmickBarrelEventArgs {
-    //inline soGimmickBarrelEventArgs_Shoot() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Shoot, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
+#ifdef SO_GIMMICK_BARREL_EVENT_DEFAULT_CTORS // opt-in (sora_adv_stage gr_adventure_barrel_cannon.cpp)
+    inline soGimmickBarrelEventArgs_Shoot() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Shoot, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
+#endif
     inline soGimmickBarrelEventArgs_Shoot(Vec3f pos, soCollisionAttackData* attackData, float rot) : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Shoot, 0, pos, attackData, rot) {};
 };
 struct soGimmickBarrelEventArgs_SetSpeed : soGimmickBarrelEventArgs {
-    //inline soGimmickBarrelEventArgs_SetSpeed() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Set_Speed, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
+#ifdef SO_GIMMICK_BARREL_EVENT_DEFAULT_CTORS // opt-in (sora_adv_stage gr_adventure_barrel_cannon.cpp)
+    inline soGimmickBarrelEventArgs_SetSpeed() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Set_Speed, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
+#endif
     inline soGimmickBarrelEventArgs_SetSpeed(float rot, float shootSpeed, float shootTimerSpeed, float shootAngleOffset, float shootStunTimerSpeed) : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Set_Speed, 0, Vec3f(0.0, 0.0, 0.0), NULL, rot, shootSpeed, shootTimerSpeed, shootAngleOffset, shootStunTimerSpeed) {};
 };
 struct soGimmickBarrelEventArgs_SetPath : soGimmickBarrelEventArgs {
+#ifdef SO_GIMMICK_BARREL_EVENT_DEFAULT_CTORS
+    inline soGimmickBarrelEventArgs_SetPath() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Set_Path, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
+#endif
     inline soGimmickBarrelEventArgs_SetPath(Vec3f pos) : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Set_Path, 0, pos, NULL) {};
 };
 struct soGimmickBarrelEventArgs_EndPath : soGimmickBarrelEventArgs {
@@ -166,6 +181,9 @@ struct soGimmickBarrelEventArgs_Break : soGimmickBarrelEventArgs {
     inline soGimmickBarrelEventArgs_Break() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Break, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
 };
 struct soGimmickBarrelEventArgs_Pos : soGimmickBarrelEventArgs {
+#ifdef SO_GIMMICK_BARREL_EVENT_DEFAULT_CTORS
+    inline soGimmickBarrelEventArgs_Pos() : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Pos, 0, Vec3f(0.0, 0.0, 0.0), NULL) {};
+#endif
     inline soGimmickBarrelEventArgs_Pos(Vec3f pos) : soGimmickBarrelEventArgs(Gimmick::Barrel_Event_Pos, 0, pos, NULL) {};
 };
 

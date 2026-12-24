@@ -420,6 +420,12 @@ class soEventPresenter {
 
     // HYPOTHESIS: the lookup that getObserverList inlines; a failed lookup also clears the cached list.
     soInstanceManagerFullProperty<T*>* findObserverList() {
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+        // BYTES: soStatusModuleImpl's changeStatus expands the lookup one level deeper than the other presenters.
+        soInstanceManagerFullProperty<T*>* result;
+        lookupObserverListSub(result);
+        return result;
+#else
 #ifdef FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID
         soEventManager* mgr;
         s16 uid = m_unitID;
@@ -444,6 +450,7 @@ class soEventPresenter {
         soEventUnitWrapper<T>* evtUnitWrapper =
             dynamic_cast<soEventUnitWrapper<T>* >(mgr->getEventUnit(uid));
         return (!evtUnitWrapper) ? NULL : evtUnitWrapper->getObserverListSub();
+#endif
 #endif
     }
 
@@ -609,7 +616,11 @@ public:
     // Spring's original constructor tests the untruncated manage ID before
     // looking up the list; it uses the established local-result lookup.
     soEventPresenter(int manageId, short unitId) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {
+#ifdef SO_EVENT_PRESENTER_LOOKUP_FROM_MEMBER
+        if (manageId > 0) getObserverListHelperLocal(m_obsrvrList);
+#else
         if (manageId > 0) getObserverListHelperLocal();
+#endif
     }
     // HYPOTHESIS: constructor with the list lookup storing through a local (soAnimCmdInterpreter)
     soEventPresenter(s16 manageId, s16 unitId, bool useLocalLookup) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {
