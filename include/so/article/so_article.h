@@ -56,6 +56,9 @@ public:
     soArticle(s16 manageId, s16 unitId) : soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId) { }
 #endif
     soArticle() { }
+#ifdef IT_ITEM_OBSERVER_CTORS
+    soArticle(bool isNull);
+#endif
     bool setDeactivateDescendant();
     // Non-virtual helpers of the generic article code (sora_melee).
     void setNotifyArticleEventRemove(soModuleAccesser* moduleAccesser);

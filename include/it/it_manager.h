@@ -122,7 +122,7 @@ public:
     itArchive* getItemKindArchive(int kind, int variation);
     bool preloadPokemon(int kind);
     int getItemKindArchiveRefBrresItKind(int kind, bool unk);
-    u8 getItemKindArchiveGroup(int kind, int variation);
+    int getItemKindArchiveGroup(int kind, int variation);
     void finish();
     void removeItemAfter(int kind, u32 variation, int lotKind, int lotCreateKind);
     int checkCreatableItem(int kind, u32 variation, bool force);
