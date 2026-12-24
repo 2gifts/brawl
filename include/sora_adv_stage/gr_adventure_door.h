@@ -2,6 +2,11 @@
 
 #include <StaticAssert.h>
 #include <gr/gr_yakumono.h>
+#include <mt/mt_vector.h>
+#ifdef GR_ADVENTURE_DOOR_AREA
+#include <so/area/so_area_module_impl.h>
+#include <yk/yakumono.h>
+#endif
 #include <st/st_trigger.h>
 #include <types.h>
 
@@ -11,15 +16,20 @@ struct grGimmickDoorData {
     union {
         u8 unk0[0x50];
         struct {
-            u8 unk0Padding[0x34];
+            grGimmickMotionPathData m_motionPathData; // 0x0
+            u8 unk8[0x18];
+            Vec2f m_areaOffset; // 0x20
+            Vec2f m_areaRange;  // 0x28
+            u8 unk30[4];
             u8 m_variant; // 0x34, HYPOTHESIS: 1 raises the entry position, 3 jumps straight to the step
             u8 unk35[2];
             u8 unk37;
-            u8 unk38[0xC];
+            Vec2f m_pos;                 // 0x38
+            stTriggerData m_openTrigger; // 0x40, HYPOTHESIS: the trigger that is set when a fighter enters the door
             u8 unk44;
             u8 unk45[3];
             int unk48;
-            u8 unk4C[4];
+            stTriggerData m_motionPathTrigger; // 0x4C
         };
 #ifdef ST_ADVENTURE2_IMPL
         struct {
@@ -31,22 +41,25 @@ struct grGimmickDoorData {
 #endif
     };
     stTriggerData m_validTrigger; // 0x50
+    float m_motionRatios[15];     // 0x54, one for every difficulty level (see advGetDifficultyLevel)
 };
+static_assert(sizeof(grGimmickDoorData) == 0x90, "Class is wrong size!");
 
 // HYPOTHESIS: the adventure door (sora_adv_stage gr_adventure_door.o); most of its members are not described yet.
 class grAdventureDoor : public grYakumono {
 protected:
-    union {
-        u8 unk150[0x10];           // 0x150
-        struct {
-            u8 unk150State;
-            u8 unk151[3];
-            float unk154;
-            float unk158;
-            float unk15C;
-        };
-    };
+    u8 unk150State;
+    float unk154;
+    float unk158;
+    float unk15C;
     grGimmickDoorData* m_data; // 0x160
+#ifdef GR_ADVENTURE_DOOR_AREA // opt-in (gr_adventure_door.cpp): the area members with their real types
+    u32 unk164Data;                  // 0x164
+    int unk168;                      // 0x168
+    soAreaData m_areaData;           // 0x16C
+    soSet<soAreaData> m_areaDataSet; // 0x18C
+    ykAreaData m_ykData;             // 0x194
+#else
     union {
         u8 unk164[0x3C];           // 0x164
         struct {
@@ -58,6 +71,7 @@ protected:
             u8 unk19C[4];
         };
     };
+#endif
 
 public:
     grAdventureDoor(const char* taskName);
