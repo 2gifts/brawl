@@ -466,7 +466,11 @@ public:
     bool : 1;
     bool m_isNoVoice : 1;
 #endif
+#ifdef GM_RESULT_INFO_GAME_RULE_BYTE
+    bool m_0x1B_7 : 1;                   // 0x1B
+#else
     bool : 1;                           // 0x1B
+#endif
     bool m_0x1B_6 : 1;
     bool : 1;
     bool m_isMetal : 1;
@@ -490,7 +494,11 @@ public:
         short m_0x20;
     };
     short m_startDamage;                 // 0x22
+#ifdef GM_RESULT_INFO_GAME_RULE_BYTE
+    u16 m_hitPointMax;                   // 0x24 unsigned where stOperatorRuleMelee limits the damage of a stamina match
+#else
     short m_hitPointMax;                 // 0x24
+#endif
     union {
         char _0x26[0x02];                   // 0x26
         u16 m_handicap;                     // HYPOTHESIS: the handicap that is copied to m_startDamage
