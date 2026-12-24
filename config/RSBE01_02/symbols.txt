@@ -13237,7 +13237,7 @@ beginOverlap__12hk3AxisSweepFPQ212hk3AxisSweep8hkBpNodePQ212hk3AxisSweep8hkBpNod
 endOverlap__12hk3AxisSweepFPQ212hk3AxisSweep8hkBpNodePQ212hk3AxisSweep8hkBpNodeR33hkArray<22hkBroadPhaseHandlePair> = .text:0x80308894; // type:function size:0x88
 beginOverlapCheckMarker__12hk3AxisSweepFPQ212hk3AxisSweep15hkBpCheckMarkerPQ212hk3AxisSweep8hkBpNodeUlPQ212hk3AxisSweep8hkBpNodeR33hkArray<22hkBroadPhaseHandlePair> = .text:0x8030891C; // type:function size:0xDC
 endOverlapCheckMarker__12hk3AxisSweepFPQ212hk3AxisSweep15hkBpCheckMarkerPQ212hk3AxisSweep8hkBpNodeUlPQ212hk3AxisSweep8hkBpNodeR33hkArray<22hkBroadPhaseHandlePair> = .text:0x803089F8; // type:function size:0x100
-fn_80308AF8 = .text:0x80308AF8; // type:function size:0xE5C
+updateAabbs__12hk3AxisSweepFPP18hkBroadPhaseHandlePC6hkAabbiR33hkArray<22hkBroadPhaseHandlePair>R33hkArray<22hkBroadPhaseHandlePair> = .text:0x80308AF8; // type:function size:0xE5C
 __ct__12hk3AxisSweepFRC9hkVector4RC9hkVector4i = .text:0x80309954; // type:function size:0xB24
 __ct__Q212hk3AxisSweep8hkBpAxisFv = .text:0x8030A478; // type:function size:0x18
 __dt__34hkArray<Q212hk3AxisSweep8hkBpNode>Fv = .text:0x8030A490; // type:function size:0x8C
@@ -13252,9 +13252,9 @@ updateNodesAfterInsert__12hk3AxisSweepFPQ212hk3AxisSweep8hkBpNodeiRQ212hk3AxisSw
 updateNodesAfterDelete__12hk3AxisSweepFPQ212hk3AxisSweep8hkBpNodeiRCQ212hk3AxisSweep8hkBpNode = .text:0x8030B1D8; // type:function size:0x160
 setBitsBasedOnXInterval__12hk3AxisSweepFiiRCQ212hk3AxisSweep8hkBpNodeUlPUl = .text:0x8030B338; // type:function size:0x384
 reQuerySingleObject__12hk3AxisSweepFPC18hkBroadPhaseHandleR33hkArray<22hkBroadPhaseHandlePair> = .text:0x8030B6BC; // type:function size:0x1C8
-fn_8030B884 = .text:0x8030B884; // type:function size:0x734
+addObject__12hk3AxisSweepFP18hkBroadPhaseHandleRC6hkAabbR33hkArray<22hkBroadPhaseHandlePair> = .text:0x8030B884; // type:function size:0x734
 removeObject__12hk3AxisSweepFP18hkBroadPhaseHandleR33hkArray<22hkBroadPhaseHandlePair> = .text:0x8030BFB8; // type:function size:0x49C
-fn_8030C454 = .text:0x8030C454; // type:function size:0xA30
+addObjectBatch__12hk3AxisSweepFR30hkArray<P18hkBroadPhaseHandle>R16hkArray<6hkAabb>R33hkArray<22hkBroadPhaseHandlePair> = .text:0x8030C454; // type:function size:0xA30
 fn_8030CE84 = .text:0x8030CE84; // type:function size:0x2C
 fn_8030CEB0 = .text:0x8030CEB0; // type:function size:0x3C
 fn_8030CEEC = .text:0x8030CEEC; // type:function size:0x158
