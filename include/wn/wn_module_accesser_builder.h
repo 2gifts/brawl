@@ -1317,6 +1317,20 @@ public:
 #endif
     soTransitionModule* getModule() { return (soTransitionModule*)m_moduleBytes; }
 };
+// The Poke Ball's own type list, which says soIntToType<1>: its builders are not the soIntToType<4> ones of the Fox Blaster.
+template <>
+class soTransitionModuleBuilder<soTransitionModuleBuildConfig<soTypeList<soIntToType<1>, soTypeListNullType> > > {
+    soArrayVector<soTransitionTermGroup, 1> m_groups;
+    soJagArray<soInstanceUnitFullProperty<soTransitionTerm>, soTypeList<soIntToType<1>, soTypeListNullType> > m_termArrays;
+    u8 m_moduleBytes[0x18];
+public:
+    soTransitionModuleBuilder() : m_groups(0) {
+        soTransitionTermGroup group(m_termArrays.getArrayAt(0));
+        m_groups.push(group);
+    }
+    ~soTransitionModuleBuilder() { }
+    soTransitionModule* getModule() { return (soTransitionModule*)m_moduleBytes; }
+};
 #endif
 #endif
 
