@@ -25,10 +25,7 @@
 // 0x10 bytes of the game data: two words that tell how the files of each medium are counted
 extern int lbl_80423690[4];
 
-// main.dol functions that have no names yet: the constructor of muCollection (called as a function by the menus) and
-// the status of a pad of the controller.
-extern "C" muCollection* fn_800C35CC(void* mem, int kind, nw4r::g3d::ResFile modelRes, nw4r::g3d::ResFile msgRes, void* msgData,
-                                     void* scnRoot, int drawPriority, Heaps::HeapType heap, Heaps::HeapType heap2, u8 unk0, u8 unk2);
+// main.dol function that has no name yet: the status of a pad of the controller.
 extern "C" gfPadStatus fn_800B9F90(muMenuController* controller, int unk);
 
 inline muRecorder::Data::~Data() { reset(0); }
@@ -548,13 +545,11 @@ void muCollectionViewer::dispPreview() {
 }
 
 void muCollectionViewer::createMuCollection(int kind) {
-    void* mem = operator new(sizeof(muCollection), Heaps::MenuInstance);
-    if (mem != NULL) {
-        void* msgData = m_work->m_msgFile2.m_handle.getBuffer();
-        mem = fn_800C35CC(mem, kind, m_work->m_waitRes, m_work->m_noticeRes, msgData, getScnRoot(), 0x1A,
-                          Heaps::MenuInstance, Heaps::MenuResource, 0, 0xF0);
-    }
-    m_work->m_collection = static_cast<muCollection*>(mem);
+    void* msgData;
+    // The message file is read before the two resource files are copied.
+    m_work->m_collection = new (Heaps::MenuInstance)
+        muCollection(kind, m_work->m_waitRes, (msgData = m_work->m_msgFile2.m_handle.getBuffer(), m_work->m_noticeRes),
+                     msgData, getScnRoot(), 0x1A, Heaps::MenuInstance, Heaps::MenuResource, 0, 0xF0);
 }
 
 int muCollectionViewer::getCurFreeBlock() {
