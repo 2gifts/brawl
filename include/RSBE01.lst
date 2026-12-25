@@ -2869,7 +2869,7 @@ CC008000:WGPIPE
 801039B4:update__13IfCoinShooterFv
 80103A7C:onUpdate__13IfCoinShooterFv
 80103C40:update__22IfCoinShooterLabelImplFv
-80103C44:isLoadFinish__13IfCoinShooterFv
+80103C44:isLoadFinish__13IfCoinShooterCFv
 80103CA0:start__13IfCoinShooterFv
 80103CAC:isQuit__13IfCoinShooterCFv
 80103CF8:setCoinCount__13IfCoinShooterFib
@@ -17236,12 +17236,14 @@ CC008000:WGPIPE
 27,1,191CC:begin__18soMotionModuleImplFv
 27,1,192F0:rewind__18soMotionModuleImplFv
 27,1,1943C:turnBack__18soMotionModuleImplFv
+27,1,195A8:notifyEventAnimCmd__18soMotionModuleImplFP9acAnimCmdP16soModuleAccesseri
 27,1,1B340:isObserv__18soMotionModuleImplFc
 27,1,1B354:syncAnimCmdInterpreterMain__18soMotionModuleImplFibRC15soAttributeFlagbf
 27,1,1B5E0:isEmpty__36soArrayFixed<20soAnimCmdAddressPack>CFv
 27,1,1B614:syncPartialAnimCmdInterpreterMain__18soMotionModuleImplFiibRC15soAttributeFlagbf
 27,1,1B7D0:checkTransition__18soMotionModuleImplFi
 27,1,1B8A0:addDefaultTransitionTerm__18soMotionModuleImplFPvi
+27,1,1B92C:addTransitionTerm__18soMotionModuleImplFPvii
 27,1,1BA40:__dt__13soGeneralTermFv
 27,1,1BA80:applyDefaultTransitionTerm__18soMotionModuleImplFv
 27,1,1BB88:setShareCancelNode__18soMotionModuleImplFii
@@ -17291,7 +17293,7 @@ CC008000:WGPIPE
 27,1,1CC24:__dt__40soArrayVector<20soAnimCmdAddressPack,20>Fv
 27,1,1CC8C:__dt__23soArrayVector<5Vec3f,1>Fv
 27,1,1CCCC:__dt__19soArrayVector<Ul,1>Fv
-27,1,1CD0C:__ct__19soMotionChangeParamFiffbbbb
+27,1,1CD0C:__defctor__19soMotionChangeParamFv
 27,1,1CD44:__dt__38soArrayVector<19soMotionChangeParam,4>Fv
 27,1,1CDAC:isFull__38soArrayVector<19soMotionChangeParam,4>CFv
 27,1,1CDB8:at__29soArrayVectorAbstract<5Vec3f>Fl
