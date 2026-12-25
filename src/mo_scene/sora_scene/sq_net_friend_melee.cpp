@@ -435,7 +435,7 @@ bool sqNetFriendMelee::setupMelee() {
         }
     }
     mode->m_meleeInitData.m_numPlayers = numPlayers;
-    fn_1_32F8();
+    resolveNetworkCharacter__14scMemoryChangeFv();
     fn_1_3D2D8();
     return true;
 }

@@ -23,7 +23,7 @@ extern "C" void changeInput__16CameraControllerFQ216CameraController4Kind(void* 
 extern "C" void startKeepScreen__17gfKeepFrameBufferFv(void* keeper);
 extern "C" void endKeepScreen__17gfKeepFrameBufferFv(void* keeper);
 // muMenu: the numbers of the fighters and the narrations
-extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(int kind);
+extern "C" int exchangeMuSelchkind2GmCharacterKind__6muMenuFi(int kind);
 extern "C" int exchangeSelchkind2SelCharNarrationSndID__6muMenuFiii(int kind);
 extern "C" void startRumbleController__6muMenuFiii(int pad, int length, int tag);
 // The first costume of the picture of the fighter in the files of the faces (stock icon index)
@@ -1219,7 +1219,7 @@ void muTourEntryTask::setVsState() {
             *charKind = alternatives[randi(2)];
         }
         player->m_characterKind =
-            exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(*charKind);
+            exchangeMuSelchkind2GmCharacterKind__6muMenuFi(*charKind);
         switch (m_fighters[i].m_kind) {
         case 0:
             player->m_state = 0;
