@@ -875,7 +875,8 @@ class soTeamModuleBuilder<soTeamModuleBuildConfig<soTeamImpl, soTeamModuleImpl> 
     soTeamModuleImpl m_module;
 public:
     soTeamModuleBuilder(s32 team, soModuleAccesser* acc)
-#ifdef WN_DUMMY_FIGHTER_FULL_BUILDER // BYTES: the dummy fighter calls the team builder constructor out of line
+// BYTES: the dummy fighter and the Landmaster call the team builder constructor out of line
+#if defined(WN_DUMMY_FIGHTER_FULL_BUILDER) || defined(WN_FOX_LAND_MASTER_UNIT)
         __attribute__((never_inline))
 #endif
         :
@@ -1513,7 +1514,12 @@ public:
         __attribute__((always_inline))
 #endif
         :
-        soModuleAccesserBuilder<BC>(owner, bd), m_animCmdSubBuilder(&this->m_moduleAccsr, bd) { }
+        soModuleAccesserBuilder<BC>(owner, bd),
+#ifdef WN_FOX_LAND_MASTER_UNIT
+        m_animCmdSubBuilder(this->getModuleAccesser(), bd) { } // MATCH-ONLY: keeps the accesser's address in a register
+#else
+        m_animCmdSubBuilder(&this->m_moduleAccsr, bd) { }
+#endif
 #ifdef WN_MODULE_ACCESSER_BUILDER_DTOR_OUT_OF_LINE // BYTES: opt-in, the weapon builder destructor calls this one out of line
     ~wnModuleAccesserBuilder() __attribute__((never_inline)) { }
 #else

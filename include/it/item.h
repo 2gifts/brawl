@@ -722,10 +722,10 @@ public:
     int enumFighter(StageObject** out, u32 flags);
     void updateScaleAnim();
     // HYPOTHESIS: parameters read off the call sites in inhaled (a frame step and the position to suck the item to).
-    bool inhaled(float step, Vec3f* pos);
+    bool inhaled(Vec3f* pos, float step);
     void reqLostEffect();
     // HYPOTHESIS: read off the call sites in appear; the speed argument is a plain 2D speed.
-    void appear1(float rate, Vec3f* speed);
+    void appear1(Vec3f* speed, float rate);
     void setupThrowAttack(float lr, float powerMulStatus, Vec3f* direction);
     bool onShield();
     bool onReflect();

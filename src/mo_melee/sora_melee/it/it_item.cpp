@@ -3206,7 +3206,7 @@ void BaseItem::appear(Vec3f* position, int mode, float speed) {
 }
 
 // The same pop-out for a given rate along an existing speed (used when the speed was already decided).
-void BaseItem::appear1(float rate, Vec3f* speed) {
+void BaseItem::appear1(Vec3f* speed, float rate) {
     float gravity = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD50, 0);
     float zero = 0.0f;
     if (gravity > zero) {
@@ -3528,7 +3528,7 @@ float BaseItem::getInhaledCount() {
 
 // Kirby's inhale: a free item that may be inhaled is pulled to the given position; on the first call it is made
 // inert (no collision, no correction, no hit/attack boxes, air situation) and its start position is remembered.
-bool BaseItem::inhaled(float step, Vec3f* pos) {
+bool BaseItem::inhaled(Vec3f* pos, float step) {
     int held;
     if (moduleAccesser.getStatusModule().getStatusKind() == 2) {
         held = 1;
