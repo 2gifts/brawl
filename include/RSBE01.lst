@@ -1974,7 +1974,7 @@ CC008000:WGPIPE
 800A9660:addCallBack__17cmPhotoControllerFP10utListNode
 800A9668:removeCallBack__17cmPhotoControllerFP10utListNode
 800A967C:store__17cmPhotoControllerFv
-800A970C:restore__17cmPhotoControllerFQ217cmPhotoController7unk28_t
+800A970C:restore__17cmPhotoControllerFRCQ217cmPhotoController7unk28_t
 800A9760:__ct__20cmFigDisp1ControllerFv
 800A97AC:setCamParamByObjWidth__20cmFigDisp1ControllerFf
 800A9914:update__20cmFigDisp1ControllerFf
@@ -2089,6 +2089,7 @@ CC008000:WGPIPE
 800B08A0:renderDebug__8MenuRootFv
 800B08A4:init__8MenuRootFv
 800B08A8:create__16muObjProcessTaskFQ25Heaps8HeapType
+800B0948:processAnim__16muObjProcessTaskFv
 800B20B0:enableSkipMatrix__8MuObjectFb
 800B21C4:enableSkipMaterial__8MuObjectFb
 800B22B8:calcMatrix__8MuObjectFv
@@ -14056,14 +14057,14 @@ CC008000:WGPIPE
 2,1,10124:calcSeal__14tySealListTaskFv
 2,1,10600:selectSeal__14tySealListTaskFi
 2,1,109F0:drawSealData__14tySealListTaskFv
-2,1,10EC0:numberPrint__14tySealListTaskFv
+2,1,10EC0:numberPrint__14tySealListTaskFPcUli
 2,1,10FDC:drawSealPage__14tySealListTaskFv
 2,1,112A8:setLineMdl__14tySealListTaskFv
 2,1,114FC:clearSealPage__14tySealListTaskFv
 2,1,116AC:loadPage__14tySealListTaskFv
 2,1,117BC:calcSetPage__14tySealListTaskFv
 2,1,12570:initMdlData__14tySealListTaskFv
-2,1,12C6C:ctrlSetup__14tySealListTaskFv
+2,1,12C6C:ctrlSetup__14tySealListTaskFP11gfPadStatus
 2,1,12E60:isSkipOff__14tySealListTaskFv
 2,1,12F28:getBuffer__10muMenuMainFi
 2,1,12F48:setPanelTask__10muProcMenuFP15muPanelCtrlTask
