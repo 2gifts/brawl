@@ -152,7 +152,7 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
+            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getVisAnimName;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
@@ -229,7 +229,7 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
+            bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getVisAnimName;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
@@ -478,7 +478,7 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
+                    bool (MuObject::*change)(const char*) = &MuObject::changeVisAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getVisAnimName;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
