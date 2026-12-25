@@ -179,7 +179,7 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
+            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getClrAnimName;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
@@ -256,7 +256,7 @@ void IfAdvRadar::createModel() {
         }
         {
             Name animName = name;
-            void (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
+            bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
             const char* (MuObject::*get)() = &MuObject::getClrAnimName;
             const char* current = (object->*get)();
             if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
@@ -376,7 +376,7 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
+                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getClrAnimName;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
@@ -505,7 +505,7 @@ void IfAdvRadar::refresh() {
                 }
                 {
                     Name animName = name;
-                    void (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
+                    bool (MuObject::*change)(const char*) = &MuObject::changeClrAnimNIf;
                     const char* (MuObject::*get)() = &MuObject::getClrAnimName;
                     const char* current = (object->*get)();
                     if (current == NULL || (strcmp(animName.text, current) != 0 ? true : false)) {
