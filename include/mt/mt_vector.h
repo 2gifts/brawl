@@ -233,6 +233,9 @@ public:
         sub(v, &disp);
         return disp.length();
     }
+#elif defined(GR_COLL_STATUS_NATIVE_LAYOUT)
+    // Opt-in: grCollStatus measures its touched lines with this and keeps the difference unnamed.
+    float distance(Vec2f* v) { return (*this - *v).length(); }
 #else
     float distance(Vec2f* v) {
         Vec2f disp = *this - *v;
