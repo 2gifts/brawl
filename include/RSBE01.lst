@@ -3064,7 +3064,7 @@ CC008000:WGPIPE
 80111A94:getSegmentTrace1__11grCollisionFP15grCollSegmentExP11clSegment2DP15grCollisionLinei
 80111AF4:getPreSegment1__11grCollisionFP15grCollSegmentExP15grCollisionLinei
 80111B50:getLine__11grCollisionFUs
-80111B60:getLine1__11grCollisionFUs
+80111B60:getLine1__11grCollisionFUl
 80111B70:getRightLine__11grCollisionFP15grCollisionLine
 80111B94:getLeftLine__11grCollisionFP15grCollisionLine
 80111BB8:getSrcVtx__11grCollisionFP16grCollisionJointi
@@ -33780,7 +33780,7 @@ CC008000:WGPIPE
 27,1,2237D0:loadStageAttrParam__5StageFP9gfArchivei
 27,1,223824:loadStageAttackData__5StageFP9gfArchiveiUc
 27,1,223930:setStageAttackData__5StageFPi
-27,1,223A08:setStageAttackData__5StageFP20grGimmickDamageFloorUl
+27,1,223A08:setStageAttackData__5StageFP20grGimmickDamageFloor
 27,1,223A10:initSoundParameters__5StageFv
 27,1,223B6C:setSoundParameters__5StageFP7stParam
 27,1,22405C:setSoundParameters__5StageFP22stAdventure2StageParam
@@ -33949,13 +33949,13 @@ CC008000:WGPIPE
 27,1,22C710:createObj__6stEditFv
 27,1,22CA38:setPokeTrainerBasePos__6stEditFP5Vec3f
 27,1,22CB50:getModeFlag__6stEditFUlUl
-27,1,22CBFC:getModeFlag_NoHang__6stEditFUlPUlPUlUlUl
-27,1,22D1D8:getModeFlag_DisableLink__6stEditFUlPUlPUlUlUl
+27,1,22CBFC:getModeFlag_NoHang__6stEditFUlPCUlPCUlUlUl
+27,1,22D1D8:getModeFlag_DisableLink__6stEditFUlPCUlPCUlUlUl
 27,1,22D33C:getModeFlag_TypeLadder__6stEditFUlUlPUlPUlUlUl
 27,1,22DA48:initStageBlocks__6stEditFv
 27,1,22DB3C:makeBlockMasks__6stEditFUlPUl
 27,1,22E42C:createCollisionEdit__6stEditFP9gfArchiveUlUlP6GroundUl
-27,1,22E68C:checkCollisionDisableLine__6stEditFPUl
+27,1,22E68C:checkCollisionDisableLine__6stEditFPCUl
 27,1,22E9C0:setItemPosition__6stEditFv
 27,1,22F5C8:createStageBlocks__6stEditFUlPUl
 27,1,22FEA0:deleteBlock__6stEditFP11stEditBlock
@@ -48225,6 +48225,7 @@ CC008000:WGPIPE
 48,1,79A4:__ct__23grMarioPastBlockPosLiteFPCc
 48,1,7A88:__dt__23grMarioPastBlockPosLiteFv
 48,1,7BE8:startup__23grMarioPastBlockPosLiteFP9gfArchiveUlQ211gfSceneRoot9LayerType
+48,1,7CB8:getModel__6GroundFUl
 48,1,7CC8:drawProc__23grMarioPastBlockPosLiteFPQ34nw4r3g3d7ScnProcb
 48,1,7D10:processAnim__23grMarioPastBlockPosLiteFv
 48,1,7D68:update__23grMarioPastBlockPosLiteFf
@@ -52564,20 +52565,20 @@ CC008000:WGPIPE
 60,1,22F4:setType__13grTenganFloorFUc
 60,1,22FC:update__8stTenganFf
 60,1,230C:eventLaserUpdate__8stTenganFf
-60,1,2C64:eventDropStageUpdate__8stTenganFv
-60,1,2DB8:eventRebuildStageUpdate__8stTenganFv
+60,1,2C64:eventDropStageUpdate__8stTenganFf
+60,1,2DB8:eventRebuildStageUpdate__8stTenganFf
 60,1,2EB4:eventCameraRollUpdate__8stTenganFf
 60,1,3158:eventSlowUpdate__8stTenganFf
 60,1,34D4:eventPokemonUpdate__8stTenganFf
 60,1,3B3C:eventUpDownReversUpdate__8stTenganFf
-60,1,3E48:eventAuraUpdate__8stTenganFv
-60,1,40AC:eventGravityHalfUpdate__8stTenganFv
-60,1,420C:eventBoomerangUpdate__8stTenganFv
-60,1,4454:eventRandomCallUpdate__8stTenganFv
+60,1,3E48:eventAuraUpdate__8stTenganFf
+60,1,40AC:eventGravityHalfUpdate__8stTenganFf
+60,1,420C:eventBoomerangUpdate__8stTenganFf
+60,1,4454:eventRandomCallUpdate__8stTenganFf
 60,1,4670:eventSonicWaveCallUpdate__8stTenganFf
 60,1,4D48:setEventDialga__8stTenganFf
 60,1,5154:setEventValkia__8stTenganFf
-60,1,551C:setEventCrecelia__8stTenganFv
+60,1,551C:setEventCrecelia__8stTenganFf
 60,1,56B4:updateEvent__8stTenganFf
 60,1,6098:getZoneLightSetIndex__8stTenganFP5Vec3f
 60,1,6110:startFighterEvent__5StageFv
@@ -61039,7 +61040,8 @@ CC008000:WGPIPE
 82,3,4:__destroy_global_chain_reference
 
 // .data
-82,5,0:sStatics
+82,5,0:sNoTag
+82,5,4:sParam
 82,5,360:__vt__12stDxCorneria
 82,5,5B0:__RTTI__12stDxCorneria
 82,5,5E0:__RTTI__7stMelee
@@ -61238,12 +61240,12 @@ CC008000:WGPIPE
 85,1,404:createObj__6stEditFv
 85,1,72C:setPokeTrainerBasePos__6stEditFP5Vec3f
 85,1,844:getModeFlag__6stEditFUlUl
-85,1,8F0:getModeFlag_NoHang__6stEditFUlPUlPUlUlUl
-85,1,ECC:getModeFlag_DisableLink__6stEditFUlPUlPUlUlUl
+85,1,8F0:getModeFlag_NoHang__6stEditFUlPCUlPCUlUlUl
+85,1,ECC:getModeFlag_DisableLink__6stEditFUlPCUlPCUlUlUl
 85,1,1030:getModeFlag_TypeLadder__6stEditFUlUlPUlPUlUlUl
 85,1,173C:makeBlockMasks__6stEditFUlPUl
 85,1,202C:createCollisionEdit__6stEditFP9gfArchiveUlUlP6GroundUl
-85,1,228C:checkCollisionDisableLine__6stEditFPUl
+85,1,228C:checkCollisionDisableLine__6stEditFPCUl
 85,1,25C0:setItemPosition__6stEditFv
 85,1,31C8:createStageBlocks__6stEditFUlPUl
 85,1,3924:deleteBlock__6stEditFP11stEditBlock
@@ -61826,6 +61828,8 @@ CC008000:WGPIPE
 89,3,4:__destroy_global_chain_reference
 
 // .data
+89,5,0:sNoTag
+89,5,4:sLevels
 89,5,400:sItems
 89,5,8D8:__RTTI__26grGimmickTargetBreakSpring
 89,5,8E0:__vt__13stTargetBreak
