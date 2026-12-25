@@ -2707,9 +2707,8 @@ int stAdventure2::getPokeTrainerPointNum() {
     return m_pokeTrainerPointNum;
 }
 
-void stAdventure2::getPokeTrainerPointData(int* unk1, int unk2) {
-    Vec2f* dst = ((Vec2f*)(unk1));
-    *dst = m_pokeTrainerPointData[unk2];
+void stAdventure2::getPokeTrainerPointData(Vec2f* pos, int index) {
+    *pos = m_pokeTrainerPointData[index];
 }
 
 float stAdventure2::getPokeTrainerPositionZ() {

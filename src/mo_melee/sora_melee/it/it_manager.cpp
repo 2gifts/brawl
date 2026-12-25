@@ -3489,7 +3489,7 @@ struct itMoneyKind {
 };
 
 // Drops the amount as bills and coins that fly off around the speed's direction; returns how much was dropped.
-int itManager::createMoney(char* createOwnerTaskId, Vec3f* pos, Vec2f* speed, u32 amountToDrop, u32 isPickable, u32 isOnlyBill) {
+int itManager::createMoney(int createOwnerTaskId, Vec3f* pos, Vec2f* speed, u32 amountToDrop, u32 isPickable, u32 isOnlyBill) {
     int amount = amountToDrop;
     const itMoneyKind kinds[] = {
         { Item_Bill, 0, 10, 0.7f, 0.3f },
@@ -3553,7 +3553,7 @@ int itManager::createMoney(char* createOwnerTaskId, Vec3f* pos, Vec2f* speed, u3
             money = kinds[0];
             money.m_amount = moneyAmount;
         }
-        BaseItem* item = createBaseItem(pos, pos, 1.0f, static_cast<itKind>(money.m_kind), money.m_variation, reinterpret_cast<int>(createOwnerTaskId), -1, NULL, 0, 0xFFFF, 0, 0xFFFF, 20);
+        BaseItem* item = createBaseItem(pos, pos, 1.0f, static_cast<itKind>(money.m_kind), money.m_variation, createOwnerTaskId, -1, NULL, 0, 0xFFFF, 0, 0xFFFF, 20);
         if (item == NULL) {
             break;
         }
