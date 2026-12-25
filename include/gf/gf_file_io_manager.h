@@ -110,6 +110,7 @@ public:
     static gfFileIOManager* create();
     static void syncCallback(u8 command, u16 value);
     void callback(u8 command, u16 value);
+    static void ipSwitchCallback();
     // HYPOTHESIS: takes the finished read requests off the second queue; true when no request still waits for its command.
     bool update();
 };
@@ -117,7 +118,12 @@ static_assert(sizeof(gfFileIOManager) == 0x9c, "Wrong size for class!");
 
 extern gfFileIOManager* g_gfFileIOManager;
 
-class gfFileIOReplayCallback {
+class IKeyRecord_SyncCommandCallback {
+public:
+    virtual int notify_SyncCommand(u8 command, u16 value) = 0;
+};
+
+class gfFileIOReplayCallback : public IKeyRecord_SyncCommandCallback {
 public:
     virtual int notify_SyncCommand(u8 command, u16 value);
 };

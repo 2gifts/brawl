@@ -231,13 +231,24 @@ public:
     static int exchangeGmCharacterKind2Something(int id);
     static void startRumbleController(int controller, int rumbleStrength, int rumbleSetting);
     static int exchangeMuSelchkind2MuStockchkind(int id);
+#ifdef MU_ADV_SEAL_IMPL
+    // HYPOTHESIS: only the kind is read (the map's names end in Fiii, but the sticker menu sets one argument).
+    static int exchangeGmCharacterKindToMuCharKind(int id);
+    static bool isCharUsable(int id);
+#endif
 #ifdef MU_MENU_EXCHANGE_GM_CHARACTER_KIND
-    static int exchangeMuSelchkind2GmCharacterKind(int id, int, int);
+    static int exchangeMuSelchkind2GmCharacterKind(int id);
+    static int exchangeGmCharacterKind2MuSelchkind(int id);
 #endif
     static const char* exchangeMuStockchkind2MuCharName(int id);
     static int getStockFrameID(int id);
     static int getFighterColorFileNo(int charKind, int costumeID);
     static int findCharTeamColorNo(int charKind, int teamColor, int teamSet);
+#ifdef SC_MEMORY_CHANGE_MENU_API
+    // HYPOTHESIS: the parameters from the calls (the symbols say int, int, int for both).
+    static int exchangeGmCharacterKind2MuSelchkind(int charKind);
+    static int getCharColorNo(int charKind, int teamColor);
+#endif
 
     muMenu(const char* name) : gfScene(name) { }
 };

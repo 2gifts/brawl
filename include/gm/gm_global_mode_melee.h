@@ -332,8 +332,12 @@ public:
             bool m_0x5_7 : 1;
             bool m_0x5_6 : 1;
             bool m_0x5_5 : 1;
+#ifdef SC_MELEE_FULL
+            u8 m_0x5_3 : 2; // HYPOTHESIS: the camera setting (1: the fixed camera)
+#else
             bool m_0x5_4 : 1;
             bool m_0x5_3 : 1;
+#endif
             bool m_0x5_2 : 1;
             bool m_0x5_1 : 1;
             bool m_0x5_0 : 1;
@@ -404,7 +408,11 @@ public:
             u32 unk54;
         };
         struct {
+#ifdef SC_MELEE_FULL
+            int m_0x4C;             // HYPOTHESIS: the random seed of the match (scMelee::startPatch, scMelee::start)
+#else
             char _0x4c_pad[0x04];
+#endif
             u8 m_0x50;           // 0x50
             char _0x51[0x07];
             u8 m_figureRareBit;  // 0x58: the trophy lottery rarity bits of the match (copied from the record)
@@ -446,7 +454,14 @@ public:
             u8 m_0x81;          // 0x81
         };
     };
+#ifdef SC_MELEE_FULL
+    bool m_0x82_7 : 1;          // 0x82
+    bool m_0x82_6 : 1;
+    u8 : 6;
+    char _0x83[0x0D];
+#else
     char _0x82[0x0E];           // 0x82
+#endif
 };
 static_assert(sizeof(gmMeleeInitData) == 0x90, "Class is wrong size!");
 
@@ -537,7 +552,12 @@ public:
             u8 m_0x3C;
             u8 m_padNo;                     // 0x3D HYPOTHESIS: the pad that controls the player, 1-based (0: none); WarioWare reads it
             u8 m_0x3E_7 : 1;                // 0x3E HYPOTHESIS: set for a player on a local pad (stGetLocalControllerMask)
+#ifdef SC_MELEE_FULL
+            u8 m_0x3E_6 : 1;                // HYPOTHESIS: set for a player of another console (scMelee::startPatch)
+            u8 : 6;
+#else
             u8 : 7;
+#endif
             u8 m_0x3F;                      // the player number it was initialised with
         };
     };
@@ -561,6 +581,10 @@ class gmGlobalModeMelee {
 public:
     void gmSetRuleToGlobalModeMelee();
     void gmInitVSMelee();
+#ifdef SC_MELEE_FULL
+    // BYTES: scMelee copies the mode member by member: three bytes in front, no padding and nothing after the players.
+    s8 unk0[3];                // 0x00
+#else
     union {
         char _0[0x08];
         struct {
@@ -570,8 +594,13 @@ public:
             char unk3[5];
         };
     };                         // 0x00
+#endif
     gmMeleeInitData m_meleeInitData;       // 0x08
     gmPlayerInitData m_playersInitData[MAX_PLAYERS]; // 0x98
+#ifdef SC_MELEE_FULL
+    int : 32;
+#else
     char _1[4];
+#endif
 };
 static_assert(sizeof(gmGlobalModeMelee) == 0x320, "Class is wrong size!");

@@ -166,9 +166,17 @@ struct gmGlobalRecord {
     static_assert(sizeof(InfoAppFlagData) == 0x1F4, "Class is wrong size!");
 
     struct EventHiScoreData {
+#ifdef GM_RESULT_INFO_GAME_RULE_BYTE
+        // HYPOTHESIS: by difficulty and event, the hardest difficulty cleared so far plus one and the best score.
+        struct {
+            u32 m_clearLevel : 2;
+            u32 m_score : 30;
+        } m_scores[3][51];
+#else
         u32 m_easyScores[51];
         u32 m_normalScores[51];
         u32 m_hardScores[51];
+#endif
     };
 
     struct MenuData {
@@ -686,7 +694,11 @@ struct gmAdvData {
     Level m_levels[34];          // 0x000
     float m_unk2A8;              // 0x2A8
     u16 m_mapFlags;              // 0x2AC: the parts of the map that are shown
+#ifdef SQ_ADVENTURE_IMPL
+    int unk2B0;                  // 0x2B0 HYPOTHESIS: the last place that was chosen on the map
+#else
     char _2AE[6];
+#endif
     // HYPOTHESIS: the list of fighters the adventure lets the second player take turns with (stAdventure2::
     // startFighterEvent copies the whole block, then picks m_kinds[m_index] and advances m_index).
     struct CharList {
@@ -709,7 +721,11 @@ struct gmAdvData {
         char _5F8[2];
         u16 unk5F8;
     };
+#if defined(ST_ADVENTURE2_IMPL) && defined(SQ_ADVENTURE_IMPL)
+    s8 unk5FA;                   // 0x5FA HYPOTHESIS: the stock count, signed (adFtEvent tests it below zero)
+#else
     u8 unk5FA;                   // 0x5FA
+#endif
     char _5FB;
     u8 unk5FC;                   // 0x5FC
     u8 m_difficultyLevel;        // 0x5FD
@@ -736,6 +752,18 @@ struct gmAdvData {
             u8 unk607_8 : 1; // set when Zelda is to be rescued from the boss (0: Peach)
             u8 unk607_lo : 3;
             char _608[4];
+#elif defined(SQ_ADVENTURE_IMPL)
+            union {
+                char _607[5];
+                struct {
+                    u8 : 4;
+                    u8 unk607_3 : 1;
+                    u8 unk607_2 : 1;
+                    u8 unk607_1 : 1;
+                    u8 unk607_0 : 1;
+                    u8 unk608[4];            // 0x608 HYPOTHESIS: how often each hidden challenger was lost to
+                };
+            };
 #else
             char _607[5];
 #endif
@@ -777,11 +805,20 @@ struct gmAdvData {
         struct {
             char _6D0_pad[0x28];
             // HYPOTHESIS: 35 lists of 40 entries, free while the first word is 0 (sqAdventure::start clears them).
+#ifdef MU_ADV_SEAL_IMPL
+            // One sticker on a stand (the sticker menu copies the position as floats).
+            struct {
+                s32 unk0; // the id of the sticker, 0 for none
+                float m_x;
+                float m_y;
+            } unk6F8[35][40];     // 0x6F8
+#else
             struct {
                 s32 unk0;
                 s32 unk4;
                 s32 unk8;
             } unk6F8[35][40];     // 0x6F8
+#endif
         };
 #endif
     };
@@ -795,7 +832,7 @@ struct gmAdvData {
     u32 unk4898[24];             // 0x4898: four words, then ten pairs (GameGlobal's constructor)
     u32 unk48F8;                 // 0x48F8
 #endif
-#ifdef ST_ADVENTURE2_IMPL
+#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL)
     u32 _48FC;
     s64 m_playTicks;             // 0x4900 HYPOTHESIS: the tick counters of adAutoSave::init
     s64 m_totalTicks;            // 0x4908
@@ -820,7 +857,12 @@ struct gmAdvData {
     u16 m_stageCoin;             // 0x4920: coins picked up on the stage (times 10 when added)
     char _4922[2];
     Flags m_flags;               // 0x4924
+#if defined(ST_ADVENTURE2_IMPL) && defined(SQ_ADVENTURE_IMPL)
+    // HYPOTHESIS: the kinds of the last three fallen fighters, the latest first (adFtEvent::notifyEventDead).
+    s8 unk4925[3];
+#else
     char _4925[3];
+#endif
     PadInfo m_padInfo[2];        // 0x4928
     union {
         char _4938[0x20];
@@ -830,7 +872,7 @@ struct gmAdvData {
             u32 m_totalStampHi;     // 0x4940
             u32 m_totalStampLo;     // 0x4944
         };
-#ifdef ST_ADVENTURE2_IMPL
+#if defined(ST_ADVENTURE2_IMPL) || defined(SQ_ADVENTURE_IMPL)
         struct {
             s64 m_playStamp;        // 0x4938
             s64 m_totalStamp;       // 0x4940

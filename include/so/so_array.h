@@ -39,7 +39,11 @@ bool soArrayFixed<T>::isEmpty() const { return this->size() == 0; }
 #endif
 
 template<typename T>
+#ifdef IT_ITEM_OBSERVER_CTORS
+class soArrayFixedNull : public soArrayFixed<T> {
+#else
 class soArrayFixedNull : soArrayFixed<T> {
+#endif
 public:
     virtual bool isNull() const { return true; }
     virtual T& at(s32 index) {
@@ -92,7 +96,11 @@ public:
 #else
     soArrayContractibleTable(const soArrayContractibleTable& other)
         : soConnectable<soArrayContractibleTable<T> >(other), m_elements(other.m_elements), m_size(other.m_size) {
+#if defined(IT_KINETIC_MODULE_IMPL_FULL) || defined(IT_CUSTOMIZER_BOOL_HOOKS)
+        if (!m_elements) { // BYTES: the item kinetic module tests the copied pointer.
+#else
         if (!other.m_elements) {
+#endif
             m_size = 0;
         }
     }
@@ -128,11 +136,19 @@ public:
         if (this == &other)
             return *this;
         soConnectable<soArrayContractibleTable<T> >::operator=(other);
+#if defined(SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_PLAIN) || defined(IT_CUSTOMIZER_BOOL_HOOKS)
+        // Opt-in (wn_kirby_pikmin.cpp and BaseItem::activate): the test reads the copied pointer.
+        m_elements = other.m_elements;
+        m_size = other.m_size;
+        if (!m_elements)
+            m_size = 0;
+#else
         const bool noElements = (other.m_elements == nullptr);
         m_elements = other.m_elements;
         m_size = other.m_size;
         if (noElements)
             m_size = 0;
+#endif
         return *this;
     }
 

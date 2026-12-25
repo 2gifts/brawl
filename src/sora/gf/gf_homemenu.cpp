@@ -1,5 +1,5 @@
-#define GF_HOMEMENU_LAYOUT
-#define MU_NAME_CPP // BYTES: the null m_next of the return status callback base
+#define GF_HOMEMENU_CPP
+#define MU_NAME_CPP
 #include <gf/gf_archive.h>
 #include <gf/gf_file_io_handle.h>
 #include <mv/mv_movie_player.h>
@@ -19,16 +19,15 @@
 #include <gf/gf_pad_system.h>
 #include <nw4r/math/math_arithmetic.h>
 #include <revolution/OS/OSAlarm.h>
-#include <snd/snd_system.h>
+#include <revolution/OS/OSError.h>
+#include <revolution/SC/scapi.h>
+#include <revolution/TPL/TPL.h>
 #include <revolution/VI/vi.h>
 #include <string.h>
+#include <snd/snd_system.h>
 #include <types.h>
 
 extern "C" void HBMStartBlackOut();
-extern "C" u8 SCGetLanguage();
-extern TPLPalette HomeBtnIcon;
-
-gfTriggerCallback::~gfTriggerCallback() { }
 
 void gfHomeMenu::userProc() {
     unkB1_20 = 1;
@@ -37,7 +36,7 @@ void gfHomeMenu::userProc() {
     }
 }
 
-bool gfHomeMenu::returnStatus() const {
+bool gfHomeMenu::returnStatus() {
     bool result = false;
     if (unkB0.unkB0Mode != 1 || !unkB1_10 || unkB0.unkB0Hi != 2) {
         result = true;
@@ -104,8 +103,8 @@ bool calcDigitalCursorPos(u32 buttons, Vec2f* pos) {
     pos->m_y = pos->m_y > 1.0f ? 1.0f : pos->m_y < -1.0f ? -1.0f : pos->m_y;
     return true;
 }
-extern "C" void KPADEnableDPD(s32 p1);
-extern "C" void KPADDisableDPD(s32 p1);
+extern "C" void fn_80228154(s32 p1);
+extern "C" void fn_80228138(s32 p1);
 
 struct gfHomeMenuFields {
     char unk0[0x9C];
@@ -129,10 +128,10 @@ void gfHomeMenu::start() {
         var_r4 = 1;
     }
     if (var_r4 != 0) {
-        KPADEnableDPD(0);
-        KPADEnableDPD(1);
-        KPADEnableDPD(2);
-        KPADEnableDPD(3);
+        fn_80228154(0);
+        fn_80228154(1);
+        fn_80228154(2);
+        fn_80228154(3);
     }
     self->unkB0.unkB0Mode = 1;
 }
@@ -140,10 +139,10 @@ void gfHomeMenu::start() {
 void gfHomeMenu::kill() {
     gfHomeMenuFields* self = reinterpret_cast<gfHomeMenuFields*>(this);
 
-    KPADDisableDPD(0);
-    KPADDisableDPD(1);
-    KPADDisableDPD(2);
-    KPADDisableDPD(3);
+    fn_80228138(0);
+    fn_80228138(1);
+    fn_80228138(2);
+    fn_80228138(3);
     self->unkB0.unkB0Mode = 2;
 }
 
@@ -171,20 +170,35 @@ unsigned char lbl_804955D8[0x2100] __attribute__((aligned(8))) = { 0 };
 // TODO: clean up, give variables real names
 extern "C" void fn_8003626C(void) {}
 
+// TODO: clean up, give variables real names
+namespace jj_8003682C {
+extern "C" void __dt__14gfFileIOHandleFv(void* p, short flag);
+extern "C" void __dl__FPv(void* p);
+
+extern "C" void* fn_8003682C(void* a, int b) {
+    if (a) {
+        __dt__14gfFileIOHandleFv((char*)a + 0xAC, -1);
+        if (b > 0)
+            __dl__FPv(a);
+    }
+    return a;
+}
+}
+
 namespace jj_800367C8 {
 
 extern "C" {
 extern char lbl_804953D0[];
-void __ct__10gfHomeMenuFv(void*);
-void* __dt__10gfHomeMenuFv(void*, int);
+void fn_800368C8(void*);
+void* fn_8003682C(void*, int);
 void* __register_global_object(void*, void* (*)(void*, int), void*);
 
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 gfHomeMenu* fn_800367C8() {
     char* base = lbl_804953D0;
     if ((signed char)base[0x130] == 0) {
-        __ct__10gfHomeMenuFv(base + 0x140);
-        __register_global_object(base + 0x140, __dt__10gfHomeMenuFv, base + 0x134);
+        fn_800368C8(base + 0x140);
+        __register_global_object(base + 0x140, fn_8003682C, base + 0x134);
         base[0x130] = 1;
     }
     return g_gfHomeMenu = (gfHomeMenu*)(base + 0x140);
@@ -192,60 +206,62 @@ gfHomeMenu* fn_800367C8() {
 }
 }
 
-gfHomeMenu::gfHomeMenu() : unk90(NULL), m_soundBuffer(NULL), unk9C(0), m_bgmVolume(1.0f), m_seVolume(1.0f) {
+extern TPLPalette HomeBtnIcon;
+
+gfHomeMenu::gfHomeMenu() : unk90(0), unk98(0), unk9C(0), m_bgmVolume(1.0f), m_seVolume(1.0f) {
     unkB0.unkB0Hi = 0;
     unkB0.unkB0Mode = 0;
-    unkB1Wide = 0;
-    unkB1_40 = 0;
-    unkB1_20 = 0;
-    unkB1_10 = 0;
-    m_isBanIconShown = 0;
+    m_isWide = false;
+    unkB1_40 = false;
+    unkB1_20 = false;
+    unkB1_10 = false;
+    unkB1_08 = false;
     unkB0Ban.m_banFlags = 0;
     unkB4 = 100;
     unkB8 = 0;
-    m_banIconStartTick = 0;
+    unkBC = 0;
     unkC0 = 0;
-    m_isMoviePaused = false;
+    unkC1 = 0;
     g_gfPadSystem->setConnectCallback((int)ConnectCallback);
     for (int i = 0; i < 4; i++) {
         OSCreateAlarm(&lbl_80495418[i]);
         OSSetAlarmUserData(&lbl_80495418[i], (void*)i);
     }
     for (int i = 0; i < 4; i++) {
-        m_controller.wiiCon[i].pos.m_x = 0.0f;
-        m_controller.wiiCon[i].pos.m_y = 0.0f;
-        m_controller.wiiCon[i].use_devtype = 0;
+        m_controllers[i].m_posX = 0.0f;
+        m_controllers[i].m_posY = 0.0f;
+        m_controllers[i].m_useDevtype = 0;
     }
-    memset(&m_dataInfo, 0, sizeof(m_dataInfo));
-    m_dataInfo.region = SCGetLanguage();
-    m_dataInfo.sound_callback = NULL;
-    m_dataInfo.backFlag = 0;
-    m_dataInfo.cursor = 0;
-    m_dataInfo.adjust.m_x = 1.3684211f;
-    m_dataInfo.adjust.m_y = 1.0f;
-    m_dataInfo.frameDelta = 1.0f;
-    m_dataInfo.messageFlag = 0;
-    m_iconPalette = &HomeBtnIcon;
-    TPLBind(m_iconPalette);
-    unkB1Wide = gfCameraManager::getManager()->m_aspectRatio > 1.3333334f;
-    if (!unkB1Wide) {
-        m_dataInfo.adjust.m_x = 1.0f;
-        m_dataInfo.adjust.m_y = 1.0f;
+    memset(&m_layoutBuf, 0, 0x40);
+    m_region = SCGetLanguage();
+    m_soundCallback = NULL;
+    m_backFlag = 0;
+    m_cursor = 0;
+    m_adjustX = 1.3684211f;
+    m_adjustY = 1.0f;
+    m_frameDelta = 1.0f;
+    m_messageFlag = 0;
+    unk94 = &HomeBtnIcon;
+    TPLBind(&HomeBtnIcon);
+    m_isWide = gfCameraManager::getManager()->m_aspectRatio > 1.3333334f;
+    if (!m_isWide) {
+        m_adjustX = 1.0f;
+        m_adjustY = 1.0f;
     } else {
-        m_dataInfo.adjust.m_x = 1.3684211f;
-        m_dataInfo.adjust.m_y = 1.0f;
+        m_adjustX = 1.3684211f;
+        m_adjustY = 1.0f;
     }
     switch (VIGetTvFormat()) {
     case VI_TV_FMT_PAL:
-        m_dataInfo.frameDelta = 1.2f;
+        m_frameDelta = 1.2f;
         break;
     case VI_TV_FMT_NTSC:
     case VI_TV_FMT_MPAL:
     case VI_TV_FMT_EURGB60:
-        m_dataInfo.frameDelta = 1.0f;
+        m_frameDelta = 1.0f;
         break;
     default:
-        OSPanic("gf_homemenu.cpp", 0x1C8, "VideoInit: invalid TV format\n");
+        OSPanic("gf_homemenu.cpp", 456, "VideoInit: invalid TV format\n");
         break;
     }
     gfShutdownManager* manager = &g_gfShutdownManager;
@@ -255,7 +271,7 @@ gfHomeMenu::gfHomeMenu() : unk90(NULL), m_soundBuffer(NULL), unk9C(0), m_bgmVolu
 
 // TODO: clean up, give variables real names
 namespace jj_8003718C {
-extern "C" void KPADRead(int, void*, int);
+extern "C" void fn_80227728(int, void*, int);
 extern "C" void fn_80037800(void*, unsigned int);
 extern "C" unsigned int OSGetTick();
 
@@ -279,7 +295,7 @@ extern "C" void fn_8003718C(void* self) {
 
     if (((*(unsigned int*)((char*)self + 0xB0) >> 12) & 0x7F) == 0) {
         for (int i = 0; i < 4; i++) {
-            KPADRead(i, buffer, 0x10);
+            fn_80227728(i, buffer, 0x10);
         }
 
         status = (*(const unsigned int*)((const char*)self + 0xB0) >> 12) & 0x7F;
@@ -305,7 +321,7 @@ extern "C" void fn_8003718C(void* self) {
 // TODO: clean up, give variables real names
 namespace jj_8003798C {
 
-extern "C" void KPADEnableDPD(int arg0);
+extern "C" void fn_80228154(int arg0);
 extern "C" void HBMCreate(void* p, void* s);
 extern "C" void HBMInit();
 extern "C" int HBMSetAdjustFlag(int arg0);
@@ -374,10 +390,10 @@ extern "C" int fn_8003798C(Self* self) {
         data4 = arc.getData((ARCNodeType)1, 4, &sz, 0xFFFE);
     }
 
-    KPADEnableDPD(0);
-    KPADEnableDPD(1);
-    KPADEnableDPD(2);
-    KPADEnableDPD(3);
+    fn_80228154(0);
+    fn_80228154(1);
+    fn_80228154(2);
+    fn_80228154(3);
 
     if ((s8)lbl_804954D8[0] == 0) {
         *(void**)(lbl_804954E0 + 0x10) = (void*)funcAlloc__9AllocatorFP12MEMAllocatorUl;
@@ -574,11 +590,12 @@ void gfHomeMenu::loadResourceCore() {
         unk9C = 5;
         break;
     case 5: {
-        float fade = OS_TICKS_TO_MSEC(OSGetTick() - m_fadeStartTick) / 300.0f;
+        // MATCH-ONLY: the two references keep the original's register order.
+        float const& fade = OS_TICKS_TO_MSEC(OSGetTick() - m_fadeStartTick) / 300.0f;
         float volume = homeMenuAtMost(fade, 1.0f);
         sndSystem* sys = g_sndSystem;
         float bgmVolume = volume * m_bgmVolume;
-        float seVolume = volume * m_seVolume;
+        float const& seVolume = volume * m_seVolume;
         sys->setBGMVol(true, bgmVolume);
         sys->setSEVol(true, seVolume);
         if (volume >= 1.0f) {
@@ -642,8 +659,8 @@ struct FnMgrHdr {
 extern "C" {
 int fn_8003798C(void);
 int WPADProbe(int, s32*);
-void KPADRead(int, void*, int);
-void KPADDisableDPD(int);
+void fn_80227728(int, void*, int);
+void fn_80228138(int);
 int calcDigitalCursorPos__FUlP5Vec2f(void*, void*);
 int HBMCalc(void*);
 int HBMGetSelectBtnNum__Fv(void);
@@ -677,7 +694,7 @@ extern "C" void fn_80037244(FnObj* self) {
         for (i = 0; i < 4; i++) {
             s32 sp8;
             s32 r29 = WPADProbe(i, &sp8);
-            KPADRead(i, cur, 0x10);
+            fn_80227728(i, cur, 0x10);
             slot->unkC = sp8;
             switch (r29) {
             case 0:
@@ -739,10 +756,10 @@ extern "C" void fn_80037244(FnObj* self) {
             r29b = ((FnB1*)((char*)self + 0xB1))->p1;
             FnMgrHdr* mh = (FnMgrHdr*)getInstance__13gfFrameBufferFv();
             mh->flag = r29b;
-            KPADDisableDPD(0);
-            KPADDisableDPD(1);
-            KPADDisableDPD(2);
-            KPADDisableDPD(3);
+            fn_80228138(0);
+            fn_80228138(1);
+            fn_80228138(2);
+            fn_80228138(3);
             gfShutdownManager* mgr = &g_gfShutdownManager;
             int st = HBMGetSelectBtnNum__Fv();
             switch (st) {
@@ -947,6 +964,15 @@ void fn_80036270(s32 arg0, s8 arg1, s32 arg2) {
     WGPIPE.s = 1;
 }
 
+}
+}
+
+// TODO: clean up, give variables real names
+namespace jj_80037DC8 {
+extern "C" void returnStatus__10gfHomeMenuFv(void*);
+
+extern "C" void fn_80037DC8(void* self) {
+    returnStatus__10gfHomeMenuFv(reinterpret_cast<u8*>(self) - 0x8);
 }
 }
 

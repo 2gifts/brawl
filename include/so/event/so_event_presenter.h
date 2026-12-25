@@ -216,40 +216,26 @@ public:
                 m_manageID = manageId;
         }
     }
-    // The CPU AI manager registers itself by reference (no null test when its observer base is taken).
+    // The CPU AI manager and the match event observer register themselves by reference (no null test when the observer base
+    // is taken).
+    // MATCH-ONLY: the nested checks without named locals keep the same registers at every inline level.
     void addObserverSubS16(s16 manageId, T& obsvr, s8 p3) {
-        s32 removeID;
-        soEventManager* eventManager;
-        bool check1, check2, check3, check4;
-        check4 = false;
-        check3 = false;
-        check2 = false;
-        check1 = false;
-        s32 checkID = m_manageID;
-
-        if (m_manageID >= 0 && m_unitID >= 0)
-            check1 = true;
-        if (check1 && m_sendID > -1)
-            check2 = true;
-        if (check2 && soEventSystem::getInstance()->getInstanceManager().
-                                                    isContain(checkID) == true)
-            check3 = true;
-        if (check3 && soEventSystem::getInstance()->getManager(m_manageID)->
-                                                    getObserverCapacity(m_unitID) == 1)
-            check4 = true;
-        if (check4 == true) {
-            removeID = m_manageID;
+        if (((((((((getManageId() >= 0 && m_unitID >= 0) ? true : false) &&
+                  m_sendID > -1) ? true : false) &&
+                soEventSystem::getInstance()->getInstanceManager().isContain(getManageId()) == true) ? true : false) &&
+              soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 1) ? true : false) == true) {
+            s32 removeID = getManageId();
             removeObserver(removeID);
         }
         if (manageId <= -1 || m_unitID <= -1 ||
                               soEventSystem::getInstance()->getInstanceManager().
                                                             isContain(manageId) == false)
             return;
-        eventManager = soEventSystem::getInstance()->
+        soEventManager* eventManager = soEventSystem::getInstance()->
                                                       getManager(manageId);
         if (eventManager->isNullUnit(m_unitID) != true) {
             m_sendID = addObserverPrivate(manageId, &obsvr, p3);
-            if (m_sendID > -1 && m_sendID > -1)
+            if (m_sendID > -1 && getObserverId() > -1)
                 m_manageID = manageId;
         }
     }
@@ -434,12 +420,28 @@ class soEventPresenter {
 
     // HYPOTHESIS: the lookup that getObserverList inlines; a failed lookup also clears the cached list.
     soInstanceManagerFullProperty<T*>* findObserverList() {
-#ifdef FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+        // BYTES: soStatusModuleImpl's changeStatus expands the lookup one level deeper than the other presenters.
+        soInstanceManagerFullProperty<T*>* result;
+        lookupObserverListSub(result);
+        return result;
+#else
+// SO_EVENT_PRESENTER_MGR_FIRST (opt-in, the dispose instance manager): the manager is declared before the unit ID.
+#if defined(FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID) || defined(SO_ARTICLE_LOG_UNIT) || defined(SO_EVENT_PRESENTER_MGR_FIRST)
         soEventManager* mgr;
-        s16 uid = m_unitID;
-        mgr = soEventSystem::getInstance()->getManager(m_manageID);
+#ifdef SO_EVENT_PRESENTER_MGR_FIRST
+        s16 uid = getPresenterUnitId();
 #else
         s16 uid = m_unitID;
+#endif
+        mgr = soEventSystem::getInstance()->getManager(m_manageID);
+#else
+#ifdef FT_OUTSIDE_EVENT_PRESENTER_UNIT
+        // BYTES (opt-in): where one notify function is inlined into another, the unit ID is read through the accessor.
+        s16 uid = getPresenterUnitId();
+#else
+        s16 uid = m_unitID;
+#endif
         soEventManager* mgr = soEventSystem::getInstance()->getManager(m_manageID);
 #endif
 
@@ -453,6 +455,7 @@ class soEventPresenter {
         soEventUnitWrapper<T>* evtUnitWrapper =
             dynamic_cast<soEventUnitWrapper<T>* >(mgr->getEventUnit(uid));
         return (!evtUnitWrapper) ? NULL : evtUnitWrapper->getObserverListSub();
+#endif
 #endif
     }
 
@@ -631,7 +634,11 @@ public:
     // Spring's original constructor tests the untruncated manage ID before
     // looking up the list; it uses the established local-result lookup.
     soEventPresenter(int manageId, short unitId) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {
+#ifdef SO_EVENT_PRESENTER_LOOKUP_FROM_MEMBER
+        if (manageId > 0) getObserverListHelperLocal(m_obsrvrList);
+#else
         if (manageId > 0) getObserverListHelperLocal();
+#endif
     }
     // HYPOTHESIS: constructor with the list lookup storing through a local (soAnimCmdInterpreter)
     soEventPresenter(s16 manageId, s16 unitId, bool useLocalLookup) : m_manageID(manageId), m_unitID(unitId), m_obsrvrList(nullptr) {
@@ -662,6 +669,21 @@ public:
                         soEventUnitWrapper<T>* wrapper = dynamic_cast<soEventUnitWrapper<T>*>(mgr->getEventUnit(uid));
                         result = (!wrapper) ? NULL : wrapper->getObserverListSub();
                     }
+                    m_obsrvrList = result;
+                }
+            }
+        }
+#elif defined(SO_PRESENTER_CTOR_PARAM_ID)
+        // MATCH-ONLY (opt-in): soDisposeInstanceManager::create keeps the constructor argument in a register for the
+        // contain test instead of reloading the member.
+        if (m_manageID > 0) {
+            const s32 id = m_manageID;
+            if (id > -1 && soEventSystem::getInstance()->getInstanceManager().isContain(id)) {
+                if (soEventSystem::getInstance()->getManager(m_manageID)->getObserverCapacity(m_unitID) == 0) {
+                    m_obsrvrList = nullptr;
+                } else {
+                    soInstanceManagerFullProperty<T*>* result;
+                    lookupObserverListSub(result);
                     m_obsrvrList = result;
                 }
             }

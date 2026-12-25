@@ -41,7 +41,12 @@ public:
     virtual ~soGroundModule();
     virtual void setup(void*, int taskId, u8);
     virtual void clean();
+#ifdef IT_ITEM_OBSERVER_CTORS
+    // BYTES: BaseItem::reset passes a compare result for the last two flags without narrowing it, so they were declared bool.
+    virtual void constructGrCollision(int, int, Heaps::HeapType, bool, bool, bool);
+#else
     virtual void constructGrCollision(int, int, Heaps::HeapType, u8, u8, u8);
+#endif
     virtual void activate(int taskId, Vec2f*);
     virtual void deactivate();
     virtual void relocate(Vec2f*, u32 index);
@@ -126,7 +131,12 @@ public:
     virtual Vec2f getDownMovementSpeed(u32 index);
     virtual bool getDownCorrectPos(Vec3f*, Vec3f*, u32 index) const;
     virtual float getDownFriction(u32 index);
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual bool isCliffOver(int, u32 index);
+#else
     virtual bool isCliffOver(u8, u32 index);
+#endif
     virtual bool isCliffOverPos(Vec2f* pos, u8, u32 index);
     virtual void initRhombus(u32 index);
     virtual void modifyRhombus(float newRhombusUp, float newRhombusDown, float newRhombusWidth, u32 index);
@@ -170,7 +180,12 @@ public:
 #else
     virtual bool rayCheck(Vec3f*, Vec3f*, int* out0, Vec3f* out1, Vec3f* out2, bool);
 #endif
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual float getDistanceFromUnderGrCol(float, Vec3f*, bool);
+#else
     virtual float getDistanceFromUnderGrCol(float, Vec3f*, u8);
+#endif
     virtual grCollision* getGrCollision();
     virtual bool isEnableGrCollision();
     virtual void setGrCollisionMode(bool);
@@ -181,12 +196,22 @@ public:
     virtual void setGrCollisionFlagDefaultAll();
     virtual void renderDebug();
     virtual bool isTraced();
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual bool canTraceStart(bool, u32, u32 index, float);
+#else
     virtual bool canTraceStart(u8, u32, u32 index, float);
+#endif
     virtual bool startTrace(u8, u32, u32 index, u8, float, float, float);
     virtual Vec2f getTraceTargetVec(u32 index, float);
     virtual Vec2f getTraceTargetPosturePos(u32 index, float);
     virtual bool isTraceArrived(u32 index, float);
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual bool canIntercept(bool, u32, u32 index, float);
+#else
     virtual bool canIntercept(u8, u32, u32 index, float);
+#endif
     virtual bool renewTrace(u8, u32, u32 index, float, float);
     virtual void endTrace(u32 index);
     virtual Vec2f getTraceGroundMovementSpeed();
@@ -204,7 +229,7 @@ public:
 static_assert(sizeof(soGroundModule) == 12, "Class is wrong size!");
 
 class soGroundModuleImpl : public soGroundModule, public soStatusEventObserver, public soAnimCmdEventObserver, public grCollStatusEventReceiver {
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(SO_GROUND_MODULE_IMPL_CTOR)
+#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(SO_GROUND_MODULE_IMPL_CTOR) || defined(IT_ITEM_OBSERVER_CTORS)
 public:
     soGroundModuleImpl(soModuleAccesser* acc, soArray<soGroundShapeImpl>* shapes, soGroundConditionChecker* checker, soEventObserverRegistrationDesc* regDesc);
 #ifdef FT_MODULE_BUILDER
@@ -244,7 +269,12 @@ public:
     virtual ~soGroundModuleImpl();
     virtual void setup(void*, int taskId, u8);
     virtual void clean();
+#ifdef IT_ITEM_OBSERVER_CTORS
+    // BYTES: BaseItem::reset passes a compare result for the last two flags without narrowing it, so they were declared bool.
+    virtual void constructGrCollision(int, int, Heaps::HeapType, bool, bool, bool);
+#else
     virtual void constructGrCollision(int, int, Heaps::HeapType, u8, u8, u8);
+#endif
     virtual void activate(int taskId, Vec2f*);
     virtual void deactivate();
     virtual void relocate(Vec2f*, u32 index);
@@ -329,7 +359,12 @@ public:
     virtual Vec2f getDownMovementSpeed(u32 index);
     virtual bool getDownCorrectPos(Vec3f*, Vec3f*, u32 index) const;
     virtual float getDownFriction(u32 index);
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual bool isCliffOver(int, u32 index);
+#else
     virtual bool isCliffOver(u8, u32 index);
+#endif
     virtual bool isCliffOverPos(Vec2f* pos, u8, u32 index);
     virtual void initRhombus(u32 index);
     virtual void modifyRhombus(float newRhombusUp, float newRhombusDown, float newRhombusWidth, u32 index);
@@ -362,7 +397,12 @@ public:
     virtual bool rayCheck(Vec3f*, Vec3f*, bool);
     virtual bool rayCheck(Vec3f*, Vec3f*, Vec3f* out1, Vec3f* out2, bool);
     virtual bool rayCheck(Vec3f*, Vec3f*, int* out0, Vec3f* out1, Vec3f* out2, bool);
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual float getDistanceFromUnderGrCol(float, Vec3f*, bool);
+#else
     virtual float getDistanceFromUnderGrCol(float, Vec3f*, u8);
+#endif
     virtual grCollision* getGrCollision();
     virtual bool isEnableGrCollision();
     virtual void setGrCollisionMode(bool);
@@ -373,12 +413,22 @@ public:
     virtual void setGrCollisionFlagDefaultAll();
     virtual void renderDebug();
     virtual bool isTraced();
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual bool canTraceStart(bool, u32, u32 index, float);
+#else
     virtual bool canTraceStart(u8, u32, u32 index, float);
+#endif
     virtual bool startTrace(u8, u32, u32 index, u8, float, float, float);
     virtual Vec2f getTraceTargetVec(u32 index, float);
     virtual Vec2f getTraceTargetPosturePos(u32 index, float);
     virtual bool isTraceArrived(u32 index, float);
+#ifdef SO_TEMPLATE_WEAK_775AC
+    // BYTES: checkEstablishSub passes this argument through the vtable without masking it to a byte.
+    virtual bool canIntercept(bool, u32, u32 index, float);
+#else
     virtual bool canIntercept(u8, u32, u32 index, float);
+#endif
     virtual bool renewTrace(u8, u32, u32 index, float, float);
     virtual void endTrace(u32 index);
     virtual Vec2f getTraceGroundMovementSpeed();

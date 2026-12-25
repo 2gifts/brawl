@@ -77,7 +77,17 @@ struct hkVector4 {
         z = (hkReal)fabs(a.z);
         w = (hkReal)fabs(a.w);
     }
+#ifdef HK_SYMMETRIC_FLIP_BY_LANES
+    // BYTES: opt-in; the lane form is the image's out-of-line copy (0x802DB848) and what the inlined flips need.
+    void setNeg3(const hkVector4& a) {
+        x = -a.x;
+        y = -a.y;
+        z = -a.z;
+        w = a.w;
+    }
+#else
     void setNeg3(const hkVector4& a) { set(-a.x, -a.y, -a.z, a.w); }
+#endif
     // Lane order x..w, like its out-of-line weak copy in hkSimulation.
     void setNeg4(const hkVector4& a) {
         x = -a.x;
@@ -98,12 +108,25 @@ struct hkVector4 {
         w = s * a.w;
     }
     // Lane by lane, w last: the out-of-line weak copy in hkSimpleContactConstraintInfo.o.
+#ifdef HK_VECTOR4_CROSS_LOCALS
+    // BYTES: opt-in (hkContinuousGsk): the same product with the three lanes held in locals before the stores.
+    void setCross(const hkVector4& a, const hkVector4& b) {
+        hkReal cx = a.y * b.z - a.z * b.y;
+        hkReal cy = a.z * b.x - a.x * b.z;
+        hkReal cz = a.x * b.y - a.y * b.x;
+        x = cx;
+        y = cy;
+        z = cz;
+        w = 0.0f;
+    }
+#else
     void setCross(const hkVector4& a, const hkVector4& b) {
         x = a.y * b.z - a.z * b.y;
         y = a.z * b.x - a.x * b.z;
         z = a.x * b.y - a.y * b.x;
         w = 0.0f;
     }
+#endif
     // TODO: clean up: the same product through set(); the near-miss callers in hkBoxMotion, hkBvTreeAgent,
     // hkCollideTriangleUtil, hkMathUtil, hkMatrix3, hkRotation and hkTriangleShape score higher with it than with
     // setCross. HYPOTHESIS: those callers really use another inline; the image only proves setCross above.

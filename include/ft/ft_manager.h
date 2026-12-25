@@ -100,6 +100,12 @@ public:
     bool isFinishMask(ftKind kind, int p2, int p3, u32 mask, u32 p5, u32 checkSound);
     bool req(ftKind kind, int p2, int p3, int resourceType, u32 p5, srHeapType heap, bool p7, bool p8);
     u32 reqMask(ftKind kind, int p2, int p3, u32 mask, u32 p5, srHeapType heap, bool p7, bool p8);
+#ifdef FT_SLOT_UNIT
+    // HYPOTHESIS: what ft_slot.cpp really passes: a second heap (not a bool) after the first one, and flags that the
+    // int parameters of ftSlot::load and ftSlot::remove hand over unconverted.
+    u32 reqMask(ftKind kind, int p2, int p3, u32 mask, u32 p5, srHeapType heap, srHeapType subHeap, int p8);
+    void removeMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, int cancel);
+#endif
     void reqItem(ftKind kind);
     void comp(ftDataTaskResource* task);
     bool removeResourceTask(ftDataTask* task, bool cancel);
@@ -320,6 +326,9 @@ public:
     // units that call with them opt in to these views.
     int addSlot(u8 characterKind, u8 colorFileNo, u8 resId, u32 playerId);
     void startFighter(int entryId, u8 mode);
+#elif defined(SC_MEMORY_CHANGE_ADD_SLOT)
+    // HYPOTHESIS: the parameters from the calls (the symbols say no parameters; the method hands them on in the registers).
+    int addSlot(int kind, int, int, int);
 #endif
     bool isUseCompressedMode() const;
     void addBootResource(int slotIndex, int resId);

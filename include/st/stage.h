@@ -352,7 +352,10 @@ public:
     virtual void debugCollision();
     virtual Rect2D* getAIRange() { return &m_aiRange; }
     virtual int getDefaultLightSetIndex() { return 0x14; }
-#ifdef STAGE_ZONE_LIGHT_SET_INDEX_TAKES_POSITION
+#ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
+    // BYTES: updateMaterial passes only X and Y, which the Mansion and Kart overrides read.
+    virtual int getZoneLightSetIndex(Vec2f* position);
+#elif defined(STAGE_ZONE_LIGHT_SET_INDEX_TAKES_POSITION)
     virtual int getZoneLightSetIndex(Vec3f* position);
 #else
     virtual int getZoneLightSetIndex();
@@ -451,7 +454,13 @@ public:
     virtual void* getMadeinAiData();      // TODO
     virtual bool isBamperVector();       // TODO
     virtual void getBamperVector(Vec3f*);
+#ifdef SC_MELEE_FULL
+    // HYPOTHESIS: the caller hands over a time (stOperatorReadyGo 0x4C) that the empty bodies ignore; their symbols are
+    // named without parameters, so only the melee scene opts in to this view.
+    virtual void notifyEventInfoReady(float);
+#else
     virtual void notifyEventInfoReady();                           // TODO
+#endif
     virtual void notifyEventInfoGo();                              // TODO
 #ifdef MATCHING
     virtual stDestroyBossParamCommon getDestroyBossParamCommon(u32);

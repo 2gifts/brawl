@@ -14,9 +14,13 @@ public:
 
     // BYTES: out-of-line copy constructor (so_general_term.cpp); defined elsewhere in the REL.
     soGeneralTerm(const soGeneralTerm& other);
+#ifdef SO_MOTION_MODULE_IMPL_PART2_UNIT
+    explicit soGeneralTerm(const soArrayContractibleTable<acCmdArgConv>& args) : m_animCmdTable(args) { }
+#endif
 #ifdef SO_TEMPLATE_WEAK_775AC
     // HYPOTHESIS: names. The argument list is the anim cmd table without its first element (the term word).
-    acCmdArg getArg(int index) const;
+    // The map name of the REL function is unknown here, so it keeps its placeholder; checkEstablishSub calls it out of line.
+    acCmdArg getArg(int index) const __attribute__((never_inline));
     soArrayContractibleTable<acCmdArgConv> getArgList() const;
     acCmdArgTermData getTermData() const;
     soGeneralTerm& operator=(const soGeneralTerm& other) {
@@ -116,6 +120,8 @@ public:
 #else
     ~soTransitionInfo(); // BYTES: out of line in the fighter RELs (ft_builder_noinline.h)
 #endif
+#elif defined(IT_ITEM_OBSERVER_CTORS)
+    soTransitionInfo() : m_groupId(-1), m_unitId(-1), _unk08(0) { }
 #endif
 };
 static_assert(sizeof(soTransitionInfo) == 0xC, "Class is wrong size!");
@@ -154,8 +160,15 @@ public:
         operator soAttributeFlag() { return soAttributeFlag(m_mask); }
     };
 
+#ifdef SO_MOTION_MODULE_IMPL_PART2_UNIT
+    // The default term enables its high bit while retaining the other flag bits.
+    soTransitionTerm() : m_flags(1), m_targetKind(0), m_generalTermIndex(-1) { }
+    u8 m_flags : 1;
+    u8 : 7;
+#else
     u8 m_flags;
     u8 _pad01;
+#endif
     u16 m_targetKind;
     s16 m_generalTermIndex;
     u8 _pad06[2];
@@ -182,11 +195,11 @@ public:
     soInstanceManagerFullPropertyEccentric<soTransitionTerm> m_transitionTermInstanceManager;
     int m_unitID;
 
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
+#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(IT_ITEM_OBSERVER_CTORS)
     // constructor / destructor live in sora_melee
     soTransitionTermGroup();
     soTransitionTermGroup(soArray<soInstanceUnitFullProperty<soTransitionTerm> >* terms);
-#ifdef FT_MODULE_BUILDER
+#if defined(FT_MODULE_BUILDER) || defined(IT_ITEM_OBSERVER_CTORS)
     ~soTransitionTermGroup();
 #endif
 #endif
@@ -228,7 +241,12 @@ public:
     virtual void addGeneralTerm(int groupID, int unitID, soGeneralTerm* term);
     virtual void addGeneralTermLastTerm(int groupID, soGeneralTerm* term);
     virtual void clearTransitionTermAll(int groupID);
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
+    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+#else
     virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+#endif
     virtual soTransitionInfo* getLastTransitionInfo();
     virtual ~soTransitionModule() { }
 };
@@ -238,13 +256,13 @@ public:
     soArray<soTransitionTermGroup>* m_transitionTermGroupArray;
     int m_groupID;
     soTransitionInfo m_transitionInfo;
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT)
+#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(IT_ITEM_OBSERVER_CTORS)
     // inlined into the builders
 #if defined(FT_BUILDER_HELPERS_WEAK)
     // BYTES: opt-in (Fox, Falco, Wolf): a weak copy inside the builder's destructor tree, as in the original.
     soTransitionModuleImpl(soArray<soTransitionTermGroup>* groups) __attribute__((never_inline)) :
         m_transitionTermGroupArray(groups), m_groupID(0), m_transitionInfo(true) { }
-#elif defined(WN_TRANSITION_CTOR_INLINE)
+#elif defined(WN_TRANSITION_CTOR_INLINE) || defined(IT_ITEM_OBSERVER_CTORS)
     // BYTES: units whose builder expands the transition setup need these field stores in the owning constructor.
     soTransitionModuleImpl(soArray<soTransitionTermGroup>* groups) :
         m_transitionTermGroupArray(groups), m_groupID(0), m_transitionInfo() { }
@@ -267,7 +285,12 @@ public:
     virtual void addGeneralTerm(int groupID, int unitID, soGeneralTerm* term);
     virtual void addGeneralTermLastTerm(int groupID, soGeneralTerm* term);
     virtual void clearTransitionTermAll(int groupID);
+#ifdef SO_STATUS_MODULE_IMPL_DEFINE_CTOR
+    // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
+    virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+#else
     virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+#endif
 #ifdef SO_TRANSITION_LAST_INFO_INLINE
     // Opt-in per unit (the Enemy): the vtable of its soTransitionModuleEntity points at a weak copy of this accessor,
     // so the original header defined it inline (sora_melee's so_transition_module_impl.cpp defines it out of line).
@@ -275,10 +298,29 @@ public:
 #else
     virtual soTransitionInfo* getLastTransitionInfo();
 #endif
-#ifdef FT_MODULE_BUILDER
+#if defined(FT_MODULE_BUILDER) || defined(IT_ITEM_OBSERVER_CTORS)
     virtual ~soTransitionModuleImpl() { }
 #else
     virtual ~soTransitionModuleImpl();
 #endif
 };
 static_assert(sizeof(soTransitionModuleImpl) == 0x18, "Class is wrong size!");
+
+#ifdef IT_ITEM_OBSERVER_CTORS
+// The transition module followed by its GroupNum term groups of TermCap terms each (the same class as in
+// em/em_enemy_modules.h, which cannot be included here; opt-in for it_item.cpp).
+template <int TermCap, int GroupNum>
+class soTransitionModuleEntity : public soTransitionModuleImpl {
+    soArrayVector<soTransitionTermGroup, GroupNum> m_groups;                                // +0x18
+    soArrayVector<soInstanceUnitFullProperty<soTransitionTerm>, TermCap> m_terms[GroupNum]; // +0x38
+public:
+    soTransitionModuleEntity() : soTransitionModuleImpl(&m_groups) {
+        for (u32 i = 0; i < GroupNum; i++) {
+            soTransitionTermGroup group(&m_terms[i]);
+            soArray<soTransitionTermGroup>* groups = &m_groups;
+            groups->push(group);
+        }
+    }
+    virtual ~soTransitionModuleEntity() { }
+};
+#endif

@@ -134,6 +134,7 @@ public:
     virtual s32 process();
     virtual s32 exit();
     virtual void setModule();
+    void setup();
     void load();
     void setCharaseleStep();
 };
@@ -175,41 +176,41 @@ extern adVisual* lbl_1_bss_1790;
 extern const u8 scAdvVisualPauseFrames[8];
 
 // Creates the models and unpacks the settings of the movie once the files are loaded.
-extern "C" void fn_1_1E6C4(scAdvVisual* scene) {
-    nw4r::g3d::ResFile resFile(scene->m_handles[0].getBuffer());
+void scAdvVisual::setup() {
+    nw4r::g3d::ResFile resFile(m_handles[0].getBuffer());
     nw4r::g3d::ResFile::Init(&resFile);
-    scene->m_screen = MuObject::create(&resFile, "MenAdvChrCmn1000_TopN", 1, NULL, Heaps::MenuInstance);
-    scene->m_pauseObject = MuObject::create(&resFile, "MenAdvChrCmn1001_TopN", 2, NULL, Heaps::MenuInstance);
-    nw4r::g3d::ResNode node = scene->m_screen->getNode("dammy");
+    m_screen = MuObject::create(&resFile, "MenAdvChrCmn1000_TopN", 1, NULL, Heaps::MenuInstance);
+    m_pauseObject = MuObject::create(&resFile, "MenAdvChrCmn1001_TopN", 2, NULL, Heaps::MenuInstance);
+    nw4r::g3d::ResNode node = m_screen->getNode("dammy");
     if (!g_GameGlobal->getGlobalRecordMenuDatap()->m_isWidescreen) {
         ResNode_SetRotate(&node, 0.677116f, 0.6753247f, 1.0f);
     } else {
         ResNode_SetRotate(&node, 0.9028213f, 0.9004329f, 1.0f);
     }
-    scene->m_pauseObject->changeAnimN(0, 0x15, false, false);
+    m_pauseObject->changeAnimN(0, 0x15, false, false);
     gfPadStatus pad;
-    g_gfPadSystem->getSysPadStatus(scene->m_param.m_pad1, &pad);
-    scene->m_pauseObject->setFrameTex(scAdvVisualPauseFrames[pad.m_controllerType]);
+    g_gfPadSystem->getSysPadStatus(m_param.m_pad1, &pad);
+    m_pauseObject->setFrameTex(scAdvVisualPauseFrames[pad.m_controllerType]);
 
-    nw4r::g3d::ResFile cameraFile(scene->m_handles[1].getBuffer());
+    nw4r::g3d::ResFile cameraFile(m_handles[1].getBuffer());
     nw4r::g3d::ResFile::Init(&cameraFile);
     nw4r::g3d::ResAnmScn camera;
     camera = cameraFile.GetResAnmScn(0);
     camera.Bind(camera);
     g_gfSceneRoot->setInfoCamResAnm(&camera);
 
-    const void* packed = scene->m_handles[2].getBuffer();
-    scene->m_handles[2].getSize();
+    const void* packed = m_handles[2].getBuffer();
+    m_handles[2].getSize();
     u32 size = CXGetUncompressedSize(packed);
-    scene->m_buffer = gfHeapManager::alloc(Heaps::MenuResource, size);
-    CXUncompressLZ(const_cast<void*>(packed), scene->m_buffer);
-    DCFlushRange(scene->m_buffer, size);
-    scene->m_archive = new (Heaps::MenuInstance) gfArchive();
-    scene->m_archive->setFileImage(scene->m_buffer, size, Heaps::MenuResource);
-    scene->m_movieInfo =
-        static_cast<scAdvVisualMovieInfo*>(scene->m_archive->getData(Data_Type_Misc, 10, 0xFFFE));
-    if (scene->m_movieInfo != NULL && scene->m_movieInfo->m_hasBgm) {
-        g_sndSystem->prepareBGM(scene->m_movieInfo->m_bgmId, 1);
+    m_buffer = gfHeapManager::alloc(Heaps::MenuResource, size);
+    CXUncompressLZ(const_cast<void*>(packed), m_buffer);
+    DCFlushRange(m_buffer, size);
+    m_archive = new (Heaps::MenuInstance) gfArchive();
+    m_archive->setFileImage(m_buffer, size, Heaps::MenuResource);
+    m_movieInfo =
+        static_cast<scAdvVisualMovieInfo*>(m_archive->getData(Data_Type_Misc, 10, 0xFFFE));
+    if (m_movieInfo != NULL && m_movieInfo->m_hasBgm) {
+        g_sndSystem->prepareBGM(m_movieInfo->m_bgmId, 1);
     }
     g_gfApplication->unkD0.endKeepScreen();
 }
@@ -238,7 +239,7 @@ void scAdvVisual::load() {
 }
 
 static inline void scAdvVisualSetColor(gmPlayerInitData* player, int costume) {
-    int selchKind = exchangeGmCharacterKind2MuSelchkind__6muMenuFiii(player->m_characterKind);
+    int selchKind = exchangeGmCharacterKind2MuSelchkind__6muMenuFi(player->m_characterKind);
     player->m_colorFileNo = selchKind == 0x28 ? 0 : muMenu::getFighterColorFileNo(selchKind, costume);
     player->m_colorNo = costume;
 }
@@ -377,7 +378,7 @@ s32 scAdvVisual::process() {
     switch (m_step) {
     case Step_Load:
         if (!scAdvVisualIsLoading(this)) {
-            fn_1_1E6C4(this);
+            setup();
             m_step = Step_Create;
         }
         break;
@@ -510,7 +511,7 @@ s32 scAdvVisual::process() {
                         kind = 0x1D;
                     }
                 } else {
-                    kind = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(m_result->m_kind[0]);
+                    kind = exchangeMuSelchkind2GmCharacterKind__6muMenuFi(m_result->m_kind[0]);
                 }
                 mode->m_playersInitData[0].m_characterKind = kind;
                 mode->m_playersInitData[0].m_state = 0;
@@ -524,7 +525,7 @@ s32 scAdvVisual::process() {
                         kind = 0x1D;
                     }
                 } else {
-                    kind = exchangeMuSelchkind2GmCharacterKind__6muMenuFiii(m_result->m_unk54);
+                    kind = exchangeMuSelchkind2GmCharacterKind__6muMenuFi(m_result->m_unk54);
                 }
                 mode->m_playersInitData[1].m_characterKind = kind;
                 mode->m_playersInitData[1].m_state = 0;

@@ -158,6 +158,34 @@ class ResFile;
             void DCStore(bool sync); // Added locally: the stage code flushes the colour display list after editing it.
         };
 
+#ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
+        // Material accessors from ogws/nw4r/g3d/res/g3d_resmat.h and g3d_restev.h.
+        class ResMatMisc : public ResCommon<MiscData> {
+        public:
+            void SetLightSetIdx(int index);
+        };
+
+        class ResGenMode : public ResCommon<GenModeData> {
+        public:
+            void GXSetNumTevStages(u8 num);
+        };
+
+        struct ResTevData {
+            u32 size;
+            s32 toResMdlData;
+            u32 id;
+            u8 nStages;
+        };
+
+        class ResTev : public ResCommon<ResTevData> {
+        public:
+            u8 GetNumTevStages() const { return ref().nStages; }
+            bool GXGetTevColorIn(GXTevStageID stage, GXTevColorArg* a, GXTevColorArg* b,
+                                 GXTevColorArg* c, GXTevColorArg* d) const;
+            bool GXGetTevKColorSel(GXTevStageID stage, GXTevKColorSel* sel) const;
+        };
+#endif
+
         class ResMat : public ResCommon<ResMatData> {
         public:
             inline ResMat() : ResCommon() {}
