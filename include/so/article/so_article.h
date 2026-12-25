@@ -63,10 +63,7 @@ public:
     // Non-virtual helpers of the generic article code (sora_melee).
     void setNotifyArticleEventRemove(soModuleAccesser* moduleAccesser);
     void setNotifyArticleEventEject(int unk, soModuleAccesser* moduleAccesser);
-#ifdef SO_ARTICLE_LOG_UNIT
-    // This attack log helper still has an unnamed symbol in sora_melee.
-    void fn_27_8D454(u32 teamOwnerId);
-#elif !defined(SO_ARTICLE_LOG_HELPER_LATE)
+#ifndef SO_ARTICLE_LOG_HELPER_LATE
     void updateLogAttackInfo(u32 teamOwnerId);
 #endif
 #ifndef WN_WEAPON_BUILDER // MATCH-ONLY: ahead of the virtual overload it changes the order of the weak copies in the article RELs
