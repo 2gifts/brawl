@@ -403,6 +403,10 @@ public:
         // BYTES: the two sums first and the loads in reverse, the order of MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
         // (ph_2ndary_controller defines MT_VEC3F_ADD_FRESH_REGS as 2).
         register f32 resultZ, resultXY, rightZ, leftZ, rightXY, leftXY;
+#elif MT_VEC3F_ADD_FRESH_REGS + 0 == 3
+        // MATCH-ONLY: the halves before the sums, the right operand first (mu_adv_seal defines MT_VEC3F_ADD_FRESH_REGS as 3;
+        // of the orders tried only this one fits the three direct adds of muAdvSealWinMount::change_cur).
+        register f32 rightZ, rightXY, leftZ, leftXY, resultZ, resultXY;
 #else
         register f32 leftXY, rightZ, rightXY, leftZ, resultXY, resultZ;
 #endif
