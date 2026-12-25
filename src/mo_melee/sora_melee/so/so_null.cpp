@@ -272,7 +272,7 @@ void soItemManageModuleNull::bornItem(u32 index) {  }
 void soItemManageModuleNull::warpItem(Vec3f* pos, u32 index) {  }
 void soItemManageModuleNull::dropItem(float, float, u32 index) {  }
 void soItemManageModuleNull::throwItem(float angle, float speed, float power, u32 index) {  }
-void soItemManageModuleNull::throwItem(float angle, float speed, float power, Vec2f* pos, u32 index) {  }
+void soItemManageModuleNull::throwItem(float angle, float speed, float power, Vec3f* offset, u32 index) {  }
 void soItemManageModuleNull::removeAll() {  }
 bool soItemManageModuleNull::removeItem(BaseItem*) { return false; }
 void soItemManageModuleNull::removeItem(u32 index) {  }
