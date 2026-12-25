@@ -3357,7 +3357,7 @@ CC008000:WGPIPE
 80138F20:get_Line2_point__10grCollConvFUsPsPs
 80139220:grCollConvCollMakeLine__10grCollConvFv
 80139570:relocation__21grFixedPathCollectionFv
-80139658:__ct__16acCmdInterpreterFP44soArrayVector<25acCmdInterpreterStackData,8>lP13acAnimCmdConvPCUcf
+80139658:__ct__16acCmdInterpreterFP44soArrayVector<25acCmdInterpreterStackData,8>lfP13acAnimCmdConvPCUc
 801396C8:__dt__13acAnimCmdImplFv
 80139708:__dt__16acCmdInterpreterFv
 80139748:interpretCmd__16acCmdInterpreterFf
@@ -27292,7 +27292,7 @@ CC008000:WGPIPE
 27,1,135148:isObserv__7FighterFc
 27,1,13515C:playEatSE__7FighterFv
 27,1,135160:notifyEventCollisionAttack__7FighterFfPC14soCollisionLogP16soModuleAccesser
-27,1,135464:notifyEventCollisionAttackFighter__7FighterFP14soCollisionLogP16soModuleAccesser
+27,1,135464:notifyEventCollisionAttackFighter__7FighterFfPC14soCollisionLogP16soModuleAccesser
 27,1,135468:notifyEventCollisionAttackCheck__7FighterFUl
 27,1,135848:notifyEventCollisionShield__7FighterFP23soCollisionAttackModulefP14soCollisionLogiffP16soModuleAccesser
 27,1,135A54:notifyEventCollisionShieldSearch__7FighterFP23soCollisionSearchModuleP14soCollisionLogUlP16soModuleAccesser
@@ -27317,7 +27317,7 @@ CC008000:WGPIPE
 27,1,137EA4:fixedScaling__7FighterFbiiif
 27,1,138458:setSlow__7FighterFbiib
 27,1,1386FC:setMetal__7FighterFbfi
-27,1,1388FC:onSetMetal__7FighterFb
+27,1,1388FC:onSetMetal__7FighterFbfi
 27,1,138900:setCurry__7FighterFbi
 27,1,138CBC:setHammer__7FighterFbi
 27,1,138F64:setSuperStar__7FighterFbib
@@ -35667,7 +35667,7 @@ CC008000:WGPIPE
 27,1,28C884:getParamFloat__8BaseItemFUl
 27,1,28CCF0:getParamInt__8BaseItemFUl
 27,1,28D07C:appear__8BaseItemFP5Vec3fif
-27,1,28D46C:appear1__8BaseItemFfP5Vec3f
+27,1,28D46C:appear1__8BaseItemFP5Vec3ff
 27,1,28D7D4:linkOwner__8BaseItemFii
 27,1,28D7E4:unlinkOwner__8BaseItemFi
 27,1,28D84C:have__8BaseItemFiii
@@ -35694,7 +35694,7 @@ CC008000:WGPIPE
 27,1,28E91C:isInhaled__8BaseItemFv
 27,1,28E968:getStartInhaledPos__8BaseItemFv
 27,1,28EA08:getInhaledCount__8BaseItemFv
-27,1,28EA20:inhaled__8BaseItemFfP5Vec3f
+27,1,28EA20:inhaled__8BaseItemFP5Vec3ff
 27,1,28ECF4:requestLost__8BaseItemFv
 27,1,28ED10:born__8BaseItemFv
 27,1,28ED2C:getLotCreateItKind__8BaseItemFv
@@ -93363,7 +93363,7 @@ CC008000:WGPIPE
 123,1,9944:notifyEventChangeSituation__7ftSonicF13SituationKind13SituationKindP16soModuleAccesser
 123,1,9A60:analyzeSeal__7ftSonicFPv
 123,1,9AC4:notifyEventOnDamage__7ftSonicFP8soDamagebP16soModuleAccesser
-123,1,9B28:onSetMetal__7ftSonicFb
+123,1,9B28:onSetMetal__7ftSonicFbfi
 123,1,9B94:notifyEventChangeMotion__7ftSonicFiiPvP16soModuleAccesser
 123,1,9BC0:notifyEventChangeMotion__21soMotionEventObserverFiiPvP16soModuleAccesser
 123,1,9BC4:getTerritoryParam__25soModuleAccesserBuildDataCFv
