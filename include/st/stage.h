@@ -305,6 +305,8 @@ public:
     bool registScnAnim(nw4r::g3d::ResFileData* scnData, u32 index);
     void initPosPokeTrainer(int unk1, int unk2);
     void setStageAttackData(grGimmickDamageFloor* attackData, u32 index);
+    // HYPOTHESIS: the three original callers pass no index and the function reads none.
+    void setStageAttackData(grGimmickDamageFloor* attackData);
     // HYPOTHESIS: the compact overload consumes six integer attack parameters.
     void setStageAttackData(int* attackData);
     void removeGround(Ground*);
