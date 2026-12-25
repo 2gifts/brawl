@@ -303,10 +303,25 @@ public:
                    g_ftCommonDataAccesser.getWeaponData<wnFoxLandMasterShellData>(
                        ownerFighterKind(dynamic_cast<Weapon&>(acc->getStageObject())), &DataFlag(false).value)) { }
 #else
-    wnInstanceHolder(soModuleAccesser* acc);
+    // BYTES: the fighter units need the body too: its casts place Weapon's type information in their .data.
+    wnInstanceHolder(soModuleAccesser* acc) : m_instance(0, shellInfo(acc), shellData(acc)) { }
 #endif
     wnFoxLandMasterShell* getEnergy() { return &m_instance; }
 private:
+#ifndef WN_FOX_LAND_MASTER_UNIT
+    static wnArticleBuildInfo shellInfo(soModuleAccesser* acc) {
+        Weapon* owner = &dynamic_cast<Weapon&>(acc->getStageObject());
+        wnArticleBuildInfo info;
+        info.kindInfo = reinterpret_cast<const wnArticleKindInfo*>(&owner->getKindInfo());
+        info.heapModule = &acc->getHeapModule();
+        return info;
+    }
+    static const wnFoxLandMasterShellData* shellData(soModuleAccesser* acc) {
+        Weapon* owner = &dynamic_cast<Weapon&>(acc->getStageObject());
+        bool resourceGroup = false;
+        return g_ftCommonDataAccesser.getWeaponData<wnFoxLandMasterShellData>(owner->getKindInfo().subKind, &resourceGroup);
+    }
+#endif
     // HYPOTHESIS: a one-byte object built for the call, as in the Toad's spore holder (wn/peach/wn_peach_kinopio.h).
     struct DataFlag {
         bool value;
