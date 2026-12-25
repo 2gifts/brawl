@@ -24,8 +24,15 @@ static inline hkReal hkVector4_sqrtInverse(hkReal x) {
         u32 bits = 0x7f800000;
         return *(hkReal*)&bits;
     }
+#ifdef HK_VECTOR4_PLAIN_OPERANDS
+    // BYTES: opt-in; the coin shooter is built without contracted operations and shows a plain subtraction from three.
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * (3.0f - r * (x * r));
+#else
     hkReal r = (hkReal)__frsqrte(x);
     return (0.5f * r) * -(r * (x * r) - 3.0f);
+#endif
 }
 
 // 16-byte aligned 4-float vector (x, y, z, w). Layout from the hk*Class reflection units.
@@ -288,12 +295,28 @@ struct hkVector4 {
     hkSimdReal length3() const { return 1.0f / hkVector4_sqrtInverse(lengthSquared3()); }
     // All four lanes are scaled; a zero vector stays zero (out-of-line copy in hkSimpleContactConstraintInfo.o).
     void normalize3() {
+#ifdef HK_VECTOR4_PLAIN_OPERANDS
+        // BYTES: opt-in, see hkVector4_sqrtInverse; here the estimate stays in one register.
+        hkReal inv = 0.0f;
+        hkReal lenSq = x * x + y * y + z * z;
+        if (lenSq != inv) {
+            if (lenSq <= 0.0f) {
+                u32 bits = 0x7f800000;
+                inv = *(hkReal*)&bits;
+            } else {
+                hkReal r = (hkReal)__frsqrte(lenSq);
+                inv = (0.5f * r) * (3.0f - r * (lenSq * r));
+            }
+        }
+        mul4(inv);
+#else
         hkReal lenSq = lengthSquared3();
         hkReal inv = 0.0f;
         if (0.0f != lenSq) {
             inv = hkVector4_sqrtInverse(lenSq);
         }
         mul4(inv);
+#endif
     }
 
     // Transforms by a rigid transform / rotation. Asm-verified in src/havok/hkVector4.cpp (once matched).
