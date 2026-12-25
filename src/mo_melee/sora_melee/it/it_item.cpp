@@ -1,3 +1,4 @@
+#define SO_VISIBILITY_WHOLE_BOOL
 #define IT_VEC2F_DEFAULT_OUT_OF_LINE
 #define IT_GENERAL_FLAG_OOL
 #define IT_GENERAL_FLAG_DEFAULT
@@ -1141,7 +1142,7 @@ void BaseItem::changeStatus(int statusKind) {
 
 // Hides or shows the item; the effects follow it unless the "sync visibility" flag is off. The Force variant also
 // pauses the effects while the item is hidden.
-void BaseItem::setVisibilityWhole(u8 visible) {
+void BaseItem::setVisibilityWhole(bool visible) {
     m_visibilityModule.setWhole(visible);
     u32 synced = m_effectModule.isSyncVisibility();
     volatile bool* syncFlag = &m_unk3D27;
@@ -1156,7 +1157,7 @@ void BaseItem::setVisibilityWhole(u8 visible) {
     }
 }
 
-void BaseItem::setVisibilityWholeForce(u8 visible) {
+void BaseItem::setVisibilityWholeForce(bool visible) {
     m_visibilityModule.setWhole(visible);
     if (m_effectModule.isSyncVisibility() != 1) {
         m_effectModule.setSyncVisibility(true);
@@ -3745,7 +3746,7 @@ float BaseItem::getLinkOwnerScale() {
     return 1.0f;
 }
 
-void BaseItem::action(u32 kind, float rate) {
+void BaseItem::action(int kind, float rate) {
     m_customizer->onAction(this, kind, rate);
 }
 

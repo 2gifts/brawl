@@ -617,8 +617,8 @@ public:
     virtual void setVisibilityWholeForce(bool);
     virtual int getVisibilityWhole();
 #else
-    virtual void setVisibilityWhole(u8);
-    virtual void setVisibilityWholeForce(u8);
+    virtual void setVisibilityWhole(bool);
+    virtual void setVisibilityWholeForce(bool);
     virtual u8 getVisibilityWhole();
 #endif
     virtual void setSituationKind(SituationKind);
@@ -633,7 +633,7 @@ public:
     virtual void updateLogAttackInfo();
     virtual void deactivate();
     virtual void have(int taskId, int, int);
-    virtual void action(u32, float);
+    virtual void action(int, float);
     virtual void setGlowAttack(int glowAttack);
     virtual int getGlowAttack();
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
