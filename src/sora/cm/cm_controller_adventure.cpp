@@ -518,3 +518,5 @@ extern "C" void searchSubject__21cmAdventureControllerFv(Object* p) {
 }
 }
 
+// MATCH-ONLY: included last so that its tables follow the static data of this file in the initialiser.
+#include <sora_adv_stage/gr_adventure_gimmick_id.h>
