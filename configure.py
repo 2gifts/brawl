@@ -7053,7 +7053,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_jostle.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_jostle_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/so_array_vector_calculator.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/so_general_term_manager.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/so_general_term_manager.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/glow/so_glow_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/glow/so_glow_module_simple.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_template_weak_C3418.cpp"),
