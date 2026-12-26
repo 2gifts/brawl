@@ -42,7 +42,7 @@ float soExternalValueAccesser::getScl(StageObject* stageObject) {
     return stageObject->getModuleAccesser()->getPostureModule().getScale();
 }
 
-s8 soExternalValueAccesser::getClipOutStatus(StageObject* stageObject) {
+u8 soExternalValueAccesser::getClipOutStatus(StageObject* stageObject) {
     return stageObject->getModuleAccesser()->getCameraModule().getClipOutStatus(false);
 }
 

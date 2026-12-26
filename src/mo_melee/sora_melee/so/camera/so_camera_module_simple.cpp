@@ -1,3 +1,4 @@
+#define WN_ARTICLE_ANIMCMD_INT
 #define SO_CAMERA_SIMPLE_NATIVE
 #include <cm/cm_quake.h>
 #include <gf/gf_camera.h>
@@ -113,7 +114,7 @@ Vec3f soCameraModuleSimple::getMainCameraTargetPos() {
 
 
 // The quake and enable commands shared by every camera module (group 0x1A).
-bool soCameraModuleSimple::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3) {
+bool soCameraModuleSimple::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
     s8 group = acmd->getGroup();
     if (!isObserv(group)) {
         return false;

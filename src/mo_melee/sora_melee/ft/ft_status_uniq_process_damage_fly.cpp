@@ -39,6 +39,10 @@ static inline float calcLength(const Vec2f& v) {
     return calcLength(v.m_x * v.m_x + v.m_y * v.m_y);
 }
 
+static inline double absolute(double value) {
+    return __fabs(value);
+}
+
 static inline Vec3f cross(const Vec3f& a, const Vec3f& b) {
     Vec3f out;
     out.m_x = a.m_y * b.m_z - a.m_z * b.m_y;
@@ -63,8 +67,8 @@ void ftStatusUniqProcessDamageFly::initNormalDamageCommon(soModuleAccesser* modu
         effectHandle = -1;
     } else {
         soEffectModule& effect = moduleAccesser->getEffectModule();
-        float c = soValueAccesser::getConstantFloat(moduleAccesser, 0xcd2, 0);
-        effectHandle = effect.reqContinual((EfID)0xc, c, soValueAccesser::getConstantInt(moduleAccesser, 0x59e0, 0), true, -1);
+        const float& effectScale = soValueAccesser::getConstantFloat(moduleAccesser, 0xcd2, 0);
+        effectHandle = effect.reqContinual((EfID)0xc, effectScale, soValueAccesser::getConstantInt(moduleAccesser, 0x59e0, 0), true, -1);
     }
     moduleAccesser->getWorkManageModule().setInt(effectHandle, 0x20000000);
     moduleAccesser->getGroundModule().selectCliffHangData(1, 0);
@@ -140,7 +144,7 @@ void ftStatusUniqProcessDamageFly::correctDamageVector(soModuleAccesser* moduleA
     }
     soDamageLog* damageLog = moduleAccesser->getDamageModule().getDamageLog();
     float limit = soValueAccesser::getConstantFloat(moduleAccesser, 0xcda, 0);
-    if (!((float)atan2((float)__fabs(velocity.m_y), (float)__fabs(velocity.m_x)) > limit)) {
+    if (!(atan2f(absolute(velocity.m_y), absolute(velocity.m_x)) > limit)) {
         return;
     }
     float angle = atan2f(velocity.m_y, velocity.m_x);
@@ -200,8 +204,7 @@ void ftStatusUniqProcessDamageFly::execFixPos(soModuleAccesser* moduleAccesser) 
     }
 }
 
-void ftStatusUniqProcessDamageFly::checkAttack(soModuleAccesser* moduleAccesser, void* collisionLog, float unk) {
-    soCollisionLog* log = (soCollisionLog*)collisionLog;
+void ftStatusUniqProcessDamageFly::checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog* log, float unk) {
     if (log->m_taskCategory == 10) {
         soKineticEnergyNormal* normal = &dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(4));
         Vec2f speed = normal->getSpeed();

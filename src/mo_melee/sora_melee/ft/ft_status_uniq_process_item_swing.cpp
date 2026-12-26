@@ -13,7 +13,7 @@ public:
     virtual ~ftStatusUniqProcessItemSwing() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int);
-    virtual void checkAttack(soModuleAccesser* moduleAccesser, void*, float);
+    virtual void checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog*, float);
 };
 
 ftStatusUniqProcessItemSwing g_ftStatusUniqProcessItemSwing;
@@ -37,7 +37,7 @@ void ftStatusUniqProcessItemSwing::exitStatus(soModuleAccesser* moduleAccesser, 
     moduleAccesser->getItemManageModule().setHaveItemAction(5, 1.0f, 0);
 }
 
-void ftStatusUniqProcessItemSwing::checkAttack(soModuleAccesser* moduleAccesser, void*, float) {
+void ftStatusUniqProcessItemSwing::checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog*, float) {
     switch (moduleAccesser->getMotionModule().getKind()) {
     case 0x12C:
     case 0x132:

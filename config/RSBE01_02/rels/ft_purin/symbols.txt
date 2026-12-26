@@ -457,7 +457,7 @@ getAngleSpecialAirSPurin__32ftPurinStatusUniqProcessSpecialSFP16soModuleAccesser
 checkTransitionPrecede__19soStatusUniqProcessFP16soModuleAccesserPvi = .text:0x0000B964; // type:function size:0x8
 leaveStop__19soStatusUniqProcessFP16soModuleAccesserib = .text:0x0000B96C; // type:function size:0x4
 onChangeLr__19soStatusUniqProcessFP16soModuleAccesserff = .text:0x0000B970; // type:function size:0x8
-checkAttack__19soStatusUniqProcessFP16soModuleAccesserPvf = .text:0x0000B978; // type:function size:0x4
+checkAttack__19soStatusUniqProcessFP16soModuleAccesserPC14soCollisionLogf = .text:0x0000B978; // type:function size:0x4
 checkDamage__19soStatusUniqProcessFP16soModuleAccesserPv = .text:0x0000B97C; // type:function size:0x8
 execFixCamera__19soStatusUniqProcessFP16soModuleAccesser = .text:0x0000B984; // type:function size:0x4
 execFixPos__19soStatusUniqProcessFP16soModuleAccesser = .text:0x0000B988; // type:function size:0x4

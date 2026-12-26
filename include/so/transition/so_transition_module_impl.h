@@ -10,7 +10,11 @@ class soModuleAccesser;
 
 class soGeneralTerm {
 public:
+#if defined(SO_GENERAL_TERM_MANAGER_IMPL) && !defined(SO_MOTION_MODULE_IMPL_PART2_UNIT)
+    soArrayContractibleTable<const acCmdArgConv> m_animCmdTable; // BYTES: the const table's vtable
+#else
     soArrayContractibleTable<acCmdArgConv> m_animCmdTable;
+#endif
 
     // BYTES: out-of-line copy constructor (so_general_term.cpp); defined elsewhere in the REL.
     soGeneralTerm(const soGeneralTerm& other);
@@ -35,27 +39,44 @@ public:
 #endif
 #ifdef SO_GENERAL_TERM_MANAGER_IMPL
     // BYTES: the pool constructs and destroys its terms (so_general_term_manager.cpp); other units only copy them.
-    soGeneralTerm() { }
+    soGeneralTerm();
     ~soGeneralTerm();
 #endif
 };
 static_assert(sizeof(soGeneralTerm) == 0x10, "Class is wrong size!");
 
-class soGeneralTermManager
-{
+// HYPOTHESIS: name. The terms of all transitions; the free entries are linked through m_indices.
+// BYTES: a base of the manager, whose arrays (m_generalTerms2, m_indices2) it is set up with.
+class soGeneralTermPool {
 public:
     soGeneralTerm* m_generalTerms;
     s16* m_indices;
-    s16 m_freeIndex; // first free entry (-1: none); the free entries are linked through m_indices
+    s16 m_freeIndex; // first free entry (-1: none)
     s16 m_numGeneralTerms;
-    // Same as m_generalTerms?
+
+#ifdef SO_GENERAL_TERM_MANAGER_IMPL
+    soGeneralTermPool() : m_generalTerms(NULL), m_indices(NULL), m_freeIndex(0), m_numGeneralTerms(-1) { }
+    void set(soGeneralTerm* terms, s16* indices, int num) {
+        m_freeIndex = 0;
+        m_generalTerms = terms;
+        m_indices = indices;
+        m_numGeneralTerms = num;
+        for (s16 i = 0; i < m_numGeneralTerms - 1; i++) {
+            m_indices[i] = i + 1;
+        }
+        m_indices[(s16)(m_numGeneralTerms - 1)] = -1;
+    }
+#endif
+};
+
+class soGeneralTermManager : public soGeneralTermPool {
+public:
     soGeneralTerm* m_generalTerms2;
-    // Same as m_indices?
     s16* m_indices2;
 
 #ifdef SO_GENERAL_TERM_MANAGER_IMPL // needs Heaps (memory.h), which this header does not include
-    soGeneralTermManager() : m_generalTerms(NULL), m_indices(NULL), m_freeIndex(0), m_numGeneralTerms(-1) { }
-    ~soGeneralTermManager() { }
+    soGeneralTermManager() { }
+    ~soGeneralTermManager();
     void initialize(int num, Heaps::HeapType heapType);
 #endif
 #ifdef SO_TEMPLATE_WEAK_775AC

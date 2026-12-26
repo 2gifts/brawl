@@ -26,7 +26,7 @@ public:
     static float getScl(StageObject* stageObject);
     static Vec3f getPrevRoughPos(StageObject* stageObject);
 #ifdef SO_EXTERNAL_VALUE_ACCESSER_IMPL
-    static s8 getClipOutStatus(StageObject* stageObject); // BYTES: the defining unit tail calls the camera's signed byte unchanged
+    static u8 getClipOutStatus(StageObject* stageObject); // BYTES: the defining unit tail calls the camera's byte unchanged
 #else
     static u32 getClipOutStatus(StageObject* stageObject);
 #endif

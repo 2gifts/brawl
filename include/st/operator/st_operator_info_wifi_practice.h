@@ -40,7 +40,7 @@ public:
     virtual void startOperator();
     virtual void stopOperatorRequest();
     virtual bool isEnableOperation();
-    virtual u32 getEndType();
+    virtual u32 getEndType() const;
     virtual u32 getErrorLevel();
     virtual bool isError();
 };

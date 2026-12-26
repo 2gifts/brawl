@@ -80,15 +80,11 @@ void soCameraSubject::addOffset(Vec3f* offset) {
     Vec3fAdd(&m_offset, &m_offset, offset);
 }
 
-void soCameraSubject::addRect(Rect2D* rect) {
-    float left = m_range.m_range.m_left + rect->m_right;
-    float right = m_range.m_range.m_right + rect->m_left;
-    float up = m_range.m_range.m_up + rect->m_up;
-    float down = m_range.m_range.m_down + rect->m_down;
-    m_range.m_range.m_left = left;
-    m_range.m_range.m_right = right;
-    m_range.m_range.m_up = up;
-    m_range.m_range.m_down = down;
+void soCameraSubject::addRect(const Rect2D* rect) {
+    m_range.m_range.m_left += rect->m_right;
+    m_range.m_range.m_right += rect->m_left;
+    m_range.m_range.m_up += rect->m_up;
+    m_range.m_range.m_down += rect->m_down;
 }
 
 void soCameraSubject::addZoom(float zoom) { }
@@ -139,17 +135,6 @@ void soCameraSubject::getCameraRangeGlobalRect(Rect2D* outRange) {
     outRange->m_down = range.m_down + pos.m_y;
     outRange->m_left = range.m_left + pos.m_x;
     outRange->m_right = range.m_right + pos.m_x;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_B1D18 {
-extern "C" void fn_27_B1D18(float *p1, const float *p2)
-{
-    p1[6] += p2[1];
-    p1[7] += p2[0];
-    p1[8] += p2[2];
-    p1[9] += p2[3];
-}
 }
 
 // Sets the camera range from a global rectangle: the sides become distances from the owner's position (less the

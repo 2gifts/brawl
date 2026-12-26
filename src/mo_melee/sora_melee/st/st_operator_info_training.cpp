@@ -35,7 +35,7 @@ public:
     virtual void startOperator();
     virtual void stopOperatorRequest();
     virtual bool isEnableOperation();
-    virtual u32 getEndType();
+    virtual u32 getEndType() const;
     virtual u32 getErrorLevel();
 };
 
@@ -408,7 +408,7 @@ bool stOperatorInfoTraining::isEnableOperation() {
     return m_isEnableOperation;
 }
 
-u32 stOperatorInfoTraining::getEndType() {
+u32 stOperatorInfoTraining::getEndType() const {
     if (m_isEnd) {
         return 3;
     }

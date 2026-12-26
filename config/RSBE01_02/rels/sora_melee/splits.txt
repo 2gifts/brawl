@@ -1138,12 +1138,12 @@ mo_melee/sora_melee/so/camera/so_camera_subject.cpp:
 mo_melee/sora_melee/so/camera/so_camera_module_impl.cpp:
 	.text       start:0x000B215C end:0x000B4698
 	.rodata     start:0x00000DC0 end:0x00000DE8
-	.data       start:0x00016D40 end:0x00016EB8
+	.data       start:0x00016D40 end:0x00016EF8
 
 mo_melee/sora_melee/so/camera/so_camera_module_simple.cpp:
 	.text       start:0x000B4698 end:0x000B5048
 	.rodata     start:0x00000DE8 end:0x00000E00
-	.data       start:0x00016EB8 end:0x00017020
+	.data       start:0x00016EF8 end:0x00017020
 
 mo_melee/sora_melee/so/team/so_team_module_impl.cpp:
 	.text       start:0x000B5048 end:0x000B62E4
@@ -11667,6 +11667,7 @@ mo_melee/sora_melee/st/st_operator_info_training.cpp:
 
 mo_melee/sora_melee/st/st_operator_info_wifi_melee.cpp:
 	.text       start:0x002585D8 end:0x00258FBC
+	.data       start:0x00053438 end:0x000536E8
 
 mo_melee/sora_melee/st/st_operator_info_wifi_practice.cpp:
 	.text       start:0x00258FBC end:0x0025A62C
