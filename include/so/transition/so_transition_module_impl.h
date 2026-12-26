@@ -10,7 +10,7 @@ class soModuleAccesser;
 
 class soGeneralTerm {
 public:
-#ifdef SO_GENERAL_TERM_MANAGER_IMPL
+#if defined(SO_GENERAL_TERM_MANAGER_IMPL) && !defined(SO_MOTION_MODULE_IMPL_PART2_UNIT)
     soArrayContractibleTable<const acCmdArgConv> m_animCmdTable; // BYTES: the const table's vtable
 #else
     soArrayContractibleTable<acCmdArgConv> m_animCmdTable;

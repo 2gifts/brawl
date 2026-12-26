@@ -11,7 +11,8 @@ void soGeneralTermManager::initialize(int num, Heaps::HeapType heapType) {
     }
     m_generalTerms2 = new (heapType) soGeneralTerm[num];
     m_indices2 = new (heapType) s16[num];
-    set(m_generalTerms2, m_indices2, num);
+    soGeneralTermPool& pool = *this;
+    pool.set(m_generalTerms2, m_indices2, num);
 }
 
 soGeneralTerm::soGeneralTerm() { }
