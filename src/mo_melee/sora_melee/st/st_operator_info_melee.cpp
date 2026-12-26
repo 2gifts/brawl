@@ -296,7 +296,7 @@ bool stOperatorInfoMelee::isEnableOperation() {
     return m_isEnableOperation;
 }
 
-u32 stOperatorInfoMelee::getEndType() {
+u32 stOperatorInfoMelee::getEndType() const {
     if (m_11b_3) {
         return 0;
     }

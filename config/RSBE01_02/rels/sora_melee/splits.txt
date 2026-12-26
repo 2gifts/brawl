@@ -11667,6 +11667,7 @@ mo_melee/sora_melee/st/st_operator_info_training.cpp:
 
 mo_melee/sora_melee/st/st_operator_info_wifi_melee.cpp:
 	.text       start:0x002585D8 end:0x00258FBC
+	.data       start:0x00053438 end:0x000536E8
 
 mo_melee/sora_melee/st/st_operator_info_wifi_practice.cpp:
 	.text       start:0x00258FBC end:0x0025A62C

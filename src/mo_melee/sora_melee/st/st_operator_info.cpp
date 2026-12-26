@@ -399,7 +399,7 @@ u32 stOperatorInfo::getErrorLevel() {
     return 0;
 }
 
-u32 stOperatorInfo::getEndType() {
+u32 stOperatorInfo::getEndType() const {
     return 1;
 }
 

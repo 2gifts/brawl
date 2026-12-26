@@ -24,7 +24,7 @@ public:
     virtual void startOperator();
     virtual void stopOperatorRequest();
     virtual bool isEnableOperation();
-    virtual u32 getEndType();
+    virtual u32 getEndType() const;
     virtual u32 getErrorLevel();
 };
 static_assert(sizeof(stOperatorInfoTraining) == 0x148, "Class is wrong size!");

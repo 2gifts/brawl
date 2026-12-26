@@ -34806,7 +34806,7 @@ CC008000:WGPIPE
 27,1,256904:processEnd__14stOperatorInfoFv
 27,1,256954:isError__14stOperatorInfoFv
 27,1,25695C:getErrorLevel__14stOperatorInfoFv
-27,1,256964:getEndType__14stOperatorInfoFv
+27,1,256964:getEndType__14stOperatorInfoCFv
 27,1,25696C:isEnableOperation__14stOperatorInfoFv
 27,1,256974:stopOperatorRequest__14stOperatorInfoFv
 27,1,256978:startOperator__14stOperatorInfoFv
@@ -34818,7 +34818,7 @@ CC008000:WGPIPE
 27,1,256B70:processBegin__19stOperatorInfoMeleeFv
 27,1,2574F8:startOperator__19stOperatorInfoMeleeFv
 27,1,257528:isEnableOperation__19stOperatorInfoMeleeFv
-27,1,257534:getEndType__19stOperatorInfoMeleeFv
+27,1,257534:getEndType__19stOperatorInfoMeleeCFv
 27,1,25756C:getErrorLevel__19stOperatorInfoMeleeFv
 27,1,257574:stopOperatorRequest__19stOperatorInfoMeleeFv
 27,1,257584:__sinit_\st_operator_info_melee_cpp
@@ -34827,7 +34827,7 @@ CC008000:WGPIPE
 27,1,2576B8:processBegin__22stOperatorInfoTrainingFv
 27,1,258218:startOperator__22stOperatorInfoTrainingFv
 27,1,258238:isEnableOperation__22stOperatorInfoTrainingFv
-27,1,258240:getEndType__22stOperatorInfoTrainingFv
+27,1,258240:getEndType__22stOperatorInfoTrainingCFv
 27,1,258258:getErrorLevel__22stOperatorInfoTrainingFv
 27,1,25859C:stopOperatorRequest__22stOperatorInfoTrainingFv
 27,1,2585A8:__sinit_\st_operator_info_training_cpp
@@ -34836,7 +34836,7 @@ CC008000:WGPIPE
 27,1,25872C:processBegin__23stOperatorInfoWifiMeleeFv
 27,1,258D18:checkNetworkError__23stOperatorInfoWifiMeleeFv
 27,1,258E64:startOperator__23stOperatorInfoWifiMeleeFv
-27,1,258EE8:getEndType__23stOperatorInfoWifiMeleeFv
+27,1,258EE8:getEndType__23stOperatorInfoWifiMeleeCFv
 27,1,258F98:isError__23stOperatorInfoWifiMeleeFv
 27,1,258FA0:getErrorLevel__23stOperatorInfoWifiMeleeFv
 27,1,258FA8:isEnableOperation__23stOperatorInfoWifiMeleeFv
@@ -34845,7 +34845,7 @@ CC008000:WGPIPE
 27,1,25912C:__dt__26stOperatorInfoWifiPracticeFv
 27,1,25A300:startOperator__26stOperatorInfoWifiPracticeFv
 27,1,25A3BC:updateDispPlayerWifiMenuSeq__26stOperatorInfoWifiPracticeFib
-27,1,25A554:getEndType__26stOperatorInfoWifiPracticeFv
+27,1,25A554:getEndType__26stOperatorInfoWifiPracticeCFv
 27,1,25A608:isError__26stOperatorInfoWifiPracticeFv
 27,1,25A610:getErrorLevel__26stOperatorInfoWifiPracticeFv
 27,1,25A618:isEnableOperation__26stOperatorInfoWifiPracticeFv
@@ -34855,7 +34855,7 @@ CC008000:WGPIPE
 27,1,25A6F8:processBegin__23stOperatorInfoAdventureFv
 27,1,25B304:startOperator__23stOperatorInfoAdventureFv
 27,1,25B380:isEnableOperation__23stOperatorInfoAdventureFv
-27,1,25B388:getEndType__23stOperatorInfoAdventureFv
+27,1,25B388:getEndType__23stOperatorInfoAdventureCFv
 27,1,25B3A0:getErrorLevel__23stOperatorInfoAdventureFv
 27,1,25B3A8:setPlayerCursorStatus__23stOperatorInfoAdventureFUcUc
 27,1,25B458:setPlayerNameCursorStatus__23stOperatorInfoAdventureFUcUc
@@ -41603,6 +41603,8 @@ CC008000:WGPIPE
 27,5,53100:__vt__19stOperatorInfoMelee
 27,5,53228:__vt__50stOperatorInfoMelee_IKeyRecord_SyncCommandCallback
 27,5,53308:__vt__22stOperatorInfoTraining
+27,5,535B8:__vt__23stOperatorInfoWifiMelee
+27,5,53680:__RTTI__23stOperatorInfoWifiMelee
 27,5,53B20:__RTTI__7scMelee
 27,5,53B30:__RTTI__7gfScene
 27,5,53B38:__vt__20stOperatorDefeatBoss
