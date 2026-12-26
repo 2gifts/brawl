@@ -148,6 +148,8 @@ public:
     unkModeParam_t getModeParam();
     void initCameraParam(int lockNo);
     bool clampCoord(const Vec3f* target, int lockNo, bool seamless);
+#else
+    void initCameraParam(int lockNo);
 #endif
     unk28_t store();
     void restore(const unk28_t& state);
