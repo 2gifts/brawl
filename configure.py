@@ -5710,7 +5710,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/so_rot_utility.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/anim/so_anim_cmd_interpreter_effect.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/camera/so_camera_subject.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/camera/so_camera_module_impl.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/camera/so_camera_module_impl.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/camera/so_camera_module_simple.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/team/so_team_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/shadow/so_shadow_module_impl.cpp"),

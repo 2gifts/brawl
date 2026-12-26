@@ -41,11 +41,11 @@ public:
     virtual void zoomIn(int, u32 index, Vec2f, float);
     virtual void zoomOut();
     virtual void setPri(u8 pri, int index);
-    virtual u8 getPri(u32 index);
+    virtual u8 getPri(u32 index) const;
     virtual void setAdvPri(u8 pri, int index);
-    virtual u8 getAdvPri(u32 index);
+    virtual u8 getAdvPri(u32 index) const;
     virtual void setPlayerNo(u8 playerNo, int index);
-    virtual u8 getPlayerNo(u32 index);
+    virtual u8 getPlayerNo(u32 index) const;
     virtual void setDemoDistScaleMul(float, u32 index);
 #ifdef FT_FIGHTER_FIELDS
     // BYTES: Fighter's damage notification passes an unsigned 16-bit value.
@@ -57,21 +57,17 @@ public:
     virtual void exitDamageFly(u32 index);
     virtual void setRun(u32 index);
     virtual void exitRun(u32 index);
-    virtual void getSubjectRange(Rect2D* outRange, u32 index);
+    virtual void getSubjectRange(Rect2D* outRange, u32 index) const;
     virtual Vec3f getSubjectPos(u32 index);
     virtual float getSubjectOffsetY(u32 index) const;
     virtual soCameraSubject* getSubject(u32 index);
     virtual bool isLocked();
     virtual bool isClipIn(bool);
     virtual bool isClipInAll(bool);
-#ifdef SO_NULL_UNIT
     virtual u8 getClipOutStatus(bool);
-#else
-    virtual s8 getClipOutStatus(bool);
-#endif
     virtual soCameraClipSphere* getClipSphere(u32 index);
     void renderDebugClip();
-    virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index);
+    virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) const;
     virtual void setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index);
     virtual void setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index);
 

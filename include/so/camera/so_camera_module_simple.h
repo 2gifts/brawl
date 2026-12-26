@@ -59,11 +59,11 @@ public:
     virtual QuakeKind getQuakeKind() = 0;
     virtual Vec3f getMainCameraTargetPos() = 0;
     virtual void setPri(u8 pri, int index) = 0;
-    virtual u8 getPri(u32 index) = 0;
+    virtual u8 getPri(u32 index) const = 0;
     virtual void setAdvPri(u8 pri, int index) = 0;
-    virtual u8 getAdvPri(u32 index) = 0;
+    virtual u8 getAdvPri(u32 index) const = 0;
     virtual void setPlayerNo(u8 playerNo, int index) = 0;
-    virtual u8 getPlayerNo(u32 index) = 0;
+    virtual u8 getPlayerNo(u32 index) const = 0;
     virtual void setDemoDistScaleMul(float, u32 index) = 0;
 #ifdef FT_FIGHTER_FIELDS
     virtual void setDamage(unsigned short damage, u32 index) = 0;
@@ -77,17 +77,13 @@ public:
     virtual bool isLocked() = 0;
     virtual bool isClipIn(bool) = 0;
     virtual bool isClipInAll(bool) = 0;
-#ifdef SO_NULL_UNIT
     virtual u8 getClipOutStatus(bool) = 0;
-#else
-    virtual s8 getClipOutStatus(bool) = 0;
-#endif
     virtual soCameraClipSphere* getClipSphere(u32 index) = 0;
-    virtual void getSubjectRange(Rect2D* outRange, u32 index) = 0;
+    virtual void getSubjectRange(Rect2D* outRange, u32 index) const = 0;
     virtual Vec3f getSubjectPos(u32 index) = 0;
     virtual float getSubjectOffsetY(u32 index) const = 0;
     virtual soCameraSubject* getSubject(u32 index) = 0;
-    virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) = 0;
+    virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) const = 0;
     virtual void setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) = 0;
     virtual void setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) = 0;
 };
@@ -143,14 +139,14 @@ public:
     virtual void unRegistCamera(u32 index) { }
     virtual void zoomIn(int, u32 index, Vec2f, float) { }
     virtual void zoomOut() { }
-    virtual void getSubjectRange(Rect2D* outRange, u32 index) { }
+    virtual void getSubjectRange(Rect2D* outRange, u32 index) const { }
     virtual Vec3f getSubjectPos(u32 index) { return Vec3f(0.0f, 0.0f, 0.0f); }
     virtual void setPri(u8 pri, int index) { }
-    virtual u8 getPri(u32 index) { return 0; }
+    virtual u8 getPri(u32 index) const { return 0; }
     virtual void setAdvPri(u8 pri, int index) { }
-    virtual u8 getAdvPri(u32 index) { return 0; }
+    virtual u8 getAdvPri(u32 index) const { return 0; }
     virtual void setPlayerNo(u8 playerNo, int index) { }
-    virtual u8 getPlayerNo(u32 index) { return 0; }
+    virtual u8 getPlayerNo(u32 index) const { return 0; }
 #ifdef FT_FIGHTER_FIELDS
     virtual void setDamage(unsigned short damage, u32 index) { }
 #else
@@ -163,17 +159,13 @@ public:
     virtual void setDemoDistScaleMul(float, u32 index) { }
     virtual bool isClipIn(bool) { return false; }
     virtual bool isClipInAll(bool) { return false; }
-#ifdef SO_NULL_UNIT
     virtual u8 getClipOutStatus(bool) { return 0; }
-#else
-    virtual s8 getClipOutStatus(bool) { return 0; }
-#endif
     virtual soCameraClipSphere* getClipSphere(u32 index) { return 0; }
     virtual bool isLocked() { return false; }
     virtual float getSubjectOffsetY(u32 index) const { return 0.0f; }
     virtual soCameraSubject* getSubject(u32 index) { return 0; }
     virtual void renderDebug() { }
-    virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) { }
+    virtual void getCameraRangeGlobalRect(Rect2D* outRange, u32 index) const { }
     virtual void setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) { }
     virtual void setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) { }
 
