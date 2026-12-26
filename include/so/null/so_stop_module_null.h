@@ -10,7 +10,7 @@ public:
     virtual ~soStopModuleNull() { }
     virtual void setSpecialStop(u32 duration) { }
     virtual void activate() { }
-    virtual void end(s32) { }
+    virtual void end() { }
     virtual void setHitStop(float frame, int unk) { }
     virtual void cancelHitStop() { }
     virtual void setOtherStop(u32 duration) { }

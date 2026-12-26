@@ -6718,7 +6718,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/collision/so_collision_catch_module_impl.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/anim/so_anim_cmd_module_impl.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/kinetic/so_kinetic_module_impl.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/stop/so_stop_module_impl.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/stop/so_stop_module_impl.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/ft/ft_cancel_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_samus_bomb.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_snake_rgb6clip.cpp"),
