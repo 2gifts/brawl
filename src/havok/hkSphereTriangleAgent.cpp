@@ -99,8 +99,8 @@ static inline int hkSphereTriangleAgent_getClosestPoint(const hkCdBody& bodyA, c
     hkReal dist = result.m_distance;
     if (dist < radiusSum + input.getTolerance()) {
         hkReal d = triangleRadius - dist;
-        hkReal sep = dist - radiusSum;
         contact.m_position.setAddMul4(centre, result.m_hitDirection, d);
+        hkReal sep = result.m_distance - radiusSum;
         contact.m_normal = result.m_hitDirection;
         contact.m_normal.w = sep;
         if (where == 0) {

@@ -56,7 +56,7 @@ public:
     static gmSysSave* s_instance;
 
     static gmSysSave* create(Heaps::HeapType heap);
-    static void destroy();
+    void destroy();
     gmSysSave();
     ~gmSysSave();
     void init() {
