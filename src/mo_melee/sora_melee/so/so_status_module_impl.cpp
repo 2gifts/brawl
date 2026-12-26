@@ -356,7 +356,7 @@ bool soStatusModuleImpl::checkDamage(soModuleAccesser* moduleAccesser, void* arg
     return false;
 }
 
-void soStatusModuleImpl::checkAttack(soModuleAccesser* moduleAccesser, void* arg, float power) {
+void soStatusModuleImpl::checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog* arg, float power) {
     int status = m_statusKind;
     if (status >= 0 && status < m_statusUniqProcessArr->size()) {
         soStatusUniqProcess* proc = m_statusUniqProcessArr->at(status);

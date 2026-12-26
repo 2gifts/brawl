@@ -13,7 +13,7 @@ public:
     virtual void exitStatus(soModuleAccesser* moduleAccesser, int nextStatusKind);
     virtual void execFixPosCounter(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
-    virtual void checkAttack(soModuleAccesser* moduleAccesser, void* collisionLog, float unk);
+    virtual void checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog, float unk);
 
     virtual void initNormalDamage(soModuleAccesser* moduleAccesser);
     virtual void execNormalDamage(soModuleAccesser* moduleAccesser);

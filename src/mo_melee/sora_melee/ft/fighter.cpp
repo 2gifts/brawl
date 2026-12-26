@@ -2454,7 +2454,7 @@ void Fighter::notifyEventCollisionAttack(float power, const soCollisionLog* coll
         unk118 = hitStop;
     }
     notifyEventCollisionAttackFighter(power, collisionLog, moduleAccesser);
-    moduleAccesser->getStatusModule().checkAttack(moduleAccesser, const_cast<soCollisionLog*>(collisionLog), power);
+    moduleAccesser->getStatusModule().checkAttack(moduleAccesser, collisionLog, power);
 }
 
 void Fighter::notifyHaveItem(itParam::SizeKind sizeKind, BaseItem* item, u32 nodeIndex, u32 index, bool silent) {

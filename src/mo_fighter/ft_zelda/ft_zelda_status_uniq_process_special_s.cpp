@@ -21,7 +21,7 @@ void ftZeldaStatusUniqProcessSpecialS::initStatus(soModuleAccesser* moduleAccess
 bool soStatusUniqProcess::checkTransitionPrecede(soModuleAccesser*, void*, int) { return true; }
 void soStatusUniqProcess::leaveStop(soModuleAccesser*, int, bool) { }
 bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) { return false; }
-void soStatusUniqProcess::checkAttack(soModuleAccesser*, void*, float) { }
+void soStatusUniqProcess::checkAttack(soModuleAccesser*, const soCollisionLog*, float) { }
 bool soStatusUniqProcess::checkDamage(soModuleAccesser*, void*) { return false; }
 void soStatusUniqProcess::execFixCamera(soModuleAccesser*) { }
 void soStatusUniqProcess::execFixPos(soModuleAccesser*) { }

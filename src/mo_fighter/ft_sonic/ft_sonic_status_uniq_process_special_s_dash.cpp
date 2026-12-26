@@ -13,7 +13,7 @@
 inline bool soStatusUniqProcess::checkTransitionPrecede(soModuleAccesser*, void*, int) { return true; }
 inline void soStatusUniqProcess::leaveStop(soModuleAccesser*, int, bool) {}
 inline bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) { return false; }
-inline void soStatusUniqProcess::checkAttack(soModuleAccesser*, void*, float) {}
+inline void soStatusUniqProcess::checkAttack(soModuleAccesser*, const soCollisionLog*, float) {}
 inline bool soStatusUniqProcess::checkDamage(soModuleAccesser*, void*) { return false; }
 inline void soStatusUniqProcess::execFixCamera(soModuleAccesser*) {}
 inline void soStatusUniqProcess::execFixPosCounter(soModuleAccesser*) {}

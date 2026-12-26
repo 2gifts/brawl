@@ -70,7 +70,7 @@ public:
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
     virtual void execFixCamera(soModuleAccesser* moduleAccesser);
     virtual bool checkDamage(soModuleAccesser* moduleAccesser, void*);
-    virtual void checkAttack(soModuleAccesser* moduleAccesser, void*, float);
+    virtual void checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog*, float);
     virtual bool onChangeLr(soModuleAccesser* moduleAccesser, float, float);
     virtual void leaveStop(soModuleAccesser* moduleAccesser, int, bool);
     virtual int getStatusKind();
@@ -148,7 +148,7 @@ public:
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
     virtual void execFixCamera(soModuleAccesser* moduleAccesser);
     virtual bool checkDamage(soModuleAccesser* moduleAccesser, void*);
-    virtual void checkAttack(soModuleAccesser* moduleAccesser, void*, float);
+    virtual void checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog*, float);
     virtual bool onChangeLr(soModuleAccesser* moduleAccesser, float, float);
     virtual void leaveStop(soModuleAccesser* moduleAccesser, int, bool);
     virtual int getStatusKind();
