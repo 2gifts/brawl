@@ -279,22 +279,6 @@ bool soCameraModuleImpl::isLocked() {
     return g_Stage->isCameraLocked();
 }
 
-soCameraClipSphere* soCameraModuleImpl::getClipSphere(u32 index) {
-    return &m_cameraClipSphereSet->elements()[index];
-}
-
-void soCameraModuleImpl::getCameraRangeGlobalRect(Rect2D* outRange, u32 index) const {
-    m_cameraSubjectArray->at(index).getCameraRangeGlobalRect(outRange);
-}
-
-void soCameraModuleImpl::setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) {
-    m_cameraSubjectArray->at(index).setCameraRangeGlobalRect(range, moduleAccesser);
-}
-
-void soCameraModuleImpl::setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) {
-    m_cameraSubjectArray->at(index).setOffsetGlobalRectCenter(range, moduleAccesser);
-}
-
 void getScalingFactor(Matrix* matrix, Vec3f* scale);
 
 bool soCameraModuleImpl::isClipIn(bool isInternal) {
@@ -451,6 +435,10 @@ u8 soCameraModuleImpl::getClipOutStatus(bool isInternal) {
     return 0;
 }
 
+soCameraClipSphere* soCameraModuleImpl::getClipSphere(u32 index) {
+    return &m_cameraClipSphereSet->elements()[index];
+}
+
 // Walks the clip spheres and works out each one's world center and scaled radius for the debug draw; the drawing itself
 // is gone from the retail build, which leaves the calculation.
 void soCameraModuleImpl::renderDebugClip() {
@@ -497,6 +485,18 @@ void soCameraModuleImpl::renderDebugClip() {
             GXColor lineColor = { 0x40, 0x60, 0x20, 0x80 };
         }
     }
+}
+
+void soCameraModuleImpl::getCameraRangeGlobalRect(Rect2D* outRange, u32 index) const {
+    m_cameraSubjectArray->at(index).getCameraRangeGlobalRect(outRange);
+}
+
+void soCameraModuleImpl::setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) {
+    m_cameraSubjectArray->at(index).setCameraRangeGlobalRect(range, moduleAccesser);
+}
+
+void soCameraModuleImpl::setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser, u32 index) {
+    m_cameraSubjectArray->at(index).setOffsetGlobalRectCenter(range, moduleAccesser);
 }
 
 bool soCameraModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {

@@ -171,6 +171,6 @@ public:
 
     // The native vtable has isObserv before notifyEventAnimCmd.
     virtual bool isObserv(char unk1) { return unk1 == 0x1a; }
-    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, soAnimCmdEventS32 unk3);
+    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 };
 static_assert(sizeof(soCameraModuleSimple) == 0x18, "Class is wrong size!");

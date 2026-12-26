@@ -59,8 +59,6 @@ int fn_800CBCB0(muWifiInterfaceTask* task, int* errorCode); // the pending netwo
 // directly, while the vtable still points at the copy in st_operator_info.o; the header declares it out of line.
 inline stOperatorInfo::~stOperatorInfo() { }
 
-stOperatorInfoWifiMelee::~stOperatorInfoWifiMelee() { }
-
 stOperatorInfoWifiMelee::stOperatorInfoWifiMelee(bool m125) : stOperatorInfo("StOperatorInfoWifiMelee") {
     m_isEnableOperation = false;
     m_isStopRequest = false;
@@ -91,6 +89,8 @@ stOperatorInfoWifiMelee::stOperatorInfoWifiMelee(bool m125) : stOperatorInfo("St
     }
     unk2C_b1 = false;
 }
+
+stOperatorInfoWifiMelee::~stOperatorInfoWifiMelee() { }
 
 // The markers of the two coroutines of processBegin.
 ST_OPERATOR_TAG(0x6A);
@@ -287,41 +287,6 @@ void stOperatorInfoWifiMelee::processBegin() {
     }
 }
 
-// The end type: on a network error it follows the error level (1: 4, 2: 5, 3: 6; anything else is reported and gives 5).
-u32 stOperatorInfoWifiMelee::getEndType() const {
-    if (m_isError) {
-        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-        switch (task->getNetworkErrorLevel()) {
-        case 1:
-            return 4;
-        default:
-            OSReport("stOperatorInfoWifiMelee:: unknown error code %d  and return MENU_PREVIOUS\n", task->getNetworkErrorLevel());
-        case 2:
-            return 5;
-        case 3:
-            return 6;
-        }
-    }
-    if (m_isEnd) {
-        return 3;
-    }
-    return m_endType;
-}
-
-// Tells the other machines this one is ready (AID info state 4) when m_125 is set.
-void stOperatorInfoWifiMelee::startOperator() {
-    if (m_125) {
-        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-        u8 aid = Network::getMyAID();
-        if (aid == 0xff) {
-            aid = 4;
-        }
-        task->m_aidInfos[aid].unk55 = 4;
-        task->sendAIDInfo(false, 0xfe);
-    }
-    m_isEnableOperation = true;
-}
-
 // The network error check of a running match: an error level from the Wi-Fi task, or (team or free-for-all) fewer than two
 // players or teams left, ends the match with error level 2.
 bool stOperatorInfoWifiMelee::checkNetworkError() {
@@ -355,6 +320,41 @@ bool stOperatorInfoWifiMelee::checkNetworkError() {
         }
     }
     return m_errorLevel != 0;
+}
+
+// Tells the other machines this one is ready (AID info state 4) when m_125 is set.
+void stOperatorInfoWifiMelee::startOperator() {
+    if (m_125) {
+        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+        u8 aid = Network::getMyAID();
+        if (aid == 0xff) {
+            aid = 4;
+        }
+        task->m_aidInfos[aid].unk55 = 4;
+        task->sendAIDInfo(false, 0xfe);
+    }
+    m_isEnableOperation = true;
+}
+
+// The end type: on a network error it follows the error level (1: 4, 2: 5, 3: 6; anything else is reported and gives 5).
+u32 stOperatorInfoWifiMelee::getEndType() const {
+    if (m_isError) {
+        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+        switch (task->getNetworkErrorLevel()) {
+        case 1:
+            return 4;
+        default:
+            OSReport("stOperatorInfoWifiMelee:: unknown error code %d  and return MENU_PREVIOUS\n", task->getNetworkErrorLevel());
+        case 2:
+            return 5;
+        case 3:
+            return 6;
+        }
+    }
+    if (m_isEnd) {
+        return 3;
+    }
+    return m_endType;
 }
 
 bool stOperatorInfoWifiMelee::isError() {
