@@ -507,7 +507,7 @@ void muVCTrialTask::main() {
     }
     case State_Save:
         if (gmSysSave::s_instance->returnStatus()) {
-            gmSysSave::destroy();
+            gmSysSave::s_instance->destroy();
             g_gfShutdownManager.unkD = true;
             m_state = State_SaveDone;
         }
