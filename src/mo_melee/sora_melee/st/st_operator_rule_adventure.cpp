@@ -1,5 +1,6 @@
 #include <gf/gf_task_scheduler.h>
 #include <gm/gm_global.h>
+#include <if/if_center.h>
 #include <st/operator/st_operator_appearance_helper.h>
 #include <st/operator/st_operator_bgm.h>
 #include <st/operator/st_operator_rule_adventure.h>
@@ -107,7 +108,7 @@ struct Adv {
     char pad49[3];
     u32 count;
 };
-struct Interface { char pad0[0x44]; void* timer; };
+struct Interface { char pad0[0x44]; IfCenter* timer; };
 struct Stage_base { char pad[0x3c]; };
 class Stage : public Stage_base {
 public:
@@ -200,7 +201,6 @@ extern Adv* g_IfAdvMngr;
 extern Interface* g_IfMngr;
 extern Stage* g_Stage;
 extern float lbl_27_rodata_40C8;
-void fn_800DDCF8(void*, u32);
 void* getInstance__13adKeepManagerFv();
 int getGlobalFlag__13adKeepManagerFUl(void*, int);
 void setGlobalFlag__13adKeepManagerFUlb(void*, int, int);
@@ -233,7 +233,7 @@ extern "C" void fn_27_25203C(State* self) {
         adv->enabled = flag.byte;
     }
     if (g_IfMngr) {
-        fn_800DDCF8(g_IfMngr->timer, (u32)self->limit);
+        g_IfMngr->timer->updateTimeFast(static_cast<u32>(self->limit));
     }
     if (g_Stage) {
         g_Stage->notifyTimmingGameStart();

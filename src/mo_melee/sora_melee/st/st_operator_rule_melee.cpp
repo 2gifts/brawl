@@ -1080,8 +1080,6 @@ extern "C" int fn_27_24A338(Context* self) {
 }
 }
 
-// IfCenter::updateTimeFast (the map name); src/sora/if/if_center.cpp defines it under this stand-in name.
-extern "C" void fn_800DDCF8(IfCenter* center, s32 time);
 
 // Updates the match displays: the time left with the count-down of the last five seconds (or the time that passed), the
 // KOs of a corps match, and the coins or the stocks of the players.
@@ -1092,7 +1090,7 @@ void stOperatorRuleMelee::updateInfo() {
 
     if (unkD0) {
         if (m_condition->m_meleeInitData.m_0x2_7 && g_IfMngr != NULL) {
-            fn_800DDCF8(static_cast<IfCenter*>(g_IfMngr->m_ifCenter), m_remainingFrameTime);
+            static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->updateTimeFast(m_remainingFrameTime);
         }
         if (unkF0 > m_remainingFrameTime) {
             u32 second = unkF0 / 60;
@@ -1113,7 +1111,7 @@ void stOperatorRuleMelee::updateInfo() {
         }
     } else if (unkD3) {
         if (m_condition->m_meleeInitData.m_0x2_7 && g_IfMngr != NULL) {
-            fn_800DDCF8(static_cast<IfCenter*>(g_IfMngr->m_ifCenter), m_frameCounter);
+            static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->updateTimeFast(m_frameCounter);
         }
     }
     if (unkD4 && ((unk1DC->m_flags >> 6) & 1) && g_IfMngr != NULL) {
