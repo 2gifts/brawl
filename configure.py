@@ -6879,7 +6879,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/controller/so_controller_clatter.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_util_actor.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_walk_util.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_status_uniq_process_shoot.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_status_uniq_process_shoot.cpp"),
             Object(Matching, "mo_melee/sora_melee/wn/wn_snake_trenchmortar_bullet_status_uniq_process_fly.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/kinetic/so_kinetic_module_generic_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/gr/gr_collision_create.cpp"),
