@@ -999,8 +999,8 @@ extern "C" void fn_8032117C(AabbCastVirtualMachine* vm, const AabbCastQuery* que
             hkVector4 scale4;
             scale4.setAll(scale);
             ray[0].sub4(origin);
-            ray[0].mul4(scale);
             ray[1].sub4(origin);
+            ray[0].mul4(scale);
             ray[1].mul4(scale);
             stackQuery.m_offset.setAdd4(query->m_offset, origin);
             stackQuery.m_offset.mul4(scale);
