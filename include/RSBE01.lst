@@ -27042,7 +27042,7 @@ CC008000:WGPIPE
 27,1,112114:getSlipMul__7ftOwnerFv
 27,1,112128:setSlipInterval__7ftOwnerFb
 27,1,11213C:isSlipInterval__7ftOwnerFv
-27,1,112158:setController__7ftOwnerFiPUxPUx
+27,1,112158:setController__7ftOwnerFiPCUxPCUx
 27,1,112194:sameCheckController__7ftOwnerFiPUxPUx
 27,1,112220:setGlowAttack__7ftOwnerFi
 27,1,11222C:getGlowAttack__7ftOwnerFv
@@ -34080,7 +34080,7 @@ CC008000:WGPIPE
 27,1,223A10:initSoundParameters__5StageFv
 27,1,223B6C:setSoundParameters__5StageFP7stParam
 27,1,22405C:setSoundParameters__5StageFP22stAdventure2StageParam
-27,1,224524:createStagePositions__5StageFPQ34nw4r3g3d7ResFile
+27,1,224524:createStagePositions__5StageFPCQ34nw4r3g3d7ResFile
 27,1,224574:createStagePositions__5StageFv
 27,1,2245B8:updateStagePositions__5StageFv
 27,1,2246AC:debugCollision__5StageFv
@@ -35265,8 +35265,8 @@ CC008000:WGPIPE
 27,1,264DE4:onInflict__10grYakumonoFPC14soCollisionLogUlf
 27,1,264DE8:onInflictEach__10grYakumonoFP14soCollisionLogf
 27,1,264DEC:onGimmickEvent__10grYakumonoFP18soGimmickEventArgsPi
-27,1,264DF0:getPlayerNumber__10grYakumonoFPi
-27,1,264E5C:isSubFighter__10grYakumonoFPi
+27,1,264DF0:getPlayerNumber__10grYakumonoFPCi
+27,1,264E5C:isSubFighter__10grYakumonoFPCi
 27,1,264EE4:getPlayerNumber__10grYakumonoFP12grCollStatus
 27,1,264F58:startup__10grYakumonoFP9gfArchiveUlQ211gfSceneRoot9LayerType
 27,1,264F5C:setValid__10grYakumonoFUl

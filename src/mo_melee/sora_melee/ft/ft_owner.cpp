@@ -641,22 +641,15 @@ bool ftOwner::isSlipInterval() {
     return m_data->m_slipInterval;
 }
 
-#pragma scheduling 603
-void ftOwner::setController(int kind, u64* buttons0, u64* buttons1) {
-    ftOwnerButtonsFloats* stick0 = reinterpret_cast<ftOwnerButtonsFloats*>(buttons0);
-    ftOwnerButtonsFloats* stick1 = reinterpret_cast<ftOwnerButtonsFloats*>(buttons1);
-    ftOwnerData* data = m_data;
-    float stick0X = stick0->unk0;
-    data->m_controllerKind = kind;
-    float stick1X = stick1->unk0;
-    float stick0Y = stick0->unk4;
-    m_data->m_controllerStick[0] = stick0X;
-    float stick1Y = stick1->unk4;
-    m_data->m_controllerStick[1] = stick0Y;
-    m_data->m_controllerStick[2] = stick1X;
-    m_data->m_controllerStick[3] = stick1Y;
+void ftOwner::setController(int kind, const u64* buttons0, const u64* buttons1) {
+    const ftOwnerButtonsFloats* stick0 = reinterpret_cast<const ftOwnerButtonsFloats*>(buttons0);
+    const ftOwnerButtonsFloats* stick1 = reinterpret_cast<const ftOwnerButtonsFloats*>(buttons1);
+    m_data->m_controllerKind = kind;
+    m_data->m_controllerStick[0] = stick0->unk0;
+    m_data->m_controllerStick[1] = stick0->unk4;
+    m_data->m_controllerStick[2] = stick1->unk0;
+    m_data->m_controllerStick[3] = stick1->unk4;
 }
-#pragma scheduling reset
 
 bool ftOwner::sameCheckController(int kind, u64* buttons0, u64* buttons1) {
     bool result = false;

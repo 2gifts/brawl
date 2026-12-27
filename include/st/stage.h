@@ -300,7 +300,7 @@ public:
     grCollision* getCollision(int index); // Added locally: sora_melee 0x222878
     u32 getCollisionNum();                // Added locally: sora_melee 0x2228F8
     void createStagePositions();
-    void createStagePositions(nw4r::g3d::ResFile* resFile);
+    void createStagePositions(const nw4r::g3d::ResFile* resFile);
     void loadStageAttrParam(gfArchive* filedata, int fileIndex);
     bool registScnAnim(nw4r::g3d::ResFileData* scnData, u32 index);
     void initPosPokeTrainer(int unk1, int unk2);
