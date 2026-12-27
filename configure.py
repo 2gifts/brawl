@@ -2353,7 +2353,7 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_poke/ft_poke_zenigame_kinetic_transactor.cpp"),
             Object(Matching, "mo_fighter/ft_poke/ft_poke_fushigisou.cpp"),
             Object(Matching, "mo_fighter/ft_poke/ft_pokezenigame_status_uniq_process_special_s.cpp"),
-            Object(NonMatching, "mo_fighter/ft_poke/ft_poke_lizardon.cpp"),
+            Object(Matching, "mo_fighter/ft_poke/ft_poke_lizardon.cpp"),
         ],
     },
     {

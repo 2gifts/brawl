@@ -41,8 +41,9 @@ FT_POKELIZARDON_EVENT_UNIT(soTurnEventObserver, 8);
 #include <wn/samus/wn_szerosuit_stack_vector.h>
 FT_DOL_ARRAY_VECTOR(soModelNodeSetUp, 1);
 #include <wn/poke/wn_poke_lizardon_breath.h>
-#include <wn/poke/wn_poke_lizardon_rock.h>
+// BYTES: the stones are defined ahead of the rock (the type information comes out in reverse definition order).
 #include <wn/poke/wn_poke_lizardon_rock_stone.h>
+#include <wn/poke/wn_poke_lizardon_rock.h>
 #undef WN_ARTICLE_NATIVE_BUILDERS // the fighter's own builders keep their out-of-line teardown (ft/builder/ft_builder_noinline.h)
 #else
 #include <wn/poke/wn_poke_lizardon_breath.h>

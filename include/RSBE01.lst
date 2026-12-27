@@ -42784,6 +42784,7 @@ CC008000:WGPIPE
 27,6,2EB4:g_ftInstanceManager
 27,6,312C:g_ftClassInfoNull
 27,6,3168:g_nullObserverList__42soEventPresenter<22ftOutsideEventObserver>
+27,6,3188:g_nullObserverList__40soEventPresenter<20ftEntryEventObserver>
 27,6,31F8:g_ftDataProvider
 27,6,320C:g_ftCommonDataAccesser
 27,6,3210:s_kindData
@@ -89049,7 +89050,7 @@ CC008000:WGPIPE
 116,5,1E7C:__vt__34ftStatusGimmickUniqProcessPoolImpl
 116,5,1EE0:__RTTI__34ftStatusGimmickUniqProcessPoolImpl
 116,5,1F14:__RTTI__30ftStatusGimmickUniqProcessPool
-116,5,1F84:__RTTI__29ftPokeLizardonDamageActorView
+116,5,1F84:__RTTI__19soDamageModuleActor
 116,5,1FF4:__RTTI__16ftAreaModuleImpl
 116,5,205C:__RTTI__16soAreaModuleImpl
 116,5,2078:__RTTI__18gfAreaEventReciver

@@ -49,6 +49,8 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #define FT_TEAM_TYPED_INTERFACE
 #define FT_KINETIC_GENERIC_DTOR_INLINE
 #define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+// The constructor casts to the actor damage module: this unit holds its type information (ft_class_order.h places it).
+#define SO_DAMAGE_MODULE_ACTOR_FULL
 #include <ft/builder/ft_class_order.h>
 #include <so/event/so_event_presenter.h>
 class ftEntryEventObserver;
@@ -107,17 +109,6 @@ ftClassInfoImpl<Fighter_PokeLizardon, ftPokeLizardon> g_ftClassInfoPokeLizardon;
 extern soStatusUniqProcess g_ftPokeLizardonStatusUniqProcessBreath;
 extern soStatusUniqProcess g_ftPokeLizardonStatusUniqProcessCrushRock;
 
-// HYPOTHESIS: the damage module of this fighter is the actor module; the constructor sets two (kind, value) pairs in it (the
-// field names are unknown).
-class ftPokeLizardonDamageActorView : public soDamageModule {
-public:
-    u8 unk[0xAC - sizeof(soDamageModule)];
-    int unkAC;
-    float unkB0;
-    int unkB4;
-    float unkB8;
-};
-
 // BYTES, link order: as an inline specialization the null array's getter (and pushRange) comes out ahead of the select
 // holder's destructor.
 template <>
@@ -162,14 +153,14 @@ ftPokeLizardon::ftPokeLizardon(s32 entryId,
     processes[1] = &g_ftPokeLizardonStatusUniqProcessCrushRock;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 7);
 
-    ftPokeLizardonDamageActorView& damage = dynamic_cast<ftPokeLizardonDamageActorView&>(m_moduleAccesser->getDamageModule());
+    soDamageModuleActor& damage = dynamic_cast<soDamageModuleActor&>(m_moduleAccesser->getDamageModule());
     // The extend parameter block pointer is read again for each pair: the stores may alias it.
     float scaleA = ((float*)m_data->extendParam[0])[7];
-    damage.unkAC = 0x12;
-    damage.unkB0 = scaleA;
+    damage.m_reactionMulAttribute0 = 0x12;
+    damage.m_reactionMul0 = scaleA;
     float scaleB = ((float*)m_data->extendParam[0])[8];
-    damage.unkB4 = 0x11;
-    damage.unkB8 = scaleB;
+    damage.m_reactionMulAttribute1 = 0x11;
+    damage.m_reactionMul1 = scaleB;
 }
 
 // HYPOTHESIS: the motion data of the motion change; bit 3 of its second byte asks for the wing partial animations.

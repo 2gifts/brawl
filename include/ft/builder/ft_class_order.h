@@ -57,8 +57,15 @@
 #ifdef FT_CLASS_ORDER_GRAVITY // Link and Toon Link: the gravity energy is defined here, before the other energies
 #include <ft/ft_kinetic_energy_gravity.h>
 #endif
+#ifdef SO_DAMAGE_MODULE_ACTOR_FULL // the Pokemon: the unit casts to the actor damage module and holds its type information
+#define SO_DAMAGE_MODULE_PRIVATE_NULL_BASE // the base list of soDamageModule has soNullable only
+#include <so/damage/so_damage_module_impl.h>
+#endif
 #include <so/sound/so_sound_3d_generator_accesser_impl.h>
 #include <ft/ft_area_module_impl.h>
+#ifdef SO_DAMAGE_MODULE_ACTOR_FULL
+#include <so/damage/so_damage_module_actor.h>
+#endif
 #include <ft/ft_status_uniq_process_gimmick.h>
 #include <ft/ft_virtual_node_matrix_pool.h>
 #undef SO_ACC_FWD
