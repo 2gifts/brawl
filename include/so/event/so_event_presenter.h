@@ -564,7 +564,14 @@ class soEventPresenter {
             m_obsrvrList = nullptr;
             return false;
         }
+#ifdef SO_EVENT_PRESENTER_LOOKUP_RESULT
+        // BYTES (opt-in, soCollisionSearchModuleImpl): the lookup hands the list back through a local of this function.
+        soInstanceManagerFullProperty<T*>* result;
+        lookupObserverListSub(result);
+        m_obsrvrList = result;
+#else
         m_obsrvrList = findObserverList();
+#endif
         return m_obsrvrList;
 #endif
     }

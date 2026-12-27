@@ -22,29 +22,29 @@ class soCollisionSearchPart;
 class soCollisionSearchModule {
 public:
     virtual ~soCollisionSearchModule();
-    virtual void activate(float, int taskId);
-    virtual void deactivate();
-    virtual void begin();
-    virtual void clearAll();
-    virtual void clear(u32 partIndex);
-    virtual void set(u32 partIndex, u32 groupIndex, soCollisionSearchData* collisionSearchData);
-    virtual bool isSearch(u32 partIndex);
-    virtual float getSize(u32 partIndex);
-    virtual void setSize(u32 partIndex, float size);
-    virtual void setPos(int nodeIndex, Vec3f* startOffsetPos, Vec3f* endOffsetPos);
-    virtual soCollisionSearchData* getData(u32 partIndex);
-    virtual void update(float posX, float scale);
-    virtual void checkLog();
-    virtual bool check();
-    virtual int isInflict();
-    virtual void invalidLog(soCollisionLog* collisionLog, u32 groupIndex);
-    virtual void setCheckInterval(int);
-    virtual void renderDebug();
+    virtual void activate(float, int taskId) = 0;
+    virtual void deactivate() = 0;
+    virtual void begin() = 0;
+    virtual void clearAll() = 0;
+    virtual void clear(u32 partIndex) = 0;
+    virtual void set(u32 partIndex, u32 groupIndex, soCollisionSearchData* collisionSearchData) = 0;
+    virtual bool isSearch(u32 partIndex) = 0;
+    virtual float getSize(u32 partIndex) = 0;
+    virtual void setSize(u32 partIndex, float size) = 0;
+    virtual void setPos(int nodeIndex, Vec3f* startOffsetPos, Vec3f* endOffsetPos) = 0;
+    virtual soCollisionSearchData* getData(u32 partIndex) const = 0;
+    virtual void update(float posX, float scale) = 0;
+    virtual void checkLog() = 0;
+    virtual bool check() = 0;
+    virtual int isInflict() = 0;
+    virtual void invalidLog(soCollisionLog* collisionLog, u32 groupIndex) = 0;
+    virtual void setCheckInterval(int) = 0;
+    virtual void renderDebug() = 0;
 };
 static_assert(sizeof(soCollisionSearchModule) == 4, "Class is wrong size!");
 
 class soCollisionSearchModuleImpl : public soCollisionSearchModule, public soStatusEventObserver, public soAnimCmdEventObserver, public soEventPresenter<soCollisionSearchEventObserver> {
-#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(IT_ITEM_OBSERVER_CTORS)
+#if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(IT_ITEM_OBSERVER_CTORS) || defined(SO_COLLISION_SEARCH_MODULE_CTOR)
 public:
     soCollisionSearchModuleImpl(soModuleAccesser* acc, int taskId, u8 category, void* parts, bool b);
 #ifdef FT_MODULE_BUILDER
@@ -84,7 +84,7 @@ public:
     virtual float getSize(u32 partIndex);
     virtual void setSize(u32 partIndex, float size);
     virtual void setPos(int nodeIndex, Vec3f* startOffsetPos, Vec3f* endOffsetPos);
-    virtual soCollisionSearchData* getData(u32 partIndex);
+    virtual soCollisionSearchData* getData(u32 partIndex) const;
     virtual void update(float posX, float scale);
     virtual void checkLog();
     virtual bool check();

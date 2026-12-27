@@ -6544,7 +6544,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_15soCameraSubject_107624.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_16soAreaContactLog_1072EC.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/collision/so_collision_search_part.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/collision/so_collision_search_module_impl.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/collision/so_collision_search_module_impl.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/collision/so_collision_manager.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_16soControllerImpl_1D3818.cpp"),
             Object(NonMatching, "mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_16soLinkConnection_1076A4.cpp"),

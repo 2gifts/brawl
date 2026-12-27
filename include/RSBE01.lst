@@ -42,6 +42,10 @@ CC008000:WGPIPE
 27,5,2F978:__vt__22soGimmickEventObserver
 27,5,73648:g_commonSndGroupOverrideName
 27,5,736B0:g_commonSndGroupHeapLevels
+27,1,4DFF8:__dt__50soEventPresenter<30soCollisionSearchEventObserver>Fv
+27,1,4E63C:getData__27soCollisionSearchModuleImplCFUl
+27,1,4E670:update__27soCollisionSearchModuleImplFff
+27,1,4EDC0:invalidLog__27soCollisionSearchModuleImplFP14soCollisionLogUl
 27,1,14FB50:__sinit_\ft_area_module_impl_cpp
 27,1,224AF4:getItemPac__5StageFPP9gfArchivePP9gfArchive6itKindiPP9gfArchivePP21itCustomizerInterface
 27,1,224B08:getDestroyBossParamCommon__5StageFUlii
@@ -20416,7 +20420,7 @@ CC008000:WGPIPE
 27,1,7DEF4:check__27soCollisionSearchModuleNullFv
 27,1,7DEFC:checkLog__27soCollisionSearchModuleNullFv
 27,1,7DF00:update__27soCollisionSearchModuleNullFff
-27,1,7DF04:getData__27soCollisionSearchModuleNullFUl
+27,1,7DF04:getData__27soCollisionSearchModuleNullCFUl
 27,1,7DF0C:setPos__27soCollisionSearchModuleNullFiP5Vec3fP5Vec3f
 27,1,7DF10:setSize__27soCollisionSearchModuleNullFUlf
 27,1,7DF14:getSize__27soCollisionSearchModuleNullFUl
