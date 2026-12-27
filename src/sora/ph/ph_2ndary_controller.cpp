@@ -132,7 +132,7 @@ void ph2ndaryController::calacCallBackTimingCFor2ndary(int matrices, int scnMdl,
 extern "C" void fn_8003E5B4(Matrix* mtx);
 extern "C" void fn_80082130(ph2ndaryLine* line);
 extern "C" void fn_8008674C(ph2ndaryWorld* self, const Vec2f* a, const Vec2f* b);
-extern "C" int fn_8008270C(ph2ndaryWorld* self, int id, const int* index, const f32* gravity, int arg4, bool arg5, int arg6,
+extern "C" int fn_8008270C(ph2ndaryWorld* self, int id, const int* index, const f32* gravity, int arg4, int arg5, int arg6,
                            int arg7, u8 arg8, u8 arg9, u8 arg10, u8 arg11, u8 otherGroup, int otherId, u8 arg14, u8 arg15);
 extern u8 lbl_8059DBF8;
 extern u8 lbl_8059DBF9;
@@ -159,9 +159,22 @@ static inline bool matrixIsNan(const nw4r::math::MTX34& matrix) {
     return result;
 }
 
-// One frame of the secondary motion: takes the node matrices over, moves the lines and writes them back. Not exact: the
-// loop under unk0E is an inline function of the original (name unknown; written out here, its counter and the stack slot
-// of its ResMdl copy differ), and one unreachable branch before case 0 of the unk41 switch is missing.
+// HYPOTHESIS: inline of the original (name unknown): takes the node matrices over into every line.
+static inline void setLineMatrices(ph2ndaryController* self, nw4r::math::MTX34* matrices, nw4r::g3d::ResMdl resMdl) {
+    int i = 0;
+    if (self->m_lines.getSize() > 0) {
+        for (; i < self->m_lines.getSize(); i++) {
+            nw4r::g3d::ResNode node = resMdl.GetResNode(self->m_lines[i]->m_id);
+            u32 index = node.IsValid() ? node.ptr()->m_id : 0;
+            self->m_lines[i]->unkDC = matrices[index];
+            self->m_lines[i]->updateMatrixForMyPosture();
+            self->m_lines[i]->unk4C = self->m_lines[i]->unk34;
+            self->m_lines[i]->unk58 = self->m_lines[i]->unk40;
+        }
+    }
+}
+
+// One frame of the secondary motion: takes the node matrices over, moves the lines and writes them back.
 void ph2ndaryController::ph2ndaryMain(nw4r::math::MTX34* matrices, nw4r::g3d::ScnMdl* scnMdl, int a, u8 useOther,
     int otherId, int divisor) {
     using namespace nw4r::math;
@@ -254,18 +267,7 @@ void ph2ndaryController::ph2ndaryMain(nw4r::math::MTX34* matrices, nw4r::g3d::Sc
                 return;
             }
             if (unk0E) {
-                nw4r::g3d::ResMdl model = resMdl;
-                int i = 0;
-                if (m_lines.getSize() > 0) {
-                    for (; i < m_lines.getSize(); i++) {
-                        nw4r::g3d::ResNode node = model.GetResNode(m_lines[i]->m_id);
-                        u32 index = node.IsValid() ? node.ptr()->m_id : 0;
-                        m_lines[i]->unkDC = matrices[index];
-                        m_lines[i]->updateMatrixForMyPosture();
-                        m_lines[i]->unk4C = m_lines[i]->unk34;
-                        m_lines[i]->unk58 = m_lines[i]->unk40;
-                    }
-                }
+                setLineMatrices(this, matrices, resMdl);
                 unk0E = 0;
             }
             if (m_active && unk55) {
@@ -397,6 +399,8 @@ void ph2ndaryController::ph2ndaryMain(nw4r::math::MTX34* matrices, nw4r::g3d::Sc
                 break;
             case 2:
                 switch (unk41) {
+                case 2:
+                    break;
                 case 0: {
                     Vec2f first(m_vectorMtx1[0][3], m_vectorMtx1[1][3]);
                     Vec2f second(m_vectorMtx2[0][3], m_vectorMtx2[1][3]);
