@@ -556,6 +556,15 @@ template class soArticleMediatorImpl<ftYoshiArticleList, ftYoshi>;
 
 // Guard statuses create this animation once and remove it on exit. The work
 // flag is kept separate from the bundle's own resource-ownership flags.
+// MATCH-ONLY: the native register order of the guard colour functions needs the propagation pass off.
+#pragma push
+#pragma opt_propagation off
+// BYTES: the animation file and the model reach the animation object as copies on the stack, in the order of by-value
+// parameters of an inline function.
+static inline void ftYoshiCreateAnimObj(soAnimObj* obj, nw4r::g3d::ResFile file, nw4r::g3d::ResMdl mdl, soHeapModule& heap) {
+    obj->create(file, mdl, heap.getNWMotionInstanceHeap(), NULL);
+}
+
 void ftYoshi::createGuardColorAnim() {
     soModuleAccesser* acc = m_moduleAccesser;
     if (!acc->getWorkManageModule().isFlag(0x1200003D)) {
@@ -564,10 +573,7 @@ void ftYoshi::createGuardColorAnim() {
             resource.getResourceIdAccesser()->getMdlResId(), Data_Type_Anim, 0));
         const soModuleEnumeration& modules = *acc->m_enumerationStart;
         soHeapModule& heap = *static_cast<soHeapModule*>(modules.m_heapModule);
-        nw4r::g3d::ResMdl model = modules.m_modelModule->getScnMdl()->m_resMdl;
-        nw4r::g3d::ResMdl modelCopy(model);
-        nw4r::g3d::ResFile animationCopy(animation);
-        m_guardColorAnim.create(animationCopy, modelCopy, heap.getNWMotionInstanceHeap(), NULL);
+        ftYoshiCreateAnimObj(&m_guardColorAnim, animation, nw4r::g3d::ResMdl(modules.m_modelModule->getScnMdl()->m_resMdl), heap);
         m_guardColorAnim.set(acc->getModelModule().getScnMdl());
         acc->getWorkManageModule().onFlag(0x1200003D);
     }
@@ -596,6 +602,7 @@ void ftYoshi::updateGuardColorAnim() {
     }
 }
 
+#pragma pop
 // FIXME: Test code present only to emit the shared builder functions; delete once ftYoshi is done
 void testBuilder() {
     soInsideEventManageModuleBuilder<ftYoshiInsideEventManageModuleBuildConfig, ftInsideEventManageModuleTypes> insideBuilder;

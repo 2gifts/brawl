@@ -470,6 +470,9 @@ Vec3f ftIke::getFinalTargetPosBaseWork(soModuleAccesser* moduleAccesser) {
 
 // HYPOTHESIS: Ike's final smash target base is the stage's cut-in (kirifuda) position nearest to the fighter on the stages
 // that have two of them (indexes 3 and 4), else the stage's cut-in position 1. The height is always that of position 1.
+// MATCH-ONLY: the native code reloads the stage pointer and kind for every test; the common subexpression pass is off.
+#pragma push
+#pragma opt_common_subs off
 Vec3f ftIke::getFinalTargetPosBase(soModuleAccesser* moduleAccesser) {
     Vec3f fighterPos = moduleAccesser->getModelModule().getNodeGlobalPosition(0, false);
     Vec3f result;
@@ -496,6 +499,7 @@ Vec3f ftIke::getFinalTargetPosBase(soModuleAccesser* moduleAccesser) {
     }
     return result;
 }
+#pragma pop
 
 bool ftIke::notifyEventCollisionSearchCheck() {
     if (m_moduleAccesser->getStatusModule().getStatusKind() == 0x11b &&
