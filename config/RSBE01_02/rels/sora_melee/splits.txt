@@ -4421,6 +4421,9 @@ mo_melee/sora_melee/so/so_array_vector_thunks_53soInstanceUnitFullProperty_P22ft
 mo_melee/sora_melee/so/so_instance_manager_thunks_Vector_ftOutsideEventObserver_8.cpp:
 	.text       start:0x0010F488 end:0x0010F4A0
 
+mo_melee/sora_melee/ft/ft_manager_part2.cpp:
+	.text       start:0x0010F4A0 end:0x0010FB1C
+
 mo_melee/sora_melee/ft/ft_audience_manager.cpp:
 	.text       start:0x0010FB1C end:0x0010FC94
 	.data       start:0x00026D20 end:0x00026D90
