@@ -1153,8 +1153,7 @@ bool ftKirby::activeArticle(wnKirbyNabe* article, soModuleAccesser* acc) {
     Vec3f pos = acc->getModelModule().getNodeGlobalPosition(0, false);
     soPostureModule& posture = acc->getPostureModule();
     soResourceModule& resource = acc->getResourceModule();
-    int founderTaskId = acc->getStageObject().m_taskId;
-    article->activate(founderTaskId,
+    article->activate(acc->getStageObject().getTaskId(),
         dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getFinalResId(),
         &pos, posture.getLr(),
         soValueAccesser::getConstantFloat(acc, 0xfc5, 0),
@@ -1182,8 +1181,7 @@ bool ftKirby::activeArticle(wnSimple* article, soModuleAccesser* acc) {
             break;
         }
         soResourceModule& resource = acc->getResourceModule();
-        int founderTaskId = acc->getStageObject().m_taskId;
-        article->activate(founderTaskId,
+        article->activate(acc->getStageObject().getTaskId(),
             dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getKirbyResId(copyKind),
             &articleData[0][index], false, true, Vec3f(0.0f, 0.0f, 0.0f),
             0xffff, 0xffff, data->unk14C[copyKind], true, false, -1, 0, true, 2, 0, true);
@@ -1203,8 +1201,7 @@ bool ftKirby::activeArticle(wnSimple* article, soModuleAccesser* acc) {
             break;
         }
         soResourceModule& resource = acc->getResourceModule();
-        int founderTaskId = acc->getStageObject().m_taskId;
-        article->activate(founderTaskId,
+        article->activate(acc->getStageObject().getTaskId(),
             dynamic_cast<ftResourceIdAccesserImpl&>(*resource.getResourceIdAccesser()).getFinalResId(),
             &articleData[0][index], true, true, Vec3f(0.0f, 0.0f, 0.0f),
             0xffff, 0xffff, 0, true, false, -1, 0, false, 2, 0, false);
