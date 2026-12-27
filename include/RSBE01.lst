@@ -70232,7 +70232,7 @@ CC008000:WGPIPE
 98,1,3BB4:__dt__77soReflectModuleBuilder<51soReflectModuleBuildConfig<0,19soReflectModuleImpl>>Fv
 98,1,3C10:__dt__68soSlowModuleBuilder<45soSlowModuleBuildConfig<18soSlowModuleSimple>>Fv
 98,1,3C6C:__dt__83soEffectModuleBuilder<58wnEffectModuleBuildConfig<1,1,0,1,-1,18soEffectModuleImpl>>Fv
-98,1,3CF8:__dt__35wnArticleHolder<16wnPikachuThunder>Fv
+98,1,3CF8:__dt__79wnInstanceHolder<16wnPikachuThunder,23soKindInfoGeneric<2,12>,14soIntToType<0>>Fv
 98,1,3F10:__dt__19soGeneralWorkSimpleFv
 98,1,3F6C:__dt__21soGeneralWorkAbstractFv
 98,1,3FAC:__dt__107soKineticModuleBuilder<81soKineticModuleBuildConfigMediator<19wnKineticModuleImpl,21soKineticMediatorNull>>Fv
@@ -70255,6 +70255,7 @@ CC008000:WGPIPE
 98,1,46B0:__dt__73soShakeModuleBuilder<49soShakeModuleBuildConfig<0,19soShakeModuleSimple>>Fv
 98,1,4710:__dt__66soStopModuleBuilder<43soStopModuleBuildConfig<16soStopModuleImpl>>Fv
 98,1,476C:__dt__79soTeamModuleBuilder<56soTeamModuleBuildConfig<10soTeamImpl,16soTeamModuleImpl>>Fv
+98,1,47F8:__dt__6soTeamFv
 98,1,4838:__dt__81soSituationModuleBuilder<53soSituationModuleBuildConfig<21soSituationModuleImpl>>Fv
 98,1,4894:__dt__74soGroundModuleBuilder<49soGroundModuleBuildConfig<1,18soGroundModuleImpl>>Fv
 98,1,4900:__dt__77soPostureModuleBuilder<51soPostureModuleBuildConfig<1,19soPostureModuleImpl>>Fv
@@ -70262,6 +70263,7 @@ CC008000:WGPIPE
 98,1,49EC:__dt__111soTransitionModuleBuilder<82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<4>,18soTypeListNullType>>>Fv
 98,1,4A74:__dt__73soModelModuleBuilder<49soModelModuleBuildConfig<5,0,17soModelModuleImpl>>Fv
 98,1,4AE0:__dt__107soResourceModuleBuilder<80soResourceModuleBuildConfig<0,24soResourceIdAccesserImpl,20soResourceModuleImpl>>Fv
+98,1,4B58:__dt__20soResourceIdAccesserFv
 98,1,4B98:__dt__96soParamCustomizeModuleBuilder<63soParamCustomizeModuleBuildConfig<26soParamCustomizeModuleImpl>>Fv
 98,1,4BD8:__dt__66soHeapModuleBuilder<43soHeapModuleBuildConfig<16soHeapModuleImpl>>Fv
 98,1,4C34:__dt__180soInsideEventManageModuleBuilder<110soInsideEventManageModuleBuildConfig<16,32,4,2,4,4,4,4,2,4,4,4,4,4,1,1,0,0,0,30wnInsideEventManageModuleTypes>,30wnInsideEventManageModuleTypes>Fv
@@ -70756,7 +70758,7 @@ CC008000:WGPIPE
 98,1,14C90:soGetSubKind__6WeaponFv
 98,1,14C98:soGetKind__6WeaponFv
 98,1,14CA0:onDeactivate__6WeaponFv
-98,1,14CA4:getFloatWork__21soGeneralWorkAbstractCFUl
+98,1,14CA4:getAttackPowerMulArticle__26soParamCustomizeModuleImplFv
 98,1,14CB0:getParamIndefinite__26soParamCustomizeModuleImplFUlUl
 98,1,14CB8:getParamFloat__26soParamCustomizeModuleImplFUlUl
 98,1,14CC4:getParamInt__26soParamCustomizeModuleImplFUlUl
@@ -70840,12 +70842,12 @@ CC008000:WGPIPE
 98,1,17350:__dt__392soGenerateArticleManageModuleBuilder<351soGenerateArticleManageModuleBuildConfig<306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>>>Fv
 98,1,173D8:__dt__357soSelectInstanceHolder<306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>,21soArticleMediatorNull>Fv
 98,1,17434:__dt__306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>Fv
-98,1,174A4:__dt__61wnArticleHierarchy<16wnPikachuThunder,3,18soInstancePoolRoot>Fv
-98,1,17508:__dt__56wnArticlePool<16wnPikachuThunder,3,18soInstancePoolRoot>Fv
+98,1,174A4:__dt__197soLineHierarchy<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,14soInstancePool,18soInstancePoolRoot,23soKindInfoGeneric<2,12>,0>Fv
+98,1,17508:__dt__143soInstancePool<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soInstancePoolRoot,23soKindInfoGeneric<2,12>,0>Fv
 98,1,17568:__dt__123soInstancePoolSub<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,23soKindInfoGeneric<2,12>>Fv
-98,1,175D4:__dt__38wnArticleSubPool<16wnPikachuThunder,3>Fv
-98,1,17640:__dt__38wnArticleSubPool<16wnPikachuThunder,2>Fv
-98,1,176AC:__dt__38wnArticleSubPool<16wnPikachuThunder,1>Fv
+98,1,175D4:__dt__123soInstancePoolSub<76soInstancePoolInfo<16wnPikachuThunder,3,16wnInstanceHolder,14soIntToType<0>>,23soKindInfoGeneric<2,12>>Fv
+98,1,17640:__dt__123soInstancePoolSub<76soInstancePoolInfo<16wnPikachuThunder,2,16wnInstanceHolder,14soIntToType<0>>,23soKindInfoGeneric<2,12>>Fv
+98,1,176AC:__dt__123soInstancePoolSub<76soInstancePoolInfo<16wnPikachuThunder,1,16wnInstanceHolder,14soIntToType<0>>,23soKindInfoGeneric<2,12>>Fv
 98,1,1770C:__dt__56soGeneralWorkBuilder<32soGeneralWorkBuildConfig<15,4,1>>Fv
 98,1,1776C:__ct__79wnInstanceHolder<16wnPikachuThunder,23soKindInfoGeneric<2,12>,14soIntToType<0>>FP16soModuleAccesser
 98,1,17838:activate__14wnPikachuCloudFiiPC5Vec3fiP9ftPikachu
@@ -70877,7 +70879,7 @@ CC008000:WGPIPE
 98,1,18CA8:getGenerateMaxNum__306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>Fl
 98,1,18E2C:shoot__306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>FP16soModuleAccesserP9soArticle
 98,1,19004:deactivate__306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>Fv
-98,1,19064:capacity__79soArrayVector<60soInstanceUnitFullProperty<P29soCollisionCatchEventObserver>,1>CFv
+98,1,19064:getMediateNum__306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>Fv
 98,1,1906C:setAutoRecycle__306soArticleMediatorImpl<111soTypeList<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,18soTypeListNullType>,118soTypeList<83soArticleMediatorAssignmentInfo<14wnPikachuCloud,31soArticleMediatorAssignmentNull>,18soTypeListNullType>,23soKindInfoGeneric<2,12>,18soTypeListNullType>Fb
 98,1,19078:deactivateDescendantForce__58wnWeaponBuilder<39wnPikachuCloudModuleAccesserBuildConfig>Fv
 98,1,19088:getInstanceAt__123soInstancePoolSub<76soInstancePoolInfo<16wnPikachuThunder,4,16wnInstanceHolder,14soIntToType<0>>,23soKindInfoGeneric<2,12>>Fl
@@ -71045,6 +71047,7 @@ CC008000:WGPIPE
 98,5,6BF0:__RTTI__15wnPikachuVortex
 98,5,6CB8:__RTTI__59wnWeaponBuilder<40wnPikachuVortexModuleAccesserBuildConfig>
 98,5,6D5C:__RTTI__14wnPikachuCloud
+98,5,6E24:__RTTI__58wnWeaponBuilder<39wnPikachuCloudModuleAccesserBuildConfig>
 98,5,6ED0:__RTTI__20wnPikachuThunderJolt
 98,5,7048:__RTTI__21wnPikachuThunderJolt2
 98,5,711C:__vt__21ftKineticEnergyDamage

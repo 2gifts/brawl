@@ -1,4 +1,8 @@
+#define SO_ARTICLE_LOG_HELPER_LATE // BYTES: the Weapon thunk of updateLogAttackInfo follows getActiveGlobalFrame's
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED // the unit also holds instance pools under that name
 #define WN_PIKACHU_CLOUD_UNIT
 #define FT_POOL_ROOT_NONPOLYMORPHIC // BYTES: the hierarchy destructor expands the pool level (the root has no vptr of its own)
 #define WN_WEAPON_BUILDER
@@ -9,6 +13,16 @@
 #define MT_VEC3F_CTOR_NOINLINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #define MT_VEC2F_ASSIGN_NOINLINE
+// The class headers in the order the original parses them (sets the .data order of the null-class vtables).
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/pikachu/wn_pikachu_cloud.h>
 #include <wn/wn_activate_desc.h>
@@ -23,22 +37,11 @@
 #include <so/posture/so_posture_module_simple.h>
 #include <ft/pikachu/ft_pikachu.h>
 
-
-// The status process of the cloud: it drops a bolt every few frames while any are left.
-class wnPikachuCloudStatusUniqProcessRegular : public soStatusUniqProcess {
-public:
-    virtual ~wnPikachuCloudStatusUniqProcessRegular() { }
-    virtual void initStatus(soModuleAccesser* moduleAccesser);
-    virtual void execStatus(soModuleAccesser* moduleAccesser);
-    virtual void execFixPos(soModuleAccesser* moduleAccesser);
-};
-
 wnPikachuCloudStatusUniqProcessRegular g_wnPikachuCloudStatusUniqProcessRegular;
-
 
 wnPikachuCloud::wnPikachuCloud(s32 articleId, const wnArticleBuildInfo& info, const wnPikachuCloudData* data) :
     wnWeaponBuilder<wnPikachuCloudModuleAccesserBuildConfig>(
-        "wnPikachuCloud", articleId, info,
+        "PikachuCloud", articleId, info,
         wnModuleAccesserBuildData(0xC, data, info.getHeapModule()->getInstanceHeap(),
                                   info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(),
@@ -298,27 +301,6 @@ void wnPikachuCloud::set_pikachu_pos(float y) {
     }
 }
 
-void wnPikachuCloudStatusUniqProcessRegular::initStatus(soModuleAccesser* moduleAccesser) {
-    dynamic_cast<wnPikachuCloud&>(moduleAccesser->getStageObject());
-}
-
-// Drops the next bolt once the interval of the bolts is over.
-void wnPikachuCloudStatusUniqProcessRegular::execStatus(soModuleAccesser* moduleAccesser) {
-    soWorkManageModule& workManage = moduleAccesser->getWorkManageModule();
-    workManage.incInt(0x1000000B);
-    int count = workManage.getInt(0x1000000B);
-    if (count >= wnPikachuThunder::getThunderGenerateInterval()) {
-        if (workManage.getInt(0x10000007) >= 1) {
-            moduleAccesser->getGenerateArticleManageModule().generate(0, 0, false);
-        }
-        workManage.setInt(0, 0x1000000B);
-    }
-}
-
-void wnPikachuCloudStatusUniqProcessRegular::execFixPos(soModuleAccesser* moduleAccesser) {
-    dynamic_cast<wnPikachuCloud&>(moduleAccesser->getStageObject()).set_change_team();
-}
-
 // ---- the thunder pool ---------------------------------------------------------------------------------------------------
 // The mediator hands out the first inactive bolt (newest first), else deactivates the oldest active one and reuses it. Slot 0
 // is the only article id; the 16 other slots answer with the neutral value.
@@ -429,16 +411,3 @@ void soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::deactivate() {
         }
     }
 }
-
-// The original names the identical one-line capacity of this array for the mediator's getMediateNum (both return one).
-template s32 soArrayVector<soInstanceUnitFullProperty<soCollisionCatchEventObserver*>, 1>::capacity() const;
-
-// BYTES: each pool level tears down its predecessor out of line.
-#pragma push
-#pragma dont_inline on
-template <class W, int N>
-wnArticleSubPool<W, N>::~wnArticleSubPool() { }
-template wnArticleSubPool<wnPikachuThunder, 1>::~wnArticleSubPool();
-template wnArticleSubPool<wnPikachuThunder, 2>::~wnArticleSubPool();
-template wnArticleSubPool<wnPikachuThunder, 3>::~wnArticleSubPool();
-#pragma pop

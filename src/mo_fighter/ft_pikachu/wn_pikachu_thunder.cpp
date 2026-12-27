@@ -1,4 +1,6 @@
-#define SO_BUILDER_HELPERS_WEAK
+#define SO_ARTICLE_LOG_HELPER_LATE // BYTES: the Weapon thunk of updateLogAttackInfo follows getActiveGlobalFrame's
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
 #define IP_INPUT_BUTTON_RAW
 #define WN_PIKACHU_THUNDER_ARRAY_CTOR
 #define WN_PIKACHU_THUNDER_UNIT
@@ -10,6 +12,17 @@
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
+// The class headers in the order the original parses them (sets the .data order of the null-class vtables).
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <wn/wn_kinetic_energy_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
+#include <so/work/so_general_work_abstract.h>
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/pikachu/wn_pikachu_thunder.h>
 #include <wn/wn_activate_desc.h>
@@ -28,11 +41,14 @@
 #include <ft/ft_common_data_accesser.h>
 #include <math.h>
 
+// HYPOTHESIS: the model of the bolt is this long in its own units (the scale of a bolt is its length over this size).
+static float s_thunderModelSize = 40.0f;
+
 static wnPikachuThunderStatusUniqProcessRegular s_statusUniqProcessRegular;
 
 wnPikachuThunder::wnPikachuThunder(s32 articleId, const wnArticleBuildInfo& info, const wnPikachuThunderData* data) :
     wnWeaponBuilder<wnPikachuThunderModuleAccesserBuildConfig>(
-        "wnPikachuThunder", articleId, info,
+        "PikachuThunder", articleId, info,
         wnModuleAccesserBuildData(0xB, data, info.getHeapModule()->getInstanceHeap(), info.getHeapModule()->getNWModelInstanceHeap(),
                                   info.getHeapModule()->getNWMotionInstanceHeap(), static_cast<u8>(data->m_resGroupNo), -1,
                                   &g_soParamAccesserNull, 0, 0, 0, 0, 0, 0, 0)),
@@ -44,9 +60,6 @@ wnPikachuThunder::wnPikachuThunder(s32 articleId, const wnArticleBuildInfo& info
     accesser->getWorkManageModule().setInt(-1, 0x10000009);
     Weapon::deactivate(false);
 }
-
-// HYPOTHESIS: the model of the bolt is this long in its own units (the scale of a bolt is its length over this size).
-static float s_thunderModelSize = 100.0f;
 
 // BYTES: this unit also calls an out-of-line Vec3f assignment, but the activation copies the position as an aggregate (word
 // moves); the copy goes through a plain word triple.
@@ -91,13 +104,14 @@ void wnPikachuThunder::activate(int founderTaskId, int resourceId, int team, con
     ground.setShapeSafePos(&safePos, 0);
     setPosForce(const_cast<Vec3f*>(position));
     updateNodeSRT();
-    float scale = 1.0f;
+    const float baseScale = 1.0f; // BYTES: unread after this copy, but the original keeps it at the end of .rodata
+    float scale = baseScale;
     workManage.setFloat(scale, 0x11000004);
     wnKineticEnergyNormal& normal = dynamic_cast<wnKineticEnergyNormal&>(*accesser->getKineticModule().getEnergy(0));
     Vec2f speed(0.0f, m_param->unk4 * scale);
     normal.m_speed.m_x = speed.m_x;
     normal.m_speed.m_y = speed.m_y;
-    ground.modifyRhombus(3.0f * scale, 2.0f * scale, scale, 0); // HYPOTHESIS: the sizes
+    ground.modifyRhombus(3.0f * scale, -3.0f * scale, scale, 0); // HYPOTHESIS: the sizes
     workManage.setInt((int)m_param->unk8, 0x10000008);
     float upper = position->m_y;
     float lower = upper - m_param->unk4 * scale;
@@ -237,6 +251,31 @@ void soModuleAccesser::move_effect(u32 index, int node) {
     }
 }
 
+// HYPOTHESIS: ft_pikachu.h cannot be included next to the weapon builders, so only the static that hitcheck calls is declared.
+class ftPikachu {
+public:
+    static void* getThunderParam();
+};
+
+// Asks the cloud whether the point lies inside the span of this bolt, then walks down the chain.
+bool wnPikachuThunder::hitcheck(Vec3f* position) {
+    soWorkManageModule& workManage = m_moduleAccesser->getWorkManageModule();
+    wnPikachuThunder* next = get_next_thunder();
+    ftPikachu::getThunderParam();
+    wnPikachuCloud* cloud = get_cloud();
+    if (cloud == 0) return false;
+    if (cloud->isDropGround()) return false;
+    float top = workManage.getFloat(0x11000001);
+    float bottom = workManage.getFloat(0x11000002);
+    if ((top <= bottom && top <= position->m_y && position->m_y <= bottom) || (top > bottom && top >= position->m_y && position->m_y >= bottom)) {
+        cloud->call_pikachu_hit_effect();
+        rec_end_pos(position->m_y);
+        return true;
+    }
+    if (next != 0) return next->hitcheck(position);
+    return false;
+}
+
 void wnPikachuThunder::deactive_cloud() {
     rec_cloud(0);
     wnPikachuThunder* next = get_next_thunder();
@@ -319,124 +358,4 @@ void wnPikachuThunder::rec_end_pos(float y) {
     if (next) {
         next->rec_end_pos(y);
     }
-}
-
-void wnPikachuThunderStatusUniqProcessRegular::initStatus(soModuleAccesser* moduleAccesser) {
-    moduleAccesser->getWorkManageModule().offFlag(0x12000004);
-}
-
-// The bolt falls with the speed of its kinetic energy: its upper end follows it, its lower end follows once it is long enough.
-// When it reaches the ground, the end position of the chain is recorded and the effect of the cloud is called.
-// HYPOTHESIS: work flag 0x12000004 is set once the bolt left its start; the work float 0x11000005 is the fallen length.
-void wnPikachuThunderStatusUniqProcessRegular::execMapCorrection(soModuleAccesser* moduleAccesser) {
-    bool deactivate = false;
-    wnPikachuThunder& thunder = dynamic_cast<wnPikachuThunder&>(moduleAccesser->getStageObject());
-    soGroundModule& ground = moduleAccesser->getGroundModule();
-    soPostureModule& posture = moduleAccesser->getPostureModule();
-    soWorkManageModule& workManage = moduleAccesser->getWorkManageModule();
-    float direction = workManage.getFloat(0x11000004);
-    float modelSize = wnPikachuThunder::getThunderModelSize();
-    if (workManage.isFlag(0x12000004) && !workManage.isFlag(0x12000003)) {
-        if ((direction >= 0.0f && ground.isTouch(8, 0)) || (direction < 0.0f && ground.isTouch(1, 0))) {
-            Vec2f touchPos;
-            if (direction >= 0.0f) {
-                touchPos = ground.getTouchPos(8, 0);
-            } else {
-                touchPos = ground.getTouchPos(1, 0);
-            }
-            thunder.rec_end_pos(touchPos.m_y);
-            ground.setCorrect(soGroundShapeImpl::Correct_None, 0);
-            wnPikachuCloud* cloud = thunder.get_cloud();
-            if (cloud) {
-                float z = ground.getZ();
-                float y = touchPos.m_y;
-                Vec3f hitPos;
-                hitPos.m_x = touchPos.m_x;
-                hitPos.m_y = y;
-                hitPos.m_z = z;
-                cloud->call_ground_hit_effect(&hitPos);
-            }
-        }
-    }
-    bool isLast = workManage.isFlag(0x12000003);
-    float endPos = workManage.getFloat(0x11000003);
-    float top = workManage.getFloat(0x11000001);
-    float bottom = workManage.getFloat(0x11000002);
-    float speedY = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(-1)).m_y;
-    top += speedY;
-    if (isLast) {
-        if (direction >= 0.0f && top < endPos) {
-            top = endPos;
-        } else if (direction < 0.0f && top > endPos) {
-            top = endPos;
-        }
-    }
-    float fallen = workManage.getFloat(0x11000005) + (float)fabs(speedY);
-    workManage.setFloat(fallen, 0x11000005);
-    if (fallen >= modelSize) {
-        bottom += speedY;
-    }
-    if (isLast) {
-        if (direction >= 0.0f) {
-            if (top < endPos) {
-                top = endPos;
-            }
-            if (bottom < endPos) {
-                bottom = endPos;
-            }
-            if (!(top < bottom)) {
-                deactivate = true;
-            }
-        } else {
-            if (top > endPos) {
-                top = endPos;
-            }
-            if (bottom > endPos) {
-                bottom = endPos;
-            }
-            if (!(top > bottom)) {
-                deactivate = true;
-            }
-        }
-    }
-    workManage.setFloat(top, 0x11000001);
-    workManage.setFloat(bottom, 0x11000002);
-    Vec3f position = posture.getPos();
-    position.m_y = top;
-    posture.setPos(&position);
-    if (!workManage.isFlag(0x12000004)) {
-        const float* param = *(const float* const*)((const u8*)g_ftCommonDataAccesser.getData(Fighter_Pikachu) + 0x88);
-        if (fallen >= (float)fabs(param[0] * param[1])) {
-            workManage.onFlag(0x12000004);
-            ground.setCorrect(soGroundShapeImpl::Correct_Air, 0);
-        }
-    }
-    if (deactivate) {
-        thunder.deactivate(false);
-    }
-}
-
-// HYPOTHESIS: ft_pikachu.h cannot be included next to the weapon builders, so only the static that hitcheck calls is declared.
-class ftPikachu {
-public:
-    static void* getThunderParam();
-};
-
-// Asks the cloud whether the point lies inside the span of this bolt, then walks down the chain.
-bool wnPikachuThunder::hitcheck(Vec3f* position) {
-    soWorkManageModule& workManage = m_moduleAccesser->getWorkManageModule();
-    wnPikachuThunder* next = get_next_thunder();
-    ftPikachu::getThunderParam();
-    wnPikachuCloud* cloud = get_cloud();
-    if (cloud == 0) return false;
-    if (cloud->isDropGround()) return false;
-    float top = workManage.getFloat(0x11000001);
-    float bottom = workManage.getFloat(0x11000002);
-    if ((top <= bottom && top <= position->m_y && position->m_y <= bottom) || (top > bottom && top >= position->m_y && position->m_y >= bottom)) {
-        cloud->call_pikachu_hit_effect();
-        rec_end_pos(position->m_y);
-        return true;
-    }
-    if (next != 0) return next->hitcheck(position);
-    return false;
 }

@@ -145,7 +145,6 @@ wnArticleSubPool<W, N>::~wnArticleSubPool() { }
 template wnArticleHolder<wnPikachuThunderJolt>::~wnArticleHolder();
 template wnArticleHolder<wnPikachuCloud>::~wnArticleHolder();
 template wnArticleHolder<wnPikachuVortex>::~wnArticleHolder();
-template wnArticleHolder<wnPikachuThunder>::~wnArticleHolder();
 template <class Mediator>
 soSelectInstanceHolderArticle<Mediator>::~soSelectInstanceHolderArticle() { }
 template <class Mediator, int N>
@@ -572,8 +571,8 @@ void fn_98_E454(u8* self, SituationKind kind, SituationKind prevKind, soModuleAc
 extern "C" {
 void* fn_98_1DD8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_98_4048(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_98_47F8(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_98_4B58(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+void* __dt__6soTeamFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
+void* __dt__20soResourceIdAccesserFv(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_98_4DA0(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_98_4DE0(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 } // extern "C"

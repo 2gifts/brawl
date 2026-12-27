@@ -2266,8 +2266,10 @@ config.libs = [
             Object(Matching, "mo_fighter/ft_pikachu/ft_pikachu_status_uniq_process_skull_bash.cpp"),
             Object(Matching, "mo_fighter/ft_pikachu/ft_pikachu_status_uniq_process_thunder.cpp"),
             Object(Matching, "mo_fighter/ft_pikachu/ft_pikachu_status_uniq_process_vortex.cpp"),
-            Object(NonMatching, "mo_fighter/ft_pikachu/wn_pikachu_thunder.cpp"),
-            Object(NonMatching, "mo_fighter/ft_pikachu/wn_pikachu_cloud.cpp"),
+            Object(Matching, "mo_fighter/ft_pikachu/wn_pikachu_thunder.cpp"),
+            Object(Matching, "mo_fighter/ft_pikachu/wn_pikachu_thunder_status_uniq_process.cpp"),
+            Object(Matching, "mo_fighter/ft_pikachu/wn_pikachu_cloud.cpp"),
+            Object(Matching, "mo_fighter/ft_pikachu/wn_pikachu_cloud_status_uniq_process.cpp"),
         ],
     },
     {
