@@ -13,7 +13,11 @@ public:
     virtual void reqCommonEffect(float, float, float, soModuleAccesser*, soCollisionAttackData*, soCollisionLog*) { }
     virtual void reqUniqEffect(soModuleAccesser*, int, soCollisionAttackData*) { }
     virtual void reqInvincibleEffect(soModuleAccesser*, const soCollisionLog*) { }
+#ifdef SO_NULL_UNIT
     virtual void reqEffectScreen(float, float, soModuleAccesser*, soCollisionAttackData*) { }
+#else // the name the shared interface gives this slot
+    virtual void reqDamageEffectParam(float, float, soModuleAccesser*, soCollisionAttackData*) { }
+#endif
     virtual void reqDamageGroundBeatDownEffect(soModuleAccesser*, Vec2f*) { }
     virtual void reqQuake(float, soModuleAccesser*, int) { }
     virtual void reqStop() { }

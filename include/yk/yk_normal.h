@@ -85,8 +85,12 @@ public:
 private:
 #endif
     static soDamageTransactor* getNullTransactor() {
+#ifdef YK_DAMAGE_NULL_TRANSACTOR_MODULE // sora_melee's own units share the null damage module's transactor (opt-in)
+        return g_soDamageModuleNull.getTransactor();
+#else
         static soDamageTransactorNull sNull;
         return &sNull;
+#endif
     }
 };
 
