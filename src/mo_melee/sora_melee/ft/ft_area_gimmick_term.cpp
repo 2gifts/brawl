@@ -397,8 +397,11 @@ class ftAreaGimmickTermSimpleBootArea : public ftAreaGimmickTerm {
 public:
     ftAreaGimmickTermSimpleBootArea() : ftAreaGimmickTerm(false) { }
     virtual void term(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
-        // The original also passes a stack address in r6. The stage manager ignores it.
-        stAreaManager::getInstance()->setValidTriggerfromAreaID(param->m_4, param2->m_4);
+        // BYTES: a stack word takes the fighter's task id, then its task category, and its address goes out in r6.
+        // The stage manager ignores it.
+        int task = accesser->getStageObject().m_taskId;
+        task = accesser->getStageObject().m_taskCategory;
+        stAreaManager::getInstance()->setValidTriggerfromAreaID(param->m_4, param2->m_4, &task);
     }
     virtual bool isTerm(soModuleAccesser* accesser, ftAreaGimmickTermParam* __restrict param, ftAreaGimmickTermParam2* param2) {
         return checkTermEntry(accesser, param);

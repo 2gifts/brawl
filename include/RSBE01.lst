@@ -34225,7 +34225,7 @@ CC008000:WGPIPE
 27,1,22B290:getMovementArea__13stAreaManagerFUlP14stMovementData
 27,1,22B3B8:getWater__13stAreaManagerFUlP11stWaterData
 27,1,22B444:getHitPointEffect__13stAreaManagerFUlP20stHitPointEffectData
-27,1,22B504:setValidTriggerfromAreaID__13stAreaManagerFUlUl
+27,1,22B504:setValidTriggerfromAreaID__13stAreaManagerFUlUlPi
 27,1,22B520:processBegin__13stAreaManagerFv
 27,1,22B544:create__8stResultFv
 27,1,22B578:__ct__8stResultFv
