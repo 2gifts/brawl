@@ -15,7 +15,7 @@
 
 wnDonkeySoundEffect::wnDonkeySoundEffect(s32 articleId, const wnArticleBuildInfo& info, const wnDonkeySoundEffectData* data) :
     wnWeaponBuilder<wnDonkeySoundEffectModuleAccesserBuildConfig>(
-        "wnDonkeySoundEffect", articleId, info,
+        "DonkeySoundEffect", articleId, info,
         wnModuleAccesserBuildData(0x72, data, info.getHeapModule()->getInstanceHeap(), Heaps::FighterTechqniq,
                                   info.getHeapModule()->getNWMotionInstanceHeap(), data->m_resGroupNo, -1, &m_paramAccesser,
                                   0, 0, 0, 0, 0, 0, 0)),
@@ -26,6 +26,23 @@ wnDonkeySoundEffect::wnDonkeySoundEffect(s32 articleId, const wnArticleBuildInfo
 // MATCH-ONLY: isolate the native boolean-to-status conversion before the work
 // flag call; the original inline helper boundary is not yet established.
 static inline int noteStatus(bool hit) { return hit != false; }
+
+// A successful beat selects the hit speed; the rhythm bonus scales either one.
+// MATCH-ONLY: the parameter pointer is a local read again in each branch; without it the saved registers of activate
+// come out in another order.
+static inline float noteSpeed(const wnDonkeySoundEffect* note, bool hit, float mul) {
+    float speed;
+    const wnDonkeySoundEffectParam* p;
+    if (hit) {
+        p = note->m_param;
+        speed = p->hitSpeed;
+    } else {
+        p = note->m_param;
+        speed = p->missSpeed;
+    }
+    speed *= mul;
+    return speed;
+}
 
 // Notes leave the drum at an angle and use the rhythm bonuses for power,
 // speed and initial scale. A successful beat selects the hit status and speed.
@@ -53,26 +70,22 @@ void wnDonkeySoundEffect::activate(int founderTaskId, int team, Vec3f* position,
     zero.m_x = 0.0f;
     zero.m_y = 0.0f;
     float speed;
-    if (goodStrike) {
-        speed = m_param->hitSpeed;
-    } else {
-        speed = m_param->missSpeed;
-    }
-    speed *= speedMul;
+    speed = noteSpeed(this, goodStrike, speedMul);
     Vec2f velocity;
     velocity.m_x = 0.0f;
     velocity.m_y = speed;
     m_moduleAccesser->getCollisionAttackModule().setPowerMul(powerMul);
     m_moduleAccesser->getPostureModule().setScale(1.0f);
     float targetScale = scale * m_param->targetScaleMul;
-    // HYPOTHESIS: a nonpositive growth time retains the speed multiplier as
-    // the growth step, as observed in the original activation path.
+    // The original leaves the growth step unset when the growth time is not positive (the step register then still
+    // holds the speed multiplier).
+    float growth;
     if (m_param->scaleGrowthTime > 0.0f) {
-        speedMul = (targetScale - scale) / m_param->scaleGrowthTime;
+        growth = (targetScale - scale) / m_param->scaleGrowthTime;
     }
     m_moduleAccesser->getPostureModule().setScale(scale);
     m_moduleAccesser->getWorkManageModule().setFloat(targetScale, 0x21000000);
-    m_moduleAccesser->getWorkManageModule().setFloat(speedMul, 0x21000001);
+    m_moduleAccesser->getWorkManageModule().setFloat(growth, 0x21000001);
     velocity.rot(angle, &velocity);
     energy.m_speed = velocity;
     energy.m_accel = zero;
@@ -82,6 +95,9 @@ void wnDonkeySoundEffect::activate(int founderTaskId, int team, Vec3f* position,
     energy.enable();
     updateNodeSRT();
 }
+
+// Notes never ask for the attack collision check. (Link order: the original has this between activate and updateNodeSRT.)
+bool wnDonkeySoundEffect::notifyEventCollisionAttackCheck(u32) { return false; }
 
 // The note grows toward its target scale and applies its current pose to the
 // model's root. Both pose copies are the native aggregate assignment calls.

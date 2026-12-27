@@ -1904,7 +1904,7 @@ config.libs = [
         "host": False,
         "objects": [
             Object(Matching, "mo_fighter/ft_donkey/wn_donkey_barrel_conga.cpp"),
-            Object(NonMatching, "mo_fighter/ft_donkey/wn_donkey_sound_effect.cpp"),
+            Object(Matching, "mo_fighter/ft_donkey/wn_donkey_sound_effect.cpp"),
             Object(Matching, "mo_fighter/ft_donkey/ft_donkey_status_uniq_process_special_s.cpp"),
             Object(Matching, "mo_fighter/ft_donkey/ft_donkey_status_uniq_process_special_hi.cpp"),
             Object(Matching, "mo_fighter/ft_donkey/ft_donkey_status_uniq_process_special_lw_loop.cpp"),
