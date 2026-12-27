@@ -188,7 +188,7 @@ __dt__104soCollisionHitModuleBuilder<73soCollisionHitModuleBuildConfig<0,20,1,24
 __dt__111soCollisionAttackModuleBuilder<77soCollisionAttackModuleBuildConfig<0,5,2,27soCollisionAttackModuleImpl,5,1,1>>Fv = .text:0x0000779C; // type:function size:0x84
 __dt__74soTeamModuleBuilder<51soTeamModuleBuildConfig<6ftTeam,16soTeamModuleImpl>>Fv = .text:0x00007820; // type:function size:0x78
 __dt__14ftTeamIndirectFv = .text:0x00007898; // type:function size:0x60
-__dt__40soEventUnitImpl<21soStatusEventObserver>Fv = .text:0x000078F8; // type:function size:0x5C
+__dt__6ftTeamFv = .text:0x000078F8; // type:function size:0x5C
 __dt__242soMotionModuleBuilder<216soMotionModuleBuildConfig<498,18soMotionModuleImpl,2,1,82soTransitionModuleBuildConfig<49soTypeList<14soIntToType<8>,18soTypeListNullType>>,73soMotionAnimObjCacheModuleBuildConfig<5,30soMotionAnimObjCacheModuleImpl>>>Fv = .text:0x00007954; // type:function size:0xB4
 __dt__110soMotionAnimObjCacheModuleBuilder<73soMotionAnimObjCacheModuleBuildConfig<5,30soMotionAnimObjCacheModuleImpl>>Fv = .text:0x00007A08; // type:function size:0x6C
 __dt__83soArraySelectHolder<1,19soArrayVector<Ul,5>,36soSingletonHolder<15soArrayNull<Ul>>>Fv = .text:0x00007A74; // type:function size:0x5C
