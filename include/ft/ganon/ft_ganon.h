@@ -41,7 +41,7 @@ public:
         return energy->updateEnergy(acc);
     }
 };
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftGanonKineticTransactor> > ftGanonKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftGanonKineticTransactor, ftGanonKineticTransactor, ftKineticTransactor, ftKineticTransactHelper) > ftGanonKineticModuleBuildConfig;
 
 // HYPOTHESIS: soGenerateArticleManageModuleBuilder (wnGanonBeast / wnSimple pools). Only the fighter unit builds the real
 // pools; the other units of the REL see an opaque block of the same size.
@@ -82,7 +82,8 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
-    virtual ~ftGanon();
+    // BYTES: inline; the original emits it among the vtable's weak copies.
+    virtual ~ftGanon() { }
     static float* getGanonKickParam();
     virtual void notifyEventCollisionAttackFighter(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObj, int unk4);
