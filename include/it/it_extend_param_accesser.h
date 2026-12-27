@@ -10,5 +10,5 @@ public:
     virtual ~itExtendParamAccesser() { }
     virtual float getParamFloat(soModuleAccesser* moduleAccesser, s32 id, s32 index);
     virtual s32 getParamInt(soModuleAccesser* moduleAccesser, s32 id, s32 index);
-    virtual void* getParamIndefinite(soModuleAccesser* moduleAccesser, s32 id, s32 index);
+    virtual void* getParamIndefinite(soModuleAccesser* moduleAccesser, s32 id, s32 index) { return NULL; }
 };

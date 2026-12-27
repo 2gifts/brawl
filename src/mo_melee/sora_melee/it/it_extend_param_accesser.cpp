@@ -21,7 +21,7 @@ struct itExtendParamHolder {
 itExtendParamAccesser::itExtendParamAccesser() { }
 
 // The instance it_value_accesser.cpp hands the extended ids to.
-itExtendParamAccesser lbl_27_bss_71DC;
+itExtendParamAccesser g_itExtendParamAccesser;
 
 float itExtendParamAccesser::getParamFloat(soModuleAccesser* moduleAccesser, s32 id, s32 index) {
     if (id <= 3999) {
