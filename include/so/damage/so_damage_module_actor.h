@@ -27,6 +27,6 @@ public:
     virtual soDamageLog* getDamageLog();
     virtual void clearDamageLog();
     virtual bool isCheckGroundDamage();
-    virtual float getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+    virtual float getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const;
 };
 static_assert(sizeof(soDamageModuleActor) == 0x104, "Class is wrong size!");

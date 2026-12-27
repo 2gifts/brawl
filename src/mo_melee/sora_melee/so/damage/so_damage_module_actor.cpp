@@ -454,24 +454,26 @@ public:
     virtual void slot24();
     virtual void slot25();
     virtual float getReactionSub(soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
-    virtual float getReactionMul(soModuleAccesser* moduleAccesser, soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
+    virtual float getReactionMul(soModuleAccesser* moduleAccesser, const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex);
 };
 
 } // namespace
 
-float soDamageModuleActor::getReactionMul(soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) {
+// BYTES: a const member that takes the attack data as const: only then are the attribute words read ahead of the
+// register saves (the compiler moves loads through pointers to const past the stores).
+float soDamageModuleActor::getReactionMul(const soCollisionAttackData* attackData, u32 damageIndex, int hitIndex) const {
     float mul = 1.0f;
     if (attackData->m_attribute == m_reactionMulAttribute0) {
         mul *= m_reactionMul0;
     } else if (attackData->m_attribute == m_reactionMulAttribute1) {
         mul *= m_reactionMul1;
     }
-    soDamageTransactorReactionView* transactor = reinterpret_cast<soDamageTransactorReactionView*>(getTransactor());
+    // HYPOTHESIS: getTransactor() is not const in the map's name, so the const is cast away here.
+    soDamageTransactorReactionView* transactor =
+        reinterpret_cast<soDamageTransactorReactionView*>(const_cast<soDamageModuleActor*>(this)->getTransactor());
     mul *= transactor->getReactionMul(m_moduleAccesser, attackData, damageIndex, hitIndex);
     return mul;
 }
-
-// TODO(wave10): getReactionMul (fn_27_618DC) needs the transactor's real 4-argument signature in so_damage_transactor_actor.h (landing).
 
 // TODO: clean up, give variables real names
 namespace jj_619B0 {
