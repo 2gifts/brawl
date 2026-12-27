@@ -7,6 +7,8 @@
 // Derivation is HYPOTHESIS: the three processes are independent overrides of the same status interface.
 class ftStatusUniqProcessCatchedAirGanon : public soStatusUniqProcess {
 public:
+    // Spelled out: the base class's table and type info come out in the order vtable, name, RTTI.
+    ftStatusUniqProcessCatchedAirGanon() { }
     virtual ~ftStatusUniqProcessCatchedAirGanon() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
@@ -16,6 +18,7 @@ public:
 
 class ftStatusUniqProcessCatchedAirFallGanon : public soStatusUniqProcess {
 public:
+    ftStatusUniqProcessCatchedAirFallGanon() { }
     virtual ~ftStatusUniqProcessCatchedAirFallGanon() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
@@ -25,6 +28,7 @@ public:
 
 class ftStatusUniqProcessCatchedAirEndGanon : public soStatusUniqProcess {
 public:
+    ftStatusUniqProcessCatchedAirEndGanon() { }
     virtual ~ftStatusUniqProcessCatchedAirEndGanon() { }
     virtual void initStatus(soModuleAccesser* moduleAccesser);
     virtual void execFixPos(soModuleAccesser* moduleAccesser);
