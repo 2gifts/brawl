@@ -8,7 +8,7 @@
 #include <types.h>
 
 // A hit with no reaction and no power is ignored. A hit without a transaction only pushes the article.
-bool wnDamageTransactorActor::onDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+bool wnDamageTransactorActor::onDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     float reaction = damage->m_reaction;
     if (0.0f == reaction && damage->m_powerMax <= 0.0f) {
         return false;
@@ -22,13 +22,13 @@ bool wnDamageTransactorActor::onDamage(soModuleAccesser* moduleAccesser, soDamag
 }
 
 // MATCH-ONLY: the original reads the attack data bitfields as whole words (lwz) with unsigned extraction.
-static inline u32 getAttackDataWord(soDamage* damage, int offset) {
-    return *(u32*)((u8*)&damage->m_attackData + offset);
+static inline u32 getAttackDataWord(const soDamage* damage, int offset) {
+    return *(const u32*)((const u8*)&damage->m_attackData + offset);
 }
 
 // The article version of the damage status: no attribute statuses, a ground hit only keeps the article's own direction
 // and the stop frames are applied after the status request.
-void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, int unk) {
+void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk) {
     float speedMul;
     Vec2f speed;
     Vec2f groundNormal;
@@ -95,7 +95,7 @@ void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     if (statusKind == 4) {
         statusKind = soDamageUtilActor::getDamageFlyStatus(moduleAccesser, damage->m_damage, angle);
     }
-    int hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, damage, 1.0f, false);
+    int hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, const_cast<soDamage*>(damage), 1.0f, false);
     float hitStopMul = getHitStopMul(moduleAccesser);
     if (1.0f != hitStopMul) {
         hitStopFrame = (int)((float)hitStopFrame * hitStopMul);
@@ -149,9 +149,9 @@ void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     }
 }
 
-void wnDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) { }
+void wnDamageTransactorActor::setupDamageStatusTurn(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) { }
 
-void wnDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+void wnDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     Vec2f speed;
     Vec2f attackSpeed;
     Vec2f::copy(attackSpeed, damage->m_speed);
@@ -171,6 +171,6 @@ void wnDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser,
     moduleAccesser->getKineticModule().addSpeedOutside(soKineticEnergy::Outside_Attack, &speed3);
 }
 
-void wnDamageTransactorActor::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) { }
+void wnDamageTransactorActor::setupDamageStatusNoReaction(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) { }
 
 void wnDamageTransactorActor::setupDamageFlyRollStatus(float angle, float speed, soModuleAccesser* moduleAccesser, soDamageLog* damageLog) { }

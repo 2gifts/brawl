@@ -53,11 +53,11 @@ bool wnDiddyBarrelDamageTransactorImpl::isSleepStatus(soModuleAccesser*) { retur
 
 bool wnDiddyBarrelDamageTransactorImpl::isParalyzeDamage(soModuleAccesser*) { return false; }
 
-void wnDiddyBarrelDamageTransactorImpl::addSleepTime(soModuleAccesser*, soDamage*, soDamageLog*) { }
+void wnDiddyBarrelDamageTransactorImpl::addSleepTime(soModuleAccesser*, const soDamage*, soDamageLog*) { }
 
-void wnDiddyBarrelDamageTransactorImpl::onFlowerDamage(soModuleAccesser*, soDamage*) { }
+void wnDiddyBarrelDamageTransactorImpl::onFlowerDamage(soModuleAccesser*, const soDamage*) { }
 
-void wnDiddyBarrelDamageTransactorImpl::onParalyzeDamage(soModuleAccesser*, soDamage*, soDamageLog*) { }
+void wnDiddyBarrelDamageTransactorImpl::onParalyzeDamage(soModuleAccesser*, const soDamage*, soDamageLog*) { }
 
 void wnDiddyBarrelDamageTransactorImpl::setFlagDownDamage3(soModuleAccesser*, bool) { }
 
@@ -67,6 +67,6 @@ void wnDiddyBarrelDamageTransactorImpl::onLeaveDamageStop(soModuleAccesser*) { }
 
 void wnDiddyBarrelDamageTransactorImpl::onGroundDamageAfter(soModuleAccesser*) { }
 
-bool wnDiddyBarrelDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser*, soDamage*, Vec2f*, int) { return false; }
+bool wnDiddyBarrelDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser*, const soDamage*, Vec2f*, int) { return false; }
 
 wnDiddyBarrelDamageTransactorImpl g_wnDiddyBarrelDamageTransactorImpl;

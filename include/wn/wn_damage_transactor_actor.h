@@ -14,15 +14,15 @@
 // the native table establishes method order and class identity.
 class wnDamageTransactorActor : public soDamageTransactor {
 public:
-    virtual bool onDamage(soModuleAccesser*, soDamage*, soDamageLog*);
-    virtual void setupDamageStatusNormal(soModuleAccesser*, soDamage*, soDamageLog*, int);
-    virtual void setupDamageStatusTurn(soModuleAccesser*, soDamage*, soDamageLog*);
-    virtual void setupSpeedDamage(soModuleAccesser*, soDamage*, soDamageLog*);
-    virtual void setupDamageStatusNoReaction(soModuleAccesser*, soDamage*, soDamageLog*);
+    virtual bool onDamage(soModuleAccesser*, const soDamage*, soDamageLog*);
+    virtual void setupDamageStatusNormal(soModuleAccesser*, const soDamage*, soDamageLog*, int);
+    virtual void setupDamageStatusTurn(soModuleAccesser*, const soDamage*, soDamageLog*);
+    virtual void setupSpeedDamage(soModuleAccesser*, const soDamage*, soDamageLog*);
+    virtual void setupDamageStatusNoReaction(soModuleAccesser*, const soDamage*, soDamageLog*);
     virtual void setupDamageFlyRollStatus(float, float, soModuleAccesser*, soDamageLog*);
     virtual void checkCheer(float, float, soModuleAccesser*, soDamageLog*) { }
     virtual float getDamageForReaction(float damage, soModuleAccesser*) { return damage; }
-    virtual bool checkNoReaction(soModuleAccesser*, soDamage*) { return false; }
+    virtual bool checkNoReaction(soModuleAccesser*, const soDamage*) { return false; }
     virtual int checkDownDamage(float, float, soModuleAccesser*) { return 0; }
 #ifndef WN_DAMAGE_ACTOR_TAIL_IN_IMPL
     virtual void onLeaveDamageStop(soModuleAccesser*) = 0;

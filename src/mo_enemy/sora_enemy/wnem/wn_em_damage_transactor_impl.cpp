@@ -10,7 +10,7 @@
 int wnemDamageTransactorImpl::getDamageValueParam(soModuleAccesser* moduleAccesser) { return 0; }
 
 // A hit with no reaction and no damage power is ignored; any other runs the normal damage setup.
-bool wnemDamageTransactorImpl::onDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) {
+bool wnemDamageTransactorImpl::onDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) {
     if (damage->m_reaction == 0.0f && damage->m_powerMax <= 0.0f) {
         return false;
     }
@@ -19,17 +19,17 @@ bool wnemDamageTransactorImpl::onDamage(soModuleAccesser* moduleAccesser, soDama
 }
 
 // The weapon's damage setup only plays the effects of the hit: the uniq effect, and the shake when it has a reaction.
-void wnemDamageTransactorImpl::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog, int unk) {
+void wnemDamageTransactorImpl::setupDamageStatusNormal(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog, int unk) {
     // BYTES: declared ahead, which gives the frame the register of `this` once the status kind call is done.
     int hitStopFrame;
     int situationKind = moduleAccesser->getSituationModule().getKind();
     getDamageStatusKind(moduleAccesser);
-    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, 0, &damage->m_attackData);
-    hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, damage, 1.0f, false);
+    moduleAccesser->getDamageModule().getEffector()->reqUniqEffect(moduleAccesser, 0, const_cast<soCollisionAttackData*>(&damage->m_attackData));
+    hitStopFrame = soDamageUtilActor::getDamageHitStopFrame(moduleAccesser, const_cast<soDamage*>(damage), 1.0f, false);
     if (damage->m_reaction > 0.0f) {
         // HYPOTHESIS: the shake ignores the ground normal (it is passed uninitialized).
         Vec2f groundNormal;
-        moduleAccesser->getDamageModule().getEffector()->reqShake(moduleAccesser, situationKind, &groundNormal, &damage->m_attackData, hitStopFrame);
+        moduleAccesser->getDamageModule().getEffector()->reqShake(moduleAccesser, situationKind, &groundNormal, const_cast<soCollisionAttackData*>(&damage->m_attackData), hitStopFrame);
     }
 }
 
@@ -51,11 +51,11 @@ bool wnemDamageTransactorImpl::isApplyTurnDamage(soModuleAccesser* moduleAccesse
 
 bool wnemDamageTransactorImpl::isParalyzeDamage(soModuleAccesser* moduleAccesser) { return false; }
 
-void wnemDamageTransactorImpl::addSleepTime(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) { }
+void wnemDamageTransactorImpl::addSleepTime(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) { }
 
-void wnemDamageTransactorImpl::onFlowerDamage(soModuleAccesser* moduleAccesser, soDamage* damage) { }
+void wnemDamageTransactorImpl::onFlowerDamage(soModuleAccesser* moduleAccesser, const soDamage* damage) { }
 
-void wnemDamageTransactorImpl::onParalyzeDamage(soModuleAccesser* moduleAccesser, soDamage* damage, soDamageLog* damageLog) { }
+void wnemDamageTransactorImpl::onParalyzeDamage(soModuleAccesser* moduleAccesser, const soDamage* damage, soDamageLog* damageLog) { }
 
 void wnemDamageTransactorImpl::setFlagDownDamage3(soModuleAccesser* moduleAccesser, bool flag) { }
 
@@ -65,6 +65,6 @@ void wnemDamageTransactorImpl::onLeaveDamageStop(soModuleAccesser* moduleAccesse
 
 void wnemDamageTransactorImpl::onGroundDamageAfter(soModuleAccesser* moduleAccesser) { }
 
-bool wnemDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, soDamage* damage, Vec2f* speed, int level) { return false; }
+bool wnemDamageTransactorImpl::onCompositionDamageSpeed(soModuleAccesser* moduleAccesser, const soDamage* damage, Vec2f* speed, int level) { return false; }
 
 wnemDamageTransactorImpl g_wnemDamageTransactorImpl;
