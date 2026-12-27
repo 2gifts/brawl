@@ -14,7 +14,7 @@
 
 void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl* mdl, u32 nodeId, const Matrix* mtx);
 
-muSelCharHand* muSelCharHand::create(InitData* data) {
+muSelCharHand* muSelCharHand::create(InitData* __restrict data) {
     muSelCharHand* hand = new (Heaps::MenuInstance) muSelCharHand();
     hand->m_scnGroup = data->m_scnGroup;
     hand->m_selCharPlayerArea = data->m_playerArea;

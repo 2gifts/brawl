@@ -596,7 +596,7 @@ void grCrayonYakumonoH::ReleaseHeihoParam() {
 
 // A hit takes hit points off the shy guy (10 at the start): it is thrown away from the hit, then it flies off (the move 11),
 // or falls out of the stage when it was beaten (the move 10), and the item that it carried drops.
-void grCrayonYakumonoH::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
+void grCrayonYakumonoH::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     if (unk16C != 10) {
         float lr = damage->unk7c;
         float angle = static_cast<float>(static_cast<s32>(damage->unk50)) * 3.1415927f / 360.0f;

@@ -521,7 +521,7 @@ struct CheckDamageView {
 };
 
 // A fighter hit the ball: remember the attacker's team and let the ball react (state work 3).
-void grGreenhillCheck::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
+void grGreenhillCheck::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     m_yakumono->getDamage();
     unk15C[0] = 3;
     m_sndGenerator.playSE(static_cast<SndID>(0x1d16), 0, 0, -1);

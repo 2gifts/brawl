@@ -304,7 +304,7 @@ void muReplayTask::cancelAndExit() {
     m_work->m_exitRequest = 1;
 }
 
-int muReplayTask::dispThumbnail(MuObject* object, void* summary) {
+int muReplayTask::dispThumbnail(MuObject* __restrict object, void* __restrict summary) {
     const muReplayInfo* info = static_cast<const muReplayInfo*>(static_cast<Summary*>(summary)->m_info.get());
     float frame = 0.0f;
     int mode = getGameMode(info);
