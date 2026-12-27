@@ -123,7 +123,11 @@ public:
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigFullProperty<1, 3, 0, 0, 1, 1, 3, 0, 0, 2, 1, 3, 0, 0, 2, 1, 3, 0, 0, 2>
         AnimCmdModuleSubBuildConfig;
+#ifdef WN_POKE_FUSHIGISOU_FIGHTER_TU // BYTES: the fighter unit's copy of the teardown calls the builder destructor it shares with the leaf
+    typedef wnEffectModuleBuildConfig<0, 0, 0, 1, -1, soEffectModuleImpl> EffectModuleBuildConfig;
+#else
     typedef wnEffectModuleBuildConfig<0, 1, 0, 0, -1, soEffectModuleImpl> EffectModuleBuildConfig;
+#endif
 #ifndef WN_POKE_FUSHIGISOU_FIGHTER_TU // the fighter unit keeps the common configuration's builder
     typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
 #endif
