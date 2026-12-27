@@ -1,4 +1,5 @@
 #define IP_INPUT_BUTTON_RAW
+#define SO_VISIBILITY_WHOLE_BOOL
 #define IP_NULL_STICK_ZERO_FIELDS
 #define WN_PARAM_ACCESSER_INLINE_DTOR
 #define WN_PIKMIN_FULL_BUILDER
@@ -1165,7 +1166,7 @@ void wnPikminPikmin::setJostlePriority(int priority) {
     m_moduleAccesser->getJostleModule().unk44(priority);
 }
 
-void wnPikminPikmin::setVisible(u8 visible) {
+void wnPikminPikmin::setVisible(bool visible) {
     m_moduleAccesser->getVisibilityModule().setWhole(visible);
 }
 

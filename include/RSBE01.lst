@@ -85145,7 +85145,7 @@ CC008000:WGPIPE
 113,1,1B104:getCatchKind__14wnPikminPikminFv
 113,1,1B19C:changeStatus__14wnPikminPikminFi
 113,1,1B21C:setJostlePriority__14wnPikminPikminFi
-113,1,1B238:setVisible__14wnPikminPikminFUc
+113,1,1B238:setVisible__14wnPikminPikminFb
 113,1,1B254:linkOwner__14wnPikminPikminFii
 113,1,1B30C:setOwnerInfo__14wnPikminPikminFP23wnPikminPikminOwnerInfoP23wnPikminPikminOwnerInfo
 113,1,1B3B4:processFixPosition__14wnPikminPikminFv

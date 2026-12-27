@@ -110,7 +110,7 @@ struct wnPikminLinkEvent : soLinkEventArgs {
 
 // Link events that reach a Pikmin from its parent (HYPOTHESIS: names and layouts follow how the receiver reads them).
 struct wnPikminLinkEventVisibility : soLinkEventArgs {
-    u8 visible; // 0x5
+    bool visible; // 0x5
     wnPikminLinkEventVisibility(int kind) : soLinkEventArgs(kind), visible(0) { }
 };
 struct wnPikminLinkEventBind : soLinkEventArgs {
@@ -581,7 +581,7 @@ public:
     void unRefLogGroup();
     int getCatchKind();
     void setJostlePriority(int priority);
-    void setVisible(u8 visible);
+    void setVisible(bool visible);
     void setOwnerInfo(wnPikminPikminOwnerInfo* owner, wnPikminPikminOwnerInfo* follow);
     void updateBloomState();
     void updateAutonomy();

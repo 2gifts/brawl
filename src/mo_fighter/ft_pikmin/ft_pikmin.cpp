@@ -19,6 +19,7 @@
 #define WN_KINETIC_GENERIC_IN_FIGHTER_TU
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
 #define FT_PARAM_ACCESSER_TYPED_DTOR
+#define FT_PIKMIN_ATTACK4_TROOPS_HOLDER
 #include <so/so_array.h>
 #include <so/templates/so_array_value_wnPikminPikminOwnerInfo.h>
 #include <ft/builder/ft_dol_array_list.h>
