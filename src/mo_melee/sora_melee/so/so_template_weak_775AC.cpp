@@ -305,11 +305,11 @@ bool soGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
             inflict = moduleAccesser->getCollisionAttackModule().isInflictStatus();
         }
         if (inflict != 0) {
-            soArrayContractibleTable<acCmdArgConv> args = term->getArgList();
+            soArrayContractibleTable<const acCmdArgConv> args = term->getArgList();
             int mask;
-            if (static_cast<soArrayFixed<acCmdArgConv>&>(args).size() == 0) {
+            if (static_cast<soArrayFixed<const acCmdArgConv>&>(args).size() == 0) {
                 mask = 0x7F;
-            } else if (static_cast<soArrayFixed<acCmdArgConv>&>(args).size() == 1) {
+            } else if (static_cast<soArrayFixed<const acCmdArgConv>&>(args).size() == 1) {
                 mask = acGetCmdArg(args, 0).getIntData();
             } else {
                 return false;
@@ -439,7 +439,7 @@ bool soGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         return false;
     }
     case 0x19: {
-        soArrayContractibleTable<acCmdArgConv> args = term->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = term->getArgList();
         Vec3f start = moduleAccesser->getModelModule().getNodeGlobalPosition(acGetCmdArg(args, 0).getIntData(), true);
         acShiftCmdArg(args);
         float x = acGetCmdArg(args, 0).getFloatData();
@@ -453,7 +453,7 @@ bool soGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
             ray.m_x = -ray.m_x;
         }
         bool flag = true;
-        if (!static_cast<soArrayFixed<acCmdArgConv>&>(args).isEmpty()) {
+        if (!static_cast<soArrayFixed<const acCmdArgConv>&>(args).isEmpty()) {
             flag = acGetCmdArg(args, 0).getBoolData();
         }
         return moduleAccesser->getGroundModule().rayCheck(&start, &ray, flag);
@@ -771,8 +771,8 @@ acCmdArg soGeneralTerm::getArg(int index) const {
     return acCmdArg(&m_animCmdTable.at(index + 1));
 }
 
-soArrayContractibleTable<acCmdArgConv> soGeneralTerm::getArgList() const {
-    soArrayContractibleTable<acCmdArgConv> list(m_animCmdTable);
+soArrayContractibleTable<const acCmdArgConv> soGeneralTerm::getArgList() const {
+    soArrayContractibleTable<const acCmdArgConv> list(m_animCmdTable);
     acShiftCmdArg(list);
     return list;
 }
