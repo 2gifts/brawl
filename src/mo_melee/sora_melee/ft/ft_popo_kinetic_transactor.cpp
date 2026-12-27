@@ -277,7 +277,19 @@ void ftPopoKineticTransactor::changeKineticSub1(bool*, void* pools, Vec2f*, soMo
     Vec2f diff = partnerPos - Vec2f(pos3);
     Vec2f dir = diff;
     float distance = 0.0f;
-    bool normal = mtIsNormal(dir.m_x) && mtIsNormal(dir.m_y);
+    // The exponent check rejects infinities and NaNs before testing the two components for zero.
+    // MATCH-ONLY: y before x places the two exponent checks in their original stack slots.
+    union { float value; u32 bits; } y, x;
+    x.value = dir.m_x;
+    bool normal = true;
+    if (((x.bits >> 23) & 0xff) == 0xff)
+        normal = false;
+    if (normal) {
+        y.value = dir.m_y;
+        normal = true;
+        if (((y.bits >> 23) & 0xff) == 0xff)
+            normal = false;
+    }
     if (!normal || mtIsZero(dir) == true) {
         dir = Vec2f(1.0f, 0.0f);
     } else {
