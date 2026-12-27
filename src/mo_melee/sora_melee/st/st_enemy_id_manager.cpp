@@ -1,4 +1,5 @@
 #define MT_VEC3F_SUB_COMPACT
+#define SO_ARRAY_LIST_OUT_OF_CLASS
 #include <st/st_enemy_id_manager.h>
 #include <em/em_manager.h>
 #include <em/enemy.h>

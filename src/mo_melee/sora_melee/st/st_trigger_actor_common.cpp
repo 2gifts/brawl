@@ -1,3 +1,5 @@
+#define ST_TRIGGER_CB_OWN_WORD
+#define ST_TRIGGER_CB_VIRTUAL_UPDATES
 #include <st/st_trigger.h>
 #include <st/st_trigger_actor_common.h>
 #include <st/stage.h>
@@ -106,9 +108,17 @@ void stActTriggerGfAreaValid::userProc() {
     }
 }
 
+stActTriggerGfAreaValid::~stActTriggerGfAreaValid() { }
+
+stActTriggerGroundValid::~stActTriggerGroundValid() { }
+
 stActTriggerMotionStop::~stActTriggerMotionStop() { }
 
 stActTriggerMotionBind::~stActTriggerMotionBind() { }
+
+stActTriggerMotionPathMoveStop::~stActTriggerMotionPathMoveStop() { }
+
+stActTriggerMotionPathMoveStart::~stActTriggerMotionPathMoveStart() { }
 
 stActTriggerFrameCB::~stActTriggerFrameCB() { }
 

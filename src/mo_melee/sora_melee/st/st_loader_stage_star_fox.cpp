@@ -72,10 +72,10 @@ void stLoaderStageStarFox::buildFileName() {
 // Loads one part after another: reads its archive, unpacks the nested archive, hands it to the stage and drops both once
 // the stage has changed to the part.
 void stLoaderStageStarFox::processBegin() {
-    if ((u8)_0x45[1] != 0) {
+    if (m_isRequested) {
         switch (m_state) {
         case 0:
-            if ((u8)_0x45[2] != true && m_isLocked != true) {
+            if (m_isLockRequested != true && m_isLocked != true) {
                 u16 stageKind = m_globalModeMelee->m_meleeInitData.m_stageKind;
                 if (stageKind == 0x13 || stageKind == 0x19) {
                     m_state = 1;
@@ -107,7 +107,7 @@ void stLoaderStageStarFox::processBegin() {
             if (m_stage != NULL) {
                 static_cast<stMelee*>(m_stage)->unk1A8 = m_secondaryArchive;
                 static_cast<stMelee*>(m_stage)->setChangeSceneNumber(m_partIndex);
-                if (static_cast<stMelee*>(m_stage)->checkChangeScene() == true || (u8)_0x45[2] == true || m_loadedStageKind != m_globalModeMelee->m_meleeInitData.m_stageKind || m_partIndex != m_table[m_tableIndex]) {
+                if (static_cast<stMelee*>(m_stage)->checkChangeScene() == true || m_isLockRequested == true || m_loadedStageKind != m_globalModeMelee->m_meleeInitData.m_stageKind || m_partIndex != m_table[m_tableIndex]) {
                     m_state = 5;
                     static_cast<stMelee*>(m_stage)->unk1A8 = NULL;
                     static_cast<stMelee*>(m_stage)->resetChangeScene();
@@ -116,7 +116,7 @@ void stLoaderStageStarFox::processBegin() {
                         return;
                     }
                 }
-            } else if ((u8)_0x45[2] == true || m_loadedStageKind != m_globalModeMelee->m_meleeInitData.m_stageKind || m_partIndex != m_table[m_tableIndex]) {
+            } else if (m_isLockRequested == true || m_loadedStageKind != m_globalModeMelee->m_meleeInitData.m_stageKind || m_partIndex != m_table[m_tableIndex]) {
                 m_state = 5;
             }
             break;
@@ -129,7 +129,7 @@ void stLoaderStageStarFox::processBegin() {
             }
             m_archive = NULL;
             m_secondaryArchive = NULL;
-            if ((u8)_0x45[2] == true) {
+            if (m_isLockRequested == true) {
                 m_state = 6;
                 return;
             }

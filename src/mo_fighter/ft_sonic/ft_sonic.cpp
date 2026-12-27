@@ -4,6 +4,8 @@
 #define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
 #define SO_INSTANCE_MANAGER_FULL_PROPERTY_DTOR_OUT_OF_LINE
+#define SO_TEAM_DTOR_WEAK
+#define SO_RESOURCE_ID_ACCESSER_DTOR_WEAK
 #define FT_TEAM_TYPED_INTERFACE
 #define FT_SOUND_GENERATOR_DTOR_NOINLINE
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
@@ -738,8 +740,6 @@ void* fn_123_1E0C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator de
 void* fn_123_396C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_123_3C98(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_123_4028(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_123_4424(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
-void* fn_123_470C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_123_474C(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_123_50D4(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }
 void* fn_123_5114(void* p, s16 flags) { if (p != 0 && flags > 0) { ::operator delete(p); } return p; }

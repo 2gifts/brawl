@@ -1,6 +1,6 @@
 #pragma once
 
-// Members of the simple instance managers (gated by SO_TEMPLATE_WEAK_510C4 / SO_TEMPLATE_WEAK_8FA24 in
+// Members of the simple instance managers (gated by SO_INSTANCE_MANAGER_SIMPLE_NATIVE / SO_TEMPLATE_WEAK_8FA24 in
 // so/so_instance_manager.h). The ids are kept sorted, so lookups are binary searches over the array.
 
 template <class T, class U, class V>
@@ -163,7 +163,7 @@ U soInstanceManagerSimple<T, U>::castUnitType<X>::cast(X& elm, s32 id) {
     return U(const_cast<T&>(elm), id);
 }
 
-#if defined(SO_TEMPLATE_WEAK_510C4) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
+#if defined(SO_INSTANCE_MANAGER_SIMPLE_NATIVE) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
 // The simple manager's contain test searches its array for a record with the id through a by-value comparator
 // (one-byte object). HYPOTHESIS: names; the out-of-line search is fn_27_55320 of sora_melee.
 template <class U>

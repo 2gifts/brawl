@@ -1,69 +1,49 @@
+#include <ft/ft_manager.h>
+#include <gf/gf_application.h>
+#include <gf/gf_pad_system.h>
+#include <gf/gf_rumble.h>
+#include <gm/gm_global.h>
+#include <gm/gm_global_corps.h>
+#include <if/if_center.h>
 #include <if/if_mngr.h>
+#include <ip/ip_switch.h>
+#include <mu/wifi/mu_wifi_interface.h>
+#include <revolution/OS.h>
+#include <snd/snd_system.h>
+#include <st/operator/st_operator_controller.h>
+#include <st/operator/st_operator_network.h>
 #include <st/operator/st_operator_rule.h>
 #include <st/st_event_rule.h>
 #include <st/st_global_utility.h>
 #include <string.h>
 #include <types.h>
-#include <ft/ft_manager.h>
 
-struct stOperatorRuleCharacterKindEntry {
-    u8 m_gmKind;
-    u8 m_muKind;
-    u8 unk2;
-    u8 m_figureId;
-};
+extern u8 lbl_27_bss_59D8; // HYPOTHESIS: set while the match shows its network errors (st_operator_info.cpp)
 
-extern "C" {
-// HYPOTHESIS: per-fighter-kind table (sora_melee .data 0x4EDEC), 0x33 entries.
-extern stOperatorRuleCharacterKindEntry lbl_27_data_4EDEC[];
-// HYPOTHESIS: the reset value of the replay-save state (sora_melee .data 0x4EDD8).
-extern u32 lbl_27_data_4EDD8;
-}
+// The state of the replay saving before it starts.
+#pragma explicit_zero_data on
+static stOperatorRule::SaveReplayStatus s_saveReplayInit = stOperatorRule::SaveReplay_Init;
+#pragma explicit_zero_data reset
 
-#include <ip/ip_switch.h>
-// TODO: clean up, give variables real names
-namespace jj_247D98 {
-extern "C" {
-extern const char lbl_27_data_4EDDC[];
-extern const char lbl_27_data_4EF40[];
-extern void* lbl_27_data_4EDD8;
-extern void* g_sndSystem;
-
-void __ct__10stOperatorFPCc(void* self, const char* name);
-
-void* __ct__14stOperatorRuleFv(void* self) {
-    char* p = (char*)self;
-    char* snd;
-    int cnt;
-
-    __ct__10stOperatorFPCc(self, lbl_27_data_4EDDC);
-    *(const void**)(p + 0x3C) = lbl_27_data_4EF40;
-    *(int*)(p + 0x48) = 0;
-    *(int*)(p + 0x4C) = 0;
-    *(int*)(p + 0x50) = 0;
-    *(int*)(p + 0x54) = 0;
-    *(unsigned char*)(p + 0x74) = 0;
-    *(unsigned char*)(p + 0x75) = 0;
-    *(unsigned char*)(p + 0x76) = 0;
-    snd = (char*)g_sndSystem;
-    cnt = (unsigned short)(*(int*)(snd + 0x6E8) + 1);
-    *(int*)(snd + 0x6E8) = cnt;
-    *(int*)(p + 0xAC) = cnt;
-    *(unsigned int*)(p + 0xB0) = 0xFF439EB2;
-    *(void**)(p + 0xB4) = lbl_27_data_4EDD8;
-    *(int*)(p + 0xB8) = 0;
-    *(unsigned char*)(p + 0xBD) = 0;
-    *(unsigned char*)(p + 0xBE) = 0;
-    *(int*)(p + 0x58) = 0;
-    *(int*)(p + 0x5C) = 0;
-    *(int*)(p + 0x60) = 0;
-    *(int*)(p + 0x64) = 0;
-    *(int*)(p + 0x68) = 0;
-    *(int*)(p + 0x6C) = 0;
-    *(int*)(p + 0x70) = 0;
-    return self;
-}
-}
+stOperatorRule::stOperatorRule() : stOperator("StOperatorRule") {
+    m_operatorBgm = NULL;
+    m_operatorNetwork = NULL;
+    m_operatorController = NULL;
+    unk54 = NULL;
+    m_isGameSet = false;
+    unk75 = false;
+    m_unk76 = false;
+    // BYTES: a const pointer variable (it shows in the registers).
+    sndSystem* const system = g_sndSystem;
+    unkAC = system->unk6E8 = (u16)(system->unk6E8 + 1);
+    m_corpsCount = 0xFF439EB2;
+    m_saveReplayStatus = s_saveReplayInit;
+    m_saveReplayLine = 0;
+    m_unkBD = false;
+    m_unkBE = false;
+    for (int i = 0; i < 7; i++) {
+        m_operatorFighterRebirths[i] = NULL;
+    }
 }
 
 stOperatorRule::~stOperatorRule() { }
@@ -121,9 +101,9 @@ void stOperatorRule::notifyEventSetupCorps() { }
 
 void stOperatorRule::nortifyNetworkOtherNodeExit() { }
 
-void stOperatorRule::notifyEventYoshiEgg() {
+void stOperatorRule::notifyEventYoshiEgg(int num) {
     if (unk54) {
-        unk54->notifyEventYoshiEgg();
+        unk54->notifyEventYoshiEgg(num);
     }
 }
 
@@ -133,24 +113,99 @@ void stOperatorRule::notifyEventPikminBloom() {
     }
 }
 
-u32 stOperatorRule::exchangeGmCharacterKindToMuCharKind(gmCharacterKind kind) {
-    bool valid = false;
-    if (kind >= 0 && kind < 0x33) {
-        valid = true;
+// HYPOTHESIS: the ids of each fighter kind: the menu's character kind, the kind of its stock icon and its figure.
+struct stOperatorRuleCharacterKindEntry {
+    u8 m_gmKind;
+    u8 m_muKind;
+    u8 m_stockKind;
+    u8 m_figureId;
+};
+
+static stOperatorRuleCharacterKindEntry s_characterKinds[] = {
+    { Character_Mario, 0x00, 0x00, 0x01 },
+    { Character_DonkeyKong, 0x01, 0x01, 0x03 },
+    { Character_Link, 0x02, 0x02, 0x05 },
+    { Character_Samus, 0x03, 0x03, 0x07 },
+    { Character_ZeroSuitSamus, 0x03, 0x17, 0x2F },
+    { Character_Yoshi, 0x04, 0x04, 0x09 },
+    { Character_Kirby, 0x05, 0x05, 0x0B },
+    { Character_Fox, 0x06, 0x06, 0x0D },
+    { Character_Pikachu, 0x07, 0x07, 0x0F },
+    { Character_Luigi, 0x08, 0x08, 0x11 },
+    { Character_CaptainFalcon, 0x09, 0x09, 0x13 },
+    { Character_Ness, 0x0A, 0x0A, 0x15 },
+    { Character_Bowser, 0x0B, 0x0B, 0x17 },
+    { Character_Peach, 0x0C, 0x0C, 0x19 },
+    { Character_Zelda, 0x0D, 0x0D, 0x1B },
+    { Character_Sheik, 0x0D, 0x0E, 0x1D },
+    { Character_IceClimbers, 0x0E, 0x0F, 0x1F },
+    { Character_IceClimbers_Popo, 0x0E, 0x0F, 0x1F },
+    { Character_IceClimbers_Nana, 0x0E, 0x0F, 0x1F },
+    { Character_Marth, 0x1D, 0x10, 0x21 },
+    { Character_MrGameAndWatch, 0x1E, 0x11, 0x23 },
+    { Character_Falco, 0x0F, 0x12, 0x25 },
+    { Character_Ganondorf, 0x10, 0x13, 0x27 },
+    { Character_Wario, 0x11, 0x14, 0x29 },
+    { Character_MetaKnight, 0x12, 0x15, 0x2B },
+    { Character_Pit, 0x13, 0x16, 0x2D },
+    { Character_Olimar, 0x14, 0x18, 0x31 },
+    { Character_Lucas, 0x15, 0x19, 0x3D },
+    { Character_DiddyKong, 0x16, 0x1A, 0x3F },
+    { Character_PokeLizardon_Trainer, 0x1B, 0x1B, 0x41 },
+    { Character_PokeLizardon_Solo, 0x1B, 0x1C, 0x43 },
+    { Character_PokeZenigame_Trainer, 0x1B, 0x1B, 0x41 },
+    { Character_PokeZenigame_Solo, 0x1B, 0x1D, 0x45 },
+    { Character_PokeFushigisou_Trainer, 0x1B, 0x1B, 0x41 },
+    { Character_PokeFushigisou_Solo, 0x1B, 0x1E, 0x47 },
+    { Character_KingDedede, 0x17, 0x1F, 0x49 },
+    { Character_Lucario, 0x1C, 0x20, 0x4B },
+    { Character_Ike, 0x18, 0x21, 0x4D },
+    { Character_ROB, 0x19, 0x22, 0x4F },
+    { Character_Jigglypuff, 0x1F, 0x23, 0x53 },
+    { Character_ToonLink, 0x20, 0x25, 0x55 },
+    { Character_Wolf, 0x21, 0x27, 0x57 },
+    { Character_Snake, 0x1A, 0x28, 0x59 },
+    { Character_Sonic, 0x22, 0x29, 0x5B },
+    { Character_GigaBowser, 0x0B, 0x0B, 0x68 },
+    { Character_WarioMan, 0x11, 0x14, 0x6F },
+    { Character_Alloy_Red, 0x23, 0x3D, 0x00 },
+    { Character_Alloy_Blue, 0x23, 0x3D, 0x00 },
+    { Character_Alloy_Yellow, 0x23, 0x3D, 0x00 },
+    { Character_Alloy_Green, 0x23, 0x3D, 0x00 },
+    { Character_MarioD, 0x00, 0x00, 0x01 },
+};
+
+// HYPOTHESIS: the status that doSaveReplay leaves behind at each of the lines it goes on at.
+static stOperatorRule::SaveReplayStatus s_saveReplayStop = stOperatorRule::SaveReplay_Run;
+static stOperatorRule::SaveReplayStatus s_saveReplayStopSound = stOperatorRule::SaveReplay_Run;
+static stOperatorRule::SaveReplayStatus s_saveReplaySelect = stOperatorRule::SaveReplay_Run;
+static stOperatorRule::SaveReplayStatus s_saveReplaySave = stOperatorRule::SaveReplay_Run;
+static stOperatorRule::SaveReplayStatus s_saveReplayClose = stOperatorRule::SaveReplay_Run;
+static stOperatorRule::SaveReplayStatus s_saveReplayNextGame = stOperatorRule::SaveReplay_Run;
+static stOperatorRule::SaveReplayStatus s_saveReplayEndMatching = stOperatorRule::SaveReplay_Run;
+static stOperatorRule::SaveReplayStatus s_saveReplayEnd = stOperatorRule::SaveReplay_End;
+
+static inline bool isInCharacterKinds(int kind) {
+    return kind >= 0 && kind < 0x33;
+}
+
+static inline u8 getStockKind(int kind) {
+    if (isInCharacterKinds(kind)) {
+        return s_characterKinds[kind].m_stockKind;
     }
-    if (valid) {
-        return lbl_27_data_4EDEC[kind].m_muKind;
+    return 0x3D;
+}
+
+u32 stOperatorRule::exchangeGmCharacterKindToMuCharKind(gmCharacterKind kind) {
+    if (isInCharacterKinds(kind)) {
+        return s_characterKinds[kind].m_muKind;
     }
     return 0x23;
 }
 
 u32 stOperatorRule::exchangeGmCharacterKind2FigureId(gmCharacterKind kind) {
-    bool valid = false;
-    if (kind >= 0 && kind < 0x33) {
-        valid = true;
-    }
-    if (valid) {
-        return lbl_27_data_4EDEC[kind].m_figureId;
+    if (isInCharacterKinds(kind)) {
+        return s_characterKinds[kind].m_figureId;
     }
     return 0;
 }
@@ -228,94 +283,33 @@ void stOperatorRule::updateRealtimeHandi(gmResultInfo* result, float deltaFrame)
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_248478 {
-struct Entry {
-    u8 id;
-    u8 value;
-    s8 active;
-    u8 pad[0x11];
-};
+void stOperatorRule::checkDispCorps() {
+    IfCenter::CorpsEntry entries[36];
 
-struct GameData {
-    u8 pad0[4];
-    u8 mode;
-    u8 pad5[0x17];
-    u8 start;
-    u8 count;
-    u8 pad1e[6];
-    Entry entries[1];
-};
-
-struct Global {
-    u8 pad[0x3c];
-    GameData* data;
-};
-
-struct State {
-    u8 pad[0x14];
-    u8 mode;
-};
-
-struct Object {
-    u8 pad[0x44];
-    State* state;
-    u8 pad48[0x68];
-    int count;
-};
-
-struct Result {
-    int id;
-    u8 value;
-    u8 pad[3];
-};
-
-extern "C" Global* g_GameGlobal;
-extern "C" void* g_IfMngr;
-extern "C" const u8 lbl_27_data_4EDEC[];
-extern "C" void dispCorps__6IfMngrFPCvi(void*, Result*, int);
-
-inline u8 convert(int id) {
-    bool valid = false;
-    if (id >= 0 && id < 0x33) {
-        valid = true;
-    }
-    if (valid) {
-        return lbl_27_data_4EDEC[id * 4 + 2];
-    }
-    return 0x3d;
-}
-
-extern "C" void checkDispCorps__14stOperatorRuleFv(Object* self) {
-    Result results[36];
-
-    if (self->state->mode == 4) {
-        GameData* data = g_GameGlobal->data;
-        if (data->mode == 1) {
-            Result* dst = results;
-            int start = data->start;
-            int end = start + data->count;
+    if (m_condition->m_meleeInitData.m_corpsKind == Corps_Simple) {
+        gmGlobalCorps* corps = g_GameGlobal->m_corps;
+        if (corps->m_isAllStarList == 1) {
+            IfCenter::CorpsEntry* entry = entries;
+            int start = corps->m_figureCount;
+            int end = start + (u8)corps->m_remainingFightersToBeat;
             int count = 0;
-            Entry* entry = data->entries + start;
-
-            for (int i = start; i < end; ++i, ++entry) {
-                if (entry->active != 0) {
-                    dst->id = convert(entry->id);
+            gmPlayerCorpsInitData* player = corps->m_playersInitData + start;
+            for (int i = start; i < end; ++i, ++player) {
+                if (player->m_stockCount != 0) {
+                    entry->m_kind = getStockKind(player->m_characterKind);
                     ++count;
-                    dst->value = entry->value;
-                    ++dst;
+                    entry->m_costume = player->m_costumeId;
+                    ++entry;
                 }
             }
-
-            if (self->count != count) {
-                self->count = count;
+            if (m_corpsCount != count) {
+                m_corpsCount = count;
                 if (g_IfMngr) {
-                    dispCorps__6IfMngrFPCvi(g_IfMngr, results, count);
+                    g_IfMngr->dispCorps(entries, count);
                 }
             }
         }
     }
-}
 }
 
 bool stOperatorRule::canSaveReplay() {
@@ -323,294 +317,185 @@ bool stOperatorRule::canSaveReplay() {
 }
 
 void stOperatorRule::startSaveReplay() {
-    unkB4 = lbl_27_data_4EDD8;
-    unkB8 = 0;
-    unkBC = false;
+    m_saveReplayStatus = s_saveReplayInit;
+    m_saveReplayLine = 0;
+    m_isSaveReplayEnd = false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_2485A8 {
-
-extern "C" {
-void setPause__13gfApplicationFii(void*, unsigned int, unsigned int);
-void stopController__20stOperatorControllerFv(void*);
-void lbStopRumbleAll__8gfRumbleFv(void*);
-void HSD_PadRumblePauseAll__8gfRumbleFv(void*);
-void stopMotorAllForce__11gfPadSystemFv(void*);
-void* allStopSE__9sndSystemFib(void*, int, int);
-int isEndMatchingEnd__19muWifiInterfaceTaskFv(int);
-int fn_800D1BC8(int);
-void fn_800D1ADC(int, int);
-void saveReplay__6IfMngrFv(void*);
-void* isSaveReplayFinished__6IfMngrFPi(void*, void*);
-void setVisibleReplaySave__8IfCenterFbibb(void*, int, int, int, int);
-int fn_8010FF20(int);
-int fn_8010FFBC(int);
-void* fn_80110058(int);
-
-void playSE__9sndSystemF5SndIDiiii(void*, int, int, int, int, int);
-void OSReport(const char*, ...);
-extern void* g_IfMngr;
-extern void* g_gfApplication;
-extern void* g_gfPadSystem;
-extern void* g_sndSystem;
-extern int g_muWifiInterfaceTask;
-extern unsigned char lbl_27_bss_59D8;
-extern char lbl_27_data_4EDD8[];
+// The replay can be saved when the recorder holds the whole match and it is at most about three minutes long.
+static inline bool isReplaySavable() {
+    bool hasRecorder, isComplete, isSavable;
+    hasRecorder = isComplete = isSavable = false;
+    if (ipSwitch::getInstance() && ipSwitch::getInstance()->m_keyRecorder) {
+        hasRecorder = true;
+    }
+    if (hasRecorder && !ipSwitch::getInstance()->m_keyRecorder->m_overflow) {
+        isComplete = true;
+    }
+    if (isComplete && ipSwitch::getInstance()->m_keyRecorder->m_buffer->frames <= 11160) {
+        isSavable = true;
+    }
+    return isSavable;
 }
 
-inline char* getInstance__8ipSwitchFv(char*) { return (char*)ipSwitch::getInstance(); }
+static inline void setVisibleReplaySave(bool visible, int controller, bool enabled) {
+    static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->setVisibleReplaySave(visible, controller, enabled, g_IfMngr->unkA8);
+}
 
-struct Object_vptr_3c_base { char pad[0x3c]; };
-class Object_vptr_3c : public Object_vptr_3c_base {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual void slot21();
-    virtual void slot22();
-    virtual void slot23();
-    virtual void slot24();
-    virtual void slot25();
-    virtual void slot26();
-    virtual void slot27(int);
+// HYPOTHESIS: doSaveReplay is a coroutine like muRecorder::processDefault: it goes on at the source line it left at
+// (the values are the original's line numbers), and it also keeps whether it runs or has ended.
+enum SaveReplayLine {
+    Line_Start = 0,
+    Line_Stop = 628,         // stops the players' controllers
+    Line_StopSound = 652,    // stops the rumble and the sounds
+    Line_Select = 707,       // waits for the players: save the replay or go on
+    Line_Save = 716,         // waits until the replay is saved
+    Line_Close = 741,        // two frames without the window
+    Line_NextGame = 755,     // Wifi: waits until everyone is ready for the next match
+    Line_EndMatching = 770,  // Wifi: waits until the match is closed
+    Line_End = 784
 };
 
-extern "C" unsigned char fn_27_2485A8(char* p) {
-    char* d = lbl_27_data_4EDD8;
-    void* r3 = p;
-    void* t;
-    void* q;
-    void* ifm;
-    int r29, r28, r27;
-    int r27b, r28b, r29b;
-    int sp8;
-    int state;
-
-    if (((unsigned int)*(int*)((char*)g_gfApplication + 0xEC) >> 27) & 0x10) {
-        return 0;
+// One step of the "save the replay?" window after the match; true once it is done.
+bool stOperatorRule::doSaveReplay() {
+    if (g_gfApplication->m_pauseState & 0x10) {
+        return false;
     }
-    state = *(int*)(p + 0xB8);
-    switch (state) {
-    case 0x0:
-        *(int*)(p + 0xB4) = *(int*)(d + 0xE0);
-        *(int*)(p + 0xB8) = 0x274;
-    case 0x274:
-        setPause__13gfApplicationFii(g_gfApplication, 1, 1);
-        stGetLocalControllerMask((int*)(p + 0xC0), (u32*)(p + 0xC4));
-        t = *(void**)(p + 0x4C);
-        if (t != 0) {
-            ((Object_vptr_3c*)t)->slot27(1);
+    switch (m_saveReplayLine) {
+    case Line_Start:
+        m_saveReplayStatus = s_saveReplayStop;
+        m_saveReplayLine = Line_Stop;
+    case Line_Stop:
+        g_gfApplication->setPause(1, 1);
+        stGetLocalControllerMask(&m_saveReplayPad, &m_saveReplayPadMask);
+        if (m_operatorNetwork) {
+            static_cast<stOperatorNetwork*>(m_operatorNetwork)->stopControllerAsync(1);
         }
         lbl_27_bss_59D8 = 0;
-        t = *(void**)(p + 0x50);
-        if (t != 0) {
-            stopController__20stOperatorControllerFv(t);
+        if (m_operatorController) {
+            static_cast<stOperatorController*>(m_operatorController)->stopController();
         }
-        *(int*)(p + 0xB4) = *(int*)(d + 0xE4);
-        *(int*)(p + 0xB8) = 0x28C;
+        m_saveReplayStatus = s_saveReplayStopSound;
+        m_saveReplayLine = Line_StopSound;
         break;
-    case 0x28C:
-        lbStopRumbleAll__8gfRumbleFv(*(void**)((char*)g_gfPadSystem + 0xB68));
-        HSD_PadRumblePauseAll__8gfRumbleFv(*(void**)((char*)g_gfPadSystem + 0xB68));
-        stopMotorAllForce__11gfPadSystemFv(g_gfPadSystem);
-        r3 = allStopSE__9sndSystemFib(g_sndSystem, 0, 0);
-        *(int*)(p + 0xC8) = 0x258;
-    case 0x2C3:
-    block_25:
-        r29 = 0;
-        r28 = 0;
-        r27 = 0;
-        r3 = getInstance__8ipSwitchFv((char*)r3);
-        if (r3 != 0) {
-            r3 = getInstance__8ipSwitchFv((char*)r3);
-            if (*(void**)((char*)r3 + 0x18) != 0) {
-                r27 = 1;
+
+    case Line_StopSound:
+        g_gfPadSystem->m_gfRumble->lbStopRumbleAll();
+        g_gfPadSystem->m_gfRumble->HSD_PadRumblePauseAll();
+        g_gfPadSystem->stopMotorAllForce();
+        g_sndSystem->allStopSE(0, false);
+        m_saveReplayTimer = 600;
+    case Line_Select:
+    select:
+        setVisibleReplaySave(true, m_saveReplayPad, isReplaySavable());
+        if (stGetPadTriggerReplaySave(m_saveReplayPadMask)) {
+            if (isReplaySavable()) {
+                g_sndSystem->playSE(snd_se_system_cancel, 0x10000, 0, 0, -1);
+                setVisibleReplaySave(false, 0, true);
+                goto save;
+            }
+            g_sndSystem->playSE(snd_se_system_Beep, 0x10000, 0, 0, -1);
+        }
+        if (stGetPadTriggerReturn(m_saveReplayPadMask)) {
+            g_sndSystem->playSE(snd_se_system_fixed, 0x10000, 0, 0, -1);
+            setVisibleReplaySave(false, 0, true);
+            goto close;
+        }
+        if (g_muWifiInterfaceTask == NULL && stGetPadTriggerRetry(m_saveReplayPadMask)) {
+            g_sndSystem->playSE(SND_SE_SYSTEM_FIXED_L, 0x10000, 0, 0, -1);
+            setVisibleReplaySave(false, 0, true);
+            m_unkBD = true;
+            goto close;
+        }
+        if (g_muWifiInterfaceTask != NULL && !m_unkBE) {
+            if (m_saveReplayTimer <= 300 && m_saveReplayTimer % 60 == 0) {
+                g_sndSystem->playSE(snd_se_common_Countdown, -1, 0, 0, -1);
+            }
+            if (--m_saveReplayTimer <= 0) {
+                g_sndSystem->playSE(snd_se_system_fixed, 0x10000, 0, 0, -1);
+                setVisibleReplaySave(false, 0, true);
+                goto close;
             }
         }
-        if (r27 != 0) {
-            r3 = *(void**)((char*)getInstance__8ipSwitchFv((char*)r3) + 0x18);
-            if (*(unsigned char*)((char*)r3 + 0x3B) == 0) {
-                r28 = 1;
-            }
-        }
-        if (r28 != 0) {
-            q = *(void**)((char*)getInstance__8ipSwitchFv((char*)r3) + 0x18);
-            q = *(void**)((char*)q + 0x24);
-            if (*(unsigned short*)((char*)q + 0x6) <= 0x2B98) {
-                r29 = 1;
-            }
-        }
-        ifm = g_IfMngr;
-        setVisibleReplaySave__8IfCenterFbibb(*(void**)((char*)ifm + 0x44), 1, *(int*)(p + 0xC0), r29, *(unsigned char*)((char*)ifm + 0xA8));
-        q = fn_80110058(*(int*)(p + 0xC4));
-        if (q != 0) {
-            r27b = 0;
-            r28b = 0;
-            r29b = 0;
-            r3 = getInstance__8ipSwitchFv((char*)q);
-            if (r3 != 0) {
-                r3 = getInstance__8ipSwitchFv((char*)r3);
-                if (*(void**)((char*)r3 + 0x18) != 0) {
-                    r29b = 1;
-                }
-            }
-            if (r29b != 0) {
-                r3 = *(void**)((char*)getInstance__8ipSwitchFv((char*)r3) + 0x18);
-                if (*(unsigned char*)((char*)r3 + 0x3B) == 0) {
-                    r28b = 1;
-                }
-            }
-            if (r28b != 0) {
-                q = *(void**)((char*)getInstance__8ipSwitchFv((char*)r3) + 0x18);
-                q = *(void**)((char*)q + 0x24);
-                if (*(unsigned short*)((char*)q + 0x6) <= 0x2B98) {
-                    r27b = 1;
-                }
-            }
-            if (r27b != 0) {
-                playSE__9sndSystemF5SndIDiiii(g_sndSystem, 2, 0x10000, 0, 0, -1);
-                setVisibleReplaySave__8IfCenterFbibb(*(void**)((char*)g_IfMngr + 0x44), 0, 0, 1, *(unsigned char*)((char*)g_IfMngr + 0xA8));
-                goto block_60;
-            } else {
-                playSE__9sndSystemF5SndIDiiii(g_sndSystem, 3, 0x10000, 0, 0, -1);
-                goto block_47;
-            }
-        } else {
-block_47:
-            if (fn_8010FFBC(*(int*)(p + 0xC4)) != 0) {
-                playSE__9sndSystemF5SndIDiiii(g_sndSystem, 1, 0x10000, 0, 0, -1);
-                setVisibleReplaySave__8IfCenterFbibb(*(void**)((char*)g_IfMngr + 0x44), 0, 0, 1, *(unsigned char*)((char*)g_IfMngr + 0xA8));
-                goto block_70;
-            }
-            if (g_muWifiInterfaceTask == 0 && fn_8010FF20(*(int*)(p + 0xC4)) != 0) {
-                playSE__9sndSystemF5SndIDiiii(g_sndSystem, 0x13, 0x10000, 0, 0, -1);
-                setVisibleReplaySave__8IfCenterFbibb(*(void**)((char*)g_IfMngr + 0x44), 0, 0, 1, *(unsigned char*)((char*)g_IfMngr + 0xA8));
-                *(unsigned char*)(p + 0xBD) = 1;
-                goto block_70;
-            }
-            if (g_muWifiInterfaceTask != 0 && *(unsigned char*)(p + 0xBE) == 0) {
-                if (*(int*)(p + 0xC8) <= 0x12C && (*(int*)(p + 0xC8) % 60) == 0) {
-                    playSE__9sndSystemF5SndIDiiii(g_sndSystem, 0xA, -1, 0, 0, -1);
-                }
-                if (--*(int*)(p + 0xC8) <= 0) {
-                    playSE__9sndSystemF5SndIDiiii(g_sndSystem, 1, 0x10000, 0, 0, -1);
-                    setVisibleReplaySave__8IfCenterFbibb(*(void**)((char*)g_IfMngr + 0x44), 0, 0, 1, *(unsigned char*)((char*)g_IfMngr + 0xA8));
-                    goto block_70;
-                }
-                goto block_59;
-            } else {
-block_59:
-                *(int*)(p + 0xB4) = *(int*)(d + 0xE8);
-                *(int*)(p + 0xB8) = 0x2C3;
-            }
-        }
+        m_saveReplayStatus = s_saveReplaySelect;
+        m_saveReplayLine = Line_Select;
         break;
-block_60:
-        saveReplay__6IfMngrFv(g_IfMngr);
-block_61:
-        *(int*)(p + 0xB4) = *(int*)(d + 0xEC);
-        *(int*)(p + 0xB8) = 0x2CC;
+
+    save:
+        g_IfMngr->saveReplay();
+    waitSave:
+        m_saveReplayStatus = s_saveReplaySave;
+        m_saveReplayLine = Line_Save;
         break;
-    case 0x2CC:
-        r3 = isSaveReplayFinished__6IfMngrFPi(g_IfMngr, &sp8);
-        if (r3 == 0) {
-            if (g_muWifiInterfaceTask != 0 && *(unsigned char*)(p + 0xBE) == 0) {
-                if (*(int*)(p + 0xC8) <= 0x12C && (*(int*)(p + 0xC8) % 60) == 0) {
-                    playSE__9sndSystemF5SndIDiiii(g_sndSystem, 0xA, -1, 0, 0, -1);
+    case Line_Save: {
+        int result;
+        if (!g_IfMngr->isSaveReplayFinished(&result)) {
+            if (g_muWifiInterfaceTask != NULL && !m_unkBE) {
+                if (m_saveReplayTimer <= 300 && m_saveReplayTimer % 60 == 0) {
+                    g_sndSystem->playSE(snd_se_common_Countdown, -1, 0, 0, -1);
                 }
-                if (--*(int*)(p + 0xC8) <= 0) {
-                    fn_800D1ADC(g_muWifiInterfaceTask, 0);
-                    *(unsigned char*)(p + 0xBE) = 1;
+                if (--m_saveReplayTimer <= 0) {
+                    g_muWifiInterfaceTask->setContinueNextGame(false);
+                    m_unkBE = true;
                 }
             }
-            goto block_61;
+            goto waitSave;
         }
-        goto block_25;
-block_70:
-        *(int*)(p + 0xC8) = 2;
-        goto st2e5;
-block_wait:
-        *(int*)(p + 0xC8) -= 1;
-        *(int*)(p + 0xB4) = *(int*)(d + 0xF0);
-        *(int*)(p + 0xB8) = 0x2E5;
+        goto select;
+    }
+
+    close:
+        m_saveReplayTimer = 2;
+        goto checkClose;
+    waitClose:
+        m_saveReplayTimer--;
+        m_saveReplayStatus = s_saveReplayClose;
+        m_saveReplayLine = Line_Close;
         break;
-    case 0x2E5:
-st2e5:
-        if (*(int*)(p + 0xC8) > 0) goto block_wait;
-        if (g_muWifiInterfaceTask == 0) goto block_87;
-        if (*(unsigned char*)(p + 0xBE) != 0) goto block_81;
-        fn_800D1ADC(g_muWifiInterfaceTask, 1);
-        *(int*)(p + 0xC8) = 0x258;
-block_76:
-        *(int*)(p + 0xB4) = *(int*)(d + 0xF4);
-        *(int*)(p + 0xB8) = 0x2F3;
-        break;
-    case 0x2F3:
-        r3 = (void*)p;
-        {
-            int tmp = *(int*)((char*)r3 + 0xC8);
-            *(int*)((char*)r3 + 0xC8) = tmp - 1;
-            if (fn_800D1BC8(g_muWifiInterfaceTask) != 0 || *(int*)(p + 0xC8) <= 0) {
-                if (fn_800D1BC8(g_muWifiInterfaceTask) == 0) {
-                    OSReport(d + 0x100);
-                    fn_800D1ADC(g_muWifiInterfaceTask, 0);
-                    *(unsigned char*)(p + 0xBE) = 1;
-                    goto block_81;
-                }
-                goto block_87;
-            }
-            goto block_76;
+    case Line_Close:
+    checkClose:
+        if (m_saveReplayTimer > 0) {
+            goto waitClose;
         }
-block_81:
-        *(int*)(p + 0xC8) = 0x258;
-block_82:
-        *(int*)(p + 0xB4) = *(int*)(d + 0xF8);
-        *(int*)(p + 0xB8) = 0x302;
-        break;
-    case 0x302:
-        r3 = (void*)p;
-        {
-            int tmp2 = *(int*)((char*)r3 + 0xC8);
-            *(int*)((char*)r3 + 0xC8) = tmp2 - 1;
-            if (isEndMatchingEnd__19muWifiInterfaceTaskFv(g_muWifiInterfaceTask) != 0 || *(int*)(p + 0xC8) <= 0) {
-                if (isEndMatchingEnd__19muWifiInterfaceTaskFv(g_muWifiInterfaceTask) == 0) {
-                    OSReport(d + 0x134);
-                }
-block_87:
-                *(unsigned char*)(p + 0xBC) = 1;
-                *(int*)(p + 0xB4) = *(int*)(d + 0xFC);
-                *(int*)(p + 0xB8) = 0x310;
+        if (g_muWifiInterfaceTask != NULL) {
+            if (!m_unkBE) {
+                g_muWifiInterfaceTask->setContinueNextGame(true);
+                m_saveReplayTimer = 600;
+            waitNextGame:
+                m_saveReplayStatus = s_saveReplayNextGame;
+                m_saveReplayLine = Line_NextGame;
                 break;
+    case Line_NextGame:
+                m_saveReplayTimer--;
+                if (!g_muWifiInterfaceTask->isReadyNextGame() && m_saveReplayTimer > 0) {
+                    goto waitNextGame;
+                }
+                if (g_muWifiInterfaceTask->isReadyNextGame()) {
+                    goto end;
+                }
+                OSReport("stOperatorRule: isReadyNextGame(true) time out!!!\n");
+                g_muWifiInterfaceTask->setContinueNextGame(false);
+                m_unkBE = true;
             }
-            goto block_82;
+            m_saveReplayTimer = 600;
+        waitEndMatching:
+            m_saveReplayStatus = s_saveReplayEndMatching;
+            m_saveReplayLine = Line_EndMatching;
+            break;
+    case Line_EndMatching:
+            m_saveReplayTimer--;
+            if (!g_muWifiInterfaceTask->isEndMatchingEnd() && m_saveReplayTimer > 0) {
+                goto waitEndMatching;
+            }
+            if (!g_muWifiInterfaceTask->isEndMatchingEnd()) {
+                OSReport("stOperatorRule: isReadyNextGame(false) time out!!!\n");
+            }
         }
+    end:
+        m_isSaveReplayEnd = true;
+        m_saveReplayStatus = s_saveReplayEnd;
+        m_saveReplayLine = Line_End;
         break;
     }
-    return *(unsigned char*)(p + 0xBC);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_248C60 {
-// The linker kept the copy of this empty inline function here (st_operator_network.h).
-extern "C" void stopControllerAsync__17stOperatorNetworkFi(void) {}
+    return m_isSaveReplayEnd;
 }

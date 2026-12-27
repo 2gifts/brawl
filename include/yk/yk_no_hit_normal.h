@@ -9,7 +9,12 @@
 
 // sora_melee's null module singletons the base constructor wants (names unknown).
 extern u8 g_soCollisionHitModuleNull[];
+#ifdef YK_DAMAGE_NULL_TRANSACTOR_MODULE // see ykDamageModuleBuilder::getNullTransactor (yk/yk_normal.h)
+#include <so/null/so_damage_module_null.h>
+extern soDamageModuleNull g_soDamageModuleNull;
+#else
 extern u8 g_soDamageModuleNull[];
+#endif
 extern u8 g_soAreaModuleNull[];
 extern u8 g_soSoundModuleNull[];
 extern soEventObserverRegistrationDesc* lbl_27_data_54C60;

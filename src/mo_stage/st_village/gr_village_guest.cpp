@@ -1,3 +1,4 @@
+#define MT_VEC3F_SUB_FRESH_REGS // the vector subtractions of this unit give each load and difference its own register
 #include <ft/ft_external_value_accesser.h>
 #include <ft/ft_manager.h>
 #include <ft/ft_owner.h>
@@ -267,14 +268,16 @@ void grVillageGuest::updateFace(float deltaFrame) {
             Vec3f* gimmick = m_posGimmickWork;
             dir = gimmick[8] - *pos;
             dir.normalize();
-            m_rot.m_y = nw4r::math::Atan2FIdx(dir.m_x, dir.m_z) * 1.40625f;
+            float z = dir.m_z;
+            m_rot.m_y = nw4r::math::Atan2FIdx(dir.m_x, z) * 1.40625f;
         } else if (isRotHead() == 1) {
             Vec3f dir;
             Vec3f* pos = m_posWork;
             Vec3f* gimmick = m_posGimmickWork;
             dir = gimmick[8] - *pos;
             dir.normalize();
-            m_rotHead.m_x = nw4r::math::Atan2FIdx(dir.m_x, dir.m_z) * 1.40625f;
+            float z = dir.m_z;
+            m_rotHead.m_x = nw4r::math::Atan2FIdx(dir.m_x, z) * 1.40625f;
         }
     } else if (isRotHead() == 1) {
         Vec3f pos;
@@ -291,7 +294,8 @@ void grVillageGuest::updateFace(float deltaFrame) {
             Vec3f dir;
             dir = pos - *m_posWork;
             dir.normalize();
-            m_rotHead.m_x = nw4r::math::Atan2FIdx(dir.m_x, dir.m_z) * 1.40625f;
+            float z = dir.m_z;
+            m_rotHead.m_x = nw4r::math::Atan2FIdx(dir.m_x, z) * 1.40625f;
         }
     }
 }

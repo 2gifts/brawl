@@ -545,7 +545,7 @@ struct Blk2 { unsigned int u0; void* u4; unsigned int u8; bool uC; void* u10; };
 
 extern "C" {
 extern char __vt__24stObsTriggerSquareWindCB[];
-extern char lbl_27_data_4C498[];
+extern char __vt__23stActTriggerGfAreaValid[];
 extern const float lbl_27_rodata_38F0[];
 extern void* lbl_27_bss_5780;
 extern void* g_stTriggerMng;
@@ -592,7 +592,7 @@ extern "C" Class_4C3F4* fn_27_2350AC(Class_4C3F4* self, void* arg, Param* p) {
             void* v = self->getAreaPointer__16stObsTriggerAreaFv();
             b->u0 = 0;
             b->u8 = 0;
-            b->u4 = lbl_27_data_4C498;
+            b->u4 = __vt__23stActTriggerGfAreaValid;
             b->uC = var_r27;
             b->u10 = v;
         }
@@ -603,7 +603,7 @@ extern "C" Class_4C3F4* fn_27_2350AC(Class_4C3F4* self, void* arg, Param* p) {
             void* v = self->getAreaPointer__16stObsTriggerAreaFv();
             b->u0 = 0;
             b->u8 = 0;
-            b->u4 = lbl_27_data_4C498;
+            b->u4 = __vt__23stActTriggerGfAreaValid;
             b->uC = var_r27 == 0;
             b->u10 = v;
         }
@@ -684,7 +684,7 @@ struct Request {
 };
 
 extern "C" void* __dynamic_cast(void*, long, const void*, const void*, short);
-extern "C" char lbl_27_data_157C8[];
+extern "C" char __RTTI__15gfAreaRectangle[];
 extern "C" char __RTTI__6gfArea[];
 extern "C" void* lbl_27_bss_5780;
 extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
@@ -698,13 +698,13 @@ extern "C" void fn_27_235514(Self* self, Param* p, u32 flag) {
     Vec2 v0;
 
     if (self->v2()) {
-        if (__dynamic_cast(self->v2(), 0x44, lbl_27_data_157C8, __RTTI__6gfArea, 0)) {
+        if (__dynamic_cast(self->v2(), 0x44, __RTTI__15gfAreaRectangle, __RTTI__6gfArea, 0)) {
             float x0, y0, x1, y1;
             y0 = p->d; x0 = p->c;
             v0.x = x0; v0.y = y0;
             y1 = p->b + p->f; x1 = p->a + p->e;
             v1.y = y1; v1.x = x1;
-            setShape__15gfAreaRectangleFRC5Vec2fRC5Vec2f(__dynamic_cast(self->v2(), 0x44, lbl_27_data_157C8, __RTTI__6gfArea, 0), &v1, &v0);
+            setShape__15gfAreaRectangleFRC5Vec2fRC5Vec2f(__dynamic_cast(self->v2(), 0x44, __RTTI__15gfAreaRectangle, __RTTI__6gfArea, 0), &v1, &v0);
         }
     }
 
@@ -767,7 +767,7 @@ struct Blk2 { unsigned int u0; void* u4; unsigned int u8; bool uC; void* u10; };
 
 extern "C" {
 extern char __vt__32stObsTriggerSquareBeltConveyorCB[];
-extern char lbl_27_data_4C498[];
+extern char __vt__23stActTriggerGfAreaValid[];
 extern const float lbl_27_rodata_38F0;
 extern const float lbl_27_rodata_390C;
 extern void* lbl_27_bss_5780;
@@ -814,7 +814,7 @@ extern "C" Class_4C3A4* fn_27_2356A4(Class_4C3A4* self, void* arg, Param* p) {
             void* v = self->slot2();
             b->u0 = 0;
             b->u8 = 0;
-            b->u4 = lbl_27_data_4C498;
+            b->u4 = __vt__23stActTriggerGfAreaValid;
             b->uC = var_r27;
             b->u10 = v;
         }
@@ -825,7 +825,7 @@ extern "C" Class_4C3A4* fn_27_2356A4(Class_4C3A4* self, void* arg, Param* p) {
             void* v = self->slot2();
             b->u0 = 0;
             b->u8 = 0;
-            b->u4 = lbl_27_data_4C498;
+            b->u4 = __vt__23stActTriggerGfAreaValid;
             b->uC = var_r27 == 0;
             b->u10 = v;
         }
@@ -1008,8 +1008,8 @@ struct Param {
 struct Req { int a; short b; float c; unsigned short d; };
 
 extern "C" {
-extern char lbl_27_data_4C338[];
-extern char lbl_27_data_4C498[];
+extern char __vt__34stObsTriggerSquareHitPointEffectCB[];
+extern char __vt__23stActTriggerGfAreaValid[];
 extern const float lbl_27_rodata_38F0;
 extern void* lbl_27_bss_5780;
 extern void* g_stTriggerMng;
@@ -1030,7 +1030,7 @@ extern "C" Class_4C338* fn_27_23697C(Class_4C338* self, void* arg1, Param* p) {
  tmp.x = lbl_27_rodata_38F0;
  tmp.y = lbl_27_rodata_38F0;
  self->flag = 0;
- *(void**)((char*)self + 4) = lbl_27_data_4C338;
+ *(void**)((char*)self + 4) = __vt__34stObsTriggerSquareHitPointEffectCB;
  p->type = 0x19;
  ((unsigned int*)&copy)[0] = ((unsigned int*)&tmp)[0];
  ((unsigned int*)&copy)[1] = ((unsigned int*)&tmp)[1];
@@ -1051,7 +1051,7 @@ extern "C" Class_4C338* fn_27_23697C(Class_4C338* self, void* arg1, Param* p) {
    void* v = self->slot2();
    n1->u0 = 0;
    n1->u8 = 0;
-   n1->u4 = lbl_27_data_4C498;
+   n1->u4 = __vt__23stActTriggerGfAreaValid;
    n1->uC = var_r28;
    n1->u10 = v;
   }
@@ -1061,7 +1061,7 @@ extern "C" Class_4C338* fn_27_23697C(Class_4C338* self, void* arg1, Param* p) {
    void* v = self->slot2();
    n2->u0 = 0;
    n2->u8 = 0;
-   n2->u4 = lbl_27_data_4C498;
+   n2->u4 = __vt__23stActTriggerGfAreaValid;
    n2->uC = var_r28 == 0;
    n2->u10 = v;
   }

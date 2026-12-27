@@ -55,6 +55,8 @@ public:
     virtual void notifyEventFinalStopCancel(int entryId);
     virtual void notifyEventGetItem(int entryId, itKind kind, int itVariation, int genParamId, int instanceId);
     virtual void notifyEventSucceedHit(int entryId, u32 consecutiveHits, float totalDamage);
+    virtual void notifyEventYoshiEggStart(int entryId);
+    virtual void notifyEventYoshiEggEnd(int entryId);
     virtual void notifyEventPikminMakeBloomAll(int entryId);
     virtual void notifyEventOnInput(int entryId);
     virtual void notifyEventAppeal(int entryId, int appeal);

@@ -389,13 +389,7 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
     HK_TIMER_BEGIN("rcCylinder");
     {
         hkVector4 offset;
-        {
-            hkReal cz, cy, cx;
-            cx = m_perpendicular2.y * m_perpendicular1.z - m_perpendicular2.z * m_perpendicular1.y;
-            cy = m_perpendicular2.z * m_perpendicular1.x - m_perpendicular2.x * m_perpendicular1.z;
-            cz = m_perpendicular2.x * m_perpendicular1.y - m_perpendicular2.y * m_perpendicular1.x;
-            offset.set(cx, cy, cz, 0.0f);
-        }
+        offset.setCross(m_perpendicular2, m_perpendicular1);
         offset.mul4(m_radius);
         hkVector4 start;
         start.setAdd4(m_vertexA, offset);
@@ -446,9 +440,10 @@ hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCast
         axisDir.mul4(1.0f / axisLength);
 
         // back from the closest approach to where the ray enters the infinite cylinder
+        hkReal along = rayDir.dot3(axisDir);
         hkVector4 rd = rayDir;
         hkVector4 perpendicular;
-        perpendicular.setAddMul4(rd, axisDir, -rd.dot3(axisDir));
+        perpendicular.setAddMul4(rd, axisDir, -along);
         hkReal halfChord = 1.0f / hkCylinderShape_sqrtInvD(totalRadius * totalRadius - distSquared);
         hkReal perpLengthInv = 0.0f;
         hkReal perpLengthSq = perpendicular.lengthSquared3();

@@ -11,13 +11,10 @@ class stLoader : public gfTask {
 public:
     gmGlobalModeMelee* m_globalModeMelee;
     u8 m_state;
-#ifdef SC_MELEE_FULL
-    char _0x45;
-    bool m_unk46; // HYPOTHESIS: a request was made already (scMelee::process does not ask such a loader again)
-    char _0x47;
-#else
-    char _0x45[3];
-#endif
+    // HYPOTHESIS: the names of the three flags, from the helpers below that set and test them.
+    bool m_isEntity;        // 0x45: between entryEntity and removeEntity
+    bool m_isRequested;     // 0x46: requestOnce was called; the loaders do nothing before that
+    bool m_isLockRequested; // 0x47: setLockRequested was called; the loader frees its data and stays finished
 
     stLoader(const char* taskName);
 

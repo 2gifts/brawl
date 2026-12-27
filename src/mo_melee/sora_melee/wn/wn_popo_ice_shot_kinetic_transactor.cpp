@@ -32,11 +32,6 @@
 // The pool level of the ice shot's only energy (the mediator hands the pool hierarchy to the transactor as an opaque pointer).
 typedef soLineInvertHierarchy<wnPopoIceShotKineticEnergyTypeList, soInstancePool, soInstancePoolRoot> wnPopoIceShotKineticPools;
 
-// HYPOTHESIS: the facing of a value as a float (+1 or -1).
-static inline float signOf(float x) {
-    return x < 0.0f ? -1 : 1;
-}
-
 static inline void changeKineticSub(const soIntToType<0x20>&, void* pools, soModuleAccesser* acc) {
     wnPopoIceShotKineticPools* energies = static_cast<wnPopoIceShotKineticPools*>(pools);
     acc->getKineticModule().unableEnergyAll();
@@ -135,7 +130,10 @@ void wnPopoIceShotKineticTransactor::updateEnergy(soKineticEnergyNormal* energy,
         if (acc->getGroundModule().isTouch(8, 0) == true) {
             Vec2f normal = acc->getGroundModule().getTouchNormal(8, 0);
             accel.m_x = normal.m_x * soValueAccesser::getConstantFloat(acc, 0xfa7, 0);
-            if (signOf(energy->getSpeed().m_x) != signOf(normal.m_x)) {
+            // MATCH-ONLY: keep both signs in float temporaries for the original register allocation.
+            float direction = energy->getSpeed().m_x < 0.0f ? -1 : 1;
+            float slope = normal.m_x < 0.0f ? -1 : 1;
+            if (direction != slope) {
                 accel.m_x *= soValueAccesser::getConstantFloat(acc, 0xfa8, 0);
             } else {
                 accel.m_x *= soValueAccesser::getConstantFloat(acc, 0xfa9, 0);

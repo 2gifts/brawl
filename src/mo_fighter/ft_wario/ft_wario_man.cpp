@@ -42,7 +42,7 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #include <ft/wario/ft_wario_man_extend_param_accesser.h>
 #pragma force_active reset
 #include <ft/wario/ft_wario_transactor.h>
-#include <ft/wario/ft_wario_unk8.h>
+#include <it/it_gen_archive.h>
 #include <ft/ft_common_data_accesser.h>
 #include <so/damage/so_damage.h>
 #include <so/so_module_accesser.h>
@@ -56,8 +56,8 @@ template <typename List, typename Transactors> class soKineticMediatorImpl;
 #include <ft/builder/ft_builder_noinline.h>
 
 ftWarioManExtendParamAccesser g_ftWarioManExtendParamAccesser;
-static ftWarioUnk8 s_unkTag0(0xff, 0);
-static ftWarioUnk8 s_unkTag1(0xff, 1);
+static itGenSheetKind s_genSheetKind0(static_cast<Stages::srStageKind>(0xff), 0);
+static itGenSheetKind s_genSheetKind1(static_cast<Stages::srStageKind>(0xff), 1);
 ftClassInfoImpl<Fighter_WarioMan, ftWarioMan> g_ftClassInfoWarioMan;
 
 // Wario-Man's data extends the common fighter data with an area set and the model node conversion data.
@@ -94,13 +94,11 @@ struct ftWarioManArticleKind : wnArticleKindInfo {
     }
 };
 
-extern "C" void* fn_27_14948C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 template <>
 inline wnInstanceHolder<wnWarioBike, ftWarioManArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(0, ftArticleBuildInfo(ftWarioManArticleKind(), &acc->getHeapModule()),
-               static_cast<const wnWarioBikeData*>(fn_27_14948C(&g_ftCommonDataAccesser,
-                                                               ftWarioManArticleKind().getSubKind(),
+               static_cast<const wnWarioBikeData*>(g_ftCommonDataAccesser.getWeaponData117(static_cast<ftKind>(ftWarioManArticleKind().getSubKind()),
                                                                &ftArticleDataFlags().get().resourceGroup))) { }
 
 template soGenerateArticleManageModuleBuilder<ftWarioManArticleMediator, 5>::soGenerateArticleManageModuleBuilder(soModuleAccesser*);

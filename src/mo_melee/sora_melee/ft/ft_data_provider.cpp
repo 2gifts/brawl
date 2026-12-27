@@ -22,7 +22,6 @@ extern "C" {
     ftSlotManager* fn_27_144124();  // ftSlotManager::getInstance (the map name)
     // ftSlotManager::onLoaded (the map name); defined in ft_slot.cpp under this stand-in name.
     void fn_27_1220DC(ftSlotManager* slotManager, int index, int p3, int resourceType, int kind, u32 p5, u32 resourceId);
-    void fn_27_1455FC(int kind, void* data); // ftCommonDataAccesser::setupDat (the map name)
 
     extern const int lbl_27_rodata_1C60[];
     extern const int lbl_27_rodata_1D3C[];
@@ -332,7 +331,7 @@ void ftDataProvider::reqItem(ftKind kind) {
 
 extern const u8 lbl_27_rodata_1E18[]; // flags of each fighter kind; bit 1 = has a final smash file, bit 4 = has a MotionEtc file
 
-bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, srHeapType heap, bool p7, bool p8) {
+bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, srHeapType heap, srHeapType subHeap, bool p8) {
     // MATCH-ONLY: the (0, ...) around the first free task of five cases gives the pointer the register of the original.
     ftDataTaskResource* newTask;
     switch (resourceType) {
@@ -345,8 +344,7 @@ bool ftDataProvider::req(ftKind kind, int p2, int p3, int resourceType, u8 p5, s
         if (task != NULL) {
             task->m_ref.m_count++;
         } else {
-            // HYPOTHESIS: p7 is a heap here, although the mangled name says bool.
-            g_gfModuleManager->setTempolaryLoadHeap(static_cast<HeapType>(p7));
+            g_gfModuleManager->setTempolaryLoadHeap(subHeap);
             OSReport("#load fighter overlay kind:%d heap:%d \n", kind, heap);
             gfModuleManager::LoadRequestResult result;
             gfModuleManager::loadModuleRequest(&result, g_gfModuleManager, moduleName, heap, true, false);
@@ -695,7 +693,7 @@ void ftDataProvider::comp(ftDataTaskResource* task) {
     case Resource_Fighter: {
         task->m_archiveItem.resolve(m_commonTask.m_archiveItem.m_resourceId);
         void* data = task->m_archiveItem.getData("data");
-        fn_27_1455FC(task->m_kind, data);
+        ftCommonDataAccesser::setupDat(static_cast<ftKind>(task->m_kind), static_cast<ftData*>(data));
         reqItem(static_cast<ftKind>(task->m_kind));
         break;
     }
@@ -1070,85 +1068,85 @@ bool ftDataProvider::isFinishMask(ftKind kind, int p2, int p3, u32 mask, u32 p5,
     return true;
 }
 
-u32 ftDataProvider::reqMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, srHeapType heap, bool p7, bool p8) {
+u32 ftDataProvider::reqMask(ftKind kind, int p2, int p3, u32 mask, u8 p5, srHeapType heap, srHeapType subHeap, bool p8) {
     u32 requested = 0;
     if (mask & 0x1) {
-        if (req(kind, p2, p3, 0, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 0, p5, heap, subHeap, p8) == true) {
             requested |= 0x1;
         }
     }
     if (mask & 0x2) {
-        if (req(kind, p2, p3, 1, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 1, p5, heap, subHeap, p8) == true) {
             requested |= 0x2;
         }
     }
     if (mask & 0x4) {
-        if (req(kind, p2, p3, 2, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 2, p5, heap, subHeap, p8) == true) {
             requested |= 0x4;
         }
     }
     if (mask & 0x8) {
-        if (req(kind, p2, p3, 3, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 3, p5, heap, subHeap, p8) == true) {
             requested |= 0x8;
         }
     }
     if (mask & 0x10) {
-        if (req(kind, p2, p3, 4, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 4, p5, heap, subHeap, p8) == true) {
             requested |= 0x10;
         }
     }
     if (mask & 0x20) {
-        if (req(kind, p2, p3, 5, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 5, p5, heap, subHeap, p8) == true) {
             requested |= 0x20;
         }
     }
     if (mask & 0x40) {
-        if (req(kind, p2, p3, 6, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 6, p5, heap, subHeap, p8) == true) {
             requested |= 0x40;
         }
     }
     if (mask & 0x80) {
-        if (req(kind, p2, p3, 7, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 7, p5, heap, subHeap, p8) == true) {
             requested |= 0x80;
         }
     }
     if (mask & 0x100) {
-        if (req(kind, p2, p3, 8, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 8, p5, heap, subHeap, p8) == true) {
             requested |= 0x100;
         }
     }
     if (mask & 0x200) {
-        if (req(kind, p2, p3, 9, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 9, p5, heap, subHeap, p8) == true) {
             requested |= 0x200;
         }
     }
     if (mask & 0x400) {
-        if (req(kind, p2, p3, 10, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 10, p5, heap, subHeap, p8) == true) {
             requested |= 0x400;
         }
     }
     if (mask & 0x800) {
-        if (req(kind, p2, p3, 11, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 11, p5, heap, subHeap, p8) == true) {
             requested |= 0x800;
         }
     }
     if (mask & 0x1000) {
-        if (req(kind, p2, p3, 12, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 12, p5, heap, subHeap, p8) == true) {
             requested |= 0x1000;
         }
     }
     if (mask & 0x2000) {
-        if (req(kind, p2, p3, 13, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 13, p5, heap, subHeap, p8) == true) {
             requested |= 0x2000;
         }
     }
     if (mask & 0x4000) {
-        if (req(kind, p2, p3, 14, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 14, p5, heap, subHeap, p8) == true) {
             requested |= 0x4000;
         }
     }
     if (mask & 0x8000) {
-        if (req(kind, p2, p3, 15, p5, heap, p7, p8) == true) {
+        if (req(kind, p2, p3, 15, p5, heap, subHeap, p8) == true) {
             requested |= 0x8000;
         }
     }

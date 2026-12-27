@@ -34,7 +34,6 @@
 #define MT_VEC3F_ADD_ASSIGN_IN_PLACE
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_LEFT_FIRST
-#define AC_CMD_ARG_LIST_NONCONST
 #define IT_ITEM_COLLISION_SEARCH_LOG_CONST // the search log of the handler is const, see it/item.h
 #define IT_GENERAL_WORK_CTOR_OOL
 #define IT_KINETIC_MODULE_IMPL_FULL
@@ -48,7 +47,6 @@
 #include <it/item.h>
 #include <gf/gf_slow_manager.h>
 #define SO_GIMMICK_EVENT_PRESENTER_INLINE
-#define SO_GIMMICK_EVENT_PRESENTER_LOCAL_STORE // MATCH-ONLY: the list lookup goes through a local
 #include <so/so_gimmick_event_presenter.h>
 #undef SO_GIMMICK_EVENT_PRESENTER_LOCAL_STORE
 #undef SO_GIMMICK_EVENT_PRESENTER_INLINE
@@ -149,8 +147,8 @@ struct ItValueAccesserHyp {
     virtual float getFloat(soModuleAccesser* accesser, int id, int unk);
     virtual int getInt(soModuleAccesser* accesser, int id, int unk);
 };
-extern char itValueAccesserGlobalStorage[];
-#define itValueAccesserGlobal (*reinterpret_cast<ItValueAccesserHyp*>(itValueAccesserGlobalStorage))
+extern char g_itValueAccesser[];
+#define itValueAccesserGlobal (*reinterpret_cast<ItValueAccesserHyp*>(g_itValueAccesser))
 
 // HYPOTHESIS: the link event (kind 0x3F) the item sends to its holder when it hit something: the item and its strongest
 // attack power.

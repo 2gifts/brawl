@@ -1,34 +1,10 @@
+#define SO_COLLISION_SEARCH_PART_CLASS
 #define MT_VEC3F_IMPLICIT_ASSIGN // the search offset copies move the components as words
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #include <so/collision/so_collision_search_part.h>
 #include <so/collision/so_collision_shield_part.h>
-#include <cl/cl_collision.h>
 #include <revolution/gx.h>
 #include <types.h>
-
-class soModelModule;
-namespace nw4r { namespace math { struct _MTX34; } }
-
-// HYPOTHESIS: the part layout as soCollisionSearchModuleImpl reads it (that unit keeps its own copy of this class).
-class soCollisionSearchPart {
-public:
-    int m_status; // HYPOTHESIS: 0 idle, 1 just set, 2 updated
-    soCollisionSearchData m_data;
-    soArrayVector<clTarget, 6> m_targets;
-    int unk58;
-    int unk5C;
-
-    soCollisionSearchPart(soCollision::Category category);
-    ~soCollisionSearchPart();
-    void reset();
-    void set(const soCollisionSearchData* data, newCollision* collision);
-    // HYPOTHESIS: name and parameters (the linker map leaves this one unnamed). With explicit positions the shape is
-    // placed at them, otherwise at the model node.
-    bool update(float scale, soModelModule* modelModule, newCollision* collision, Vec3f* startPos, Vec3f* endPos);
-    void initPos(float scale, soModelModule* modelModule, newCollision* collision);
-    void debugDisplay(nw4r::math::_MTX34* view, newCollision* collision);
-};
-static_assert(sizeof(soCollisionSearchPart) == 0x60, "Class is wrong size!");
 
 soCollisionSearchPart::soCollisionSearchPart(soCollision::Category category) : m_status(0), m_targets(6, 0) {
     {

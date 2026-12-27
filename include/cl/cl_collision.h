@@ -6,6 +6,7 @@
 #include <so/collision/so_collision.h>
 #include <so/so_array.h>
 #include <types.h>
+#include <ut/ut_uncopyable.h>
 
 // Collision primitives of the stage "cl" library: capsules and spheres that stage hazards sweep through the world, with a
 // per-object target mask (clTarget) and a cheap bounding-box pre-test. Every primitive keeps the previous and the current
@@ -13,7 +14,8 @@
 //
 // HYPOTHESIS: all field names (the library has no symbols); the layout comes from the constructors, update/renew and the
 // check functions.
-class newCollision {
+// The base is private: the original's RTTI of newCollision lists no base class.
+class newCollision : private utUnCopyable {
 public:
     Vec3f m_pos;                         // 0x00 center of a sphere / first end of a capsule
     float m_radius;                      // 0x0C
@@ -24,8 +26,8 @@ public:
     bool m_isInfinite;                   // 0x25 the shape has no extent (always overlaps)
     nw4r::ut::Link m_link;               // 0x28 link in the clManager free list
 
-    newCollision() __attribute__((never_inline));
-    virtual ~newCollision() __attribute__((never_inline)) { }
+    newCollision();
+    virtual ~newCollision();
     virtual int getType() = 0;           // 0 sphere, 1 capsule
     virtual void update(float radius, const Vec3f* pos0, const Vec3f* pos1, Matrix* matrix) = 0;
     virtual void renew(Vec3f* pos0, Vec3f* pos1, Matrix* matrix) = 0;

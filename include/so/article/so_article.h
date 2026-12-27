@@ -106,7 +106,7 @@ public:
     virtual void setSituationKind(SituationKind);
     virtual bool isConstraint(bool);
     virtual void deactivateDescendantForce();
-#ifdef FT_KIRBY_ARTICLE_POOLS
+#if defined(FT_KIRBY_ARTICLE_POOLS) || defined(SO_ARTICLE_CHECK_ACTIVATE)
     static bool checkActivate(soArticle& article) { return article.isActiveArticle(); }
 #endif
     virtual bool isActiveArticle() = 0;

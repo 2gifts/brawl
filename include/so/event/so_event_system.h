@@ -147,13 +147,13 @@ public:
 #ifdef SO_EVENT_UNIT_IMPL_OUT_OF_CLASS
     // BYTES: opt-in for the units that own the weak copies of one instance: defined below the class, the members can be
     // instantiated one by one, in the order the original emits them.
-    virtual bool isNull() const;
+    virtual s16 addObserverSub(T* obsvr, s8 p2);
     virtual void eraseObserver(s16 id, s16 sendID);
+    virtual soInstanceManagerFullProperty<T*>* getObserverListSub();
     virtual u32 getObserverCapacity(u32 index);
     virtual u32 getObserverSize(u32 index);
+    virtual bool isNull() const;
     virtual ~soEventUnitImpl() { }
-    virtual s16 addObserverSub(T* obsvr, s8 p2);
-    virtual soInstanceManagerFullProperty<T*>* getObserverListSub();
 #else
     virtual bool isNull() const {
         return false;
@@ -237,6 +237,10 @@ public:
     // BYTES: the unit owns the weak copies of an event unit; its inside event builder calls the constructor.
     soEventUnitWithWorkArea(s16 mgrId, s16 p2) __attribute__((never_inline));
     virtual ~soEventUnitWithWorkArea();
+#elif defined(SO_EVENT_UNIT_WORK_AREA_DTOR_OWNER)
+    // BYTES: the unit owns the weak destructors of its event units, but its inside event builder expands their constructors.
+    soEventUnitWithWorkArea(s16 mgrId, s16 p2);
+    virtual ~soEventUnitWithWorkArea();
 #elif defined(FT_REL_LINK_EXTERN) && !defined(WN_POKE_FUSHIGISOU_SEED_UNIT)
     soEventUnitWithWorkArea(s16 mgrId, s16 p2);
 #ifdef WN_EVENT_UNIT_DTOR_INLINE
@@ -255,7 +259,7 @@ public:
         return m_observerList.size();
     }
 };
-#ifdef SO_EVENT_UNIT_WORK_AREA_OWNER
+#if defined(SO_EVENT_UNIT_WORK_AREA_OWNER) || defined(SO_EVENT_UNIT_WORK_AREA_DTOR_OWNER)
 template <typename T, s32 C>
 soEventUnitWithWorkArea<T, C>::soEventUnitWithWorkArea(s16 mgrId, s16 p2) : soEventUnitImpl<T>(mgrId, p2) { }
 template <typename T, s32 C>

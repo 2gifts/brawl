@@ -14,7 +14,7 @@ stLoaderInfoWifi::stLoaderInfoWifi() { }
 stLoaderInfoWifi::~stLoaderInfoWifi() { }
 
 void stLoaderInfoWifi::processBegin() {
-    if ((u8)_0x45[1] != 0) {
+    if (m_isRequested) {
         switch (m_state) {
             case 0:
                 m_state = 1;
@@ -29,12 +29,12 @@ void stLoaderInfoWifi::processBegin() {
                 }
                 break;
             case 3:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 5;
                 }
                 break;
             case 5:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 6;
                 } else {
                     m_state = 0;

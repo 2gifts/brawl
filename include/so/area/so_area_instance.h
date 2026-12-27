@@ -2,9 +2,15 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <memory.h>
 #include <types.h>
+#ifdef SO_AREA_INSTANCE_UNIT
+#include <mt/mt_vector.h>
+#endif
 
 class gfArea;
+class gfAreaEventReciver;
+class soModuleAccesser;
 class Vec2f;
 struct soAreaData;
 struct stMovementData;
@@ -19,6 +25,20 @@ public:
         Shape_Rectangle_Ref_Ground_Rhombus_Lower = 0x4,
     };
 
+#ifdef SO_AREA_INSTANCE_UNIT
+    soAreaData* m_data;
+    gfArea* m_area;
+    int m_enableFrame; // HYPOTHESIS: frames until the area turns itself off, -1 for never
+    Vec2f m_offsetPos;
+    Vec2f m_range;
+    u8 m_shapeType;
+    u8 m_isEnable : 1;
+    u8 m_isCreated : 1;
+    u8 m_isWindSet : 1;
+    u8 m_isCenterX0 : 1;
+    u8 m_unk1D_lo : 4;
+    char _0x1e[2];
+#else
     union {
         char _0[32];
         struct {
@@ -62,12 +82,18 @@ public:
             char _0x1e[2];
         };
     };
+#endif
 
-#if defined(SO_AREA_MODULE_IMPL_FULL) || defined(IT_CUSTOMIZER_BOOL_HOOKS)
+#if defined(SO_AREA_MODULE_IMPL_FULL) || defined(IT_CUSTOMIZER_BOOL_HOOKS) || defined(SO_AREA_INSTANCE_UNIT)
     soAreaInstance(); // out of line in so_area_instance.o; opt-in, as other units see no constructor
 #endif
     virtual ~soAreaInstance();
 
+    // HYPOTHESIS: the names of init, reset, update and getGroup.
+    void init(const Vec2f& pos, u8 category, soAreaData* data, HeapType heap, gfAreaEventReciver& reciver);
+    void reset(soModuleAccesser* moduleAccesser);
+    void update(soModuleAccesser* moduleAccesser, bool isRegist);
+    u8 getGroup();
     void setOwnerId(int ownerId);
     void deactivate();
     // HYPOTHESIS: parameter types of the accessors come from the callee's register use.

@@ -54,7 +54,7 @@ modules:
   hash: 468b91c4db3ff2c4de13e599549545f1e634f20d
   splits: config/RSBE01_02/rels/sora_menu_main/splits.txt
   symbols: config/RSBE01_02/rels/sora_menu_main/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, exitScene__10muMenuMainFi]
 - object: files/module/sora_menu_tour.rel
   hash: f43a1e3a1d3e9f1d2595843b58014571b929f6a1
   splits: config/RSBE01_02/rels/sora_menu_tour/splits.txt
@@ -179,7 +179,7 @@ modules:
   hash: 0a07201ba849db974c7c4675ca92e39091b57044
   splits: config/RSBE01_02/rels/sora_melee/splits.txt
   symbols: config/RSBE01_02/rels/sora_melee/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, __ct__15itValueAccesserFv, __ct__15wnValueAccesserFv, __ct__21itExtendParamAccesserFv]
 - object: files/module/sora_adv_menu_name.rel
   hash: 3374586cb627245058a49987866e5037df4b2584
   splits: config/RSBE01_02/rels/sora_adv_menu_name/splits.txt
@@ -344,7 +344,7 @@ modules:
   hash: 839c8054988ecf7f32862da78fc429daea8833b1
   splits: config/RSBE01_02/rels/st_tengan/splits.txt
   symbols: config/RSBE01_02/rels/st_tengan/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [HomeBtnIcon, create__8stTenganFv]
 - object: files/module/st_fzero.rel
   hash: 2b0aede9f2bc1c5d5087778de76d0e1f60aeefec
   splits: config/RSBE01_02/rels/st_fzero/splits.txt

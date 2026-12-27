@@ -57,7 +57,7 @@ public:
         return energy->updateEnergy(acc);
     }
 };
-typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, ftKineticMediatorImplT<ftLinkKineticTransactor> > ftLinkKineticModuleBuildConfig;
+typedef soKineticModuleBuildConfigMediator<soKineticModuleGenericImpl, FT_KINETIC_MEDIATOR_SPEED_T(ftLinkKineticTransactor, ftLinkKineticTransactor, ftKineticTransactor, ftKineticTransactHelper) > ftLinkKineticModuleBuildConfig;
 
 // soGenerateArticleManageModuleBuilder (bow, arrows, boomerang, hookshot, two simple articles).
 // Only the fighter unit builds the real pools; the other units of the REL see an opaque block of the same size.
@@ -96,6 +96,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftLink();
     virtual void onActivate();
     virtual void onStart(int startKind);
     virtual void processUpdate();
@@ -111,6 +112,7 @@ public:
     virtual bool notifyEventCollisionSearchCheck();
 
     // The article starters the status processes (and the article builder) call.
+    static bool activeArticle(wnLinkBow* weapon, soModuleAccesser* acc);
     static bool activeArticle(wnLinkBoomerang* weapon, soModuleAccesser* acc);
     static bool shootArticle(wnLinkBoomerang* weapon, soModuleAccesser* acc);
     static bool activeArticle1(wnLinkBowArrow* weapon, soModuleAccesser* acc);

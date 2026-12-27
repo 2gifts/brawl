@@ -6,6 +6,11 @@
 #include <so/status/so_status_module_impl.h>
 #include <ft/pikachu/ft_pikachu_article_pools.h>
 
+#ifdef FT_REL_LINK_EXTERN
+// This vector lives in sora_melee.
+FT_DOL_ARRAY_VECTOR(soCollisionAttackPart, 4);
+#endif
+
 // The static data block of the article (read by its wnModuleAccesserBuildData).
 // HYPOTHESIS: layout of the untouched part.
 struct wnPikachuThunderParam {

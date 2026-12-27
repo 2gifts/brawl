@@ -15,10 +15,16 @@
 class soTeamEventObserver;
 class soCollisionLog;
 struct soCollisionLogGroup;
+
+// BYTES: the original instantiates the base, then the record array, then the simple manager (order of the tables).
+static_assert(sizeof(soInstanceManager<soEventUnit*>) == 8, "Class is the wrong size!");
+static_assert(sizeof(soArrayVector<soInstanceUnit<soEventUnit*>, 255>) == 0x804, "Class is the wrong size!");
 #endif
 
 class soCollisionManager;
 extern soCollisionManager* g_soCollisionManager;
+// HYPOTHESIS: name; the attack module caps the power of a hit at this value.
+extern float g_soCollisionPowerMax;
 
 class soCollisionManager : public gfTask {
 #ifdef SO_COLLISION_MANAGER_IMPL
@@ -35,10 +41,13 @@ public:
     soEventUnitWithWorkArea<soTeamEventObserver, 255> unk8E8;
 
     void initialize(int logCount, int groupCount, u8 arg3, int arg4);
+    virtual void processBegin();
     virtual void processCollision();
     virtual ~soCollisionManager();
 #else
-    u8 unk40[0x894];
+    u8 unk40[0x74];
+    u32 m_flags; // HYPOTHESIS: 0x40 turns the catch check off
+    u8 unkB8[0x81C];
     soEventManageModuleImpl unk8D4;
     u8 unk8E8[0xC20];
 #endif
@@ -46,6 +55,10 @@ public:
     soCollisionManager();
 
     soEventManageModule& getEventManageModule() { return unk8D4; }
+
+#ifndef SO_COLLISION_MANAGER_IMPL
+    u32 getFlags() const { return m_flags; }
+#endif
 
     static soCollisionManager* get() {
         if (!g_soCollisionManager)

@@ -13,7 +13,11 @@ public:
     virtual void reqCommonEffect(float, float, float, soModuleAccesser*, soCollisionAttackData*, soCollisionLog*) { }
     virtual void reqUniqEffect(soModuleAccesser*, int, soCollisionAttackData*) { }
     virtual void reqInvincibleEffect(soModuleAccesser*, const soCollisionLog*) { }
+#ifdef SO_NULL_UNIT
     virtual void reqEffectScreen(float, float, soModuleAccesser*, soCollisionAttackData*) { }
+#else // the name the shared interface gives this slot
+    virtual void reqDamageEffectParam(float, float, soModuleAccesser*, soCollisionAttackData*) { }
+#endif
     virtual void reqDamageGroundBeatDownEffect(soModuleAccesser*, Vec2f*) { }
     virtual void reqQuake(float, soModuleAccesser*, int) { }
     virtual void reqStop() { }
@@ -47,7 +51,7 @@ public:
     virtual float getReaction(u32 damageIndex) { return 0.0f; }
     virtual float getPowerMax(u32 damageIndex) { return 0.0f; }
     virtual bool checkNoReaction(const void*) { return false; }
-    virtual void setNoReactionModeStatus(float, float, int mode) { }
+    virtual void setNoReactionModeStatus(int mode, float, float) { }
     virtual void setNoReactionMode2nd(float, float, int mode) { }
     virtual void resetNoReactionModeStatus() { }
     virtual void setNoReactionMode(int mode) { }

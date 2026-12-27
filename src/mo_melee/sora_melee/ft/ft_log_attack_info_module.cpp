@@ -1,4 +1,4 @@
-#pragma force_active on
+#define SO_ARRAY_VECTOR_NATIVE
 
 #include <ft/ft_log.h>
 

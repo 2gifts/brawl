@@ -1,3 +1,5 @@
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_ARRAY_VECTOR_FORWARD_DECLARED
 #define WN_MARIO_FIREBALL_UNIT // BYTES: the unit inlines the efScreenHandle constructor (the opt-in that enables it in ef_screen_handle.h)
 #define SO_GENERAL_FLAG_DTOR_INLINE // BYTES: the interpreter's reset-mode flag has a destructor, whose weak copy follows the constructor
 #include <so/effect/so_effect_screen_manager.h>

@@ -10,8 +10,8 @@ public:
     virtual ~soStopModuleNull() { }
     virtual void setSpecialStop(u32 duration) { }
     virtual void activate() { }
-    virtual void end(s32) { }
-    virtual void setHitStop(float frame, int unk) { }
+    virtual void end() { }
+    virtual void setHitStop(float frame, bool allowSDI) { }
     virtual void cancelHitStop() { }
     virtual void setOtherStop(u32 duration) { }
     virtual void cancelOtherStop() { }
@@ -21,7 +21,7 @@ public:
     virtual bool isHit() { return false; }
     virtual bool isDamage() { return false; }
     virtual void update() { }
-    virtual s32 getHitStopFrame() { return 0; }
+    virtual s32 getHitStopFrame(float power, float mul) { return 0; }
     virtual s32 getHitStopRealFrame() { return 0; }
     virtual void setHitStopFrame(u32 duration, bool allowSDI) { }
     virtual void setHitStopFrameFix(s32) { }

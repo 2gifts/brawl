@@ -4,17 +4,17 @@
 // include/wn/wn_article_pool.h).
 // HYPOTHESIS: all class names that are not in the module map.
 
+// Full article types let the fighter own their pools and teardown.
+#define WN_WEAPON_BUILDER
+#define WN_ARTICLE_NATIVE_BUILDERS
+#define WN_SHARED_ARRAYS_1
+#define WN_WEAPON_NO_COMMON_ENERGIES // the popgun has no kinetic module and the barrel's mediator owns all its energies
+#define WN_DIDDY_GUN_FIGHTER_TU
+#define WN_DIDDY_BARREL_GENERIC_BUILDER
 #include <wn/wn_article_pool.h>
 #include <wn/wn_article_build_info.h>
 #include <wn/weapon.h>
 #pragma dont_inline off // it/it_gen_archive.h (reached through weapon.h) leaves dont_inline on for everything parsed after it
-
-class Vec3f;
-struct wnDiddyGunData;
-struct wnDiddyBarrelData;
-struct wnDiddyPeanutsData;
-struct wnDiddyExplosionData;
-
 // The popgun's observer lists call their shared sora_melee destructors (as in ft_snake_article_pools.h).
 template <> class soEventUnitWithWorkArea<soStatusEventObserver, 16> : public soEventUnitImpl<soStatusEventObserver> {
     soInstanceManagerFullPropertyVector<soStatusEventObserver*, 16> m_observerList;
@@ -52,74 +52,89 @@ public:
     virtual u32 getObserverNum() const { return m_observerList.size(); }
 };
 
-// The peanut popgun: the complete type, because this unit keeps a weak copy of its teardown.
-#define WN_WEAPON_BUILDER
-#define WN_ARTICLE_NATIVE_BUILDERS
-#define WN_SHARED_ARRAYS_1
-#define WN_WEAPON_NO_COMMON_ENERGIES // no kinetic module, so the weapon builder adds no energies
-#define WN_DIDDY_GUN_FIGHTER_TU
 #include <wn/wn_module_accesser_builder.h>
-FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 3); // the popgun's status list is torn down by sora_melee's copy
+// The sora_melee vectors the articles share, before their first use.
+FT_DOL_ARRAY_VECTOR(soModelNodeSetUp, 1);
+FT_DOL_ARRAY_VECTOR(acCmdInterpreterStackData, 1);
+FT_DOL_ARRAY_VECTOR(soStatusUniqProcess*, 3);
+// Link order: the type information comes out in the reverse order of the includes.
 #include <wn/diddy/wn_diddy_gun.h>
-#undef WN_ARTICLE_NATIVE_BUILDERS // the fighter's own builders keep their out-of-line teardown (ft/builder/ft_builder_noinline.h)
-static_assert(sizeof(wnDiddyGun) == 0x1CB4, "wnDiddyGun layout is wrong!");
+#include <wn/diddy/wn_diddy_barrel.h>
+#include <wn/diddy/wn_diddy_peanuts.h>
+#include <wn/diddy/wn_diddy_explosion.h>
 
-// The barrel rocket (the class is in the REL, wn_diddy_barrel). Opaque shell: this unit only calls the full class.
-class wnDiddyBarrel : public Weapon {
-    u8 m_unreconstructed[0x25F0 - sizeof(Weapon)];
+// The pools and the mediator under the original's names (RTTI): one soInstancePool level per article id over the kind info of the
+// owner (category 0, the fighter kind).
+typedef soKindInfoGeneric<0, Fighter_Diddy> ftDiddyArticleKindInfo;
+typedef soInstancePoolInfo<wnDiddyGun, 2, wnInstanceHolder, soIntToType<0> > ftDiddyGunInfo;
+typedef soInstancePoolInfo<wnDiddyBarrel, 2, wnInstanceHolder, soIntToType<1> > ftDiddyBarrelInfo;
+typedef soInstancePoolInfo<wnDiddyPeanuts, 10, wnInstanceHolder, soIntToType<2> > ftDiddyPeanutsInfo;
+typedef soInstancePoolInfo<wnDiddyExplosion, 1, wnInstanceHolder, soIntToType<3> > ftDiddyExplosionInfo;
+typedef soTypeList<ftDiddyExplosionInfo, soTypeListNullType> ftDiddyArticleList3;
+typedef soTypeList<ftDiddyPeanutsInfo, ftDiddyArticleList3> ftDiddyArticleList2;
+typedef soTypeList<ftDiddyBarrelInfo, ftDiddyArticleList2> ftDiddyArticleList1;
+typedef soTypeList<ftDiddyGunInfo, ftDiddyArticleList1> ftDiddyArticleList;
+
+// The hierarchy below each level and the level itself.
+typedef soLineHierarchy<ftDiddyArticleList3, soInstancePool, soInstancePoolRoot, ftDiddyArticleKindInfo, 3> ftDiddyExplosionPool;
+typedef soLineHierarchy<ftDiddyArticleList2, soInstancePool, soInstancePoolRoot, ftDiddyArticleKindInfo, 2> ftDiddyPeanutsPool;
+typedef soLineHierarchy<ftDiddyArticleList1, soInstancePool, soInstancePoolRoot, ftDiddyArticleKindInfo, 1> ftDiddyBarrelPool;
+typedef soLineHierarchy<ftDiddyArticleList, soInstancePool, soInstancePoolRoot, ftDiddyArticleKindInfo, 0> ftDiddyGunPool;
+typedef soInstancePool<ftDiddyGunInfo, ftDiddyBarrelPool, ftDiddyArticleKindInfo, 0> ftDiddyGunLevel;
+typedef soInstancePool<ftDiddyBarrelInfo, ftDiddyPeanutsPool, ftDiddyArticleKindInfo, 1> ftDiddyBarrelLevel;
+typedef soInstancePool<ftDiddyPeanutsInfo, ftDiddyExplosionPool, ftDiddyArticleKindInfo, 2> ftDiddyPeanutsLevel;
+typedef soInstancePool<ftDiddyExplosionInfo, soInstancePoolRoot, ftDiddyArticleKindInfo, 3> ftDiddyExplosionLevel;
+
+// The founders of the slots, from the RTTI string.
+class ftDiddy;
+typedef soArticleMediatorAssignmentInfo<ftDiddy, soArticleMediatorAssignmentNull> ftDiddyArticleAssignment;
+typedef soArticleMediatorAssignmentInfo<ftDiddy, ftDiddy> ftDiddyArticleAssignmentShoot;
+typedef soTypeList<ftDiddyArticleAssignment, soTypeList<ftDiddyArticleAssignmentShoot, soTypeList<ftDiddyArticleAssignment,
+    soTypeList<ftDiddyArticleAssignment, soTypeListNullType> > > > ftDiddyArticleAssignmentList;
+
+template <class PoolList, class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl;
+
+// BYTES: the form for this article list stays a template, so that its members come out in the template sweep.
+template <class AssignmentList, class KindInfo, class Extra>
+class soArticleMediatorImpl<ftDiddyArticleList, AssignmentList, KindInfo, Extra> : public soArticleMediator {
 public:
-    wnDiddyBarrel(s32 articleId, const wnArticleBuildInfo& info, const wnDiddyBarrelData* data);
-    virtual ~wnDiddyBarrel();
-    void activate(int founderTaskId, int resourceId, int team, float lr, Vec3f* pos, Vec2f* speed, float rot, bool unk5);
-    void shoot(Vec3f* pos, Vec2f* speed, float lr, float rot, float angle, bool unk5);
-};
-static_assert(sizeof(wnDiddyBarrel) == 0x25F0, "wnDiddyBarrel layout is wrong!");
-
-// The peanuts (the class is in sora_melee). Opaque shell for the same reason.
-class wnDiddyPeanuts : public Weapon {
-    u8 m_unreconstructed[0x1FB4 - sizeof(Weapon)];
-public:
-    wnDiddyPeanuts(s32 articleId, const wnArticleBuildInfo& info, const wnDiddyPeanutsData* data);
-    virtual ~wnDiddyPeanuts();
-    void activate(int founderTaskId, int resourceId, int team, float lr, Vec3f* pos, Vec2f* speed);
-};
-static_assert(sizeof(wnDiddyPeanuts) == 0x1FB4, "wnDiddyPeanuts layout is wrong!");
-
-// The explosion of the peanut (the class is in the REL). Opaque shell for the same reason.
-class wnDiddyExplosion : public Weapon {
-    u8 m_unreconstructed[0x1F98 - sizeof(Weapon)];
-public:
-    wnDiddyExplosion(s32 articleId, const wnArticleBuildInfo& info, const wnDiddyExplosionData* data);
-    virtual ~wnDiddyExplosion();
-    void activate(int founderTaskId, int team, float lr, Vec3f* position);
-};
-static_assert(sizeof(wnDiddyExplosion) == 0x1F98, "wnDiddyExplosion layout is wrong!");
-
-typedef wnArticleHierarchy<wnDiddyExplosion, 1, soInstancePoolRoot> ftDiddyExplosionPool;
-typedef wnArticleHierarchy<wnDiddyPeanuts, 10, ftDiddyExplosionPool> ftDiddyPeanutsPool;
-typedef wnArticleHierarchy<wnDiddyBarrel, 2, ftDiddyPeanutsPool> ftDiddyBarrelPool;
-typedef wnArticleHierarchy<wnDiddyGun, 2, ftDiddyBarrelPool> ftDiddyGunPool;
-
-class ftDiddyArticleMediator : public soArticleMediator {
+    // Public: the slot functions (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain, and MWCC does not take
+    // WN_ARTICLE_SLOT_FRIENDS in a class template.
     ftDiddyGunPool m_pools;
+private:
     u8 m_autoRecycle;
-    // The slot members (wnArticleSlot*, wn/wn_article_pool.h) read the pool chain.
-    WN_ARTICLE_SLOT_FRIENDS
 public:
-    ftDiddyArticleMediator(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
-    virtual ~ftDiddyArticleMediator();
+    soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
+    virtual ~soArticleMediatorImpl() { }
+    // Declared in the order of their code (the vtable order comes from the bases).
+    // BYTES, link order: member templates; MWCC emits the pools' weak lookups innermost level first through them.
+    template <class Pool>
+    bool isGeneratableSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotIsGeneratable<Pool>(this, slot, level);
+    }
+    template <class Pool>
+    s32 getActiveNumSlot(const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotActiveNum<Pool, wnArticleSlotCounter>(this, slot, level);
+    }
+    template <class W>
+    bool shootSlot(soArticle* article, const soIntToType<0>& slot, const soIntToType<0>& level) {
+        return wnArticleSlotShoot<W>(article, slot, level);
+    }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
+    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
+    virtual s32 getGenerateMaxNum(s32 articleId);
     virtual bool shoot(soModuleAccesser* acc, soArticle* article);
+    virtual void deactivate();
     virtual s32 getMediateNum();
     virtual void setAutoRecycle(bool enabled);
-    virtual void deactivate();
-    virtual s32 getGenerateMaxNum(s32 articleId);
-    virtual s32 getActiveNum(soModuleAccesser* acc, s32 articleId);
-    virtual bool isGeneratable(soModuleAccesser* acc, s32 articleId);
 };
+typedef soArticleMediatorImpl<ftDiddyArticleList, ftDiddyArticleAssignmentList, ftDiddyArticleKindInfo, soTypeListNullType>
+    ftDiddyArticleMediator;
 
 // The lists of the module live in sora_melee (only declared here).
 FT_DOL_ARRAY_VECTOR(soArticle*, 15);
 
 typedef wnArticleManageModuleBuilder<ftDiddyArticleMediator, 15> ftDiddyArticleManageModuleBuilder;
-static_assert(sizeof(ftDiddyArticleManageModuleBuilder) == 0x1E400, "Diddy article manage builder layout is wrong!");
+static_assert(sizeof(ftDiddyArticleManageModuleBuilder) == 0x1E400, "Article builder layout is wrong!");

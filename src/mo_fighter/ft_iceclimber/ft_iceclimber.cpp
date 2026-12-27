@@ -139,17 +139,12 @@ struct ftPopoArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_1491C4(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_1491DC(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_14925C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_149274(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_14928C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
-FT_DEFINE_ARTICLE_HOLDER(, wnPopoBlizzard, wnPopoBlizzardData, 0, ftPopoArticleKind, fn_27_1491C4)
-FT_DEFINE_ARTICLE_HOLDER(, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArticleKind, fn_27_1491DC)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBerg, wnPopoIceBergData, 2, ftPopoArticleKind, fn_27_14925C)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticleKind, fn_27_149274)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, fn_27_14928C)
+FT_DEFINE_ARTICLE_HOLDER(, wnPopoBlizzard, wnPopoBlizzardData, 0, ftPopoArticleKind, getWeaponData104)
+FT_DEFINE_ARTICLE_HOLDER(, wnPopoIceShot, wnPopoIceShotData, 1, ftPopoArticleKind, getWeaponData105)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBerg, wnPopoIceBergData, 2, ftPopoArticleKind, getWeaponData106)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoRubber, wnPopoRubberData, 3, ftPopoArticleKind, getWeaponData107)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPopoIceBergWind, wnPopoIceBergWindData, 4, ftPopoArticleKind, getWeaponData108)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 

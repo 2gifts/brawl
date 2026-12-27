@@ -234,6 +234,11 @@ void muWordOfSongTask::skip() {
 // Sets the alpha of a word (0 - 1) in every material of its model.
 // TODO(match): the original keeps index * 4 (the offset into m_words) in r29 and the model in r30; here they are swapped. Every
 // order of C89 declarations, block scopes, an inline helper and two permuter runs did not change it.
+// BYTES: reading the model through an inline getter keeps the original's saved registers.
+static inline nw4r::g3d::ScnMdl* getWordScnMdl(muWordOfSongTask* task, int index) {
+    return task->m_words[index]->m_scnMdl;
+}
+
 void muWordOfSongTask::setAlpha(int index, float alpha) {
     nw4r::g3d::ScnMdl* scnMdl;
     m_entries[index].m_alpha = alpha;
@@ -241,7 +246,7 @@ void muWordOfSongTask::setAlpha(int index, float alpha) {
     u32 count = GetResMatNumEntries__Q34nw4r3g3d6ResMdlCFv(mdl);
     float scaled = 255.0f * alpha;
     for (u32 i = 0; i < count; i++) {
-        scnMdl = m_words[index]->m_scnMdl;
+        scnMdl = getWordScnMdl(this, index);
         nw4r::g3d::ResMat mat = GetResMat__Q34nw4r3g3d6ResMdlCFi(mdl, i);
         nw4r::g3d::ScnMdl::CopiedMatAccess access(scnMdl, mat.ptr()->m_id);
         nw4r::g3d::ResMatChan chan = GetResMatChanEx__Q44nw4r3g3d6ScnMdl15CopiedMatAccessFv(&access);

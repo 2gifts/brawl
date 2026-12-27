@@ -68,11 +68,11 @@ class soEffectModuleBuilder<wnEffectModuleBuildConfig<1, 1, 0, 0, -1, T> > :
     T m_effectModule;             // +0x4C
 public:
     soEffectModuleBuilder(soModuleAccesser* acc, void* nodeData, void* emitData, void* commonData, void* screenData,
-                          soEventObserverRegistrationDesc* regDesc) :
+                          soEventObserverRegistrationDesc* regDesc) __attribute__((never_inline)) :
         soArraySelectHolder<1, soArrayVector<soEffectContinual, 1>, soArrayNull<soEffectContinual> >(1, 0),
         m_u32s(1, 0, 0),
-        m_effectModule(acc, this->get(), nodeData, &m_u32s, soSingletonHolder<soArrayNull<soEffectTime> >::getInstance(), emitData,
-                       regDesc, commonData, -1, screenData, soSingletonHolder<soArrayNull<efScreenHandle> >::getInstance()) { }
+        m_effectModule(acc, this->get(), nodeData, &m_u32s, soGetArrayNull<soEffectTime>(), emitData,
+                       regDesc, commonData, -1, screenData, soGetArrayNull<efScreenHandle>()) { }
     T* getModule() { return &m_effectModule; }
 };
 // HYPOTHESIS: the dummy fighter owns only the posture, ground, situation, team, work, kinetic, effect and slow
@@ -116,8 +116,8 @@ public:
     wnDummyFighter(s32 articleId, const wnArticleBuildInfo& info, const wnDummyFighterData* data);
     virtual ~wnDummyFighter() { }
     virtual void deactivate(bool unk);
-    // placeholder name: starts the dummy fighter in the place of a transforming fighter
-    void fn_27_1E3C78(const Vec3f* pos, const Vec2f* speed, const wnDummyFighterKineticSettingData* settingsGround,
+    // HYPOTHESIS (name): starts the dummy fighter in the place of a transforming fighter
+    void activate(const Vec3f* pos, const Vec2f* speed, const wnDummyFighterKineticSettingData* settingsGround,
                       const wnDummyFighterKineticSettingData* settingsAir, int effectId, int slowMag, int wholeSlowMag,
                       float scale, float lr);
     virtual void processFixPosition();

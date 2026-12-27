@@ -149,8 +149,35 @@ WN_PIKACHU_CLOUD_SUB_POOL_DTOR(3)
 WN_PIKACHU_CLOUD_SUB_POOL_DTOR(4)
 #pragma dont_inline off
 
-// The pool level and the hierarchy over the sub pools. HYPOTHESIS: the original names are soInstancePool / soLineHierarchy over the
-// type list; the module symbols name them like the article pools of wn/wn_article_pool.h (and with the count of the fighter's pool).
+// The pool level and the line hierarchy over the sub pools.
+#ifdef WN_PIKACHU_CLOUD_UNIT
+template <class TL, template <class, class, class, int> class Unit, class Root, class KindInfo, int Index>
+class soLineHierarchy;
+
+template <>
+class soInstancePool<wnPikachuCloudThunderPoolInfo, soInstancePoolRoot, wnPikachuCloudKindInfo, 0> : public soInstancePoolRoot {
+public:
+    typedef soInstancePoolSub<wnPikachuCloudThunderPoolInfo, wnPikachuCloudKindInfo> SubType;
+    virtual ~soInstancePool() { }
+private:
+    SubType m_sub;
+public:
+    soInstancePool(soModuleAccesser* acc) : soInstancePoolRoot(acc), m_sub(acc) { }
+    SubType& getSub() { return m_sub; }
+};
+
+template <>
+class soLineHierarchy<wnPikachuCloudThunderPoolList, soInstancePool, soInstancePoolRoot, wnPikachuCloudKindInfo, 0>
+    : public soInstancePool<wnPikachuCloudThunderPoolInfo, soInstancePoolRoot, wnPikachuCloudKindInfo, 0> {
+public:
+    soLineHierarchy(soModuleAccesser* acc) :
+        soInstancePool<wnPikachuCloudThunderPoolInfo, soInstancePoolRoot, wnPikachuCloudKindInfo, 0>(acc) { }
+    virtual ~soLineHierarchy() { }
+};
+typedef soLineHierarchy<wnPikachuCloudThunderPoolList, soInstancePool, soInstancePoolRoot, wnPikachuCloudKindInfo, 0>
+    wnPikachuCloudThunderPools;
+#else
+// The fighter's unit names the levels like the article pools of wn/wn_article_pool.h.
 template <>
 class wnArticlePool<wnPikachuThunder, 3, soInstancePoolRoot> : public soInstancePoolRoot {
 public:
@@ -169,12 +196,14 @@ public:
     wnArticleHierarchy(soModuleAccesser* acc) : wnArticlePool<wnPikachuThunder, 3, soInstancePoolRoot>(acc) { }
     virtual ~wnArticleHierarchy() { }
 };
+typedef wnArticleHierarchy<wnPikachuThunder, 3, soInstancePoolRoot> wnPikachuCloudThunderPools;
+#endif
 
 // The mediator of the thunder pool.
 template <class PoolTL, class AssignTL, class KindInfo, class Extra>
 class soArticleMediatorImpl : public soArticleMediator {
 public:
-    typedef wnArticleHierarchy<wnPikachuThunder, 3, soInstancePoolRoot> PoolHierarchy;
+    typedef wnPikachuCloudThunderPools PoolHierarchy;
     soArticleMediatorImpl(soModuleAccesser* acc) : soArticleMediator(acc), m_pools(acc), m_autoRecycle(false) { }
     virtual ~soArticleMediatorImpl() { }
     virtual soArticle* generate(s32 articleId, soModuleAccesser* acc);
@@ -265,6 +294,15 @@ public:
         StatusModuleBuildConfig;
     typedef wnAnimCmdModuleSubBuildConfigDefault<1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0> AnimCmdModuleSubBuildConfig;
     typedef wnPikachuCloudArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
+};
+
+// The status process of the cloud: it drops a bolt every few frames while any are left.
+class wnPikachuCloudStatusUniqProcessRegular : public soStatusUniqProcess {
+public:
+    virtual ~wnPikachuCloudStatusUniqProcessRegular() { }
+    virtual void initStatus(soModuleAccesser* moduleAccesser);
+    virtual void execStatus(soModuleAccesser* moduleAccesser);
+    virtual void execFixPos(soModuleAccesser* moduleAccesser);
 };
 
 class wnPikachuCloud : public wnWeaponBuilder<wnPikachuCloudModuleAccesserBuildConfig> {

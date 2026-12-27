@@ -1,3 +1,4 @@
+#define SO_NULL_BASE_PRIVATE
 #define SO_ITEM_PICK_TRANSACTOR_IMPL_UNIT
 #define SO_ITEM_INFO_BYTE_ATTACH_GROUP
 #include <it/it_manager.h>

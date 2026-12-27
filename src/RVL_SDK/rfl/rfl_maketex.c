@@ -639,7 +639,7 @@ void RFLiDrawQuad(f32 x, f32 y, f32 width, f32 height, f32 rotZ, int flip) {
 
     PSMTXIdentity(m);
     PSMTXScaleApply(m, m, width, height, 1.0f);
-    PSMTXRotRad(rot, 0.01745329238474369f * rotZ, 'z');
+    PSMTXRotRad(rot, 'z', 0.01745329238474369f * rotZ);
     PSMTXConcat(rot, m, m);
     PSMTXScaleApply(m, m, lbl_805A4A5C, 0.927667498588562f, 1.0f);
     PSMTXTransApply(m, m, x, y, 0.0f);

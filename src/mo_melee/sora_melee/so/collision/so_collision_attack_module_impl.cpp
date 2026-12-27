@@ -26,9 +26,6 @@
 #include <so/so_value_accesser.h>
 #include <so/stageobject.h>
 
-// The upper limit of the attack power.
-extern float lbl_27_data_4B84;
-
 // HYPOTHESIS: unnamed in the linker map; defined below.
 void fn_27_41244(soGeneralFlag<bool> flag, acAnimCmd* command, soCollisionAttackData* attackData, u32* index, u32* groupIndex, soModuleAccesser* moduleAccesser);
 
@@ -361,8 +358,8 @@ float soCollisionAttackModuleImpl::getBasePower(u32 index, bool isAbsolute) {
         if (!g_soCollisionManager) {
             g_soCollisionManager = new (Heaps::System) soCollisionManager;
         }
-        if (power > lbl_27_data_4B84) {
-            power = lbl_27_data_4B84;
+        if (power > g_soCollisionPowerMax) {
+            power = g_soCollisionPowerMax;
         }
     }
     return power;

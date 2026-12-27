@@ -1572,6 +1572,22 @@ struct wnWeaponBuilderModules {
     typedef BC Config;
 };
 
+#ifdef WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG
+// WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG (opt-in): a fighter unit that owns articles with and without the common energies
+// chooses the types of the two energies per config here, so that every builder stays an instance of the one class template.
+// BYTES, link order: an explicit specialization of the builder is an ordinary class, whose type information comes earlier.
+template <class BC>
+struct wnWeaponBuilderEnergies {
+    typedef wnKineticEnergyNormal Normal;
+    typedef soKineticEnergyRotNormal RotNormal;
+};
+// A builder without them ends with the padding word of WN_WEAPON_NO_COMMON_ENERGIES: one half for each missing energy.
+struct wnWeaponBuilderNoEnergies {
+    typedef u16 Normal;
+    typedef u16 RotNormal;
+};
+#endif
+
 template <class BC>
 class wnWeaponBuilder : public Weapon {
 protected:
@@ -1584,6 +1600,9 @@ protected:
     // BYTES: the energies are constructed and then left alive. A raw buffer keeps their storage without a destructor call.
     u8 m_energyNormalBytes[sizeof(wnKineticEnergyNormal)];
     u8 m_energyRotBytes[sizeof(soKineticEnergyRotNormal)];
+#elif defined(WN_WEAPON_BUILDER_ENERGIES_BY_CONFIG)
+    typename wnWeaponBuilderEnergies<BC>::Normal m_energyNormal;
+    typename wnWeaponBuilderEnergies<BC>::RotNormal m_energyRotNormal;
 #else
     wnKineticEnergyNormal m_energyNormal;       // the main movement energy (index 0)
     soKineticEnergyRotNormal m_energyRotNormal; // the rotation energy (index 1)

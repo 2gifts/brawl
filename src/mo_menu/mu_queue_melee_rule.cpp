@@ -1,5 +1,3 @@
-// MATCH-ONLY: the module has no weak copy of the destructor of the menu controller.
-#define MU_MENU_CONTROLLER_TRIVIAL_DTOR
 // BYTES: the menu reads the byte of the rule whole (gmSetRule::m_ruleByte).
 #define MU_SELCHAR_UNIT_DECLS
 #include <StaticAssert.h>
@@ -29,8 +27,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <types.h>
-
-extern "C" void fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 
 // The directions of the pads (gfPadButtons has the names of right and down the other way round).
 enum {
@@ -221,8 +217,8 @@ muQueueMeleeRuleTask::muQueueMeleeRuleTask(bool isNew)
     m_archiveA = new (Heaps::MenuResource) gfArchive;
     m_archiveB = new (Heaps::MenuResource) gfArchive;
     qmFileTable files = lbl_4_data_550;
-    fn_800151FC(m_archiveA, "/menu/tournament/TourRule.pac", Heaps::MenuResource, 0, 0, 0xFF);
-    fn_800151FC(m_archiveB, "/menu/main/MenuRule.pac", Heaps::MenuResource, 0, 0, 0xFF);
+    m_archiveA->readFileRequest("/menu/tournament/TourRule.pac", Heaps::MenuResource, 0, false, static_cast<Heaps::HeapType>(0xFF));
+    m_archiveB->readFileRequest("/menu/main/MenuRule.pac", Heaps::MenuResource, 0, false, static_cast<Heaps::HeapType>(0xFF));
     readFiles(this, files.m_paths);
     m_msg = MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource);
     m_msg->allocMsgBuf(0x100, 0x10);
@@ -1317,10 +1313,4 @@ void muQueueMeleeRuleTask::initMdlData() {
         text = m_msgSlot->getMsgData((i + 1) % 10 + 0x1F, &size);
         memcpy(name + length, text, size);
     }
-}
-
-// MATCH-ONLY: fn_4_350 of the original is the weak constructor of gfFileIOHandle, which the class above already makes under
-// its real name. This copy only keeps the name that symbols.txt has for it; it can go once the symbol is renamed.
-extern "C" void fn_4_350(int* p) {
-    *p = 0;
 }

@@ -1,6 +1,7 @@
 // newCollision: the base of the stage collision primitives (the "cl" library).
 // Unit boundary (sora_melee): .text 0x70-0x314 (after global_destructor_chain, before clUtil).
 
+#define UT_UNCOPYABLE_DTOR
 #include <cl/cl_collision.h>
 #include <math.h>
 
@@ -13,19 +14,7 @@ newCollision::newCollision() {
     m_isInfinite = false;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_98 {
-extern "C" {
-extern void __dl__FPv(void*);
-
-void* __dt__12utUnCopyableFv(void* p, int n) {
-    if (p != 0 && n > 0) {
-        __dl__FPv(p);
-    }
-    return p;
-}
-}
-}
+newCollision::~newCollision() { }
 
 // Two primitives can only touch when both are active and, if the masks are used, every layer pair agrees: the first
 // object has to be hit by what the second one is (and the other way round).

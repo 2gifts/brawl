@@ -34,7 +34,10 @@ public:
 #ifdef SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS
     ~soEventObserver(); // BYTES: comes out before addObserver
 #endif
-#ifdef SO_EFFECT_OBSERVER_ADD_EXTERN
+#if defined(SO_EVENT_OBSERVER_ADD_OUT_OF_CLASS)
+    // BYTES: defined below the class (opt-in, with SO_EVENT_OBSERVER_CTOR_DTOR_OUT_OF_CLASS): it comes out after the destructor.
+    virtual void addObserver(s16 param1, s8 param2);
+#elif defined(SO_EFFECT_OBSERVER_ADD_EXTERN)
     // BYTES: soEffectModuleImpl emits the shield-observer base addObserver out of line.
     virtual void addObserver(s16 param1, s8 param2);
 #else
@@ -377,6 +380,10 @@ soEventObserver<T>::~soEventObserver() {
     removeObserver(m_manageID);
 }
 #endif
+#ifdef SO_EVENT_OBSERVER_ADD_OUT_OF_CLASS
+template <typename T>
+void soEventObserver<T>::addObserver(s16 param1, s8 param2) { }
+#endif
 
 #ifdef SO_EVENT_OBSERVER_PRIVATE_OUT_OF_CLASS
 template <typename T>
@@ -557,7 +564,14 @@ class soEventPresenter {
             m_obsrvrList = nullptr;
             return false;
         }
+#ifdef SO_EVENT_PRESENTER_LOOKUP_RESULT
+        // BYTES (opt-in, soCollisionSearchModuleImpl): the lookup hands the list back through a local of this function.
+        soInstanceManagerFullProperty<T*>* result;
+        lookupObserverListSub(result);
+        m_obsrvrList = result;
+#else
         m_obsrvrList = findObserverList();
+#endif
         return m_obsrvrList;
 #endif
     }

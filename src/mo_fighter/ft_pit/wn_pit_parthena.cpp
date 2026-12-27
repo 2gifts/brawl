@@ -60,7 +60,6 @@ wnPitParthena::wnPitParthena(s32 articleId, const wnArticleBuildInfo& info, cons
 }
 
 // BYTES: the sora_melee getter of Pit's Ikarus data has no verified name yet (ft_pit.cpp calls its neighbours the same way).
-extern "C" void* fn_27_149194(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // Owner-kind words copied from wnArticleBuildInfo by Weapon construction (Weapon keeps them private at 0xC4).
 // HYPOTHESIS: original view spelling, as for F.L.U.D.D. and Nikita.
@@ -92,8 +91,8 @@ struct wnPitIkarusDataArgs {
 template <>
 inline wnInstanceHolder<wnPitIkarus, wnPitParthenaKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
     m_instance(0, wnPitIkarusArgs(ownerView(acc)->kindInfo, &acc->getHeapModule()).info,
-               static_cast<const wnPitIkarusData*>(fn_27_149194(
-                   &g_ftCommonDataAccesser, ownerSubKind(acc), &wnPitIkarusDataArgs().resourceGroup))) { }
+               static_cast<const wnPitIkarusData*>(g_ftCommonDataAccesser.getWeaponData102(
+                   static_cast<ftKind>(ownerSubKind(acc)), &wnPitIkarusDataArgs().resourceGroup))) { }
 #endif
 
 // HYPOTHESIS: the army appears at kirifuda point 6 of the stage, scaled by the kirifuda scale of that point.

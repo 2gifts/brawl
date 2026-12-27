@@ -1,3 +1,4 @@
+#define SO_NULL_BASE_PRIVATE
 #define SO_ITEM_SEARCH_IMPL_UNIT
 #define SO_AREA_MODULE_IMPL_FULL
 #include <so/area/so_area_module_impl.h>

@@ -164,11 +164,15 @@ static inline void setValue(hkPointerMapBase<u64>& map, int index, u64 value) {
     map.m_elem[index + map.m_hashMod + 1] = value;
 }
 
+static inline int minInt(int a, int b) {
+    return a < b ? a : b;
+}
+
 // Pairs that were both added and removed in the same update cancel out. Short lists are compared directly; longer
 // ones go through a map from the pair key to (index in newPairs << 8 | count).
 void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePair>& newPairs,
                                                    hkArray<hkBroadPhaseHandlePair>& delPairs) {
-    int shorter = newPairs.getSize() < delPairs.getSize() ? newPairs.getSize() : delPairs.getSize();
+    int shorter = minInt(newPairs.getSize(), delPairs.getSize());
     if (shorter < 32) {
         for (int d = 0; d < delPairs.getSize(); d++) {
             for (int n = 0; n < newPairs.getSize(); n++) {
@@ -188,14 +192,15 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
     hkPointerMapBase<u64> map;
     map.reserve(newPairs.getSize());
     for (int i = 0; i < newPairs.getSize(); i++) {
-        hkBroadPhasePairKey key;
-        key.m_handles[0] = newPairs[i].m_a;
-        key.m_handles[1] = newPairs[i].m_b;
-        if ((u32)key.m_handles[0] > (u32)key.m_handles[1]) {
-            key.m_handles[0] = newPairs[i].m_b;
-            key.m_handles[1] = newPairs[i].m_a;
+        const hkBroadPhaseHandlePair& p = newPairs[i];
+        hkBroadPhaseHandlePair key;
+        key.m_a = p.m_a;
+        key.m_b = p.m_b;
+        if ((u32)key.m_a > (u32)key.m_b) {
+            key.m_a = p.m_b;
+            key.m_b = p.m_a;
         }
-        u64 pairKey = key.m_key;
+        u64 pairKey = *(u64*)&key;
         int index = map.findKey(pairKey);
         if (isValidIndex(map, index)) {
             setValue(map, index, getValue(map, index) + 1);
@@ -206,14 +211,15 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
     }
 
     for (int i = 0; i < delPairs.getSize(); i++) {
-        hkBroadPhasePairKey key;
-        key.m_handles[0] = delPairs[i].m_a;
-        key.m_handles[1] = delPairs[i].m_b;
-        if ((u32)key.m_handles[0] > (u32)key.m_handles[1]) {
-            key.m_handles[0] = delPairs[i].m_b;
-            key.m_handles[1] = delPairs[i].m_a;
+        const hkBroadPhaseHandlePair& p = delPairs[i];
+        hkBroadPhaseHandlePair key;
+        key.m_a = p.m_a;
+        key.m_b = p.m_b;
+        if ((u32)key.m_a > (u32)key.m_b) {
+            key.m_a = p.m_b;
+            key.m_b = p.m_a;
         }
-        int index = map.findKey(key.m_key);
+        int index = map.findKey(*(u64*)&key);
         if (isValidIndex(map, index)) {
             u64 value = getValue(map, index);
             if ((int)(value & 0xff) > 1) {
@@ -222,8 +228,7 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
                 map.remove(index);
                 newPairs[(u32)value >> 8].m_a = 0;
             }
-            delPairs.removeAt(i);
-            i--;
+            delPairs.removeAt(i--);
         }
     }
 

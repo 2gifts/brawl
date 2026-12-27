@@ -14,14 +14,16 @@
 
 void ScnMdl_SetNodeMtx(nw4r::g3d::ScnMdl* mdl, u32 nodeId, const Matrix* mtx);
 
-muSelCharHand* muSelCharHand::create(InitData* data) {
+muSelCharHand* muSelCharHand::create(InitData* __restrict data) {
     muSelCharHand* hand = new (Heaps::MenuInstance) muSelCharHand();
     hand->m_scnGroup = data->m_scnGroup;
     hand->m_selCharPlayerArea = data->m_playerArea;
     hand->createHandMdlAnim(data->m_resFile, data->m_drawPrio);
     hand->setCharAnimID(1, false);
-    float x = data->m_pos.m_x;
-    float y = data->m_pos.m_y;
+    float y;
+    float x;
+    x = data->m_pos.m_x;
+    y = data->m_pos.m_y;
     hand->m_startPos.m_x = x;
     hand->m_startPos.m_y = y;
     hand->m_pos.m_x = x;

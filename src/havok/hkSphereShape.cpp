@@ -141,8 +141,7 @@ hkBool hkSphereShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOu
             goto rayMissed;
         }
         hkReal s = 1.0f / hkSphereShape_sqrtInverse(det);
-        hkReal t = -B - s;
-        t += offset;
+        hkReal t = (-B - s) + offset;
         if (t >= A * results.m_hitFraction) {
             goto rayMissed;
         }

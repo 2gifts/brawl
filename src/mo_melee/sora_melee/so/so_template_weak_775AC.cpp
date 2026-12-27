@@ -2,7 +2,6 @@
 #define SO_NULLABLE_INTERFACE_BASE
 #define SO_ANIM_CMD_MODULE_IMPL_UNIT
 #define SO_ANIM_CMD_MODULE_IMPL_CARVED
-#define SO_VALUE_ACCESSER_8B574
 #define MT_VEC3F_LENGTH_SQ_PLAIN
 #define MT_VEC3F_SUB_FRESH_REGS
 #define SO_TARGET_SEARCH_MODULE_IMPL
@@ -305,11 +304,11 @@ bool soGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
             inflict = moduleAccesser->getCollisionAttackModule().isInflictStatus();
         }
         if (inflict != 0) {
-            soArrayContractibleTable<acCmdArgConv> args = term->getArgList();
+            soArrayContractibleTable<const acCmdArgConv> args = term->getArgList();
             int mask;
-            if (static_cast<soArrayFixed<acCmdArgConv>&>(args).size() == 0) {
+            if (static_cast<soArrayFixed<const acCmdArgConv>&>(args).size() == 0) {
                 mask = 0x7F;
-            } else if (static_cast<soArrayFixed<acCmdArgConv>&>(args).size() == 1) {
+            } else if (static_cast<soArrayFixed<const acCmdArgConv>&>(args).size() == 1) {
                 mask = acGetCmdArg(args, 0).getIntData();
             } else {
                 return false;
@@ -439,7 +438,7 @@ bool soGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
         return false;
     }
     case 0x19: {
-        soArrayContractibleTable<acCmdArgConv> args = term->getArgList();
+        soArrayContractibleTable<const acCmdArgConv> args = term->getArgList();
         Vec3f start = moduleAccesser->getModelModule().getNodeGlobalPosition(acGetCmdArg(args, 0).getIntData(), true);
         acShiftCmdArg(args);
         float x = acGetCmdArg(args, 0).getFloatData();
@@ -453,7 +452,7 @@ bool soGeneralTermDisideModuleImpl::checkEstablishSub(int termId, soGeneralTerm*
             ray.m_x = -ray.m_x;
         }
         bool flag = true;
-        if (!static_cast<soArrayFixed<acCmdArgConv>&>(args).isEmpty()) {
+        if (!static_cast<soArrayFixed<const acCmdArgConv>&>(args).isEmpty()) {
             flag = acGetCmdArg(args, 0).getBoolData();
         }
         return moduleAccesser->getGroundModule().rayCheck(&start, &ray, flag);
@@ -771,8 +770,8 @@ acCmdArg soGeneralTerm::getArg(int index) const {
     return acCmdArg(&m_animCmdTable.at(index + 1));
 }
 
-soArrayContractibleTable<acCmdArgConv> soGeneralTerm::getArgList() const {
-    soArrayContractibleTable<acCmdArgConv> list(m_animCmdTable);
+soArrayContractibleTable<const acCmdArgConv> soGeneralTerm::getArgList() const {
+    soArrayContractibleTable<const acCmdArgConv> list(m_animCmdTable);
     acShiftCmdArg(list);
     return list;
 }
@@ -781,10 +780,12 @@ acCmdArgTermData soGeneralTerm::getTermData() const {
     return acGetCmdArg(m_animCmdTable, 0).getTermData();
 }
 
-soGeneralTerm::soGeneralTerm(const soGeneralTerm& other) {
-    if (acGetCmdArg(other.m_animCmdTable, 0).getArgType() != 6)
+soGeneralTerm::soGeneralTerm(const soArrayContractibleTable<const acCmdArgConv>& args) {
+    if (acGetCmdArg(args, 0).getArgType() != 6)
         return;
-    *this = other;
+    if (&m_animCmdTable != &args) {
+        m_animCmdTable = args;
+    }
 }
 
 bool soGeneralTermDisideModuleImpl::checkEstablish(soGeneralTerm* term, soModuleAccesser* moduleAccesser, u32* returnWord,

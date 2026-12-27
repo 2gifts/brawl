@@ -149,102 +149,102 @@ static inline float ftValueSpeedLength(Vec2f speed) {
     return lengthSquared * rsqrtf(lengthSquared);
 }
 
-float ftValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 index) {
+float ftValueAccesser::getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32 id, u32 index) {
     s32 kind = id;
     if (kind <= 999) {
         return soValueAccesser::getVariableFloatCore(moduleAccesser, id, index);
     }
     switch (kind) {
     case Var_Float_Controller_Stick_X:
-        return moduleAccesser->getControllerModule().getStickX();
+        return moduleAccesser.getControllerModule().getStickX();
     case Var_Float_Controller_Stick_X_Lr:
-        return moduleAccesser->getControllerModule().getStickX() * moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getControllerModule().getStickX() * moduleAccesser.getPostureModule().getLr();
     case Var_Float_Controller_Stick_X_Lr_Rv:
-        return moduleAccesser->getControllerModule().getStickX() * -moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getControllerModule().getStickX() * -moduleAccesser.getPostureModule().getLr();
     case Var_Float_Controller_Stick_X_Abs: {
-        double absolute = fabs(moduleAccesser->getControllerModule().getStickX());
+        double absolute = fabs(moduleAccesser.getControllerModule().getStickX());
         return absolute;
     }
     case Var_Float_Controller_Stick_X_Rv:
-        return -moduleAccesser->getControllerModule().getStickX();
+        return -moduleAccesser.getControllerModule().getStickX();
     // HYPOTHESIS: 1015 and 1016 (unnamed in the enum) scale the stick by the fighter float work 0x21000004.
     case 1015:
-        return moduleAccesser->getControllerModule().getStickX() * moduleAccesser->getWorkManageModule().getFloat(0x21000004);
+        return moduleAccesser.getControllerModule().getStickX() * moduleAccesser.getWorkManageModule().getFloat(0x21000004);
     case 1016:
-        return moduleAccesser->getControllerModule().getStickX() * -moduleAccesser->getWorkManageModule().getFloat(0x21000004);
+        return moduleAccesser.getControllerModule().getStickX() * -moduleAccesser.getWorkManageModule().getFloat(0x21000004);
     case Var_Float_Controller_Stick_X_Kinetic_Sum_Speed_Lr:
-        return moduleAccesser->getControllerModule().getStickX() *
-               (moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x > 0.0f ? 1.0f : -1.0f);
+        return moduleAccesser.getControllerModule().getStickX() *
+               (moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x > 0.0f ? 1.0f : -1.0f);
     case Var_Float_Controller_Stick_Y:
-        return moduleAccesser->getControllerModule().getStickY();
+        return moduleAccesser.getControllerModule().getStickY();
     case Var_Float_Controller_Stick_Y_Abs: {
-        double absolute = fabs(moduleAccesser->getControllerModule().getStickY());
+        double absolute = fabs(moduleAccesser.getControllerModule().getStickY());
         return absolute;
     }
     case Var_Float_Controller_Stick_Y_Rv:
-        return -moduleAccesser->getControllerModule().getStickY();
+        return -moduleAccesser.getControllerModule().getStickY();
     case Var_Float_Controller_Stick_Dir:
-        return moduleAccesser->getControllerModule().getStickDir();
+        return moduleAccesser.getControllerModule().getStickDir();
     case Var_Float_Controller_Stick_Prev_X:
-        return moduleAccesser->getControllerModule().getStickPrevX();
+        return moduleAccesser.getControllerModule().getStickPrevX();
     case Var_Float_Controller_Stick_Prev_X_Lr:
-        return moduleAccesser->getControllerModule().getStickPrevX() * moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getControllerModule().getStickPrevX() * moduleAccesser.getPostureModule().getLr();
     case Var_Float_Controller_Stick_Prev_X_Lr_Rv:
-        return moduleAccesser->getControllerModule().getStickPrevX() * -moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getControllerModule().getStickPrevX() * -moduleAccesser.getPostureModule().getLr();
     case Var_Float_Controller_Stick_Prev_X_Abs: {
-        double absolute = fabs(moduleAccesser->getControllerModule().getStickPrevX());
+        double absolute = fabs(moduleAccesser.getControllerModule().getStickPrevX());
         return absolute;
     }
     case Var_Float_Controller_Stick_Prev_Y:
-        return moduleAccesser->getControllerModule().getStickPrevY();
+        return moduleAccesser.getControllerModule().getStickPrevY();
     case Var_Float_Controller_Stick_Prev_Y_Abs: {
-        double absolute = fabs(moduleAccesser->getControllerModule().getStickPrevY());
+        double absolute = fabs(moduleAccesser.getControllerModule().getStickPrevY());
         return absolute;
     }
     case Var_Float_Controller_Stick_Prev_Y_Rv:
-        return -moduleAccesser->getControllerModule().getStickPrevY();
+        return -moduleAccesser.getControllerModule().getStickPrevY();
     case Var_Float_Kinetic_Sum_Speed:
-        return ftValueSpeedLength(moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)));
+        return ftValueSpeedLength(moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)));
     case Var_Float_Kinetic_Sum_Speed_X:
-        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_x;
     case Var_Float_Kinetic_Sum_Speed_Y:
-        return moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
+        return moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1)).m_y;
     case Var_Float_Motion_Trans_Move_Speed_X:
-        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_z * moduleAccesser->getPostureModule().getLr();
+        return moduleAccesser.getMotionModule().getTransMoveSpeed().m_z * moduleAccesser.getPostureModule().getLr();
     case Var_Float_Motion_Trans_Move_Speed_Y:
-        return moduleAccesser->getMotionModule().getTransMoveSpeed().m_y;
+        return moduleAccesser.getMotionModule().getTransMoveSpeed().m_y;
     case Var_Float_Kinetic_Energy_Damage_Speed:
-        return ftValueSpeedLength(moduleAccesser->getKineticModule().getEnergy(4)->getSpeed());
+        return ftValueSpeedLength(moduleAccesser.getKineticModule().getEnergy(4)->getSpeed());
     case Var_Float_Kinetic_Energy_Damage_Speed_X:
-        return moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_x;
+        return moduleAccesser.getKineticModule().getEnergy(4)->getSpeed().m_x;
     case Var_Float_Kinetic_Energy_Damage_Speed_X_Rv:
-        return -moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_x;
+        return -moduleAccesser.getKineticModule().getEnergy(4)->getSpeed().m_x;
     case Var_Float_Kinetic_Energy_Damage_Speed_Y:
-        return moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_y;
+        return moduleAccesser.getKineticModule().getEnergy(4)->getSpeed().m_y;
     case Var_Float_Kinetic_Energy_Damage_Speed_Y_Rv:
-        return -moduleAccesser->getKineticModule().getEnergy(4)->getSpeed().m_y;
+        return -moduleAccesser.getKineticModule().getEnergy(4)->getSpeed().m_y;
     case Var_Float_Throw_Item_Speed: {
-        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser->getMotionModule().getKind() - 0xFE];
-        return param->speed * soValueAccesser::getConstantFloat(moduleAccesser, 0xBF9) *
-               (moduleAccesser->getPostureModule().getLr() * moduleAccesser->getWorkManageModule().getFloat(0x21000004));
+        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser.getMotionModule().getKind() - 0xFE];
+        return param->speed * soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xBF9) *
+               (moduleAccesser.getPostureModule().getLr() * moduleAccesser.getWorkManageModule().getFloat(0x21000004));
     }
     case Var_Float_Throw_Item_Angle: {
-        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser->getMotionModule().getKind() - 0xFE];
-        return param->angle * (moduleAccesser->getPostureModule().getLr() * moduleAccesser->getWorkManageModule().getFloat(0x21000004));
+        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser.getMotionModule().getKind() - 0xFE];
+        return param->angle * (moduleAccesser.getPostureModule().getLr() * moduleAccesser.getWorkManageModule().getFloat(0x21000004));
     }
     case Var_Float_Throw_Item_Power: {
-        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser->getMotionModule().getKind() - 0xFE];
-        return param->power * soValueAccesser::getConstantFloat(moduleAccesser, 0xBFA);
+        ftThrowItemParam* param = &getThrowItemParams()[moduleAccesser.getMotionModule().getKind() - 0xFE];
+        return param->power * soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xBFA);
     }
     case Var_Float_Item_Pickup_Light_Range:
-        return soValueAccesser::getConstantFloat(moduleAccesser, 0xBBB) * soValueAccesser::getConstantFloat(moduleAccesser, 0xD7F);
+        return soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xBBB) * soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xD7F);
     case Var_Float_Tread_Jump_Speed_Y: {
-        float speedY = soValueAccesser::getConstantFloat(moduleAccesser, 0xBC5);
-        int count = moduleAccesser->getWorkManageModule().getInt(0x10000005);
+        float speedY = soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xBC5);
+        int count = moduleAccesser.getWorkManageModule().getInt(0x10000005);
         if (count > 0) {
-            Vec2f speed = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
-            speedY += speed.m_y * soValueAccesser::getConstantFloat(moduleAccesser, 0xC46);
-            speedY *= (float)pow(soValueAccesser::getConstantFloat(moduleAccesser, 0xC9A), (float)(count + 1));
+            Vec2f speed = moduleAccesser.getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(soKineticEnergy::ATTRIBUTE_MASK_ALL));
+            speedY += speed.m_y * soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xC46);
+            speedY *= (float)pow(soValueAccesser::getConstantFloat(const_cast<soModuleAccesser*>(&moduleAccesser), 0xC9A), (float)(count + 1));
         }
         return speedY;
     }
@@ -253,7 +253,7 @@ float ftValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
         // indices unset, as in the original.
         int item;
         int column;
-        switch (moduleAccesser->getItemManageModule().getHaveItemKind(0)) {
+        switch (moduleAccesser.getItemManageModule().getHaveItemKind(0)) {
         case 4:
             item = 0;
             break;
@@ -270,7 +270,7 @@ float ftValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
             item = 2;
             break;
         }
-        switch (moduleAccesser->getStatusModule().getStatusKind()) {
+        switch (moduleAccesser.getStatusModule().getStatusKind()) {
         case 0x9E:
             column = 0;
             break;
@@ -288,9 +288,9 @@ float ftValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
         return getSwingItemMotionRates()[item].rates[column];
     }
     case Var_Float_Motion_Frame:
-        return moduleAccesser->getMotionModule().getFrame();
+        return moduleAccesser.getMotionModule().getFrame();
     case Var_Float_Motion_Rate:
-        return moduleAccesser->getMotionModule().getRate();
+        return moduleAccesser.getMotionModule().getRate();
     }
     return 0.0f;
 }

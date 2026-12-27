@@ -190,40 +190,40 @@ soParamAccesser* emValueAccesser::getExtendParamAccesser(soModuleAccesser* modul
     return emExtendParamAccesser::getAccesser(moduleAccesser->getStageObject().soGetSubKind());
 }
 
-static emKineticModuleImpl& getEmKinetic(soModuleAccesser* moduleAccesser) {
-    return dynamic_cast<emKineticModuleImpl&>(moduleAccesser->getKineticModule());
+static emKineticModuleImpl& getEmKinetic(const soModuleAccesser& moduleAccesser) {
+    return dynamic_cast<emKineticModuleImpl&>(moduleAccesser.getKineticModule());
 }
 
 // MATCH-ONLY: the original compares the id signed (cmpw), but the cores override soValueAccesser's, which the shadow
 // so/so_value_accesser.h declares with u32; the original's cores most likely take int, hence the signed local `kind`.
-float emValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u32 id, u32 p3) {
+float emValueAccesser::getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32 id, u32 p3) {
     s32 kind = id;
     if (kind <= 999) {
         return soValueAccesser::getVariableFloatCore(moduleAccesser, id, p3);
     }
     switch (kind) {
     case Var_Float_Ground_Point_Distance: {
-        soGroundModule& ground = moduleAccesser->getGroundModule();
+        soGroundModule& ground = moduleAccesser.getGroundModule();
         Vec2f diff = ground.getDownPos(0) - ground.getCenterPos(0);
         return diff.length();
     }
     case Var_Float_Kinetic_Reflect_Num_Add_Value:
         return getEmKinetic(moduleAccesser).getReflectNumAddValue();
     case Var_Float_Sum_Speed: {
-        soKineticModule& kinetic = moduleAccesser->getKineticModule();
+        soKineticModule& kinetic = moduleAccesser.getKineticModule();
         Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(-1));
         return speed.length();
     }
     case Var_Float_Kinetic_Angle_From_Speed: {
-        soKineticModule& kinetic = moduleAccesser->getKineticModule();
+        soKineticModule& kinetic = moduleAccesser.getKineticModule();
         Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(-1));
-        float lr = moduleAccesser->getPostureModule().getLr();
+        float lr = moduleAccesser.getPostureModule().getLr();
         return emKineticModuleImpl::getKineticAngleFromSpeed(lr, speed);
     }
     case Var_Float_Kinetic_Speed_Angle_With_Touch_Ground: {
-        soKineticModule& kinetic = moduleAccesser->getKineticModule();
+        soKineticModule& kinetic = moduleAccesser.getKineticModule();
         Vec2f speed = kinetic.getSumSpeed(soKineticEnergy::AttributeFlag(-1));
-        return emKineticModuleImpl::getSpeedAngleWithTouchGround(moduleAccesser, &speed, 0xFF);
+        return emKineticModuleImpl::getSpeedAngleWithTouchGround(const_cast<soModuleAccesser*>(&moduleAccesser), &speed, 0xFF);
     }
     case Var_Float_Energy_Angle_2:
         return getEmKinetic(moduleAccesser).getEnergyAngle(2);
@@ -274,11 +274,11 @@ float emValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
     case Var_Float_Energy_Rot_Speed_Length_7:
         return getEmKinetic(moduleAccesser).getEnergyRotSpeedLength(7);
     case Var_Float_HP_Rest_Rate:
-        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser->getStageObject()).getRestHPRate());
+        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser.getStageObject()).getRestHPRate());
     case Var_Float_Goal_Pos_X:
-        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser->getStageObject()).getGoalPosX());
+        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser.getStageObject()).getGoalPosX());
     case Var_Float_Goal_Pos_Y:
-        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser->getStageObject()).getGoalPosY());
+        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser.getStageObject()).getGoalPosY());
     case Var_Float_Energy_Amount_2:
         return getEmKinetic(moduleAccesser).getEnergyAmount(2);
     case Var_Float_Energy_Amount_3:
@@ -316,13 +316,13 @@ float emValueAccesser::getVariableFloatCore(soModuleAccesser* moduleAccesser, u3
     case Var_Float_Energy_Max_Speed_7:
         return getEmKinetic(moduleAccesser).getEnergyMaxSpeed(7);
     case Var_Float_HP_Diff_From_Prev_HP:
-        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser->getStageObject()).getHPDiffFromPrevHP());
+        return static_cast<int>(dynamic_cast<Enemy&>(moduleAccesser.getStageObject()).getHPDiffFromPrevHP());
     case Var_Float_Center_Pos_X:
-        return dynamic_cast<Enemy&>(moduleAccesser->getStageObject()).getCenterPos().m_x;
+        return dynamic_cast<Enemy&>(moduleAccesser.getStageObject()).getCenterPos().m_x;
     case Var_Float_Center_Pos_Y:
-        return dynamic_cast<Enemy&>(moduleAccesser->getStageObject()).getCenterPos().m_y;
+        return dynamic_cast<Enemy&>(moduleAccesser.getStageObject()).getCenterPos().m_y;
     case Var_Float_Parent_Enemy_Strength:
-        return dynamic_cast<Enemy&>(moduleAccesser->getStageObject()).getParentEnemyStrength();
+        return dynamic_cast<Enemy&>(moduleAccesser.getStageObject()).getParentEnemyStrength();
     }
     return 0.0f;
 }

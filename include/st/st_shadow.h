@@ -2,7 +2,6 @@
 #pragma once
 
 #include <StaticAssert.h>
-#include <gf/gf_3d_scene.h>
 #include <gf/gf_task.h>
 #include <types.h>
 #include <ut/ut_list.h>
@@ -11,6 +10,31 @@ class Vec3f;
 class Vec2f;
 class grCollisionLineWork;
 namespace nw4r { namespace g3d { class ScnProc; class ScnMdl; } }
+
+#ifdef ST_SHADOW_UNIT
+#include <gf/gf_3d_scene.h>
+#include <nw4r/g3d/g3d_restex.h>
+#include <sora_adv_stage/msl_vector.h>
+class Stage;
+
+namespace jj_228FD8 {
+struct Ref {
+    u8 active;
+    u8 pad[3];
+    union {
+        u32 id;
+        nw4r::g3d::ResTexData* unk4;
+    };
+    GXTexObj* unk8;
+    u8 count;
+    u8 unkD;
+    u8 unkE;
+    u8 unkF;
+
+    Ref() : unk4(NULL) { }
+};
+}
+#endif
 
 class stShadow : public gfTask {
 public:
@@ -56,7 +80,23 @@ public:
             signed int unk43_0 : 8;
         };
     };
-    // Element layouts known only from the fields the constructor clears.
+    u16 unk44;
+    u16 unk46;
+#ifdef ST_SHADOW_UNIT
+    gfSceneRoot::ShadowTexture* unk48;
+    gfSceneRoot::ShadowInfo unk4C;
+    Stage* unk70;
+    nw4r::g3d::ScnProc* unk74;
+    nw4r::g3d::ScnProc* unk78;
+#else
+    char _0x48[0x34];
+#endif
+    u32 unk7c;
+    ShadowObject* unk80;
+    utList unk84;
+    utList unk90;
+#ifdef ST_SHADOW_UNIT
+    // Element layout known only from the fields the constructor clears.
     struct Unk9cEntry {
         u8 _0_80 : 1;
         u8 unk0_40 : 1;
@@ -66,39 +106,14 @@ public:
         char _5[3];
         u32 unk8;
     };
-    struct Unk24cEntry {
-        u8 unk0;
-        char _1[3];
-        u32 unk4;
-        char _8[5];
-        u8 unkD;
-        u8 unkE;
-        char _f[1];
-
-        Unk24cEntry() : unk4(0) { }
-    };
-
-    u16 unk44; // number of layers
-    u16 unk46; // number of shadow objects
-    gfSceneRoot::ShadowTexture* unk48; // one shadow texture per layer, handed to the scene root
-    u32 unk4c;
-    char _0x50[4];
-    float unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    float unk68;
-    s32 unk6c;
-    char _0x70[4];
-    nw4r::g3d::ScnProc* unk74; // runs advDrawShadowProc, added to scene layer 0
-    nw4r::g3d::ScnProc* unk78; // runs advDrawShadowProc_gr2, added to scene layer 3
-    u32 unk7c;
-    ShadowObject* unk80;
-    utList unk84;
-    utList unk90;
     Unk9cEntry unk9c[36];
-    Unk24cEntry unk24c[4];
+    jj_228FD8::Ref unk24C[4];
+
+    // HYPOTHESIS: each of the four registered shadow textures has a list of scene objects.
+    void registShadowObj(std::vector<nw4r::g3d::ScnObj*>*);
+#else
+    char _0x9c[0x1f0];
+#endif
 
     stShadow(int numLayers, int numObjects);
 
