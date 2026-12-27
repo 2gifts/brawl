@@ -18984,7 +18984,7 @@ CC008000:WGPIPE
 27,1,67330:__dt__12soStopModuleFv
 27,1,67370:__dt__16soStopModuleImplFv
 27,1,67434:activate__16soStopModuleImplFv
-27,1,67478:end__16soStopModuleImplFl
+27,1,67478:end__16soStopModuleImplFv
 27,1,67498:setHitStopFrame__16soStopModuleImplFUlb
 27,1,67500:setHitStopFrameFix__16soStopModuleImplFl
 27,1,67508:cancelHitStop__16soStopModuleImplFv
@@ -20259,7 +20259,7 @@ CC008000:WGPIPE
 27,1,7D984:setOtherStop__16soStopModuleNullFUl
 27,1,7D988:cancelHitStop__16soStopModuleNullFv
 27,1,7D98C:setHitStop__16soStopModuleNullFfi
-27,1,7D990:end__16soStopModuleNullFl
+27,1,7D990:end__16soStopModuleNullFv
 27,1,7D994:activate__16soStopModuleNullFv
 27,1,7D998:setSpecialStop__16soStopModuleNullFUl
 27,1,7D99C:__dt__16soStopModuleNullFv

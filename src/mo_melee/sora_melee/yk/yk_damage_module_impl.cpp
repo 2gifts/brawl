@@ -1,3 +1,4 @@
+#define WN_ARTICLE_ANIMCMD_INT // the anim cmd observer's last parameter is int, so notifyEventAnimCmd overrides it
 #define SO_DAMAGE_MODULE_PRIVATE_NULL_BASE
 #include <so/damage/so_damage_module_impl.h>
 #include <so/so_module_accesser.h>
