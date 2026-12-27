@@ -170,11 +170,26 @@ static inline void phIkNormalize3(hkVector4& v) {
     v.mul4(inv);
 }
 
+// BYTES: the rounded estimate as the return value of its own inline function gives lenSq the lower register.
+static inline hkReal phIkSqrtInverseEstimate(hkReal x) {
+    double e = __frsqrte(x);
+    return (hkReal)e;
+}
+
+static inline hkReal phIkSqrtInverseE(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    hkReal r = phIkSqrtInverseEstimate(x);
+    return (0.5f * r) * (3.0f - r * (x * r));
+}
+
 static inline void phIkNormalize3D(hkVector4& v) {
     hkReal lenSq = v.lengthSquared3();
     hkReal inv = 0.0f;
     if (lenSq != inv) {
-        inv = phIkSqrtInverseD(lenSq);
+        inv = phIkSqrtInverseE(lenSq);
     }
     v.mul4(inv);
 }
