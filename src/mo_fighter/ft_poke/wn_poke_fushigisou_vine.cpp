@@ -48,8 +48,8 @@ wnPokeFushigisouVine::wnPokeFushigisouVine(s32 articleId, const wnArticleBuildIn
     Weapon::deactivate(false);
 }
 
-void wnPokeFushigisouVine::activate(int founderTaskId, int resourceId, int unkC, int unk10, int unk14, int team, Vec3f* position,
-                                    float lr, bool attach) {
+void wnPokeFushigisouVine::activate(int founderTaskId, int resourceId, int unkC, int unk10, int unk14, int team, float lr,
+                                    Vec3f* position, bool attach) {
     wnActivateDesc desc(founderTaskId, resourceId, resourceId, resourceId, -1, -1, 0, 0, *position, lr, team, 0, 2,
                         0x80, 0, 0x35f, 0);
     // The two top bits of each flag byte are separate one-bit flags: the original writes them one at a time.

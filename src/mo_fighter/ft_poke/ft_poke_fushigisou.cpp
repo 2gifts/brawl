@@ -255,7 +255,7 @@ bool ftPokeFushigisou::activeArticle(wnPokeFushigisouVine* weapon, soModuleAcces
     const int& taskId = (int)owner.m_taskId;
     weapon->activate(taskId, resource.getResourceIdAccesser()->getMdlResId(),
                      resource.getResourceIdAccesser()->getTexResId(), 1, 0,
-                     owner.getOwner()->getTeam(), &pos, lr, statusKind == 0x114);
+                     owner.getOwner()->getTeam(), lr, &pos, statusKind == 0x114);
     return true;
 }
 
