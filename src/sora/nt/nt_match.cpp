@@ -2464,7 +2464,7 @@ extern "C" void fn_8014A834() {
     case 4:
         if (lbl_805A0430 == NULL) {
             NtBase::setMatchingStatus(5);
-        } else if (lbl_805A0430->unk348) {
+        } else if (lbl_805A0430->m_isFinished) {
             fn_801572DC(lbl_805A0430, 1);
             lbl_805A0430 = NULL;
             OSYieldThread();
@@ -2615,7 +2615,7 @@ extern "C" void* fn_8014B364(void*) {
         }
         if (lbl_805A0430 != NULL) {
             netReport(base + 0x1194);
-            while (!lbl_805A0430->unk374) {
+            while (!lbl_805A0430->m_isIdle) {
                 OSSleepTicks(OS_MSEC_TO_TICKS((s64)16));
             }
             fn_801572DC(lbl_805A0430, 1);
