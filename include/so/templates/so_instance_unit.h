@@ -78,7 +78,12 @@ public:
     soInstanceUnitFullProperty(T& elm, s32 id, soAttributeFlag attr, s16 p4);
     ~soInstanceUnitFullProperty();
 
+#ifdef SO_INSTANCE_UNIT_GET_ATTRIBUTE_IN_CLASS
+    // BYTES: opt-in (the kinetic module): generated right after its first caller, not with the pending templates.
+    soAttributeFlag getAttribute() const { return soAttributeFlag(m_attribute.m_mask); }
+#else
     soAttributeFlag getAttribute() const;
+#endif
 
 };
 
@@ -104,7 +109,7 @@ soInstanceUnitFullProperty<T>::soInstanceUnitFullProperty(T& elm, s32 id, soAttr
 #endif
 
 // BYTES: split-unit weak-copy ownership: Managers call the separately owned signed mask getter.
-#ifndef SO_INSTANCE_UNIT_EXTERNAL_GET_ATTRIBUTE
+#if !defined(SO_INSTANCE_UNIT_EXTERNAL_GET_ATTRIBUTE) && !defined(SO_INSTANCE_UNIT_GET_ATTRIBUTE_IN_CLASS)
 template<class T>
 soAttributeFlag soInstanceUnitFullProperty<T>::getAttribute() const {
     return soAttributeFlag(m_attribute.m_mask);
