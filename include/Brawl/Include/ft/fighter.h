@@ -1430,13 +1430,13 @@ public:
     virtual void onSetMetal(bool);
     virtual void onHitReflector(soModuleAccesser* moduleAccesser, bool);
     virtual void dropItemCheck(soDamage *, bool);
-    virtual bool isHeartSwapEnableCondition();
+    virtual bool isHeartSwapEnableCondition() const;
     virtual void analyzeSeal(void*);
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionAttackFighter(void* unk, soModuleAccesser* moduleAccesser);
     virtual ftOwner* getOwner();
     virtual ftKind getFtKind();
-    virtual bool isInclude(float* rect, Vec3f* out);
+    virtual bool isInclude(float* rect, Vec3f* out) const;
     virtual void eatItem(soLinkTouchItemEventArgs *);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);

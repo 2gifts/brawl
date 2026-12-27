@@ -236,7 +236,7 @@ CC008000:WGPIPE
 80018DE4:setGX__8gfCameraFv
 80018EC4:setNwCamera__8gfCameraFPQ34nw4r3g3d6Camera
 800194AC:setFromNwCamera__8gfCameraFPQ34nw4r3g3d6Camera
-80019718:setFromNwCameraAllParam__8gfCameraFPQ34nw4r3g3d6Camera
+80019718:setFromNwCameraAllParam__8gfCameraFPCQ34nw4r3g3d6Camera
 80019768:renderDebug__8gfCameraFv
 80019A2C:calcProjection3Dto2D__8gfCameraFP5Vec3fP5Vec2f
 80019C10:isClipIn__8gfCameraFPCQ28gfCamera10ClipSphere
@@ -3083,12 +3083,12 @@ CC008000:WGPIPE
 801117A4:setVLinkUpdateStatus__11grCollisionFb
 801117DC:setLineFlags__11grCollisionFP15grCollisionLine
 80111958:getJoint__11grCollisionFUl
-80111968:getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei
+80111968:getSegment__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei
 801119BC:getSegment__11grCollisionFP11clSegment2DP15grCollisionLine
 801119F8:getPreSegment__11grCollisionFP11clSegment2DP15grCollisionLine
 80111A38:getSegmentTrace__11grCollisionFP11clSegment2DP11clSegment2DP15grCollisionLine
 80111A94:getSegmentTrace1__11grCollisionFP15grCollSegmentExP11clSegment2DP15grCollisionLinei
-80111AF4:getPreSegment1__11grCollisionFP15grCollSegmentExP15grCollisionLinei
+80111AF4:getPreSegment1__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei
 80111B50:getLine__11grCollisionFUs
 80111B60:getLine1__11grCollisionFUl
 80111B70:getRightLine__11grCollisionFP15grCollisionLine
@@ -3131,7 +3131,7 @@ CC008000:WGPIPE
 80113724:updatePos__16grCollisionJointFb
 80113824:clearVLink__16grCollisionJointFv
 801139E4:updateStatus__16grCollisionJointFv
-80113A84:getWorldMatrix__16grCollisionJointFP6Matrix
+80113A84:getWorldMatrix__16grCollisionJointCFP6Matrix
 80113BA8:getSegment__16grCollisionJointFUsP15grCollSegmentEx
 80113BD0:getPos0__19grCollisionLineWorkCFP5Vec2f
 80113BF8:getPos1__19grCollisionLineWorkCFP5Vec2f
@@ -18218,8 +18218,8 @@ CC008000:WGPIPE
 27,1,46B20:__dt__22soCollisionShieldGroupFv
 27,1,46B60:init__22soCollisionShieldGroupFv
 27,1,46BB4:reset__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>fff
-27,1,46C58:add__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>P26soCollisionShieldGroupDataUlUl
-27,1,46D24:add__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>P29soCollisionReflectorGroupDataUlUl
+27,1,46C58:add__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>PC26soCollisionShieldGroupDataUlUl
+27,1,46D24:add__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>PC29soCollisionReflectorGroupDataUlUl
 27,1,46DF8:set__22soCollisionShieldGroupFP32soArray<21soCollisionShieldPart>UlP21soCollisionShieldData
 27,1,46E48:setReflectorData__22soCollisionShieldGroupFPC24soCollisionReflectorData
 27,1,46E78:update__22soCollisionShieldGroupFP11soCollisionP32soArray<21soCollisionShieldPart>P13soModelModuleddd
@@ -18901,7 +18901,7 @@ CC008000:WGPIPE
 27,1,63430:isCheckGroundDamage__23soDamageTransactorActorFP16soModuleAccesser
 27,1,63438:getDamageLevel__17soDamageUtilActorFP16soModuleAccesserf
 27,1,634CC:checkDamageMeteor__17soDamageUtilActorFP16soModuleAccesseri
-27,1,63558:getDamageAngle__17soDamageUtilActorFP16soModuleAccesserddiP5Vec2f
+27,1,63558:getDamageAngle__17soDamageUtilActorFP16soModuleAccesserdidP5Vec2f
 27,1,63654:getDamageFlyStatus__17soDamageUtilActorFP16soModuleAccesserff
 27,1,63738:calcHitStopFrame__17soDamageUtilActorFP16soModuleAccesserfffP21soCollisionAttackDatai
 27,1,63914:getDamageHitStopFrame__17soDamageUtilActorFP16soModuleAccesserP8soDamagefb
@@ -27547,7 +27547,7 @@ CC008000:WGPIPE
 27,1,138CBC:setHammer__7FighterFbi
 27,1,138F64:setSuperStar__7FighterFbib
 27,1,1392D4:setFlower__7FighterFbffbb
-27,1,139644:isHeartSwapEnableCondition__7FighterFv
+27,1,139644:isHeartSwapEnableCondition__7FighterCFv
 27,1,139730:setHeartSwap__7FighterFiib
 27,1,1398F0:touchItem__7FighterFP24soLinkTouchItemEventArgs
 27,1,13A3A8:eatItem__7FighterFP24soLinkTouchItemEventArgs
@@ -27576,7 +27576,7 @@ CC008000:WGPIPE
 27,1,13D344:setupChangeSucceedEffect__7FighterFv
 27,1,13D34C:changeSucceedCore__7FighterFPvi
 27,1,13DD00:notifyEventPikminFinalAttack__7FighterFfi
-27,1,13DEF0:isInclude__7FighterFPfP5Vec3f
+27,1,13DEF0:isInclude__7FighterCFPfP5Vec3f
 27,1,13DF5C:setupGlow__7FighterFv
 27,1,13E978:analyzeSeal__7FighterFPv
 27,1,13E97C:processDamageFlySe__7FighterFv
@@ -37008,7 +37008,7 @@ CC008000:WGPIPE
 27,1,2B70F4:getSpeed__20itKineticRotEnergy3fCFv
 27,1,2B7118:resetEnergy__22itKineticEnergyGravityFiRC5Vec2fRC5Vec3fP16soModuleAccesser
 27,1,2B7124:resetEnergy__15itKineticEnergyFiRC5Vec2fRC5Vec3fP16soModuleAccesser
-27,1,2B7138:getSlopeAngle__19itKineticModuleImplFP16soModuleAccesseri
+27,1,2B7138:getSlopeAngle__19itKineticModuleImplCFP16soModuleAccesseri
 27,1,2B71EC:vec3fInterporateRot__FP5Vec3fP5Vec3ff
 27,1,2B745C:updateNormal__19itKineticModuleImplFP16soModuleAccesser
 27,1,2B8218:clearSpeed__15itKineticEnergyFv
@@ -38920,7 +38920,7 @@ CC008000:WGPIPE
 27,1,380D68:trainerRestart__13ftPokeTrainerFfPfbb
 27,1,380F64:disappear__13ftPokeTrainerFb
 27,1,381038:getPartner__13ftPokeTrainerFv
-27,1,381050:isInclude__13ftPokeTrainerFPfP5Vec3f
+27,1,381050:isInclude__13ftPokeTrainerCFPfP5Vec3f
 27,1,381120:processUpdate__13ftPokeTrainerFv
 27,1,3815C0:processFixPosition__13ftPokeTrainerFv
 27,1,3816B0:processHit__13ftPokeTrainerFv
@@ -75648,7 +75648,7 @@ CC008000:WGPIPE
 102,1,1403C:__dt__27ftGKoopaExtendParamAccesserFv
 102,1,1409C:__dt__41ftExtendParamAccesserEx<3999,46,23999,10>Fv
 102,1,140F8:__dt__8ftGKoopaFv
-102,1,1416C:isHeartSwapEnableCondition__8ftGKoopaFv
+102,1,1416C:isHeartSwapEnableCondition__8ftGKoopaCFv
 102,1,14174:setMetal__8ftGKoopaFbfi
 102,1,1417C:getChangeSucceedOption__8ftGKoopaFv
 102,1,14184:getParamFloat__41ftExtendParamAccesserEx<3999,46,23999,10>FP16soModuleAccesserll
@@ -83350,7 +83350,7 @@ CC008000:WGPIPE
 110,1,1FA28:__dt__29ftWarioManExtendParamAccesserFv
 110,1,1FA88:__dt__40ftExtendParamAccesserEx<3999,29,23999,7>Fv
 110,1,1FAE4:__dt__10ftWarioManFv
-110,1,1FB68:isHeartSwapEnableCondition__10ftWarioManFv
+110,1,1FB68:isHeartSwapEnableCondition__10ftWarioManCFv
 110,1,1FB70:setMetal__10ftWarioManFbfi
 110,1,1FB78:getChangeSucceedOption__10ftWarioManFv
 110,1,1FB80:getParamFloat__40ftExtendParamAccesserEx<3999,29,23999,7>FP16soModuleAccesserll
@@ -98654,7 +98654,7 @@ CC008000:WGPIPE
 126,1,72AC:onDeactivate__7FighterFv
 126,1,72B0:onEndFinal__7FighterFv
 126,1,72B4:onStartFinal__7FighterFv
-126,1,72B8:isHeartSwapEnableCondition__9ftZakoBoyFv
+126,1,72B8:isHeartSwapEnableCondition__9ftZakoBoyCFv
 126,1,72C0:setMetal__9ftZakoBoyFbfi
 126,1,72C8:getInstance__30ftSound3dGeneratorAccesserImplFi
 126,1,72D8:deactivate__30ftSound3dGeneratorAccesserImplFv
@@ -98806,7 +98806,7 @@ CC008000:WGPIPE
 126,1,B5F4:setup__29ftZakoGirlExtendParamAccesserFPCUc
 126,1,B61C:__dt__29ftZakoGirlExtendParamAccesserFv
 126,1,B67C:__dt__10ftZakoGirlFv
-126,1,B6F0:isHeartSwapEnableCondition__10ftZakoGirlFv
+126,1,B6F0:isHeartSwapEnableCondition__10ftZakoGirlCFv
 126,1,B6F8:setMetal__10ftZakoGirlFbfi
 126,1,B700:getCancelModule__41ftFighterBuilder<21ftZakoGirlBuildConfig>Fv
 126,1,B708:isEnableCancel__41ftFighterBuilder<21ftZakoGirlBuildConfig>Fv
@@ -98826,7 +98826,7 @@ CC008000:WGPIPE
 126,1,D568:setup__30ftZakoChildExtendParamAccesserFPCUc
 126,1,D590:__dt__30ftZakoChildExtendParamAccesserFv
 126,1,D5F0:__dt__11ftZakoChildFv
-126,1,D664:isHeartSwapEnableCondition__11ftZakoChildFv
+126,1,D664:isHeartSwapEnableCondition__11ftZakoChildCFv
 126,1,D66C:setMetal__11ftZakoChildFbfi
 126,1,D674:getCancelModule__42ftFighterBuilder<22ftZakoChildBuildConfig>Fv
 126,1,D67C:isEnableCancel__42ftFighterBuilder<22ftZakoChildBuildConfig>Fv
@@ -98846,7 +98846,7 @@ CC008000:WGPIPE
 126,1,F4DC:setup__29ftZakoBallExtendParamAccesserFPCUc
 126,1,F504:__dt__29ftZakoBallExtendParamAccesserFv
 126,1,F564:__dt__10ftZakoBallFv
-126,1,F5D8:isHeartSwapEnableCondition__10ftZakoBallFv
+126,1,F5D8:isHeartSwapEnableCondition__10ftZakoBallCFv
 126,1,F5E0:setMetal__10ftZakoBallFbfi
 126,1,F5E8:getCancelModule__41ftFighterBuilder<21ftZakoBallBuildConfig>Fv
 126,1,F5F0:isEnableCancel__41ftFighterBuilder<21ftZakoBallBuildConfig>Fv

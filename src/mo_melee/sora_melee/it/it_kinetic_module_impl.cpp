@@ -778,7 +778,7 @@ void itKineticModuleImpl::initializeNormal(soModuleAccesser* moduleAccesser) {
     m_groundMovementEnergy.enable();
 }
 
-float itKineticModuleImpl::getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute) {
+float itKineticModuleImpl::getSlopeAngle(soModuleAccesser* moduleAccesser, int attribute) const {
     if (m_unk2C0 != 0) {
         Vec2f normal = moduleAccesser->getGroundModule().getTouchNormal(attribute, 0);
         float angle = 57.29578f * normal.angle(&Vec2f(1.0f, 0.0f)) + -90.0f;

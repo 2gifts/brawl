@@ -89,7 +89,7 @@ public:
     // HYPOTHESIS: NW4R handle passing/const qualifiers are not recovered from the map.
     void setNwCamera(nw4r::g3d::Camera*);
     void setFromNwCamera(nw4r::g3d::Camera*);
-    void setFromNwCameraAllParam(nw4r::g3d::Camera*);
+    void setFromNwCameraAllParam(const nw4r::g3d::Camera*);
     bool isClipIn(const ClipSphere*);
     bool isClipInAll(const ClipSphere*);
     u8 getClipOutStatus(const ClipSphere*);

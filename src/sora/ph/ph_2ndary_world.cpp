@@ -1097,7 +1097,7 @@ float mtSqrtf__Ff(float);
 float rsqrtf__Ff(float);
 void normalize__5Vec2fFv(Vec2f*);
 int checkIntersect__11clSegment2DFPC11clSegment2DPC11clSegment2D(void*, void*);
-void getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(void*, void*, void*, int);
+void getSegment__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei(void*, void*, void*, int);
 }
 
 struct CollisionEntry {
@@ -1160,7 +1160,7 @@ extern "C" int fn_80086AC0(CollisionOwner* self, unsigned char* arg1, int arg2) 
     while (i < self->list->count) {
         entry = (CollisionEntry*)((char*)self->list->entries + offset);
         Segment2 collision;
-        getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(entry->owner, &collision, entry->object, 0);
+        getSegment__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei(entry->owner, &collision, entry->object, 0);
 
         if (checkIntersect__11clSegment2DFPC11clSegment2DPC11clSegment2D(&collision, &movementSegment)) {
             if (arg2 == 0) {
@@ -1783,7 +1783,7 @@ int checkIntersect__10clCircle2DCFRC11clSegment2D(clCircle2D*, Segment*);
 void correctCollisionSlope__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
 void correctCollisionVertical__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
 void correctCollisionLevel__13ph2ndaryWorldFPC11clSegment2DPC11clSegment2D(Hit*, Self*, Segment*, Segment*);
-void getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(void*, Segment*, void*, int);
+void getSegment__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei(void*, Segment*, void*, int);
 void getPos0__19grCollisionLineWorkCFP5Vec2f(Entry*, Vec2f*);
 void getPos1__19grCollisionLineWorkCFP5Vec2f(Entry*, Vec2f*);
 void getNext__19grCollisionLineWorkCFP19grCollisionLineWork(Entry*, Entry*);
@@ -1905,7 +1905,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
         e = (Entry*)((char*)self->list->entries + offset);
         if (!e->line->target) goto next;
         if (!((e->ground->flags >> 6) & 1)) goto next;
-        getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(e->collision, &segment, e->line, 0);
+        getSegment__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei(e->collision, &segment, e->line, 0);
         if (e->line->left || e->line->right) {
             if (B(arg,0x1f4) == 0) { found = 0; goto next; }
         }
@@ -1935,7 +1935,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
             getPos0__19grCollisionLineWorkCFP5Vec2f(e,&edgeA);
             getPos1__19grCollisionLineWorkCFP5Vec2f(e,&edgeB);
             if (neighborA.pairEnabled()) {
-                getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(neighborA.collision,&segmentA,neighborA.line,0);
+                getSegment__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei(neighborA.collision,&segmentA,neighborA.line,0);
                 getPos0__19grCollisionLineWorkCFP5Vec2f(&neighborA,&neighborPointA);
                 endpointA = getNearSegmetPos__19grCollisionLineWorkCFRC5Vec2f(e,&neighborPointA);
                 Vec2f::copy(towardA,start-endpointA);
@@ -1948,7 +1948,7 @@ extern "C" int fn_800879FC(Self* self, char* arg, int unused, int ignore) {
                 if (dotA > lbl_805A1BB8 && dotB > lbl_805A1BB8) blockedA = 1;
             } else { endpointA = edgeA; endpointB = edgeB; }
             if (neighborB.pairEnabled()) {
-                getSegment__11grCollisionFP15grCollSegmentExP15grCollisionLinei(neighborB.collision,&segmentB,neighborB.line,0);
+                getSegment__11grCollisionCFP15grCollSegmentExPC15grCollisionLinei(neighborB.collision,&segmentB,neighborB.line,0);
                 getPos0__19grCollisionLineWorkCFP5Vec2f(&neighborB,&neighborPointB);
                 endpointB = getNearSegmetPos__19grCollisionLineWorkCFRC5Vec2f(e,&neighborPointB);
                 Vec2f::copy(towardB,start-endpointB);

@@ -555,9 +555,8 @@ grCollisionJoint* grCollision::getJoint(u32 nodeIndex) {
     return &m_joints[nodeIndex];
 }
 
-void grCollision::getSegment(grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
+void grCollision::getSegment(grCollSegmentEx* outSegment, const grCollisionLine* line, int unk) const {
     grCollVtxPair* pairs = (grCollVtxPair*)m_vtxPositions;
-    // NONMATCHING: the stack frame setup is scheduled one instruction later in the original
     Vec2f p0;
     p0 = pairs[(u16)line->m_point0Index].pos;
     Vec2f p1;
@@ -620,9 +619,8 @@ void grCollision::getSegmentTrace1(grCollSegmentEx* outSegment, clSegment2D* out
     outSegment->m_unk10 = unk;
 }
 
-void grCollision::getPreSegment1(grCollSegmentEx* outSegment, grCollisionLine* line, int unk) {
+void grCollision::getPreSegment1(grCollSegmentEx* outSegment, const grCollisionLine* line, int unk) const {
     grCollVtxPair* pairs = (grCollVtxPair*)m_vtxPositions;
-    // NONMATCHING: the stack frame setup is scheduled one instruction later in the original
     Vec2f p0;
     p0 = pairs[(u16)line->m_point0Index].prev;
     Vec2f p1;

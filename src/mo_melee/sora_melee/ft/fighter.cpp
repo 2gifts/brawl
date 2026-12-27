@@ -1812,7 +1812,7 @@ bool Fighter::setupChangeSucceedEffect() {
     return false;
 }
 
-bool Fighter::isInclude(float* rect, Vec3f* out) {
+bool Fighter::isInclude(float* rect, Vec3f* out) const {
     float range = soValueAccesser::getConstantFloat(m_moduleAccesser, 0xbe6, 0);
     return soExternalValueAccesser::isIncludeRect(this, rect, out, range, 2.0f * range);
 }
@@ -2259,9 +2259,9 @@ void Fighter::notifyEventPikminFinalAttack(float damage, int attackerTaskId) {
     }
 }
 
-bool Fighter::isHeartSwapEnableCondition() {
+bool Fighter::isHeartSwapEnableCondition() const {
     if (m_moduleAccesser->getWorkManageModule().isFlag(0x12000007) == true ||
-        g_ftCommonDataAccesser.getFtStatusData(getFtKind(), m_moduleAccesser->getStatusModule().getStatusKind())->unk4_0 != 0 ||
+        g_ftCommonDataAccesser.getFtStatusData(const_cast<Fighter*>(this)->getFtKind(), m_moduleAccesser->getStatusModule().getStatusKind())->unk4_0 != 0 ||
         m_moduleAccesser->getWorkManageModule().isFlag(0x12000018) == true) {
         return false;
     }
@@ -3453,7 +3453,7 @@ void Fighter::dropItemCheck(soDamage* damage, bool reaction) {
         if (power > 0.0f) {
             Vec2f damageSpeed = damage->m_speed;
             angle = soDamageUtilActor::getDamageAngle(
-                moduleAccesser, power, damage->m_lr, damage->m_attackData.m_vector, &damageSpeed);
+                moduleAccesser, power, damage->m_attackData.m_vector, damage->m_lr, &damageSpeed);
             if (moduleAccesser->getSituationModule().getKind() == 0) {
                 if (0.0f == angle) {
                     angle = 1.5707964f;

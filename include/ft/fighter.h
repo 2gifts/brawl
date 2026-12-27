@@ -1575,7 +1575,7 @@ public:
     virtual void onHitReflector(soModuleAccesser* moduleAccesser, bool);
 #endif
     virtual void dropItemCheck(soDamage *, bool);
-    virtual bool isHeartSwapEnableCondition();
+    virtual bool isHeartSwapEnableCondition() const;
     void activateControllerLog(bool active); // sora_melee fn_27_12AE90
     void activateController(bool active);
     void processDamageFlySe();
@@ -1616,7 +1616,7 @@ public:
 #else
     virtual ftKind getFtKind();
 #endif
-    virtual bool isInclude(float* rect, Vec3f* out);
+    virtual bool isInclude(float* rect, Vec3f* out) const;
     virtual void eatItem(soLinkTouchItemEventArgs *);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser);

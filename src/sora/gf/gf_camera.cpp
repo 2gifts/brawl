@@ -257,7 +257,7 @@ void gfCamera::setFromNwCamera(nw4r::g3d::Camera* camera) {
     }
 }
 
-void gfCamera::setFromNwCameraAllParam(nw4r::g3d::Camera* camera) {
+void gfCamera::setFromNwCameraAllParam(const nw4r::g3d::Camera* camera) {
     nw4r::g3d::Camera copy = *camera;
     setFromNwCamera(&copy);
     m_aspect = camera->ref().projAspect;

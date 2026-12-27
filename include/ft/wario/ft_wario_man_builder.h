@@ -47,7 +47,7 @@ public:
     virtual u32 getChangeSucceedOption() { return 0x7FAD; }
     // Wario-Man cannot turn metal or swap hearts (map names ftWarioMan::setMetal / isHeartSwapEnableCondition).
     virtual bool setMetal(bool setStatus, float health, int unk3) { return false; }
-    virtual bool isHeartSwapEnableCondition() { return false; }
+    virtual bool isHeartSwapEnableCondition() const { return false; }
     virtual void notifyEventCollisionSearch(soCollisionLog*, soModuleAccesser*);
     virtual void notifyEventLink(soLinkEventArgs* args, soModuleAccesser* moduleAccesser, StageObject* sender, int unk4);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);

@@ -45,7 +45,7 @@ void wnDamageTransactorActor::setupDamageStatusNormal(soModuleAccesser* moduleAc
     int level = soDamageUtilActor::getDamageLevel(moduleAccesser, frameReaction);
     Vec2f attackSpeed;
     Vec2f::copy(attackSpeed, damage->m_speed);
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_lr, damage->m_attackData.m_vector, &attackSpeed);
+    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
     soDamageUtilActor::checkDamageMeteor(moduleAccesser, damage->m_attackData.m_vector);
     int height = getDamageHeight(moduleAccesser, damage->m_collisionLog.m_damageIndex);
     float damageLr = damage->m_lr;
@@ -155,7 +155,7 @@ void wnDamageTransactorActor::setupSpeedDamage(soModuleAccesser* moduleAccesser,
     Vec2f speed;
     Vec2f attackSpeed;
     Vec2f::copy(attackSpeed, damage->m_speed);
-    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_lr, damage->m_attackData.m_vector, &attackSpeed);
+    float angle = soDamageUtilActor::getDamageAngle(moduleAccesser, damage->m_reaction, damage->m_attackData.m_vector, damage->m_lr, &attackSpeed);
     speed.m_x = -damage->m_lr * (float)cos(angle);
     speed.m_y = sin(angle);
     float mul = damage->m_reaction * soValueAccesser::getConstantFloat(moduleAccesser, 2010, 0);
