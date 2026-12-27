@@ -97,18 +97,7 @@ public:
     void registResource();
     void loadCheck();
     void muMainExit(u8 unk);
-    // A file of the menu archive by index.
-    void* getBuffer(int index) { return m_archiveAC0->getData(0, Data_Type_Misc, index, 0xFFFE); }
-    // Puts the models of the panel in the scene.
-    void addCommonObject() {
-        nw4r::g3d::ScnRoot* scene = m_taskA->scene;
-        MuObject** objs = m_taskC->m_objs;
-        for (int i = 0; i < 3; i++) {
-            scene->Insert(scene->Size(), objs[i]->getSceneModel());
-        }
-    }
-#else
-    void* getBuffer(int index);     // (name from the sora_menu_main map) HYPOTHESIS: a file of the menu archive by index
-    void addCommonObject();         // (name from the sora_menu_main map)
 #endif
+    void* getBuffer(int index);     // (name from the sora_menu_main map) HYPOTHESIS: a file of the menu archive by index
+    void addCommonObject();         // (name from the sora_menu_main map) puts the models of the panel in the scene
 };

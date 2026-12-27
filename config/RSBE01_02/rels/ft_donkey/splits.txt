@@ -27,6 +27,8 @@ mo_fighter/ft_donkey/ft_donkey_status_uniq_process_special_hi.cpp:
 	.text       start:0x0000CFC0 end:0x0000D634
 	.ctors      start:0x00000008 end:0x0000000C
 	.rodata     start:0x00000018 end:0x00000020
+	.data       start:0x00006438 end:0x00006500
+	.bss        start:0x000001C8 end:0x000001D8
 
 mo_fighter/ft_donkey/ft_donkey_status_uniq_process_special_lw_loop.cpp:
 	.text       start:0x0000D634 end:0x0000D944

@@ -29,5 +29,5 @@ void ftDonkeyStatusUniqProcessSpecialNAttack::initStatus(soModuleAccesser* modul
 
 void ftDonkeyStatusUniqProcessSpecialNAttack::exitStatus(soModuleAccesser* moduleAccesser, int) {
     moduleAccesser->getWorkManageModule().setInt(0, 0x10000040);
-    moduleAccesser->getDamageModule().setNoReactionModeStatus(-1.0f, -1.0f, 0);
+    moduleAccesser->getDamageModule().setNoReactionModeStatus(0, -1.0f, -1.0f);
 }
