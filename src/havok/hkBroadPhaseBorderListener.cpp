@@ -38,9 +38,11 @@ void hkBroadPhaseBorderListener::addCollisionPair(hkBroadPhaseHandlePair& pair) 
         hkCollidable* collA = collidableOfHandle(pair.m_a);
         phantomOfCollidable(collA)->addOverlappingCollidable(collidableOfHandle(pair.m_b));
     }
-    if (pair.m_b->m_type == HK_BROAD_PHASE_BORDER_ID) {
-        hkCollidable* collB = collidableOfHandle(pair.m_b);
-        phantomOfCollidable(collB)->addOverlappingCollidable(collidableOfHandle(pair.m_a));
+    // BYTES: the type test goes through a const view (the handle is loaded again for the call).
+    if (((const hkBroadPhaseHandlePair&)pair).m_b->m_type == HK_BROAD_PHASE_BORDER_ID) {
+        hkLinkedCollidable* collA = collidableOfHandle(pair.m_a);
+        hkLinkedCollidable* collB = collidableOfHandle(pair.m_b);
+        phantomOfCollidable(collB)->addOverlappingCollidable(collA);
     }
 }
 
@@ -52,8 +54,10 @@ void hkBroadPhaseBorderListener::removeCollisionPair(hkBroadPhaseHandlePair& pai
         hkCollidable* collA = collidableOfHandle(pair.m_a);
         phantomOfCollidable(collA)->removeOverlappingCollidable(collidableOfHandle(pair.m_b));
     }
-    if (pair.m_b->m_type == HK_BROAD_PHASE_BORDER_ID) {
-        hkCollidable* collB = collidableOfHandle(pair.m_b);
-        phantomOfCollidable(collB)->removeOverlappingCollidable(collidableOfHandle(pair.m_a));
+    // BYTES: the type test goes through a const view (the handle is loaded again for the call).
+    if (((const hkBroadPhaseHandlePair&)pair).m_b->m_type == HK_BROAD_PHASE_BORDER_ID) {
+        hkLinkedCollidable* collA = collidableOfHandle(pair.m_a);
+        hkLinkedCollidable* collB = collidableOfHandle(pair.m_b);
+        phantomOfCollidable(collB)->removeOverlappingCollidable(collA);
     }
 }

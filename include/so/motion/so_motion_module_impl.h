@@ -34,155 +34,7 @@ class soMotionAnimObjCacheModule;
 class soTransitionModule;
 #endif
 
-#include <so/motion/so_motion_change_param.h>
-
-// HYPOTHESIS: in the motion module unit these getters are const members: the native code hoists their loads from
-// the object above the prologue register saves, which MWCC only does for a const this. The vtable layout is unchanged;
-// other units keep the non-const declarations (soMotionModuleNull defines them non-const).
-#ifdef SO_MOTION_MODULE_IMPL_UNIT
-#define SO_MOTION_GETTER_CONST const
-#else
-#define SO_MOTION_GETTER_CONST
-#endif
-
-class soMotionModule {
-public:
-    // TODO: verify params
-    virtual ~soMotionModule();
-    virtual void activate();
-    virtual void deactivate();
-    virtual void setData(void*);
-    virtual void updateFrame(float);
-    virtual void updateNode();
-    virtual float getRate();
-    virtual void setRate(float rate);
-    virtual void setLoopFlag(bool loopFlag);
-    virtual bool isLoopFlag();
-    virtual void setFrame(float frame);
-    virtual void setFrameSyncAnimCmd(float frame);
-    virtual float getFrame();
-    virtual bool isAnimResFile(int kind) SO_MOTION_GETTER_CONST;
-    virtual float getEndFrame(int kind) SO_MOTION_GETTER_CONST;
-    virtual float getEndFrame();
-    virtual bool isEnd();
-    virtual bool isLooped();
-    virtual bool isAnimCmd(int);
-    virtual char* getName(int kind, bool);
-    virtual char* getName();
-    virtual int getKind();
-    virtual float getWeight();
-    virtual float getPrevWeight();
-    virtual void setWeight(float weight);
-    virtual void setWeightRate(float weightRate);
-    virtual bool isBlend();
-    virtual void disableNode(int);
-    virtual Vec3f calcNode(int, int); // HYPOTHESIS: returns the transformed node position (hidden return buffer in r3)
-    virtual void calcNode(int, void*, void*);
-    virtual bool changeMotionRequest(soMotionChangeParam* changeParam);
-    virtual void processFixPosition();
-    virtual void processFixCamera();
-    virtual void add2ndAnimChr(int kind, bool, float frame, float rate);
-    virtual void remove2ndAnimChr();
-    virtual void set2ndRate(float rate);
-    virtual float get2ndFrame();
-    virtual int get2ndKind();
-    virtual bool is2ndEnd();
-    // HYPOTHESIS: formal argument order from native caller scheduling; the
-    // implementation uses the four integer arguments for part, motion, model
-    // node set and loop control, and stores the final control as one byte.
-    virtual void addPartialAnimChr(int partKind, int kind, int nodeSet, bool loop, float frame, float rate, bool sync);
-    virtual void removePartialAnimChr(int);
-    virtual void compRemovePartialAnimChr(int);
-    virtual void detachPartialAnimChr(u32, bool);
-    virtual void attachPartialAnimChr(u32);
-    virtual int getPartialSize();
-    virtual int getPartialKind(int) SO_MOTION_GETTER_CONST;
-#ifdef SO_MOTION_PARTIAL_INDEX_FIRST
-    virtual void setPartialRate(int part, float rate);
-#else
-    virtual void setPartialRate(float rate, int);
-#endif
-    virtual float getPartialRate(int) SO_MOTION_GETTER_CONST;
-#ifdef SO_MOTION_PARTIAL_INDEX_FIRST
-    virtual void setPartialFrame(int part, float frame);
-#else
-    virtual void setPartialFrame(float frame, int);
-#endif
-    virtual void setPartialFrameSyncAnimCmd(float frame, int);
-    virtual float getPartialFrame(int) SO_MOTION_GETTER_CONST;
-    virtual float getPartialEndFrame(int) SO_MOTION_GETTER_CONST;
-    virtual bool isEndPartial(int);
-    virtual bool isLoopedPartial(int);
-    virtual int getOtherAnimSize();
-    virtual int getOtherAnimKind(int) SO_MOTION_GETTER_CONST;
-    // HYPOTHESIS: the native parameter order is (layer, motion, loop, startFrame, rate); MWCC evaluates the arguments in declared order, which fixes the integer-before-float load order.
-    virtual void addOtherAnim(int, u32, bool, float, float);
-#ifdef SO_MOTION_ADD_OTHER_ANIM_RES_FILE
-    // MATCH-ONLY: the same slot as Weapon::attachInstance calls it: an animation resource file first and the floats last (the map's
-    // null module names it (float, float, int, int, int, bool); float arguments take f1/f2 in either order, but MWCC evaluates them after the integers).
-    virtual void addOtherAnim(nw4r::g3d::ResFileData* resFile, int, int, bool, float, float);
-#else
-    virtual void addOtherAnim(float, float, int, int, int, bool);
-#endif
-    virtual void removeOtherAnim(int);
-    virtual void setOtherAnimRate(int, float rate);
-    virtual float getOtherAnimRate(int);
-    virtual void setOtherAnimFrame(float frame, int);
-    virtual float getOtherAnimFrame(int);
-    virtual float getOtherAnimEndFrame(int);
-    virtual bool isEndOtherAnim(int);
-    virtual bool isLoopedOtherAnim(int);
-    virtual Vec3f getTransNTranslateEndFrame(int kind) SO_MOTION_GETTER_CONST; // MATCH-ONLY: the SDK declares (void*, int) with a float result; the binary returns the Vec3f through the hidden pointer
-    virtual Vec3f getTransNTranslate() SO_MOTION_GETTER_CONST;
-    virtual void updateTransMoveSpeed();
-    virtual bool isTransMove(); // HYPOTHESIS: takes no argument (the native Pikmin caller passes none)
-    virtual Vec3f getTransMoveSpeed() SO_MOTION_GETTER_CONST;
-    virtual Vec3f get2ndTransNTranslate() SO_MOTION_GETTER_CONST;
-    virtual void update2ndTransMoveSpeed();
-    virtual bool is2ndTransMove();
-    virtual Vec3f get2ndTransMoveSpeed() SO_MOTION_GETTER_CONST;
-    virtual Vec3f getBlendTransMoveSpeed() SO_MOTION_GETTER_CONST;
-    virtual int getNum();
-#ifdef FT_FIGHTER_FIELDS
-    virtual void setShareAdjustNode(int, float);
-#else
-    virtual void setShareAdjustNode(float, void*);
-#endif
-    virtual void setPartialCancelNodeData(void*);
-    virtual void enablePartialCancelNode(bool);
-    virtual Vec3f getNodeRotate(int nodeId) SO_MOTION_GETTER_CONST;
-    virtual Vec3f getNodeTranslate(int nodeId, bool) SO_MOTION_GETTER_CONST;
-    virtual Vec3f getNodeTranslate(float, int kind, int nodeId, bool) SO_MOTION_GETTER_CONST;
-    virtual void begin();
-    virtual void rewind();
-    virtual void turnBack();
-#ifdef SO_MOTION_NODE_ANIM_DECLS
-    virtual bool checkTransition(soModuleAccesser* moduleAccesser); // MATCH-ONLY: the symbol's parameter is an int that holds the accesser
-#else
-    virtual bool checkTransition(int);
-#endif
-    virtual void addDefaultTransitionTerm(void*, int numTerms);
-    virtual void addTransitionTerm(void*, int numTerms, int);
-    virtual void setShareCancelNode(int, int);
-    virtual void setOnlyChr(bool);
-    virtual void* getLastMotionTransitionInfo();
-    virtual void cacheAnimChrForce(int kind);
-    virtual void* setAnimObjCacheModule(void*); // returns the previous cache module
-    virtual void setCheckTexBind(); // TODO
-    virtual void* detachAnmObjChrBlend();
-    virtual void setAnmObjChrBlend(void*);
-    virtual void setResourceId(int, int);
-    virtual void clearResourceId();
-    virtual void setKindOffset(int kindOffset);
-    virtual void setShareAnimObjKind(int shareAnimObjKind);
-    virtual void setShareAnimObjPartialInfo(int, int);
-    virtual void setNoComp(bool);
-    virtual void setTransMoveSpeedNoScale(bool);
-    virtual bool isProcessFixPositionDone();
-    virtual bool isForceImmediatelyStatusInterpret();
-    virtual void changeMotion(soMotionChangeParam* changeParam);
-};
-static_assert(sizeof(soMotionModule) == 4, "Class is wrong size!");
+#include <so/motion/so_motion_module.h>
 
 class soMotionModuleImpl : public soMotionModule, public soStatusEventObserver, public soAnimCmdEventObserver, public soModelEventObserver, public soEventPresenter<soMotionEventObserver> {
 #if defined(FT_MODULE_BUILDER) || defined(WN_EM_SIMPLE_UNIT) || defined(SO_MOTION_MODULE_IMPL_UNIT) || defined(IT_ITEM_OBSERVER_CTORS)
@@ -293,6 +145,8 @@ public:
     void removeAnimChr(bool resetFlag);
     nw4r::g3d::ResFile openResFile(int kind, bool useOffset) const;                                       // HYPOTHESIS: name; inline
     nw4r::g3d::ResAnmChr getResAnmChr(const nw4r::g3d::ResFile& resFile, int kind, bool useOffset) const; // HYPOTHESIS: name; inline
+    void constructInstance(bool isFirst); // HYPOTHESIS: name; inline part of notifyEventConstructInstance
+    soOtherAnim& getOtherAnim(int part) { return m_otherAnims->at(part); } // HYPOTHESIS: name; an inline accessor
     void updateLoopedTransMoveSpeed();    // HYPOTHESIS: name; inline part of updateTransMoveSpeed
     void update2ndLoopedTransMoveSpeed(); // HYPOTHESIS: name; inline part of update2ndTransMoveSpeed
     static void moveAnimChr(soAnimChr& to, soAnimChr& from);  // HYPOTHESIS: name; inline part of change
@@ -369,7 +223,7 @@ public:
     // HYPOTHESIS: the native parameter order is (layer, motion, loop, startFrame, rate); MWCC evaluates the arguments in declared order, which fixes the integer-before-float load order.
     virtual void addOtherAnim(int, u32, bool, float, float);
 #ifdef SO_MOTION_ADD_OTHER_ANIM_RES_FILE
-    // MATCH-ONLY: the same slot as Weapon::attachInstance calls it: an animation resource file first and the floats last (the map's
+    // The same slot as Weapon::attachInstance calls it: an animation resource file first and the floats last (the map's
     // null module names it (float, float, int, int, int, bool); float arguments take f1/f2 in either order, but MWCC evaluates them after the integers).
     virtual void addOtherAnim(nw4r::g3d::ResFileData* resFile, int, int, bool, float, float);
 #else
@@ -383,7 +237,7 @@ public:
     virtual float getOtherAnimEndFrame(int);
     virtual bool isEndOtherAnim(int);
     virtual bool isLoopedOtherAnim(int);
-    virtual Vec3f getTransNTranslateEndFrame(int kind) SO_MOTION_GETTER_CONST; // MATCH-ONLY: the SDK declares (void*, int) with a float result; the binary returns the Vec3f through the hidden pointer
+    virtual Vec3f getTransNTranslateEndFrame(int kind) SO_MOTION_GETTER_CONST; // The SDK declares (void*, int) with a float result; the binary returns the Vec3f through the hidden pointer
     virtual Vec3f getTransNTranslate() SO_MOTION_GETTER_CONST;
     virtual void updateTransMoveSpeed();
     virtual bool isTransMove(); // HYPOTHESIS: takes no argument (the native Pikmin caller passes none)
@@ -408,7 +262,7 @@ public:
     virtual void rewind();
     virtual void turnBack();
 #ifdef SO_MOTION_NODE_ANIM_DECLS
-    virtual bool checkTransition(soModuleAccesser* moduleAccesser); // MATCH-ONLY: the symbol's parameter is an int that holds the accesser
+    virtual bool checkTransition(soModuleAccesser* moduleAccesser); // The symbol's parameter is an int that holds the accesser
 #else
     virtual bool checkTransition(int);
 #endif
@@ -445,17 +299,13 @@ public:
     virtual void notifyEventConstructInstance(bool, soModuleAccesser* moduleAccesser);
     virtual void notifyEventDestructInstance(soModuleAccesser* moduleAccesser);
 
-    // part2/part3
     void clearAnim();
     // HYPOTHESIS: parameter names; the flags are tested without narrowing, so they are bool.
     void change(float frame, float rate, int kind, bool isKeepLoop, bool loop, bool isKeepAnimCmd, bool reverse);
     nw4r::g3d::AnmObjChrRes* createNodeAnim(int, int, bool, u32*, bool);
     void syncPartialAnimCmdInterpreterMain(int, int, bool, const soAttributeFlag&, bool, float);
-#ifdef SO_MOTION_MODULE_IMPL_PART2_UNIT
-    // HYPOTHESIS: interpretCmdAdjustSubPartial.
-    void fn_27_1C1DC(const soAttributeFlag&) __attribute__((never_inline));
-#endif
     void applyDefaultTransitionTerm();
+    void processMotionRequests(); // HYPOTHESIS: name; the linker drops its own copy
     void interpretCmd();
     void interpretCmdPost();
     void interpretCmdSub(const soAttributeFlag&, bool) __attribute__((never_inline));

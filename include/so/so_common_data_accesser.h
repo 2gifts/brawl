@@ -55,7 +55,14 @@ struct soStatusData {
     s32 m_situationKind : 4; // HYPOTHESIS: status situation kind read by Fighter::notifyEventChangeStatus
     u32 unkC_4 : 4;
     u32 m_cancelKind : 3; // HYPOTHESIS: nonzero lets ftCancelModuleImpl re-enable transition group 10 on status change
-    u32 unkC_rest : 21;
+    u32 unkC_11 : 8;
+    u32 m_isFixSituation : 1; // HYPOTHESIS: soSituationModuleImpl passes it to setKind as the fixed flag
+    u32 unkC_20 : 2;
+    u32 m_isKeepCatch : 1; // HYPOTHESIS: soCollisionCatchModuleImpl keeps its parts on a status change when it is set
+    u32 m_isKeepSearch : 1; // HYPOTHESIS: the same for soCollisionSearchModuleImpl
+    u32 unkC_24 : 4;
+    u32 unkC_28 : 1;
+    u32 unkC_29 : 3;
 #endif
 };
 struct ftStatusData : public soStatusData { };
@@ -149,7 +156,7 @@ struct ftCommonParamFloat {
 };
 
 struct ftCommonParamIndefinite {
-    s32* m_0[0x5];
+    void* m_0[0x5];
 };
 
 struct ftCommonParamInt {
@@ -508,7 +515,7 @@ struct ftCommonParam {
     s32 m_570;
     s32 m_574;
     float m_578;
-    float m_57c;
+    s32 m_57c;
     float m_580;
     s32 m_584;
     s32 m_588;

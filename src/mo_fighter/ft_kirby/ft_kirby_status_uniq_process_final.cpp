@@ -876,14 +876,6 @@ void ftKirbyStatusUniqProcessFinal::setModelTurn(soModuleAccesser* moduleAccesse
     }
 }
 
-Vec3f ftKirbyStatusUniqProcessFinal::getStraightPosition(Vec3f* start, Vec3f* end, float rate) {
-    Vec3f pos;
-    pos.m_x = start->m_x + rate * (end->m_x - start->m_x);
-    pos.m_y = start->m_y + rate * (end->m_y - start->m_y);
-    pos.m_z = start->m_z + rate * (end->m_z - start->m_z);
-    return pos;
-}
-
 // HYPOTHESIS: the quadratic through three points (start, mid, end) evaluated at the fraction `rate` of the x range; when the three x
 // values are too close together for the determinant the points are spread by 0.05 and the result keeps the x of the start.
 Vec3f ftKirbyStatusUniqProcessFinal::getCurvePosition(Vec3f* start, Vec3f* mid, Vec3f* end, float rate) {
@@ -911,8 +903,12 @@ Vec3f ftKirbyStatusUniqProcessFinal::getCurvePosition(Vec3f* start, Vec3f* mid, 
     return pos;
 }
 
-Vec3f ftKirbyStatusUniqProcessFinal::getCenterPos(Vec3f* a, Vec3f* b) {
-    return *a + (*b - *a) * 0.5f;
+Vec3f ftKirbyStatusUniqProcessFinal::getStraightPosition(Vec3f* start, Vec3f* end, float rate) {
+    Vec3f pos;
+    pos.m_x = start->m_x + rate * (end->m_x - start->m_x);
+    pos.m_y = start->m_y + rate * (end->m_y - start->m_y);
+    pos.m_z = start->m_z + rate * (end->m_z - start->m_z);
+    return pos;
 }
 
 Vec3f ftKirbyStatusUniqProcessFinal::getTargetPosCalling(soModuleAccesser* moduleAccesser) {
@@ -920,6 +916,10 @@ Vec3f ftKirbyStatusUniqProcessFinal::getTargetPosCalling(soModuleAccesser* modul
     pos.m_x += soValueAccesser::getConstantFloat(moduleAccesser, 0xfc2, 0);
     pos.m_y += soValueAccesser::getConstantFloat(moduleAccesser, 0xfc3, 0);
     return pos;
+}
+
+Vec3f ftKirbyStatusUniqProcessFinal::getCenterPos(Vec3f* a, Vec3f* b) {
+    return *a + (*b - *a) * 0.5f;
 }
 
 Vec3f ftKirbyStatusUniqProcessFinal::getCenterPosAddHeight(Vec3f* a, Vec3f* b, float height, bool useHigher) {

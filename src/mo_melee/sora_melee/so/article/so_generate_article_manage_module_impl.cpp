@@ -31,34 +31,129 @@ soGenerateArticleManageModuleImpl::soGenerateArticleManageModuleImpl(soModuleAcc
     }
 }
 
-soGenerateArticleManageModuleImpl::~soGenerateArticleManageModuleImpl() { }
+soGenerateArticleManageModuleImpl::~soGenerateArticleManageModuleImpl() {
+}
 
-void soGenerateArticleManageModuleImpl::getArticleList(soArray<soArticle*>* articles, int articleId, int selector) {
-    switch (selector) {
-    case 0:
-        for (int i = 0; i < m_articles->size(); i++) {
-            if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
-                articles->push(m_articles->at(i));
+void soGenerateArticleManageModuleImpl::activate() {
+}
+
+inline void soGenerateArticleManageModuleImpl::deactivateArticles(bool treatAsRemoved) {
+    if (treatAsRemoved == true) {
+        int j;
+        soArticle* article;
+        s16 removeId;
+        int i;
+        soArticle* removed;
+        for (i = m_articles->size() - 1; i >= 0; i--) {
+            removed = m_articles->at(i);
+            article = m_articles->at(i);
+            int count = m_observers->size();
+            for (j = 0; j < count; j++) {
+                s16 manageId = article->getArticleEventManageId();
+                soArticleEventObserver& observer = m_observers->at(j);
+                if (manageId != -1) {
+                    removeId = observer.m_manageID;
+                    if (manageId == removeId) {
+                        if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
+                            soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
+                        }
+                        observer.m_sendID = -1;
+                        observer.m_manageID = -1;
+                    }
+                }
             }
+            m_articles->erase(i);
+            article->unlinkOwner(1);
+            removed->remove();
         }
-        break;
-    case 1:
-        for (int i = 0; i < m_articles->size(); i++) {
-            if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
-                articles->push(m_articles->at(i));
-                break;
-            }
+        m_articles->clear();
+        m_mediator->deactivate();
+        if (m_dynamicMediator != NULL) {
+            m_dynamicMediator->deactivate();
         }
-        break;
-    case 2:
+    } else {
         for (int i = m_articles->size() - 1; i >= 0; i--) {
-            if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
-                articles->push(m_articles->at(i));
-                break;
+            if (m_articles->at(i) != NULL) {
+                switch (m_articles->at(i)->getOwnerDeactiveTreatType()) {
+                case 0: {
+                    soArticle* removed;
+                    int j;
+                    soArticle* article;
+                    s16 removeId;
+                    removed = m_articles->at(i);
+                    article = m_articles->at(i);
+                    int count = m_observers->size();
+                    for (j = 0; j < count; j++) {
+                        s16 manageId = article->getArticleEventManageId();
+                        soArticleEventObserver& observer = m_observers->at(j);
+                        if (manageId != -1) {
+                            removeId = observer.m_manageID;
+                            if (manageId == removeId) {
+                                if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
+                                    soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
+                                }
+                                observer.m_sendID = -1;
+                                observer.m_manageID = -1;
+                            }
+                        }
+                    }
+                    m_articles->erase(i);
+                    article->unlinkOwner(1);
+                    removed->remove();
+                    break;
+                }
+                case 1: {
+                    s16 removeId;
+                    int j;
+                    soArticle* article;
+                    article = m_articles->at(i);
+                    int count = m_observers->size();
+                    for (j = 0; j < count; j++) {
+                        s16 manageId = article->getArticleEventManageId();
+                        soArticleEventObserver& observer = m_observers->at(j);
+                        if (manageId != -1) {
+                            removeId = observer.m_manageID;
+                            if (manageId == removeId) {
+                                if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
+                                    soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
+                                }
+                                observer.m_sendID = -1;
+                                observer.m_manageID = -1;
+                            }
+                        }
+                    }
+                    m_articles->erase(i);
+                    article->unlinkOwner(1);
+                    break;
+                }
+                case 2:
+                    break;
+                }
             }
         }
-        break;
     }
+}
+
+void soGenerateArticleManageModuleImpl::deactivate(bool treatAsRemoved) {
+    deactivateArticles(treatAsRemoved);
+}
+
+soArticle* soGenerateArticleManageModuleImpl::generate(int articleId, void* logAttackInfo, bool syncOwnerStatus) {
+    soModuleAccesser* moduleAccesser = static_cast<soModuleAccesser*>(logAttackInfo);
+    if (moduleAccesser == NULL) {
+        moduleAccesser = m_moduleAccesser;
+    }
+    soArticle* article;
+    if (articleId < m_mediator->getMediateNum()) {
+        article = m_mediator->generate(articleId, moduleAccesser);
+    } else {
+        if (m_dynamicMediator == NULL) {
+            return reinterpret_cast<soArticle*>(g_soArticleNull);
+        }
+        article = m_dynamicMediator->generate(articleId, moduleAccesser);
+    }
+    article->setSyncOwnerStatus(syncOwnerStatus);
+    return article;
 }
 
 void soGenerateArticleManageModuleImpl::shoot(int articleId, int selector, bool unlink) {
@@ -114,7 +209,79 @@ void soGenerateArticleManageModuleImpl::shoot(int articleId, int selector, bool 
     }
 }
 
-void soGenerateArticleManageModuleImpl::activate() { }
+void soGenerateArticleManageModuleImpl::remove(int articleId, int selector) {
+    if (isExist(articleId)) {
+        switch (selector) {
+        case 1: {
+            int j;
+            soArticle* article;
+            s32 removeId;
+            for (int i = 0; i < m_articles->size(); i++) {
+                if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
+                    soArticle* removed = m_articles->at(i);
+                    article = m_articles->at(i);
+                    int count = m_observers->size();
+                    for (j = 0; j < count; j++) {
+                        s16 manageId = article->getArticleEventManageId();
+                        soArticleEventObserver& observer = m_observers->at(j);
+                        if (manageId != -1) {
+                            removeId = observer.m_manageID;
+                            if (manageId == removeId) {
+                                if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
+                                    soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
+                                }
+                                observer.m_sendID = -1;
+                                observer.m_manageID = -1;
+                            }
+                        }
+                    }
+                    m_articles->erase(i);
+                    article->unlinkOwner(1);
+                    removed->remove();
+                    break;
+                }
+            }
+            break;
+        }
+        case 0:
+        case 2: {
+            int i;
+            soArticle* removed;
+            s32 removeId;
+            int j;
+            soArticle* article;
+            for (i = m_articles->size() - 1; i >= 0; i--) {
+                if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
+                    removed = m_articles->at(i);
+                    article = m_articles->at(i);
+                    int count = m_observers->size();
+                    for (j = 0; j < count; j++) {
+                        s16 manageId = article->getArticleEventManageId();
+                        soArticleEventObserver& observer = m_observers->at(j);
+                        if (manageId != -1) {
+                            removeId = observer.m_manageID;
+                            if (manageId == removeId) {
+                                if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
+                                    soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
+                                }
+                                observer.m_sendID = -1;
+                                observer.m_manageID = -1;
+                            }
+                        }
+                    }
+                    m_articles->erase(i);
+                    article->unlinkOwner(1);
+                    removed->remove();
+                    if (selector == 2) {
+                        break;
+                    }
+                }
+            }
+            break;
+        }
+        }
+    }
+}
 
 void soGenerateArticleManageModuleImpl::removeExist(int articleId, int selector) {
     if (isExist(articleId) == true) {
@@ -211,12 +378,138 @@ void soGenerateArticleManageModuleImpl::changeStatus(int articleId, int statusKi
     }
 }
 
+void soGenerateArticleManageModuleImpl::setVisibilityWhole(int articleId, bool visible, int selector) {
+    if (isExist(articleId)) {
+        soArrayVector<soArticle*, 24> articles;
+        getArticleList(&articles, articleId, selector);
+        for (int i = 0; i < articles.size(); i++) {
+            articles.at(i)->setVisibilityWhole(visible);
+        }
+    }
+}
+
+void soGenerateArticleManageModuleImpl::set2nd(int articleId, u8 second, int selector) {
+    if (isExist(articleId)) {
+        soArrayVector<soArticle*, 24> articles;
+        getArticleList(&articles, articleId, selector);
+        for (int i = 0; i < articles.size(); i++) {
+            articles.at(i)->set2nd(second);
+        }
+    }
+}
+
 void soGenerateArticleManageModuleImpl::setSituationKind(int articleId, SituationKind situationKind) {
     if (isExist(articleId)) {
         for (int i = 0; i < m_articles->size(); i++) {
             if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
                 m_articles->at(i)->setSituationKind(situationKind);
             }
+        }
+    }
+}
+
+void soGenerateArticleManageModuleImpl::removeExistTaskId(int taskId) {
+    int j;
+    soArticle* article;
+    s32 removeId;
+    for (int i = m_articles->size() - 1; i >= 0; i--) {
+        if (m_articles->at(i) != NULL && (u32)taskId == (u32)m_articles->at(i)->getTaskId()) {
+            soArticle* removed = m_articles->at(i);
+            article = m_articles->at(i);
+            int count = m_observers->size();
+            for (j = 0; j < count; j++) {
+                s16 manageId = article->getArticleEventManageId();
+                soArticleEventObserver& observer = m_observers->at(j);
+                if (manageId != -1) {
+                    removeId = observer.m_manageID;
+                    if (manageId == removeId) {
+                        if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
+                            soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
+                        }
+                        observer.m_sendID = -1;
+                        observer.m_manageID = -1;
+                    }
+                }
+            }
+            m_articles->erase(i);
+            article->unlinkOwner(1);
+            removed->remove();
+        }
+    }
+}
+
+void soGenerateArticleManageModuleImpl::eject(int taskId) {
+    int j;
+    soArticle* article;
+    s32 removeId;
+    for (int i = m_articles->size() - 1; i >= 0; i--) {
+        if (m_articles->at(i) != NULL && (u32)taskId == (u32)m_articles->at(i)->getTaskId()) {
+            article = m_articles->at(i);
+            int count = m_observers->size();
+            for (j = 0; j < count; j++) {
+                s16 manageId = article->getArticleEventManageId();
+                soArticleEventObserver& observer = m_observers->at(j);
+                if (manageId != -1) {
+                    removeId = observer.m_manageID;
+                    if (manageId == removeId) {
+                        if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
+                            soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
+                        }
+                        observer.m_sendID = -1;
+                        observer.m_manageID = -1;
+                    }
+                }
+            }
+            m_articles->erase(i);
+            article->unlinkOwner(1);
+        }
+    }
+}
+
+// Weak in the original as well: the class's table is in another file.
+inline void soArticleEventObserver::addObserver(short param1, s8 param2) {
+    addObserverSub(param1, this, param2);
+}
+
+inline bool soGenerateArticleManageModuleImpl::isExistTaskId(int taskId) {
+    for (int i = 0; i < m_articles->size(); i++) {
+        if (m_articles->at(i) != NULL && (u32)taskId == (u32)m_articles->at(i)->getTaskId()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void soGenerateArticleManageModuleImpl::entry(soArticle* article) {
+    m_articles->size();
+    if (article->isNull() != true) {
+        if (isExistTaskId(article->getTaskId()) != true) {
+            article->linkOwner(1, m_moduleAccesser->m_stageObject->m_taskId);
+            if (m_moduleAccesser->getLinkModule().searchNode(article->getTaskId()) != NULL) {
+                m_articles->push(article);
+                int count = m_observers->size();
+                soArticleEventObserver* observer;
+                for (int i = 0; i < count; i++) {
+                    observer = &m_observers->at(i);
+                    if (observer->m_manageID == -1) {
+                        observer->addObserver(article->getArticleEventManageId(), -1);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void soGenerateArticleManageModuleImpl::have(int articleId, int arg, int selector, int taskId) {
+    if (isExist(articleId)) {
+        if ((u32)taskId == (u32)-1) {
+            taskId = m_moduleAccesser->m_stageObject->m_taskId;
+        }
+        soArrayVector<soArticle*, 24> articles;
+        getArticleList(&articles, articleId, selector);
+        for (int i = 0; i < articles.size(); i++) {
+            articles.at(i)->have(taskId, arg, -1);
         }
     }
 }
@@ -578,129 +871,37 @@ soArticle* soGenerateArticleManageModuleImpl::getArticleFromNo(int articleId, in
     return NULL;
 }
 
+void soGenerateArticleManageModuleImpl::getArticleList(soArray<soArticle*>* articles, int articleId, int selector) {
+    switch (selector) {
+    case 0:
+        for (int i = 0; i < m_articles->size(); i++) {
+            if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
+                articles->push(m_articles->at(i));
+            }
+        }
+        break;
+    case 1:
+        for (int i = 0; i < m_articles->size(); i++) {
+            if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
+                articles->push(m_articles->at(i));
+                break;
+            }
+        }
+        break;
+    case 2:
+        for (int i = m_articles->size() - 1; i >= 0; i--) {
+            if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
+                articles->push(m_articles->at(i));
+                break;
+            }
+        }
+        break;
+    }
+}
+
 void soGenerateArticleManageModuleImpl::notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4) {
     if (unk4 == 1 && eventInfo->m_eventKind == 0x3c) {
         eject(stageObject->m_taskId);
-    }
-}
-
-void soGenerateArticleManageModuleImpl::setDynamicArticleMediator(soArticleMediator* mediator) {
-    m_dynamicMediator = mediator;
-}
-
-void soGenerateArticleManageModuleImpl::setAutoRecycle(bool enabled) {
-    m_mediator->setAutoRecycle(enabled);
-    if (m_dynamicMediator != NULL) {
-        m_dynamicMediator->setAutoRecycle(enabled);
-    }
-}
-
-soArticle* soGenerateArticleManageModuleImpl::generate(int articleId, void* logAttackInfo, bool syncOwnerStatus) {
-    soModuleAccesser* moduleAccesser = static_cast<soModuleAccesser*>(logAttackInfo);
-    if (moduleAccesser == NULL) {
-        moduleAccesser = m_moduleAccesser;
-    }
-    soArticle* article;
-    if (articleId < m_mediator->getMediateNum()) {
-        article = m_mediator->generate(articleId, moduleAccesser);
-    } else {
-        if (m_dynamicMediator == NULL) {
-            return reinterpret_cast<soArticle*>(g_soArticleNull);
-        }
-        article = m_dynamicMediator->generate(articleId, moduleAccesser);
-    }
-    article->setSyncOwnerStatus(syncOwnerStatus);
-    return article;
-}
-
-void soGenerateArticleManageModuleImpl::setVisibilityWhole(int articleId, bool visible, int selector) {
-    if (isExist(articleId)) {
-        soArrayVector<soArticle*, 24> articles;
-        getArticleList(&articles, articleId, selector);
-        for (int i = 0; i < articles.size(); i++) {
-            articles.at(i)->setVisibilityWhole(visible);
-        }
-    }
-}
-
-void soGenerateArticleManageModuleImpl::set2nd(int articleId, u8 second, int selector) {
-    if (isExist(articleId)) {
-        soArrayVector<soArticle*, 24> articles;
-        getArticleList(&articles, articleId, selector);
-        for (int i = 0; i < articles.size(); i++) {
-            articles.at(i)->set2nd(second);
-        }
-    }
-}
-
-void soGenerateArticleManageModuleImpl::have(int articleId, int arg, int selector, int taskId) {
-    if (isExist(articleId)) {
-        if ((u32)taskId == (u32)-1) {
-            taskId = m_moduleAccesser->m_stageObject->m_taskId;
-        }
-        soArrayVector<soArticle*, 24> articles;
-        getArticleList(&articles, articleId, selector);
-        for (int i = 0; i < articles.size(); i++) {
-            articles.at(i)->have(taskId, arg, -1);
-        }
-    }
-}
-
-void soGenerateArticleManageModuleImpl::eject(int taskId) {
-    int j;
-    soArticle* article;
-    s32 removeId;
-    for (int i = m_articles->size() - 1; i >= 0; i--) {
-        if (m_articles->at(i) != NULL && (u32)taskId == (u32)m_articles->at(i)->getTaskId()) {
-            article = m_articles->at(i);
-            int count = m_observers->size();
-            for (j = 0; j < count; j++) {
-                s16 manageId = article->getArticleEventManageId();
-                soArticleEventObserver& observer = m_observers->at(j);
-                if (manageId != -1) {
-                    removeId = observer.m_manageID;
-                    if (manageId == removeId) {
-                        if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
-                            soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
-                        }
-                        observer.m_sendID = -1;
-                        observer.m_manageID = -1;
-                    }
-                }
-            }
-            m_articles->erase(i);
-            article->unlinkOwner(1);
-        }
-    }
-}
-
-void soGenerateArticleManageModuleImpl::removeExistTaskId(int taskId) {
-    int j;
-    soArticle* article;
-    s32 removeId;
-    for (int i = m_articles->size() - 1; i >= 0; i--) {
-        if (m_articles->at(i) != NULL && (u32)taskId == (u32)m_articles->at(i)->getTaskId()) {
-            soArticle* removed = m_articles->at(i);
-            article = m_articles->at(i);
-            int count = m_observers->size();
-            for (j = 0; j < count; j++) {
-                s16 manageId = article->getArticleEventManageId();
-                soArticleEventObserver& observer = m_observers->at(j);
-                if (manageId != -1) {
-                    removeId = observer.m_manageID;
-                    if (manageId == removeId) {
-                        if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
-                            soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
-                        }
-                        observer.m_sendID = -1;
-                        observer.m_manageID = -1;
-                    }
-                }
-            }
-            m_articles->erase(i);
-            article->unlinkOwner(1);
-            removed->remove();
-        }
     }
 }
 
@@ -736,385 +937,13 @@ void soGenerateArticleManageModuleImpl::notifyEventChangeStatus(int statusKind, 
     }
 }
 
-void soGenerateArticleManageModuleImpl::remove(int articleId, int selector) {
-    if (isExist(articleId)) {
-        switch (selector) {
-        case 1: {
-            int j;
-            soArticle* article;
-            s32 removeId;
-            for (int i = 0; i < m_articles->size(); i++) {
-                if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
-                    soArticle* removed = m_articles->at(i);
-                    article = m_articles->at(i);
-                    int count = m_observers->size();
-                    for (j = 0; j < count; j++) {
-                        s16 manageId = article->getArticleEventManageId();
-                        soArticleEventObserver& observer = m_observers->at(j);
-                        if (manageId != -1) {
-                            removeId = observer.m_manageID;
-                            if (manageId == removeId) {
-                                if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
-                                    soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
-                                }
-                                observer.m_sendID = -1;
-                                observer.m_manageID = -1;
-                            }
-                        }
-                    }
-                    m_articles->erase(i);
-                    article->unlinkOwner(1);
-                    removed->remove();
-                    break;
-                }
-            }
-            break;
-        }
-        case 0:
-        case 2: {
-            int i;
-            soArticle* removed;
-            s32 removeId;
-            int j;
-            soArticle* article;
-            for (i = m_articles->size() - 1; i >= 0; i--) {
-                if (m_articles->at(i) != NULL && articleId == m_articles->at(i)->getArticleId()) {
-                    removed = m_articles->at(i);
-                    article = m_articles->at(i);
-                    int count = m_observers->size();
-                    for (j = 0; j < count; j++) {
-                        s16 manageId = article->getArticleEventManageId();
-                        soArticleEventObserver& observer = m_observers->at(j);
-                        if (manageId != -1) {
-                            removeId = observer.m_manageID;
-                            if (manageId == removeId) {
-                                if (soEventSystem::getInstance()->getInstanceManager().isContain(removeId) == true) {
-                                    soEventSystem::getInstance()->getManager(observer.m_manageID)->eraseObserver(observer.m_unitID, observer.m_sendID);
-                                }
-                                observer.m_sendID = -1;
-                                observer.m_manageID = -1;
-                            }
-                        }
-                    }
-                    m_articles->erase(i);
-                    article->unlinkOwner(1);
-                    removed->remove();
-                    if (selector == 2) {
-                        break;
-                    }
-                }
-            }
-            break;
-        }
-        }
+void soGenerateArticleManageModuleImpl::setDynamicArticleMediator(soArticleMediator* mediator) {
+    m_dynamicMediator = mediator;
+}
+
+void soGenerateArticleManageModuleImpl::setAutoRecycle(bool enabled) {
+    m_mediator->setAutoRecycle(enabled);
+    if (m_dynamicMediator != NULL) {
+        m_dynamicMediator->setAutoRecycle(enabled);
     }
-}
-
-#include <so/so_instance_manager.h>
-// TODO: clean up, give variables real names
-namespace jj_932A0 {
-class Mgr {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3(s16 a, s16 b);
-};
-
-class soEventSystem {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual u32 v6(s16 id);
-};
-
-extern "C" soEventSystem* getInstance__13soEventSystemFv();
-extern "C" Mgr* getManager__13soEventSystemFl(soEventSystem*, s32);
-
-struct Ev {
-    s16 m0;
-    s16 m2;
-    s16 m4;
-    s16 m6;
-    s16 m8;
-};
-
-class Elem {
-public:
-    virtual void e0();
-    virtual void e1();
-    virtual void e2();
-    virtual void e3();
-    virtual void e4();
-    virtual void e5();
-    virtual void e6();
-    virtual s16 e7();
-    virtual void e8();
-    virtual void e9();
-    virtual void e10();
-    virtual void e11();
-    virtual void e12();
-    virtual void e13();
-    virtual void e14();
-    virtual void e15();
-    virtual void e16();
-    virtual void e17();
-    virtual void e18();
-    virtual void e19();
-    virtual void e20();
-    virtual void e21();
-    virtual s32 e22();
-    virtual void e23();
-    virtual void e24();
-    virtual void e25();
-    virtual void e26(s32 a);
-};
-
-class ElemList {
-public:
-    virtual void l0();
-    virtual Elem** at(s32 i);
-    virtual void l2();
-    virtual s32 size();
-    virtual void l4();
-    virtual void l5();
-    virtual void l6();
-    virtual void l7();
-    virtual void l8();
-    virtual void l9();
-    virtual void l10();
-    virtual void l11();
-    virtual void remove(s32 i);
-};
-
-class EvList {
-public:
-    virtual void l0();
-    virtual Ev* at(s32 i);
-    virtual void l2();
-    virtual s32 size();
-};
-
-class Obj {
-public:
-    virtual void o0();
-    virtual void o1();
-    virtual void o2();
-    virtual void o3();
-    virtual void o4();
-    virtual void o5();
-    virtual void o6();
-};
-
-struct Owner {
-    void* vt;
-    char pad[0x28];
-    ElemList* m2c;
-    Obj* m30;
-    EvList* m34;
-    Obj* m38;
-
-    inline void run(u32 mode) {
-        if (mode == 1U) {
-            s32 j;
-            Elem* b;
-            s16 y;
-            s32 i;
-            Elem* a;
-            for (i = m2c->size() - 1; i >= 0; i--) {
-                a = *m2c->at(i);
-                b = *m2c->at(i);
-                s32 n = m34->size();
-                for (j = 0; j < n; j++) {
-                    s16 x = b->e7();
-                    Ev* ev = m34->at(j);
-                    if (x != -1) {
-                        y = ev->m4;
-                        if (x == y) {
-                            if (getInstance__13soEventSystemFv()->v6(y) == 1U) {
-                                getManager__13soEventSystemFl(getInstance__13soEventSystemFv(), ev->m4)->v3(ev->m6, ev->m8);
-                            }
-                            ev->m8 = -1;
-                            ev->m4 = -1;
-                        }
-                    }
-                }
-                m2c->remove(i);
-                b->e26(1);
-                a->e5();
-            }
-            m2c->l8();
-            m30->o6();
-            if (m38 != 0) {
-                m38->o6();
-            }
-        } else {
-            for (s32 i = m2c->size() - 1; i >= 0; i--) {
-                if (*m2c->at(i) != 0) {
-                    switch ((*m2c->at(i))->e22()) {
-                    case 0: {
-                        Elem* a;
-                        s32 j;
-                        Elem* b;
-                        s16 y;
-                        a = *m2c->at(i);
-                        b = *m2c->at(i);
-                        s32 n = m34->size();
-                        for (j = 0; j < n; j++) {
-                            s16 x = b->e7();
-                            Ev* ev = m34->at(j);
-                            if (x != -1) {
-                                y = ev->m4;
-                                if (x == y) {
-                                    if (getInstance__13soEventSystemFv()->v6(y) == 1U) {
-                                        getManager__13soEventSystemFl(getInstance__13soEventSystemFv(), ev->m4)->v3(ev->m6, ev->m8);
-                                    }
-                                    ev->m8 = -1;
-                                    ev->m4 = -1;
-                                }
-                            }
-                        }
-                        m2c->remove(i);
-                        b->e26(1);
-                        a->e5();
-                        break;
-                    }
-                    case 1: {
-                        s16 y;
-                        s32 j;
-                        Elem* b;
-                        b = *m2c->at(i);
-                        s32 n = m34->size();
-                        for (j = 0; j < n; j++) {
-                            s16 x = b->e7();
-                            Ev* ev = m34->at(j);
-                            if (x != -1) {
-                                y = ev->m4;
-                                if (x == y) {
-                                    if (getInstance__13soEventSystemFv()->v6(y) == 1U) {
-                                        getManager__13soEventSystemFl(getInstance__13soEventSystemFv(), ev->m4)->v3(ev->m6, ev->m8);
-                                    }
-                                    ev->m8 = -1;
-                                    ev->m4 = -1;
-                                }
-                            }
-                        }
-                        m2c->remove(i);
-                        b->e26(1);
-                        break;
-                    }
-                    case 2:
-                        break;
-                    }
-                }
-            }
-        }
-    }
-};
-
-extern "C" void fn_27_932A0(Owner* self, u32 mode) {
-    self->run(mode);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_94E00 {
-struct Item {
- virtual u32 state();
- virtual void v1();
- virtual void v2();
- virtual void v3();
- virtual void v4();
- virtual void v5();
- virtual void v6();
- virtual short id();
- virtual u32 key();
- virtual void v9();
- virtual void v10();
- virtual void v11();
- virtual void v12();
- virtual void v13();
- virtual void v14();
- virtual void v15();
- virtual void v16();
- virtual void v17();
- virtual void v18();
- virtual void v19();
- virtual void v20();
- virtual void v21();
- virtual void v22();
- virtual void v23();
- virtual void v24();
- virtual void setup(int, void*);
-};
-struct Entry {
- virtual void set(short, int);
- virtual void v1();
- short value;
-};
-struct List {
- virtual void v0();
- virtual Item** at(int);
- virtual void v2();
- virtual int size();
- virtual void v4();
- virtual void v5();
- virtual void v6();
- virtual void v7();
- virtual void v8();
- virtual void v9();
- virtual void add(Item**);
-};
-struct Entries {
- virtual void v0();
- virtual Entry* at(int);
- virtual void v2();
- virtual int size();
-};
-struct Checker {
- virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
- virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
- virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
- virtual void v12(); virtual void v13(); virtual int test(u32);
-};
-struct Inner { char pad[0x28]; void* data; };
-struct Sub { char pad[0x54]; Checker* checker; };
-struct Context { char pad[8]; Inner* inner; char pad2[0xcc]; Sub* sub; };
-struct Self { char pad[0x28]; Context* context; List* list; char pad2[4]; Entries* entries; };
-inline bool contains(Self* self, u32 key) {
- for (int i = 0; i < self->list->size(); i++) {
-  if (*self->list->at(i) && (*self->list->at(i))->key() == key) return true;
- }
- return false;
-}
-extern "C" void fn_27_94E00(Self* self, Item* item) {
- self->list->size();
- if (item->state() != 1) {
-  u32 key = item->key();
-  if (contains(self, key) != true) {
-   item->setup(1, self->context->inner->data);
-   Checker* checker = self->context->sub->checker;
-   if (checker->test(item->key())) {
-    self->list->add(&item);
-    int count = self->entries->size();
-    Entry* entry;
-    for (int i = 0; i < count; i++) {
-     entry = self->entries->at(i);
-     if (entry->value == -1) {
-      entry->set(item->id(), -1);
-      return;
-     }
-    }
-   }
-  }
- }
-}
-}
-
-void soArticleEventObserver::addObserver(short param1, s8 param2) {
-    addObserverSub(param1, this, param2);
 }

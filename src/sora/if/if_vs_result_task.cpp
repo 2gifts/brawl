@@ -427,8 +427,6 @@ extern "C" void OSReport(const char* msg, ...);
 // isReadyNextGame and gfSceneRoot::layerUpdateFrame.
 extern "C" muWifiCntWndTask* fn_800DA15C(int kind, nw4r::g3d::ResFile* resFile, nw4r::g3d::ScnMdlExpand* expand, const char* node,
                                         int drawPriority, int heap, int heap2);
-extern "C" void fn_800D1ADC(muWifiInterfaceTask* task, bool next);
-extern "C" bool fn_800D1BC8(muWifiInterfaceTask* task);
 
 static inline float getRowColorFrame(ifVsResultTask* task, u32 player);
 
@@ -722,14 +720,14 @@ void ifVsResultTask::processAnim() {
     }
     case State_Unk7: {
         if (controlWifiPlayers(this) && m_unk668) {
-            fn_800D1ADC(g_muWifiInterfaceTask, true);
+            g_muWifiInterfaceTask->setContinueNextGame(true);
             m_unk74 = 0;
             m_state = State_Unk8;
         }
         break;
     }
     case State_Unk8: {
-        if (fn_800D1BC8(g_muWifiInterfaceTask)) {
+        if (g_muWifiInterfaceTask->isReadyNextGame()) {
             m_state = State_Closing;
             m_unk74 = 0;
             g_sndSystem->stopBGM(0x3C);
@@ -746,7 +744,7 @@ void ifVsResultTask::processAnim() {
     }
     case State_Unk9: {
         if (controlWifiPlayers(this) && m_unk668) {
-            fn_800D1ADC(g_muWifiInterfaceTask, false);
+            g_muWifiInterfaceTask->setContinueNextGame(false);
             m_unk669 = 0;
             m_unk74 = 0;
             m_state = State_Unk10;
@@ -838,18 +836,18 @@ void ifVsResultTask::processAnim() {
                     m_state = State_Unk7;
                 } else {
                     OSReport("ResultTimeOut NextStep:if_ResCom_WifiExit\n");
-                    fn_800D1ADC(g_muWifiInterfaceTask, false);
+                    g_muWifiInterfaceTask->setContinueNextGame(false);
                     m_unk669 = 0;
                     m_unk74 = 0;
                     m_state = State_Unk10;
                 }
             } else if (step == 5) {
                 OSReport("ResultTimeOut on ReplaySave\n");
-                fn_800D1ADC(g_muWifiInterfaceTask, false);
+                g_muWifiInterfaceTask->setContinueNextGame(false);
                 m_unk669 = 0;
             } else if (step == 7 && m_unk668 == 0) {
                 OSReport("ResultTimeOut at Wait UploadComplete...\n");
-                fn_800D1ADC(g_muWifiInterfaceTask, false);
+                g_muWifiInterfaceTask->setContinueNextGame(false);
                 m_unk669 = 0;
                 m_unk74 = 0;
                 m_state = State_Unk10;

@@ -17,6 +17,17 @@ struct grHitCircleData {
     u8 m_groupIndex;
     int m_team;
     bool m_isEnable;
+
+    grHitCircleData() {
+        m_subject = NULL;
+        m_pos = Vec2f(0.0f, 0.0f);
+        m_radius = 7.0f;
+        m_id = -1;
+        m_groupIndex = 0;
+        m_team = -1;
+        m_isEnable = true;
+    }
+    Vec2f getPos() const { return m_pos; }
 };
 static_assert(sizeof(grHitCircleData) == 0x20, "Class is wrong size!");
 
@@ -37,6 +48,7 @@ public:
         : m_start(NULL), m_end(NULL), m_current(NULL), m_count(0), m_team(team), m_isEnable(true) { }
     virtual ~grHitCircleObserverTeam();
 
+    void addHitCircle(const grHitCircleData& data); // HYPOTHESIS: parameter type
     void enableHitCircle(bool isEnable, u32 id);
     void enableHitCircle(bool isEnable);
     void setPos(Vec2f* pos, u32 id);
@@ -74,7 +86,7 @@ public:
     }
 
     void update();
-    void addHitCircle(grHitCircleData* data); // HYPOTHESIS: parameter type
+    void addHitCircle(const grHitCircleData& data); // HYPOTHESIS: parameter type
     void enableHitCircle(bool isEnable, int team, u32 id); // HYPOTHESIS: parameter types
     void enableHitCircle(bool isEnable); // HYPOTHESIS: parameter type
     void setPos(Vec2f* pos, int team, u32 id); // HYPOTHESIS: parameter types

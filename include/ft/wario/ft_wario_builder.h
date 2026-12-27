@@ -89,6 +89,7 @@ public:
             Heaps::HeapType instHeap,
             Heaps::HeapType nwModelInstHeap,
             Heaps::HeapType nwMotionInstHeap);
+    virtual ~ftWario() { }
     ftWarioExtendParam* getExtendParam();
     virtual void onActivate();
     virtual void onDeactivate();
@@ -98,6 +99,7 @@ public:
     virtual void notifyEventChangeStatus(int, int, const soStatusData*, soModuleAccesser*);
     virtual bool notifyEventAnimCmd(acAnimCmd*, soModuleAccesser*, s32);
     virtual void notifyEventCollisionSearch(soCollisionLog*, soModuleAccesser*);
+    virtual u32 getChangeSucceedOption() { return 0x7FAD; }
     virtual void change(void*, int);
     virtual void setupChangeSucceedWork(void*);
     virtual void changeSucceedCore(void*, int);

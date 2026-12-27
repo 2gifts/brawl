@@ -20,6 +20,12 @@ ftCancelModuleImpl::ftCancelModuleImpl(soModuleAccesser* moduleAccesser) :
     m_isUnableCancelStatus(false) {
 }
 
+void ftCancelModuleImpl::postInitialize(soModuleAccesser* moduleAccesser) {
+    soStatusEventObserver::addObserverSubS16(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), *this, -1);
+    soAnimCmdEventObserver::addObserverSubS16(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), *this, -1);
+    soSituationEventObserver::addObserverSubS16(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), *this, -1);
+}
+
 inline void ftCancelModuleImpl::unableCancelAll() {
     int j;
     int i;
@@ -30,31 +36,6 @@ inline void ftCancelModuleImpl::unableCancelAll() {
     }
     m_isEnableCancel = false;
     m_statusKind = -1;
-}
-
-bool ftCancelModuleImpl::isObserv(char unitId) {
-    return unitId == 100;
-}
-
-void ftCancelModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { }
-
-void ftCancelModuleImpl::processFixPosition() {
-    if (m_statusKind != -1 && isEnableCancel() == true) {
-        if (m_statusKind != m_moduleAccesser->getSituationModule().getKind()) {
-            enableCancelTransitionGroup(m_moduleAccesser->getSituationModule().getKind());
-        }
-    }
-}
-
-bool ftCancelModuleImpl::isEnableCancel() const {
-    return m_isEnableCancel;
-}
-
-void ftCancelModuleImpl::unableCancelStatus() {
-    if (!m_isUnableCancelStatus) {
-        m_isUnableCancelStatus = true;
-        unableCancelAll();
-    }
 }
 
 void ftCancelModuleImpl::enableCancelTransitionGroup(SituationKind kind) {
@@ -75,27 +56,6 @@ void ftCancelModuleImpl::enableCancelTransitionGroup(SituationKind kind) {
             }
         }
     }
-}
-
-// TODO: clean up - near-miss: the original schedules the status data load above the two cancel resets.
-void ftCancelModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
-    unableCancelAll();
-    if (statusData->m_cancelKind != 0) {
-        if (!m_moduleAccesser->getWorkManageModule().isFlag(0x1200000B) &&
-            !m_moduleAccesser->getWorkManageModule().isFlag(0x12000018) &&
-            !m_moduleAccesser->getWorkManageModule().isFlag(0x1200002D) &&
-            !m_moduleAccesser->getWorkManageModule().isFlag(0x12000022)) {
-            m_moduleAccesser->getStatusModule().enableTransitionTermGroup(10);
-        }
-    }
-    m_isUnableCancelStatus = false;
-}
-
-// TODO: clean up - near-miss (register allocation of the re-registration checks in changeManageId).
-void ftCancelModuleImpl::postInitialize(soModuleAccesser* moduleAccesser) {
-    soStatusEventObserver::addObserverSubS16(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), *this, -1);
-    soAnimCmdEventObserver::addObserverSubS16(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), *this, -1);
-    soSituationEventObserver::addObserverSubS16(static_cast<soEventManager&>(moduleAccesser->getEventManageModule()).getManageId(), *this, -1);
 }
 
 bool ftCancelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3) {
@@ -131,4 +91,42 @@ bool ftCancelModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
             return true;
     }
     return false;
+}
+
+bool ftCancelModuleImpl::isObserv(char unitId) {
+    return unitId == 100;
+}
+
+void ftCancelModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    unableCancelAll();
+    if (statusData->m_cancelKind != 0) {
+        if (!m_moduleAccesser->getWorkManageModule().isFlag(0x1200000B) &&
+            !m_moduleAccesser->getWorkManageModule().isFlag(0x12000018) &&
+            !m_moduleAccesser->getWorkManageModule().isFlag(0x1200002D) &&
+            !m_moduleAccesser->getWorkManageModule().isFlag(0x12000022)) {
+            m_moduleAccesser->getStatusModule().enableTransitionTermGroup(10);
+        }
+    }
+    m_isUnableCancelStatus = false;
+}
+
+void ftCancelModuleImpl::notifyEventChangeSituation(SituationKind kind, SituationKind prevKind, soModuleAccesser* moduleAccesser) { }
+
+void ftCancelModuleImpl::processFixPosition() {
+    if (m_statusKind != -1 && isEnableCancel() == true) {
+        if (m_statusKind != m_moduleAccesser->getSituationModule().getKind()) {
+            enableCancelTransitionGroup(m_moduleAccesser->getSituationModule().getKind());
+        }
+    }
+}
+
+bool ftCancelModuleImpl::isEnableCancel() const {
+    return m_isEnableCancel;
+}
+
+void ftCancelModuleImpl::unableCancelStatus() {
+    if (!m_isUnableCancelStatus) {
+        m_isUnableCancelStatus = true;
+        unableCancelAll();
+    }
 }

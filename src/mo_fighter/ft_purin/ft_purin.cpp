@@ -1,13 +1,40 @@
-#define FT_FIGHTER_ANIMCMD_LONG
-#define FT_MARTH_RUNTIME_HELPERS
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first (native order: the
+// parameter accesser, the kinetic mediator, the article mediator, the fighter builder, the pool sub).
+template <typename Info, typename Next> class soInstancePoolSub;
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+template <class PoolList, class AssignmentList, class KindInfo, class Extra> class soArticleMediatorImpl;
+template <typename List, typename Transactors> class soKineticMediatorImpl;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+#define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
-#define MT_VEC3F_CTOR_NOINLINE
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
+// The article pools, the kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names,
+// weak copies): wn/wn_article_pool.h, ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define WN_ARTICLE_POOL_INSTANCE_NAMES
+#define SO_ARRAY_LINE_HIERARCHY_RENAMED
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define FT_KINETIC_IMPL_DTOR_INLINE
+#define SO_TEAM_DTOR_WEAK // BYTES: a weak copy of the team destructor in the REL
+#define FT_ARTICLE_KIND_INFO ftPurinArticleKindInfo
+#define FT_FIGHTER_ANIMCMD_LONG
 #define WN_WEAPON_ANIMCMD_LONG
+#define SO_KINETIC_ENERGY_INLINE_CTOR
 #define FT_TEAM_TYPED_INTERFACE
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ft/ft_event_unit_instance.h>
+#include <ut/ut_list.h>
+#include <ft/builder/ft_class_order.h>
 #include <so/so_instance_manager.h>
 class soAnimCmdControlUnit;
-// MATCH-ONLY: the native control-unit manager retains its empty base teardown
-// call. Specialize this owner so kinetic managers keep their existing inlining.
+// BYTES: the fighter's and the accessory's control-unit managers call their empty base destructor (never_inline), while the
+// kinetic managers inline theirs, so the form is chosen for this element type only.
 template <>
 class soInstanceManagerFullProperty<soAnimCmdControlUnit> : public soInstanceManager<soAnimCmdControlUnit>,
                                       public soInstanceManagerPriorityPolicy<soAnimCmdControlUnit>,
@@ -25,122 +52,50 @@ public:
     virtual soInstanceUnitFullProperty<soAnimCmdControlUnit>& atUnitIndexFast(s32 index) = 0;
     virtual s32 getIndex(s32 index) const = 0;
 };
-
 #include <ft/builder/ft_dol_array_list.h>
+#include <ft/purin/ft_purin.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
+#include <ft/purin/ft_purin_extend_param_accesser.h>
+#pragma force_active reset
 #include <ft/ft_class_info_impl.h>
-#include <ft/ft_common_data_accesser.h>
 #include <ft/ft_owner.h>
 #include <so/article/so_generate_article_manage_module.h>
 #include <so/damage/so_damage.h>
+#include <so/so_value_accesser.h>
 #include <ft/purin/ft_purin_status_uniq_process.h>
 #include <ft/purin/ft_purin_status_uniq_process_special_n.h>
-#include <so/anim/so_anim_cmd_event_presenter.h>
-#include <so/situation/so_situation_event_presenter.h>
-#include <so/so_heap_module_impl.h>
-#include <so/status/so_status_event_presenter.h>
-#include <so/so_null.h>
-#include <StaticAssert.h>
-#include <so/status/so_status_module_impl.h>
-#include <ft/fighter.h>
-#include <ft/ft_entry.h>
-#include <ft/ft_extend_param_accesser.h>
-#include <ft/ft_fighter_build_data.h>
-#include <ft/purin/ft_purin_extend_param_accesser.h>
-#include <so/so_array.h>
-#include <so/event/so_event_manage_module_impl.h>
-#include <so/event/so_event_system.h>
-#include <so/so_inside_event_manage_module_builder.h>
-#include <so/so_instance_unit.h>
-#include <so/so_module_accesser.h>
-#include <so/template_utils.h>
-#include <sr/sr_common.h>
-#include <types.h>
-
-#include <ft/ft_cancel_module.h>
-#include <ft/ft_param_customize_module_impl.h>
-#include <ft/ft_resource_id_accesser_impl.h>
-#include <ft/ft_status_uniq_process_gimmick.h>
-#include <ft/ft_virtual_node_matrix_pool.h>
-#include <so/so_module_accesser_builder.h>
-#include <ut/ut_uncopyable.h>
-
-#include <ft/ft_fighter_builder.h>
-#include <wn/wn_simple_builder.h>
-#include <ft/purin/ft_purin_article.h>
-
-////////////////////////////////////////
-// Jigglypuff Build Configuration
-////////////////////////////////////////
-
-typedef soInsideEventManageModuleBuildConfig<
-    32, 40, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, 1, 1, 0, 2, 1, ftInsideEventManageModuleTypes
-> ftPurinInsideEventManageModuleBuildConfig;
-typedef soHeapModuleBuildConfig<soHeapModuleImpl> ftPurinHeapModuleBuildConfig;
-typedef soParamCustomizeModuleBuildConfig<ftParamCustomizeModuleImpl> ftPurinParamCustomizeModuleBuildConfig;
-typedef soResourceModuleBuildConfigDynamic<0, ftResourceIdAccesserImpl, soResourceModuleImpl> ftPurinResourceModuleBuildConfig;
-typedef soModelModuleBuildConfig<8, 3, soModelModuleImpl> ftPurinModelModuleBuildConfig;
-
-typedef ftAnimCmdModuleSubBuildConfig<288, 501> ftPurinAnimCmdModuleSubBuildConfig;
-typedef soStatusModuleBuildConfig<288, soGeneralWorkBuildConfig<18, 18, 3>, 274, 71, soTransitionModuleBuildConfig<ftStatusTransitionTypeList> > ftPurinStatusModuleBuildConfig;
-
-typedef soCollisionShieldModuleBuildConfigGroups<2, 1, 1, soCollisionShieldEventPresenterShield, soCollisionShieldModuleImpl> ftPurinCollisionShieldModuleBuildConfig;
-typedef soLinkModuleBuildConfigCap<6, soLinkModuleImpl> ftPurinLinkModuleBuildConfig;
-typedef soPhysicsModuleBuildConfigCap<0, soPhysicsModuleImpl> ftPurinPhysicsModuleBuildConfig;
-typedef ftPurinArticleManageModuleBuilder ftPurinGenerateArticleManageModuleBuilder;
-
-class ftPurinBuildConfig : public ftCommonBuildConfig {
-public:
-    typedef ftPurinGenerateArticleManageModuleBuilder GenerateArticleManageModuleBuilder;
-    typedef ftPurinCollisionShieldModuleBuildConfig CollisionShieldModuleBuildConfig;
-    typedef ftPurinLinkModuleBuildConfig LinkModuleBuildConfig;
-    typedef ftPurinPhysicsModuleBuildConfig PhysicsModuleBuildConfig;
-    typedef ftPurinInsideEventManageModuleBuildConfig InsideEventManageModuleBuildConfig;
-    typedef ftPurinHeapModuleBuildConfig HeapModuleBuildConfig;
-    typedef ftPurinParamCustomizeModuleBuildConfig ParamCustomizeModuleBuildConfig;
-    typedef ftPurinResourceModuleBuildConfig ResourceModuleBuildConfig;
-    typedef ftPurinAnimCmdModuleSubBuildConfig AnimCmdModuleSubBuildConfig;
-    typedef ftPurinModelModuleBuildConfig ModelModuleBuildConfig;
-    typedef ftPurinStatusModuleBuildConfig StatusModuleBuildConfig;
-};
-
-class ftPurin : public ftFighterBuilder<ftPurinBuildConfig> {
-
-    // begin ftPurin fields
-    soArrayContractibleTable<const soStatusData> m_statusDataTable;
-    ftData* m_data;
-public:
-    ftPurin(s32 entryId,
-            Heaps::HeapType instHeap,
-            Heaps::HeapType nwModelInstHeap,
-            Heaps::HeapType nwMotionInstHeap);
-    virtual ~ftPurin();
-    virtual void onStart(int);
-    static bool activeArticle(wnSimple* article, soModuleAccesser* acc);
-    virtual void notifyEventChangeSituation(SituationKind, SituationKind, soModuleAccesser*);
-    virtual void notifyEventCollisionAttackFighter(soCollisionLog*, soModuleAccesser*);
-    virtual bool notifyEventCollisionAttackCheck(u32 flags);
-    virtual void notifyEventOnDamage(soDamage*, bool, soModuleAccesser*);
-};
-static_assert(sizeof(ftPurin) == 0x9A5C, "Class is the wrong size!");
-
-
-// The owned status-change queue uses sora_melee's destructor.
-#ifndef FT_REL_LINK_EXTERN
-template <> soArrayVector<s32, 8>::~soArrayVector();
-#endif
-
-// The matrix pool owns the shared base teardown retained by the REL.
-#pragma dont_inline on
-ftVirtualNodeMatrixPool::~ftVirtualNodeMatrixPool() { }
-soTeam::~soTeam() { }
-#pragma dont_inline off
 
 #define FT_BC ftPurinBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+inline wnSimple::~wnSimple() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// HYPOTHESIS: the original writes ftClassInfo's type information with the class vtables, ahead of everything else, so an inline
+// function that names the class comes before the globals. Only its effect on the order is known; it emits no code.
+static inline ftClassInfo* ftPurinNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
+
+// HYPOTHESIS: likewise an inline function that casts a stage object to the article class puts the type names of the article among
+// the first data of the unit.
+static inline Weapon& ftPurinArticleOwner(StageObject& object) { return dynamic_cast<Weapon&>(object); }
+
 ftPurinExtendParamAccesser g_ftPurinExtendParamAccesser;
 
 ftClassInfoImpl<Fighter_Jigglypuff, ftPurin> g_ftClassInfoPurin;
+
+// The costume accessory uses the shared simple article, built from the data of the owner's kind.
+#include <ft/builder/ft_builder_article.h>
+template <>
+inline wnInstanceHolder<wnSimple, ftPurinArticleKindInfo, soIntToType<0> >::wnInstanceHolder(soModuleAccesser* acc) :
+    m_instance(0, wnSimpleConstructionInfo(wnSimpleKindInfo(Fighter_Purin), acc->m_enumerationStart->m_heapModule),
+               g_ftCommonDataAccesser.getSimpleData(static_cast<ftKind>(wnSimpleKindInfo(Fighter_Purin).subKind),
+                                                    &ftArticleDataFlags().get().resourceGroup),
+               false) { }
 
 ftPurin::ftPurin(s32 entryId,
                  Heaps::HeapType instHeap,
@@ -170,18 +125,6 @@ ftPurin::ftPurin(s32 entryId,
     processes[13] = &g_ftPurinStatusUniqProcessFinal;
     m_moduleAccesser->getStatusModule().addRangeUniqProc(processes, 14);
 }
-
-// The status module owns its change-request queue and both observer bases.
-soStatusModuleImpl::~soStatusModuleImpl() { }
-ftKineticEnergyController::~ftKineticEnergyController() { }
-
-// ftManager selects this shared parameter variation.
-extern int g_soValueVariation;
-#pragma dont_inline on
-int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-#pragma dont_inline off
-
-ftPurin::~ftPurin() { }
 
 void ftPurin::onStart(int kind) {
     // Costume variant 2 replaces article zero when the fighter starts.
@@ -256,27 +199,6 @@ void ftPurin::notifyEventOnDamage(soDamage* damage, bool flag, soModuleAccesser*
     Fighter::notifyEventOnDamage(damage, flag, acc);
 }
 
-// The costume accessory uses the shared simple weapon, with one pooled instance.
-
-ftPurinArticleManageModuleBuilder::ftPurinArticleManageModuleBuilder(soModuleAccesser* acc) :
-    m_articles(0), m_observers(2, 0), m_mediator(acc),
-    m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
-
-#pragma dont_inline on
-ftPurinArticleManageModuleBuilder::~ftPurinArticleManageModuleBuilder() { }
-ftPurinSelectedArticleMediator::~ftPurinSelectedArticleMediator() { }
-ftPurinArticleMediator::~ftPurinArticleMediator() { }
-ftPurinArticleSubPool::~ftPurinArticleSubPool() { }
-ftPurinArticleHolder::~ftPurinArticleHolder() { }
-#pragma dont_inline off
-ftPurinArticlePool::~ftPurinArticlePool() { }
-ftPurinArticleHierarchy::~ftPurinArticleHierarchy() { }
-
-wnSimple* ftPurinArticleSubPool::getInstanceAt(s32 index) {
-    if (index == 0) { return m_holder.getInstance(); }
-    return NULL;
-}
-
 bool ftPurin::activeArticle(wnSimple* article, soModuleAccesser* acc) {
     // BYTES: declaration order retains the founder ID in its native register.
     s32 founderTaskId;
@@ -292,148 +214,65 @@ bool ftPurin::activeArticle(wnSimple* article, soModuleAccesser* acc) {
     return true;
 }
 
-// The per-slot members of the mediator, as wnArticleSlot* in wn/wn_article_pool.h (Puff's pool is its own one-weapon
-// chain): each slot case calls a member overloaded on two empty soIntToType tags, whose value-initialized temporaries
-// are the two zero bytes every case stores.
-#define FT_PURIN_SLOT_TAGS soIntToType<0>(), soIntToType<0>()
-template <class T, int S, int L>
-static inline T ftPurinSlotUnused(T value, const soIntToType<S>&, const soIntToType<L>&) { return value; }
-#define FT_PURIN_UNUSED_SLOT(n, value) case n: return ftPurinSlotUnused(value, FT_PURIN_SLOT_TAGS);
-#define FT_PURIN_UNUSED_SLOTS(value) \
-    FT_PURIN_UNUSED_SLOT(1, value) FT_PURIN_UNUSED_SLOT(2, value) \
-    FT_PURIN_UNUSED_SLOT(3, value) FT_PURIN_UNUSED_SLOT(4, value) \
-    FT_PURIN_UNUSED_SLOT(5, value) FT_PURIN_UNUSED_SLOT(6, value) \
-    FT_PURIN_UNUSED_SLOT(7, value) FT_PURIN_UNUSED_SLOT(8, value) \
-    FT_PURIN_UNUSED_SLOT(9, value) FT_PURIN_UNUSED_SLOT(10, value) \
-    FT_PURIN_UNUSED_SLOT(11, value) FT_PURIN_UNUSED_SLOT(12, value) \
-    FT_PURIN_UNUSED_SLOT(13, value) FT_PURIN_UNUSED_SLOT(14, value) \
-    FT_PURIN_UNUSED_SLOT(15, value) FT_PURIN_UNUSED_SLOT(16, value)
-
-static soArticle* ftPurinNullArticle() {
-    return reinterpret_cast<soArticle*>(g_soArticleNull);
-}
-
-// The first inactive article, else the oldest active one deactivated (the find tag is the third byte of the case).
-template <int N>
-static inline wnSimple* ftPurinFind(ftPurinArticleSubPool& sub, soArticleDeactivateChecker& checker, const soIntToType<N>&) {
-    if (checker(&static_cast<soArticle&>(*sub.getInstance())) == true) {
-        return sub.getInstance();
-    }
-    return NULL;
-}
-
-template <int S, int L>
-static inline soArticle* ftPurinSlotGenerate(ftPurinArticleHierarchy& pool, soModuleAccesser* acc, const soIntToType<S>&, const soIntToType<L>&) {
-    soArticleDeactivateChecker checker;
-    wnSimple* instance = ftPurinFind(pool.getSub(), checker, soIntToType<0>());
-    if (instance == NULL) {
-        instance = static_cast<wnSimple*>(checker.getCandidate());
-        if (instance == NULL) { return ftPurinNullArticle(); }
-        instance->deactivateArticle();
-    }
-    if (ftPurin::activeArticle(instance, acc) == true) {
-        return &static_cast<soArticle&>(*instance);
-    }
-    return ftPurinNullArticle();
-}
-
-soArticle* ftPurinArticleMediator::generate(s32 articleId, soModuleAccesser* acc) {
-    switch (articleId) {
-    case 0: return ftPurinSlotGenerate(m_pool, acc, FT_PURIN_SLOT_TAGS);
-    FT_PURIN_UNUSED_SLOTS(ftPurinNullArticle())
-    default: return ftPurinNullArticle();
-    }
-}
-
-static inline bool ftPurinAllArticlesActive(ftPurinArticleHierarchy& pool) {
-    for (s32 i = 0; i < 1; ++i) {
-        soArticle& article = *pool.getSub().getInstanceAt(i);
-        if (article.isActiveArticle() == false) { return false; }
-    }
-    return true;
-}
-
-template <int S, int L>
-static inline bool ftPurinSlotIsGeneratable(ftPurinArticleHierarchy& pool, const soIntToType<S>&, const soIntToType<L>&) {
-    return !ftPurinAllArticlesActive(pool);
-}
-
-bool ftPurinArticleMediator::isGeneratable(soModuleAccesser*, s32 articleId) {
-    switch (articleId) {
-    case 0: return ftPurinSlotIsGeneratable(m_pool, FT_PURIN_SLOT_TAGS);
-    FT_PURIN_UNUSED_SLOTS(false)
-    default: return false;
-    }
-}
-
-// The active counter: both counts and the predicate, a plain aggregate filled member by member through a pointer (as
-// wnArticleSlotActiveNum's counter); the native query keeps the indirect predicate call and returns the first count.
-struct ftPurinArticleActiveCounter {
-    bool (*isActive)(soArticle*);
-    s32 activeCount, inactiveCount;
-    static bool checkActivate(soArticle* article);
+// ---- the article mediator -------------------------------------------------------------------------------------------
+// Slot 0 is the accessory (the rest are unused).
+struct ftPurinArticleActivator {
+    static bool activate(wnSimple* article, soModuleAccesser* acc) { return ftPurin::activeArticle(article, acc); }
 };
-bool ftPurinArticleActiveCounter::checkActivate(soArticle* article) {
-    return article->isActiveArticle();
-}
 
-template <int S, int L>
-static inline s32 ftPurinSlotActiveNum(ftPurinArticleHierarchy& pool, const soIntToType<S>&, const soIntToType<L>&) {
-    ftPurinArticleActiveCounter counter;
-    counter.isActive = ftPurinArticleActiveCounter::checkActivate;
-    counter.activeCount = 0;
-    counter.inactiveCount = 0;
-    for (s32 i = 0; i < 1; ++i) {
-        ftPurinArticleActiveCounter* c = &counter;
-        if (c->isActive(&static_cast<soArticle&>(*pool.getSub().getInstanceAt(i))) == true) {
-            ++c->activeCount;
-        } else {
-            ++c->inactiveCount;
-        }
-    }
-    return counter.activeCount;
-}
-
-s32 ftPurinArticleMediator::getActiveNum(soModuleAccesser*, s32 articleId) {
+// Defined in the order of the original code.
+template <class AssignmentList, class KindInfo, class Extra>
+soArticle* soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::generate(s32 articleId, soModuleAccesser* acc) {
     switch (articleId) {
-    case 0: return ftPurinSlotActiveNum(m_pool, FT_PURIN_SLOT_TAGS);
-    FT_PURIN_UNUSED_SLOTS(0)
-    default: return 0;
+    case 0: return wnArticleSlotGenerate<ftPurinArticleActivator>(static_cast<ftPurinSimpleLevel&>(m_pools), acc, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(wnGetNullArticle())
+    default: return wnGetNullArticle();
     }
 }
 
-s32 ftPurinArticleMediator::getGenerateMaxNum(s32 articleId) {
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::isGeneratable(soModuleAccesser*, s32 articleId) {
     switch (articleId) {
-    case 0: return ftPurinSlotUnused(1, FT_PURIN_SLOT_TAGS);
-    FT_PURIN_UNUSED_SLOTS(0)
-    default: return 0;
-    }
-}
-
-template <int S, int L>
-static inline bool ftPurinSlotShoot(soArticle* article, const soIntToType<S>&, const soIntToType<L>&) {
-    (void)dynamic_cast<wnSimple&>(*article);
-    return true;
-}
-
-bool ftPurinArticleMediator::shoot(soModuleAccesser*, soArticle* article) {
-    switch (article->getArticleId()) {
-    case 0: return ftPurinSlotShoot(article, FT_PURIN_SLOT_TAGS);
-    FT_PURIN_UNUSED_SLOTS(true)
+    case 0: return isGeneratableSlot<ftPurinSimpleLevel>(WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(false)
     default: return false;
     }
 }
 
-void ftPurinArticleMediator::deactivate() {
-    for (s32 i = 0; i < 1; ++i) {
-        wnSimple* instance = m_pool.getSub().getInstanceAt(i);
-        if (!static_cast<soArticle&>(*instance).setDeactivateDescendant()) { return; }
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::getActiveNum(soModuleAccesser*, s32 articleId) {
+    switch (articleId) {
+    case 0: return getActiveNumSlot<ftPurinSimpleLevel>(WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
+    default: return 0;
     }
 }
-s32 ftPurinArticleMediator::getMediateNum() { return 1; }
-void ftPurinArticleMediator::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }
 
-#undef FT_PURIN_UNUSED_SLOTS
-#undef FT_PURIN_UNUSED_SLOT
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::getGenerateMaxNum(s32 articleId) {
+    switch (articleId) {
+    case 0: return wnArticleSlotGenerateMaxNum(1, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(0)
+    default: return 0;
+    }
+}
 
-wnSimple::~wnSimple() { }
+template <class AssignmentList, class KindInfo, class Extra>
+bool soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::shoot(soModuleAccesser*, soArticle* article) {
+    switch (article->getArticleId()) {
+    case 0: return shootSlot<wnSimple>(article, WN_ARTICLE_SLOT_TAGS);
+    WN_ARTICLE_UNUSED_SLOTS_FROM_1(true)
+    default: return false;
+    }
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::deactivate() {
+    m_pools.deactivate();
+}
+
+template <class AssignmentList, class KindInfo, class Extra>
+s32 soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::getMediateNum() { return 1; }
+
+template <class AssignmentList, class KindInfo, class Extra>
+void soArticleMediatorImpl<ftPurinArticleList, AssignmentList, KindInfo, Extra>::setAutoRecycle(bool enabled) { m_autoRecycle = enabled; }

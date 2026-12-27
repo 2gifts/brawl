@@ -169,8 +169,7 @@ void ftStatusUniqProcessDamage::initStatus(soModuleAccesser* moduleAccesser) {
     }
     default:
         if (isDamageXluEnabled() == true) {
-            // BYTES: m_attackerTaskCategory is read as a byte; the 8-bit enum bitfield loads the whole word.
-            if (*((u8*)damageLog + 0x44) != 0xb) {
+            if (damageLog->m_attackerTaskCategory != 0xb) {
                 if (moduleAccesser->getStatusModule().getPrevStatusKind(0) != 0xc1) {
                     float c = soValueAccesser::getConstantFloat(moduleAccesser, 0xd2b, 0);
                     if (damageLog->m_reaction >= c) {

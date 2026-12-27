@@ -375,7 +375,7 @@ bool stOperatorInfoAdventure::isEnableOperation() {
     return m_isEnableOperation;
 }
 
-u32 stOperatorInfoAdventure::getEndType() {
+u32 stOperatorInfoAdventure::getEndType() const {
     if (m_11d) {
         return 3;
     }

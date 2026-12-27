@@ -71,7 +71,7 @@ public:
     void resetRange();
     float getCenterY();
     void addOffset(Vec3f* offset);
-    void addRect(Rect2D* rect);
+    void addRect(const Rect2D* rect);
     void addZoom(float zoom);
     void setPri(u8 pri);
     u8 getPri();

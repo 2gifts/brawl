@@ -129,12 +129,10 @@ struct ftPeachArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_148F4C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148F64(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 // Keep explicit holder bodies where the pool calls them out of line.
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPeachKassar, wnPeachKassarData, 0, ftPeachArticleKind, fn_27_148F4C)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnPeachKinopio, wnPeachKinopioData, 1, ftPeachArticleKind, fn_27_148F64)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPeachKassar, wnPeachKassarData, 0, ftPeachArticleKind, getWeaponData97)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnPeachKinopio, wnPeachKinopioData, 1, ftPeachArticleKind, getWeaponData98)
 
 ftPeach::ftPeach(s32 entryId,
                  Heaps::HeapType instHeap,

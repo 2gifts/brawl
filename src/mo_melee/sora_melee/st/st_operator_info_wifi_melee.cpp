@@ -33,7 +33,7 @@ public:
     virtual void startOperator();
     virtual void stopOperatorRequest();
     virtual bool isEnableOperation();
-    virtual u32 getEndType();
+    virtual u32 getEndType() const;
     virtual u32 getErrorLevel();
     virtual bool isError();
 
@@ -45,7 +45,7 @@ public:
 static int sNoTag[2] = {0, 0};
 #pragma explicit_zero_data reset
 
-// TODO: clean up - the melee rule operator instance and the Wi-Fi task method at 0x800CCEC4 by placeholder names.
+// HYPOTHESIS: the melee rule operator instance and a method of the Wi-Fi task; the map has no names for them.
 extern "C" {
 
 extern stOperatorRuleMelee* lbl_27_bss_59A8;
@@ -55,11 +55,9 @@ int fn_80110310(int* trigger, int* padNo);
 int fn_800CBCB0(muWifiInterfaceTask* task, int* errorCode); // the pending network error and its code
 }
 
-// TODO: clean up - MATCH-ONLY: the original inlines the (empty) stOperatorInfo destructor into the derived one, which
-// then calls ~stOperator directly; the header declares it out of line, so this unit redeclares it inline.
+// BYTES: the original inlines the (empty) stOperatorInfo destructor into the derived one, which then calls ~stOperator
+// directly, while the vtable still points at the copy in st_operator_info.o; the header declares it out of line.
 inline stOperatorInfo::~stOperatorInfo() { }
-
-stOperatorInfoWifiMelee::~stOperatorInfoWifiMelee() { }
 
 stOperatorInfoWifiMelee::stOperatorInfoWifiMelee(bool m125) : stOperatorInfo("StOperatorInfoWifiMelee") {
     m_isEnableOperation = false;
@@ -92,6 +90,8 @@ stOperatorInfoWifiMelee::stOperatorInfoWifiMelee(bool m125) : stOperatorInfo("St
     unk2C_b1 = false;
 }
 
+stOperatorInfoWifiMelee::~stOperatorInfoWifiMelee() { }
+
 // The markers of the two coroutines of processBegin.
 ST_OPERATOR_TAG(0x6A);
 ST_OPERATOR_TAG(0x74);
@@ -110,16 +110,6 @@ ST_OPERATOR_TAG(0x13F);
 ST_OPERATOR_TAG(0x146);
 ST_OPERATOR_TAG(0x147);
 ST_OPERATOR_LAST_TAG(0x14C);
-
-// Whether the application still holds the frame that was kept for a screen change.
-// TODO: clean up - gfKeepFrameBuffer::m_isActive is private in the upstream header and has no getter.
-static inline bool isKeepingFrame() {
-    struct KeepFrameBits {
-        bool m_isActive : 1;
-        bool m_needsUpdate : 1;
-    };
-    return reinterpret_cast<KeepFrameBits*>(&g_gfApplication->unkD0)->m_isActive;
-}
 
 // Runs the interrupt menu of a match over the Wi-Fi connection. A choice in it (or a network error, which is shown in a
 // dialog first) ends the operator's work. The function is a coroutine: each resume point is a "case" in the middle of it.
@@ -224,7 +214,7 @@ void stOperatorInfoWifiMelee::processBegin() {
         networkError:
             NtShared::ntRequestStop(g_Network.unk34, 2);
             m_isError = true;
-            while (isKeepingFrame()) {
+            while (g_gfApplication->unkD0.isActive()) {
                 if (m_isStopRequest) {
                     goto stop;
                 }
@@ -297,8 +287,57 @@ void stOperatorInfoWifiMelee::processBegin() {
     }
 }
 
+// The network error check of a running match: an error level from the Wi-Fi task, or (team or free-for-all) fewer than two
+// players or teams left, ends the match with error level 2.
+bool stOperatorInfoWifiMelee::checkNetworkError() {
+    if (m_errorLevel != 0) {
+        return true;
+    }
+    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+    m_errorLevel = task->getNetworkErrorLevel();
+    if (m_errorLevel == 0 && m_isEnableOperation && m_124) {
+        bool lost = false;
+        int numPlayers = task->unkFD5;
+        if (numPlayers <= 1) {
+            OSReport("stOperatorInfoWifiMelee::checkNetworkError() nowNumPlayer:%d\n", numPlayers);
+            lost = true;
+        }
+        gmGlobalModeMelee* melee = m_condition;
+        if (melee->m_meleeInitData.m_corpsKind == 0 && melee->m_meleeInitData.m_isTeams == true && lbl_27_bss_59A8 != NULL &&
+            lbl_27_bss_59A8->unkD5) {
+            int numTeams;
+            lbl_27_bss_59A8->getExistTeam(&numTeams);
+            if (numTeams <= 1) {
+                OSReport("stOperatorInfoWifiMelee::checkNetworkError() nowNumTeam:%d\n", numTeams);
+                lost = true;
+            }
+        }
+        if (lost) {
+            fn_800CCEC4(task, 0);
+            ipSwitch::getInstance()->setSource(0);
+            m_errorLevel = 2;
+            task->setAppNetworkError(0xe, 2);
+        }
+    }
+    return m_errorLevel != 0;
+}
+
+// Tells the other machines this one is ready (AID info state 4) when m_125 is set.
+void stOperatorInfoWifiMelee::startOperator() {
+    if (m_125) {
+        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
+        u8 aid = Network::getMyAID();
+        if (aid == 0xff) {
+            aid = 4;
+        }
+        task->m_aidInfos[aid].unk55 = 4;
+        task->sendAIDInfo(false, 0xfe);
+    }
+    m_isEnableOperation = true;
+}
+
 // The end type: on a network error it follows the error level (1: 4, 2: 5, 3: 6; anything else is reported and gives 5).
-u32 stOperatorInfoWifiMelee::getEndType() {
+u32 stOperatorInfoWifiMelee::getEndType() const {
     if (m_isError) {
         muWifiInterfaceTask* task = g_muWifiInterfaceTask;
         switch (task->getNetworkErrorLevel()) {
@@ -316,56 +355,6 @@ u32 stOperatorInfoWifiMelee::getEndType() {
         return 3;
     }
     return m_endType;
-}
-
-// Tells the other machines this one is ready (AID info state 4) when m_125 is set.
-void stOperatorInfoWifiMelee::startOperator() {
-    if (m_125) {
-        muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-        u8 aid = Network::getMyAID();
-        if (aid == 0xff) {
-            aid = 4;
-        }
-        task->m_aidInfos[aid].unk55 = 4;
-        task->sendAIDInfo(false, 0xfe);
-    }
-    m_isEnableOperation = true;
-}
-
-// The network error check of a running match: an error level from the Wi-Fi task, or (team or free-for-all) fewer than two
-// players or teams left, ends the match with error level 2.
-bool stOperatorInfoWifiMelee::checkNetworkError() {
-    if (m_errorLevel != 0) {
-        return true;
-    }
-    muWifiInterfaceTask* task = g_muWifiInterfaceTask;
-    m_errorLevel = task->getNetworkErrorLevel();
-    if (m_errorLevel == 0 && m_isEnableOperation && m_124) {
-        bool lost = false;
-        int numPlayers = task->unkFD5;
-        if (numPlayers <= 1) {
-            OSReport("stOperatorInfoWifiMelee::checkNetworkError() nowNumPlayer:%d\n", numPlayers);
-            lost = true;
-        }
-        gmGlobalModeMelee* melee = m_condition;
-        // TODO: clean up - the rule operator byte at 0xD5 (_147[2]) is read by hand; name it in st_operator_rule_melee.h.
-        if (melee->m_meleeInitData.m_corpsKind == 0 && melee->m_meleeInitData.m_isTeams == true && lbl_27_bss_59A8 != NULL &&
-            *reinterpret_cast<u8*>(&lbl_27_bss_59A8->_147[2])) {
-            int numTeams;
-            lbl_27_bss_59A8->getExistTeam(&numTeams);
-            if (numTeams <= 1) {
-                OSReport("stOperatorInfoWifiMelee::checkNetworkError() nowNumTeam:%d\n", numTeams);
-                lost = true;
-            }
-        }
-        if (lost) {
-            fn_800CCEC4(task, 0);
-            ipSwitch::getInstance()->setSource(0);
-            m_errorLevel = 2;
-            task->setAppNetworkError(0xe, 2);
-        }
-    }
-    return m_errorLevel != 0;
 }
 
 bool stOperatorInfoWifiMelee::isError() {

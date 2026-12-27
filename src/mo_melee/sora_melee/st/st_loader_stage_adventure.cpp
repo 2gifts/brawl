@@ -69,7 +69,7 @@ void stLoaderStageAdventure::buildFileName() {
 }
 
 bool stLoaderStageAdventure::isRemove() {
-    if ((u8)_0x45[2] == 1 || m_stageKind != getStageKind(m_globalModeMelee) ||
+    if (m_isLockRequested == true || m_stageKind != getStageKind(m_globalModeMelee) ||
         m_subStageKind != m_globalModeMelee->m_meleeInitData.m_subStageKind || m_advStageId != m_advData->m_itemGenKind)
     {
         return true;

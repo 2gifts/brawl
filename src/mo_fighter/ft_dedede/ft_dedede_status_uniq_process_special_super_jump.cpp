@@ -77,7 +77,7 @@ bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) {
     return false;
 }
 
-void soStatusUniqProcess::checkAttack(soModuleAccesser*, void*, float) { }
+void soStatusUniqProcess::checkAttack(soModuleAccesser*, const soCollisionLog*, float) { }
 
 bool soStatusUniqProcess::checkDamage(soModuleAccesser*, void*) {
     return false;

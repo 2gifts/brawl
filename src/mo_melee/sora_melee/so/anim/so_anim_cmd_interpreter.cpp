@@ -53,7 +53,7 @@ bool soAnimCmdInterpreter::dispatchCmdIf(const acAnimCmd* cmd) {
     u32 resultWord = 0;
     soGeneralTermDecideModule* decider = static_cast<soGeneralTermDecideModule*>(m_moduleAccesser->m_enumerationStart->m_generalTermDecideModule);
     // HYPOTHESIS: the term is the argument list, as transition commands cast the same table.
-    soGeneralTerm term(*(soGeneralTerm*)&const_cast<acAnimCmd*>(cmd)->getArgList());
+    soGeneralTerm term(const_cast<acAnimCmd*>(cmd)->getArgList());
     return decider->checkEstablish(&term, m_moduleAccesser, &resultWord, 0);
 }
 

@@ -18,7 +18,7 @@ public:
     virtual float getSize(u32 partIndex) { return 0.0f; }
     virtual void setSize(u32 partIndex, float size) { }
     virtual void setPos(int nodeIndex, Vec3f* startOffsetPos, Vec3f* endOffsetPos) { }
-    virtual soCollisionSearchData* getData(u32 partIndex) { return 0; }
+    virtual soCollisionSearchData* getData(u32 partIndex) const { return 0; }
     virtual void update(float posX, float scale) { }
     virtual void checkLog() { }
     virtual bool check() { return false; }

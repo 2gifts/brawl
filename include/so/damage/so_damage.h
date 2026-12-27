@@ -97,7 +97,7 @@ struct soDamageLog {
     Vec2f m_groundTouchNormal;
     int m_attackerTaskId;
     int m_attackerTeamOwnerId;
-    gfTask::Category m_attackerTaskCategory : 8;
+    u8 m_attackerTaskCategory; // gfTask::Category
     bool m_isDamageAir : 1;
     bool m_isSituationGround : 1;
     bool m_unk26 : 1;

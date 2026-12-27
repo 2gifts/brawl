@@ -12,13 +12,6 @@ static inline float atan2f_(float y, float x) {
     return atan2(y, x);
 }
 
-static inline void quatSet(Quatf* q, float x, float y, float z, float w) {
-    q->x = x;
-    q->y = y;
-    q->z = z;
-    q->w = w;
-}
-
 static inline void vecSet(Vec3f* v, float x, float y, float z) {
     v->m_x = x;
     v->m_y = y;
@@ -30,7 +23,7 @@ static f32 Unit01[2] = { 0.0f, 1.0f };
 extern "C" {
 void fn_8003ECA0(Matrix* mtx, float x, float y, float z);
 }
-void getScalingFactor(Matrix* mtx, Vec3f* scale);
+void getScalingFactor(const Matrix* mtx, Vec3f* scale);
 
 void Matrix::setIdentity() {
     register Matrix* self = this;
@@ -189,6 +182,28 @@ extern "C" void fn_8003E5B4(Matrix* mtx) {
     mtx->m[2][2] = mtx->m[2][2] * s2;
 }
 
+// length of each column of the 3x3 part
+void getScalingFactor(const Matrix* mtx, Vec3f* scale) {
+    float x = mtx->m[0][0] * mtx->m[0][0] + mtx->m[1][0] * mtx->m[1][0] + mtx->m[2][0] * mtx->m[2][0];
+    float y = mtx->m[2][1] * mtx->m[2][1] + (mtx->m[0][1] * mtx->m[0][1] + mtx->m[1][1] * mtx->m[1][1]);
+    float z = mtx->m[2][2] * mtx->m[2][2] + (mtx->m[0][2] * mtx->m[0][2] + mtx->m[1][2] * mtx->m[1][2]);
+    if (x < 0.0f) {
+        OSReport("Warning Scale x = %f", x);
+        x = 0.0f;
+    }
+    if (y < 0.0f) {
+        OSReport("Warning Scale y = %f", y);
+        y = 0.0f;
+    }
+    if (z < 0.0f) {
+        OSReport("Warning Scale z = %f", z);
+        z = 0.0f;
+    }
+    scale->m_x = mtSqrtf(x);
+    scale->m_y = mtSqrtf(y);
+    scale->m_z = mtSqrtf(z);
+}
+
 // scale the rows of the matrix by a vector
 asm void Matrix::scale(const Vec3f* scale, Matrix* out) const {
     nofralloc
@@ -289,8 +304,8 @@ extern "C" void fn_8003ECA0(Matrix* mtx, float x, float y, float z) {
     mtx->m[2][3] = 0.0f;
 }
 
-void Matrix::getRotate(Vec3f* outRot) {
-    Matrix tmp(this);
+void Matrix::getRotate(Vec3f* outRot) const {
+    Matrix tmp = *this;
     fn_8003E5B4(&tmp);
     float len = mtSqrtf(tmp.m[0][0] * tmp.m[0][0] + tmp.m[1][0] * tmp.m[1][0]);
     if (len > 0.0001f) {
@@ -339,7 +354,7 @@ void Matrix::setSRT(const Vec3f& scale, const Vec3f& rot, const Vec3f& trans) {
 // decompose into scale, rotation, translation
 extern "C" void fn_8003F2AC(const Matrix* mtx, Vec3f* scale, Vec3f* rot, Vec3f* trans) {
     vecSet(trans, mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
-    getScalingFactor(const_cast<Matrix*>(mtx), scale);
+    getScalingFactor(mtx, scale);
     Matrix tmp((Matrix*)mtx);
     fn_8003E5B4(&tmp);
     float len = mtSqrtf(tmp.m[0][0] * tmp.m[0][0] + tmp.m[1][0] * tmp.m[1][0]);
@@ -456,92 +471,3 @@ extern "C" asm void fn_8003F898(const float* src, float* dst) {
     psq_st f3, 0x38(r4), 0, 0
     blr
 }
-
-// quaternion from axis and angle
-void mtQuatRotAxis(Quatf* out, const Vec3f* axis, float angle) {
-    float s = sin(0.5f * angle);
-    float c = cos(0.5f * angle);
-    Vec3f n;
-    n.normalize(axis);
-    out->x = n.m_x * s;
-    out->y = n.m_y * s;
-    out->z = n.m_z * s;
-    out->w = c;
-}
-
-asm void Quat::mul(const Quat* other, Quat* out) const {
-    nofralloc
-    psq_l f2, 0x0(r3), 0, 0
-    psq_l f4, 0x0(r4), 0, 0
-    psq_l f3, 0x8(r3), 0, 0
-    psq_l f5, 0x8(r4), 0, 0
-    ps_muls1 f11, f4, f2
-    ps_muls1 f6, f4, f3
-    ps_muls1 f7, f5, f3
-    ps_muls1 f10, f5, f2
-    ps_muls0 f8, f5, f2
-    ps_muls0 f12, f4, f3
-    ps_muls0 f9, f4, f2
-    ps_muls0 f13, f5, f3
-    ps_add f10, f6, f10
-    ps_sub f11, f7, f11
-    ps_sub f12, f8, f12
-    ps_merge10 f4, f10, f10
-    ps_add f13, f9, f13
-    ps_merge10 f5, f11, f11
-    ps_sum0 f2, f10, f10, f12
-    ps_sum0 f3, f11, f11, f13
-    ps_sub f4, f4, f12
-    ps_sub f5, f5, f13
-    psq_st f2, 0x0(r5), 1, 0
-    psq_st f3, 0x8(r5), 1, 0
-    psq_st f4, 0x4(r5), 1, 0
-    psq_st f5, 0xc(r5), 1, 0
-    blr
-}
-
-// rotate a vector by a quaternion
-void mtQuatRotVec(const Quatf* q, const Vec3f* v, Vec3f* out) {
-    Quatf conj;
-    conj.x = -q->x;
-    conj.y = -q->y;
-    conj.z = -q->z;
-    conj.w = q->w;
-    Quatf vq;
-    quatSet(&vq, v->m_x, v->m_y, v->m_z, 0.0f);
-    Quatf tmp;
-    reinterpret_cast<const Quat*>(q)->mul(reinterpret_cast<const Quat*>(&vq), reinterpret_cast<Quat*>(&tmp));
-    reinterpret_cast<const Quat*>(&tmp)->mul(reinterpret_cast<const Quat*>(&conj), reinterpret_cast<Quat*>(&tmp));
-    vecSet(out, tmp.x, tmp.y, tmp.z);
-}
-
-// TODO: clean up, give variables real names
-namespace jj_8003E6DC {
-
-extern "C" float mtSqrtf__Ff(float);
-extern "C" const float lbl_805A1728;
-
-extern "C" void getScalingFactor__FP6MatrixP5Vec3f(const Matrix* m, Vec3f* out) {
-    float x = m->m[0][0] * m->m[0][0] + m->m[1][0] * m->m[1][0] + m->m[2][0] * m->m[2][0];
-    float y = m->m[2][1] * m->m[2][1] + (m->m[0][1] * m->m[0][1] + m->m[1][1] * m->m[1][1]);
-    float z = m->m[2][2] * m->m[2][2] + (m->m[0][2] * m->m[0][2] + m->m[1][2] * m->m[1][2]);
-
-    if (x < lbl_805A1728) {
-        OSReport("Warning Scale x = %f", x);
-        x = lbl_805A1728;
-    }
-    if (y < lbl_805A1728) {
-        OSReport("Warning Scale y = %f", y);
-        y = lbl_805A1728;
-    }
-    if (z < lbl_805A1728) {
-        OSReport("Warning Scale z = %f", z);
-        z = lbl_805A1728;
-    }
-
-    out->m_x = mtSqrtf__Ff(x);
-    out->m_y = mtSqrtf__Ff(y);
-    out->m_z = mtSqrtf__Ff(z);
-}
-}
-

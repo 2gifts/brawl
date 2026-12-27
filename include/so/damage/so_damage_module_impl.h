@@ -32,7 +32,7 @@ class soDamageModule : private soNull, public soNullable {
 class soDamageModule : SO_NULL_BASE_ACCESS soNull, public soNullable {
 #endif
 public:
-#ifdef SO_NULL_UNIT
+#if defined(SO_NULL_UNIT) || defined(YK_DAMAGE_NULL_TRANSACTOR_MODULE)
     soDamageModule(bool isNull = false) : soNullable(isNull) { }
 #endif
     virtual ~soDamageModule();
@@ -54,7 +54,7 @@ public:
     virtual float getReaction(u32 damageIndex);
     virtual float getPowerMax(u32 damageIndex);
     virtual bool checkNoReaction(const void*);
-    virtual void setNoReactionModeStatus(float, float, int mode);
+    virtual void setNoReactionModeStatus(int mode, float, float);
     virtual void setNoReactionMode2nd(float, float, int mode);
     virtual void resetNoReactionModeStatus();
     virtual void setNoReactionMode(int mode);
@@ -138,7 +138,7 @@ public:
     virtual float getReaction(u32 damageIndex);
     virtual float getPowerMax(u32 damageIndex);
     virtual bool checkNoReaction(const void*);
-    virtual void setNoReactionModeStatus(float, float, int mode);
+    virtual void setNoReactionModeStatus(int mode, float, float);
     virtual void setNoReactionMode2nd(float, float, int mode);
     virtual void resetNoReactionModeStatus();
     virtual void setNoReactionMode(int mode);

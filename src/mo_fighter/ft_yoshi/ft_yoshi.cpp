@@ -337,19 +337,15 @@ struct ftYoshiArticleKind : wnArticleKindInfo {
 };
 
 // The data blocks of the articles come from the common data accessor of sora_melee (only declared here).
-extern "C" void* fn_27_148A9C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148B44(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148B58(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
-extern "C" void* fn_27_148B6C(const ftCommonDataAccesser* accesser, s32 subKind, bool* resourceGroup);
 
 #define WN_ARTICLE_POOL_INSTANCE_NAMES // the holders under their original name (wnInstanceHolder)
 #define FT_ARTICLE_KIND_INFO ftYoshiArticleKindInfo
 #include <ft/builder/ft_builder_article.h>
-FT_DEFINE_ARTICLE_HOLDER(, wnYoshiFireCannon, wnYoshiFireCannonData, 4, ftYoshiArticleKind, fn_27_148B6C)
-FT_DEFINE_ARTICLE_HOLDER(, wnYoshiFireBreath, wnYoshiFireBreathData, 3, ftYoshiArticleKind, fn_27_148B58)
-FT_DEFINE_ARTICLE_HOLDER(inline, wnYoshiWing, wnYoshiWingData, 2, ftYoshiArticleKind, fn_27_148B44)
+FT_DEFINE_ARTICLE_HOLDER(, wnYoshiFireCannon, wnYoshiFireCannonData, 4, ftYoshiArticleKind, getWeaponData77)
+FT_DEFINE_ARTICLE_HOLDER(, wnYoshiFireBreath, wnYoshiFireBreathData, 3, ftYoshiArticleKind, getWeaponData76)
+FT_DEFINE_ARTICLE_HOLDER(inline, wnYoshiWing, wnYoshiWingData, 2, ftYoshiArticleKind, getWeaponData75)
 FT_DEFINE_ARTICLE_HOLDER_MEMBER(, wnYoshiTamago, const wnYoshiTamagoData, 1, ftYoshiArticleKind, getWeaponData<wnYoshiTamagoData>)
-FT_DEFINE_ARTICLE_HOLDER(, wnYoshiStar, wnYoshiStarData, 0, ftYoshiArticleKind, fn_27_148A9C)
+FT_DEFINE_ARTICLE_HOLDER(, wnYoshiStar, wnYoshiStarData, 0, ftYoshiArticleKind, getWeaponData73)
 
 // ---- the articles and their mediator --------------------------------------------------------------------------------
 

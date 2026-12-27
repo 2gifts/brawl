@@ -73,14 +73,14 @@ static inline void hk1Lin2AngSetJacobian(hk1Lin2AngJacobianRow* jac, const hkVec
     hkVector4 relB;
     relB.setSub4(pivotB, bodyB->unk40);
     hkVector4 crossA;
-    crossA.setCross(relA, dof);
+    crossA.setCrossLanes(relA, dof);
     if (bodyA->m_matrixIsIdentity) {
         jac->m_angular[0] = crossA;
     } else {
         jac->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);
     }
     hkVector4 crossB;
-    crossB.setCross(dof, relB);
+    crossB.setCrossLanes(dof, relB);
     if (bodyB->m_matrixIsIdentity) {
         jac->m_angular[1] = crossB;
     } else {
@@ -103,8 +103,9 @@ static inline hkSimdReal hk1Lin2AngGetDiag(const hk1Lin2AngJacobianRow* jac, con
 
 // TODO: clean up: macro forms of hk1Lin2AngSetJacobian / hk1Lin2AngGetDiag. The linear builders keep these
 // temporaries as locals of an inline builder body, which gives the target's ascending stack slots (locals of a
-// doubly inlined helper come out in the other order).
-#define HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB)                                    \
+// doubly inlined helper come out in the other order). crossBFn picks the form of the second
+// angular part's cross product (setCross or setCrossLanes).
+#define HK_1LIN2ANG_SET_JACOBIAN(jac, pivotA, pivotB, dof, bodyA, bodyB, crossBFn)                          \
     (jac)->m_linear0 = (dof);                                                                             \
     hkVector4 relA;                                                                                       \
     relA.setSub4((pivotA), (bodyA)->unk40);                                                               \
@@ -118,7 +119,7 @@ static inline hkSimdReal hk1Lin2AngGetDiag(const hk1Lin2AngJacobianRow* jac, con
         (jac)->m_angular[0]._setRotatedDir(hkCoreFromWorld(bodyA), crossA);                               \
     }                                                                                                     \
     hkVector4 crossB;                                                                                     \
-    crossB.setCross((dof), relB);                                                                               \
+    crossB.crossBFn((dof), relB);                                                                         \
     if ((bodyB)->m_matrixIsIdentity) {                                                                    \
         (jac)->m_angular[1] = crossB;                                                                     \
     } else {                                                                                              \

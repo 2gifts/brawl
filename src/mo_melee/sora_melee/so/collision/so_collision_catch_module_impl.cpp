@@ -1,8 +1,17 @@
 #define SO_CATCH_OBSERVER_NATIVE
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: the unit owns the weak copies of the group array and emits them in the native declaration order
+#define SO_STATUS_DATA_FIELDS
 #define SO_COLLISION_CTOR_DTOR
 #define SO_EVENT_PRESENTER_UPDATE_CHECK_MANAGE_ID
 #define SO_COLLISION_GROUP_ALIGNED
+#define SO_COLLISION_GROUP_MEMBERWISE_PAIRS
+#include <StaticAssert.h>
+#include <so/so_array.h>
+#include <so/collision/so_collision_group.h>
+// BYTES: naming the size here defines the array ahead of the module classes, which puts its vtable behind theirs.
+static_assert(sizeof(soArrayVector<soCollisionGroup, 1>) == 0x84, "Class is wrong size!");
 #include <so/collision/so_collision_catch_module_impl.h>
+#include <so/so_common_data_accesser.h>
 #include <so/collision/so_collision_hit_module_impl.h>
 #include <so/collision/so_collision_log.h>
 #include <so/collision/so_collision_manager.h>
@@ -18,12 +27,6 @@
 #include <nw4r/ut/ut_list.h>
 #include <math.h>
 #include <types.h>
-
-// TODO: clean up: the soCollisionManager flags word (raw offset 0xB4; the class keeps it in an opaque block).
-struct soCollisionManagerFlagsView {
-    char _0[0xB4];
-    u32 m_flags;
-};
 
 soCollisionCatchModuleImpl::soCollisionCatchModuleImpl(soModuleAccesser* acc, int taskId, u8 category,
                                                        soArray<soCollisionCatchPart>* parts,
@@ -151,7 +154,7 @@ void soCollisionCatchModuleImpl::update(float posX, float scale, float lr) {
         if (!g_soCollisionManager) {
             g_soCollisionManager = new (Heaps::System) soCollisionManager;
         }
-        if (!(reinterpret_cast<soCollisionManagerFlagsView*>(g_soCollisionManager)->m_flags & 0x40) || !m_isCheck) {
+        if (!(g_soCollisionManager->getFlags() & 0x40) || !m_isCheck) {
             m_collision.addCheckList();
         }
     }
@@ -290,3 +293,15 @@ bool soCollisionCatchModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAcc
     }
     return false;
 }
+
+void soCollisionCatchModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) {
+    if (!statusData->m_isKeepCatch) {
+        clearAll();
+    }
+}
+
+float soCollisionCatchModuleImpl::getPosX() { return m_posX; }
+
+// BYTES: the original writes these two before the other members of the group array.
+template soArrayVector<soCollisionGroup, 1>::~soArrayVector();
+template s32 soArrayVector<soCollisionGroup, 1>::size() const;

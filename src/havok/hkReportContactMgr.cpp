@@ -67,7 +67,7 @@ static inline void hkGetPointVelocity(hkEntity* body, const hkVector4& p, hkVect
     const hkVector4& com = body->m_motion.m_motionState.m_sweptTransform.m_centerOfMass1;
     hkVector4 relPos;
     relPos.setSub4(p, com);
-    velOut.setCross(body->m_motion.m_angularVelocity, relPos);
+    velOut.setCrossLanes(body->m_motion.m_angularVelocity, relPos);
     velOut.add4(body->m_motion.m_linearVelocity);
 }
 

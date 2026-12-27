@@ -7,6 +7,7 @@ class stEventRuleGrowUp : public stEventRule {
 public:
     stEventRuleGrowUp(int param);
     virtual ~stEventRuleGrowUp();
+    virtual bool chechEventRule();
 
     // HYPOTHESIS: member types are guessed from the constructor stores.
     int m_param;

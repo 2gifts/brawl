@@ -10,18 +10,14 @@ class soModuleAccesser;
 
 class soGeneralTerm {
 public:
-    soArrayContractibleTable<acCmdArgConv> m_animCmdTable;
+    soArrayContractibleTable<const acCmdArgConv> m_animCmdTable;
 
-    // BYTES: out-of-line copy constructor (so_general_term.cpp); defined elsewhere in the REL.
-    soGeneralTerm(const soGeneralTerm& other);
-#ifdef SO_MOTION_MODULE_IMPL_PART2_UNIT
-    explicit soGeneralTerm(const soArrayContractibleTable<acCmdArgConv>& args) : m_animCmdTable(args) { }
-#endif
+    explicit soGeneralTerm(const soArrayContractibleTable<const acCmdArgConv>& args);
 #ifdef SO_TEMPLATE_WEAK_775AC
     // HYPOTHESIS: names. The argument list is the anim cmd table without its first element (the term word).
     // The map name of the REL function is unknown here, so it keeps its placeholder; checkEstablishSub calls it out of line.
     acCmdArg getArg(int index) const __attribute__((never_inline));
-    soArrayContractibleTable<acCmdArgConv> getArgList() const;
+    soArrayContractibleTable<const acCmdArgConv> getArgList() const;
     acCmdArgTermData getTermData() const;
     soGeneralTerm& operator=(const soGeneralTerm& other) {
         if (this != &other)
@@ -35,27 +31,48 @@ public:
 #endif
 #ifdef SO_GENERAL_TERM_MANAGER_IMPL
     // BYTES: the pool constructs and destroys its terms (so_general_term_manager.cpp); other units only copy them.
-    soGeneralTerm() { }
+    soGeneralTerm();
+#ifdef SO_MOTION_MODULE_IMPL_UNIT
+    ~soGeneralTerm() { }
+#else
     ~soGeneralTerm();
+#endif
 #endif
 };
 static_assert(sizeof(soGeneralTerm) == 0x10, "Class is wrong size!");
 
-class soGeneralTermManager
-{
+// HYPOTHESIS: name. The terms of all transitions; the free entries are linked through m_indices.
+// BYTES: a base of the manager, whose arrays (m_generalTerms2, m_indices2) it is set up with.
+class soGeneralTermPool {
 public:
     soGeneralTerm* m_generalTerms;
     s16* m_indices;
-    s16 m_freeIndex; // first free entry (-1: none); the free entries are linked through m_indices
+    s16 m_freeIndex; // first free entry (-1: none)
     s16 m_numGeneralTerms;
-    // Same as m_generalTerms?
+
+#ifdef SO_GENERAL_TERM_MANAGER_IMPL
+    soGeneralTermPool() : m_generalTerms(NULL), m_indices(NULL), m_freeIndex(0), m_numGeneralTerms(-1) { }
+    void set(soGeneralTerm* terms, s16* indices, int num) {
+        m_freeIndex = 0;
+        m_generalTerms = terms;
+        m_indices = indices;
+        m_numGeneralTerms = num;
+        for (s16 i = 0; i < m_numGeneralTerms - 1; i++) {
+            m_indices[i] = i + 1;
+        }
+        m_indices[(s16)(m_numGeneralTerms - 1)] = -1;
+    }
+#endif
+};
+
+class soGeneralTermManager : public soGeneralTermPool {
+public:
     soGeneralTerm* m_generalTerms2;
-    // Same as m_indices?
     s16* m_indices2;
 
 #ifdef SO_GENERAL_TERM_MANAGER_IMPL // needs Heaps (memory.h), which this header does not include
-    soGeneralTermManager() : m_generalTerms(NULL), m_indices(NULL), m_freeIndex(0), m_numGeneralTerms(-1) { }
-    ~soGeneralTermManager() { }
+    soGeneralTermManager() { }
+    ~soGeneralTermManager();
     void initialize(int num, Heaps::HeapType heapType);
 #endif
 #ifdef SO_TEMPLATE_WEAK_775AC
@@ -219,7 +236,7 @@ public:
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
     virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #endif
     virtual soTransitionInfo* getLastTransitionInfo();
     virtual ~soTransitionModule() { }
@@ -263,7 +280,7 @@ public:
     // BYTES: soStatusModuleImpl forwards the const list it gets from the anim cmd without a copy and returns the result as is.
     virtual bool notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #else
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser);
 #endif
 #ifdef SO_TRANSITION_LAST_INFO_INLINE
     // Opt-in per unit (the Enemy): the vtable of its soTransitionModuleEntity points at a weak copy of this accessor,

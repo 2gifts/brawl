@@ -9,7 +9,7 @@
 class soResourceIdAccesser : public soNullable {
 public:
     soResourceIdAccesser(bool isNull) : soNullable(isNull) { }
-#if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_LINK_ORDER)
+#if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_LINK_ORDER) || defined(SO_RESOURCE_ID_ACCESSER_DTOR_WEAK)
     // BYTES: soResourceIdAccesserImpl's destructor calls this one, a weak copy of the Enemy unit (the fighter units
     // define it in their .cpp).
     virtual ~soResourceIdAccesser() __attribute__((never_inline)) { }

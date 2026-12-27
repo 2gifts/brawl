@@ -30,9 +30,6 @@ inline soArrayVector<soEffectContinual, 1>::~soArrayVector() { }
 inline soArrayVector<u32, 1>::~soArrayVector() { }
 inline soKineticEnergy::~soKineticEnergy() { }
 
-extern "C" void fn_27_1E3C78(wnDummyFighter* dummy, Vec3f* pos, Vec2f* speed, float* unk1, float* unk2, int flags, int unk6,
-                             int unk7, float scale, float lr);
-
 // HYPOTHESIS: two (0xFF, flag) pairs that the unit's static initializer fills (nothing in this unit reads them).
 struct ftChangeSucceedWorkPair {
     int m_unk0;
@@ -147,7 +144,8 @@ void ftChangeSucceedWork::createDummyFighter(Heaps::HeapType instHeap, Heaps::He
 
 void ftChangeSucceedWork::activateDummyFighter(Vec3f* pos, float scale, float lr, Vec2f* speed, float* unk1, float* unk2, int flags) {
     if (m_dummyFighter != NULL) {
-        fn_27_1E3C78(m_dummyFighter, pos, speed, unk1, unk2, flags, unkAC, unkB8, scale, lr);
+        m_dummyFighter->activate(pos, speed, reinterpret_cast<const wnDummyFighterKineticSettingData*>(unk1),
+                                 reinterpret_cast<const wnDummyFighterKineticSettingData*>(unk2), flags, unkAC, unkB8, scale, lr);
     }
 }
 

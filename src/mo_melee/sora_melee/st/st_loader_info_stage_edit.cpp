@@ -25,10 +25,10 @@ stLoaderInfoStageEdit::stLoaderInfoStageEdit() {
 stLoaderInfoStageEdit::~stLoaderInfoStageEdit() { }
 
 void stLoaderInfoStageEdit::processBegin() {
-    if ((u8)_0x45[1] != 0) {
+    if (m_isRequested) {
         switch (m_state) {
             case 0:
-                if ((u8)_0x45[2] != 1) {
+                if (m_isLockRequested != true) {
                     m_state = 1;
                 }
                 break;
@@ -42,14 +42,14 @@ void stLoaderInfoStageEdit::processBegin() {
                 }
                 break;
             case 3:
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 5;
                 }
                 break;
             case 5:
                 removeEntity();
                 fn_8010F754(lbl_805A0350);
-                if ((u8)_0x45[2] == 1) {
+                if (m_isLockRequested == true) {
                     m_state = 6;
                 } else {
                     m_state = 0;

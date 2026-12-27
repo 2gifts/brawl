@@ -1,3 +1,8 @@
+#define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // BYTES: the paired-single subtract and sum of setCtrlPos take fresh registers
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
+
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
 #include <memory.h>
@@ -6,11 +11,12 @@
 
 #include <st_kart/gr_kart.h>
 
-// MATCH-ONLY: the members of grFixedPathCollection are private
-struct grKartIconPathView {
-    u32 m_count;
-    grFixedPath* m_paths;
-};
+// The distance between two points: the length of a - b (the difference is a local of the inline function).
+static inline float grKartVecDistance(Vec3f& a, Vec3f& b) {
+    Vec3f diff;
+    Vec3fSub(&diff, &a, &b);
+    return grKartVecLength(diff);
+}
 
 grKartIcon* grKartIcon::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
     grKartIcon* ground = new (Heaps::StageInstance) grKartIcon(taskName);
@@ -86,64 +92,63 @@ void grKartIcon::updateCallBack(float deltaFrame) {
     }
 }
 
-// TODO(match): 59%. The early-return layout matches; the original does not keep path->m_data in a register (it reloads it after
-// the index arithmetic) and orders the Vec3f temporaries of the bezier maths differently. grKartKart::setCtrlPos has the same diff.
-// Makes the four control points of a bezier curve from the points of the path (the same as grKartKart::setCtrlPos).
+// Makes the four control points of a bezier curve from the points of the path (the curve from the point to the next one).
 bool grKartIcon::setCtrlPos(u32 pathNo, u32 point, Vec3f* out) {
-    grKartIconPathView* pathView = reinterpret_cast<grKartIconPathView*>(getPathHeader());
-    if (pathView == NULL) {
+    grFixedPathCollection* paths = getPathHeader();
+    if (paths == NULL) {
         return false;
     }
-    if (pathNo >= pathView->m_count) {
+    if (pathNo >= paths->m_count) {
         return false;
     }
-    grFixedPath* path = &pathView->m_paths[(u8)pathNo];
-    if (path == NULL) {
-        return false;
+    {
+        grFixedPath* path = &paths->m_paths[(u8)pathNo];
+        if (path == NULL) {
+            return false;
+        }
+        if (path->m_data == NULL) {
+            return false;
+        }
+        u32 pointNum = path->m_offsetToNextEntry;
+        int prev = static_cast<int>(point - 1) < 0 ? static_cast<int>(point - 1) + pointNum : static_cast<int>(point - 1);
+        u32 cur = point;
+        if (point > pointNum - 1) {
+            cur = point - pointNum;
+        }
+        u32 next = point + 1;
+        if (next > pointNum - 1) {
+            next = next - pointNum;
+        }
+        u32 next2 = point + 2;
+        if (next2 > pointNum - 1) {
+            next2 = next2 - pointNum;
+        }
+        Vec3f* const& points = path->m_data;
+        Vec3f p[4];
+        p[0] = points[prev];
+        p[1] = points[cur];
+        p[2] = points[next];
+        p[3] = points[next2];
+        Vec3f dir;
+        out[0] = p[1];
+        dir = p[2] - p[0];
+        float third = 0.33333334f * grKartVecDistance(p[2], p[1]);
+        dir.normalize();
+        dir.m_x *= third;
+        dir.m_y *= third;
+        dir.m_z *= third;
+        out[1] = p[1] + dir;
+        dir = p[1] - p[3];
+        third = 0.33333334f * grKartVecDistance(p[1], p[2]);
+        dir.normalize();
+        dir.m_x *= third;
+        dir.m_y *= third;
+        dir.m_z *= third;
+        out[2] = p[2] + dir;
+        out[3] = p[2];
+        return true;
     }
-    if (path->m_data == NULL) {
-        return false;
-    }
-    int prev = point - 1;
-    u32 pointNum = path->m_offsetToNextEntry;
-    if (prev < 0) {
-        prev = point + pointNum - 1;
-    }
-    u32 cur = point;
-    if (point > pointNum - 1) {
-        cur = point - pointNum;
-    }
-    u32 next = point + 1;
-    if (next > pointNum - 1) {
-        next = next - pointNum;
-    }
-    u32 next2 = point + 2;
-    if (next2 > pointNum - 1) {
-        next2 = next2 - pointNum;
-    }
-    Vec3f* points = reinterpret_cast<Vec3f*>(path->m_data);
-    Vec3f p1(points[cur].m_x, points[cur].m_y, points[cur].m_z);
-    Vec3f p2(points[next].m_x, points[next].m_y, points[next].m_z);
-    Vec3f p0(points[prev].m_x, points[prev].m_y, points[prev].m_z);
-    Vec3f p3(points[next2].m_x, points[next2].m_y, points[next2].m_z);
-    Vec3f dir;
-    dir = p2 - p0;
-    out[0] = p1;
-    float third = 0.33333334f * grKartVecLength(p2 - p1);
-    dir.normalize();
-    dir.m_x *= third;
-    dir.m_y *= third;
-    dir.m_z *= third;
-    out[1] = p1 + dir;
-    dir = p1 - p3;
-    third = 0.33333334f * grKartVecLength(p1 - p2);
-    dir.normalize();
-    dir.m_x *= third;
-    dir.m_y *= third;
-    dir.m_z *= third;
-    out[2] = p2 + dir;
-    out[3] = p2;
-    return true;
+    return false;
 }
 
 grFixedPathCollection* grKartIcon::getPathHeader() {

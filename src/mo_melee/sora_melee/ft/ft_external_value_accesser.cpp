@@ -564,7 +564,7 @@ extern "C" {
 extern unsigned char g_ftCommonDataAccesser;
 CommonData* getParamEtc__20ftCommonDataAccesserCF6ftKind(void*, s32);
 
-s32 fn_27_14D6F4(Object* object, s32 index) {
+s32 getHitTargetNo__23ftExternalValueAccesserFP7Fighteri(Object* object, s32 index) {
     CommonData* common =
         getParamEtc__20ftCommonDataAccesserCF6ftKind(&g_ftCommonDataAccesser, object->getKind());
     return common->array->data[index];

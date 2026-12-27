@@ -10,6 +10,14 @@
 
 class soKineticMediator;
 
+// The two slots soKineticModuleImpl leaves empty in its own table.
+// TODO: make them pure for every unit.
+#ifdef SO_KINETIC_MODULE_IMPL_UNIT
+#define SO_KINETIC_ADD_SPEED_PURE = 0
+#else
+#define SO_KINETIC_ADD_SPEED_PURE SO_INTERFACE_PURE
+#endif
+
 class soKineticModule : public soNullable {
 public:
 #ifdef SO_NULL_UNIT
@@ -46,8 +54,8 @@ public:
     virtual void reflectAccel(Vec3f* accel, soKineticEnergy::AttributeFlag) SO_INTERFACE_PURE;
     virtual void changeKinetic(int kineticType, soModuleAccesser* moduleAccesser) SO_INTERFACE_PURE;
     virtual int getKineticType();
-    virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser) SO_INTERFACE_PURE;
-    virtual void addSpeedOutside(soKineticEnergy::OutsideType, Vec3f* speed) SO_INTERFACE_PURE;
+    virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser) SO_KINETIC_ADD_SPEED_PURE;
+    virtual void addSpeedOutside(soKineticEnergy::OutsideType, Vec3f* speed) SO_KINETIC_ADD_SPEED_PURE;
 };
 static_assert(sizeof(soKineticModule) == 8, "Class is wrong size!");
 
@@ -105,6 +113,12 @@ public:
 
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
     virtual bool isObserv(char unk1);
+
+#ifdef SO_KINETIC_MODULE_IMPL_UNIT
+    // HYPOTHESIS: name; clears the speed of the energies with the attribute. Opt-in: the declaration makes the compiler
+    // fail on the Pokemon Trainer units.
+    void clearSpeed(soKineticEnergy::AttributeFlag flag);
+#endif
 
 };
 static_assert(sizeof(soKineticModuleImpl) == 32, "Class is wrong size!");

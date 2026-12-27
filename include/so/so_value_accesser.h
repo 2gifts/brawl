@@ -182,15 +182,10 @@ public:
     soValueAccesser(int variation);
     int m_variation;
 
-#ifdef SO_VALUE_ACCESSER_EXTEND_PARAM_TAKES_ACCESSER
-    // Opt-in (the enemy's value accesser): the enemy override reads the module accesser it is handed (r4).
-    // HYPOTHESIS: every accesser's slot takes it; the other overrides do not read it, so they keep the old declaration.
-    virtual soParamAccesser* getExtendParamAccesser(soModuleAccesser* moduleAccesser);
-#else
-    virtual soParamAccesser* getExtendParamAccesser();
-#endif
+    virtual soParamAccesser* getExtendParamAccesser(soModuleAccesser* moduleAccesser) = 0;
     virtual ~soValueAccesser();
-    virtual float getVariableFloatCore(soModuleAccesser* moduleAccesser, u32, u32 = 0);
+    // The accesser is a const reference: the weapon and item overrides load through it ahead of their own stores.
+    virtual float getVariableFloatCore(const soModuleAccesser& moduleAccesser, u32, u32 = 0);
     virtual int getVariableIntCore(soModuleAccesser* moduleAccesser, u32, u32 = 0);
     virtual void* getVariableIndefiniteCore(soModuleAccesser* moduleAccesser, u32, u32 = 0);
     virtual float getConstantFloatCore(soModuleAccesser* moduleAccesser, u32, u32 = 0);
@@ -215,8 +210,6 @@ public:
 #else
     static int getValueVariation();
 #endif
-#ifdef SO_VALUE_ACCESSER_8B574
     static bool isControllerValue(soModuleAccesser* moduleAccesser, u32, u32 = 0);
     static bool isEnableSpeedOperation(soModuleAccesser* moduleAccesser);
-#endif
 };

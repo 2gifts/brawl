@@ -165,6 +165,9 @@ public:
 // WN_ARTICLE_POOL_LAZY_HIERARCHY: a fighter unit that keeps the array chain's soLineHierarchy (ft/builder/ft_builder_transition.h)
 // under that name and only needs the holder teardown of these pools (F.L.U.D.D.'s water holder in Mario's unit) gives this
 // level another C++ name there; it emits nothing of the level, so no symbol carries that name.
+#ifdef WN_ARTICLE_POOL_INSTANCE_NAMES // wn/wn_article_pool.h has the hierarchy, its levels and the assignment types already
+#define WN_ARTICLE_POOL_LAZY_HIERARCHY soLineHierarchy
+#else
 #ifndef WN_ARTICLE_POOL_LAZY_HIERARCHY
 #define WN_ARTICLE_POOL_LAZY_HIERARCHY soLineHierarchy
 #endif
@@ -182,6 +185,7 @@ template <class Founder, class ShootAssignment>
 struct soArticleMediatorAssignmentInfo {
     typedef Founder FounderType;
 };
+#endif
 
 template <class PoolTL, class AssignTL, class KindInfo, class Extra>
 class soArticleMediatorImpl : public soArticleMediator {

@@ -49,7 +49,7 @@ public:
     gfTask* unk9C;
     gfTask* m_mainTask;
     gfTask* m_animTask;
-    u8 unkA8;
+    bool unkA8;
     bool m_isPauseMenuActive;
     int unkAC;
     muNoticeWndTask* unkB0;

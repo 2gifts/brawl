@@ -72,6 +72,10 @@ public:
 #elif defined(SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS)
     // Defined after the class, as the table's constructor and destructor are: the compiler then instantiates them with
     // the other pending template members at the end of the unit (see soArrayContractibleTable).
+#ifdef SO_ARRAY_CONTRACTIBLE_CTOR_OUT_OF_CLASS
+    // A unit whose original also has the constructor in that group, after the table's destructor (Sonic's dash status).
+    soArrayContractible();
+#endif
     // BYTES: never_inline keeps the native call from the table's destructor.
     virtual ~soArrayContractible() __attribute__((never_inline));
 #elif defined(SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE)
@@ -91,12 +95,20 @@ class soArrayContractibleTable : public soArrayContractible<T>,
     T* m_elements;
     s32 m_size;
 public:
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
+    // The constructors, destructor, shift() and clear() are defined after the class (the motion module and its data
+    // accesser), so their instances and the table's vtable come at the end of the unit.
+    soArrayContractibleTable();
+#else
     soArrayContractibleTable() : m_elements(nullptr), m_size(0) { }
+#endif
     // HYPOTHESIS: explicit copy constructor (with the same null-elements -> size 0 fixup as the
     // (T*, s32) constructor); seen inlined at the start of soTransitionModuleImpl::notifyEventAnimCmd
     // and in soGeneralTerm::getArgList.
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_COPY_EXTERN
     // A unit whose original calls sora_melee's copy constructor (the sora_enemy link module's anim cmd argument list).
+    soArrayContractibleTable(const soArrayContractibleTable& other);
+#elif defined(SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED)
     soArrayContractibleTable(const soArrayContractibleTable& other);
 #else
     soArrayContractibleTable(const soArrayContractibleTable& other)
@@ -119,8 +131,6 @@ public:
     // first stored when this constructor is instantiated, at the end of the unit).
     soArrayContractibleTable(T* elmnts, s32 size);
 #elif defined(SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED)
-    // A unit that casts to a table and assigns a new one (soMotionDataAccesser::setData): the constructor, destructor and
-    // clear() are defined after the class, so their instances and the table's vtable come at the end of the unit.
     soArrayContractibleTable(T* elmnts, s32 size);
 #else
     soArrayContractibleTable(T* elmnts, s32 size) : m_elements(elmnts), m_size(size) {
@@ -168,6 +178,9 @@ public:
     virtual T& at(s32 index) { return atSub(index); }
     virtual const T& at(s32 index) const { return atSub(index); }
 
+#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
+    virtual void shift();
+#else
     virtual void shift() {
         if (!this->isEmpty()) {
             if (m_size > 0) {
@@ -181,6 +194,7 @@ public:
             }
         }
     }
+#endif
 
     virtual void pop() {
         if (this->m_link && !this->m_link->isEmpty()) {
@@ -225,6 +239,21 @@ public:
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_DEFERRED
 template <typename T>
+soArrayContractibleTable<T>::soArrayContractibleTable() : m_elements(nullptr), m_size(0) { }
+
+template <typename T>
+soArrayContractibleTable<T>::soArrayContractibleTable(const soArrayContractibleTable& other)
+    : soConnectable<soArrayContractibleTable<T> >(other), m_elements(other.m_elements), m_size(other.m_size) {
+#ifdef SO_GROUND_MODULE_IMPL_CTOR
+    if (!m_elements) {
+#else
+    if (!other.m_elements) {
+#endif
+        m_size = 0;
+    }
+}
+
+template <typename T>
 soArrayContractibleTable<T>::soArrayContractibleTable(T* elmnts, s32 size) : m_elements(elmnts), m_size(size) {
     if (!elmnts) {
         this->m_size = 0;
@@ -233,6 +262,21 @@ soArrayContractibleTable<T>::soArrayContractibleTable(T* elmnts, s32 size) : m_e
 
 template <typename T>
 soArrayContractibleTable<T>::~soArrayContractibleTable() { }
+
+template <typename T>
+void soArrayContractibleTable<T>::shift() {
+    if (!this->isEmpty()) {
+        if (m_size > 0) {
+            if (--m_size <= 0) {
+                m_elements = nullptr;
+            } else {
+                m_elements++;
+            }
+        } else if (this->m_link) {
+            this->m_link->shift();
+        }
+    }
+}
 
 template <typename T>
 void soArrayContractibleTable<T>::clear() {
@@ -530,9 +574,15 @@ class soArrayList : public soArray<T> {
 public:
     // Note that the call to clear() immediately overwrites a 0 to m_freeIndex, so
     // allocations begin at the start of the fixed internal array.
+#ifdef SO_ARRAY_LIST_OUT_OF_CLASS
+    // Opt-in: the constructor and the destructor are defined outside the class. The vtable and the weak copy of the
+    // destructor then come after those of the unit's own classes.
+    soArrayList();
+#else
     soArrayList() : m_freeIndex(End), m_topIndex(End), m_lastIndex(End) {
         clear();
     }
+#endif
 #ifdef SO_ARRAY_LIST_CTOR_FLAG
     // MATCH-ONLY: the Pikmin troops manager calls the list constructor from sora_melee with a zero second argument.
     soArrayList(s32 flag);
@@ -545,8 +595,6 @@ public:
     }
 #endif
 
-    virtual bool isNull() const;
-
     virtual T& at(s32 i);
 
     virtual const T& at(s32 i) const;
@@ -556,24 +604,26 @@ public:
 #ifdef SO_ARRAY_LIST_DTOR_EXTERN
     // BYTES: the Enemy unit calls the list destructor of sora_melee (no weak copy).
     virtual ~soArrayList();
+#elif defined(SO_ARRAY_LIST_OUT_OF_CLASS)
+    virtual ~soArrayList();
 #else
     virtual ~soArrayList() { }
 #endif
 
+    // Prepend elm to the list, if space is available
+    virtual void unshift(const T& elm);
+
     // Erase the element in the first position
     virtual void shift();
+
+    // Append elm to the list, if space is available
+    virtual void push(const T& elm);
 
     // Erase the element in the last position
     virtual void pop();
 
     // Erase all elements of the list, resetting the bitfields and linked list
     virtual void clear();
-
-    // Prepend elm to the list, if space is available
-    virtual void unshift(const T& elm);
-
-    // Append elm to the list, if space is available
-    virtual void push(const T& elm);
 
     // Insert elm at position i of the list, if i is in range and space is
     // available
@@ -589,6 +639,8 @@ public:
     // Starting at position pos, assign elm to consecutive elements, stopping
     // when either count or the end of the list has been reached
     virtual void set(s32 pos, const T& elm, s32 count);
+
+    virtual bool isNull() const;
 
     // TODO: check implicit generation by <wnPikminPikmin*, 10> for these two
 #ifdef SO_EFFECT_ENUMERATOR_OUT_OF_LINE
@@ -640,6 +692,16 @@ public:
     void eraseSubPublic(s32 idx) { eraseSub(idx); }
 #endif
 };
+
+#ifdef SO_ARRAY_LIST_OUT_OF_CLASS
+template <typename T, s32 C>
+soArrayList<T, C>::soArrayList() : m_freeIndex(End), m_topIndex(End), m_lastIndex(End) {
+    clear();
+}
+
+template <typename T, s32 C>
+soArrayList<T, C>::~soArrayList() { }
+#endif
 
 // Individual definitions permit explicit list member instantiations.
 // BYTES: split-unit weak-copy ownership: range units omit definitions owned by other reconstructed ranges.
@@ -924,6 +986,13 @@ public:
     virtual ~soArrayVectorCalcInterface() { }
 };
 
+#ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
+// BYTES: opt-in (the screen effect manager): MWCC generates the pending members template by template, the last one
+// declared first. With the vector declared ahead of its base, the members of the base come out before its own.
+template <class T, s32 C>
+class soArrayVector;
+#endif
+
 template <class T>
 class soArrayVectorAbstract : public soArray<T>, public soArrayVectorCalcInterface {
 public:
@@ -1088,6 +1157,11 @@ public:
     // BYTES: native declaration order (see soArrayVectorAbstract), and the default constructor defined below the
     // class like the other members: the instance's vtable is then requested when the pending template functions
     // are generated, after the first data batch.
+#ifdef SO_ARRAY_VECTOR_DEFAULT_CTOR_FIRST
+    // BYTES: declared ahead of the destructor (opt-in, the motion module): the element constructor and destructor come
+    // out before the destructor of the vector.
+    soArrayVector();
+#endif
 #if !defined(SO_ARRAY_VECTOR_IMPLICIT_DTOR) && !defined(SO_ARRAY_VECTOR_CTORS_FIRST)
     virtual ~soArrayVector();
 #endif
@@ -1123,7 +1197,9 @@ public:
     virtual void setSize(s32 size);
 #endif
 
+#ifndef SO_ARRAY_VECTOR_DEFAULT_CTOR_FIRST
     soArrayVector();
+#endif
 #else
     virtual s32 size() const;
     virtual ~soArrayVector();
@@ -1149,7 +1225,9 @@ public:
 
     // NOTE: shadows the BrawlHeaders copy; the bitfields are set by the mem-initializer list
     // (before m_elements is constructed), as seen in soCollisionShieldPart's constructor.
-#ifdef SO_ARRAY_SPLIT_VECTOR_CTOR
+#ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
+    soArrayVector(s32 size, s32 = 0); // defined below the class, like the other members
+#elif defined(SO_ARRAY_SPLIT_VECTOR_CTOR)
     soArrayVector(s32 size);
     soArrayVector(s32 size, s32);
 #else
@@ -1235,6 +1313,13 @@ inline soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_last
 #ifdef SO_ARRAY_VECTOR_NATIVE
 template <class T, s32 C>
 soArrayVector<T, C>::soArrayVector() : m_topIndex(0), m_lastIndex(0), m_size(0), m_isFull(false) { }
+#endif
+
+#ifdef SO_ARRAY_VECTOR_FORWARD_DECLARED
+template <class T, s32 C>
+soArrayVector<T, C>::soArrayVector(s32 size, s32) : m_topIndex(0), m_lastIndex(0), m_size(size), m_isFull(false) {
+    soArrayVectorCalculator::postInitialize(*this, size, C);
+}
 #endif
 
 // Individual member definitions permit explicit accessor instantiations.
@@ -1378,6 +1463,11 @@ soArrayVector<T,C>::~soArrayVector() { }
 #endif
 
 #ifdef SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
+#ifdef SO_ARRAY_CONTRACTIBLE_CTOR_OUT_OF_CLASS
+template <class T>
+soArrayContractible<T>::soArrayContractible() { }
+
+#endif
 template <class T>
 soArrayContractible<T>::~soArrayContractible() { }
 

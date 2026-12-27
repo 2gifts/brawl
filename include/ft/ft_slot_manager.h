@@ -21,7 +21,7 @@ public:
         int m_refCount;
         int m_heapNo;
         u8 m_kindCount;
-        u8 m_kinds[7];
+        u8 m_kinds[4];
     };
 
     // HYPOTHESIS: the resource ids of one file kind, by fighter, then those of the Pokemon Trainer's own parts.
@@ -51,10 +51,13 @@ public:
     ftSlotManager(int slotCapacity);
     ~ftSlotManager();
     void process();
-    int addSlot(int characterKind, int colorFileNo, int resId, u32 playerId);
+    int addSlot(gmCharacterKind characterKind, u8 colorFileNo, u8 instanceNo, int slotNo);
     void syncKirbyResource(int slotIndex);
     void removeSlot(int slotIndex);
     void set2PGamesFlexHeapLayout();
+    u32 getEntryResId(ftKind kind, u32 colorNo) const;
+    u32 getResultResId(ftKind kind, u32 colorNo) const;
+    u32 getKirbyBinId(ftKind kind) const;
 
     inline static ftSlotManager* getInstance() { return g_ftSlotManager; }
 };

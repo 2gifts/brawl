@@ -39,8 +39,8 @@ struct ftArticleBuildInfo : wnArticleBuildInfo {
 
 #define FT_DEFINE_ARTICLE_HOLDER(INLINE, WEAPON, DATA, ID, OWNER_KIND, GETTER) \
     FT_DEFINE_ARTICLE_HOLDER_IMPL(INLINE, WEAPON, ID, OWNER_KIND, \
-        static_cast<const DATA*>(GETTER(&g_ftCommonDataAccesser, OWNER_KIND().getSubKind(), \
-                                       &ftArticleDataFlags().get().resourceGroup)))
+        static_cast<const DATA*>(g_ftCommonDataAccesser.GETTER(static_cast<ftKind>(OWNER_KIND().getSubKind()), \
+                                                               &ftArticleDataFlags().get().resourceGroup)))
 
 #define FT_DEFINE_ARTICLE_HOLDER_MEMBER(INLINE, WEAPON, DATA, ID, OWNER_KIND, GETTER) \
     FT_DEFINE_ARTICLE_HOLDER_IMPL(INLINE, WEAPON, ID, OWNER_KIND, \

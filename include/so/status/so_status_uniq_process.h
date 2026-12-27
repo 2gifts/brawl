@@ -8,6 +8,8 @@
 #include <StaticAssert.h>
 #include <types.h>
 
+class soCollisionLog;
+
 // MATCH-ONLY: selected original units own these shared virtual definitions.
 #ifdef SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #define SO_STATUS_UNIQ_PROCESS_BODY(body) ;
@@ -29,7 +31,7 @@ public:
     virtual void execFixPos(soModuleAccesser* moduleAccesser) SO_STATUS_UNIQ_PROCESS_BODY()
     virtual void execFixCamera(soModuleAccesser* moduleAccesser) SO_STATUS_UNIQ_PROCESS_BODY()
     virtual bool checkDamage(soModuleAccesser* moduleAccesser, void*) SO_STATUS_UNIQ_PROCESS_BODY(return false;)
-    virtual void checkAttack(soModuleAccesser* moduleAccesser, void*, float) SO_STATUS_UNIQ_PROCESS_BODY()
+    virtual void checkAttack(soModuleAccesser* moduleAccesser, const soCollisionLog*, float) SO_STATUS_UNIQ_PROCESS_BODY()
     virtual bool onChangeLr(soModuleAccesser* moduleAccesser, float, float) SO_STATUS_UNIQ_PROCESS_BODY(return false;)
     virtual void leaveStop(soModuleAccesser* moduleAccesser, int, bool) SO_STATUS_UNIQ_PROCESS_BODY()
     // HYPOTHESIS: (accesser, last transition info, target status); the BrawlHeaders copy has (accesser, int*).

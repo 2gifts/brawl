@@ -94,9 +94,6 @@ void stActTriggerAreaSound::updateEnd() {
     m_timer = m_timer + delta;
 }
 
-// TODO(match): 98.5%, only the float register numbering differs (the original allocates dx first: f2 dx, f3 posX, f4 camera.y,
-// f5 camera.x; ours f5 dx, f2 posX, f3 camera.y, f4 camera.x). Statement order, copying the camera as a Vec3f, using the
-// camera target directly and a 5-minute permuter run did not change it.
 // The sound follows the listener, kept inside the rectangle of the area; m_inArea tells whether the listener is inside.
 void stActTriggerAreaSound::getSoundActorPosition(Vec3f* out) {
     Vec3f& target = gfCameraManager::getManager()->m_cameras[0].m_targetPos;
@@ -104,7 +101,7 @@ void stActTriggerAreaSound::getSoundActorPosition(Vec3f* out) {
     camera.m_x = target.m_x;
     camera.m_y = target.m_y;
     camera.m_z = target.m_z;
-    float dx = m_data->m_posX - camera.m_x;
+    const float& dx = m_data->m_posX - camera.m_x;
     float halfWidth = m_data->m_halfWidth / 2.0f;
     if (dx > halfWidth) {
         out->m_x = m_data->m_posX - halfWidth;
@@ -113,7 +110,7 @@ void stActTriggerAreaSound::getSoundActorPosition(Vec3f* out) {
     } else {
         out->m_x = camera.m_x;
     }
-    float dy = m_data->m_posY - camera.m_y;
+    const float& dy = m_data->m_posY - camera.m_y;
     float halfHeight = m_data->m_halfHeight / 2.0f;
     if (dy > halfHeight) {
         out->m_y = m_data->m_posY - halfHeight;

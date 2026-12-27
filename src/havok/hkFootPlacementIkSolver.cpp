@@ -6,6 +6,7 @@
 //   0x8032D978    36  getBoneModelSpace
 //   0x8032D99C   164  normalize
 
+#define HK_QUATERNION_ROTATED_DIR_CROSS setCrossLegacy
 #include <havok/hkPose.h>
 #include <havok/hkQsTransform.h>
 #include <havok/hkQuaternion.h>

@@ -499,7 +499,7 @@ checkHitValidFlag__39ftCaptainStatusUniqProcessFalconKnuckleFP16soModuleAccesser
 checkTransitionPrecede__19soStatusUniqProcessFP16soModuleAccesserPvi = .text:0x0000D3B0; // type:function size:0x8
 leaveStop__19soStatusUniqProcessFP16soModuleAccesserib = .text:0x0000D3B8; // type:function size:0x4
 onChangeLr__19soStatusUniqProcessFP16soModuleAccesserff = .text:0x0000D3BC; // type:function size:0x8
-checkAttack__19soStatusUniqProcessFP16soModuleAccesserPvf = .text:0x0000D3C4; // type:function size:0x4
+checkAttack__19soStatusUniqProcessFP16soModuleAccesserPC14soCollisionLogf = .text:0x0000D3C4; // type:function size:0x4
 checkDamage__19soStatusUniqProcessFP16soModuleAccesserPv = .text:0x0000D3C8; // type:function size:0x8
 execFixCamera__19soStatusUniqProcessFP16soModuleAccesser = .text:0x0000D3D0; // type:function size:0x4
 execFixPos__19soStatusUniqProcessFP16soModuleAccesser = .text:0x0000D3D4; // type:function size:0x4

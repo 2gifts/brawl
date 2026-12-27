@@ -228,7 +228,7 @@ public:
     float m_fighterDeadEffectSizeRate;
     float m_enemyDeadEffectSizeRate;
     // B8
-    u32 unkB8;
+    int m_soundGroupHandle; // HYPOTHESIS: the name; stLoaderStageSe stores what loadSoundGroup returned
     // BC
     Vec3f* m_pokeTrainerPos;
     // C0
@@ -500,7 +500,7 @@ public:
     virtual void getZonePos(Vec3f* pos);
     virtual float getMagmaHeight();   // TODO
     virtual float getAcidHeight();    // TODO
-    virtual u8 getIteamDropStatus();
+    virtual BOOL getIteamDropStatus();
 #ifdef ST_ADVENTURE2_IMPL
     virtual bool createWind2ndOnly() { return false; }
     virtual grGimmickWindData2nd* getWind2ndOnlyData() { return NULL; }

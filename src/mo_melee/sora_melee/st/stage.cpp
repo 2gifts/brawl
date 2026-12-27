@@ -67,7 +67,7 @@ Stage::Stage(const char* name, srStageKind stageKind)
       unkAC(false),
       m_fighterDeadEffectSizeRate(1.0f),
       m_enemyDeadEffectSizeRate(0.5f),
-      unkB8(0),
+      m_soundGroupHandle(0),
       unkE9(true),
       unkEA(true),
       m_isDevil(false),
@@ -1239,7 +1239,7 @@ float Stage::getAcidHeight() {
     return 0.0f;
 }
 
-u8 Stage::getIteamDropStatus() {
+BOOL Stage::getIteamDropStatus() {
     return 1;
 }
 

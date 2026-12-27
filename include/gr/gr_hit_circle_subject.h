@@ -20,10 +20,10 @@ public:
 
     grHitCircleSubject() : unk4(0), unk5(0) {}
 
-    // HYPOTHESIS: signatures from grAdventureBlockSympatheticManager (pos, kind, flag, radius).
-    void* addHitCircle(Vec2f* pos, u8 kind, int flag, float radius);
-    void enableHitCircle(int unk1, int unk2, void* circle);
-    void setHitCirclePos(Vec2f* pos, int kind, void* circle);
+    // HYPOTHESIS: signatures from grAdventureBlockSympatheticManager (pos, group index, team, radius).
+    void* addHitCircle(const Vec2f* pos, u8 groupIndex, int team, float radius);
+    void enableHitCircle(bool isEnable, int team, void* circle);
+    void setHitCirclePos(Vec2f* pos, int team, void* circle);
 
     u8 unk4;
     u8 unk5;

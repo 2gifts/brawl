@@ -42,6 +42,10 @@ struct soLogAttackInfo {
     int _8;
     soLogAttackInfo(); // defined out of line in ft_log_pattern_module.cpp
     soLogAttackInfo(int a, int b) : _0(a), _4(b), _8(0) { } // value of the article work variables (Weapon::getLogAttackInfo)
+    // The history is ordered by the first word (the attack serial ftLogAttackInfoModule::getAttackInfo searches for).
+    // HYPOTHESIS: the operators soArrayUtility::Compare uses; only the first word takes part.
+    bool operator==(const soLogAttackInfo& other) const { return _0 == other._0; }
+    bool operator<(const soLogAttackInfo& other) const { return _0 < other._0; }
 #ifdef SO_ARTICLE_LOG_UNIT
     ~soLogAttackInfo();
 #else
@@ -102,7 +106,7 @@ public:
     virtual void setSituationKind(SituationKind);
     virtual bool isConstraint(bool);
     virtual void deactivateDescendantForce();
-#ifdef FT_KIRBY_ARTICLE_POOLS
+#if defined(FT_KIRBY_ARTICLE_POOLS) || defined(SO_ARTICLE_CHECK_ACTIVATE)
     static bool checkActivate(soArticle& article) { return article.isActiveArticle(); }
 #endif
     virtual bool isActiveArticle() = 0;

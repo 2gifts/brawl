@@ -1,20 +1,27 @@
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: the unit owns the weak copies of the target array and emits them in the native declaration order
 #define MT_VEC3F_IMPLICIT_ASSIGN // the offset copy moves the components as words
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #include <so/collision/so_collision_attack_part.h>
 #include <so/collision/so_collision_shield_part.h>
 #include <cl/cl_collision.h>
 
+soCollisionAttackPart::soCollisionAttackPart(soCollision::Category category, bool isTeam) : m_status(Status_Inactive), m_attackData(), m_clTargetArrayVector(isTeam == true ? 7 : 6, 0) {
+    clTarget& t0 = m_clTargetArrayVector.at(0);
+    t0.m_0 = 1;
+    clTarget& t1 = m_clTargetArrayVector.at(1);
+    t1.m_0 = 1 << category;
+    clTarget& t2 = m_clTargetArrayVector.at(2);
+    t2.m_0 = 0;
+    m_attackData.m_size = -1.0f;
+    if (isTeam == true) {
+        m_clTargetArrayVector.at(6).m_4 = 1;
+    }
+}
+
+soCollisionAttackPart::~soCollisionAttackPart() { }
+
 void soCollisionAttackPart::reset() {
     m_status = Status_Inactive;
-}
-
-void soCollisionAttackPart::resetStatus() {
-    m_status = Status_Set;
-}
-
-void soCollisionAttackPart::setTargetCategory(soCollision::CategoryMask categoryMask) {
-    m_attackData.m_targetCategory = categoryMask;
-    m_clTargetArrayVector.at(1).m_4 = categoryMask;
 }
 
 void soCollisionAttackPart::set(newCollision* collision) {
@@ -66,6 +73,15 @@ void soCollisionAttackPart::set(newCollision* collision) {
     collision->m_isInfinite = false;
 }
 
+void soCollisionAttackPart::resetStatus() {
+    m_status = Status_Set;
+}
+
+void soCollisionAttackPart::setTargetCategory(soCollision::CategoryMask categoryMask) {
+    m_attackData.m_targetCategory = categoryMask;
+    m_clTargetArrayVector.at(1).m_4 = categoryMask;
+}
+
 bool soCollisionAttackPart::update(float scale, soModelModule* modelModule, newCollision* collision,
                                    int situation, u32 lr, Vec3f* startPos, Vec3f* endPos) {
     if (m_status != Status_Inactive) {
@@ -106,28 +122,6 @@ bool soCollisionAttackPart::update(float scale, soModelModule* modelModule, newC
     return false;
 }
 
-clTarget::clTarget() { m_4 = -1; m_0 = -1; }
-clTarget::~clTarget() { }
-
-template class soArrayVector<clTarget, 7>;
-template class soArrayVectorAbstract<clTarget>;
-
-soCollisionAttackPart::~soCollisionAttackPart() { }
-
-
-soCollisionAttackPart::soCollisionAttackPart(soCollision::Category category, bool isTeam) : m_status(Status_Inactive), m_attackData(), m_clTargetArrayVector(isTeam == true ? 7 : 6, 0) {
-    clTarget& t0 = m_clTargetArrayVector.at(0);
-    t0.m_0 = 1;
-    clTarget& t1 = m_clTargetArrayVector.at(1);
-    t1.m_0 = 1 << category;
-    clTarget& t2 = m_clTargetArrayVector.at(2);
-    t2.m_0 = 0;
-    m_attackData.m_size = -1.0f;
-    if (isTeam == true) {
-        m_clTargetArrayVector.at(6).m_4 = 1;
-    }
-}
-
 void soCollisionAttackPart::initPos(soModelModule* modelModule, newCollision* collision, float scale) {
     if (m_status != Status_Inactive) {
         soCollisionUtil::initCollisionPos(modelModule, collision, m_status == Status_Set, m_attackData.m_shapeType,
@@ -135,3 +129,12 @@ void soCollisionAttackPart::initPos(soModelModule* modelModule, newCollision* co
                                           !m_attackData.m_noScale ? scale : 1.0f);
     }
 }
+
+clTarget::clTarget() { m_4 = -1; m_0 = -1; }
+
+clTarget::~clTarget() { }
+
+// BYTES: the original writes these three before the other members of the target array.
+template soArrayVector<clTarget, 7>::~soArrayVector();
+template s32 soArrayVector<clTarget, 7>::size() const;
+template soArrayVectorAbstract<clTarget>::~soArrayVectorAbstract();

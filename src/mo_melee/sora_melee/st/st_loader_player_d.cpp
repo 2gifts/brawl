@@ -130,7 +130,7 @@ extern "C" void fn_27_23BB10(stLoaderPlayer* loader) {
         if (initData->m_isSpycloak) {
             color |= 0x80;
         }
-        if ((u8)loader->_0x5b[0] != color || (u8)loader->_0x54[1] != loader->m_56 || (u8)loader->_0x45[2] == 1) {
+        if ((u8)loader->_0x5b[0] != color || (u8)loader->_0x54[1] != loader->m_56 || loader->m_isLockRequested == true) {
         reload:
             loader->m_state = 5;
         } else {
@@ -409,13 +409,13 @@ static inline bool isSpecialRestartMode() {
 }
 
 void stLoaderPlayer::processBegin() {
-    if ((u8)_0x45[1] != 0 && m_globalModeMelee != NULL) {
+    if (m_isRequested && m_globalModeMelee != NULL) {
         u32 flag = ((u8)_0x5b[2] >> 5) & 1;
         if (flag != 1) {
             gmPlayerInitData* initData = getWatchPlayerInitData();
             switch (m_state) {
                 case 1: {
-                    if ((u8)_0x45[2] == 1) {
+                    if (m_isLockRequested == true) {
                         m_state = 5;
                         break;
                     }
@@ -448,7 +448,7 @@ void stLoaderPlayer::processBegin() {
                     if (watchData->m_isSpycloak) {
                         color |= 0x80;
                     }
-                    m_slotId = g_ftManager->addSlot(initData->m_characterKind, (u8)color, m_56, m_playerId);
+                    m_slotId = g_ftManager->addSlot(static_cast<gmCharacterKind>(initData->m_characterKind), (u8)color, m_56, m_playerId);
                     if (m_slotId != -1) {
                         m_characterKind = initData->m_characterKind;
                         watchData = getWatchPlayerInitData();
@@ -502,7 +502,7 @@ void stLoaderPlayer::processBegin() {
                 case 3: {
                     if (initData->m_state != 3 && initData->m_characterKind != m_characterKind &&
                         initData->m_characterKind >= 0x2e && initData->m_characterKind <= 0x31 && m_characterKind >= 0x2e &&
-                        m_characterKind <= 0x31 && (u8)_0x45[2] != 1) {
+                        m_characterKind <= 0x31 && m_isLockRequested != true) {
                         removeEntity();
                         m_56 = 0;
                         _0x54[1] = 0;
@@ -523,7 +523,7 @@ void stLoaderPlayer::processBegin() {
                         if (watchData->m_isSpycloak) {
                             color |= 0x80;
                         }
-                        if ((u8)_0x5b[0] != (u8)color || (u8)_0x54[1] != m_56 || (u8)_0x45[2] == 1) {
+                        if ((u8)_0x5b[0] != (u8)color || (u8)_0x54[1] != m_56 || m_isLockRequested == true) {
                         reload:
                             removeEntity();
                             m_state = 5;
@@ -540,14 +540,14 @@ void stLoaderPlayer::processBegin() {
                         g_ftManager->removeSlot(m_slotId);
                     }
                     m_slotId = -1;
-                    if ((u8)_0x45[2] == 1) {
+                    if (m_isLockRequested == true) {
                         m_state = 6;
                         break;
                     }
                     m_state = 0;
                 }
                 case 0:
-                    if ((u8)_0x45[2] == 1) {
+                    if (m_isLockRequested == true) {
                         m_state = 5;
                         break;
                     }

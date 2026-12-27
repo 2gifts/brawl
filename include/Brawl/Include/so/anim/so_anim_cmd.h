@@ -48,11 +48,25 @@ struct soAnimCmdAddressPack {
     u32 unk4;
     u32 unk8;
 
-#ifdef SO_MOTION_MODULE_IMPL_PART3_UNIT
-    soAnimCmdAddressPack();
-    ~soAnimCmdAddressPack();
+#ifdef SO_MOTION_MODULE_IMPL_UNIT
+    soAnimCmdAddressPack() : unk0(0), unk4(0), unk8(0) { }
+    ~soAnimCmdAddressPack() { }
 #endif
 
+#ifdef SO_MOTION_MODULE_IMPL_UNIT
+    // BYTES: a void return, and all words read before the destination is written.
+    void operator=(const soAnimCmdAddressPack& other) {
+        if (this != &other) {
+            u32 a, b, c;
+            c = other.unk8;
+            b = other.unk4;
+            a = other.unk0;
+            unk0 = a;
+            unk4 = b;
+            unk8 = c;
+        }
+    }
+#else
     soAnimCmdAddressPack& operator=(const soAnimCmdAddressPack& orig) {
         if (this != &orig) {
             u32 addr3 = orig.unk8;
@@ -64,5 +78,6 @@ struct soAnimCmdAddressPack {
         }
         return *this;
     }
+#endif
 };
 static_assert(sizeof(soAnimCmdAddressPack) == 0xc, "Class is the wrong size!");

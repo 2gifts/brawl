@@ -1233,7 +1233,7 @@ void soDamageModuleImpl::setNoReactionMode2nd(float reaction, float powerMax, in
     m_noReactionModule.set(reaction, powerMax, true, mode);
 }
 
-void soDamageModuleImpl::setNoReactionModeStatus(float reaction, float powerMax, int mode) {
+void soDamageModuleImpl::setNoReactionModeStatus(int mode, float reaction, float powerMax) {
     m_noReactionModule.set(reaction, powerMax, false, mode);
 }
 

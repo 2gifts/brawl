@@ -17,18 +17,41 @@
 #define IP_INPUT_BUTTON_RAW
 // MATCH-ONLY: the null input answers its sticks with inline stores although Vec2f's constructor is out of line here.
 #define IP_NULL_STICK_ZERO_FIELDS
+#define SO_GIMMICK_EVENT_PRESENTER_IMPLICIT_DTOR // BYTES: its weak copy follows Weapon::onDeactivate
 #define WN_WEAPON_BUILDER
 #define WN_SHARED_ARRAYS_1
 #define SO_EVENT_OBSERVER_CTOR_EXTERN
 #define SO_GIMMICK_EVENT_OBSERVER_INLINE
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_ARTICLE_ANIMCMD_INT
+#define SO_KINETIC_ENERGY_ABSTRACT // the base vtable (empty pure slots) and its friction switches are weak copies here
+#define WN_BUILD_DATA_INLINE_DTOR // BYTES: the build data temporary's weak destructor comes right after the constructor
 #define FT_REL_LINK_EXTERN
+#define SO_ARTICLE_LOG_HELPER_LATE // BYTES: the Weapon thunk of updateLogAttackInfo follows getActiveGlobalFrame's
+#define SO_PARAM_CUSTOMIZE_IMPL_LATE
+#define SO_KINETIC_MEDIATOR_NULL_UPDATE_REVERSED
+// The class headers in the order the original parses them (sets the .data order of the null-class vtables).
+#include <ip/input.h>
+#include <ip/ip_null.h>
+#include <so/kinetic/so_kinetic_energy.h>
+#include <so/so_kinetic_energy_rot_normal.h>
+#include <so/team/so_team.h>
+#include <so/resource/so_resource_id_accesser.h>
+#include <so/team/so_team_impl.h>
+#include <so/kinetic/so_kinetic_energy_null.h>
+#include <so/kinetic/so_kinetic_mediator_null.h>
+#include <so/article/so_article_mediator_null.h>
+#include <so/param/so_param_customize_module_impl.h>
+// BYTES: link order, the weapon builder template is declared ahead of the parameter accesser template (the template
+// members are emitted last declared first), and the presenter is defined after the spring.
+template <class BuildConfig> class wnWeaponBuilder;
+#include <wn/sonic/wn_sonic_gimmick_jump_param.h>
 #include <wn/wn_module_accesser_builder.h>
 // The sora_melee array instances the spring's builders call.
 WN_STATUS_PROC_VECTOR_ARG_CTOR(4);
 FT_DOL_ARRAY_VECTOR(soAreaContactLog, 4);
 #include <wn/sonic/wn_sonic_gimmick_jump.h>
+#include <so/so_gimmick_event_presenter.h>
 #include <wn/wn_activate_desc.h>
 #include <so/so_module_accesser.h>
 #include <wn/wn_kinetic_module_impl.h>
@@ -37,9 +60,9 @@ FT_DOL_ARRAY_VECTOR(soAreaContactLog, 4);
 #include <so/so_kinetic_energy_rot_normal.h>
 #include <mt/mt_prng.h>
 
-soGimmickEventPresenter::soGimmickEventPresenter(int manageID, int sendID)
+// The presenter's members are weak copies of the unit.
+inline soGimmickEventPresenter::soGimmickEventPresenter(int manageID, int sendID)
     : soEventPresenter<soGimmickEventObserver>(manageID, static_cast<short>(3)), m_sendID(sendID) { }
-soGimmickEventPresenter::~soGimmickEventPresenter() { }
 
 // HYPOTHESIS: article kind 0x70 and the observer arguments.
 wnSonicGimmickJump::wnSonicGimmickJump(s32 articleId, const wnArticleBuildInfo& info, const wnSonicGimmickJumpData* data) :
@@ -85,6 +108,7 @@ void wnSonicGimmickJump::onDeactivate() {
     soModuleAccesser* acc = m_moduleAccesser;
     soGimmickEventArgs_Disable args;
     presenter.presentEventGimmick(&args, acc, -1);
+    Weapon::onDeactivate();
 }
 
 void wnSonicGimmickJump::shoot() {
@@ -100,6 +124,7 @@ void wnSonicGimmickJump::shoot() {
 
 void wnSonicGimmickJump::notifyEventChangeStatus(int kind, int prevKind, const soStatusData* data, soModuleAccesser* acc) {
     Weapon::notifyEventChangeStatus(kind, prevKind, data, acc);
+    if (false) { Vec2f unused(0.0f, 0.0f); } // MATCH-ONLY: places the weak Vec2f constructor after this function.
     // HYPOTHESIS: names of the spring's article statuses remain unresolved.
     if (kind == 1) {
         soKineticEnergyNormal& normal = dynamic_cast<soKineticEnergyNormal&>(
@@ -200,33 +225,3 @@ void wnSonicGimmickJump::notifyEventGimmick(soGimmickEventArgs* args, int*) {
     default: break;
     }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_12F7C {
-extern "C" void __dt__15soKineticEnergyFv(void*, short);
-extern "C" void __dl__FPv(void*);
-
-extern "C" void* fn_123_12F7C(void* object, short deleting) {
-    if (object != 0) {
-        if (object != 0) {
-            short zero = 0;
-            __dt__15soKineticEnergyFv(object, zero);
-        }
-        if (deleting > 0) {
-            __dl__FPv(object);
-        }
-    }
-    return object;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_14030 {
-extern "C" void fn_123_14030(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_14034 {
-extern "C" void fn_123_14034(void) {}
-}
-

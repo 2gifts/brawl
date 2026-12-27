@@ -411,9 +411,15 @@ void ftPikmin::processFixCamera() {
 }
 
 // A Pikmin article (slot 0) that leaves the pool leaves the line too.
+// BYTES: the id goes through a local of an inline getter, so it is read before the address of the troops is made.
+static inline int pikminArticleTaskId(soModuleAccesser* accesser) {
+    StageObject* article = accesser->m_stageObject;
+    return article->m_taskId;
+}
+
 void ftPikmin::notifyArticleEventEject(int unk1, int unk2, int* unk3) {
     if (unk1 == 0) {
-        m_troops.erasePikmin(reinterpret_cast<soModuleAccesser*>(unk3)->m_stageObject->m_taskId);
+        m_troops.erasePikmin(pikminArticleTaskId(reinterpret_cast<soModuleAccesser*>(unk3)));
         m_troops.updateJostlePriority();
     }
     StageObject::notifyArticleEventEject(unk1, unk2, unk3);
@@ -421,7 +427,7 @@ void ftPikmin::notifyArticleEventEject(int unk1, int unk2, int* unk3) {
 
 void ftPikmin::notifyArticleEventRemove(int unk1, int* unk2) {
     if (unk1 == 0) {
-        m_troops.erasePikmin(reinterpret_cast<soModuleAccesser*>(unk2)->m_stageObject->m_taskId);
+        m_troops.erasePikmin(pikminArticleTaskId(reinterpret_cast<soModuleAccesser*>(unk2)));
         m_troops.updateJostlePriority();
     }
     StageObject::notifyArticleEventRemove(unk1, unk2);

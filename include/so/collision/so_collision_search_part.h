@@ -30,3 +30,32 @@ struct soCollisionSearchData {
     u32 m_unk14g : 4;
 };
 static_assert(sizeof(soCollisionSearchData) == 0x18, "Class is wrong size!");
+
+#ifdef SO_COLLISION_SEARCH_PART_CLASS // the two sora_melee search units; ft/builder/ft_dol_types.h keeps an opaque copy for the fighter RELs
+#include <cl/cl_collision.h>
+#include <so/collision/so_collision.h>
+#include <so/so_array.h>
+
+class soModelModule;
+namespace nw4r { namespace math { struct _MTX34; } }
+
+class soCollisionSearchPart {
+public:
+    int m_status; // HYPOTHESIS: 0 idle, 1 just set, 2 updated
+    soCollisionSearchData m_data;
+    soArrayVector<clTarget, 6> m_targets;
+    int unk58;
+    int unk5C;
+
+    soCollisionSearchPart(soCollision::Category category);
+    ~soCollisionSearchPart();
+    void reset();
+    void set(const soCollisionSearchData* data, newCollision* collision);
+    // HYPOTHESIS: name and parameters (the linker map leaves this one unnamed). With explicit positions the shape is
+    // placed at them, otherwise at the model node.
+    bool update(float scale, soModelModule* modelModule, newCollision* collision, Vec3f* startPos, Vec3f* endPos);
+    void initPos(float scale, soModelModule* modelModule, newCollision* collision);
+    void debugDisplay(nw4r::math::_MTX34* view, newCollision* collision);
+};
+static_assert(sizeof(soCollisionSearchPart) == 0x60, "Class is wrong size!");
+#endif

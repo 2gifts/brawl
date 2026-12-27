@@ -52,8 +52,8 @@ void ftManager::quitGame() {
     unk6e_04 = false;
 }
 
-int ftManager::addSlot(int characterKind, int colorFileNo, int resId, u32 playerId) {
-    return g_ftSlotManager->addSlot(characterKind, colorFileNo, resId, playerId);
+int ftManager::addSlot(gmCharacterKind characterKind, u8 colorFileNo, u8 instanceNo, int slotNo) {
+    return g_ftSlotManager->addSlot(characterKind, colorFileNo, instanceNo, slotNo);
 }
 
 bool ftManager::isUseCompressedMode() const {
@@ -1034,7 +1034,6 @@ ftManager::~ftManager() {
     m_dataProvider = nullptr;
 }
 
-extern float lbl_27_data_4B84;
 
 // The first argument is ignored: the log observer always registers with the static log event manager.
 void soLogEventObserver::addObserver(short, s8 param2) {
@@ -1083,7 +1082,7 @@ void ftManager::setMode(int mode) {
     if (g_soCollisionManager == NULL) {
         g_soCollisionManager = new (Heaps::System) soCollisionManager;
     }
-    lbl_27_data_4B84 = 3.4028235e38f;
+    g_soCollisionPowerMax = 3.4028235e38f;
 }
 
 void ftManager::stopGame() {
@@ -1136,7 +1135,7 @@ void ftManager::setControllerRumble(int entryId, int unk1, int unk2, u32 isOn, i
     m_entryManager->getEntity(entryId)->m_input->getInput()->setRumble(unk3, unk1, unk2, flag);
 }
 
-void ftManager::setControllerRumbleAll(int unk1, int unk2, u32 isOn, int unk3) {
+void ftManager::setControllerRumbleAll(int unk1, int unk2, bool isOn, int unk3) {
     u8 flag = 0;
     if (isOn == 1) {
         flag |= 1;

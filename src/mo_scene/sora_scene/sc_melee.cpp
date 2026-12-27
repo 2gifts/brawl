@@ -1446,7 +1446,7 @@ s32 scMelee::process() {
         }
         for (m_unkD0 = 0; m_unkD0 < m_unkD1; m_unkD0++) {
             if (m_loaderPlayers[m_unkD0] != NULL) {
-                if (!m_loaderPlayers[m_unkD0]->m_unk46) {
+                if (!m_loaderPlayers[m_unkD0]->m_isRequested) {
                     m_loaderPlayers[m_unkD0]->requestOnce();
                     m_handle0 = scMeleeHandle(1, 0x720);
                     goto wait;

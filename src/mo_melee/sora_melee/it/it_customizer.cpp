@@ -619,15 +619,15 @@ static inline soWorkManageModule& itWork(BaseItem* item) {
     return item->m_moduleAccesser->getWorkManageModule();
 }
 
-// TODO: clean up - MATCH-ONLY: this unit's soAnimCmdArgList holds a non-const soArrayContractibleTable<acCmdArgConv>
-// (its vtable is the one referenced), so a local copy of the list is built and handed to the getters.
+// TODO: clean up - MATCH-ONLY: soAnimCmdArgList with the bare argument table instead of an acCmdArgList: the destructor of
+// the latter checks the table's address once more, which this unit does not do. The cast keeps the original's registers.
 struct itAnimCmdArgList {
-    soArrayContractibleTable<acCmdArgConv> m_argList;
+    soArrayContractibleTable<const acCmdArgConv> m_argList;
     soModuleAccesser* m_moduleAccesser;
     u8 m_errorOnValueFetch;
 
     itAnimCmdArgList(soModuleAccesser* moduleAccesser, const soArrayContractibleTable<const acCmdArgConv>& argList)
-        : m_argList(reinterpret_cast<const soArrayContractibleTable<acCmdArgConv>&>(argList)), m_moduleAccesser(moduleAccesser),
+        : m_argList(reinterpret_cast<const soArrayContractibleTable<const acCmdArgConv>&>(argList)), m_moduleAccesser(moduleAccesser),
           m_errorOnValueFetch(0) { }
     soAnimCmdArgList* list() { return reinterpret_cast<soAnimCmdArgList*>(this); }
     int getInt(u32 index) { return list()->getInt(index); }

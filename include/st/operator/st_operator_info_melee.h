@@ -38,7 +38,7 @@ public:
     virtual ~stOperatorInfoMelee();
     virtual void startOperator();
     virtual bool isEnableOperation();
-    virtual u32 getEndType();
+    virtual u32 getEndType() const;
     virtual u32 getErrorLevel();
     virtual void stopOperatorRequest();
 };

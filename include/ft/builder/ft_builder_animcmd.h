@@ -388,6 +388,14 @@ struct soAnimCmdDisguiseListEntry {
     const acAnimCmdConv* value;
 };
 
+// FT_LINK_ORDER_CTOR_FIRST (opt-in: the fighters whose constructor comes before the destructors of its builders, Link).
+// BYTES, link order: MWCC instantiates the function templates a constructor reaches last one first, so the weak copies of the
+// null array's getInstance and of pushRange come out in this order and before the destructor of the second list.
+template <typename T>
+inline void soPushRangeNull(const T* src, s32 count) {
+    soArrayUtility::pushRange<T>(soGetArrayNull<T>(), src, count);
+}
+
 template <class BC>
 class soAnimCmdControlUnitBuilderDisguise {
     typedef soArrayVector<const acAnimCmdConv*, BC::Capacity> ListT;
@@ -462,9 +470,17 @@ public:
         m_list0(0),
         m_list1(),
         m_stack(),
+#ifdef FT_LINK_ORDER_CTOR_FIRST
+        m_pack(&m_list0.m_member, &m_list1.m_array, soGetArrayNull<const acAnimCmdConv*>()),
+#else
         m_pack(&m_list0.m_member, &m_list1.m_array, soAnimCmdNullArrayHolder::getInstance()),
+#endif
         m_interpreter(ftGetManageId(acc), (soArrayVector<acCmdInterpreterStackData, 8>*)&m_stack.m_array, BC::UnitId, BC::InterpMode, 1.0f, ftAddressOf((u8)0)) {
-#ifdef FT_LINK_ORDER
+#ifdef FT_LINK_ORDER_CTOR_FIRST
+        soArrayUtility::pushRange<const acAnimCmdConv*>(&m_list0.m_member, (const acAnimCmdConv* const*)0, BC::Capacity);
+        soArrayUtility::pushRange<const acAnimCmdConv*>(&m_list1.m_array, (const acAnimCmdConv* const*)0, BC::Capacity);
+        soPushRangeNull<const acAnimCmdConv*>((const acAnimCmdConv* const*)0, 0);
+#elif defined(FT_LINK_ORDER)
         pushEntries(&m_list0.m_member, (const acAnimCmdConv* const*)0, BC::Capacity);
         pushEntries(&m_list1.m_array, (const acAnimCmdConv* const*)0, BC::Capacity);
         pushEntries(soAnimCmdNullArrayHolder::getInstance(), (const acAnimCmdConv* const*)0, 0);

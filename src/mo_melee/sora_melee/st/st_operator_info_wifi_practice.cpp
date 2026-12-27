@@ -43,7 +43,7 @@ public:
     virtual void startOperator();
     virtual void stopOperatorRequest();
     virtual bool isEnableOperation();
-    virtual u32 getEndType();
+    virtual u32 getEndType() const;
     virtual u32 getErrorLevel();
     virtual bool isError();
 
@@ -116,7 +116,7 @@ stOperatorInfoWifiPractice::stOperatorInfoWifiPractice() : stOperatorInfo("StOpe
 
 // The end type: on a network error it follows the error level (1: 4, 0 and 2: 5, 3: 6; anything else is reported and
 // gives 5).
-u32 stOperatorInfoWifiPractice::getEndType() {
+u32 stOperatorInfoWifiPractice::getEndType() const {
     if (m_isError) {
         muWifiInterfaceTask* task = g_muWifiInterfaceTask;
         switch (task->getNetworkErrorLevel()) {

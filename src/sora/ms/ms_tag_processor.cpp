@@ -494,6 +494,9 @@ msTagProcessor::Operation msTagProcessor::Process(u16 ch, ContextType* pCtx) {
     return ms::TagProcessorBase<char>::Process(ch, pCtx);
 }
 
+// MATCH-ONLY: use the original ruby text scale from the literal pool.
+extern const float lbl_805A1A60;
+
 msTagProcessor::Operation msTagProcessor::CalcRect(nw4r::ut::Rect* pRect, u16 ch, ContextType* pCtx) {
     switch (ch) {
     case 0x10:
@@ -553,7 +556,7 @@ msTagProcessor::Operation msTagProcessor::CalcRect(nw4r::ut::Rect* pRect, u16 ch
         writer->MoveCursorX(width);
         pRect->right = pRect->left + width;
 
-        pRect->top = -(1.4f * rubyWriter.GetFontAscent() + (unk118 * (writer->GetFontAscent() + rubyWriter.GetFontDescent()) - writer->GetFontHeight()));
+        pRect->top = -(lbl_805A1A60 * rubyWriter.GetFontAscent() + (unk118 * (writer->GetFontAscent() + rubyWriter.GetFontDescent()) - writer->GetFontHeight()));
         pRect->bottom = writer->GetFontHeight();
         pCtx->str = text + len;
         return OPERATION_CHAR_SPACE;

@@ -1,5 +1,9 @@
 // MATCH-ONLY: the argument-list table and its base are destroyed out of line here.
-#define SO_ARRAY_CONTRACTIBLE_DTORS_NOINLINE
+// The array table's members are defined outside the class, so that the instantiations at the end of the file place them.
+#define SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
+#define SO_ARRAY_CONTRACTIBLE_CTOR_OUT_OF_CLASS
+#define SO_ARRAY_FIXED_EXTERNAL_IS_EMPTY
+#define SO_ARRAY_FIXED_PURE_IS_NULL // the native vtable of soArrayContractible has no isNull entry
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #include <ft/sonic/ft_sonic_status_uniq_process_special_s_dash.h>
 #include <so/so_module_accesser.h>
@@ -8,29 +12,6 @@
 #include <math.h>
 #include <so/templates/so_array_value_soTransitionTermPack.h>
 
-// These weak callbacks belong to Sonic's dash translation unit in this REL.
-#pragma force_active on
-inline bool soStatusUniqProcess::checkTransitionPrecede(soModuleAccesser*, void*, int) { return true; }
-inline void soStatusUniqProcess::leaveStop(soModuleAccesser*, int, bool) {}
-inline bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) { return false; }
-inline void soStatusUniqProcess::checkAttack(soModuleAccesser*, void*, float) {}
-inline bool soStatusUniqProcess::checkDamage(soModuleAccesser*, void*) { return false; }
-inline void soStatusUniqProcess::execFixCamera(soModuleAccesser*) {}
-inline void soStatusUniqProcess::execFixPosCounter(soModuleAccesser*) {}
-inline void soStatusUniqProcess::execMapCorrection(soModuleAccesser*) {}
-inline void soStatusUniqProcess::execStop(soModuleAccesser*) {}
-inline void soStatusUniqProcess::exitStatus(soModuleAccesser*, int) {}
-#pragma force_active reset
-
-// TODO(link): REL .text is 8 bytes larger than the original: the original emits the array-table destructors and
-// soTransitionTermPack's after the weak soStatusUniqProcess batch (here they come first), and execFixPos/execStatus
-// stubs of soStatusUniqProcess follow the unit's own destructor there.
-// Batch 11 probes (scratch copies only): an explicit empty constructor on the Sonic class (header) puts execFixPos/execStatus
-// after the unit's destructor as in the original; dropping the force_active block, the __declspec(weak) lines,
-// SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE and/or the NOINLINE macro does not move the soArrayContractibleTable<acCmdArgConv>
-// destructor and the soArrayContractible ctor/dtor, which still come right after acCmdArgList's destructor (the original
-// has them in the Table vtable batch after the so stubs). Making ~acCmdArgList implicit or out of line only reorders that
-// early group (ct, dt, Table dt); it stays early.
 static const acCmdArgConv argument = {6, 4};
 void ftSonicStatusUniqProcessSpecialSDash::initStatus(soModuleAccesser* acc) {
     if (acc->getStatusModule().getPrevStatusKind(0) != 0x120) {
@@ -155,6 +136,23 @@ float ftSonicStatusUniqProcessSpecialSDash::getCurrentSpeed(soModuleAccesser* ac
     return acc->getWorkManageModule().getFloat(0x21000005);
 }
 ftSonicStatusUniqProcessSpecialSDash g_ftSonicStatusUniqProcessSpecialSDash;
+
+// MATCH-ONLY: the unit's own copies of the soStatusUniqProcess defaults, the destructor and the array table's members, in
+// the original order: weak definitions and explicit instantiations are emitted in the order they are written.
+__declspec(weak) bool soStatusUniqProcess::checkTransitionPrecede(soModuleAccesser*, void*, int) { return true; }
+__declspec(weak) void soStatusUniqProcess::leaveStop(soModuleAccesser*, int, bool) {}
+__declspec(weak) bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) { return false; }
+__declspec(weak) void soStatusUniqProcess::checkAttack(soModuleAccesser*, const soCollisionLog*, float) {}
+__declspec(weak) bool soStatusUniqProcess::checkDamage(soModuleAccesser*, void*) { return false; }
+__declspec(weak) void soStatusUniqProcess::execFixCamera(soModuleAccesser*) {}
+__declspec(weak) void soStatusUniqProcess::execFixPosCounter(soModuleAccesser*) {}
+__declspec(weak) void soStatusUniqProcess::execMapCorrection(soModuleAccesser*) {}
+__declspec(weak) void soStatusUniqProcess::execStop(soModuleAccesser*) {}
+__declspec(weak) void soStatusUniqProcess::exitStatus(soModuleAccesser*, int) {}
+__declspec(weak) ftSonicStatusUniqProcessSpecialSDash::~ftSonicStatusUniqProcessSpecialSDash() { }
 __declspec(weak) void soStatusUniqProcess::execFixPos(soModuleAccesser*) {}
 __declspec(weak) void soStatusUniqProcess::execStatus(soModuleAccesser*) {}
-
+template soArrayContractibleTable<const acCmdArgConv>::~soArrayContractibleTable();
+template soArrayContractible<const acCmdArgConv>::soArrayContractible();
+template soArrayContractible<const acCmdArgConv>::~soArrayContractible();
+template bool soArrayFixed<const acCmdArgConv>::isEmpty() const;

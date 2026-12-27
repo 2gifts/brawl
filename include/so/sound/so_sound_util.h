@@ -9,5 +9,5 @@ namespace soSoundUtil {
     // HYPOTHESIS: parameter types from the register use and the soSoundModuleImpl callers.
     int playSE(soSound3dGeneratorAccesser* accesser, int index, SndID sndID, int groupId, int soundGroup);
     void stopSE(soSound3dGeneratorAccesser* accesser, int index, int unk, int groupId);
-    void setPos(soSound3dGeneratorAccesser* accesser, Vec3f* pos, int index);
+    void setPos(soSound3dGeneratorAccesser* accesser, const Vec3f* pos, int index);
 }

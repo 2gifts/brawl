@@ -58,11 +58,11 @@ int soTransitionModuleImpl::addTerm(int groupID, soTransitionTerm* term, int uni
 }
 
 void soTransitionModuleImpl::addGeneralTerm(int groupID, int unitID, soGeneralTerm* term) {
-    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTerm(unitID, *term);
+    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTerm(unitID, soGeneralTerm(term->m_animCmdTable));
 }
 
 void soTransitionModuleImpl::addGeneralTermLastTerm(int groupID, soGeneralTerm* term) {
-    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTermLastTerm(*term);
+    m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).addGeneralTermLastTerm(soGeneralTerm(term->m_animCmdTable));
 }
 
 void soTransitionModuleImpl::enableTerm(int unitID, int groupID) {
@@ -93,11 +93,11 @@ bool soTransitionModuleImpl::isEnableTermGroup(int groupID) {
     return m_transitionTermGroupArray->at(groupID <= -1 ? m_groupID : groupID).m_enable.isEnable();
 }
 
-int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContractibleTable<acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) {
+int soTransitionModuleImpl::notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) {
     if (commandType <= -1 || commandType >= 14) {
         return 0;
     }
-    soArrayContractibleTable<acCmdArgConv> args(commandArgList);
+    soArrayContractibleTable<const acCmdArgConv> args(commandArgList);
     switch (commandType) {
     case 0:
     case 1:

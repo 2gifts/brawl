@@ -40,6 +40,9 @@ public:
     virtual void addSpeedOutside(soKineticEnergy::OutsideType type, Vec3f* speed);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);
+#ifdef FT_LINK_ORDER_CTOR_FIRST // BYTES, link order: written out, its weak copy comes before the energy manager's
+    virtual ~soKineticModuleGenericImpl() { }
+#endif
     soKineticMediator* m_mediator; // +0x2c
 };
 
@@ -271,6 +274,10 @@ public:
 #else
     // BYTES: the second level calls the first-level teardown out of line.
     ~soLineInvertHierarchy() __attribute__((never_inline)) { }
+#endif
+#ifdef SO_LINE_INVERT_HIERARCHY_FIRST_CLEAR_SPEED
+    // BYTES, link order: the same extra inline level (SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED) for a mediator with one pool.
+    void clearSpeed() { Base::clearSpeed(); }
 #endif
 };
 

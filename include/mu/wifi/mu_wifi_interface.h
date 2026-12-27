@@ -703,6 +703,8 @@ public:
     void connectMatchingBossBattle(int arg);
     void clearAppError();
     bool isEndMatchingEnd();
+    void setContinueNextGame(bool isContinue);
+    bool isReadyNextGame();
     void resetLimitTime(int seconds);
     static bool testSendAIDInfoDone();
     void clearPrepareLoadStage();

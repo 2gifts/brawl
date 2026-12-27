@@ -590,7 +590,7 @@ void grPalutenaAshiba::setMotionCommon(u32 animId, bool loop, bool force, float*
 }
 
 // A fighter hit the platform: it loses life.
-void grPalutenaAshiba::onDamage(int index, soDamage* damage, soDamageAttackerInfo* attackerInfo) {
+void grPalutenaAshiba::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     float amount = damage->unk4;
     m_yakumono->getDamage();
     *m_hpWork = *m_hpWork - amount;

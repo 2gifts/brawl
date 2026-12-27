@@ -7,7 +7,7 @@
 class ykValueAccesser : public soValueAccesser {
 public:
     ykValueAccesser();
-    virtual soParamAccesser* getExtendParamAccesser();
+    virtual soParamAccesser* getExtendParamAccesser(soModuleAccesser* moduleAccesser);
     virtual ~ykValueAccesser();
 };
 static_assert(sizeof(ykValueAccesser) == 8, "Class is wrong size!");

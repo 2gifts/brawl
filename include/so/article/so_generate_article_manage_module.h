@@ -119,7 +119,12 @@ public:
 #endif
     virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject* stageObject, int unk4);
 #ifdef SO_GENERATE_ARTICLE_MANAGE_MODULE_DTOR_INLINE // the table of the implementation unit has this one last
+    virtual void deactivate(bool treatAsRemoved);
+    virtual void entry(soArticle* article);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);
+    // HYPOTHESIS: names; inlined into entry and deactivate.
+    bool isExistTaskId(int taskId);
+    void deactivateArticles(bool treatAsRemoved);
 #endif
 };
 static_assert(sizeof(soGenerateArticleManageModuleImpl) == 0x3c, "Article module layout is wrong!");

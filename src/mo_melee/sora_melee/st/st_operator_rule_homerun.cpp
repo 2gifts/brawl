@@ -16,12 +16,10 @@
 #include <types.h>
 #include <string.h>
 
-// TODO: clean up - placeholder names. IfCenter::updateTimeFast (map), the wrapper of IfMinigameHomerun::dispHistory (main),
+// TODO: clean up - placeholder names. The wrapper of IfMinigameHomerun::dispHistory (main),
 // gmAddSeal (main), and the step of the replay save of stOperatorRule (sora_melee), true when it is done.
-extern "C" void fn_800DDCF8(IfCenter* center, s32 time);
 extern "C" void fn_800DCDD4(IfMngr* manager, int index, float distance, int player);
 extern "C" void fn_80052AC0(int id, int num);
-extern "C" bool fn_27_2485A8(stOperatorRule* rule);
 
 // The narration of the last five seconds, by the seconds left minus one.
 static SndID sCountDownSe[] = {
@@ -93,7 +91,7 @@ void stOperatorRuleTimeHomerun::processBegin() {
                 unkD0->lockEntity();
                 unkD4->lockEntity();
             }
-            fn_800DDCF8(static_cast<IfCenter*>(g_IfMngr->m_ifCenter), static_cast<u32>(unkCC));
+            static_cast<IfCenter*>(g_IfMngr->m_ifCenter)->updateTimeFast(static_cast<u32>(unkCC));
             if (!unkDC && 0.0f <= unkCC && unk120 > static_cast<u32>(unkCC)) {
                 u32 seconds = unk120 / 60;
                 if (unk120 > 60) {
@@ -259,7 +257,7 @@ void stOperatorRuleTimeHomerun::processBegin() {
         if (isSaveReplay == true && canSaveReplay() == true) {
             unk2C_b1 = false;
             startSaveReplay();
-            fn_27_2485A8(this);
+            doSaveReplay();
             m_state = 4;
         } else {
             m_state = 5;
@@ -267,7 +265,7 @@ void stOperatorRuleTimeHomerun::processBegin() {
         break;
     }
     case 4:
-        if (fn_27_2485A8(this)) {
+        if (doSaveReplay()) {
             unk2C_b1 = true;
             m_state = 5;
         }

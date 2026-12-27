@@ -1294,7 +1294,7 @@ bool scMemoryChange::addSlotZakoFighter() {
         m_handle1 = scMeleeHandle(1, 0x50A);
     case 0x50A:
         for (m_slotIndex = 0; m_slotIndex < 4; m_slotIndex++) {
-            m_slots[m_slotIndex] = g_ftManager->addSlot(m_slotIndex + 0x2E, 0, 0, m_slotIndex + 3);
+            m_slots[m_slotIndex] = g_ftManager->addSlot(static_cast<gmCharacterKind>(m_slotIndex + Character_Zako_Boy), 0, 0, m_slotIndex + 3);
             while (!g_ftManager->isReadyRemoveSlot(m_slots[m_slotIndex])) {
                 m_handle1 = scMeleeHandle(1, 0x513);
                 goto wait;
