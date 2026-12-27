@@ -5,7 +5,9 @@
 #define SO_ARRAY_SPLIT_VECTOR_CTOR
 #define FT_POKEFUSHIGISOU_ARTICLE_POOLS
 #define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define FT_PARAM_ACCESSER_TYPED_DTOR
+// BYTES: emit the shared out-of-line parameter-accesser destructor in this unit.
+#define WN_PARAM_ACCESSER_INLINE_DTOR
+#define SO_PARAM_ACCESSER_DTOR_NEVER_INLINE
 #include <ft/builder/ft_dol_array_list.h>
 // The 283-entry command list and the 8-entry hit part list are sora_melee instances (declared here, so no other unit is affected).
 FT_DOL_ARRAY_VECTOR(ftAnimCmdConvPtr, 283);
