@@ -1,11 +1,42 @@
+// The unit links byte-identical. MWCC emits weak functions, type information and vtables in an order that follows the class
+// definitions and the first uses, so the include order (ft/builder/ft_class_order.h), the place of the globals and the
+// FT_LINK_ORDER forms of the shared headers are all part of the match.
+// The template sweep at the end of the unit visits the class templates last declared first.
+template <typename Transactor> class soKineticUpdateEnergyHolderHelper;
+template <class T> class soArrayFixed;
+template <typename BC> class ftFighterBuilder;
+#define FT_REL_LINK_EXTERN // BYTES: the fighter REL calls the sora_melee copies of the event-unit and instance-manager constructors (no weak copies here)
+// BYTES: the shared vectors live in sora_melee: their constructors, destructors and members are called there, so this unit
+// defines none of them (no weak copies, no vtables).
+#define SO_ARRAY_VECTOR_PRIMARY_EXTERN
+#define SO_ARRAY_EXTERNAL_ABSTRACT_AT
+#define FT_POOL_ROOT_NONPOLYMORPHIC
 #define SO_GENERAL_WORK_BOUNDED_CLEAR
+#define SO_ARRAY_SPLIT_VECTOR_CTOR
+#define FT_MODULE_ACCESSER_BUILDER_BASE_BUILD_DATA // BYTES: the original pool keeps 20.0f from the weak getSlopeAngleLimit copy the linker drops (ft/builder/ft_module_accesser_builder.h)
+#define FT_BUILDER_HELPERS_WEAK // BYTES: the builder helpers are weak copies inside the destructor tree (ft/builder/ft_builder_noinline.h)
+// The kinetic mediator and the team and kinetic module destructors in the original's form (RTTI names, weak copies):
+// ft/builder/ft_builder_kinetic.h, so/team/so_team.h, so/kinetic/so_kinetic_module_impl.h.
+#define FT_KINETIC_MEDIATOR_TEMPLATE_NAME
+#define SO_LINE_INVERT_HIERARCHY_IMPLICIT_DTOR
+#define FT_KINETIC_MEDIATOR_T_TEMPLATE_NAME
+#define FT_KINETIC_MEDIATOR_T_OUT_OF_CLASS
+#define SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED
+#define FT_KINETIC_IMPL_DTOR_INLINE
 #define FT_FIGHTER_ANIMCMD_LONG // MATCH-ONLY: Fighter::notifyEventAnimCmd(long) overrides StageObject's slot (thunk at -0x48 for soAnimCmdEventObserver)
-#define FT_MARTH_RUNTIME_HELPERS
-#define FT_MARTH_PHOTO_CALLBACK_NOINLINE
+#define SO_KINETIC_ENERGY_INLINE_CTOR
+#define FT_MARTH_PHOTO_CALLBACK_NOINLINE // BYTES: the photo callback base is torn down by sora_melee's destructor
 #define FT_MARTH_COLLISION_VEC3F_NOINLINE
-#include <ft/ft_class_info_impl.h>
+#define FT_LINK_ORDER // BYTES: the shared headers in the form that gives the order of the original (ft/builder/ft_class_order.h)
+#include <ut/ut_list.h> // BYTES: utListNode's type information is the last of the original, so its class comes first
+#include <ft/builder/ft_class_order.h>
+#include <ft/builder/ft_dol_array_list.h>
 #include <ft/marth/ft_marth.h>
+// BYTES: the original REL keeps the parameter accesser's weak copies (Ex setup and destructor) that nothing references.
+#pragma force_active on
 #include <ft/marth/ft_marth_extend_param_accesser.h>
+#pragma force_active reset
+#include <ft/ft_class_info_impl.h>
 #include <if/if_marth_final.h>
 #include <so/so_value_accesser.h>
 #include <so/so_external_value_accesser.h>
@@ -16,18 +47,20 @@
 #include <math.h>
 #include <ft/marth/ft_marth_status_uniq_process.h>
 
-
 #define FT_BC ftMarthBuildConfig
 #include <ft/builder/ft_builder_noinline.h>
 
-// Status teardown destroys its owned change-request queue before observers.
-#pragma dont_inline on
-soResourceIdAccesser::~soResourceIdAccesser() { }
-#ifndef FT_REL_LINK_EXTERN // with FT_REL_LINK_EXTERN the queue destructor is the sora_melee function (ft_dol_instances.h)
-template soArrayVector<s32, 8>::~soArrayVector();
-#endif
-#pragma dont_inline off
-soStatusModuleImpl::~soStatusModuleImpl() { }
+inline soStatusModuleImpl::~soStatusModuleImpl() { }
+// The team destructor is a weak copy of the unit (declared never_inline in ft/ft_team.h).
+inline ftTeam::~ftTeam() { }
+
+// ftManager::setParamPattern selects the shared parameter-table variation.
+extern int g_soValueVariation;
+inline int soValueAccesser::getValueVariation() { return g_soValueVariation; }
+
+// MATCH-ONLY: never emitted. The original writes ftClassInfo's type information with the class vtables, ahead of everything
+// else; some inline function of the original header uses it (a cast is the only use found that has this effect).
+static inline ftClassInfo* ftMarthNameClassInfo(soNullable* info) { return dynamic_cast<ftClassInfo*>(info); }
 
 ftMarthExtendParamAccesser g_ftMarthExtendParamAccesser;
 
@@ -79,19 +112,7 @@ ftMarth::ftMarth(s32 entryId,
     m_moduleAccesser->getCollisionShieldModule().add(&group, 1);
 }
 
-ftMarth::~ftMarth() { }
-
-ftKineticEnergyController::~ftKineticEnergyController() { }
-
-// ftManager::setParamPattern selects the shared parameter-table variation.
-extern int g_soValueVariation;
-#pragma dont_inline on
-int soValueAccesser::getValueVariation() { return g_soValueVariation; }
-#pragma dont_inline off
-
 void ftMarth::processUpdate() { Fighter::processUpdate(); }
-
-#pragma dont_inline off
 
 void ftMarth::notifyEventCollisionShield(soCollisionAttackModule* attackModule, float power, soCollisionLog* collisionLog, int groupIndex, float posX, float posY, soModuleAccesser* moduleAccesser) {
     // Counter records the first hit on its counter shield for the retaliation.

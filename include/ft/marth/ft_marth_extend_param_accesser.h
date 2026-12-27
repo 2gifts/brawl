@@ -100,6 +100,7 @@ public:
     virtual ~ftMarthExtendParamAccesser() { }
 
     virtual void setup(const u8* extData) {
+        ftExtendParamAccesserEx::setup(extData);
         for (s32 i = 0; i < NumVariations; i++) {
             m_floats[i][0] = &specialN(extData)->airSpeedXRatio;
             m_floats[i][1] = &specialN(extData)->airBrakeX;
