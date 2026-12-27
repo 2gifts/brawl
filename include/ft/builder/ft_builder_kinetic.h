@@ -272,6 +272,10 @@ public:
     // BYTES: the second level calls the first-level teardown out of line.
     ~soLineInvertHierarchy() __attribute__((never_inline)) { }
 #endif
+#ifdef SO_LINE_INVERT_HIERARCHY_FIRST_CLEAR_SPEED
+    // BYTES, link order: the same extra inline level (SO_LINE_INVERT_HIERARCHY_CLEAR_SPEED) for a mediator with one pool.
+    void clearSpeed() { Base::clearSpeed(); }
+#endif
 };
 
 // WN_KINETIC_GENERIC_IN_FIGHTER_TU (opt-in, with WN_KINETIC_GENERIC_BUILDER): a fighter unit that also owns article

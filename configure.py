@@ -1998,10 +1998,11 @@ config.libs = [
         "host": False,
         "objects": [
             Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_blizzard.cpp"),
-            Object(NonMatching, "mo_fighter/ft_iceclimber/wn_popo_ice_berg.cpp"),
+            Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_ice_berg.cpp"),
+            Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_ice_berg_kinetic_transactor.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_rubber.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_rubber_status_uniq_process_common.cpp"),
-            Object(NonMatching, "mo_fighter/ft_iceclimber/wn_popo_ice_berg_wind.cpp"),
+            Object(Matching, "mo_fighter/ft_iceclimber/wn_popo_ice_berg_wind.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_cliff.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_s.cpp"),
             Object(Matching, "mo_fighter/ft_iceclimber/ft_popo_status_uniq_process_special_s_partner.cpp"),
