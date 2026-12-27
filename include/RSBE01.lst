@@ -18397,7 +18397,7 @@ CC008000:WGPIPE
 27,1,4FCD8:__dt__18soCollisionManagerFv
 27,1,4FE14:initialize__18soCollisionManagerFiiUci
 27,1,4FF88:soCollisionManagerAddCheckList__FP18soCollisionManagerP11soCollisioni
-27,1,4FF98:soCollisionManagerClearCheckList__FP18soCollisionManager
+27,1,4FF98:processBegin__18soCollisionManagerFv
 27,1,4FFE8:processCollision__18soCollisionManagerFv
 27,1,500B8:soCollisionManagerAllocateLog__FP18soCollisionManager
 27,1,50108:soCollisionManagerFreeLog__FP18soCollisionManagerPv

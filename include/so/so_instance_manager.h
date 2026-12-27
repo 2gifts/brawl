@@ -41,7 +41,7 @@ public:
     virtual void set(const T&, s32 index) = 0;
 };
 
-#if defined(SO_TEMPLATE_WEAK_510C4) || defined(SO_TEMPLATE_WEAK_8FA24) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
+#if defined(SO_INSTANCE_MANAGER_SIMPLE_NATIVE) || defined(SO_TEMPLATE_WEAK_8FA24) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
 // Gated: the simple manager owns the fixed view of its array (the original is a two-argument template), so the
 // fixed view sits at +8 of every simple manager and the simple members reach the array through it.
 template <class T, class U, class V>
@@ -49,21 +49,20 @@ class soInstanceManagerFixedSimple : public soInstanceManagerFixed<T> {
 public:
     virtual T& at(s32 index);
     virtual T& atIndex(s32 index);
-    virtual s32 getId(s32 index);
     virtual u32 size() const;
-    virtual bool isEmpty() const;
     virtual bool isContain(s32) const;
-
-    V* m_array;
-
-    soInstanceManagerFixedSimple(V* arrPtr) : m_array(arrPtr) { }
-    s32 searchIndexSub(s32 id, s32 start, s32 end) const;
     // HYPOTHESIS: the lookup the contain test, at and erase share (an inline in the original).
     s32 searchIndex(s32 id) const {
         if (isEmpty() == true)
             return -1;
         return searchIndexSub(id, 0, m_array->size() - 1);
     }
+    s32 searchIndexSub(s32 id, s32 start, s32 end) const;
+    virtual s32 getId(s32 index);
+
+    V* m_array;
+
+    soInstanceManagerFixedSimple(V* arrPtr) : m_array(arrPtr) { }
 };
 
 template <class T, class U = soInstanceUnit<T> >
@@ -72,17 +71,17 @@ public:
     soInstanceManagerFixedSimple<T, U, soArray<U> > m_fixedSimple;
 
     soInstanceManagerSimple(soArray<U>* arrPtr) : m_fixedSimple(arrPtr) { }
-    virtual T& at(s32 index);
-    virtual T& atIndex(s32 index);
-    virtual s32 getId(s32 index);
-    virtual u32 size() const;
-    virtual bool isContain(s32) const;
     virtual s32 add(T&, s32);
     virtual void erase(s32);
     virtual void clear();
+    virtual T& at(s32 index);
+    virtual T& atIndex(s32 index);
     virtual void set(const T&, s32 index);
-    s32 searchInsertIndexSub(s32 id, s32 start, s32 end);
+    virtual u32 size() const;
+    virtual bool isContain(s32) const;
+    virtual s32 getId(s32 index);
     s32 searchInsertIndex(s32 id);
+    s32 searchInsertIndexSub(s32 id, s32 start, s32 end);
     template <class X>
     struct castUnitType {
         static U cast(X& elm, s32 id) __attribute__((never_inline));
@@ -94,9 +93,23 @@ class soInstanceManagerSimpleEntity : public soInstanceManagerSimple<T, soInstan
 public:
     U m_arrayVector;
 
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_NATIVE
+    soInstanceManagerSimpleEntity();
+#else
     soInstanceManagerSimpleEntity() : soInstanceManagerSimple<T, soInstanceUnit<T> >(&m_arrayVector) { }
+#endif
     ~soInstanceManagerSimpleEntity();
 };
+
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_NATIVE
+// BYTES: outside the class, so that the members of the tables come out with the other pending templates.
+template <class T, class U>
+soInstanceManagerSimpleEntity<T, U>::soInstanceManagerSimpleEntity() :
+    soInstanceManagerSimple<T, soInstanceUnit<T> >(&m_arrayVector) { }
+
+template <class T, class U>
+inline soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
+#endif
 #else
 template <class T>
 class soInstanceManagerSimple : public soInstanceManager<T> {

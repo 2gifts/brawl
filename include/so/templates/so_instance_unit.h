@@ -74,9 +74,15 @@ public:
     soAttributeFlag m_attribute;
     s16 m_10;
 
+#ifdef SO_INSTANCE_UNIT_DEFAULT_IN_CLASS
+    // BYTES: opt-in (the collision manager): generated with the record arrays that name them.
+    soInstanceUnitFullProperty() : m_attribute(0), m_10(-1) { }
+    ~soInstanceUnitFullProperty() { }
+#else
     soInstanceUnitFullProperty();
-    soInstanceUnitFullProperty(T& elm, s32 id, soAttributeFlag attr, s16 p4);
     ~soInstanceUnitFullProperty();
+#endif
+    soInstanceUnitFullProperty(T& elm, s32 id, soAttributeFlag attr, s16 p4);
 
 #ifdef SO_INSTANCE_UNIT_GET_ATTRIBUTE_IN_CLASS
     // BYTES: opt-in (the kinetic module): generated right after its first caller, not with the pending templates.
@@ -116,13 +122,14 @@ soAttributeFlag soInstanceUnitFullProperty<T>::getAttribute() const {
 }
 #endif
 
-
+#ifndef SO_INSTANCE_UNIT_DEFAULT_IN_CLASS
 template<class T>
 soInstanceUnitFullProperty<T>::soInstanceUnitFullProperty() :
     m_attribute(0), m_10(-1) { }
+#endif
 
 // BYTES: split-unit weak-copy ownership: Array destruction calls the separately owned element destructor.
-#ifndef SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_DTOR
+#if !defined(SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_DTOR) && !defined(SO_INSTANCE_UNIT_DEFAULT_IN_CLASS)
 template<class T>
 soInstanceUnitFullProperty<T>::~soInstanceUnitFullProperty() { }
 #endif

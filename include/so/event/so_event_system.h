@@ -147,13 +147,13 @@ public:
 #ifdef SO_EVENT_UNIT_IMPL_OUT_OF_CLASS
     // BYTES: opt-in for the units that own the weak copies of one instance: defined below the class, the members can be
     // instantiated one by one, in the order the original emits them.
-    virtual bool isNull() const;
+    virtual s16 addObserverSub(T* obsvr, s8 p2);
     virtual void eraseObserver(s16 id, s16 sendID);
+    virtual soInstanceManagerFullProperty<T*>* getObserverListSub();
     virtual u32 getObserverCapacity(u32 index);
     virtual u32 getObserverSize(u32 index);
+    virtual bool isNull() const;
     virtual ~soEventUnitImpl() { }
-    virtual s16 addObserverSub(T* obsvr, s8 p2);
-    virtual soInstanceManagerFullProperty<T*>* getObserverListSub();
 #else
     virtual bool isNull() const {
         return false;
