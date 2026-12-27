@@ -2,9 +2,13 @@
 
 #include <wn/wn_weapon_builder.h>
 
-#ifdef WN_POKE_ZENIGAME_WATER_UNIT // the article unit builds the real class; every other unit sees the call-side view below
+#if defined(WN_POKE_ZENIGAME_WATER_UNIT) || defined(FT_POKEZENIGAME_ARTICLE_POOLS)
 #include <wn/wn_extend_param_accesser.h>
+#ifdef FT_POKEZENIGAME_ARTICLE_POOLS
+#include <wn/wn_anim_cmd_full_property.h>
+#else
 #include <wn/zelda/wn_zelda_lighting_bow.h>
+#endif
 #include <wn/zelda/wn_szerosuit_anim_cmd.h>
 #include <wn/wn_inside_event_all_units.h>
 
@@ -12,7 +16,11 @@ struct wnArticleBuildInfo;
 
 // The status unique process array of this article is the shared null array (the article never registers a process), not a vector.
 template <>
+#ifdef FT_POKEZENIGAME_ARTICLE_POOLS // the fighter status builder names the null array directly
+class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 3>, soArrayNull<soStatusUniqProcess*> > {
+#else
 class soArraySelectHolder<1, soArrayVector<soStatusUniqProcess*, 3>, soSingletonHolder<soArrayNull<soStatusUniqProcess*> > > {
+#endif
     soSingletonHolder<soArrayNull<soStatusUniqProcess*> > m_holder;
 public:
     soArraySelectHolder() { }
@@ -34,8 +42,12 @@ public:
         m_effectModule(acc, soSingletonHolder<soArrayNull<soEffectContinual> >::getInstance(), nodeData, &m_u32s,
                        soSingletonHolder<soArrayNull<soEffectTime> >::getInstance(), emitData, regDesc, commonData, -1,
                        screenData, soSingletonHolder<soArrayNull<efScreenHandle> >::getInstance()) { }
+#ifdef FT_POKEZENIGAME_ARTICLE_POOLS
+    ~soEffectModuleBuilder() { }
+#else
     // BYTES: the original destroys this builder through an out-of-line destructor (the Pokemon Trainer's articles share it).
     ~soEffectModuleBuilder() __attribute__((never_inline)) { }
+#endif
     T* getModule() { return &m_effectModule; }
 };
 
@@ -103,9 +115,12 @@ public:
     typedef wnAnimCmdModuleSubBuildConfigFullPropertyNoUniqStack<1, 3, 0, 0, 1, 1, 3, 0, 0, 2, 1, 3, 0, 0, 2, 1, 3, 0, 0, 2>
         AnimCmdModuleSubBuildConfig;
     typedef wnEffectModuleBuildConfig<0, 1, 0, 0, -1, soEffectModuleImpl> EffectModuleBuildConfig;
+#ifndef FT_POKEZENIGAME_ARTICLE_POOLS // the fighter keeps the common builder
     typedef soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfigNull> GenerateArticleManageModuleBuilder;
+#endif
 };
 
+#ifndef FT_POKEZENIGAME_ARTICLE_POOLS
 template <>
 class soModuleAccesserBuilder<wnPokeZenigameWaterModuleAccesserBuildConfig> : public utUnCopyable {
 public:
@@ -116,6 +131,7 @@ public:
     ~soModuleAccesserBuilder();
     soModuleAccesser* getModuleAccesser();
 };
+#endif
 
 class wnPokeZenigameWater : public wnWeaponBuilder<wnPokeZenigameWaterModuleAccesserBuildConfig> {
     const wnPokeZenigameWaterParam* m_param;          // +0x1644
